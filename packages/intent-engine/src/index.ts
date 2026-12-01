@@ -14,6 +14,7 @@ export * from "./color-knowledge";
 export * from "./color-rules";
 export * from "./color-palette";
 export * from "./color-fixtures";
+export { contrastRatio } from "./measures/page";
 export * from "./confidence";
 export * from "./evidence-strings";
 export * from "./leans";
