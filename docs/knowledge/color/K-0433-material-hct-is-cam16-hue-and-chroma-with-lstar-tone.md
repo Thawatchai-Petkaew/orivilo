@@ -11,7 +11,7 @@ license: own-words
 
 ## Evidence
 
-Practice. HCT has no standards body behind it: it is defined in Google's Material Color Utilities source, read on 2026-12-01 at commit `eeaf82b8e11bf20f6d8da7c76336575b69e79e01` (the commit [[K-0424-material-color-utilities-seed-to-scheme-steps]] and [[K-0088-material-color-utilities-0-4-0-quantizer-api-and-determinism]] pin) through a fetch tool that quoted lines from three files. K-0424 records how the generator uses HCT (palettes, tones, the gamut solver) and is not repeated here; this entry records only the space's definition, which K-0424 left to B2. Confidence 0.8: one publisher, source at a pinned commit, each fact quoted from the file named; no code was run.
+Practice. HCT has no standards body behind it: it is defined in Google's Material Color Utilities source, read on 2026-12-01 at commit `eeaf82b8e11bf20f6d8da7c76336575b69e79e01` (the commit [[K-0424-material-color-utilities-seed-to-scheme-steps]] and [[K-0088-material-color-utilities-0-4-0-quantizer-api-and-determinism]] pin) through a fetch tool that quoted lines from three files. [[K-0021-material-color-utilities-hct-deterministic-schemes]] read the same repository's README earlier and names HCT in its claim; this entry reads the source files that define the space. K-0424 records how the generator uses HCT (palettes, tones, the gamut solver) and is not repeated here; this entry records only the space's definition, which K-0424 left to B2. Confidence 0.8: one publisher, source at a pinned commit, each fact quoted from the file named; no code was run.
 
 Licence, one line: `hct.ts` opens "Copyright 2021 Google LLC" and "Licensed under the Apache License, Version 2.0", not on the README list, so this entry is in our words with short quotes.
 

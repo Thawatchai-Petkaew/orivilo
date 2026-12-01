@@ -11,7 +11,7 @@ license: own-words
 
 ## Evidence
 
-Research. A record of a search for published studies and datasets with a Thai or Southeast Asian sample, made on 2026-12-01, and of the two nearest items it found. Confidence 0.5: a failure to find is weak evidence, the searches were few and in two languages only, and two candidate pages could not be read, so the entry is a lead, not grounds for a rule.
+Hypothesis. The claim is our inference from the searches listed below, made on 2026-12-01 for published studies and datasets with a Thai or Southeast Asian sample, and from the two nearest items they found; no source states it. Confidence 0.5: a failure to find is weak evidence, the searches were few and in two languages only, and two candidate pages could not be read, so the entry is a lead, not grounds for a rule.
 
 ### What was found
 

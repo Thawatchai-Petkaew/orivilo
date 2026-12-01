@@ -1,7 +1,7 @@
 ---
 id: K-0442
 topic: color
-claim: "Bartneck and Clark (2015, Color Research and Application), read in the authors' preprint on their site, measured logo colours semi-automatically (vector logos rasterised, colours merged with their nearest neighbour in RGB, the rest grouped by a person with the tools) and, for one category, the logos of 20 leading financial institutions ranked by the Bankers Almanac, reported an eight-colour model in which black was the most popular colour, followed by dark blue, red and green; the category is the authors' own pick with no mapping to ISIC Rev.4, the 7573-logo overview is not split by category, and the data file is under a Creative Commons NonCommercial licence, so principles only"
+claim: "Bartneck and Clark (2015, Color Research and Application), read in the authors' preprint on their site, measured logo colours semi-automatically (vector logos rasterised, colours merged with their nearest neighbour in RGB, the rest grouped by a person with the tools), applied the method to one category, the logos of 20 leading financial institutions ranked by the Bankers Almanac, and report an eight-colour model in which black was the most popular colour, followed by dark blue, red and green, but the pages read do not settle whether that ranking describes the 20 bank logos or all logos (the text says the model represents 'the selected logos', the captions of Table 6 and Figure 16 say 'all logos'); the category is the authors' own pick with no mapping to ISIC Rev.4, the 7573-logo overview is not split by category, and the data file is under a Creative Commons NonCommercial licence, so principles only"
 source: "https://bartneck.de/publications/2015/colorAnalysisBrandLogos/ (C. Bartneck and A. Clark, Semi-Automatic Color Analysis For Brand Logos, Color Research and Application 40(1) 72-84, 2015, DOI 10.1002/col.21853; the authors' page with the preprint text dated January 27, 2014, and the data file's licence)"
 retrieved: 2026-12-01
 confidence: 0.7
@@ -11,7 +11,7 @@ license: own-words
 
 ## Evidence
 
-Research. A peer-reviewed article read in the preprint text on the first author's site on 2026-12-01, in three passes, through a fetch tool that quoted sentences on request; the publisher's version was not read. Confidence 0.7: one source read in its own text, with the sample and the method stated, held at 0.7 and not 0.8 because the page leaves open which set of logos its colour shares describe (see "Open point" below), and because the category sample is 20 logos.
+Research. A peer-reviewed article read in the preprint text on the first author's site on 2026-12-01, in four passes, through a fetch tool that quoted sentences on request; the publisher's version was not read. Confidence 0.7: one source read in its own text, with the sample and the method stated, held at 0.7 and not 0.8 because the page leaves open which set of logos its colour shares describe (see "Open point" below), and because the category sample is 20 logos.
 
 ### Licence of the data
 
@@ -45,6 +45,8 @@ The category is "financial institutions", picked by the authors, with the 20 log
 ### Open point
 
 The sentence on the eight-colour model says it represents "the selected logos" (the 20 banks), while the captions of Table 6 and Figure 16 say "all logos". The pages read do not settle which set the shares describe.
+
+A fourth pass, made for this open point, found the sentences around the ranking. Before it: "Figure 16 shows the result of our analysis and table 6 shows the occurrence for each of the eight colors." After it: "Ten out of twenty logos analyzed used only two colors, excluding the background color of the paper." The caption of Table 5 reads "The RGB values of the eight-color model for the banking logo dataset". By our reading these lean toward the 20 banks, but no sentence read states which set the shares of Table 6 and Figure 16 were computed from, and those captions still say "all logos", so the point stays open.
 
 ### Limits the authors state
 

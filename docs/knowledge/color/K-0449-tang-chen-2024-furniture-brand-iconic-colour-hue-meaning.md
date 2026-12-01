@@ -1,7 +1,7 @@
 ---
 id: K-0449
 topic: color
-claim: "Tang and Chen (2024, BioResources), three experiments on the iconic colour of one well-known furniture brand left unnamed (20, 40 and 51 subjects, all Chinese, year of data collection not stated, colours in HSV), report that colour samples closer in hue to the brand's iconic colour matched its imagery words better, that gender was the strongest predictor of liking the iconic colour (regression explaining 51.4% of the variation), and that with hue held, a raised saturation had a positive and a lowered saturation and value a negative effect on brand identity (coefficients 0.241 and -0.466, adjusted R squared 0.790)"
+claim: "Tang and Chen (2024, BioResources), three experiments on the iconic colour of one well-known furniture brand left unnamed (20, 40 and 51 subjects, all Chinese, year of data collection not stated, colours in HSV), report that colour samples closer in hue to the brand's iconic colour matched its imagery words better (as the fetch tool read the text; the per-hue statistics behind this sit in a table image that was not read), that gender was the strongest predictor of liking the iconic colour (regression explaining 51.4% of the variation), and that with hue held, a raised saturation had a positive and a lowered saturation and value a negative effect on brand identity (coefficients 0.241, as the fetch tool read it, and -0.466; adjusted R squared 0.790, as the fetch tool read it)"
 source: "https://bioresources.cnr.ncsu.edu/?p=46160 (T. Tang and Y. Chen, Colour and furniture brand identity: Exploring the strategic value of brand's iconic colour, BioResources 19(2) 2763-2781, 2024, DOI 10.15376/biores.19.2.2763-2781; full text in HTML on the journal's site)"
 retrieved: 2026-12-01
 confidence: 0.7
