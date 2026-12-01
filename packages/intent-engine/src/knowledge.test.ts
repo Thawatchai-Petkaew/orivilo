@@ -206,6 +206,19 @@ describe("slugSchema", () => {
       expect(slugSchema.safeParse(slug).success, JSON.stringify(slug)).toBe(false);
     }
   });
+
+  it("a slug is bounded", () => {
+    // engine-bounds-1: 128 characters at most. The cap check aborts, so an over-long slug never
+    // reaches the pattern; the sample is the cap plus one, not a large input.
+    expect(slugSchema.safeParse("a".repeat(128)).success).toBe(true);
+    expect(slugSchema.safeParse(`${"a-".repeat(63)}a`).success).toBe(true);
+    const over = slugSchema.safeParse("a".repeat(129));
+    expect(over.success).toBe(false);
+    expect(over.error?.issues.map((issue) => issue.code)).toEqual(["too_big"]);
+    // Over the cap and not a slug: only the cap is reported, the pattern is never run.
+    const both = slugSchema.safeParse(`${"A".repeat(129)}`);
+    expect(both.error?.issues.map((issue) => issue.code)).toEqual(["too_big"]);
+  });
 });
 
 describe("freshness", () => {

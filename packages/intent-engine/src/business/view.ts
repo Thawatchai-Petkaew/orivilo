@@ -1,7 +1,12 @@
 import type { HueFamily } from "../color-audit";
 import type { InputEvidence } from "../evidence";
 import { PERSONALITY_AXES, type PersonalityAxis } from "../knowledge";
-import type { ColorOutcome, LogoTypeOutcome, TypographyOutcome } from "./expression";
+import {
+  LINEUP_THIN_BELOW,
+  type ColorOutcome,
+  type LogoTypeOutcome,
+  type TypographyOutcome,
+} from "./expression";
 import type { AxisValue, StoredEntry, TypographyScripts } from "./foundation";
 import {
   axisPointOf,
@@ -218,8 +223,18 @@ export type FoundationNode =
       signatureOpen: ColorOutcome["signatureOpen"];
       /** `business.color.needsPersonality`: the rules ask for the personality and the result is not blocked. */
       needsPersonality: boolean;
-      /** `business.color.notDecided`: a conflicted or invalid result, not blocked. */
+      /** `business.color.notDecided`: a conflicted or invalid rule set with no failed palette check, not blocked. */
       notDecided: boolean;
+      /** A palette check failed: the decisions stay as words, no role value shows (`palette-board-1`). */
+      gated: boolean;
+      /** The palette's roles by path; `{}` while blocked, gated or not decided. Computed, never stored. */
+      roles: ColorOutcome["roles"];
+      /** The seven checks in check order; `[]` while blocked. */
+      checks: ColorOutcome["checks"];
+      /** The ids of the failed checks, in check order. */
+      failedChecks: ColorOutcome["failedChecks"];
+      /** `lineup-thin-1`: the count of a lineup under `LINEUP_THIN_BELOW`; null with three or more, or none. Shown in every result. */
+      lineupThin: null | { count: number };
       /** The scale points (1 to 5) the reasons quote; null while blocked or with no given personality. */
       points: null | Record<"expressive" | "warm" | "premium", AxisPoint>;
       controls: Array<"give">;
@@ -518,11 +533,14 @@ function colorNodeOf(state: FoundationState): FoundationNode {
   // A blocked result shows no decision; the lineup, its audit and the question show in every result.
   const blocked = result.status === "blocked";
   const { axes } = outcome;
+  const lineup = state.newest["competitive-frame"]?.payload.lineup ?? null;
   return {
     id: "color",
     ...expressionLines(result, outcome.decided),
     fields: ["signature", "neutral", "canvas", "lineup", "crowded"],
-    lineup: state.newest["competitive-frame"]?.payload.lineup ?? null,
+    lineup,
+    lineupThin:
+      lineup !== null && lineup.length < LINEUP_THIN_BELOW ? { count: lineup.length } : null,
     crowded: outcome.audit?.crowded ?? null,
     decisions: blocked
       ? null
@@ -530,6 +548,11 @@ function colorNodeOf(state: FoundationState): FoundationNode {
     signatureOpen: blocked ? null : outcome.signatureOpen,
     needsPersonality: !blocked && outcome.asks.includes("identity-frame"),
     notDecided: outcome.notDecided,
+    // No given personality gives no role, no failed check and no gate, so a blocked colour holds none; its checks, not run, are left out.
+    gated: outcome.gated,
+    roles: outcome.roles,
+    checks: blocked ? [] : outcome.checks,
+    failedChecks: outcome.failedChecks,
     // A blocked colour has no given personality (a given one is never blocked), so no axes.
     points:
       axes === null

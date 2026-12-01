@@ -1,11 +1,15 @@
 import {
   BUSINESS_FIELDS,
   type BusinessView,
+  PALETTE_ROLES,
+  type PaletteCheck,
   type Face,
   type FoundationNode,
 } from "@orivilo/intent-engine";
 import { describe, expect, it } from "vitest";
-import { messagesFor } from "../i18n/messages/index";
+import { formatNumber } from "../i18n/format";
+import { LOCALES } from "../i18n/locale";
+import { fill, messagesFor } from "../i18n/messages/index";
 import { ENGLISH_READ_VIEW, THAI_READ_VIEW, THAI_VIEW } from "./business-fixtures";
 import {
   appIconWord,
@@ -31,11 +35,23 @@ import {
   signatureOpenLine,
   styleWord,
   uncheckedLine,
+  checkLines,
+  failureLine,
+  hexFill,
+  PALETTE_GROUP_KEYS,
+  paletteGroupLabel,
+  phraseParts,
+  rolePathsOf,
+  rolesOpenCount,
+  signatureGroups,
+  traceLine,
+  traceRuns,
 } from "./business-text";
 import {
   asksPersonality,
   bothCrowded,
   decided,
+  cyan,
   fallback,
   logoTypeDecided,
   partly,
@@ -467,4 +483,565 @@ describe("lines of a guidebook item", () => {
       "colorReason: no decision to explain",
     );
   });
+});
+
+/**
+ * ORV-320 (design A4, A9, A10, A13, A17 to A19; parent rules `colour-swatch-1`, `palette-board-1`):
+ * the helpers that turn the colour node's roles and checks into what the view draws. Every set of
+ * roles below is the engine's own, read from the row 12 fixture project, so a change in the palette
+ * reaches these tests; the samples that are not the engine's are labelled.
+ */
+describe("the palette helpers", () => {
+  type ColorNode = Extract<FoundationNode, { id: "color" }>;
+  const nodeOf = (view: BusinessView) => view.foundation.find((n) => n.id === "color") as ColorNode;
+  const row12 = nodeOf(decided("en"));
+  const roles = row12.roles;
+
+  describe("hexFill (colour-swatch-1: a fill only for ^#[0-9A-F]{6}$)", () => {
+    it("gives the value of a hex the engine writes", () => {
+      expect(hexFill("#4A6108")).toBe("#4A6108");
+      expect(hexFill("#000000")).toBe("#000000");
+      expect(hexFill("#FFFFFF")).toBe("#FFFFFF");
+    });
+
+    // One failing sample per clause of the pattern: the start, the hash, the upper case, the
+    // digit set, the length from below and from above, and the end.
+    it.each([
+      ["transparent", "the one value the engine gives that is not a hex"],
+      ["#4a6108", "lower case"],
+      ["#4A610", "five digits"],
+      ["#4A61088", "seven digits"],
+      [" #4A6108", "a space before"],
+      ["#4A6108 ", "a space after"],
+      ["#4A6108\n", "a newline after"],
+      ["4A6108", "no hash"],
+      ["#4A610G", "a letter outside A to F"],
+      ["#4A6108; background: url(x)", "a declaration after the hex"],
+      ["red", "a colour name"],
+      ["", "empty"],
+    ])("gives no fill for %j (%s)", (value) => {
+      expect(hexFill(value)).toBeNull();
+    });
+  });
+
+  describe("rolePathsOf", () => {
+    it("lists the roles a decision sets in PALETTE_ROLES order, by the role's first decision", () => {
+      expect(rolePathsOf(roles, "signature")).toHaveLength(15);
+      expect(rolePathsOf(roles, "neutral")).toHaveLength(19);
+      expect(rolePathsOf(roles, "canvas")).toEqual(["surface.canvas"]);
+      expect(rolePathsOf(roles, "signature")[0]).toBe("brand.signature");
+      // Every role belongs to exactly one list.
+      expect(
+        rolePathsOf(roles, "signature").length +
+          rolePathsOf(roles, "neutral").length +
+          rolePathsOf(roles, "canvas").length,
+      ).toBe(Object.keys(roles).length);
+    });
+
+    it("keeps PALETTE_ROLES order whatever order the record was built in", () => {
+      const reversed = Object.fromEntries(Object.entries(roles).reverse());
+      expect(rolePathsOf(reversed, "neutral")).toEqual(rolePathsOf(roles, "neutral"));
+    });
+
+    it("lists nothing for a decision with no role", () => {
+      expect(rolePathsOf({}, "signature")).toEqual([]);
+    });
+  });
+
+  describe("signatureGroups (A18, W8)", () => {
+    it("derives the six groups of row 12 by the first path segment, with the signature colour left out", () => {
+      const groups = signatureGroups(roles);
+      expect(groups.map((g) => [g.segment, g.paths.length])).toEqual([
+        ["brand", 2],
+        ["text", 4],
+        ["action", 4],
+        ["selection", 2],
+        ["surface", 1],
+        ["focus", 1],
+      ]);
+      expect(groups.flatMap((g) => g.paths)).not.toContain("brand.signature");
+      expect(groups[1]?.paths).toEqual([
+        "text.brand",
+        "text.link",
+        "text.link-hover",
+        "text.on-action",
+      ]);
+    });
+
+    it("moves with the data: a cyan signature has the same six groups, from its own values", () => {
+      const cyanRoles = nodeOf(cyan("en")).roles;
+      expect(signatureGroups(cyanRoles).map((g) => g.segment)).toEqual([...PALETTE_GROUP_KEYS]);
+    });
+
+    it("skips a role the palette does not hold and a role another decision set", () => {
+      const sample = {
+        "brand.signature": roles["brand.signature"],
+        "brand.ink": roles["brand.ink"],
+        "text.link": roles["text.link"],
+        // A neutral role is never a signature group.
+        "text.primary": roles["text.primary"],
+      } as ColorNode["roles"];
+      expect(signatureGroups(sample)).toEqual([
+        { segment: "brand", paths: ["brand.ink"] },
+        { segment: "text", paths: ["text.link"] },
+      ]);
+    });
+
+    it("has no group while no signature role is present", () => {
+      expect(signatureGroups({})).toEqual([]);
+    });
+
+    it("orders groups by the first path of each, whatever order the record holds", () => {
+      const reversed = Object.fromEntries(Object.entries(roles).reverse());
+      expect(signatureGroups(reversed).map((g) => g.segment)).toEqual([...PALETTE_GROUP_KEYS]);
+    });
+  });
+
+  describe("the six group labels, the one list (A18)", () => {
+    it("is the engine's six first segments, in the order they first appear", () => {
+      expect([...PALETTE_GROUP_KEYS]).toEqual([
+        "brand",
+        "text",
+        "action",
+        "selection",
+        "surface",
+        "focus",
+      ]);
+    });
+
+    it.each(LOCALES)(
+      "%s: every first segment of row 12's signature roles has a label key",
+      (locale) => {
+        const m = messagesFor(locale);
+        expect(Object.keys(m.business.color.palette.group)).toEqual([...PALETTE_GROUP_KEYS]);
+        for (const group of signatureGroups(roles)) {
+          expect(paletteGroupLabel(m, group.segment)).toBe(
+            m.business.color.palette.group[group.segment as (typeof PALETTE_GROUP_KEYS)[number]],
+          );
+        }
+      },
+    );
+
+    it("fails on a segment with no label instead of showing a raw key", () => {
+      expect(() => paletteGroupLabel(messagesFor("en"), "icon")).toThrow(
+        'paletteGroupLabel: no label for the group "icon"',
+      );
+      expect(() => paletteGroupLabel(messagesFor("th"), "toString")).toThrow();
+    });
+  });
+
+  describe("traceRuns (A13)", () => {
+    it("states the trace once per run of one decision with the same rules and reasons", () => {
+      const signature = traceRuns(roles, "signature");
+      expect(signature.map((run) => run.paths.length)).toEqual([10, 5]);
+      expect(signature[1]?.paths).toEqual([
+        "action.primary",
+        "action.primary-hover",
+        "action.primary-press",
+        "action.primary-disabled",
+        "focus.ring",
+      ]);
+      expect(signature[1]?.because).toContain("color.action-is-functional");
+      expect(signature[0]?.because).not.toContain("color.action-is-functional");
+      expect(traceRuns(roles, "neutral").map((run) => run.paths.length)).toEqual([19]);
+      expect(traceRuns(roles, "canvas").map((run) => run.paths)).toEqual([["surface.canvas"]]);
+    });
+
+    it("gives each run the rules and reasons of its roles, as the engine holds them", () => {
+      for (const key of ["signature", "neutral", "canvas"] as const) {
+        for (const run of traceRuns(roles, key)) {
+          for (const path of run.paths) {
+            expect(roles[path]?.rules).toEqual(run.rules);
+            expect(roles[path]?.because).toEqual(run.because);
+          }
+        }
+      }
+    });
+
+    it("splits two roles that differ only in their reasons, and only in their rules", () => {
+      const a = roles["brand.ink"] as NonNullable<(typeof roles)[string]>;
+      const sample = {
+        "brand.signature": a,
+        "brand.ink": { ...a, because: [...a.because, "extra.reason"] },
+        "brand.dot-small": { ...a, rules: [...a.rules, "extra.rule"] },
+      } as ColorNode["roles"];
+      expect(traceRuns(sample, "signature").map((run) => run.paths)).toEqual([
+        ["brand.signature"],
+        ["brand.ink"],
+        ["brand.dot-small"],
+      ]);
+    });
+
+    it("runs in the order the first role of each appears", () => {
+      const a = roles["brand.ink"] as NonNullable<(typeof roles)[string]>;
+      const sample = {
+        "brand.signature": { ...a, because: ["z"] },
+        "brand.ink": { ...a, because: ["a"] },
+        "brand.dot-small": { ...a, because: ["z"] },
+      } as ColorNode["roles"];
+      expect(traceRuns(sample, "signature").map((run) => run.paths)).toEqual([
+        ["brand.signature", "brand.dot-small"],
+        ["brand.ink"],
+      ]);
+    });
+
+    it.each(LOCALES)("%s: the trace line joins ids with a comma in both languages", (locale) => {
+      const m = messagesFor(locale);
+      const run = { rules: ["a.one", "b.two"], because: ["x.y"], paths: ["brand.ink"] };
+      const line = traceLine(m, run);
+      expect(line).toContain("a.one, b.two");
+      expect(line).toContain("x.y");
+      expect(line).not.toContain("{");
+    });
+  });
+
+  describe("rolesOpenCount (A14)", () => {
+    it("is the roles the palette lacks: 15 for the greys and the background alone, none for a whole palette", () => {
+      const neutralOnly = Object.fromEntries(
+        Object.entries(roles).filter(([, role]) => role.decisions[0] !== "signature"),
+      );
+      expect(rolesOpenCount(neutralOnly)).toBe(15);
+      expect(rolesOpenCount(roles)).toBe(0);
+      expect(rolesOpenCount({})).toBe(PALETTE_ROLES.length);
+    });
+  });
+
+  describe("checkLines (A10)", () => {
+    const check = (over: Partial<PaletteCheck> & Pick<PaletteCheck, "id">): PaletteCheck => ({
+      result: "pass",
+      judged: 0,
+      failures: [],
+      ...over,
+    });
+
+    it.each(LOCALES)(
+      "%s: names every check with the catalog's line, E7 and E8 with their count",
+      (locale) => {
+        const m = messagesFor(locale);
+        const c = m.business.color.checks;
+        expect(checkLines(m, locale, check({ id: "E1" })).name).toBe(c.E1);
+        expect(checkLines(m, locale, check({ id: "E2" })).name).toBe(c.E2);
+        expect(checkLines(m, locale, check({ id: "E3" })).name).toBe(c.E3);
+        expect(checkLines(m, locale, check({ id: "E4" })).name).toBe(c.E4);
+        expect(checkLines(m, locale, check({ id: "E5" })).name).toBe(c.E5);
+        expect(checkLines(m, locale, check({ id: "E7", judged: 1234 })).name).toBe(
+          c.E7.replace("{judged}", "1,234"),
+        );
+        expect(checkLines(m, locale, check({ id: "E8", judged: 48 })).name).toBe(
+          c.E8.replace("{judged}", "48"),
+        );
+      },
+    );
+
+    it("says why a check did not run, by the check: no signature for E1 and E5, no pair for E7 and E8", () => {
+      const m = messagesFor("en");
+      const notRun = (id: PaletteCheck["id"]) =>
+        checkLines(m, "en", check({ id, result: "not-run" })).notRun;
+      expect(notRun("E1")).toBe("Not run: there is no signature colour yet");
+      expect(notRun("E5")).toBe("Not run: there is no signature colour yet");
+      expect(notRun("E7")).toBe("Not run: there is no colour pair to compare yet");
+      expect(notRun("E8")).toBe("Not run: there is no colour pair to compare yet");
+      expect(checkLines(m, "en", check({ id: "E7" })).notRun).toBeNull();
+      expect(checkLines(m, "en", check({ id: "E7", result: "fail" })).notRun).toBeNull();
+    });
+
+    it("refuses a not-run reason it was not given, instead of guessing one", () => {
+      expect(() =>
+        checkLines(messagesFor("en"), "en", check({ id: "E3", result: "not-run" })),
+      ).toThrow("checkLines: E3 has no not-run reason");
+    });
+
+    it("carries the result and one line per failure, in order", () => {
+      const m = messagesFor("en");
+      const lines = checkLines(
+        m,
+        "en",
+        check({
+          id: "E1",
+          result: "fail",
+          failures: [
+            { family: "violet", entries: 3 },
+            { family: "orange", entries: 2 },
+          ],
+        }),
+      );
+      expect(lines.result).toBe("fail");
+      expect(lines.failures).toEqual([
+        "Violet: 3 of the competitors you gave use it.",
+        "Orange: 2 of the competitors you gave use it.",
+      ]);
+    });
+  });
+
+  describe("failureLine, one sample of each kind a failed check names", () => {
+    const en = messagesFor("en");
+    const th = messagesFor("th");
+
+    it("crowded: the family word and the count", () => {
+      expect(failureLine(en, "en", { family: "violet", entries: 3 })).toBe(
+        "Violet: 3 of the competitors you gave use it.",
+      );
+      expect(failureLine(th, "th", { family: "violet", entries: 3 })).toBe(
+        "ม่วง: คู่แข่งที่คุณระบุใช้กลุ่มสีนี้ 3 ราย",
+      );
+    });
+
+    it("order, trace, open and open role", () => {
+      expect(failureLine(en, "en", { first: "A", second: "B" })).toBe(
+        "The same input in another order gave a different result (A, B).",
+      );
+      expect(failureLine(en, "en", { item: "text.link" })).toBe(
+        "text.link has no rule or no reason.",
+      );
+      expect(failureLine(en, "en", { key: "signature" })).toBe(
+        "Signature colour family is not decided, yet a colour was filled in.",
+      );
+      expect(failureLine(en, "en", { key: "canvas", role: "surface.canvas" })).toBe(
+        "Background is not decided, yet surface.canvas has a colour.",
+      );
+    });
+
+    it("feedback: the mode word, the hex and the family word", () => {
+      expect(failureLine(en, "en", { mode: "dark", hex: "#4A6108", family: "green" })).toBe(
+        "Dark: #4A6108 is in the Green family, which the warning, error, success and info colours use.",
+      );
+      expect(failureLine(th, "th", { mode: "light", hex: "#4A6108", family: "green" })).toContain(
+        "โหมดสว่าง: #4A6108 อยู่ในกลุ่มสีเขียว",
+      );
+    });
+
+    it("pair: both roles, the mode, both hexes, the ratio cut to two places and the floor", () => {
+      const pair = {
+        fg: "text.secondary",
+        bg: "surface.canvas",
+        mode: "light" as const,
+        fgHex: "#9A99A3",
+        bgHex: "#FCFCFA",
+        ratio: 2.6358,
+        floor: 4.5,
+      };
+      expect(failureLine(en, "en", pair)).toBe(
+        "text.secondary on surface.canvas, Light: #9A99A3 on #FCFCFA gives 2.63 to 1, needs 4.5.",
+      );
+      expect(failureLine(th, "th", { ...pair, mode: "dark" })).toBe(
+        "text.secondary บน surface.canvas โหมดมืด: #9A99A3 บน #FCFCFA ได้ 2.63 ต่อ 1 ต้องได้ 4.5",
+      );
+    });
+
+    it("never rounds a failing ratio up to its floor", () => {
+      const pair = {
+        fg: "a",
+        bg: "b",
+        mode: "light" as const,
+        fgHex: "#000000",
+        bgHex: "#FFFFFF",
+        floor: 4.5,
+      };
+      expect(failureLine(en, "en", { ...pair, ratio: 4.4999 })).toContain("gives 4.49 to 1");
+      expect(failureLine(en, "en", { ...pair, ratio: 2.3 })).toContain("gives 2.3 to 1");
+      expect(failureLine(en, "en", { ...pair, ratio: 3 })).toContain("gives 3 to 1");
+    });
+  });
+});
+
+/**
+ * ORV-320 sign-off F1, design A20: the parts a Thai line breaks between. One pass over the string's
+ * space-separated tokens: (a) a ratio, (b) a count with its unit and the plain word before it,
+ * (c) a short Thai lead word with the part after it. The text is never changed.
+ */
+describe("phraseParts (A20)", () => {
+  const colour = (locale: (typeof LOCALES)[number]) => messagesFor(locale).business.color;
+  /** Each string the three blocks and the two check names show, filled with the fixtures' counts. */
+  const samples = (locale: (typeof LOCALES)[number]): Record<string, string> => {
+    const c = colour(locale);
+    const n = (value: number) => formatNumber(value, locale);
+    return {
+      "thin, 2": fill(c.lineupThin, { count: n(2) }),
+      "thin, 3": fill(c.lineupThin, { count: n(3) }),
+      curated: c.palette.curated,
+      "roles open": fill(c.palette.signatureRolesOpen, { count: n(15) }),
+      E7: fill(c.checks.E7, { judged: n(58) }),
+      E8: fill(c.checks.E8, { judged: n(12) }),
+      "E7, 1,234": fill(c.checks.E7, { judged: n(1234) }),
+    };
+  };
+
+  it.each(LOCALES)(
+    "%s: the parts joined with single spaces are the string, none empty",
+    (locale) => {
+      for (const [name, text] of Object.entries(samples(locale))) {
+        const parts = phraseParts(text);
+        expect(parts.join(" "), name).toBe(text);
+        expect(
+          parts.every((part) => part !== ""),
+          name,
+        ).toBe(true);
+      }
+    },
+  );
+
+  describe("(a) a ratio is one part: a number token, any one token, a token that starts with a digit", () => {
+    it("keeps '4.5 ต่อ 1:' and '3 ต่อ 1:' whole, apart from the words around them", () => {
+      expect(phraseParts(samples("th")["E7"] as string)).toEqual([
+        "ตัวอักษรต่างจากพื้นตั้งแต่",
+        "4.5 ต่อ 1:",
+        "ตรวจ 58 ครั้ง",
+        "ทั้งโหมดสว่างและโหมดมืด",
+      ]);
+      expect(phraseParts(samples("th")["E8"] as string)).toEqual([
+        "ขอบและรูปทรงต่างจากพื้นตั้งแต่",
+        "3 ต่อ 1:",
+        "ตรวจ 12 ครั้ง",
+        "ทั้งโหมดสว่างและโหมดมืด",
+      ]);
+    });
+
+    it("keeps '4.5 to 1' whole in English", () => {
+      expect(phraseParts(samples("en")["E7"] as string)).toEqual([
+        "Text",
+        "contrast",
+        "of",
+        "4.5 to 1",
+        "or",
+        "more:",
+        "58 checks",
+        "in",
+        "light",
+        "and",
+        "dark",
+      ]);
+    });
+
+    it("takes a number token with a decimal point or a thousands comma", () => {
+      expect(phraseParts("ผลลัพธ์ 1,234.5 ต่อ 1 พอดี")).toEqual([
+        "ผลลัพธ์",
+        "1,234.5 ต่อ 1",
+        "พอดี",
+      ]);
+    });
+
+    it("needs a digit at the start of the third token", () => {
+      expect(phraseParts("ผลลัพธ์ 4.5 ต่อ x ผลลัพธ์")).toEqual(["ผลลัพธ์ 4.5 ต่อ", "x", "ผลลัพธ์"]);
+    });
+
+    it("is read before a count, so '2 ต่อ 3 ราย' is a ratio and not a count", () => {
+      expect(phraseParts("ผลลัพธ์ 2 ต่อ 3 ราย")).toEqual(["ผลลัพธ์", "2 ต่อ 3", "ราย"]);
+    });
+  });
+
+  describe("(b) a count takes the token after it and the one plain word before it", () => {
+    it("holds 'ตรวจ 58 ครั้ง' and the count of the thin line with its unit", () => {
+      expect(phraseParts(samples("th")["thin, 2"] as string)).toEqual([
+        "คุณระบุคู่แข่ง 2 ราย",
+        "ถ้าน้อยกว่า 3 ราย",
+        "การตรวจสีซ้ำมีข้อมูลน้อย",
+        "ควรอ่านสีประจำแบรนด์อย่างระวัง",
+        "ตัวเลข 3 เป็นค่าที่",
+        "ORIVILO",
+        "ตั้งไว้ใช้งาน",
+        "ยังไม่ได้ทดสอบ",
+      ]);
+      expect(phraseParts(samples("th")["roles open"] as string)).toContain(
+        "สี 15 รายการที่ขึ้นกับสีประจำแบรนด์",
+      );
+    });
+
+    it("holds the English count with its unit and the word before it", () => {
+      expect(phraseParts(samples("en")["thin, 2"] as string).slice(0, 5)).toEqual([
+        "You",
+        "gave 2 competitors.",
+        "With",
+        "fewer",
+        "than 3 the",
+      ]);
+      expect(phraseParts(samples("en")["roles open"] as string).slice(0, 2)).toEqual([
+        "The 15 colours",
+        "that",
+      ]);
+    });
+
+    it("takes a thousands comma into the count", () => {
+      expect(phraseParts(samples("th")["E7, 1,234"] as string)).toContain("ตรวจ 1,234 ครั้ง");
+    });
+
+    it("does not join a word that ends in punctuation ('more:' may break from its count)", () => {
+      expect(phraseParts("or more: 32 checks")).toEqual(["or", "more:", "32 checks"]);
+      expect(phraseParts("ผล: 3 ราย")).toEqual(["ผล:", "3 ราย"]);
+      expect(phraseParts("with care, 3 ราย")).toEqual(["with", "care,", "3 ราย"]);
+    });
+
+    it("looks only at the end of the word before: an inner apostrophe still joins", () => {
+      expect(phraseParts("is ORIVILO's 3 ราย")).toEqual(["is", "ORIVILO's 3 ราย"]);
+    });
+
+    it("does not join a part that is not one plain word, such as a ratio", () => {
+      expect(phraseParts("ผลลัพธ์ 4.5 ต่อ 1 58 ครั้ง")).toEqual([
+        "ผลลัพธ์",
+        "4.5 ต่อ 1",
+        "58 ครั้ง",
+      ]);
+    });
+
+    it("leaves a number that ends the string on its own", () => {
+      expect(phraseParts("ทั้งหมด 5")).toEqual(["ทั้งหมด", "5"]);
+    });
+  });
+
+  describe("(c) a lead of one to four Thai characters joins the part after it", () => {
+    it("holds 'เช่น ปุ่มและลิงก์' in the roles-open line", () => {
+      expect(phraseParts(samples("th")["roles open"] as string)).toEqual([
+        "สี 15 รายการที่ขึ้นกับสีประจำแบรนด์",
+        "เช่น ปุ่มและลิงก์",
+        "ยังรอสีประจำแบรนด์",
+      ]);
+    });
+
+    it("joins at one character, at four and not at five", () => {
+      expect(phraseParts("ก ปุ่มและลิงก์")).toEqual(["ก ปุ่มและลิงก์"]);
+      expect(phraseParts("เช่น ปุ่มและลิงก์")).toEqual(["เช่น ปุ่มและลิงก์"]);
+      expect(phraseParts("แต่ละ ปุ่มและลิงก์")).toEqual(["แต่ละ", "ปุ่มและลิงก์"]);
+    });
+
+    it("joins nothing at the end of the string", () => {
+      expect(phraseParts("ปุ่มและลิงก์ เช่น")).toEqual(["ปุ่มและลิงก์", "เช่น"]);
+    });
+
+    it("is for Thai script only: a short Latin word stands alone", () => {
+      expect(phraseParts("ok ปุ่มและลิงก์")).toEqual(["ok", "ปุ่มและลิงก์"]);
+      expect(phraseParts("Three is ORIVILO's working guess, not a tested number.")).toEqual([
+        "Three",
+        "is",
+        "ORIVILO's",
+        "working",
+        "guess,",
+        "not",
+        "a",
+        "tested",
+        "number.",
+      ]);
+    });
+
+    it("is one token: a part that already joined a lead is not a lead itself", () => {
+      expect(phraseParts("เช่น ปุ่ม ลิงก์และอื่นๆ")).toEqual(["เช่น ปุ่ม", "ลิงก์และอื่นๆ"]);
+    });
+  });
+
+  it.each(LOCALES)(
+    "%s: the strings the parts held before keep them (second colour, six group labels, E1 to E5)",
+    (locale) => {
+      const m = messagesFor(locale);
+      const checks = m.business.color.checks;
+      const strings = [
+        m.business.color.palette.secondColour,
+        ...PALETTE_GROUP_KEYS.map((key) => paletteGroupLabel(m, key)),
+        checks.E1,
+        checks.E2,
+        checks.E3,
+        checks.E4,
+        checks.E5,
+      ];
+      const before = (text: string) => text.match(/\d+(?:\.\d+)?\s\S+\s\d+\S*|\S+/g) ?? [];
+      for (const text of strings) expect(phraseParts(text), text).toEqual(before(text));
+    },
+  );
 });

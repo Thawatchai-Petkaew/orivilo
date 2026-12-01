@@ -1,10 +1,18 @@
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { auditLineup, type Lineup } from "../color-audit";
 import { STAND_IN_LINEUP } from "../color-fixtures";
-import { COLOR_RULES, decideColor, type ColorDecisionResult } from "../color-rules";
+import {
+  buildColorPalette,
+  COLOR_SWATCHES,
+  PALETTE_CHECK_IDS,
+  PALETTE_ROLES,
+  type ColorPaletteResult,
+  type Swatches,
+} from "../color-palette";
+import { COLOR_RULES, decideColor } from "../color-rules";
 import { PERSONALITY_AXES } from "../knowledge";
 import { evaluateScope } from "../rules";
 import { SUGGESTION_CANDIDATES } from "../suggest";
@@ -15,6 +23,7 @@ import {
   colorOutcome,
   expressionOf,
   isLongName,
+  LINEUP_THIN_BELOW,
   logoTypeOf,
   LONG_NAME_OVER,
   nameLength,
@@ -33,6 +42,13 @@ import {
   TYPOGRAPHY_SCRIPTS,
   type StoredEntry,
 } from "./foundation";
+
+// ORV-320 row 17: every test sees the real palette through the wrapper; the one test that proves
+// what `colorOf` passes reads the calls the wrapper recorded.
+vi.mock("../color-palette", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../color-palette")>();
+  return { ...actual, buildColorPalette: vi.fn(actual.buildColorPalette) };
+});
 
 // ORV-298 tech notes section 13, T4 to T8, T25, T26 and T34; spec rows 4, 5, 6 and 9 (the engine half),
 // 16, 19, 22, 28, W3, W4, W5, W6 and W7.
@@ -80,7 +96,7 @@ const WITH_LIME: Lineup = [
   { name: "lime-a", hex: "#C6F432" },
   { name: "lime-b", hex: "#B5E61D" },
 ];
-const HEX = { lime: "#C6F432", cyan: "#00C8E0", magenta: "#D020B0", teal: "#00C8A0" } as const;
+const HEX = { lime: "#C6F432", cyan: "#00C8E0", magenta: "#D020B0" } as const;
 const EVERY_CANDIDATE_CROWDED: Lineup = [
   { name: "lime-a", hex: "#C6F432" },
   { name: "lime-b", hex: "#B5E61D" },
@@ -263,7 +279,7 @@ describe("lineup rows", () => {
 });
 
 describe("colour adapter", () => {
-  const real = decideColor({
+  const real = buildColorPalette({
     facts: {
       personality: { expressive: 75, warm: 75, premium: 75 },
       industry: null,
@@ -272,14 +288,14 @@ describe("colour adapter", () => {
     },
     lineup: null,
   });
-  const forced = (patch: Partial<ColorDecisionResult>): ColorDecisionResult => ({
+  const forced = (patch: Partial<ColorPaletteResult>): ColorPaletteResult => ({
     ...real,
     ...patch,
   });
   const AXES: ColorAxes = { expressive: 75, warm: 75, premium: 75 };
 
   it("shows no reason for an open signature without a lineup audit or a personality", () => {
-    const open = (audit: ColorDecisionResult["audit"], axes: ColorAxes | null) =>
+    const open = (audit: ColorPaletteResult["audit"], axes: ColorAxes | null) =>
       colorOutcome(
         forced({
           status: "needs-input",
@@ -356,7 +372,7 @@ describe("colour adapter", () => {
       expect(outcome.decided, status).toBe(0);
     }
     // The evaluation of a real result held values: none of them is shown.
-    const withValues = decideColor({
+    const withValues = buildColorPalette({
       facts: {
         personality: { expressive: 75, warm: 75, premium: 75 },
         industry: null,
@@ -426,7 +442,7 @@ describe("colour adapter", () => {
         line([personality(4), lineupEntry([{ name: "one", hex: "#C6F432" }])]),
       ];
       expect(lines.join(" | ")).toBe(
-        "lime warm soft | cyan warm soft | open(lineup) warm soft | open(both-crowded) warm soft | teal cool bright | lime warm soft",
+        "lime warm soft | cyan warm soft | open(lineup) warm soft | open(both-crowded) warm soft | magenta cool bright | lime warm soft",
       );
     });
 
@@ -485,11 +501,11 @@ describe("colour adapter", () => {
       expect(o.decided).toBe(2);
     });
 
-    it("case 5: every axis at point 2 gives teal, cool greys and a bright background", () => {
+    it("case 5: every axis at point 2 gives magenta, cool greys and a bright background", () => {
       const o = colorFor([personality(2), lineupEntry(STAND_IN_LINEUP)]);
       expect(o.signature).toMatchObject({
-        value: "teal",
-        rule: "color.signature.teal-cool",
+        value: "magenta",
+        rule: "color.signature.magenta-cool",
         because: "signature",
       });
       expect(o.neutral).toEqual({ value: "cool", rule: "color.neutral.cool" });
@@ -546,13 +562,13 @@ describe("colour adapter", () => {
     it("gives the pair of each band and warmth, priority 80 first", () => {
       expect(colorCandidates({ expressive: 75, warm: 75 })).toEqual(["lime", "cyan"]);
       expect(colorCandidates({ expressive: 75, warm: 25 })).toEqual(["cyan", "lime"]);
-      expect(colorCandidates({ expressive: 25, warm: 75 })).toEqual(["magenta", "teal"]);
-      expect(colorCandidates({ expressive: 25, warm: 25 })).toEqual(["teal", "magenta"]);
+      expect(colorCandidates({ expressive: 25, warm: 75 })).toEqual(["magenta", "lime"]);
+      expect(colorCandidates({ expressive: 25, warm: 25 })).toEqual(["magenta", "cyan"]);
     });
 
     it("switches at the edges of the band and of the warmth", () => {
       expect(colorCandidates({ expressive: 55, warm: 50 })).toEqual(["lime", "cyan"]);
-      expect(colorCandidates({ expressive: 54, warm: 50 })).toEqual(["magenta", "teal"]);
+      expect(colorCandidates({ expressive: 54, warm: 50 })).toEqual(["magenta", "lime"]);
       expect(colorCandidates({ expressive: 55, warm: 49 })).toEqual(["cyan", "lime"]);
     });
 
@@ -567,8 +583,8 @@ describe("colour adapter", () => {
       for (const [axes, first, second] of [
         [{ expressive: 75, warm: 75 }, "lime", "cyan"],
         [{ expressive: 75, warm: 25 }, "cyan", "lime"],
-        [{ expressive: 25, warm: 75 }, "magenta", "teal"],
-        [{ expressive: 25, warm: 25 }, "teal", "magenta"],
+        [{ expressive: 25, warm: 75 }, "magenta", "lime"],
+        [{ expressive: 25, warm: 25 }, "magenta", "cyan"],
       ] as const) {
         const crowdedFirst: Lineup = [
           { name: "a", hex: HEX[first] },
@@ -586,7 +602,7 @@ describe("colour adapter", () => {
         personality({ expressive: 25, warm: 25, premium: 75 }),
         lineupEntry(EVERY_CANDIDATE_CROWDED),
       ]);
-      expect(o.signatureOpen).toEqual({ why: "bothCrowded", first: "teal", second: "magenta" });
+      expect(o.signatureOpen).toEqual({ why: "bothCrowded", first: "magenta", second: "cyan" });
     });
 
     it("a lineup stored with one candidate crowded and the other free is not open", () => {
@@ -646,6 +662,280 @@ describe("colour adapter", () => {
     const logo = newestByNode([nameEntry("ORIVILO"), logoTypeEntry(false)]);
     expect(expressionOf(logo).logoType).toEqual(logoTypeOf("ORIVILO", false));
     expect(expressionOf(logo).logoType).not.toBeNull();
+  });
+});
+
+// ORV-320 rows 12, 14, 15 and 17 (the engine half): the palette on the board (`palette-board-1`).
+describe("the palette on the board", () => {
+  const given = (entry: StoredEntry) => {
+    if (entry.node !== "identity-frame" || entry.kind !== "given") throw new Error("not given");
+    return entry.payload.axes;
+  };
+  const factsOf = (axes: Record<string, number>) => ({
+    personality: axes,
+    industry: null,
+    audiences: [],
+    avoid: [],
+  });
+  const withSwatch = (
+    group: "signature" | "neutral",
+    set: string,
+    role: string,
+    mode: "light" | "dark",
+    hex: string,
+  ): Swatches => {
+    const copy = structuredClone(COLOR_SWATCHES) as unknown as Record<
+      string,
+      Record<string, Record<string, Record<"light" | "dark", string>>>
+    >;
+    const cell = copy[group]?.[set]?.[role];
+    if (cell === undefined) throw new Error(`no cell ${group} ${set} ${role}`);
+    cell[mode] = hex;
+    return copy as unknown as Swatches;
+  };
+  const colorOfBody = (source: string) => {
+    const start = source.indexOf("export function colorOf(");
+    return source.slice(start, source.indexOf("\n}\n", start));
+  };
+
+  it("the colour node carries the gated palette", () => {
+    const entry = personality(4);
+    const o = colorFor([entry, lineupEntry(STAND_IN_LINEUP)]);
+    const expected = buildColorPalette({
+      facts: factsOf(given(entry)),
+      lineup: STAND_IN_LINEUP,
+    });
+    expect(Object.keys(o.roles)).toHaveLength(35);
+    expect(o.roles).toEqual(expected.roles);
+    expect(o.checks.map((check) => check.id)).toEqual(["E1", "E2", "E3", "E4", "E5", "E7", "E8"]);
+    expect(o.checks).toEqual(expected.checks);
+    expect(o.failedChecks).toEqual([]);
+    expect(o.gated).toBe(false);
+    expect(o.notDecided).toBe(false);
+    expect(o.status).toBe("resolved");
+    // The decisions stay what they were before the palette was carried.
+    expect(o.signature?.value).toBe("lime");
+    // `colorOf` calls the palette and no longer decides the colour itself.
+    const body = colorOfBody(expressionSource);
+    expect(body).toContain("buildColorPalette(");
+    expect(body).not.toContain("decideColor(");
+    expect(expressionSource).not.toMatch(/import \{[^}]*\bdecideColor\b[^}]*\} from/);
+  });
+
+  it("a conflicted or invalid result drops every role the palette held", () => {
+    // The roles are the palette's own; colorOutcome adds none and drops them on a result with no decision shown.
+    const real = buildColorPalette({
+      facts: factsOf(given(personality(4))),
+      lineup: STAND_IN_LINEUP,
+    });
+    expect(Object.keys(colorOutcome({ ...real, status: "conflicted" }, null).roles)).toEqual([]);
+    expect(Object.keys(colorOutcome({ ...real, status: "invalid" }, null).roles)).toEqual([]);
+    expect(Object.keys(colorOutcome(real, null).roles)).toHaveLength(35);
+  });
+
+  describe("a failed palette check", () => {
+    // ORV-125 row 30's E7 input: the near set's light `text.secondary` at #9A99A3, the decisions
+    // lime, near and soft (expressive 4, warm 3, premium 4 and the stand-in lineup).
+    const AXES: ColorAxes = { expressive: 75, warm: 50, premium: 75 };
+    const gatedResult = (): ColorPaletteResult =>
+      buildColorPalette({
+        facts: factsOf({ playful: 50, structured: 50, ...AXES }),
+        lineup: STAND_IN_LINEUP,
+        swatches: withSwatch("neutral", "near", "text.secondary", "light", "#9A99A3"),
+      });
+
+    it("is the gated state: the decisions stay with their rules, no value and no notDecided", () => {
+      const result = gatedResult();
+      expect(result.failedChecks).toEqual(["E7"]);
+      expect(result.roles).toEqual({});
+      const o = colorOutcome(result, AXES);
+      expect(o.status).toBe("invalid");
+      expect(o.gated).toBe(true);
+      expect(o.notDecided).toBe(false);
+      expect(o.failedChecks).toEqual(["E7"]);
+      expect(o.roles).toEqual({});
+      expect(o.signature).toMatchObject({ value: "lime", rule: "color.signature.lime-warm" });
+      expect(o.neutral).toEqual({ value: "near", rule: "color.neutral.near" });
+      expect(o.canvas).toEqual({ value: "soft", rule: "color.canvas.soft" });
+      expect(o.decided).toBe(3);
+      expect(o.signatureOpen).toBeNull();
+    });
+
+    it("carries every failure of every failed check, from the palette's own result", () => {
+      const result = gatedResult();
+      const o = colorOutcome(result, AXES);
+      expect(o.checks).toEqual(result.checks);
+      for (const check of o.checks) {
+        expect(check.result, check.id).toBe(check.id === "E7" ? "fail" : "pass");
+      }
+      const e7 = o.checks.find((check) => check.id === "E7");
+      expect(e7?.failures).toHaveLength(6);
+      expect(e7?.failures.every((f) => "fgHex" in f && f.fgHex === "#9A99A3")).toBe(true);
+    });
+
+    it("keeps an open signature open, with its reason, behind the gate", () => {
+      const result = gatedResult();
+      const noSignature = {
+        ...result,
+        evaluation: {
+          ...result.evaluation,
+          decisions: Object.fromEntries(
+            Object.entries(result.evaluation.decisions).filter(([key]) => key !== "signature"),
+          ),
+        },
+      };
+      const o = colorOutcome(noSignature, AXES);
+      expect(o.gated).toBe(true);
+      expect(o.signature).toBeNull();
+      expect(o.signatureOpen).toEqual({ why: "bothCrowded", first: "lime", second: "cyan" });
+      expect(o.neutral).not.toBeNull();
+      expect(o.decided).toBe(2);
+    });
+  });
+
+  it("a conflicted or invalid rule set with no failed check keeps the not-decided state", () => {
+    // A corpus without the ids the rules cite is an invalid rule set; no check fails on it.
+    const result = buildColorPalette({
+      facts: factsOf(given(personality(4))),
+      lineup: STAND_IN_LINEUP,
+      knowledgeIds: ["color.audit-the-category"],
+    });
+    expect(result.status).toBe("invalid");
+    expect(result.failedChecks).toEqual([]);
+    const o = colorOutcome(result, null);
+    expect(o.notDecided).toBe(true);
+    expect(o.gated).toBe(false);
+    expect([o.signature, o.neutral, o.canvas]).toEqual([null, null, null]);
+    expect(o.roles).toEqual({});
+    const conflicted = colorOutcome({ ...result, status: "conflicted" }, null);
+    expect(conflicted.notDecided).toBe(true);
+    expect(conflicted.gated).toBe(false);
+  });
+
+  it("with no lineup the signature roles stay absent and the neutral and canvas roles show", () => {
+    const o = colorFor([personality(4)]);
+    expect(o.status).toBe("needs-input");
+    expect(o.signature).toBeNull();
+    expect(o.signatureOpen).toEqual({ why: "waitsForLineup" });
+    const present = Object.keys(o.roles);
+    const signatureRoles = PALETTE_ROLES.slice(0, 15);
+    expect(present.filter((path) => signatureRoles.includes(path))).toEqual([]);
+    expect(present).toEqual(PALETTE_ROLES.slice(15));
+    expect(o.roles["surface.canvas"]?.decisions).toEqual(["canvas", "neutral"]);
+    const check = (id: string) => o.checks.find((c) => c.id === id);
+    for (const id of ["E1", "E5"]) expect(check(id)?.result, id).toBe("not-run");
+    for (const id of ["E7", "E8"]) {
+      expect(check(id)?.result, id).toBe("pass");
+      expect(check(id)?.judged, id).toBeGreaterThan(0);
+    }
+    expect(o.checks.map((c) => c.id)).toEqual([...PALETTE_CHECK_IDS]);
+    expect(o.failedChecks).toEqual([]);
+    expect(o.gated).toBe(false);
+  });
+
+  describe("only a chosen scale point reaches the colour rules", () => {
+    const calls = () => vi.mocked(buildColorPalette).mock;
+
+    it("only a chosen scale point reaches the colour rules", () => {
+      const entry = personality(4);
+      for (const entries of [
+        [skippedPersonality(), lineupEntry(STAND_IN_LINEUP)],
+        [lineupEntry(STAND_IN_LINEUP)],
+      ]) {
+        calls().calls.length = 0;
+        calls().results.length = 0;
+        const o = colorFor(entries);
+        expect(calls().calls).toHaveLength(1);
+        expect(calls().calls[0]?.[0].facts.personality).toEqual({});
+        const result = calls().results[0]?.value as ColorPaletteResult;
+        expect(result.questions).toEqual([
+          "personality.expressive",
+          "personality.premium",
+          "personality.warm",
+        ]);
+        expect(result.roles).toEqual({});
+        expect(result.status).toBe("needs-input");
+        expect(o.roles).toEqual({});
+        expect(o.status).toBe("needs-input");
+        expect(o.asks).toEqual(["identity-frame"]);
+      }
+      // A given personality reaches it as the stored axes, and nothing is added to them.
+      calls().calls.length = 0;
+      colorFor([entry, lineupEntry(STAND_IN_LINEUP)]);
+      expect(calls().calls[0]?.[0].facts.personality).toEqual(given(entry));
+    });
+
+    // The guard of row 17's grep: one call of `buildColorPalette(` outside tests, in `colorOf`. It
+    // blocks a second call in `colorOf`'s file, a call outside `colorOf` in that file, a call in
+    // another file of `business` and a call in `apps/web`, in a .ts or a .tsx file. It does not
+    // see an aliased import or a call through a namespace, as the spec's grep does not either.
+    const CALL = /\bbuildColorPalette\(/g;
+    const EXPRESSION = "packages/intent-engine/src/business/expression.ts";
+    const calledOutsideTests = (files: Record<string, string>) =>
+      Object.entries(files)
+        .filter(([file]) => !/\.test\.tsx?$/.test(file))
+        .flatMap(([file, source]) => [...source.matchAll(CALL)].map(() => file));
+    const oneCallInColorOf = (files: Record<string, string>) => {
+      const sites = calledOutsideTests(files);
+      const body = colorOfBody(files[EXPRESSION] ?? "");
+      return sites.length === 1 && sites[0] === EXPRESSION && (body.match(CALL) ?? []).length === 1;
+    };
+    const SKIP_DIRS = new Set(["node_modules", ".next", "dist", ".turbo", "coverage"]);
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory()
+          ? SKIP_DIRS.has(e.name)
+            ? []
+            : walk(resolve(dir, e.name))
+          : /\.tsx?$/.test(e.name)
+            ? [resolve(dir, e.name)]
+            : [],
+      );
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+    const read = (): Record<string, string> =>
+      Object.fromEntries(
+        [resolve(root, "packages/intent-engine/src/business"), resolve(root, "apps/web")]
+          .flatMap(walk)
+          .map((file) => [relative(root, file), readFileSync(file, "utf8")]),
+      );
+
+    it("buildColorPalette( has one call outside tests, in colorOf, in business and apps/web", () => {
+      const files = read();
+      expect(Object.keys(files).length).toBeGreaterThan(30);
+      expect(Object.keys(files)).toContain(EXPRESSION);
+      expect(calledOutsideTests(files)).toEqual([EXPRESSION]);
+      expect(oneCallInColorOf(files)).toBe(true);
+    });
+
+    it("the guard turns red on a second call, a call outside colorOf, and a call in another file", () => {
+      const files = read();
+      const withText = (file: string, extra: string) => ({
+        ...files,
+        [file]: `${files[file] ?? ""}\n${extra}\n`,
+      });
+      const call = "const p = buildColorPalette({ facts, lineup });";
+      // A second call in colorOf's own file, outside colorOf.
+      expect(oneCallInColorOf(withText(EXPRESSION, call))).toBe(false);
+      // A second call inside colorOf.
+      const doubled = (files[EXPRESSION] ?? "").replace(
+        "  return colorOutcome(result, axes);",
+        `  ${call}\n  return colorOutcome(result, axes);`,
+      );
+      expect(doubled).not.toBe(files[EXPRESSION]);
+      expect(oneCallInColorOf({ ...files, [EXPRESSION]: doubled })).toBe(false);
+      // A call in another file of `business`, in a .ts and in a .tsx file under apps/web.
+      expect(oneCallInColorOf(withText("packages/intent-engine/src/business/view.ts", call))).toBe(
+        false,
+      );
+      expect(oneCallInColorOf({ ...files, "apps/web/app/page.tsx": call })).toBe(false);
+      expect(oneCallInColorOf({ ...files, "apps/web/server/colour.ts": call })).toBe(false);
+      // A call in a test file is not a call of the product.
+      expect(oneCallInColorOf({ ...files, "apps/web/server/colour.test.ts": call })).toBe(true);
+    });
+  });
+
+  it("holds the thin-lineup size in one constant, a hypothesis of three", () => {
+    expect(LINEUP_THIN_BELOW).toBe(3);
   });
 });
 

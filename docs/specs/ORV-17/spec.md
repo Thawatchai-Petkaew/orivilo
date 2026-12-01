@@ -1,7 +1,7 @@
 ---
 issue: ORV-17 (draft key E1-2; https://tpetkaew.atlassian.net/browse/ORV-17)
 lane: L (resolver logic)
-version: 1
+version: 1.1
 ---
 
 ## Why
@@ -16,7 +16,7 @@ As the Intent Engine, I want decision rules in a closed form that parse, validat
 
 The grammar and its reasons are ADR 0006. In short:
 
-- Strict objects; conditions only in the eight forms; nesting at most six levels.
+- Strict objects; conditions only in the eight forms; nesting at most six levels. The size of one rule (the width of `all` and `any`, the nodes of one condition, the lengths of `because` and `then`) is bounded by ORV-314 `engine-bounds-1` ([ORV-314](../ORV-314/spec.md#engine-bounds-engine-bounds-1)), which holds the numbers.
 - An axis test needs `atLeast`, `atMost` or both, integers 0 to 100, in order.
 - `then` has at least one action; each sets a key of `DECISION_VOCABULARY` to one of its values, once per rule.
 - `because` has at least one knowledge id; `priority` is an integer 0 to 100.
@@ -61,3 +61,7 @@ docs/adr/0006-decision-rule-grammar.md
 
 - Writing the node knowledge as rules (E1-4 to E1-6), turning a written brief into facts (E2-10), and mapping decisions to tokens (E2-9).
 - Static overlap analysis between rules; ties are found at evaluation, where the brief is known.
+
+## Changelog
+
+- v1.1 (2026-12-01): the first rule of "Rules and bounds" points at ORV-314 `engine-bounds-1` for the size of one rule (merged in PR 258), where it named only the depth; the numbers stay in that one home. No acceptance row changes. Downstream to review: none.

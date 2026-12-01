@@ -3,6 +3,7 @@ import {
   COLOR_KEYS,
   DECISION_VOCABULARY,
   MAX_CONDITION_DEPTH,
+  briefFactsSchema,
   checkRuleSet,
   decisionRuleSchema,
   evaluateRules,
@@ -261,6 +262,72 @@ describe("checkRuleSet", () => {
       ["motion.extra", "unknown-knowledge"],
       ["shape.playful-soft", "duplicate-id"],
     ]);
+  });
+
+  it("duplicate rules are checked in any order", () => {
+    // S6: two rules with one id. The second used to skip every other check, so which rule was
+    // "second" decided what was reported.
+    const dup = (because: string[]): DecisionRule => ({
+      ...base,
+      topic: "color",
+      id: "color.fixture.dup",
+      when: { axis: "expressive", atLeast: 55 },
+      then: [{ set: "signature", to: "lime" }],
+      because,
+    });
+    const known = new Set(["color.hue-families"]);
+    const a = dup(["color.hue-families"]);
+    const b = dup(["color.not-in-corpus"]);
+    const forward = checkRuleSet([a, b], known, "color");
+    const reverse = checkRuleSet([b, a], known, "color");
+    expect(reverse).toEqual(forward);
+    expect(forward.map(({ rule, problem }) => [rule, problem])).toEqual(
+      expect.arrayContaining([
+        ["color.fixture.dup", "unknown-knowledge"],
+        ["color.fixture.dup", "duplicate-id"],
+      ]),
+    );
+    expect(forward.find((issue) => issue.problem === "unknown-knowledge")?.detail).toContain(
+      "color.not-in-corpus",
+    );
+    // A duplicate in the other scope is reported in both orders too.
+    const wrong: DecisionRule = {
+      ...dup(["color.hue-families"]),
+      then: [{ set: "shape", to: "crisp" }],
+    };
+    expect(checkRuleSet([a, wrong], known, "color")).toEqual(
+      checkRuleSet([wrong, a], known, "color"),
+    );
+    expect(checkRuleSet([a, wrong], known, "color").map((issue) => issue.problem)).toContain(
+      "wrong-scope",
+    );
+  });
+});
+
+describe("briefFactsSchema", () => {
+  const facts = (patch: Record<string, unknown>) => ({
+    personality: {},
+    industry: null,
+    audiences: [],
+    avoid: [],
+    ...patch,
+  });
+  const slugs = (count: number) => Array.from({ length: count }, (_, i) => `a${i}`);
+  const failedAt = (input: unknown) => {
+    const result = briefFactsSchema.safeParse(input);
+    return result.success ? null : result.error.issues.map((issue) => issue.path.join("."));
+  };
+
+  it("brief facts are bounded", () => {
+    // engine-bounds-1: at most 20 audiences and 20 avoid entries; one more fails at its own path.
+    expect(briefFactsSchema.safeParse(facts({ audiences: slugs(20) })).success).toBe(true);
+    expect(briefFactsSchema.safeParse(facts({ avoid: slugs(20) })).success).toBe(true);
+    expect(failedAt(facts({ audiences: slugs(21) }))).toEqual(["audiences"]);
+    expect(failedAt(facts({ avoid: slugs(21) }))).toEqual(["avoid"]);
+    // The slug cap reaches the industry and each list entry (128 characters).
+    expect(briefFactsSchema.safeParse(facts({ industry: "a".repeat(128) })).success).toBe(true);
+    expect(failedAt(facts({ industry: "a".repeat(129) }))).toEqual(["industry"]);
+    expect(failedAt(facts({ audiences: ["a".repeat(129)] }))).toEqual(["audiences.0"]);
   });
 });
 

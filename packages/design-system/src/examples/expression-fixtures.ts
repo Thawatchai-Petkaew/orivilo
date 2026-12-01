@@ -1,10 +1,15 @@
 import {
   type AxisPoint,
   type BusinessView,
+  buildColorPalette,
+  COLOR_SWATCHES,
+  colorOutcome,
+  type ColorAxes,
   PERSONALITY_AXES,
   type PersonalityAxis,
   type StoredEntry,
   STAND_IN_LINEUP,
+  type Swatches,
   type TypographyScripts,
 } from "@orivilo/intent-engine";
 import { fixtures } from "../components/fixtures";
@@ -99,6 +104,106 @@ export const withLineup = (
 
 /** Spec row 3 after the save: signature Lime by `color.signature.lime-warm`, a decided colour. */
 export const decided = (locale: Locale): BusinessView => withLineup(locale, STAND_IN);
+/**
+ * ORV-320 design A18: the personality of the "Colour palette, cyan signature" story, expressive 4,
+ * warm 2 and premium 4. With the stand-in lineup the rules choose Cyan (`color.signature.cyan-cool`),
+ * Cool greys (`color.neutral.cool`) and a Soft background (`color.canvas.soft`).
+ */
+export const CYAN_POINTS: Record<PersonalityAxis, AxisPoint> = { ...POINT_4, warm: 2 };
+export const cyan = (locale: Locale): BusinessView =>
+  withLineup(locale, STAND_IN, "agreed", CYAN_POINTS);
+
+/** ORV-320 row 16: a lineup of two competitors, so the colour decides with the thin-lineup line. */
+export const thinLineup = (locale: Locale): BusinessView =>
+  withLineup(locale, STAND_IN.slice(0, 2));
+/** ORV-320 row 16: a lineup of three, the least that carries no warning. */
+export const threeLineup = (locale: Locale): BusinessView =>
+  withLineup(locale, STAND_IN.slice(0, 3));
+
+/**
+ * ORV-320 row 15, a fixture and nothing else: with curated swatches every palette the rules can
+ * produce passes its checks (ORV-125 row 29), so the board reaches the gated state only like this.
+ * The project is row 20's points (expressive 4, warm 3, premium 4) with the stand-in lineup, so the
+ * decisions read Lime, Near neutral greys and Soft; the palette is the engine's own result for
+ * ORV-125 row 30's E7 input, the near set's light `text.secondary` at #9A99A3, and the node takes
+ * its roles, checks and gate from `colorOutcome` of that result.
+ */
+export const gated = (locale: Locale): BusinessView => {
+  const view = withLineup(locale, STAND_IN, "agreed", { ...POINT_4, warm: 3 });
+  const axes: ColorAxes = { expressive: 75, warm: 50, premium: 75 };
+  const swatches = structuredClone(COLOR_SWATCHES) as unknown as Record<
+    string,
+    Record<string, Record<string, Record<"light" | "dark", string>>>
+  >;
+  const cell = swatches["neutral"]?.["near"]?.["text.secondary"];
+  if (cell === undefined) throw new Error("gated fixture: no near text.secondary swatch");
+  cell.light = "#9A99A3";
+  const result = buildColorPalette({
+    facts: {
+      personality: { playful: 50, structured: 50, ...axes },
+      industry: null,
+      audiences: [],
+      avoid: [],
+    },
+    lineup: STAND_IN_LINEUP,
+    swatches: swatches as unknown as Swatches,
+  });
+  const outcome = colorOutcome(result, axes);
+  return {
+    ...view,
+    foundation: view.foundation.map((node) =>
+      node.id === "color"
+        ? {
+            ...node,
+            gated: outcome.gated,
+            notDecided: outcome.notDecided,
+            roles: outcome.roles,
+            checks: outcome.checks,
+            failedChecks: outcome.failedChecks,
+          }
+        : node,
+    ),
+  };
+};
+
+/**
+ * A fixture for the view's own guard (`palette-status-1`): the gated node of `gated`, with the roles
+ * of the decided colour put back on it. The engine never gives a gated palette a role; the view must
+ * draw none of them if a node did.
+ */
+export const gatedHoldingValues = (locale: Locale): BusinessView => {
+  const roles = decided(locale).foundation.find((node) => node.id === "color");
+  if (roles?.id !== "color") throw new Error("gatedHoldingValues: no colour node");
+  const view = gated(locale);
+  return {
+    ...view,
+    foundation: view.foundation.map((node) =>
+      node.id === "color" ? { ...node, roles: roles.roles } : node,
+    ),
+  };
+};
+
+/**
+ * A fixture, not a palette the rules give: the curated sets hold one value for the signature colour
+ * in both modes, so a view that drew the light value twice would look right on them. Here the dark
+ * value of `brand.signature` is another hex, so each tile can be told from the other.
+ */
+export const signatureTwoValues = (locale: Locale): BusinessView => {
+  const view = decided(locale);
+  return {
+    ...view,
+    foundation: view.foundation.map((node) => {
+      if (node.id !== "color") return node;
+      const signature = node.roles["brand.signature"];
+      if (signature === undefined) throw new Error("signatureTwoValues: no signature colour");
+      return {
+        ...node,
+        roles: { ...node.roles, "brand.signature": { ...signature, dark: "#2A2140" } },
+      };
+    }),
+  };
+};
+
 /** Spec row 5: Lime is crowded, so Cyan is the fallback. */
 export const fallback = (locale: Locale): BusinessView => withLineup(locale, WITH_LIME);
 /** Spec row 6: both candidates are crowded, the signature stays open. */
