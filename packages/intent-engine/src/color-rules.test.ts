@@ -3,9 +3,11 @@ import fixturesSource from "./color-fixtures.ts?raw";
 import knowledgeSource from "./color-knowledge.ts?raw";
 import rulesSource from "./color-rules.ts?raw";
 import { describe, expect, it } from "vitest";
+import { ZodError } from "zod";
 import { classifyHex, type Lineup } from "./color-audit";
 import { STAND_IN_LINEUP } from "./color-fixtures";
 import { COLOR_KNOWLEDGE_IDS } from "./color-knowledge";
+import { buildColorPalette } from "./color-palette";
 import { COLOR_RULES, colorInputSchema, decideColor, type ColorInput } from "./color-rules";
 import { STARTER_RULES } from "./directions";
 import { interpretationSchema } from "./interpreter";
@@ -16,6 +18,7 @@ import {
   checkRuleSet,
   decisionRuleSchema,
   type BriefFacts,
+  type Condition,
   type DecisionRule,
 } from "./rules";
 
@@ -223,6 +226,48 @@ describe("decideColor", () => {
     expect(() => decideColor(orivilo({ lineup: dup }))).toThrow();
     const long = [{ name: "x".repeat(61), hex: "#C6F432" }];
     expect(() => decideColor(orivilo({ lineup: long }))).toThrow();
+  });
+
+  it("supplied rules are parsed and bounded", () => {
+    // engine-bounds-1: at most 64 rules, each through decisionRuleSchema (depth 6 at most).
+    const pad = (count: number): DecisionRule[] => [
+      ...COLOR_RULES,
+      ...Array.from({ length: count - COLOR_RULES.length }, (_, i) =>
+        fixtureRule({ id: `color.fixture.pad-${i}`, priority: 10, when: { always: true } }),
+      ),
+    ];
+    const paths = (run: () => unknown) => {
+      try {
+        run();
+      } catch (error) {
+        expect(error).toBeInstanceOf(ZodError);
+        return (error as ZodError).issues.map((issue) => issue.path.join("."));
+      }
+      return null;
+    };
+    const decide = [decideColor, buildColorPalette];
+    for (const run of decide) {
+      expect(() => run(orivilo({ rules: pad(64) }))).not.toThrow();
+      expect(paths(() => run(orivilo({ rules: pad(65) })))).toEqual(["rules"]);
+      let when: Condition = { always: true };
+      for (let level = 0; level < 7; level += 1) when = { not: when };
+      expect(paths(() => run(orivilo({ rules: [fixtureRule({ when }), ...COLOR_RULES] })))).toEqual(
+        ["rules.0.when"],
+      );
+    }
+    // Evaluation uses the parsed copy: a rule whose priority reads 90 once and 10 after that
+    // still decides with 90 (the raw object would lose to the shipped rules on a second read).
+    let reads = 0;
+    const flipping = {
+      ...fixtureRule({ id: "color.fixture.flip", then: [{ set: "signature", to: "teal" }] }),
+      get priority() {
+        reads += 1;
+        return reads === 1 ? 90 : 10;
+      },
+    } as DecisionRule;
+    const result = decideColor(orivilo({ rules: [...COLOR_RULES, flipping] }));
+    expect(decision(result, "signature")?.value).toBe("teal");
+    expect(reads).toBe(1);
   });
 
   it("same input, same output", () => {

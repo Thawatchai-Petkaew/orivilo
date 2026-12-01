@@ -6,6 +6,7 @@ import {
   COLOR_KEYS,
   briefFactsSchema,
   checkRuleSet,
+  decisionRuleSchema,
   evaluateScope,
   type ColorDecisionKey,
   type Condition,
@@ -136,9 +137,31 @@ export type ColorDecisionResult = {
 
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Throws a ZodError when `facts` or `lineup` break `colorInputSchema`. */
+/** `engine-bounds-1`: about five times the 13 rules the node ships, with room for more. */
+const suppliedRulesSchema = z.object({ rules: z.array(decisionRuleSchema).max(64) });
+
+/**
+ * One copy of the input that was parsed, so what is checked is what is evaluated: `facts`,
+ * `lineup` and supplied `rules` go through their schemas (`engine-bounds-1`). Throws a ZodError
+ * when one breaks its schema, at the path `facts`, `lineup` or `rules`.
+ */
+export function parseColorInput(raw: ColorInput): ColorInput {
+  const { facts, lineup } = colorInputSchema.parse({ facts: raw.facts, lineup: raw.lineup });
+  const supplied = raw.rules;
+  return {
+    facts,
+    lineup,
+    // The schema's output type does not carry the closed decision values; the parse proved them.
+    ...(supplied === undefined
+      ? {}
+      : { rules: suppliedRulesSchema.parse({ rules: supplied }).rules as DecisionRule[] }),
+    ...(raw.knowledgeIds === undefined ? {} : { knowledgeIds: [...raw.knowledgeIds] }),
+  };
+}
+
+/** Throws a ZodError when `facts`, `lineup` or supplied `rules` break their schemas. */
 export function decideColor(raw: ColorInput): ColorDecisionResult {
-  const input = { ...raw, ...colorInputSchema.parse({ facts: raw.facts, lineup: raw.lineup }) };
+  const input = parseColorInput(raw);
   const rules = input.rules ?? COLOR_RULES;
   const knowledgeIds = new Set(input.knowledgeIds ?? COLOR_KNOWLEDGE_IDS);
   const issues = checkRuleSet(rules, knowledgeIds, "color");

@@ -1,5 +1,9 @@
+import auditSource from "./color-audit.ts?raw";
+import knowledgeSource from "./color-knowledge.ts?raw";
 import paletteSource from "./color-palette.ts?raw";
-import { describe, expect, it } from "vitest";
+import rulesSource from "./color-rules.ts?raw";
+import { describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
 import { classifyHex, type Lineup } from "./color-audit";
 import { COLOR_PALETTE_INPUTS, STAND_IN_LINEUP } from "./color-fixtures";
 import { COLOR_KNOWLEDGE_IDS } from "./color-knowledge";
@@ -15,6 +19,13 @@ import { COLOR_RULES, decideColor } from "./color-rules";
 import { contrastRatio } from "./measures/page";
 import { fingerprintOf } from "./resolver";
 import { COLOR_DECISIONS, type BriefFacts, type DecisionRule } from "./rules";
+
+// F2: the tests of one clause make the contrast measure return a value; every other test gets the
+// real one through the wrapper.
+vi.mock("./measures/page", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./measures/page")>();
+  return { ...actual, contrastRatio: vi.fn(actual.contrastRatio) };
+});
 
 const ORIVILO: BriefFacts = {
   personality: { playful: 65, expressive: 70, structured: 80, warm: 70, premium: 65 },
@@ -515,26 +526,20 @@ describe("buildColorPalette", () => {
       then: [{ set: "signature", to: "lime" }],
       because: [],
     };
-    const result = buildColorPalette(orivilo({ rules: [...COLOR_RULES, noReason] }));
-    expect(result.status).toBe("invalid");
-    expect(result.failedChecks).toEqual(["E3"]);
-    expect(result.roles).toEqual({});
-    // The action roles and the focus ring still carry color.action-is-functional.
-    expect(result.checks.find((check) => check.id === "E3")?.failures).toEqual(
-      [
-        "signature",
-        "brand.signature",
-        "brand.ink",
-        "brand.dot-small",
-        "text.brand",
-        "text.link",
-        "text.link-hover",
-        "text.on-action",
-        "selection.bg",
-        "selection.fg",
-        "surface.selected",
-      ].map((item) => ({ item })),
-    );
+    // engine-bounds-1 parses supplied rules, and the rule schema asks for at least one reason, so
+    // a rule with none no longer reaches E3: the door refuses it, at the rule's `because`.
+    // (Before ORV-314 this input reached E3, which failed on the signature decision and on the
+    // roles that read it.) E3 itself stays as defence in depth.
+    let thrown: unknown;
+    try {
+      buildColorPalette(orivilo({ rules: [...COLOR_RULES, noReason] }));
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(ZodError);
+    expect((thrown as ZodError).issues.map((issue) => issue.path.join("."))).toEqual([
+      `rules.${COLOR_RULES.length}.because`,
+    ]);
   });
 
   it("E5 names red, orange, yellow, green and blue and no other family", () => {
@@ -840,6 +845,168 @@ describe("buildColorPalette", () => {
     }
   });
 
+  it("uses the swatches it parsed", () => {
+    // F1: the first read of `light` is the curated value, every later read is red. A build that
+    // goes back to the object it was given after parsing would see the red one.
+    const copy = structuredClone(COLOR_SWATCHES);
+    let reads = 0;
+    Object.defineProperty(copy.signature.lime["brand.signature"], "light", {
+      enumerable: true,
+      get: () => {
+        reads += 1;
+        return reads === 1 ? "#D9F66F" : "#FF0000";
+      },
+    });
+    const result = buildColorPalette(orivilo({ swatches: copy }));
+    expect(result.roles["brand.signature"]?.light).toBe("#D9F66F");
+    expect(result.failedChecks).toEqual([]);
+    expect(result.checks.find((check) => check.id === "E5")?.result).toBe("pass");
+    expect(reads).toBe(1);
+  });
+
+  it("a ratio that is not a number fails", () => {
+    // F2: `NaN < floor` is false, so a ratio that is not a number used to pass E7 and E8.
+    const measure = vi.mocked(contrastRatio);
+    const real = measure.getMockImplementation();
+    measure.mockReturnValue(Number.NaN);
+    try {
+      const result = buildColorPalette(orivilo());
+      for (const id of ["E7", "E8"]) {
+        const check = need(result.checks.find((c) => c.id === id));
+        expect(check.result, id).toBe("fail");
+        expect(check.judged, id).toBeGreaterThan(0);
+        expect(check.failures, id).toHaveLength(check.judged);
+      }
+      expect(result.failedChecks).toEqual(["E7", "E8"]);
+      expect(result.status).toBe("invalid");
+      expect(result.roles).toEqual({});
+    } finally {
+      measure.mockImplementation(real as (a: string, b: string) => number);
+    }
+  });
+
+  it("the curated tables are frozen", () => {
+    // F5: every nested object and array of the three exported tables, then a write that must throw.
+    const before = buildColorPalette(orivilo());
+    const unfrozen: string[] = [];
+    const walk = (value: unknown, path: string) => {
+      if (typeof value !== "object" || value === null) return;
+      if (!Object.isFrozen(value)) unfrozen.push(path);
+      for (const [key, inner] of Object.entries(value)) walk(inner, `${path}.${key}`);
+    };
+    walk(COLOR_SWATCHES, "COLOR_SWATCHES");
+    walk(PALETTE_ROLES, "PALETTE_ROLES");
+    walk(PALETTE_PAIRS, "PALETTE_PAIRS");
+    expect(unfrozen).toEqual([]);
+    expect(() => {
+      COLOR_SWATCHES.signature.lime["brand.signature"].light = "#FF0000";
+    }).toThrow(TypeError);
+    expect(() => (PALETTE_ROLES as string[]).push("x")).toThrow(TypeError);
+    expect(() => {
+      need((PALETTE_PAIRS as unknown as { floor: number }[])[0]).floor = 1;
+    }).toThrow(TypeError);
+    expect(buildColorPalette(orivilo())).toEqual(before);
+  });
+
+  it("an unknown decision value never resolves", () => {
+    // S2: a rule that sets `signature` to a value outside COLOR_DECISIONS is refused at the door.
+    const violet = {
+      schemaVersion: "1.0",
+      version: 1,
+      topic: "color",
+      id: "color.fixture.violet",
+      priority: 99,
+      when: { always: true },
+      then: [{ set: "signature", to: "violet" }],
+      because: ["color.audit-the-category"],
+    } as unknown as DecisionRule;
+    let thrown: unknown;
+    try {
+      buildColorPalette(orivilo({ rules: [violet, ...COLOR_RULES] }));
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(ZodError);
+    expect((thrown as ZodError).issues.map((issue) => issue.path.join("."))).toContain(
+      "rules.0.then.0.to",
+    );
+  });
+
+  it("the ids the palette adds are in the corpus", () => {
+    // S5: the palette adds `color.action-is-functional` to a role and `color.semantics-separate`
+    // to the contract roles; each must be in the corpus it was given.
+    for (const id of ["color.action-is-functional", "color.semantics-separate"]) {
+      const result = buildColorPalette(
+        orivilo({ knowledgeIds: COLOR_KNOWLEDGE_IDS.filter((known) => known !== id) }),
+      );
+      expect(result.status, id).toBe("invalid");
+      expect(result.roles, id).toEqual({});
+      expect(
+        result.issues.some((issue) => issue.detail.includes(id)),
+        id,
+      ).toBe(true);
+    }
+    // Rules that do not cite `color.semantics-separate` leave the palette to name it alone.
+    const citing = (id: string, set: "signature" | "neutral" | "canvas", to: string) =>
+      ({
+        schemaVersion: "1.0",
+        version: 1,
+        topic: "color",
+        id,
+        priority: 50,
+        when: { always: true },
+        then: [{ set, to }],
+        because: ["color.audit-the-category"],
+      }) as DecisionRule;
+    const quiet = [
+      citing("color.fixture.signature", "signature", "lime"),
+      citing("color.fixture.neutral", "neutral", "near"),
+      citing("color.fixture.canvas", "canvas", "soft"),
+    ];
+    const withoutRules = COLOR_KNOWLEDGE_IDS.filter((id) => id !== "color.semantics-separate");
+    expect(
+      buildColorPalette(orivilo({ rules: quiet, knowledgeIds: COLOR_KNOWLEDGE_IDS })).status,
+    ).toBe("resolved");
+    const alone = buildColorPalette(orivilo({ rules: quiet, knowledgeIds: withoutRules }));
+    expect(alone.status).toBe("invalid");
+    expect(alone.roles).toEqual({});
+    expect(alone.issues).toEqual([expect.objectContaining({ problem: "unknown-knowledge" })]);
+    expect(alone.issues[0]?.detail).toContain("color.semantics-separate");
+    expect(buildColorPalette(orivilo({ knowledgeIds: COLOR_KNOWLEDGE_IDS })).status).toBe(
+      "resolved",
+    );
+  });
+
+  it("the colour modules are pure", () => {
+    // S3: the lines a pure module must not hold: a dynamic import(), require(), a node: import,
+    // a clock, a random value, the network and the environment.
+    const IMPURE =
+      /\bimport\s*\(|\brequire\s*\(|\bfrom\s*["']node:|\bDate\.now\b|\bnew\s+Date\b|\bperformance\.now\b|\bMath\.random\b|\bcrypto\.|\bfetch\s*\(|\bprocess\.env\b/;
+    const samples = [
+      'import("x")',
+      'require("x")',
+      'import { a } from "node:fs";',
+      "Date.now()",
+      "new Date()",
+      "performance.now()",
+      "Math.random()",
+      "crypto.randomUUID()",
+      'fetch("x")',
+      "process.env.X",
+    ];
+    for (const sample of samples) expect(IMPURE.test(sample), sample).toBe(true);
+    const sources = {
+      "color-palette.ts": paletteSource,
+      "color-rules.ts": rulesSource,
+      "color-audit.ts": auditSource,
+      "color-knowledge.ts": knowledgeSource,
+    };
+    for (const [name, source] of Object.entries(sources)) {
+      const hits = source.split("\n").filter((line) => IMPURE.test(line));
+      expect(hits, name).toEqual([]);
+    }
+  });
+
   it("stays pure and imports only its siblings and zod", () => {
     // Import forms the scan reads: a single-line import, a multi-line import, a side-effect
     // import, a dynamic import() and an export ... from.
@@ -859,6 +1026,5 @@ describe("buildColorPalette", () => {
       expect(specifier === "zod" || specifier?.startsWith("./"), String(specifier)).toBe(true);
       expect(specifier).not.toMatch(/openrouter|llm-interpreter|design-system/);
     }
-    expect(paletteSource).not.toMatch(/Date\.now|new Date|Math\.random|fetch\(/);
   });
 });

@@ -53,8 +53,9 @@ export const briefFactsSchema = z
   .object({
     personality: z.partialRecord(personalityAxisSchema, z.number().int().min(0).max(100)),
     industry: slugSchema.nullable(),
-    audiences: z.array(slugSchema),
-    avoid: z.array(slugSchema),
+    // engine-bounds-1: at most 20 entries each.
+    audiences: z.array(slugSchema).max(20),
+    avoid: z.array(slugSchema).max(20),
   })
   .strict();
 export type BriefFacts = z.infer<typeof briefFactsSchema>;
@@ -334,8 +335,8 @@ export type RuleSetIssue = {
 };
 
 /**
- * Checks a rule set as a whole: ids are unique and every `because` names a known entry. With a
- * scope, a rule that sets a decision of the other scope is a problem instead of a rule that fires
+ * Checks a rule set as a whole: ids are unique and every `because` names a known entry, in every
+ * rule, a duplicate included. With a scope, a rule that sets a decision of the other scope is a problem instead of a rule that fires
  * and sets nothing (ADR 0017).
  */
 export function checkRuleSet(
@@ -345,10 +346,13 @@ export function checkRuleSet(
 ): RuleSetIssue[] {
   const issues: RuleSetIssue[] = [];
   const seen = new Set<string>();
-  for (const rule of [...rules].sort((a, b) => byText(a.id, b.id))) {
+  // Rules that share an id are ordered by their content, so the issues never depend on input
+  // order (engine-bounds-1). The content key is built only when two ids tie.
+  const byIdThenContent = (a: DecisionRule, b: DecisionRule) =>
+    byText(a.id, b.id) || byText(JSON.stringify(a), JSON.stringify(b));
+  for (const rule of [...rules].sort(byIdThenContent)) {
     if (seen.has(rule.id)) {
       issues.push({ rule: rule.id, problem: "duplicate-id", detail: `${rule.id} appears twice.` });
-      continue;
     }
     seen.add(rule.id);
     if (scope !== undefined && rule.then.some((action) => keyScope(action.set) !== scope)) {
