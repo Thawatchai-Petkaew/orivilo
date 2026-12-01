@@ -1,7 +1,7 @@
 ---
 issue: ORV-314 (https://tpetkaew.atlassian.net/browse/ORV-314), the rest of the colour node's loop after ORV-20 slice A and ORV-125
 lane: L (risk flags: resolver logic, the rule input of `decideColor` and the palette gate; auth and data access, a new foundation entry kind with its migration; `packages/intent-engine`, a path in `.claude/rules/security.md`; an image the person picks, untrusted input)
-version: 1.1
+version: 1.2
 ---
 
 # ORV-314: the colour node's loop on the board, with the owner's colour, a competitor colour from an image, input guards and the Thai culture caution
@@ -35,7 +35,7 @@ As a founder on the business board, I want the Colour node to show the colours o
 - ORV-125 spec v3.1 and its tech.md section 7 (the output shapes as built); ORV-20 spec v1.4; ADR 0007, ADR 0017, ADR 0021.
 - ORV-128 rule `competitor-not-read-1` and case 5 (Thai colour culture); ORV-291 `identity-frame-1` (no preset on any scale); ORV-298 `color-node-1` and `lineup-input-1`; ORV-227 `upload-server-1`.
 
-The know-how document's open decisions this card touches, each on the default the owner agreed to run on:
+The know-how document's open decisions this card touches, each on the default the owner agreed to run on, except D1, which he has decided:
 
 - **D2, the main source of a competitor's colour:** the app icon. The image control asks for the app icon; no web page is read. Row 26.
 - **D3, reading a competitor's page:** stays closed (`competitor-not-read-1`); an image the person picks takes its place. Rows 24 to 29.
@@ -45,7 +45,8 @@ The know-how document's open decisions this card touches, each on the default th
 - **D7, the owner choosing a colour himself:** yes, kept with its label and its checks, never replacing the rules' result (`own-colour-1`). Rows 19 to 21 and 23.
 - **D8, the form of the Thai culture check:** a caution to weigh, never a ban (`color-culture-1`). Rows 22, 23.
 - **D11, HSL or OKLCH hue bands:** HSL, as `classifyHex` has it; every family in this card comes from `classifyHex`. Rows 20, 22, 24.
-- **D1 stays open and is the owner's.** Nothing in the brand spec file or the brand book changes; ORV-125 `orivilo-table-1` keeps its "differs" rows.
+- **D1, decided by the owner on 2026-12-01 (ORV-125 comment 10889):** ORIVILO's signature colour is violet, as the brand spec file and the brand book have it, and nothing in either changes. The rules still give lime for ORIVILO's inputs, and that result is not replaced. ORIVILO's violet is an owner-chosen colour: in this card it is held as slice 3's own colour (`own-colour-1`), with the rules' lime shown beside it, never replaced. ORV-125 `orivilo-table-1` keeps its "differs" rows as records.
+- **Teal leaves the signature candidates (owner, the same message, ORV-125 comment 10889):** the candidates become three in ORV-318, a card of its own, built after slice 1 merges. Slices 2 to 4 read the candidates and the counts of candidates and palettes from the engine; the lines of this spec that still name such a count as a literal are listed for review in the v1.2 changelog line.
 - **D9 (more than four signature candidates) and D10 (a CIEDE2000 threshold) stay out of this card.**
 
 ## Slices, in build order
@@ -104,6 +105,12 @@ Every row has a check a test or a walk can run. Engine tests sit beside the modu
 ## Rows that render nothing
 
 - Rows: 1-12, 17, 20, 22, 24, 25, 28, 30, 31
+
+## Rows per PR
+
+- PR 258: rows 1-11
+
+Slices 2 to 4 get their line when their PR number exists.
 
 ## Copy
 
@@ -180,6 +187,12 @@ ORV-20's input bounds, audit, rules, status words and purity hold ([Rules and bo
 - `buildColorPalette` builds from the `swatches` it parsed; a contrast ratio that is not finite is a failure of E7 or E8; `COLOR_SWATCHES`, `PALETTE_ROLES` and `PALETTE_PAIRS` are deep-frozen; the ids the palette adds to a trace (`color.action-is-functional` in a role's `because`, `color.semantics-separate` in `contractRoles`) must be in `input.knowledgeIds`, else the result is `invalid` with an issue naming the id.
 - `checkRuleSet` checks the `because` of every rule, a duplicate included, and returns the same issues in any input order.
 
+As built in slice 1 (PR 258), from the builder's report; none of this changes a rule above:
+
+- `parseColorInput`, a new export of `color-rules.ts`, is the one parse of the colour input: it parses the facts, the lineup and the supplied `rules` (with the bound above) once and copies `knowledgeIds`. `decideColor` evaluates that copy, and `buildColorPalette` reads it for the E2 reversal and the trace check.
+- `checkRuleSet` checks the scope of every rule too, so a duplicate rule gets its `wrong-scope` issue as well as its `unknown-knowledge` issue.
+- E3 of `palette-checks-1` cannot fail through any input once supplied rules are parsed, because `decisionRuleSchema` asks every rule for at least one reason. The existing test "E3 names a decision and the roles that have no reason" in `color-palette.test.ts` keeps its name and now asserts the `ZodError` at `rules.13.because`. Main session decision, 2026-12-01: E3 stays as defence in depth with no test seam, and its failure path is proved by the E3 mutant of ORV-125 row 31.
+
 ### The palette on the board (`palette-board-1`)
 
 - `colorOf` builds the colour node from `buildColorPalette` with the stored personality and lineup; `ColorOutcome` carries the palette's `roles`, `checks` and `failedChecks` beside what it carries today. Nothing of it is stored.
@@ -248,7 +261,7 @@ The main session ran all four on 2026-12-01 at `edffb9a`, and each printed what 
 ## Out of scope
 
 - A palette from the owner's colour or any seed colour: ORV-316. Storybook reference pages for the colour node: ORV-317, kept apart from the board.
-- D9 (more signature candidates) and D10 (a CIEDE2000 threshold, the `similar-to` check); D1 and any change to the brand spec file or the brand book.
+- D9 (more signature candidates) and D10 (a CIEDE2000 threshold, the `similar-to` check); teal leaving the signature candidates (ORV-318); any change to the brand spec file or the brand book (D1, in "Decisions this version rests on").
 - Reading any brand's page (`competitor-not-read-1`); a server upload, storage or a model reading of an image (the `see` job); ORV-128 analyser 4 (another brand's CI), which this card does not build.
 - Changing a saved lineup or a saved own colour; the guidebook (it keeps families and `business.color.familyOnly`); the 60/30/10 proportion; testing recall with people (know-how E12).
 - Any change to `palette-checks-1`, `palette-status-1`, `swatch-sets-1`, the rules, thresholds, hue bands or the locked feedback group.
@@ -273,7 +286,7 @@ None blocks slice 1.
 | Artifact | Change | Review needed |
 | --- | --- | --- |
 | `packages/intent-engine/src/rules.ts`, `knowledge.ts` | Bounds on `audiences`, `avoid` and `slugSchema` (`engine-bounds-1`); `checkRuleSet` on duplicates | Every `slugSchema` user: `saved.ts`, `resolver.ts`, `interpreter.ts`, `evidence.ts`, `business/reading.ts` and their tests |
-| `packages/intent-engine/src/color-rules.ts`, `color-palette.ts` | `rules` parsed and bounded; parsed swatches; non-finite ratios fail; frozen tables; trace ids checked | ORV-125 spec and tech.md section 7.1 (the `judged` comment) |
+| `packages/intent-engine/src/color-rules.ts`, `color-palette.ts` | `rules` parsed and bounded through the new export `parseColorInput`; parsed swatches; non-finite ratios fail; frozen tables; trace ids checked | ORV-125 spec and tech.md section 7.1 (the `judged` comment) |
 | `docs/specs/ORV-125/spec.md` | The S4 sentence, v3.2, through the slice 1 envelope | ORV-125 |
 | `packages/intent-engine/src/business/expression.ts`, `view.ts` | `ColorOutcome` and the `color` node carry the palette, the thin-lineup count and the owner's colour | `guidebook.ts` (reads `ColorOutcome`, unchanged), ORV-298 spec |
 | `packages/intent-engine/src/business/foundation.ts`, `foundation-marks.ts`; `packages/db/src/schema/business.ts` and a new migration | Entry `color` `own`; pair and hex checks | ORV-291 and ORV-298 entry contract, `packages/auth` foundation service tests |
@@ -291,3 +304,4 @@ None blocks slice 1.
 
 - v1 (2026-12-01): first spec. Four slices in build order: the eleven follow-ups of comment 10884 (rows 1 to 11), the palette on the board (rows 12 to 18), the owner's colour with the Thai culture caution and the crowded path (rows 19 to 23), a competitor colour from an image (rows 24 to 29); rows 30 and 31 for every slice. On the defaults of comment 10887, D1 open, D9 and D10 out. Review downstream: the ORV-314 Jira description, the ORV-125 spec (v3.2 from slice 1), the ORV-298 and ORV-128 lines of the impact list, and each slice's builder envelope.
 - v1.1 (2026-12-01): the main session ran the four worked examples at `edffb9a` (ORV-314 comment 10888). W1, W3 and W4 printed what v1 stated. W2 printed `7.289 2.486 6.611` where v1 gave the hand-computed `about 7.29 2.48 6.61`; W2 now states the run's digits, and row 20's Check quotes them in place of "about 7.29", "about 6.61" and "about 2.48". Every result keeps its outcome (text passes, page passes on light and fails on dark). The Worked examples lead now says who ran them, when and at which commit. No row changes its number, Given, When, User sees or Data effect, and no rule changes; rows 1 to 11 and `engine-bounds-1` are untouched. Review downstream: the slice 3 builder envelope (row 20's test may assert the three digits).
+- v1.2 (2026-12-01): "Rows per PR" names PR 258 for rows 1 to 11. D1 is decided by the owner (ORV-125 comment 10889): ORIVILO's signature is violet, held in this card as slice 3's own colour beside the rules' lime, and the brand spec file and the brand book do not change; the Decisions lead and the out-of-scope line follow. Teal leaves the signature candidates in ORV-318, after slice 1; slices 2 to 4 read the candidates and counts from the engine. `engine-bounds-1` records three points of the slice 1 build: the export `parseColorInput`, `checkRuleSet` reporting `wrong-scope` for a duplicate, and E3 unreachable through input, kept as defence in depth and proved by ORV-125 row 31's E3 mutant (main session decision); the impact list names the export. No row, no check and no number of `engine-bounds-1` changes, and no rule changes its behaviour. Review downstream: the lines that name a candidate or palette count as a literal (the D9 line of the Decisions, row 22's "24 palettes" and "24 signatures", `color-culture-1`'s "four rule candidates") at ORV-318; the ORV-125 spec and tech.md lines that call D1 open or keep teal as a candidate; the slice 2 to 4 builder envelopes.
