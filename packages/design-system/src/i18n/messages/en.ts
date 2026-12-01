@@ -1538,4 +1538,70 @@ export const en: Messages = {
       profile: "Profile",
     },
   },
+  knowledgePalettes: {
+    title: "Colour palettes of the colour node",
+    note: "Curated colour sets chosen by fixed rules. No AI made these values. Every value on this page is computed by the colour node's code, not typed in. None of them is a colour recommendation for any brand.",
+    limits:
+      "Known limits: there are only {count} signature colours ({names}). The thresholds are hypotheses, tested on one brand.",
+    orivilo: "ORIVILO, worked example",
+    oriviloNote:
+      "ORIVILO, worked example. Its competitor colours are stand-ins, not read from real brands. The node's rules pick the {signature} signature for ORIVILO; the owner chose violet as ORIVILO's brand colour. This page shows the rules' result and does not replace that choice.",
+    swatchLight: "{role}, light: {hex}",
+    swatchDark: "{role}, dark: {hex}",
+    transparent: "No fill (transparent)",
+    contract: "Left at the contract value",
+    floor: "Floor {floor} to {base}",
+    ratio: "{ratio} to {base}",
+    passes: "Passes",
+    fails: "Fails",
+    notRun: "Not run",
+    noFailures: "No failures",
+    shown: "Shown: every check passed",
+    notShown: "Not shown: a check failed",
+    decidedBy: "Decided by",
+    rules: "Rules",
+    because: "Because",
+    demoTitle: "Demonstration: a palette that fails a check",
+    demoBadge: "Demonstration",
+    demoText:
+      "This input adds a test rule that forces the signature to {family} while {count} competitor colours are {family}. The node hides the palette and names the check that failed.",
+    failure: "{family}: {count} competitor colours in the signature family",
+    tabRoles: "Roles",
+    tabPairs: "Pairs",
+    tabChecks: "Checks",
+    light: "Light",
+    dark: "Dark",
+    pair: "Pair",
+    sample: "Aa",
+    check: {
+      E1: {
+        name: "The signature family is not crowded",
+        count: "Competitor colours in the signature family: {count}",
+      },
+      E2: {
+        name: "The same input in another order gives the same palette",
+        count: "Rebuilds in reverse order: {count}",
+      },
+      E3: {
+        name: "Every decision and role has a rule and a reason",
+        count: "Decisions and roles checked: {count}",
+      },
+      E4: {
+        name: "An open decision fills no role",
+        count: "Open decisions: {count}",
+      },
+      E5: {
+        name: "The signature is in no feedback colour family",
+        count: "Modes checked: {count}",
+      },
+      E7: {
+        name: "Text pairs clear their floor in light and dark",
+        count: "Pair checks across both modes: {count}",
+      },
+      E8: {
+        name: "Graphic and control pairs clear their floor in light and dark",
+        count: "Pair checks across both modes: {count}",
+      },
+    },
+  },
 };
