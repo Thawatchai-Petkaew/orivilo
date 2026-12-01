@@ -1,7 +1,7 @@
 ---
 issue: ORV-125 (https://tpetkaew.atlassian.net/browse/ORV-125), slice B of ORV-20 (https://tpetkaew.atlassian.net/browse/ORV-20)
 lane: L (as ORV-20)
-version: 3
+version: 3.1
 ---
 
 # ORV-125: color palette per role, with its trace, its checks and the contrast proof (ORV-20 slice B)
@@ -106,7 +106,7 @@ The signature family is `classifyHex` of the light `brand.signature` value in `r
 
 ### The checks (`palette-checks-1`)
 
-Each entry of `checks` is `{ id, result, judged, failures }`: `result` is `pass`, `fail` or `not-run`; `judged` is the number of items the check looked at; `failures` lists what failed. Ratios come from the engine's `contrastRatio` (`packages/intent-engine/src/measures/page.ts`), which takes six hex digits without the `#` and rounds to thousandths. The ids follow ORV-125 comment 10878, which has no E6.
+Each entry of `checks` is `{ id, result, judged, failures }`: `result` is `pass`, `fail` or `not-run`; `judged` is a count, defined per check under the table; `failures` lists what failed. Ratios come from the engine's `contrastRatio` (`packages/intent-engine/src/measures/page.ts`), which takes six hex digits without the `#` and rounds to thousandths. The ids follow ORV-125 comment 10878, which has no E6.
 
 <!-- prettier-ignore -->
 | Id | Passes when | Not run when | A failure names |
@@ -118,6 +118,14 @@ Each entry of `checks` is `{ id, result, judged, failures }`: `result` is `pass`
 | E5 | `classifyHex` of `brand.signature` in light and in dark is none of `red`, `orange`, `yellow`, `green`, `blue` | There is no `brand.signature` | The mode, the hex and the family |
 | E7 | Every pair of `palette-pairs-1` at floor 4.5 whose fg and bg are both in `roles` has a ratio of 4.5 or more, in light and in dark | No such pair has both its roles | Each failing pair: fg, bg, mode, both hexes, ratio, floor |
 | E8 | The same as E7 for the pairs at floor 3, with 3 or more | No such pair has both its roles | The same as E7 |
+
+What `judged` counts, check by check:
+
+- E1: the entries of `audit.entries` in the signature family, the count its "Passes when" compares with 2, not every lineup entry; 0 when it is not run.
+- E2: one, the second build.
+- E3: the entries of `evaluation.decisions` plus the roles present in `roles`.
+- E4: the keys in `open`.
+- E5: the two modes; 0 when it is not run.
 
 E7 and E8 count `judged` as pairs times modes. E3 and E4 judge nothing on an `invalid` rule set and pass; the status is `invalid` by `palette-status-1` anyway.
 
@@ -196,9 +204,9 @@ D9 (the four signature candidates stay) and D11 (the HSL bands stay) are on thei
 | `packages/intent-engine/src/color-palette.ts` (new) | `buildColorPalette`, `COLOR_SWATCHES`, `PALETTE_ROLES`, `PALETTE_PAIRS`, the checks | ORV-314 (the board), ORV-298's adapter |
 | `packages/design-system/src/tokens/contrast-pairs.ts` | Read only, by the tests of rows 21 and 32 | ORV-14 (E0-5): a new pair rule with both sides in `palette-roles-1` turns row 32 red until `PALETTE_PAIRS` follows |
 | `packages/intent-engine/src/color-knowledge.ts` | One sentence of `color.semantics-separate` (open question 2) | ORV-20 spec, knowledge table |
-| `docs/adr/0017-node-scoped-color-decisions.md` decision 6 | Out of date: focus is no longer a locked group, and the node now sets `focus.ring`; its line 78 says row 23 proves the separation against the contract's real feedback values, which v3 no longer claims (`teal-success-limit-1`) | ADR 0021 supersedes decision 6; ADR 0017 is not rewritten |
+| `docs/adr/0017-node-scoped-color-decisions.md` decision 6 | Out of date: focus is no longer a locked group, and the node now sets `focus.ring`; its last bullet, on the four signature values, says row 23 proves the separation against the contract's real feedback values, which v3 no longer claims (`teal-success-limit-1`) | ADR 0021 supersedes decision 6; ADR 0017 is not rewritten |
 | `packages/design-system/src/tokens/color-node-contrast.test.ts` › "brand stays apart from feedback" | v3: judges each signature against the families E5 names, `action.primary` against the feedback foregrounds' families (row 23) | The builder envelope for row 23 |
-| `docs/specs/ORV-125/tech.md` | Holds the curated values (section 2) and the teal finding (section 4) that this spec points at | Its front matter names spec v2 |
+| `docs/specs/ORV-125/tech.md` | Holds the curated values (section 2), the teal finding (section 4) and the output shapes as built (section 7) that this spec points at | Its front matter names this spec's version: v3 today, v3.1 at its next edit (v3.1 changes no row and no rule's behaviour) |
 
 ## Depends on
 
@@ -214,3 +222,4 @@ D9 (the four signature candidates stay) and D11 (the HSL bands stay) are on thei
 - v1 (2026-10-26): slice spec split from ORV-20 spec v1 (L-0016). Rows 17 to 24, the curated swatch sets and the ORIVILO worked example table move here with their numbers and wording unchanged; no new requirement. Review downstream: the ORV-125 Jira description, ORV-20's G2 design, and slice B's first builder envelope (fact `test -f docs/specs/ORV-125/spec.md`).
 - v2 (2026-12-01): the seven checks and the gate from ORV-125 comment 10878 (`palette-checks-1`, `palette-status-1`, new rows 29 to 32), and the spec brought in line with `develop`. Row 18 reworded: the brand spec now gives dark `brand.signature` as `#B07FEE` and lime as the intent action only, so the lime `#D9F66F` is recorded as differs (D1). Row 19 reworded: the roles are the 35 paths of `palette-roles-1`, `focus.ring` among them, because focus is no longer a locked group (ORV-192 comment 10403); `contractRoles` names `feedback` and the five danger paths, not `focus`. Row 21 reworded: the contract-kept pairs it names are feedback, danger, port, edge and status, not focus. Rows 17, 20, 22, 23 and 24 are unchanged. The ORIVILO table now records `brand.signature`, `brand.ink`, `brand.dot-small` and `focus.ring` as differs (v1 said the brand spec gave `brand.signature` as `#D9F66F`, which it no longer does). `brand.dot-small` and `text.on-inverse-secondary` join the roles; no v1 role is gone or renamed. Review downstream: ORV-20 spec lines 65 (rows 17 to 24 "with the same numbers and wording"), 128 (`color.semantics-separate` gist), 156 (`buildColorPalette` adds only `roles` and `contractRoles`) and 189 (focus values owned by the contract); ADR 0017 decision 6; `color-knowledge.ts` line 219; the ORV-125 Jira description; the next builder envelope.
 - v3 (2026-12-01): way A of tech.md section 4, decided in ORV-125 comment 10879 under the owner's POC delegation. Row 23 reworded: the contract's light success foreground `#0B6E4F` classifies as `teal`, so no teal signature could pass "a family apart from every feedback foreground's family"; row 23 now judges each set's `brand.signature` against the families check E5 names and keeps its other clauses (signature and action in different families, `action.primary` in no feedback foreground's family, the selection foreground never the signature hex). Every other row keeps its number and its v2 wording. New rule `teal-success-limit-1` records the limit with both hues; a worked example line for it; open question 4 holds way C, open with the owner and not blocking; D1 and D9 are not decided here; out of scope adds the locked feedback group (way B). The lines that said a value is chosen at G2 (`swatch-sets-1` Values and three cells of `orivilo-table-1`) now point at tech.md section 2, which holds every value. ORV-20 spec v1.4 is cited in place of v1.3. Review downstream: `color-node-contrast.test.ts` › "brand stays apart from feedback" (row 23) and its builder envelope; tech.md front matter (names spec v2); ADR 0017 line 78; the ORV-20 spec lines brought up to date in its v1.4; the ORV-125 Jira description if it quotes row 23.
+- v3.1 (2026-12-01): three alignments to the module as built (5240353), read from tech.md section 7. `palette-checks-1` now says what `judged` counts for each check, E1 first (the lineup entries in the signature family, the reading row 29 already uses), where it said "the number of items the check looked at"; its E7 and E8 sentence stays. The impact list row on tech.md says its front matter names this spec's version, and the row on ADR 0017 names decision 6's last bullet where it named line 78. No acceptance row changes its number, Given, When or Result, and no rule changes behaviour; the worked examples are unchanged. Review downstream: tech.md front matter (names spec v3); ORV-314, which reads `judged` from tech.md section 7.1 and now finds the same counts here.
