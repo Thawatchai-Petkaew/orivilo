@@ -527,3 +527,11 @@ Keep this table in step with the folder when you add an entry.
 | [[K-0443-trehan-kalro-2024-top-500-logos-cool-and-neutral-colours]]                     | 0.65       | Abstract: 500 logos, 42.6% cool, 31% neutral; by category unread      |
 | [[K-0444-chula-2007-thai-bank-logos-mostly-two-colours]]                                | 0.6        | Thai thesis (abstract): 21 bank logos, most use two colours           |
 | [[K-0445-no-thai-or-southeast-asian-hue-data-by-category-found]]                        | 0.5        | Lead: no Thai or Southeast Asian hue shares by category read          |
+| [[K-0446-labrecque-milne-2012-hue-to-personality-mappings-not-read]]                    | 0.5        | Lead: Labrecque and Milne abstract only; mappings, sizes unread       |
+| [[K-0447-kawamata-moriguchi-2024-logo-saturation-raises-brand-energy]]                  | 0.75       | High logo saturation raised brand energy, attitude (fictitious)       |
+| [[K-0448-celhay-luffarelli-2024-background-shifts-logo-hue-meaning]]                    | 0.55       | Abstract: black ground strengthens a logo hue's negative meanings     |
+| [[K-0449-tang-chen-2024-furniture-brand-iconic-colour-hue-meaning]]                     | 0.7        | One furniture brand, Chinese subjects: hue, saturation, value matter  |
+| [[K-0450-liu-2025-tea-packaging-colour-harmony-and-purchase-intent]]                    | 0.75       | Tea packs, China, 490: monochrome, analogous up; contrast down        |
+| [[K-0451-chula-2006-thai-packaging-colour-type-and-ruggedness]]                         | 0.65       | Thai thesis (abstract): packaging colour type moved only ruggedness   |
+| [[K-0452-chula-2008-corporate-colour-and-corporate-image]]                              | 0.6        | Thai thesis (abstract): image varies with lightness, chroma, hue      |
+| [[K-0453-kasetsart-2022-thai-property-logo-elements-and-personality]]                   | 0.6        | Thai paper (abstract): 486 rate property logos; colour result unread  |
