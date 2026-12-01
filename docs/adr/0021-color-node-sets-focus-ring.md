@@ -1,6 +1,6 @@
 # ADR 0021: The color node sets `focus.ring`
 
-- Status: proposed, on spec ORV-125 v2. It becomes accepted when the ORV-125 PR that adds `buildColorPalette` is merged into `develop`; what confirms it has not run yet (see the Confirmation line).
+- Status: proposed, on spec ORV-125 v3. It becomes accepted when the ORV-125 PR that adds `buildColorPalette` is merged into `develop`; what confirms it has not run yet (see the Confirmation line).
 - Date: 2026-12-01
 - Decided by: the owner decided that focus takes the profile's brand hue through its own `focus.*` tokens and keeps its own shape (ORV-192 comment 10403, ORV-192 row 9). The owner started this work in ORV-125 comment 10878, where G1 and G2 pass under the owner's POC delegation (ADR 0012 decision 4). The `ds-architect` role wrote this ADR (task `ORV-125-adr-focus`) from `docs/specs/ORV-125/spec.md`.
 - Builds on: ADR 0007 (status words, fingerprint, curated values over generated ones). Not superseded.
@@ -43,8 +43,8 @@ So a palette that leaves `focus.ring` to the contract cannot become a valid runt
 ## Consequences
 
 - A runtime profile built from any palette restates `focus.ring`, so the profile model accepts it and the focus inside a customer boundary follows that customer's brand hue.
-- The knowledge entry `color.semantics-separate` (`packages/intent-engine/src/color-knowledge.ts`) still says the color node never sets feedback or focus. The node no longer meets the focus half. The spec's open question 2 holds the default: the ORV-125 PR changes that one sentence in English and Thai; the id, basis and sources stay.
-- ORV-20's spec still says the node never sets focus (its knowledge table row for `color.semantics-separate`) and that the contract owns focus values (its Out of scope). The ORV-125 spec's Out of scope already records the one change; ORV-20's wording is history of slice A and is reviewed as the ORV-125 changelog lists.
+- The knowledge entry `color.semantics-separate` (`packages/intent-engine/src/color-knowledge.ts`) said the color node never sets feedback or focus, which the node no longer meets. The ORV-125 PR changes that one sentence in English and Thai, as the spec's open question 2 holds: the node never sets feedback, and focus takes the action color as the contract gives it. The id, basis and sources stay.
+- ORV-20's spec said the node never sets focus (its knowledge table row for `color.semantics-separate`) and that the contract owns focus values (its Out of scope). Both lines now say focus follows the action color and the node sets `focus.ring`, as ORV-20's changelog records; the ORV-125 spec's Out of scope records the same one change.
 - If the contract changes again, the roles follow the contract, not this ADR: a group that becomes locked, or a token that becomes identity-scoped, turns the spec's Acceptance criteria row 32 red until `palette-roles-1` and `PALETTE_ROLES` follow it.
 - Nothing else in ADR 0017 moves. The two scopes, the `crowded` condition, the evaluator, determinism, the trace and the vocabulary caps stand.
 

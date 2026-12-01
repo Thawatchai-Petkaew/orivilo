@@ -1,17 +1,17 @@
 ---
 issue: ORV-125 (https://tpetkaew.atlassian.net/browse/ORV-125), slice B of ORV-20
-spec: docs/specs/ORV-125/spec.md v2
+spec: docs/specs/ORV-125/spec.md v3
 adr: ADR 0021 (the node sets `focus.ring`); no new ADR from these notes
-task: ORV-125-swatch-values
+task: ORV-125-swatch-values; section 7 and the bookkeeping, ORV-125-tech-shapes
 author: ds-architect
 date: 2026-12-01
 ---
 
 # ORV-125 tech notes: the curated swatch values and the build plan
 
-These notes hold two things the spec leaves to the architect: the full `COLOR_SWATCHES` table that `swatch-sets-1` asks for (section 2), with the check run that proves it (section 3), and a build plan that names the modules, exports and test files per acceptance row (section 5), so a builder envelope can point at a section.
+These notes hold three things the spec leaves to the architect: the full `COLOR_SWATCHES` table that `swatch-sets-1` asks for (section 2), with the check run that chose it (section 3); a build plan that names the modules, exports and test files per acceptance row (section 5), so a builder envelope can point at a section; and the output shapes the build chose where the spec fixes none (section 7), which ORV-314 reads.
 
-**What is real.** Nothing here is built yet. The values below were checked by a scratch script outside the repo (section 3); the builder's tests are the proof that counts.
+**What is real.** The module of section 5 is built on this branch: `buildColorPalette`, `COLOR_SWATCHES` with the values of section 2, `PALETTE_ROLES`, `PALETTE_PAIRS` and `COLOR_PALETTE_INPUTS`. Rule-based, no model call. Two test files prove it: `packages/intent-engine/src/color-palette.test.ts` (rows 17 to 20, 29 and 30, and the table of section 2) and `packages/design-system/src/tokens/color-node-contrast.test.ts` (rows 21, 23 and 32). Section 3 is the scratch run that chose the values before the build, kept as the record; the tests are the proof that counts. Rows 22 and 31 (mutation proofs) and row 24 (the quality gate) are recorded in the PR and the G3 packet, not here.
 
 **One conflict was found and is decided (section 4).** The teal set could not pass row 23 as it was worded: the contract's light `feedback.success.fg` `#0B6E4F` is itself in the `teal` family under `classifyHex`, and no value in the teal band avoids that. ORV-125 comment 10879 takes way A: row 23 judges each signature against E5's list, and the limit is recorded.
 
@@ -143,6 +143,8 @@ The palette code imports nothing from `packages/design-system` (spec, Rules and 
 
 `contrastRatio` takes six hex digits without `#` (`palette-checks-1`); the checks strip it before the call.
 
+The module exports more than the four names above; section 7 lists them.
+
 ### 5.2 Tests per row
 
 <!-- prettier-ignore -->
@@ -199,8 +201,36 @@ The test turns each palette into a `ProfileSource` and builds a `Profile` over t
 <!-- prettier-ignore -->
 | Artifact | Change from these notes | Review needed |
 | --- | --- | --- |
-| `packages/intent-engine/src/color-palette.ts` | `COLOR_SWATCHES` takes the section 2 values | ORV-314 (the board shows these values) |
+| `packages/intent-engine/src/color-palette.ts` | `COLOR_SWATCHES` takes the section 2 values; the output shapes of section 7 | ORV-314 (the board shows these values and reads the shapes of section 7) |
 | `packages/intent-engine/src/color-fixtures.ts` | New export `COLOR_PALETTE_INPUTS` | Both test files of section 5.2 |
-| Spec row 23, `docs/adr/0017-node-scoped-color-decisions.md` line 78, `docs/adr/0021-color-node-sets-focus-ring.md` line 40, `docs/specs/ORV-20/spec.md` line 152 | Each said all four signatures sit outside the feedback families; under `classifyHex` the teal set does not (section 4). Way A: row 23 and ADR 0021 now name E5's list and the teal limit; ADR 0017 is superseded on this point by ADR 0021 and is not rewritten; ORV-20's line is history of slice A | Spec row 23 in its own revision; the ORV-20 line as the ORV-125 changelog lists |
+| Spec row 23, ADR 0017 decision 6 (the bullet on the four signature values), ADR 0021 decision 3 (the same bullet as restated), ORV-20 spec Rules and bounds (the sentence under the color rules on the feedback families) | Each said all four signatures sit outside the feedback families; under `classifyHex` the teal set does not (section 4). Way A: row 23, ADR 0021 decision 3 and the ORV-20 sentence now name E5's list and the teal limit; ADR 0017 is superseded on this point by ADR 0021 and is not rewritten | Done: spec row 23 and `teal-success-limit-1`, ADR 0021 decision 3, and the ORV-20 sentence (its changelog lists it) |
 | `docs/specs/ORV-125/spec.md` `orivilo-table-1` | The rows "curated, chosen at G2" now have values (section 2); no "differs" row is added, because no brand spec value failed a contract pair | None; the spec points here |
 | `packages/design-system` | Nothing changes; the tests of rows 21, 23 and 32 read it | ORV-14 (E0-5), as the spec's impact list says |
+
+## 7. Output shapes as built
+
+Read from `packages/intent-engine/src/color-palette.ts` as committed in 5240353; the line numbers are that file's. Where the spec fixes a shape, the rule is named; everywhere else the build chose it, and a change to it is a change for ORV-314, which reads these shapes.
+
+### 7.1 The checks
+
+Fixed by `palette-checks-1`: each entry is `{ id, result, judged, failures }` (`PaletteCheck`, lines 432 to 438), and `checks` holds E1, E2, E3, E4, E5, E7, E8 in that order (row 29; lines 661 to 669). Chosen: a failure carries no check id. `PaletteFailure` (lines 424 to 430) is a union with no tag field, so a reader tells failures apart by the `id` of the check that holds them. Failures come in the order the check walks: E3 decisions before roles, E7 and E8 in `PALETTE_PAIRS` order with light before dark.
+
+<!-- prettier-ignore -->
+| Id | What `judged` counts | Fields of one failure | Spec or build |
+| --- | --- | --- | --- |
+| E1 | The `audit.entries` in the signature family, so 0 for ORIVILO; `not-run` with 0 when there is no `brand.signature` (lines 584 to 598) | `{ family, entries }` (lines 425, 597) | `judged`: chosen, read from row 29's "E1 counts 0 lineup entries"; what a failure names: `palette-checks-1`; field names: chosen |
+| E2 | Always 1 (line 616) | `{ first, second }`, the fingerprint of this build and of the reversed one (lines 426, 617) | `judged` and field names: chosen; both fingerprints: `palette-checks-1` |
+| E3 | The entries of `evaluation.decisions` plus the roles: 38 on a resolved palette, 0 on an invalid rule set, which decides nothing (lines 622 to 632) | `{ item }`, a decision key or a role path (lines 427, 626, 631) | Count and field name: chosen; 0 and pass on an invalid rule set: `palette-checks-1` |
+| E4 | The keys in `open`, 0 on an invalid rule set (lines 636 to 645) | `{ key }` when the open key has a decision, `{ key, role }` for each role that lists it, so one key can give several failures (lines 428, 640, 642) | Count and field names: chosen; what a failure names: `palette-checks-1` |
+| E5 | 2, the two modes; `not-run` with 0 when there is no `brand.signature` (lines 656 to 659) | `{ mode, hex, family }` (lines 429, 653) | Count and field names: chosen; what a failure names: `palette-checks-1` |
+| E7 | Pairs at 4.5 with both roles present, times two modes: 58; `not-run` when 0 (lines 547 to 572) | `PairFailure`: `{ fg, bg, mode, fgHex, bgHex, ratio, floor }`, the hexes with `#`, the ratio in thousandths from `contrastRatio` (lines 413 to 421, 555 to 563) | Count: `palette-checks-1` and row 29; field names: chosen |
+| E8 | The same at 3: 30 (lines 547 to 572) | The same as E7 | The same as E7 |
+
+The checks run on the roles before the gate empties them (lines 684, 697), so a failed palette has `roles: {}` and its failures still carry the hexes and ratios (`palette-status-1`). `failedChecks` is typed `PaletteCheckId[]` (line 446).
+
+### 7.2 `contractRoles`, `PALETTE_ROLES` and the exports
+
+- **`contractRoles`** is `Record<string, ContractRole>`, `ContractRole` being `{ because: string[] }` (lines 345, 443). Its keys are `feedback`, `action.destructive`, `action.destructive-hover`, `action.destructive-press`, `text.on-destructive`, `border.error` (lines 347 to 354), each with `because: ["color.semantics-separate"]` (lines 512 to 515). The names and the `because` are `palette-roles-1` and row 19; the record keyed by path is chosen. It is filled on every result, an open or failed palette included (lines 528, 698): chosen.
+- **`PALETTE_ROLES`** is `readonly string[]` (line 63): the 15 signature-set roles, then the 20 neutral-set roles, each in the row order of the table in `swatch-sets-1` (lines 16 to 55). The 35 paths are `palette-roles-1`; the order and the plain string type are chosen. The keys of `roles` follow this order, less the roles left open (line 477). The fingerprint sorts object keys (`canonical` in `resolver.ts`), so the order of `roles` never reaches it; the order of `checks` and of `failures` does.
+- **Exports beyond the four of section 5.1**, all chosen: `PALETTE_CHECK_IDS` (line 410), and the types `SwatchValue` (65), `Swatches` (68), `ColorPaletteInput` (331), `PaletteRole` (333), `ContractRole` (345), `PalettePair` (356), `PaletteCheckId` (411), `PairFailure` (413), `PaletteFailure` (424), `PaletteCheck` (432) and `ColorPaletteResult` (440). `index.ts` re-exports the module with `export *`.
+- **Which throw comes first**, chosen: `swatches` is parsed before `decideColor` reads `facts` and `lineup` (lines 682, 683), so an input bad in both throws the swatch error.
