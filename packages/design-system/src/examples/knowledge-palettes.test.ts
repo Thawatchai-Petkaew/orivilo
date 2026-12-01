@@ -170,6 +170,7 @@ describe("the palette page holds no typed value", () => {
       "const zero = 0; const one = 1; const two = 2;",
       'import { buildColorPalette } from "@orivilo/intent-engine";',
       'import "@orivilo/intent-engine";',
+      'const anchor = "#address";',
       "// a comment may say #FFFFFF, 4.5, 44 and COLOR_SWATCHES",
       "const v = <p>text</p>;",
     ].join("\n");
@@ -183,9 +184,14 @@ describe("the palette page holds no typed value", () => {
     ["hex with six digits", 'const a = "#D9F66F";'],
     ["hex with eight digits", 'const a = "#D9F66FCC";'],
     ["rgb(", 'const a = "rgb(1 2 3)";'],
+    ["rgba(", 'const a = "rgba(1 2 3 / 50%)";'],
+    ["hsla(", 'const a = "hsla(70 90% 70% / 50%)";'],
     ["hsl(", 'const a = "hsl(70 90% 70%)";'],
     ["a hex in a class string", 'const a = "bg-' + '[#D9F66F] p-4";'],
-    ["a hex in a template", "const a = `x ${b} #D9F66F`;"],
+    ["a hex in a template tail", "const a = `x ${b} #D9F66F`;"],
+    ["a hex in a template head", "const a = `#D9F66F ${b}`;"],
+    ["a hex in a template middle", "const a = `${a} #D9F66F ${b}`;"],
+    ["a hex in a template without a substitution", "const a = `#D9F66F`;"],
     ["a hex in JSX text", "const a = <p>#D9F66F</p>;"],
   ])("fails on a colour literal: %s", (_name, source) => {
     expect(view_(source)).not.toEqual([]);
@@ -199,6 +205,28 @@ describe("the palette page holds no typed value", () => {
     ["a decimal typed as text", 'const a = "6.145";'],
   ])("fails on a decimal: %s", (_name, source) => {
     expect(view_(source).join()).toMatch(/decimal/);
+  });
+
+  it("reads every count from the engine: lengths, pairs per floor and the judged of E3, E7, E8", () => {
+    const judged = (id: string) =>
+      oriviloPalette().checks.find((check) => check.id === id)?.judged ?? -1;
+    const floors = [...new Set(PALETTE_PAIRS.map((pair) => pair.floor))].map(
+      (floor) => PALETTE_PAIRS.filter((pair) => pair.floor === floor).length,
+    );
+    const wanted = [
+      COLOR_PALETTE_INPUTS.length,
+      PALETTE_ROLES.length,
+      PALETTE_PAIRS.length,
+      PALETTE_CHECK_IDS.length,
+      judged("E3"),
+      judged("E7"),
+      judged("E8"),
+      ...floors,
+    ];
+    expect(floors).toHaveLength(2);
+    expect([...COUNTS.keys()].sort((a, b) => a - b)).toEqual(
+      [...new Set(wanted)].sort((a, b) => a - b),
+    );
   });
 
   it("fails on an integer equal to each count the engine gives", () => {
@@ -259,6 +287,11 @@ describe("the palette page holds no typed value", () => {
     expect(data_(`${constants}const a = 4.5;`).join()).toMatch(/decimal/);
     const [first] = [...COUNTS.keys()];
     expect(data_(`${constants}const a = ${first};`).join()).toMatch(/count/);
+  });
+
+  it("exempts a top-level input constant only, not one inside a function", () => {
+    const nested = `${constants}function f() { const ORIVILO_INPUT = "#D9F66F"; return ORIVILO_INPUT; }`;
+    expect(data_(nested).join()).toMatch(/colour literal/);
   });
 
   it("fails when an input constant is missing from the data module", () => {
