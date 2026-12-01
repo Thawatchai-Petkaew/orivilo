@@ -508,3 +508,12 @@ Keep this table in step with the folder when you add an entry.
 | [[K-0424-material-color-utilities-seed-to-scheme-steps]]                                | 0.8        | MCU 0.4.0 seed to scheme: HCT palettes, role tones moved for contrast |
 | [[K-0425-adobe-leonardo-key-colours-to-contrast-solved-scale]]                          | 0.8        | Leonardo: keys by CAM02 J, 3000 swatches, binary search per ratio     |
 | [[K-0426-radix-custom-palette-tool-blends-nearest-radix-scales]]                        | 0.75       | Radix tool: blends 2 nearest Radix scales to the accent's hue         |
+| [[K-0427-css-color-4-srgb-and-iec-61966-2-1]]                                           | 0.75       | CSS Color 4 sRGB: D65, 0 to 1 in gamut; IEC text paid, not read       |
+| [[K-0428-cielab-and-lch-in-css-color-4-and-iso-cie-11664-4]]                            | 0.75       | CIELAB: CIE text unread, objects only; CSS uses D50, L 0 to 100       |
+| [[K-0429-oklab-and-oklch-in-css-color-4]]                                               | 0.75       | Oklab, OkLCh in CSS Color 4: D65, L 0 to 1, deltaEOK Euclidean        |
+| [[K-0430-css-color-4-gamut-mapping-chroma-reduction-in-oklch]]                          | 0.75       | CSS gamut map keeps OkLCh L and h, cuts C; light arc claim unstated   |
+| [[K-0431-ciecam02-cie-159-withdrawn-text-not-read]]                                     | 0.7        | CIECAM02 is CIE 159:2004, withdrawn 2022; text paid, not read         |
+| [[K-0432-ciecam16-cie-248-text-not-read]]                                               | 0.7        | CIECAM16 is CIE 248:2022, on CAM16, prints, displays; text not read   |
+| [[K-0433-material-hct-is-cam16-hue-and-chroma-with-lstar-tone]]                         | 0.8        | HCT is Google's: CAM16 hue and chroma, CIELAB L tone; not a standard  |
+| [[K-0434-hsluv-saturation-as-share-of-max-chroma]]                                      | 0.75       | HSLuv: author's space on CIELUV LCh; saturation is share of max C     |
+| [[K-0435-apca-is-a-beta-method-wcag-3-contrast-undecided]]                              | 0.75       | APCA: Myndex beta 0.1.9; WCAG 3 draft contrast method undecided       |
