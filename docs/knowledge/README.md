@@ -522,3 +522,8 @@ Keep this table in step with the folder when you add an entry.
 | [[K-0438-lee-2025-hue-pair-pleasantness-across-ten-countries]]                          | 0.7        | Preprint, 10 countries: agreement rho 0.46 on hue gap, 0.84 overall   |
 | [[K-0439-forni-2025-hue-pair-harmony-depends-on-reference-hue]]                         | 0.7        | Preprint: HSL hue pairs; contrast region liked; varies by hue         |
 | [[K-0440-ngammaneewat-2009-thai-observers-lightness-chroma-harmony]]                    | 0.65       | Thai thesis (abstract): lighter, higher chroma pairs more harmonious  |
+| [[K-0441-labrecque-milne-2013-category-colour-norms-281-brands]]                        | 0.65       | Abstract: category colour norms in 281 brands; shares not read        |
+| [[K-0442-bartneck-clark-2015-bank-logo-colours-by-program]]                             | 0.7        | 20 bank logos by program: black, dark blue, red, green lead           |
+| [[K-0443-trehan-kalro-2024-top-500-logos-cool-and-neutral-colours]]                     | 0.65       | Abstract: 500 logos, 42.6% cool, 31% neutral; by category unread      |
+| [[K-0444-chula-2007-thai-bank-logos-mostly-two-colours]]                                | 0.6        | Thai thesis (abstract): 21 bank logos, most use two colours           |
+| [[K-0445-no-thai-or-southeast-asian-hue-data-by-category-found]]                        | 0.5        | Lead: no Thai or Southeast Asian hue shares by category read          |
