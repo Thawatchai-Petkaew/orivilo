@@ -1,6 +1,6 @@
 # ADR 0017: Color decisions are node-scoped, beside the profile vocabulary
 
-- Status: proposed. It becomes accepted when slice A of ORV-20 is merged into `develop`. Slice A also adds a pointer to this ADR on the Status line of ADR 0006; the rest of ADR 0006 is not edited.
+- Status: proposed. It becomes accepted when slice A of ORV-20 is merged into `develop`. Slice A also adds a pointer to this ADR on the Status line of ADR 0006; the rest of ADR 0006 is not edited. Decision 6 is superseded by [ADR 0021](0021-color-node-sets-focus-ring.md) (the node sets `focus.ring`); decisions 1 to 5 and 7 stand.
 - Date: 2026-10-26
 - Decided by: G1 of ORV-20, passed by Claude under the owner's POC delegation (ADR 0012 decision 4), chose option (a) of spec open question 2: node-scoped `COLOR_DECISIONS` and this ADR. The `ds-architect` role wrote it (task `ORV-20-adr-1`) from `docs/specs/ORV-20/spec.md` v1.
 - Builds on: ADR 0005 (knowledge entry shape), ADR 0007 (status words, fingerprint, curated values over generated ones). Neither is superseded.

@@ -1,0 +1,224 @@
+/**
+ * The color node against the design system's contrast contract (ORV-125 rows 21, 23 and 32).
+ * The node (`buildColorPalette`, packages/intent-engine) cannot import the design system, so this
+ * test is the one place the two meet: every palette the node can produce is turned into a runtime
+ * profile and put through the E0-5 pairs, the node's role and pair lists are held equal to the
+ * contract's own sources, and the brand signature is kept apart from feedback.
+ */
+import {
+  COLOR_PALETTE_INPUTS,
+  COLOR_SWATCHES,
+  PALETTE_PAIRS,
+  PALETTE_ROLES,
+  buildColorPalette,
+  classifyHex,
+  type ColorPaletteResult,
+  type HueFamily,
+} from "@orivilo/intent-engine";
+import { describe, expect, it } from "vitest";
+import { LOCKED_GROUPS, Profile, type BaseSources, type ProfileSource } from "../profiles/index";
+import { checkContrast, semanticPairs, unexplainedColours } from "./contrast-pairs";
+import { MODES, tokens, type Mode } from "./index";
+import component from "./source/component.json" with { type: "json" };
+import primitives from "./source/primitives.json" with { type: "json" };
+import semantic from "./source/semantic.json" with { type: "json" };
+
+const base: BaseSources = { primitives, semantic, component };
+
+type Json = Record<string, unknown>;
+
+/** The ramp name the palettes' own primitives sit under; it is not in primitives.json. */
+const RAMP = "node-palette";
+
+/** ORIVILO's own profile decisions (`orivilo.json`): rounded, flat, so light `border.card` is transparent. */
+const DECISIONS = {
+  shape: "rounded",
+  surfaceTreatment: "flat",
+  emphasis: "expressive",
+  typeVoice: "single",
+  motion: "standard",
+};
+
+function need<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`expected ${what}`);
+  return value;
+}
+
+/** A DTCG tree with `node` at the dotted `path`. */
+function treeOf(entries: readonly (readonly [string, Json])[]): Json {
+  const root: Json = {};
+  for (const [path, node] of entries) {
+    const parts = path.split(".");
+    let cur = root;
+    for (const part of parts.slice(0, -1)) {
+      cur[part] ??= {};
+      cur = cur[part] as Json;
+    }
+    cur[need(parts[parts.length - 1], "a path")] = node;
+  }
+  return root;
+}
+
+/** The decision values a palette was built from, for its profile id. */
+function decisionsOf(result: ColorPaletteResult) {
+  const { decisions } = result.evaluation;
+  return {
+    signature: need(decisions.signature, "a signature decision").value,
+    neutral: need(decisions.neutral, "a neutral decision").value,
+    canvas: need(decisions.canvas, "a canvas decision").value,
+  };
+}
+
+/** The step that turns a palette into a profile source (tech.md section 5.4). */
+function sourceOf(id: string, result: ColorPaletteResult): ProfileSource {
+  const roles = Object.entries(result.roles);
+  const primitiveEntries: (readonly [string, Json])[] = [];
+  const semanticEntries: (readonly [string, Json])[] = [];
+  for (const [path, role] of roles) {
+    const value: Json = {};
+    for (const mode of MODES) {
+      const hex = role[mode];
+      if (hex === "transparent") {
+        value[mode] = "{color.transparent}";
+        continue;
+      }
+      const slug = `${path.replaceAll(".", "-")}-${mode}`;
+      primitiveEntries.push([`color.${RAMP}.${slug}`, { $type: "color", $value: hex }]);
+      value[mode] = `{color.${RAMP}.${slug}}`;
+    }
+    semanticEntries.push([path, { $value: value }]);
+  }
+  return {
+    $id: id,
+    $name: { th: id, en: id },
+    $description: `A palette of the color node as a runtime profile (ORV-125 row 21): ${id}.`,
+    $decisions: DECISIONS,
+    primitives: treeOf(primitiveEntries),
+    semantic: treeOf(semanticEntries),
+  };
+}
+
+describe("the color node and the contrast contract", () => {
+  it("every palette the color node can produce passes the contrast contract", () => {
+    expect(COLOR_PALETTE_INPUTS).toHaveLength(24);
+    const problems: string[] = [];
+    const ids = new Set<string>();
+    let judged = 0;
+    for (const input of COLOR_PALETTE_INPUTS) {
+      const result = buildColorPalette(input);
+      const d = decisionsOf(result);
+      const id = `node-${d.signature}-${d.neutral}-${d.canvas}`;
+      ids.add(id);
+      if (result.status !== "resolved") {
+        problems.push(
+          `${id}: status ${result.status}, failed checks ${result.failedChecks.join(", ")}`,
+        );
+        continue;
+      }
+      const profile = new Profile(base, sourceOf(id, result));
+      for (const error of profile.validate()) problems.push(`${id}: invalid profile: ${error}`);
+      const results = checkContrast([{ id, set: profile.tokens }]);
+      judged += results.length;
+      for (const r of results) {
+        if (!r.pass) {
+          problems.push(
+            `${id} ${r.mode}: ${r.fg} on ${r.bg} is ${r.ratio ?? "not a colour"}, floor ${r.floor} (${r.fgValue} on ${r.bgValue})`,
+          );
+        }
+      }
+      for (const path of unexplainedColours(profile.tokens)) {
+        problems.push(`${id}: ${path} is in no pair and not exempt`);
+      }
+    }
+    expect(problems).toEqual([]);
+    // 24 distinct profiles, each judged on every contract pair of the base set in both modes.
+    expect(ids.size).toBe(24);
+    expect(judged).toBe(24 * semanticPairs(tokens).length * MODES.length);
+  });
+
+  it("brand stays apart from feedback", () => {
+    // E5's list (`palette-checks-1`), the families a signature may never sit in. Way A of
+    // tech.md section 4: row 23 judges against this list, not the family of each feedback foreground.
+    const E5_FAMILIES: readonly HueFamily[] = ["red", "orange", "yellow", "green", "blue"];
+    const resolveBase = (path: string, mode: Mode) =>
+      String(tokens.resolve(need(tokens.get("semantic", path), path), mode).value);
+    const feedbackFamilies = (["success", "warning", "danger", "info"] as const).map((kind) =>
+      classifyHex(resolveBase(`feedback.${kind}.fg`, "light")),
+    );
+
+    const apart: string[] = [];
+    const sharingFeedbackFamily: string[] = [];
+    for (const [name, set] of Object.entries(COLOR_SWATCHES.signature)) {
+      const signature = set["brand.signature"];
+      const action = set["action.primary"];
+      for (const mode of MODES) {
+        const signatureFamily = classifyHex(signature[mode]);
+        const actionFamily = classifyHex(action[mode]);
+        if (E5_FAMILIES.includes(signatureFamily)) {
+          apart.push(
+            `${name} ${mode}: brand.signature ${signature[mode]} is ${signatureFamily}, an E5 family`,
+          );
+        }
+        if (signatureFamily === actionFamily) {
+          apart.push(
+            `${name} ${mode}: brand.signature ${signature[mode]} and action.primary ${action[mode]} are both ${signatureFamily}`,
+          );
+        }
+        if (feedbackFamilies.includes(actionFamily)) {
+          apart.push(
+            `${name} ${mode}: action.primary ${action[mode]} is ${actionFamily}, a feedback foreground family`,
+          );
+        }
+        if (set["selection.fg"][mode] === signature[mode]) {
+          apart.push(`${name} ${mode}: selection.fg is the signature ${signature[mode]}`);
+        }
+      }
+      if (feedbackFamilies.includes(classifyHex(signature.light))) sharingFeedbackFamily.push(name);
+    }
+    expect(apart).toEqual([]);
+
+    // `teal-success-limit-1`: the one known limit. The teal signature and the contract's success
+    // foreground fall in the same band, `teal`; row 23 passes it because it judges E5's list.
+    expect(classifyHex(resolveBase("feedback.success.fg", "light"))).toBe("teal");
+    expect(classifyHex(COLOR_SWATCHES.signature.teal["brand.signature"].light)).toBe("teal");
+    expect(sharingFeedbackFamily).toEqual(["teal"]);
+  });
+
+  it("the node's roles and pairs match the contract", () => {
+    // `palette-roles-1`: the semantic colours a profile may override, less the nine paths the node
+    // leaves at the contract value (five danger paths, four that are not brand expression).
+    const KEPT = [
+      "action.destructive",
+      "action.destructive-hover",
+      "action.destructive-press",
+      "text.on-destructive",
+      "border.error",
+      "surface.scrim",
+      "surface.board",
+      "ai.gradient-start",
+      "ai.gradient-end",
+    ];
+    const overridable = tokens
+      .layer("semantic")
+      .filter((t) => t.type === "color")
+      .filter((t) => !LOCKED_GROUPS.includes(t.path.split(".")[0] ?? ""))
+      .filter((t) => t.scope !== "studio")
+      .map((t) => t.path);
+    for (const path of KEPT) expect(overridable, `${path} is a contract path`).toContain(path);
+    const contractRoles = overridable.filter((path) => !KEPT.includes(path)).sort();
+    expect([...PALETTE_ROLES].sort()).toEqual(contractRoles);
+    expect(PALETTE_ROLES).toHaveLength(35);
+    expect(new Set(PALETTE_ROLES).size).toBe(35);
+
+    // `palette-pairs-1`: the pairs of `semanticPairs` whose two sides are both roles, as fg, bg, floor.
+    const inRoles = new Set(PALETTE_ROLES);
+    const key = (p: { fg: string; bg: string; floor: number }) => `${p.fg}|${p.bg}|${p.floor}`;
+    const contractPairs = semanticPairs(tokens)
+      .filter((p) => inRoles.has(p.fg) && inRoles.has(p.bg))
+      .map(key)
+      .sort();
+    expect(PALETTE_PAIRS.map(key).sort()).toEqual(contractPairs);
+    expect(PALETTE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(29);
+    expect(PALETTE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(15);
+  });
+});

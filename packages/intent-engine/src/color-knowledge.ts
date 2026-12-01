@@ -215,8 +215,8 @@ export const COLOR_KNOWLEDGE: readonly KnowledgeEntry[] = [
     id: "color.semantics-separate",
     kind: "guideline",
     statement: {
-      th: "สีสำเร็จ เตือน อันตราย ข้อมูล การเลือก และโฟกัส ต้องไม่ใช้สีแบรนด์ โหนดสีไม่กำหนดสีสถานะหรือโฟกัส",
-      en: "Success, warning, danger, info, selection and focus are never the brand accent. The color node never sets feedback or focus.",
+      th: "สีสำเร็จ เตือน อันตราย ข้อมูล การเลือก และโฟกัส ต้องไม่ใช้สีแบรนด์ โหนดสีไม่กำหนดสีสถานะ และโฟกัสใช้สีปุ่มหลักตามที่สัญญากำหนด",
+      en: "Success, warning, danger, info, selection and focus are never the brand accent. The color node never sets feedback, and focus takes the action color as the contract gives it.",
     },
     do: [
       {

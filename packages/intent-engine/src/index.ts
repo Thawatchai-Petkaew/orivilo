@@ -12,6 +12,7 @@ export * from "./openrouter";
 export * from "./color-audit";
 export * from "./color-knowledge";
 export * from "./color-rules";
+export * from "./color-palette";
 export * from "./color-fixtures";
 export * from "./confidence";
 export * from "./evidence-strings";
