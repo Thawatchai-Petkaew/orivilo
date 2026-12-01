@@ -6,8 +6,11 @@
  * text. Each finding starts with the number of the clause it breaks, so a test can name its clause:
  *  1. a number literal other than `0` and `1`, in any notation (`2`, `4.5`, `.5`, `1e3`, `0x23`,
  *     `1.0`, `2n`);
- *  2. arithmetic on two literals (`+ - * / % **`, through parentheses and a leading minus), and a
- *     literal in a template substitution;
+ *  2. an expression whose operands are all literals, whatever its operator: (a) a binary operator
+ *     but the comparisons and the logical and nullish joins (`+ - * / % ** << >> >>> & | ^` and the
+ *     comma); (b) a prefix `~` or `!`; (c) a prefix `+`, and a prefix `-` but `-1` on its own. A
+ *     literal is a number, a string, a template with no substitution, a bigint, `true`, `false` or
+ *     `null`, through parentheses and a prefix `+` or `-`. And a literal in a template substitution;
  *  3. `.length` of an array, string or template literal;
  *  4. a string, template piece or JSX text with a colour (`#` and 3, 4, 6 or 8 hex digits, `rgb(`,
  *     `hsl(`, `rgba(`, `hsla(`), a decimal anywhere in it, or nothing but a number; and a string or
@@ -68,6 +71,7 @@ const WHOLE_NUMBER = /^\s*(?:\d+\.?\d*|\.\d+)\s*$/;
 const HEX_RUN = /^(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})$/i;
 const DIGIT = /[0-9๐-๙]/;
 const INPUT_CONSTANTS = ["ORIVILO_INPUT", "DEMO_INPUT"] as const;
+/** Clause 2 (a): every binary operator but the comparisons and the logical and nullish joins. */
 const ARITHMETIC = new Set<ts.SyntaxKind>([
   ts.SyntaxKind.PlusToken,
   ts.SyntaxKind.MinusToken,
@@ -75,6 +79,19 @@ const ARITHMETIC = new Set<ts.SyntaxKind>([
   ts.SyntaxKind.SlashToken,
   ts.SyntaxKind.PercentToken,
   ts.SyntaxKind.AsteriskAsteriskToken,
+  ts.SyntaxKind.LessThanLessThanToken,
+  ts.SyntaxKind.GreaterThanGreaterThanToken,
+  ts.SyntaxKind.GreaterThanGreaterThanGreaterThanToken,
+  ts.SyntaxKind.AmpersandToken,
+  ts.SyntaxKind.BarToken,
+  ts.SyntaxKind.CaretToken,
+  ts.SyntaxKind.CommaToken,
+]);
+/** Clause 2 (b): the prefix operators refused on a literal whatever its value. */
+const PREFIX_ON_LITERAL = new Set<ts.SyntaxKind>([
+  ts.SyntaxKind.TildeToken,
+  ts.SyntaxKind.ExclamationToken,
+  ts.SyntaxKind.PlusToken,
 ]);
 const CHILD_JOINS = new Set<ts.SyntaxKind>([
   ts.SyntaxKind.AmpersandAmpersandToken,
@@ -146,12 +163,28 @@ function bare(expression: ts.Expression): ts.Expression {
 }
 
 /**
- * A number or a string. Arithmetic on literals is not asked about here: its own two literal
- * operands are already a finding of clause 2.
+ * A number, a string, a template with no substitution, a bigint, `true`, `false` or `null`, read
+ * through parentheses and a prefix `+` or `-`. Arithmetic on literals is not asked about here: its
+ * own literal operands are already a finding of clause 2.
  */
 function isLiteral(expression: ts.Expression): boolean {
   const e = bare(expression);
-  return ts.isNumericLiteral(e) || ts.isStringLiteralLike(e);
+  return (
+    ts.isNumericLiteral(e) ||
+    ts.isBigIntLiteral(e) ||
+    ts.isStringLiteralLike(e) ||
+    e.kind === ts.SyntaxKind.TrueKeyword ||
+    e.kind === ts.SyntaxKind.FalseKeyword ||
+    e.kind === ts.SyntaxKind.NullKeyword
+  );
+}
+
+/** The one signed form clause 2 leaves: a prefix `-` directly on the number `1`. */
+function isMinusOne(node: ts.PrefixUnaryExpression): boolean {
+  if (node.operator !== ts.SyntaxKind.MinusToken) return false;
+  let operand: ts.Expression = node.operand;
+  while (ts.isParenthesizedExpression(operand)) operand = operand.expression;
+  return ts.isNumericLiteral(operand) && operand.getText() === "1";
 }
 
 /** A literal that holds a length: an array, a string or a template. */
@@ -207,6 +240,14 @@ function findings(source: string, file: string, inputConstants: readonly string[
       isLiteral(node.right)
     ) {
       found.push(`clause 2: arithmetic on literals ${node.getText().slice(0, 24)}`);
+    }
+    if (
+      ts.isPrefixUnaryExpression(node) &&
+      isLiteral(node.operand) &&
+      (PREFIX_ON_LITERAL.has(node.operator) ||
+        (node.operator === ts.SyntaxKind.MinusToken && !isMinusOne(node)))
+    ) {
+      found.push(`clause 2: a prefix operator on a literal ${node.getText().slice(0, 24)}`);
     }
     if (ts.isTemplateExpression(node) && node.templateSpans.some((s) => isLiteral(s.expression))) {
       found.push(`clause 2: a literal in a template substitution ${node.getText().slice(0, 24)}`);
@@ -358,6 +399,87 @@ describe("no value is typed into the page (hex, rgb or hsl, decimal, engine coun
     ["a template in a template substitution", "const a = `x ${`y`} z`;"],
   ])("clause 2 fails on arithmetic on literals: %s", (_name, source) => {
     expect(fires(source, 2)).toBe(true);
+  });
+
+  // Clause 2 as v1.4 words it: the binary operators (a), the prefix operators (b) and (c), and the
+  // literal kinds (a bigint, true, false, null, a template with no substitution).
+  it.each([
+    ["a left shift", "const a = 1 << 1;"],
+    ["a right shift", "const a = 1 >> 1;"],
+    ["an unsigned right shift", "const a = 1 >>> 1;"],
+    ["a bitwise and", "const a = 1 & 1;"],
+    ["a bitwise or", "const a = 1 | 1;"],
+    ["a bitwise xor", "const a = 1 ^ 1;"],
+    ["the comma", "const a = (1, 1);"],
+    ["a chain of shifts and ors (W8)", "const a = (1 << 1 << 1) | (1 << 1) | 1;"],
+  ])("clause 2 fails on a binary operator of (a): %s", (_name, source) => {
+    expect(fires(source, 2)).toBe(true);
+  });
+
+  it.each([
+    ["a prefix tilde", "const a = ~1;"],
+    ["a prefix bang", "const a = !1;"],
+    ["a prefix bang on a string", 'const a = !"";'],
+    ["a prefix plus on a number", "const a = +1;"],
+    ["a prefix plus on true", "const a = +true;"],
+    ["a prefix minus on a string", 'const a = -"1";'],
+    ["a prefix minus on true", "const a = -true;"],
+    ["a prefix minus on null", "const a = -null;"],
+    ["a prefix minus on zero", "const a = -0;"],
+    ["a prefix minus on one written 1.0", "const a = -1.0;"],
+    ["a prefix minus on a parenthesised prefix plus", "const a = -(+1);"],
+    ["a prefix minus on a prefix minus", "const a = - -1;"],
+    ["a tilde under a minus (W8)", "const a = -~1;"],
+    ["booleans under a plus (W8)", "const a = +true + +true;"],
+  ])("clause 2 fails on a prefix operator of (b) or (c): %s", (_name, source) => {
+    expect(fires(source, 2)).toBe(true);
+  });
+
+  it.each([
+    ["a bigint", "const a = 1n + 1n;"],
+    ["true", "const a = true + true;"],
+    ["false", "const a = false | false;"],
+    ["null", "const a = null + null;"],
+    ["a template with no substitution", "const a = `a` + `b`;"],
+    ["true and a number", "const a = true + 1;"],
+    ["a string and null", 'const a = "x" + null;'],
+    ["true in a template substitution", "const a = `x ${true} y`;"],
+    ["null in a template substitution", "const a = `x ${null} y`;"],
+    ["a bigint in a template substitution", "const a = `x ${1n} y`;"],
+  ])("clause 2 reads a literal of this kind: %s", (_name, source) => {
+    expect(fires(source, 2)).toBe(true);
+  });
+
+  it("clause 2 leaves the one signed form, a name beside a literal, and operators it does not list", () => {
+    for (const source of [
+      "const a = -1;",
+      "const a = -(1);",
+      "const a = -x;",
+      "const a = +x;",
+      "const a = ~x;",
+      "const a = !x;",
+      "const a = !ok && ready;",
+      "const a = x << 1;",
+      "const a = 1 << x;",
+      "const a = x | 1;",
+      "const a = (x, 1);",
+      "const a = at + 1;",
+      "const a = 1 === 1;",
+      "const a = 1 < 1;",
+      "const a = 1 && 1;",
+      "const a = 1 || 1;",
+      "const a = 1 ?? 1;",
+      'const a = "x" in y;',
+      "const a = x instanceof Y;",
+      "const a = 1 == 1;",
+      "const a = 1 != 1;",
+      "const a = 1 !== 1;",
+      "const a = 1 <= 1;",
+      "const a = 1 > 1;",
+      "const a = 1 >= 1;",
+    ]) {
+      expect(fires(source, 2), source).toBe(false);
+    }
   });
 
   // Clause 3: the length of an array, a string or a template literal.
@@ -728,17 +850,47 @@ describe("the page shows what the engine builds for every palette", () => {
 });
 
 describe("the page shows what the engine builds for every palette (clauses 10 to 12)", () => {
-  /** The inline style declarations of a markup, as property and value. */
+  /**
+   * The inline style declarations of a markup, as the tag, the property and the value. Clause 11
+   * judges all of them but the `width` the Table sets on a column header (`th`).
+   */
   const declarations = (markup: string) =>
-    [...markup.matchAll(/ style="([^"]*)"/g)].flatMap((match) =>
-      (match[1] ?? "")
+    [...markup.matchAll(/<(\w+)[^>]*? style="([^"]*)"/g)].flatMap((match) =>
+      (match[2] ?? "")
         .split(";")
         .filter((part) => part !== "")
         .map((part) => ({
+          tag: match[1] ?? "",
           property: part.slice(0, part.indexOf(":")),
           value: part.slice(part.indexOf(":") + 1),
         })),
     );
+  /** The declarations clause 11 judges, with the one the Table sets left out. */
+  const judged = (markup: string) =>
+    declarations(markup).filter(({ tag, property }) => !(tag === "th" && property === "width"));
+  /** The judged declarations whose value is no role value. */
+  const foreign = (markup: string, values: readonly string[]) =>
+    judged(markup).filter(({ value }) => !values.includes(value));
+
+  it("clause 11 refuses a declaration that is no role value, whatever its property", () => {
+    const values = ["#111111", "#EEEEEE"];
+    const ok = '<span style="background:#111111"></span><i style="color:#EEEEEE"></i>';
+    expect(foreign(ok, values)).toEqual([]);
+    // The Table's width on a column header is the one declaration left out.
+    expect(foreign('<th style="width:14rem">x</th>', values)).toEqual([]);
+    // The refused sample of review task ORV-317-review-2: ModeCell with backgroundColor typed.
+    const ground = '<span style="background:#111111;background-color:white"></span>';
+    expect(foreign(ground, values).map(({ property }) => property)).toEqual(["background-color"]);
+    // A width anywhere but on a column header is judged, and so is any other property.
+    expect(foreign('<div style="width:14rem">x</div>', values)).toHaveLength(1);
+    expect(foreign('<td style="width:14rem">x</td>', values)).toHaveLength(1);
+    expect(foreign('<th style="color:white">x</th>', values)).toHaveLength(1);
+    expect(foreign('<span style="opacity:0"></span>', values)).toHaveLength(1);
+    expect(foreign('<span style="color:#111111;margin:0"></span>', values)).toHaveLength(1);
+    expect(foreign('<b style="color:white"></b>', values)).toHaveLength(1);
+    // A value that is a role value of another kind of property is still a role value.
+    expect(foreign('<b style="border-color:#111111"></b>', values)).toEqual([]);
+  });
 
   it("clause 10: the counts the page shows come from the engine's lists", () => {
     for (const locale of ["en", "th"] as const) {
@@ -772,14 +924,8 @@ describe("the page shows what the engine builds for every palette (clauses 10 to
     const values = Object.values(result.roles).flatMap((role) => [role.light, role.dark]);
     for (const panel of [RolesPanel, PairsPanel]) {
       const { markup } = render(createElement(panel, { result }));
-      // The panel's colours are its `background` and `color`; a column's `width` is the Table's own.
-      const styles = declarations(markup).filter(
-        ({ property }) => property === "background" || property === "color",
-      );
-      expect(styles.length).toBeGreaterThan(0);
-      for (const { property, value } of styles) {
-        expect(values, `${property}: ${value}`).toContain(value);
-      }
+      expect(judged(markup).length, panel.name).toBeGreaterThan(0);
+      expect(foreign(markup, values), panel.name).toEqual([]);
     }
   });
 
