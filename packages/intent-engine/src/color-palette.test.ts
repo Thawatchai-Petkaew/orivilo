@@ -1068,12 +1068,14 @@ describe("buildColorPalette", () => {
 
   it("stays pure and imports only its siblings and zod", () => {
     // Import forms the scan reads: a single-line import, a multi-line import, a side-effect
-    // import, a dynamic import() and an export ... from. Allowed: `zod`, a sibling `./<name>` and
-    // `./measures/page` by name.
+    // import, a dynamic import() and an export ... from. Allowed: `zod`, a sibling `./<name>` whose
+    // name does not start with a dot (`./..` and `./.` are refused) and `./measures/page` by name.
     const specifiers = (source: string) =>
       [...source.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"']+)["']/g)].map((m) => m[1]);
     const allowed = (specifier: string | undefined) =>
-      specifier === "zod" || specifier === "./measures/page" || /^\.\/[^/]+$/.test(specifier ?? "");
+      specifier === "zod" ||
+      specifier === "./measures/page" ||
+      /^\.\/(?!\.)[^/]+$/.test(specifier ?? "");
     const forms = (specifier: string): [string, string][] => [
       [`import { x } from "${specifier}";`, "a single-line import"],
       [`import {\n  x,\n} from "${specifier}";`, "a multi-line import"],
@@ -1087,6 +1089,8 @@ describe("buildColorPalette", () => {
       "../rules",
       "@orivilo/db",
       "node:fs",
+      "./..",
+      "./.",
     ]) {
       for (const [sample, form] of forms(specifier)) {
         expect(specifiers(sample), `${form}: ${specifier}`).toEqual([specifier]);
