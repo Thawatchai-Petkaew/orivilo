@@ -27,6 +27,13 @@ vi.mock("./measures/page", async (importOriginal) => {
   return { ...actual, contrastRatio: vi.fn(actual.contrastRatio) };
 });
 
+// R3: the one test of E3's failure path makes the decision step return a signature with no
+// reason; every other test gets the real one through the wrapper.
+vi.mock("./color-rules", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./color-rules")>();
+  return { ...actual, decideColor: vi.fn(actual.decideColor) };
+});
+
 const ORIVILO: BriefFacts = {
   personality: { playful: 65, expressive: 70, structured: 80, warm: 70, premium: 65 },
   industry: null,
@@ -885,6 +892,47 @@ describe("buildColorPalette", () => {
     }
   });
 
+  it("E3 fails on a decision with no reason", () => {
+    // R3: `decisionRuleSchema` asks every rule for a reason, so no input reaches E3's failure
+    // path; the decision step is wrapped to hand over a signature with none.
+    const decide = vi.mocked(decideColor);
+    const real = need(decide.getMockImplementation());
+    decide.mockImplementation((input) => {
+      const result = real(input);
+      const signature = need(result.evaluation.decisions.signature);
+      return {
+        ...result,
+        evaluation: {
+          ...result.evaluation,
+          decisions: { ...result.evaluation.decisions, signature: { ...signature, because: [] } },
+        },
+      };
+    });
+    try {
+      const result = buildColorPalette(orivilo());
+      const e3 = need(result.checks.find((check) => check.id === "E3"));
+      expect(e3.result).toBe("fail");
+      expect(e3.failures[0]).toEqual({ item: "signature" });
+      // Every other failure is a role the signature decision sets and no other reason covers: the
+      // roles of the lime set, but the action roles, which carry `color.action-is-functional`.
+      // A neutral or canvas role is never named.
+      const named = e3.failures
+        .slice(1)
+        .map((failure) => String((failure as { item: string }).item));
+      const bySignature = Object.keys(COLOR_SWATCHES.signature.lime).filter(
+        (path) => !path.startsWith("action.") && path !== "focus.ring",
+      );
+      expect([...named].sort()).toEqual([...bySignature].sort());
+      expect(named.length).toBeGreaterThan(0);
+      expect(e3.judged).toBe(3 + PALETTE_ROLES.length);
+      expect(result.failedChecks).toEqual(["E3"]);
+      expect(result.status).toBe("invalid");
+      expect(result.roles).toEqual({});
+    } finally {
+      decide.mockImplementation(real);
+    }
+  });
+
   it("the curated tables are frozen", () => {
     // F5: every nested object and array of the three exported tables, then a write that must throw.
     const before = buildColorPalette(orivilo());
@@ -977,17 +1025,34 @@ describe("buildColorPalette", () => {
     );
   });
 
+  // The four modules the colour node is made of; both scans below read all of them.
+  const SOURCES = {
+    "color-palette.ts": paletteSource,
+    "color-rules.ts": rulesSource,
+    "color-audit.ts": auditSource,
+    "color-knowledge.ts": knowledgeSource,
+  };
+
   it("the colour modules are pure", () => {
+    expect(Object.keys(SOURCES)).toEqual([
+      "color-palette.ts",
+      "color-rules.ts",
+      "color-audit.ts",
+      "color-knowledge.ts",
+    ]);
     // S3: the lines a pure module must not hold: a dynamic import(), require(), a node: import,
-    // a clock, a random value, the network and the environment.
+    // a clock (`Date.now`, `new Date`, `Date()`, `performance.now`), a random value, the network
+    // and the environment.
     const IMPURE =
-      /\bimport\s*\(|\brequire\s*\(|\bfrom\s*["']node:|\bDate\.now\b|\bnew\s+Date\b|\bperformance\.now\b|\bMath\.random\b|\bcrypto\.|\bfetch\s*\(|\bprocess\.env\b/;
+      /\bimport\s*\(|\brequire\s*\(|\bfrom\s*["']node:|\bDate\.now\b|\bnew\s+Date\b|\bDate\s*\(|\bperformance\.now\b|\bMath\.random\b|\bcrypto\.|\bfetch\s*\(|\bprocess\.env\b/;
     const samples = [
       'import("x")',
       'require("x")',
-      'import { a } from "node:fs";',
+      'from "node:fs"',
       "Date.now()",
       "new Date()",
+      "new Date;",
+      "Date()",
       "performance.now()",
       "Math.random()",
       "crypto.randomUUID()",
@@ -995,13 +1060,7 @@ describe("buildColorPalette", () => {
       "process.env.X",
     ];
     for (const sample of samples) expect(IMPURE.test(sample), sample).toBe(true);
-    const sources = {
-      "color-palette.ts": paletteSource,
-      "color-rules.ts": rulesSource,
-      "color-audit.ts": auditSource,
-      "color-knowledge.ts": knowledgeSource,
-    };
-    for (const [name, source] of Object.entries(sources)) {
+    for (const [name, source] of Object.entries(SOURCES)) {
       const hits = source.split("\n").filter((line) => IMPURE.test(line));
       expect(hits, name).toEqual([]);
     }
@@ -1009,22 +1068,43 @@ describe("buildColorPalette", () => {
 
   it("stays pure and imports only its siblings and zod", () => {
     // Import forms the scan reads: a single-line import, a multi-line import, a side-effect
-    // import, a dynamic import() and an export ... from.
+    // import, a dynamic import() and an export ... from. Allowed: `zod`, a sibling `./<name>` and
+    // `./measures/page` by name.
     const specifiers = (source: string) =>
       [...source.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"']+)["']/g)].map((m) => m[1]);
-    const samples: [string, string][] = [
-      ['import { x } from "../../design-system/src";', "../../design-system/src"],
-      ['import {\n  x,\n} from "@orivilo/design-system";', "@orivilo/design-system"],
-      ['import "../design-system/src/tokens";', "../design-system/src/tokens"],
-      ['const m = await import("./openrouter");', "./openrouter"],
-      ["export { y } from '@orivilo/db';", "@orivilo/db"],
+    const allowed = (specifier: string | undefined) =>
+      specifier === "zod" || specifier === "./measures/page" || /^\.\/[^/]+$/.test(specifier ?? "");
+    const forms = (specifier: string): [string, string][] => [
+      [`import { x } from "${specifier}";`, "a single-line import"],
+      [`import {\n  x,\n} from "${specifier}";`, "a multi-line import"],
+      [`import "${specifier}";`, "a side-effect import"],
+      [`const m = await import("${specifier}");`, "a dynamic import()"],
+      [`export { y } from '${specifier}';`, "an export ... from"],
     ];
-    for (const [sample, expected] of samples) expect(specifiers(sample)).toEqual([expected]);
-    const found = specifiers(paletteSource);
-    expect(found.length).toBeGreaterThan(0);
-    for (const specifier of found) {
-      expect(specifier === "zod" || specifier?.startsWith("./"), String(specifier)).toBe(true);
-      expect(specifier).not.toMatch(/openrouter|llm-interpreter|design-system/);
+    for (const specifier of [
+      "./../../db/src",
+      "./measures/../../db",
+      "../rules",
+      "@orivilo/db",
+      "node:fs",
+    ]) {
+      for (const [sample, form] of forms(specifier)) {
+        expect(specifiers(sample), `${form}: ${specifier}`).toEqual([specifier]);
+        expect(allowed(specifiers(sample)[0]), `${form}: ${specifier}`).toBe(false);
+      }
+    }
+    for (const specifier of ["zod", "./color-audit", "./measures/page"]) {
+      for (const [sample, form] of forms(specifier)) {
+        expect(allowed(specifiers(sample)[0]), `${form}: ${specifier}`).toBe(true);
+      }
+    }
+    for (const [name, source] of Object.entries(SOURCES)) {
+      const found = specifiers(source);
+      expect(found.length, name).toBeGreaterThan(0);
+      expect(
+        found.filter((specifier) => !allowed(specifier)),
+        name,
+      ).toEqual([]);
     }
   });
 });

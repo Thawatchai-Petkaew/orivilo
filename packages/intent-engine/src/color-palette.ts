@@ -10,7 +10,7 @@ import {
 } from "./color-rules";
 import { contrastRatio } from "./measures/page";
 import { fingerprintOf } from "./resolver";
-import { COLOR_DECISIONS, type ColorDecisionKey, type RuleSetIssue } from "./rules";
+import { COLOR_DECISIONS, deepFreeze, type ColorDecisionKey, type RuleSetIssue } from "./rules";
 
 /**
  * The color node's palette (ORV-125, slice B of ORV-20, ADR 0017 and ADR 0021). Rule-based, not
@@ -60,15 +60,6 @@ const NEUTRAL_ROLES = [
   "border.card",
   "border.disabled",
 ] as const;
-
-/** `engine-bounds-1`: a curated table is never changed after the module loads. */
-function deepFreeze<T>(value: T): T {
-  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
-    for (const inner of Object.values(value)) deepFreeze(inner);
-    Object.freeze(value);
-  }
-  return value;
-}
 
 type SignatureRole = (typeof SIGNATURE_ROLES)[number];
 type NeutralRole = (typeof NEUTRAL_ROLES)[number];
