@@ -551,7 +551,7 @@ export function ChecksPanel({ result }: { result: ColorPaletteResult }) {
               <span className="text-body-sm text-text-secondary">
                 <CountLine text={fill(t.check[id].count, { count: check.judged })} />
               </span>
-              {lines.length === 0 ? (
+              {check.failures.length === 0 ? (
                 <span className="text-body-sm text-text-secondary">{t.noFailures}</span>
               ) : (
                 lines.map((line) => (
