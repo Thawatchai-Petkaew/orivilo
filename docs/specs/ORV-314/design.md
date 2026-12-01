@@ -1,6 +1,6 @@
 ---
 issue: ORV-314 (https://tpetkaew.atlassian.net/browse/ORV-314)
-spec: docs/specs/ORV-314/spec.md v1.5
+spec: docs/specs/ORV-314/spec.md v1.6
 frame: docs/specs/ORV-298/design.md sections 4 and 5 (the view frame and the Colour view)
 task: ORV-314-design-colour-view
 author: designer
@@ -9,7 +9,7 @@ date: 2026-12-01
 
 # ORV-314 design: the board's Colour view with the palette, the owner's colour and a colour read from an image
 
-Three parts, one per slice that renders: A is slice 2 (rows 13 to 16 and 18; `palette-board-1`, `lineup-thin-1`, `honest-colour-1`; open questions 4 and 5), B is slice 3 (rows 19, 21 and 23), C is slice 4 (rows 26, 27 and 29). Each part's builder reads the shared part, its own part and "Common". Every design row is numbered per part (A1, B1, C1) and says what to build and how a play holds it.
+This design rests on spec v1.6. Three parts, one per slice that renders: A is slice 2 (rows 13 to 16 and 18; `palette-board-1`, `lineup-thin-1`, `honest-colour-1`; open questions 4 and 5), built on its own card ORV-320 (https://tpetkaew.atlassian.net/browse/ORV-320) because ORV-314 holds slice 1's rejecting verdict; B is slice 3 (rows 19, 21 and 23), C is slice 4 (rows 26, 27 and 29). Each part's builder reads the shared part, its own part and "Common". Every design row is numbered per part (A1, B1, C1) and says what to build and how a play holds it.
 
 ## The ask and the decision
 
@@ -45,7 +45,7 @@ A value is drawn as an element whose inline `background-color` is the engine's h
 - A sample through `DesignProfileBoundary` with the palette as a runtime profile draws the same colour at a much higher cost: one boundary per mode per swatch (a boundary has one mode, and light and dark of one role sit side by side), each boundary emitting the profile's whole token CSS in its own `style` element (`DesignProfileBoundary.tsx`, `runtime.emitCss()`), and a `Profile` built from a source that must override every identity-scoped token while the palette sets 35 roles. It also turns a list of values into a themed preview, which is a different thing (the spec keeps the palette from the guidebook and from any preview in this card).
 - The inline style from data has precedent in the catalog's own examples (`src/foundations/profiles.stories.tsx`, `src/examples/orivilo-canvas.tsx`) and is the rule of ORV-317 (`palette-page-swatch-1`), so the board and the reference page draw one role the same way.
 
-Guard: the view draws a fill only for a value matching `^#[0-9A-F]{6}$` (the engine's own `hexValue` form). Any other value (today only the light `border.card`, `transparent`) draws an empty dashed frame and shows the value as text. Nothing is drawn from a competitor's name or hex, from the owner's colour (B, see needs decision 1) or from an image measure (C). r2: the owner's colour is drawn (comment 10904, point 1) by this same rule, through B2; a competitor's colour and an image measure still never are.
+Guard: the view draws a fill only for a value matching `^#[0-9A-F]{6}$` (the engine's own `hexValue` form). Any other value (today only the light `border.card`, `transparent`) draws an empty dashed frame and shows the value as text. The owner's colour is drawn by this same rule, through B2 (r2, comment 10904, point 1). Nothing is drawn from a competitor's name or hex or from an image measure (C).
 
 ### Open question 5: role names. Decision: the contract path as text (the spec's default)
 
@@ -106,7 +106,7 @@ Every colour, line and ground of the view's own is a semantic token named in the
 - "Colour palette gated" (row 15): A10's failure arm, A11. Fixture: the project of row 20's points (expressive 4, warm 3, premium 4) with the stand-in lineup, so the decisions read lime, near and soft, as the palette of ORV-125 row 30's E7 input does; its palette is `buildColorPalette` with that input and the near set's light `text.secondary` `#9A99A3`. The words and the failed hexes then agree (the proof did this).
 - "Colour with a thin lineup" (row 16): A2.
 - Row 18 is asserted inside the four plays.
-- r2: "Colour palette" also holds A17, A18 and A19; a story "Colour palette, cyan signature" (points expressive 4, warm 2, the stand-in lineup) holds A18's second-colour assert.
+- r2: "Colour palette" also holds A17, A18 and A19; a story "Colour palette, cyan signature" (points expressive 4, warm 2, premium 4, the stand-in lineup) holds A18's second-colour assert. All three decisions resolve from the rules of `color-rules.ts` (point 4 is 75, point 2 is 25): Signature Cyan by `color.signature.cyan-cool` (expressive 55 or more, warm 49 or less), Greys Cool by `color.neutral.cool` (warm 25 or less), Background Soft by `color.canvas.soft` (premium 60 or more), the proof's inputs (every axis 75 but warm 25). Without premium no canvas rule fires and Background stays open.
 - A narrow Thai story and a dark story of "Colour palette" with `expectFitsAt360`, A15, A16.
 
 Each play makes at most two clicks and reads named elements, never a loop over the 35 rows (CI runs plays 4 to 5 times slower).
@@ -236,3 +236,6 @@ r2: the same app and the same headed Chrome setup, on port 6391, closed by proce
 
 - 2026-12-01, ORV-314-design-colour-view: first version (parts A, B, C), proven on a rendered mock.
 - 2026-12-01, ORV-314-design-r2: comment 10904 points 5 and 1. Changed A3, A4, A5, A15, B1, B2; new A17, A18, A19; seven new keys; proven on the same mock at lime, cyan and magenta.
+- 2026-12-01, ORV-320-design-notes-1: the head names spec v1.6 and card ORV-320 for part A; section 1's guard drops the first-pass sentence and keeps r2 (the owner's colour is drawn, B2); the cyan play gains premium 4 so its three decisions resolve. No row's design changes.
+- 2026-12-01, comment 10905, decided: Greys and Background keep the stacked strips (A4); one layout for all three decisions is a follow-up.
+- 2026-12-01, comment 10905, decided: the first screen of the 900 px viewer ending at the Greys strips is accepted.
