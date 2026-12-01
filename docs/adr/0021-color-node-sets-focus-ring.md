@@ -1,6 +1,6 @@
 # ADR 0021: The color node sets `focus.ring`
 
-- Status: proposed, on spec ORV-125 v3. It becomes accepted when the ORV-125 PR that adds `buildColorPalette` is merged into `develop`; what confirms it has not run yet (see the Confirmation line).
+- Status: proposed, on spec ORV-125 v3. It becomes accepted when the ORV-125 PR that adds `buildColorPalette` is merged into `develop`; what confirms it has not run yet (see the Confirmation line). The last two bullets of decision 3 (all four signature values, and the teal limit) are superseded by [ADR 0022](0022-teal-leaves-signature-candidates.md); the rest of this ADR stands.
 - Date: 2026-12-01
 - Decided by: the owner decided that focus takes the profile's brand hue through its own `focus.*` tokens and keeps its own shape (ORV-192 comment 10403, ORV-192 row 9). The owner started this work in ORV-125 comment 10878, where G1 and G2 pass under the owner's POC delegation (ADR 0012 decision 4). The `ds-architect` role wrote this ADR (task `ORV-125-adr-focus`) from `docs/specs/ORV-125/spec.md`.
 - Builds on: ADR 0007 (status words, fingerprint, curated values over generated ones). Not superseded.

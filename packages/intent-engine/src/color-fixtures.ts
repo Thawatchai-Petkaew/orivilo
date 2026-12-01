@@ -17,7 +17,7 @@ export const STAND_IN_LINEUP: Lineup = [
   { name: "stand-in-g", hex: "#C8743F" },
 ];
 
-/** ORIVILO's vector, the stand-in worked example of ORV-20, with the three axes the 24 inputs move. */
+/** ORIVILO's vector, the stand-in worked example of ORV-20, with the three axes the 18 inputs move. */
 const paletteFacts = (expressive: number, warm: number, premium: number): BriefFacts => ({
   personality: { playful: 65, expressive, structured: 80, warm, premium },
   industry: null,
@@ -40,17 +40,14 @@ const PALETTE_ROWS: readonly { expressive: number; warm: number; crowd?: [string
   { expressive: 70, warm: 20 }, // cyan, cool
   { expressive: 70, warm: 40 }, // cyan, near
   { expressive: 70, warm: 80, crowd: ["#C6F432", "#B5E61D"] }, // cyan, warm: lime crowded
-  { expressive: 30, warm: 20, crowd: ["#14B8A6", "#0D9488"] }, // magenta, cool: teal crowded
+  { expressive: 30, warm: 20 }, // magenta, cool
   { expressive: 30, warm: 70 }, // magenta, near
   { expressive: 30, warm: 80 }, // magenta, warm
-  { expressive: 30, warm: 20 }, // teal, cool
-  { expressive: 30, warm: 40 }, // teal, near
-  { expressive: 30, warm: 80, crowd: ["#D946EF", "#C026D3"] }, // teal, warm: magenta crowded
 ];
 
 /**
- * One input for each of the 24 decision combinations (ORV-125 row 29), in the order signature
- * (lime, cyan, magenta, teal), then neutral (cool, near, warm), then canvas (soft, bright). Premium
+ * One input for each of the 18 decision combinations (ORV-125 row 29), in the order signature
+ * (lime, cyan, magenta), then neutral (cool, near, warm), then canvas (soft, bright). Premium
  * 70 gives `soft`, 40 gives `bright`. No crowd is in the family of the signature it leads to.
  */
 export const COLOR_PALETTE_INPUTS: readonly ColorInput[] = PALETTE_ROWS.flatMap((row) =>

@@ -45,7 +45,7 @@ const DECISION_KEYS = Object.keys(DECISION_VOCABULARY) as DecisionKey[];
  * the list profiles declare: a key names exactly one scope.
  */
 export const COLOR_DECISIONS = deepFreeze({
-  signature: ["lime", "cyan", "magenta", "teal"],
+  signature: ["lime", "cyan", "magenta"],
   neutral: ["cool", "near", "warm"],
   canvas: ["soft", "bright"],
 } as const satisfies Record<string, readonly [string, ...string[]]>);

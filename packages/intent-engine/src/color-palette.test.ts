@@ -368,7 +368,7 @@ describe("buildColorPalette", () => {
   });
 
   it("every check passes on every palette the node can produce", () => {
-    expect(COLOR_PALETTE_INPUTS).toHaveLength(24);
+    expect(COLOR_PALETTE_INPUTS).toHaveLength(18);
     const inputs = [orivilo(), ...COLOR_PALETTE_INPUTS];
     for (const [index, input] of inputs.entries()) {
       const name = index === 0 ? "ORIVILO" : `palette ${index - 1}`;
@@ -715,7 +715,7 @@ describe("buildColorPalette", () => {
   it("the curated table is the table of tech.md section 2", () => {
     // A tripwire over every curated value: a change to one hex changes this fingerprint, so it
     // is a decision of its own, with tech.md section 2 and row 21 re-checked.
-    expect(fingerprintOf(COLOR_SWATCHES)).toBe("14ecba3c");
+    expect(fingerprintOf(COLOR_SWATCHES)).toBe("302861f9");
   });
 
   it("a swatch value that breaks swatch-sets-1 throws, and bad facts throw", () => {
@@ -763,12 +763,12 @@ describe("buildColorPalette", () => {
     ).toThrow();
     expect(() =>
       buildColorPalette(
-        orivilo({ swatches: set("signature", "teal", "selection.bg", "light", "#FCEDF7") }),
+        orivilo({ swatches: set("signature", "cyan", "selection.bg", "light", "#FCEDF7") }),
       ),
     ).toThrow();
     expect(() =>
       buildColorPalette(
-        orivilo({ swatches: set("signature", "teal", "selection.bg", "dark", "#3A1831") }),
+        orivilo({ swatches: set("signature", "cyan", "selection.bg", "dark", "#3A1831") }),
       ),
     ).toThrow();
     expect(() =>
@@ -819,7 +819,8 @@ describe("buildColorPalette", () => {
       expect(() => buildColorPalette(shape(edit))).toThrow();
     bad((c) => void (c.extra = {}));
     bad((c) => void (need(c.signature).violet = {}));
-    bad((c) => void delete need(c.signature).teal);
+    bad((c) => void delete need(c.signature).magenta);
+    bad((c) => void (need(c.signature).teal = {}));
     bad((c) => void (need(c.neutral).hot = {}));
     bad((c) => void delete need(c.neutral).near);
     bad((c) => void delete need(c.canvas).bright);
@@ -836,10 +837,12 @@ describe("buildColorPalette", () => {
   it("the shipped swatches keep each pair above its floor by 0.01", () => {
     expect(PALETTE_PAIRS.filter((pair) => pair.floor === 4.5)).toHaveLength(29);
     expect(PALETTE_PAIRS.filter((pair) => pair.floor === 3)).toHaveLength(15);
+    let judged = 0;
     for (const input of COLOR_PALETTE_INPUTS) {
       const { roles } = buildColorPalette(input);
       for (const pair of PALETTE_PAIRS) {
         for (const mode of ["light", "dark"] as const) {
+          judged += 1;
           const ratio = contrastRatio(
             need(roles[pair.fg])[mode].slice(1),
             need(roles[pair.bg])[mode].slice(1),
@@ -850,6 +853,8 @@ describe("buildColorPalette", () => {
         }
       }
     }
+    // 18 palettes x 44 pairs x 2 modes (ORV-318 row 9).
+    expect(judged).toBe(1584);
   });
 
   it("uses the swatches it parsed", () => {

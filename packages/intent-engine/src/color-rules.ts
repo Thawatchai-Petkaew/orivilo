@@ -11,6 +11,7 @@ import {
   deepFreeze,
   evaluateScope,
   type ColorDecisionKey,
+  type ColorDecisionValue,
   type Condition,
   type DecisionRule,
   type Evaluation,
@@ -23,7 +24,7 @@ import {
  * canvas, and each decision names the rules and knowledge entries behind it. Same input, same
  * output, fingerprint included. No model is called here.
  */
-export const COLOR_NODE_VERSION = "color-1";
+export const COLOR_NODE_VERSION = "color-2";
 
 const base = { schemaVersion: "1.0", version: 1, topic: "color" } as const;
 
@@ -41,7 +42,7 @@ const signatureRule = (
   band: "light" | "deep",
   warm: "warm" | "cool",
   family: ChromaticFamily,
-  to: "lime" | "cyan" | "magenta" | "teal",
+  to: ColorDecisionValue<"signature">,
 ): DecisionRule => {
   const when: Condition = {
     all: [
@@ -56,7 +57,7 @@ const signatureRule = (
     priority,
     when,
     then: [{ set: "signature", to }],
-    because: band === "light" ? LIGHT_BECAUSE : SIGNATURE_BECAUSE,
+    because: to === "magenta" ? SIGNATURE_BECAUSE : LIGHT_BECAUSE,
   };
 };
 
@@ -76,9 +77,9 @@ export const COLOR_RULES: readonly DecisionRule[] = deepFreeze([
   signatureRule("color.signature.cyan-cool", 80, "light", "cool", "cyan", "cyan"),
   signatureRule("color.signature.lime-cool-fallback", 70, "light", "cool", "lime", "lime"),
   signatureRule("color.signature.magenta-warm", 80, "deep", "warm", "magenta", "magenta"),
-  signatureRule("color.signature.teal-warm-fallback", 70, "deep", "warm", "teal", "teal"),
-  signatureRule("color.signature.teal-cool", 80, "deep", "cool", "teal", "teal"),
-  signatureRule("color.signature.magenta-cool-fallback", 70, "deep", "cool", "magenta", "magenta"),
+  signatureRule("color.signature.lime-deep-warm-fallback", 70, "deep", "warm", "lime", "lime"),
+  signatureRule("color.signature.magenta-cool", 80, "deep", "cool", "magenta", "magenta"),
+  signatureRule("color.signature.cyan-deep-cool-fallback", 70, "deep", "cool", "cyan", "cyan"),
   axisRule(
     "color.neutral.cool",
     { axis: "warm", atMost: 25 },

@@ -80,7 +80,7 @@ const WITH_LIME: Lineup = [
   { name: "lime-a", hex: "#C6F432" },
   { name: "lime-b", hex: "#B5E61D" },
 ];
-const HEX = { lime: "#C6F432", cyan: "#00C8E0", magenta: "#D020B0", teal: "#00C8A0" } as const;
+const HEX = { lime: "#C6F432", cyan: "#00C8E0", magenta: "#D020B0" } as const;
 const EVERY_CANDIDATE_CROWDED: Lineup = [
   { name: "lime-a", hex: "#C6F432" },
   { name: "lime-b", hex: "#B5E61D" },
@@ -426,7 +426,7 @@ describe("colour adapter", () => {
         line([personality(4), lineupEntry([{ name: "one", hex: "#C6F432" }])]),
       ];
       expect(lines.join(" | ")).toBe(
-        "lime warm soft | cyan warm soft | open(lineup) warm soft | open(both-crowded) warm soft | teal cool bright | lime warm soft",
+        "lime warm soft | cyan warm soft | open(lineup) warm soft | open(both-crowded) warm soft | magenta cool bright | lime warm soft",
       );
     });
 
@@ -485,11 +485,11 @@ describe("colour adapter", () => {
       expect(o.decided).toBe(2);
     });
 
-    it("case 5: every axis at point 2 gives teal, cool greys and a bright background", () => {
+    it("case 5: every axis at point 2 gives magenta, cool greys and a bright background", () => {
       const o = colorFor([personality(2), lineupEntry(STAND_IN_LINEUP)]);
       expect(o.signature).toMatchObject({
-        value: "teal",
-        rule: "color.signature.teal-cool",
+        value: "magenta",
+        rule: "color.signature.magenta-cool",
         because: "signature",
       });
       expect(o.neutral).toEqual({ value: "cool", rule: "color.neutral.cool" });
@@ -546,13 +546,13 @@ describe("colour adapter", () => {
     it("gives the pair of each band and warmth, priority 80 first", () => {
       expect(colorCandidates({ expressive: 75, warm: 75 })).toEqual(["lime", "cyan"]);
       expect(colorCandidates({ expressive: 75, warm: 25 })).toEqual(["cyan", "lime"]);
-      expect(colorCandidates({ expressive: 25, warm: 75 })).toEqual(["magenta", "teal"]);
-      expect(colorCandidates({ expressive: 25, warm: 25 })).toEqual(["teal", "magenta"]);
+      expect(colorCandidates({ expressive: 25, warm: 75 })).toEqual(["magenta", "lime"]);
+      expect(colorCandidates({ expressive: 25, warm: 25 })).toEqual(["magenta", "cyan"]);
     });
 
     it("switches at the edges of the band and of the warmth", () => {
       expect(colorCandidates({ expressive: 55, warm: 50 })).toEqual(["lime", "cyan"]);
-      expect(colorCandidates({ expressive: 54, warm: 50 })).toEqual(["magenta", "teal"]);
+      expect(colorCandidates({ expressive: 54, warm: 50 })).toEqual(["magenta", "lime"]);
       expect(colorCandidates({ expressive: 55, warm: 49 })).toEqual(["cyan", "lime"]);
     });
 
@@ -567,8 +567,8 @@ describe("colour adapter", () => {
       for (const [axes, first, second] of [
         [{ expressive: 75, warm: 75 }, "lime", "cyan"],
         [{ expressive: 75, warm: 25 }, "cyan", "lime"],
-        [{ expressive: 25, warm: 75 }, "magenta", "teal"],
-        [{ expressive: 25, warm: 25 }, "teal", "magenta"],
+        [{ expressive: 25, warm: 75 }, "magenta", "lime"],
+        [{ expressive: 25, warm: 25 }, "magenta", "cyan"],
       ] as const) {
         const crowdedFirst: Lineup = [
           { name: "a", hex: HEX[first] },
@@ -586,7 +586,7 @@ describe("colour adapter", () => {
         personality({ expressive: 25, warm: 25, premium: 75 }),
         lineupEntry(EVERY_CANDIDATE_CROWDED),
       ]);
-      expect(o.signatureOpen).toEqual({ why: "bothCrowded", first: "teal", second: "magenta" });
+      expect(o.signatureOpen).toEqual({ why: "bothCrowded", first: "magenta", second: "cyan" });
     });
 
     it("a lineup stored with one candidate crowded and the other free is not open", () => {

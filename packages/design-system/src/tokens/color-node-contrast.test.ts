@@ -100,7 +100,7 @@ function sourceOf(id: string, result: ColorPaletteResult): ProfileSource {
 
 describe("the color node and the contrast contract", () => {
   it("every palette the color node can produce passes the contrast contract", () => {
-    expect(COLOR_PALETTE_INPUTS).toHaveLength(24);
+    expect(COLOR_PALETTE_INPUTS).toHaveLength(18);
     const problems: string[] = [];
     const ids = new Set<string>();
     let judged = 0;
@@ -131,20 +131,25 @@ describe("the color node and the contrast contract", () => {
       }
     }
     expect(problems).toEqual([]);
-    // 24 distinct profiles, each judged on every contract pair of the base set in both modes.
-    expect(ids.size).toBe(24);
-    expect(judged).toBe(24 * semanticPairs(tokens).length * MODES.length);
+    // 18 distinct profiles, each judged on every contract pair of the base set in both modes.
+    expect(ids.size).toBe(18);
+    expect(judged).toBe(18 * semanticPairs(tokens).length * MODES.length);
   });
 
   it("brand stays apart from feedback", () => {
-    // E5's list (`palette-checks-1`), the families a signature may never sit in. Way A of
-    // tech.md section 4: row 23 judges against this list, not the family of each feedback foreground.
+    // E5's list (`palette-checks-1`), the families a signature may never sit in, and the family of
+    // each feedback foreground in the same mode (ORV-125 row 23, ORV-318 row 11). Teal left the
+    // signature candidates, so no set shares a family with a feedback foreground in either mode.
     const E5_FAMILIES: readonly HueFamily[] = ["red", "orange", "yellow", "green", "blue"];
     const resolveBase = (path: string, mode: Mode) =>
       String(tokens.resolve(need(tokens.get("semantic", path), path), mode).value);
-    const feedbackFamilies = (["success", "warning", "danger", "info"] as const).map((kind) =>
-      classifyHex(resolveBase(`feedback.${kind}.fg`, "light")),
-    );
+    const feedbackFamilies = (mode: Mode) =>
+      (["success", "warning", "danger", "info"] as const).map((kind) =>
+        classifyHex(resolveBase(`feedback.${kind}.fg`, mode)),
+      );
+    for (const mode of MODES) {
+      expect(feedbackFamilies(mode), mode).toEqual(["teal", "orange", "red", "blue"]);
+    }
 
     const apart: string[] = [];
     const sharingFeedbackFamily: string[] = [];
@@ -164,7 +169,13 @@ describe("the color node and the contrast contract", () => {
             `${name} ${mode}: brand.signature ${signature[mode]} and action.primary ${action[mode]} are both ${signatureFamily}`,
           );
         }
-        if (feedbackFamilies.includes(actionFamily)) {
+        if (feedbackFamilies(mode).includes(signatureFamily)) {
+          apart.push(
+            `${name} ${mode}: brand.signature ${signature[mode]} is ${signatureFamily}, a feedback foreground family`,
+          );
+          sharingFeedbackFamily.push(`${name} ${mode}`);
+        }
+        if (feedbackFamilies(mode).includes(actionFamily)) {
           apart.push(
             `${name} ${mode}: action.primary ${action[mode]} is ${actionFamily}, a feedback foreground family`,
           );
@@ -173,15 +184,9 @@ describe("the color node and the contrast contract", () => {
           apart.push(`${name} ${mode}: selection.fg is the signature ${signature[mode]}`);
         }
       }
-      if (feedbackFamilies.includes(classifyHex(signature.light))) sharingFeedbackFamily.push(name);
     }
     expect(apart).toEqual([]);
-
-    // `teal-success-limit-1`: the one known limit. The teal signature and the contract's success
-    // foreground fall in the same band, `teal`; row 23 passes it because it judges E5's list.
-    expect(classifyHex(resolveBase("feedback.success.fg", "light"))).toBe("teal");
-    expect(classifyHex(COLOR_SWATCHES.signature.teal["brand.signature"].light)).toBe("teal");
-    expect(sharingFeedbackFamily).toEqual(["teal"]);
+    expect(sharingFeedbackFamily).toEqual([]);
   });
 
   it("the node's roles and pairs match the contract", () => {
