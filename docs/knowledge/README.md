@@ -495,3 +495,13 @@ Keep this table in step with the folder when you add an entry.
 | [[K-0409-synthesis-calendar-and-date-picker-benchmark]]                                 | 0.75       | Synthesis: Calendar and Date picker benchmark tables                  |
 | [[K-0412-openrouter-byok-cost-fee-and-fallback]]                                        | 0.75       | BYOK fee 5% (company-reported); usage.cost on BYOK unstated           |
 | [[K-0413-openrouter-anthropic-models-prices-and-endpoints]]                             | 0.75       | 16 live Anthropic ids (own count); prices company-reported            |
+| [[K-0414-radix-colors-values-files-notation-and-mit-notice]]                            | 0.8        | Radix Colors: hex and P3 values in src; may copy under MIT            |
+| [[K-0415-shadcn-ui-color-values-are-tailwind-palette]]                                  | 0.75       | shadcn/ui: Tailwind palette plus oklch themes; MIT, two notices       |
+| [[K-0416-untitled-ui-react-brand-scale-and-licence-scope]]                              | 0.65       | Untitled UI React: own brand scale only; licence scope unsettled      |
+| [[K-0417-material-palette-in-mdc-web-sass]]                                             | 0.75       | Material hue palette in MDC web Sass, hex; may copy under MIT         |
+| [[K-0418-material-3-reference-palette-in-material-web]]                                 | 0.8        | Material 3 reference tones in Material Web; Apache, principles only   |
+| [[K-0419-tailwind-default-palette-oklch]]                                               | 0.8        | Tailwind default palette in theme.css, oklch; may copy under MIT      |
+| [[K-0420-open-color-palette]]                                                           | 0.8        | Open Color: hex in open-color.json; may copy under MIT                |
+| [[K-0421-ibm-carbon-colors-dtcg-tokens]]                                                | 0.8        | IBM Carbon colours as DTCG tokens; Apache, principles only            |
+| [[K-0422-github-primer-base-color-scales]]                                              | 0.8        | Primer base scales in json5, hsl with hex; may copy under MIT         |
+| [[K-0423-adobe-spectrum-color-palette]]                                                 | 0.75       | Spectrum palette made with Leonardo; Apache, principles only          |
