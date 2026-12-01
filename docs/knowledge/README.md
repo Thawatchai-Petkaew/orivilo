@@ -505,3 +505,6 @@ Keep this table in step with the folder when you add an entry.
 | [[K-0421-ibm-carbon-colors-dtcg-tokens]]                                                | 0.8        | IBM Carbon colours as DTCG tokens; Apache, principles only            |
 | [[K-0422-github-primer-base-color-scales]]                                              | 0.8        | Primer base scales in json5, hsl with hex; may copy under MIT         |
 | [[K-0423-adobe-spectrum-color-palette]]                                                 | 0.75       | Spectrum palette made with Leonardo; Apache, principles only          |
+| [[K-0424-material-color-utilities-seed-to-scheme-steps]]                                | 0.8        | MCU 0.4.0 seed to scheme: HCT palettes, role tones moved for contrast |
+| [[K-0425-adobe-leonardo-key-colours-to-contrast-solved-scale]]                          | 0.8        | Leonardo: keys by CAM02 J, 3000 swatches, binary search per ratio     |
+| [[K-0426-radix-custom-palette-tool-blends-nearest-radix-scales]]                        | 0.75       | Radix tool: blends 2 nearest Radix scales to the accent's hue         |
