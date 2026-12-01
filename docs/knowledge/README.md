@@ -517,3 +517,8 @@ Keep this table in step with the folder when you add an entry.
 | [[K-0433-material-hct-is-cam16-hue-and-chroma-with-lstar-tone]]                         | 0.8        | HCT is Google's: CAM16 hue and chroma, CIELAB L tone; not a standard  |
 | [[K-0434-hsluv-saturation-as-share-of-max-chroma]]                                      | 0.75       | HSLuv: author's space on CIELUV LCh; saturation is share of max C     |
 | [[K-0435-apca-is-a-beta-method-wcag-3-contrast-undecided]]                              | 0.75       | APCA: Myndex beta 0.1.9; WCAG 3 draft contrast method undecided       |
+| [[K-0436-schloss-palmer-2011-pair-harmony-rises-with-hue-similarity]]                   | 0.8        | Pair harmony and liking highest at same hue, fall with hue difference |
+| [[K-0437-tan-2018-template-palettes-harmony-forced-choice]]                             | 0.7        | Preprint: monochrome, square beat random; complementary, triad lost   |
+| [[K-0438-lee-2025-hue-pair-pleasantness-across-ten-countries]]                          | 0.7        | Preprint, 10 countries: agreement rho 0.46 on hue gap, 0.84 overall   |
+| [[K-0439-forni-2025-hue-pair-harmony-depends-on-reference-hue]]                         | 0.7        | Preprint: HSL hue pairs; contrast region liked; varies by hue         |
+| [[K-0440-ngammaneewat-2009-thai-observers-lightness-chroma-harmony]]                    | 0.65       | Thai thesis (abstract): lighter, higher chroma pairs more harmonious  |
