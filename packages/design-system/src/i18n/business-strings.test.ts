@@ -305,13 +305,57 @@ const GUIDEBOOK_KEYS = [
   ]),
 ];
 
+/**
+ * The keys ORV-320 (slice 2 of ORV-314) adds under `business.color`: the Copy table rows of the
+ * parent spec for the palette, the checks, their failures and the thin-lineup line. A list of its
+ * own; the catalog test below holds it with the others. The owner's colour, the culture caution and
+ * the image keys of the same table belong to slices 3 and 4 and are not here.
+ */
+const PALETTE_KEYS = [
+  "palette.title",
+  "palette.light",
+  "palette.dark",
+  "palette.trace",
+  "palette.curated",
+  "palette.signatureRolesOpen",
+  "palette.secondColour",
+  "palette.group.brand",
+  "palette.group.text",
+  "palette.group.action",
+  "palette.group.selection",
+  "palette.group.surface",
+  "palette.group.focus",
+  "checks.title",
+  "checks.E1",
+  "checks.E2",
+  "checks.E3",
+  "checks.E4",
+  "checks.E5",
+  "checks.E7",
+  "checks.E8",
+  "checks.pass",
+  "checks.fail",
+  "checks.notRun",
+  "checks.notRunNoSignature",
+  "checks.notRunNoPair",
+  "checks.gate",
+  "fail.crowded",
+  "fail.order",
+  "fail.trace",
+  "fail.open",
+  "fail.openRole",
+  "fail.feedback",
+  "fail.pair",
+  "lineupThin",
+].map((key) => `business.color.${key}`);
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
 
     it(`${locale}: holds the keys of the spec's Strings section and no other`, () => {
       const keys = leafKeys({ business: m.business });
-      expect([...keys].sort()).toEqual([...SPEC_KEYS, ...GUIDEBOOK_KEYS].sort());
+      expect([...keys].sort()).toEqual([...SPEC_KEYS, ...GUIDEBOOK_KEYS, ...PALETTE_KEYS].sort());
     });
 
     it(`${locale}: every business.question line is word for word the ORV-126 proxy question`, () => {
@@ -1135,6 +1179,55 @@ describe("guidebook, strings", () => {
         expect(typeof at(m, key), key).toBe("string");
       }
       expect(Object.keys(m.business.guidebook.notHeld)).toEqual([...GUIDEBOOK_NOT_HELD]);
+    });
+  }
+});
+
+/**
+ * The palette on the board (ORV-320, slice 2 of ORV-314; parent spec "Copy"): the copy of record is
+ * the parent spec's table, `Key | Thai | English`. The test reads its rows for the palette, the
+ * checks, their failures and the thin-lineup line, and holds the catalog to them word for word in
+ * both languages; the rows of slices 3 and 4 (own, culture, image, bothCrowdedNext) are not read.
+ * Every line is free of a middot and an em dash, and its placeholders are the table's.
+ */
+describe("the palette on the board, strings", () => {
+  const spec = readFileSync(
+    path.join(import.meta.dirname, "../../../../docs/specs/ORV-314/spec.md"),
+    "utf8",
+  );
+  const table = spec.slice(spec.indexOf("\n## Copy"), spec.indexOf("\n## Rules and bounds"));
+  const inSlice2 = (key: string) => /^(palette|checks|fail)\./.test(key) || key === "lineupThin";
+  const rows = table
+    .split("\n")
+    .filter((line) => line.startsWith("| `"))
+    .map((line) => line.slice(2, -2).split(" | "))
+    .filter((cells) => cells.length === 3)
+    .map(([key, th, en]) => ({
+      key: `business.color.${(key ?? "").replaceAll("`", "")}`,
+      th: th ?? "",
+      en: en ?? "",
+    }))
+    .filter((row) => inSlice2(row.key.slice("business.color.".length)));
+
+  it("reads the thirty-five slice 2 rows of the parent's Copy table", () => {
+    expect(rows).toHaveLength(35);
+    expect(new Set(rows.map((row) => row.key)).size).toBe(35);
+  });
+
+  it("is the whole set of this test file's palette key list", () => {
+    expect(rows.map((row) => row.key).sort()).toEqual([...PALETTE_KEYS].sort());
+  });
+
+  for (const locale of LOCALES) {
+    const m = messagesFor(locale);
+
+    it(`${locale}: each line is the table's, word for word`, () => {
+      for (const row of rows) expect(at(m, row.key), row.key).toBe(row[locale]);
+    });
+
+    it(`${locale}: no line has a middot or an em dash`, () => {
+      const banned = new RegExp(`[${String.fromCharCode(0xb7, 0x2014)}]`);
+      for (const row of rows) expect(String(at(m, row.key)), row.key).not.toMatch(banned);
     });
   }
 });

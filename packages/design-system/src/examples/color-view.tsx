@@ -5,21 +5,40 @@ import {
   type FoundationNode,
   type LineupRowProblem,
 } from "@orivilo/intent-engine";
-import { useEffect, useId, useRef, useState } from "react";
-import { Button, Field, Input } from "../components/index";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
+import {
+  Badge,
+  Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  Field,
+  Input,
+} from "../components/index";
 import { PlusIcon, TrashIcon } from "../components/icons";
+import { formatNumber } from "../i18n/format";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
+import { Notice } from "./brand-report";
 import {
   canvasWord,
+  checkLines,
   colorReason,
   crowdedLine,
   decisionRule,
   familyWord,
   FIELD_NOTE,
   foundationFieldLabel,
+  hexFill,
   neutralWord,
+  paletteGroupLabel,
+  phraseParts,
+  rolePathsOf,
+  rolesOpenCount,
+  signatureGroups,
   signatureOpenLine,
+  traceLine,
+  traceRuns,
 } from "./business-text";
 import { ByRuleLabel, DecisionLine } from "./expression-parts";
 import { FailureRegion, NO_PROJECT } from "./foundation-parts";
@@ -34,9 +53,18 @@ import type { FoundationControls } from "./foundation-view";
  * it. The editor holds its rows in `controls.editor`, so they stay through a refusal, a rate-limited
  * answer and the viewer closing. Which controls show comes from `node.controls`, never from a state
  * this view decides.
+ *
+ * The palette (ORV-320, `palette-board-1`): each decision with roles shows its colours at first
+ * look, the checks sit in one framed disclosure whose closed face is the verdict, and the 35 roles
+ * sit in another. A value is drawn only from the node's roles, as a data swatch or a strip segment
+ * with an inline `backgroundColor` and only for a value of the form `^#[0-9A-F]{6}$`
+ * (`colour-swatch-1`); a competitor's name or colour, which the person typed, is never drawn.
  */
 
 type ColorNode = Extract<FoundationNode, { id: "color" }>;
+type Roles = ColorNode["roles"];
+type Mode = "light" | "dark";
+const MODES = ["light", "dark"] as const;
 type RowField = "name" | "hex";
 type Focus = { on: "opener" } | { on: "field"; row: number; field: RowField } | { on: "region" };
 
@@ -295,7 +323,11 @@ export function ColorView({
     );
   }
 
-  const { decisions, points } = node;
+  const { decisions, points, gated } = node;
+  // A gated palette shows no value (`palette-status-1`), whatever the node holds.
+  const roles: Roles = gated ? {} : node.roles;
+  const hasRoles = Object.keys(roles).length > 0;
+  const colour = m.business.color;
   const empty = <p className={FIELD_NOTE}>{m.business.state.empty}</p>;
   const heading = (field: "signature" | "neutral" | "canvas" | "lineup" | "crowded") => (
     <h3 className="self-start text-label-md">{foundationFieldLabel(m, field)}</h3>
@@ -306,20 +338,57 @@ export function ColorView({
   const canvas = points === null ? null : (decisions?.canvas ?? null);
   const openLine = signatureOpenLine(m, node.signatureOpen);
 
+  const groups = signatureGroups(roles);
+  const strips = (key: "neutral" | "canvas") => {
+    const paths = rolePathsOf(roles, key);
+    return paths.length === 0 ? undefined : <Strips roles={roles} paths={paths} />;
+  };
+
   return (
     <>
+      {node.lineupThin === null ? null : (
+        // `lineup-thin-1`, design A2: under the state line, the way a mark line sits. The head is the
+        // frame's (`foundation-view.tsx`); this line follows it at the head's own gap (the frame's
+        // gap-6 less 1rem is its gap-2) so it reads as the head's last line.
+        <p className="-mt-4 text-body-sm text-pretty" data-lineup-thin>
+          <Phrases
+            text={fill(colour.lineupThin, { count: formatNumber(node.lineupThin.count, locale) })}
+          />
+        </p>
+      )}
       <div ref={fields} className="flex flex-col gap-6" data-fields>
+        {gated ? (
+          <div data-gate>
+            <Notice variant="danger" text={colour.checks.gate} live="off" />
+          </div>
+        ) : null}
+        {node.checks.length > 0 && (hasRoles || gated) ? (
+          <ChecksPanel checks={node.checks} />
+        ) : null}
         {signature !== null ? (
           <DecisionLine
             field="signature"
             value={familyWord(m, signature.value)}
             reasons={[colorReason(m, node, signature.because)]}
             rule={decisionRule(m, signature.rule)}
+            sample={
+              roles["brand.signature"] === undefined ? undefined : <SignatureLead roles={roles} />
+            }
+            after={groups.length === 0 ? undefined : <SignatureSet roles={roles} groups={groups} />}
           />
         ) : (
           <div className="flex min-w-0 flex-col gap-1" data-field="signature">
             {heading("signature")}
             {openLine === null ? empty : <p className={FIELD_NOTE}>{openLine}</p>}
+            {node.signatureOpen?.why === "waitsForLineup" && hasRoles ? (
+              <p className={`${FIELD_NOTE} text-pretty`} data-roles-open>
+                <Phrases
+                  text={fill(colour.palette.signatureRolesOpen, {
+                    count: formatNumber(rolesOpenCount(roles), locale),
+                  })}
+                />
+              </p>
+            ) : null}
           </div>
         )}
         {neutral !== null ? (
@@ -328,6 +397,7 @@ export function ColorView({
             value={neutralWord(m, neutral.value)}
             reasons={[colorReason(m, node, "neutral")]}
             rule={decisionRule(m, neutral.rule)}
+            sample={strips("neutral")}
           />
         ) : (
           <div className="flex min-w-0 flex-col gap-1" data-field="neutral">
@@ -341,6 +411,7 @@ export function ColorView({
             value={canvasWord(m, canvas.value)}
             reasons={[colorReason(m, node, "canvas")]}
             rule={decisionRule(m, canvas.rule)}
+            sample={strips("canvas")}
           />
         ) : (
           <div className="flex min-w-0 flex-col gap-1" data-field="canvas">
@@ -348,11 +419,17 @@ export function ColorView({
             {empty}
           </div>
         )}
+        {hasRoles ? <RolesPanel roles={roles} /> : null}
         {signature === null && neutral === null && canvas === null ? null : (
+          // `business.color.familyOnly` is the guidebook's line; with values on the board it is not shown.
           <div className="flex flex-col gap-1" data-labels>
             <ByRuleLabel />
-            <p className={FIELD_NOTE}>{m.business.color.hypothesis}</p>
-            <p className={FIELD_NOTE}>{m.business.color.familyOnly}</p>
+            {hasRoles ? (
+              <p className={`${FIELD_NOTE} text-pretty`}>
+                <Phrases text={colour.palette.curated} />
+              </p>
+            ) : null}
+            <p className={FIELD_NOTE}>{colour.hypothesis}</p>
           </div>
         )}
         <div className="flex min-w-0 flex-col gap-1" data-field="lineup">
@@ -400,5 +477,321 @@ export function ColorView({
         </div>
       ) : null}
     </>
+  );
+}
+
+// ----- the palette (ORV-320, design A3 to A19) -----
+
+/**
+ * A Thai line breaks between phrases first (design A15, A20): the string splits into the parts
+ * `phraseParts` gives (a ratio, a count with its unit and the word before it, a short Thai lead
+ * word with the part after it) and each part is an inline block no wider than the line, so a part
+ * wider than the line still wraps inside itself. The text is unchanged: the parts are joined with
+ * the same single spaces.
+ */
+function Phrases({ text }: { text: string }) {
+  return (
+    <>
+      {phraseParts(text).map((part, i) => (
+        <Fragment key={i}>
+          {i === 0 ? null : " "}
+          <span className="inline-block max-w-full">{part}</span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** The frame of the two disclosures: the 4 px padding keeps the trigger's focus halo inside it. */
+const PANEL = "flex min-w-0 flex-col rounded-container border border-border-subtle p-1";
+
+/**
+ * One swatch (design A6, A17): the value as an inline `backgroundColor` when it is a hex of the
+ * engine's own form, with the `border.control` edge so it reads as a shape on either ground. Any
+ * other value is an empty dashed frame, and its text sits beside it.
+ */
+function Swatch({ value, size }: { value: string; size: "role" | "lead" }) {
+  const box = size === "lead" ? "h-16 w-full" : "h-6 w-10 shrink-0";
+  const fillOf = hexFill(value);
+  return fillOf === null ? (
+    <span
+      aria-hidden="true"
+      data-swatch="none"
+      className={`block ${box} rounded-check border border-dashed border-border-control`}
+    />
+  ) : (
+    <span
+      aria-hidden="true"
+      data-swatch={size}
+      className={`block ${box} rounded-check border border-border-control`}
+      style={{ backgroundColor: fillOf }}
+    />
+  );
+}
+
+/** One strip of a mode: a segment per role, in the order given, each filled only from its own value. */
+function Strip({
+  roles,
+  paths,
+  mode,
+  className = "",
+}: {
+  roles: Roles;
+  paths: readonly string[];
+  mode: Mode;
+  className?: string;
+}) {
+  return (
+    <span
+      data-strip={mode}
+      className={`flex h-6 min-w-0 overflow-hidden rounded-check border border-border-control ${className}`}
+    >
+      {paths.map((path) => {
+        const fillOf = hexFill(roles[path]?.[mode] ?? "");
+        return (
+          <span
+            key={path}
+            data-segment={path}
+            className="min-w-0 flex-1 border-s border-border-control first:border-s-0"
+            style={fillOf === null ? undefined : { backgroundColor: fillOf }}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+/** Greys and Background (design A4): the light strip over the dark strip, hidden from assistive technology. */
+function Strips({ roles, paths }: { roles: Roles; paths: readonly string[] }) {
+  const m = useMessages();
+  return (
+    <div
+      data-strips
+      aria-hidden="true"
+      className="grid max-w-[24rem] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1"
+    >
+      {MODES.map((mode) => (
+        <Fragment key={mode}>
+          <span className="text-body-sm text-text-secondary">{m.business.color.palette[mode]}</span>
+          <Strip roles={roles} paths={paths} mode={mode} />
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** The grid the lead tiles and the group strips share: two columns, or 10rem, 10rem and the rest from 30rem up. */
+const LEAD_GRID =
+  "grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 @[30rem]:grid-cols-[10rem_10rem_minmax(0,1fr)]";
+
+/**
+ * The signature colour first and largest (design A17): light and dark, each a tile with its mode word
+ * and its hex as text. Mode word and hex take two lines at every width, so both cells have one height.
+ */
+function SignatureLead({ roles }: { roles: Roles }) {
+  const m = useMessages();
+  const signature = roles["brand.signature"];
+  if (signature === undefined) return null;
+  return (
+    <div className="@container min-w-0">
+      <div data-signature-lead className={LEAD_GRID}>
+        {MODES.map((mode) => (
+          <div key={mode} className="flex min-w-0 flex-col gap-1">
+            <Swatch value={signature[mode]} size="lead" />
+            <p className="m-0 text-body-sm text-text-secondary">{m.business.color.palette[mode]}</p>
+            <p className="m-0 font-mono text-code-md tabular-nums text-text-primary">
+              {signature[mode]}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The rest of the signature set, by what it is for (design A18, A19): one sentence that says why it
+ * is another colour, then a labelled pair of strips per group. The groups come from the roles' own
+ * paths; the labels are the six keys of the catalog, and a segment with no key throws.
+ */
+function SignatureSet({
+  roles,
+  groups,
+}: {
+  roles: Roles;
+  groups: ReadonlyArray<{ segment: string; paths: readonly string[] }>;
+}) {
+  const m = useMessages();
+  return (
+    <div data-signature-set className="@container flex min-w-0 flex-col gap-3 pt-3">
+      <p data-second-colour className="m-0 text-body-sm text-pretty text-text-secondary">
+        <Phrases text={m.business.color.palette.secondColour} />
+      </p>
+      <ul
+        data-signature-groups
+        aria-hidden="true"
+        className="m-0 flex list-none flex-col gap-3 p-0 @[30rem]:gap-2"
+      >
+        {groups.map(({ segment, paths }) => (
+          <li key={segment} data-group={segment} className={`${LEAD_GRID} items-center`}>
+            <Strip roles={roles} paths={paths} mode="light" />
+            <Strip roles={roles} paths={paths} mode="dark" />
+            <span
+              data-group-label
+              className="order-first col-span-2 min-w-0 text-body-sm text-pretty text-text-primary @[30rem]:order-none @[30rem]:col-span-1"
+            >
+              <Phrases text={paletteGroupLabel(m, segment)} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * The seven checks (design A8, A10): one framed disclosure whose closed face is the verdict, a
+ * success badge when every check passed. A check that failed or did not run opens it at first look.
+ * The result sits under the name at every width; only an exception gets a badge.
+ */
+function ChecksPanel({ checks }: { checks: ColorNode["checks"] }) {
+  const m = useMessages();
+  const locale = useLocale();
+  const c = m.business.color.checks;
+  const attention = checks.some((check) => check.result !== "pass");
+  return (
+    <div data-checks className={PANEL}>
+      {/* Keyed by the need, so a state that changes (a lineup saved) starts from its own first look. */}
+      <Collapsible key={String(attention)} defaultOpen={attention}>
+        <CollapsibleTrigger className="text-balance">{c.title}</CollapsibleTrigger>
+        {attention ? null : (
+          <div data-verdict className="flex pb-2 ps-[calc(var(--cmp-button-padding-x-md)+1px)]">
+            <Badge variant="success" size="md" dot>
+              {c.pass}
+            </Badge>
+          </div>
+        )}
+        <CollapsibleContent className="pb-2">
+          <ol data-check-list className="m-0 flex list-none flex-col p-0">
+            {checks.map((check, index) => {
+              const lines = checkLines(m, locale, check);
+              return (
+                <li
+                  key={check.id}
+                  data-check={check.id}
+                  className={`flex min-w-0 flex-col gap-1 ${
+                    index === 0 ? "pt-1 pb-3" : "border-t border-border-subtle py-3"
+                  }`}
+                >
+                  <p data-check-name className="m-0 text-body-sm text-pretty text-text-primary">
+                    <Phrases text={lines.name} />
+                  </p>
+                  {lines.result === "fail" ? (
+                    <span className="self-start">
+                      <Badge variant="danger" size="sm">
+                        {c.fail}
+                      </Badge>
+                    </span>
+                  ) : (
+                    <p className="m-0 text-body-sm text-text-secondary">
+                      {lines.result === "not-run" ? lines.notRun : c.pass}
+                    </p>
+                  )}
+                  {lines.failures.map((line, i) => (
+                    <p key={i} className="m-0 text-body-sm text-text-secondary">
+                      {line}
+                    </p>
+                  ))}
+                </li>
+              );
+            })}
+          </ol>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
+  );
+}
+
+/** The row grid of the roles panel: the path over the two values below 30rem, three columns from it. */
+const ROW_GRID =
+  "grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 @[30rem]:grid-cols-[minmax(0,1fr)_10rem_10rem] @[30rem]:items-center";
+
+/** One value of a role in one mode: its swatch, then the hex, with the mode word read to assistive technology. */
+function RoleValue({ value, mode }: { value: string; mode: Mode }) {
+  const m = useMessages();
+  return (
+    <span data-value-mode={mode} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <Swatch value={value} size="role" />
+      <span data-hex className="font-mono text-code-md tabular-nums text-text-primary">
+        <span className="sr-only">{m.business.color.palette[mode]} </span>
+        {value}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The 35 roles one press away (design A9, A13): per decision with roles, per run of one trace, the
+ * trace line once, then each role with its path and its two values. A role the palette does not
+ * hold has no row.
+ */
+function RolesPanel({ roles }: { roles: Roles }) {
+  const m = useMessages();
+  const palette = m.business.color.palette;
+  const decisions = (["signature", "neutral", "canvas"] as const).filter(
+    (key) => rolePathsOf(roles, key).length > 0,
+  );
+  return (
+    <div data-roles className={PANEL}>
+      <Collapsible>
+        <CollapsibleTrigger>{palette.title}</CollapsibleTrigger>
+        <CollapsibleContent className="@container pb-3">
+          <div className="flex min-w-0 flex-col gap-6 pt-2">
+            {decisions.map((key) => (
+              <section key={key} data-roles-group={key} className="flex min-w-0 flex-col gap-3">
+                <h4 className="m-0 text-label-md text-text-primary">
+                  {foundationFieldLabel(m, key)}
+                </h4>
+                {traceRuns(roles, key).map((run) => (
+                  <div
+                    key={run.paths.join(",")}
+                    data-trace-run
+                    className="flex min-w-0 flex-col gap-2"
+                  >
+                    <p data-trace className="m-0 text-body-sm text-text-secondary">
+                      {traceLine(m, run)}
+                    </p>
+                    <div
+                      aria-hidden="true"
+                      className={`${ROW_GRID} text-label-sm text-text-secondary`}
+                    >
+                      <span className="hidden @[30rem]:block" />
+                      <span>{palette.light}</span>
+                      <span>{palette.dark}</span>
+                    </div>
+                    <ul className="m-0 list-none p-0">
+                      {run.paths.map((path) => (
+                        <li
+                          key={path}
+                          data-role={path}
+                          className={`${ROW_GRID} border-t border-border-subtle py-2`}
+                        >
+                          <span className="col-span-2 min-w-0 text-label-md text-text-primary [overflow-wrap:anywhere] @[30rem]:col-span-1">
+                            {path}
+                          </span>
+                          {MODES.map((mode) => (
+                            <RoleValue key={mode} value={roles[path]?.[mode] ?? ""} mode={mode} />
+                          ))}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </section>
+            ))}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
   );
 }

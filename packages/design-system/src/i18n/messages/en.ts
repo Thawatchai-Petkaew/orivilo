@@ -860,6 +860,54 @@ export const en: Messages = {
       hypothesis:
         "The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.",
       familyOnly: "A colour family, not a final colour value.",
+      palette: {
+        title: "Colours by role",
+        light: "Light",
+        dark: "Dark",
+        trace: "Rules: {rules}. Reasons: {because}.",
+        curated:
+          "Every value comes from a colour set ORIVILO picked and checked in advance. The rules choose the set; they do not make up colours.",
+        signatureRolesOpen:
+          "The {count} colours that follow the signature colour, such as buttons and links, wait for it.",
+        secondColour:
+          "The signature colour is kept for the brand itself. Buttons, links, selected items and keyboard focus use a second colour, paired with it.",
+        group: {
+          brand: "Small logo and text on the signature colour",
+          text: "Text and links",
+          action: "Buttons",
+          selection: "Selected items",
+          surface: "Behind a selected item",
+          focus: "Keyboard focus",
+        },
+      },
+      checks: {
+        title: "Checks run before any colour is shown",
+        E1: "The signature colour's family is not crowded among your competitors",
+        E2: "The same input gives the same colours, in any order",
+        E3: "Every decision and every colour names its rule and its reason",
+        E4: "No colour is filled in for a decision that is still open",
+        E5: "The signature colour stays out of the warning, error, success and info families",
+        E7: "Text contrast of 4.5 to 1 or more: {judged} checks in light and dark",
+        E8: "Control and shape contrast of 3 to 1 or more: {judged} checks in light and dark",
+        pass: "Passed",
+        fail: "Not passed",
+        notRun: "Not run: {why}",
+        notRunNoSignature: "there is no signature colour yet",
+        notRunNoPair: "there is no colour pair to compare yet",
+        gate: "A check did not pass, so no colour values are shown. What did not pass is listed below.",
+      },
+      fail: {
+        crowded: "{family}: {entries} of the competitors you gave use it.",
+        order: "The same input in another order gave a different result ({first}, {second}).",
+        trace: "{item} has no rule or no reason.",
+        open: "{key} is not decided, yet a colour was filled in.",
+        openRole: "{key} is not decided, yet {role} has a colour.",
+        feedback:
+          "{mode}: {hex} is in the {family} family, which the warning, error, success and info colours use.",
+        pair: "{fg} on {bg}, {mode}: {fgHex} on {bgHex} gives {ratio} to 1, needs {floor}.",
+      },
+      lineupThin:
+        "You gave {count} competitors. With fewer than 3 the crowd check rests on little, so read the signature colour with care. Three is ORIVILO's working guess, not a tested number.",
     },
     typography: {
       scripts: {

@@ -1,5 +1,12 @@
 import type { ChromaticFamily, LineupAudit } from "../color-audit";
-import { COLOR_RULES, decideColor, type ColorDecisionResult } from "../color-rules";
+import {
+  buildColorPalette,
+  type ColorPaletteResult,
+  type PaletteCheck,
+  type PaletteCheckId,
+  type PaletteRole,
+} from "../color-palette";
+import { COLOR_RULES, type ColorDecisionResult } from "../color-rules";
 import { PERSONALITY_AXES } from "../knowledge";
 import { evaluateScope, type BriefFacts, type ColorDecisionValue, type RuleAction } from "../rules";
 import {
@@ -24,6 +31,12 @@ export type SignatureFamily = ColorDecisionValue<"signature">; // lime, cyan, ma
 /** The priority of the rule that names a family outright; a lower one is its fallback. */
 const SIGNATURE_PRIORITY = 80;
 
+/**
+ * `lineup-thin-1`: a lineup of fewer entries than this decides as it does, with a warning on the
+ * board. Three is a hypothesis (D6, ORV-314): ours, not tested. The one place the size is written.
+ */
+export const LINEUP_THIN_BELOW = 3;
+
 export type ColorOutcome = {
   status: ColorDecisionResult["status"];
   signature: null | {
@@ -44,8 +57,19 @@ export type ColorOutcome = {
     | { why: "bothCrowded"; first: ChromaticFamily; second: ChromaticFamily };
   /** The questions of `decideColor`, mapped to the node that would answer each, in ORV-126 number order. */
   asks: Array<"competitive-frame" | "identity-frame">;
-  /** A conflicted or invalid result: no decision shown. */
+  /**
+   * A conflicted or invalid rule set with no failed palette check: no decision shown. A palette
+   * with a failed check is `gated` instead (`palette-board-1`), never `notDecided`.
+   */
   notDecided: boolean;
+  /** At least one palette check failed: the decisions stay as words, no value shows (`palette-status-1`). */
+  gated: boolean;
+  /** The palette's roles by path; `{}` when the result shows no value (gated, not decided, or no decision made). */
+  roles: Record<string, PaletteRole>;
+  /** The seven checks in check order, with what each judged and every failure. */
+  checks: PaletteCheck[];
+  /** The ids of the failed checks, in check order. */
+  failedChecks: PaletteCheckId[];
   /** The three axis values the reasons quote, or null with no given personality. */
   axes: ColorAxes | null;
   /** `auditLineup`'s result, or null with no lineup. */
@@ -114,18 +138,20 @@ function decisionOf<K extends ColorKey>(
 }
 
 /**
- * What the Colour node shows for a `decideColor` result (`color-node-1`): each decision with its
- * winning rule, the questions by node, and why the signature is open. A decision shows only on a
- * resolved or needs-input result; a conflicted or invalid one has none and says so. Never a value
- * `decideColor` did not give.
+ * What the Colour node shows for a palette result (`color-node-1`, `palette-board-1`): each
+ * decision with its winning rule, the questions by node, why the signature is open, and the
+ * palette's roles and checks. A decision shows on a resolved or needs-input result, and on one
+ * gated by a failed check, which keeps the decisions as words and shows no role value; a conflicted
+ * or invalid rule set with no failed check shows none and says so. Never a value the rules did not give.
  */
-export function colorOutcome(result: ColorDecisionResult, axes: ColorAxes | null): ColorOutcome {
-  const shows = result.status === "resolved" || result.status === "needs-input";
+export function colorOutcome(result: ColorPaletteResult, axes: ColorAxes | null): ColorOutcome {
+  const gated = result.failedChecks.length > 0;
+  const shows = gated || result.status === "resolved" || result.status === "needs-input";
   const signature = shows ? decisionOf(result, "signature") : null;
   const neutral = shows ? decisionOf(result, "neutral") : null;
   const canvas = shows ? decisionOf(result, "canvas") : null;
   let signatureOpen: ColorOutcome["signatureOpen"] = null;
-  if (result.status === "needs-input" && signature === null) {
+  if ((result.status === "needs-input" || gated) && signature === null) {
     if (result.questions.includes("lineup")) {
       signatureOpen = { why: "waitsForLineup" };
     } else if (axes !== null && result.audit !== null) {
@@ -150,7 +176,11 @@ export function colorOutcome(result: ColorDecisionResult, axes: ColorAxes | null
     canvas: canvas === null ? null : { value: canvas.value, rule: canvas.rule },
     signatureOpen,
     asks: askedOf(result.questions),
-    notDecided: result.status === "conflicted" || result.status === "invalid",
+    notDecided: !gated && (result.status === "conflicted" || result.status === "invalid"),
+    gated,
+    roles: shows ? result.roles : {},
+    checks: result.checks,
+    failedChecks: result.failedChecks,
     axes,
     audit: result.audit,
     decided: made,
@@ -158,15 +188,16 @@ export function colorOutcome(result: ColorDecisionResult, axes: ColorAxes | null
 }
 
 /**
- * The colour of a project from its stored entries: the personality axes of the newest given
- * `identity-frame` entry (none when it holds none or a skip) and the stored lineup. Stored entries
- * passed `storedEntrySchema`, so `decideColor`'s input check cannot throw on them.
+ * The colour of a project from its stored entries: the palette built from the personality axes of
+ * the newest given `identity-frame` entry and the stored lineup. A skip or no entry passes no axis,
+ * and the rules ask (`personality-given-1`). The one call of the palette outside tests. Stored
+ * entries passed `storedEntrySchema`, so the palette's input check cannot throw on them.
  */
 export function colorOf(newest: NewestByNode): ColorOutcome {
   const entry = newest["identity-frame"];
   const given = entry?.kind === "given" ? entry : null;
   const lineup = newest["competitive-frame"]?.payload.lineup ?? null;
-  const result = decideColor({
+  const result = buildColorPalette({
     facts: { personality: given?.payload.axes ?? {}, industry: null, audiences: [], avoid: [] },
     lineup,
   });

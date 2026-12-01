@@ -22,6 +22,7 @@ import {
 import { foundationProject } from "./business-fixtures";
 import { en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
 import { nodeTitle } from "./business-text";
+import { decided, gated } from "./expression-fixtures";
 import {
   afterEntry,
   afterEntryOn,
@@ -803,6 +804,10 @@ const noAiProjects = (locale: Lang): BusinessView[] => {
       coreIdeaSkippedEntry,
     ]),
     foundationProject(locale, "stale", [givenEntry(PERSONALITY_ANSWERS[locale]), written]),
+    // ORV-320: a decided colour with its roles and signature lead tiles, and a gated one with its
+    // checks list: the projects that show the blocks set apart in `noAiPlay`, with their numbers.
+    decided(locale),
+    gated(locale),
   ];
 };
 
@@ -832,27 +837,54 @@ const CLAIMS = {
   en: /verified|tested|screened|registered/iu,
 } as const;
 
+/** The Colour view's blocks that carry numbers and hexes by design (ORV-320). */
+const APART =
+  "[data-checks], [data-roles], [data-signature-lead], [data-roles-open], [data-lineup]";
+
 async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   const projects = canvasElement.querySelectorAll<HTMLElement>("[data-project]");
   await expect(projects).toHaveLength(noAiProjects(locale).length);
+  // The roles panel is closed until pressed; open it so its roles, paths and hexes are read too.
+  for (const trigger of canvasElement.querySelectorAll<HTMLElement>("[data-roles] button")) {
+    await userEvent.click(trigger);
+  }
   for (const project of projects) {
     await expect(project.querySelectorAll("[data-node]")).toHaveLength(7);
     await expect(project.querySelectorAll("[data-ai-line]")).toHaveLength(0);
     // ORV-298 PR 3: the Logo type length line holds the name's length and its bound, two numbers
     // that are not scale points; the brand expression story `ExpressionNoAi` reads that line.
+    // ORV-320: the Colour view's checks, roles, signature lead and open-roles line carry numbers and
+    // hexes by design (counts, contrast ratios, colour values). They are set apart from the digit
+    // check below and read here for the AI labels and the claims, so setting a block apart never
+    // hides an AI claim; the brand expression story `ExpressionNoAi` reads their numbers.
     const clone = project.cloneNode(true) as HTMLElement;
-    for (const line of clone.querySelectorAll("[data-name-length]")) line.remove();
-    let said = textOf(clone);
-    for (const line of [
-      ...negations(m),
-      ...[1, 2, 3, 4, 5].map((n) => fill(m.business.identity.point, { n: String(n) })),
-    ]) {
-      said = said.split(line).join("");
+    for (const line of clone.querySelectorAll(`[data-name-length], ${APART}`)) line.remove();
+    const cut = (text: string) => {
+      let kept = text;
+      for (const line of [
+        ...negations(m),
+        ...[1, 2, 3, 4, 5].map((n) => fill(m.business.identity.point, { n: String(n) })),
+      ]) {
+        kept = kept.split(line).join("");
+      }
+      return kept;
+    };
+    const said = cut(textOf(clone));
+    const apartSaid = cut(
+      [...project.querySelectorAll<HTMLElement>(APART)].map((block) => textOf(block)).join(" "),
+    );
+    for (const label of aiLabels(m)) {
+      await expect(said).not.toContain(label);
+      await expect(apartSaid).not.toContain(label);
     }
-    for (const label of aiLabels(m)) await expect(said).not.toContain(label);
+    await expect(apartSaid).not.toMatch(CLAIMS[locale]);
     // The one number a view shows is a scale point, "n of 5", and it is gone from `said` by now.
     await expect(said).not.toMatch(/[0-9\u0E50-\u0E59]/u);
     await expect(said).not.toMatch(CLAIMS[locale]);
+  }
+  // Each set-apart block is on screen in some project, so the selector stays guarded.
+  for (const block of APART.split(", ")) {
+    await expect(canvasElement.querySelector(block), `${block} is shown`).not.toBeNull();
   }
 }
 
