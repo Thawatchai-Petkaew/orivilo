@@ -2,9 +2,11 @@ import auditSource from "./color-audit.ts?raw";
 import fixturesSource from "./color-fixtures.ts?raw";
 import knowledgeSource from "./color-knowledge.ts?raw";
 import rulesSource from "./color-rules.ts?raw";
+import grammarSource from "./rules.ts?raw";
 import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import { classifyHex, type Lineup } from "./color-audit";
+import { colorCandidates } from "./business/expression";
 import { STAND_IN_LINEUP } from "./color-fixtures";
 import { COLOR_KNOWLEDGE_IDS } from "./color-knowledge";
 import { buildColorPalette } from "./color-palette";
@@ -78,7 +80,7 @@ describe("decideColor", () => {
   it("ORIVILO decides lime, near, soft", () => {
     const result = decideColor(orivilo());
     expect(result.method).toBe("rule-based");
-    expect(result.version).toBe("color-1");
+    expect(result.version).toBe("color-2");
     expect(result.status).toBe("resolved");
     expect(result.open).toEqual([]);
     expect(result.questions).toEqual([]);
@@ -128,8 +130,14 @@ describe("decideColor", () => {
   it("personality moves signature, neutrals and canvas", () => {
     const run = (patch: BriefFacts["personality"]) =>
       decideColor(orivilo({ facts: vector({ ...ORIVILO.personality, ...patch }) }));
-    expect(decision(run({ expressive: 30, warm: 30 }), "signature")?.value).toBe("teal");
-    expect(decision(run({ expressive: 30, warm: 80 }), "signature")?.value).toBe("magenta");
+    expect(decision(run({ expressive: 30, warm: 30 }), "signature")).toMatchObject({
+      value: "magenta",
+      rules: ["color.signature.magenta-cool"],
+    });
+    expect(decision(run({ expressive: 30, warm: 80 }), "signature")).toMatchObject({
+      value: "magenta",
+      rules: ["color.signature.magenta-warm"],
+    });
     expect(decision(run({ warm: 20 }), "neutral")?.value).toBe("cool");
     expect(decision(run({ warm: 80 }), "neutral")?.value).toBe("warm");
     expect(decision(run({ premium: 50 }), "canvas")?.value).toBe("bright");
@@ -159,6 +167,133 @@ describe("decideColor", () => {
     expect(result.status).toBe("needs-input");
     expect(decision(result, "neutral")?.value).toBe("near");
     expect(decision(result, "canvas")?.value).toBe("soft");
+  });
+
+  it("a crowded magenta moves a reserved brand to a light fallback", () => {
+    // ORV-318 row 4: the deep band's preferred family is crowded, so its fallback stands in.
+    const withMagenta: Lineup = [
+      ...STAND_IN_LINEUP,
+      { name: "magenta-a", hex: "#D020B0" },
+      { name: "magenta-b", hex: "#E030C0" },
+    ];
+    const run = (warm: number) =>
+      decideColor(
+        orivilo({
+          facts: vector({ ...ORIVILO.personality, expressive: 30, warm }),
+          lineup: withMagenta,
+        }),
+      );
+    const cool = run(30);
+    expect(decision(cool, "signature")).toMatchObject({
+      value: "cyan",
+      priority: 70,
+      rules: ["color.signature.cyan-deep-cool-fallback"],
+    });
+    expect(cool.evaluation.fired).not.toContain("color.signature.magenta-cool");
+    const warm = run(80);
+    expect(decision(warm, "signature")).toMatchObject({
+      value: "lime",
+      priority: 70,
+      rules: ["color.signature.lime-deep-warm-fallback"],
+    });
+    expect(warm.evaluation.fired).not.toContain("color.signature.magenta-warm");
+  });
+
+  it("every band and warmth has a candidate and a fallback", () => {
+    // ORV-318 row 5: 4 expressive x 4 warm x 8 crowd subsets = 128 inputs; both bands, both halves
+    // and both sides of each edge (54 and 55, 49 and 50).
+    const crowds: Record<"lime" | "cyan" | "magenta", Lineup> = {
+      lime: [
+        { name: "lime-a", hex: "#C6F432" },
+        { name: "lime-b", hex: "#B5E61D" },
+      ],
+      cyan: [
+        { name: "cyan-a", hex: "#00C8E0" },
+        { name: "cyan-b", hex: "#10D0E8" },
+      ],
+      magenta: [
+        { name: "magenta-a", hex: "#D020B0" },
+        { name: "magenta-b", hex: "#E030C0" },
+      ],
+    };
+    const families = ["lime", "cyan", "magenta"] as const;
+    let decided = 0;
+    let open = 0;
+    let inputs = 0;
+    for (const expressive of [0, 54, 55, 100]) {
+      for (const warm of [0, 49, 50, 100]) {
+        for (let mask = 0; mask < 8; mask += 1) {
+          const crowded = families.filter((_, i) => (mask >> i) & 1);
+          const lineup: Lineup = [...STAND_IN_LINEUP, ...crowded.flatMap((f) => crowds[f])];
+          const personality = { ...ORIVILO.personality, expressive, warm };
+          const input = orivilo({ facts: vector(personality), lineup });
+          const result = decideColor(input);
+          inputs += 1;
+          expect(["conflicted", "invalid"]).not.toContain(result.status);
+          const signature = decision(result, "signature");
+          if (signature === undefined) {
+            open += 1;
+            expect(result.status).toBe("needs-input");
+            expect(result.open).toEqual(["signature"]);
+            const pair = colorCandidates(personality);
+            expect(pair).not.toBeNull();
+            for (const family of pair ?? []) expect(result.audit?.crowded).toContain(family);
+          } else {
+            decided += 1;
+            expect(["lime", "cyan", "magenta"]).toContain(signature.value);
+            expect(result.audit?.crowded).not.toContain(signature.value);
+          }
+          const reversed = decideColor({
+            ...input,
+            rules: [...COLOR_RULES].reverse(),
+            lineup: [...lineup].reverse(),
+          });
+          expect(reversed).toEqual(result);
+          expect(reversed.fingerprint).toBe(result.fingerprint);
+        }
+      }
+    }
+    expect([inputs, decided, open]).toEqual([128, 96, 32]);
+  });
+
+  it("teal is not a signature value", () => {
+    // ORV-318 rows 1, 6 and 7 (signature-candidates-1).
+    expect(COLOR_DECISIONS.signature).toEqual(["lime", "cyan", "magenta"]);
+    for (const rule of COLOR_RULES) {
+      for (const action of rule.then) {
+        const allowed: readonly string[] =
+          COLOR_DECISIONS[action.set as keyof typeof COLOR_DECISIONS];
+        expect(allowed).toContain(action.to);
+      }
+    }
+    // No shipped rule or vocabulary entry names teal.
+    expect(rulesSource).not.toMatch(/teal/i);
+    expect(grammarSource).not.toMatch(/teal/i);
+
+    const tealRule = fixtureRule({
+      id: "color.fixture-teal",
+      priority: 99,
+      then: [{ set: "signature", to: "teal" } as unknown as RuleAction],
+    });
+    const paths = (run: () => unknown) => {
+      try {
+        run();
+      } catch (error) {
+        expect(error).toBeInstanceOf(ZodError);
+        return (error as ZodError).issues.map((issue) => issue.path.join("."));
+      }
+      return null;
+    };
+    expect(paths(() => decisionRuleSchema.parse(tealRule))).toEqual(["then.0.to"]);
+    for (const run of [decideColor, buildColorPalette]) {
+      expect(paths(() => run(orivilo({ rules: [tealRule, ...COLOR_RULES] })))).toEqual([
+        "rules.0.then.0.to",
+      ]);
+    }
+    // A teal competitor is still audited as teal: a rule may still ask whether teal is crowded.
+    const notCrowdedTeal = fixtureRule({ when: { not: { crowded: "teal" } } });
+    expect(decisionRuleSchema.parse(notCrowdedTeal)).toEqual(notCrowdedTeal);
+    expect(decideColor(orivilo({ rules: [notCrowdedTeal] })).status).not.toBe("invalid");
   });
 
   it("a missing input becomes a question", () => {
@@ -261,14 +396,14 @@ describe("decideColor", () => {
     // still decides with 90 (the raw object would lose to the shipped rules on a second read).
     let reads = 0;
     const flipping = {
-      ...fixtureRule({ id: "color.fixture.flip", then: [{ set: "signature", to: "teal" }] }),
+      ...fixtureRule({ id: "color.fixture.flip", then: [{ set: "signature", to: "cyan" }] }),
       get priority() {
         reads += 1;
         return reads === 1 ? 90 : 10;
       },
     } as DecisionRule;
     const result = decideColor(orivilo({ rules: [...COLOR_RULES, flipping] }));
-    expect(decision(result, "signature")?.value).toBe("teal");
+    expect(decision(result, "signature")?.value).toBe("cyan");
     expect(reads).toBe(1);
   });
 
