@@ -19,7 +19,7 @@ import {
  */
 
 export type ColorAxes = Record<"expressive" | "warm" | "premium", AxisValue>;
-export type SignatureFamily = ColorDecisionValue<"signature">; // lime, cyan, magenta, teal
+export type SignatureFamily = ColorDecisionValue<"signature">; // lime, cyan, magenta
 
 /** The priority of the rule that names a family outright; a lower one is its fallback. */
 const SIGNATURE_PRIORITY = 80;

@@ -858,7 +858,7 @@ export const en: Messages = {
         "Describe the brand's personality to work out the colours: the colour rules read it.",
       notDecided: "The colour rules gave no result for this input.",
       hypothesis:
-        "The thresholds and the four candidate colour families are ORIVILO's working rules, not a tested method.",
+        "The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.",
       familyOnly: "A colour family, not a final colour value.",
     },
     typography: {

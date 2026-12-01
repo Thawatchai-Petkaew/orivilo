@@ -1,13 +1,17 @@
 import { z } from "zod";
 import { auditLineup, lineupSchema, type ChromaticFamily, type LineupAudit } from "./color-audit";
 import { COLOR_KNOWLEDGE_IDS } from "./color-knowledge";
+import { slugSchema } from "./knowledge";
 import { fingerprintOf } from "./resolver";
 import {
   COLOR_KEYS,
   briefFactsSchema,
   checkRuleSet,
+  decisionRuleSchema,
+  deepFreeze,
   evaluateScope,
   type ColorDecisionKey,
+  type ColorDecisionValue,
   type Condition,
   type DecisionRule,
   type Evaluation,
@@ -20,7 +24,7 @@ import {
  * canvas, and each decision names the rules and knowledge entries behind it. Same input, same
  * output, fingerprint included. No model is called here.
  */
-export const COLOR_NODE_VERSION = "color-1";
+export const COLOR_NODE_VERSION = "color-2";
 
 const base = { schemaVersion: "1.0", version: 1, topic: "color" } as const;
 
@@ -38,7 +42,7 @@ const signatureRule = (
   band: "light" | "deep",
   warm: "warm" | "cool",
   family: ChromaticFamily,
-  to: "lime" | "cyan" | "magenta" | "teal",
+  to: ColorDecisionValue<"signature">,
 ): DecisionRule => {
   const when: Condition = {
     all: [
@@ -53,7 +57,7 @@ const signatureRule = (
     priority,
     when,
     then: [{ set: "signature", to }],
-    because: band === "light" ? LIGHT_BECAUSE : SIGNATURE_BECAUSE,
+    because: to === "magenta" ? SIGNATURE_BECAUSE : LIGHT_BECAUSE,
   };
 };
 
@@ -67,15 +71,15 @@ const axisRule = (
 const NEUTRAL_BECAUSE = ["color.warm-leans-hue", "color.roles-before-values"];
 const CANVAS_BECAUSE = ["color.premium-canvas", "color.roles-before-values"];
 
-export const COLOR_RULES: readonly DecisionRule[] = [
+export const COLOR_RULES: readonly DecisionRule[] = deepFreeze([
   signatureRule("color.signature.lime-warm", 80, "light", "warm", "lime", "lime"),
   signatureRule("color.signature.cyan-warm-fallback", 70, "light", "warm", "cyan", "cyan"),
   signatureRule("color.signature.cyan-cool", 80, "light", "cool", "cyan", "cyan"),
   signatureRule("color.signature.lime-cool-fallback", 70, "light", "cool", "lime", "lime"),
   signatureRule("color.signature.magenta-warm", 80, "deep", "warm", "magenta", "magenta"),
-  signatureRule("color.signature.teal-warm-fallback", 70, "deep", "warm", "teal", "teal"),
-  signatureRule("color.signature.teal-cool", 80, "deep", "cool", "teal", "teal"),
-  signatureRule("color.signature.magenta-cool-fallback", 70, "deep", "cool", "magenta", "magenta"),
+  signatureRule("color.signature.lime-deep-warm-fallback", 70, "deep", "warm", "lime", "lime"),
+  signatureRule("color.signature.magenta-cool", 80, "deep", "cool", "magenta", "magenta"),
+  signatureRule("color.signature.cyan-deep-cool-fallback", 70, "deep", "cool", "cyan", "cyan"),
   axisRule(
     "color.neutral.cool",
     { axis: "warm", atMost: 25 },
@@ -106,7 +110,7 @@ export const COLOR_RULES: readonly DecisionRule[] = [
     [{ set: "canvas", to: "bright" }],
     CANVAS_BECAUSE,
   ),
-];
+]);
 
 /** `lineup: null` means the category was not given. Rules and knowledge default to the node's own. */
 export const colorInputSchema = z
@@ -136,9 +140,37 @@ export type ColorDecisionResult = {
 
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Throws a ZodError when `facts` or `lineup` break `colorInputSchema`. */
+/**
+ * `engine-bounds-1`: at most 64 rules, about five times the 13 the node ships, and at most 64
+ * knowledge ids, six times the 10 entries of the corpus, with room for more of each. Each rule is
+ * bounded in size by `decisionRuleSchema`.
+ */
+const suppliedSchema = z.object({
+  rules: z.array(decisionRuleSchema).max(64).optional(),
+  knowledgeIds: z.array(slugSchema).max(64).optional(),
+});
+
+/**
+ * One copy of the input that was parsed, so what is checked is what is evaluated: `facts`,
+ * `lineup`, supplied `rules` and supplied `knowledgeIds` go through their schemas, each read once
+ * (`engine-bounds-1`). Throws a ZodError when one breaks its schema, at the path `facts`,
+ * `lineup`, `rules` or `knowledgeIds`.
+ */
+export function parseColorInput(raw: ColorInput): ColorInput {
+  const { facts, lineup } = colorInputSchema.parse({ facts: raw.facts, lineup: raw.lineup });
+  const supplied = suppliedSchema.parse({ rules: raw.rules, knowledgeIds: raw.knowledgeIds });
+  return {
+    facts,
+    lineup,
+    // The schema's output type does not carry the closed decision values; the parse proved them.
+    ...(supplied.rules === undefined ? {} : { rules: supplied.rules as DecisionRule[] }),
+    ...(supplied.knowledgeIds === undefined ? {} : { knowledgeIds: supplied.knowledgeIds }),
+  };
+}
+
+/** Throws a ZodError when `facts`, `lineup`, supplied `rules` or supplied `knowledgeIds` break their schemas. */
 export function decideColor(raw: ColorInput): ColorDecisionResult {
-  const input = { ...raw, ...colorInputSchema.parse({ facts: raw.facts, lineup: raw.lineup }) };
+  const input = parseColorInput(raw);
   const rules = input.rules ?? COLOR_RULES;
   const knowledgeIds = new Set(input.knowledgeIds ?? COLOR_KNOWLEDGE_IDS);
   const issues = checkRuleSet(rules, knowledgeIds, "color");

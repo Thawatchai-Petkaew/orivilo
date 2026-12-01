@@ -1,9 +1,16 @@
 import { z } from "zod";
 import { classifyHex, type HueFamily } from "./color-audit";
-import { COLOR_RULES, decideColor, type ColorDecisionResult, type ColorInput } from "./color-rules";
+import { COLOR_KNOWLEDGE_IDS } from "./color-knowledge";
+import {
+  COLOR_RULES,
+  decideColor,
+  parseColorInput,
+  type ColorDecisionResult,
+  type ColorInput,
+} from "./color-rules";
 import { contrastRatio } from "./measures/page";
 import { fingerprintOf } from "./resolver";
-import { COLOR_DECISIONS, type ColorDecisionKey } from "./rules";
+import { COLOR_DECISIONS, deepFreeze, type ColorDecisionKey, type RuleSetIssue } from "./rules";
 
 /**
  * The color node's palette (ORV-125, slice B of ORV-20, ADR 0017 and ADR 0021). Rule-based, not
@@ -60,7 +67,7 @@ type SignatureValue = (typeof COLOR_DECISIONS.signature)[number];
 type NeutralValue = (typeof COLOR_DECISIONS.neutral)[number];
 
 /** The 35 roles the node sets (`palette-roles-1`): the signature set's 15, then the neutral set's 20. */
-export const PALETTE_ROLES: readonly string[] = [...SIGNATURE_ROLES, ...NEUTRAL_ROLES];
+export const PALETTE_ROLES: readonly string[] = deepFreeze([...SIGNATURE_ROLES, ...NEUTRAL_ROLES]);
 
 export type SwatchValue = { light: string; dark: string };
 
@@ -74,156 +81,21 @@ export type Swatches = {
 // Curated values, ORV-125 tech notes section 2. Each row is `[lightA, darkA, lightB, darkB, ...]`
 // in the order of the decision's values (`COLOR_DECISIONS`).
 const SIGNATURE_CELLS: Record<SignatureRole, readonly string[]> = {
-  "brand.signature": [
-    "#D9F66F",
-    "#D9F66F",
-    "#45C3ED",
-    "#45C3ED",
-    "#B0247E",
-    "#E87BC0",
-    "#0B7570",
-    "#4FD1C2",
-  ],
-  "brand.ink": [
-    "#16151D",
-    "#16151D",
-    "#16151D",
-    "#16151D",
-    "#FFFFFF",
-    "#16151D",
-    "#FFFFFF",
-    "#16151D",
-  ],
-  "brand.dot-small": [
-    "#5E7A0C",
-    "#D9F66F",
-    "#0D7091",
-    "#45C3ED",
-    "#B0247E",
-    "#E87BC0",
-    "#0B7570",
-    "#4FD1C2",
-  ],
-  "text.brand": [
-    "#4A6108",
-    "#D9F66F",
-    "#0A5E7B",
-    "#45C3ED",
-    "#9A1F6E",
-    "#E87BC0",
-    "#09645F",
-    "#4FD1C2",
-  ],
-  "text.link": [
-    "#6B22B0",
-    "#C49AF2",
-    "#8A135D",
-    "#F5A6D7",
-    "#075169",
-    "#84D1EB",
-    "#8A135D",
-    "#F5A6D7",
-  ],
-  "text.link-hover": [
-    "#3F1366",
-    "#D3B6F7",
-    "#5E0B3F",
-    "#F8C2E3",
-    "#043749",
-    "#ADE0F1",
-    "#5E0B3F",
-    "#F8C2E3",
-  ],
-  "action.primary": [
-    "#7A22C7",
-    "#B07FEE",
-    "#A3196F",
-    "#F28BCB",
-    "#0A627F",
-    "#5FC2E3",
-    "#A3196F",
-    "#F28BCB",
-  ],
-  "action.primary-hover": [
-    "#6B22B0",
-    "#C49AF2",
-    "#8A135D",
-    "#F5A6D7",
-    "#075169",
-    "#84D1EB",
-    "#8A135D",
-    "#F5A6D7",
-  ],
-  "action.primary-press": [
-    "#3F1366",
-    "#9A63E0",
-    "#5E0B3F",
-    "#E46FB8",
-    "#043749",
-    "#35ACD4",
-    "#5E0B3F",
-    "#E46FB8",
-  ],
-  "action.primary-disabled": [
-    "#C6C5CC",
-    "#2B2A36",
-    "#CDC3C9",
-    "#2F2A2D",
-    "#C3C9CB",
-    "#262C2E",
-    "#CDC3C9",
-    "#2F2A2D",
-  ],
-  "text.on-action": [
-    "#FFFFFF",
-    "#16151D",
-    "#FFFFFF",
-    "#16151D",
-    "#FFFFFF",
-    "#16151D",
-    "#FFFFFF",
-    "#16151D",
-  ],
-  "selection.bg": [
-    "#F4EEFD",
-    "#2A2140",
-    "#FCEDF6",
-    "#3A1830",
-    "#E9F6F9",
-    "#102F37",
-    "#FCEDF6",
-    "#3A1830",
-  ],
-  "selection.fg": [
-    "#6B22B0",
-    "#B07FEE",
-    "#8A135D",
-    "#F28BCB",
-    "#075169",
-    "#5FC2E3",
-    "#8A135D",
-    "#F28BCB",
-  ],
-  "surface.selected": [
-    "#F4EEFD",
-    "#2A2140",
-    "#FCEDF6",
-    "#3A1830",
-    "#E9F6F9",
-    "#102F37",
-    "#FCEDF6",
-    "#3A1830",
-  ],
-  "focus.ring": [
-    "#7A22C7",
-    "#B07FEE",
-    "#A3196F",
-    "#F28BCB",
-    "#0A627F",
-    "#5FC2E3",
-    "#A3196F",
-    "#F28BCB",
-  ],
+  "brand.signature": ["#D9F66F", "#D9F66F", "#45C3ED", "#45C3ED", "#B0247E", "#E87BC0"],
+  "brand.ink": ["#16151D", "#16151D", "#16151D", "#16151D", "#FFFFFF", "#16151D"],
+  "brand.dot-small": ["#5E7A0C", "#D9F66F", "#0D7091", "#45C3ED", "#B0247E", "#E87BC0"],
+  "text.brand": ["#4A6108", "#D9F66F", "#0A5E7B", "#45C3ED", "#9A1F6E", "#E87BC0"],
+  "text.link": ["#6B22B0", "#C49AF2", "#8A135D", "#F5A6D7", "#075169", "#84D1EB"],
+  "text.link-hover": ["#3F1366", "#D3B6F7", "#5E0B3F", "#F8C2E3", "#043749", "#ADE0F1"],
+  "action.primary": ["#7A22C7", "#B07FEE", "#A3196F", "#F28BCB", "#0A627F", "#5FC2E3"],
+  "action.primary-hover": ["#6B22B0", "#C49AF2", "#8A135D", "#F5A6D7", "#075169", "#84D1EB"],
+  "action.primary-press": ["#3F1366", "#9A63E0", "#5E0B3F", "#E46FB8", "#043749", "#35ACD4"],
+  "action.primary-disabled": ["#C6C5CC", "#2B2A36", "#CDC3C9", "#2F2A2D", "#C3C9CB", "#262C2E"],
+  "text.on-action": ["#FFFFFF", "#16151D", "#FFFFFF", "#16151D", "#FFFFFF", "#16151D"],
+  "selection.bg": ["#F4EEFD", "#2A2140", "#FCEDF6", "#3A1830", "#E9F6F9", "#102F37"],
+  "selection.fg": ["#6B22B0", "#B07FEE", "#8A135D", "#F28BCB", "#075169", "#5FC2E3"],
+  "surface.selected": ["#F4EEFD", "#2A2140", "#FCEDF6", "#3A1830", "#E9F6F9", "#102F37"],
+  "focus.ring": ["#7A22C7", "#B07FEE", "#A3196F", "#F28BCB", "#0A627F", "#5FC2E3"],
 };
 
 const NEUTRAL_CELLS: Record<NeutralRole, readonly string[]> = {
@@ -254,6 +126,12 @@ function setsOf<Value extends string, Role extends string>(
   cells: Record<Role, readonly string[]>,
 ): Record<Value, Record<Role, SwatchValue>> {
   const roles = Object.keys(cells) as Role[];
+  // A row is positional: a leftover or a missing cell would be ignored, so a wrong length fails at load.
+  for (const role of roles) {
+    if (cells[role].length !== values.length * 2) {
+      throw new Error(`${role} holds ${cells[role].length} cells for ${values.length} sets.`);
+    }
+  }
   return Object.fromEntries(
     values.map((value, index) => [
       value,
@@ -267,11 +145,11 @@ function setsOf<Value extends string, Role extends string>(
   ) as Record<Value, Record<Role, SwatchValue>>;
 }
 
-export const COLOR_SWATCHES: Swatches = {
+export const COLOR_SWATCHES: Swatches = deepFreeze({
   signature: setsOf(COLOR_DECISIONS.signature, SIGNATURE_CELLS),
   neutral: setsOf(COLOR_DECISIONS.neutral, NEUTRAL_CELLS),
   canvas: { soft: {}, bright: { "surface.canvas": { light: "#FFFFFF" } } },
-};
+});
 
 const hexValue = z.string().regex(/^#[0-9A-F]{6}$/, "Use #RRGGBB in upper case.");
 const roleSchema = (light: z.ZodType<string>) => z.object({ light, dark: hexValue }).strict();
@@ -360,7 +238,7 @@ export type PalettePair = { fg: string; bg: string; floor: number };
  * roles, at the higher floor where two rules meet. The design system's test keeps this copy equal
  * to `semanticPairs` (row 32).
  */
-export const PALETTE_PAIRS: readonly PalettePair[] = [
+export const PALETTE_PAIRS: readonly PalettePair[] = deepFreeze([
   { fg: "text.primary", bg: "surface.canvas", floor: 4.5 },
   { fg: "text.primary", bg: "surface.card", floor: 4.5 },
   { fg: "text.primary", bg: "surface.raised", floor: 4.5 },
@@ -405,7 +283,7 @@ export const PALETTE_PAIRS: readonly PalettePair[] = [
   { fg: "focus.ring", bg: "surface.hover", floor: 3 },
   { fg: "focus.ring", bg: "selection.bg", floor: 3 },
   { fg: "text.on-inverse-secondary", bg: "surface.inverse", floor: 4.5 },
-];
+]);
 
 export const PALETTE_CHECK_IDS = ["E1", "E2", "E3", "E4", "E5", "E7", "E8"] as const;
 export type PaletteCheckId = (typeof PALETTE_CHECK_IDS)[number];
@@ -432,7 +310,7 @@ export type PaletteFailure =
 export type PaletteCheck = {
   id: PaletteCheckId;
   result: "pass" | "fail" | "not-run";
-  /** The number of items the check looked at. */
+  /** What the check counted. Each check counts its own unit; `palette-checks-1` says which. */
   judged: number;
   failures: PaletteFailure[];
 };
@@ -454,6 +332,7 @@ const oneOf = <T extends string>(values: readonly T[], value: string): value is 
 
 const SIGNATURE_ROLE_SET: ReadonlySet<string> = new Set(SIGNATURE_ROLES);
 const ACTION_FUNCTIONAL = "color.action-is-functional";
+const SEMANTICS_SEPARATE = "color.semantics-separate";
 const isActionRole = (path: string) => path.startsWith("action.") || path === "focus.ring";
 
 type Decisions = ColorDecisionResult["evaluation"]["decisions"];
@@ -510,9 +389,7 @@ function rolesOf(decisions: Decisions, swatches: Swatches): Record<string, Palet
 }
 
 const contractRoles = (): Record<string, ContractRole> =>
-  Object.fromEntries(
-    CONTRACT_ROLE_PATHS.map((path) => [path, { because: ["color.semantics-separate"] }]),
-  );
+  Object.fromEntries(CONTRACT_ROLE_PATHS.map((path) => [path, { because: [SEMANTICS_SEPARATE] }]));
 
 type Core = {
   decided: ColorDecisionResult;
@@ -520,7 +397,7 @@ type Core = {
   contractRoles: Record<string, ContractRole>;
 };
 
-const coreOf = (input: ColorPaletteInput, swatches: Swatches): Core => {
+const coreOf = (input: ColorInput, swatches: Swatches): Core => {
   const decided = decideColor(input);
   return {
     decided,
@@ -551,7 +428,8 @@ function pairCheck(
     for (const mode of MODES) {
       judged += 1;
       const ratio = contrastRatio(hexDigits(fg[mode]), hexDigits(bg[mode]));
-      if (ratio < floor) {
+      // A ratio that is not a number is a failure: `NaN < floor` is false (`engine-bounds-1`).
+      if (!Number.isFinite(ratio) || ratio < floor) {
         failures.push({
           fg: pair.fg,
           bg: pair.bg,
@@ -574,7 +452,7 @@ function pairCheck(
 
 const E5_FAMILIES: readonly HueFamily[] = ["red", "orange", "yellow", "green", "blue"];
 
-function checksOf(input: ColorPaletteInput, swatches: Swatches, core: Core): PaletteCheck[] {
+function checksOf(input: ColorInput, swatches: Swatches, core: Core): PaletteCheck[] {
   const { decided, roles } = core;
   const { decisions } = decided.evaluation;
   const ruleSetValid = decided.issues.length === 0;
@@ -674,27 +552,40 @@ function checksOf(input: ColorPaletteInput, swatches: Swatches, core: Core): Pal
  * trace, and runs the seven checks. A palette with a failed check is `invalid`, names the check in
  * `failedChecks` and has `roles: {}` (`palette-status-1`).
  *
- * Throws a ZodError when `facts` or `lineup` break `colorInputSchema`, or when `swatches` breaks
- * `swatch-sets-1`. `swatches` is for tests and defaults to `COLOR_SWATCHES`.
+ * Throws a ZodError when `facts` or `lineup` break `colorInputSchema`, when supplied `rules` break
+ * `engine-bounds-1`, or when `swatches` breaks `swatch-sets-1`. `swatches` is for tests and defaults to `COLOR_SWATCHES`.
  */
 export function buildColorPalette(raw: ColorPaletteInput): ColorPaletteResult {
-  const swatches = raw.swatches ?? COLOR_SWATCHES;
-  swatchesSchema.parse(swatches);
-  const core = coreOf(raw, swatches);
-  const checks = checksOf(raw, swatches, core);
+  // Everything below reads the copies the parse made, never the objects it was given
+  // (`engine-bounds-1`): a getter or a changed object cannot differ between check and use.
+  const swatches = swatchesSchema.parse(raw.swatches ?? COLOR_SWATCHES) as Swatches;
+  const input = parseColorInput(raw);
+  const core = coreOf(input, swatches);
+  const checks = checksOf(input, swatches, core);
   const failedChecks = checks.filter((check) => check.result === "fail").map((check) => check.id);
-  const { version, method, status, audit, evaluation, open, questions, issues } = core.decided;
+  const { version, method, status, audit, evaluation, open, questions } = core.decided;
+  // The ids this module adds to a trace must be in the corpus the caller gave.
+  const corpus = new Set(input.knowledgeIds ?? COLOR_KNOWLEDGE_IDS);
+  const traceIssues: RuleSetIssue[] = [ACTION_FUNCTIONAL, SEMANTICS_SEPARATE]
+    .filter((id) => !corpus.has(id))
+    .map((id) => ({
+      rule: "color-palette",
+      problem: "unknown-knowledge" as const,
+      detail: `The palette adds ${id} to a trace, and ${id} is not in the corpus.`,
+    }));
+  const hidden = failedChecks.length > 0 || traceIssues.length > 0;
   const body: Omit<ColorPaletteResult, "fingerprint"> = {
     version,
     method,
-    // A rule set that is invalid already has `status: "invalid"`; a failed check makes it so.
-    status: failedChecks.length > 0 ? "invalid" : status,
+    // A rule set that is invalid already has `status: "invalid"`; a failed check or an id the
+    // corpus lacks makes it so.
+    status: hidden ? "invalid" : status,
     audit,
     evaluation,
     open,
     questions,
-    issues,
-    roles: failedChecks.length > 0 ? {} : core.roles,
+    issues: [...core.decided.issues, ...traceIssues],
+    roles: hidden ? {} : core.roles,
     contractRoles: core.contractRoles,
     checks,
     failedChecks,

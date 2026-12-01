@@ -1,8 +1,8 @@
 ---
 issue: ORV-125 (https://tpetkaew.atlassian.net/browse/ORV-125), slice B of ORV-20
-spec: docs/specs/ORV-125/spec.md v3
-adr: ADR 0021 (the node sets `focus.ring`); no new ADR from these notes
-task: ORV-125-swatch-values; section 7 and the bookkeeping, ORV-125-tech-shapes
+spec: docs/specs/ORV-125/spec.md v4
+adr: ADR 0021 (the node sets `focus.ring`); ADR 0022 (teal leaves the signature candidates)
+task: ORV-125-swatch-values; section 7 and the bookkeeping, ORV-125-tech-shapes; teal out (sections 1 to 6), ORV-318-adr-tech
 author: ds-architect
 date: 2026-12-01
 ---
@@ -11,18 +11,18 @@ date: 2026-12-01
 
 These notes hold three things the spec leaves to the architect: the full `COLOR_SWATCHES` table that `swatch-sets-1` asks for (section 2), with the check run that chose it (section 3); a build plan that names the modules, exports and test files per acceptance row (section 5), so a builder envelope can point at a section; and the output shapes the build chose where the spec fixes none (section 7), which ORV-314 reads.
 
-**What is real.** The module of section 5 is built on this branch: `buildColorPalette`, `COLOR_SWATCHES` with the values of section 2, `PALETTE_ROLES`, `PALETTE_PAIRS` and `COLOR_PALETTE_INPUTS`. Rule-based, no model call. Two test files prove it: `packages/intent-engine/src/color-palette.test.ts` (rows 17 to 20, 29 and 30, and the table of section 2) and `packages/design-system/src/tokens/color-node-contrast.test.ts` (rows 21, 23 and 32). Section 3 is the scratch run that chose the values before the build, kept as the record; the tests are the proof that counts. Rows 22 and 31 (mutation proofs) and row 24 (the quality gate) are recorded in the PR and the G3 packet, not here.
+**What is real.** The module of section 5 is built on this branch: `buildColorPalette`, `COLOR_SWATCHES` with the values of section 2, `PALETTE_ROLES`, `PALETTE_PAIRS` and `COLOR_PALETTE_INPUTS`. Rule-based, no model call. Two test files prove it: `packages/intent-engine/src/color-palette.test.ts` (rows 17 to 20, 29 and 30, and the table of section 2) and `packages/design-system/src/tokens/color-node-contrast.test.ts` (rows 21, 23 and 32). Section 3 is the scratch run of the three-set table (ORV-318), kept as the record; the tests are the proof that counts. Rows 22 and 31 (mutation proofs) and row 24 (the quality gate) are recorded in the PR and the G3 packet, not here.
 
-**One conflict was found and is decided (section 4).** The teal set could not pass row 23 as it was worded: the contract's light `feedback.success.fg` `#0B6E4F` is itself in the `teal` family under `classifyHex`, and no value in the teal band avoids that. ORV-125 comment 10879 takes way A: row 23 judges each signature against E5's list, and the limit is recorded.
+**One conflict was found and is closed (section 4).** The teal set could not pass row 23 as it was worded: the contract's light `feedback.success.fg` `#0B6E4F` is itself in the `teal` family under `classifyHex`, and no value in the teal band avoids that. ORV-125 comment 10879 first took way A and recorded the limit. The owner then took way C (ORV-125 comment 10889, ADR 0022): teal left the signature candidates, so the table holds three signature sets and the limit is retired.
 
 ## 1. How the values were chosen
 
 The rules are the spec's (`swatch-sets-1`, `palette-pairs-1`, `palette-checks-1`, `orivilo-table-1`, row 23); this is only the reading used to fill the table.
 
 - **Brand expression takes the signature family; function takes the action family.** `brand.signature`, `brand.dot-small` and `text.brand` sit in the family the set is named for, in both modes. `action.*`, `text.link*`, `selection.*`, `surface.selected` and `focus.ring` sit in the set's action family.
-- **The action family.** Each set pairs its action near the signature's opposite hue (`color.action-is-functional`), skipping every feedback foreground family: lime takes violet (fixed by `orivilo-table-1`), cyan takes magenta, magenta takes cyan (its opposite, green, and the next band, teal, are both feedback families under `classifyHex`, section 4), teal takes magenta.
-- **Light and deep signatures.** `lime` and `cyan` are the light high-chroma signatures (ORV-20, `color.light-chroma-gamut`): one value in both modes, `brand.ink` `#16151D`, and a deep shade of the same family for `brand.dot-small` and `text.brand` in light, where the signature is under 3.0 on the page. `magenta` and `teal` are deep: `brand.ink` `#FFFFFF` in light, a lighter value of the same family in dark.
-- **Centre of the band.** The cyan band is 20 degrees wide (185 to 205), so every cyan value sits at 195 degrees, 10 degrees from each edge. Over the signature, dot, brand text, action, hover, press and selection foreground values, the smallest distance to a band edge is 7.83 degrees (teal light `#0B7570`, hue 177.17).
+- **The action family.** Each set pairs its action near the signature's opposite hue (`color.action-is-functional`), skipping every feedback foreground family: lime takes violet (fixed by `orivilo-table-1`), cyan takes magenta, magenta takes cyan (its opposite, green, and the next band, teal, are both feedback families under `classifyHex`, section 4).
+- **Light and deep signatures.** `lime` and `cyan` are the light high-chroma signatures (ORV-20, `color.light-chroma-gamut`): one value in both modes, `brand.ink` `#16151D`, and a deep shade of the same family for `brand.dot-small` and `text.brand` in light, where the signature is under 3.0 on the page. `magenta` is deep: `brand.ink` `#FFFFFF` in light, a lighter value of the same family in dark.
+- **Centre of the band.** The cyan band is 20 degrees wide (185 to 205), so every cyan value sits at 195 degrees, 10 degrees from each edge. Over the signature, dot, brand text, action, hover, press and selection foreground values, the smallest distance to a band edge is 7.89 degrees (lime light `brand.signature` `#D9F66F`, hue 72.89, edge 65).
 - **The near set is the base set.** All 20 near values equal the base set's resolved values on `develop` (the run found 0 differences), so the ORIVILO palette reads like the Studio. The lime set equals the base set in 23 of its 30 values; the 7 that differ are `brand.signature` (both modes), light `brand.ink`, `brand.dot-small` (both modes) and `text.brand` (both modes), all from D1.
 - **D1-dependent values.** Light lime `brand.dot-small` `#5E7A0C` and `text.brand` `#4A6108`, and dark `#D9F66F` for both, exist only because the rules pick lime over violet. If the owner answers D1 toward violet, these four and the `brand.*` rows of `orivilo-table-1` move with it.
 - **Disabled roles.** `action.primary-disabled` is a gray tinted toward the set's action hue (exempt from contrast, `EXEMPT` in `contrast-pairs.ts`). The lime set keeps the base value `#C6C5CC` / `#2B2A36`.
@@ -34,23 +34,23 @@ Every value is `#RRGGBB` in upper case, except light `border.card`, which is `tr
 ### 2.1 Signature sets (15 roles)
 
 <!-- prettier-ignore -->
-| Role | lime light | lime dark | cyan light | cyan dark | magenta light | magenta dark | teal light | teal dark |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `brand.signature` | `#D9F66F` | `#D9F66F` | `#45C3ED` | `#45C3ED` | `#B0247E` | `#E87BC0` | `#0B7570` | `#4FD1C2` |
-| `brand.ink` | `#16151D` | `#16151D` | `#16151D` | `#16151D` | `#FFFFFF` | `#16151D` | `#FFFFFF` | `#16151D` |
-| `brand.dot-small` | `#5E7A0C` | `#D9F66F` | `#0D7091` | `#45C3ED` | `#B0247E` | `#E87BC0` | `#0B7570` | `#4FD1C2` |
-| `text.brand` | `#4A6108` | `#D9F66F` | `#0A5E7B` | `#45C3ED` | `#9A1F6E` | `#E87BC0` | `#09645F` | `#4FD1C2` |
-| `text.link` | `#6B22B0` | `#C49AF2` | `#8A135D` | `#F5A6D7` | `#075169` | `#84D1EB` | `#8A135D` | `#F5A6D7` |
-| `text.link-hover` | `#3F1366` | `#D3B6F7` | `#5E0B3F` | `#F8C2E3` | `#043749` | `#ADE0F1` | `#5E0B3F` | `#F8C2E3` |
-| `action.primary` | `#7A22C7` | `#B07FEE` | `#A3196F` | `#F28BCB` | `#0A627F` | `#5FC2E3` | `#A3196F` | `#F28BCB` |
-| `action.primary-hover` | `#6B22B0` | `#C49AF2` | `#8A135D` | `#F5A6D7` | `#075169` | `#84D1EB` | `#8A135D` | `#F5A6D7` |
-| `action.primary-press` | `#3F1366` | `#9A63E0` | `#5E0B3F` | `#E46FB8` | `#043749` | `#35ACD4` | `#5E0B3F` | `#E46FB8` |
-| `action.primary-disabled` | `#C6C5CC` | `#2B2A36` | `#CDC3C9` | `#2F2A2D` | `#C3C9CB` | `#262C2E` | `#CDC3C9` | `#2F2A2D` |
-| `text.on-action` | `#FFFFFF` | `#16151D` | `#FFFFFF` | `#16151D` | `#FFFFFF` | `#16151D` | `#FFFFFF` | `#16151D` |
-| `selection.bg` | `#F4EEFD` | `#2A2140` | `#FCEDF6` | `#3A1830` | `#E9F6F9` | `#102F37` | `#FCEDF6` | `#3A1830` |
-| `selection.fg` | `#6B22B0` | `#B07FEE` | `#8A135D` | `#F28BCB` | `#075169` | `#5FC2E3` | `#8A135D` | `#F28BCB` |
-| `surface.selected` | `#F4EEFD` | `#2A2140` | `#FCEDF6` | `#3A1830` | `#E9F6F9` | `#102F37` | `#FCEDF6` | `#3A1830` |
-| `focus.ring` | `#7A22C7` | `#B07FEE` | `#A3196F` | `#F28BCB` | `#0A627F` | `#5FC2E3` | `#A3196F` | `#F28BCB` |
+| Role | lime light | lime dark | cyan light | cyan dark | magenta light | magenta dark |
+| --- | --- | --- | --- | --- | --- | --- |
+| `brand.signature` | `#D9F66F` | `#D9F66F` | `#45C3ED` | `#45C3ED` | `#B0247E` | `#E87BC0` |
+| `brand.ink` | `#16151D` | `#16151D` | `#16151D` | `#16151D` | `#FFFFFF` | `#16151D` |
+| `brand.dot-small` | `#5E7A0C` | `#D9F66F` | `#0D7091` | `#45C3ED` | `#B0247E` | `#E87BC0` |
+| `text.brand` | `#4A6108` | `#D9F66F` | `#0A5E7B` | `#45C3ED` | `#9A1F6E` | `#E87BC0` |
+| `text.link` | `#6B22B0` | `#C49AF2` | `#8A135D` | `#F5A6D7` | `#075169` | `#84D1EB` |
+| `text.link-hover` | `#3F1366` | `#D3B6F7` | `#5E0B3F` | `#F8C2E3` | `#043749` | `#ADE0F1` |
+| `action.primary` | `#7A22C7` | `#B07FEE` | `#A3196F` | `#F28BCB` | `#0A627F` | `#5FC2E3` |
+| `action.primary-hover` | `#6B22B0` | `#C49AF2` | `#8A135D` | `#F5A6D7` | `#075169` | `#84D1EB` |
+| `action.primary-press` | `#3F1366` | `#9A63E0` | `#5E0B3F` | `#E46FB8` | `#043749` | `#35ACD4` |
+| `action.primary-disabled` | `#C6C5CC` | `#2B2A36` | `#CDC3C9` | `#2F2A2D` | `#C3C9CB` | `#262C2E` |
+| `text.on-action` | `#FFFFFF` | `#16151D` | `#FFFFFF` | `#16151D` | `#FFFFFF` | `#16151D` |
+| `selection.bg` | `#F4EEFD` | `#2A2140` | `#FCEDF6` | `#3A1830` | `#E9F6F9` | `#102F37` |
+| `selection.fg` | `#6B22B0` | `#B07FEE` | `#8A135D` | `#F28BCB` | `#075169` | `#5FC2E3` |
+| `surface.selected` | `#F4EEFD` | `#2A2140` | `#FCEDF6` | `#3A1830` | `#E9F6F9` | `#102F37` |
+| `focus.ring` | `#7A22C7` | `#B07FEE` | `#A3196F` | `#F28BCB` | `#0A627F` | `#5FC2E3` |
 
 ### 2.2 Neutral sets (20 roles)
 
@@ -84,28 +84,30 @@ Every value is `#RRGGBB` in upper case, except light `border.card`, which is `tr
 
 ## 3. The check run
 
-A scratch script outside the repo built all 24 palettes from the tables above (4 signature sets x 3 neutral sets x 2 canvases, the `canvas` rule of `swatch-sets-1` applied) and checked them. It imported `Profile`, `LOCKED_GROUPS`, `semanticPairs`, `checkContrast` and `unexplainedColours` from the design-system source on this branch, and used the engine's `contrastRatio` and `classifyHex` formulas copied line for line from `measures/page.ts`, `measures/colour.ts` and `color-audit.ts`. What it printed:
+The ORV-318 build was applied to a scratch copy of `packages/intent-engine/src` and `packages/design-system/src` outside the repo, taken from `feature/ORV-318-drop-teal` at `cad06ba`: `COLOR_DECISIONS.signature` without `teal`, the 13 rules of ADR 0022, the 15 rows of `SIGNATURE_CELLS` without their teal cells, the 18 inputs of section 5.3, and the test edits of ORV-318 tech.md section 8.2. A script then built all 18 palettes (3 signature sets x 3 neutral sets x 2 canvases, the `canvas` rule of `swatch-sets-1` applied) through that copy's `buildColorPalette` and checked them with its `contrastRatio` and `classifyHex`, and the design system's `Profile`, `semanticPairs`, `checkContrast` and `unexplainedColours`. The copy's own tests ran green: `color-palette.test.ts` (rows 17 to 20, 29 and 30, and the table of section 2) and `color-node-contrast.test.ts` (rows 21, 23 and 32). What the script and the tests printed:
 
 <!-- prettier-ignore -->
 | Check | What the run printed |
 | --- | --- |
-| Roles (row 32) | The semantic color paths outside `LOCKED_GROUPS` and studio scope, less the nine kept paths of `palette-roles-1`, equal the 35 roles of the tables: no difference |
+| Roles (row 32) | "the node's roles and pairs match the contract" passed: the semantic color paths outside `LOCKED_GROUPS` and studio scope, less the nine kept paths of `palette-roles-1`, are the 35 roles of the tables |
 | `PALETTE_PAIRS` (row 32) | 44 pairs: 29 at 4.5, 15 at 3 |
-| Fixed values | Every lime, near and soft value that `orivilo-table-1` marks "same", the "differs" values `brand.signature` `#D9F66F`, `brand.ink` `#16151D`, `focus.ring` `#7A22C7`, and the six dark values row 18 names, equal the tables: no difference |
-| Shape | Every role present in light and dark in every set; every value `#RRGGBB` upper case, `transparent` only at light `border.card`; `focus.ring` equals `action.primary` and `selection.bg` equals `surface.selected` in each set and mode |
-| `palette-pairs-1` with its margin (E7, E8) | 24 palettes x 44 pairs x 2 modes = 2112 judged; no pair under its floor plus 0.01 |
+| Fixed values | "ORIVILO light reproduces brand spec v1.1" and "ORIVILO dark reproduces brand spec v1.1" passed: every lime, near and soft value that `orivilo-table-1` marks "same", the "differs" values `brand.signature` `#D9F66F`, `brand.ink` `#16151D`, `focus.ring` `#7A22C7`, and the six dark values row 18 names, equal the tables. Swatch fingerprint `302861f9`, was `14ecba3c` with the teal set |
+| Shape | The shipped table parses under `swatchesSchema`: every role present in light and dark in every set; every value `#RRGGBB` upper case, `transparent` only at light `border.card`; `focus.ring` equals `action.primary` and `selection.bg` equals `surface.selected` in each set and mode |
+| `palette-pairs-1` with its margin (E7, E8) | 18 palettes x 44 pairs x 2 modes = 1584 judged; no pair under its floor plus 0.01. Every palette `resolved`, every check `pass`, E7 judged 58, E8 30, E3 38, E1 0 |
 | Smallest margin, floor 4.5 | 0.016: `text.on-action` `#16151D` on `action.primary-press` `#9A63E0`, lime set, dark (ratio 4.516). Both sides are lime-set roles, so the neutral set and canvas do not change it; the run printed it for `node-lime-cool-soft`. `#9A63E0` is the base set's own dark `action.primary-press` |
 | Smallest margin, floor 3 | 0.362: `border.control` `#7E8693` on `surface.canvas` `#F3F5F8`, cool set with `soft` canvas, light (ratio 3.362) |
-| Row 21 | 24 profiles, 24 valid (`Profile.validate()` empty); 112 contract pairs x 2 modes = 5376 results, 0 failing under `checkContrast`; `unexplainedColours` empty for all 24 |
+| Row 21 | 18 profiles, `Profile.validate()` empty for each; 112 contract pairs x 2 modes x 18 = 4032 results, 0 failing under `checkContrast`; `unexplainedColours` empty for all 18 |
 | Row 21, contract-kept pairs | Smallest engine margin over the floor on a pair with one side a palette role and the other kept by the contract: 0.115, `status.stale` `#B54708` on `surface.sunken` `#F1ECE4`, warm set, light (ratio 4.615) |
 | E5 and the set families | Every `brand.signature` falls in its set's family in light and dark; none is in `red`, `orange`, `yellow`, `green`, `blue` |
-| Action families | Every `action.primary`, hover and press is in the set's action family (violet, magenta, cyan, magenta), never the signature's, in light and dark; `selection.fg` is never the signature hex |
-| Row 23 | Feedback foreground families, light: `teal`, `orange`, `red`, `blue` (success, warning, danger, info). Two conflicts: teal set light `brand.signature` `#0B7570` is `teal`, and dark `#4FD1C2` is `teal` (row 23 judges light only). No action value is in a feedback family |
-| Row 30 fixtures on the ORIVILO palette | As is: 0 pairs fail. Near light `text.secondary` `#9A99A3`: 6 pairs fail, exactly the six row 30 names. Near light `border.control` `#E3E2DC`: 2 fail, `surface.canvas` and `surface.card`. Lime light `brand.signature` `#FF8A8A`: 0 pairs fail, so that fixture fails E5 only |
+| Action families | Every `action.primary`, hover and press is in the set's action family (violet, magenta, cyan), never the signature's, in light and dark; `selection.fg` is never the signature hex |
+| Row 23 | Feedback foreground families, light and dark alike: `teal`, `orange`, `red`, `blue` (success, warning, danger, info). The signatures are `lime`, `cyan`, `magenta` and the actions `violet`, `magenta`, `cyan` in both modes: no signature and no action is in a feedback foreground's family in the same mode, so `sharingFeedbackFamily` is empty |
+| Row 30 fixtures on the ORIVILO palette | "a failed check is named and hides the palette" passed. Near light `text.secondary` `#9A99A3`: 6 pairs fail, exactly the six row 30 names. Near light `border.control` `#E3E2DC`: 2 fail, `surface.canvas` and `surface.card`. Lime light `brand.signature` `#FF8A8A`: E5 fails and every other check passes |
 
 `checkContrast` rounds to one decimal (`foundations/contrast.ts`); the engine rounds to thousandths. The margin of `swatch-sets-1` is what keeps the two from disagreeing at a floor, and the run's smallest margin is 0.016.
 
-## 4. Conflict: the teal set and row 23
+The first run of this section (ORV-125, four signature sets) judged 24 palettes, 2112 pair results and 5376 row 21 results, with the same smallest margins; teal's sets held none of them. This run replaces it.
+
+## 4. Conflict: the teal set and row 23 (closed by way C)
 
 Row 23 compares each set's `brand.signature` with the families of the contract's four light feedback foregrounds, through `classifyHex`. The contract's light `feedback.success.fg` is `#0B6E4F`, hue 161.21, which the hue bands put in `teal` (150 to 185); dark `#5CC9A3` is 159.08, also `teal`. The teal set's signature must be in `teal`, so row 23 fails for the teal set whatever value it takes, and so for the six palettes that use it. The table's teal values sit as far from success as the band allows while keeping its contrast (177.17 light, 173.08 dark, against 161.21), and pass every other check.
 
@@ -125,6 +127,8 @@ The claim that broke is in the docs, not in the values: ORV-20's rules and bound
 - D9 stays on its default: teal remains a signature candidate. The locked feedback group, `semantic.json` and `pnpm contrast` (row 24) do not change.
 - Way C stays open for the owner and blocks nothing: if the owner takes it later, the teal columns of section 2 go and rows 29 and 21 lose six palettes. Way B is not taken; it would need its own issue and impact list.
 
+**Closed: way C** (the owner, ORV-125 comment 10889; ADR 0022; built in ORV-318). Teal left the signature candidates, so the teal columns of section 2 are gone and rows 29 and 21 judge 18 palettes. With no teal signature, no signature shares a feedback foreground's family in light or dark (section 3), so row 23 judges against both E5's list and each feedback foreground's family, and the limit above is retired. The table and the way A bullets stay as the record of what held from comment 10879 until then.
+
 ## 5. Build plan
 
 The palette code imports nothing from `packages/design-system` (spec, Rules and bounds). Function behaviour is `palette-output-1`; nothing below adds to it.
@@ -135,11 +139,11 @@ The palette code imports nothing from `packages/design-system` (spec, Rules and 
 | File | Change | Exports |
 | --- | --- | --- |
 | `packages/intent-engine/src/color-palette.ts` (new) | The palette, its trace (`swatch-sets-1`), the seven checks (`palette-checks-1`), the status (`palette-status-1`) | `buildColorPalette`, `COLOR_SWATCHES`, `PALETTE_ROLES`, `PALETTE_PAIRS` (the spec's impact list) |
-| `packages/intent-engine/src/color-fixtures.ts` | The 24 row 29 inputs of section 5.3, so both test files read one list | `COLOR_PALETTE_INPUTS` (new): 24 `ColorInput` values in the order signature, then neutral, then canvas, as in section 5.3 |
+| `packages/intent-engine/src/color-fixtures.ts` | The 18 row 29 inputs of section 5.3, so both test files read one list | `COLOR_PALETTE_INPUTS` (new): 18 `ColorInput` values in the order signature, then neutral, then canvas, as in section 5.3 |
 | `packages/intent-engine/src/index.ts` | Re-export the new module | `export * from "./color-palette";` |
 | `packages/intent-engine/src/color-knowledge.ts` | The one sentence of `color.semantics-separate`, English and Thai (open question 2); id, basis and sources unchanged | None new |
 
-`COLOR_SWATCHES` holds section 2 keyed by decision key, then decision value, then role path, each role `{ light, dark }`: `signature` (`lime`, `cyan`, `magenta`, `teal`), `neutral` (`cool`, `near`, `warm`), `canvas` (`soft` with no roles, `bright` with light `surface.canvas` only). The check that throws on a bad `swatches` (`palette-output-1`) judges the shape only: every role of its set present with both modes, the value form of `swatch-sets-1`, `focus.ring` equal to `action.primary` and `selection.bg` equal to `surface.selected`. It never judges family or contrast: row 30 passes a lime signature `#FF8A8A` and a near `text.secondary` `#9A99A3` and expects an `invalid` palette with a named failure, not a throw.
+`COLOR_SWATCHES` holds section 2 keyed by decision key, then decision value, then role path, each role `{ light, dark }`: `signature` (`lime`, `cyan`, `magenta`), `neutral` (`cool`, `near`, `warm`), `canvas` (`soft` with no roles, `bright` with light `surface.canvas` only). The check that throws on a bad `swatches` (`palette-output-1`) judges the shape only: every role of its set present with both modes, the value form of `swatch-sets-1`, `focus.ring` equal to `action.primary` and `selection.bg` equal to `surface.selected`. It never judges family or contrast: row 30 passes a lime signature `#FF8A8A` and a near `text.secondary` `#9A99A3` and expects an `invalid` palette with a named failure, not a throw.
 
 `contrastRatio` takes six hex digits without `#` (`palette-checks-1`); the checks strip it before the call.
 
@@ -157,7 +161,7 @@ The module exports more than the four names above; section 7 lists them.
 | 29 | same | "every check passes on every palette the node can produce" | `COLOR_PALETTE_INPUTS` (section 5.3) and ORIVILO's input; two builds deep-equal |
 | 30 | same | "a failed check is named and hides the palette" | Row 30's four inputs; the expected failures are the ones section 3 printed |
 | 21 | `packages/design-system/src/tokens/color-node-contrast.test.ts` | "every palette the color node can produce passes the contrast contract" | `buildColorPalette` over `COLOR_PALETTE_INPUTS`; each palette as a runtime `Profile` (section 5.4) |
-| 23 | same | "brand stays apart from feedback" | `COLOR_SWATCHES` signature sets judged against E5's list (section 4, way A); the base set's light `feedback.*.fg` for the action and selection checks |
+| 23 | same | "brand stays apart from feedback" | `COLOR_SWATCHES` signature sets judged against E5's list and against the base set's `feedback.*.fg` families in the same mode, light and dark (section 4, way C); the same families for the action and selection checks |
 | 32 | same | "the node's roles and pairs match the contract" | `semantic.json` through the base `TokenSet`, `LOCKED_GROUPS`, `semanticPairs` |
 | 22 | Mutation proof in the PR | Row 21's test with near light `text.secondary` `#9A99A3` | Expected red: `text.secondary` on `surface.canvas`, light, ratio 2.6 under the design system's one-decimal rounding (2.553 under the engine's) |
 | 31 | Mutation proof in the PR | One line per mutant E2, E3, E4 | `color-palette.test.ts` run red, then green |
@@ -165,9 +169,9 @@ The module exports more than the four names above; section 7 lists them.
 
 Determinism is proven by row 29 (two builds deep-equal, `fingerprint` included), by E2 inside every build (reversed `lineup` and `rules`, same fingerprint), and by row 31's E2 mutant. Conflicts are proven by row 20 with ORV-20 row 13's tie: a `conflicted` signature leaves the signature roles open and fills no hex; nothing is picked silently.
 
-### 5.3 The 24 inputs of row 29
+### 5.3 The 18 inputs of row 29
 
-Each input is ORIVILO's facts (`playful` 65, `structured` 80, as in `color-rules.test.ts`) with `expressive`, `warm` and `premium` as below, and `STAND_IN_LINEUP` plus a two-entry crowd where named. `premium` 70 gives `soft`, 40 gives `bright`. A scratch run of `decideColor` over these 24 inputs on this branch gave `status: "resolved"` and exactly the named decisions for each, through the rule named.
+Each input is ORIVILO's facts (`playful` 65, `structured` 80, as in `color-rules.test.ts`) with `expressive`, `warm` and `premium` as below, and `STAND_IN_LINEUP` plus a two-entry crowd where named. `premium` 70 gives `soft`, 40 gives `bright`. The scratch run of section 3 built these 18 inputs with the rules of ADR 0022 and gave `status: "resolved"` and exactly the named decisions for each, through the rule named: 18 distinct combinations.
 
 <!-- prettier-ignore -->
 | Signature | Neutral | `expressive` | `warm` | Crowd added | Signature rule that fires |
@@ -178,14 +182,11 @@ Each input is ORIVILO's facts (`playful` 65, `structured` 80, as in `color-rules
 | cyan | cool | 70 | 20 | none | `color.signature.cyan-cool` |
 | cyan | near | 70 | 40 | none | `color.signature.cyan-cool` |
 | cyan | warm | 70 | 80 | lime: `#C6F432`, `#B5E61D` (ORV-20 row 9) | `color.signature.cyan-warm-fallback` |
-| magenta | cool | 30 | 20 | teal: `#14B8A6`, `#0D9488` | `color.signature.magenta-cool-fallback` |
+| magenta | cool | 30 | 20 | none | `color.signature.magenta-cool` |
 | magenta | near | 30 | 70 | none | `color.signature.magenta-warm` |
 | magenta | warm | 30 | 80 | none | `color.signature.magenta-warm` |
-| teal | cool | 30 | 20 | none | `color.signature.teal-cool` |
-| teal | near | 30 | 40 | none | `color.signature.teal-cool` |
-| teal | warm | 30 | 80 | magenta: `#D946EF`, `#C026D3` | `color.signature.teal-warm-fallback` |
 
-No crowd is in the family of the signature it leads to, so E1 counts 0 entries for each, as for ORIVILO.
+No crowd is in the family of the signature it leads to, so E1 counts 0 entries for each, as for ORIVILO. The magenta, cool row had a teal crowd while teal was a candidate (it sent the signature to `color.signature.magenta-cool-fallback`); the three teal rows left with it. The deep fallbacks of ADR 0022 reach no new palette, as their values are the lime and cyan sets, so ORV-318's rule tests prove them, not this list.
 
 ### 5.4 The runtime profile of row 21
 
@@ -193,7 +194,7 @@ The test turns each palette into a `ProfileSource` and builds a `Profile` over t
 
 - `primitives`: one own primitive per role and mode, each a `$type: "color"` hex, under one ramp name that is not in `primitives.json` (the run used `color.node-palette`).
 - `semantic`: each of the 35 roles with `$value: { light, dark }` referencing those primitives; light `border.card` references the base `{color.transparent}`.
-- `$decisions`: `shape: "rounded"`, `surfaceTreatment: "flat"`, the base set's own shape and ORIVILO's profile decisions; `validate()` returned no error for any of the 24.
+- `$decisions`: `shape: "rounded"`, `surfaceTreatment: "flat"`, the base set's own shape and ORIVILO's profile decisions; `validate()` returned no error for any of the 18.
 - Then `checkContrast([{ id, set: profile.tokens }])` and `unexplainedColours(profile.tokens)`. A failure message names the profile id, mode, pair and ratio (row 21).
 
 ## 6. Impact list
@@ -201,9 +202,9 @@ The test turns each palette into a `ProfileSource` and builds a `Profile` over t
 <!-- prettier-ignore -->
 | Artifact | Change from these notes | Review needed |
 | --- | --- | --- |
-| `packages/intent-engine/src/color-palette.ts` | `COLOR_SWATCHES` takes the section 2 values; the output shapes of section 7 | ORV-314 (the board shows these values and reads the shapes of section 7) |
-| `packages/intent-engine/src/color-fixtures.ts` | New export `COLOR_PALETTE_INPUTS` | Both test files of section 5.2 |
-| Spec row 23, ADR 0017 decision 6 (the bullet on the four signature values), ADR 0021 decision 3 (the same bullet as restated), ORV-20 spec Rules and bounds (the sentence under the color rules on the feedback families) | Each said all four signatures sit outside the feedback families; under `classifyHex` the teal set does not (section 4). Way A: row 23, ADR 0021 decision 3 and the ORV-20 sentence now name E5's list and the teal limit; ADR 0017 is superseded on this point by ADR 0021 and is not rewritten | Done: spec row 23 and `teal-success-limit-1`, ADR 0021 decision 3, and the ORV-20 sentence (its changelog lists it) |
+| `packages/intent-engine/src/color-palette.ts` | `COLOR_SWATCHES` takes the section 2 values, three signature sets since ORV-318; the output shapes of section 7 | ORV-314 (the board shows these values and reads the shapes of section 7) |
+| `packages/intent-engine/src/color-fixtures.ts` | New export `COLOR_PALETTE_INPUTS`, 18 inputs since ORV-318 | Both test files of section 5.2 |
+| Spec row 23, ADR 0017 decision 6 (the bullet on the four signature values), ADR 0021 decision 3 (the same bullet as restated), ORV-20 spec Rules and bounds (the sentence under the color rules on the feedback families) | Each said all four signatures sit outside the feedback families; under `classifyHex` the teal set does not (section 4). Way A: row 23, ADR 0021 decision 3 and the ORV-20 sentence now name E5's list and the teal limit; ADR 0017 is superseded on this point by ADR 0021 and is not rewritten | Done: spec row 23 and `teal-success-limit-1`, ADR 0021 decision 3, and the ORV-20 sentence (its changelog lists it). Then way C (ORV-318): ADR 0022 supersedes ADR 0021 decision 3's last two bullets, and the product task revises row 23 and the ORV-20 sentence |
 | `docs/specs/ORV-125/spec.md` `orivilo-table-1` | The rows "curated, chosen at G2" now have values (section 2); no "differs" row is added, because no brand spec value failed a contract pair | None; the spec points here |
 | `packages/design-system` | Nothing changes; the tests of rows 21, 23 and 32 read it | ORV-14 (E0-5), as the spec's impact list says |
 

@@ -495,3 +495,43 @@ Keep this table in step with the folder when you add an entry.
 | [[K-0409-synthesis-calendar-and-date-picker-benchmark]]                                 | 0.75       | Synthesis: Calendar and Date picker benchmark tables                  |
 | [[K-0412-openrouter-byok-cost-fee-and-fallback]]                                        | 0.75       | BYOK fee 5% (company-reported); usage.cost on BYOK unstated           |
 | [[K-0413-openrouter-anthropic-models-prices-and-endpoints]]                             | 0.75       | 16 live Anthropic ids (own count); prices company-reported            |
+| [[K-0414-radix-colors-values-files-notation-and-mit-notice]]                            | 0.8        | Radix Colors: hex and P3 values in src; may copy under MIT            |
+| [[K-0415-shadcn-ui-color-values-are-tailwind-palette]]                                  | 0.75       | shadcn/ui: Tailwind palette plus oklch themes; MIT, two notices       |
+| [[K-0416-untitled-ui-react-brand-scale-and-licence-scope]]                              | 0.65       | Untitled UI React: own brand scale only; licence scope unsettled      |
+| [[K-0417-material-palette-in-mdc-web-sass]]                                             | 0.75       | Material hue palette in MDC web Sass, hex; may copy under MIT         |
+| [[K-0418-material-3-reference-palette-in-material-web]]                                 | 0.8        | Material 3 reference tones in Material Web; Apache, principles only   |
+| [[K-0419-tailwind-default-palette-oklch]]                                               | 0.8        | Tailwind default palette in theme.css, oklch; may copy under MIT      |
+| [[K-0420-open-color-palette]]                                                           | 0.8        | Open Color: hex in open-color.json; may copy under MIT                |
+| [[K-0421-ibm-carbon-colors-dtcg-tokens]]                                                | 0.8        | IBM Carbon colours as DTCG tokens; Apache, principles only            |
+| [[K-0422-github-primer-base-color-scales]]                                              | 0.8        | Primer base scales in json5, hsl with hex; may copy under MIT         |
+| [[K-0423-adobe-spectrum-color-palette]]                                                 | 0.75       | Spectrum palette made with Leonardo; Apache, principles only          |
+| [[K-0424-material-color-utilities-seed-to-scheme-steps]]                                | 0.8        | MCU 0.4.0 seed to scheme: HCT palettes, role tones moved for contrast |
+| [[K-0425-adobe-leonardo-key-colours-to-contrast-solved-scale]]                          | 0.8        | Leonardo: keys by CAM02 J, 3000 swatches, binary search per ratio     |
+| [[K-0426-radix-custom-palette-tool-blends-nearest-radix-scales]]                        | 0.75       | Radix tool: blends 2 nearest Radix scales to the accent's hue         |
+| [[K-0427-css-color-4-srgb-and-iec-61966-2-1]]                                           | 0.75       | CSS Color 4 sRGB: D65, 0 to 1 in gamut; IEC text paid, not read       |
+| [[K-0428-cielab-and-lch-in-css-color-4-and-iso-cie-11664-4]]                            | 0.75       | CIELAB: CIE text unread, objects only; CSS uses D50, L 0 to 100       |
+| [[K-0429-oklab-and-oklch-in-css-color-4]]                                               | 0.75       | Oklab, OkLCh in CSS Color 4: D65, L 0 to 1, deltaEOK Euclidean        |
+| [[K-0430-css-color-4-gamut-mapping-chroma-reduction-in-oklch]]                          | 0.75       | CSS gamut map keeps OkLCh L and h, cuts C; light arc claim unstated   |
+| [[K-0431-ciecam02-cie-159-withdrawn-text-not-read]]                                     | 0.7        | CIECAM02 is CIE 159:2004, withdrawn 2022; text paid, not read         |
+| [[K-0432-ciecam16-cie-248-text-not-read]]                                               | 0.7        | CIECAM16 is CIE 248:2022, on CAM16, prints, displays; text not read   |
+| [[K-0433-material-hct-is-cam16-hue-and-chroma-with-lstar-tone]]                         | 0.8        | HCT is Google's: CAM16 hue and chroma, CIELAB L tone; not a standard  |
+| [[K-0434-hsluv-saturation-as-share-of-max-chroma]]                                      | 0.75       | HSLuv: author's space on CIELUV LCh; saturation is share of max C     |
+| [[K-0435-apca-is-a-beta-method-wcag-3-contrast-undecided]]                              | 0.75       | APCA: Myndex beta 0.1.9; WCAG 3 draft contrast method undecided       |
+| [[K-0436-schloss-palmer-2011-pair-harmony-rises-with-hue-similarity]]                   | 0.8        | Pair harmony and liking highest at same hue, fall with hue difference |
+| [[K-0437-tan-2018-template-palettes-harmony-forced-choice]]                             | 0.7        | Preprint: monochrome, square beat random; complementary, triad lost   |
+| [[K-0438-lee-2025-hue-pair-pleasantness-across-ten-countries]]                          | 0.7        | Preprint, 10 countries: agreement rho 0.46 on hue gap, 0.84 overall   |
+| [[K-0439-forni-2025-hue-pair-harmony-depends-on-reference-hue]]                         | 0.7        | Preprint: HSL hue pairs; contrast region liked; varies by hue         |
+| [[K-0440-ngammaneewat-2009-thai-observers-lightness-chroma-harmony]]                    | 0.65       | Thai thesis (abstract): lighter, higher chroma pairs more harmonious  |
+| [[K-0441-labrecque-milne-2013-category-colour-norms-281-brands]]                        | 0.65       | Abstract: category colour norms in 281 brands; shares not read        |
+| [[K-0442-bartneck-clark-2015-bank-logo-colours-by-program]]                             | 0.7        | Program method on 20 bank logos; set behind black-first ranking open  |
+| [[K-0443-trehan-kalro-2024-top-500-logos-cool-and-neutral-colours]]                     | 0.65       | Abstract: 500 logos, 42.6% cool, 31% neutral; by category unread      |
+| [[K-0444-chula-2007-thai-bank-logos-mostly-two-colours]]                                | 0.6        | Thai thesis (abstract): 21 bank logos, most use two colours           |
+| [[K-0445-no-thai-or-southeast-asian-hue-data-by-category-found]]                        | 0.5        | Lead: no Thai or Southeast Asian hue shares by category read          |
+| [[K-0446-labrecque-milne-2012-hue-to-personality-mappings-not-read]]                    | 0.5        | Lead: Labrecque and Milne abstract only; mappings, sizes unread       |
+| [[K-0447-kawamata-moriguchi-2024-logo-saturation-raises-brand-energy]]                  | 0.75       | High logo saturation raised brand energy, attitude (fictitious)       |
+| [[K-0448-celhay-luffarelli-2024-background-shifts-logo-hue-meaning]]                    | 0.55       | Abstract: black ground strengthens a logo hue's negative meanings     |
+| [[K-0449-tang-chen-2024-furniture-brand-iconic-colour-hue-meaning]]                     | 0.7        | One furniture brand, Chinese subjects: hue, saturation, value matter  |
+| [[K-0450-liu-2025-tea-packaging-colour-harmony-and-purchase-intent]]                    | 0.75       | Tea packs, China, 490: monochrome, analogous up; contrast down        |
+| [[K-0451-chula-2006-thai-packaging-colour-type-and-ruggedness]]                         | 0.65       | Thai thesis (abstract): packaging colour type moved only ruggedness   |
+| [[K-0452-chula-2008-corporate-colour-and-corporate-image]]                              | 0.6        | Thai thesis (abstract): image varies with lightness, chroma, hue      |
+| [[K-0453-kasetsart-2022-thai-property-logo-elements-and-personality]]                   | 0.6        | Thai paper (abstract): 486 rate property logos; colour result unread  |
