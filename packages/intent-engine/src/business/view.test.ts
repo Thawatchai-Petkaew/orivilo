@@ -16,11 +16,13 @@ import {
   type FoundationResult,
   type MarkRef,
 } from "./foundation-marks";
-import { storedEntrySchema, type StoredEntry } from "./foundation";
+import { newestByNode, storedEntrySchema, type StoredEntry } from "./foundation";
 import { AI_MODELS } from "../openrouter";
 import { STAND_IN_LINEUP } from "../color-fixtures";
+import { COLOR_KNOWLEDGE_IDS } from "../color-knowledge";
+import { PALETTE_CHECK_IDS, PALETTE_ROLES } from "../color-palette";
 import type { Lineup } from "../color-audit";
-import { typographyOf } from "./expression";
+import { colorOf, typographyOf } from "./expression";
 import { expressionLines, foundationLines, toBusinessView, type SavedBusiness } from "./view";
 import type { PositioningDraft, StoredChoice, StoredDraft } from "./positioning";
 
@@ -1129,6 +1131,91 @@ describe("foundation in the view", () => {
       );
     });
 
+    // ORV-320 rows 12, 14 and 16 (the data half): the palette and the thin-lineup fact on the node.
+    it("carries the palette: 35 roles, the seven checks, no failed check, and the gate shut", () => {
+      const node = colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP()])));
+      const expected = colorOf(newestByNode([GIVEN_ENTRY, LINEUP()]));
+      expect(Object.keys(node.roles)).toHaveLength(35);
+      expect(node.roles).toEqual(expected.roles);
+      expect(node.checks.map((check) => check.id)).toEqual([
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5",
+        "E7",
+        "E8",
+      ]);
+      expect(node.checks).toEqual(expected.checks);
+      expect(node.failedChecks).toEqual([]);
+      expect(node.gated).toBe(false);
+    });
+
+    it("with no lineup the signature roles are absent and the neutral and canvas roles show", () => {
+      const node = colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY])));
+      expect(Object.keys(node.roles)).toEqual(PALETTE_ROLES.slice(15));
+      expect(node.checks.filter((c) => c.result === "not-run").map((c) => c.id)).toEqual([
+        "E1",
+        "E5",
+      ]);
+      expect(node.lineupThin).toBeNull();
+    });
+
+    it("holds no role and no check while the colour is blocked, and with no personality given", () => {
+      for (const node of [
+        colorNode(toBusinessView(project_("open", [LINEUP()]))),
+        colorNode(toBusinessView(project_("agreed", [SKIP_ENTRY, LINEUP()]))),
+        colorNode(toBusinessView(project_("agreed", []))),
+      ]) {
+        expect(node.roles).toEqual({});
+        expect(node.gated).toBe(false);
+        expect(node.failedChecks).toEqual([]);
+      }
+      expect(colorNode(toBusinessView(project_("open", [LINEUP()]))).checks).toEqual([]);
+    });
+
+    it("says a lineup of one or two is thin, with its count, and still decides and shows the palette", () => {
+      for (const count of [1, 2]) {
+        const lineup = STAND_IN_LINEUP.slice(0, count);
+        const node = colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP(lineup)])));
+        expect(node.lineupThin, `${count}`).toEqual({ count });
+        expect(node.decisions?.signature?.value, `${count}`).toBe("lime");
+        expect(Object.keys(node.roles), `${count}`).toHaveLength(35);
+        expect(node.needsPersonality, `${count}`).toBe(false);
+      }
+      // Shown in every result, the blocked one too, as the lineup is.
+      const blocked = colorNode(
+        toBusinessView(project_("open", [LINEUP(STAND_IN_LINEUP.slice(0, 2))])),
+      );
+      expect(blocked.lineupThin).toEqual({ count: 2 });
+    });
+
+    it("says nothing of a lineup of three or more, or of none", () => {
+      for (const lineup of [STAND_IN_LINEUP.slice(0, 3), STAND_IN_LINEUP]) {
+        const node = colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP(lineup)])));
+        expect(node.lineupThin, `${lineup.length}`).toBeNull();
+      }
+      expect(colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY]))).lineupThin).toBeNull();
+    });
+
+    it("reads the size of a thin lineup from the one engine constant", async () => {
+      vi.resetModules();
+      vi.doMock("./expression", async (importOriginal) => ({
+        ...(await importOriginal<typeof import("./expression")>()),
+        LINEUP_THIN_BELOW: 5,
+      }));
+      try {
+        const { toBusinessView: build } = await import("./view");
+        const node = colorNode(
+          build(project_("agreed", [GIVEN_ENTRY, LINEUP(STAND_IN_LINEUP.slice(0, 4))])),
+        );
+        expect(node.lineupThin).toEqual({ count: 4 });
+      } finally {
+        vi.doUnmock("./expression");
+        vi.resetModules();
+      }
+    });
+
     it("its JSON holds keys, rule ids and the person's names and colours, no catalog text", () => {
       const view = toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP()]));
       const json = JSON.stringify(colorNode(view));
@@ -1989,7 +2076,18 @@ describe("foundation in the view", () => {
         "appIcon",
         "logoType",
       ]);
-      const rest = strings.filter((s) => !closed.has(s));
+      // The palette (ORV-320): curated values, the corpus ids of each trace, and the checks' ids and results.
+      const palette = new Set<string>([
+        ...COLOR_KNOWLEDGE_IDS,
+        ...PALETTE_CHECK_IDS,
+        "pass",
+        "fail",
+        "not-run",
+        "transparent",
+      ]);
+      const rest = strings.filter(
+        (s) => !closed.has(s) && !palette.has(s) && !/^#[0-9A-F]{6}$/.test(s),
+      );
       expect(rest).toEqual(["อบอุ่น เป็นกันเอง จริงใจ"]);
     });
 
