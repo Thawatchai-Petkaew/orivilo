@@ -1,0 +1,236 @@
+---
+issue: ORV-317 (https://tpetkaew.atlassian.net/browse/ORV-317)
+lane: M (a normal story; example pages with stories, no shared component API, token, recipe or profile change)
+mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode")
+version: 1
+---
+
+# ORV-317: knowledge pages in Storybook, the palette page first
+
+## Goal
+
+Three example pages in the public Storybook let a person read what the Intent Engine knows and how it decides, straight from the engine's code. Page 1, the palette page, is specified here in full and is built now, in one PR: every palette the colour node can produce, each role in light and dark, the contract pairs with their measured ratios, each check with its result, the reason behind each value, ORIVILO's own palette, and one worked case of a failed check. Page 2 (the knowledge entries) and page 3 (the node map) are later PRs of this card; this spec gives their rows, their data sources and what each waits on.
+
+## Why
+
+On 2026-12-01 the owner approved this card; his words, what he approved, the open question about public pages with its default, and the bounds that hold are recorded in ORV-317 comment 10886. G2 Plan passes under his POC delegation (ADR 0012 decision 4).
+
+ORV-125 made the colour node's palette, its trace and its seven checks real code (`buildColorPalette` in `packages/intent-engine/src/color-palette.ts`, merged into `develop` in d5c4743), but nothing shows them: the board's Colour view still reads `decideColor` (ORV-125 Out of scope), and ORV-314 brings the palette to the board later. A page that draws every palette from the engine at build or render time lets the owner and a reviewer see, in one place, what the node produces and why, and it goes stale the moment someone types a value into it, because a test fails (`palette-page-data-1`).
+
+The owner said the POC cares that the system works per concept, and that screen flow and the final look come later (2026-10-26). He also rejects plain compositions in demos, so the page must still read clearly at first look (row 1).
+
+This spec is not a guard on a tool call, so the guard frame does not apply.
+
+## Story
+
+As the owner or a reviewer of ORIVILO, I want to open one Storybook page and read every palette the colour node can produce, with each value's reason and each check's result, so that I can judge whether the node works per its concept without reading the code.
+
+## What is real and what is not
+
+- **Real:** every value, ratio, check result, count and reason on page 1 is computed from the engine's exports when the page is built or rendered (`palette-page-data-1`). The checks and the contrast arithmetic are ORV-125's tested code.
+- **Rule-based, not AI:** no model is called. The node's output says `method: "rule-based"`.
+- **Curated, not generated:** every hex comes from the engine's curated swatch table (ORV-125 `swatch-sets-1`, ADR 0007).
+- **Stand-in:** ORIVILO's competitor lineup is ORV-20's stand-in fixture (`STAND_IN_LINEUP`), not read from real brands, and the thresholds are hypotheses tested on one brand (ORV-125 Why).
+- **Demonstration:** the failed-check case on page 1 runs a test rule the product never uses (`palette-page-demo-1`).
+- **Not a recommendation:** nothing on any page is a colour recommendation for a customer (`palette-page-honest-1`).
+
+## Acceptance criteria
+
+Rows 1 to 15 are page 1, built now in one PR. Rows 16 to 19 are page 2 and rows 20 to 22 are page 3, each a later PR of this card (sections "Page 2" and "Page 3" below). Files page 1 adds, by default (open question 6): `packages/design-system/src/examples/knowledge-palettes.tsx` (the view), `knowledge-palettes.data.ts` (the inputs of `palette-page-inputs-1`), `knowledge-palettes.stories.tsx` (title `Examples/Knowledge: Colour palettes`), `knowledge-palettes.test.ts`, and keys in `src/i18n/messages/th.ts` and `en.ts` under one group, `knowledgePalettes`. Every story renders under the Storybook toolbar's mode and profile; story plays follow `palette-page-timing-1`.
+
+<!-- prettier-ignore -->
+| # | Given | When | User sees | Data effect | Check |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Page 1 stories `Default` (English) and `InThai`, light and dark stage | A person opens the page | The title "Colour palettes of the colour node" / "ชุดสีของโหนดสี", the note and limits of row 2, the palette choice of row 3 with ORIVILO's palette chosen first, and, without opening anything, that palette's status, its three decisions in words and every role with its light and dark value side by side. The pairs (row 6), the checks (row 7) and the reasons (row 8) are visible or one choice away; the demonstration (row 9) sits apart from the palettes and reads as a demonstration. The page reads clearly at first look: a person can say which palette they are looking at and whether it passed, without scrolling a long undifferentiated list | None | Judged by eye in the qa walk on `default-en-light.png`, `default-en-dark.png`, `default-th-light.png`, `narrow-th-360.png` and `failed-demo-en-light.png`, taken on the build |
+| 2 | Page 1 stories `Default` and `InThai` | Rendering | Near the title, the note: "Curated colour sets chosen by fixed rules. No AI made these values. Every value on this page is computed by the colour node's code, not typed in. None of them is a colour recommendation for any brand." / "ชุดสีที่คัดไว้ล่วงหน้า เลือกด้วยกฎตายตัว ไม่มี AI สร้างค่าเหล่านี้ ทุกค่าบนหน้านี้คำนวณด้วยโค้ดของโหนดสี ไม่ได้พิมพ์ใส่ และไม่มีค่าใดเป็นคำแนะนำสีสำหรับแบรนด์ใด". Then the limits: "Known limits: there are only {count} signature colours ({names}). The {teal} signature shares a hue band with the success colour and is kept apart from it by hue distance alone. The thresholds are hypotheses, tested on one brand." / "ข้อจำกัดที่รู้อยู่: สีประจำแบรนด์มีเพียง {count} สี ({names}) สีประจำแบรนด์{teal}อยู่ในช่วงเฉดเดียวกับสีของความสำเร็จ และแยกจากกันด้วยระยะห่างของเฉดเท่านั้น เกณฑ์ทั้งหมดยังเป็นสมมติฐานที่ทดสอบกับแบรนด์เดียว" | `{count}` is the length of `COLOR_DECISIONS.signature`; `{names}` are its values in order through the existing words `business.color.family.*`; `{teal}` is `business.color.family.teal`. The limits are ORV-125's `teal-success-limit-1` and its Why, in plain words (`palette-page-honest-1`) | `Default` play; `InThai` play |
+| 3 | Page 1 story `ChoosePalette` | A person moves to the palette choice with the keyboard and picks another signature | The choice offers the signature colours, the greys and the background under the existing labels "Signature colour family" / "กลุ่มสีประจำแบรนด์", "Greys" / "สีเทา", "Background" / "พื้นหลัง" (`business.field.*`), with the existing value words: "Lime", "Cyan", "Magenta", "Teal" / "เขียวมะนาว", "ฟ้าอมเขียว", "บานเย็น", "เขียวอมฟ้า"; "Cool greys", "Near neutral greys", "Warm greys" / "เทาโทนเย็น", "เทากลาง", "เทาโทนอุ่น"; "Soft off-white, with white cards on it", "Bright white" / "ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน", "ขาวสว่าง". ORIVILO's palette is offered as its own choice, "ORIVILO, worked example" / "ORIVILO ตัวอย่างการทำงาน". After the pick, every part of the page that shows a palette shows the picked one. Every choice is reached with Tab and the arrow keys and shows the focus line of DESIGN.md section 7 | The shown palette is the build of the input of `palette-page-inputs-1` whose decision values, read from its result, equal the picks | `ChoosePalette` play: one pick, then the shown status and one role's hex equal the engine's for that input |
+| 4 | Page 1 story `Default` (ORIVILO chosen) | Rendering | Beside ORIVILO's palette: "ORIVILO, worked example. Its competitor colours are stand-ins, not read from real brands. The node's signature for ORIVILO differs from ORIVILO's brand spec, and the owner has this open." / "ORIVILO ตัวอย่างการทำงาน สีของคู่แข่งเป็นค่าสมมติ ไม่ได้อ่านจากแบรนด์จริง สีประจำแบรนด์ที่โหนดให้ ORIVILO ต่างจากสเปกแบรนด์ของ ORIVILO และเจ้าของยังเปิดเรื่องนี้ไว้" | Built from the ORIVILO input of `palette-page-inputs-1`; the difference is ORV-125 open question 1 (D1) and `orivilo-table-1` | `Default` play |
+| 5 | Page 1 story `Default` | Rendering | Every role of the chosen palette in the order of `PALETTE_ROLES`, each with its path as text (`brand.signature`), its light value as text and a swatch, and its dark value as text and a swatch. Each swatch's accessible name is "{role}, light: {hex}" / "{role} โหมดสว่าง: {hex}" or "{role}, dark: {hex}" / "{role} โหมดมืด: {hex}". The value `transparent` shows the words "No fill (transparent)" / "ไม่มีสี (โปร่งใส)" and no swatch fill. Under "Left at the contract value" / "ใช้ค่าตามสัญญาเดิม", each key of `contractRoles` with its knowledge id | Swatches follow `palette-page-swatch-1`; values follow `palette-page-data-1` | `Default` play: the role rows count `PALETTE_ROLES.length`; the first and last role's two hex texts equal the engine's; two swatches' computed backgrounds equal their hex |
+| 6 | Page 1 story `Pairs` (ORIVILO chosen) | The person opens the pairs | Every pair of `PALETTE_PAIRS` with its foreground and background paths as text, "Floor {floor} to 1" / "เกณฑ์ {floor} ต่อ 1", and for light and dark "{ratio} to 1" / "{ratio} ต่อ 1" with "Passes" / "ผ่าน" or "Fails" / "ไม่ผ่าน" in words | Ratios follow `palette-page-data-1`; a pass or fail is a word, never a colour alone | `Pairs` play: the pair rows count `PALETTE_PAIRS.length`; the light ratio text of `text.secondary` on `surface.canvas` equals the engine's (W5) |
+| 7 | Page 1 story `Checks` (ORIVILO chosen) | The person opens the checks | The checks in the order of `PALETTE_CHECK_IDS`, each with its id, its name and its count line from `check-copy-1`, its result in words: "Passes" / "ผ่าน", "Fails" / "ไม่ผ่าน" or "Not run" / "ไม่ได้ตรวจ", and its failures, or "No failures" / "ไม่มีรายการที่ไม่ผ่าน". Above them the palette's status: "Shown: every check passed" / "แสดง: ผ่านการตรวจทุกข้อ" for `resolved` | Each check's result, `judged` and failures are the entry of `checks` with its id (ORV-125 `palette-checks-1`, tech.md section 7.1) | `Checks` play: seven rows in order, each result word and count equal the engine's (W4) |
+| 8 | Page 1 story `Reasons` (ORIVILO chosen) | The person opens the reason of `action.primary` | "Decided by" / "มาจากการตัดสินใจ" with the decision words, "Rules" / "กฎ" with each rule id, and "Because" / "เหตุผล" with each knowledge id and its statement in the page's language, `color.action-is-functional` among them. The three decisions show their own rule and knowledge ids the same way | Ids are the role's `decisions`, `rules` and `because`; each statement is the `COLOR_KNOWLEDGE` entry with that id, `statement.th` or `statement.en` | `Reasons` play: one role, its ids and one statement equal the engine's |
+| 9 | Page 1 story `FailedCheck` | Rendering | Apart from the palettes, under "Demonstration: a palette that fails a check" / "ตัวอย่างสาธิต: ชุดสีที่ไม่ผ่านการตรวจ" and the badge "Demonstration" / "ตัวอย่างสาธิต": "This input adds a test rule that forces the signature to {family} while {count} competitor colours are {family}. The node hides the palette and names the check that failed." / "ข้อมูลนี้เพิ่มกฎทดสอบที่บังคับสีประจำแบรนด์เป็น{family} ขณะที่สีคู่แข่ง {count} สีอยู่ในกลุ่ม{family} โหนดจึงซ่อนชุดสีและบอกการตรวจที่ไม่ผ่าน". Then the status "Not shown: a check failed" / "ไม่แสดง: มีการตรวจที่ไม่ผ่าน", the failed check's id and name from `check-copy-1`, and its failure: "{family}: {count} competitor colours in the signature family" / "{family}: สีคู่แข่ง {count} สีอยู่ในกลุ่มสีประจำแบรนด์". No role value, no swatch and no hex anywhere in the section | `palette-page-demo-1`. `{family}` and `{count}` are the failure's `family` (through `business.color.family.*`) and `entries` | `FailedCheck` play: zero swatches and no `#` followed by six hex digits in the section's text; the failed check id equals `failedChecks` |
+| 10 | Page 1 stories `Dark`, `Narrow` (Thai, 360 px wide) and every story above | Rendering, and Tab through the page | The page's own text, lines and grounds take the stage's mode and the toolbar's profile; the swatches keep the engine's values under either. At 360 px in Thai nothing clips and the page does not scroll sideways; a wide part (the roles or the pairs) may scroll inside its own box. Every control is reached by Tab in reading order | The a11y addon reports zero violations on each story | `Dark` play: one swatch's computed background is the same as on the light stage; `Narrow` play: `expectNoGlyphClip` on a Thai line and no horizontal page overflow |
+| 11 | The view, rendered without a screen for each input of `palette-page-inputs-1` | `pnpm --filter @orivilo/design-system test` | Not a screen | For each input, the rendered text holds every role's light and dark value, every pair's two ratios and every check's result word and count exactly as the engine gives them (`palette-page-data-1`); the demonstration's text holds no hex. For ORV-125 row 30's E7 input (built in this test only, which may pass `swatches`), the engine's `contrastRatio` on the failing pair equals that failure's `ratio`, so the page's ratios come from the function E7 and E8 use | `knowledge-palettes.test.ts` › "the page shows what the engine builds for every palette" |
+| 12 | The view, the data module and the `knowledgePalettes` locale keys | `pnpm --filter @orivilo/design-system test` | Not a screen | The guard of `palette-page-data-1` fails on each form it names, and passes on the page as built. Before handoff the builder runs it on one failing sample of each form and records one `verified` row per form (testing rules, L-0024) | `knowledge-palettes.test.ts` › "no value is typed into the page (hex, rgb or hsl, decimal, engine count, digit in copy, swatches override, COLOR_SWATCHES import)" |
+| 13 | The locale catalog | check-i18n, the copy check and the unit tests run | Not a screen | The keys of rows 1 to 10 sit under `knowledgePalettes` in `th.ts` and `en.ts` with the same keys and placeholders; existing keys are reused where rows 2, 3 and 9 name them and are not changed. No middot, no em dash, and no digit in any `knowledgePalettes` string | `tests/check-i18n.test.ts`; `tests/check-copy.test.ts`; row 12's guard |
+| 14 | The PR head against `develop` | Reading the diff | Not a screen | No change under `packages/design-system/src/components/`, `src/tokens/`, `src/recipes/`, `src/profiles/`, `packages/design-system/catalog/` or `apps/web/`; `color-view.tsx` is unchanged (`palette-page-view-1`). Under `packages/intent-engine/` the only change is the one line of open question 1 in `src/index.ts`. `pnpm contrast` output is unchanged from `develop` | `git diff --stat origin/develop...HEAD -- packages/design-system/src/components packages/design-system/src/tokens packages/design-system/src/recipes packages/design-system/src/profiles packages/design-system/catalog apps/web packages/design-system/src/examples/color-view.tsx` prints nothing; `git diff origin/develop...HEAD -- packages/intent-engine` shows one added line |
+| 15 | The PR head | Quality gate | Not a screen | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm contrast` and `pnpm build` pass, and the stories pass on CI within `palette-page-timing-1` | Gate output; `gh pr checks` |
+| 16 | Page 2 story (later PR) | A person opens the knowledge page | Each knowledge entry that exists in code (`knowledge-page-source-1`), in its array order: its id, kind, severity and status; its statement, do and avoid lines in the page's language; its confidence with its basis; its sources with kind, title, retrieval date, license and the https URL as a link. Label copy is written in that PR's spec version, Thai and English | None | Page 2 plays, named in that version |
+| 17 | Page 2 story (later PR) | The person reads one entry | Where the entry is used: the ids of the colour rules whose `because` cites it, and the palette roles whose `because` holds it, each linking to page 1 | None; computed from `COLOR_RULES` and `buildColorPalette` at render | Page 2 play |
+| 18 | A research entry (a K id markdown file under `docs/knowledge`) | Page 2 is built | Not a screen | The entry reaches page 2 only by `knowledge-page-source-1`; page 2 never reads a markdown file | Page 2 unit test, named in that version |
+| 19 | Page 1 and page 2 both merged (later PR) | The person activates a knowledge id on page 1 | Page 2 opens at that entry | None | Page 2 play |
+| 20 | Page 3 story (later PR) | A person opens the node map | The nodes and their `requires` links that exist in code (`node-map-source-1`), each node with its id as text and its number where the code gives one; a node with a view in the product says so in words. No node the code does not hold is drawn | None | Page 3 plays, named in that version |
+| 21 | Page 3 story (later PR) | The person moves to the colour node | Its rule ids and knowledge ids, and a link to page 1 | None; read from `COLOR_RULES` and `COLOR_KNOWLEDGE` | Page 3 play |
+| 22 | Page 3 (later PR) | ORV-126's graph code lands | Not a screen | Page 3 reads the graph from that code in place of the lists of `node-map-source-1`, in a new version of this spec | Spec version bump |
+
+## Rows that render nothing
+
+- Rows: 11-15, 18, 22
+
+## Rules and bounds
+
+### Every value from the engine (`palette-page-data-1`)
+
+What page 1 shows, and the one source of each:
+
+- Role values in light and dark: `buildColorPalette(input).roles`, in the order of `PALETTE_ROLES`.
+- Kept paths and their knowledge id: `contractRoles` of the same result.
+- Decision values, their rule ids and knowledge ids: `evaluation.decisions` of the same result.
+- Status and failed checks: `status` and `failedChecks`.
+- Each check's id, result, `judged` count and failures: `checks`, in the order of `PALETTE_CHECK_IDS`.
+- The pairs, with fg, bg and floor: `PALETTE_PAIRS`.
+- Each pair's ratio in light and dark: the engine's `contrastRatio` on the two hexes of `roles` without the `#`, shown as it returns them, in thousandths, never rounded further (open question 1).
+- Knowledge statements: the `COLOR_KNOWLEDGE` entry with the id.
+- Value words and counts in copy: the values and lengths of `COLOR_DECISIONS` and of the lists above, through placeholders and the existing `business.color.*` words.
+
+The only literals the page holds are the inputs of `palette-page-inputs-1`, in the data module. The page passes no `swatches` to `buildColorPalette` and does not import `COLOR_SWATCHES`, so neither the non-hex override route nor the mutable export of ORV-314 comment 10884 (F1, F2, F5) can reach it.
+
+The guard of row 12 reads the view module, the data module outside the two input constants of `palette-page-inputs-1`, and the strings of the `knowledgePalettes` keys, and fails on each of these forms: a colour literal (`#` with 3, 4, 6 or 8 hex digits, `rgb(`, `hsl(`); a decimal number literal; an integer literal equal to a count the test reads from the engine (the lengths of `COLOR_PALETTE_INPUTS`, `PALETTE_ROLES`, `PALETTE_PAIRS` and `PALETTE_CHECK_IDS`, the number of pairs at each floor, and the `judged` of E3, E7 and E8 on the ORIVILO build); a digit in a `knowledgePalettes` string; a `swatches` key in a `buildColorPalette` call; an import of `COLOR_SWATCHES`.
+
+### The inputs page 1 builds (`palette-page-inputs-1`)
+
+- The 24 inputs of `COLOR_PALETTE_INPUTS` (engine, `color-fixtures.ts`). Each is told apart by the `signature`, `neutral` and `canvas` values read from its own result, never by its index.
+- ORIVILO: the facts of ORV-20's worked example as the engine's tests hold them (`color-palette.test.ts` line 20: `playful` 65, `expressive` 70, `structured` 80, `warm` 70, `premium` 65; `industry` null, `audiences` and `avoid` empty) with `STAND_IN_LINEUP` imported from the engine. Held in the data module as one named constant (open question 2).
+- The demonstration: the input of `palette-page-demo-1`, one named constant in the data module.
+
+### The failed-check demonstration (`palette-page-demo-1`)
+
+- The input is ORV-125 row 30's E1 input: the ORIVILO input above with `rules` set to `COLOR_RULES` plus the test rule `color.signature.fixture-lime` (topic `color`, priority 90, when `expressive` at least 55, then signature `lime`, because `color.audit-the-category`), and `STAND_IN_LINEUP` plus `stand-in-h` `#C6F432` and `stand-in-i` `#B5E61D`. Of row 30's four inputs it is the only one that passes no `swatches`, so it is the one the page may use.
+- The engine really fails it: ORV-125 row 30 and its test "a failed check is named and hides the palette" prove the result is `invalid`, with E1 the only failed check and `roles` empty (`palette-status-1`). The page shows what that result holds and nothing it does not.
+- The section is labelled as a demonstration and names the test rule as a test rule (row 9).
+
+### Swatches are data (`palette-page-swatch-1`)
+
+- A swatch is an element whose inline `style` background is the engine's hex, with `role="img"` and an accessible name from the locale, beside visible text that gives its role path and hex. This is how `packages/design-system/src/foundations/profiles.stories.tsx` (lines 126 to 136) and `packages/design-system/src/examples/orivilo-canvas.tsx` (lines 1976, 2293 and 2659) draw data colours today.
+- The value never goes into a class string: the lint rule `orivilo/no-raw-style-classes` (`packages/design-system/eslint/no-raw-style-classes.mjs`) judges class strings and fails `bg-[...]`. A swatch is not a token pair, so `pnpm contrast` does not judge it and the page adds nothing to `src/recipes/pairs.ts`.
+- The page's own text, lines and grounds use semantic tokens only. Page text never sits on a swatch. A pair sample (the foreground drawn on the background, hidden from assistive technology) may, because it is the pair itself and its ratio is printed beside it in page text.
+- A swatch carries no meaning by colour alone; its role and hex are always text beside it. A near-white or near-black swatch is still seen as a shape against the page in both stage modes (the designer picks the edge token).
+
+### Honest labels (`palette-page-honest-1`)
+
+Page 1 says, in the copy of the rows named here: that the sets are curated and chosen by rules, not AI, and computed by code (row 2); the known limits of ORV-125 (row 2); that ORIVILO's lineup is a stand-in and its signature differs from its brand spec (row 4); that the failed case is a demonstration with a test rule (row 9). No palette carries a word such as recommended, best, or a score or rating, and ORIVILO's palette is not shown as chosen for a customer.
+
+### The existing Colour view (`palette-page-view-1`)
+
+`packages/design-system/src/examples/color-view.tsx` is left beside the new page, unchanged. It is the board's Colour node view (ORV-298): it renders a `FoundationNode` built from `decideColor`, holds the lineup editor, and shows the person's own names and hexes as text, never as a drawn colour. Page 1 is a reference page over `buildColorPalette` with fixed inputs. Extending the view would mix a person's project with curated demonstrations; replacing it would remove the board's node view. ORV-314 is where that view starts to read the palette.
+
+### Story timing (`palette-page-timing-1`)
+
+- Plays run about 4 to 5 times slower on CI than on the owner's Mac, and a story whose play takes over about 7.5 s alone is refused in review.
+- No play walks all 24 palettes or makes more than one palette pick; row 11's unit test covers every input.
+- A play asserts on a few named elements (one role, one pair, the check rows), never a loop over every role, pair and swatch of a palette.
+- No story mounts more than one palette's detail at a time.
+
+### Check copy (`check-copy-1`)
+
+The name and the count line of each check, for rows 7 and 9. `{count}` is the check's `judged`.
+
+<!-- prettier-ignore -->
+| Id | Name | Count line |
+| --- | --- | --- |
+| E1 | "The signature family is not crowded" / "กลุ่มสีประจำแบรนด์ไม่แออัด" | "Competitor colours in the signature family: {count}" / "สีคู่แข่งในกลุ่มสีประจำแบรนด์: {count} สี" |
+| E2 | "The same input in another order gives the same palette" / "ข้อมูลเดิมสลับลำดับแล้วได้ชุดสีเดิม" | "Rebuilds in reverse order: {count}" / "สร้างซ้ำแบบสลับลำดับ: {count} ครั้ง" |
+| E3 | "Every decision and role has a rule and a reason" / "ทุกการตัดสินใจและทุกบทบาทมีกฎและเหตุผล" | "Decisions and roles checked: {count}" / "การตัดสินใจและบทบาทที่ตรวจ: {count} รายการ" |
+| E4 | "An open decision fills no role" / "การตัดสินใจที่ยังเปิดอยู่ไม่เติมค่าให้บทบาทใด" | "Open decisions: {count}" / "การตัดสินใจที่ยังเปิดอยู่: {count} รายการ" |
+| E5 | "The signature is in no feedback colour family" / "สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งสถานะ" | "Modes checked: {count}" / "โหมดที่ตรวจ: {count} โหมด" |
+| E7 | "Text pairs clear their floor in light and dark" / "คู่สีตัวอักษรผ่านเกณฑ์ทั้งโหมดสว่างและโหมดมืด" | "Pair checks across both modes: {count}" / "จำนวนครั้งที่ตรวจคู่สี รวมสองโหมด: {count} ครั้ง" |
+| E8 | "Graphic and control pairs clear their floor in light and dark" / "คู่สีของกราฟิกและตัวควบคุมผ่านเกณฑ์ทั้งโหมดสว่างและโหมดมืด" | "Pair checks across both modes: {count}" / "จำนวนครั้งที่ตรวจคู่สี รวมสองโหมด: {count} ครั้ง" |
+
+### Design-system rules that hold
+
+Every string comes from the locale catalog in Thai and English (`tests/check-i18n.test.ts` fails the build on a Thai character outside the catalog, a key the locales do not share or placeholders that differ; `tests/check-copy.test.ts` fails it on a middot or an em dash). The page composes catalog components (choices, tabs or collapsibles, table, badge, section header); the designer picks them from `packages/design-system/catalog/`. If page 1 seems to need a new shared component, it is not added here (open question 3). Layout, sizes and visual treatment are the designer's; this spec fixes only what must be visible together (row 1).
+
+## Page 2: the knowledge entries (later PR)
+
+Rows 16 to 19.
+
+### Where page 2 reads (`knowledge-page-source-1`)
+
+- **In code today:** the engine's product knowledge entries are `COLOR_KNOWLEDGE` in `packages/intent-engine/src/color-knowledge.ts`, in the shape of `knowledgeEntrySchema` (`packages/intent-engine/src/knowledge.ts`, ADR 0005), with `COLOR_KNOWLEDGE_IDS`. It is the only array of entries in the engine. `STARTER_KNOWLEDGE_IDS` (`directions.ts`) names one id whose entry is not in code; page 2 shows entries, not ids without an entry.
+- **Research entries:** the K id files under `docs/knowledge/` are markdown for the team (its README: process knowledge, not the product corpus). A research finding reaches page 2 only when an engine module holds it as an entry in the ADR 0005 shape, with the K file among its sources. ORV-315 is researching the colour knowledge base now and is where such entries are written. Page 2 reads no markdown at build or render time.
+- **Not shown:** `freshness` (it reads today's date, so the page would change by itself).
+
+**Waits on:** ORV-315's entries in code, so the page shows more than the colour node's own entries. It can be built on `COLOR_KNOWLEDGE` alone at any time; the default is to build it after ORV-315 lands (open question 5).
+
+## Page 3: the node map (later PR)
+
+Rows 20 to 22.
+
+### Where page 3 reads (`node-map-source-1`)
+
+- **In code today:** the business nodes and their links, `BUSINESS_NODES` and `BUSINESS_EDGES` (`packages/intent-engine/src/business/place.ts`); the roots and the foundation nodes, `ROOT_IDS`, `FOUNDATION_NODES`, `FOUNDATION_REQUIRES` and `FOUNDATION_EDGES`, with the method's node numbers in `MARK_NUMBERS` (`packages/intent-engine/src/business/foundation-marks.ts`). The design system's board layout is `boardGraphOf` and `BUSINESS_POSITIONS` (`packages/design-system/src/examples/business-graph.ts`).
+- **Not in code:** the whole node graph of the method. `place.ts` says ORV-126 owns the ids and the `requires` links and that its graph code is not built, so the lists above are fixed until it is. Page 3 draws only what these exports hold.
+
+**Waits on:** ORV-126's graph code (row 22). Default: page 3 is built after it lands (open question 5).
+
+## Out of scope
+
+- The board: `buildColorPalette` on the Colour node and the Colour view (ORV-314).
+- ORV-314's follow-ups, F1, F2 and F5 among them; page 1 only stays clear of them (`palette-page-data-1`).
+- Any change to the engine's behaviour, swatches, rules, thresholds, checks or knowledge text; any change to the brand spec or brand book (ORV-125 D1).
+- A new shared component, token, recipe, profile or contrast pair; `apps/web`.
+- Generating or editing a palette on the page; a palette for a customer's brand.
+- Reading `docs/knowledge` markdown into a page.
+
+## Open questions with defaults
+
+1. **The ratio of a passing pair.** The envelope asks for every value from a `buildColorPalette` call, but its result carries a ratio only inside a failure; the engine's `contrastRatio` is not exported from its index. Default: `packages/intent-engine/src/index.ts` adds one line, `export { contrastRatio } from "./measures/page";`, and the page applies it to the hexes `buildColorPalette` returns, the same function and inputs E7 and E8 use (row 11 proves it). Not chosen: putting every judged pair's ratio into the checks' output, which changes the shapes ORV-314 reads (tech.md section 7). The diff then touches `packages/intent-engine`, so security is dispatched on the PR (`.claude/rules/security.md`).
+2. **Where ORIVILO's input lives.** The engine exports no ORIVILO input; its tests hold one each. Default: the page's data module holds it (`palette-page-inputs-1`). Moving it into `color-fixtures.ts` beside `STAND_IN_LINEUP` is a later engine change.
+3. **A new shared component.** Default: compose from the catalog; a swatch is an element of the example (`palette-page-swatch-1`), not a shared component.
+4. **Public pages (ORV-317 comment 10886).** The Storybook is public and deploys from `main` (`docs/context/previews.md`). Default written here: page 1 is published like every other example, since it shows only engine code and curated values; pages 2 and 3 follow the default recorded in comment 10886, which this spec could not read (no Jira tool in this role) and the main session checks. Until then the working default is that they publish too, with page 2 showing a source's title, URL, date and license only, never a quote.
+5. **When pages 2 and 3 are built.** Default: page 2 after ORV-315's entries are in code, page 3 after ORV-126's graph code; each in its own PR with a new version of this spec that names its stories and tests.
+6. **File names and story title.** Default: those under Acceptance criteria. A builder may rename them in the PR if the rows and tests keep their names.
+7. **PR size.** The standard is about 400 changed lines; the owner approved page 1 as one PR. Default: one PR. If it runs well over, the builder reports it, and row 9 with its parts of rows 11 and 12 is the vertical split.
+
+## Depends on
+
+- ORV-317 comment 10886 (the owner's approval, the public-pages question and the bounds).
+- ORV-125 spec v3.1: `palette-roles-1`, `palette-pairs-1`, `palette-checks-1`, `palette-status-1`, `swatch-sets-1`, `teal-success-limit-1`, `orivilo-table-1`, rows 29 and 30, open question 1 (D1); ORV-125 tech.md section 7 (output shapes as built).
+- ORV-314 comment 10884 (follow-ups F1, F2, F5).
+- ADR 0003 (Storybook as the catalog's visual half), ADR 0005 (knowledge entry shape), ADR 0007 (curated values), ADR 0012 decision 4.
+- `DESIGN.md` sections 5 to 11; `.claude/rules/design-system.md`; `docs/context/previews.md`.
+
+## Worked examples
+
+Not run, no shell in this role. Each runs from the repo root with `node -e`. The engine's TypeScript uses imports without extensions, so each line reads its numbers from the engine's source text with `fs` rather than importing the module; the counts it prints are the lengths of the exports the page reads.
+
+W1. The palettes (row 3, `palette-page-inputs-1`). Input: `COLOR_DECISIONS` in `packages/intent-engine/src/rules.ts`. Method: count the values of each decision and multiply. Expected `4 3 2 24`, exact.
+
+```bash
+node -e 'const s=require("fs").readFileSync("packages/intent-engine/src/rules.ts","utf8");const a=s.indexOf("export const COLOR_DECISIONS");const b=s.slice(a,s.indexOf("} as const",a));const n=k=>b.split("\n").find(l=>l.trim().startsWith(k+":")).match(/"[^"]+"/g).length;console.log(n("signature"),n("neutral"),n("canvas"),n("signature")*n("neutral")*n("canvas"))'
+```
+
+W2. The roles (row 5). Input: `SIGNATURE_ROLES` and `NEUTRAL_ROLES`, which make `PALETTE_ROLES`, in `packages/intent-engine/src/color-palette.ts`. Expected `15 20 35`, exact.
+
+```bash
+node -e 'const s=require("fs").readFileSync("packages/intent-engine/src/color-palette.ts","utf8");const c=n=>{const a=s.indexOf("const "+n+" = [");return s.slice(a,s.indexOf("] as const;",a)).match(/"[^"]+"/g).length};console.log(c("SIGNATURE_ROLES"),c("NEUTRAL_ROLES"),c("SIGNATURE_ROLES")+c("NEUTRAL_ROLES"))'
+```
+
+W3. The pairs and the pair checks (rows 6 and 7). Input: `PALETTE_PAIRS` in the same file. Method: count the pairs, the pairs at floor 4.5 and at floor 3, and each times two modes (E7's and E8's `judged`). Expected `44 29 15 58 30`, exact; ORV-125 row 29 gives 58 and 30.
+
+```bash
+node -e 'const s=require("fs").readFileSync("packages/intent-engine/src/color-palette.ts","utf8");const a=s.indexOf("export const PALETTE_PAIRS");const f=s.slice(a,s.indexOf("];",a)).match(/floor: [0-9.]+/g).map(x=>x.slice(7));const t=f.filter(x=>x==="4.5").length,u=f.filter(x=>x==="3").length;console.log(f.length,t,u,t*2,u*2)'
+```
+
+W4. The checks (row 7). Input: `PALETTE_CHECK_IDS` in the same file. Expected `7 E1 E2 E3 E4 E5 E7 E8`, exact.
+
+```bash
+node -e 'const s=require("fs").readFileSync("packages/intent-engine/src/color-palette.ts","utf8");const l=s.split("\n").find(x=>x.startsWith("export const PALETTE_CHECK_IDS"));const ids=l.match(/E[0-9]/g);console.log(ids.length,ids.join(" "))'
+```
+
+W5. The ratio method (rows 6 and 11, `palette-page-data-1`). Input: ORIVILO's light `text.secondary` `#5B5A66` on light `surface.canvas` `#F4F4F0` (the `near` set and `soft` canvas, `NEUTRAL_CELLS` in `color-palette.ts`), without `#`; method: `contrastRatio` and `linearChannel`, copied from `measures/page.ts` and `measures/colour.ts` as in ORV-125's worked examples. Expected about `6.145`, hand computed (6.1453 before rounding), rounded to thousandths by the method; the exact thousandths are the run's. It clears floor 4.5.
+
+```bash
+node -e 'const lc=c=>{const x=c/255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4};const L=h=>{const[r,g,b]=[0,2,4].map(i=>lc(parseInt(h.slice(i,i+2),16)));return 0.2126*r+0.7152*g+0.0722*b};const cr=(a,b)=>{const x=L(a),y=L(b);return Math.round((Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)*1000)/1000};console.log(cr("5B5A66","F4F4F0"))'
+```
+
+W6. The demonstration's family (row 9, `palette-page-demo-1`). Input: the lime signature `#D9F66F` and the two added lineup hexes `#C6F432` and `#B5E61D`; method: `classifyHex`'s hue, copied from `color-audit.ts` as in ORV-125's worked examples, rounded to six places. Expected `72.888889 74.226804 74.626866`: all three in `lime` (65 to 95), so the lineup holds 2 entries in the signature family and E1 fails.
+
+```bash
+node -e 'const f=h=>{const[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let u=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;u*=60;if(u<0)u+=360;return Math.round(u*1e6)/1e6};console.log(f("#D9F66F"),f("#C6F432"),f("#B5E61D"))'
+```
+
+## Changelog
+
+- v1 (2026-12-01): first version, task ORV-317-spec, from the owner's approval in ORV-317 comment 10886. Page 1, the palette page, in full (rows 1 to 15; rules `palette-page-data-1`, `palette-page-inputs-1`, `palette-page-demo-1`, `palette-page-swatch-1`, `palette-page-honest-1`, `palette-page-view-1`, `palette-page-timing-1`, and the check copy `check-copy-1`); pages 2 and 3 as later PRs (rows 16 to 22; `knowledge-page-source-1`, `node-map-source-1`); seven open questions with defaults; W1 to W6. To review downstream: the designer, builder, reviewer and qa envelopes of page 1's PR; the engine's `src/index.ts` (open question 1); ORV-314, which shares `color-view.tsx`'s future; ORV-315, whose entries page 2 waits on.
