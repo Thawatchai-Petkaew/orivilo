@@ -32,6 +32,7 @@ import {
   hexFill,
   neutralWord,
   paletteGroupLabel,
+  phraseParts,
   rolePathsOf,
   rolesOpenCount,
   signatureGroups,
@@ -349,8 +350,10 @@ export function ColorView({
         // `lineup-thin-1`, design A2: under the state line, the way a mark line sits. The head is the
         // frame's (`foundation-view.tsx`); this line follows it at the head's own gap (the frame's
         // gap-6 less 1rem is its gap-2) so it reads as the head's last line.
-        <p className="-mt-4 text-body-sm" data-lineup-thin>
-          {fill(colour.lineupThin, { count: formatNumber(node.lineupThin.count, locale) })}
+        <p className="-mt-4 text-body-sm text-pretty" data-lineup-thin>
+          <Phrases
+            text={fill(colour.lineupThin, { count: formatNumber(node.lineupThin.count, locale) })}
+          />
         </p>
       )}
       <div ref={fields} className="flex flex-col gap-6" data-fields>
@@ -378,10 +381,12 @@ export function ColorView({
             {heading("signature")}
             {openLine === null ? empty : <p className={FIELD_NOTE}>{openLine}</p>}
             {node.signatureOpen?.why === "waitsForLineup" && hasRoles ? (
-              <p className={FIELD_NOTE} data-roles-open>
-                {fill(colour.palette.signatureRolesOpen, {
-                  count: formatNumber(rolesOpenCount(roles), locale),
-                })}
+              <p className={`${FIELD_NOTE} text-pretty`} data-roles-open>
+                <Phrases
+                  text={fill(colour.palette.signatureRolesOpen, {
+                    count: formatNumber(rolesOpenCount(roles), locale),
+                  })}
+                />
               </p>
             ) : null}
           </div>
@@ -419,7 +424,11 @@ export function ColorView({
           // `business.color.familyOnly` is the guidebook's line; with values on the board it is not shown.
           <div className="flex flex-col gap-1" data-labels>
             <ByRuleLabel />
-            {hasRoles ? <p className={FIELD_NOTE}>{colour.palette.curated}</p> : null}
+            {hasRoles ? (
+              <p className={`${FIELD_NOTE} text-pretty`}>
+                <Phrases text={colour.palette.curated} />
+              </p>
+            ) : null}
             <p className={FIELD_NOTE}>{colour.hypothesis}</p>
           </div>
         )}
@@ -474,17 +483,16 @@ export function ColorView({
 // ----- the palette (ORV-320, design A3 to A19) -----
 
 /**
- * A Thai line breaks between phrases first (design A15): the string splits at its spaces and each
- * part is an inline block no wider than the line, so a part wider than the line still wraps inside
- * itself. A ratio, a number, one word and a number ("6.44 to 1" in English, the same in Thai with
- * the Thai word), is one part, with whatever punctuation follows it.
- * The text is unchanged: the parts are joined with the same single spaces.
+ * A Thai line breaks between phrases first (design A15, A20): the string splits into the parts
+ * `phraseParts` gives (a ratio, a count with its unit and the word before it, a short Thai lead
+ * word with the part after it) and each part is an inline block no wider than the line, so a part
+ * wider than the line still wraps inside itself. The text is unchanged: the parts are joined with
+ * the same single spaces.
  */
 function Phrases({ text }: { text: string }) {
-  const parts = text.match(/\d+(?:\.\d+)?\s\S+\s\d+\S*|\S+/g) ?? [];
   return (
     <>
-      {parts.map((part, i) => (
+      {phraseParts(text).map((part, i) => (
         <Fragment key={i}>
           {i === 0 ? null : " "}
           <span className="inline-block max-w-full">{part}</span>

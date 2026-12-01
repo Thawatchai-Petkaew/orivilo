@@ -7,8 +7,9 @@ import {
   type FoundationNode,
 } from "@orivilo/intent-engine";
 import { describe, expect, it } from "vitest";
+import { formatNumber } from "../i18n/format";
 import { LOCALES } from "../i18n/locale";
-import { messagesFor } from "../i18n/messages/index";
+import { fill, messagesFor } from "../i18n/messages/index";
 import { ENGLISH_READ_VIEW, THAI_READ_VIEW, THAI_VIEW } from "./business-fixtures";
 import {
   appIconWord,
@@ -39,6 +40,7 @@ import {
   hexFill,
   PALETTE_GROUP_KEYS,
   paletteGroupLabel,
+  phraseParts,
   rolePathsOf,
   rolesOpenCount,
   signatureGroups,
@@ -840,4 +842,206 @@ describe("the palette helpers", () => {
       expect(failureLine(en, "en", { ...pair, ratio: 3 })).toContain("gives 3 to 1");
     });
   });
+});
+
+/**
+ * ORV-320 sign-off F1, design A20: the parts a Thai line breaks between. One pass over the string's
+ * space-separated tokens: (a) a ratio, (b) a count with its unit and the plain word before it,
+ * (c) a short Thai lead word with the part after it. The text is never changed.
+ */
+describe("phraseParts (A20)", () => {
+  const colour = (locale: (typeof LOCALES)[number]) => messagesFor(locale).business.color;
+  /** Each string the three blocks and the two check names show, filled with the fixtures' counts. */
+  const samples = (locale: (typeof LOCALES)[number]): Record<string, string> => {
+    const c = colour(locale);
+    const n = (value: number) => formatNumber(value, locale);
+    return {
+      "thin, 2": fill(c.lineupThin, { count: n(2) }),
+      "thin, 3": fill(c.lineupThin, { count: n(3) }),
+      curated: c.palette.curated,
+      "roles open": fill(c.palette.signatureRolesOpen, { count: n(15) }),
+      E7: fill(c.checks.E7, { judged: n(58) }),
+      E8: fill(c.checks.E8, { judged: n(12) }),
+      "E7, 1,234": fill(c.checks.E7, { judged: n(1234) }),
+    };
+  };
+
+  it.each(LOCALES)(
+    "%s: the parts joined with single spaces are the string, none empty",
+    (locale) => {
+      for (const [name, text] of Object.entries(samples(locale))) {
+        const parts = phraseParts(text);
+        expect(parts.join(" "), name).toBe(text);
+        expect(
+          parts.every((part) => part !== ""),
+          name,
+        ).toBe(true);
+      }
+    },
+  );
+
+  describe("(a) a ratio is one part: a number token, any one token, a token that starts with a digit", () => {
+    it("keeps '4.5 ต่อ 1:' and '3 ต่อ 1:' whole, apart from the words around them", () => {
+      expect(phraseParts(samples("th")["E7"] as string)).toEqual([
+        "ตัวอักษรต่างจากพื้นตั้งแต่",
+        "4.5 ต่อ 1:",
+        "ตรวจ 58 ครั้ง",
+        "ทั้งโหมดสว่างและโหมดมืด",
+      ]);
+      expect(phraseParts(samples("th")["E8"] as string)).toEqual([
+        "ขอบและรูปทรงต่างจากพื้นตั้งแต่",
+        "3 ต่อ 1:",
+        "ตรวจ 12 ครั้ง",
+        "ทั้งโหมดสว่างและโหมดมืด",
+      ]);
+    });
+
+    it("keeps '4.5 to 1' whole in English", () => {
+      expect(phraseParts(samples("en")["E7"] as string)).toEqual([
+        "Text",
+        "contrast",
+        "of",
+        "4.5 to 1",
+        "or",
+        "more:",
+        "58 checks",
+        "in",
+        "light",
+        "and",
+        "dark",
+      ]);
+    });
+
+    it("takes a number token with a decimal point or a thousands comma", () => {
+      expect(phraseParts("ผลลัพธ์ 1,234.5 ต่อ 1 พอดี")).toEqual([
+        "ผลลัพธ์",
+        "1,234.5 ต่อ 1",
+        "พอดี",
+      ]);
+    });
+
+    it("needs a digit at the start of the third token", () => {
+      expect(phraseParts("ผลลัพธ์ 4.5 ต่อ x ผลลัพธ์")).toEqual(["ผลลัพธ์ 4.5 ต่อ", "x", "ผลลัพธ์"]);
+    });
+
+    it("is read before a count, so '2 ต่อ 3 ราย' is a ratio and not a count", () => {
+      expect(phraseParts("ผลลัพธ์ 2 ต่อ 3 ราย")).toEqual(["ผลลัพธ์", "2 ต่อ 3", "ราย"]);
+    });
+  });
+
+  describe("(b) a count takes the token after it and the one plain word before it", () => {
+    it("holds 'ตรวจ 58 ครั้ง' and the count of the thin line with its unit", () => {
+      expect(phraseParts(samples("th")["thin, 2"] as string)).toEqual([
+        "คุณระบุคู่แข่ง 2 ราย",
+        "ถ้าน้อยกว่า 3 ราย",
+        "การตรวจสีซ้ำมีข้อมูลน้อย",
+        "ควรอ่านสีประจำแบรนด์อย่างระวัง",
+        "ตัวเลข 3 เป็นค่าที่",
+        "ORIVILO",
+        "ตั้งไว้ใช้งาน",
+        "ยังไม่ได้ทดสอบ",
+      ]);
+      expect(phraseParts(samples("th")["roles open"] as string)).toContain(
+        "สี 15 รายการที่ขึ้นกับสีประจำแบรนด์",
+      );
+    });
+
+    it("holds the English count with its unit and the word before it", () => {
+      expect(phraseParts(samples("en")["thin, 2"] as string).slice(0, 5)).toEqual([
+        "You",
+        "gave 2 competitors.",
+        "With",
+        "fewer",
+        "than 3 the",
+      ]);
+      expect(phraseParts(samples("en")["roles open"] as string).slice(0, 2)).toEqual([
+        "The 15 colours",
+        "that",
+      ]);
+    });
+
+    it("takes a thousands comma into the count", () => {
+      expect(phraseParts(samples("th")["E7, 1,234"] as string)).toContain("ตรวจ 1,234 ครั้ง");
+    });
+
+    it("does not join a word that ends in punctuation ('more:' may break from its count)", () => {
+      expect(phraseParts("or more: 32 checks")).toEqual(["or", "more:", "32 checks"]);
+      expect(phraseParts("ผล: 3 ราย")).toEqual(["ผล:", "3 ราย"]);
+      expect(phraseParts("with care, 3 ราย")).toEqual(["with", "care,", "3 ราย"]);
+    });
+
+    it("looks only at the end of the word before: an inner apostrophe still joins", () => {
+      expect(phraseParts("is ORIVILO's 3 ราย")).toEqual(["is", "ORIVILO's 3 ราย"]);
+    });
+
+    it("does not join a part that is not one plain word, such as a ratio", () => {
+      expect(phraseParts("ผลลัพธ์ 4.5 ต่อ 1 58 ครั้ง")).toEqual([
+        "ผลลัพธ์",
+        "4.5 ต่อ 1",
+        "58 ครั้ง",
+      ]);
+    });
+
+    it("leaves a number that ends the string on its own", () => {
+      expect(phraseParts("ทั้งหมด 5")).toEqual(["ทั้งหมด", "5"]);
+    });
+  });
+
+  describe("(c) a lead of one to four Thai characters joins the part after it", () => {
+    it("holds 'เช่น ปุ่มและลิงก์' in the roles-open line", () => {
+      expect(phraseParts(samples("th")["roles open"] as string)).toEqual([
+        "สี 15 รายการที่ขึ้นกับสีประจำแบรนด์",
+        "เช่น ปุ่มและลิงก์",
+        "ยังรอสีประจำแบรนด์",
+      ]);
+    });
+
+    it("joins at one character, at four and not at five", () => {
+      expect(phraseParts("ก ปุ่มและลิงก์")).toEqual(["ก ปุ่มและลิงก์"]);
+      expect(phraseParts("เช่น ปุ่มและลิงก์")).toEqual(["เช่น ปุ่มและลิงก์"]);
+      expect(phraseParts("แต่ละ ปุ่มและลิงก์")).toEqual(["แต่ละ", "ปุ่มและลิงก์"]);
+    });
+
+    it("joins nothing at the end of the string", () => {
+      expect(phraseParts("ปุ่มและลิงก์ เช่น")).toEqual(["ปุ่มและลิงก์", "เช่น"]);
+    });
+
+    it("is for Thai script only: a short Latin word stands alone", () => {
+      expect(phraseParts("ok ปุ่มและลิงก์")).toEqual(["ok", "ปุ่มและลิงก์"]);
+      expect(phraseParts("Three is ORIVILO's working guess, not a tested number.")).toEqual([
+        "Three",
+        "is",
+        "ORIVILO's",
+        "working",
+        "guess,",
+        "not",
+        "a",
+        "tested",
+        "number.",
+      ]);
+    });
+
+    it("is one token: a part that already joined a lead is not a lead itself", () => {
+      expect(phraseParts("เช่น ปุ่ม ลิงก์และอื่นๆ")).toEqual(["เช่น ปุ่ม", "ลิงก์และอื่นๆ"]);
+    });
+  });
+
+  it.each(LOCALES)(
+    "%s: the strings the parts held before keep them (second colour, six group labels, E1 to E5)",
+    (locale) => {
+      const m = messagesFor(locale);
+      const checks = m.business.color.checks;
+      const strings = [
+        m.business.color.palette.secondColour,
+        ...PALETTE_GROUP_KEYS.map((key) => paletteGroupLabel(m, key)),
+        checks.E1,
+        checks.E2,
+        checks.E3,
+        checks.E4,
+        checks.E5,
+      ];
+      const before = (text: string) => text.match(/\d+(?:\.\d+)?\s\S+\s\d+\S*|\S+/g) ?? [];
+      for (const text of strings) expect(phraseParts(text), text).toEqual(before(text));
+    },
+  );
 });

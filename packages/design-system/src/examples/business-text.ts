@@ -205,6 +205,59 @@ export function paletteGroupLabel(m: Messages, segment: string): string {
   return m.business.color.palette.group[segment];
 }
 
+const NUMBER_TOKEN = /^\d[\d.,]*$/;
+const STARTS_WITH_DIGIT = /^\d/;
+const ENDS_IN_PUNCTUATION = /\p{P}$/u;
+const THAI_LEAD = /^\p{Script=Thai}{1,4}$/u;
+
+/**
+ * The parts a line breaks between (ORV-320 design A20): one pass over the string's space-separated
+ * tokens, left to right, with a rule that names no word. (a) A ratio, a number token, any one token
+ * and a token that starts with a digit ("4.5 to 1", and the Thai ratio of `checks.E7`), is one part.
+ * (b) A count, a number token that starts no ratio, takes the token after it ("58 checks") and joins
+ * the part before it when that part is one plain token that does not end in punctuation ("gave 2
+ * competitors.", not "more: 32 checks"). (c) A lead, one token of one to four Thai-script
+ * characters, joins the part after it (the lead of `palette.signatureRolesOpen`); the last part
+ * joins nothing. The parts joined with single spaces are the string.
+ */
+export function phraseParts(text: string): string[] {
+  const tokens = text.split(/\s+/).filter(Boolean);
+  // `plain` marks a part that is one token on its own: the only kind a count or a lead may join.
+  const parts: Array<{ text: string; plain: boolean }> = [];
+  for (let i = 0; i < tokens.length;) {
+    const token = tokens[i] as string;
+    const isNumber = NUMBER_TOKEN.test(token);
+    if (isNumber && STARTS_WITH_DIGIT.test(tokens[i + 2] ?? "")) {
+      parts.push({ text: tokens.slice(i, i + 3).join(" "), plain: false });
+      i += 3;
+    } else if (isNumber && i + 1 < tokens.length) {
+      const count = `${token} ${tokens[i + 1] as string}`;
+      i += 2;
+      const before = parts[parts.length - 1];
+      if (before?.plain === true && !ENDS_IN_PUNCTUATION.test(before.text)) {
+        before.text = `${before.text} ${count}`;
+        before.plain = false;
+      } else {
+        parts.push({ text: count, plain: false });
+      }
+    } else {
+      parts.push({ text: token, plain: true });
+      i += 1;
+    }
+  }
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i] as { text: string; plain: boolean };
+    const next = parts[i + 1];
+    if (next !== undefined && THAI_LEAD.test(part.text)) {
+      parts[i + 1] = { text: `${part.text} ${next.text}`, plain: false };
+    } else {
+      out.push(part.text);
+    }
+  }
+  return out;
+}
+
 export type TraceRun = { rules: string[]; because: string[]; paths: string[] };
 
 /**

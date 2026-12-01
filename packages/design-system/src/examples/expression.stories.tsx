@@ -1150,6 +1150,52 @@ async function expectOneStartEdge(v: HTMLElement) {
 }
 
 /**
+ * The parts of a block that `Phrases` breaks between (design A20), read from the same render and
+ * compared with each other, never with a number measured on one machine (`lh` is the block's own
+ * computed `line-height`): the text is the child spans' texts joined with single spaces; no part
+ * wraps inside itself, so no word is cut; no part ends in a bare number unless it is a ratio, so no
+ * count leaves its unit; and no line ends on a lone short Thai word.
+ */
+function expectPhraseLines(block: HTMLElement) {
+  const spans = [...block.children] as HTMLElement[];
+  const parts = spans.map(textOf);
+  const lh = parseFloat(getComputedStyle(block).lineHeight);
+  const name = textOf(block);
+  expect(Number.isFinite(lh), `${name}: a computed line height`).toBe(true);
+  expect(spans.length, `${name}: the block holds parts`).toBeGreaterThan(0);
+  expect(name, "the text is the parts joined with single spaces").toBe(parts.join(" "));
+  for (const span of spans) {
+    expect(
+      span.getBoundingClientRect().height,
+      `${textOf(span)}: no part wraps inside itself`,
+    ).toBeLessThan(1.5 * lh);
+  }
+  const bare = /^\d[\d.,]*$/;
+  for (const part of parts) {
+    const tokens = part.split(" ");
+    const last = tokens[tokens.length - 1] as string;
+    const ratio = tokens.length === 3 && bare.test(tokens[0] as string) && bare.test(last);
+    expect(bare.test(last) && !ratio, `${part}: a count stays with its unit`).toBe(false);
+  }
+  const lines: HTMLElement[][] = [];
+  let top = Number.NEGATIVE_INFINITY;
+  for (const span of spans) {
+    const spanTop = span.getBoundingClientRect().top;
+    if (spanTop - top > lh / 2) {
+      lines.push([]);
+      top = spanTop;
+    }
+    (lines[lines.length - 1] as HTMLElement[]).push(span);
+  }
+  for (const line of lines) {
+    const last = textOf(line[line.length - 1] as HTMLElement);
+    expect(/^\p{Script=Thai}{1,4}$/u.test(last), `${last}: no line ends on a lone short word`).toBe(
+      false,
+    );
+  }
+}
+
+/**
  * Spec row 14 at 360: the editor with twenty rows of 60 Thai characters with no space fits the
  * column and keeps its Tab order (per row Remove, brand name, colour; then Add a brand, Save,
  * Cancel), each stop with the border form of focus; the saved lineup wraps inside the column, every
@@ -1284,6 +1330,8 @@ const triggerOf = (panel: HTMLElement) =>
   panel.querySelector<HTMLElement>(".ds-collapsible__trigger") as HTMLElement;
 const checkOf = (v: HTMLElement, id: string) =>
   v.querySelector<HTMLElement>(`[data-check="${id}"]`) as HTMLElement;
+const nameOf = (v: HTMLElement, id: string) =>
+  checkOf(v, id).querySelector<HTMLElement>("[data-check-name]") as HTMLElement;
 const roleOf = (node: Color, path: string) => {
   const role = node.roles[path];
   if (role === undefined) throw new Error(`the palette holds no role ${path}`);
@@ -1894,6 +1942,13 @@ async function paletteNarrowPlay(canvasElement: HTMLElement, locale: Lang) {
   await expect(textOf(checkOf(v, "E7").querySelector("[data-check-name]") as HTMLElement)).toBe(
     e7Parts.join(" "),
   );
+  // The curated line and the two count lines break between phrases, never inside a word (design A20).
+  const curated = [...v.querySelectorAll<HTMLElement>("[data-labels] > p")].find(
+    (line) => textOf(line) === (locale === "th" ? th : en).business.color.palette.curated,
+  );
+  expectPhraseLines(curated as HTMLElement);
+  expectPhraseLines(nameOf(v, "E7"));
+  expectPhraseLines(nameOf(v, "E8"));
   if (locale === "th") {
     expectNoGlyphClip(
       checkOf(v, "E5").querySelector("[data-check-name]") as HTMLElement,
@@ -1940,6 +1995,10 @@ export const ColorPaletteNarrowWaitsDark: Story = {
   render: narrowHost("th", partly("th"), "dark"),
   play: async ({ canvasElement }) => {
     await paletteNarrowStatesPlay(canvasElement);
+    const v = viewOf(canvasElement);
+    expectPhraseLines(v.querySelector("[data-roles-open]") as HTMLElement);
+    expectPhraseLines(nameOf(v, "E7"));
+    expectPhraseLines(nameOf(v, "E8"));
   },
 };
 
@@ -1948,6 +2007,21 @@ export const ColorPaletteNarrowGated: Story = {
   render: narrowHost("th", gated("th"), "light"),
   play: async ({ canvasElement }) => {
     await paletteNarrowStatesPlay(canvasElement);
+    expectPhraseLines(nameOf(viewOf(canvasElement), "E7"));
+  },
+};
+
+/** The thin-lineup line at 360 (design A20): the line breaks between phrases, each count with its unit. */
+export const ColorThinLineupNarrow: Story = {
+  name: "Colour with a thin lineup, narrow",
+  render: narrowHost("th", thinLineup("th"), "light"),
+  play: async ({ canvasElement }) => {
+    const v = viewOf(canvasElement);
+    await expectFitsAt360(canvasElement);
+    await expectOneStartEdge(v);
+    const line = v.querySelector("[data-lineup-thin]") as HTMLElement;
+    expectNoGlyphClip(line, canvasElement);
+    expectPhraseLines(line);
   },
 };
 
