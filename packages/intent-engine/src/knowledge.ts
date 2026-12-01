@@ -10,6 +10,8 @@ import { z } from "zod";
 /** Lowercase words joined by hyphens, optionally grouped with a dot: `color.semantics-separate`. */
 export const slugSchema = z
   .string()
+  // engine-bounds-1: the cap aborts, so a longer string never reaches the pattern below.
+  .max(128, { abort: true })
   .regex(/^(?![.-])(?![\s\S]*[.-](?:[.-]|$))[a-z0-9.-]+$/, "Use a lowercase slug.");
 
 /** The topics a canvas node can be expert in. Adding one is an additive change (ADR 0005). */

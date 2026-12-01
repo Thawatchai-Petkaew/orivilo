@@ -1,4 +1,5 @@
 import { knowledgeEntrySchema, type KnowledgeEntry } from "./knowledge";
+import { deepFreeze } from "./rules";
 
 /**
  * What the color node knows (ORV-20, ADR 0005). Ten entries in our own words, Thai and English,
@@ -297,4 +298,4 @@ export const COLOR_KNOWLEDGE: readonly KnowledgeEntry[] = [
   }),
 ];
 
-export const COLOR_KNOWLEDGE_IDS: readonly string[] = COLOR_KNOWLEDGE.map((e) => e.id);
+export const COLOR_KNOWLEDGE_IDS: readonly string[] = deepFreeze(COLOR_KNOWLEDGE.map((e) => e.id));

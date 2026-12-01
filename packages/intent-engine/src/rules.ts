@@ -14,6 +14,18 @@ import {
  * language and nothing that runs. Every rule names the knowledge entries it rests on.
  */
 
+/**
+ * `engine-bounds-1`: a table a default call reads at run time is never changed after the module
+ * loads. Freezes every nested object and array.
+ */
+export function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
+    for (const inner of Object.values(value)) deepFreeze(inner);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 /** Decisions a rule can set and the values each takes (handoff §12.1). Profiles read the same list. */
 export const DECISION_VOCABULARY = {
   shape: ["crisp", "rounded", "soft"],
@@ -32,16 +44,18 @@ const DECISION_KEYS = Object.keys(DECISION_VOCABULARY) as DecisionKey[];
  * Decisions only the color node makes (ADR 0017). Disjoint from DECISION_VOCABULARY, which stays
  * the list profiles declare: a key names exactly one scope.
  */
-export const COLOR_DECISIONS = {
+export const COLOR_DECISIONS = deepFreeze({
   signature: ["lime", "cyan", "magenta", "teal"],
   neutral: ["cool", "near", "warm"],
   canvas: ["soft", "bright"],
-} as const satisfies Record<string, readonly [string, ...string[]]>;
+} as const satisfies Record<string, readonly [string, ...string[]]>);
 
 export type ColorDecisionKey = keyof typeof COLOR_DECISIONS;
 export type ColorDecisionValue<K extends ColorDecisionKey = ColorDecisionKey> =
   (typeof COLOR_DECISIONS)[K][number];
-export const COLOR_KEYS = Object.keys(COLOR_DECISIONS) as ColorDecisionKey[];
+export const COLOR_KEYS: readonly ColorDecisionKey[] = deepFreeze(
+  Object.keys(COLOR_DECISIONS) as ColorDecisionKey[],
+);
 
 export type RuleScope = "profile" | "color";
 const ALL_DECISIONS = { ...DECISION_VOCABULARY, ...COLOR_DECISIONS };
@@ -53,8 +67,9 @@ export const briefFactsSchema = z
   .object({
     personality: z.partialRecord(personalityAxisSchema, z.number().int().min(0).max(100)),
     industry: slugSchema.nullable(),
-    audiences: z.array(slugSchema),
-    avoid: z.array(slugSchema),
+    // engine-bounds-1: at most 20 entries each.
+    audiences: z.array(slugSchema).max(20),
+    avoid: z.array(slugSchema).max(20),
   })
   .strict();
 export type BriefFacts = z.infer<typeof briefFactsSchema>;
@@ -80,8 +95,23 @@ export type Condition =
 
 /** Deepest nesting of all, any and not a condition may use. */
 export const MAX_CONDITION_DEPTH = 6;
+/** Most conditions one `all` or `any` holds (`engine-bounds-1`). */
+export const MAX_CONDITION_WIDTH = 16;
+/** Most nodes one condition holds: each all, any, not and test counts one (`engine-bounds-1`). */
+export const MAX_CONDITION_NODES = 64;
 
-export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
+// A `.max()` on an array refuses before it parses the items and aborts, which makes a union report
+// its failure at the union's own path. A refine runs after the items (at most 63, the walk's
+// node cap), keeps the issue at the `all` or `any` path and reads the same.
+const conditionList = (items: z.ZodType<Condition>) =>
+  z
+    .array(items)
+    .min(1)
+    .refine((list) => list.length <= MAX_CONDITION_WIDTH, {
+      message: `Use at most ${MAX_CONDITION_WIDTH} conditions in one all or any.`,
+    });
+
+const conditionTree: z.ZodType<Condition> = z.lazy(() =>
   z.union([
     z.object({ always: z.literal(true) }).strict(),
     z
@@ -103,18 +133,124 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.object({ audience: slugSchema }).strict(),
     z.object({ avoids: slugSchema }).strict(),
     z.object({ crowded: z.enum(CHROMATIC_FAMILIES) }).strict(),
-    z.object({ all: z.array(conditionSchema).min(1) }).strict(),
-    z.object({ any: z.array(conditionSchema).min(1) }).strict(),
-    z.object({ not: conditionSchema }).strict(),
+    z.object({ all: conditionList(conditionTree) }).strict(),
+    z.object({ any: conditionList(conditionTree) }).strict(),
+    z.object({ not: conditionTree }).strict(),
   ]),
 );
 
-function depth(condition: Condition): number {
-  if ("all" in condition) return 1 + Math.max(...condition.all.map(depth));
-  if ("any" in condition) return 1 + Math.max(...condition.any.map(depth));
-  if ("not" in condition) return 1 + depth(condition.not);
-  return 0;
+/** One list of child positions the walk still has to read: the items of an all or any, or a not. */
+type Frame = {
+  raw: ArrayLike<unknown>;
+  length: number;
+  next: number;
+  /** The nesting level of the node that owns this list. */
+  level: number;
+  place: (index: number, child: unknown) => void;
+};
+
+/** Sets an own data property, so a key such as `__proto__` never reaches a prototype. */
+const put = (target: object, key: string, value: unknown) =>
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+
+/**
+ * `engine-bounds-1`: reads a condition without recursion and returns a copy of what it read, or
+ * the reason it is too big. It stops at the first level past `MAX_CONDITION_DEPTH` or the first
+ * node past `MAX_CONDITION_NODES`, so an over-deep, over-large or cyclic condition costs at most
+ * 65 nodes. Every property and item is read once, so the copy is what the parse then checks. It
+ * judges size only: a node that is not a valid condition is copied as it is.
+ */
+function readCondition(
+  root: unknown,
+): { ok: true; value: unknown } | { ok: false; message: string } {
+  let nodes = 0;
+  let copy: unknown;
+  const stack: Frame[] = [
+    {
+      raw: [root],
+      length: 1,
+      next: 0,
+      level: 0,
+      place: (_, child) => {
+        copy = child;
+      },
+    },
+  ];
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1] as Frame;
+    if (frame.next >= frame.length) {
+      stack.pop();
+      continue;
+    }
+    const index = frame.next;
+    frame.next += 1;
+    const raw = frame.raw[index];
+    nodes += 1;
+    if (nodes > MAX_CONDITION_NODES) {
+      return { ok: false, message: `Use at most ${MAX_CONDITION_NODES} nodes in one condition.` };
+    }
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      frame.place(index, raw);
+      continue;
+    }
+    const node = {};
+    frame.place(index, node);
+    const entries = Object.entries(raw);
+    const nested = entries.some(
+      ([key, value]) => key === "not" || ((key === "all" || key === "any") && Array.isArray(value)),
+    );
+    const level = nested ? frame.level + 1 : frame.level;
+    if (level > MAX_CONDITION_DEPTH) {
+      return { ok: false, message: `Nest at most ${MAX_CONDITION_DEPTH} levels.` };
+    }
+    for (const [key, value] of entries) {
+      if ((key === "all" || key === "any") && Array.isArray(value)) {
+        const items: unknown[] = [];
+        put(node, key, items);
+        stack.push({
+          raw: value,
+          length: value.length,
+          next: 0,
+          level,
+          place: (at, child) => {
+            items[at] = child;
+          },
+        });
+      } else if (key === "not") {
+        stack.push({
+          raw: [value],
+          length: 1,
+          next: 0,
+          level,
+          place: (_, child) => {
+            put(node, key, child);
+          },
+        });
+      } else {
+        put(node, key, value);
+      }
+    }
+  }
+  return { ok: true, value: copy };
 }
+
+/** A condition: its size is judged by `readCondition` before the schema parses what it read. */
+export const conditionSchema: z.ZodType<Condition> = z
+  .unknown()
+  .transform((raw, ctx) => {
+    const read = readCondition(raw);
+    if (!read.ok) {
+      ctx.issues.push({ code: "custom", message: read.message, input: raw });
+      return z.NEVER;
+    }
+    return read.value;
+  })
+  .pipe(conditionTree);
 
 /** Paths of every `crowded` condition inside a condition, for error messages. */
 function crowdedPaths(condition: Condition, path: (string | number)[]): (string | number)[][] {
@@ -145,18 +281,12 @@ export const decisionRuleSchema = z
     topic: knowledgeTopicSchema,
     priority: z.number().int().min(0).max(100),
     when: conditionSchema,
-    then: z.array(actionSchema).min(1),
-    because: z.array(slugSchema).min(1),
+    // engine-bounds-1: the 8 decision keys of both scopes, and 16 reasons.
+    then: z.array(actionSchema).min(1).max(8),
+    because: z.array(slugSchema).min(1).max(16),
   })
   .strict()
   .superRefine((rule, ctx) => {
-    if (depth(rule.when) > MAX_CONDITION_DEPTH) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["when"],
-        message: `Nest at most ${MAX_CONDITION_DEPTH} levels.`,
-      });
-    }
     const keys = rule.then.map((action) => action.set);
     if (new Set(keys).size !== keys.length) {
       ctx.addIssue({ code: "custom", path: ["then"], message: "Set each decision once per rule." });
@@ -334,8 +464,8 @@ export type RuleSetIssue = {
 };
 
 /**
- * Checks a rule set as a whole: ids are unique and every `because` names a known entry. With a
- * scope, a rule that sets a decision of the other scope is a problem instead of a rule that fires
+ * Checks a rule set as a whole: ids are unique and every `because` names a known entry, in every
+ * rule, a duplicate included. With a scope, a rule that sets a decision of the other scope is a problem instead of a rule that fires
  * and sets nothing (ADR 0017).
  */
 export function checkRuleSet(
@@ -345,10 +475,13 @@ export function checkRuleSet(
 ): RuleSetIssue[] {
   const issues: RuleSetIssue[] = [];
   const seen = new Set<string>();
-  for (const rule of [...rules].sort((a, b) => byText(a.id, b.id))) {
+  // Rules that share an id are ordered by their content, so the issues never depend on input
+  // order (engine-bounds-1). The content key is built only when two ids tie.
+  const byIdThenContent = (a: DecisionRule, b: DecisionRule) =>
+    byText(a.id, b.id) || byText(JSON.stringify(a), JSON.stringify(b));
+  for (const rule of [...rules].sort(byIdThenContent)) {
     if (seen.has(rule.id)) {
       issues.push({ rule: rule.id, problem: "duplicate-id", detail: `${rule.id} appears twice.` });
-      continue;
     }
     seen.add(rule.id);
     if (scope !== undefined && rule.then.some((action) => keyScope(action.set) !== scope)) {
