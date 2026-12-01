@@ -80,7 +80,8 @@ function CountLine({ text }: { text: string }) {
   if (at < 0) return <>{text}</>;
   return (
     <>
-      {text.slice(0, at + 1)} <span className="whitespace-nowrap">{text.slice(at + 2)}</span>
+      {text.slice(0, at + 1)}{" "}
+      <span className="whitespace-nowrap">{text.slice(at + 1).trimStart()}</span>
     </>
   );
 }
