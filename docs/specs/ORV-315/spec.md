@@ -1,7 +1,7 @@
 ---
 issue: ORV-315 (https://tpetkaew.atlassian.net/browse/ORV-315), read by ORV-316 and ORV-317
 lane: L (asset licensing: the card records which colour values may be copied into the repo, and under which licence)
-version: 1
+version: 1.1
 ---
 
 # ORV-315: colour knowledge base, the research questions for open scales, seed palettes and category colour data
@@ -88,6 +88,32 @@ Every design system, standard, colour space, study or dataset named in this sect
 - **Sources that count:** under `study-source-1` and `brand-page-closed-1`.
 - **Answer form:** one entry per study, labelled Research.
 
+## What the research found (v1.1)
+
+The six research envelopes ran on 2026-12-01 and wrote forty entries under `docs/knowledge/color/`, each with its answer line (row 1). The counts come from the files. Each sentence in the last column is taken from the entries' `claim` lines and states nothing they do not; no sentence draws a conclusion across studies. An entry under 0.7 is named by the words of its file name, not by its id, because this spec cites no id below 0.7 (row 2).
+
+<!-- prettier-ignore -->
+| Question | Entries | Count | At 0.7 or more | What the entries say |
+| --- | --- | --- | --- | --- |
+| A1 | K-0414 to K-0423; the one under 0.7 is untitled-ui-react-brand-scale-and-licence-scope | 10 | 9 | Six `claim` lines end "may copy as data under MIT" (Radix Colors, shadcn/ui, the Material hue palette in material-components-web, the Tailwind default palette, Open Color, GitHub Primer's base scales), and four end "principles only" (the Material 3 reference palette, IBM Carbon and Adobe Spectrum, all three under Apache-2.0, and the Untitled UI React brand scale, whose licence scope the pages read do not settle). |
+| B1 | K-0424 to K-0426 | 3 | 3 | Material Color Utilities builds each palette at one hue and one chroma across tones 0 to 100 in HCT, with contrast as an input; Leonardo places key colours at their CAM02 lightness, interpolates a scale and searches it for target contrast ratios, with no neutral derived from the seed and no gamut step in the code read; Radix's custom palette tool blends the two Radix scales nearest the accent in OKLCH rather than computing steps by formula. |
+| B2 | K-0427 to K-0435 | 9 | 9 | CSS Color Module Level 4 (Candidate Recommendation Draft, 23 November 2026) defines sRGB, CIELAB and LCH, and Oklab and OkLCh, and lets an implementation choose among three gamut-mapping algorithms that keep OkLCh lightness and hue and reduce chroma; no text read states the engine's claim that light high chroma exists in sRGB only from yellow to cyan; CIECAM02 and CIECAM16 are recorded from the CIE's catalogue with their text not read; HCT, HSLuv and APCA are recorded as practice, not standards. |
+| B3 | K-0436 to K-0439; the one under 0.7 is ngammaneewat-2009-thai-observers-lightness-chroma-harmony | 5 | 4 | Schloss and Palmer (2011, 48 observers) found pair harmony and pair preference highest when the two colours shared a hue and falling as hue difference grew; three preprints report palettes judged against random ones by hue template (Tan and colleagues, 2018), pleasantness by OKLCH hue difference in 10 countries (Lee and colleagues, 2025), and preference that changes with the reference hue (Forni and colleagues, 2025); the Thai thesis, read at abstract level, tests lightness and chroma and says nothing about hue relations. |
+| C1 | K-0442; the four under 0.7 are labrecque-milne-2013-category-colour-norms-281-brands, trehan-kalro-2024-top-500-logos-cool-and-neutral-colours, chula-2007-thai-bank-logos-mostly-two-colours and no-thai-or-southeast-asian-hue-data-by-category-found | 5 | 1 | The entry at 0.7 reports, for the logos of 20 leading financial institutions, black as the most popular colour, then dark blue, red and green, principles only; three studies read at abstract level report colour homogeneity scores for 15 categories from 281 brands, 42.6 percent cool and 31 percent neutral colours across the logos of the top 500 global brands, and mostly two-colour logos at 21 Thai banks; the fifth entry records that the searches found no hue data by category for Thailand or Southeast Asia. |
+| C2 | K-0447, K-0449 and K-0450; the five under 0.7 are labrecque-milne-2012-hue-to-personality-mappings-not-read, celhay-luffarelli-2024-background-shifts-logo-hue-meaning, chula-2006-thai-packaging-colour-type-and-ruggedness, chula-2008-corporate-colour-and-corporate-image and kasetsart-2022-thai-property-logo-elements-and-personality | 8 | 3 | At 0.7 or more: logos at saturation 100 rated more energetic than at 50 (Crowdworks panel, country not stated), colour samples closer in hue to one furniture brand's colour matching its imagery words better (Chinese subjects), and monochromatic and analogous packaging harmony raising purchase intention for bagged tea in China while contrast harmony lowered it; the five under 0.7 are read at abstract level, among them Labrecque and Milne (2012), whose hue-to-trait mappings stay unread, two Chulalongkorn theses and a Kasetsart paper. |
+| All | | 40 | 29 | |
+
+**Stays unread.** The research reports name these sources as not read. A rule that needs one of them needs a readable copy first.
+
+- **A1:** the Material 2 colour system page (m2.material.io), which returned only its title, and Radix's "choosing a palette" docs page (HTTP 404).
+- **B1:** three fetches returned nothing (two radix-ui/website paths, HTTP 404, and the GitHub code search, HTTP 401); the entries cite the paths that were read.
+- **B2:** the paid texts of IEC 61966-2-1, ISO/CIE 11664-4, CIE 159:2004 and CIE 248:2022 (catalogue pages only); the ISO page (HTTP 403); Ottosson's 2020 Oklab article; the apca-w3 licence file; WCAG 3.0 past its first 100,000 characters.
+- **B3:** O'Donovan, Agarwala and Hertzmann 2011, ACM TOG 30(4) 63, DOI 10.1145/1964921.1964958; Ou and Luo 2006, Color Research and Application 31(3) 191-204, DOI 10.1002/col.20208; Szabó, Bodrogi and Schanda 2010, Color Research and Application 35(1) 34-49, DOI 10.1002/col.20558; Ou and colleagues 2012, universal models of colour emotion and colour harmony (volume not checked); Wicaksono and Ou 2025, Fashion and Textiles, DOI 10.1186/s40691-025-00433-y; Chuang and Ou 2001; Nemcsics, the laws of colour harmony (not fetched); the full text of the Thai thesis, DOI 10.58837/CHULA.THE.2009.1187.
+- **C1:** the full texts of Labrecque and Milne 2013, DOI 10.1007/s11002-012-9210-5, and of Trehan and Kalro 2024, DOI 10.1108/JPBM-09-2023-4720; Vasyliev and Kolosnichenko 2023, DOI 10.30857/2617-0272.2023.4.5 (site timed out); Swasty and colleagues 2026, DOI 10.1007/978-3-032-14698-4_6 (sign-in redirect); Wenwen Song 2010, ISBN 9783838373065 (HTTP 429); Dew, Ansari and Toubia 2022, DOI 10.1287/mksc.2021.1326 (PDF not readable).
+- **C2:** Labrecque and Milne 2012, JAMS 40(5) 711-727, DOI 10.1007/s11747-010-0245-y (sign-in, HTTP 403 on copies); Bottomley and Doyle 2006, DOI 10.1177/1470593106061263; the full text of Celhay and Luffarelli 2024, DOI 10.1093/jcr/ucae019; Smale and colleagues 2025, DOI 10.1002/mar.22228; "Color me aroused while keeping the cool" 2026, DOI 10.1007/s11747-026-01215-8; Labrecque 2015, DOI 10.1007/978-3-319-10873-5_294; Hynes 2009 and Madden, Hewett and Roth 2000 (search results only); the full texts of the three Thai studies (DOIs 10.58837/CHULA.THE.2006.347 and 10.58837/CHULA.THE.2008.1105, and the Kasetsart PDF).
+
+**For the reviewer.** Two new entries state something an existing entry records as not available. K-0426 cites the published source of the Radix custom palette tool, which K-0023 records as unpublished. K-0425 finds APCA support in Leonardo's code, where K-0022 records that no README read mentions APCA. K-0022 and K-0023 are unchanged, as row 7 asks. Whether either gets a "Superseded by" line under the README's "Changing an entry" is a later call, not this card's.
+
 ## Rules and bounds
 
 ### Where records live (`knowledge-home-1`)
@@ -116,6 +142,8 @@ The owner wants every principle labelled standard, research, practice or our hyp
 | Hypothesis | Our inference across entries, which no source states. Its confidence is below 0.7, so it is a lead: a later spec may state it as its own hypothesis but cannot cite its id, because `pnpm check:knowledge` refuses a K id below 0.7 in `docs/specs` |
 
 The README's entry format has no field for the label, and this card changes neither the README nor ADR 0005 (open question 1). The label is the first word of the Evidence section's lead sentence, written `Standard.`, `Research.`, `Practice.` or `Hypothesis.`, with the full stop dropped when read. An entry whose Evidence opens with a quote puts the lead sentence above the quote.
+
+A standard whose text is not public is labelled Standard only when the entry's source is the standards body's own record of the document, its Evidence lead sentence says the text was not read, it records nothing of the standard's content from secondary pages, and its confidence is 0.7 at most. K-0431 (CIECAM02) and K-0432 (CIECAM16) are the two cases (v1.1: the main session's decision on the question the B2 report raised, as its reading of B2's "Sources that count").
 
 ### Studies and datasets (`study-source-1`)
 
@@ -162,17 +190,17 @@ This card's PRs are docs only, so no row renders a screen and no row shows UI co
 
 ## Open questions for the owner
 
-None of these blocks the research from starting. Each names the default the team uses if the owner does not answer.
+None of these blocked the research from starting. Each names the default the team uses if the owner does not answer. Question 2 is decided (v1.1); the others stay on their defaults.
 
-1. **Where the strength label lives.** (a) No new field: the label is the first word of the Evidence section's lead sentence (`strength-label-1`). (b) A new frontmatter field with the four values, checked by `pnpm check:knowledge`; that changes the README and the check, in a card of its own. Default: (a).
-2. **Licences outside the README list, Apache-2.0 first.** (a) Such a source gives principles only (`scale-licence-1`). (b) Add Apache-2.0 to the README list in a card of its own, so its values may be copied with what its text asks, recorded by A1. Default: (a).
-3. **A synthesis entry per body.** (a) None: ORV-316's design reads the entries. (b) One synthesis entry per body, as three more research envelopes. Default: (a).
-4. **Question B3, the hue-relation studies.** (a) It runs. (b) It is dropped to save one envelope, and ORV-316 treats hue relations as practice only. Default: (a).
-5. **The A1 set.** (a) The four scales the knowledge base already touches and the five candidates named in A1. (b) The owner adds or removes scales. Default: (a).
+1. **Where the strength label lives.** (a) No new field: the label is the first word of the Evidence section's lead sentence (`strength-label-1`). (b) A new frontmatter field with the four values, checked by `pnpm check:knowledge`; that changes the README and the check, in a card of its own. Default: (a), and the research ran on it.
+2. **Licences outside the README list, Apache-2.0 first.** Decided by the owner on 2026-12-01, option (a) (ORV-315 comment 10891): Apache-2.0 is not added to the README list, so Material 3 (K-0418), IBM Carbon (K-0421) and Adobe Spectrum (K-0423) stay as `scale-licence-1` records them. The options as put: (a) Such a source gives principles only (`scale-licence-1`). (b) Add Apache-2.0 to the README list in a card of its own, so its values may be copied with what its text asks, recorded by A1. Default: (a).
+3. **A synthesis entry per body.** (a) None: ORV-316's design reads the entries. (b) One synthesis entry per body, as three more research envelopes. Default: (a), and the research ran on it.
+4. **Question B3, the hue-relation studies.** (a) It runs. (b) It is dropped to save one envelope, and ORV-316 treats hue relations as practice only. Default: (a), and the research ran on it.
+5. **The A1 set.** (a) The four scales the knowledge base already touches and the five candidates named in A1. (b) The owner adds or removes scales. Default: (a), and the research ran on it.
 
 ## Worked examples
 
-Not run, no shell in this task. Each line is for the reviewer to run.
+The main session ran both on 2026-12-01 (ORV-315 comment 10882), and each printed what is stated below. Each line stays here for the reviewer to run again.
 
 - `strength-label-1` reads the first word of the Evidence section's lead sentence. Input: the lead sentence of K-0021's Evidence section (`docs/knowledge/architecture/K-0021-material-color-utilities-hct-deterministic-schemes.md`, line 14). `node -e 'const s="Apache-2.0, not on the README list, so this file is in our words with short quotes.";const w=s.split(/[\s,]/)[0].replace(/\.$/,"");console.log(w,["Standard","Research","Practice","Hypothesis"].includes(w))'` prints `Apache-2.0 false`: an entry written before this card carries no label, and the rule asks none of it. No rounding.
 - `scale-licence-1`, its first gate (the licence is on the README list and names a public licence). Input: the licence list in `docs/knowledge/README.md` line 49, and Apache-2.0 from K-0021 line 14. `node -e 'const list=["internal","own-words","link-only","MIT","CC-BY-4.0","CC0-1.0"];const open=["MIT","CC-BY-4.0","CC0-1.0"];for(const l of ["MIT","Apache-2.0"])console.log(l,list.includes(l)&&open.includes(l))'` prints `MIT true`, then `Apache-2.0 false`. `true` passes the first gate only: the quoted licence text must still allow the copy. No rounding.
@@ -187,6 +215,8 @@ Not run, no shell in this task. Each line is for the reviewer to run.
 - [ORV-128 spec](../ORV-128/spec.md): rule `competitor-not-read-1`.
 - [ADR 0007](../../adr/0007-resolver-precedence.md) "Not chosen", and [ADR 0012](../../adr/0012-jira-states-by-environment.md) decision 4.
 - ORV-315 comment 10881: the owner's approval and bounds.
+- ORV-315 comment 10891: the owner's decision on open question 2.
+- ORV-315 comment 10882: the main session's run of the worked examples.
 
 ## Knowledge
 
@@ -201,7 +231,12 @@ Not run, no shell in this task. Each line is for the reviewer to run.
 - K-0048: TSIC 2009 follows ISIC Rev.4, the category base C1 records against
 - K-0088: the Material package facts the entry read, and what it left unread
 - K-0386 and K-0393: Untitled UI React and shadcn/ui are MIT; whether their colour values are covered is A1's
+- K-0418, K-0421 and K-0423: the three Apache-2.0 scales open question 2 names
+- K-0425 and K-0426: the new B1 entries the reviewer reads beside K-0022 and K-0023
+- K-0431 and K-0432: the two standards whose text is not public, under `strength-label-1`
+- K-0414 to K-0423, K-0424 to K-0426, K-0427 to K-0435, K-0436 to K-0439, K-0442, K-0447, K-0449 and K-0450: the ids and ranges "What the research found (v1.1)" names
 
 ## Changelog
 
 - v1 (2026-12-01): first version. Six research questions over three bodies (A1; B1, B2, B3; C1, C2), one envelope each; the rules `knowledge-home-1`, `scale-licence-1`, `strength-label-1`, `study-source-1` and `brand-page-closed-1`; eight acceptance rows; five open questions with defaults.
+- v1.1 (2026-12-01): records what happened and what was decided, with no research question and no acceptance row's requirement changed. Open question 2 decided by the owner, option (a) (ORV-315 comment 10891). `strength-label-1` gains one sentence for a standard whose text is not public, naming K-0431 and K-0432. The worked examples were run by the main session (ORV-315 comment 10882). New section "What the research found (v1.1)": per-question counts, what stays unread, and two entry pairs for the reviewer. Open questions 1, 3, 4 and 5 stay on their defaults. To review downstream: the ORV-316 design and the ORV-317 pages, which read this spec; the three A1 entries that point to "spec open question 2" stay true.
