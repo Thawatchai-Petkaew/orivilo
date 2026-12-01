@@ -227,7 +227,7 @@ None reads `blockCause`: each is a fact the person can give while the node waits
 
 ```ts
 export type ColorAxes = Record<"expressive" | "warm" | "premium", AxisValue>;
-export type SignatureFamily = ColorDecisionValue<"signature">; // lime, cyan, magenta, teal
+export type SignatureFamily = ColorDecisionValue<"signature">; // lime, cyan, magenta
 
 export type ColorOutcome = {
   status: ColorDecisionResult["status"];
