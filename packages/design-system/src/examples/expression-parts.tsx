@@ -14,6 +14,12 @@ import { FIELD_NOTE, foundationFieldLabel } from "./business-text";
  * line in the secondary note. The decision reads first and the why under it. `reasons` is a list
  * because Logo type can show two (design section 7). `children` are further lines of the decision
  * between its reasons and its rule: Logo type's name length line (design 7.2).
+ *
+ * Two optional slots carry the palette of the Colour view (ORV-320 design A3); a view that passes
+ * neither is drawn exactly as before. `sample` is the decision's colour, in a block of its own right
+ * under the value word and above the reasons, so the colours are read next to the words that name
+ * them. `after` follows the rule line: what the rules' answer brings with it, which explains the
+ * decision and so comes after the reason and the rule it rests on.
  */
 export function DecisionLine({
   field,
@@ -21,18 +27,27 @@ export function DecisionLine({
   reasons,
   rule,
   children,
+  sample,
+  after,
 }: {
   field: FoundationFieldKey;
   value: string;
   reasons: readonly string[];
   rule: string;
   children?: ReactNode;
+  sample?: ReactNode;
+  after?: ReactNode;
 }) {
   const m = useMessages();
   return (
     <div className="flex min-w-0 flex-col gap-1" data-field={field}>
       <h3 className="self-start text-label-md">{foundationFieldLabel(m, field)}</h3>
       <p data-value>{value}</p>
+      {sample === undefined || sample === null ? null : (
+        <div className="py-1" data-sample>
+          {sample}
+        </div>
+      )}
       {reasons.map((reason) => (
         <p key={reason} className={FIELD_NOTE}>
           {reason}
@@ -42,6 +57,7 @@ export function DecisionLine({
       <p className={FIELD_NOTE} data-rule>
         {rule}
       </p>
+      {after}
     </div>
   );
 }

@@ -12,11 +12,15 @@ import {
   type InputEvidence,
   type IntakeField,
   type MarkRef,
+  PALETTE_ROLES,
+  type PaletteCheck,
+  type PaletteFailure,
   PROXY_QUESTIONS,
   type ProxyQuestionId,
   type TypographyScripts,
 } from "@orivilo/intent-engine";
 import type { EvidenceItem } from "../components/index";
+import { formatNumber } from "../i18n/format";
 import { DATE_TAGS, type Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
 
@@ -142,6 +146,177 @@ export function signatureOpenLine(m: Messages, open: ColorNode["signatureOpen"])
         first: familyWord(m, open.first),
         second: familyWord(m, open.second),
       });
+}
+
+// ----- the palette on the board (ORV-320, `palette-board-1`, `colour-swatch-1`) -----
+
+type Roles = ColorNode["roles"];
+type DecisionKey = "signature" | "neutral" | "canvas";
+
+/**
+ * `colour-swatch-1`: a fill is drawn only for a value that matches `^#[0-9A-F]{6}$`, the engine's own
+ * hex form. Anything else (today only the light `border.card`, `transparent`) gets no fill. The
+ * whole pattern, never a `#` prefix: the value reaches a `style` attribute, so a longer text with a
+ * hex at its start must not pass.
+ */
+const HEX_VALUE = /^#[0-9A-F]{6}$/;
+export function hexFill(value: string): string | null {
+  return HEX_VALUE.test(value) ? value : null;
+}
+
+/** The paths of the roles one decision sets, in `PALETTE_ROLES` order; a role belongs to its first decision. */
+export function rolePathsOf(roles: Roles, key: DecisionKey): string[] {
+  return PALETTE_ROLES.filter((path) => roles[path]?.decisions[0] === key);
+}
+
+/**
+ * The six labelled groups of the signature set (design A18, W8): the roles whose first decision is
+ * `signature`, `brand.signature` left out because it leads, grouped by the text before the first `.`
+ * of the path, groups in the order their first path appears in `PALETTE_ROLES`. Derived, never typed.
+ */
+export function signatureGroups(roles: Roles): Array<{ segment: string; paths: string[] }> {
+  const groups = new Map<string, string[]>();
+  for (const path of rolePathsOf(roles, "signature")) {
+    if (path === "brand.signature") continue;
+    const segment = path.split(".")[0] ?? path;
+    groups.set(segment, [...(groups.get(segment) ?? []), path]);
+  }
+  return [...groups].map(([segment, paths]) => ({ segment, paths }));
+}
+
+/** The one list of group labels: the six first segments of the signature roles, in their order. */
+export const PALETTE_GROUP_KEYS = [
+  "brand",
+  "text",
+  "action",
+  "selection",
+  "surface",
+  "focus",
+] as const;
+type PaletteGroupKey = (typeof PALETTE_GROUP_KEYS)[number];
+
+const isGroupKey = (segment: string): segment is PaletteGroupKey =>
+  (PALETTE_GROUP_KEYS as readonly string[]).includes(segment);
+
+/** `palette.group.<segment>`. A segment with no label throws: a new segment fails, never a raw key. */
+export function paletteGroupLabel(m: Messages, segment: string): string {
+  if (!isGroupKey(segment))
+    throw new Error(`paletteGroupLabel: no label for the group "${segment}"`);
+  return m.business.color.palette.group[segment];
+}
+
+export type TraceRun = { rules: string[]; because: string[]; paths: string[] };
+
+/**
+ * The runs of one decision's roles with the same rules and the same reasons (design A13): the trace
+ * is stated once over each run, in the order the first role of each appears.
+ */
+export function traceRuns(roles: Roles, key: DecisionKey): TraceRun[] {
+  const runs = new Map<string, TraceRun>();
+  for (const path of rolePathsOf(roles, key)) {
+    const role = roles[path];
+    if (role === undefined) continue;
+    const id = JSON.stringify([role.rules, role.because]);
+    const run = runs.get(id) ?? { rules: role.rules, because: role.because, paths: [] };
+    run.paths.push(path);
+    runs.set(id, run);
+  }
+  return [...runs.values()];
+}
+
+/** `palette.trace`: the rule ids and the reason ids of a run, each joined with ", " in both languages. */
+export function traceLine(m: Messages, run: Pick<TraceRun, "rules" | "because">): string {
+  return fill(m.business.color.palette.trace, {
+    rules: run.rules.join(", "),
+    because: run.because.join(", "),
+  });
+}
+
+/** How many of the 35 roles the palette does not hold: `palette.signatureRolesOpen`'s `{count}`. */
+export function rolesOpenCount(roles: Roles): number {
+  return PALETTE_ROLES.length - Object.keys(roles).length;
+}
+
+const modeWord = (m: Messages, mode: "light" | "dark") =>
+  mode === "light" ? m.business.color.palette.light : m.business.color.palette.dark;
+
+/**
+ * A ratio as a failing line prints it: cut to two places, never rounded, so a 4.4999 against a floor
+ * of 4.5 never reads as 4.5. The small term keeps 2.3 from becoming 2.29 in floating point.
+ */
+const ratioWord = (ratio: number, locale: Locale) =>
+  formatNumber(Math.floor(ratio * 100 + 1e-9) / 100, locale);
+
+/** The line of one failure a failed check names (`palette-checks-1`, design A10). */
+export function failureLine(m: Messages, locale: Locale, failure: PaletteFailure): string {
+  const fail = m.business.color.fail;
+  if ("fgHex" in failure) {
+    return fill(fail.pair, {
+      fg: failure.fg,
+      bg: failure.bg,
+      mode: modeWord(m, failure.mode),
+      fgHex: failure.fgHex,
+      bgHex: failure.bgHex,
+      ratio: ratioWord(failure.ratio, locale),
+      floor: formatNumber(failure.floor, locale),
+    });
+  }
+  if ("entries" in failure) {
+    return fill(fail.crowded, {
+      family: familyWord(m, failure.family),
+      entries: formatNumber(failure.entries, locale),
+    });
+  }
+  if ("first" in failure) return fill(fail.order, { first: failure.first, second: failure.second });
+  if ("item" in failure) return fill(fail.trace, { item: failure.item });
+  if ("hex" in failure) {
+    return fill(fail.feedback, {
+      mode: modeWord(m, failure.mode),
+      hex: failure.hex,
+      family: familyWord(m, failure.family),
+    });
+  }
+  const key = foundationFieldLabel(m, failure.key);
+  return failure.role === undefined
+    ? fill(fail.open, { key })
+    : fill(fail.openRole, { key, role: failure.role });
+}
+
+export type CheckLines = {
+  /** The check's name; E7 and E8 carry how many pairs they judged. */
+  name: string;
+  result: PaletteCheck["result"];
+  /** `checks.notRun` with its reason, only for a check that did not run. */
+  notRun: string | null;
+  failures: string[];
+};
+
+/** What one check shows (design A10): its name, its result, why it did not run, each failure. */
+export function checkLines(m: Messages, locale: Locale, check: PaletteCheck): CheckLines {
+  const checks = m.business.color.checks;
+  const judged = formatNumber(check.judged, locale);
+  const name =
+    check.id === "E7"
+      ? fill(checks.E7, { judged })
+      : check.id === "E8"
+        ? fill(checks.E8, { judged })
+        : checks[check.id];
+  let notRun: string | null = null;
+  if (check.result === "not-run") {
+    if (check.id === "E1" || check.id === "E5") {
+      notRun = fill(checks.notRun, { why: checks.notRunNoSignature });
+    } else if (check.id === "E7" || check.id === "E8") {
+      notRun = fill(checks.notRun, { why: checks.notRunNoPair });
+    } else {
+      throw new Error(`checkLines: ${check.id} has no not-run reason`);
+    }
+  }
+  return {
+    name,
+    result: check.result,
+    notRun,
+    failures: check.failures.map((failure) => failureLine(m, locale, failure)),
+  };
 }
 
 /** The word of a scripts answer, a key of `business.typography.scripts.*` (`typography-node-1`). */
