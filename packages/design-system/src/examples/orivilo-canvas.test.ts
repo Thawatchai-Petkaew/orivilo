@@ -2514,6 +2514,35 @@ describe("page 06, page 11 and page 12 read their data (ORV-323 rows 9, 10 and 1
     expect(JSON.stringify(HUE_RING)).not.toMatch(/#[0-9a-fA-F]{6}/);
   });
 
+  it("places each family name by design 13.6 F8: a side name at r 160 growing inward, red and teal at r 152", () => {
+    // A name on a side of the ring (abs(sin) >= .35) sits 20 units inside its tick's inner end (r 180)
+    // and grows toward the centre: `end` on the right, `start` on the left. The top and the bottom stay
+    // at r 152: red centred, teal start-aligned so it grows away from Canva's link.
+    const placed = HUE_RING.families.map((f) => {
+      const sin = Math.sin((f.angle * Math.PI) / 180);
+      const side = Math.abs(sin) >= 0.35;
+      return { id: f.id, side, r: f.nameR, anchor: f.nameAnchor, right: sin > 0 };
+    });
+    expect(placed.filter((p) => p.side).map((p) => p.id)).toEqual([
+      "orange",
+      "yellow",
+      "lime",
+      "green",
+      "blue",
+      "magenta",
+    ]);
+    for (const p of placed) {
+      if (p.side) {
+        expect(p.r, `${p.id} radius`).toBe(160);
+        expect(p.anchor, `${p.id} anchor`).toBe(p.right ? "end" : "start");
+      } else {
+        expect(p.r, `${p.id} radius`).toBe(152);
+      }
+    }
+    expect(placed.find((p) => p.id === "red")?.anchor).toBe("middle");
+    expect(placed.find((p) => p.id === "teal")?.anchor).toBe("start");
+  });
+
   it("sets the five bars in the ratio 65 : 70 : 80 : 70 : 65, the highest one the peak", () => {
     const bars = personalityBars();
     expect(bars.map((b) => b.value)).toEqual([65, 70, 80, 70, 65]);

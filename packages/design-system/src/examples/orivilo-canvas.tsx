@@ -2587,7 +2587,7 @@ function HueRing() {
         {ring.families.map((f) => {
           const [x1, y1] = at2(f.angle, 180);
           const [x2, y2] = at2(f.angle, 192);
-          const [tx, ty] = at2(f.angle, 152);
+          const [tx, ty] = at2(f.angle, f.nameR);
           return (
             <g key={f.id} data-family={f.id}>
               <g {...scope("light")}>
@@ -2603,7 +2603,7 @@ function HueRing() {
               <text
                 x={tx}
                 y={ty}
-                textAnchor="middle"
+                textAnchor={f.nameAnchor}
                 dominantBaseline="middle"
                 style={{ fill: tokenVar("text.secondary"), fontFamily: mono, fontSize: 10.5 }}
               >
@@ -3433,7 +3433,13 @@ function Blueprint({ page }: { page: BookPageRecord }) {
           <text x={cx + 7} y={cy - 11.5} style={label}>
             {`${MARK_FACTS.opening}°`}
           </text>
-          <text x={cx + 4} y={cy + ring.radius + 4} style={label}>
+          <text
+            x={cx}
+            y={cy + ring.radius + MARK_FACTS.stroke / 4}
+            textAnchor="middle"
+            dominantBaseline="central"
+            style={label}
+          >
             {copyOf(m, "wall.strokeLabel", { value: MARK_FACTS.stroke })}
           </text>
           <text x={dot.cx + dot.r + 3} y={dot.cy + 1.5} style={label}>

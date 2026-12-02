@@ -3054,16 +3054,27 @@ export const HUE_RING = {
   view: { x: -88, y: 22, w: 560, h: 478 },
   centre: [260, 260] as const,
   radius: 186,
+  /**
+   * Each family's tick angle and its name's place (design 13.6, F8): a name on a side of the ring sits
+   * at `nameR` 160, 20 units inside its tick's inner end, and grows toward the centre (`end` on the
+   * right, `start` on the left); the top and the bottom stay at 152, red centred and teal growing
+   * away from Canva's link.
+   */
   families: [
-    { id: "red", angle: 0 },
-    { id: "orange", angle: 28 },
-    { id: "yellow", angle: 55 },
-    { id: "lime", angle: 80 },
-    { id: "green", angle: 122 },
-    { id: "teal", angle: 168 },
-    { id: "blue", angle: 222 },
-    { id: "magenta", angle: 318 },
-  ] satisfies readonly { id: FamilyId; angle: number }[],
+    { id: "red", angle: 0, nameR: 152, nameAnchor: "middle" },
+    { id: "orange", angle: 28, nameR: 160, nameAnchor: "end" },
+    { id: "yellow", angle: 55, nameR: 160, nameAnchor: "end" },
+    { id: "lime", angle: 80, nameR: 160, nameAnchor: "end" },
+    { id: "green", angle: 122, nameR: 160, nameAnchor: "end" },
+    { id: "teal", angle: 168, nameR: 152, nameAnchor: "start" },
+    { id: "blue", angle: 222, nameR: 160, nameAnchor: "start" },
+    { id: "magenta", angle: 318, nameR: 160, nameAnchor: "start" },
+  ] satisfies readonly {
+    id: FamilyId;
+    angle: number;
+    nameR: number;
+    nameAnchor: "start" | "middle" | "end";
+  }[],
   band: { from: 240, to: 290, width: 46 },
   dot: { family: 12, ink: 14, orivilo: 15 },
   /** The saturation and lightness the family dots are drawn at. */

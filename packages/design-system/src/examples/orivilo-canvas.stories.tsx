@@ -31,6 +31,7 @@ import {
   IMAGES,
   BOOK,
   closedRingPath,
+  HUE_RING,
   countOfPart,
   firstPageOf,
   MARK_FACTS,
@@ -518,6 +519,266 @@ function expectMarksAreLogos(page: Element) {
       "a mark draws with the logo recipe",
     ).toBe(true);
   }
+}
+
+/**
+ * A page that lays glass names the logo with a mark that is not a render (rule book-glass-1, row 22,
+ * review I1). A glass render is atmosphere and never the identification, so on every page whose
+ * record lays glass (the records say which, not a typed list) at least one visible `svg.ds-logo`
+ * stays, and the cover keeps its horizontal lockup. `expectMarksAreLogos` alone passes a page with
+ * no mark at all.
+ */
+function expectGlassPageNamesLogo(page: Element, record: BookPageRecord) {
+  if (!record.glass?.length) return;
+  const marks = [...page.querySelectorAll<SVGElement>("svg.ds-logo")].filter((m) => {
+    const r = m.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
+  expect(
+    marks.length,
+    `page ${record.n} lays glass and names the logo with a mark that is not a glass render`,
+  ).toBeGreaterThan(0);
+  if (record.layout === "cover") {
+    expect(
+      marks.filter((m) => m.getAttribute("data-kind") === "horizontal"),
+      `page ${record.n} keeps its horizontal lockup`,
+    ).toHaveLength(1);
+  }
+}
+
+const THAI_CHAR = /[฀-๿]/;
+
+/**
+ * A Thai line of the book has no tracking and no text transform, and sits in its own face (rules
+ * book-text-1 and row 33, review I2). Each `[data-art-line]` that holds a Thai character: computed
+ * letter-spacing normal or 0px, text-transform none; a `k` line and a display or heading step in the
+ * display family, a body or label step in the body family, a code step in the mono family. Each
+ * expected family is read from a probe of its own token, never typed. Returns how many lines it read.
+ */
+function expectThaiLines(page: Element, record: BookPageRecord | undefined, what: string): number {
+  // A record may set a Thai display line in the body face on purpose: page 28's Sarabun column shows
+  // the body face's glyphs (`family: "thai-body"`). The record says how many; any other is a defect.
+  let specimens = (record?.lines ?? []).filter(
+    (l) =>
+      l.family === "thai-body" && "k" in l.size && "data" in l.text && THAI_CHAR.test(l.text.data),
+  ).length;
+  let read = 0;
+  for (const el of page.querySelectorAll<HTMLElement>("[data-art-line]")) {
+    if (!THAI_CHAR.test(el.textContent ?? "")) continue;
+    const got = getComputedStyle(el);
+    const label = `${what}: "${el.textContent}"`;
+    expect(["normal", "0px"], `${label} letter-spacing is ${got.letterSpacing}`).toContain(
+      got.letterSpacing,
+    );
+    expect(got.textTransform, `${label} text-transform`).toBe("none");
+    const step = [...el.classList].find((c) => /^text-(display|heading|body|label|code)-/.test(c));
+    const face = step?.startsWith("text-code")
+      ? "--ds-font-mono"
+      : el.hasAttribute("data-k") ||
+          step?.startsWith("text-display") ||
+          step?.startsWith("text-heading")
+        ? "--ds-font-display"
+        : "--ds-font-body";
+    const familyOf = (token: string) => {
+      const probe = document.createElement("span");
+      probe.style.fontFamily = `var(${token})`;
+      el.parentElement?.append(probe);
+      const family = getComputedStyle(probe).fontFamily;
+      probe.remove();
+      return family;
+    };
+    if (got.fontFamily !== familyOf(face) && face === "--ds-font-display" && specimens > 0) {
+      expect(got.fontFamily, `${label} is the record's specimen of the body face`).toBe(
+        familyOf("--ds-font-body"),
+      );
+      specimens--;
+    } else {
+      expect(got.fontFamily, `${label} resolves to ${face}`).toBe(familyOf(face));
+    }
+    read++;
+  }
+  expect(specimens, `${what}: every body-face specimen of the record is drawn`).toBe(0);
+  return read;
+}
+
+// ---- labels clear of the lines (ORV-323 design 13.6, rows F8 and F9)
+
+type Px = readonly [number, number];
+
+/** A point of an SVG element's own space, in screen px. */
+function toScreenPx(el: SVGGraphicsElement, x: number, y: number): Px {
+  const m = el.getScreenCTM();
+  if (!m) throw new RangeError("an SVG element without a screen matrix");
+  const p = new DOMPoint(x, y).matrixTransform(m);
+  return [p.x, p.y];
+}
+
+/** One unit of an element's own space, in screen px: a gap read in px divides by it. */
+function unitPx(el: SVGGraphicsElement): number {
+  const m = el.getScreenCTM();
+  if (!m) throw new RangeError("an SVG element without a screen matrix");
+  return Math.hypot(m.a, m.b);
+}
+
+/** Distance from a point to a box; negative inside, by the depth to the nearest edge. */
+function pointToBox(p: Px, r: DOMRect): number {
+  const dx = Math.max(r.left - p[0], 0, p[0] - r.right);
+  const dy = Math.max(r.top - p[1], 0, p[1] - r.bottom);
+  if (dx > 0 || dy > 0) return Math.hypot(dx, dy);
+  return -Math.min(p[0] - r.left, r.right - p[0], p[1] - r.top, r.bottom - p[1]);
+}
+
+/** The gap between two boxes; negative when they overlap, by the smaller overlap. */
+function boxToBox(a: DOMRect, b: DOMRect): number {
+  const dx = Math.max(a.left - b.right, b.left - a.right);
+  const dy = Math.max(a.top - b.bottom, b.top - a.bottom);
+  return dx < 0 && dy < 0 ? Math.max(dx, dy) : Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
+}
+
+/** The gap from a box to a stroke given as screen points a quarter unit apart (the survey's method). */
+function boxToStroke(r: DOMRect, points: readonly Px[]): number {
+  return Math.min(...points.map((p) => pointToBox(p, r)));
+}
+
+/** A `line` as screen points, a quarter unit apart. */
+function lineSamples(line: SVGLineElement): Px[] {
+  const num = (name: string) => Number(line.getAttribute(name));
+  const a = toScreenPx(line, num("x1"), num("y1"));
+  const b = toScreenPx(line, num("x2"), num("y2"));
+  const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (unitPx(line) / 4)));
+  return Array.from({ length: n + 1 }, (_, i): Px => [
+    a[0] + ((b[0] - a[0]) * i) / n,
+    a[1] + ((b[1] - a[1]) * i) / n,
+  ]);
+}
+
+/** A `path` as screen points, a quarter unit apart along its length. */
+function pathSamples(path: SVGPathElement): Px[] {
+  const total = path.getTotalLength();
+  const n = Math.max(2, Math.ceil(total * 4));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const p = path.getPointAtLength((total * i) / n);
+    return toScreenPx(path, p.x, p.y);
+  });
+}
+
+/**
+ * Row F8: each of page 06's eight family names clear of the dashed link, every tick, every dot, the
+ * ring and every other text of the figure, read from client rects and divided by the figure's scale,
+ * so the gaps are in ring units at any width and in both languages. The floors are the design's:
+ * link 8, tick 8, dot 5, ring 5, other text 4.
+ */
+function expectFamilyNamesClear(page: Element, what: string) {
+  const svg = page.querySelector<SVGSVGElement>("[data-hue-ring]");
+  if (!svg) throw new RangeError(`${what}: no hue ring`);
+  const unit = unitPx(svg);
+  const names = [...svg.querySelectorAll<SVGTextElement>("g[data-family] > text")];
+  expect(names, `${what}: one name per family`).toHaveLength(HUE_RING.families.length);
+  const link = svg.querySelector<SVGLineElement>("[data-link]");
+  const ticks = [...svg.querySelectorAll<SVGLineElement>("g[data-family] line")];
+  const dots = [...svg.querySelectorAll<SVGCircleElement>("[data-ring-dot] circle")];
+  const ring = svg.querySelector<SVGCircleElement>(":scope > g > circle:not([data-ring-dot])");
+  const texts = [...svg.querySelectorAll<SVGTextElement>("text")];
+  expect(link, `${what}: the dashed link`).not.toBeNull();
+  expect(ticks, `${what}: one tick per family`).toHaveLength(names.length);
+  expect(dots.length, `${what}: the product dots`).toBeGreaterThan(0);
+  expect(ring, `${what}: the ring`).not.toBeNull();
+  const linkPoints = lineSamples(link as SVGLineElement);
+  const tickPoints = ticks.map(lineSamples);
+  const centre = toScreenPx(
+    ring as SVGCircleElement,
+    Number(ring?.getAttribute("cx")),
+    Number(ring?.getAttribute("cy")),
+  );
+  const ringR = Number(ring?.getAttribute("r"));
+  const ringHalf = Number(ring?.getAttribute("stroke-width")) / 2;
+  for (const name of names) {
+    const r = name.getBoundingClientRect();
+    const id = `${what}: "${name.textContent}"`;
+    expect(boxToStroke(r, linkPoints) / unit, `${id} to the dashed link`).toBeGreaterThanOrEqual(8);
+    tickPoints.forEach((points, i) =>
+      expect(boxToStroke(r, points) / unit, `${id} to tick ${i}`).toBeGreaterThanOrEqual(8),
+    );
+    for (const dot of dots) {
+      const c = toScreenPx(dot, Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy")));
+      const gap = pointToBox(c, r) / unit - Number(dot.getAttribute("r"));
+      expect(
+        gap,
+        `${id} to the dot ${dot.parentElement?.getAttribute("data-ring-dot")}`,
+      ).toBeGreaterThanOrEqual(5);
+    }
+    const far = Math.max(
+      ...[
+        [r.left, r.top],
+        [r.right, r.top],
+        [r.left, r.bottom],
+        [r.right, r.bottom],
+      ].map(([x, y]) => Math.hypot((x ?? 0) - centre[0], (y ?? 0) - centre[1])),
+    );
+    expect(ringR - far / unit - ringHalf, `${id} to the ring`).toBeGreaterThanOrEqual(5);
+    for (const other of texts) {
+      if (other === name) continue;
+      expect(
+        boxToBox(r, other.getBoundingClientRect()) / unit,
+        `${id} to the text "${other.textContent}"`,
+      ).toBeGreaterThanOrEqual(4);
+    }
+  }
+}
+
+/**
+ * Row F9: page 19's stroke label in the middle of the stroke under the ring: 2 logo units clear of
+ * the dashed centreline, the band's outline and every control square, and its centre on the vertical
+ * axis of the bottom control square (0.5 px).
+ */
+function expectStrokeLabelClear(page: Element, words: Messages, what: string) {
+  const svg = page.querySelector<SVGSVGElement>("[data-blueprint]");
+  if (!svg) throw new RangeError(`${what}: no blueprint`);
+  const want = copyOf(words, "wall.strokeLabel", { value: MARK_FACTS.stroke });
+  const labels = [...svg.querySelectorAll<SVGTextElement>("text")].filter(
+    (t) => t.textContent === want,
+  );
+  expect(labels, `${what}: the stroke label "${want}"`).toHaveLength(1);
+  const label = labels[0] as SVGTextElement;
+  const r = label.getBoundingClientRect();
+  const unit = unitPx(label);
+  const centreline = svg.querySelector<SVGPathElement>("path[stroke-dasharray]");
+  const outline = [...svg.querySelectorAll<SVGPathElement>("path")].find(
+    (p) => p.getAttribute("d") === ringBandPath(),
+  );
+  expect(centreline, `${what}: the dashed centreline`).not.toBeNull();
+  expect(outline, `${what}: the band outline`).toBeDefined();
+  expect(
+    boxToStroke(r, pathSamples(centreline as SVGPathElement)) / unit,
+    `${what}: the label to the dashed centreline`,
+  ).toBeGreaterThanOrEqual(2);
+  expect(
+    boxToStroke(r, pathSamples(outline as SVGPathElement)) / unit,
+    `${what}: the label to the band outline`,
+  ).toBeGreaterThanOrEqual(2);
+  const squares = [...svg.querySelectorAll<SVGRectElement>("rect")];
+  expect(squares.length, `${what}: the control squares`).toBeGreaterThan(0);
+  for (const square of squares) {
+    expect(
+      boxToBox(r, square.getBoundingClientRect()) / unit,
+      `${what}: the label to a control square`,
+    ).toBeGreaterThanOrEqual(2);
+  }
+  const [cx, cy] = GEOMETRY.mark.ring.centre;
+  const bottom = toScreenPx(svg, cx, cy + GEOMETRY.mark.ring.radius + MARK_FACTS.stroke / 2);
+  const middle = (b: DOMRect): Px => [b.left + b.width / 2, b.top + b.height / 2];
+  const nearest = squares
+    .map((s) => s.getBoundingClientRect())
+    .reduce((a, b) =>
+      Math.hypot(middle(a)[0] - bottom[0], middle(a)[1] - bottom[1]) <=
+      Math.hypot(middle(b)[0] - bottom[0], middle(b)[1] - bottom[1])
+        ? a
+        : b,
+    );
+  expect(
+    Math.abs(middle(r)[0] - middle(nearest)[0]),
+    `${what}: the label's centre on the bottom control square's axis`,
+  ).toBeLessThanOrEqual(0.5);
 }
 
 /**
@@ -1074,6 +1335,11 @@ async function playThaiBook(root: HTMLElement, from: number, to: number) {
     const page = stage.querySelector<HTMLElement>(`[data-book-page="${n}"]`) as HTMLElement;
     expectOneLine(page);
     expectTextInside(page, page.getBoundingClientRect(), `page ${n}`);
+    expectThaiLines(
+      page,
+      BOOK.find((p) => p.n === n),
+      `page ${n}`,
+    );
     if (n === USE_OPENER || n === APPLICATIONS) await expectPartThree(page, n, TH);
     if (sample.has(n)) {
       for (const line of page.querySelectorAll<HTMLElement>("[data-art-line]")) {
@@ -3447,6 +3713,7 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
     expect(img.getAttribute("width"), `page ${n} width`).not.toBeNull();
     expect(img.getAttribute("height"), `page ${n} height`).not.toBeNull();
   }
+  expectGlassPageNamesLogo(page, record);
   if (record.layout === "contents") {
     // The contents' columns are the parts of the records: first page, name and the names of its pages.
     const columns = [...page.querySelectorAll<HTMLElement>("[data-contents-column]")];
@@ -4049,6 +4316,9 @@ async function playBookPages(words: Messages, from: number, to: number) {
       expectOwnStep(page, `page ${n}`);
       expectMarksAreLogos(page);
       expectBookPage(page, n, words);
+      if (record?.layout === "market") expectFamilyNamesClear(page, `page ${n}`);
+      if (record?.layout === "construction") expectStrokeLabelClear(page, words, `page ${n}`);
+      if (words === TH) expectThaiLines(page, record, `page ${n}`);
       if (record?.layout !== "voice") {
         expectTextInside(page, page.getBoundingClientRect(), `page ${n}`);
       }
