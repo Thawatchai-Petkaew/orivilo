@@ -256,7 +256,7 @@ No recipe gains a selector, a state or a property in round 1. The read-only cont
 - `focus.ring` keeps its values (violet.600 / violet.400). Two ties the ink action breaks, both owner decisions, both test-enforced:
   - ORV-118 (comment 10336, DESIGN.md §2 and §8): `brand.signature` and `action.primary` share one value under neutral (`tokens.test.ts`, "the violet signature"). New statement: the signature stays violet and reaches its primitive directly; the neutral action is ink; no component reads both.
   - ORV-192 row 9 (comment 10403): `focus.ring` is the primitive of `action.primary` in every set (`profiles.test.ts`). New statement: `focus.ring` is the profile's brand hue: under neutral the primitive of `brand.signature`; under every profile and brand profile the primitive of its `action.primary`. The customer palette rule that `focus.ring` takes the set's `action.primary` (ADR 0021, `color-palette.ts`) is unchanged.
-- The owner approved the ink action (comment 10929), so these two statements change with round 1. ADR 0024 records only the contrast rule; section 21 point 4 asks whether the ink action needs its own ADR.
+- The owner approved the ink action (comment 10929), so these two statements change with round 1. ADR 0024 records only the contrast rule; ADR 0025 (`docs/adr/0025-studio-primary-action-in-ink.md`) records the ink action and the two owner rules it replaces.
 - One primary action per view (DESIGN.md §6) holds. Dark mode keeps lime at one button and the primary light, so it does not become near black with an acid accent (DESIGN.md §9 item 1).
 
 ## 12. Profiles
@@ -532,7 +532,7 @@ Names and values of round 1, except the five temporary edges and, if the designe
 1. **All four hand-made sets are relaxed; a customer palette is not.** The spec's Q6 default covers neutral, orivilo, Professional and Friendly. A runtime palette keeps its outline at 3.0, because the outline reads `border.control` and the palette sets it. The other reading (Professional and Friendly floored too) is two restatements per file away.
 2. **Professional keeps a light card edge.** Its decision `bordered` needs a visible `border.card`; `slate.200` is light, not dark. This is outside the spec's rule `uil-edge-1`, which needs an exception (section 22).
 3. **Checkbox and radio keep a light hairline at rest.** A 16 px box on a fill step of 1.08 to 1.21 is hard to find, and in Friendly light the row hover equals the fill. The hairline stands in for the rim until round 2.
-4. **Ink is the Studio's action only.** orivilo, Professional and Friendly keep their brand's action. Neutral's `focus.ring` stays violet and ties to `brand.signature`, not `action.primary`. Whether the ink action needs its own ADR, beside ADR 0024, is open (it changes two owner rules, ORV-118 and ORV-192 row 9, both recorded in DESIGN.md and tests).
+4. **Ink is the Studio's action only.** orivilo, Professional and Friendly keep their brand's action. Neutral's `focus.ring` stays violet and ties to `brand.signature`, not `action.primary`. ADR 0025, beside ADR 0024, records the ink action and replaces two owner rules, ORV-118 and ORV-192 row 9, both recorded in DESIGN.md and tests (comment 10930).
 5. **Dark paper stays `gray.900`.** The mock's darker page (#0F0E14) would need a third new primitive for the same 1.09 step; the owner sees the dark mode at the end of round 1, and round 2's sweep can deepen it with one primitive.
 6. **The two directions keep their surfaces.** Their ramps have no step that keeps their own pairs and the locked feedback and status pairs while moving the hover or the dark fill (section 4.3). In their light mode hover equals the fill; in dark their fill stays a well.
 7. **`surface.raised` keeps the card value.** An overlay lighter than the card would hide every hover inside it in dark; overlays separate by shadow and the temporary fill-tone edge until the rim.
@@ -573,3 +573,7 @@ For the main session's revision of `docs/specs/ORV-322/spec.md`:
 - **Tests and plays:** section 15.
 - **Docs:** DESIGN.md (section 14), `.claude/rules/design-system.md`, AGENTS.md line 80, ADR 0024 (new), ADR 0015's Status line (a pointer to ADR 0024), the spec (section 22), the ORV-52 spec's diff table.
 - **Unchanged:** `packages/intent-engine` (the palette gate, `PALETTE_PAIRS`, `PALETTE_ROLES`, the resolver and its fingerprints), every locked group, every text token, the faces.
+
+## Changelog
+
+- 2026-12-02, task `ORV-322-adr-ink`: section 11 and section 21 point 4 name ADR 0025 (the ink action) in place of the open question; no value, table or task changes.
