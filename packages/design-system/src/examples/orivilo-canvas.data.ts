@@ -39,7 +39,10 @@ export type ImageId =
   | "direction-place"
   | "scene-card"
   | "scene-sign"
-  | "scene-phone";
+  | "scene-phone"
+  | GlassId;
+/** The five glass key visuals of the brandbook (ORV-323 `book-glass-1`), rendered from the mark's geometry. */
+export type GlassId = "glass-front" | "glass-hero" | "glass-close" | "glass-low" | "glass-side";
 export type LiveId = "landing" | "app" | "guide";
 export type BoardId = "direction" | "inUse";
 export type PieceId =
@@ -84,6 +87,9 @@ export type ArtToken =
   | "brand.signature"
   | "surface.canvas"
   | "surface.card"
+  | "surface.sunken"
+  | "surface.board"
+  | "feedback.warning.fg"
   | "text.primary"
   | "text.secondary"
   | "text.brand"
@@ -99,10 +105,18 @@ export const VIOLET_ON_INK: Paint = { token: "brand.signature", mode: "dark" }; 
 export const INK: Paint = { token: "surface.canvas", mode: "dark" }; // #16151D
 export const PAPER: Paint = { token: "surface.canvas", mode: "light" }; // #F4F4F0
 /** Text inks: the first colour of text on a light flood, and on a dark flood (a dark boundary). */
-const TEXT_ON_LIGHT: Paint = { token: "text.primary", mode: "light" };
-const TEXT_ON_LIGHT_2: Paint = { token: "text.secondary", mode: "light" };
-const TEXT_ON_DARK: Paint = { token: "text.primary", mode: "dark" };
-const TEXT_ON_DARK_2: Paint = { token: "text.secondary", mode: "dark" };
+export const TEXT_ON_LIGHT: Paint = { token: "text.primary", mode: "light" };
+export const TEXT_ON_LIGHT_2: Paint = { token: "text.secondary", mode: "light" };
+export const TEXT_ON_DARK: Paint = { token: "text.primary", mode: "dark" };
+export const TEXT_ON_DARK_2: Paint = { token: "text.secondary", mode: "dark" };
+/** The grounds and lines the v1.6 pages add (ORV-323 design 2.3): the deepest ink, the card and board on ink, the warning chip. */
+export const SUNKEN: Paint = { token: "surface.sunken", mode: "dark" };
+export const CARD_DARK: Paint = { token: "surface.card", mode: "dark" };
+export const BOARD_DARK: Paint = { token: "surface.board", mode: "dark" };
+export const WARNING_ON_INK: Paint = { token: "feedback.warning.fg", mode: "dark" };
+export const WARNING_ON_PAPER: Paint = { token: "feedback.warning.fg", mode: "light" };
+export const RULE_ON_INK: Paint = { token: "border.subtle", mode: "dark" };
+export const RULE_ON_PAPER: Paint = { token: "border.subtle", mode: "light" };
 
 // Art type, gap 20. A line is set at display-lg's size times k, or at a scale style.
 export type TypeStyle =
@@ -126,6 +140,8 @@ export interface ArtText {
   maxWidth?: number;
   /** A part of the line set in another ink, such as the Thai half of "Aa กข" in violet on ink. */
   accent?: { match: string; ink: Paint };
+  /** A decorative numeral or letter set below 4.5 : 1 on its flood (ORV-323 design 9, item 3): the contrast test skips it. */
+  decorative?: true;
 }
 
 export type PieceContent =
@@ -210,16 +226,29 @@ export interface BoardRecord {
   note: CopyKey; // the second caption line of preview page 1
 }
 
-export type BookPart = "cover" | "logo" | "colour" | "use";
+/** The five parts of the book (ORV-323 `book-structure-1`): the opening, then four numbered parts. */
+export type BookPart = "opening" | "brand" | "logo" | "colour" | "use";
 export type BookLayout =
+  // v1.6 pages (ORV-323 design section 3)
   | "cover"
   | "contents"
+  | "section"
+  | "essence"
+  | "panels"
+  | "market"
+  | "positioning"
+  | "audience"
+  | "vision"
+  | "quadrants"
+  | "personality"
+  | "voice"
+  | "messages"
+  // v1.5 pages that stay until their v1.6 pages arrive (interim)
   | "opener"
   | "construction"
   | "grounds"
   | "palette"
   | "type"
-  | "voice"
   | "applications"
   | "checks";
 export type BookArt =
@@ -246,17 +275,170 @@ export type BookArt =
 export type Placement =
   | { piece: PieceId; box: Box; variant?: "grid" }
   | { specimen: "icons"; box: Box; glyphs: readonly IconName[] };
+
+/** A box as fractions of the 1280 x 800 page: x and w of 1280, y and h of 800 (ORV-323 design, notation). */
+export type Frac = Box;
+/** One radial glow of a ground: a token mixed at an alpha, an ellipse in percent of the page (design 2.4). */
+export interface GlowLayer {
+  paint: Paint;
+  size: readonly [w: number, h: number]; // percent of the page
+  at: readonly [x: number, y: number]; // percent of the page
+  stops: readonly (readonly [alpha: number, at: number])[]; // alpha 0 to 1, position in percent of the ellipse
+}
+/** One glass render laid on a page (design 2.5), the box in fractions of the page. */
+export interface GlassPlacement {
+  id: GlassId;
+  box: Frac;
+  opacity?: number;
+  blur?: true; // drawn through `elevation.glass.blur`
+  fade?: true; // the page's mask on every `glass-close`
+  turn?: number; // degrees about the box's centre
+  bottomFade?: true; // pages 04 and 09: the box [0 .584 1 .416] from clear to `surface.sunken` at 72 %
+}
+/** One flood of a page of panels, in fractions of the page. */
+export interface Panel {
+  box: Frac;
+  flood: Paint;
+}
+/** The furniture rows of a v1.6 page: each part's ink, and the mark's tone and mode (design 2.1). */
+export interface FurnitureRecord {
+  header:
+    | false
+    | { start: Paint; end: Paint; mark: { tone: "full" | "one-colour"; mode: "light" | "dark" } };
+  footer: { start: Paint; end: Paint };
+  /** An opener's footer: the number follows the label with a gap, not justified. */
+  opener?: true;
+}
+
+/** A note of a row of notes: a title over its text (design 2.6 `NotesRow`). */
+export interface Note {
+  title: ArtText;
+  text: ArtText;
+}
+/** A row of a spec table: a label over a value, each with its ink (design 2.6 `SpecTable`). */
+export interface SpecRow {
+  label: ArtText;
+  value: ArtText;
+}
+export interface ContentsColumn {
+  part: Exclude<BookPart, "opening">;
+  flood: Paint;
+  text: Paint;
+  numeral: Paint;
+}
+export interface NamePanel {
+  box: Frac;
+  flood: Paint;
+  textX: number; // fraction of the page
+  label: ArtText;
+  line: ArtText;
+  notes: readonly ArtText[];
+  letters: ArtText;
+}
+export interface AudienceStep {
+  box: Frac;
+  flood: Paint;
+  chip?: { label: CopyKey; ink: Paint };
+  name: ArtText;
+  need: ArtText;
+  get: ArtText;
+  rule: Paint;
+}
+export interface Quarter {
+  box: Frac;
+  flood: Paint;
+  title: ArtText;
+  text: ArtText;
+  numeral: ArtText;
+}
+/** One live sample node of page 12: its tone word, the sample (the page's own Thai) and its place. */
+export interface VoiceSample {
+  id: "start" | "suggest" | "change" | "error";
+  title: CopyKey;
+  sample: string; // data, both locales; "\n" is the hand break
+  at: Pt; // fractions of the page
+}
+export interface BookMessage {
+  number: ArtText;
+  text: ArtText;
+}
+export type BookContent =
+  | { kind: "cover"; title: ArtText }
+  | { kind: "contents"; columns: readonly ContentsColumn[] }
+  | { kind: "section" } // numeral, name and list come from the part and its pages
+  | { kind: "essence"; eyebrow: ArtText; heading: ArtText; sample: ArtText; notes: readonly Note[] }
+  | { kind: "panels"; panels: readonly NamePanel[] }
+  | {
+      kind: "market";
+      eyebrow: ArtText;
+      title: ArtText;
+      families: readonly SpecRow[];
+      products: readonly SpecRow[];
+      rule: Paint;
+      open: { chip: CopyKey; ink: Paint; text: ArtText };
+    }
+  | {
+      kind: "positioning";
+      eyebrow: ArtText;
+      statement: ArtText;
+      list: readonly Note[];
+      card: { flood: Paint; label: ArtText; claim: ArtText };
+    }
+  | {
+      kind: "audience";
+      title: ArtText;
+      draft: { label: CopyKey; ink: Paint };
+      quote: ArtText;
+      insight: ArtText;
+      steps: readonly AudienceStep[];
+    }
+  | {
+      kind: "vision";
+      vision: { label: ArtText; text: ArtText };
+      mission: { label: ArtText; text: ArtText };
+    }
+  | { kind: "quadrants"; draft: { label: CopyKey; ink: Paint }; quarters: readonly Quarter[] }
+  | {
+      kind: "personality";
+      eyebrow: ArtText;
+      note: ArtText;
+      line: ArtText;
+      traits: ArtText;
+      bars: "b-pers";
+    }
+  | {
+      kind: "voice";
+      title: ArtText;
+      samples: readonly VoiceSample[];
+      edges: readonly (readonly [from: VoiceSample["id"], to: VoiceSample["id"]])[];
+      list: readonly Note[];
+    }
+  | {
+      kind: "messages";
+      tagline: ArtText;
+      disc: { flood: Paint; text: ArtText }; // the ink circle the page's second tagline sits in
+      list: readonly BookMessage[];
+    };
+
 export interface BookPageRecord {
-  n: number; // 1 to 12
+  n: number; // 1 to the last page of the book
   part: BookPart;
-  section: CopyKey; // the end of the top furniture row
+  title: CopyKey; // the preview caption's first line and the contents' name of the page
+  section: CopyKey | null; // the end of the top furniture row; none on page 1
   layout: BookLayout;
-  ground: Paint | readonly Paint[]; // one flood, or the thirds of page 5
-  split?: true; // an opener: the ink half (704) carries the furniture, the art fills the rest
-  lines: readonly ArtText[]; // every line on the page, in reading order
+  ground: Paint | readonly Paint[]; // one flood, or the thirds of the v1.5 page 5
+  /** v1.6: the glows over the ground, the panels of a page of panels, the glass renders and the furniture. */
+  glow?: readonly GlowLayer[];
+  panels?: readonly Panel[];
+  glass?: readonly GlassPlacement[];
+  furniture?: FurnitureRecord;
+  edition?: "v1.5"; // a page of the earlier edition: its footer and caption say so
+  content?: BookContent;
+  split?: true; // a v1.5 opener: the ink half (704) carries the furniture, the art fills the rest
+  lines: readonly ArtText[]; // the v1.5 pages' lines, in reading order
   art?: BookArt;
   swatches?: readonly PaletteId[]; // page 7 reads PALETTE: data colour inline (gap 3)
-  second?: CopyKey; // the preview caption's second line, `preview.bookSub` unless set
+  second?: CopyKey; // the preview caption's second line: `preview.bookSub` (v1.6) or `preview.bookSubOld` unless set
 }
 
 export type Show =
@@ -280,7 +462,7 @@ export interface SequenceRecord {
   pages: readonly PreviewPageRecord[];
 }
 
-export type Treatment = "violet" | "paper" | "photo";
+export type Treatment = "violet" | "paper" | "photo" | "render";
 export interface ImageCheck {
   subject: string; // what the checker saw, one sentence
   noText: true;
@@ -296,14 +478,15 @@ export interface Device {
   radius: number;
   island: Box;
 }
-export interface ImageRecord {
-  id: ImageId;
-  file: `/orv-274/${ImageId}.webp`;
-  promptFile: `${ImageId}.prompt.md`; // beside the WebP: a byte copy of the v1.prompt.md it was made from
+/** An AI image: made from the prompt beside its file, checked for no text and no marks. */
+export interface AiImageRecord {
+  id: Exclude<ImageId, GlassId>;
+  file: `/orv-274/${Exclude<ImageId, GlassId>}.webp`;
+  promptFile: `${Exclude<ImageId, GlassId>}.prompt.md`; // beside the WebP: a byte copy of the v1.prompt.md it was made from
   prompt: string; // the text sent to Codex, word for word
   width: number; // of the WebP
   height: number;
-  treatment: Treatment;
+  treatment: "violet" | "paper" | "photo";
   quad?: Quad; // the two scenes only: measured corners, percent of the image
   device?: Device; // the phone picture only: measured boxes in image px (design row 4.1)
   reference?: string; // brand-hero only: the mark image passed to Codex
@@ -312,6 +495,25 @@ export interface ImageRecord {
   termsUrl: string;
   check: ImageCheck;
 }
+/** A glass key visual: rendered by `scripts/glass-mark.mjs` from the mark's geometry, no image model (`book-glass-1`). */
+export interface GlassRecord {
+  id: GlassId;
+  file: `/orv-274/${GlassId}.webp`;
+  makerFile: `${GlassId}.maker.md`; // beside the WebP: the script and the view's parameters
+  maker: {
+    script: "scripts/glass-mark.mjs";
+    /** The camera: rotation of the mark in radians, the distance, the field of view, and the camera's offset. */
+    view: { rx: number; ry: number; rz: number; dist: number; fov: number; ox: number; oy: number };
+  };
+  width: number;
+  height: number;
+  treatment: "render";
+  madeOn: string;
+  quad?: undefined;
+  device?: undefined;
+  reference?: undefined;
+}
+export type ImageRecord = AiImageRecord | GlassRecord;
 
 /** One row of a list. Which fields a row uses depends on the body's `look`. */
 export interface RowRecord {
@@ -427,7 +629,7 @@ function art(
   text: Text,
   size: ArtText["size"],
   ink: Paint,
-  rest: Partial<Pick<ArtText, "leading" | "family" | "maxWidth" | "accent">> = {},
+  rest: Partial<Pick<ArtText, "leading" | "family" | "maxWidth" | "accent" | "decorative">> = {},
 ): ArtText {
   return { text, size, ink, ...rest };
 }
@@ -435,6 +637,8 @@ const port = (id: string, kind: PortKind, name: Text): PortRecord => ({ id, kind
 
 // ---- the brand's own lines (data, never copy)
 
+/** The name written in Thai: data in both locales, set into `book.name.inThai` (the English catalog holds no Thai). */
+const NAME_IN_THAI = "ออริวิโล";
 const TAGLINE = "Give your ideas a world.";
 const TAGLINE_TH = "ให้ไอเดีย\nมีตัวตน";
 const VOICE_TH = "ให้ไอเดียมีตัวตน\nและไปต่อได้จริง";
@@ -459,6 +663,8 @@ const PHONE_MADE_ON = "2026-11-25";
 const TERMS = "https://openai.com/policies/terms-of-use/";
 const LICENCE = "AI image made with Codex from the prompt beside it; for this demo only";
 const CHECKED_BY = "main session, ORV-274 comment 10653";
+const GLASS_SCRIPT = "scripts/glass-mark.mjs";
+const GLASS_MADE_ON = "2026-11-30";
 const HERO_REFERENCE = "orivilo-mark-on-ink.svg.png, the real mark rendered from its SVG";
 
 function check(subject: string, noMarks: ImageCheck["noMarks"] = true): ImageCheck {
@@ -676,6 +882,71 @@ Avoid: no text, no letters, no numbers, no logo, no brand mark, no icons, no use
       ...check("A blank phone standing upright on a violet backdrop, its display off"),
       checkedOn: PHONE_MADE_ON,
     },
+  },
+  {
+    id: "glass-front",
+    file: "/orv-274/glass-front.webp",
+    makerFile: "glass-front.maker.md",
+    maker: {
+      script: GLASS_SCRIPT,
+      view: { rx: -0.32, ry: 0.42, rz: 0, dist: 330, fov: 30, ox: 0, oy: 0 },
+    },
+    width: 1400,
+    height: 1400,
+    treatment: "render",
+    madeOn: GLASS_MADE_ON,
+  },
+  {
+    id: "glass-hero",
+    file: "/orv-274/glass-hero.webp",
+    makerFile: "glass-hero.maker.md",
+    maker: {
+      script: GLASS_SCRIPT,
+      view: { rx: -0.62, ry: 0.5, rz: 0.18, dist: 205, fov: 34, ox: 26, oy: -8 },
+    },
+    width: 1600,
+    height: 1000,
+    treatment: "render",
+    madeOn: GLASS_MADE_ON,
+  },
+  {
+    id: "glass-close",
+    file: "/orv-274/glass-close.webp",
+    makerFile: "glass-close.maker.md",
+    maker: {
+      script: GLASS_SCRIPT,
+      view: { rx: -0.5, ry: -0.55, rz: -0.2, dist: 118, fov: 48, ox: 34, oy: 34 },
+    },
+    width: 1400,
+    height: 1400,
+    treatment: "render",
+    madeOn: GLASS_MADE_ON,
+  },
+  {
+    id: "glass-low",
+    file: "/orv-274/glass-low.webp",
+    makerFile: "glass-low.maker.md",
+    maker: {
+      script: GLASS_SCRIPT,
+      view: { rx: -1.08, ry: 0.22, rz: 0.5, dist: 190, fov: 40, ox: 0, oy: -6 },
+    },
+    width: 1500,
+    height: 1200,
+    treatment: "render",
+    madeOn: GLASS_MADE_ON,
+  },
+  {
+    id: "glass-side",
+    file: "/orv-274/glass-side.webp",
+    makerFile: "glass-side.maker.md",
+    maker: {
+      script: GLASS_SCRIPT,
+      view: { rx: 0.5, ry: 0.85, rz: -0.35, dist: 210, fov: 38, ox: 0, oy: 0 },
+    },
+    width: 1300,
+    height: 1300,
+    treatment: "render",
+    madeOn: GLASS_MADE_ON,
   },
 ];
 
@@ -1129,7 +1400,7 @@ export const BOARDS: Readonly<Record<BoardId, BoardRecord>> = {
   },
 };
 
-// ---- the brandbook (12 pages)
+// ---- the brandbook (ORV-323: five parts; this slice holds the opening, the brand part and the v1.5 pages that stay)
 
 export const BOOK_FRAME = {
   size: { w: 1280, h: 800 } satisfies Size,
@@ -1137,30 +1408,74 @@ export const BOOK_FRAME = {
   mark: 20,
   gap: 24,
   inkHalf: 704,
+  /** The v1.6 frame (ORV-323 design 2.1): one start edge at 4 % of the width, the body from 102.4 to 710.4. */
+  v16: {
+    side: 51.2,
+    padTop: 38.4,
+    padBottom: 38.4,
+    top: 102.4,
+    bottom: 89.6,
+    mark: 20,
+    gap: 8,
+  } as const,
 } as const;
 
-/** The three section names of the contents page and the opener pages, with their first pages. */
-const SECTIONS: readonly { numeral: string; name: CopyKey; page: string }[] = [
-  { numeral: "01", name: "wall.logo", page: "03" },
-  { numeral: "02", name: "wall.colourAndType", page: "06" },
-  { numeral: "03", name: "wall.inUse", page: "10" },
-];
-
-/** An opener's ink half: the numeral, the section name, then its two or three pages in code and words. */
-function openerLines(
-  numeral: string,
-  name: CopyKey,
-  pages: readonly { n: string; name: CopyKey }[],
-): ArtText[] {
-  return [
-    art(d(numeral), { k: 5 }, VIOLET_ON_INK, { leading: "numeral" }),
-    art(c(name), { k: 1.3 }, TEXT_ON_DARK),
-    ...pages.flatMap((p) => [
-      art(d(p.n), { style: "code-md" }, TEXT_ON_DARK_2),
-      art(c(p.name), { style: "body-md" }, TEXT_ON_DARK),
-    ]),
-  ];
+/** One part of the book: its numeral, the key of its header text and the key of its name (design 1.1). */
+export interface PartRecord {
+  id: BookPart;
+  numeral: string | null; // data; the opening has none
+  header: CopyKey; // the end of the top furniture row on its pages
+  name: CopyKey; // the contents' column title and an opener's name
 }
+export const PARTS: readonly PartRecord[] = [
+  { id: "opening", numeral: null, header: "wall.part.opening", name: "wall.part.opening" },
+  { id: "brand", numeral: "01", header: "wall.part.brand", name: "book.part.brand" },
+  { id: "logo", numeral: "02", header: "wall.part.logo", name: "wall.logo" },
+  { id: "colour", numeral: "03", header: "wall.part.colour", name: "wall.colourAndType" },
+  { id: "use", numeral: "04", header: "wall.part.use", name: "wall.inUse" },
+];
+export function partOf(id: BookPart): PartRecord {
+  const part = PARTS.find((p) => p.id === id);
+  if (!part) throw new RangeError(`orivilo-canvas: no part ${id}`);
+  return part;
+}
+/** The footer label of a page of the earlier edition; a v1.6 page says `wall.footer` (book-labels-1). */
+export const EDITION_LABEL = "ORIVILO v1.5";
+
+/** The glass key visuals' ink glow of a ground (design 2.4): a token mixed at an alpha, an ellipse and its fade. */
+const glow = (
+  paint: Paint,
+  size: GlowLayer["size"],
+  at: GlowLayer["at"],
+  ...stops: GlowLayer["stops"][number][]
+): GlowLayer => ({ paint, size, at, stops });
+const GLOW = {
+  ink: [glow(VIOLET, [70, 90], [86, 10], [0.28, 0], [0, 56])],
+  open: [glow(VIOLET, [56, 78], [74, 48], [0.6, 0], [0.15, 52], [0, 100])],
+  open1: [glow(VIOLET, [60, 80], [70, 30], [0.75, 0], [0.15, 54], [0, 100])],
+  open2: [glow(VIOLET, [64, 70], [66, 62], [0.6, 0], [0.15, 52], [0, 100])],
+  cover: [glow(VIOLET, [66, 90], [68, 46], [0.75, 0], [0.17, 50], [0, 100])],
+  violet: [
+    glow(VIOLET_ON_INK, [90, 110], [14, 0], [0.6, 0], [0, 46]),
+    glow(INK, [90, 110], [14, 0], [0, 46], [0.3, 100]),
+  ],
+} as const satisfies Record<string, readonly GlowLayer[]>;
+
+const frac = (x: number, y: number, w: number, h: number): Frac => ({ x, y, w, h });
+const FOOT_DARK = { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2 } as const;
+const FOOT_PAPER = { start: TEXT_ON_LIGHT_2, end: TEXT_ON_LIGHT_2 } as const;
+const markOf = (mode: "light" | "dark", tone: "full" | "one-colour" = "full") => ({ tone, mode });
+
+/** A row of notes under a rule: a title over its text, the inks of the ground they sit on. */
+const note = (title: CopyKey, text: CopyKey, titleInk: Paint, textInk: Paint): Note => ({
+  title: art(c(title), { style: "label-md" }, titleInk),
+  text: art(c(text), { style: "body-sm" }, textInk),
+});
+/** A spec table row: the label (body-sm) over nothing, beside its value (code-md), each in its ink. */
+const spec = (label: Text, value: Text, labelInk: Paint, valueInk: Paint): SpecRow => ({
+  label: art(label, { style: "body-sm" }, labelInk),
+  value: art(value, { style: "code-md" }, valueInk),
+});
 
 /** One column of the type page: the face, its weights, its role, its glyphs, its alphabet and a sample. */
 function typeColumn(
@@ -1205,47 +1520,496 @@ const PITCH_TH =
   "Orivilo ช่วยคุณค้นหาตัวตนของแบรนด์ แล้วเชื่อมไปสู่โลโก้ สี ระบบออกแบบ และผลิตภัณฑ์ดิจิทัล ผ่าน AI และพื้นที่ทำงานที่ทีมร่วมเลือก ทดลอง และพัฒนาต่อได้";
 
 export const BOOK: readonly BookPageRecord[] = [
+  // ---- the opening
   {
     n: 1,
-    part: "cover",
-    section: "wall.cover",
+    part: "opening",
+    title: "wall.cover",
+    section: null,
     layout: "cover",
-    ground: VIOLET,
-    lines: [art(c("wall.coverTitle"), { k: 1.9 }, TEXT_ON_DARK, { leading: 1.05 })],
-    art: { kind: "giant-mark", size: 980, x: 560, y: -40, ring: INK, dot: PAPER },
+    ground: SUNKEN,
+    glow: GLOW.cover,
+    glass: [
+      { id: "glass-hero", box: frac(0.02, -0.48, 1.5, 1.5), opacity: 0.4, blur: true },
+      { id: "glass-hero", box: frac(0.27, 0.048, 0.86, 0.86) },
+    ],
+    furniture: { header: false, footer: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2 } },
+    lines: [],
+    content: {
+      kind: "cover",
+      title: art(c("wall.coverTitle"), { k: 1.42 }, TEXT_ON_DARK, { leading: 1.05 }),
+    },
   },
   {
     n: 2,
-    part: "cover",
+    part: "opening",
+    title: "wall.contents",
     section: "wall.contents",
     layout: "contents",
-    ground: PAPER,
-    lines: [
-      art(c("wall.contents"), { k: 1.15 }, TEXT_ON_LIGHT),
-      ...SECTIONS.flatMap((s) => [
-        art(d(s.numeral), { k: 3.2 }, VIOLET, { leading: "numeral" }),
-        art(c(s.name), { style: "display-md" }, TEXT_ON_LIGHT),
-        art(c("wall.page", { page: s.page }), { style: "body-md" }, TEXT_ON_LIGHT_2),
-      ]),
+    ground: VIOLET,
+    panels: [
+      { box: frac(0, 0, 0.25, 1), flood: VIOLET },
+      { box: frac(0.25, 0, 0.25, 1), flood: INK },
+      { box: frac(0.5, 0, 0.25, 1), flood: VIOLET_ON_INK },
+      { box: frac(0.75, 0, 0.25, 1), flood: PAPER },
     ],
+    furniture: {
+      header: { start: TEXT_ON_DARK, end: TEXT_ON_LIGHT_2, mark: markOf("dark", "one-colour") },
+      footer: { start: TEXT_ON_DARK, end: TEXT_ON_LIGHT_2 },
+    },
+    lines: [],
+    content: {
+      kind: "contents",
+      columns: [
+        { part: "brand", flood: VIOLET, text: TEXT_ON_DARK, numeral: TEXT_ON_DARK },
+        { part: "logo", flood: INK, text: TEXT_ON_DARK, numeral: VIOLET_ON_INK },
+        { part: "colour", flood: VIOLET_ON_INK, text: TEXT_ON_LIGHT, numeral: TEXT_ON_LIGHT },
+        { part: "use", flood: PAPER, text: TEXT_ON_LIGHT, numeral: VIOLET },
+      ],
+    },
   },
+  // ---- 01 Brand
   {
     n: 3,
-    part: "logo",
-    section: "wall.s1",
-    layout: "opener",
-    ground: INK,
-    split: true,
-    lines: openerLines("01", "wall.logo", [
-      { n: "04", name: "wall.constructionPage" },
-      { n: "05", name: "wall.onGroundsPage" },
-    ]),
-    art: { kind: "giant-mark", size: 820, x: 68, y: -10, ring: PAPER, dot: PAPER, ground: VIOLET },
+    part: "brand",
+    title: "wall.part.brand",
+    section: "wall.part.brand",
+    layout: "section",
+    ground: SUNKEN,
+    glow: GLOW.open,
+    glass: [
+      { id: "glass-front", box: frac(0.5, 0.296, 0.9, 1.44), opacity: 0.45, blur: true },
+      { id: "glass-front", box: frac(0.49, 0.048, 0.6, 0.96) },
+    ],
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK, mark: markOf("dark") },
+      footer: FOOT_DARK,
+      opener: true,
+    },
+    lines: [],
+    content: { kind: "section" },
   },
   {
     n: 4,
+    part: "brand",
+    title: "book.title.essence",
+    section: "wall.part.brand",
+    layout: "essence",
+    ground: SUNKEN,
+    glow: GLOW.open,
+    glass: [
+      { id: "glass-low", box: frac(0.39, 0.032, 0.74, 0.947) },
+      {
+        id: "glass-close",
+        box: frac(0.6, 0.456, 0.74, 1.184),
+        blur: true,
+        fade: true,
+        bottomFade: true,
+      },
+    ],
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2, mark: markOf("dark") },
+      footer: FOOT_DARK,
+    },
+    lines: [],
+    content: {
+      kind: "essence",
+      eyebrow: art(c("book.essence.eyebrow"), { style: "code-md" }, TEXT_ON_DARK_2),
+      heading: art(d("Make intent\ntangible."), { k: 1.92 }, TEXT_ON_DARK, { leading: 1.05 }),
+      sample: art(
+        d("ทำให้ความตั้งใจมีรูปร่าง และนำไปใช้งานได้"),
+        { style: "display-md" },
+        TEXT_ON_DARK,
+      ),
+      notes: [
+        note("book.essence.purpose", "book.essence.purposeText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+        note("book.essence.promise", "book.essence.promiseText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+        note("book.essence.category", "book.essence.categoryText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+      ],
+    },
+  },
+  {
+    n: 5,
+    part: "brand",
+    title: "book.title.name",
+    section: "wall.part.brand",
+    layout: "panels",
+    ground: PAPER,
+    furniture: {
+      header: { start: TEXT_ON_LIGHT_2, end: TEXT_ON_DARK, mark: markOf("light") },
+      footer: { start: TEXT_ON_LIGHT_2, end: TEXT_ON_DARK },
+    },
+    lines: [],
+    content: {
+      kind: "panels",
+      panels: [
+        {
+          box: frac(0, 0, 0.397, 1),
+          flood: PAPER,
+          textX: 0.04,
+          label: art(c("name.origin"), { style: "code-md" }, TEXT_ON_LIGHT_2),
+          line: art(c("book.name.originLine"), { style: "heading-md" }, TEXT_ON_LIGHT, {
+            maxWidth: 282,
+          }),
+          notes: [
+            art(c("book.name.said"), { style: "body-xs" }, TEXT_ON_LIGHT_2),
+            art(
+              c("book.name.inThai", { thai: NAME_IN_THAI }),
+              { style: "body-xs" },
+              TEXT_ON_LIGHT_2,
+            ),
+          ],
+          letters: art(d("Ori"), { k: 4.57 }, VIOLET, { leading: "numeral" }),
+        },
+        {
+          box: frac(0.397, 0, 0.286, 1),
+          flood: VIOLET,
+          textX: 0.437,
+          label: art(c("name.vision"), { style: "code-md" }, TEXT_ON_DARK),
+          line: art(c("book.name.visionLine"), { style: "heading-md" }, TEXT_ON_DARK, {
+            maxWidth: 282,
+          }),
+          notes: [art(c("book.name.made"), { style: "body-xs" }, TEXT_ON_DARK)],
+          letters: art(d("Vi"), { k: 4.57 }, TEXT_ON_DARK, { leading: "numeral" }),
+        },
+        {
+          box: frac(0.683, 0, 0.317, 1),
+          flood: INK,
+          textX: 0.723,
+          label: art(c("name.loop"), { style: "code-md" }, TEXT_ON_DARK_2),
+          line: art(c("book.name.loopLine"), { style: "heading-md" }, TEXT_ON_DARK, {
+            maxWidth: 282,
+          }),
+          notes: [art(c("book.name.notScreened"), { style: "body-xs" }, TEXT_ON_DARK_2)],
+          letters: art(d("Lo"), { k: 4.57 }, VIOLET_ON_INK, { leading: "numeral" }),
+        },
+      ],
+    },
+  },
+  {
+    n: 6,
+    part: "brand",
+    title: "book.title.market",
+    section: "wall.part.brand",
+    layout: "market",
+    ground: INK,
+    glow: GLOW.ink,
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2, mark: markOf("dark") },
+      footer: FOOT_DARK,
+    },
+    lines: [],
+    content: {
+      kind: "market",
+      eyebrow: art(c("category.gloss"), { style: "code-md" }, TEXT_ON_DARK_2),
+      title: art(c("book.market.title"), { style: "display-md" }, TEXT_ON_DARK, { maxWidth: 473 }),
+      rule: RULE_ON_INK,
+      families: [
+        spec(c("book.market.crowded"), c("book.market.crowdedValue"), TEXT_ON_DARK_2, TEXT_ON_DARK),
+        spec(c("book.market.oneEach"), c("book.market.oneEachValue"), TEXT_ON_DARK_2, TEXT_ON_DARK),
+        spec(c("book.market.open"), c("book.market.openValue"), TEXT_ON_DARK_2, TEXT_ON_DARK),
+      ],
+      // Names and kinds only: no price, because no knowledge entry backs one (`book-market-1`).
+      products: [
+        spec(d("Canva"), d("Brand Kit"), TEXT_ON_DARK_2, TEXT_ON_DARK),
+        spec(d("Looka"), c("book.market.looka"), TEXT_ON_DARK_2, TEXT_ON_DARK),
+        spec(d("Lovable"), c("book.market.lovable"), TEXT_ON_DARK_2, TEXT_ON_DARK),
+        spec(c("book.market.person"), c("book.market.personValue"), TEXT_ON_DARK_2, TEXT_ON_DARK),
+      ],
+      open: {
+        chip: "book.market.openQuestion",
+        ink: WARNING_ON_INK,
+        text: art(c("book.market.openText"), { style: "body-xs" }, TEXT_ON_DARK_2),
+      },
+    },
+  },
+  {
+    n: 7,
+    part: "brand",
+    title: "book.title.positioning",
+    section: "wall.part.brand",
+    layout: "positioning",
+    ground: SUNKEN,
+    glow: GLOW.open1,
+    glass: [
+      { id: "glass-front", box: frac(0.48, 0.264, 0.86, 1.376), opacity: 0.45, blur: true },
+      { id: "glass-side", box: frac(0.5, 0.28, 0.6, 0.96) },
+    ],
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2, mark: markOf("dark") },
+      footer: FOOT_DARK,
+    },
+    lines: [],
+    content: {
+      kind: "positioning",
+      eyebrow: art(c("book.title.positioning"), { style: "code-md" }, TEXT_ON_DARK_2),
+      statement: art(c("book.positioning.statement"), { k: 0.98 }, TEXT_ON_DARK, { maxWidth: 768 }),
+      list: [
+        note("book.positioning.for", "book.positioning.forText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+        note(
+          "book.positioning.against",
+          "book.positioning.againstText",
+          TEXT_ON_DARK,
+          TEXT_ON_DARK_2,
+        ),
+        note("book.positioning.proof", "book.positioning.proofText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+      ],
+      card: {
+        flood: CARD_DARK,
+        label: art(c("book.positioning.claim"), { style: "code-md" }, VIOLET_ON_INK),
+        claim: art(c("positioning.gloss"), { style: "heading-sm" }, TEXT_ON_DARK),
+      },
+    },
+  },
+  {
+    n: 8,
+    part: "brand",
+    title: "book.title.audience",
+    section: "wall.part.brand",
+    layout: "audience",
+    ground: PAPER,
+    furniture: {
+      header: { start: TEXT_ON_LIGHT_2, end: TEXT_ON_LIGHT_2, mark: markOf("light") },
+      footer: FOOT_PAPER,
+    },
+    lines: [],
+    content: {
+      kind: "audience",
+      title: art(c("book.audience.title"), { style: "display-md" }, TEXT_ON_LIGHT),
+      draft: { label: "book.draft", ink: WARNING_ON_PAPER },
+      quote: art(c("book.audience.quote"), { style: "heading-md" }, TEXT_ON_LIGHT, {
+        maxWidth: 704,
+      }),
+      insight: art(c("book.audience.insight"), { style: "body-xs" }, TEXT_ON_LIGHT_2),
+      steps: [
+        {
+          box: frac(0.04, 0.256, 0.307, 0.64),
+          flood: VIOLET,
+          chip: { label: "book.audience.startHere", ink: TEXT_ON_DARK },
+          name: art(c("book.audience.founders"), { style: "display-md" }, TEXT_ON_DARK),
+          need: art(c("book.audience.foundersNeed"), { style: "body-md" }, TEXT_ON_DARK),
+          get: art(c("book.audience.foundersGet"), { style: "body-xs" }, TEXT_ON_DARK),
+          rule: TEXT_ON_DARK,
+        },
+        {
+          box: frac(0.347, 0.416, 0.307, 0.48),
+          flood: INK,
+          name: art(c("book.audience.designers"), { style: "display-md" }, TEXT_ON_DARK),
+          need: art(c("book.audience.designersNeed"), { style: "body-md" }, TEXT_ON_DARK),
+          get: art(c("book.audience.designersGet"), { style: "body-xs" }, TEXT_ON_DARK),
+          rule: TEXT_ON_DARK,
+        },
+        {
+          box: frac(0.653, 0.552, 0.307, 0.344),
+          flood: VIOLET_ON_INK,
+          name: art(c("book.audience.product"), { style: "display-md" }, TEXT_ON_LIGHT),
+          need: art(c("book.audience.productNeed"), { style: "body-md" }, TEXT_ON_LIGHT),
+          get: art(c("book.audience.productGet"), { style: "body-xs" }, TEXT_ON_LIGHT),
+          rule: TEXT_ON_LIGHT,
+        },
+      ],
+    },
+  },
+  {
+    n: 9,
+    part: "brand",
+    title: "book.title.vision",
+    section: "wall.part.brand",
+    layout: "vision",
+    ground: SUNKEN,
+    glow: GLOW.open2,
+    glass: [{ id: "glass-low", box: frac(-0.2, 0.32, 0.82, 1.05), turn: -14, bottomFade: true }],
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2, mark: markOf("dark") },
+      footer: FOOT_DARK,
+    },
+    lines: [],
+    content: {
+      kind: "vision",
+      vision: {
+        label: art(c("book.vision.vision"), { style: "code-md" }, VIOLET_ON_INK),
+        text: art(c("book.vision.visionText"), { k: 0.8 }, TEXT_ON_DARK, { maxWidth: 717 }),
+      },
+      mission: {
+        label: art(c("book.vision.mission"), { style: "code-md" }, VIOLET_ON_INK),
+        text: art(c("book.vision.missionText"), { style: "body-lg" }, TEXT_ON_DARK, {
+          maxWidth: 461,
+        }),
+      },
+    },
+  },
+  {
+    n: 10,
+    part: "brand",
+    title: "book.title.values",
+    section: "wall.part.brand",
+    layout: "quadrants",
+    ground: INK,
+    panels: [
+      { box: frac(0, 0, 0.5, 0.5), flood: INK },
+      { box: frac(0.5, 0, 0.5, 0.5), flood: VIOLET },
+      { box: frac(0, 0.5, 0.5, 0.5), flood: VIOLET_ON_INK },
+      { box: frac(0.5, 0.5, 0.5, 0.5), flood: PAPER },
+    ],
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK, mark: markOf("dark") },
+      footer: { start: TEXT_ON_LIGHT, end: TEXT_ON_LIGHT },
+    },
+    lines: [],
+    content: {
+      kind: "quadrants",
+      draft: { label: "book.draft", ink: WARNING_ON_INK },
+      quarters: [
+        {
+          box: frac(0, 0, 0.5, 0.5),
+          flood: INK,
+          title: art(c("book.values.reason"), { style: "display-md" }, TEXT_ON_DARK),
+          text: art(c("book.values.reasonText"), { style: "body-md" }, TEXT_ON_DARK),
+          numeral: art(d("1"), { k: 4.34 }, VIOLET_ON_INK, { leading: "numeral" }),
+        },
+        {
+          box: frac(0.5, 0, 0.5, 0.5),
+          flood: VIOLET,
+          title: art(c("book.values.honest"), { style: "display-md" }, TEXT_ON_DARK),
+          text: art(c("book.values.honestText"), { style: "body-md" }, TEXT_ON_DARK),
+          numeral: art(d("2"), { k: 4.34 }, TEXT_ON_DARK, { leading: "numeral" }),
+        },
+        {
+          box: frac(0, 0.5, 0.5, 0.5),
+          flood: VIOLET_ON_INK,
+          title: art(c("book.values.people"), { style: "display-md" }, TEXT_ON_LIGHT),
+          text: art(c("book.values.peopleText"), { style: "body-md" }, TEXT_ON_LIGHT),
+          // About 1.6 : 1 on the lilac: a 243 px decorative numeral, kept as the page has it (design 9, item 3).
+          numeral: art(d("3"), { k: 4.34 }, VIOLET, { leading: "numeral", decorative: true }),
+        },
+        {
+          box: frac(0.5, 0.5, 0.5, 0.5),
+          flood: PAPER,
+          title: art(c("book.values.change"), { style: "display-md" }, TEXT_ON_LIGHT),
+          text: art(c("book.values.changeText"), { style: "body-md" }, TEXT_ON_LIGHT),
+          numeral: art(d("4"), { k: 4.34 }, VIOLET, { leading: "numeral" }),
+        },
+      ],
+    },
+  },
+  {
+    n: 11,
+    part: "brand",
+    title: "book.title.personality",
+    section: "wall.part.brand",
+    layout: "personality",
+    ground: PAPER,
+    furniture: {
+      header: { start: TEXT_ON_LIGHT_2, end: TEXT_ON_LIGHT_2, mark: markOf("light") },
+      footer: FOOT_PAPER,
+    },
+    lines: [],
+    content: {
+      kind: "personality",
+      eyebrow: art(c("book.title.personality"), { style: "code-md" }, TEXT_ON_LIGHT_2),
+      note: art(c("personality.note"), { style: "code-md" }, TEXT_ON_LIGHT_2),
+      line: art(c("book.personality.line"), { k: 0.8 }, TEXT_ON_LIGHT),
+      traits: art(c("book.personality.traits"), { style: "body-md" }, TEXT_ON_LIGHT_2),
+      bars: "b-pers",
+    },
+  },
+  {
+    n: 12,
+    part: "brand",
+    title: "book.title.voice",
+    section: "wall.part.brand",
+    layout: "voice",
+    ground: BOARD_DARK,
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2, mark: markOf("dark") },
+      footer: FOOT_DARK,
+    },
+    lines: [],
+    content: {
+      kind: "voice",
+      title: art(c("book.title.voice"), { style: "display-md" }, TEXT_ON_DARK),
+      // The page's own Thai samples, the same in both locales; the one space of a sample is its break.
+      samples: [
+        {
+          id: "start",
+          title: "book.voice.start",
+          sample: "คุณอยากสร้างอะไร\nและอยากให้คนรู้สึกอย่างไร?",
+          at: [0.04, 0.256],
+        },
+        {
+          id: "suggest",
+          title: "book.voice.suggest",
+          sample: "ทิศทางนี้ใช้พื้นที่ว่างและสีอุ่น\nลองดูในหน้าจอจริงก่อนเลือก",
+          at: [0.36, 0.384],
+        },
+        {
+          id: "change",
+          title: "book.voice.change",
+          sample: "อัปเดตสีหลักแล้ว มี 8 assets ที่อ้างอิงสีนี้\nพร้อมดูผลกระทบ",
+          at: [0.04, 0.576],
+        },
+        {
+          id: "error",
+          title: "book.voice.error",
+          sample: "บันทึกยังไม่สำเร็จ ลองอีกครั้งได้เลย",
+          at: [0.36, 0.72],
+        },
+      ],
+      edges: [
+        ["start", "suggest"],
+        ["change", "suggest"],
+        ["change", "error"],
+      ],
+      list: [
+        note("wall.thoughtful", "book.voice.thoughtfulText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+        note("wall.clear", "book.voice.clearText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+        note("wall.reasoned", "book.voice.reasonedText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+        note("book.voice.never", "book.voice.neverText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+      ],
+    },
+  },
+  {
+    n: 13,
+    part: "brand",
+    title: "book.title.messages",
+    section: "wall.part.brand",
+    layout: "messages",
+    ground: VIOLET,
+    glow: GLOW.violet,
+    furniture: {
+      header: { start: TEXT_ON_DARK, end: TEXT_ON_DARK, mark: markOf("dark", "one-colour") },
+      footer: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK },
+    },
+    lines: [],
+    content: {
+      kind: "messages",
+      tagline: art(d(VOICE_TH), { k: 1.23 }, TEXT_ON_DARK, { leading: "display", maxWidth: 439 }),
+      disc: { flood: INK, text: art(d("Give your ideas\na world."), { k: 0.8 }, TEXT_ON_DARK) },
+      list: (["m1", "m2", "m3", "m4", "m5"] as const).map((m, i) => ({
+        number: art(d(`0${i + 1}`), { style: "code-md" }, TEXT_ON_DARK),
+        text: art(c(`book.messages.${m}` as const), { style: "display-md" }, TEXT_ON_DARK),
+      })),
+    },
+  },
+  // ---- the pages of the earlier edition that stay until their v1.6 pages arrive (ORV-323 slices S2 and S3)
+  {
+    n: 14,
     part: "logo",
-    section: "wall.s1",
+    title: "wall.part.logo",
+    section: "wall.part.logo",
+    edition: "v1.5",
+    layout: "opener",
+    ground: INK,
+    split: true,
+    lines: [],
+    art: { kind: "giant-mark", size: 820, x: 68, y: -10, ring: PAPER, dot: PAPER, ground: VIOLET },
+  },
+  {
+    n: 15,
+    part: "logo",
+    title: "wall.constructionPage",
+    section: "wall.part.logo",
+    edition: "v1.5",
     layout: "construction",
     ground: PAPER,
     lines: [
@@ -1268,9 +2032,11 @@ export const BOOK: readonly BookPageRecord[] = [
     ],
   },
   {
-    n: 5,
+    n: 16,
     part: "logo",
-    section: "wall.s1",
+    title: "wall.onGroundsPage",
+    section: "wall.part.logo",
+    edition: "v1.5",
     layout: "grounds",
     ground: [VIOLET, INK, PAPER],
     lines: [
@@ -1280,23 +2046,23 @@ export const BOOK: readonly BookPageRecord[] = [
     ],
   },
   {
-    n: 6,
+    n: 17,
     part: "colour",
-    section: "wall.s2",
+    title: "wall.part.colour",
+    section: "wall.part.colour",
+    edition: "v1.5",
     layout: "opener",
     ground: INK,
     split: true,
-    lines: openerLines("02", "wall.colourAndType", [
-      { n: "07", name: "wall.palettePage" },
-      { n: "08", name: "wall.typePage" },
-      { n: "09", name: "wall.voicePage" },
-    ]),
+    lines: [],
     art: { kind: "fields", ratio: [2.2, 1.4, 5], paints: [PAPER, VIOLET_ON_INK, VIOLET] },
   },
   {
-    n: 7,
+    n: 18,
     part: "colour",
-    section: "wall.s2",
+    title: "wall.palettePage",
+    section: "wall.part.colour",
+    edition: "v1.5",
     layout: "palette",
     ground: PAPER,
     // The names and the hex of the fields come from PALETTE; the lines are the numerals and roles.
@@ -1314,9 +2080,11 @@ export const BOOK: readonly BookPageRecord[] = [
     swatches: ["canvas", "ink", "violet", "violetDark", "lime"],
   },
   {
-    n: 8,
+    n: 19,
     part: "colour",
-    section: "wall.s2",
+    title: "wall.typePage",
+    section: "wall.part.colour",
+    edition: "v1.5",
     layout: "type",
     ground: PAPER,
     lines: [
@@ -1351,33 +2119,15 @@ export const BOOK: readonly BookPageRecord[] = [
     ],
   },
   {
-    n: 9,
-    part: "colour",
-    section: "wall.s2",
-    layout: "voice",
-    ground: VIOLET,
-    lines: [
-      art(d(VOICE_TH), { k: 1.9 }, TEXT_ON_DARK, { leading: "display" }),
-      art(d(TAGLINE), { k: 0.8 }, TEXT_ON_DARK),
-      art(c("wall.voiceLabel"), { style: "body-sm" }, TEXT_ON_DARK),
-      art(c("wall.thoughtful"), { style: "display-md" }, TEXT_ON_DARK),
-      art(c("wall.voiceLabel"), { style: "body-sm" }, TEXT_ON_DARK),
-      art(c("wall.clear"), { style: "display-md" }, TEXT_ON_DARK),
-      art(c("wall.voiceLabel"), { style: "body-sm" }, TEXT_ON_DARK),
-      art(c("wall.reasoned"), { style: "display-md" }, TEXT_ON_DARK),
-    ],
-  },
-  {
-    n: 10,
+    n: 20,
     part: "use",
-    section: "wall.s3",
+    title: "wall.part.use",
+    section: "wall.part.use",
+    edition: "v1.5",
     layout: "opener",
     ground: INK,
     split: true,
-    lines: openerLines("03", "wall.inUse", [
-      { n: "11", name: "wall.applications" },
-      { n: "12", name: "wall.open" },
-    ]),
+    lines: [],
     art: {
       kind: "field",
       ground: VIOLET,
@@ -1387,13 +2137,15 @@ export const BOOK: readonly BookPageRecord[] = [
     },
   },
   {
-    n: 11,
+    n: 21,
     part: "use",
-    section: "wall.s3",
+    title: "wall.applications",
+    section: "wall.part.use",
+    edition: "v1.5",
     layout: "applications",
     ground: PAPER,
     lines: [],
-    second: "preview.bookSubUse", // the phone picture and the two scenes are AI pictures (row 4.5)
+    second: "preview.bookSubOldUse", // the phone picture and the two scenes are AI pictures (row 4.5)
     // Boxes in page px; gutter 12 and the page's side padding 48 (1184 wide, 646 high from y 82).
     // The bottom row starts or ends on the top row's edges: 360 and 920 (the window), 932 and 1232 (the icon).
     art: {
@@ -1409,9 +2161,11 @@ export const BOOK: readonly BookPageRecord[] = [
     },
   },
   {
-    n: 12,
+    n: 22,
     part: "use",
-    section: "wall.s3",
+    title: "wall.open",
+    section: "wall.part.use",
+    edition: "v1.5",
     layout: "checks",
     ground: PAPER,
     lines: [
@@ -1432,29 +2186,148 @@ export const BOOK: readonly BookPageRecord[] = [
   },
 ];
 
-// ---- the eight preview sequences (6, 3, 2, 6, 8, 12, 2 and 3 pages: 42)
+// ---- what the records say about the book (ORV-323 `book-structure-1`): nothing below is a typed number
+
+/** The pages of a part, in order. */
+export const pagesOfPart = (part: BookPart): readonly BookPageRecord[] =>
+  BOOK.filter((p) => p.part === part);
+/** The first page of a part, and how many pages it has. */
+export const firstPageOf = (part: BookPart): number => at(pagesOfPart(part), 0).n;
+export const countOfPart = (part: BookPart): number => pagesOfPart(part).length;
+/** The `open` of a book node: the part's first page and its count; the cover node opens the whole book. */
+const openOfPart = (part: BookPart): NonNullable<NodeRecord["open"]> => ({
+  sequence: "book",
+  page: firstPageOf(part),
+  count: countOfPart(part),
+});
+const openOfBook = (): NonNullable<NodeRecord["open"]> => ({
+  sequence: "book",
+  page: 1,
+  count: BOOK.length,
+});
+/** A page number as the furniture and the contents print it: two digits. */
+export const pageLabel = (n: number): string => String(n).padStart(2, "0");
+/** The contents' names of a part: its pages after its opener, in order. */
+export const namesOfPart = (part: BookPart): readonly BookPageRecord[] =>
+  pagesOfPart(part).slice(1);
+/** The line a page's preview caption carries under its title. */
+export const secondOf = (page: BookPageRecord): CopyKey =>
+  page.second ?? (page.edition ? "preview.bookSubOld" : "preview.bookSub");
+
+/** The words and numbers the page walks, in reading order: every `ArtText` of the page's lines and content. */
+export function bookLines(page: BookPageRecord): ArtText[] {
+  const out: ArtText[] = [];
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+      return;
+    }
+    if (typeof value !== "object" || value === null) return;
+    if ("text" in value && "size" in value && "ink" in value) {
+      out.push(value as ArtText);
+      return;
+    }
+    for (const item of Object.values(value)) visit(item);
+  };
+  visit(page.lines);
+  visit(page.content);
+  return out;
+}
+
+// ---- page 06: the hue ring by colour family (ORV-323 design 5, `book-market-1`)
+
+/** The HSL hue of a `#rrggbb` colour in whole degrees (W8: the violet of the palette reads 272). */
+export function hueOfHex(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [
+    number,
+    number,
+    number,
+  ];
+  const max = Math.max(r, g, b);
+  const delta = max - Math.min(r, g, b);
+  if (delta === 0) return 0;
+  const h =
+    max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+  return Math.round((h * 60 + 360) % 360);
+}
+/** A `#rrggbb` colour from an HSL hue in degrees, a saturation and a lightness of 0 to 1: chart data, computed. */
+export function hexOfHsl(h: number, s: number, l: number): string {
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(v * 255)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`.toUpperCase();
+}
+
+export type FamilyId = "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "blue" | "magenta";
+/** A product dot of the ring: on its family's place, never on a measured icon colour. */
+export type RingDot =
+  | { id: string; name: string; kind: "family"; family: FamilyId; angle: number }
+  | { id: string; name: string; kind: "violet"; angle: number; link?: string } // inside the violet band
+  | { id: string; name: string; kind: "ink"; at: Pt };
+/**
+ * Angles are hue degrees clockwise from the top, on the circle at `centre` with `radius`; every length
+ * is in the ring's viewBox units. The family dots' colours are the family's hue at one saturation and
+ * lightness (`hexOfHsl`), chart data and not a token; the violet and the ink dots are tokens.
+ */
+export const HUE_RING = {
+  view: { x: -88, y: 22, w: 560, h: 478 },
+  centre: [260, 260] as const,
+  radius: 186,
+  families: [
+    { id: "red", angle: 0 },
+    { id: "orange", angle: 28 },
+    { id: "yellow", angle: 55 },
+    { id: "lime", angle: 80 },
+    { id: "green", angle: 122 },
+    { id: "teal", angle: 168 },
+    { id: "blue", angle: 222 },
+    { id: "magenta", angle: 318 },
+  ] satisfies readonly { id: FamilyId; angle: number }[],
+  band: { from: 240, to: 290, width: 46 },
+  dot: { family: 12, ink: 14, orivilo: 15 },
+  /** The saturation and lightness the family dots are drawn at. */
+  chart: { s: 0.82, l: 0.52 },
+  dots: [
+    { id: "canva", name: "Canva", kind: "family", family: "teal", angle: 168 },
+    { id: "canva-violet", name: "Canva", kind: "violet", angle: 280, link: "canva" },
+    { id: "looka", name: "Looka", kind: "violet", angle: 250 },
+    { id: "lovable", name: "Lovable", kind: "family", family: "orange", angle: 28 },
+    { id: "relume", name: "Relume", kind: "family", family: "magenta", angle: 318 },
+    { id: "figma", name: "Figma", kind: "ink", at: [264, 260] },
+    { id: "framer", name: "Framer", kind: "ink", at: [324, 260] },
+    { id: "v0", name: "v0", kind: "ink", at: [384, 260] },
+  ] satisfies readonly RingDot[],
+  /** ORIVILO's own dot: at the hue computed from the violet of `PALETTE`, outside the ring. */
+  orivilo: { name: "ORIVILO", outside: 212 },
+};
+/** ORIVILO's hue on the ring: computed from the palette's violet, never typed (W8). */
+export const brandHue = (): number => hueOfHex(at(PALETTE, 0).hex);
+
+/** The five bars of page 11: the axes and values of the `b-pers` node, the highest one the peak (row 10). */
+export function personalityBars(): readonly { id: AxisId; value: number; peak: boolean }[] {
+  const body = NODES.find((n) => n.id === "b-pers")?.body;
+  if (body?.kind !== "rows") throw new RangeError("orivilo-canvas: b-pers holds no rows");
+  const rows = body.rows.flatMap((row) =>
+    "axis" in row.name && row.number !== undefined
+      ? [{ id: row.name.axis, value: row.number }]
+      : [],
+  );
+  const top = Math.max(...rows.map((r) => r.value));
+  return rows.map((r) => ({ ...r, peak: r.value === top }));
+}
+
+// ---- the eight preview sequences (the book has as many pages as BOOK has records)
 
 function piecePage(id: PieceId): PreviewPageRecord {
   const piece = PIECES.find((p) => p.id === id);
   if (!piece) throw new RangeError(`orivilo-canvas: no piece ${id}`);
   return { show: { piece: id }, caption: piece.caption, second: piece.second };
 }
-
-/** The footer title of each brandbook page in the preview. */
-const BOOK_CAPTIONS: readonly CopyKey[] = [
-  "wall.cover",
-  "wall.contents",
-  "wall.s1",
-  "wall.constructionPage",
-  "wall.onGroundsPage",
-  "wall.s2",
-  "wall.palettePage",
-  "wall.typePage",
-  "wall.voicePage",
-  "wall.s3",
-  "wall.applications",
-  "wall.open",
-];
 
 export const SEQUENCES: readonly SequenceRecord[] = [
   {
@@ -1510,10 +2383,10 @@ export const SEQUENCES: readonly SequenceRecord[] = [
   {
     id: "book",
     title: "preview.book",
-    pages: BOOK_CAPTIONS.map((caption, i) => ({
-      show: { book: i + 1 },
-      caption,
-      second: BOOK.find((p) => p.n === i + 1)?.second ?? "preview.bookSub",
+    pages: BOOK.map((page) => ({
+      show: { book: page.n },
+      caption: page.title,
+      second: secondOf(page),
     })),
   },
   {
@@ -2222,7 +3095,7 @@ export const NODES: readonly NodeRecord[] = [
     outputs: [],
     body: { kind: "demo", image: "brand-hero", points: DEMO_POINTS },
   },
-  // 05 Brandbook: four parts, one book
+  // 05 Brandbook: four nodes, one book of five parts
   {
     id: "bb-cover",
     chapter: "brandbook",
@@ -2232,22 +3105,22 @@ export const NODES: readonly NodeRecord[] = [
     x: 2980,
     y: 113,
     pad: "media",
-    open: { sequence: "book", page: 1, count: 12 },
+    open: openOfBook(),
     inputs: [],
     outputs: [port("profile", "profile", c("port.profileOut"))],
     source: SPEC,
-    body: { kind: "book", part: "cover" },
+    body: { kind: "book", part: "opening" },
   },
   {
     id: "bb-logo",
     chapter: "brandbook",
     kind: "artifact",
-    title: "wall.s1",
+    title: "wall.part.logo",
     width: 360,
     x: 2980,
     y: 433,
     pad: "media",
-    open: { sequence: "book", page: 3, count: 3 },
+    open: openOfPart("logo"),
     inputs: [port("logo", "image", c("port.logo"))],
     outputs: [],
     source: `${SPEC} §1, §2`,
@@ -2257,12 +3130,12 @@ export const NODES: readonly NodeRecord[] = [
     id: "bb-colour",
     chapter: "brandbook",
     kind: "artifact",
-    title: "wall.s2",
+    title: "wall.part.colour",
     width: 360,
     x: 2980,
     y: 753,
     pad: "media",
-    open: { sequence: "book", page: 6, count: 4 },
+    open: openOfPart("colour"),
     inputs: [port("palette", "palette", c("port.palette")), port("type", "type", c("port.type"))],
     outputs: [],
     source: `${SPEC} §5; DESIGN.md §4`,
@@ -2272,12 +3145,12 @@ export const NODES: readonly NodeRecord[] = [
     id: "bb-use",
     chapter: "brandbook",
     kind: "artifact",
-    title: "wall.s3",
+    title: "wall.part.use",
     width: 360,
     x: 2980,
     y: 1073,
     pad: "media",
-    open: { sequence: "book", page: 10, count: 3 },
+    open: openOfPart("use"),
     inputs: [port("inUse", "image", c("port.inUse"))],
     outputs: [],
     source: `${METHOD} §8; ${BRIEF} §8`,
