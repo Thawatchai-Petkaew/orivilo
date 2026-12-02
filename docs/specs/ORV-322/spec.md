@@ -2,7 +2,7 @@
 issue: ORV-322 (https://tpetkaew.atlassian.net/browse/ORV-322)
 lane: L
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode")
-version: 2
+version: 2.1
 ---
 
 # ORV-322: the system UI takes the owner's reference look, light and dark
@@ -115,7 +115,7 @@ Each rule below is defined here once, under its name. Rows and other sections po
   11. the empty node's dashed frame (`node.border-empty`): kept;
   12. the resizable handle (`resizable.handle`): kept;
   13. the node swatch line (`node.swatch-border`): kept;
-  14. the stage's page bounds (`[data-stage] [data-art-frame]`, ORV-290 row 28): kept;
+  14. the stage's page bounds (`[data-stage] [data-art-frame]`, the light hairline `border.control-hover`, ORV-290 row 28; main session, comment 10939): kept;
   15. the present board's own hairline and its dot grid (`.ds-board[data-variant="present"]`, ORV-274 row 7): kept;
   16. the preview frame (`direction.preview-border`): kept;
   17. the evidence quote's start line (`.ds-evidence-quote__text`, `border.control-hover`): kept;
@@ -265,6 +265,12 @@ Each row has a check a test, a play or a walk can run. A row names its round. Fi
 
 - Rows: 2-6, 15, 19, 26, 30, 31, 33-35
 
+## Rows per PR
+
+- PR 265: rows 1-12, 30-35
+
+Row 13, the owner's walk of the preview link, belongs to the main session and the owner and is not walked by qa.
+
 ## Worked examples
 
 Each is one `node -e` line run from the repo root, with its input copied from its source. None was run: this spec task had no shell.
@@ -365,3 +371,4 @@ Counts from tech notes section 23 for round 1; rounds 2 and 3 list their own.
 
 - v1 (2026-12-02): first version from the owner's words of 2026-12-02 and ORV-322 comment 10928. Downstream to write: the ds-architect's tech notes and the designer's `design.md` (D1 to D6), the ADR of `uil-contrast-1`.
 - v2 (2026-12-02): three rounds in place of five waves (O11, comment 10930); the owner's seven Thai sentences quoted, and his later decisions O10 to O12 added; the ink primary action approved (Q1, comment 10929) and its ADR named, 0025; text colour values unchanged in round 1 (O12, `uil-numeral-1`) and Q10 added; ADR 0024 named in place of "0023 at this writing"; new rule `uil-rounds-1`; `uil-edge-1` counts `surface.sunken` drawn as a line as neutral and holds a closed list of 19 exceptions from tech notes section 22 and section 8, each with its end round or kept; `uil-layer-1` sets D1's floor and adds the fill-on-page pair; `uil-radius-1` sets D2's values and the shape bands; `uil-contrast-1` names the closed lists of ADR 0024 and the customer palette's kept floor; Q6 and Q7 answered; W4 and W5 added, W1 loses its pending count. Removed: rule `uil-pending-1` (round 1 moves all 68 entries at once, so no entry waits, and the lines that stay are exceptions of `uil-edge-1` with their end round), with `uil-edge-1`'s old exception 8 that pointed to it and the old exception 7 (the present-board node hairline, now gone in round 1); v1 row 23 (the primary action applied in wave 3: ink lands in round 1, rows 1 and 9); the checkpoint story and its two captions (v1 row 12 becomes the owner's walk, row 13). Row map, v1 to v2: 1 to 1, 2 to 15, 3 to 3, 4 to 4, 5 to 5, 6 to 6, 7 to 7, 8 to 8, 9 to 9, 10 to 10, 11 to 11, 12 to 13, 13 to 29, 14 to 30, 15 to 31, 16 to 14, 17 to 18, 18 to 19, 19 to 20, 20 to 21, 21 to 16, 22 to 17, 23 removed, 24 to 23, 25 to 24, 26 to 25, 27 to 26, 28 to 27, 29 to 28, 30 to 22, 31 to 32, 32 to 33, 33 to 34, 34 to 35; rows 2 and 12 are new. Review downstream: `docs/specs/ORV-322/tech.md` (front matter names spec v1; section 13.6's ladder test gains the fill-on-page pair; section 22 is now applied), `docs/adr/0024-system-ui-relaxes-boundary-contrast.md` and `docs/adr/0025-studio-primary-action-in-ink.md` (their Status lines name spec v1), the round 1 builder envelopes (rows 1 to 13), and `docs/specs/ORV-52/spec.md` (edited in the same task).
+- v2.1 (2026-12-02): bookkeeping, no new requirement; no row, rule, count, worked example or open question changes. New section `## Rows per PR` with the line for round 1's PR 265 (rows 1 to 12 and 30 to 35), so the qa result recorder walks only those; row 13, the owner's walk of the preview link, stays with the main session and the owner. `uil-edge-1` exception 14 names the token the stage's page bounds take, the light hairline `border.control-hover` in place of `surface.sunken`, which is the stage's own ground so the line could not be seen (main session under the owner's POC delegation, ORV-322 comment 10939; built in 597b079, tech notes section 8 rows 1528 and 1535); the exception stays kept. The main session's other decisions on the round 1 build, recorded in ORV-322 comment 10938 and not restated as rules here: a text port may share its value with the ink action (`canvas.test.ts`), and `pnpm contrast` prints one line per relaxed pair, 30 lines, with the count 240 in its last line. Review downstream: the qa envelope of PR 265 (the recorder reads the new `## Rows per PR` line).
