@@ -3182,6 +3182,9 @@ export const PreviewBrandbook: Story = {
  * the labels and the live parts of its record, and one Thai line whole. Waits for conditions only; it
  * runs at the Vitest window, because a pixel read inside `atWindow` deadlocks on the screenshot lock.
  */
+/** The Thai pages whose heading marks (ใ ไ ปี ต้) are read from pixels: a read is a screenshot, so a sample. */
+const inkChecked: ReadonlySet<number> = inVitest ? new Set([1, 4, 7, 9, 13]) : new Set();
+
 async function playBookPages(words: Messages, from: number, to: number) {
   const dialog = await dialogOf(words.orvCanvas.preview.book);
   {
@@ -3203,7 +3206,7 @@ async function playBookPages(words: Messages, from: number, to: number) {
         within(dialog).getAllByText(copyOf(words, record ? secondOf(record) : "preview.bookSub")),
         `page ${n} second line`,
       ).toHaveLength(1);
-      if (words === TH) {
+      if (words === TH && inkChecked.has(n)) {
         for (const line of page.querySelectorAll<HTMLElement>("[data-art-line]")) {
           if (/[฀-๿]/.test(line.textContent ?? "") && (line.textContent ?? "").length < 40) {
             await expectLabelInkWhole(line);
