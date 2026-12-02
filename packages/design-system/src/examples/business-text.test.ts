@@ -1,6 +1,8 @@
 import {
   BUSINESS_FIELDS,
   type BusinessView,
+  type CultureFlag,
+  type OwnCheck,
   PALETTE_ROLES,
   type PaletteCheck,
   type Face,
@@ -29,6 +31,7 @@ import {
   nameLengthLine,
   neutralWord,
   nodeTitle,
+  ownCheckLines,
   provisionalLines,
   readingQuotes,
   scriptsWord,
@@ -36,6 +39,7 @@ import {
   styleWord,
   uncheckedLine,
   checkLines,
+  cultureLine,
   failureLine,
   hexFill,
   PALETTE_GROUP_KEYS,
@@ -770,6 +774,159 @@ describe("the palette helpers", () => {
         "Violet: 3 of the competitors you gave use it.",
         "Orange: 2 of the competitors you gave use it.",
       ]);
+    });
+  });
+
+  describe("ownCheckLines (ORV-321, design B2 and B4)", () => {
+    const crowd: OwnCheck = { id: "crowd", result: "fail", family: "violet", entries: 3 };
+    const text: OwnCheck = {
+      id: "text",
+      result: "pass",
+      ink: "light",
+      inkHex: "#FFFFFF",
+      ratio: 7.289,
+      floor: 4.5,
+    };
+    const page = (mode: "light" | "dark", ratio: number, result: "pass" | "fail"): OwnCheck => ({
+      id: "page",
+      mode,
+      result,
+      canvasHex: "#16151D",
+      ratio,
+      floor: 3,
+    });
+
+    it.each(LOCALES)(
+      "%s: a text check names its ink and its ratio in the catalog's format",
+      (locale) => {
+        const m = messagesFor(locale);
+        const lines = ownCheckLines(m, locale, text);
+        expect(lines.name).toBe(
+          fill(m.business.color.own.check.text, {
+            ink: m.business.color.own.ink.light,
+            ratio: formatNumber(7.289, locale),
+          }),
+        );
+        expect(lines.name).toContain("7.289");
+        expect(lines.result).toBe("pass");
+        expect(lines.notRun).toBeNull();
+        expect(lines.failures).toEqual([]);
+        const dark = ownCheckLines(m, locale, {
+          ...text,
+          ink: "dark",
+          inkHex: "#16151D",
+        } as OwnCheck);
+        expect(dark.name).toContain(m.business.color.own.ink.dark);
+      },
+    );
+
+    it.each(LOCALES)("%s: a page check names its mode and its ratio, once per mode", (locale) => {
+      const m = messagesFor(locale);
+      const light = ownCheckLines(m, locale, page("light", 6.611, "pass"));
+      const dark = ownCheckLines(m, locale, page("dark", 2.486, "fail"));
+      expect(light.name).toContain(m.business.color.palette.light);
+      expect(light.name).toContain("6.611");
+      expect(dark.name).toContain(m.business.color.palette.dark);
+      expect(dark.name).toContain("2.486");
+      expect(dark.result).toBe("fail");
+      expect(dark.failures).toEqual([]);
+    });
+
+    it("a page check that did not run has no ratio: its name stops at the colon, and it says why", () => {
+      for (const locale of LOCALES) {
+        const m = messagesFor(locale);
+        const lines = ownCheckLines(m, locale, {
+          id: "page",
+          mode: "light",
+          result: "not-run",
+          why: "noCanvas",
+        });
+        expect(lines.name).not.toMatch(/[{}:]/);
+        expect(lines.name).toContain(m.business.color.palette.light);
+        expect(lines.notRun).toBe(
+          fill(m.business.color.checks.notRun, { why: m.business.color.own.notRunNoCanvas }),
+        );
+        expect(lines.result).toBe("not-run");
+      }
+      expect(
+        ownCheckLines(messagesFor("en"), "en", {
+          id: "page",
+          mode: "dark",
+          result: "not-run",
+          why: "noCanvas",
+        }).name,
+      ).toBe("Stands out from the background, Dark");
+    });
+
+    it("a crowd check says how many competitors use the family, only when it failed; not run says why", () => {
+      const en = messagesFor("en");
+      const th = messagesFor("th");
+      expect(ownCheckLines(en, "en", crowd).failures).toEqual([
+        "Violet: 3 of the competitors you gave use it.",
+      ]);
+      expect(ownCheckLines(th, "th", crowd).failures).toEqual([
+        fill(th.business.color.fail.crowded, {
+          family: th.business.color.family.violet,
+          entries: "3",
+        }),
+      ]);
+      expect(ownCheckLines(en, "en", { ...crowd, result: "pass", entries: 1 }).failures).toEqual(
+        [],
+      );
+      const notRun = ownCheckLines(en, "en", { id: "crowd", result: "not-run", why: "noLineup" });
+      expect(notRun.notRun).toBe("Not run: no competitors given yet");
+      expect(notRun.name).toBe(en.business.color.own.check.crowd);
+      expect(notRun.failures).toEqual([]);
+    });
+
+    it("the feedback check is its own line, with no failure line", () => {
+      const m = messagesFor("en");
+      const lines = ownCheckLines(m, "en", { id: "feedback", result: "fail", family: "red" });
+      expect(lines.name).toBe(m.business.color.own.check.feedback);
+      expect(lines.failures).toEqual([]);
+    });
+
+    it("refuses a check id the catalog does not hold, instead of showing a raw key", () => {
+      expect(() =>
+        ownCheckLines(messagesFor("en"), "en", {
+          id: "contrast",
+          result: "pass",
+        } as unknown as OwnCheck),
+      ).toThrow('ownCheckName: no own check "contrast"');
+      expect(() =>
+        ownCheckLines(messagesFor("th"), "th", {
+          id: "toString",
+          result: "pass",
+        } as unknown as OwnCheck),
+      ).toThrow("ownCheckName");
+    });
+
+    it("refuses a not-run reason the catalog does not hold", () => {
+      expect(() =>
+        ownCheckLines(messagesFor("en"), "en", {
+          id: "crowd",
+          result: "not-run",
+          why: "noPalette",
+        } as unknown as OwnCheck),
+      ).toThrow("ownLine");
+    });
+  });
+
+  describe("cultureLine (ORV-321, color-culture-1)", () => {
+    it.each(LOCALES)("%s: each flag gives its own catalog line", (locale) => {
+      const m = messagesFor(locale);
+      expect(cultureLine(m, "culture.yellow")).toBe(m.business.color.culture.yellow);
+      expect(cultureLine(m, "culture.political")).toBe(m.business.color.culture.political);
+      expect(cultureLine(m, "culture.yellow")).not.toBe(cultureLine(m, "culture.political"));
+    });
+
+    it("refuses a flag the catalog does not hold, and the source line is no flag", () => {
+      const m = messagesFor("en");
+      expect(() => cultureLine(m, "culture.religious" as CultureFlag)).toThrow(
+        'cultureLine: no culture line for "culture.religious"',
+      );
+      expect(() => cultureLine(m, "culture.source" as CultureFlag)).toThrow("cultureLine");
+      expect(() => cultureLine(m, "culture.toString" as CultureFlag)).toThrow("cultureLine");
     });
   });
 

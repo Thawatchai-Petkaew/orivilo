@@ -45,7 +45,9 @@ export type FoundationEditor =
   | { node: "name"; name: string }
   | { node: "core-idea"; remember: string; statement: string }
   // ORV-298 PR 1: the lineup rows as typed; `key` is a stable React key and is never sent.
-  | { node: "color"; rows: Array<{ key: number; name: string; hex: string }> }
+  | { node: "color"; part: "lineup"; rows: Array<{ key: number; name: string; hex: string }> }
+  // ORV-321: the owner's colour as typed, before the view's own check (`own-colour-1`).
+  | { node: "color"; part: "own"; hex: string }
   | null;
 
 /** What the caller gives a view so a person can enter a value (`foundation-entry-1`). */

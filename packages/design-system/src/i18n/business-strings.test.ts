@@ -4,10 +4,14 @@ import {
   BUSINESS_READ_REASONS,
   CHROMATIC_FAMILIES,
   COLOR_DECISIONS,
+  CULTURE_FLAGS,
   GUIDEBOOK_HYPOTHESIS,
   GUIDEBOOK_NOT_HELD,
   GUIDEBOOK_QUESTIONS,
   INTAKE_FIELDS,
+  OWN_CHECK_IDS,
+  OWN_INKS,
+  OWN_NOT_RUN,
   PERSONALITY_AXES,
   PROXY_QUESTIONS,
   START_QUESTIONS,
@@ -349,13 +353,41 @@ const PALETTE_KEYS = [
   "lineupThin",
 ].map((key) => `business.color.${key}`);
 
+/**
+ * The keys ORV-321 (slice 3 of ORV-314) adds under `business.color`: the Copy table rows of the
+ * parent spec for the owner's colour, the Thai culture caution and the both-crowded next step. The
+ * image keys (slice 4) and the `lineupChange.*` keys (the change editor, a later task) are not here.
+ */
+const OWN_KEYS = [
+  "own.give",
+  "own.field",
+  "own.save",
+  "own.label",
+  "own.family",
+  "own.noPalette",
+  "own.check.crowd",
+  "own.check.feedback",
+  "own.check.text",
+  "own.check.page",
+  "own.ink.dark",
+  "own.ink.light",
+  "own.notRunNoLineup",
+  "own.notRunNoCanvas",
+  "culture.yellow",
+  "culture.political",
+  "culture.source",
+  "bothCrowdedNext",
+].map((key) => `business.color.${key}`);
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
 
     it(`${locale}: holds the keys of the spec's Strings section and no other`, () => {
       const keys = leafKeys({ business: m.business });
-      expect([...keys].sort()).toEqual([...SPEC_KEYS, ...GUIDEBOOK_KEYS, ...PALETTE_KEYS].sort());
+      expect([...keys].sort()).toEqual(
+        [...SPEC_KEYS, ...GUIDEBOOK_KEYS, ...PALETTE_KEYS, ...OWN_KEYS].sort(),
+      );
     });
 
     it(`${locale}: every business.question line is word for word the ORV-126 proxy question`, () => {
@@ -1228,6 +1260,85 @@ describe("the palette on the board, strings", () => {
     it(`${locale}: no line has a middot or an em dash`, () => {
       const banned = new RegExp(`[${String.fromCharCode(0xb7, 0x2014)}]`);
       for (const row of rows) expect(String(at(m, row.key)), row.key).not.toMatch(banned);
+    });
+  }
+});
+
+/**
+ * The owner's colour, the Thai culture caution and the both-crowded step (ORV-321, slice 3 of
+ * ORV-314; parent spec "Copy"): the table's rows for `own.*`, `culture.*` and `bothCrowdedNext`,
+ * word for word in both languages, free of a middot and an em dash, with the table's placeholders.
+ * The closed lists the engine holds (the five own checks' ids, the two not-run reasons, the two
+ * culture flags, the two inks) each have their line in both catalogs and the catalog holds no
+ * other, so a new member without its line fails here and in the view's stories (C4).
+ */
+describe("the owner's colour on the board, strings", () => {
+  const spec = readFileSync(
+    path.join(import.meta.dirname, "../../../../docs/specs/ORV-314/spec.md"),
+    "utf8",
+  );
+  const table = spec.slice(spec.indexOf("\n## Copy"), spec.indexOf("\n## Rules and bounds"));
+  const inSlice3 = (key: string) => /^(own|culture)\./.test(key) || key === "bothCrowdedNext";
+  const rows = table
+    .split("\n")
+    .filter((line) => line.startsWith("| `"))
+    .map((line) => line.slice(2, -2).split(" | "))
+    .filter((cells) => cells.length === 3)
+    .map(([key, th, en]) => ({
+      key: `business.color.${(key ?? "").replaceAll("`", "")}`,
+      th: th ?? "",
+      en: en ?? "",
+    }))
+    .filter((row) => inSlice3(row.key.slice("business.color.".length)));
+
+  it("reads the eighteen slice 3 rows of the parent's Copy table", () => {
+    expect(rows).toHaveLength(18);
+    expect(new Set(rows.map((row) => row.key)).size).toBe(18);
+  });
+
+  it("is the whole set of this test file's own key list", () => {
+    expect(rows.map((row) => row.key).sort()).toEqual([...OWN_KEYS].sort());
+  });
+
+  for (const locale of LOCALES) {
+    const m = messagesFor(locale);
+
+    it(`${locale}: each line is the table's, word for word`, () => {
+      for (const row of rows) expect(at(m, row.key), row.key).toBe(row[locale]);
+    });
+
+    it(`${locale}: no line has a middot or an em dash`, () => {
+      const banned = new RegExp(`[${String.fromCharCode(0xb7, 0x2014)}]`);
+      for (const row of rows) expect(String(at(m, row.key)), row.key).not.toMatch(banned);
+    });
+
+    it(`${locale}: every own check, not-run reason and culture flag has its line in both locales`, () => {
+      const { own, culture } = m.business.color;
+      // Each member of the engine's closed lists has a non-empty line, and the catalog holds no other.
+      expect(Object.keys(own.check)).toEqual([...OWN_CHECK_IDS]);
+      for (const id of OWN_CHECK_IDS) expect(own.check[id].trim(), id).not.toBe("");
+      expect(Object.keys(own.ink).sort()).toEqual(Object.keys(OWN_INKS).sort());
+      for (const reason of OWN_NOT_RUN) {
+        const line = at(own, `notRun${reason.slice(0, 1).toUpperCase()}${reason.slice(1)}`);
+        expect(typeof line, reason).toBe("string");
+        expect(String(line).trim(), reason).not.toBe("");
+      }
+      expect(CULTURE_FLAGS.map((flag) => flag.slice("culture.".length))).toEqual(
+        Object.keys(culture).filter((key) => key !== "source"),
+      );
+      for (const flag of CULTURE_FLAGS) {
+        expect(String(at(m.business.color, flag)).trim(), flag).not.toBe("");
+      }
+      expect(culture.source.trim()).not.toBe("");
+    });
+
+    it(`${locale}: spells the slots of the owner's lines`, () => {
+      const { own } = m.business.color;
+      expect(own.family).toContain("{family}");
+      expect(own.check.text).toContain("{ink}");
+      expect(own.check.text).toContain("{ratio}");
+      expect(own.check.page).toContain("{mode}");
+      expect(own.check.page).toContain("{ratio}");
     });
   }
 });
