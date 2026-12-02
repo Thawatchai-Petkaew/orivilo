@@ -2207,8 +2207,11 @@ describe("no price, no other brand's name, no Studio token in the book (ORV-323 
     expect(Object.keys(b).sort()).toEqual(Object.keys(a).sort());
     const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((x) => x[1]).sort();
     for (const [k, v] of Object.entries(a)) expect(holes(b[k] ?? ""), k).toEqual(holes(v));
-    // A Thai string has no tracking to carry: it holds Thai, or the page's own data (a brand name).
     expect(Object.keys(a).length).toBeGreaterThan(90);
+    // `messagesFor("th")` falls back to the English line when a Thai key is missing, so a missing Thai
+    // string is read here: every Thai line of the book holds Thai script.
+    const noThai = Object.entries(b).filter(([, v]) => !THAI.test(v));
+    expect(noThai.map(([k]) => k)).toEqual([]);
   });
 
   /** The tokens the pages 01 to 13 may paint with: the brand's own and its grounds. No Studio token among them. */
