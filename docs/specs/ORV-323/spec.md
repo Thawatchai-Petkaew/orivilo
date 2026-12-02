@@ -1,0 +1,532 @@
+---
+issue: ORV-323 (https://tpetkaew.atlassian.net/browse/ORV-323)
+lane: L, as the card states it (asset licensing, since generated images enter the repo and the images rule of ORV-274 changes); G1 and G2 pass under the owner's POC delegation (ADR 0012 decision 4)
+mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode")
+version: 1.1
+---
+
+# ORV-323: the prototype's brandbook becomes the ORIVILO brand guidelines v1.6, 51 pages in five parts
+
+## Goal
+
+On 2026-12-02 the owner asked for the Storybook prototype's brandbook to match the published page
+"ORIVILO Brand Guidelines Draft" v1.6 (his words are on the card). He called the page complete and
+said it holds examples of the UI as it should be. Today the canvas's Brandbook chapter holds the
+v1.5 book: 12 pages in four parts. This story replaces it with the page's 51 pages in five parts,
+in English and Thai, with every product screen in it composed from live components.
+
+Sources, in this order:
+
+1. The survey of the page against the prototype, sheet by sheet:
+   `.claude/generated-images/2026-11-30-orv-323-brand-book/survey.md` (main checkout, untracked).
+2. The page itself, the source of every sheet's text:
+   `.claude/generated-images/2026-11-30-orv-323-brand-book/brand-guidelines-v1.6.html` (main
+   checkout, untracked; 472 lines, 7.8 MB; read with a pattern, never whole).
+
+This spec is not a guard on a tool call, so the guard frame does not apply.
+
+## The whole structure
+
+**The book, top level.** Five parts, 51 pages. The v1.5 book has four parts and 12 pages (cover 2,
+logo 3, colour 4, use 3).
+
+| Part               | Pages    | Count | First page |
+| ------------------ | -------- | ----- | ---------- |
+| Opening            | 01 to 02 | 2     | 01         |
+| 01 Brand           | 03 to 13 | 11    | 03         |
+| 02 Logo            | 14 to 25 | 12    | 14         |
+| 03 Colour and type | 26 to 34 | 9     | 26         |
+| 04 In use          | 35 to 51 | 17    | 35         |
+| All                | 01 to 51 | 51    |            |
+
+**Per part, against the prototype** (survey section C). Same: the v1.5 book has the same sheet.
+Older: the v1.5 book has an older or different version. Elsewhere: the content is on the canvas
+outside the book (a node, a board piece or a live page). New: nowhere in the prototype.
+
+| Part               | Same | Older | Elsewhere | New | Pages that are new                 |
+| ------------------ | ---- | ----- | --------- | --- | ---------------------------------- |
+| Opening            | 0    | 2     | 0         | 0   |                                    |
+| 01 Brand           | 0    | 1     | 6         | 4   | 03, 06, 09, 10                     |
+| 02 Logo            | 1    | 4     | 5         | 2   | 22, 25                             |
+| 03 Colour and type | 1    | 2     | 3         | 3   | 30, 31, 33                         |
+| 04 In use          | 0    | 2     | 6         | 9   | 36, 37, 38, 39, 43, 44, 47, 48, 50 |
+| All                | 2    | 11    | 20        | 18  |                                    |
+
+W1 and W2 work these numbers.
+
+**Kinds of example in the book.** Four kinds carry pictures or screens; every other page is type
+and drawn shapes on a ground.
+
+| Kind                        | Pages                                      | Count |
+| --------------------------- | ------------------------------------------ | ----- |
+| Live product screen or part | 12, 24, 28, 30, 31, 38, 39, 40, 42, 49     | 10    |
+| Mockup on an AI scene       | 36 (tiles), 41, 43, 44, 45, 46, 48         | 7     |
+| Drawn layout                | 45 (share card), 47                        | 2     |
+| Glass key visual (rendered) | 01, 03, 04, 07, 09, 14, 26, 35, 36, 37, 47 | 11    |
+
+A page can hold more than one kind (36, 45, 47).
+
+**Pictures.** The page embeds 21 rasters (16 JPEG, 5 PNG). Under `book-live-1` and `book-scenes-1`
+only 9 new files enter the repo: 4 blank AI scenes and 5 glass renders. The 3 screenshots become
+live frames, the 4 composites are rebuilt from live pieces on their scenes, and the 5 thumbnails
+of page 36 are crops of the records (survey, "Estimated size of the update").
+
+## What is real
+
+- **Live:** every product screen and product part in the book is the catalog component or the
+  canvas's own page-local drawing rendered in the story (`book-live-1`).
+- **Copied by hand:** every sheet's text, from the page, word for word in English; the Thai is
+  written for this story (`book-text-1`). The brand data stays ORIVILO's sample brand data.
+- **Rendered by a committed script, no image model:** the five glass key visuals, from the mark's
+  geometry (`book-glass-1`).
+- **Made with AI, outside the repo:** the four new blank scenes and the seven pictures the canvas
+  already holds. Every artwork and screen on a scene is live and laid on (`book-scenes-1`).
+- **Computed at render:** the contrast ratios of page 29, the hue of page 06, the glass values of
+  page 38 and the times of pages 25 and 50 (W8 to W12).
+- **Simulated:** the canvas flow. Nothing in the book is interpreted, generated, screened, tested
+  or exported by ORIVILO. The book is a draft and says so on every page (`book-labels-1`).
+- **No model call** anywhere in this story.
+
+## Rules
+
+Each rule is defined here once; other sections name it.
+
+### book-structure-1
+
+The book is the `BOOK` records of `orivilo-canvas.data.ts`: 51 pages numbered 1 to 51, each at
+1280 x 800, in five parts with the ids `opening`, `brand`, `logo`, `colour`, `use` and the page
+ranges of "The whole structure". The page order and each page's title are the page's. The contents
+page, every opener's page list, the furniture page number and the preview captions read their
+numbers from the records, never from a typed number. The book's preview sequence `book` has 51
+pages; the eight sequences have 6, 3, 2, 6, 8, 51, 2 and 3 pages, 81 in all (W3). The four book
+nodes keep their ids and places and open: `bb-cover` page 1 count 51, `bb-logo` page 14 count 12,
+`bb-colour` page 26 count 9, `bb-use` page 35 count 17 (W4); the Brand part is reached from the
+cover node and from the contents (open question 4). The board keeps 31 nodes, 36 edges and 14
+result nodes. The node titles name v1.6 and the parts' new numerals (open question 12 for the
+words).
+
+### book-text-1
+
+Every string on a sheet is the page's text, word for word, in English, and comes from the locale
+catalog under `orvCanvas`, with its Thai in `th.ts` under the same key. The Thai is written as
+Thai, not translated word by word, with no tracking and no text transform. The page's 16 Thai
+samples (pages 04, 05, 12, 13, 33, 34 and 39) render as Thai in both locales, as data. The page's
+chrome is not brought: the intro, the toggle button and every capline (title note, mono note and
+chip), so no layout reference to another brand (the capline names Lendo, Suno, Caixa, Discord and
+Strux) enters the repo. Hex values, sizes, weights, times, version keys and product names are data
+and render as written. No middot and no em dash.
+
+### book-labels-1
+
+Every page's footer says "ORIVILO v1.6, draft" with its page number, and the book's preview
+caption says v1.6, draft. Each label of this closed list stays on its page, word for word, in both
+languages: the survey's list "Honesty and draft texts on the page" for pages 05, 06, 08, 10, 11,
+12, 23, 25, 29, 33, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48 and 51. A page that the page
+marks draft, proposal, open question, under review or not tested keeps that state; this story
+decides no brand matter the page leaves open. Page 36 has no words; its preview caption carries
+its label (open question 6). No text says ORIVILO interpreted, generated, screened, tested or
+exported anything, and no rating, score, price claim or success state appears without data (page
+06 follows `book-market-1`).
+
+### book-live-1
+
+Every page or app screen in the book is a live frame of real components, never a screenshot
+(ORV-274 `live-only-1`, ORV-309 `canvas-image-1`). The members:
+
+- Page 12: the four sample nodes are live `CanvasNode`s on a present board.
+- Page 24: the two browser tabs are the In use window piece's tab, one light and one dark.
+- Page 28: the palette and history nodes are live `CanvasNode`s, as on the Colour chapter.
+- Page 30: a live mini screen with `Button`s on the `orivilo` profile, dark.
+- Page 31: live `Button`s and feedback parts on the `orivilo` profile, light.
+- Page 38: the live `CommandMenu` over the live board, dark, mounted in the frame.
+- Page 39: a live `Toast`, the window piece's tab, the home-screen app icon, a live `CommandMenu`
+  and a `Button`, with sample content.
+- Page 40: the In use window piece (`TopNavigation` and the live board) at the page's size.
+- Page 41: the phone board at 390 (ORV-312) and the drawn home screen of piece C, laid on
+  `scene-two-phones` (`book-scenes-1`).
+- Page 42: `OriviloLanding`, live, in the canvas's language.
+- Page 49: the glyphs of `ICON_SET` from `icons.tsx`, at the stroke `icons.tsx` sets.
+
+Each live frame is `inert` and `aria-hidden`, sets `data-design-profile="orivilo"` and its own
+`data-mode` (open question 11 gives the mode per page), and holds no `img`, no `picture` and no CSS
+`url()`. A mark is the `Logo` component or SVG from `GEOMETRY`.
+
+### book-action-1
+
+Page 31's rule that violet is the brand's main action is the sample brand's own rule and stays:
+the `orivilo` profile keeps its violet action. The Studio's own primary action is ink (ADR 0025 on
+the ORV-322 branch); that is the Studio's chrome and does not reach a book page. The book's grounds
+and colours are the sample brand's data and do not follow the Studio's grey of ORV-322.
+
+### book-glass-1
+
+The five glass key visuals `glass-front`, `glass-hero`, `glass-close`, `glass-low` and `glass-side`
+are images made by the committed script `packages/design-system/scripts/glass-mark.mjs` from the
+mark's geometry (ring radius 52.5, stroke 30, opening 110 degrees, dot radius 19; W10), with no
+image model. A glass render is atmosphere and never stands in for the logo: where a page shows the
+logo as identification, it is `Logo` or SVG from `GEOMETRY`. A glass render carries the label the
+page gives it (page 37) and no other. The script runs by hand, reads no absolute path, and writes
+files that meet `book-images-1`; run again, it writes the same ids at the same sizes.
+
+### book-scenes-1
+
+An AI scene enters the repo as the blank scene, re-encoded within `book-images-1`; the real artwork
+or screen is laid on it live, over the scene's measured quad, by a plain scale and translate (no
+`matrix3d`, no `perspective`, as ORV-309 C5). Every picture with a real thing laid on says Mockup,
+and every AI picture sits under an AI label, in the words of `book-labels-1`. The four new scenes:
+`scene-two-phones` (page 41), `scene-poster` (page 43), `scene-panel` (page 44), `scene-badge`
+(page 48). Page 45 uses `brand-hero`; page 46 uses `scene-card` and `scene-sign` with their ORV-308
+lockups; page 36's tiles are cover crops of these records with their laid-on art. Page 48 shows no
+person's name. The scene `c-light` is not on the page and does not enter (open question 8).
+
+### book-images-1
+
+The canvas uses these 16 images and no other: kept `brand-hero`, `direction-team`,
+`direction-making`, `direction-place`, `scene-card`, `scene-sign` and `scene-phone`; new AI scenes
+`scene-two-phones`, `scene-poster`, `scene-panel` and `scene-badge`; new glass renders
+`glass-front`, `glass-hero`, `glass-close`, `glass-low` and `glass-side` (W6). Each is a WebP at
+`packages/design-system/.storybook/static/orv-274/<id>.webp`, at most 400 KB, longest side at most
+1600 px (W7), with a record in `orivilo-canvas.data.ts` and, beside the file, its prompt
+(`<id>.prompt.md`, the text sent to the image tool, word for word) or, for a glass render, its
+maker record (the script path and the view's parameters). Each AI record keeps the fields and the
+check of ORV-274 `images-1`; a new scene's prompt bans text and marks on its "Nothing else in the
+scene:" line. A glass record has the treatment `render`. Each scene with laid-on art has its quad.
+Every `img` carries `width`, `height` and `alt` from `orvCanvas.image.alt.<id>` in both languages.
+An image that fails a check is not committed. A missing file shows the missing state and no `img`.
+
+### book-market-1
+
+Page 06 shows the hue ring by colour family, ORIVILO's own hue computed from its violet (W8), and
+the page's "Open question" box. A product name shows; a product's price shows only where a
+knowledge entry under `docs/knowledge` backs it with a source and a date. Today no entry does (a
+search for "Looka" in `docs/knowledge` finds none), so the prices are left out. The owner accepted
+this on 2026-12-02 (open question 1, decided).
+
+### book-place-1
+
+The book stays in the canvas's Brandbook chapter (`05 Brandbook`) and its preview sequence; no new
+story file and no new page.
+
+## Acceptance criteria
+
+Files: `packages/design-system/src/examples/orivilo-canvas.data.ts`, `orivilo-canvas.tsx`,
+`orivilo-canvas.stories.tsx`, `orivilo-canvas.test.ts`; the locale files `en.ts` and `th.ts`; the
+static folder `.storybook/static/orv-274/`; the new script `packages/design-system/scripts/
+glass-mark.mjs`. A row names a sheet by number and title; its text is the page's, word for word, in
+English, with its Thai in the catalog (`book-text-1`). Suggested story names: `PreviewBookOpening`,
+`PreviewBookBrand`, `PreviewBookLogo`, `PreviewBookColour`, `PreviewBookInUse` (English), each with
+a `...Thai` twin and an `...At360` twin, so no one play pages all 51 pages (CI time).
+
+<!-- prettier-ignore -->
+| # | Given | When | User sees | Data effect | Check | Slice |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | The data module | The unit test runs | Not a screen | `BOOK` holds 51 records numbered 1 to 51; parts `opening` 1 to 2, `brand` 3 to 13, `logo` 14 to 25, `colour` 26 to 34, `use` 35 to 51; `BOOK_FRAME` 1280 x 800 (`book-structure-1`, W1) | `orivilo-canvas.test.ts` "holds 51 book pages in five parts" | S1 (interim counts), S3 (final) |
+| 2 | The data module | The unit test runs | Not a screen | Sequences 6, 3, 2, 6, 8, 51, 2, 3, total 81; `bb-cover` 1/51, `bb-logo` 14/12, `bb-colour` 26/9, `bb-use` 35/17; 31 nodes, 36 edges, 14 result nodes unchanged (W3, W4) | `orivilo-canvas.test.ts` sequences test and "opens the book's parts at 1, 14, 26 and 35" | S1, S3 |
+| 3 | Story `BrandbookChapter`, English and Thai | Rendering; opening each book node | The four book nodes with v1.6 titles, the new part numerals and their page counts; each opens the preview at its first page | Opened pages are `[1, 14, 26, 35]`. Node accessible names carry the counts 51, 12, 9 and 17 | `BrandbookChapter` play and its Thai twin | S1, S3 |
+| 4 | Story `PreviewBrandbook` | Opening the book; next; last; next again | The count reads "1 / 51", then "2 / 51", then "51 / 51", then wraps as the dialog does today. Each page's caption is its title; the second line names v1.6, draft | Captions read `BOOK` titles; the second line is `preview.bookSub` on every page but 36 | `PreviewBrandbook` play | S1 |
+| 5 | Every page 1 to 51, English and Thai | Paging per part | The header "Brand guidelines" with the part name, the footer "ORIVILO v1.6, draft" and the page number, each on one line, no glyph clipped | 51 footers; the page number equals the record's `n` (`book-labels-1`) | The five `PreviewBook*` plays and their Thai twins, `expectNoGlyphClip` on the furniture | S1, S2, S3 |
+| 6 | Pages 01 Cover and 02 Contents | Rendering | The cover on ink with the `glass-hero` key visual; the contents with four parts and every page name, as the page | Contents' start pages 03, 14, 26, 35 and every page name come from `BOOK` (`book-structure-1`) | `PreviewBookOpening` play; unit test on the contents lines | S1 |
+| 7 | Openers 03, 14, 26 and 35 | Rendering, English and Thai | Each on ink with its glass render (front, close, low, side), its numeral, its part name and its page list | Each list equals the part's pages in `BOOK`; `expectLabelInkWhole` on numeral and name | The four `PreviewBook*` plays; unit test | S1, S2, S3 |
+| 8 | Brand pages 04 Essence, 05 The name, 07 Positioning, 09 Vision and mission, 10 Values, 13 Key messages | Rendering, English and Thai | Each page's text and ground as the page; glass on 04, 07, 09 | Every string resolves from `orvCanvas` in both locales; the Draft chip of 10 and the labels of 05 are present (`book-labels-1`) | `PreviewBookBrand` play and Thai twin | S1 |
+| 9 | Page 06 Market | Rendering | The hue ring by colour family, ORIVILO's mark at its hue, the "Open question" box; product names without prices | The hue is computed from the violet's hex and reads 272 (W8). No book string matches `/USD\|\$\s?\d/` (`book-market-1`) | Unit test; `PreviewBookBrand` play | S1 |
+| 10 | Pages 08 Audience and 11 Personality | Rendering | Three steps, the first highest; five bars at the page's values with the "Team alignment, not research" note | Step heights descend; bar lengths are proportional to 65, 70, 80, 70, 65, the values `b-pers` reads | Unit test; `PreviewBookBrand` play | S1 |
+| 11 | Page 12 Voice and tone | Rendering, English and Thai | Four sample nodes with their Thai samples, the four tone words and the Never line | Four live `CanvasNode`s inside an `inert` frame, zero `img` (`book-live-1`) | `PreviewBookBrand` play | S1 |
+| 12 | Pages 15 The idea, 16 Primary logo, 17 Versions, 18 Grounds | Rendering | The equation, the primary logo, the four versions on their grounds, the three grounds with the dot values | Every mark is `.ds-logo` or SVG whose ring `d` and dot equal `GEOMETRY` (`book-glass-1`); the dot hex on each ground equals the palette's | `PreviewBookLogo` play; unit test | S1 |
+| 13 | Pages 19 Construction, 20 Clear space, 21 Sizes | Rendering | The blueprint, the clear space and lockup rule, the size ladder on one baseline | Each number shown (grid 150, r 52.5, stroke 30, 110, dot 19, margin 7.5, X 30, gap 40, 96/48/24/16, strokes 30/32/34) is read from `GEOMETRY` or the logo assets, not typed (W10) | Unit test; `PreviewBookLogo` play | S1 |
+| 14 | Page 22 Do not | Rendering | Eight tiles, each the logo with one misuse, as the page lists them | Eight tiles, each built from `GEOMETRY` with one change; none is an image | `PreviewBookLogo` play | S1 |
+| 15 | Pages 23 History and 25 The dot | Rendering | Five versions on one line, the current one brighter, the lime-dot note; the dot's four steps with "Proposal, not in v1.5" | The four step times read `--op-duration-0`, `-120`, `-200`, `-320` (W12) | Unit test; `PreviewBookLogo` play | S1 |
+| 16 | Page 24 App icon | Rendering | Two browser tabs, light and dark, with the mark as favicon and the address; the spec rows | Two tab frames with `data-mode` `light` and `dark`; the icon's mark is `Logo` (`book-live-1`) | `PreviewBookLogo` play | S1 |
+| 17 | Pages 27 Palette and proportion and 28 Why these colours | Rendering | Proportion fields at 60, 30, 10 and the lime note; three reasons with the live palette and history nodes | Field widths in ratio 60:30:10; two live `CanvasNode`s, zero `img` | `PreviewBookColour` play | S2 |
+| 18 | Page 29 Contrast | Rendering | Six pairs, each on its own field with a large ratio, and "Computed, not judged by eye." | Each ratio is computed at render from the pair's hex, rounded to one place, and reads 7.3, 16.4, 6.6, 6.1, 14.7, 7.0 (W9). The book shows the computed 14.7 for the fifth pair; the page's 14.8 is a rounding slip on the page (exact 14.7496), recorded here as the one known difference between the book's numbers and the page's (open question 14). Any other mismatch is reported, not typed over | Unit test; `PreviewBookColour` play | S2 |
+| 19 | Pages 30 Dark set and 31 Colour rules | Rendering | A live mini screen with its two buttons and six hex rows; rules 1 to 4 with live buttons and feedback parts | Page 30's frame `data-mode="dark"`, 31's `light`, both `orivilo`. On 31 a `Button`'s `--ds-action-primary` equals the `orivilo` light value (`book-action-1`); success, warning, danger and info resolve to four different values. At most one intent button per page, `inert` | `PreviewBookColour` play | S2 |
+| 20 | Pages 32 Type, 33 Scale, 34 Thai and Latin | Rendering, English and Thai | Faces and weights as the page; six scale steps with both scripts and the "Under review" flag; the Thai pitch, tagline and five rules | Scale steps 56/1.2, 32/1.25, 24/1.3, 20/1.7, 16/1.7, 14/1.6 are data; no `letter-spacing` and no `text-transform` on a Thai line | `PreviewBookColour` play and Thai twin | S2 |
+| 21 | Page 36 At a glance | Rendering | Five picture tiles, a glass tile and an app icon tile, no words | Five tiles are cover crops of `scene-panel`, `scene-poster`, `scene-two-phones`, `scene-badge`, `scene-sign` with their live art; no new file; the preview's second line carries the label (open question 6) | `PreviewBookInUse` play | S3 |
+| 22 | Pages 37 Key visual and the glass grounds of 01, 03, 04, 07, 09, 14, 26, 35, 47 | Rendering | The glass mark in close-up with its two notes; elsewhere the glass as a ground | Each glass `img` is one of the five glass ids; no glass `img` is the only mark on a page that names the logo (`book-glass-1`) | Unit test over `BOOK`; `PreviewBookInUse` play | S1, S2, S3 |
+| 23 | Pages 38 Glass and 39 Product moments | Rendering | The glass values beside a live command menu over the board, dark; the four product parts on a gradient | Blur and opacity read from `--ds-elevation-glass-blur` and `--ds-elevation-glass-opacity` and show 14 px and 72% (W11). Frames hold zero `img`, zero `picture`, at least one `.ds-button` or `.ds-menu` (`book-live-1`) | `PreviewBookInUse` play | S3 |
+| 24 | Pages 40 The board and 42 Landing page | Rendering, English and Thai | The app in a browser and the landing page, live, with the page's captions | 40's frame is the window piece, zero `img`; 42 is `OriviloLanding` with `lang` following the canvas, one intent button, `inert`, and only the band `img` | `PreviewBookInUse` play and Thai twin | S3 |
+| 25 | Page 41 Phone and app icon | Rendering | Two phones on violet: the node board at 390 on one, the home screen with the real mark on the other, with the page's three labels | One `img`, `scene-two-phones`; no `img` on either screen; each screen clipped to its record's box by scale and translate (`book-scenes-1`) | `PreviewBookInUse` play; unit test of the boxes | S3 |
+| 26 | Pages 43 Poster, 44 Station panel, 48 Staff badge | Rendering | Each blank scene with the real artwork laid on its face, under the page's AI label | One `img` per page, the scene; the art is live inside the quad (corners within 1 px at the page's scale); page 48 holds no person's name | `PreviewBookInUse` play; unit test of the quads | S3 |
+| 27 | Pages 45 Photograph and share card and 46 Print | Rendering | The brand photograph and the share card; the business card and the sign | 45 uses `brand-hero` and the live share card; 46 uses `scene-card` and `scene-sign` with the ORV-308 lockups unchanged | `PreviewBookInUse` play | S3 |
+| 28 | Pages 47 Stationery, 49 Icons, 50 Motion, 51 Not tested yet | Rendering | Drawn stationery over glass with its label; the icon grid; three arcs for three times; four open checks and "Tested so far" | 49's glyphs are `ICON_SET`, its stroke the `icons.tsx` value; 50's arc sweeps are in ratio 120:200:320 from the duration tokens (W12); 51's checks keep their open state | `PreviewBookInUse` play; unit test | S3 |
+| 29 | The image records | The unit test runs | Not a screen | Exactly the 16 ids of `book-images-1` (12 after S1: the seven kept and the five glass ids); each file at most 400 KB, longest side at most 1600, its prompt or maker record beside it, `alt` in both locales, each AI check passing | `orivilo-canvas.test.ts` "holds exactly the 16 ids" | S1 (12 ids), S3 (16) |
+| 30 | The PR diffs of S1 and S3, and the glass script | Reading the diff; the unit test runs | Not a screen | Under the static folder S1 adds only the 5 glass WebP files and their 5 maker files, S3 only the 4 scene WebP files and their 4 prompt files, each added (`A`), nothing changed. `scripts/glass-mark.mjs` exists, holds no absolute path, and its ring radius, stroke, opening, dot radius and dot offset equal `GEOMETRY` (W10) | `git diff --name-status origin/develop...HEAD -- packages/design-system/.storybook/static`; unit test reading the script | S1, S3 |
+| 31 | Every page | Reading the text, English and Thai | The labels of `book-labels-1` on their pages | Each label of the closed list is found on its page in both locales; the `HONESTY` regex finds nothing in the book | Unit test over the label list; `Default` play text scan | S1, S2, S3 |
+| 32 | Story `MissingImages` | Rendering with the book's files missing | Each image slot shows the missing state; art laid on a missing scene is not shown; its AI label is not shown; a page whose glass render is missing keeps its ground and its text | No `img` for a missing file; no intent button in a missing scene's slot | `MissingImages` play | S1, S3 |
+| 33 | Thai | Stories `InThaiBrandbook` and `InThaiBrandbookEnd` paging their ranges | Every sheet in Thai, Anuphan headings, Sarabun body, no glyph clipped | `THAI_BOOK_RANGES` cover 1 to 51 with no gap; every book key exists in both locales with the same placeholders | The two plays; check-i18n | S1, S2, S3 |
+| 34 | Light and dark | Stories `Default` and `Dark`, the book opened | The book's pages look the same in both toolbar modes | Each page's computed ground equals its record's paint in both modes; each live frame keeps its own `data-mode` (`book-action-1`, `book-live-1`) | `Dark` play on pages 01, 31, 38 | S1, S2, S3 |
+| 35 | At 360 | The five `PreviewBook*At360` stories | Each page scaled as one image, nothing cut off | The frame's `scrollWidth` equals its `clientWidth` on every page of the part | The five plays | S1, S2, S3 |
+| 36 | Every page | Querying the DOM | Not a screen | At most one `.ds-button[data-variant="intent"]` per page, inside an `inert` subtree (ORV-309 `intent-once-1`) | Unit test of the page records; the five plays | S1, S2, S3 |
+| 37 | The locale catalog and the data module | check-i18n, the copy check and the unit test run | Not a screen | No middot, no em dash; none of the names Lendo, Suno, Caixa, Discord, Strux in any book string or record (`book-text-1`) | check-i18n; copy check; unit test | S1, S2, S3 |
+| 38 | Each PR head against `develop` | Reading the diff | Not a screen | No change under `packages/design-system/src/components/`, `src/tokens/`, `src/recipes/`, `src/profiles/` or `apps/web/`; `docs/context/brand/orivilo-brand-spec-v1.1.md` unchanged | `git diff --stat origin/develop...HEAD -- <the six paths>` is empty | S1, S2, S3 |
+| 39 | Each PR head | Quality gate | Not a screen | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm contrast` pass; the contrast output is unchanged | Gate output | S1, S2, S3 |
+
+## Rows that render nothing
+
+- Rows: 1, 2, 29, 30, 36-39
+
+## Slices
+
+Three PRs, each a vertical piece of the book that ships whole. The book's numbers come from the
+records (`book-structure-1`), so each PR's interim counts follow from its pages (W5). The staging
+release waits for S3 by default (open question 13).
+
+<!-- prettier-ignore -->
+| Slice | Pages built | Book after the PR | Rows |
+| --- | --- | --- | --- |
+| S1 | Structure, Opening 01 to 02, Brand 03 to 13, Logo 14 to 25; the 5 glass renders and the glass script; v1.5 pages 1 to 5 and 9 leave | 31 pages: 25 new, then v1.5 pages 6, 7, 8, 10, 11, 12 renumbered 26 to 31; sequences total 61; 12 image ids | 1 to 16, 22 (01, 03, 04, 07, 09, 14), 29 and 30 (glass), 31 to 39 |
+| S2 | Colour and type 26 to 34; v1.5 pages 6, 7, 8 leave | 37 pages: 34 new, then v1.5 pages 10, 11, 12 as 35 to 37; total 67 | 5, 7 (26), 17 to 20, 22 (26), 31, 33 to 39 |
+| S3 | In use 35 to 51 and the 4 AI scenes; v1.5 pages 10, 11, 12 leave | 51 pages; total 81; 16 image ids | 1 and 2 (final), 5, 7 (35), 21 to 39 |
+
+S1 carries the most strings (25 of the 51 pages; the page has about 440 distinct strings in all,
+survey section A). Each PR will pass 400 changed lines
+through its locale lines alone; the reviewer reads the code and the data, and checks the copy
+through rows 31, 33 and 37.
+
+**The designer decides before each build:**
+
+- S1: the page layouts for 01 to 25 (most are new `BookLayout` kinds); how 51 pages read in the
+  preview dialog (count, captions, the contents as the way in) and at 360; the Thai of parts
+  Opening, Brand and Logo; the copy of open question 12; which glass render and crop each of pages
+  01, 03, 04, 07, 09 and 14 takes, as the page sets them.
+- S2: the layouts for 26 to 34; the live frames' boxes on 30 and 31; the Thai of the part.
+- S3: the layouts for 35 to 51; the measured quads of the four new scenes on the re-encoded files;
+  the artwork laid on the poster, the panel and the badge; the crops of page 36's tiles; the glass
+  placements; the Thai of the part.
+
+## Out of scope
+
+- The page's intro, its toggle button and its caplines (`book-text-1`).
+- Any edit to `docs/context/brand/orivilo-brand-spec-v1.1.md` (open questions 2 and 3).
+- Settling any draft, proposal, open question, under-review or not-tested item of the page.
+- The scene `c-light` and any new AI image beyond the four scenes of `book-scenes-1`.
+- The rest of the canvas: the direction and In use boards, the logo, palette and type sequences,
+  the design system sheets and the product pages stay as they are.
+- A book outside the canvas (a story or a page of its own; `book-place-1`).
+- Any change to a shared component, a token, a recipe or a profile, and `apps/web`.
+- The Studio look of ORV-322 (PR 265); this story builds on `develop` and takes that look when it
+  merges.
+
+## Open questions (option, impact, default)
+
+1. **Page 06's competitor names, prices and icon colours** (owner). Decided. The page gives no
+   source. Options: (a) show them as the page does; (b) names and colour families only, prices only
+   with a knowledge entry; (c) colour families only. Impact: a price without a source is a claim
+   without data. Default (b), as `book-market-1`. The owner accepted the default on 2026-12-02, in
+   his words "ตามแนะนำ ทำต่อได้เลย" (ORV-323 comment 10948).
+2. **Thai heading line height on page 33.** The page's flag says Thai heading marks leave the line
+   box at 56, 32 and 24 px and that about 1.4 clears; brand spec §6 sets 1.2 and §8 says no
+   clipping. Default: the book shows the page's text with its own "Under review" label; the brand
+   spec is not edited by this card.
+3. **Type weights on page 32.** The page gives Inter 400 500, Anuphan 500, Sarabun 400 500; brand
+   spec §6's table agrees, but §8's specimen row says "400/500/600" and the v1.5 book page 8 shows
+   "400 500 600" for every face. Default: the book shows the page's text; the brand spec is not
+   edited by this card.
+4. **A node for the Brand part.** Options: (a) a fifth book node `bb-brand` opening page 3, which
+   changes the node, edge and result counts and the chapter layout; (b) keep four nodes, with the
+   cover node opening the whole book. Default (b), as `book-structure-1`.
+5. **The caplines' chips.** Some chips say a sheet is new, recomposed, a proposal or still draft.
+   Default: not shown (`book-text-1`); the draft and proposal states they name are already on the
+   sheets themselves (10, 25, 33, 37) and stay under `book-labels-1`.
+6. **Page 36's label.** The page shows no words on page 36, but its tiles are AI pictures with real
+   things laid on. Options: (a) a label on the sheet; (b) the preview's second line. Default (b):
+   "ORIVILO brand guidelines v1.6, draft. Mockups: real screens and the logo on AI pictures." /
+   "แนวทางแบรนด์ ORIVILO v1.6 ฉบับร่าง ม็อกอัป: หน้าจอและโลโก้จริงบนภาพที่สร้างด้วย AI", the
+   v1.6 form of `preview.bookSubUse`; the designer may rewrite it.
+7. **The record of the four new scenes.** The prompts are in `scenes/<name>/v1.prompt.md`; the
+   tool, the date and the terms are not recorded beside them. Default: the main session confirms
+   the tool (Codex CLI, built-in image generation, the `codex-image` skill) and the date before S3;
+   if it cannot, the scene is made again from the same prompt so the record is true.
+8. **The scene `c-light`.** It is a direction trial image; the survey's list of the page's rasters
+   names no picture made from it. Default: left out.
+9. **The glass script's home and its three.js.** The script loads three.js 0.160.0 from a CDN when
+   it runs. Default: `packages/design-system/scripts/glass-mark.mjs`, run by hand only, the version
+   pinned in the script, no new dependency, never run in CI or a test.
+10. **v1.5 content the page drops.** Page 10's field of three live screens and page 11's
+    Applications composite leave the book; the voice page's content moves to page 12. Default: they
+    leave; the In use board keeps its seven pieces and `scene-phone`.
+11. **The mode of each live frame.** Default: on an ink ground the frame is dark, on paper light;
+    page 24 shows both; page 38 is dark as its label says; page 42's landing is dark by its own
+    profile. The designer may change a page's mode at the layout step.
+12. **Copy the page does not give.** Defaults, which the designer may rewrite: `node.book`
+    "Brandbook v1.6" / "แบรนด์บุ๊ก v1.6"; `preview.book` "ORIVILO brandbook v1.6" / "แบรนด์บุ๊ก
+    ORIVILO v1.6"; `preview.bookSub` "ORIVILO brand guidelines v1.6, draft" / "แนวทางแบรนด์
+    ORIVILO v1.6 ฉบับร่าง"; the part names "01 Brand" / "01 แบรนด์", "02 Logo" / "02 โลโก้", "03
+    Colour and type" / "03 สีและตัวอักษร", "04 In use" / "04 การใช้งาน"; the opening's name from the
+    page's contents label "เปิดเล่ม", in English "Opening"; the footer in Thai "ORIVILO v1.6
+    ฉบับร่าง".
+13. **Releases between slices.** Default: no staging release from `develop` to `main` while the
+    book is part v1.5 and part v1.6 (after S1, before S3).
+14. **Page 29's fifth ratio** (a note for the owner). The page prints 14.8 for `#F2F1EC` on
+    `#1E1D26`; the ratio computes to 14.7 (exact 14.7496, W9). Default: the book shows the computed
+    value, as row 18.
+
+## Impact list
+
+**Rules of other specs that change** (their files are not edited by this story; this spec holds
+for the book):
+
+- ORV-274 `images-1`: "seven images and no other" (already eight in ORV-309 R5, seven in code
+  since `colour-reference` left). New reading: `book-images-1`, 16 ids.
+- ORV-274 `structure-1`: "the 12 brandbook pages" and the sequence of 12. New reading:
+  `book-structure-1`.
+- ORV-274 `live-only-1`: "Image files are only the photographs and scenes of `images-1`". New
+  reading: also the glass renders of `book-glass-1`; the rest of the rule stands.
+- ORV-274 `honest-1`: in the book, a label sits on its page as the page places it, not only on the
+  caption line (`book-labels-1`).
+- ORV-274 row 30 (a 12-page book, paging 1 to 12, four parts) and row 33 (the image records). New
+  reading: rows 1 to 7 and 29 of this spec.
+- ORV-309 row 10 (sequences with 12, 42 in all), row 12 (pages 10 and 11, "The book keeps 12
+  pages", `bb-use` at page 10 with a count of 3, `preview.bookSubUse` at v1.5), row 13 (the image
+  list) and W2 (expected `14 8 42`). New reading: rows 2, 21, 25 and 29 of this spec, W3.
+- ORV-309 `canvas-image-1`: stands; `book-live-1` names the book's live frames.
+- ORV-312: the phone board on brandbook page 11 moves to page 41.
+
+**Files and tests that change:**
+
+- `orivilo-canvas.data.ts`: `BookPart`, `BookLayout`, `BookArt`, `BookPageRecord.n`, `SECTIONS`,
+  `BOOK`, `BOOK_CAPTIONS`, `ImageId`, `IMAGES`, the `open` of `bb-cover`, `bb-logo`, `bb-colour`,
+  `bb-use`, and the comment "the brandbook (12 pages)".
+- `orivilo-canvas.tsx`: the book page components (Cover, Contents, Opener, Construction4, Grounds,
+  PaletteFields, TypePage, VoicePage, Applications, Checks) and new ones.
+- `orivilo-canvas.test.ts`: "keeps each open.page inside its sequence, and the book parts at 1, 3, 6
+  and 10" (lines 126 to 143), the sequence counts (lines 122 to 123), page 11's second line (800 to
+  813), page 10's field (815 to 823), page 11's placements, "holds 12 book pages" (847 to 855), the
+  images block (858 onward, "holds exactly the 7 ids"), and the source slices of the
+  `canvas-image-1` guard where book pages move.
+- `orivilo-canvas.stories.tsx`: the counts "/ 12" (`DefaultSequencesBook`, `PreviewBrandbook`,
+  `PreviewPhoneBoardBrandbook`, its Thai twin, `MissingImages`), `THAI_BOOK_RANGES`, the first
+  pages `[1, 3, 6, 10]` in `BrandbookChapter`, `PreviewBrandbookAt360` (pages 10 to 12), and the
+  new `PreviewBook*` stories.
+- `en.ts`, `th.ts`: `orvCanvas.node.book`, `preview.book`, `preview.bookSub`,
+  `preview.bookSubUse`, `wall.*`, the new book keys and `image.alt` for the 9 new ids.
+- `.storybook/static/orv-274/`: 9 WebP files and their 9 prompt or maker files.
+- `packages/design-system/scripts/glass-mark.mjs`: new.
+
+## Depends on
+
+- The survey and the page named in "Goal"; the scene prompts and the glass script in the same
+  folder.
+- `docs/specs/ORV-274/spec.md` v2.6: `live-only-1`, `structure-1`, `copy-1`, `honest-1`,
+  `images-1`.
+- `docs/specs/ORV-309/spec.md` v1.3: `canvas-image-1`, `intent-once-1`, `in-use-1`, C5.
+- ORV-312 (the phone board), ORV-308 (the scene lockups), ORV-322 and PR 265 (the Studio look, ADR
+  0025 on its branch).
+- `packages/design-system/src/components/logo/geometry.ts` (`GEOMETRY`),
+  `src/components/icons.tsx` (`ICON_SET`, the stroke), `src/tokens/generated.css` (glass and
+  duration tokens).
+- `docs/context/brand/orivilo-brand-spec-v1.1.md` §5 to §8, read only.
+- `DESIGN.md`; `.claude/rules/design-system.md`; ADR 0012 decision 4 (the main session's defaults
+  under the owner's POC delegation, open to his change).
+
+## Worked examples
+
+Not run by this role, no shell. The main session ran W1 to W12 on 2026-12-02: all matched but W9,
+which printed 14.7 for the fifth pair where v1.0 expected the page's 14.8; W9 now expects the
+computed value. Each runs from the repo root with `node -e`. Every output is an
+integer or a list of integers, with no rounding, unless the example states its rounding (W7 to
+W12).
+
+W1. Pages per part and first pages (`book-structure-1`). Input: the page's part labels "2 หน้า",
+"11 หน้า", "12 หน้า", "9 หน้า", "17 หน้า" (survey section A). Expected `51 1 3 14 26 35`.
+
+```bash
+node -e 'const p=[2,11,12,9,17];let f=1;const s=p.map(n=>{const a=f;f+=n;return a});console.log(p.reduce((a,b)=>a+b),...s)'
+```
+
+W2. The comparison table. Input: survey section C, statuses per page, counted per part as Same,
+Older, Elsewhere, New. Expected `2 11 12 9 17` (pages per part) and `2 11 20 18` (per status).
+
+```bash
+node -e 'const t=[[0,2,0,0],[0,1,6,4],[1,4,5,2],[1,2,3,3],[0,2,6,9]];console.log(...t.map(r=>r.reduce((a,b)=>a+b)));console.log(...[0,1,2,3].map(i=>t.reduce((a,r)=>a+r[i],0)))'
+```
+
+W3. Sequences (`book-structure-1`). Input: `orivilo-canvas.test.ts` line 122, `[6, 3, 2, 6, 8, 12,
+2, 3]`, with the book's 12 made 51. Expected `8 81`.
+
+```bash
+node -e 'const s=[6,3,2,6,8,51,2,3];console.log(s.length,s.reduce((a,b)=>a+b))'
+```
+
+W4. The book nodes' opens, as first page, count and last page. Input: W1's first pages and counts.
+Expected `1/51/51 14/12/25 26/9/34 35/17/51`.
+
+```bash
+node -e 'console.log(...[[1,51],[14,12],[26,9],[35,17]].map(([a,c])=>a+"/"+c+"/"+(a+c-1)))'
+```
+
+W5. Interim books (section "Slices"). Input: 42 pages over the other seven sequences less the
+book's 12; S1 keeps six v1.5 pages, S2 three. Expected `31 61 37 67 51 81`.
+
+```bash
+node -e 'const o=42-12;console.log(25+6,o+25+6,34+3,o+34+3,51,o+51)'
+```
+
+W6. The image list (`book-images-1`). Input: 7 ids in `ImageId` today, 4 new scenes, 5 glass
+renders. Expected `16 9`.
+
+```bash
+node -e 'console.log(7+4+5,4+5)'
+```
+
+W7. A scene's size after re-encoding (`book-images-1`). Input: the survey's 3072 x 2048 for the
+four scenes. Expected `1600 1067`: the longest side set to 1600, the other rounded to the nearest
+pixel.
+
+```bash
+node -e 'const w=3072,h=2048,s=1600/Math.max(w,h);console.log(Math.round(w*s),Math.round(h*s))'
+```
+
+W8. ORIVILO's hue on page 06 (`book-market-1`). Input: the violet `#7A22C7` (palette; page 06
+"ORIVILO at 272°"). Method: the HSL hue. Expected `272`, rounded to the nearest degree.
+
+```bash
+node -e 'const [r,g,b]=[0x7a,0x22,0xc7].map(v=>v/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;const h=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;console.log(Math.round(h*60))'
+```
+
+W9. Page 29's six ratios (row 18). Input: the six pairs on line 467 of the page, text on ground:
+`#FFFFFF` on `#7A22C7`, `#16151D` on `#F4F4F0`, `#7A22C7` on `#F4F4F0`, `#16151D` on `#B07FEE`,
+`#F2F1EC` on `#1E1D26`, `#A9A7B3` on `#1E1D26`. Method: WCAG 2 relative luminance. Expected
+`7.3 16.4 6.6 6.1 14.7 7.0`, each by `toFixed(1)`. The fifth is exactly 14.7496 with either sRGB
+threshold (0.03928 or 0.04045); the page prints 14.8 (row 18).
+
+```bash
+node -e 'const L=h=>{const c=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4);return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]};const R=(a,b)=>{const x=L(a),y=L(b);return((Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)).toFixed(1)};console.log(...[["FFFFFF","7A22C7"],["16151D","F4F4F0"],["7A22C7","F4F4F0"],["16151D","B07FEE"],["F2F1EC","1E1D26"],["A9A7B3","1E1D26"]].map(([f,g])=>R(f,g)))'
+```
+
+W10. The glass script's geometry against the logo (`book-glass-1`, rows 13 and 30). Input:
+`geometry.ts` lines 79 to 87, the ring `M 57.04 28.17 A 52.5 52.5 0 1 0 127.5 77.5` (centre 75,
+77.5, the arc from 110 degrees round to 0) and the dot at 105.11, 34.49; the script's dot at
+`30.11, 43.01` from the centre. Method: the arc start at 110 degrees, the dot in the middle of the
+gap at 55 degrees, on the ring's centreline. Expected `57.04 28.17 30.11 43.01 105.11 34.49`, each
+by `toFixed(2)`.
+
+```bash
+node -e 'const cx=75,cy=77.5,r=52.5,a=110*Math.PI/180,d=55*Math.PI/180;console.log(...[cx+r*Math.cos(a),cy-r*Math.sin(a),r*Math.cos(d),r*Math.sin(d),cx+r*Math.cos(d),cy-r*Math.sin(d)].map(v=>v.toFixed(2)))'
+```
+
+W11. Page 38's glass values (row 23). Input: `src/tokens/generated.css` line 179
+`--op-blur-glass: 14px` and line 186 `--op-opacity-glass: 0.72`. Expected `14 px 72%`: the opacity
+times 100, rounded to the nearest whole percent.
+
+```bash
+node -e 'console.log(parseFloat("14px")+" px",Math.round(0.72*100)+"%")'
+```
+
+W12. The motion times of pages 25 and 50 (rows 15 and 28). Input: `generated.css` lines 187 to 190,
+`--op-duration-0` to `--op-duration-320`. Expected `0 120 200 320` and the arc ratios `0.375 0.625
+1.000` by `toFixed(3)`.
+
+```bash
+node -e 'const t=[0,120,200,320];console.log(...t);console.log(...t.slice(1).map(v=>(v/320).toFixed(3)))'
+```
+
+## Changelog
+
+- v1.0 (2026-12-02): first version, task ORV-323-spec, from the owner's ask of 2026-12-02 on the
+  card, the survey and the page v1.6. Rules `book-structure-1`, `book-text-1`, `book-labels-1`,
+  `book-live-1`, `book-action-1`, `book-glass-1`, `book-scenes-1`, `book-images-1`,
+  `book-market-1`, `book-place-1`; rows 1 to 39; slices S1 to S3; 13 open questions with defaults;
+  W1 to W12. To review downstream: the designer envelope for each slice (layouts, Thai, quads,
+  open questions 6, 11 and 12), the builder envelopes S1 to S3, the qa envelope (every row; no PR
+  number yet).
+- v1.1 (2026-12-02): task ORV-323-spec-v1-1, corrections, no new requirement. W9 and row 18 expect the computed 14.7 for page 29's fifth pair (the page's 14.8 is a rounding slip; open question 14 added as a note); the lane is L as the card states it; open question 1 decided by the owner (ORV-323 comment 10948), `book-market-1` says so; the worked examples record the main session's run. To review downstream: the S2 builder and qa envelopes (row 18), the designer envelope for S2 (page 29's copy), the G1 and G2 packets (lane L).
