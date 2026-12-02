@@ -135,12 +135,12 @@ describe("the recipe classes of ev-recipe-1", () => {
     expect(body(".ds-evidence-card")).toEqual(["max-inline-size: var(--ds-size-panel-default)"]);
   });
 
-  it("draws the quote with a start line in border.control, an 8 px indent and body.md type, with no colour", () => {
+  it("draws the quote with a start line in border.control-hover, an 8 px indent and body.md type, with no colour", () => {
     const quote = body(".ds-evidence-quote__text");
     expect(quote).toEqual([
       "margin: 0",
       "padding-inline-start: var(--ds-space-inline-md)",
-      "border-inline-start: 2px solid var(--ds-border-control)",
+      "border-inline-start: 2px solid var(--ds-border-control-hover)",
       "min-inline-size: 0",
       "overflow-wrap: anywhere",
       ...type("md"),

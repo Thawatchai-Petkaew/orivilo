@@ -5,7 +5,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
   expectCoversInk,
-  expectEdgeInk,
+  expectEdgeColour,
   expectFrameCutsNoInk,
   expectLabelInkWhole,
   expectPillsClear,
@@ -932,23 +932,25 @@ export const Present: Story = {
     const bar = canvas.getByRole("toolbar", { name: "เครื่องมือกระดาน" });
     await expect(bar.querySelector('[data-command="board.add-node"]')).toBeNull();
     await expect(bar.querySelector('[data-command="board.zoom-to-fit"]')).not.toBeNull();
-    // The calm ground (spec row 7): `surface.canvas` with a `border.subtle` hairline, and sparse
-    // `border.subtle` dots 24 px apart on screen at every zoom, 1 px across. No arrow heads.
+    // The calm ground (spec row 7): `surface.canvas` with a hairline in the fill tone
+    // (`surface.sunken`, ORV-322 tech notes section 8), and sparse dots in the same tone 24 px apart
+    // on screen at every zoom, 1 px across. No arrow heads.
     const ground = getComputedStyle(region);
     await expect(ground.backgroundColor).toBe(colourOf(region, "--ds-surface-canvas"));
     await expect(ground.borderTopWidth).toBe("1px");
-    await expect(ground.borderTopColor).toBe(colourOf(region, "--ds-border-subtle"));
-    // The hairline is 1 px of ink, read from the pixels. The story fills the window, so only the
-    // top edge has ground outside it to read; `Present Recipes And Modes` of Canvas edge reads all
-    // four sides in six boundaries.
-    if (inVitest) await expectEdgeInk(region, "top", 1);
+    await expect(ground.borderTopColor).toBe(colourOf(region, "--ds-surface-sunken"));
+    // The hairline is 1 px of the fill tone, read from the pixels by its colour: against the paper
+    // it is a 31 RGB gap, under the threshold of the ink reader. The story fills the window, so only
+    // the top edge has ground outside it to read; `Present Recipes And Modes` of Canvas edge reads
+    // all four sides in six boundaries.
+    if (inVitest) await expectEdgeColour(region, "top", colourOf(region, "--ds-surface-sunken"), 1);
     for (const zoom of [0.5, 1]) {
       await zoomTo(region, zoom);
       await waitFor(() => expect(dotPitch(region)).toBeCloseTo(24, 2));
       const dot = region.querySelector(".react-flow__background circle");
       await expect(Number(dot?.getAttribute("r"))).toBeCloseTo(0.5, 2);
       await expect(getComputedStyle(dot as Element).fill).toBe(
-        colourOf(region, "--ds-border-subtle"),
+        colourOf(region, "--ds-surface-sunken"),
       );
     }
     await waitFor(() => expect(viewportZoom(region)).toBeCloseTo(1, 3));

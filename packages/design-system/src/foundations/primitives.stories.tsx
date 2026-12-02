@@ -23,7 +23,7 @@ function Ramp({ family }: { family: string }) {
               <div
                 role="img"
                 aria-label={`${t.path} ${hex}`}
-                className="h-10 rounded-check border border-border-subtle"
+                className="h-10 rounded-check border border-border-control-hover"
                 style={{ background: `var(${varOf(t)})` }}
               />
               <div className="mt-1 flex justify-between">

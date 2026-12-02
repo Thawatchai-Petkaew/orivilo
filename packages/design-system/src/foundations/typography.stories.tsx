@@ -153,8 +153,8 @@ const SCALE: readonly Step[] = [
     style: "type.numeral.lg",
     group: "body",
     className: "font-body text-numeral-lg",
-    spec: "40 / 1, weight 500",
-    weight: "500",
+    spec: "40 / 1, weight 400",
+    weight: "400",
     lineHeight: 40,
     sample: NUMERAL_SAMPLE,
   },
@@ -162,8 +162,8 @@ const SCALE: readonly Step[] = [
     style: "type.numeral.md",
     group: "body",
     className: "font-body text-numeral-md",
-    spec: "32 / 1, weight 500",
-    weight: "500",
+    spec: "32 / 1, weight 400",
+    weight: "400",
     lineHeight: 32,
     sample: NUMERAL_SAMPLE,
   },
@@ -250,7 +250,7 @@ function TypographyPage() {
             key={step.style}
             data-style={step.style}
             data-group={step.group}
-            className="overflow-hidden border-b border-border-subtle pb-6"
+            className="overflow-hidden border-b border-border-control-hover pb-6"
           >
             <dt className="font-mono text-body-sm text-text-secondary">
               {step.style}: {step.spec}

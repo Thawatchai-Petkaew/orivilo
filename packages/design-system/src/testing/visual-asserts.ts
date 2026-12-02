@@ -301,7 +301,8 @@ export async function expectEdgeInk(
  * a threshold of 48). This one names the colour instead: a pixel line runs across the edge from
  * `reach` CSS px outside to `reach` inside, every pixel takes the name of the nearest of the outside
  * ground, `colour` and the inside ground, and the run of `colour` between the two grounds must be
- * `px` wide, within 0.25 px. `colour` is a computed CSS colour, painted over `ground`. It runs where
+ * `px` wide, within 0.25 px. When the two grounds are the same colour (a rule on a page) the run
+ * after the line is the inside. `colour` is a computed CSS colour, painted over `ground`. It runs where
  * Vitest browser mode runs, so a play guards the call with `inVitest`.
  */
 export async function expectEdgeColour(
@@ -334,7 +335,16 @@ export async function expectEdgeColour(
     if (side === "bottom" || side === "right") line.reverse();
     const outside = line[0] as Rgb;
     const inside = line[line.length - 1] as Rgb;
-    const runs = colourRuns(line, { outside, line: wanted, inside }, scale);
+    const found = colourRuns(line, { outside, line: wanted, inside }, scale);
+    // A line between two equal grounds (a rule on a page, ORV-322) has no nearest "inside": the
+    // pixels past the line take the name `outside` as the first of two equal colours, so the run
+    // after the line is the inside by its place.
+    const afterLine = found.findIndex(([name]) => name === "line");
+    const runs = found.map(([name, px], i): [string, number] =>
+      distance(outside, inside) === 0 && afterLine !== -1 && i > afterLine && name === "outside"
+        ? ["inside", px]
+        : [name, px],
+    );
     const names = runs.map(([name]) => name);
     const drawn = runs.find(([name]) => name === "line")?.[1] ?? 0;
     expect(
