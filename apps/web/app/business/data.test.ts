@@ -608,7 +608,7 @@ describe("expression replay", () => {
     expect(colour).toMatchObject({
       id: "color",
       lineup,
-      controls: [],
+      controls: ["giveOwn"],
       needsPersonality: false,
       decisions: { neutral: expect.anything(), canvas: expect.anything() },
     });
@@ -771,7 +771,7 @@ describe("expression replay", () => {
     if (loaded.access !== "ready") throw new Error("not ready");
     expect(loaded.view.foundation.find((node) => node.id === "color")).toMatchObject({
       lineup: null,
-      controls: ["give"],
+      controls: ["give", "giveOwn"],
     });
   });
 });
