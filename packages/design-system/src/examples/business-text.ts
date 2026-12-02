@@ -5,6 +5,8 @@ import {
   type BusinessFieldReading,
   type BusinessNodeId,
   type BusinessReadReason,
+  CULTURE_FLAGS,
+  type CultureFlag,
   type FoundationFieldKey,
   type FoundationNode,
   type Face,
@@ -12,6 +14,9 @@ import {
   type InputEvidence,
   type IntakeField,
   type MarkRef,
+  OWN_CHECK_IDS,
+  OWN_NOT_RUN,
+  type OwnCheck,
   PALETTE_ROLES,
   type PaletteCheck,
   type PaletteFailure,
@@ -370,6 +375,99 @@ export function checkLines(m: Messages, locale: Locale, check: PaletteCheck): Ch
     notRun,
     failures: check.failures.map((failure) => failureLine(m, locale, failure)),
   };
+}
+
+// ----- the owner's colour and the Thai culture caution (ORV-321, `own-colour-1`, `color-culture-1`) -----
+
+/** `own.notRun*`: the line of each reason an own check did not run, by the engine's closed list. */
+const OWN_NOT_RUN_KEY = {
+  noLineup: "notRunNoLineup",
+  noCanvas: "notRunNoCanvas",
+} as const satisfies Record<(typeof OWN_NOT_RUN)[number], keyof Color["own"]>;
+
+/** A line of the catalog's `own` group; a key it does not hold throws, so a new member never shows a raw key. */
+function ownLine(m: Messages, key: string): string {
+  const line: unknown = (m.business.color.own as unknown as Record<string, unknown>)[key];
+  if (typeof line !== "string") throw new Error(`ownLine: no own line "${key}"`);
+  return line;
+}
+
+/** The line of one own check, `own.check.<id>`; an id outside `OWN_CHECK_IDS` throws. */
+function ownCheckName(m: Messages, id: string): string {
+  const line: unknown = (m.business.color.own.check as Record<string, unknown>)[id];
+  if (!(OWN_CHECK_IDS as readonly string[]).includes(id) || typeof line !== "string") {
+    throw new Error(`ownCheckName: no own check "${id}"`);
+  }
+  return line;
+}
+
+/** `own.ink.light` or `own.ink.dark`: the ink the text check judged. */
+function ownInkWord(m: Messages, ink: "light" | "dark"): string {
+  return ink === "light" ? m.business.color.own.ink.light : m.business.color.own.ink.dark;
+}
+
+/** What one check of the owner's colour shows: its name with its numbers, its result and its failure line. */
+export type OwnCheckLines = {
+  name: string;
+  result: OwnCheck["result"];
+  /** `checks.notRun` with its reason, only for a check that did not run. */
+  notRun: string | null;
+  failures: string[];
+};
+
+/**
+ * One own check as the view draws it (design B2, B4). The name carries the numbers of a text or a
+ * page check (`{ink}`, `{ratio}`, `{mode}`, the catalog's number format). A page check that did not
+ * run has no ratio to print, so its name stops at the colon that ends its subject ("Stands out from
+ * the background, Light") and `checks.notRun` says why. A crowd check that failed adds
+ * `fail.crowded` with the family and how many competitors use it. A failed check is shown and keeps
+ * the colour. A check id the engine adds and the catalog lacks throws.
+ */
+export function ownCheckLines(m: Messages, locale: Locale, check: OwnCheck): OwnCheckLines {
+  const template = ownCheckName(m, check.id);
+  const notRun =
+    check.result === "not-run"
+      ? fill(m.business.color.checks.notRun, { why: ownLine(m, OWN_NOT_RUN_KEY[check.why]) })
+      : null;
+  const failures: string[] = [];
+  let name = template;
+  if (check.id === "text") {
+    name = fill(template, {
+      ink: ownInkWord(m, check.ink),
+      ratio: formatNumber(check.ratio, locale),
+    });
+  } else if (check.id === "page") {
+    const subject = fill(template, { mode: modeWord(m, check.mode), ratio: "" });
+    name =
+      check.result === "not-run"
+        ? subject.slice(0, subject.indexOf(":"))
+        : fill(template, {
+            mode: modeWord(m, check.mode),
+            ratio: formatNumber(check.ratio, locale),
+          });
+  } else if (check.id === "crowd" && check.result === "fail") {
+    failures.push(
+      fill(m.business.color.fail.crowded, {
+        family: familyWord(m, check.family),
+        entries: formatNumber(check.entries, locale),
+      }),
+    );
+  }
+  return { name, result: check.result, notRun, failures };
+}
+
+/**
+ * The line of one Thai culture caution (`color-culture-1`): `culture.yellow` or `culture.political`,
+ * by the engine's closed list, which `culture.source` follows in the view. A flag the catalog does not
+ * hold throws, so a new flag fails the view's story and never shows a raw key.
+ */
+export function cultureLine(m: Messages, flag: CultureFlag): string {
+  const key = flag.slice("culture.".length);
+  const line: unknown = (m.business.color.culture as Record<string, unknown>)[key];
+  if (!(CULTURE_FLAGS as readonly string[]).includes(flag) || typeof line !== "string") {
+    throw new Error(`cultureLine: no culture line for "${flag}"`);
+  }
+  return line;
 }
 
 /** The word of a scripts answer, a key of `business.typography.scripts.*` (`typography-node-1`). */

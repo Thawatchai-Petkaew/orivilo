@@ -11,3 +11,11 @@ packages:
 auditConfig:
   ignoreGhsas:
     - GHSA-fc5q-39xc-vjpf
+
+# override-1 (ORV-321), 2026-12-02.
+# Reason: GHSA-37g9-w4hg-h9qr is a memory exhaustion DoS in ws (>=8.0.0 <8.23.0, patched in 8.23.0),
+# reached through apps__web>better-auth>vitest>@vitest/browser-playwright>@vitest/browser>ws. A
+# patched release exists, so the version is lifted by an override and no audit exception is made.
+# Removal condition: the upstream chain resolves ws 8.23.0 or later by itself.
+overrides:
+  "ws@>=8.0.0 <8.23.0": ">=8.23.0"

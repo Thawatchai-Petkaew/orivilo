@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ReactNode, useRef, useState } from "react";
+import { Fragment, type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
@@ -479,6 +479,60 @@ export const LongAt360: Story = {
   },
 };
 
+/** The text split at its spaces into the caller's phrase spans, joined by single spaces. */
+function spans(text: string) {
+  return (
+    <>
+      {text.split(" ").map((word, i) => (
+        <Fragment key={i}>
+          {i === 0 ? null : " "}
+          <span className="inline-block max-w-full">{word}</span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/**
+ * `title` and `description` take a string or one element of phrasing content that renders the same
+ * text (ORV-321 design B7): the same `info` copy once as strings and once as phrase spans. The text
+ * is the same, neither block is clamped and the title's first line sits at the same offset from its
+ * Alert's top in both.
+ */
+export const PhraseSpans: Story = {
+  name: "Text as phrase spans",
+  render: () => {
+    const { title, description } = alertFixtures.th.info;
+    return (
+      <Frame>
+        <div className="flex flex-col gap-3">
+          <Alert variant="info" live="off" title={title} description={description} />
+          <Alert variant="info" live="off" title={spans(title)} description={spans(description)} />
+        </div>
+      </Frame>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const { title, description } = alertFixtures.th.info;
+    const [plain, spanned] = alertsOf(canvasElement) as [HTMLElement, HTMLElement];
+    for (const alert of [plain, spanned]) {
+      const t = part(alert, ".ds-alert__title");
+      const d = part(alert, ".ds-alert__description");
+      await expect(t.textContent).toBe(title);
+      await expect(d.textContent).toBe(description);
+      for (const el of [t, d]) await expect(el.scrollHeight).toBeLessThanOrEqual(el.clientHeight);
+    }
+    const spannedTitle = part(spanned, ".ds-alert__title");
+    await expect(spannedTitle.children.length).toBeGreaterThan(0);
+    for (const child of spannedTitle.children) await expect(child.localName).toBe("span");
+    await expect(part(plain, ".ds-alert__title").children).toHaveLength(0);
+    const offset = (alert: HTMLElement) =>
+      part(alert, ".ds-alert__title").getBoundingClientRect().top -
+      alert.getBoundingClientRect().top;
+    await expect(Math.abs(offset(plain) - offset(spanned))).toBeLessThanOrEqual(0.5);
+  },
+};
+
 export const RecipesAndModes: Story = {
   render: () => (
     <Matrix>
@@ -511,6 +565,8 @@ export const TypeContract: Story = {
       <Alert variant="success" description="d" />,
       // @ts-expect-error a description is required
       <Alert variant="success" title="t" />,
+      // @ts-expect-error a title is never empty: null is not a title
+      <Alert variant="success" title={null} description="d" />,
       // @ts-expect-error brand is not a feedback kind
       <Alert variant="brand" {...base} />,
       // @ts-expect-error neutral is a FeaturedIcon kind only: Alert keeps its four (fi-neutral-1)

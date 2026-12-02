@@ -22,7 +22,7 @@ import {
 import { foundationProject } from "./business-fixtures";
 import { en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
 import { nodeTitle } from "./business-text";
-import { decided, gated } from "./expression-fixtures";
+import { decided, gated, ownCaution, ownColour } from "./expression-fixtures";
 import {
   afterEntry,
   afterEntryOn,
@@ -808,6 +808,9 @@ const noAiProjects = (locale: Lang): BusinessView[] => {
     // checks list: the projects that show the blocks set apart in `noAiPlay`, with their numbers.
     decided(locale),
     gated(locale),
+    // ORV-321: the owner's colour block, with its checks and its Thai culture cautions.
+    ownColour(locale),
+    ownCaution(locale),
   ];
 };
 
@@ -837,9 +840,9 @@ const CLAIMS = {
   en: /verified|tested|screened|registered/iu,
 } as const;
 
-/** The Colour view's blocks that carry numbers and hexes by design (ORV-320). */
+/** The Colour view's blocks that carry numbers and hexes by design (ORV-320; the owner's colour, ORV-321). */
 const APART =
-  "[data-checks], [data-roles], [data-signature-lead], [data-roles-open], [data-lineup]";
+  "[data-checks], [data-roles], [data-signature-lead], [data-roles-open], [data-lineup], [data-own]";
 
 async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   const projects = canvasElement.querySelectorAll<HTMLElement>("[data-project]");

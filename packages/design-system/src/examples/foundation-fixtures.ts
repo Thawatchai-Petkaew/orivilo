@@ -115,6 +115,15 @@ export const logoTypeEntry = (appIcon: boolean): StoredEntry => ({
   payload: { appIcon },
 });
 
+/** The owner's own colour, as the table holds it: upper-case `#RRGGBB` (ORV-321). */
+export const ownColorEntry = (hex: string): StoredEntry => ({
+  id: "entry-own-colour",
+  createdAt: SAVED_AT,
+  node: "color",
+  kind: "own",
+  payload: { hex: hex.toUpperCase() },
+});
+
 /** The working name of the stories: the one of spec row 18. */
 export const FIXTURE_NAME = "ORIVILO";
 
@@ -199,6 +208,8 @@ export function entryOf(request: EntryRequest): StoredEntry {
   if (request.node === "competitive-frame") return lineupEntry(request.payload.lineup);
   if (request.node === "typography") return scriptsEntry(request.payload.scripts);
   if (request.node === "logo-type") return logoTypeEntry(request.payload.appIcon);
+  // The server stores the hex in upper case (`own-colour-1`); the stub does the same.
+  if (request.node === "color") return ownColorEntry(request.payload.hex);
   return request.kind === "skipped"
     ? skippedEntry
     : {

@@ -18,7 +18,7 @@ states: [default, with-action, dismissible, static]
 recipes: [neutral, professional, friendly]
 examples: []
 rules:
-  - "`variant`, `title` and `description` are required, with no default kind. `title` says what happened; `description` says the fix on danger and warning and the next step on success and info. Neither is cut: no line clamp, a long word breaks by overflow-wrap anywhere"
+  - "`variant`, `title` and `description` are required, with no default kind. `title` says what happened; `description` says the fix on danger and warning and the next step on success and info. Neither is cut: no line clamp, a long word breaks by overflow-wrap anywhere. `title` and `description` take a string or one element of phrasing content that renders the same text (the Colour view's phrase spans, ORV-321 B7); never a block, a link or a control"
   - "Brand is not a kind, and the props `size`, `icon`, `duration` and `actionType` do not exist (a type error)"
   - '`action` is the caller''s own `<Button size="sm" variant="secondary">`, one at most, under the text; keep its label short, since a Button does not wrap. `onDismiss`, when given, shows a close named from the catalog key `alert.dismiss`; no kind requires it'
   - "The live role is set by what the message says and nothing else: danger is an alert, success, warning and info are a status. `live` can raise warning and info to `alert` or switch any kind to `off`; the type refuses `alert` on success and `status` on danger (`alert-live-1`)"
