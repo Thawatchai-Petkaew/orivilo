@@ -31,12 +31,19 @@ describe("port kinds", () => {
     }
   });
 
+  // ORV-322, ADR 0025: the Studio's primary action is ink, which is the value of the text port. Ink is
+  // not a colour a port could be mistaken for a transaction by, so the ink trio is not on the list.
   it("never take a transaction colour: no port shares a value with an action or feedback token", () => {
     for (const mode of MODES) {
       const taken = new Set(
         tokens
           .layer("semantic")
-          .filter((t) => /^(action|feedback)\./.test(t.path) && t.type === "color")
+          .filter(
+            (t) =>
+              /^(action|feedback)\./.test(t.path) &&
+              !/^action\.primary(-hover|-press)?$/.test(t.path) &&
+              t.type === "color",
+          )
           .map((t) => String(tokens.resolve(t, mode).value)),
       );
       for (const kind of PORT_KINDS) {

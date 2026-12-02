@@ -40,10 +40,10 @@ describe("token layers", () => {
     expect(bg).toBeDefined();
     if (!bg) return;
     expect(tokens.resolve(bg, "light")).toEqual({
-      value: "#7A22C7",
-      chain: ["semantic:action.primary", "primitive:color.violet.600"],
+      value: "#16151D",
+      chain: ["semantic:action.primary", "primitive:color.gray.900"],
     });
-    expect(tokens.resolve(bg, "dark").value).toBe("#B07FEE");
+    expect(tokens.resolve(bg, "dark").value).toBe("#F2F1EC");
   });
 });
 
@@ -111,8 +111,8 @@ describe("switch.*", () => {
       ring: raw("ring"),
       radius: raw("radius"),
     }).toEqual({
-      track: "{border.control}",
-      "track-hover": "{border.control-hover}",
+      track: "{border.control-hover}",
+      "track-hover": "{border.strong}",
       "track-on": "{selection.fg}",
       "track-press": "{border.strong}",
       "track-disabled": "{surface.disabled}",
@@ -260,19 +260,22 @@ describe("the small-dot token (ORV-118)", () => {
   });
 });
 
-describe("the violet signature (ORV-118, comment 10336)", () => {
+describe("the violet signature and the ink action (ORV-118 comment 10336, ADR 0025 decision 2)", () => {
   const read = (path: string, mode: (typeof MODES)[number]) => {
     const token = tokens.get("semantic", path);
     if (!token) throw new Error(`semantic token ${path} is missing`);
     return tokens.resolve(token, mode);
   };
 
-  it("shares one value with action.primary under neutral, in both modes", () => {
-    const expected = { light: "#7A22C7", dark: "#B07FEE" } as const;
+  it("keeps brand.signature violet and makes action.primary ink under neutral, in both modes", () => {
+    const signature = { light: "#7A22C7", dark: "#B07FEE" } as const;
+    const action = { light: "#16151D", dark: "#F2F1EC" } as const;
     for (const mode of MODES) {
-      expect(String(read("brand.signature", mode).value).toUpperCase(), mode).toBe(expected[mode]);
-      expect(String(read("action.primary", mode).value).toUpperCase(), mode).toBe(expected[mode]);
+      expect(String(read("brand.signature", mode).value).toUpperCase(), mode).toBe(signature[mode]);
+      expect(String(read("action.primary", mode).value).toUpperCase(), mode).toBe(action[mode]);
     }
+    expect(read("action.primary", "light").chain).toEqual(["primitive:color.gray.900"]);
+    expect(read("action.primary", "dark").chain).toEqual(["primitive:color.gray.100"]);
   });
 
   it("reaches its primitive directly, never through an action token", () => {
@@ -285,6 +288,31 @@ describe("the violet signature (ORV-118, comment 10336)", () => {
     expect(brand).toEqual(["logo", "tile"]);
     const action = componentsReading(["action.primary"]);
     expect(brand.filter((name) => action.includes(name))).toEqual([]);
+  });
+
+  it("gives the primary button the ink: #16151D in light and #F2F1EC in dark", () => {
+    const bg = tokens.get("component", "button.primary.bg");
+    if (!bg) throw new Error("button.primary.bg is missing");
+    expect(String(tokens.resolve(bg, "light").value).toUpperCase()).toBe("#16151D");
+    expect(String(tokens.resolve(bg, "dark").value).toUpperCase()).toBe("#F2F1EC");
+    expect(tokens.resolve(bg, "light").chain).toEqual([
+      "semantic:action.primary",
+      "primitive:color.gray.900",
+    ]);
+  });
+
+  it("holds the action trio in ink: hover toward the ground, press away from hover", () => {
+    const trio = {
+      "action.primary": ["gray.900", "gray.100"],
+      "action.primary-hover": ["gray.700", "white"],
+      "action.primary-press": ["gray.950", "gray.200"],
+    } as const;
+    for (const [path, [light, dark]] of Object.entries(trio)) {
+      expect(tokens.get("semantic", path)?.raw, path).toEqual({
+        light: `{color.${light}}`,
+        dark: `{color.${dark}}`,
+      });
+    }
   });
 });
 
@@ -306,16 +334,20 @@ describe("the nav item's active tokens read the selection (ORV-252)", () => {
   });
 });
 
-describe("focus follows the brand (ORV-192 row 9)", () => {
+describe("focus follows the brand (ORV-192 row 9, ADR 0025 decision 3)", () => {
   const read = (path: string, mode: (typeof MODES)[number]) => {
     const token = tokens.get("semantic", path);
     if (!token) throw new Error(`semantic token ${path} is missing`);
     return tokens.resolve(token, mode);
   };
 
-  it("reaches the violet primitive directly, the same one action.primary reads", () => {
+  it("reaches the violet primitive directly, the same one brand.signature reads under neutral", () => {
     expect(read("focus.ring", "light").chain).toEqual(["primitive:color.violet.600"]);
     expect(read("focus.ring", "dark").chain).toEqual(["primitive:color.violet.400"]);
+    for (const mode of MODES) {
+      expect(read("focus.ring", mode).chain, mode).toEqual(read("brand.signature", mode).chain);
+      expect(read("focus.ring", mode).value, mode).toEqual(read("brand.signature", mode).value);
+    }
   });
 
   it("mixes the halo at 24 percent of the ring", () => {
@@ -333,5 +365,163 @@ describe("contrast pairs declared in semantic.json", () => {
   it("declares pairs for the text, action, and feedback roles (checked with every derived pair in contrast-pairs.test.ts)", () => {
     const pairs = tokens.layer("semantic").filter((t) => t.contrast && t.contrast.floor !== null);
     expect(pairs.length).toBeGreaterThan(20);
+  });
+});
+
+/**
+ * ORV-322 round 1, the token flip (tech notes sections 2, 3, 7 and 10; ADR 0024 and 0025). Each
+ * table is a closed list: a value moved back, or one more value moved, fails one row.
+ */
+describe("the flip (ORV-322 round 1)", () => {
+  const raw = (layer: "primitive" | "semantic" | "component", path: string) =>
+    tokens.get(layer, path)?.raw;
+
+  it("adds the two grey primitives of section 2, between their neighbours", () => {
+    expect(raw("primitive", "color.gray.150")).toBe("#EBEAE4");
+    expect(raw("primitive", "color.gray.750")).toBe("#25242E");
+    expect(raw("primitive", "color.gray.100")).toBe("#F2F1EC");
+    expect(raw("primitive", "color.gray.200")).toBe("#E3E2DC");
+    expect(raw("primitive", "color.gray.700")).toBe("#2B2A36");
+    expect(raw("primitive", "color.gray.800")).toBe("#1E1D26");
+  });
+
+  const SEMANTIC: Record<string, unknown> = {
+    "surface.sunken": { light: "{color.gray.150}", dark: "{color.gray.750}" },
+    "surface.hover": { light: "{color.gray.200}", dark: "{color.gray.700}" },
+    "border.control": { light: "{color.transparent}", dark: "{color.transparent}" },
+    "border.control-hover": { light: "{color.gray.300}", dark: "{color.gray.600}" },
+    "border.subtle": { light: "{color.transparent}", dark: "{color.transparent}" },
+    "border.card": { light: "{color.transparent}", dark: "{color.transparent}" },
+    "border.disabled": { light: "{color.transparent}", dark: "{color.transparent}" },
+    "action.primary": { light: "{color.gray.900}", dark: "{color.gray.100}" },
+    "action.primary-hover": { light: "{color.gray.700}", dark: "{color.white}" },
+    "action.primary-press": { light: "{color.gray.950}", dark: "{color.gray.200}" },
+    "shape.media.radius": "{radius.16}",
+    "shape.container.radius": "{radius.24}",
+  };
+
+  it("sets the semantic values of section 3 that are colours and radii", () => {
+    for (const [path, value] of Object.entries(SEMANTIC)) {
+      expect(raw("semantic", path), path).toEqual(value);
+    }
+  });
+
+  it("sets the numerals to weight 400 and keeps their size, line height and tracking", () => {
+    expect(raw("semantic", "type.numeral.lg")).toEqual({
+      fontFamily: "{font.family.inter-sarabun}",
+      fontSize: "{font.size.40}",
+      lineHeight: "{font.line-height.1}",
+      fontWeight: "{font.weight.400}",
+      letterSpacing: "{font.letter-spacing.tight}",
+    });
+    expect(raw("semantic", "type.numeral.md")).toEqual({
+      fontFamily: "{font.family.inter-sarabun}",
+      fontSize: "{font.size.32}",
+      lineHeight: "{font.line-height.1}",
+      fontWeight: "{font.weight.400}",
+      letterSpacing: "{font.letter-spacing.tight}",
+    });
+  });
+
+  it("leaves every text colour as it was (uil-numeral-1, comment 10932)", () => {
+    const text = Object.fromEntries(
+      tokens
+        .layer("semantic")
+        .filter((t) => t.path.startsWith("text."))
+        .map((t) => [t.path, t.raw]),
+    );
+    expect(text).toEqual({
+      "text.primary": { light: "{color.gray.900}", dark: "{color.gray.100}" },
+      "text.secondary": { light: "{color.gray.600}", dark: "{color.gray.400}" },
+      "text.tertiary": { light: "{color.gray.600}", dark: "{color.gray.400}" },
+      "text.placeholder": { light: "{color.gray.600}", dark: "{color.gray.400}" },
+      "text.disabled": { light: "{color.gray.500}", dark: "{color.gray.500}" },
+      "text.on-action": { light: "{color.white}", dark: "{color.gray.900}" },
+      "text.on-intent": { light: "{color.gray.900}", dark: "{color.gray.900}" },
+      "text.on-destructive": { light: "{color.white}", dark: "{color.gray.900}" },
+      "text.on-inverse": { light: "{color.gray.100}", dark: "{color.gray.900}" },
+      "text.on-inverse-secondary": { light: "{color.gray.400}", dark: "{color.gray.600}" },
+      "text.link": { light: "{color.violet.700}", dark: "{color.violet.300}" },
+      "text.link-hover": { light: "{color.violet.900}", dark: "{color.violet.200}" },
+      "text.brand": { light: "{color.violet.700}", dark: "{color.violet.300}" },
+    });
+  });
+
+  /** Section 7, rows 1 to 32, in order. */
+  const COMPONENT: readonly (readonly [string, string])[] = [
+    ["input.bg", "{surface.sunken}"],
+    ["button.secondary.bg", "{surface.sunken}"],
+    ["button.secondary.bg-press", "{surface.hover}"],
+    ["checkbox.bg", "{surface.sunken}"],
+    ["checkbox.border", "{border.control-hover}"],
+    ["checkbox.border-hover", "{border.strong}"],
+    ["checkbox.bg-checked", "{selection.fg}"],
+    ["checkbox.fg-checked", "{selection.bg}"],
+    ["radio.bg", "{surface.sunken}"],
+    ["radio.border", "{border.control-hover}"],
+    ["radio.border-hover", "{border.strong}"],
+    ["switch.track", "{border.control-hover}"],
+    ["switch.track-hover", "{border.strong}"],
+    ["slider.track", "{border.control-hover}"],
+    ["file-upload.zone-border", "{border.control-hover}"],
+    ["node.border-empty", "{border.control-hover}"],
+    ["tag.border-hover", "{border.control-hover}"],
+    ["shelf.tile-bg", "{surface.sunken}"],
+    ["table.row-border", "{surface.sunken}"],
+    ["menu.border", "{surface.sunken}"],
+    ["popover.border", "{surface.sunken}"],
+    ["dialog.border", "{surface.sunken}"],
+    ["command.border", "{surface.sunken}"],
+    ["side-sheet.border", "{surface.sunken}"],
+    ["skeleton.bg", "{surface.sunken}"],
+    ["avatar.bg", "{surface.sunken}"],
+    ["progress.track", "{surface.sunken}"],
+    ["featured-icon.neutral.bg", "{surface.sunken}"],
+    ["separator.line", "{surface.sunken}"],
+    ["resizable.handle", "{surface.sunken}"],
+    ["node.swatch-border", "{surface.sunken}"],
+    ["direction.preview-border", "{surface.sunken}"],
+  ];
+
+  it("re-points the 32 component tokens of section 7", () => {
+    expect(COMPONENT).toHaveLength(32);
+    for (const [path, value] of COMPONENT) expect(raw("component", path), path).toBe(value);
+  });
+
+  it("keeps the three outlines a customer palette still sets on border.control (ADR 0024 decision 3)", () => {
+    for (const path of ["input.border", "button.secondary.border", "shelf.tile-border"]) {
+      expect(raw("component", path), path).toBe("{border.control}");
+    }
+  });
+
+  it("keeps the hover edges on the light hairline", () => {
+    for (const path of [
+      "card.border-hover",
+      "input.border-hover",
+      "button.secondary.border-hover",
+      "node.border-hover",
+      "calendar.day-hover-edge",
+    ]) {
+      expect(raw("component", path), path).toBe("{border.control-hover}");
+    }
+  });
+
+  it("declares border.control and border.control-hover with no floor, against the card", () => {
+    for (const path of ["border.control", "border.control-hover"]) {
+      expect(tokens.get("semantic", path)?.contrast, path).toEqual({
+        against: "surface.card",
+        floor: null,
+      });
+    }
+  });
+
+  it("lets no component read both the signature and the action", () => {
+    const readers = (path: string) =>
+      tokens
+        .layer("component")
+        .filter((t) => JSON.stringify(t.raw).includes(`{${path}}`))
+        .map((t) => t.path.split(".")[0]);
+    const signature = new Set(readers("brand.signature"));
+    expect(readers("action.primary").filter((name) => signature.has(name))).toEqual([]);
   });
 });

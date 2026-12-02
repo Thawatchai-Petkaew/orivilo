@@ -9,8 +9,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "../foundations/contrast";
 import { CONTRAST_SETS } from "../profiles/index";
-import { MODES, type Mode, TokenSet } from "../tokens/index";
-import { RECIPE_PAIRS } from "./pairs";
+import { MODES, type Mode } from "../tokens/index";
+import { BOUNDARY_RECIPE_PAIRS, RECIPE_PAIRS, type RecipePair, recipeColour } from "./pairs";
 
 const here = import.meta.dirname;
 const css = readFileSync(path.join(here, "recipes.css"), "utf8");
@@ -19,16 +19,7 @@ const generated = readFileSync(path.join(here, "../tokens/generated.css"), "utf8
 /** Every custom property the token build declares. */
 const declared = new Set([...generated.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]));
 
-function hexOf(set: TokenSet, ref: string, mode: Mode): string {
-  const [layer, p] = ref.startsWith("ds:")
-    ? (["semantic", ref.slice(3)] as const)
-    : (["component", ref] as const);
-  const token = set.get(layer, p);
-  if (!token) throw new Error(`${ref}: no ${layer} token`);
-  const value = set.resolve(token, mode).value;
-  if (typeof value !== "string") throw new Error(`${ref}: not a colour`);
-  return value;
-}
+const hexOf = recipeColour;
 
 describe("recipes.css", () => {
   it("reads only custom properties the token build declares", () => {
@@ -84,7 +75,8 @@ describe("recipes.css", () => {
   });
 
   it("every component token in pairs.ts is also read by a recipe", () => {
-    const unread = RECIPE_PAIRS.flatMap((pair) => [pair.fg, pair.bg])
+    const unread = [...RECIPE_PAIRS, ...BOUNDARY_RECIPE_PAIRS]
+      .flatMap((pair) => [pair.fg, pair.bg])
       .filter((ref) => !ref.startsWith("ds:"))
       .filter((ref, i, all) => all.indexOf(ref) === i)
       .filter((ref) => !css.includes(`var(--cmp-${ref.replace(/\./g, "-")})`));
@@ -225,7 +217,7 @@ describe("the calendar recipe (ORV-231, cal-look-1)", () => {
     expect(calendarFindings(".ds-popover {\n  overflow: hidden;\n}")).toEqual([]);
   });
 
-  it("lists the pairs of cal-look-1: four at 4.5 and nine at 3", () => {
+  it("lists the pairs of cal-look-1: four at 4.5, six at 3 and three boundary pairs (ADR 0024)", () => {
     const pairs = RECIPE_PAIRS.filter((p) => p.recipe === "calendar");
     expect(pairs.filter((p) => p.floor === 4.5).map((p) => `${p.fg} on ${p.bg}`)).toEqual([
       "calendar.fg on calendar.bg",
@@ -235,14 +227,18 @@ describe("the calendar recipe (ORV-231, cal-look-1)", () => {
     ]);
     expect(pairs.filter((p) => p.floor === 3).map((p) => `${p.fg} on ${p.bg}`)).toEqual([
       "calendar.day-selected-edge on calendar.bg",
-      "calendar.day-hover-edge on calendar.bg",
       "calendar.day-disabled-fg on calendar.bg",
       "calendar.day-selected-edge on calendar.day-selected-bg",
-      "calendar.day-hover-edge on calendar.day-hover-bg",
-      "calendar.day-hover-edge on calendar.day-selected-bg",
       "calendar.day-disabled-fg on calendar.day-selected-bg",
       "ds:focus.ring on calendar.bg",
       "ds:focus.ring on calendar.day-selected-bg",
+    ]);
+    expect(
+      BOUNDARY_RECIPE_PAIRS.filter((p) => p.recipe === "calendar").map((p) => `${p.fg} on ${p.bg}`),
+    ).toEqual([
+      "calendar.day-hover-edge on calendar.bg",
+      "calendar.day-hover-edge on calendar.day-hover-bg",
+      "calendar.day-hover-edge on calendar.day-selected-bg",
     ]);
   });
 });
@@ -308,13 +304,13 @@ describe("the separator recipe (ORV-230, sep-look-1)", () => {
     }
   });
 
-  it("reads its ink from border.subtle through the one token separator.line", () => {
+  it("reads its ink from the fill tone surface.sunken through the one token separator.line (ORV-322, uil-edge-1 exception 6)", () => {
     const source = JSON.parse(
       readFileSync(path.join(here, "../tokens/source/component.json"), "utf8"),
     ) as { separator: Record<string, { $value?: string }> };
     const names = Object.keys(source.separator).filter((key) => !key.startsWith("$"));
     expect(names).toEqual(["line"]);
-    expect(source.separator["line"]?.$value).toBe("{border.subtle}");
+    expect(source.separator["line"]?.$value).toBe("{surface.sunken}");
   });
 
   it("lists no contrast pair: the line is decoration and the role speaks", () => {
@@ -352,7 +348,7 @@ describe("the section header recipe (ORV-251, section-header-1, header-type-1, h
 
   it("draws the one 1 px edge only under data-divider, 16 under the last line", () => {
     expect(rule(".ds-section-header[data-divider]")).toBe(
-      " padding-block-end: var(--ds-space-stack-md); border-block-end: 1px solid var(--ds-border-subtle); ",
+      " padding-block-end: var(--ds-space-stack-md); border-block-end: 1px solid var(--ds-surface-sunken); ",
     );
     expect(rule(".ds-section-header")).not.toMatch(/border|padding/);
   });
@@ -363,6 +359,63 @@ describe("the section header recipe (ORV-251, section-header-1, header-type-1, h
       ["title", "ds:text.primary", "ds:surface.canvas", 4.5],
       ["description", "ds:text.secondary", "ds:surface.canvas", 4.5],
     ]);
+  });
+});
+
+/**
+ * ORV-322 tech notes section 8. Six lines of `recipes.css` read a neutral border name directly and
+ * change name only: five to the fill tone `surface.sunken` (the stage's page bounds on the frame and
+ * on its line colour, the present board's hairline and dot grid, and the section header's divider,
+ * which "the section header recipe" below holds) and one to the light hairline (the evidence quote's
+ * start line). Three lines stay on `border.subtle` and so draw nothing in the Studio sets: the node
+ * source chip, the present-board node and the present port label. The list is closed: a fourth
+ * reader fails.
+ */
+describe("the recipe lines of ORV-322 section 8", () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selector: (m[1] ?? "").trim().replace(/\s+/g, " "),
+    body: (m[2] ?? "").replace(/\s+/g, " ").trim(),
+  }));
+  const bodies = (selector: string) =>
+    rules
+      .filter((r) => r.selector === selector)
+      .map((r) => r.body)
+      .join(" ");
+
+  it("draws the stage's page bounds in the fill tone, on the frame and on its line colour", () => {
+    expect(bodies("[data-stage] [data-art-frame]::after")).toContain(
+      "border: 1px solid var(--ds-surface-sunken);",
+    );
+    expect(bodies("[data-stage] [data-art-frame]")).toContain(
+      "--_page-line-colour: var(--ds-surface-sunken);",
+    );
+  });
+
+  it("draws the present board's hairline and dot grid in the fill tone", () => {
+    const board = bodies('.ds-board[data-variant="present"]');
+    expect(board).toContain("border: 1px solid var(--ds-surface-sunken);");
+    expect(board).toContain("--xy-background-pattern-color: var(--ds-surface-sunken);");
+  });
+
+  it("draws the quote's start line in the light hairline", () => {
+    expect(bodies(".ds-evidence-quote__text")).toContain(
+      "border-inline-start: 2px solid var(--ds-border-control-hover);",
+    );
+  });
+
+  it("leaves exactly three rules on border.subtle: the source chip, the present node and the port label", () => {
+    expect(
+      rules.filter((r) => r.body.includes("var(--ds-border-subtle)")).map((r) => r.selector),
+    ).toEqual([
+      ".ds-node__source",
+      ':where(.ds-board[data-variant="present"]) .ds-node',
+      '.ds-board[data-variant="present"] .ds-port__label',
+    ]);
+  });
+
+  it("reads no other neutral border name directly: border.control, border.card and border.disabled", () => {
+    expect(css).not.toMatch(/var\(--ds-border-(?:control|card|disabled)\)/);
   });
 });
 
@@ -409,14 +462,18 @@ describe("the switch recipe (ORV-249, control-pairs-1, switch-size-1, control-to
   const body = (selector: string) => rules.find((r) => r.selector === selector)?.body;
   const mine = rules.filter((r) => r.selector.includes(".ds-switch"));
 
-  it("lists the switch pairs of control-pairs-1, each at the UI floor", () => {
+  it("lists the switch pairs of control-pairs-1, each at the UI floor, less the off track's three (ADR 0024)", () => {
     const pairs = RECIPE_PAIRS.filter((p) => p.recipe === "switch");
-    expect(pairs.map((p) => [p.fg, p.bg])).toEqual([
+    expect(
+      BOUNDARY_RECIPE_PAIRS.filter((p) => p.recipe === "switch").map((p) => [p.fg, p.bg]),
+    ).toEqual([
       ["switch.track", "ds:surface.canvas"],
       ["switch.track", "ds:surface.card"],
+      ["switch.thumb", "switch.track"],
+    ]);
+    expect(pairs.map((p) => [p.fg, p.bg])).toEqual([
       ["switch.track-on", "ds:surface.canvas"],
       ["switch.track-on", "ds:surface.card"],
-      ["switch.thumb", "switch.track"],
       ["switch.thumb", "switch.track-hover"],
       ["switch.thumb", "switch.track-press"],
       ["switch.thumb-on", "switch.track-on"],
@@ -538,10 +595,14 @@ describe("the file upload recipe (ORV-227)", () => {
     p.floor,
   ]);
 
-  it("lists the zone edge and the invalid edge on the canvas and a card at 3, the words at 4.5", () => {
+  it("lists the invalid edge on the canvas and a card at 3, the words at 4.5, and the zone edge as a boundary pair", () => {
+    expect(
+      BOUNDARY_RECIPE_PAIRS.filter((p) => p.recipe === "file-upload").map((p) => [p.fg, p.bg]),
+    ).toEqual([
+      ["file-upload.zone-border", "ds:surface.canvas"],
+      ["file-upload.zone-border", "ds:surface.card"],
+    ]);
     expect(mine).toEqual([
-      ["file-upload.zone-border", "ds:surface.canvas", 3],
-      ["file-upload.zone-border", "ds:surface.card", 3],
       ["file-upload.zone-border-invalid", "ds:surface.canvas", 3],
       ["file-upload.zone-border-invalid", "ds:surface.card", 3],
       ["progress.done", "ds:surface.canvas", 4.5],
@@ -734,6 +795,168 @@ describe("recipe contrast pairs", () => {
           expect(ratio ?? 0, `${fg} on ${bg} = ${ratio}`).toBeGreaterThanOrEqual(pair.floor);
         });
       }
+    }
+  }
+
+  it("counts 334 floored pairs: 209 at the text floor and 125 at 3", () => {
+    expect(RECIPE_PAIRS).toHaveLength(334);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(209);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(125);
+  });
+});
+
+/**
+ * ADR 0024 decision 1 and 5, `uil-contrast-1`, tech notes section 13.3. The 26 relaxed recipe slots
+ * are one closed list in the order of the table. The guard blocks a foreground whose reference
+ * chain passes through ten families; it reads the name of the pair's own foreground and every
+ * semantic name on its chain, so a family is caught as a `ds:` path and as a component token.
+ */
+const BOUNDARY_SLOTS: readonly (readonly [string, string, string, string])[] = [
+  ["button", "secondary fill on card", "button.secondary.bg", "ds:surface.card"],
+  ["control", "fill on card", "input.bg", "ds:surface.card"],
+  ["control", "fill on canvas", "input.bg", "ds:surface.canvas"],
+  ["control", "edge hover", "input.border-hover", "input.bg"],
+  ["popover", "control in popover", "input.bg", "popover.bg"],
+  ["dialog", "control in dialog", "input.bg", "dialog.bg"],
+  ["checkbox", "edge", "checkbox.border", "checkbox.bg"],
+  ["checkbox", "edge on canvas", "checkbox.border", "ds:surface.canvas"],
+  ["radio", "edge", "radio.border", "radio.bg"],
+  ["radio", "edge on canvas", "radio.border", "ds:surface.canvas"],
+  ["switch", "track on canvas", "switch.track", "ds:surface.canvas"],
+  ["switch", "track on card", "switch.track", "ds:surface.card"],
+  ["switch", "thumb", "switch.thumb", "switch.track"],
+  ["card", "hover edge", "card.border-hover", "card.bg"],
+  ["table", "checkbox on hover row", "checkbox.border", "table.row-hover"],
+  ["table", "checkbox on selected row", "checkbox.border", "table.row-selected"],
+  ["slider", "track", "slider.track", "ds:surface.card"],
+  ["shelf", "tile fill", "shelf.tile-bg", "shelf.bg"],
+  ["tag", "hover edge", "tag.border-hover", "ds:surface.card"],
+  ["chat", "composer fill", "input.bg", "chat.bg"],
+  ["file-upload", "zone edge", "file-upload.zone-border", "ds:surface.canvas"],
+  ["file-upload", "zone edge on card", "file-upload.zone-border", "ds:surface.card"],
+  ["node", "empty frame", "node.border-empty", "board.bg"],
+  ["calendar", "hover edge", "calendar.day-hover-edge", "calendar.bg"],
+  ["calendar", "hover edge on hover", "calendar.day-hover-edge", "calendar.day-hover-bg"],
+  ["calendar", "hover edge on selected", "calendar.day-hover-edge", "calendar.day-selected-bg"],
+];
+
+/** The families a relaxed foreground may never pass through: ADR 0024 decision 5. */
+const KEPT_FAMILIES = [
+  /^focus\./,
+  /^border\.error$/,
+  /^selection\./,
+  /^feedback\./,
+  /^action\./,
+  /^brand\./,
+  /^status\./,
+  /^port\./,
+  /^edge\./,
+  /^canvas\.selection$/,
+];
+
+type Pair = Pick<RecipePair, "recipe" | "slot" | "fg">;
+
+/** Every name a pair's foreground reads: its own `ds:` path and each semantic token on its chain. */
+function foregroundNames(
+  set: (typeof CONTRAST_SETS)[number]["set"],
+  ref: string,
+  mode: Mode,
+): string[] {
+  if (ref.startsWith("ds:")) return [ref.slice(3)];
+  const token = set.get("component", ref);
+  if (!token) throw new Error(`${ref}: no component token`);
+  return set
+    .resolve(token, mode)
+    .chain.filter((link) => link.startsWith("semantic:"))
+    .map((link) => link.slice("semantic:".length));
+}
+
+/** The pairs whose foreground passes through a kept family, as `recipe | slot: name`. */
+function keptFamilyFindings(pairs: readonly Pair[]): string[] {
+  const out: string[] = [];
+  for (const { set } of CONTRAST_SETS) {
+    for (const mode of MODES) {
+      for (const pair of pairs) {
+        for (const name of foregroundNames(set, pair.fg, mode)) {
+          if (KEPT_FAMILIES.some((family) => family.test(name)))
+            out.push(`${pair.recipe} | ${pair.slot}: ${name}`);
+        }
+      }
+    }
+  }
+  return [...new Set(out)];
+}
+
+describe("the recipe boundary pairs (ADR 0024, ORV-322)", () => {
+  it("is the 26 slots of tech notes 13.3, in order, each with no floor", () => {
+    expect(BOUNDARY_RECIPE_PAIRS).toHaveLength(26);
+    expect(BOUNDARY_RECIPE_PAIRS.map((p) => [p.recipe, p.slot, p.fg, p.bg])).toEqual(
+      BOUNDARY_SLOTS,
+    );
+    for (const pair of BOUNDARY_RECIPE_PAIRS) expect(pair).not.toHaveProperty("floor");
+  });
+
+  it("shares no slot with the floored list, so no pair is counted twice", () => {
+    const floored = new Set(RECIPE_PAIRS.map((p) => `${p.recipe} | ${p.slot}`));
+    for (const pair of BOUNDARY_RECIPE_PAIRS) {
+      expect(floored.has(`${pair.recipe} | ${pair.slot}`), `${pair.recipe} | ${pair.slot}`).toBe(
+        false,
+      );
+    }
+  });
+
+  it("holds no foreground that passes through a kept family, under any set in either mode", () => {
+    expect(keptFamilyFindings(BOUNDARY_RECIPE_PAIRS)).toEqual([]);
+  });
+
+  it("tripwire: moving a kept pair into the list fails, one sample per family and per route", () => {
+    // The route through a component token: the control's focus edge reads focus.ring, its error edge border.error.
+    expect(
+      keptFamilyFindings([{ recipe: "control", slot: "edge focus", fg: "input.border-focus" }]),
+    ).toEqual(["control | edge focus: focus.ring"]);
+    expect(
+      keptFamilyFindings([{ recipe: "control", slot: "edge error", fg: "input.border-error" }]),
+    ).toEqual(["control | edge error: border.error"]);
+    // The route through a semantic path named in the pair, one sample for each of the ten families.
+    const samples = [
+      "focus.ring",
+      "border.error",
+      "selection.fg",
+      "feedback.danger.fg",
+      "action.primary",
+      "brand.signature",
+      "status.running",
+      "port.text",
+      "edge.stroke",
+      "canvas.selection",
+    ];
+    for (const name of samples) {
+      expect(
+        keptFamilyFindings([{ recipe: "sample", slot: name, fg: `ds:${name}` }]),
+        name,
+      ).toEqual([`sample | ${name}: ${name}`]);
+    }
+    // A relaxed name is not a kept family.
+    expect(
+      keptFamilyFindings([
+        { recipe: "sample", slot: "hairline", fg: "ds:border.control-hover" },
+        { recipe: "sample", slot: "fill", fg: "ds:surface.sunken" },
+      ]),
+    ).toEqual([]);
+  });
+
+  for (const { id, set } of CONTRAST_SETS) {
+    for (const mode of MODES) {
+      it(`resolves every boundary pair to a colour under ${id} in ${mode}, so its ratio can be printed`, () => {
+        for (const pair of BOUNDARY_RECIPE_PAIRS) {
+          const fg = hexOf(set, pair.fg, mode);
+          const bg = hexOf(set, pair.bg, mode);
+          expect(
+            contrastRatio(fg, bg),
+            `${pair.recipe} | ${pair.slot}: ${fg} on ${bg}`,
+          ).not.toBeNull();
+        }
+      });
     }
   }
 });

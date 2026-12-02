@@ -44,6 +44,9 @@ const IDENTITY_TOKENS = [
   "brand.dot-small",
 ] as const;
 
+/** `orv52-tokens-1` as ORV-322 round 1 extends it (ADR 0025 decision 4): the violet action trio. */
+const ACTION_TOKENS = ["action.primary", "action.primary-hover", "action.primary-press"] as const;
+
 function need<T>(value: T | undefined): T {
   if (value === undefined) throw new Error("expected a value");
   return value;
@@ -123,9 +126,33 @@ describe("row 1: orivilo.json is valid (orv52-tokens-1, orv52-decisions-1)", () 
     }
   });
 
-  it("overrides exactly the ten identity tokens and adds no primitive", () => {
-    expect([...orivilo.overrides].sort()).toEqual([...IDENTITY_TOKENS].sort());
+  it("overrides exactly the ten identity tokens and the three action tokens, and adds no primitive", () => {
+    expect([...orivilo.overrides].sort()).toEqual([...IDENTITY_TOKENS, ...ACTION_TOKENS].sort());
+    expect(orivilo.overrides).toHaveLength(13);
     expect(orivilo.ownPrimitives).toEqual([]);
+  });
+
+  it("restates the violet action of the brand spec, where the Studio's action is ink (ADR 0025 decision 4)", () => {
+    const violet = {
+      "action.primary": ["violet.600", "violet.400"],
+      "action.primary-hover": ["violet.700", "violet.300"],
+      "action.primary-press": ["violet.900", "violet.500"],
+    } as const;
+    for (const [path, [light, dark]] of Object.entries(violet)) {
+      expect(need(orivilo.tokens.get("semantic", path)).raw, path).toEqual({
+        light: `{color.${light}}`,
+        dark: `{color.${dark}}`,
+      });
+      expect(valueOf(orivilo.tokens, path, "light"), path).not.toBe(valueOf(tokens, path, "light"));
+    }
+  });
+
+  it("keeps focus.ring equal to its own action.primary, as every shipped profile does", () => {
+    for (const mode of MODES) {
+      expect(valueOf(orivilo.tokens, "focus.ring", mode)).toBe(
+        valueOf(orivilo.tokens, "action.primary", mode),
+      );
+    }
   });
 
   it("names a decision its tokens contradict (the shape check is live)", () => {
@@ -138,7 +165,7 @@ describe("row 1: orivilo.json is valid (orv52-tokens-1, orv52-decisions-1)", () 
 });
 
 describe("row 2: every contrast pair meets its floor under orivilo", () => {
-  const results = checkContrast([{ id: "orivilo", set: orivilo.tokens }]);
+  const results = checkContrast([{ id: "orivilo", set: orivilo.tokens }], { boundary: "report" });
 
   it("checks both modes", () => {
     expect(new Set(results.map((r) => r.mode))).toEqual(new Set(MODES));
@@ -252,6 +279,8 @@ const COLOUR_DIFFS: Readonly<Record<string, string>> = {
   "text.body-soft/light": "d-2",
   "feedback.info.fg/light": "d-3",
   "action.intent/dark": "d-4",
+  "border.control/light": "d-11",
+  "border.subtle/light": "d-12",
 };
 
 /** The hex a set renders for a spec value, as the token source writes it; null for no such token. */
@@ -271,12 +300,19 @@ describe("row 7: where orivilo departs from brand spec v1.1 (orv52-match-1)", ()
     expect(SPEC_VALUES.filter((v) => v.mode === "dark")).toHaveLength(7);
   });
 
-  it("does not match exactly the colour rows of the diff table, d-1 to d-4", () => {
+  it("does not match exactly the colour rows of the diff table, d-1 to d-4, d-11 and d-12", () => {
     const mismatched = SPEC_VALUES.filter((v) => !sameHex(renders(orivilo.tokens, v), v.hex)).map(
       (v) => `${v.token}/${v.mode}`,
     );
     expect(mismatched.sort()).toEqual(Object.keys(COLOUR_DIFFS).sort());
-    expect(mismatched.map((id) => COLOUR_DIFFS[id]).sort()).toEqual(["d-1", "d-2", "d-3", "d-4"]);
+    expect(mismatched.map((id) => COLOUR_DIFFS[id]).sort()).toEqual([
+      "d-1",
+      "d-11",
+      "d-12",
+      "d-2",
+      "d-3",
+      "d-4",
+    ]);
   });
 
   it("matches by exact hex, upper-case, with no rounding (worked example 3)", () => {

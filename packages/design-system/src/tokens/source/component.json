@@ -31,7 +31,7 @@
     "secondary": {
       "bg": {
         "$type": "color",
-        "$value": "{surface.card}"
+        "$value": "{surface.sunken}"
       },
       "bg-hover": {
         "$type": "color",
@@ -47,7 +47,7 @@
       },
       "bg-press": {
         "$type": "color",
-        "$value": "{surface.sunken}"
+        "$value": "{surface.hover}"
       },
       "border-hover": {
         "$type": "color",
@@ -210,7 +210,7 @@
   "input": {
     "bg": {
       "$type": "color",
-      "$value": "{surface.card}"
+      "$value": "{surface.sunken}"
     },
     "bg-disabled": {
       "$type": "color",
@@ -502,7 +502,7 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     },
     "radius": {
       "$type": "dimension",
@@ -858,7 +858,7 @@
     },
     "row-border": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     },
     "row-hover": {
       "$type": "color",
@@ -898,15 +898,15 @@
   "checkbox": {
     "border": {
       "$type": "color",
-      "$value": "{border.control}"
+      "$value": "{border.control-hover}"
     },
     "bg-checked": {
       "$type": "color",
-      "$value": "{action.primary}"
+      "$value": "{selection.fg}"
     },
     "fg-checked": {
       "$type": "color",
-      "$value": "{text.on-action}"
+      "$value": "{selection.bg}"
     },
     "radius": {
       "$type": "dimension",
@@ -918,11 +918,11 @@
     },
     "bg": {
       "$type": "color",
-      "$value": "{surface.card}"
+      "$value": "{surface.sunken}"
     },
     "border-hover": {
       "$type": "color",
-      "$value": "{border.control-hover}"
+      "$value": "{border.strong}"
     },
     "border-error": {
       "$type": "color",
@@ -970,15 +970,15 @@
   "radio": {
     "bg": {
       "$type": "color",
-      "$value": "{surface.card}"
+      "$value": "{surface.sunken}"
     },
     "border": {
       "$type": "color",
-      "$value": "{border.control}"
+      "$value": "{border.control-hover}"
     },
     "border-hover": {
       "$type": "color",
-      "$value": "{border.control-hover}"
+      "$value": "{border.strong}"
     },
     "bg-checked": {
       "$type": "color",
@@ -1051,11 +1051,11 @@
     "$description": "ORV-249 (ORV-221 control-tokens-1): an on switch reads the selection tokens, not action.primary (DESIGN.md section 8). The ring in a saving thumb has no size token: it is the thumb less space.inline.sm",
     "track": {
       "$type": "color",
-      "$value": "{border.control}"
+      "$value": "{border.control-hover}"
     },
     "track-hover": {
       "$type": "color",
-      "$value": "{border.control-hover}"
+      "$value": "{border.strong}"
     },
     "track-on": {
       "$type": "color",
@@ -1126,7 +1126,7 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     },
     "radius": {
       "$type": "dimension",
@@ -1237,7 +1237,7 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     },
     "radius": {
       "$type": "dimension",
@@ -1588,12 +1588,12 @@
     },
     "border-empty": {
       "$type": "color",
-      "$value": "{border.control}",
+      "$value": "{border.control-hover}",
       "$description": "An empty block node (ORV-44 part 2): a dashed frame in this colour; the fill word carries the state"
     },
     "swatch-border": {
       "$type": "color",
-      "$value": "{border.subtle}",
+      "$value": "{surface.sunken}",
       "$description": "The hairline around a colour swatch in a summary, so a colour near the card still has an edge"
     }
   },
@@ -1849,7 +1849,7 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     },
     "radius": {
       "$type": "dimension",
@@ -1964,7 +1964,7 @@
     "$description": "A bounded number with an immediate effect (E4-4): density, strength, zoom",
     "track": {
       "$type": "color",
-      "$value": "{border.control}"
+      "$value": "{border.control-hover}"
     },
     "range": {
       "$type": "color",
@@ -2007,7 +2007,7 @@
     "$description": "The handle between a side panel and the board (E4-4)",
     "handle": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     },
     "handle-hover": {
       "$type": "color",
@@ -2046,7 +2046,7 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     },
     "scrim": {
       "$type": "color",
@@ -2139,7 +2139,7 @@
     },
     "tile-bg": {
       "$type": "color",
-      "$value": "{surface.card}"
+      "$value": "{surface.sunken}"
     },
     "tile-bg-hover": {
       "$type": "color",
@@ -2316,7 +2316,7 @@
     },
     "preview-border": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     },
     "preview-radius": {
       "$type": "dimension",
@@ -2334,14 +2334,14 @@
     "$description": "A static placeholder shape (ORV-201): one flat fill",
     "bg": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     }
   },
   "avatar": {
     "$description": "A person's disc (ORV-224): the ground of Skeleton's circle, so one replaces the other",
     "bg": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     },
     "fg": {
       "$type": "color",
@@ -2352,7 +2352,7 @@
     "$description": "How far a job has got (E4-5): a bar, a label and the value as text",
     "track": {
       "$type": "color",
-      "$value": "{border.subtle}"
+      "$value": "{surface.sunken}"
     },
     "fill": {
       "$type": "color",
@@ -2397,7 +2397,7 @@
     "$description": "A picker with a list of files (ORV-227). One radius for the zone and its rows: siblings, and a control box like Textarea",
     "zone-border": {
       "$type": "color",
-      "$value": "{border.control}"
+      "$value": "{border.control-hover}"
     },
     "zone-border-invalid": {
       "$type": "color",
@@ -2440,7 +2440,7 @@
     },
     "border-hover": {
       "$type": "color",
-      "$value": "{border.control}"
+      "$value": "{border.control-hover}"
     },
     "bg-selected": {
       "$type": "color",
@@ -2819,7 +2819,7 @@
     "neutral": {
       "bg": {
         "$type": "color",
-        "$value": "{border.subtle}"
+        "$value": "{surface.sunken}"
       },
       "fg": {
         "$type": "color",
@@ -2863,7 +2863,7 @@
     "$description": "A bare line between two blocks (ORV-230, sep-look-1): the hairline colour, read as a border and never a fill",
     "line": {
       "$type": "color",
-      "$value": "{border.subtle}",
+      "$value": "{surface.sunken}",
       "$description": "The 1 px line of both orientations"
     }
   },

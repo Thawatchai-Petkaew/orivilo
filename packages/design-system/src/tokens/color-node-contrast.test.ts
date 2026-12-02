@@ -3,7 +3,9 @@
  * The node (`buildColorPalette`, packages/intent-engine) cannot import the design system, so this
  * test is the one place the two meet: every palette the node can produce is turned into a runtime
  * profile and put through the E0-5 pairs, the node's role and pair lists are held equal to the
- * contract's own sources, and the brand signature is kept apart from feedback.
+ * contract's own sources, and the brand signature is kept apart from feedback. A palette profile
+ * keeps the boundary floor of 3.0 that the Studio sets relax (ADR 0024 decision 3): its judged pairs
+ * are the contract's floored pairs plus `boundaryPairs()` at 3.
  */
 import {
   COLOR_PALETTE_INPUTS,
@@ -17,7 +19,7 @@ import {
 } from "@orivilo/intent-engine";
 import { describe, expect, it } from "vitest";
 import { LOCKED_GROUPS, Profile, type BaseSources, type ProfileSource } from "../profiles/index";
-import { checkContrast, semanticPairs, unexplainedColours } from "./contrast-pairs";
+import { boundaryPairs, checkContrast, semanticPairs, unexplainedColours } from "./contrast-pairs";
 import { MODES, tokens, type Mode } from "./index";
 import component from "./source/component.json" with { type: "json" };
 import primitives from "./source/primitives.json" with { type: "json" };
@@ -104,6 +106,7 @@ describe("the color node and the contrast contract", () => {
     const problems: string[] = [];
     const ids = new Set<string>();
     let judged = 0;
+    let boundaryJudged = 0;
     for (const input of COLOR_PALETTE_INPUTS) {
       const result = buildColorPalette(input);
       const d = decisionsOf(result);
@@ -117,8 +120,14 @@ describe("the color node and the contrast contract", () => {
       }
       const profile = new Profile(base, sourceOf(id, result));
       for (const error of profile.validate()) problems.push(`${id}: invalid profile: ${error}`);
-      const results = checkContrast([{ id, set: profile.tokens }]);
+      const results = checkContrast([{ id, set: profile.tokens }], { boundary: "floor" });
       judged += results.length;
+      const boundary = results.filter((r) => r.fg.startsWith("border.control"));
+      boundaryJudged += boundary.length;
+      for (const r of boundary) {
+        if (r.floor !== 3)
+          problems.push(`${id} ${r.mode}: ${r.fg} on ${r.bg} is judged at ${r.floor}`);
+      }
       for (const r of results) {
         if (!r.pass) {
           problems.push(
@@ -131,9 +140,13 @@ describe("the color node and the contrast contract", () => {
       }
     }
     expect(problems).toEqual([]);
-    // 18 distinct profiles, each judged on every contract pair of the base set in both modes.
+    // 18 distinct profiles, each judged on every contract pair of the base set in both modes, the
+    // four boundary pairs at 3.0 included.
     expect(ids.size).toBe(18);
-    expect(judged).toBe(18 * semanticPairs(tokens).length * MODES.length);
+    expect(boundaryJudged).toBe(18 * boundaryPairs().length * MODES.length);
+    expect(judged).toBe(
+      18 * (semanticPairs(tokens).length + boundaryPairs().length) * MODES.length,
+    );
   });
 
   it("brand stays apart from feedback", () => {
@@ -215,10 +228,11 @@ describe("the color node and the contrast contract", () => {
     expect(PALETTE_ROLES).toHaveLength(35);
     expect(new Set(PALETTE_ROLES).size).toBe(35);
 
-    // `palette-pairs-1`: the pairs of `semanticPairs` whose two sides are both roles, as fg, bg, floor.
+    // `palette-pairs-1`: the pairs of `semanticPairs` and the boundary pairs (at the palette's floor
+    // of 3) whose two sides are both roles, as fg, bg, floor.
     const inRoles = new Set(PALETTE_ROLES);
     const key = (p: { fg: string; bg: string; floor: number }) => `${p.fg}|${p.bg}|${p.floor}`;
-    const contractPairs = semanticPairs(tokens)
+    const contractPairs = [...semanticPairs(tokens), ...boundaryPairs()]
       .filter((p) => inRoles.has(p.fg) && inRoles.has(p.bg))
       .map(key)
       .sort();
