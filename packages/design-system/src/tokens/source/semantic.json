@@ -5,7 +5,7 @@
     "canvas": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.50}",
+        "light": "{color.neutral.50}",
         "dark": "{color.gray.900}"
       },
       "$description": "Page background"
@@ -21,7 +21,7 @@
     "raised": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.25}",
+        "light": "{color.neutral.25}",
         "dark": "{color.gray.800}"
       },
       "$description": "A surface on a card: menus, popovers, nested panels. Dark takes the card value, so a control's fill inside reads one step lighter"
@@ -29,7 +29,7 @@
     "sunken": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.150}",
+        "light": "{color.neutral.150}",
         "dark": "{color.gray.750}"
       },
       "$description": "The nested level inside a card and the fill of every control: inputs, secondary buttons, checks, tags, tracks, wells and headers. Light is one step darker than paper, dark one step lighter than the card (ORV-322)"
@@ -37,7 +37,7 @@
     "hover": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.200}",
+        "light": "{color.neutral.200}",
         "dark": "{color.gray.700}"
       },
       "$description": "Hover ground for rows, ghost buttons, nav items: one step beyond the fill, so a hovered secondary button shows a change once its edge is gone (ORV-322)"
@@ -58,7 +58,7 @@
     "disabled": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.200}",
+        "light": "{color.neutral.200}",
         "dark": "{color.gray.700}"
       },
       "$description": "Disabled controls"
@@ -82,7 +82,7 @@
     "board": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.100}",
+        "light": "{color.neutral.100}",
         "dark": "{color.gray.950}"
       },
       "$description": "The Studio board, an infinite well the nodes sit on; Studio chrome, never inside a customer boundary (ADR 0004 item 6)"
@@ -314,7 +314,7 @@
     "control-hover": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.300}",
+        "light": "{color.neutral.300}",
         "dark": "{color.gray.600}"
       },
       "$description": "The light hairline: a control or card on hover, and at rest on a checkbox, a radio, an off switch track, a slider track and a drop zone",
@@ -420,7 +420,7 @@
     "primary-disabled": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.300}",
+        "light": "{color.neutral.300}",
         "dark": "{color.gray.700}"
       },
       "$description": "Disabled primary"

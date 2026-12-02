@@ -60,6 +60,33 @@
         "$value": "#060509"
       }
     },
+    "neutral": {
+      "$description": "The Studio's light grey with no hue (R = G = B), six steps. Read only by the light value of eight semantic tokens; the warm gray ramp keeps its steps for the dark values and the text (ORV-322, owner decision of 2026-12-02)",
+      "25": {
+        "$type": "color",
+        "$value": "#FCFCFC"
+      },
+      "50": {
+        "$type": "color",
+        "$value": "#F4F4F4"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#F1F1F1"
+      },
+      "150": {
+        "$type": "color",
+        "$value": "#EAEAEA"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#E2E2E2"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#C6C6C6"
+      }
+    },
     "violet": {
       "25": {
         "$type": "color",
@@ -368,7 +395,7 @@
       "$type": "color",
       "$value": "#000000"
     },
-    "$description": "12-step ramps (25 to 950), anchored on brand spec v1.1 values and interpolated in OKLCH. gray is warm ink; violet is action and selection; lime is the signature.",
+    "$description": "12-step ramps (25 to 950), anchored on brand spec v1.1 values and interpolated in OKLCH. gray is warm ink; neutral is the Studio's six-step light grey with no hue; violet is action and selection; lime is the signature.",
     "transparent": {
       "$type": "color",
       "$value": "transparent"

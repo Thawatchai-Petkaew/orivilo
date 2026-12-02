@@ -233,7 +233,7 @@ describe("the boundary lists (ADR 0024, ORV-322)", () => {
         r.fg === "border.control-hover" &&
         r.bg === "surface.card",
     );
-    expect(hover?.fgValue.toUpperCase()).toBe("#C6C5CC");
+    expect(hover?.fgValue.toUpperCase()).toBe("#C6C6C6");
     expect(hover?.ratio).toBe(1.7);
     for (const r of rows) expect(r).not.toHaveProperty("floor");
   });
@@ -303,9 +303,9 @@ describe("the surface ladder (ORV-322, uil-layer-1)", () => {
     expect(ladderFindings(sets)).toEqual([]);
   });
 
-  it("fails a sample whose light fill is gray.100: 1.03 on paper is not a step", () => {
+  it("fails a sample whose light fill is color.neutral.100: 1.03 on paper is not a step", () => {
     const broken = structuredClone(semantic) as typeof semantic;
-    broken.surface.sunken.$value.light = "{color.gray.100}";
+    broken.surface.sunken.$value.light = "{color.neutral.100}";
     const findings = ladderFindings([
       { id: "neutral", set: new TokenSet(primitives, broken, component) },
     ]);
@@ -330,9 +330,9 @@ describe("the surface ladder (ORV-322, uil-layer-1)", () => {
       "surface.sunken on surface.canvas",
     ]);
     expect(HOVER_PAIR).toEqual(["surface.hover", "surface.sunken"]);
-    expect(exactRatio("#EBEAE4", "#F4F4F0")).toBeGreaterThan(LADDER_FLOOR);
-    expect(exactRatio("#F2F1EC", "#F4F4F0")).toBeLessThan(LADDER_FLOOR);
-    expect(Math.round(exactRatio("#F2F1EC", "#F4F4F0") * 10) / 10).toBe(1);
+    expect(exactRatio("#EAEAEA", "#F4F4F4")).toBeGreaterThan(LADDER_FLOOR);
+    expect(exactRatio("#F1F1F1", "#F4F4F4")).toBeLessThan(LADDER_FLOOR);
+    expect(Math.round(exactRatio("#F1F1F1", "#F4F4F4") * 10) / 10).toBe(1);
   });
 });
 

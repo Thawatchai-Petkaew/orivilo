@@ -386,10 +386,10 @@ describe("the flip (ORV-322 round 1)", () => {
   });
 
   const SEMANTIC: Record<string, unknown> = {
-    "surface.sunken": { light: "{color.gray.150}", dark: "{color.gray.750}" },
-    "surface.hover": { light: "{color.gray.200}", dark: "{color.gray.700}" },
+    "surface.sunken": { light: "{color.neutral.150}", dark: "{color.gray.750}" },
+    "surface.hover": { light: "{color.neutral.200}", dark: "{color.gray.700}" },
     "border.control": { light: "{color.transparent}", dark: "{color.transparent}" },
-    "border.control-hover": { light: "{color.gray.300}", dark: "{color.gray.600}" },
+    "border.control-hover": { light: "{color.neutral.300}", dark: "{color.gray.600}" },
     "border.subtle": { light: "{color.transparent}", dark: "{color.transparent}" },
     "border.card": { light: "{color.transparent}", dark: "{color.transparent}" },
     "border.disabled": { light: "{color.transparent}", dark: "{color.transparent}" },
@@ -523,5 +523,106 @@ describe("the flip (ORV-322 round 1)", () => {
         .map((t) => t.path.split(".")[0]);
     const signature = new Set(readers("brand.signature"));
     expect(readers("action.primary").filter((name) => signature.has(name))).toEqual([]);
+  });
+});
+
+/**
+ * ORV-322 rework round 1, design row R1-B (spec v2.2, `uil-brand-1`; owner, comment 10942): the
+ * light side of the Studio's grey loses its hue. Six hue-free primitives, read only by the light
+ * value of eight semantic tokens. Each table is a closed list.
+ */
+describe("the neutral grey (ORV-322 rework, R1-B)", () => {
+  const raw = (layer: "primitive" | "semantic" | "component", path: string) =>
+    tokens.get(layer, path)?.raw;
+
+  it("adds the six hue-free primitives of table R1-B.1, R = G = B", () => {
+    const steps = ["25", "50", "100", "150", "200", "300"];
+    expect(
+      Object.fromEntries(steps.map((s) => [s, raw("primitive", `color.neutral.${s}`)])),
+    ).toEqual({
+      "25": "#FCFCFC",
+      "50": "#F4F4F4",
+      "100": "#F1F1F1",
+      "150": "#EAEAEA",
+      "200": "#E2E2E2",
+      "300": "#C6C6C6",
+    });
+    expect(
+      tokens
+        .layer("primitive")
+        .filter((t) => t.path.startsWith("color.neutral."))
+        .map((t) => t.path),
+    ).toHaveLength(6);
+  });
+
+  it("keeps the warm gray steps as they were: dark values and text still read them", () => {
+    expect(raw("primitive", "color.gray.25")).toBe("#FCFCFA");
+    expect(raw("primitive", "color.gray.50")).toBe("#F4F4F0");
+    expect(raw("primitive", "color.gray.100")).toBe("#F2F1EC");
+    expect(raw("primitive", "color.gray.150")).toBe("#EBEAE4");
+    expect(raw("primitive", "color.gray.200")).toBe("#E3E2DC");
+    expect(raw("primitive", "color.gray.300")).toBe("#C6C5CC");
+  });
+
+  /** The eight tokens: the light value moves to the neutral ramp, the dark value is as before. */
+  const EIGHT: Record<string, { light: string; dark: string }> = {
+    "surface.raised": { light: "{color.neutral.25}", dark: "{color.gray.800}" },
+    "surface.canvas": { light: "{color.neutral.50}", dark: "{color.gray.900}" },
+    "surface.board": { light: "{color.neutral.100}", dark: "{color.gray.950}" },
+    "surface.sunken": { light: "{color.neutral.150}", dark: "{color.gray.750}" },
+    "surface.hover": { light: "{color.neutral.200}", dark: "{color.gray.700}" },
+    "surface.disabled": { light: "{color.neutral.200}", dark: "{color.gray.700}" },
+    "border.control-hover": { light: "{color.neutral.300}", dark: "{color.gray.600}" },
+    "action.primary-disabled": { light: "{color.neutral.300}", dark: "{color.gray.700}" },
+  };
+
+  it("points the light value of exactly eight semantic tokens at the neutral ramp", () => {
+    expect(Object.keys(EIGHT)).toHaveLength(8);
+    for (const [path, value] of Object.entries(EIGHT))
+      expect(raw("semantic", path), path).toEqual(value);
+    const readers = tokens
+      .layer("semantic")
+      .filter((t) => JSON.stringify(t.raw).includes("{color.neutral."))
+      .map((t) => t.path)
+      .sort();
+    expect(readers).toEqual(Object.keys(EIGHT).sort());
+  });
+
+  it("leaves surface.card, the grid and the inverse surface where they were", () => {
+    expect(raw("semantic", "surface.card")).toEqual({
+      light: "{color.white}",
+      dark: "{color.gray.800}",
+    });
+    expect(raw("semantic", "surface.inverse")).toEqual({
+      light: "{color.gray.900}",
+      dark: "{color.gray.50}",
+    });
+    expect(raw("semantic", "canvas.grid")).toEqual({
+      light: "{color.gray.300}",
+      dark: "{color.gray.700}",
+    });
+  });
+
+  it("renders the eight light hexes and no component or profile reads the neutral ramp directly", () => {
+    const hex = (path: string) => {
+      const t = tokens.get("semantic", path);
+      return t ? String(tokens.resolve(t, "light").value).toUpperCase() : null;
+    };
+    expect(Object.fromEntries(Object.keys(EIGHT).map((p) => [p, hex(p)]))).toEqual({
+      "surface.raised": "#FCFCFC",
+      "surface.canvas": "#F4F4F4",
+      "surface.board": "#F1F1F1",
+      "surface.sunken": "#EAEAEA",
+      "surface.hover": "#E2E2E2",
+      "surface.disabled": "#E2E2E2",
+      "border.control-hover": "#C6C6C6",
+      "action.primary-disabled": "#C6C6C6",
+    });
+    expect(
+      tokens
+        .layer("component")
+        .filter((t) => JSON.stringify(t.raw).includes("color.neutral"))
+        .map((t) => t.path),
+    ).toEqual([]);
   });
 });

@@ -281,6 +281,7 @@ const COLOUR_DIFFS: Readonly<Record<string, string>> = {
   "action.intent/dark": "d-4",
   "border.control/light": "d-11",
   "border.subtle/light": "d-12",
+  "surface.canvas/light": "d-13",
 };
 
 /** The hex a set renders for a spec value, as the token source writes it; null for no such token. */
@@ -300,7 +301,7 @@ describe("row 7: where orivilo departs from brand spec v1.1 (orv52-match-1)", ()
     expect(SPEC_VALUES.filter((v) => v.mode === "dark")).toHaveLength(7);
   });
 
-  it("does not match exactly the colour rows of the diff table, d-1 to d-4, d-11 and d-12", () => {
+  it("does not match exactly the colour rows of the diff table, d-1 to d-4 and d-11 to d-13", () => {
     const mismatched = SPEC_VALUES.filter((v) => !sameHex(renders(orivilo.tokens, v), v.hex)).map(
       (v) => `${v.token}/${v.mode}`,
     );
@@ -309,6 +310,7 @@ describe("row 7: where orivilo departs from brand spec v1.1 (orv52-match-1)", ()
       "d-1",
       "d-11",
       "d-12",
+      "d-13",
       "d-2",
       "d-3",
       "d-4",

@@ -973,15 +973,15 @@ describe("the palette helpers", () => {
         bg: "surface.canvas",
         mode: "light" as const,
         fgHex: "#9A99A3",
-        bgHex: "#FCFCFA",
-        ratio: 2.6358,
+        bgHex: "#F4F4F4",
+        ratio: 2.5596,
         floor: 4.5,
       };
       expect(failureLine(en, "en", pair)).toBe(
-        "text.secondary on surface.canvas, Light: #9A99A3 on #FCFCFA gives 2.63 to 1, needs 4.5.",
+        "text.secondary on surface.canvas, Light: #9A99A3 on #F4F4F4 gives 2.55 to 1, needs 4.5.",
       );
       expect(failureLine(th, "th", { ...pair, mode: "dark" })).toBe(
-        "text.secondary บน surface.canvas โหมดมืด: #9A99A3 บน #FCFCFA ได้ 2.63 ต่อ 1 ต้องได้ 4.5",
+        "text.secondary บน surface.canvas โหมดมืด: #9A99A3 บน #F4F4F4 ได้ 2.55 ต่อ 1 ต้องได้ 4.5",
       );
     });
 

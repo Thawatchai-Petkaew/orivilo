@@ -102,7 +102,7 @@ describe("the shipped profiles", () => {
         );
       });
 
-      it("restates the light hairline in its own ramp, as gray.300 and gray.600 are in the base set", () => {
+      it("restates the light hairline in its own ramp, as color.neutral.300 and gray.600 are in the base set", () => {
         const ramp = { professional: "slate", friendly: "cream" } as const;
         const name = ramp[p.id as keyof typeof ramp];
         expect(need(p.tokens.get("semantic", "border.control-hover")).raw).toEqual({
