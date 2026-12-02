@@ -301,6 +301,8 @@ export const businessPositioningChoice = pgTable(
  * the boolean stays with the app schema. A long name is refused at the door, not here.
  * ORV-321 adds the owner's own colour (`color`, kind `own`, payload `{ hex }`): the pair check holds
  * it and the hex check holds its form; the unique key keeps it at one per project.
+ * ORV-321 (ADR 0023) lets the lineup be saved again: the unique key is a partial index that leaves
+ * the kind `lineup` out, a change is a new row, and every read returns the newest row per pair.
  */
 export const businessFoundationEntry = pgTable(
   "business_foundation_entry",
@@ -329,9 +331,11 @@ export const businessFoundationEntry = pgTable(
     }).onDelete("cascade"),
     index("business_foundation_entry_workspaceId_idx").on(t.workspaceId),
     index("business_foundation_entry_project_created_idx").on(t.projectId, t.createdAt),
-    // One skip, one given, one answered and one written entry per node of a project: given stays
-    // given, and a skip may come before a given entry but never twice.
-    unique("business_foundation_entry_one_per_kind").on(t.projectId, t.node, t.kind),
+    // One row per kind for every kind but the lineup, which a person can save again (ADR 0023): given
+    // stays given, a skip may come before a given entry but never twice, and the owner's colour is one.
+    uniqueIndex("business_foundation_entry_one_per_kind")
+      .on(t.projectId, t.node, t.kind)
+      .where(sql`${t.kind} <> 'lineup'`),
     check(
       "business_foundation_entry_pair",
       sql`(${t.node}, ${t.kind}) in (('identity-frame', 'given'), ('identity-frame', 'skipped'), ('architecture', 'answered'), ('name', 'given'), ('core-idea', 'written'), ('core-idea', 'skipped'), ('competitive-frame', 'lineup'), ('typography', 'answered'), ('logo-type', 'answered'), ('color', 'own'))`,
