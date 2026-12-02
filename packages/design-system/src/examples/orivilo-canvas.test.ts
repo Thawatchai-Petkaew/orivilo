@@ -6,6 +6,7 @@ import { contrastRatio } from "../foundations/contrast";
 import { DOT_RADIUS, GEOMETRY, MINIMUM, RING_STROKE, logoSize } from "../components/logo/geometry";
 import { SCENE_LOCKUPS } from "../components/logo/assets";
 import { messagesFor } from "../i18n/messages/index";
+import { BRAND_PROFILES } from "../profiles/index";
 import { tokens } from "../tokens/index";
 import {
   type ArtText,
@@ -19,6 +20,7 @@ import {
   OPENING,
   OPENING_DEG,
   paletteHex,
+  PAPER,
   RING_110,
   RING_80,
   ringPath,
@@ -1395,12 +1397,25 @@ describe("orivilo canvas data, art (spec row 41)", () => {
     expect(text).not.toMatch(/\b(rgb|rgba|hsl|hsla|oklch)\(/i);
   });
 
-  /** The hex a paint resolves to in the base profile: the art's floods and inks keep their own mode. */
+  /**
+   * The hex a paint resolves to under the brand profile `orivilo` (book-paper-1): the art's floods
+   * and inks keep their own mode, and the art draws under the brand's set, not the Studio's.
+   */
+  const brandTokens = BRAND_PROFILES[0]?.tokens ?? tokens;
   const hexOfPaint = (paint: Paint): string => {
-    const token = tokens.get("semantic", paint.token);
+    const token = brandTokens.get("semantic", paint.token);
     if (!token) throw new RangeError(`no semantic token ${paint.token}`);
-    return String(tokens.resolve(token, paint.mode).value);
+    return String(brandTokens.resolve(token, paint.mode).value);
   };
+
+  it("resolves the paper under the brand profile: #F4F4F0, where the Studio's own set reads #F4F4F4", () => {
+    expect(BRAND_PROFILES[0]?.id).toBe("orivilo");
+    expect(hexOfPaint(PAPER).toUpperCase()).toBe("#F4F4F0");
+    const studio = tokens.get("semantic", PAPER.token);
+    expect(String(studio && tokens.resolve(studio, PAPER.mode).value).toUpperCase()).toBe(
+      "#F4F4F4",
+    );
+  });
 
   /** Every art line with the flood it sits on: a piece's flood, a page's ground, a field's swatch. */
   function linesOnFloods(): { where: string; line: ArtText; flood: string }[] {
@@ -2304,6 +2319,44 @@ describe("no price, no other brand's name, no Studio token in the book (ORV-323 
     expect(Object.keys(samples).sort()).toEqual(STUDIO_FORMS.map(([n]) => n).sort());
     for (const [name, sample] of Object.entries(samples))
       expect(studio(sample), name).toContain(name);
+  });
+});
+
+describe("the brand art's scope (ORV-323 book-paper-1)", () => {
+  const tsx = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.tsx"), "utf8");
+  /**
+   * Every way a scope names the Studio's set in source: a JSX attribute with a double or a single
+   * quote, a JSX expression holding the string, and an object property with a double or a single
+   * quote on its key. A scope that names the Studio's set draws that set's values.
+   */
+  const NEUTRAL = /data-design-profile["']?\s*[:=]\s*\{?\s*["']neutral["']/g;
+  const neutralScopes = (text: string) => text.match(NEUTRAL)?.length ?? 0;
+
+  it("draws the art's paints, through `scope`, under the brand profile and never the Studio's set", () => {
+    const helper = /const scope = [^;]*;/.exec(tsx)?.[0] ?? "";
+    expect(helper).toContain("data-design-profile");
+    expect(helper).toContain("BRAND.id");
+    expect(tsx).toContain("const BRAND = BRAND_PROFILES[0];");
+    expect(neutralScopes(helper)).toBe(0);
+    const samples: Record<string, string> = {
+      "a JSX attribute with a double quote": 'data-design-profile="neutral"',
+      "a JSX attribute with a single quote": "data-design-profile='neutral'",
+      "a JSX expression": 'data-design-profile={"neutral"}',
+      "an object property with a double quote": '{ "data-design-profile": "neutral" }',
+      "an object property with a single quote": "{ 'data-design-profile': 'neutral' }",
+    };
+    for (const [form, sample] of Object.entries(samples))
+      expect(neutralScopes(sample), form).toBe(1);
+  });
+
+  it("keeps the Studio's set on three hand-written frames only: the lime swatch, the guide cover and the intent button", () => {
+    expect(neutralScopes(tsx)).toBe(3);
+  });
+
+  it("emits the brand profile's CSS once for the canvas, not once per paint", () => {
+    expect(tsx.match(/data-orivilo-canvas-css/g)).toHaveLength(1);
+    expect(tsx.match(/<BrandCss \/>/g), "rendered once, at the canvas root").toHaveLength(1);
+    expect(tsx.match(/\.emitCss\(\)/g)).toHaveLength(1);
   });
 });
 

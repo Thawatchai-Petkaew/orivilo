@@ -16,6 +16,7 @@ import {
 } from "../testing/visual-asserts";
 import { atWindow } from "../testing/window";
 import { DOT_RADIUS, GEOMETRY, RING_STROKE } from "../components/logo/geometry";
+import { BRAND_PROFILES } from "../profiles/index";
 import { OriviloCanvas } from "./orivilo-canvas";
 import {
   ADDRESS,
@@ -2639,11 +2640,11 @@ async function expectPartThree(page: HTMLElement, n: number, words: Messages) {
   }
 }
 
-/** A token's colour in a mode of the base profile, as the browser computes it (a probe in its own boundary). */
+/** A token's colour in a mode of the brand profile `orivilo`, as the browser computes it (a probe in its own boundary). */
 function paintRgb(token: string, mode: "light" | "dark"): string {
   const probe = document.createElement("div");
   probe.setAttribute("data-mode", mode);
-  probe.setAttribute("data-design-profile", "neutral");
+  probe.setAttribute("data-design-profile", "orivilo");
   probe.style.background = `var(--ds-${token.replaceAll(".", "-")})`;
   document.body.append(probe);
   const value = getComputedStyle(probe).backgroundColor;
@@ -3835,7 +3836,7 @@ export const PreviewBookDark: Story = {
     const ground = (token: string, mode: "light" | "dark") => {
       const probe = document.createElement("div");
       probe.setAttribute("data-mode", mode);
-      probe.setAttribute("data-design-profile", "neutral");
+      probe.setAttribute("data-design-profile", "orivilo");
       probe.style.background = `var(--ds-${token})`;
       document.body.append(probe);
       const value = getComputedStyle(probe).backgroundColor;
@@ -3850,6 +3851,189 @@ export const PreviewBookDark: Story = {
       const page = await goToBookPage(dialog, n);
       expect(getComputedStyle(page).backgroundColor, `page ${n} ground`).toBe(ground(token, mode));
     }
+  },
+};
+
+// ---- the brand's own material draws under the brand profile (ORV-323 `book-paper-1`, row 40)
+
+/** The brand's paper, #F4F4F0, and the Studio's hue-free canvas, #F4F4F4, as the browser writes them. */
+const BRAND_PAPER = "rgb(244, 244, 240)";
+const STUDIO_CANVAS = "rgb(244, 244, 244)";
+
+/** A custom property as a probe in one profile and mode reads it; the probe is its own boundary. */
+function profileValue(profile: "neutral" | "orivilo", mode: "light" | "dark", property: string) {
+  const probe = document.createElement("div");
+  probe.setAttribute("data-mode", mode);
+  probe.setAttribute("data-design-profile", profile);
+  document.body.append(probe);
+  const value = getComputedStyle(probe).getPropertyValue(property);
+  probe.parentNode?.removeChild(probe);
+  return value;
+}
+
+/**
+ * `book-paper-1` (ORV-323 row 40): page 08, a `paper` page, is the brand's paper #F4F4F0 in both
+ * toolbar modes, since the brand profile restates the light value of `surface.canvas` while the
+ * Studio's own set stays #F4F4F4. In light mode the Studio's surfaces round the page (the dialog and
+ * the stage) are not that value, and the Studio's own primary action is not the page's.
+ */
+async function playBookPaper(mode: "light" | "dark") {
+  const dialog = await dialogOf(EN.orvCanvas.preview.book);
+  const record = BOOK.find((p) => p.n === 8);
+  expect(record?.layout, "page 08 is the audience page").toBe("audience");
+  expect(record?.ground, "page 08 is a paper page").toEqual({
+    token: "surface.canvas",
+    mode: "light",
+  });
+  // The canvas emits the brand's CSS itself; a live frame elsewhere on the board emits it too, so
+  // the ground below alone would not tell a canvas that forgot it.
+  expect(
+    document.querySelector("style[data-orivilo-canvas-css]"),
+    "the canvas emits the brand profile's CSS",
+  ).not.toBeNull();
+  const page = await goToBookPage(dialog, 8);
+  expect(getComputedStyle(page).backgroundColor, `page 08 ground, ${mode} toolbar`).toBe(
+    BRAND_PAPER,
+  );
+  // Every scope on the page names the brand profile; none names the Studio's set.
+  const scopes = [page, ...page.querySelectorAll<HTMLElement>("[data-design-profile]")];
+  expect(scopes.length, "page 08 holds scopes").toBeGreaterThan(3);
+  for (const el of scopes)
+    expect(el.getAttribute("data-design-profile"), "a scope on page 08").toBe("orivilo");
+  if (mode === "light") {
+    for (const [what, el] of [
+      ["the dialog", dialog],
+      ["the stage", stageOf(dialog)],
+    ] as const) {
+      expect(getComputedStyle(el).backgroundColor, `${what} is not the brand's paper`).not.toBe(
+        BRAND_PAPER,
+      );
+    }
+    // The Studio's chrome keeps the neutral set: its primary action is ink, the page's is violet.
+    const studio = profileValue("neutral", "light", "--ds-action-primary");
+    const brand = profileValue("orivilo", "light", "--ds-action-primary");
+    expect(studio, "the neutral set and the brand differ in the primary action").not.toBe(brand);
+    expect(getComputedStyle(dialog).getPropertyValue("--ds-action-primary")).toBe(studio);
+    expect(getComputedStyle(page).getPropertyValue("--ds-action-primary")).toBe(brand);
+    expect(getComputedStyle(dialog).getPropertyValue("--ds-surface-canvas")).toBe(
+      profileValue("neutral", "light", "--ds-surface-canvas"),
+    );
+  }
+}
+
+/** Page 08's paper in the light toolbar mode. */
+export const PreviewBookPaper: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { preview: { sequence: "book", page: 8 } },
+  play: () => playBookPaper("light"),
+};
+
+/** Page 08's paper in the dark toolbar mode: a paper page does not follow the mode. */
+export const PreviewBookPaperDark: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: 8 } },
+  play: () => playBookPaper("dark"),
+};
+
+/** A page of the open book, opened at it directly, as the brand's paper: the kinds of brand art. */
+async function playPaperAt(n: number) {
+  const dialog = await dialogOf(EN.orvCanvas.preview.book);
+  const page = await waitFor(() => {
+    const el = stageOf(dialog).querySelector<HTMLElement>(`[data-book-page="${n}"]`);
+    expect(el).not.toBeNull();
+    return el as HTMLElement;
+  });
+  expect(getComputedStyle(page).backgroundColor, `page ${n} ground`).toBe(BRAND_PAPER);
+  expect(getComputedStyle(page).backgroundColor).not.toBe(STUDIO_CANVAS);
+  return page;
+}
+
+/** A page of the earlier edition (27, the palette) on paper is the brand's paper. */
+export const PreviewBookPaperEarlierEdition: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { preview: { sequence: "book", page: 27 } },
+  play: async () => {
+    await playPaperAt(27);
+  },
+};
+
+/** A Logo part page on paper (16, the primary mark) is the brand's paper, and its dot is the brand's violet. */
+export const PreviewBookPaperLogoPage: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { preview: { sequence: "book", page: 16 } },
+  play: async () => {
+    const page = await playPaperAt(16);
+    const dot = page.querySelector<SVGElement>(".ds-logo__dot");
+    expect(dot, "page 16 draws the mark").not.toBeNull();
+    expect(getComputedStyle(dot as SVGElement).fill).toBe(
+      resolvedColor(page, "--ds-brand-signature"),
+    );
+  },
+};
+
+/** The direction board's line piece, a paper flood in a node on the board, is the brand's paper. */
+export const DirectionPaperPiece: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { chapter: "direction" },
+  play: async ({ canvasElement }) => {
+    const root = canvasElement;
+    await ready(root);
+    const tile = nodeEl(root, "d-board").querySelector<HTMLElement>(
+      '[data-piece="line"] > .rounded-media',
+    );
+    expect(tile, "the line piece's tile").not.toBeNull();
+    expect(getComputedStyle(tile as HTMLElement).backgroundColor).toBe(BRAND_PAPER);
+    // The node card round the art is the Studio's own and stays the hue-free set.
+    const card = nodeEl(root, "d-board");
+    expect(getComputedStyle(card).getPropertyValue("--ds-surface-canvas")).toBe(
+      profileValue("neutral", "light", "--ds-surface-canvas"),
+    );
+  },
+};
+
+/**
+ * The brand's CSS is emitted once for the canvas, not once per paint: one style element for the
+ * profile `orivilo`, holding the profile's own CSS, while many paints name the profile.
+ */
+export const BrandCssOnce: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { preview: { sequence: "book", page: 8 } },
+  play: async ({ canvasElement }) => {
+    await dialogOf(EN.orvCanvas.preview.book);
+    const sheets = document.querySelectorAll("style[data-orivilo-canvas-css]");
+    expect(sheets, "the canvas's brand style elements").toHaveLength(1);
+    expect(sheets[0]?.textContent).toBe(BRAND_PROFILES[0]?.emitCss());
+    expect(
+      document.querySelectorAll('[data-design-profile="orivilo"]').length,
+      "many paints name the brand profile",
+    ).toBeGreaterThan(10);
+    expect(canvasElement.querySelectorAll("style[data-orivilo-canvas-css]")).toHaveLength(1);
+  },
+};
+
+/**
+ * A Studio screen inside the prototype keeps the neutral set: the one lime intent button of the
+ * phone's board screen sits in its own neutral light scope, so `action.intent` stays the Studio's
+ * lime and not the brand's violet that the profile `orivilo` remaps it to.
+ */
+export const StudioFrameStaysNeutral: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { preview: { sequence: "inUse", page: 3 } },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.node.inUseBoard);
+    const stage = stageOf(dialog);
+    await imagesLoaded(stage);
+    const button = await waitFor(() => {
+      const el = stage.querySelector<HTMLElement>('.ds-button[data-variant="intent"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    const scope = button.closest<HTMLElement>("[data-design-profile]");
+    expect(scope?.getAttribute("data-design-profile"), "the button's scope").toBe("neutral");
+    const studio = profileValue("neutral", "light", "--ds-action-intent");
+    const brand = profileValue("orivilo", "light", "--ds-action-intent");
+    expect(studio, "the neutral set and the brand differ in action.intent").not.toBe(brand);
+    expect(getComputedStyle(button).getPropertyValue("--ds-action-intent")).toBe(studio);
   },
 };
 

@@ -247,8 +247,20 @@ type Mode = "light" | "dark";
 const BOARD_DESIGN: Size = { w: 1280, h: 800 };
 const THAI = /[\u0E00-\u0E7F]/;
 
-/** The attributes that re-resolve every token under an element in a fixed mode of the base profile. */
-const scope = (mode: Mode) => ({ "data-mode": mode, "data-design-profile": "neutral" }) as const;
+/** The sample brand's own profile: its art draws its colours from it, never from the Studio's set. */
+const BRAND = BRAND_PROFILES[0];
+if (!BRAND) throw new RangeError("orivilo-canvas: no brand profile");
+/**
+ * The attributes that re-resolve every token under an element in a fixed mode of the brand profile
+ * `orivilo` (spec ORV-323 `book-paper-1`): the brand's paper is #F4F4F0, where the Studio's own set
+ * reads #F4F4F4. The few frames that are the Studio's own product UI write `neutral` by hand.
+ */
+const scope = (mode: Mode) => ({ "data-mode": mode, "data-design-profile": BRAND.id }) as const;
+/**
+ * The brand profile's CSS, emitted once for the canvas. `orivilo` is a runtime profile with no block
+ * in the generated CSS, and its selectors are unscoped, so one element serves every paint.
+ */
+const BrandCss = () => <style data-orivilo-canvas-css="">{BRAND.emitCss()}</style>;
 /** The custom property of a semantic token name, such as "brand.signature". */
 const tokenVar = (token: ArtToken): string => `var(--ds-${token.replaceAll(".", "-")})`;
 /** The mode whose `text.primary` reads on a flood of this paint. */
@@ -5484,6 +5496,7 @@ export function OriviloCanvas({
   const onLive = useMemo(() => () => setLive(true), []);
   return (
     <PageContext.Provider value={context}>
+      <BrandCss />
       <main className="flex min-h-dvh flex-col gap-4 p-4">
         <PageHeader title={m.orvCanvas.title} description={m.orvCanvas.description} />
         <div
