@@ -16,7 +16,7 @@ import type { GateState } from "./positioning";
  * PR 1 holds the node `identity-frame`, PR 2 adds `architecture` and `name`, PR 3 adds `core-idea`
  * (`core-idea-gate-1`). ORV-298 adds the node `color` and the root `competitive-frame` (spec
  * `expression-roots-1`, `expression-marks-1`), the node `typography` and the node `logo-type`
- * (`logo-type-1`).
+ * (`logo-type-1`). ORV-321 adds the entry `color` `own` (`own-colour-1`).
  */
 
 /** Fill order, by ORV-126 node number from `core-idea` on: 11, 13, 15, 16. */
@@ -250,9 +250,12 @@ export function blockCause(
  */
 export function entryAllowed(
   entry: Pick<EntryInput, "node" | "kind">,
-  state: { roots: FoundationRoots; newest: NewestByNode },
+  // `expression` is the outcome `foundationState` already computed; it is worked out here only when
+  // absent, so a view that asks for several controls builds the palette once.
+  state: { roots: FoundationRoots; newest: NewestByNode; expression?: ExpressionOutcomes },
 ): boolean {
-  const own = ownStatus(state.newest);
+  const expression = state.expression ?? expressionOf(state.newest);
+  const own = ownStatus(state.newest, expression);
   switch (entry.node) {
     case "identity-frame": {
       const newest = state.newest["identity-frame"];
@@ -270,9 +273,19 @@ export function entryAllowed(
       if (blockCause("core-idea", state.roots, own).length > 0) return false;
       return entry.kind === "written" ? newest?.kind !== "written" : newest === null;
     }
-    // expression-entry-1: the lineup is a fact about the business, given once, whatever the marks.
+    // lineup-change-1, ADR 0023: the lineup is a fact about the business that a person can give
+    // again, whatever the marks and whatever the node holds: the first give and every change.
     case "competitive-frame":
-      return state.newest["competitive-frame"] === null;
+      return true;
+    // own-colour-1, ORV-321 decision F5: the owner's colour is given once, in a decided or partly
+    // state: at least one colour decision is made and the node is not blocked. The block clause is
+    // defence in depth, since a given personality never blocks the node and none makes no decision.
+    case "color":
+      return (
+        state.newest.color === null &&
+        blockCause("color", state.roots, own).length === 0 &&
+        expression.color.decided > 0
+      );
     // The scripts are a fact about the brand, given once while the node waits (typography-node-1).
     case "typography":
       return state.newest.typography === null;

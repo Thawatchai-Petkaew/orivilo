@@ -3,7 +3,7 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { fixtures } from "../fixtures";
 import { Matrix, Narrow } from "../matrix";
-import { expectLabelInkWhole, inVitest } from "../../testing/visual-asserts";
+import { expectDisabledQuieter, expectLabelInkWhole, inVitest } from "../../testing/visual-asserts";
 import { Tag } from "./Tag";
 
 const meta = {
@@ -180,4 +180,20 @@ export const RecipesAndModes: Story = {
     </Matrix>
   ),
   decorators: [],
+  play: async ({ canvasElement }) => {
+    // `uil-disabled-1` (ORV-322 design R1-A.4): the disabled tag keeps the rest fill and its label
+    // reads in text.disabled at 3.0 or more on it, in all six boundaries.
+    const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
+    await expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      const rest = cell.querySelector<HTMLElement>(".ds-tag:not([data-disabled])");
+      const disabled = cell.querySelector<HTMLElement>(".ds-tag[data-disabled]");
+      if (!rest || !disabled) throw new Error("the cell has no rest tag and no disabled tag");
+      expectDisabledQuieter(cell, disabled, {
+        rest,
+        ink: disabled.querySelector<HTMLElement>(".ds-tag__main") ?? disabled,
+        restInk: rest.querySelector<HTMLElement>(".ds-tag__main") ?? rest,
+      });
+    }
+  },
 };

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentType } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expectDisabledQuieter, resolvedColor } from "../../testing/visual-asserts";
 import { Field } from "../field/Field";
 import { fixtures } from "../fixtures";
 import { Matrix, Narrow } from "../matrix";
@@ -152,10 +153,33 @@ export const RecipesAndModes: Story = {
       <Field label="ปิดใช้งาน">
         <Input {...args} disabled defaultValue={fixtures.latin} />
       </Field>
+      <Field label="ปิดใช้งาน ไม่มีค่า">
+        <Input {...args} disabled />
+      </Field>
     </Matrix>
   ),
   play: async ({ canvasElement }) => {
     // No Field nested in a Field: a meta decorator wrapping this story would break its labels.
     await expect(canvasElement.querySelectorAll(".ds-field .ds-field")).toHaveLength(0);
+    // `uil-disabled-1` (ORV-322 design R1-A.4): in every cell a disabled field keeps the rest fill,
+    // reads in text.disabled at 3.0 or more, and an empty one hints in the same colour.
+    const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
+    await expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      const canvas = within(cell);
+      const rest = canvas.getByLabelText("ชื่อโปรเจกต์");
+      const filled = canvas.getByLabelText("ปิดใช้งาน");
+      const empty = canvas.getByLabelText("ปิดใช้งาน ไม่มีค่า");
+      for (const field of [filled, empty]) {
+        await expect(field).toBeDisabled();
+        expectDisabledQuieter(cell, field, { rest, restInk: rest });
+      }
+      await expect(getComputedStyle(empty, "::placeholder").color).toBe(
+        resolvedColor(cell, "--ds-text-disabled"),
+      );
+      await expect(getComputedStyle(rest, "::placeholder").color).toBe(
+        resolvedColor(cell, "--cmp-input-placeholder"),
+      );
+    }
   },
 };

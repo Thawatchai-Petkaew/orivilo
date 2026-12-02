@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { storedEntrySchema, type NewestByNode, type StoredEntry } from "./foundation";
+import { STAND_IN_LINEUP } from "../color-fixtures";
+import { newestByNode, storedEntrySchema, type NewestByNode, type StoredEntry } from "./foundation";
 import {
   blockCause,
   coreIdeaGate,
@@ -22,6 +23,7 @@ import {
   type OwnStatus,
   type RootStatus,
 } from "./foundation-marks";
+import { expressionOf } from "./expression";
 import { positioningGate, type GateState, type StoredChoice } from "./positioning";
 
 // ORV-291 tech notes section 13, T4 to T6; spec rows 4 to 7, W4 and `foundation-roots-1`.
@@ -89,6 +91,7 @@ const newestOf = (some: Partial<NewestByNode> = {}): NewestByNode => ({
   "competitive-frame": null,
   typography: null,
   "logo-type": null,
+  color: null,
   ...some,
 });
 /** Every node's own status, open unless named. */
@@ -829,8 +832,9 @@ describe("allowed", () => {
     expect(entryAllowed({ node: "core-idea", kind: "written" }, open)).toBe(false);
   });
 
-  // T12, rows 3, 7 and 10: a lineup is allowed exactly while none is stored, in every gate state.
-  it("a lineup is allowed exactly while the node holds none, whatever the marks", () => {
+  // T12, rows 3, 7 and 10, as ORV-321 changes them (ADR 0023, F6): a lineup is allowed in every gate
+  // state, the first give and every change, whatever the node holds.
+  it("a lineup is allowed whatever the node holds and the marks say, a stored lineup included", () => {
     const lineup = storedEntrySchema.parse({
       id: "l1",
       node: "competitive-frame",
@@ -839,19 +843,179 @@ describe("allowed", () => {
       createdAt: "2026-11-19T03:00:00.000Z",
     }) as EntryOf<"competitive-frame">;
     for (const p of POSITIONING) {
-      for (const [label, newest, expected] of [
-        ["no entry", newestOf(), true],
-        ["a lineup", newestOf({ "competitive-frame": lineup }), false],
-        ["personality skipped", newestOf({ "identity-frame": entry("skipped") }), true],
-        ["personality given", newestOf({ "identity-frame": entry("given") }), true],
-        ["name given", newestOf({ name: nameEntry() }), true],
+      for (const [label, newest] of [
+        ["no entry", newestOf()],
+        ["a lineup", newestOf({ "competitive-frame": lineup })],
+        ["personality skipped", newestOf({ "identity-frame": entry("skipped") })],
+        ["personality given", newestOf({ "identity-frame": entry("given") })],
+        ["name given", newestOf({ name: nameEntry() })],
+        [
+          "a lineup and a personality",
+          newestOf({ "competitive-frame": lineup, "identity-frame": entry("given") }),
+        ],
       ] as const) {
         expect(
           entryAllowed({ node: "competitive-frame", kind: "lineup" }, { roots: roots(p), newest }),
           `${p} / ${label}`,
-        ).toBe(expected);
+        ).toBe(true);
       }
     }
+  });
+});
+
+// ORV-321 tech notes sections 4.3 and 10.3, decision F5; spec row 19: the own colour is offered in a
+// decided or partly state only, with no colour stored yet and no block cause on the node.
+describe("entry allowed", () => {
+  const at = "2026-12-02T03:00:00.000Z";
+  const personality = storedEntrySchema.parse({
+    id: "p4",
+    node: "identity-frame",
+    kind: "given",
+    payload: { axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 } },
+    createdAt: at,
+  }) as EntryOf<"identity-frame">;
+  const lineup = (hexes: string[]) =>
+    storedEntrySchema.parse({
+      id: "l1",
+      node: "competitive-frame",
+      kind: "lineup",
+      payload: { lineup: hexes.map((hex, i) => ({ name: `c${i}`, hex })) },
+      createdAt: at,
+    }) as EntryOf<"competitive-frame">;
+  const ownColour = storedEntrySchema.parse({
+    id: "o1",
+    node: "color",
+    kind: "own",
+    payload: { hex: "#7A22C7" },
+    createdAt: at,
+  }) as EntryOf<"color">;
+  const POSITIONING_STATES: RootStatus[] = ["done", "skipped", "open"];
+  const COLOUR_OWN = { node: "color", kind: "own" } as const;
+  const stateOf = (some: Partial<NewestByNode>, p: RootStatus = "done") => ({
+    roots: roots(p),
+    newest: newestOf(some),
+  });
+  const DECIDED = stateOf({
+    "identity-frame": personality,
+    "competitive-frame": lineup(STAND_IN_LINEUP.map((row) => row.hex)),
+  });
+  // Two crowded candidates: personality 4 reads lime then cyan, two entries in each.
+  const BOTH_CROWDED = stateOf({
+    "identity-frame": personality,
+    "competitive-frame": lineup(["#C6F432", "#B5E61D", "#00C8E0", "#10D0E8"]),
+  });
+  const WAITS_FOR_LINEUP = stateOf({ "identity-frame": personality });
+
+  it("the three states of the fixtures hold the decisions the cell names", () => {
+    expect(expressionOf(DECIDED.newest).color.decided).toBe(3);
+    expect(expressionOf(WAITS_FOR_LINEUP.newest).color.signatureOpen).toEqual({
+      why: "waitsForLineup",
+    });
+    expect(expressionOf(BOTH_CROWDED.newest).color.signatureOpen?.why).toBe("bothCrowded");
+    expect(expressionOf(BOTH_CROWDED.newest).color.decided).toBe(2);
+  });
+
+  it("color own is allowed in the decided, waits-for-lineup and both-crowded states, whatever positioning does", () => {
+    for (const p of POSITIONING_STATES) {
+      for (const [label, state] of [
+        ["decided", stateOf(DECIDED.newest, p)],
+        ["waits for the lineup", stateOf(WAITS_FOR_LINEUP.newest, p)],
+        ["both crowded", stateOf(BOTH_CROWDED.newest, p)],
+      ] as const) {
+        expect(entryAllowed(COLOUR_OWN, state), `${p} / ${label}`).toBe(true);
+      }
+    }
+  });
+
+  // ORV-321 tech notes section 10.3: `competitive-frame` `lineup` is true with and without a stored
+  // lineup, in the decided, partly, both-crowded and no-decision states, and beside an own colour.
+  it("competitive-frame lineup is true with and without a stored lineup, in every state", () => {
+    const LINEUP_ENTRY = { node: "competitive-frame", kind: "lineup" } as const;
+    const withoutLineup = stateOf({ "identity-frame": personality });
+    const withLineup = stateOf({
+      "identity-frame": personality,
+      "competitive-frame": lineup(["#5B3FD9"]),
+    });
+    for (const p of POSITIONING_STATES) {
+      for (const [label, base] of [
+        ["no entry", stateOf({}, p)],
+        ["personality only (partly)", stateOf(withoutLineup.newest, p)],
+        ["one lineup stored", stateOf(withLineup.newest, p)],
+        ["decided", stateOf(DECIDED.newest, p)],
+        ["both crowded", stateOf(BOTH_CROWDED.newest, p)],
+        ["decided with an own colour", stateOf({ ...DECIDED.newest, color: ownColour }, p)],
+      ] as const) {
+        expect(entryAllowed(LINEUP_ENTRY, base), `${p} / ${label}`).toBe(true);
+      }
+    }
+  });
+
+  it("color own is refused once an own colour is stored, in every state", () => {
+    for (const base of [DECIDED, WAITS_FOR_LINEUP, BOTH_CROWDED]) {
+      const state = stateOf({ ...base.newest, color: ownColour });
+      expect(entryAllowed(COLOUR_OWN, state)).toBe(false);
+    }
+  });
+
+  it("color own is refused with no given personality: none stored, and a skipped one", () => {
+    expect(entryAllowed(COLOUR_OWN, stateOf({}))).toBe(false);
+    expect(entryAllowed(COLOUR_OWN, stateOf({ "identity-frame": entry("skipped") }))).toBe(false);
+    expect(
+      entryAllowed(
+        COLOUR_OWN,
+        stateOf({
+          "identity-frame": entry("skipped"),
+          "competitive-frame": DECIDED.newest["competitive-frame"],
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("each clause stands alone: a block cause, no decision made, and a stored colour each refuse", () => {
+    const decided = expressionOf(DECIDED.newest);
+    // The state's own expression is the one read: it is not worked out again from `newest`.
+    const nothingDecided = { ...decided, color: { ...decided.color, decided: 0 as const } };
+    // No block cause: the personality is given. No decision made: the expression says so.
+    expect(entryAllowed(COLOUR_OWN, { ...WAITS_FOR_LINEUP, expression: nothingDecided })).toBe(
+      false,
+    );
+    // A decision made but a block cause on the node: no personality is stored, so identity-frame blocks color.
+    expect(entryAllowed(COLOUR_OWN, { ...stateOf({}), expression: decided })).toBe(false);
+    // One decision made is enough: the bound is "at least one", not two.
+    const oneDecided = { ...decided, color: { ...decided.color, decided: 1 as const } };
+    expect(entryAllowed(COLOUR_OWN, { ...WAITS_FOR_LINEUP, expression: oneDecided })).toBe(true);
+    // The same state with the personality stored is allowed with the same expression.
+    expect(entryAllowed(COLOUR_OWN, { ...DECIDED, expression: decided })).toBe(true);
+    // A stored colour refuses whatever the expression says.
+    expect(
+      entryAllowed(COLOUR_OWN, {
+        ...stateOf({ ...DECIDED.newest, color: ownColour }),
+        expression: decided,
+      }),
+    ).toBe(false);
+  });
+
+  it("an own colour does not change what any other node allows, and no mark reads it", () => {
+    const withOwn = stateOf({ ...DECIDED.newest, color: ownColour });
+    for (const entryOf of [
+      { node: "identity-frame", kind: "given" },
+      { node: "name", kind: "given" },
+      { node: "competitive-frame", kind: "lineup" },
+      { node: "typography", kind: "answered" },
+    ] as const) {
+      expect(entryAllowed(entryOf, withOwn), entryOf.node).toBe(entryAllowed(entryOf, DECIDED));
+    }
+    expect(
+      foundationState({ state: "confirmed", skipped: false }, [personality, ownColour]).own.color,
+    ).toBe("open");
+    expect(
+      foundationState({ state: "confirmed", skipped: false }, [
+        personality,
+        lineup(STAND_IN_LINEUP.map((row) => row.hex)),
+        ownColour,
+      ]).own.color,
+    ).toBe("derived");
+    expect(newestByNode([ownColour]).color).toEqual(ownColour);
   });
 });
 

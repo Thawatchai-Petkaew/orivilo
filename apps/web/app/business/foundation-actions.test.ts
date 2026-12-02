@@ -1,7 +1,7 @@
 import { type Limit, LIMITS, type Subject } from "@orivilo/auth";
 import { captureLines, expectLineShape } from "@orivilo/auth/log-testing";
 import type { GateState, StoredEntry } from "@orivilo/intent-engine";
-import { PERSONALITY_AXES } from "@orivilo/intent-engine";
+import { PERSONALITY_AXES, STAND_IN_LINEUP } from "@orivilo/intent-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ORV-291 tech notes section 13, T16 to T18 (spec rows 2, 4, 5 and 7): `enterFoundation`, the door
@@ -737,6 +737,11 @@ const lineupEntry = (lineup: unknown = [{ name: RIVAL, hex: RIVAL_HEX }]) => ({
   kind: "lineup",
   payload: { lineup },
 });
+/** Row 40's five and row 45's six: the stand-in lineup less `stand-in-b` and `stand-in-c`, then with lime. */
+const FIVE = STAND_IN_LINEUP.filter(
+  (row) => row.name !== "stand-in-b" && row.name !== "stand-in-c",
+);
+const SIX = [...FIVE, { name: "lime-a", hex: "#84CC16" }];
 /** Every competitor name and colour the tests send, whatever case it takes in a line. */
 const RIVAL_TEXT = [RIVAL, RIVAL_HEX, RIVAL_HEX.toLowerCase(), "SECRET-OTHER", "#ZZZZZZ"];
 
@@ -843,12 +848,104 @@ describe("lineup door", () => {
     }
   });
 
-  it("a second lineup: invalid-input with no problems, the first one kept", async () => {
+  // ORV-321 (ADR 0023, F6): a lineup saved again is a new entry; the fake service decides by the
+  // engine's own `entryAllowed`, which allows the lineup whatever the node holds.
+  it("a second lineup is a saved change: ok, a second row, the newest the second", async () => {
     expect(await enterFoundation(lineupEntry())).toMatchObject({ ok: true });
     const outcome = await enterFoundation(lineupEntry([{ name: "SECRET-OTHER", hex: "#111111" }]));
-    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
-    expect(outcome).not.toHaveProperty("problems");
+    expect(outcome).toEqual({ ok: true, value: { node: "competitive-frame", kind: "lineup" } });
+    expect(state.saved.map((row) => row.entry.payload)).toEqual([
+      { lineup: [{ name: RIVAL, hex: RIVAL_HEX }] },
+      { lineup: [{ name: "SECRET-OTHER", hex: "#111111" }] },
+    ]);
+    expect(state.consumed).toEqual(["write:u:P", "write:u:P"]);
+    for (const secret of [...SECRETS, ...RIVAL_TEXT]) {
+      expect(whereAxisCouldLeak(outcome)).not.toContain(secret);
+    }
+  });
+
+  // Row 44: a change is a write, so it counts against the `write` limit like the first give.
+  it("a lineup change counts against the write limit", async () => {
+    expect(await enterFoundation(lineupEntry(STAND_IN_LINEUP))).toMatchObject({ ok: true });
+    state.consumed = [];
+    // One change spends one `write` call, and nothing else.
+    expect(await enterFoundation(lineupEntry(FIVE))).toMatchObject({ ok: true });
+    expect(state.consumed).toEqual(["write:u:P"]);
+    // With the limit used up the change is refused before any save, and the stored lineup stays.
+    for (const w of LIMITS.write.windows) {
+      state.counts.set(`${keyOf(LIMITS.write, { user: "P" })}@${w.seconds}`, w.max);
+    }
+    const before = state.saved.length;
+    state.order = [];
+    const outcome = await enterFoundation(lineupEntry(SIX));
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: "rate-limited",
+      code: "RATE_LIMITED",
+      retryAfter: expect.any(Number),
+    });
+    expect(state.saved).toHaveLength(before);
+    expect(state.order).toEqual(["session", "allow-list", "consume"]);
+    for (const secret of [...SECRETS, ...RIVAL_TEXT, "stand-in-a"]) {
+      expect(everything(outcome)).not.toContain(secret);
+    }
+  });
+
+  // Row 43: past the editor, a change is checked as the first give is, and the stored lineup stays.
+  it("a changed lineup is checked as the first one is", async () => {
+    expect(await enterFoundation(lineupEntry(STAND_IN_LINEUP))).toMatchObject({ ok: true });
+    const storedBefore = JSON.stringify(state.saved);
+    state.order = [];
+    const twentyOne = Array.from({ length: 21 }, (_, i) => ({
+      name: `rival-${i}`,
+      hex: "#112233",
+    }));
+    for (const [label, lineup, path, kind] of [
+      ["a hex with no hash", [{ name: "stand-in-a", hex: "7A22C7" }], "payload.lineup.0.hex", null],
+      ["21 entries", twentyOne, "payload.lineup", null],
+      [
+        "a repeated name",
+        [
+          { name: "stand-in-a", hex: "#111111" },
+          { name: "STAND-IN-A", hex: "#222222" },
+        ],
+        "payload.lineup.1.name",
+        null,
+      ],
+    ] as const) {
+      const outcome = await enterFoundation(lineupEntry(lineup));
+      expect(outcome, label).toMatchObject({
+        ok: false,
+        error: "invalid-input",
+        code: "INVALID_INPUT",
+        problems: [{ path, ...(kind === null ? {} : { kind }) }],
+      });
+      for (const problem of (outcome as { problems: object[] }).problems) {
+        expect(Object.keys(problem).sort(), label).toEqual(["kind", "path"]);
+      }
+      expect(JSON.stringify(state.saved), label).toBe(storedBefore);
+      // Refused at step 4: the service is never reached.
+      expect(state.order, label).not.toContain("save");
+    }
     expect(state.saved).toHaveLength(1);
+    expect(state.saved[0]?.entry.payload).toEqual({ lineup: STAND_IN_LINEUP });
+  });
+
+  // Row 46: a change is rule-based; no model is reached by the door. Every route to a model is an
+  // HTTP call, so the global `fetch` is stubbed and must never be called.
+  it("a lineup change calls no model", async () => {
+    const model = vi.fn();
+    vi.stubGlobal("fetch", model);
+    try {
+      expect(await enterFoundation(lineupEntry(STAND_IN_LINEUP))).toMatchObject({ ok: true });
+      expect(await enterFoundation(lineupEntry(FIVE))).toMatchObject({ ok: true });
+      expect(await enterFoundation(lineupEntry([{ name: "x", hex: "7A22C7" }]))).toMatchObject({
+        ok: false,
+      });
+      expect(model).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it.each([
@@ -900,6 +997,149 @@ describe("lineup door", () => {
       expect(await enterFoundation(bad)).toMatchObject({ ok: false, error: "invalid-input" });
     }
     expect(state.saved).toEqual([]);
+  });
+});
+
+// ORV-321 tech notes sections 7 and 10.2, row 19 and condition C1: the owner's own colour, through
+// the one route. The colour is untrusted data: none of it reaches a log line or a refusal body.
+const OWN_HEX = "#7A22C7";
+const ownEntry = (hex: unknown = OWN_HEX) => ({
+  projectId: PROJECT_ID,
+  node: "color",
+  kind: "own",
+  payload: { hex },
+});
+/** Saves the personality, so a colour decision is made and the colour is allowed; clears the trace. */
+const withPersonality = async () => {
+  expect(await enterFoundation(give)).toMatchObject({ ok: true });
+  state.order = [];
+  state.consumed = [];
+  capture.lines.length = 0;
+};
+
+describe("give the owner's colour", () => {
+  it("answers ok with the node and the kind, saves the colour upper case, and logs closed words", async () => {
+    await withPersonality();
+    const outcome = await enterFoundation(ownEntry("#7a22c7"));
+    expect(outcome).toEqual({ ok: true, value: { node: "color", kind: "own" } });
+    expect(state.saved.at(-1)).toEqual({
+      workspaceId: "ws-1",
+      entry: { node: "color", kind: "own", payload: { hex: OWN_HEX } },
+    });
+    expect(state.consumed).toEqual(["write:u:P"]);
+    expect(state.order).toEqual(["session", "allow-list", "consume", "save"]);
+    expect(written()).toMatchObject([
+      { route: "business/enterFoundation", outcome: "ok", level: "info" },
+    ]);
+    for (const secret of [...SECRETS, OWN_HEX, OWN_HEX.toLowerCase()]) {
+      expect(everything(outcome)).not.toContain(secret);
+    }
+  });
+
+  it("with no personality given the colour waits: invalid-input with no problems, nothing saved", async () => {
+    const outcome = await enterFoundation(ownEntry());
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(outcome).not.toHaveProperty("problems");
+    expect(state.saved).toEqual([]);
+  });
+
+  it("a second colour: invalid-input with no problems, the first one kept", async () => {
+    await withPersonality();
+    expect(await enterFoundation(ownEntry())).toMatchObject({ ok: true });
+    const outcome = await enterFoundation(ownEntry("#112233"));
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(outcome).not.toHaveProperty("problems");
+    expect(state.saved.filter((s) => s.entry.node === "color")).toHaveLength(1);
+    expect(everything(outcome)).not.toContain("112233");
+  });
+
+  it("another workspace's project and an unknown id: one not-found body, nothing saved", async () => {
+    const unknown = await enterFoundation({ ...ownEntry(), projectId: UNKNOWN_ID });
+    const other = await enterFoundation({
+      ...ownEntry(),
+      projectId: "22222222-2222-4222-8222-222222222222",
+    });
+    expect(unknown).toMatchObject({ ok: false, error: "not-found", code: "NOT_FOUND" });
+    expect(body(other)).toEqual(body(unknown));
+    expect(state.saved).toEqual([]);
+    for (const secret of [UNKNOWN_ID, OWN_HEX]) expect(everything(unknown)).not.toContain(secret);
+  });
+
+  it("the write limit used up: rate-limited with retryAfter, nothing saved", async () => {
+    await withPersonality();
+    for (const w of LIMITS.write.windows) {
+      state.counts.set(`${keyOf(LIMITS.write, { user: "P" })}@${w.seconds}`, w.max);
+    }
+    expect(await enterFoundation(ownEntry())).toMatchObject({
+      ok: false,
+      error: "rate-limited",
+      code: "RATE_LIMITED",
+      retryAfter: expect.any(Number),
+    });
+    expect(state.saved.filter((s) => s.entry.node === "color")).toEqual([]);
+  });
+
+  // C1 (ORV-314 comment 10919): every colour a person gives is parsed with the hex schema at the
+  // door. The closed list: no hash, three digits, eight digits, a style rider, a colour name, a url,
+  // a line break after the colour, a leading space, a number, an empty object, null and a string of
+  // 10,000 characters. `leaks` are the fragments that must reach neither the body nor a line.
+  const HOSTILE: Array<[string, unknown, string[]]> = [
+    ["no hash", "7A22C7", ["7A22C7"]],
+    ["three digits", "#FFF", ["#FFF"]],
+    ["eight digits", "#7A22C7FF", ["7A22C7"]],
+    ["a style rider", "#7A22C7;background:url(x)", ["7A22C7", "background", "url("]],
+    ["a colour name", "red", ['"red"']],
+    ["a url", "url(javascript:alert(1))", ["javascript", "alert", "url("]],
+    ["a trailing line break", "#7A22C7\n", ["7A22C7"]],
+    ["a leading space", " #7A22C7", ["7A22C7"]],
+    ["a number", 7938759, ["7938759"]],
+    ["an empty object", {}, []],
+    ["null", null, []],
+    ["10,000 characters", `#${"B".repeat(9_999)}`, ["BBBBBBBB"]],
+  ];
+
+  it.each(HOSTILE)(
+    "a hostile own colour is refused before any save: %s",
+    async (_label, hex, leaks) => {
+      await withPersonality();
+      const before = state.saved.length;
+      const outcome = await enterFoundation(ownEntry(hex));
+      expect(outcome).toMatchObject({
+        ok: false,
+        error: "invalid-input",
+        code: "INVALID_INPUT",
+        problems: [{ path: "payload.hex", kind: "invalid" }],
+      });
+      for (const problem of (outcome as { problems: object[] }).problems) {
+        expect(Object.keys(problem).sort()).toEqual(["kind", "path"]);
+      }
+      // Nothing is saved, and the service is never reached: the order stops at the limit.
+      expect(state.saved).toHaveLength(before);
+      expect(state.order).toEqual(["session", "allow-list", "consume"]);
+      for (const leak of leaks) expect(everything(outcome)).not.toContain(leak);
+      expect(written()).toMatchObject([{ outcome: "refused", reason: "invalid-input" }]);
+    },
+  );
+
+  it("refuses a missing hex as required, another key as unknown-key, and a skip of the node, saving nothing", async () => {
+    await withPersonality();
+    const before = state.saved.length;
+    expect(await enterFoundation({ ...ownEntry(), payload: {} })).toMatchObject({
+      ok: false,
+      error: "invalid-input",
+      problems: [{ path: "payload.hex", kind: "required" }],
+    });
+    expect(
+      await enterFoundation({ ...ownEntry(), payload: { hex: OWN_HEX, note: "SECRET-NOTE" } }),
+    ).toMatchObject({
+      ok: false,
+      error: "invalid-input",
+      problems: [{ path: "payload.note", kind: "unknown-key" }],
+    });
+    expect(
+      await enterFoundation({ projectId: PROJECT_ID, node: "color", kind: "skipped", payload: {} }),
+    ).toMatchObject({ ok: false, error: "invalid-input" });
+    expect(state.saved).toHaveLength(before);
   });
 });
 

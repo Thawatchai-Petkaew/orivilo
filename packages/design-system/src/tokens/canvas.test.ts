@@ -31,20 +31,23 @@ describe("port kinds", () => {
     }
   });
 
+  // ORV-322, ADR 0025: the Studio's primary action is ink, which is the value of the text port. That one
+  // pair, port.text with action.primary, may share a value; the rest of the action trio (hover, press)
+  // and every other port stay in the taken set.
   it("never take a transaction colour: no port shares a value with an action or feedback token", () => {
     for (const mode of MODES) {
-      const taken = new Set(
-        tokens
-          .layer("semantic")
-          .filter((t) => /^(action|feedback)\./.test(t.path) && t.type === "color")
-          .map((t) => String(tokens.resolve(t, mode).value)),
-      );
+      const taken = tokens
+        .layer("semantic")
+        .filter((t) => /^(action|feedback)\./.test(t.path) && t.type === "color")
+        .map((t) => ({ path: t.path, value: String(tokens.resolve(t, mode).value) }));
       for (const kind of PORT_KINDS) {
         const t = tokens.get("semantic", `port.${kind}`);
         if (!t) throw new Error(`port.${kind} missing`);
-        expect(taken.has(String(tokens.resolve(t, mode).value)), `port.${kind} in ${mode}`).toBe(
-          false,
-        );
+        const value = String(tokens.resolve(t, mode).value);
+        const shared = taken
+          .filter((x) => x.value === value && !(kind === "text" && x.path === "action.primary"))
+          .map((x) => x.path);
+        expect(shared, `port.${kind} in ${mode}`).toEqual([]);
       }
     }
   });

@@ -8,7 +8,7 @@ import type { BoardEdge, BoardNode, EdgeContent, Graph } from "../canvas-board/g
 import type { PortKind } from "../../tokens/canvas";
 import {
   colourRunsAcross,
-  expectEdgeInk,
+  expectEdgeColour,
   expectPillsClear,
   inVitest,
 } from "../../testing/visual-asserts";
@@ -1222,11 +1222,15 @@ export const PresentRecipesAndModes: Story = {
       await expect(cell.querySelectorAll(".ds-edge[data-chain]")).toHaveLength(1);
       await expect(cell.querySelector(".ds-board")).toHaveAttribute("data-has-selection");
       await expect(cell.querySelectorAll(".ds-edge[data-stale]")).toHaveLength(1);
-      // The ground's hairline (spec row 7) is 1 px of ink on every side in all six boundaries.
+      // The ground's hairline (spec row 7) is 1 px of the fill tone (`surface.sunken`, ORV-322) on
+      // every side in all six boundaries, read by its colour: against the paper it is a 31 RGB gap,
+      // under the threshold of the ink reader.
       if (inVitest) {
-        await expectEdgeInk(
-          cell.querySelector(".ds-board") as Element,
+        const board = cell.querySelector(".ds-board") as HTMLElement;
+        await expectEdgeColour(
+          board,
           ["top", "right", "bottom", "left"],
+          colourOf(board, "--ds-surface-sunken"),
           1,
         );
       }

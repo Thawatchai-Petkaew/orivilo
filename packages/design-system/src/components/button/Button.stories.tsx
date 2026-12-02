@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { DesignProfileBoundary, type Mode } from "../../boundary/DesignProfileBoundary";
 import {
+  expectDisabledQuieter,
   expectFocusBorderForm,
   expectInkCentred,
   inVitest,
@@ -474,6 +475,12 @@ export const RecipesAndModes: Story = {
         <Button {...args} variant="ghost" size="sm" aria-current="true">
           {fixtures.thai}
         </Button>
+        <Button {...args} variant="ghost" size="sm" disabled>
+          {fixtures.thai}
+        </Button>
+        <Button {...args} variant="link" size="sm" disabled>
+          {fixtures.thai}
+        </Button>
       </div>
     </Matrix>
   ),
@@ -495,6 +502,27 @@ export const RecipesAndModes: Story = {
         resolvedColor(cell, "--ds-selection-bg"),
       );
       await expect(getComputedStyle(current).color).toBe(resolvedColor(cell, "--ds-selection-fg"));
+    }
+    // `uil-disabled-1` (ORV-322 design R1-A.4): a disabled secondary keeps its rest fill; a disabled
+    // secondary, ghost and link read in text.disabled at 3.0 or more, never in the enabled ink.
+    for (const cell of cells) {
+      const one = (selector: string) => {
+        const el = cell.querySelector<HTMLElement>(selector);
+        if (!el) throw new Error(`no ${selector} in ${cell.getAttribute("aria-label")}`);
+        return el;
+      };
+      const secondary = one('.ds-button[data-variant="secondary"]:disabled');
+      expectDisabledQuieter(cell, secondary, {
+        rest: one('.ds-button[data-variant="secondary"]:not(:disabled)'),
+        restInk: one('.ds-button[data-variant="secondary"]:not(:disabled)'),
+      });
+      for (const variant of ["ghost", "link"]) {
+        // No fill of its own: the label sits on the cell's page.
+        expectDisabledQuieter(cell, one(`.ds-button[data-variant="${variant}"]:disabled`), {
+          ground: cell,
+          restInk: one(`.ds-button[data-variant="${variant}"]:not(:disabled):not([aria-current])`),
+        });
+      }
     }
   },
 };

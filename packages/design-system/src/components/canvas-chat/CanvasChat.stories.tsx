@@ -263,10 +263,10 @@ export const Idle: Story = {
     near(box(boxEl).right, chat.right - 16);
     near(box(notice).top - box(boxEl).bottom, 8);
     near(chat.bottom - box(notice).bottom, 12);
-    // Change 8: one box, 89.2 tall with no chips, one edge, radius 16.
+    // Change 8: one box, 89.2 tall with no chips, one edge, radius 24 (the container radius since ORV-322).
     near(box(boxEl).height, 89.2, 1);
     await expect(getComputedStyle(boxEl).borderTopWidth).toBe("1px");
-    await expect(getComputedStyle(boxEl).borderTopLeftRadius).toBe("16px");
+    await expect(getComputedStyle(boxEl).borderTopLeftRadius).toBe("24px");
     await expectActions(canvasElement);
     // Change 12: three starters at the foot of the log, inside the content width.
     const starters = canvas.getByRole("list", { name: c.starters });

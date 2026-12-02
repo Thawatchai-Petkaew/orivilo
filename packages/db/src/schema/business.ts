@@ -299,6 +299,10 @@ export const businessPositioningChoice = pgTable(
  * scripts stay with the app schema, as the booleans of ORV-291 do.
  * PR 3 adds the logo type answer (`logo-type`, kind `answered`): the pair check holds it alone, and
  * the boolean stays with the app schema. A long name is refused at the door, not here.
+ * ORV-321 adds the owner's own colour (`color`, kind `own`, payload `{ hex }`): the pair check holds
+ * it and the hex check holds its form; the unique key keeps it at one per project.
+ * ORV-321 (ADR 0023) lets the lineup be saved again: the unique key is a partial index that leaves
+ * the kind `lineup` out, a change is a new row, and every read returns the newest row per pair.
  */
 export const businessFoundationEntry = pgTable(
   "business_foundation_entry",
@@ -327,12 +331,14 @@ export const businessFoundationEntry = pgTable(
     }).onDelete("cascade"),
     index("business_foundation_entry_workspaceId_idx").on(t.workspaceId),
     index("business_foundation_entry_project_created_idx").on(t.projectId, t.createdAt),
-    // One skip, one given, one answered and one written entry per node of a project: given stays
-    // given, and a skip may come before a given entry but never twice.
-    unique("business_foundation_entry_one_per_kind").on(t.projectId, t.node, t.kind),
+    // One row per kind for every kind but the lineup, which a person can save again (ADR 0023): given
+    // stays given, a skip may come before a given entry but never twice, and the owner's colour is one.
+    uniqueIndex("business_foundation_entry_one_per_kind")
+      .on(t.projectId, t.node, t.kind)
+      .where(sql`${t.kind} <> 'lineup'`),
     check(
       "business_foundation_entry_pair",
-      sql`(${t.node}, ${t.kind}) in (('identity-frame', 'given'), ('identity-frame', 'skipped'), ('architecture', 'answered'), ('name', 'given'), ('core-idea', 'written'), ('core-idea', 'skipped'), ('competitive-frame', 'lineup'), ('typography', 'answered'), ('logo-type', 'answered'))`,
+      sql`(${t.node}, ${t.kind}) in (('identity-frame', 'given'), ('identity-frame', 'skipped'), ('architecture', 'answered'), ('name', 'given'), ('core-idea', 'written'), ('core-idea', 'skipped'), ('competitive-frame', 'lineup'), ('typography', 'answered'), ('logo-type', 'answered'), ('color', 'own'))`,
     ),
     check(
       "business_foundation_entry_payload_shape",
@@ -355,6 +361,15 @@ export const businessFoundationEntry = pgTable(
     check(
       "business_foundation_entry_lineup",
       sql`${t.kind} <> 'lineup' or ((jsonb_typeof(${t.payload}->'lineup') = 'array' and jsonb_array_length(${t.payload}->'lineup') between 1 and 20 and jsonb_array_length(${t.payload}->'lineup') = jsonb_array_length(jsonb_path_query_array(${t.payload}, 'strict $.lineup[*] ? (@.name like_regex "^.{1,60}$" flag "s" && @.hex like_regex "^#[0-9A-F]{6}$")', '{}', true))) is true)`,
+    ),
+    // The owner's colour (ORV-321, tech notes section 3.2): one string key `hex`, `#` and six
+    // upper-case hex digits, and no other key, so no text rides beside the colour past a missed app
+    // check. The POSIX pattern is not newline-sensitive: `$` ends only the string, so a colour with a
+    // line break after it fails. A missing `hex` makes the inner test null, which a check lets
+    // through, so `is true` refuses it.
+    check(
+      "business_foundation_entry_own_hex",
+      sql`${t.kind} <> 'own' or (jsonb_typeof(${t.payload}->'hex') = 'string' and (${t.payload}->>'hex') ~ '^#[0-9A-F]{6}$' and (${t.payload} - 'hex') = '{}'::jsonb) is true`,
     ),
   ],
 );

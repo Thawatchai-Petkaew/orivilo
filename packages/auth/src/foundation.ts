@@ -6,6 +6,7 @@ import {
   entryAllowed,
   foundationState,
   positioningGate,
+  sameLineup,
   type StoredEntry,
   storedEntrySchema,
 } from "@orivilo/intent-engine";
@@ -16,30 +17,34 @@ import { readChoice } from "./positioning.ts";
 /**
  * The brand foundation entries of a business project (ORV-291 tech notes sections 4 and 8), every
  * call through the one door (ADR 0002). An entry is one inserted row keyed to the project; a row is
- * never changed, and the newest row of a node is its current entry. A row read back is parsed again,
+ * never changed, and the newest row of a node is its current entry. A lineup saved again is one more
+ * row, and the read returns the newest row of each pair (ADR 0023). A row read back is parsed again,
  * so one changed outside the app fails as `invalid-stored` and never shows as an unchecked answer.
  * Nothing here reaches a log line or an error message: the callers log closed words only, and no
  * answer, name, statement or axis value is in any `BusinessError`.
  */
 
 /**
- * The most rows `readFoundation` returns. The unique index bounds a project to seven, so this is a
- * guard against a table changed outside the app, not a page size.
+ * The most rows `readFoundation` returns. It reads one row per pair (`node`, `kind`) and the table
+ * holds ten pairs, so a project yields at most ten rows whatever number of lineup rows it holds
+ * (ADR 0023): this is a guard against a table changed outside the app, not a page size.
  */
 const READ_LIMIT = 24;
 
 /**
- * The project's entries, newest first (`created_at` desc, then `id` desc), each parsed again.
- * Must run inside `withWorkspace`; the workspace condition is the helper's row security's second
- * wall (security rule 2).
+ * The project's entries, the newest row of each (`node`, `kind`) pair (`created_at` desc, then `id`
+ * desc, chosen in the database), listed newest first by the same two keys, each parsed again. An
+ * earlier lineup row is never returned, however many a project holds (ADR 0023, `lineup-change-1`),
+ * so no read, view, audit or palette sees one. Must run inside `withWorkspace`; the workspace
+ * condition is the helper's row security's second wall (security rule 2).
  */
 export async function readFoundation(
   tx: Tx,
   workspaceId: string,
   projectId: string,
 ): Promise<StoredEntry[]> {
-  const rows = await tx
-    .select()
+  const newest = tx
+    .selectDistinctOn([businessFoundationEntry.node, businessFoundationEntry.kind])
     .from(businessFoundationEntry)
     .where(
       and(
@@ -47,7 +52,17 @@ export async function readFoundation(
         eq(businessFoundationEntry.workspaceId, workspaceId),
       ),
     )
-    .orderBy(desc(businessFoundationEntry.createdAt), desc(businessFoundationEntry.id))
+    .orderBy(
+      businessFoundationEntry.node,
+      businessFoundationEntry.kind,
+      desc(businessFoundationEntry.createdAt),
+      desc(businessFoundationEntry.id),
+    )
+    .as("newest");
+  const rows = await tx
+    .select()
+    .from(newest)
+    .orderBy(desc(newest.createdAt), desc(newest.id))
     .limit(READ_LIMIT);
   return rows.map((row) => {
     const parsed = storedEntrySchema.safeParse({
@@ -108,8 +123,18 @@ export function foundationService(deps: AccessDeps) {
         const entries = await readFoundation(tx, workspaceId, found.id);
         // The foundation reads no draft: `awaiting-choice` and `open` count the same.
         const gate = positioningGate({ newestIntakeId: newest.id, choice, draftOfNewest: false });
-        if (!entryAllowed(entry, foundationState(gate, entries))) {
-          throw new BusinessError("out-of-order");
+        const state = foundationState(gate, entries);
+        if (!entryAllowed(entry, state)) throw new BusinessError("out-of-order");
+        // F3, ADR 0023: a lineup equal to the newest one is answered as saved and writes nothing.
+        // The `write` limit was spent before this door, as for every call.
+        if (
+          entry.node === "competitive-frame" &&
+          sameLineup(
+            entry.payload.lineup,
+            state.newest["competitive-frame"]?.payload.lineup ?? null,
+          )
+        ) {
+          return { node: entry.node, kind: entry.kind };
         }
         const row = {
           id: randomUUID(),

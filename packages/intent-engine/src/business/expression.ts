@@ -1,6 +1,17 @@
-import type { ChromaticFamily, LineupAudit } from "../color-audit";
+import {
+  classifyHex,
+  cultureFlagsOf,
+  type ChromaticFamily,
+  type CultureFlag,
+  type HueFamily,
+  type LineupAudit,
+  type LineupEntry,
+} from "../color-audit";
 import {
   buildColorPalette,
+  FEEDBACK_FAMILIES,
+  PALETTE_PAIRS,
+  surfaceCanvasOf,
   type ColorPaletteResult,
   type PaletteCheck,
   type PaletteCheckId,
@@ -8,6 +19,7 @@ import {
 } from "../color-palette";
 import { COLOR_RULES, type ColorDecisionResult } from "../color-rules";
 import { PERSONALITY_AXES } from "../knowledge";
+import { contrastRatio } from "../measures/page";
 import { evaluateScope, type BriefFacts, type ColorDecisionValue, type RuleAction } from "../rules";
 import {
   checkEntry,
@@ -76,7 +88,141 @@ export type ColorOutcome = {
   audit: LineupAudit | null;
   /** How many of the three decisions are made. */
   decided: 0 | 1 | 2 | 3;
+  /** The palette's fingerprint, the same with and without an owner's colour (`own-colour-1`). */
+  fingerprint: string;
+  /** `color-culture-1` on the light `brand.signature` of `roles`; `[]` when no signature value shows. */
+  signatureCulture: CultureFlag[];
+  /** `own-colour-1`: the owner's colour and its checks; null with none stored. The palette never reads it. */
+  own: OwnColour | null;
 };
+
+/** The four checks of `own-colour-checks-1`, in order; `page` runs once per mode, light first. */
+export const OWN_CHECK_IDS = Object.freeze(["crowd", "feedback", "text", "page"] as const);
+/** Why a check did not run: `own.notRunNoLineup`, `own.notRunNoCanvas`. */
+export const OWN_NOT_RUN = Object.freeze(["noLineup", "noCanvas"] as const);
+/** The two `brand.ink` values the curated sets use (ORV-125 tech notes section 2.1): `own.ink.*`. */
+export const OWN_INKS = Object.freeze({ light: "#FFFFFF", dark: "#16151D" } as const);
+
+type Mode = "light" | "dark";
+
+export type OwnCheck =
+  | { id: "crowd"; result: "pass" | "fail"; family: HueFamily; entries: number }
+  | { id: "crowd"; result: "not-run"; why: "noLineup" }
+  | { id: "feedback"; result: "pass" | "fail"; family: HueFamily }
+  | { id: "text"; result: "pass" | "fail"; ink: Mode; inkHex: string; ratio: number; floor: number }
+  | {
+      id: "page";
+      mode: Mode;
+      result: "pass" | "fail";
+      canvasHex: string;
+      ratio: number;
+      floor: number;
+    }
+  | { id: "page"; mode: Mode; result: "not-run"; why: "noCanvas" };
+
+export type OwnColour = {
+  /** The stored colour, `#RRGGBB` upper case. */
+  hex: string;
+  /** `classifyHex`'s family. */
+  family: HueFamily;
+  /** `own.label`: the person chose it; the rules did not, and it replaces nothing. */
+  label: "own";
+  /** Five checks: crowd, feedback, text, page in light, page in dark. */
+  checks: OwnCheck[];
+  /** `color-culture-1`, in `CULTURE_FLAGS` order. */
+  culture: CultureFlag[];
+};
+
+/** A ratio meets its floor only when it is a finite number at or over it (ORV-314 comment 10919). */
+export const meetsFloor = (ratio: number, floor: number): boolean =>
+  Number.isFinite(ratio) && ratio >= floor;
+
+const floorOf = (fg: string, bg: string): number => {
+  const pair = PALETTE_PAIRS.find((p) => p.fg === fg && p.bg === bg);
+  if (pair === undefined) throw new Error(`no palette pair ${fg} on ${bg}`);
+  return pair.floor;
+};
+/** `palette-pairs-1`: `brand.ink` on `brand.signature`, and `brand.dot-small` on `surface.canvas`. */
+const OWN_TEXT_FLOOR = floorOf("brand.ink", "brand.signature");
+const OWN_PAGE_FLOOR = floorOf("brand.dot-small", "surface.canvas");
+
+const OWN_HEX = /^#[0-9A-F]{6}$/;
+const MODES: readonly Mode[] = ["light", "dark"];
+const digitsOf = (hex: string) => hex.slice(1);
+
+/**
+ * `own-colour-checks-1` over a stored colour and the rules' outcome. Null when `hex` is not
+ * `^#[0-9A-F]{6}$`: the form is checked before any family or ratio. Never builds a palette, and
+ * a failed check keeps the colour. The culture flags are read last and no check reads them.
+ */
+export function ownColourOf(
+  hex: string,
+  outcome: Pick<ColorOutcome, "audit" | "neutral" | "canvas">,
+): OwnColour | null {
+  if (typeof hex !== "string" || !OWN_HEX.test(hex)) return null;
+  const family = classifyHex(hex);
+  const { audit } = outcome;
+
+  // 1. Crowd: E1's rule, two or more entries of the family, against the audit; not run with no lineup.
+  const crowd: OwnCheck =
+    audit === null
+      ? { id: "crowd", result: "not-run", why: "noLineup" }
+      : {
+          id: "crowd",
+          result: audit.crowded.includes(family) ? "fail" : "pass",
+          family,
+          entries: audit.entries.filter((entry) => entry.family === family).length,
+        };
+
+  // 2. Feedback: E5's families.
+  const feedback: OwnCheck = {
+    id: "feedback",
+    result: FEEDBACK_FAMILIES.includes(family) ? "fail" : "pass",
+    family,
+  };
+
+  // 3. Text: the better of the two inks on the colour. White only when strictly better, so a tie or
+  // a ratio that is not a number keeps the near-black ink.
+  const onWhite = contrastRatio(digitsOf(OWN_INKS.light), digitsOf(hex));
+  const onDark = contrastRatio(digitsOf(OWN_INKS.dark), digitsOf(hex));
+  const ink: Mode = onWhite > onDark ? "light" : "dark";
+  const ratio = ink === "light" ? onWhite : onDark;
+  const text: OwnCheck = {
+    id: "text",
+    result: meetsFloor(ratio, OWN_TEXT_FLOOR) ? "pass" : "fail",
+    ink,
+    inkHex: OWN_INKS[ink],
+    ratio,
+    floor: OWN_TEXT_FLOOR,
+  };
+
+  // 4. Page: the colour as the dot on the curated canvas of the two decisions, once per mode. The
+  // canvas does not come from the roles, which the gate empties, so the check runs when gated too.
+  const { neutral, canvas } = outcome;
+  const pages = MODES.map((mode): OwnCheck => {
+    if (neutral === null || canvas === null) {
+      return { id: "page", mode, result: "not-run", why: "noCanvas" };
+    }
+    const canvasHex = surfaceCanvasOf(neutral.value, canvas.value)[mode];
+    const pageRatio = contrastRatio(digitsOf(hex), digitsOf(canvasHex));
+    return {
+      id: "page",
+      mode,
+      result: meetsFloor(pageRatio, OWN_PAGE_FLOOR) ? "pass" : "fail",
+      canvasHex,
+      ratio: pageRatio,
+      floor: OWN_PAGE_FLOOR,
+    };
+  });
+
+  return {
+    hex,
+    family,
+    label: "own",
+    checks: [crowd, feedback, text, ...pages],
+    culture: cultureFlagsOf(hex),
+  };
+}
 
 /** The nodes a question maps to, in ORV-126 number order (5, then 7). */
 const ASK_ORDER = ["competitive-frame", "identity-frame"] as const;
@@ -161,6 +307,8 @@ export function colorOutcome(result: ColorPaletteResult, axes: ColorAxes | null)
   }
   const made = [signature, neutral, canvas].filter((d) => d !== null).length as 0 | 1 | 2 | 3;
   const fallback = signature !== null && signature.priority !== SIGNATURE_PRIORITY;
+  const roles = shows ? result.roles : {};
+  const signatureLight = roles["brand.signature"]?.light;
   return {
     status: result.status,
     signature:
@@ -178,12 +326,15 @@ export function colorOutcome(result: ColorPaletteResult, axes: ColorAxes | null)
     asks: askedOf(result.questions),
     notDecided: !gated && (result.status === "conflicted" || result.status === "invalid"),
     gated,
-    roles: shows ? result.roles : {},
+    roles,
     checks: result.checks,
     failedChecks: result.failedChecks,
     axes,
     audit: result.audit,
     decided: made,
+    fingerprint: result.fingerprint,
+    signatureCulture: signatureLight === undefined ? [] : cultureFlagsOf(signatureLight),
+    own: null,
   };
 }
 
@@ -191,7 +342,8 @@ export function colorOutcome(result: ColorPaletteResult, axes: ColorAxes | null)
  * The colour of a project from its stored entries: the palette built from the personality axes of
  * the newest given `identity-frame` entry and the stored lineup. A skip or no entry passes no axis,
  * and the rules ask (`personality-given-1`). The one call of the palette outside tests. Stored
- * entries passed `storedEntrySchema`, so the palette's input check cannot throw on them.
+ * entries passed `storedEntrySchema`, so the palette's input check cannot throw on them. The
+ * owner's colour (`own-colour-1`) is checked from the palette's result and changes nothing in it.
  */
 export function colorOf(newest: NewestByNode): ColorOutcome {
   const entry = newest["identity-frame"];
@@ -209,7 +361,10 @@ export function colorOf(newest: NewestByNode): ColorOutcome {
           warm: given.payload.axes.warm,
           premium: given.payload.axes.premium,
         };
-  return colorOutcome(result, axes);
+  const outcome = colorOutcome(result, axes);
+  // The owner's colour is judged after the palette is built and never passed to it (`own-colour-1`).
+  const own = newest.color?.payload.hex;
+  return own === undefined ? outcome : { ...outcome, own: ownColourOf(own, outcome) };
 }
 
 /** One row of the lineup editor, as the person typed it. */
@@ -305,6 +460,50 @@ export function checkLineupRows(
   // The sort is stable and the check lists one kind of problem in row order, so rows stay in order.
   problems.sort((a, b) => PROBLEM_ORDER[a.kind] - PROBLEM_ORDER[b.kind]);
   return { ok: false, problems };
+}
+
+/**
+ * F3 (ADR 0023, `lineup-change-1`): true when `next` holds the same entries as `stored`, in the same
+ * order, each name and colour equal as `checkEntry` gives them (names trimmed, colours upper case).
+ * A name that differs only in case is a change, and so is another order. False with no stored lineup.
+ */
+export function sameLineup(
+  next: readonly LineupEntry[],
+  stored: readonly LineupEntry[] | null,
+): boolean {
+  return (
+    stored !== null &&
+    next.length === stored.length &&
+    next.every((row, at) => row.name === stored[at]?.name && row.hex === stored[at]?.hex)
+  );
+}
+
+/**
+ * The owner's colour field's check before any call (`own-colour-1`, design B3): the text trimmed,
+ * then `checkEntry`. Every problem is `hexInvalid`, with no value in it. The project id is the
+ * caller's: a value that is no UUID is a bug, not input.
+ */
+export function checkOwnHex(
+  text: string,
+  projectId: string,
+):
+  | { ok: true; request: Extract<EntryRequest, { node: "color" }> }
+  | { ok: false; problem: "hexInvalid" } {
+  const checked = checkEntry({
+    projectId,
+    node: "color",
+    kind: "own",
+    payload: { hex: text.trim() },
+  });
+  if (checked.ok) {
+    const { entry } = checked;
+    if (entry.node !== "color") throw new Error("checkOwnHex: not an own colour entry");
+    return { ok: true, request: { node: entry.node, kind: entry.kind, payload: entry.payload } };
+  }
+  if (checked.problems.some((problem) => problem.path === "projectId")) {
+    throw new Error("checkOwnHex: the project id is no UUID");
+  }
+  return { ok: false, problem: "hexInvalid" };
 }
 
 /**

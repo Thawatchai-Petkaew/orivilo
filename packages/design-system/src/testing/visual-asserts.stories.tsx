@@ -925,17 +925,23 @@ export const GlyphClipThrough: Story = {
 };
 
 /**
- * ORV-290 row 28: a hairline of the subtle border on the edge of a near white page, beside the same
- * page with no line. `expectEdgeInk` reads 0 px for the subtle line (46 apart over RGB, under its
- * threshold of 48); `expectEdgeColour` names the colour and reads 1 px for the page with the line.
+ * ORV-290 row 28: a hairline in the fill tone (`surface.sunken`, ORV-322) on the edge of a near
+ * white page on the canvas, beside the same page with no line. `expectEdgeInk` reads 0 px for that
+ * line (31 apart over RGB, under its threshold of 48); `expectEdgeColour` names the colour and reads
+ * 1 px for the page with the line. A rule with the stage on both sides reads the same, the run after
+ * the line being the inside.
  */
 export const EdgeColour: Story = {
   render: () => (
     <DesignProfileBoundary mode="light" profile="neutral">
       <div
-        className="bg-surface-sunken"
-        style={{ display: "flex", gap: 24, padding: 24, width: 520 }}
+        className="bg-surface-canvas"
+        style={{ display: "flex", flexWrap: "wrap", gap: 24, padding: 24, width: 520 }}
       >
+        <div
+          data-case="rule"
+          style={{ width: 200, height: 1, background: "var(--ds-surface-sunken)" }}
+        />
         {["line", "bare"].map((name) => (
           <div
             key={name}
@@ -953,7 +959,7 @@ export const EdgeColour: Story = {
                 style={{
                   position: "absolute",
                   inset: 0,
-                  border: "1px solid var(--ds-border-subtle)",
+                  border: "1px solid var(--ds-surface-sunken)",
                 }}
               />
             ) : null}
@@ -966,16 +972,24 @@ export const EdgeColour: Story = {
     if (!inVitest) return;
     const line = q(canvasElement, "[data-case='line']");
     const bare = q(canvasElement, "[data-case='bare']");
-    const subtle = resolvedColor(line, "--ds-border-subtle");
+    const fill = resolvedColor(line, "--ds-surface-sunken");
     const sides = ["top", "right", "bottom", "left"] as const;
-    await expectEdgeColour(line, sides, subtle, 1);
-    await expect(expectEdgeColour(bare, sides, subtle, 1)).rejects.toThrow(
+    await expectEdgeColour(line, sides, fill, 1);
+    await expect(expectEdgeColour(bare, sides, fill, 1)).rejects.toThrow(
       /reads outside, inside, expected outside, line, inside/,
     );
-    await expect(expectEdgeColour(line, "top", subtle, 2)).rejects.toThrow(
+    await expect(expectEdgeColour(line, "top", fill, 2)).rejects.toThrow(
       /draws 1 px of .*, expected 2 px/,
     );
     await expect(expectEdgeInk(line, "top", 1)).rejects.toThrow(/draws 0 px of ink/);
+    // A rule between two equal grounds, the stage above and below it: the run after the line is the
+    // inside, and a wrong width still throws.
+    const rule = q(canvasElement, "[data-case='rule']");
+    await expectEdgeColour(rule, "top", fill, 1);
+    await expectEdgeColour(rule, "bottom", fill, 1);
+    await expect(expectEdgeColour(rule, "top", fill, 2)).rejects.toThrow(
+      /draws 1 px of .*, expected 2 px/,
+    );
   },
 };
 

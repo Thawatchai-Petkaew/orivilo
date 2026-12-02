@@ -13,7 +13,7 @@ import { testUtils } from "better-auth/plugins";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { BusinessError, businessService } from "./business.ts";
 import { createAuth } from "./config.ts";
-import { foundationService } from "./foundation.ts";
+import { foundationService, readFoundation } from "./foundation.ts";
 import { positioningService } from "./positioning.ts";
 
 // ORV-291 tech notes sections 7 and 8, T12 to T14 (spec rows 2, 4, 5, 7 and 12), at the service,
@@ -195,6 +195,21 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       const error = await refusal(owner.enter(b.headers, b.workspaceId, given(a.projectId)));
       expect(error.reason).toBe("not-found");
       expect(await rowsOf(a.projectId)).toEqual([]);
+    });
+  });
+
+  describe("the read's own workspace condition", () => {
+    it("reads nothing of another workspace's project even when row security is out of the way (the owner role)", async () => {
+      const a = await create("fe-read-a@example.com", "Fra");
+      const b = await signIn("fe-read-b@example.com", "Frb");
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      // The owner role skips row security, so only the read's own workspace condition holds.
+      const own = await t.admin.transaction((tx) => readFoundation(tx, a.workspaceId, a.projectId));
+      expect(own.map((e) => e.node)).toEqual(["identity-frame"]);
+      const other = await t.admin.transaction((tx) =>
+        readFoundation(tx, b.workspaceId, a.projectId),
+      );
+      expect(other).toEqual([]);
     });
   });
 
@@ -708,23 +723,269 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
     });
   });
 
-  describe("one lineup per project", () => {
-    it("refuses a second lineup as out-of-order and keeps the stored one unchanged", async () => {
-      const a = await create("fe-lineup-twice@example.com", "Flt");
-      const make = (lineup: unknown) => ({
+  // ORV-321 (ADR 0023, tech notes sections 3.5 and 10.1, rows 44 and 45): a lineup saved again is a
+  // new row, and every read returns the newest row of each pair, never an earlier lineup.
+  describe("a lineup saved again", () => {
+    const lineupOf = (projectId: string, lineup: unknown) => ({
+      projectId,
+      node: "competitive-frame",
+      kind: "lineup",
+      payload: { lineup },
+    });
+    const one = (name: string, hex: string) => [{ name, hex }];
+
+    it("the newest lineup is the one read", async () => {
+      const a = await create("fe-lineup-newest@example.com", "Fln");
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      await foundation.enter(a.headers, a.workspaceId, {
         projectId: a.projectId,
-        node: "competitive-frame",
-        kind: "lineup",
-        payload: { lineup },
+        node: "color",
+        kind: "own",
+        payload: { hex: "#7A22C7" },
       });
-      await foundation.enter(a.headers, a.workspaceId, make(STAND_IN_LINEUP));
-      const error = await refusal(
-        foundation.enter(a.headers, a.workspaceId, make([{ name: "Other", hex: "#123456" }])),
+      // Row 45: the seven of the ORV-20 stand-in lineup, then five of them, then those five with
+      // one lime entry added.
+      const first = STAND_IN_LINEUP;
+      const second = STAND_IN_LINEUP.filter(
+        (row) => row.name !== "stand-in-b" && row.name !== "stand-in-c",
       );
-      expect(error.reason).toBe("out-of-order");
-      expect((await rowsOf(a.projectId)).map((r) => r.payload)).toEqual([
-        { lineup: STAND_IN_LINEUP },
+      const third = [...second, ...one("lime-a", "#84CC16")];
+      for (const lineup of [first, second, third]) {
+        expect(
+          await foundation.enter(a.headers, a.workspaceId, lineupOf(a.projectId, lineup)),
+        ).toEqual({ node: "competitive-frame", kind: "lineup" });
+      }
+      expect((await rowsOf(a.projectId)).filter((r) => r.kind === "lineup")).toHaveLength(3);
+
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      const lineups = opened.foundation.filter((e) => e.kind === "lineup");
+      expect(lineups).toHaveLength(1);
+      expect(lineups[0]?.payload).toEqual({ lineup: third });
+      // One row per pair: the lineup, the personality and the owner's colour, nothing else.
+      expect(opened.foundation.map((e) => `${e.node}/${e.kind}`).sort()).toEqual([
+        "color/own",
+        "competitive-frame/lineup",
+        "identity-frame/given",
       ]);
+
+      // F3: the third saved again is answered as saved and inserts no row.
+      expect(
+        await foundation.enter(a.headers, a.workspaceId, lineupOf(a.projectId, third)),
+      ).toEqual({ node: "competitive-frame", kind: "lineup" });
+      expect((await rowsOf(a.projectId)).filter((r) => r.kind === "lineup")).toHaveLength(3);
+      // A lineup that differs only by a name's case is a change, and the first again is one too.
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        lineupOf(a.projectId, [...second, ...one("LIME-A", "#84CC16")]),
+      );
+      await foundation.enter(a.headers, a.workspaceId, lineupOf(a.projectId, first));
+      expect((await rowsOf(a.projectId)).filter((r) => r.kind === "lineup")).toHaveLength(5);
+      const again = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(again.foundation.filter((e) => e.kind === "lineup").map((e) => e.payload)).toEqual([
+        { lineup: first },
+      ]);
+    });
+
+    it("25 saved lineups leave the personality and the owner's colour in the read", async () => {
+      const a = await create("fe-lineup-many@example.com", "Flm");
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      await foundation.enter(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        node: "color",
+        kind: "own",
+        payload: { hex: "#7A22C7" },
+      });
+      // 25 rows, a fourth over the read's limit of 24 rows, all newer than the two entries above.
+      await t.admin.insert(businessFoundationEntry).values(
+        Array.from({ length: 25 }, (_, i) => ({
+          id: `many-${a.projectId}-${String(i).padStart(2, "0")}`,
+          workspaceId: a.workspaceId,
+          projectId: a.projectId,
+          node: "competitive-frame",
+          kind: "lineup",
+          payload: { lineup: one(`Rival ${i}`, "#445566") },
+          createdBy: a.user.id,
+          createdAt: new Date(Date.now() + 1000 * (i + 1)),
+        })),
+      );
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.foundation.map((e) => `${e.node}/${e.kind}`).sort()).toEqual([
+        "color/own",
+        "competitive-frame/lineup",
+        "identity-frame/given",
+      ]);
+      expect(opened.foundation.find((e) => e.kind === "lineup")?.payload).toEqual({
+        lineup: one("Rival 24", "#445566"),
+      });
+    });
+
+    it("breaks a tie in time between two lineup rows by the larger id", async () => {
+      const a = await create("fe-lineup-tie@example.com", "Flti");
+      const at = new Date(Date.now());
+      await t.admin.insert(businessFoundationEntry).values(
+        ["zzzz-lineup-tie", "aaaa-lineup-tie"].map((id) => ({
+          id,
+          workspaceId: a.workspaceId,
+          projectId: a.projectId,
+          node: "competitive-frame",
+          kind: "lineup",
+          payload: { lineup: one(id, "#445566") },
+          createdBy: a.user.id,
+          createdAt: at,
+        })),
+      );
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.foundation.map((e) => e.id)).toEqual(["zzzz-lineup-tie"]);
+    });
+
+    it("saves a lineup change in any state of the node", async () => {
+      const a = await create("fe-lineup-states@example.com", "Fls2", "none");
+      await foundation.enter(a.headers, a.workspaceId, lineupOf(a.projectId, one("A", "#111111")));
+      await foundation.enter(a.headers, a.workspaceId, lineupOf(a.projectId, one("B", "#222222")));
+      expect((await rowsOf(a.projectId)).filter((r) => r.kind === "lineup")).toHaveLength(2);
+    });
+
+    it("a changed lineup stays in its workspace", async () => {
+      const a = await create("fe-lineup-ws-a@example.com", "Flwa");
+      const b = await signIn("fe-lineup-ws-b@example.com", "Flwb");
+      const stored = one("Stand-in A", "#111111");
+      await foundation.enter(a.headers, a.workspaceId, lineupOf(a.projectId, stored));
+      const change = lineupOf(a.projectId, one("SECRET-CHANGE", "#999999"));
+      const other = await refusal(foundation.enter(b.headers, b.workspaceId, change));
+      const unknown = await refusal(
+        foundation.enter(b.headers, b.workspaceId, {
+          ...change,
+          projectId: "00000000-0000-4000-8000-000000000000",
+        }),
+      );
+      expect([other.reason, unknown.reason]).toEqual(["not-found", "not-found"]);
+      expect(unknown.message).toBe(other.message);
+      expect(JSON.stringify(other)).not.toContain("SECRET-CHANGE");
+      // The stored lineup is unchanged, and B reads it nowhere: no row of it, no entry in B's open.
+      expect((await rowsOf(a.projectId)).map((r) => r.payload)).toEqual([{ lineup: stored }]);
+      const read = await refusal(business.open(b.headers, b.workspaceId, a.projectId));
+      expect(read.reason).toBe("not-found");
+      // The equal lineup of another workspace is not-found too, never "saved".
+      const equal = await refusal(
+        foundation.enter(b.headers, b.workspaceId, lineupOf(a.projectId, stored)),
+      );
+      expect(equal.reason).toBe("not-found");
+    });
+  });
+
+  // ORV-321 tech notes sections 3.2 and 10.1, row 19: the owner's own colour, one per project.
+  describe("own colour saved in the workspace", () => {
+    const own = (projectId: string, hex: unknown = "#7A22C7") => ({
+      projectId,
+      node: "color",
+      kind: "own",
+      payload: { hex },
+    });
+
+    it("an own colour is one per project and stays in its workspace", async () => {
+      const a = await create("fe-own@example.com", "Fown");
+      const b = await signIn("fe-own-colour-b@example.com", "Fownb");
+      const code = async (run: Promise<unknown>) => {
+        const error = await run.then(
+          () => null,
+          (e: unknown) => e,
+        );
+        return (error as { cause?: { code?: string } } | null)?.cause?.code;
+      };
+
+      // No decision is made while no personality is given: the colour waits.
+      expect(
+        (await refusal(foundation.enter(a.headers, a.workspaceId, own(a.projectId)))).reason,
+      ).toBe("out-of-order");
+      expect(await rowsOf(a.projectId)).toEqual([]);
+
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      // Row 19's direct insert of a colour with no hash: the table refuses it (the hex check).
+      expect(
+        await code(
+          t.admin.insert(businessFoundationEntry).values({
+            id: "fe-own-direct",
+            workspaceId: a.workspaceId,
+            projectId: a.projectId,
+            node: "color",
+            kind: "own",
+            payload: { hex: "7A22C7" },
+            createdBy: a.user.id,
+          }),
+        ),
+      ).toBe("23514");
+
+      // The service takes the app's own check: a lower-case colour is saved upper case.
+      expect(await foundation.enter(a.headers, a.workspaceId, own(a.projectId, "#7a22c7"))).toEqual(
+        {
+          node: "color",
+          kind: "own",
+        },
+      );
+      const colours = (await rowsOf(a.projectId)).filter((r) => r.node === "color");
+      expect(colours).toHaveLength(1);
+      expect(colours[0]).toMatchObject({
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        kind: "own",
+        payload: { hex: "#7A22C7" },
+        createdBy: a.user.id,
+      });
+
+      // A second colour is out of order and the first stays; the table says the same by its unique index.
+      const second = await refusal(
+        foundation.enter(a.headers, a.workspaceId, own(a.projectId, "#112233")),
+      );
+      expect(second.reason).toBe("out-of-order");
+      expect(
+        await code(
+          t.admin.insert(businessFoundationEntry).values({
+            id: "fe-own-direct-2",
+            workspaceId: a.workspaceId,
+            projectId: a.projectId,
+            node: "color",
+            kind: "own",
+            payload: { hex: "#112233" },
+            createdBy: a.user.id,
+          }),
+        ),
+      ).toBe("23505");
+      expect(
+        (await rowsOf(a.projectId)).filter((r) => r.node === "color").map((r) => r.payload),
+      ).toEqual([{ hex: "#7A22C7" }]);
+
+      // It opens through the stored schema, beside the personality.
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.foundation.map((e) => [e.node, e.kind]).sort()).toEqual([
+        ["color", "own"],
+        ["identity-frame", "given"],
+      ]);
+
+      // A member of another workspace gets the one not-found, the same as for an unknown id.
+      const other = await refusal(foundation.enter(b.headers, b.workspaceId, own(a.projectId)));
+      const unknown = await refusal(
+        foundation.enter(b.headers, b.workspaceId, own("00000000-0000-4000-8000-000000000000")),
+      );
+      expect([other.reason, unknown.reason]).toEqual(["not-found", "not-found"]);
+      expect(unknown.message).toBe(other.message);
+      expect(
+        (await rowsOf(a.projectId)).filter((r) => r.node === "color").map((r) => r.payload),
+      ).toEqual([{ hex: "#7A22C7" }]);
+    });
+
+    it("refuses what the check refuses, writes nothing, and holds the colour out of the error", async () => {
+      const a = await create("fe-own-input@example.com", "Fowni");
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      for (const hex of ["7A22C7", "#7A22C7;background:url(SECRET)", "#7A22C7\n", 7938759, null]) {
+        const error = await refusal(
+          foundation.enter(a.headers, a.workspaceId, own(a.projectId, hex)),
+        );
+        expect(error.reason).toBe("invalid-input");
+        expect(JSON.stringify(error)).not.toContain("SECRET");
+        expect(JSON.stringify(error)).not.toContain("7A22C7");
+      }
+      expect((await rowsOf(a.projectId)).filter((r) => r.node === "color")).toEqual([]);
     });
   });
 

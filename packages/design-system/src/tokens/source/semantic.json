@@ -5,7 +5,7 @@
     "canvas": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.50}",
+        "light": "{color.neutral.50}",
         "dark": "{color.gray.900}"
       },
       "$description": "Page background"
@@ -21,26 +21,26 @@
     "raised": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.25}",
+        "light": "{color.neutral.25}",
         "dark": "{color.gray.800}"
       },
-      "$description": "A surface on a card: menus, popovers, nested panels. Dark takes the card value so a control inside keeps 3.0 against its edge"
+      "$description": "A surface on a card: menus, popovers, nested panels. Dark takes the card value, so a control's fill inside reads one step lighter"
     },
     "sunken": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.100}",
-        "dark": "{color.gray.950}"
+        "light": "{color.neutral.150}",
+        "dark": "{color.gray.750}"
       },
-      "$description": "Wells, code blocks, table headers"
+      "$description": "The nested level inside a card and the fill of every control: inputs, secondary buttons, checks, tags, tracks, wells and headers. Light is one step darker than paper, dark one step lighter than the card (ORV-322)"
     },
     "hover": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.100}",
+        "light": "{color.neutral.200}",
         "dark": "{color.gray.700}"
       },
-      "$description": "Hover ground for rows, ghost buttons, nav items"
+      "$description": "Hover ground for rows, ghost buttons, nav items: one step beyond the fill, so a hovered secondary button shows a change once its edge is gone (ORV-322)"
     },
     "selected": {
       "$type": "color",
@@ -58,10 +58,10 @@
     "disabled": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.200}",
+        "light": "{color.neutral.200}",
         "dark": "{color.gray.700}"
       },
-      "$description": "Disabled controls"
+      "$description": "A disabled ground one step beyond the fill. No recipe reads it: a disabled control keeps its rest fill, surface.sunken (ORV-322, uil-disabled-1)"
     },
     "inverse": {
       "$type": "color",
@@ -82,7 +82,7 @@
     "board": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.100}",
+        "light": "{color.neutral.100}",
         "dark": "{color.gray.950}"
       },
       "$description": "The Studio board, an infinite well the nodes sit on; Studio chrome, never inside a customer boundary (ADR 0004 item 6)"
@@ -298,15 +298,15 @@
     "control": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.500}",
-        "dark": "{color.gray.500}"
+        "light": "{color.transparent}",
+        "dark": "{color.transparent}"
       },
-      "$description": "Inputs, checkboxes, outlined buttons",
+      "$description": "The resting outline of a control: none in the Studio sets (ADR 0024); a customer palette sets it and its palette gate keeps it at 3.0",
       "$extensions": {
         "orivilo": {
           "contrast": {
             "against": "surface.card",
-            "floor": 3
+            "floor": null
           }
         }
       }
@@ -314,15 +314,15 @@
     "control-hover": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.600}",
-        "dark": "{color.gray.400}"
+        "light": "{color.neutral.300}",
+        "dark": "{color.gray.600}"
       },
-      "$description": "Hover of control edges",
+      "$description": "The light hairline: a control or card on hover, and at rest on a checkbox, a radio, an off switch track, a slider track and a drop zone",
       "$extensions": {
         "orivilo": {
           "contrast": {
             "against": "surface.card",
-            "floor": 3
+            "floor": null
           }
         }
       }
@@ -330,10 +330,10 @@
     "subtle": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.200}",
-        "dark": "{color.gray.700}"
+        "light": "{color.transparent}",
+        "dark": "{color.transparent}"
       },
-      "$description": "Dividers; card edges in dark mode only"
+      "$description": "Quiet dividers and edges: none in the Studio sets since ORV-322; a line that must stay reads the fill tone"
     },
     "strong": {
       "$type": "color",
@@ -355,17 +355,17 @@
       "$type": "color",
       "$value": {
         "light": "{color.transparent}",
-        "dark": "{color.gray.700}"
+        "dark": "{color.transparent}"
       },
-      "$description": "Card edge: none in light, subtle in dark"
+      "$description": "Card edge: none in both modes since ORV-322; a card is set off by its tonal step"
     },
     "disabled": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.200}",
-        "dark": "{color.gray.700}"
+        "light": "{color.transparent}",
+        "dark": "{color.transparent}"
       },
-      "$description": "Disabled control edges"
+      "$description": "Disabled control edges: none since ORV-322"
     },
     "error": {
       "$type": "color",
@@ -388,10 +388,10 @@
     "primary": {
       "$type": "color",
       "$value": {
-        "light": "{color.violet.600}",
-        "dark": "{color.violet.400}"
+        "light": "{color.gray.900}",
+        "dark": "{color.gray.100}"
       },
-      "$description": "One primary action per view, Orbit violet (brand case study board 06); ink is for text and focus",
+      "$description": "The one primary action per view: ink in the Studio, the brand's action in a profile (ADR 0025)",
       "$extensions": {
         "orivilo": {
           "contrast": {
@@ -404,23 +404,23 @@
     "primary-hover": {
       "$type": "color",
       "$value": {
-        "light": "{color.violet.700}",
-        "dark": "{color.violet.300}"
+        "light": "{color.gray.700}",
+        "dark": "{color.white}"
       },
-      "$description": "Hover of action.primary"
+      "$description": "Hover of action.primary, toward the ground"
     },
     "primary-press": {
       "$type": "color",
       "$value": {
-        "light": "{color.violet.900}",
-        "dark": "{color.violet.500}"
+        "light": "{color.gray.950}",
+        "dark": "{color.gray.200}"
       },
-      "$description": "Pressed of action.primary"
+      "$description": "Pressed of action.primary, away from hover"
     },
     "primary-disabled": {
       "$type": "color",
       "$value": {
-        "light": "{color.gray.300}",
+        "light": "{color.neutral.300}",
         "dark": "{color.gray.700}"
       },
       "$description": "Disabled primary"
@@ -540,7 +540,7 @@
         "light": "{color.violet.600}",
         "dark": "{color.violet.400}"
       },
-      "$description": "The profile's brand colour on a focused control: its own 1 px border turns to it, or a 1 px line on its edge where it has none; the primitive of action.primary in every set (ORV-192 row 9)",
+      "$description": "The profile's brand colour on a focused control: its own 1 px border turns to it, or a 1 px line on its edge where it has none; under neutral the primitive of brand.signature, under every profile the primitive of its action.primary (ADR 0025)",
       "$extensions": {
         "orivilo": {
           "contrast": {
@@ -564,7 +564,7 @@
         "light": "{color.violet.600}",
         "dark": "{color.violet.400}"
       },
-      "$description": "The signature colour: the mark dot above 24 px, a bead, one highlight plane; never text and never an action; shares violet with action.primary only in the base set (neutral) and in orivilo, the brand profile that copies its values (ORV-118, ORV-52)",
+      "$description": "The signature colour: the mark dot above 24 px, a bead, one highlight plane; never text and never an action; violet in the base set, equal to action.primary only in orivilo, the brand profile that restates the violet action (ORV-118, ORV-52, ADR 0025)",
       "$extensions": {
         "orivilo": {
           "scope": "identity"
@@ -747,14 +747,14 @@
     "media": {
       "radius": {
         "$type": "dimension",
-        "$value": "{radius.12}",
+        "$value": "{radius.16}",
         "$description": "Images, previews inside a container"
       }
     },
     "container": {
       "radius": {
         "$type": "dimension",
-        "$value": "{radius.16}",
+        "$value": "{radius.24}",
         "$description": "Cards, panels, bento tiles"
       }
     },
@@ -1104,7 +1104,7 @@
           "fontFamily": "{font.family.inter-sarabun}",
           "fontSize": "{font.size.40}",
           "lineHeight": "{font.line-height.1}",
-          "fontWeight": "{font.weight.500}",
+          "fontWeight": "{font.weight.400}",
           "letterSpacing": "{font.letter-spacing.tight}"
         }
       },
@@ -1114,7 +1114,7 @@
           "fontFamily": "{font.family.inter-sarabun}",
           "fontSize": "{font.size.32}",
           "lineHeight": "{font.line-height.1}",
-          "fontWeight": "{font.weight.500}",
+          "fontWeight": "{font.weight.400}",
           "letterSpacing": "{font.letter-spacing.tight}"
         }
       }

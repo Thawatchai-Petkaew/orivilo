@@ -22,7 +22,7 @@ import {
 import { foundationProject } from "./business-fixtures";
 import { en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
 import { nodeTitle } from "./business-text";
-import { decided, gated } from "./expression-fixtures";
+import { decided, gated, ownCaution, ownColour, STAND_IN } from "./expression-fixtures";
 import {
   afterEntry,
   afterEntryOn,
@@ -808,6 +808,9 @@ const noAiProjects = (locale: Lang): BusinessView[] => {
     // checks list: the projects that show the blocks set apart in `noAiPlay`, with their numbers.
     decided(locale),
     gated(locale),
+    // ORV-321: the owner's colour block, with its checks and its Thai culture cautions.
+    ownColour(locale),
+    ownCaution(locale),
   ];
 };
 
@@ -837,9 +840,9 @@ const CLAIMS = {
   en: /verified|tested|screened|registered/iu,
 } as const;
 
-/** The Colour view's blocks that carry numbers and hexes by design (ORV-320). */
+/** The Colour view's blocks that carry numbers and hexes by design (ORV-320; the owner's colour, ORV-321). */
 const APART =
-  "[data-checks], [data-roles], [data-signature-lead], [data-roles-open], [data-lineup]";
+  "[data-checks], [data-roles], [data-signature-lead], [data-roles-open], [data-lineup], [data-own]";
 
 async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   const projects = canvasElement.querySelectorAll<HTMLElement>("[data-project]");
@@ -848,8 +851,13 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   for (const trigger of canvasElement.querySelectorAll<HTMLElement>("[data-roles] button")) {
     await userEvent.click(trigger);
   }
-  for (const project of projects) {
-    await expect(project.querySelectorAll("[data-node]")).toHaveLength(7);
+  const changeProjects = [...canvasElement.querySelectorAll<HTMLElement>("[data-change-project]")];
+  await expect(changeProjects).toHaveLength(2);
+  for (const project of [...projects, ...changeProjects]) {
+    const editing = project.querySelector("[data-editor]") !== null;
+    await expect(project.querySelectorAll("[data-node]")).toHaveLength(
+      project.matches("[data-project]") ? 7 : 1,
+    );
     await expect(project.querySelectorAll("[data-ai-line]")).toHaveLength(0);
     // ORV-298 PR 3: the Logo type length line holds the name's length and its bound, two numbers
     // that are not scale points; the brand expression story `ExpressionNoAi` reads that line.
@@ -858,7 +866,13 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     // check below and read here for the AI labels and the claims, so setting a block apart never
     // hides an AI claim; the brand expression story `ExpressionNoAi` reads their numbers.
     const clone = project.cloneNode(true) as HTMLElement;
-    for (const line of clone.querySelectorAll(`[data-name-length], ${APART}`)) line.remove();
+    // The open change editor labels its rows "Brand 1" and so on: a number the catalog gives each
+    // row, not a figure the view states, so the labels are set apart from the digit check.
+    for (const line of clone.querySelectorAll(
+      `[data-name-length], ${APART}${editing ? ", [data-row-head]" : ""}`,
+    )) {
+      line.remove();
+    }
     const cut = (text: string) => {
       let kept = text;
       for (const line of [
@@ -882,10 +896,39 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     await expect(said).not.toMatch(/[0-9\u0E50-\u0E59]/u);
     await expect(said).not.toMatch(CLAIMS[locale]);
   }
+  // The change control and the open change editor are on screen and read above (row 46).
+  await expect(changeProjects[0]?.querySelectorAll('[data-choice="change"]')).toHaveLength(1);
+  await expect(changeProjects[1]?.querySelectorAll("[data-editor]")).toHaveLength(1);
+  await expect(changeProjects[1]?.querySelectorAll("[data-editor] [style]")).toHaveLength(0);
   // Each set-apart block is on screen in some project, so the selector stays guarded.
   for (const block of APART.split(", ")) {
     await expect(canvasElement.querySelector(block), `${block} is shown`).not.toBeNull();
   }
+}
+
+/**
+ * ORV-321 row 46: the Colour view with its controls, as a person who may change the lineup sees it:
+ * once with the change control (the editor closed), once with the change editor open on the stored
+ * brands. Nothing is saved; the stub's save does nothing.
+ */
+function ChangeFrame({ locale, open }: { locale: Lang; open: boolean }) {
+  const node = decided(locale).foundation.find((n) => n.id === "color") as FoundationNode;
+  const [editor, setEditor] = useState<FoundationEditor>(
+    open
+      ? {
+          node: "color",
+          part: "lineup",
+          rows: STAND_IN.map(({ name, hex }, key) => ({ key, name, hex })),
+        }
+      : null,
+  );
+  return (
+    <FoundationNodeView
+      node={node}
+      heading
+      controls={{ pending: null, onEnter: () => {}, editor, onEditor: setEditor }}
+    />
+  );
 }
 
 const noAiHosts = (locale: Lang) => (
@@ -897,6 +940,12 @@ const noAiHosts = (locale: Lang) => (
         ))}
       </div>
     ))}
+    <div data-change-project="control">
+      <ChangeFrame locale={locale} open={false} />
+    </div>
+    <div data-change-project="editor">
+      <ChangeFrame locale={locale} open />
+    </div>
   </>
 );
 

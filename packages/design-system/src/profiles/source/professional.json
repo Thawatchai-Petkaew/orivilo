@@ -237,22 +237,10 @@
       }
     },
     "border": {
-      "control": {
-        "$value": {
-          "light": "{color.slate.500}",
-          "dark": "{color.slate.500}"
-        }
-      },
       "control-hover": {
         "$value": {
-          "light": "{color.slate.600}",
-          "dark": "{color.slate.400}"
-        }
-      },
-      "subtle": {
-        "$value": {
-          "light": "{color.slate.200}",
-          "dark": "{color.slate.700}"
+          "light": "{color.slate.300}",
+          "dark": "{color.slate.600}"
         }
       },
       "strong": {
@@ -262,12 +250,6 @@
         }
       },
       "card": {
-        "$value": {
-          "light": "{color.slate.200}",
-          "dark": "{color.slate.700}"
-        }
-      },
-      "disabled": {
         "$value": {
           "light": "{color.slate.200}",
           "dark": "{color.slate.700}"

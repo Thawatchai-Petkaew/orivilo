@@ -2,11 +2,16 @@
 
 import {
   checkLineupRows,
+  checkOwnHex,
+  type CultureFlag,
   type FoundationNode,
   type LineupRowProblem,
+  type OwnColour,
+  sameLineup,
 } from "@orivilo/intent-engine";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import {
+  Alert,
   Badge,
   Button,
   Collapsible,
@@ -25,12 +30,14 @@ import {
   checkLines,
   colorReason,
   crowdedLine,
+  cultureLine,
   decisionRule,
   familyWord,
   FIELD_NOTE,
   foundationFieldLabel,
   hexFill,
   neutralWord,
+  ownCheckLines,
   paletteGroupLabel,
   phraseParts,
   rolePathsOf,
@@ -66,7 +73,15 @@ type Roles = ColorNode["roles"];
 type Mode = "light" | "dark";
 const MODES = ["light", "dark"] as const;
 type RowField = "name" | "hex";
-type Focus = { on: "opener" } | { on: "field"; row: number; field: RowField } | { on: "region" };
+type Focus =
+  | { on: "opener" }
+  // The change control (`lineup-change-1`): Cancel returns focus to it and scrolls it to the middle.
+  | { on: "change" }
+  | { on: "field"; row: number; field: RowField }
+  | { on: "region" }
+  // The owner's colour (`own-colour-1`): its opener, and its hex field once the editor is open.
+  | { on: "giveOwn" }
+  | { on: "ownInput" };
 
 /** The most brands a lineup holds (`lineupSchema`); the editor offers no row past it. */
 const LINEUP_ROWS_MAX = 20;
@@ -100,10 +115,14 @@ export function ColorView({
   const ids = useId();
   const fields = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
+  const changeBox = useRef<HTMLDivElement>(null);
   const editorBox = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState<LineupRowProblem | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [hadLineup, setHadLineup] = useState(node.lineup !== null);
+  const [hadOwn, setHadOwn] = useState(node.own !== null);
+  // The owner's colour field shows `business.color.hexInvalid` after a save the view refused.
+  const [ownProblem, setOwnProblem] = useState(false);
 
   // The lineup landed: focus goes to the view's scroll region, scrolled to its top, so the new
   // state line (a polite status) is read first. No heading takes focus (design 4.4).
@@ -112,14 +131,50 @@ export function ColorView({
     setFocus({ on: "region" });
   }
 
+  // The own colour landed: focus goes to the scroll region too, where the new block reads on.
+  if (node.own !== null && !hadOwn) {
+    setHadOwn(true);
+    setFocus({ on: "region" });
+  }
+
   const asked = controls !== undefined && node.controls.includes("give");
-  const editorOpen = controls?.editor?.node === "color";
-  const editor = controls?.editor?.node === "color" && asked ? controls.editor : null;
+  // `lineup-change-1`: with a lineup stored the control is `change` and it opens the same editor,
+  // filled with the stored entries. The editor is a change editor exactly when a lineup is stored.
+  const askedChange = controls !== undefined && node.controls.includes("change");
+  const changing = node.lineup !== null;
+  const askedOwn = controls !== undefined && node.controls.includes("giveOwn");
+  const open = controls?.editor ?? null;
+  const lineupOpen = open?.node === "color" && open.part === "lineup" ? open : null;
+  const ownOpen = open?.node === "color" && open.part === "own" ? open : null;
+  const editor = asked || askedChange ? lineupOpen : null;
+  const ownEditor = askedOwn ? ownOpen : null;
   const onEditor = controls?.onEditor;
-  // A saved lineup has no editor left to keep.
+  // A saved own colour has no editor left to keep, and nor has a lineup whose control went.
   useEffect(() => {
-    if (!node.controls.includes("give") && editorOpen) onEditor?.(null);
-  }, [node.controls, editorOpen, onEditor]);
+    if (
+      !node.controls.includes("give") &&
+      !node.controls.includes("change") &&
+      lineupOpen !== null
+    ) {
+      onEditor?.(null);
+    }
+  }, [node.controls, lineupOpen, onEditor]);
+  // A lineup saved while its editor is open (a first give, or a change) is the lineup the view is
+  // now built from: the editor closes and focus goes to the scroll region's top (design D6). A save
+  // equal to the stored one closes in the view, so it never reaches here.
+  const lineupKey = JSON.stringify(node.lineup);
+  const seenLineup = useRef(lineupKey);
+  useEffect(() => {
+    if (seenLineup.current === lineupKey) return;
+    seenLineup.current = lineupKey;
+    if (lineupOpen !== null) {
+      onEditor?.(null);
+      setFocus({ on: "region" });
+    }
+  }, [lineupKey, lineupOpen, onEditor]);
+  useEffect(() => {
+    if (!node.controls.includes("giveOwn") && ownOpen !== null) onEditor?.(null);
+  }, [node.controls, ownOpen, onEditor]);
 
   useEffect(() => {
     if (focus === null) return;
@@ -129,8 +184,23 @@ export function ColorView({
       if (region) region.scrollTop = 0;
       return;
     }
+    if (focus.on === "change") {
+      const control = changeBox.current?.querySelector<HTMLElement>('[data-choice="change"]');
+      control?.focus({ preventScroll: true });
+      // The thin line or the list's last brands above the control are seen with it (design D6).
+      control?.scrollIntoView({ block: "center" });
+      return;
+    }
     if (focus.on === "opener") {
       row.current?.querySelector<HTMLElement>('[data-choice="give"]')?.focus();
+      return;
+    }
+    if (focus.on === "giveOwn") {
+      fields.current?.querySelector<HTMLElement>('[data-choice="giveOwn"]')?.focus();
+      return;
+    }
+    if (focus.on === "ownInput") {
+      fields.current?.querySelector<HTMLElement>("[data-own-editor] input")?.focus();
       return;
     }
     const item = editorBox.current
@@ -147,20 +217,52 @@ export function ColorView({
 
   const openEditor = () => {
     setProblem(null);
-    controls?.onEditor({ node: "color", rows: [{ key: 0, name: "", hex: "" }] });
+    controls?.onEditor({
+      node: "color",
+      part: "lineup",
+      // A change opens on the stored brands in the stored order; a first give on one empty row.
+      rows:
+        node.lineup === null
+          ? [{ key: 0, name: "", hex: "" }]
+          : node.lineup.map(({ name, hex }, key) => ({ key, name, hex })),
+    });
     setFocus({ on: "field", row: 0, field: "name" });
   };
   const cancel = () => {
     setProblem(null);
     controls?.onEditor(null);
     controls?.onDismiss?.();
-    setFocus({ on: "opener" });
+    setFocus({ on: changing ? "change" : "opener" });
+  };
+
+  const openOwn = () => {
+    setOwnProblem(false);
+    controls?.onEditor({ node: "color", part: "own", hex: "" });
+    setFocus({ on: "ownInput" });
+  };
+  const cancelOwn = () => {
+    setOwnProblem(false);
+    controls?.onEditor(null);
+    controls?.onDismiss?.();
+    setFocus({ on: "giveOwn" });
+  };
+  const saveOwn = () => {
+    if (ownEditor === null || controls === undefined) return;
+    // The view's own check first (design B3): a wrong form shows its line and makes no call.
+    const checked = checkOwnHex(ownEditor.hex, NO_PROJECT);
+    if (!checked.ok) {
+      setOwnProblem(true);
+      setFocus({ on: "ownInput" });
+      return;
+    }
+    controls.onEnter(checked.request);
   };
 
   if (editor !== null && controls !== undefined) {
     const { rows } = editor;
     const rowLabel = (index: number) => fill(m.business.color.row, { n: index + 1 });
-    const setRows = (next: typeof rows) => controls.onEditor({ node: "color", rows: next });
+    const setRows = (next: typeof rows) =>
+      controls.onEditor({ node: "color", part: "lineup", rows: next });
     const add = () => {
       setRows([...rows, { key: Math.max(...rows.map((r) => r.key)) + 1, name: "", hex: "" }]);
       setFocus({ on: "field", row: rows.length, field: "name" });
@@ -192,6 +294,11 @@ export function ColorView({
         }
         return;
       }
+      // A change equal to the stored lineup writes nothing: the editor closes as Cancel does.
+      if (changing && sameLineup(checked.request.payload.lineup, node.lineup)) {
+        cancel();
+        return;
+      }
       controls.onEnter(checked.request);
     };
     const lineFor = (index: number, field: RowField): string | undefined => {
@@ -215,6 +322,7 @@ export function ColorView({
     };
     const question = `${ids}-question`;
     const rule = `${ids}-rule`;
+    const note = `${ids}-note`;
     return (
       <div
         ref={editorBox}
@@ -222,7 +330,7 @@ export function ColorView({
         data-editor="lineup"
         role="group"
         aria-labelledby={question}
-        aria-describedby={rule}
+        aria-describedby={changing ? `${rule} ${note}` : rule}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <p id={question} className="text-label-md">
@@ -231,6 +339,12 @@ export function ColorView({
           <p id={rule} className={FIELD_NOTE}>
             {m.business.color.crowdRule}
           </p>
+          {changing ? (
+            // `lineup-change-1`: what the change does to the rules and to the earlier list.
+            <p id={note} data-change-note className={`${FIELD_NOTE} text-pretty`}>
+              <Phrases text={m.business.color.lineupChange.note} />
+            </p>
+          ) : null}
         </div>
         <ol className="flex min-w-0 flex-col gap-6" data-rows>
           {rows.map((row, index) => {
@@ -311,7 +425,7 @@ export function ColorView({
               loadingLabel={m.business.positioning.saving}
               onClick={save}
             >
-              {m.business.color.save}
+              {changing ? m.business.color.lineupChange.save : m.business.color.save}
             </Button>
             <Button variant="secondary" data-choice="cancel" aria-disabled={inert} onClick={cancel}>
               {m.business.positioning.cancel}
@@ -337,6 +451,76 @@ export function ColorView({
   const neutral = points === null ? null : (decisions?.neutral ?? null);
   const canvas = points === null ? null : (decisions?.canvas ?? null);
   const openLine = signatureOpenLine(m, node.signatureOpen);
+  const bothCrowded = node.signatureOpen?.why === "bothCrowded";
+
+  // The owner's colour (design B1, B3): stored, its block; not stored, the control that gives it
+  // (the next step in the both-crowded state, so primary there and secondary elsewhere), or its
+  // field once opened. Both sit in the signature field, under the rules' whole answer.
+  const ownPart =
+    node.own !== null ? (
+      <OwnBlock own={node.own} />
+    ) : controls === undefined || !askedOwn ? null : ownEditor !== null ? (
+      <div data-own-editor className="flex min-w-0 flex-col gap-3 pt-3">
+        <Field label={colour.own.field} error={ownProblem ? colour.hexInvalid : undefined}>
+          <Input
+            size="md"
+            value={ownEditor.hex}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => {
+              setOwnProblem(false);
+              controls.onEditor({ node: "color", part: "own", hex: event.target.value });
+            }}
+          />
+        </Field>
+        <div className="flex min-w-0 flex-col">
+          <div className="flex flex-wrap items-center gap-2" data-own-row>
+            <Button
+              variant="primary"
+              data-choice="saveOwn"
+              loading={busy}
+              loadingLabel={m.business.positioning.saving}
+              onClick={saveOwn}
+            >
+              {colour.own.save}
+            </Button>
+            <Button
+              variant="secondary"
+              data-choice="cancelOwn"
+              aria-disabled={inert}
+              onClick={cancelOwn}
+            >
+              {m.business.positioning.cancel}
+            </Button>
+          </div>
+          <FailureRegion line={controls.failure} />
+        </div>
+      </div>
+    ) : (
+      <div className="flex flex-wrap items-center gap-2 pt-2" data-own-row>
+        <Button
+          variant={bothCrowded ? "primary" : "secondary"}
+          data-choice="giveOwn"
+          aria-disabled={inert}
+          onClick={openOwn}
+        >
+          {colour.own.give}
+        </Button>
+      </div>
+    );
+
+  // The change control (design D3): secondary, never the step a state offers; it opens an editor, so no icon.
+  const changeControl = (
+    <Button
+      variant="secondary"
+      size="md"
+      data-choice="change"
+      aria-disabled={inert}
+      onClick={openEditor}
+    >
+      {colour.lineupChange.open}
+    </Button>
+  );
 
   const groups = signatureGroups(roles);
   const strips = (key: "neutral" | "canvas") => {
@@ -356,6 +540,12 @@ export function ColorView({
           />
         </p>
       )}
+      {node.lineupThin === null || !askedChange ? null : (
+        // Design D2 (a): the warning leads to its remedy, 12 px under it (the frame's gap less -mt-3).
+        <div ref={changeBox} className="-mt-3 flex flex-wrap items-center gap-2" data-change="thin">
+          {changeControl}
+        </div>
+      )}
       <div ref={fields} className="flex flex-col gap-6" data-fields>
         {gated ? (
           <div data-gate>
@@ -374,12 +564,27 @@ export function ColorView({
             sample={
               roles["brand.signature"] === undefined ? undefined : <SignatureLead roles={roles} />
             }
-            after={groups.length === 0 ? undefined : <SignatureSet roles={roles} groups={groups} />}
-          />
+            after={
+              <>
+                {groups.length === 0 ? null : <SignatureSet roles={roles} groups={groups} />}
+                {ownPart}
+              </>
+            }
+          >
+            {/* color-culture-1 on the rules' signature, after the reasons (design B5); none today. */}
+            <Cautions flags={node.signatureCulture} />
+          </DecisionLine>
         ) : (
           <div className="flex min-w-0 flex-col gap-1" data-field="signature">
             {heading("signature")}
             {openLine === null ? empty : <p className={FIELD_NOTE}>{openLine}</p>}
+            {bothCrowded && node.own === null ? (
+              // `crowded-path-1`: the next step is the control that gives an own colour, so it goes
+              // once one is stored (designer's sign-off of PR 264, S2).
+              <p className={`${FIELD_NOTE} text-pretty`} data-both-crowded-next>
+                <Phrases text={colour.bothCrowdedNext} />
+              </p>
+            ) : null}
             {node.signatureOpen?.why === "waitsForLineup" && hasRoles ? (
               <p className={`${FIELD_NOTE} text-pretty`} data-roles-open>
                 <Phrases
@@ -389,6 +594,7 @@ export function ColorView({
                 />
               </p>
             ) : null}
+            {ownPart}
           </div>
         )}
         {neutral !== null ? (
@@ -455,6 +661,16 @@ export function ColorView({
                 ))}
               </dl>
               <p className={FIELD_NOTE}>{m.business.color.givenByYou}</p>
+              {askedChange && node.lineupThin === null ? (
+                // Design D2 (b): at the end of the list it changes.
+                <div
+                  ref={changeBox}
+                  className="flex flex-wrap items-center gap-2 pt-2"
+                  data-change="lineup"
+                >
+                  {changeControl}
+                </div>
+              ) : null}
             </>
           )}
         </div>
@@ -473,7 +689,7 @@ export function ColorView({
               {m.business.color.give}
             </Button>
           </div>
-          <FailureRegion line={controls.failure} />
+          <FailureRegion line={ownEditor === null ? controls.failure : undefined} />
         </div>
       ) : null}
     </>
@@ -506,12 +722,13 @@ function Phrases({ text }: { text: string }) {
 const PANEL = "flex min-w-0 flex-col rounded-container border border-border-subtle p-1";
 
 /**
- * One swatch (design A6, A17): the value as an inline `backgroundColor` when it is a hex of the
- * engine's own form, with the `border.control` edge so it reads as a shape on either ground. Any
+ * One swatch (design A6, A17, B2): the value as an inline `backgroundColor` when it is a hex of the
+ * engine's own form, which holds for the owner's colour too (`own`, the lead tile's size), through
+ * `hexFill` whatever the node holds; with the `border.control` edge so it reads as a shape on either ground. Any
  * other value is an empty dashed frame, and its text sits beside it.
  */
-function Swatch({ value, size }: { value: string; size: "role" | "lead" }) {
-  const box = size === "lead" ? "h-16 w-full" : "h-6 w-10 shrink-0";
+function Swatch({ value, size }: { value: string; size: "role" | "lead" | "own" }) {
+  const box = size === "role" ? "h-6 w-10 shrink-0" : "h-16 w-full";
   const fillOf = hexFill(value);
   return fillOf === null ? (
     <span
@@ -673,42 +890,72 @@ function ChecksPanel({ checks }: { checks: ColorNode["checks"] }) {
         )}
         <CollapsibleContent className="pb-2">
           <ol data-check-list className="m-0 flex list-none flex-col p-0">
-            {checks.map((check, index) => {
-              const lines = checkLines(m, locale, check);
-              return (
-                <li
-                  key={check.id}
-                  data-check={check.id}
-                  className={`flex min-w-0 flex-col gap-1 ${
-                    index === 0 ? "pt-1 pb-3" : "border-t border-border-subtle py-3"
-                  }`}
-                >
-                  <p data-check-name className="m-0 text-body-sm text-pretty text-text-primary">
-                    <Phrases text={lines.name} />
-                  </p>
-                  {lines.result === "fail" ? (
-                    <span className="self-start">
-                      <Badge variant="danger" size="sm">
-                        {c.fail}
-                      </Badge>
-                    </span>
-                  ) : (
-                    <p className="m-0 text-body-sm text-text-secondary">
-                      {lines.result === "not-run" ? lines.notRun : c.pass}
-                    </p>
-                  )}
-                  {lines.failures.map((line, i) => (
-                    <p key={i} className="m-0 text-body-sm text-text-secondary">
-                      {line}
-                    </p>
-                  ))}
-                </li>
-              );
-            })}
+            {checks.map((check, index) => (
+              <CheckItem
+                key={check.id}
+                id={check.id}
+                index={index}
+                lines={checkLines(m, locale, check)}
+              />
+            ))}
           </ol>
         </CollapsibleContent>
       </Collapsible>
     </div>
+  );
+}
+
+/**
+ * One check of a list (design A10, B2): its name, its result and each failure line, in that order.
+ * Shared by the palette's checks and the owner's colour, so a check has one shape in both. Only an
+ * exception gets a badge; a check that did not run says why in its secondary note.
+ */
+function CheckItem({
+  id,
+  index,
+  lines,
+  mode,
+}: {
+  id: string;
+  index: number;
+  lines: {
+    name: string;
+    result: "pass" | "fail" | "not-run";
+    notRun: string | null;
+    failures: string[];
+  };
+  mode?: Mode | undefined;
+}) {
+  const m = useMessages();
+  const c = m.business.color.checks;
+  return (
+    <li
+      data-check={id}
+      {...(mode === undefined ? {} : { "data-page-mode": mode })}
+      className={`flex min-w-0 flex-col gap-1 ${
+        index === 0 ? "pt-1 pb-3" : "border-t border-border-subtle py-3"
+      }`}
+    >
+      <p data-check-name className="m-0 text-body-sm text-pretty text-text-primary">
+        <Phrases text={lines.name} />
+      </p>
+      {lines.result === "fail" ? (
+        <span className="self-start">
+          <Badge variant="danger" size="sm">
+            {c.fail}
+          </Badge>
+        </span>
+      ) : (
+        <p className="m-0 text-body-sm text-text-secondary">
+          {lines.result === "not-run" ? lines.notRun : c.pass}
+        </p>
+      )}
+      {lines.failures.map((line, i) => (
+        <p key={i} className="m-0 text-body-sm text-text-secondary">
+          {line}
+        </p>
+      ))}
+    </li>
   );
 }
 
@@ -792,6 +1039,81 @@ function RolesPanel({ roles }: { roles: Roles }) {
           </div>
         </CollapsibleContent>
       </Collapsible>
+    </div>
+  );
+}
+
+// ----- the owner's colour and the Thai culture caution (ORV-321, design B1 to B6) -----
+
+/**
+ * The Thai culture cautions of one colour (`color-culture-1`, design B5): one warning Alert per flag,
+ * in the engine's order, its title the flag's line and its description the source, each through
+ * `Phrases` so a Thai line breaks between phrases, never inside the word of respect for the
+ * monarchy and never between a year and its noun (design B7). A caution to weigh: nothing is
+ * disabled or hidden because of it, so the colour and its checks stay.
+ */
+function Cautions({ flags }: { flags: readonly CultureFlag[] }) {
+  const m = useMessages();
+  if (flags.length === 0) return null;
+  return (
+    <div data-culture className="flex flex-col gap-2 pt-2">
+      {flags.map((flag) => (
+        <Alert
+          key={flag}
+          variant="warning"
+          live="off"
+          className="text-pretty"
+          title={<Phrases text={cultureLine(m, flag)} />}
+          description={<Phrases text={m.business.color.culture.source} />}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The owner's colour (`own-colour-1`, design B1, B2): under a divider in the signature field, so the
+ * rules' answer above stays as it is. The person's own choice, said so first, then its colour as a
+ * data swatch beside its hex as text (`colour-swatch-1`, `hexFill` the second guard), its family, the
+ * cautions, that no palette is built from it, and its four checks (five lines: the page check runs
+ * once per mode). A failed check shows its badge and keeps the colour.
+ */
+function OwnBlock({ own }: { own: OwnColour }) {
+  const m = useMessages();
+  const locale = useLocale();
+  const colour = m.business.color;
+  return (
+    <div data-own className="mt-4 flex min-w-0 flex-col gap-1 border-t border-border-subtle pt-4">
+      <p className="m-0 text-label-md text-pretty text-text-primary">
+        <Phrases text={colour.own.label} />
+      </p>
+      <div className="@container min-w-0 py-1">
+        <div
+          data-own-sample
+          className="grid min-w-0 grid-cols-2 items-center gap-x-3 @[30rem]:grid-cols-[10rem_minmax(0,1fr)]"
+        >
+          <Swatch value={own.hex} size="own" />
+          <p data-own-hex className="m-0 font-mono text-code-md tabular-nums text-text-primary">
+            {own.hex}
+          </p>
+        </div>
+      </div>
+      <p className={FIELD_NOTE}>{fill(colour.own.family, { family: familyWord(m, own.family) })}</p>
+      <Cautions flags={own.culture} />
+      <p className={`${FIELD_NOTE} pt-2 text-pretty`}>
+        <Phrases text={colour.own.noPalette} />
+      </p>
+      <ol data-check-list className="m-0 flex list-none flex-col p-0">
+        {own.checks.map((check, index) => (
+          <CheckItem
+            key={check.id === "page" ? `page-${check.mode}` : check.id}
+            id={check.id}
+            index={index}
+            lines={ownCheckLines(m, locale, check)}
+            mode={check.id === "page" ? check.mode : undefined}
+          />
+        ))}
+      </ol>
     </div>
   );
 }

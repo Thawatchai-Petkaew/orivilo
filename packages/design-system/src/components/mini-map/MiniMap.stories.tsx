@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { MINIMAP_FROM } from "../canvas-board/CanvasBoard";
 import { BIG_BOARD, BOARD, BOARD_NODES, GROUPED_BOARD } from "../canvas-board/fixtures";
 import { MatrixBoard, Stateful } from "../canvas-board/story-shell";
+import { resolvedColor } from "../../testing/visual-asserts";
 import { Matrix } from "../matrix";
 
 const meta = {
@@ -40,7 +41,12 @@ export const Shown: Story = {
       ),
     );
     await expect(mini.querySelector(".react-flow__minimap-mask")).not.toBeNull();
-    await expect(getComputedStyle(mini).borderColor).not.toBe("rgba(0, 0, 0, 0)");
+    // Its edge is `border.subtle`, transparent since ORV-322: the map is found by its ground, the
+    // fill tone, which is not the board's.
+    const ground = getComputedStyle(mini).backgroundColor;
+    await expect(ground).toBe(resolvedColor(mini, "--ds-surface-sunken"));
+    await expect(ground).not.toBe("rgba(0, 0, 0, 0)");
+    await expect(ground).not.toBe(getComputedStyle(region).backgroundColor);
   },
 };
 

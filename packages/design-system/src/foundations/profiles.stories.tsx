@@ -126,7 +126,7 @@ function OwnPrimitives({ profile }: { profile: Profile }) {
                     <div
                       role="img"
                       aria-label={`${path} ${hex}`}
-                      className="h-10 rounded-check border border-border-subtle"
+                      className="h-10 rounded-check border border-border-control-hover"
                       style={{ background: hex }}
                     />
                     <div className="mt-1 flex justify-between">

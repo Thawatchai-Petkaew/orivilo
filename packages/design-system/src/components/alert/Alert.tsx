@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useMessages } from "../../i18n/LocaleProvider";
 import { Button } from "../button/Button";
 import { cx } from "../cx";
@@ -19,10 +19,17 @@ type AlertKind =
   | { variant: "danger"; live?: "alert" | "off" | undefined };
 
 export type AlertProps = AlertKind & {
-  /** What happened. */
-  title: string;
-  /** The fix for `danger` and `warning`; what the person can do next for `success` and `info`. */
-  description: string;
+  /**
+   * What happened. A string, or one element of phrasing content that renders that text, such as a
+   * caller's phrase spans; never a block, a link or a control.
+   */
+  title: string | ReactElement;
+  /**
+   * The fix for `danger` and `warning`; what the person can do next for `success` and `info`. A
+   * string, or one element of phrasing content that renders that text, such as a caller's phrase
+   * spans; never a block, a link or a control.
+   */
+  description: string | ReactElement;
   /** The caller's own `<Button size="sm" variant="secondary">`, one at most. */
   action?: ReactNode | undefined;
   /** When given, a close button shows. The caller unmounts the Alert and moves focus on. */

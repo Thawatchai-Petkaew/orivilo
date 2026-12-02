@@ -22,9 +22,16 @@ import { STAND_IN_LINEUP } from "../color-fixtures";
 import { COLOR_KNOWLEDGE_IDS } from "../color-knowledge";
 import { PALETTE_CHECK_IDS, PALETTE_ROLES } from "../color-palette";
 import type { Lineup } from "../color-audit";
-import { colorOf, typographyOf } from "./expression";
+import { colorOf, expressionOf, typographyOf } from "./expression";
 import { expressionLines, foundationLines, toBusinessView, type SavedBusiness } from "./view";
 import type { PositioningDraft, StoredChoice, StoredDraft } from "./positioning";
+
+// ORV-321: every test sees the real expression rules through the wrapper; the one test of the
+// signature's cautions patches the outcome, as no state the rules reach carries a caution.
+vi.mock("./expression", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./expression")>();
+  return { ...actual, expressionOf: vi.fn(actual.expressionOf) };
+});
 
 // ORV-281 tech notes section 13, T8 and T37; spec rows 14 and 15 (the data half), 19, 27 and 33 (the data half).
 // ORV-285 tech notes section 12, T3, T4, T27 and T28; ORV-292 spec rows 17, 18, 21 and 24 (the data half).
@@ -1043,13 +1050,14 @@ describe("foundation in the view", () => {
       expect(node.points).toEqual({ expressive: 4, warm: 4, premium: 4 });
       expect(node.lineup).toBeNull();
       expect(node.crowded).toBeNull();
-      expect(node.controls).toEqual(["give"]);
+      // A partly state with a decision made: the lineup can be given and an own colour kept.
+      expect(node.controls).toEqual(["give", "giveOwn"]);
       expect(node.restsOn).toEqual([]);
       expect(node.unchecked).toEqual([]);
       expect(node.waitingFor).toEqual([]);
     });
 
-    it("decides the signature with its rule once a lineup is stored, and offers no control", () => {
+    it("decides the signature with its rule once a lineup is stored, and offers the own colour only", () => {
       const node = colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP()])));
       expect(node.state).toBe("derived");
       expect(node.decisions?.signature).toEqual({
@@ -1061,7 +1069,7 @@ describe("foundation in the view", () => {
       expect(node.signatureOpen).toBeNull();
       expect(node.lineup).toEqual(STAND_IN_LINEUP);
       expect(node.crowded).toEqual(["ink", "orange", "violet"]);
-      expect(node.controls).toEqual([]);
+      expect(node.controls).toEqual(["change", "giveOwn"]);
     });
 
     it("a crowded lime gives the fallback with lime as the preferred family", () => {
@@ -1086,7 +1094,8 @@ describe("foundation in the view", () => {
       expect(node.decisions?.signature).toBeNull();
       expect(node.signatureOpen).toEqual({ why: "bothCrowded", first: "lime", second: "cyan" });
       expect(node.decisions?.neutral?.value).toBe("warm");
-      expect(node.controls).toEqual([]);
+      // crowded-path-1: the next step is the own colour, never a crowded candidate; the lineup can be changed.
+      expect(node.controls).toEqual(["change", "giveOwn"]);
     });
 
     it("waits for the personality, or asks for it once skipped", () => {
@@ -1121,7 +1130,8 @@ describe("foundation in the view", () => {
       expect(node.lineup).toEqual(STAND_IN_LINEUP);
       expect(node.crowded).toEqual(["ink", "orange", "violet"]);
       expect(node.decisions).toBeNull();
-      expect(node.controls).toEqual([]);
+      // A stored lineup can be changed in a waiting state too (`lineup-change-1`).
+      expect(node.controls).toEqual(["change"]);
     });
 
     it("keeps the lineup in the order the person gave it", () => {
@@ -1357,17 +1367,136 @@ describe("foundation in the view", () => {
       "personality skipped": [SKIP_ENTRY],
     };
 
-    it("offers give exactly when entryAllowed is true, for every fixture", () => {
+    // ORV-321 (ADR 0023, F11): the lineup control is `give` with no lineup stored and `change` with
+    // one, and it is offered exactly when entryAllowed is true (which it is in every state).
+    it("offers give or change exactly when entryAllowed is true, for every fixture", () => {
       for (const positioning of Object.keys(POSITIONING) as Array<keyof typeof POSITIONING>) {
         for (const [label, entries] of Object.entries(SETS)) {
           const view = toBusinessView(project_(positioning, entries));
           const gate = { state: view.positioning.gate, skipped: view.positioning.skipped };
           const { roots, newest } = foundationState(gate, entries);
-          expect(colorNode(view).controls.includes("give"), `${positioning} / ${label}`).toBe(
-            entryAllowed({ node: "competitive-frame", kind: "lineup" }, { roots, newest }),
+          const { controls } = colorNode(view);
+          const allowed = entryAllowed(
+            { node: "competitive-frame", kind: "lineup" },
+            { roots, newest },
+          );
+          const stored = newest["competitive-frame"] !== null;
+          expect(allowed, `${positioning} / ${label}`).toBe(true);
+          expect(controls.includes("give"), `${positioning} / ${label}`).toBe(allowed && !stored);
+          expect(controls.includes("change"), `${positioning} / ${label}`).toBe(allowed && stored);
+        }
+      }
+    });
+  });
+
+  // ORV-321 rows 19 to 21 and 23 (the data half): `own-colour-1`, `color-culture-1`, `crowded-path-1`.
+  describe("the owner's colour in the view", () => {
+    const OWN = (hex = "#7A22C7"): StoredEntry =>
+      storedEntrySchema.parse({
+        id: "o1",
+        node: "color",
+        kind: "own",
+        payload: { hex },
+        createdAt: "2026-11-19T08:00:00.000Z",
+      });
+    const EVERY_CROWDED: Lineup = [
+      { name: "lime-a", hex: "#C6F432" },
+      { name: "lime-b", hex: "#B5E61D" },
+      { name: "cyan-a", hex: "#00C8E0" },
+      { name: "cyan-b", hex: "#10D0E8" },
+    ];
+    const SETS: Record<string, StoredEntry[]> = {
+      none: [],
+      lineup: [LINEUP()],
+      personality: [GIVEN_ENTRY],
+      "personality and lineup": [GIVEN_ENTRY, LINEUP()],
+      "personality skipped": [SKIP_ENTRY],
+      "both crowded": [GIVEN_ENTRY, LINEUP(EVERY_CROWDED)],
+      "personality, lineup and own colour": [GIVEN_ENTRY, LINEUP(), OWN()],
+      "personality and own colour": [GIVEN_ENTRY, OWN()],
+    };
+
+    it("offers giveOwn exactly when entryAllowed is true, for every fixture", () => {
+      for (const positioning of Object.keys(POSITIONING) as Array<keyof typeof POSITIONING>) {
+        for (const [label, entries] of Object.entries(SETS)) {
+          const view = toBusinessView(project_(positioning, entries));
+          const gate = { state: view.positioning.gate, skipped: view.positioning.skipped };
+          const { roots, newest } = foundationState(gate, entries);
+          expect(colorNode(view).controls.includes("giveOwn"), `${positioning} / ${label}`).toBe(
+            entryAllowed({ node: "color", kind: "own" }, { roots, newest }),
           );
         }
       }
+    });
+
+    it("offers giveOwn in a decided state, a partly state and a both-crowded state, with no own colour stored", () => {
+      const controls = (entries: StoredEntry[]) =>
+        colorNode(toBusinessView(project_("agreed", entries))).controls;
+      expect(controls([GIVEN_ENTRY, LINEUP()])).toEqual(["change", "giveOwn"]);
+      expect(controls([GIVEN_ENTRY])).toEqual(["give", "giveOwn"]);
+      expect(controls([GIVEN_ENTRY, LINEUP(EVERY_CROWDED)])).toEqual(["change", "giveOwn"]);
+      // Not in a state that makes no decision: no personality, a skipped one, a waiting node.
+      expect(controls([])).toEqual(["give"]);
+      expect(controls([SKIP_ENTRY])).toEqual(["give"]);
+      expect(controls([LINEUP()])).toEqual(["change"]);
+      expect(colorNode(toBusinessView(project_("open", []))).controls).toEqual(["give"]);
+    });
+
+    it("keeps the owner's colour and takes giveOwn away once one is stored", () => {
+      const node = colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP(), OWN()])));
+      // The lineup can still be changed; only the owner's colour is given once.
+      expect(node.controls).toEqual(["change"]);
+      expect(node.own).toMatchObject({ hex: "#7A22C7", family: "violet", label: "own" });
+      expect(node.own?.checks).toHaveLength(5);
+      expect(node.state).toBe("derived");
+      expect(colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY, OWN()]))).controls).toEqual([
+        "give",
+      ]);
+    });
+
+    it("holds no own colour while none is stored, and the rules' result does not change with one", () => {
+      const without = colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP()])));
+      const withOwn = colorNode(
+        toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP(), OWN("#785A00")])),
+      );
+      expect(without.own).toBeNull();
+      expect(withOwn.own?.culture).toEqual(["culture.yellow", "culture.political"]);
+      // Only the own colour and the controls differ: giveOwn goes once a colour is stored.
+      expect({ ...withOwn, own: null, controls: without.controls }).toEqual(without);
+    });
+
+    it("carries the cautions of the rules' signature, none on any state the rules reach", () => {
+      for (const entries of Object.values(SETS)) {
+        const node = colorNode(toBusinessView(project_("agreed", entries)));
+        expect(node.signatureCulture).toEqual([]);
+      }
+    });
+
+    it("carries the cautions of the signature as the outcome gives them", () => {
+      const entries = [GIVEN_ENTRY, LINEUP()];
+      const real = expressionOf(newestByNode(entries));
+      vi.mocked(expressionOf).mockReturnValueOnce({
+        ...real,
+        color: { ...real.color, signatureCulture: ["culture.yellow", "culture.political"] },
+      });
+      const node = colorNode(toBusinessView(project_("agreed", entries)));
+      expect(node.signatureCulture).toEqual(["culture.yellow", "culture.political"]);
+    });
+
+    it("a blocked colour holds no own colour and no caution", () => {
+      const node = colorNode(toBusinessView(project_("open", [LINEUP()])));
+      expect(node.state).toBe("waiting");
+      expect(node.own).toBeNull();
+      expect(node.signatureCulture).toEqual([]);
+    });
+
+    it("both candidates crowded: the signature stays open and the control is the own colour", () => {
+      const node = colorNode(
+        toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP(EVERY_CROWDED)])),
+      );
+      expect(node.signatureOpen).toEqual({ why: "bothCrowded", first: "lime", second: "cyan" });
+      expect(node.decisions?.signature).toBeNull();
+      expect(node.controls).toEqual(["change", "giveOwn"]);
     });
   });
 
@@ -2042,6 +2171,7 @@ describe("foundation in the view", () => {
         "workingName",
         "answer",
         "give",
+        "giveOwn",
         "core-idea",
         "remember",
         "coreIdea",
