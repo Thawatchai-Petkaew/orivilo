@@ -1157,6 +1157,8 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         // ORV-298 PR 3 (T37): the one logo type pair is (logo-type, answered), both answers.
         ["logo-type", "answered", { appIcon: true }],
         ["logo-type", "answered", { appIcon: false }],
+        // ORV-321 (tech notes section 3.2): the owner's colour, (color, own).
+        ["color", "own", { hex: "#7A22C7" }],
       ] as const;
 
       it.each(six)("takes the pair %s and %s", async (node, kind, payload) => {
@@ -1399,6 +1401,153 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         await t.admin
           .insert(businessFoundationEntry)
           .values(given(`${id}-g`, "ws-a", id, { axes: { warm: 50 } }));
+      });
+    });
+
+    // ORV-321 (tech notes sections 3.2 and 10.1, row 19): the owner's own colour. The app schema
+    // holds the upper-case form and the one key; the table holds both too, so no direct call passes a
+    // missed app check, and one colour per project stays in the database (the unique index).
+    describe("own colour entry shape", () => {
+      const ownRow = (id: string, payload: unknown) =>
+        entry(`${id}-o`, "ws-a", id, "color", "own", payload);
+
+      it("keeps #7A22C7, and every upper-case digit and letter of the form", async () => {
+        for (const hex of ["#7A22C7", "#000000", "#FFFFFF", "#0A9BFE"]) {
+          const id = await freshProject();
+          await t.admin.insert(businessFoundationEntry).values(ownRow(id, { hex }));
+          const rows = await t.admin
+            .select()
+            .from(businessFoundationEntry)
+            .where(eq(businessFoundationEntry.projectId, id));
+          expect(rows.map((r) => r.payload)).toEqual([{ hex }]);
+        }
+      });
+
+      // The closed list of forms the hex check refuses: no hash, lower case (whole and mixed), a
+      // line break after it, short and long, a rider, a second key, a number, a boolean, a list, an
+      // object, a JSON null, and no hex key at all.
+      it.each([
+        ["a hex with no hash", { hex: "7A22C7" }],
+        ["a lower-case hex", { hex: "#7a22c7" }],
+        ["a mixed-case hex", { hex: "#7A22c7" }],
+        ["a hex with a line break after it", { hex: "#7A22C7\n" }],
+        ["a hex with a line break before it", { hex: "\n#7A22C7" }],
+        ["a hex of three digits", { hex: "#FFF" }],
+        ["a hex of eight digits", { hex: "#7A22C7FF" }],
+        ["a hex with a style rider", { hex: "#7A22C7;background:url(x)" }],
+        ["a hex that is not a hex digit", { hex: "#7A22G7" }],
+        ["a payload with a second key", { hex: "#7A22C7", note: "x" }],
+        ["a payload with a second key that is empty", { hex: "#7A22C7", note: null }],
+        ["a hex that is a number", { hex: 7938759 }],
+        ["a hex that is a boolean", { hex: true }],
+        ["a hex that is a list", { hex: ["#7A22C7"] }],
+        ["a hex that is an object", { hex: { value: "#7A22C7" } }],
+        ["a hex that is a JSON null", { hex: null }],
+        ["a payload holding no hex", { colour: "#7A22C7" }],
+      ])("refuses %s (the hex check)", async (_label, payload) => {
+        const id = await freshProject();
+        await failsWithCode(
+          t.admin.insert(businessFoundationEntry).values(ownRow(id, payload)),
+          "23514",
+        );
+      });
+
+      it("refuses an own entry with an empty payload (the payload shape)", async () => {
+        const id = await freshProject();
+        await failsWithCode(
+          t.admin.insert(businessFoundationEntry).values(ownRow(id, {})),
+          "23514",
+        );
+      });
+
+      it("refuses a second own colour for one project and keeps the first (the unique index)", async () => {
+        const id = await freshProject();
+        await t.admin.insert(businessFoundationEntry).values(ownRow(id, { hex: "#7A22C7" }));
+        await failsWithCode(
+          t.admin
+            .insert(businessFoundationEntry)
+            .values(entry(`${id}-2`, "ws-a", id, "color", "own", { hex: "#112233" })),
+          "23505",
+        );
+        const rows = await t.admin
+          .select()
+          .from(businessFoundationEntry)
+          .where(eq(businessFoundationEntry.projectId, id));
+        expect(rows.map((r) => r.payload)).toEqual([{ hex: "#7A22C7" }]);
+      });
+
+      it("counts the node and kind: an own colour and a lineup are two entries of a project", async () => {
+        const id = await freshProject();
+        await t.admin.insert(businessFoundationEntry).values([
+          ownRow(id, { hex: "#7A22C7" }),
+          entry(`${id}-l`, "ws-a", id, "competitive-frame", "lineup", {
+            lineup: [{ name: "Brand A", hex: "#5B3FD9" }],
+          }),
+        ]);
+        const rows = await t.admin
+          .select()
+          .from(businessFoundationEntry)
+          .where(eq(businessFoundationEntry.projectId, id));
+        expect(rows).toHaveLength(2);
+      });
+
+      // The hex check alone, on a probe table that holds that check and nothing else, so the pair
+      // check, the payload shape and the unique index cannot refuse a row in its place. Its text is
+      // read from the catalog, so the probe judges the migration's check and not a copy of it.
+      describe("the hex check stands alone", () => {
+        const probe = async (kind: string, payload: unknown) => {
+          const [found] = await t.admin.execute<{ def: string }>(
+            sql`select pg_get_constraintdef(oid) as def from pg_constraint
+                where conname = 'business_foundation_entry_own_hex'`,
+          );
+          const check = found?.def ?? "";
+          expect(check).toMatch(/^CHECK /);
+          const failed = await t.admin
+            .transaction(async (tx) => {
+              await tx.execute(
+                sql`create temp table own_hex_probe (kind text not null, payload jsonb not null,
+                    constraint own_hex ${sql.raw(check)}) on commit drop`,
+              );
+              await tx.execute(
+                sql`insert into own_hex_probe values (${kind}, ${JSON.stringify(payload)}::jsonb)`,
+              );
+            })
+            .then(
+              () => null,
+              (e: unknown) => (e as { cause?: { code?: string } }).cause?.code ?? "other",
+            );
+          return failed;
+        };
+
+        it("takes the colour and leaves every other kind alone", async () => {
+          expect(await probe("own", { hex: "#7A22C7" })).toBeNull();
+          expect(await probe("given", { axes: {} })).toBeNull();
+          expect(await probe("lineup", { lineup: [] })).toBeNull();
+        });
+
+        // A payload with no hex key makes the inner test null, which a check lets through: only
+        // `is true` refuses it. A hex that is not a string is refused by the pattern, because the
+        // text of a number, a boolean, a list and an object never starts with a hash.
+        it.each([
+          ["an empty payload", {}],
+          ["a payload with no hex key", { colour: "#7A22C7" }],
+          ["a hex that is a number", { hex: 7938759 }],
+          ["a hex that is a boolean", { hex: true }],
+          ["a hex that is a list", { hex: ["#7A22C7"] }],
+          ["a hex that is an object", { hex: { value: "#7A22C7" } }],
+          ["a hex that is a JSON null", { hex: null }],
+          ["a second key", { hex: "#7A22C7", note: "x" }],
+          ["no hash", { hex: "7A22C7" }],
+        ])("refuses %s", async (_label, payload) => {
+          expect(await probe("own", payload)).toBe("23514");
+        });
+      });
+
+      it("leaves the other kinds' payloads alone: a given entry takes no hex check", async () => {
+        const id = await freshProject();
+        await t.admin
+          .insert(businessFoundationEntry)
+          .values(entry(`${id}-g`, "ws-a", id, "identity-frame", "given", { axes: { warm: 50 } }));
       });
     });
   });

@@ -155,6 +155,13 @@
       "when": 1795250317112,
       "tag": "0021_business_draft_access",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796186540876,
+      "tag": "0022_foundation_entry_own_colour",
+      "breakpoints": true
     }
   ]
 }

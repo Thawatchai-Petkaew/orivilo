@@ -903,6 +903,149 @@ describe("lineup door", () => {
   });
 });
 
+// ORV-321 tech notes sections 7 and 10.2, row 19 and condition C1: the owner's own colour, through
+// the one route. The colour is untrusted data: none of it reaches a log line or a refusal body.
+const OWN_HEX = "#7A22C7";
+const ownEntry = (hex: unknown = OWN_HEX) => ({
+  projectId: PROJECT_ID,
+  node: "color",
+  kind: "own",
+  payload: { hex },
+});
+/** Saves the personality, so a colour decision is made and the colour is allowed; clears the trace. */
+const withPersonality = async () => {
+  expect(await enterFoundation(give)).toMatchObject({ ok: true });
+  state.order = [];
+  state.consumed = [];
+  capture.lines.length = 0;
+};
+
+describe("give the owner's colour", () => {
+  it("answers ok with the node and the kind, saves the colour upper case, and logs closed words", async () => {
+    await withPersonality();
+    const outcome = await enterFoundation(ownEntry("#7a22c7"));
+    expect(outcome).toEqual({ ok: true, value: { node: "color", kind: "own" } });
+    expect(state.saved.at(-1)).toEqual({
+      workspaceId: "ws-1",
+      entry: { node: "color", kind: "own", payload: { hex: OWN_HEX } },
+    });
+    expect(state.consumed).toEqual(["write:u:P"]);
+    expect(state.order).toEqual(["session", "allow-list", "consume", "save"]);
+    expect(written()).toMatchObject([
+      { route: "business/enterFoundation", outcome: "ok", level: "info" },
+    ]);
+    for (const secret of [...SECRETS, OWN_HEX, OWN_HEX.toLowerCase()]) {
+      expect(everything(outcome)).not.toContain(secret);
+    }
+  });
+
+  it("with no personality given the colour waits: invalid-input with no problems, nothing saved", async () => {
+    const outcome = await enterFoundation(ownEntry());
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(outcome).not.toHaveProperty("problems");
+    expect(state.saved).toEqual([]);
+  });
+
+  it("a second colour: invalid-input with no problems, the first one kept", async () => {
+    await withPersonality();
+    expect(await enterFoundation(ownEntry())).toMatchObject({ ok: true });
+    const outcome = await enterFoundation(ownEntry("#112233"));
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(outcome).not.toHaveProperty("problems");
+    expect(state.saved.filter((s) => s.entry.node === "color")).toHaveLength(1);
+    expect(everything(outcome)).not.toContain("112233");
+  });
+
+  it("another workspace's project and an unknown id: one not-found body, nothing saved", async () => {
+    const unknown = await enterFoundation({ ...ownEntry(), projectId: UNKNOWN_ID });
+    const other = await enterFoundation({
+      ...ownEntry(),
+      projectId: "22222222-2222-4222-8222-222222222222",
+    });
+    expect(unknown).toMatchObject({ ok: false, error: "not-found", code: "NOT_FOUND" });
+    expect(body(other)).toEqual(body(unknown));
+    expect(state.saved).toEqual([]);
+    for (const secret of [UNKNOWN_ID, OWN_HEX]) expect(everything(unknown)).not.toContain(secret);
+  });
+
+  it("the write limit used up: rate-limited with retryAfter, nothing saved", async () => {
+    await withPersonality();
+    for (const w of LIMITS.write.windows) {
+      state.counts.set(`${keyOf(LIMITS.write, { user: "P" })}@${w.seconds}`, w.max);
+    }
+    expect(await enterFoundation(ownEntry())).toMatchObject({
+      ok: false,
+      error: "rate-limited",
+      code: "RATE_LIMITED",
+      retryAfter: expect.any(Number),
+    });
+    expect(state.saved.filter((s) => s.entry.node === "color")).toEqual([]);
+  });
+
+  // C1 (ORV-314 comment 10919): every colour a person gives is parsed with the hex schema at the
+  // door. The closed list: no hash, three digits, eight digits, a style rider, a colour name, a url,
+  // a line break after the colour, a leading space, a number, an empty object, null and a string of
+  // 10,000 characters. `leaks` are the fragments that must reach neither the body nor a line.
+  const HOSTILE: Array<[string, unknown, string[]]> = [
+    ["no hash", "7A22C7", ["7A22C7"]],
+    ["three digits", "#FFF", ["#FFF"]],
+    ["eight digits", "#7A22C7FF", ["7A22C7"]],
+    ["a style rider", "#7A22C7;background:url(x)", ["7A22C7", "background", "url("]],
+    ["a colour name", "red", ['"red"']],
+    ["a url", "url(javascript:alert(1))", ["javascript", "alert", "url("]],
+    ["a trailing line break", "#7A22C7\n", ["7A22C7"]],
+    ["a leading space", " #7A22C7", ["7A22C7"]],
+    ["a number", 7938759, ["7938759"]],
+    ["an empty object", {}, []],
+    ["null", null, []],
+    ["10,000 characters", `#${"B".repeat(9_999)}`, ["BBBBBBBB"]],
+  ];
+
+  it.each(HOSTILE)(
+    "a hostile own colour is refused before any save: %s",
+    async (_label, hex, leaks) => {
+      await withPersonality();
+      const before = state.saved.length;
+      const outcome = await enterFoundation(ownEntry(hex));
+      expect(outcome).toMatchObject({
+        ok: false,
+        error: "invalid-input",
+        code: "INVALID_INPUT",
+        problems: [{ path: "payload.hex", kind: "invalid" }],
+      });
+      for (const problem of (outcome as { problems: object[] }).problems) {
+        expect(Object.keys(problem).sort()).toEqual(["kind", "path"]);
+      }
+      // Nothing is saved, and the service is never reached: the order stops at the limit.
+      expect(state.saved).toHaveLength(before);
+      expect(state.order).toEqual(["session", "allow-list", "consume"]);
+      for (const leak of leaks) expect(everything(outcome)).not.toContain(leak);
+      expect(written()).toMatchObject([{ outcome: "refused", reason: "invalid-input" }]);
+    },
+  );
+
+  it("refuses a missing hex as required, another key as unknown-key, and a skip of the node, saving nothing", async () => {
+    await withPersonality();
+    const before = state.saved.length;
+    expect(await enterFoundation({ ...ownEntry(), payload: {} })).toMatchObject({
+      ok: false,
+      error: "invalid-input",
+      problems: [{ path: "payload.hex", kind: "required" }],
+    });
+    expect(
+      await enterFoundation({ ...ownEntry(), payload: { hex: OWN_HEX, note: "SECRET-NOTE" } }),
+    ).toMatchObject({
+      ok: false,
+      error: "invalid-input",
+      problems: [{ path: "payload.note", kind: "unknown-key" }],
+    });
+    expect(
+      await enterFoundation({ projectId: PROJECT_ID, node: "color", kind: "skipped", payload: {} }),
+    ).toMatchObject({ ok: false, error: "invalid-input" });
+    expect(state.saved).toHaveLength(before);
+  });
+});
+
 // ORV-298 PR 2, T29, rows 18 and 23: the scripts the brand writes in, through the one route.
 const scriptsEntry = (scripts: unknown = "thai-latin") => ({
   projectId: PROJECT_ID,

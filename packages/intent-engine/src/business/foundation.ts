@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { lineupSchema } from "../color-audit";
+import { hexSchema, lineupSchema } from "../color-audit";
 import { PERSONALITY_AXES } from "../knowledge";
 import { ANSWER_MAX_CHARS, RAW_MAX_CHARS } from "./intake";
 
@@ -10,6 +10,7 @@ import { ANSWER_MAX_CHARS, RAW_MAX_CHARS } from "./intake";
  * ORV-298 adds the `lineup` entry of `competitive-frame` (the competitors' colours the Colour node
  * reads), the `typography` answer (the scripts the brand writes in) and the `logo-type` answer
  * (whether the brand needs a small square mark on its own).
+ * ORV-321 adds the owner's own colour (`color`, kind `own`).
  */
 
 /** The bound of a working name, in UTF-16 units (ORV-126 "Rules and bounds", Inventory; W5). */
@@ -169,6 +170,19 @@ const logoTypeEntry = z.discriminatedUnion("kind", [
     .strict(),
 ]);
 
+// own-colour-1: the owner's own colour, one per project, kept. `hexSchema` takes `#RRGGBB` in
+// either case and gives it upper case; anything else is refused at the door (ORV-314 comment 10919).
+const ownEntry = z.discriminatedUnion("kind", [
+  z
+    .object({
+      projectId,
+      node: z.literal("color"),
+      kind: z.literal("own"),
+      payload: z.object({ hex: hexSchema }).strict(),
+    })
+    .strict(),
+]);
+
 const entryInputSchema = z.discriminatedUnion("node", [
   identityEntry,
   architectureEntry,
@@ -177,6 +191,7 @@ const entryInputSchema = z.discriminatedUnion("node", [
   lineupEntry,
   typographyEntry,
   logoTypeEntry,
+  ownEntry,
 ]);
 
 /** The checked entry. Answers are trimmed; length is counted in UTF-16 units, as `checkIntake`. */
@@ -259,6 +274,8 @@ const base = { id: z.string().min(1), createdAt: iso };
 const storedText = z.string().min(1).pipe(within(ANSWER_MAX_CHARS));
 const storedName = z.string().min(1).pipe(within(WORKING_NAME_MAX));
 const storedStatement = z.string().min(1).pipe(within(CORE_IDEA_MAX));
+// A stored colour is already upper case: a row changed outside the app fails, never reads as a colour.
+const storedHex = z.string().regex(/^#[0-9A-F]{6}$/);
 
 /**
  * A row read back: the same arms with exact bounds and no transform (a stored text is already
@@ -338,6 +355,14 @@ export const storedEntrySchema = z.discriminatedUnion("node", [
       payload: z.object({ appIcon: z.boolean() }).strict(),
     })
     .strict(),
+  z
+    .object({
+      ...base,
+      node: z.literal("color"),
+      kind: z.literal("own"),
+      payload: z.object({ hex: storedHex }).strict(),
+    })
+    .strict(),
 ]);
 
 export type StoredEntry = z.infer<typeof storedEntrySchema>;
@@ -357,6 +382,7 @@ export function newestByNode(entries: readonly StoredEntry[]): NewestByNode {
     "competitive-frame": null,
     typography: null,
     "logo-type": null,
+    color: null,
   };
   for (const entry of entries) {
     const at = newest[entry.node];

@@ -97,9 +97,14 @@ describe("identity-frame entry", () => {
         [{ path: "score", kind: "unknown-key" }],
       ],
       [
-        "the node color",
-        { projectId: PID, node: "color", kind: "given", payload: { axes: AXES } },
+        "a node that is none of the entry nodes",
+        { projectId: PID, node: "palette", kind: "given", payload: { axes: AXES } },
         [{ path: "node", kind: "invalid" }],
+      ],
+      [
+        "the node color, kind given: it holds the kind own only",
+        { projectId: PID, node: "color", kind: "given", payload: { axes: AXES } },
+        [{ path: "kind", kind: "invalid" }],
       ],
     ];
     for (const [name, input, expected] of rows) {
@@ -413,7 +418,7 @@ describe("architecture and name entries", () => {
   });
 
   it("a node that is none of the four is refused at the node", () => {
-    expect(problemsOf({ projectId: PID, node: "color", kind: "skipped", payload: {} })).toEqual([
+    expect(problemsOf({ projectId: PID, node: "palette", kind: "skipped", payload: {} })).toEqual([
       { path: "node", kind: "invalid" },
     ]);
   });
@@ -873,6 +878,7 @@ describe("newest by node", () => {
       "competitive-frame": null,
       typography: null,
       "logo-type": null,
+      color: null,
     });
   });
 
@@ -904,6 +910,7 @@ describe("newest by node", () => {
         "competitive-frame": null,
         typography: null,
         "logo-type": null,
+        color: null,
       });
     }
   });
@@ -1063,14 +1070,14 @@ describe("lineup entry", () => {
         [{ path: "kind", kind: "invalid" }],
       ],
       [
-        "the node color, kind given",
+        "the node color, kind given: it holds the kind own only",
         { projectId: PID, node: "color", kind: "given", payload: { lineup: STAND_IN_LINEUP } },
-        [{ path: "node", kind: "invalid" }],
+        [{ path: "kind", kind: "invalid" }],
       ],
       [
-        "the node color, kind lineup",
+        "the node color, kind lineup: it holds the kind own only",
         { projectId: PID, node: "color", kind: "lineup", payload: { lineup: STAND_IN_LINEUP } },
-        [{ path: "node", kind: "invalid" }],
+        [{ path: "kind", kind: "invalid" }],
       ],
     ];
     for (const [name, input, expected] of rows) {
@@ -1455,6 +1462,130 @@ describe("logo type entry", () => {
       expect(newest.name).toEqual(name);
       expect(newest.typography).toBeNull();
       expect(newestByNode([name])["logo-type"]).toBeNull();
+    });
+  });
+});
+
+// ORV-321 tech notes sections 4.1 and 10.2 (C1); spec row 19 (the engine half).
+describe("the owner's colour entry", () => {
+  const ownOf = (payload: unknown, over: Record<string, unknown> = {}) => ({
+    projectId: PID,
+    node: "color",
+    kind: "own",
+    payload,
+    ...over,
+  });
+  // The closed list of C1 (ORV-314 comment 10919): every form a hostile colour takes at the door.
+  const HOSTILE: Array<[string, unknown]> = [
+    ["no hash", "7A22C7"],
+    ["three digits", "#FFF"],
+    ["eight digits", "#7A22C7FF"],
+    ["a style rider", "#7A22C7;background:url(x)"],
+    ["a colour name", "red"],
+    ["a url", "url(javascript:alert(1))"],
+    ["a trailing line break", "#7A22C7\n"],
+    ["a leading space", " #7A22C7"],
+    ["a number", 7938759],
+    ["an empty object", {}],
+    ["null", null],
+    ["10,000 characters", "#".concat("A".repeat(9_999))],
+  ];
+
+  it("parses #7a22c7 as #7A22C7, and #7A22C7 as it is", () => {
+    for (const hex of ["#7a22c7", "#7A22C7", "#7a22C7"]) {
+      expect(entryOf(ownOf({ hex }))).toEqual({
+        projectId: PID,
+        node: "color",
+        kind: "own",
+        payload: { hex: "#7A22C7" },
+      });
+    }
+  });
+
+  it("a hex without the hash is invalid at payload.hex, a missing hex is required", () => {
+    expect(problemsOf(ownOf({ hex: "7A22C7" }))).toEqual([
+      { path: "payload.hex", kind: "invalid" },
+    ]);
+    expect(problemsOf(ownOf({}))).toEqual([{ path: "payload.hex", kind: "required" }]);
+  });
+
+  it("another key is unknown-key, in the payload and at the root", () => {
+    expect(problemsOf(ownOf({ hex: "#7A22C7", note: "x" }))).toEqual([
+      { path: "payload.note", kind: "unknown-key" },
+    ]);
+    expect(problemsOf(ownOf({ hex: "#7A22C7" }, { source: "x" }))).toEqual([
+      { path: "source", kind: "unknown-key" },
+    ]);
+  });
+
+  it("each form of a hostile colour is refused at payload.hex, with no value in the problem", () => {
+    for (const [name, hex] of HOSTILE) {
+      const problems = problemsOf(ownOf({ hex }));
+      expect(problems, name).toEqual([{ path: "payload.hex", kind: "invalid" }]);
+      expect(Object.keys(problems[0] ?? {}).sort(), name).toEqual(["kind", "path"]);
+    }
+  });
+
+  it("the node's other kinds are refused: no skipped, no given, no lineup for color", () => {
+    for (const kind of ["skipped", "given", "lineup"]) {
+      expect(checkEntry(ownOf({}, { kind })).ok, kind).toBe(false);
+    }
+  });
+
+  it("takes a whole UUID as the project id and nothing else", () => {
+    expect(checkEntry(ownOf({ hex: "#7A22C7" }, { projectId: PID.toUpperCase() })).ok).toBe(true);
+    expect(problemsOf(ownOf({ hex: "#7A22C7" }, { projectId: "not-a-uuid" }))).toEqual([
+      { path: "projectId", kind: "invalid" },
+    ]);
+  });
+
+  it("EntryRequest drops the project id of the own colour arm", () => {
+    const request: EntryRequest = { node: "color", kind: "own", payload: { hex: "#7A22C7" } };
+    expect(request.node).toBe("color");
+  });
+
+  describe("stored", () => {
+    const stored = (over: Record<string, unknown> = {}) => ({
+      id: "o1",
+      node: "color",
+      kind: "own",
+      payload: { hex: "#7A22C7" },
+      createdAt: "2026-12-02T03:04:05.000Z",
+      ...over,
+    });
+
+    it("parses a stored own colour as it is", () => {
+      expect(storedEntrySchema.parse(stored())).toEqual(stored());
+    });
+
+    it.each([
+      ["a lower-case hex", stored({ payload: { hex: "#7a22c7" } })],
+      ["a hex with no hash", stored({ payload: { hex: "7A22C7" } })],
+      ["a second payload key", stored({ payload: { hex: "#7A22C7", note: "x" } })],
+      ["no hex", stored({ payload: {} })],
+      ["a hex that is a number", stored({ payload: { hex: 7938759 } })],
+      ["a hex with a line break after it", stored({ payload: { hex: "#7A22C7\n" } })],
+      ["an unknown top-level key", stored({ extra: 1 })],
+      ["a skipped kind", stored({ kind: "skipped", payload: {} })],
+      ["an empty id", stored({ id: "" })],
+    ])("refuses %s", (_name, input) => {
+      expect(storedEntrySchema.safeParse(input).success).toBe(false);
+    });
+
+    it("fills the color slot of the newest entries, and no other", () => {
+      const own = storedEntrySchema.parse(stored());
+      const name = storedEntrySchema.parse({
+        id: "n1",
+        node: "name",
+        kind: "given",
+        payload: { name: "ORIVILO" },
+        createdAt: "2026-12-02T01:00:00.000Z",
+      });
+      const newest = newestByNode([name, own]);
+      expect(newest.color).toEqual(own);
+      expect(newest.name).toEqual(name);
+      expect(newest["competitive-frame"]).toBeNull();
+      expect(newestByNode([name]).color).toBeNull();
     });
   });
 });
