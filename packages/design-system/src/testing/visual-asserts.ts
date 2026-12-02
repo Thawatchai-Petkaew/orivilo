@@ -731,6 +731,15 @@ export function numberToken(el: Element, token: `--${string}`): number {
 }
 
 /**
+ * True where the browser can both blur a backdrop and clip a background to the border area, the
+ * two features the glass needs (tech notes 32). Where it is false every glass member takes its
+ * widened fallback and its ground is solid, so the share a play expects is 1. Read lazily: the unit
+ * tests import this module in node, where `CSS` does not exist.
+ */
+export const glassClips = () =>
+  CSS.supports("(backdrop-filter: blur(1px)) and (background-clip: border-area)");
+
+/**
  * One glass member (`uil-glass-1`, spec row 18), read from the browser. `member` is the component
  * token prefix (`--cmp-toolbar`), `solid` the member's solid ground token (`--cmp-toolbar-bg`) and
  * `reduced` is true under `prefers-reduced-transparency: reduce`. The ground is the solid token at
@@ -745,7 +754,10 @@ export function expectGlass(
   solid: `--cmp-${string}`,
   reduced = false,
 ): number {
-  const share = reduced ? 1 : numberToken(el, `${member}-opacity`);
+  // Where the browser cannot blur or cannot clip a background to the border area, the member's
+  // fallback makes its ground solid and the share it reads is 1 (tech notes 32, 36.2).
+  const clips = glassClips();
+  const share = reduced || !clips ? 1 : numberToken(el, `${member}-opacity`);
   const [r, g, b, a] = groundOf(el);
   const [wr, wg, wb] = parseCssColor(resolvedColor(el, solid));
   const name = label(el);
@@ -754,6 +766,9 @@ export function expectGlass(
     `${name} ground is ${solid} (rgb ${wr}, ${wg}, ${wb}), read rgb ${r}, ${g}, ${b}`,
   ).toBe(true);
   expect(a, `${name} ground has the alpha ${share}`).toBeCloseTo(share, 2);
+  // The rim layer is clipped to the border area where the clip exists, so nothing of it paints
+  // under the translucent padding box (design R2-A.2a): reduced transparency keeps the clip.
+  if (clips) expectRimBox(el, "border-box border-area");
   const filter = getComputedStyle(el).backdropFilter;
   if (reduced) {
     expect(filter, `${name} blurs nothing under reduced transparency`).toBe("none");
@@ -771,14 +786,152 @@ export function expectGlass(
  * The share spec row 18 names for a glass member in a Matrix cell: 0.93 in light; in dark 1 for the
  * two dock members (TaskBar and MiniMap, opaque), else 0.88 under neutral and 0.98 under
  * Professional and Friendly (tech notes 34.2). `expectGlass` reads the share from the token; this
- * is the number the spec puts on it, so a token that drifts from the spec fails too.
+ * is the number the spec puts on it, so a token that drifts from the spec fails too. It is 1 in a
+ * browser that cannot clip a background to the border area, where every member is solid.
  */
 export function glassShare(cell: Element, dock: boolean): number {
+  if (!glassClips()) return 1;
   const mode = cell.getAttribute("data-matrix-mode");
   const profile = cell.getAttribute("data-matrix-profile");
   if (mode === "light") return 0.93;
   if (mode !== "dark" || profile === null) throw new Error("not a Matrix cell");
   return dock ? 1 : profile === "neutral" ? 0.88 : 0.98;
+}
+
+/**
+ * `saturate(amount)` of the Filter Effects spec on sRGB channels, 0 to 255, clamped and unrounded:
+ * the backdrop a glass member shows is its backdrop after this matrix (tech notes 36.2).
+ */
+export function saturateRgb(rgb: Rgb, amount: number): Rgb {
+  const [r, g, b] = rgb;
+  const s = amount;
+  const clamp = (channel: number) => Math.min(255, Math.max(0, channel));
+  return [
+    clamp((0.213 + 0.787 * s) * r + (0.715 - 0.715 * s) * g + (0.072 - 0.072 * s) * b),
+    clamp((0.213 - 0.213 * s) * r + (0.715 + 0.285 * s) * g + (0.072 - 0.072 * s) * b),
+    clamp((0.213 - 0.213 * s) * r + (0.715 - 0.715 * s) * g + (0.072 + 0.928 * s) * b),
+  ];
+}
+
+/**
+ * The colour a glass member's padding box renders (tech notes 36.2, design R2-B.4a): per channel
+ * `share * solid + (1 - share) * saturate(ground)`, rounded. `ground` is what sits behind the member.
+ */
+export function glassOver(solid: Rgb, share: number, ground: Rgb, saturate: number): Rgb {
+  const behind = saturateRgb(ground, saturate);
+  const channel = (i: 0 | 1 | 2) => Math.round(share * solid[i] + (1 - share) * behind[i]);
+  return [channel(0), channel(1), channel(2)];
+}
+
+/**
+ * The part of `el`'s border box that is not clipped by an ancestor's overflow, in CSS px from the
+ * element's own top left. A member can hang over the edge of its board (the node toolbar sits above
+ * its node, so a node near the top of the board leaves its top rows under the board's clip), and
+ * a pixel there is the page, not the glass.
+ */
+function visibleBoxOf(el: Element) {
+  const own = el.getBoundingClientRect();
+  let { left, top, right, bottom } = own;
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(n);
+    if (overflowX === "visible" && overflowY === "visible") continue;
+    const box = n.getBoundingClientRect();
+    left = Math.max(left, box.left);
+    top = Math.max(top, box.top);
+    right = Math.min(right, box.right);
+    bottom = Math.min(bottom, box.bottom);
+  }
+  return {
+    left: left - own.left,
+    top: top - own.top,
+    right: right - own.left,
+    bottom: bottom - own.top,
+  };
+}
+
+/** The one rule the glass probe adds: everything but the member is hidden over one flat ground. */
+const GLASS_PROBE_CSS = `body * { visibility: hidden !important; }
+[data-glass-probe] { visibility: visible !important; position-visibility: always !important; }
+html, body { background: var(--_probe-ground) !important; }`;
+
+/** The most one channel of a rendered pixel may differ from the value due. */
+const GLASS_TOLERANCE = 2;
+
+/**
+ * The glass as it renders (`uil-glass-1`, spec row 18, design R2-A.2a and R2-A.5). `expectGlass`
+ * reads computed values, which were right while the pixels were wrong; this reads pixels. Every
+ * element but the member is hidden and the page is one flat ground, so the member's padding box
+ * holds nothing but the glass: the solid ground at its share over that ground after the saturate.
+ * It reads three pixels on the middle column of the member's border box, as far as no ancestor
+ * clips it (4 CSS px under the top edge, half height, 5 px over the bottom edge), over the page's ink and over its paper, and each
+ * channel is within 2 of `glassOver`. A rim layer that paints under the padding box reads a
+ * different value (255 where 239 is due over ink in light), so that defect fails here. Returns at
+ * once outside Vitest browser mode. `member` is the token prefix, `solid` the solid ground token.
+ */
+export async function expectGlassRendered(
+  el: HTMLElement,
+  member: `--cmp-${string}`,
+  solid: `--cmp-${string}`,
+) {
+  if (!inVitest) return;
+  // Without the clip the member is solid (the widened fallback): the ground due is the solid colour.
+  const share = glassClips() ? numberToken(el, `${member}-opacity`) : 1;
+  const saturate = numberToken(el, `${member}-saturate`);
+  const [sr, sg, sb] = parseCssColor(resolvedColor(el, solid));
+  const grounds = (["--ds-text-primary", "--ds-surface-canvas"] as const).map((token) => {
+    const [r, g, b] = parseCssColor(resolvedColor(el, token));
+    return { token, rgb: [r, g, b] as const };
+  });
+  const style = document.createElement("style");
+  style.textContent = GLASS_PROBE_CSS;
+  document.head.append(style);
+  el.setAttribute("data-glass-probe", "");
+  const root = document.documentElement;
+  try {
+    for (const { token, rgb } of grounds) {
+      root.style.setProperty("--_probe-ground", `rgb(${rgb.join(", ")})`);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const { data, width } = await shoot(el);
+      const scale = width / el.getBoundingClientRect().width;
+      const seen = visibleBoxOf(el);
+      const x = Math.floor(((seen.left + seen.right) / 2) * scale);
+      const due = glassOver([sr, sg, sb], share, rgb, saturate);
+      const rows = [
+        ["4 px under the top edge", Math.round((seen.top + 4) * scale)],
+        ["half height", Math.round(((seen.top + seen.bottom) / 2) * scale)],
+        ["5 px over the bottom edge", Math.round((seen.bottom - 5) * scale)],
+      ] as const;
+      for (const [where, y] of rows) {
+        const at = (y * width + x) * 4;
+        const read = [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0];
+        const worst = Math.max(...read.map((channel, i) => Math.abs(channel - (due[i] ?? 0))));
+        expect(
+          worst,
+          `${label(el)} renders rgb ${read.join(", ")} ${where} over ${token}, ${due.join(", ")} is due (${share} of ${solid} over the ground, saturate ${saturate})`,
+        ).toBeLessThanOrEqual(GLASS_TOLERANCE);
+      }
+    }
+  } finally {
+    style.remove();
+    el.removeAttribute("data-glass-probe");
+    root.style.removeProperty("--_probe-ground");
+  }
+}
+
+/**
+ * The rim layer's box (tech notes 31.1, 36.2): the host's local `--_rim-box` is `box`, the rim layer
+ * starts at the border box (`background-origin` is `padding-box, border-box`), and it is clipped to
+ * the border box, or to the border area where `box` says so. The ground layer is the padding box
+ * either way. An opaque host reads `border-box`, so its pixels are the ones it had before the clip.
+ */
+function expectRimBox(el: Element, box: string) {
+  const style = getComputedStyle(el);
+  const name = label(el);
+  expect(style.getPropertyValue("--_rim-box").trim(), `${name} --_rim-box`).toBe(box);
+  expect(style.backgroundOrigin, `${name} background-origin`).toBe("padding-box, border-box");
+  expect(style.backgroundClip, `${name} background-clip`).toBe(
+    box === "border-box" ? "padding-box, border-box" : "padding-box, border-area",
+  );
 }
 
 /**
@@ -789,6 +942,12 @@ export function glassShare(cell: Element, dock: boolean): number {
  */
 export function expectRimAtRest(el: Element, borderToken: `--${string}`) {
   expect(rimOf(el), `${label(el)} draws a rim`).not.toBeNull();
+  const box = getComputedStyle(el).getPropertyValue("--_rim-box").trim();
+  expect(
+    ["border-box", "border-box border-area"],
+    `${label(el)} --_rim-box is border-box or border-box border-area, read "${box}"`,
+  ).toContain(box);
+  expectRimBox(el, box);
   expect(getComputedStyle(el).borderTopColor, `${label(el)} border at rest is ${borderToken}`).toBe(
     resolvedColor(el, borderToken),
   );

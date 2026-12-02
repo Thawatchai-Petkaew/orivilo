@@ -3,13 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { commandById, surfaceCommands } from "../../commands/index";
 import { BOARD, BOARD_NODES } from "../canvas-board/fixtures";
 import { MatrixBoard, Stateful } from "../canvas-board/story-shell";
-import {
-  expectFocusBorderForm,
-  expectGlass,
-  glassShare,
-  rimOf,
-} from "../../testing/visual-asserts";
-import { withMedia } from "../../testing/window";
+import { expectFocusBorderForm, expectGround, rimOf } from "../../testing/visual-asserts";
 import { Matrix } from "../matrix";
 import { MOD } from "../story-keys";
 
@@ -21,7 +15,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Search and run any command, or jump to a node by title (E4-3, Mod+K). A dialog with combobox semantics: every available command-menu command grouped by scope plus one entry per node on the board; substring search over Thai and English labels and titles; arrows move, Enter runs, Escape closes. The one glass palette the direction allows. Fixture board, labelled as such.",
+          "Search and run any command, or jump to a node by title (E4-3, Mod+K). A dialog with combobox semantics: every available command-menu command grouped by scope plus one entry per node on the board; substring search over Thai and English labels and titles; arrows move, Enter runs, Escape closes. A solid palette with the float rim, as Dialog (uil-glass-1). Fixture board, labelled as such.",
       },
     },
   },
@@ -160,26 +154,19 @@ export const RecipesAndModes: Story = {
       await ready(region);
       const dialog = await open(region);
       await expect(within(dialog).getAllByRole("option").length).toBeGreaterThan(0);
-      // Row 18: the open palette is glass at the member's share, 0.93 in light, 0.88 in dark under
-      // neutral and 0.98 under Professional and Friendly, with its rim under the border (the palette
-      // holds focus, so its border is the focus line here: the layer is read, not the colour).
-      const share = expectGlass(dialog, "--cmp-command", "--cmp-command-bg");
-      await expect(share, cell.ariaLabel as string).toBe(glassShare(cell, false));
+      // Row 18 (design R2-B.5 row G1): the open palette is solid in every cell, its ground the
+      // token's own colour at alpha 1, no filter, its rim under the border box (the palette holds
+      // focus, so its border is the focus line here: the layer is read, not the colour).
+      expectGround(dialog, "--cmp-command-bg");
+      const style = getComputedStyle(dialog);
+      await expect(style.backdropFilter, `${cell.ariaLabel} blurs nothing`).toBe("none");
+      await expect(style.backgroundClip, `${cell.ariaLabel} clips to the border box`).toBe(
+        "padding-box, border-box",
+      );
       await expect(rimOf(dialog), "the palette draws a rim").not.toBeNull();
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(body().queryByRole("dialog")).toBeNull());
     }
-    // Under reduced transparency the palette is solid and blurs nothing, its rim kept.
-    await withMedia("prefers-reduced-transparency", "reduce", async () => {
-      for (const cell of cells) {
-        const region = within(cell).getByRole("region");
-        const dialog = await open(region);
-        expectGlass(dialog, "--cmp-command", "--cmp-command-bg", true);
-        await expect(rimOf(dialog), "the solid palette keeps its rim").not.toBeNull();
-        await userEvent.keyboard("{Escape}");
-        await waitFor(() => expect(body().queryByRole("dialog")).toBeNull());
-      }
-    });
   },
 };
 

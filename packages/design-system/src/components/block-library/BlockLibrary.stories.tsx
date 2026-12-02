@@ -9,7 +9,12 @@ import { fixtureJobs } from "../fixtures";
 import { fillHeight, Matrix, Narrow as NarrowFrame } from "../matrix";
 import { TaskBar } from "../task-bar/TaskBar";
 import { BlockLibrary } from "./BlockLibrary";
-import { expectLabelInkWhole, expectTitleOverText, inVitest } from "../../testing/visual-asserts";
+import {
+  expectGlassRendered,
+  expectLabelInkWhole,
+  expectTitleOverText,
+  inVitest,
+} from "../../testing/visual-asserts";
 import { MIDWAY } from "./fixtures";
 
 /** The shell's side for stories: the graph in state, and `placeBlock` for each placed tile. */
@@ -512,6 +517,15 @@ export const RecipesAndModes: Story = {
       await expect(Math.abs(s.left - b.left - (b.right - s.right))).toBeLessThanOrEqual(1);
       // ORV-192 row 2: the same gap above the controls under every profile and mode.
       expectClear(board);
+      // Row 18 (design R2-A.2a): the shelf renders its ground at its share over the board's
+      // backdrop, read as pixels in the two neutral cells (light and dark), so a rim layer that
+      // paints under the padding box fails here.
+      if (board.closest("[data-matrix-cell]")?.getAttribute("data-matrix-profile") === "neutral")
+        await expectGlassRendered(
+          board.querySelector<HTMLElement>(SHELF) as HTMLElement,
+          "--cmp-shelf",
+          "--cmp-shelf-bg",
+        );
     }
   },
 };

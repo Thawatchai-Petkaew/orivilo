@@ -17,5 +17,6 @@ examples: []
 rules:
   - "Each item is a preview node under its own DesignProfileBoundary"
   - "Differences must be more than a colour swap, and the strip says what differs"
+  - "When built, it takes the look rules of ORV-322 for the list and data entries (uil-groups-1): its container takes the rim of uil-rim-1, and from round 3 its items are tiles with gaps and no divider line (uil-row-1)"
 a11y:
   - "Items are labelled by direction name; arrow keys move between them"

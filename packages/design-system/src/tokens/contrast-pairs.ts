@@ -184,8 +184,7 @@ export const EXEMPT: Readonly<Record<string, string>> = {
   "surface.disabled":
     "a disabled ground that no control draws since ORV-322 (a disabled control keeps its rest fill); text on it is exempt",
   "action.primary-disabled": "a disabled button is exempt (WCAG 1.4.11, inactive component)",
-  // `surface.scrim` is not listed: the scrimmed board is a backdrop of the command glass
-  // (`TRANSLUCENT_RULES`), so the token is covered. Nothing is read on the scrim itself.
+  "surface.scrim": "a translucent overlay; nothing is read on it",
   "border.subtle":
     "none in the Studio sets since ORV-322; a divider is decoration, not a control boundary",
   "border.card":
@@ -496,7 +495,7 @@ export function reportRim(sets: readonly { id: string; set: TokenSet }[]): RimRe
 
 /**
  * What a translucent surface may sit on: a semantic path, black or white (the extremes of a photo or
- * a node), or a scrim or a glow stop (`mix` at the semantic share `share` over `over`).
+ * a node), or a glow stop of the tinted backdrop (`mix` at the semantic share `share` over `over`).
  */
 export type Backdrop =
   | string
@@ -564,7 +563,6 @@ const LIGHT: readonly Mode[] = ["light"];
  * the surface at its share over each backdrop, the lowest exact ratio kept. A member that is opaque
  * in a mode (TaskBar, MiniMap and the Card top panel in dark) has no check in that mode; under
  * reduced transparency every member is solid and its ordinary pairs in `pairs.ts` hold it.
- * The scrim is a backdrop of the command glass, so `surface.scrim` is covered, not exempt.
  */
 export const TRANSLUCENT_RULES: readonly TranslucentRule[] = [
   {
@@ -599,25 +597,6 @@ export const TRANSLUCENT_RULES: readonly TranslucentRule[] = [
     surface: "surface.card",
     opacity: "elevation.glass.opacity",
     backdrops: BOARD_SET,
-    modes: BOTH,
-  },
-  {
-    member: "CommandMenu",
-    fg: [
-      ["text.primary", TEXT],
-      ["text.secondary", TEXT],
-      ["text.placeholder", TEXT],
-      ["text.disabled", UI],
-    ],
-    surface: "surface.raised",
-    opacity: "elevation.glass.opacity",
-    backdrops: [
-      "surface.canvas",
-      "surface.card",
-      "surface.board",
-      { mix: "surface.scrim", share: "opacity.scrim", over: "surface.board" },
-      ...BLACK_WHITE,
-    ],
     modes: BOTH,
   },
   {

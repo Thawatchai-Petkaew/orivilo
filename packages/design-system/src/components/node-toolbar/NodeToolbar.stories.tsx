@@ -3,7 +3,12 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { commandById } from "../../commands/index";
 import { BOARD, BOARD_NODES } from "../canvas-board/fixtures";
 import { MatrixBoard, Stateful } from "../canvas-board/story-shell";
-import { expectGlass, expectRimAtRest, glassShare } from "../../testing/visual-asserts";
+import {
+  expectGlass,
+  expectGlassRendered,
+  expectRimAtRest,
+  glassShare,
+} from "../../testing/visual-asserts";
 import { withMedia } from "../../testing/window";
 import { Matrix } from "../matrix";
 
@@ -138,6 +143,10 @@ export const RecipesAndModes: Story = {
       const share = expectGlass(toolbar, "--cmp-toolbar", "--cmp-toolbar-bg");
       await expect(share, cell.ariaLabel as string).toBe(glassShare(cell, false));
       expectRimAtRest(toolbar, "--cmp-toolbar-border");
+      // Design R2-A.2a: the pixels, not the computed values, in the two neutral cells. A rim layer
+      // under the padding box renders 255 where the share gives 239 (light over ink).
+      if (cell.getAttribute("data-matrix-profile") === "neutral")
+        await expectGlassRendered(toolbar, "--cmp-toolbar", "--cmp-toolbar-bg");
     }
     // Under reduced transparency the toolbar is solid and blurs nothing, its rim kept.
     await withMedia("prefers-reduced-transparency", "reduce", async () => {

@@ -2042,7 +2042,7 @@
     }
   },
   "command": {
-    "$description": "The command menu (Mod+K): the one glass palette (ui-direction)",
+    "$description": "The command menu (Mod+K): a solid palette with the float rim (uil-glass-1, design R2-B.5 row G1)",
     "bg": {
       "$type": "color",
       "$value": "{surface.raised}"
@@ -2064,10 +2064,6 @@
       "$type": "shadow",
       "$value": "{elevation.overlay}"
     },
-    "blur": {
-      "$type": "dimension",
-      "$value": "{elevation.glass.blur}"
-    },
     "input-type": {
       "$type": "typography",
       "$value": "{type.body.md}"
@@ -2083,7 +2079,7 @@
     "group-fg": {
       "$type": "color",
       "$value": "{text.secondary}",
-      "$description": "Secondary, not tertiary: the heading sits on glass, which reads darker than its token"
+      "$description": "The group heading: secondary ink on the palette's ground"
     },
     "group-type": {
       "$type": "typography",
@@ -2101,10 +2097,6 @@
       "$type": "number",
       "$value": "{layer.overlay}"
     },
-    "opacity": {
-      "$type": "number",
-      "$value": "{elevation.glass.opacity}"
-    },
     "rim-start": {
       "$type": "color",
       "$value": "{rim.float.start}"
@@ -2120,10 +2112,6 @@
     "rim-end-opacity": {
       "$type": "number",
       "$value": "{rim.float.end-opacity}"
-    },
-    "saturate": {
-      "$type": "number",
-      "$value": "{elevation.glass.saturate}"
     }
   },
   "minimap": {

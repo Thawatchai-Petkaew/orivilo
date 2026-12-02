@@ -2438,7 +2438,7 @@
     backdrop-filter: none;
   }
 }
-@supports not (backdrop-filter: blur(1px)) {
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
   .ds-node[data-kind="note"] {
     --_glass: var(--cmp-node-note-bg);
   }
@@ -3562,7 +3562,7 @@
     backdrop-filter: none;
   }
 }
-@supports not (backdrop-filter: blur(1px)) {
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
   .ds-toolbar {
     --_glass: var(--cmp-toolbar-bg);
   }
@@ -3720,7 +3720,7 @@
     backdrop-filter: none;
   }
 }
-@supports not (backdrop-filter: blur(1px)) {
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
   .ds-board .react-flow__minimap.ds-minimap {
     --_glass: var(--cmp-minimap-bg);
   }
@@ -3738,14 +3738,9 @@
   fill: var(--cmp-minimap-group);
 }
 
-/* Command menu (catalog CommandMenu): the glass palette, a combobox over a grouped listbox. ---- */
+/* Command menu (catalog CommandMenu): a solid palette with the float rim (uil-glass-1, off the list), a combobox over a grouped listbox. ---- */
 
 .ds-command {
-  --_glass: color-mix(
-    in srgb,
-    var(--cmp-command-bg) calc(var(--cmp-command-opacity) * 100%),
-    transparent
-  );
   position: fixed;
   top: 15%;
   left: 50%;
@@ -3755,7 +3750,7 @@
   width: calc(100% - 2 * var(--ds-space-gutter));
   max-width: 40rem;
   max-height: 70%;
-  --_g: var(--_glass);
+  --_g: var(--cmp-command-bg);
   --_rim-start: var(--cmp-command-rim-start);
   --_rim-start-opacity: var(--cmp-command-rim-start-opacity);
   --_rim-end: var(--cmp-command-rim-end);
@@ -3764,7 +3759,6 @@
   border-radius: var(--cmp-command-radius);
   color: var(--cmp-command-fg);
   box-shadow: var(--cmp-command-shadow);
-  backdrop-filter: blur(var(--cmp-command-blur)) saturate(var(--cmp-command-saturate));
   overflow: hidden;
   z-index: var(--cmp-command-layer);
   animation: ds-dialog-in var(--ds-motion-overlay-duration) var(--ds-motion-easing);
@@ -3775,17 +3769,6 @@
   outline: 1px solid transparent;
   outline-offset: 0;
   box-shadow: var(--cmp-command-shadow), var(--_focus-shadow-border);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .ds-command {
-    --_glass: var(--cmp-command-bg);
-    backdrop-filter: none;
-  }
-}
-@supports not (backdrop-filter: blur(1px)) {
-  .ds-command {
-    --_glass: var(--cmp-command-bg);
-  }
 }
 .ds-command__field {
   display: flex;
@@ -4407,7 +4390,7 @@
     backdrop-filter: none;
   }
 }
-@supports not (backdrop-filter: blur(1px)) {
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
   .ds-board .react-flow__panel.ds-shelf {
     --_glass: var(--cmp-shelf-bg);
   }
@@ -5562,7 +5545,7 @@ button.ds-tag__main {
     backdrop-filter: none;
   }
 }
-@supports not (backdrop-filter: blur(1px)) {
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
   .ds-taskbar {
     --_glass: var(--cmp-taskbar-bg);
   }
@@ -7133,12 +7116,15 @@ button.ds-tag__main {
   font-weight: var(--ds-type-body-sm-font-weight);
 }
 
-/* The rim (ORV-322 round 2, uil-rim-1, design R2-A.2): one 1 px edge of light drawn in the border
- * area, under the host's own border, which is transparent at rest. Each host sets its ground in
- * --_g and its four rim tokens in --_rim-*. A state that changes the ground sets --_g; a state
- * that drops the rim (disabled, read-only, a dashed frame, the running ring, a Calendar in a
- * Popover) sets background, which wins by weight. Written once, last, so it replaces every host's
- * base ground. */
+/* The rim (ORV-322 round 2, uil-rim-1, design R2-A.2 and R2-A.2a): one 1 px edge of light drawn
+ * in the border area, under the host's own border, which is transparent at rest. Each host sets
+ * its ground in --_g and its four rim tokens in --_rim-*. The rim layer's box is --_rim-box:
+ * border-box here, so on an opaque ground the layer also lies under the padding box, unseen; the
+ * block after this rule clips it to the border area on the glass hosts, so nothing of it paints
+ * under a translucent ground. A state that changes the ground sets --_g; a state that drops the
+ * rim (disabled, read-only, a dashed frame, the running ring, a Calendar in a Popover) sets
+ * background, which wins by weight. Written once, last but for that block, so it replaces every
+ * host's base ground. */
 .ds-card,
 .ds-table__frame,
 .ds-prompt,
@@ -7160,6 +7146,7 @@ button.ds-tag__main {
 .ds-board .react-flow__panel.ds-shelf,
 .ds-taskbar,
 .ds-board .react-flow__minimap.ds-minimap {
+  --_rim-box: border-box;
   --_rim:
     linear-gradient(var(--_g), var(--_g)) padding-box,
     linear-gradient(
@@ -7167,6 +7154,18 @@ button.ds-tag__main {
         color-mix(in srgb, var(--_rim-start) calc(var(--_rim-start-opacity) * 100%), var(--_g)),
         color-mix(in srgb, var(--_rim-end) calc(var(--_rim-end-opacity) * 100%), var(--_g))
       )
-      border-box;
+      var(--_rim-box);
   background: var(--_rim);
+}
+/* The glass hosts (uil-glass-1, design R2-A.2a): the rim layer keeps its border-box origin and is
+ * clipped to the border area, so the padding box shows the ground at its share. Where a browser
+ * cannot clip to the border area, each host's own fallback block makes its ground solid. */
+@supports (background-clip: border-area) {
+  .ds-toolbar,
+  .ds-board .react-flow__panel.ds-shelf,
+  .ds-taskbar,
+  .ds-board .react-flow__minimap.ds-minimap,
+  .ds-node[data-kind="note"] {
+    --_rim-box: border-box border-area;
+  }
 }

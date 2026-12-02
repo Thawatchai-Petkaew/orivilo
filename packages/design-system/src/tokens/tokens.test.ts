@@ -732,12 +732,12 @@ describe("round 2: primitives (tech notes 25)", () => {
     expect(tokens.get("primitive", "blur.panel")?.type).toBe("dimension");
   });
 
-  it("keeps the layer sizes of tech notes 30: 231 primitives, 187 semantic, 784 component", () => {
+  it("keeps the layer sizes of tech notes 30: 231 primitives, 187 semantic, 781 component", () => {
     expect([
       tokens.layer("primitive").length,
       tokens.layer("semantic").length,
       tokens.layer("component").length,
-    ]).toEqual([231, 187, 784]);
+    ]).toEqual([231, 187, 781]);
   });
 });
 
@@ -1000,7 +1000,6 @@ describe("round 2: component tokens (tech notes 28)", () => {
     ["inspector.border", "color", "{border.card}"],
     ["calendar.border", "color", "{border.subtle}"],
     ["toolbar.saturate", "number", "{elevation.glass.saturate}"],
-    ["command.saturate", "number", "{elevation.glass.saturate}"],
     ["shelf.saturate", "number", "{elevation.glass.saturate}"],
     ["node.note-saturate", "number", "{elevation.glass.saturate}"],
     ["taskbar.opacity", "number", "{elevation.glass.dock-opacity}"],
@@ -1014,8 +1013,8 @@ describe("round 2: component tokens (tech notes 28)", () => {
     ["nav-item.fg-active-hover", "color", "{text.link-hover}"],
   ];
 
-  it("adds the 15 tokens of section 28.2", () => {
-    expect(MORE).toHaveLength(15);
+  it("adds the 14 tokens of section 28.2", () => {
+    expect(MORE).toHaveLength(14);
     for (const [path, t, value] of MORE) {
       expect(raw(path), path).toBe(value);
       expect(type(path), path).toBe(t);
@@ -1037,7 +1036,12 @@ describe("round 2: component tokens (tech notes 28)", () => {
     for (const [path, value] of moved) expect(raw(path), path).toBe(value);
   });
 
-  it("reads the glass tokens in exactly 18 component tokens, by chain", () => {
+  it("leaves the command palette without glass tokens (section 28.4, design R2-B.5 row G1)", () => {
+    for (const path of ["command.opacity", "command.blur", "command.saturate"])
+      expect(tokens.get("component", path), path).toBeUndefined();
+  });
+
+  it("reads the glass tokens in exactly 15 component tokens, by chain", () => {
     const readers = tokens
       .layer("component")
       .filter((t) =>
@@ -1047,7 +1051,7 @@ describe("round 2: component tokens (tech notes 28)", () => {
       .sort();
     expect(readers).toEqual(
       [
-        ...["toolbar", "command", "shelf", "taskbar", "minimap"].flatMap((g) =>
+        ...["toolbar", "shelf", "taskbar", "minimap"].flatMap((g) =>
           ["opacity", "blur", "saturate"].map((n) => `${g}.${n}`),
         ),
         "node.note-opacity",

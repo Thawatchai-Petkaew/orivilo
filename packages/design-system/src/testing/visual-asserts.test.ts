@@ -9,6 +9,7 @@ import {
   exactContrast,
   firstInkCut,
   firstInkRow,
+  glassOver,
   groundFromBackground,
   hexToRgb,
   inkCentreOf,
@@ -26,6 +27,7 @@ import {
   partLabel,
   readGeometries,
   rimFromBackground,
+  saturateRgb,
   viewBoxToBox,
   type BoxGeometry,
   type InkBox,
@@ -1367,5 +1369,34 @@ describe("disabledLookFindings (uil-disabled-1)", () => {
     expect(
       disabledLookFindings({ ink: secondary, disabledInk: secondary, ground: sunken }),
     ).toEqual([]);
+  });
+});
+
+/**
+ * The value a glass member's padding box must render (tech notes 36.2, design R2-B.4a): the solid
+ * ground at its share over the backdrop after the filter's `saturate()`. The figures are the
+ * design's own: #7A22C7 at 1.4 reads 145, 22, 253, and white at 0.93 over ink reads 239.
+ */
+describe("saturateRgb and glassOver (tech notes 36.2)", () => {
+  const rounded = (rgb: Rgb) => rgb.map((channel) => Math.round(channel));
+
+  it("saturates #7A22C7 by 1.4 to 145, 22, 253 (the matrix of the Filter Effects spec, clamped)", () => {
+    expect(rounded(saturateRgb([122, 34, 199], 1.4))).toEqual([145, 22, 253]);
+  });
+
+  it("leaves a grey as it is", () => {
+    expect(rounded(saturateRgb([128, 128, 128], 1.4))).toEqual([128, 128, 128]);
+  });
+
+  it("gives 239 for white at 0.93 over ink", () => {
+    expect(glassOver([255, 255, 255], 0.93, [22, 21, 29], 1.4)).toEqual([239, 239, 239]);
+  });
+
+  it("gives 55, 54, 62 for the dark card at 0.88 over paper", () => {
+    expect(glassOver([30, 29, 38], 0.88, [242, 241, 236], 1.4)).toEqual([55, 54, 62]);
+  });
+
+  it("gives 247, 239, 255 for white at 0.93 over violet", () => {
+    expect(glassOver([255, 255, 255], 0.93, [122, 34, 199], 1.4)).toEqual([247, 239, 255]);
   });
 });

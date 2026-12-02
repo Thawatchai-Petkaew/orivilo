@@ -73,16 +73,22 @@ describe("recipes.css", () => {
       .flatMap((m) => [...(m[1] ?? "").matchAll(/([^{}]+)\{([^{}]*)\}/g)])
       .filter((m) => /backdrop-filter:\s*none/.test(m[2] ?? ""))
       .map((m) => (m[1] ?? "").trim());
-    // Where the browser cannot blur, the share is ignored and the ground is solid (tech notes 32).
-    const unsupported = [
-      ...bare.matchAll(/@supports not \(backdrop-filter: blur\(1px\)\) \{([\s\S]*?\})\s*\}/g),
-    ]
-      .flatMap((m) => [...(m[1] ?? "").matchAll(/([^{}]+)\{([^{}]*)\}/g)])
-      .filter((m) => /--_glass:\s*var\(--cmp-/.test(m[2] ?? ""))
-      .map((m) => (m[1] ?? "").trim());
+    // Where the browser cannot blur, or cannot clip a background to the border area, the share is
+    // ignored and the ground is solid (tech notes 32). The five rim members read the widened
+    // condition; the node header frame, which takes no rim, keeps the narrow one.
+    const solidUnder = (condition: RegExp) =>
+      [...bare.matchAll(new RegExp(`${condition.source} \\{([\\s\\S]*?\\})\\s*\\}`, "g"))]
+        .flatMap((m) => [...(m[1] ?? "").matchAll(/([^{}]+)\{([^{}]*)\}/g)])
+        .filter((m) => /--_glass:\s*var\(--cmp-/.test(m[2] ?? ""))
+        .map((m) => (m[1] ?? "").trim());
+    const widened = solidUnder(
+      /@supports not \(\(backdrop-filter: blur\(1px\)\) and \(background-clip: border-area\)\)/,
+    );
+    const narrow = solidUnder(/@supports not \(backdrop-filter: blur\(1px\)\)/);
     expect(glass).toContain('.ds-node[data-kind="note"]');
     for (const selector of glass) expect(reduced, selector).toContain(selector);
-    for (const selector of glass) expect(unsupported, selector).toContain(selector);
+    for (const selector of glass)
+      expect(selector === GLASS_HEADER ? narrow : widened, selector).toContain(selector);
     // The two members new to glass in round 2 are among them.
     expect(glass).toContain(".ds-taskbar");
     expect(glass).toContain(".ds-board .react-flow__minimap.ds-minimap");
@@ -189,6 +195,7 @@ const CALENDAR_BORROWED = new Set([
   // The rim rule's selector list names .ds-calendar, so the guard scans it (tech notes 35.3).
   "--_g",
   "--_rim",
+  "--_rim-box",
   "--_rim-start",
   "--_rim-start-opacity",
   "--_rim-end",
@@ -1380,24 +1387,27 @@ describe("the edge test (ORV-322 round 2, spec row 15, uil-edge-1)", () => {
 
 /**
  * The glass reader test (spec row 18, `uil-glass-1`). The component tokens whose reference chain
- * reaches `elevation.glass.*` are exactly 18 (`tokens.test.ts`). Every `var(--cmp-<one of them>)`
- * sits in a rule whose selector is one of seven, alone or in its `@media (prefers-reduced-transparency:
- * reduce)` and `@supports not (backdrop-filter: blur(1px))` blocks; the node header frame reads the
- * blur and the saturate only. Round 3 adds the Card top-panel selector and the panel tokens.
+ * reaches `elevation.glass.*` are exactly 15 (`tokens.test.ts`). Every `var(--cmp-<one of them>)`
+ * sits in a rule whose selector is one of five, alone or in its `@media (prefers-reduced-transparency:
+ * reduce)` and `@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area))`
+ * blocks; the node header frame reads the blur and the saturate only. The command palette is solid
+ * (design R2-B.5 row G1) and reads none. Round 3 adds the Card top-panel selector and the panel
+ * tokens.
  */
 const GLASS_MEMBERS = [
   ".ds-toolbar",
-  ".ds-command",
   ".ds-board .react-flow__panel.ds-shelf",
   ".ds-taskbar",
   ".ds-board .react-flow__minimap.ds-minimap",
   '.ds-node[data-kind="note"]',
 ] as const;
 const GLASS_HEADER = ".ds-node__header";
+/** The widened no-blur condition of the five rim members: it names both features the glass needs. */
+const GLASS_UNSUPPORTED =
+  "@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area))";
 /** The component group each member reads its own tokens from. */
 const GLASS_GROUP: Readonly<Record<string, string>> = {
   ".ds-toolbar": "toolbar",
-  ".ds-command": "command",
   ".ds-board .react-flow__panel.ds-shelf": "shelf",
   ".ds-taskbar": "taskbar",
   ".ds-board .react-flow__minimap.ds-minimap": "minimap",
@@ -1454,8 +1464,7 @@ function glassReaderFindings(source: string): string[] {
     if (
       !own.some(
         (r) =>
-          r.context.some((c) => c === "@supports not (backdrop-filter: blur(1px))") &&
-          /--_glass:\s*var\(--cmp-/.test(r.body),
+          r.context.some((c) => c === GLASS_UNSUPPORTED) && /--_glass:\s*var\(--cmp-/.test(r.body),
       )
     )
       found.push(`${member}: no @supports fallback`);
@@ -1472,15 +1481,33 @@ function glassReaderFindings(source: string): string[] {
   return found;
 }
 
+/**
+ * The command palette is solid (design R2-B.5 row G1, tech notes 32.1): no rule that names it sets
+ * a backdrop filter or declares a glass ground, and its base rule keeps its ground in `--_g`.
+ */
+function commandFindings(source: string): string[] {
+  const own = parseRules(source).filter((r) => parts(r.selector).includes(".ds-command"));
+  const found: string[] = [];
+  for (const r of own) {
+    if (decl(r.body, "backdrop-filter") !== undefined)
+      found.push(`.ds-command: sets backdrop-filter in ${r.selector}`);
+    if (decl(r.body, "--_glass") !== undefined)
+      found.push(`.ds-command: declares --_glass in ${r.selector}`);
+  }
+  const base = own.find((r) => r.selector === ".ds-command" && r.context.length === 0);
+  if (decl(base?.body ?? "", "--_g") !== "var(--cmp-command-bg)")
+    found.push(".ds-command: --_g is not var(--cmp-command-bg)");
+  return found;
+}
+
 describe("the glass readers (ORV-322 round 2, spec row 18, uil-glass-1)", () => {
-  it("reads the 18 glass tokens only in the six members, with both fallbacks, and the header frame's blur and saturate", () => {
+  it("reads the 15 glass tokens only in the five members, with both fallbacks, and the header frame's blur and saturate", () => {
     expect(glassReaderFindings(css)).toEqual([]);
   });
 
-  it("holds the member list as the six selectors of tech notes 32, and the header frame as the seventh", () => {
+  it("holds the member list as the five selectors of tech notes 32, and the header frame as the sixth", () => {
     expect(GLASS_MEMBERS).toEqual([
       ".ds-toolbar",
-      ".ds-command",
       ".ds-board .react-flow__panel.ds-shelf",
       ".ds-taskbar",
       ".ds-board .react-flow__minimap.ds-minimap",
@@ -1497,6 +1524,31 @@ describe("the glass readers (ORV-322 round 2, spec row 18, uil-glass-1)", () => 
     ]);
   });
 
+  it("tripwire: the palette cannot borrow a member's glass", () => {
+    const sample =
+      ".ds-command { backdrop-filter: blur(var(--cmp-toolbar-blur)) saturate(var(--cmp-toolbar-saturate)); }";
+    expect(glassReaderFindings(`${sample}\n${css}`)).toEqual([
+      ".ds-command: reads --cmp-toolbar-blur",
+      ".ds-command: reads --cmp-toolbar-saturate",
+    ]);
+  });
+
+  it("tripwire: a member whose no-blur block keeps the narrow condition fails", () => {
+    const without = css.replace(
+      /@supports not \(\(backdrop-filter: blur\(1px\)\) and \(background-clip: border-area\)\) \{(\s*\.ds-taskbar \{[^}]*\}\s*\})/,
+      "@supports not (backdrop-filter: blur(1px)) {$1",
+    );
+    expect(without).not.toBe(css);
+    expect(glassReaderFindings(without)).toEqual([".ds-taskbar: no @supports fallback"]);
+  });
+
+  it("tripwire: the header frame reads the blur and the saturate, and no share", () => {
+    const sample = ".ds-node__header { opacity: var(--cmp-node-note-opacity); }";
+    expect(glassReaderFindings(`${sample}\n${css}`)).toEqual([
+      ".ds-node__header: reads --cmp-node-note-opacity",
+    ]);
+  });
+
   it("fails a recipe that reads a glass, backdrop or rim token directly", () => {
     const sample =
       ".ds-menu { opacity: var(--ds-elevation-glass-opacity); color: var(--ds-rim-float-start); }";
@@ -1506,27 +1558,34 @@ describe("the glass readers (ORV-322 round 2, spec row 18, uil-glass-1)", () => 
     ]);
   });
 
-  it("fails a member that lacks the @supports fallback", () => {
-    const without = css.replace(
-      /@supports not \(backdrop-filter: blur\(1px\)\) \{\s*\.ds-taskbar \{[^}]*\}\s*\}/,
-      "",
-    );
-    expect(without).not.toBe(css);
-    expect(glassReaderFindings(without)).toContain(".ds-taskbar: no @supports fallback");
-  });
-
-  it("lets the header frame read the blur and the saturate, and no share", () => {
-    const sample = ".ds-node__header { opacity: var(--cmp-node-note-opacity); }";
-    expect(glassReaderFindings(`${sample}\n${css}`)).toEqual([
-      ".ds-node__header: reads --cmp-node-note-opacity",
+  it("G1: the palette is solid, a filter or a glass ground on it fails, and command.bg and menu.bg are one reference", () => {
+    expect(commandFindings(css)).toEqual([]);
+    // Two forms: a backdrop filter on the palette (alone or in a block), a glass ground declared.
+    expect(commandFindings(`${css}\n.ds-command { backdrop-filter: blur(4px); }`)).toEqual([
+      ".ds-command: sets backdrop-filter in .ds-command",
     ]);
+    expect(
+      commandFindings(
+        `${css}\n@media (prefers-reduced-transparency: reduce) { .ds-command { --_glass: var(--cmp-command-bg); } }`,
+      ),
+    ).toEqual([".ds-command: declares --_glass in .ds-command"]);
+    expect(
+      commandFindings(css.replace("--_g: var(--cmp-command-bg);", "--_g: var(--_glass);")),
+    ).toEqual([".ds-command: --_g is not var(--cmp-command-bg)"]);
+    // The palette's disabled option is held by `menu | disabled option` while the two grounds are
+    // one reference (tech notes 32.1, row 9).
+    expect(tokens.get("component", "command.bg")?.raw).toBe(
+      tokens.get("component", "menu.bg")?.raw,
+    );
   });
 });
 
 /**
  * The rim rule test (spec row 14, `uil-rim-1`). One rule sets `background: var(--_rim)`; its
- * selector list is the 21 selectors of tech notes 31.1, in that order, and it is the last rule of
- * the file. Each host's base rule declares `--_g` and the four `--_rim-*` locals from its own
+ * selector list is the 21 selectors of tech notes 31.1, in that order, and it is the last rule but
+ * one of the file. The last rule is the border-area block: inside `@supports (background-clip:
+ * border-area)`, its selector list is `GLASS_MEMBERS` and its body is `--_rim-box: border-box
+ * border-area;` alone, and no other rule sets `--_rim-box`. Each host's base rule declares `--_g` and the four `--_rim-*` locals from its own
  * `--cmp-<group>-rim-*` tokens and sets no `background`. A rule that names a host and sets
  * `background` sets it to `var(--_rim)`, `var(--_g)` or `transparent`, or is one of the four
  * disabled rules (a closed list). A Calendar in a Popover drops its border and keeps its ground.
@@ -1555,6 +1614,8 @@ const RIM_HOSTS: readonly (readonly [string, string])[] = [
   [".ds-board .react-flow__minimap.ds-minimap", "minimap"],
 ];
 const NOTE_HOST = '.ds-node[data-kind="note"]';
+/** The one context of the border-area block (tech notes 31.1). */
+const BORDER_AREA = "@supports (background-clip: border-area)";
 
 /** The host classes, for "a rule that names a host": the class of the last compound selector. */
 const HOST_CLASSES = [
@@ -1575,11 +1636,23 @@ function rimFindings(source: string): string[] {
   const rim = all.filter((r) => /(?:^|[;\s])background\s*:\s*var\(--_rim\)\s*;/.test(r.body));
   if (rim.length !== 1) found.push(`${rim.length} rules set background: var(--_rim), not one`);
   const rule = rim[0];
+  const block = all.find((r) => r.context.length === 1 && r.context[0] === BORDER_AREA);
   if (rule) {
     if (JSON.stringify(parts(rule.selector)) !== JSON.stringify(RIM_HOSTS.map(([s]) => s)))
       found.push("the rim rule's selector list is not the 21 hosts in order");
-    if (all.at(-1) !== rule) found.push("the rim rule is not the last rule of the file");
+    if (all.at(-2) !== rule || all.at(-1) !== block)
+      found.push("the rim rule and the border-area block are not the last two rules of the file");
   }
+  if (!block) found.push("no border-area block");
+  else {
+    if (JSON.stringify(parts(block.selector)) !== JSON.stringify(GLASS_MEMBERS))
+      found.push("the border-area block is not the glass members in order");
+    if (block.body.replace(/\s+/g, " ") !== "--_rim-box: border-box border-area;")
+      found.push("the border-area block sets more than --_rim-box");
+  }
+  for (const r of all)
+    if (r !== rule && r !== block && decl(r.body, "--_rim-box") !== undefined)
+      found.push(`${r.selector}: sets --_rim-box outside the rim rule and the border-area block`);
   const hosts: readonly (readonly [string, string])[] = [...RIM_HOSTS, [NOTE_HOST, "node.note"]];
   for (const [selector, group] of hosts) {
     const own = all.filter((r) => r.selector === selector && r.context.length === 0);
@@ -1598,7 +1671,7 @@ function rimFindings(source: string): string[] {
         found.push(`${selector}: a base rule sets background`);
   }
   for (const r of all) {
-    if (r === rule) continue;
+    if (r === rule || r === block) continue;
     for (const sel of parts(r.selector)) {
       const subject = sel.split(/\s*[>+~]\s*|\s+(?![^(]*\))/).at(-1) ?? "";
       // A pseudo-element (the running ring's ::before) is drawn on the host, not the host's ground.
@@ -1626,7 +1699,7 @@ function rimFindings(source: string): string[] {
 }
 
 describe("the rim rule (ORV-322 round 2, spec row 14, uil-rim-1)", () => {
-  it("is written once, on the 21 hosts, last in the file, and every host keeps its ground in --_g", () => {
+  it("is written once, on the 21 hosts, last but one in the file, and every host keeps its ground in --_g", () => {
     expect(RIM_HOSTS).toHaveLength(21);
     expect(rimFindings(css)).toEqual([]);
   });
@@ -1634,7 +1707,7 @@ describe("the rim rule (ORV-322 round 2, spec row 14, uil-rim-1)", () => {
   it("draws the masked border: the ground on the padding box, the gradient on the border box", () => {
     const rule = rules.find((r) => /background\s*:\s*var\(--_rim\)/.test(r.body));
     expect(rule?.body.replace(/\s+/g, " ")).toBe(
-      "--_rim: linear-gradient(var(--_g), var(--_g)) padding-box, linear-gradient( to bottom, color-mix(in srgb, var(--_rim-start) calc(var(--_rim-start-opacity) * 100%), var(--_g)), color-mix(in srgb, var(--_rim-end) calc(var(--_rim-end-opacity) * 100%), var(--_g)) ) border-box; background: var(--_rim);",
+      "--_rim-box: border-box; --_rim: linear-gradient(var(--_g), var(--_g)) padding-box, linear-gradient( to bottom, color-mix(in srgb, var(--_rim-start) calc(var(--_rim-start-opacity) * 100%), var(--_g)), color-mix(in srgb, var(--_rim-end) calc(var(--_rim-end-opacity) * 100%), var(--_g)) ) var(--_rim-box); background: var(--_rim);",
     );
   });
 
@@ -1646,13 +1719,43 @@ describe("the rim rule (ORV-322 round 2, spec row 14, uil-rim-1)", () => {
     ]);
   });
 
-  it("fails a second rule that sets the rim, and a rim rule that is not last", () => {
+  it("fails a second rule that sets the rim, and a rim rule and block that are not the last two", () => {
     expect(rimFindings(`${css}\n.ds-sample { background: var(--_rim); }`).join("\n")).toContain(
       "2 rules set background: var(--_rim), not one",
     );
-    expect(rimFindings(`${css}\n.ds-sample { color: inherit; }`)).toContain(
-      "the rim rule is not the last rule of the file",
+    // Tripwire 5: the order the weights of tech notes 31.1 need.
+    expect(rimFindings(`${css}\n.ds-sample { color: inherit; }`)).toEqual([
+      "the rim rule and the border-area block are not the last two rules of the file",
+    ]);
+  });
+
+  it("tripwire: a host outside the glass list that sets --_rim-box fails, bare or in the @supports block", () => {
+    const finding = ".ds-menu: sets --_rim-box outside the rim rule and the border-area block";
+    expect(rimFindings(`${css}\n.ds-menu { --_rim-box: border-box border-area; }`)).toContain(
+      finding,
     );
+    expect(
+      rimFindings(
+        `${css}\n@supports (background-clip: border-area) { .ds-menu { --_rim-box: border-box border-area; } }`,
+      ),
+    ).toContain(finding);
+  });
+
+  it("tripwire: the toolbar out of the border-area block puts its rim layer back under its padding box", () => {
+    const without = css.replace(
+      /(@supports \(background-clip: border-area\) \{\s*)\.ds-toolbar,\s*/,
+      "$1",
+    );
+    expect(without).not.toBe(css);
+    expect(rimFindings(without)).toEqual([
+      "the border-area block is not the glass members in order",
+    ]);
+  });
+
+  it("tripwire: a second declaration in the border-area block fails", () => {
+    const more = css.replace(/(--_rim-box: border-box border-area;)/, "$1\n    background: none;");
+    expect(more).not.toBe(css);
+    expect(rimFindings(more)).toEqual(["the border-area block sets more than --_rim-box"]);
   });
 
   it("fails a host that keeps a background in its base rule, or reads another group's tokens", () => {
@@ -1696,7 +1799,7 @@ describe("the rim rule (ORV-322 round 2, spec row 14, uil-rim-1)", () => {
     expect(decl(body('.ds-node[data-fill="empty"]'), "background")).toBe("var(--_g)");
   });
 
-  it("moves a changed ground to --_g: selected card, checked box and radio, the glass members", () => {
+  it("moves a changed ground to --_g: selected card, checked box and radio, the glass members, the solid palette", () => {
     const g = (selector: string) =>
       rules.find((r) => r.selector === selector || parts(r.selector).includes(selector));
     expect(decl(g(".ds-card[data-selected]")?.body ?? "", "--_g")).toBe(
@@ -1716,6 +1819,12 @@ describe("the rim rule (ORV-322 round 2, spec row 14, uil-rim-1)", () => {
         ),
         member,
       ).toBe("var(--_glass)");
+    expect(
+      decl(
+        rules.find((r) => r.selector === ".ds-command" && r.context.length === 0)?.body ?? "",
+        "--_g",
+      ),
+    ).toBe("var(--cmp-command-bg)");
   });
 });
 

@@ -358,7 +358,7 @@ describe("the contrast script (ORV-322 row 5)", () => {
   it("prints the two lines of tech notes 34.7, with 0 under floor and the no-claim", () => {
     const lines = output().trimEnd().split("\n");
     expect(lines.slice(-2)).toEqual([
-      "108 semantic pairs x 4 sets x 2 modes = 864 checks; 336 recipe pairs x 4 x 2 = 2688 checks; 25 translucent pairs = 160 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
+      "108 semantic pairs x 4 sets x 2 modes = 864 checks; 336 recipe pairs x 4 x 2 = 2688 checks; 21 translucent pairs = 128 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
       "4 semantic, 26 recipe boundary and 22 rim pairs x 4 x 2 = 416 reported with no floor (ADR 0024); no claim of WCAG 2.2 SC 1.4.11",
     ]);
   }, 60_000);
@@ -517,15 +517,15 @@ describe("the rim report (ORV-322 round 2, uil-contrast-1)", () => {
 
 /**
  * Round 2 (tech notes section 34.2, `uil-translucent-1`): text on a translucent surface holds its
- * floor over its worst backdrop. A closed list of ten entries, 25 pairs, 160 checks.
+ * floor over its worst backdrop. A closed list of nine entries, 21 pairs, 128 checks. The command palette has no entry: it is solid
+ * (design R2-B.5 row G1, tech notes 32.1).
  */
 describe("text on glass (ORV-322 round 2, uil-translucent-1)", () => {
-  it("is the ten entries of 34.2, in order, with 25 foregrounds", () => {
+  it("is the nine entries of 34.2, in order, with 21 foregrounds", () => {
     expect(TRANSLUCENT_RULES.map((r) => r.member)).toEqual([
       "NodeToolbar",
       "CanvasControls",
       "BlockLibrary",
-      "CommandMenu",
       "TaskBar",
       "MiniMap",
       "Note card",
@@ -533,12 +533,11 @@ describe("text on glass (ORV-322 round 2, uil-translucent-1)", () => {
       "Toast action",
       "Toast action, hover",
     ]);
-    expect(TRANSLUCENT_RULES.flatMap((r) => r.fg)).toHaveLength(25);
+    expect(TRANSLUCENT_RULES.flatMap((r) => r.fg)).toHaveLength(21);
     expect(TRANSLUCENT_RULES.map((r) => [r.surface, r.opacity, r.modes.join("+")])).toEqual([
       ["surface.card", "elevation.glass.opacity", "light+dark"],
       ["surface.card", "elevation.glass.opacity", "light+dark"],
       ["surface.card", "elevation.glass.opacity", "light+dark"],
-      ["surface.raised", "elevation.glass.opacity", "light+dark"],
       ["surface.card", "elevation.glass.dock-opacity", "light"],
       ["surface.card", "elevation.glass.dock-opacity", "light"],
       ["surface.card", "elevation.glass.opacity", "light+dark"],
@@ -554,7 +553,6 @@ describe("text on glass (ORV-322 round 2, uil-translucent-1)", () => {
       ["text.primary 4.5", "text.disabled 3"],
       ["text.primary 4.5", "text.secondary 4.5", "text.disabled 3"],
       ["text.primary 4.5", "text.secondary 4.5"],
-      ["text.primary 4.5", "text.secondary 4.5", "text.placeholder 4.5", "text.disabled 3"],
       [
         "text.primary 4.5",
         "text.secondary 4.5",
@@ -572,15 +570,15 @@ describe("text on glass (ORV-322 round 2, uil-translucent-1)", () => {
 
   const results = checkTranslucent(CONTRAST_SETS);
 
-  it("runs 160 checks and none is under its floor", () => {
-    expect(results).toHaveLength(160);
+  it("runs 128 checks and none is under its floor", () => {
+    expect(results).toHaveLength(128);
     const failed = results.filter((r) => !r.pass);
     expect(
       failed.map((r) => `${r.member} ${r.profile} ${r.mode} ${r.fg} ${r.ratio.toFixed(2)}`),
     ).toEqual([]);
   });
 
-  it("lists the backdrops of the board set, the command's six and the panel's three", () => {
+  it("lists the backdrops of the board set and the panel's three, and has no entry for the command palette", () => {
     const board = [
       "surface.board",
       "surface.card",
@@ -592,14 +590,7 @@ describe("text on glass (ORV-322 round 2, uil-translucent-1)", () => {
     const by = (member: string) => TRANSLUCENT_RULES.find((r) => r.member === member)?.backdrops;
     for (const member of ["NodeToolbar", "CanvasControls", "BlockLibrary", "TaskBar", "MiniMap"])
       expect(by(member), member).toEqual(board);
-    expect(by("CommandMenu")).toEqual([
-      "surface.canvas",
-      "surface.card",
-      "surface.board",
-      { mix: "surface.scrim", share: "opacity.scrim", over: "surface.board" },
-      { primitive: "color.black" },
-      { primitive: "color.white" },
-    ]);
+    expect(by("CommandMenu")).toBeUndefined();
     expect(by("Note card")).toEqual([
       "surface.board",
       "surface.card",
@@ -625,14 +616,6 @@ describe("text on glass (ORV-322 round 2, uil-translucent-1)", () => {
     ["CanvasControls", "text.secondary", "dark", "4.88"],
     ["BlockLibrary", "text.primary", "light", "14.25"],
     ["BlockLibrary", "text.secondary", "light", "4.69"],
-    ["CommandMenu", "text.primary", "light", "13.81"],
-    ["CommandMenu", "text.secondary", "light", "4.57"],
-    ["CommandMenu", "text.placeholder", "light", "4.57"],
-    ["CommandMenu", "text.disabled", "light", "3.03"],
-    ["CommandMenu", "text.primary", "dark", "9.60"],
-    ["CommandMenu", "text.secondary", "dark", "4.88"],
-    ["CommandMenu", "text.placeholder", "dark", "4.62"],
-    ["CommandMenu", "text.disabled", "dark", "3.11"],
     ["TaskBar", "text.primary", "light", "14.25"],
     ["TaskBar", "text.secondary", "light", "4.69"],
     ["TaskBar", "status.running", "light", "6.19"],
@@ -682,10 +665,6 @@ describe("text on glass (ORV-322 round 2, uil-translucent-1)", () => {
     expect(own("text.secondary")?.ratio.toFixed(2)).toBe("3.40");
     expect(own("text.secondary")?.backdrop).toBe("black");
     expect(own("text.secondary")?.pass).toBe(false);
-    // The command glass sits on surface.raised (#FCFCFC), one step off white: it fails the same way.
-    const command = light.find((r) => r.member === "CommandMenu" && r.fg === "text.secondary");
-    expect(command?.pass).toBe(false);
-    expect(command?.ratio.toFixed(2)).toBe("3.32");
   });
 
   it("reports the backdrop that gave the lowest ratio", () => {
@@ -701,8 +680,12 @@ describe("text on glass (ORV-322 round 2, uil-translucent-1)", () => {
     );
   });
 
-  it("covers surface.scrim as a backdrop: it is not exempt and no exemption is stale", () => {
-    expect(EXEMPT).not.toHaveProperty("surface.scrim");
+  it("exempts surface.scrim with its reason, and no translucent backdrop names it", () => {
+    expect(EXEMPT["surface.scrim"]).toBe("a translucent overlay; nothing is read on it");
+    const named = TRANSLUCENT_RULES.flatMap((r) => r.backdrops).map((b) =>
+      typeof b === "string" ? b : "mix" in b ? [b.mix, b.over] : [],
+    );
+    expect(named.flat()).not.toContain("surface.scrim");
     for (const { id, set } of CONTRAST_SETS) {
       expect(unexplainedColours(set), id).toEqual([]);
       expect(staleExemptions(set), id).toEqual([]);
