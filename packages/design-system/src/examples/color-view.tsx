@@ -7,6 +7,7 @@ import {
   type FoundationNode,
   type LineupRowProblem,
   type OwnColour,
+  sameLineup,
 } from "@orivilo/intent-engine";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import {
@@ -74,6 +75,8 @@ const MODES = ["light", "dark"] as const;
 type RowField = "name" | "hex";
 type Focus =
   | { on: "opener" }
+  // The change control (`lineup-change-1`): Cancel returns focus to it and scrolls it to the middle.
+  | { on: "change" }
   | { on: "field"; row: number; field: RowField }
   | { on: "region" }
   // The owner's colour (`own-colour-1`): its opener, and its hex field once the editor is open.
@@ -112,6 +115,7 @@ export function ColorView({
   const ids = useId();
   const fields = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
+  const changeBox = useRef<HTMLDivElement>(null);
   const editorBox = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState<LineupRowProblem | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
@@ -134,17 +138,40 @@ export function ColorView({
   }
 
   const asked = controls !== undefined && node.controls.includes("give");
+  // `lineup-change-1`: with a lineup stored the control is `change` and it opens the same editor,
+  // filled with the stored entries. The editor is a change editor exactly when a lineup is stored.
+  const askedChange = controls !== undefined && node.controls.includes("change");
+  const changing = node.lineup !== null;
   const askedOwn = controls !== undefined && node.controls.includes("giveOwn");
   const open = controls?.editor ?? null;
   const lineupOpen = open?.node === "color" && open.part === "lineup" ? open : null;
   const ownOpen = open?.node === "color" && open.part === "own" ? open : null;
-  const editor = asked ? lineupOpen : null;
+  const editor = asked || askedChange ? lineupOpen : null;
   const ownEditor = askedOwn ? ownOpen : null;
   const onEditor = controls?.onEditor;
-  // A saved lineup, or a saved own colour, has no editor left to keep.
+  // A saved own colour has no editor left to keep, and nor has a lineup whose control went.
   useEffect(() => {
-    if (!node.controls.includes("give") && lineupOpen !== null) onEditor?.(null);
+    if (
+      !node.controls.includes("give") &&
+      !node.controls.includes("change") &&
+      lineupOpen !== null
+    ) {
+      onEditor?.(null);
+    }
   }, [node.controls, lineupOpen, onEditor]);
+  // A lineup saved while its editor is open (a first give, or a change) is the lineup the view is
+  // now built from: the editor closes and focus goes to the scroll region's top (design D6). A save
+  // equal to the stored one closes in the view, so it never reaches here.
+  const lineupKey = JSON.stringify(node.lineup);
+  const seenLineup = useRef(lineupKey);
+  useEffect(() => {
+    if (seenLineup.current === lineupKey) return;
+    seenLineup.current = lineupKey;
+    if (lineupOpen !== null) {
+      onEditor?.(null);
+      setFocus({ on: "region" });
+    }
+  }, [lineupKey, lineupOpen, onEditor]);
   useEffect(() => {
     if (!node.controls.includes("giveOwn") && ownOpen !== null) onEditor?.(null);
   }, [node.controls, ownOpen, onEditor]);
@@ -155,6 +182,13 @@ export function ColorView({
       const region = fields.current?.closest<HTMLElement>('[role="region"]');
       region?.focus();
       if (region) region.scrollTop = 0;
+      return;
+    }
+    if (focus.on === "change") {
+      const control = changeBox.current?.querySelector<HTMLElement>('[data-choice="change"]');
+      control?.focus({ preventScroll: true });
+      // The thin line or the list's last brands above the control are seen with it (design D6).
+      control?.scrollIntoView({ block: "center" });
       return;
     }
     if (focus.on === "opener") {
@@ -186,7 +220,11 @@ export function ColorView({
     controls?.onEditor({
       node: "color",
       part: "lineup",
-      rows: [{ key: 0, name: "", hex: "" }],
+      // A change opens on the stored brands in the stored order; a first give on one empty row.
+      rows:
+        node.lineup === null
+          ? [{ key: 0, name: "", hex: "" }]
+          : node.lineup.map(({ name, hex }, key) => ({ key, name, hex })),
     });
     setFocus({ on: "field", row: 0, field: "name" });
   };
@@ -194,7 +232,7 @@ export function ColorView({
     setProblem(null);
     controls?.onEditor(null);
     controls?.onDismiss?.();
-    setFocus({ on: "opener" });
+    setFocus({ on: changing ? "change" : "opener" });
   };
 
   const openOwn = () => {
@@ -256,6 +294,11 @@ export function ColorView({
         }
         return;
       }
+      // A change equal to the stored lineup writes nothing: the editor closes as Cancel does.
+      if (changing && sameLineup(checked.request.payload.lineup, node.lineup)) {
+        cancel();
+        return;
+      }
       controls.onEnter(checked.request);
     };
     const lineFor = (index: number, field: RowField): string | undefined => {
@@ -279,6 +322,7 @@ export function ColorView({
     };
     const question = `${ids}-question`;
     const rule = `${ids}-rule`;
+    const note = `${ids}-note`;
     return (
       <div
         ref={editorBox}
@@ -286,7 +330,7 @@ export function ColorView({
         data-editor="lineup"
         role="group"
         aria-labelledby={question}
-        aria-describedby={rule}
+        aria-describedby={changing ? `${rule} ${note}` : rule}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <p id={question} className="text-label-md">
@@ -295,6 +339,12 @@ export function ColorView({
           <p id={rule} className={FIELD_NOTE}>
             {m.business.color.crowdRule}
           </p>
+          {changing ? (
+            // `lineup-change-1`: what the change does to the rules and to the earlier list.
+            <p id={note} data-change-note className={`${FIELD_NOTE} text-pretty`}>
+              <Phrases text={m.business.color.lineupChange.note} />
+            </p>
+          ) : null}
         </div>
         <ol className="flex min-w-0 flex-col gap-6" data-rows>
           {rows.map((row, index) => {
@@ -375,7 +425,7 @@ export function ColorView({
               loadingLabel={m.business.positioning.saving}
               onClick={save}
             >
-              {m.business.color.save}
+              {changing ? m.business.color.lineupChange.save : m.business.color.save}
             </Button>
             <Button variant="secondary" data-choice="cancel" aria-disabled={inert} onClick={cancel}>
               {m.business.positioning.cancel}
@@ -459,6 +509,19 @@ export function ColorView({
       </div>
     );
 
+  // The change control (design D3): secondary, never the step a state offers; it opens an editor, so no icon.
+  const changeControl = (
+    <Button
+      variant="secondary"
+      size="md"
+      data-choice="change"
+      aria-disabled={inert}
+      onClick={openEditor}
+    >
+      {colour.lineupChange.open}
+    </Button>
+  );
+
   const groups = signatureGroups(roles);
   const strips = (key: "neutral" | "canvas") => {
     const paths = rolePathsOf(roles, key);
@@ -476,6 +539,12 @@ export function ColorView({
             text={fill(colour.lineupThin, { count: formatNumber(node.lineupThin.count, locale) })}
           />
         </p>
+      )}
+      {node.lineupThin === null || !askedChange ? null : (
+        // Design D2 (a): the warning leads to its remedy, 12 px under it (the frame's gap less -mt-3).
+        <div ref={changeBox} className="-mt-3 flex flex-wrap items-center gap-2" data-change="thin">
+          {changeControl}
+        </div>
       )}
       <div ref={fields} className="flex flex-col gap-6" data-fields>
         {gated ? (
@@ -509,8 +578,9 @@ export function ColorView({
           <div className="flex min-w-0 flex-col gap-1" data-field="signature">
             {heading("signature")}
             {openLine === null ? empty : <p className={FIELD_NOTE}>{openLine}</p>}
-            {bothCrowded ? (
-              // `crowded-path-1`: the next step stays whether or not an owner's colour is stored.
+            {bothCrowded && node.own === null ? (
+              // `crowded-path-1`: the next step is the control that gives an own colour, so it goes
+              // once one is stored (designer's sign-off of PR 264, S2).
               <p className={`${FIELD_NOTE} text-pretty`} data-both-crowded-next>
                 <Phrases text={colour.bothCrowdedNext} />
               </p>
@@ -591,6 +661,16 @@ export function ColorView({
                 ))}
               </dl>
               <p className={FIELD_NOTE}>{m.business.color.givenByYou}</p>
+              {askedChange && node.lineupThin === null ? (
+                // Design D2 (b): at the end of the list it changes.
+                <div
+                  ref={changeBox}
+                  className="flex flex-wrap items-center gap-2 pt-2"
+                  data-change="lineup"
+                >
+                  {changeControl}
+                </div>
+              ) : null}
             </>
           )}
         </div>

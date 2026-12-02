@@ -391,7 +391,7 @@ if (
 
 ## 8. The screens (`packages/design-system`)
 
-Part A is design part B (B1 to B6, "Common"); the design of the change control is still to be done in part B (open point 3). These notes fix only what the view reads and sends:
+Part A is design part B (B1 to B6, "Common"); the design of the change control is design part D (D1 to D10, "Part D states"), done at `4c096f1` (open point 3). These notes fix only what the view reads and sends:
 
 - **`FoundationEditor`.** The `color` arm becomes two: `{ node: "color"; part: "lineup"; rows }` and `{ node: "color"; part: "own"; hex: string }`. One editor at a time, as now. The lineup editor is the change editor when `node.controls` holds `change`; the editor carries no mode of its own, so it cannot disagree with the stored state.
 - **The owner's colour.** `own.give` (`[data-choice="giveOwn"]`) shows when `node.controls` holds `giveOwn`. Save runs `checkOwnHex` and calls `onEnter` with its request; `hexInvalid` shows with no call. The swatch is drawn through the existing `Swatch` with `hexFill` as the second guard, at the lead size, `data-swatch="own"`. The checks, the culture cautions and their source lines come from `node.own`; `node.signatureCulture` uses the same caution block after the signature's reason lines.
@@ -407,7 +407,7 @@ The slice passes about 400 changed lines: PR A's engine, view, stories and tests
 | PR | Rows | Migration | Waits on |
 | --- | --- | --- | --- |
 | A | 19 to 23 | `NNNN_foundation_entry_own_colour.sql` | Nothing: design part B (B1 to B6) is done |
-| B | 37 to 46 | `NNNN_foundation_entry_lineup_again.sql` | PR A merged into `develop`; the designer's part B for the change control (open point 3) before task B2 |
+| B | 37 to 46 | `NNNN_foundation_entry_lineup_again.sql` | PR A merged into `develop`; the designer's part D for the change control (D1 to D10, done at `4c096f1`, open point 3) before task B2 |
 
 Builder tasks, one deliverable each. Every task runs `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and the affected tests, and `vitest run --testTimeout=400` on its packages (`.claude/rules/testing.md`).
 
@@ -419,7 +419,7 @@ Builder tasks, one deliverable each. Every task runs `pnpm format:check`, `pnpm 
 
 **B1: a lineup saved again, read newest.** Writes `packages/db/src/schema/business.ts`, the generated migration and `meta/`, `access.test.ts`; `packages/auth/src/foundation.ts`, `foundation.integration.test.ts`; `packages/intent-engine/src/business/foundation.ts` (the `isNewer` comment), `foundation-marks.ts` and its test, `expression.ts` (`sameLineup`) and `expression.test.ts`, `view.ts` and `view.test.ts`; `apps/web/app/business/foundation-actions.test.ts`, `data.test.ts`. Closes the engine, door and storage halves of rows 38, 40, 41, 43, 44, 45 and 46. Context pointers: tech.md sections 3, 4.3, 6, 7 and 10; `docs/adr/0023-lineup-saved-again-newest-read.md`; spec rows 37 to 46 and the parent's `lineup-change-1`; `packages/auth/src/foundation.ts`; `packages/db/src/schema/business.ts`; `packages/intent-engine/src/business/foundation-marks.ts`; `apps/web/app/business/foundation-actions.test.ts`; `packages/auth/src/foundation.integration.test.ts`.
 
-**B2: the change editor on the view.** Writes `color-view.tsx`, `foundation-view.tsx`, `expression-fixtures.ts` (the ten fixtures of row 38), `expression.stories.tsx`, `en.ts`, `th.ts`, `business-strings.test.ts`. Closes rows 37, 39, 42 and the view halves of rows 38, 40, 41, 43 and 46. Context pointers: tech.md sections 6, 8 and 10; spec rows 37 to 46; `docs/specs/ORV-314/design.md` part B with the change control; the parent's "Copy" table (`lineupChange.*`); `color-view.tsx`; `expression-fixtures.ts`; `expression.stories.tsx`; `DESIGN.md`.
+**B2: the change editor on the view.** Writes `color-view.tsx`, `foundation-view.tsx`, `expression-fixtures.ts` (the ten fixtures of row 38), `expression.stories.tsx`, `en.ts`, `th.ts`, `business-strings.test.ts`. Closes rows 37, 39, 42 and the view halves of rows 38, 40, 41, 43 and 46. Context pointers: tech.md sections 6, 8 and 10; spec rows 37 to 46; `docs/specs/ORV-314/design.md` part D with the change control (D1 to D10, done at `4c096f1`); the parent's "Copy" table (`lineupChange.*`); `color-view.tsx`; `expression-fixtures.ts`; `expression.stories.tsx`; `DESIGN.md`.
 
 A1 and A2 touch different files except `foundation.ts`, which A2 only reads; they may run as one builder task if the main session prefers fewer tasks. B1 needs no design and may start once PR A is merged.
 
@@ -447,7 +447,7 @@ A1 and A2 touch different files except `foundation.ts`, which A2 only reads; the
 | 43 | Play "Change the competitors' colours, refused"; `foundation-actions.test.ts` › "a changed lineup is checked as the first one is" | Past the editor: `7A22C7`, 21 entries and a repeated name are `invalid-input` with problems, the fake service's stored lineup stays the seven | B1, B2 |
 | 44 | `foundation-actions.test.ts` › "a lineup change counts against the write limit"; `foundation.integration.test.ts` › "a changed lineup stays in its workspace" | Over the limit: `rate-limited`, nothing saved; another workspace: `not-found`, the stored lineup unchanged and unread | B1 |
 | 45 | `foundation.integration.test.ts` › "the newest lineup is the one read"; `apps/web/app/business/data.test.ts` › "a changed lineup loaded twice gives the same view" | Three saves: `open` returns one lineup row, the third, with every other entry; saving the third again inserts no row (F3); 25 saved lineups leave the personality in the read (F2). The data test reads twice with the clock moved a day by `vi.setSystemTime`, the fake service holding the three lineup rows: the same view, built from the newest, no write, no limit, no model | B1 |
-| 46 | The No AI plays of row 18; play "Change the competitors' colours"; `foundation-actions.test.ts` › "a lineup change calls no model" | No element holds a lineup hex as an inline `background-color`; the model client mock is never called | B1, B2 |
+| 46 | The No AI plays of row 18; play "Change the competitors' colours"; `foundation-actions.test.ts` › "a lineup change calls no model" | No element holds a lineup hex as an inline `background-color`. The door's import graph holds no model client, so the test stubs the global `fetch`, the only route to a model, and asserts it is never called | B1, B2 |
 
 ### 10.2 The conditions of ORV-314 comment 10919
 
@@ -536,3 +536,4 @@ For one product task after these notes:
 ## Changelog
 
 - 2026-12-02, task ORV-321-tech: first version. Storage shape (a) with ADR 0023; the owner's colour entry and its checks; the engine shapes; the view's controls; the service read per pair and the equal-lineup skip; two PRs and five builder tasks; the tests per row and the conditions of ORV-314 comment 10919; the impact list; the `security` notes; ten points read one way and six spec sentences to change.
+- 2026-12-02, task ORV-321-spec-v1-3: the three places that waited on the designer's part B for the change control (section 8's first paragraph, PR B's row of the table in section 9, task B2's context pointers) name design part D (D1 to D10, done at `4c096f1`); section 10.1 row 46 says what task B1 built: the door imports no model client, so the test stubs the global `fetch` and asserts it is never called. No design decision, task or test name changes.

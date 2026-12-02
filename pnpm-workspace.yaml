@@ -18,4 +18,4 @@ auditConfig:
 # patched release exists, so the version is lifted by an override and no audit exception is made.
 # Removal condition: the upstream chain resolves ws 8.23.0 or later by itself.
 overrides:
-  "ws@>=8.0.0 <8.23.0": ">=8.23.0"
+  "ws@>=8.0.0 <8.23.0": "^8.23.0"

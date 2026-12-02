@@ -832,8 +832,9 @@ describe("allowed", () => {
     expect(entryAllowed({ node: "core-idea", kind: "written" }, open)).toBe(false);
   });
 
-  // T12, rows 3, 7 and 10: a lineup is allowed exactly while none is stored, in every gate state.
-  it("a lineup is allowed exactly while the node holds none, whatever the marks", () => {
+  // T12, rows 3, 7 and 10, as ORV-321 changes them (ADR 0023, F6): a lineup is allowed in every gate
+  // state, the first give and every change, whatever the node holds.
+  it("a lineup is allowed whatever the node holds and the marks say, a stored lineup included", () => {
     const lineup = storedEntrySchema.parse({
       id: "l1",
       node: "competitive-frame",
@@ -842,17 +843,21 @@ describe("allowed", () => {
       createdAt: "2026-11-19T03:00:00.000Z",
     }) as EntryOf<"competitive-frame">;
     for (const p of POSITIONING) {
-      for (const [label, newest, expected] of [
-        ["no entry", newestOf(), true],
-        ["a lineup", newestOf({ "competitive-frame": lineup }), false],
-        ["personality skipped", newestOf({ "identity-frame": entry("skipped") }), true],
-        ["personality given", newestOf({ "identity-frame": entry("given") }), true],
-        ["name given", newestOf({ name: nameEntry() }), true],
+      for (const [label, newest] of [
+        ["no entry", newestOf()],
+        ["a lineup", newestOf({ "competitive-frame": lineup })],
+        ["personality skipped", newestOf({ "identity-frame": entry("skipped") })],
+        ["personality given", newestOf({ "identity-frame": entry("given") })],
+        ["name given", newestOf({ name: nameEntry() })],
+        [
+          "a lineup and a personality",
+          newestOf({ "competitive-frame": lineup, "identity-frame": entry("given") }),
+        ],
       ] as const) {
         expect(
           entryAllowed({ node: "competitive-frame", kind: "lineup" }, { roots: roots(p), newest }),
           `${p} / ${label}`,
-        ).toBe(expected);
+        ).toBe(true);
       }
     }
   });
@@ -918,6 +923,29 @@ describe("entry allowed", () => {
         ["both crowded", stateOf(BOTH_CROWDED.newest, p)],
       ] as const) {
         expect(entryAllowed(COLOUR_OWN, state), `${p} / ${label}`).toBe(true);
+      }
+    }
+  });
+
+  // ORV-321 tech notes section 10.3: `competitive-frame` `lineup` is true with and without a stored
+  // lineup, in the decided, partly, both-crowded and no-decision states, and beside an own colour.
+  it("competitive-frame lineup is true with and without a stored lineup, in every state", () => {
+    const LINEUP_ENTRY = { node: "competitive-frame", kind: "lineup" } as const;
+    const withoutLineup = stateOf({ "identity-frame": personality });
+    const withLineup = stateOf({
+      "identity-frame": personality,
+      "competitive-frame": lineup(["#5B3FD9"]),
+    });
+    for (const p of POSITIONING_STATES) {
+      for (const [label, base] of [
+        ["no entry", stateOf({}, p)],
+        ["personality only (partly)", stateOf(withoutLineup.newest, p)],
+        ["one lineup stored", stateOf(withLineup.newest, p)],
+        ["decided", stateOf(DECIDED.newest, p)],
+        ["both crowded", stateOf(BOTH_CROWDED.newest, p)],
+        ["decided with an own colour", stateOf({ ...DECIDED.newest, color: ownColour }, p)],
+      ] as const) {
+        expect(entryAllowed(LINEUP_ENTRY, base), `${p} / ${label}`).toBe(true);
       }
     }
   });

@@ -396,7 +396,9 @@ export function newestByNode(entries: readonly StoredEntry[]): NewestByNode {
  * Later `createdAt` wins. `createdAt` reaches the engine in milliseconds while the table orders by
  * microseconds, so on equal times the given entry is the newer: the table holds one entry per kind
  * and refuses a skip once a given entry is saved, so a given entry is never the older one. The
- * larger `id` decides only between two entries of one kind, which the table does not hold.
+ * larger `id` decides only between two entries of one kind. Two rows of one kind exist for the
+ * lineup alone (ADR 0023), and the service hands the engine one row per pair, so a caller that is
+ * not the service is the only one that meets the tie.
  */
 function isNewer(a: StoredEntry, b: StoredEntry): boolean {
   const byTime = Date.parse(a.createdAt) - Date.parse(b.createdAt);
