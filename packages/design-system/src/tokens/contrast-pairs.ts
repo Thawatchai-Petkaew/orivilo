@@ -9,8 +9,12 @@
  * and is only reported (ADR 0024, ORV-322); a palette profile for a customer keeps it at 3.0.
  * The UI makes no claim of meeting 1.4.11. Tokens with no pair are listed in `EXEMPT` with the
  * reason, so an unexplained colour fails.
+ *
+ * Round 2 of ORV-322 adds two closed lists that mix colours rather than pair two tokens: `RIM_RULES`
+ * reports the edge of light by name with no floor (ADR 0024, ADR 0026), and `TRANSLUCENT_RULES`
+ * holds text on a translucent surface at its floor over its worst backdrop (`uil-translucent-1`).
  */
-import { contrastRatio } from "../foundations/contrast.ts";
+import { contrastRatio, parseHex } from "../foundations/contrast.ts";
 import type { Mode, TokenSet } from "./model.ts";
 import { MODES } from "./model.ts";
 
@@ -174,11 +178,14 @@ export const BOUNDARY_RULES: readonly BoundaryRule[] = [
  * needs no entry: the text on it is the check, and a boundary floor would be the wrong rule.
  */
 export const EXEMPT: Readonly<Record<string, string>> = {
-  "text.disabled": "disabled text is exempt (WCAG 1.4.3, inactive component)",
+  // `text.disabled` is not listed: a disabled label on a glass layer is held at 3.0 over its worst
+  // backdrop (`TRANSLUCENT_RULES`), so the token is covered. Disabled text is otherwise exempt
+  // (WCAG 1.4.3, inactive component).
   "surface.disabled":
     "a disabled ground that no control draws since ORV-322 (a disabled control keeps its rest fill); text on it is exempt",
   "action.primary-disabled": "a disabled button is exempt (WCAG 1.4.11, inactive component)",
-  "surface.scrim": "a translucent overlay; nothing is read on it",
+  // `surface.scrim` is not listed: the scrimmed board is a backdrop of the command glass
+  // (`TRANSLUCENT_RULES`), so the token is covered. Nothing is read on the scrim itself.
   "border.subtle":
     "none in the Studio sets since ORV-322; a divider is decoration, not a control boundary",
   "border.card":
@@ -327,9 +334,18 @@ export function reportBoundary(sets: readonly { id: string; set: TokenSet }[]): 
   return out;
 }
 
-/** Paths a pair names, floored or boundary. */
+/** Paths a pair or a closed list names: floored, boundary, rim, or translucent. */
 function coveredPaths(set: TokenSet): Set<string> {
-  return new Set([...semanticPairs(set), ...boundaryPairs()].flatMap((p) => [p.fg, p.bg]));
+  return new Set([
+    ...[...semanticPairs(set), ...boundaryPairs()].flatMap((p) => [p.fg, p.bg]),
+    ...RIM_RULES.flatMap((r) => [`rim.${r.kind}.start`, `rim.${r.kind}.end`, r.ground, ...r.on]),
+    ...TRANSLUCENT_RULES.flatMap((r) => [
+      ...r.fg.map(([path]) => path),
+      r.surface,
+      r.opacity,
+      ...r.backdrops.flatMap(backdropPaths),
+    ]),
+  ]);
 }
 
 /** Semantic colour tokens that appear in no pair and carry no exemption: must be empty. */
@@ -346,4 +362,383 @@ export function unexplainedColours(set: TokenSet): string[] {
 export function staleExemptions(set: TokenSet): string[] {
   const covered = coveredPaths(set);
   return Object.keys(EXEMPT).filter((path) => !set.get("semantic", path) || covered.has(path));
+}
+
+// ---- Round 2 of ORV-322 (tech notes sections 26 and 34): the rim and text on glass --------------
+
+export type Rgb = readonly [number, number, number];
+
+/** A hex colour as unrounded 0 to 255 channels, null when it is not a hex (`transparent`). */
+export function parseRgb(hex: string): Rgb | null {
+  return parseHex(hex);
+}
+
+/**
+ * `fg` at `share` over `ground`, channel by channel on unrounded values: what `color-mix(in srgb)`
+ * gives and the spec's W2 describes (the colour times its share plus the ground times the rest).
+ */
+export function mixOver(fg: Rgb, share: number, ground: Rgb): Rgb {
+  return [0, 1, 2].map(
+    (i) => (fg[i] ?? 0) * share + (ground[i] ?? 0) * (1 - share),
+  ) as unknown as Rgb;
+}
+
+function channelLuminance(value: number): number {
+  const c = value / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+/** The exact WCAG ratio of two colours, not rounded: a floor test of a composite reads this. */
+export function exactRatio(a: Rgb, b: Rgb): number {
+  const lum = ([r, g, bl]: Rgb) =>
+    0.2126 * channelLuminance(r) + 0.7152 * channelLuminance(g) + 0.0722 * channelLuminance(bl);
+  const [la, lb] = [lum(a), lum(b)];
+  const [hi, lo] = la > lb ? [la, lb] : [lb, la];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function rgbOf(set: TokenSet, path: string, mode: Mode): Rgb {
+  const value = valueOf(set, path, mode);
+  const rgb = parseRgb(value);
+  if (!rgb) throw new Error(`${path} is ${value}, not a hex colour`);
+  return rgb;
+}
+
+function numberOf(set: TokenSet, path: string, mode: Mode): number {
+  const token = set.get("semantic", path);
+  if (!token) throw new Error(`${path} is not a semantic token`);
+  const value = set.resolve(token, mode).value;
+  if (typeof value !== "number") throw new Error(`${path} is ${String(value)}, not a number`);
+  return value;
+}
+
+export type RimKind = "container" | "control" | "check" | "float" | "panel";
+
+export interface RimRule {
+  kind: RimKind;
+  /** The semantic ground the rim is mixed into; a glass member is read on its solid fallback. */
+  ground: string;
+  /** The parents the rim is read against. */
+  on: readonly string[];
+}
+
+/**
+ * The rim, reported by name with no floor (ADR 0024, ADR 0026, `uil-contrast-1`): a closed list of
+ * six rules. Each stop (`rim.<kind>.start`, then `.end`) is mixed into the ground at its share and
+ * its exact ratio on each parent is printed. A rim is decoration, so nothing here passes or fails.
+ */
+export const RIM_RULES: readonly RimRule[] = [
+  { kind: "container", ground: "surface.card", on: ["surface.canvas", "surface.board"] },
+  { kind: "control", ground: "surface.sunken", on: ["surface.canvas", "surface.card"] },
+  {
+    kind: "check",
+    ground: "surface.sunken",
+    // The last parent is the table header band, where a checkbox sits on a sunken ground.
+    on: ["surface.canvas", "surface.card", "surface.sunken"],
+  },
+  { kind: "float", ground: "surface.raised", on: ["surface.card", "surface.canvas"] },
+  { kind: "float", ground: "surface.card", on: ["surface.board"] },
+  // The panel's light stops are white over a white card, so its solid fallback shows the card's step.
+  { kind: "panel", ground: "surface.card", on: ["backdrop.ground"] },
+];
+
+export interface RimResult {
+  profile: string;
+  mode: Mode;
+  kind: RimKind;
+  stop: "start" | "end";
+  ground: string;
+  on: string;
+  /** The stop mixed into its ground, as a hex colour. */
+  fgValue: string;
+  bgValue: string;
+  /** The exact ratio, not rounded; the report prints two decimals. No floor, no pass. */
+  ratio: number;
+}
+
+const hex = (rgb: Rgb) =>
+  `#${rgb
+    .map((c) => Math.round(c).toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase()}`;
+
+/** Every rim stop of `RIM_RULES` on every parent, under every set in both modes. */
+export function reportRim(sets: readonly { id: string; set: TokenSet }[]): RimResult[] {
+  const out: RimResult[] = [];
+  for (const { id, set } of sets) {
+    for (const mode of MODES) {
+      for (const rule of RIM_RULES) {
+        const ground = rgbOf(set, rule.ground, mode);
+        for (const on of rule.on) {
+          const parent = rgbOf(set, on, mode);
+          for (const stop of ["start", "end"] as const) {
+            const colour = rgbOf(set, `rim.${rule.kind}.${stop}`, mode);
+            const share = numberOf(set, `rim.${rule.kind}.${stop}-opacity`, mode);
+            const mixed = mixOver(colour, share, ground);
+            out.push({
+              profile: id,
+              mode,
+              kind: rule.kind,
+              stop,
+              ground: rule.ground,
+              on,
+              fgValue: hex(mixed),
+              bgValue: hex(parent),
+              ratio: exactRatio(mixed, parent),
+            });
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * What a translucent surface may sit on: a semantic path, black or white (the extremes of a photo or
+ * a node), or a scrim or a glow stop (`mix` at the semantic share `share` over `over`).
+ */
+export type Backdrop =
+  | string
+  | { primitive: "color.black" | "color.white" }
+  | { mix: string; share: string; over: string };
+
+export interface TranslucentRule {
+  member: string;
+  /** Each foreground and the floor it holds: 4.5 for text, 3 for a disabled label or a mark. */
+  fg: readonly (readonly [string, number])[];
+  /** The ink of the member's own ground, mixed at `opacity` over each backdrop. */
+  surface: string;
+  /** The semantic share of the surface, read per set and mode. */
+  opacity: string;
+  backdrops: readonly Backdrop[];
+  /** The modes where the member is translucent; where it is opaque the ordinary pairs hold it. */
+  modes: readonly Mode[];
+}
+
+function backdropPaths(backdrop: Backdrop): string[] {
+  if (typeof backdrop === "string") return [backdrop];
+  if ("primitive" in backdrop) return [];
+  return [backdrop.mix, backdrop.share, backdrop.over];
+}
+
+function backdropLabel(backdrop: Backdrop): string {
+  if (typeof backdrop === "string") return backdrop;
+  if ("primitive" in backdrop) return backdrop.primitive.replace("color.", "");
+  return `${backdrop.mix} at ${backdrop.share} over ${backdrop.over}`;
+}
+
+function backdropRgb(set: TokenSet, backdrop: Backdrop, mode: Mode): Rgb {
+  if (typeof backdrop === "string") return rgbOf(set, backdrop, mode);
+  if ("primitive" in backdrop) {
+    const token = set.get("primitive", backdrop.primitive);
+    const rgb = parseRgb(String(token?.raw));
+    if (!rgb) throw new Error(`${backdrop.primitive} is not a hex colour`);
+    return rgb;
+  }
+  return mixOver(
+    rgbOf(set, backdrop.mix, mode),
+    numberOf(set, backdrop.share, mode),
+    rgbOf(set, backdrop.over, mode),
+  );
+}
+
+/** The board's own grounds and the two extremes behind a floating layer. */
+const BOARD_SET: readonly Backdrop[] = [
+  "surface.board",
+  "surface.card",
+  "surface.sunken",
+  "canvas.selection",
+  { primitive: "color.black" },
+  { primitive: "color.white" },
+];
+const BLACK_WHITE: readonly Backdrop[] = [
+  { primitive: "color.black" },
+  { primitive: "color.white" },
+];
+const BOTH: readonly Mode[] = ["light", "dark"];
+const LIGHT: readonly Mode[] = ["light"];
+
+/**
+ * Text on a translucent surface over its worst backdrop (`uil-translucent-1`, tech notes 34.2):
+ * the surface at its share over each backdrop, the lowest exact ratio kept. A member that is opaque
+ * in a mode (TaskBar, MiniMap and the Card top panel in dark) has no check in that mode; under
+ * reduced transparency every member is solid and its ordinary pairs in `pairs.ts` hold it.
+ * The scrim is a backdrop of the command glass, so `surface.scrim` is covered, not exempt.
+ */
+export const TRANSLUCENT_RULES: readonly TranslucentRule[] = [
+  {
+    member: "NodeToolbar",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.disabled", UI],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.opacity",
+    backdrops: BOARD_SET,
+    modes: BOTH,
+  },
+  {
+    member: "CanvasControls",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+      ["text.disabled", UI],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.opacity",
+    backdrops: BOARD_SET,
+    modes: BOTH,
+  },
+  {
+    member: "BlockLibrary",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.opacity",
+    backdrops: BOARD_SET,
+    modes: BOTH,
+  },
+  {
+    member: "CommandMenu",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+      ["text.placeholder", TEXT],
+      ["text.disabled", UI],
+    ],
+    surface: "surface.raised",
+    opacity: "elevation.glass.opacity",
+    backdrops: [
+      "surface.canvas",
+      "surface.card",
+      "surface.board",
+      { mix: "surface.scrim", share: "opacity.scrim", over: "surface.board" },
+      ...BLACK_WHITE,
+    ],
+    modes: BOTH,
+  },
+  {
+    member: "TaskBar",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+      ["status.running", TEXT],
+      ["feedback.success.fg", TEXT],
+      ["feedback.danger.fg", TEXT],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.dock-opacity",
+    backdrops: BOARD_SET,
+    modes: LIGHT,
+  },
+  {
+    member: "MiniMap",
+    // The node, selected node, viewport and group marks: its content, held at 3.0 on its solid ground.
+    fg: [
+      ["border.strong", UI],
+      ["canvas.selection", UI],
+      ["text.tertiary", UI],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.dock-opacity",
+    backdrops: BOARD_SET,
+    modes: LIGHT,
+  },
+  {
+    member: "Note card",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.opacity",
+    backdrops: ["surface.board", "surface.card", "surface.sunken", ...BLACK_WHITE],
+    modes: BOTH,
+  },
+  {
+    member: "Card top panel",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.panel-opacity",
+    backdrops: [
+      "backdrop.ground",
+      { mix: "backdrop.glow-start", share: "backdrop.glow-start-opacity", over: "backdrop.ground" },
+      { mix: "backdrop.glow-end", share: "backdrop.glow-end-opacity", over: "backdrop.ground" },
+    ],
+    modes: LIGHT,
+  },
+  {
+    // The toast's label sits on a fill of its own ink: text on a translucent surface.
+    member: "Toast action",
+    fg: [["text.on-inverse", TEXT]],
+    surface: "text.on-inverse",
+    opacity: "opacity.inverse-fill",
+    backdrops: ["surface.inverse"],
+    modes: BOTH,
+  },
+  {
+    member: "Toast action, hover",
+    fg: [["text.on-inverse", TEXT]],
+    surface: "text.on-inverse",
+    opacity: "opacity.inverse-fill-hover",
+    backdrops: ["surface.inverse"],
+    modes: BOTH,
+  },
+];
+
+export interface TranslucentResult {
+  profile: string;
+  mode: Mode;
+  member: string;
+  fg: string;
+  floor: number;
+  /** The lowest exact ratio over the member's backdrops. */
+  ratio: number;
+  /** The backdrop that gave it. */
+  backdrop: string;
+  pass: boolean;
+}
+
+/** Every translucent pair under every set in the modes where its member is translucent. */
+export function checkTranslucent(
+  sets: readonly { id: string; set: TokenSet }[],
+): TranslucentResult[] {
+  const out: TranslucentResult[] = [];
+  for (const { id, set } of sets) {
+    for (const rule of TRANSLUCENT_RULES) {
+      for (const mode of rule.modes) {
+        const surface = rgbOf(set, rule.surface, mode);
+        const share = numberOf(set, rule.opacity, mode);
+        for (const [fg, floor] of rule.fg) {
+          const ink = rgbOf(set, fg, mode);
+          let worst: { ratio: number; backdrop: string } | null = null;
+          for (const backdrop of rule.backdrops) {
+            const ratio = exactRatio(
+              ink,
+              mixOver(surface, share, backdropRgb(set, backdrop, mode)),
+            );
+            if (!worst || ratio < worst.ratio) worst = { ratio, backdrop: backdropLabel(backdrop) };
+          }
+          if (!worst) throw new Error(`${rule.member} has no backdrop`);
+          out.push({
+            profile: id,
+            mode,
+            member: rule.member,
+            fg,
+            floor,
+            ratio: worst.ratio,
+            backdrop: worst.backdrop,
+            pass: worst.ratio >= floor,
+          });
+        }
+      }
+    }
+  }
+  return out;
 }

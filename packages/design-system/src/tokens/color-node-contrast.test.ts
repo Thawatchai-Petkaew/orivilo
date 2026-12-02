@@ -221,6 +221,9 @@ describe("the color node and the contrast contract", () => {
       .filter((t) => t.type === "color")
       .filter((t) => !LOCKED_GROUPS.includes(t.path.split(".")[0] ?? ""))
       .filter((t) => t.scope !== "studio")
+      // The rim colours are a kind of their own (tech notes 26.2): a share of white or ink the
+      // recipe mixes into the layer's ground. A palette profile overrides none, so none is a role.
+      .filter((t) => !t.path.startsWith("rim."))
       .map((t) => t.path);
     for (const path of KEPT) expect(overridable, `${path} is a contract path`).toContain(path);
     const contractRoles = overridable.filter((path) => !KEPT.includes(path)).sort();

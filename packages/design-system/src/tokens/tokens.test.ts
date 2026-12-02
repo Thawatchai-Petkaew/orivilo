@@ -8,6 +8,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { CONTRAST_SETS } from "../profiles/index";
 import { componentsReading } from "../profiles/refine";
+import { BOUNDARY_RULES, EXEMPT, PAIR_RULES, RIM_RULES } from "./contrast-pairs";
 import { MODES, tokens } from "./index";
 
 /** The declarations of the block whose opening line is `header`, up to its closing brace. */
@@ -217,7 +218,7 @@ describe("generated.css", () => {
 });
 
 describe("token scope", () => {
-  it("marks the Intent Engine action as the Studio's and the violet and lime carriers as identity", () => {
+  it("marks the Intent Engine action and the tinted backdrop as the Studio's and the violet and lime carriers as identity", () => {
     const by = (scope: string) =>
       tokens
         .layer("semantic")
@@ -228,6 +229,9 @@ describe("token scope", () => {
       "action.intent",
       "action.intent-hover",
       "action.intent-press",
+      "backdrop.glow-end",
+      "backdrop.glow-start",
+      "backdrop.ground",
       "text.on-intent",
     ]);
     expect(by("identity")).toEqual([
@@ -483,13 +487,35 @@ describe("the flip (ORV-322 round 1)", () => {
     ["direction.preview-border", "{surface.sunken}"],
   ];
 
-  it("re-points the 32 component tokens of section 7", () => {
+  /** The seven rows of section 7 that round 2 moves again (tech notes 28.3). */
+  const MOVED_IN_ROUND_2: Readonly<Record<string, string>> = {
+    "checkbox.border": "{border.control}",
+    "radio.border": "{border.control}",
+    "menu.border": "{border.subtle}",
+    "popover.border": "{border.subtle}",
+    "dialog.border": "{border.subtle}",
+    "command.border": "{border.subtle}",
+    "side-sheet.border": "{border.subtle}",
+  };
+
+  it("holds 25 of the 32 component tokens of section 7, and 7 moved in round 2", () => {
     expect(COMPONENT).toHaveLength(32);
-    for (const [path, value] of COMPONENT) expect(raw("component", path), path).toBe(value);
+    const held = COMPONENT.filter(([path]) => !(path in MOVED_IN_ROUND_2));
+    expect(held).toHaveLength(25);
+    for (const [path, value] of held) expect(raw("component", path), path).toBe(value);
+    expect(Object.keys(MOVED_IN_ROUND_2)).toHaveLength(7);
+    for (const [path, value] of Object.entries(MOVED_IN_ROUND_2))
+      expect(raw("component", path), path).toBe(value);
   });
 
-  it("keeps the three outlines a customer palette still sets on border.control (ADR 0024 decision 3)", () => {
-    for (const path of ["input.border", "button.secondary.border", "shelf.tile-border"]) {
+  it("keeps the five outlines a customer palette still sets on border.control (ADR 0024 decision 3)", () => {
+    for (const path of [
+      "input.border",
+      "button.secondary.border",
+      "shelf.tile-border",
+      "checkbox.border",
+      "radio.border",
+    ]) {
       expect(raw("component", path), path).toBe("{border.control}");
     }
   });
@@ -576,7 +602,7 @@ describe("the neutral grey (ORV-322 rework, R1-B)", () => {
     "action.primary-disabled": { light: "{color.neutral.300}", dark: "{color.gray.700}" },
   };
 
-  it("points the light value of exactly eight semantic tokens at the neutral ramp", () => {
+  it("points the light value of exactly eight semantic tokens, and the backdrop ground, at the neutral ramp", () => {
     expect(Object.keys(EIGHT)).toHaveLength(8);
     for (const [path, value] of Object.entries(EIGHT))
       expect(raw("semantic", path), path).toEqual(value);
@@ -585,7 +611,9 @@ describe("the neutral grey (ORV-322 rework, R1-B)", () => {
       .filter((t) => JSON.stringify(t.raw).includes("{color.neutral."))
       .map((t) => t.path)
       .sort();
-    expect(readers).toEqual(Object.keys(EIGHT).sort());
+    // Round 2's tinted backdrop reads color.neutral.150 for its light ground (tech notes 27): the
+    // ninth reader, a Studio-scoped token that renders as the canvas inside any profile boundary.
+    expect(readers).toEqual([...Object.keys(EIGHT), "backdrop.ground"].sort());
   });
 
   it("leaves surface.card, the grid and the inverse surface where they were", () => {
@@ -671,5 +699,361 @@ describe("the disabled states (ORV-322 rework, R1-A)", () => {
     expect(raw("button.primary.fg-disabled")).toBe("{text.secondary}");
     expect(raw("button.destructive.bg-disabled")).toBe("{action.primary-disabled}");
     expect(raw("button.destructive.fg-disabled")).toBe("{text.secondary}");
+  });
+});
+
+/**
+ * ORV-322 round 2, the rim, the glass and the backdrop (tech notes sections 25 to 30). Each table is
+ * a closed list: a value moved, a name dropped or one name more fails one row.
+ */
+describe("round 2: primitives (tech notes 25)", () => {
+  const raw = (path: string) => tokens.get("primitive", path)?.raw;
+
+  const STEPS = [0, 3, 4, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 26, 30, 40, 42, 90, 100];
+
+  it("adds the 19 opacity steps named by percent, each the key over 100", () => {
+    expect(STEPS).toHaveLength(19);
+    for (const step of STEPS) {
+      const token = tokens.get("primitive", `opacity.${step}`);
+      expect(token?.type, `opacity.${step}`).toBe("number");
+      expect(token?.raw, `opacity.${step}`).toBe(step / 100);
+    }
+  });
+
+  it("adds five glass primitives and changes two", () => {
+    expect(raw("opacity.glass")).toBe(0.93);
+    expect(raw("opacity.glass-dark")).toBe(0.88);
+    expect(raw("opacity.glass-dense")).toBe(0.98);
+    expect(raw("opacity.glass-panel")).toBe(0.64);
+    expect(raw("blur.glass")).toBe("20px");
+    expect(raw("blur.panel")).toBe("24px");
+    expect(raw("saturate.glass")).toBe(1.4);
+    expect(tokens.get("primitive", "saturate.glass")?.type).toBe("number");
+    expect(tokens.get("primitive", "blur.panel")?.type).toBe("dimension");
+  });
+
+  it("keeps the layer sizes of tech notes 30: 231 primitives, 187 semantic, 784 component", () => {
+    expect([
+      tokens.layer("primitive").length,
+      tokens.layer("semantic").length,
+      tokens.layer("component").length,
+    ]).toEqual([231, 187, 784]);
+  });
+});
+
+describe("round 2: the rim group and its kind (tech notes 26)", () => {
+  const rim = (path: string) => tokens.get("semantic", path);
+
+  /** Section 26.1, kind by kind: [start, start share, end, end share], each as [light, dark]. */
+  const KINDS: Readonly<
+    Record<
+      string,
+      readonly [[string, string], [string, string], [string, string], [string, string]]
+    >
+  > = {
+    container: [
+      ["{color.white}", "{color.white}"],
+      ["{opacity.100}", "{opacity.10}"],
+      ["{color.gray.900}", "{color.white}"],
+      ["{opacity.8}", "{opacity.3}"],
+    ],
+    control: [
+      ["{color.gray.900}", "{color.white}"],
+      ["{opacity.6}", "{opacity.7}"],
+      ["{color.gray.900}", "{color.white}"],
+      ["{opacity.0}", "{opacity.0}"],
+    ],
+    check: [
+      ["{color.gray.900}", "{color.white}"],
+      ["{opacity.12}", "{opacity.20}"],
+      ["{color.gray.900}", "{color.white}"],
+      ["{opacity.20}", "{opacity.10}"],
+    ],
+    float: [
+      ["{color.white}", "{color.white}"],
+      ["{opacity.100}", "{opacity.16}"],
+      ["{color.gray.900}", "{color.white}"],
+      ["{opacity.12}", "{opacity.4}"],
+    ],
+    panel: [
+      ["{color.white}", "{color.white}"],
+      ["{opacity.90}", "{opacity.16}"],
+      ["{color.white}", "{color.white}"],
+      ["{opacity.30}", "{opacity.4}"],
+    ],
+  };
+  const PARTS = ["start", "start-opacity", "end", "end-opacity"] as const;
+
+  it("holds the five kinds with exactly four tokens each, and 20 in the group", () => {
+    expect(Object.keys(KINDS)).toEqual(["container", "control", "check", "float", "panel"]);
+    const all = tokens
+      .layer("semantic")
+      .map((t) => t.path)
+      .filter((path) => path.startsWith("rim."));
+    expect(all).toHaveLength(20);
+    for (const kind of Object.keys(KINDS)) {
+      expect(
+        all.filter((path) => path.startsWith(`rim.${kind}.`)),
+        kind,
+      ).toEqual(PARTS.map((part) => `rim.${kind}.${part}`));
+    }
+  });
+
+  it("gives every rim token its light and dark value of section 26.1", () => {
+    for (const [kind, parts] of Object.entries(KINDS)) {
+      parts.forEach(([light, dark], i) => {
+        const path = `rim.${kind}.${PARTS[i]}`;
+        const token = rim(path);
+        expect(token?.type, path).toBe(i % 2 === 0 ? "color" : "number");
+        expect(token?.raw, path).toEqual({ light, dark });
+      });
+    }
+  });
+
+  it("is a kind of its own: no contrast extension, no scope, named by RIM_RULES, in no other list", () => {
+    const named = new Set(RIM_RULES.map((r) => r.kind));
+    for (const token of tokens.layer("semantic").filter((t) => t.path.startsWith("rim."))) {
+      expect(token.contrast, `${token.path} carries no contrast extension`).toBeUndefined();
+      expect(token.scope, `${token.path} carries no scope`).toBeUndefined();
+      expect(EXEMPT, token.path).not.toHaveProperty(token.path);
+      const kind = token.path.split(".")[1] ?? "";
+      expect(named.has(kind as never), `${kind} is named by RIM_RULES`).toBe(true);
+    }
+    const inPairs = [
+      ...PAIR_RULES.flatMap((r) => [...r.fg, ...r.on]),
+      ...BOUNDARY_RULES.flatMap((r) => [...r.fg, ...r.on]),
+    ];
+    expect(inPairs.filter((path) => path.startsWith("rim."))).toEqual([]);
+  });
+
+  it("keeps rim and backdrop colours out of the Tailwind theme", () => {
+    const css = tokens.emitCss();
+    const theme = css.slice(css.indexOf("@theme inline {"));
+    expect(theme).not.toMatch(/--color-rim-/);
+    expect(theme).not.toMatch(/--color-backdrop-/);
+    // The rule is by path, not by name: an ordinary colour still reaches the theme.
+    expect(theme).toContain("--color-surface-canvas:");
+  });
+});
+
+describe("round 2: glass, the panel and the backdrop (tech notes 27)", () => {
+  const sem = (path: string) => tokens.get("semantic", path);
+
+  /** Section 27, in order: path, type, raw value, scope. */
+  const ROWS: readonly (readonly [string, string, unknown, string | undefined])[] = [
+    [
+      "elevation.glass.opacity",
+      "number",
+      { light: "{opacity.glass}", dark: "{opacity.glass-dark}" },
+      undefined,
+    ],
+    ["elevation.glass.blur", "dimension", "{blur.glass}", undefined],
+    ["elevation.glass.saturate", "number", "{saturate.glass}", undefined],
+    [
+      "elevation.glass.dock-opacity",
+      "number",
+      { light: "{opacity.glass}", dark: "{opacity.100}" },
+      undefined,
+    ],
+    [
+      "elevation.glass.panel-opacity",
+      "number",
+      { light: "{opacity.glass-panel}", dark: "{opacity.100}" },
+      undefined,
+    ],
+    ["elevation.glass.panel-blur", "dimension", "{blur.panel}", undefined],
+    [
+      "backdrop.ground",
+      "color",
+      { light: "{color.neutral.150}", dark: "{color.gray.950}" },
+      "studio",
+    ],
+    [
+      "backdrop.glow-start",
+      "color",
+      { light: "{color.violet.600}", dark: "{color.violet.600}" },
+      "studio",
+    ],
+    [
+      "backdrop.glow-end",
+      "color",
+      { light: "{color.lime.300}", dark: "{color.lime.300}" },
+      "studio",
+    ],
+    [
+      "backdrop.glow-start-opacity",
+      "number",
+      { light: "{opacity.18}", dark: "{opacity.40}" },
+      undefined,
+    ],
+    [
+      "backdrop.glow-end-opacity",
+      "number",
+      { light: "{opacity.40}", dark: "{opacity.7}" },
+      undefined,
+    ],
+    ["opacity.inverse-fill", "number", "{opacity.14}", undefined],
+    ["opacity.inverse-fill-hover", "number", "{opacity.22}", undefined],
+  ];
+
+  it("holds the 13 rows of section 27, each with its type, value and scope", () => {
+    expect(ROWS).toHaveLength(13);
+    for (const [path, type, value, scope] of ROWS) {
+      const token = sem(path);
+      expect(token, path).toBeDefined();
+      expect(token?.type, path).toBe(type);
+      expect(token?.raw, path).toEqual(value);
+      expect(token?.scope, path).toBe(scope);
+    }
+  });
+
+  it("renders the backdrop's three colours as the design's hexes, and the glass shares as numbers", () => {
+    const hex = (path: string, mode: (typeof MODES)[number]) => {
+      const t = sem(path);
+      return t ? String(tokens.resolve(t, mode).value).toUpperCase() : null;
+    };
+    expect([hex("backdrop.ground", "light"), hex("backdrop.ground", "dark")]).toEqual([
+      "#EAEAEA",
+      "#060509",
+    ]);
+    expect(hex("backdrop.glow-start", "dark")).toBe("#7A22C7");
+    expect(hex("backdrop.glow-end", "light")).toBe("#D9F66F");
+    const num = (path: string, mode: (typeof MODES)[number]) => {
+      const t = sem(path);
+      return t ? tokens.resolve(t, mode).value : null;
+    };
+    expect([
+      num("elevation.glass.opacity", "light"),
+      num("elevation.glass.opacity", "dark"),
+    ]).toEqual([0.93, 0.88]);
+    expect([
+      num("elevation.glass.dock-opacity", "light"),
+      num("elevation.glass.dock-opacity", "dark"),
+    ]).toEqual([0.93, 1]);
+    expect(num("elevation.glass.blur", "light")).toBe("20px");
+  });
+
+  it("covers the two other readers of a glass token with no extra reference: the panel is read by no component", () => {
+    const readers = tokens
+      .layer("component")
+      .filter((t) => JSON.stringify(t.raw).includes("{elevation.glass.panel-"))
+      .map((t) => t.path);
+    expect(readers).toEqual([]);
+    const backdrop = tokens
+      .layer("component")
+      .filter((t) => JSON.stringify(t.raw).includes("{backdrop."))
+      .map((t) => t.path);
+    expect(backdrop).toEqual([]);
+  });
+});
+
+describe("round 2: component tokens (tech notes 28)", () => {
+  const raw = (path: string) => tokens.get("component", path)?.raw;
+  const type = (path: string) => tokens.get("component", path)?.type;
+
+  /** Section 28.1: the 20 reader sets, [group prefix, kind]. The note card's four are `node.note-rim-*`. */
+  const READERS: readonly (readonly [string, string])[] = [
+    ["card.rim-", "container"],
+    ["table.rim-", "container"],
+    ["prompt.rim-", "container"],
+    ["inspector.rim-", "container"],
+    ["chat.rim-", "container"],
+    ["calendar.rim-", "container"],
+    ["node.rim-", "container"],
+    ["node.note-rim-", "float"],
+    ["input.rim-", "control"],
+    ["checkbox.rim-", "check"],
+    ["radio.rim-", "check"],
+    ["menu.rim-", "float"],
+    ["popover.rim-", "float"],
+    ["dialog.rim-", "float"],
+    ["side-sheet.rim-", "float"],
+    ["command.rim-", "float"],
+    ["toolbar.rim-", "float"],
+    ["shelf.rim-", "float"],
+    ["taskbar.rim-", "float"],
+    ["minimap.rim-", "float"],
+  ];
+  const PARTS = ["start", "start-opacity", "end", "end-opacity"] as const;
+
+  it("adds 20 reader sets of four tokens, each reading the one rim token of its kind", () => {
+    expect(READERS).toHaveLength(20);
+    let count = 0;
+    for (const [prefix, kind] of READERS) {
+      for (const part of PARTS) {
+        const path = `${prefix}${part}`;
+        expect(raw(path), path).toBe(`{rim.${kind}.${part}}`);
+        expect(type(path), path).toBe(part.endsWith("opacity") ? "number" : "color");
+        count += 1;
+      }
+    }
+    expect(count).toBe(80);
+    const all = tokens
+      .layer("component")
+      .map((t) => t.path)
+      .filter((path) => /\.(?:note-)?rim-/.test(path));
+    expect(all).toHaveLength(80);
+  });
+
+  /** Section 28.2: path, type, value. */
+  const MORE: readonly (readonly [string, string, string])[] = [
+    ["inspector.border", "color", "{border.card}"],
+    ["calendar.border", "color", "{border.subtle}"],
+    ["toolbar.saturate", "number", "{elevation.glass.saturate}"],
+    ["command.saturate", "number", "{elevation.glass.saturate}"],
+    ["shelf.saturate", "number", "{elevation.glass.saturate}"],
+    ["node.note-saturate", "number", "{elevation.glass.saturate}"],
+    ["taskbar.opacity", "number", "{elevation.glass.dock-opacity}"],
+    ["minimap.opacity", "number", "{elevation.glass.dock-opacity}"],
+    ["taskbar.blur", "dimension", "{elevation.glass.blur}"],
+    ["minimap.blur", "dimension", "{elevation.glass.blur}"],
+    ["taskbar.saturate", "number", "{elevation.glass.saturate}"],
+    ["minimap.saturate", "number", "{elevation.glass.saturate}"],
+    ["toast.action-fill-opacity", "number", "{opacity.inverse-fill}"],
+    ["toast.action-fill-opacity-hover", "number", "{opacity.inverse-fill-hover}"],
+    ["nav-item.fg-active-hover", "color", "{text.link-hover}"],
+  ];
+
+  it("adds the 15 tokens of section 28.2", () => {
+    expect(MORE).toHaveLength(15);
+    for (const [path, t, value] of MORE) {
+      expect(raw(path), path).toBe(value);
+      expect(type(path), path).toBe(t);
+    }
+  });
+
+  it("re-points the 8 tokens of section 28.3", () => {
+    const moved: readonly (readonly [string, string])[] = [
+      ["menu.border", "{border.subtle}"],
+      ["popover.border", "{border.subtle}"],
+      ["dialog.border", "{border.subtle}"],
+      ["command.border", "{border.subtle}"],
+      ["side-sheet.border", "{border.subtle}"],
+      ["checkbox.border", "{border.control}"],
+      ["radio.border", "{border.control}"],
+      ["minimap.bg", "{surface.card}"],
+    ];
+    expect(moved).toHaveLength(8);
+    for (const [path, value] of moved) expect(raw(path), path).toBe(value);
+  });
+
+  it("reads the glass tokens in exactly 18 component tokens, by chain", () => {
+    const readers = tokens
+      .layer("component")
+      .filter((t) =>
+        tokens.resolve(t, "light").chain.some((c) => c.startsWith("semantic:elevation.glass.")),
+      )
+      .map((t) => t.path)
+      .sort();
+    expect(readers).toEqual(
+      [
+        ...["toolbar", "command", "shelf", "taskbar", "minimap"].flatMap((g) =>
+          ["opacity", "blur", "saturate"].map((n) => `${g}.${n}`),
+        ),
+        "node.note-opacity",
+        "node.note-blur",
+        "node.note-saturate",
+      ].sort(),
+    );
   });
 });

@@ -291,6 +291,22 @@
     "icon": {
       "$type": "color",
       "$value": "{text.secondary}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.control.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.control.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.control.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.control.end-opacity}"
     }
   },
   "input-group": {
@@ -321,7 +337,7 @@
     "border": {
       "$type": "color",
       "$value": "{border.card}",
-      "$description": "Transparent in both modes since ORV-322: a card is set off by its tonal step, not by an edge"
+      "$description": "Transparent under the rim in the Studio sets; Professional draws its card line here"
     },
     "border-hover": {
       "$type": "color",
@@ -363,6 +379,22 @@
     "value-fg": {
       "$type": "color",
       "$value": "{text.primary}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.container.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.container.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.end-opacity}"
     }
   },
   "tile": {
@@ -435,6 +467,11 @@
     "height": {
       "$type": "dimension",
       "$value": "{size.control.md}"
+    },
+    "fg-active-hover": {
+      "$type": "color",
+      "$value": "{text.link-hover}",
+      "$description": "The ink of a marked item under the pointer"
     }
   },
   "toolbar": {
@@ -477,6 +514,26 @@
     "opacity": {
       "$type": "number",
       "$value": "{elevation.glass.opacity}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
+    },
+    "saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
     }
   },
   "dialog": {
@@ -502,7 +559,8 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{surface.sunken}"
+      "$value": "{border.subtle}",
+      "$description": "The float rim carries the edge; this border is none in the Studio sets"
     },
     "radius": {
       "$type": "dimension",
@@ -545,6 +603,22 @@
     "layer": {
       "$type": "number",
       "$value": "{layer.overlay}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
     }
   },
   "toast": {
@@ -624,6 +698,16 @@
     "layer": {
       "$type": "number",
       "$value": "{layer.tooltip}"
+    },
+    "action-fill-opacity": {
+      "$type": "number",
+      "$value": "{opacity.inverse-fill}",
+      "$description": "The action's soft fill at rest"
+    },
+    "action-fill-opacity-hover": {
+      "$type": "number",
+      "$value": "{opacity.inverse-fill-hover}",
+      "$description": "The fill under the pointer, on the action and on the close button"
     }
   },
   "tooltip": {
@@ -893,12 +977,29 @@
     "error": {
       "$type": "color",
       "$value": "{feedback.danger.fg}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.container.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.container.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.end-opacity}"
     }
   },
   "checkbox": {
     "border": {
       "$type": "color",
-      "$value": "{border.control-hover}"
+      "$value": "{border.control}",
+      "$description": "The check rim carries the edge; a customer palette keeps this outline"
     },
     "bg-checked": {
       "$type": "color",
@@ -965,6 +1066,22 @@
       "$type": "dimension",
       "$value": "{size.icon.lg}",
       "$description": "WCAG 2.5.8: the small box keeps a 24 px target when its label is visually hidden. Borrows size.icon.lg (24) because no semantic target size exists; retuning icon sizes moves this floor"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.check.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.check.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.check.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.check.end-opacity}"
     }
   },
   "radio": {
@@ -974,7 +1091,8 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{border.control-hover}"
+      "$value": "{border.control}",
+      "$description": "The check rim carries the edge; a customer palette keeps this outline"
     },
     "border-hover": {
       "$type": "color",
@@ -1045,6 +1163,22 @@
     "group-gap": {
       "$type": "dimension",
       "$value": "{space.stack.sm}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.check.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.check.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.check.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.check.end-opacity}"
     }
   },
   "switch": {
@@ -1126,7 +1260,8 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{surface.sunken}"
+      "$value": "{border.subtle}",
+      "$description": "The float rim carries the edge; this border is none in the Studio sets"
     },
     "radius": {
       "$type": "dimension",
@@ -1224,6 +1359,22 @@
       "$type": "color",
       "$value": "{text.tertiary}",
       "$description": "Shortcut hint at the end of an item"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
     }
   },
   "popover": {
@@ -1237,7 +1388,8 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{surface.sunken}"
+      "$value": "{border.subtle}",
+      "$description": "The float rim carries the edge; this border is none in the Studio sets"
     },
     "radius": {
       "$type": "dimension",
@@ -1254,6 +1406,22 @@
     "layer": {
       "$type": "number",
       "$value": "{layer.overlay}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
     }
   },
   "tabs": {
@@ -1446,7 +1614,7 @@
     "note-border": {
       "$type": "color",
       "$value": "{border.subtle}",
-      "$description": "The glass needs an edge on the light board, as the toolbar has"
+      "$description": "Transparent under the float rim in the Studio sets"
     },
     "note-opacity": {
       "$type": "number",
@@ -1595,6 +1763,42 @@
       "$type": "color",
       "$value": "{surface.sunken}",
       "$description": "The hairline around a colour swatch in a summary, so a colour near the card still has an edge"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.container.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.container.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.end-opacity}"
+    },
+    "note-rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "note-rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "note-rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "note-rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
+    },
+    "note-saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
     }
   },
   "port": {
@@ -1849,7 +2053,8 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{surface.sunken}"
+      "$value": "{border.subtle}",
+      "$description": "The float rim carries the edge; this border is none in the Studio sets"
     },
     "radius": {
       "$type": "dimension",
@@ -1899,13 +2104,34 @@
     "opacity": {
       "$type": "number",
       "$value": "{elevation.glass.opacity}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
+    },
+    "saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
     }
   },
   "minimap": {
     "$description": "Board overview, decorative (E4-3)",
     "bg": {
       "$type": "color",
-      "$value": "{surface.sunken}"
+      "$value": "{surface.card}",
+      "$description": "The mini map reads as its own panel on the board"
     },
     "border": {
       "$type": "color",
@@ -1938,6 +2164,34 @@
     "radius": {
       "$type": "dimension",
       "$value": "{shape.media.radius}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
+    },
+    "saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
+    },
+    "opacity": {
+      "$type": "number",
+      "$value": "{elevation.glass.dock-opacity}"
+    },
+    "blur": {
+      "$type": "dimension",
+      "$value": "{elevation.glass.blur}"
     }
   },
   "scroll-area": {
@@ -2046,7 +2300,8 @@
     },
     "border": {
       "$type": "color",
-      "$value": "{surface.sunken}"
+      "$value": "{border.subtle}",
+      "$description": "The float rim carries the edge; this border is none in the Studio sets"
     },
     "scrim": {
       "$type": "color",
@@ -2091,6 +2346,22 @@
     "layer": {
       "$type": "number",
       "$value": "{layer.overlay}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
     }
   },
   "shelf": {
@@ -2189,6 +2460,26 @@
     "layer": {
       "$type": "number",
       "$value": "{layer.overlay}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
+    },
+    "saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
     }
   },
   "prompt": {
@@ -2234,6 +2525,22 @@
     "note-type": {
       "$type": "typography",
       "$value": "{type.body.sm}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.container.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.container.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.end-opacity}"
     }
   },
   "inspector": {
@@ -2267,6 +2574,27 @@
     "title-type": {
       "$type": "typography",
       "$value": "{type.heading.sm}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.container.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.container.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.end-opacity}"
+    },
+    "border": {
+      "$type": "color",
+      "$value": "{border.card}",
+      "$description": "The inspector's 1 px border, so the rim has a border area; Professional draws its card line there"
     }
   },
   "direction": {
@@ -2627,6 +2955,34 @@
     "layer": {
       "$type": "number",
       "$value": "{layer.overlay}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
+    },
+    "saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
+    },
+    "opacity": {
+      "$type": "number",
+      "$value": "{elevation.glass.dock-opacity}"
+    },
+    "blur": {
+      "$type": "dimension",
+      "$value": "{elevation.glass.blur}"
     }
   },
   "chat": {
@@ -2658,7 +3014,7 @@
     "border": {
       "$type": "color",
       "$value": "{border.card}",
-      "$description": "Inset 1 px edge of the panel: transparent in both modes since ORV-322"
+      "$description": "The chat's edge: a 1 px border, transparent under the rim except where a profile draws its card line"
     },
     "question-bg": {
       "$type": "color",
@@ -2772,6 +3128,22 @@
       "$type": "dimension",
       "$value": "{size.panel.min}",
       "$description": "Tallest the mention picker grows before it scrolls, 240 (slice C)"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.container.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.container.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.end-opacity}"
     }
   },
   "featured-icon": {
@@ -3063,6 +3435,27 @@
     "day-disabled-fg": {
       "$type": "color",
       "$value": "{text.disabled}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.container.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.container.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.end-opacity}"
+    },
+    "border": {
+      "$type": "color",
+      "$value": "{border.subtle}",
+      "$description": "The inline calendar's 1 px border, transparent in every Studio set so the rim shows"
     }
   }
 }

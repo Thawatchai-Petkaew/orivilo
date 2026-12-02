@@ -7,7 +7,7 @@
  * is reported with no floor under the four Studio sets and floored at 3.0 for a palette profile.
  * The surface ladder of `uil-layer-1` is held here at 1.07, exact ratio.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { luminance } from "../foundations/contrast";
@@ -16,9 +16,16 @@ import {
   BOUNDARY_RULES,
   EXEMPT,
   PAIR_RULES,
+  RIM_RULES,
+  TRANSLUCENT_RULES,
   boundaryPairs,
   checkContrast,
+  checkTranslucent,
+  exactRatio as exactRatioOf,
+  mixOver,
+  parseRgb,
   reportBoundary,
+  reportRim,
   semanticPairs,
   staleExemptions,
   unexplainedColours,
@@ -348,20 +355,419 @@ describe("the contrast script (ORV-322 row 5)", () => {
       cwd: path.join(import.meta.dirname, "../.."),
     });
 
-  it("prints the two lines of tech notes 13.5, with 0 under floor and the no-claim", () => {
+  it("prints the two lines of tech notes 34.7, with 0 under floor and the no-claim", () => {
     const lines = output().trimEnd().split("\n");
     expect(lines.slice(-2)).toEqual([
-      "108 semantic pairs x 4 sets x 2 modes = 864 checks; 334 recipe pairs x 4 x 2 = 2672 checks; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
-      "4 semantic and 26 recipe boundary pairs x 4 x 2 = 240 reported with no floor (ADR 0024); no claim of WCAG 2.2 SC 1.4.11",
+      "108 semantic pairs x 4 sets x 2 modes = 864 checks; 336 recipe pairs x 4 x 2 = 2688 checks; 25 translucent pairs = 160 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
+      "4 semantic, 26 recipe boundary and 22 rim pairs x 4 x 2 = 416 reported with no floor (ADR 0024); no claim of WCAG 2.2 SC 1.4.11",
     ]);
   }, 60_000);
 
-  it("lists each boundary pair by name with its ratios and no pass or fail", () => {
+  it("lists each boundary and rim pair by name with its ratios and no pass or fail: 52 report lines", () => {
     const lines = output()
       .split("\n")
       .filter((l) => l.startsWith("report"));
-    expect(lines).toHaveLength(30);
+    expect(lines).toHaveLength(52);
     expect(lines.some((l) => l.includes("border.control-hover on surface.card"))).toBe(true);
     for (const l of lines) expect(l).not.toMatch(/\b(pass|FAIL)\b/);
   }, 60_000);
+
+  // Tech notes 34.7: a translucent pair under its floor prints a FAIL line, counts in the `under
+  // floor` figure and fails the build. A loader hook rewrites `opacity.glass` to 0.72, round 1's
+  // share (spec W2), as the script reads the token sources; no file changes.
+  it("fails the build on a translucent pair under its floor: FAIL lines, the count and the exit code", () => {
+    const hook = `export async function load(url, context, nextLoad) {
+      const result = await nextLoad(url, context);
+      if (!url.endsWith("/tokens/source/primitives.json")) return result;
+      const source = JSON.parse(String(result.source));
+      source.opacity.glass.$value = 0.72;
+      return { ...result, source: JSON.stringify(source) };
+    }`;
+    const register = `import { register } from "node:module"; register("data:text/javascript,${encodeURIComponent(hook)}");`;
+    const run = spawnSync(
+      process.execPath,
+      ["--import", `data:text/javascript,${encodeURIComponent(register)}`, script],
+      { encoding: "utf8", cwd: path.join(import.meta.dirname, "../..") },
+    );
+    expect(run.status).toBe(1);
+    const fails = run.stdout.split("\n").filter((l) => l.startsWith("FAIL") && l.includes(" | "));
+    expect(fails.length).toBeGreaterThan(0);
+    expect(
+      fails.some((l) =>
+        l.includes("CanvasControls | text.secondary 3.40 / 4.5  (lowest over black)"),
+      ),
+    ).toBe(true);
+    expect(run.stdout).toContain(`; ${fails.length} under floor, 0 unexplained;`);
+  }, 60_000);
+
+  it("prints one rim line per rule, stop and parent: 22, two decimals, per set and mode", () => {
+    const rim = output()
+      .split("\n")
+      .filter((l) => l.startsWith("report  rim | "));
+    expect(rim).toHaveLength(22);
+    expect(rim[0]).toMatch(
+      /^report {2}rim \| container start on surface\.card over surface\.canvas {2}neutral: light 1\.10, dark 1\.46; professional: light \d\.\d\d, dark \d\.\d\d; friendly: .*; orivilo: .*$/,
+    );
+    expect(rim.at(-1)).toContain("panel end on surface.card over backdrop.ground");
+  }, 60_000);
+});
+
+/**
+ * Round 2 (tech notes section 34.1): the rim is reported by name with no floor. `RIM_RULES` is a
+ * closed list of six rules; each stop is mixed into the ground (the colour at its share, then the
+ * ground at the rest, unrounded), and its exact ratio on each parent is reported to two decimals.
+ */
+describe("the rim report (ORV-322 round 2, uil-contrast-1)", () => {
+  it("is exactly the six rules of 34.1, in order, each with its ground and parents", () => {
+    expect(RIM_RULES.map((r) => [r.kind, r.ground, ...r.on])).toEqual([
+      ["container", "surface.card", "surface.canvas", "surface.board"],
+      ["control", "surface.sunken", "surface.canvas", "surface.card"],
+      ["check", "surface.sunken", "surface.canvas", "surface.card", "surface.sunken"],
+      ["float", "surface.raised", "surface.card", "surface.canvas"],
+      ["float", "surface.card", "surface.board"],
+      ["panel", "surface.card", "backdrop.ground"],
+    ]);
+  });
+
+  const rows = reportRim(CONTRAST_SETS);
+  const at = (
+    set: string,
+    mode: (typeof MODES)[number],
+    kind: string,
+    ground: string,
+    on: string,
+    stop: "start" | "end",
+  ) => {
+    const row = rows.find(
+      (r) =>
+        r.profile === set &&
+        r.mode === mode &&
+        r.kind === kind &&
+        r.ground === ground &&
+        r.on === on &&
+        r.stop === stop,
+    );
+    if (!row) throw new Error(`no rim row ${set} ${mode} ${kind} ${ground} ${on} ${stop}`);
+    return row.ratio.toFixed(2);
+  };
+
+  it("reports 22 pairs x 4 sets x 2 modes with a ratio and no floor or pass", () => {
+    expect(rows).toHaveLength(22 * 4 * 2);
+    for (const r of rows) {
+      expect(r).not.toHaveProperty("floor");
+      expect(r).not.toHaveProperty("pass");
+      expect(r.ratio).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  /** Neutral, light then dark, top then bottom, from the table of 34.1. */
+  const NEUTRAL: readonly (readonly [string, string, string, string[]])[] = [
+    ["container", "surface.card", "surface.canvas", ["1.10", "1.07", "1.46", "1.18"]],
+    ["container", "surface.card", "surface.board", ["1.13", "1.04", "1.64", "1.32"]],
+    ["control", "surface.sunken", "surface.canvas", ["1.23", "1.09", "1.46", "1.18"]],
+    ["control", "surface.sunken", "surface.card", ["1.35", "1.20", "1.35", "1.09"]],
+    ["check", "surface.sunken", "surface.canvas", ["1.39", "1.66", "2.27", "1.61"]],
+    ["check", "surface.sunken", "surface.card", ["1.53", "1.83", "2.09", "1.48"]],
+    ["check", "surface.sunken", "surface.sunken", ["1.28", "1.52", "1.92", "1.36"]],
+    ["float", "surface.raised", "surface.card", ["1.00", "1.32", "1.66", "1.12"]],
+    ["float", "surface.raised", "surface.canvas", ["1.10", "1.20", "1.80", "1.21"]],
+    ["float", "surface.card", "surface.board", ["1.13", "1.14", "2.02", "1.36"]],
+    ["panel", "surface.card", "backdrop.ground", ["1.20", "1.20", "2.02", "1.36"]],
+  ];
+
+  it("matches the neutral columns of 34.1, to the two decimals", () => {
+    for (const [kind, ground, on, [lt, lb, dt, db]] of NEUTRAL) {
+      const label = `${kind} on ${ground} over ${on}`;
+      expect(
+        [
+          at("neutral", "light", kind, ground, on, "start"),
+          at("neutral", "light", kind, ground, on, "end"),
+          at("neutral", "dark", kind, ground, on, "start"),
+          at("neutral", "dark", kind, ground, on, "end"),
+        ],
+        label,
+      ).toEqual([lt, lb, dt, db]);
+    }
+  });
+
+  it("matches the extremes of the other sets (34.1, last column)", () => {
+    expect([
+      at("professional", "light", "container", "surface.card", "surface.canvas", "start"),
+      at("professional", "light", "container", "surface.card", "surface.canvas", "end"),
+      at("professional", "dark", "container", "surface.card", "surface.canvas", "start"),
+      at("professional", "dark", "container", "surface.card", "surface.canvas", "end"),
+      at("friendly", "light", "container", "surface.card", "surface.board", "start"),
+      at("friendly", "light", "container", "surface.card", "surface.board", "end"),
+      at("professional", "dark", "check", "surface.sunken", "surface.canvas", "start"),
+      at("friendly", "dark", "check", "surface.sunken", "surface.canvas", "start"),
+      at("professional", "dark", "float", "surface.card", "surface.board", "start"),
+    ]).toEqual(["1.07", "1.10", "1.87", "1.50", "1.17", "1.00", "3.33", "3.37", "2.75"]);
+  });
+
+  it("names the ten rim colours, so none is unexplained and none is exempt", () => {
+    const named = RIM_RULES.map((r) => r.kind);
+    expect(new Set(named)).toEqual(new Set(["container", "control", "check", "float", "panel"]));
+    for (const { id, set } of CONTRAST_SETS) {
+      const unexplained = unexplainedColours(set).filter((path) => path.startsWith("rim."));
+      expect(unexplained, id).toEqual([]);
+    }
+    expect(Object.keys(EXEMPT).filter((path) => path.startsWith("rim."))).toEqual([]);
+  });
+});
+
+/**
+ * Round 2 (tech notes section 34.2, `uil-translucent-1`): text on a translucent surface holds its
+ * floor over its worst backdrop. A closed list of ten entries, 25 pairs, 160 checks.
+ */
+describe("text on glass (ORV-322 round 2, uil-translucent-1)", () => {
+  it("is the ten entries of 34.2, in order, with 25 foregrounds", () => {
+    expect(TRANSLUCENT_RULES.map((r) => r.member)).toEqual([
+      "NodeToolbar",
+      "CanvasControls",
+      "BlockLibrary",
+      "CommandMenu",
+      "TaskBar",
+      "MiniMap",
+      "Note card",
+      "Card top panel",
+      "Toast action",
+      "Toast action, hover",
+    ]);
+    expect(TRANSLUCENT_RULES.flatMap((r) => r.fg)).toHaveLength(25);
+    expect(TRANSLUCENT_RULES.map((r) => [r.surface, r.opacity, r.modes.join("+")])).toEqual([
+      ["surface.card", "elevation.glass.opacity", "light+dark"],
+      ["surface.card", "elevation.glass.opacity", "light+dark"],
+      ["surface.card", "elevation.glass.opacity", "light+dark"],
+      ["surface.raised", "elevation.glass.opacity", "light+dark"],
+      ["surface.card", "elevation.glass.dock-opacity", "light"],
+      ["surface.card", "elevation.glass.dock-opacity", "light"],
+      ["surface.card", "elevation.glass.opacity", "light+dark"],
+      ["surface.card", "elevation.glass.panel-opacity", "light"],
+      ["text.on-inverse", "opacity.inverse-fill", "light+dark"],
+      ["text.on-inverse", "opacity.inverse-fill-hover", "light+dark"],
+    ]);
+  });
+
+  it("holds the floors of 34.2: text at 4.5, disabled labels and the mini map's marks at 3", () => {
+    const floors = TRANSLUCENT_RULES.map((r) => r.fg.map(([path, floor]) => `${path} ${floor}`));
+    expect(floors).toEqual([
+      ["text.primary 4.5", "text.disabled 3"],
+      ["text.primary 4.5", "text.secondary 4.5", "text.disabled 3"],
+      ["text.primary 4.5", "text.secondary 4.5"],
+      ["text.primary 4.5", "text.secondary 4.5", "text.placeholder 4.5", "text.disabled 3"],
+      [
+        "text.primary 4.5",
+        "text.secondary 4.5",
+        "status.running 4.5",
+        "feedback.success.fg 4.5",
+        "feedback.danger.fg 4.5",
+      ],
+      ["border.strong 3", "canvas.selection 3", "text.tertiary 3"],
+      ["text.primary 4.5", "text.secondary 4.5"],
+      ["text.primary 4.5", "text.secondary 4.5"],
+      ["text.on-inverse 4.5"],
+      ["text.on-inverse 4.5"],
+    ]);
+  });
+
+  const results = checkTranslucent(CONTRAST_SETS);
+
+  it("runs 160 checks and none is under its floor", () => {
+    expect(results).toHaveLength(160);
+    const failed = results.filter((r) => !r.pass);
+    expect(
+      failed.map((r) => `${r.member} ${r.profile} ${r.mode} ${r.fg} ${r.ratio.toFixed(2)}`),
+    ).toEqual([]);
+  });
+
+  it("lists the backdrops of the board set, the command's six and the panel's three", () => {
+    const board = [
+      "surface.board",
+      "surface.card",
+      "surface.sunken",
+      "canvas.selection",
+      { primitive: "color.black" },
+      { primitive: "color.white" },
+    ];
+    const by = (member: string) => TRANSLUCENT_RULES.find((r) => r.member === member)?.backdrops;
+    for (const member of ["NodeToolbar", "CanvasControls", "BlockLibrary", "TaskBar", "MiniMap"])
+      expect(by(member), member).toEqual(board);
+    expect(by("CommandMenu")).toEqual([
+      "surface.canvas",
+      "surface.card",
+      "surface.board",
+      { mix: "surface.scrim", share: "opacity.scrim", over: "surface.board" },
+      { primitive: "color.black" },
+      { primitive: "color.white" },
+    ]);
+    expect(by("Note card")).toEqual([
+      "surface.board",
+      "surface.card",
+      "surface.sunken",
+      { primitive: "color.black" },
+      { primitive: "color.white" },
+    ]);
+    expect(by("Card top panel")).toEqual([
+      "backdrop.ground",
+      { mix: "backdrop.glow-start", share: "backdrop.glow-start-opacity", over: "backdrop.ground" },
+      { mix: "backdrop.glow-end", share: "backdrop.glow-end-opacity", over: "backdrop.ground" },
+    ]);
+    expect(by("Toast action")).toEqual(["surface.inverse"]);
+  });
+
+  /** The lowest ratio of each foreground over every set, as 34.2 prints it: [member, fg, mode, ratio]. */
+  const WORST: readonly (readonly [string, string, "light" | "dark", string])[] = [
+    ["NodeToolbar", "text.primary", "light", "14.25"],
+    ["NodeToolbar", "text.disabled", "light", "3.12"],
+    ["NodeToolbar", "text.primary", "dark", "9.60"],
+    ["NodeToolbar", "text.disabled", "dark", "3.11"],
+    ["CanvasControls", "text.secondary", "light", "4.69"],
+    ["CanvasControls", "text.secondary", "dark", "4.88"],
+    ["BlockLibrary", "text.primary", "light", "14.25"],
+    ["BlockLibrary", "text.secondary", "light", "4.69"],
+    ["CommandMenu", "text.primary", "light", "13.81"],
+    ["CommandMenu", "text.secondary", "light", "4.57"],
+    ["CommandMenu", "text.placeholder", "light", "4.57"],
+    ["CommandMenu", "text.disabled", "light", "3.03"],
+    ["CommandMenu", "text.primary", "dark", "9.60"],
+    ["CommandMenu", "text.secondary", "dark", "4.88"],
+    ["CommandMenu", "text.placeholder", "dark", "4.62"],
+    ["CommandMenu", "text.disabled", "dark", "3.11"],
+    ["TaskBar", "text.primary", "light", "14.25"],
+    ["TaskBar", "text.secondary", "light", "4.69"],
+    ["TaskBar", "status.running", "light", "6.19"],
+    ["TaskBar", "feedback.success.fg", "light", "5.35"],
+    ["TaskBar", "feedback.danger.fg", "light", "5.62"],
+    ["MiniMap", "border.strong", "light", "14.25"],
+    ["MiniMap", "canvas.selection", "light", "6.23"],
+    ["MiniMap", "text.tertiary", "light", "4.69"],
+    ["Note card", "text.primary", "light", "14.25"],
+    ["Note card", "text.secondary", "light", "4.69"],
+    ["Note card", "text.primary", "dark", "9.60"],
+    ["Note card", "text.secondary", "dark", "4.88"],
+    ["Card top panel", "text.primary", "light", "14.17"],
+    ["Card top panel", "text.secondary", "light", "4.67"],
+    ["Toast action", "text.on-inverse", "light", "9.45"],
+    ["Toast action", "text.on-inverse", "dark", "11.70"],
+    ["Toast action, hover", "text.on-inverse", "light", "7.31"],
+    ["Toast action, hover", "text.on-inverse", "dark", "9.83"],
+  ];
+
+  it("reproduces the worst figures of 34.2 to two decimals", () => {
+    for (const [member, fg, mode, ratio] of WORST) {
+      const own = results.filter((r) => r.member === member && r.fg === fg && r.mode === mode);
+      expect(own, `${member} ${fg} ${mode}`).toHaveLength(4);
+      const lowest = Math.min(...own.map((r) => r.ratio));
+      expect(lowest.toFixed(2), `${member} ${fg} ${mode}`).toBe(ratio);
+    }
+  });
+
+  it("runs no translucent check where a member is opaque: TaskBar, MiniMap and the panel in dark", () => {
+    for (const member of ["TaskBar", "MiniMap", "Card top panel"])
+      expect(
+        results.some((r) => r.member === member && r.mode === "dark"),
+        member,
+      ).toBe(false);
+  });
+
+  it("tripwire (W2): at the round 1 share of 0.72 a white glass ground gives 9.09 and 3.40 over black, and text.secondary fails", () => {
+    const broken = structuredClone(primitives) as typeof primitives;
+    broken.opacity.glass.$value = 0.72;
+    const sets = [{ id: "neutral", set: new TokenSet(broken, semantic, component) }];
+    const light = checkTranslucent(sets).filter((r) => r.mode === "light");
+    // W2's input is a white ground (surface.card) and the light text.primary and text.secondary:
+    // CanvasControls reads exactly those.
+    const own = (fg: string) => light.find((r) => r.member === "CanvasControls" && r.fg === fg);
+    expect(own("text.primary")?.ratio.toFixed(2)).toBe("9.09");
+    expect(own("text.secondary")?.ratio.toFixed(2)).toBe("3.40");
+    expect(own("text.secondary")?.backdrop).toBe("black");
+    expect(own("text.secondary")?.pass).toBe(false);
+    // The command glass sits on surface.raised (#FCFCFC), one step off white: it fails the same way.
+    const command = light.find((r) => r.member === "CommandMenu" && r.fg === "text.secondary");
+    expect(command?.pass).toBe(false);
+    expect(command?.ratio.toFixed(2)).toBe("3.32");
+  });
+
+  it("reports the backdrop that gave the lowest ratio", () => {
+    const hit = results.find(
+      (r) =>
+        r.member === "Card top panel" &&
+        r.profile === "friendly" &&
+        r.mode === "light" &&
+        r.fg === "text.primary",
+    );
+    expect(hit?.backdrop).toBe(
+      "backdrop.glow-start at backdrop.glow-start-opacity over backdrop.ground",
+    );
+  });
+
+  it("covers surface.scrim as a backdrop: it is not exempt and no exemption is stale", () => {
+    expect(EXEMPT).not.toHaveProperty("surface.scrim");
+    for (const { id, set } of CONTRAST_SETS) {
+      expect(unexplainedColours(set), id).toEqual([]);
+      expect(staleExemptions(set), id).toEqual([]);
+    }
+  });
+});
+
+/**
+ * Tech notes 34.3: in dark the panel is the opaque card on the backdrop. The card on each dark stop
+ * holds `uil-layer-1`'s 1.07, exact, under every set; a share of 0.08 on the lime stop does not.
+ */
+describe("the dark backdrop under the opaque panel (tech notes 34.3)", () => {
+  const rgb = (set: TokenSet, path: string, mode: (typeof MODES)[number]) => {
+    const value = parseRgb(valueOf(set, path, mode));
+    if (!value) throw new Error(`${path} is not a hex`);
+    return value;
+  };
+  const share = (set: TokenSet, path: string) => {
+    const token = set.get("semantic", path);
+    if (!token) throw new Error(`no ${path}`);
+    return Number(set.resolve(token, "dark").value);
+  };
+
+  /** The card on the ground, on the violet stop and on the lime stop, per set, at the shares given. */
+  function ladder(set: TokenSet, limeShare: number) {
+    const ground = rgb(set, "backdrop.ground", "dark");
+    const card = rgb(set, "surface.card", "dark");
+    const violet = mixOver(
+      rgb(set, "backdrop.glow-start", "dark"),
+      share(set, "backdrop.glow-start-opacity"),
+      ground,
+    );
+    const lime = mixOver(rgb(set, "backdrop.glow-end", "dark"), limeShare, ground);
+    return [ground, violet, lime].map((stop) => exactRatioOf(card, stop));
+  }
+
+  it("holds the card on the ground, the violet stop and the lime stop at 1.07 under every set", () => {
+    for (const { id, set } of CONTRAST_SETS) {
+      const lime = share(set, "backdrop.glow-end-opacity");
+      for (const [i, ratio] of ladder(set, lime).entries())
+        expect(ratio, `${id} stop ${i}`).toBeGreaterThanOrEqual(LADDER_FLOOR);
+    }
+  });
+
+  it("matches the ladder of 34.3 under neutral and Professional", () => {
+    const fmt = (set: TokenSet) =>
+      ladder(set, share(set, "backdrop.glow-end-opacity")).map((r) => r.toFixed(3));
+    expect(fmt(tokens)).toEqual(["1.218", "1.078", "1.092"]);
+    const professional = CONTRAST_SETS.find((s) => s.id === "professional")?.set;
+    if (!professional) throw new Error("no professional set");
+    expect(fmt(professional)).toEqual(["1.665", "1.268", "1.493"]);
+  });
+
+  it("fails a lime share of 0.08: 1.0693 on the dark card, under the floor", () => {
+    const [, , lime] = ladder(tokens, 0.08);
+    expect(lime?.toFixed(4)).toBe("1.0693");
+    expect(lime ?? 0).toBeLessThan(LADDER_FLOOR);
+  });
+
+  it("holds the light solid fallback: the white card on #EAEAEA at 1.203", () => {
+    expect(
+      exactRatioOf(
+        rgb(tokens, "surface.card", "light"),
+        rgb(tokens, "backdrop.ground", "light"),
+      ).toFixed(3),
+    ).toBe("1.203");
+  });
 });

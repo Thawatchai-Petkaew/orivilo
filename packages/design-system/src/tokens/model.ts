@@ -243,7 +243,10 @@ export class TokenSet {
     for (const token of this.layer("semantic")) {
       const v = `var(${TokenSet.cssVar(token)})`;
       const slug = token.path.replaceAll(".", "-");
-      if (token.type === "color") theme.push(`--color-${slug}: ${v};`);
+      // A rim colour is a share of white or ink the recipe mixes into a ground, and a backdrop colour
+      // is the tinted backdrop's: neither may become a Tailwind colour utility (ORV-322 round 2).
+      const recipeOnly = token.path.startsWith("rim.") || token.path.startsWith("backdrop.");
+      if (token.type === "color" && !recipeOnly) theme.push(`--color-${slug}: ${v};`);
       if (token.path.startsWith("shape.") && token.path.endsWith(".radius")) {
         theme.push(`--radius-${token.path.split(".")[1]}: ${v};`);
       }
