@@ -46,7 +46,7 @@ A test fails when a boundary list holds anything other than its closed list, or 
 
 ## Consequences
 
-- The neutral outline of inputs, secondary buttons and the other controls can go, and a control is found by its fill tone (`tech.md` section 5). A hairline lighter than 3.0 (`border.control-hover`, gray.300 #C6C5CC on white is 1.7) may stand where a small control needs one.
+- The neutral outline of inputs, secondary buttons and the other controls can go, and a control is found by its fill tone (`tech.md` section 5). A hairline lighter than 3.0 (`border.control-hover`, neutral.300 #C6C6C6 on white is 1.7) may stand where a small control needs one.
 - DESIGN.md §2 (the shell passes contrast on real pairs), §3.1 (the pair column of `border.control` and `border.control-hover`), §11 (the gate line on contrast) and §12 (the contrast check row), and `.claude/rules/design-system.md` (the line on contrast checks), change in the round 1 PR to "text pairs and the kept non-text pairs", pointing here.
 - `pnpm contrast` prints three groups: the floored semantic and recipe pairs, then the boundary pairs with their ratios and the words "no floor, ADR 0024". The Foundations › Semantic page shows a boundary pair's ratio with no pass or fail.
 - A person using the Studio with low vision may find a resting control less easily than before. The fill tone, the label, the placeholder at 4.5 and the focus line are what remain to find it by.

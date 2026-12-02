@@ -175,7 +175,8 @@ export const BOUNDARY_RULES: readonly BoundaryRule[] = [
  */
 export const EXEMPT: Readonly<Record<string, string>> = {
   "text.disabled": "disabled text is exempt (WCAG 1.4.3, inactive component)",
-  "surface.disabled": "the surface of a disabled control; its text is exempt with it",
+  "surface.disabled":
+    "a disabled ground that no control draws since ORV-322 (a disabled control keeps its rest fill); text on it is exempt",
   "action.primary-disabled": "a disabled button is exempt (WCAG 1.4.11, inactive component)",
   "surface.scrim": "a translucent overlay; nothing is read on it",
   "border.subtle":

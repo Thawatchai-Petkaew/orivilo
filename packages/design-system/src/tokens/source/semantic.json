@@ -61,7 +61,7 @@
         "light": "{color.neutral.200}",
         "dark": "{color.gray.700}"
       },
-      "$description": "Disabled controls"
+      "$description": "A disabled ground one step beyond the fill. No recipe reads it: a disabled control keeps its rest fill, surface.sunken (ORV-322, uil-disabled-1)"
     },
     "inverse": {
       "$type": "color",
