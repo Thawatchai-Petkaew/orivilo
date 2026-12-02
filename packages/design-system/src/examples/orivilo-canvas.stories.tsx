@@ -1241,6 +1241,18 @@ export const Dark: Story = {
     expect(getComputedStyle(flood as HTMLElement).backgroundColor).toBe(lightViolet);
     expect(root.querySelector("[data-mode='dark']")).not.toBeNull();
     expectDemoRings(root);
+    expectNodeEdges(root, [
+      "b-avoid",
+      "bb-cover",
+      "bb-logo",
+      "bb-colour",
+      "bb-use",
+      "c-hist",
+      "c-prop",
+      "c-pal",
+      "c-con",
+      "c-demo",
+    ]);
     await expectKeyboardOrder(root, EN);
   },
 };
@@ -1431,10 +1443,11 @@ export const ColourChapterDark: Story = {
   play: async ({ canvasElement }) => {
     await playColourDemo(canvasElement);
     expectDemoRings(canvasElement);
+    expectNodeEdges(canvasElement, ["c-hist", "c-prop", "c-pal", "c-con", "c-demo"]);
   },
 };
 
-/** The colour chapter: each palette swatch holds its name and hex on its own colour with a hairline. */
+/** The colour chapter: each palette swatch holds its name and hex on its own colour, in a frame of the Studio's fill tone. */
 export const ColourChapter: Story = {
   globals: { locale: "en" },
   args: { chapter: "colour" },
@@ -1442,6 +1455,7 @@ export const ColourChapter: Story = {
     const root = canvasElement;
     await playColourDemo(root);
     expectDemoRings(root);
+    expectNodeEdges(root, ["c-hist", "c-prop", "c-pal", "c-con", "c-demo"]);
     await expectDockAgrees(root, "colour", EN);
     const card = nodeEl(root, "c-pal");
     for (const entry of PALETTE) {
@@ -1453,7 +1467,10 @@ export const ColourChapter: Story = {
       );
       expect(el.textContent).toContain(copyOf(EN, entry.name));
       expect(el.textContent).toContain(entry.hex);
-      expect(parseFloat(getComputedStyle(el).borderTopWidth)).toBeGreaterThan(0);
+      expect(
+        parseFloat(getComputedStyle(el).borderTopWidth),
+        `${entry.id} has no edge of its own`,
+      ).toBe(0);
       const box = el.getBoundingClientRect();
       for (const child of el.children) {
         const r = child.getBoundingClientRect();
@@ -1477,6 +1494,10 @@ export const ColourChapter: Story = {
         expect(swatch.textContent).toContain(copyOf(EN, (entry as (typeof PALETTE)[number]).name));
         expect(swatch.style.background).not.toBe("");
         expect(parseFloat(getComputedStyle(swatch).borderTopWidth)).toBeGreaterThan(0);
+        // Row A1: the sheet's swatch edge is `surface.hover` of the swatch's own scope, so it draws.
+        expect(getComputedStyle(swatch).borderTopColor, `${entry?.id} edge`).toBe(
+          resolvedColor(swatch, "--ds-surface-hover"),
+        );
         // Row 27: the preview's name reads as the page's title (display-md) and its hex as a clear
         // second line (the heading-sm size), in the design pixels the art is drawn in.
         const nameEl = within(swatch).getByText(
@@ -2304,6 +2325,7 @@ async function playBrandbookChapter(root: HTMLElement, words: Messages) {
     expect(first, `${node.id} first page`).toContain(node.opens);
   }
   await waitFor(() => expectEdgesOnPorts(nodeEl(root, "bb-use"), "the bb-use face", 8));
+  expectNodeEdges(root, ["bb-cover", "bb-logo", "bb-colour", "bb-use"]);
   for (const node of BOOK_NODES) {
     const dialog = await openNode(root, node.id, words.orvCanvas.preview.book);
     expect(countOf(dialog), `${node.id} opens at its first page`).toBe(`${node.opens} / 31`);
@@ -2323,6 +2345,83 @@ export const BrandbookChapterThai: Story = {
   args: { chapter: "brandbook" },
   play: ({ canvasElement }) => playBrandbookChapter(canvasElement, TH),
 };
+
+/**
+ * The Studio's own chapter nodes keep an edge where a swatch or a chip needs one (design 13.3, rows N1
+ * and N2): the Studio's `surface.sunken` in the mode the toolbar sets, read from the node itself, since
+ * a node follows the toolbar. No hairline in a swatch's own mode draws an outline round a dark swatch.
+ */
+function expectNodeEdges(root: HTMLElement, ids: readonly string[]) {
+  const colour = (el: Element) => getComputedStyle(el);
+  const ground = (el: Element): string => {
+    for (let e: Element | null = el; e; e = e.parentElement) {
+      const bg = getComputedStyle(e).backgroundColor;
+      if (bg !== TRANSPARENT) return bg;
+    }
+    return TRANSPARENT;
+  };
+  const edged = (node: HTMLElement, selector: string, what: string) => {
+    const sunken = resolvedColor(node, "--ds-surface-sunken");
+    const els = [...node.querySelectorAll<HTMLElement>(selector)];
+    expect(els.length, `${what} exist`).toBeGreaterThan(0);
+    for (const el of els) {
+      expect(colour(el).borderTopColor, `${what} edge`).toBe(sunken);
+      expect(parseFloat(colour(el).borderTopWidth), `${what} edge width`).toBeGreaterThan(0);
+    }
+  };
+  for (const id of ids) {
+    const node = nodeEl(root, id);
+    const sunken = resolvedColor(node, "--ds-surface-sunken");
+    switch (id) {
+      case "bb-cover":
+      case "bb-logo":
+      case "bb-colour":
+      case "bb-use": {
+        const edges = [...node.querySelectorAll<HTMLElement>("div.h-1\\.5.rounded-t-media")];
+        expect(edges, `${id} two page edges`).toHaveLength(2);
+        for (const edge of edges) {
+          expect(colour(edge).backgroundColor, `${id} edge fill`).toBe(sunken);
+          expect(colour(edge).backgroundColor, `${id} edge differs from the node`).not.toBe(
+            ground(node.querySelector(".ds-node__media") as Element),
+          );
+          expect(parseFloat(colour(edge).borderTopWidth), `${id} edge has no border`).toBe(0);
+        }
+        break;
+      }
+      case "b-avoid": {
+        const chips = [...node.querySelectorAll<HTMLElement>("li.rounded-check")];
+        expect(chips, `${id} six chips`).toHaveLength(6);
+        for (const chip of chips) {
+          expect(parseFloat(colour(chip).borderTopWidth), `${id} chip border`).toBe(0);
+          expect(colour(chip).backgroundColor, `${id} chip fill`).toBe(sunken);
+        }
+        break;
+      }
+      case "c-hist":
+        edged(node, "li > span[aria-hidden='true'] > span", `${id} swatches`);
+        break;
+      case "c-prop":
+        edged(node, "[role='img'] > span", `${id} segments`);
+        break;
+      case "c-con":
+        edged(node, "li > span[aria-hidden='true']", `${id} contrast samples`);
+        break;
+      case "c-demo":
+        edged(node, "[data-demo-point] > span[aria-hidden='true']", `${id} samples`);
+        break;
+      case "c-pal": {
+        const strip = node.querySelector<HTMLElement>(".ds-node__media") as HTMLElement;
+        expect(colour(strip).backgroundColor, `${id} strip frame`).toBe(sunken);
+        expect(colour(strip).paddingTop, `${id} strip frame width`).toBe("1px");
+        const swatches = [...strip.querySelectorAll<HTMLElement>("[data-swatch]")];
+        expect(swatches, `${id} five swatches`).toHaveLength(PALETTE.length);
+        for (const swatch of swatches)
+          expect(parseFloat(colour(swatch).borderTopWidth), `${id} swatch border`).toBe(0);
+        break;
+      }
+    }
+  }
+}
 
 const ALL_SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
 
@@ -2593,6 +2692,8 @@ async function expectPartThree(page: HTMLElement, n: number, words: Messages) {
   }
   // The window crops to the tile: the tab, the address and the navigation show.
   const crop = page.querySelector<HTMLElement>('[data-piece="window"]') as HTMLElement;
+  // Row F7: the window is a dark frame with an edge, a near black strip and a tab and toolbar on the card.
+  expectBrowserFrame(crop.querySelector<HTMLElement>("[data-browser]") as HTMLElement, "dark");
   const cropBox = crop.firstElementChild?.getBoundingClientRect() as DOMRect;
   for (const text of [BRAND_NAME, ADDRESS, words.orvCanvas.sheet.view.board]) {
     const el = within(crop).getAllByText(text)[0] as HTMLElement;
@@ -2657,6 +2758,227 @@ function hexRgb(hex: string): string {
   return `rgb(${n(1)}, ${n(3)}, ${n(5)})`;
 }
 
+// ---- the book's lines and grounds draw (ORV-323 design 13: sign-off F1 to F7 of PR 268)
+
+const TRANSPARENT = "rgba(0, 0, 0, 0)";
+const SIDES = ["Top", "Right", "Bottom", "Left"] as const;
+
+/**
+ * The sweep (design 13.4): outside a live frame no element has a border wider than 0 in transparent,
+ * and no SVG shape has a stroke wider than 0 in transparent. A line the page draws with a token that
+ * resolves to nothing under the brand profile is the defect; a live frame keeps the Studio's look.
+ */
+function expectNoInvisibleLine(page: HTMLElement, label: string) {
+  const bad: string[] = [];
+  // A live frame's subtree is skipped whole, so its many elements cost nothing.
+  const walker = document.createTreeWalker(page, NodeFilter.SHOW_ELEMENT, {
+    acceptNode: (node) =>
+      (node as Element).hasAttribute("data-live-frame")
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
+  });
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node as Element;
+    const cs = getComputedStyle(el);
+    for (const side of SIDES) {
+      if (parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Color`] === TRANSPARENT)
+        bad.push(`${el.tagName.toLowerCase()} border-${side.toLowerCase()}`);
+    }
+    if (
+      el instanceof SVGGeometryElement &&
+      parseFloat(cs.strokeWidth) > 0 &&
+      cs.stroke === TRANSPARENT
+    )
+      bad.push(`${el.tagName.toLowerCase()} stroke`);
+  }
+  expect(bad, `${label}: lines that draw nothing`).toEqual([]);
+}
+
+/** The thin boxes a `Bar` draws: absolute, aria-hidden, one px high or wide, painted by `background`. */
+const bars = (page: HTMLElement, side: "width" | "height") =>
+  [...page.querySelectorAll<HTMLElement>("div[aria-hidden='true'].absolute")].filter(
+    (el) => el.style[side] === "1px",
+  );
+
+/**
+ * What every page 01 to 25 draws (design 13.3 and 13.4), under the toolbar mode the story sets: its
+ * own ground (page 22 included, so no Studio colour shows through its gaps), the deep ground of the
+ * dark pages, and each rule, ring and guide in the paint its row names. Every expected colour is read
+ * through `paintRgb`, never typed.
+ */
+function expectBookLines(page: HTMLElement, record: BookPageRecord) {
+  const n = record.n;
+  if (record.edition) return;
+  const where = (what: string) => `page ${n} ${what}`;
+  const ground = record.ground as { token: string; mode: "light" | "dark" };
+  expect(getComputedStyle(page).backgroundColor, where("ground")).toBe(
+    paintRgb(ground.token, ground.mode),
+  );
+  expect(getComputedStyle(page).backgroundColor, where("ground draws")).not.toBe(TRANSPARENT);
+  expectNoInvisibleLine(page, where("sweep"));
+  const hoverInk = paintRgb("surface.hover", "dark");
+  const hoverPaper = paintRgb("surface.hover", "light");
+  const board = paintRgb("surface.board", "dark");
+  const all = <T extends Element>(selector: string) => [...page.querySelectorAll<T>(selector)];
+  const topOf = (el: Element) => getComputedStyle(el).borderTopColor;
+  const colours = (els: Element[], pick: (el: Element) => string) => els.map(pick);
+  const same = (els: Element[], pick: (el: Element) => string, want: string, what: string) => {
+    expect(els.length, where(`${what} exist`)).toBeGreaterThan(0);
+    expect(colours(els, pick), where(what)).toEqual(els.map(() => want));
+  };
+  switch (record.layout) {
+    case "essence": {
+      same(all("[data-note]"), topOf, hoverInk, "notes' rules");
+      const fade = all<HTMLElement>("div[aria-hidden='true']").filter((el) =>
+        /linear-gradient\(.*72%/.test(getComputedStyle(el).backgroundImage),
+      );
+      expect(fade, where("bottom fade")).toHaveLength(1);
+      expect(
+        getComputedStyle(fade[0] as Element).backgroundImage,
+        where("fades into the ground"),
+      ).toContain(board);
+      break;
+    }
+    case "vision": {
+      const fade = all<HTMLElement>("div[aria-hidden='true']").filter((el) =>
+        /linear-gradient\(.*72%/.test(getComputedStyle(el).backgroundImage),
+      );
+      expect(fade, where("bottom fade")).toHaveLength(1);
+      expect(
+        getComputedStyle(fade[0] as Element).backgroundImage,
+        where("fades into the ground"),
+      ).toContain(board);
+      break;
+    }
+    case "market": {
+      const ring = all<SVGCircleElement>("circle[fill='none']");
+      expect(ring, where("hue ring")).toHaveLength(1);
+      expect(getComputedStyle(ring[0] as Element).stroke, where("ring stroke")).toBe(hoverInk);
+      const tables = all<HTMLElement>("[data-spec-table]");
+      expect(tables, where("spec tables")).toHaveLength(2);
+      for (const table of tables) {
+        same([...table.children], topOf, hoverInk, "spec table rows");
+        expect(getComputedStyle(table).borderBottomColor, where("spec table closing rule")).toBe(
+          hoverInk,
+        );
+      }
+      same(
+        all<SVGCircleElement>("[data-ring-dot][data-kind='ink'] circle"),
+        (el) => getComputedStyle(el).fill,
+        board,
+        "ink dots",
+      );
+      expect(all("[data-ring-dot][data-kind='ink']"), where("three ink dots")).toHaveLength(3);
+      break;
+    }
+    case "positioning": {
+      same(all("[data-position-list] > div"), topOf, hoverInk, "list rules");
+      const card = all("[data-glass-card]");
+      expect(card, where("glass card")).toHaveLength(1);
+      expect(topOf(card[0] as Element), where("glass card rim")).toBe(
+        paintRgb("border.control-hover", "dark"),
+      );
+      break;
+    }
+    case "voice": {
+      const rules = all(".border-t.pt-3").filter((el) => !el.closest("[data-live-frame]"));
+      expect(rules, where("list rules")).toHaveLength(4);
+      same(rules, topOf, hoverInk, "list rules");
+      break;
+    }
+    case "idea": {
+      const opening = all<HTMLElement>("[data-figure='opening']");
+      expect(opening, where("opening figure")).toHaveLength(1);
+      const ring = (opening[0] as HTMLElement).querySelector("path") as SVGPathElement;
+      expect(getComputedStyle(ring).stroke, where("closed ring")).toBe(hoverInk);
+      break;
+    }
+    case "primary":
+      same(all("[data-note]"), topOf, hoverPaper, "notes' rules");
+      break;
+    case "versions": {
+      same(all("[data-note]"), topOf, paintRgb("text.disabled", "light"), "notes' strong rules");
+      same(
+        bars(page, "height"),
+        (el) => getComputedStyle(el).backgroundColor,
+        hoverPaper,
+        "notes cell hairline",
+      );
+      break;
+    }
+    case "clearspace": {
+      same(all("[data-note]"), topOf, hoverPaper, "notes' rules");
+      const guides = all<SVGLineElement>("svg line").filter(
+        (el) => parseFloat(getComputedStyle(el).strokeWidth) === 0.8,
+      );
+      expect(guides, where("two guides")).toHaveLength(2);
+      same(
+        guides,
+        (el) => getComputedStyle(el).stroke,
+        paintRgb("text.disabled", "light"),
+        "guides",
+      );
+      break;
+    }
+    case "sizes": {
+      same(all("[data-note]"), topOf, hoverPaper, "notes' rules");
+      const baseline = bars(page, "height");
+      expect(baseline, where("ladder baseline")).toHaveLength(1);
+      expect(getComputedStyle(baseline[0] as Element).backgroundColor, where("baseline")).toBe(
+        paintRgb("text.disabled", "light"),
+      );
+      break;
+    }
+    case "history": {
+      const dividers = bars(page, "width").filter((el) => el.style.top === "0px");
+      expect(dividers, where("four column dividers")).toHaveLength(4);
+      same(dividers, (el) => getComputedStyle(el).backgroundColor, hoverInk, "dividers");
+      break;
+    }
+    case "appicon": {
+      const tables = all<HTMLElement>("[data-spec-table]");
+      expect(tables, where("spec table")).toHaveLength(1);
+      same([...(tables[0] as HTMLElement).children], topOf, hoverPaper, "spec table rows");
+      for (const frame of all<HTMLElement>("[data-tab-frame]"))
+        expectBrowserFrame(frame, frame.dataset.tabFrame as "light" | "dark");
+      break;
+    }
+    case "dot": {
+      const tiles = all("[data-step] > div.rounded-media");
+      expect(tiles, where("four step tiles")).toHaveLength(4);
+      same(tiles, (el) => getComputedStyle(el).backgroundColor, board, "step tiles");
+      break;
+    }
+  }
+}
+
+/**
+ * A browser frame's edge, strip, tab and toolbar (design 13.1, row F7): the strip is the frame's
+ * ground behind the tab, so the tab and the toolbar stand out of it, and the frame has an edge.
+ * `frame` is the tab frame or the window piece, `mode` the mode it is drawn in.
+ */
+function expectBrowserFrame(frame: HTMLElement, mode: "light" | "dark") {
+  const what = `${frame.dataset.tabFrame ? "tab frame" : "window"} ${mode}`;
+  const one = (selector: string) => {
+    const el = frame.querySelector<HTMLElement>(selector);
+    expect(el, `${what} holds ${selector}`).not.toBeNull();
+    return el as HTMLElement;
+  };
+  const card = paintRgb("surface.card", mode);
+  expect(getComputedStyle(frame).borderTopColor, `${what} edge`).toBe(
+    paintRgb("surface.hover", mode),
+  );
+  expect(parseFloat(getComputedStyle(frame).borderTopWidth), `${what} edge width`).toBe(1);
+  const strip = frame.matches("[data-browser-strip]") ? frame : one("[data-browser-strip]");
+  expect(getComputedStyle(strip).backgroundColor, `${what} strip`).toBe(
+    paintRgb(mode === "light" ? "surface.hover" : "surface.board", mode),
+  );
+  expect(getComputedStyle(one("[data-browser-tab]")).backgroundColor, `${what} tab`).toBe(card);
+  expect(getComputedStyle(one("[data-browser-toolbar]")).backgroundColor, `${what} toolbar`).toBe(
+    card,
+  );
+}
+
 /**
  * What the Logo part's pages show (ORV-323 rows 12 to 16): every mark is a `.ds-logo` or drawn from the
  * geometry, in its design box, in its token colour, with the numbers the geometry gives. Boxes are read
@@ -2710,7 +3032,8 @@ function expectLogoPage(page: HTMLElement, record: BookPageRecord, words: Messag
       expect(paths.map((p) => p.getAttribute("d"))).toEqual([closedRingPath(), arcPath(0, 110)]);
       expect(paths.map((p) => p.getAttribute("stroke-linecap"))).toEqual(["round", "butt"]);
       expect(stroke(at(paths, 1))).toBe(violetDark);
-      expect(stroke(at(paths, 0))).toBe(paintRgb("border.subtle", "dark"));
+      expect(stroke(at(paths, 0))).toBe(paintRgb("surface.hover", "dark"));
+      expect(stroke(at(paths, 0))).not.toBe(TRANSPARENT);
       expect(dot.querySelector("path")).toBeNull();
       expect(one(dot, "circle").getAttribute("r")).toBe(String(MARK_FACTS.dotRadius));
       expect(fill(one(dot, "circle"))).toBe(violetDark);
@@ -3107,6 +3430,7 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
       copyOf(words, record.section as never),
     );
   if (record.edition) return;
+  expectBookLines(page, record);
   expect(
     page.querySelectorAll(".ds-button[data-variant='intent']"),
     `page ${n} intent`,
@@ -3194,6 +3518,18 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
   if (record.layout === "positioning") {
     const card = page.querySelector<HTMLElement>("[data-glass-card]") as HTMLElement;
     expect(["glass", "solid"]).toContain(card.dataset.glassCard);
+    // F6: in Thai the claim reads on the three lines its string breaks it into, and the box adds none.
+    const claim = card.querySelectorAll<HTMLElement>("[data-art-line]")[1] as HTMLElement;
+    expect(claim.textContent, "page 7 claim").toBe(copyOf(words, "book.positioning.gloss"));
+    if (words === TH) {
+      const lines = copyOf(words, "book.positioning.gloss").split("\n");
+      expect(lines, "page 7 claim breaks in three").toHaveLength(3);
+      expect(claim.innerText.split("\n"), "page 7 claim lines").toEqual(lines);
+      const range = document.createRange();
+      range.selectNodeContents(claim);
+      const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+      expect(tops.size, "page 7 claim draws on its own lines only").toBe(lines.length);
+    }
   }
   if (record.part === "logo") expectLogoPage(page, record, words);
 }
@@ -3844,7 +4180,7 @@ export const PreviewBookDark: Story = {
       return value;
     };
     for (const [n, token, mode] of [
-      [1, "surface-sunken", "dark"],
+      [1, "surface-board", "dark"],
       [firstPageOf("brand") + 10, "brand-signature", "light"],
       [firstPageOf("colour") - 1, "brand-signature", "light"],
     ] as const) {
@@ -3852,6 +4188,67 @@ export const PreviewBookDark: Story = {
       expect(getComputedStyle(page).backgroundColor, `page ${n} ground`).toBe(ground(token, mode));
     }
   },
+};
+
+/**
+ * Pages 01 to 25 with the dark toolbar (design 13.4, rows F1 to F5): every rule, ring, guide and
+ * ground draws in the paint its row names, the paper pages and page 22's gaps stay paper, and the
+ * cover's deep ground stands off the Studio's dark stage. One pass over `from` to `to`, one arrow at
+ * a time; the pass is two stories per language so that each stays well under the CI time limit.
+ */
+async function playLinesDark(words: Messages, from: number, to: number) {
+  const dialog = await dialogOf(words.orvCanvas.preview.book);
+  const stage = stageOf(dialog);
+  await waitFor(() => expect(countOf(dialog)).toBe(`${from} / ${BOOK_LAST}`));
+  for (let n = from; n <= to; n++) {
+    const page = await waitFor(() => {
+      const el = stage.querySelector<HTMLElement>(`[data-book-page="${n}"]`);
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    const record = BOOK.find((p) => p.n === n) as BookPageRecord;
+    expectBookLines(page, record);
+    if (n === 1)
+      expect(getComputedStyle(page).backgroundColor, "the cover stands off the stage").not.toBe(
+        getComputedStyle(stage).backgroundColor,
+      );
+    if (n === 22)
+      expect(getComputedStyle(page).backgroundColor, "page 22's gaps with the dark toolbar").toBe(
+        paintRgb("surface.hover", "light"),
+      );
+    if (n < to) {
+      await userEvent.keyboard("{ArrowRight}");
+      await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
+    }
+  }
+}
+
+/** Every line and ground of pages 01 to 13 with the dark toolbar, in English. */
+export const PreviewBookLinesDarkBrand: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: 1 } },
+  play: () => playLinesDark(EN, 1, 13),
+};
+
+/** Every line and ground of pages 14 to 25 with the dark toolbar, in English. */
+export const PreviewBookLinesDarkLogo: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: 14 } },
+  play: () => playLinesDark(EN, 14, 25),
+};
+
+/** Pages 01 to 13 with the dark toolbar in Thai: no Studio colour shows through a page. */
+export const PreviewBookLinesDarkBrandThai: Story = {
+  globals: { locale: "th", mode: "dark" },
+  args: { preview: { sequence: "book", page: 1 } },
+  play: () => playLinesDark(TH, 1, 13),
+};
+
+/** Pages 14 to 25 with the dark toolbar in Thai. */
+export const PreviewBookLinesDarkLogoThai: Story = {
+  globals: { locale: "th", mode: "dark" },
+  args: { preview: { sequence: "book", page: 14 } },
+  play: () => playLinesDark(TH, 14, 25),
 };
 
 // ---- the brand's own material draws under the brand profile (ORV-323 `book-paper-1`, row 40)

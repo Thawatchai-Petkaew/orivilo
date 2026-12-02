@@ -80,6 +80,7 @@ import {
   PHONE_EDGES,
   PHONE_BOARD,
 } from "./orivilo-canvas.data";
+import * as DATA from "./orivilo-canvas.data";
 import { heroGraph } from "./orivilo-landing";
 
 const th = messagesFor("th");
@@ -1699,7 +1700,13 @@ describe("the In use board and brandbook part 03 (spec ORV-309 rows 11, 12, 13 a
     expect(home).toMatch(/className="absolute overflow-hidden rounded-container"/);
     expect(home).toMatch(/className="absolute flex items-center justify-center rounded-container"/);
     expect(home).toMatch(/<Skeleton shape="block"/);
-    expect(browser).toMatch(/rounded-container border border-border-subtle bg-surface-sunken/);
+    // Row F7: the frame's edge is `surface.hover`, its strip is its own ground, never `border.subtle`.
+    expect(browser).toMatch(/rounded-container border border-surface-hover bg-surface-board/);
+    // The bar's tab and toolbar stand on the card, and the toolbar's own bottom line (which drew nothing) is gone.
+    const bar = between("function BrowserBar", "function BrowserWindow");
+    expect(bar).toMatch(/rounded-t-media bg-surface-card/);
+    expect(bar).toMatch(/shrink-0 items-center gap-4 bg-surface-card/);
+    expect(bar).not.toMatch(/border/);
     expect(browser).toMatch(/rounded-t-media/);
     expect(browser).toMatch(/rounded-control/);
   });
@@ -2267,19 +2274,19 @@ describe("no price, no other brand's name, no Studio token in the book (ORV-323 
   const ALLOWED = new Set([
     "brand.signature",
     "surface.canvas",
-    "surface.sunken",
+    "surface.hover",
     "surface.card",
     "surface.board",
     "text.primary",
     "text.secondary",
-    "border.subtle",
+    "text.disabled",
     "feedback.warning.fg",
     "feedback.danger.fg",
     "text.on-destructive",
     "text.brand",
     "surface.disabled",
     "action.primary.disabled",
-    "border.control",
+    "border.control-hover",
   ]);
   /** Studio tokens and forms: an intent action, a port colour, a selection, the on-intent text. */
   const STUDIO = /\b(action\.intent\w*|port\.\w+|selection\.\w+|text\.on-intent|focus\.\w+)\b/;
@@ -2794,7 +2801,7 @@ describe("the Logo part, pages 14 to 25: records and words (ORV-323 rows 3 to 5,
     }
     // The grounds of design 2.4 and the rows of section 4: ink, paper, violet, or panels with their own floods.
     const ground = (n: number) => logo.find((p) => p.n === n)?.ground;
-    expect(ground(14)).toEqual({ token: "surface.sunken", mode: "dark" });
+    expect(ground(14)).toEqual({ token: "surface.board", mode: "dark" });
     expect(ground(15)).toEqual({ token: "surface.canvas", mode: "dark" });
     expect(ground(16)).toEqual({ token: "surface.canvas", mode: "light" });
     expect(ground(19)).toEqual({ token: "brand.signature", mode: "light" });
@@ -3166,5 +3173,136 @@ describe("pages 22, 23, 24 and 25 read their records (ORV-323 rows 14 to 16, W12
     ]);
     expect(content.steps.map((s) => s.mark)).toEqual(["dot", "quarter", "half", "logo"]);
     expect(JSON.stringify(content.steps.map((s) => s.duration))).not.toMatch(/\d{3}ms/);
+  });
+});
+
+describe("the book's lines and grounds read tokens that draw under the brand profile (ORV-323 design 13)", () => {
+  const data = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.data.ts"), "utf8");
+  const tsx = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.tsx"), "utf8");
+  const page = (n: number) => BOOK.find((p) => p.n === n) as BookPageRecord;
+
+  it("names the paints of design 13.1, token for token and mode for mode (F1, F1 strong, F1 rim)", () => {
+    expect(DATA.RULE_ON_INK).toEqual({ token: "surface.hover", mode: "dark" });
+    expect(DATA.RULE_ON_PAPER).toEqual({ token: "surface.hover", mode: "light" });
+    expect(DATA.RULE_CONTROL).toEqual({ token: "text.disabled", mode: "light" });
+    expect(DATA.GLASS_RIM).toEqual({ token: "border.control-hover", mode: "dark" });
+    expect(DATA.BOARD_DARK).toEqual({ token: "surface.board", mode: "dark" });
+  });
+
+  it("has no SUNKEN paint: the deep grounds are the book's near black (F5)", () => {
+    expect("SUNKEN" in DATA).toBe(false);
+    for (const n of [1, 3, 4, 7, 9, 12, 14])
+      expect(page(n).ground, `page ${n}`).toEqual({ token: "surface.board", mode: "dark" });
+  });
+
+  it("gives page 22 its own ground, the hairline on paper, so no Studio colour shows in its gaps (F4)", () => {
+    expect(page(22).ground).toEqual({ token: "surface.hover", mode: "light" });
+    expect(page(22).ground).toEqual(DATA.RULE_ON_PAPER);
+  });
+
+  /**
+   * The forms a token name takes in the art's source: a quoted string in double, single or back
+   * quotes (a `tokenVar("x")` argument, a `token: "x"` field), and a custom property `--ds-x`.
+   */
+  const named = (text: string, token: string): boolean => {
+    const dashed = token.replaceAll(".", "-");
+    return (
+      new RegExp(`["'\`]${token.replaceAll(".", "\\.")}["'\`]`).test(text) ||
+      new RegExp(`--ds-${dashed}(?![\\w-])`).test(text)
+    );
+  };
+
+  it("reads none of the three tokens ORV-322 made transparent or moved, in any form (F1 to F5)", () => {
+    for (const token of ["border.subtle", "border.control", "surface.sunken"]) {
+      expect(named(data, token), `data reads ${token}`).toBe(false);
+      expect(named(tsx, token), `tsx reads ${token}`).toBe(false);
+    }
+    // One failing sample for each form the guard blocks, and one that must stay allowed.
+    const samples: Record<string, string> = {
+      "a double-quoted token": 'tokenVar("border.subtle")',
+      "a single-quoted token": "tokenVar('border.subtle')",
+      "a back-quoted token": "tokenVar(`border.subtle`)",
+      "a token field": '{ token: "border.subtle", mode: "dark" }',
+      "a custom property": "stroke: var(--ds-border-subtle)",
+    };
+    for (const [form, sample] of Object.entries(samples))
+      expect(named(sample, "border.subtle"), form).toBe(true);
+    expect(named('{ token: "border.control-hover" }', "border.control"), "the rim token").toBe(
+      false,
+    );
+    expect(named("var(--ds-border-control-hover)", "border.control"), "the rim property").toBe(
+      false,
+    );
+  });
+
+  /** The function each line of the source sits in: the nearest `function Name` above it. */
+  const functionsHolding = (needle: string): string[] => {
+    const out = new Set<string>();
+    let at = "(top)";
+    for (const line of tsx.split("\n")) {
+      const m = /^(?:export )?function (\w+)/.exec(line);
+      if (m) at = m[1] as string;
+      if (line.includes(needle)) out.add(at);
+    }
+    return [...out].sort();
+  };
+
+  it("keeps `border-border-subtle` only on the sample brand's live product UI and its sheets (A1, N1, N2)", () => {
+    // The phone's app bar, the two design system sheets, their body and the live page body: the
+    // ORV-322 look at rest (design 13.2, "left"). Every other place of the art took a row.
+    expect(functionsHolding("border-border-subtle")).toEqual([
+      "BaseSheet",
+      "ComposedSheet",
+      "PageBody",
+      "PhoneBoardScreen",
+      "SheetBody",
+    ]);
+    expect(functionsHolding("border-border-card")).toEqual(["ComposedSheet"]);
+  });
+
+  it("draws the swatch and grid edges of pages 27, 28, 30 and the share card from `surface.hover` (A1)", () => {
+    for (const fn of ["PaletteFields", "TypePage", "IconSet", "SharePiece", "PaletteSpecimen"])
+      expect(functionsHolding("border-surface-hover"), fn).toContain(fn);
+  });
+
+  it("gives the chapter nodes the Studio's own fill tone for their edges and chips (N1, N2)", () => {
+    // Rows holds the chips, the version swatches and the segments; the contrast and demo bodies hold their samples.
+    for (const fn of ["Rows", "ContrastBody", "DemoBody"])
+      expect(functionsHolding("border-surface-sunken"), fn).toContain(fn);
+    const stack = tsx.slice(
+      tsx.indexOf("function BookStack"),
+      tsx.indexOf("// ---- the design system sheets"),
+    );
+    expect(stack).toMatch(/h-1\.5 rounded-t-media bg-surface-sunken/);
+    expect(stack).not.toMatch(/border/);
+    const chips = tsx.slice(
+      tsx.indexOf('case "chips":'),
+      tsx.indexOf('case "', tsx.indexOf('case "chips":') + 10),
+    );
+    expect(chips).toMatch(/rounded-check bg-surface-sunken/);
+    expect(chips).not.toMatch(/border/);
+    const palette = tsx.slice(
+      tsx.indexOf("function PaletteBody"),
+      tsx.indexOf("function ContrastBody"),
+    );
+    expect(palette).toMatch(/ds-node__media flex bg-surface-sunken p-px/);
+    expect(palette).not.toMatch(/border/);
+  });
+
+  it("gives page 07's Thai claim its own key, three hand-broken lines, and the node keeps the shared one (F6)", () => {
+    expect(copyOf(th, "book.positioning.gloss").split("\n")).toEqual([
+      "แพลตฟอร์มแบรนด์เดียว",
+      "ที่ทุกชิ้นงานสืบกลับไปถึง",
+      "เหตุผลทางธุรกิจได้",
+    ]);
+    // The English twin keeps its wording, with no break; the shared key stays one unbroken line.
+    expect(copyOf(en, "book.positioning.gloss")).toBe(copyOf(en, "positioning.gloss"));
+    expect(copyOf(th, "positioning.gloss")).not.toContain("\n");
+    // The Thai lines put back together are the shared key's words.
+    expect(copyOf(th, "book.positioning.gloss").replaceAll("\n", "")).toBe(
+      copyOf(th, "positioning.gloss"),
+    );
+    const claim = (page(7).content as { card: { claim: ArtText } }).card.claim;
+    expect(claim.text).toEqual({ copy: "book.positioning.gloss" });
   });
 });

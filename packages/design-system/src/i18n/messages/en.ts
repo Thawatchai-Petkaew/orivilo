@@ -1514,6 +1514,8 @@ export const en: Messages = {
         proof: "Proof to build",
         proofText: "Change the intent, and see what is affected.",
         claim: "The one claim",
+        gloss:
+          "The only brand platform that keeps every artifact traceable to the business reason behind it.",
       },
       audience: {
         title: "Who it is for",

@@ -106,7 +106,7 @@ export type ArtToken =
   | "brand.signature"
   | "surface.canvas"
   | "surface.card"
-  | "surface.sunken"
+  | "surface.hover"
   | "surface.board"
   | "surface.disabled"
   | "feedback.warning.fg"
@@ -116,9 +116,9 @@ export type ArtToken =
   | "text.secondary"
   | "text.brand"
   | "text.on-destructive"
-  | "border.subtle"
+  | "text.disabled"
   | "border.strong"
-  | "border.control";
+  | "border.control-hover";
 export interface Paint {
   token: ArtToken;
   mode: "light" | "dark";
@@ -132,17 +132,19 @@ export const TEXT_ON_LIGHT: Paint = { token: "text.primary", mode: "light" };
 export const TEXT_ON_LIGHT_2: Paint = { token: "text.secondary", mode: "light" };
 export const TEXT_ON_DARK: Paint = { token: "text.primary", mode: "dark" };
 export const TEXT_ON_DARK_2: Paint = { token: "text.secondary", mode: "dark" };
-/** The grounds and lines the v1.6 pages add (ORV-323 design 2.3): the deepest ink, the card and board on ink, the warning chip. */
-export const SUNKEN: Paint = { token: "surface.sunken", mode: "dark" };
+/** The grounds and lines the v1.6 pages add (ORV-323 design 2.3, 13.1): the card and board on ink, the warning chip. */
 export const CARD_DARK: Paint = { token: "surface.card", mode: "dark" };
 export const BOARD_DARK: Paint = { token: "surface.board", mode: "dark" };
 export const WARNING_ON_INK: Paint = { token: "feedback.warning.fg", mode: "dark" };
 export const WARNING_ON_PAPER: Paint = { token: "feedback.warning.fg", mode: "light" };
-export const RULE_ON_INK: Paint = { token: "border.subtle", mode: "dark" };
-export const RULE_ON_PAPER: Paint = { token: "border.subtle", mode: "light" };
+/** The hairlines (design 13.1): the Studio's border tokens are transparent under the brand profile, so a hairline reads `surface.hover`. */
+export const RULE_ON_INK: Paint = { token: "surface.hover", mode: "dark" };
+export const RULE_ON_PAPER: Paint = { token: "surface.hover", mode: "light" };
+/** The glass card's rim: a lighter line than the hairline, seen on the violet glow and on ink. */
+export const GLASS_RIM: Paint = { token: "border.control-hover", mode: "dark" };
 /** The Logo part's own paints (design 2.3): white cards, the strong rule and the misuse page's states. */
 export const CARD_LIGHT: Paint = { token: "surface.card", mode: "light" };
-export const RULE_CONTROL: Paint = { token: "border.control", mode: "light" };
+export const RULE_CONTROL: Paint = { token: "text.disabled", mode: "light" };
 export const DISABLED_GROUND: Paint = { token: "surface.disabled", mode: "light" };
 export const DISABLED_RING: Paint = { token: "action.primary.disabled", mode: "light" };
 export const BRAND_TEXT_ON_INK: Paint = { token: "text.brand", mode: "dark" };
@@ -324,7 +326,7 @@ export interface GlassPlacement {
   blur?: true; // drawn through `elevation.glass.blur`
   fade?: true; // the page's mask on every `glass-close`
   turn?: number; // degrees about the box's centre
-  bottomFade?: true; // pages 04 and 09: the box [0 .584 1 .416] from clear to `surface.sunken` at 72 %
+  bottomFade?: true; // pages 04 and 09: the box [0 .584 1 .416] from clear to the deep ground (`surface.board`) at 72 %
 }
 /** One flood of a page of panels, in fractions of the page. */
 export interface Panel {
@@ -1807,7 +1809,7 @@ export const BOOK: readonly BookPageRecord[] = [
     title: "wall.cover",
     section: null,
     layout: "cover",
-    ground: SUNKEN,
+    ground: BOARD_DARK,
     glow: GLOW.cover,
     glass: [
       { id: "glass-hero", box: frac(0.02, -0.48, 1.5, 1.5), opacity: 0.4, blur: true },
@@ -1855,7 +1857,7 @@ export const BOOK: readonly BookPageRecord[] = [
     title: "wall.part.brand",
     section: "wall.part.brand",
     layout: "section",
-    ground: SUNKEN,
+    ground: BOARD_DARK,
     glow: GLOW.open,
     glass: [
       { id: "glass-front", box: frac(0.5, 0.296, 0.9, 1.44), opacity: 0.45, blur: true },
@@ -1875,7 +1877,7 @@ export const BOOK: readonly BookPageRecord[] = [
     title: "book.title.essence",
     section: "wall.part.brand",
     layout: "essence",
-    ground: SUNKEN,
+    ground: BOARD_DARK,
     glow: GLOW.open,
     glass: [
       { id: "glass-low", box: frac(0.39, 0.032, 0.74, 0.947) },
@@ -2009,7 +2011,7 @@ export const BOOK: readonly BookPageRecord[] = [
     title: "book.title.positioning",
     section: "wall.part.brand",
     layout: "positioning",
-    ground: SUNKEN,
+    ground: BOARD_DARK,
     glow: GLOW.open1,
     glass: [
       { id: "glass-front", box: frac(0.48, 0.264, 0.86, 1.376), opacity: 0.45, blur: true },
@@ -2037,7 +2039,7 @@ export const BOOK: readonly BookPageRecord[] = [
       card: {
         flood: CARD_DARK,
         label: art(c("book.positioning.claim"), { style: "code-md" }, VIOLET_ON_INK),
-        claim: art(c("positioning.gloss"), { style: "heading-sm" }, TEXT_ON_DARK),
+        claim: art(c("book.positioning.gloss"), { style: "heading-sm" }, TEXT_ON_DARK),
       },
     },
   },
@@ -2096,7 +2098,7 @@ export const BOOK: readonly BookPageRecord[] = [
     title: "book.title.vision",
     section: "wall.part.brand",
     layout: "vision",
-    ground: SUNKEN,
+    ground: BOARD_DARK,
     glow: GLOW.open2,
     glass: [{ id: "glass-low", box: frac(-0.2, 0.32, 0.82, 1.05), turn: -14, bottomFade: true }],
     furniture: {
@@ -2278,7 +2280,7 @@ export const BOOK: readonly BookPageRecord[] = [
     title: "wall.part.logo",
     section: "wall.part.logo",
     layout: "section",
-    ground: SUNKEN,
+    ground: BOARD_DARK,
     glow: GLOW.open1,
     glass: [
       {

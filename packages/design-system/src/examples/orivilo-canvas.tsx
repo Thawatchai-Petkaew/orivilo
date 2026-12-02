@@ -179,6 +179,7 @@ import {
   DOCK_MARGIN,
   EDITION_LABEL,
   firstPageOf,
+  BOARD_DARK,
   FRAMES,
   graphOf,
   hexOfHsl,
@@ -212,13 +213,13 @@ import {
   RING_80,
   ringBandPath,
   ringPoint,
+  GLASS_RIM,
   RULE_CONTROL,
   RULE_ON_INK,
   RULE_ON_PAPER,
   SEQUENCES,
   SHEETS,
   studioGraph,
-  SUNKEN,
   TEXT_ON_DARK,
   TEXT_ON_DARK_2,
   TEXT_ON_LIGHT,
@@ -947,14 +948,20 @@ function BrowserBar() {
   return (
     <>
       <div className="flex h-11 shrink-0 items-end gap-2 px-3">
-        <div className="flex h-9 w-60 items-center gap-2 rounded-t-media bg-surface-canvas px-3">
+        <div
+          data-browser-tab=""
+          className="flex h-9 w-60 items-center gap-2 rounded-t-media bg-surface-card px-3"
+        >
           <Logo kind="mark" height={16} decorative />
           <span className="text-label-sm">{BRAND_NAME}</span>
           <CloseIcon className="ms-auto size-3.5 text-text-secondary" />
         </div>
         <PlusIcon className="mb-2.5 size-4 text-text-secondary" />
       </div>
-      <div className="flex h-12 shrink-0 items-center gap-4 border-b border-border-subtle bg-surface-canvas px-4">
+      <div
+        data-browser-toolbar=""
+        className="flex h-12 shrink-0 items-center gap-4 bg-surface-card px-4"
+      >
         <ChevronLeftIcon className="size-4 text-text-secondary" />
         <ChevronRightIcon className="size-4 text-text-secondary" />
         <RetryIcon className="size-4 text-text-secondary" />
@@ -985,9 +992,10 @@ function BrowserWindow({ design }: { design: Size }) {
   return (
     <div
       {...scope("dark")}
-      className="flex flex-col overflow-hidden rounded-container border border-border-subtle bg-surface-sunken font-body text-text-primary"
+      className="flex flex-col overflow-hidden rounded-container border border-surface-hover bg-surface-board font-body text-text-primary"
       style={{ width: design.w, height: design.h }}
       data-browser=""
+      data-browser-strip=""
     >
       <BrowserBar />
       <div className="relative min-h-0 flex-1">
@@ -1535,7 +1543,7 @@ function SharePiece({
       <div className="flex h-full items-center justify-center">
         <div
           {...scope("light")}
-          className="overflow-hidden rounded-container border border-border-subtle bg-surface-card font-body text-text-primary"
+          className="overflow-hidden rounded-container border border-surface-hover bg-surface-card font-body text-text-primary"
           style={{ width: card }}
         >
           <Flood
@@ -1593,14 +1601,14 @@ function IconSet({ glyphs, size }: { glyphs: readonly IconName[]; size: Size }) 
         className="flex h-full flex-col justify-between p-6 font-body text-text-primary"
       >
         <span className="text-label-md">{m.orvCanvas.use.icons}</span>
-        <div className="grid grid-cols-6 self-center border-s border-t border-border-subtle">
+        <div className="grid grid-cols-6 self-center border-s border-t border-surface-hover">
           {glyphs.map((name) => {
             const Glyph = ICON_BY_NAME[name];
             return (
               <div
                 key={name}
                 data-glyph={name}
-                className="flex size-9 items-center justify-center border-e border-b border-border-subtle"
+                className="flex size-9 items-center justify-center border-e border-b border-surface-hover"
               >
                 <Glyph className="size-5" />
               </div>
@@ -1926,7 +1934,7 @@ function Glass({ placements }: { placements: readonly GlassPlacement[] }) {
       })}
       {fade ? (
         <div
-          {...scope(SUNKEN.mode)}
+          {...scope(BOARD_DARK.mode)}
           aria-hidden="true"
           className="absolute"
           style={{
@@ -1934,7 +1942,7 @@ function Glass({ placements }: { placements: readonly GlassPlacement[] }) {
             top: fy(0.584),
             width: PAGE.w,
             height: fy(0.416),
-            background: `linear-gradient(to bottom, transparent, ${tokenVar(SUNKEN.token)} 72%)`,
+            background: `linear-gradient(to bottom, transparent, ${tokenVar(BOARD_DARK.token)} 72%)`,
           }}
         />
       ) : null}
@@ -2217,7 +2225,7 @@ function PaletteFields({ page }: { page: BookPageRecord }) {
         key={id}
         {...scope(mode)}
         data-swatch={id}
-        className="relative flex min-h-0 flex-col justify-between border border-border-subtle text-text-primary"
+        className="relative flex min-h-0 flex-col justify-between border border-surface-hover text-text-primary"
         style={{ background: entry.hex, flex: `${split ?? 1} 1 0`, padding: 20 }}
       >
         <div className="flex flex-col gap-1 font-body">
@@ -2270,7 +2278,7 @@ function TypePage({ page }: { page: BookPageRecord }) {
           <div
             key={from}
             {...scope("light")}
-            className="flex min-w-0 flex-col gap-5 border-t border-border-subtle pt-5"
+            className="flex min-w-0 flex-col gap-5 border-t border-surface-hover pt-5"
           >
             <ColumnLines lines={page.lines} from={from} to={from + 6} />
           </div>
@@ -2566,7 +2574,7 @@ function HueRing() {
           r={ring.radius}
           fill="none"
           strokeWidth={2}
-          style={{ stroke: tokenVar("border.subtle") }}
+          style={{ stroke: tokenVar("surface.hover") }}
         />
         <path
           d={`M ${bandFrom[0]} ${bandFrom[1]} A ${ring.radius} ${ring.radius} 0 0 0 ${bandTo[0]} ${bandTo[1]}`}
@@ -2643,7 +2651,7 @@ function HueRing() {
                   cy={y}
                   r={r}
                   strokeWidth={1.5}
-                  style={{ fill: tokenVar("surface.sunken"), stroke: tokenVar("text.primary") }}
+                  style={{ fill: tokenVar("surface.board"), stroke: tokenVar("text.primary") }}
                 />
               ) : dot.kind === "violet" ? (
                 <circle cx={x} cy={y} r={r} style={{ fill: tokenVar("brand.signature") }} />
@@ -2779,7 +2787,7 @@ function Positioning({ page }: { page: BookPageRecord }) {
           top: fy(0.496),
           width: fx(0.25),
           padding: 24,
-          borderColor: tokenVar(RULE_ON_INK.token),
+          borderColor: tokenVar(GLASS_RIM.token),
           background: reduced
             ? tokenVar(card.flood.token)
             : `color-mix(in srgb, ${tokenVar(card.flood.token)} calc(var(--ds-elevation-glass-opacity) * 100%), transparent)`,
@@ -3507,14 +3515,14 @@ function ClearSpace({ page }: { page: BookPageRecord }) {
               x2={LOCKUP.w}
               y1={top}
               y2={top}
-              style={{ stroke: tokenVar("border.control"), strokeWidth: 0.8 }}
+              style={{ stroke: tokenVar("text.disabled"), strokeWidth: 0.8 }}
             />
             <line
               x1={0}
               x2={LOCKUP.w}
               y1={bottom}
               y2={bottom}
-              style={{ stroke: tokenVar("border.control"), strokeWidth: 0.8 }}
+              style={{ stroke: tokenVar("text.disabled"), strokeWidth: 0.8 }}
             />
           </g>
           <g {...scope("dark")} style={{ fill: tokenVar("brand.signature"), fillOpacity: 0.35 }}>
@@ -3817,12 +3825,13 @@ function TabFrame({ mode }: { mode: Mode }) {
     <div
       {...scope(mode)}
       data-tab-frame={mode}
-      className="box-content overflow-hidden rounded-container border border-border-subtle"
+      className="box-content overflow-hidden rounded-container border border-surface-hover"
       style={{ width: TAB_FRAME.w, height: TAB_FRAME.h }}
     >
       <LiveFrame outer={TAB_FRAME} design={TAB_FRAME.w} mode={mode}>
         <div
-          className="flex flex-col bg-surface-sunken"
+          data-browser-strip=""
+          className={cx("flex flex-col", mode === "dark" ? "bg-surface-board" : "bg-surface-hover")}
           style={{ width: TAB_FRAME.w, height: TAB_FRAME.h }}
         >
           <BrowserBar />
@@ -3898,7 +3907,7 @@ function DotSteps({ page }: { page: BookPageRecord }) {
       {steps.map((step, i) => (
         <div key={step.duration} data-step={step.mark} data-duration={step.duration}>
           <Flood
-            paint={SUNKEN}
+            paint={BOARD_DARK}
             className="absolute flex items-center justify-center rounded-media"
             style={{ left: fx(at(xs, i)), top: fy(0.283), width: fx(0.22), height: fy(0.351) }}
           >
@@ -4102,7 +4111,7 @@ function PaletteSpecimen({ which }: { which: "all" | PaletteId }) {
             key={id}
             {...scope(modeOf(id))}
             data-swatch={id}
-            className="flex min-w-0 flex-1 flex-col justify-between border border-border-subtle text-text-primary"
+            className="flex min-w-0 flex-1 flex-col justify-between border border-surface-hover text-text-primary"
             style={{ background: entry.hex, padding: 40 }}
           >
             <div className="flex flex-col gap-2 font-body">
@@ -4190,7 +4199,7 @@ function Rows({ body }: { body: RowsBody }) {
           {body.rows.map((row) => (
             <li
               key={row.id}
-              className="inline-flex items-center gap-1 rounded-check border border-border-subtle px-2 py-0.5 font-body text-label-sm text-text-primary"
+              className="inline-flex items-center gap-1 rounded-check bg-surface-sunken px-2 py-0.5 font-body text-label-sm text-text-primary"
             >
               <CloseIcon className="size-3 text-text-secondary" aria-hidden="true" />
               {name(row)}
@@ -4249,7 +4258,7 @@ function Rows({ body }: { body: RowsBody }) {
                 {(row.colours ?? []).map((hex, i) => (
                   <span
                     key={i}
-                    className="border border-border-subtle"
+                    className="border border-surface-sunken"
                     style={{ width: 10, height: 24, background: hex }}
                   />
                 ))}
@@ -4275,7 +4284,7 @@ function Rows({ body }: { body: RowsBody }) {
             {body.rows.map((row) => (
               <span
                 key={row.id}
-                className="border border-border-subtle"
+                className="border border-surface-sunken"
                 style={{
                   flexGrow: row.number ?? 0,
                   flexBasis: 0,
@@ -4462,13 +4471,13 @@ function PaletteBody() {
   const modeOf = (id: PaletteId): Mode => (id === "violet" || id === "ink" ? "dark" : "light");
   return (
     <>
-      <div className="ds-node__media flex" style={{ height: 220, gap: 2 }}>
+      <div className="ds-node__media flex bg-surface-sunken p-px" style={{ height: 220, gap: 2 }}>
         {PALETTE.map((entry) => (
           <div
             key={entry.id}
             {...scope(modeOf(entry.id))}
             data-swatch={entry.id}
-            className="flex min-w-0 flex-1 flex-col justify-end gap-1 border border-border-subtle p-1.5 text-text-primary"
+            className="flex min-w-0 flex-1 flex-col justify-end gap-1 p-1.5 text-text-primary"
             style={{ background: entry.hex }}
           >
             <span className="font-body text-label-sm [overflow-wrap:anywhere]">
@@ -4492,7 +4501,7 @@ function ContrastBody({ rows }: { rows: readonly RowRecord[] }) {
         <li key={row.id} className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex items-center justify-center rounded-control border border-border-subtle font-display text-label-md"
+            className="flex items-center justify-center rounded-control border border-surface-sunken font-display text-label-md"
             style={{
               width: 44,
               height: 32,
@@ -4570,7 +4579,7 @@ function DemoBody({ body }: { body: Extract<BodyRecord, { kind: "demo" }> }) {
           >
             <span
               aria-hidden="true"
-              className="border border-border-subtle"
+              className="border border-surface-sunken"
               style={{ height: 20, background: point.hex }}
             />
             <span className="flex items-baseline gap-1 font-body text-label-sm leading-none tabular-nums whitespace-nowrap">
@@ -4589,7 +4598,7 @@ function DemoBody({ body }: { body: Extract<BodyRecord, { kind: "demo" }> }) {
 }
 
 function BookStack({ part }: { part: BookPart }) {
-  const edge = "h-1.5 rounded-t-media border border-b-0 border-border-card bg-surface-card";
+  const edge = "h-1.5 rounded-t-media bg-surface-sunken";
   return (
     <div className="flex flex-col">
       <div className={cx(edge, "mx-4")} aria-hidden="true" />
