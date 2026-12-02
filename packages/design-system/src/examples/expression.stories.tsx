@@ -123,11 +123,15 @@ const logoStubAfter = (locale: Lang) =>
  * the 282 px column the viewer gives it at 360, with the viewer's own 33 px start edge; `scroll`
  * puts it in the viewer's scroll region, which a save returns focus to.
  */
+/** The three phone frames of design B7, written out so Tailwind sees each class. */
+const PHONE_FRAME = { 360: "w-[360px]", 390: "w-[390px]", 414: "w-[414px]" } as const;
+
 function Host({
   locale,
   initial,
   readOnly = false,
   narrow = false,
+  width = 360,
   scroll = false,
   heading = false,
   nodeId = "color",
@@ -137,6 +141,8 @@ function Host({
   initial: BusinessView;
   readOnly?: boolean;
   narrow?: boolean;
+  /** The phone width `narrow` frames the view at: 360, 390 or 414 (ORV-321 B7). */
+  width?: keyof typeof PHONE_FRAME;
   scroll?: boolean;
   heading?: boolean;
   /** The node the host shows: Colour (PR 1), Typography (PR 2) or Logo type (PR 3). */
@@ -197,7 +203,9 @@ function Host({
     <div
       {...(narrow ? { "data-narrow": "" } : {})}
       className={
-        narrow ? "w-[360px] max-w-full overflow-hidden ps-[33px] pe-[45px]" : "overflow-hidden p-4"
+        narrow
+          ? `${PHONE_FRAME[width]} max-w-full overflow-hidden ps-[33px] pe-[45px]`
+          : "overflow-hidden p-4"
       }
     >
       {shown}
@@ -1191,14 +1199,21 @@ export const ColorSwitchToThai: Story = {
 
 // ----- narrow (spec row 14) -----
 
-const narrowHost = (locale: Lang, initial: BusinessView, mode: "light" | "dark") => () => {
-  const host = <Host locale={locale} initial={initial} narrow />;
-  return (
-    <Under profile="neutral" mode={mode}>
-      {inLocale(locale, host)}
-    </Under>
-  );
-};
+const narrowHost =
+  (
+    locale: Lang,
+    initial: BusinessView,
+    mode: "light" | "dark",
+    width: keyof typeof PHONE_FRAME = 360,
+  ) =>
+  () => {
+    const host = <Host locale={locale} initial={initial} narrow width={width} />;
+    return (
+      <Under profile="neutral" mode={mode}>
+        {inLocale(locale, host)}
+      </Under>
+    );
+  };
 
 /** Every block of the view starts at the state line's edge, at 360. */
 async function expectOneStartEdge(v: HTMLElement) {
@@ -2464,6 +2479,45 @@ export const ColorOwnGiveEnglish: Story = {
 // ----- a colour that carries a Thai cultural reading (spec row 23, first case, design B5) -----
 
 /**
+ * The Thai cautions on a phone (design B7, A20 for every new Thai paragraph): each caution's title
+ * and source go through `Phrases`, so `expectPhraseLines` holds on both; and in the rendered lines
+ * no word of respect is cut ("พระมหากษัตริย์" has one box per line it sits on: one), and the year
+ * stays with its noun ("ปี 2548" in one line). Read from the browser's own boxes at the width the
+ * story sets, never from a number measured once.
+ */
+function expectOneLine(block: HTMLElement, needle: string) {
+  const lh = parseFloat(getComputedStyle(block).lineHeight);
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const at = (node.textContent ?? "").indexOf(needle);
+    if (at < 0) continue;
+    const range = document.createRange();
+    range.setStart(node, at);
+    range.setEnd(node, at + needle.length);
+    const tops = [...range.getClientRects()].map((r) => r.top);
+    expect(tops.length, `${needle}: drawn`).toBeGreaterThan(0);
+    expect(Math.max(...tops) - Math.min(...tops), `${needle}: on one rendered line`).toBeLessThan(
+      lh / 2,
+    );
+    return;
+  }
+  throw new Error(`${needle}: not in ${textOf(block)}`);
+}
+
+function expectCautionLines(culture: HTMLElement) {
+  for (const alert of culture.querySelectorAll<HTMLElement>(".ds-alert")) {
+    const title = alert.querySelector(".ds-alert__title") as HTMLElement;
+    expectPhraseLines(title);
+    expectPhraseLines(alert.querySelector(".ds-alert__description") as HTMLElement);
+    if (textOf(title).includes("พระมหากษัตริย์")) expectOneLine(title, "พระมหากษัตริย์");
+    if (textOf(title).includes("2548")) {
+      expectOneLine(title, "ปี 2548");
+      expectOneLine(title, "ตั้งแต่ปี 2548 เป็นต้นมา");
+    }
+  }
+}
+
+/**
  * Spec row 23, first case: the owner's colour `#785A00` shows two cautions in the engine's order,
  * `culture.yellow` then `culture.political`, each a warning Alert with `culture.source` as its
  * description; the colour, its swatch, its family and its five checks stay shown, nothing is
@@ -2504,6 +2558,7 @@ async function cautionPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   // The caution changed no check: the colour is not crowded among the stand-ins and is no feedback family... of its own kind.
   await expect(badgesOf(ownChecksOf(v)[0] as HTMLElement)).toHaveLength(0);
   await expectLabels(v, m, true);
+  expectCautionLines(culture);
   if (locale === "th") {
     for (const alert of alerts) expectNoGlyphClip(alert, canvasElement);
     await expectNoLetterSpacing(v);
@@ -2547,6 +2602,43 @@ export const ColorCautionNarrowDark: Story = {
 };
 
 /**
+ * The same caution at the other two phone widths of design B7: the text column is 312 and 336 px
+ * inside the Alert (282 at 360), and the Thai lines break between phrases at each.
+ */
+async function cautionPhonePlay(canvasElement: HTMLElement, width: 390 | 414) {
+  const frame = canvasElement.querySelector<HTMLElement>("[data-narrow]") as HTMLElement;
+  await expect(frame.getBoundingClientRect().width).toBe(width);
+  await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
+  await expectOneStartEdge(viewOf(canvasElement));
+  await cautionPlay(canvasElement, th, "th");
+}
+
+export const ColorCaution390: Story = {
+  name: "Colour with a Thai culture caution, 390",
+  render: narrowHost("th", ownCaution("th"), "light", 390),
+  play: async ({ canvasElement }) => {
+    await cautionPhonePlay(canvasElement, 390);
+  },
+};
+
+export const ColorCaution414: Story = {
+  name: "Colour with a Thai culture caution, 414",
+  render: narrowHost("th", ownCaution("th"), "light", 414),
+  play: async ({ canvasElement }) => {
+    await cautionPhonePlay(canvasElement, 414);
+  },
+};
+
+export const ColorCautionNarrowEnglish: Story = {
+  name: "Colour with a Thai culture caution, narrow, English",
+  render: narrowHost("en", ownCaution("en"), "light"),
+  play: async ({ canvasElement }) => {
+    await expectFitsAt360(canvasElement);
+    await cautionPlay(canvasElement, en, "en");
+  },
+};
+
+/**
  * The caution on the rules' signature (design B5): a labelled fixture, since no state the rules
  * reach gives one. The block sits after the signature's reason and before its rule line.
  */
@@ -2566,6 +2658,7 @@ async function signatureCautionPlay(canvasElement: HTMLElement, m: Messages) {
     m.business.color.culture.source,
   );
   const reason = decisionBlocks(sig)[2] as HTMLElement;
+  expectCautionLines(culture);
   await expectBefore(reason, culture, "after the signature's reason");
   await expectBefore(culture, sig.querySelector("[data-rule]") as Element, "before its rule line");
   // The palette above it is the rules' own: the caution changes nothing.

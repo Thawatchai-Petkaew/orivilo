@@ -967,8 +967,10 @@ function RolesPanel({ roles }: { roles: Roles }) {
 
 /**
  * The Thai culture cautions of one colour (`color-culture-1`, design B5): one warning Alert per flag,
- * in the engine's order, its title the flag's line and its description the source. A caution to
- * weigh: nothing is disabled or hidden because of it, so the colour and its checks stay.
+ * in the engine's order, its title the flag's line and its description the source, each through
+ * `Phrases` so a Thai line breaks between phrases, never inside the word of respect for the
+ * monarchy and never between a year and its noun (design B7). A caution to weigh: nothing is
+ * disabled or hidden because of it, so the colour and its checks stay.
  */
 function Cautions({ flags }: { flags: readonly CultureFlag[] }) {
   const m = useMessages();
@@ -981,8 +983,8 @@ function Cautions({ flags }: { flags: readonly CultureFlag[] }) {
           variant="warning"
           live="off"
           className="text-pretty"
-          title={cultureLine(m, flag)}
-          description={m.business.color.culture.source}
+          title={<Phrases text={cultureLine(m, flag)} />}
+          description={<Phrases text={m.business.color.culture.source} />}
         />
       ))}
     </div>

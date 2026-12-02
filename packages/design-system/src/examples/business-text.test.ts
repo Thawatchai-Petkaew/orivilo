@@ -1201,4 +1201,58 @@ describe("phraseParts (A20)", () => {
       for (const text of strings) expect(phraseParts(text), text).toEqual(before(text));
     },
   );
+
+  describe("the Thai culture cautions (ORV-321 B7): the parts the design lists", () => {
+    const culture = () => messagesFor("th").business.color.culture;
+    const yellow = [
+      "ในไทย",
+      "สีเหลืองมักถูกเชื่อมโยง",
+      "กับสถาบันพระมหากษัตริย์",
+      "บางคนอาจมองแบรนด์ของคุณ",
+      "ในแง่นี้",
+      "นี่เป็นข้อควรพิจารณา",
+      "ไม่ใช่ข้อห้าม",
+    ];
+    const political = [
+      "ในไทย",
+      "สีแดงหรือสีเหลือง",
+      "ที่ใช้เพียงสีเดียว",
+      "เป็นสัญลักษณ์ของกลุ่มการเมือง",
+      "ตั้งแต่ปี 2548 เป็นต้นมา",
+      "บางคนอาจมองแบรนด์ของคุณ",
+      "ในแง่นี้",
+      "นี่เป็นข้อควรพิจารณา",
+      "ไม่ใช่ข้อห้าม",
+    ];
+    const source = [
+      "ที่มา:",
+      "บันทึกค้นคว้าของ",
+      "ORIVILO",
+      "เรื่องสีในวัฒนธรรมไทย",
+      "(K-0040)",
+      "ความมั่นใจ 0.7 มาจากสองแหล่ง",
+      "คือรายงานข่าวหนึ่งชิ้น",
+      "และบทความอธิบายหนึ่งชิ้น",
+    ];
+
+    it("culture.yellow gives 7 parts, culture.political 9 and culture.source 8", () => {
+      expect(phraseParts(culture().yellow)).toEqual(yellow);
+      expect(phraseParts(culture().political)).toEqual(political);
+      expect(phraseParts(culture().source)).toEqual(source);
+    });
+
+    it("keeps the word of respect whole, the year with its noun and the count with its noun", () => {
+      const holds = (text: string, needle: string) =>
+        phraseParts(text).filter((part) => part.includes(needle));
+      expect(holds(culture().yellow, "พระมหากษัตริย์")).toEqual(["กับสถาบันพระมหากษัตริย์"]);
+      expect(holds(culture().political, "2548")).toEqual(["ตั้งแต่ปี 2548 เป็นต้นมา"]);
+      expect(holds(culture().source, "0.7")).toEqual(["ความมั่นใจ 0.7 มาจากสองแหล่ง"]);
+    });
+
+    it("holds no character that is not a plain space between the parts", () => {
+      for (const text of [culture().yellow, culture().political, culture().source]) {
+        expect(text).not.toMatch(/[\u200B-\u200D\u2060\uFEFF\u00A0]/);
+      }
+    });
+  });
 });
