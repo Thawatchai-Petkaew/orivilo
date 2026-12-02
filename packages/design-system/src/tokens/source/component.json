@@ -321,7 +321,7 @@
     "border": {
       "$type": "color",
       "$value": "{border.card}",
-      "$description": "Transparent on the light canvas (mood E: borderless cards); marks the edge in dark"
+      "$description": "Transparent in both modes since ORV-322: a card is set off by its tonal step, not by an edge"
     },
     "border-hover": {
       "$type": "color",
@@ -2658,7 +2658,7 @@
     "border": {
       "$type": "color",
       "$value": "{border.card}",
-      "$description": "Inset 1 px edge of the panel: transparent in light, visible in dark"
+      "$description": "Inset 1 px edge of the panel: transparent in both modes since ORV-322"
     },
     "question-bg": {
       "$type": "color",
@@ -2860,7 +2860,7 @@
     }
   },
   "separator": {
-    "$description": "A bare line between two blocks (ORV-230, sep-look-1): the hairline colour, read as a border and never a fill",
+    "$description": "A bare line between two blocks (ORV-230, sep-look-1): the fill-tone line (surface.sunken, ORV-322), read as a border and never a fill",
     "line": {
       "$type": "color",
       "$value": "{surface.sunken}",
