@@ -242,8 +242,11 @@ export type FoundationNode =
       own: OwnColour | null;
       /** `color-culture-1` on the rules' signature; `[]` while blocked or with no signature value. */
       signatureCulture: CultureFlag[];
-      /** `give`: no lineup stored. `giveOwn`: `own.give`, in a decided or partly state with no own colour. */
-      controls: Array<"give" | "giveOwn">;
+      /**
+       * `give`: no lineup stored. `change`: a lineup stored (`lineup-change-1`), in every state.
+       * `giveOwn`: `own.give`, in a decided or partly state with no own colour.
+       */
+      controls: Array<"give" | "change" | "giveOwn">;
     })
   | (FoundationBase & {
       id: "typography";
@@ -572,10 +575,11 @@ function colorNodeOf(state: FoundationState): FoundationNode {
     // given personality, which is never blocked.
     own: outcome.own,
     signatureCulture: outcome.signatureCulture,
-    // The controls read the entries' rule only, never the rules' result.
+    // The controls read the entries' rule and the stored lineup only, never the rules' result
+    // (`lineup-change-1`): `change` in every state that holds a lineup, `give` with none.
     controls: [
       ...(entryAllowed({ node: "competitive-frame", kind: "lineup" }, state)
-        ? (["give"] as const)
+        ? [lineup !== null ? ("change" as const) : ("give" as const)]
         : []),
       ...(entryAllowed({ node: "color", kind: "own" }, state) ? (["giveOwn"] as const) : []),
     ],
