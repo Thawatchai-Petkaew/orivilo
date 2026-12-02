@@ -19,6 +19,7 @@ import { placeReply, replyTitle } from "./place-reply";
 import {
   expectEdgeInk,
   expectNoGlyphClip,
+  expectRimAtRest,
   expectSameHeight,
   inVitest,
 } from "../../testing/visual-asserts";
@@ -237,7 +238,16 @@ export const Idle: Story = {
     await expect(style.borderTopLeftRadius).toBe("24px");
     await expect(style.borderBottomRightRadius).toBe("24px");
     await expect(style.boxShadow).not.toBe("none");
-    await expect(style.outlineOffset).toBe("-1px");
+    // The panel's edge is a 1 px border since round 2 (`chat.border`), not an inset outline: the
+    // rim paints under a border, never an outline (tech notes 31.2).
+    await expect(style.outlineStyle).toBe("none");
+    await expect(style.borderTopWidth).toBe("1px");
+    await expect(style.borderTopColor).toBe(
+      resolved(chatEl, "--cmp-chat-border", "borderTopColor"),
+    );
+    // The border is inside the chat's outer box, so the content starts one border in: the 16 px
+    // gutters below are counted from there (tech notes 31.4, the panel keeps its outer size).
+    const edge = parseFloat(style.borderTopWidth);
     // Change 2: one 48 px row, an icon before the title, the close ending on the content edge, no rule.
     const header = q(canvasElement, ".ds-chat__header");
     const close = canvas.getByRole("button", { name: c.close });
@@ -249,7 +259,7 @@ export const Idle: Story = {
       box(close).top + box(close).height / 2,
       1,
     );
-    near(box(q(close, "svg")).right, chat.right - 16);
+    near(box(q(close, "svg")).right, chat.right - edge - 16);
     await expect(getComputedStyle(header).borderBottomWidth).toBe("0px");
     await expect(header.nextElementSibling).toBe(q(canvasElement, ".ds-chat__scroll"));
     // Change 7: no rule above the composer; the box 8 below its top, edge to edge on the content
@@ -259,10 +269,10 @@ export const Idle: Story = {
     const notice = q(canvasElement, ".ds-chat__notice");
     await expect(getComputedStyle(composer).borderTopWidth).toBe("0px");
     near(box(boxEl).top - box(composer).top, 8);
-    near(box(boxEl).left, chat.left + 16);
-    near(box(boxEl).right, chat.right - 16);
+    near(box(boxEl).left, chat.left + edge + 16);
+    near(box(boxEl).right, chat.right - edge - 16);
     near(box(notice).top - box(boxEl).bottom, 8);
-    near(chat.bottom - box(notice).bottom, 12);
+    near(chat.bottom - box(notice).bottom, edge + 12);
     // Change 8: one box, 89.2 tall with no chips, one edge, radius 24 (the container radius since ORV-322).
     near(box(boxEl).height, 89.2, 1);
     await expect(getComputedStyle(boxEl).borderTopWidth).toBe("1px");
@@ -277,7 +287,7 @@ export const Idle: Story = {
       c.starterNext,
     ]);
     for (const pill of pills)
-      await expect(box(pill).right).toBeLessThanOrEqual(chat.right - 16 + 0.5);
+      await expect(box(pill).right).toBeLessThanOrEqual(chat.right - edge - 16 + 0.5);
     const viewport = box(viewportOf(canvasElement));
     near(viewport.bottom - box(starters).bottom, 16, 1);
     // Pressing one fills the textarea, focuses it with the caret at the end and sends nothing.
@@ -1159,12 +1169,13 @@ export const RecipesAndModes: Story = {
       await expect(
         within(cell).getByText(m.taskBar.basisRules, { selector: ".ds-chat__basis" }),
       ).toBeVisible();
-      // In dark the panel's edge is the card border; in light it is transparent.
-      if (cell.dataset.matrixMode === "dark") {
-        await expect(getComputedStyle(chatOf(cell)).outlineColor).toBe(
-          resolved(cell, "--ds-border-card", "borderTopColor"),
-        );
-      }
+      // The panel's edge is its 1 px border in `chat.border` (`border.card`), read from the border,
+      // not an outline, with the rim under it (row 14).
+      await expect(getComputedStyle(chatOf(cell)).outlineStyle).toBe("none");
+      expectRimAtRest(chatOf(cell), "--cmp-chat-border");
+      await expect(getComputedStyle(chatOf(cell)).borderTopColor).toBe(
+        resolved(cell, "--ds-border-card", "borderTopColor"),
+      );
     }
   },
 };

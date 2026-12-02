@@ -28,3 +28,25 @@ export async function atWindow(width: number, height: number, check: () => Promi
     }
   });
 }
+
+/**
+ * Runs `check` with one CSS media feature emulated at `value` (`withMedia("prefers-reduced-transparency",
+ * "reduce", check)`), through the browser's own emulation, so a `@media` block in the recipes
+ * applies as it does for a person who set it. It asserts the feature reads as set before `check`
+ * runs and puts the emulation back after, even when `check` throws. Outside the browser runner (the
+ * static Storybook) the page keeps the reader's setting and `check` still runs.
+ */
+export async function withMedia(feature: string, value: string, check: () => Promise<void>) {
+  if (!inVitest) return check();
+  const { cdp } = await import("vitest/browser");
+  const session = cdp();
+  const emulate = (to: string) =>
+    session.send("Emulation.setEmulatedMedia", { features: [{ name: feature, value: to }] });
+  await emulate(value);
+  try {
+    expect(matchMedia(`(${feature}: ${value})`).matches, `${feature} reads ${value}`).toBe(true);
+    await check();
+  } finally {
+    await emulate("");
+  }
+}

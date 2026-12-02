@@ -4,6 +4,7 @@ import { commandById, surfaceCommands } from "../../commands/index";
 import { CanvasBoard } from "../canvas-board/CanvasBoard";
 import { BOARD, BOARD_NODES } from "../canvas-board/fixtures";
 import { MatrixBoard, Stateful } from "../canvas-board/story-shell";
+import { expectGround, rimOf } from "../../testing/visual-asserts";
 import { fillHeight, Matrix } from "../matrix";
 import { MOD } from "../story-keys";
 
@@ -225,7 +226,12 @@ export const RecipesAndModes: Story = {
       await ready(cell);
       await userEvent.pointer({ keys: "[MouseRight]", target: nodeByTitle(cell, "บรีฟ") });
       const menu = await body().findByRole("menu");
-      await expect(getComputedStyle(menu).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+      // The menu's ground is read through its rim (`groundOf`): a rimmed host paints gradients and
+      // leaves `background-color` clear. It is the menu's solid token with the `float` rim under its
+      // border (row 14); the menu holds focus once open, so its border is the focus line here and
+      // the rim at rest is read on the closed-focus stories.
+      expectGround(menu, "--cmp-menu-bg");
+      await expect(rimOf(menu), "the menu draws a rim").not.toBeNull();
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(body().queryByRole("menu")).toBeNull());
     }

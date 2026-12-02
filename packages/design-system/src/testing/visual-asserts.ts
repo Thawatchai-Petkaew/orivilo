@@ -518,11 +518,16 @@ export function expectTitleOverText(
   expect(x.color, `${label(text)} reads in a different ink than its title`).not.toBe(t.color);
 }
 
-/** The colour a semantic token resolves to at `el`, as the browser computes it (`rgb(...)`). */
+/**
+ * The colour a semantic token resolves to at `el`, as the browser computes it (`rgb(...)`). A
+ * control that draws no children (`input`, `textarea`, `select`) is read at its parent: a probe
+ * inside it is never rendered and reads black whatever the token holds.
+ */
 export function resolvedColor(el: Element, token: string): string {
   const probe = document.createElement("span");
   probe.style.color = `var(${token})`;
-  el.append(probe);
+  const holder = el.matches("input, textarea, select") ? (el.parentElement ?? el) : el;
+  holder.append(probe);
   const color = getComputedStyle(probe).color;
   probe.remove();
   return color;
@@ -631,6 +636,161 @@ export function colorsMatch(a: Rgba, b: Rgba): boolean {
     Math.abs(a[1] - b[1]) <= 1.5 &&
     Math.abs(a[2] - b[2]) <= 1.5 &&
     Math.abs(a[3] - b[3]) <= 0.015
+  );
+}
+
+/** A value split at the commas outside every bracket: the layers of a background, the stops of a gradient. */
+function splitTopLevel(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth -= 1;
+    else if (ch === "," && depth === 0) {
+      parts.push(value.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start).trim());
+  return parts;
+}
+
+/**
+ * The colour stops of one `linear-gradient(...)` layer as colours, or `null` for any other layer.
+ * A direction or an angle before the first stop is skipped, whether the browser keeps it in the
+ * computed value or not, and a stop's position (`0%`) is dropped.
+ */
+function stopsOf(layer: string): Rgba[] | null {
+  const inner = /^linear-gradient\((.*)\)$/s.exec(layer)?.[1];
+  if (inner === undefined) return null;
+  return splitTopLevel(inner).flatMap((arg) => {
+    const colour = /^(?:rgba?|color)\([^)]*\)/.exec(arg);
+    return colour ? [parseCssColor(colour[0])] : [];
+  });
+}
+
+/**
+ * The colour a host draws as its ground (tech notes 36.1). A host with a rim (`uil-rim-1`) paints
+ * `background: var(--_rim)`, two gradient layers and no colour layer, so its `background-color` is
+ * transparent; its ground is the first stop of the first gradient. A host with no gradient has its
+ * ground in `background-color`. `backgroundImage` and `backgroundColor` are the computed values.
+ */
+export function groundFromBackground(backgroundImage: string, backgroundColor: string): Rgba {
+  if (backgroundImage !== "none") {
+    const first = stopsOf(splitTopLevel(backgroundImage)[0] ?? "")?.[0];
+    if (first) return first;
+  }
+  return parseCssColor(backgroundColor);
+}
+
+/**
+ * The rim a host draws (tech notes 36.1): `null` unless `backgroundImage` holds two layers and the
+ * second is a `linear-gradient` whose first stop differs from its last, else those two stops.
+ */
+export function rimFromBackground(backgroundImage: string): { start: Rgba; end: Rgba } | null {
+  const layers = splitTopLevel(backgroundImage);
+  if (layers.length !== 2) return null;
+  const stops = stopsOf(layers[1] ?? "");
+  const start = stops?.[0];
+  const end = stops?.[stops.length - 1];
+  if (!start || !end || colorsMatch(start, end)) return null;
+  return { start, end };
+}
+
+/** The ground of a host as the browser computed it, rim hosts included: see `groundFromBackground`. */
+export function groundOf(el: Element): Rgba {
+  const style = getComputedStyle(el);
+  return groundFromBackground(style.backgroundImage, style.backgroundColor);
+}
+
+/** The rim a host draws, or `null` when it draws none: see `rimFromBackground`. */
+export function rimOf(el: Element): { start: Rgba; end: Rgba } | null {
+  return rimFromBackground(getComputedStyle(el).backgroundImage);
+}
+
+/**
+ * Asserts the host's ground (`groundOf`) is the colour `token` resolves to at the host, within the
+ * serialisation rounding of `colorsMatch`. The expected colour is read from the token, never typed.
+ */
+export function expectGround(el: Element, token: `--${string}`) {
+  const ground = groundOf(el);
+  const wanted = parseCssColor(resolvedColor(el, token));
+  expect(
+    colorsMatch(ground, wanted),
+    `${label(el)} ground is rgba(${ground.join(", ")}), ${token} is rgba(${wanted.join(", ")})`,
+  ).toBe(true);
+}
+
+/** A number token as the browser computes it at `el` (`--cmp-toolbar-opacity` reads `0.93`). */
+export function numberToken(el: Element, token: `--${string}`): number {
+  const value = parseFloat(getComputedStyle(el).getPropertyValue(token));
+  if (Number.isNaN(value)) throw new Error(`${token} is not a number at ${label(el)}`);
+  return value;
+}
+
+/**
+ * One glass member (`uil-glass-1`, spec row 18), read from the browser. `member` is the component
+ * token prefix (`--cmp-toolbar`), `solid` the member's solid ground token (`--cmp-toolbar-bg`) and
+ * `reduced` is true under `prefers-reduced-transparency: reduce`. The ground is the solid token at
+ * the member's share (`<member>-opacity`; the share is 1 when reduced, so the ground is solid), and
+ * the backdrop filter holds the member's blur and saturate, or is `none` when reduced. Every
+ * expected value is read from the token, so a recipe that reads another share, or one that keeps
+ * the blur under reduced transparency, fails. Returns the share, for a play that also names it.
+ */
+export function expectGlass(
+  el: Element,
+  member: `--cmp-${string}`,
+  solid: `--cmp-${string}`,
+  reduced = false,
+): number {
+  const share = reduced ? 1 : numberToken(el, `${member}-opacity`);
+  const [r, g, b, a] = groundOf(el);
+  const [wr, wg, wb] = parseCssColor(resolvedColor(el, solid));
+  const name = label(el);
+  expect(
+    colorsMatch([r, g, b, 1], [wr, wg, wb, 1]),
+    `${name} ground is ${solid} (rgb ${wr}, ${wg}, ${wb}), read rgb ${r}, ${g}, ${b}`,
+  ).toBe(true);
+  expect(a, `${name} ground has the alpha ${share}`).toBeCloseTo(share, 2);
+  const filter = getComputedStyle(el).backdropFilter;
+  if (reduced) {
+    expect(filter, `${name} blurs nothing under reduced transparency`).toBe("none");
+  } else {
+    const blur = getComputedStyle(el).getPropertyValue(`${member}-blur`).trim();
+    const saturate = getComputedStyle(el).getPropertyValue(`${member}-saturate`).trim();
+    expect(filter, `${name} blurs by ${member}-blur and saturates by ${member}-saturate`).toBe(
+      `blur(${blur}) saturate(${saturate})`,
+    );
+  }
+  return share;
+}
+
+/**
+ * The share spec row 18 names for a glass member in a Matrix cell: 0.93 in light; in dark 1 for the
+ * two dock members (TaskBar and MiniMap, opaque), else 0.88 under neutral and 0.98 under
+ * Professional and Friendly (tech notes 34.2). `expectGlass` reads the share from the token; this
+ * is the number the spec puts on it, so a token that drifts from the spec fails too.
+ */
+export function glassShare(cell: Element, dock: boolean): number {
+  const mode = cell.getAttribute("data-matrix-mode");
+  const profile = cell.getAttribute("data-matrix-profile");
+  if (mode === "light") return 0.93;
+  if (mode !== "dark" || profile === null) throw new Error("not a Matrix cell");
+  return dock ? 1 : profile === "neutral" ? 0.88 : 0.98;
+}
+
+/**
+ * The rim at rest (`uil-rim-1`, spec rows 14 and 16, design R2-A.5): the host draws two background
+ * layers whose second is a gradient from one colour to another (`rimOf`), and its 1 px border is
+ * the colour `borderToken` resolves to, transparent in the Studio sets and Professional's
+ * `border.card` where the recipe reads it. The rim sits under that border, never beside it.
+ */
+export function expectRimAtRest(el: Element, borderToken: `--${string}`) {
+  expect(rimOf(el), `${label(el)} draws a rim`).not.toBeNull();
+  expect(getComputedStyle(el).borderTopColor, `${label(el)} border at rest is ${borderToken}`).toBe(
+    resolvedColor(el, borderToken),
   );
 }
 
@@ -2172,6 +2332,8 @@ export function disabledLookFindings(look: DisabledLook): string[] {
  * disabled label colour (default the control) and `inkProperty` the property that carries it. The
  * ground the label sits on is `ground` (an element) or the control's own fill. `restInk` is the
  * enabled twin's ink element, read from the same property as `ink`: the disabled ink must not match it.
+ * Every fill is read through `groundOf`, so an enabled twin with a rim (`uil-rim-1`) gives its ground,
+ * not the transparent `background-color` its two gradient layers leave.
  */
 export function expectDisabledQuieter(
   cell: Element,
@@ -2185,18 +2347,14 @@ export function expectDisabledQuieter(
     restInk?: Element;
   } = {},
 ) {
-  const own = getComputedStyle(disabled);
-  const fill = parseCssColor(own.backgroundColor);
+  const fill = groundOf(disabled);
   const restFill =
     options.rest === undefined
       ? undefined
-      : parseCssColor(
-          typeof options.rest === "string"
-            ? resolvedColor(cell, options.rest)
-            : getComputedStyle(options.rest).backgroundColor,
-        );
+      : typeof options.rest === "string"
+        ? parseCssColor(resolvedColor(cell, options.rest))
+        : groundOf(options.rest);
   const inkProperty = options.inkProperty ?? "color";
-  const groundStyle = options.ground ? getComputedStyle(options.ground) : own;
   const findings = disabledLookFindings({
     ...(restFill ? { fill, restFill } : {}),
     ink: parseCssColor(getComputedStyle(options.ink ?? disabled)[inkProperty]),
@@ -2204,7 +2362,7 @@ export function expectDisabledQuieter(
       ? { restInk: parseCssColor(getComputedStyle(options.restInk)[inkProperty]) }
       : {}),
     disabledInk: parseCssColor(resolvedColor(cell, "--ds-text-disabled")),
-    ground: parseCssColor(groundStyle.backgroundColor),
+    ground: groundOf(options.ground ?? disabled),
   });
   expect(
     findings,

@@ -3,6 +3,8 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { commandById } from "../../commands/index";
 import { BOARD, BOARD_NODES } from "../canvas-board/fixtures";
 import { MatrixBoard, Stateful } from "../canvas-board/story-shell";
+import { expectGlass, expectRimAtRest, glassShare } from "../../testing/visual-asserts";
+import { withMedia } from "../../testing/window";
 import { Matrix } from "../matrix";
 
 const selectedFirst = {
@@ -129,5 +131,21 @@ export const RecipesAndModes: Story = {
     for (const cell of cells) {
       await waitFor(() => expect(toolbarOf(cell, "บรีฟ")).toBeInTheDocument());
     }
+    // Row 18: frosted in light (0.93), 0.88 in dark under neutral and 0.98 under Professional and
+    // Friendly, blurred and saturated by the member's tokens; its rim under a transparent border.
+    for (const cell of cells) {
+      const toolbar = toolbarOf(cell, "บรีฟ");
+      const share = expectGlass(toolbar, "--cmp-toolbar", "--cmp-toolbar-bg");
+      await expect(share, cell.ariaLabel as string).toBe(glassShare(cell, false));
+      expectRimAtRest(toolbar, "--cmp-toolbar-border");
+    }
+    // Under reduced transparency the toolbar is solid and blurs nothing, its rim kept.
+    await withMedia("prefers-reduced-transparency", "reduce", async () => {
+      for (const cell of cells) {
+        const toolbar = toolbarOf(cell, "บรีฟ");
+        expectGlass(toolbar, "--cmp-toolbar", "--cmp-toolbar-bg", true);
+        expectRimAtRest(toolbar, "--cmp-toolbar-border");
+      }
+    });
   },
 };

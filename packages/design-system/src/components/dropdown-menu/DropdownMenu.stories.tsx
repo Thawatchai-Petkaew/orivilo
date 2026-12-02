@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { commandById, isApplePlatform, shortcutsOf } from "../../commands/index";
 import { Button } from "../button/Button";
 import { fixtures } from "../fixtures";
+import { expectGround, rimOf } from "../../testing/visual-asserts";
 import { Matrix } from "../matrix";
 import {
   DropdownMenu,
@@ -106,6 +107,10 @@ async function expectMenusInTheirCells() {
     await expect(m.bottom).toBeLessThanOrEqual(c.bottom);
     await expect(m.left).toBeGreaterThanOrEqual(c.left);
     await expect(m.right).toBeLessThanOrEqual(c.right);
+    // Row 14: the open menu is solid on its own ground and draws the `float` rim, in every set and
+    // both modes; the five overlay edges are gone, so the line is the rim and not a grey ring.
+    expectGround(menu, "--cmp-menu-bg");
+    await expect(rimOf(menu), "the open menu draws a rim").not.toBeNull();
   }
   await expect(cells).toHaveLength(6);
 }

@@ -9,6 +9,7 @@ import {
   exactContrast,
   firstInkCut,
   firstInkRow,
+  groundFromBackground,
   hexToRgb,
   inkCentreOf,
   inkCutAbove,
@@ -24,6 +25,7 @@ import {
   parseCssColor,
   partLabel,
   readGeometries,
+  rimFromBackground,
   viewBoxToBox,
   type BoxGeometry,
   type InkBox,
@@ -759,6 +761,83 @@ describe("parseCssColor", () => {
   it("refuses a colour it does not read", () => {
     expect(() => parseCssColor("#fff")).toThrow();
     expect(() => parseCssColor("color(display-p3 1 0 0)")).toThrow();
+  });
+});
+
+describe("groundFromBackground and rimFromBackground (uil-rim-1, tech notes 36.1)", () => {
+  // What Chromium computes for `background: var(--_rim)` on a card: the ground layer and the rim
+  // layer, both gradients, the box keywords (padding-box, border-box) left out of background-image.
+  const twoLayers =
+    "linear-gradient(rgb(255, 255, 255), rgb(255, 255, 255)), " +
+    "linear-gradient(color(srgb 1 1 1), color(srgb 0.9 0.9 0.92))";
+  const clear = "rgba(0, 0, 0, 0)";
+
+  it("reads the ground from the first stop of the first gradient on a two-layer value", () => {
+    expect(groundFromBackground(twoLayers, clear)).toEqual([255, 255, 255, 1]);
+  });
+
+  it("reads a translucent glass ground with its alpha, the color(srgb ... / 0.93) form", () => {
+    const glass =
+      "linear-gradient(color(srgb 0.98 0.98 0.98 / 0.93), color(srgb 0.98 0.98 0.98 / 0.93)), " +
+      "linear-gradient(color(srgb 1 1 1), color(srgb 0.5 0.5 0.5 / 0.95))";
+    const [r, g, b, a] = groundFromBackground(glass, clear);
+    expect([r, g, b].map((c) => Math.round(c))).toEqual([250, 250, 250]);
+    expect(a).toBe(0.93);
+  });
+
+  it("reads the ground from one gradient layer too", () => {
+    expect(groundFromBackground("linear-gradient(rgb(1, 2, 3), rgb(4, 5, 6))", clear)).toEqual([
+      1, 2, 3, 1,
+    ]);
+  });
+
+  it("falls back to background-color when background-image is none", () => {
+    expect(groundFromBackground("none", "rgb(10, 20, 30)")).toEqual([10, 20, 30, 1]);
+    expect(groundFromBackground("none", clear)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("skips a direction before the first stop, whether the browser keeps it or not", () => {
+    expect(
+      groundFromBackground("linear-gradient(to bottom, rgb(7, 8, 9), rgb(1, 1, 1))", clear),
+    ).toEqual([7, 8, 9, 1]);
+    expect(
+      groundFromBackground("linear-gradient(180deg, rgb(7, 8, 9) 0%, rgb(1, 1, 1) 100%)", clear),
+    ).toEqual([7, 8, 9, 1]);
+  });
+
+  it("reads the rim from a two-layer value whose rim gradient runs from one colour to another", () => {
+    const rim = rimFromBackground(twoLayers);
+    expect(rim?.start).toEqual([255, 255, 255, 1]);
+    expect(rim?.end.map((c) => Math.round(c * 10) / 10)).toEqual([229.5, 229.5, 234.6, 1]);
+  });
+
+  it("reads no rim from one layer (a disabled field or a read-only field)", () => {
+    expect(rimFromBackground("linear-gradient(rgb(1, 2, 3), rgb(4, 5, 6))")).toBeNull();
+  });
+
+  it("reads no rim from none", () => {
+    expect(rimFromBackground("none")).toBeNull();
+  });
+
+  it("reads no rim when the second layer starts and ends in one colour", () => {
+    expect(
+      rimFromBackground(
+        "linear-gradient(rgb(9, 9, 9), rgb(9, 9, 9)), linear-gradient(rgb(9, 9, 9), rgb(9, 9, 9))",
+      ),
+    ).toBeNull();
+  });
+
+  it("reads no rim when the second layer is not a linear gradient", () => {
+    expect(
+      rimFromBackground(
+        "linear-gradient(rgb(9, 9, 9), rgb(9, 9, 9)), radial-gradient(rgb(1, 1, 1), rgb(200, 200, 200))",
+      ),
+    ).toBeNull();
+  });
+
+  it("reads no rim from three layers, which no rimmed host holds", () => {
+    const layer = "linear-gradient(rgb(1, 1, 1), rgb(200, 200, 200))";
+    expect(rimFromBackground(`${layer}, ${layer}, ${layer}`)).toBeNull();
   });
 });
 

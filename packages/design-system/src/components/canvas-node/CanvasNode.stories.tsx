@@ -6,11 +6,16 @@ import { useDesignProfile } from "../../boundary/DesignProfileBoundary";
 import { NODE_KINDS } from "../../tokens/canvas";
 import {
   expectEdgeInk,
+  expectGlass,
   expectLabelInkWhole,
+  expectRimAtRest,
   expectSameHeight,
+  glassShare,
   inVitest,
   resolvedColor,
+  rimOf,
 } from "../../testing/visual-asserts";
+import { withMedia } from "../../testing/window";
 import { CanvasBoard, type CanvasBoardProps } from "../canvas-board/CanvasBoard";
 import { blockNode, feed } from "../block-library/fixtures";
 import { LONG_NODE } from "../canvas-board/fixtures";
@@ -169,8 +174,44 @@ export const NoteGlass: Story = {
     const [solid, note] = [...nodeEls(canvasElement)] as HTMLElement[];
     const glass = getComputedStyle(note as HTMLElement);
     await expect(glass.backdropFilter).toMatch(/blur\(\d+px\)/);
-    await expect(glass.backgroundColor).toMatch(/^(rgba|color)\(.*(0\.\d+)\)$/);
+    // Row 18: the ground is the card at the glass share, and its rim is on it (the ground is read
+    // from the first gradient layer: the rim paints no colour layer).
+    expectGlass(note as HTMLElement, "--cmp-node-note", "--cmp-node-note-bg");
+    expectRimAtRest(note as HTMLElement, "--cmp-node-note-border");
     await expect(getComputedStyle(solid as HTMLElement).backdropFilter).toBe("none");
+  },
+};
+
+/**
+ * The Note card under every profile in both modes and under reduced transparency (row 18): frosted
+ * in light, 0.88 in dark under neutral and 0.98 under Professional and Friendly, and solid with no
+ * blur when the person asks for less transparency. The share and the filter are read from the
+ * tokens in the cell.
+ */
+export const NoteGlassRecipesAndModes: Story = {
+  render: () => (
+    <Matrix>
+      <NodeBoard
+        height={200}
+        initial={row([{ title: "โน้ต", kind: "note", size: "sm", inputs: [], outputs: [] }])}
+      />
+    </Matrix>
+  ),
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement, 6);
+    const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
+    const noteOf = (cell: Element) =>
+      cell.querySelector<HTMLElement>('.ds-node[data-kind="note"]') as HTMLElement;
+    for (const cell of cells) {
+      const share = expectGlass(noteOf(cell), "--cmp-node-note", "--cmp-node-note-bg");
+      await expect(share, cell.ariaLabel as string).toBe(glassShare(cell, false));
+    }
+    await withMedia("prefers-reduced-transparency", "reduce", async () => {
+      for (const cell of cells) {
+        expectGlass(noteOf(cell), "--cmp-node-note", "--cmp-node-note-bg", true);
+        expectRimAtRest(noteOf(cell), "--cmp-node-note-border");
+      }
+    });
   },
 };
 
@@ -783,6 +824,8 @@ async function playPresentStates(root: HTMLElement, lang: Lang) {
   await expect(cs(rest).borderTopColor).toBe(resolvedColor(rest, "--ds-border-subtle"));
   await expect(cs(rest).borderTopColor).toBe("rgba(0, 0, 0, 0)");
   await expect(cs(rest).outlineStyle).toBe("none");
+  // Row 22: from round 2 the transparent border has the rim under it (the rim is the card's edge of light).
+  await expect(rimOf(rest), "the present node draws a rim").not.toBeNull();
   // The label stays on one line: the long title is cut (it fades, no ellipsis, ORV-280 D4), and no taller than a short one.
   const long = cardOf(root, "n6");
   const title = long.querySelector(".ds-node__title") as HTMLElement;
@@ -965,6 +1008,7 @@ async function playPresentKinds(root: HTMLElement, lang: Lang) {
     resolvedColor(cardOf(root, "k1"), "--ds-border-subtle"),
   );
   await expect(hairline.borderTopColor).toBe("rgba(0, 0, 0, 0)");
+  await expect(rimOf(cardOf(root, "k1")), "the present node draws a rim").not.toBeNull();
 }
 
 /** The four kinds on a present board: a glyph and a title above each card, no kind word (spec row 1). */
@@ -1641,5 +1685,11 @@ export const PresentRecipesAndModes: Story = {
         expect(cell.querySelectorAll(".ds-node__label")).toHaveLength(7);
       }
     });
+    // Row 22 in every set and both modes: an unselected node on the present board draws the rim
+    // under its border, which the present rule keeps at `border.subtle`.
+    for (const cell of cells) {
+      const node = cell.querySelector<HTMLElement>(".ds-node:not([data-selected])") as HTMLElement;
+      expectRimAtRest(node, "--ds-border-subtle");
+    }
   },
 };
