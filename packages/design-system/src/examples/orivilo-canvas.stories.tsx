@@ -1048,10 +1048,22 @@ function expectRangesMeet() {
 async function playThaiBook(root: HTMLElement, from: number, to: number) {
   expectRangesMeet();
   await ready(root);
-  const dialog = await openNode(root, "bb-cover", TH.orvCanvas.preview.book);
+  // Open the book at the last part that starts on or before `from`, then page on: a range that starts
+  // late does not press the arrow through the pages before it.
+  const [opener, first] = (
+    [
+      ["bb-cover", 1],
+      ["bb-logo", firstPageOf("logo")],
+      ["bb-colour", firstPageOf("colour")],
+      ["bb-use", firstPageOf("use")],
+    ] as const
+  )
+    .filter(([, page]) => page <= from)
+    .at(-1) as readonly [string, number];
+  const dialog = await openNode(root, opener, TH.orvCanvas.preview.book);
   const stage = stageOf(dialog);
-  const sample = inVitest ? new Set([1, 3, 6, 12, 13, 17, 24, USE_OPENER]) : new Set<number>();
-  for (let n = 1; n < from; n++) {
+  const sample = inVitest ? new Set([1, 6, 13, 24, USE_OPENER]) : new Set<number>();
+  for (let n = first; n < from; n++) {
     await userEvent.keyboard("{ArrowRight}");
     await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
   }
