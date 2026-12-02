@@ -1518,21 +1518,23 @@
   --_stage-radius: calc(var(--cmp-dialog-radius) - var(--ds-space-inset-md));
   border-radius: var(--_stage-radius);
 }
-/* A page on the stage shows its bounds (ORV-290 row 28): a line of the subtle border drawn over the
- * page's own edge, so a near white page does not melt into a near white stage. */
+/* A page on the stage shows its bounds (ORV-290 row 28): a line of the light hairline drawn over the
+ * page's own edge, so a near white page does not melt into a near white stage. The line is not the
+ * stage's own fill: surface.sunken is the stage's ground, so a line of it could not be seen
+ * (ORV-322 comment 10939). It stays a permanent exception of uil-edge-1, and only its token changes. */
 [data-stage] [data-art-frame]::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
-  border: 1px solid var(--ds-surface-sunken);
+  border: 1px solid var(--ds-border-control-hover);
   pointer-events: none;
 }
 /* A page made of rounded tiles draws its bounds on one line box per tile, not on the frame (ORV-290
  * row 28, R28-1). The colour is resolved on the frame, in the stage's mode, because a tile carries
  * its own art mode; the line boxes below sit in the art's own scope. */
 [data-stage] [data-art-frame] {
-  --_page-line-colour: var(--ds-surface-sunken);
+  --_page-line-colour: var(--ds-border-control-hover);
   --_page-matte: var(--ds-surface-sunken);
 }
 [data-stage] [data-art-frame]:has(> * > .rounded-media, > * > [data-board-art])::after {

@@ -364,12 +364,13 @@ describe("the section header recipe (ORV-251, section-header-1, header-type-1, h
 
 /**
  * ORV-322 tech notes section 8. Six lines of `recipes.css` read a neutral border name directly and
- * change name only: five to the fill tone `surface.sunken` (the stage's page bounds on the frame and
- * on its line colour, the present board's hairline and dot grid, and the section header's divider,
- * which "the section header recipe" below holds) and one to the light hairline (the evidence quote's
- * start line). Three lines stay on `border.subtle` and so draw nothing in the Studio sets: the node
- * source chip, the present-board node and the present port label. The list is closed: a fourth
- * reader fails.
+ * change name only: three to the fill tone `surface.sunken` (the present board's hairline and dot
+ * grid, and the section header's divider, which "the section header recipe" below holds) and three
+ * to the light hairline `border.control-hover` (the stage's page bounds on the frame and on its line
+ * colour, ORV-322 comment 10939, and the evidence quote's start line). The stage's matte ring keeps
+ * `surface.sunken`. Three lines stay on `border.subtle` and so draw nothing in the Studio sets: the
+ * node source chip, the present-board node and the present port label. The list is closed: a
+ * fourth reader fails.
  */
 describe("the recipe lines of ORV-322 section 8", () => {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -383,12 +384,18 @@ describe("the recipe lines of ORV-322 section 8", () => {
       .map((r) => r.body)
       .join(" ");
 
-  it("draws the stage's page bounds in the fill tone, on the frame and on its line colour", () => {
+  it("draws the stage's page bounds in the light hairline, on the frame and on its line colour", () => {
     expect(bodies("[data-stage] [data-art-frame]::after")).toContain(
-      "border: 1px solid var(--ds-surface-sunken);",
+      "border: 1px solid var(--ds-border-control-hover);",
     );
     expect(bodies("[data-stage] [data-art-frame]")).toContain(
-      "--_page-line-colour: var(--ds-surface-sunken);",
+      "--_page-line-colour: var(--ds-border-control-hover);",
+    );
+  });
+
+  it("keeps the stage's matte ring in the stage's own fill", () => {
+    expect(bodies("[data-stage] [data-art-frame]")).toContain(
+      "--_page-matte: var(--ds-surface-sunken);",
     );
   });
 
