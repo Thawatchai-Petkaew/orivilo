@@ -15,9 +15,12 @@ import {
   type Side,
 } from "../testing/visual-asserts";
 import { atWindow } from "../testing/window";
+import { DOT_RADIUS, GEOMETRY, RING_STROKE } from "../components/logo/geometry";
 import { OriviloCanvas } from "./orivilo-canvas";
 import {
   ADDRESS,
+  APP_ICON,
+  arcPath,
   BRAND_NAME,
   CHAPTERS,
   CLOCK,
@@ -26,17 +29,25 @@ import {
   ICON_SET,
   IMAGES,
   BOOK,
+  closedRingPath,
   countOfPart,
   firstPageOf,
+  MARK_FACTS,
   NODES,
   PARTS,
   PALETTE,
+  paletteHex,
   PIECES,
+  RING_110,
+  RING_80,
+  ringBandPath,
   SEQUENCES,
   SHEETS,
+  SIZE_STEPS,
   copyOf,
   quadInTile,
   secondOf,
+  type BookPageRecord,
   type ImageId,
   type SequenceId,
 } from "./orivilo-canvas.data";
@@ -1010,8 +1021,8 @@ export const InThai: Story = {
  * end to end and stop at the last page of the book.
  */
 const THAI_BOOK_RANGES: readonly (readonly [number, number])[] = [
-  [1, 11],
-  [12, BOOK_LAST],
+  [1, 16],
+  [17, BOOK_LAST],
 ];
 
 function expectRangesMeet() {
@@ -1039,7 +1050,7 @@ async function playThaiBook(root: HTMLElement, from: number, to: number) {
   await ready(root);
   const dialog = await openNode(root, "bb-cover", TH.orvCanvas.preview.book);
   const stage = stageOf(dialog);
-  const sample = inVitest ? new Set([1, 3, 6, 12, 13, USE_OPENER]) : new Set<number>();
+  const sample = inVitest ? new Set([1, 3, 6, 12, 13, 17, 24, USE_OPENER]) : new Set<number>();
   for (let n = 1; n < from; n++) {
     await userEvent.keyboard("{ArrowRight}");
     await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
@@ -2576,6 +2587,455 @@ async function expectPartThree(page: HTMLElement, n: number, words: Messages) {
   }
 }
 
+/** A token's colour in a mode of the base profile, as the browser computes it (a probe in its own boundary). */
+function paintRgb(token: string, mode: "light" | "dark"): string {
+  const probe = document.createElement("div");
+  probe.setAttribute("data-mode", mode);
+  probe.setAttribute("data-design-profile", "neutral");
+  probe.style.background = `var(--ds-${token.replaceAll(".", "-")})`;
+  document.body.append(probe);
+  const value = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return value;
+}
+/** A hex such as the palette's as the browser writes it, `rgb(r, g, b)`. */
+function hexRgb(hex: string): string {
+  const n = (i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return `rgb(${n(1)}, ${n(3)}, ${n(5)})`;
+}
+
+/**
+ * What the Logo part's pages show (ORV-323 rows 12 to 16): every mark is a `.ds-logo` or drawn from the
+ * geometry, in its design box, in its token colour, with the numbers the geometry gives. Boxes are read
+ * in the page's own 1280 x 800 px, so they hold at any stage size.
+ */
+function expectLogoPage(page: HTMLElement, record: BookPageRecord, words: Messages) {
+  const n = record.n;
+  const box = (el: Element) => designBox(el, page);
+  const near = (got: number, want: number, tol: number, what: string) =>
+    expect(
+      Math.abs(got - want),
+      `page ${n} ${what}: ${got.toFixed(1)} against ${want.toFixed(1)}`,
+    ).toBeLessThanOrEqual(tol);
+  const one = <T extends Element>(root: ParentNode, selector: string): T => {
+    const el = root.querySelector<T>(selector);
+    expect(el, `page ${n} holds ${selector}`).not.toBeNull();
+    return el as T;
+  };
+  const all = <T extends Element>(root: ParentNode, selector: string): T[] => [
+    ...root.querySelectorAll<T>(selector),
+  ];
+  const cx = (el: Element) => box(el).x + box(el).w / 2;
+  const cy = (el: Element) => box(el).y + box(el).h / 2;
+  const logos = all<SVGElement>(page, ".ds-logo");
+  expect(page.querySelectorAll("img"), `page ${n} holds no image`).toHaveLength(
+    record.glass?.length ?? 0,
+  );
+  const stroke = (el: Element) => getComputedStyle(el).stroke;
+  const fill = (el: Element) => getComputedStyle(el).fill;
+  const ink = paintRgb("text.primary", "dark");
+  const violetDark = paintRgb("brand.signature", "dark");
+  const violet = paintRgb("brand.signature", "light");
+  switch (record.layout) {
+    case "idea": {
+      const figures = all<HTMLElement>(page, "[data-figure]");
+      expect(figures.map((f) => f.dataset.figure)).toEqual(["loop", "opening", "dot", "mark"]);
+      figures.forEach((f, i) => {
+        near(box(f).w, 230.4, 1, `figure ${i} width`);
+        near(box(f).y, 442.4, 1, `figure ${i} top`);
+        near(box(f).x, [51.2, 367.4, 682.2, 998.4][i] ?? 0, 1, `figure ${i} left`);
+      });
+      const [loop, opening, dot, mark] = figures as [
+        HTMLElement,
+        HTMLElement,
+        HTMLElement,
+        HTMLElement,
+      ];
+      expect(one<SVGPathElement>(loop, "path").getAttribute("d")).toBe(closedRingPath());
+      expect(stroke(one(loop, "path"))).toBe(ink);
+      const paths = all<SVGPathElement>(opening, "path");
+      expect(paths.map((p) => p.getAttribute("d"))).toEqual([closedRingPath(), arcPath(0, 110)]);
+      expect(paths.map((p) => p.getAttribute("stroke-linecap"))).toEqual(["round", "butt"]);
+      expect(stroke(at(paths, 1))).toBe(violetDark);
+      expect(stroke(at(paths, 0))).toBe(paintRgb("border.subtle", "dark"));
+      expect(dot.querySelector("path")).toBeNull();
+      expect(one(dot, "circle").getAttribute("r")).toBe(String(MARK_FACTS.dotRadius));
+      expect(fill(one(dot, "circle"))).toBe(violetDark);
+      expect(one(mark, ".ds-logo").getAttribute("data-kind")).toBe("mark");
+      expect(one(mark, ".ds-logo__ring").getAttribute("d")).toBe(GEOMETRY.mark.ring.d);
+      const operators = all<HTMLElement>(page, "[data-operator]");
+      expect(operators.map((o) => o.textContent)).toEqual(["−", "+", "="]);
+      operators.forEach((o, i) => {
+        const left = at(figures, i);
+        const right = at(figures, i + 1);
+        near(cx(o), (box(left).x + box(left).w + box(right).x) / 2, 1.5, `operator ${i} centre`);
+      });
+      break;
+    }
+    case "primary": {
+      const lockup = one<SVGElement>(page, '.ds-logo[data-kind="horizontal"]');
+      near(box(lockup).w, 665.6, 1, "lockup width");
+      near(cx(lockup), 640, 1, "lockup centre");
+      near(box(lockup).y, 324.8, 1.5, "lockup top");
+      const notes = all<HTMLElement>(page, "[data-note]");
+      expect(notes).toHaveLength(2);
+      notes.forEach((note, i) => {
+        near(box(note).x, [51.2, 659.2][i] ?? 0, 1, `note ${i} left`);
+        near(box(note).y, 628.8, 1, `note ${i} top`);
+        near(box(note).w, 332.8, 1, `note ${i} width`);
+      });
+      break;
+    }
+    case "versions": {
+      const cells = all<HTMLElement>(page, "[data-version]");
+      expect(cells.map((c) => c.dataset.version)).toEqual([
+        "horizontal",
+        "stacked",
+        "mark",
+        "wordmark",
+      ]);
+      const panels = record.panels ?? [];
+      cells.forEach((cell, i) => {
+        const p = at(panels, i).box;
+        const logo = one<SVGElement>(cell, ".ds-logo");
+        near(cx(logo), (p.x + p.w / 2) * 1280, 1.5, `${cell.dataset.version} centre x`);
+        near(cy(logo), (p.y + p.h / 2) * 800, 1.5, `${cell.dataset.version} centre y`);
+        expect(logo.getAttribute("data-kind")).toBe(cell.dataset.version);
+      });
+      expect(
+        cells.map((c) => c.querySelector(".ds-logo")?.getAttribute("data-tone")),
+        "the stacked lockup is one colour on violet",
+      ).toEqual(["full", "one-colour", "full", "full"]);
+      expect(all(page, "[data-note]")).toHaveLength(3);
+      all<HTMLElement>(page, "[data-note]").forEach((note, i) => {
+        near(box(note).x, [51.2, 276.5, 501.8][i] ?? 0, 1, `note ${i} left`);
+        near(box(note).y, 572.8, 1, `note ${i} top`);
+      });
+      break;
+    }
+    case "grounds": {
+      const lockups = logos.filter((l) => l.dataset.kind === "horizontal").slice(-3);
+      expect(lockups).toHaveLength(3);
+      expect(lockups.map((l) => l.getAttribute("data-tone"))).toEqual([
+        "one-colour",
+        "full",
+        "full",
+      ]);
+      expect(lockups.map((l) => l.closest("[data-mode]")?.getAttribute("data-mode"))).toEqual([
+        "dark",
+        "dark",
+        "light",
+      ]);
+      lockups.forEach((l, i) => {
+        near(cx(l), ((i + 0.5) * 1280) / 3, 1.5, `lockup ${i} centre x`);
+        near(cy(l), 368, 1.5, `lockup ${i} centre y`);
+        near(box(l).w, 281.6, 1, `lockup ${i} width`);
+      });
+      expect(fill(one(at(lockups, 1), ".ds-logo__dot"))).toBe(hexRgb(paletteHex("violetDark")));
+      expect(fill(one(at(lockups, 2), ".ds-logo__dot"))).toBe(hexRgb(paletteHex("violet")));
+      const captions = all<HTMLElement>(page, "[data-ground] [data-art-line]").map(
+        (l) => l.textContent,
+      );
+      expect(captions[1]).toContain(paletteHex("violetDark"));
+      expect(captions[2]).toContain(paletteHex("violet"));
+      break;
+    }
+    case "construction": {
+      const svg = one<SVGSVGElement>(page, "[data-blueprint]");
+      near(box(svg).x, 0, 1, "blueprint left");
+      near(box(svg).w, 1280, 1, "blueprint width");
+      expect(svg.querySelectorAll("rect"), "twelve control squares").toHaveLength(12);
+      expect(svg.querySelectorAll("line[stroke-dasharray]"), "three dashed radii").toHaveLength(3);
+      expect(one(svg, "path[d]").getAttribute("d")).toBe(ringBandPath());
+      expect(
+        all<SVGTextElement>(svg, "text").map((t) => t.textContent),
+        "the labels read the geometry",
+      ).toEqual([
+        `r ${GEOMETRY.mark.ring.radius}`,
+        `${MARK_FACTS.opening}°`,
+        copyOf(words, "wall.strokeLabel", { value: RING_STROKE.master }),
+        `r ${DOT_RADIUS.master}`,
+        `${GEOMETRY.mark.viewBox[2]} × ${GEOMETRY.mark.viewBox[3]}`,
+      ]);
+      // The ring's centre sits where the view box puts it: 74 and 52 units into a 448 by 280 view of 1280 by 800.
+      const centre = all<SVGCircleElement>(svg, "circle").find(
+        (c) => c.getAttribute("cx") === String(GEOMETRY.mark.ring.centre[0]),
+      ) as SVGCircleElement;
+      expect(centre, "the ring's centre point").toBeDefined();
+      near(cx(centre), ((GEOMETRY.mark.ring.centre[0] + 70) * 1280) / 448, 1, "ring centre x");
+      near(cy(centre), ((GEOMETRY.mark.ring.centre[1] + 52) * 800) / 280, 1, "ring centre y");
+      const table = one<HTMLElement>(page, "[data-spec-table]");
+      near(box(table).x, 742.4, 1, "table left");
+      near(box(table).y, 216, 1, "table top");
+      near(box(table).w, 435.2, 1, "table width");
+      const rows = all<HTMLElement>(table, ".border-t");
+      expect(rows).toHaveLength(6);
+      rows.forEach((row, i) => near(box(row).h, 41.6, 0.8, `row ${i} height`));
+      break;
+    }
+    case "clearspace": {
+      const diagram = one<HTMLElement>(page, "[data-clear-diagram]");
+      const svg = one<SVGSVGElement>(diagram, "svg");
+      const lockup = one<SVGElement>(diagram, '.ds-logo[data-kind="horizontal"]');
+      const view = (svg.getAttribute("viewBox") ?? "").split(" ").map(Number);
+      const k = box(svg).w / (view[2] ?? 1);
+      const x = MARK_FACTS.clear * k;
+      const dashed = one<SVGRectElement>(svg, "rect[stroke-dasharray]");
+      const l = box(lockup);
+      const r = box(dashed);
+      near(l.x - r.x, x, 1.5, "clear space, start");
+      near(r.x + r.w - (l.x + l.w), x, 1.5, "clear space, end");
+      near(l.y - r.y, x, 1.5, "clear space, top");
+      near(r.y + r.h - (l.y + l.h), x, 1.5, "clear space, bottom");
+      const texts = all<SVGTextElement>(svg, "text").map((t) => t.textContent);
+      expect(texts).toEqual(["X", "X", "X", "X", String(MARK_FACTS.gap)]);
+      const gapBox = all<SVGRectElement>(svg, "rect").find(
+        (rect) => rect.getAttribute("width") === String(MARK_FACTS.gap),
+      ) as SVGRectElement;
+      near(box(gapBox).x - l.x, MARK_FACTS.grid * k, 1.5, "gap starts where the mark ends");
+      near(box(gapBox).w, MARK_FACTS.gap * k, 1.5, "gap width");
+      near(box(gapBox).h, MARK_FACTS.grid * k, 1.5, "gap height");
+      const card = one<HTMLElement>(page, "[data-card]");
+      expect(box(card).y).toBeLessThan(r.y);
+      expect(box(card).y + box(card).h).toBeGreaterThan(r.y + r.h);
+      expect(all(page, "[data-note]")).toHaveLength(3);
+      break;
+    }
+    case "sizes": {
+      const steps = all<HTMLElement>(page, "[data-size]");
+      expect(steps.map((s) => s.dataset.size)).toEqual(SIZE_STEPS.map((s) => String(s.px)));
+      const marks = steps.map((s) => one<SVGElement>(s, ".ds-logo"));
+      marks.forEach((m, i) => {
+        const step = at(SIZE_STEPS, i);
+        near(box(m).y + box(m).h, 468, 1, `${step.px} px mark rests on the baseline`);
+        near(box(m).w, step.px * 2.56, 0.5, `${step.px} px mark width`);
+        expect(m.getAttribute("data-form")).toBe(step.form);
+        expect(one(m, ".ds-logo__ring").getAttribute("stroke-width")).toBe(String(step.stroke));
+        expect(one(m, ".ds-logo__dot").getAttribute("r")).toBe(String(MARK_FACTS.dotRadius));
+        expect(fill(one(m, ".ds-logo__dot"))).toBe(violet);
+      });
+      const rows = all<HTMLElement>(page, "[data-panel-row]");
+      expect(rows.map((row) => row.dataset.panelRow)).toEqual(["master", "24", "16"]);
+      rows.forEach((row) => {
+        const mark = one<SVGElement>(row, ".ds-logo");
+        near(box(mark).w, 134.4, 0.5, `${row.dataset.panelRow} row mark`);
+        expect(stroke(one(mark, ".ds-logo__ring"))).toBe(ink);
+        expect(fill(one(mark, ".ds-logo__dot")), "one colour: the dot takes the ring's ink").toBe(
+          ink,
+        );
+      });
+      expect(rows.map((row) => within(row).getByText(/^Stroke|^เส้น/).textContent)).toEqual(
+        ["30", "32", "34"].map((v) => copyOf(words, "book.sizes.stroke", { value: v })),
+      );
+      break;
+    }
+    case "misuse": {
+      const cells = all<HTMLElement>(page, "[data-misuse]");
+      expect(cells.map((c) => c.dataset.misuse)).toEqual([
+        "stretch",
+        "rotate",
+        "ring",
+        "dot",
+        "close",
+        "glow",
+        "font",
+        "contrast",
+      ]);
+      expect(page.querySelectorAll("[data-danger]"), "a danger glyph for each").toHaveLength(8);
+      const byName = Object.fromEntries(cells.map((c) => [c.dataset.misuse, c])) as Record<
+        string,
+        HTMLElement
+      >;
+      const cell = (name: string) => byName[name] as HTMLElement;
+      cells.forEach((c, i) => {
+        const want = at(record.panels ?? [], i + 1).box;
+        near(box(c).x, want.x * 1280, 1, `${c.dataset.misuse} cell left`);
+        near(box(c).y, want.y * 800, 1, `${c.dataset.misuse} cell top`);
+        const glyph = one(c, "[data-danger]");
+        const caption = glyph.parentElement as HTMLElement;
+        const foot = i < 5;
+        if (foot)
+          near(
+            box(c).y + box(c).h - (box(caption).y + box(caption).h),
+            23,
+            1.5,
+            `${c.dataset.misuse} caption foot`,
+          );
+        else near(box(caption).y - box(c).y, 23, 1.5, `${c.dataset.misuse} caption head`);
+        near(box(glyph).w, 14, 0.5, "glyph width");
+        expect(getComputedStyle(glyph).backgroundColor).toBe(
+          paintRgb("feedback.danger.fg", "light"),
+        );
+        // One start edge down the first column, one inset down the others.
+        near(
+          box(caption).x - box(c).x,
+          i + 1 === 3 || i + 1 === 6 ? 51.2 : 30.7,
+          1.5,
+          `${c.dataset.misuse} caption inset`,
+        );
+      });
+      const stretched = one<SVGElement>(cell("stretch"), ".ds-logo");
+      near(box(stretched).w, 230, 1, "stretch width");
+      near(box(stretched).h, 69, 1, "stretch height");
+      expect(stretched.getAttribute("preserveAspectRatio")).toBe("none");
+      expect(one(cell("rotate"), "g[transform]").getAttribute("transform")).toBe(
+        `rotate(140 ${GEOMETRY.mark.ring.centre[0]} ${GEOMETRY.mark.ring.centre[1]})`,
+      );
+      const recoloured = one(cell("ring"), ".ds-logo");
+      expect(stroke(one(recoloured, ".ds-logo__ring"))).toBe(violet);
+      expect(fill(one(recoloured, ".ds-logo__dot"))).toBe(paintRgb("text.primary", "light"));
+      expect(fill(one(cell("dot"), "circle"))).toBe(hexRgb(paletteHex("lime")));
+      expect(one(cell("close"), ".ds-logo__ring").getAttribute("d")).toBe(closedRingPath());
+      const glow = all<SVGElement>(cell("glow"), ".ds-logo");
+      expect(glow, "a copy under the mark").toHaveLength(2);
+      const probe = document.createElement("div");
+      probe.setAttribute("data-mode", "light");
+      probe.setAttribute("data-design-profile", "neutral");
+      probe.style.filter = "blur(var(--ds-elevation-glass-blur))";
+      document.body.append(probe);
+      const blur = getComputedStyle(probe).filter;
+      probe.parentNode?.removeChild(probe);
+      expect(blur).toMatch(/^blur\(\d/);
+      expect(getComputedStyle(at(glow, 0)).filter, "the glow is the token's blur").toBe(blur);
+      const font = one<HTMLElement>(cell("font"), ".ds-logo");
+      near(box(font).h, 57.6, 0.5, "the font misuse's mark");
+      expect(cell("font").textContent).toContain("orivilo");
+      const low = one(cell("contrast"), ".ds-logo");
+      expect(stroke(one(low, ".ds-logo__ring"))).toBe(paintRgb("action.primary.disabled", "light"));
+      expect(fill(one(low, ".ds-logo__dot"))).toBe(paintRgb("text.brand", "dark"));
+      for (const mark of marksOf(cells)) near(box(mark).w, 120.3, 1, "misuse mark width");
+      break;
+    }
+    case "history": {
+      const versions = all<HTMLElement>(page, "[data-version]");
+      expect(versions.map((v) => v.dataset.version)).toEqual([
+        "v1.1",
+        "v1.2",
+        "v1.3",
+        "v1.4",
+        "v1.5",
+      ]);
+      const marks = versions.map((v) => one<SVGElement>(v, ".ds-logo"));
+      const tops = marks.map((m) => box(m).y);
+      tops.forEach((t) => near(t, tops[0] ?? 0, 0.5, "the five marks share one line"));
+      marks.forEach((m, i) => {
+        near(box(m).w, 153.6, 0.5, `mark ${i} width`);
+        if (i > 0) expect(box(m).x).toBeGreaterThan(box(at(marks, i - 1)).x);
+        near(box(m).x, i === 0 ? 51.2 : i * 256 + 25.6, 1, `mark ${i} start`);
+      });
+      expect(marks.map((m) => one(m, ".ds-logo__ring").getAttribute("d"))).toEqual([
+        RING_80,
+        RING_80,
+        RING_110,
+        RING_110,
+        RING_110,
+      ]);
+      expect(marks.map((m) => one(m, "circle").getAttribute("r"))).toEqual([
+        "15",
+        "15",
+        "15",
+        "21",
+        "19",
+      ]);
+      expect(fill(one(at(marks, 0), "circle"))).toBe(hexRgb(paletteHex("lime")));
+      for (const m of marks.slice(1, 4)) expect(fill(one(m, "circle"))).toBe(violetDark);
+      expect(all(page, "[data-current]").map((c) => c.getAttribute("data-version"))).toEqual([
+        "v1.5",
+      ]);
+      expect(one(page, "[data-current] [data-chip]").textContent).toBe(copyOf(words, "inUse"));
+      expect(all(page, "[data-chip]")).toHaveLength(1);
+      const markers = all<HTMLElement>(page, "[data-marker]");
+      expect(markers.map((m) => m.dataset.marker)).toEqual([
+        "circle",
+        "circle",
+        "circle",
+        "circle",
+        "square",
+      ]);
+      markers.forEach((m, i) => near(cy(m), 424.8, 1, `marker ${i} sits on the timeline`));
+      const current = at(versions, 4);
+      const card = all<HTMLElement>(page, "[data-panel]").at(-1) as HTMLElement;
+      near(box(card).x, 1024, 1, "the current column's card");
+      expect(getComputedStyle(card).backgroundColor).toBe(paintRgb("surface.card", "dark"));
+      expect(current.textContent).toContain(copyOf(words, "book.history.v15Why"));
+      break;
+    }
+    case "appicon": {
+      const icons = all<HTMLElement>(page, "[data-app-icon]");
+      expect(icons).toHaveLength(3);
+      icons.forEach((icon, i) => {
+        const side = [281.6, 115.2, 56.3][i] ?? 0;
+        near(box(icon).w, side, 0.6, `icon ${i} side`);
+        near(box(icon).y + box(icon).h, 544, 1, `icon ${i} bottom`);
+        const mark = one<SVGElement>(icon, '.ds-logo[data-kind="mark"]');
+        near(box(mark).h, (side * APP_ICON.mark) / 100, 0.6, `icon ${i} mark size`);
+        near(cx(mark), cx(icon), 0.6, `icon ${i} mark centre`);
+        near(cy(mark), cy(icon), 0.6, `icon ${i} mark centre`);
+        expect(one(icon, "rect").getAttribute("rx"), "corners of 22.5 percent").toBe(
+          String(APP_ICON.radius),
+        );
+      });
+      const frames = all<HTMLElement>(page, "[data-tab-frame]");
+      expect(frames.map((f) => f.dataset.tabFrame)).toEqual(["light", "dark"]);
+      frames.forEach((frame) => {
+        const live = one<HTMLElement>(frame, "[data-live-frame]");
+        expect(inertAndHidden(live), "the tab frame is inert and hidden").toBe(true);
+        expect(frame.querySelectorAll("img, picture")).toHaveLength(0);
+        const boundary = one<HTMLElement>(live, "[data-design-profile]");
+        expect(boundary.getAttribute("data-design-profile")).toBe("orivilo");
+        expect(boundary.getAttribute("data-mode")).toBe(frame.dataset.tabFrame);
+        near(box(live).w, 576, 0.6, "tab frame width");
+        near(box(live).h, 92, 0.6, "tab frame height");
+        const mark = one<SVGElement>(live, '.ds-logo[data-kind="mark"]');
+        expect(mark.getAttribute("data-form"), "the 16 px form").toBe("16");
+        near(box(mark).h, 16, 0.3, "tab mark height");
+        expect(live.textContent).toContain(BRAND_NAME);
+        expect(live.textContent).toContain(ADDRESS);
+      });
+      const [light, dark] = frames as [HTMLElement, HTMLElement];
+      expect(fill(one(light, ".ds-logo__dot")), "violet on a light tab").toBe(violet);
+      expect(fill(one(dark, ".ds-logo__dot")), "violet on ink on a dark tab").toBe(violetDark);
+      expect(box(dark).y - box(light).y).toBeGreaterThan(100);
+      break;
+    }
+    case "dot": {
+      const steps = all<HTMLElement>(page, "[data-step]");
+      expect(steps.map((s) => s.dataset.step)).toEqual(["dot", "quarter", "half", "logo"]);
+      const root = getComputedStyle(document.documentElement);
+      steps.forEach((s, i) => {
+        const token = s.dataset.duration ?? "";
+        const css = root.getPropertyValue(`--op-${token.replace(".", "-")}`).trim();
+        expect(s.textContent, `${token} reads its token ${css}`).toContain(
+          copyOf(words, "book.dot.ms", { value: parseFloat(css) }),
+        );
+        near(
+          box(one(s, "[class*='rounded-media']")).x,
+          [51.2, 350.7, 649, 948.5][i] ?? 0,
+          1,
+          `tile ${i} left`,
+        );
+        const mark = one<SVGElement>(s, ".ds-logo");
+        near(box(mark).w, 189.4, 0.6, `tile ${i} mark`);
+        expect(fill(one(mark, ".ds-logo__dot"))).toBe(violetDark);
+      });
+      const arc = (i: number) => at(steps, i).querySelector(".ds-logo__ring")?.getAttribute("d");
+      expect(arc(0)).toBeUndefined();
+      expect(arc(1)).toBe(arcPath(0, -90));
+      expect(arc(2)).toBe(arcPath(0, -180));
+      expect(arc(3)).toBe(GEOMETRY.mark.ring.d);
+      expect(all(page, "[data-note]")).toHaveLength(3);
+      break;
+    }
+  }
+}
+/** The marks of the misuse cells that draw the mark alone: their box is the page's .094 of its width. */
+const marksOf = (cells: readonly HTMLElement[]): SVGElement[] =>
+  cells.flatMap((c) =>
+    ["font", "stretch"].includes(c.dataset.misuse ?? "")
+      ? []
+      : [...c.querySelectorAll<SVGElement>(".ds-logo")].slice(-1),
+  );
+
 /**
  * What a v1.6 page must show on the stage (ORV-323 rows 5, 6, 8, 9, 10, 11, 31 and 36): the footer
  * label and the page number on one line each, the part's name at the end of the top row (none on page
@@ -2682,6 +3142,7 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
     const card = page.querySelector<HTMLElement>("[data-glass-card]") as HTMLElement;
     expect(["glass", "solid"]).toContain(card.dataset.glassCard);
   }
+  if (record.part === "logo") expectLogoPage(page, record, words);
 }
 
 /** The pages of the book in the open dialog: fill, one-line furniture, marks, the labels, the part three pages. */
@@ -3183,7 +3644,7 @@ export const PreviewBrandbook: Story = {
  * runs at the Vitest window, because a pixel read inside `atWindow` deadlocks on the screenshot lock.
  */
 /** The Thai pages whose heading marks (ใ ไ ปี ต้) are read from pixels: a read is a screenshot, so a sample. */
-const inkChecked: ReadonlySet<number> = inVitest ? new Set([1, 4, 7, 9, 13]) : new Set();
+const inkChecked: ReadonlySet<number> = inVitest ? new Set([1, 4, 7, 9, 13, 15, 22]) : new Set();
 
 async function playBookPages(words: Messages, from: number, to: number) {
   const dialog = await dialogOf(words.orvCanvas.preview.book);
@@ -3224,6 +3685,7 @@ async function playBookPages(words: Messages, from: number, to: number) {
 
 const OPENING = [1, firstPageOf("brand") - 1] as const;
 const BRAND = [firstPageOf("brand"), firstPageOf("logo") - 1] as const;
+const LOGO = [firstPageOf("logo"), firstPageOf("colour") - 1] as const;
 
 /** The opening of the book: the cover over the glass render and the contents, from the records. */
 export const PreviewBookOpening: Story = {
@@ -3273,6 +3735,30 @@ export const PreviewBookBrandAt360: Story = {
   },
 };
 
+/** The Logo part, pages 14 to 25: the opener, the idea, the forms, the blueprint, the misuses, the history, the live tabs, the dot. */
+export const PreviewBookLogo: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "book", page: LOGO[0] } },
+  play: () => playBookPages(EN, ...LOGO),
+};
+
+/** The Logo part in Thai: every hand break, the page's own samples, no heading mark clipped. */
+export const PreviewBookLogoThai: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: LOGO[0] } },
+  play: () => playBookPages(TH, ...LOGO),
+};
+
+/** The Logo part at 360: every page one scaled image, the document not scrolling sideways. */
+export const PreviewBookLogoAt360: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "book", page: LOGO[0] } },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.preview.book);
+    await expectPagesHoldAt360(dialog, LOGO[0], LOGO[1] - LOGO[0] + 1);
+  },
+};
+
 /** A page of the open book by number: Home, then one arrow at a time, each waited for by the count. */
 async function goToBookPage(dialog: HTMLElement, n: number): Promise<HTMLElement> {
   await userEvent.keyboard("{Home}");
@@ -3307,6 +3793,7 @@ export const PreviewBookDark: Story = {
     for (const [n, token, mode] of [
       [1, "surface-sunken", "dark"],
       [firstPageOf("brand") + 10, "brand-signature", "light"],
+      [firstPageOf("colour") - 1, "brand-signature", "light"],
     ] as const) {
       const page = await goToBookPage(dialog, n);
       expect(getComputedStyle(page).backgroundColor, `page ${n} ground`).toBe(ground(token, mode));
@@ -3314,7 +3801,7 @@ export const PreviewBookDark: Story = {
   },
 };
 
-/** The glass renders missing: pages 1, 3, 4, 7 and 9 keep their ground and text and draw no image. */
+/** The glass renders missing: pages 1, 3, 4, 7, 9 and 14 keep their ground and text and draw no image. */
 export const MissingGlass: Story = {
   globals: { locale: "en" },
   args: {
