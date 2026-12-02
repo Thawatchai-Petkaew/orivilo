@@ -2258,30 +2258,69 @@ function expectQuadsRead(scope: Element) {
   }
 }
 
-/** The brandbook chapter: four parts of one size, each showing its first page; the whole book pages through. */
+/**
+ * The interim book after slice S1 (ORV-323 row 3): the node names carry these page counts and each
+ * node opens the preview at these pages. Typed here as the row states them; S2 and S3 change them.
+ */
+const BOOK_NODES = [
+  { id: "bb-cover", count: 31, opens: 1 },
+  { id: "bb-logo", count: 12, opens: 14 },
+  { id: "bb-colour", count: 3, opens: 26 },
+  { id: "bb-use", count: 3, opens: 29 },
+] as const;
+
+/**
+ * The brandbook chapter: four parts of one size, each showing its first page, each node named with
+ * its page count and opening the preview at its first page. The whole book pages through in
+ * `PreviewBrandbook`, which pages the same 31 pages with the same checks.
+ */
+async function playBrandbookChapter(root: HTMLElement, words: Messages) {
+  await ready(root);
+  await waitFor(() => expectChapterInView(root, "brandbook", words));
+  await expectDockAgrees(root, "brandbook", words);
+  const parts = BOOK_NODES.map((node) => nodeEl(root, node.id));
+  const sizes = new Set(parts.map((p) => `${p.offsetWidth}x${p.offsetHeight}`));
+  expect(sizes.size, "one size").toBe(1);
+  const first = [1, firstPageOf("logo"), firstPageOf("colour"), firstPageOf("use")];
+  parts.forEach((part, i) => {
+    expect(
+      part.querySelector(`[data-book-page="${at(first, i)}"]`),
+      `first page of part ${i}`,
+    ).not.toBeNull();
+  });
+  // Each node's name carries its page count, and each opens the preview at its first page.
+  for (const node of BOOK_NODES) {
+    const title = copyOf(
+      words,
+      at(
+        NODES.filter((n) => n.id === node.id),
+        0,
+      ).title,
+    );
+    expect(nodeEl(root, node.id).getAttribute("aria-label"), `${node.id} name`).toBe(
+      words.graph.nodeOpenLabel.replace("{title}", title).replace("{count}", String(node.count)),
+    );
+    expect(first, `${node.id} first page`).toContain(node.opens);
+  }
+  await waitFor(() => expectEdgesOnPorts(nodeEl(root, "bb-use"), "the bb-use face", 8));
+  for (const node of BOOK_NODES) {
+    const dialog = await openNode(root, node.id, words.orvCanvas.preview.book);
+    expect(countOf(dialog), `${node.id} opens at its first page`).toBe(`${node.opens} / 31`);
+    await closeToOpener(root, node.id);
+  }
+}
+
 export const BrandbookChapter: Story = {
   globals: { locale: "en" },
   args: { chapter: "brandbook" },
-  play: async ({ canvasElement }) => {
-    const root = canvasElement;
-    await ready(root);
-    await waitFor(() => expectChapterInView(root, "brandbook", EN));
-    await expectDockAgrees(root, "brandbook", EN);
-    const parts = ["bb-cover", "bb-logo", "bb-colour", "bb-use"].map((id) => nodeEl(root, id));
-    const sizes = new Set(parts.map((p) => `${p.offsetWidth}x${p.offsetHeight}`));
-    expect(sizes.size, "one size").toBe(1);
-    const first = [1, firstPageOf("logo"), firstPageOf("colour"), firstPageOf("use")];
-    parts.forEach((part, i) => {
-      expect(
-        part.querySelector(`[data-book-page="${at(first, i)}"]`),
-        `first page of part ${i}`,
-      ).not.toBeNull();
-    });
-    await waitFor(() => expectEdgesOnPorts(nodeEl(root, "bb-use"), "the bb-use face", 8));
-    const dialog = await openNode(root, "bb-cover", EN.orvCanvas.preview.book);
-    await pageBook(dialog);
-    await closeToOpener(root, "bb-cover");
-  },
+  play: ({ canvasElement }) => playBrandbookChapter(canvasElement, EN),
+};
+
+/** The brandbook chapter in Thai (ORV-323 row 3): the same checks under the Thai catalog. */
+export const BrandbookChapterThai: Story = {
+  globals: { locale: "th" },
+  args: { chapter: "brandbook" },
+  play: ({ canvasElement }) => playBrandbookChapter(canvasElement, TH),
 };
 
 const ALL_SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
