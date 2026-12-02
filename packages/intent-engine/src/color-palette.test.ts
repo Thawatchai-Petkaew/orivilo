@@ -9,9 +9,11 @@ import { COLOR_PALETTE_INPUTS, STAND_IN_LINEUP } from "./color-fixtures";
 import { COLOR_KNOWLEDGE_IDS } from "./color-knowledge";
 import {
   COLOR_SWATCHES,
+  FEEDBACK_FAMILIES,
   PALETTE_PAIRS,
   PALETTE_ROLES,
   buildColorPalette,
+  surfaceCanvasOf,
   type ColorPaletteInput,
   type Swatches,
 } from "./color-palette";
@@ -628,6 +630,38 @@ describe("buildColorPalette", () => {
       expect(canvas.light, `palette ${index}`).toBe(index % 2 === 1 ? "#FFFFFF" : neutral.light);
       expect(canvas.dark, `palette ${index}`).toBe(neutral.dark);
     }
+  });
+
+  // ORV-321: the two exports the owner's colour checks read (`own-colour-checks-1`).
+  it("the canvas helper gives every palette's surface.canvas", () => {
+    for (const [index, input] of COLOR_PALETTE_INPUTS.entries()) {
+      const result = buildColorPalette(input);
+      const neutral = need(COLOR_DECISIONS.neutral[Math.floor(index / 2) % 3]);
+      const canvas = need(COLOR_DECISIONS.canvas[index % 2]);
+      const role = need(result.roles["surface.canvas"]);
+      expect(surfaceCanvasOf(neutral, canvas), `palette ${index}`).toEqual({
+        light: role.light,
+        dark: role.dark,
+      });
+    }
+    // Each of the six pairs of decisions, from the curated sets: the neutral's own values, with the
+    // bright canvas's light value in place of the neutral's light one.
+    for (const neutral of COLOR_DECISIONS.neutral) {
+      const set = COLOR_SWATCHES.neutral[neutral]["surface.canvas"];
+      expect(surfaceCanvasOf(neutral, "soft")).toEqual({ light: set.light, dark: set.dark });
+      expect(surfaceCanvasOf(neutral, "bright")).toEqual({ light: "#FFFFFF", dark: set.dark });
+    }
+  });
+
+  it("the canvas helper reads the swatches it is given", () => {
+    const swatches = withSwatch("neutral", "near", "surface.canvas", "dark", "#010203");
+    expect(surfaceCanvasOf("near", "soft", swatches).dark).toBe("#010203");
+    expect(surfaceCanvasOf("near", "soft").dark).toBe("#16151D");
+  });
+
+  it("FEEDBACK_FAMILIES are the families E5 names, frozen, in E5's order", () => {
+    expect([...FEEDBACK_FAMILIES]).toEqual(["red", "orange", "yellow", "green", "blue"]);
+    expect(Object.isFrozen(FEEDBACK_FAMILIES)).toBe(true);
   });
 
   it("PALETTE_PAIRS are the contract pairs whose two sides are palette roles", () => {

@@ -10,7 +10,13 @@ import {
 } from "./color-rules";
 import { contrastRatio } from "./measures/page";
 import { fingerprintOf } from "./resolver";
-import { COLOR_DECISIONS, deepFreeze, type ColorDecisionKey, type RuleSetIssue } from "./rules";
+import {
+  COLOR_DECISIONS,
+  deepFreeze,
+  type ColorDecisionKey,
+  type ColorDecisionValue,
+  type RuleSetIssue,
+} from "./rules";
 
 /**
  * The color node's palette (ORV-125, slice B of ORV-20, ADR 0017 and ADR 0021). Rule-based, not
@@ -337,6 +343,23 @@ const isActionRole = (path: string) => path.startsWith("action.") || path === "f
 
 type Decisions = ColorDecisionResult["evaluation"]["decisions"];
 
+/**
+ * The curated `surface.canvas` of a neutral and a canvas decision (`swatch-sets-1`): the neutral
+ * set's, with the bright canvas's light value in place of the neutral's light one. The one home of
+ * that rule: `rolesOf` and the owner's colour checks both read it.
+ */
+export function surfaceCanvasOf(
+  neutral: ColorDecisionValue<"neutral">,
+  canvas: ColorDecisionValue<"canvas">,
+  swatches: Swatches = COLOR_SWATCHES,
+): SwatchValue {
+  const { light, dark } = swatches.neutral[neutral]["surface.canvas"];
+  return {
+    light: canvas === "bright" ? swatches.canvas.bright["surface.canvas"].light : light,
+    dark,
+  };
+}
+
 /** `swatch-sets-1`: a role is present only when every decision it reads has been made. */
 function rolesOf(decisions: Decisions, swatches: Swatches): Record<string, PaletteRole> {
   const signature = decisions.signature;
@@ -346,11 +369,11 @@ function rolesOf(decisions: Decisions, swatches: Swatches): Record<string, Palet
     signature !== undefined && oneOf(COLOR_DECISIONS.signature, signature.value)
       ? swatches.signature[signature.value]
       : undefined;
-  const neutralSet =
+  const neutralValue =
     neutral !== undefined && oneOf(COLOR_DECISIONS.neutral, neutral.value)
-      ? swatches.neutral[neutral.value]
+      ? neutral.value
       : undefined;
-  const brightCanvas = canvas?.value === "bright" ? swatches.canvas.bright["surface.canvas"] : null;
+  const neutralSet = neutralValue === undefined ? undefined : swatches.neutral[neutralValue];
 
   const roles: Record<string, PaletteRole> = {};
   for (const path of PALETTE_ROLES) {
@@ -368,8 +391,12 @@ function rolesOf(decisions: Decisions, swatches: Swatches): Record<string, Palet
       ({ light, dark } = value);
       keys = ["neutral"];
       if (path === "surface.canvas") {
-        if (canvas === undefined) continue;
-        if (brightCanvas !== null) light = brightCanvas.light;
+        if (canvas === undefined || neutralValue === undefined) continue;
+        ({ light, dark } = surfaceCanvasOf(
+          neutralValue,
+          canvas.value === "bright" ? "bright" : "soft",
+          swatches,
+        ));
         keys = ["canvas", "neutral"];
       }
     }
@@ -450,7 +477,14 @@ function pairCheck(
   };
 }
 
-const E5_FAMILIES: readonly HueFamily[] = ["red", "orange", "yellow", "green", "blue"];
+/** E5's families (`palette-checks-1`): the signature never sits in one; the owner's colour is checked against them. */
+export const FEEDBACK_FAMILIES: readonly HueFamily[] = deepFreeze([
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "blue",
+]);
 
 function checksOf(input: ColorInput, swatches: Swatches, core: Core): PaletteCheck[] {
   const { decided, roles } = core;
@@ -528,7 +562,7 @@ function checksOf(input: ColorInput, swatches: Swatches, core: Core): PaletteChe
     for (const mode of MODES) {
       const hex = signatureRole[mode];
       const found = classifyHex(hex);
-      if (E5_FAMILIES.includes(found)) e5Failures.push({ mode, hex, family: found });
+      if (FEEDBACK_FAMILIES.includes(found)) e5Failures.push({ mode, hex, family: found });
     }
   }
   const e5: PaletteCheck =
