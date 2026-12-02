@@ -1269,4 +1269,24 @@ describe("disabledLookFindings (uil-disabled-1)", () => {
   it("skips the fill check when the control draws no fill of its own", () => {
     expect(disabledLookFindings({ ink: label, disabledInk: label, ground: sunken })).toEqual([]);
   });
+
+  it("names a disabled label drawn in the enabled control's ink (F2, mutation I)", () => {
+    // text.disabled set to the enabled secondary ink: ink and disabledInk agree, so only restInk shows it.
+    const secondary: Rgba = [91, 90, 102, 1];
+    expect(
+      disabledLookFindings({ ...good, ink: secondary, disabledInk: secondary, restInk: secondary }),
+    ).toEqual(["the label rgb(91, 90, 102) is the enabled control's ink, not a quieter one"]);
+  });
+
+  it("passes a disabled label that differs from the enabled control's ink", () => {
+    const secondary: Rgba = [91, 90, 102, 1];
+    expect(disabledLookFindings({ ...good, restInk: secondary })).toEqual([]);
+  });
+
+  it("skips the enabled ink check when no enabled ink is given", () => {
+    const secondary: Rgba = [91, 90, 102, 1];
+    expect(
+      disabledLookFindings({ ink: secondary, disabledInk: secondary, ground: sunken }),
+    ).toEqual([]);
+  });
 });

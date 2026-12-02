@@ -2133,14 +2133,16 @@ export interface DisabledLook {
   /** The colour the disabled label, glyph, dot or thumb is drawn in, and the one `text.disabled` resolves to. */
   ink: Rgba;
   disabledInk: Rgba;
+  /** The ink of the enabled twin, read from the same property; the disabled ink must differ from it. */
+  restInk?: Rgba;
   /** What the ink sits on: the control's own fill, or the page or track behind it. */
   ground: Rgba;
 }
 
 /**
  * `uil-disabled-1` (ORV-322 design R1-A.4), as a list of what is wrong: a disabled control keeps its
- * rest fill (never a louder step), draws its label in `text.disabled`, and that label holds 3.0 on its
- * ground. An empty list is the look. Pure, so the judgement is tested in node.
+ * rest fill (never a louder step), draws its label in `text.disabled`, never in the enabled control's
+ * ink (when `restInk` is given), and that label holds 3.0 on its ground. An empty list is the look. Pure, so the judgement is tested in node.
  */
 export function disabledLookFindings(look: DisabledLook): string[] {
   const found: string[] = [];
@@ -2152,6 +2154,8 @@ export function disabledLookFindings(look: DisabledLook): string[] {
     found.push(
       `the label ${rgbText(look.ink)} is not the disabled label ${rgbText(look.disabledInk)}`,
     );
+  if (look.restInk && colorsMatch(look.ink, look.restInk))
+    found.push(`the label ${rgbText(look.ink)} is the enabled control's ink, not a quieter one`);
   if (look.ground[3] < 1) {
     found.push("the ground is not opaque");
   } else {
@@ -2166,8 +2170,8 @@ export function disabledLookFindings(look: DisabledLook): string[] {
  * enabled control whose fill the disabled one keeps (an element, or a token name when the rest form
  * has no fill of its own, such as an off switch's hairline track). `ink` is the element drawn in the
  * disabled label colour (default the control) and `inkProperty` the property that carries it. The
- * ground the label sits on is `ground` (an element) or the control's own fill. `restInk` adds the
- * check that the disabled ink is not the enabled control's.
+ * ground the label sits on is `ground` (an element) or the control's own fill. `restInk` is the
+ * enabled twin's ink element, read from the same property as `ink`: the disabled ink must not match it.
  */
 export function expectDisabledQuieter(
   cell: Element,
@@ -2177,7 +2181,7 @@ export function expectDisabledQuieter(
     ink?: Element;
     inkProperty?: "color" | "backgroundColor";
     ground?: Element;
-    /** The enabled control's ink: the disabled one must not read in the same colour (finding F2). */
+    /** The enabled twin's ink element: the disabled one must not read in the same colour (finding F2). */
     restInk?: Element;
   } = {},
 ) {
@@ -2191,10 +2195,14 @@ export function expectDisabledQuieter(
             ? resolvedColor(cell, options.rest)
             : getComputedStyle(options.rest).backgroundColor,
         );
+  const inkProperty = options.inkProperty ?? "color";
   const groundStyle = options.ground ? getComputedStyle(options.ground) : own;
   const findings = disabledLookFindings({
     ...(restFill ? { fill, restFill } : {}),
-    ink: parseCssColor(getComputedStyle(options.ink ?? disabled)[options.inkProperty ?? "color"]),
+    ink: parseCssColor(getComputedStyle(options.ink ?? disabled)[inkProperty]),
+    ...(options.restInk
+      ? { restInk: parseCssColor(getComputedStyle(options.restInk)[inkProperty]) }
+      : {}),
     disabledInk: parseCssColor(resolvedColor(cell, "--ds-text-disabled")),
     ground: parseCssColor(groundStyle.backgroundColor),
   });
