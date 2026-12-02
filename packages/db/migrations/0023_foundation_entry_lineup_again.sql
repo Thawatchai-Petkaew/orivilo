@@ -1,0 +1,2 @@
+ALTER TABLE "business_foundation_entry" DROP CONSTRAINT "business_foundation_entry_one_per_kind";--> statement-breakpoint
+CREATE UNIQUE INDEX "business_foundation_entry_one_per_kind" ON "business_foundation_entry" USING btree ("project_id","node","kind") WHERE "business_foundation_entry"."kind" <> 'lineup';

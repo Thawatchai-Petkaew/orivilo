@@ -27,6 +27,7 @@ import {
   fromModelNote,
   intakeLabel,
   nodeTitle,
+  phraseParts,
   questionText,
   readReasonLine,
   scriptsWord,
@@ -356,7 +357,7 @@ const PALETTE_KEYS = [
 /**
  * The keys ORV-321 (slice 3 of ORV-314) adds under `business.color`: the Copy table rows of the
  * parent spec for the owner's colour, the Thai culture caution and the both-crowded next step. The
- * image keys (slice 4) and the `lineupChange.*` keys (the change editor, a later task) are not here.
+ * image keys (slice 4) and the `lineupChange.*` keys (below) are not here.
  */
 const OWN_KEYS = [
   "own.give",
@@ -379,6 +380,11 @@ const OWN_KEYS = [
   "bothCrowdedNext",
 ].map((key) => `business.color.${key}`);
 
+/** The three keys of the change editor (`lineup-change-1`, ORV-321 PR B): its opener, its note and its save. */
+const LINEUP_CHANGE_KEYS = ["lineupChange.open", "lineupChange.note", "lineupChange.save"].map(
+  (key) => `business.color.${key}`,
+);
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -386,7 +392,13 @@ describe("business catalog", () => {
     it(`${locale}: holds the keys of the spec's Strings section and no other`, () => {
       const keys = leafKeys({ business: m.business });
       expect([...keys].sort()).toEqual(
-        [...SPEC_KEYS, ...GUIDEBOOK_KEYS, ...PALETTE_KEYS, ...OWN_KEYS].sort(),
+        [
+          ...SPEC_KEYS,
+          ...GUIDEBOOK_KEYS,
+          ...PALETTE_KEYS,
+          ...OWN_KEYS,
+          ...LINEUP_CHANGE_KEYS,
+        ].sort(),
       );
     });
 
@@ -1341,4 +1353,57 @@ describe("the owner's colour on the board, strings", () => {
       expect(own.check.page).toContain("{ratio}");
     });
   }
+});
+
+/**
+ * Changing the competitors' colours (ORV-321 PR B, `lineup-change-1`; parent spec "Copy"): the
+ * table's three `lineupChange.*` rows, word for word in both languages, free of a middot and an em
+ * dash. The Thai note is a paragraph that goes through `Phrases` (design row A20), so its parts are
+ * held too: with the space after the word for "again" it is three parts, each standing alone, with
+ * no count and no lead word of four Thai characters or fewer (W10).
+ */
+describe("changing the competitors' colours, strings", () => {
+  const spec = readFileSync(
+    path.join(import.meta.dirname, "../../../../docs/specs/ORV-314/spec.md"),
+    "utf8",
+  );
+  const table = spec.slice(spec.indexOf("\n## Copy"), spec.indexOf("\n## Rules and bounds"));
+  const rows = table
+    .split("\n")
+    .filter((line) => line.startsWith("| `lineupChange."))
+    .map((line) => line.slice(2, -2).split(" | "))
+    .filter((cells) => cells.length === 3)
+    .map(([key, th, en]) => ({
+      key: `business.color.${(key ?? "").replaceAll("`", "")}`,
+      th: th ?? "",
+      en: en ?? "",
+    }));
+
+  it("reads the three lineupChange rows of the parent's Copy table", () => {
+    expect(rows.map((row) => row.key).sort()).toEqual([...LINEUP_CHANGE_KEYS].sort());
+  });
+
+  for (const locale of LOCALES) {
+    const m = messagesFor(locale);
+
+    it(`${locale}: each line is the table's, word for word`, () => {
+      for (const row of rows) expect(at(m, row.key), row.key).toBe(row[locale]);
+    });
+
+    it(`${locale}: no line has a middot or an em dash`, () => {
+      const banned = new RegExp(`[${String.fromCharCode(0xb7, 0x2014)}]`);
+      for (const row of rows) expect(String(at(m, row.key)), row.key).not.toMatch(banned);
+    });
+  }
+
+  it("th: the note breaks into three parts and joins back to the string (W10)", () => {
+    const note = messagesFor("th").business.color.lineupChange.note;
+    const parts = phraseParts(note);
+    expect(parts).toEqual([
+      "กฎสีจะคำนวณใหม่",
+      "จากแบรนด์ที่คุณบันทึกตรงนี้",
+      "และจะไม่ใช้รายการเดิมอีก",
+    ]);
+    expect(parts.join(" ")).toBe(note);
+  });
 });

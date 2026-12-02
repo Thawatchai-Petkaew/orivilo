@@ -608,13 +608,73 @@ describe("expression replay", () => {
     expect(colour).toMatchObject({
       id: "color",
       lineup,
-      controls: ["giveOwn"],
+      // A stored lineup can be changed (`lineup-change-1`), and the owner's colour can be given.
+      controls: ["change", "giveOwn"],
       needsPersonality: false,
       decisions: { neutral: expect.anything(), canvas: expect.anything() },
     });
     expect(state.writes).toEqual([]);
     expect(state.limitsConsumed).toBe(0);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  // ORV-321 row 45 (ADR 0023): the lineup was saved three times; every read builds the view from the
+  // newest and nothing else, and reading writes nothing, counts no limit and calls no model.
+  it("a changed lineup loaded twice gives the same view", async () => {
+    const seven = [
+      { name: "stand-in-a", hex: "#5B3FD9" },
+      { name: "stand-in-b", hex: "#6E4AE8" },
+      { name: "stand-in-c", hex: "#7B5CF0" },
+      { name: "stand-in-d", hex: "#111111" },
+      { name: "stand-in-e", hex: "#0A0A0A" },
+      { name: "stand-in-f", hex: "#D2691E" },
+      { name: "stand-in-g", hex: "#C8743F" },
+    ];
+    const five = seven.filter((row) => row.name !== "stand-in-b" && row.name !== "stand-in-c");
+    const six = [...five, { name: "lime-a", hex: "#84CC16" }];
+    const saved = (id: string, lineup: unknown, createdAt: string) => ({
+      id,
+      node: "competitive-frame",
+      kind: "lineup",
+      payload: { lineup },
+      createdAt,
+    });
+    state.choice = agreed;
+    // The rows in no order: the third save is neither first nor last in the list.
+    state.foundation = [
+      saved("e-l2", five, "2026-11-18T06:00:00.000Z"),
+      personality,
+      saved("e-l3", six, "2026-11-18T07:00:00.000Z"),
+      saved("e-l1", seven, "2026-11-18T05:30:00.000Z"),
+    ];
+    const rowsBefore = JSON.stringify(state.foundation);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-19T03:00:00Z"));
+    const first = await loadProject(PROJECT);
+    vi.setSystemTime(new Date("2026-11-20T03:00:00Z"));
+    const second = await loadProject(PROJECT);
+    if (first.access !== "ready" || second.access !== "ready") throw new Error("not ready");
+    expect(second).toEqual(first);
+    const colour = first.view.foundation.find((node) => node.id === "color");
+    // The view, its audit and its controls come from the six entries of the third save alone.
+    expect(colour).toMatchObject({
+      id: "color",
+      lineup: six,
+      lineupThin: null,
+      controls: ["change", "giveOwn"],
+    });
+    const text = JSON.stringify(colour);
+    for (const gone of ["stand-in-b", "stand-in-c", "#6E4AE8", "#7B5CF0"]) {
+      expect(text, gone).not.toContain(gone);
+    }
+    // Violet and lime each hold one entry of the six, so only ink and orange are crowded.
+    if (colour?.id !== "color") throw new Error("the node color");
+    expect(colour.crowded).toEqual(["ink", "orange"]);
+    expect(state.writes).toEqual([]);
+    expect(state.limitsConsumed).toBe(0);
+    expect(state.beside).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(JSON.stringify(state.foundation)).toBe(rowsBefore);
   });
 
   // ORV-298 PR 2, T30, row 25.

@@ -36,6 +36,7 @@ import {
   OWN_INKS,
   OWN_NOT_RUN,
   ownColourOf,
+  sameLineup,
   TYPOGRAPHY_FAMILIES,
   typographyOf,
   type ColorAxes,
@@ -44,6 +45,9 @@ import {
   type OwnCheck,
 } from "./expression";
 import expressionSource from "./expression.ts?raw";
+import { storedIntakeSchema } from "./intake";
+import type { StoredChoice } from "./positioning";
+import { toBusinessView, type SavedBusiness } from "./view";
 import foundationSource from "./foundation.ts?raw";
 import marksSource from "./foundation-marks.ts?raw";
 import {
@@ -1433,6 +1437,301 @@ describe("the owner's colour field", () => {
   it("throws on a project id that is no UUID: a bug of the caller, not a problem of the person", () => {
     expect(() => checkOwnHex("#7A22C7", "not-a-uuid")).toThrow();
     expect(() => checkOwnHex("not a colour", "not-a-uuid")).toThrow();
+  });
+});
+
+// ORV-321 (ADR 0023, tech notes sections 4.2, 6 and 10): a lineup saved again. The service hands the
+// engine the newest lineup row only, so these tests give it the rows a read can return: the seven,
+// then the five at a later time. `newestByNode` picks the later one, as the service's read would.
+describe("a lineup saved again", () => {
+  const LATER = "2026-12-02T05:00:00.000Z";
+  const lineupAt = (id: string, lineup: Lineup, createdAt: string) =>
+    storedEntrySchema.parse({
+      id,
+      node: "competitive-frame",
+      kind: "lineup",
+      payload: { lineup },
+      createdAt,
+    });
+  const ownEntry = (hex: string) =>
+    storedEntrySchema.parse({
+      id: "o1",
+      node: "color",
+      kind: "own",
+      payload: { hex },
+      createdAt: at,
+    });
+  const FIVE: Lineup = STAND_IN_LINEUP.filter(
+    (row) => row.name !== "stand-in-b" && row.name !== "stand-in-c",
+  );
+  const NEWEST = "intake-b";
+  const agreed: StoredChoice = {
+    id: "c",
+    intakeId: NEWEST,
+    createdAt: at,
+    kind: "written",
+    statement: "x",
+    draftId: null,
+    option: null,
+  };
+  const viewOf = (entries: StoredEntry[], choice: StoredChoice | null = agreed): SavedBusiness => ({
+    project: { id: "p1", name: "p", createdAt: at },
+    intake: storedIntakeSchema.parse({ version: "intake-1", idea: "i", value: "v" }),
+    positioning: { intakeId: NEWEST, choice },
+    foundation: entries,
+  });
+  const colorNodeOf = (saved: SavedBusiness) => {
+    const node = toBusinessView(saved).foundation.find((n) => n.id === "color");
+    if (node?.id !== "color") throw new Error("the node color");
+    return node;
+  };
+  const ROW_20 = () => personality({ expressive: 75, warm: 50, premium: 75 });
+  const factsOf = (axes: Record<string, number>) => ({
+    personality: axes,
+    industry: null,
+    audiences: [],
+    avoid: [],
+  });
+
+  describe("sameLineup", () => {
+    const stored = STAND_IN_LINEUP;
+    it("is true for the same entries in the same order, by value", () => {
+      expect(sameLineup(structuredClone(stored), stored)).toBe(true);
+      expect(sameLineup([{ name: "a", hex: "#5B3FD9" }], [{ name: "a", hex: "#5B3FD9" }])).toBe(
+        true,
+      );
+    });
+
+    it("is false for another order", () => {
+      expect(sameLineup([...stored].reverse(), stored)).toBe(false);
+      const swapped = [...stored];
+      [swapped[0], swapped[1]] = [stored[1] as LineupRow, stored[0] as LineupRow];
+      expect(sameLineup(swapped, stored)).toBe(false);
+    });
+
+    it("is false for one entry fewer, and for one entry more", () => {
+      expect(sameLineup(stored.slice(0, -1), stored)).toBe(false);
+      expect(sameLineup([...stored, { name: "more", hex: "#123456" }], stored)).toBe(false);
+    });
+
+    it("is false for a name that differs only in case: the change is a change", () => {
+      const next = stored.map((row, i) =>
+        i === 2 ? { ...row, name: row.name.toUpperCase() } : row,
+      );
+      expect(next[2]?.name).not.toBe(stored[2]?.name);
+      expect(sameLineup(next, stored)).toBe(false);
+    });
+
+    it("is false for one colour that differs, with every name equal", () => {
+      const next = stored.map((row, i) => (i === 4 ? { ...row, hex: "#0B0B0B" } : row));
+      expect(sameLineup(next, stored)).toBe(false);
+    });
+
+    it("is false with no stored lineup", () => {
+      expect(sameLineup(stored, null)).toBe(false);
+      expect(sameLineup([], null)).toBe(false);
+    });
+  });
+
+  // Row 40, W9: the seven, then the five at a later `createdAt`.
+  it("a changed lineup is the one the rules read", () => {
+    const entries = [
+      ROW_20(),
+      lineupAt("l-old", STAND_IN_LINEUP, at),
+      ownEntry("#7A22C7"),
+      lineupAt("l-new", FIVE, LATER),
+    ];
+    const node = colorNodeOf(viewOf(entries));
+    const alone = colorFor([ROW_20(), lineupAt("l-new", FIVE, LATER), ownEntry("#7A22C7")]);
+    // The view's lineup and crowded families come from the five.
+    expect(node.lineup).toEqual(FIVE);
+    expect(node.crowded).toEqual(["ink", "orange"]);
+    expect(node.lineupThin).toBeNull();
+    // The outcome equals the one built from the five alone, and from nothing of the seven.
+    const outcome = colorFor(entries);
+    expect(outcome).toEqual(alone);
+    const palette = buildColorPalette({
+      facts: factsOf({ playful: 50, structured: 50, expressive: 75, warm: 50, premium: 75 }),
+      lineup: FIVE,
+    });
+    expect(outcome.fingerprint).toBe(palette.fingerprint);
+    expect(outcome.roles).toEqual(palette.roles);
+    expect(outcome.checks).toEqual(palette.checks);
+    expect(outcome.audit?.crowded).toEqual(["ink", "orange"]);
+    // The own colour is unchanged, and its crowd check now passes with one entry in violet.
+    expect(outcome.own?.hex).toBe("#7A22C7");
+    expect(outcome.own?.checks.find((check) => check.id === "crowd")).toEqual({
+      id: "crowd",
+      result: "pass",
+      family: "violet",
+      entries: 1,
+    });
+    // No name or hex of the two entries the change dropped is anywhere in the node.
+    const text = JSON.stringify(node);
+    for (const gone of ["stand-in-b", "stand-in-c", "#6E4AE8", "#7B5CF0"]) {
+      expect(text, gone).not.toContain(gone);
+    }
+    // Before the change the seven stand: the same project reads violet as crowded.
+    const before = colorNodeOf(
+      viewOf([ROW_20(), lineupAt("l-old", STAND_IN_LINEUP, at), ownEntry("#7A22C7")]),
+    );
+    expect(before.crowded).toEqual(["ink", "orange", "violet"]);
+  });
+
+  // Row 41, W9: the seven, then the nine with two lime values added last.
+  it("the signature follows a changed lineup", () => {
+    const NINE: Lineup = [
+      ...STAND_IN_LINEUP,
+      { name: "lime-a", hex: "#84CC16" },
+      { name: "lime-b", hex: "#A3E635" },
+    ];
+    const before = colorNodeOf(viewOf([personality(4), lineupAt("l-old", STAND_IN_LINEUP, at)]));
+    expect(before.decisions?.signature).toMatchObject({ value: "lime", because: "signature" });
+    const entries = [
+      personality(4),
+      lineupAt("l-old", STAND_IN_LINEUP, at),
+      lineupAt("l-new", NINE, LATER),
+    ];
+    const node = colorNodeOf(viewOf(entries));
+    const palette = buildColorPalette({
+      facts: factsOf({ playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 }),
+      lineup: NINE,
+    });
+    expect(node.lineup).toEqual(NINE);
+    expect(node.crowded).toEqual(["ink", "lime", "orange", "violet"]);
+    expect(node.decisions?.signature).toEqual({
+      value: "cyan",
+      rule: "color.signature.cyan-warm-fallback",
+      because: "fallback",
+      preferred: "lime",
+    });
+    const outcome = colorFor(entries);
+    expect(outcome.fingerprint).toBe(palette.fingerprint);
+    expect(outcome.roles).toEqual(palette.roles);
+    expect(outcome.checks).toEqual(palette.checks);
+    expect(outcome.checks.find((check) => check.id === "E1")?.result).toBe("pass");
+  });
+
+  // Row 45's engine half: the later row wins whatever the order the rows arrive in.
+  it("reads the newest of two lineup rows, in either order of arrival", () => {
+    const old = lineupAt("l-old", STAND_IN_LINEUP, at);
+    const fresh = lineupAt("l-new", FIVE, LATER);
+    for (const entries of [
+      [old, fresh],
+      [fresh, old],
+    ]) {
+      expect(colorNodeOf(viewOf([personality(4), ...entries])).lineup).toEqual(FIVE);
+    }
+  });
+
+  // Row 38 (engine half), F11: the controls read the entries' rule and the stored lineup only,
+  // never the rules' result. The three fixtures built as row 15's is patch the palette's result.
+  describe("the lineup can be changed wherever one is stored", () => {
+    const real = async () =>
+      (await vi.importActual<typeof import("../color-palette")>("../color-palette"))
+        .buildColorPalette;
+    const withPalette = async <T>(
+      patch: (result: ColorPaletteResult) => ColorPaletteResult,
+      run: () => T,
+    ): Promise<T> => {
+      const actual = await real();
+      vi.mocked(buildColorPalette).mockImplementation((input) => patch(actual(input)));
+      try {
+        return run();
+      } finally {
+        vi.mocked(buildColorPalette).mockImplementation(actual);
+      }
+    };
+    const controlsOf = (saved: SavedBusiness) => colorNodeOf(saved).controls;
+    const holdsChange = (controls: readonly string[]) => [
+      controls.includes("change"),
+      controls.includes("give"),
+    ];
+
+    it("holds change and not give for a decided, a thin, a both-crowded, a skipped, and a waiting view", () => {
+      for (const [label, saved] of [
+        ["decided", viewOf([personality(4), lineupAt("l", STAND_IN_LINEUP, at)])],
+        ["thin lineup", viewOf([personality(4), lineupAt("l", STAND_IN_LINEUP.slice(0, 2), at)])],
+        ["both crowded", viewOf([personality(4), lineupAt("l", EVERY_CANDIDATE_CROWDED, at)])],
+        ["personality skipped", viewOf([skippedPersonality(), lineupAt("l", STAND_IN_LINEUP, at)])],
+        ["positioning not agreed", viewOf([lineupAt("l", STAND_IN_LINEUP, at)], null)],
+        [
+          "a decided view with an own colour",
+          viewOf([personality(4), lineupAt("l", STAND_IN_LINEUP, at), ownEntry("#7A22C7")]),
+        ],
+      ] as const) {
+        expect(holdsChange(controlsOf(saved)), label).toEqual([true, false]);
+      }
+    });
+
+    it("holds change and not give in the three views built from a patched rule result", async () => {
+      const saved = viewOf([personality(4), lineupAt("l", STAND_IN_LINEUP, at)]);
+      const results: Array<
+        [
+          string,
+          (r: ColorPaletteResult) => ColorPaletteResult,
+          (n: ReturnType<typeof colorNodeOf>) => void,
+        ]
+      > = [
+        [
+          "gated",
+          (r) => ({ ...r, failedChecks: ["E7"], roles: {} }),
+          (n) => expect(n.gated).toBe(true),
+        ],
+        [
+          "partly, the canvas decision open",
+          (r) => ({
+            ...r,
+            evaluation: {
+              ...r.evaluation,
+              decisions: Object.fromEntries(
+                Object.entries(r.evaluation.decisions).filter(([key]) => key !== "canvas"),
+              ),
+            },
+          }),
+          (n) => expect(n.state).toBe("partly"),
+        ],
+        [
+          "not decided",
+          (r) => ({ ...r, status: "conflicted", failedChecks: [] }),
+          (n) => expect(n.notDecided).toBe(true),
+        ],
+      ];
+      for (const [label, patch, proves] of results) {
+        const node = await withPalette(patch, () => colorNodeOf(saved));
+        proves(node);
+        expect(holdsChange(node.controls), label).toEqual([true, false]);
+        // The give and change control is the one of the unpatched view of the same entries: the
+        // rules' result decides none (`giveOwn` alone reads the decisions made, by its own rule).
+        const lineupControl = (controls: readonly string[]) =>
+          controls.filter((control) => control !== "giveOwn");
+        expect(lineupControl(node.controls), label).toEqual(lineupControl(controlsOf(saved)));
+      }
+    });
+
+    it("holds give and not change with no lineup stored", () => {
+      for (const [label, saved] of [
+        ["no lineup, personality given", viewOf([personality(4)])],
+        ["no lineup, personality skipped", viewOf([skippedPersonality()])],
+        ["no entry", viewOf([])],
+        ["positioning open", viewOf([], null)],
+      ] as const) {
+        expect(holdsChange(controlsOf(saved)), label).toEqual([false, true]);
+      }
+    });
+
+    it("puts give or change first and giveOwn after it", () => {
+      expect(controlsOf(viewOf([personality(4)]))).toEqual(["give", "giveOwn"]);
+      expect(controlsOf(viewOf([personality(4), lineupAt("l", STAND_IN_LINEUP, at)]))).toEqual([
+        "change",
+        "giveOwn",
+      ]);
+      expect(
+        controlsOf(
+          viewOf([personality(4), lineupAt("l", STAND_IN_LINEUP, at), ownEntry("#7A22C7")]),
+        ),
+      ).toEqual(["change"]);
+    });
   });
 });
 

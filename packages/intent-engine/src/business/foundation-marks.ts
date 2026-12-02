@@ -273,9 +273,10 @@ export function entryAllowed(
       if (blockCause("core-idea", state.roots, own).length > 0) return false;
       return entry.kind === "written" ? newest?.kind !== "written" : newest === null;
     }
-    // expression-entry-1: the lineup is a fact about the business, given once, whatever the marks.
+    // lineup-change-1, ADR 0023: the lineup is a fact about the business that a person can give
+    // again, whatever the marks and whatever the node holds: the first give and every change.
     case "competitive-frame":
-      return state.newest["competitive-frame"] === null;
+      return true;
     // own-colour-1, ORV-321 decision F5: the owner's colour is given once, in a decided or partly
     // state: at least one colour decision is made and the node is not blocked. The block clause is
     // defence in depth, since a given personality never blocks the node and none makes no decision.

@@ -908,6 +908,11 @@ export const en: Messages = {
       },
       lineupThin:
         "You gave {count} competitors. With fewer than 3 the crowd check rests on little, so read the signature colour with care. Three is ORIVILO's working guess, not a tested number.",
+      lineupChange: {
+        open: "Change competitors' colours",
+        note: "The colour rules run again on the brands you save here. The list you gave before is no longer used.",
+        save: "Save changed colours",
+      },
       own: {
         give: "Give your own colour",
         field: "Your colour, as # and six characters",

@@ -1385,15 +1385,57 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         );
       });
 
-      it("refuses a second lineup for one project (the unique index)", async () => {
+      // ORV-321 (ADR 0023, F1): a lineup saved again is a new row, so the unique index leaves the
+      // kind `lineup` out; every earlier row stays, none is changed.
+      it("takes a second and a third lineup for one project and keeps every row", async () => {
+        const id = await freshProject();
+        const other = { name: "Brand B", hex: "#112233" };
+        await t.admin.insert(businessFoundationEntry).values(lineupRow(id, { lineup: [ok] }));
+        await t.admin
+          .insert(businessFoundationEntry)
+          .values(entry(`${id}-2`, "ws-a", id, "competitive-frame", "lineup", { lineup: [other] }));
+        await t.admin
+          .insert(businessFoundationEntry)
+          .values(
+            entry(`${id}-3`, "ws-a", id, "competitive-frame", "lineup", { lineup: [ok, other] }),
+          );
+        const rows = await t.admin
+          .select()
+          .from(businessFoundationEntry)
+          .where(eq(businessFoundationEntry.projectId, id));
+        expect(rows.map((r) => r.id).sort()).toEqual([`${id}-2`, `${id}-3`, `${id}-l`].sort());
+      });
+
+      it("still checks the form of every lineup row after the first", async () => {
         const id = await freshProject();
         await t.admin.insert(businessFoundationEntry).values(lineupRow(id, { lineup: [ok] }));
         await failsWithCode(
-          t.admin
-            .insert(businessFoundationEntry)
-            .values(entry(`${id}-2`, "ws-a", id, "competitive-frame", "lineup", { lineup: [ok] })),
-          "23505",
+          t.admin.insert(businessFoundationEntry).values(
+            entry(`${id}-2`, "ws-a", id, "competitive-frame", "lineup", {
+              lineup: [{ name: "Brand B", hex: "#aabbcc" }],
+            }),
+          ),
+          "23514",
         );
+      });
+
+      it("keeps the unique key for every kind but the lineup: the index is partial on the kind", async () => {
+        const found = await t.admin.execute<{ indexdef: string }>(
+          sql`select indexdef from pg_indexes
+              where tablename = 'business_foundation_entry'
+                and indexname = 'business_foundation_entry_one_per_kind'`,
+        );
+        const defs = [...found].map((r) => r.indexdef);
+        expect(defs).toHaveLength(1);
+        expect(defs[0]).toMatch(/^CREATE UNIQUE INDEX /);
+        expect(defs[0]).toContain("(project_id, node, kind)");
+        expect(defs[0]).toMatch(/WHERE \(+kind <> 'lineup'::text\)+$/);
+        // The key is an index, not a table constraint: a constraint cannot be partial.
+        const constraints = await t.admin.execute<{ conname: string }>(
+          sql`select conname from pg_constraint
+              where conname = 'business_foundation_entry_one_per_kind'`,
+        );
+        expect([...constraints]).toEqual([]);
       });
 
       it("leaves the other nodes' payloads alone: a given entry takes no lineup check", async () => {
@@ -1407,6 +1449,65 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
     // ORV-321 (tech notes sections 3.2 and 10.1, row 19): the owner's own colour. The app schema
     // holds the upper-case form and the one key; the table holds both too, so no direct call passes a
     // missed app check, and one colour per project stays in the database (the unique index).
+    // ORV-321 (ADR 0023 Confirmation): every pair but the lineup refuses a second row with 23505,
+    // (color, own) included. The closed list is the pair check's ten pairs less the lineup.
+    describe("one row per pair but the lineup (the partial unique index)", () => {
+      it.each([
+        ["identity-frame", "given", { axes: { warm: 50 } }],
+        ["identity-frame", "skipped", {}],
+        ["architecture", "answered", { subBrands: false }],
+        ["name", "given", { name: "ORIVILO" }],
+        ["core-idea", "written", { statement: "Brands that stay alive" }],
+        ["core-idea", "skipped", {}],
+        ["typography", "answered", { scripts: "thai-latin" }],
+        ["logo-type", "answered", { appIcon: true }],
+        ["color", "own", { hex: "#7A22C7" }],
+      ] as const)("refuses a second %s and %s row for one project", async (node, kind, payload) => {
+        const id = await freshProject();
+        await t.admin
+          .insert(businessFoundationEntry)
+          .values(entry(`${id}-1`, "ws-a", id, node, kind, payload));
+        await failsWithCode(
+          t.admin
+            .insert(businessFoundationEntry)
+            .values(entry(`${id}-2`, "ws-a", id, node, kind, payload)),
+          "23505",
+        );
+        const rows = await t.admin
+          .select()
+          .from(businessFoundationEntry)
+          .where(eq(businessFoundationEntry.projectId, id));
+        expect(rows).toHaveLength(1);
+      });
+
+      it("leaves the app role SELECT and INSERT only: a changed lineup is a new row", async () => {
+        const id = await freshProject();
+        const lineup = (name: string) => ({ lineup: [{ name, hex: "#5B3FD9" }] });
+        await inWorkspace(t.app, "ws-a", async (tx) => {
+          await tx
+            .insert(businessFoundationEntry)
+            .values(entry(`${id}-1`, "ws-a", id, "competitive-frame", "lineup", lineup("A")));
+          await tx
+            .insert(businessFoundationEntry)
+            .values(entry(`${id}-2`, "ws-a", id, "competitive-frame", "lineup", lineup("B")));
+        });
+        await failsWithCode(
+          inWorkspace(t.app, "ws-a", (tx) =>
+            tx
+              .update(businessFoundationEntry)
+              .set({ payload: lineup("C") })
+              .where(eq(businessFoundationEntry.id, `${id}-2`)),
+          ),
+          "42501",
+        );
+        const rows = await t.admin
+          .select()
+          .from(businessFoundationEntry)
+          .where(eq(businessFoundationEntry.projectId, id));
+        expect(rows).toHaveLength(2);
+      });
+    });
+
     describe("own colour entry shape", () => {
       const ownRow = (id: string, payload: unknown) =>
         entry(`${id}-o`, "ws-a", id, "color", "own", payload);

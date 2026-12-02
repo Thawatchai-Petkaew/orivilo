@@ -5,6 +5,7 @@ import {
   type CultureFlag,
   type HueFamily,
   type LineupAudit,
+  type LineupEntry,
 } from "../color-audit";
 import {
   buildColorPalette,
@@ -459,6 +460,22 @@ export function checkLineupRows(
   // The sort is stable and the check lists one kind of problem in row order, so rows stay in order.
   problems.sort((a, b) => PROBLEM_ORDER[a.kind] - PROBLEM_ORDER[b.kind]);
   return { ok: false, problems };
+}
+
+/**
+ * F3 (ADR 0023, `lineup-change-1`): true when `next` holds the same entries as `stored`, in the same
+ * order, each name and colour equal as `checkEntry` gives them (names trimmed, colours upper case).
+ * A name that differs only in case is a change, and so is another order. False with no stored lineup.
+ */
+export function sameLineup(
+  next: readonly LineupEntry[],
+  stored: readonly LineupEntry[] | null,
+): boolean {
+  return (
+    stored !== null &&
+    next.length === stored.length &&
+    next.every((row, at) => row.name === stored[at]?.name && row.hex === stored[at]?.hex)
+  );
 }
 
 /**
