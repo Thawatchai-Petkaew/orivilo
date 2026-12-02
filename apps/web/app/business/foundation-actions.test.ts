@@ -1,7 +1,7 @@
 import { type Limit, LIMITS, type Subject } from "@orivilo/auth";
 import { captureLines, expectLineShape } from "@orivilo/auth/log-testing";
 import type { GateState, StoredEntry } from "@orivilo/intent-engine";
-import { PERSONALITY_AXES } from "@orivilo/intent-engine";
+import { PERSONALITY_AXES, STAND_IN_LINEUP } from "@orivilo/intent-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ORV-291 tech notes section 13, T16 to T18 (spec rows 2, 4, 5 and 7): `enterFoundation`, the door
@@ -737,6 +737,11 @@ const lineupEntry = (lineup: unknown = [{ name: RIVAL, hex: RIVAL_HEX }]) => ({
   kind: "lineup",
   payload: { lineup },
 });
+/** Row 40's five and row 45's six: the stand-in lineup less `stand-in-b` and `stand-in-c`, then with lime. */
+const FIVE = STAND_IN_LINEUP.filter(
+  (row) => row.name !== "stand-in-b" && row.name !== "stand-in-c",
+);
+const SIX = [...FIVE, { name: "lime-a", hex: "#84CC16" }];
 /** Every competitor name and colour the tests send, whatever case it takes in a line. */
 const RIVAL_TEXT = [RIVAL, RIVAL_HEX, RIVAL_HEX.toLowerCase(), "SECRET-OTHER", "#ZZZZZZ"];
 
@@ -843,12 +848,104 @@ describe("lineup door", () => {
     }
   });
 
-  it("a second lineup: invalid-input with no problems, the first one kept", async () => {
+  // ORV-321 (ADR 0023, F6): a lineup saved again is a new entry; the fake service decides by the
+  // engine's own `entryAllowed`, which allows the lineup whatever the node holds.
+  it("a second lineup is a saved change: ok, a second row, the newest the second", async () => {
     expect(await enterFoundation(lineupEntry())).toMatchObject({ ok: true });
     const outcome = await enterFoundation(lineupEntry([{ name: "SECRET-OTHER", hex: "#111111" }]));
-    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
-    expect(outcome).not.toHaveProperty("problems");
+    expect(outcome).toEqual({ ok: true, value: { node: "competitive-frame", kind: "lineup" } });
+    expect(state.saved.map((row) => row.entry.payload)).toEqual([
+      { lineup: [{ name: RIVAL, hex: RIVAL_HEX }] },
+      { lineup: [{ name: "SECRET-OTHER", hex: "#111111" }] },
+    ]);
+    expect(state.consumed).toEqual(["write:u:P", "write:u:P"]);
+    for (const secret of [...SECRETS, ...RIVAL_TEXT]) {
+      expect(whereAxisCouldLeak(outcome)).not.toContain(secret);
+    }
+  });
+
+  // Row 44: a change is a write, so it counts against the `write` limit like the first give.
+  it("a lineup change counts against the write limit", async () => {
+    expect(await enterFoundation(lineupEntry(STAND_IN_LINEUP))).toMatchObject({ ok: true });
+    state.consumed = [];
+    // One change spends one `write` call, and nothing else.
+    expect(await enterFoundation(lineupEntry(FIVE))).toMatchObject({ ok: true });
+    expect(state.consumed).toEqual(["write:u:P"]);
+    // With the limit used up the change is refused before any save, and the stored lineup stays.
+    for (const w of LIMITS.write.windows) {
+      state.counts.set(`${keyOf(LIMITS.write, { user: "P" })}@${w.seconds}`, w.max);
+    }
+    const before = state.saved.length;
+    state.order = [];
+    const outcome = await enterFoundation(lineupEntry(SIX));
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: "rate-limited",
+      code: "RATE_LIMITED",
+      retryAfter: expect.any(Number),
+    });
+    expect(state.saved).toHaveLength(before);
+    expect(state.order).toEqual(["session", "allow-list", "consume"]);
+    for (const secret of [...SECRETS, ...RIVAL_TEXT, "stand-in-a"]) {
+      expect(everything(outcome)).not.toContain(secret);
+    }
+  });
+
+  // Row 43: past the editor, a change is checked as the first give is, and the stored lineup stays.
+  it("a changed lineup is checked as the first one is", async () => {
+    expect(await enterFoundation(lineupEntry(STAND_IN_LINEUP))).toMatchObject({ ok: true });
+    const storedBefore = JSON.stringify(state.saved);
+    state.order = [];
+    const twentyOne = Array.from({ length: 21 }, (_, i) => ({
+      name: `rival-${i}`,
+      hex: "#112233",
+    }));
+    for (const [label, lineup, path, kind] of [
+      ["a hex with no hash", [{ name: "stand-in-a", hex: "7A22C7" }], "payload.lineup.0.hex", null],
+      ["21 entries", twentyOne, "payload.lineup", null],
+      [
+        "a repeated name",
+        [
+          { name: "stand-in-a", hex: "#111111" },
+          { name: "STAND-IN-A", hex: "#222222" },
+        ],
+        "payload.lineup.1.name",
+        null,
+      ],
+    ] as const) {
+      const outcome = await enterFoundation(lineupEntry(lineup));
+      expect(outcome, label).toMatchObject({
+        ok: false,
+        error: "invalid-input",
+        code: "INVALID_INPUT",
+        problems: [{ path, ...(kind === null ? {} : { kind }) }],
+      });
+      for (const problem of (outcome as { problems: object[] }).problems) {
+        expect(Object.keys(problem).sort(), label).toEqual(["kind", "path"]);
+      }
+      expect(JSON.stringify(state.saved), label).toBe(storedBefore);
+      // Refused at step 4: the service is never reached.
+      expect(state.order, label).not.toContain("save");
+    }
     expect(state.saved).toHaveLength(1);
+    expect(state.saved[0]?.entry.payload).toEqual({ lineup: STAND_IN_LINEUP });
+  });
+
+  // Row 46: a change is rule-based; no model is reached by the door. Every route to a model is an
+  // HTTP call, so the global `fetch` is stubbed and must never be called.
+  it("a lineup change calls no model", async () => {
+    const model = vi.fn();
+    vi.stubGlobal("fetch", model);
+    try {
+      expect(await enterFoundation(lineupEntry(STAND_IN_LINEUP))).toMatchObject({ ok: true });
+      expect(await enterFoundation(lineupEntry(FIVE))).toMatchObject({ ok: true });
+      expect(await enterFoundation(lineupEntry([{ name: "x", hex: "7A22C7" }]))).toMatchObject({
+        ok: false,
+      });
+      expect(model).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it.each([
