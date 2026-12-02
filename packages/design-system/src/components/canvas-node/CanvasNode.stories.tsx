@@ -779,7 +779,9 @@ async function playPresentStates(root: HTMLElement, lang: Lang) {
     await expect(cs(card).borderTopWidth).toBe("1px");
   }
   const rest = cardOf(root, "n0");
+  // The card's edge is `border.subtle`, transparent since ORV-322: the card is set off by its tone.
   await expect(cs(rest).borderTopColor).toBe(resolvedColor(rest, "--ds-border-subtle"));
+  await expect(cs(rest).borderTopColor).toBe("rgba(0, 0, 0, 0)");
   await expect(cs(rest).outlineStyle).toBe("none");
   // The label stays on one line: the long title is cut (it fades, no ellipsis, ORV-280 D4), and no taller than a short one.
   const long = cardOf(root, "n6");
@@ -949,18 +951,20 @@ async function playPresentKinds(root: HTMLElement, lang: Lang) {
   for (const kind of ["ความรู้", "ทิศทาง", "knowledge", "direction"]) {
     await expect(within(root).queryByText(kind)).toBeNull();
   }
-  // The card's hairline is 1 px of ink, read from the pixels at zoom 1 (the board does not fit the
-  // view). Top and bottom only: the port dots sit on the side edges. Read in light mode only: in dark
-  // the hairline is border.subtle on a card 1.1 from the ground by design, too faint for the pixel
-  // reader's threshold, so the English twin asserts the computed border colour and width instead.
-  // The third card is read, not the second: a ground dot 4 px above the second card's top centre
-  // reads as a second line of ink there (the cards start at x = 32 since S6).
-  if (inVitest && lang === "th") await expectEdgeInk(cardOf(root, "k2"), ["top", "bottom"], 1);
+  // The card draws no hairline since ORV-322 (tech notes section 15): `border.subtle` is
+  // transparent, and the card is set off from the ground by its tone (1.10 light, 1.09 dark). The
+  // pixels are read to say so: no ink at the top and bottom edge at zoom 1 (the board does not fit
+  // the view; the port dots sit on the side edges). Read in light mode only, as before. The third
+  // card is read, not the second: a ground dot 4 px above the second card's top centre reads as a
+  // line of ink there (the cards start at x = 32 since S6). The computed border keeps its 1 px
+  // width, so the card does not shift, and its colour is the token's, transparent.
+  if (inVitest && lang === "th") await expectEdgeInk(cardOf(root, "k2"), ["top", "bottom"], 0);
   const hairline = getComputedStyle(cardOf(root, "k1"));
   await expect(hairline.borderTopWidth).toBe("1px");
   await expect(hairline.borderTopColor).toBe(
     resolvedColor(cardOf(root, "k1"), "--ds-border-subtle"),
   );
+  await expect(hairline.borderTopColor).toBe("rgba(0, 0, 0, 0)");
 }
 
 /** The four kinds on a present board: a glyph and a title above each card, no kind word (spec row 1). */

@@ -2,7 +2,7 @@
 /* Each profile overrides semantic values inside its boundary; component tokens are re-declared
  * on [data-design-profile] by generated.css, so they resolve against these values. */
 
-/* Profile professional: Professional (สุขุม). 43 overrides, 24 own primitives. */
+/* Profile professional: Professional (สุขุม). 40 overrides, 24 own primitives. */
 [data-design-profile="professional"]:not([data-mode="dark"]) {
   --op-color-slate-25: #FBFCFD;
   --op-color-slate-50: #F5F7F9;
@@ -47,12 +47,9 @@
   --ds-text-link: var(--op-color-navy-700);
   --ds-text-link-hover: var(--op-color-navy-900);
   --ds-text-brand: var(--op-color-navy-700);
-  --ds-border-control: var(--op-color-slate-500);
-  --ds-border-control-hover: var(--op-color-slate-600);
-  --ds-border-subtle: var(--op-color-slate-200);
+  --ds-border-control-hover: var(--op-color-slate-300);
   --ds-border-strong: var(--op-color-slate-900);
   --ds-border-card: var(--op-color-slate-200);
-  --ds-border-disabled: var(--op-color-slate-200);
   --ds-action-primary: var(--op-color-navy-800);
   --ds-action-primary-hover: var(--op-color-navy-900);
   --ds-action-primary-press: var(--op-color-navy-950);
@@ -128,12 +125,9 @@
   --ds-text-link: var(--op-color-navy-300);
   --ds-text-link-hover: var(--op-color-navy-200);
   --ds-text-brand: var(--op-color-navy-300);
-  --ds-border-control: var(--op-color-slate-500);
-  --ds-border-control-hover: var(--op-color-slate-400);
-  --ds-border-subtle: var(--op-color-slate-700);
+  --ds-border-control-hover: var(--op-color-slate-600);
   --ds-border-strong: var(--op-color-slate-100);
   --ds-border-card: var(--op-color-slate-700);
-  --ds-border-disabled: var(--op-color-slate-700);
   --ds-action-primary: var(--op-color-navy-300);
   --ds-action-primary-hover: var(--op-color-navy-200);
   --ds-action-primary-press: var(--op-color-navy-400);
@@ -210,12 +204,9 @@
     --ds-text-link: var(--op-color-navy-300);
     --ds-text-link-hover: var(--op-color-navy-200);
     --ds-text-brand: var(--op-color-navy-300);
-    --ds-border-control: var(--op-color-slate-500);
-    --ds-border-control-hover: var(--op-color-slate-400);
-    --ds-border-subtle: var(--op-color-slate-700);
+    --ds-border-control-hover: var(--op-color-slate-600);
     --ds-border-strong: var(--op-color-slate-100);
     --ds-border-card: var(--op-color-slate-700);
-    --ds-border-disabled: var(--op-color-slate-700);
     --ds-action-primary: var(--op-color-navy-300);
     --ds-action-primary-hover: var(--op-color-navy-200);
     --ds-action-primary-press: var(--op-color-navy-400);
@@ -248,7 +239,7 @@
     --ds-action-intent-press: var(--ds-action-primary-press);
   }
 }
-/* Profile friendly: Friendly (เป็นมิตร). 43 overrides, 36 own primitives. */
+/* Profile friendly: Friendly (เป็นมิตร). 39 overrides, 36 own primitives. */
 [data-design-profile="friendly"]:not([data-mode="dark"]) {
   --op-color-cream-25: #FDFBF9;
   --op-color-cream-50: #F9F6F2;
@@ -305,12 +296,8 @@
   --ds-text-link: var(--op-color-teal-700);
   --ds-text-link-hover: var(--op-color-teal-900);
   --ds-text-brand: var(--op-color-coral-700);
-  --ds-border-control: var(--op-color-cream-500);
-  --ds-border-control-hover: var(--op-color-cream-600);
-  --ds-border-subtle: var(--op-color-cream-200);
+  --ds-border-control-hover: var(--op-color-cream-300);
   --ds-border-strong: var(--op-color-cream-900);
-  --ds-border-card: var(--op-color-transparent);
-  --ds-border-disabled: var(--op-color-cream-200);
   --ds-action-primary: var(--op-color-coral-500);
   --ds-action-primary-hover: var(--op-color-coral-400);
   --ds-action-primary-press: var(--op-color-coral-300);
@@ -322,8 +309,8 @@
   --ds-brand-dot-small: var(--op-color-coral-700);
   --ds-focus-ring: var(--op-color-coral-500);
   --ds-shape-control-radius: var(--op-radius-full);
-  --ds-shape-media-radius: var(--op-radius-16);
-  --ds-shape-container-radius: var(--op-radius-20);
+  --ds-shape-media-radius: var(--op-radius-20);
+  --ds-shape-container-radius: var(--op-radius-32);
   --ds-shape-overlay-radius: var(--op-radius-32);
   --ds-shape-check-radius: var(--op-radius-6);
   --ds-size-control-md: var(--op-size-11);
@@ -390,12 +377,8 @@
   --ds-text-link: var(--op-color-teal-300);
   --ds-text-link-hover: var(--op-color-teal-200);
   --ds-text-brand: var(--op-color-coral-300);
-  --ds-border-control: var(--op-color-cream-500);
-  --ds-border-control-hover: var(--op-color-cream-400);
-  --ds-border-subtle: var(--op-color-cream-700);
+  --ds-border-control-hover: var(--op-color-cream-600);
   --ds-border-strong: var(--op-color-cream-100);
-  --ds-border-card: var(--op-color-cream-700);
-  --ds-border-disabled: var(--op-color-cream-700);
   --ds-action-primary: var(--op-color-coral-300);
   --ds-action-primary-hover: var(--op-color-coral-200);
   --ds-action-primary-press: var(--op-color-coral-400);
@@ -407,8 +390,8 @@
   --ds-brand-dot-small: var(--op-color-coral-400);
   --ds-focus-ring: var(--op-color-coral-300);
   --ds-shape-control-radius: var(--op-radius-full);
-  --ds-shape-media-radius: var(--op-radius-16);
-  --ds-shape-container-radius: var(--op-radius-20);
+  --ds-shape-media-radius: var(--op-radius-20);
+  --ds-shape-container-radius: var(--op-radius-32);
   --ds-shape-overlay-radius: var(--op-radius-32);
   --ds-shape-check-radius: var(--op-radius-6);
   --ds-size-control-md: var(--op-size-11);
@@ -476,12 +459,8 @@
     --ds-text-link: var(--op-color-teal-300);
     --ds-text-link-hover: var(--op-color-teal-200);
     --ds-text-brand: var(--op-color-coral-300);
-    --ds-border-control: var(--op-color-cream-500);
-    --ds-border-control-hover: var(--op-color-cream-400);
-    --ds-border-subtle: var(--op-color-cream-700);
+    --ds-border-control-hover: var(--op-color-cream-600);
     --ds-border-strong: var(--op-color-cream-100);
-    --ds-border-card: var(--op-color-cream-700);
-    --ds-border-disabled: var(--op-color-cream-700);
     --ds-action-primary: var(--op-color-coral-300);
     --ds-action-primary-hover: var(--op-color-coral-200);
     --ds-action-primary-press: var(--op-color-coral-400);
@@ -493,8 +472,8 @@
     --ds-brand-dot-small: var(--op-color-coral-400);
     --ds-focus-ring: var(--op-color-coral-300);
     --ds-shape-control-radius: var(--op-radius-full);
-    --ds-shape-media-radius: var(--op-radius-16);
-    --ds-shape-container-radius: var(--op-radius-20);
+    --ds-shape-media-radius: var(--op-radius-20);
+    --ds-shape-container-radius: var(--op-radius-32);
     --ds-shape-overlay-radius: var(--op-radius-32);
     --ds-shape-check-radius: var(--op-radius-6);
     --ds-size-control-md: var(--op-size-11);

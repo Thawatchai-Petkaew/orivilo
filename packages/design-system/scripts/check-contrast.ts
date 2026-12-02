@@ -1,24 +1,72 @@
-// Computes every text and UI contrast pair of the semantic layer under the neutral set, every
-// profile and every brand profile, in both modes, and exits 1 when any pair is under its floor or
-// any colour token is neither paired nor exempt (spec E0-5). Run: pnpm contrast (also a CI step).
-// `--all` lists passing pairs too.
+// Computes every text and kept non-text contrast pair of the semantic layer and of the recipes under
+// the neutral set, every profile and every brand profile, in both modes, and exits 1 when any floored
+// pair is under its floor or any colour token is neither paired nor exempt (spec E0-5). Run:
+// pnpm contrast (also a CI step). `--all` lists passing pairs too.
+//
+// The resting and hovered boundary of a control is not floored in these sets (ADR 0024, ORV-322):
+// the four semantic pairs of BOUNDARY_RULES and the 26 slots of BOUNDARY_RECIPE_PAIRS are computed
+// and printed by name with their ratios and no pass or fail. The output makes no claim of WCAG 2.2
+// success criterion 1.4.11.
 import { CONTRAST_SETS } from "../src/profiles/index.ts";
 import {
+  BOUNDARY_RECIPE_PAIRS,
+  RECIPE_PAIRS,
+  type RecipePairResult,
+  recipePairResults,
+} from "../src/recipes/pairs.ts";
+import {
   checkContrast,
+  reportBoundary,
   semanticPairs,
   staleExemptions,
   unexplainedColours,
 } from "../src/tokens/contrast-pairs.ts";
-import { tokens } from "../src/tokens/index.ts";
+import { MODES, tokens } from "../src/tokens/index.ts";
 
 const all = process.argv.includes("--all");
-const results = checkContrast(CONTRAST_SETS);
+const results = checkContrast(CONTRAST_SETS, { boundary: "report" });
 const failures = results.filter((r) => !r.pass);
 
 const line = (r: (typeof results)[number]) =>
   `${r.pass ? "pass" : "FAIL"}  ${r.profile.padEnd(12)} ${r.mode.padEnd(5)} ${r.fg.padEnd(24)} on ${r.bg.padEnd(24)} ${String(r.ratio ?? "n/a").padStart(5)} / ${r.floor}  (${r.fgValue} on ${r.bgValue})`;
 
 for (const r of all ? results : failures) console.log(line(r));
+
+const recipes = recipePairResults(CONTRAST_SETS, RECIPE_PAIRS, MODES);
+const recipeFailures = recipes.filter((r) => !passes(r));
+
+function passes(r: RecipePairResult): boolean {
+  return "floor" in r.pair && r.ratio !== null && r.ratio >= r.pair.floor;
+}
+
+const recipeLine = (r: RecipePairResult) =>
+  `${passes(r) ? "pass" : "FAIL"}  ${r.profile.padEnd(12)} ${r.mode.padEnd(5)} ${`${r.pair.recipe} | ${r.pair.slot}`.padEnd(44)} ${r.pair.fg} on ${r.pair.bg} ${String(r.ratio ?? "n/a").padStart(5)} / ${"floor" in r.pair ? r.pair.floor : "none"}  (${r.fgValue} on ${r.bgValue})`;
+
+for (const r of all ? recipes : recipeFailures) console.log(recipeLine(r));
+
+// The boundary pairs, one line each with the ratio per set and mode. `none` is an edge that is none.
+const ratioText = (ratio: number | null) => (ratio === null ? "none" : String(ratio));
+const perSet = (rows: { profile: string; mode: string; ratio: number | null }[]) =>
+  CONTRAST_SETS.map(({ id }) =>
+    MODES.map(
+      (mode) =>
+        `${mode} ${ratioText(rows.find((r) => r.profile === id && r.mode === mode)?.ratio ?? null)}`,
+    ).join(", "),
+  )
+    .map((text, i) => `${CONTRAST_SETS[i]?.id}: ${text}`)
+    .join("; ");
+
+const boundarySemantic = reportBoundary(CONTRAST_SETS);
+const boundarySemanticKeys = [...new Set(boundarySemantic.map((r) => `${r.fg} on ${r.bg}`))];
+for (const key of boundarySemanticKeys) {
+  const rows = boundarySemantic.filter((r) => `${r.fg} on ${r.bg}` === key);
+  console.log(`report  semantic | ${key}  ${perSet(rows)}`);
+}
+const boundaryRecipes = recipePairResults(CONTRAST_SETS, BOUNDARY_RECIPE_PAIRS, MODES);
+for (const pair of BOUNDARY_RECIPE_PAIRS) {
+  const rows = boundaryRecipes.filter((r) => r.pair === pair);
+  console.log(`report  ${pair.recipe} | ${pair.slot}  ${pair.fg} on ${pair.bg}  ${perSet(rows)}`);
+}
 
 const problems: string[] = [];
 for (const { id, set } of CONTRAST_SETS) {
@@ -28,15 +76,21 @@ for (const { id, set } of CONTRAST_SETS) {
 }
 for (const p of problems) console.log(`FAIL  ${p}`);
 
-const pairs = semanticPairs(tokens).length;
-const lowest = results.reduce(
-  (min, r) => (r.ratio !== null && r.ratio < min.ratio ? { ratio: r.ratio, r } : min),
-  {
-    ratio: Number.POSITIVE_INFINITY,
-    r: results[0],
-  },
+// The lowest ratio among the floored semantic pairs, as the line has always printed it. A floored
+// recipe pair can sit exactly at its floor of 3 (a disabled label), so the recipe list has its own
+// floor check above and is not part of this figure.
+const lowest = results.reduce((min, r) =>
+  r.ratio !== null && (min.ratio === null || r.ratio < min.ratio) ? r : min,
+);
+
+const semanticCount = semanticPairs(tokens).length;
+const sets = CONTRAST_SETS.length;
+const modes = MODES.length;
+const underFloor = failures.length + recipeFailures.length;
+console.log(
+  `\n${semanticCount} semantic pairs x ${sets} sets x ${modes} modes = ${results.length} checks; ${RECIPE_PAIRS.length} recipe pairs x ${sets} x ${modes} = ${recipes.length} checks; ${underFloor} under floor, ${problems.length} unexplained; lowest ${lowest.ratio} (${lowest.fg} on ${lowest.bg}, ${lowest.profile} ${lowest.mode})`,
 );
 console.log(
-  `\n${pairs} pairs x ${CONTRAST_SETS.length} sets x 2 modes = ${results.length} checks, ${failures.length} under floor, ${problems.length} unexplained; lowest ${lowest.ratio} (${lowest.r?.fg} on ${lowest.r?.bg}, ${lowest.r?.profile} ${lowest.r?.mode})`,
+  `${boundarySemanticKeys.length} semantic and ${BOUNDARY_RECIPE_PAIRS.length} recipe boundary pairs x ${sets} x ${modes} = ${boundarySemantic.length + boundaryRecipes.length} reported with no floor (ADR 0024); no claim of WCAG 2.2 SC 1.4.11`,
 );
-if (failures.length > 0 || problems.length > 0) process.exit(1);
+if (underFloor > 0 || problems.length > 0) process.exit(1);

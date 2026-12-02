@@ -50,10 +50,11 @@ function elementProps(props: CardProps, drop: readonly string[] = OWN_KEYS) {
 }
 
 /**
- * A self-contained unit the user acts on or compares with its siblings (DESIGN.md §6). On the
- * light canvas a card has no edge (`border.card` is transparent); in dark mode the same token marks
- * it. Hover on an interactive card shows an edge, never a tint alone; selected shows
- * `surface.selected` and a `selection.fg` edge, distinct from the focus ring.
+ * A self-contained unit the user acts on or compares with its siblings (DESIGN.md §6). A card has
+ * no edge in either mode since ORV-322 (`border.card` is transparent): the card value on the page
+ * is one step of the surface ladder, 1.10 in light and 1.09 in dark. Hover on an interactive card
+ * shows the light hairline, never a tint alone; selected shows `surface.selected` and a
+ * `selection.fg` edge, distinct from the focus ring.
  */
 export function Card(props: CardProps) {
   const selected = props.selected ?? false;

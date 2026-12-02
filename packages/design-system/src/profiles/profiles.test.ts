@@ -13,6 +13,7 @@ import primitives from "../tokens/source/primitives.json" with { type: "json" };
 import semantic from "../tokens/source/semantic.json" with { type: "json" };
 import { MODES, tokens } from "../tokens/index";
 import {
+  BRAND_PROFILES,
   CONTRAST_SETS,
   DECISIONS,
   LOCKED_GROUPS,
@@ -25,6 +26,11 @@ import {
 } from "./index";
 
 const base = { primitives, semantic, component };
+
+function need<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error("expected a value");
+  return value;
+}
 
 /** A minimal valid profile to mutate in the defect tests. */
 function source(overrides: Partial<ProfileSource> = {}): ProfileSource {
@@ -89,6 +95,29 @@ describe("the shipped profiles", () => {
         expect(p.tokens.layer("semantic").length).toBe(tokens.layer("semantic").length);
       });
 
+      it("counts the overrides and own primitives of ORV-322 round 1 (tech notes 12.2 and 12.3)", () => {
+        const counts = { professional: [40, 24], friendly: [39, 36] } as const;
+        expect([p.overrides.length, p.ownPrimitives.length]).toEqual(
+          counts[p.id as keyof typeof counts],
+        );
+      });
+
+      it("restates the light hairline in its own ramp, as color.neutral.300 and gray.600 are in the base set", () => {
+        const ramp = { professional: "slate", friendly: "cream" } as const;
+        const name = ramp[p.id as keyof typeof ramp];
+        expect(need(p.tokens.get("semantic", "border.control-hover")).raw).toEqual({
+          light: `{color.${name}.300}`,
+          dark: `{color.${name}.600}`,
+        });
+      });
+
+      it("restates no border that the Studio sets draw as none, but may keep its own card edge", () => {
+        for (const path of ["border.control", "border.subtle", "border.disabled"]) {
+          expect(p.overrides, path).not.toContain(path);
+        }
+        expect(p.overrides.includes("border.card")).toBe(p.id === "professional");
+      });
+
       it("leaves the locked groups at their base values in both modes", () => {
         for (const t of tokens.layer("semantic")) {
           if (!LOCKED_GROUPS.includes(t.path.split(".")[0] ?? "")) continue;
@@ -130,29 +159,39 @@ describe("the shipped profiles", () => {
 });
 
 /**
- * ORV-192 row 9. Focus takes the brand hue: the ring is the primitive behind the action.primary
- * of the same set, in both modes, so the focused line reads as the colour a user sees on controls.
+ * ORV-192 row 9, restated by ADR 0025 decision 3. Focus takes the profile's brand hue: under
+ * neutral the ring is the primitive behind `brand.signature` (the action is ink there); under
+ * every shipped profile and brand profile it is the primitive behind that profile's
+ * `action.primary`. Both in both modes, so the focused line reads as the colour a user sees.
  */
-describe("focus.ring is the action.primary primitive under every set and mode (ORV-192 row 9)", () => {
+describe("focus.ring is the brand hue under every set and mode (ORV-192 row 9, ADR 0025 decision 3)", () => {
   const sets = [
-    { id: "neutral", tokens },
-    ...profiles.map((p) => ({ id: p.id, tokens: p.tokens })),
+    { id: "neutral", tokens, hue: "brand.signature" },
+    ...[...profiles, ...BRAND_PROFILES].map((p) => ({
+      id: p.id,
+      tokens: p.tokens,
+      hue: "action.primary",
+    })),
   ];
   for (const set of sets) {
     for (const mode of MODES) {
-      it(`${set.id}, ${mode}`, () => {
+      it(`${set.id}, ${mode}: the ring equals ${set.hue}`, () => {
         const ring = set.tokens.get("semantic", "focus.ring");
-        const primary = set.tokens.get("semantic", "action.primary");
-        if (!ring || !primary) throw new Error("focus.ring or action.primary is missing");
-        expect(set.tokens.resolve(ring, mode).value).toEqual(
-          set.tokens.resolve(primary, mode).value,
-        );
-        expect(set.tokens.resolve(ring, mode).chain).toEqual(
-          set.tokens.resolve(primary, mode).chain,
-        );
+        const hue = set.tokens.get("semantic", set.hue);
+        if (!ring || !hue) throw new Error(`focus.ring or ${set.hue} is missing`);
+        expect(set.tokens.resolve(ring, mode).value).toEqual(set.tokens.resolve(hue, mode).value);
+        expect(set.tokens.resolve(ring, mode).chain).toEqual(set.tokens.resolve(hue, mode).chain);
       });
     }
   }
+
+  it("under neutral the ring is not the action: the action is ink and the ring stays violet", () => {
+    const ring = need(tokens.get("semantic", "focus.ring"));
+    const action = need(tokens.get("semantic", "action.primary"));
+    for (const mode of MODES) {
+      expect(tokens.resolve(ring, mode).value).not.toEqual(tokens.resolve(action, mode).value);
+    }
+  });
 });
 
 /**
@@ -182,7 +221,7 @@ describe("type weights", () => {
       }
     });
 
-    it(`under ${id}, display, heading and numeral are 500 and body and code are 400`, () => {
+    it(`under ${id}, display and heading are 500, numerals lead at 400 (ORV-322, uil-numeral-1), body and code are 400`, () => {
       const weight = (path: string) => {
         const token = set.get("semantic", path);
         if (!token) throw new Error(`no semantic token ${path}`);
@@ -193,8 +232,6 @@ describe("type weights", () => {
         "type.display.md",
         "type.heading.md",
         "type.heading.sm",
-        "type.numeral.lg",
-        "type.numeral.md",
         "type.label.md",
         "type.label.sm",
         "type.control.md",
@@ -202,6 +239,8 @@ describe("type weights", () => {
         expect(weight(path), path).toBe(500);
       }
       for (const path of [
+        "type.numeral.lg",
+        "type.numeral.md",
         "type.body.lg",
         "type.body.md",
         "type.body.sm",
@@ -637,6 +676,111 @@ describe("Profile.validate catches", () => {
 
   it("nothing on a well-formed overlay", () => {
     expect(new Profile(base, source()).validate()).toEqual([]);
+  });
+});
+
+/**
+ * ORV-322 `uil-radius-1` (tech notes section 9). The order of levels holds under every set, the
+ * values are the table's, and `Profile.validate` checks the bands of the shape decision: `rounded`
+ * is pill controls with a container from 16 to 24, `soft` pill controls with a container of at
+ * least 28, `crisp` a control of at most 8 with a container of at most 12.
+ */
+describe("radii (ORV-322, uil-radius-1)", () => {
+  const sets = [
+    { id: "neutral", set: tokens },
+    ...[...profiles, ...BRAND_PROFILES].map((p) => ({ id: p.id, set: p.tokens })),
+  ];
+  const px = (set: (typeof sets)[number]["set"], path: string, mode: "light" | "dark" = "light") =>
+    Number.parseFloat(String(set.resolve(need(set.get("semantic", path)), mode).value));
+  const LEVELS = [
+    "shape.overlay.radius",
+    "shape.container.radius",
+    "shape.media.radius",
+    "shape.check.radius",
+  ] as const;
+
+  for (const { id, set } of sets) {
+    it(`${id}: overlay >= container >= media >= check`, () => {
+      const [overlay, container, media, check] = LEVELS.map((path) => px(set, path));
+      expect(overlay, "overlay >= container").toBeGreaterThanOrEqual(container ?? Infinity);
+      expect(container, "container >= media").toBeGreaterThanOrEqual(media ?? Infinity);
+      expect(media, "media >= check").toBeGreaterThanOrEqual(check ?? Infinity);
+    });
+
+    it(`${id}: controls are pills and round is 999, except a crisp control`, () => {
+      expect(px(set, "shape.round.radius")).toBe(999);
+      expect(px(set, "shape.control.radius")).toBe(id === "professional" ? 6 : 999);
+    });
+  }
+
+  it("holds the values of the table, per set", () => {
+    const row = (set: (typeof sets)[number]["set"]) => LEVELS.map((path) => px(set, path));
+    const by = Object.fromEntries(sets.map((s) => [s.id, row(s.set)]));
+    expect(by).toEqual({
+      neutral: [24, 24, 16, 4],
+      professional: [16, 12, 8, 4],
+      friendly: [32, 32, 20, 6],
+      orivilo: [24, 24, 16, 4],
+    });
+  });
+
+  /** A profile of the given decision whose control and container radii are the given pixels. */
+  function shaped(shape: string, control: number, container: number): string {
+    const ramp = Object.fromEntries(
+      [control, container].map((n) => [`t${n}`, { $type: "dimension", $value: `${n}px` }]),
+    );
+    const fixture = source({
+      $decisions: { shape, surfaceTreatment: "flat" },
+      primitives: { radius: ramp },
+      semantic: {
+        ...source().semantic,
+        shape: {
+          control: { radius: { $value: `{radius.t${control}}` } },
+          container: { radius: { $value: `{radius.t${container}}` } },
+        },
+      },
+    });
+    return new Profile(base, fixture)
+      .validate()
+      .filter((e) => /shape (crisp|rounded|soft) needs/.test(e))
+      .join("\n");
+  }
+
+  it("rounded takes a container from 16 to 24: 15 and 25 fail, 16 and 24 pass", () => {
+    expect(shaped("rounded", 999, 15)).toMatch(
+      /shape rounded needs pill controls and container 16 to 24/,
+    );
+    expect(shaped("rounded", 999, 16)).toBe("");
+    expect(shaped("rounded", 999, 24)).toBe("");
+    expect(shaped("rounded", 999, 25)).toMatch(/shape rounded needs/);
+  });
+
+  it("rounded needs pill controls", () => {
+    expect(shaped("rounded", 998, 16)).toMatch(/shape rounded needs/);
+  });
+
+  it("soft takes a container of at least 28: 27 fails, 28 and 32 pass", () => {
+    expect(shaped("soft", 999, 27)).toMatch(/shape soft needs pill controls and container >= 28/);
+    expect(shaped("soft", 999, 28)).toBe("");
+    expect(shaped("soft", 999, 32)).toBe("");
+  });
+
+  it("soft needs pill controls", () => {
+    expect(shaped("soft", 998, 32)).toMatch(/shape soft needs/);
+  });
+
+  it("crisp is unchanged: control at most 8 and container at most 12, each half on its own", () => {
+    expect(shaped("crisp", 8, 12)).toBe("");
+    expect(shaped("crisp", 9, 12)).toMatch(
+      /shape crisp needs control radius <= 8 and container <= 12/,
+    );
+    expect(shaped("crisp", 8, 13)).toMatch(
+      /shape crisp needs control radius <= 8 and container <= 12/,
+    );
+  });
+
+  it("lets the shipped Professional take soft and rounded where the donor's shape fits (refine.test.ts)", () => {
+    expect(profiles.map((p) => p.validate())).toEqual([[], []]);
   });
 });
 

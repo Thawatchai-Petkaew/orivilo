@@ -13,7 +13,7 @@ export function Swatch({ cssVar, label }: { cssVar: string; label: string }) {
     <span
       role="img"
       aria-label={label}
-      className="inline-block size-6 shrink-0 rounded-check border border-border-subtle align-middle"
+      className="inline-block size-6 shrink-0 rounded-check border border-border-control-hover align-middle"
       style={{ background: `var(${cssVar})` }}
     />
   );
@@ -51,7 +51,7 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-body-sm">
         <thead>
-          <tr className="border-b border-border-control text-left">
+          <tr className="border-b border-border-control-hover text-left">
             {head.map((h) => (
               <th key={h} className="py-2 pr-4 font-medium">
                 {h}
@@ -66,7 +66,9 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
 }
 
 export const Cell = ({ children, mono = false }: { children: ReactNode; mono?: boolean }) => (
-  <td className={`border-b border-border-subtle py-2 pr-4 align-top ${mono ? "font-mono" : ""}`}>
+  <td
+    className={`border-b border-border-control-hover py-2 pr-4 align-top ${mono ? "font-mono" : ""}`}
+  >
     {children}
   </td>
 );

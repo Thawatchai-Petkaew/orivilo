@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
+  expectDisabledQuieter,
   expectEdgeInk,
   expectFocusBorderForm,
   expectLinesClear,
@@ -792,6 +793,19 @@ export const RecipesAndModes: Story = {
       await expect(switches[2]).toHaveAttribute("aria-invalid", "true");
       await expect(switches[3]).toBeDisabled();
       await expect(switches[4]).toHaveAttribute("aria-busy", "true");
+      // `uil-disabled-1` (ORV-322 design R1-A.4): the disabled off track is the fill tone, its
+      // thumb reads in text.disabled and holds 3.0 on the track, so off and disabled still show.
+      const off = switches[3] as HTMLElement;
+      expectDisabledQuieter(cell, off, {
+        rest: "--ds-surface-sunken",
+        restInk: switches[0] as HTMLElement,
+      });
+      expectDisabledQuieter(cell, off, {
+        rest: "--ds-surface-sunken",
+        ink: thumbOf(off),
+        inkProperty: "backgroundColor",
+        restInk: thumbOf(switches[0] as HTMLElement),
+      });
     }
   },
 };

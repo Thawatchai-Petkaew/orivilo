@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
+  expectEdgeColour,
   expectEdgeInk,
   expectFrameCutsNoInk,
   expectLinesClear,
@@ -411,7 +412,9 @@ async function expectDivider(canvasElement: HTMLElement) {
   await expect(with_.hasAttribute("data-divider")).toBe(true);
   await expect(without.hasAttribute("data-divider")).toBe(false);
   if (inVitest) {
-    await expectEdgeInk(with_, "bottom", 1);
+    // The line is 1 px of the fill tone (`surface.sunken`, ORV-322 tech notes section 8), a 31 RGB
+    // gap from the paper: read by its colour. The header without one still reads no ink.
+    await expectEdgeColour(with_, "bottom", resolvedColor(with_, "--ds-surface-sunken"), 1);
     await expectEdgeInk(without, "bottom", 0);
   }
 }
