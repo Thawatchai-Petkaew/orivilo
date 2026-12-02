@@ -100,6 +100,27 @@ export function classifyHex(hex: string): HueFamily {
   return family;
 }
 
+/**
+ * color-culture-1: the evidence contract's flag keys (`FLAG_KEYS`), in the order the board shows
+ * them. `evidence.ts` imports this file, so the list is not read from there; a test pins that each
+ * member is one.
+ */
+export const CULTURE_FLAGS = Object.freeze(["culture.yellow", "culture.political"] as const);
+export type CultureFlag = (typeof CULTURE_FLAGS)[number];
+
+/**
+ * The cautions of one colour read as the brand's only dominant colour: yellow gives both flags,
+ * red gives `culture.political`, every other family none. A caution, never a check: nothing reads
+ * it to pass, fail, hide or change a value. Throws a ZodError on a value `hexSchema` refuses, as
+ * `classifyHex` does.
+ */
+export function cultureFlagsOf(hex: string): CultureFlag[] {
+  const family = classifyHex(hex);
+  if (family === "yellow") return [...CULTURE_FLAGS];
+  if (family === "red") return ["culture.political"];
+  return [];
+}
+
 export type LineupAudit = {
   entries: { name: string; hex: string; family: HueFamily }[];
   /** Families with two or more entries, achromatic ones included, sorted. */

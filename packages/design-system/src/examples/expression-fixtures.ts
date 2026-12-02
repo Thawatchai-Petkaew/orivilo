@@ -23,6 +23,7 @@ import {
   lineupEntry,
   logoTypeEntry,
   nameEntry,
+  ownColorEntry,
   scriptsEntry,
   skippedEntry,
 } from "./foundation-fixtures";
@@ -233,6 +234,69 @@ export const unchecked = (locale: Locale): BusinessView => withLineup(locale, ST
 /** Spec row 8, third case: positioning skipped and no lineup, a partly worked out colour. */
 export const provisionalPartly = (locale: Locale): BusinessView =>
   foundationProject(locale, "skipped", [personality(POINT_4)]);
+
+// ----- the owner's colour (ORV-321, slice 3 of ORV-314) -----
+
+/**
+ * The owner's colour of spec row 20: from the know-how document's case C12. A fixture: nobody gave
+ * it and nothing was saved. Its numbers (the crowd check fails with 3 entries, white text 7.289,
+ * the page 6.611 in light and 2.486 in dark) come from the engine's own result for the project below.
+ */
+export const OWN_HEX = "#7A22C7";
+
+/** Row 20's personality: expressive 4, warm 3 and premium 4, the points of the gated fixture too. */
+export const OWN_POINTS: Record<PersonalityAxis, AxisPoint> = { ...POINT_4, warm: 3 };
+
+/** The project of row 20 with no owner's colour: what the rules give on their own. */
+export const withoutOwnColour = (locale: Locale): BusinessView =>
+  withLineup(locale, STAND_IN, "agreed", OWN_POINTS);
+
+/** The project of row 20: the stand-in lineup and the owner's colour `#7A22C7` (spec row 21). */
+export const ownColour = (locale: Locale, hex: string = OWN_HEX): BusinessView =>
+  foundationProject(locale, "agreed", [
+    personality(OWN_POINTS),
+    lineupEntry(STAND_IN),
+    ownColorEntry(hex),
+  ]);
+
+/**
+ * Spec row 23, first case: row 12's project with the owner's colour `#785A00`, a yellow that the
+ * Thai culture check cautions twice (W3). The colour is a fixture, not a brand's.
+ */
+export const ownCaution = (locale: Locale): BusinessView =>
+  foundationProject(locale, "agreed", [
+    personality(POINT_4),
+    lineupEntry(STAND_IN),
+    ownColorEntry("#785A00"),
+  ]);
+
+/** The partly state (a personality, no lineup) with an owner's colour: the crowd check cannot run. */
+export const partlyOwn = (locale: Locale): BusinessView =>
+  foundationProject(locale, "agreed", [personality(POINT_4), ownColorEntry(OWN_HEX)]);
+
+/** Spec row 23, second case, after the owner gave a colour: the next step stays and the colour follows it. */
+export const bothCrowdedOwn = (locale: Locale): BusinessView =>
+  foundationProject(locale, "agreed", [
+    personality(POINT_4),
+    lineupEntry(EVERY_CANDIDATE_CROWDED),
+    ownColorEntry(OWN_HEX),
+  ]);
+
+/**
+ * A fixture for the view's caution on the rules' signature (`color-culture-1`, design B5), and
+ * nothing else: with today's rules the signature is never yellow or red, so the engine gives
+ * `signatureCulture` as `[]` in every state. Here the decided node takes a flag the engine never
+ * gives, so the view's own path is drawn once.
+ */
+export const signatureCautioned = (locale: Locale): BusinessView => {
+  const view = decided(locale);
+  return {
+    ...view,
+    foundation: view.foundation.map((node) =>
+      node.id === "color" ? { ...node, signatureCulture: ["culture.yellow"] } : node,
+    ),
+  };
+};
 
 // ----- Typography (ORV-298 PR 2) -----
 

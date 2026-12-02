@@ -1,10 +1,11 @@
-import type { HueFamily } from "../color-audit";
+import type { CultureFlag, HueFamily } from "../color-audit";
 import type { InputEvidence } from "../evidence";
 import { PERSONALITY_AXES, type PersonalityAxis } from "../knowledge";
 import {
   LINEUP_THIN_BELOW,
   type ColorOutcome,
   type LogoTypeOutcome,
+  type OwnColour,
   type TypographyOutcome,
 } from "./expression";
 import type { AxisValue, StoredEntry, TypographyScripts } from "./foundation";
@@ -237,7 +238,12 @@ export type FoundationNode =
       lineupThin: null | { count: number };
       /** The scale points (1 to 5) the reasons quote; null while blocked or with no given personality. */
       points: null | Record<"expressive" | "warm" | "premium", AxisPoint>;
-      controls: Array<"give">;
+      /** `own-colour-1`: the owner's colour and its checks, shown in every state that holds one; null with none. */
+      own: OwnColour | null;
+      /** `color-culture-1` on the rules' signature; `[]` while blocked or with no signature value. */
+      signatureCulture: CultureFlag[];
+      /** `give`: no lineup stored. `giveOwn`: `own.give`, in a decided or partly state with no own colour. */
+      controls: Array<"give" | "giveOwn">;
     })
   | (FoundationBase & {
       id: "typography";
@@ -562,7 +568,17 @@ function colorNodeOf(state: FoundationState): FoundationNode {
             warm: axisPointOf(axes.warm),
             premium: axisPointOf(axes.premium),
           },
-    controls: entryAllowed({ node: "competitive-frame", kind: "lineup" }, state) ? ["give"] : [],
+    // A blocked colour holds none of either: an own colour needs a decision, and a signature needs a
+    // given personality, which is never blocked.
+    own: outcome.own,
+    signatureCulture: outcome.signatureCulture,
+    // The controls read the entries' rule only, never the rules' result.
+    controls: [
+      ...(entryAllowed({ node: "competitive-frame", kind: "lineup" }, state)
+        ? (["give"] as const)
+        : []),
+      ...(entryAllowed({ node: "color", kind: "own" }, state) ? (["giveOwn"] as const) : []),
+    ],
   };
 }
 

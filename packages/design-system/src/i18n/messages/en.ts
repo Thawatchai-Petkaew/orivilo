@@ -908,6 +908,37 @@ export const en: Messages = {
       },
       lineupThin:
         "You gave {count} competitors. With fewer than 3 the crowd check rests on little, so read the signature colour with care. Three is ORIVILO's working guess, not a tested number.",
+      own: {
+        give: "Give your own colour",
+        field: "Your colour, as # and six characters",
+        save: "Save my colour",
+        label: "Your own choice. The rules did not pick it, and it does not replace their result.",
+        family: "Colour family: {family}",
+        noPalette:
+          "ORIVILO cannot build a full set of colours from your colour yet, so it shows the checks for this one colour.",
+        check: {
+          crowd: "Not crowded among your competitors",
+          feedback: "Out of the warning, error, success and info families",
+          text: "Text can sit on it: {ink} gives {ratio} to 1, needs 4.5",
+          page: "Stands out from the background, {mode}: {ratio} to 1, needs 3",
+        },
+        ink: {
+          dark: "near-black text",
+          light: "white text",
+        },
+        notRunNoLineup: "no competitors given yet",
+        notRunNoCanvas: "the background is not decided yet",
+      },
+      culture: {
+        yellow:
+          "In Thailand, yellow is widely linked with the monarchy, so some people may read your brand that way. This is a caution to weigh, not a rule against the colour.",
+        political:
+          "In Thailand, red or yellow used alone has stood for political movements since 2005, so some people may read your brand that way. This is a caution to weigh, not a rule against the colour.",
+        source:
+          "Source: ORIVILO's research note on Thai colour culture (K-0040), confidence 0.7, from one news report and one explainer.",
+      },
+      bothCrowdedNext:
+        "If you have a colour in mind, you can give it. ORIVILO keeps it with its checks and shows whether its family is crowded.",
     },
     typography: {
       scripts: {

@@ -728,6 +728,121 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
     });
   });
 
+  // ORV-321 tech notes sections 3.2 and 10.1, row 19: the owner's own colour, one per project.
+  describe("own colour saved in the workspace", () => {
+    const own = (projectId: string, hex: unknown = "#7A22C7") => ({
+      projectId,
+      node: "color",
+      kind: "own",
+      payload: { hex },
+    });
+
+    it("an own colour is one per project and stays in its workspace", async () => {
+      const a = await create("fe-own@example.com", "Fown");
+      const b = await signIn("fe-own-colour-b@example.com", "Fownb");
+      const code = async (run: Promise<unknown>) => {
+        const error = await run.then(
+          () => null,
+          (e: unknown) => e,
+        );
+        return (error as { cause?: { code?: string } } | null)?.cause?.code;
+      };
+
+      // No decision is made while no personality is given: the colour waits.
+      expect(
+        (await refusal(foundation.enter(a.headers, a.workspaceId, own(a.projectId)))).reason,
+      ).toBe("out-of-order");
+      expect(await rowsOf(a.projectId)).toEqual([]);
+
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      // Row 19's direct insert of a colour with no hash: the table refuses it (the hex check).
+      expect(
+        await code(
+          t.admin.insert(businessFoundationEntry).values({
+            id: "fe-own-direct",
+            workspaceId: a.workspaceId,
+            projectId: a.projectId,
+            node: "color",
+            kind: "own",
+            payload: { hex: "7A22C7" },
+            createdBy: a.user.id,
+          }),
+        ),
+      ).toBe("23514");
+
+      // The service takes the app's own check: a lower-case colour is saved upper case.
+      expect(await foundation.enter(a.headers, a.workspaceId, own(a.projectId, "#7a22c7"))).toEqual(
+        {
+          node: "color",
+          kind: "own",
+        },
+      );
+      const colours = (await rowsOf(a.projectId)).filter((r) => r.node === "color");
+      expect(colours).toHaveLength(1);
+      expect(colours[0]).toMatchObject({
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        kind: "own",
+        payload: { hex: "#7A22C7" },
+        createdBy: a.user.id,
+      });
+
+      // A second colour is out of order and the first stays; the table says the same by its unique index.
+      const second = await refusal(
+        foundation.enter(a.headers, a.workspaceId, own(a.projectId, "#112233")),
+      );
+      expect(second.reason).toBe("out-of-order");
+      expect(
+        await code(
+          t.admin.insert(businessFoundationEntry).values({
+            id: "fe-own-direct-2",
+            workspaceId: a.workspaceId,
+            projectId: a.projectId,
+            node: "color",
+            kind: "own",
+            payload: { hex: "#112233" },
+            createdBy: a.user.id,
+          }),
+        ),
+      ).toBe("23505");
+      expect(
+        (await rowsOf(a.projectId)).filter((r) => r.node === "color").map((r) => r.payload),
+      ).toEqual([{ hex: "#7A22C7" }]);
+
+      // It opens through the stored schema, beside the personality.
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.foundation.map((e) => [e.node, e.kind]).sort()).toEqual([
+        ["color", "own"],
+        ["identity-frame", "given"],
+      ]);
+
+      // A member of another workspace gets the one not-found, the same as for an unknown id.
+      const other = await refusal(foundation.enter(b.headers, b.workspaceId, own(a.projectId)));
+      const unknown = await refusal(
+        foundation.enter(b.headers, b.workspaceId, own("00000000-0000-4000-8000-000000000000")),
+      );
+      expect([other.reason, unknown.reason]).toEqual(["not-found", "not-found"]);
+      expect(unknown.message).toBe(other.message);
+      expect(
+        (await rowsOf(a.projectId)).filter((r) => r.node === "color").map((r) => r.payload),
+      ).toEqual([{ hex: "#7A22C7" }]);
+    });
+
+    it("refuses what the check refuses, writes nothing, and holds the colour out of the error", async () => {
+      const a = await create("fe-own-input@example.com", "Fowni");
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      for (const hex of ["7A22C7", "#7A22C7;background:url(SECRET)", "#7A22C7\n", 7938759, null]) {
+        const error = await refusal(
+          foundation.enter(a.headers, a.workspaceId, own(a.projectId, hex)),
+        );
+        expect(error.reason).toBe("invalid-input");
+        expect(JSON.stringify(error)).not.toContain("SECRET");
+        expect(JSON.stringify(error)).not.toContain("7A22C7");
+      }
+      expect((await rowsOf(a.projectId)).filter((r) => r.node === "color")).toEqual([]);
+    });
+  });
+
   // ORV-298 PR 2, rows 18, 23 and 26: the scripts the brand writes in.
   describe("typography saved in the workspace", () => {
     const typed = (projectId: string, scripts: unknown = "thai-latin", over = {}) => ({

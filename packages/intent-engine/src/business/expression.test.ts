@@ -8,16 +8,20 @@ import {
   buildColorPalette,
   COLOR_SWATCHES,
   PALETTE_CHECK_IDS,
+  PALETTE_PAIRS,
   PALETTE_ROLES,
+  surfaceCanvasOf,
   type ColorPaletteResult,
   type Swatches,
 } from "../color-palette";
 import { COLOR_RULES, decideColor } from "../color-rules";
 import { PERSONALITY_AXES } from "../knowledge";
+import { contrastRatio } from "../measures/page";
 import { evaluateScope } from "../rules";
 import { SUGGESTION_CANDIDATES } from "../suggest";
 import {
   checkLineupRows,
+  checkOwnHex,
   colorCandidates,
   colorOf,
   colorOutcome,
@@ -26,12 +30,18 @@ import {
   LINEUP_THIN_BELOW,
   logoTypeOf,
   LONG_NAME_OVER,
+  meetsFloor,
   nameLength,
+  OWN_CHECK_IDS,
+  OWN_INKS,
+  OWN_NOT_RUN,
+  ownColourOf,
   TYPOGRAPHY_FAMILIES,
   typographyOf,
   type ColorAxes,
   type LineupRow,
   type LineupRowProblem,
+  type OwnCheck,
 } from "./expression";
 import expressionSource from "./expression.ts?raw";
 import foundationSource from "./foundation.ts?raw";
@@ -42,6 +52,13 @@ import {
   TYPOGRAPHY_SCRIPTS,
   type StoredEntry,
 } from "./foundation";
+
+// ORV-321 C2: every test sees the real contrast measure through the wrapper; the one test of a ratio
+// that is not a number makes it return NaN.
+vi.mock("../measures/page", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../measures/page")>();
+  return { ...actual, contrastRatio: vi.fn(actual.contrastRatio) };
+});
 
 // ORV-320 row 17: every test sees the real palette through the wrapper; the one test that proves
 // what `colorOf` passes reads the calls the wrapper recorded.
@@ -918,8 +935,8 @@ describe("the palette on the board", () => {
       expect(oneCallInColorOf(withText(EXPRESSION, call))).toBe(false);
       // A second call inside colorOf.
       const doubled = (files[EXPRESSION] ?? "").replace(
-        "  return colorOutcome(result, axes);",
-        `  ${call}\n  return colorOutcome(result, axes);`,
+        "  const outcome = colorOutcome(result, axes);",
+        `  ${call}\n  const outcome = colorOutcome(result, axes);`,
       );
       expect(doubled).not.toBe(files[EXPRESSION]);
       expect(oneCallInColorOf({ ...files, [EXPRESSION]: doubled })).toBe(false);
@@ -949,6 +966,476 @@ const typographyEntry = (scripts: (typeof TYPOGRAPHY_SCRIPTS)[number]) =>
   });
 
 // T25, row 19, W7.
+// ORV-321 rows 19 (the form check of the field), 20 and 22 (the engine halves), W2 and W3, and the
+// conditions C2 and C3 of ORV-314 comment 10919: `own-colour-1`, `own-colour-checks-1`.
+describe("the owner's colour", () => {
+  const ownEntry = (hex: string) =>
+    storedEntrySchema.parse({
+      id: "o1",
+      node: "color",
+      kind: "own",
+      payload: { hex },
+      createdAt: at,
+    });
+  // Row 20: points expressive 4, warm 3, premium 4 and the ORV-20 stand-in lineup.
+  const ROW_20 = () => [
+    personality({ expressive: 75, warm: 50, premium: 75 }),
+    lineupEntry(STAND_IN_LINEUP),
+  ];
+  const factsRow20 = {
+    personality: { playful: 50, structured: 50, expressive: 75, warm: 50, premium: 75 },
+    industry: null,
+    audiences: [],
+    avoid: [],
+  };
+  // An outcome with the three members the checks read, for a check run on its own.
+  const outcomeOf = (
+    lineup: Lineup | null,
+    neutral: "cool" | "near" | "warm" | null = null,
+    canvas: "soft" | "bright" | null = null,
+  ) => ({
+    audit: lineup === null ? null : auditLineup(lineup),
+    neutral: neutral === null ? null : { value: neutral, rule: "color.neutral.test" },
+    canvas: canvas === null ? null : { value: canvas, rule: "color.canvas.test" },
+  });
+  const checkOf = <Id extends OwnCheck["id"]>(
+    checks: OwnCheck[] | undefined,
+    id: Id,
+    mode?: "light" | "dark",
+  ) =>
+    checks?.find(
+      (check): check is Extract<OwnCheck, { id: Id }> =>
+        check.id === id && (mode === undefined || ("mode" in check && check.mode === mode)),
+    );
+  const HOSTILE = [
+    "7A22C7",
+    "#FFF",
+    "#7A22C7FF",
+    "#7A22C7;background:url(x)",
+    "red",
+    "url(javascript:alert(1))",
+    "#7A22C7\n",
+    " #7A22C7",
+    "#7a22c7",
+    "7938759",
+    "",
+    "#".padEnd(10_000, "A"),
+  ];
+
+  it("the owner's colour is checked and replaces nothing", () => {
+    const withOwn = colorFor([...ROW_20(), ownEntry("#7A22C7")]);
+    const without = colorFor(ROW_20());
+    expect(without.own).toBeNull();
+    expect(withOwn.own).toEqual({
+      hex: "#7A22C7",
+      family: "violet",
+      label: "own",
+      culture: [],
+      checks: [
+        { id: "crowd", result: "fail", family: "violet", entries: 3 },
+        { id: "feedback", result: "pass", family: "violet" },
+        { id: "text", result: "pass", ink: "light", inkHex: "#FFFFFF", ratio: 7.289, floor: 4.5 },
+        {
+          id: "page",
+          mode: "light",
+          result: "pass",
+          canvasHex: "#F4F4F0",
+          ratio: 6.611,
+          floor: 3,
+        },
+        {
+          id: "page",
+          mode: "dark",
+          result: "fail",
+          canvasHex: "#16151D",
+          ratio: 2.486,
+          floor: 3,
+        },
+      ],
+    });
+    // The rules' palette is the one built with no own colour, fingerprint included.
+    expect({ ...withOwn, own: null }).toEqual(without);
+    const palette = buildColorPalette({ facts: factsRow20, lineup: STAND_IN_LINEUP });
+    expect(withOwn.fingerprint).toBe(palette.fingerprint);
+    expect(without.fingerprint).toBe(palette.fingerprint);
+    expect(withOwn.roles).toEqual(palette.roles);
+    expect(withOwn.checks).toEqual(palette.checks);
+  });
+
+  it("colorOf gives the palette facts and lineup only", () => {
+    const calls = vi.mocked(buildColorPalette).mock;
+    calls.calls.length = 0;
+    colorFor([...ROW_20(), ownEntry("#7A22C7")]);
+    expect(calls.calls).toHaveLength(1);
+    const argument = calls.calls[0]?.[0];
+    expect(Object.keys(argument ?? {}).sort()).toEqual(["facts", "lineup"]);
+    expect(Object.keys(argument?.facts ?? {}).sort()).toEqual([
+      "audiences",
+      "avoid",
+      "industry",
+      "personality",
+    ]);
+    // Neither the colour nor any text of it reaches the palette.
+    expect(JSON.stringify(argument)).not.toContain("7A22C7");
+  });
+
+  it("ownColourOf never builds a palette", () => {
+    const calls = vi.mocked(buildColorPalette).mock;
+    const outcome = colorFor(ROW_20());
+    calls.calls.length = 0;
+    ownColourOf("#7A22C7", outcome);
+    expect(calls.calls).toHaveLength(0);
+  });
+
+  it("the owner's colour checks its form before any ratio, and a ratio that is not a number fails", () => {
+    const outcome = outcomeOf(STAND_IN_LINEUP, "near", "soft");
+    for (const text of HOSTILE) expect(ownColourOf(text, outcome), text).toBeNull();
+    // A value of another type is no colour either; it never reaches a ratio, and nothing throws.
+    // An object that reads as a colour once turned to text is no colour either.
+    const reads = { toString: () => "#7A22C7" };
+    for (const value of [7938759, {}, null, undefined, reads]) {
+      expect(ownColourOf(value as unknown as string, outcome)).toBeNull();
+    }
+    expect(meetsFloor(Number.NaN, 3)).toBe(false);
+    expect(meetsFloor(Number.POSITIVE_INFINITY, 3)).toBe(false);
+    expect(meetsFloor(3, 3)).toBe(true);
+    expect(meetsFloor(2.999, 3)).toBe(false);
+    expect(meetsFloor(3.001, 3)).toBe(true);
+  });
+
+  it("a ratio that is not a number fails the text check and the page checks, and keeps the colour", () => {
+    const outcome = outcomeOf(STAND_IN_LINEUP, "near", "soft");
+    // Text takes two ratios (both inks), then page takes one per mode.
+    vi.mocked(contrastRatio)
+      .mockReturnValueOnce(Number.NaN)
+      .mockReturnValueOnce(Number.NaN)
+      .mockReturnValueOnce(Number.NaN)
+      .mockReturnValueOnce(Number.NaN);
+    const own = ownColourOf("#7A22C7", outcome);
+    expect(own?.hex).toBe("#7A22C7");
+    expect(checkOf(own?.checks, "text")).toMatchObject({ result: "fail", ink: "dark" });
+    expect(checkOf(own?.checks, "page", "light")).toMatchObject({ result: "fail" });
+    expect(checkOf(own?.checks, "page", "dark")).toMatchObject({ result: "fail" });
+  });
+
+  it("keeps the colour when a check fails: a failed check never hides it", () => {
+    // #111111 is as dark as the dark canvas, so it fails the page check in dark and stays shown.
+    const own = ownColourOf("#111111", outcomeOf(STAND_IN_LINEUP, "near", "soft"));
+    expect(own?.hex).toBe("#111111");
+    expect(checkOf(own?.checks, "page", "dark")?.result).toBe("fail");
+    expect(own?.checks).toHaveLength(5);
+  });
+
+  describe("the five checks of own-colour-checks-1, in order", () => {
+    it("run crowd, feedback, text, page in light, page in dark", () => {
+      const own = ownColourOf("#7A22C7", outcomeOf(STAND_IN_LINEUP, "near", "soft"));
+      expect(own?.checks.map((c) => c.id)).toEqual(["crowd", "feedback", "text", "page", "page"]);
+      expect(own?.checks.filter((c) => c.id === "page").map((c) => "mode" in c && c.mode)).toEqual([
+        "light",
+        "dark",
+      ]);
+    });
+
+    it("the crowd check passes when E1 would: fewer than two entries in the colour's family", () => {
+      const violet = (n: number): Lineup => [
+        ...Array.from({ length: n }, (_, i) => ({ name: `v${i}`, hex: "#7A22C7" })),
+        { name: "ink-a", hex: "#111111" },
+      ];
+      const crowd = (n: number) =>
+        checkOf(ownColourOf("#7A22C7", outcomeOf(violet(n)))?.checks, "crowd");
+      expect(crowd(0)).toEqual({ id: "crowd", result: "pass", family: "violet", entries: 0 });
+      expect(crowd(1)).toEqual({ id: "crowd", result: "pass", family: "violet", entries: 1 });
+      expect(crowd(2)).toEqual({ id: "crowd", result: "fail", family: "violet", entries: 2 });
+      expect(crowd(3)).toEqual({ id: "crowd", result: "fail", family: "violet", entries: 3 });
+      // Only entries of the colour's own family count: ink holds one here.
+      expect(checkOf(ownColourOf("#111111", outcomeOf(violet(3)))?.checks, "crowd")).toEqual({
+        id: "crowd",
+        result: "pass",
+        family: "ink",
+        entries: 1,
+      });
+    });
+
+    it("the crowd check is not run with no lineup, and says why", () => {
+      expect(checkOf(ownColourOf("#7A22C7", outcomeOf(null))?.checks, "crowd")).toEqual({
+        id: "crowd",
+        result: "not-run",
+        why: "noLineup",
+      });
+    });
+
+    it("the feedback check fails for red, orange, yellow, green and blue and passes for every other family", () => {
+      const FAILS = {
+        red: "#FF0000",
+        orange: "#FF8000",
+        yellow: "#FFFF00",
+        green: "#00FF00",
+        blue: "#0066FF",
+      } as const;
+      const PASSES = {
+        lime: "#C6F432",
+        teal: "#00C8A0",
+        cyan: "#00C8E0",
+        violet: "#7A22C7",
+        magenta: "#D020B0",
+        ink: "#111111",
+        paper: "#F5F5F5",
+      } as const;
+      for (const [family, hex] of Object.entries(FAILS)) {
+        const own = ownColourOf(hex, outcomeOf(null));
+        expect(own?.family, hex).toBe(family);
+        expect(checkOf(own?.checks, "feedback"), family).toEqual({
+          id: "feedback",
+          result: "fail",
+          family,
+        });
+      }
+      for (const [family, hex] of Object.entries(PASSES)) {
+        const own = ownColourOf(hex, outcomeOf(null));
+        expect(own?.family, hex).toBe(family);
+        expect(checkOf(own?.checks, "feedback"), family).toEqual({
+          id: "feedback",
+          result: "pass",
+          family,
+        });
+      }
+    });
+
+    it("the text check takes the better of the two inks, the dark one on a tie", () => {
+      const text = (hex: string) => checkOf(ownColourOf(hex, outcomeOf(null))?.checks, "text");
+      const digits = (hex: string) => hex.slice(1);
+      // White is the better ink on a dark colour, near-black on a light one.
+      expect(text("#7A22C7")).toMatchObject({ ink: "light", inkHex: "#FFFFFF", ratio: 7.289 });
+      expect(text("#F4F4F0")).toMatchObject({ ink: "dark", inkHex: "#16151D" });
+      // #008988 sits where both inks give 4.256: the tie keeps the near-black ink.
+      expect(contrastRatio(digits("#008988"), "FFFFFF")).toBe(4.256);
+      expect(contrastRatio(digits("#008988"), "16151D")).toBe(4.256);
+      expect(text("#008988")).toEqual({
+        id: "text",
+        result: "fail",
+        ink: "dark",
+        inkHex: "#16151D",
+        ratio: 4.256,
+        floor: 4.5,
+      });
+    });
+
+    it("the text check passes at its floor of 4.5 and fails under it, for either ink", () => {
+      const floor = PALETTE_PAIRS.find((p) => p.fg === "brand.ink" && p.bg === "brand.signature");
+      expect(floor?.floor).toBe(4.5);
+      const text = (hex: string) => checkOf(ownColourOf(hex, outcomeOf(null))?.checks, "text");
+      // #006FFB gives white exactly 4.5; #007DF2 gives the near-black ink exactly 4.5.
+      expect(contrastRatio("006FFB", "FFFFFF")).toBe(4.5);
+      expect(text("#006FFB")).toMatchObject({ ink: "light", ratio: 4.5, result: "pass" });
+      expect(contrastRatio("007DF2", "16151D")).toBe(4.5);
+      expect(text("#007DF2")).toMatchObject({ ink: "dark", ratio: 4.5, result: "pass" });
+      expect(text("#008988")).toMatchObject({ result: "fail" });
+    });
+
+    it("the page check passes at its floor of 3 on each canvas and fails under it", () => {
+      const floor = PALETTE_PAIRS.find(
+        (p) => p.fg === "brand.dot-small" && p.bg === "surface.canvas",
+      );
+      expect(floor?.floor).toBe(3);
+      const outcome = outcomeOf(null, "near", "soft");
+      // #008FFD gives the near light canvas exactly 3; #004CFF gives the near dark canvas exactly 3.
+      expect(contrastRatio("008FFD", "F4F4F0")).toBe(3);
+      expect(contrastRatio("004CFF", "16151D")).toBe(3);
+      const light = ownColourOf("#008FFD", outcome)?.checks;
+      expect(checkOf(light, "page", "light")).toMatchObject({ ratio: 3, result: "pass" });
+      expect(checkOf(light, "page", "dark")).toMatchObject({ result: "pass" });
+      const dark = ownColourOf("#004CFF", outcome)?.checks;
+      expect(checkOf(dark, "page", "dark")).toMatchObject({ ratio: 3, result: "pass" });
+      expect(checkOf(dark, "page", "light")).toMatchObject({ result: "pass" });
+      // One step under on each side.
+      expect(contrastRatio("00A0FF", "F4F4F0")).toBeLessThan(3);
+      expect(checkOf(ownColourOf("#00A0FF", outcome)?.checks, "page", "light")).toMatchObject({
+        result: "fail",
+      });
+      expect(contrastRatio("003CFF", "16151D")).toBeLessThan(3);
+      expect(checkOf(ownColourOf("#003CFF", outcome)?.checks, "page", "dark")).toMatchObject({
+        result: "fail",
+      });
+    });
+
+    it("the page check reads the curated canvas of the two decisions, the bright light value included", () => {
+      const own = (neutral: "cool" | "near" | "warm", canvas: "soft" | "bright") =>
+        ownColourOf("#7A22C7", outcomeOf(null, neutral, canvas))?.checks;
+      expect(checkOf(own("near", "soft"), "page", "light")).toMatchObject({ canvasHex: "#F4F4F0" });
+      expect(checkOf(own("near", "bright"), "page", "light")).toMatchObject({
+        canvasHex: "#FFFFFF",
+      });
+      expect(checkOf(own("near", "bright"), "page", "dark")).toMatchObject({
+        canvasHex: "#16151D",
+      });
+      expect(checkOf(own("cool", "soft"), "page", "dark")).toMatchObject({ canvasHex: "#111827" });
+      expect(checkOf(own("warm", "soft"), "page", "light")).toMatchObject({ canvasHex: "#F6F3EE" });
+      for (const neutral of ["cool", "near", "warm"] as const) {
+        for (const canvas of ["soft", "bright"] as const) {
+          const canvasSet = surfaceCanvasOf(neutral, canvas);
+          const checks = own(neutral, canvas);
+          expect(checkOf(checks, "page", "light")).toMatchObject({ canvasHex: canvasSet.light });
+          expect(checkOf(checks, "page", "dark")).toMatchObject({ canvasHex: canvasSet.dark });
+        }
+      }
+    });
+
+    it("the page check is not run while the neutral or the canvas decision is open, in both modes", () => {
+      for (const outcome of [
+        outcomeOf(null, null, null),
+        outcomeOf(null, "near", null),
+        outcomeOf(null, null, "soft"),
+      ]) {
+        const checks = ownColourOf("#7A22C7", outcome)?.checks;
+        expect(checkOf(checks, "page", "light")).toEqual({
+          id: "page",
+          mode: "light",
+          result: "not-run",
+          why: "noCanvas",
+        });
+        expect(checkOf(checks, "page", "dark")).toEqual({
+          id: "page",
+          mode: "dark",
+          result: "not-run",
+          why: "noCanvas",
+        });
+      }
+    });
+
+    it("the page check runs in the gated state too: both decisions are made, no role shows", () => {
+      const factsGated = {
+        ...factsRow20,
+      };
+      const swatches = structuredClone(COLOR_SWATCHES) as unknown as Record<
+        string,
+        Record<string, Record<string, Record<"light" | "dark", string>>>
+      >;
+      const cell = swatches.neutral?.near?.["text.secondary"];
+      if (cell === undefined) throw new Error("no cell");
+      cell.light = "#9A99A3";
+      const gated = colorOutcome(
+        buildColorPalette({
+          facts: factsGated,
+          lineup: STAND_IN_LINEUP,
+          swatches: swatches as unknown as Swatches,
+        }),
+        { expressive: 75, warm: 50, premium: 75 },
+      );
+      expect(gated.gated).toBe(true);
+      expect(gated.roles).toEqual({});
+      const own = ownColourOf("#7A22C7", gated);
+      expect(checkOf(own?.checks, "page", "light")).toMatchObject({
+        result: "pass",
+        canvasHex: "#F4F4F0",
+        ratio: 6.611,
+      });
+      expect(checkOf(own?.checks, "page", "dark")).toMatchObject({
+        result: "fail",
+        canvasHex: "#16151D",
+        ratio: 2.486,
+      });
+    });
+
+    it("the colour's own culture flags come from cultureFlagsOf, in its order", () => {
+      const own = ownColourOf("#785A00", outcomeOf(null));
+      expect(own?.culture).toEqual(["culture.yellow", "culture.political"]);
+      expect(ownColourOf("#FF8A8A", outcomeOf(null))?.culture).toEqual(["culture.political"]);
+      expect(ownColourOf("#7A22C7", outcomeOf(null))?.culture).toEqual([]);
+    });
+  });
+
+  it("the closed lists hold their members in order", () => {
+    expect([...OWN_CHECK_IDS]).toEqual(["crowd", "feedback", "text", "page"]);
+    expect([...OWN_NOT_RUN]).toEqual(["noLineup", "noCanvas"]);
+    expect(Object.isFrozen(OWN_CHECK_IDS)).toBe(true);
+    expect(Object.isFrozen(OWN_NOT_RUN)).toBe(true);
+    expect(Object.isFrozen(OWN_INKS)).toBe(true);
+    // Every check an outcome can hold, run or not, names a member of each list (C4).
+    const outcomes = [
+      outcomeOf(null),
+      outcomeOf(STAND_IN_LINEUP, "near", "soft"),
+      outcomeOf(null, "near", null),
+    ];
+    for (const outcome of outcomes) {
+      for (const check of ownColourOf("#7A22C7", outcome)?.checks ?? []) {
+        expect(OWN_CHECK_IDS).toContain(check.id);
+        if (check.result === "not-run") expect(OWN_NOT_RUN).toContain(check.why);
+      }
+    }
+  });
+
+  it("the text check's two inks are the curated sets' brand.ink values", () => {
+    const inks = new Set<string>();
+    for (const set of Object.values(COLOR_SWATCHES.signature)) {
+      inks.add(set["brand.ink"].light);
+      inks.add(set["brand.ink"].dark);
+    }
+    expect([...inks].sort()).toEqual([OWN_INKS.dark, OWN_INKS.light].sort());
+    expect(OWN_INKS).toEqual({ light: "#FFFFFF", dark: "#16151D" });
+  });
+
+  it("colorOutcome carries the palette's fingerprint, no own colour, and the signature's cautions", () => {
+    const real = buildColorPalette({
+      facts: factsRow20,
+      lineup: STAND_IN_LINEUP,
+    });
+    const outcome = colorOutcome(real, { expressive: 75, warm: 50, premium: 75 });
+    expect(outcome.fingerprint).toBe(real.fingerprint);
+    expect(outcome.own).toBeNull();
+    expect(outcome.signatureCulture).toEqual([]);
+    // The light value of brand.signature is judged; the dark value is not.
+    const role = real.roles["brand.signature"];
+    if (role === undefined) throw new Error("no signature role");
+    const forcedRoles = (light: string, dark: string) =>
+      colorOutcome(
+        { ...real, roles: { ...real.roles, "brand.signature": { ...role, light, dark } } },
+        null,
+      );
+    expect(forcedRoles("#785A00", "#7A22C7").signatureCulture).toEqual([
+      "culture.yellow",
+      "culture.political",
+    ]);
+    expect(forcedRoles("#FF8A8A", "#7A22C7").signatureCulture).toEqual(["culture.political"]);
+    expect(forcedRoles("#7A22C7", "#785A00").signatureCulture).toEqual([]);
+    // No value shows: no caution. A gated or not decided result carries no role.
+    expect(colorOutcome({ ...real, roles: {} }, null).signatureCulture).toEqual([]);
+  });
+});
+
+describe("the owner's colour field", () => {
+  it("gives the request for a colour in either case, the text trimmed, the colour upper case", () => {
+    const request = { node: "color", kind: "own", payload: { hex: "#7A22C7" } };
+    expect(checkOwnHex("#7a22c7", PID)).toEqual({ ok: true, request });
+    expect(checkOwnHex("#7A22C7", PID)).toEqual({ ok: true, request });
+    expect(checkOwnHex("  #7a22c7\n", PID)).toEqual({ ok: true, request });
+  });
+
+  it("answers hexInvalid for every other text, with no value in the answer", () => {
+    for (const text of [
+      "",
+      "   ",
+      "7A22C7",
+      "#FFF",
+      "#7A22C7FF",
+      "#7A22C7;background:url(x)",
+      "red",
+      "url(javascript:alert(1))",
+      "#7A22\nC7",
+      "#GGGGGG",
+      "#".padEnd(10_000, "A"),
+    ]) {
+      const result = checkOwnHex(text, PID);
+      expect(result, text).toEqual({ ok: false, problem: "hexInvalid" });
+      expect(JSON.stringify(result)).not.toContain(text.trim() || "\u0000");
+    }
+  });
+
+  it("throws on a project id that is no UUID: a bug of the caller, not a problem of the person", () => {
+    expect(() => checkOwnHex("#7A22C7", "not-a-uuid")).toThrow();
+    expect(() => checkOwnHex("not a colour", "not-a-uuid")).toThrow();
+  });
+});
+
 describe("typography", () => {
   const names = (faces: ReadonlyArray<{ family: string }>) => faces.map((f) => f.family).join("+");
   const line = (scripts: (typeof TYPOGRAPHY_SCRIPTS)[number]) => {
