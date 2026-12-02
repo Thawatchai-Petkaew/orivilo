@@ -2,7 +2,7 @@
 issue: ORV-322 (https://tpetkaew.atlassian.net/browse/ORV-322)
 lane: L
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode")
-version: 2.3
+version: 2.4
 ---
 
 # ORV-322: the system UI takes the owner's reference look, light and dark
@@ -90,7 +90,7 @@ Each rule below is defined here once, under its name. Rows and other sections po
 ### The eight principles
 
 <!-- prettier-ignore -->
-| # | Principle | What a person sees | Rules | Lands in |
+| Id | Principle | What a person sees | Rules | Lands in |
 | --- | --- | --- | --- | --- |
 | P1 | No solid strokes | Things separate by tone, not by grey lines; a coloured line always means something | `uil-edge-1`, `uil-state-edge-1` | Round 1 by values; round 2 the edge test |
 | P2 | Tonal layers | Each surface inside another is a step lighter or darker than its parent | `uil-layer-1` | Round 1 |
@@ -205,7 +205,7 @@ The names, the values and the migration of each recipe are the ds-architect's te
 
 Each row has a check a test, a play or a walk can run. A row names its round. Fixture text is `fixtures.thai` "บันทึกการเปลี่ยนแปลง", `fixtures.latin` "Save changes", `fixtures.longThai` and `fixtures.missingLabel` "ไม่มีข้อมูล" unless the row says otherwise. "Every set" means neutral, professional, friendly and orivilo (`CONTRAST_SETS`); "both modes" means light and dark.
 
-### Round 1: the token flip
+Rows 1 to 13 are round 1, the token flip; rows 14 to 22 round 2, the rim and the glass; rows 23 to 28 round 3, the patterns and the screens; row 29 rounds 2 and 3; rows 30 to 35 every round, as the Round column shows.
 
 <!-- prettier-ignore -->
 | # | Given | When | User sees | Data effect | Check | Round |
@@ -223,12 +223,6 @@ Each row has a check a test, a play or a walk can run. A row names its round. Fi
 | 11 | Every control on the page and on a card, every set, both modes | The `storybook` project runs | Each control is found: by its fill, or by its hairline, track or dashed edge | None | The fill-on-page and fill-on-card pairs of `uil-layer-1` pass row 3's test; `pnpm contrast` prints a ratio for each hairline, track and dashed-edge slot of `BOUNDARY_RECIPE_PAIRS`; the Recipes and modes Matrix story of every catalog entry passes with zero a11y addon violations; `pnpm --filter @orivilo/design-system build` passes | 1 |
 | 12 | The three profiles | The profile tests run, and a person picks Professional and Friendly in the Storybook toolbar | Professional keeps its light card edge, its crisp corners and its own action; Friendly takes container 32 and media 20 with no edges; orivilo renders no Storybook view (ORV-52 `orv52-scope-1`) | `orivilo.json` restates the three `action.primary` tokens in violet (13 overrides); Professional and Friendly drop their border overrides as tech notes section 12 gives them | `orivilo.test.ts` counts the ten identity tokens and the three action tokens, and its row 7 expects d-1 to d-4 and d-11 to d-13 (ORV-52 spec; d-13 is the light `surface.canvas`, see the impact list); `profiles.test.ts` passes with at least 30 overrides per hand-made direction, `focus.ring` per `uil-action-1`, and `type.numeral.*` at 400 | 1 |
 | 13 | Round 1's PR with its gate green (row 34) | The main session posts the PR's Storybook preview link on ORV-322 and the owner walks it | Every catalog entry's stories in light and dark, Thai and English, under every set in the toolbar, in round 1's values | ORV-322 holds the owner's go or his changes; round 2 starts after his go | The link comment on ORV-322; round 2's first envelope cites the owner's reply | 1 |
-
-### Round 2: the rim and the glass
-
-<!-- prettier-ignore -->
-| # | Given | When | User sees | Data effect | Check | Round |
-| --- | --- | --- | --- | --- | --- | --- |
 | 14 | The 28 surfaces and containers (`uil-groups-1`), every set, both modes, Thai and English | A person opens each one's stories | No grey line; rims per `uil-rim-1`; the five overlay edges of `uil-edge-1` exception 19 gone; text, states and behaviour as today | The `rim` group lands; `menu.border`, `popover.border`, `dialog.border`, `command.border` and `side-sheet.border` read `{border.subtle}` again | Plays read the computed border-box background as the rim gradient and the focus line with no rim beside it; `pnpm contrast` lists each rim token by name with no floor; each one's Matrix and existing plays pass, or are updated in the same PR with the reason | 2 |
 | 15 | Every recipe in `src/recipes/recipes.css` | The edge test runs | Nothing (the test half of rows 14 and 16) | None | `uil-edge-1` holds with no exemption beyond its closed list; a sample recipe that draws `border.subtle` as a divider fails; exceptions whose round has passed are no longer allowed | 2 |
 | 16 | The 16 form controls, every set, both modes, Thai and English | A person uses each, leaves it empty, enters a wrong value | Tonal fields with rims and no grey edge; an unchecked Checkbox or Radio seen by its fill and rim (`uil-edge-1` exception 8 ends); checked in the selection colours; invalid, focus, disabled and read-only as row 10 | None | The edge test; plays per state; Matrix stories | 2 |
@@ -238,24 +232,12 @@ Each row has a check a test, a play or a walk can run. A row names its round. Fi
 | 20 | Alert, with ORV-321 PR 264 (title and description accept a React element) | Round 2 is built | Alert's stories, those of PR 264 included, pass | None | Alert's props are unchanged by this card; if PR 264 is not merged when round 2 is built, Alert moves to round 2's last PR | 2 |
 | 21 | The overlays of the surfaces group | Opened inside a profile boundary | The overlay under the trigger's profile | None | Each `InsideProfile` story passes | 2 |
 | 22 | The present board | A person opens a present board | From round 1 its nodes show no hairline, set off by their card tone on paper; from round 2 each node has a rim (Q7) | None | Play reads a node's edge on a present board: transparent after round 1, the rim after round 2 | 2 |
-
-### Round 3: the patterns and the screens
-
-<!-- prettier-ignore -->
-| # | Given | When | User sees | Data effect | Check | Round |
-| --- | --- | --- | --- | --- | --- | --- |
 | 23 | The 7 list and data entries, every set, both modes, Thai and English, 360 px | A person opens Table, EvidenceList, BlockLibrary, Progress and Skeleton | Rows as tiles with gaps and no divider (`uil-edge-1` exception 18 ends); a selected row in the selection colours; the current row on its own ground; compact density holds; the long Thai name wraps or truncates; a missing cell shows "ไม่มีข้อมูล" | `table.row-border` reads `{border.subtle}` again; compare-strip's entry takes the note of `uil-groups-1` | `uil-row-1`; plays read row grounds, gaps and that no row has a bottom border | 3 |
 | 24 | PageHeader and SectionHeader, Thai and English | A person opens their stories | A two-tone title where the story gives one; spacing above the title as today (`header-type-1` of ORV-225 and ORV-251) | None | `uil-numeral-1` (the two-tone part); existing header plays | 3 |
 | 25 | Six new patterns: stat tile, nested panel, row tile, emphasis card, inverse card, tinted backdrop | Each lands | Each with Thai and English stories, every state that applies, and the Recipes and modes matrix | A catalog entry and a `coverage.md` row each; the comparison table (Untitled UI, shadcn/ui, Ours, Add, Do not copy) in the design before the story | The catalog check; each story id resolves; the designer's sign-off (row 29) | 3 |
 | 26 | Every example story | The emphasis test renders each | Nothing | None | `uil-emphasis-1` holds in every render | 3 |
 | 27 | A stat tile, Thai and English | A person reads it | The number leads its tile | None | `uil-numeral-1`; the play reads font size and weight of the numeral and the title, and letter-spacing 0 on Thai | 3 |
 | 28 | The nine node view files under `packages/design-system/src/examples/` whose names end in `-view.tsx` (architecture, business-node, color, core-idea, foundation, identity-frame, logo-type, name, typography) | A person opens each node on the business board stories | Each view recomposed from the patterns of row 25, with no grey line | None | The edge test; the board stories' plays pass | 3 |
-
-### Rounds 2 and 3, and every round
-
-<!-- prettier-ignore -->
-| # | Given | When | User sees | Data effect | Check | Round |
-| --- | --- | --- | --- | --- | --- | --- |
 | 29 | A round's built components | The designer sweeps every story and signs the round off | Screenshots of the built components side by side with the eight principles; each screenshot names the principles it shows (P1 to P8), the mode and the set | The sign-off and the sweep's list of fixes land in `docs/specs/ORV-322/design.md`, one section per round | Each principle a round touches is named by at least one screenshot of that round | 2, 3 |
 | 30 | A round's PR | The reviewer walks it | Nothing | None | `uil-copy-1` holds: the PR adds no image from either reference; each new primitive value has its source line in the tech notes | every |
 | 31 | A round's PR | The tests run | Nothing | None | `uil-brand-1` holds: the existing face tests of `profiles.test.ts`, the focus tests of `tokens.test.ts`, a test of the light canvas and light text values and the control radius, and the copy check | every |
@@ -322,7 +304,7 @@ node -e 'const lin=c=>{c/=255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4};
 ## Open questions (option, impact, default)
 
 <!-- prettier-ignore -->
-| # | Question | Options and impact | Default or answer |
+| Id | Question | Options and impact | Default or answer |
 | --- | --- | --- | --- |
 | Q1 | Primary action in ink or in violet | Ink: a calmer screen, violet kept for focus, links, selection and emphasis; DESIGN.md §2 and §8 change and the shared-value test is replaced. Violet: the guideline as today | Answered: ink in the Studio (O10, comment 10929), in round 1; ADR 0025 |
 | Q2 | Top panels frosted or opaque | Frosted needs the tinted backdrop and `uil-translucent-1`; opaque is the ladder and a rim only | Frosted in light; the opaque method in dark and dense areas, as `uil-glass-1` says |
@@ -377,3 +359,4 @@ Counts from tech notes section 23 for round 1; rounds 2 and 3 list their own.
 - v2.1 (2026-12-02): bookkeeping, no new requirement; no row, rule, count, worked example or open question changes. New section `## Rows per PR` with the line for round 1's PR 265 (rows 1 to 12 and 30 to 35), so the qa result recorder walks only those; row 13, the owner's walk of the preview link, stays with the main session and the owner. `uil-edge-1` exception 14 names the token the stage's page bounds take, the light hairline `border.control-hover` in place of `surface.sunken`, which is the stage's own ground so the line could not be seen (main session under the owner's POC delegation, ORV-322 comment 10939; built in 597b079, tech notes section 8 rows 1528 and 1535); the exception stays kept. The main session's other decisions on the round 1 build, recorded in ORV-322 comment 10938 and not restated as rules here: a text port may share its value with the ink action (`canvas.test.ts`), and `pnpm contrast` prints one line per relaxed pair, 30 lines, with the count 240 in its last line. Review downstream: the qa envelope of PR 265 (the recorder reads the new `## Rows per PR` line).
 - v2.2 (2026-12-02): two decisions, no row added, removed or renumbered. (1) The owner's decision O13 (ORV-322 comment 10942, "สีเทาเปลี่ยนได้เลย"): the Studio's light side moves from the warm grey to a grey with no hue, design row R1-B; `uil-brand-1` now defines the six `color.neutral` primitives and the eight light values that read them, and records that the owner replaced mood E's warm paper; round 1 adds eight primitives (was two; 207, was 201) and changes 19 semantic values (was 14); row 3's failing sample becomes `color.neutral.100` #F1F1F1 (1.0269 on the page); W5 takes the neutral inputs and the output the main session ran, `light 1.100 1.203 1.094 1.077 | dark 1.086 1.089 1.182 1.085`; the ramp's name `color.neutral` is a main session decision under the owner's POC delegation; design row R1-C is not taken. (2) New rule `uil-disabled-1`, the disabled look of design row R1-A, the fix of findings F1 and F2 of the designer's sign-off of PR 265 (comment 10941); rows 9 and 10 point to it in place of "disabled as today" and "disabled". Review downstream: `docs/specs/ORV-322/tech.md` (sections 1, 2, 3, 4.1, 5 and 14), DESIGN.md sections 2 and 3.1, the builder envelope of the fix, and the qa envelope of PR 265.
 - v2.3 (2026-12-02): bookkeeping that follows v2.2, no row added, removed or renumbered and no new requirement. Row 12's check and the impact list's ORV-52 line name a new diff d-13 beside d-11 and d-12: the orivilo profile restates no surface, so its light `surface.canvas` renders the Studio's hue-free #F4F4F4 where the brand spec's paper is #F4F4F0 (main session under the owner's POC delegation, comment 10942: the profile's Studio surfaces follow the Studio; the brand book's own paper colour is data and does not change). The round 1 token summary and the impact list's token line count 45 re-pointed component tokens (was 32): the 32 of tech notes section 7 and the 13 disabled tokens of design R1-A.2. The round 1 recipes sentences (`uil-rounds-1`, the round 1 contract summary and the impact list) add one recipe rule, the disabled placeholder rule of design R1-A.3, beside the six name changes. Review downstream: `packages/design-system/src/profiles/orivilo.test.ts` (its diff list gains d-13), `docs/specs/ORV-52/spec.md` (edited in the same task, v1.4), and the qa envelope of PR 265.
+- v2.4 (2026-12-02): a change of form only, so the qa result recorder can read the acceptance table; no requirement, rule, row text, row number, count, worked example or open question changes. The table of the eight principles and the open questions table take the header cell "Id" in place of "#", so the acceptance table is the only table whose header starts with "#". The four acceptance tables (round 1, round 2, round 3, and rounds 2 and 3 with every round) become one table, rows 1 to 35 on consecutive lines; their four headings go, and one sentence above the table says which rows belong to which round, as the Round column shows. Review downstream: the qa envelope of PR 265 (the recorder reads rows 1 to 35 from the one table).
