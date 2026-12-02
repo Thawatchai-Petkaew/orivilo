@@ -20,7 +20,7 @@ rules:
   - "Props: children (the fact, the caller's node), item (EvidenceItem or undefined), open, defaultOpen, onOpenChange; no size, variant or className"
   - "The pill is a Tag toggle form at sm (`ds-tag`, `ds-tag__main`, `ds-tag__label`), so a change to the Tag recipe moves it; open is never shown as selected"
   - "The card is our Popover, non-modal, with `collisionPadding` equal to `space.gutter` and a 320 px cap (`size.panel.default`)"
-  - "The quote is a `blockquote` text child, never HTML, with a start line in `border.control` (decoration); under it a source line in `text.secondary` says whether a rule or an AI model read it, from the item's `fromModel`"
+  - "The quote is a `blockquote` text child, never HTML, with a start line in `border.control-hover` (decoration); under it a source line in `text.secondary` says whether a rule or an AI model read it, from the item's `fromModel`"
   - "No usable quote (no item, no quote, a locator that is not text, or white space only) renders the fact, then plain text from `evidence.missing` in `text.secondary`; no button, no popover"
   - "No link, and `source.ref` and `source.locator` are never shown; the component renders no `<a>`"
   - "The seven `evidence.*` keys are in Thai and English; the fact is the caller's text"

@@ -19,7 +19,7 @@ recipes: [neutral, professional, friendly]
 examples: []
 rules:
   - "Props: `orientation` (horizontal by default, or vertical), `decorative` (true by default) and `className`, which is layout only. There is no `children`, `asChild`, variant or size (a type error)"
-  - "The line is a 1 px border on `separator.line` (`border.subtle`) and never a background, because forced colours paint a background out; one line is drawn there, not a hollow double line"
+  - "The line is a 1 px border on `separator.line` (`surface.sunken`) and never a background, because forced colours paint a background out; one line is drawn there, not a hollow double line"
   - "A horizontal line is at its parent's width; a vertical line stretches to its parent's height and is at least one line of text tall, so it never vanishes in a block parent; neither shrinks"
   - "The recipe sets no margin: the space beside the line is the caller's, with layout utilities"
   - "Pass `decorative={false}` for a real break between sections of content; most lines only divide, so the default is silent"
