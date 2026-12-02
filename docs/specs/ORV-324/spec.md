@@ -2,7 +2,7 @@
 issue: ORV-324 (https://tpetkaew.atlassian.net/browse/ORV-324)
 lane: L
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode")
-version: 1.2
+version: 1.3
 ---
 
 # ORV-324: build round 2 of ORV-322, the rim and the glass
@@ -13,7 +13,7 @@ Round 2 gives the Studio's containers, fields and floating layers a thin edge of
 
 ## Parent
 
-- Spec: `docs/specs/ORV-322/spec.md` v2.9. The rules the rows name (`uil-rounds-1`, `uil-edge-1`, `uil-state-edge-1`, `uil-rim-1`, `uil-glass-1`, `uil-translucent-1`, `uil-contrast-1`, `uil-groups-1`, `uil-disabled-1`) are defined there, under "Rules and bounds", and are not restated here. A row, W, Q or O id inside a cell below points to the parent spec.
+- Spec: `docs/specs/ORV-322/spec.md` v2.10. The rules the rows name (`uil-rounds-1`, `uil-edge-1`, `uil-state-edge-1`, `uil-rim-1`, `uil-glass-1`, `uil-translucent-1`, `uil-contrast-1`, `uil-groups-1`, `uil-disabled-1`) are defined there, under "Rules and bounds", and are not restated here. A row, W, Q or O id inside a cell below points to the parent spec.
 - Design: `docs/specs/ORV-322/design.md`, the round 2 part (rows R2-A to R2-D, "For the ds-architect", "For the builder").
 - Tech notes: `docs/specs/ORV-322/tech.md`, sections 24 to 43 (round 2).
 - ADR 0026 (`docs/adr/0026-rim-glass-backdrop-contract-kinds.md`, the rim, translucent and backdrop contract kinds), beside the parent's ADR 0024 and ADR 0025.
@@ -21,7 +21,7 @@ Round 2 gives the Studio's containers, fields and floating layers a thin edge of
 
 ## Acceptance criteria
 
-The rows below are the parent's rows of round 2 and its rows 30 to 35, which it gives every round, copied cell for cell from v2.8 with their numbers. "Every set", "both modes" and the fixture text read as the parent's "Acceptance criteria" section defines them.
+The rows below are the parent's rows of round 2 and its rows 30 to 35, which it gives every round, copied cell for cell with their numbers: row 18 from v2.9 and every other row from v2.8; v2.10 changes no row. "Every set", "both modes" and the fixture text read as the parent's "Acceptance criteria" section defines them.
 
 <!-- prettier-ignore -->
 | # | Given | When | User sees | Data effect | Check | Round |
@@ -70,3 +70,4 @@ The rows below are the parent's rows of round 2 and its rows 30 to 35, which it 
 - v1 (2026-12-02): first version, the slice card of round 2 of ORV-322 (comment 10960): the parent's rows 14 to 22 and 36 to 43 copied from spec v2.8 with their numbers, rows 15, 19, 42 and 43 rendering nothing; no new requirement. Review downstream: the round 2 builder envelopes and the qa envelope of round 2's PR, which name ORV-324.
 - v1.1 (2026-12-02): the parent's rows 30 to 35, which it gives every round, copied cell for cell from spec v2.8 with their numbers, so the acceptance walk of round 2's PR covers them as PR 265's walk did in round 1 (main session decision); rows 30, 31 and 33 to 35 join the rows that render nothing; the Out of scope item that kept them out goes; no new requirement. Review downstream: the qa envelope of round 2's PR and the round 2 builder envelopes, which name ORV-324.
 - v1.2 (2026-12-03): the parent moves to spec v2.9 (ORV-324 comment 10966, design R2-A.2a and R2-B.5 row G1: CommandMenu comes off the glass list, and the rim is drawn on the border area on a translucent ground); row 18, the one copied row whose cells changed there, is copied again cell for cell from v2.9 (7 members glass in round 2, the other five as today, 10 off); every other row and the `- Rows:` line are unchanged; no new requirement. Review downstream: the rework builder envelope of PR 269 and the qa envelope of round 2's PR.
+- v1.3 (2026-12-03): the parent moves to spec v2.10 (task ORV-324-tech-g1, tech notes section 34.2: two sentences of `uil-translucent-1`, no row changed); the sentence above the table says row 18 is copied from v2.9 and every other row from v2.8 (was "from v2.8" for all); no row, the `- Rows:` line or any requirement changes. Review downstream: the qa envelope of round 2's PR.
