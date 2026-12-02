@@ -1,6 +1,6 @@
 # ADR 0026: The rim, text on glass and the Studio backdrop are contract kinds of their own
 
-- Status: proposed, on spec ORV-322 v2.6. It becomes accepted when the ORV-322 round 2 PR, which adds the lists and the model changes named below, is merged into `develop`; what confirms it has not run yet (see the Confirmation line).
+- Status: proposed, on spec ORV-322 v2.7. It becomes accepted when the ORV-322 round 2 PR, built on slice card ORV-324, which adds the lists and the model changes named below, is merged into `develop`; what confirms it has not run yet (see the Confirmation line).
 - Date: 2026-12-02
 - Decided by: the main session, under the owner's POC delegation (ADR 0012 decision 4). G2 for round 2 passed under that delegation in ORV-322 comment 10957, after the owner's go for round 2 on 2026-12-02. Tech notes section 41 point 24 left a short ADR as the main session's call; it chose one. The `ds-architect` role wrote this ADR (task `ORV-322-adr-r2`) from `docs/specs/ORV-322/tech.md` sections 26, 27, 30 and 34, which hold the tables this ADR does not restate.
 - Builds on: ADR 0003 (our own visual layer over shadcn behaviour), ADR 0015 (standards and required controls), ADR 0024 (the system's own UI relaxes the boundary floor), ADR 0025 (the Studio's primary action in ink). None is superseded.

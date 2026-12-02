@@ -3,7 +3,7 @@ issue: ORV-322 (https://tpetkaew.atlassian.net/browse/ORV-322)
 spec: docs/specs/ORV-322/spec.md v2.6
 round: 1 and 2 of 3 (the token flip; the rim, the glass and the sweep), with the shapes round 3 adds
 author: ds-architect, tasks ORV-322-tech-r1 and ORV-322-tech-r2
-adr: docs/adr/0024-system-ui-relaxes-boundary-contrast.md
+adr: docs/adr/0024-system-ui-relaxes-boundary-contrast.md; docs/adr/0026-rim-glass-backdrop-contract-kinds.md (round 2's contract kinds)
 ---
 
 # ORV-322 tech notes, round 1: the token flip
@@ -1023,7 +1023,7 @@ In dark the panel is the opaque card on the backdrop. A ladder test in `contrast
 | Professional     | 1.665          | 1.268               | 1.493                       |
 | Friendly         | 1.666          | 1.269               | 1.493                       |
 
-The design gives the lime stop as #171811 at 1.071 with a share of 0.08. Unrounded, a share of 0.08 gives (22.88, 24.28, 17.16), 1.0693 on the dark card: under the floor; the design's 1.071 comes from the stop rounded to hex before it is measured. Solved in the values: the dark glow end share is 0.07 (`opacity.7`, which the control rim already reads), 1.092. The light stops (#EAEAEA, #D6C6E4, #E3EFB9) and the light solid fallback (the white card on #EAEAEA, 1.203) are the design's. The test carries a sample at 0.08 that fails at 1.0693.
+The design first gave the lime stop as #171811 at 1.071 with a share of 0.08. Unrounded, a share of 0.08 gives (22.88, 24.28, 17.16), 1.0693 on the dark card: under the floor; the design's 1.071 comes from the stop rounded to hex before it is measured. Solved in the values: the dark glow end share is 0.07 (`opacity.7`, which the control rim already reads), 1.092. The light stops (#EAEAEA, #D6C6E4, #E3EFB9) and the light solid fallback (the white card on #EAEAEA, 1.203) are the design's. The test carries a sample at 0.08 that fails at 1.0693.
 
 ### 34.4 `RECIPE_PAIRS` and `BOUNDARY_RECIPE_PAIRS`
 
@@ -1252,7 +1252,7 @@ Line numbers at d9c2aad. The round 2 PR moves DESIGN.md from v1.78 to the next v
 
 ## 40. Build order (round 2)
 
-One PR for round 2 (`feature/ORV-322-ui-look-r2` into `develop`). Two builder tasks, one after the other in this worktree. They cannot be one: the first must be green on the unit tests and `pnpm contrast` before the plays are read against it.
+One PR for round 2, on slice card ORV-324 (`feature/ORV-324-ui-look-r2` into `develop`). Two builder tasks, one after the other in this worktree. They cannot be one: the first must be green on the unit tests and `pnpm contrast` before the plays are read against it.
 
 ### Task R2-1: the contract and the recipes of round 2 (one deliverable: tokens, profiles, contrast lists and recipes, green on the `checks` project and `pnpm contrast`)
 
@@ -1295,7 +1295,7 @@ Then the full gate (`pnpm lint && pnpm typecheck && pnpm test && pnpm build && p
 21. **A Toast inside a customer boundary is not a case today.** The Toaster mounts at the Studio's root; the palette gate does not check the action's fill, and would need to if a toast ever renders inside a preview.
 22. **The disabled slider's edge becomes transparent**, the class of C12, with no change on screen (section 33).
 23. **Composites are measured unrounded** (the W2 method), for the glass and for the ladder alike (section 24).
-24. **The rim's report is a third closed list, not an entry in ADR 0024's two.** ADR 0024 has a later rim pair enter "the same lists by name"; `RIM_RULES` keeps that list's kind (named, reported, no floor) in a list that can mix a stop into its ground. Round 2's contract kinds (`RIM_RULES`, `TRANSLUCENT_RULES`, the backdrop's remap to `surface.canvas`, the theme leaving out the rim and backdrop colours) are architecture; a short ADR beside ADR 0024 would record them, which is the main session's call.
+24. **The rim's report is a third closed list, not an entry in ADR 0024's two.** ADR 0024 has a later rim pair enter "the same lists by name"; `RIM_RULES` keeps that list's kind (named, reported, no floor) in a list that can mix a stop into its ground. Round 2's contract kinds (`RIM_RULES`, `TRANSLUCENT_RULES`, the backdrop's remap to `surface.canvas`, the theme leaving out the rim and backdrop colours) are architecture; ADR 0026 records them.
 25. **A checked box changes its ground at once.** The checkbox and radio transition `background-color`, which the rim leaves transparent; the checked ground moves through `--_g` into `background-image`, which does not transition, so the 120 ms fade of the fill is lost. The selection edge still fades through `border-color`.
 
 ## 42. Spec sentences the notes need (round 2)
@@ -1324,7 +1324,7 @@ For the product revision of `docs/specs/ORV-322/spec.md`, by rule name:
 - **Components, all through tokens and recipes (no public API changes):** the 30 entries of design R2-A.3 (the rim); the 8 glass members (shares, blur, saturate; TaskBar and MiniMap new); Toast, FileUpload, Tag, TopNavigation (the nav item's ink under the pointer), Calendar, MiniMap, ShortcutSheet (its row line goes), CanvasChat (the node picker's rim, the panel's border), Slider (no visible change); the board under Professional and Friendly light.
 - **Screens:** every Studio page through the components, both modes (the rim; the home page's utility list unchanged); the board and its floating layers in Storybook and the examples; customer previews under Professional and Friendly (the rim, Professional's card line kept); customer palette previews (their outline over the rim; the backdrop flat).
 - **Tests and plays:** section 36.
-- **Docs:** DESIGN.md, `.claude/rules/design-system.md` and AGENTS.md line 80 (section 38); the ten catalog notes (36.4); the spec (section 42); the design's figures that sections 34.2 to 34.4 move (0.97, 0.08, #171811, 335), for the product and design owners.
+- **Docs:** DESIGN.md, `.claude/rules/design-system.md` and AGENTS.md line 80 (section 38); the ten catalog notes (36.4); the spec (section 42); the design's figures that sections 34.2 to 34.4 move (0.97, 0.08, #171811, 335), corrected in design.md ("Round 2 at a glance"); ADR 0026 (the contract kinds).
 - **Unchanged:** `packages/intent-engine` (the palette gate, `PALETTE_PAIRS`, `PALETTE_ROLES`, the resolver and its fingerprints), every locked group, every text token, the faces, the radii, `elevation.overlay`, every component's props.
 
 ## Changelog
@@ -1334,3 +1334,4 @@ For the product revision of `docs/specs/ORV-322/spec.md`, by rule name:
 - 2026-12-02, task `ORV-322-r1-rework-1`: the written contract follows spec v2.2 and design rows R1-A and R1-B: six `color.neutral` primitives and five more light values (sections 1 to 4, 13.4, 23), the disabled look and the 13 disabled tokens (section 5), the disabled placeholder rule (section 8), the ladder test sample, the ORV-52 diff row d-13 and the DESIGN.md impact rows; ratios under neutral light recomputed from the built tokens.
 - 2026-12-02, task `ORV-322-r1-rework-2`: the header names spec v2.3; the 45 re-pointed component tokens read as the 32 of section 7 and the 13 of design R1-A.2, and the recipe lines read as six that change name and one rule added (the opening paragraph and section 23); the ORV-52 diff rows already read d-11 to d-13 in sections 12, 15 and 22, no value, table or task changes.
 - 2026-12-02, task `ORV-322-tech-r2`: the round 2 part (sections 24 to 43) for design rows R2-A to R2-D, written against spec v2.6; the front matter names v2.6 and both tasks, the contents list the new sections, and sections 6 and 19 gain one pointer sentence each. Two values differ from the design and say why (sections 34.2 and 34.3): Professional and Friendly dark glass 0.98, dark glow end 0.07.
+- 2026-12-02, task `ORV-324-doc-pointers`: the front matter's adr line, section 41 point 24 and section 43's Docs line name ADR 0026; section 34.3 reads the design's first lime stop as history; section 40 names slice card ORV-324 and its branch `feature/ORV-324-ui-look-r2`; no value, count, table or task changes.

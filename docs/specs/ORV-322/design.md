@@ -182,7 +182,7 @@ Evidence: the static Storybook built in this worktree at 64f897f with `pnpm --fi
 - **The temporary edges.** 7 tokens end their temporary value: the five overlay edges of exception 19 and the checkbox and radio hairline of exception 8.
 - **What a person sees.** Cards, tables, fields and floating layers get an edge of light instead of a line: in light the top merges into the white card and a faint shade sits low on the sides; in dark the top catches light and fades. Overlays in dark stop melting into the cards under them. Board toolbars, the shelf, the task bar, the mini map and notes are frosted in light; the top panel on a soft violet and lime ground shows the glass the owner picked. Text inside stays solid and readable at 4.5 or more over the worst ground. Nothing reads harder than in round 1: every finding of that kind in the first renders was fixed before this was written (R2-A.1, `check` in Professional and Friendly dark).
 
-Figures corrected after the token design measured the pairs unrounded (tech notes sections 34.2 to 34.4 and 41): Professional and Friendly restate the dark glass share at 0.98, not 0.97, because their dark placeholder over white needs 0.9715 and 0.9720, which moves the dark primary on the glass from 9.31 to 9.60 and the lowest dark disabled from 3.04 to 3.11 (neutral); the dark glow end share is 0.07, not 0.08, so the dark lime stop is #151610, not #171811, and the opaque card on it measures 1.092, not 1.071; the floored recipe pairs are 336, not 335, because C11 adds the "current on hover" pair beside C14's; TaskBar and MiniMap take their light-only glass through the dock share token, not a mode selector; and the node header frame reads the blur and the saturate, not the blur only.
+Figures corrected after the token design measured the pairs unrounded (tech notes sections 34.2 to 34.4 and 41): Professional and Friendly restate the dark glass share at 0.98, not 0.97, because their dark placeholder over white needs 0.9715 and 0.9720, which moves the dark primary on the glass from 9.31 to 9.60 and the lowest dark disabled from 3.04 to 3.11 (neutral); the dark glow end share is 0.07, not 0.08, so the dark lime stop is #151610, not #171811, and the opaque card on it measures 1.092, not 1.071; the floored recipe pairs are 336, not 335, because C11 adds the "current on hover" pair beside C14's; TaskBar and MiniMap take their light-only glass through the dock share token, not a mode selector; the placeholder on the glass is read as `text.placeholder`, not as `text.secondary`, and `pnpm contrast` reports the 22 rim report pairs of `RIM_RULES`, not each rim token by name (R2-B.1, R2-B.2 row 4 and R2-A.5, tech notes sections 34.2 and 34.1); and the node header frame reads the blur and the saturate, not the blur only.
 
 ## Rows
 
@@ -276,7 +276,7 @@ Hosts whose state rules set `background` today and must set `--_g`: `.ds-card[da
 - Card, Table, Dialog, DropdownMenu (open), the field of Input, Checkbox, Radio, MiniMap and a present-board node: the computed `background-image` of the host holds two layers and the second is a `linear-gradient` whose first stop is not its last (the rim), and `border-top-color` is `rgba(0, 0, 0, 0)` at rest.
 - Card Interactive and Input under keyboard focus: `border-top-color` equals `--ds-focus-ring` and the halo is in `box-shadow` (the rim is under the line, not beside it).
 - Input Disabled and ReadOnly: one background layer (no rim).
-- `pnpm contrast` lists each rim token by name with its ratio and no pass or fail (`uil-contrast-1`).
+- `pnpm contrast` reports the 22 rim report pairs of `RIM_RULES` (two stops on each parent of each rule, tech notes section 34.1), each with its ratio and no pass or fail (`uil-contrast-1`).
 
 ## R2-B: frosted glass (decision D5)
 
@@ -290,7 +290,7 @@ The worst case of `uil-translucent-1` is a flat ground: blur is not counted. Mem
 | Text on the glass | Floor | Neutral light (white or raised over black) | Neutral dark (gray.800 over white) | Professional and Friendly light | Professional and Friendly dark |
 | --- | --- | --- | --- | --- | --- |
 | `text.primary` | 4.5 | 0.50 | 0.64 | 0.53 | 0.74 |
-| `text.secondary` (also the placeholder) | 4.5 | 0.83 (raised 0.835) | 0.86 | 0.92 | 0.87 |
+| `text.secondary` (also `text.placeholder`, except Professional and Friendly dark, where the placeholder over white needs 0.9715 and 0.9720) | 4.5 | 0.83 (raised 0.835) | 0.86 | 0.92 | 0.87 |
 | `text.disabled` (a disabled icon or option) | 3.0 | 0.90 (raised 0.915) | 0.87 | 0.925 | 0.965 |
 | status and feedback ink (TaskBar) | 4.5 | 0.86 | 0.86 | 0.86 | 0.96 |
 
@@ -306,7 +306,7 @@ Blur `elevation.glass.blur` 14 to 20 px for every floating member, with `saturat
 | 1 | NodeToolbar (`.ds-toolbar`) | glass / glass (glass today) | 0.93 / 0.88 (Professional, Friendly 0.98) | board, card, sunken, `canvas.selection`, black, white | primary 14.25 light (black), 9.60 dark (white); disabled icon 3.12 light, 3.11 dark | the pressed tool on its tile ground |
 | 2 | CanvasControls (`.ds-toolbar`) | glass / glass (glass today) | as 1 | as 1 | primary 14.25 / 9.60; secondary 4.69 light (Professional, black; neutral 5.80), 4.88 dark (neutral, white); disabled 3.12 / 3.11 | the mode toggle's track and pressed item |
 | 3 | BlockLibrary, the shelf (`.ds-shelf`) | glass / glass (glass today) | as 1 | as 1 | primary 14.25 / 9.60; module label secondary 4.69 / 4.88 | search field and every block tile (`shelf.tile-bg`, sunken) |
-| 4 | CommandMenu (`.ds-command`) | glass / glass (glass today); it opens over the scrim, where 0.72 showed a grey wash and 0.93 reads clean (`D-command-*`) | as 1 | page canvas, card, board, the scrimmed board, black, white | primary 13.81 / 9.60; group heading and placeholder secondary 4.57 light (Professional), 4.88 dark; disabled option 3.03 / 3.11 | the active option on `surface.hover` |
+| 4 | CommandMenu (`.ds-command`) | glass / glass (glass today); it opens over the scrim, where 0.72 showed a grey wash and 0.93 reads clean (`D-command-*`) | as 1 | page canvas, card, board, the scrimmed board, black, white | primary 13.81 / 9.60; group heading secondary and placeholder 4.57 light (Professional), secondary 4.88 dark (neutral, white), placeholder 4.62 dark (Friendly, white); disabled option 3.03 / 3.11 | the active option on `surface.hover` |
 | 5 | TaskBar (`.ds-taskbar`) | glass / opaque (new to glass, Q2) | 0.93 / 1 | light: as 1 | primary 14.25; muted secondary 4.69; running 6.19; done 5.35; failed 5.62 (all light, black). Dark opaque: lowest pair 5.13 (failed ink on Professional's card) | the retry button and the rows' own state chips |
 | 6 | MiniMap (`.ds-minimap`) | glass / opaque (new to glass) | 0.93 / 1 | light: as 1 | no text; the node marks are its content. Its ground moves from `surface.sunken` to the card value (R2-C row C9) | none |
 | 7 | The Note card (`.ds-node[data-kind="note"]`) | glass / glass (ORV-56, glass today) | as 1 | board, card (a node under it), node header, black, white | note text primary 14.25 / 9.60; kind secondary 4.69 / 4.88 | none: the note is its own text |
