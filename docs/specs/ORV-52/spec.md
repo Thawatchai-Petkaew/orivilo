@@ -2,7 +2,7 @@
 issue: ORV-52 (https://tpetkaew.atlassian.net/browse/ORV-52), backlog E3-4
 lane: M (no risk flag on the default path; open questions 3, 4 and 5 turn it L if the owner picks their option b)
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode")
-version: 1.2
+version: 1.3
 depends on: ORV-32 (E2-9, the deterministic resolver, merged as `packages/intent-engine/src/resolver.ts`)
 ---
 
@@ -42,7 +42,7 @@ No UI changes in this story: no page, story or component shows `orivilo`, so no 
 | 4 | Facts per `orv52-vector-1`, no locks, `STARTER_RULES`, `STARTER_KNOWLEDGE_IDS`, profiles `[...CURATED_PROFILES, ...BRAND_PROFILES as curated]` | `resolveProfile` runs | Nothing | None | `status` `conflicted`; one `rule-tie` conflict on `shape` (crisp, soft); `decisions` emphasis expressive and typeVoice paired; `open` `["shape", "surfaceTreatment", "motion"]`, in `DECISION_KEYS` order; `profileId` `friendly` (worked example 1, first run) |
 | 5 | Row 4's input with the locks of `orv52-locks-1` | `resolveProfile` runs | Nothing | None | `profileId` `orivilo`, `profileTies` `[]`, `unsupported` `[]`; three `locked` conflicts: shape against crisp, shape against soft, typeVoice against paired; `open` `["motion"]` (worked example 1, second run) |
 | 6 | Row 5's input | `resolveProfile` runs twice | Nothing | None | The two fingerprints are equal (same input, same output) |
-| 7 | `orivilo` and brand spec §5 and its dark set | The test applies `orv52-match-1` to each of the 26 mapped values | Nothing | None | The ids that do not match equal exactly the colour rows of the diff table: d-1, d-2, d-3, d-4 (worked example 3 shows the method on three of them) |
+| 7 | `orivilo` and brand spec §5 and its dark set | The test applies `orv52-match-1` to each of the 26 mapped values | Nothing | None | The ids that do not match equal exactly the colour rows of the diff table: d-1, d-2, d-3, d-4, d-11, d-12 (worked example 3 shows the method on three of them) |
 | 8 | The ORV-32 tests and `profiles.test.ts` | `pnpm test` | Nothing | None | Unchanged and green; `PROFILE_IDS` still `["neutral", "professional", "friendly"]` |
 
 ## Rows per PR
@@ -55,7 +55,7 @@ No UI changes in this story: no page, story or component shows `orivilo`, so no 
 
 ## Diff against brand spec v1.1
 
-The brand spec file keeps the name `orivilo-brand-spec-v1.1.md` and now holds v1.5; §5 to §7 are unchanged since v1.2 except as noted. Rows d-1 to d-4 are colour and row 7 checks them. Rows d-5 to d-10 are type, shape and space, which `orv52-match-1` does not cover; the test does not check them, this table is their record.
+The brand spec file keeps the name `orivilo-brand-spec-v1.1.md` and now holds v1.5; §5 to §7 are unchanged since v1.2 except as noted. Rows d-1 to d-4, d-11 and d-12 are colour and row 7 checks them. Rows d-5 to d-10 are type, shape and space, which `orv52-match-1` does not cover; the test does not check them, this table is their record.
 
 <!-- prettier-ignore -->
 | Id | Token or rule | Brand spec v1.1 | What `orivilo` renders | Reason |
@@ -64,12 +64,14 @@ The brand spec file keeps the name `orivilo-brand-spec-v1.1.md` and now holds v1
 | d-2 | `text.body-soft` | #3A394A | No such semantic token; no primitive holds #3A394A (`gray.700` is #2B2A36) | Never added to the contract. Adding it is a semantic token contract change (open question 3) |
 | d-3 | `feedback.info` (as `feedback.info.fg`) | #1D6FD6 (`blue.600`), 4.4 on canvas, 18 px and up only | #0C55AB (`blue.700`) light | One token serves every size, so it must read at body size, 4.5 (`feedback.info.fg` description). `feedback` is a locked group: no profile may change it |
 | d-4 | `action.intent` (dark set: lime #D9F66F is the intent action) | Lime #D9F66F | Inside an `orivilo` boundary it renders as `action.primary`, violet | `STUDIO_REMAP` (`model.ts`, DESIGN.md §9 item 10): a profile never carries a Studio token. The Studio shell itself (`neutral`) keeps lime (open question 4) |
-| d-5 | Display family and weight | Anuphan 600 and 700 | `font.display` is the body family (IBM Plex Sans, Thai in Sarabun), weight 500 | Owner, ORV-192 rows 15 and 16 (family); mood E sets big numerals in the body face at 500 (DESIGN.md line 22) |
+| d-5 | Display family and weight | Anuphan 600 and 700 | `font.display` is the body family (IBM Plex Sans, Thai in Sarabun), weight 500 | Owner, ORV-192 rows 15 and 16 (family); mood E sets big numerals in the body face at 500 (DESIGN.md line 22), at 400 since ORV-322 |
 | d-6 | Thai body face | IBM Plex Sans Thai | Sarabun (looped), `font.family.plex-sans` | Owner, ORV-58 (`font.body` description) |
 | d-7 | Type scale 20 / 1.5 | Line height 1.5 at 20 px | `type.heading.sm` and `type.body.lg` 20 / 1.7 | Not found in the token source or DESIGN.md (open question 2) |
 | d-8 | Type scale 14 / 1.6 | Line height 1.6 at 14 px | `type.body.sm` 14 / 1.7; `type.control.md` and `type.field.sm` keep 14 / 1.6 | Not found for `body.sm` (open question 2); 1.6 on control and field is ORV-111 and ORV-199 |
-| d-9 | Radius | s 6, m 10, l 14, xl 22 | Control 999 (pill), media 12, container 16, overlay 24, check 4 | Mood E pill controls, owner 2026-10-21. The v1.1 scale fits no `shape` value (worked example 2), and 10, 14 and 22 are not primitives (open question 5) |
+| d-9 | Radius | s 6, m 10, l 14, xl 22 | Control 999 (pill), media 16, container 24, overlay 24, check 4 (media and container since ORV-322) | Mood E pill controls, owner 2026-10-21. The v1.1 scale fits no `shape` value (worked example 2), and 10, 14 and 22 are not primitives (open question 5) |
 | d-10 | Space | An 8 px scale | 4 px steps (`space.1` 4, `space.3` 12; `space.inline.sm` 4, `space.row-block.comfortable` 12) | Not found in the token source (open question 2) |
+| d-11 | `border.control` (light) | #85838F | `transparent`: no resting control outline | ORV-322 (owner, 2026-12-02): border colours light or none in the system's own UI; ADR 0024 relaxes the boundary contrast floor that required #85838F |
+| d-12 | `border.subtle` (light) | #E3E2DC | `transparent`: no dividers or quiet edges | ORV-322 (owner, 2026-12-02): surfaces separate by tone, not by lines; ADR 0024 |
 
 ### Compared values (`orv52-map-1`)
 
@@ -163,3 +165,4 @@ What matches, for the record: the other 16 light rows of §5 and 6 of the 7 dark
 - 1.1 (2026-11-02): lists the 26 compared values and their tokens as `orv52-map-1` (the builder's mapping in `orivilo.test.ts` `SPEC_VALUES`, checked against brand spec §5 lines 44 to 64); `orv52-scope-1` records that neither `generated.css` changes. No AC outcome changes. Review downstream: `packages/design-system/src/profiles/orivilo.test.ts` (matches as is).
 - 1.1 (2026-11-02, PR line): adds `- PR 180: rows 1 to 8` and `## Rows that render nothing` (every row, no UI), with no row changed.
 - 1.2 (2026-11-06): ORV-216 item 2 (reviewer R1-S2): row 2 names `src/tokens/contrast-pairs.test.ts` (`checkContrast`) as the source of the contrast pairs, in place of `profiles.test.ts`, which checks profile rules and no pairs. No AC outcome changes. Review downstream: `packages/design-system/src/profiles/orivilo.test.ts` row 2 (matches as is: it calls `checkContrast`).
+- 1.3 (2026-12-02): ORV-322 round 1 (tech notes `docs/specs/ORV-322/tech.md` sections 9, 10 and 12.1; ADR 0024): new colour rows d-11 (`border.control` light) and d-12 (`border.subtle` light), both now transparent, so row 7's expected ids become d-1 to d-4, d-11 and d-12, and the sentence above the diff table names them; d-9 renders media 16 and container 24; d-5's reason notes the numerals at 400. Review downstream: `packages/design-system/src/profiles/orivilo.test.ts` rows 1 and 7 (`COLOUR_DIFFS`, the 13 overrides), changed by the ORV-322 round 1 builder.
