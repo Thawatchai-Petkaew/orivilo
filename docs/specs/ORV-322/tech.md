@@ -1,6 +1,6 @@
 ---
 issue: ORV-322 (https://tpetkaew.atlassian.net/browse/ORV-322)
-spec: docs/specs/ORV-322/spec.md v2.2
+spec: docs/specs/ORV-322/spec.md v2.3
 round: 1 of 3 (the token flip), with the shapes rounds 2 and 3 add
 author: ds-architect, task ORV-322-tech-r1
 adr: docs/adr/0024-system-ui-relaxes-boundary-contrast.md
@@ -8,7 +8,7 @@ adr: docs/adr/0024-system-ui-relaxes-boundary-contrast.md
 
 # ORV-322 tech notes, round 1: the token flip
 
-Round 1 changes values, not names. It adds eight primitives (two warm grey steps and the six hue-free steps of `color.neutral`), changes 19 semantic values (the 14 of section 3 and five light values that move to the neutral ramp), re-points 45 component tokens (the 32 of section 7 and the 13 disabled tokens of section 5), edits three profile files, one validation rule and six lines and one rule of `recipes.css`, and moves 26 recipe pairs and 4 semantic pairs from a floor to a report. Every component changes at once through the tokens; no component's public API changes. Rounds 2 and 3 add the rim, glass, backdrop, emphasis and row tiles (sections 19 and 20), and nothing in round 1 has to be undone for them.
+Round 1 changes values, not names. It adds eight primitives (two warm grey steps and the six hue-free steps of `color.neutral`), changes 19 semantic values (the 14 of section 3 and five light values that move to the neutral ramp), re-points 45 component tokens (the 32 of section 7 and the 13 of design R1-A.2, the disabled tokens of section 5), edits three profile files, one validation rule, and in `recipes.css` six lines that change name and one rule that is added (design R1-A.3), and moves 26 recipe pairs and 4 semantic pairs from a floor to a report. Every component changes at once through the tokens; no component's public API changes. Rounds 2 and 3 add the rim, glass, backdrop, emphasis and row tiles (sections 19 and 20), and nothing in round 1 has to be undone for them.
 
 Every ratio in this file was computed from the token sources at this branch's base (62008e2) with the proposed values applied to a copy, through the package's own `TokenSet`, `Profile`, `semanticPairs` and `RECIPE_PAIRS` code. Ratios are WCAG 2.x relative luminance; a floor test uses the package's `contrastRatio` (one decimal), and a ladder step uses the exact ratio (four decimals), since one decimal hides a step of 1.07.
 
@@ -575,9 +575,9 @@ For the main session's revision of `docs/specs/ORV-322/spec.md`:
 
 - **Primitives:** 8 added (`color.gray.150`, `color.gray.750` and the six `color.neutral` steps 25, 50, 100, 150, 200 and 300): 207 (was 199).
 - **Semantic:** 19 values change (the 14 of section 3 and the five light values of the neutral ramp), 0 names added or removed: 156. Descriptions of 11; two contrast floors to `null`.
-- **Component:** 45 tokens re-pointed (the 32 of section 7 and the 13 disabled tokens of section 5), 0 added: 689.
+- **Component:** 45 tokens re-pointed (the 32 of section 7 and the 13 of design R1-A.2, the disabled tokens of section 5), 0 added: 689.
 - **Profiles:** orivilo 13 overrides (was 10); Professional 64 entries (was 67); Friendly 75 (was 79); `src/profiles/generated.css`; `Profile.validate` shape bands.
-- **Recipes:** 6 lines of `recipes.css` (name swaps) and one rule (the disabled placeholder); `pairs.ts` split into 334 floored and 26 boundary pairs; `contrast-pairs.ts` `BOUNDARY_RULES`; `scripts/check-contrast.ts` output.
+- **Recipes:** in `recipes.css` six lines change name and one rule is added (the disabled placeholder, design R1-A.3); `pairs.ts` split into 334 floored and 26 boundary pairs; `contrast-pairs.ts` `BOUNDARY_RULES`; `scripts/check-contrast.ts` output.
 - **Components (all 68 through tokens; no public API changes):** every control of section 5; every container of section 6; Separator, Resizable, Skeleton, Avatar, Progress, FeaturedIcon, MiniMap, CanvasBoard (present), CanvasNode, EvidenceSpan, SectionHeader, DirectionStudio, BlockLibrary, Calendar, Tag, Badge, Kbd, ToggleGroup, Tabs, CanvasChat (fills, edges and radii); Card and the bento tile (numerals and radius).
 - **Screens:** every Studio page in `apps/web` through the tokens, both modes; the board's node views and the brand guidebook examples in Storybook; customer previews under Professional and Friendly (relaxed look); customer palette previews (outlines kept).
 - **Tests and plays:** section 15.
@@ -589,3 +589,4 @@ For the main session's revision of `docs/specs/ORV-322/spec.md`:
 - 2026-12-02, task `ORV-322-adr-ink`: section 11 and section 21 point 4 name ADR 0025 (the ink action) in place of the open question; no value, table or task changes.
 - 2026-12-02, task `ORV-322-r1-3-contract`: the stage's page bounds take `border.control-hover` in place of `surface.sunken` (ORV-322 comment 10939): section 6 permanent lines, section 8 rows 1528 and 1535, the section 15 row of `orivilo-canvas.stories.tsx`; no other value, table or task changes.
 - 2026-12-02, task `ORV-322-r1-rework-1`: the written contract follows spec v2.2 and design rows R1-A and R1-B: six `color.neutral` primitives and five more light values (sections 1 to 4, 13.4, 23), the disabled look and the 13 disabled tokens (section 5), the disabled placeholder rule (section 8), the ladder test sample, the ORV-52 diff row d-13 and the DESIGN.md impact rows; ratios under neutral light recomputed from the built tokens.
+- 2026-12-02, task `ORV-322-r1-rework-2`: the header names spec v2.3; the 45 re-pointed component tokens read as the 32 of section 7 and the 13 of design R1-A.2, and the recipe lines read as six that change name and one rule added (the opening paragraph and section 23); the ORV-52 diff rows already read d-11 to d-13 in sections 12, 15 and 22, no value, table or task changes.
