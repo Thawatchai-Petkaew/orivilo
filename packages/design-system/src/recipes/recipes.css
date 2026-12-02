@@ -291,6 +291,13 @@
   color: var(--cmp-input-fg-disabled);
   cursor: not-allowed;
 }
+/* A disabled field keeps its rest fill, so an empty one would show the enabled hint: the hint takes
+ * the disabled label tone (ORV-322 uil-disabled-1). */
+.ds-control:disabled::placeholder,
+.ds-control[data-disabled] [data-placeholder],
+.ds-input-group[data-disabled] .ds-input-group__input::placeholder {
+  color: var(--cmp-input-fg-disabled);
+}
 /* Read-only looks like text, not like a disabled control (DESIGN.md §7). */
 .ds-control[readonly] {
   border-color: transparent;

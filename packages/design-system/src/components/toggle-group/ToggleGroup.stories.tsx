@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { CursorIcon, HandIcon } from "../icons";
-import { inVitest } from "../../testing/visual-asserts";
+import { expectDisabledQuieter, inVitest } from "../../testing/visual-asserts";
 import { Matrix } from "../matrix";
 import { ToggleGroup, ToggleGroupItem } from "./ToggleGroup";
 
@@ -187,10 +187,31 @@ export const RecipesAndModes: Story = {
       <div className="flex flex-wrap items-center gap-4">
         <Modes />
         <Modes type="multiple" />
+        <Modes disabled />
       </div>
     </Matrix>
   ),
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelectorAll(".ds-toggle")).toHaveLength(12);
+    await expect(canvasElement.querySelectorAll(".ds-toggle")).toHaveLength(18);
+    // `uil-disabled-1` (ORV-322 design R1-A.4): a disabled item reads in text.disabled at 3.0 or
+    // more on the track, and not in the enabled item's ink, in all six boundaries.
+    const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
+    await expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      const rest = cell.querySelector<HTMLElement>(
+        '.ds-toggle__item:not(:disabled)[data-state="off"]',
+      );
+      const items = [...cell.querySelectorAll<HTMLElement>(".ds-toggle__item:disabled")];
+      await expect(items).toHaveLength(2);
+      if (!rest) throw new Error("the cell has no enabled item that is off");
+      for (const item of items) {
+        const track = item.closest<HTMLElement>(".ds-toggle") ?? item;
+        // The pressed item sits on its own chip, the other on the track.
+        expectDisabledQuieter(cell, item, {
+          ground: item.getAttribute("data-state") === "on" ? item : track,
+          restInk: rest,
+        });
+      }
+    }
   },
 };

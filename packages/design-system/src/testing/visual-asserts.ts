@@ -2110,3 +2110,96 @@ export function expectEdgesOnPorts(scope: Element, name: string, count: number, 
   }
   expect(checked, `${name} edges checked`).toBe(count);
 }
+
+/** The WCAG contrast ratio of two opaque colours, unrounded (`contrastRatio` rounds to one decimal, which hides 2.96 as 3.0). */
+export function exactContrast(a: Rgb | Rgba, b: Rgb | Rgba): number {
+  const luminanceOf = ([r, g, bl]: Rgb | Rgba) => {
+    const lin = (v: number) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(bl);
+  };
+  const [x, y] = [luminanceOf(a), luminanceOf(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+const rgbText = ([r, g, b]: Rgba) => `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+
+export interface DisabledLook {
+  /** The disabled control's own fill and the fill of its enabled neighbour; both absent when it draws none. */
+  fill?: Rgba;
+  restFill?: Rgba;
+  /** The colour the disabled label, glyph, dot or thumb is drawn in, and the one `text.disabled` resolves to. */
+  ink: Rgba;
+  disabledInk: Rgba;
+  /** What the ink sits on: the control's own fill, or the page or track behind it. */
+  ground: Rgba;
+}
+
+/**
+ * `uil-disabled-1` (ORV-322 design R1-A.4), as a list of what is wrong: a disabled control keeps its
+ * rest fill (never a louder step), draws its label in `text.disabled`, and that label holds 3.0 on its
+ * ground. An empty list is the look. Pure, so the judgement is tested in node.
+ */
+export function disabledLookFindings(look: DisabledLook): string[] {
+  const found: string[] = [];
+  if (look.fill && look.restFill && !colorsMatch(look.fill, look.restFill))
+    found.push(
+      `the disabled fill ${rgbText(look.fill)} is not the rest fill ${rgbText(look.restFill)}`,
+    );
+  if (!colorsMatch(look.ink, look.disabledInk))
+    found.push(
+      `the label ${rgbText(look.ink)} is not the disabled label ${rgbText(look.disabledInk)}`,
+    );
+  if (look.ground[3] < 1) {
+    found.push("the ground is not opaque");
+  } else {
+    const ratio = exactContrast(look.ink, look.ground);
+    if (ratio < 3) found.push(`the label is ${ratio.toFixed(4)} to 1 on its ground, needs 3`);
+  }
+  return found;
+}
+
+/**
+ * Plays `uil-disabled-1` on one disabled control in a Matrix cell, from computed styles. `rest` is the
+ * enabled control whose fill the disabled one keeps (an element, or a token name when the rest form
+ * has no fill of its own, such as an off switch's hairline track). `ink` is the element drawn in the
+ * disabled label colour (default the control) and `inkProperty` the property that carries it. The
+ * ground the label sits on is `ground` (an element) or the control's own fill. `restInk` adds the
+ * check that the disabled ink is not the enabled control's.
+ */
+export function expectDisabledQuieter(
+  cell: Element,
+  disabled: Element,
+  options: {
+    rest?: Element | `--${string}`;
+    ink?: Element;
+    inkProperty?: "color" | "backgroundColor";
+    ground?: Element;
+    /** The enabled control's ink: the disabled one must not read in the same colour (finding F2). */
+    restInk?: Element;
+  } = {},
+) {
+  const own = getComputedStyle(disabled);
+  const fill = parseCssColor(own.backgroundColor);
+  const restFill =
+    options.rest === undefined
+      ? undefined
+      : parseCssColor(
+          typeof options.rest === "string"
+            ? resolvedColor(cell, options.rest)
+            : getComputedStyle(options.rest).backgroundColor,
+        );
+  const groundStyle = options.ground ? getComputedStyle(options.ground) : own;
+  const findings = disabledLookFindings({
+    ...(restFill ? { fill, restFill } : {}),
+    ink: parseCssColor(getComputedStyle(options.ink ?? disabled)[options.inkProperty ?? "color"]),
+    disabledInk: parseCssColor(resolvedColor(cell, "--ds-text-disabled")),
+    ground: parseCssColor(groundStyle.backgroundColor),
+  });
+  expect(
+    findings,
+    `${label(disabled)} in ${cell.getAttribute("aria-label") ?? "its cell"}`,
+  ).toEqual([]);
+}

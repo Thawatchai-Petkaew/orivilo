@@ -115,10 +115,10 @@ describe("switch.*", () => {
       "track-hover": "{border.strong}",
       "track-on": "{selection.fg}",
       "track-press": "{border.strong}",
-      "track-disabled": "{surface.disabled}",
+      "track-disabled": "{surface.sunken}",
       thumb: "{surface.card}",
       "thumb-on": "{selection.bg}",
-      "thumb-disabled": "{text.secondary}",
+      "thumb-disabled": "{text.disabled}",
       "edge-on-hover": "{border.strong}",
       "edge-error": "{border.error}",
       ring: "{selection.fg}",
@@ -624,5 +624,52 @@ describe("the neutral grey (ORV-322 rework, R1-B)", () => {
         .filter((t) => JSON.stringify(t.raw).includes("color.neutral"))
         .map((t) => t.path),
     ).toEqual([]);
+  });
+});
+
+/**
+ * ORV-322 rework round 1, design row R1-A (rule `uil-disabled-1`, findings F1 and F2 of the sign-off):
+ * a disabled control keeps its rest fill and takes `text.disabled` for its label, glyph, dot or thumb.
+ * The list is closed: 13 tokens move, the primary, intent and destructive disabled look does not.
+ */
+describe("the disabled states (ORV-322 rework, R1-A)", () => {
+  const raw = (path: string) => tokens.get("component", path)?.raw;
+
+  const MOVED: readonly (readonly [string, string])[] = [
+    ["input.bg-disabled", "{surface.sunken}"],
+    ["input.fg-disabled", "{text.disabled}"],
+    ["checkbox.bg-disabled", "{surface.sunken}"],
+    ["checkbox.fg-disabled", "{text.disabled}"],
+    ["radio.bg-disabled", "{surface.sunken}"],
+    ["radio.dot-disabled", "{text.disabled}"],
+    ["button.secondary.fg-disabled", "{text.disabled}"],
+    ["button.ghost.fg-disabled", "{text.disabled}"],
+    ["button.link.fg-disabled", "{text.disabled}"],
+    ["switch.track-disabled", "{surface.sunken}"],
+    ["switch.thumb-disabled", "{text.disabled}"],
+    ["tag.bg-disabled", "{surface.sunken}"],
+    ["toggle.fg-disabled", "{text.disabled}"],
+  ];
+
+  it("moves the 13 disabled tokens of R1-A.2, one test row each", () => {
+    expect(MOVED).toHaveLength(13);
+    for (const [path, value] of MOVED) expect(raw(path), path).toBe(value);
+  });
+
+  it("keeps the rest fill and the disabled fill of a control the same token (the secondary button draws its rest fill)", () => {
+    const rest: readonly (readonly [string, string])[] = [
+      ["input.bg", "input.bg-disabled"],
+      ["checkbox.bg", "checkbox.bg-disabled"],
+      ["radio.bg", "radio.bg-disabled"],
+      ["tag.bg", "tag.bg-disabled"],
+    ];
+    for (const [a, b] of rest) expect(raw(b), b).toBe(raw(a));
+  });
+
+  it("leaves the primary, intent and destructive disabled look as it was", () => {
+    expect(raw("button.primary.bg-disabled")).toBe("{action.primary-disabled}");
+    expect(raw("button.primary.fg-disabled")).toBe("{text.secondary}");
+    expect(raw("button.destructive.bg-disabled")).toBe("{action.primary-disabled}");
+    expect(raw("button.destructive.fg-disabled")).toBe("{text.secondary}");
   });
 });

@@ -967,3 +967,40 @@ describe("the recipe boundary pairs (ADR 0024, ORV-322)", () => {
     }
   }
 });
+
+describe("the placeholder of a disabled field (ORV-322 rework, R1-A.3, uil-disabled-1)", () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selector: (m[1] ?? "").trim().replace(/\s+/g, " "),
+    body: (m[2] ?? "").replace(/\s+/g, " ").trim(),
+  }));
+
+  it("has one rule: the three placeholders of a disabled field read the disabled label token", () => {
+    const hits = rules.filter(
+      (r) => r.selector.includes("::placeholder") && r.body.includes("fg-disabled"),
+    );
+    expect(hits).toHaveLength(1);
+    expect(hits[0]?.selector.split(",").map((s) => s.trim())).toEqual([
+      ".ds-control:disabled::placeholder",
+      ".ds-control[data-disabled] [data-placeholder]",
+      ".ds-input-group[data-disabled] .ds-input-group__input::placeholder",
+    ]);
+    expect(hits[0]?.body).toBe("color: var(--cmp-input-fg-disabled);");
+  });
+
+  it("sits after the disabled control block, so it wins at equal weight", () => {
+    const at = (needle: string) => bare.indexOf(needle);
+    expect(at(".ds-control:disabled::placeholder")).toBeGreaterThan(at(".ds-control:disabled,"));
+    expect(at(".ds-control:disabled::placeholder")).toBeGreaterThan(at(".ds-control::placeholder"));
+  });
+
+  it("lists no new pair: the disabled text pair already holds the label on the rest fill", () => {
+    expect(
+      RECIPE_PAIRS.filter((p) => p.recipe === "control" && p.slot === "disabled text").map((p) => [
+        p.fg,
+        p.bg,
+        p.floor,
+      ]),
+    ).toEqual([["input.fg-disabled", "input.bg-disabled", 3]]);
+  });
+});

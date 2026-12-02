@@ -893,12 +893,12 @@
   --cmp-button-secondary-bg-press: var(--ds-surface-hover);
   --cmp-button-secondary-border-hover: var(--ds-border-control-hover);
   --cmp-button-secondary-border-disabled: var(--ds-border-disabled);
-  --cmp-button-secondary-fg-disabled: var(--ds-text-secondary);
+  --cmp-button-secondary-fg-disabled: var(--ds-text-disabled);
   --cmp-button-ghost-bg-hover: var(--ds-surface-hover);
   --cmp-button-ghost-fg: var(--ds-text-primary);
   --cmp-button-ghost-bg-press: var(--ds-surface-sunken);
   --cmp-button-ghost-border-hover: var(--ds-border-subtle);
-  --cmp-button-ghost-fg-disabled: var(--ds-text-secondary);
+  --cmp-button-ghost-fg-disabled: var(--ds-text-disabled);
   --cmp-button-intent-bg: var(--ds-action-intent);
   --cmp-button-intent-bg-hover: var(--ds-action-intent-hover);
   --cmp-button-intent-bg-press: var(--ds-action-intent-press);
@@ -911,7 +911,7 @@
   --cmp-button-destructive-fg-disabled: var(--ds-text-secondary);
   --cmp-button-link-fg: var(--ds-text-link);
   --cmp-button-link-fg-hover: var(--ds-text-link-hover);
-  --cmp-button-link-fg-disabled: var(--ds-text-secondary);
+  --cmp-button-link-fg-disabled: var(--ds-text-disabled);
   --cmp-button-icon-size-sm: var(--ds-size-icon-sm);
   --cmp-button-icon-size-md: var(--ds-size-icon-sm);
   --cmp-button-icon-size-lg: var(--ds-size-icon-md);
@@ -939,7 +939,7 @@
   --cmp-button-type-lg-font-weight: var(--ds-type-control-md-font-weight);
   --cmp-button-type-lg-letter-spacing: var(--ds-type-control-md-letter-spacing);
   --cmp-input-bg: var(--ds-surface-sunken);
-  --cmp-input-bg-disabled: var(--ds-surface-disabled);
+  --cmp-input-bg-disabled: var(--ds-surface-sunken);
   --cmp-input-border: var(--ds-border-control);
   --cmp-input-border-hover: var(--ds-border-control-hover);
   --cmp-input-border-focus: var(--ds-focus-ring);
@@ -967,7 +967,7 @@
   --cmp-input-type-lg-font-weight: var(--ds-type-body-md-font-weight);
   --cmp-input-type-lg-letter-spacing: var(--ds-type-body-md-letter-spacing);
   --cmp-input-padding-y: var(--ds-space-inset-sm);
-  --cmp-input-fg-disabled: var(--ds-text-secondary);
+  --cmp-input-fg-disabled: var(--ds-text-disabled);
   --cmp-input-border-disabled: var(--ds-border-disabled);
   --cmp-input-icon: var(--ds-text-secondary);
   --cmp-input-group-addon-fg: var(--ds-text-secondary);
@@ -1170,9 +1170,9 @@
   --cmp-checkbox-bg: var(--ds-surface-sunken);
   --cmp-checkbox-border-hover: var(--ds-border-strong);
   --cmp-checkbox-border-error: var(--ds-border-error);
-  --cmp-checkbox-bg-disabled: var(--ds-surface-disabled);
+  --cmp-checkbox-bg-disabled: var(--ds-surface-sunken);
   --cmp-checkbox-border-disabled: var(--ds-border-disabled);
-  --cmp-checkbox-fg-disabled: var(--ds-text-secondary);
+  --cmp-checkbox-fg-disabled: var(--ds-text-disabled);
   --cmp-checkbox-size: var(--ds-size-icon-md);
   --cmp-checkbox-gap: var(--ds-space-inline-md);
   --cmp-checkbox-size-sm: var(--ds-size-icon-sm);
@@ -1195,9 +1195,9 @@
   --cmp-radio-dot: var(--ds-selection-fg);
   --cmp-radio-border-checked-hover: var(--ds-border-strong);
   --cmp-radio-border-error: var(--ds-border-error);
-  --cmp-radio-bg-disabled: var(--ds-surface-disabled);
+  --cmp-radio-bg-disabled: var(--ds-surface-sunken);
   --cmp-radio-border-disabled: var(--ds-border-disabled);
-  --cmp-radio-dot-disabled: var(--ds-text-secondary);
+  --cmp-radio-dot-disabled: var(--ds-text-disabled);
   --cmp-radio-size: var(--ds-size-icon-md);
   --cmp-radio-size-sm: var(--ds-size-icon-sm);
   --cmp-radio-target-min: var(--ds-size-icon-lg);
@@ -1218,10 +1218,10 @@
   --cmp-switch-track-hover: var(--ds-border-strong);
   --cmp-switch-track-on: var(--ds-selection-fg);
   --cmp-switch-track-press: var(--ds-border-strong);
-  --cmp-switch-track-disabled: var(--ds-surface-disabled);
+  --cmp-switch-track-disabled: var(--ds-surface-sunken);
   --cmp-switch-thumb: var(--ds-surface-card);
   --cmp-switch-thumb-on: var(--ds-selection-bg);
-  --cmp-switch-thumb-disabled: var(--ds-text-secondary);
+  --cmp-switch-thumb-disabled: var(--ds-text-disabled);
   --cmp-switch-edge-on-hover: var(--ds-border-strong);
   --cmp-switch-edge-error: var(--ds-border-error);
   --cmp-switch-ring: var(--ds-selection-fg);
@@ -1439,7 +1439,7 @@
   --cmp-toggle-fg-hover: var(--ds-text-primary);
   --cmp-toggle-bg-pressed: var(--ds-surface-card);
   --cmp-toggle-fg-pressed: var(--ds-text-primary);
-  --cmp-toggle-fg-disabled: var(--ds-text-secondary);
+  --cmp-toggle-fg-disabled: var(--ds-text-disabled);
   --cmp-toggle-radius: var(--ds-shape-control-radius);
   --cmp-command-bg: var(--ds-surface-raised);
   --cmp-command-fg: var(--ds-text-primary);
@@ -1627,7 +1627,7 @@
   --cmp-tag-bg-selected: var(--ds-surface-selected);
   --cmp-tag-border-selected: var(--ds-selection-fg);
   --cmp-tag-fg-disabled: var(--ds-text-disabled);
-  --cmp-tag-bg-disabled: var(--ds-surface-disabled);
+  --cmp-tag-bg-disabled: var(--ds-surface-sunken);
   --cmp-tag-remove-fg: var(--ds-text-secondary);
   --cmp-tag-remove-fg-hover: var(--ds-text-primary);
   --cmp-tag-remove-bg-hover: var(--ds-surface-card);

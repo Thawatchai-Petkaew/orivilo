@@ -5,7 +5,7 @@ import { displayValue, tokens } from "../tokens/index";
 
 const prims = tokens.layer("primitive");
 const group = (prefix: string) => prims.filter((t) => t.path.startsWith(prefix));
-const families = ["gray", "violet", "lime", "red", "amber", "green", "blue"];
+const families = ["gray", "neutral", "violet", "lime", "red", "amber", "green", "blue"];
 const INK = "#16151D";
 const WHITE = "#FFFFFF";
 

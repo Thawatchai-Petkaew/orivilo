@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
+  expectDisabledQuieter,
   expectEdgeInk,
   expectFocusBorderForm,
   expectFrameCutsNoInk,
@@ -746,6 +747,18 @@ export const RecipesAndModes: Story = {
       await expect(getComputedStyle(on).backgroundColor).toBe(
         resolvedColor(on, "--cmp-radio-bg-checked"),
       );
+      // `uil-disabled-1` (ORV-322 design R1-A.4): a disabled radio, the checked one and the other,
+      // keeps the unchecked rest fill and its dot reads in text.disabled at 3.0 or more.
+      const rest = within(within(cell).getByRole("radiogroup", { name: "plain" })).getByRole(
+        "radio",
+        { name: w.organization },
+      );
+      const group = within(within(cell).getByRole("radiogroup", { name: "disabled" }));
+      for (const name of [w.members, w.organization]) {
+        const disabled = group.getByRole("radio", { name });
+        await expect(disabled).toBeDisabled();
+        expectDisabledQuieter(cell, disabled, { rest, restInk: rest });
+      }
     }
   },
 };
