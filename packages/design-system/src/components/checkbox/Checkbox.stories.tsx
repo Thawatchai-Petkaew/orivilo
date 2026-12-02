@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expectDisabledQuieter } from "../../testing/visual-asserts";
 import { fixtures } from "../fixtures";
 import { Matrix, Narrow } from "../matrix";
 import { Checkbox } from "./Checkbox";
@@ -171,4 +172,17 @@ export const RecipesAndModes: Story = {
       <Checkbox {...args} size="sm" defaultChecked label="เล็ก เลือกไว้" />
     </Matrix>
   ),
+  play: async ({ canvasElement }) => {
+    // `uil-disabled-1` (ORV-322 design R1-A.4): the disabled box keeps the rest fill and its glyph
+    // reads in text.disabled at 3.0 or more on that fill, in all six boundaries.
+    const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
+    await expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      const canvas = within(cell);
+      const rest = canvas.getByRole("checkbox", { name: "ส่งสรุปให้ทีมเมื่ออนุมัติ" });
+      const disabled = canvas.getByRole("checkbox", { name: "ปิดใช้งาน" });
+      await expect(disabled).toBeDisabled();
+      expectDisabledQuieter(cell, disabled, { rest, restInk: rest });
+    }
+  },
 };

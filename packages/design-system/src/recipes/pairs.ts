@@ -1,40 +1,49 @@
+import { contrastRatio } from "../foundations/contrast.ts";
+import type { Mode, TokenSet } from "../tokens/model.ts";
+
 /**
  * The colour pairs the recipes put together: a foreground on the ground it sits on. Text pairs
- * need 4.5, UI pairs (edges, glyphs, fills against the canvas) need 3.0 (DESIGN.md §11), under
- * every profile in both modes. `recipes.test.ts` resolves each pair from the token source; the
- * design gate reads this list as the "real pairs used" evidence.
+ * need 4.5, UI pairs (glyphs, fills and the kept edges against their ground) need 3.0 (DESIGN.md
+ * §11), under every profile in both modes. `recipes.test.ts` resolves each pair from the token
+ * source; the design gate reads this list as the "real pairs used" evidence.
+ *
+ * The resting and hovered boundary of a control or a container is not floored in the four Studio
+ * sets (ADR 0024, ORV-322): its 26 slots are `BOUNDARY_RECIPE_PAIRS` below, computed and printed by
+ * `pnpm contrast` with a ratio and no floor, and guarded by `recipes.test.ts` (a closed list, and no
+ * foreground that passes through focus, the error edge, selection, feedback, action, brand,
+ * status, port, edge or canvas selection).
  *
  * Not listed: `menu.border`, `tabs.border`, `dialog.border`, `table.row-border` and `group.border`,
- * which are `border.subtle` dividers (a group is identified by its ground and label; its
- * selected edge is listed), and `card.border`, which is transparent on the light canvas. A menu is identified by
+ * which are fill-tone or `border.subtle` lines (a group is identified by its ground and label; its
+ * selected edge is listed), and `card.border`, which is transparent in the Studio sets. A menu is identified by
  * its shadow and its options, a tab list by its tabs and the selected edge, a dialog by its scrim
  * and shadow, a card by its ground; the edge is decoration and WCAG 1.4.11 does not apply to it.
  *
- * `progress.track`, a filled `border.subtle` bar, 1.2 to 2.1 against the page: the value is printed
+ * `progress.track`, a filled `surface.sunken` bar, 1.1 to 1.2 against the page: the value is printed
  * as text beside every bar, so the track is not the only carrier and WCAG 1.4.11 does not apply to
  * it (ORV-192 row 14). The fill, done fill and failed fill are listed against the track at 3.0.
  *
- * `skeleton.bg`, a filled `border.subtle` shape: it is hidden from assistive technology and the
+ * `skeleton.bg`, a filled `surface.sunken` shape: it is hidden from assistive technology and the
  * hidden status of the group carries the state, so WCAG 1.4.11 does not apply to it (ORV-201).
  *
  * `logo.dot`, the master dot (`brand.signature`; 6.6 on the light canvas under neutral, 2.3 under
  * Friendly): a logotype's accent is decoration and the ring carries the shape; WCAG 1.4.11 does
  * not apply to a logotype. It stays out of the list because Friendly's master dot is under 3.0.
  *
- * `separator.line`, a `border.subtle` divider, for both values of `decorative`: the space around the
+ * `separator.line`, a `surface.sunken` divider, for both values of `decorative`: the space around the
  * line separates on screen and the role tells a screen reader, so the line is decoration and WCAG
  * 1.4.11 does not apply to it (ORV-230, `sep-look-1`).
  *
  * `featured-icon.<kind>.bg`, a filled `feedback.<kind>.surface` tile against the page: the glyph on
  * it is the graphic and is listed at 3.0 for the four kinds; the tile ground is decoration, and the
  * words beside the tile say the same thing (ORV-222, `fi-colour-1`). WCAG 1.4.11 does not apply to
- * the ground. The same holds for `featured-icon.neutral.bg`, a filled `border.subtle` tile
- * (ORV-223, `fi-neutral-colour-1`): against its ground it measures 1.15 at the lowest (the board in
- * neutral light), the glyph on it is listed at 3.0, and the words beside it carry the meaning.
+ * the ground. The same holds for `featured-icon.neutral.bg`, a filled `surface.sunken` tile
+ * (ORV-223, `fi-neutral-colour-1`): against its ground it measures about 1.1, the glyph on it is
+ * listed at 3.0, and the words beside it carry the meaning.
  *
- * `file-upload.zone-border-disabled`, a `border.disabled` edge: like `border.disabled` on any control
- * it does not carry the state, the disabled button and the disabled text do. `file-upload.item-border`,
- * a `border.subtle` hairline that carries no state: a row is identified by its text and its Remove
+ * `file-upload.zone-border-disabled`, a `border.disabled` edge (none in the Studio sets): like
+ * `border.disabled` on any control it does not carry the state, the disabled button and the disabled
+ * text do. `file-upload.item-border`, a `border.subtle` hairline that carries no state: a row is identified by its text and its Remove
  * button (ORV-227).
  *
  * `alert.success-edge`, `alert.warning-edge` and `alert.info-edge`, a 1 px `feedback.<kind>.border`
@@ -114,13 +123,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     fg: "button.secondary.fg",
     bg: "button.secondary.bg-press",
     floor: TEXT,
-  },
-  {
-    recipe: "button",
-    slot: "secondary edge",
-    fg: "button.secondary.border",
-    bg: "button.secondary.bg",
-    floor: UI,
   },
   {
     recipe: "button",
@@ -268,15 +270,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   // Text controls (Input, Textarea, Select trigger)
   { recipe: "control", slot: "text", fg: "input.fg", bg: "input.bg", floor: TEXT },
   { recipe: "control", slot: "placeholder", fg: "input.placeholder", bg: "input.bg", floor: TEXT },
-  { recipe: "control", slot: "edge", fg: "input.border", bg: "input.bg", floor: UI },
-  {
-    recipe: "control",
-    slot: "edge on canvas",
-    fg: "input.border",
-    bg: "ds:surface.canvas",
-    floor: UI,
-  },
-  { recipe: "control", slot: "edge hover", fg: "input.border-hover", bg: "input.bg", floor: UI },
   { recipe: "control", slot: "edge focus", fg: "input.border-focus", bg: "input.bg", floor: UI },
   { recipe: "control", slot: "edge error", fg: "input.border-error", bg: "input.bg", floor: UI },
   { recipe: "control", slot: "icon", fg: "input.icon", bg: "input.bg", floor: UI },
@@ -363,14 +356,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     bg: "checkbox.bg-checked",
     floor: UI,
   },
-  { recipe: "checkbox", slot: "edge", fg: "checkbox.border", bg: "checkbox.bg", floor: UI },
-  {
-    recipe: "checkbox",
-    slot: "edge on canvas",
-    fg: "checkbox.border",
-    bg: "ds:surface.canvas",
-    floor: UI,
-  },
   {
     recipe: "checkbox",
     slot: "filled on canvas",
@@ -394,14 +379,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   },
   { recipe: "checkbox", slot: "label", fg: "field.label", bg: "ds:surface.canvas", floor: TEXT },
   // RadioGroup (ORV-221, control-pairs-1)
-  { recipe: "radio", slot: "edge", fg: "radio.border", bg: "radio.bg", floor: UI },
-  {
-    recipe: "radio",
-    slot: "edge on canvas",
-    fg: "radio.border",
-    bg: "ds:surface.canvas",
-    floor: UI,
-  },
   {
     recipe: "radio",
     slot: "checked edge on canvas",
@@ -443,14 +420,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   // Switch (ORV-249, control-pairs-1): a track is a UI edge or fill on the ground, a thumb sits on its track
   {
     recipe: "switch",
-    slot: "track on canvas",
-    fg: "switch.track",
-    bg: "ds:surface.canvas",
-    floor: UI,
-  },
-  { recipe: "switch", slot: "track on card", fg: "switch.track", bg: "ds:surface.card", floor: UI },
-  {
-    recipe: "switch",
     slot: "on track on canvas",
     fg: "switch.track-on",
     bg: "ds:surface.canvas",
@@ -463,7 +432,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     bg: "ds:surface.card",
     floor: UI,
   },
-  { recipe: "switch", slot: "thumb", fg: "switch.thumb", bg: "switch.track", floor: UI },
   {
     recipe: "switch",
     slot: "thumb on hover",
@@ -617,13 +585,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   },
   // Popover
   { recipe: "popover", slot: "text", fg: "popover.fg", bg: "popover.bg", floor: TEXT },
-  {
-    recipe: "popover",
-    slot: "control in popover",
-    fg: "input.border",
-    bg: "popover.bg",
-    floor: UI,
-  },
   // Tabs
   { recipe: "tabs", slot: "tab", fg: "tabs.fg", bg: "ds:surface.canvas", floor: TEXT },
   { recipe: "tabs", slot: "tab on card", fg: "tabs.fg", bg: "ds:surface.card", floor: TEXT },
@@ -655,18 +616,10 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     bg: "dialog.bg",
     floor: UI,
   },
-  {
-    recipe: "dialog",
-    slot: "control in dialog",
-    fg: "ds:border.control",
-    bg: "dialog.bg",
-    floor: UI,
-  },
   // Card
   { recipe: "card", slot: "text", fg: "card.fg", bg: "card.bg", floor: TEXT },
   { recipe: "card", slot: "value", fg: "card.value-fg", bg: "card.bg", floor: TEXT },
   { recipe: "card", slot: "secondary text", fg: "ds:text.secondary", bg: "card.bg", floor: TEXT },
-  { recipe: "card", slot: "hover edge", fg: "card.border-hover", bg: "card.bg", floor: UI },
   { recipe: "card", slot: "selected text", fg: "card.fg", bg: "card.bg-selected", floor: TEXT },
   {
     recipe: "card",
@@ -744,20 +697,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     slot: "selected edge",
     fg: "table.row-selected-fg",
     bg: "table.row-selected",
-    floor: UI,
-  },
-  {
-    recipe: "table",
-    slot: "checkbox on selected row",
-    fg: "ds:border.control",
-    bg: "table.row-selected",
-    floor: UI,
-  },
-  {
-    recipe: "table",
-    slot: "checkbox on hover row",
-    fg: "ds:border.control",
-    bg: "table.row-hover",
     floor: UI,
   },
   // Canvas (E4-2): node text on its grounds, status and state words, ports and edges on the
@@ -1075,7 +1014,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     bg: "slider.thumb-bg",
     floor: UI,
   },
-  { recipe: "slider", slot: "track", fg: "slider.track", bg: "ds:surface.card", floor: UI },
   // Resizable (E4-4): the handle while dragged or focused; at rest it is a border.subtle divider.
   {
     recipe: "resizable",
@@ -1099,7 +1037,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   // although the fill word carries the state, so the edge itself still reads.
   { recipe: "node", slot: "question", fg: "node.kind-fg", bg: "node.bg", floor: TEXT },
   { recipe: "node", slot: "fill word", fg: "node.kind-fg", bg: "node.header-bg", floor: TEXT },
-  { recipe: "node", slot: "empty frame", fg: "node.border-empty", bg: "board.bg", floor: UI },
   { recipe: "prompt", slot: "question", fg: "prompt.fg", bg: "prompt.bg", floor: TEXT },
   { recipe: "prompt", slot: "progress", fg: "prompt.progress-fg", bg: "prompt.bg", floor: TEXT },
   { recipe: "prompt", slot: "done", fg: "prompt.done-fg", bg: "prompt.bg", floor: TEXT },
@@ -1127,7 +1064,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     bg: "shelf.tile-bg-hover",
     floor: TEXT,
   },
-  { recipe: "shelf", slot: "tile edge", fg: "shelf.tile-border", bg: "shelf.bg", floor: UI },
   {
     recipe: "shelf",
     slot: "tile ring start",
@@ -1385,20 +1321,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   // Not listed: see "Not listed" above for `file-upload.zone-border-disabled` and `file-upload.item-border`.
   {
     recipe: "file-upload",
-    slot: "zone edge",
-    fg: "file-upload.zone-border",
-    bg: "ds:surface.canvas",
-    floor: UI,
-  },
-  {
-    recipe: "file-upload",
-    slot: "zone edge on card",
-    fg: "file-upload.zone-border",
-    bg: "ds:surface.card",
-    floor: UI,
-  },
-  {
-    recipe: "file-upload",
     slot: "invalid edge",
     fg: "file-upload.zone-border-invalid",
     bg: "ds:surface.canvas",
@@ -1436,7 +1358,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   { recipe: "tag", slot: "label", fg: "tag.fg", bg: "tag.bg", floor: TEXT },
   { recipe: "tag", slot: "label selected", fg: "tag.fg", bg: "tag.bg-selected", floor: TEXT },
   // The resting hairline is decorative; hover and focus carry the edge (ORV-192 row 13).
-  { recipe: "tag", slot: "hover edge", fg: "tag.border-hover", bg: "ds:surface.card", floor: UI },
   {
     recipe: "tag",
     slot: "selected edge",
@@ -1514,7 +1435,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   },
   // v1.3 (ORV-107): the composer box draws its own edge on the panel, so the field is findable
   // without its placeholder (UI 3.0); over the limit the edge turns to the error colour.
-  { recipe: "chat", slot: "composer edge", fg: "input.border", bg: "chat.bg", floor: UI },
   {
     recipe: "chat",
     slot: "composer error edge",
@@ -1670,13 +1590,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   },
   {
     recipe: "calendar",
-    slot: "hover edge",
-    fg: "calendar.day-hover-edge",
-    bg: "calendar.bg",
-    floor: UI,
-  },
-  {
-    recipe: "calendar",
     slot: "disabled",
     fg: "calendar.day-disabled-fg",
     bg: "calendar.bg",
@@ -1686,20 +1599,6 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     recipe: "calendar",
     slot: "selected edge on selected",
     fg: "calendar.day-selected-edge",
-    bg: "calendar.day-selected-bg",
-    floor: UI,
-  },
-  {
-    recipe: "calendar",
-    slot: "hover edge on hover",
-    fg: "calendar.day-hover-edge",
-    bg: "calendar.day-hover-bg",
-    floor: UI,
-  },
-  {
-    recipe: "calendar",
-    slot: "hover edge on selected",
-    fg: "calendar.day-hover-edge",
     bg: "calendar.day-selected-bg",
     floor: UI,
   },
@@ -1719,3 +1618,125 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     floor: UI,
   },
 ];
+
+/**
+ * A pair of the boundary list: no floor, since ADR 0024 relaxes it. The slot says what draws the
+ * boundary now; where the old foreground is an outline that is none in the Studio sets, the pair is
+ * the fill that finds the control against its ground.
+ */
+export type BoundaryRecipePair = Omit<RecipePair, "floor">;
+
+export const BOUNDARY_RECIPE_PAIRS: readonly BoundaryRecipePair[] = [
+  {
+    recipe: "button",
+    slot: "secondary fill on card",
+    fg: "button.secondary.bg",
+    bg: "ds:surface.card",
+  },
+  { recipe: "control", slot: "fill on card", fg: "input.bg", bg: "ds:surface.card" },
+  { recipe: "control", slot: "fill on canvas", fg: "input.bg", bg: "ds:surface.canvas" },
+  { recipe: "control", slot: "edge hover", fg: "input.border-hover", bg: "input.bg" },
+  { recipe: "popover", slot: "control in popover", fg: "input.bg", bg: "popover.bg" },
+  { recipe: "dialog", slot: "control in dialog", fg: "input.bg", bg: "dialog.bg" },
+  { recipe: "checkbox", slot: "edge", fg: "checkbox.border", bg: "checkbox.bg" },
+  { recipe: "checkbox", slot: "edge on canvas", fg: "checkbox.border", bg: "ds:surface.canvas" },
+  { recipe: "radio", slot: "edge", fg: "radio.border", bg: "radio.bg" },
+  { recipe: "radio", slot: "edge on canvas", fg: "radio.border", bg: "ds:surface.canvas" },
+  { recipe: "switch", slot: "track on canvas", fg: "switch.track", bg: "ds:surface.canvas" },
+  { recipe: "switch", slot: "track on card", fg: "switch.track", bg: "ds:surface.card" },
+  { recipe: "switch", slot: "thumb", fg: "switch.thumb", bg: "switch.track" },
+  { recipe: "card", slot: "hover edge", fg: "card.border-hover", bg: "card.bg" },
+  { recipe: "table", slot: "checkbox on hover row", fg: "checkbox.border", bg: "table.row-hover" },
+  {
+    recipe: "table",
+    slot: "checkbox on selected row",
+    fg: "checkbox.border",
+    bg: "table.row-selected",
+  },
+  { recipe: "slider", slot: "track", fg: "slider.track", bg: "ds:surface.card" },
+  { recipe: "shelf", slot: "tile fill", fg: "shelf.tile-bg", bg: "shelf.bg" },
+  { recipe: "tag", slot: "hover edge", fg: "tag.border-hover", bg: "ds:surface.card" },
+  { recipe: "chat", slot: "composer fill", fg: "input.bg", bg: "chat.bg" },
+  {
+    recipe: "file-upload",
+    slot: "zone edge",
+    fg: "file-upload.zone-border",
+    bg: "ds:surface.canvas",
+  },
+  {
+    recipe: "file-upload",
+    slot: "zone edge on card",
+    fg: "file-upload.zone-border",
+    bg: "ds:surface.card",
+  },
+  { recipe: "node", slot: "empty frame", fg: "node.border-empty", bg: "board.bg" },
+  {
+    recipe: "calendar",
+    slot: "hover edge",
+    fg: "calendar.day-hover-edge",
+    bg: "calendar.bg",
+  },
+  {
+    recipe: "calendar",
+    slot: "hover edge on hover",
+    fg: "calendar.day-hover-edge",
+    bg: "calendar.day-hover-bg",
+  },
+  {
+    recipe: "calendar",
+    slot: "hover edge on selected",
+    fg: "calendar.day-hover-edge",
+    bg: "calendar.day-selected-bg",
+  },
+];
+
+/**
+ * The colour a pair's path resolves to under one set and mode: a component token, or a semantic
+ * token prefixed `ds:`. Throws when the token is missing or is not a colour.
+ */
+export function recipeColour(set: TokenSet, ref: string, mode: Mode): string {
+  const [layer, path] = ref.startsWith("ds:")
+    ? (["semantic", ref.slice(3)] as const)
+    : (["component", ref] as const);
+  const token = set.get(layer, path);
+  if (!token) throw new Error(`${ref}: no ${layer} token`);
+  const value = set.resolve(token, mode).value;
+  if (typeof value !== "string") throw new Error(`${ref}: not a colour`);
+  return value;
+}
+
+export interface RecipePairResult {
+  profile: string;
+  mode: Mode;
+  pair: RecipePair | BoundaryRecipePair;
+  fgValue: string;
+  bgValue: string;
+  /** null when a value is not a hex colour (`transparent`), which a floored pair treats as a failure. */
+  ratio: number | null;
+}
+
+/** Every pair of a list under every set in both modes, for `pnpm contrast`. */
+export function recipePairResults(
+  sets: readonly { id: string; set: TokenSet }[],
+  pairs: readonly (RecipePair | BoundaryRecipePair)[],
+  modes: readonly Mode[],
+): RecipePairResult[] {
+  const out: RecipePairResult[] = [];
+  for (const { id, set } of sets) {
+    for (const mode of modes) {
+      for (const pair of pairs) {
+        const fgValue = recipeColour(set, pair.fg, mode);
+        const bgValue = recipeColour(set, pair.bg, mode);
+        out.push({
+          profile: id,
+          mode,
+          pair,
+          fgValue,
+          bgValue,
+          ratio: contrastRatio(fgValue, bgValue),
+        });
+      }
+    }
+  }
+  return out;
+}

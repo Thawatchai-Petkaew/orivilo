@@ -255,15 +255,15 @@ export class Profile {
           );
         break;
       case "rounded":
-        if (!(control >= 999 && container >= 12 && container <= 16))
+        if (!(control >= 999 && container >= 16 && container <= 24))
           out.push(
-            `${this.id}: shape rounded needs pill controls and container 12 to 16, got ${control} and ${container}`,
+            `${this.id}: shape rounded needs pill controls and container 16 to 24, got ${control} and ${container}`,
           );
         break;
       case "soft":
-        if (!(control >= 999 && container >= 20))
+        if (!(control >= 999 && container >= 28))
           out.push(
-            `${this.id}: shape soft needs pill controls and container >= 20, got ${control} and ${container}`,
+            `${this.id}: shape soft needs pill controls and container >= 28, got ${control} and ${container}`,
           );
         break;
     }

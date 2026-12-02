@@ -287,40 +287,16 @@
       }
     },
     "border": {
-      "control": {
-        "$value": {
-          "light": "{color.cream.500}",
-          "dark": "{color.cream.500}"
-        }
-      },
       "control-hover": {
         "$value": {
-          "light": "{color.cream.600}",
-          "dark": "{color.cream.400}"
-        }
-      },
-      "subtle": {
-        "$value": {
-          "light": "{color.cream.200}",
-          "dark": "{color.cream.700}"
+          "light": "{color.cream.300}",
+          "dark": "{color.cream.600}"
         }
       },
       "strong": {
         "$value": {
           "light": "{color.cream.900}",
           "dark": "{color.cream.100}"
-        }
-      },
-      "card": {
-        "$value": {
-          "light": "{color.transparent}",
-          "dark": "{color.cream.700}"
-        }
-      },
-      "disabled": {
-        "$value": {
-          "light": "{color.cream.200}",
-          "dark": "{color.cream.700}"
         }
       }
     },
@@ -400,12 +376,12 @@
       },
       "media": {
         "radius": {
-          "$value": "{radius.16}"
+          "$value": "{radius.20}"
         }
       },
       "container": {
         "radius": {
-          "$value": "{radius.20}"
+          "$value": "{radius.32}"
         }
       },
       "overlay": {

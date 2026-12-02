@@ -5,6 +5,8 @@ import {
   colourRuns,
   colorsMatch,
   cssColorToHex,
+  disabledLookFindings,
+  exactContrast,
   firstInkCut,
   firstInkRow,
   hexToRgb,
@@ -28,6 +30,7 @@ import {
   type InkCentre,
   type InkReading,
   type Radii,
+  type Rgba,
   type Rgb,
 } from "./visual-asserts";
 
@@ -1214,5 +1217,76 @@ describe("colourRuns", () => {
       ["line", 0.25],
       ["ground", 1],
     ]);
+  });
+});
+
+describe("exactContrast", () => {
+  it("is the WCAG ratio to four decimals, which contrastRatio rounds to one", () => {
+    expect(exactContrast([133, 131, 143], [234, 234, 234]).toFixed(3)).toBe("3.095");
+    expect(exactContrast([234, 234, 234], [133, 131, 143])).toBe(
+      exactContrast([133, 131, 143], [234, 234, 234]),
+    );
+    expect(exactContrast([0, 0, 0], [255, 255, 255])).toBe(21);
+  });
+});
+
+describe("disabledLookFindings (uil-disabled-1)", () => {
+  const sunken: Rgba = [234, 234, 234, 1];
+  const label: Rgba = [133, 131, 143, 1];
+  const good = { fill: sunken, restFill: sunken, ink: label, disabledInk: label, ground: sunken };
+
+  it("passes the look: the rest fill, the disabled label, 3.0 or more on the ground", () => {
+    expect(disabledLookFindings(good)).toEqual([]);
+  });
+
+  it("names a fill that is not the rest fill (a louder disabled field, F1)", () => {
+    const louder: Rgba = [226, 226, 226, 1];
+    expect(disabledLookFindings({ ...good, fill: louder })).toEqual([
+      "the disabled fill rgb(226, 226, 226) is not the rest fill rgb(234, 234, 234)",
+    ]);
+  });
+
+  it("names a label that is not the disabled label (the secondary label, F2)", () => {
+    const secondary: Rgba = [91, 90, 102, 1];
+    expect(disabledLookFindings({ ...good, ink: secondary })).toEqual([
+      "the label rgb(91, 90, 102) is not the disabled label rgb(133, 131, 143)",
+    ]);
+  });
+
+  it("names a label under 3.0 on its ground, to the exact ratio", () => {
+    const dark: Rgba = [226, 226, 226, 1];
+    const findings = disabledLookFindings({ ...good, ground: dark });
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatch(/^the label is 2\.8740 to 1 on its ground, needs 3$/);
+  });
+
+  it("names a ground that lets the page through, since it has no single colour", () => {
+    expect(disabledLookFindings({ ...good, ground: [234, 234, 234, 0.5] })).toEqual([
+      "the ground is not opaque",
+    ]);
+  });
+
+  it("skips the fill check when the control draws no fill of its own", () => {
+    expect(disabledLookFindings({ ink: label, disabledInk: label, ground: sunken })).toEqual([]);
+  });
+
+  it("names a disabled label drawn in the enabled control's ink (F2, mutation I)", () => {
+    // text.disabled set to the enabled secondary ink: ink and disabledInk agree, so only restInk shows it.
+    const secondary: Rgba = [91, 90, 102, 1];
+    expect(
+      disabledLookFindings({ ...good, ink: secondary, disabledInk: secondary, restInk: secondary }),
+    ).toEqual(["the label rgb(91, 90, 102) is the enabled control's ink, not a quieter one"]);
+  });
+
+  it("passes a disabled label that differs from the enabled control's ink", () => {
+    const secondary: Rgba = [91, 90, 102, 1];
+    expect(disabledLookFindings({ ...good, restInk: secondary })).toEqual([]);
+  });
+
+  it("skips the enabled ink check when no enabled ink is given", () => {
+    const secondary: Rgba = [91, 90, 102, 1];
+    expect(
+      disabledLookFindings({ ink: secondary, disabledInk: secondary, ground: sunken }),
+    ).toEqual([]);
   });
 });

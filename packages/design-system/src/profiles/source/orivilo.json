@@ -5,7 +5,7 @@
     "th": "ORIVILO",
     "en": "ORIVILO"
   },
-  "$description": "ORIVILO's own brand as a profile (ORV-52). It overrides the ten identity-scoped tokens with the base set's own references, so it renders the base look. The values are hand-copied from the base set and are not generated: the resolver chooses this profile through ORIVILO's brand locks, it does not compute its values. Departures from brand spec v1.1 are listed in docs/specs/ORV-52/spec.md.",
+  "$description": "ORIVILO's own brand as a profile (ORV-52). It overrides the ten identity-scoped tokens with the base set's own references and the three action tokens with the brand spec's violet (the Studio's own action is ink, ADR 0025), so it renders the base look. The values are hand-copied from the base set and are not generated: the resolver chooses this profile through ORIVILO's brand locks, it does not compute its values. Departures from brand spec v1.1 are listed in docs/specs/ORV-52/spec.md.",
   "$decisions": {
     "shape": "rounded",
     "surfaceTreatment": "flat",
@@ -81,6 +81,26 @@
         "$value": {
           "light": "{color.violet.600}",
           "dark": "{color.violet.400}"
+        }
+      }
+    },
+    "action": {
+      "primary": {
+        "$value": {
+          "light": "{color.violet.600}",
+          "dark": "{color.violet.400}"
+        }
+      },
+      "primary-hover": {
+        "$value": {
+          "light": "{color.violet.700}",
+          "dark": "{color.violet.300}"
+        }
+      },
+      "primary-press": {
+        "$value": {
+          "light": "{color.violet.900}",
+          "dark": "{color.violet.500}"
         }
       }
     }

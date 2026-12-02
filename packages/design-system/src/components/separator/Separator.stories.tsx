@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
-  expectEdgeInk,
+  expectEdgeColour,
   expectFrameCutsNoInk,
   expectLinesClear,
   inVitest,
@@ -20,7 +20,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A bare 1 px line between two blocks (ORV-230) on the Radix primitive. It is a border on `border.subtle`, so forced colours draw one line and not a hollow double line. By default it is decorative: space and the line divide on screen and a screen reader skips it. Pass `decorative={false}` for a real break between sections of content, which then has `role="separator"`. It has no label, no button and never takes focus; the space beside it is the caller\'s. The words in these stories are mock.',
+          'A bare 1 px line between two blocks (ORV-230) on the Radix primitive. It is a border in the fill tone (`separator.line`, a permanent line since ORV-322), so forced colours draw one line and not a hollow double line. By default it is decorative: space and the line divide on screen and a screen reader skips it. Pass `decorative={false}` for a real break between sections of content, which then has `role="separator"`. It has no label, no button and never takes focus; the space beside it is the caller\'s. The words in these stories are mock.',
       },
     },
   },
@@ -95,7 +95,10 @@ export const Default: Story = {
       "the line's width",
     );
     await expectBorderLine(line, "block-start");
-    if (inVitest) await expectEdgeInk(line, "top", 1);
+    // The line is 1 px of the fill tone (`separator.line`, ORV-322), a 31 RGB gap from the paper,
+    // under the threshold of the ink reader: it is read by its colour.
+    if (inVitest)
+      await expectEdgeColour(line, "top", resolvedColor(line, "--cmp-separator-line"), 1);
   },
 };
 
@@ -124,7 +127,8 @@ export const Vertical: Story = {
     const lineHeight = parseFloat(getComputedStyle(alone).lineHeight);
     await expect(Number.isNaN(lineHeight)).toBe(false);
     await expect(alone.getBoundingClientRect().height).toBeGreaterThanOrEqual(lineHeight - 0.5);
-    if (inVitest) await expectEdgeInk(inRow, "left", 1);
+    if (inVitest)
+      await expectEdgeColour(inRow, "left", resolvedColor(inRow, "--cmp-separator-line"), 1);
   },
 };
 

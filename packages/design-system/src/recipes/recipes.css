@@ -291,6 +291,13 @@
   color: var(--cmp-input-fg-disabled);
   cursor: not-allowed;
 }
+/* A disabled field keeps its rest fill, so an empty one would show the enabled hint: the hint takes
+ * the disabled label tone (ORV-322 uil-disabled-1). */
+.ds-control:disabled::placeholder,
+.ds-control[data-disabled] [data-placeholder],
+.ds-input-group[data-disabled] .ds-input-group__input::placeholder {
+  color: var(--cmp-input-fg-disabled);
+}
 /* Read-only looks like text, not like a disabled control (DESIGN.md §7). */
 .ds-control[readonly] {
   border-color: transparent;
@@ -1518,21 +1525,23 @@
   --_stage-radius: calc(var(--cmp-dialog-radius) - var(--ds-space-inset-md));
   border-radius: var(--_stage-radius);
 }
-/* A page on the stage shows its bounds (ORV-290 row 28): a line of the subtle border drawn over the
- * page's own edge, so a near white page does not melt into a near white stage. */
+/* A page on the stage shows its bounds (ORV-290 row 28): a line of the light hairline drawn over the
+ * page's own edge, so a near white page does not melt into a near white stage. The line is not the
+ * stage's own fill: surface.sunken is the stage's ground, so a line of it could not be seen
+ * (ORV-322 comment 10939). It stays a permanent exception of uil-edge-1, and only its token changes. */
 [data-stage] [data-art-frame]::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
-  border: 1px solid var(--ds-border-subtle);
+  border: 1px solid var(--ds-border-control-hover);
   pointer-events: none;
 }
 /* A page made of rounded tiles draws its bounds on one line box per tile, not on the frame (ORV-290
  * row 28, R28-1). The colour is resolved on the frame, in the stage's mode, because a tile carries
  * its own art mode; the line boxes below sit in the art's own scope. */
 [data-stage] [data-art-frame] {
-  --_page-line-colour: var(--ds-border-subtle);
+  --_page-line-colour: var(--ds-border-control-hover);
   --_page-matte: var(--ds-surface-sunken);
 }
 [data-stage] [data-art-frame]:has(> * > .rounded-media, > * > [data-board-art])::after {
@@ -2226,11 +2235,11 @@
  * An edit board keeps `surface.board` and `canvas.grid`. */
 .ds-board[data-variant="present"] {
   background: var(--ds-surface-canvas);
-  border: 1px solid var(--ds-border-subtle);
+  border: 1px solid var(--ds-surface-sunken);
   border-radius: var(--ds-shape-container-radius);
   --xy-background-color: var(--ds-surface-canvas);
   --_ground: var(--ds-surface-canvas);
-  --xy-background-pattern-color: var(--ds-border-subtle);
+  --xy-background-pattern-color: var(--ds-surface-sunken);
 }
 /* React Flow strips the outline from its own node types; ours keep the focus line and halo (DESIGN.md §3.1).
    The edge is SVG: the shadow does not paint there, the line does. */
@@ -6292,7 +6301,7 @@ button.ds-tag__main {
 .ds-evidence-quote__text {
   margin: 0;
   padding-inline-start: var(--ds-space-inline-md);
-  border-inline-start: 2px solid var(--ds-border-control);
+  border-inline-start: 2px solid var(--ds-border-control-hover);
   min-inline-size: 0;
   overflow-wrap: anywhere;
   font-family: var(--ds-type-body-md-font-family);
@@ -6600,7 +6609,7 @@ button.ds-tag__main {
 }
 .ds-section-header[data-divider] {
   padding-block-end: var(--ds-space-stack-md);
-  border-block-end: 1px solid var(--ds-border-subtle);
+  border-block-end: 1px solid var(--ds-surface-sunken);
 }
 .ds-section-header__text {
   display: flex;

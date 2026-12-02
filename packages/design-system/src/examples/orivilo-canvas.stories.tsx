@@ -2288,11 +2288,12 @@ const ALL_SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
 
 /**
  * A page on the stage shows its bounds (ORV-290 row 28, C4, R28-1, R28-2, R28-3): a 1 px line of
- * `border.subtle` that follows the shape of the page. A square sheet keeps one line over the frame's
- * edge. A page of rounded tiles (a board, or one tile) has the frame line off and one untransformed
- * line box per tile laid over the frame, so the browser draws the border on whole device px, the
- * same px as the frame's clip, at every position and device scale; the box carries the tile's radius
- * times the art's scale and a 1 px ring of the stage's fill outside the line. `ink` names the sides
+ * `border.control-hover` (the light hairline since ORV-322 comment 10939) that follows the shape of
+ * the page. A square sheet keeps one line over the frame's edge. A page of rounded tiles (a board, or
+ * one tile) has the frame line off and one untransformed line box per tile laid over the frame, so
+ * the browser draws the border on whole device px, the same px as the frame's clip, at every
+ * position and device scale; the box carries the tile's radius times the art's scale and a 1 px
+ * ring of the stage's fill outside the line. `ink` names the sides
  * read from a screenshot: one line of that colour, 1 px wide, on each. The read runs at the Vitest
  * window, outside `atWindow`, because a pixel read inside it deadlocks on the screenshot lock.
  */
@@ -2301,7 +2302,7 @@ async function expectPaperBounds(
   { ink = [], tiles: roundedTiles = false }: { ink?: readonly Side[]; tiles?: boolean } = {},
 ) {
   const frame = stage.querySelector<HTMLElement>("[data-art-frame]") as HTMLElement;
-  const colour = resolvedColor(frame, "--ds-border-subtle");
+  const colour = resolvedColor(frame, "--ds-border-control-hover");
   const frameLine = getComputedStyle(frame, "::after");
   const tiles = Array.from(
     frame.querySelectorAll<HTMLElement>(
@@ -2360,7 +2361,7 @@ async function expectPaperBounds(
       ).toEqual(["solid", "solid", "solid", "solid"]);
       expect(
         [line.borderTopColor, line.borderRightColor, line.borderBottomColor, line.borderLeftColor],
-        `line box ${i} is the stage's border.subtle`,
+        `line box ${i} is the light hairline of the page bounds`,
       ).toEqual([colour, colour, colour, colour]);
       expect(line.boxShadow, `line box ${i} rings the line in the stage's fill`).toBe(
         `${matte} 0px 0px 0px 1px`,

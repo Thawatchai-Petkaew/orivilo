@@ -5,7 +5,7 @@ import { displayValue, tokens } from "../tokens/index";
 
 const prims = tokens.layer("primitive");
 const group = (prefix: string) => prims.filter((t) => t.path.startsWith(prefix));
-const families = ["gray", "violet", "lime", "red", "amber", "green", "blue"];
+const families = ["gray", "neutral", "violet", "lime", "red", "amber", "green", "blue"];
 const INK = "#16151D";
 const WHITE = "#FFFFFF";
 
@@ -23,7 +23,7 @@ function Ramp({ family }: { family: string }) {
               <div
                 role="img"
                 aria-label={`${t.path} ${hex}`}
-                className="h-10 rounded-check border border-border-subtle"
+                className="h-10 rounded-check border border-border-control-hover"
                 style={{ background: `var(${varOf(t)})` }}
               />
               <div className="mt-1 flex justify-between">
