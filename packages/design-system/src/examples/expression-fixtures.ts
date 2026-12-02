@@ -1,10 +1,14 @@
 import {
   type AxisPoint,
+  type AxisValue,
+  axisValueOf,
   type BusinessView,
   buildColorPalette,
   COLOR_SWATCHES,
   colorOutcome,
   type ColorAxes,
+  type ColorPaletteResult,
+  type FoundationNode,
   PERSONALITY_AXES,
   type PersonalityAxis,
   type StoredEntry,
@@ -294,6 +298,124 @@ export const signatureCautioned = (locale: Locale): BusinessView => {
     ...view,
     foundation: view.foundation.map((node) =>
       node.id === "color" ? { ...node, signatureCulture: ["culture.yellow"] } : node,
+    ),
+  };
+};
+
+// ----- changing the competitors' colours (ORV-321 PR B, rows 37 to 46) -----
+
+/**
+ * A view of stored entries whose Colour node takes the decisions, roles and checks of a rule result
+ * the engine gives for the same facts and lineup and that `patch` then changes, the way `gated`
+ * does (row 15): a labelled fixture, never a hand-typed outcome. `buildColorPalette` and
+ * `colorOutcome` are the engine's own; the controls and the lineup stay those of the stored
+ * entries, which a patch to the rule result does not touch (`lineup-change-1`).
+ */
+const withPatchedRules = (
+  view: BusinessView,
+  points: Record<PersonalityAxis, AxisPoint>,
+  patch: (result: ColorPaletteResult) => ColorPaletteResult,
+  state: FoundationNode["state"],
+): BusinessView => {
+  const personality = Object.fromEntries(
+    PERSONALITY_AXES.map((axis) => [axis, axisValueOf(points[axis])]),
+  ) as Record<PersonalityAxis, AxisValue>;
+  const result = patch(
+    buildColorPalette({
+      facts: { personality, industry: null, audiences: [], avoid: [] },
+      lineup: STAND_IN_LINEUP,
+    }),
+  );
+  const outcome = colorOutcome(result, {
+    expressive: personality.expressive,
+    warm: personality.warm,
+    premium: personality.premium,
+  });
+  return {
+    ...view,
+    foundation: view.foundation.map((n) =>
+      n.id === "color"
+        ? {
+            ...n,
+            state,
+            decisions: {
+              signature: outcome.signature,
+              neutral: outcome.neutral,
+              canvas: outcome.canvas,
+            },
+            signatureOpen: outcome.signatureOpen,
+            notDecided: outcome.notDecided,
+            gated: outcome.gated,
+            roles: outcome.roles,
+            checks: outcome.checks,
+            failedChecks: outcome.failedChecks,
+          }
+        : n,
+    ),
+  };
+};
+
+/**
+ * Row 38, partly: row 12's lineup with the canvas decision left open, built as row 15's is. The
+ * rules give the signature and the greys and no background, so two decisions are made.
+ */
+export const changePartly = (locale: Locale): BusinessView =>
+  withPatchedRules(
+    decided(locale),
+    POINT_4,
+    (result) => ({
+      ...result,
+      evaluation: {
+        ...result.evaluation,
+        decisions: Object.fromEntries(
+          Object.entries(result.evaluation.decisions).filter(([key]) => key !== "canvas"),
+        ),
+      },
+    }),
+    "partly",
+  );
+
+/** Row 38, asks for the personality: row 12's lineup with the personality node skipped (C2 with a lineup). */
+export const changeAsksPersonality = (locale: Locale): BusinessView =>
+  foundationProject(locale, "agreed", [skippedEntry, lineupEntry(STAND_IN)]);
+
+/** Row 38, waits for another node: row 12's lineup with Positioning not yet agreed (C1 with a lineup). */
+export const changeWaitsPositioning = (locale: Locale): BusinessView =>
+  foundationProject(locale, "open", [lineupEntry(STAND_IN)]);
+
+/**
+ * Row 38, not decided: a conflicted rule result with row 12's lineup, built as row 15's is. No
+ * decision shows and the view says the rules could not decide.
+ */
+export const changeNotDecided = (locale: Locale): BusinessView =>
+  withPatchedRules(
+    decided(locale),
+    POINT_4,
+    (result) => ({ ...result, status: "conflicted", failedChecks: [] }),
+    "needsAnswer",
+  );
+
+/** Row 42: row 12's personality and a lineup of two, `stand-in-a` `#5B3FD9` and `stand-in-d` `#111111`. */
+export const TWO_BRANDS = [STAND_IN[0], STAND_IN[3]] as Array<{ name: string; hex: string }>;
+export const twoBrands = (locale: Locale): BusinessView => withLineup(locale, TWO_BRANDS);
+
+/** The entries a project holds before it saves a lineup, so a stub's save replaces the lineup alone. */
+export const withoutLineupEntries = (
+  points: Record<PersonalityAxis, AxisPoint> = POINT_4,
+  own?: string,
+): StoredEntry[] => [personality(points), ...(own === undefined ? [] : [ownColorEntry(own)])];
+
+/**
+ * Row 46's guard for the swatch of the owner's colour: the project of row 20 with the owner's hex
+ * held in a form the engine never gives (lower case, then a value that would carry a style rule).
+ * A node built by hand; the view must draw no fill for either (`hexFill`, the second guard).
+ */
+export const ownColourBadHex = (locale: Locale, hex: string): BusinessView => {
+  const view = ownColour(locale);
+  return {
+    ...view,
+    foundation: view.foundation.map((node) =>
+      node.id === "color" && node.own !== null ? { ...node, own: { ...node.own, hex } } : node,
     ),
   };
 };
