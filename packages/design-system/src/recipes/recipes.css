@@ -3895,12 +3895,14 @@
   }
 }
 /* With the shelf open (the shelf panel is rendered only then) the mini map sits 8 px above the shelf's
- * top edge, as it sits above the task bar (design R3-G row G4). Where anchor positioning is missing
- * the mini map keeps its own place. */
+ * top edge, as it sits above the task bar (design R3-G row G4). An anchor must come before the box in
+ * tree order, so the shelf has to be rendered before the mini map; where it is not, or where anchor
+ * positioning is missing, the fallback of anchor() is the mini map's own place (8 px of bottom and 8 of
+ * margin, plus the task bar's lift). */
 @supports (anchor-name: --a) {
   .ds-board:has(.react-flow__panel.ds-shelf) .react-flow__minimap.ds-minimap {
     position-anchor: --ds-board-shelf;
-    bottom: anchor(top);
+    bottom: anchor(top, calc(var(--ds-space-inline-md) + var(--_lift, 0px)));
     margin-block-end: var(--ds-space-inline-md);
   }
 }
