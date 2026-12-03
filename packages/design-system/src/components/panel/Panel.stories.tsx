@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import { expectGround, lengthToken, resolvedColor, rimOf } from "../../testing/visual-asserts";
 import { Badge } from "../badge/Badge";
 import { Button } from "../button/Button";
 import { Checkbox } from "../checkbox/Checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../collapsible/Collapsible";
 import { Field } from "../field/Field";
-import { rowFixtures } from "../fixtures";
+import { collapsibleFixtures, rowFixtures } from "../fixtures";
 import { Input } from "../input/Input";
 import { Kbd } from "../kbd/Kbd";
 import { Matrix, Narrow } from "../matrix";
@@ -191,6 +192,37 @@ export const LongThaiAt360: Story = {
     // Head and body keep the panel's padding: the field starts the panel's padding in from its edge.
     await expect(
       Math.abs(field.left - box.left - lengthToken(panel, "--cmp-panel-padding")),
+    ).toBeLessThanOrEqual(0.5);
+  },
+};
+
+/**
+ * A Collapsible that is a Panel's child gives up its content's inline inset (R3-F.3): the Panel
+ * already insets its content, so the content's text sits on the Panel's content edge, which is the
+ * edge of the trigger's box.
+ */
+export const WithCollapsible: Story = {
+  render: () => (
+    <Panel title={th.panelTitle} meta={th.panelMeta}>
+      <Collapsible>
+        <CollapsibleTrigger>{collapsibleFixtures.trigger}</CollapsibleTrigger>
+        <CollapsibleContent>{collapsibleFixtures.content}</CollapsibleContent>
+      </Collapsible>
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    const panel = canvasElement.querySelector<HTMLElement>(".ds-panel") as HTMLElement;
+    await userEvent.click(within(panel).getByRole("button", { name: collapsibleFixtures.trigger }));
+    const content = panel.querySelector<HTMLElement>(
+      ".ds-collapsible__content:not([hidden])",
+    ) as HTMLElement;
+    await expect(style(content).paddingInlineStart).toBe("0px");
+    await expect(style(content).paddingInlineEnd).toBe("0px");
+    const trigger = panel.querySelector(".ds-collapsible__trigger") as HTMLElement;
+    const edge = panel.getBoundingClientRect().left + lengthToken(panel, "--cmp-panel-padding");
+    await expect(Math.abs(content.getBoundingClientRect().left - edge)).toBeLessThanOrEqual(0.5);
+    await expect(
+      Math.abs(content.getBoundingClientRect().left - trigger.getBoundingClientRect().left),
     ).toBeLessThanOrEqual(0.5);
   },
 };

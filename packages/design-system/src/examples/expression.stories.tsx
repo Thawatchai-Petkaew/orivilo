@@ -130,7 +130,7 @@ const logoStubAfter = (locale: Lang) =>
  * What the page does around the view, with a stub action in place of the server: it holds the view
  * and the editor, runs the action while `pending` is set, and builds the view again from the same
  * engine function once the action has saved. Nothing is saved anywhere. `narrow` puts the view in
- * the 282 px column the viewer gives it at 360, with the viewer's own 33 px start edge; `scroll`
+ * the 314 px column the viewer gives it at 360, with the viewer's own 17 px start edge; `scroll`
  * puts it in the viewer's scroll region, which a save returns focus to.
  */
 /** The three phone frames of design B7, written out so Tailwind sees each class. */
@@ -214,7 +214,7 @@ function Host({
       {...(narrow ? { "data-narrow": "" } : {})}
       className={
         narrow
-          ? `${PHONE_FRAME[width]} max-w-full overflow-hidden ps-[33px] pe-[45px]`
+          ? `${PHONE_FRAME[width]} max-w-full overflow-hidden ps-[17px] pe-[29px]`
           : "overflow-hidden p-4"
       }
     >
@@ -2126,7 +2126,7 @@ export const ColorThinLineupEnglish: Story = {
 };
 
 /**
- * At 360 (design A15, A16): the palette fits the 282 px column with one start edge, the checks
+ * At 360 (design A15, A16): the palette fits the 314 px column with one start edge, the checks
  * trigger is the first Tab stop and shows the border form of focus inside its frame, then the roles
  * trigger; the Thai check names and the letter spacing hold with both panels open.
  */
@@ -2465,7 +2465,7 @@ export const ColorOwnDark: Story = {
   },
 };
 
-/** At 360 (design B2): the owner's block fits the 282 px column, its swatch is the lead tile's size, its Thai lines break between phrases. */
+/** At 360 (design B2): the owner's block fits the 314 px column, its swatch is the lead tile's size, its Thai lines break between phrases. */
 async function ownNarrowPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   const v = viewOf(canvasElement);
   await expectFitsAt360(canvasElement);
@@ -2742,8 +2742,8 @@ export const ColorCautionNarrowDark: Story = {
 };
 
 /**
- * The same caution at the other two phone widths of design B7: the text column is 312 and 336 px
- * inside the Alert (282 at 360), and the Thai lines break between phrases at each.
+ * The same caution at the other two phone widths of design B7: the text column is 234 and 258 px
+ * inside the Alert (204 at 360), and the Thai lines break between phrases at each.
  */
 async function cautionPhonePlay(canvasElement: HTMLElement, width: 390 | 414) {
   const frame = canvasElement.querySelector<HTMLElement>("[data-narrow]") as HTMLElement;
@@ -3563,7 +3563,7 @@ export const ColorChangeEverywhereEnglish: Story = {
 // ----- at 360 -----
 
 /**
- * Design D8 at 360 (the 282 px column): the view's blocks and the open editor's start on one edge
+ * Design D8 at 360 (the 314 px column): the view's blocks and the open editor's start on one edge
  * and fit the screen; the note breaks between its phrases (`expectPhraseLines`), the Thai marks of
  * the note and the button clear their boxes, and Cancel returns the border form of focus to the
  * control.

@@ -1542,6 +1542,29 @@
   gap: var(--ds-space-stack-sm);
   animation: none;
 }
+/* Below a 480 window the viewer fills the window (ORV-325 R3-F.3): the window's edge is its edge, so
+ * no gutter, no radius, no rim and no shadow. Its 1 px border stays, transparent, so the border
+ * form of focus keeps its place; the padding, the gap and the stage's radius do not change. 480 is
+ * where the footer already switches. A media query: the window sizes the viewer. */
+@media (max-width: 479.98px) {
+  .ds-dialog[data-size="viewer"] {
+    inline-size: 100%;
+    block-size: 100%;
+    /* The four corners one by one: the raw value test reads a zero radius on the shorthand as a
+     * literal, and no radius token is zero. */
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    --_rim-start-opacity: 0;
+    --_rim-end-opacity: 0;
+  }
+  /* Focused, the panel keeps the ring-coloured border and the halo of .ds-dialog:focus-visible. */
+  .ds-dialog[data-size="viewer"]:not(:focus-visible) {
+    border-color: transparent;
+    box-shadow: var(--ds-elevation-shell);
+  }
+}
 .ds-dialog[data-size="viewer"] .ds-dialog__body {
   display: flex;
   flex-direction: column;
@@ -6610,6 +6633,12 @@ button.ds-tag__main {
   .ds-collapsible__content {
     animation: none;
   }
+}
+/* Inside a Panel the Panel already insets the content (ORV-325 R3-F.3), so a Collapsible that is a
+ * Panel's child gives up its own inline inset: the content sits on the Panel's content edge, the
+ * trigger's box edge. A Collapsible elsewhere keeps it. */
+.ds-panel > .ds-collapsible > .ds-collapsible__content {
+  padding-inline: 0;
 }
 
 /* EvidenceSpan and EvidenceList (ORV-211): a Tag-form pill after a fact that opens a card with the

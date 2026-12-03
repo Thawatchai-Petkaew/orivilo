@@ -720,7 +720,7 @@ async function expectNarrowView(root: HTMLElement, m: Messages) {
   await expect(box.right).toBeLessThanOrEqual(360);
   await expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth);
   const bdi = v.querySelector<HTMLElement>('[data-field="coreIdea"] bdi') as HTMLElement;
-  // The statement as typed, 300 Thai characters with no space, whole in the 282 px column.
+  // The statement as typed, 300 Thai characters with no space, whole in the 314 px column.
   await expect(textOf(bdi)).toBe(LONG_CORE_IDEA);
   await expect(LONG_CORE_IDEA).toHaveLength(300);
   for (const el of dialog.querySelectorAll<HTMLElement>("[data-field], bdi")) {

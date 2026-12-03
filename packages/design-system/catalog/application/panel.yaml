@@ -20,6 +20,7 @@ rules:
   - "One step under its parent, no rim, the media radius (uil-layer-1, uil-radius-1)"
   - "A control inside takes the card value as its fill (the scoped fill rule); tiles and row tiles inside are white"
   - "Never holds a panel; a top panel holds tiles, never a panel"
+  - "A Collapsible that is a direct child of a panel gives up its content's inline inset, since the panel already insets it: the content sits on the panel's content edge, the trigger's box edge (ORV-325 R3-F.3)"
   - "Empty is one line of text in the secondary ink that says what to do; the panel draws no illustration"
 a11y:
   - "A section panel is labelled by its title through `aria-labelledby`; a section needs a title"

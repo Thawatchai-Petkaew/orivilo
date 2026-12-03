@@ -66,7 +66,7 @@ const RATE_LIMITED = {
  * What the page does around the view, with a stub action in place of the server: it holds the view
  * and the editor, runs the action while `pending` is set, and builds the view again from the same
  * engine function once the action has saved. Nothing is saved anywhere. `narrow` puts the view in
- * the 282 px column the viewer gives it at 360, with the viewer's own 33 px start edge.
+ * the 314 px column the viewer gives it at 360, with the viewer's own 17 px start edge.
  */
 function Host({
   locale,
@@ -143,7 +143,7 @@ function Host({
     <div
       {...(narrow ? { "data-narrow": "" } : {})}
       className={
-        narrow ? "w-[360px] max-w-full overflow-hidden ps-[33px] pe-[45px]" : "overflow-hidden p-4"
+        narrow ? "w-[360px] max-w-full overflow-hidden ps-[17px] pe-[29px]" : "overflow-hidden p-4"
       }
     >
       {shown}
@@ -1047,7 +1047,7 @@ const narrowHost = (locale: Lang, initial: BusinessView, mode: "light" | "dark")
   );
 };
 
-/** Spec row 11: 2,000 Thai characters with no space wrap inside the 282 px column; every block starts at the state line's edge. */
+/** Spec row 11: 2,000 Thai characters with no space wrap inside the 314 px column; every block starts at the state line's edge. */
 async function narrowPlay(canvasElement: HTMLElement) {
   const v = viewOf(canvasElement);
   await expectFitsAt360(canvasElement);
@@ -1786,7 +1786,7 @@ function PairHost({ locale, mode }: { locale: Lang; mode: "light" | "dark" }) {
   const pair = (
     <div
       data-narrow=""
-      className="flex w-[360px] max-w-full flex-col gap-6 overflow-hidden ps-[33px] pe-[45px]"
+      className="flex w-[360px] max-w-full flex-col gap-6 overflow-hidden ps-[17px] pe-[29px]"
     >
       <Host
         locale={locale}

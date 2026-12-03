@@ -2620,3 +2620,87 @@ describe("an action on the current row (ORV-322 round 3, design R3-B.4a)", () =>
     );
   });
 });
+
+/**
+ * ORV-325 R3-F.3. Two rules of `recipes.css` are held here, each with a failing sample the helper
+ * must reject: the viewer's rule below a 480 window (it exists only inside the one
+ * `max-width: 479.98px` query and only for `data-size="viewer"`), and the Collapsible content's
+ * inset given up only for a Collapsible that is a Panel's direct child.
+ */
+describe("the narrow viewer and the Collapsible in a Panel (ORV-325 R3-F.3)", () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  /** The selectors written inside every `@media (max-width: 479.98px) { ... }` block of a sheet. */
+  const narrowSelectors = (sheet: string) =>
+    [...sheet.matchAll(/@media \(max-width: 479\.98px\) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].flatMap(
+      (m) => [...(m[1] ?? "").matchAll(/([^{}]+)\{/g)].map((r) => (r[1] ?? "").trim()),
+    );
+  /** Every rule whose selector mentions the viewer, with the text before it cut off at the last `}`. */
+  const viewerRules = (sheet: string) =>
+    [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map((m) => ({
+        selector: (m[1] ?? "").replace(/@media[^{]*\{/, "").trim(),
+        body: (m[2] ?? "").replace(/\s+/g, " ").trim(),
+      }))
+      .filter((r) => r.selector.includes('data-size="viewer"'));
+  /** The viewer's rules that fill the window: the width of 100%, whatever the query round them. */
+  const fillsWindow = (sheet: string) =>
+    viewerRules(sheet).filter((r) => r.body.includes("inline-size: 100%;"));
+
+  it("fills the window only inside the one max-width 479.98px query, and only for the viewer", () => {
+    expect(narrowSelectors(bare)).toContain('.ds-dialog[data-size="viewer"]');
+    expect(narrowSelectors(bare)).toContain('.ds-dialog[data-size="viewer"]:not(:focus-visible)');
+    expect(bare.match(/\(max-width: 479\.98px\)/g)).toHaveLength(1);
+    // Every rule of the query names the viewer.
+    for (const selector of narrowSelectors(bare)) expect(selector).toContain('data-size="viewer"');
+    // The rule that takes the whole window is the one inside the query, none outside it.
+    const outside = bare.replace(
+      /@media \(max-width: 479\.98px\) \{(?:[^{}]*\{[^{}]*\})*\s*\}/g,
+      "",
+    );
+    expect(fillsWindow(outside)).toEqual([]);
+    expect(fillsWindow(bare)).toHaveLength(1);
+  });
+
+  it("gives the viewer no radius, no rim and no shadow below 480, and a transparent border off focus", () => {
+    const rule = fillsWindow(bare)[0]?.body ?? "";
+    for (const corner of ["start-start", "start-end", "end-start", "end-end"]) {
+      expect(rule, corner).toContain(`border-${corner}-radius: 0;`);
+    }
+    expect(rule).toContain("block-size: 100%;");
+    expect(rule).toContain("--_rim-start-opacity: 0;");
+    expect(rule).toContain("--_rim-end-opacity: 0;");
+    const off = viewerRules(bare).find((r) => r.selector.endsWith(":not(:focus-visible)"));
+    expect(off?.body).toBe("border-color: transparent; box-shadow: var(--ds-elevation-shell);");
+  });
+
+  it("rejects a viewer rule outside the query, and a query rule for another selector", () => {
+    const outsideSample = '.ds-dialog[data-size="viewer"] { inline-size: 100%; }';
+    expect(fillsWindow(outsideSample)).toHaveLength(1);
+    expect(
+      narrowSelectors(`@media (max-width: 479.98px) { .ds-dialog { inline-size: 100%; } }`).every(
+        (s) => s.includes('data-size="viewer"'),
+      ),
+    ).toBe(false);
+    expect(narrowSelectors(`@media (max-width: 480px) { .a { x: y; } }`)).toEqual([]);
+  });
+
+  it("gives up the content's inset only for a Collapsible that is a Panel's direct child", () => {
+    const insetRules = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map((m) => ({
+        selector: (m[1] ?? "").trim().replace(/\s+/g, " "),
+        body: (m[2] ?? "").replace(/\s+/g, " ").trim(),
+      }))
+      .filter((r) => /padding-inline:\s*0;/.test(r.body) && r.selector.includes("ds-collapsible"));
+    expect(insetRules).toEqual([
+      {
+        selector: ".ds-panel > .ds-collapsible > .ds-collapsible__content",
+        body: "padding-inline: 0;",
+      },
+    ]);
+    // The bare class keeps its inset.
+    expect(bare).toMatch(
+      /\.ds-collapsible__content \{[^}]*padding-inline: calc\(var\(--cmp-button-padding-x-md\) \+ 1px\);/,
+    );
+  });
+});
