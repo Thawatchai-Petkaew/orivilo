@@ -5260,14 +5260,14 @@ function expectPagerCentred(dialog: HTMLElement) {
   ).toBeLessThanOrEqual(1);
 }
 
-/** The first page of the brandbook at 360: the footer is one column, the panel 328 wide, focus on Next, the pager centred (also at 599). */
+/** The first page of the brandbook at 360: the footer is one column, the panel 360 wide (it fills the window below 480), focus on Next, the pager centred (also at 599). */
 export const PreviewAt360: Story = {
   globals: { locale: "en" },
   args: { preview: { sequence: "book", page: 1 } },
   play: async () => {
     const dialog = await dialogOf(EN.orvCanvas.preview.book);
     await atWindow(360, 760, async () => {
-      expect(dialog.getBoundingClientRect().width).toBeCloseTo(328, 0);
+      expect(dialog.getBoundingClientRect().width).toBeCloseTo(360, 0);
       await waitFor(() => expect(document.activeElement).toBe(pagerOf(dialog, "next")));
       const footer = pagerOf(dialog, "next").closest("[data-pager]")?.parentElement?.parentElement;
       const columns = getComputedStyle(footer as Element).gridTemplateColumns.split(" ").length;
