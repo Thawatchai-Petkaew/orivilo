@@ -1299,8 +1299,11 @@ function Board({
         <Background variant={BackgroundVariant.Dots} gap={GRID_UNIT} size={1} />
       )}
       {chrome ? <CanvasControls /> : null}
-      {chrome && minimapShown ? <MiniMap /> : null}
       {children}
+      {/* After the children, so a shelf among them comes first in tree order: the mini map anchors
+          to the shelf's top edge (G4), and an anchor must precede its box. The mini map has no tab
+          stop, so no keyboard order moves. */}
+      {chrome && minimapShown ? <MiniMap /> : null}
     </ReactFlow>
   );
 

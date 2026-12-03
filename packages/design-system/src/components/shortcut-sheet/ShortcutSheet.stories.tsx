@@ -4,6 +4,7 @@ import { COMMANDS, commandAvailable } from "../../commands/index";
 import { BOARD, BOARD_NODES } from "../canvas-board/fixtures";
 import { MatrixBoard, Stateful } from "../canvas-board/story-shell";
 import { Matrix } from "../matrix";
+import { expectGround, expectRowTile, lengthToken } from "../../testing/visual-asserts";
 
 const meta = {
   title: "Application/Shortcut sheet",
@@ -50,6 +51,37 @@ export const Open: Story = {
       dialog.querySelectorAll('[data-command="selection.nudge"] .ds-kbd-group'),
     ).toHaveLength(4);
     await expect(within(dialog).getAllByText("ไม่มีคีย์").length).toBeGreaterThan(0);
+    // Row R3-B.5: the group headings are not upper-cased; each row is a tile, a compact gap apart,
+    // and a key chip on a tile takes the card value.
+    for (const heading of dialog.querySelectorAll(".ds-sheet__heading")) {
+      await expect(getComputedStyle(heading).textTransform).toBe("none");
+    }
+    const sheetRows = Array.from(dialog.querySelectorAll<HTMLElement>(".ds-sheet__row"));
+    await expect(sheetRows.length).toBeGreaterThan(2);
+    for (const row of sheetRows.slice(0, 3)) expectRowTile(row, "--cmp-row-bg-on-card");
+    const [first, second] = sheetRows as [HTMLElement, HTMLElement];
+    await expect(
+      Math.abs(
+        second.getBoundingClientRect().top -
+          first.getBoundingClientRect().bottom -
+          lengthToken(first, "--cmp-row-gap-compact"),
+      ),
+    ).toBeLessThanOrEqual(0.5);
+    expectGround(
+      dialog.querySelector(".ds-sheet__row .ds-kbd") as Element,
+      "--cmp-row-control-fill-on-card",
+    );
+    // G2: the story ends with the layer open; `ClosesOnEscape` keeps the Escape check.
+    await waitFor(() => expect(dialog).toBeVisible());
+  },
+};
+
+/** Escape closes the sheet and the story finds the layer gone (G2: the check moved out of `Open`). */
+export const ClosesOnEscape: Story = {
+  play: async ({ canvasElement }) => {
+    const region = within(canvasElement).getByRole("region");
+    await waitFor(() => expect(nodeEls(region)).toHaveLength(BOARD_NODES.length));
+    await openSheet(region);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body().queryByRole("dialog")).toBeNull());
   },

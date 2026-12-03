@@ -598,6 +598,12 @@ export const Summarized: Story = {
       await expect(node).toHaveAttribute("data-fill", "summarized");
       await expect(within(node).getByText("สรุปแล้ว")).toBeVisible();
       await expect(node.querySelectorAll(".ds-node__swatch")).toHaveLength(2);
+      // G5: every swatch draws its own edge, a 1 px inset shadow, and no border (exception 13 ends).
+      for (const swatch of node.querySelectorAll(".ds-node__swatch")) {
+        const style = getComputedStyle(swatch);
+        await expect(style.boxShadow).toContain("inset");
+        await expect(style.borderTopWidth).toBe("0px");
+      }
     }
     await expect(within(colours).getByText("สี: #7a22c7, #c6f432")).toBeVisible();
     await expect(within(starter).getByText("สีหลัก: จาก สีที่พิมพ์มา")).toBeVisible();

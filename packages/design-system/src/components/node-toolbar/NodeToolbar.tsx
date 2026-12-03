@@ -1,6 +1,7 @@
 "use client";
 
-import { NodeToolbar as Primitive, Position } from "@xyflow/react";
+import { NodeToolbar as Primitive, Position, useStore } from "@xyflow/react";
+import { useLayoutEffect, useState } from "react";
 import { type CommandId, surfaceCommands } from "../../commands/index";
 import { useMessages } from "../../i18n/LocaleProvider";
 import { fill, type Messages } from "../../i18n/messages/index";
@@ -43,6 +44,38 @@ const WORD: Partial<
   "selection.collapse": (n, m) => (n.data.collapsed ? m.expand : m.collapse),
 };
 
+/** The toolbar's inset from the board's start and end edges: `space.inline.md`, read as pixels. */
+function insetPx(el: Element): number {
+  const probe = document.createElement("span");
+  probe.style.paddingInlineStart = "var(--ds-space-inline-md)";
+  el.append(probe);
+  const px = parseFloat(getComputedStyle(probe).paddingInlineStart);
+  probe.remove();
+  return px;
+}
+
+/**
+ * Keeps the toolbar inside the board (G3, design R3-G): its x is clamped to the board box less
+ * `space.inline.md` on each side, by the `translate` property (the toolbar's own `transform` is
+ * React Flow's). The start edge wins when the toolbar is wider than the board, so the first button
+ * is never the one cut. Behaviour of the placement, not a token.
+ */
+function boardOf(toolbar: HTMLElement) {
+  return toolbar.closest(".ds-board") ?? toolbar.closest(".react-flow");
+}
+
+function clampToBoard(toolbar: HTMLElement) {
+  toolbar.style.translate = "";
+  const board = boardOf(toolbar);
+  if (!board) return;
+  const area = board.getBoundingClientRect();
+  const box = toolbar.getBoundingClientRect();
+  const inset = insetPx(toolbar);
+  let dx = Math.min(0, area.right - inset - box.right);
+  dx = Math.max(dx, area.left + inset - box.left);
+  if (dx !== 0) toolbar.style.translate = `${dx}px 0`;
+}
+
 /**
  * Actions for the one selected node (catalog NodeToolbar): the `node-toolbar` commands of the
  * registry that this story implements, filtered by what the node can do. React Flow keeps it
@@ -52,6 +85,23 @@ const WORD: Partial<
 export function NodeToolbar({ node }: NodeToolbarProps) {
   const board = useBoard();
   const m = useMessages();
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
+  // Everything that moves the toolbar on the screen: the viewport and the node's box.
+  const placement = useStore((state) => {
+    const internal = state.nodeLookup.get(node.id);
+    const { x, y } = internal?.internals.positionAbsolute ?? { x: 0, y: 0 };
+    return [...state.transform, x, y, internal?.measured.width ?? 0].join(",");
+  });
+  useLayoutEffect(() => {
+    if (!toolbar) return;
+    clampToBoard(toolbar);
+    // A board that changes size (the window, a panel) moves its edges under the toolbar.
+    const board = boardOf(toolbar);
+    if (!board) return;
+    const observer = new ResizeObserver(() => clampToBoard(toolbar));
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, [toolbar, placement, node.data.collapsed, node.data.status, node.selected]);
   const visible = Boolean(node.selected) && board.selectedNodeIds.length === 1 && !board.readOnly;
   const running = node.data.status === "running";
   const listed = surfaceCommands("node-toolbar", ["node", "selection"]).filter((c) => GLYPH[c.id]);
@@ -70,6 +120,8 @@ export function NodeToolbar({ node }: NodeToolbarProps) {
       role="toolbar"
       aria-label={fill(m.nodeToolbar.label, { title: node.data.title })}
       data-running={running ? "" : undefined}
+      // `ref` reaches the toolbar's div through React 19's props; the primitive's types leave it out.
+      {...({ ref: setToolbar } as object)}
     >
       {items.map((c) => (
         <CommandButton

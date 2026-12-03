@@ -4,6 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { Field } from "../field/Field";
 import { fixtures } from "../fixtures";
 import { LockIcon } from "../icons";
+import { resolvedColor } from "../../testing/visual-asserts";
 import { Matrix, Narrow } from "../matrix";
 import { PasswordInput } from "./PasswordInput";
 
@@ -110,6 +111,9 @@ export const Disabled: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByLabelText("รหัสผ่าน")).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "แสดงรหัสผ่าน" })).toBeDisabled();
+    // G1: the label reads the disabled ink with the field.
+    const label = canvasElement.querySelector(".ds-field__label") as HTMLElement;
+    await expect(getComputedStyle(label).color).toBe(resolvedColor(label, "--ds-text-disabled"));
   },
 };
 
