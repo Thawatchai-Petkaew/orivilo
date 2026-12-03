@@ -14,6 +14,7 @@ import {
   expectLabelInkWhole,
   expectTitleOverText,
   inVitest,
+  rimOf,
 } from "../../testing/visual-asserts";
 import { MIDWAY } from "./fixtures";
 
@@ -458,13 +459,14 @@ export const Search: Story = {
   },
 };
 
-/** An empty board: every tile is not on the board yet, each with a dashed edge. */
+/** An empty board: every tile is not on the board yet, each drawn with the container rim (no dashed edge). */
 export const EmptyBoard: Story = {
   render: () => <ShelfBoard initial={{ nodes: [], edges: [] }} />,
   play: async ({ canvasElement }) => {
     const tiles = within(shelf(canvasElement)).getAllByRole("button");
     for (const t of tiles) await expect(t).toHaveAttribute("data-state", "absent");
-    await expect(getComputedStyle(tiles[0] as HTMLElement).borderTopStyle).toBe("dashed");
+    await expect(getComputedStyle(tiles[0] as HTMLElement).borderTopStyle).toBe("solid");
+    await expect(rimOf(tiles[0] as HTMLElement)).not.toBeNull();
   },
 };
 
