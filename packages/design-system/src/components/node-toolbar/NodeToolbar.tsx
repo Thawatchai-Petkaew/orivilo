@@ -98,7 +98,8 @@ export function NodeToolbar({ node }: NodeToolbarProps) {
     // A board that changes size (the window, a panel) moves its edges under the toolbar.
     const board = boardOf(toolbar);
     if (!board) return;
-    const observer = new ResizeObserver(() => clampToBoard(toolbar));
+    // A frame later, so the clamp never changes layout inside the observer's own delivery.
+    const observer = new ResizeObserver(() => requestAnimationFrame(() => clampToBoard(toolbar)));
     observer.observe(board);
     return () => observer.disconnect();
   }, [toolbar, placement, node.data.collapsed, node.data.status, node.selected]);
