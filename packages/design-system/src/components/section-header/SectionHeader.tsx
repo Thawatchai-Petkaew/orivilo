@@ -1,10 +1,16 @@
 import { Children, type ReactNode } from "react";
 import { cx } from "../cx";
-import type { HeadingLevel } from "../page-header/PageHeader";
+import { hasText, type HeadingLevel } from "../page-header/PageHeader";
 
 export interface SectionHeaderProps {
   /** The block's name, set as a heading. Required. */
   title: ReactNode;
+  /**
+   * The quieter second part of the title, set in the same heading after one space in
+   * `text.secondary` (`uil-numeral-1`). The caller passes two strings from two message keys; the
+   * component never splits one. Empty renders no span and no space.
+   */
+  titleRest?: ReactNode | undefined;
   /** One line of secondary text under the title. */
   description?: ReactNode | undefined;
   /** Buttons at the end of the row; under 480 px they sit under the title on the same start edge. */
@@ -36,6 +42,7 @@ const HEADINGS = { 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" } as const;
  */
 export function SectionHeader({
   title,
+  titleRest,
   description,
   actions,
   level = 2,
@@ -55,6 +62,12 @@ export function SectionHeader({
         <div className="ds-section-header__text">
           <Heading id={id} className="ds-section-header__title">
             {title}
+            {hasText(titleRest) ? (
+              <>
+                {" "}
+                <span className="ds-section-header__title-rest">{titleRest}</span>
+              </>
+            ) : null}
           </Heading>
           {description ? <p className="ds-section-header__description">{description}</p> : null}
         </div>

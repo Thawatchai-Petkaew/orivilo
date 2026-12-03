@@ -46,6 +46,10 @@ export const en: Messages = {
     ascending: "ascending",
     descending: "descending",
   },
+  statTile: {
+    missing: "No data",
+    loading: "Loading",
+  },
   kbd: {
     arrowUp: "Arrow up",
     arrowDown: "Arrow down",
