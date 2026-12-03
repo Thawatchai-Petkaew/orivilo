@@ -569,6 +569,7 @@ function ArtLine({
       <p
         data-art-line=""
         {...("k" in line.size ? { "data-k": line.size.k } : {})}
+        {...(line.family === undefined ? {} : { "data-family": line.family })}
         {...("data" in line.text ? { lang: langOf(raw) } : {})}
         className={cx(cls, className)}
         style={style}

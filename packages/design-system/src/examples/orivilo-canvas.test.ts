@@ -3335,3 +3335,41 @@ describe("the book's lines and grounds read tokens that draw under the brand pro
     expect(claim.text).toEqual({ copy: "book.positioning.gloss" });
   });
 });
+
+describe("page 28's body-face column is the Sarabun column (ORV-323 review I3)", () => {
+  const page = BOOK.find((p) => p.layout === "type") as BookPageRecord;
+  /** A column of the page opens with its face name: a data line followed by the weights line (`code-md`). */
+  const columns = (): { face: string; lines: ArtText[] }[] => {
+    const out: { face: string; lines: ArtText[] }[] = [];
+    const lines = page.lines ?? [];
+    lines.forEach((line, i) => {
+      const next = lines[i + 1]?.size;
+      if ("data" in line.text && next && "style" in next && next.style === "code-md") {
+        out.push({ face: line.text.data, lines: [] });
+      }
+      out.at(-1)?.lines.push(line);
+    });
+    return out;
+  };
+
+  it("sets family thai-body on every line of the column named Sarabun and on no other line of the book", () => {
+    const cols = columns();
+    expect(
+      cols.map((c) => c.face),
+      "the three columns",
+    ).toEqual(["Inter", "Anuphan", "Sarabun"]);
+    for (const col of cols) {
+      const set = col.lines.filter((l) => l.family === "thai-body").length;
+      // The weights line and the role line set no family; the name, the glyphs, the alphabet and the sample do.
+      const own = col.lines.filter(
+        (l) => !("style" in l.size && (l.size.style === "code-md" || l.size.style === "body-sm")),
+      );
+      const want = col.face === "Sarabun" ? own.length : 0;
+      expect(set, `column ${col.face}`).toBe(want);
+    }
+    const owners = BOOK.filter((p) => bookLines(p).some((l) => l.family === "thai-body")).map(
+      (p) => p.n,
+    );
+    expect(owners, "the pages that set thai-body").toEqual([page.n]);
+  });
+});

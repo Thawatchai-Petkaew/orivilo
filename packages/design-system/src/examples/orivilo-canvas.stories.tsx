@@ -550,18 +550,21 @@ const THAI_CHAR = /[฀-๿]/;
 
 /**
  * A Thai line of the book has no tracking and no text transform, and sits in its own face (rules
- * book-text-1 and row 33, review I2). Each `[data-art-line]` that holds a Thai character: computed
- * letter-spacing normal or 0px, text-transform none; a `k` line and a display or heading step in the
- * display family, a body or label step in the body family, a code step in the mono family. Each
- * expected family is read from a probe of its own token, never typed. Returns how many lines it read.
+ * book-text-1 and row 33, review I2 and I3). Each `[data-art-line]` that holds a Thai character:
+ * computed letter-spacing normal or 0px, text-transform none; a line the record sets in the body
+ * face (`data-family="thai-body"`, written from the record by `ArtLine`) in the body family; any
+ * other `k` line and display or heading step in the display family, a body or label step in the body
+ * family, a code step in the mono family. Each expected family is read from a probe of its own
+ * token, never typed. The lines that carry the attribute are counted against the record, a second
+ * check. Returns how many lines it read.
  */
 function expectThaiLines(page: Element, record: BookPageRecord | undefined, what: string): number {
-  // A record may set a Thai display line in the body face on purpose: page 28's Sarabun column shows
-  // the body face's glyphs (`family: "thai-body"`). The record says how many; any other is a defect.
-  let specimens = (record?.lines ?? []).filter(
-    (l) =>
-      l.family === "thai-body" && "k" in l.size && "data" in l.text && THAI_CHAR.test(l.text.data),
+  // A record may set a Thai line in the body face on purpose: page 28's Sarabun column shows the body
+  // face's glyphs. The expectation follows the line's own attribute, never a pool of exceptions.
+  const specimens = (record?.lines ?? []).filter(
+    (l) => l.family === "thai-body" && "data" in l.text && THAI_CHAR.test(l.text.data),
   ).length;
+  let marked = 0;
   let read = 0;
   for (const el of page.querySelectorAll<HTMLElement>("[data-art-line]")) {
     if (!THAI_CHAR.test(el.textContent ?? "")) continue;
@@ -572,32 +575,26 @@ function expectThaiLines(page: Element, record: BookPageRecord | undefined, what
     );
     expect(got.textTransform, `${label} text-transform`).toBe("none");
     const step = [...el.classList].find((c) => /^text-(display|heading|body|label|code)-/.test(c));
+    const bodyFace = el.dataset.family === "thai-body";
+    if (bodyFace) marked++;
     const face = step?.startsWith("text-code")
       ? "--ds-font-mono"
-      : el.hasAttribute("data-k") ||
-          step?.startsWith("text-display") ||
-          step?.startsWith("text-heading")
-        ? "--ds-font-display"
-        : "--ds-font-body";
-    const familyOf = (token: string) => {
-      const probe = document.createElement("span");
-      probe.style.fontFamily = `var(${token})`;
-      el.parentElement?.append(probe);
-      const family = getComputedStyle(probe).fontFamily;
-      probe.remove();
-      return family;
-    };
-    if (got.fontFamily !== familyOf(face) && face === "--ds-font-display" && specimens > 0) {
-      expect(got.fontFamily, `${label} is the record's specimen of the body face`).toBe(
-        familyOf("--ds-font-body"),
-      );
-      specimens--;
-    } else {
-      expect(got.fontFamily, `${label} resolves to ${face}`).toBe(familyOf(face));
-    }
+      : bodyFace
+        ? "--ds-font-body"
+        : el.hasAttribute("data-k") ||
+            step?.startsWith("text-display") ||
+            step?.startsWith("text-heading")
+          ? "--ds-font-display"
+          : "--ds-font-body";
+    const probe = document.createElement("span");
+    probe.style.fontFamily = `var(${face})`;
+    el.parentElement?.append(probe);
+    const want = getComputedStyle(probe).fontFamily;
+    probe.remove();
+    expect(got.fontFamily, `${label} resolves to ${face}`).toBe(want);
     read++;
   }
-  expect(specimens, `${what}: every body-face specimen of the record is drawn`).toBe(0);
+  expect(marked, `${what}: the lines marked body face are the record's`).toBe(specimens);
   return read;
 }
 
