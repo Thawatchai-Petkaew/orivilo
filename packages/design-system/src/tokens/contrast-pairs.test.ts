@@ -223,6 +223,25 @@ describe("the boundary lists (ADR 0024, ORV-322)", () => {
     for (const key of added) expect(keys.has(key), key).toBe(true);
   });
 
+  it("holds the two new rules and the two new surface names in PAIR_RULES itself, since the declared pairs of semantic.json would hide a lost entry", () => {
+    const rule = (fg: string) => PAIR_RULES.find((r) => r.fg.includes(fg));
+    expect(rule("text.on-row-current")).toMatchObject({
+      fg: ["text.on-row-current", "text.on-row-current-secondary"],
+      on: ["surface.row-current"],
+      floor: 4.5,
+    });
+    expect(rule("text.on-emphasis")).toMatchObject({
+      fg: ["text.on-emphasis"],
+      on: ["surface.emphasis-start", "surface.emphasis-end"],
+      floor: 4.5,
+    });
+    const body = PAIR_RULES.find((r) => r.fg.includes("text.secondary") && r.on.length > 5);
+    expect(body?.on).toEqual(
+      expect.arrayContaining(["surface.panel-tile", "surface.panel-tile-fill"]),
+    );
+    expect(body?.on).toHaveLength(9);
+  });
+
   it("floors the boundary pairs at 3 only when asked, as a palette profile is", () => {
     const broken = structuredClone(semantic) as typeof semantic;
     // A set whose hairline and outline both reach 3.0, but whose light outline is then pushed to 1.0.

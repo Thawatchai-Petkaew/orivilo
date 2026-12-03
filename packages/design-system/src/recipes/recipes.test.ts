@@ -850,6 +850,88 @@ describe("recipe contrast pairs", () => {
     expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(129);
   });
 
+  /**
+   * The 53 pairs tech notes 55.2 adds, and `table | row text`, the rewrite of the hover text pair:
+   * recipe, slot, foreground, background, floor. A closed list: a moved side or a moved floor fails.
+   */
+  const ROUND_3_PAIRS: readonly (readonly [string, string, string, string, number])[] = [
+    ["card", "emphasis text on the start", "card.fg-emphasis", "card.emphasis-start", 4.5],
+    ["card", "emphasis text on the end", "card.fg-emphasis", "card.emphasis-end", 4.5],
+    ["card", "inverse title", "card.fg-inverse", "card.bg-inverse", 4.5],
+    ["card", "inverse text", "card.fg-inverse-secondary", "card.bg-inverse", 4.5],
+    ["card", "top panel text", "card.fg", "card.panel-bg", 4.5],
+    ["table", "row text", "table.fg", "row.bg-on-card", 4.5],
+    ["table", "secondary text on a row tile", "table.fg-secondary", "row.bg-on-card", 4.5],
+    ["table", "missing cell on a row tile", "table.fg-missing", "row.bg-on-card", 4.5],
+    ["table", "text on a panel tile", "table.fg", "row.bg-on-panel", 4.5],
+    ["table", "secondary text on a panel tile", "table.fg-secondary", "row.bg-on-panel", 4.5],
+    ["table", "missing cell on a panel tile", "table.fg-missing", "row.bg-on-panel", 4.5],
+    ["row", "title on the page", "row.fg", "row.bg", 4.5],
+    ["row", "meta on the page", "row.meta-fg", "row.bg", 4.5],
+    ["row", "missing value on the page", "row.fg-missing", "row.bg", 4.5],
+    ["row", "disabled on the page", "row.fg-disabled", "row.bg", 3],
+    ["row", "title on a card", "row.fg", "row.bg-on-card", 4.5],
+    ["row", "meta on a card", "row.meta-fg", "row.bg-on-card", 4.5],
+    ["row", "missing value on a card", "row.fg-missing", "row.bg-on-card", 4.5],
+    ["row", "disabled on a card", "row.fg-disabled", "row.bg-on-card", 3],
+    ["row", "title on a panel tile", "row.fg", "row.bg-on-panel", 4.5],
+    ["row", "meta on a panel tile", "row.meta-fg", "row.bg-on-panel", 4.5],
+    ["row", "selected title", "row.fg", "row.bg-selected", 4.5],
+    ["row", "selected meta", "row.meta-fg", "row.bg-selected", 4.5],
+    ["row", "selected edge", "row.border-selected", "row.bg-selected", 3],
+    ["row", "current title", "row.fg-current", "row.bg-current", 4.5],
+    ["row", "current meta", "row.meta-fg-current", "row.bg-current", 4.5],
+    ["row", "placeholder on a panel tile", "ds:text.placeholder", "row.control-fill-on-panel", 4.5],
+    ["stat-tile", "label on the page", "stat-tile.label-fg", "row.bg", 4.5],
+    ["stat-tile", "numeral on the page", "stat-tile.value-fg", "row.bg", 4.5],
+    ["stat-tile", "unit, foot and missing on the page", "stat-tile.muted-fg", "row.bg", 4.5],
+    ["stat-tile", "label on a card", "stat-tile.label-fg", "row.bg-on-card", 4.5],
+    ["stat-tile", "numeral on a card", "stat-tile.value-fg", "row.bg-on-card", 4.5],
+    ["stat-tile", "unit, foot and missing on a card", "stat-tile.muted-fg", "row.bg-on-card", 4.5],
+    ["stat-tile", "label on a panel tile", "stat-tile.label-fg", "row.bg-on-panel", 4.5],
+    ["stat-tile", "numeral on a panel tile", "stat-tile.value-fg", "row.bg-on-panel", 4.5],
+    [
+      "stat-tile",
+      "unit, foot and missing on a panel tile",
+      "stat-tile.muted-fg",
+      "row.bg-on-panel",
+      4.5,
+    ],
+    ["panel", "title", "panel.title-fg", "panel.bg", 4.5],
+    ["panel", "label", "panel.label-fg", "panel.bg", 4.5],
+    ["panel", "meta and empty line", "panel.meta-fg", "panel.bg", 4.5],
+    ["sheet", "command on a row tile", "dialog.fg", "row.bg-on-card", 4.5],
+    ["sheet", "unavailable command on a row tile", "dialog.description", "row.bg-on-card", 4.5],
+    ["sheet", "later and none on a row tile", "ds:text.tertiary", "row.bg-on-card", 4.5],
+    ["sheet", "key on a row tile", "kbd.fg", "row.control-fill-on-card", 4.5],
+    ["taskbar", "name on a row tile", "taskbar.fg", "row.bg-on-card", 4.5],
+    ["taskbar", "muted on a row tile", "taskbar.muted-fg", "row.bg-on-card", 4.5],
+    ["taskbar", "queued on a row tile", "taskbar.queued-fg", "row.bg-on-card", 4.5],
+    ["taskbar", "done on a row tile", "taskbar.done-fg", "row.bg-on-card", 4.5],
+    ["taskbar", "failed on a row tile", "taskbar.failed-fg", "row.bg-on-card", 4.5],
+    ["taskbar", "reason on a row tile", "taskbar.reason-fg", "row.bg-on-card", 4.5],
+    [
+      "taskbar",
+      "retry label on a row tile",
+      "button.secondary.fg",
+      "row.control-fill-on-card",
+      4.5,
+    ],
+    ["evidence", "source line on a row tile", "ds:text.secondary", "row.bg-on-card", 4.5],
+    ["evidence", "source line on a white tile", "ds:text.secondary", "row.bg", 4.5],
+    ["page-header", "title rest", "ds:text.secondary", "ds:surface.canvas", 4.5],
+    ["section-header", "title rest", "ds:text.secondary", "ds:surface.canvas", 4.5],
+  ];
+
+  it("holds each pair of 55.2 by name, foreground, background and floor", () => {
+    expect(ROUND_3_PAIRS).toHaveLength(54);
+    for (const [recipe, slot, fg, bg, floor] of ROUND_3_PAIRS)
+      expect(
+        RECIPE_PAIRS.find((p) => p.recipe === recipe && p.slot === slot),
+        `${recipe} | ${slot}`,
+      ).toEqual({ recipe, slot, fg, bg, floor });
+  });
+
   it("adds the 53 pairs of tech notes 55.2 by recipe, and rewrites two", () => {
     const count = (recipe: string) => RECIPE_PAIRS.filter((p) => p.recipe === recipe).length;
     // [recipe, pairs after round 3, pairs added] (the taskbar loses its running mark: 8 less 1 plus 7).
