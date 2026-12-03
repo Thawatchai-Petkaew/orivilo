@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { contrastRatio } from "./contrast";
 import { Cell, Page, Section, Swatch, Table, chainText, varOf } from "./shared";
-import { BOUNDARY_RULES } from "../tokens/contrast-pairs";
+import { BOUNDARY_RULES, RIM_RULES, exactRatio, mixOver, parseRgb } from "../tokens/contrast-pairs";
 import { type Mode, type Token, tokens } from "../tokens/index";
 
 const semantic = tokens.layer("semantic");
@@ -27,11 +27,41 @@ function boundaryContrast(token: Token, grounds: readonly string[], mode: Mode):
   return `${readings.join(", ")}, reported, no floor`;
 }
 
+/**
+ * A rim colour (`rim.<kind>.start` or `.end`) shows its ratio on each parent as `RIM_RULES` reports
+ * it: the stop at its share mixed into the rule's ground, exact to two decimals, reported with no
+ * floor (ADR 0024, ADR 0026). `null` for any other token. The share tokens have no colour: no ratio.
+ */
+function rimContrast(token: Token, mode: Mode): string | null {
+  const match = /^rim\.([a-z]+)\.(start|end)$/.exec(token.path);
+  if (!match) return null;
+  const kind = match[1];
+  const colour = parseRgb(String(tokens.resolve(token, mode).value));
+  const shareToken = tokens.get("semantic", `${token.path}-opacity`);
+  const share = shareToken ? Number(tokens.resolve(shareToken, mode).value) : Number.NaN;
+  if (!colour || Number.isNaN(share)) return null;
+  const readings = RIM_RULES.filter((rule) => rule.kind === kind).flatMap((rule) => {
+    const groundToken = tokens.get("semantic", rule.ground);
+    const ground = groundToken ? parseRgb(String(tokens.resolve(groundToken, mode).value)) : null;
+    if (!ground) return [];
+    return rule.on.flatMap((on) => {
+      const parentToken = tokens.get("semantic", on);
+      const parent = parentToken ? parseRgb(String(tokens.resolve(parentToken, mode).value)) : null;
+      return parent
+        ? [
+            `${exactRatio(mixOver(colour, share, ground), parent).toFixed(2)} on ${on} over ${rule.ground}`,
+          ]
+        : [];
+    });
+  });
+  return readings.length > 0 ? `${readings.join(", ")}, reported, no floor` : null;
+}
+
 function SemanticPage({ mode }: { mode: Mode }) {
   return (
     <Page
       title={`Semantic, ${mode} mode`}
-      lead="Names with meaning, the contract components and pages use (DESIGN.md §3). Each row shows the reference chain down to the primitive for the current mode and for the other mode, and the contrast of its declared pair. Control edges and fills at rest and on hover are not held to the 3.0 non-text contrast floor, by the owner's decision of 2 December 2026 (ADR 0024). Text keeps its floor. A pair with a floor shows whether it passes; the two relaxed edge pairs, border.control and border.control-hover on the page and on a card, show their ratio and are only reported. Values come from src/tokens/source/semantic.json; the swatch is painted by the CSS the app ships, so a mismatch would be visible here."
+      lead="Names with meaning, the contract components and pages use (DESIGN.md §3). Each row shows the reference chain down to the primitive for the current mode and for the other mode, and the contrast of its declared pair. Control edges and fills at rest and on hover are not held to the 3.0 non-text contrast floor, by the owner's decision of 2 December 2026 (ADR 0024). Text keeps its floor. A pair with a floor shows whether it passes; the two relaxed edge pairs, border.control and border.control-hover on the page and on a card, show their ratio and are only reported; so are the rim colours, each stop mixed into its ground (ADR 0026). Values come from src/tokens/source/semantic.json; the swatch is painted by the CSS the app ships, so a mismatch would be visible here."
     >
       {groups.map((g) => (
         <Section key={g} title={g}>
@@ -41,8 +71,11 @@ function SemanticPage({ mode }: { mode: Mode }) {
               .map((t) => {
                 let contrast = "";
                 const grounds = boundaryGrounds(t.path);
+                const rim = rimContrast(t, mode);
                 if (grounds.length > 0) {
                   contrast = boundaryContrast(t, grounds, mode);
+                } else if (rim !== null) {
+                  contrast = rim;
                 } else if (t.contrast) {
                   const against = tokens.get("semantic", t.contrast.against);
                   const ratio = against
@@ -110,6 +143,21 @@ export const Contract: Story = {
       await expect(contrast, path).toContain("surface.card");
       await expect(contrast, path).not.toMatch(/pass|fail/i);
     }
+    // The rim colours (`uil-contrast-1`, `RIM_RULES`): each stop shows its ratio on each parent, with
+    // the ground it is mixed into, reported with no floor and never a pass or a fail.
+    for (const path of ["rim.container.start", "rim.container.end", "rim.float.start"]) {
+      const row = canvas.getByText(path, { selector: "span.font-mono" }).closest("tr");
+      await expect(row, path).not.toBeNull();
+      const contrast = row?.querySelectorAll("td")[3]?.textContent ?? "";
+      await expect(contrast, path).toContain("reported, no floor");
+      await expect(contrast, path).toMatch(/\d\.\d\d on surface\./);
+      await expect(contrast, path).not.toMatch(/pass|fail/i);
+    }
+    // A rim share has no colour, so it shows no ratio.
+    const share = canvas
+      .getByText("rim.container.start-opacity", { selector: "span.font-mono" })
+      .closest("tr");
+    await expect(share?.querySelectorAll("td")[3]?.textContent ?? "").toBe("");
     // A pair that keeps its floor still shows its verdict, as before.
     const strong = canvas.getByText("border.strong", { selector: "span.font-mono" }).closest("tr");
     await expect(strong?.querySelectorAll("td")[3]?.textContent ?? "").toMatch(/passes 3/);

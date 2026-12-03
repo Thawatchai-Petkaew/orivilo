@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Badge } from "../badge/Badge";
 import { Button } from "../button/Button";
 import { fixtures } from "../fixtures";
+import { expectGround, expectRimAtRest } from "../../testing/visual-asserts";
 import { Matrix, Narrow } from "../matrix";
 import { Table, type TableColumn, type TableProps, type TableSort } from "./Table";
 
@@ -264,6 +265,17 @@ export const RecipesAndModes: Story = {
       <ProjectTable {...args} />
     </Matrix>
   ),
+  // Row 14: the table's frame draws the `container` rim on its own ground under its border
+  // (`table.border`, Professional's line), in every set and both modes.
+  play: async ({ canvasElement }) => {
+    const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
+    await expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      const frame = cell.querySelector<HTMLElement>(".ds-table__frame") as HTMLElement;
+      expectRimAtRest(frame, "--cmp-table-border");
+      expectGround(frame, "--cmp-table-bg");
+    }
+  },
 };
 
 /** Under the English locale the announcement, the missing cell and the selection names are English (spec ORV-39 AC 9). */

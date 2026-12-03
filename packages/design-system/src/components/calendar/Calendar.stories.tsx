@@ -7,13 +7,17 @@ import { fill, messagesFor } from "../../i18n/messages/index";
 import {
   expectFocusBorderForm,
   expectFrameCutsNoInk,
+  expectGround,
   expectLabelInkWhole,
+  expectRimAtRest,
   expectSameHeight,
   inVitest,
   resolvedColor,
+  rimOf,
 } from "../../testing/visual-asserts";
 import { calendarFixtures as c } from "../fixtures";
 import { Button } from "../button/Button";
+import { Popover, PopoverContent, PopoverTrigger } from "../popover/Popover";
 import { Matrix, Narrow } from "../matrix";
 import { Calendar } from "./Calendar";
 
@@ -226,8 +230,12 @@ export const MonthShapes: Story = {
     await expect(shape(nov)).toEqual([0, 30, 5]);
     await expect(shape(aug)).toEqual([6, 31, 6]);
     expectSameHeight(feb, nov, aug);
-    // W10: two header rows, one gap and six day rows, plus the padding on both sides.
-    await expect(feb.getBoundingClientRect().height).toBeCloseTo(376, 0);
+    // W10: two header rows, one gap and six day rows, plus the padding on both sides: 376. Since
+    // round 2 the inline calendar has a 1 px border of its own (`calendar.border`, under the rim), and
+    // it is `fit-content` so its outer box grows by the two borders (tech notes 31.4): 378.
+    const borders = 2 * parseFloat(getComputedStyle(feb).borderTopWidth);
+    await expect(borders).toBe(2);
+    await expect(feb.getBoundingClientRect().height).toBeCloseTo(376 + borders, 0);
     const nextOffset = (root: HTMLElement) => {
       const next = within(root).getByRole("button", { name: "เดือนถัดไป" }).getBoundingClientRect();
       const box = root.getBoundingClientRect();
@@ -528,6 +536,43 @@ export const RecipesAndModes: Story = {
       await expect(cell.querySelectorAll("td[data-selected] > button")).toHaveLength(1);
       await expect(cell.querySelectorAll("td[data-today] > button")).toHaveLength(1);
       await expect(disabledDays(cell)).toEqual([18]);
+      // Row 36 (design C1): the inline calendar is a panel with bounds, the `container` rim on its own
+      // ground under a 1 px transparent border (the rim read from the token, never typed).
+      const calendar = calendars(cell)[0] as HTMLElement;
+      expectRimAtRest(calendar, "--cmp-calendar-border");
+      expectGround(calendar, "--cmp-calendar-bg");
+      await expect(getComputedStyle(calendar).borderTopWidth).toBe("1px");
+    }
+  },
+};
+
+/**
+ * Row 36 (design C1): a calendar inside a Popover draws no rim and no border of its own, because the
+ * popover's rim is its edge. One background layer (the plain ground), a 0 px border, and the
+ * popover itself holds the rim; no day is clipped by the popover.
+ */
+export const InPopover: Story = {
+  render: (args) => (
+    <Popover defaultOpen>
+      <PopoverTrigger>
+        <Button variant="secondary">เลือกวันที่</Button>
+      </PopoverTrigger>
+      <PopoverContent aria-label="เลือกวันที่">
+        <Calendar {...args} defaultValue={c.selected} />
+      </PopoverContent>
+    </Popover>
+  ),
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog", { name: "เลือกวันที่" });
+    const calendar = dialog.querySelector<HTMLElement>(".ds-calendar") as HTMLElement;
+    await expect(rimOf(calendar), "the calendar in a popover draws no rim").toBeNull();
+    await expect(getComputedStyle(calendar).borderTopWidth).toBe("0px");
+    expectGround(calendar, "--cmp-calendar-bg");
+    await expect(rimOf(dialog), "the popover holds the rim").not.toBeNull();
+    for (const day of calendar.querySelectorAll<HTMLElement>("td[data-day] > button")) {
+      const [d, p] = [day.getBoundingClientRect(), dialog.getBoundingClientRect()];
+      await expect(d.left).toBeGreaterThanOrEqual(p.left);
+      await expect(d.right).toBeLessThanOrEqual(p.right);
     }
   },
 };

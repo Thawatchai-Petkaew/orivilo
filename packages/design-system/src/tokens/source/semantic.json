@@ -1141,8 +1141,37 @@
       },
       "opacity": {
         "$type": "number",
-        "$value": "{opacity.glass}",
+        "$value": {
+          "light": "{opacity.glass}",
+          "dark": "{opacity.glass-dark}"
+        },
         "$description": "Surface share of a glass layer; solid under reduced transparency"
+      },
+      "saturate": {
+        "$type": "number",
+        "$value": "{saturate.glass}",
+        "$description": "Saturation of what shows through a glass layer"
+      },
+      "dock-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.glass}",
+          "dark": "{opacity.100}"
+        },
+        "$description": "TaskBar and MiniMap: the glass share in light, opaque in dark"
+      },
+      "panel-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.glass-panel}",
+          "dark": "{opacity.100}"
+        },
+        "$description": "The Card top panel: built in round 3"
+      },
+      "panel-blur": {
+        "$type": "dimension",
+        "$value": "{blur.panel}",
+        "$description": "The Card top panel's blur: built in round 3"
       }
     },
     "glow": {
@@ -1153,6 +1182,220 @@
           "dark": "{opacity.glow-dark}"
         },
         "$description": "The one lime glow per screen"
+      }
+    }
+  },
+  "rim": {
+    "$description": "The edge of light of uil-rim-1: a share of white or ink mixed into the layer's own ground, the start at the top and the end at the bottom. Decoration, reported by name with no floor (RIM_RULES, ADR 0024); never a colour of its own.",
+    "container": {
+      "$description": "Hosts: card, table, prompt, inspector, chat, calendar, node",
+      "start": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.white}"
+        }
+      },
+      "start-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.100}",
+          "dark": "{opacity.10}"
+        }
+      },
+      "end": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.gray.900}",
+          "dark": "{color.white}"
+        }
+      },
+      "end-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.8}",
+          "dark": "{opacity.3}"
+        }
+      }
+    },
+    "control": {
+      "$description": "Hosts: input",
+      "start": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.gray.900}",
+          "dark": "{color.white}"
+        }
+      },
+      "start-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.6}",
+          "dark": "{opacity.7}"
+        }
+      },
+      "end": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.gray.900}",
+          "dark": "{color.white}"
+        }
+      },
+      "end-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.0}",
+          "dark": "{opacity.0}"
+        }
+      }
+    },
+    "check": {
+      "$description": "Hosts: checkbox, radio",
+      "start": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.gray.900}",
+          "dark": "{color.white}"
+        }
+      },
+      "start-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.12}",
+          "dark": "{opacity.20}"
+        }
+      },
+      "end": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.gray.900}",
+          "dark": "{color.white}"
+        }
+      },
+      "end-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.20}",
+          "dark": "{opacity.10}"
+        }
+      }
+    },
+    "float": {
+      "$description": "Hosts: menu, popover, dialog, side-sheet, command, toolbar, shelf, taskbar, minimap, the note node",
+      "start": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.white}"
+        }
+      },
+      "start-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.100}",
+          "dark": "{opacity.16}"
+        }
+      },
+      "end": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.gray.900}",
+          "dark": "{color.white}"
+        }
+      },
+      "end-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.12}",
+          "dark": "{opacity.4}"
+        }
+      }
+    },
+    "panel": {
+      "$description": "Hosts: none in round 2 (round 3's Card top panel)",
+      "start": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.white}"
+        }
+      },
+      "start-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.90}",
+          "dark": "{opacity.16}"
+        }
+      },
+      "end": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.white}"
+        }
+      },
+      "end-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.30}",
+          "dark": "{opacity.4}"
+        }
+      }
+    }
+  },
+  "backdrop": {
+    "$description": "The tinted backdrop of the Studio (ORV-322 round 2, built in round 3). Studio-scoped: inside a profile boundary the three colours render as the canvas, so a customer preview never shows it.",
+    "ground": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.neutral.150}",
+        "dark": "{color.gray.950}"
+      },
+      "$description": "The backdrop's ground under the glows",
+      "$extensions": {
+        "orivilo": {
+          "scope": "studio"
+        }
+      }
+    },
+    "glow-start": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.violet.600}",
+        "dark": "{color.violet.600}"
+      },
+      "$description": "The violet glow, top left",
+      "$extensions": {
+        "orivilo": {
+          "scope": "studio"
+        }
+      }
+    },
+    "glow-end": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.lime.300}",
+        "dark": "{color.lime.300}"
+      },
+      "$description": "The lime glow, bottom right",
+      "$extensions": {
+        "orivilo": {
+          "scope": "studio"
+        }
+      }
+    },
+    "glow-start-opacity": {
+      "$type": "number",
+      "$value": {
+        "light": "{opacity.18}",
+        "dark": "{opacity.40}"
+      }
+    },
+    "glow-end-opacity": {
+      "$type": "number",
+      "$value": {
+        "light": "{opacity.40}",
+        "dark": "{opacity.7}"
       }
     }
   },
@@ -1193,6 +1436,16 @@
       "$type": "number",
       "$value": "{opacity.selection}",
       "$description": "The box-select fill, canvas.selection at this opacity"
+    },
+    "inverse-fill": {
+      "$type": "number",
+      "$value": "{opacity.14}",
+      "$description": "A fill of the inverse ink on the inverse surface, at rest"
+    },
+    "inverse-fill-hover": {
+      "$type": "number",
+      "$value": "{opacity.22}",
+      "$description": "A fill of the inverse ink on the inverse surface, under the pointer"
     }
   },
   "font": {

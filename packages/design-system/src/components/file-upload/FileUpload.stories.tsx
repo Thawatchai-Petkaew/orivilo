@@ -277,6 +277,12 @@ const playEmpty =
     await expect(choose.querySelector(".ds-button__icon svg")).not.toBeNull();
     await expect(choose).toHaveAccessibleDescription(t.limits);
     await expect(canvasElement.querySelector("ul")).toBeNull();
+    // Row 38 (design C8): the zone's edge is a dashed light hairline, a drop target and not a
+    // solid outlined box.
+    await expect(
+      getComputedStyle(canvasElement.querySelector(".ds-file-upload__zone") as HTMLElement)
+        .borderTopStyle,
+    ).toBe("dashed");
 
     // Row 2: one Tab stop; Enter, Space and a press on the label each ask the input to open.
     const opens = countOpens(input);
@@ -870,6 +876,10 @@ export const RecipesAndModes: Story = {
     for (const cell of cells) {
       await expect(cell.querySelectorAll(".ds-file-upload")).toHaveLength(1);
       await expect(cell.querySelectorAll("li")).toHaveLength(3);
+      // Row 38 in every set and both modes.
+      await expect(
+        getComputedStyle(cell.querySelector(".ds-file-upload__zone") as HTMLElement).borderTopStyle,
+      ).toBe("dashed");
     }
     const pairs = new Set(
       cells.map((c) => `${c.dataset["matrixProfile"]}-${c.dataset["matrixMode"]}`),

@@ -28,13 +28,17 @@ export const LOCKED_GROUPS: readonly string[] = ["feedback", "canvas", "port", "
 /**
  * Where each Studio-scoped token points inside a profile boundary (E2-3). The Intent Engine action
  * is the Studio's; a profile never carries it, so inside a customer boundary it renders as the
- * profile's own primary action rather than leaking the Studio's lime (DESIGN.md §9 item 10).
+ * profile's own role (its primary action, or the canvas for the tinted backdrop) rather than
+ * leaking the Studio's lime (DESIGN.md §9 item 10).
  */
 export const STUDIO_REMAP: Readonly<Record<string, string>> = {
   "action.intent": "action.primary",
   "action.intent-hover": "action.primary-hover",
   "action.intent-press": "action.primary-press",
   "text.on-intent": "text.on-action",
+  "backdrop.ground": "surface.canvas",
+  "backdrop.glow-start": "surface.canvas",
+  "backdrop.glow-end": "surface.canvas",
 };
 
 /**

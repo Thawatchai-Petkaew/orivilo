@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentType } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { expectDisabledQuieter, resolvedColor } from "../../testing/visual-asserts";
+import {
+  expectDisabledQuieter,
+  expectFocusBorderForm,
+  expectGround,
+  expectRimAtRest,
+  resolvedColor,
+  rimOf,
+} from "../../testing/visual-asserts";
 import { Field } from "../field/Field";
 import { fixtures } from "../fixtures";
 import { Matrix, Narrow } from "../matrix";
@@ -12,6 +19,15 @@ import { Input } from "./Input";
 const inField = (Story: ComponentType) => (
   <div className="max-w-md">
     <Field label="ชื่อโปรเจกต์">
+      <Story />
+    </Field>
+  </div>
+);
+
+/** The same Field, disabled too, as a person would build a disabled field (design R2-C row C16). */
+const inDisabledField = (Story: ComponentType) => (
+  <div className="max-w-md">
+    <Field label="ชื่อโปรเจกต์" disabled>
       <Story />
     </Field>
   </div>
@@ -76,6 +92,13 @@ export const InteractionStates: Story = {
         getComputedStyle(canvas.getByTestId("default")).borderColor,
       ),
     );
+    // Focus (design R2-A.5): the focus line and its halo replace the rim at the border and the rim
+    // layer stays under the line, not beside it.
+    const focus = canvas.getByTestId("focus");
+    await expectFocusBorderForm(focus);
+    await expect(rimOf(focus), "the rim stays under the focus line").not.toBeNull();
+    // The resting field draws the rim under its transparent border.
+    expectRimAtRest(canvas.getByTestId("default"), "--cmp-input-border");
   },
 };
 
@@ -97,15 +120,35 @@ export const Invalid: Story = {
   },
 };
 
+/**
+ * The Field is disabled with the control (C16), so the label and the description go quiet beside a
+ * quiet field. The field draws no rim: one background layer, its own disabled ground (row 16).
+ */
 export const Disabled: Story = {
-  decorators: [inField],
+  decorators: [inDisabledField],
   args: { disabled: true, defaultValue: fixtures.latin },
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByLabelText("ชื่อโปรเจกต์");
+    await expect(field).toBeDisabled();
+    await expect(getComputedStyle(field).backgroundImage).toBe("none");
+    await expect(rimOf(field)).toBeNull();
+    expectGround(field, "--cmp-input-bg-disabled");
+    const label = canvasElement.querySelector(".ds-field__label") as HTMLElement;
+    await expect(getComputedStyle(label).color).toBe(resolvedColor(label, "--ds-text-disabled"));
+  },
 };
 
-/** Read-only looks like text, not like a disabled control (DESIGN.md §7). */
+/** Read-only looks like text, not like a disabled control (DESIGN.md §7): no ground and no rim. */
 export const ReadOnly: Story = {
   decorators: [inField],
   args: { readOnly: true, defaultValue: fixtures.thai },
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByLabelText("ชื่อโปรเจกต์");
+    await expect(field).toHaveAttribute("readonly");
+    await expect(getComputedStyle(field).backgroundImage).toBe("none");
+    await expect(rimOf(field)).toBeNull();
+    await expect(getComputedStyle(field).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  },
 };
 
 export const Types: Story = {
@@ -180,6 +223,9 @@ export const RecipesAndModes: Story = {
       await expect(getComputedStyle(rest, "::placeholder").color).toBe(
         resolvedColor(cell, "--cmp-input-placeholder"),
       );
+      // Rows 14 and 16: the resting field draws the rim; a disabled one draws one background layer.
+      expectRimAtRest(rest, "--cmp-input-border");
+      for (const field of [filled, empty]) await expect(rimOf(field)).toBeNull();
     }
   },
 };

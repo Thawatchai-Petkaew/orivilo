@@ -1,6 +1,6 @@
 # ADR 0024: The system's own UI relaxes the non-text floor for resting and hovered boundaries
 
-- Status: proposed, on spec ORV-322 v1. It becomes accepted when the ORV-322 round 1 PR, which adds the boundary lists named below, is merged into `develop`; what confirms it has not run yet (see the Confirmation line).
+- Status: proposed, on spec ORV-322 v1. It becomes accepted when the ORV-322 round 1 PR, which adds the boundary lists named below, is merged into `develop`; what confirms it has not run yet (see the Confirmation line). Decision 1, its third point only, is amended by ADR 0026.
 - Date: 2026-12-02
 - Decided by: the owner. His words on ORV-322 (the card's description, 2026-12-02) say the contrast rule may be traded for the look of the system's own UI. The reading that only the non-text rule for boundaries is relaxed, and text keeps its floor, is the main session's default in ORV-322 comment 10928; the owner approved the direction and the plan in comment 10929 and chose three rounds in comment 10930. The `ds-architect` role wrote this ADR (task `ORV-322-tech-r1`) beside `docs/specs/ORV-322/tech.md`.
 - Builds on: ADR 0003 (our own visual layer over shadcn behaviour), ADR 0015 (standards and required controls), ADR 0021 (the colour node sets `focus.ring` for a customer). None is superseded.

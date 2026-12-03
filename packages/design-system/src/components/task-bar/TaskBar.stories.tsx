@@ -15,7 +15,15 @@ import {
 import { BOARD } from "../canvas-board/fixtures";
 import { Stateful } from "../canvas-board/story-shell";
 import { Matrix, Narrow as NarrowFrame } from "../matrix";
-import { expectFrameCutsNoInk, expectLabelInkWhole, inVitest } from "../../testing/visual-asserts";
+import {
+  expectFrameCutsNoInk,
+  expectGlass,
+  expectLabelInkWhole,
+  expectRimAtRest,
+  glassShare,
+  inVitest,
+} from "../../testing/visual-asserts";
+import { withMedia } from "../../testing/window";
 import { TaskBar, type TaskJob } from "./TaskBar";
 
 const meta = {
@@ -575,6 +583,24 @@ export const RecipesAndModes: Story = {
     </Matrix>
   ),
   decorators: [],
+  // Row 18: the bar is glass in light (0.93, the dock share) and opaque in dark (1, the dock share
+  // is 1 there), blurred and saturated by its tokens, its rim under a transparent border; under
+  // reduced transparency it is solid and blurs nothing, the rim kept.
+  play: async ({ canvasElement }) => {
+    const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
+    await expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      const share = expectGlass(bar(cell), "--cmp-taskbar", "--cmp-taskbar-bg");
+      await expect(share, cell.ariaLabel as string).toBe(glassShare(cell, true));
+      expectRimAtRest(bar(cell), "--cmp-taskbar-border");
+    }
+    await withMedia("prefers-reduced-transparency", "reduce", async () => {
+      for (const cell of cells) {
+        expectGlass(bar(cell), "--cmp-taskbar", "--cmp-taskbar-bg", true);
+        expectRimAtRest(bar(cell), "--cmp-taskbar-border");
+      }
+    });
+  },
 };
 
 /**
@@ -612,6 +638,10 @@ export const OnBoard: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await boardFitted(canvasElement);
+    // Row 18: on the board the bar is glass at the dock share under the toolbar's own boundary, and
+    // its rim is under the border. The share is read from the token in this boundary.
+    expectGlass(bar(canvasElement), "--cmp-taskbar", "--cmp-taskbar-bg");
+    expectRimAtRest(bar(canvasElement), "--cmp-taskbar-border");
     const jumps = canvas.getAllByRole("button", { name: /^ไปที่โหนดของ/ });
     await expect(jumps).toHaveLength(1);
     await expect(jumps[0]).toHaveAccessibleName(`ไปที่โหนดของ ${boardJobs[0]?.name}`);

@@ -9,7 +9,10 @@ import {
   expectFrameCutsNoInk,
   expectLabelInkWhole,
   expectPillsClear,
+  groundOf,
   inVitest,
+  parseCssColor,
+  resolvedColor,
 } from "../../testing/visual-asserts";
 import { atWindow } from "../../testing/window";
 import { Button } from "../button/Button";
@@ -1212,6 +1215,27 @@ export const RecipesAndModes: Story = {
     await expect(cells).toHaveLength(6);
     for (const cell of cells) {
       await waitFor(() => expect(nodeEls(cell as HTMLElement)).toHaveLength(BOARD_NODES.length));
+    }
+    // Row 40 (design C10): the board's ground is `surface.board`, and under Professional and Friendly
+    // in light it takes the profile's own hue (slate.100, cream.100) in place of the hue-free grey;
+    // dark stays `gray.950`, neutral light keeps `neutral.100`. The expected colour is the primitive
+    // read in the cell.
+    const own = {
+      neutral: "neutral-100",
+      professional: "slate-100",
+      friendly: "cream-100",
+    } as const;
+    for (const cell of cells as NodeListOf<HTMLElement>) {
+      const board = cell.querySelector<HTMLElement>(".ds-board") as HTMLElement;
+      const profile = cell.dataset["matrixProfile"] as keyof typeof own;
+      const wanted = cell.dataset["matrixMode"] === "dark" ? "gray-950" : own[profile];
+      const [r, g, b] = groundOf(board);
+      const [wr, wg, wb] = parseCssColor(resolvedColor(cell, `--op-color-${wanted}`));
+      await expect([r, g, b], `${cell.ariaLabel}: the board ground is ${wanted}`).toEqual([
+        wr,
+        wg,
+        wb,
+      ]);
     }
   },
 };

@@ -11,6 +11,8 @@ import {
   expectLinesClear,
   expectTitleOverText,
   inVitest,
+  numberToken,
+  parseCssColor,
   resolvedColor,
 } from "../../testing/visual-asserts";
 import { type ToastEntry, type ToastOptions, Toaster, ToastRegion, toast } from "./Toast";
@@ -107,6 +109,45 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Row 37 (design C7): the toast's action is a soft pill on a fill of the toast's own ink at
+ * `toast.action-fill-opacity` (or the hover share), with no outline: its border is transparent and
+ * its ground is the toast's ink at that share. Read from the tokens in the toast, never typed.
+ */
+function expectActionFill(item: Element, action: HTMLElement, hover = false) {
+  // The ink is resolved here, outside any `waitFor`: `resolvedColor` adds a probe node and a
+  // `waitFor` re-runs on every added node. Callers that wait pass the reader this returns.
+  return actionFillReader(parseCssColor(resolvedColor(item, "--cmp-toast-fg")), action, hover)();
+}
+
+function actionFillReader(
+  ink: ReturnType<typeof parseCssColor>,
+  action: HTMLElement,
+  hover: boolean,
+) {
+  return () => {
+    const own = parseCssColor(getComputedStyle(action).backgroundColor);
+    const share = numberToken(
+      action,
+      hover ? "--cmp-toast-action-fill-opacity-hover" : "--cmp-toast-action-fill-opacity",
+    );
+    expect(
+      [own[0], own[1], own[2]].map(Math.round),
+      "the action's fill is the toast's ink",
+    ).toEqual([ink[0], ink[1], ink[2]].map(Math.round));
+    expect(
+      own[3],
+      `the action's fill is at the ${hover ? "hover " : ""}share ${share}`,
+    ).toBeCloseTo(share, 2);
+  };
+}
+
+/** Row 37: the action and the close button have no outline of their own: a transparent border. */
+const expectNoOutline = (el: Element) =>
+  expect(getComputedStyle(el).borderTopColor, "a transparent border, no outline").toBe(
+    "rgba(0, 0, 0, 0)",
+  );
+
 const savedOptions: ToastOptions = {
   title: "บันทึกร่างแล้ว",
   description: "ข้อมูลตัวอย่างจากชุดทดสอบ",
@@ -115,6 +156,9 @@ const savedOptions: ToastOptions = {
 
 /** Title, description and action; focus stays where it was; the close button and Escape dismiss it. */
 export const Default: Story = {
+  // Matches nothing: it asks the addon to rewrite `:hover`, and the play forces the class, since a
+  // synthetic pointer sets no `:hover` (as in TopNavigation.stories.tsx).
+  parameters: { pseudo: { rootSelector: "body", hover: ["[data-force-hover]"] } },
   render: () => <Harness label="แสดงการแจ้งเตือน" options={savedOptions} />,
   play: async ({ canvasElement }) => {
     const trigger = within(canvasElement).getByRole("button", { name: "แสดงการแจ้งเตือน" });
@@ -122,7 +166,22 @@ export const Default: Story = {
     const title = await body().findByText("บันทึกร่างแล้ว");
     // The toast fades in; wait until it has.
     await waitFor(() => expect(body().getByText("ข้อมูลตัวอย่างจากชุดทดสอบ")).toBeVisible());
-    await expect(body().getByRole("button", { name: "เลิกทำ" })).toBeVisible();
+    const undo = body().getByRole("button", { name: "เลิกทำ" });
+    await expect(undo).toBeVisible();
+    // Row 37: a soft pill on the toast's ink, no outline; on hover the fill deepens; the close
+    // button's hover takes the same fill in place of a line.
+    const item = undo.closest<HTMLElement>(".ds-toast") as HTMLElement;
+    expectNoOutline(undo);
+    expectActionFill(item, undo);
+    const ink = parseCssColor(resolvedColor(item, "--cmp-toast-fg"));
+    undo.classList.add("pseudo-hover");
+    await waitFor(actionFillReader(ink, undo, true));
+    undo.classList.toggle("pseudo-hover", false);
+    const close = body().getByRole("button", { name: "ปิดการแจ้งเตือน" });
+    close.classList.add("pseudo-hover");
+    await waitFor(actionFillReader(ink, close, true));
+    expectNoOutline(close);
+    close.classList.toggle("pseudo-hover", false);
     // Focus does not jump to the toast when it appears.
     await expect(trigger).toHaveFocus();
     // Elevation form (ORV-192 rows 9 and 19): the toast keeps its shadow and gains a 1 px line and
@@ -357,6 +416,13 @@ export const RecipesAndModes: Story = {
     for (const item of canvasElement.querySelectorAll(".ds-toast")) {
       expectCentredOnClose(item);
       expectDescriptionPair(item);
+    }
+    // Row 37 in every set and both modes: the action is a soft pill with no outline.
+    const actions = canvasElement.querySelectorAll<HTMLElement>(".ds-toast__action");
+    await expect(actions).toHaveLength(6);
+    for (const action of actions) {
+      expectNoOutline(action);
+      expectActionFill(action.closest(".ds-toast") as Element, action);
     }
   },
 };

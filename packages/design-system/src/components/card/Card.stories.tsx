@@ -3,7 +3,12 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Badge } from "../badge/Badge";
 import { Button } from "../button/Button";
 import { fixtures } from "../fixtures";
-import { expectFocusBorderForm } from "../../testing/visual-asserts";
+import {
+  expectFocusBorderForm,
+  expectGround,
+  expectRimAtRest,
+  rimOf,
+} from "../../testing/visual-asserts";
 import { Matrix, Narrow } from "../matrix";
 import { Card, CardFooter, CardTitle, CardValue } from "./Card";
 
@@ -127,7 +132,13 @@ export const InteractionStates: Story = {
       ),
     );
     // Border form (ORV-192 row 9): the card's own border turns focus.ring, no outline beside it.
+    // The rim is under the focus line, not beside it (design R2-A.5): while the card holds
+    // keyboard focus the layer is still drawn and the border over it is the line.
+    await expect(canvas.getByTestId("focus").matches(":focus-visible")).toBe(true);
+    await expect(rimOf(canvas.getByTestId("focus")), "the rim stays under the line").not.toBeNull();
     await expectFocusBorderForm(canvas.getByTestId("focus"));
+    // A resting card draws the rim under its own border.
+    expectRimAtRest(canvas.getByTestId("default"), "--cmp-card-border");
   },
 };
 
@@ -193,4 +204,22 @@ export const RecipesAndModes: Story = {
       </Card>
     </Matrix>
   ),
+  // Row 14, every set and both modes: a resting card draws the `container` rim under its border
+  // (transparent, or Professional's `border.card` line over it) on its own ground; a selected card
+  // changes the ground through `--_g`, so the rim is still drawn under the selection line.
+  play: async ({ canvasElement }) => {
+    const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
+    await expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      const [rest, interactive, selected] = Array.from(
+        cell.querySelectorAll<HTMLElement>(".ds-card"),
+      ) as [HTMLElement, HTMLElement, HTMLElement];
+      for (const card of [rest, interactive]) {
+        expectRimAtRest(card, "--cmp-card-border");
+        expectGround(card, "--cmp-card-bg");
+      }
+      expectGround(selected, "--cmp-card-bg-selected");
+      await expect(rimOf(selected), "the selected card keeps its rim layer").not.toBeNull();
+    }
+  },
 };

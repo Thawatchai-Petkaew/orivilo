@@ -95,11 +95,36 @@ describe("the shipped profiles", () => {
         expect(p.tokens.layer("semantic").length).toBe(tokens.layer("semantic").length);
       });
 
-      it("counts the overrides and own primitives of ORV-322 round 1 (tech notes 12.2 and 12.3)", () => {
-        const counts = { professional: [40, 24], friendly: [39, 36] } as const;
+      it("counts the overrides and own primitives of ORV-322 round 2 (tech notes 12.2, 12.3 and 29)", () => {
+        const counts = { professional: [44, 24], friendly: [43, 36] } as const;
         expect([p.overrides.length, p.ownPrimitives.length]).toEqual(
           counts[p.id as keyof typeof counts],
         );
+      });
+
+      // Tech notes section 29: round 2 adds exactly four restatements to each profile (round 1 held 40
+      // and 39), each replacing the whole value with both modes.
+      it("restates exactly the four tokens of tech notes section 29 in round 2", () => {
+        const round2 = {
+          "rim.check.start-opacity": { light: "{opacity.12}", dark: "{opacity.42}" },
+          "rim.check.end-opacity": { light: "{opacity.20}", dark: "{opacity.26}" },
+          "elevation.glass.opacity": { light: "{opacity.glass}", dark: "{opacity.glass-dense}" },
+          "surface.board":
+            p.id === "professional"
+              ? { light: "{color.slate.100}", dark: "{color.gray.950}" }
+              : { light: "{color.cream.100}", dark: "{color.gray.950}" },
+        };
+        for (const [path, value] of Object.entries(round2)) {
+          expect(p.overrides, path).toContain(path);
+          expect(need(p.tokens.get("semantic", path)).raw, path).toEqual(value);
+        }
+        expect(p.overrides.length - Object.keys(round2).length).toBe(
+          p.id === "professional" ? 40 : 39,
+        );
+      });
+
+      it("restates no backdrop token: its colours remap to the canvas and its shares change nothing", () => {
+        expect(p.overrides.filter((path) => path.startsWith("backdrop."))).toEqual([]);
       });
 
       it("restates the light hairline in its own ramp, as color.neutral.300 and gray.600 are in the base set", () => {
@@ -473,7 +498,9 @@ describe("profile CSS", () => {
     expect(css).toContain('[data-design-profile="probe"][data-mode="dark"] {');
     expect(css).toContain("--ds-action-primary: var(--op-color-blue-700);");
     expect(css).toContain("--ds-action-primary: var(--op-color-blue-300);");
-    expect(css).not.toContain("--ds-surface-canvas");
+    // The three backdrop colours remap to the canvas (tech notes 27), so the name appears as a
+    // reference; no profile block declares the canvas itself.
+    expect(css).not.toContain("--ds-surface-canvas:");
     expect(css).not.toContain("--cmp-");
   });
 
@@ -485,7 +512,7 @@ describe("profile CSS", () => {
     expect(media).not.toContain("--op-color-blue-700");
   });
 
-  it("remaps every Studio-only token to the profile's own action in every block", () => {
+  it("remaps every Studio-only token to its remap target in every block", () => {
     const css = new Profile(base, source()).emitCss();
     for (const [from, to] of Object.entries(STUDIO_REMAP)) {
       const line = `--ds-${from.replaceAll(".", "-")}: var(--ds-${to.replaceAll(".", "-")});`;
@@ -493,6 +520,13 @@ describe("profile CSS", () => {
     }
     const studio = tokens.layer("semantic").filter((t) => t.scope === "studio");
     expect(studio.map((t) => t.path).sort()).toEqual(Object.keys(STUDIO_REMAP).sort());
+  });
+
+  it("remaps the three backdrop colours to the canvas, so a boundary renders the backdrop flat (tech notes 27)", () => {
+    for (const path of ["backdrop.ground", "backdrop.glow-start", "backdrop.glow-end"]) {
+      expect(STUDIO_REMAP[path], path).toBe("surface.canvas");
+    }
+    expect(Object.keys(STUDIO_REMAP)).toHaveLength(7);
   });
 
   it("emits own primitives before the overrides that use them, in both blocks", () => {
