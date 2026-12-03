@@ -243,7 +243,7 @@ function businessCases(locale: Locale): Array<[string, string[]]> {
       view,
     ]),
     ["read", locale === "th" ? THAI_READ_VIEW : ENGLISH_READ_VIEW],
-    ["rule-based", aiUnavailableView(locale, "not-configured")],
+    ["rule-based", aiUnavailableView(locale, "ai-not-configured")],
     ["skipped intake", SKIPPED_VIEW],
   ];
   for (const [name, view] of projects) {
