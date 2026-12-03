@@ -663,7 +663,7 @@ export function ColorView({
                 // Design D2 (b): at the end of the list it changes.
                 <div
                   ref={changeBox}
-                  className="flex flex-wrap items-center gap-2"
+                  className="flex flex-wrap items-center gap-2 pt-1"
                   data-change="lineup"
                 >
                   {changeControl}
@@ -883,7 +883,7 @@ function ChecksPanel({ checks }: { checks: ColorNode["checks"] }) {
             </Badge>
           </div>
         )}
-        <CollapsibleContent className="pb-2">
+        <CollapsibleContent className="px-0! pb-2">
           <RowList as="ol" data-check-list>
             {checks.map((check) => (
               <CheckItem key={check.id} id={check.id} lines={checkLines(m, locale, check)} />
@@ -981,7 +981,7 @@ function RolesPanel({ roles }: { roles: Roles }) {
     <Panel className={FIELD_WIDE} data-roles>
       <Collapsible>
         <CollapsibleTrigger>{palette.title}</CollapsibleTrigger>
-        <CollapsibleContent className="@container pb-3">
+        <CollapsibleContent className="@container px-0! pb-3">
           <div className="flex min-w-0 flex-col gap-6 pt-2">
             {decisions.map((key) => (
               <section key={key} data-roles-group={key} className="flex min-w-0 flex-col gap-3">

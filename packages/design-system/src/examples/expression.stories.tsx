@@ -298,7 +298,7 @@ const familyOf = (m: Messages, family: keyof Messages["business"]["color"]["fami
  * The change control of `lineup-change-1` (design D1 to D3) in a view with a stored lineup: one
  * secondary button named `lineupChange.open` and no `business.color.give`, in its one place by D2:
  * under the thin-lineup line when that shows (`thin`, 12 under it and 24 above the fields), else
- * last in the lineup field under `givenByYou` (`lineup`), starting on the view's start edge, and
+ * last in the lineup field under `givenByYou` (`lineup`), starting on the field's content edge, and
  * never in the signature field or the owner's colour.
  */
 async function expectChangeControl(v: HTMLElement, m: Messages, place: "lineup" | "thin") {
@@ -313,7 +313,9 @@ async function expectChangeControl(v: HTMLElement, m: Messages, place: "lineup" 
   const box = v.querySelector<HTMLElement>(`[data-change="${place}"]`) as HTMLElement;
   await expect(box.contains(control)).toBe(true);
   await expect(box.closest("[data-field=signature], [data-own]")).toBeNull();
-  const edge = stateLineOf(v).getBoundingClientRect().left;
+  // Under the thin line the control is on the state line's edge; in the lineup field it is on the
+  // field's content edge.
+  const edge = startEdgeOf(control, stateLineOf(v).getBoundingClientRect().left);
   await expect(Math.abs(control.getBoundingClientRect().left - edge)).toBeLessThanOrEqual(0.5);
   if (place === "thin") {
     const line = v.querySelector<HTMLElement>("[data-lineup-thin]") as HTMLElement;
@@ -329,7 +331,7 @@ async function expectChangeControl(v: HTMLElement, m: Messages, place: "lineup" 
     await expect(field.lastElementChild).toBe(box);
     const givenBy = field.querySelector(":scope > p") as HTMLElement;
     await expect(textOf(givenBy)).toBe(m.business.color.givenByYou);
-    // The button is 12 under the list's last line: the field's gap-1 and the wrapper's pt-2.
+    // The button is 12 under the list's last line: the Panel's row gap (8) and the wrapper's pt-1 (4), as design D2 of ORV-314 says 12.
     const gap = control.getBoundingClientRect().top - givenBy.getBoundingClientRect().bottom;
     await expect(Math.abs(gap - 12), "12 under the list").toBeLessThanOrEqual(1);
     await expect(v.querySelector("[data-lineup-thin]")).toBeNull();
@@ -932,7 +934,7 @@ async function bothCrowdedPlay(canvasElement: HTMLElement, m: Messages) {
   const checks = panelOf(v, "checks");
   await expect(triggerOf(checks)).toHaveAttribute("aria-expanded", "true");
   for (const id of ["E1", "E5"]) {
-    await expect(textOf(checkOf(v, id).children[1] as HTMLElement), id).toBe(
+    await expect(textOf(checkLinesOf(checkOf(v, id))[0] as HTMLElement), id).toBe(
       fill(c.checks.notRun, { why: c.checks.notRunNoSignature }),
     );
   }
@@ -1307,14 +1309,39 @@ const narrowHost =
     );
   };
 
-/** Every block of the view starts at the state line's edge, at 360. */
+/**
+ * The left edge of a Panel's or a Row's content: its box, its border and its start padding. A field
+ * is a Panel (a recess with padding) since round 3, and a record in it is a Row tile, so the lines
+ * inside start here and not at the state line's edge. Written here and not imported: the same
+ * helper lives in the other story files.
+ */
+const contentEdge = (panel: HTMLElement) => {
+  const style = getComputedStyle(panel);
+  return (
+    panel.getBoundingClientRect().left +
+    parseFloat(style.borderInlineStartWidth) +
+    parseFloat(style.paddingInlineStart)
+  );
+};
+
+/**
+ * Where a block starts at 360 (design R3-F): a Panel itself on the state line's edge (`left`), a
+ * Row tile or a line on the content edge of the Panel it sits in, and the title of a Row on the
+ * Row's own content edge. The nearest Panel or Row above the block (not the block itself) is read.
+ */
+const startEdgeOf = (block: HTMLElement, left: number) => {
+  const holder = block.parentElement?.closest<HTMLElement>(".ds-panel, .ds-row") ?? null;
+  return holder === null ? left : contentEdge(holder);
+};
+
+/** Every block of the view starts at its edge (the state line's, or its Panel's content edge), at 360. */
 async function expectOneStartEdge(v: HTMLElement) {
   const left = stateLineOf(v).getBoundingClientRect().left;
   for (const block of v.querySelectorAll<HTMLElement>(
-    "[data-head] > p, [data-field] > h3, [data-field] > p, [data-field] dt, [data-labels] > p, [data-editor] > div > p, [data-row] > button:first-child, [data-lineup-thin], [data-gate], [data-checks], [data-roles], [data-strips], [data-signature-lead] > div:first-child, [data-second-colour], [data-own], [data-own] > p, [data-own-sample] > :first-child, [data-both-crowded-next], [data-change], [data-change-note]",
+    "[data-head] > p, [data-field] > h3, [data-field] > p, [data-field] dt, [data-field] .ds-row, [data-labels] > p, [data-editor] > div > p, [data-row] > button:first-child, [data-lineup-thin], [data-gate], [data-checks], [data-roles], [data-strips], [data-signature-lead] > div:first-child, [data-second-colour], [data-own], [data-own] > p, [data-own-sample] > :first-child, [data-both-crowded-next], [data-change], [data-change-note]",
   )) {
     await expect(
-      Math.abs(block.getBoundingClientRect().left - left),
+      Math.abs(block.getBoundingClientRect().left - startEdgeOf(block, left)),
       textOf(block),
     ).toBeLessThanOrEqual(0.5);
   }
@@ -1514,6 +1541,12 @@ const plain = (el: Element) => {
   for (const hidden of copy.querySelectorAll(".sr-only")) hidden.remove();
   return textOf(copy).trim();
 };
+/**
+ * The lines of a check after its name. A check is a Row since round 3: the name is its title and
+ * its meta holds one column with the result (a danger badge or a word) and then each failure line.
+ */
+const checkLinesOf = (item: HTMLElement) =>
+  [...(item.querySelector(".ds-row__meta > div") as HTMLElement).children] as HTMLElement[];
 const bgOf = (el: Element) => getComputedStyle(el).backgroundColor;
 const segmentsOf = (el: Element, mode: "light" | "dark") =>
   el.querySelectorAll<HTMLElement>(`[data-strip="${mode}"] [data-segment]`);
@@ -1688,7 +1721,7 @@ async function expectPaletteOpened(v: HTMLElement, m: Messages, node: Color, loc
   ).toEqual(["E1", "E2", "E3", "E4", "E5", "E7", "E8"]);
   for (const check of node.checks) {
     const item = checkOf(v, check.id);
-    await expect(textOf(item.children[1] as HTMLElement), check.id).toBe(c.checks.pass);
+    await expect(textOf(checkLinesOf(item)[0] as HTMLElement), check.id).toBe(c.checks.pass);
     await expect(textOf(item.querySelector("[data-check-name]") as HTMLElement), check.id).toBe(
       checkNameOf(m, check.id, check.judged),
     );
@@ -1874,16 +1907,14 @@ async function paletteWaitsPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(triggerOf(checks)).toHaveAttribute("aria-expanded", "true");
   await expect(checks.querySelector("[data-verdict]")).toBeNull();
   for (const id of ["E1", "E5"]) {
-    await expect(textOf(checkOf(v, id).children[1] as HTMLElement), id).toBe(
+    await expect(textOf(checkLinesOf(checkOf(v, id))[0] as HTMLElement), id).toBe(
       fill(c.checks.notRun, { why: c.checks.notRunNoSignature }),
     );
   }
   for (const id of ["E7", "E8"]) {
-    await expect(textOf(checkOf(v, id).children[1] as HTMLElement), id).toBe(c.checks.pass);
+    await expect(textOf(checkLinesOf(checkOf(v, id))[0] as HTMLElement), id).toBe(c.checks.pass);
     const judged = node.checks.find((check) => check.id === id)?.judged ?? 0;
-    await expect(textOf(checkOf(v, id).children[0] as HTMLElement), id).toBe(
-      checkNameOf(m, id, judged),
-    );
+    await expect(textOf(nameOf(v, id)), id).toBe(checkNameOf(m, id, judged));
   }
   await expect(checks.querySelectorAll(".ds-badge")).toHaveLength(0);
   await expectLabels(v, m, true);
@@ -1952,7 +1983,7 @@ async function paletteGatedPlay(canvasElement: HTMLElement, m: Messages, holdsVa
   await expect(textOf(badges[0] as HTMLElement)).toBe(c.checks.fail);
   const failures = node.checks.find((check) => check.id === "E7")?.failures ?? [];
   await expect(failures).toHaveLength(6);
-  const lines = [...e7.children].slice(2).map(textOf);
+  const lines = checkLinesOf(e7).slice(1).map(textOf);
   await expect(lines).toEqual(
     failures.map((f) => {
       if (!("fgHex" in f)) throw new Error("E7 names a pair");
@@ -1970,7 +2001,7 @@ async function paletteGatedPlay(canvasElement: HTMLElement, m: Messages, holdsVa
   // Every other check passed, with no badge.
   for (const id of ["E1", "E2", "E3", "E4", "E5", "E8"]) {
     const item = checkOf(v, id);
-    await expect(textOf(item.children[1] as HTMLElement), id).toBe(c.checks.pass);
+    await expect(textOf(checkLinesOf(item)[0] as HTMLElement), id).toBe(c.checks.pass);
     await expect(item.querySelector(".ds-badge"), id).toBeNull();
   }
 
@@ -2248,7 +2279,7 @@ const ownKinds = (own: HTMLElement) =>
   );
 
 /**
- * Spec row 21 (design B1, B2): the owner's colour under a divider in the signature field, said to be
+ * Spec row 21 (design B1, B2): the owner's colour under 16 of space in the signature field, said to be
  * the person's own choice, as a swatch the lead tile's size beside its hex as text, its family, that
  * no palette is built from it, then its four checks as five lines with their results and numbers: the
  * crowd check fails with 3 entries (violet), the feedback and text checks pass (white text, 7.289),
@@ -2267,7 +2298,14 @@ async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
     "the owner's colour follows the rules' whole answer",
   );
   await expectBefore(sig.querySelector("[data-rule]") as Element, own, "and the rule line");
-  await expect(getComputedStyle(own).borderTopWidth, "a divider above it").toBe("1px");
+  // Design R3-F: the divider above the block is gone and the block keeps its top space, 16 under the
+  // line before it (the floor has a margin of 0.5 for a fractional line height).
+  await expect(getComputedStyle(own).borderTopWidth, "no divider above it").toBe("0px");
+  const before = own.previousElementSibling as HTMLElement;
+  await expect(
+    own.getBoundingClientRect().top - before.getBoundingClientRect().bottom,
+    "and 16 of space above it instead",
+  ).toBeGreaterThanOrEqual(15.5);
 
   // Its lines: the label first, then the colour, the family, the note, the checks.
   await expect(ownKinds(own)).toEqual(["line", "colour", "line", "line", "checks"]);
@@ -2324,12 +2362,12 @@ async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
     HTMLElement,
   ];
   const nameIn = (el: HTMLElement) => textOf(el.querySelector("[data-check-name]") as HTMLElement);
-  const resultIn = (el: HTMLElement) => textOf(el.children[1] as HTMLElement);
+  const resultIn = (el: HTMLElement) => textOf(checkLinesOf(el)[0] as HTMLElement);
   await expect(nameIn(crowd)).toBe(c.own.check.crowd);
   await expect(badgesOf(crowd)).toHaveLength(1);
   await expect(badgesOf(crowd)[0]?.dataset["variant"]).toBe("danger");
   await expect(resultIn(crowd)).toBe(c.checks.fail);
-  await expect(textOf(crowd.children[2] as HTMLElement)).toBe(
+  await expect(textOf(checkLinesOf(crowd)[1] as HTMLElement)).toBe(
     fill(c.fail.crowded, { family: familyOf(m, "violet"), entries: "3" }),
   );
   await expect(nameIn(feedback)).toBe(c.own.check.feedback);
@@ -2806,7 +2844,7 @@ async function bothCrowdedKeptPlay(canvasElement: HTMLElement, m: Messages) {
   await expectChangeControl(v, m, "lineup");
   // No lineup is crowded in violet, so the crowd check passes with no entry of the family.
   const crowd = ownChecksOf(v)[0] as HTMLElement;
-  await expect(textOf(crowd.children[1] as HTMLElement)).toBe(c.checks.pass);
+  await expect(textOf(checkLinesOf(crowd)[0] as HTMLElement)).toBe(c.checks.pass);
   await expect(badgesOf(crowd)).toHaveLength(0);
 }
 
@@ -2816,15 +2854,15 @@ async function waitsOwnPlay(canvasElement: HTMLElement, m: Messages) {
   const v = viewOf(canvasElement);
   const crowd = ownChecksOf(v)[0] as HTMLElement;
   await expect(crowd.dataset["check"]).toBe("crowd");
-  await expect(textOf(crowd.children[1] as HTMLElement)).toBe(
+  await expect(textOf(checkLinesOf(crowd)[0] as HTMLElement)).toBe(
     fill(c.checks.notRun, { why: c.own.notRunNoLineup }),
   );
   await expect(badgesOf(crowd)).toHaveLength(0);
   await expect(ownChecksOf(v)).toHaveLength(5);
   // The page check runs: the greys and the background are decided without a lineup.
-  await expect(textOf(ownChecksOf(v)[3]?.children[1] as HTMLElement)).not.toContain(
-    fill(c.checks.notRun, { why: c.own.notRunNoCanvas }),
-  );
+  await expect(
+    textOf(checkLinesOf(ownChecksOf(v)[3] as HTMLElement)[0] as HTMLElement),
+  ).not.toContain(fill(c.checks.notRun, { why: c.own.notRunNoCanvas }));
   // Only the lineup opener is left: the owner's colour is stored.
   await expect(buttonsOf(v).map(textOf)).toEqual([c.give]);
 }
@@ -3101,9 +3139,9 @@ async function changeSavedPlay(canvasElement: HTMLElement, m: Messages, locale: 
   // The owner's colour is as row 21 shows it, but its crowd check passes now.
   await expect(textOf(v.querySelector("[data-own-hex]") as HTMLElement)).toBe("#7A22C7");
   const crowd = ownChecksOf(v)[0] as HTMLElement;
-  await expect(textOf(crowd.children[1] as HTMLElement)).toBe(c.checks.pass);
+  await expect(textOf(checkLinesOf(crowd)[0] as HTMLElement)).toBe(c.checks.pass);
   await expect(badgesOf(crowd)).toHaveLength(0);
-  await expect(crowd.children).toHaveLength(2);
+  await expect(checkLinesOf(crowd), "the result and no failure line").toHaveLength(1);
   await expect(textOf(v)).not.toContain(
     fill(c.fail.crowded, { family: familyOf(m, "violet"), entries: "3" }),
   );
@@ -3706,9 +3744,16 @@ const checkedIn = (v: HTMLElement) =>
   v.querySelectorAll('[role="radio"][aria-checked="true"]').length;
 /** The buttons of the view's row: the radios are buttons too, so they are not counted. */
 const rowButtonsOf = (v: HTMLElement) => [...v.querySelectorAll<HTMLElement>("[data-row] button")];
+/**
+ * The lines of one face in reading order. A face is a Row since round 3 (design R3-F): the family is
+ * its title and the style, licence and reason lines are paragraphs of its meta.
+ */
+const faceLinesOf = (face: HTMLElement) => [
+  ...face.querySelectorAll<HTMLElement>("[data-value], .ds-row__meta > p"),
+];
 const facesOf = (v: HTMLElement, field: "readingFace" | "displayFace") =>
   [...fieldOf(v, field).querySelectorAll<HTMLElement>("[data-face]")].map((face) =>
-    [...face.children].map(textOf),
+    faceLinesOf(face).map(textOf),
   );
 const faceLines = (m: Messages, id: keyof typeof FACES, role: Role) => {
   const face = FACES[id];
@@ -3917,14 +3962,17 @@ export const TypographyDecided: Story = {
     expectNoGlyphClip(stateLineOf(v), canvasElement);
     const sarabun = v.querySelector("[data-face]") as HTMLElement;
     expectNoGlyphClip(sarabun, canvasElement);
-    // The four lines of one family stack 4 apart, so the Thai style and reason lines never touch the name.
-    const lines = [...sarabun.children] as HTMLElement[];
+    // The four lines of one family stack in the Row, each under the one before it with no overlap
+    // (the Row's lines have no gap of their own), so the Thai style and reason lines never touch the
+    // name; the ink of the style line clears the name's by 2 px where a pixel can be read.
+    const lines = faceLinesOf(sarabun);
     await expect(lines).toHaveLength(4);
     for (const [i, line] of lines.slice(1).entries()) {
       const gap =
         line.getBoundingClientRect().top - (lines[i] as HTMLElement).getBoundingClientRect().bottom;
-      await expect(Math.abs(gap - 4), textOf(line)).toBeLessThanOrEqual(0.5);
+      await expect(gap, textOf(line)).toBeGreaterThanOrEqual(-0.5);
     }
+    if (inVitest) await expectInkClearsAbove(lines[1] as HTMLElement, lines[0] as HTMLElement, 2);
     await expectNoLetterSpacing(v);
   },
 };
@@ -3954,15 +4002,12 @@ async function typographyScriptsPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(thai.querySelectorAll("[data-face]")).toHaveLength(2);
   // The style and reason lines of a Thai family stack under its name and are not clipped.
   const sarabun = thai.querySelector("[data-face]") as HTMLElement;
+  const sarabunLines = faceLinesOf(sarabun);
   if (inVitest) {
-    await expectInkClearsAbove(
-      sarabun.children[1] as HTMLElement,
-      sarabun.children[0] as HTMLElement,
-      2,
-    );
+    await expectInkClearsAbove(sarabunLines[1] as HTMLElement, sarabunLines[0] as HTMLElement, 2);
   }
-  expectNoGlyphClip(sarabun.children[1] as HTMLElement, canvasElement);
-  expectNoGlyphClip(sarabun.children[3] as HTMLElement, canvasElement);
+  expectNoGlyphClip(sarabunLines[1] as HTMLElement, canvasElement);
+  expectNoGlyphClip(sarabunLines[3] as HTMLElement, canvasElement);
   const latin = typAt(canvasElement, "latin");
   await expectTypographyDecided(latin, m, "latin");
   await expect(latin.querySelectorAll("[data-face]")).toHaveLength(2);
@@ -4257,7 +4302,7 @@ async function typographySwitchPlay(canvasElement: HTMLElement, from: Lang) {
   const names = (el: HTMLElement) =>
     [...el.querySelectorAll("[data-face] [data-value]")].map(textOf);
   const licences = (el: HTMLElement) =>
-    [...el.querySelectorAll("[data-face] [data-value] + p + p")].map((p) =>
+    [...el.querySelectorAll("[data-face] .ds-row__meta > p:nth-child(2)")].map((p) =>
       textOf(p).includes(LICENCE),
     );
   const reading = fieldOf(v, "readingFace");
@@ -4305,14 +4350,17 @@ const typNarrowHost = (locale: Lang, initial: BusinessView, mode: "light" | "dar
   </Under>
 );
 
-/** Every block of the Typography view starts at the state line's edge, at 360 (design 4.5). */
+/**
+ * Every block of the Typography view starts at its edge at 360 (design 4.5, R3-F): the state line's,
+ * the field's content edge, or the face Row's content edge for the lines of a face.
+ */
 async function expectTypographyStartEdge(v: HTMLElement) {
   const left = stateLineOf(v).getBoundingClientRect().left;
   for (const block of v.querySelectorAll<HTMLElement>(
-    "[data-head] > p, [data-field] > h3, [data-field] > p, [data-face] > p, [data-decision-foot] > p, [data-labels] > p, .ds-field__label, [data-row] > button:first-child",
+    "[data-head] > p, [data-field] > h3, [data-field] > p, [data-face], [data-face] [data-value], [data-face] .ds-row__meta > p, [data-decision-foot] > p, [data-labels] > p, .ds-field__label, [data-row] > button:first-child",
   )) {
     await expect(
-      Math.abs(block.getBoundingClientRect().left - left),
+      Math.abs(block.getBoundingClientRect().left - startEdgeOf(block, left)),
       textOf(block),
     ).toBeLessThanOrEqual(0.5);
   }
@@ -4358,7 +4406,9 @@ async function typographyNarrowPlay(canvasElement: HTMLElement, m: Messages) {
   await expectTypographyStartEdge(v);
   await expectTypographyDecided(v, m, "thai-latin");
   expectNoGlyphClip(v, canvasElement);
-  for (const line of v.querySelectorAll<HTMLElement>("[data-face] > p")) {
+  for (const line of v.querySelectorAll<HTMLElement>(
+    "[data-face] [data-value], [data-face] .ds-row__meta > p",
+  )) {
     expectNoGlyphClip(line, canvasElement);
   }
 }
@@ -4959,7 +5009,7 @@ async function expectLogoStartEdge(v: HTMLElement) {
     "[data-head] > p, [data-field] > h3, [data-field] > p, [data-labels] > p, .ds-field__label, [data-row] > button:first-child",
   )) {
     await expect(
-      Math.abs(block.getBoundingClientRect().left - left),
+      Math.abs(block.getBoundingClientRect().left - startEdgeOf(block, left)),
       textOf(block),
     ).toBeLessThanOrEqual(0.5);
   }
