@@ -659,15 +659,79 @@ function pathSamples(path: SVGPathElement): Px[] {
   });
 }
 
+/** The ring's Thai glyphs come from this face: `--ds-font-mono` lists IBM Plex Mono, which has none, then Sarabun. */
+const RING_THAI_FACE = "Sarabun";
+
 /**
- * Row F8: each of page 06's eight family names clear of the dashed link, every tick, every dot, the
- * ring and every other text of the figure, read from client rects and divided by the figure's scale,
- * so the gaps are in ring units at any width and in both languages. The floors are the design's:
- * link 8, tick 8, dot 5, ring 5, other text 4.
+ * Row F8, the faces: before any gap is read, the face the ring's labels draw their Thai glyphs in is
+ * loaded at the label's weight and size, so a face that has not arrived shows as its own failure and
+ * never as a smaller gap. For a name with a Thai character (U+0E00 to U+0E7F), `document.fonts.check`
+ * with a Thai sample is true and `document.fonts` holds a loaded face of the family at the label's
+ * weight (`check` alone is true for a family that has no face at all); for any other name every face
+ * has finished loading.
  */
-function expectFamilyNamesClear(page: Element, what: string) {
-  const svg = page.querySelector<SVGSVGElement>("[data-hue-ring]");
-  if (!svg) throw new RangeError(`${what}: no hue ring`);
+function expectRingFacesLoaded(svg: SVGSVGElement, what: string, family: string = RING_THAI_FACE) {
+  const names = [...svg.querySelectorAll<SVGTextElement>("g[data-family] > text")];
+  for (const name of names) {
+    const sample = name.textContent ?? "";
+    if (!/[฀-๿]/.test(sample)) {
+      expect(document.fonts.status, `${what}: the fonts are loaded for ${sample}`).toBe("loaded");
+      continue;
+    }
+    const { fontWeight, fontSize } = getComputedStyle(name);
+    const weight = Number(fontWeight);
+    const missing = `${what}: ${family} ${fontWeight} is not loaded for ${sample}`;
+    expect(document.fonts.check(`${fontWeight} ${fontSize} ${family}`, sample), missing).toBe(true);
+    const loaded = [...document.fonts].some((face) => {
+      const [from = NaN, to = from] = face.weight.split(" ").map(Number);
+      return (
+        face.family.replaceAll('"', "") === family &&
+        face.status === "loaded" &&
+        weight >= from &&
+        weight <= to
+      );
+    });
+    expect(loaded, missing).toBe(true);
+  }
+}
+
+/** Every ring label as wide as a renderer that sets it this much wider: the design's stand-in. */
+const RING_WIDER = 1.08;
+
+/**
+ * Row F8, the stand-in for a wider renderer: each `text` of the ring is scaled horizontally about its
+ * own `x`, the point its `text-anchor` pins, so every glyph edge moves away from the anchor in
+ * proportion and the line height stays. Returns the function that takes the labels back.
+ */
+function widenRingLabels(svg: SVGSVGElement, factor: number): () => void {
+  const labels = [...svg.querySelectorAll<SVGTextElement>("text")];
+  const before = labels.map((t) => t.getAttribute("transform"));
+  for (const t of labels) {
+    const x = t.getAttribute("x");
+    t.setAttribute("transform", `translate(${x} 0) scale(${factor} 1) translate(-${x} 0)`);
+  }
+  return () =>
+    labels.forEach((t, i) => {
+      const was = before[i];
+      if (was === null || was === undefined) t.removeAttribute("transform");
+      else t.setAttribute("transform", was);
+    });
+}
+
+/** What one measuring of the ring found: the bounds under their floor, the reads made, the least gaps. */
+type RingReading = {
+  misses: string[];
+  reads: number;
+  least: Record<"link" | "tick" | "dot" | "ring" | "text", number>;
+};
+
+/**
+ * Row F8: each of page 06's eight family names against every bound, all of them measured to the end.
+ * A gap is read from client rects and divided by the figure's scale, so it is in ring units at any
+ * width and in both languages. The floors are the design's: link 8, tick 8, dot 5, ring 5, other text
+ * 4. Every bound under its floor goes into one list (name, pair, gap, floor), never the first alone.
+ */
+function readFamilyNames(svg: SVGSVGElement, what: string): RingReading {
   const unit = unitPx(svg);
   const names = [...svg.querySelectorAll<SVGTextElement>("g[data-family] > text")];
   expect(names, `${what}: one name per family`).toHaveLength(HUE_RING.families.length);
@@ -689,20 +753,33 @@ function expectFamilyNamesClear(page: Element, what: string) {
   );
   const ringR = Number(ring?.getAttribute("r"));
   const ringHalf = Number(ring?.getAttribute("stroke-width")) / 2;
+  const reading: RingReading = {
+    misses: [],
+    reads: 0,
+    least: { link: Infinity, tick: Infinity, dot: Infinity, ring: Infinity, text: Infinity },
+  };
+  const read = (
+    bound: keyof RingReading["least"],
+    id: string,
+    pair: string,
+    gap: number,
+    floor: number,
+  ) => {
+    reading.reads++;
+    reading.least[bound] = Math.min(reading.least[bound], gap);
+    if (!(gap >= floor)) reading.misses.push(`${id} to ${pair}: ${gap.toFixed(2)}, floor ${floor}`);
+  };
   for (const name of names) {
     const r = name.getBoundingClientRect();
-    const id = `${what}: "${name.textContent}"`;
-    expect(boxToStroke(r, linkPoints) / unit, `${id} to the dashed link`).toBeGreaterThanOrEqual(8);
+    const id = `${what}: ${name.textContent}`;
+    read("link", id, "the dashed link", boxToStroke(r, linkPoints) / unit, 8);
     tickPoints.forEach((points, i) =>
-      expect(boxToStroke(r, points) / unit, `${id} to tick ${i}`).toBeGreaterThanOrEqual(8),
+      read("tick", id, `tick ${i}`, boxToStroke(r, points) / unit, 8),
     );
     for (const dot of dots) {
       const c = toScreenPx(dot, Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy")));
       const gap = pointToBox(c, r) / unit - Number(dot.getAttribute("r"));
-      expect(
-        gap,
-        `${id} to the dot ${dot.parentElement?.getAttribute("data-ring-dot")}`,
-      ).toBeGreaterThanOrEqual(5);
+      read("dot", id, `the dot ${dot.parentElement?.getAttribute("data-ring-dot")}`, gap, 5);
     }
     const far = Math.max(
       ...[
@@ -712,15 +789,63 @@ function expectFamilyNamesClear(page: Element, what: string) {
         [r.right, r.bottom],
       ].map(([x, y]) => Math.hypot((x ?? 0) - centre[0], (y ?? 0) - centre[1])),
     );
-    expect(ringR - far / unit - ringHalf, `${id} to the ring`).toBeGreaterThanOrEqual(5);
+    read("ring", id, "the ring", ringR - far / unit - ringHalf, 5);
     for (const other of texts) {
       if (other === name) continue;
-      expect(
-        boxToBox(r, other.getBoundingClientRect()) / unit,
-        `${id} to the text "${other.textContent}"`,
-      ).toBeGreaterThanOrEqual(4);
+      const gap = boxToBox(r, other.getBoundingClientRect()) / unit;
+      read("text", id, `the text ${other.textContent}`, gap, 4);
     }
   }
+  // Every name against every bound: a read skipped for one name cannot pass unseen.
+  const perName = 1 + ticks.length + dots.length + 1 + (texts.length - 1);
+  expect(reading.reads, `${what}: every name measured against every bound`).toBe(
+    names.length * perName,
+  );
+  return reading;
+}
+
+/**
+ * Row F8: the family names clear of the dashed link, every tick, every dot, the ring and every other
+ * text, once as this renderer sets the labels and once with every ring label 8 percent wider, which
+ * stands in for CI's renderer (about 5 percent wider than the Mac's; design 13.6, "Renderer margin").
+ * The floors are the same in both and no pair is exempt. Returns the least gap per bound of each pass.
+ */
+function expectFamilyNamesClear(page: Element, what: string) {
+  const svg = page.querySelector<SVGSVGElement>("[data-hue-ring]");
+  if (!svg) throw new RangeError(`${what}: no hue ring`);
+  expectRingFacesLoaded(svg, what);
+  // The face check goes red for a face that is not loaded (Thai names only: the English ones need none).
+  if (/[\u0E00-\u0E7F]/.test(svg.textContent ?? "")) {
+    expect(() => expectRingFacesLoaded(svg, what, "Absent Face")).toThrow(
+      /Absent Face 400 is not loaded for/,
+    );
+  }
+  const labels = [...svg.querySelectorAll<SVGTextElement>("text")];
+  const widths = labels.map((t) => t.getBoundingClientRect().width);
+  const plain = readFamilyNames(svg, what);
+  expect(plain.misses, `${what}: bounds under their floor`).toEqual([]);
+  const undo = widenRingLabels(svg, RING_WIDER);
+  let wide: RingReading;
+  try {
+    // The stand-in must have set: every label is as wide as asked, or the pass proves nothing.
+    labels.forEach((t, i) =>
+      expect(
+        t.getBoundingClientRect().width / (widths[i] ?? NaN),
+        `${what}: ${t.textContent} widened`,
+      ).toBeCloseTo(RING_WIDER, 2),
+    );
+    wide = readFamilyNames(svg, `${what}, labels ${RING_WIDER} times wider`);
+  } finally {
+    undo();
+  }
+  labels.forEach((t, i) =>
+    expect(t.getBoundingClientRect().width, `${what}: ${t.textContent} back as it was`).toBeCloseTo(
+      widths[i] ?? NaN,
+      3,
+    ),
+  );
+  expect(wide.misses, `${what}: bounds under their floor with wider labels`).toEqual([]);
+  return { plain: plain.least, wide: wide.least };
 }
 
 /**

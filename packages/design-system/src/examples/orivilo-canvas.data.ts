@@ -3055,18 +3055,19 @@ export const HUE_RING = {
   centre: [260, 260] as const,
   radius: 186,
   /**
-   * Each family's tick angle and its name's place (design 13.6, F8): a name on a side of the ring sits
-   * at `nameR` 160, 20 units inside its tick's inner end, and grows toward the centre (`end` on the
-   * right, `start` on the left); the top and the bottom stay at 152, red centred and teal growing
-   * away from Canva's link.
+   * Each family's tick angle and its name's place (design 13.6, F8, version 1.3): a name on a side of
+   * the ring sits at `nameR` 160, 20 units inside its tick's inner end, and grows toward the centre
+   * (`end` on the right, `start` on the left). Lime sits at 168, its end 12 units inside the tick, so
+   * "หมึก ใช้กันแน่น" keeps its room when a renderer sets the labels wider; red at the top stays at 152,
+   * centred, and teal at the bottom sits at 148, growing away from Canva's link.
    */
   families: [
     { id: "red", angle: 0, nameR: 152, nameAnchor: "middle" },
     { id: "orange", angle: 28, nameR: 160, nameAnchor: "end" },
     { id: "yellow", angle: 55, nameR: 160, nameAnchor: "end" },
-    { id: "lime", angle: 80, nameR: 160, nameAnchor: "end" },
+    { id: "lime", angle: 80, nameR: 168, nameAnchor: "end" },
     { id: "green", angle: 122, nameR: 160, nameAnchor: "end" },
-    { id: "teal", angle: 168, nameR: 152, nameAnchor: "start" },
+    { id: "teal", angle: 168, nameR: 148, nameAnchor: "start" },
     { id: "blue", angle: 222, nameR: 160, nameAnchor: "start" },
     { id: "magenta", angle: 318, nameR: 160, nameAnchor: "start" },
   ] satisfies readonly {

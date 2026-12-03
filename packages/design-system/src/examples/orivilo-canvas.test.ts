@@ -2514,33 +2514,29 @@ describe("page 06, page 11 and page 12 read their data (ORV-323 rows 9, 10 and 1
     expect(JSON.stringify(HUE_RING)).not.toMatch(/#[0-9a-fA-F]{6}/);
   });
 
-  it("places each family name by design 13.6 F8: a side name at r 160 growing inward, red and teal at r 152", () => {
-    // A name on a side of the ring (abs(sin) >= .35) sits 20 units inside its tick's inner end (r 180)
-    // and grows toward the centre: `end` on the right, `start` on the left. The top and the bottom stay
-    // at r 152: red centred, teal start-aligned so it grows away from Canva's link.
-    const placed = HUE_RING.families.map((f) => {
-      const sin = Math.sin((f.angle * Math.PI) / 180);
-      const side = Math.abs(sin) >= 0.35;
-      return { id: f.id, side, r: f.nameR, anchor: f.nameAnchor, right: sin > 0 };
-    });
-    expect(placed.filter((p) => p.side).map((p) => p.id)).toEqual([
-      "orange",
-      "yellow",
-      "lime",
-      "green",
-      "blue",
-      "magenta",
+  it("places each family name by design 13.6 F8 (version 1.3): its angle, radius and anchor", () => {
+    // The row's entries, one per name. A name on a side of the ring (abs(sin) >= .35) grows toward
+    // the centre (`end` on the right, `start` on the left) at r 160; lime is the exception at r 168,
+    // its end 12 units inside its tick's inner end (r 180); red at the top is centred at r 152; teal
+    // at the bottom is start-aligned at r 148, growing away from Canva's link.
+    expect(
+      HUE_RING.families.map((f) => [f.id, f.angle, f.nameR, f.nameAnchor]),
+      "the eight places of row F8",
+    ).toEqual([
+      ["red", 0, 152, "middle"],
+      ["orange", 28, 160, "end"],
+      ["yellow", 55, 160, "end"],
+      ["lime", 80, 168, "end"],
+      ["green", 122, 160, "end"],
+      ["teal", 168, 148, "start"],
+      ["blue", 222, 160, "start"],
+      ["magenta", 318, 160, "start"],
     ]);
-    for (const p of placed) {
-      if (p.side) {
-        expect(p.r, `${p.id} radius`).toBe(160);
-        expect(p.anchor, `${p.id} anchor`).toBe(p.right ? "end" : "start");
-      } else {
-        expect(p.r, `${p.id} radius`).toBe(152);
-      }
+    for (const f of HUE_RING.families) {
+      const sin = Math.sin((f.angle * Math.PI) / 180);
+      if (Math.abs(sin) >= 0.35)
+        expect(f.nameAnchor, `${f.id} anchor`).toBe(sin > 0 ? "end" : "start");
     }
-    expect(placed.find((p) => p.id === "red")?.anchor).toBe("middle");
-    expect(placed.find((p) => p.id === "teal")?.anchor).toBe("start");
   });
 
   it("sets the five bars in the ratio 65 : 70 : 80 : 70 : 65, the highest one the peak", () => {
