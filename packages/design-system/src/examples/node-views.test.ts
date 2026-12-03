@@ -463,6 +463,9 @@ describe("the source scan of the nine views", () => {
       'export const e = "border border-border-control";',
       "// border-border-subtle in a comment is not a literal",
       'export const f = "border-s border-border-control-hover border-border-card border-border-strong border-border-disabled";',
+      "export const g = `outline-none`;",
+      // A template with two substitutions: its head, its middle and its tail are each read.
+      "export const h = `ring-1 ${a} divide-x ${b} outline-1`;",
     ].join("\n");
     expect(show(scanSource("sample-view.tsx", sample))).toEqual([
       "sample-view.tsx:1: border-border-subtle",
@@ -477,6 +480,10 @@ describe("the source scan of the nine views", () => {
       "sample-view.tsx:7: border-border-card",
       "sample-view.tsx:7: border-border-strong",
       "sample-view.tsx:7: border-border-disabled",
+      "sample-view.tsx:8: outline-none",
+      "sample-view.tsx:9: ring-1",
+      "sample-view.tsx:9: divide-x",
+      "sample-view.tsx:9: outline-1",
     ]);
   });
 
