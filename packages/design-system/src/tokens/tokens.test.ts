@@ -749,12 +749,12 @@ describe("round 2: primitives (tech notes 25)", () => {
     expect(tokens.get("primitive", "blur.panel")?.type).toBe("dimension");
   });
 
-  it("keeps the layer sizes of tech notes 49: 232 primitives, 198 semantic, 882 component", () => {
+  it("keeps the layer sizes of tech notes 49 and R3-B.4a: 232 primitives, 198 semantic, 885 component (882 and the three action tokens of the current row)", () => {
     expect([
       tokens.layer("primitive").length,
       tokens.layer("semantic").length,
       tokens.layer("component").length,
-    ]).toEqual([232, 198, 882]);
+    ]).toEqual([232, 198, 885]);
   });
 });
 

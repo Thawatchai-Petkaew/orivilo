@@ -7574,6 +7574,43 @@ button.ds-tag__main {
 .ds-row[data-current] .ds-row__meta {
   color: var(--cmp-row-meta-fg-current);
 }
+/* An action on the current row (design R3-B.4a): the ground is the ink plane, so the ghost Button's
+ * word, line and halo take the current ink, and its hover and press fills are a share of the paper
+ * tone (`text.on-inverse`: paper in light, ink in dark) over that plane, as the inverse card's
+ * action is. One rule for both hosts. A secondary Button does not sit on a current row. */
+.ds-row[data-current],
+.ds-taskbar__row[data-state="running"] {
+  --cmp-button-ghost-fg: var(--cmp-row-fg-current);
+  --cmp-button-ghost-fg-disabled: var(--cmp-row-meta-fg-current);
+  --cmp-button-ghost-border-hover: transparent;
+  --cmp-button-ghost-bg-hover: color-mix(
+    in srgb,
+    var(--cmp-row-action-tone-current) calc(var(--cmp-row-action-hover-current-opacity) * 100%),
+    transparent
+  );
+  --cmp-button-ghost-bg-press: color-mix(
+    in srgb,
+    var(--cmp-row-action-tone-current) calc(var(--cmp-row-action-press-current-opacity) * 100%),
+    transparent
+  );
+  --_current-halo: color-mix(
+    in srgb,
+    var(--cmp-row-fg-current) calc(var(--ds-focus-halo-opacity) * 100%),
+    transparent
+  );
+  --_current-focus-shadow: 0 0 0 3px var(--_current-halo);
+  --_current-focus-shadow-inset: inset 0 0 0 4px var(--_current-halo);
+}
+.ds-row[data-current] .ds-button:focus-visible,
+.ds-taskbar__row[data-state="running"] .ds-button:focus-visible {
+  border-color: var(--cmp-row-fg-current);
+  box-shadow: var(--_current-focus-shadow);
+}
+/* The running row's own programmatic focus (after a focused button unmounts) lies on the same plane. */
+.ds-taskbar__row[data-state="running"]:focus-visible {
+  outline-color: var(--cmp-row-fg-current);
+  box-shadow: var(--_current-focus-shadow-inset);
+}
 .ds-row[data-disabled] {
   color: var(--cmp-row-fg-disabled);
   cursor: default;

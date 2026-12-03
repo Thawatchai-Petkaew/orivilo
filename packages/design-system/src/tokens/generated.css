@@ -2119,6 +2119,9 @@
   --cmp-row-fg-current: var(--ds-text-on-row-current);
   --cmp-row-meta-fg-current: var(--ds-text-on-row-current-secondary);
   --cmp-row-track-current-opacity: var(--ds-opacity-row-current-track);
+  --cmp-row-action-tone-current: var(--ds-text-on-inverse);
+  --cmp-row-action-hover-current-opacity: var(--ds-opacity-inverse-fill);
+  --cmp-row-action-press-current-opacity: var(--ds-opacity-inverse-fill-hover);
   --cmp-row-radius: var(--ds-shape-tile-radius);
   --cmp-row-gap: var(--ds-space-stack-sm);
   --cmp-row-gap-compact: var(--ds-space-inline-sm);

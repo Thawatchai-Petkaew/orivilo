@@ -3637,6 +3637,18 @@
       "$type": "number",
       "$value": "{opacity.row-current-track}"
     },
+    "action-tone-current": {
+      "$type": "color",
+      "$value": "{text.on-inverse}"
+    },
+    "action-hover-current-opacity": {
+      "$type": "number",
+      "$value": "{opacity.inverse-fill}"
+    },
+    "action-press-current-opacity": {
+      "$type": "number",
+      "$value": "{opacity.inverse-fill-hover}"
+    },
     "radius": {
       "$type": "dimension",
       "$value": "{shape.tile.radius}"

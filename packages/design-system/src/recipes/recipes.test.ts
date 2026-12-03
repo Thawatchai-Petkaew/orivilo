@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio } from "../foundations/contrast";
 import { CONTRAST_SETS } from "../profiles/index";
 import { MODES, type Mode, TokenSet, tokens } from "../tokens/index";
+import { exactRatio, mixOver, parseRgb, type Rgb } from "../tokens/contrast-pairs";
 import componentSource from "../tokens/source/component.json" with { type: "json" };
 import primitiveSource from "../tokens/source/primitives.json" with { type: "json" };
 import semanticSource from "../tokens/source/semantic.json" with { type: "json" };
@@ -2497,5 +2498,125 @@ describe("the recipe rules of ORV-322 round 3 (tech notes 54.4)", () => {
     expect(titleRestFindings(`${css}\n.ds-page-header__title-rest { font-weight: 400; }`)).toEqual([
       ".ds-page-header__title-rest: the rest changes more than its ink",
     ]);
+  });
+});
+
+/**
+ * An action on the current row (design R3-B.4a, tech notes 48 family): the ghost Button's word sits
+ * on the current ground at rest, on the tone's hover share over it and on its press share over it.
+ * The recipes' pair lists hold plain pairs, so these two composites are held here, under every set
+ * of `CONTRAST_SETS` in both modes, at the text floor, computed with the package's own helpers.
+ */
+const ACTION_FLOOR = 4.5;
+
+const rgbOf = (hex: string): Rgb => {
+  const rgb = parseRgb(hex);
+  if (!rgb) throw new Error(`${hex} is not a hex colour`);
+  return rgb;
+};
+
+function numberTokenOf(set: TokenSet, ref: string, mode: Mode): number {
+  const token = set.get("component", ref);
+  const value = token ? set.resolve(token, mode).value : undefined;
+  if (typeof value !== "number") throw new Error(`${ref} is not a number token`);
+  return value;
+}
+
+/** The three states of the word, as `state: ratio` for each one under the floor. */
+function actionFindings(
+  set: TokenSet,
+  mode: Mode,
+  tone = hexOf(set, "row.action-tone-current", mode),
+): string[] {
+  const ground = rgbOf(hexOf(set, "row.bg-current", mode));
+  const word = rgbOf(hexOf(set, "row.fg-current", mode));
+  const states: readonly (readonly [string, Rgb])[] = [
+    ["rest", ground],
+    [
+      "hover",
+      mixOver(rgbOf(tone), numberTokenOf(set, "row.action-hover-current-opacity", mode), ground),
+    ],
+    [
+      "press",
+      mixOver(rgbOf(tone), numberTokenOf(set, "row.action-press-current-opacity", mode), ground),
+    ],
+  ];
+  return states.flatMap(([state, under]) => {
+    const ratio = exactRatio(word, under);
+    return ratio >= ACTION_FLOOR ? [] : [`${state}: ${ratio.toFixed(2)}`];
+  });
+}
+
+describe("an action on the current row (ORV-322 round 3, design R3-B.4a)", () => {
+  const HOSTS = [".ds-row[data-current]", '.ds-taskbar__row[data-state="running"]'];
+  const GHOST_TOKENS: readonly (readonly [string, string])[] = [
+    ["--cmp-button-ghost-fg", "var(--cmp-row-fg-current)"],
+    ["--cmp-button-ghost-fg-disabled", "var(--cmp-row-meta-fg-current)"],
+    ["--cmp-button-ghost-border-hover", "transparent"],
+  ];
+
+  for (const { id, set } of CONTRAST_SETS) {
+    for (const mode of MODES) {
+      it(`holds the word at ${ACTION_FLOOR} on the ground, the hover fill and the press fill under ${id} in ${mode}`, () => {
+        expect(actionFindings(set, mode)).toEqual([]);
+      });
+    }
+  }
+
+  it("fails a sample: the paper ink as the tone in dark, which the design measured at 4.37 on hover", () => {
+    // The light value of the tone is the paper ink; in dark it lightens the plane the word sits on.
+    const paper = hexOf(tokens, "row.action-tone-current", "light");
+    expect(actionFindings(tokens, "dark", paper)).toEqual(["hover: 4.37", "press: 3.69"]);
+  });
+
+  it("reads the tone and the two shares from tokens, the tone being the paper-and-ink one", () => {
+    expect(componentSource.row["action-tone-current"].$value).toBe("{text.on-inverse}");
+    expect(componentSource.row["action-hover-current-opacity"].$value).toBe(
+      "{opacity.inverse-fill}",
+    );
+    expect(componentSource.row["action-press-current-opacity"].$value).toBe(
+      "{opacity.inverse-fill-hover}",
+    );
+  });
+
+  it("is one recipe rule on both hosts that re-points the five ghost tokens", () => {
+    const own = rules.find((r) => decl(r.body, "--cmp-button-ghost-bg-hover") !== undefined);
+    expect(parts(own?.selector ?? "")).toEqual(HOSTS);
+    for (const [name, value] of GHOST_TOKENS) expect(decl(own?.body ?? "", name), name).toBe(value);
+    for (const [name, share] of [
+      ["--cmp-button-ghost-bg-hover", "hover"],
+      ["--cmp-button-ghost-bg-press", "press"],
+    ] as const) {
+      expect(decl(own?.body ?? "", name), name).toBe(
+        `color-mix(in srgb, var(--cmp-row-action-tone-current) calc(var(--cmp-row-action-${share}-current-opacity) * 100%), transparent)`,
+      );
+    }
+  });
+
+  it("draws a button's focus line in the current ink on both hosts, the line with a 3 px halo", () => {
+    const own = rules.find(
+      (r) =>
+        parts(r.selector).join("|") ===
+        HOSTS.map((host) => `${host} .ds-button:focus-visible`).join("|"),
+    );
+    expect(decl(own?.body ?? "", "border-color")).toBe("var(--cmp-row-fg-current)");
+    expect(decl(own?.body ?? "", "box-shadow")).toBe("var(--_current-focus-shadow)");
+    const host = rules.find((r) => decl(r.body, "--_current-focus-shadow") !== undefined);
+    expect(parts(host?.selector ?? "")).toEqual(HOSTS);
+    expect(decl(host?.body ?? "", "--_current-focus-shadow")).toBe(
+      "0 0 0 3px var(--_current-halo)",
+    );
+  });
+
+  it("draws the running row's own focus in the current ink, as an inset line and halo", () => {
+    const own = rules.find(
+      (r) => r.selector === '.ds-taskbar__row[data-state="running"]:focus-visible',
+    );
+    expect(decl(own?.body ?? "", "outline-color")).toBe("var(--cmp-row-fg-current)");
+    expect(decl(own?.body ?? "", "box-shadow")).toBe("var(--_current-focus-shadow-inset)");
+    const host = rules.find((r) => decl(r.body, "--_current-focus-shadow-inset") !== undefined);
+    expect(decl(host?.body ?? "", "--_current-focus-shadow-inset")).toBe(
+      "inset 0 0 0 4px var(--_current-halo)",
+    );
   });
 });
