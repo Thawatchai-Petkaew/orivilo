@@ -39,6 +39,9 @@ export const STUDIO_REMAP: Readonly<Record<string, string>> = {
   "backdrop.ground": "surface.canvas",
   "backdrop.glow-start": "surface.canvas",
   "backdrop.glow-end": "surface.canvas",
+  "surface.emphasis-start": "brand.signature",
+  "surface.emphasis-end": "brand.signature",
+  "text.on-emphasis": "brand.ink",
 };
 
 /**

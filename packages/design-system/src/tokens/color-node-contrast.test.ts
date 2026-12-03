@@ -203,8 +203,10 @@ describe("the color node and the contrast contract", () => {
   });
 
   it("the node's roles and pairs match the contract", () => {
-    // `palette-roles-1`: the semantic colours a profile may override, less the nine paths the node
-    // leaves at the contract value (five danger paths, four that are not brand expression).
+    // `palette-roles-1`: the semantic colours a profile may override, less the fourteen paths the node
+    // leaves at the contract value (five danger paths, four that are not brand expression, and the
+    // five colours of ORV-322 round 3, tech notes 55.6: the current row, its two inks, the panel tile
+    // and its fill hold no brand colour, so a palette inherits them and its own text is checked on them).
     const KEPT = [
       "action.destructive",
       "action.destructive-hover",
@@ -215,6 +217,11 @@ describe("the color node and the contrast contract", () => {
       "surface.board",
       "ai.gradient-start",
       "ai.gradient-end",
+      "surface.row-current",
+      "text.on-row-current",
+      "text.on-row-current-secondary",
+      "surface.panel-tile",
+      "surface.panel-tile-fill",
     ];
     const overridable = tokens
       .layer("semantic")

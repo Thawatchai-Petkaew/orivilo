@@ -243,9 +243,14 @@ export class TokenSet {
     for (const token of this.layer("semantic")) {
       const v = `var(${TokenSet.cssVar(token)})`;
       const slug = token.path.replaceAll(".", "-");
-      // A rim colour is a share of white or ink the recipe mixes into a ground, and a backdrop colour
-      // is the tinted backdrop's: neither may become a Tailwind colour utility (ORV-322 round 2).
-      const recipeOnly = token.path.startsWith("rim.") || token.path.startsWith("backdrop.");
+      // A rim colour is a share of white or ink the recipe mixes into a ground, a backdrop colour is
+      // the tinted backdrop's, and the emphasis plane is the Card variant's: none may become a
+      // Tailwind colour utility, so no page paints a second plane (ORV-322 rounds 2 and 3).
+      const recipeOnly =
+        token.path.startsWith("rim.") ||
+        token.path.startsWith("backdrop.") ||
+        token.path.startsWith("surface.emphasis-") ||
+        token.path === "text.on-emphasis";
       if (token.type === "color" && !recipeOnly) theme.push(`--color-${slug}: ${v};`);
       if (token.path.startsWith("shape.") && token.path.endsWith(".radius")) {
         theme.push(`--radius-${token.path.split(".")[1]}: ${v};`);

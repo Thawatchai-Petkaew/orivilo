@@ -47,6 +47,17 @@ const IDENTITY_TOKENS = [
 /** `orv52-tokens-1` as ORV-322 round 1 extends it (ADR 0025 decision 4): the violet action trio. */
 const ACTION_TOKENS = ["action.primary", "action.primary-hover", "action.primary-press"] as const;
 
+/**
+ * What ORV-322 round 3 adds to `orv52-tokens-1` (tech notes section 47, the main session's decision on
+ * ORV-325 comment 10981): a Card top panel is opaque inside every profile boundary, so the panel tile
+ * and the fill of a control on it take their own steps. None of the three is in brand spec v1.1.
+ */
+const PANEL_TOKENS = [
+  "elevation.glass.panel-opacity",
+  "surface.panel-tile",
+  "surface.panel-tile-fill",
+] as const;
+
 function need<T>(value: T | undefined): T {
   if (value === undefined) throw new Error("expected a value");
   return value;
@@ -126,10 +137,42 @@ describe("row 1: orivilo.json is valid (orv52-tokens-1, orv52-decisions-1)", () 
     }
   });
 
-  it("overrides exactly the ten identity tokens and the three action tokens, and adds no primitive", () => {
-    expect([...orivilo.overrides].sort()).toEqual([...IDENTITY_TOKENS, ...ACTION_TOKENS].sort());
-    expect(orivilo.overrides).toHaveLength(13);
+  it("overrides exactly the ten identity tokens, the three action tokens and the three panel tokens, and adds no primitive", () => {
+    expect([...orivilo.overrides].sort()).toEqual(
+      [...IDENTITY_TOKENS, ...ACTION_TOKENS, ...PANEL_TOKENS].sort(),
+    );
+    // 16 counted from develop at 0513f69; ORV-323 PR 268 adds eight light surface tokens (24).
+    expect(orivilo.overrides).toHaveLength(16);
     expect(orivilo.ownPrimitives).toEqual([]);
+  });
+
+  it("restates the three panel tokens of tech notes section 47, and no emphasis token", () => {
+    const raw = (path: string) => need(orivilo.tokens.get("semantic", path)).raw;
+    expect(raw("elevation.glass.panel-opacity")).toEqual({
+      light: "{opacity.100}",
+      dark: "{opacity.100}",
+    });
+    expect(raw("surface.panel-tile")).toEqual({
+      light: "{color.neutral.150}",
+      dark: "{color.gray.750}",
+    });
+    expect(raw("surface.panel-tile-fill")).toEqual({
+      light: "{color.white}",
+      dark: "{color.gray.800}",
+    });
+    expect(
+      orivilo.overrides.filter((path) => /^surface\.emphasis-|^text\.on-emphasis$/.test(path)),
+    ).toEqual([]);
+  });
+
+  it("reads the light panel tile from the same primitive as its sunken step (the tile of a card)", () => {
+    const light = (path: string) =>
+      need(orivilo.tokens.get("semantic", path)).raw as { light: string };
+    expect(light("surface.panel-tile").light).toBe(light("surface.sunken").light);
+  });
+
+  it("adds none of the three panel tokens to brand spec v1.1's mapped values", () => {
+    for (const path of PANEL_TOKENS) expect(SPEC_VALUES.map((v) => v.token)).not.toContain(path);
   });
 
   it("restates the violet action of the brand spec, where the Studio's action is ink (ADR 0025 decision 4)", () => {

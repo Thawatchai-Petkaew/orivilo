@@ -222,6 +222,24 @@
           "light": "{color.cream.100}",
           "dark": "{color.gray.950}"
         }
+      },
+      "row-current": {
+        "$value": {
+          "light": "{color.cream.900}",
+          "dark": "{color.cream.700}"
+        }
+      },
+      "panel-tile": {
+        "$value": {
+          "light": "{color.cream.100}",
+          "dark": "{color.cream.950}"
+        }
+      },
+      "panel-tile-fill": {
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.cream.800}"
+        }
       }
     },
     "text": {
@@ -289,6 +307,18 @@
         "$value": {
           "light": "{color.coral.700}",
           "dark": "{color.coral.300}"
+        }
+      },
+      "on-row-current": {
+        "$value": {
+          "light": "{color.cream.100}",
+          "dark": "{color.cream.50}"
+        }
+      },
+      "on-row-current-secondary": {
+        "$value": {
+          "light": "{color.cream.400}",
+          "dark": "{color.cream.200}"
         }
       }
     },
@@ -399,6 +429,11 @@
         "radius": {
           "$value": "{radius.6}"
         }
+      },
+      "tile": {
+        "radius": {
+          "$value": "{radius.16}"
+        }
       }
     },
     "size": {
@@ -436,6 +471,12 @@
           "$value": {
             "light": "{opacity.glass}",
             "dark": "{opacity.glass-dense}"
+          }
+        },
+        "panel-opacity": {
+          "$value": {
+            "light": "{opacity.100}",
+            "dark": "{opacity.100}"
           }
         }
       }

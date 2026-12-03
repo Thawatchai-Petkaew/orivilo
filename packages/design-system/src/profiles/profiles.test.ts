@@ -95,8 +95,8 @@ describe("the shipped profiles", () => {
         expect(p.tokens.layer("semantic").length).toBe(tokens.layer("semantic").length);
       });
 
-      it("counts the overrides and own primitives of ORV-322 round 2 (tech notes 12.2, 12.3 and 29)", () => {
-        const counts = { professional: [44, 24], friendly: [43, 36] } as const;
+      it("counts the overrides and own primitives of ORV-322 round 3 (tech notes 12.2, 12.3, 29 and 47)", () => {
+        const counts = { professional: [51, 24], friendly: [50, 36] } as const;
         expect([p.overrides.length, p.ownPrimitives.length]).toEqual(
           counts[p.id as keyof typeof counts],
         );
@@ -118,9 +118,37 @@ describe("the shipped profiles", () => {
           expect(p.overrides, path).toContain(path);
           expect(need(p.tokens.get("semantic", path)).raw, path).toEqual(value);
         }
-        expect(p.overrides.length - Object.keys(round2).length).toBe(
+        // Round 3 adds seven more (section 47, the next test); round 1 held 40 and 39.
+        expect(p.overrides.length - Object.keys(round2).length - 7).toBe(
           p.id === "professional" ? 40 : 39,
         );
+      });
+
+      // Tech notes section 47: round 3 adds exactly seven restatements to each profile, each replacing
+      // the whole value, and no profile carries the Studio-scoped emphasis plane.
+      it("restates exactly the seven tokens of tech notes section 47 in round 3", () => {
+        const ramp = p.id === "professional" ? "slate" : "cream";
+        const c = (step: string) => `{color.${ramp}.${step}}`;
+        const round3: Record<string, unknown> = {
+          "shape.tile.radius": p.id === "professional" ? "{radius.6}" : "{radius.16}",
+          "surface.row-current": { light: c("900"), dark: c("700") },
+          "text.on-row-current": { light: c("100"), dark: c("50") },
+          "text.on-row-current-secondary": { light: c("400"), dark: c("200") },
+          "surface.panel-tile": { light: c("100"), dark: c("950") },
+          "surface.panel-tile-fill": { light: "{color.white}", dark: c("800") },
+          "elevation.glass.panel-opacity": { light: "{opacity.100}", dark: "{opacity.100}" },
+        };
+        expect(Object.keys(round3)).toHaveLength(7);
+        for (const [path, value] of Object.entries(round3)) {
+          expect(p.overrides, path).toContain(path);
+          expect(need(p.tokens.get("semantic", path)).raw, path).toEqual(value);
+        }
+      });
+
+      it("overrides no emphasis token: the plane is Studio-scoped and renders as the signature", () => {
+        expect(
+          p.overrides.filter((path) => /^surface\.emphasis-|^text\.on-emphasis$/.test(path)),
+        ).toEqual([]);
       });
 
       it("restates no backdrop token: its colours remap to the canvas and its shares change nothing", () => {
@@ -526,7 +554,13 @@ describe("profile CSS", () => {
     for (const path of ["backdrop.ground", "backdrop.glow-start", "backdrop.glow-end"]) {
       expect(STUDIO_REMAP[path], path).toBe("surface.canvas");
     }
-    expect(Object.keys(STUDIO_REMAP)).toHaveLength(7);
+  });
+
+  it("remaps the emphasis plane to the signature and its ink, so a boundary renders the profile's plane (tech notes 46 and 49)", () => {
+    expect(STUDIO_REMAP["surface.emphasis-start"]).toBe("brand.signature");
+    expect(STUDIO_REMAP["surface.emphasis-end"]).toBe("brand.signature");
+    expect(STUDIO_REMAP["text.on-emphasis"]).toBe("brand.ink");
+    expect(Object.keys(STUDIO_REMAP)).toHaveLength(10);
   });
 
   it("emits own primitives before the overrides that use them, in both blocks", () => {
@@ -730,15 +764,17 @@ describe("radii (ORV-322, uil-radius-1)", () => {
     "shape.overlay.radius",
     "shape.container.radius",
     "shape.media.radius",
+    "shape.tile.radius",
     "shape.check.radius",
   ] as const;
 
   for (const { id, set } of sets) {
-    it(`${id}: overlay >= container >= media >= check`, () => {
-      const [overlay, container, media, check] = LEVELS.map((path) => px(set, path));
+    it(`${id}: overlay >= container >= media >= tile >= check`, () => {
+      const [overlay, container, media, tile, check] = LEVELS.map((path) => px(set, path));
       expect(overlay, "overlay >= container").toBeGreaterThanOrEqual(container ?? Infinity);
       expect(container, "container >= media").toBeGreaterThanOrEqual(media ?? Infinity);
-      expect(media, "media >= check").toBeGreaterThanOrEqual(check ?? Infinity);
+      expect(media, "media >= tile").toBeGreaterThanOrEqual(tile ?? Infinity);
+      expect(tile, "tile >= check").toBeGreaterThanOrEqual(check ?? Infinity);
     });
 
     it(`${id}: controls are pills and round is 999, except a crisp control`, () => {
@@ -751,10 +787,10 @@ describe("radii (ORV-322, uil-radius-1)", () => {
     const row = (set: (typeof sets)[number]["set"]) => LEVELS.map((path) => px(set, path));
     const by = Object.fromEntries(sets.map((s) => [s.id, row(s.set)]));
     expect(by).toEqual({
-      neutral: [24, 24, 16, 4],
-      professional: [16, 12, 8, 4],
-      friendly: [32, 32, 20, 6],
-      orivilo: [24, 24, 16, 4],
+      neutral: [24, 24, 16, 12, 4],
+      professional: [16, 12, 8, 6, 4],
+      friendly: [32, 32, 20, 16, 6],
+      orivilo: [24, 24, 16, 12, 4],
     });
   });
 
