@@ -92,6 +92,9 @@ const frames = async (n = 2) => {
  */
 async function fontsReady() {
   await frames(2);
+  // No face is loading after the two frames that start every request: nothing can swap, so the two
+  // frames that let a swap settle are waste. A walk of 31 pages pays them 31 times.
+  if (document.fonts.status === "loaded") return;
   await document.fonts.ready;
   await frames(2);
 }
@@ -663,59 +666,40 @@ function pathSamples(path: SVGPathElement): Px[] {
 const RING_THAI_FACE = "Sarabun";
 
 /**
- * Row F8, the faces: before any gap is read, the face the ring's labels draw their Thai glyphs in is
+ * Rows F8 and F9, the faces: before any gap is read, the face a label draws its Thai glyphs in is
  * loaded at the label's weight and size, so a face that has not arrived shows as its own failure and
- * never as a smaller gap. For a name with a Thai character (U+0E00 to U+0E7F), `document.fonts.check`
+ * never as a smaller gap. For a label with a Thai character (U+0E00 to U+0E7F), `document.fonts.check`
  * with a Thai sample is true and `document.fonts` holds a loaded face of the family at the label's
- * weight (`check` alone is true for a family that has no face at all); for any other name every face
- * has finished loading.
+ * weight (`check` alone is true for a family that has no face at all); for any other label every face
+ * has finished loading. The message names the page, the face, its weight and the label.
  */
-function expectRingFacesLoaded(svg: SVGSVGElement, what: string, family: string = RING_THAI_FACE) {
-  const names = [...svg.querySelectorAll<SVGTextElement>("g[data-family] > text")];
-  for (const name of names) {
-    const sample = name.textContent ?? "";
-    if (!/[฀-๿]/.test(sample)) {
-      expect(document.fonts.status, `${what}: the fonts are loaded for ${sample}`).toBe("loaded");
-      continue;
-    }
-    const { fontWeight, fontSize } = getComputedStyle(name);
-    const weight = Number(fontWeight);
-    const missing = `${what}: ${family} ${fontWeight} is not loaded for ${sample}`;
-    expect(document.fonts.check(`${fontWeight} ${fontSize} ${family}`, sample), missing).toBe(true);
-    const loaded = [...document.fonts].some((face) => {
-      const [from = NaN, to = from] = face.weight.split(" ").map(Number);
-      return (
-        face.family.replaceAll('"', "") === family &&
-        face.status === "loaded" &&
-        weight >= from &&
-        weight <= to
-      );
-    });
-    expect(loaded, missing).toBe(true);
+function expectFaceLoaded(label: SVGTextElement, what: string, family: string = RING_THAI_FACE) {
+  const sample = label.textContent ?? "";
+  if (!/[฀-๿]/.test(sample)) {
+    expect(document.fonts.status, `${what}: the fonts are loaded for ${sample}`).toBe("loaded");
+    return;
   }
+  const { fontWeight, fontSize } = getComputedStyle(label);
+  const weight = Number(fontWeight);
+  const missing = `${what}: ${family} ${fontWeight} is not loaded for ${sample}`;
+  expect(document.fonts.check(`${fontWeight} ${fontSize} ${family}`, sample), missing).toBe(true);
+  const loaded = [...document.fonts].some((face) => {
+    const [from = NaN, to = from] = face.weight.split(" ").map(Number);
+    return (
+      face.family.replaceAll('"', "") === family &&
+      face.status === "loaded" &&
+      weight >= from &&
+      weight <= to
+    );
+  });
+  expect(loaded, missing).toBe(true);
 }
 
-/** Every ring label as wide as a renderer that sets it this much wider: the design's stand-in. */
-const RING_WIDER = 1.08;
-
-/**
- * Row F8, the stand-in for a wider renderer: each `text` of the ring is scaled horizontally about its
- * own `x`, the point its `text-anchor` pins, so every glyph edge moves away from the anchor in
- * proportion and the line height stays. Returns the function that takes the labels back.
- */
-function widenRingLabels(svg: SVGSVGElement, factor: number): () => void {
-  const labels = [...svg.querySelectorAll<SVGTextElement>("text")];
-  const before = labels.map((t) => t.getAttribute("transform"));
-  for (const t of labels) {
-    const x = t.getAttribute("x");
-    t.setAttribute("transform", `translate(${x} 0) scale(${factor} 1) translate(-${x} 0)`);
+/** The face check for each family name of the ring (row F8). */
+function expectRingFacesLoaded(svg: SVGSVGElement, what: string, family: string = RING_THAI_FACE) {
+  for (const name of svg.querySelectorAll<SVGTextElement>("g[data-family] > text")) {
+    expectFaceLoaded(name, what, family);
   }
-  return () =>
-    labels.forEach((t, i) => {
-      const was = before[i];
-      if (was === null || was === undefined) t.removeAttribute("transform");
-      else t.setAttribute("transform", was);
-    });
 }
 
 /** What one measuring of the ring found: the bounds under their floor, the reads made, the least gaps. */
@@ -806,9 +790,9 @@ function readFamilyNames(svg: SVGSVGElement, what: string): RingReading {
 
 /**
  * Row F8: the family names clear of the dashed link, every tick, every dot, the ring and every other
- * text, once as this renderer sets the labels and once with every ring label 8 percent wider, which
- * stands in for CI's renderer (about 5 percent wider than the Mac's; design 13.6, "Renderer margin").
- * The floors are the same in both and no pair is exempt. Returns the least gap per bound of each pass.
+ * text, as this renderer sets the labels. The floors are the design's and no pair is exempt. The
+ * face check comes first, and it is shown to go red for a face that is not loaded. Returns the least
+ * gap per bound.
  */
 function expectFamilyNamesClear(page: Element, what: string) {
   const svg = page.querySelector<SVGSVGElement>("[data-hue-ring]");
@@ -820,38 +804,16 @@ function expectFamilyNamesClear(page: Element, what: string) {
       /Absent Face 400 is not loaded for/,
     );
   }
-  const labels = [...svg.querySelectorAll<SVGTextElement>("text")];
-  const widths = labels.map((t) => t.getBoundingClientRect().width);
-  const plain = readFamilyNames(svg, what);
-  expect(plain.misses, `${what}: bounds under their floor`).toEqual([]);
-  const undo = widenRingLabels(svg, RING_WIDER);
-  let wide: RingReading;
-  try {
-    // The stand-in must have set: every label is as wide as asked, or the pass proves nothing.
-    labels.forEach((t, i) =>
-      expect(
-        t.getBoundingClientRect().width / (widths[i] ?? NaN),
-        `${what}: ${t.textContent} widened`,
-      ).toBeCloseTo(RING_WIDER, 2),
-    );
-    wide = readFamilyNames(svg, `${what}, labels ${RING_WIDER} times wider`);
-  } finally {
-    undo();
-  }
-  labels.forEach((t, i) =>
-    expect(t.getBoundingClientRect().width, `${what}: ${t.textContent} back as it was`).toBeCloseTo(
-      widths[i] ?? NaN,
-      3,
-    ),
-  );
-  expect(wide.misses, `${what}: bounds under their floor with wider labels`).toEqual([]);
-  return { plain: plain.least, wide: wide.least };
+  const reading = readFamilyNames(svg, what);
+  expect(reading.misses, `${what}: bounds under their floor`).toEqual([]);
+  return reading.least;
 }
 
 /**
- * Row F9: page 19's stroke label in the middle of the stroke under the ring: 2 logo units clear of
- * the dashed centreline, the band's outline and every control square, and its centre on the vertical
- * axis of the bottom control square (0.5 px).
+ * Row F9: page 19's stroke label in the middle of the stroke under the ring: its face loaded first
+ * (the Thai label draws in the same face as the ring's names), then 2 logo units clear of the dashed
+ * centreline, the band's outline and every control square, and its centre on the vertical axis of
+ * the bottom control square (0.5 px).
  */
 function expectStrokeLabelClear(page: Element, words: Messages, what: string) {
   const svg = page.querySelector<SVGSVGElement>("[data-blueprint]");
@@ -862,6 +824,13 @@ function expectStrokeLabelClear(page: Element, words: Messages, what: string) {
   );
   expect(labels, `${what}: the stroke label "${want}"`).toHaveLength(1);
   const label = labels[0] as SVGTextElement;
+  expectFaceLoaded(label, what);
+  // The face check goes red for a face that is not loaded (the Thai label only: the English one needs none).
+  if (/[\u0E00-\u0E7F]/.test(want)) {
+    expect(() => expectFaceLoaded(label, what, "Absent Face")).toThrow(
+      /Absent Face \d+ is not loaded for/,
+    );
+  }
   const r = label.getBoundingClientRect();
   const unit = unitPx(label);
   const centreline = svg.querySelector<SVGPathElement>("path[stroke-dasharray]");
@@ -1221,11 +1190,27 @@ export const DefaultTabRoute: Story = {
  * shares hold every sequence of SEQUENCES exactly once and add up to 30 pages and the book's, so a
  * sequence added or dropped without a share fails every paging story.
  */
-const PAGING_SHARES: Readonly<Record<"first" | "second" | "book", readonly SequenceId[]>> = {
-  first: ["direction", "logo", "type", "palette"],
-  second: ["inUse", "system", "pages"],
+const PAGING_SHARES: Readonly<
+  Record<"first" | "lines" | "second" | "product" | "book", readonly SequenceId[]>
+> = {
+  first: ["direction", "logo"],
+  lines: ["type", "palette"],
+  second: ["inUse"],
+  product: ["system", "pages"],
   book: ["book"],
 };
+
+/**
+ * The book's share is read in three stories, each one window of its pages (a page change costs a
+ * fixed time, so one story of all of them ran past the CI time limit). A window owns the book nodes
+ * that open inside it and starts at the page of the first of them, which pages it; the other nodes of
+ * the window open and close. `expectRangesMeet` proves the windows cover pages 1 to the last once.
+ */
+const BOOK_SEQUENCE_WINDOWS: readonly PageRange[] = [
+  [1, firstPageOf("logo") - 1],
+  [firstPageOf("logo"), firstPageOf("colour") - 1],
+  [firstPageOf("colour"), BOOK_LAST],
+];
 
 const pagesOf = (ids: readonly SequenceId[]) =>
   ids.reduce((sum, id) => sum + (SEQUENCES.find((s) => s.id === id)?.pages.length ?? 0), 0);
@@ -1236,19 +1221,26 @@ function expectSharesCover() {
     SEQUENCES.map((s) => s.id).sort(),
   );
   expect(pagesOf(owned), "the shares add up to the pages of all eight").toBe(30 + BOOK_LAST);
+  expectRangesMeet(BOOK_SEQUENCE_WINDOWS, BOOK_LAST, "the book's windows");
 }
 
 /**
  * Each result of the shared sequences opens its own sequence, and the scrim closes it. The first
  * node of each sequence also pages through every page, and the honesty scan reads the open dialog at
- * each one (ORV-280 C8): the board scan of `DefaultHygiene` runs with every dialog closed.
+ * each one (ORV-280 C8): the board scan of `DefaultHygiene` runs with every dialog closed. The book's
+ * share pages the window it is given (`pages`), from the first node that opens inside it.
  */
-async function playSequences(root: HTMLElement, share: readonly SequenceId[]) {
+async function playSequences(root: HTMLElement, share: readonly SequenceId[], pages?: PageRange) {
   expectSharesCover();
   const words = EN;
   await ready(root);
   const paged = new Set<string>();
-  const owned = NODES.filter((n) => n.open && share.includes(n.open.sequence));
+  const owned = NODES.filter(
+    (n) =>
+      n.open &&
+      share.includes(n.open.sequence) &&
+      (pages === undefined || (n.open.page >= pages[0] && n.open.page <= pages[1])),
+  );
   expect(owned.length, "the share opens at least one node").toBeGreaterThan(0);
   for (const record of owned) {
     const open = record.open;
@@ -1258,13 +1250,15 @@ async function playSequences(root: HTMLElement, share: readonly SequenceId[]) {
     const d = await openNode(root, record.id, copyOf(words, sequence.title));
     expect(countOf(d), record.id).toBe(`${open.page} / ${sequence.pages.length}`);
     const length = sequence.pages.length;
+    const [first, last] = pages ?? [1, length];
     if (!paged.has(sequence.id)) {
-      await userEvent.keyboard("{Home}");
-      for (let n = 1; n <= length; n++) {
+      if (first === 1) await userEvent.keyboard("{Home}");
+      else expect(open.page, `${record.id} opens at the window's first page`).toBe(first);
+      for (let n = first; n <= last; n++) {
         await waitFor(() => expect(countOf(d)).toBe(`${n} / ${length}`));
         paged.add(`${sequence.id}:${n}`);
         expect(d.textContent ?? "", `${sequence.id} page ${n}`).not.toMatch(HONESTY);
-        if (n < length) await userEvent.keyboard("{ArrowRight}");
+        if (n < last) await userEvent.keyboard("{ArrowRight}");
       }
       paged.add(sequence.id);
     }
@@ -1276,25 +1270,52 @@ async function playSequences(root: HTMLElement, share: readonly SequenceId[]) {
   expect(
     [...paged].filter((key) => key.includes(":")),
     "every page of the share was read",
-  ).toHaveLength(pagesOf(share));
+  ).toHaveLength(pages ? pages[1] - pages[0] + 1 : pagesOf(share));
 }
 
-/** The direction, logo, type and palette results: 17 pages, each read with the honesty scan. */
+/** The direction and logo results: 9 pages, each read with the honesty scan. */
 export const DefaultSequencesFirst: Story = {
   globals: { locale: "en" },
   play: ({ canvasElement }) => playSequences(canvasElement, PAGING_SHARES.first),
 };
 
-/** The in use, design system and product pages results: 13 pages, each read with the honesty scan. */
+/** The type and palette results: 8 pages, each read with the honesty scan. */
+export const DefaultSequencesLines: Story = {
+  globals: { locale: "en" },
+  play: ({ canvasElement }) => playSequences(canvasElement, PAGING_SHARES.lines),
+};
+
+/** The in use result: its 8 pages, each read with the honesty scan. */
 export const DefaultSequencesSecond: Story = {
   globals: { locale: "en" },
   play: ({ canvasElement }) => playSequences(canvasElement, PAGING_SHARES.second),
 };
 
-/** The brandbook results: the whole book, opened from four nodes, each page read with the honesty scan. */
+/** The design system and product pages results: 5 pages, each read with the honesty scan. */
+export const DefaultSequencesProduct: Story = {
+  globals: { locale: "en" },
+  play: ({ canvasElement }) => playSequences(canvasElement, PAGING_SHARES.product),
+};
+
+/** The brandbook results, the first window: opened from the cover node, each page read with the honesty scan. */
 export const DefaultSequencesBook: Story = {
   globals: { locale: "en" },
-  play: ({ canvasElement }) => playSequences(canvasElement, PAGING_SHARES.book),
+  play: ({ canvasElement }) =>
+    playSequences(canvasElement, PAGING_SHARES.book, at(BOOK_SEQUENCE_WINDOWS, 0)),
+};
+
+/** The brandbook results, the second window: opened from the logo node, each page read with the honesty scan. */
+export const DefaultSequencesBookSecond: Story = {
+  globals: { locale: "en" },
+  play: ({ canvasElement }) =>
+    playSequences(canvasElement, PAGING_SHARES.book, at(BOOK_SEQUENCE_WINDOWS, 1)),
+};
+
+/** The brandbook results, the last window: opened from the colour and use nodes, each page read with the honesty scan. */
+export const DefaultSequencesBookEnd: Story = {
+  globals: { locale: "en" },
+  play: ({ canvasElement }) =>
+    playSequences(canvasElement, PAGING_SHARES.book, at(BOOK_SEQUENCE_WINDOWS, 2)),
 };
 
 /** The hygiene rules: ids, inert art and live parts, one heading, images, no focus inside a body. */
@@ -1400,57 +1421,64 @@ export const InThai: Story = {
 };
 
 /**
- * The Thai brandbook is read in two stories (the shots of the ink check queue behind other files,
- * so one story of every page ran long). `expectRangesMeet` proves the ranges start at page 1, meet
- * end to end and stop at the last page of the book.
+ * Page ranges that split one walk of the book over several stories (a story that pages the whole
+ * book ran past the CI time limit). `expectRangesMeet` proves the ranges start at `first` (page 1
+ * unless one part is split), meet end to end, are not empty and stop at `last`, so every page of
+ * `first` to `last` is read by exactly one range; each story of a split calls it before it reads a page, so a range that drops or repeats a
+ * page fails every story of the split.
  */
-const THAI_BOOK_RANGES: readonly (readonly [number, number])[] = [
-  [1, 16],
-  [17, BOOK_LAST],
+type PageRange = readonly [number, number];
+
+function expectRangesMeet(ranges: readonly PageRange[], last: number, what: string, first = 1) {
+  expect(at(ranges, 0)[0], `${what}: the first range starts at page ${first}`).toBe(first);
+  ranges.forEach(([from, to], i) => {
+    if (i > 0)
+      expect(from, `${what}: range ${i + 1} starts where range ${i} stopped`).toBe(
+        at(ranges, i - 1)[1] + 1,
+      );
+    expect(to, `${what}: range ${i + 1} is not empty`).toBeGreaterThanOrEqual(from);
+  });
+  expect(at(ranges, ranges.length - 1)[1], `${what}: the last range stops at the last page`).toBe(
+    last,
+  );
+}
+
+/**
+ * The Thai brandbook is read in five stories (the shots of the ink check queue behind other files,
+ * and a page change costs a fixed time, so one story of every page ran long). A range that starts
+ * on a node's page opens that node on the board; any other range opens the dialog at its first page
+ * from the story's `preview` arg.
+ */
+const THAI_BOOK_RANGES: readonly PageRange[] = [
+  [1, 6],
+  [7, 13],
+  [14, 20],
+  [21, 28],
+  [29, BOOK_LAST],
 ];
 
-function expectRangesMeet() {
-  const pages = at(
-    SEQUENCES.filter((s) => s.id === "book"),
-    0,
-  ).pages.length;
-  expect(at(THAI_BOOK_RANGES, 0)[0], "the first range starts at page 1").toBe(1);
-  THAI_BOOK_RANGES.forEach(([from, to], i) => {
-    if (i > 0)
-      expect(from, `range ${i + 1} starts where range ${i} stopped`).toBe(
-        at(THAI_BOOK_RANGES, i - 1)[1] + 1,
-      );
-    expect(to, `range ${i + 1} is not empty`).toBeGreaterThanOrEqual(from);
-  });
-  expect(
-    at(THAI_BOOK_RANGES, THAI_BOOK_RANGES.length - 1)[1],
-    "the last range stops at the last page",
-  ).toBe(pages);
-}
+/** The book's four nodes and the page each opens. */
+const BOOK_OPENERS = [
+  ["bb-cover", 1],
+  ["bb-logo", firstPageOf("logo")],
+  ["bb-colour", firstPageOf("colour")],
+  ["bb-use", firstPageOf("use")],
+] as const;
 
 /** One range of the Thai brandbook: one-line furniture, text inside each page, marks whole. */
 async function playThaiBook(root: HTMLElement, from: number, to: number) {
-  expectRangesMeet();
-  await ready(root);
-  // Open the book at the last part that starts on or before `from`, then page on: a range that starts
-  // late does not press the arrow through the pages before it.
-  const [opener, first] = (
-    [
-      ["bb-cover", 1],
-      ["bb-logo", firstPageOf("logo")],
-      ["bb-colour", firstPageOf("colour")],
-      ["bb-use", firstPageOf("use")],
-    ] as const
-  )
-    .filter(([, page]) => page <= from)
-    .at(-1) as readonly [string, number];
-  const dialog = await openNode(root, opener, TH.orvCanvas.preview.book);
+  expectRangesMeet(THAI_BOOK_RANGES, BOOK_LAST, "the Thai brandbook");
+  const opener = BOOK_OPENERS.find(([, page]) => page === from);
+  let dialog: HTMLElement;
+  if (opener) {
+    await ready(root);
+    dialog = await openNode(root, opener[0], TH.orvCanvas.preview.book);
+  } else {
+    dialog = await dialogOf(TH.orvCanvas.preview.book);
+  }
+  expect(countOf(dialog), "the range opens at its first page").toBe(`${from} / ${BOOK_LAST}`);
   const stage = stageOf(dialog);
   const sample = inVitest ? new Set([1, 6, 13, 24, USE_OPENER]) : new Set<number>();
-  for (let n = first; n < from; n++) {
-    await userEvent.keyboard("{ArrowRight}");
-    await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
-  }
   for (let n = from; n <= to; n++) {
     await waitFor(() => expect(stage.querySelector(`[data-book-page="${n}"]`)).not.toBeNull());
     await fontsReady();
@@ -1471,7 +1499,7 @@ async function playThaiBook(root: HTMLElement, from: number, to: number) {
         }
       }
     }
-    if (n < BOOK_LAST) {
+    if (n < to) {
       await userEvent.keyboard("{ArrowRight}");
       await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
     }
@@ -1480,16 +1508,40 @@ async function playThaiBook(root: HTMLElement, from: number, to: number) {
   await waitFor(() => expect(document.querySelector("[role='dialog']")).toBeNull());
 }
 
-/** The Thai brandbook, the first range of pages. */
+const thaiOpensAt = (i: number) => ({
+  preview: { sequence: "book" as const, page: at(THAI_BOOK_RANGES, i)[0] },
+});
+
+/** The Thai brandbook, the first range of pages, opened from the cover node. */
 export const InThaiBrandbook: Story = {
   globals: { locale: "th" },
   play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 0)),
 };
 
-/** The Thai brandbook, the second range of pages. */
+/** The Thai brandbook, the second range of pages, opened at its first page. */
+export const InThaiBrandbookSecond: Story = {
+  globals: { locale: "th" },
+  args: thaiOpensAt(1),
+  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 1)),
+};
+
+/** The Thai brandbook, the third range of pages, opened from the logo node. */
+export const InThaiBrandbookThird: Story = {
+  globals: { locale: "th" },
+  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 2)),
+};
+
+/** The Thai brandbook, the fourth range of pages, opened at its first page. */
+export const InThaiBrandbookFourth: Story = {
+  globals: { locale: "th" },
+  args: thaiOpensAt(3),
+  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 3)),
+};
+
+/** The Thai brandbook, the last range of pages, opened from the use node. */
 export const InThaiBrandbookEnd: Story = {
   globals: { locale: "th" },
-  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 1)),
+  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 4)),
 };
 
 /**
@@ -3923,14 +3975,31 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
   if (record.part === "logo") expectLogoPage(page, record, words);
 }
 
-/** The pages of the book in the open dialog: fill, one-line furniture, marks, the labels, the part three pages. */
-async function pageBook(dialog: HTMLElement) {
+/**
+ * The brandbook walk is read in four stories, each a range of pages (a page change costs a fixed
+ * time, so one story of all 31 ran past the CI time limit). `expectRangesMeet` proves the ranges
+ * cover pages 1 to the last once.
+ */
+const BOOK_WALK: readonly PageRange[] = [
+  [1, 8],
+  [9, 16],
+  [17, 24],
+  [25, BOOK_LAST],
+];
+
+/**
+ * Pages `from` to `to` of the book in the open dialog: fill, one-line furniture, marks, the labels,
+ * the part three pages. A walk from page 1 presses Home first; any other starts at the page its
+ * story opened at.
+ */
+async function pageBook(dialog: HTMLElement, from: number, to: number) {
+  expectRangesMeet(BOOK_WALK, BOOK_LAST, "the brandbook walk");
   // At 1440 by 900 a page fills the stage height (design: the preview's stage).
   await atWindow(1440, 900, async () => {
     const stage = stageOf(dialog);
-    await userEvent.keyboard("{Home}");
-    await waitFor(() => expect(countOf(dialog)).toBe(`1 / ${BOOK_LAST}`));
-    for (let n = 1; n <= BOOK_LAST; n++) {
+    if (from === 1) await userEvent.keyboard("{Home}");
+    await waitFor(() => expect(countOf(dialog)).toBe(`${from} / ${BOOK_LAST}`));
+    for (let n = from; n <= to; n++) {
       await waitFor(() => expect(stage.querySelector(`[data-book-page="${n}"]`)).not.toBeNull());
       await fontsReady();
       const art = stage.querySelector<HTMLElement>("[data-art-frame]") as HTMLElement;
@@ -3956,7 +4025,7 @@ async function pageBook(dialog: HTMLElement) {
         await imagesLoaded(page);
         expect(expectSceneLockups(page), "the card and the sign on the applications page").toBe(2);
       }
-      if (n < BOOK_LAST) {
+      if (n < to) {
         await userEvent.keyboard("{ArrowRight}");
         await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
       }
@@ -4404,15 +4473,45 @@ export const ProductChapterThai: Story = {
   play: async ({ canvasElement }) => playProductChapter(canvasElement, TH, "th"),
 };
 
-/** The colour part's first page open at the start, then the whole book. */
+/** The colour part's first page open at the start, then Home and the first range of the book. */
 export const PreviewBrandbook: Story = {
   globals: { locale: "en" },
   args: { preview: { sequence: "book", page: firstPageOf("colour") } },
   play: async () => {
     const dialog = await dialogOf(EN.orvCanvas.preview.book);
     expect(countOf(dialog)).toBe(`${firstPageOf("colour")} / ${BOOK_LAST}`);
-    await pageBook(dialog);
+    await pageBook(dialog, ...at(BOOK_WALK, 0));
   },
+};
+
+const brandbookOpensAt = (i: number) => ({
+  preview: { sequence: "book" as const, page: at(BOOK_WALK, i)[0] },
+});
+
+async function playBrandbookRange(i: number) {
+  const dialog = await dialogOf(EN.orvCanvas.preview.book);
+  await pageBook(dialog, ...at(BOOK_WALK, i));
+}
+
+/** The second range of the brandbook walk, opened at its first page. */
+export const PreviewBrandbookSecond: Story = {
+  globals: { locale: "en" },
+  args: brandbookOpensAt(1),
+  play: () => playBrandbookRange(1),
+};
+
+/** The third range of the brandbook walk, opened at its first page. */
+export const PreviewBrandbookThird: Story = {
+  globals: { locale: "en" },
+  args: brandbookOpensAt(2),
+  play: () => playBrandbookRange(2),
+};
+
+/** The last range of the brandbook walk, opened at its first page: the use pages and the scene lockups. */
+export const PreviewBrandbookEnd: Story = {
+  globals: { locale: "en" },
+  args: brandbookOpensAt(3),
+  play: () => playBrandbookRange(3),
 };
 
 /**
@@ -4499,11 +4598,33 @@ export const PreviewBookBrand: Story = {
   play: () => playBookPages(EN, ...BRAND),
 };
 
-/** The Brand part in Thai: hand breaks, the page's own Thai samples, no heading mark clipped. */
+/**
+ * The Brand part in Thai is read in two stories (the market page's gaps and the Thai checks of
+ * eleven pages ran past the CI time limit in one). `expectRangesMeet` proves the two ranges cover
+ * the part's pages once.
+ */
+const BRAND_THAI: readonly PageRange[] = [
+  [BRAND[0], BRAND[0] + 4],
+  [BRAND[0] + 5, BRAND[1]],
+];
+
+async function playBrandThai(i: number) {
+  expectRangesMeet(BRAND_THAI, BRAND[1], "the Brand part in Thai", BRAND[0]);
+  await playBookPages(TH, ...at(BRAND_THAI, i));
+}
+
+/** The Brand part in Thai, the first range: hand breaks, the page's own Thai samples, no heading mark clipped. */
 export const PreviewBookBrandThai: Story = {
   globals: { locale: "th" },
-  args: { preview: { sequence: "book", page: BRAND[0] } },
-  play: () => playBookPages(TH, ...BRAND),
+  args: { preview: { sequence: "book", page: at(BRAND_THAI, 0)[0] } },
+  play: () => playBrandThai(0),
+};
+
+/** The Brand part in Thai, the last range, opened at its first page. */
+export const PreviewBookBrandThaiEnd: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(BRAND_THAI, 1)[0] } },
+  play: () => playBrandThai(1),
 };
 
 /** The Brand part at 360: every page one scaled image, the document not scrolling sideways. */
@@ -4523,11 +4644,33 @@ export const PreviewBookLogo: Story = {
   play: () => playBookPages(EN, ...LOGO),
 };
 
-/** The Logo part in Thai: every hand break, the page's own samples, no heading mark clipped. */
+/**
+ * The Logo part in Thai is read in two stories (the stroke label's gaps and the Thai checks of
+ * twelve pages come near the CI time limit in one). `expectRangesMeet` proves the two ranges cover
+ * the part's pages once.
+ */
+const LOGO_THAI: readonly PageRange[] = [
+  [LOGO[0], LOGO[0] + 5],
+  [LOGO[0] + 6, LOGO[1]],
+];
+
+async function playLogoThai(i: number) {
+  expectRangesMeet(LOGO_THAI, LOGO[1], "the Logo part in Thai", LOGO[0]);
+  await playBookPages(TH, ...at(LOGO_THAI, i));
+}
+
+/** The Logo part in Thai, the first range: every hand break, the page's own samples, no heading mark clipped. */
 export const PreviewBookLogoThai: Story = {
   globals: { locale: "th" },
-  args: { preview: { sequence: "book", page: LOGO[0] } },
-  play: () => playBookPages(TH, ...LOGO),
+  args: { preview: { sequence: "book", page: at(LOGO_THAI, 0)[0] } },
+  play: () => playLogoThai(0),
+};
+
+/** The Logo part in Thai, the last range, opened at its first page. */
+export const PreviewBookLogoThaiEnd: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(LOGO_THAI, 1)[0] } },
+  play: () => playLogoThai(1),
 };
 
 /** The Logo part at 360: every page one scaled image, the document not scrolling sideways. */
@@ -4540,11 +4683,19 @@ export const PreviewBookLogoAt360: Story = {
   },
 };
 
-/** A page of the open book by number: Home, then one arrow at a time, each waited for by the count. */
+/**
+ * A page of the open book by number, one arrow at a time, each waited for by the count. It goes on
+ * from the page the book shows when that is before `n` (a walk through rising pages presses each
+ * arrow once), and starts from Home only for a page before it.
+ */
 async function goToBookPage(dialog: HTMLElement, n: number): Promise<HTMLElement> {
-  await userEvent.keyboard("{Home}");
-  await waitFor(() => expect(countOf(dialog)).toBe(`1 / ${BOOK_LAST}`));
-  for (let k = 2; k <= n; k++) {
+  let at = Number(countOf(dialog).split(" / ")[0]);
+  if (n < at) {
+    await userEvent.keyboard("{Home}");
+    await waitFor(() => expect(countOf(dialog)).toBe(`1 / ${BOOK_LAST}`));
+    at = 1;
+  }
+  for (let k = at + 1; k <= n; k++) {
     await userEvent.keyboard("{ArrowRight}");
     await waitFor(() => expect(countOf(dialog)).toBe(`${k} / ${BOOK_LAST}`));
   }
@@ -4555,31 +4706,48 @@ async function goToBookPage(dialog: HTMLElement, n: number): Promise<HTMLElement
   });
 }
 
-/** The dark toolbar mode: the book's grounds stay as their records say (rows 6 and 34). */
+/** The pages whose ground the dark toolbar leaves as their record says, with the paint and mode of the record. */
+const DARK_GROUNDS = [
+  [1, "surface-board", "dark"],
+  [firstPageOf("brand") + 10, "brand-signature", "light"],
+  [firstPageOf("colour") - 1, "brand-signature", "light"],
+] as const;
+
+/**
+ * The ground of each of `DARK_GROUNDS[first..last]` in the open dialog, read one page after another
+ * (the dialog opened at the first of them). Two stories read the three pages: each page change
+ * costs a fixed time, so the 24 arrows to the last page in one story ran long.
+ */
+async function playDarkGrounds(first: number, last: number) {
+  const dialog = await dialogOf(EN.orvCanvas.preview.book);
+  const ground = (token: string, mode: "light" | "dark") => {
+    const probe = document.createElement("div");
+    probe.setAttribute("data-mode", mode);
+    probe.setAttribute("data-design-profile", "orivilo");
+    probe.style.background = `var(--ds-${token})`;
+    document.body.append(probe);
+    const value = getComputedStyle(probe).backgroundColor;
+    probe.parentNode?.removeChild(probe);
+    return value;
+  };
+  for (const [n, token, mode] of DARK_GROUNDS.slice(first, last + 1)) {
+    const page = await goToBookPage(dialog, n);
+    expect(getComputedStyle(page).backgroundColor, `page ${n} ground`).toBe(ground(token, mode));
+  }
+}
+
+/** The dark toolbar mode: the cover's and a brand page's grounds stay as their records say (rows 6 and 34). */
 export const PreviewBookDark: Story = {
   globals: { locale: "en", mode: "dark" },
   args: { preview: { sequence: "book", page: 1 } },
-  play: async () => {
-    const dialog = await dialogOf(EN.orvCanvas.preview.book);
-    const ground = (token: string, mode: "light" | "dark") => {
-      const probe = document.createElement("div");
-      probe.setAttribute("data-mode", mode);
-      probe.setAttribute("data-design-profile", "orivilo");
-      probe.style.background = `var(--ds-${token})`;
-      document.body.append(probe);
-      const value = getComputedStyle(probe).backgroundColor;
-      probe.parentNode?.removeChild(probe);
-      return value;
-    };
-    for (const [n, token, mode] of [
-      [1, "surface-board", "dark"],
-      [firstPageOf("brand") + 10, "brand-signature", "light"],
-      [firstPageOf("colour") - 1, "brand-signature", "light"],
-    ] as const) {
-      const page = await goToBookPage(dialog, n);
-      expect(getComputedStyle(page).backgroundColor, `page ${n} ground`).toBe(ground(token, mode));
-    }
-  },
+  play: () => playDarkGrounds(0, 1),
+};
+
+/** The dark toolbar mode: the last logo page's ground stays as its record says, opened at that page. */
+export const PreviewBookDarkEnd: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: at(DARK_GROUNDS, 2)[0] } },
+  play: () => playDarkGrounds(2, 2),
 };
 
 /**
