@@ -2,7 +2,7 @@
 /* Each profile overrides semantic values inside its boundary; component tokens are re-declared
  * on [data-design-profile] by generated.css, so they resolve against these values. */
 
-/* Profile professional: Professional (สุขุม). 40 overrides, 24 own primitives. */
+/* Profile professional: Professional (สุขุม). 44 overrides, 24 own primitives. */
 [data-design-profile="professional"]:not([data-mode="dark"]) {
   --op-color-slate-25: #FBFCFD;
   --op-color-slate-50: #F5F7F9;
@@ -36,6 +36,7 @@
   --ds-surface-selected: var(--op-color-navy-50);
   --ds-surface-disabled: var(--op-color-slate-200);
   --ds-surface-inverse: var(--op-color-slate-900);
+  --ds-surface-board: var(--op-color-slate-100);
   --ds-text-primary: var(--op-color-slate-900);
   --ds-text-secondary: var(--op-color-slate-600);
   --ds-text-tertiary: var(--op-color-slate-600);
@@ -76,10 +77,16 @@
   --ds-type-display-md-letter-spacing: var(--op-font-letter-spacing-tight);
   --ds-motion-overlay-duration: var(--op-duration-120);
   --ds-motion-page-duration: var(--op-duration-200);
+  --ds-rim-check-start-opacity: var(--op-opacity-12);
+  --ds-rim-check-end-opacity: var(--op-opacity-20);
+  --ds-elevation-glass-opacity: var(--op-opacity-glass);
   --ds-text-on-intent: var(--ds-text-on-action);
   --ds-action-intent: var(--ds-action-primary);
   --ds-action-intent-hover: var(--ds-action-primary-hover);
   --ds-action-intent-press: var(--ds-action-primary-press);
+  --ds-backdrop-ground: var(--ds-surface-canvas);
+  --ds-backdrop-glow-start: var(--ds-surface-canvas);
+  --ds-backdrop-glow-end: var(--ds-surface-canvas);
 }
 [data-design-profile="professional"][data-mode="dark"] {
   --op-color-slate-25: #FBFCFD;
@@ -114,6 +121,7 @@
   --ds-surface-selected: var(--op-color-navy-950);
   --ds-surface-disabled: var(--op-color-slate-700);
   --ds-surface-inverse: var(--op-color-slate-50);
+  --ds-surface-board: var(--op-color-gray-950);
   --ds-text-primary: var(--op-color-slate-100);
   --ds-text-secondary: var(--op-color-slate-300);
   --ds-text-tertiary: var(--op-color-slate-400);
@@ -154,10 +162,16 @@
   --ds-type-display-md-letter-spacing: var(--op-font-letter-spacing-tight);
   --ds-motion-overlay-duration: var(--op-duration-120);
   --ds-motion-page-duration: var(--op-duration-200);
+  --ds-rim-check-start-opacity: var(--op-opacity-42);
+  --ds-rim-check-end-opacity: var(--op-opacity-26);
+  --ds-elevation-glass-opacity: var(--op-opacity-glass-dense);
   --ds-text-on-intent: var(--ds-text-on-action);
   --ds-action-intent: var(--ds-action-primary);
   --ds-action-intent-hover: var(--ds-action-primary-hover);
   --ds-action-intent-press: var(--ds-action-primary-press);
+  --ds-backdrop-ground: var(--ds-surface-canvas);
+  --ds-backdrop-glow-start: var(--ds-surface-canvas);
+  --ds-backdrop-glow-end: var(--ds-surface-canvas);
 }
 @media (prefers-color-scheme: dark) {
   [data-design-profile="professional"][data-mode="system"] {
@@ -193,6 +207,7 @@
     --ds-surface-selected: var(--op-color-navy-950);
     --ds-surface-disabled: var(--op-color-slate-700);
     --ds-surface-inverse: var(--op-color-slate-50);
+    --ds-surface-board: var(--op-color-gray-950);
     --ds-text-primary: var(--op-color-slate-100);
     --ds-text-secondary: var(--op-color-slate-300);
     --ds-text-tertiary: var(--op-color-slate-400);
@@ -233,13 +248,19 @@
     --ds-type-display-md-letter-spacing: var(--op-font-letter-spacing-tight);
     --ds-motion-overlay-duration: var(--op-duration-120);
     --ds-motion-page-duration: var(--op-duration-200);
+    --ds-rim-check-start-opacity: var(--op-opacity-42);
+    --ds-rim-check-end-opacity: var(--op-opacity-26);
+    --ds-elevation-glass-opacity: var(--op-opacity-glass-dense);
     --ds-text-on-intent: var(--ds-text-on-action);
     --ds-action-intent: var(--ds-action-primary);
     --ds-action-intent-hover: var(--ds-action-primary-hover);
     --ds-action-intent-press: var(--ds-action-primary-press);
+    --ds-backdrop-ground: var(--ds-surface-canvas);
+    --ds-backdrop-glow-start: var(--ds-surface-canvas);
+    --ds-backdrop-glow-end: var(--ds-surface-canvas);
   }
 }
-/* Profile friendly: Friendly (เป็นมิตร). 39 overrides, 36 own primitives. */
+/* Profile friendly: Friendly (เป็นมิตร). 43 overrides, 36 own primitives. */
 [data-design-profile="friendly"]:not([data-mode="dark"]) {
   --op-color-cream-25: #FDFBF9;
   --op-color-cream-50: #F9F6F2;
@@ -285,6 +306,7 @@
   --ds-surface-selected: var(--op-color-teal-50);
   --ds-surface-disabled: var(--op-color-cream-200);
   --ds-surface-inverse: var(--op-color-cream-900);
+  --ds-surface-board: var(--op-color-cream-100);
   --ds-text-primary: var(--op-color-cream-900);
   --ds-text-secondary: var(--op-color-cream-600);
   --ds-text-tertiary: var(--op-color-cream-600);
@@ -316,10 +338,16 @@
   --ds-size-control-md: var(--op-size-11);
   --ds-size-control-lg: var(--op-size-12);
   --ds-size-touch: var(--op-size-12);
+  --ds-rim-check-start-opacity: var(--op-opacity-12);
+  --ds-rim-check-end-opacity: var(--op-opacity-20);
+  --ds-elevation-glass-opacity: var(--op-opacity-glass);
   --ds-text-on-intent: var(--ds-text-on-action);
   --ds-action-intent: var(--ds-action-primary);
   --ds-action-intent-hover: var(--ds-action-primary-hover);
   --ds-action-intent-press: var(--ds-action-primary-press);
+  --ds-backdrop-ground: var(--ds-surface-canvas);
+  --ds-backdrop-glow-start: var(--ds-surface-canvas);
+  --ds-backdrop-glow-end: var(--ds-surface-canvas);
 }
 [data-design-profile="friendly"][data-mode="dark"] {
   --op-color-cream-25: #FDFBF9;
@@ -366,6 +394,7 @@
   --ds-surface-selected: var(--op-color-teal-950);
   --ds-surface-disabled: var(--op-color-cream-700);
   --ds-surface-inverse: var(--op-color-cream-50);
+  --ds-surface-board: var(--op-color-gray-950);
   --ds-text-primary: var(--op-color-cream-100);
   --ds-text-secondary: var(--op-color-cream-300);
   --ds-text-tertiary: var(--op-color-cream-400);
@@ -397,10 +426,16 @@
   --ds-size-control-md: var(--op-size-11);
   --ds-size-control-lg: var(--op-size-12);
   --ds-size-touch: var(--op-size-12);
+  --ds-rim-check-start-opacity: var(--op-opacity-42);
+  --ds-rim-check-end-opacity: var(--op-opacity-26);
+  --ds-elevation-glass-opacity: var(--op-opacity-glass-dense);
   --ds-text-on-intent: var(--ds-text-on-action);
   --ds-action-intent: var(--ds-action-primary);
   --ds-action-intent-hover: var(--ds-action-primary-hover);
   --ds-action-intent-press: var(--ds-action-primary-press);
+  --ds-backdrop-ground: var(--ds-surface-canvas);
+  --ds-backdrop-glow-start: var(--ds-surface-canvas);
+  --ds-backdrop-glow-end: var(--ds-surface-canvas);
 }
 @media (prefers-color-scheme: dark) {
   [data-design-profile="friendly"][data-mode="system"] {
@@ -448,6 +483,7 @@
     --ds-surface-selected: var(--op-color-teal-950);
     --ds-surface-disabled: var(--op-color-cream-700);
     --ds-surface-inverse: var(--op-color-cream-50);
+    --ds-surface-board: var(--op-color-gray-950);
     --ds-text-primary: var(--op-color-cream-100);
     --ds-text-secondary: var(--op-color-cream-300);
     --ds-text-tertiary: var(--op-color-cream-400);
@@ -479,9 +515,15 @@
     --ds-size-control-md: var(--op-size-11);
     --ds-size-control-lg: var(--op-size-12);
     --ds-size-touch: var(--op-size-12);
+    --ds-rim-check-start-opacity: var(--op-opacity-42);
+    --ds-rim-check-end-opacity: var(--op-opacity-26);
+    --ds-elevation-glass-opacity: var(--op-opacity-glass-dense);
     --ds-text-on-intent: var(--ds-text-on-action);
     --ds-action-intent: var(--ds-action-primary);
     --ds-action-intent-hover: var(--ds-action-primary-hover);
     --ds-action-intent-press: var(--ds-action-primary-press);
+    --ds-backdrop-ground: var(--ds-surface-canvas);
+    --ds-backdrop-glow-start: var(--ds-surface-canvas);
+    --ds-backdrop-glow-end: var(--ds-surface-canvas);
   }
 }

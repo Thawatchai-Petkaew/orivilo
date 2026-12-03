@@ -16,6 +16,6 @@ examples: []
 rules:
   - "Every available command-menu command of the registry is listed grouped by scope; a command the board cannot run now is shown disabled, never hidden"
   - "Search covers Thai and English labels and node titles on the board, as substrings"
-  - "The one glass palette the direction allows; solid under prefers-reduced-transparency"
+  - "A solid palette with the float rim in both modes, as Dialog: it opens over the scrim, where glass reads as a grey wash (uil-glass-1)"
 a11y:
   - "A dialog with combobox semantics: the field controls the listbox, arrows move the active option, Enter runs, Escape closes; the result count is announced; after a jump the node keeps focus"

@@ -9,7 +9,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "../foundations/contrast";
 import { CONTRAST_SETS } from "../profiles/index";
-import { MODES, type Mode } from "../tokens/index";
+import { MODES, type Mode, TokenSet, tokens } from "../tokens/index";
+import componentSource from "../tokens/source/component.json" with { type: "json" };
+import primitiveSource from "../tokens/source/primitives.json" with { type: "json" };
+import semanticSource from "../tokens/source/semantic.json" with { type: "json" };
 import { BOUNDARY_RECIPE_PAIRS, RECIPE_PAIRS, type RecipePair, recipeColour } from "./pairs";
 
 const here = import.meta.dirname;
@@ -70,8 +73,25 @@ describe("recipes.css", () => {
       .flatMap((m) => [...(m[1] ?? "").matchAll(/([^{}]+)\{([^{}]*)\}/g)])
       .filter((m) => /backdrop-filter:\s*none/.test(m[2] ?? ""))
       .map((m) => (m[1] ?? "").trim());
+    // Where the browser cannot blur, or cannot clip a background to the border area, the share is
+    // ignored and the ground is solid (tech notes 32). The five rim members read the widened
+    // condition; the node header frame, which takes no rim, keeps the narrow one.
+    const solidUnder = (condition: RegExp) =>
+      [...bare.matchAll(new RegExp(`${condition.source} \\{([\\s\\S]*?\\})\\s*\\}`, "g"))]
+        .flatMap((m) => [...(m[1] ?? "").matchAll(/([^{}]+)\{([^{}]*)\}/g)])
+        .filter((m) => /--_glass:\s*var\(--cmp-/.test(m[2] ?? ""))
+        .map((m) => (m[1] ?? "").trim());
+    const widened = solidUnder(
+      /@supports not \(\(backdrop-filter: blur\(1px\)\) and \(background-clip: border-area\)\)/,
+    );
+    const narrow = solidUnder(/@supports not \(backdrop-filter: blur\(1px\)\)/);
     expect(glass).toContain('.ds-node[data-kind="note"]');
     for (const selector of glass) expect(reduced, selector).toContain(selector);
+    for (const selector of glass)
+      expect(selector === GLASS_HEADER ? narrow : widened, selector).toContain(selector);
+    // The two members new to glass in round 2 are among them.
+    expect(glass).toContain(".ds-taskbar");
+    expect(glass).toContain(".ds-board .react-flow__minimap.ds-minimap");
   });
 
   it("every component token in pairs.ts is also read by a recipe", () => {
@@ -172,6 +192,14 @@ const CALENDAR_BORROWED = new Set([
   // Locals: the shared focus halo (orivilo.css) and the calendar's own cell size.
   "--_focus-shadow-border",
   "--_cell",
+  // The rim rule's selector list names .ds-calendar, so the guard scans it (tech notes 35.3).
+  "--_g",
+  "--_rim",
+  "--_rim-box",
+  "--_rim-start",
+  "--_rim-start-opacity",
+  "--_rim-end",
+  "--_rim-end-opacity",
 ]);
 
 function calendarFindings(source: string): string[] {
@@ -723,10 +751,15 @@ describe("the nav item and the current crumb (ORV-252, rows 39 and 78)", () => {
     const readers = rules
       .filter((r) => /--cmp-nav-item-(?:fg|bg)-active|--cmp-nav-item-bead:?(?!-)/.test(r.body))
       .map((r) => r.selector);
-    expect(readers).toEqual([".ds-nav-item[aria-current]", ".ds-nav-item__bead"]);
+    // The marked row under the pointer takes the link hover ink (C11), which is a nav item token too.
+    expect(readers).toEqual([
+      ".ds-nav-item[aria-current]",
+      ".ds-nav-item[aria-current]:hover",
+      ".ds-nav-item__bead",
+    ]);
   });
 
-  it("lists the nine pairs of the contract row, in order", () => {
+  it("lists the ten pairs of the contract row, in order (C11 re-points one and adds one)", () => {
     expect([...pairsOf("nav-item"), ...pairsOf("top-nav")]).toEqual([
       ["rest on canvas", "nav-item.fg", "ds:surface.canvas", 4.5],
       ["rest on drawer", "nav-item.fg", "side-sheet.bg", 4.5],
@@ -735,7 +768,8 @@ describe("the nav item and the current crumb (ORV-252, rows 39 and 78)", () => {
       ["bead", "nav-item.bead", "nav-item.bg-active", 3],
       ["active ink on canvas", "nav-item.fg-active", "ds:surface.canvas", 4.5],
       ["active ink on drawer", "nav-item.fg-active", "side-sheet.bg", 4.5],
-      ["active ink on hover", "nav-item.fg-active", "nav-item.bg-hover", 4.5],
+      ["active ink on hover", "nav-item.fg-active-hover", "nav-item.bg-hover", 4.5],
+      ["current on hover", "nav-item.fg-active-hover", "nav-item.bg-active", 4.5],
       ["skip link", "ds:text.primary", "ds:surface.card", 4.5],
     ]);
   });
@@ -805,10 +839,22 @@ describe("recipe contrast pairs", () => {
     }
   }
 
-  it("counts 334 floored pairs: 209 at the text floor and 125 at 3", () => {
-    expect(RECIPE_PAIRS).toHaveLength(334);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(209);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(125);
+  it("counts 336 floored pairs: 210 at the text floor and 126 at 3", () => {
+    expect(RECIPE_PAIRS).toHaveLength(336);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(210);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(126);
+  });
+
+  it("lists the disabled tag's label on its ground at the UI floor (C14)", () => {
+    expect(RECIPE_PAIRS.filter((p) => p.recipe === "tag" && p.slot === "disabled")).toEqual([
+      {
+        recipe: "tag",
+        slot: "disabled",
+        fg: "tag.fg-disabled",
+        bg: "tag.bg-disabled",
+        floor: 3,
+      },
+    ]);
   });
 });
 
@@ -825,16 +871,16 @@ const BOUNDARY_SLOTS: readonly (readonly [string, string, string, string])[] = [
   ["control", "edge hover", "input.border-hover", "input.bg"],
   ["popover", "control in popover", "input.bg", "popover.bg"],
   ["dialog", "control in dialog", "input.bg", "dialog.bg"],
-  ["checkbox", "edge", "checkbox.border", "checkbox.bg"],
-  ["checkbox", "edge on canvas", "checkbox.border", "ds:surface.canvas"],
-  ["radio", "edge", "radio.border", "radio.bg"],
-  ["radio", "edge on canvas", "radio.border", "ds:surface.canvas"],
+  ["checkbox", "fill on card", "checkbox.bg", "ds:surface.card"],
+  ["checkbox", "fill on canvas", "checkbox.bg", "ds:surface.canvas"],
+  ["radio", "fill on card", "radio.bg", "ds:surface.card"],
+  ["radio", "fill on canvas", "radio.bg", "ds:surface.canvas"],
   ["switch", "track on canvas", "switch.track", "ds:surface.canvas"],
   ["switch", "track on card", "switch.track", "ds:surface.card"],
   ["switch", "thumb", "switch.thumb", "switch.track"],
   ["card", "hover edge", "card.border-hover", "card.bg"],
-  ["table", "checkbox on hover row", "checkbox.border", "table.row-hover"],
-  ["table", "checkbox on selected row", "checkbox.border", "table.row-selected"],
+  ["table", "checkbox fill on hover row", "checkbox.bg", "table.row-hover"],
+  ["table", "checkbox fill on selected row", "checkbox.bg", "table.row-selected"],
   ["slider", "track", "slider.track", "ds:surface.card"],
   ["shelf", "tile fill", "shelf.tile-bg", "shelf.bg"],
   ["tag", "hover edge", "tag.border-hover", "ds:surface.card"],
@@ -1002,5 +1048,841 @@ describe("the placeholder of a disabled field (ORV-322 rework, R1-A.3, uil-disab
         p.floor,
       ]),
     ).toEqual([["input.fg-disabled", "input.bg-disabled", 3]]);
+  });
+});
+
+/**
+ * ORV-322 round 2, tech notes section 35. The three tests below read `recipes.css` with comments
+ * stripped and take the CSS text (and, for the edge test, the token sets) as arguments, so a
+ * tripwire can pass a sample or a copied set.
+ */
+interface Rule {
+  /** Normalised: whitespace collapsed, no space inside parentheses. */
+  selector: string;
+  body: string;
+  /** The enclosing at-rule headers, outermost first. */
+  context: string[];
+}
+
+/** Every style rule of a source, in order, with the at-rules that enclose it. Keyframes are left out. */
+function parseRules(source: string): Rule[] {
+  const bare = source.replace(/\/\*[\s\S]*?\*\//g, "");
+  const out: Rule[] = [];
+  const stack: { header: string; body: string; nested: boolean }[] = [];
+  let buf = "";
+  for (const ch of bare) {
+    if (ch === "{") {
+      const header = buf.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")").trim();
+      const top = stack.at(-1);
+      if (top) top.nested = true;
+      stack.push({ header, body: "", nested: false });
+      buf = "";
+    } else if (ch === "}") {
+      const top = stack.pop();
+      if (!top) continue;
+      top.body += buf;
+      buf = "";
+      const context = stack.map((f) => f.header);
+      if (
+        !top.nested &&
+        !top.header.startsWith("@") &&
+        !context.some((c) => c.startsWith("@keyframes"))
+      )
+        out.push({ selector: top.header, body: top.body.trim(), context });
+    } else buf += ch;
+  }
+  return out;
+}
+
+const rules = parseRules(css);
+
+/** The comma-separated selectors of a rule's list. */
+const parts = (selector: string) =>
+  selector
+    .split(/,(?![^(]*\))/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+/** The value of a declaration in a rule body, or undefined. */
+const decl = (body: string, prop: string): string | undefined =>
+  new RegExp(`(?:^|[;\\s])${prop}\\s*:\\s*([^;]+);`)
+    .exec(body)?.[1]
+    ?.replace(/\s+/g, " ")
+    .replace(/\( /g, "(")
+    .replace(/ \)/g, ")")
+    .trim();
+
+/**
+ * The edge test (spec row 15, `uil-edge-1`). Forms scanned, a closed list: the properties `border`,
+ * `border-top`, `border-right`, `border-bottom`, `border-left`, `border-block`, `border-inline`,
+ * `border-block-start`, `border-block-end`, `border-inline-start`, `border-inline-end`, each of those
+ * with `-color`, `outline` and `outline-color`, and a `box-shadow` that holds `inset`. In each
+ * value: every `var(--cmp-*)`, every `var(--ds-*)` and the keyword `currentColor`.
+ *
+ * A new line in a neutral colour fails unless it is none in every Studio set or the spec's
+ * `uil-edge-1` names it: add it to the spec first, then to `EDGE_EXCEPTIONS`.
+ */
+const EDGE_PROPERTY =
+  /^(?:border(?:-(?:top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end))?(?:-color)?|outline(?:-color)?|box-shadow)$/;
+
+/** The neutral names, a closed list (the spec's definition of a neutral line). */
+const NEUTRAL_NAMES: readonly string[] = [
+  "border.subtle",
+  "border.card",
+  "border.control",
+  "border.control-hover",
+  "border.strong",
+  "border.disabled",
+  "surface.sunken",
+];
+
+interface EdgeException {
+  /** The number in the spec's list, or "none": a rest edge read directly that is none in every Studio set. */
+  exception: number | "none";
+  selector: string;
+  /** The component token path, or the `--ds-*` name for a direct read. */
+  name: string;
+}
+
+/** 37 entries after round 2: exceptions 8 and 19 have ended, 18 stays until round 3. */
+const EDGE_EXCEPTIONS: readonly EdgeException[] = [
+  { exception: 4, selector: ".ds-toast", name: "toast.neutral-edge" },
+  {
+    exception: 6,
+    selector: '.ds-separator[data-orientation="horizontal"]',
+    name: "separator.line",
+  },
+  { exception: 6, selector: '.ds-separator[data-orientation="vertical"]', name: "separator.line" },
+  { exception: 6, selector: ".ds-section-header[data-divider]", name: "--ds-surface-sunken" },
+  { exception: 7, selector: ".ds-card", name: "card.border" },
+  { exception: 7, selector: ".ds-table__frame", name: "table.border" },
+  { exception: 7, selector: ".ds-node", name: "node.border" },
+  { exception: 7, selector: ".ds-chat", name: "chat.border" },
+  { exception: 7, selector: ".ds-inspector", name: "inspector.border" },
+  {
+    exception: 9,
+    selector: '.ds-button[data-variant="secondary"]:hover',
+    name: "button.secondary.border-hover",
+  },
+  {
+    exception: 9,
+    selector:
+      ".ds-control:hover:not(:disabled):not([data-disabled]):not([readonly]):not(:focus-visible):not(:focus-within)",
+    name: "input.border-hover",
+  },
+  {
+    exception: 9,
+    selector: ".ds-input-group:hover:not([data-disabled])",
+    name: "input.border-hover",
+  },
+  {
+    exception: 9,
+    selector: ".ds-checkbox:hover .ds-checkbox__box:not([data-disabled]):not(:focus-visible)",
+    name: "checkbox.border-hover",
+  },
+  {
+    exception: 9,
+    selector:
+      '.ds-radio-group:not([aria-invalid="true"]) .ds-radio:hover .ds-radio__control[data-state="unchecked"]:not([data-disabled]):not(:focus-visible)',
+    name: "radio.border-hover",
+  },
+  {
+    exception: 9,
+    selector:
+      '.ds-radio-group:not([aria-invalid="true"]) .ds-radio:hover .ds-radio__control[data-state="checked"]:not([data-disabled]):not(:focus-visible)',
+    name: "radio.border-checked-hover",
+  },
+  {
+    exception: 9,
+    selector:
+      '.ds-switch__track[data-state="checked"]:hover:not([data-disabled]):not([aria-busy="true"]):not([aria-invalid="true"]):not(:focus-visible)',
+    name: "switch.edge-on-hover",
+  },
+  {
+    exception: 9,
+    selector: ".ds-card[data-interactive]:hover, .ds-card[data-interactive]:active",
+    name: "card.border-hover",
+  },
+  { exception: 9, selector: ".ds-node:hover:not([data-readonly])", name: "node.border-hover" },
+  {
+    exception: 9,
+    selector: ':where(.ds-board[data-variant="present"] .react-flow__node:hover) .ds-node',
+    name: "node.border-hover",
+  },
+  {
+    exception: 9,
+    selector:
+      ".ds-tag:has(> button.ds-tag__main):hover:not([data-selected]):not([data-disabled]):not(:has(> .ds-tag__main:focus-visible))",
+    name: "tag.border-hover",
+  },
+  { exception: 9, selector: ".ds-chat__box:hover", name: "input.border-hover" },
+  {
+    exception: 9,
+    selector:
+      '.ds-calendar__day-button:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible)',
+    name: "calendar.day-hover-edge",
+  },
+  {
+    exception: 9,
+    selector:
+      '.ds-calendar__day[data-selected] > .ds-calendar__day-button:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible)',
+    name: "calendar.day-hover-edge",
+  },
+  { exception: 10, selector: ".ds-file-upload__zone", name: "file-upload.zone-border" },
+  { exception: 11, selector: '.ds-node[data-fill="empty"]', name: "node.border-empty" },
+  { exception: 13, selector: ".ds-node__swatch", name: "node.swatch-border" },
+  {
+    exception: 14,
+    selector: "[data-stage] [data-art-frame]::after",
+    name: "--ds-border-control-hover",
+  },
+  { exception: 15, selector: '.ds-board[data-variant="present"]', name: "--ds-surface-sunken" },
+  { exception: 16, selector: ".ds-direction__preview", name: "direction.preview-border" },
+  { exception: 17, selector: ".ds-evidence-quote__text", name: "--ds-border-control-hover" },
+  { exception: 18, selector: ".ds-table__td", name: "table.row-border" },
+  { exception: 18, selector: ".ds-table__status", name: "table.row-border" },
+  { exception: 18, selector: ".ds-table__row", name: "table.row-border" },
+  { exception: 18, selector: ".ds-table__status", name: "table.row-border" },
+  { exception: "none", selector: ".ds-node__source", name: "--ds-border-subtle" },
+  {
+    exception: "none",
+    selector: ':where(.ds-board[data-variant="present"]) .ds-node',
+    name: "--ds-border-subtle",
+  },
+  {
+    exception: "none",
+    selector: '.ds-board[data-variant="present"] .ds-port__label',
+    name: "--ds-border-subtle",
+  },
+];
+
+type TokenSets = readonly { id: string; set: (typeof CONTRAST_SETS)[number]["set"] }[];
+
+function edgeFindings(
+  source: string,
+  sets: TokenSets,
+  exceptions: readonly EdgeException[] = EDGE_EXCEPTIONS,
+): string[] {
+  const chainSet = sets[0]?.set;
+  if (!chainSet) throw new Error("no token set");
+  const byVar = new Map<string, { layer: "semantic" | "component"; path: string }>();
+  for (const t of chainSet.tokens)
+    if (t.layer !== "primitive") byVar.set(TokenSet.cssVar(t), { layer: t.layer, path: t.path });
+  const neutral = new Set(NEUTRAL_NAMES.map((n) => `semantic:${n}`));
+  const reachesNeutral = (layer: "semantic" | "component", path: string): boolean => {
+    const token = chainSet.get(layer, path);
+    if (!token) return false;
+    const names = new Set<string>(layer === "semantic" ? [`semantic:${path}`] : []);
+    for (const mode of MODES)
+      for (const link of chainSet.resolve(token, mode).chain) names.add(link);
+    return [...names].some((n) => neutral.has(n));
+  };
+  const noneEverywhere = (path: string) =>
+    sets.every(({ set }) =>
+      MODES.every((mode) => {
+        const token = set.get("component", path);
+        return token !== undefined && set.resolve(token, mode).value === "transparent";
+      }),
+    );
+
+  const found: { selector: string; name: string; prop: string }[] = [];
+  for (const rule of parseRules(source)) {
+    for (const d of rule.body.matchAll(/(?:^|[;\s])([a-z-]+)\s*:\s*([^;]+);/g)) {
+      const prop = d[1] ?? "";
+      const value = d[2] ?? "";
+      if (!EDGE_PROPERTY.test(prop)) continue;
+      if (prop === "box-shadow" && !/\binset\b/.test(value)) continue;
+      if (/currentColor/.test(value))
+        found.push({ selector: rule.selector, name: "currentColor", prop });
+      for (const use of value.matchAll(/var\((--(?:cmp|ds)-[a-z0-9-]+)/g)) {
+        const ref = byVar.get(use[1] ?? "");
+        if (!ref || !reachesNeutral(ref.layer, ref.path)) continue;
+        // A component token that is none in every Studio set draws nothing; a semantic name read
+        // directly never takes this way out.
+        if (ref.layer === "component" && noneEverywhere(ref.path)) continue;
+        found.push({
+          selector: rule.selector,
+          name: ref.layer === "component" ? ref.path : (use[1] ?? ""),
+          prop,
+        });
+      }
+    }
+  }
+  // The list is closed both ways, matched one entry to one declaration.
+  const unused = [...exceptions];
+  const out: string[] = [];
+  for (const f of found) {
+    const at = unused.findIndex((e) => e.selector === f.selector && e.name === f.name);
+    if (at >= 0) unused.splice(at, 1);
+    else out.push(`${f.selector}: ${f.prop} reads ${f.name}`);
+  }
+  for (const e of unused) out.push(`stale exception ${e.exception}: ${e.selector} ${e.name}`);
+  return out;
+}
+
+describe("the edge test (ORV-322 round 2, spec row 15, uil-edge-1)", () => {
+  it("holds: every neutral line is none in every Studio set or is one of the 37 listed exceptions", () => {
+    expect(EDGE_EXCEPTIONS).toHaveLength(37);
+    expect(edgeFindings(css, CONTRAST_SETS)).toEqual([]);
+  });
+
+  it("ends exceptions 8 and 19, which round 2's rim replaces, and keeps 18 until round 3", () => {
+    const numbers = new Set(EDGE_EXCEPTIONS.map((e) => e.exception));
+    expect(numbers.has(8)).toBe(false);
+    expect(numbers.has(19)).toBe(false);
+    expect(numbers.has(18)).toBe(true);
+  });
+
+  it("tripwire 1: a divider in border.subtle fails (spec row 15)", () => {
+    const sample = ".ds-sample { border-block-end: 1px solid var(--ds-border-subtle); }";
+    expect(edgeFindings(`${sample}\n${css}`, CONTRAST_SETS)).toEqual([
+      ".ds-sample: border-block-end reads --ds-border-subtle",
+    ]);
+  });
+
+  /** A copy of the token sources with one component token re-pointed, as a set the test can pass in. */
+  function withComponent(path: string, value: string) {
+    const copy = structuredClone(componentSource) as unknown as Record<
+      string,
+      Record<string, { $value: string }>
+    >;
+    const [group, name] = [path.slice(0, path.indexOf(".")), path.slice(path.indexOf(".") + 1)];
+    const node = copy[group]?.[name];
+    if (!node) throw new Error(`no component token ${path}`);
+    node.$value = value;
+    return [{ id: "copy", set: new TokenSet(primitiveSource, semanticSource, copy) }];
+  }
+
+  it("tripwire 2: menu.border read as surface.sunken fails .ds-menu (exception 19 has ended)", () => {
+    const findings = edgeFindings(css, withComponent("menu.border", "{surface.sunken}"));
+    expect(findings).toContain(".ds-menu: border reads menu.border");
+  });
+
+  it("tripwire 3: checkbox.border read as border.control-hover fails .ds-checkbox__box (exception 8 has ended)", () => {
+    const findings = edgeFindings(css, withComponent("checkbox.border", "{border.control-hover}"));
+    expect(findings).toContain(".ds-checkbox__box: border reads checkbox.border");
+  });
+
+  it("tripwire 4: an outline in currentColor fails", () => {
+    const sample = ".ds-sample { outline: 1px solid currentColor; }";
+    expect(edgeFindings(`${sample}\n${css}`, CONTRAST_SETS)).toEqual([
+      ".ds-sample: outline reads currentColor",
+    ]);
+  });
+
+  it("fails an exception that matches no declaration, so the list cannot go stale", () => {
+    const stale: EdgeException = { exception: 19, selector: ".ds-menu", name: "menu.border" };
+    expect(edgeFindings(css, CONTRAST_SETS, [...EDGE_EXCEPTIONS, stale])).toEqual([
+      "stale exception 19: .ds-menu menu.border",
+    ]);
+  });
+
+  it("never lets a semantic name read directly take the none-in-every-set way out", () => {
+    const sample = ".ds-sample { border: 1px solid var(--ds-border-card); }";
+    expect(edgeFindings(`${sample}\n${css}`, CONTRAST_SETS)).toEqual([
+      ".ds-sample: border reads --ds-border-card",
+    ]);
+  });
+});
+
+/**
+ * The glass reader test (spec row 18, `uil-glass-1`). The component tokens whose reference chain
+ * reaches `elevation.glass.*` are exactly 15 (`tokens.test.ts`). Every `var(--cmp-<one of them>)`
+ * sits in a rule whose selector is one of five, alone or in its `@media (prefers-reduced-transparency:
+ * reduce)` and `@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area))`
+ * blocks; the node header frame reads the blur and the saturate only. The command palette is solid
+ * (design R2-B.5 row G1) and reads none. Round 3 adds the Card top-panel selector and the panel
+ * tokens.
+ */
+const GLASS_MEMBERS = [
+  ".ds-toolbar",
+  ".ds-board .react-flow__panel.ds-shelf",
+  ".ds-taskbar",
+  ".ds-board .react-flow__minimap.ds-minimap",
+  '.ds-node[data-kind="note"]',
+] as const;
+const GLASS_HEADER = ".ds-node__header";
+/** The widened no-blur condition of the five rim members: it names both features the glass needs. */
+const GLASS_UNSUPPORTED =
+  "@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area))";
+/** The component group each member reads its own tokens from. */
+const GLASS_GROUP: Readonly<Record<string, string>> = {
+  ".ds-toolbar": "toolbar",
+  ".ds-board .react-flow__panel.ds-shelf": "shelf",
+  ".ds-taskbar": "taskbar",
+  ".ds-board .react-flow__minimap.ds-minimap": "minimap",
+  '.ds-node[data-kind="note"]': "node-note",
+};
+
+function glassReaderFindings(source: string): string[] {
+  const glass = new Set<string>();
+  for (const t of tokens.layer("component")) {
+    if (tokens.resolve(t, "light").chain.some((c) => c.startsWith("semantic:elevation.glass.")))
+      glass.add(TokenSet.cssVar(t));
+  }
+  const found: string[] = [];
+  const all = parseRules(source);
+  for (const rule of all) {
+    for (const use of rule.body.matchAll(/var\((--[a-z0-9-]+)/g)) {
+      const name = use[1] ?? "";
+      if (glass.has(name)) {
+        const own = parts(rule.selector);
+        const header = own.length === 1 && own[0] === GLASS_HEADER;
+        const member =
+          own.length === 1 && (GLASS_MEMBERS as readonly string[]).includes(own[0] ?? "");
+        const blurOrSaturate = /-(?:blur|saturate)$/.test(name);
+        if (!(member || (header && blurOrSaturate))) found.push(`${rule.selector}: reads ${name}`);
+      }
+      if (/^--ds-(?:elevation-glass|backdrop|rim)-/.test(name))
+        found.push(`${rule.selector}: reads ${name} directly`);
+    }
+  }
+  for (const member of GLASS_MEMBERS) {
+    const own = all.filter((r) => r.selector === member);
+    const base = own.filter((r) => r.context.length === 0);
+    if (!base.some((r) => /backdrop-filter:\s*blur\(/.test(r.body)))
+      found.push(`${member}: no backdrop-filter blur`);
+    // The blur and the saturate come from the member's own tokens, the share from its own opacity
+    // token, and both fallbacks fall back to its own solid ground: no raw value, no borrowed token.
+    const g = GLASS_GROUP[member];
+    const filter = decl(base.map((r) => r.body).join("\n"), "backdrop-filter");
+    if (filter !== `blur(var(--cmp-${g}-blur)) saturate(var(--cmp-${g}-saturate))`)
+      found.push(`${member}: backdrop-filter is not the member's blur and saturate tokens`);
+    if (!decl(base.map((r) => r.body).join("\n"), "--_glass")?.includes(`var(--cmp-${g}-opacity)`))
+      found.push(`${member}: --_glass does not read its own share`);
+    for (const r of own.filter((r) => r.context.length > 0))
+      if (decl(r.body, "--_glass") !== `var(--cmp-${g}-bg)`)
+        found.push(`${member}: a fallback does not fall back to its own ground`);
+    if (
+      !own.some(
+        (r) =>
+          r.context.some((c) => c === "@media (prefers-reduced-transparency: reduce)") &&
+          /backdrop-filter:\s*none/.test(r.body),
+      )
+    )
+      found.push(`${member}: no reduced transparency fallback`);
+    if (
+      !own.some(
+        (r) =>
+          r.context.some((c) => c === GLASS_UNSUPPORTED) && /--_glass:\s*var\(--cmp-/.test(r.body),
+      )
+    )
+      found.push(`${member}: no @supports fallback`);
+  }
+  const header = all.find(
+    (r) =>
+      r.selector === GLASS_HEADER && r.context.length === 0 && r.body.includes("backdrop-filter"),
+  );
+  if (
+    decl(header?.body ?? "", "backdrop-filter") !==
+    "blur(var(--cmp-node-note-blur)) saturate(var(--cmp-node-note-saturate))"
+  )
+    found.push(`${GLASS_HEADER}: backdrop-filter is not the note's blur and saturate tokens`);
+  return found;
+}
+
+/**
+ * The command palette is solid (design R2-B.5 row G1, tech notes 32.1): no rule that names it sets
+ * a backdrop filter or declares a glass ground, and its base rule keeps its ground in `--_g`.
+ */
+function commandFindings(source: string): string[] {
+  const own = parseRules(source).filter((r) => parts(r.selector).includes(".ds-command"));
+  const found: string[] = [];
+  for (const r of own) {
+    if (decl(r.body, "backdrop-filter") !== undefined)
+      found.push(`.ds-command: sets backdrop-filter in ${r.selector}`);
+    if (decl(r.body, "--_glass") !== undefined)
+      found.push(`.ds-command: declares --_glass in ${r.selector}`);
+  }
+  const base = own.find((r) => r.selector === ".ds-command" && r.context.length === 0);
+  if (decl(base?.body ?? "", "--_g") !== "var(--cmp-command-bg)")
+    found.push(".ds-command: --_g is not var(--cmp-command-bg)");
+  return found;
+}
+
+describe("the glass readers (ORV-322 round 2, spec row 18, uil-glass-1)", () => {
+  it("reads the 15 glass tokens only in the five members, with both fallbacks, and the header frame's blur and saturate", () => {
+    expect(glassReaderFindings(css)).toEqual([]);
+  });
+
+  it("holds the member list as the five selectors of tech notes 32, and the header frame as the sixth", () => {
+    expect(GLASS_MEMBERS).toEqual([
+      ".ds-toolbar",
+      ".ds-board .react-flow__panel.ds-shelf",
+      ".ds-taskbar",
+      ".ds-board .react-flow__minimap.ds-minimap",
+      '.ds-node[data-kind="note"]',
+    ]);
+    expect(GLASS_HEADER).toBe(".ds-node__header");
+  });
+
+  it("tripwire: a menu reading the toolbar's share fails", () => {
+    const sample =
+      ".ds-menu { --_glass: color-mix(in srgb, var(--cmp-menu-bg) calc(var(--cmp-toolbar-opacity) * 100%), transparent); }";
+    expect(glassReaderFindings(`${sample}\n${css}`)).toEqual([
+      ".ds-menu: reads --cmp-toolbar-opacity",
+    ]);
+  });
+
+  it("tripwire: the palette cannot borrow a member's glass", () => {
+    const sample =
+      ".ds-command { backdrop-filter: blur(var(--cmp-toolbar-blur)) saturate(var(--cmp-toolbar-saturate)); }";
+    expect(glassReaderFindings(`${sample}\n${css}`)).toEqual([
+      ".ds-command: reads --cmp-toolbar-blur",
+      ".ds-command: reads --cmp-toolbar-saturate",
+    ]);
+  });
+
+  it("tripwire: a member whose no-blur block keeps the narrow condition fails", () => {
+    const without = css.replace(
+      /@supports not \(\(backdrop-filter: blur\(1px\)\) and \(background-clip: border-area\)\) \{(\s*\.ds-taskbar \{[^}]*\}\s*\})/,
+      "@supports not (backdrop-filter: blur(1px)) {$1",
+    );
+    expect(without).not.toBe(css);
+    expect(glassReaderFindings(without)).toEqual([".ds-taskbar: no @supports fallback"]);
+  });
+
+  it("tripwire: the header frame reads the blur and the saturate, and no share", () => {
+    const sample = ".ds-node__header { opacity: var(--cmp-node-note-opacity); }";
+    expect(glassReaderFindings(`${sample}\n${css}`)).toEqual([
+      ".ds-node__header: reads --cmp-node-note-opacity",
+    ]);
+  });
+
+  it("fails a recipe that reads a glass, backdrop or rim token directly", () => {
+    const sample =
+      ".ds-menu { opacity: var(--ds-elevation-glass-opacity); color: var(--ds-rim-float-start); }";
+    expect(glassReaderFindings(`${sample}\n${css}`)).toEqual([
+      ".ds-menu: reads --ds-elevation-glass-opacity directly",
+      ".ds-menu: reads --ds-rim-float-start directly",
+    ]);
+  });
+
+  it("G1: the palette is solid, a filter or a glass ground on it fails, and command.bg and menu.bg are one reference", () => {
+    expect(commandFindings(css)).toEqual([]);
+    // Two forms: a backdrop filter on the palette (alone or in a block), a glass ground declared.
+    expect(commandFindings(`${css}\n.ds-command { backdrop-filter: blur(4px); }`)).toEqual([
+      ".ds-command: sets backdrop-filter in .ds-command",
+    ]);
+    expect(
+      commandFindings(
+        `${css}\n@media (prefers-reduced-transparency: reduce) { .ds-command { --_glass: var(--cmp-command-bg); } }`,
+      ),
+    ).toEqual([".ds-command: declares --_glass in .ds-command"]);
+    expect(
+      commandFindings(css.replace("--_g: var(--cmp-command-bg);", "--_g: var(--_glass);")),
+    ).toEqual([".ds-command: --_g is not var(--cmp-command-bg)"]);
+    // The palette's disabled option is held by `menu | disabled option` while the two grounds are
+    // one reference (tech notes 32.1, row 9).
+    expect(tokens.get("component", "command.bg")?.raw).toBe(
+      tokens.get("component", "menu.bg")?.raw,
+    );
+  });
+});
+
+/**
+ * The rim rule test (spec row 14, `uil-rim-1`). One rule sets `background: var(--_rim)`; its
+ * selector list is the 21 selectors of tech notes 31.1, in that order, and it is the last rule but
+ * one of the file. The last rule is the border-area block: inside `@supports (background-clip:
+ * border-area)`, its selector list is `GLASS_MEMBERS` and its body is `--_rim-box: border-box
+ * border-area;` alone, and no other rule sets `--_rim-box`. Each host's base rule declares `--_g` and the four `--_rim-*` locals from its own
+ * `--cmp-<group>-rim-*` tokens and sets no `background`. A rule that names a host and sets
+ * `background` sets it to `var(--_rim)`, `var(--_g)` or `transparent`, or is one of the four
+ * disabled rules (a closed list). A Calendar in a Popover drops its border and keeps its ground.
+ */
+const RIM_HOSTS: readonly (readonly [string, string])[] = [
+  [".ds-card", "card"],
+  [".ds-table__frame", "table"],
+  [".ds-prompt", "prompt"],
+  [".ds-inspector", "inspector"],
+  [".ds-chat", "chat"],
+  [".ds-calendar", "calendar"],
+  [".ds-node", "node"],
+  [".ds-control", "input"],
+  [".ds-input-group", "input"],
+  [".ds-checkbox__box", "checkbox"],
+  [".ds-radio__control", "radio"],
+  [".ds-menu", "menu"],
+  [".ds-chat__picker", "menu"],
+  [".ds-popover", "popover"],
+  [".ds-dialog", "dialog"],
+  [".ds-side-sheet", "side-sheet"],
+  [".ds-command", "command"],
+  [".ds-toolbar", "toolbar"],
+  [".ds-board .react-flow__panel.ds-shelf", "shelf"],
+  [".ds-taskbar", "taskbar"],
+  [".ds-board .react-flow__minimap.ds-minimap", "minimap"],
+];
+const NOTE_HOST = '.ds-node[data-kind="note"]';
+/** The one context of the border-area block (tech notes 31.1). */
+const BORDER_AREA = "@supports (background-clip: border-area)";
+
+/** The host classes, for "a rule that names a host": the class of the last compound selector. */
+const HOST_CLASSES = [
+  ...RIM_HOSTS.flatMap(([selector]) => selector.match(/\.ds-[a-z-_]+/g)?.slice(-1) ?? []),
+];
+
+/** The four disabled rules of tech notes 31.3: their own `background` drops the rim by weight. */
+const DISABLED_RULES: readonly string[] = [
+  ".ds-checkbox__box[data-disabled]",
+  ".ds-radio-group .ds-radio__control[data-disabled]",
+  ".ds-control:disabled, .ds-control[data-disabled]",
+  ".ds-input-group[data-disabled]",
+];
+
+function rimFindings(source: string): string[] {
+  const all = parseRules(source);
+  const found: string[] = [];
+  const rim = all.filter((r) => /(?:^|[;\s])background\s*:\s*var\(--_rim\)\s*;/.test(r.body));
+  if (rim.length !== 1) found.push(`${rim.length} rules set background: var(--_rim), not one`);
+  const rule = rim[0];
+  const block = all.find((r) => r.context.length === 1 && r.context[0] === BORDER_AREA);
+  if (rule) {
+    if (JSON.stringify(parts(rule.selector)) !== JSON.stringify(RIM_HOSTS.map(([s]) => s)))
+      found.push("the rim rule's selector list is not the 21 hosts in order");
+    if (all.at(-2) !== rule || all.at(-1) !== block)
+      found.push("the rim rule and the border-area block are not the last two rules of the file");
+  }
+  if (!block) found.push("no border-area block");
+  else {
+    if (JSON.stringify(parts(block.selector)) !== JSON.stringify(GLASS_MEMBERS))
+      found.push("the border-area block is not the glass members in order");
+    if (block.body.replace(/\s+/g, " ") !== "--_rim-box: border-box border-area;")
+      found.push("the border-area block sets more than --_rim-box");
+  }
+  for (const r of all)
+    if (r !== rule && r !== block && decl(r.body, "--_rim-box") !== undefined)
+      found.push(`${r.selector}: sets --_rim-box outside the rim rule and the border-area block`);
+  const hosts: readonly (readonly [string, string])[] = [...RIM_HOSTS, [NOTE_HOST, "node.note"]];
+  for (const [selector, group] of hosts) {
+    const own = all.filter((r) => r.selector === selector && r.context.length === 0);
+    const base = own.find((r) => /--_g\s*:/.test(r.body));
+    if (!base) {
+      found.push(`${selector}: no base rule declares --_g`);
+      continue;
+    }
+    const prefix = group === "node.note" ? "node-note" : group;
+    for (const part of ["start", "start-opacity", "end", "end-opacity"]) {
+      if (decl(base.body, `--_rim-${part}`) !== `var(--cmp-${prefix}-rim-${part})`)
+        found.push(`${selector}: --_rim-${part} does not read --cmp-${prefix}-rim-${part}`);
+    }
+    for (const r of own)
+      if (/(?:^|[;\s])background\s*:/.test(r.body))
+        found.push(`${selector}: a base rule sets background`);
+  }
+  for (const r of all) {
+    if (r === rule || r === block) continue;
+    for (const sel of parts(r.selector)) {
+      const subject = sel.split(/\s*[>+~]\s*|\s+(?![^(]*\))/).at(-1) ?? "";
+      // A pseudo-element (the running ring's ::before) is drawn on the host, not the host's ground.
+      if (subject.includes("::")) continue;
+      if (
+        !HOST_CLASSES.some((c) => new RegExp(`${c.replace(/\./, "\\.")}(?![\\w-])`).test(subject))
+      )
+        continue;
+      const value = decl(r.body, "background");
+      if (value === undefined) continue;
+      if (["var(--_rim)", "var(--_g)", "transparent"].includes(value)) continue;
+      if (DISABLED_RULES.includes(r.selector)) continue;
+      found.push(`${sel}: a state that changes the ground sets --_g`);
+    }
+  }
+  const popover = all.find((r) => r.selector === ".ds-popover .ds-calendar");
+  if (!popover) found.push(".ds-popover .ds-calendar: no rule");
+  else {
+    if (decl(popover.body, "border-width") !== "0")
+      found.push(".ds-popover .ds-calendar: border-width is not 0");
+    if (decl(popover.body, "background") !== "var(--_g)")
+      found.push(".ds-popover .ds-calendar: background is not var(--_g)");
+  }
+  return found;
+}
+
+describe("the rim rule (ORV-322 round 2, spec row 14, uil-rim-1)", () => {
+  it("is written once, on the 21 hosts, last but one in the file, and every host keeps its ground in --_g", () => {
+    expect(RIM_HOSTS).toHaveLength(21);
+    expect(rimFindings(css)).toEqual([]);
+  });
+
+  it("draws the masked border: the ground on the padding box, the gradient on the border box", () => {
+    const rule = rules.find((r) => /background\s*:\s*var\(--_rim\)/.test(r.body));
+    expect(rule?.body.replace(/\s+/g, " ")).toBe(
+      "--_rim-box: border-box; --_rim: linear-gradient(var(--_g), var(--_g)) padding-box, linear-gradient( to bottom, color-mix(in srgb, var(--_rim-start) calc(var(--_rim-start-opacity) * 100%), var(--_g)), color-mix(in srgb, var(--_rim-end) calc(var(--_rim-end-opacity) * 100%), var(--_g)) ) var(--_rim-box); background: var(--_rim);",
+    );
+  });
+
+  it("tripwire: a state that sets background to change the ground fails", () => {
+    const sample = ".ds-card[data-selected] { background: var(--cmp-card-bg-selected); }";
+    const findings = rimFindings(`${sample}\n${css}`);
+    expect(findings).toEqual([
+      ".ds-card[data-selected]: a state that changes the ground sets --_g",
+    ]);
+  });
+
+  it("fails a second rule that sets the rim, and a rim rule and block that are not the last two", () => {
+    expect(rimFindings(`${css}\n.ds-sample { background: var(--_rim); }`).join("\n")).toContain(
+      "2 rules set background: var(--_rim), not one",
+    );
+    // Tripwire 5: the order the weights of tech notes 31.1 need.
+    expect(rimFindings(`${css}\n.ds-sample { color: inherit; }`)).toEqual([
+      "the rim rule and the border-area block are not the last two rules of the file",
+    ]);
+  });
+
+  it("tripwire: a host outside the glass list that sets --_rim-box fails, bare or in the @supports block", () => {
+    const finding = ".ds-menu: sets --_rim-box outside the rim rule and the border-area block";
+    expect(rimFindings(`${css}\n.ds-menu { --_rim-box: border-box border-area; }`)).toContain(
+      finding,
+    );
+    expect(
+      rimFindings(
+        `${css}\n@supports (background-clip: border-area) { .ds-menu { --_rim-box: border-box border-area; } }`,
+      ),
+    ).toContain(finding);
+  });
+
+  it("tripwire: the toolbar out of the border-area block puts its rim layer back under its padding box", () => {
+    const without = css.replace(
+      /(@supports \(background-clip: border-area\) \{\s*)\.ds-toolbar,\s*/,
+      "$1",
+    );
+    expect(without).not.toBe(css);
+    expect(rimFindings(without)).toEqual([
+      "the border-area block is not the glass members in order",
+    ]);
+  });
+
+  it("tripwire: a second declaration in the border-area block fails", () => {
+    const more = css.replace(/(--_rim-box: border-box border-area;)/, "$1\n    background: none;");
+    expect(more).not.toBe(css);
+    expect(rimFindings(more)).toEqual(["the border-area block sets more than --_rim-box"]);
+  });
+
+  it("fails a host that keeps a background in its base rule, or reads another group's tokens", () => {
+    const withBackground = css.replace(
+      /(\.ds-prompt \{[^}]*?)(--_g:)/,
+      "$1background: var(--cmp-prompt-bg);\n  $2",
+    );
+    expect(withBackground).not.toBe(css);
+    expect(rimFindings(withBackground)).toContain(".ds-prompt: a base rule sets background");
+    const wrong = css.replace(
+      "var(--cmp-prompt-rim-end-opacity)",
+      "var(--cmp-card-rim-end-opacity)",
+    );
+    expect(wrong).not.toBe(css);
+    expect(rimFindings(wrong)).toContain(
+      ".ds-prompt: --_rim-end-opacity does not read --cmp-prompt-rim-end-opacity",
+    );
+  });
+
+  it("fails a Calendar in a Popover that keeps its border", () => {
+    const kept = css.replace("border-width: 0;", "border-width: 1px;");
+    expect(kept).not.toBe(css);
+    expect(rimFindings(kept)).toContain(".ds-popover .ds-calendar: border-width is not 0");
+  });
+
+  it("gives the inspector, the calendar and the chat a 1 px border for the rim to draw in, and the chat no outline", () => {
+    const base = (selector: string) =>
+      rules.find((r) => r.selector === selector && r.context.length === 0)?.body ?? "";
+    for (const [selector, group] of [
+      [".ds-inspector", "inspector"],
+      [".ds-calendar", "calendar"],
+      [".ds-chat", "chat"],
+    ] as const)
+      expect(decl(base(selector), "border"), selector).toBe(`1px solid var(--cmp-${group}-border)`);
+    expect(base(".ds-chat")).not.toMatch(/outline/);
+  });
+
+  it("gives the running ring and the dashed frame their own ground, so no rim shows beside them", () => {
+    const body = (selector: string) => rules.find((r) => r.selector === selector)?.body ?? "";
+    expect(decl(body('.ds-node[data-status="running"]'), "background")).toBe("var(--_g)");
+    expect(decl(body('.ds-node[data-fill="empty"]'), "background")).toBe("var(--_g)");
+  });
+
+  it("moves a changed ground to --_g: selected card, checked box and radio, the glass members, the solid palette", () => {
+    const g = (selector: string) =>
+      rules.find((r) => r.selector === selector || parts(r.selector).includes(selector));
+    expect(decl(g(".ds-card[data-selected]")?.body ?? "", "--_g")).toBe(
+      "var(--cmp-card-bg-selected)",
+    );
+    expect(decl(g('.ds-checkbox__box[data-state="checked"]')?.body ?? "", "--_g")).toBe(
+      "var(--cmp-checkbox-bg-checked)",
+    );
+    expect(decl(g('.ds-radio__control[data-state="checked"]')?.body ?? "", "--_g")).toBe(
+      "var(--cmp-radio-bg-checked)",
+    );
+    for (const member of GLASS_MEMBERS)
+      expect(
+        decl(
+          rules.find((r) => r.selector === member && r.context.length === 0)?.body ?? "",
+          "--_g",
+        ),
+        member,
+      ).toBe("var(--_glass)");
+    expect(
+      decl(
+        rules.find((r) => r.selector === ".ds-command" && r.context.length === 0)?.body ?? "",
+        "--_g",
+      ),
+    ).toBe("var(--cmp-command-bg)");
+  });
+});
+
+/**
+ * Tech notes section 33, the sweep lines of round 2 (C7, C8, C11, C12 and the disabled slider).
+ */
+describe("the sweep lines of ORV-322 round 2 (tech notes 33)", () => {
+  const body = (selector: string) =>
+    rules
+      .filter((r) => r.selector === selector && r.context.length === 0)
+      .map((r) => r.body)
+      .join("\n");
+
+  it("C7: the toast action is a soft pill on a fill of the toast's own ink, no outline", () => {
+    const shared = body(".ds-toast__action, .ds-toast__close");
+    expect(decl(shared, "border")).toBe("1px solid transparent");
+    expect(decl(shared, "--_fill")).toBe(
+      "color-mix(in srgb, var(--cmp-toast-fg) calc(var(--cmp-toast-action-fill-opacity) * 100%), transparent)",
+    );
+    expect(decl(shared, "--_fill-hover")).toBe(
+      "color-mix(in srgb, var(--cmp-toast-fg) calc(var(--cmp-toast-action-fill-opacity-hover) * 100%), transparent)",
+    );
+    expect(decl(body(".ds-toast__action"), "background")).toBe("var(--_fill)");
+    expect(decl(body(".ds-toast__action:hover"), "background")).toBe("var(--_fill-hover)");
+    expect(decl(body(".ds-toast__close:hover"), "background")).toBe("var(--_fill-hover)");
+    expect(body(".ds-toast__close:hover")).not.toContain("border-color");
+  });
+
+  it("C8: the drop zone's edge is dashed, in every state", () => {
+    expect(decl(body(".ds-file-upload__zone"), "border")).toBe(
+      "1px dashed var(--cmp-file-upload-zone-border)",
+    );
+    expect(css).not.toContain("solid until the drop target lands");
+    for (const r of rules.filter((r) => r.selector.includes(".ds-file-upload__zone")))
+      expect(r.body, r.selector).not.toMatch(/border-style|border:\s*1px solid/);
+  });
+
+  it("C11: a marked nav item under the pointer takes the link hover ink, after the marked rule", () => {
+    const at = (selector: string) => rules.findIndex((r) => r.selector === selector);
+    expect(decl(body(".ds-nav-item[aria-current]:hover"), "color")).toBe(
+      "var(--cmp-nav-item-fg-active-hover)",
+    );
+    expect(at(".ds-nav-item[aria-current]:hover")).toBeGreaterThan(
+      at(".ds-nav-item[aria-current]"),
+    );
+  });
+
+  it("C12: the disabled tag's border reads the tag's own border token", () => {
+    expect(decl(body(".ds-tag[data-disabled]"), "border-color")).toBe("var(--cmp-tag-border)");
+  });
+
+  it("the disabled slider's edge is transparent: an edge in its own fill is a line to the edge test", () => {
+    const selector =
+      ".ds-slider[data-disabled] .ds-slider__range, .ds-slider[data-disabled] .ds-slider__thumb";
+    expect(decl(body(selector), "border-color")).toBe("transparent");
+  });
+
+  it("the calendar's comment says whose two borders --_cell subtracts", () => {
+    expect(css).toContain("the 2px is the calendar's own two borders");
   });
 });

@@ -3,10 +3,13 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
   expectDisabledQuieter,
+  expectEdgeColour,
   expectEdgeInk,
   expectFocusBorderForm,
   expectFrameCutsNoInk,
+  expectGround,
   expectLinesClear,
+  expectRimAtRest,
   inVitest,
   resolvedColor,
 } from "../../testing/visual-asserts";
@@ -264,7 +267,11 @@ export const Invalid: Story = {
     await expect(getComputedStyle(circle).borderColor).toBe(
       resolvedColor(circle, "--cmp-radio-border-error"),
     );
-    if (inVitest) await expectEdgeInk(circle, "left", 1);
+    // The error line is read by its colour: on a rimmed circle the rim's edge anti-aliasing leaves one
+    // faint pixel (about 12 percent of the line's colour) inside the line at 1x, which a count of
+    // inked pixels reads as a second line (`expectEdgeInk` read 2 px). The colour run is one 1 px line.
+    if (inVitest)
+      await expectEdgeColour(circle, "left", resolvedColor(circle, "--cmp-radio-border-error"), 1);
   },
 };
 
@@ -293,8 +300,10 @@ export const InvalidChecked: Story = {
     ).toBe(true);
     await expect(on.querySelector("svg")).not.toBeNull();
     if (inVitest) {
-      await expectEdgeInk(off, "left", 1, 2);
-      await expectEdgeInk(on, "left", 2, 2);
+      // By colour, as in Invalid: the rim's fringe pixel is not a second line.
+      const error = resolvedColor(on, "--cmp-radio-border-error");
+      await expectEdgeColour(off, "left", error, 1, "#ffffff", 2);
+      await expectEdgeColour(on, "left", error, 2, "#ffffff", 2);
     }
   },
 };
@@ -325,15 +334,13 @@ export const Checked: Story = {
     const on = canvas.getByRole("radio", { name: w.members });
     const off = canvas.getByRole("radio", { name: w.organization });
     await expect(on).toBeChecked();
-    await expect(getComputedStyle(on).backgroundColor).toBe(
-      resolvedColor(on, "--cmp-radio-bg-checked"),
-    );
+    expectGround(on, "--cmp-radio-bg-checked");
     await expect(getComputedStyle(on).borderColor).toBe(
       resolvedColor(on, "--cmp-radio-border-checked"),
     );
     await expect(on.querySelector("svg")).not.toBeNull();
     await expect(off.querySelector("svg")).toBeNull();
-    await expect(getComputedStyle(off).backgroundColor).toBe(resolvedColor(off, "--cmp-radio-bg"));
+    expectGround(off, "--cmp-radio-bg");
   },
 };
 
@@ -744,9 +751,14 @@ export const RecipesAndModes: Story = {
     await expect(cells).toHaveLength(6);
     for (const cell of cells) {
       const on = within(cell).getAllByRole("radio", { name: w.members })[0] as HTMLElement;
-      await expect(getComputedStyle(on).backgroundColor).toBe(
-        resolvedColor(on, "--cmp-radio-bg-checked"),
+      expectGround(on, "--cmp-radio-bg-checked");
+      // `uil-rim-1` (spec row 16, design R2-A.5): the unchecked radio at rest draws the `check` rim
+      // under a transparent border, in every set and both modes.
+      const unchecked = within(within(cell).getByRole("radiogroup", { name: "plain" })).getByRole(
+        "radio",
+        { name: w.organization },
       );
+      expectRimAtRest(unchecked, "--cmp-radio-border");
       // `uil-disabled-1` (ORV-322 design R1-A.4): a disabled radio, the checked one and the other,
       // keeps the unchecked rest fill and its dot reads in text.disabled at 3.0 or more.
       const rest = within(within(cell).getByRole("radiogroup", { name: "plain" })).getByRole(

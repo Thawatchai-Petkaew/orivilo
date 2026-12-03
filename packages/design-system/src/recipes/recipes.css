@@ -237,7 +237,11 @@
   padding-inline: var(--cmp-input-padding-x);
   border: 1px solid var(--cmp-input-border);
   border-radius: var(--cmp-input-radius);
-  background: var(--cmp-input-bg);
+  --_g: var(--cmp-input-bg);
+  --_rim-start: var(--cmp-input-rim-start);
+  --_rim-start-opacity: var(--cmp-input-rim-start-opacity);
+  --_rim-end: var(--cmp-input-rim-end);
+  --_rim-end-opacity: var(--cmp-input-rim-end-opacity);
   color: var(--cmp-input-fg);
   font-family: var(--cmp-input-type-md-font-family);
   font-size: var(--cmp-input-type-md-font-size);
@@ -371,7 +375,11 @@
   padding-inline: var(--cmp-input-padding-x);
   border: 1px solid var(--cmp-input-border);
   border-radius: var(--cmp-input-radius);
-  background: var(--cmp-input-bg);
+  --_g: var(--cmp-input-bg);
+  --_rim-start: var(--cmp-input-rim-start);
+  --_rim-start-opacity: var(--cmp-input-rim-start-opacity);
+  --_rim-end: var(--cmp-input-rim-end);
+  --_rim-end-opacity: var(--cmp-input-rim-end-opacity);
   color: var(--cmp-input-fg);
   font-family: var(--cmp-input-type-md-font-family);
   font-size: var(--cmp-input-type-md-font-size);
@@ -475,7 +483,11 @@
   padding: var(--cmp-menu-padding);
   border: 1px solid var(--cmp-menu-border);
   border-radius: var(--cmp-menu-radius);
-  background: var(--cmp-menu-bg);
+  --_g: var(--cmp-menu-bg);
+  --_rim-start: var(--cmp-menu-rim-start);
+  --_rim-start-opacity: var(--cmp-menu-rim-start-opacity);
+  --_rim-end: var(--cmp-menu-rim-end);
+  --_rim-end-opacity: var(--cmp-menu-rim-end-opacity);
   box-shadow: var(--cmp-menu-shadow);
   overflow: hidden;
   z-index: var(--cmp-menu-layer);
@@ -721,7 +733,11 @@
   margin-top: calc((1lh - var(--cmp-checkbox-size)) / 2);
   border: 1px solid var(--cmp-checkbox-border);
   border-radius: var(--cmp-checkbox-radius);
-  background: var(--cmp-checkbox-bg);
+  --_g: var(--cmp-checkbox-bg);
+  --_rim-start: var(--cmp-checkbox-rim-start);
+  --_rim-start-opacity: var(--cmp-checkbox-rim-start-opacity);
+  --_rim-end: var(--cmp-checkbox-rim-end);
+  --_rim-end-opacity: var(--cmp-checkbox-rim-end-opacity);
   color: var(--cmp-checkbox-fg-checked);
   cursor: pointer;
   transition:
@@ -733,7 +749,7 @@
 }
 .ds-checkbox__box[data-state="checked"],
 .ds-checkbox__box[data-state="indeterminate"] {
-  background: var(--cmp-checkbox-bg-checked);
+  --_g: var(--cmp-checkbox-bg-checked);
   border-color: var(--cmp-checkbox-bg-checked);
 }
 .ds-checkbox__box[aria-invalid="true"] {
@@ -846,7 +862,11 @@
   margin-block-start: calc((1lh - var(--_size)) / 2);
   border: 1px solid var(--cmp-radio-border);
   border-radius: var(--cmp-radio-radius);
-  background: var(--cmp-radio-bg);
+  --_g: var(--cmp-radio-bg);
+  --_rim-start: var(--cmp-radio-rim-start);
+  --_rim-start-opacity: var(--cmp-radio-rim-start-opacity);
+  --_rim-end: var(--cmp-radio-rim-end);
+  --_rim-end-opacity: var(--cmp-radio-rim-end-opacity);
   color: var(--cmp-radio-dot);
   cursor: pointer;
   transition:
@@ -861,7 +881,7 @@
   inset: calc((var(--_size) - var(--cmp-radio-target-min)) / 2 - 1px);
 }
 .ds-radio__control[data-state="checked"] {
-  background: var(--cmp-radio-bg-checked);
+  --_g: var(--cmp-radio-bg-checked);
   border-color: var(--cmp-radio-border-checked);
 }
 /* Row hover lights the edge from the row's content only (the group's align-items keeps a row as
@@ -1252,7 +1272,11 @@
   padding: var(--cmp-popover-padding);
   border: 1px solid var(--cmp-popover-border);
   border-radius: var(--cmp-popover-radius);
-  background: var(--cmp-popover-bg);
+  --_g: var(--cmp-popover-bg);
+  --_rim-start: var(--cmp-popover-rim-start);
+  --_rim-start-opacity: var(--cmp-popover-rim-start-opacity);
+  --_rim-end: var(--cmp-popover-rim-end);
+  --_rim-end-opacity: var(--cmp-popover-rim-end-opacity);
   color: var(--cmp-popover-fg);
   box-shadow: var(--cmp-popover-shadow);
   z-index: var(--cmp-popover-layer);
@@ -1418,7 +1442,11 @@
   padding: var(--cmp-dialog-padding);
   border: 1px solid var(--cmp-dialog-border);
   border-radius: var(--cmp-dialog-radius);
-  background: var(--cmp-dialog-bg);
+  --_g: var(--cmp-dialog-bg);
+  --_rim-start: var(--cmp-dialog-rim-start);
+  --_rim-start-opacity: var(--cmp-dialog-rim-start-opacity);
+  --_rim-end: var(--cmp-dialog-rim-end);
+  --_rim-end-opacity: var(--cmp-dialog-rim-end-opacity);
   color: var(--cmp-dialog-fg);
   box-shadow: var(--cmp-dialog-shadow);
   font-family: var(--cmp-dialog-body-type-font-family);
@@ -1651,7 +1679,11 @@
   padding: var(--cmp-card-padding);
   border: 1px solid var(--cmp-card-border);
   border-radius: var(--cmp-card-radius);
-  background: var(--cmp-card-bg);
+  --_g: var(--cmp-card-bg);
+  --_rim-start: var(--cmp-card-rim-start);
+  --_rim-start-opacity: var(--cmp-card-rim-start-opacity);
+  --_rim-end: var(--cmp-card-rim-end);
+  --_rim-end-opacity: var(--cmp-card-rim-end-opacity);
   color: var(--cmp-card-fg);
   box-shadow: var(--cmp-card-shadow);
   font: inherit;
@@ -1672,7 +1704,7 @@
 }
 /* Selected: ground and edge from the selection semantics, distinct from the focus ring. */
 .ds-card[data-selected] {
-  background: var(--cmp-card-bg-selected);
+  --_g: var(--cmp-card-bg-selected);
   border-color: var(--cmp-card-border-selected);
 }
 /* Focus (ORV-192 row 9): the border form. The card's own border turns focus.ring, selected or not, and
@@ -1721,7 +1753,11 @@
   min-width: 0;
   border: 1px solid var(--cmp-table-border);
   border-radius: var(--cmp-table-radius);
-  background: var(--cmp-table-bg);
+  --_g: var(--cmp-table-bg);
+  --_rim-start: var(--cmp-table-rim-start);
+  --_rim-start-opacity: var(--cmp-table-rim-start-opacity);
+  --_rim-end: var(--cmp-table-rim-end);
+  --_rim-end-opacity: var(--cmp-table-rim-end-opacity);
   color: var(--cmp-table-fg);
   overflow: hidden;
 }
@@ -2354,7 +2390,11 @@
   max-width: 100%;
   border: 1px solid var(--cmp-node-border);
   border-radius: var(--cmp-node-radius);
-  background: var(--cmp-node-bg);
+  --_g: var(--cmp-node-bg);
+  --_rim-start: var(--cmp-node-rim-start);
+  --_rim-start-opacity: var(--cmp-node-rim-start-opacity);
+  --_rim-end: var(--cmp-node-rim-end);
+  --_rim-end-opacity: var(--cmp-node-rim-end-opacity);
   color: var(--cmp-node-fg);
   box-shadow: var(--cmp-node-shadow);
   font-family: var(--cmp-node-body-type-font-family);
@@ -2385,8 +2425,12 @@
     transparent
   );
   border-color: var(--cmp-node-note-border);
-  background: var(--_glass);
-  backdrop-filter: blur(var(--cmp-node-note-blur));
+  --_g: var(--_glass);
+  --_rim-start: var(--cmp-node-note-rim-start);
+  --_rim-start-opacity: var(--cmp-node-note-rim-start-opacity);
+  --_rim-end: var(--cmp-node-note-rim-end);
+  --_rim-end-opacity: var(--cmp-node-note-rim-end-opacity);
+  backdrop-filter: blur(var(--cmp-node-note-blur)) saturate(var(--cmp-node-note-saturate));
 }
 @media (prefers-reduced-transparency: reduce) {
   .ds-node[data-kind="note"] {
@@ -2394,7 +2438,7 @@
     backdrop-filter: none;
   }
 }
-@supports not (backdrop-filter: blur(1px)) {
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
   .ds-node[data-kind="note"] {
     --_glass: var(--cmp-node-note-bg);
   }
@@ -2445,7 +2489,7 @@
   border-radius: var(--_frame-radius);
   background: var(--_glass);
   box-shadow: var(--_glass-edge);
-  backdrop-filter: blur(var(--cmp-node-note-blur)) saturate(1.4);
+  backdrop-filter: blur(var(--cmp-node-note-blur)) saturate(var(--cmp-node-note-saturate));
   color: var(--cmp-node-header-fg);
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -2527,6 +2571,7 @@
 }
 .ds-node[data-status="running"] {
   border-color: transparent;
+  background: var(--_g);
 }
 /* The mask's colours only carry alpha: the ring is the padding box minus the content box. */
 .ds-node[data-status="running"]::before {
@@ -2633,6 +2678,7 @@
 .ds-node[data-fill="empty"] {
   border-style: dashed;
   border-color: var(--cmp-node-border-empty);
+  background: var(--_g);
 }
 .ds-node__fill {
   display: inline-flex;
@@ -2876,7 +2922,6 @@
 :where(.ds-board[data-variant="present"]) .ds-node {
   --_ls: max(1, var(--_zi, 1));
   border: 1px solid var(--ds-border-subtle);
-  background: var(--cmp-node-bg);
   border-radius: var(--cmp-node-radius);
   padding: var(--cmp-node-padding);
   overflow: visible;
@@ -3499,18 +3544,27 @@
   align-items: center;
   gap: var(--cmp-toolbar-gap);
   padding: var(--cmp-toolbar-padding);
+  --_g: var(--_glass);
+  --_rim-start: var(--cmp-toolbar-rim-start);
+  --_rim-start-opacity: var(--cmp-toolbar-rim-start-opacity);
+  --_rim-end: var(--cmp-toolbar-rim-end);
+  --_rim-end-opacity: var(--cmp-toolbar-rim-end-opacity);
   border: 1px solid var(--cmp-toolbar-border);
   border-radius: var(--cmp-toolbar-radius);
-  background: var(--_glass);
   color: var(--cmp-toolbar-fg);
   box-shadow: var(--cmp-toolbar-shadow);
-  backdrop-filter: blur(var(--cmp-toolbar-blur));
+  backdrop-filter: blur(var(--cmp-toolbar-blur)) saturate(var(--cmp-toolbar-saturate));
   z-index: var(--cmp-toolbar-layer);
 }
 @media (prefers-reduced-transparency: reduce) {
   .ds-toolbar {
     --_glass: var(--cmp-toolbar-bg);
     backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
+  .ds-toolbar {
+    --_glass: var(--cmp-toolbar-bg);
   }
 }
 .ds-board .react-flow__node-toolbar.ds-node-toolbar {
@@ -3632,10 +3686,21 @@
 /* MiniMap (catalog MiniMap): React Flow draws it; every colour is set here from the minimap tokens. */
 
 .ds-board .react-flow__minimap.ds-minimap {
+  --_glass: color-mix(
+    in srgb,
+    var(--cmp-minimap-bg) calc(var(--cmp-minimap-opacity) * 100%),
+    transparent
+  );
+  --_g: var(--_glass);
+  --_rim-start: var(--cmp-minimap-rim-start);
+  --_rim-start-opacity: var(--cmp-minimap-rim-start-opacity);
+  --_rim-end: var(--cmp-minimap-rim-end);
+  --_rim-end-opacity: var(--cmp-minimap-rim-end-opacity);
   margin: var(--ds-space-inset-md);
   border: 1px solid var(--cmp-minimap-border);
   border-radius: var(--cmp-minimap-radius);
   overflow: hidden;
+  backdrop-filter: blur(var(--cmp-minimap-blur)) saturate(var(--cmp-minimap-saturate));
   --xy-minimap-background-color: var(--cmp-minimap-bg);
   --xy-minimap-mask-background-color: color-mix(
     in srgb,
@@ -3648,6 +3713,17 @@
   --xy-minimap-node-stroke-color: transparent;
   --xy-minimap-node-stroke-width: 0;
   --xy-minimap-node-background-color-selected: var(--cmp-minimap-node-selected);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds-board .react-flow__minimap.ds-minimap {
+    --_glass: var(--cmp-minimap-bg);
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
+  .ds-board .react-flow__minimap.ds-minimap {
+    --_glass: var(--cmp-minimap-bg);
+  }
 }
 .ds-board .react-flow__minimap.ds-minimap svg {
   display: block;
@@ -3662,14 +3738,9 @@
   fill: var(--cmp-minimap-group);
 }
 
-/* Command menu (catalog CommandMenu): the glass palette, a combobox over a grouped listbox. ---- */
+/* Command menu (catalog CommandMenu): a solid palette with the float rim (uil-glass-1, off the list), a combobox over a grouped listbox. ---- */
 
 .ds-command {
-  --_glass: color-mix(
-    in srgb,
-    var(--cmp-command-bg) calc(var(--cmp-command-opacity) * 100%),
-    transparent
-  );
   position: fixed;
   top: 15%;
   left: 50%;
@@ -3679,12 +3750,15 @@
   width: calc(100% - 2 * var(--ds-space-gutter));
   max-width: 40rem;
   max-height: 70%;
+  --_g: var(--cmp-command-bg);
+  --_rim-start: var(--cmp-command-rim-start);
+  --_rim-start-opacity: var(--cmp-command-rim-start-opacity);
+  --_rim-end: var(--cmp-command-rim-end);
+  --_rim-end-opacity: var(--cmp-command-rim-end-opacity);
   border: 1px solid var(--cmp-command-border);
   border-radius: var(--cmp-command-radius);
-  background: var(--_glass);
   color: var(--cmp-command-fg);
   box-shadow: var(--cmp-command-shadow);
-  backdrop-filter: blur(var(--cmp-command-blur));
   overflow: hidden;
   z-index: var(--cmp-command-layer);
   animation: ds-dialog-in var(--ds-motion-overlay-duration) var(--ds-motion-easing);
@@ -3695,12 +3769,6 @@
   outline: 1px solid transparent;
   outline-offset: 0;
   box-shadow: var(--cmp-command-shadow), var(--_focus-shadow-border);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .ds-command {
-    --_glass: var(--cmp-command-bg);
-    backdrop-filter: none;
-  }
 }
 .ds-command__field {
   display: flex;
@@ -4047,7 +4115,7 @@
 .ds-slider[data-disabled] .ds-slider__range,
 .ds-slider[data-disabled] .ds-slider__thumb {
   background: var(--cmp-slider-track);
-  border-color: var(--cmp-slider-track);
+  border-color: transparent;
   cursor: not-allowed;
   transform: none;
 }
@@ -4119,7 +4187,11 @@
   gap: var(--cmp-side-sheet-gap);
   width: min(var(--cmp-side-sheet-width-md), calc(100% - var(--ds-space-gutter)));
   padding: var(--cmp-side-sheet-padding);
-  background: var(--cmp-side-sheet-bg);
+  --_g: var(--cmp-side-sheet-bg);
+  --_rim-start: var(--cmp-side-sheet-rim-start);
+  --_rim-start-opacity: var(--cmp-side-sheet-rim-start-opacity);
+  --_rim-end: var(--cmp-side-sheet-rim-end);
+  --_rim-end-opacity: var(--cmp-side-sheet-rim-end-opacity);
   color: var(--cmp-side-sheet-fg);
   box-shadow: var(--cmp-side-sheet-shadow);
   font-family: var(--cmp-side-sheet-body-type-font-family);
@@ -4214,7 +4286,11 @@
   padding: var(--cmp-prompt-padding);
   border: 1px solid var(--cmp-prompt-border);
   border-radius: var(--cmp-prompt-radius);
-  background: var(--cmp-prompt-bg);
+  --_g: var(--cmp-prompt-bg);
+  --_rim-start: var(--cmp-prompt-rim-start);
+  --_rim-start-opacity: var(--cmp-prompt-rim-start-opacity);
+  --_rim-end: var(--cmp-prompt-rim-end);
+  --_rim-end-opacity: var(--cmp-prompt-rim-end-opacity);
   color: var(--cmp-prompt-fg);
 }
 .ds-prompt__form {
@@ -4296,12 +4372,16 @@
    * shift is left (ORV-190). */
   transform: translateX(-50%);
   padding: var(--cmp-shelf-padding);
+  --_g: var(--_glass);
+  --_rim-start: var(--cmp-shelf-rim-start);
+  --_rim-start-opacity: var(--cmp-shelf-rim-start-opacity);
+  --_rim-end: var(--cmp-shelf-rim-end);
+  --_rim-end-opacity: var(--cmp-shelf-rim-end-opacity);
   border: 1px solid var(--cmp-shelf-border);
   border-radius: var(--cmp-shelf-radius);
-  background: var(--_glass);
   color: var(--cmp-shelf-fg);
   box-shadow: var(--cmp-shelf-shadow);
-  backdrop-filter: blur(var(--cmp-shelf-blur));
+  backdrop-filter: blur(var(--cmp-shelf-blur)) saturate(var(--cmp-shelf-saturate));
   z-index: var(--cmp-shelf-layer);
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -4310,7 +4390,7 @@
     backdrop-filter: none;
   }
 }
-@supports not (backdrop-filter: blur(1px)) {
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
   .ds-board .react-flow__panel.ds-shelf {
     --_glass: var(--cmp-shelf-bg);
   }
@@ -4485,7 +4565,12 @@
   height: 100%;
   padding: var(--cmp-inspector-padding);
   overflow-y: auto;
-  background: var(--cmp-inspector-bg);
+  border: 1px solid var(--cmp-inspector-border);
+  --_g: var(--cmp-inspector-bg);
+  --_rim-start: var(--cmp-inspector-rim-start);
+  --_rim-start-opacity: var(--cmp-inspector-rim-start-opacity);
+  --_rim-end: var(--cmp-inspector-rim-end);
+  --_rim-end-opacity: var(--cmp-inspector-rim-end-opacity);
   color: var(--cmp-inspector-fg);
 }
 .ds-inspector__close {
@@ -4869,14 +4954,25 @@
 .ds-toast__description {
   color: var(--cmp-toast-description);
 }
-/* The action and the close control sit on the inverse ground, so they take the toast's own text. */
+/* The action and the close control sit on the inverse ground, so they take the toast's own text: the
+ * action is a soft pill on a fill of that ink, the close control takes the same fill under the pointer. */
 .ds-toast__action,
 .ds-toast__close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--cmp-button-height-sm);
-  border: 1px solid currentColor;
+  --_fill: color-mix(
+    in srgb,
+    var(--cmp-toast-fg) calc(var(--cmp-toast-action-fill-opacity) * 100%),
+    transparent
+  );
+  --_fill-hover: color-mix(
+    in srgb,
+    var(--cmp-toast-fg) calc(var(--cmp-toast-action-fill-opacity-hover) * 100%),
+    transparent
+  );
+  border: 1px solid transparent;
   border-radius: var(--ds-shape-control-radius);
   background: transparent;
   color: var(--cmp-toast-fg);
@@ -4887,6 +4983,10 @@
   padding-inline: var(--cmp-button-padding-x-sm);
   /* with the content gap of 4, an action keeps 8 px above it (ORV-192 row 17) */
   margin-block-start: var(--ds-space-inline-sm);
+  background: var(--_fill);
+}
+.ds-toast__action:hover {
+  background: var(--_fill-hover);
 }
 .ds-toast__close {
   flex: none;
@@ -4894,7 +4994,7 @@
   border-color: transparent;
 }
 .ds-toast__close:hover {
-  border-color: currentColor;
+  background: var(--_fill-hover);
 }
 /* The action and close sit on the inverse ground, where the brand is not readable, so their line
    and halo take the toast's text. The root's line and halo sit outside the toast, on the page, so
@@ -5165,7 +5265,7 @@
   gap: var(--cmp-file-upload-gap);
   min-inline-size: 0;
 }
-/* The zone's edge is solid until the drop target lands (second PR of ORV-227). */
+/* The zone's edge is a dashed light hairline, so it reads as a drop target (ORV-322 C8). */
 .ds-file-upload__zone {
   position: relative;
   display: flex;
@@ -5173,7 +5273,7 @@
   align-items: center;
   gap: var(--cmp-file-upload-gap);
   padding: var(--cmp-file-upload-padding);
-  border: 1px solid var(--cmp-file-upload-zone-border);
+  border: 1px dashed var(--cmp-file-upload-zone-border);
   border-radius: var(--cmp-file-upload-radius);
 }
 .ds-file-upload__zone[data-full] {
@@ -5402,7 +5502,7 @@ button.ds-tag__main {
   box-shadow: var(--_focus-shadow-inset);
 }
 .ds-tag[data-disabled] {
-  border-color: var(--cmp-tag-bg-disabled);
+  border-color: var(--cmp-tag-border);
   background: var(--cmp-tag-bg-disabled);
   color: var(--cmp-tag-fg-disabled);
 }
@@ -5419,6 +5519,16 @@ button.ds-tag__main {
  * pairs on it (pairs.ts). ---------------------------------------------------------------------- */
 
 .ds-taskbar {
+  --_glass: color-mix(
+    in srgb,
+    var(--cmp-taskbar-bg) calc(var(--cmp-taskbar-opacity) * 100%),
+    transparent
+  );
+  --_g: var(--_glass);
+  --_rim-start: var(--cmp-taskbar-rim-start);
+  --_rim-start-opacity: var(--cmp-taskbar-rim-start-opacity);
+  --_rim-end: var(--cmp-taskbar-rim-end);
+  --_rim-end-opacity: var(--cmp-taskbar-rim-end-opacity);
   display: flex;
   flex-direction: column-reverse;
   container-type: inline-size;
@@ -5426,8 +5536,19 @@ button.ds-tag__main {
   overflow: hidden;
   border: 1px solid var(--cmp-taskbar-border);
   border-radius: var(--cmp-taskbar-radius);
-  background: var(--cmp-taskbar-bg);
   color: var(--cmp-taskbar-fg);
+  backdrop-filter: blur(var(--cmp-taskbar-blur)) saturate(var(--cmp-taskbar-saturate));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds-taskbar {
+    --_glass: var(--cmp-taskbar-bg);
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
+  .ds-taskbar {
+    --_glass: var(--cmp-taskbar-bg);
+  }
 }
 .ds-taskbar__header {
   display: flex;
@@ -5762,11 +5883,15 @@ button.ds-tag__main {
   min-block-size: 0;
   border-radius: var(--cmp-chat-radius);
   box-shadow: var(--cmp-chat-shadow);
-  /* The dark edge is an inset outline so no content moves; clip keeps the scroll area inside the corners. */
-  outline: 1px solid var(--cmp-chat-border);
-  outline-offset: -1px;
+  /* The edge is a 1 px border, transparent under the rim except where a profile draws its card line;
+     clip keeps the scroll area inside the corners. */
+  border: 1px solid var(--cmp-chat-border);
   overflow: clip;
-  background: var(--cmp-chat-bg);
+  --_g: var(--cmp-chat-bg);
+  --_rim-start: var(--cmp-chat-rim-start);
+  --_rim-start-opacity: var(--cmp-chat-rim-start-opacity);
+  --_rim-end: var(--cmp-chat-rim-end);
+  --_rim-end-opacity: var(--cmp-chat-rim-end-opacity);
   color: var(--cmp-chat-fg);
 }
 .ds-chat__header {
@@ -6142,7 +6267,11 @@ button.ds-tag__main {
   padding: var(--cmp-menu-padding);
   border: 1px solid var(--cmp-menu-border);
   border-radius: var(--cmp-menu-radius);
-  background: var(--cmp-menu-bg);
+  --_g: var(--cmp-menu-bg);
+  --_rim-start: var(--cmp-menu-rim-start);
+  --_rim-start-opacity: var(--cmp-menu-rim-start-opacity);
+  --_rim-end: var(--cmp-menu-rim-end);
+  --_rim-end-opacity: var(--cmp-menu-rim-end-opacity);
   box-shadow: var(--cmp-menu-shadow);
   z-index: var(--cmp-menu-layer);
 }
@@ -6350,7 +6479,8 @@ button.ds-tag__main {
  * disabled is struck through, focus is the border form. No opacity and no animation. The recipe
  * sets no overflow on the calendar, the grid or the heading, so a Thai mark or a focus halo is
  * never cut. `--_cell` is the cell size from a 360 px viewport up and shrinks under it so the
- * seven columns still fit (the 2px is a popover's two borders).
+ * seven columns still fit (the 2px is the calendar's own two borders, or a popover's two when it sits in
+ * one and drops its own).
  */
 .ds-calendar {
   --_cell: min(
@@ -6362,8 +6492,19 @@ button.ds-tag__main {
   max-inline-size: 100%;
   padding: var(--cmp-calendar-padding);
   border-radius: var(--cmp-calendar-radius);
-  background: var(--cmp-calendar-bg);
+  border: 1px solid var(--cmp-calendar-border);
+  --_g: var(--cmp-calendar-bg);
+  --_rim-start: var(--cmp-calendar-rim-start);
+  --_rim-start-opacity: var(--cmp-calendar-rim-start-opacity);
+  --_rim-end: var(--cmp-calendar-rim-end);
+  --_rim-end-opacity: var(--cmp-calendar-rim-end-opacity);
   color: var(--cmp-calendar-fg);
+}
+/* A Calendar in a Popover takes no rim of its own: the popover's rim is its edge. It drops its border
+ * and keeps its ground, so one background layer draws and --_cell's 2px stays the popover's two. */
+.ds-popover .ds-calendar {
+  border-width: 0;
+  background: var(--_g);
 }
 .ds-calendar__months {
   display: flex;
@@ -6786,6 +6927,10 @@ button.ds-tag__main {
   background: var(--cmp-nav-item-bg-active);
   color: var(--cmp-nav-item-fg-active);
 }
+/* A marked row under the pointer keeps its active ground and takes the link hover ink (ORV-322 C11). */
+.ds-nav-item[aria-current]:hover {
+  color: var(--cmp-nav-item-fg-active-hover);
+}
 /* Inside the row, like the Tabs trigger: a scroll box such as the drawer body cannot clip it. */
 .ds-nav-item:focus-visible {
   outline: 1px solid var(--ds-focus-ring);
@@ -6969,4 +7114,58 @@ button.ds-tag__main {
   font-size: var(--ds-type-body-sm-font-size);
   line-height: var(--ds-type-body-sm-line-height);
   font-weight: var(--ds-type-body-sm-font-weight);
+}
+
+/* The rim (ORV-322 round 2, uil-rim-1, design R2-A.2 and R2-A.2a): one 1 px edge of light drawn
+ * in the border area, under the host's own border, which is transparent at rest. Each host sets
+ * its ground in --_g and its four rim tokens in --_rim-*. The rim layer's box is --_rim-box:
+ * border-box here, so on an opaque ground the layer also lies under the padding box, unseen; the
+ * block after this rule clips it to the border area on the glass hosts, so nothing of it paints
+ * under a translucent ground. A state that changes the ground sets --_g; a state that drops the
+ * rim (disabled, read-only, a dashed frame, the running ring, a Calendar in a Popover) sets
+ * background, which wins by weight. Written once, last but for that block, so it replaces every
+ * host's base ground. */
+.ds-card,
+.ds-table__frame,
+.ds-prompt,
+.ds-inspector,
+.ds-chat,
+.ds-calendar,
+.ds-node,
+.ds-control,
+.ds-input-group,
+.ds-checkbox__box,
+.ds-radio__control,
+.ds-menu,
+.ds-chat__picker,
+.ds-popover,
+.ds-dialog,
+.ds-side-sheet,
+.ds-command,
+.ds-toolbar,
+.ds-board .react-flow__panel.ds-shelf,
+.ds-taskbar,
+.ds-board .react-flow__minimap.ds-minimap {
+  --_rim-box: border-box;
+  --_rim:
+    linear-gradient(var(--_g), var(--_g)) padding-box,
+    linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--_rim-start) calc(var(--_rim-start-opacity) * 100%), var(--_g)),
+        color-mix(in srgb, var(--_rim-end) calc(var(--_rim-end-opacity) * 100%), var(--_g))
+      )
+      var(--_rim-box);
+  background: var(--_rim);
+}
+/* The glass hosts (uil-glass-1, design R2-A.2a): the rim layer keeps its border-box origin and is
+ * clipped to the border area, so the padding box shows the ground at its share. Where a browser
+ * cannot clip to the border area, each host's own fallback block makes its ground solid. */
+@supports (background-clip: border-area) {
+  .ds-toolbar,
+  .ds-board .react-flow__panel.ds-shelf,
+  .ds-taskbar,
+  .ds-board .react-flow__minimap.ds-minimap,
+  .ds-node[data-kind="note"] {
+    --_rim-box: border-box border-area;
+  }
 }
