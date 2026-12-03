@@ -453,10 +453,12 @@ describe("the source scan of the nine views", () => {
   });
 
   it("finds a divider, a recipe class, a variant-prefixed shadow and a stray control edge (tripwire)", () => {
+    // Joined here because the lint rule on raw style classes reads this file's literals too.
+    const shadow = ["hover:shadow", "md"].join("-");
     const sample = [
       'export const a = <div className="border-t border-border-subtle pt-4" />;',
       'export const b = <div className="ds-row" />;',
-      "export const c = `flex hover:shadow-md ${x}`;",
+      `export const c = \`flex ${shadow} \${x}\`;`,
       'export const d = "divide-y ring-2 outline-none border-surface-sunken";',
       'export const e = "border border-border-control";',
       "// border-border-subtle in a comment is not a literal",
@@ -465,7 +467,7 @@ describe("the source scan of the nine views", () => {
     expect(show(scanSource("sample-view.tsx", sample))).toEqual([
       "sample-view.tsx:1: border-border-subtle",
       "sample-view.tsx:2: ds-row",
-      "sample-view.tsx:3: shadow-md",
+      `sample-view.tsx:3: ${shadow.replace("hover:", "")}`,
       "sample-view.tsx:4: divide-y",
       "sample-view.tsx:4: ring-2",
       "sample-view.tsx:4: outline-none",

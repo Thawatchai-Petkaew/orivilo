@@ -15,9 +15,13 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Button,
+  Card,
   EvidenceList,
   EvidenceSpan,
   Field,
+  Panel,
+  Row,
+  RowList,
   SectionHeader,
   Textarea,
 } from "../components/index";
@@ -36,6 +40,7 @@ import {
   questionText,
   readingQuotes,
 } from "./business-text";
+import { FIELD_GRID, FIELD_WIDE } from "./foundation-parts";
 
 /**
  * One business node as a reading surface (ORV-281 design section 5, row D1): its state as a line
@@ -211,7 +216,6 @@ function PositioningSection({
 }) {
   const m = useMessages();
   const ids = useId();
-  const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [pressed, setPressed] = useState<Pressed | null>(null);
   const [shown, setShown] = useState<"required" | "too-long" | null>(null);
@@ -246,7 +250,8 @@ function PositioningSection({
 
   useEffect(() => {
     if (focus === null) return;
-    const section = root.current;
+    // The section's controls sit in the fields grid, beside its statement.
+    const section = heading.current?.closest<HTMLElement>("[data-fields]");
     if (focus.target === "heading") {
       heading.current?.focus();
     } else if (focus.target === "field") {
@@ -398,128 +403,141 @@ function PositioningSection({
     </div>
   );
 
+  // An agreed statement is the view's one plane; a stale one, or none, is a field like the others.
+  const agreed = statement !== null && statement.label !== "business.positioning.stale";
+  const note = agreed ? "text-body-sm" : FIELD_NOTE;
+  const statementLines = (
+    <>
+      <h3 ref={heading} tabIndex={-1} className={agreed ? "text-label-md" : FIELD_NOTE}>
+        {m.business.field.statement}
+      </h3>
+      {statement?.label === "business.positioning.stale" ? (
+        <p className="text-body-sm">{m.business.positioning.stale}</p>
+      ) : null}
+      {statement === null ? null : (
+        <p className={agreed ? "whitespace-pre-wrap text-heading-md" : "whitespace-pre-wrap"}>
+          <bdi>{statement.text}</bdi>
+        </p>
+      )}
+      {by === null ? null : <p className={note}>{by}</p>}
+      {gate.needsValue ? <p className={note}>{m.business.positioning.needsValue}</p> : null}
+    </>
+  );
+
   return (
-    <div ref={root} className="flex min-w-0 flex-col gap-3" data-field="positioning.statement">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h3 ref={heading} tabIndex={-1} className="self-start text-label-md">
-          {m.business.field.statement}
-        </h3>
-        {statement?.label === "business.positioning.stale" ? (
-          <p className="text-body-sm">{m.business.positioning.stale}</p>
-        ) : null}
-        {statement === null ? null : (
-          <p className="whitespace-pre-wrap">
-            <bdi>{statement.text}</bdi>
-          </p>
-        )}
-        {by === null ? null : <p className={FIELD_NOTE}>{by}</p>}
-        {gate.needsValue ? <p className={FIELD_NOTE}>{m.business.positioning.needsValue}</p> : null}
-      </div>
+    <>
+      {agreed ? (
+        <Card variant="emphasis" className={FIELD_WIDE} data-field="positioning.statement">
+          {statementLines}
+        </Card>
+      ) : (
+        <Panel className={FIELD_WIDE} data-field="positioning.statement">
+          {statementLines}
+        </Panel>
+      )}
       {options === null ? null : (
-        <div
+        <Panel
           role="group"
           aria-labelledby={`${ids}-intro`}
-          className="flex min-w-0 flex-col gap-4 rounded-container bg-surface-sunken p-4"
+          className={FIELD_WIDE}
           data-drafted-options=""
         >
           <p id={`${ids}-intro`} className={FIELD_NOTE}>
             {m.strategy.draftedOptions}
           </p>
-          <ul className="flex flex-col gap-4">
-            {items.map((item, at) => {
+          <RowList as="ul">
+            {items.map((item) => {
               const name = fill(m.business.positioning.option, { n: String(item.n) });
               const open = editing === item.n;
               return (
-                <li
+                <Row
                   key={item.n}
-                  className={
-                    at === 0
-                      ? "flex min-w-0 flex-col gap-1"
-                      : "flex min-w-0 flex-col gap-1 border-t border-border-subtle pt-4"
-                  }
                   data-option={item.n}
-                >
-                  {open && editor !== null ? (
-                    <Field label={name} error={fieldError}>
-                      <Textarea
-                        size="md"
-                        rows={3}
-                        maxRows={8}
-                        value={editor.text}
-                        onChange={(event) => {
-                          setShown(null);
-                          controls?.onEditor({ option: item.n, text: event.target.value });
-                        }}
-                      />
-                    </Field>
-                  ) : (
-                    <>
-                      <h4 id={`${ids}-name-${item.n}`} className="text-label-md">
-                        {name}
-                      </h4>
-                      <p className="whitespace-pre-wrap" data-option-statement="">
-                        <bdi>{item.statement}</bdi>
-                      </p>
-                    </>
-                  )}
-                  <p className={FIELD_NOTE}>
-                    {fill(m.business.positioning.draftedBy, { model: options.modelId })}
-                  </p>
-                  <div className="mt-2 flex min-w-0 flex-col gap-1">
-                    <p className={FIELD_NOTE}>{m.business.positioning.restsOn}</p>
-                    <ul className="flex flex-col gap-2">
-                      {item.quotes.map((quote, q) => (
-                        <li key={q} className="flex min-w-0 flex-col">
-                          <p className="whitespace-pre-wrap text-body-sm" data-quote="">
-                            <q>
-                              <bdi>{quote.text}</bdi>
-                            </q>
+                  title={
+                    <div className="flex min-w-0 flex-col gap-1">
+                      {open && editor !== null ? (
+                        <Field label={name} error={fieldError}>
+                          <Textarea
+                            size="md"
+                            rows={3}
+                            maxRows={8}
+                            value={editor.text}
+                            onChange={(event) => {
+                              setShown(null);
+                              controls?.onEditor({ option: item.n, text: event.target.value });
+                            }}
+                          />
+                        </Field>
+                      ) : (
+                        <>
+                          <h4 id={`${ids}-name-${item.n}`} className="text-label-md">
+                            {name}
+                          </h4>
+                          <p className="whitespace-pre-wrap" data-option-statement="">
+                            <bdi>{item.statement}</bdi>
                           </p>
-                          <p className={FIELD_NOTE}>{labelOfKey(m, quote.labelKey)}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  {open ? (
-                    <div className="mt-3">{agreeAndCancel}</div>
-                  ) : controls !== undefined && editing === null && offers("pick") ? (
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <Button
-                        id={`${ids}-pick-${item.n}`}
-                        variant="secondary"
-                        data-choice="pick"
-                        data-option={item.n}
-                        aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
-                        aria-disabled={inert}
-                        loading={busy && pressed === `pick:${item.n}`}
-                        loadingLabel={m.business.positioning.saving}
-                        onClick={() => pick(item.n)}
-                      >
-                        {m.business.positioning.pick}
-                      </Button>
-                      {offers("edit") ? (
-                        <Button
-                          id={`${ids}-edit-${item.n}`}
-                          variant="ghost"
-                          data-choice="edit"
-                          data-option={item.n}
-                          aria-labelledby={`${ids}-edit-${item.n} ${ids}-name-${item.n}`}
-                          aria-disabled={inert}
-                          onClick={() => openEditor(item.n)}
-                        >
-                          {m.business.positioning.edit}
-                        </Button>
+                        </>
+                      )}
+                      <p className={FIELD_NOTE}>
+                        {fill(m.business.positioning.draftedBy, { model: options.modelId })}
+                      </p>
+                      <div className="mt-2 flex min-w-0 flex-col gap-1">
+                        <p className={FIELD_NOTE}>{m.business.positioning.restsOn}</p>
+                        <ul className="flex flex-col gap-2">
+                          {item.quotes.map((quote, q) => (
+                            <li key={q} className="flex min-w-0 flex-col">
+                              <p className="whitespace-pre-wrap text-body-sm" data-quote="">
+                                <q>
+                                  <bdi>{quote.text}</bdi>
+                                </q>
+                              </p>
+                              <p className={FIELD_NOTE}>{labelOfKey(m, quote.labelKey)}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      {open ? (
+                        <div className="mt-3">{agreeAndCancel}</div>
+                      ) : controls !== undefined && editing === null && offers("pick") ? (
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <Button
+                            id={`${ids}-pick-${item.n}`}
+                            variant="secondary"
+                            data-choice="pick"
+                            data-option={item.n}
+                            aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
+                            aria-disabled={inert}
+                            loading={busy && pressed === `pick:${item.n}`}
+                            loadingLabel={m.business.positioning.saving}
+                            onClick={() => pick(item.n)}
+                          >
+                            {m.business.positioning.pick}
+                          </Button>
+                          {offers("edit") ? (
+                            <Button
+                              id={`${ids}-edit-${item.n}`}
+                              variant="ghost"
+                              data-choice="edit"
+                              data-option={item.n}
+                              aria-labelledby={`${ids}-edit-${item.n} ${ids}-name-${item.n}`}
+                              aria-disabled={inert}
+                              onClick={() => openEditor(item.n)}
+                            >
+                              {m.business.positioning.edit}
+                            </Button>
+                          ) : null}
+                        </div>
                       ) : null}
                     </div>
-                  ) : null}
-                </li>
+                  }
+                />
               );
             })}
-          </ul>
-        </div>
+          </RowList>
+        </Panel>
       )}
       {controls === undefined || passed ? null : (
-        <div className="flex min-w-0 flex-col">
+        <div className={`${FIELD_WIDE} flex min-w-0 flex-col`}>
           {editing !== null ? null : editor === null ? (
             offers("draft") ? (
               <div className="flex flex-col gap-2">
@@ -579,7 +597,7 @@ function PositioningSection({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -632,12 +650,16 @@ export function BusinessNodeView({
               </p>
             ) : null}
           </div>
-          <div className="flex flex-col gap-6">
+          <div className={FIELD_GRID} data-fields>
             {node.fields.map((f) => {
               const notes = node.notes.filter((note) => NOTE_AT[note] === f.field);
               return (
-                <div key={f.field} className="flex min-w-0 flex-col gap-1" data-field={f.field}>
-                  <h3 className="text-label-md">{fieldLabel(m, f.field)}</h3>
+                <Panel
+                  key={f.field}
+                  className={f.readings.length === 0 ? undefined : FIELD_WIDE}
+                  data-field={f.field}
+                >
+                  <h3 className={FIELD_NOTE}>{fieldLabel(m, f.field)}</h3>
                   {f.answer === null ? (
                     f.readings.length === 0 ? (
                       <p className={FIELD_NOTE}>{emptyOf(f.field)}</p>
@@ -656,12 +678,8 @@ export function BusinessNodeView({
                       {noteText(m, note)}
                     </p>
                   ))}
-                  {f.readings.length === 0 ? null : (
-                    <div className={f.answer === null && notes.length === 0 ? undefined : "mt-2"}>
-                      <Readings readings={f.readings} />
-                    </div>
-                  )}
-                </div>
+                  {f.readings.length === 0 ? null : <Readings readings={f.readings} />}
+                </Panel>
               );
             })}
             {node.id === "positioning" &&

@@ -19,6 +19,9 @@ import {
   CollapsibleTrigger,
   Field,
   Input,
+  Panel,
+  Row,
+  RowList,
 } from "../components/index";
 import { PlusIcon, TrashIcon } from "../components/icons";
 import { formatNumber } from "../i18n/format";
@@ -48,7 +51,7 @@ import {
   traceRuns,
 } from "./business-text";
 import { ByRuleLabel, DecisionLine } from "./expression-parts";
-import { FailureRegion, NO_PROJECT } from "./foundation-parts";
+import { FailureRegion, FIELD_GRID, FIELD_WIDE, NO_PROJECT } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -444,7 +447,7 @@ export function ColorView({
   const colour = m.business.color;
   const empty = <p className={FIELD_NOTE}>{m.business.state.empty}</p>;
   const heading = (field: "signature" | "neutral" | "canvas" | "lineup" | "crowded") => (
-    <h3 className="self-start text-label-md">{foundationFieldLabel(m, field)}</h3>
+    <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, field)}</h3>
   );
   // A reason quotes the scale points, so a decision with no points is not shown (never a guess).
   const signature = points === null ? null : (decisions?.signature ?? null);
@@ -546,9 +549,9 @@ export function ColorView({
           {changeControl}
         </div>
       )}
-      <div ref={fields} className="flex flex-col gap-6" data-fields>
+      <div ref={fields} className={FIELD_GRID} data-fields>
         {gated ? (
-          <div data-gate>
+          <div className={FIELD_WIDE} data-gate>
             <Notice variant="danger" text={colour.checks.gate} live="off" />
           </div>
         ) : null}
@@ -557,6 +560,7 @@ export function ColorView({
         ) : null}
         {signature !== null ? (
           <DecisionLine
+            className={FIELD_WIDE}
             field="signature"
             value={familyWord(m, signature.value)}
             reasons={[colorReason(m, node, signature.because)]}
@@ -575,7 +579,7 @@ export function ColorView({
             <Cautions flags={node.signatureCulture} />
           </DecisionLine>
         ) : (
-          <div className="flex min-w-0 flex-col gap-1" data-field="signature">
+          <Panel className={FIELD_WIDE} data-field="signature">
             {heading("signature")}
             {openLine === null ? empty : <p className={FIELD_NOTE}>{openLine}</p>}
             {bothCrowded && node.own === null ? (
@@ -595,7 +599,7 @@ export function ColorView({
               </p>
             ) : null}
             {ownPart}
-          </div>
+          </Panel>
         )}
         {neutral !== null ? (
           <DecisionLine
@@ -606,10 +610,10 @@ export function ColorView({
             sample={strips("neutral")}
           />
         ) : (
-          <div className="flex min-w-0 flex-col gap-1" data-field="neutral">
+          <Panel data-field="neutral">
             {heading("neutral")}
             {empty}
-          </div>
+          </Panel>
         )}
         {canvas !== null ? (
           <DecisionLine
@@ -620,15 +624,15 @@ export function ColorView({
             sample={strips("canvas")}
           />
         ) : (
-          <div className="flex min-w-0 flex-col gap-1" data-field="canvas">
+          <Panel data-field="canvas">
             {heading("canvas")}
             {empty}
-          </div>
+          </Panel>
         )}
         {hasRoles ? <RolesPanel roles={roles} /> : null}
         {signature === null && neutral === null && canvas === null ? null : (
           // `business.color.familyOnly` is the guidebook's line; with values on the board it is not shown.
-          <div className="flex flex-col gap-1" data-labels>
+          <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
             <ByRuleLabel />
             {hasRoles ? (
               <p className={`${FIELD_NOTE} text-pretty`}>
@@ -638,34 +642,28 @@ export function ColorView({
             <p className={FIELD_NOTE}>{colour.hypothesis}</p>
           </div>
         )}
-        <div className="flex min-w-0 flex-col gap-1" data-field="lineup">
+        <Panel className={FIELD_WIDE} data-field="lineup">
           {heading("lineup")}
           {node.lineup === null ? (
             empty
           ) : (
             <>
-              <dl
-                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1"
-                data-lineup
-              >
+              <RowList as="dl" density="compact" data-lineup>
                 {node.lineup.map((entry, index) => (
                   // A name is unique in a lineup, but the index is the stored order the list shows.
-                  <div key={index} className="contents">
-                    <dt className="min-w-0 whitespace-pre-wrap">
-                      <bdi>{entry.name}</bdi>
-                    </dt>
-                    <dd className={FIELD_NOTE}>
-                      <bdi>{entry.hex}</bdi>
-                    </dd>
-                  </div>
+                  <Row
+                    key={index}
+                    title={<bdi className="whitespace-pre-wrap">{entry.name}</bdi>}
+                    meta={<bdi>{entry.hex}</bdi>}
+                  />
                 ))}
-              </dl>
+              </RowList>
               <p className={FIELD_NOTE}>{m.business.color.givenByYou}</p>
               {askedChange && node.lineupThin === null ? (
                 // Design D2 (b): at the end of the list it changes.
                 <div
                   ref={changeBox}
-                  className="flex flex-wrap items-center gap-2 pt-2"
+                  className="flex flex-wrap items-center gap-2"
                   data-change="lineup"
                 >
                   {changeControl}
@@ -673,13 +671,13 @@ export function ColorView({
               ) : null}
             </>
           )}
-        </div>
+        </Panel>
         {node.crowded === null ? null : (
-          <div className="flex min-w-0 flex-col gap-1" data-field="crowded">
+          <Panel data-field="crowded">
             {heading("crowded")}
             <p>{crowdedLine(m, locale, node.crowded)}</p>
             <p className={FIELD_NOTE}>{m.business.color.crowdRule}</p>
-          </div>
+          </Panel>
         )}
       </div>
       {asked ? (
@@ -717,9 +715,6 @@ function Phrases({ text }: { text: string }) {
     </>
   );
 }
-
-/** The frame of the two disclosures: the 4 px padding keeps the trigger's focus halo inside it. */
-const PANEL = "flex min-w-0 flex-col rounded-container border border-border-subtle p-1";
 
 /**
  * One swatch (design A6, A17, B2): the value as an inline `backgroundColor` when it is a hex of the
@@ -877,7 +872,7 @@ function ChecksPanel({ checks }: { checks: ColorNode["checks"] }) {
   const c = m.business.color.checks;
   const attention = checks.some((check) => check.result !== "pass");
   return (
-    <div data-checks className={PANEL}>
+    <Panel className={FIELD_WIDE} data-checks>
       {/* Keyed by the need, so a state that changes (a lineup saved) starts from its own first look. */}
       <Collapsible key={String(attention)} defaultOpen={attention}>
         <CollapsibleTrigger className="text-balance">{c.title}</CollapsibleTrigger>
@@ -889,35 +884,29 @@ function ChecksPanel({ checks }: { checks: ColorNode["checks"] }) {
           </div>
         )}
         <CollapsibleContent className="pb-2">
-          <ol data-check-list className="m-0 flex list-none flex-col p-0">
-            {checks.map((check, index) => (
-              <CheckItem
-                key={check.id}
-                id={check.id}
-                index={index}
-                lines={checkLines(m, locale, check)}
-              />
+          <RowList as="ol" data-check-list>
+            {checks.map((check) => (
+              <CheckItem key={check.id} id={check.id} lines={checkLines(m, locale, check)} />
             ))}
-          </ol>
+          </RowList>
         </CollapsibleContent>
       </Collapsible>
-    </div>
+    </Panel>
   );
 }
 
 /**
- * One check of a list (design A10, B2): its name, its result and each failure line, in that order.
- * Shared by the palette's checks and the owner's colour, so a check has one shape in both. Only an
- * exception gets a badge; a check that did not run says why in its secondary note.
+ * One check of a list (design A10, B2) as a row tile: its name as the title, then its result and
+ * each failure line, in that order, as the meta. Shared by the palette's checks and the owner's
+ * colour, so a check has one shape in both. Only an exception gets a badge, which leads the meta so
+ * the words keep their order; a check that did not run says why in its secondary note.
  */
 function CheckItem({
   id,
-  index,
   lines,
   mode,
 }: {
   id: string;
-  index: number;
   lines: {
     name: string;
     result: "pass" | "fail" | "not-run";
@@ -929,33 +918,33 @@ function CheckItem({
   const m = useMessages();
   const c = m.business.color.checks;
   return (
-    <li
+    <Row
       data-check={id}
       {...(mode === undefined ? {} : { "data-page-mode": mode })}
-      className={`flex min-w-0 flex-col gap-1 ${
-        index === 0 ? "pt-1 pb-3" : "border-t border-border-subtle py-3"
-      }`}
-    >
-      <p data-check-name className="m-0 text-body-sm text-pretty text-text-primary">
-        <Phrases text={lines.name} />
-      </p>
-      {lines.result === "fail" ? (
-        <span className="self-start">
-          <Badge variant="danger" size="sm">
-            {c.fail}
-          </Badge>
-        </span>
-      ) : (
-        <p className="m-0 text-body-sm text-text-secondary">
-          {lines.result === "not-run" ? lines.notRun : c.pass}
+      title={
+        <p data-check-name className="m-0 text-pretty">
+          <Phrases text={lines.name} />
         </p>
-      )}
-      {lines.failures.map((line, i) => (
-        <p key={i} className="m-0 text-body-sm text-text-secondary">
-          {line}
-        </p>
-      ))}
-    </li>
+      }
+      meta={
+        <div className="flex min-w-0 flex-col gap-1">
+          {lines.result === "fail" ? (
+            <span className="self-start">
+              <Badge variant="danger" size="sm">
+                {c.fail}
+              </Badge>
+            </span>
+          ) : (
+            <p className="m-0">{lines.result === "not-run" ? lines.notRun : c.pass}</p>
+          )}
+          {lines.failures.map((line, i) => (
+            <p key={i} className="m-0">
+              {line}
+            </p>
+          ))}
+        </div>
+      }
+    />
   );
 }
 
@@ -989,7 +978,7 @@ function RolesPanel({ roles }: { roles: Roles }) {
     (key) => rolePathsOf(roles, key).length > 0,
   );
   return (
-    <div data-roles className={PANEL}>
+    <Panel className={FIELD_WIDE} data-roles>
       <Collapsible>
         <CollapsibleTrigger>{palette.title}</CollapsibleTrigger>
         <CollapsibleContent className="@container pb-3">
@@ -1010,28 +999,34 @@ function RolesPanel({ roles }: { roles: Roles }) {
                     </p>
                     <div
                       aria-hidden="true"
-                      className={`${ROW_GRID} text-label-sm text-text-secondary`}
+                      className={`${ROW_GRID} px-[calc(var(--cmp-row-padding-inline)+1px)] text-label-sm text-text-secondary`}
                     >
                       <span className="hidden @[30rem]:block" />
                       <span>{palette.light}</span>
                       <span>{palette.dark}</span>
                     </div>
-                    <ul className="m-0 list-none p-0">
+                    <RowList as="ul" density="compact">
                       {run.paths.map((path) => (
-                        <li
+                        <Row
                           key={path}
                           data-role={path}
-                          className={`${ROW_GRID} border-t border-border-subtle py-2`}
-                        >
-                          <span className="col-span-2 min-w-0 text-label-md text-text-primary [overflow-wrap:anywhere] @[30rem]:col-span-1">
-                            {path}
-                          </span>
-                          {MODES.map((mode) => (
-                            <RoleValue key={mode} value={roles[path]?.[mode] ?? ""} mode={mode} />
-                          ))}
-                        </li>
+                          title={
+                            <div className={ROW_GRID}>
+                              <span className="col-span-2 min-w-0 text-label-md [overflow-wrap:anywhere] @[30rem]:col-span-1">
+                                {path}
+                              </span>
+                              {MODES.map((mode) => (
+                                <RoleValue
+                                  key={mode}
+                                  value={roles[path]?.[mode] ?? ""}
+                                  mode={mode}
+                                />
+                              ))}
+                            </div>
+                          }
+                        />
                       ))}
-                    </ul>
+                    </RowList>
                   </div>
                 ))}
               </section>
@@ -1039,7 +1034,7 @@ function RolesPanel({ roles }: { roles: Roles }) {
           </div>
         </CollapsibleContent>
       </Collapsible>
-    </div>
+    </Panel>
   );
 }
 
@@ -1083,7 +1078,7 @@ function OwnBlock({ own }: { own: OwnColour }) {
   const locale = useLocale();
   const colour = m.business.color;
   return (
-    <div data-own className="mt-4 flex min-w-0 flex-col gap-1 border-t border-border-subtle pt-4">
+    <div data-own className="mt-4 flex min-w-0 flex-col gap-1">
       <p className="m-0 text-label-md text-pretty text-text-primary">
         <Phrases text={colour.own.label} />
       </p>
@@ -1103,17 +1098,16 @@ function OwnBlock({ own }: { own: OwnColour }) {
       <p className={`${FIELD_NOTE} pt-2 text-pretty`}>
         <Phrases text={colour.own.noPalette} />
       </p>
-      <ol data-check-list className="m-0 flex list-none flex-col p-0">
-        {own.checks.map((check, index) => (
+      <RowList as="ol" data-check-list>
+        {own.checks.map((check) => (
           <CheckItem
             key={check.id === "page" ? `page-${check.mode}` : check.id}
             id={check.id}
-            index={index}
             lines={ownCheckLines(m, locale, check)}
             mode={check.id === "page" ? check.mode : undefined}
           />
         ))}
-      </ol>
+      </RowList>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import type { FoundationNode } from "@orivilo/intent-engine";
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, RadioGroup, RadioGroupItem } from "../components/index";
+import { Button, Field, Panel, RadioGroup, RadioGroupItem } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import {
   appIconWord,
@@ -14,7 +14,7 @@ import {
   nameLengthLine,
 } from "./business-text";
 import { ByRuleLabel, DecisionLine } from "./expression-parts";
-import { FailureRegion } from "./foundation-parts";
+import { FailureRegion, FIELD_GRID, FIELD_WIDE } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -98,26 +98,28 @@ export function LogoTypeView({
   const length = decision === null ? null : nameLengthLine(m, decision);
 
   return (
-    <div ref={fields} className="flex flex-col gap-6" data-fields>
+    <div ref={fields} className={FIELD_GRID} data-fields>
       {asked ? (
-        <div ref={choiceBox} className="flex min-w-0 flex-col gap-3" data-field="appIcon">
-          <Field
-            group
-            label={m.business.question.appIcon}
-            error={missing ? m.business.architecture.choiceRequired : undefined}
-          >
-            <RadioGroup
-              size="md"
-              value={choice === null ? "" : choice ? "yes" : "no"}
-              onValueChange={(value) => {
-                setMissing(false);
-                setChoice(value === "yes");
-              }}
+        <Panel data-field="appIcon">
+          <div ref={choiceBox}>
+            <Field
+              group
+              label={m.business.question.appIcon}
+              error={missing ? m.business.architecture.choiceRequired : undefined}
             >
-              <RadioGroupItem value="yes" label={m.business.logoType.appIcon.yes} />
-              <RadioGroupItem value="no" label={m.business.logoType.appIcon.no} />
-            </RadioGroup>
-          </Field>
+              <RadioGroup
+                size="md"
+                value={choice === null ? "" : choice ? "yes" : "no"}
+                onValueChange={(value) => {
+                  setMissing(false);
+                  setChoice(value === "yes");
+                }}
+              >
+                <RadioGroupItem value="yes" label={m.business.logoType.appIcon.yes} />
+                <RadioGroupItem value="no" label={m.business.logoType.appIcon.no} />
+              </RadioGroup>
+            </Field>
+          </div>
           <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-2" data-row>
               <Button
@@ -132,18 +134,18 @@ export function LogoTypeView({
             </div>
             <FailureRegion line={controls.failure} />
           </div>
-        </div>
+        </Panel>
       ) : notAsked ? null : (
-        <div className="flex min-w-0 flex-col gap-1" data-field="appIcon">
-          <h3 className="self-start text-label-md">{foundationFieldLabel(m, "appIcon")}</h3>
+        <Panel data-field="appIcon">
+          <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, "appIcon")}</h3>
           {node.appIcon === null ? empty : <p data-value>{appIconWord(m, node.appIcon)}</p>}
-        </div>
+        </Panel>
       )}
       {decision === null || length === null ? (
-        <div className="flex min-w-0 flex-col gap-1" data-field="logoType">
-          <h3 className="self-start text-label-md">{foundationFieldLabel(m, "logoType")}</h3>
+        <Panel data-field="logoType">
+          <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, "logoType")}</h3>
           {empty}
-        </div>
+        </Panel>
       ) : (
         <>
           <DecisionLine
@@ -158,7 +160,7 @@ export function LogoTypeView({
               {length.after}
             </p>
           </DecisionLine>
-          <div className="flex flex-col gap-1" data-labels>
+          <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
             <ByRuleLabel />
             <p className={FIELD_NOTE}>{m.business.logoType.hypothesis}</p>
             <p className={FIELD_NOTE}>{m.business.logoType.crowdingNotChecked}</p>

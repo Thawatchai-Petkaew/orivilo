@@ -1,5 +1,6 @@
 import type { FoundationFieldKey } from "@orivilo/intent-engine";
 import type { ReactNode } from "react";
+import { Panel } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { FIELD_NOTE, foundationFieldLabel } from "./business-text";
 
@@ -29,6 +30,7 @@ export function DecisionLine({
   children,
   sample,
   after,
+  className,
 }: {
   field: FoundationFieldKey;
   value: string;
@@ -37,17 +39,15 @@ export function DecisionLine({
   children?: ReactNode;
   sample?: ReactNode;
   after?: ReactNode;
+  /** Layout only: the view's field grid passes the span of a field that holds a list. */
+  className?: string;
 }) {
   const m = useMessages();
   return (
-    <div className="flex min-w-0 flex-col gap-1" data-field={field}>
-      <h3 className="self-start text-label-md">{foundationFieldLabel(m, field)}</h3>
+    <Panel className={className} data-field={field}>
+      <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, field)}</h3>
       <p data-value>{value}</p>
-      {sample === undefined || sample === null ? null : (
-        <div className="py-1" data-sample>
-          {sample}
-        </div>
-      )}
+      {sample === undefined || sample === null ? null : <div data-sample>{sample}</div>}
       {reasons.map((reason) => (
         <p key={reason} className={FIELD_NOTE}>
           {reason}
@@ -58,7 +58,7 @@ export function DecisionLine({
         {rule}
       </p>
       {after}
-    </div>
+    </Panel>
   );
 }
 

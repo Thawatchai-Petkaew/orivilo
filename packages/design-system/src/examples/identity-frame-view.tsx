@@ -13,11 +13,19 @@ import {
   type PersonalityAxis,
 } from "@orivilo/intent-engine";
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, RadioGroup, RadioGroupItem, Textarea } from "../components/index";
+import {
+  Button,
+  Field,
+  Panel,
+  RadioGroup,
+  RadioGroupItem,
+  StatTile,
+  Textarea,
+} from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
-import { AnswerField, FailureRegion, NO_PROJECT } from "./foundation-parts";
+import { AnswerField, FailureRegion, FIELD_GRID, FIELD_WIDE, NO_PROJECT } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -273,7 +281,7 @@ export function IdentityFrameView({
 
   return (
     <>
-      <div className="flex flex-col gap-6" data-fields>
+      <div className={FIELD_GRID} data-fields>
         <AnswerField
           field="person"
           title={m.business.field.person}
@@ -288,8 +296,8 @@ export function IdentityFrameView({
           fallback={fallback}
           m={m}
         />
-        <div className="flex min-w-0 flex-col gap-1" data-field="personality">
-          <h3 ref={heading} tabIndex={-1} className="self-start text-label-md">
+        <Panel className={FIELD_WIDE} data-field="personality">
+          <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
             {m.business.field.personality}
           </h3>
           {node.axes === null ? (
@@ -299,17 +307,21 @@ export function IdentityFrameView({
               <p className={FIELD_NOTE} data-hypothesis>
                 {m.business.identity.hypothesis}
               </p>
-              <dl className="mt-2 flex flex-col gap-3">
+              <dl className="grid grid-cols-2 gap-3">
                 {node.axes.map(({ axis, point }) => (
-                  <div key={axis} className="flex min-w-0 flex-col gap-0.5">
-                    <dt className={FIELD_NOTE}>{legendOf(m, axis)}</dt>
-                    <dd>{fill(m.business.identity.point, { n: point })}</dd>
-                  </div>
+                  <StatTile
+                    key={axis}
+                    as="dl-group"
+                    label={legendOf(m, axis)}
+                    value={point}
+                    numeralDecorative
+                    unit={fill(m.business.identity.point, { n: point })}
+                  />
                 ))}
               </dl>
             </>
           )}
-        </div>
+        </Panel>
       </div>
       {controls === undefined || node.controls.length === 0 ? null : (
         <div className="flex min-w-0 flex-col">

@@ -7,11 +7,11 @@ import {
   WORKING_NAME_MAX,
 } from "@orivilo/intent-engine";
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, Input } from "../components/index";
+import { Button, Card, Field, Input, Panel } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
-import { FailureRegion, NO_PROJECT } from "./foundation-parts";
+import { FailureRegion, FIELD_GRID, FIELD_WIDE, NO_PROJECT } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -149,22 +149,25 @@ export function NameView({
 
   return (
     <>
-      <div className="flex flex-col gap-6" data-fields>
-        <div className="flex min-w-0 flex-col gap-1" data-field="workingName">
-          <h3 ref={heading} tabIndex={-1} className="self-start text-label-md">
-            {m.business.field.workingName}
-          </h3>
-          {node.name === null ? (
+      <div className={FIELD_GRID} data-fields>
+        {node.name === null ? (
+          <Panel data-field="workingName">
+            <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
+              {m.business.field.workingName}
+            </h3>
             <p className={FIELD_NOTE}>{m.business.state.empty}</p>
-          ) : (
-            <>
-              <p className="whitespace-pre-wrap">
-                <bdi>{node.name}</bdi>
-              </p>
-              <p className={FIELD_NOTE}>{m.business.name.notScreened}</p>
-            </>
-          )}
-        </div>
+          </Panel>
+        ) : (
+          <Card variant="emphasis" className={FIELD_WIDE} data-field="workingName">
+            <h3 ref={heading} tabIndex={-1} className="text-label-md">
+              {m.business.field.workingName}
+            </h3>
+            <p className="whitespace-pre-wrap text-heading-md">
+              <bdi>{node.name}</bdi>
+            </p>
+            <p className="text-body-sm">{m.business.name.notScreened}</p>
+          </Card>
+        )}
       </div>
       {controls === undefined || !node.controls.includes("give") ? null : (
         <div className="flex min-w-0 flex-col">

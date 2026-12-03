@@ -1,5 +1,6 @@
 "use client";
 
+import { Panel } from "../components/index";
 import type { Messages } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
 import { Notice } from "./brand-report";
@@ -9,6 +10,14 @@ import { Notice } from "./brand-report";
  * check parses with, the failure region under a row of buttons, and the field that shows a proxy
  * answer in the person's own words.
  */
+
+/**
+ * The grid every view's `[data-fields]` container takes (ORV-322 round 3, design R3-F): two fields
+ * up where the view is wider than two 17 rem columns, one up at 360, 12 px between. A field that
+ * holds a list, the emphasis card and every child that is not a field take `FIELD_WIDE`.
+ */
+export const FIELD_GRID = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3";
+export const FIELD_WIDE = "col-span-full";
 
 /** The editor check needs a project id to parse; the screen does not know it. */
 export const NO_PROJECT = "00000000-0000-4000-8000-000000000000";
@@ -41,8 +50,8 @@ export function AnswerField({
   m: Messages;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1" data-field={field}>
-      <h3 className="self-start text-label-md">{title}</h3>
+    <Panel data-field={field}>
+      <h3 className={FIELD_NOTE}>{title}</h3>
       {text === null ? (
         <p className={FIELD_NOTE}>{fallback}</p>
       ) : (
@@ -53,6 +62,6 @@ export function AnswerField({
           <p className={FIELD_NOTE}>{m.business.label.yourWords}</p>
         </>
       )}
-    </div>
+    </Panel>
   );
 }
