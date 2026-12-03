@@ -500,7 +500,8 @@ describe("the surface ladder of round 3 (ORV-322, uil-layer-1, tech notes 55.5)"
         ladder(set("orivilo"), "light").tileOnPanel[0] ?? 0,
         ladder(set("orivilo"), "dark").tileOnPanel[0] ?? 0,
       ]),
-    ).toEqual(["1.2030", "1.0886"]);
+      // 1.2030 before ORV-323 PR 268 (tile on neutral.150); 1.2054 on its gray.150 (tech notes 47).
+    ).toEqual(["1.2054", "1.0886"]);
     expect(
       fmt([
         ladder(set("professional"), "light").fillOnTile,
@@ -515,7 +516,7 @@ describe("the surface ladder of round 3 (ORV-322, uil-layer-1, tech notes 55.5)"
     ).toEqual(["1.1743", "1.6362"]);
     expect(
       fmt([ladder(set("orivilo"), "light").fillOnTile, ladder(set("orivilo"), "dark").fillOnTile]),
-    ).toEqual(["1.2030", "1.0886"]);
+    ).toEqual(["1.2054", "1.0886"]);
   });
 
   it("reads the lowest current row on the card at 1.495 (Friendly dark) and the neutral figures of 55.5", () => {
