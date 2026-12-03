@@ -2557,10 +2557,10 @@ export function expectRowTile(el: Element, groundToken: `--${string}`) {
   const style = getComputedStyle(el);
   const bottom = parseCssColor(style.borderBottomColor);
   expect(bottom[3], `${name} draws no bottom line: its border is transparent`).toBe(0);
-  expect(
-    parseFloat(style.borderTopLeftRadius),
-    `${name} takes the tile radius`,
-  ).toBeCloseTo(lengthToken(el, "--cmp-row-radius"), 1);
+  expect(parseFloat(style.borderTopLeftRadius), `${name} takes the tile radius`).toBeCloseTo(
+    lengthToken(el, "--cmp-row-radius"),
+    1,
+  );
 }
 
 /** What the emphasis rule needs to know of one view (`uil-emphasis-1`), as plain numbers. */
@@ -2596,7 +2596,10 @@ export interface PlaneChild {
  * tab stop other than `-1` and a colour other than the plane's own (a coloured Badge, a
  * `text-text-secondary` utility, a link) are each a finding. Pure, so it is tested in node.
  */
-export function planeContentFindings(planeColor: string, children: readonly PlaneChild[]): string[] {
+export function planeContentFindings(
+  planeColor: string,
+  children: readonly PlaneChild[],
+): string[] {
   const controls = new Set(["a", "button", "input", "select", "textarea"]);
   return children.flatMap((child) => [
     ...(controls.has(child.tag) ? [`<${child.tag}> sits inside an emphasis card`] : []),

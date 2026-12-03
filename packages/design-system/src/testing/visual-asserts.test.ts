@@ -1460,6 +1460,8 @@ describe("planeContentFindings (uil-emphasis-1, spec row 26)", () => {
   it("finds a colour other than the plane's own", () => {
     expect(
       planeContentFindings(ink, [{ tag: "p", tabindex: null, color: "rgb(90, 90, 100)" }]),
-    ).toEqual(["<p> reads rgb(90, 90, 100) inside an emphasis card whose ink is rgb(255, 255, 255)"]);
+    ).toEqual([
+      "<p> reads rgb(90, 90, 100) inside an emphasis card whose ink is rgb(255, 255, 255)",
+    ]);
   });
 });
