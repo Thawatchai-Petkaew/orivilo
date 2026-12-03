@@ -15,9 +15,13 @@ import {
   type Side,
 } from "../testing/visual-asserts";
 import { atWindow } from "../testing/window";
+import { DOT_RADIUS, GEOMETRY, RING_STROKE } from "../components/logo/geometry";
+import { BRAND_PROFILES } from "../profiles/index";
 import { OriviloCanvas } from "./orivilo-canvas";
 import {
   ADDRESS,
+  APP_ICON,
+  arcPath,
   BRAND_NAME,
   CHAPTERS,
   CLOCK,
@@ -26,13 +30,26 @@ import {
   ICON_SET,
   IMAGES,
   BOOK,
+  closedRingPath,
+  HUE_RING,
+  countOfPart,
+  firstPageOf,
+  MARK_FACTS,
   NODES,
+  PARTS,
   PALETTE,
+  paletteHex,
   PIECES,
+  RING_110,
+  RING_80,
+  ringBandPath,
   SEQUENCES,
   SHEETS,
+  SIZE_STEPS,
   copyOf,
   quadInTile,
+  secondOf,
+  type BookPageRecord,
   type ImageId,
   type SequenceId,
 } from "./orivilo-canvas.data";
@@ -75,6 +92,9 @@ const frames = async (n = 2) => {
  */
 async function fontsReady() {
   await frames(2);
+  // No face is loading after the two frames that start every request: nothing can swap, so the two
+  // frames that let a swap settle are waste. A walk of 31 pages pays them 31 times.
+  if (document.fonts.status === "loaded") return;
   await document.fonts.ready;
   await frames(2);
 }
@@ -505,6 +525,354 @@ function expectMarksAreLogos(page: Element) {
 }
 
 /**
+ * A page that lays glass names the logo with a mark that is not a render (rule book-glass-1, row 22,
+ * review I1). A glass render is atmosphere and never the identification, so on every page whose
+ * record lays glass (the records say which, not a typed list) at least one visible `svg.ds-logo`
+ * stays, and the cover keeps its horizontal lockup. `expectMarksAreLogos` alone passes a page with
+ * no mark at all.
+ */
+function expectGlassPageNamesLogo(page: Element, record: BookPageRecord) {
+  if (!record.glass?.length) return;
+  const marks = [...page.querySelectorAll<SVGElement>("svg.ds-logo")].filter((m) => {
+    const r = m.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
+  expect(
+    marks.length,
+    `page ${record.n} lays glass and names the logo with a mark that is not a glass render`,
+  ).toBeGreaterThan(0);
+  if (record.layout === "cover") {
+    expect(
+      marks.filter((m) => m.getAttribute("data-kind") === "horizontal"),
+      `page ${record.n} keeps its horizontal lockup`,
+    ).toHaveLength(1);
+  }
+}
+
+const THAI_CHAR = /[฀-๿]/;
+
+/**
+ * A Thai line of the book has no tracking and no text transform, and sits in its own face (rules
+ * book-text-1 and row 33, review I2 and I3). Each `[data-art-line]` that holds a Thai character:
+ * computed letter-spacing normal or 0px, text-transform none; a line the record sets in the body
+ * face (`data-family="thai-body"`, written from the record by `ArtLine`) in the body family; any
+ * other `k` line and display or heading step in the display family, a body or label step in the body
+ * family, a code step in the mono family. Each expected family is read from a probe of its own
+ * token, never typed. The lines that carry the attribute are counted against the record, a second
+ * check. Returns how many lines it read.
+ */
+function expectThaiLines(page: Element, record: BookPageRecord | undefined, what: string): number {
+  // A record may set a Thai line in the body face on purpose: page 28's Sarabun column shows the body
+  // face's glyphs. The expectation follows the line's own attribute, never a pool of exceptions.
+  const specimens = (record?.lines ?? []).filter(
+    (l) => l.family === "thai-body" && "data" in l.text && THAI_CHAR.test(l.text.data),
+  ).length;
+  let marked = 0;
+  let read = 0;
+  for (const el of page.querySelectorAll<HTMLElement>("[data-art-line]")) {
+    if (!THAI_CHAR.test(el.textContent ?? "")) continue;
+    const got = getComputedStyle(el);
+    const label = `${what}: "${el.textContent}"`;
+    expect(["normal", "0px"], `${label} letter-spacing is ${got.letterSpacing}`).toContain(
+      got.letterSpacing,
+    );
+    expect(got.textTransform, `${label} text-transform`).toBe("none");
+    const step = [...el.classList].find((c) => /^text-(display|heading|body|label|code)-/.test(c));
+    const bodyFace = el.dataset.family === "thai-body";
+    if (bodyFace) marked++;
+    const face = step?.startsWith("text-code")
+      ? "--ds-font-mono"
+      : bodyFace
+        ? "--ds-font-body"
+        : el.hasAttribute("data-k") ||
+            step?.startsWith("text-display") ||
+            step?.startsWith("text-heading")
+          ? "--ds-font-display"
+          : "--ds-font-body";
+    const probe = document.createElement("span");
+    probe.style.fontFamily = `var(${face})`;
+    el.parentElement?.append(probe);
+    const want = getComputedStyle(probe).fontFamily;
+    probe.remove();
+    expect(got.fontFamily, `${label} resolves to ${face}`).toBe(want);
+    read++;
+  }
+  expect(marked, `${what}: the lines marked body face are the record's`).toBe(specimens);
+  return read;
+}
+
+// ---- labels clear of the lines (ORV-323 design 13.6, rows F8 and F9)
+
+type Px = readonly [number, number];
+
+/** A point of an SVG element's own space, in screen px. */
+function toScreenPx(el: SVGGraphicsElement, x: number, y: number): Px {
+  const m = el.getScreenCTM();
+  if (!m) throw new RangeError("an SVG element without a screen matrix");
+  const p = new DOMPoint(x, y).matrixTransform(m);
+  return [p.x, p.y];
+}
+
+/** One unit of an element's own space, in screen px: a gap read in px divides by it. */
+function unitPx(el: SVGGraphicsElement): number {
+  const m = el.getScreenCTM();
+  if (!m) throw new RangeError("an SVG element without a screen matrix");
+  return Math.hypot(m.a, m.b);
+}
+
+/** Distance from a point to a box; negative inside, by the depth to the nearest edge. */
+function pointToBox(p: Px, r: DOMRect): number {
+  const dx = Math.max(r.left - p[0], 0, p[0] - r.right);
+  const dy = Math.max(r.top - p[1], 0, p[1] - r.bottom);
+  if (dx > 0 || dy > 0) return Math.hypot(dx, dy);
+  return -Math.min(p[0] - r.left, r.right - p[0], p[1] - r.top, r.bottom - p[1]);
+}
+
+/** The gap between two boxes; negative when they overlap, by the smaller overlap. */
+function boxToBox(a: DOMRect, b: DOMRect): number {
+  const dx = Math.max(a.left - b.right, b.left - a.right);
+  const dy = Math.max(a.top - b.bottom, b.top - a.bottom);
+  return dx < 0 && dy < 0 ? Math.max(dx, dy) : Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
+}
+
+/** The gap from a box to a stroke given as screen points a quarter unit apart (the survey's method). */
+function boxToStroke(r: DOMRect, points: readonly Px[]): number {
+  return Math.min(...points.map((p) => pointToBox(p, r)));
+}
+
+/** A `line` as screen points, a quarter unit apart. */
+function lineSamples(line: SVGLineElement): Px[] {
+  const num = (name: string) => Number(line.getAttribute(name));
+  const a = toScreenPx(line, num("x1"), num("y1"));
+  const b = toScreenPx(line, num("x2"), num("y2"));
+  const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (unitPx(line) / 4)));
+  return Array.from({ length: n + 1 }, (_, i): Px => [
+    a[0] + ((b[0] - a[0]) * i) / n,
+    a[1] + ((b[1] - a[1]) * i) / n,
+  ]);
+}
+
+/** A `path` as screen points, a quarter unit apart along its length. */
+function pathSamples(path: SVGPathElement): Px[] {
+  const total = path.getTotalLength();
+  const n = Math.max(2, Math.ceil(total * 4));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const p = path.getPointAtLength((total * i) / n);
+    return toScreenPx(path, p.x, p.y);
+  });
+}
+
+/** The ring's Thai glyphs come from this face: `--ds-font-mono` lists IBM Plex Mono, which has none, then Sarabun. */
+const RING_THAI_FACE = "Sarabun";
+
+/**
+ * Rows F8 and F9, the faces: before any gap is read, the face a label draws its Thai glyphs in is
+ * loaded at the label's weight and size, so a face that has not arrived shows as its own failure and
+ * never as a smaller gap. For a label with a Thai character (U+0E00 to U+0E7F), `document.fonts.check`
+ * with a Thai sample is true and `document.fonts` holds a loaded face of the family at the label's
+ * weight (`check` alone is true for a family that has no face at all); for any other label every face
+ * has finished loading. The message names the page, the face, its weight and the label.
+ */
+function expectFaceLoaded(label: SVGTextElement, what: string, family: string = RING_THAI_FACE) {
+  const sample = label.textContent ?? "";
+  if (!/[฀-๿]/.test(sample)) {
+    expect(document.fonts.status, `${what}: the fonts are loaded for ${sample}`).toBe("loaded");
+    return;
+  }
+  const { fontWeight, fontSize } = getComputedStyle(label);
+  const weight = Number(fontWeight);
+  const missing = `${what}: ${family} ${fontWeight} is not loaded for ${sample}`;
+  expect(document.fonts.check(`${fontWeight} ${fontSize} ${family}`, sample), missing).toBe(true);
+  const loaded = [...document.fonts].some((face) => {
+    const [from = NaN, to = from] = face.weight.split(" ").map(Number);
+    return (
+      face.family.replaceAll('"', "") === family &&
+      face.status === "loaded" &&
+      weight >= from &&
+      weight <= to
+    );
+  });
+  expect(loaded, missing).toBe(true);
+}
+
+/** The face check for each family name of the ring (row F8). */
+function expectRingFacesLoaded(svg: SVGSVGElement, what: string, family: string = RING_THAI_FACE) {
+  for (const name of svg.querySelectorAll<SVGTextElement>("g[data-family] > text")) {
+    expectFaceLoaded(name, what, family);
+  }
+}
+
+/** What one measuring of the ring found: the bounds under their floor, the reads made, the least gaps. */
+type RingReading = {
+  misses: string[];
+  reads: number;
+  least: Record<"link" | "tick" | "dot" | "ring" | "text", number>;
+};
+
+/**
+ * Row F8: each of page 06's eight family names against every bound, all of them measured to the end.
+ * A gap is read from client rects and divided by the figure's scale, so it is in ring units at any
+ * width and in both languages. The floors are the design's: link 8, tick 8, dot 5, ring 5, other text
+ * 4. Every bound under its floor goes into one list (name, pair, gap, floor), never the first alone.
+ */
+function readFamilyNames(svg: SVGSVGElement, what: string): RingReading {
+  const unit = unitPx(svg);
+  const names = [...svg.querySelectorAll<SVGTextElement>("g[data-family] > text")];
+  expect(names, `${what}: one name per family`).toHaveLength(HUE_RING.families.length);
+  const link = svg.querySelector<SVGLineElement>("[data-link]");
+  const ticks = [...svg.querySelectorAll<SVGLineElement>("g[data-family] line")];
+  const dots = [...svg.querySelectorAll<SVGCircleElement>("[data-ring-dot] circle")];
+  const ring = svg.querySelector<SVGCircleElement>(":scope > g > circle:not([data-ring-dot])");
+  const texts = [...svg.querySelectorAll<SVGTextElement>("text")];
+  expect(link, `${what}: the dashed link`).not.toBeNull();
+  expect(ticks, `${what}: one tick per family`).toHaveLength(names.length);
+  expect(dots.length, `${what}: the product dots`).toBeGreaterThan(0);
+  expect(ring, `${what}: the ring`).not.toBeNull();
+  const linkPoints = lineSamples(link as SVGLineElement);
+  const tickPoints = ticks.map(lineSamples);
+  const centre = toScreenPx(
+    ring as SVGCircleElement,
+    Number(ring?.getAttribute("cx")),
+    Number(ring?.getAttribute("cy")),
+  );
+  const ringR = Number(ring?.getAttribute("r"));
+  const ringHalf = Number(ring?.getAttribute("stroke-width")) / 2;
+  const reading: RingReading = {
+    misses: [],
+    reads: 0,
+    least: { link: Infinity, tick: Infinity, dot: Infinity, ring: Infinity, text: Infinity },
+  };
+  const read = (
+    bound: keyof RingReading["least"],
+    id: string,
+    pair: string,
+    gap: number,
+    floor: number,
+  ) => {
+    reading.reads++;
+    reading.least[bound] = Math.min(reading.least[bound], gap);
+    if (!(gap >= floor)) reading.misses.push(`${id} to ${pair}: ${gap.toFixed(2)}, floor ${floor}`);
+  };
+  for (const name of names) {
+    const r = name.getBoundingClientRect();
+    const id = `${what}: ${name.textContent}`;
+    read("link", id, "the dashed link", boxToStroke(r, linkPoints) / unit, 8);
+    tickPoints.forEach((points, i) =>
+      read("tick", id, `tick ${i}`, boxToStroke(r, points) / unit, 8),
+    );
+    for (const dot of dots) {
+      const c = toScreenPx(dot, Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy")));
+      const gap = pointToBox(c, r) / unit - Number(dot.getAttribute("r"));
+      read("dot", id, `the dot ${dot.parentElement?.getAttribute("data-ring-dot")}`, gap, 5);
+    }
+    const far = Math.max(
+      ...[
+        [r.left, r.top],
+        [r.right, r.top],
+        [r.left, r.bottom],
+        [r.right, r.bottom],
+      ].map(([x, y]) => Math.hypot((x ?? 0) - centre[0], (y ?? 0) - centre[1])),
+    );
+    read("ring", id, "the ring", ringR - far / unit - ringHalf, 5);
+    for (const other of texts) {
+      if (other === name) continue;
+      const gap = boxToBox(r, other.getBoundingClientRect()) / unit;
+      read("text", id, `the text ${other.textContent}`, gap, 4);
+    }
+  }
+  // Every name against every bound: a read skipped for one name cannot pass unseen.
+  const perName = 1 + ticks.length + dots.length + 1 + (texts.length - 1);
+  expect(reading.reads, `${what}: every name measured against every bound`).toBe(
+    names.length * perName,
+  );
+  return reading;
+}
+
+/**
+ * Row F8: the family names clear of the dashed link, every tick, every dot, the ring and every other
+ * text, as this renderer sets the labels. The floors are the design's and no pair is exempt. The
+ * face check comes first, and it is shown to go red for a face that is not loaded. Returns the least
+ * gap per bound.
+ */
+function expectFamilyNamesClear(page: Element, what: string) {
+  const svg = page.querySelector<SVGSVGElement>("[data-hue-ring]");
+  if (!svg) throw new RangeError(`${what}: no hue ring`);
+  expectRingFacesLoaded(svg, what);
+  // The face check goes red for a face that is not loaded (Thai names only: the English ones need none).
+  if (/[\u0E00-\u0E7F]/.test(svg.textContent ?? "")) {
+    expect(() => expectRingFacesLoaded(svg, what, "Absent Face")).toThrow(
+      /Absent Face 400 is not loaded for/,
+    );
+  }
+  const reading = readFamilyNames(svg, what);
+  expect(reading.misses, `${what}: bounds under their floor`).toEqual([]);
+  return reading.least;
+}
+
+/**
+ * Row F9: page 19's stroke label in the middle of the stroke under the ring: its face loaded first
+ * (the Thai label draws in the same face as the ring's names), then 2 logo units clear of the dashed
+ * centreline, the band's outline and every control square, and its centre on the vertical axis of
+ * the bottom control square (0.5 px).
+ */
+function expectStrokeLabelClear(page: Element, words: Messages, what: string) {
+  const svg = page.querySelector<SVGSVGElement>("[data-blueprint]");
+  if (!svg) throw new RangeError(`${what}: no blueprint`);
+  const want = copyOf(words, "wall.strokeLabel", { value: MARK_FACTS.stroke });
+  const labels = [...svg.querySelectorAll<SVGTextElement>("text")].filter(
+    (t) => t.textContent === want,
+  );
+  expect(labels, `${what}: the stroke label "${want}"`).toHaveLength(1);
+  const label = labels[0] as SVGTextElement;
+  expectFaceLoaded(label, what);
+  // The face check goes red for a face that is not loaded (the Thai label only: the English one needs none).
+  if (/[\u0E00-\u0E7F]/.test(want)) {
+    expect(() => expectFaceLoaded(label, what, "Absent Face")).toThrow(
+      /Absent Face \d+ is not loaded for/,
+    );
+  }
+  const r = label.getBoundingClientRect();
+  const unit = unitPx(label);
+  const centreline = svg.querySelector<SVGPathElement>("path[stroke-dasharray]");
+  const outline = [...svg.querySelectorAll<SVGPathElement>("path")].find(
+    (p) => p.getAttribute("d") === ringBandPath(),
+  );
+  expect(centreline, `${what}: the dashed centreline`).not.toBeNull();
+  expect(outline, `${what}: the band outline`).toBeDefined();
+  expect(
+    boxToStroke(r, pathSamples(centreline as SVGPathElement)) / unit,
+    `${what}: the label to the dashed centreline`,
+  ).toBeGreaterThanOrEqual(2);
+  expect(
+    boxToStroke(r, pathSamples(outline as SVGPathElement)) / unit,
+    `${what}: the label to the band outline`,
+  ).toBeGreaterThanOrEqual(2);
+  const squares = [...svg.querySelectorAll<SVGRectElement>("rect")];
+  expect(squares.length, `${what}: the control squares`).toBeGreaterThan(0);
+  for (const square of squares) {
+    expect(
+      boxToBox(r, square.getBoundingClientRect()) / unit,
+      `${what}: the label to a control square`,
+    ).toBeGreaterThanOrEqual(2);
+  }
+  const [cx, cy] = GEOMETRY.mark.ring.centre;
+  const bottom = toScreenPx(svg, cx, cy + GEOMETRY.mark.ring.radius + MARK_FACTS.stroke / 2);
+  const middle = (b: DOMRect): Px => [b.left + b.width / 2, b.top + b.height / 2];
+  const nearest = squares
+    .map((s) => s.getBoundingClientRect())
+    .reduce((a, b) =>
+      Math.hypot(middle(a)[0] - bottom[0], middle(a)[1] - bottom[1]) <=
+      Math.hypot(middle(b)[0] - bottom[0], middle(b)[1] - bottom[1])
+        ? a
+        : b,
+    );
+  expect(
+    Math.abs(middle(r)[0] - middle(nearest)[0]),
+    `${what}: the label's centre on the bottom control square's axis`,
+  ).toBeLessThanOrEqual(0.5);
+}
+
+/**
  * Row 35: with real Tab presses from before the page, focus visits the board, then its 36 edges,
  * then the 31 nodes in reading order, then the 13 dock buttons, and each kind shows its focus.
  * The order is the one the shared board gives (spec v1.1); no element inside a board takes focus.
@@ -576,6 +944,14 @@ async function expectKeyboardOrder(root: HTMLElement, words: Messages) {
 
 /** Words the prototype must never say: nothing in it read, generated, exported or scored anything. */
 const HONESTY = /AI read|generated by ORIVILO|exported|score/i;
+
+/** The book's numbers, read from its records (ORV-323 `book-structure-1`): never a typed page or count. */
+const BOOK_LAST = BOOK.length;
+const bookOf = (layout: string, part?: string) =>
+  BOOK.find((p) => p.layout === layout && (part === undefined || p.part === part))?.n ?? 0;
+/** The v1.5 pages that stay in the interim book: the In use opener (the field) and Applications (six placements). */
+const USE_OPENER = bookOf("opener", "use");
+const APPLICATIONS = bookOf("applications");
 
 // ---- the stories
 
@@ -738,7 +1114,7 @@ export const DefaultDock: Story = {
   },
 };
 
-/** The keyboard path: a real Tab route to the colour part, Enter opens page 6 of 12, and its keys. */
+/** The keyboard path: a real Tab route to the colour part, Enter opens its first page, and the keys of the book. */
 export const DefaultTabRoute: Story = {
   globals: { locale: "en" },
   play: async ({ canvasElement }) => {
@@ -773,18 +1149,33 @@ export const DefaultTabRoute: Story = {
       const zoomBefore = viewportOf(root)?.style.transform;
       await userEvent.keyboard("{Enter}");
       const dialog = await dialogOf(title);
-      expect(countOf(dialog)).toBe("6 / 12");
-      expect(within(dialog).getByText("Page 6 of 12")).toBeDefined();
+      const colour = firstPageOf("colour");
+      expect(countOf(dialog)).toBe(`${colour} / ${BOOK_LAST}`);
+      expect(within(dialog).getByText(`Page ${colour} of ${BOOK_LAST}`)).toBeDefined();
       expect(getComputedStyle(dialog).animationName).toBe("none");
       expect(getComputedStyle(dialog).transitionDuration).toBe("0s");
       await userEvent.keyboard("{ArrowRight}");
-      await waitFor(() => expect(countOf(dialog)).toBe("7 / 12"));
+      await waitFor(() => expect(countOf(dialog)).toBe(`${colour + 1} / ${BOOK_LAST}`));
       await userEvent.keyboard("{End}");
-      await waitFor(() => expect(countOf(dialog)).toBe("12 / 12"));
+      await waitFor(() => expect(countOf(dialog)).toBe(`${BOOK_LAST} / ${BOOK_LAST}`));
       expect(pagerOf(dialog, "next").disabled).toBe(true);
       await waitFor(() => expect(document.activeElement).toBe(pagerOf(dialog, "previous")));
       await userEvent.keyboard("{Home}");
-      await waitFor(() => expect(countOf(dialog)).toBe("1 / 12"));
+      await waitFor(() => expect(countOf(dialog)).toBe(`1 / ${BOOK_LAST}`));
+      // PageDown and PageUp go to the next and the previous part's first page, clamped at both ends.
+      const starts = PARTS.map((part) => firstPageOf(part.id));
+      for (const start of starts.slice(1)) {
+        await userEvent.keyboard("{PageDown}");
+        await waitFor(() => expect(countOf(dialog)).toBe(`${start} / ${BOOK_LAST}`));
+      }
+      await userEvent.keyboard("{PageDown}");
+      await waitFor(() => expect(countOf(dialog)).toBe(`${starts.at(-1)} / ${BOOK_LAST}`));
+      for (const start of starts.slice(0, -1).reverse()) {
+        await userEvent.keyboard("{PageUp}");
+        await waitFor(() => expect(countOf(dialog)).toBe(`${start} / ${BOOK_LAST}`));
+      }
+      await userEvent.keyboard("{PageUp}");
+      await waitFor(() => expect(countOf(dialog)).toBe(`1 / ${BOOK_LAST}`));
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(document.querySelector("[role='dialog']")).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(nodeEl(root, "bb-colour")));
@@ -794,16 +1185,32 @@ export const DefaultTabRoute: Story = {
 };
 
 /**
- * Which stories page which sequences. The 42 pages are read by several stories, each its share of
- * the eight sequences (6, 3, 2, 6, 8, 12, 2 and 3 pages); `expectSharesCover` proves the shares
- * hold every sequence of SEQUENCES exactly once and add up to 42 pages, so a sequence added or
- * dropped without a share fails every paging story.
+ * Which stories page which sequences. The pages are read by several stories, each its share of
+ * the eight sequences (6, 3, 2, 6, 8, the book's, 2 and 3 pages); `expectSharesCover` proves the
+ * shares hold every sequence of SEQUENCES exactly once and add up to 30 pages and the book's, so a
+ * sequence added or dropped without a share fails every paging story.
  */
-const PAGING_SHARES: Readonly<Record<"first" | "second" | "book", readonly SequenceId[]>> = {
-  first: ["direction", "logo", "type", "palette"],
-  second: ["inUse", "system", "pages"],
+const PAGING_SHARES: Readonly<
+  Record<"first" | "lines" | "second" | "product" | "book", readonly SequenceId[]>
+> = {
+  first: ["direction", "logo"],
+  lines: ["type", "palette"],
+  second: ["inUse"],
+  product: ["system", "pages"],
   book: ["book"],
 };
+
+/**
+ * The book's share is read in three stories, each one window of its pages (a page change costs a
+ * fixed time, so one story of all of them ran past the CI time limit). A window owns the book nodes
+ * that open inside it and starts at the page of the first of them, which pages it; the other nodes of
+ * the window open and close. `expectRangesMeet` proves the windows cover pages 1 to the last once.
+ */
+const BOOK_SEQUENCE_WINDOWS: readonly PageRange[] = [
+  [1, firstPageOf("logo") - 1],
+  [firstPageOf("logo"), firstPageOf("colour") - 1],
+  [firstPageOf("colour"), BOOK_LAST],
+];
 
 const pagesOf = (ids: readonly SequenceId[]) =>
   ids.reduce((sum, id) => sum + (SEQUENCES.find((s) => s.id === id)?.pages.length ?? 0), 0);
@@ -813,20 +1220,27 @@ function expectSharesCover() {
   expect([...owned].sort(), "every sequence has one share").toEqual(
     SEQUENCES.map((s) => s.id).sort(),
   );
-  expect(pagesOf(owned), "the shares add up to 42 pages").toBe(42);
+  expect(pagesOf(owned), "the shares add up to the pages of all eight").toBe(30 + BOOK_LAST);
+  expectRangesMeet(BOOK_SEQUENCE_WINDOWS, BOOK_LAST, "the book's windows");
 }
 
 /**
  * Each result of the shared sequences opens its own sequence, and the scrim closes it. The first
  * node of each sequence also pages through every page, and the honesty scan reads the open dialog at
- * each one (ORV-280 C8): the board scan of `DefaultHygiene` runs with every dialog closed.
+ * each one (ORV-280 C8): the board scan of `DefaultHygiene` runs with every dialog closed. The book's
+ * share pages the window it is given (`pages`), from the first node that opens inside it.
  */
-async function playSequences(root: HTMLElement, share: readonly SequenceId[]) {
+async function playSequences(root: HTMLElement, share: readonly SequenceId[], pages?: PageRange) {
   expectSharesCover();
   const words = EN;
   await ready(root);
   const paged = new Set<string>();
-  const owned = NODES.filter((n) => n.open && share.includes(n.open.sequence));
+  const owned = NODES.filter(
+    (n) =>
+      n.open &&
+      share.includes(n.open.sequence) &&
+      (pages === undefined || (n.open.page >= pages[0] && n.open.page <= pages[1])),
+  );
   expect(owned.length, "the share opens at least one node").toBeGreaterThan(0);
   for (const record of owned) {
     const open = record.open;
@@ -836,13 +1250,15 @@ async function playSequences(root: HTMLElement, share: readonly SequenceId[]) {
     const d = await openNode(root, record.id, copyOf(words, sequence.title));
     expect(countOf(d), record.id).toBe(`${open.page} / ${sequence.pages.length}`);
     const length = sequence.pages.length;
+    const [first, last] = pages ?? [1, length];
     if (!paged.has(sequence.id)) {
-      await userEvent.keyboard("{Home}");
-      for (let n = 1; n <= length; n++) {
+      if (first === 1) await userEvent.keyboard("{Home}");
+      else expect(open.page, `${record.id} opens at the window's first page`).toBe(first);
+      for (let n = first; n <= last; n++) {
         await waitFor(() => expect(countOf(d)).toBe(`${n} / ${length}`));
         paged.add(`${sequence.id}:${n}`);
         expect(d.textContent ?? "", `${sequence.id} page ${n}`).not.toMatch(HONESTY);
-        if (n < length) await userEvent.keyboard("{ArrowRight}");
+        if (n < last) await userEvent.keyboard("{ArrowRight}");
       }
       paged.add(sequence.id);
     }
@@ -854,25 +1270,52 @@ async function playSequences(root: HTMLElement, share: readonly SequenceId[]) {
   expect(
     [...paged].filter((key) => key.includes(":")),
     "every page of the share was read",
-  ).toHaveLength(pagesOf(share));
+  ).toHaveLength(pages ? pages[1] - pages[0] + 1 : pagesOf(share));
 }
 
-/** The direction, logo, type and palette results: 17 pages, each read with the honesty scan. */
+/** The direction and logo results: 9 pages, each read with the honesty scan. */
 export const DefaultSequencesFirst: Story = {
   globals: { locale: "en" },
   play: ({ canvasElement }) => playSequences(canvasElement, PAGING_SHARES.first),
 };
 
-/** The in use, design system and product pages results: 13 pages, each read with the honesty scan. */
+/** The type and palette results: 8 pages, each read with the honesty scan. */
+export const DefaultSequencesLines: Story = {
+  globals: { locale: "en" },
+  play: ({ canvasElement }) => playSequences(canvasElement, PAGING_SHARES.lines),
+};
+
+/** The in use result: its 8 pages, each read with the honesty scan. */
 export const DefaultSequencesSecond: Story = {
   globals: { locale: "en" },
   play: ({ canvasElement }) => playSequences(canvasElement, PAGING_SHARES.second),
 };
 
-/** The brandbook results: 12 pages, opened from four nodes, each read with the honesty scan. */
+/** The design system and product pages results: 5 pages, each read with the honesty scan. */
+export const DefaultSequencesProduct: Story = {
+  globals: { locale: "en" },
+  play: ({ canvasElement }) => playSequences(canvasElement, PAGING_SHARES.product),
+};
+
+/** The brandbook results, the first window: opened from the cover node, each page read with the honesty scan. */
 export const DefaultSequencesBook: Story = {
   globals: { locale: "en" },
-  play: ({ canvasElement }) => playSequences(canvasElement, PAGING_SHARES.book),
+  play: ({ canvasElement }) =>
+    playSequences(canvasElement, PAGING_SHARES.book, at(BOOK_SEQUENCE_WINDOWS, 0)),
+};
+
+/** The brandbook results, the second window: opened from the logo node, each page read with the honesty scan. */
+export const DefaultSequencesBookSecond: Story = {
+  globals: { locale: "en" },
+  play: ({ canvasElement }) =>
+    playSequences(canvasElement, PAGING_SHARES.book, at(BOOK_SEQUENCE_WINDOWS, 1)),
+};
+
+/** The brandbook results, the last window: opened from the colour and use nodes, each page read with the honesty scan. */
+export const DefaultSequencesBookEnd: Story = {
+  globals: { locale: "en" },
+  play: ({ canvasElement }) =>
+    playSequences(canvasElement, PAGING_SHARES.book, at(BOOK_SEQUENCE_WINDOWS, 2)),
 };
 
 /** The hygiene rules: ids, inert art and live parts, one heading, images, no focus inside a body. */
@@ -978,52 +1421,76 @@ export const InThai: Story = {
 };
 
 /**
- * The Thai brandbook is read in two stories, pages 1 to 6 and 7 to 12 (the shots of the ink check
- * queue behind other files, so one story of 12 pages ran long). `expectRangesMeet` proves the
- * ranges start at page 1, meet end to end and stop at the last page of the book.
+ * Page ranges that split one walk of the book over several stories (a story that pages the whole
+ * book ran past the CI time limit). `expectRangesMeet` proves the ranges start at `first` (page 1
+ * unless one part is split), meet end to end, are not empty and stop at `last`, so every page of
+ * `first` to `last` is read by exactly one range; each story of a split calls it before it reads a page, so a range that drops or repeats a
+ * page fails every story of the split.
  */
-const THAI_BOOK_RANGES: readonly (readonly [number, number])[] = [
+type PageRange = readonly [number, number];
+
+function expectRangesMeet(ranges: readonly PageRange[], last: number, what: string, first = 1) {
+  expect(at(ranges, 0)[0], `${what}: the first range starts at page ${first}`).toBe(first);
+  ranges.forEach(([from, to], i) => {
+    if (i > 0)
+      expect(from, `${what}: range ${i + 1} starts where range ${i} stopped`).toBe(
+        at(ranges, i - 1)[1] + 1,
+      );
+    expect(to, `${what}: range ${i + 1} is not empty`).toBeGreaterThanOrEqual(from);
+  });
+  expect(at(ranges, ranges.length - 1)[1], `${what}: the last range stops at the last page`).toBe(
+    last,
+  );
+}
+
+/**
+ * The Thai brandbook is read in five stories (the shots of the ink check queue behind other files,
+ * and a page change costs a fixed time, so one story of every page ran long). A range that starts
+ * on a node's page opens that node on the board; any other range opens the dialog at its first page
+ * from the story's `preview` arg.
+ */
+const THAI_BOOK_RANGES: readonly PageRange[] = [
   [1, 6],
-  [7, 12],
+  [7, 13],
+  [14, 20],
+  [21, 28],
+  [29, BOOK_LAST],
 ];
 
-function expectRangesMeet() {
-  const pages = at(
-    SEQUENCES.filter((s) => s.id === "book"),
-    0,
-  ).pages.length;
-  expect(at(THAI_BOOK_RANGES, 0)[0], "the first range starts at page 1").toBe(1);
-  THAI_BOOK_RANGES.forEach(([from, to], i) => {
-    if (i > 0)
-      expect(from, `range ${i + 1} starts where range ${i} stopped`).toBe(
-        at(THAI_BOOK_RANGES, i - 1)[1] + 1,
-      );
-    expect(to, `range ${i + 1} is not empty`).toBeGreaterThanOrEqual(from);
-  });
-  expect(
-    at(THAI_BOOK_RANGES, THAI_BOOK_RANGES.length - 1)[1],
-    "the last range stops at the last page",
-  ).toBe(pages);
-}
+/** The book's four nodes and the page each opens. */
+const BOOK_OPENERS = [
+  ["bb-cover", 1],
+  ["bb-logo", firstPageOf("logo")],
+  ["bb-colour", firstPageOf("colour")],
+  ["bb-use", firstPageOf("use")],
+] as const;
 
 /** One range of the Thai brandbook: one-line furniture, text inside each page, marks whole. */
 async function playThaiBook(root: HTMLElement, from: number, to: number) {
-  expectRangesMeet();
-  await ready(root);
-  const dialog = await openNode(root, "bb-cover", TH.orvCanvas.preview.book);
-  const stage = stageOf(dialog);
-  const sample = inVitest ? new Set([1, 3, 6, 10, 11, 12]) : new Set<number>();
-  for (let n = 1; n < from; n++) {
-    await userEvent.keyboard("{ArrowRight}");
-    await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / 12`));
+  expectRangesMeet(THAI_BOOK_RANGES, BOOK_LAST, "the Thai brandbook");
+  const opener = BOOK_OPENERS.find(([, page]) => page === from);
+  let dialog: HTMLElement;
+  if (opener) {
+    await ready(root);
+    dialog = await openNode(root, opener[0], TH.orvCanvas.preview.book);
+  } else {
+    dialog = await dialogOf(TH.orvCanvas.preview.book);
   }
+  expect(countOf(dialog), "the range opens at its first page").toBe(`${from} / ${BOOK_LAST}`);
+  const stage = stageOf(dialog);
+  const sample = inVitest ? new Set([1, 6, 13, 24, USE_OPENER]) : new Set<number>();
   for (let n = from; n <= to; n++) {
     await waitFor(() => expect(stage.querySelector(`[data-book-page="${n}"]`)).not.toBeNull());
     await fontsReady();
     const page = stage.querySelector<HTMLElement>(`[data-book-page="${n}"]`) as HTMLElement;
     expectOneLine(page);
     expectTextInside(page, page.getBoundingClientRect(), `page ${n}`);
-    if (n === 10 || n === 11) await expectPartThree(page, n, TH);
+    expectThaiLines(
+      page,
+      BOOK.find((p) => p.n === n),
+      `page ${n}`,
+    );
+    if (n === USE_OPENER || n === APPLICATIONS) await expectPartThree(page, n, TH);
     if (sample.has(n)) {
       for (const line of page.querySelectorAll<HTMLElement>("[data-art-line]")) {
         if (/[฀-๿]/.test(line.textContent ?? "") && (line.textContent ?? "").length < 40) {
@@ -1032,25 +1499,49 @@ async function playThaiBook(root: HTMLElement, from: number, to: number) {
         }
       }
     }
-    if (n < 12) {
+    if (n < to) {
       await userEvent.keyboard("{ArrowRight}");
-      await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / 12`));
+      await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
     }
   }
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(document.querySelector("[role='dialog']")).toBeNull());
 }
 
-/** The Thai brandbook, pages 1 to 6. */
+const thaiOpensAt = (i: number) => ({
+  preview: { sequence: "book" as const, page: at(THAI_BOOK_RANGES, i)[0] },
+});
+
+/** The Thai brandbook, the first range of pages, opened from the cover node. */
 export const InThaiBrandbook: Story = {
   globals: { locale: "th" },
   play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 0)),
 };
 
-/** The Thai brandbook, pages 7 to 12. */
+/** The Thai brandbook, the second range of pages, opened at its first page. */
+export const InThaiBrandbookSecond: Story = {
+  globals: { locale: "th" },
+  args: thaiOpensAt(1),
+  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 1)),
+};
+
+/** The Thai brandbook, the third range of pages, opened from the logo node. */
+export const InThaiBrandbookThird: Story = {
+  globals: { locale: "th" },
+  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 2)),
+};
+
+/** The Thai brandbook, the fourth range of pages, opened at its first page. */
+export const InThaiBrandbookFourth: Story = {
+  globals: { locale: "th" },
+  args: thaiOpensAt(3),
+  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 3)),
+};
+
+/** The Thai brandbook, the last range of pages, opened from the use node. */
 export const InThaiBrandbookEnd: Story = {
   globals: { locale: "th" },
-  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 1)),
+  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 4)),
 };
 
 /**
@@ -1190,6 +1681,18 @@ export const Dark: Story = {
     expect(getComputedStyle(flood as HTMLElement).backgroundColor).toBe(lightViolet);
     expect(root.querySelector("[data-mode='dark']")).not.toBeNull();
     expectDemoRings(root);
+    expectNodeEdges(root, [
+      "b-avoid",
+      "bb-cover",
+      "bb-logo",
+      "bb-colour",
+      "bb-use",
+      "c-hist",
+      "c-prop",
+      "c-pal",
+      "c-con",
+      "c-demo",
+    ]);
     await expectKeyboardOrder(root, EN);
   },
 };
@@ -1380,10 +1883,11 @@ export const ColourChapterDark: Story = {
   play: async ({ canvasElement }) => {
     await playColourDemo(canvasElement);
     expectDemoRings(canvasElement);
+    expectNodeEdges(canvasElement, ["c-hist", "c-prop", "c-pal", "c-con", "c-demo"]);
   },
 };
 
-/** The colour chapter: each palette swatch holds its name and hex on its own colour with a hairline. */
+/** The colour chapter: each palette swatch holds its name and hex on its own colour, in a frame of the Studio's fill tone. */
 export const ColourChapter: Story = {
   globals: { locale: "en" },
   args: { chapter: "colour" },
@@ -1391,6 +1895,7 @@ export const ColourChapter: Story = {
     const root = canvasElement;
     await playColourDemo(root);
     expectDemoRings(root);
+    expectNodeEdges(root, ["c-hist", "c-prop", "c-pal", "c-con", "c-demo"]);
     await expectDockAgrees(root, "colour", EN);
     const card = nodeEl(root, "c-pal");
     for (const entry of PALETTE) {
@@ -1402,7 +1907,10 @@ export const ColourChapter: Story = {
       );
       expect(el.textContent).toContain(copyOf(EN, entry.name));
       expect(el.textContent).toContain(entry.hex);
-      expect(parseFloat(getComputedStyle(el).borderTopWidth)).toBeGreaterThan(0);
+      expect(
+        parseFloat(getComputedStyle(el).borderTopWidth),
+        `${entry.id} has no edge of its own`,
+      ).toBe(0);
       const box = el.getBoundingClientRect();
       for (const child of el.children) {
         const r = child.getBoundingClientRect();
@@ -1426,6 +1934,10 @@ export const ColourChapter: Story = {
         expect(swatch.textContent).toContain(copyOf(EN, (entry as (typeof PALETTE)[number]).name));
         expect(swatch.style.background).not.toBe("");
         expect(parseFloat(getComputedStyle(swatch).borderTopWidth)).toBeGreaterThan(0);
+        // Row A1: the sheet's swatch edge is `surface.hover` of the swatch's own scope, so it draws.
+        expect(getComputedStyle(swatch).borderTopColor, `${entry?.id} edge`).toBe(
+          resolvedColor(swatch, "--ds-surface-hover"),
+        );
         // Row 27: the preview's name reads as the page's title (display-md) and its hex as a clear
         // second line (the heading-sm size), in the design pixels the art is drawn in.
         const nameEl = within(swatch).getByText(
@@ -2208,31 +2720,148 @@ function expectQuadsRead(scope: Element) {
   }
 }
 
-/** The brandbook chapter: four parts of one size, each showing its first page; the whole book pages through. */
+/**
+ * The interim book after slice S1 (ORV-323 row 3): the node names carry these page counts and each
+ * node opens the preview at these pages. Typed here as the row states them; S2 and S3 change them.
+ */
+const BOOK_NODES = [
+  { id: "bb-cover", count: 31, opens: 1 },
+  { id: "bb-logo", count: 12, opens: 14 },
+  { id: "bb-colour", count: 3, opens: 26 },
+  { id: "bb-use", count: 3, opens: 29 },
+] as const;
+
+/**
+ * The brandbook chapter: four parts of one size, each showing its first page, each node named with
+ * its page count and opening the preview at its first page. The whole book pages through in
+ * `PreviewBrandbook`, which pages the same 31 pages with the same checks.
+ */
+async function playBrandbookChapter(root: HTMLElement, words: Messages) {
+  await ready(root);
+  await waitFor(() => expectChapterInView(root, "brandbook", words));
+  await expectDockAgrees(root, "brandbook", words);
+  const parts = BOOK_NODES.map((node) => nodeEl(root, node.id));
+  const sizes = new Set(parts.map((p) => `${p.offsetWidth}x${p.offsetHeight}`));
+  expect(sizes.size, "one size").toBe(1);
+  const first = [1, firstPageOf("logo"), firstPageOf("colour"), firstPageOf("use")];
+  parts.forEach((part, i) => {
+    expect(
+      part.querySelector(`[data-book-page="${at(first, i)}"]`),
+      `first page of part ${i}`,
+    ).not.toBeNull();
+  });
+  // Each node's name carries its page count, and each opens the preview at its first page.
+  for (const node of BOOK_NODES) {
+    const title = copyOf(
+      words,
+      at(
+        NODES.filter((n) => n.id === node.id),
+        0,
+      ).title,
+    );
+    expect(nodeEl(root, node.id).getAttribute("aria-label"), `${node.id} name`).toBe(
+      words.graph.nodeOpenLabel.replace("{title}", title).replace("{count}", String(node.count)),
+    );
+    expect(first, `${node.id} first page`).toContain(node.opens);
+  }
+  await waitFor(() => expectEdgesOnPorts(nodeEl(root, "bb-use"), "the bb-use face", 8));
+  expectNodeEdges(root, ["bb-cover", "bb-logo", "bb-colour", "bb-use"]);
+  for (const node of BOOK_NODES) {
+    const dialog = await openNode(root, node.id, words.orvCanvas.preview.book);
+    expect(countOf(dialog), `${node.id} opens at its first page`).toBe(`${node.opens} / 31`);
+    await closeToOpener(root, node.id);
+  }
+}
+
 export const BrandbookChapter: Story = {
   globals: { locale: "en" },
   args: { chapter: "brandbook" },
-  play: async ({ canvasElement }) => {
-    const root = canvasElement;
-    await ready(root);
-    await waitFor(() => expectChapterInView(root, "brandbook", EN));
-    await expectDockAgrees(root, "brandbook", EN);
-    const parts = ["bb-cover", "bb-logo", "bb-colour", "bb-use"].map((id) => nodeEl(root, id));
-    const sizes = new Set(parts.map((p) => `${p.offsetWidth}x${p.offsetHeight}`));
-    expect(sizes.size, "one size").toBe(1);
-    const first = [1, 3, 6, 10];
-    parts.forEach((part, i) => {
-      expect(
-        part.querySelector(`[data-book-page="${at(first, i)}"]`),
-        `first page of part ${i}`,
-      ).not.toBeNull();
-    });
-    await waitFor(() => expectEdgesOnPorts(nodeEl(root, "bb-use"), "the bb-use face", 8));
-    const dialog = await openNode(root, "bb-cover", EN.orvCanvas.preview.book);
-    await pageBook(dialog);
-    await closeToOpener(root, "bb-cover");
-  },
+  play: ({ canvasElement }) => playBrandbookChapter(canvasElement, EN),
 };
+
+/** The brandbook chapter in Thai (ORV-323 row 3): the same checks under the Thai catalog. */
+export const BrandbookChapterThai: Story = {
+  globals: { locale: "th" },
+  args: { chapter: "brandbook" },
+  play: ({ canvasElement }) => playBrandbookChapter(canvasElement, TH),
+};
+
+/**
+ * The Studio's own chapter nodes keep an edge where a swatch or a chip needs one (design 13.3, rows N1
+ * and N2): the Studio's `surface.sunken` in the mode the toolbar sets, read from the node itself, since
+ * a node follows the toolbar. No hairline in a swatch's own mode draws an outline round a dark swatch.
+ */
+function expectNodeEdges(root: HTMLElement, ids: readonly string[]) {
+  const colour = (el: Element) => getComputedStyle(el);
+  const ground = (el: Element): string => {
+    for (let e: Element | null = el; e; e = e.parentElement) {
+      const bg = getComputedStyle(e).backgroundColor;
+      if (bg !== TRANSPARENT) return bg;
+    }
+    return TRANSPARENT;
+  };
+  const edged = (node: HTMLElement, selector: string, what: string) => {
+    const sunken = resolvedColor(node, "--ds-surface-sunken");
+    const els = [...node.querySelectorAll<HTMLElement>(selector)];
+    expect(els.length, `${what} exist`).toBeGreaterThan(0);
+    for (const el of els) {
+      expect(colour(el).borderTopColor, `${what} edge`).toBe(sunken);
+      expect(parseFloat(colour(el).borderTopWidth), `${what} edge width`).toBeGreaterThan(0);
+    }
+  };
+  for (const id of ids) {
+    const node = nodeEl(root, id);
+    const sunken = resolvedColor(node, "--ds-surface-sunken");
+    switch (id) {
+      case "bb-cover":
+      case "bb-logo":
+      case "bb-colour":
+      case "bb-use": {
+        const edges = [...node.querySelectorAll<HTMLElement>("div.h-1\\.5.rounded-t-media")];
+        expect(edges, `${id} two page edges`).toHaveLength(2);
+        for (const edge of edges) {
+          expect(colour(edge).backgroundColor, `${id} edge fill`).toBe(sunken);
+          expect(colour(edge).backgroundColor, `${id} edge differs from the node`).not.toBe(
+            ground(node.querySelector(".ds-node__media") as Element),
+          );
+          expect(parseFloat(colour(edge).borderTopWidth), `${id} edge has no border`).toBe(0);
+        }
+        break;
+      }
+      case "b-avoid": {
+        const chips = [...node.querySelectorAll<HTMLElement>("li.rounded-check")];
+        expect(chips, `${id} six chips`).toHaveLength(6);
+        for (const chip of chips) {
+          expect(parseFloat(colour(chip).borderTopWidth), `${id} chip border`).toBe(0);
+          expect(colour(chip).backgroundColor, `${id} chip fill`).toBe(sunken);
+        }
+        break;
+      }
+      case "c-hist":
+        edged(node, "li > span[aria-hidden='true'] > span", `${id} swatches`);
+        break;
+      case "c-prop":
+        edged(node, "[role='img'] > span", `${id} segments`);
+        break;
+      case "c-con":
+        edged(node, "li > span[aria-hidden='true']", `${id} contrast samples`);
+        break;
+      case "c-demo":
+        edged(node, "[data-demo-point] > span[aria-hidden='true']", `${id} samples`);
+        break;
+      case "c-pal": {
+        const strip = node.querySelector<HTMLElement>(".ds-node__media") as HTMLElement;
+        expect(colour(strip).backgroundColor, `${id} strip frame`).toBe(sunken);
+        expect(colour(strip).paddingTop, `${id} strip frame width`).toBe("1px");
+        const swatches = [...strip.querySelectorAll<HTMLElement>("[data-swatch]")];
+        expect(swatches, `${id} five swatches`).toHaveLength(PALETTE.length);
+        for (const swatch of swatches)
+          expect(parseFloat(colour(swatch).borderTopWidth), `${id} swatch border`).toBe(0);
+        break;
+      }
+    }
+  }
+}
 
 const ALL_SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
 
@@ -2364,11 +2993,11 @@ function designBox(el: Element, page: Element) {
  * placements, the phone (ORV-312: the node board) with its layout grid and measure, the window, the icon, the icon set of 24
  * glyphs, the card and the sign, and one intent button, in the phone. Nothing is clipped or spills.
  */
-async function expectPartThree(page: HTMLElement, n: 10 | 11, words: Messages) {
+async function expectPartThree(page: HTMLElement, n: number, words: Messages) {
   const intents = page.querySelectorAll('.ds-button[data-variant="intent"]');
   expect(intents, `page ${n} holds one intent button`).toHaveLength(1);
   expect(intents[0]?.closest("[inert]"), `page ${n} intent is inert`).not.toBeNull();
-  if (n === 10) {
+  if (n === USE_OPENER) {
     expect(page.querySelectorAll("img, picture"), "page 10 holds no image").toHaveLength(0);
     const field = page.querySelector<HTMLElement>("[data-field-art]") as HTMLElement;
     expect(field, "the field").not.toBeNull();
@@ -2410,7 +3039,7 @@ async function expectPartThree(page: HTMLElement, n: 10 | 11, words: Messages) {
   }
   const placements = page.querySelectorAll<HTMLElement>("[data-piece], [data-placement]");
   expect(placements, "six placements").toHaveLength(6);
-  const art = BOOK.find((p) => p.n === 11)?.art;
+  const art = BOOK.find((p) => p.n === APPLICATIONS)?.art;
   expect(art?.kind).toBe("pieces");
   const list = art?.kind === "pieces" ? art.pieces : [];
   placements.forEach((el, i) => {
@@ -2428,7 +3057,7 @@ async function expectPartThree(page: HTMLElement, n: 10 | 11, words: Messages) {
   });
   expectPhoneScene(
     page.querySelector<HTMLElement>('[data-piece="phone"]') as HTMLElement,
-    "page 11 phone",
+    "applications phone",
     {
       round: radiusOf(page, "rounded-round"),
     },
@@ -2438,9 +3067,9 @@ async function expectPartThree(page: HTMLElement, n: 10 | 11, words: Messages) {
     phone,
   );
   // ORV-312 rows 1, 2 and 5: the phone shows the board and its one button.
-  await waitFor(() => expectPhoneBoard(phone, "page 11 phone"));
-  expectPhoneIntent(phone, "page 11 phone", words);
-  expectPhoneLines(phone, "page 11 phone", words === TH ? "th" : "en");
+  await waitFor(() => expectPhoneBoard(phone, "applications phone"));
+  expectPhoneIntent(phone, "applications phone", words);
+  expectPhoneLines(phone, "applications phone", words === TH ? "th" : "en");
   // The layout grid (ORV-312 row 6): two dashed lines at 16 and 374 of the 390 screen, the measure
   // 16, 358, 16, the ticks on 0, 16, 374 and 390.
   const live = phone.querySelector<HTMLElement>("[data-live-frame]") as HTMLElement;
@@ -2503,6 +3132,8 @@ async function expectPartThree(page: HTMLElement, n: 10 | 11, words: Messages) {
   }
   // The window crops to the tile: the tab, the address and the navigation show.
   const crop = page.querySelector<HTMLElement>('[data-piece="window"]') as HTMLElement;
+  // Row F7: the window is a dark frame with an edge, a near black strip and a tab and toolbar on the card.
+  expectBrowserFrame(crop.querySelector<HTMLElement>("[data-browser]") as HTMLElement, "dark");
   const cropBox = crop.firstElementChild?.getBoundingClientRect() as DOMRect;
   for (const text of [BRAND_NAME, ADDRESS, words.orvCanvas.sheet.view.board]) {
     const el = within(crop).getAllByText(text)[0] as HTMLElement;
@@ -2550,14 +3181,825 @@ async function expectPartThree(page: HTMLElement, n: 10 | 11, words: Messages) {
   }
 }
 
-/** Pages 1 to 12 of the book in the open dialog: fill, one-line furniture, marks, the page 11 intent button. */
-async function pageBook(dialog: HTMLElement) {
+/** A token's colour in a mode of the brand profile `orivilo`, as the browser computes it (a probe in its own boundary). */
+function paintRgb(token: string, mode: "light" | "dark"): string {
+  const probe = document.createElement("div");
+  probe.setAttribute("data-mode", mode);
+  probe.setAttribute("data-design-profile", "orivilo");
+  probe.style.background = `var(--ds-${token.replaceAll(".", "-")})`;
+  document.body.append(probe);
+  const value = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return value;
+}
+/** A hex such as the palette's as the browser writes it, `rgb(r, g, b)`. */
+function hexRgb(hex: string): string {
+  const n = (i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return `rgb(${n(1)}, ${n(3)}, ${n(5)})`;
+}
+
+// ---- the book's lines and grounds draw (ORV-323 design 13: sign-off F1 to F7 of PR 268)
+
+const TRANSPARENT = "rgba(0, 0, 0, 0)";
+const SIDES = ["Top", "Right", "Bottom", "Left"] as const;
+
+/**
+ * The sweep (design 13.4): outside a live frame no element has a border wider than 0 in transparent,
+ * and no SVG shape has a stroke wider than 0 in transparent. A line the page draws with a token that
+ * resolves to nothing under the brand profile is the defect; a live frame keeps the Studio's look.
+ */
+function expectNoInvisibleLine(page: HTMLElement, label: string) {
+  const bad: string[] = [];
+  // A live frame's subtree is skipped whole, so its many elements cost nothing.
+  const walker = document.createTreeWalker(page, NodeFilter.SHOW_ELEMENT, {
+    acceptNode: (node) =>
+      (node as Element).hasAttribute("data-live-frame")
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
+  });
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node as Element;
+    const cs = getComputedStyle(el);
+    for (const side of SIDES) {
+      if (parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Color`] === TRANSPARENT)
+        bad.push(`${el.tagName.toLowerCase()} border-${side.toLowerCase()}`);
+    }
+    if (
+      el instanceof SVGGeometryElement &&
+      parseFloat(cs.strokeWidth) > 0 &&
+      cs.stroke === TRANSPARENT
+    )
+      bad.push(`${el.tagName.toLowerCase()} stroke`);
+  }
+  expect(bad, `${label}: lines that draw nothing`).toEqual([]);
+}
+
+/** The thin boxes a `Bar` draws: absolute, aria-hidden, one px high or wide, painted by `background`. */
+const bars = (page: HTMLElement, side: "width" | "height") =>
+  [...page.querySelectorAll<HTMLElement>("div[aria-hidden='true'].absolute")].filter(
+    (el) => el.style[side] === "1px",
+  );
+
+/**
+ * What every page 01 to 25 draws (design 13.3 and 13.4), under the toolbar mode the story sets: its
+ * own ground (page 22 included, so no Studio colour shows through its gaps), the deep ground of the
+ * dark pages, and each rule, ring and guide in the paint its row names. Every expected colour is read
+ * through `paintRgb`, never typed.
+ */
+function expectBookLines(page: HTMLElement, record: BookPageRecord) {
+  const n = record.n;
+  if (record.edition) return;
+  const where = (what: string) => `page ${n} ${what}`;
+  const ground = record.ground as { token: string; mode: "light" | "dark" };
+  expect(getComputedStyle(page).backgroundColor, where("ground")).toBe(
+    paintRgb(ground.token, ground.mode),
+  );
+  expect(getComputedStyle(page).backgroundColor, where("ground draws")).not.toBe(TRANSPARENT);
+  expectNoInvisibleLine(page, where("sweep"));
+  const hoverInk = paintRgb("surface.hover", "dark");
+  const hoverPaper = paintRgb("surface.hover", "light");
+  const board = paintRgb("surface.board", "dark");
+  const all = <T extends Element>(selector: string) => [...page.querySelectorAll<T>(selector)];
+  const topOf = (el: Element) => getComputedStyle(el).borderTopColor;
+  const colours = (els: Element[], pick: (el: Element) => string) => els.map(pick);
+  const same = (els: Element[], pick: (el: Element) => string, want: string, what: string) => {
+    expect(els.length, where(`${what} exist`)).toBeGreaterThan(0);
+    expect(colours(els, pick), where(what)).toEqual(els.map(() => want));
+  };
+  switch (record.layout) {
+    case "essence": {
+      same(all("[data-note]"), topOf, hoverInk, "notes' rules");
+      const fade = all<HTMLElement>("div[aria-hidden='true']").filter((el) =>
+        /linear-gradient\(.*72%/.test(getComputedStyle(el).backgroundImage),
+      );
+      expect(fade, where("bottom fade")).toHaveLength(1);
+      expect(
+        getComputedStyle(fade[0] as Element).backgroundImage,
+        where("fades into the ground"),
+      ).toContain(board);
+      break;
+    }
+    case "vision": {
+      const fade = all<HTMLElement>("div[aria-hidden='true']").filter((el) =>
+        /linear-gradient\(.*72%/.test(getComputedStyle(el).backgroundImage),
+      );
+      expect(fade, where("bottom fade")).toHaveLength(1);
+      expect(
+        getComputedStyle(fade[0] as Element).backgroundImage,
+        where("fades into the ground"),
+      ).toContain(board);
+      break;
+    }
+    case "market": {
+      const ring = all<SVGCircleElement>("circle[fill='none']");
+      expect(ring, where("hue ring")).toHaveLength(1);
+      expect(getComputedStyle(ring[0] as Element).stroke, where("ring stroke")).toBe(hoverInk);
+      const tables = all<HTMLElement>("[data-spec-table]");
+      expect(tables, where("spec tables")).toHaveLength(2);
+      for (const table of tables) {
+        same([...table.children], topOf, hoverInk, "spec table rows");
+        expect(getComputedStyle(table).borderBottomColor, where("spec table closing rule")).toBe(
+          hoverInk,
+        );
+      }
+      same(
+        all<SVGCircleElement>("[data-ring-dot][data-kind='ink'] circle"),
+        (el) => getComputedStyle(el).fill,
+        board,
+        "ink dots",
+      );
+      expect(all("[data-ring-dot][data-kind='ink']"), where("three ink dots")).toHaveLength(3);
+      break;
+    }
+    case "positioning": {
+      same(all("[data-position-list] > div"), topOf, hoverInk, "list rules");
+      const card = all("[data-glass-card]");
+      expect(card, where("glass card")).toHaveLength(1);
+      expect(topOf(card[0] as Element), where("glass card rim")).toBe(
+        paintRgb("border.control-hover", "dark"),
+      );
+      break;
+    }
+    case "voice": {
+      const rules = all(".border-t.pt-3").filter((el) => !el.closest("[data-live-frame]"));
+      expect(rules, where("list rules")).toHaveLength(4);
+      same(rules, topOf, hoverInk, "list rules");
+      break;
+    }
+    case "idea": {
+      const opening = all<HTMLElement>("[data-figure='opening']");
+      expect(opening, where("opening figure")).toHaveLength(1);
+      const ring = (opening[0] as HTMLElement).querySelector("path") as SVGPathElement;
+      expect(getComputedStyle(ring).stroke, where("closed ring")).toBe(hoverInk);
+      break;
+    }
+    case "primary":
+      same(all("[data-note]"), topOf, hoverPaper, "notes' rules");
+      break;
+    case "versions": {
+      same(all("[data-note]"), topOf, paintRgb("text.disabled", "light"), "notes' strong rules");
+      same(
+        bars(page, "height"),
+        (el) => getComputedStyle(el).backgroundColor,
+        hoverPaper,
+        "notes cell hairline",
+      );
+      break;
+    }
+    case "clearspace": {
+      same(all("[data-note]"), topOf, hoverPaper, "notes' rules");
+      const guides = all<SVGLineElement>("svg line").filter(
+        (el) => parseFloat(getComputedStyle(el).strokeWidth) === 0.8,
+      );
+      expect(guides, where("two guides")).toHaveLength(2);
+      same(
+        guides,
+        (el) => getComputedStyle(el).stroke,
+        paintRgb("text.disabled", "light"),
+        "guides",
+      );
+      break;
+    }
+    case "sizes": {
+      same(all("[data-note]"), topOf, hoverPaper, "notes' rules");
+      const baseline = bars(page, "height");
+      expect(baseline, where("ladder baseline")).toHaveLength(1);
+      expect(getComputedStyle(baseline[0] as Element).backgroundColor, where("baseline")).toBe(
+        paintRgb("text.disabled", "light"),
+      );
+      break;
+    }
+    case "history": {
+      const dividers = bars(page, "width").filter((el) => el.style.top === "0px");
+      expect(dividers, where("four column dividers")).toHaveLength(4);
+      same(dividers, (el) => getComputedStyle(el).backgroundColor, hoverInk, "dividers");
+      break;
+    }
+    case "appicon": {
+      const tables = all<HTMLElement>("[data-spec-table]");
+      expect(tables, where("spec table")).toHaveLength(1);
+      same([...(tables[0] as HTMLElement).children], topOf, hoverPaper, "spec table rows");
+      for (const frame of all<HTMLElement>("[data-tab-frame]"))
+        expectBrowserFrame(frame, frame.dataset.tabFrame as "light" | "dark");
+      break;
+    }
+    case "dot": {
+      const tiles = all("[data-step] > div.rounded-media");
+      expect(tiles, where("four step tiles")).toHaveLength(4);
+      same(tiles, (el) => getComputedStyle(el).backgroundColor, board, "step tiles");
+      break;
+    }
+  }
+}
+
+/**
+ * A browser frame's edge, strip, tab and toolbar (design 13.1, row F7): the strip is the frame's
+ * ground behind the tab, so the tab and the toolbar stand out of it, and the frame has an edge.
+ * `frame` is the tab frame or the window piece, `mode` the mode it is drawn in.
+ */
+function expectBrowserFrame(frame: HTMLElement, mode: "light" | "dark") {
+  const what = `${frame.dataset.tabFrame ? "tab frame" : "window"} ${mode}`;
+  const one = (selector: string) => {
+    const el = frame.querySelector<HTMLElement>(selector);
+    expect(el, `${what} holds ${selector}`).not.toBeNull();
+    return el as HTMLElement;
+  };
+  const card = paintRgb("surface.card", mode);
+  expect(getComputedStyle(frame).borderTopColor, `${what} edge`).toBe(
+    paintRgb("surface.hover", mode),
+  );
+  expect(parseFloat(getComputedStyle(frame).borderTopWidth), `${what} edge width`).toBe(1);
+  const strip = frame.matches("[data-browser-strip]") ? frame : one("[data-browser-strip]");
+  expect(getComputedStyle(strip).backgroundColor, `${what} strip`).toBe(
+    paintRgb(mode === "light" ? "surface.hover" : "surface.board", mode),
+  );
+  expect(getComputedStyle(one("[data-browser-tab]")).backgroundColor, `${what} tab`).toBe(card);
+  expect(getComputedStyle(one("[data-browser-toolbar]")).backgroundColor, `${what} toolbar`).toBe(
+    card,
+  );
+}
+
+/**
+ * What the Logo part's pages show (ORV-323 rows 12 to 16): every mark is a `.ds-logo` or drawn from the
+ * geometry, in its design box, in its token colour, with the numbers the geometry gives. Boxes are read
+ * in the page's own 1280 x 800 px, so they hold at any stage size.
+ */
+function expectLogoPage(page: HTMLElement, record: BookPageRecord, words: Messages) {
+  const n = record.n;
+  const box = (el: Element) => designBox(el, page);
+  const near = (got: number, want: number, tol: number, what: string) =>
+    expect(
+      Math.abs(got - want),
+      `page ${n} ${what}: ${got.toFixed(1)} against ${want.toFixed(1)}`,
+    ).toBeLessThanOrEqual(tol);
+  const one = <T extends Element>(root: ParentNode, selector: string): T => {
+    const el = root.querySelector<T>(selector);
+    expect(el, `page ${n} holds ${selector}`).not.toBeNull();
+    return el as T;
+  };
+  const all = <T extends Element>(root: ParentNode, selector: string): T[] => [
+    ...root.querySelectorAll<T>(selector),
+  ];
+  const cx = (el: Element) => box(el).x + box(el).w / 2;
+  const cy = (el: Element) => box(el).y + box(el).h / 2;
+  const logos = all<SVGElement>(page, ".ds-logo");
+  expect(page.querySelectorAll("img"), `page ${n} holds no image`).toHaveLength(
+    record.glass?.length ?? 0,
+  );
+  const stroke = (el: Element) => getComputedStyle(el).stroke;
+  const fill = (el: Element) => getComputedStyle(el).fill;
+  const ink = paintRgb("text.primary", "dark");
+  const violetDark = paintRgb("brand.signature", "dark");
+  const violet = paintRgb("brand.signature", "light");
+  switch (record.layout) {
+    case "idea": {
+      const figures = all<HTMLElement>(page, "[data-figure]");
+      expect(figures.map((f) => f.dataset.figure)).toEqual(["loop", "opening", "dot", "mark"]);
+      figures.forEach((f, i) => {
+        near(box(f).w, 230.4, 1, `figure ${i} width`);
+        near(box(f).y, 442.4, 1, `figure ${i} top`);
+        near(box(f).x, [51.2, 367.4, 682.2, 998.4][i] ?? 0, 1, `figure ${i} left`);
+      });
+      const [loop, opening, dot, mark] = figures as [
+        HTMLElement,
+        HTMLElement,
+        HTMLElement,
+        HTMLElement,
+      ];
+      expect(one<SVGPathElement>(loop, "path").getAttribute("d")).toBe(closedRingPath());
+      expect(stroke(one(loop, "path"))).toBe(ink);
+      const paths = all<SVGPathElement>(opening, "path");
+      expect(paths.map((p) => p.getAttribute("d"))).toEqual([closedRingPath(), arcPath(0, 110)]);
+      expect(paths.map((p) => p.getAttribute("stroke-linecap"))).toEqual(["round", "butt"]);
+      expect(stroke(at(paths, 1))).toBe(violetDark);
+      expect(stroke(at(paths, 0))).toBe(paintRgb("surface.hover", "dark"));
+      expect(stroke(at(paths, 0))).not.toBe(TRANSPARENT);
+      expect(dot.querySelector("path")).toBeNull();
+      expect(one(dot, "circle").getAttribute("r")).toBe(String(MARK_FACTS.dotRadius));
+      expect(fill(one(dot, "circle"))).toBe(violetDark);
+      expect(one(mark, ".ds-logo").getAttribute("data-kind")).toBe("mark");
+      expect(one(mark, ".ds-logo__ring").getAttribute("d")).toBe(GEOMETRY.mark.ring.d);
+      const operators = all<HTMLElement>(page, "[data-operator]");
+      expect(operators.map((o) => o.textContent)).toEqual(["−", "+", "="]);
+      operators.forEach((o, i) => {
+        const left = at(figures, i);
+        const right = at(figures, i + 1);
+        near(cx(o), (box(left).x + box(left).w + box(right).x) / 2, 1.5, `operator ${i} centre`);
+      });
+      break;
+    }
+    case "primary": {
+      const lockup = one<SVGElement>(page, '.ds-logo[data-kind="horizontal"]');
+      near(box(lockup).w, 665.6, 1, "lockup width");
+      near(cx(lockup), 640, 1, "lockup centre");
+      near(box(lockup).y, 324.8, 1.5, "lockup top");
+      const notes = all<HTMLElement>(page, "[data-note]");
+      expect(notes).toHaveLength(2);
+      notes.forEach((note, i) => {
+        near(box(note).x, [51.2, 659.2][i] ?? 0, 1, `note ${i} left`);
+        near(box(note).y, 628.8, 1, `note ${i} top`);
+        near(box(note).w, 332.8, 1, `note ${i} width`);
+      });
+      break;
+    }
+    case "versions": {
+      const cells = all<HTMLElement>(page, "[data-version]");
+      expect(cells.map((c) => c.dataset.version)).toEqual([
+        "horizontal",
+        "stacked",
+        "mark",
+        "wordmark",
+      ]);
+      const panels = record.panels ?? [];
+      cells.forEach((cell, i) => {
+        const p = at(panels, i).box;
+        const logo = one<SVGElement>(cell, ".ds-logo");
+        near(cx(logo), (p.x + p.w / 2) * 1280, 1.5, `${cell.dataset.version} centre x`);
+        near(cy(logo), (p.y + p.h / 2) * 800, 1.5, `${cell.dataset.version} centre y`);
+        expect(logo.getAttribute("data-kind")).toBe(cell.dataset.version);
+      });
+      expect(
+        cells.map((c) => c.querySelector(".ds-logo")?.getAttribute("data-tone")),
+        "the stacked lockup is one colour on violet",
+      ).toEqual(["full", "one-colour", "full", "full"]);
+      expect(all(page, "[data-note]")).toHaveLength(3);
+      all<HTMLElement>(page, "[data-note]").forEach((note, i) => {
+        near(box(note).x, [51.2, 276.5, 501.8][i] ?? 0, 1, `note ${i} left`);
+        near(box(note).y, 572.8, 1, `note ${i} top`);
+      });
+      break;
+    }
+    case "grounds": {
+      const lockups = logos.filter((l) => l.dataset.kind === "horizontal").slice(-3);
+      expect(lockups).toHaveLength(3);
+      expect(lockups.map((l) => l.getAttribute("data-tone"))).toEqual([
+        "one-colour",
+        "full",
+        "full",
+      ]);
+      expect(lockups.map((l) => l.closest("[data-mode]")?.getAttribute("data-mode"))).toEqual([
+        "dark",
+        "dark",
+        "light",
+      ]);
+      lockups.forEach((l, i) => {
+        near(cx(l), ((i + 0.5) * 1280) / 3, 1.5, `lockup ${i} centre x`);
+        near(cy(l), 368, 1.5, `lockup ${i} centre y`);
+        near(box(l).w, 281.6, 1, `lockup ${i} width`);
+      });
+      expect(fill(one(at(lockups, 1), ".ds-logo__dot"))).toBe(hexRgb(paletteHex("violetDark")));
+      expect(fill(one(at(lockups, 2), ".ds-logo__dot"))).toBe(hexRgb(paletteHex("violet")));
+      const captions = all<HTMLElement>(page, "[data-ground] [data-art-line]").map(
+        (l) => l.textContent,
+      );
+      expect(captions[1]).toContain(paletteHex("violetDark"));
+      expect(captions[2]).toContain(paletteHex("violet"));
+      break;
+    }
+    case "construction": {
+      const svg = one<SVGSVGElement>(page, "[data-blueprint]");
+      near(box(svg).x, 0, 1, "blueprint left");
+      near(box(svg).w, 1280, 1, "blueprint width");
+      expect(svg.querySelectorAll("rect"), "twelve control squares").toHaveLength(12);
+      expect(svg.querySelectorAll("line[stroke-dasharray]"), "three dashed radii").toHaveLength(3);
+      expect(one(svg, "path[d]").getAttribute("d")).toBe(ringBandPath());
+      expect(
+        all<SVGTextElement>(svg, "text").map((t) => t.textContent),
+        "the labels read the geometry",
+      ).toEqual([
+        `r ${GEOMETRY.mark.ring.radius}`,
+        `${MARK_FACTS.opening}°`,
+        copyOf(words, "wall.strokeLabel", { value: RING_STROKE.master }),
+        `r ${DOT_RADIUS.master}`,
+        `${GEOMETRY.mark.viewBox[2]} × ${GEOMETRY.mark.viewBox[3]}`,
+      ]);
+      // The ring's centre sits where the view box puts it: 74 and 52 units into a 448 by 280 view of 1280 by 800.
+      const centre = all<SVGCircleElement>(svg, "circle").find(
+        (c) => c.getAttribute("cx") === String(GEOMETRY.mark.ring.centre[0]),
+      ) as SVGCircleElement;
+      expect(centre, "the ring's centre point").toBeDefined();
+      near(cx(centre), ((GEOMETRY.mark.ring.centre[0] + 70) * 1280) / 448, 1, "ring centre x");
+      near(cy(centre), ((GEOMETRY.mark.ring.centre[1] + 52) * 800) / 280, 1, "ring centre y");
+      const table = one<HTMLElement>(page, "[data-spec-table]");
+      near(box(table).x, 742.4, 1, "table left");
+      near(box(table).y, 216, 1, "table top");
+      near(box(table).w, 435.2, 1, "table width");
+      const rows = all<HTMLElement>(table, ".border-t");
+      expect(rows).toHaveLength(6);
+      rows.forEach((row, i) => near(box(row).h, 41.6, 0.8, `row ${i} height`));
+      break;
+    }
+    case "clearspace": {
+      const diagram = one<HTMLElement>(page, "[data-clear-diagram]");
+      const svg = one<SVGSVGElement>(diagram, "svg");
+      const lockup = one<SVGElement>(diagram, '.ds-logo[data-kind="horizontal"]');
+      const view = (svg.getAttribute("viewBox") ?? "").split(" ").map(Number);
+      const k = box(svg).w / (view[2] ?? 1);
+      const x = MARK_FACTS.clear * k;
+      const dashed = one<SVGRectElement>(svg, "rect[stroke-dasharray]");
+      const l = box(lockup);
+      const r = box(dashed);
+      near(l.x - r.x, x, 1.5, "clear space, start");
+      near(r.x + r.w - (l.x + l.w), x, 1.5, "clear space, end");
+      near(l.y - r.y, x, 1.5, "clear space, top");
+      near(r.y + r.h - (l.y + l.h), x, 1.5, "clear space, bottom");
+      const texts = all<SVGTextElement>(svg, "text").map((t) => t.textContent);
+      expect(texts).toEqual(["X", "X", "X", "X", String(MARK_FACTS.gap)]);
+      const gapBox = all<SVGRectElement>(svg, "rect").find(
+        (rect) => rect.getAttribute("width") === String(MARK_FACTS.gap),
+      ) as SVGRectElement;
+      near(box(gapBox).x - l.x, MARK_FACTS.grid * k, 1.5, "gap starts where the mark ends");
+      near(box(gapBox).w, MARK_FACTS.gap * k, 1.5, "gap width");
+      near(box(gapBox).h, MARK_FACTS.grid * k, 1.5, "gap height");
+      const card = one<HTMLElement>(page, "[data-card]");
+      expect(box(card).y).toBeLessThan(r.y);
+      expect(box(card).y + box(card).h).toBeGreaterThan(r.y + r.h);
+      expect(all(page, "[data-note]")).toHaveLength(3);
+      break;
+    }
+    case "sizes": {
+      const steps = all<HTMLElement>(page, "[data-size]");
+      expect(steps.map((s) => s.dataset.size)).toEqual(SIZE_STEPS.map((s) => String(s.px)));
+      const marks = steps.map((s) => one<SVGElement>(s, ".ds-logo"));
+      marks.forEach((m, i) => {
+        const step = at(SIZE_STEPS, i);
+        near(box(m).y + box(m).h, 468, 1, `${step.px} px mark rests on the baseline`);
+        near(box(m).w, step.px * 2.56, 0.5, `${step.px} px mark width`);
+        expect(m.getAttribute("data-form")).toBe(step.form);
+        expect(one(m, ".ds-logo__ring").getAttribute("stroke-width")).toBe(String(step.stroke));
+        expect(one(m, ".ds-logo__dot").getAttribute("r")).toBe(String(MARK_FACTS.dotRadius));
+        expect(fill(one(m, ".ds-logo__dot"))).toBe(violet);
+      });
+      const rows = all<HTMLElement>(page, "[data-panel-row]");
+      expect(rows.map((row) => row.dataset.panelRow)).toEqual(["master", "24", "16"]);
+      rows.forEach((row) => {
+        const mark = one<SVGElement>(row, ".ds-logo");
+        near(box(mark).w, 134.4, 0.5, `${row.dataset.panelRow} row mark`);
+        expect(stroke(one(mark, ".ds-logo__ring"))).toBe(ink);
+        expect(fill(one(mark, ".ds-logo__dot")), "one colour: the dot takes the ring's ink").toBe(
+          ink,
+        );
+      });
+      expect(rows.map((row) => within(row).getByText(/^Stroke|^เส้น/).textContent)).toEqual(
+        ["30", "32", "34"].map((v) => copyOf(words, "book.sizes.stroke", { value: v })),
+      );
+      break;
+    }
+    case "misuse": {
+      const cells = all<HTMLElement>(page, "[data-misuse]");
+      expect(cells.map((c) => c.dataset.misuse)).toEqual([
+        "stretch",
+        "rotate",
+        "ring",
+        "dot",
+        "close",
+        "glow",
+        "font",
+        "contrast",
+      ]);
+      expect(page.querySelectorAll("[data-danger]"), "a danger glyph for each").toHaveLength(8);
+      const byName = Object.fromEntries(cells.map((c) => [c.dataset.misuse, c])) as Record<
+        string,
+        HTMLElement
+      >;
+      const cell = (name: string) => byName[name] as HTMLElement;
+      cells.forEach((c, i) => {
+        const want = at(record.panels ?? [], i + 1).box;
+        near(box(c).x, want.x * 1280, 1, `${c.dataset.misuse} cell left`);
+        near(box(c).y, want.y * 800, 1, `${c.dataset.misuse} cell top`);
+        const glyph = one(c, "[data-danger]");
+        const caption = glyph.parentElement as HTMLElement;
+        const foot = i < 5;
+        if (foot)
+          near(
+            box(c).y + box(c).h - (box(caption).y + box(caption).h),
+            23,
+            1.5,
+            `${c.dataset.misuse} caption foot`,
+          );
+        else near(box(caption).y - box(c).y, 23, 1.5, `${c.dataset.misuse} caption head`);
+        near(box(glyph).w, 14, 0.5, "glyph width");
+        expect(getComputedStyle(glyph).backgroundColor).toBe(
+          paintRgb("feedback.danger.fg", "light"),
+        );
+        // One start edge down the first column, one inset down the others.
+        near(
+          box(caption).x - box(c).x,
+          i + 1 === 3 || i + 1 === 6 ? 51.2 : 30.7,
+          1.5,
+          `${c.dataset.misuse} caption inset`,
+        );
+      });
+      const stretched = one<SVGElement>(cell("stretch"), ".ds-logo");
+      near(box(stretched).w, 230, 1, "stretch width");
+      near(box(stretched).h, 69, 1, "stretch height");
+      expect(stretched.getAttribute("preserveAspectRatio")).toBe("none");
+      expect(one(cell("rotate"), "g[transform]").getAttribute("transform")).toBe(
+        `rotate(140 ${GEOMETRY.mark.ring.centre[0]} ${GEOMETRY.mark.ring.centre[1]})`,
+      );
+      const recoloured = one(cell("ring"), ".ds-logo");
+      expect(stroke(one(recoloured, ".ds-logo__ring"))).toBe(violet);
+      expect(fill(one(recoloured, ".ds-logo__dot"))).toBe(paintRgb("text.primary", "light"));
+      expect(fill(one(cell("dot"), "circle"))).toBe(hexRgb(paletteHex("lime")));
+      expect(one(cell("close"), ".ds-logo__ring").getAttribute("d")).toBe(closedRingPath());
+      const glow = all<SVGElement>(cell("glow"), ".ds-logo");
+      expect(glow, "a copy under the mark").toHaveLength(2);
+      const probe = document.createElement("div");
+      probe.setAttribute("data-mode", "light");
+      probe.setAttribute("data-design-profile", "neutral");
+      probe.style.filter = "blur(var(--ds-elevation-glass-blur))";
+      document.body.append(probe);
+      const blur = getComputedStyle(probe).filter;
+      probe.parentNode?.removeChild(probe);
+      expect(blur).toMatch(/^blur\(\d/);
+      expect(getComputedStyle(at(glow, 0)).filter, "the glow is the token's blur").toBe(blur);
+      const font = one<HTMLElement>(cell("font"), ".ds-logo");
+      near(box(font).h, 57.6, 0.5, "the font misuse's mark");
+      expect(cell("font").textContent).toContain("orivilo");
+      const low = one(cell("contrast"), ".ds-logo");
+      expect(stroke(one(low, ".ds-logo__ring"))).toBe(paintRgb("action.primary.disabled", "light"));
+      expect(fill(one(low, ".ds-logo__dot"))).toBe(paintRgb("text.brand", "dark"));
+      for (const mark of marksOf(cells)) near(box(mark).w, 120.3, 1, "misuse mark width");
+      break;
+    }
+    case "history": {
+      const versions = all<HTMLElement>(page, "[data-version]");
+      expect(versions.map((v) => v.dataset.version)).toEqual([
+        "v1.1",
+        "v1.2",
+        "v1.3",
+        "v1.4",
+        "v1.5",
+      ]);
+      const marks = versions.map((v) => one<SVGElement>(v, ".ds-logo"));
+      const tops = marks.map((m) => box(m).y);
+      tops.forEach((t) => near(t, tops[0] ?? 0, 0.5, "the five marks share one line"));
+      marks.forEach((m, i) => {
+        near(box(m).w, 153.6, 0.5, `mark ${i} width`);
+        if (i > 0) expect(box(m).x).toBeGreaterThan(box(at(marks, i - 1)).x);
+        near(box(m).x, i === 0 ? 51.2 : i * 256 + 25.6, 1, `mark ${i} start`);
+      });
+      expect(marks.map((m) => one(m, ".ds-logo__ring").getAttribute("d"))).toEqual([
+        RING_80,
+        RING_80,
+        RING_110,
+        RING_110,
+        RING_110,
+      ]);
+      expect(marks.map((m) => one(m, "circle").getAttribute("r"))).toEqual([
+        "15",
+        "15",
+        "15",
+        "21",
+        "19",
+      ]);
+      expect(fill(one(at(marks, 0), "circle"))).toBe(hexRgb(paletteHex("lime")));
+      for (const m of marks.slice(1, 4)) expect(fill(one(m, "circle"))).toBe(violetDark);
+      expect(all(page, "[data-current]").map((c) => c.getAttribute("data-version"))).toEqual([
+        "v1.5",
+      ]);
+      expect(one(page, "[data-current] [data-chip]").textContent).toBe(copyOf(words, "inUse"));
+      expect(all(page, "[data-chip]")).toHaveLength(1);
+      const markers = all<HTMLElement>(page, "[data-marker]");
+      expect(markers.map((m) => m.dataset.marker)).toEqual([
+        "circle",
+        "circle",
+        "circle",
+        "circle",
+        "square",
+      ]);
+      markers.forEach((m, i) => near(cy(m), 424.8, 1, `marker ${i} sits on the timeline`));
+      const current = at(versions, 4);
+      const card = all<HTMLElement>(page, "[data-panel]").at(-1) as HTMLElement;
+      near(box(card).x, 1024, 1, "the current column's card");
+      expect(getComputedStyle(card).backgroundColor).toBe(paintRgb("surface.card", "dark"));
+      expect(current.textContent).toContain(copyOf(words, "book.history.v15Why"));
+      break;
+    }
+    case "appicon": {
+      const icons = all<HTMLElement>(page, "[data-app-icon]");
+      expect(icons).toHaveLength(3);
+      icons.forEach((icon, i) => {
+        const side = [281.6, 115.2, 56.3][i] ?? 0;
+        near(box(icon).w, side, 0.6, `icon ${i} side`);
+        near(box(icon).y + box(icon).h, 544, 1, `icon ${i} bottom`);
+        const mark = one<SVGElement>(icon, '.ds-logo[data-kind="mark"]');
+        near(box(mark).h, (side * APP_ICON.mark) / 100, 0.6, `icon ${i} mark size`);
+        near(cx(mark), cx(icon), 0.6, `icon ${i} mark centre`);
+        near(cy(mark), cy(icon), 0.6, `icon ${i} mark centre`);
+        expect(one(icon, "rect").getAttribute("rx"), "corners of 22.5 percent").toBe(
+          String(APP_ICON.radius),
+        );
+      });
+      const frames = all<HTMLElement>(page, "[data-tab-frame]");
+      expect(frames.map((f) => f.dataset.tabFrame)).toEqual(["light", "dark"]);
+      frames.forEach((frame) => {
+        const live = one<HTMLElement>(frame, "[data-live-frame]");
+        expect(inertAndHidden(live), "the tab frame is inert and hidden").toBe(true);
+        expect(frame.querySelectorAll("img, picture")).toHaveLength(0);
+        const boundary = one<HTMLElement>(live, "[data-design-profile]");
+        expect(boundary.getAttribute("data-design-profile")).toBe("orivilo");
+        expect(boundary.getAttribute("data-mode")).toBe(frame.dataset.tabFrame);
+        near(box(live).w, 576, 0.6, "tab frame width");
+        near(box(live).h, 92, 0.6, "tab frame height");
+        const mark = one<SVGElement>(live, '.ds-logo[data-kind="mark"]');
+        expect(mark.getAttribute("data-form"), "the 16 px form").toBe("16");
+        near(box(mark).h, 16, 0.3, "tab mark height");
+        expect(live.textContent).toContain(BRAND_NAME);
+        expect(live.textContent).toContain(ADDRESS);
+      });
+      const [light, dark] = frames as [HTMLElement, HTMLElement];
+      expect(fill(one(light, ".ds-logo__dot")), "violet on a light tab").toBe(violet);
+      expect(fill(one(dark, ".ds-logo__dot")), "violet on ink on a dark tab").toBe(violetDark);
+      expect(box(dark).y - box(light).y).toBeGreaterThan(100);
+      break;
+    }
+    case "dot": {
+      const steps = all<HTMLElement>(page, "[data-step]");
+      expect(steps.map((s) => s.dataset.step)).toEqual(["dot", "quarter", "half", "logo"]);
+      const root = getComputedStyle(document.documentElement);
+      steps.forEach((s, i) => {
+        const token = s.dataset.duration ?? "";
+        const css = root.getPropertyValue(`--op-${token.replace(".", "-")}`).trim();
+        expect(s.textContent, `${token} reads its token ${css}`).toContain(
+          copyOf(words, "book.dot.ms", { value: parseFloat(css) }),
+        );
+        near(
+          box(one(s, "[class*='rounded-media']")).x,
+          [51.2, 350.7, 649, 948.5][i] ?? 0,
+          1,
+          `tile ${i} left`,
+        );
+        const mark = one<SVGElement>(s, ".ds-logo");
+        near(box(mark).w, 189.4, 0.6, `tile ${i} mark`);
+        expect(fill(one(mark, ".ds-logo__dot"))).toBe(violetDark);
+      });
+      const arc = (i: number) => at(steps, i).querySelector(".ds-logo__ring")?.getAttribute("d");
+      expect(arc(0)).toBeUndefined();
+      expect(arc(1)).toBe(arcPath(0, -90));
+      expect(arc(2)).toBe(arcPath(0, -180));
+      expect(arc(3)).toBe(GEOMETRY.mark.ring.d);
+      expect(all(page, "[data-note]")).toHaveLength(3);
+      break;
+    }
+  }
+}
+/** The marks of the misuse cells that draw the mark alone: their box is the page's .094 of its width. */
+const marksOf = (cells: readonly HTMLElement[]): SVGElement[] =>
+  cells.flatMap((c) =>
+    ["font", "stretch"].includes(c.dataset.misuse ?? "")
+      ? []
+      : [...c.querySelectorAll<SVGElement>(".ds-logo")].slice(-1),
+  );
+
+/**
+ * What a v1.6 page must show on the stage (ORV-323 rows 5, 6, 8, 9, 10, 11, 31 and 36): the footer
+ * label and the page number on one line each, the part's name at the end of the top row (none on page
+ * 1), the glass renders its record lays and no other image, no intent button, and the page's own part.
+ */
+function expectBookPage(page: HTMLElement, n: number, words: Messages) {
+  const record = BOOK.find((p) => p.n === n);
+  if (!record) throw new RangeError(`no book page ${n}`);
+  const bottom = page.querySelector("[data-furniture='bottom']") as HTMLElement;
+  const label = record.edition ? "ORIVILO v1.5" : words.orvCanvas.wall.footer;
+  expect(bottom.textContent, `page ${n} footer`).toBe(`${label}${String(n).padStart(2, "0")}`);
+  const top = page.querySelector("[data-furniture='top']");
+  if (record.furniture?.header === false) expect(top, `page ${n} has no top row`).toBeNull();
+  else
+    expect(top?.textContent, `page ${n} header end`).toContain(
+      copyOf(words, record.section as never),
+    );
+  if (record.edition) return;
+  expectBookLines(page, record);
+  expect(
+    page.querySelectorAll(".ds-button[data-variant='intent']"),
+    `page ${n} intent`,
+  ).toHaveLength(0);
+  const glass = [...page.querySelectorAll<HTMLImageElement>("img")];
+  expect(
+    glass.map((img) => img.dataset.glass),
+    `page ${n} holds the glass its record lays, and no other image`,
+  ).toEqual((record.glass ?? []).map((g) => g.id));
+  for (const img of glass) {
+    expect(img.alt, `page ${n} ${img.dataset.glass} alt`).toBe(
+      copyOf(words, `image.alt.${img.dataset.glass}` as never),
+    );
+    expect(img.getAttribute("width"), `page ${n} width`).not.toBeNull();
+    expect(img.getAttribute("height"), `page ${n} height`).not.toBeNull();
+  }
+  expectGlassPageNamesLogo(page, record);
+  if (record.layout === "contents") {
+    // The contents' columns are the parts of the records: first page, name and the names of its pages.
+    const columns = [...page.querySelectorAll<HTMLElement>("[data-contents-column]")];
+    expect(columns.map((c) => c.dataset.contentsColumn)).toEqual([
+      "brand",
+      "logo",
+      "colour",
+      "use",
+    ]);
+    columns.forEach((column, i) => {
+      const part = PARTS[i + 1];
+      if (!part) throw new RangeError("no part");
+      const lines = [...column.querySelectorAll("[data-art-line]")].map((l) => l.textContent);
+      const names = BOOK.filter((p) => p.part === part.id)
+        .slice(1)
+        .map((p) => copyOf(words, p.title));
+      expect(lines, `column ${part.id}`).toEqual([
+        copyOf(words, "wall.page", { page: String(firstPageOf(part.id)).padStart(2, "0") }),
+        copyOf(words, part.name),
+        ...names,
+        part.numeral,
+      ]);
+    });
+  }
+  if (record.layout === "section") {
+    const rows = [...page.querySelectorAll("[data-section-list] [data-art-line]")].map(
+      (l) => l.textContent,
+    );
+    const names = BOOK.filter((p) => p.part === record.part).slice(1);
+    expect(rows.length, `page ${n} lists the part's pages`).toBe(names.length * 2);
+    names.forEach((p, i) => {
+      const at2 = (k: number) => rows.indexOf(String(k).padStart(2, "0"));
+      expect(at2(p.n), `page ${n} lists ${p.n}`).toBeGreaterThanOrEqual(0);
+      expect(rows[at2(p.n) + 1], `page ${n} names ${p.n} (${i})`).toBe(copyOf(words, p.title));
+    });
+  }
+  if (record.layout === "market") {
+    expect(page.textContent ?? "", "page 6 shows no price").not.toMatch(/USD|\$\s?\d/);
+    const hue = page.querySelector("[data-ring-dot='orivilo']") as Element;
+    expect(hue.getAttribute("data-hue")).toBe("272");
+    expect(page.textContent).toContain("272°");
+    expect(page.querySelectorAll("[data-ring-dot]")).toHaveLength(9);
+    expect(page.querySelector("[data-chip]")?.textContent).toBe(
+      copyOf(words, "book.market.openQuestion"),
+    );
+  }
+  if (record.layout === "personality") {
+    const widths = [...page.querySelectorAll<HTMLElement>("[data-bar]")].map(
+      (bar) => bar.getBoundingClientRect().width,
+    );
+    const first = widths[0] ?? 1;
+    expect(widths.map((w) => Math.round((w / first) * 65))).toEqual([65, 70, 80, 70, 65]);
+  }
+  if (record.layout === "voice") {
+    const frames = page.querySelectorAll("[data-live-frame]");
+    expect(frames, "one live frame").toHaveLength(1);
+    expect(inertAndHidden(frames[0] as Element)).toBe(true);
+    expect(page.querySelectorAll("img, picture"), "no image on the live board").toHaveLength(0);
+    expect(page.querySelectorAll(".react-flow__node"), "four live nodes").toHaveLength(4);
+    expect(page.querySelector("[data-live-frame]")?.closest("[data-book-page]")).toBe(page);
+  }
+  if (record.layout === "audience") {
+    const heights = [...page.querySelectorAll<HTMLElement>("[data-step]")].map(
+      (step) => step.getBoundingClientRect().height,
+    );
+    expect(heights[0], "the first step is the highest").toBeGreaterThan(heights[1] ?? 0);
+    expect(heights[1]).toBeGreaterThan(heights[2] ?? 0);
+  }
+  if (record.layout === "positioning") {
+    const card = page.querySelector<HTMLElement>("[data-glass-card]") as HTMLElement;
+    expect(["glass", "solid"]).toContain(card.dataset.glassCard);
+    // F6: in Thai the claim reads on the three lines its string breaks it into, and the box adds none.
+    const claim = card.querySelectorAll<HTMLElement>("[data-art-line]")[1] as HTMLElement;
+    expect(claim.textContent, "page 7 claim").toBe(copyOf(words, "book.positioning.gloss"));
+    if (words === TH) {
+      const lines = copyOf(words, "book.positioning.gloss").split("\n");
+      expect(lines, "page 7 claim breaks in three").toHaveLength(3);
+      expect(claim.innerText.split("\n"), "page 7 claim lines").toEqual(lines);
+      const range = document.createRange();
+      range.selectNodeContents(claim);
+      const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+      expect(tops.size, "page 7 claim draws on its own lines only").toBe(lines.length);
+    }
+  }
+  if (record.part === "logo") expectLogoPage(page, record, words);
+}
+
+/**
+ * The brandbook walk is read in four stories, each a range of pages (a page change costs a fixed
+ * time, so one story of all 31 ran past the CI time limit). `expectRangesMeet` proves the ranges
+ * cover pages 1 to the last once.
+ */
+const BOOK_WALK: readonly PageRange[] = [
+  [1, 8],
+  [9, 16],
+  [17, 24],
+  [25, BOOK_LAST],
+];
+
+/**
+ * Pages `from` to `to` of the book in the open dialog: fill, one-line furniture, marks, the labels,
+ * the part three pages. A walk from page 1 presses Home first; any other starts at the page its
+ * story opened at.
+ */
+async function pageBook(dialog: HTMLElement, from: number, to: number) {
+  expectRangesMeet(BOOK_WALK, BOOK_LAST, "the brandbook walk");
   // At 1440 by 900 a page fills the stage height (design: the preview's stage).
   await atWindow(1440, 900, async () => {
     const stage = stageOf(dialog);
-    await userEvent.keyboard("{Home}");
-    await waitFor(() => expect(countOf(dialog)).toBe("1 / 12"));
-    for (let n = 1; n <= 12; n++) {
+    if (from === 1) await userEvent.keyboard("{Home}");
+    await waitFor(() => expect(countOf(dialog)).toBe(`${from} / ${BOOK_LAST}`));
+    for (let n = from; n <= to; n++) {
       await waitFor(() => expect(stage.querySelector(`[data-book-page="${n}"]`)).not.toBeNull());
       await fontsReady();
       const art = stage.querySelector<HTMLElement>("[data-art-frame]") as HTMLElement;
@@ -2571,21 +4013,21 @@ async function pageBook(dialog: HTMLElement) {
       expectOneLine(page);
       expectOwnStep(page, `page ${n}`);
       expectMarksAreLogos(page);
-      if (n === 10 || n === 11) await expectPartThree(page, n, EN);
-      // Row 4.5: page 11 says mockups and AI pictures; the other pages keep the plain book line.
+      expectBookPage(page, n, EN);
+      if (n === USE_OPENER || n === APPLICATIONS) await expectPartThree(page, n, EN);
+      // The caption's second line follows the record: v1.6 draft, or the earlier edition's line.
+      const record = BOOK.find((p) => p.n === n);
       expect(
-        within(dialog).getAllByText(
-          copyOf(EN, n === 11 ? "preview.bookSubUse" : "preview.bookSub"),
-        ),
+        within(dialog).getAllByText(copyOf(EN, record ? secondOf(record) : "preview.bookSub")),
         `page ${n} second line`,
       ).toHaveLength(1);
-      if (n === 11) {
+      if (n === APPLICATIONS) {
         await imagesLoaded(page);
-        expect(expectSceneLockups(page), "the card and the sign on page 11").toBe(2);
+        expect(expectSceneLockups(page), "the card and the sign on the applications page").toBe(2);
       }
-      if (n < 12) {
+      if (n < to) {
         await userEvent.keyboard("{ArrowRight}");
-        await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / 12`));
+        await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
       }
     }
   });
@@ -3031,14 +4473,548 @@ export const ProductChapterThai: Story = {
   play: async ({ canvasElement }) => playProductChapter(canvasElement, TH, "th"),
 };
 
-/** Page 6 of the brandbook open at the start, then the whole book. */
+/** The colour part's first page open at the start, then Home and the first range of the book. */
 export const PreviewBrandbook: Story = {
   globals: { locale: "en" },
-  args: { preview: { sequence: "book", page: 6 } },
+  args: { preview: { sequence: "book", page: firstPageOf("colour") } },
   play: async () => {
     const dialog = await dialogOf(EN.orvCanvas.preview.book);
-    expect(countOf(dialog)).toBe("6 / 12");
-    await pageBook(dialog);
+    expect(countOf(dialog)).toBe(`${firstPageOf("colour")} / ${BOOK_LAST}`);
+    await pageBook(dialog, ...at(BOOK_WALK, 0));
+  },
+};
+
+const brandbookOpensAt = (i: number) => ({
+  preview: { sequence: "book" as const, page: at(BOOK_WALK, i)[0] },
+});
+
+async function playBrandbookRange(i: number) {
+  const dialog = await dialogOf(EN.orvCanvas.preview.book);
+  await pageBook(dialog, ...at(BOOK_WALK, i));
+}
+
+/** The second range of the brandbook walk, opened at its first page. */
+export const PreviewBrandbookSecond: Story = {
+  globals: { locale: "en" },
+  args: brandbookOpensAt(1),
+  play: () => playBrandbookRange(1),
+};
+
+/** The third range of the brandbook walk, opened at its first page. */
+export const PreviewBrandbookThird: Story = {
+  globals: { locale: "en" },
+  args: brandbookOpensAt(2),
+  play: () => playBrandbookRange(2),
+};
+
+/** The last range of the brandbook walk, opened at its first page: the use pages and the scene lockups. */
+export const PreviewBrandbookEnd: Story = {
+  globals: { locale: "en" },
+  args: brandbookOpensAt(3),
+  play: () => playBrandbookRange(3),
+};
+
+/**
+ * Pages `from` to `to` of the v1.6 book in the open dialog (ORV-323 rows 5, 6, 8 to 12, 31 and 33):
+ * each page's furniture on one line, every line at its own type step, every text box inside the page,
+ * the labels and the live parts of its record, and one Thai line whole. Waits for conditions only; it
+ * runs at the Vitest window, because a pixel read inside `atWindow` deadlocks on the screenshot lock.
+ */
+/** The Thai pages whose heading marks (ใ ไ ปี ต้) are read from pixels: a read is a screenshot, so a sample. */
+const inkChecked: ReadonlySet<number> = inVitest ? new Set([1, 4, 7, 9, 13, 15, 22]) : new Set();
+
+async function playBookPages(words: Messages, from: number, to: number) {
+  const dialog = await dialogOf(words.orvCanvas.preview.book);
+  {
+    const stage = stageOf(dialog);
+    await waitFor(() => expect(countOf(dialog)).toBe(`${from} / ${BOOK_LAST}`));
+    for (let n = from; n <= to; n++) {
+      await waitFor(() => expect(stage.querySelector(`[data-book-page="${n}"]`)).not.toBeNull());
+      await fontsReady();
+      const page = stage.querySelector<HTMLElement>(`[data-book-page="${n}"]`) as HTMLElement;
+      const record = BOOK.find((p) => p.n === n);
+      expectOneLine(page);
+      expectOwnStep(page, `page ${n}`);
+      expectMarksAreLogos(page);
+      expectBookPage(page, n, words);
+      if (record?.layout === "market") expectFamilyNamesClear(page, `page ${n}`);
+      if (record?.layout === "construction") expectStrokeLabelClear(page, words, `page ${n}`);
+      if (words === TH) expectThaiLines(page, record, `page ${n}`);
+      if (record?.layout !== "voice") {
+        expectTextInside(page, page.getBoundingClientRect(), `page ${n}`);
+      }
+      expect(
+        within(dialog).getAllByText(copyOf(words, record ? secondOf(record) : "preview.bookSub")),
+        `page ${n} second line`,
+      ).toHaveLength(1);
+      if (words === TH && inkChecked.has(n)) {
+        for (const line of page.querySelectorAll<HTMLElement>("[data-art-line]")) {
+          if (/[฀-๿]/.test(line.textContent ?? "") && (line.textContent ?? "").length < 40) {
+            await expectLabelInkWhole(line);
+            break;
+          }
+        }
+      }
+      if (n < to) {
+        await userEvent.keyboard("{ArrowRight}");
+        await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
+      }
+    }
+  }
+}
+
+const OPENING = [1, firstPageOf("brand") - 1] as const;
+const BRAND = [firstPageOf("brand"), firstPageOf("logo") - 1] as const;
+const LOGO = [firstPageOf("logo"), firstPageOf("colour") - 1] as const;
+
+/** The opening of the book: the cover over the glass render and the contents, from the records. */
+export const PreviewBookOpening: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "book", page: OPENING[0] } },
+  play: () => playBookPages(EN, ...OPENING),
+};
+
+/** The opening in Thai: the same two pages, the Thai catalog, no glyph clipped. */
+export const PreviewBookOpeningThai: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: OPENING[0] } },
+  play: () => playBookPages(TH, ...OPENING),
+};
+
+/** The opening at 360: each page scaled as one image, nothing cut off. */
+export const PreviewBookOpeningAt360: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "book", page: OPENING[0] } },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.preview.book);
+    await expectPagesHoldAt360(dialog, OPENING[0], OPENING[1] - OPENING[0] + 1);
+  },
+};
+
+/** The Brand part, pages 03 to 13: the opener, essence, the name, the market ring, the live voice board. */
+export const PreviewBookBrand: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "book", page: BRAND[0] } },
+  play: () => playBookPages(EN, ...BRAND),
+};
+
+/**
+ * The Brand part in Thai is read in two stories (the market page's gaps and the Thai checks of
+ * eleven pages ran past the CI time limit in one). `expectRangesMeet` proves the two ranges cover
+ * the part's pages once.
+ */
+const BRAND_THAI: readonly PageRange[] = [
+  [BRAND[0], BRAND[0] + 4],
+  [BRAND[0] + 5, BRAND[1]],
+];
+
+async function playBrandThai(i: number) {
+  expectRangesMeet(BRAND_THAI, BRAND[1], "the Brand part in Thai", BRAND[0]);
+  await playBookPages(TH, ...at(BRAND_THAI, i));
+}
+
+/** The Brand part in Thai, the first range: hand breaks, the page's own Thai samples, no heading mark clipped. */
+export const PreviewBookBrandThai: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(BRAND_THAI, 0)[0] } },
+  play: () => playBrandThai(0),
+};
+
+/** The Brand part in Thai, the last range, opened at its first page. */
+export const PreviewBookBrandThaiEnd: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(BRAND_THAI, 1)[0] } },
+  play: () => playBrandThai(1),
+};
+
+/** The Brand part at 360: every page one scaled image, the document not scrolling sideways. */
+export const PreviewBookBrandAt360: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "book", page: BRAND[0] } },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.preview.book);
+    await expectPagesHoldAt360(dialog, BRAND[0], BRAND[1] - BRAND[0] + 1);
+  },
+};
+
+/** The Logo part, pages 14 to 25: the opener, the idea, the forms, the blueprint, the misuses, the history, the live tabs, the dot. */
+export const PreviewBookLogo: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "book", page: LOGO[0] } },
+  play: () => playBookPages(EN, ...LOGO),
+};
+
+/**
+ * The Logo part in Thai is read in two stories (the stroke label's gaps and the Thai checks of
+ * twelve pages come near the CI time limit in one). `expectRangesMeet` proves the two ranges cover
+ * the part's pages once.
+ */
+const LOGO_THAI: readonly PageRange[] = [
+  [LOGO[0], LOGO[0] + 5],
+  [LOGO[0] + 6, LOGO[1]],
+];
+
+async function playLogoThai(i: number) {
+  expectRangesMeet(LOGO_THAI, LOGO[1], "the Logo part in Thai", LOGO[0]);
+  await playBookPages(TH, ...at(LOGO_THAI, i));
+}
+
+/** The Logo part in Thai, the first range: every hand break, the page's own samples, no heading mark clipped. */
+export const PreviewBookLogoThai: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(LOGO_THAI, 0)[0] } },
+  play: () => playLogoThai(0),
+};
+
+/** The Logo part in Thai, the last range, opened at its first page. */
+export const PreviewBookLogoThaiEnd: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(LOGO_THAI, 1)[0] } },
+  play: () => playLogoThai(1),
+};
+
+/** The Logo part at 360: every page one scaled image, the document not scrolling sideways. */
+export const PreviewBookLogoAt360: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "book", page: LOGO[0] } },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.preview.book);
+    await expectPagesHoldAt360(dialog, LOGO[0], LOGO[1] - LOGO[0] + 1);
+  },
+};
+
+/**
+ * A page of the open book by number, one arrow at a time, each waited for by the count. It goes on
+ * from the page the book shows when that is before `n` (a walk through rising pages presses each
+ * arrow once), and starts from Home only for a page before it.
+ */
+async function goToBookPage(dialog: HTMLElement, n: number): Promise<HTMLElement> {
+  let at = Number(countOf(dialog).split(" / ")[0]);
+  if (n < at) {
+    await userEvent.keyboard("{Home}");
+    await waitFor(() => expect(countOf(dialog)).toBe(`1 / ${BOOK_LAST}`));
+    at = 1;
+  }
+  for (let k = at + 1; k <= n; k++) {
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(countOf(dialog)).toBe(`${k} / ${BOOK_LAST}`));
+  }
+  return waitFor(() => {
+    const el = stageOf(dialog).querySelector<HTMLElement>(`[data-book-page="${n}"]`);
+    expect(el).not.toBeNull();
+    return el as HTMLElement;
+  });
+}
+
+/** The pages whose ground the dark toolbar leaves as their record says, with the paint and mode of the record. */
+const DARK_GROUNDS = [
+  [1, "surface-board", "dark"],
+  [firstPageOf("brand") + 10, "brand-signature", "light"],
+  [firstPageOf("colour") - 1, "brand-signature", "light"],
+] as const;
+
+/**
+ * The ground of each of `DARK_GROUNDS[first..last]` in the open dialog, read one page after another
+ * (the dialog opened at the first of them). Two stories read the three pages: each page change
+ * costs a fixed time, so the 24 arrows to the last page in one story ran long.
+ */
+async function playDarkGrounds(first: number, last: number) {
+  const dialog = await dialogOf(EN.orvCanvas.preview.book);
+  const ground = (token: string, mode: "light" | "dark") => {
+    const probe = document.createElement("div");
+    probe.setAttribute("data-mode", mode);
+    probe.setAttribute("data-design-profile", "orivilo");
+    probe.style.background = `var(--ds-${token})`;
+    document.body.append(probe);
+    const value = getComputedStyle(probe).backgroundColor;
+    probe.parentNode?.removeChild(probe);
+    return value;
+  };
+  for (const [n, token, mode] of DARK_GROUNDS.slice(first, last + 1)) {
+    const page = await goToBookPage(dialog, n);
+    expect(getComputedStyle(page).backgroundColor, `page ${n} ground`).toBe(ground(token, mode));
+  }
+}
+
+/** The dark toolbar mode: the cover's and a brand page's grounds stay as their records say (rows 6 and 34). */
+export const PreviewBookDark: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: 1 } },
+  play: () => playDarkGrounds(0, 1),
+};
+
+/** The dark toolbar mode: the last logo page's ground stays as its record says, opened at that page. */
+export const PreviewBookDarkEnd: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: at(DARK_GROUNDS, 2)[0] } },
+  play: () => playDarkGrounds(2, 2),
+};
+
+/**
+ * Pages 01 to 25 with the dark toolbar (design 13.4, rows F1 to F5): every rule, ring, guide and
+ * ground draws in the paint its row names, the paper pages and page 22's gaps stay paper, and the
+ * cover's deep ground stands off the Studio's dark stage. One pass over `from` to `to`, one arrow at
+ * a time; the pass is two stories per language so that each stays well under the CI time limit.
+ */
+async function playLinesDark(words: Messages, from: number, to: number) {
+  const dialog = await dialogOf(words.orvCanvas.preview.book);
+  const stage = stageOf(dialog);
+  await waitFor(() => expect(countOf(dialog)).toBe(`${from} / ${BOOK_LAST}`));
+  for (let n = from; n <= to; n++) {
+    const page = await waitFor(() => {
+      const el = stage.querySelector<HTMLElement>(`[data-book-page="${n}"]`);
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    const record = BOOK.find((p) => p.n === n) as BookPageRecord;
+    expectBookLines(page, record);
+    if (n === 1)
+      expect(getComputedStyle(page).backgroundColor, "the cover stands off the stage").not.toBe(
+        getComputedStyle(stage).backgroundColor,
+      );
+    if (n === 22)
+      expect(getComputedStyle(page).backgroundColor, "page 22's gaps with the dark toolbar").toBe(
+        paintRgb("surface.hover", "light"),
+      );
+    if (n < to) {
+      await userEvent.keyboard("{ArrowRight}");
+      await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
+    }
+  }
+}
+
+/** Every line and ground of pages 01 to 13 with the dark toolbar, in English. */
+export const PreviewBookLinesDarkBrand: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: 1 } },
+  play: () => playLinesDark(EN, 1, 13),
+};
+
+/** Every line and ground of pages 14 to 25 with the dark toolbar, in English. */
+export const PreviewBookLinesDarkLogo: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: 14 } },
+  play: () => playLinesDark(EN, 14, 25),
+};
+
+/** Pages 01 to 13 with the dark toolbar in Thai: no Studio colour shows through a page. */
+export const PreviewBookLinesDarkBrandThai: Story = {
+  globals: { locale: "th", mode: "dark" },
+  args: { preview: { sequence: "book", page: 1 } },
+  play: () => playLinesDark(TH, 1, 13),
+};
+
+/** Pages 14 to 25 with the dark toolbar in Thai. */
+export const PreviewBookLinesDarkLogoThai: Story = {
+  globals: { locale: "th", mode: "dark" },
+  args: { preview: { sequence: "book", page: 14 } },
+  play: () => playLinesDark(TH, 14, 25),
+};
+
+// ---- the brand's own material draws under the brand profile (ORV-323 `book-paper-1`, row 40)
+
+/** The brand's paper, #F4F4F0, and the Studio's hue-free canvas, #F4F4F4, as the browser writes them. */
+const BRAND_PAPER = "rgb(244, 244, 240)";
+const STUDIO_CANVAS = "rgb(244, 244, 244)";
+
+/** A custom property as a probe in one profile and mode reads it; the probe is its own boundary. */
+function profileValue(profile: "neutral" | "orivilo", mode: "light" | "dark", property: string) {
+  const probe = document.createElement("div");
+  probe.setAttribute("data-mode", mode);
+  probe.setAttribute("data-design-profile", profile);
+  document.body.append(probe);
+  const value = getComputedStyle(probe).getPropertyValue(property);
+  probe.parentNode?.removeChild(probe);
+  return value;
+}
+
+/**
+ * `book-paper-1` (ORV-323 row 40): page 08, a `paper` page, is the brand's paper #F4F4F0 in both
+ * toolbar modes, since the brand profile restates the light value of `surface.canvas` while the
+ * Studio's own set stays #F4F4F4. In light mode the Studio's surfaces round the page (the dialog and
+ * the stage) are not that value, and the Studio's own primary action is not the page's.
+ */
+async function playBookPaper(mode: "light" | "dark") {
+  const dialog = await dialogOf(EN.orvCanvas.preview.book);
+  const record = BOOK.find((p) => p.n === 8);
+  expect(record?.layout, "page 08 is the audience page").toBe("audience");
+  expect(record?.ground, "page 08 is a paper page").toEqual({
+    token: "surface.canvas",
+    mode: "light",
+  });
+  // The canvas emits the brand's CSS itself; a live frame elsewhere on the board emits it too, so
+  // the ground below alone would not tell a canvas that forgot it.
+  expect(
+    document.querySelector("style[data-orivilo-canvas-css]"),
+    "the canvas emits the brand profile's CSS",
+  ).not.toBeNull();
+  const page = await goToBookPage(dialog, 8);
+  expect(getComputedStyle(page).backgroundColor, `page 08 ground, ${mode} toolbar`).toBe(
+    BRAND_PAPER,
+  );
+  // Every scope on the page names the brand profile; none names the Studio's set.
+  const scopes = [page, ...page.querySelectorAll<HTMLElement>("[data-design-profile]")];
+  expect(scopes.length, "page 08 holds scopes").toBeGreaterThan(3);
+  for (const el of scopes)
+    expect(el.getAttribute("data-design-profile"), "a scope on page 08").toBe("orivilo");
+  if (mode === "light") {
+    for (const [what, el] of [
+      ["the dialog", dialog],
+      ["the stage", stageOf(dialog)],
+    ] as const) {
+      expect(getComputedStyle(el).backgroundColor, `${what} is not the brand's paper`).not.toBe(
+        BRAND_PAPER,
+      );
+    }
+    // The Studio's chrome keeps the neutral set: its primary action is ink, the page's is violet.
+    const studio = profileValue("neutral", "light", "--ds-action-primary");
+    const brand = profileValue("orivilo", "light", "--ds-action-primary");
+    expect(studio, "the neutral set and the brand differ in the primary action").not.toBe(brand);
+    expect(getComputedStyle(dialog).getPropertyValue("--ds-action-primary")).toBe(studio);
+    expect(getComputedStyle(page).getPropertyValue("--ds-action-primary")).toBe(brand);
+    expect(getComputedStyle(dialog).getPropertyValue("--ds-surface-canvas")).toBe(
+      profileValue("neutral", "light", "--ds-surface-canvas"),
+    );
+  }
+}
+
+/** Page 08's paper in the light toolbar mode. */
+export const PreviewBookPaper: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { preview: { sequence: "book", page: 8 } },
+  play: () => playBookPaper("light"),
+};
+
+/** Page 08's paper in the dark toolbar mode: a paper page does not follow the mode. */
+export const PreviewBookPaperDark: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: 8 } },
+  play: () => playBookPaper("dark"),
+};
+
+/** A page of the open book, opened at it directly, as the brand's paper: the kinds of brand art. */
+async function playPaperAt(n: number) {
+  const dialog = await dialogOf(EN.orvCanvas.preview.book);
+  const page = await waitFor(() => {
+    const el = stageOf(dialog).querySelector<HTMLElement>(`[data-book-page="${n}"]`);
+    expect(el).not.toBeNull();
+    return el as HTMLElement;
+  });
+  expect(getComputedStyle(page).backgroundColor, `page ${n} ground`).toBe(BRAND_PAPER);
+  expect(getComputedStyle(page).backgroundColor).not.toBe(STUDIO_CANVAS);
+  return page;
+}
+
+/** A page of the earlier edition (27, the palette) on paper is the brand's paper. */
+export const PreviewBookPaperEarlierEdition: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { preview: { sequence: "book", page: 27 } },
+  play: async () => {
+    await playPaperAt(27);
+  },
+};
+
+/** A Logo part page on paper (16, the primary mark) is the brand's paper, and its dot is the brand's violet. */
+export const PreviewBookPaperLogoPage: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { preview: { sequence: "book", page: 16 } },
+  play: async () => {
+    const page = await playPaperAt(16);
+    const dot = page.querySelector<SVGElement>(".ds-logo__dot");
+    expect(dot, "page 16 draws the mark").not.toBeNull();
+    expect(getComputedStyle(dot as SVGElement).fill).toBe(
+      resolvedColor(page, "--ds-brand-signature"),
+    );
+  },
+};
+
+/** The direction board's line piece, a paper flood in a node on the board, is the brand's paper. */
+export const DirectionPaperPiece: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { chapter: "direction" },
+  play: async ({ canvasElement }) => {
+    const root = canvasElement;
+    await ready(root);
+    const tile = nodeEl(root, "d-board").querySelector<HTMLElement>(
+      '[data-piece="line"] > .rounded-media',
+    );
+    expect(tile, "the line piece's tile").not.toBeNull();
+    expect(getComputedStyle(tile as HTMLElement).backgroundColor).toBe(BRAND_PAPER);
+    // The node card round the art is the Studio's own and stays the hue-free set.
+    const card = nodeEl(root, "d-board");
+    expect(getComputedStyle(card).getPropertyValue("--ds-surface-canvas")).toBe(
+      profileValue("neutral", "light", "--ds-surface-canvas"),
+    );
+  },
+};
+
+/**
+ * The brand's CSS is emitted once for the canvas, not once per paint: one style element for the
+ * profile `orivilo`, holding the profile's own CSS, while many paints name the profile.
+ */
+export const BrandCssOnce: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { preview: { sequence: "book", page: 8 } },
+  play: async ({ canvasElement }) => {
+    await dialogOf(EN.orvCanvas.preview.book);
+    const sheets = document.querySelectorAll("style[data-orivilo-canvas-css]");
+    expect(sheets, "the canvas's brand style elements").toHaveLength(1);
+    expect(sheets[0]?.textContent).toBe(BRAND_PROFILES[0]?.emitCss());
+    expect(
+      document.querySelectorAll('[data-design-profile="orivilo"]').length,
+      "many paints name the brand profile",
+    ).toBeGreaterThan(10);
+    expect(canvasElement.querySelectorAll("style[data-orivilo-canvas-css]")).toHaveLength(1);
+  },
+};
+
+/**
+ * A Studio screen inside the prototype keeps the neutral set: the one lime intent button of the
+ * phone's board screen sits in its own neutral light scope, so `action.intent` stays the Studio's
+ * lime and not the brand's violet that the profile `orivilo` remaps it to.
+ */
+export const StudioFrameStaysNeutral: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { preview: { sequence: "inUse", page: 3 } },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.node.inUseBoard);
+    const stage = stageOf(dialog);
+    await imagesLoaded(stage);
+    const button = await waitFor(() => {
+      const el = stage.querySelector<HTMLElement>('.ds-button[data-variant="intent"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    const scope = button.closest<HTMLElement>("[data-design-profile]");
+    expect(scope?.getAttribute("data-design-profile"), "the button's scope").toBe("neutral");
+    const studio = profileValue("neutral", "light", "--ds-action-intent");
+    const brand = profileValue("orivilo", "light", "--ds-action-intent");
+    expect(studio, "the neutral set and the brand differ in action.intent").not.toBe(brand);
+    expect(getComputedStyle(button).getPropertyValue("--ds-action-intent")).toBe(studio);
+  },
+};
+
+/** The glass renders missing: pages 1, 3, 4, 7, 9 and 14 keep their ground and text and draw no image. */
+export const MissingGlass: Story = {
+  globals: { locale: "en" },
+  args: {
+    preview: { sequence: "book", page: 1 },
+    missingImages: IMAGES.filter((i) => i.treatment === "render").map((i) => i.id),
+  },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.preview.book);
+    const withGlass = BOOK.filter((p) => p.glass);
+    expect(withGlass.length).toBeGreaterThan(0);
+    for (const record of withGlass) {
+      const page = await goToBookPage(dialog, record.n);
+      expect(page.querySelectorAll("img"), `page ${record.n} draws no image`).toHaveLength(0);
+      expect(page.querySelector("[data-furniture='bottom']")?.textContent).toContain(
+        EN.orvCanvas.wall.footer,
+      );
+      expect((page.textContent ?? "").length, `page ${record.n} keeps its text`).toBeGreaterThan(
+        30,
+      );
+    }
   },
 };
 
@@ -3360,13 +5336,13 @@ export const PreviewInUseBoardAt360: Story = {
   },
 };
 
-/** Brandbook part 03 at 360: page 10 (the field) and page 11 (six placements) hold. */
+/** The In use part of the earlier edition at 360: its opener (the field), applications (six placements) and the last page hold. */
 export const PreviewBrandbookAt360: Story = {
   globals: { locale: "en" },
-  args: { preview: { sequence: "book", page: 10 } },
+  args: { preview: { sequence: "book", page: firstPageOf("use") } },
   play: async () => {
     const dialog = await dialogOf(EN.orvCanvas.preview.book);
-    await expectPagesHoldAt360(dialog, 10, 3);
+    await expectPagesHoldAt360(dialog, firstPageOf("use"), countOfPart("use"));
   },
 };
 
@@ -3460,39 +5436,39 @@ async function bookPageEl(dialog: HTMLElement, n: number) {
   })) as HTMLElement;
 }
 
-/** ORV-312 rows 2, 4 and 5 on brandbook page 11: the same phone board on three opens. */
+/** ORV-312 rows 2, 4 and 5 on the book's applications page: the same phone board on three opens. */
 export const PreviewPhoneBoardBrandbook: Story = {
   globals: { locale: "en" },
-  args: { preview: { sequence: "book", page: 11 } },
+  args: { preview: { sequence: "book", page: APPLICATIONS } },
   play: async () => {
     const dialog = await dialogOf(EN.orvCanvas.preview.book);
-    await waitFor(() => expect(countOf(dialog)).toBe("11 / 12"));
-    const page = await bookPageEl(dialog, 11);
+    await waitFor(() => expect(countOf(dialog)).toBe(`${APPLICATIONS} / ${BOOK_LAST}`));
+    const page = await bookPageEl(dialog, APPLICATIONS);
     await imagesLoaded(page);
     let first: Record<string, number[]> = {};
     await waitFor(() => {
-      first = expectPhoneBoard(page, "page 11");
+      first = expectPhoneBoard(page, "applications page");
     });
-    expectPhoneIntent(page, "page 11", EN);
-    expectPhoneLines(page, "page 11", "en");
-    await expectSamePhoneOnEveryOpen(dialog, 11, 12, first);
+    expectPhoneIntent(page, "applications page", EN);
+    expectPhoneLines(page, "applications page", "en");
+    await expectSamePhoneOnEveryOpen(dialog, APPLICATIONS, BOOK_LAST, first);
   },
 };
 
 /** ORV-312 rows 5, 6 and 8 on brandbook page 11 in Thai, on a dark stage: grid, button, labels. */
 export const PreviewPhoneBoardBrandbookThai: Story = {
   globals: { locale: "th", mode: "dark" },
-  args: { preview: { sequence: "book", page: 11 } },
+  args: { preview: { sequence: "book", page: APPLICATIONS } },
   play: async () => {
     const dialog = await dialogOf(TH.orvCanvas.preview.book);
-    await waitFor(() => expect(countOf(dialog)).toBe("11 / 12"));
-    const page = await bookPageEl(dialog, 11);
+    await waitFor(() => expect(countOf(dialog)).toBe(`${APPLICATIONS} / ${BOOK_LAST}`));
+    const page = await bookPageEl(dialog, APPLICATIONS);
     await imagesLoaded(page);
     await atWindow(1440, 900, async () => {
       await fontsReady();
       await expectPartThree(page, 11, TH);
     });
-    expectPhoneThai(page, "page 11 th");
+    expectPhoneThai(page, "applications page th");
   },
 };
 
@@ -3566,16 +5542,16 @@ const ALL_IMAGES: readonly ImageId[] = IMAGES.map((i) => i.id);
 /** Page 11 with only the phone picture missing: both phone placements fall back, the rest holds. */
 export const MissingPhonePicture: Story = {
   globals: { locale: "en" },
-  args: { preview: { sequence: "book", page: 11 }, missingImages: ["scene-phone"] },
+  args: { preview: { sequence: "book", page: APPLICATIONS }, missingImages: ["scene-phone"] },
   play: async () => {
     const dialog = await dialogOf(EN.orvCanvas.preview.book);
-    await waitFor(() => expect(countOf(dialog)).toBe("11 / 12"));
+    await waitFor(() => expect(countOf(dialog)).toBe(`${APPLICATIONS} / ${BOOK_LAST}`));
     const page = (await waitFor(() => {
-      const el = stageOf(dialog).querySelector<HTMLElement>('[data-book-page="11"]');
+      const el = stageOf(dialog).querySelector<HTMLElement>(`[data-book-page="${APPLICATIONS}"]`);
       expect(el).not.toBeNull();
       return el as HTMLElement;
     })) as HTMLElement;
-    expectPhoneMissing(page, "page 11");
+    expectPhoneMissing(page, "applications page");
     expect(page.textContent, "no title of the layout grid").not.toContain(EN.orvCanvas.use.grid);
     // The card and the sign are still there with their own pictures.
     expect(page.querySelector('[data-photo="scene-card"] img')).not.toBeNull();

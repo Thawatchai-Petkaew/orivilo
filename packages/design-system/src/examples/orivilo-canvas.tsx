@@ -23,6 +23,7 @@ import {
   startTransition,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -108,7 +109,7 @@ import {
   UndoIcon,
   UploadIcon,
 } from "../components/icons";
-import { DOT_RADIUS, GEOMETRY, RING_STROKE } from "../components/logo/geometry";
+import { DOT_RADIUS, GEOMETRY, RING_STROKE, type LogoForm } from "../components/logo/geometry";
 import { formatNumber } from "../i18n/format";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
@@ -125,13 +126,21 @@ import {
   type ArtToken,
   type BoardId,
   type BookArt,
+  type BookContent,
   type BookPageRecord,
+  type BookPart,
   type BodyRecord,
   type Box,
   type ChapterId,
   type CopyKey,
+  type GlassPlacement,
+  type GlowLayer,
   type IconName,
   type ImageId,
+  type MarkFigure,
+  type MisuseId,
+  type Note,
+  type Panel,
   type LiveId,
   type NodeRecord,
   type Paint,
@@ -142,28 +151,54 @@ import {
   type PieceRecord,
   type Placement,
   type PreviewPageRecord,
+  type Pt,
+  type RingDot,
   type RowRecord,
   type SequenceId,
   type Size,
+  type SpecRow,
   type TypeStyle,
   ADDRESS,
+  APP_ICON,
+  arcPath,
   BOARDS,
+  BRAND_TEXT_ON_INK,
   BOOK,
   BOOK_FRAME,
+  brandHue,
   BRAND_NAME,
   BROWSER,
+  CARD_LIGHT,
   CHAPTERS,
   chapterViewport,
   CLOCK,
+  closedRingPath,
   copyOf,
+  DANGER,
+  DISABLED_RING,
   DOCK_MARGIN,
+  EDITION_LABEL,
+  firstPageOf,
+  BOARD_DARK,
   FRAMES,
   graphOf,
+  hexOfHsl,
+  HUE_RING,
   IMAGES,
   INK,
+  LOCKUP,
+  MARK_FACTS,
+  namesOfPart,
   NODES,
+  ON_DANGER,
+  OPENING,
+  pageLabel,
   PALETTE,
   PAPER,
+  PARTS,
+  partOf,
+  paletteHex,
+  personalityBars,
   PHONE_AT,
   PHONE_BAR,
   PHONE_BOARD,
@@ -174,9 +209,21 @@ import {
   phoneView,
   placeOnQuad,
   quadInTile,
+  RING_110,
+  RING_80,
+  ringBandPath,
+  ringPoint,
+  GLASS_RIM,
+  RULE_CONTROL,
+  RULE_ON_INK,
+  RULE_ON_PAPER,
   SEQUENCES,
   SHEETS,
   studioGraph,
+  TEXT_ON_DARK,
+  TEXT_ON_DARK_2,
+  TEXT_ON_LIGHT,
+  TEXT_ON_LIGHT_2,
   textOf,
   TYPE_SAMPLE,
   TYPE_SPECIMEN,
@@ -201,10 +248,22 @@ type Mode = "light" | "dark";
 const BOARD_DESIGN: Size = { w: 1280, h: 800 };
 const THAI = /[\u0E00-\u0E7F]/;
 
-/** The attributes that re-resolve every token under an element in a fixed mode of the base profile. */
-const scope = (mode: Mode) => ({ "data-mode": mode, "data-design-profile": "neutral" }) as const;
+/** The sample brand's own profile: its art draws its colours from it, never from the Studio's set. */
+const BRAND = BRAND_PROFILES[0];
+if (!BRAND) throw new RangeError("orivilo-canvas: no brand profile");
+/**
+ * The attributes that re-resolve every token under an element in a fixed mode of the brand profile
+ * `orivilo` (spec ORV-323 `book-paper-1`): the brand's paper is #F4F4F0, where the Studio's own set
+ * reads #F4F4F4. The few frames that are the Studio's own product UI write `neutral` by hand.
+ */
+const scope = (mode: Mode) => ({ "data-mode": mode, "data-design-profile": BRAND.id }) as const;
+/**
+ * The brand profile's CSS, emitted once for the canvas. `orivilo` is a runtime profile with no block
+ * in the generated CSS, and its selectors are unscoped, so one element serves every paint.
+ */
+const BrandCss = () => <style data-orivilo-canvas-css="">{BRAND.emitCss()}</style>;
 /** The custom property of a semantic token name, such as "brand.signature". */
-const tokenVar = (token: ArtToken): string => `var(--ds-${token.replace(".", "-")})`;
+const tokenVar = (token: ArtToken): string => `var(--ds-${token.replaceAll(".", "-")})`;
 /** The mode whose `text.primary` reads on a flood of this paint. */
 const textMode = (paint: Paint): Mode =>
   paint.token === "brand.signature" ? (paint.mode === "light" ? "dark" : "light") : paint.mode;
@@ -451,11 +510,28 @@ const STYLE_CLASS: Record<TypeStyle, string> = {
   "label-md": "font-body text-label-md",
 };
 
+/**
+ * On a v1.6 page a display line sits where the design puts it: `.text-display-md` pads its own top
+ * (ORV-192 row 19, for Anuphan's tall marks), so the design's top is the padded line's top less that
+ * pad, and the pad stays between the line and whatever sits above it.
+ */
+const FlushContext = createContext(false);
+
 /** One line of the art: display-lg's size times k, or a step of the type scale, in its own ink. */
-function ArtLine({ line, className }: { line: ArtText; className?: string | undefined }) {
+function ArtLine({
+  line,
+  className,
+  lead,
+}: {
+  line: ArtText;
+  className?: string | undefined;
+  /** Something set inline before the words, such as a chip. */
+  lead?: ReactNode;
+}) {
   const m = useMessages();
   const raw = textOf(m, line.text);
   const thai = THAI.test(raw);
+  const flush = useContext(FlushContext);
   const style: CSSProperties = {
     color: tokenVar(line.ink.token),
     ...(line.maxWidth === undefined ? {} : { maxWidth: line.maxWidth }),
@@ -473,6 +549,9 @@ function ArtLine({ line, className }: { line: ArtText; className?: string | unde
           ? 1.05
           : "var(--ds-type-display-lg-line-height)";
   } else {
+    if (flush && line.size.style === "display-md") {
+      style.marginBlockStart = "calc(-1 * var(--ds-space-stack-md))";
+    }
     cls = cx(
       cls,
       line.family === "thai-body"
@@ -490,10 +569,12 @@ function ArtLine({ line, className }: { line: ArtText; className?: string | unde
       <p
         data-art-line=""
         {...("k" in line.size ? { "data-k": line.size.k } : {})}
+        {...(line.family === undefined ? {} : { "data-family": line.family })}
         {...("data" in line.text ? { lang: langOf(raw) } : {})}
         className={cx(cls, className)}
         style={style}
       >
+        {lead ? <>{lead} </> : null}
         {accent && at0 >= 0 ? (
           <>
             {raw.slice(0, at0)}
@@ -513,10 +594,11 @@ function ArtLine({ line, className }: { line: ArtText; className?: string | unde
   );
 }
 
-const TREATMENT: Record<"violet" | "paper" | "photo", CSSProperties> = {
+const TREATMENT: Record<"violet" | "paper" | "photo" | "render", CSSProperties> = {
   violet: { filter: "grayscale(1) contrast(1.1)", mixBlendMode: "luminosity" },
   paper: { filter: "grayscale(1) brightness(1.2) contrast(1.15)", mixBlendMode: "screen" },
   photo: {},
+  render: {},
 };
 
 /** The missing state: the flood, the image id and the catalog's line, no frame. */
@@ -647,142 +729,104 @@ function GiantMark({
   );
 }
 
-/** A small drawn mark for the history and the build equation: any ring path, any dot. */
+/** One path of a drawn mark's ring: its own paint and cap, else the mark's. */
+interface RingLayer {
+  d: string;
+  paint?: Paint | undefined;
+  cap?: "round" | "butt" | undefined;
+}
+
+/**
+ * A mark drawn from the logo's geometry: any ring path (or several, or none), any dot, in any form of the
+ * ring's stroke. With no paint it takes the logo recipe's colours; with paints each part sits in a boundary
+ * of its own mode, as the pages of the book keep their colour in both toolbar modes. It stays a `.ds-logo`.
+ */
 function DrawnMark({
   ring,
   dotRadius,
   dotFill,
+  ringPaint,
+  dotPaint,
+  form = "master",
   size = 36,
+  width,
+  height,
+  rotate,
   dotClass = true,
+  style,
 }: {
-  ring: string;
-  dotRadius: number;
+  ring: string | readonly RingLayer[] | null;
+  /** The dot's radius; null draws no dot. */
+  dotRadius: number | null;
+  /** A data colour for the dot (the palette's hex); a token goes through `dotPaint`. */
   dotFill?: string | undefined;
+  ringPaint?: Paint | undefined;
+  dotPaint?: Paint | undefined;
+  form?: LogoForm | undefined;
   size?: number | undefined;
+  /** Both given: the drawing is stretched to this box and keeps no aspect (a misuse). */
+  width?: number | undefined;
+  height?: number | undefined;
+  /** Degrees about the ring's centre (a misuse). */
+  rotate?: number | undefined;
   dotClass?: boolean | undefined;
+  style?: CSSProperties | undefined;
 }) {
-  const { dot } = GEOMETRY.mark;
+  const { dot, ring: centreline } = GEOMETRY.mark;
+  const layers: readonly RingLayer[] =
+    ring === null ? [] : typeof ring === "string" ? [{ d: ring }] : ring;
+  const stretched = width !== undefined && height !== undefined;
+  const dotAt = (
+    <circle
+      className={dotClass ? "ds-logo__dot" : undefined}
+      cx={dot.cx}
+      cy={dot.cy}
+      r={dotRadius ?? 0}
+      {...(dotFill === undefined ? {} : { fill: dotFill })}
+      {...(dotPaint ? { style: { fill: tokenVar(dotPaint.token) } } : {})}
+    />
+  );
   return (
     <svg
       viewBox="0 0 150 150"
-      width={size}
-      height={size}
+      width={width ?? size}
+      height={height ?? size}
+      {...(stretched ? { preserveAspectRatio: "none" } : {})}
       className="ds-logo"
       data-kind="mark"
-      data-form="master"
+      data-form={form}
       data-tone="full"
       aria-hidden="true"
       focusable="false"
+      style={style}
     >
-      <path
-        className="ds-logo__ring"
-        d={ring}
-        fill="none"
-        strokeWidth={RING_STROKE.master}
-        strokeLinecap="round"
-      />
-      <circle
-        className={dotClass ? "ds-logo__dot" : undefined}
-        cx={dot.cx}
-        cy={dot.cy}
-        r={dotRadius}
-        {...(dotFill === undefined ? {} : { fill: dotFill })}
-      />
-    </svg>
-  );
-}
-
-const RING_110 = GEOMETRY.mark.ring.d;
-const RING_80 = "M 70.42 25.2 A 52.5 52.5 0 1 0 125.71 63.91";
-
-/** The construction drawing of the mark, in the mark's own units with a clear-space margin of 45. */
-function Construction({
-  values,
-}: {
-  values: { opening: string; ring: string; dot: string; stroke: string; clear: string };
-}) {
-  const m = useMessages();
-  const { ring, dot } = GEOMETRY.mark;
-  const [cx0, cy0] = ring.centre;
-  const label: CSSProperties = {
-    fill: tokenVar("text.brand"),
-    fontFamily: "var(--ds-font-mono)",
-    fontSize: "calc(var(--ds-type-code-md-font-size) / 2.5)",
-  };
-  const guide: CSSProperties = { stroke: tokenVar("text.brand"), fill: "none" };
-  const grid = Array.from({ length: 17 }, (_, i) => -45 + 15 * i);
-  return (
-    <svg
-      viewBox="-45 -45 240 240"
-      width={600}
-      height={600}
-      className="ds-logo"
-      data-kind="mark"
-      data-form="master"
-      data-tone="full"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <g style={{ stroke: tokenVar("border.subtle") }} strokeWidth={0.3}>
-        {grid.map((v) => (
-          <g key={v}>
-            <line x1={v} y1={-45} x2={v} y2={195} />
-            <line x1={-45} y1={v} x2={195} y2={v} />
-          </g>
-        ))}
+      <g
+        {...(rotate === undefined
+          ? {}
+          : { transform: `rotate(${rotate} ${centreline.centre[0]} ${centreline.centre[1]})` })}
+      >
+        {layers.map((layer, i) => {
+          const paint = layer.paint ?? ringPaint;
+          const path = (
+            <path
+              className="ds-logo__ring"
+              d={layer.d}
+              fill="none"
+              strokeWidth={RING_STROKE[form]}
+              strokeLinecap={layer.cap ?? "round"}
+              {...(paint ? { style: { stroke: tokenVar(paint.token) } } : {})}
+            />
+          );
+          return paint ? (
+            <g key={i} {...scope(paint.mode)}>
+              {path}
+            </g>
+          ) : (
+            <g key={i}>{path}</g>
+          );
+        })}
+        {dotRadius === null ? null : dotPaint ? <g {...scope(dotPaint.mode)}>{dotAt}</g> : dotAt}
       </g>
-      <rect
-        x={-30}
-        y={-30}
-        width={210}
-        height={210}
-        strokeWidth={0.6}
-        strokeDasharray="4 4"
-        style={guide}
-      />
-      <rect
-        x={0}
-        y={0}
-        width={150}
-        height={150}
-        fill="none"
-        strokeWidth={0.5}
-        style={{ stroke: tokenVar("border.control") }}
-      />
-      <path
-        className="ds-logo__ring"
-        d={ring.d}
-        fill="none"
-        strokeWidth={RING_STROKE.master}
-        strokeLinecap="round"
-      />
-      <circle className="ds-logo__dot" cx={dot.cx} cy={dot.cy} r={DOT_RADIUS.master} />
-      <g strokeWidth={0.5} style={guide}>
-        <line x1={cx0 - 4} y1={cy0} x2={cx0 + 4} y2={cy0} />
-        <line x1={cx0} y1={cy0 - 4} x2={cx0} y2={cy0 + 4} />
-        <line x1={cx0} y1={cy0} x2={ring.start[0]} y2={ring.start[1]} />
-        <line x1={cx0} y1={cy0} x2={ring.end[0]} y2={ring.end[1]} />
-        <path d={`M ${cx0 + 22} ${cy0} A 22 22 0 0 0 ${cx0 - 7.52} ${cy0 - 20.67}`} />
-        <line x1={cx0} y1={cy0} x2={cx0 - 37.12} y2={cy0 + 37.12} />
-        <line x1={dot.cx} y1={dot.cy} x2={dot.cx + 19} y2={dot.cy} />
-        <line x1={7.5} y1={cy0 + 24} x2={37.5} y2={cy0 + 24} />
-        <line x1={-30} y1={cy0 - 30} x2={0} y2={cy0 - 30} />
-      </g>
-      <text x={cx0 + 14} y={cy0 - 8} style={label}>
-        {values.opening}
-      </text>
-      <text x={cx0 - 52} y={cy0 + 50} style={label}>
-        {`r ${values.ring}`}
-      </text>
-      <text x={dot.cx + 22} y={dot.cy - 3} style={label}>
-        {`r ${values.dot}`}
-      </text>
-      <text x={-36} y={cy0 + 36} style={label}>
-        {copyOf(m, "wall.strokeLabel", { value: values.stroke })}
-      </text>
-      <text x={-40} y={cy0 - 34} style={label}>
-        {copyOf(m, "wall.clearLabel", { value: values.clear })}
-      </text>
     </svg>
   );
 }
@@ -897,6 +941,41 @@ const ICON_BY_NAME: Record<IconName, ComponentType<IconProps>> = {
 const TILE = "relative overflow-hidden rounded-media";
 
 /**
+ * The window's tab strip and toolbar: the tab with the mark and the name, a plus, the arrows, the lock and
+ * the address. `BrowserWindow` and the app icon page's two tab frames draw it unchanged; its colours come
+ * from the boundary it sits in, so a light frame and a dark frame show it in both modes.
+ */
+function BrowserBar() {
+  return (
+    <>
+      <div className="flex h-11 shrink-0 items-end gap-2 px-3">
+        <div
+          data-browser-tab=""
+          className="flex h-9 w-60 items-center gap-2 rounded-t-media bg-surface-card px-3"
+        >
+          <Logo kind="mark" height={16} decorative />
+          <span className="text-label-sm">{BRAND_NAME}</span>
+          <CloseIcon className="ms-auto size-3.5 text-text-secondary" />
+        </div>
+        <PlusIcon className="mb-2.5 size-4 text-text-secondary" />
+      </div>
+      <div
+        data-browser-toolbar=""
+        className="flex h-12 shrink-0 items-center gap-4 bg-surface-card px-4"
+      >
+        <ChevronLeftIcon className="size-4 text-text-secondary" />
+        <ChevronRightIcon className="size-4 text-text-secondary" />
+        <RetryIcon className="size-4 text-text-secondary" />
+        <div className="flex h-8 flex-1 items-center gap-2 rounded-control bg-surface-sunken px-4">
+          <LockIcon className="size-3.5 text-text-secondary" />
+          <span className="text-body-sm">{ADDRESS}</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/**
  * The app in a browser at its design size (A): a tab strip, a toolbar with the address, and below
  * them ORIVILO's own Studio, the same `TopNavigation` and the same live board the landing shows,
  * with the Positioning node selected. Drawn from catalog parts; nothing in it is an image.
@@ -914,27 +993,12 @@ function BrowserWindow({ design }: { design: Size }) {
   return (
     <div
       {...scope("dark")}
-      className="flex flex-col overflow-hidden rounded-container border border-border-subtle bg-surface-sunken font-body text-text-primary"
+      className="flex flex-col overflow-hidden rounded-container border border-surface-hover bg-surface-board font-body text-text-primary"
       style={{ width: design.w, height: design.h }}
       data-browser=""
+      data-browser-strip=""
     >
-      <div className="flex h-11 shrink-0 items-end gap-2 px-3">
-        <div className="flex h-9 w-60 items-center gap-2 rounded-t-media bg-surface-canvas px-3">
-          <Logo kind="mark" height={16} decorative />
-          <span className="text-label-sm">{BRAND_NAME}</span>
-          <CloseIcon className="ms-auto size-3.5 text-text-secondary" />
-        </div>
-        <PlusIcon className="mb-2.5 size-4 text-text-secondary" />
-      </div>
-      <div className="flex h-12 shrink-0 items-center gap-4 border-b border-border-subtle bg-surface-canvas px-4">
-        <ChevronLeftIcon className="size-4 text-text-secondary" />
-        <ChevronRightIcon className="size-4 text-text-secondary" />
-        <RetryIcon className="size-4 text-text-secondary" />
-        <div className="flex h-8 flex-1 items-center gap-2 rounded-control bg-surface-sunken px-4">
-          <LockIcon className="size-3.5 text-text-secondary" />
-          <span className="text-body-sm">{ADDRESS}</span>
-        </div>
-      </div>
+      <BrowserBar />
       <div className="relative min-h-0 flex-1">
         <DesignProfileBoundary profile={BRAND_PROFILES[0]} mode="dark">
           <div className="absolute inset-0 flex flex-col bg-surface-canvas text-text-primary">
@@ -1480,7 +1544,7 @@ function SharePiece({
       <div className="flex h-full items-center justify-center">
         <div
           {...scope("light")}
-          className="overflow-hidden rounded-container border border-border-subtle bg-surface-card font-body text-text-primary"
+          className="overflow-hidden rounded-container border border-surface-hover bg-surface-card font-body text-text-primary"
           style={{ width: card }}
         >
           <Flood
@@ -1538,14 +1602,14 @@ function IconSet({ glyphs, size }: { glyphs: readonly IconName[]; size: Size }) 
         className="flex h-full flex-col justify-between p-6 font-body text-text-primary"
       >
         <span className="text-label-md">{m.orvCanvas.use.icons}</span>
-        <div className="grid grid-cols-6 self-center border-s border-t border-border-subtle">
+        <div className="grid grid-cols-6 self-center border-s border-t border-surface-hover">
           {glyphs.map((name) => {
             const Glyph = ICON_BY_NAME[name];
             return (
               <div
                 key={name}
                 data-glyph={name}
-                className="flex size-9 items-center justify-center border-e border-b border-border-subtle"
+                className="flex size-9 items-center justify-center border-e border-b border-surface-hover"
               >
                 <Glyph className="size-5" />
               </div>
@@ -1660,12 +1724,16 @@ function BoardArt({ board }: { board: BoardId }) {
   );
 }
 
-// ---- the brandbook: twelve pages at 1280 x 800
+// ---- the brandbook: pages at 1280 x 800 (ORV-323)
 
 const BODY_TOP = 82;
 const BODY_BOTTOM = 76;
+const PAGE = BOOK_FRAME.size;
+/** A fraction of the page's width or height, in design px: the design's boxes are fractions (ORV-323 design, notation). */
+const fx = (f: number) => f * PAGE.w;
+const fy = (f: number) => f * PAGE.h;
 
-/** The top and bottom furniture rows; each part sits in the colour of the ground it is on. */
+/** The top and bottom furniture rows of a page of the earlier edition; each part sits in the colour of its ground. */
 function Furniture({
   page,
   startPaint,
@@ -1693,7 +1761,7 @@ function Furniture({
       </div>
     </div>
   );
-  const number = String(page.n).padStart(2, "0");
+  const number = pageLabel(page.n);
   return (
     <>
       <div
@@ -1708,18 +1776,285 @@ function Furniture({
             <span>{m.orvCanvas.wall.guidelines}</span>
           </>,
         )}
-        {part(endPaint, <span>{copyOf(m, page.section)}</span>)}
+        {part(endPaint, <span>{page.section ? copyOf(m, page.section) : null}</span>)}
       </div>
       <div
         className="absolute flex items-center justify-between"
         data-furniture="bottom"
         style={{ left, width, bottom: pad.bottom }}
       >
-        {part(startPaint, <span>ORIVILO v1.5</span>)}
+        {part(startPaint, <span>{EDITION_LABEL}</span>)}
         {part(endPaint, <span>{number}</span>)}
       </div>
     </>
   );
+}
+
+/**
+ * The furniture of a v1.6 page (design 2.1): the mark and "Brand guidelines" at the start of the top
+ * row and the part's name at its end, the draft label and the page number in the bottom row. Each
+ * corner has the ink the record gives it, for the ground under it. Page 1 has no top row; an opener's
+ * number follows its label.
+ */
+function FurnitureV16({ page }: { page: BookPageRecord }) {
+  const m = useMessages();
+  const furniture = page.furniture;
+  if (!furniture) return null;
+  const { v16 } = BOOK_FRAME;
+  const { header, footer } = furniture;
+  const part = (paint: Paint, children: ReactNode) => (
+    <div {...scope(paint.mode)} className="contents">
+      <div
+        className="flex items-center whitespace-nowrap font-body text-body-xs"
+        style={{ color: tokenVar(paint.token), gap: v16.gap }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+  return (
+    <>
+      {header ? (
+        <div
+          className="absolute flex items-center justify-between"
+          data-furniture="top"
+          style={{ left: v16.side, width: PAGE.w - 2 * v16.side, top: v16.padTop }}
+        >
+          {part(
+            header.start,
+            <>
+              <span {...scope(header.mark.mode)} className="contents">
+                <Logo kind="mark" height={v16.mark} tone={header.mark.tone} decorative />
+              </span>
+              <span>{m.orvCanvas.wall.guidelines}</span>
+            </>,
+          )}
+          {part(header.end, <span>{page.section ? copyOf(m, page.section) : null}</span>)}
+        </div>
+      ) : null}
+      <div
+        className={cx("absolute flex items-center", furniture.opener ? "" : "justify-between")}
+        data-furniture="bottom"
+        style={{
+          left: v16.side,
+          width: PAGE.w - 2 * v16.side,
+          bottom: v16.padBottom,
+          ...(furniture.opener ? { gap: fx(0.024) } : {}),
+        }}
+      >
+        {part(footer.start, <span>{m.orvCanvas.wall.footer}</span>)}
+        {part(footer.end, <span>{pageLabel(page.n)}</span>)}
+      </div>
+    </>
+  );
+}
+
+// ---- the shared parts of the v1.6 pages (design 2.6): page-local, drawn from tokens and the type scale
+
+/** The floods of a page of panels, each a box in fractions of the page. */
+function Panels({ panels }: { panels: readonly Panel[] }) {
+  return (
+    <>
+      {panels.map((p, i) => (
+        <Flood
+          key={i}
+          paint={p.flood}
+          className="absolute"
+          data-panel=""
+          style={{ left: fx(p.box.x), top: fy(p.box.y), width: fx(p.box.w), height: fy(p.box.h) }}
+        />
+      ))}
+    </>
+  );
+}
+
+/** The glows of a ground: each a radial gradient of a token mixed at an alpha, over the flood (design 2.4). */
+function Glows({ layers }: { layers: readonly GlowLayer[] }) {
+  return (
+    <>
+      {layers.map((layer, i) => (
+        <div
+          key={i}
+          {...scope(layer.paint.mode)}
+          aria-hidden="true"
+          data-glow=""
+          className="absolute inset-0"
+          style={{
+            background: `radial-gradient(ellipse ${layer.size[0]}% ${layer.size[1]}% at ${layer.at[0]}% ${layer.at[1]}%, ${layer.stops
+              .map(
+                ([alpha, at]) =>
+                  `color-mix(in srgb, ${tokenVar(layer.paint.token)} ${alpha * 100}%, transparent) ${at}%`,
+              )
+              .join(", ")})`,
+          }}
+        />
+      ))}
+    </>
+  );
+}
+
+/**
+ * The glass renders of a page (design 2.5): an `img` per placement, `contain` inside its box, the
+ * blurred copy through `elevation.glass.blur`, a `glass-close` under the page's mask. A render that is
+ * missing draws nothing, so the ground and the text stay. Pages 04 and 09 add their bottom fade.
+ */
+function Glass({ placements }: { placements: readonly GlassPlacement[] }) {
+  const m = useMessages();
+  const { missing, fail } = useContext(PageContext);
+  const fade = placements.some((g) => g.bottomFade);
+  return (
+    <>
+      {placements.map((g, i) => {
+        if (missing.has(g.id)) return null;
+        const record = imageOf(g.id);
+        const mask =
+          g.fade === true ? "linear-gradient(90deg, transparent 1%, black 30%)" : undefined;
+        return (
+          <img
+            key={i}
+            src={record.file}
+            width={record.width}
+            height={record.height}
+            alt={copyOf(m, `image.alt.${g.id}` as CopyKey)}
+            data-glass={g.id}
+            decoding="async"
+            className="absolute max-w-none object-contain"
+            style={{
+              left: fx(g.box.x),
+              top: fy(g.box.y),
+              width: fx(g.box.w),
+              height: fy(g.box.h),
+              ...(g.opacity === undefined ? {} : { opacity: g.opacity }),
+              ...(g.blur ? { filter: "blur(var(--ds-elevation-glass-blur))" } : {}),
+              ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : {}),
+              ...(g.turn === undefined ? {} : { transform: `rotate(${g.turn}deg)` }),
+            }}
+            onError={() => fail(g.id)}
+          />
+        );
+      })}
+      {fade ? (
+        <div
+          {...scope(BOARD_DARK.mode)}
+          aria-hidden="true"
+          className="absolute"
+          style={{
+            left: 0,
+            top: fy(0.584),
+            width: PAGE.w,
+            height: fy(0.416),
+            background: `linear-gradient(to bottom, transparent, ${tokenVar(BOARD_DARK.token)} 72%)`,
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** A label in a one pixel outline of its ink (design 2.6): a line box of `body-xs`, so Thai marks clear the outline. */
+function Chip({ label, ink }: { label: string; ink: Paint }) {
+  return (
+    <span {...scope(ink.mode)} className="contents" style={{ font: "inherit" }}>
+      <span
+        data-chip=""
+        className="inline-block whitespace-nowrap rounded-check border px-2 align-baseline font-body text-body-xs"
+        style={{ color: tokenVar(ink.token), borderColor: tokenVar(ink.token) }}
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
+/** Notes in a row, each under a top hairline in its own column: a title over its text (design 2.6). */
+function NotesRow({
+  notes,
+  xs,
+  y,
+  w,
+  rule,
+}: {
+  notes: readonly Note[];
+  xs: readonly number[];
+  y: number;
+  w: number;
+  rule: Paint;
+}) {
+  return (
+    <>
+      {notes.map((note, i) => (
+        <div
+          key={i}
+          {...scope(rule.mode)}
+          data-note=""
+          className="absolute border-t pt-4"
+          style={{
+            left: fx(at(xs, i)),
+            top: fy(y),
+            width: fx(w),
+            borderColor: tokenVar(rule.token),
+          }}
+        >
+          <ArtLine line={note.title} />
+          <ArtLine line={note.text} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Rows of a label and a value, each row under a top hairline, the table closed by one more (design 2.6). */
+function SpecTable({
+  rows,
+  x,
+  y,
+  w,
+  labelW,
+  rule,
+}: {
+  rows: readonly SpecRow[];
+  x: number;
+  y: number;
+  w: number;
+  labelW: number;
+  rule: Paint;
+}) {
+  return (
+    <div
+      {...scope(rule.mode)}
+      data-spec-table=""
+      className="absolute border-b"
+      style={{ left: fx(x), top: fy(y), width: fx(w), borderColor: tokenVar(rule.token) }}
+    >
+      {rows.map((row, i) => (
+        <div
+          key={i}
+          {...scope(rule.mode)}
+          className="flex items-center border-t"
+          style={{ height: fy(0.052), borderColor: tokenVar(rule.token) }}
+        >
+          <div style={{ width: fx(labelW) }}>
+            <ArtLine line={row.label} />
+          </div>
+          <ArtLine line={row.value} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** True when the reader asks for less transparency: the one glass card draws solid (design 1.4). */
+function useReducedTransparency(): boolean {
+  const [reduced, setReduced] = useState(
+    () => window.matchMedia("(prefers-reduced-transparency: reduce)").matches,
+  );
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-transparency: reduce)");
+    const onChange = () => setReduced(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  return reduced;
 }
 
 function ColumnLines({ lines, from, to }: { lines: readonly ArtText[]; from: number; to: number }) {
@@ -1819,17 +2154,22 @@ function FieldArt({ art, size }: { art: Extract<BookArt, { kind: "field" }>; siz
   );
 }
 
+/**
+ * An opener of the earlier edition: the part's numeral and name, then its pages, all read from the
+ * records, so the part's number and its list follow `BOOK` (`book-structure-1`). Its art is the
+ * v1.5 art.
+ */
 function Opener({ page }: { page: BookPageRecord }) {
   const { inkHalf, size, pad } = BOOK_FRAME;
-  const rows: ReactNode[] = [];
-  for (let i = 2; i + 1 < page.lines.length; i += 2) {
-    rows.push(
-      <div key={i} className="flex items-baseline gap-4">
-        <ArtLine line={lineAt(page.lines, i)} />
-        <ArtLine line={lineAt(page.lines, i + 1)} />
-      </div>,
-    );
-  }
+  const part = partOf(page.part);
+  const rows = namesOfPart(page.part).map((p) => (
+    <div key={p.n} className="flex items-baseline gap-4">
+      <ArtLine
+        line={{ text: { data: pageLabel(p.n) }, size: { style: "code-md" }, ink: TEXT_ON_DARK_2 }}
+      />
+      <ArtLine line={{ text: { copy: p.title }, size: { style: "body-md" }, ink: TEXT_ON_DARK }} />
+    </div>
+  ));
   const art = page.art;
   const panel = { left: inkHalf, top: 0, width: size.w - inkHalf, height: size.h };
   return (
@@ -1838,8 +2178,15 @@ function Opener({ page }: { page: BookPageRecord }) {
         className="absolute flex flex-col gap-5"
         style={{ left: pad.side, top: BODY_TOP, width: inkHalf - 2 * pad.side }}
       >
-        <ArtLine line={lineAt(page.lines, 0)} />
-        <ArtLine line={lineAt(page.lines, 1)} />
+        <ArtLine
+          line={{
+            text: { data: part.numeral ?? "" },
+            size: { k: 5 },
+            ink: VIOLET_ON_INK,
+            leading: "numeral",
+          }}
+        />
+        <ArtLine line={{ text: { copy: part.name }, size: { k: 1.3 }, ink: TEXT_ON_DARK }} />
       </div>
       <div
         className="absolute flex flex-col gap-3"
@@ -1847,16 +2194,6 @@ function Opener({ page }: { page: BookPageRecord }) {
       >
         {rows}
       </div>
-      {art?.kind === "giant-mark" && art.ground ? (
-        <Flood paint={art.ground} className="absolute overflow-hidden" style={panel}>
-          <GiantMark
-            size={art.size}
-            ring={art.ring}
-            dot={art.dot}
-            style={{ left: art.x, top: art.y }}
-          />
-        </Flood>
-      ) : null}
       {art?.kind === "fields" ? (
         <div className="absolute flex" style={panel}>
           {art.ratio.map((r, i) => (
@@ -1878,89 +2215,6 @@ function Opener({ page }: { page: BookPageRecord }) {
   );
 }
 
-function Construction4({ page }: { page: BookPageRecord }) {
-  const l = page.lines;
-  const m = useMessages();
-  const text = (i: number) => textOf(m, lineAt(l, i).text);
-  const facts: [number, number][] = [
-    [1, 2],
-    [3, 4],
-    [5, 6],
-    [7, 8],
-    [9, 10],
-  ];
-  return (
-    <>
-      <Flood
-        paint={{ token: "surface.card", mode: "light" }}
-        className="absolute flex items-center justify-center rounded-container"
-        style={{ left: 48, top: BODY_TOP, width: 690, height: 800 - BODY_TOP - BODY_BOTTOM }}
-      >
-        <Construction
-          values={{
-            opening: text(6),
-            ring: text(2),
-            dot: text(8),
-            stroke: text(4),
-            clear: text(4),
-          }}
-        />
-      </Flood>
-      <div
-        className="absolute flex flex-col gap-6"
-        style={{ left: 770, top: BODY_TOP, width: 462 }}
-      >
-        <ArtLine line={lineAt(l, 0)} />
-        <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-          {facts.map(([a, b]) => (
-            <div key={a} className="contents">
-              <ArtLine line={lineAt(l, a)} />
-              <ArtLine line={lineAt(l, b)} />
-            </div>
-          ))}
-        </div>
-        <div className="flex items-end gap-8">
-          {[11, 12, 13, 14].map((i) => (
-            <div key={i} {...scope("light")} className="flex flex-col items-start gap-2">
-              <Logo kind="mark" height={Number(text(i))} decorative />
-              <ArtLine line={lineAt(l, i)} />
-            </div>
-          ))}
-        </div>
-        <ArtLine line={lineAt(l, 15)} />
-      </div>
-    </>
-  );
-}
-
-function Grounds({ page }: { page: BookPageRecord }) {
-  const grounds = page.ground as readonly Paint[];
-  const third = BOOK_FRAME.size.w / 3;
-  return (
-    <div className="absolute inset-0 flex">
-      {grounds.map((paint, i) => (
-        <Flood
-          key={i}
-          paint={paint}
-          className="relative"
-          style={{ width: third, height: BOOK_FRAME.size.h }}
-        >
-          <div
-            {...scope(textMode(paint))}
-            className="absolute flex items-center justify-center"
-            style={{ left: 0, right: 0, top: 0, bottom: 0 }}
-          >
-            <Logo kind="horizontal" height={64} tone={i === 0 ? "one-colour" : "full"} decorative />
-          </div>
-          <div className="absolute" style={{ left: BOOK_FRAME.pad.side, bottom: 84 }}>
-            <ArtLine line={lineAt(page.lines, i)} />
-          </div>
-        </Flood>
-      ))}
-    </div>
-  );
-}
-
 function PaletteFields({ page }: { page: BookPageRecord }) {
   const m = useMessages();
   const ids = page.swatches ?? [];
@@ -1972,7 +2226,7 @@ function PaletteFields({ page }: { page: BookPageRecord }) {
         key={id}
         {...scope(mode)}
         data-swatch={id}
-        className="relative flex min-h-0 flex-col justify-between border border-border-subtle text-text-primary"
+        className="relative flex min-h-0 flex-col justify-between border border-surface-hover text-text-primary"
         style={{ background: entry.hex, flex: `${split ?? 1} 1 0`, padding: 20 }}
       >
         <div className="flex flex-col gap-1 font-body">
@@ -2025,34 +2279,9 @@ function TypePage({ page }: { page: BookPageRecord }) {
           <div
             key={from}
             {...scope("light")}
-            className="flex min-w-0 flex-col gap-5 border-t border-border-subtle pt-5"
+            className="flex min-w-0 flex-col gap-5 border-t border-surface-hover pt-5"
           >
             <ColumnLines lines={page.lines} from={from} to={from + 6} />
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function VoicePage({ page }: { page: BookPageRecord }) {
-  return (
-    <>
-      <div className="absolute flex flex-col gap-5" style={{ left: 48, top: BODY_TOP, right: 48 }}>
-        <ArtLine line={lineAt(page.lines, 0)} />
-        <ArtLine line={lineAt(page.lines, 1)} />
-      </div>
-      <div
-        className="absolute grid grid-cols-3"
-        style={{ left: 48, right: 48, bottom: BODY_BOTTOM, gap: 28 }}
-      >
-        {[2, 4, 6].map((from) => (
-          <div
-            key={from}
-            {...scope("dark")}
-            className="flex flex-col gap-2 border-t border-border-strong pt-5"
-          >
-            <ColumnLines lines={page.lines} from={from} to={from + 2} />
           </div>
         ))}
       </div>
@@ -2112,50 +2341,129 @@ function Checks({ page }: { page: BookPageRecord }) {
   );
 }
 
+// ---- the v1.6 pages 01 to 13 (design section 4; pages 14 to 25 follow after Messages_)
+
+/** The page's content, narrowed to its layout; a record whose content does not match its layout is a data error. */
+function contentOf<K extends BookContent["kind"]>(
+  page: BookPageRecord,
+  kind: K,
+): Extract<BookContent, { kind: K }> {
+  const content = page.content;
+  if (content?.kind !== kind)
+    throw new RangeError(`orivilo-canvas: page ${page.n} holds no ${kind}`);
+  return content as Extract<BookContent, { kind: K }>;
+}
+
+/** An art line of a layout whose words and ink the record leaves to the part, such as an opener's numeral. */
+const lineOf = (
+  text: ArtText["text"],
+  size: ArtText["size"],
+  ink: Paint,
+  rest: Partial<Pick<ArtText, "leading" | "family" | "maxWidth">> = {},
+): ArtText => ({ text, size, ink, ...rest });
+
 function Cover({ page }: { page: BookPageRecord }) {
-  const art = page.art;
+  const { title } = contentOf(page, "cover");
   return (
     <>
-      {art?.kind === "giant-mark" ? (
-        <GiantMark
-          size={art.size}
-          ring={art.ring}
-          dot={art.dot}
-          style={{ left: art.x, top: art.y }}
-        />
-      ) : null}
-      <div {...scope("dark")} className="absolute" style={{ left: 48, top: BODY_TOP }}>
-        <Logo kind="horizontal" height={64} tone="one-colour" decorative />
+      <div {...scope("dark")} className="absolute" style={{ left: fx(0.04), top: fy(0.064) }}>
+        <Logo kind="horizontal" height={58} decorative />
       </div>
-      <div className="absolute" style={{ left: 48, bottom: BODY_BOTTOM }}>
-        <ArtLine line={lineAt(page.lines, 0)} />
+      <div className="absolute" style={{ left: fx(0.04), bottom: fy(1 - 0.872) }}>
+        <ArtLine line={title} />
       </div>
     </>
   );
 }
 
+/** Contents: four part columns, each its first page, its name, the names of its pages and its numeral, all from `BOOK`. */
 function Contents({ page }: { page: BookPageRecord }) {
+  const { columns } = contentOf(page, "contents");
+  const xs = [0.04, 0.276, 0.526, 0.776];
   return (
     <>
-      <div className="absolute" style={{ left: 48, top: BODY_TOP }}>
-        <ArtLine line={lineAt(page.lines, 0)} />
+      {columns.map((col, i) => {
+        const part = partOf(col.part);
+        const x = fx(at(xs, i));
+        return (
+          <div key={col.part} data-contents-column={col.part}>
+            <div className="absolute" style={{ left: x, top: fy(0.15) }}>
+              <ArtLine
+                line={lineOf(
+                  { copy: "wall.page", params: { page: pageLabel(firstPageOf(col.part)) } },
+                  { style: "code-md" },
+                  col.text,
+                )}
+              />
+            </div>
+            <div className="absolute" style={{ left: x, top: fy(0.181) }}>
+              <ArtLine line={lineOf({ copy: part.name }, { style: "display-md" }, col.text)} />
+            </div>
+            <div
+              className="absolute flex flex-col"
+              style={{ left: x, top: fy(0.265), width: fx(0.2), gap: 1.6 }}
+            >
+              {namesOfPart(col.part).map((p) => (
+                <ArtLine
+                  key={p.n}
+                  line={lineOf({ copy: p.title }, { style: "body-xs" }, col.text)}
+                />
+              ))}
+            </div>
+            <div
+              className="absolute"
+              style={{ left: fx(i === 0 ? 0.036 : at(xs, i) - 0.018), bottom: fy(1 - 0.914) }}
+            >
+              <ArtLine
+                line={lineOf({ data: part.numeral ?? "" }, { k: 3.2 }, col.numeral, {
+                  leading: "numeral",
+                })}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** An opener of a v1.6 part (03): the numeral and the name of the part and its pages in two columns, over glass. */
+function Section({ page }: { page: BookPageRecord }) {
+  const part = partOf(page.part);
+  const names = namesOfPart(page.part);
+  const first = Math.ceil(names.length / 2);
+  const columns = [names.slice(0, first), names.slice(first)];
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.034), top: fy(0.128) }}>
+        <ArtLine
+          line={lineOf({ data: part.numeral ?? "" }, { k: 3.43 }, VIOLET_ON_INK, {
+            leading: "numeral",
+          })}
+        />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.366) }}>
+        <ArtLine line={lineOf({ copy: part.name }, { k: 0.91 }, TEXT_ON_DARK)} />
       </div>
       <div
-        className="absolute grid grid-cols-3"
-        style={{ left: 48, right: 48, bottom: BODY_BOTTOM, gap: 28 }}
+        className="absolute flex items-start"
+        data-section-list=""
+        style={{ left: fx(0.04), bottom: BOOK_FRAME.v16.bottom }}
       >
-        {[1, 4, 7].map((from) => (
+        {columns.map((rows, c) => (
           <div
-            key={from}
-            {...scope("light")}
-            className="flex flex-col justify-between border-t border-border-strong pt-5"
-            style={{ height: 260 }}
+            key={c}
+            className="flex shrink-0 flex-col"
+            style={{ width: c === 0 ? fx(0.165) : undefined, gap: 1.7 }}
           >
-            <ArtLine line={lineAt(page.lines, from)} />
-            <div className="flex flex-col gap-2">
-              <ArtLine line={lineAt(page.lines, from + 1)} />
-              <ArtLine line={lineAt(page.lines, from + 2)} />
-            </div>
+            {rows.map((p) => (
+              <div key={p.n} className="flex items-baseline gap-3 whitespace-nowrap">
+                <ArtLine
+                  line={lineOf({ data: pageLabel(p.n) }, { style: "code-md" }, TEXT_ON_DARK_2)}
+                />
+                <ArtLine line={lineOf({ copy: p.title }, { style: "body-sm" }, TEXT_ON_DARK)} />
+              </div>
+            ))}
           </div>
         ))}
       </div>
@@ -2163,7 +2471,1483 @@ function Contents({ page }: { page: BookPageRecord }) {
   );
 }
 
-/** One brandbook page at 1280 x 800, with the furniture rows on every page. */
+function Essence({ page }: { page: BookPageRecord }) {
+  const { eyebrow, heading, sample, notes } = contentOf(page, "essence");
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={eyebrow} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.175) }}>
+        <ArtLine line={heading} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.478) }}>
+        <ArtLine line={sample} />
+      </div>
+      <NotesRow notes={notes} xs={[0.04, 0.357, 0.673]} y={0.75} w={0.26} rule={RULE_ON_INK} />
+    </>
+  );
+}
+
+/** The name: three tall panels, a label, a line and a note over a giant syllable (design D-05). */
+function NamePanels({ page }: { page: BookPageRecord }) {
+  const { panels } = contentOf(page, "panels");
+  return (
+    <>
+      {panels.map((panel, i) => (
+        <Flood
+          key={i}
+          paint={panel.flood}
+          className="absolute overflow-hidden"
+          data-panel={i}
+          style={{
+            left: fx(panel.box.x),
+            top: 0,
+            width: fx(panel.box.w),
+            height: PAGE.h,
+          }}
+        >
+          <div
+            className="absolute flex flex-col"
+            style={{
+              left: fx(panel.textX - panel.box.x),
+              top: fy(0.152),
+              width: fx(0.22),
+              gap: 3.2,
+            }}
+          >
+            <ArtLine line={panel.label} />
+            <ArtLine line={panel.line} />
+            <div className="flex flex-col" style={{ marginTop: 12.8 }}>
+              {panel.notes.map((n, k) => (
+                <ArtLine key={k} line={n} />
+              ))}
+            </div>
+          </div>
+          <div className="absolute" style={{ left: fx(0.034), bottom: fy(1 - 0.901) }}>
+            <ArtLine line={panel.letters} />
+          </div>
+        </Flood>
+      ))}
+    </>
+  );
+}
+
+/** The hue ring of page 06 (design 5): families by hue, the crowded violet band, product dots on their family's place. */
+function HueRing() {
+  const m = useMessages();
+  const ring = HUE_RING;
+  const [cx, cy] = ring.centre;
+  const rad = (angle: number) => (angle * Math.PI) / 180;
+  const at2 = (angle: number, r: number) =>
+    [cx + r * Math.sin(rad(angle)), cy - r * Math.cos(rad(angle))] as const;
+  const hue = brandHue();
+  const [ox, oy] = at2(hue, ring.orivilo.outside);
+  const dotAt = (dot: RingDot): readonly [number, number] =>
+    dot.kind === "ink" ? dot.at : at2(dot.angle, ring.radius);
+  const dotR = (dot: RingDot) => (dot.kind === "ink" ? ring.dot.ink : ring.dot.family);
+  const dotFill = (dot: RingDot): string =>
+    dot.kind === "family" ? hexOfHsl(dot.angle, ring.chart.s, ring.chart.l) : "";
+  const mono = "var(--ds-font-mono)";
+  const bandFrom = at2(ring.band.from, ring.radius);
+  const bandTo = at2(ring.band.to, ring.radius);
+  const canva = ring.dots.find((d) => d.id === "canva");
+  const canvaViolet = ring.dots.find((d) => d.id === "canva-violet");
+  return (
+    <svg
+      viewBox={`${ring.view.x} ${ring.view.y} ${ring.view.w} ${ring.view.h}`}
+      className="absolute"
+      data-hue-ring=""
+      aria-hidden="true"
+      focusable="false"
+      style={{
+        left: fx(0.43),
+        top: fy(0.112),
+        width: fx(0.56),
+        height: fy(0.765),
+        overflow: "visible",
+      }}
+    >
+      <g {...scope("dark")}>
+        <circle
+          cx={cx}
+          cy={cy}
+          r={ring.radius}
+          fill="none"
+          strokeWidth={2}
+          style={{ stroke: tokenVar("surface.hover") }}
+        />
+        <path
+          d={`M ${bandFrom[0]} ${bandFrom[1]} A ${ring.radius} ${ring.radius} 0 0 0 ${bandTo[0]} ${bandTo[1]}`}
+          fill="none"
+          strokeWidth={ring.band.width}
+          strokeOpacity={0.35}
+          data-band=""
+          style={{ stroke: tokenVar("brand.signature") }}
+        />
+        {ring.families.map((f) => {
+          const [x1, y1] = at2(f.angle, 180);
+          const [x2, y2] = at2(f.angle, 192);
+          const [tx, ty] = at2(f.angle, f.nameR);
+          return (
+            <g key={f.id} data-family={f.id}>
+              <g {...scope("light")}>
+                <line
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  strokeWidth={1.6}
+                  style={{ stroke: tokenVar("text.secondary") }}
+                />
+              </g>
+              <text
+                x={tx}
+                y={ty}
+                textAnchor={f.nameAnchor}
+                dominantBaseline="middle"
+                style={{ fill: tokenVar("text.secondary"), fontFamily: mono, fontSize: 10.5 }}
+              >
+                {copyOf(m, `book.market.family.${f.id}` as CopyKey)}
+              </text>
+            </g>
+          );
+        })}
+        <text
+          x={138}
+          y={264}
+          textAnchor="start"
+          style={{ fill: tokenVar("brand.signature"), fontFamily: mono, fontSize: 11 }}
+        >
+          {m.orvCanvas.book.market.violetCrowded}
+        </text>
+        <text
+          x={324}
+          y={232}
+          textAnchor="middle"
+          style={{ fill: tokenVar("brand.signature"), fontFamily: mono, fontSize: 11 }}
+        >
+          {m.orvCanvas.book.market.inkCrowded}
+        </text>
+        {canva && canvaViolet ? (
+          <line
+            x1={dotAt(canvaViolet)[0]}
+            y1={dotAt(canvaViolet)[1]}
+            x2={dotAt(canva)[0]}
+            y2={dotAt(canva)[1]}
+            strokeWidth={1.2}
+            strokeDasharray="4 4"
+            style={{ stroke: tokenVar("text.secondary") }}
+            data-link=""
+          />
+        ) : null}
+        {ring.dots.map((dot) => {
+          const [x, y] = dotAt(dot);
+          const r = dotR(dot);
+          return (
+            <g key={dot.id} data-ring-dot={dot.id} data-kind={dot.kind}>
+              {dot.kind === "ink" ? (
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={r}
+                  strokeWidth={1.5}
+                  style={{ fill: tokenVar("surface.board"), stroke: tokenVar("text.primary") }}
+                />
+              ) : dot.kind === "violet" ? (
+                <circle cx={x} cy={y} r={r} style={{ fill: tokenVar("brand.signature") }} />
+              ) : (
+                <circle cx={x} cy={y} r={r} style={{ fill: dotFill(dot) }} />
+              )}
+            </g>
+          );
+        })}
+        {ring.dots
+          .filter((dot) => dot.id !== "canva-violet")
+          .map((dot) => {
+            const [x, y] = dotAt(dot);
+            const r = dotR(dot);
+            // The name sits 24 units outside the dot: below an ink dot, along the radius for the rest.
+            const dx = dot.kind === "ink" ? 0 : Math.sin(rad(dot.angle));
+            const dy = dot.kind === "ink" ? 1 : -Math.cos(rad(dot.angle));
+            const lx = x + dx * (r + 24);
+            const ly = y + dy * (r + 24);
+            return (
+              <text
+                key={dot.id}
+                x={lx}
+                y={ly}
+                textAnchor={dx > 0.35 ? "start" : dx < -0.35 ? "end" : "middle"}
+                dominantBaseline={dy > 0.3 ? "hanging" : dy < -0.3 ? "auto" : "middle"}
+                className="font-body"
+                data-ring-name={dot.id}
+                style={{ fill: tokenVar("text.primary"), fontSize: 14, fontWeight: 600 }}
+              >
+                {dot.name}
+              </text>
+            );
+          })}
+        <circle
+          cx={ox}
+          cy={oy}
+          r={ring.dot.orivilo}
+          strokeWidth={3}
+          data-ring-dot="orivilo"
+          data-hue={hue}
+          style={{ fill: tokenVar("brand.signature"), stroke: tokenVar("text.primary") }}
+        />
+        <text
+          x={ox - ring.dot.orivilo - 8}
+          y={oy}
+          textAnchor="end"
+          dominantBaseline="middle"
+          data-ring-name="orivilo"
+        >
+          <tspan
+            className="font-body"
+            style={{ fill: tokenVar("text.primary"), fontSize: 14, fontWeight: 600 }}
+          >
+            {ring.orivilo.name}
+          </tspan>
+          <tspan
+            dx={6}
+            style={{ fill: tokenVar("text.secondary"), fontFamily: mono, fontSize: 11 }}
+          >
+            {`${hue}°`}
+          </tspan>
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+function Market({ page }: { page: BookPageRecord }) {
+  const { eyebrow, title, families, products, rule, open } = contentOf(page, "market");
+  const m = useMessages();
+  const lead = <Chip label={copyOf(m, open.chip)} ink={open.ink} />;
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={eyebrow} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.175), width: fx(0.37) }}>
+        <ArtLine line={title} />
+      </div>
+      <SpecTable rows={families} x={0.04} y={0.3} w={0.37} labelW={0.111} rule={rule} />
+      <SpecTable rows={products} x={0.04} y={0.48} w={0.37} labelW={0.111} rule={rule} />
+      <div
+        className="absolute"
+        style={{ left: fx(0.04), bottom: BOOK_FRAME.v16.bottom, width: fx(0.37) }}
+      >
+        <ArtLine line={open.text} lead={lead} />
+      </div>
+      <HueRing />
+    </>
+  );
+}
+
+function Positioning({ page }: { page: BookPageRecord }) {
+  const { eyebrow, statement, list, card } = contentOf(page, "positioning");
+  const reduced = useReducedTransparency();
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={eyebrow} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.175), width: fx(0.6) }}>
+        <ArtLine line={statement} />
+      </div>
+      <div
+        className="absolute flex flex-col justify-between"
+        data-position-list=""
+        style={{
+          left: fx(0.04),
+          top: fy(0.633),
+          width: fx(0.36),
+          height: fy(0.25),
+        }}
+      >
+        {list.map((n, i) => (
+          <div
+            key={i}
+            {...scope(RULE_ON_INK.mode)}
+            className="border-t pt-3"
+            style={{ borderColor: tokenVar(RULE_ON_INK.token) }}
+          >
+            <ArtLine line={n.title} />
+            <ArtLine line={n.text} />
+          </div>
+        ))}
+      </div>
+      <div
+        {...scope(card.flood.mode)}
+        data-glass-card={reduced ? "solid" : "glass"}
+        className="absolute rounded-container border"
+        style={{
+          left: fx(0.47),
+          top: fy(0.496),
+          width: fx(0.25),
+          padding: 24,
+          borderColor: tokenVar(GLASS_RIM.token),
+          background: reduced
+            ? tokenVar(card.flood.token)
+            : `color-mix(in srgb, ${tokenVar(card.flood.token)} calc(var(--ds-elevation-glass-opacity) * 100%), transparent)`,
+          ...(reduced ? {} : { backdropFilter: "blur(var(--ds-elevation-glass-blur))" }),
+        }}
+      >
+        <div className="flex flex-col gap-2">
+          <ArtLine line={card.label} />
+          <ArtLine line={card.claim} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Audience({ page }: { page: BookPageRecord }) {
+  const m = useMessages();
+  const { title, draft, quote, insight, steps } = contentOf(page, "audience");
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={title} />
+      </div>
+      <div
+        className="absolute flex flex-col gap-2"
+        style={{ left: fx(0.37), top: fy(0.138), width: fx(0.55) }}
+      >
+        <ArtLine line={quote} lead={<Chip label={copyOf(m, draft.label)} ink={draft.ink} />} />
+        <ArtLine line={insight} />
+      </div>
+      {steps.map((step, i) => (
+        <Flood
+          key={i}
+          paint={step.flood}
+          className="absolute flex flex-col"
+          data-step={i}
+          style={{
+            left: fx(step.box.x),
+            top: fy(step.box.y),
+            width: fx(step.box.w),
+            height: fy(step.box.h),
+            padding: `25.6px ${fx(0.022)}px`,
+          }}
+        >
+          <div style={{ minHeight: 22, marginBottom: 12 }}>
+            {step.chip ? <Chip label={copyOf(m, step.chip.label)} ink={step.chip.ink} /> : null}
+          </div>
+          <ArtLine line={step.name} />
+          <div className="flex flex-col gap-3" style={{ marginTop: 12 }}>
+            <ArtLine line={step.need} />
+            <div
+              {...scope(step.rule.mode)}
+              className="border-t"
+              style={{ borderColor: tokenVar(step.rule.token) }}
+            />
+            <ArtLine line={step.get} />
+          </div>
+        </Flood>
+      ))}
+    </>
+  );
+}
+
+function Vision({ page }: { page: BookPageRecord }) {
+  const { vision, mission } = contentOf(page, "vision");
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.15) }}>
+        <ArtLine line={vision.label} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.194), width: fx(0.56) }}>
+        <ArtLine line={vision.text} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.6), top: fy(0.582) }}>
+        <ArtLine line={mission.label} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.6), top: fy(0.626), width: fx(0.36) }}>
+        <ArtLine line={mission.text} />
+      </div>
+    </>
+  );
+}
+
+function Quadrants({ page }: { page: BookPageRecord }) {
+  const m = useMessages();
+  const { draft, quarters } = contentOf(page, "quadrants");
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.106) }}>
+        <Chip label={copyOf(m, draft.label)} ink={draft.ink} />
+      </div>
+      {quarters.map((q, i) => {
+        const upper = q.box.y === 0;
+        return (
+          <div key={i} data-quarter={i}>
+            <div
+              className="absolute"
+              style={{
+                left: fx(q.box.x + 0.04),
+                top: fy(upper ? 0.152 : 0.564),
+                width: fx(0.27),
+              }}
+            >
+              <ArtLine line={q.title} />
+              <div style={{ marginTop: 8 }}>
+                <ArtLine line={q.text} />
+              </div>
+            </div>
+            <div
+              className="absolute"
+              style={{
+                right: fx(1 - (q.box.x + q.box.w)) + fx(0.03),
+                top: fy(q.box.y + q.box.h * (upper ? 0.56 : 0.5)),
+                transform: "translateY(-50%)",
+              }}
+            >
+              <ArtLine line={q.numeral} />
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function Personality({ page }: { page: BookPageRecord }) {
+  const m = useMessages();
+  const { eyebrow, note, line, traits } = contentOf(page, "personality");
+  const bars = personalityBars();
+  const tops = [0.392, 0.492, 0.592, 0.692, 0.792];
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={eyebrow} />
+      </div>
+      <div className="absolute" style={{ right: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={note} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.175) }}>
+        <ArtLine line={line} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.258) }}>
+        <ArtLine line={traits} />
+      </div>
+      {bars.map((bar, i) => {
+        const flood = bar.peak ? VIOLET : INK;
+        return (
+          <Flood
+            key={bar.id}
+            paint={flood}
+            className="absolute flex items-center justify-between rounded-r-round"
+            data-bar={bar.id}
+            data-value={bar.value}
+            style={{
+              left: 0,
+              top: fy(at(tops, i)),
+              height: fy(0.091),
+              width: fx(bar.value / 100),
+              paddingInline: `${fx(0.04)}px ${fx(0.022)}px`,
+            }}
+          >
+            <ArtLine
+              line={lineOf(
+                { data: m.direction.axes[bar.id] },
+                { style: "display-md" },
+                TEXT_ON_DARK,
+              )}
+            />
+            <ArtLine
+              line={lineOf({ data: String(bar.value) }, { style: "code-md" }, TEXT_ON_DARK)}
+            />
+          </Flood>
+        );
+      })}
+    </>
+  );
+}
+
+/** Page 12: four sample nodes on a live present board, one start edge for the words over it (`book-live-1`). */
+const VOICE_ZOOM = 1.2;
+const VOICE_NODE_WIDTH = 300;
+
+function voiceGraph(m: Messages, content: Extract<BookContent, { kind: "voice" }>): Graph {
+  const words = m.oriviloLanding.board;
+  // One port for each wire that leaves or enters a node, so the three wires run apart (design row 12).
+  const outs = (id: string) =>
+    content.edges.flatMap(([from, to]) => (from === id ? [`out-${to}`] : []));
+  const ins = (id: string) =>
+    content.edges.flatMap(([from, to]) => (to === id ? [`in-${from}`] : []));
+  const port = (id: string): PortSpec => ({ id, kind: "text", label: words.text });
+  const nodes: BoardNode[] = content.samples.map((s) => ({
+    id: s.id,
+    type: "orivilo",
+    position: { x: fx(s.at[0]) / VOICE_ZOOM, y: fy(s.at[1]) / VOICE_ZOOM },
+    width: VOICE_NODE_WIDTH,
+    data: {
+      title: copyOf(m, s.title),
+      kind: "knowledge",
+      size: "custom",
+      pad: "text",
+      summary: s.sample,
+      inputs: ins(s.id).map(port),
+      outputs: outs(s.id).map(port),
+    },
+  }));
+  const edges = content.edges.map(
+    ([source, target]) =>
+      ({
+        id: `${source}-${target}`,
+        type: "orivilo",
+        source,
+        sourceHandle: `out-${target}`,
+        target,
+        targetHandle: `in-${source}`,
+        data: { meaning: "input", label: false },
+      }) as const,
+  );
+  return { nodes, edges };
+}
+
+function Voice({ page }: { page: BookPageRecord }) {
+  const m = useMessages();
+  const content = contentOf(page, "voice");
+  const design = { w: PAGE.w / VOICE_ZOOM, h: PAGE.h / VOICE_ZOOM };
+  return (
+    <>
+      {/* The board's "View only" badge would sit on the page's header. The recipe is unlayered, so a
+          utility class cannot hide it. */}
+      <style>{"[data-voice-board] .ds-board__mode { display: none; }"}</style>
+      <div className="absolute inset-0" data-voice-board="">
+        <LiveFrame outer={{ w: PAGE.w, h: PAGE.h }} design={design.w} mode="dark">
+          <div className="relative" style={{ width: design.w, height: design.h }}>
+            <div className="absolute inset-0">
+              <CanvasBoard
+                label={m.oriviloLanding.board.label}
+                graph={voiceGraph(m, content)}
+                variant="present"
+                fitView={false}
+                chrome={false}
+                minimap={false}
+                renderBody={(node) => (
+                  <p className="m-0 whitespace-pre-line font-body text-body-sm">
+                    {node.data.summary}
+                  </p>
+                )}
+              >
+                <TrueHandles />
+              </CanvasBoard>
+            </div>
+          </div>
+        </LiveFrame>
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={content.title} />
+      </div>
+      <div
+        className="absolute flex flex-col gap-4"
+        style={{ left: fx(0.7), top: fy(0.246), width: fx(0.26) }}
+      >
+        {content.list.map((n, i) => (
+          <div
+            key={i}
+            {...scope(RULE_ON_INK.mode)}
+            className="border-t pt-3"
+            style={{ borderColor: tokenVar(RULE_ON_INK.token) }}
+          >
+            <ArtLine line={n.title} />
+            <ArtLine line={n.text} />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Messages_({ page }: { page: BookPageRecord }) {
+  const { tagline, disc, list } = contentOf(page, "messages");
+  const d = fx(0.47);
+  return (
+    <>
+      <Flood
+        paint={disc.flood}
+        className="absolute rounded-round"
+        data-disc=""
+        style={{ left: fx(-0.07), top: fy(0.584), width: d, height: d }}
+      />
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.152), width: fx(0.343) }}>
+        <ArtLine line={tagline} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.712) }}>
+        <ArtLine line={disc.text} />
+      </div>
+      <div
+        className="absolute flex flex-col"
+        data-messages=""
+        style={{ left: fx(0.56), top: fy(0.17), width: fx(0.4) }}
+      >
+        {list.map((message, i) => (
+          <div
+            key={i}
+            {...scope(VIOLET_ON_INK.mode)}
+            className="flex flex-col justify-start border-t"
+            style={{
+              height: fy(0.139),
+              paddingTop: 12,
+              gap: 4,
+              borderColor: tokenVar(VIOLET_ON_INK.token),
+            }}
+          >
+            <ArtLine line={message.number} />
+            <ArtLine line={message.text} />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ---- the v1.6 pages 14 to 25 (design section 4): the Logo part, drawn from the logo's geometry
+
+/** The horizontal lockup's height for a width, from the geometry's own box. */
+const lockupHeight = (width: number): number => (width * LOCKUP.h) / LOCKUP.w;
+
+/** A plain hairline or bar: one flood, a box in page px. */
+function Bar({
+  paint,
+  ...box
+}: {
+  paint: Paint;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}) {
+  return <Flood paint={paint} className="absolute" aria-hidden="true" style={box} />;
+}
+
+/** The four figures of page 15's equation, each drawn from the geometry: the loop, its opening, the dot, the mark. */
+function IdeaFigure({ figure, size }: { figure: MarkFigure; size: number }) {
+  if (figure === "mark")
+    return (
+      <span {...scope("dark")} className="block">
+        <Logo kind="mark" height={size} decorative />
+      </span>
+    );
+  if (figure === "dot")
+    return (
+      <DrawnMark
+        ring={null}
+        dotRadius={MARK_FACTS.dotRadius}
+        dotPaint={VIOLET_ON_INK}
+        size={size}
+      />
+    );
+  return (
+    <DrawnMark
+      ring={
+        figure === "loop"
+          ? [{ d: closedRingPath(), paint: TEXT_ON_DARK }]
+          : [
+              { d: closedRingPath(), paint: RULE_ON_INK },
+              { d: arcPath(OPENING.from, OPENING.to), paint: VIOLET_ON_INK, cap: "butt" },
+            ]
+      }
+      dotRadius={null}
+      size={size}
+    />
+  );
+}
+
+/** The idea: a loop, less the opening, plus the dot, is the mark (design D-15). */
+function Idea({ page }: { page: BookPageRecord }) {
+  const { eyebrow, heading, text, figures, operators } = contentOf(page, "idea");
+  const xs = [0.04, 0.287, 0.533, 0.78];
+  const side = fx(0.18);
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={eyebrow} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.175) }}>
+        <ArtLine line={heading} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.34) }}>
+        <ArtLine line={text} />
+      </div>
+      {figures.map((f, i) => (
+        <div
+          key={f.figure}
+          data-figure={f.figure}
+          className="absolute"
+          style={{ left: fx(at(xs, i)), top: fy(0.553), width: side }}
+        >
+          <IdeaFigure figure={f.figure} size={side} />
+        </div>
+      ))}
+      {figures.map((f, i) => (
+        <div
+          key={f.figure}
+          className="absolute text-center"
+          style={{ left: fx(at(xs, i)), top: fy(0.857), width: side }}
+        >
+          <ArtLine line={f.caption} />
+        </div>
+      ))}
+      {operators.map((op, i) => (
+        <div
+          key={i}
+          className="absolute"
+          data-operator=""
+          style={{
+            left: fx((at(xs, i) + 0.18 + at(xs, i + 1)) / 2),
+            top: fy(0.661),
+            transform: "translateX(-50%)",
+          }}
+        >
+          <ArtLine line={op} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The primary logo: the horizontal lockup at the middle of the page, and two notes (design D-16). */
+function Primary({ page }: { page: BookPageRecord }) {
+  const { notes } = contentOf(page, "primary");
+  return (
+    <>
+      <div {...scope("light")} className="absolute" style={{ left: fx(0.24), top: fy(0.406) }}>
+        <Logo kind="horizontal" height={lockupHeight(fx(0.52))} decorative />
+      </div>
+      <NotesRow notes={notes} xs={[0.04, 0.515]} y={0.786} w={0.26} rule={RULE_ON_PAPER} />
+    </>
+  );
+}
+
+/** The four forms of the logo, each centred in its cell with its caption, and three notes (design D-17). */
+function Versions({ page }: { page: BookPageRecord }) {
+  const { captions, notes } = contentOf(page, "versions");
+  const panels = page.panels ?? [];
+  const forms = [
+    {
+      mode: "light",
+      mark: <Logo kind="horizontal" height={lockupHeight(fx(0.34))} decorative />,
+    },
+    { mode: "dark", mark: <Logo kind="stacked" tone="one-colour" height={fy(0.132)} decorative /> },
+    { mode: "dark", mark: <Logo kind="mark" height={fy(0.15)} decorative /> },
+    { mode: "light", mark: <Logo kind="wordmark" height={fy(0.096)} decorative /> },
+  ] as const;
+  return (
+    <>
+      <Bar paint={RULE_ON_PAPER} left={0} top={fy(0.667)} width={fx(0.574)} height={1} />
+      {forms.map((form, i) => {
+        const box = at(panels, i).box;
+        return (
+          <div
+            key={i}
+            {...scope(form.mode)}
+            data-version={at(captions, i).art}
+            className="absolute flex items-center justify-center"
+            style={{ left: fx(box.x), top: fy(box.y), width: fx(box.w), height: fy(box.h) }}
+          >
+            {form.mark}
+          </div>
+        );
+      })}
+      {captions.map((caption) => (
+        <div
+          key={caption.art}
+          className="absolute"
+          style={{ left: fx(caption.at[0]), top: fy(caption.at[1]) }}
+        >
+          <ArtLine line={caption.title} />
+          <ArtLine line={caption.text} />
+        </div>
+      ))}
+      <NotesRow
+        notes={notes.list}
+        xs={[0.04, 0.216, 0.392]}
+        y={0.716}
+        w={0.152}
+        rule={RULE_CONTROL}
+      />
+    </>
+  );
+}
+
+/** The lockup on violet, ink and paper, each centred in its third with a two line caption (design D-18). */
+function GroundsPage({ page }: { page: BookPageRecord }) {
+  const { thirds } = contentOf(page, "grounds");
+  const third = PAGE.w / 3;
+  const height = lockupHeight(fx(0.22));
+  return (
+    <>
+      {thirds.map((g, i) => (
+        <div key={i} data-ground={i}>
+          <div
+            {...scope(g.mode)}
+            className="absolute flex justify-center"
+            style={{ left: i * third, width: third, top: fy(0.46) - height / 2 }}
+          >
+            <Logo kind="horizontal" tone={g.tone} height={height} decorative />
+          </div>
+          <div className="absolute" style={{ left: i * third + fx(0.04), top: fy(0.838) }}>
+            <ArtLine line={g.caption} />
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The blueprint's view box: the page's crop, with the mark left of centre for the table (design D-19). */
+const BLUEPRINT_VIEW = { x: -70, y: -52, w: 448, h: 280 };
+/** A control square of the blueprint, in the logo's units. */
+const CONTROL = 3;
+
+/**
+ * Construction: the mark drawn as a blueprint over the page, every number from the geometry, and the
+ * table of its facts. The ring and the dot are outlined and hatched; guides run through their extremes.
+ */
+function Blueprint({ page }: { page: BookPageRecord }) {
+  const { title, rows, note } = contentOf(page, "construction");
+  const m = useMessages();
+  const hatch = useId().replaceAll(":", "");
+  const { ring, dot } = GEOMETRY.mark;
+  const [cx, cy] = ring.centre;
+  const outer = ring.radius + MARK_FACTS.stroke / 2;
+  const inner = ring.radius - MARK_FACTS.stroke / 2;
+  const view = BLUEPRINT_VIEW;
+  const guideX = [cx - outer, cx + outer, dot.cx - dot.r, dot.cx + dot.r];
+  const guideY = [cy - outer, cy + outer, dot.cy - dot.r, dot.cy + dot.r];
+  const squares: readonly Pt[] = [
+    [cx - outer, cy],
+    [cx + outer, cy],
+    [cx, cy + outer],
+    [cx - inner, cy],
+    [cx + inner, cy],
+    [cx, cy + inner],
+    ringPoint(OPENING.to, outer),
+    ringPoint(OPENING.to, inner),
+    [dot.cx, dot.cy - dot.r],
+    [dot.cx, dot.cy + dot.r],
+    [dot.cx - dot.r, dot.cy],
+    [dot.cx + dot.r, dot.cy],
+  ];
+  const radii = [ringPoint(OPENING.to), ringPoint(OPENING.from), ringPoint(180)];
+  const line: CSSProperties = { stroke: tokenVar("text.primary"), fill: "none" };
+  const label: CSSProperties = {
+    fill: tokenVar("text.primary"),
+    fontFamily: "var(--ds-font-mono)",
+    fontSize: 4.6,
+  };
+  return (
+    <>
+      <svg
+        data-blueprint=""
+        className="absolute left-0 top-0"
+        width={PAGE.w}
+        height={PAGE.h}
+        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <g {...scope("dark")}>
+          <defs>
+            <pattern
+              id={hatch}
+              width="3.4"
+              height="3.4"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="3.4"
+                style={{ stroke: tokenVar("text.primary"), strokeWidth: 0.3 }}
+              />
+            </pattern>
+          </defs>
+          {guideX.map((x) => (
+            <line
+              key={`x${x}`}
+              x1={x}
+              x2={x}
+              y1={view.y}
+              y2={view.y + view.h}
+              style={{ stroke: tokenVar("brand.signature"), strokeWidth: 0.4 }}
+            />
+          ))}
+          {guideY.map((y) => (
+            <line
+              key={`y${y}`}
+              x1={view.x}
+              x2={view.x + view.w}
+              y1={y}
+              y2={y}
+              style={{ stroke: tokenVar("brand.signature"), strokeWidth: 0.4 }}
+            />
+          ))}
+          <path
+            d={ringBandPath()}
+            fill={`url(#${hatch})`}
+            style={{ ...line, fill: undefined, strokeWidth: 0.8 }}
+          />
+          <circle
+            cx={dot.cx}
+            cy={dot.cy}
+            r={dot.r}
+            fill={`url(#${hatch})`}
+            style={{ ...line, fill: undefined, strokeWidth: 0.8 }}
+          />
+          <path d={ring.d} strokeDasharray="1.6 1.6" style={{ ...line, strokeWidth: 0.5 }} />
+          {radii.map(([x, y], i) => (
+            <line
+              key={i}
+              x1={cx}
+              y1={cy}
+              x2={x}
+              y2={y}
+              strokeDasharray="1.6 1.6"
+              style={{ ...line, strokeWidth: 0.5 }}
+            />
+          ))}
+          {squares.map(([x, y], i) => (
+            <rect
+              key={i}
+              x={x - CONTROL / 2}
+              y={y - CONTROL / 2}
+              width={CONTROL}
+              height={CONTROL}
+              style={{ fill: tokenVar("text.primary") }}
+            />
+          ))}
+          {[ring.centre, [dot.cx, dot.cy] as const].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={1.4} style={{ fill: tokenVar("text.primary") }} />
+          ))}
+          <text x={cx - inner + 2.5} y={cy - 3.5} style={label}>
+            {`r ${MARK_FACTS.radius}`}
+          </text>
+          <text x={cx + 7} y={cy - 11.5} style={label}>
+            {`${MARK_FACTS.opening}°`}
+          </text>
+          <text
+            x={cx}
+            y={cy + ring.radius + MARK_FACTS.stroke / 4}
+            textAnchor="middle"
+            dominantBaseline="central"
+            style={label}
+          >
+            {copyOf(m, "wall.strokeLabel", { value: MARK_FACTS.stroke })}
+          </text>
+          <text x={dot.cx + dot.r + 3} y={dot.cy + 1.5} style={label}>
+            {`r ${MARK_FACTS.dotRadius}`}
+          </text>
+          <text x={MARK_FACTS.margin + 2} y={MARK_FACTS.grid + 2} style={label}>
+            {`${MARK_FACTS.grid} × ${MARK_FACTS.grid}`}
+          </text>
+        </g>
+      </svg>
+      <div className="absolute" style={{ left: fx(0.58), top: fy(0.176), width: fx(0.36) }}>
+        <ArtLine line={title} />
+      </div>
+      <SpecTable rows={rows} x={0.58} y={0.27} w={0.34} labelW={0.143} rule={VIOLET_ON_INK} />
+      <div className="absolute" style={{ left: fx(0.58), top: fy(0.608), width: fx(0.35) }}>
+        <ArtLine line={note} />
+      </div>
+    </>
+  );
+}
+
+/** Clear space and lockup: the lockup in its clear space, X on every side and the gap, in a white card (design D-20). */
+function ClearSpace({ page }: { page: BookPageRecord }) {
+  const { title, notes } = contentOf(page, "clearspace");
+  const { ring } = GEOMETRY.mark;
+  const x = MARK_FACTS.clear;
+  const pad = x + 14;
+  const view = { x: -pad, y: -pad, w: LOCKUP.w + 2 * pad, h: LOCKUP.h + 2 * pad };
+  const diagram = { left: fx(0.07), top: fy(0.253), width: fx(0.86) };
+  const k = diagram.width / view.w;
+  const top = ring.centre[1] - ring.radius - MARK_FACTS.stroke / 2;
+  const bottom = ring.centre[1] + ring.radius + MARK_FACTS.stroke / 2;
+  const corners: readonly Pt[] = [
+    [-x, -x],
+    [LOCKUP.w, -x],
+    [-x, LOCKUP.h],
+    [LOCKUP.w, LOCKUP.h],
+  ];
+  const label: CSSProperties = {
+    fill: tokenVar("brand.signature"),
+    fontFamily: "var(--ds-font-mono)",
+    fontSize: 11,
+    dominantBaseline: "central",
+  };
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={title} />
+      </div>
+      <Flood
+        paint={CARD_LIGHT}
+        className="absolute rounded-container"
+        data-card=""
+        style={{ left: fx(0.04), top: fy(0.221), width: fx(0.92), height: fy(0.5) }}
+      />
+      <div
+        className="absolute"
+        style={{ left: diagram.left, top: diagram.top }}
+        data-clear-diagram=""
+      >
+        <svg
+          width={diagram.width}
+          height={view.h * k}
+          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+          aria-hidden="true"
+        >
+          <g {...scope("light")}>
+            <rect
+              x={-x}
+              y={-x}
+              width={LOCKUP.w + 2 * x}
+              height={LOCKUP.h + 2 * x}
+              fill="none"
+              strokeDasharray="6 5"
+              style={{ stroke: tokenVar("brand.signature"), strokeWidth: 1.2 }}
+            />
+            <line
+              x1={0}
+              x2={LOCKUP.w}
+              y1={top}
+              y2={top}
+              style={{ stroke: tokenVar("text.disabled"), strokeWidth: 0.8 }}
+            />
+            <line
+              x1={0}
+              x2={LOCKUP.w}
+              y1={bottom}
+              y2={bottom}
+              style={{ stroke: tokenVar("text.disabled"), strokeWidth: 0.8 }}
+            />
+          </g>
+          <g {...scope("dark")} style={{ fill: tokenVar("brand.signature"), fillOpacity: 0.35 }}>
+            {corners.map(([cx, cy]) => (
+              <rect key={`${cx},${cy}`} x={cx} y={cy} width={x} height={x} />
+            ))}
+            <rect
+              x={GEOMETRY.mark.viewBox[2]}
+              y={0}
+              width={MARK_FACTS.gap}
+              height={MARK_FACTS.grid}
+            />
+          </g>
+          <g {...scope("light")}>
+            {corners.map(([cx, cy]) => (
+              <text key={`${cx},${cy}`} x={cx + 8} y={cy + x / 2} style={label}>
+                X
+              </text>
+            ))}
+            <text
+              x={GEOMETRY.mark.viewBox[2] + MARK_FACTS.gap / 2}
+              y={MARK_FACTS.grid / 2}
+              textAnchor="middle"
+              style={label}
+            >
+              {MARK_FACTS.gap}
+            </text>
+          </g>
+        </svg>
+        <div {...scope("light")} className="absolute" style={{ left: pad * k, top: pad * k }}>
+          <Logo kind="horizontal" height={LOCKUP.h * k} decorative />
+        </div>
+      </div>
+      <NotesRow notes={notes} xs={[0.04, 0.357, 0.673]} y={0.76} w={0.26} rule={RULE_ON_PAPER} />
+    </>
+  );
+}
+
+/** Sizes: the mark at 96, 48, 24 and 16 px on one baseline, the two small forms with their heavier strokes (design D-21). */
+function Sizes({ page }: { page: BookPageRecord }) {
+  const { title, ladder, notes, panel } = contentOf(page, "sizes");
+  const xs = [0.04, 0.272, 0.408, 0.496];
+  const scale = 2.56;
+  const base = fy(0.585);
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={title} />
+      </div>
+      {ladder.map((step, i) => (
+        <div key={step.px} data-size={step.px}>
+          <div className="absolute" style={{ left: fx(at(xs, i)), top: base - step.px * scale }}>
+            <DrawnMark
+              ring={RING_110}
+              dotRadius={MARK_FACTS.dotRadius}
+              form={step.form}
+              ringPaint={TEXT_ON_LIGHT}
+              dotPaint={VIOLET}
+              size={step.px * scale}
+            />
+          </div>
+          <div className="absolute" style={{ left: fx(at(xs, i)), top: fy(0.62) }}>
+            <ArtLine line={step.label} />
+          </div>
+          <div className="absolute" style={{ left: fx(at(xs, i)), top: fy(0.646) }}>
+            <ArtLine line={step.role} />
+          </div>
+        </div>
+      ))}
+      <Bar paint={RULE_CONTROL} left={fx(0.04)} top={fy(0.604)} width={fx(0.52)} height={1} />
+      <NotesRow notes={notes} xs={[0.04, 0.27]} y={0.756} w={0.19} rule={RULE_ON_PAPER} />
+      {panel.rows.map((row, i) => (
+        <div
+          key={row.px}
+          data-panel-row={row.form}
+          className="absolute flex items-center"
+          style={{
+            left: fx(0.64),
+            top: fy(0.144 + i * 0.203),
+            height: fx(0.105),
+            gap: fx(0.024),
+          }}
+        >
+          <DrawnMark
+            ring={RING_110}
+            dotRadius={MARK_FACTS.dotRadius}
+            form={row.form}
+            ringPaint={TEXT_ON_DARK}
+            dotPaint={TEXT_ON_DARK}
+            size={fx(0.105)}
+          />
+          <div>
+            <ArtLine line={row.name} />
+            <ArtLine line={row.strokeLine} />
+          </div>
+        </div>
+      ))}
+      <div className="absolute" style={{ left: fx(0.64), top: fy(0.83), width: fx(0.28) }}>
+        <ArtLine line={panel.note} />
+      </div>
+    </>
+  );
+}
+
+/** Page 22's stretch: the mark in a box whose ratio is not the mark's (the page's 230 by 69). */
+const STRETCH = { w: 230, h: 69 };
+
+/** The danger glyph before a misuse's caption: a red disc and a cross, the page's own mark of a "do not". */
+function DangerGlyph() {
+  return (
+    <span
+      {...scope(DANGER.mode)}
+      aria-hidden="true"
+      data-danger=""
+      className="flex size-3.5 shrink-0 items-center justify-center rounded-round"
+      style={{ background: tokenVar(DANGER.token), color: tokenVar(ON_DANGER.token) }}
+    >
+      <CloseIcon className="size-2.5" />
+    </span>
+  );
+}
+
+/** The mark of one misuse, drawn from the geometry with its one change (design D-22). */
+function MisuseMark({ misuse }: { misuse: MisuseId }) {
+  const side = fx(0.094);
+  const dotR = MARK_FACTS.dotRadius;
+  const base = {
+    ring: RING_110,
+    dotRadius: dotR,
+    size: side,
+    ringPaint: TEXT_ON_LIGHT,
+    dotPaint: VIOLET,
+  };
+  switch (misuse) {
+    case "stretch":
+      return <DrawnMark {...base} width={STRETCH.w} height={STRETCH.h} />;
+    case "rotate":
+      return <DrawnMark {...base} rotate={140} />;
+    case "ring":
+      return <DrawnMark {...base} ringPaint={VIOLET} dotPaint={TEXT_ON_LIGHT} />;
+    case "dot":
+      return (
+        <DrawnMark {...base} dotPaint={undefined} dotFill={paletteHex("lime")} dotClass={false} />
+      );
+    case "close":
+      return <DrawnMark {...base} ring={closedRingPath()} />;
+    case "glow":
+      return (
+        <span className="relative block" style={{ width: side, height: side }}>
+          <DrawnMark
+            {...base}
+            ringPaint={VIOLET}
+            style={{
+              position: "absolute",
+              inset: 0,
+              filter: "blur(var(--ds-elevation-glass-blur))",
+            }}
+          />
+          <span className="absolute inset-0">
+            <DrawnMark {...base} />
+          </span>
+        </span>
+      );
+    case "font":
+      return (
+        <span className="flex items-center" style={{ gap: 12 }}>
+          <Logo kind="mark" height={fy(0.072)} decorative />
+          <ArtLine
+            line={lineOf(
+              { data: BRAND_NAME.toLowerCase() },
+              { style: "display-md" },
+              TEXT_ON_LIGHT,
+            )}
+          />
+        </span>
+      );
+    case "contrast":
+      return <DrawnMark {...base} ringPaint={DISABLED_RING} dotPaint={BRAND_TEXT_ON_INK} />;
+  }
+}
+/** Do not: eight ways the mark stops being the mark, in a grid of nine cells, the first the title (design D-22). */
+function Misuse({ page }: { page: BookPageRecord }) {
+  const { intro, cells } = contentOf(page, "misuse");
+  const boxes = page.panels ?? [];
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.15) }}>
+        <ArtLine line={intro.title} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.246) }}>
+        <ArtLine line={intro.lead} />
+      </div>
+      {cells.map((cell, i) => {
+        const box = at(boxes, i + 1).box;
+        const col = (i + 1) % 3;
+        return (
+          <div
+            key={cell.misuse}
+            data-misuse={cell.misuse}
+            className="absolute overflow-hidden"
+            style={{ left: fx(box.x), top: fy(box.y), width: fx(box.w), height: fy(box.h) }}
+          >
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span {...scope("light")} className="contents">
+                <MisuseMark misuse={cell.misuse} />
+              </span>
+            </div>
+            <div
+              className="absolute flex items-center gap-2"
+              style={{
+                left: col === 0 ? fx(0.04) : fx(0.024),
+                ...(cell.at === "foot" ? { bottom: 23 } : { top: 23 }),
+              }}
+            >
+              <DangerGlyph />
+              <ArtLine line={cell.caption} />
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** History: five versions on one line, the timeline across, the current one on a lighter card (design D-23). */
+function History({ page }: { page: BookPageRecord }) {
+  const m = useMessages();
+  const { title, versions, note } = contentOf(page, "history");
+  const column = 0.2;
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={title} />
+      </div>
+      {versions.slice(1).map((v, i) => (
+        <Bar
+          key={v.key}
+          paint={RULE_ON_INK}
+          left={fx((i + 1) * column)}
+          top={0}
+          width={1}
+          height={PAGE.h}
+        />
+      ))}
+      <Bar paint={TEXT_ON_LIGHT_2} left={0} top={fy(0.531)} width={PAGE.w} height={1} />
+      {versions.map((v, i) => {
+        const x = i === 0 ? fx(0.04) : fx(i * column + 0.02);
+        return (
+          <div key={v.key} data-version={v.key} {...(v.current ? { "data-current": "" } : {})}>
+            <div className="absolute" style={{ left: x, top: fy(0.288) }}>
+              {v.ring === null ? (
+                <span {...scope("dark")} className="block">
+                  <Logo kind="mark" height={fx(0.12)} decorative />
+                </span>
+              ) : (
+                <DrawnMark
+                  ring={v.ring}
+                  dotRadius={v.dotRadius}
+                  ringPaint={TEXT_ON_DARK}
+                  {...(v.dot === "lime"
+                    ? { dotFill: paletteHex("lime"), dotClass: false }
+                    : { dotPaint: VIOLET_ON_INK })}
+                  size={fx(0.12)}
+                />
+              )}
+            </div>
+            <Flood
+              paint={v.current ? VIOLET_ON_INK : TEXT_ON_DARK}
+              className={cx("absolute", v.current ? "" : "rounded-round")}
+              data-marker={v.current ? "square" : "circle"}
+              style={{ left: x, top: fy(0.531) - 4.5, width: 9, height: 9 }}
+            />
+            <div className="absolute flex items-center gap-3" style={{ left: x, top: fy(0.574) }}>
+              <ArtLine line={v.name} />
+              {v.current ? <Chip label={copyOf(m, "inUse")} ink={VIOLET_ON_INK} /> : null}
+            </div>
+            <div
+              className="absolute flex flex-col gap-1"
+              style={{ left: x, top: fy(0.631), width: fx(0.16) }}
+            >
+              <ArtLine line={v.change} />
+              <ArtLine line={v.why} />
+            </div>
+          </div>
+        );
+      })}
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.874) }}>
+        <ArtLine line={note} />
+      </div>
+    </>
+  );
+}
+
+/** The tab frame's size in page px: the strip (44) and the toolbar (48), no scale. */
+const TAB_FRAME = { w: 576, h: 92 };
+
+/** One live tab frame of page 24: the window piece's tab strip and toolbar at their own size, in one mode. */
+function TabFrame({ mode }: { mode: Mode }) {
+  return (
+    <div
+      {...scope(mode)}
+      data-tab-frame={mode}
+      className="box-content overflow-hidden rounded-container border border-surface-hover"
+      style={{ width: TAB_FRAME.w, height: TAB_FRAME.h }}
+    >
+      <LiveFrame outer={TAB_FRAME} design={TAB_FRAME.w} mode={mode}>
+        <div
+          data-browser-strip=""
+          className={cx("flex flex-col", mode === "dark" ? "bg-surface-board" : "bg-surface-hover")}
+          style={{ width: TAB_FRAME.w, height: TAB_FRAME.h }}
+        >
+          <BrowserBar />
+        </div>
+      </LiveFrame>
+    </div>
+  );
+}
+/** App icon and favicon: three app icons on lilac, two live tabs, a note and four spec rows (design D-24). */
+function AppIcon({ page }: { page: BookPageRecord }) {
+  const { title, icons, tabs, note, spec } = contentOf(page, "appicon");
+  return (
+    <>
+      {icons.map((icon) => {
+        const side = fx(icon.side);
+        return (
+          <div
+            key={icon.side}
+            data-app-icon=""
+            className="absolute"
+            style={{ left: fx(icon.x), top: fy(0.68) - side, width: side, height: side }}
+          >
+            <svg
+              {...scope(INK.mode)}
+              width={side}
+              height={side}
+              viewBox="0 0 100 100"
+              aria-hidden="true"
+            >
+              <rect
+                width={100}
+                height={100}
+                rx={APP_ICON.radius}
+                style={{ fill: tokenVar(INK.token) }}
+              />
+            </svg>
+            <div {...scope("dark")} className="absolute inset-0 flex items-center justify-center">
+              <Logo kind="mark" height={(side * APP_ICON.mark) / 100} decorative />
+            </div>
+          </div>
+        );
+      })}
+      <div className="absolute" style={{ left: fx(0.51), top: fy(0.128) }}>
+        <ArtLine line={title} />
+      </div>
+      {tabs.map((mode, i) => (
+        <div key={mode} className="absolute" style={{ left: fx(0.51), top: fy(0.221 + i * 0.14) }}>
+          <TabFrame mode={mode} />
+        </div>
+      ))}
+      <div className="absolute" style={{ left: fx(0.51), top: fy(0.501), width: fx(0.45) }}>
+        <ArtLine line={note} />
+      </div>
+      <SpecTable rows={spec} x={0.51} y={0.594} w={0.45} labelW={0.189} rule={RULE_ON_PAPER} />
+    </>
+  );
+}
+
+/** The dot: four tiles, the dot alone, then the loop growing round it, with the times from the tokens (design D-25). */
+function DotSteps({ page }: { page: BookPageRecord }) {
+  const { eyebrow, title, steps, notes } = contentOf(page, "dot");
+  const xs = [0.04, 0.274, 0.507, 0.741];
+  const side = fx(0.148);
+  const arcs = { quarter: 90, half: 180 } as const;
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={eyebrow} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.175) }}>
+        <ArtLine line={title} />
+      </div>
+      {steps.map((step, i) => (
+        <div key={step.duration} data-step={step.mark} data-duration={step.duration}>
+          <Flood
+            paint={BOARD_DARK}
+            className="absolute flex items-center justify-center rounded-media"
+            style={{ left: fx(at(xs, i)), top: fy(0.283), width: fx(0.22), height: fy(0.351) }}
+          >
+            {step.mark === "logo" ? (
+              <span {...scope("dark")} className="block">
+                <Logo kind="mark" height={side} decorative />
+              </span>
+            ) : (
+              <DrawnMark
+                ring={
+                  step.mark === "dot"
+                    ? null
+                    : [{ d: arcPath(OPENING.from, OPENING.from - arcs[step.mark]) }]
+                }
+                dotRadius={MARK_FACTS.dotRadius}
+                ringPaint={TEXT_ON_DARK}
+                dotPaint={VIOLET_ON_INK}
+                size={side}
+              />
+            )}
+          </Flood>
+          <div className="absolute" style={{ left: fx(at(xs, i)), top: fy(0.649) }}>
+            <ArtLine line={step.name} />
+            <ArtLine line={step.time} />
+          </div>
+        </div>
+      ))}
+      <NotesRow notes={notes} xs={[0.04, 0.357, 0.673]} y={0.738} w={0.26} rule={VIOLET_ON_INK} />
+    </>
+  );
+}
+
+/** One brandbook page at 1280 x 800: its ground, glows and glass, its layout, then the furniture rows. */
 function BookPageArt({ n }: { n: number }) {
   const page = bookPage(n);
   const { size, pad, inkHalf } = BOOK_FRAME;
@@ -2179,18 +3963,56 @@ function BookPageArt({ n }: { n: number }) {
         return <Cover page={page} />;
       case "contents":
         return <Contents page={page} />;
+      case "section":
+        return <Section page={page} />;
+      case "essence":
+        return <Essence page={page} />;
+      case "panels":
+        return <NamePanels page={page} />;
+      case "market":
+        return <Market page={page} />;
+      case "positioning":
+        return <Positioning page={page} />;
+      case "audience":
+        return <Audience page={page} />;
+      case "vision":
+        return <Vision page={page} />;
+      case "quadrants":
+        return <Quadrants page={page} />;
+      case "personality":
+        return <Personality page={page} />;
+      case "voice":
+        return <Voice page={page} />;
+      case "messages":
+        return <Messages_ page={page} />;
       case "opener":
         return <Opener page={page} />;
-      case "construction":
-        return <Construction4 page={page} />;
+      case "idea":
+        return <Idea page={page} />;
+      case "primary":
+        return <Primary page={page} />;
+      case "versions":
+        return <Versions page={page} />;
       case "grounds":
-        return <Grounds page={page} />;
+        return <GroundsPage page={page} />;
+      case "construction":
+        return <Blueprint page={page} />;
+      case "clearspace":
+        return <ClearSpace page={page} />;
+      case "sizes":
+        return <Sizes page={page} />;
+      case "misuse":
+        return <Misuse page={page} />;
+      case "history":
+        return <History page={page} />;
+      case "appicon":
+        return <AppIcon page={page} />;
+      case "dot":
+        return <DotSteps page={page} />;
       case "palette":
         return <PaletteFields page={page} />;
       case "type":
         return <TypePage page={page} />;
-      case "voice":
-        return <VoicePage page={page} />;
       case "applications":
         return <Applications page={page} />;
       case "checks":
@@ -2205,14 +4027,21 @@ function BookPageArt({ n }: { n: number }) {
       data-book-page={n}
       style={{ width: size.w, height: size.h }}
     >
-      {body}
-      <Furniture
-        page={page}
-        startPaint={startPaint}
-        endPaint={endPaint}
-        left={left}
-        width={width}
-      />
+      {page.panels ? <Panels panels={page.panels} /> : null}
+      {page.glow ? <Glows layers={page.glow} /> : null}
+      {page.glass ? <Glass placements={page.glass} /> : null}
+      <FlushContext.Provider value={page.furniture !== undefined}>{body}</FlushContext.Provider>
+      {page.furniture ? (
+        <FurnitureV16 page={page} />
+      ) : (
+        <Furniture
+          page={page}
+          startPaint={startPaint}
+          endPaint={endPaint}
+          left={left}
+          width={width}
+        />
+      )}
     </Flood>
   );
 }
@@ -2289,7 +4118,7 @@ function PaletteSpecimen({ which }: { which: "all" | PaletteId }) {
             key={id}
             {...scope(modeOf(id))}
             data-swatch={id}
-            className="flex min-w-0 flex-1 flex-col justify-between border border-border-subtle text-text-primary"
+            className="flex min-w-0 flex-1 flex-col justify-between border border-surface-hover text-text-primary"
             style={{ background: entry.hex, padding: 40 }}
           >
             <div className="flex flex-col gap-2 font-body">
@@ -2377,7 +4206,7 @@ function Rows({ body }: { body: RowsBody }) {
           {body.rows.map((row) => (
             <li
               key={row.id}
-              className="inline-flex items-center gap-1 rounded-check border border-border-subtle px-2 py-0.5 font-body text-label-sm text-text-primary"
+              className="inline-flex items-center gap-1 rounded-check bg-surface-sunken px-2 py-0.5 font-body text-label-sm text-text-primary"
             >
               <CloseIcon className="size-3 text-text-secondary" aria-hidden="true" />
               {name(row)}
@@ -2436,7 +4265,7 @@ function Rows({ body }: { body: RowsBody }) {
                 {(row.colours ?? []).map((hex, i) => (
                   <span
                     key={i}
-                    className="border border-border-subtle"
+                    className="border border-surface-sunken"
                     style={{ width: 10, height: 24, background: hex }}
                   />
                 ))}
@@ -2462,7 +4291,7 @@ function Rows({ body }: { body: RowsBody }) {
             {body.rows.map((row) => (
               <span
                 key={row.id}
-                className="border border-border-subtle"
+                className="border border-surface-sunken"
                 style={{
                   flexGrow: row.number ?? 0,
                   flexBasis: 0,
@@ -2649,13 +4478,13 @@ function PaletteBody() {
   const modeOf = (id: PaletteId): Mode => (id === "violet" || id === "ink" ? "dark" : "light");
   return (
     <>
-      <div className="ds-node__media flex" style={{ height: 220, gap: 2 }}>
+      <div className="ds-node__media flex bg-surface-sunken p-px" style={{ height: 220, gap: 2 }}>
         {PALETTE.map((entry) => (
           <div
             key={entry.id}
             {...scope(modeOf(entry.id))}
             data-swatch={entry.id}
-            className="flex min-w-0 flex-1 flex-col justify-end gap-1 border border-border-subtle p-1.5 text-text-primary"
+            className="flex min-w-0 flex-1 flex-col justify-end gap-1 p-1.5 text-text-primary"
             style={{ background: entry.hex }}
           >
             <span className="font-body text-label-sm [overflow-wrap:anywhere]">
@@ -2679,7 +4508,7 @@ function ContrastBody({ rows }: { rows: readonly RowRecord[] }) {
         <li key={row.id} className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex items-center justify-center rounded-control border border-border-subtle font-display text-label-md"
+            className="flex items-center justify-center rounded-control border border-surface-sunken font-display text-label-md"
             style={{
               width: 44,
               height: 32,
@@ -2757,7 +4586,7 @@ function DemoBody({ body }: { body: Extract<BodyRecord, { kind: "demo" }> }) {
           >
             <span
               aria-hidden="true"
-              className="border border-border-subtle"
+              className="border border-surface-sunken"
               style={{ height: 20, background: point.hex }}
             />
             <span className="flex items-baseline gap-1 font-body text-label-sm leading-none tabular-nums whitespace-nowrap">
@@ -2775,17 +4604,15 @@ function DemoBody({ body }: { body: Extract<BodyRecord, { kind: "demo" }> }) {
   );
 }
 
-const FIRST_PAGE: Record<string, number> = { cover: 1, logo: 3, colour: 6, use: 10 };
-
-function BookStack({ part }: { part: keyof typeof FIRST_PAGE }) {
-  const edge = "h-1.5 rounded-t-media border border-b-0 border-border-card bg-surface-card";
+function BookStack({ part }: { part: BookPart }) {
+  const edge = "h-1.5 rounded-t-media bg-surface-sunken";
   return (
     <div className="flex flex-col">
       <div className={cx(edge, "mx-4")} aria-hidden="true" />
       <div className={cx(edge, "mx-2")} aria-hidden="true" />
       <div className="ds-node__media">
         <ArtFrame design={BOARD_DESIGN} width={342}>
-          <BookPageArt n={FIRST_PAGE[part] ?? 1} />
+          <BookPageArt n={firstPageOf(part)} />
         </ArtFrame>
       </div>
     </div>
@@ -3307,6 +5134,16 @@ function PreviewArt({ rec, size }: { rec: PreviewPageRecord; size: Size }) {
   return <LiveScreen id={show.live} size={size} />;
 }
 
+/**
+ * The first page of the part after (`step` 1) or before (`step` -1) the part a book page is in,
+ * clamped at the first and the last part: PageDown and PageUp of the book's preview (design 1.4).
+ */
+function partStart(page: number, step: 1 | -1): number {
+  const starts = PARTS.map((p) => firstPageOf(p.id));
+  const here = starts.filter((start) => start <= page).length - 1;
+  return at(starts, Math.min(starts.length - 1, Math.max(0, here + step)));
+}
+
 function Preview({
   sequence,
   page,
@@ -3424,7 +5261,9 @@ function Preview({
                     ? 1
                     : event.key === "End"
                       ? count
-                      : null;
+                      : (event.key === "PageDown" || event.key === "PageUp") && sequence === "book"
+                        ? partStart(page, event.key === "PageDown" ? 1 : -1)
+                        : null;
             if (next === null) return;
             event.preventDefault();
             go(next);
@@ -3673,6 +5512,7 @@ export function OriviloCanvas({
   const onLive = useMemo(() => () => setLive(true), []);
   return (
     <PageContext.Provider value={context}>
+      <BrandCss />
       <main className="flex min-h-dvh flex-col gap-4 p-4">
         <PageHeader title={m.orvCanvas.title} description={m.orvCanvas.description} />
         <div
