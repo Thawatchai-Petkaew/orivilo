@@ -604,3 +604,412 @@ Fix of F1 (R2-A.2a, R2-B.4a, R2-B.5), from the static build at 7435fb4, all in `
 - Children and forced colours: `S-controls-{hover,pressed}-{light,dark}-chosen.png`, `F-{controls,command}-forced-{before,chosen}.png`.
 - The look: `L-{shelf,minimap,toolbar,note,command,board}-neutral-{light,dark}-th-after.png`, `-light-th-before.png`, `-light-th-rt-after.png`, `L-note-neutral-dark-th-before.png`, `L-shelf-neutral-dark-th-{before,rt-after}.png`, `L-shelf-neutral-light-en-after.png`, `L-{shelf,command}-{professional,friendly}-{light,dark}-th-after.png`; nodes under the glass: `U-shelf-neutral-{light,dark}-th-w1280-{before,after}.png`, `U-shelf-{professional,friendly}-{light,dark}-th-w1280-after.png`, `U-shelf-neutral-{light,dark}-th-w1280-rt-after.png`, `U-shelf-neutral-light-en-w1280-after.png`, `U-shelf-neutral-light-th-w360-after.png`, `U-shelf-neutral-dark-en-w360-after.png`.
 - Injected CSS: `css.json` (CHOSEN, AREA_NO_ORIGIN, PSEUDO, STRIPS, CONIC, BORDER_IMAGE, PLAIN, FALLBACK_SIM, PILL), written by `mkcss.py` one folder up; the reads `measure.json` (`t3-measure.mjs`), `table2.md` (`mktable2.py`), `crops.mjs`, `pxdiff.mjs`.
+
+# ORV-322 design, round 3 part: the patterns, the row tiles, the top panel and the node views
+
+Spec v2.10, rows 23 to 28 and 29 (round 3), rules `uil-row-1`, `uil-emphasis-1`, `uil-numeral-1`, `uil-radius-1` (the tile level), `uil-glass-1` (the Card top panel and the tinted backdrop), `uil-rim-1` (row tiles and the `panel` kind), `uil-layer-1`, open points D4 (round 3), D6 and question Q10. Base: `develop` at 0513f69 (round 2 merged, PR 269), branch `feature/ORV-325-ui-look-r3`, slice card ORV-325. Task `ORV-325-r3-design`, designer, 2026-12-03. The round 1 and round 2 parts above are not changed: no round 2 line says "round 3 decides", so no pointer sentence was added; R2-C.4's five listed items are answered here (R3-G).
+
+Evidence: the static Storybook built at 1ceb5e8 (the code of 0513f69), served from a scratch folder on port 6432, shot in headed Google Chrome (channel chrome, `--window-position=2000,100`, a temporary profile, device scale 1). The proposed tokens were injected as custom properties on the profile boundary and the proposed rules as style tags (`page.addStyleTag`); the node views and headers also took small DOM edits (`page.evaluate`: a two-tone span, a numeral span, an emphasis marker), and the six patterns were drawn on a scratch page that loads the build's own CSS bundle (`/assets/iframe-C41vQW0-.css`) and the same injected tokens. No source file was edited. Ratios are exact WCAG ratios from the token values (the spec's W2 method for anything translucent); "rendered" values are pixels read back from the PNGs.
+
+## Round 3 at a glance
+
+- **What a person sees.** Lists stop being rows under lines: every record is its own soft tile with a 4 or 8 px gap, the row that is running now is a dark ink tile (a lighter grey step in dark), a selected row is the lilac tile with one violet line. Numbers lead their tiles at weight 400. A view's one decided statement or name sits on one violet plane. On the Studio's overview pages a soft violet and lime glow lies behind frosted top panels in light; in dark the panels are solid with a lit top edge. The node views stop being a long column of text: each field is a quiet grey panel, the lists in them are white tiles, the personality levels are numerals. Titles may carry a quieter second part. Nothing a view or a tile shows is new content: every word, label, state and control is the one the view shows today.
+- **Patterns: 6.** Stat tile, nested panel, row tile, emphasis card, inverse card, tinted backdrop (R3-A). Forms: 4 new components (`StatTile`, `Panel`, `RowList` with `Row`, `Backdrop`), 3 new Card variants (`emphasis`, `inverse`, and `panel`, the top panel the backdrop holds), one shared row recipe and one scoped fill rule.
+- **Components that change: 9.** Card (the three variants), Table, EvidenceList, BlockLibrary (its block tiles), TaskBar, ShortcutSheet, PageHeader and SectionHeader (the two-tone title), TopNavigation (its ground on the backdrop); besides them, the control fills inside a sunken tile (one scoped rule that reaches Input, Textarea, Select, Combobox, InputGroup, PasswordInput, the secondary Button, Checkbox, Tag, Badge, Kbd, Progress's track and Skeleton's shapes, R3-B.7). The floating layers' options keep no tile at rest (`uil-row-1` exception).
+- **Node views: 9.** The shared head of `foundation-view` and the eight views under it, plus `business-node-view` (R3-F). Three views gain the emphasis card (name, core idea, positioning); none gains an inverse card.
+- **Round 2 follow-ups: 7 items**, each a row or a recorded decision (R3-G). **The sweep:** the eight principles against round 3's scope, with 4 findings that are fixed in this design (R3-H).
+- **Values that change:** the panel share 0.64 to 0.60 (the white tile on the frosted panel needs its ladder step, R3-D.2); every other value is new (tile radius, current row, emphasis plane, panel tile, scoped fills). Numeral sizes stay 40 and 32 (D6, R3-C.2). Q10: labels of read values go to `text.secondary`, no third tone (R3-C.3).
+
+## Rows
+
+<!-- prettier-ignore -->
+| # | What is drawn | Token-level change | Measures | Proof |
+| --- | --- | --- | --- | --- |
+| R3-A | The six patterns, every state that applies, three sets, both modes, Thai and English, 360 | New: tile radius, current row ground and two inks, emphasis start and end and its ink, panel tile ground, scoped fill token; Card variants `panel`, `emphasis`, `inverse` | R3-A.1 to R3-A.6 | `P-*.png` |
+| R3-B | Lists of records as row tiles: Table (header band goes, select-all box on the card), EvidenceList, BlockLibrary tiles, TaskBar, ShortcutSheet, Progress and Skeleton on tiles; floating options unchanged | `table.row-border` back to `{border.subtle}`; `table.header-bg` to transparent; row ground and rim per R3-A.3; the scoped fill rule | R3-B.9 | `T-*.png`, `L-*.png` |
+| R3-C | Two-tone title on PageHeader and SectionHeader; numeral sizes; Q10 | No token for the two-tone (pattern); `type.numeral.*` unchanged; Q10 changes no token, the view's field label reads `text.secondary` | R3-C | `H-*.png`, `V-*-after.png` |
+| R3-D | The Card top panel on the tinted backdrop on two real screens, TopNavigation's ground | `elevation.glass.panel-opacity` light 0.64 to 0.60; Professional and Friendly restate it light 1; TopNavigation reads the panel ground on the backdrop | R3-D.2 (rendered pixels) | `S-*.png`, `PX-panel-*.png` |
+| R3-E | The emphasis rule, with the sample that breaks it | none | n/a | `P-*` section "ผิดกฎ" |
+| R3-F | The nine node views recomposed | none beyond R3-A | per view, R3-F.2 | `V-*.png` |
+| R3-G | The round 2 follow-ups (S1 to S4 of the sign-off, the swatches, the ShortcutSheet's rows, the nested rim) | new `swatch.edge` share (R3-G row G5, the swatch edge) | per row | `F-*.png` |
+| R3-H | The sweep of round 3 against P1 to P8 | 4 fixes inside the rows above | R3-H | as listed |
+
+## R3-A: the six patterns
+
+Source: `uil-layer-1`, `uil-row-1`, `uil-emphasis-1`, `uil-numeral-1`, `uil-radius-1`, `uil-glass-1`, the owner's words O2 to O7 and the mock-ups he approved before round 1 (classes `new-l`, `new-d` of the analysis page: stat tiles, a nested panel with white tiles, row tiles with an ink current row, a violet emphasis card, a glass panel over a violet and lime ground; our own drawings, not the references). Principles only from the two references (`uil-copy-1`): tone steps in place of lines, a lit edge, numbers that lead, one strong plane per view, glass only on the top panel with solid tiles inside.
+
+### R3-A.0 The ladder the patterns share, and the form of each
+
+Every pattern takes its ground from where it sits, so no page picks a grey. The parent sets the ground of the tiles inside it (a local the builder names; here "the child ground"):
+
+<!-- prettier-ignore -->
+| Parent | Its own ground | The child ground (tiles, row tiles, stat tiles inside it) | Step, neutral light / dark |
+| --- | --- | --- | --- |
+| The page (`surface.canvas`) | canvas | `surface.card` | 1.100 / 1.086 |
+| A Card, Dialog, Sheet, the Table frame | `surface.card` (`surface.raised` for overlays) | `surface.sunken` | 1.203 / 1.089 (1.173 on the dialog's raised ground) |
+| A nested panel | `surface.sunken` | `surface.card` | 1.203 / 1.089 |
+| A Card top panel on the backdrop | glass at the panel share in light, the card in dark | `surface.panel-tile` (new): white in light, `surface.sunken` in dark | 1.075 minimum over the three stops (R3-D.2) / 1.089 |
+
+The ladder never goes deeper than page, top panel, nested panel, tile. A nested panel never holds a nested panel, and a Card top panel holds tiles and row tiles directly, never a nested panel: on the frosted panel over the violet stop the sunken grey measures 1.023 (under the floor), where a white tile measures 1.198.
+
+<!-- prettier-ignore -->
+| Pattern | Form | Why this is the smallest form |
+| --- | --- | --- |
+| Stat tile | New component `StatTile` (application tier) | Its anatomy carries a rule a play must hold (the numeral is the largest text, no heavier than its label, digits only, the missing value in words); a recipe alone would let each page rebuild the anatomy. A Card variant cannot do it: a card never sits inside a card, and stat tiles live inside cards and panels |
+| Nested panel | New component `Panel` | It sets the child ground and the control fills of everything inside it; a page must not set a ground itself (rules file: pages use components and layout only) |
+| Row tile | New components `RowList` and `Row`, over one recipe that Table, EvidenceList, TaskBar, ShortcutSheet and the shelf also read | The views and pages need a list of records they can compose; the existing list components keep their own markup and read the same recipe, so the tile is written once |
+| Emphasis card | Card `variant="emphasis"` | It is a card on the page with one different ground; a variant adds no slot and no new layout |
+| Inverse card | Card `variant="inverse"` | As the emphasis card |
+| Tinted backdrop | New component `Backdrop` (application tier, Studio only), with Card `variant="panel"` for the top panels it holds | The backdrop is a page ground with two glows; a page cannot draw it (no raw values in pages), and the top panel is a card on a different ground, so a variant |
+
+### R3-A.1 Stat tile
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | Metrics, https://www.untitledui.com/react/components/metrics (read as its `.md` page, 2026-12-03): nine cards, `MetricsSimple`, `MetricsIcon01` to `04`, `MetricsChart01` to `04`; a change indicator with three types (`simple`, `trend`, `modern`) and a `trend` direction; an `icon` slot (featured icon); a small area chart with `chartData`; a dots actions menu (`actions={false}` on some); a `footer` slot drawn under a divider. States: none listed beyond the content. |
+| shadcn/ui | No metric component; Card, https://ui.shadcn.com/docs/components/card (2026-12-03): `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter`, `size="sm"`, a `--card-spacing` variable. A stat is composed from these by hand. |
+| Ours | Card `Bento` story: three Cards on the page, each with `CardTitle` and `CardValue` (`type.numeral.md`), a foot line, a Badge on one. No tile, no missing or loading state. |
+| Add | `StatTile`: `label` (ReactNode), `value` (string or number, or `null` for missing), `unit` (ReactNode, optional), `foot` (ReactNode, optional), `size` (`md` default, `lg`), `loading` with `loadingLabel`, `as` (`div` or `li`). Thai and English stories, Missing, Loading, Long label at 360, the Recipes and modes matrix. |
+| Do not copy | The change indicator, trend arrows and the chart: no screen of round 3 holds a time series or a change from data, and a trend arrow without data is fake evidence (DESIGN.md §9 item 11). The featured icon slot: icons on every tile are the card-kit tell. The footer divider: a line (P1). The actions menu: no stat in our screens has its own actions. |
+
+- **Anatomy.** Label at the top (`type.label.md` size, weight 400, `text.secondary`), then the value row pinned to the bottom of the tile (`margin-top: auto`): the numeral (`type.numeral.md`, 32 / 1, weight 400, `font.letter-spacing.tight` on its Latin digits only, tabular figures) with an optional unit after it (`type.body.md`, `text.secondary`, baseline aligned, it may wrap under the numeral), then an optional foot line (`type.body.sm`, `text.secondary`). Padding `space.inset.md` (16), gap `space.stack.sm` (8). The label wraps (Thai with no spaces breaks anywhere, `overflow-wrap: anywhere`); because the value row is pinned to the bottom, tiles in one row keep one height and their numerals share one line at every label line count (`P-*` stat card: a five-line Thai label beside one-line labels).
+- **Variants and sizes.** `md` (32) everywhere a tile sits in a grid; `lg` (40) for one lead stat on a top panel. No other size: no round 3 screen needs one.
+- **Rule for a row of tiles.** Either every tile of a row carries a foot line or none does; a foot under one numeral only lifts that numeral off its siblings' line (seen in the first render, `P-neutral-light-th-w1280.png`, the first tile).
+- **States.** Rest. Loading: the value row holds a Skeleton block one numeral high (`role="status"` with `loadingLabel`); the Skeleton takes the tile's opposite step (R3-B.7), since `skeleton.bg` is `surface.sunken` and vanished on a sunken tile in the first render. Missing: `value={null}` shows `fixtures.missingLabel` "ไม่มีข้อมูล" / "No data" in `type.body.md`, `text.secondary`, in a box one numeral high, so the tile keeps its height. Hover, focus, selected, disabled, error: none, the tile is not interactive (a stat that opens something sits inside an interactive Card).
+- **Tokens.** Ground: the child ground of its parent (R3-A.0). Radius: the tile level (`shape.tile.radius`, new: 12 neutral and orivilo, 6 Professional, 16 Friendly; order media ≥ tile ≥ check holds: 16 ≥ 12 ≥ 4, 8 ≥ 6 ≥ 4, 20 ≥ 16 ≥ 6). Rim: the `container` kind (a white top merging into a white tile in light, a faint shade low; a lit top in dark). Text: `text.primary` numeral, `text.secondary` label, unit and foot (pairs on the sunken tile 15.06 and 5.63 light, 13.55 and 6.47 dark; on the white tile 18.12 and 6.78; already floored pairs of the fill and card).
+- **Content.** The numeral holds digits only (DESIGN.md §4) and comes from the story fixture, labelled as sample data; no badge, rating, trend or success word unless the fixture holds it.
+- **Thai and English, 360.** `P-neutral-*-th-w1280`, `P-neutral-light-en-w1280`, `P-neutral-*-th-w360`: at 360 the grid goes two up (`minmax(min(100%, 9.5rem), 1fr)`), "1,043" fits a 120 px tile at 32 px, an odd tile stands alone at half width.
+
+### R3-A.2 Nested panel
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | No nested-panel component on its public index; read instead the metrics and tables pages above, whose cards hold sections separated by divider lines (`footer` under a divider, table header bars). |
+| shadcn/ui | No nested panel; Card's `CardContent` (Card page above) and Item's `variant="muted"` (Item, https://ui.shadcn.com/docs/components/item, 2026-12-03) are the nearest: a muted ground for a block. |
+| Ours | None. Today a block inside a card is a Tailwind `div` with `border border-border-subtle` (the colour view's checks frame) or nothing. |
+| Add | `Panel`: `title` (ReactNode, optional), `meta` (ReactNode, optional, the quiet part of the head, e.g. a count), children, `as` (`div` or `section`, with `aria-labelledby` on its title when it is a section). |
+| Do not copy | A divider between sections (P1). A muted look that is a tint of the brand (DESIGN.md §2, violet is never a wash). |
+
+- **Anatomy.** Head (optional): `title` in `type.label.md` 500 `text.primary`, `meta` after it in 400 `text.secondary`, on one baseline, wrapping under each other at 360. Body: tiles, row tiles, controls or text, gap `space.stack.sm`. Padding `space.inset.md` (16). Radius the media level (16 neutral, 8 Professional, 20 Friendly), one level under its card (24), not 24 less the padding (`uil-radius-1`).
+- **Ground and edge.** `surface.sunken`, one ladder step under its card (1.203 light, 1.089 dark, 1.196 and 1.651 Professional, 1.174 and 1.636 Friendly). No rim: a nested panel is a recess, and the `control` kind's inset shade on it read as a field (R2-C.4); its tone step is its edge.
+- **What it sets inside.** The child ground `surface.card` for tiles and row tiles, and the scoped fill rule (R3-B.7): a control on it takes the card value as its fill, so a text field, a secondary button, a tag or a kbd keeps its step (white on the panel 1.203 in light, the card value 1.089 in dark). This lifts the placement rule of tech notes section 5 inside a `Panel` only.
+- **States.** Rest. Empty: the body holds one line in `text.secondary` that says what to do (`P-*` "ยังไม่มีโหนดที่ตกลง เปิดกระดานเพื่อเริ่ม"); no illustration. The panel itself is never interactive, focused or selected; what is inside it has its own states.
+- **Content, Thai and English, 360.** The long Thai name without spaces in a field inside the panel (`P-*`, the shop name field) holds one line and scrolls inside the field as any Input; at 360 the head wraps title over meta.
+
+### R3-A.3 Row tile
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | Tables, https://www.untitledui.com/react/components/tables (its `.md` page, 2026-12-03): sizes `sm` and `md`; eight example layouts in two looks, "Divider line" and "Alternating fills"; `selectionMode="multiple"` inserts a checkbox column with a select-all box in the header; sortable heads (`allowsSorting`), a head tooltip; `TableCard.Header` with title, description, badge and trailing content; empty and error examples; a row actions menu; horizontal scroll on narrow screens. |
+| shadcn/ui | Item, https://ui.shadcn.com/docs/components/item (2026-12-03): `ItemGroup`, `Item` with `ItemHeader`, `ItemMedia` (`icon`, `avatar`, `image`), `ItemContent` with `ItemTitle` and `ItemDescription`, `ItemActions`, `ItemFooter`, `ItemSeparator`; variants `default`, `outline`, `muted`; sizes default, `sm`, `xs`; rendered as a link. Table, https://ui.shadcn.com/docs/components/table: plain rows with a border between them. |
+| Ours | Table rows under a 1 px fill-tone line (exception 18), EvidenceList items with a quote line, TaskBar rows under `taskbar.divider`, ShortcutSheet rows under `dialog.border` (transparent since round 2: no edge at all), the shelf's block tiles. No list component for the views. |
+| Add | `RowList` (`density` `comfortable` or `compact`, `as` `ul`, `ol` or `div`) and `Row` (`lead`, `title`, `meta`, `end` slots; `selected`, `current`, `disabled`; a `Row` with `href` is a link and with `onClick` a button). The row recipe (ground, radius, rim, states) is shared with the five list components of R3-B. |
+| Do not copy | Divider lines and alternating fills (P1, P5: a tile is set off by its gap, not by a line or a stripe); the outline variant (a ring of even weight, the second outline the owner rejected, R2-A.1); `ItemSeparator`; horizontal scroll on narrow screens (our Table turns rows into blocks under 480, E2-7). |
+
+- **Anatomy.** `lead` (a checkbox, an avatar, a mark, a swatch; optional), the main column (`title` in `text.primary`, `meta` under it in `text.secondary`, `type.body.sm` 14 / 1.7), `end` (a badge, a value, a kbd, an action; optional, never shrinks). Padding block `space.row-block.comfortable` (12), or `compact` (8); inline `space.inset.md` (16). Gap between tiles: 8 (`space.stack.sm`) in a list, 4 (`space.inline.sm`) in a Table, a compact list, the TaskBar and the ShortcutSheet. Radius: the tile level.
+- **Ground.** The child ground of its parent (R3-A.0): sunken on a card or dialog, white on a nested panel, white on the page, the panel tile on a top panel.
+- **Rim.** The `container` kind, on every row tile at rest (spec `uil-rim-1`, O4 "ทั้ง Card ทั้ง Row"). In light the white top merges with the white card above it and a faint shade sits low; in dark the top is lit. A state line replaces it, never sits beside it (R2-A.4).
+
+States, drawn in `P-*` (the row tile card) and on Table (`T-*`):
+
+<!-- prettier-ignore -->
+| State | Ground | Edge | Ink | Notes |
+| --- | --- | --- | --- | --- |
+| Rest | child ground | rim | primary, secondary meta | |
+| Hover (a row that can be acted on) | unchanged | the light hairline `border.control-hover` replaces the rim (`uil-edge-1` exception 9) | unchanged | An edge change, not a tint (DESIGN.md §7). Because the ground does not change, no text pair is added on a hover ground, and the warning word of tech notes 13.4 never sits on `surface.hover`; Professional and Friendly, whose light hover equals their fill, still show the hairline |
+| Focus (a link or button row) | unchanged | the focus line in `focus.ring` with its 3 px halo, inside the list's clip | unchanged | Distinct from selected: a line and halo, never the lilac ground |
+| Selected | `surface.selected` | the selection line `selection.fg`, 1 px all round, replaces the rim (exception 3) | primary | Table's 2 px start edge goes: inside a rounded tile it read as a stripe on one side; the tile's whole line is the selection edge, as Card selected |
+| Current (the one row happening now) | `surface.row-current` (new) | none | `text.on-row-current`, meta in `text.on-row-current-secondary` | Light: ink #16151D with paper #F2F1EC and gray.400 #A9A7B3 (16.02, 7.65); dark: gray.600 #5B5A66 with paper and gray.200 #E3E2DC (5.99, 5.22). Professional light slate.900 / slate.100 / slate.400 (13.98, 6.73), dark slate.700 / slate.50 / slate.200 (7.58, 5.85); Friendly light cream.900 / cream.100 / cream.400 (14.19, 6.70), dark cream.700 / cream.50 / cream.200 (7.57, 5.85). Step on its neighbours: 15.06 light, 2.26 dark (neutral). The dark slate.600 and cream.600 first tried hold the primary but put the secondary at 3.94 and 3.97, so the dark step is .700 in those two sets |
+| Warns (a row whose record needs a look) | unchanged | rim | unchanged | The warning or danger word sits in a Badge of its feedback kind (its own fill), never as feedback ink on the tile; a TaskBar failed word in `feedback.danger.fg` on the sunken tile is 5.46 light, 6.44 dark, and no state moves it onto another ground |
+| Disabled | unchanged | rim kept | `text.disabled` for title and meta | 3.09 on the sunken tile light, 4.12 dark; no hover, no pointer |
+| Loading | n/a | n/a | n/a | The list shows Skeleton rows of the same tile shape (R3-B.6) |
+| Empty | n/a | n/a | n/a | The list's empty line or EmptyState, never an empty tile |
+| Error | n/a | n/a | n/a | The list's error state (Table's error row), never a red tile |
+
+- **Content, Thai and English, 360.** The long Thai name without spaces wraps inside the main column (`overflow-wrap: anywhere`); the end slot stays on the first line's row (`P-*` selected row: three Thai lines, the badge centred). A missing value is "ไม่มีข้อมูล" in `text.tertiary`. At 360 the end slot keeps its place and the title wraps.
+
+### R3-A.4 Emphasis card
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | No emphasis or highlight card on its public index; its cards page (`/react/components/cards`) returned 404 on 2026-12-03. Read instead: the metrics page (cards with a featured icon and a chart, no coloured plane). |
+| shadcn/ui | None; Card (page above) has no variant prop beyond `size`. |
+| Ours | None. DESIGN.md §2 allows "one highlight plane" in `brand.signature`; no component draws it. |
+| Add | Card `variant="emphasis"`: static (no `interactive`, no `selected`), children: a label, one value (a statement in `type.heading.md`, or a numeral in `type.numeral.lg`), at most one sentence. |
+| Do not copy | A gradient for its own sake on several cards (the card-kit tell, DESIGN.md §9 item 3); a coloured border; a chart or icon on it. |
+
+- **Made of.** A radial gradient from the top start (`120% 140% at 0% 0%`, geometry in the recipe) from `surface.emphasis-start` to `surface.emphasis-end` (new, identity-scoped, so every profile restates them as it does `brand.signature`), with `text.on-emphasis` (new, identity-scoped). Values: neutral and orivilo light violet.600 #7A22C7 to violet.800 #551A8A, dark violet.600 to violet.900 #3F1366, ink white (7.29 and 11.05 light, 7.29 and 14.03 dark); Professional navy.600 #4066B0 to navy.800 #19315E, dark to navy.900, white (5.61, 12.79, 16.02); Friendly coral.600 #C14530 to coral.800 #6C1F12, dark to coral.900, white (5.05, 11.40, 15.46). The lighter start was tried at violet.500 #9A63E0, the mock's highlight: white on it is 4.01, under the text floor, so the plane starts at the signature itself.
+- **Radius, rim, padding.** Container radius, no rim (a plane has no lit edge; a white rim on violet drew a second line), padding `space.inset.lg` (24), no shadow.
+- **What may be inside.** Text only: the label (`type.label.md`), the value, one sentence (`type.body.sm`), all in `text.on-emphasis`. No control, no badge, no link (the focus ring is the same violet and would vanish on it; Toast's way of taking the ground's ink is kept for the inverse card, where a control is allowed). Not interactive.
+- **States.** Rest only. When the value is missing there is no emphasis card: the view shows its waiting line instead (no empty violet plane).
+- **One per view.** `uil-emphasis-1`, R3-E.
+- **Thai and English, 360.** A long Thai name without spaces in the sentence wraps inside the card (`P-*`); at 360 the statement in `type.heading.md` wraps to three or four lines and the card grows (`V-core-neutral-*-th-w360-after.png`).
+
+### R3-A.5 Inverse card
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | No inverse card on its public index (cards page 404, as above). |
+| shadcn/ui | None. |
+| Ours | `surface.inverse` exists for Tooltip and Toast; Toast's action on it is a soft pill of the toast's own ink (round 2, C7). |
+| Add | Card `variant="inverse"`: static, children: a title (`type.body.md` 500, `text.on-inverse`), one or two sentences (`text.on-inverse-secondary`), at most one action, which takes the inverse fill of Toast (`opacity.inverse-fill` 0.14, hover 0.22) and the ground's ink for its focus line and halo. |
+| Do not copy | A dark promo banner with a gradient or an image. |
+
+- **Values.** `surface.inverse` with `text.on-inverse` and `text.on-inverse-secondary`, no new token: light ink #16151D with 16.02 and 7.65, dark paper #F4F4F0 with 16.43 and 6.15; the action's label on its fill 10.90 light, 12.32 dark. Container radius, no rim, padding 24.
+- **States.** Rest; the action's hover (fill 0.22) and focus (a 1 px line and halo in `text.on-inverse`, `P-*` "โฟกัส").
+- **Where it is used.** In the pattern's stories only, in round 3. In dark the inverse card is paper, the brightest plane on the screen (`P-neutral-dark-th-w1280.png`); beside an emphasis card it makes two loud planes, which `uil-emphasis-1` allows (one of each) and the calm look does not need. None of the nine views gains one; a later screen that has one message a person must not miss (not a state, which is an Alert) may take it.
+
+### R3-A.6 Tinted backdrop and the Card top panel
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | No backdrop or glass panel component on its public index. |
+| shadcn/ui | None. |
+| Ours | The tokens of round 2 (`backdrop.*`, `elevation.glass.panel-*`, the `panel` rim kind), read by no recipe. |
+| Add | `Backdrop` (children: the page's top panels and TopNavigation; Studio only), Card `variant="panel"` (may be `interactive`, may be `selected`). |
+| Do not copy | A photograph or busy picture under glass; small text on glass (the second reference puts text on solid tiles, `uil-glass-1`). |
+
+- **Backdrop.** The ground and the two radial glows of R2-B.3 (`backdrop.ground`, `backdrop.glow-start` at its share at 8 % 0 %, `backdrop.glow-end` at 100 % 100 %, fade at 62 %), fixed to the viewport so a long page does not stretch the glows. Inside any profile boundary the three colours map to the canvas (tech notes section 27), so under Professional and Friendly the backdrop is flat (`S-*-professional-*`, `S-*-friendly-*`).
+- **Card top panel.** Light: `surface.card` at the panel share over the backdrop, `backdrop-filter: blur(elevation.glass.panel-blur) saturate(elevation.glass.saturate)`, the `panel` rim on the border area (R2-A.2a), the container radius, no shadow. Dark: the panel share is 1, so the opaque card with the `panel` rim (whose dark stops are the `float` stops). Under reduced transparency, or without the backdrop filter or the border-area clip: the card ground, no blur, the rim kept. Inside: tiles and row tiles on `surface.panel-tile`, text on them; the panel's own text is its title and a description only.
+- **States of the panel.** Rest; hover (interactive) the light hairline replaces the rim; focus the focus line and halo; selected `surface.selected` and the selection line (opaque in both modes: a selected glass panel would be a lilac wash).
+- **The share.** 0.60, was 0.64 (R3-D.2).
+
+## R3-B: lists of records as row tiles (spec row 23, `uil-row-1`)
+
+One rule for every list of records: each record is a row tile of R3-A.3 (ground from its parent, tile radius, `container` rim, a gap and no divider), hover is the hairline, selected is the lilac tile with the selection line, the running row is the current row, a warning sits in a Badge. What each list does with it:
+
+### R3-B.1 Table
+
+- **Frame.** The card with its `container` rim stays (round 2), gains an inset of `space.inset.sm` (8) on its sides and bottom so the tiles sit inside the frame's 24 px corners (24 less 8 is 16; the tile's 12 sits inside it).
+- **Header.** The fill band goes (`table.header-bg` to transparent): the column names sit on the card in `text.secondary` (`type.label.sm`), 8 px above the first tile, aligned to the cells' text edge. A header row stays a header (`uil-row-1` exception). The select-all box now sits on the white card, where its `check` rim reads 1.54 at the top (it read 1.28 on the band, R2-C.4 L2); its fill is the card value.
+- **Body rows.** `border-collapse: separate` with `border-spacing: 0 4px` (a 4 px gap, `space.inline.sm`; compact keeps the same gap and its own row block, DESIGN.md §3.3 Density). Each row draws one tile across its cells: the ground `surface.sunken`, the end cells carry the tile radius on their outer corners and the side edges of the rim, every cell carries the rim's top and bottom stop as its own top and bottom border colour (one pixel holds one stop, so the middle cells need no gradient). Two seams the first render showed are closed in the design: a middle cell drawn with the two-layer rim showed a lighter 1 px column line at every column edge (the rim layer under its antialiased edge, 40 against 37 in dark, `T-*`, read by `px.html`), so the middle cells take solid stop colours; and two cells' antialiased edges let the card through, so every cell but the last carries its ground 1 px into the next (`box-shadow: 1px 0 0 <ground>`). After both, the read across the two column edges of row 4 in dark is 37,36,46 on every pixel (`measures-t3.json`).
+- **`table.row-border`** reads `{border.subtle}` again (transparent): exception 18 of `uil-edge-1` ends.
+- **States.** Hover on a selectable table: the hairline on the row's outer edge, no ground change (it was `table.row-hover`, a ground change only; `T-table-neutral-light-th-hover-after.png`). Selected: `surface.selected` with the selection line round the tile, the 2 px start edge goes. Loading, empty and error: the status row sits on the card with no line (`table.status` border top goes) and keeps its words and action.
+- **Under 480 px.** Rows become blocks: each block is one tile (8 px apart) holding the label and value pairs; the selected block takes the selection line all round (`T-table360-*`). The long Thai name wraps in its value column; the missing owner reads "ไม่มีข้อมูล" in `text.tertiary`.
+- **A control on a row tile** (the row's checkbox, a secondary button in a cell) takes the card value as its fill (R3-B.7): the unchecked box on the sunken tile was barely there in the first render.
+
+### R3-B.2 EvidenceList
+
+The items become row tiles 8 px apart, padding 12 by 16, the quote in `type.body.md` primary, its meta under it in `text.secondary`. The quote's start line (exception 17, `border.control-hover`) goes: inside a tile it is a second edge beside the tile's own; the tile is the quote's bounds. Exception 17 ends. `L-evid-*`. Collapsed and zero states unchanged.
+
+### R3-B.3 BlockLibrary (the shelf's block tiles)
+
+The tiles were already tiles: they take the tile radius (was the media radius, 16), and a tile not yet on the board (`data-state="absent"`) takes the `container` rim on its ground. A tile on the board keeps its AI-gradient ring (a state edge). Hover on an absent tile was a ground change only (`shelf.tile-bg-hover`), a tint, which DESIGN.md §7 rules out: it now also shows the hairline in place of the rim (`L-shelf-neutral-light-th-hover-after.png`). The dashed edge of an absent tile in the recipe (`border-style: dashed` on a transparent border) draws nothing and goes. Focus, disabled as today.
+
+### R3-B.4 TaskBar
+
+The rows become row tiles 4 px apart on the glass (solid tiles: the text on the task bar now sits on a solid ground, `uil-glass-1`), padding as today. The divider (`taskbar.divider`) goes. The running row is the current row: its ground and inks of R3-A.3, its mark, status word and progress value in the secondary current ink, its progress track a 0.24 share of the current ink and its fill the current ink (`L-task-*`). The task bar runs one task at a time in every fixture (the others are queued), so a list has one current row; if a later story runs two, each running row takes it. Failed rows keep the danger word in `feedback.danger.fg` on the sunken tile (5.46 light, 6.44 dark); the retry button is the secondary button on the card value. Under Professional and Friendly the same (`L-task-professional-*`, `L-task-friendly-*`).
+
+### R3-B.5 ShortcutSheet
+
+The rows become compact row tiles 4 px apart (padding 4 by 12), on the dialog's raised ground: sunken tiles at 1.173. The heading of each section drops its `text-transform: uppercase` (a tracked caps eyebrow on Latin, DESIGN.md §9 item 4; Thai already ignored it). The Kbd chips take the card value (R3-B.7); on the sunken tile their own sunken fill had vanished in the first render (`L-sheet-*`). The row line of round 1, which ended with exception 19, is now replaced by the tile, as R2-D promised.
+
+### R3-B.6 Progress and Skeleton
+
+Neither is a list: they change only where they sit on a tile. Progress's track (`progress.track`, `surface.sunken`) on a sunken tile takes the card value (R3-B.7); on the current row it is the current ink at 0.24. Skeleton's shapes (`skeleton.bg`, `surface.sunken`) take the opposite step of their tile: the card value on a sunken tile, the sunken value on a white tile, so a loading row of tiles shows its bars. A loading list is a stack of Skeleton row tiles of the list's own density.
+
+### R3-B.7 The scoped fill rule (a control on a sunken ground)
+
+Inside a nested panel and inside a row tile whose ground is `surface.sunken`, every control whose rest fill is `surface.sunken` takes `surface.card` instead: the field of Input, Textarea, the Select trigger, Combobox, InputGroup and PasswordInput, the secondary Button, the Checkbox box, Tag, the neutral Badge, Kbd, the ToggleGroup track, Progress's track; and Skeleton's shapes take the opposite step. One recipe rule per container re-points the controls' fill token to a new component token (the "nested control fill", reading `{surface.card}`); no control gains a prop. Hover on those controls stays `surface.hover` (on white 1.29 light), disabled keeps the new rest fill (`uil-disabled-1`: a disabled control keeps its rest fill), focus and error unchanged. This lifts the placement rule of tech notes section 5 inside those containers only.
+
+### R3-B.8 Floating layers' options (unchanged, recorded)
+
+The options of DropdownMenu, ContextMenu, CanvasContextMenu, CommandMenu and the Select and Combobox listboxes keep no tile at rest and no divider (`uil-row-1` exception): a menu is read in a second, and a tile per option would make a stack of grey bars on the menu's raised ground. Their hover and active option keep `surface.hover` at the media radius. No change.
+
+### R3-B.9 Measures, every set and mode
+
+Ladder steps (exact): a row tile on a card 1.203 / 1.089 (neutral light / dark), 1.196 / 1.651 Professional, 1.174 / 1.636 Friendly; on the dialog's raised ground 1.173 light; on the page 1.094; a white tile on a nested panel the same pairs. Text on the sunken tile (neutral light / dark): primary 15.06 / 13.55, secondary 5.63 / 6.47, disabled 3.09 / 4.12, link 7.04 / 6.75, selection 7.04 / 5.19, danger 5.46 / 6.44, warning 4.51 / 7.23, success 5.20 / 7.54, info 6.01 / 7.06; Professional light primary 13.98, secondary 4.59, warning 4.54; Friendly light 14.19, 4.72, 4.62; Professional dark primary 16.84, secondary 11.19, warning 9.50; Friendly dark 17.00, 11.05, 9.41. Every text pair on a row tile holds its floor; the closest is warning on the neutral light tile at 4.502 exact, which is why a warning word sits in its Badge and never on the tile (no state moves it onto `surface.hover`, where it was 4.19, tech notes 13.4). The current row's pairs are in R3-A.3.
+
+## R3-C: typography (spec rows 24 and 27, `uil-numeral-1`, D6, Q10)
+
+### R3-C.1 The two-tone title
+
+- **Rule.** A title may have two parts: the lead (what the page or block is: a name, a project, a thing) in `text.primary`, the rest (what part of it you are looking at: a qualifier, a count) in `text.secondary`, at one size and one weight, on one line where it fits, wrapping as one run of text. Thai and Latin on one line keep one size (DESIGN.md §4); no letter-spacing, no text-transform. A title with one part stays one tone. It is not "one accented word" (DESIGN.md §9 item 5): the second part is quieter, never a colour, and it is never a single word picked out of a sentence.
+- **Where the split falls in Thai.** At a word boundary the content gives, never computed: the caller passes the two parts as two strings (two message keys), and the component joins them with one space. Thai has no spaces between words, so a split computed at a space would fall inside a phrase ("ทีมออกแบบ Brand Canvas" splits where the Latin starts, not where the meaning does); the message file decides. A Thai lead may be a long name with no spaces: it wraps with `overflow-wrap: anywhere` and the rest follows on the same run (`H-phlong-*`: five Thai lines then the rest; the tallest stack ฟี้ปั้ปิ๊ฟี้ is not clipped at 360).
+- **Form.** PageHeader and SectionHeader each gain an optional `titleRest` (ReactNode): it renders inside the heading as a `span` after a space, in `text.secondary`, so the heading's accessible name stays one string. No token: the two inks exist. Spacing above the title as today (`header-type-1`).
+- **Where it is used in round 3.** The stories give one (Default and Long title, Thai and English), and the screens where a title already has two parts: the board's page header (the project name, then the board), the workspace header (`H-*`, `S-work-*`). New copy needs its message keys in Thai and English (rules file).
+- **Contrast.** The rest in `text.secondary` on the page 6.16 light (on #F4F4F4), 7.65 dark; on the backdrop's violet stop 4.21, which is why a header on the backdrop sits on a top panel or keeps one tone (R3-D.3).
+
+### R3-C.2 Numeral sizes (D6)
+
+No change: `type.numeral.lg` 40 / 1 and `type.numeral.md` 32 / 1, weight 400, the tight spacing on Latin digits only. Rendered in the stat tile at 1280 and 360: 32 holds four digits and a separator ("1,043") in a two-up tile at 360 (a 120 px value box); 40 is kept for the one lead stat on a top panel. Larger values were not needed by any screen: a numeral is the largest text in its tile at 32 against a 14 px label (2.3 times), and the label is 400 like the numeral, so "no heavier than its label" holds. The stat play reads font size and weight of the numeral and the label and `letter-spacing` 0 on any Thai in the tile (spec row 27).
+
+### R3-C.3 Q10: labels in `text.secondary`, and a third tone
+
+- **Recommendation: labels of read values go to `text.secondary` at weight 400; form labels stay as they are.** In a view that shows decided values (a field label over its value: "กลุ่มสีประจำแบรนด์" over "เขียวมะนาว"), the label is the quiet part and the value leads (P7); in a form the label is the instruction a person reads before typing, and stays `text.primary` 500 (Field). Rendered on two real screens: the colour view and the brand personality view (`V-color-*-after.png`, `V-ident-*-after.png`), light and dark. Pairs: `text.secondary` on the field panel (sunken) 5.63 light, 6.47 dark; on the dialog's raised ground 6.60 light; Professional 4.59 and 11.19, Friendly 4.72 and 11.05 on their panels. No token changes: the view's label takes the existing ink.
+- **Third tone: no.** A tone lighter than `text.secondary` for large headings sits under the text floor: gray.500 #85838F is 3.39 on the page (`H-ph-neutral-light-th-w1280-third.png`, the rest of the title in it), and the two-tone title already gives a heading its quieter half. Text values stay as `uil-numeral-1` set them (O12).
+
+## R3-D: the top panel on the tinted backdrop, and TopNavigation
+
+### R3-D.1 Where it is used
+
+The tinted backdrop is the ground of the Studio's overview pages, where a person reads rather than operates (DESIGN.md §2, "airy bento"): the business list and the workspace page in round 3's stories (`S-list-*`, `S-work-*`). Working surfaces (the board, the inspector, a dialog, the node views in the viewer) keep the plain ground: their density and their own glass layers would fight a glow. Every card placed directly on the backdrop is the Card top panel; the Table frame on the backdrop is a top panel too, its rows white tiles on the glass in light (`S-work-neutral-light-*`). Under Professional and Friendly the backdrop is flat and the panel opaque (their panel share is 1, R3-D.2), so they look as today with their own ladder (`S-*-professional-*`, `S-*-friendly-*`).
+
+### R3-D.2 The panel share and the rendered pixels
+
+At the panel share of round 2 (0.64) the white tile on the frosted panel over the base stop is 1.0672 exact (white on #F7F7F7.4), under the floor of `uil-layer-1`; over the lime stop 1.0714. At 0.60 the three steps are 1.0751, 1.1979 and 1.0797, and every text pair still holds: so the panel share moves to 0.60 (primitive `opacity.glass-panel` 0.64 to 0.60). Professional and Friendly restate the light share at 1: their backdrop is the flat canvas, and a white panel at a share over it gave a white tile at about 1.02.
+
+Measured in headed Google Chrome on `panel.html` (the panel alone, 160 by 120, on each flat stop, the build's CSS and the injected tokens, device scale 1), read at the middle of the padding box and on the top and bottom border rows (`measures-s.json`, keys `m-*`):
+
+<!-- prettier-ignore -->
+| Mode, share | Over the base stop: ground; rim top, bottom | Over the violet stop | Over the lime stop |
+| --- | --- | --- | --- |
+| Light 0.60 | 247,247,247; 253, 249 | 240,231,248; 253,252,253, 245,239,250 | 243,250,219; 253,253,251, 247,251,230 |
+| Light 0.64 (round 2) | 247,247,247; 253, 250 | 242,234,249; 253,252,253, 246,240,251 | 244,250,223; 253,254,251, 247,252,233 |
+| Dark 1 (opaque) | 30,29,38; 65,65,72, 39,38,47 | the same | the same |
+| Professional light 1 | 255 (the card) | 255 | 255 |
+
+The flat composite at 0.60 gives 246.6 over the base, so the rendered 247 is the share; over violet and lime the ground reads more saturated than the flat composite (240,231,248 against 238.6,232.2,244.2) because of `saturate(1.4)`, which is the intent. On the rendered pixels (neutral light, the worst of the three stops): primary 15.09, secondary 5.64, disabled 3.10, link 7.05, danger 5.48, warning 4.52, success 5.21, info 6.02, all on the violet stop; the white tile on the rendered panel 1.0713 (base), 1.2006 (violet), 1.0765 (lime). The rendered base reads 247 at both shares (8-bit rounding), so the move to 0.60 shows in the exact check the ladder test runs, not in that one pixel. Dark: the opaque card on the dark stops 1.218, 1.078, 1.091, as R2-B.3. Under reduced transparency the panel is the white card, the glows stay (`S-list-neutral-light-th-w1280-rt.png`, `P-neutral-light-th-w1280-rt.png`).
+
+### R3-D.3 TopNavigation
+
+TopNavigation has no ground today. On the backdrop it cannot stay bare: its items' `text.secondary` on the violet stop at the top start, exactly where it sits, measures 4.21. So on the backdrop it takes the Card top panel's ground and rim, inset `space.inset.sm` (8) from the page's edges, container radius, full width (`S-nav-*`); on the plain page it keeps no ground, as today. This puts TopNavigation, already a member of `uil-glass-1`'s list, back on the glass in light (off in round 2 "until round 3's screens"); its readers selector joins the glass reader test (`.ds-backdrop .ds-top-nav`, a spec change to the readers list of `uil-glass-1`, which the main session records). Its current item, hover and focus are as today, on the panel ground: the current item's ink on the panel over violet 7.05 (link), secondary 5.64.
+
+## R3-E: the emphasis rule (spec row 26, `uil-emphasis-1`)
+
+A view (one story render, one page of `apps/web`, one node view) holds at most one Card `variant="emphasis"` and at most one Card `variant="inverse"`. The backdrop's glow is not a plane. How a view keeps to it: the emphasis card holds the view's one decided statement, name or lead number, so there is only one candidate; a view that has none shows none. The test renders every example story and counts both variants; the sample that breaks it is the patterns page's last section ("ผิดกฎ: สองการ์ดเน้นในมุมมองเดียว", two emphasis cards inside one card, `P-*`): the test's fixture is that markup, two `[data-variant="emphasis"]` cards in one render, and the test must fail on it.
+
+## R3-F: the nine node views (spec row 28)
+
+### R3-F.1 How they are recomposed
+
+The views are reading surfaces in the viewer dialog (a raised ground) or on the page in their own stories. One composition for all of them, from the patterns:
+
+- **The head** (`foundation-view`: the state line with `role="status"`, the mark lines, the ask) stays as it is, on the dialog's ground, plain text. It is the shared part of all eight foundation views.
+- **Each field** (`[data-field]`: its label, value, description, rule line and its own controls) becomes a nested panel (sunken, media radius, padding 16, no rim). Fields sit in a grid, two up where the view is wider than two 17 rem columns, one up at 360; a field that holds a list (the line-up, the faces, the checks, the personality scales, the positioning options) spans the row.
+- **The label** of a read value is quiet (`text.secondary` 400, Q10), the value leads in `text.primary`.
+- **Lists inside a field** become row tiles on the panel (white in light, the card value in dark): the colour view's checks and its competitor line-up (compact, name at the start and hex at the end), the typography view's faces, the positioning options.
+- **Numbers** that the node holds become stat tiles: the personality scales of `identity-frame-view` ("ระดับ 4 จาก 5" becomes the numeral 4 with the sentence kept beside it, so no word is lost; the numeral is `aria-hidden`, the sentence is read).
+- **The one decided statement or name** becomes the view's emphasis card, spanning the row: the working name (`name-view`), the core idea (`core-idea-view`), the positioning statement (`business-node-view`). A view whose value is missing shows no emphasis card (its waiting line stays).
+- **The labels block** (`[data-labels]`, "คำนวณด้วยกฎที่กำหนดไว้ ไม่ได้ตัดสินโดย AI" and the like) and the decision foot stay plain text under the panels: they are the view's honesty lines, read after the values (AGENTS.md rule 4).
+- **Controls** stay where they are in each field, on the card value of R3-B.7 (the colour view's "ระบุสีที่คุณเลือกเอง" and "แก้ไขสีของคู่แข่ง" lost their fill on the sunken panel in the first render, fixed by the rule).
+- **The gate Alert** of the colour view stays (a state edge).
+
+### R3-F.2 Per view: what moves and what stays
+
+<!-- prettier-ignore -->
+| View | Moves | Stays | Proof (before, after; light, dark; 1280, 360) |
+| --- | --- | --- | --- |
+| `foundation-view` (the head of every foundation view) | nothing | the state line, mark lines, ask, the dispatch to the eight views | in every `V-*` below |
+| `color-view` | the checks frame (a Tailwind border box) to a nested panel with each check a row tile, the failing check keeps its danger Badge and its detail lines; the three decided fields (signature, neutral, canvas) to nested panels two up; the competitor line-up to compact row tiles; labels to `text.secondary` | the gate Alert, every check name and result, every value, rule line and button, the labels block | `V-color-neutral-{light,dark}-th-{w1280,w360}-{before,after}.png`, `V-color-neutral-light-en-w1280-after.png` |
+| `identity-frame-view` | the two given fields to nested panels two up; the personality field to a panel holding five stat tiles (numeral and the full sentence) | the hypothesis line, every axis label and level sentence | `V-ident-*`, `V-ident-{professional,friendly}-*`, `V-ident-neutral-light-en-w1280-after.png` |
+| `architecture-view` | the two fields to nested panels two up | every value and its reason | `V-arch-*` |
+| `name-view` | the working name to the emphasis card | the name, its description, the give and edit controls in their row | `V-name-*`, `V-name-{professional,friendly}-*` |
+| `core-idea-view` | the core idea to the emphasis card spanning the row; "what to remember" to a nested panel | both texts, their source lines, the write and skip controls | `V-core-*` (in the viewer, opened from the board) |
+| `logo-type-view` | the two fields to nested panels two up | every value, the name length line, the rule line, the labels block | `V-logo-*` |
+| `typography-view` | the scripts field to a panel; each face field to a panel holding its faces as row tiles | every face name, its classification, licence and note, the decision foot and labels | `V-type-*` |
+| `business-node-view` (Positioning) | the agreed statement to the emphasis card; the reading fields to nested panels | every reading, quote, option, its controls, the AI line | `V-biz-*` (in the viewer) |
+
+**No content lost: how it was checked.** The recomposition was injected as CSS on the views' own elements and three DOM edits that add, never remove (a span round the numeral with the sentence kept, a marker attribute for the emphasis card, the two-tone span); no element was hidden, so every text node, label, state line and control of the before render is in the after render. Each before and after pair was opened side by side and read for the same words in the same order (the contact sheets `G-views.png`, `G-views2.png`, `G-heads.png`). The views' plays (which find controls by role and name) are unaffected: no role, name or order changes.
+
+**Honest content.** Nothing new is claimed: the numerals are the levels the fixture holds, the emphasis card shows the statement the person wrote or the name they gave ("คุณเขียนเอง" stays under it), and the rule-based and sample labels stay visible.
+
+**At the narrowest width.** The viewer at 360: one column, the emphasis card wraps the statement to four lines (`V-core-neutral-light-th-w360-after.png`), the personality tiles go two up with the fifth alone (`V-ident-neutral-dark-th-w360-after.png`), the line-up rows keep name and hex on one line (`V-color-neutral-light-th-w360-after.png`).
+
+## R3-G: the round 2 follow-ups
+
+<!-- prettier-ignore -->
+| # | Item (source) | Decision | Proof |
+| --- | --- | --- | --- |
+| G1 | S1: the Disabled stories of Textarea, Select, Combobox and PasswordInput keep an ink label beside a quiet field | Story change: each Disabled story passes `disabled` to its Field, as C16 did for Input; the label then reads `text.disabled` like the field | the sign-off's shot, `.orivilo/runs/ORV-324/ORV-324-r2-signoff/screenshots/` |
+| G2 | S2: the stories named Open of DropdownMenu, ContextMenu, Select, Combobox and ShortcutSheet end closed after their plays | Story change: each Open story's play ends with the layer open; the close by Escape moves to its own story ("Closes on Escape") so the check is kept. Seen again here: `base-select--open` and `application-shortcut-sheet--open` rendered closed (the Select listbox shot timed out on a closed list; the sheet had to be opened by the shot's own keys) | `L-sheet-*` (opened by the shot), `f.log` |
+| G3 | S3: NodeToolbar Visible at 360 cuts its first button | The toolbar keeps 8 px inside the board's start and end edges: its x is clamped to the board box (behaviour of the toolbar's placement, not a token). At 360 the whole toolbar (duplicate, lock, collapse, open, delete) shows | `F-toolbar-neutral-{light,dark}-th-w360-{before,after}.png` |
+| G4 | S4: with the shelf open, the mini map opens under the shelf | The mini map sits 8 px above the shelf's top edge when the shelf is open, as it sits above the task bar; at 360 it then covers part of the board, which a person dismisses with Shift+M as today | `F-minimap-neutral-{light,dark}-th-{w1280,w360}-{before,after}.png` |
+| G5 | The ink swatch on dark nodes, and palette swatches close to the page colour | Every data swatch (`.ds-node__swatch`, the shelf's swatches, the colour view's `Swatch`) draws its own edge: a 1 px inset of the ground's `text.primary` at 0.16 over the swatch colour (new component share, `swatch.edge-opacity` 0.16, reported, no floor). Today the colour view's swatch edge reads `border.control`, transparent since round 1, and the node swatch's reads `surface.sunken`, which an ink swatch on the dark card hides. The white swatch on white and the ink swatch on the dark card now keep their shape; exception 13 (`node.swatch-border`) ends, the inset is not a line round a container | `F-swatch-palette-*`, `F-swatch-shelf-*` |
+| G6 | The ShortcutSheet's rows have no line until row tiles | Answered by R3-B.5 | `L-sheet-*` |
+| G7 | Nested panels and tiles take no rim until their round 3 patterns (R2-C.4) | Nested panels take none (a recess, R3-A.2); stat tiles and row tiles take the `container` rim; the Card top panel the `panel` rim | `P-*` |
+
+Also answered from R2-C.4: Table rows as tiles and the select-all box (R3-B.1), TopNavigation's ground (R3-D.3), the Card top panel and the backdrop entry (R3-A.6).
+
+## R3-H: the sweep of round 3 against the eight principles (spec row 29)
+
+<!-- prettier-ignore -->
+| Principle | What round 3 does | Holds? Finding and where it is fixed |
+| --- | --- | --- |
+| P1 No solid strokes | Exceptions 17 (the quote line) and 18 (the table row line) end; 13 (the node swatch line) ends for the inset of G5; the table header band and the checks frame's border go | Holds. Finding H1: the ShortcutSheet section heading carried `text-transform: uppercase`, a template tell, fixed in R3-B.5 |
+| P2 Tonal layers | One ladder for every pattern (R3-A.0), never deeper than four levels | Holds after two findings fixed in the design: H2, controls, Kbd, Progress tracks and Skeleton shapes on a sunken tile lost their step (R3-B.7); H3, the white tile on the frosted panel over the base stop was 1.0672 at the round 2 share (R3-D.2) |
+| P3 Gradient rims | Row tiles, stat tiles and the shelf's absent tiles take the `container` rim; the top panel the `panel` rim on the border area; Table rows draw the rim's stops as border colours | Holds; the seams of the first Table render are fixed (R3-B.1) |
+| P4 Concentric radii | The tile level 12 / 6 / 16 under media 16 / 8 / 20; the Table frame's 8 px inset; the nested panel one level under its card | Holds |
+| P5 Row tiles | Table, EvidenceList, TaskBar, ShortcutSheet, the shelf, every list in the views | Holds. Finding H4: the shelf tile's hover was a tint only (DESIGN.md §7), fixed in R3-B.3 |
+| P6 A calm action, one emphasis card | One emphasis card in three views, none elsewhere, no inverse card in the views; the primary action stays ink | Holds; R3-E holds the count |
+| P7 Numerals that lead | Stat tiles (40 / 32 at 400), the personality levels as numerals, the two-tone title, labels of read values in `text.secondary` | Holds |
+| P8 Glass on top panels and floating layers | The Card top panel and TopNavigation on the backdrop, glass in light, opaque in dark; text on solid tiles | Holds; TopNavigation needed its ground (R3-D.3) |
+
+Judged against DESIGN.md §9 as a whole: the views stop being one column of same-weight text, but they do not turn into a card kit, since the levels differ in tone and radius (24 card, 16 panel, 12 tile) and only one plane per view is coloured; no eyebrow in tracked caps, no numbered markers, no gradient but the one emphasis plane and the one backdrop glow; the first render's stat tile with a foot under one numeral only (siblings out of line) is ruled out in R3-A.1.
+
+## What the proofs show (each opened and read)
+
+- **`ORV-322-r3-proof-light.png`** and **`ORV-322-r3-proof-dark.png`** (2400 by 16297 each, Thai labels "ตอนนี้" and "เสนอ"). Band 1, the six patterns on one page: stat tiles whose numerals share a line beside a five-line Thai label, the nested panel with white tiles and a white field and button on it, the row tiles in every state (the ink current row, the hairline on hover, the violet line and halo on focus, the lilac selected tile, the warning Badge, the faint disabled row), two violet emphasis cards, two inverse cards (paper in dark, the loudest plane on the screen), the frosted panel on the violet and lime glow, and the sample that breaks the emphasis rule; under Professional (navy plane, slate tiles) and Friendly (coral plane, cream tiles); at 360 in Thai and English. Band 2: the Table with no header band and its rows as tiles, the selected rows lilac with one violet line, the 360 blocks as tiles; the task bar with its running row in ink (light) or grey (dark) and the retry buttons on white; the quotes in tiles with no start line; the shortcut sheet's rows as tiles with white kbd chips and a heading in sentence case. Band 3: the business list and the workspace on the glow, the cards and the Table frame frosted in light, solid with a lit top in dark; TopNavigation on its own panel. Band 4: the two-tone title, Thai with no clipped mark at 360. Band 5: the colour, personality, core idea and typography views recomposed, the same words in the same order. Band 6: the white swatch with its edge, the whole toolbar at 360, the mini map above the shelf.
+- **`G-*.png`** (the designer's contact sheets): `G-table.png` (the first Table render and the seams), `G-lists.png`, `G-views.png`, `G-views2.png`, `G-screens.png` (the screens on the glow), `G-heads.png`, `G-follow.png`, `G-rest.png` (Professional and Friendly patterns, reduced transparency, the shelf hover, the architecture and logo views, the task bar under Professional dark, the name view under Friendly).
+- Seen in the shots and not caused by this design, recorded for the builder: the viewer's scroll region shows its focus line after a pointer opens a node (`V-core-*`, `V-biz-*`: the dialog moves focus to the region on open); the architecture and logo stories show a focus box left by their plays (`V-arch-*`, `V-logo-*`). Neither is a look change of round 3.
+
+## For the ds-architect
+
+The tokens the design needs, by role and value. The names are yours (tech notes section 20 sketches them); roles and values are fixed here. Every colour references a primitive.
+
+**Semantic, new.**
+
+<!-- prettier-ignore -->
+| Role | Neutral and orivilo, light / dark | Professional, light / dark | Friendly, light / dark | Scope | Why |
+| --- | --- | --- | --- | --- | --- |
+| Tile radius | 12 (`radius.12`) | 6 (`radius.6`) | 16 (`radius.16`) | shape (profiles restate) | `uil-radius-1` tile level, media ≥ tile ≥ check |
+| Current row ground | gray.900 / gray.600 | slate.900 / slate.700 | cream.900 / cream.700 | none, restated by both profiles | R3-A.3 |
+| Ink on the current row | gray.100 / gray.100 | slate.100 / slate.50 | cream.100 / cream.50 | as above | 16.02 / 5.99; 13.98 / 7.58; 14.19 / 7.57 |
+| Secondary ink on the current row | gray.400 / gray.200 | slate.400 / slate.200 | cream.400 / cream.200 | as above | 7.65 / 5.22; 6.73 / 5.85; 6.70 / 5.85 |
+| Emphasis start | violet.600 / violet.600 | navy.600 / navy.600 | coral.600 / coral.600 | identity | R3-A.4 |
+| Emphasis end | violet.800 / violet.900 | navy.800 / navy.900 | coral.800 / coral.900 | identity | |
+| Ink on emphasis | white / white | white / white | white / white | identity | lowest over both stops 7.29; 5.61; 5.05 |
+| Panel tile ground | white / gray.750 | slate.100 / slate.950 | cream.100 / cream.950 | none (Professional and Friendly restate) | R3-A.0, R3-D.2 |
+
+**Semantic, value change.** `elevation.glass.panel-opacity` light 0.64 to 0.60 (primitive `opacity.glass-panel` 0.60); Professional and Friendly restate light 1 (`opacity.100`); dark stays 1.
+
+**Component, new.** Per host, reading the semantic ones above: the row recipe's ground, radius, gap (`space.inline.sm` in Table, TaskBar, ShortcutSheet and compact lists; `space.stack.sm` in lists), rim (the `container` kind); the parent-set child ground (card, dialog and Table frame read `surface.sunken`; nested panel and page read `surface.card`; the top panel reads the panel tile ground); the nested control fill `{surface.card}` read by the scoped rule of R3-B.7; `swatch.edge-opacity` 0.16 (a share of `text.primary`, both modes, reported as a rim is, no floor); the Card variants' grounds (`card.bg-emphasis-start`, `-end`, `card.fg-emphasis`, `card.bg-inverse` `{surface.inverse}`, `card.fg-inverse`, the panel's glass); the stat tile's label, numeral (`type.numeral.md`, `lg`), unit and foot; the backdrop recipe reads the round 2 backdrop group.
+
+**Component, re-pointed.** `table.row-border` to `{border.subtle}` (exception 18 ends), `table.header-bg` to transparent, `table.row-hover` unused (hover is the hairline), `shelf.tile-radius` to the tile radius, `taskbar.divider` unused, `node.swatch-border` unused (G5; exception 13 ends).
+
+**Unchanged on purpose.** `type.numeral.*` sizes (D6), every `text.*` value (O12, Q10), the rim group's values, the backdrop group.
+
+**Contrast lists.** `RECIPE_PAIRS` gains the current row's two inks on its ground, the ink on emphasis over each stop, the inverse card's pairs (already the toast's tokens), and the stat tile's label and numeral on both tile grounds; `TRANSLUCENT_RULES` gains TopNavigation's text on the panel (the backdrop's three flat stops, as the Card top panel's entry, at 0.60); the ladder test of `uil-layer-1` gains the white tile on the panel over the three stops (1.0751, 1.1979, 1.0797 at 0.60; a sample at 0.64 fails at 1.0672) and the current row on its neighbours; `RIM_RULES` gains the row tile's `container` rim on a sunken and a white ground; the swatch edge is reported by name. `uil-contrast-1` names the new boundary pairs by name in the PR that adds them.
+
+**Spec sentences the main session updates.** `uil-edge-1` exceptions 13, 17 and 18 end in round 3; `uil-glass-1`'s readers list adds TopNavigation on the backdrop and the Card `panel` variant; `uil-translucent-1`'s panel share reads 0.60 with Professional and Friendly at 1; `uil-rim-1`'s list of hosts adds the row recipe and the stat tile, and records that nested panels take none.
+
+## For the builder
+
+Order, one PR (round 3), each step green before the next:
+
+1. **Tokens.** The table above; `pnpm --filter @orivilo/design-system tokens` twice; the profile restatements; the contrast lists.
+2. **Recipes and components.** The row recipe (R3-A.3) and the five lists that read it (R3-B.1 to R3-B.5), with Table's cell rim as solid stop colours on the middle cells and the 1 px ground carry (R3-B.1, read the seams at 4x in dark); the scoped fill rule (R3-B.7); `StatTile`, `Panel`, `RowList` and `Row`, `Backdrop`; the Card variants `panel`, `emphasis`, `inverse`; `titleRest` on PageHeader and SectionHeader; TopNavigation's ground inside `Backdrop`; the swatch edge (G5); the toolbar clamp (G3) and the mini map lift (G4). Six catalog entries and their `coverage.md` rows (stat-tile, nested-panel, row-tile, emphasis-card, inverse-card, tinted-backdrop), each with its Thai and English stories, every state of R3-A, and the Recipes and modes matrix.
+3. **Views and stories.** The nine views of R3-F, composed from the components (no recipe class in a view); the story changes G1 and G2; the emphasis test of R3-E with its failing sample; the edge test without exceptions 13, 17 and 18; the plays: a row tile's computed ground, gap and no bottom border (spec row 23), the stat tile's numeral size and weight and Thai letter-spacing 0 (row 27), the two-tone title's two colours (row 24), the panel's ground alpha per mode.
+
+Screens to check in visual QA, light and dark, Thai and English, at 360 and the widest container, under neutral, Professional and Friendly:
+
+- The six pattern stories against `P-*` (the numerals on one line beside a long Thai label; the current row; the inverse card in dark; the broken-rule sample is a test fixture, not a story).
+- Table (Selectable, Compact, Long content at 360, Loading, Empty, Error, English): no seam at a column edge at 4x, the select-all box on the card, the selected tile's one line, the hairline on hover.
+- EvidenceList open, TaskBar Mixed and Running, ShortcutSheet open, BlockLibrary Default (hover an absent tile).
+- The business list and the workspace on `Backdrop`, with TopNavigation, and with reduced transparency; the 360 pages scrolled (the glows stay with the viewport).
+- PageHeader and SectionHeader Default and Long title with `titleRest`.
+- The nine views in the viewer, opened from the business board, against `V-*`: the same words in the same order as before.
+- NodeToolbar Visible at 360, the board with the shelf and the mini map shown at 1280 and 360, the colour palette's swatches.
+
+## Open for the owner
+
+Nothing. Every choice in this part has one look that holds the rules better than the other, so each is decided here and passes at G2 under the owner's delegation (comment 10979). Q10 has a recommendation in force (R3-C.3: labels of read values quiet, no third tone), shown on two real screens; it changes no token, so it is easy to undo if the owner reads it otherwise.
+
+## Proof files
+
+All in `/private/tmp/claude-501/-Users-tawatchaipetkaew-My-Work-NOXIOUS-ORIVILO/1a700de3-9f5f-41df-9e15-cdbbfd48f205/scratchpad/orv-325-r3-design/shots/` (scratch, outside the repo), from the static build at 1ceb5e8.
+
+- The owner's sheets: `ORV-322-r3-proof-light.png`, `ORV-322-r3-proof-dark.png` (built by `sheet.py`).
+- R3-A: `P-{neutral,professional,friendly}-{light,dark}-th-w1280.png`, `P-neutral-{light,dark}-th-w360.png`, `P-neutral-light-en-{w1280,w360}.png`, `P-neutral-light-th-w1280-rt.png` (reduced transparency), drawn by `patterns.html`.
+- R3-B: `T-{table,table360}-neutral-{light,dark}-th-{before,after}.png`, `T-table-neutral-{light,dark}-th-hover-after.png`, `T-table-{professional,friendly}-{light,dark}-th-after.png`, `T-compact-*`, `T-english-*`, `T-empty-*`, `T-loading-*`; `L-{evid,task,sheet,shelf}-neutral-{light,dark}-th-{before,after}.png`, `L-evid360-*`, `L-task360-*`, `L-task-{professional,friendly}-*`, `L-shelf-neutral-light-th-hover-after.png`, `L-evid-neutral-light-en-after.png`; the seam reads `measures-t3.json`.
+- R3-C: `H-{ph,phlong,sh}-neutral-{light,dark}-{th,en}-{w1280,w360}-{before,after}.png`, `H-ph-neutral-light-th-w1280-third.png`.
+- R3-D: `S-{list,work,nav}-neutral-{light,dark}-th-{w1280,w360}-{before,after}.png`, `S-*-{professional,friendly}-light-th-w1280-after.png`, `S-*-neutral-light-th-w1280-rt.png`, `S-list-neutral-light-th-w1280-{hover,focus}-after.png`, `S-work-neutral-light-en-w1280-after.png`; `PX-panel-{light,dark,light064,light-pro}.png` with the reads in `measures-s.json` (keys `m-*`), drawn by `panel.html`.
+- R3-F: `V-{color,ident,arch,name,core,type,logo,biz}-neutral-{light,dark}-th-{w1280,w360}-{before,after}.png`, `V-{ident,name}-{professional,friendly}-{light,dark}-th-w1280-after.png`, `V-{color,ident}-neutral-light-en-w1280-after.png`.
+- R3-G: `F-swatch-{palette,shelf}-neutral-{light,dark}-th-{before,after}.png`, `F-toolbar-neutral-{light,dark}-th-w360-{before,after}.png`, `F-minimap-neutral-{light,dark}-th-{w1280,w360}-{before,after}.png`.
+- Contact sheets `G-*.png`; injected CSS in `css/` (`r3-tokens`, `r3-patterns`, `r3-table`, `r3-lists`, `r3-views`, `r3-screens`, `r3-twotone`, `r3-swatch`) and DOM edits in `js/`; the shooter `shoot.mjs`, the pixel reader `px.html`, the contrast helper `cr.py`.
