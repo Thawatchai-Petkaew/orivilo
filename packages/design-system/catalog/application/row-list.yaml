@@ -21,6 +21,7 @@ rules:
   - "Hover is the hairline in place of the rim, never a tint"
   - "One current row per list in every fixture; its words say it is running, the ground alone never does"
   - "An interactive row (a link or a button) holds no other control"
+  - "An action on a current row is a ghost Button; its word, line and halo take the current row's ink, and a secondary Button does not sit on a current row"
   - "A warning sits in a Badge of its kind in the end slot, never as feedback ink on the tile"
   - "Loading is Skeleton rows of the list's own tile shape; empty and error are the caller's EmptyState or Alert, never an empty tile"
 a11y:

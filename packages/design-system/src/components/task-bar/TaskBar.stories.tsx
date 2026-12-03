@@ -24,7 +24,10 @@ import {
   expectRowTile,
   glassShare,
   inVitest,
+  lastShadowColor,
   lengthToken,
+  numberToken,
+  parseCssColor,
   resolvedColor,
   rimOf,
 } from "../../testing/visual-asserts";
@@ -778,5 +781,112 @@ export const OnBoardReducedMotion: Story = {
     } finally {
       window.matchMedia = original;
     }
+  },
+};
+
+/** A running job with a node on the board, then a queued one: the one current row has the action. */
+const runningOnBoardJobs: readonly TaskJob[] = [
+  { ...fixtureJobs.running, id: "job-running-on-board", nodeId: "logo" },
+  fixtureJobs.queued,
+];
+const runningOnBoardJobsEn: readonly TaskJob[] = [
+  { ...(fixtureTaskJobsEn[1] as TaskJob), id: "job-running-on-board", nodeId: "logo" },
+  { ...(fixtureTaskJobsEn[2] as TaskJob) },
+];
+
+/** The running row's Go to node, named in either language. */
+const runningJump = (root: HTMLElement, name: RegExp) =>
+  within(rowOf(root, "job-running-on-board")).getByRole("button", { name });
+
+/**
+ * R3-B.4a: an action on the current row is the ghost Button on the ink plane. At rest its word and
+ * icon take the current ink; under keyboard focus its line takes the same ink and its halo is that
+ * ink at the halo share, a line with a halo and never a fill. The tokens are read in the row, never
+ * typed, and no exact rendered ratio is asserted (the unit test of `recipes.test.ts` holds those).
+ */
+async function expectRunningActionAtRestAndFocus(canvasElement: HTMLElement, name: RegExp) {
+  await boardFitted(canvasElement);
+  const row = rowOf(canvasElement, "job-running-on-board");
+  await expect(row.dataset["state"]).toBe("running");
+  const jump = runningJump(canvasElement, name);
+  const ink = resolvedColor(row, "--cmp-row-fg-current");
+  await expect(getComputedStyle(jump).color, "the action's word is the current ink").toBe(ink);
+  await expect(getComputedStyle(jump).backgroundColor, "a ghost: no fill at rest").toBe(
+    "rgba(0, 0, 0, 0)",
+  );
+  jump.focus();
+  await expect(jump.matches(":focus-visible")).toBe(true);
+  await Promise.all(jump.getAnimations().map((a) => a.finished));
+  const style = getComputedStyle(jump);
+  for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
+    await expect(style[`border${side}Color`], `focus line, ${side}`).toBe(ink);
+  }
+  const halo = parseCssColor(lastShadowColor(style.boxShadow));
+  const [r, g, b] = parseCssColor(ink);
+  await expect([halo[0], halo[1], halo[2]].map(Math.round)).toEqual([r, g, b].map(Math.round));
+  await expect(halo[3]).toBeCloseTo(numberToken(row, "--ds-focus-halo-opacity"), 2);
+  await expect(style.boxShadow).toMatch(/ 0px 0px 0px 3px$/);
+}
+
+/**
+ * R3-B.4a, Thai: the running job's Go to node on a board. Mock jobs. The hover fill is
+ * `RunningOnBoardHover`'s, since the pseudo-states parameter holds a story's hover for all of it.
+ */
+export const RunningOnBoard: Story = {
+  args: { jobs: runningOnBoardJobs },
+  render: (args) => (
+    <Stateful initial={BOARD} height={560} label="กระดานแบรนด์ (ข้อมูลตัวอย่าง)" minimap={false}>
+      <TaskBar {...args} />
+    </Stateful>
+  ),
+  play: ({ canvasElement }) => expectRunningActionAtRestAndFocus(canvasElement, /^ไปที่โหนดของ/),
+};
+
+/** R3-B.4a, English: the same running action with the English catalog. Mock jobs. */
+export const RunningOnBoardInEnglish: Story = {
+  args: { jobs: runningOnBoardJobsEn },
+  decorators: [(Story) => <LocaleProvider locale="en">{Story()}</LocaleProvider>],
+  render: (args) => (
+    <Stateful initial={BOARD} height={560} label="Brand board (sample data)" minimap={false}>
+      <TaskBar {...args} />
+    </Stateful>
+  ),
+  play: ({ canvasElement }) => expectRunningActionAtRestAndFocus(canvasElement, /^Go to node of/),
+};
+
+/**
+ * R3-B.4a, hover: the action's fill is the tone of `--cmp-row-action-tone-current` at the hover
+ * share over the current ground, and its edge stays transparent so a set that restates
+ * `border.subtle` draws no line on the plane. The hover is held by the pseudo-states parameter.
+ */
+export const RunningOnBoardHover: Story = {
+  args: { jobs: runningOnBoardJobs },
+  parameters: {
+    pseudo: {
+      rootSelector: "body",
+      hover: ['.ds-taskbar__row[data-state="running"] .ds-button'],
+    },
+  },
+  render: (args) => (
+    <Stateful initial={BOARD} height={560} label="กระดานแบรนด์ (ข้อมูลตัวอย่าง)" minimap={false}>
+      <TaskBar {...args} />
+    </Stateful>
+  ),
+  play: async ({ canvasElement }) => {
+    await boardFitted(canvasElement);
+    const row = rowOf(canvasElement, "job-running-on-board");
+    const jump = runningJump(canvasElement, /^ไปที่โหนดของ/);
+    // Resolved outside the wait: a probe added inside `waitFor` makes it run again.
+    const tone = parseCssColor(resolvedColor(row, "--cmp-row-action-tone-current"));
+    const share = numberToken(jump, "--cmp-row-action-hover-current-opacity");
+    await waitFor(() => {
+      const fill = parseCssColor(getComputedStyle(jump).backgroundColor);
+      expect([fill[0], fill[1], fill[2]].map(Math.round)).toEqual(
+        [tone[0], tone[1], tone[2]].map(Math.round),
+      );
+      expect(fill[3]).toBeCloseTo(share, 2);
+      expect(getComputedStyle(jump).borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    });
+    await expect(getComputedStyle(jump).color).toBe(resolvedColor(row, "--cmp-row-fg-current"));
   },
 };
