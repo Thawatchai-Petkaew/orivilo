@@ -4,7 +4,15 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Badge } from "../badge/Badge";
 import { Button } from "../button/Button";
 import { fixtures } from "../fixtures";
-import { expectGround, expectRimAtRest } from "../../testing/visual-asserts";
+import {
+  expectGlass,
+  expectGround,
+  expectRimAtRest,
+  expectRowTile,
+  lengthToken,
+  resolvedColor,
+} from "../../testing/visual-asserts";
+import { Backdrop } from "../backdrop/Backdrop";
 import { Matrix, Narrow } from "../matrix";
 import { Table, type TableColumn, type TableProps, type TableSort } from "./Table";
 
@@ -93,6 +101,52 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const style = (el: Element) => getComputedStyle(el);
+const bodyRows = (scope: Element) =>
+  Array.from(scope.querySelectorAll<HTMLElement>(".ds-table__body .ds-table__row"));
+const cellsOf = (row: Element) => Array.from(row.querySelectorAll<HTMLElement>(".ds-table__td"));
+const near = (a: number, b: number, why: string) =>
+  expect(Math.abs(a - b), `${why}: ${a} against ${b}`).toBeLessThanOrEqual(0.5);
+
+/**
+ * Spec row 23, above 480 px: the cells draw each row as a tile. A middle cell takes the card's
+ * tile ground and the row's two rim stops as its top and bottom lines; a selected row takes the
+ * selected ground and the selection line all round; the next row sits one table row gap below.
+ */
+async function expectTableTiles(
+  scope: Element,
+  groundToken: `--${string}` = "--cmp-row-bg-on-card",
+) {
+  const rows = bodyRows(scope);
+  for (const [i, row] of rows.entries()) {
+    const cells = cellsOf(row);
+    const middle = cells[1] as HTMLElement;
+    const first = cells[0] as HTMLElement;
+    const last = cells[cells.length - 1] as HTMLElement;
+    if (row.hasAttribute("data-selected")) {
+      const line = resolvedColor(row, "--cmp-table-row-selected-fg");
+      expectGround(middle, "--cmp-table-row-selected");
+      await expect(style(middle).borderTopColor).toBe(line);
+      await expect(style(middle).borderBottomColor).toBe(line);
+      await expect(style(first).borderInlineStartWidth).toBe("1px");
+      await expect(style(first).borderInlineStartColor).toBe(line);
+      await expect(style(last).borderInlineEndColor).toBe(line);
+    } else {
+      expectGround(middle, groundToken);
+      await expect(style(middle).borderTopColor).toBe(resolvedColor(row, "--_rim-top"));
+      await expect(style(middle).borderBottomColor).toBe(resolvedColor(row, "--_rim-bottom"));
+    }
+    const next = rows[i + 1];
+    if (next) {
+      near(
+        next.getBoundingClientRect().top - row.getBoundingClientRect().bottom,
+        lengthToken(row, "--cmp-table-row-gap"),
+        "the gap between two rows",
+      );
+    }
+  }
+}
+
 /** Thai and Latin rows, a long name that wraps, a missing owner that says so, numbers end-aligned in mono (AC 2). */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
@@ -103,10 +157,20 @@ export const Default: Story = {
     await expect(long.getBoundingClientRect().right).toBeLessThanOrEqual(
       table.getBoundingClientRect().right,
     );
+    // Row 23: tiles with a gap and no divider; the long Thai cell stays inside its cell.
+    await expectTableTiles(canvasElement);
+    const cell = long.closest("td") as HTMLElement;
+    await expect(cell.scrollWidth).toBeLessThanOrEqual(cell.clientWidth + 0.5);
   },
 };
 
-export const Compact: Story = { args: { density: "compact" } };
+/** Compact keeps the table row gap (DESIGN.md §3.3, Density): only the row block shrinks. */
+export const Compact: Story = {
+  args: { density: "compact" },
+  play: async ({ canvasElement }) => {
+    await expectTableTiles(canvasElement);
+  },
+};
 
 /** Clicking a header sorts, the second click reverses, and the sort is announced (AC 3). */
 export const Sortable: Story = {
@@ -172,12 +236,43 @@ export const Selectable: Story = {
     await userEvent.click(one);
     await expect(all).toHaveAttribute("aria-checked", "mixed");
     await expect(one.closest("tr")).not.toHaveAttribute("data-selected");
+    await expectTableTiles(canvasElement);
   },
 };
 
 /** Selected rows: `surface.selected` ground and a `selection.fg` edge, distinct from focus. */
 export const RowSelected: Story = {
   args: { selectable: true, defaultSelectedKeys: new Set(["canvas", "latin"]) },
+  play: async ({ canvasElement }) => {
+    const rows = bodyRows(canvasElement);
+    await expect(rows.filter((row) => row.hasAttribute("data-selected"))).toHaveLength(2);
+    await expectTableTiles(canvasElement);
+  },
+};
+
+/** Hover on a selectable table: the hairline on the tile's outer edge, never a ground change. */
+export const Hovered: Story = {
+  parameters: {
+    pseudo: { rootSelector: "body", hover: [".ds-table__body .ds-table__row:nth-child(2)"] },
+  },
+  args: { selectable: true },
+  play: async ({ canvasElement }) => {
+    const row = bodyRows(canvasElement)[1] as HTMLElement;
+    const [first, middle, , , , last] = cellsOf(row) as [
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+    ];
+    const hairline = resolvedColor(row, "--cmp-row-border-hover");
+    await expect(style(middle).borderTopColor).toBe(hairline);
+    await expect(style(middle).borderBottomColor).toBe(hairline);
+    await expect(style(first).borderInlineStartColor).toBe(hairline);
+    await expect(style(last).borderInlineEndColor).toBe(hairline);
+    expectGround(middle, "--cmp-row-bg-on-card");
+  },
 };
 
 /** Loading: the rows the table already has stay readable above a status row; nothing sorts or selects meanwhile (AC 5). */
@@ -255,6 +350,25 @@ export const LongContentAt360: Story = {
     if (!cell) return;
     await expect(getComputedStyle(cell, "::before").content).toBe('"โปรเจกต์"');
     await expect(canvas.getByRole("columnheader", { name: "โปรเจกต์" })).toBeInTheDocument();
+    // Row 23, under 480 px: the row is the tile (the cells draw nothing), one row gap apart; the
+    // selected row takes the selected ground and the selection line.
+    const rows = bodyRows(canvasElement);
+    const gap = lengthToken(rows[0] as HTMLElement, "--cmp-row-gap");
+    for (const [i, row] of rows.entries()) {
+      if (row.hasAttribute("data-selected")) {
+        expectGround(row, "--cmp-table-row-selected");
+        await expect(style(row).borderTopColor).toBe(
+          resolvedColor(row, "--cmp-table-row-selected-fg"),
+        );
+      } else {
+        expectRowTile(row, "--cmp-row-bg-on-card");
+      }
+      const next = rows[i + 1];
+      if (next) {
+        near(next.getBoundingClientRect().top - row.getBoundingClientRect().bottom, gap, "gap");
+      }
+      await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth + 0.5);
+    }
   },
 };
 
@@ -274,7 +388,50 @@ export const RecipesAndModes: Story = {
       const frame = cell.querySelector<HTMLElement>(".ds-table__frame") as HTMLElement;
       expectRimAtRest(frame, "--cmp-table-border");
       expectGround(frame, "--cmp-table-bg");
+      // Row 23, every set and both modes: tiles on the card, the selected row on its own ground.
+      await expectTableTiles(cell);
     }
+  },
+};
+
+/** A page's own table on the backdrop is a top panel: glass and the panel rim, its rows white tiles. */
+function OnBackdropTable(props: TableProps<Project>) {
+  return (
+    <Backdrop className="p-4">
+      <ProjectTable {...props} surface="panel" />
+    </Backdrop>
+  );
+}
+
+async function expectOnBackdrop(canvasElement: HTMLElement) {
+  const frame = canvasElement.querySelector<HTMLElement>(".ds-table__frame") as HTMLElement;
+  await expect(frame).toHaveAttribute("data-surface", "panel");
+  expectGlass(frame, "--cmp-table-panel", "--cmp-table-panel-bg");
+  const rows = bodyRows(canvasElement);
+  for (const row of rows) {
+    if (!row.hasAttribute("data-selected")) {
+      expectGround(cellsOf(row)[1] as HTMLElement, "--cmp-row-bg-on-panel");
+    }
+  }
+  const box = canvasElement.querySelector(".ds-table__body .ds-checkbox__box") as HTMLElement;
+  expectGround(box, "--cmp-row-control-fill-on-panel");
+}
+
+export const OnBackdrop: Story = {
+  args: { selectable: true, defaultSelectedKeys: new Set(["long"]) },
+  render: (args) => <OnBackdropTable {...args} />,
+  play: ({ canvasElement }) => expectOnBackdrop(canvasElement),
+};
+
+export const OnBackdropInEnglish: Story = {
+  globals: { locale: "en" },
+  args: { selectable: true, defaultSelectedKeys: new Set(["long"]) },
+  render: (args) => <OnBackdropTable {...args} />,
+  play: async ({ canvasElement }) => {
+    await expectOnBackdrop(canvasElement);
+    await expect(
+      within(canvasElement).getByRole("checkbox", { name: "Select every row" }),
+    ).toBeInTheDocument();
   },
 };
 

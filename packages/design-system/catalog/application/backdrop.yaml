@@ -1,0 +1,26 @@
+name: Backdrop
+tier: application
+status: draft
+since: ORV-325
+import: "@orivilo/design-system"
+story: application-backdrop
+useWhen:
+  - "The ground of a Studio overview page"
+avoidWhen:
+  - "A working surface (the board, the inspector, a dialog, the node viewer)"
+  - "A customer preview"
+contract: BackdropProps
+variants: [default]
+sizes: [md]
+states: [default, reduced-transparency]
+recipes: [neutral, professional, friendly]
+examples:
+  - src/examples/business-list.tsx
+  - src/examples/workspace.tsx
+rules:
+  - "Studio only: its three colours are Studio-scoped, so inside a profile boundary it is the flat canvas"
+  - 'Every card placed directly on it is `Card variant="panel"`; a page''s own Table on it takes `surface="panel"`'
+  - "Glass in light, opaque in dark and under reduced transparency; the glows are fixed to the viewport"
+  - "Never holds a backdrop (it throws); it holds no text of its own"
+a11y:
+  - "A plain div: the page keeps its own landmarks"

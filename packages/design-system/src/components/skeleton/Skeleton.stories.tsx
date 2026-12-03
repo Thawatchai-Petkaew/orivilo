@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
+import { expectGround, groundOf } from "../../testing/visual-asserts";
 import { Card } from "../card/Card";
 import { Matrix } from "../matrix";
+import { Panel } from "../panel/Panel";
+import { Row, RowList } from "../row-list/RowList";
 import { Skeleton, SkeletonGroup } from "./Skeleton";
 
 const meta = {
@@ -135,6 +138,43 @@ export const At360: Story = {
     for (const shape of Array.from(canvasElement.querySelectorAll(".ds-skeleton"))) {
       await expect(shape.getBoundingClientRect().right).toBeLessThanOrEqual(frameBox.right + 0.5);
     }
+  },
+};
+
+/**
+ * Row 23 (R3-B.6): on the card's sunken tile the shapes take the card value, on a nested panel's
+ * white tile the sunken value, so a placeholder never vanishes into the tile it stands for.
+ */
+export const OnTile: Story = {
+  render: () => (
+    <div className="flex w-80 max-w-full flex-col gap-4">
+      <Card as="article">
+        <SkeletonGroup>
+          <RowList as="div">
+            <Row title={<Skeleton shape="block" className="h-6 w-full" />} />
+          </RowList>
+        </SkeletonGroup>
+      </Card>
+      <Panel>
+        <SkeletonGroup>
+          <RowList as="div">
+            <Row title={<Skeleton shape="block" className="h-6 w-full" />} />
+          </RowList>
+        </SkeletonGroup>
+      </Panel>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const [onCard, onPanel] = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>(".ds-skeleton"),
+    ) as [HTMLElement, HTMLElement];
+    expectGround(onCard, "--cmp-row-control-fill-on-card");
+    expectGround(onPanel, "--cmp-row-control-fill");
+    const [cardTile, panelTile] = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>(".ds-row"),
+    ) as [HTMLElement, HTMLElement];
+    await expect(groundOf(onCard)).not.toEqual(groundOf(cardTile));
+    await expect(groundOf(onPanel)).not.toEqual(groundOf(panelTile));
   },
 };
 

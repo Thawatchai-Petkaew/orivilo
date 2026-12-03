@@ -18,10 +18,15 @@ import { Matrix, Narrow as NarrowFrame } from "../matrix";
 import {
   expectFrameCutsNoInk,
   expectGlass,
+  expectGround,
   expectLabelInkWhole,
   expectRimAtRest,
+  expectRowTile,
   glassShare,
   inVitest,
+  lengthToken,
+  resolvedColor,
+  rimOf,
 } from "../../testing/visual-asserts";
 import { withMedia } from "../../testing/window";
 import { TaskBar, type TaskJob } from "./TaskBar";
@@ -60,6 +65,31 @@ const viewportTransform = (root: HTMLElement) =>
   getComputedStyle(root.querySelector(".react-flow__viewport") as HTMLElement).transform;
 const rowOf = (root: HTMLElement, id: string) =>
   root.querySelector<HTMLElement>(`[data-job-id="${id}"]`) as HTMLElement;
+
+/**
+ * Row 23 (R3-B.4): each job row is a tile on the bar's card ground, a compact gap apart and no
+ * divider; the running row is the current row, the ink plane with no rim and its own ink.
+ */
+async function expectJobTiles(scope: HTMLElement) {
+  const rows = Array.from(scope.querySelectorAll<HTMLElement>(".ds-taskbar__row"));
+  await expect(rows.length).toBeGreaterThan(1);
+  const gap = lengthToken(rows[0] as HTMLElement, "--cmp-row-gap-compact");
+  for (const [i, row] of rows.entries()) {
+    if (row.dataset["state"] === "running") {
+      expectGround(row, "--cmp-row-bg-current");
+      await expect(getComputedStyle(row).color).toBe(resolvedColor(row, "--cmp-row-fg-current"));
+      await expect(rimOf(row), "the current row draws no rim").toBeNull();
+    } else {
+      expectRowTile(row, "--cmp-row-bg-on-card");
+    }
+    const next = rows[i + 1];
+    if (next) {
+      await expect(
+        Math.abs(next.getBoundingClientRect().top - row.getBoundingClientRect().bottom - gap),
+      ).toBeLessThanOrEqual(0.5);
+    }
+  }
+}
 
 /** The panel the toggle controls. */
 const panelOf = (root: HTMLElement) =>
@@ -532,6 +562,7 @@ export const Mixed: Story = {
       canvas.getByText(m.taskBar.queued, { selector: ".ds-taskbar__word" }),
     ).toBeVisible();
     await expect(canvas.getAllByRole("progressbar")).toHaveLength(2);
+    await expectJobTiles(canvasElement);
   },
 };
 
@@ -593,6 +624,7 @@ export const RecipesAndModes: Story = {
       const share = expectGlass(bar(cell), "--cmp-taskbar", "--cmp-taskbar-bg");
       await expect(share, cell.ariaLabel as string).toBe(glassShare(cell, true));
       expectRimAtRest(bar(cell), "--cmp-taskbar-border");
+      await expectJobTiles(cell);
     }
     await withMedia("prefers-reduced-transparency", "reduce", async () => {
       for (const cell of cells) {

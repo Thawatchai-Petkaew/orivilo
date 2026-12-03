@@ -1,0 +1,29 @@
+name: Emphasis card
+tier: application
+status: draft
+since: ORV-325
+import: "@orivilo/design-system"
+story: application-card
+useWhen:
+  - "A view's one decided statement, name or lead number"
+avoidWhen:
+  - "Anything a person acts on"
+  - "A second plane in the view"
+contract: CardProps
+variants: [emphasis]
+sizes: [md]
+states: [default]
+recipes: [neutral, professional, friendly]
+examples:
+  - src/examples/name-view.tsx
+  - src/examples/core-idea-view.tsx
+  - src/examples/business-node-view.tsx
+rules:
+  - "At most one per view (uil-emphasis-1); the Storybook project checks every render"
+  - "Text only, in the plane's ink: no control, link, badge or coloured text"
+  - "No missing state: a view with no value shows no plane"
+  - "Inside a profile boundary it is the profile's signature with its ink"
+  - "No rim and no line round it: a plane has no lit edge"
+a11y:
+  - "Not interactive: no tab stop, no link, no button"
+  - "A heading inside that takes focus by script draws its outline in the plane's ink"

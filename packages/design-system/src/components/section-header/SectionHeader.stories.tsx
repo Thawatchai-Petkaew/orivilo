@@ -12,7 +12,7 @@ import {
   resolvedColor,
 } from "../../testing/visual-asserts";
 import { Button } from "../button/Button";
-import { pageHeaderFixtures, sectionHeaderFixtures } from "../fixtures";
+import { pageHeaderFixtures, sectionHeaderFixtures, titleRestFixtures } from "../fixtures";
 import { Matrix } from "../matrix";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../tabs/Tabs";
 import { SectionHeader, type SectionHeaderProps } from "./SectionHeader";
@@ -529,6 +529,80 @@ export const HeadingLevelEn: Story = {
 };
 
 /** Row 21: three profiles in both modes, the title and the description in their own inks. */
+
+/** Row 24: the lead in the primary ink, the rest in the secondary ink, one size and one weight. */
+async function expectTwoTone(heading: HTMLElement, rest: HTMLElement, thai = false) {
+  const lead = getComputedStyle(heading);
+  const quiet = getComputedStyle(rest);
+  await expect(lead.color).toBe(resolvedColor(heading, "--ds-text-primary"));
+  await expect(quiet.color).toBe(resolvedColor(rest, "--ds-text-secondary"));
+  await expect(quiet.fontSize).toBe(lead.fontSize);
+  await expect(quiet.fontWeight).toBe(lead.fontWeight);
+  await expect(quiet.fontFamily).toBe(lead.fontFamily);
+  if (thai) await expect(["normal", "0px"]).toContain(quiet.letterSpacing);
+}
+
+type TitleFx = { lead: string; rest: string; restThai: string; longLead: string };
+
+async function expectTitleRest(canvasElement: HTMLElement, copy: Copy, fx: TitleFx) {
+  const name = `${fx.lead} ${fx.rest}`;
+  // The header form (title over text, 8 px) holds with the two parts.
+  await expectOpening(canvasElement, { ...copy, title: name } as Copy);
+  const heading = within(canvasElement).getByRole("heading", { level: 2, name });
+  await expectTwoTone(
+    heading,
+    heading.querySelector(".ds-section-header__title-rest") as HTMLElement,
+  );
+}
+
+export const TitleRest: Story = {
+  render: () => (
+    <SectionHeader
+      title={titleRestFixtures.th.lead}
+      titleRest={titleRestFixtures.th.rest}
+      description={th.description}
+    />
+  ),
+  play: ({ canvasElement }) => expectTitleRest(canvasElement, th, titleRestFixtures.th),
+};
+
+export const TitleRestInEnglish: Story = {
+  decorators: inEnglish,
+  render: () => (
+    <SectionHeader
+      title={titleRestFixtures.en.lead}
+      titleRest={titleRestFixtures.en.rest}
+      description={en.description}
+    />
+  ),
+  play: ({ canvasElement }) => expectTitleRest(canvasElement, en, titleRestFixtures.en),
+};
+
+/** 360 px, a long Thai lead without spaces and a Thai rest: one run of text that wraps, never clipped. */
+export const TitleRestLongAt360: Story = {
+  render: () => (
+    <div className="w-[360px] max-w-full">
+      <SectionHeader
+        title={titleRestFixtures.th.longLead}
+        titleRest={titleRestFixtures.th.restThai}
+        description={th.description}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const fx = titleRestFixtures.th;
+    const name = `${fx.longLead} ${fx.restThai}`;
+    const heading = within(canvasElement).getByRole("heading", { level: 2, name });
+    const rest = heading.querySelector(".ds-section-header__title-rest") as HTMLElement;
+    await expectTwoTone(heading, rest, true);
+    const root = rootsOf(canvasElement)[0] as HTMLElement;
+    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth + 0.5);
+    await expect(rest.getBoundingClientRect().right).toBeLessThanOrEqual(
+      heading.getBoundingClientRect().right + 0.5,
+    );
+  },
+};
+
 export const RecipesAndModes: Story = {
   render: () => (
     <Matrix>

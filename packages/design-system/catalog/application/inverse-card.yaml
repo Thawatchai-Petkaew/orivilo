@@ -1,0 +1,23 @@
+name: Inverse card
+tier: application
+status: draft
+since: ORV-325
+import: "@orivilo/design-system"
+story: application-card
+useWhen:
+  - "One message a person must not miss that is not a state"
+avoidWhen:
+  - "A state (use Alert)"
+  - "A second inverse card in the view"
+contract: CardProps
+variants: [inverse]
+sizes: [md]
+states: [default]
+recipes: [neutral, professional, friendly]
+examples: []
+rules:
+  - "At most one per view (uil-emphasis-1)"
+  - "At most one action, a secondary Button that takes the toast's fill of the card's own ink"
+  - "Its secondary sentence takes the inverse secondary ink"
+a11y:
+  - "Its action's focus line is the card's ink with the 3 px halo"
