@@ -18,6 +18,7 @@ import {
   expectNoGlyphClip,
   expectSameHeight,
   inVitest,
+  resolvedColor,
 } from "../testing/visual-asserts";
 import { foundationProject } from "./business-fixtures";
 import { en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
@@ -196,6 +197,48 @@ const legendLine = (m: Messages, axis: PersonalityAxis) =>
     low: m.business.axis[axis].low,
     high: m.business.axis[axis].high,
   });
+/** The level sentence of a personality tile: its `dd` less the numeral, which is hidden from a reader. */
+const levelOf = (dd: HTMLElement) =>
+  textOf(dd.querySelector<HTMLElement>(":scope > span:not([aria-hidden])") as HTMLElement);
+/**
+ * The left edge of a field's content: its box, its border and its start padding. A field is a
+ * recess with padding since round 3, so its lines start there and not at the state line's edge.
+ */
+const contentEdge = (field: HTMLElement) => {
+  const style = getComputedStyle(field);
+  return (
+    field.getBoundingClientRect().left +
+    parseFloat(style.borderInlineStartWidth) +
+    parseFloat(style.paddingInlineStart)
+  );
+};
+/**
+ * Q10 (design R3-C.3): the label of a read value is quiet, `text.secondary` at weight 400. Read on
+ * every field heading of the view that is not an emphasis card's (a card's heading takes the plane's ink).
+ */
+async function expectQuietLabels(v: HTMLElement) {
+  const headings = [...v.querySelectorAll<HTMLElement>("[data-field] > h3")].filter(
+    (h) => h.closest(".ds-card") === null,
+  );
+  await expect(headings.length).toBeGreaterThan(0);
+  for (const h3 of headings) {
+    await expect(getComputedStyle(h3).color, textOf(h3)).toBe(
+      resolvedColor(h3, "--ds-text-secondary"),
+    );
+    await expect(getComputedStyle(h3).fontWeight, textOf(h3)).toBe("400");
+  }
+}
+/** A field starts at the state line's edge (one column at 360), and its lines at its content edge. */
+async function expectFieldEdges(v: HTMLElement, left: number) {
+  for (const field of fieldsOf(v)) {
+    await expect(Math.abs(field.getBoundingClientRect().left - left)).toBeLessThanOrEqual(0.5);
+    const edge = contentEdge(field);
+    for (const block of field.querySelectorAll<HTMLElement>(":scope > h3, :scope > p")) {
+      await expect(Math.abs(block.getBoundingClientRect().left - edge)).toBeLessThanOrEqual(0.5);
+    }
+  }
+}
+
 const textareasOf = (v: HTMLElement) => [...v.querySelectorAll<HTMLTextAreaElement>("textarea")];
 
 /** The failure line under the controls: the live region that follows the row of buttons. */
@@ -541,8 +584,12 @@ async function givenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) 
   const terms = [...personality.querySelectorAll<HTMLElement>("dt")];
   const details = [...personality.querySelectorAll<HTMLElement>("dd")];
   await expect(terms.map(textOf)).toEqual(PERSONALITY_AXES.map((a) => legendLine(m, a)));
-  await expect(details.map(textOf)).toEqual(
+  await expect(details.map(levelOf)).toEqual(
     PERSONALITY_AXES.map((a) => pointLine(m, FIXTURE_POINTS[a])),
+  );
+  // Each level is a stat tile: the numeral leads and is hidden from a reader, the sentence is read.
+  await expect(details.map((dd) => dd.querySelector("[aria-hidden]")?.textContent)).toEqual(
+    PERSONALITY_AXES.map((a) => String(FIXTURE_POINTS[a])),
   );
   await expect(buttonsOf(v)).toHaveLength(0);
   // No drawn scale: the points are words, never a bar, a dot row or a slider.
@@ -619,10 +666,16 @@ function SwitchHost({ from, initial }: { from: Lang; initial: BusinessView }) {
   );
 }
 
-/** Every text block of the view draws with normal letter spacing, read from the rendered elements. */
+/**
+ * Every text block of the view draws with normal letter spacing, read from the rendered elements.
+ * A personality tile's numeral is a digit hidden from a reader, not Thai text, and takes the
+ * numeral's own tracking; its sentence beside it is read like every other line.
+ */
 async function expectNoLetterSpacing(v: HTMLElement) {
-  const blocks = [v, ...v.querySelectorAll<HTMLElement>("*")].filter((el) =>
-    [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim()),
+  const blocks = [v, ...v.querySelectorAll<HTMLElement>("*")].filter(
+    (el) =>
+      el.closest("[aria-hidden]") === null &&
+      [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim()),
   );
   await expect(blocks.length).toBeGreaterThan(8);
   for (const block of blocks) {
@@ -657,7 +710,7 @@ async function expectGivenIn(
     await expect(textOf(terms[i] as HTMLElement)).toContain(m.business.axis[axis].low);
     await expect(textOf(terms[i] as HTMLElement)).toContain(m.business.axis[axis].high);
   }
-  await expect([...personality.querySelectorAll<HTMLElement>("dd")].map(textOf)).toEqual(
+  await expect([...personality.querySelectorAll<HTMLElement>("dd")].map(levelOf)).toEqual(
     PERSONALITY_AXES.map((a) => pointLine(m, FIXTURE_POINTS[a])),
   );
   await expect(buttonsOf(v)).toHaveLength(0);
@@ -750,9 +803,16 @@ async function untrustedCoreIdeaPlay(canvasElement: HTMLElement, m: Messages) {
 /** The nodes with text the person typed: the answers of Brand personality, the working name and the core idea. */
 const untrustedHosts = (locale: Lang) => (
   <>
-    <Host locale={locale} initial={untrusted(locale)} />
-    <Host locale={locale} initial={untrusted(locale)} node="name" />
-    <Host locale={locale} initial={untrusted(locale)} node="core-idea" />
+    {/* Each node is a view of its own: a cell counts as one view for `uil-emphasis-1`. */}
+    <div data-matrix-cell="">
+      <Host locale={locale} initial={untrusted(locale)} />
+    </div>
+    <div data-matrix-cell="">
+      <Host locale={locale} initial={untrusted(locale)} node="name" />
+    </div>
+    <div data-matrix-cell="">
+      <Host locale={locale} initial={untrusted(locale)} node="core-idea" />
+    </div>
   </>
 );
 
@@ -866,6 +926,11 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     // check below and read here for the AI labels and the claims, so setting a block apart never
     // hides an AI claim; the brand expression story `ExpressionNoAi` reads their numbers.
     const clone = project.cloneNode(true) as HTMLElement;
+    // A personality tile's numeral is the figure its sentence says ("level 4 of 5"), hidden from a
+    // reader; the sentence stays and is cut below, so the numeral is not a second number stated.
+    for (const numeral of clone.querySelectorAll('[data-field="personality"] dd > [aria-hidden]')) {
+      numeral.remove();
+    }
     // The open change editor labels its rows "Brand 1" and so on: a number the catalog gives each
     // row, not a figure the view states, so the labels are set apart from the digit check.
     for (const line of clone.querySelectorAll(
@@ -936,7 +1001,10 @@ const noAiHosts = (locale: Lang) => (
     {noAiProjects(locale).map((view, i) => (
       <div key={i} data-project={i}>
         {view.foundation.map((node) => (
-          <FoundationNodeView key={node.id} node={node} heading />
+          // Each node is a view of its own: a cell counts as one view for `uil-emphasis-1`.
+          <div key={node.id} data-matrix-cell="">
+            <FoundationNodeView node={node} heading />
+          </div>
         ))}
       </div>
     ))}
@@ -984,10 +1052,20 @@ async function narrowPlay(canvasElement: HTMLElement) {
   const v = viewOf(canvasElement);
   await expectFitsAt360(canvasElement);
   const left = stateLineOf(v).getBoundingClientRect().left;
-  for (const block of v.querySelectorAll<HTMLElement>(
-    "[data-head] > p, [data-field] > h3, [data-field] > p, [data-field] dt, [data-field] dd",
-  )) {
+  for (const block of v.querySelectorAll<HTMLElement>("[data-head] > p")) {
     await expect(Math.abs(block.getBoundingClientRect().left - left)).toBeLessThanOrEqual(0.5);
+  }
+  // Every field starts at the state line's edge and its lines at its content edge, one column at 360.
+  await expectFieldEdges(v, left);
+  await expectQuietLabels(v);
+  // The personality tiles sit two up inside their field, the fifth alone, none past its content.
+  const personality = v.querySelector<HTMLElement>('[data-field="personality"]');
+  for (const tile of personality?.querySelectorAll<HTMLElement>("dl > div") ?? []) {
+    const box = tile.getBoundingClientRect();
+    await expect(box.left).toBeGreaterThanOrEqual(contentEdge(personality as HTMLElement) - 0.5);
+    await expect(box.right).toBeLessThanOrEqual(
+      (personality as HTMLElement).getBoundingClientRect().right + 0.5,
+    );
   }
   for (const bdi of v.querySelectorAll("bdi")) {
     await expect(textOf(bdi).length).toBe(LONG_PERSONALITY_ANSWER.length);
@@ -1531,7 +1609,11 @@ async function nameGivenPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(buttonsOf(v)).toHaveLength(0);
   await expect(v.querySelector("[data-editor]")).toBeNull();
   const [name, label] = [...field.querySelectorAll<HTMLElement>("p")] as [HTMLElement, HTMLElement];
-  if (inVitest) await expectInkClearsAbove(label, name, 2);
+  // The name sits on the emphasis plane, a gradient with no one ground pixel for the pixel read of
+  // `expectInkClearsAbove`, so the line under it is read as a box: it starts at or under the name's bottom.
+  await expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    name.getBoundingClientRect().bottom - 0.5,
+  );
   await focusedIs(within(field).getByRole("heading", { name: m.business.field.workingName }));
 }
 
@@ -1767,11 +1849,11 @@ async function pairNarrowPlay(canvasElement: HTMLElement, m: Messages) {
   await expectFitsAt360(canvasElement);
   expectNoGlyphClip(canvasElement);
   const left = stateLineOf(arch).getBoundingClientRect().left;
-  for (const block of arch.querySelectorAll<HTMLElement>(
-    "[data-head] > p, [data-field] > h3, [data-field] > p",
-  )) {
+  for (const block of arch.querySelectorAll<HTMLElement>("[data-head] > p")) {
     await expect(Math.abs(block.getBoundingClientRect().left - left)).toBeLessThanOrEqual(0.5);
   }
+  await expectFieldEdges(arch, left);
+  await expectQuietLabels(arch);
 }
 
 export const FoundationNarrow: Story = {

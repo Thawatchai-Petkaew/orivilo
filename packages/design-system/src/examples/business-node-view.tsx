@@ -216,6 +216,7 @@ function PositioningSection({
 }) {
   const m = useMessages();
   const ids = useId();
+  const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [pressed, setPressed] = useState<Pressed | null>(null);
   const [shown, setShown] = useState<"required" | "too-long" | null>(null);
@@ -250,8 +251,7 @@ function PositioningSection({
 
   useEffect(() => {
     if (focus === null) return;
-    // The section's controls sit in the fields grid, beside its statement.
-    const section = heading.current?.closest<HTMLElement>("[data-fields]");
+    const section = root.current;
     if (focus.target === "heading") {
       heading.current?.focus();
     } else if (focus.target === "field") {
@@ -424,24 +424,17 @@ function PositioningSection({
     </>
   );
 
+  // The section stays one field of the grid (`data-field`), holding the statement's plane or panel,
+  // the drafted options and the controls; an emphasis card holds text only, so the controls sit beside it.
   return (
-    <>
-      {agreed ? (
-        <Card variant="emphasis" className={FIELD_WIDE} data-field="positioning.statement">
-          {statementLines}
-        </Card>
-      ) : (
-        <Panel className={FIELD_WIDE} data-field="positioning.statement">
-          {statementLines}
-        </Panel>
-      )}
+    <div
+      ref={root}
+      className={`${FIELD_WIDE} flex min-w-0 flex-col gap-3`}
+      data-field="positioning.statement"
+    >
+      {agreed ? <Card variant="emphasis">{statementLines}</Card> : <Panel>{statementLines}</Panel>}
       {options === null ? null : (
-        <Panel
-          role="group"
-          aria-labelledby={`${ids}-intro`}
-          className={FIELD_WIDE}
-          data-drafted-options=""
-        >
+        <Panel role="group" aria-labelledby={`${ids}-intro`} data-drafted-options="">
           <p id={`${ids}-intro`} className={FIELD_NOTE}>
             {m.strategy.draftedOptions}
           </p>
@@ -537,7 +530,7 @@ function PositioningSection({
         </Panel>
       )}
       {controls === undefined || passed ? null : (
-        <div className={`${FIELD_WIDE} flex min-w-0 flex-col`}>
+        <div className="flex min-w-0 flex-col">
           {editing !== null ? null : editor === null ? (
             offers("draft") ? (
               <div className="flex flex-col gap-2">
@@ -597,7 +590,7 @@ function PositioningSection({
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
 

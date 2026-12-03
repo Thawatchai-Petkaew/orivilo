@@ -2,6 +2,7 @@
 
 import { Button, Card, CardTitle, EmptyState, PageHeader } from "../components/index";
 import { KnowledgeIcon } from "../components/icons";
+import { useInBackdrop } from "../components/backdrop/BackdropContext";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
@@ -11,6 +12,10 @@ import { FIELD_NOTE, formatSavedAt } from "./business-text";
  * The project list screen (ORV-281 design section 3): the workspace's projects by name, newest
  * first, each a link to its board, and the link to the intake. It knows no route: every link comes
  * in as a prop. A project name is the person's text, inside `bdi`, wrapped and never clamped.
+ *
+ * On a `Backdrop` (the Studio's overview ground, ORV-322 round 3, design R3-D.1) each project is a
+ * top panel; on the plain page it is the card it always was, so the page that renders this screen
+ * needs no change and holds no backdrop.
  */
 export interface BusinessListProject {
   id: string;
@@ -37,6 +42,7 @@ export function BusinessListScreen({
 }: BusinessListScreenProps) {
   const m = useMessages();
   const locale = useLocale();
+  const onBackdrop = useInBackdrop();
   const newLink = (
     <Button asChild variant="primary">
       <a href={newHref}>{m.business.list.new}</a>
@@ -62,7 +68,12 @@ export function BusinessListScreen({
           <ul className="grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2">
             {projects.map((project) => (
               <li key={project.id} className="flex min-w-0">
-                <Card interactive href={project.href} className="min-w-0 flex-1">
+                <Card
+                  interactive
+                  href={project.href}
+                  variant={onBackdrop ? "panel" : "default"}
+                  className="min-w-0 flex-1"
+                >
                   <CardTitle>
                     <bdi>{project.name}</bdi>
                   </CardTitle>

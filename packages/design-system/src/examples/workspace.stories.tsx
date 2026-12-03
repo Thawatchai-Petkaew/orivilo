@@ -2,14 +2,22 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ProfileId } from "../boundary/DesignProfileBoundary";
 import { fixtures } from "../components/fixtures";
+import { Backdrop } from "../components/index";
 import { Narrow, Under } from "../components/matrix";
-import { expectInkClearsAbove, inVitest } from "../testing/visual-asserts";
+import { expectGlass, expectInkClearsAbove, inVitest } from "../testing/visual-asserts";
 import { PROJECTS, WorkspaceScreen } from "./workspace";
 
 const meta = {
   title: "Examples/Application: Workspace (reference)",
   component: WorkspaceScreen,
   args: { latency: 150 },
+  // The screen sits on the Studio's overview ground (ORV-322 round 3, design R3-D.1): its header
+  // and its table frame are top panels there. The app's own page keeps the plain card.
+  render: (args) => (
+    <Backdrop>
+      <WorkspaceScreen {...args} />
+    </Backdrop>
+  ),
   parameters: {
     docs: {
       description: {
@@ -76,6 +84,18 @@ export const Default: Story = {
     );
     await expect(canvas.getByText("ข้อมูลตัวอย่าง")).toBeVisible();
     await expect(canvas.getByText(`${PROJECTS.length} โปรเจกต์, สมาชิก 4 คน`)).toBeVisible();
+    // On the backdrop the header sits on a top panel and the table frame is one: glass at the
+    // panel's share, the panel's rim; the title's quiet second part reads on the panel.
+    const header = canvasElement.querySelector(".ds-page-header") as HTMLElement;
+    const panel = header.closest(".ds-card") as HTMLElement;
+    await expect(panel).toHaveAttribute("data-variant", "panel");
+    expectGlass(panel, "--cmp-card-panel", "--cmp-card-panel-bg");
+    const frame = canvasElement.querySelector(".ds-table__frame") as HTMLElement;
+    await expect(frame).toHaveAttribute("data-surface", "panel");
+    expectGlass(frame, "--cmp-table-panel", "--cmp-table-panel-bg");
+    await expect(
+      within(header).getByRole("heading", { level: 1, name: "ทีมออกแบบ Brand Canvas" }),
+    ).toBeVisible();
   },
 };
 
@@ -167,7 +187,9 @@ export const LoadError: Story = {
 export const LongContentAt360: Story = {
   render: (args) => (
     <Narrow>
-      <WorkspaceScreen {...args} />
+      <Backdrop>
+        <WorkspaceScreen {...args} />
+      </Backdrop>
     </Narrow>
   ),
   play: async ({ canvasElement }) => {
@@ -198,7 +220,9 @@ function underProfile(profile: ProfileId): NonNullable<Story["play"]> {
 export const Professional: Story = {
   render: (args) => (
     <Under profile="professional" mode="light">
-      <WorkspaceScreen {...args} />
+      <Backdrop>
+        <WorkspaceScreen {...args} />
+      </Backdrop>
     </Under>
   ),
   play: underProfile("professional"),
@@ -207,7 +231,9 @@ export const Professional: Story = {
 export const FriendlyDark: Story = {
   render: (args) => (
     <Under profile="friendly" mode="dark">
-      <WorkspaceScreen {...args} />
+      <Backdrop>
+        <WorkspaceScreen {...args} />
+      </Backdrop>
     </Under>
   ),
   play: underProfile("friendly"),
@@ -216,7 +242,9 @@ export const FriendlyDark: Story = {
 export const Dark: Story = {
   render: (args) => (
     <Under profile="neutral" mode="dark">
-      <WorkspaceScreen {...args} />
+      <Backdrop>
+        <WorkspaceScreen {...args} />
+      </Backdrop>
     </Under>
   ),
 };

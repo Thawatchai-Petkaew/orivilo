@@ -14,11 +14,10 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Under } from "../components/matrix";
 import {
   expectFocusBorderForm,
-  expectInkClearsAbove,
   expectNoGlyphClip,
   expectPortPillsClear,
   expectSameHeight,
-  inVitest,
+  resolvedColor,
 } from "../testing/visual-asserts";
 import { formatNumber } from "../i18n/format";
 import { LocaleProvider } from "../i18n/LocaleProvider";
@@ -219,13 +218,33 @@ async function expectViewer(
   }
   // Nothing from a person became a link, an image or markup.
   await expect(dialog.querySelectorAll("a, img, script, b")).toHaveLength(0);
-  // Fields 24 px apart.
+  // Fields sit in one grid, 12 px between them each way, and no two fields' boxes overlap.
   const fields = [...dialog.querySelectorAll<HTMLElement>("[data-field]")];
-  for (let i = 1; i < fields.length; i++) {
-    const gap =
-      (fields[i] as HTMLElement).getBoundingClientRect().top -
-      (fields[i - 1] as HTMLElement).getBoundingClientRect().bottom;
-    await expect(Math.abs(gap - 24)).toBeLessThanOrEqual(0.5);
+  for (const grid of new Set(fields.map((field) => field.parentElement as HTMLElement))) {
+    await expect(grid.matches("[data-fields]")).toBe(true);
+    await expect(getComputedStyle(grid).rowGap).toBe("12px");
+    await expect(getComputedStyle(grid).columnGap).toBe("12px");
+  }
+  // Q10 (design R3-C.3): the label of a read value is quiet, `text.secondary` at weight 400.
+  for (const h3 of dialog.querySelectorAll<HTMLElement>("[data-field] > h3")) {
+    await expect(getComputedStyle(h3).color, textOf(h3)).toBe(
+      resolvedColor(h3, "--ds-text-secondary"),
+    );
+    await expect(getComputedStyle(h3).fontWeight, textOf(h3)).toBe("400");
+  }
+  for (const [i, field] of fields.entries()) {
+    const a = field.getBoundingClientRect();
+    for (const other of fields.slice(i + 1)) {
+      const b = other.getBoundingClientRect();
+      const apart =
+        a.bottom <= b.top + 0.5 ||
+        b.bottom <= a.top + 0.5 ||
+        a.right <= b.left + 0.5 ||
+        b.right <= a.left + 0.5;
+      await expect(apart, `${field.dataset["field"]} and ${other.dataset["field"]} overlap`).toBe(
+        true,
+      );
+    }
   }
 }
 
@@ -1242,6 +1261,17 @@ const inkLeft = (el: Element) => {
   return range.getBoundingClientRect().left;
 };
 const near = (a: number, b: number, tolerance = 1) => Math.abs(a - b) <= tolerance;
+/** The left edge of a field's content: its box, its border and its start padding (a Panel's recess). */
+const contentEdge = (field: HTMLElement) => {
+  const style = getComputedStyle(field);
+  return (
+    field.getBoundingClientRect().left +
+    parseFloat(style.borderInlineStartWidth) +
+    parseFloat(style.paddingInlineStart)
+  );
+};
+/** The space between the lines of a field, which is a Panel: its row gap (`--cmp-panel-gap`). */
+const panelGap = (field: HTMLElement) => parseFloat(getComputedStyle(field).rowGap);
 
 /**
  * Row D7: in every field with readings, each of the field's own lines (the person's words, their
@@ -1267,7 +1297,7 @@ async function expectNoteBeforeReadings(
     const last = lines.at(-1);
     if (last !== undefined) {
       await expect(
-        near(list.getBoundingClientRect().top - last.getBoundingClientRect().bottom, 12),
+        near(list.getBoundingClientRect().top - last.getBoundingClientRect().bottom, panelGap(el)),
       ).toBe(true);
     }
     const hasNote = lines.some((p) => node.notes.some((note) => textOf(p) === noteLine(m, note)));
@@ -1291,7 +1321,10 @@ async function expectNoteBeforeReadings(
     );
     if (words !== undefined) {
       await expect(
-        near(line.getBoundingClientRect().top - words.getBoundingClientRect().bottom, 4),
+        near(
+          line.getBoundingClientRect().top - words.getBoundingClientRect().bottom,
+          panelGap(field),
+        ),
       ).toBe(true);
     }
     // The note's ink starts where the field's label does.
@@ -1383,7 +1416,7 @@ async function expectReadings(
         await expect(near(gap, 16)).toBe(true);
       }
     }
-    // Row D7: the field's notes before its readings, the list 12 under the line above it.
+    // Row D7: the field's notes before its readings, the list a panel gap under the line above it.
     await expectNoteBeforeReadings(dialog, m, view, id);
   }
   // The confidence note is the last thing of the first column, after the last field.
@@ -1848,21 +1881,26 @@ async function statesPlay(canvasElement: HTMLElement, m: Messages, kind: StateKi
   await expect(
     within(section).getByRole("heading", { level: 3, name: m.business.field.statement }),
   ).toBeVisible();
-  // P1 and P2: one start edge for the state, the value field, the section heading and the statement,
-  // and the section 24 under the value field.
-  const edge = inkLeft(stateLineOf(dialog));
-  const parts = [
-    fieldOf(dialog, "positioning.value").querySelector("h3"),
-    section.querySelector("h3"),
-    statementOf(section),
-  ].flatMap((el) => (el === null ? [] : [el]));
-  for (const el of parts) await expect(Math.abs(inkLeft(el) - edge)).toBeLessThanOrEqual(0.5);
+  // P1 and P2: one start edge for the state, the value field and the section, the lines of each at
+  // the content edge of the panel or plane that holds them, and the section 12 (the grid's gap)
+  // under the value field.
+  const edge = stateLineOf(dialog).getBoundingClientRect().left;
+  const value = fieldOf(dialog, "positioning.value");
+  for (const box of [value, section]) {
+    await expect(Math.abs(box.getBoundingClientRect().left - edge)).toBeLessThanOrEqual(0.5);
+  }
+  for (const [host, el] of [
+    [value, value.querySelector("h3")],
+    [section.firstElementChild as HTMLElement, section.querySelector("h3")],
+    [section.firstElementChild as HTMLElement, statementOf(section)],
+  ] as const) {
+    if (el === null) continue;
+    await expect(Math.abs(el.getBoundingClientRect().left - contentEdge(host))).toBeLessThanOrEqual(
+      0.5,
+    );
+  }
   await expect(
-    Math.abs(
-      section.getBoundingClientRect().top -
-        fieldOf(dialog, "positioning.value").getBoundingClientRect().bottom -
-        24,
-    ),
+    Math.abs(section.getBoundingClientRect().top - value.getBoundingClientRect().bottom - 12),
   ).toBeLessThanOrEqual(0.5);
   // Every button of the row is 40 tall (`md`).
   const buttons = sectionButtons(section);
@@ -1971,7 +2009,11 @@ async function writtenPlay(canvasElement: HTMLElement, m: Messages) {
   expectNoGlyphClip(within(dialog).getByRole("region", { name: nodeTitle(m, "positioning") }));
   // The heading's focus line reaches into the statement's box, so the ink is read with focus off.
   (document.activeElement as HTMLElement).blur();
-  if (inVitest) await expectInkClearsAbove(by, statementOf(section) as HTMLElement, 4);
+  // The statement sits on the emphasis plane, a gradient with no one ground pixel for the pixel read
+  // of `expectInkClearsAbove`, so the line under it is read as a box: it starts under the statement.
+  await expect(by.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    (statementOf(section) as HTMLElement).getBoundingClientRect().bottom - 0.5,
+  );
   await closeViewer(canvasElement, "positioning");
   // The card follows: agreed, with the gate passed in place of the gate line.
   const card = nodeEl(canvasElement, "positioning").querySelector(".ds-node") as HTMLElement;
@@ -2198,7 +2240,9 @@ export const PositioningUntrustedTextEnglish: Story = {
 // ----- row 10: at 360 px, a 300-character Thai statement, light and dark -----
 
 async function narrowStatementPlay(canvasElement: HTMLElement, m: Messages) {
-  await atWindow(360, 760, async () => {
+  // 1200 high: the 300 character statement on its plane is taller than the viewer of a 760 window,
+  // and the glyph clip check reads text inside the scroll viewport.
+  await atWindow(360, 1200, async () => {
     const dialog = await positioningOf(canvasElement, m);
     const section = sectionOf(dialog);
     const region = within(dialog).getByRole("region", { name: nodeTitle(m, "positioning") });
@@ -2408,12 +2452,12 @@ async function expectOptions(dialog: HTMLElement, section: HTMLElement, m: Messa
   // The intro says a model drafted these, once, and the well is named by it.
   await expect(within(dialog).getAllByText(m.strategy.draftedOptions)).toHaveLength(1);
   await expect(well).toHaveAccessibleName(m.strategy.draftedOptions);
-  // P8: the well starts where the section heading starts and is as wide as the column.
+  // P8: the well starts where the statement's panel or plane starts and is as wide as the column.
   const column = section.getBoundingClientRect();
   const wellBox = well.getBoundingClientRect();
   await expect(
     Math.abs(
-      wellBox.left - (section.querySelector("h3") as HTMLElement).getBoundingClientRect().left,
+      wellBox.left - (section.firstElementChild as HTMLElement).getBoundingClientRect().left,
     ),
   ).toBeLessThanOrEqual(0.5);
   await expect(Math.abs(wellBox.width - column.width)).toBeLessThanOrEqual(0.5);
@@ -2776,12 +2820,17 @@ async function needsValuePlay(canvasElement: HTMLElement, m: Messages) {
   // No engine action is offered, so Write my own is the one lit button (design 5, S3).
   await expect(choiceButton(section, "writeOwn")).toHaveAttribute("data-variant", "primary");
   await expect(choiceButton(section, "skip")).not.toBeNull();
-  // P5: the line 4 under the heading, the controls 12 under the line.
+  // P5: the line a panel gap under the heading inside the statement's panel, the controls 12 under it.
+  const panel = section.firstElementChild as HTMLElement;
   const heading = (section.querySelector("h3") as HTMLElement).getBoundingClientRect();
   const box = line.getBoundingClientRect();
-  await expect(Math.abs(box.top - heading.bottom - 4)).toBeLessThanOrEqual(0.5);
+  await expect(Math.abs(box.top - heading.bottom - panelGap(panel))).toBeLessThanOrEqual(0.5);
   await expect(
-    Math.abs(choiceButton(section, "writeOwn").getBoundingClientRect().top - box.bottom - 12),
+    Math.abs(
+      choiceButton(section, "writeOwn").getBoundingClientRect().top -
+        panel.getBoundingClientRect().bottom -
+        12,
+    ),
   ).toBeLessThanOrEqual(0.5);
   await expect(
     Math.abs(inkLeft(line) - inkLeft(section.querySelector("h3") as HTMLElement)),

@@ -5,6 +5,7 @@ import {
   Badge,
   type BadgeVariant,
   Button,
+  Card,
   Checkbox,
   Dialog,
   DialogClose,
@@ -20,6 +21,7 @@ import {
   type TableColumn,
   Textarea,
 } from "../components/index";
+import { useInBackdrop } from "../components/backdrop/BackdropContext";
 import { fixtures } from "../components/fixtures";
 
 /**
@@ -27,6 +29,11 @@ import { fixtures } from "../components/fixtures";
  * the public components only. The app renders it at /workspace through the package's `examples`
  * entry; Storybook proves it with long data, at 360 px, with a load error and under both profiles.
  * Fixture data: the screen says so, counts come from its rows, and nothing is saved.
+ *
+ * On a `Backdrop` (the Studio's overview ground, ORV-322 round 3, design R3-D.1) the page header
+ * sits on a top panel, because its quiet second title part and its description would read under
+ * the text floor on the backdrop's violet glow, and the table frame is a top panel too. On the
+ * plain page the screen is what it was, so the page that renders it needs no change.
  */
 export type ProjectModule = "discover" | "brand" | "design-system" | "product";
 export type ProjectStatus = "draft" | "review" | "approved";
@@ -333,6 +340,7 @@ export function WorkspaceScreen({
   const [error, setError] = useState<string | undefined>(loadError);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [announcement, setAnnouncement] = useState("");
+  const onBackdrop = useInBackdrop();
 
   const archive = () => {
     setProjects((rows) => rows.filter((row) => !selected.has(row.id)));
@@ -340,29 +348,34 @@ export function WorkspaceScreen({
     setSelected(new Set());
   };
 
+  const header = (
+    <PageHeader
+      level={headingLevel}
+      title="ทีมออกแบบ"
+      titleRest="Brand Canvas"
+      description={`${projects.length} โปรเจกต์, สมาชิก ${members} คน`}
+      meta={
+        <>
+          <Badge size="sm">ข้อมูลตัวอย่าง</Badge>
+          สิ่งที่สร้างหรือเก็บถาวรในหน้านี้ยังไม่ได้บันทึกจริง
+        </>
+      }
+      actions={
+        <CreateProjectDialog
+          existing={projects}
+          latency={latency}
+          onCreate={(project) => {
+            setProjects((rows) => [project, ...rows]);
+            setAnnouncement(`สร้างโปรเจกต์ ${project.name} แล้ว`);
+          }}
+        />
+      }
+    />
+  );
+
   return (
     <div className="@container mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
-      <PageHeader
-        level={headingLevel}
-        title="ทีมออกแบบ Brand Canvas"
-        description={`${projects.length} โปรเจกต์, สมาชิก ${members} คน`}
-        meta={
-          <>
-            <Badge size="sm">ข้อมูลตัวอย่าง</Badge>
-            สิ่งที่สร้างหรือเก็บถาวรในหน้านี้ยังไม่ได้บันทึกจริง
-          </>
-        }
-        actions={
-          <CreateProjectDialog
-            existing={projects}
-            latency={latency}
-            onCreate={(project) => {
-              setProjects((rows) => [project, ...rows]);
-              setAnnouncement(`สร้างโปรเจกต์ ${project.name} แล้ว`);
-            }}
-          />
-        }
-      />
+      {onBackdrop ? <Card variant="panel">{header}</Card> : header}
 
       <SectionHeader
         level={SECTION_LEVEL[headingLevel]}
@@ -371,7 +384,7 @@ export function WorkspaceScreen({
           <div className="flex min-h-9 flex-wrap items-center gap-3" aria-live="polite">
             {selected.size > 0 ? (
               <>
-                <span className="text-body-sm text-text-secondary">
+                <span className={onBackdrop ? "text-body-sm" : "text-body-sm text-text-secondary"}>
                   เลือกอยู่ {selected.size} โปรเจกต์
                 </span>
                 <ArchiveDialog count={selected.size} latency={latency} onArchive={archive} />
@@ -384,6 +397,7 @@ export function WorkspaceScreen({
       <Table
         caption="โปรเจกต์ในเวิร์กสเปซ"
         captionHidden
+        surface={onBackdrop ? "panel" : "card"}
         columns={columns}
         rows={projects}
         rowKey={(row) => row.id}

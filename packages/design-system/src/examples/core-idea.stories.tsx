@@ -5,12 +5,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Under } from "../components/matrix";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
-import {
-  expectInkClearsAbove,
-  expectNoGlyphClip,
-  expectSameHeight,
-  inVitest,
-} from "../testing/visual-asserts";
+import { expectNoGlyphClip, expectSameHeight, resolvedColor } from "../testing/visual-asserts";
 import { BusinessBoardScreen } from "./business-board";
 import { foundationProject } from "./business-fixtures";
 import { atWindow, en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
@@ -388,7 +383,11 @@ async function writtenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
     HTMLElement,
     HTMLElement,
   ];
-  if (inVitest) await expectInkClearsAbove(label, written, 2);
+  // The statement sits on the emphasis plane, a gradient with no one ground pixel for the pixel read
+  // of `expectInkClearsAbove`, so the line under it is read as a box: it starts under the statement.
+  await expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    written.getBoundingClientRect().bottom - 0.5,
+  );
   await closeViewer(canvasElement);
   await expectCard(
     canvasElement,
@@ -727,12 +726,32 @@ async function expectNarrowView(root: HTMLElement, m: Messages) {
   for (const el of dialog.querySelectorAll<HTMLElement>("[data-field], bdi")) {
     await expect(el.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5);
   }
-  // Every block starts at the state line's edge.
+  // Every head line and field starts at the state line's edge, one column at 360, and a field's own
+  // lines at its content edge: its box, its border and its start padding.
   const left = stateLineOf(v).getBoundingClientRect().left;
-  for (const block of v.querySelectorAll<HTMLElement>(
-    "[data-head] > p, [data-field] > h3, [data-field] > p",
-  )) {
+  for (const block of v.querySelectorAll<HTMLElement>("[data-head] > p")) {
     await expect(Math.abs(block.getBoundingClientRect().left - left)).toBeLessThanOrEqual(0.5);
+  }
+  for (const field of v.querySelectorAll<HTMLElement>("[data-field]")) {
+    await expect(Math.abs(field.getBoundingClientRect().left - left)).toBeLessThanOrEqual(0.5);
+    const style = getComputedStyle(field);
+    const edge =
+      field.getBoundingClientRect().left +
+      parseFloat(style.borderInlineStartWidth) +
+      parseFloat(style.paddingInlineStart);
+    for (const block of field.querySelectorAll<HTMLElement>(":scope > h3, :scope > p")) {
+      await expect(Math.abs(block.getBoundingClientRect().left - edge)).toBeLessThanOrEqual(0.5);
+    }
+  }
+  // Q10 (design R3-C.3): the label of a read value is quiet, `text.secondary` at weight 400; the
+  // emphasis card's heading takes the plane's ink and is not read here.
+  const quiet = [...v.querySelectorAll<HTMLElement>("[data-field] > h3")].filter(
+    (h) => h.closest(".ds-card") === null,
+  );
+  await expect(quiet.length).toBeGreaterThan(0);
+  for (const h3 of quiet) {
+    await expect(getComputedStyle(h3).color).toBe(resolvedColor(h3, "--ds-text-secondary"));
+    await expect(getComputedStyle(h3).fontWeight).toBe("400");
   }
   expectNoGlyphClip(region);
   await closeViewer(root);
@@ -760,7 +779,9 @@ async function narrowPlay(canvasElement: HTMLElement, from: Lang) {
   await userEvent.tab();
   await waitFor(() => expect(nodeEl(canvasElement, "core-idea")).toHaveFocus());
   await expect(nodeEl(canvasElement, "core-idea").matches(":focus-visible")).toBe(true);
-  await atWindow(360, 760, async () => {
+  // 1200 high: the 300 character statement on its plane and the field above it are taller than the
+  // viewer of a 760 window, and the glyph clip check reads text inside the scroll viewport.
+  await atWindow(360, 1200, async () => {
     await expectNarrowView(canvasElement, first);
   });
   await userEvent.click(canvasElement.querySelector("[data-switch-locale]") as HTMLElement);
@@ -775,7 +796,9 @@ async function narrowPlay(canvasElement: HTMLElement, from: Lang) {
     second.business.state.agreed,
     second.business.coreIdea.gatePassed,
   );
-  await atWindow(360, 760, async () => {
+  // 1200 high: the 300 character statement on its plane and the field above it are taller than the
+  // viewer of a 760 window, and the glyph clip check reads text inside the scroll viewport.
+  await atWindow(360, 1200, async () => {
     await expectNarrowView(canvasElement, second);
   });
   await expect(enter).toHaveBeenCalledTimes(0);
