@@ -624,6 +624,8 @@ Settled by the token design, and changed in place below: the emphasis plane is S
 
 Added after the build (task `ORV-325-r3-design-gap`, designer, 2026-12-03, at bfcab67): R3-B.4a, how an action on the current row looks (with its row in R3-A.3's states table and its tokens in the ds-architect's list), and four pointer lines brought in line with the token design: the swatch edge has no pair (R3-G row G5 and the contrast lists), the panel share under orivilo, and the six catalog entry names.
 
+Added after the build (task `ORV-325-r3-design-narrow`, designer, 2026-12-03, at 81be4d4): R3-F.3, the fields at 360. Below a 480 window the viewer fills the window, so the colour view's Panels give their lines 282 and their Alerts 204 at 360 and the three narrow plays' phrase floor holds; the `px-0!` on the two Collapsibles in Panels moves to the recipe, scoped to a Collapsible that is a Panel's child. The Panel, Alert, Row and grid do not change.
+
 ## Rows
 
 <!-- prettier-ignore -->
@@ -955,6 +957,65 @@ The views are reading surfaces in the viewer dialog (a raised ground) or on the 
 
 **At the narrowest width.** The viewer at 360: one column, the emphasis card wraps the statement to four lines (`V-core-neutral-light-th-w360-after.png`), the personality tiles go two up with the fifth alone (`V-ident-neutral-dark-th-w360-after.png`), the line-up rows keep name and hex on one line (`V-color-neutral-light-th-w360-after.png`).
 
+### R3-F.3 The fields at 360: below 480 the viewer fills the window
+
+Task `ORV-325-r3-design-narrow`, designer, 2026-12-03, at 81be4d4. Source: the owner's Thai line rule (a line is broken by hand at phrase boundaries, a phrase part never wraps inside itself; A20 and B7 of ORV-314 and ORV-321, the play's floor `expectPhraseLines`, unchanged), and R3-A.0 and R3-A.2 (the ladder, the Panel's 16 px inset, the 12 px grid), which stay as they are.
+
+**What broke.** At 360 the viewer gives the view a 282 px column: the window less the gutter (16), the panel's border (1) and padding (16) at the start, and the same plus the scroll room (12) at the end. Round 3 put each field in a Panel with 16 px of inset on each side, so a line in a Panel has 250 px, an Alert's text in a Panel 172 (250 less the Alert's border 2, padding 32, icon 32 and gap 12) and a check name in a row tile 216 (250 less the row's 34). Three plays fail the floor: the caution narrow, light and dark, and the both-crowded narrow.
+
+**Decision.** Below a 480 px window the viewer fills the window: no gutter, no radius, no rim and no shadow, since the window's edge is now its edge. Its 1 px border stays, transparent, so the border form of focus keeps its place; its padding stays 16, its gap 8, the scroll room 12. The column at 360 becomes 314, so a Panel's line is 282 (the column the view had before round 3), an Alert's text in a Panel 204 (B7's narrowest text column) and a check name in a row 248. Nothing in the Panel, the Alert, the Row or the grid changes: the ladder, the media radius of the Panel, the tile radius and the 12 px grid read at 360 as at 1280. 480 is the width where the Dialog's footer already switches (`.ds-dialog__footer`), and the shadcn and Untitled UI pattern for a reading surface on a phone is a full sheet, not a card with 16 px of board showing round it. A media query, not a container query: the viewer is sized by the window.
+
+Why not a smaller step inside the Panel (measured at 360, the line part needs 257.3 and the Alert part 181.9, and CI's Linux Chromium lays text about 5 percent wider than this Mac, so a part needs about 270.2 and 191.0 there):
+
+<!-- prettier-ignore -->
+| Option | Panel line | Alert text | Verdict |
+| --- | --- | --- | --- |
+| Today (Panel inset 16 in the 282 column) | 250 (minus 7.3) | 172 (minus 9.9) | fails on this Mac |
+| Panel inset 12 below a container width | 258 (plus 0.7, 0.3 percent) | 180 (minus 1.9) | fails |
+| Panel inset 8 | 266 (plus 8.7, 3.4 percent) | 188 (plus 6.1, 3.4 percent) | under the CI margin, and an 8 px inset under a 16 px corner reads cramped |
+| The Alert's icon above its text below 16rem | 250 (unchanged) | 216 (plus 34.1) | fixes one case of two |
+| The Panel's ground hanging into the viewer's padding | 282 | 204 | the Panel leaves the state line's edge, and its ground comes within 0 to 8 px of the viewer's border |
+| Viewer gutter 8 and padding 12 | 274 (plus 16.7, 6.5 percent) | 196 (plus 14.1, 7.8 percent) | passes thinly, and keeps an 8 px sliver of board as noise |
+| **The viewer fills the window below 480 (chosen)** | **282 (plus 24.7, 9.6 percent)** | **204 (plus 22.1, 12.1 percent)** | one rule, no part of the view changes |
+
+**Measured before and after at 360** (the static build at 81be4d4, the proposed CSS injected; the probe takes every `Phrases` part, lays it with `white-space: nowrap`, and compares it with the content width of its block; "slack" is line less part):
+
+<!-- prettier-ignore -->
+| Case | Part (Thai) | Part width | Line before | Slack before | Line after | Slack after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Caution, source line (`.ds-alert__description`) | ความมั่นใจ 0.7 มาจากสองแหล่ง | 181.9 | 172 | minus 9.9, wraps | 204 | 22.1 (12.1 percent) |
+| Caution, political title | เป็นสัญลักษณ์ของกลุ่มการเมือง | 178.6 | 172 | minus 6.6, wraps | 204 | 25.4 (14.2 percent) |
+| Caution, title | บางคนอาจมองแบรนด์ของคุณ | 171.7 | 172 | 0.3 (0.2 percent) | 204 | 32.3 (18.8 percent) |
+| Both crowded, `[data-both-crowded-next]` | และแสดงให้เห็นว่ากลุ่มสีนั้นซ้ำกับคู่แข่งหรือไม่ | 257.3 | 250 | minus 7.3, wraps | 282 | 24.7 (9.6 percent), the tightest part the floor reads |
+| E8 check name (the part `px-0!` was added for) | ขอบและรูปทรงต่างจากพื้นตั้งแต่ | 182.3 | 216 (182 without `px-0!`) | 33.7 (minus 0.3 without) | 248 (214 without) | 65.7 (31.7 without) |
+| E3 check name | ทุกการตัดสินและทุกสีระบุกฎและเหตุผล | 224.0 | 216 | minus 8.0, wraps | 248 | 24.0 (10.7 percent) |
+| E5 check name | สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน | 216.9 | 216 | minus 0.9, wraps | 248 | 31.1 (14.4 percent) |
+| E1 check name | กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ | 265.3 | 216 | minus 49.3, wraps | 248 | minus 17.3, wraps |
+
+All 23 narrow stories of the colour view (Thai and English, 360, 390 and 414) were probed: after the rule every part fits its line with at least 9.6 percent to spare except E1. English parts keep at least 50.3 percent ("confidence 0.7, from", 135.7 in 204). E1 is a run of 47 Thai characters with no space, wider than a row's line at any width under about 520; it is outside the floor's list (A20 point 4: E1 to E5 keep their parts; the plays read E7 and E8 only), it wrapped before round 3 too (A10's checks frame gave 246), and after the rule the browser breaks it at "คู่แข่งที่ / คุณระบุ" where it broke at "คู่แข่ง / ที่คุณระบุ". Its fix is a hand break in the catalog, which this task does not make (the words stay); it is listed for the owner. Above the floor's list, the E3 and E5 names stop wrapping inside a part.
+
+**The other eight views at 360**, the same probe (none of them renders `Phrases`, so it reads every space-separated run of their catalog text against its block): identity frame, architecture and name, core idea, positioning (the last four in the real viewer at a 360 by 1200 window) have no run within 5 percent of its line before or after. Logo type and typography hold Thai runs longer than any phone line, broken by the browser at word boundaries and outside the floor (A20's S3 follow-up): before, `ชื่อที่ยาวเป็นเหตุผลให้มีสัญลักษณ์ไว้ใช้แทนชื่อ` 258 in a 250 Panel line (the colour case's twin), after 282 (24.0, 9.3 percent); still longer than their line after the rule: the typography labels `เวอร์ชันนี้มีชุดตัวอักษรเพียงชุดเดียวต่อบทบาทและอักษร` 316 in 314, its decision foot 309.3 in 314 (1.5 percent) and `ชุดตัวอักษรเหล่านี้ไม่ได้เลือกตามบุคลิกของแบรนด์คุณ` 300.2 in 314 (4.6 percent), two face notes of 362.9 and 397.4 in a 248 row, and the logo type ask of 409.5 in 282. No run gets less room than before anywhere.
+
+**At 361 to 479 and on desktop.** From 361 to 479 the viewer fills the window too; its column is the window less 46 (344 at 390, 368 at 414, 433 at 479), so B7's caution at 390 and 414 gets 234 and 258 of Alert text (was 202 and 226) and its lines move up a line or two; the field grid stays one column (two up needs 556). From 480 up nothing moves: the gutter, the 24 radius, the rim and the shadow are today's.
+
+**The Collapsible inside a Panel (`px-0!` in the view).** The look is right: with no inline padding of its own, the content's row tiles sit on the trigger's box edge and their text on the trigger's label edge (16 plus 1 on both), the way every other line of a Panel sits on the Panel's content edge (`CV-narrow-checks-*`); with the recipe's 17 px the tiles would sit inside the trigger's box and their text 34 px in. It is not a per-view fact, so it moves to the recipe, scoped to a Collapsible that is a Panel's child: inside a Panel the Panel already insets the content. Not to every Collapsible holding tiles: EvidenceList's tiles would then move at every width, which this round does not design. After the viewer rule the override is no longer needed to fit (E8's part keeps 31.7 without it), so the rule is kept for the look alone.
+
+**What the builder changes** (one task; the three failing plays then pass with their floor unchanged):
+
+<!-- prettier-ignore -->
+| # | File | Change |
+| --- | --- | --- |
+| N1 | `src/recipes/recipes.css`, after the `.ds-dialog[data-size="viewer"]` rules | `@media (max-width: 479.98px) { .ds-dialog[data-size="viewer"] { inline-size: 100%; block-size: 100%; border-radius: 0; border-color: transparent; --_rim-start-opacity: 0; --_rim-end-opacity: 0; } .ds-dialog[data-size="viewer"]:not(:focus-visible) { box-shadow: none; } }`. The border width, padding, gap, the `[data-stage]` radius (it reads `--cmp-dialog-radius`, so it stays 8) and the board's `pe-3` scroll room do not change. On focus the panel keeps `--_focus-shadow-border` and its ring-coloured border, now on the window's edge |
+| N2 | `src/recipes/recipes.css`, after `.ds-collapsible__content` | `.ds-panel > .ds-collapsible > .ds-collapsible__content { padding-inline: 0; }` with a comment naming R3-F.3 |
+| N3 | `src/examples/color-view.tsx` lines 886 and 984 | drop `px-0!` from the two `CollapsibleContent` class lists (keep `pb-2`, `@container pb-3`) |
+| N4 | `expression.stories.tsx` line 217, `foundation.stories.tsx` lines 146 and 1789 | the story hosts draw the new viewer column: `ps-[33px] pe-[45px]` becomes `ps-[17px] pe-[29px]` at every phone frame; the comments that say 282 px and 33 px (expression lines 133, 2129, 2468, 2746 with B7's widths 204, 234, 258 of Alert text, 3566; foundation 69 and 1050; core-idea 723) say 314 and 17 |
+| N5 | `src/components/dialog/Dialog.stories.tsx`, `checkViewer` | under a 480 window the panel is at 0, 0 with the window's width and height and `border-top-left-radius` `0px`; at 480 and up the 16 px gutter and the radius as today (one play at a 480 window proves the edge) |
+| N6 | `catalog/application/dialog.yaml` and DESIGN.md change log (v1.80's round) | the viewer rule's "(328 wide at 360)" becomes "the window less space.gutter on each side from 480; below 480 it fills the window with no radius, rim or shadow, its 1 px border transparent for the border form of focus (360 wide at 360)" |
+
+Plays that prove it: "Colour with a Thai culture caution, narrow" and its dark, and "Colour when both candidates are crowded, narrow" pass `expectPhraseLines` unchanged; `expectOneStartEdge` holds (every edge moves by the same 16); the board's "Viewer at 360" reads the dialog box 0, 0, 360 by 760 (measured: before 16, 16, 328 by 728, radius 24px; after 0, 0, 360 by 760, radius 0px; the colour view's `[data-fields]` 282 before and 314 after); a computed-style read on `.ds-panel[data-checks] .ds-collapsible__content` gives `padding-inline-start` `0px` with no `px-0!` in the class list.
+
+Proof (opened and read, each the name it says): `CV-narrow-{caution,crowded,checks}-{before,after}-{light,dark}.png`, `CV-narrow-viewer-{color,name}-{before,after}-light.png` and the contact sheet `CV-narrow-contact.png`, listed under Proof files. In them: the caution's source line goes from eight lines with "ORIVILO" and "(K-0040)" alone and "มาจาก / สองแหล่ง" split to B7's five lines, and "เป็นสัญลักษณ์ของกลุ่มการเมือง" is whole; the crowded line ends "...ซ้ำกับคู่แข่งหรือไม่" on one line where it ended "คู่แข่ง / หรือไม่"; the checks' E3, E5, E7 and E8 names lose a line each; the real viewer fills the window, and the board no longer shows round it.
+
 ## R3-G: the round 2 follow-ups
 
 <!-- prettier-ignore -->
@@ -1058,4 +1119,5 @@ All in `/private/tmp/claude-501/-Users-tawatchaipetkaew-My-Work-NOXIOUS-ORIVILO/
 - R3-F: `V-{color,ident,arch,name,core,type,logo,biz}-neutral-{light,dark}-th-{w1280,w360}-{before,after}.png`, `V-{ident,name}-{professional,friendly}-{light,dark}-th-w1280-after.png`, `V-{color,ident}-neutral-light-en-w1280-after.png`.
 - R3-G: `F-swatch-{palette,shelf}-neutral-{light,dark}-th-{before,after}.png`, `F-toolbar-neutral-{light,dark}-th-w360-{before,after}.png`, `F-minimap-neutral-{light,dark}-th-{w1280,w360}-{before,after}.png`.
 - R3-B.4a, in `/private/tmp/claude-501/-Users-tawatchaipetkaew-My-Work-NOXIOUS-ORIVILO/1a700de3-9f5f-41df-9e15-cdbbfd48f205/scratchpad/orv-325-r3-design-gap/shots/`, from the static build at bfcab67: `TB-running-action-{before,after}-{light,dark}.png` (each the rest, hover, pressed and focus crops), `TB-running-action-contact.png`, the single crops `TB-running-action-{before,after}-{light,dark}-{rest,hover,press,focus}.png` and `TB-running-action-after-{professional,friendly}-{light,dark}-{rest,hover,press,focus}.png`; one folder up the injected `proposed.css`, the shooter `shoot.mjs`, the computed styles `reads.json`, the token ratios `measure.json` and the pixel reads `px.json` (`px.mjs`).
+- R3-F.3, in `/private/tmp/claude-501/-Users-tawatchaipetkaew-My-Work-NOXIOUS-ORIVILO/1a700de3-9f5f-41df-9e15-cdbbfd48f205/scratchpad/orv-325-r3-design-narrow/shots/`, from the static build at 81be4d4 (device scale 2): `CV-narrow-{caution,crowded,checks}-{before,after}-{light,dark}.png` (the stories "Colour with a Thai culture caution, narrow", "Colour when both candidates are crowded, narrow" and "Colour palette, narrow", and their dark, cropped to the caution, the signature field and the checks Panel), `CV-narrow-viewer-{color,name}-{before,after}-light.png` (the real viewer at a 360 by 760 window), the contact sheet `CV-narrow-contact.png`; one folder up the injected `proposed.css`, the probe `probe.mjs` with its reads `colour-{before,after}.json`, `other-{before,after}.json` and `viewer-{before,after}.json`, and the shooters `shoot.mjs`, `viewershot.mjs` and `contact.mjs`.
 - Contact sheets `G-*.png`; injected CSS in `css/` (`r3-tokens`, `r3-patterns`, `r3-table`, `r3-lists`, `r3-views`, `r3-screens`, `r3-twotone`, `r3-swatch`) and DOM edits in `js/`; the shooter `shoot.mjs`, the pixel reader `px.html`, the contrast helper `cr.py`.
