@@ -77,7 +77,7 @@ pnpm dev          # apps/web on localhost:3000
 pnpm lint
 pnpm typecheck
 pnpm test
-pnpm contrast     # text and kept non-text pairs under every profile, both modes, boundary pairs reported (also in test and CI)
+pnpm contrast     # text and kept non-text pairs under every profile, both modes, text on glass over its worst backdrop, boundary and rim pairs reported (also in test and CI)
 pnpm build
 ```
 

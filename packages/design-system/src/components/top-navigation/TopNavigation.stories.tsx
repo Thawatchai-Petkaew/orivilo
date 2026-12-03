@@ -327,7 +327,11 @@ export const ParentCurrentEn: Story = {
   play: ({ canvasElement }) => expectParentCurrent(canvasElement, EN),
 };
 
-/** Row 28: the pointer takes a resting link to the hover colours, and a marked one keeps its own. */
+/**
+ * Row 28: the pointer takes a resting link to the hover colours, and a marked one keeps its own
+ * ground. Row 41 (design C11): its ink under the pointer is `nav-item.fg-active-hover`, the link
+ * hover ink (`text.link-hover`), which differs from its ink at rest and reads on the active ground.
+ */
 async function expectHover(canvasElement: HTMLElement, { copy }: Setup) {
   const nav = within(canvasElement).getByRole("navigation");
   const rest = linkNamed(nav, copy.items[2].label);
@@ -338,10 +342,11 @@ async function expectHover(canvasElement: HTMLElement, { copy }: Setup) {
     resolvedColor(rest, "--cmp-nav-item-bg-hover"),
     resolvedColor(rest, "--cmp-nav-item-fg-hover"),
   ];
-  const [activeFill, activeInk] = [
-    getComputedStyle(marked).backgroundColor,
-    getComputedStyle(marked).color,
-  ];
+  const activeFill = getComputedStyle(marked).backgroundColor;
+  const restInk = getComputedStyle(marked).color;
+  const hoverInk = resolvedColor(marked, "--cmp-nav-item-fg-active-hover");
+  await expect(hoverInk).toBe(resolvedColor(marked, "--ds-text-link-hover"));
+  await expect(hoverInk).not.toBe(restInk);
   forceHover(rest);
   await waitFor(() => expect(getComputedStyle(rest).backgroundColor).toBe(fill));
   await expect(getComputedStyle(rest).color).toBe(ink);
@@ -351,7 +356,7 @@ async function expectHover(canvasElement: HTMLElement, { copy }: Setup) {
   // rule that lets the hover win would still read the old colours at the start of its transition.
   await waitFor(() => expect(marked.getAnimations()).toHaveLength(0));
   await expect(getComputedStyle(marked).backgroundColor).toBe(activeFill);
-  await expect(getComputedStyle(marked).color).toBe(activeInk);
+  await expect(getComputedStyle(marked).color).toBe(hoverInk);
 }
 
 export const Hover: Story = {

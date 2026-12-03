@@ -14,10 +14,13 @@ import type { Mode, TokenSet } from "../tokens/model.ts";
  * status, port, edge or canvas selection).
  *
  * Not listed: `menu.border`, `tabs.border`, `dialog.border`, `table.row-border` and `group.border`,
- * which are fill-tone or `border.subtle` lines (a group is identified by its ground and label; its
+ * which are `border.subtle` or fill-tone lines (a group is identified by its ground and label; its
  * selected edge is listed), and `card.border`, which is transparent in the Studio sets. A menu is identified by
- * its shadow and its options, a tab list by its tabs and the selected edge, a dialog by its scrim
- * and shadow, a card by its ground; the edge is decoration and WCAG 1.4.11 does not apply to it.
+ * its shadow, its edge of light and its options, a tab list by its tabs and the selected edge, a
+ * dialog by its scrim and shadow, a card by its ground; the edge is decoration and WCAG 1.4.11 does
+ * not apply to it. The edge of light (the rim, ADR 0026) is reported by name in `RIM_RULES`
+ * (`contrast-pairs.ts`), and text on a translucent surface is held over its worst backdrop in
+ * `TRANSLUCENT_RULES`.
  *
  * `progress.track`, a filled `surface.sunken` bar, 1.1 to 1.2 against the page: the value is printed
  * as text beside every bar, so the track is not the only carrier and WCAG 1.4.11 does not apply to
@@ -722,8 +725,8 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   { recipe: "node", slot: "running ring end", fg: "node.ring-end", bg: "node.bg", floor: UI },
   { recipe: "node", slot: "port label", fg: "node.kind-fg", bg: "node.bg", floor: TEXT },
   // A note is glass (ORV-56). Checked against its solid base, as the toolbar is; the blur over the
-  // board is not computable, so that case rests on the 0.72 share and the reduced-transparency
-  // fallback.
+  // board is not computable, so that case is `TRANSLUCENT_RULES` (the note card, over its worst
+  // backdrop) and the reduced-transparency fallback.
   { recipe: "node", slot: "note body", fg: "node.fg", bg: "node.note-bg", floor: TEXT },
   { recipe: "node", slot: "note header", fg: "node.header-fg", bg: "node.header-bg", floor: TEXT },
   { recipe: "node", slot: "note kind", fg: "node.kind-fg", bg: "node.header-bg", floor: TEXT },
@@ -1357,6 +1360,8 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   // Tag (E4-5): the label on its ground in each state, the edge against the card, the remove glyph.
   { recipe: "tag", slot: "label", fg: "tag.fg", bg: "tag.bg", floor: TEXT },
   { recipe: "tag", slot: "label selected", fg: "tag.fg", bg: "tag.bg-selected", floor: TEXT },
+  // The disabled label on the tag's rest fill (ORV-322 C14), at the UI floor as every disabled label is.
+  { recipe: "tag", slot: "disabled", fg: "tag.fg-disabled", bg: "tag.bg-disabled", floor: UI },
   // The resting hairline is decorative; hover and focus carry the edge (ORV-192 row 13).
   {
     recipe: "tag",
@@ -1478,7 +1483,8 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   },
   // Nav item (ORV-252, nav-look-1): the rest ink on the page and on the drawer, the hover pair, the
   // marked row (ink on the selected ground, bead on it at the UI floor), and the active ink where
-  // an open marked group shows it with no fill: on the page, on the drawer and on hover.
+  // an open marked group shows it with no fill: on the page, on the drawer and on hover. A marked
+  // row under the pointer takes the link hover ink and keeps its active ground (ORV-322 C11).
   {
     recipe: "nav-item",
     slot: "rest on canvas",
@@ -1525,8 +1531,15 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   {
     recipe: "nav-item",
     slot: "active ink on hover",
-    fg: "nav-item.fg-active",
+    fg: "nav-item.fg-active-hover",
     bg: "nav-item.bg-hover",
+    floor: TEXT,
+  },
+  {
+    recipe: "nav-item",
+    slot: "current on hover",
+    fg: "nav-item.fg-active-hover",
+    bg: "nav-item.bg-active",
     floor: TEXT,
   },
   // Top navigation (ORV-252, top-skip-1): the skip link is an opaque card-ground bar over the header.
@@ -1622,7 +1635,9 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
 /**
  * A pair of the boundary list: no floor, since ADR 0024 relaxes it. The slot says what draws the
  * boundary now; where the old foreground is an outline that is none in the Studio sets, the pair is
- * the fill that finds the control against its ground.
+ * the fill that finds the control against its ground. From round 2 of ORV-322 the checkbox and the
+ * radio read `border.control`, which is none in the Studio sets: their slots (and the table's
+ * checkbox on a hover or selected row) are the fill besides the check rim (`RIM_RULES`).
  */
 export type BoundaryRecipePair = Omit<RecipePair, "floor">;
 
@@ -1638,19 +1653,19 @@ export const BOUNDARY_RECIPE_PAIRS: readonly BoundaryRecipePair[] = [
   { recipe: "control", slot: "edge hover", fg: "input.border-hover", bg: "input.bg" },
   { recipe: "popover", slot: "control in popover", fg: "input.bg", bg: "popover.bg" },
   { recipe: "dialog", slot: "control in dialog", fg: "input.bg", bg: "dialog.bg" },
-  { recipe: "checkbox", slot: "edge", fg: "checkbox.border", bg: "checkbox.bg" },
-  { recipe: "checkbox", slot: "edge on canvas", fg: "checkbox.border", bg: "ds:surface.canvas" },
-  { recipe: "radio", slot: "edge", fg: "radio.border", bg: "radio.bg" },
-  { recipe: "radio", slot: "edge on canvas", fg: "radio.border", bg: "ds:surface.canvas" },
+  { recipe: "checkbox", slot: "fill on card", fg: "checkbox.bg", bg: "ds:surface.card" },
+  { recipe: "checkbox", slot: "fill on canvas", fg: "checkbox.bg", bg: "ds:surface.canvas" },
+  { recipe: "radio", slot: "fill on card", fg: "radio.bg", bg: "ds:surface.card" },
+  { recipe: "radio", slot: "fill on canvas", fg: "radio.bg", bg: "ds:surface.canvas" },
   { recipe: "switch", slot: "track on canvas", fg: "switch.track", bg: "ds:surface.canvas" },
   { recipe: "switch", slot: "track on card", fg: "switch.track", bg: "ds:surface.card" },
   { recipe: "switch", slot: "thumb", fg: "switch.thumb", bg: "switch.track" },
   { recipe: "card", slot: "hover edge", fg: "card.border-hover", bg: "card.bg" },
-  { recipe: "table", slot: "checkbox on hover row", fg: "checkbox.border", bg: "table.row-hover" },
+  { recipe: "table", slot: "checkbox fill on hover row", fg: "checkbox.bg", bg: "table.row-hover" },
   {
     recipe: "table",
-    slot: "checkbox on selected row",
-    fg: "checkbox.border",
+    slot: "checkbox fill on selected row",
+    fg: "checkbox.bg",
     bg: "table.row-selected",
   },
   { recipe: "slider", slot: "track", fg: "slider.track", bg: "ds:surface.card" },

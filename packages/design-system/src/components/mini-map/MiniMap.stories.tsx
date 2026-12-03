@@ -3,7 +3,15 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { MINIMAP_FROM } from "../canvas-board/CanvasBoard";
 import { BIG_BOARD, BOARD, BOARD_NODES, GROUPED_BOARD } from "../canvas-board/fixtures";
 import { MatrixBoard, Stateful } from "../canvas-board/story-shell";
-import { resolvedColor } from "../../testing/visual-asserts";
+import {
+  colorsMatch,
+  expectGlass,
+  expectRimAtRest,
+  glassShare,
+  groundOf,
+  type Rgba,
+} from "../../testing/visual-asserts";
+import { withMedia } from "../../testing/window";
 import { Matrix } from "../matrix";
 
 const meta = {
@@ -41,12 +49,12 @@ export const Shown: Story = {
       ),
     );
     await expect(mini.querySelector(".react-flow__minimap-mask")).not.toBeNull();
-    // Its edge is `border.subtle`, transparent since ORV-322: the map is found by its ground, the
-    // fill tone, which is not the board's.
-    const ground = getComputedStyle(mini).backgroundColor;
-    await expect(ground).toBe(resolvedColor(mini, "--ds-surface-sunken"));
-    await expect(ground).not.toBe("rgba(0, 0, 0, 0)");
-    await expect(ground).not.toBe(getComputedStyle(region).backgroundColor);
+    // Its edge is `border.subtle`, transparent since ORV-322: the map is found by its ground. From
+    // round 2 that is the card at the dock share (`minimap.bg` reads `surface.card`, row 39), and
+    // the board's ground is not it.
+    expectGlass(mini, "--cmp-minimap", "--cmp-minimap-bg");
+    await expect(getComputedStyle(mini).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    await expect(groundOf(mini)).not.toEqual(groundOf(region));
   },
 };
 
@@ -106,5 +114,36 @@ export const RecipesAndModes: Story = {
     const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
     await expect(cells).toHaveLength(6);
     for (const cell of cells) await waitFor(() => expect(map(cell)).not.toBeNull());
+    // Rows 18, 22 and 39 in every set and both modes. The map's ground is the card at the dock share
+    // (frosted in light, opaque in dark) and reads apart from the board's: laid over the board it
+    // is another colour (row 39, where `surface.sunken` made it vanish in Professional and Friendly
+    // dark in round 1). It draws the `float` rim under its transparent border (row 14).
+    for (const cell of cells) {
+      const mini = map(cell) as HTMLElement;
+      const board = cell.querySelector<HTMLElement>(".ds-board") as HTMLElement;
+      const share = expectGlass(mini, "--cmp-minimap", "--cmp-minimap-bg");
+      await expect(share).toBe(glassShare(cell, true));
+      expectRimAtRest(mini, "--cmp-minimap-border");
+      const [r, g, b] = groundOf(mini);
+      const [br, bg, bb] = groundOf(board);
+      const laid: Rgba = [
+        r * share + br * (1 - share),
+        g * share + bg * (1 - share),
+        b * share + bb * (1 - share),
+        1,
+      ];
+      await expect(
+        colorsMatch(laid, [br, bg, bb, 1]),
+        `${cell.ariaLabel}: the map laid over the board reads as the board`,
+      ).toBe(false);
+    }
+    // Reduced transparency: the map is solid and blurs nothing, the rim kept.
+    await withMedia("prefers-reduced-transparency", "reduce", async () => {
+      for (const cell of cells) {
+        const mini = map(cell) as HTMLElement;
+        expectGlass(mini, "--cmp-minimap", "--cmp-minimap-bg", true);
+        expectRimAtRest(mini, "--cmp-minimap-border");
+      }
+    });
   },
 };

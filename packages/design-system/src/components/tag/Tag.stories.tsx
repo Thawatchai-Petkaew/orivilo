@@ -3,7 +3,12 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { fixtures } from "../fixtures";
 import { Matrix, Narrow } from "../matrix";
-import { expectDisabledQuieter, expectLabelInkWhole, inVitest } from "../../testing/visual-asserts";
+import {
+  expectDisabledQuieter,
+  expectLabelInkWhole,
+  inVitest,
+  resolvedColor,
+} from "../../testing/visual-asserts";
 import { Tag } from "./Tag";
 
 const meta = {
@@ -194,6 +199,11 @@ export const RecipesAndModes: Story = {
         ink: disabled.querySelector<HTMLElement>(".ds-tag__main") ?? disabled,
         restInk: rest.querySelector<HTMLElement>(".ds-tag__main") ?? rest,
       });
+      // Row 42 (design C12): the disabled tag's border is the tag's own border token, as the rest
+      // tag's is, not its fill: an edge drawn in the fill never showed and the edge test counted it.
+      await expect(getComputedStyle(disabled).borderTopColor).toBe(
+        resolvedColor(disabled, "--cmp-tag-border"),
+      );
     }
   },
 };

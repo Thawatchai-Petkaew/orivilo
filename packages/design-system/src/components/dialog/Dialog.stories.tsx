@@ -11,7 +11,9 @@ import { contrastRatio } from "../../foundations/contrast";
 import {
   cssColorToHex,
   expectFocusBorderForm,
+  expectGround,
   expectLinesClear,
+  rimOf,
   expectTitleOverText,
   inVitest,
   resolvedColor,
@@ -357,6 +359,12 @@ export const RecipesAndModes: Story = {
   ),
   play: async () => {
     await waitFor(() => expect(body().getAllByRole("dialog")).toHaveLength(6));
+    // Row 14: each open dialog is solid on its own ground and draws the `float` rim; its old grey
+    // edge (`uil-edge-1` exception 19) is gone.
+    for (const dialog of body().getAllByRole("dialog")) {
+      expectGround(dialog, "--cmp-dialog-bg");
+      await expect(rimOf(dialog), "the open dialog draws a rim").not.toBeNull();
+    }
   },
 };
 

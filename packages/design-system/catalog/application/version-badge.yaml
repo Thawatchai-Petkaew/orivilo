@@ -16,5 +16,6 @@ recipes: []
 examples: []
 rules:
   - "Approved is immutable; an edit creates a new draft (handoff §17.6)"
+  - "When built, it takes the look rules of ORV-322 for the actions and pills (uil-groups-1): a tonal fill with no outline and no rim (uil-rim-1), and the draft, approved and stale words keep their feedback meanings (uil-state-edge-1)"
 a11y:
   - "The word carries the meaning"

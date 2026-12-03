@@ -166,6 +166,12 @@
           "light": "{color.slate.900}",
           "dark": "{color.slate.50}"
         }
+      },
+      "board": {
+        "$value": {
+          "light": "{color.slate.100}",
+          "dark": "{color.gray.950}"
+        }
       }
     },
     "text": {
@@ -377,6 +383,32 @@
       "page": {
         "duration": {
           "$value": "{duration.200}"
+        }
+      }
+    },
+    "rim": {
+      "check": {
+        "start-opacity": {
+          "$value": {
+            "light": "{opacity.12}",
+            "dark": "{opacity.42}"
+          }
+        },
+        "end-opacity": {
+          "$value": {
+            "light": "{opacity.20}",
+            "dark": "{opacity.26}"
+          }
+        }
+      }
+    },
+    "elevation": {
+      "glass": {
+        "opacity": {
+          "$value": {
+            "light": "{opacity.glass}",
+            "dark": "{opacity.glass-dense}"
+          }
         }
       }
     }

@@ -9,6 +9,8 @@ import {
   exactContrast,
   firstInkCut,
   firstInkRow,
+  glassOver,
+  groundFromBackground,
   hexToRgb,
   inkCentreOf,
   inkCutAbove,
@@ -24,6 +26,8 @@ import {
   parseCssColor,
   partLabel,
   readGeometries,
+  rimFromBackground,
+  saturateRgb,
   viewBoxToBox,
   type BoxGeometry,
   type InkBox,
@@ -762,6 +766,83 @@ describe("parseCssColor", () => {
   });
 });
 
+describe("groundFromBackground and rimFromBackground (uil-rim-1, tech notes 36.1)", () => {
+  // What Chromium computes for `background: var(--_rim)` on a card: the ground layer and the rim
+  // layer, both gradients, the box keywords (padding-box, border-box) left out of background-image.
+  const twoLayers =
+    "linear-gradient(rgb(255, 255, 255), rgb(255, 255, 255)), " +
+    "linear-gradient(color(srgb 1 1 1), color(srgb 0.9 0.9 0.92))";
+  const clear = "rgba(0, 0, 0, 0)";
+
+  it("reads the ground from the first stop of the first gradient on a two-layer value", () => {
+    expect(groundFromBackground(twoLayers, clear)).toEqual([255, 255, 255, 1]);
+  });
+
+  it("reads a translucent glass ground with its alpha, the color(srgb ... / 0.93) form", () => {
+    const glass =
+      "linear-gradient(color(srgb 0.98 0.98 0.98 / 0.93), color(srgb 0.98 0.98 0.98 / 0.93)), " +
+      "linear-gradient(color(srgb 1 1 1), color(srgb 0.5 0.5 0.5 / 0.95))";
+    const [r, g, b, a] = groundFromBackground(glass, clear);
+    expect([r, g, b].map((c) => Math.round(c))).toEqual([250, 250, 250]);
+    expect(a).toBe(0.93);
+  });
+
+  it("reads the ground from one gradient layer too", () => {
+    expect(groundFromBackground("linear-gradient(rgb(1, 2, 3), rgb(4, 5, 6))", clear)).toEqual([
+      1, 2, 3, 1,
+    ]);
+  });
+
+  it("falls back to background-color when background-image is none", () => {
+    expect(groundFromBackground("none", "rgb(10, 20, 30)")).toEqual([10, 20, 30, 1]);
+    expect(groundFromBackground("none", clear)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("skips a direction before the first stop, whether the browser keeps it or not", () => {
+    expect(
+      groundFromBackground("linear-gradient(to bottom, rgb(7, 8, 9), rgb(1, 1, 1))", clear),
+    ).toEqual([7, 8, 9, 1]);
+    expect(
+      groundFromBackground("linear-gradient(180deg, rgb(7, 8, 9) 0%, rgb(1, 1, 1) 100%)", clear),
+    ).toEqual([7, 8, 9, 1]);
+  });
+
+  it("reads the rim from a two-layer value whose rim gradient runs from one colour to another", () => {
+    const rim = rimFromBackground(twoLayers);
+    expect(rim?.start).toEqual([255, 255, 255, 1]);
+    expect(rim?.end.map((c) => Math.round(c * 10) / 10)).toEqual([229.5, 229.5, 234.6, 1]);
+  });
+
+  it("reads no rim from one layer (a disabled field or a read-only field)", () => {
+    expect(rimFromBackground("linear-gradient(rgb(1, 2, 3), rgb(4, 5, 6))")).toBeNull();
+  });
+
+  it("reads no rim from none", () => {
+    expect(rimFromBackground("none")).toBeNull();
+  });
+
+  it("reads no rim when the second layer starts and ends in one colour", () => {
+    expect(
+      rimFromBackground(
+        "linear-gradient(rgb(9, 9, 9), rgb(9, 9, 9)), linear-gradient(rgb(9, 9, 9), rgb(9, 9, 9))",
+      ),
+    ).toBeNull();
+  });
+
+  it("reads no rim when the second layer is not a linear gradient", () => {
+    expect(
+      rimFromBackground(
+        "linear-gradient(rgb(9, 9, 9), rgb(9, 9, 9)), radial-gradient(rgb(1, 1, 1), rgb(200, 200, 200))",
+      ),
+    ).toBeNull();
+  });
+
+  it("reads no rim from three layers, which no rimmed host holds", () => {
+    const layer = "linear-gradient(rgb(1, 1, 1), rgb(200, 200, 200))";
+    expect(rimFromBackground(`${layer}, ${layer}, ${layer}`)).toBeNull();
+  });
+});
+
 describe("cssColorToHex", () => {
   it("converts an opaque rgb and rgba to #rrggbb", () => {
     expect(cssColorToHex("rgb(107, 34, 176)")).toBe("#6b22b0");
@@ -1288,5 +1369,34 @@ describe("disabledLookFindings (uil-disabled-1)", () => {
     expect(
       disabledLookFindings({ ink: secondary, disabledInk: secondary, ground: sunken }),
     ).toEqual([]);
+  });
+});
+
+/**
+ * The value a glass member's padding box must render (tech notes 36.2, design R2-B.4a): the solid
+ * ground at its share over the backdrop after the filter's `saturate()`. The figures are the
+ * design's own: #7A22C7 at 1.4 reads 145, 22, 253, and white at 0.93 over ink reads 239.
+ */
+describe("saturateRgb and glassOver (tech notes 36.2)", () => {
+  const rounded = (rgb: Rgb) => rgb.map((channel) => Math.round(channel));
+
+  it("saturates #7A22C7 by 1.4 to 145, 22, 253 (the matrix of the Filter Effects spec, clamped)", () => {
+    expect(rounded(saturateRgb([122, 34, 199], 1.4))).toEqual([145, 22, 253]);
+  });
+
+  it("leaves a grey as it is", () => {
+    expect(rounded(saturateRgb([128, 128, 128], 1.4))).toEqual([128, 128, 128]);
+  });
+
+  it("gives 239 for white at 0.93 over ink", () => {
+    expect(glassOver([255, 255, 255], 0.93, [22, 21, 29], 1.4)).toEqual([239, 239, 239]);
+  });
+
+  it("gives 55, 54, 62 for the dark card at 0.88 over paper", () => {
+    expect(glassOver([30, 29, 38], 0.88, [242, 241, 236], 1.4)).toEqual([55, 54, 62]);
+  });
+
+  it("gives 247, 239, 255 for white at 0.93 over violet", () => {
+    expect(glassOver([255, 255, 255], 0.93, [122, 34, 199], 1.4)).toEqual([247, 239, 255]);
   });
 });

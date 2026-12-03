@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { expectDisabledQuieter } from "../../testing/visual-asserts";
+import {
+  expectDisabledQuieter,
+  expectGround,
+  expectRimAtRest,
+  rimOf,
+} from "../../testing/visual-asserts";
 import { fixtures } from "../fixtures";
 import { Matrix, Narrow } from "../matrix";
 import { Checkbox } from "./Checkbox";
@@ -183,6 +188,12 @@ export const RecipesAndModes: Story = {
       const disabled = canvas.getByRole("checkbox", { name: "ปิดใช้งาน" });
       await expect(disabled).toBeDisabled();
       expectDisabledQuieter(cell, disabled, { rest, restInk: rest });
+      // Rows 14 and 16: an unchecked box is found by its fill and its `check` rim under a transparent
+      // border; a checked box changes its ground at once (`--_g`) and a disabled one draws no rim.
+      expectRimAtRest(rest, "--cmp-checkbox-border");
+      expectGround(rest, "--cmp-checkbox-bg");
+      expectGround(canvas.getByRole("checkbox", { name: "เลือกไว้" }), "--cmp-checkbox-bg-checked");
+      await expect(rimOf(disabled)).toBeNull();
     }
   },
 };
