@@ -85,7 +85,7 @@ describe("CARD_GUTTER (ev-open-1, W3)", () => {
 });
 
 describe("the pairs of ev-pairs-1", () => {
-  it("lists the source line on the card and the secondary text on the page, at the text floor", () => {
+  it("lists the source line on the card, on a row tile and on a white tile, and the secondary text on the page, at the text floor", () => {
     const pairs = RECIPE_PAIRS.filter((p) => p.recipe === "evidence").map((p) => [
       p.slot,
       p.fg,
@@ -95,6 +95,8 @@ describe("the pairs of ev-pairs-1", () => {
     expect(pairs).toEqual([
       ["source line", "ds:text.secondary", "popover.bg", 4.5],
       ["secondary text on the page", "ds:text.secondary", "ds:surface.canvas", 4.5],
+      ["source line on a row tile", "ds:text.secondary", "row.bg-on-card", 4.5],
+      ["source line on a white tile", "ds:text.secondary", "row.bg", 4.5],
     ]);
   });
 });
@@ -135,12 +137,10 @@ describe("the recipe classes of ev-recipe-1", () => {
     expect(body(".ds-evidence-card")).toEqual(["max-inline-size: var(--ds-size-panel-default)"]);
   });
 
-  it("draws the quote with a start line in border.control-hover, an 8 px indent and body.md type, with no colour", () => {
+  it("draws the quote as body.md type with no colour and no start line (tech notes 51.4, exception 17 ends)", () => {
     const quote = body(".ds-evidence-quote__text");
     expect(quote).toEqual([
       "margin: 0",
-      "padding-inline-start: var(--ds-space-inline-md)",
-      "border-inline-start: 2px solid var(--ds-border-control-hover)",
       "min-inline-size: 0",
       "overflow-wrap: anywhere",
       ...type("md"),
@@ -157,14 +157,14 @@ describe("the recipe classes of ev-recipe-1", () => {
     ]);
   });
 
-  it("stacks the list items 16 px apart", () => {
+  it("stacks the list items one row gap apart", () => {
     expect(body(".ds-evidence-list__items")).toEqual([
       "list-style: none",
       "margin: 0",
       "padding: 0",
       "display: flex",
       "flex-direction: column",
-      "gap: var(--ds-space-stack-md)",
+      "gap: var(--cmp-row-gap)",
     ]);
   });
 

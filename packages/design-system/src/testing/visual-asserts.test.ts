@@ -6,6 +6,7 @@ import {
   colorsMatch,
   cssColorToHex,
   disabledLookFindings,
+  emphasisCountFindings,
   exactContrast,
   firstInkCut,
   firstInkRow,
@@ -23,6 +24,7 @@ import {
   paintDifference,
   paintMatches,
   paintRegion,
+  planeContentFindings,
   parseCssColor,
   partLabel,
   readGeometries,
@@ -1398,5 +1400,66 @@ describe("saturateRgb and glassOver (tech notes 36.2)", () => {
 
   it("gives 247, 239, 255 for white at 0.93 over violet", () => {
     expect(glassOver([255, 255, 255], 0.93, [122, 34, 199], 1.4)).toEqual([247, 239, 255]);
+  });
+});
+
+describe("emphasisCountFindings (uil-emphasis-1, spec row 26)", () => {
+  it("finds nothing for one emphasis card and one inverse card in a view", () => {
+    expect(emphasisCountFindings([{ name: "a view", emphasis: 1, inverse: 1 }])).toEqual([]);
+  });
+
+  it("finds a second emphasis card in a view", () => {
+    expect(emphasisCountFindings([{ name: "a view", emphasis: 2, inverse: 0 }])).toEqual([
+      "a view holds 2 emphasis cards, at most 1",
+    ]);
+  });
+
+  it("finds a second inverse card in a view", () => {
+    expect(emphasisCountFindings([{ name: "a view", emphasis: 0, inverse: 2 }])).toEqual([
+      "a view holds 2 inverse cards, at most 1",
+    ]);
+  });
+
+  it("counts each view alone: one plane in each of six cells is no finding", () => {
+    const cells = Array.from({ length: 6 }, (_, i) => ({
+      name: `cell ${i}`,
+      emphasis: 1,
+      inverse: 1,
+    }));
+    expect(emphasisCountFindings(cells)).toEqual([]);
+  });
+});
+
+describe("planeContentFindings (uil-emphasis-1, spec row 26)", () => {
+  const ink = "rgb(255, 255, 255)";
+
+  it("finds nothing for text in the plane's own ink and a heading that takes focus by script", () => {
+    expect(
+      planeContentFindings(ink, [
+        { tag: "h3", tabindex: "-1", color: ink },
+        { tag: "p", tabindex: null, color: ink },
+        { tag: "bdi", tabindex: null, color: ink },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("finds each control and link tag", () => {
+    for (const tag of ["a", "button", "input", "select", "textarea"]) {
+      expect(planeContentFindings(ink, [{ tag, tabindex: null, color: ink }])).toEqual([
+        `<${tag}> sits inside an emphasis card`,
+      ]);
+    }
+  });
+
+  it("finds a tab stop on any tabindex but -1", () => {
+    expect(planeContentFindings(ink, [{ tag: "div", tabindex: "0", color: ink }])).toEqual([
+      '<div tabindex="0"> is a tab stop inside an emphasis card',
+    ]);
+  });
+
+  it("finds a colour other than the plane's own", () => {
+    expect(
+      planeContentFindings(ink, [{ tag: "p", tabindex: null, color: "rgb(90, 90, 100)" }]),
+    ).toEqual(["<p> reads rgb(90, 90, 100) inside an emphasis card whose ink is rgb(255, 255, 255)"]);
   });
 });

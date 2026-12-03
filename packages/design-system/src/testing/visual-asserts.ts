@@ -731,6 +731,21 @@ export function numberToken(el: Element, token: `--${string}`): number {
 }
 
 /**
+ * A length token in pixels as the browser computes it at `el`. A length token resolves through
+ * other custom properties and may be written in `rem`, so it is read through a probe's padding,
+ * never parsed from the property.
+ */
+export function lengthToken(el: Element, token: `--${string}`): number {
+  const probe = document.createElement("span");
+  probe.style.paddingInlineStart = `var(${token})`;
+  el.append(probe);
+  const px = parseFloat(getComputedStyle(probe).paddingInlineStart);
+  probe.remove();
+  if (Number.isNaN(px)) throw new Error(`${token} is not a length at ${label(el)}`);
+  return px;
+}
+
+/**
  * True where the browser can both blur a backdrop and clip a background to the border area, the
  * two features the glass needs (tech notes 32). Where it is false every glass member takes its
  * widened fallback and its ground is solid, so the share a play expects is 1. Read lazily: the unit
@@ -2527,4 +2542,103 @@ export function expectDisabledQuieter(
     findings,
     `${label(disabled)} in ${cell.getAttribute("aria-label") ?? "its cell"}`,
   ).toEqual([]);
+}
+
+/**
+ * A row tile read from the browser (`uil-row-1`, spec row 23): its ground is the colour
+ * `groundToken` resolves to at the host, it draws a rim (never a line: its bottom border is
+ * transparent) and its radius is the tile radius, `--cmp-row-radius`. Every expected value is read
+ * from the token. A host with `data-current` draws no rim, so it is read with `expectGround` alone.
+ */
+export function expectRowTile(el: Element, groundToken: `--${string}`) {
+  const name = label(el);
+  expectGround(el, groundToken);
+  expect(rimOf(el), `${name} draws the container rim`).not.toBeNull();
+  const style = getComputedStyle(el);
+  const bottom = parseCssColor(style.borderBottomColor);
+  expect(bottom[3], `${name} draws no bottom line: its border is transparent`).toBe(0);
+  expect(
+    parseFloat(style.borderTopLeftRadius),
+    `${name} takes the tile radius`,
+  ).toBeCloseTo(lengthToken(el, "--cmp-row-radius"), 1);
+}
+
+/** What the emphasis rule needs to know of one view (`uil-emphasis-1`), as plain numbers. */
+export interface EmphasisView {
+  /** A name for the finding: the Matrix cell's label, or "the story". */
+  name: string;
+  emphasis: number;
+  inverse: number;
+}
+
+/**
+ * The counting half of `emphasisFindings`: a view holds at most one emphasis card and at most one
+ * inverse card. Pure, so it is tested in node.
+ */
+export function emphasisCountFindings(views: readonly EmphasisView[]): string[] {
+  return views.flatMap((view) => [
+    ...(view.emphasis > 1 ? [`${view.name} holds ${view.emphasis} emphasis cards, at most 1`] : []),
+    ...(view.inverse > 1 ? [`${view.name} holds ${view.inverse} inverse cards, at most 1`] : []),
+  ]);
+}
+
+/** One element inside an emphasis card, as plain values. */
+export interface PlaneChild {
+  tag: string;
+  /** The `tabindex` attribute, or `null` when it has none. */
+  tabindex: string | null;
+  /** The computed `color`. */
+  color: string;
+}
+
+/**
+ * The content half of `emphasisFindings`: an emphasis card holds text only. A control or a link, a
+ * tab stop other than `-1` and a colour other than the plane's own (a coloured Badge, a
+ * `text-text-secondary` utility, a link) are each a finding. Pure, so it is tested in node.
+ */
+export function planeContentFindings(planeColor: string, children: readonly PlaneChild[]): string[] {
+  const controls = new Set(["a", "button", "input", "select", "textarea"]);
+  return children.flatMap((child) => [
+    ...(controls.has(child.tag) ? [`<${child.tag}> sits inside an emphasis card`] : []),
+    ...(child.tabindex !== null && child.tabindex !== "-1"
+      ? [`<${child.tag} tabindex="${child.tabindex}"> is a tab stop inside an emphasis card`]
+      : []),
+    ...(child.color !== planeColor
+      ? [`<${child.tag}> reads ${child.color} inside an emphasis card whose ink is ${planeColor}`]
+      : []),
+  ]);
+}
+
+/**
+ * Reads `uil-emphasis-1` from a rendered `root` (spec row 26): per view (each `[data-matrix-cell]`
+ * when the root holds a Matrix, else the root itself) at most one emphasis and one inverse card, and
+ * inside an emphasis card text only, in the card's own ink. Returns the findings, `[]` when none.
+ */
+export function emphasisFindings(root: Element): string[] {
+  const cells = Array.from(root.querySelectorAll("[data-matrix-cell]"));
+  const scopes = cells.length > 0 ? cells : [root];
+  const views: EmphasisView[] = [];
+  const planes: string[] = [];
+  for (const scope of scopes) {
+    const name =
+      scope === root
+        ? "the view"
+        : (scope.getAttribute("aria-label") ?? scope.getAttribute("data-matrix-cell") ?? "a cell");
+    const emphasis = Array.from(scope.querySelectorAll('.ds-card[data-variant="emphasis"]'));
+    views.push({
+      name,
+      emphasis: emphasis.length,
+      inverse: scope.querySelectorAll('.ds-card[data-variant="inverse"]').length,
+    });
+    for (const card of emphasis) {
+      const planeColor = getComputedStyle(card).color;
+      const children: PlaneChild[] = Array.from(card.querySelectorAll("*")).map((child) => ({
+        tag: child.localName,
+        tabindex: child.getAttribute("tabindex"),
+        color: getComputedStyle(child).color,
+      }));
+      planes.push(...planeContentFindings(planeColor, children).map((f) => `${name}: ${f}`));
+    }
+  }
+  return [...emphasisCountFindings(views), ...planes];
 }

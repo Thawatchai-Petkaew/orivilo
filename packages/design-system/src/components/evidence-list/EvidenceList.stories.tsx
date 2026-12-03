@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
-import { expectNoGlyphClip, resolvedColor } from "../../testing/visual-asserts";
+import { expectNoGlyphClip, lengthToken, resolvedColor } from "../../testing/visual-asserts";
 import { Button } from "../button/Button";
 import { evidenceFixtures as ev, fixtures } from "../fixtures";
 import { Matrix } from "../matrix";
@@ -49,20 +49,38 @@ export const Default: Story = {
       "จากบรีฟของคุณ อ่านด้วยโมเดล AI",
       "จากบรีฟของคุณ อ่านด้วยกฎ",
     ]);
-    // AC 16: the source line is 4 px under its quote, the next quote 16 px under the source line.
+    // AC 16 and tech notes 51.4: the source line is 4 px under its quote; the next quote sits
+    // under the source line by the item's padding, its border, one row gap, the next item's border
+    // and padding: a tile, a gap, a tile.
+    const list = canvasElement.querySelector("ul.ds-evidence-list__items") as HTMLElement;
+    const rowGap = parseFloat(getComputedStyle(list).rowGap);
+    await expect(rowGap).toBe(lengthToken(list, "--cmp-row-gap"));
     let previousMeta: Element | null = null;
+    let previousItem: Element | null = null;
     for (const li of items) {
       const quote = (li.querySelector("blockquote") as Element).getBoundingClientRect();
       const meta = (
         li.querySelector(".ds-evidence-quote__meta") as Element
       ).getBoundingClientRect();
       await expect(Math.abs(meta.top - quote.bottom - 4)).toBeLessThan(0.5);
-      if (previousMeta) {
+      if (previousMeta && previousItem) {
+        const before = getComputedStyle(previousItem);
+        const after = getComputedStyle(li);
+        const wanted =
+          parseFloat(before.paddingBottom) +
+          parseFloat(before.borderBottomWidth) +
+          rowGap +
+          parseFloat(after.borderTopWidth) +
+          parseFloat(after.paddingTop);
         await expect(
-          Math.abs(quote.top - previousMeta.getBoundingClientRect().bottom - 16),
+          Math.abs(quote.top - previousMeta.getBoundingClientRect().bottom - wanted),
         ).toBeLessThan(0.5);
+        await expect(parseFloat(after.paddingTop)).toBe(
+          lengthToken(li, "--cmp-row-padding-block"),
+        );
       }
       previousMeta = li.querySelector(".ds-evidence-quote__meta");
+      previousItem = li;
     }
     await userEvent.keyboard("{Enter}");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
