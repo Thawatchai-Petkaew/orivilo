@@ -3406,6 +3406,49 @@ function expectBookLines(page: HTMLElement, record: BookPageRecord) {
       same(tiles, (el) => getComputedStyle(el).backgroundColor, board, "step tiles");
       break;
     }
+    case "why": {
+      const cards = all("[data-why-card]");
+      expect(cards, where("three reason cards")).toHaveLength(3);
+      same(cards, topOf, hoverInk, "card edges");
+      same(
+        cards,
+        (el) => getComputedStyle(el).backgroundColor,
+        paintRgb("surface.card", "dark"),
+        "cards",
+      );
+      break;
+    }
+    case "contrast": {
+      // The two hairlines between the third column and the second: paper above, ink below.
+      const lines = bars(page, "width");
+      expect(lines, where("two column hairlines")).toHaveLength(2);
+      expect(
+        lines.map((el) => getComputedStyle(el).backgroundColor),
+        where("column hairlines"),
+      ).toEqual([hoverPaper, hoverInk]);
+      break;
+    }
+    case "darkset": {
+      const frame = all("[data-darkset-frame]");
+      expect(frame, where("the frame's edge")).toHaveLength(1);
+      same(frame, topOf, hoverInk, "frame edge");
+      same(all("[data-darkset-row]"), topOf, hoverInk, "hex list rows");
+      same(
+        all("[data-hex-list]"),
+        (el) => getComputedStyle(el).borderBottomColor,
+        hoverInk,
+        "closing rule",
+      );
+      break;
+    }
+    case "scale":
+      expect(all("[data-scale-row]"), where("six rows")).toHaveLength(6);
+      same(all("[data-scale-row]"), topOf, hoverPaper, "row hairlines");
+      break;
+    case "thailatin":
+      expect(all("[data-thai-rule]"), where("five rules")).toHaveLength(5);
+      same([...all("[data-thai-rule]"), ...all("[data-pitch]")], topOf, hoverInk, "hairlines");
+      break;
   }
 }
 
@@ -3935,6 +3978,15 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
     );
     const names = BOOK.filter((p) => p.part === record.part).slice(1);
     expect(rows.length, `page ${n} lists the part's pages`).toBe(names.length * 2);
+    // The list is two columns, the first the longer: the colour part's eight names are four and four.
+    const columns = [...page.querySelectorAll("[data-section-list] > div")].map(
+      (c) => c.children.length,
+    );
+    expect(columns, `page ${n} list columns`).toEqual([
+      Math.ceil(names.length / 2),
+      Math.floor(names.length / 2),
+    ]);
+    if (n === firstPageOf("colour")) expect(columns, "page 26 lists four and four").toEqual([4, 4]);
     names.forEach((p, i) => {
       const at2 = (k: number) => rows.indexOf(String(k).padStart(2, "0"));
       expect(at2(p.n), `page ${n} lists ${p.n}`).toBeGreaterThanOrEqual(0);
