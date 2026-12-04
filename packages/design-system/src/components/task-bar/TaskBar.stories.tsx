@@ -66,6 +66,30 @@ const viewportScale = (root: HTMLElement) => {
 };
 const viewportTransform = (root: HTMLElement) =>
   getComputedStyle(root.querySelector(".react-flow__viewport") as HTMLElement).transform;
+/**
+ * How long a jump may take to settle. The glide is 200 ms; a loaded CI runner runs a play 3.4 to 8
+ * times slower than a Mac (about 450 ms there), so 4000 ms is about 8 times the local glide.
+ */
+const SETTLE_LIMIT_MS = 4000;
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+/**
+ * Waits, in one `waitFor`, until the viewport has left the transform it had before the jump and
+ * stood still over two animation frames, then returns what `read` gives at that moment. A read made
+ * while the glide runs shows a node still on its way, not where it lands (ORV-325 C1), and a read
+ * made before the settle is not repeated by a later assertion.
+ */
+const settledRead = <T,>(root: HTMLElement, before: string, read: () => T): Promise<T> =>
+  waitFor(
+    async () => {
+      const at = viewportTransform(root);
+      expect(at).not.toBe(before);
+      await nextFrame();
+      await nextFrame();
+      expect(viewportTransform(root)).toBe(at);
+      return read();
+    },
+    { timeout: SETTLE_LIMIT_MS },
+  );
 const rowOf = (root: HTMLElement, id: string) =>
   root.querySelector<HTMLElement>(`[data-job-id="${id}"]`) as HTMLElement;
 
@@ -682,6 +706,7 @@ export const OnBoard: Story = {
     await expect(jumps[0]).toHaveAccessibleName(`ไปที่โหนดของ ${boardJobs[0]?.name}`);
     await expect(within(rowOf(canvasElement, "job-no-node")).queryByRole("button")).toBeNull();
     await expect(within(rowOf(canvasElement, "job-missing")).queryByRole("button")).toBeNull();
+    const before = viewportTransform(canvasElement);
     await userEvent.click(jumps[0] as HTMLElement);
     const logo = canvasElement.querySelector<HTMLElement>('.react-flow__node[data-id="logo"]');
     await waitFor(() => expect(logo).toHaveClass("selected"));
@@ -690,14 +715,18 @@ export const OnBoard: Story = {
     await expect(canvasElement.querySelector(".ds-board__status")).toHaveTextContent("ไปที่ โลโก้");
     // The bar's own live region says nothing about the jump.
     await expect(announcer(canvasElement)).toHaveTextContent("");
-    // The node settles inside the board, above the open list, at a zoom above the minimum.
+    // The node settles inside the board, above the open list, at a zoom above the minimum. It is
+    // read once the glide has ended, with the board and the bar in the same wait.
     const boardEl = canvasElement.querySelector<HTMLElement>(".ds-board") as HTMLElement;
-    await waitFor(() => {
-      const node = logo?.getBoundingClientRect() as DOMRect;
-      expect(node.top).toBeGreaterThanOrEqual(boardEl.getBoundingClientRect().top);
-      expect(node.bottom).toBeLessThanOrEqual(bar(canvasElement).getBoundingClientRect().top + 1);
-      expect(viewportScale(canvasElement)).toBeGreaterThan(0.25);
-    });
+    const settled = await settledRead(canvasElement, before, () => ({
+      node: (logo as HTMLElement).getBoundingClientRect(),
+      board: boardEl.getBoundingClientRect(),
+      bar: bar(canvasElement).getBoundingClientRect(),
+      scale: viewportScale(canvasElement),
+    }));
+    await expect(settled.node.top).toBeGreaterThanOrEqual(settled.board.top);
+    await expect(settled.node.bottom).toBeLessThanOrEqual(settled.bar.top + 1);
+    await expect(settled.scale).toBeGreaterThan(0.25);
     // The status line sits clear of the open bar.
     const pill = canvasElement.querySelector(".ds-board__status") as HTMLElement;
     const pillBox = pill.getBoundingClientRect();
@@ -733,21 +762,24 @@ export const OnShortBoard: Story = {
   ),
   play: async ({ canvasElement }) => {
     await boardFitted(canvasElement);
+    const before = viewportTransform(canvasElement);
     await userEvent.click(within(canvasElement).getByRole("button", { name: /^ไปที่โหนดของ/ }));
     const logo = canvasElement.querySelector<HTMLElement>('.react-flow__node[data-id="logo"]');
     await waitFor(() => expect(logo).toHaveClass("selected"));
-    const boardBox = (
-      canvasElement.querySelector(".ds-board") as HTMLElement
-    ).getBoundingClientRect();
-    const inside = (box: DOMRect) => box.top >= boardBox.top && box.bottom <= boardBox.bottom;
-    await waitFor(() => {
-      const node = logo?.getBoundingClientRect() as DOMRect;
-      expect(inside(node)).toBe(true);
-    });
     const pill = canvasElement.querySelector(".ds-board__status") as HTMLElement;
     const controls = canvasElement.querySelector(".react-flow__panel.ds-controls") as HTMLElement;
-    await expect(inside(pill.getBoundingClientRect())).toBe(true);
-    await expect(inside(controls.getBoundingClientRect())).toBe(true);
+    // Every box is read once the glide has ended, in the same wait as the board's own box.
+    const settled = await settledRead(canvasElement, before, () => ({
+      board: (canvasElement.querySelector(".ds-board") as HTMLElement).getBoundingClientRect(),
+      node: (logo as HTMLElement).getBoundingClientRect(),
+      pill: pill.getBoundingClientRect(),
+      controls: controls.getBoundingClientRect(),
+    }));
+    const inside = (box: DOMRect) =>
+      box.top >= settled.board.top && box.bottom <= settled.board.bottom;
+    await expect(inside(settled.node)).toBe(true);
+    await expect(inside(settled.pill)).toBe(true);
+    await expect(inside(settled.controls)).toBe(true);
   },
 };
 

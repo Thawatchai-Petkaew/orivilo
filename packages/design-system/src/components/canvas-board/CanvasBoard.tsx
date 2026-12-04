@@ -160,6 +160,29 @@ const EDGE_TYPES: EdgeTypes = { orivilo: CanvasEdge };
 const CONNECTION_RADIUS = 40;
 /** The most a board zooms in, for the `maxZoom` of the flow and for the fit's top padding. */
 const MAX_ZOOM = 2;
+/** The least a board zooms out, for the `minZoom` of the flow and for the jump's free band. */
+const MIN_ZOOM = 0.25;
+
+/**
+ * The bottom padding of a jump to one node, in screen pixels. `bottom` is the padding that keeps the
+ * node clear of the bottom panels and the task bar. When the free band left between `top` and
+ * `bottom` is shorter than the node at the zoom floor, xyflow centres the node in a band with no room
+ * and it lands off the board (ORV-325 C1), so the band is cut to the node's own height and the node
+ * sits at the top of it, inside the board. Any other band is left as it is. A board shorter than the
+ * node at the floor cannot hold it, so it keeps `bottom` too.
+ */
+export const jumpBottomPadding = (
+  height: number,
+  top: number,
+  bottom: number,
+  nodeHeight: number,
+  minZoom: number,
+) => {
+  const shown = nodeHeight * minZoom;
+  if (height - top - bottom >= shown) return bottom;
+  if (height - top < shown) return bottom;
+  return Math.floor(height - top - shown);
+};
 
 /** One grid unit, from `space.grid-gap`; nudge, snap and the dot pitch share it. */
 export const GRID_UNIT = (() => {
@@ -667,9 +690,15 @@ function Board({
    * Per-side padding for a fit: xyflow's own for `base` on each side, plus, on the bottom, the board
    * height that the bottom panels and the task bar cover, so no node lands under them (ORV-194 row
    * 10), plus, on a present board, the label's reach on the top. xyflow reads a number padding p as
-   * floor((V - V / (1 + p)) / 2) per side.
+   * floor((V - V / (1 + p)) / 2) per side. With `whole`, a fit of one node keeps that node on the
+   * board when the free band is shorter than it (`jumpBottomPadding`).
    */
-  const freePadding = (base: number, nodes?: { id: string }[], maxZoom = MAX_ZOOM) => {
+  const freePadding = (
+    base: number,
+    nodes?: { id: string }[],
+    maxZoom = MAX_ZOOM,
+    whole = false,
+  ) => {
     const el = wrapper.current;
     if (!el) return base;
     const rect = el.getBoundingClientRect();
@@ -681,13 +710,19 @@ function Board({
     const y = side(rect.height);
     const x = side(rect.width);
     const px = (n: number): `${number}px` => `${n}px`;
-    const bottom = y + Math.ceil(cover);
-    return {
-      top: px(y + labelReach(rect, x, y, bottom, nodes, maxZoom)),
-      right: px(x),
-      bottom: px(bottom),
-      left: px(x),
-    };
+    const covered = y + Math.ceil(cover);
+    const top = y + labelReach(rect, x, y, covered, nodes, maxZoom);
+    const bottom =
+      whole && nodes
+        ? jumpBottomPadding(
+            rect.height,
+            top,
+            covered,
+            flow.getNodesBounds(nodes.map((n) => n.id)).height,
+            MIN_ZOOM,
+          )
+        : covered;
+    return { top: px(top), right: px(x), bottom: px(bottom), left: px(x) };
   };
 
   /**
@@ -714,7 +749,7 @@ function Board({
       nodes: [{ id }],
       duration: reduced ? 0 : 200,
       maxZoom: 1,
-      padding: freePadding(0.5, [{ id }], 1),
+      padding: freePadding(0.5, [{ id }], 1, true),
     });
     focusNode(id);
     setMessage(fill(m.board.jumped, { title: node.data.title }));
@@ -1274,7 +1309,7 @@ function Board({
       isValidConnection={isValidConnection}
       fitView={fitView}
       fitViewOptions={firstFit}
-      minZoom={0.25}
+      minZoom={MIN_ZOOM}
       maxZoom={MAX_ZOOM}
       snapToGrid={snap}
       snapGrid={[GRID_UNIT, GRID_UNIT]}
