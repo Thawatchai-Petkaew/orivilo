@@ -840,16 +840,16 @@ the clear-space diagram). No page 01 to 25 holds an intent button.
 Every check at the narrowest and widest container the story allows, Thai and English, light and
 dark toolbar mode.
 
-| Story                                    | Pages                               | Check                                                                                                                                                                                                                                                                |
-| ---------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PreviewBookOpening` (+ `Thai`, `At360`) | 01, 02                              | glass hero behind the lockup, title bottom-left on the start edge; contents' four columns from the records, 16 names in column 4 clear of its numeral; footer one line                                                                                               |
-| `PreviewBookBrand` (+ `Thai`, `At360`)   | 03 to 13                            | one start edge (.040) for every text block, the Draft chip of 10 on it; page 06 has no price and its dots sit by family; page 12's board is live (zero `img`), its samples break at their own space; Thai heading marks (ใ, ไ, ปี, ต้) not clipped on 04, 07, 09, 13 |
-| `PreviewBookLogo` (+ `Thai`, `At360`)    | 14 to 25                            | every mark is `.ds-logo` or `GEOMETRY` SVG; ladder of 21 on one baseline; 22's title on the start edge; 23's five marks on one line, the current column lighter; 24's two live tabs light and dark; 25's times from the duration tokens                              |
-| `PreviewBrandbook`                       | 1, 2, the last; PageDown and PageUp | count "1 / 31" in S1, caption title and second line per page; PageDown 1, 3, 14, 26, 29                                                                                                                                                                              |
-| `BrandbookChapter` (+ `Thai`)            | the four nodes                      | titles and counts of 1.3; each opens its first page                                                                                                                                                                                                                  |
-| `Dark`                                   | 01                                  | the page's grounds unchanged by the toolbar mode                                                                                                                                                                                                                     |
-| `MissingImages`                          | 01, 03, 04, 07, 09, 14              | no glass `img`; ground and text kept                                                                                                                                                                                                                                 |
-| Interim pages                            | 26 to 31                            | footer "ORIVILO v1.5", header "03 Colour and type" / "04 In use", openers' numerals 03 / 04 and their lists from the records, caption's earlier-edition line                                                                                                         |
+| Story                                                                                                                                            | Pages                                       | Check                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PreviewBookOpening` (+ `Thai`, `At360`)                                                                                                         | 01, 02                                      | glass hero behind the lockup, title bottom-left on the start edge; contents' four columns from the records, 16 names in column 4 clear of its numeral; footer one line                                                                                                                                                                                                                         |
+| `PreviewBookBrand` (+ `Thai`, `At360`)                                                                                                           | 03 to 13                                    | one start edge (.040) for every text block, the Draft chip of 10 on it; page 06 has no price and its dots sit by family; page 12's board is live (zero `img`), its samples break at their own space; Thai heading marks (ใ, ไ, ปี, ต้) not clipped on 04, 07, 09, 13                                                                                                                           |
+| `PreviewBookLogo` (+ `Thai`, `At360`)                                                                                                            | 14 to 25                                    | every mark is `.ds-logo` or `GEOMETRY` SVG; ladder of 21 on one baseline; 22's title on the start edge; 23's five marks on one line, the current column lighter; 24's two live tabs light and dark; 25's times from the duration tokens                                                                                                                                                        |
+| `PreviewBrandbook`, `PreviewBrandbookSecond`, `PreviewBrandbookThird`, `PreviewBrandbookEnd` (the four ranges of `BOOK_WALK`); `DefaultTabRoute` | every page, in four ranges; the paging keys | the `BOOK_WALK` plays read pages 1 to 8, 9 to 16, 17 to 24 and 25 to 31 in S1, each page's caption title and second line, and prove by `expectRangesMeet` that the ranges cover the book once; `DefaultTabRoute` opens `bb-colour` by Tab and Enter, reads "26 / 31", ArrowRight, End ("31 / 31", next disabled), Home, then PageDown 3, 14, 26, 29 and PageUp back to 1, clamped at both ends |
+| `BrandbookChapter` (+ `Thai`)                                                                                                                    | the four nodes                              | titles and counts of 1.3; each opens its first page                                                                                                                                                                                                                                                                                                                                            |
+| `Dark`                                                                                                                                           | 01                                          | the page's grounds unchanged by the toolbar mode                                                                                                                                                                                                                                                                                                                                               |
+| `MissingImages`                                                                                                                                  | 01, 03, 04, 07, 09, 14                      | no glass `img`; ground and text kept                                                                                                                                                                                                                                                                                                                                                           |
+| Interim pages                                                                                                                                    | 26 to 31                                    | footer "ORIVILO v1.5", header "03 Colour and type" / "04 In use", openers' numerals 03 / 04 and their lists from the records, caption's earlier-edition line                                                                                                                                                                                                                                   |
 
 ---
 
@@ -865,7 +865,7 @@ dark toolbar mode.
 | 6   | lilac `#EADCFB` text on violet                                                                                    | `text.primary(dark)`                                                                                                                                     | as 4 (no lilac text token; `text.secondary(dark)` on violet fails 4.5)                                                                |
 | 7   | text at opacity .75, .8, .85, .9                                                                                  | the ground's primary or secondary text token, no opacity                                                                                                 | as 4; contrast measured on real pairs (design-system.md)                                                                              |
 | 8   | grain overlay, an SVG data URL in CSS                                                                             | dropped                                                                                                                                                  | `book-live-1` (no CSS `url()`), design-system.md (no raw values)                                                                      |
-| 9   | blur 1.5cqw (19.2) on glass copies                                                                                | `elevation.glass.blur` (14)                                                                                                                              | as 4                                                                                                                                  |
+| 9   | blur 1.5cqw (19.2) on glass copies                                                                                | `elevation.glass.blur` (20 since ORV-324 round 2; the whole book follows the system's glass tokens, section 14.10)                                       | as 4                                                                                                                                  |
 | 10  | glass card rim, white at 18 %                                                                                     | `border.control-hover(dark)`                                                                                                                             | as 4                                                                                                                                  |
 | 11  | chip radius .4cqw (5.1)                                                                                           | `shape.check` (4)                                                                                                                                        | as 4                                                                                                                                  |
 | 12  | page px sizes (12.2, 30.7, 37.1, 42.2, ...)                                                                       | the type scale or `k` 0.8 to 5 (2.2)                                                                                                                     | DESIGN.md §4; the canvas's `ArtText` test (k from 0.8 to 5)                                                                           |
@@ -1414,25 +1414,25 @@ Nothing under `src/components/`, `src/tokens/`, `src/recipes/`, `src/profiles/` 
 
 ### 12.3 Counts the tests and plays hold after S1
 
-| What                | After S1                                                                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BOOK` pages        | 31, numbered 1 to 31, frame 1280 x 800                                                                                                        |
-| Parts               | `opening` 1 to 2, `brand` 3 to 13, `logo` 14 to 25, `colour` 26 to 28, `use` 29 to 31                                                         |
-| First pages         | 1, 3, 14, 26, 29 (PageDown order)                                                                                                             |
-| Sequences           | 6, 3, 2, 6, 8, 31, 2, 3 = 61                                                                                                                  |
-| Book nodes          | `bb-cover` 1 / 31, `bb-logo` 14 / 12, `bb-colour` 26 / 3, `bb-use` 29 / 3; opened pages `[1, 14, 26, 29]`                                     |
-| Board               | 31 nodes, 36 edges, 14 result nodes                                                                                                           |
-| Image ids           | 12: the seven kept + `glass-front`, `glass-hero`, `glass-close`, `glass-low`, `glass-side`                                                    |
-| Glass `img`         | 11 on pages 01, 03, 04, 07, 09, 14 (2, 2, 2, 2, 1, 2)                                                                                         |
-| Live frames         | page 12: 1 frame, 4 `CanvasNode`s, 0 `img`; page 24: 2 frames (`light`, `dark`), 0 `img`                                                      |
-| Intent buttons      | 0 on pages 1 to 25                                                                                                                            |
-| Footer              | "ORIVILO v1.6, draft" on 1 to 25; "ORIVILO v1.5" on 26 to 31                                                                                  |
-| Caption second line | `bookSub` on 1 to 25; `bookSubOld` on 26, 27, 28, 29, 31; `bookSubOldUse` on 30                                                               |
-| Page 06             | hue 272 computed; no `/USD\|\$\s?\d/` in any book string                                                                                      |
-| Page 11             | bar widths in the ratio 65 : 70 : 80 : 70 : 65, read from `b-pers`                                                                            |
-| Page 25             | times 0, 120, 200, 320 from the duration tokens                                                                                               |
-| `THAI_BOOK_RANGES`  | two ranges covering 1 to 31 with no gap (for example 1 to 16 and 17 to 31)                                                                    |
-| Stories             | `PreviewBookOpening`, `PreviewBookBrand`, `PreviewBookLogo` with `Thai` and `At360` twins; `PreviewPhoneBoardBrandbook` at page 30, "30 / 31" |
+| What                | After S1                                                                                                                                                                                                                                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BOOK` pages        | 31, numbered 1 to 31, frame 1280 x 800                                                                                                                                                                                                                                                                            |
+| Parts               | `opening` 1 to 2, `brand` 3 to 13, `logo` 14 to 25, `colour` 26 to 28, `use` 29 to 31                                                                                                                                                                                                                             |
+| First pages         | 1, 3, 14, 26, 29 (PageDown order)                                                                                                                                                                                                                                                                                 |
+| Sequences           | 6, 3, 2, 6, 8, 31, 2, 3 = 61                                                                                                                                                                                                                                                                                      |
+| Book nodes          | `bb-cover` 1 / 31, `bb-logo` 14 / 12, `bb-colour` 26 / 3, `bb-use` 29 / 3; opened pages `[1, 14, 26, 29]`                                                                                                                                                                                                         |
+| Board               | 31 nodes, 36 edges, 14 result nodes                                                                                                                                                                                                                                                                               |
+| Image ids           | 12: the seven kept + `glass-front`, `glass-hero`, `glass-close`, `glass-low`, `glass-side`                                                                                                                                                                                                                        |
+| Glass `img`         | 11 on pages 01, 03, 04, 07, 09, 14 (2, 2, 2, 2, 1, 2)                                                                                                                                                                                                                                                             |
+| Live frames         | page 12: 1 frame, 4 `CanvasNode`s, 0 `img`; page 24: 2 frames (`light`, `dark`), 0 `img`                                                                                                                                                                                                                          |
+| Intent buttons      | 0 on pages 1 to 25                                                                                                                                                                                                                                                                                                |
+| Footer              | "ORIVILO v1.6, draft" on 1 to 25; "ORIVILO v1.5" on 26 to 31                                                                                                                                                                                                                                                      |
+| Caption second line | `bookSub` on 1 to 25; `bookSubOld` on 26, 27, 28, 29, 31; `bookSubOldUse` on 30                                                                                                                                                                                                                                   |
+| Page 06             | hue 272 computed; no `/USD\|\$\s?\d/` in any book string                                                                                                                                                                                                                                                          |
+| Page 11             | bar widths in the ratio 65 : 70 : 80 : 70 : 65, read from `b-pers`                                                                                                                                                                                                                                                |
+| Page 25             | times 0, 120, 200, 320 from the duration tokens                                                                                                                                                                                                                                                                   |
+| `THAI_BOOK_RANGES`  | five ranges covering 1 to 31 once, each its own story: 1 to 6 (`InThaiBrandbook`, from `bb-cover`), 7 to 13 (`InThaiBrandbookSecond`), 14 to 20 (`InThaiBrandbookThird`, from `bb-logo`), 21 to 28 (`InThaiBrandbookFourth`), 29 to 31 (`InThaiBrandbookEnd`, from `bb-use`); `expectRangesMeet` proves the cover |
+| Stories             | `PreviewBookOpening`, `PreviewBookBrand`, `PreviewBookLogo` with `Thai` and `At360` twins; `PreviewPhoneBoardBrandbook` at page 30, "30 / 31"                                                                                                                                                                     |
 
 ### 12.4 Open for the main session
 
@@ -1446,8 +1446,9 @@ Nothing under `src/components/`, `src/tokens/`, `src/recipes/`, `src/profiles/` 
 3. **Spec row 5 in S1** says every page's footer reads "ORIVILO v1.6, draft". This record keeps
    "ORIVILO v1.5" on the six interim pages so a v1.5 page never claims to be the v1.6 draft. The
    row's check in S1 then covers pages 1 to 25.
-4. **PageDown and PageUp** are a frame addition no row names. One play line in `PreviewBrandbook`
-   covers them; drop them if the main session wants no new key.
+4. **PageDown and PageUp** are a frame addition no row names. The `DefaultTabRoute` play covers
+   them (PageDown through every part's first page, PageUp back to 1, clamped at both ends); drop
+   them if the main session wants no new key.
 5. **Two new interim keys** (`preview.bookSubOld`, `preview.bookSubOldUse`) are labels for S1 and
    S2 only; they leave in S3 with the last v1.5 page.
 
@@ -1815,3 +1816,821 @@ was edited. Folder:
 `/private/tmp/claude-501/-Users-tawatchaipetkaew-My-Work-NOXIOUS-ORIVILO/1a700de3-9f5f-41df-9e15-cdbbfd48f205/scratchpad/orv-323-s1-design-fix-3/shots/`;
 measures in `measure.json`, `measure-p19.json` and `shots-measure.json` beside it, the page
 functions in `probe-lib.mjs`.
+
+---
+
+## 14. Slice S2: Colour and type, pages 26 to 34
+
+Task `ORV-331-design-s2` (slice card ORV-331), on `develop` at `f77e9be`, which holds S1 (PR 268)
+and the ORV-325 Studio look. This part designs slice S2 of spec v1.4: pages 26 to 34 of the
+published sheet in English and Thai, the live parts of 28, 30 and 31, and the interim book of 37
+pages. It reuses sections 2 to 6 and 10.1 where they hold and says so; nothing below changes a
+sheet's composition except where section 14.9 names the rule that forces it.
+
+Changelog of S1 text changed by this part (the three follow-ups carried from S1, nothing else):
+
+- S6 and S7 of sign-off `ORV-323-s1-signoff-4` (the book's glass after ORV-324 round 2): decided in
+  14.10, the whole book follows the system's glass tokens; section 8 row 9 now reads blur 20.
+- S6-2 of review `ORV-323-s1-review-7`: section 7's `PreviewBrandbook` row names the four
+  `BOOK_WALK` plays and `DefaultTabRoute`; 12.3's `THAI_BOOK_RANGES` row gives the five ranges and
+  their stories; 12.4 item 4 names `DefaultTabRoute` for PageDown and PageUp.
+
+### 14.1 The book after S2, top down
+
+Counted from the spec's slice table (S2 row: "37 pages: 34 new, then v1.5 pages 10, 11, 12 as 35 to
+37; total 67"), the S1 records (`BOOK` on this branch: 31 records, of which 26 to 28 are the v1.5
+pages 6, 7, 8 and 29 to 31 the v1.5 pages 10, 11, 12) and W5. S2 drops the three v1.5 colour
+records (26, 27, 28 today), adds nine v1.6 records 26 to 34, and renumbers the three v1.5 In use
+records to 35, 36, 37: 31 - 3 + 9 = 37.
+
+| Part               | Pages    | Count | First page | Edition       | Node `open` (page / count) |
+| ------------------ | -------- | ----- | ---------- | ------------- | -------------------------- |
+| Opening            | 01 to 02 | 2     | 01         | v1.6          | `bb-cover` 1 / 37          |
+| 01 Brand           | 03 to 13 | 11    | 03         | v1.6          | (from the cover)           |
+| 02 Logo            | 14 to 25 | 12    | 14         | v1.6          | `bb-logo` 14 / 12          |
+| 03 Colour and type | 26 to 34 | 9     | 26         | v1.6 (new)    | `bb-colour` 26 / 9         |
+| 04 In use          | 35 to 37 | 3     | 35         | v1.5, interim | `bb-use` 35 / 3            |
+| All                | 01 to 37 | 37    |            |               |                            |
+
+- **Footers:** 34 read "ORIVILO v1.6, draft" (pages 1 to 34); 3 read "ORIVILO v1.5" (35, 36, 37).
+- **Caption second line:** `preview.bookSub` on 1 to 34; `preview.bookSubOld` on 35 and 37;
+  `preview.bookSubOldUse` on 36 (the v1.5 Applications page with its AI pictures).
+- **Openers:** 03, 14 and 26 are v1.6 `section` pages with their glass (26: `glass-low`, blurred
+  and sharp, D-26); 35 is the v1.5 In use opener (`opener`, the field art, no glass), numeral "04",
+  name "In use" / "การใช้งาน", list 36 Applications, 37 Not tested yet, all read from the records.
+- **How 35 to 37 say they are the earlier edition:** as section 1.2, in the same three places: the
+  caption's second line (`preview.bookSubOld`, `preview.bookSubOldUse`, both **Label**), the footer
+  "ORIVILO v1.5" with the record's page number, and the header end "04 In use" from the part record.
+  Their art is unchanged; they leave in S3.
+- **Contents (02):** column 03 starts at "Page 26" and lists the eight names of 27 to 34 (the
+  page's own list); column 04 starts at "Page 35" and lists "Applications" and "Not tested yet".
+- **Sequences:** 6, 3, 2, 6, 8, 37, 2, 3 = 67 (W5: 30 + 37). Board: 31 nodes, 36 edges, 14 result
+  nodes, unchanged. Opened pages of the four book nodes: `[1, 14, 26, 35]`.
+- **Image ids:** 12, unchanged (the seven kept and the five glass ids; S2 adds no file). Glass `img`:
+  13 on pages 01, 03, 04, 07, 09, 14 and 26 (2, 2, 2, 2, 1, 2 and 2).
+- **Live frames after S2:** page 12 (1, four `CanvasNode`s), 24 (2 tab frames), 28 (1, two
+  `CanvasNode`s), 30 (1, dark), 31 (3: light, dark, light). Intent buttons: one on 30, one on 31,
+  none elsewhere on 1 to 34; 35 to 37 keep v1.5's.
+- **PageDown order:** 1, 3, 14, 26, 35.
+- **Thai ranges** (`THAI_BOOK_RANGES`, each a story, together 1 to 37 once): 1 to 6
+  (`InThaiBrandbook`, node `bb-cover`), 7 to 13 (`InThaiBrandbookSecond`, args), 14 to 20
+  (`InThaiBrandbookThird`, node `bb-logo`), 21 to 25 (`InThaiBrandbookFourth`, args), 26 to 31
+  (`InThaiBrandbookFifth`, new, node `bb-colour`), 32 to 37 (`InThaiBrandbookEnd`, now with
+  `args: thaiOpensAt(5)`, since 32 is no node's page). The ink samples 1, 6, 13, 24 and 35
+  (`USE_OPENER`) each stay in one range.
+- **Sequence windows** (`BOOK_SEQUENCE_WINDOWS`, read from the records, no edit): 1 to 13, 14 to
+  25, 26 to 37 (the third window opens `bb-colour` and pages 12, then opens and closes `bb-use`).
+- **Brandbook walk** (`BOOK_WALK`, five ranges, one story each): 1 to 8 (`PreviewBrandbook`), 9 to
+  16 (`Second`), 17 to 24 (`Third`), 25 to 31 (`PreviewBrandbookFourth`, new), 32 to 37 (`End`).
+
+**Stories and plays that read pages 26 to 34 today and must change.** Found by reading
+`orivilo-canvas.stories.tsx` for every story that opens or pages the book past 25.
+
+| Story or constant                                                                       | Today                                                         | After S2                                                                                                                            |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `BOOK_WALK`, `PreviewBrandbookEnd`                                                      | `[25, BOOK_LAST]` reads 25 to 31                              | five ranges (above); `End` reads 32 to 37; new `PreviewBrandbookFourth` reads 25 to 31 (13 pages in one play would pass 5.5 s)      |
+| `THAI_BOOK_RANGES`, `InThaiBrandbookFourth`, `InThaiBrandbookEnd`                       | `[21, 28]` and `[29, BOOK_LAST]`; `End` opens from `bb-use`   | six ranges (above); new `InThaiBrandbookFifth`; `End` takes `args`                                                                  |
+| `DefaultSequencesBookEnd`                                                               | window 26 to 31                                               | window 26 to 37 from the records; no edit, but its time is read again (14.14)                                                       |
+| `PreviewBookPaperEarlierEdition`                                                        | typed page 27 (the v1.5 palette page)                         | page 27 becomes the v1.6 Palette page; the story reads the earlier edition's paper on `bookOf("checks")` (37), never a typed number |
+| `PreviewBrandbookAt360`, `PreviewPhoneBoardBrandbook` (+ `Thai`), `MissingPhonePicture` | read `firstPageOf("use")` and `APPLICATIONS` from the records | no edit: 35 to 37, and "36 / 37"; check the counts in their comments                                                                |
+| `DARK_GROUNDS`, `PreviewBookDarkEnd`                                                    | page `firstPageOf("colour") - 1` = 25                         | no edit (still 25)                                                                                                                  |
+| `DefaultTabRoute`                                                                       | opens `bb-colour` at 26; PageDown through 1, 3, 14, 26, 29    | no edit; reads "26 / 37" and PageDown 3, 14, 26, 35 from the records                                                                |
+| `BrandbookChapter` (+ `Thai`)                                                           | counts 31, 12, 3, 3                                           | counts 37, 12, 9, 3 from the records                                                                                                |
+| `MissingGlass`                                                                          | pages 01, 03, 04, 07, 09, 14                                  | unchanged; new `MissingGlassColour` opens at 26 (one page, no walk from 14)                                                         |
+| `inkChecked` (Thai pixel reads in `playBookPages`)                                      | 1, 4, 7, 9, 13, 15, 22                                        | add 33 and 34 (Thai display marks on the scale specimen and on the `k 1.28` heading)                                                |
+| new                                                                                     | none                                                          | `PreviewBookColour`, `PreviewBookColourThai`, `PreviewBookColourThaiEnd`, `PreviewBookColourAt360`, `PreviewBookColourDark` (14.14) |
+
+### 14.2 Measures, type and paints S2 reuses and adds
+
+Sections 2.1 (frame), 2.2 (type steps), 2.3 and 13.1 (paints), 2.4 (grounds `ink`, `paper`,
+`open-2`, `panels`, `board`) and 2.6 (shared parts) hold unchanged. S2 adds:
+
+| Page hex or value                          | Where                           | Token or data                                                                                                                                              |
+| ------------------------------------------ | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#FFFFFF` as text                          | 29 "White on violet" pair       | `text.on-action(light)` (white), so the drawn pair is the pair the ratio is computed from                                                                  |
+| `#FFFFFF` as a ground                      | 31 Rule 3 quarter               | `surface.card(light)`                                                                                                                                      |
+| `#C9C8C2`, the canvas field's edge         | 27                              | `border.control-hover(light)` `#C6C5CC` (restated by `orivilo`, `book-paper-1`)                                                                            |
+| `#3A394A`, card and frame edges            | 28 reason cards, 30 mini screen | `surface.hover(dark)`, the hairline on ink (F1)                                                                                                            |
+| `#34323E`, `#D9D8D2`, hairlines            | 29, 30, 33, 34                  | `surface.hover(dark)`, `surface.hover(light)` (F1)                                                                                                         |
+| `#5B5A66`, swatch edge                     | 30 Surface and Card dots        | `border.control-hover(dark)` `#5B5A66`                                                                                                                     |
+| `#0B6E4F`, `#B54708`, `#B42318`, `#1D6FD6` | 31 feedback parts               | not painted by the page: the live `Badge` variants resolve `feedback.*` themselves (14.6)                                                                  |
+| `#0B6E4F` on `#D9F66F` ("Saved")           | 31 Rule 4 misuse                | text `feedback.success.fg(light)`; pill the `PALETTE` lime (a data colour, as S1's lime dot)                                                               |
+| `#B42318` cross                            | 31 Rule 4                       | `feedback.danger.fg(light)` with `CloseIcon` in `text.on-destructive(light)`, page 22's glyph                                                              |
+| `#B07FEE` Action dot, `#D9F66F` Intent dot | 30 hex rows                     | `action.primary(dark)` (`violet.400` under `orivilo`); the `PALETTE` lime (the Studio-scoped intent token does not resolve to lime inside a profile scope) |
+| palette swatch fills                       | 27 fields, 28 palette node      | the `PALETTE` hex of the entry the swatch names, a data colour as today's `PaletteFields` and `c-pal`: fill and label cannot drift                         |
+| dot grid of the mini screen                | 30                              | `canvas.grid(dark)` dots of 1 px every 24 px, the board's own grid token                                                                                   |
+| text at opacity .7 to .85                  | 27, 29, 31, 32                  | the ground's `text.secondary` where it holds 4.5 on that ground, else its `text.primary` (section 8 rows 6 and 7)                                          |
+| "Aa" at opacity .3                         | 29                              | the pair's own fg token mixed at the page's share .30 over the field's ground, as the glows of 2.4 (decoration)                                            |
+
+New `ArtToken` names (a type in the data module, no token change): `text.on-action`,
+`action.primary`, `feedback.success.fg`, `canvas.grid`. Under `orivilo` each resolves as listed;
+none is Studio-scoped.
+
+Type of S2 (the page's px to the book's step, 2.2): eyebrows and step values 12.2 to 13.1 mono to
+`code-md`; captions, roles and notes 12.5 to 13.4 to `body-xs`; names 14.1 to 15.4 at weight 500 to
+`label-md`; list texts 14.1 to `body-sm`; reason cards 19.2 to `heading-sm` (20 / 1.7); the Thai
+pitch 19.8 to `body-lg` in the `thai-body` family; type names 22.4 to `heading-md`; page titles
+34.6 to `display-md`; rule statements 32 to `display-md`; "Make intent tangible." 46.1 to `k 0.82`;
+the numerals of 27 (69.1) to `k 1.1` (D-27), of 29 (79.4) to `k 1.42`; the scale specimens to
+their own steps (D-33); "Aa" 115.2 to `k 2.06`; page 34's heading 71.7 to `k 1.28`; giant letters
+236.8 to `k 4.23`. No letter-spacing anywhere (section 8 row 13), no text-transform.
+
+### 14.3 Layout kinds of S2
+
+`BookLayout` after S2 gains seven names and loses `palette` and `type` (their v1.5 pages leave, and
+with them `PaletteFields` and `TypePage`); `opener`, `applications`, `checks` stay for 35 to 37.
+
+| Kind         | Status        | Page | Component (page-local)                                                               |
+| ------------ | ------------- | ---- | ------------------------------------------------------------------------------------ |
+| `section`    | reused (D-03) | 26   | `Section`, unchanged: numeral, name and list from the part's records                 |
+| `proportion` | new           | 27   | `Proportion`: three fields in 60 : 30 : 10 and a stack of two                        |
+| `why`        | new           | 28   | `WhyColours`: three drawn reason cards, a live board with two nodes, the drawn wires |
+| `contrast`   | new           | 29   | `ContrastPairs`: six fields, each ratio computed from its pair                       |
+| `darkset`    | new           | 30   | `DarkSet`: a live mini screen and six hex rows                                       |
+| `rules`      | new           | 31   | `ColourRules`: four quarters, three small live frames, one drawn misuse              |
+| `panels`     | reused (D-05) | 32   | `NamePanels`, unchanged: three panels with label, line, note and giant letters       |
+| `scale`      | new           | 33   | `ScaleTable`: six steps as data, each specimen at its own type step                  |
+| `thailatin`  | new           | 34   | `ThaiLatin`: a heading pair, the pitch, five rules in two columns                    |
+
+New kinds, in short:
+
+- **`proportion`** is a strip of fields that share one top and one bottom; each field's name and hex
+  sit at its top, its numeral and role on two shared lines near its foot, so the siblings keep one
+  height and one baseline whatever the role's line count.
+- **`why`** puts drawn page cards on the start edge and live nodes in the end column, joined by
+  drawn wires whose ends are read from the live ports (14.6).
+- **`contrast`** is a 3 x 2 grid of thirds and halves; each cell is one pair: the name at its top,
+  the computed ratio at its foot on the cell's start edge, a decorative "Aa" at its end edge.
+- **`darkset`** is a page title, a live frame on the start edge and a spec list in the end column.
+- **`rules`** is four quarters, each a label, a statement and its specimen on the quarter's own
+  start edge.
+- **`scale`** is a table: a label column on the page's start edge and a specimen column at x .150;
+  every row's label and specimen share one baseline.
+- **`thailatin`** is a two-script heading block over a three-column foot (the pitch, then two
+  columns of rules), each column under a hairline.
+
+### 14.4 The rows at a glance, pages 26 to 34
+
+| Page | Caption (title)    | Layout       | Ground         | Glass                  | Live           | Labels on the page (besides the footer)                                                                                                                           |
+| ---- | ------------------ | ------------ | -------------- | ---------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 26   | 03 Colour and type | `section`    | `open-2`       | low, blurred and sharp |                |                                                                                                                                                                   |
+| 27   | Palette            | `proportion` | `paper`        |                        |                |                                                                                                                                                                   |
+| 28   | Why these colours  | `why`        | `board` (live) |                        | board, 2 nodes |                                                                                                                                                                   |
+| 29   | Contrast           | `contrast`   | six fields     |                        |                | "Computed, not judged by eye."                                                                                                                                    |
+| 30   | Dark set           | `darkset`    | `ink`          |                        | 1 frame, dark  |                                                                                                                                                                   |
+| 31   | Colour rules       | `rules`      | four quarters  |                        | 3 frames       |                                                                                                                                                                   |
+| 32   | Type               | `panels`     | three panels   |                        |                |                                                                                                                                                                   |
+| 33   | Scale              | `scale`      | `paper`        |                        |                | "Under review" / "Measured on 30 Nov 2026: at 56, 32 and 24 px the upper marks of Thai headings leave the line box. A line height near 1.4 clears everyday text." |
+| 34   | Thai and Latin     | `thailatin`  | `ink`          |                        |                |                                                                                                                                                                   |
+
+Every page 26 to 34 carries the footer label "ORIVILO v1.6, draft" (**Label**) with its number and
+the caption's second line "ORIVILO brand guidelines v1.6, draft" (**Label**). The furniture is
+section 2.1's; its paints are listed per row.
+
+### 14.5 Design rows, pages 26 to 34
+
+Boxes in the notation of section 4 (`[x y w h]`, fractions of 1280 x 800), measured from the DOM
+of the 26th to 34th `.pg` of the published sheet (`pages-26-34.json` in the proof folder).
+
+#### D-26 Section opener, 03 Colour and type (`section`)
+
+- Ground `open-2` (2.4; the sheet's `.opg o2` is the same glow as page 09).
+- Glass, a row each for 2.5's table: `glass-low` blurred [.500 .584 .900 1.152], opacity .45,
+  blur; then `glass-low` [.420 .112 .700 .896], opacity 1. No fade mask and no bottom fade (the
+  sheet has neither on 26).
+- Furniture: header start full mark, mode dark, `text.secondary(dark)`; header end "03 Colour and
+  type" `text.primary(dark)`; footer the opener form (number follows the label, 2.1),
+  `text.secondary(dark)`.
+- As D-03: numeral "03" from the part record, `k 3.43`, `brand.signature(dark)`, [.034 .128]; name
+  `wall.colourAndType`, `k 0.91`, `text.primary(dark)`, [.040 .366]; list of 27 to 34 in two
+  columns of four at x .040 and .205, bottom edge .888, number `code-md` `text.secondary(dark)`,
+  title `body-sm` `text.primary(dark)`.
+- Reference `page-26-en.png`; Thai `page-26-th.png` (every list name on one line; the longest,
+  "ลำดับขนาดตัวอักษร", ends at x .31, clear of the glass).
+
+#### D-27 Palette and proportion (`proportion`)
+
+- Ground `paper`. Caption `book.title.palette` ("Palette", the contents' name, section 9 item 1).
+- Furniture: header both ends and footer both ends `text.secondary(light)`; full mark, mode light.
+- Strip [.040 .112 .920 .776], no gaps, five fields, each filled with the `PALETTE` hex of its
+  entry:
+  - canvas [.040 .112 .497 .776] with a 1 px edge `border.control-hover(light)`;
+  - ink [.537 .112 .248 .776];
+  - violet [.785 .112 .083 .776];
+  - stack [.868 .112 .092 .776]: violet on ink [.868 .112 .092 .467] over lime [.868 .579 .092
+    .309].
+- The three widths come from the record's numbers 60, 30 and 10: each is `n / 100` of the strip
+  less the stack (.828), so the fields are in ratio 60 : 30 : 10 (spec row 17). The stack keeps the
+  sheet's .092.
+- In every field and cell: padding x .013 (17 px), top .026; name (`palette.*`) `label-md`; under
+  it the hex from `PALETTE`, `code-md`.
+- The three fields' foot: numeral "60", "30", "10" (the record's numbers), `k 1.1` (61.6 px),
+  leading numeral, top .695 in all three; role `body-xs` top .790 in all three (`wall.canvasRole`,
+  `wall.inkRole`, `wall.violetRole`). A role of two lines (English "The / signature" in the violet
+  field) grows down to .835; numerals and the first role line stay on one line across the fields.
+- The stack's roles sit at each cell's foot, bottom padding .026: `role.violetDark` and
+  `wall.limeRole`; the lime role is two lines in English and three in Thai, ending at .862.
+- Inks: canvas field name and numeral `text.primary(light)`, hex and role `text.secondary(light)`;
+  ink field name and numeral `text.primary(dark)`, hex and role `text.secondary(dark)`; violet field
+  all `text.primary(dark)`; violet on ink and lime all `text.primary(light)` (`text.secondary(light)`
+  is 2.30 on `#B07FEE`).
+- Reference `page-27-en.png`; the book's layout on the sheet `page-27-en-book.png`; Thai
+  `page-27-th.png`.
+
+#### D-28 Why these colours (`why`)
+
+- Ground: as page 12, the live board's own ground over the whole page (`board`, section 8 row 2).
+  Caption `book.title.why`.
+- Furniture over the frame, as page 12: full mark mode dark, every corner `text.secondary(dark)`.
+- Title `book.title.why`, `display-md`, `text.primary(dark)`, [.040 .128].
+- Three reason cards, drawn page art over the frame, on the start edge: x .040, w .300; the first
+  top .240, each next .034 below the one before, each as tall as its content. Fill
+  `surface.card(dark)`, edge 1 px `surface.hover(dark)`, radius `shape.container`, padding x .017,
+  top and bottom .020. Number "1", "2", "3" (data) `label-md` `brand.signature(dark)`; 4 px under it
+  the reason (`book.why.r1` to `r3`), `heading-sm`, `text.primary(dark)`. Lines: 2, 2, 1 in both
+  locales (cards end at about .400, .594, .738).
+- The two live nodes (14.6): the palette node's card at [.440 .208 .520], at most .420 high; the
+  history node's card at [.440 .705 .520], at most .183 high, its bottom at or above .888.
+- Wires, drawn SVG over the frame, `aria-hidden`: from the middle of each card's end edge to the
+  centre of the palette node's input port n (`in-r1`, `in-r2`, `in-r3`, top to bottom), a cubic
+  with level ends (both control points at the mid x), stroke 1.5 `text.secondary(dark)`, a 6 px
+  dot `text.primary(dark)` at the card end. The port end is read from the live port (14.6).
+- Connector: a dashed line (4 4, 1.5) `brand.signature(dark)`, upright at x .700, from the palette
+  card's bottom to the history card's top (the sheet's dashed link, clear of the live title row).
+- Reference `page-28-en.png`; Thai `page-28-th.png` (the cards' Thai on 2, 2 and 1 lines, inside
+  .300).
+
+#### D-29 Contrast (`contrast`)
+
+- Ground `panels`: [0 0 .333 .5] `brand.signature(light)`; [.333 0 .333 .5]
+  `surface.canvas(light)`; [.667 0 .333 .5] `surface.canvas(light)` with a 1 px start edge
+  `surface.hover(light)`; [0 .5 .333 .5] `brand.signature(dark)`; [.333 .5 .333 .5]
+  `surface.card(dark)`; [.667 .5 .333 .5] `surface.card(dark)` with a 1 px start edge
+  `surface.hover(dark)`. Caption `book.title.contrast`.
+- Furniture: header start on violet, one-colour mark, `text.primary(dark)`; header end on paper
+  `text.secondary(light)`; footer start on lilac `text.primary(light)`; footer end on the dark card
+  `text.primary(dark)` (the sheet sets both footer words at full ink).
+- Per field n (the pair records of 14.7), text start x .040 in column 1, field x + .024 in columns
+  2 and 3:
+  - name, `label-md`, in the pair's fg, top .144 (upper row) or .548 (lower row);
+  - field 1 only, under its name at .180: `book.contrast.needs`, then on its own line
+    `book.contrast.computed` (**Label**), `body-xs`, `text.primary(dark)`;
+  - the ratio, computed at render (14.7), `k 1.42`, leading numeral, in the pair's fg, top .362 or
+    .782; after it ": 1" (data) `heading-sm`, the same fg, on the ratio's baseline, 4 px apart;
+  - "Aa" (data), `k 2.06`, leading numeral, end edge at the field's end less .019, top .327 or
+    .747, the pair's fg mixed at .30 over the field's ground, `aria-hidden` like all art.
+- Reference `page-29-en.png`; the book's numbers on the sheet `page-29-en-book.png` (14.7 for 14.8);
+  Thai `page-29-th.png` (the needs line on one line inside .253).
+
+#### D-30 Dark set (`darkset`)
+
+- Ground `ink`. Caption `book.title.darkSet`.
+- Furniture: full mark mode dark; every corner `text.secondary(dark)`.
+- Title `book.title.darkSet`, `display-md`, `text.primary(dark)`, [.040 .128].
+- The live frame F30 [.040 .248 .540 .608] (14.6), clipped to `shape.container`, with a 1 px edge
+  `surface.hover(dark)` drawn by the page round the frame.
+- Hex list [.630 .248 .330]: six rows of .052, each with a top hairline `surface.hover(dark)` and
+  one under the last. Per row: a 19 px dot centred in the row at x .630, painted with the row's
+  paint (14.7; Surface and Card dots edged 1 px `border.control-hover(dark)`); the label `body-sm`
+  `text.primary(dark)` at x .655; the hex `code-md` `text.primary(dark)` at x .802.
+- Reference `page-30-en.png`; Thai `page-30-th.png`.
+
+#### D-31 Colour rules (`rules`)
+
+- Ground `panels`: [0 0 .565 .5] `surface.canvas(light)`; [.565 0 .435 .5] `surface.canvas(dark)`;
+  [0 .5 .565 .5] `surface.card(light)`; [.565 .5 .435 .5] `brand.signature(dark)`. Caption
+  `book.title.colourRules`.
+- Furniture: header start on paper, full mark mode light, `text.secondary(light)`; header end on ink
+  `text.primary(dark)`; footer start on white `text.secondary(light)`; footer end on lilac
+  `text.primary(light)`.
+- Per quarter, start x .040 (left) or .599 (right):
+  - `book.rules.rule` with `{n}` 1 to 4, `code-md`, top .150 or .564: `text.secondary(light)` on
+    paper and white, `text.secondary(dark)` on ink, `text.primary(light)` on lilac;
+  - the statement `book.rules.r1` to `r4`, `display-md`, w .310, top .184 or .598:
+    `text.primary(light)` on paper, white and lilac, `text.primary(dark)` on ink. Lines: English 2,
+    2, 2, 3; Thai 2, 2, 2, 2 (hand breaks, 14.8).
+- Specimens: Rule 1 frame A, Rule 2 frame B, Rule 3 frame C (14.6). Rule 4, drawn and `aria-hidden`:
+  a pill at [.599 .797], height .075, radius `shape.control`, padding x 24, filled with the
+  `PALETTE` lime, the word `book.rules.saved` `heading-sm` `feedback.success.fg(light)`; 12 px after
+  it, vertically centred, page 22's danger glyph at 22 px. It is a misuse specimen: no `.ds-button`,
+  no role, no state.
+- Reference `page-31-en.png`; Thai `page-31-th.png`.
+
+#### D-32 Type (`panels`)
+
+- As D-05: panels [0 0 .397 1] `surface.canvas(light)`, [.397 0 .286 1] `brand.signature(light)`,
+  [.683 0 .317 1] `surface.canvas(dark)`; furniture as D-05. Caption `book.title.type`.
+- Per panel, text at x .040, .437, .723:
+  - label, data "Inter", "Anuphan", "Sarabun", `code-md`, y .152;
+  - line `wall.latinRole`, `wall.thaiHeadRole`, `wall.thaiBodyRole`, `heading-md`, y .184, w .220;
+  - note after the line, gap 16, `body-xs`: `book.type.interNote`, data "500", data "400 500";
+  - letters, data "Aa" (display family), "กข" (display family, Anuphan), "กข" (`thai-body` family,
+    Sarabun, weight 500), `k 4.23`, leading numeral, start at panel x + .034, bottom edge .901.
+- Inks: paper panel label and note `text.secondary(light)`, line and "Aa" `text.primary(light)`;
+  violet panel all `text.primary(dark)`; ink panel label and note `text.secondary(dark)`, line and
+  "กข" `text.primary(dark)`.
+- Reference `page-32-en.png`; Thai `page-32-th.png`.
+
+#### D-33 Scale (`scale`)
+
+- Ground `paper`. Caption `book.title.scale`. Furniture `text.secondary(light)`, full mark mode
+  light.
+- Title `book.title.scale`, `display-md`, `text.primary(light)`, [.040 .128].
+- Table [.040 .222 .920 .537], six rows (the step records of 14.7), tops .222, .353, .448, .532,
+  .616, .690, heights .131, .095, .084, .084, .074, .069 (the sheet's), each with a top hairline
+  `surface.hover(light)` across the table.
+- Per row: the label block at x .040, w .110: name `body-xs` `text.primary(light)`, under it the
+  step "56 / 1.2" (data) `code-md` `text.secondary(light)`, the block's foot .010 above the row's
+  foot. The specimen at x .150, w .810, on one line, in its own type step (14.7),
+  `text.primary(light)`, its baseline on the name's baseline; nothing clips it (Thai marks above
+  the line box stay whole).
+- Flag [.040 .834 .660]: the `Chip` `book.scale.underReview` (**Label**) in
+  `feedback.warning.fg(light)`, inline, then `book.scale.flag` (**Label**), `body-xs`,
+  `text.secondary(light)`; two lines in both locales.
+- Reference `page-33-en.png`; the specimens at their steps on the sheet `page-33-en-book.png`; Thai
+  `page-33-th.png`.
+
+#### D-34 Thai and Latin (`thailatin`)
+
+- Ground `ink`. Caption `book.title.thaiLatin`. Furniture: full mark mode dark, every corner
+  `text.secondary(dark)`.
+- Eyebrow `book.thaiLatin.eyebrow`, `code-md`, `text.secondary(dark)`, [.040 .128].
+- Heading: data "ให้ไอเดียมีตัวตน\nและไปต่อได้จริง" (`VOICE_TH`), `k 1.28`, display family, display
+  leading and top pad, `text.primary(dark)`, top .175; the tagline, data "Give your ideas a world."
+  (`TAGLINE`), `k 1.28`, display family, `brand.signature(dark)`, top .421.
+- Foot, three columns, each under a 1 px hairline `surface.hover(dark)` at y .632:
+  - the pitch [.040 .650 .365], data with the sheet's three breaks (`PITCH_TH` set as
+    "Orivilo ช่วยคุณค้นหาตัวตนของแบรนด์\nแล้วเชื่อมไปสู่โลโก้ สี ระบบออกแบบ\nและผลิตภัณฑ์ดิจิทัล ผ่าน AI และพื้นที่ทำงาน\nที่ทีมร่วมเลือก ทดลอง และพัฒนาต่อได้"),
+    `body-lg`, `thai-body` family, `text.primary(dark)`, four lines in both locales;
+  - rules in two columns at x .439 and .717, w .243, rows every .090 from .632, each row a hairline
+    `surface.hover(dark)`, the title `label-md` `text.primary(dark)` at row top + .017, the text
+    `body-sm` `text.secondary(dark)` under it. Column 1: loopless, looped, tracking; column 2:
+    weight, stack (`book.thaiLatin.*`). Every rule title and text on one line in both locales; the
+    last row ends at .881, inside the body bottom .888.
+- Reference `page-34-en.png`; Thai `page-34-th.png`.
+
+### 14.6 Live parts of S2 (`book-live-1`, `book-action-1`)
+
+Every frame is `LiveFrame` (page-local, `inert`, `aria-hidden`, a `DesignProfileBoundary` of the
+brand profile `orivilo` in the frame's mode), holds no `img`, no `picture` and no CSS `url()`.
+Props named below are the ones today's signatures have (`Button`: `variant`, `size`, `children`;
+`Badge`: `variant`, `size`, `children`; `CanvasBoard`: `label`, `graph`, `variant`, `fitView`,
+`chrome`, `minimap`, `renderBody`, `children`; `NodeContent`: `title`, `kind`, `size`, `pad`,
+`inputs`, `outputs`; `PortSpec`: `id`, `kind`, `label`).
+
+| Frame | Page, box                                                                  | Mode  | Holds                                                                                                                                                                                                                                                                                                                                                     | At 360 (page 246 x 154)                                                          |
+| ----- | -------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| F28   | 28, [0 0 1 1]; `outer` 1280 x 800, `design` 1280 / 1.2 (page 12's zoom)    | dark  | `CanvasBoard variant="present" fitView={false} chrome={false} minimap={false}`, `label` the landing board's label as on page 12, `renderBody` the canvas's own `renderBody` (so each node draws its `NodeBody` from `NODES`), `TrueHandles` as a child, the "View only" badge hidden as page 12 hides it. Graph `whyGraph(m)`: two nodes, no edge (below) | the board scales with the page; the nodes read as two colour strips; nothing cut |
+| F30   | 30, [.040 .248 .540 .608]; `outer` 691.2 x 486.4, `design` 691.2 (scale 1) | dark  | the mini screen (below) with `Button variant="primary" size="md"` and, in a `data-design-profile="neutral" data-mode="light"` `contents` span (the landing's `IntentButton` pattern), `Button variant="intent" size="md"`                                                                                                                                 | 133 x 94 px; buttons about 7 px tall, whole; nothing cut                         |
+| F31-A | 31, [.040 .361 .300 .075]; `outer` 384 x 60, `design` 307.2 (scale 1.25)   | light | `Button variant="primary" size="lg"` `book.colour.openGuidebook` at the frame's start                                                                                                                                                                                                                                                                     | 74 x 12 px                                                                       |
+| F31-B | 31, [.599 .361 .300 .075]; as A                                            | dark  | the neutral light span with `Button variant="intent" size="lg"` `oriviloLanding.start`                                                                                                                                                                                                                                                                    | 74 x 12 px                                                                       |
+| F31-C | 31, [.040 .827 .460 .0375]; `outer` 588.8 x 30, `design` 471 (scale 1.25)  | light | a child filling the frame with `surface.card` (the white quarter), then `Badge size="md"` four times, `variant` `success`, `warning`, `danger`, `info`, words `book.rules.success` to `info`, 12 px apart                                                                                                                                                 | 113 x 6 px                                                                       |
+
+**F28's graph `whyGraph(m)`.** Node `c-pal`: `type: "orivilo"`, position so that its card's top
+start lands at page [.440 .208], `width` 555 (.520 of the page at zoom 1.2), data `title` the
+record's `node.palette`, `kind: "artifact"`, `size: "custom"`, `pad: "media"`, `inputs` three
+`PortSpec` `in-r1`, `in-r2`, `in-r3`, `kind: "text"`, `label` `port.reasons`; `outputs: []`; no
+`open` (a page in the book opens nothing). Node `c-hist`: position for the card's top start at
+[.440 .705], `width` 555, `title` `node.paletteHistory`, `kind: "artifact"`, `size: "custom"`,
+`pad: "text"`, `inputs: []`, `outputs: []`. The ids are the canvas's, so `renderBody` draws the
+Colour chapter's `PaletteBody` (five swatches and the lime note) and the versions rows. No edge: the
+reasons are not nodes, so their wires are page art. The wire ends are read after the live tree
+mounts: the centre of `.react-flow__handle[data-handleid="in-rN"]` inside the `c-pal` node,
+measured against the page element and divided by the page's scale, again on each resize of the
+frame (a `ResizeObserver`, as `LiveFrame` measures its `startAt`); until read, no wire is drawn.
+
+**F30's mini screen.** Inside the frame (frame px, scale 1): the frame's own canvas
+(`surface.canvas(dark)`) with a dot grid of `canvas.grid` 1 px dots every 24 px; a card at [40 39
+612 408] px, `surface.card`, edge 1 px `surface.hover`, radius `shape.container`, padding 34 x 32;
+in it the eyebrow `book.essence.eyebrow` `code-md` `text.secondary`, the heading (data "Make intent
+tangible.") `k 0.82` `text.primary`, the lead `book.darkSet.lead` `body-md` `text.secondary`, and at
+the card's foot (32 px above it) the two buttons, 12 px apart: primary `book.colour.openGuidebook`,
+intent `oriviloLanding.start`.
+
+**What each resolves to.** F30 primary: `--ds-action-primary` `#B07FEE` (`violet.400`, the
+`orivilo` dark value), text `text.on-action(dark)` `#16151D`. F31-A primary: `#7A22C7`
+(`violet.600`, the `orivilo` light value, `book-action-1`), text white. Both intent buttons: lime
+`#D9F66F` on `gray.900`, through the neutral light span (ORV-309 `intent-once-1`). F31-C: four
+`Badge` feedback fg values in light, green, amber, red and blue `700`, four different values (row
+19). One intent button on 30 and one on 31, each inside an `inert` subtree; Rule 4's pill is no
+button.
+
+### 14.7 Data of S2 (computed or read, never typed twice)
+
+**Page 27, the proportion:** `[{ id: "canvas", n: 60 }, { id: "ink", n: 30 }, { id: "violet", n:
+10 }]`; widths `n / 100 * .828`; the stack `violetDark` and `lime`. Test: the three widths are in
+ratio 60 : 30 : 10 within 0.5 px.
+
+**Page 29, the six pairs** (the hex as the sheet gives them, line 467; the ratio is computed at
+render with `contrastRatio` of `src/foundations/contrast.ts`, shown with `toFixed(1)`):
+
+| #   | Name key                   | Text hex  | Ground hex | Text paint               | Ground paint             | Ratio shown                          |
+| --- | -------------------------- | --------- | ---------- | ------------------------ | ------------------------ | ------------------------------------ |
+| 1   | `contrast.whiteOnViolet`   | `#FFFFFF` | `#7A22C7`  | `text.on-action(light)`  | `brand.signature(light)` | 7.3                                  |
+| 2   | `contrast.inkOnCanvas`     | `#16151D` | `#F4F4F0`  | `text.primary(light)`    | `surface.canvas(light)`  | 16.4                                 |
+| 3   | `contrast.violetOnCanvas`  | `#7A22C7` | `#F4F4F0`  | `brand.signature(light)` | `surface.canvas(light)`  | 6.6                                  |
+| 4   | `contrast.inkOnViolet`     | `#16151D` | `#B07FEE`  | `text.primary(light)`    | `brand.signature(dark)`  | 6.1                                  |
+| 5   | `contrast.textOnCard`      | `#F2F1EC` | `#1E1D26`  | `text.primary(dark)`     | `surface.card(dark)`     | 14.7 (the sheet prints 14.8, row 18) |
+| 6   | `contrast.secondaryOnCard` | `#A9A7B3` | `#1E1D26`  | `text.secondary(dark)`   | `surface.card(dark)`     | 7.0                                  |
+
+Plays: each field's computed `background-color` and its ratio's `color` equal the pair's two hex
+values (so what is drawn is what is computed), and the six ratios read 7.3, 16.4, 6.6, 6.1, 14.7,
+7.0 (W9). A unit test reads the same from the records.
+
+**Page 33, the six steps** (data; the specimen's style is the type token whose size and leading
+the step names):
+
+| #   | Name key             | Step (data) | Specimen style                             | Specimen (data, both locales)                                                                      |
+| --- | -------------------- | ----------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| 1   | `book.scale.display` | 56 / 1.2    | `k 1` (display-lg 56, display leading 1.2) | "Ideas ให้ไอเดียมีตัวตน"                                                                           |
+| 2   | `book.scale.heading` | 32 / 1.25   | `display-md`                               | "Give your ideas a world. ให้ไอเดียมีตัวตน"                                                        |
+| 3   | `book.scale.heading` | 24 / 1.3    | `heading-md`                               | "Give your ideas a world. ให้ไอเดียมีตัวตน"                                                        |
+| 4   | `book.scale.heading` | 20 / 1.7    | `heading-sm`                               | "Give your ideas a world. ให้ไอเดียมีตัวตน"                                                        |
+| 5   | `book.scale.body`    | 16 / 1.7    | `body-md`                                  | "ORIVILO turns a business brief into a brand and a product. ทุกชิ้นงานย้อนกลับไปหาเหตุผลของมันได้" |
+| 6   | `book.scale.small`   | 14 / 1.6    | `body-sm` (14 / 1.7, see 14.11 item 8)     | the same as 5                                                                                      |
+
+Plays: each specimen's computed `font-size` equals its step's size (56, 32, 24, 20, 16, 14) and,
+for rows 1 to 5, its `line-height` equals size times leading; row 6 reads 23.8 px, the known
+difference of 14.11 item 8, asserted as such so a change is seen. Every Thai specimen line has no
+`letter-spacing` and no `text-transform` (row 20).
+
+**Page 30, the six rows** (label key, paint the dot reads, hex as the sheet prints it):
+`book.darkSet.surface` `surface.canvas(dark)` `#16151D`; `book.darkSet.card` `surface.card(dark)`
+`#1E1D26`; `book.darkSet.text` `text.primary(dark)` `#F2F1EC`; `book.darkSet.secondary`
+`text.secondary(dark)` `#A9A7B3`; `book.darkSet.action` `action.primary(dark)` `#B07FEE`;
+`book.darkSet.intent` the `PALETTE` lime `#D9F66F`. Play: each dot's computed `background-color`
+equals the hex printed beside it.
+
+### 14.8 Copy, English and Thai, pages 26 to 34
+
+Section 10.1 holds: Thai written for a Thai reader of a brand book; `//` is a hand break at the
+book's frame (a "\n" in the catalog string, in that locale only); a Thai cell without `//` sits on
+one line in its box; English keeps the sheet's own breaks only where shown and otherwise wraps as
+the sheet wraps it. Every Thai line below was set into the sheet's DOM at the book's type steps and
+boxes (proofs `page-26-th.png` to `page-34-th.png`): no line wrapped beyond its hand breaks, none
+left its box or the page, no mark was clipped. Where the canvas already says the same thing in
+Thai, the book uses those words (`palette.*`, `contrast.*`, `oriviloLanding.start`,
+`book.essence.eyebrow`, `orvCanvas.inUse`), so one brand speaks one Thai. "intent" stays in Latin,
+as the Thai catalog keeps "Intent Engine". No middot, no em dash; none of the names the sheet's
+caplines carry appear in any string.
+
+#### Titles of the part (captions, contents, the opener's list)
+
+New keys; the Thai is section 10.2's, unchanged.
+
+| Key                                | English, word for word from the page | Thai                  | Flag |
+| ---------------------------------- | ------------------------------------ | --------------------- | ---- |
+| `orvCanvas.book.title.palette`     | Palette                              | ชุดสี                 |      |
+| `orvCanvas.book.title.why`         | Why these colours                    | ทำไมจึงเป็นสีเหล่านี้ |      |
+| `orvCanvas.book.title.contrast`    | Contrast                             | ความต่างของสี         |      |
+| `orvCanvas.book.title.darkSet`     | Dark set                             | ชุดสีโหมดมืด          |      |
+| `orvCanvas.book.title.colourRules` | Colour rules                         | กติกาการใช้สี         |      |
+| `orvCanvas.book.title.type`        | Type                                 | ตัวอักษร              |      |
+| `orvCanvas.book.title.scale`       | Scale                                | ลำดับขนาดตัวอักษร     |      |
+| `orvCanvas.book.title.thaiLatin`   | Thai and Latin                       | ไทยและละติน           |      |
+
+26 uses `wall.part.colour` and `wall.colourAndType` (existing) and these titles; it adds no string.
+
+#### 27 Palette and proportion
+
+| Key                                        | English, word for word from the page | Thai                                 | Flag |
+| ------------------------------------------ | ------------------------------------ | ------------------------------------ | ---- |
+| `orvCanvas.palette.canvas` (existing)      | Canvas                               | พื้น                                 |      |
+| `orvCanvas.palette.ink` (existing)         | Ink                                  | หมึก                                 |      |
+| `orvCanvas.palette.violet` (existing)      | Violet                               | ม่วง                                 |      |
+| `orvCanvas.palette.violetDark` (existing)  | Violet on ink                        | ม่วงบนเข้ม                           |      |
+| `orvCanvas.palette.lime` (existing)        | Lime                                 | เขียวมะนาว                           |      |
+| `(data)`                                   | 60, 30, 10 and each hex              | the same                             | Data |
+| `orvCanvas.wall.canvasRole` (existing)     | The main ground                      | พื้นหลัก                             |      |
+| `orvCanvas.wall.inkRole` (existing)        | Text and dark grounds                | ตัวอักษรและพื้นเข้ม                  |      |
+| `orvCanvas.wall.violetRole` (existing)     | The signature                        | สีเอกลักษณ์                          |      |
+| `orvCanvas.role.violetDark` (existing)     | Violet on a dark ground              | ม่วงบนพื้นเข้ม                       |      |
+| `orvCanvas.wall.limeRole` (Thai rewritten) | Under 2, one intent action           | ไม่ถึง 2 // ปุ่ม intent // ปุ่มเดียว |      |
+
+The old Thai of `wall.limeRole` ("ไม่ถึง 2 ปุ่มเริ่มปุ่มเดียว") named a start button; the rule is about
+the intent action. Its only reader today is the v1.5 page that leaves in S2.
+
+#### 28 Why these colours
+
+| Key                                                                                                                      | English, word for word from the page                  | Thai                                                 | Flag |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------- | ---- |
+| `orvCanvas.book.why.r1`                                                                                                  | The personality asks for one vivid signature.         | บุคลิกของแบรนด์ // ต้องการสีเอกลักษณ์ที่สดหนึ่งสี    |      |
+| `orvCanvas.book.why.r2`                                                                                                  | The category crowds 250 to 265°, so it moved to 272°. | หมวดนี้ใช้ 250 ถึง 265° กันแน่น // จึงขยับมาที่ 272° |      |
+| `orvCanvas.book.why.r3`                                                                                                  | The owner chose violet.                               | เจ้าของแบรนด์เลือกสีม่วง                             |      |
+| `(data)`                                                                                                                 | 1, 2, 3                                               | the same                                             | Data |
+| `orvCanvas.node.palette`, `node.paletteHistory`, `paletteHistory.*`, `palette.*`, `palette.limeNote`, `inUse` (existing) | the live nodes' own words                             | as in the catalog                                    |      |
+
+The canvas's `why.r1` to `r3` stay for the `c-why` node: they carry no full stop, and `why.r2`'s
+Thai adds "and darker", which the page does not say; the book takes its own three keys.
+
+#### 29 Contrast
+
+| Key                                            | English, word for word from the page       | Thai                                         | Flag      |
+| ---------------------------------------------- | ------------------------------------------ | -------------------------------------------- | --------- |
+| `orvCanvas.contrast.whiteOnViolet` (existing)  | White on violet                            | ขาวบนม่วง                                    |           |
+| `orvCanvas.contrast.inkOnCanvas` (existing)    | Ink on canvas                              | หมึกบนพื้น                                   |           |
+| `orvCanvas.contrast.violetOnCanvas` (existing) | Violet on canvas                           | ม่วงบนพื้น                                   |           |
+| `orvCanvas.contrast.inkOnViolet`               | Ink on violet for dark grounds             | หมึกบนม่วงสำหรับพื้นเข้ม                     |           |
+| `orvCanvas.contrast.textOnCard`                | Text on a dark card                        | ตัวอักษรบนการ์ดสีเข้ม                        |           |
+| `orvCanvas.contrast.secondaryOnCard`           | Secondary text on a dark card              | ตัวอักษรรองบนการ์ดสีเข้ม                     |           |
+| `orvCanvas.book.contrast.needs`                | Text needs 4.5 : 1, interface parts 3 : 1. | ตัวอักษรต้องถึง 4.5 : 1 ชิ้นส่วนหน้าจอ 3 : 1 |           |
+| `orvCanvas.book.contrast.computed`             | Computed, not judged by eye.               | คำนวณจากค่าสี ไม่ได้กะด้วยสายตา              | **Label** |
+| `(data)`                                       | ": 1", "Aa", the six ratios (computed)     | the same                                     | Data      |
+
+The two sentences of the page's note are two keys, so the label cannot be dropped with the line
+before it; they render on two lines as on the page.
+
+#### 30 Dark set
+
+| Key                                         | English, word for word from the page           | Thai                                         | Flag                              |
+| ------------------------------------------- | ---------------------------------------------- | -------------------------------------------- | --------------------------------- |
+| `orvCanvas.book.essence.eyebrow` (existing) | Brand essence                                  | แก่นของแบรนด์                                |                                   |
+| `(data)`                                    | Make intent tangible.                          | Make intent tangible.                        | Data (the brand line, as page 04) |
+| `orvCanvas.book.darkSet.lead`               | Dark is part of the palette, not an inversion. | โหมดมืดเป็นส่วนหนึ่งของชุดสี ไม่ใช่การกลับสี |                                   |
+| `orvCanvas.book.colour.openGuidebook`       | Open the guidebook                             | เปิดคู่มือแบรนด์                             |                                   |
+| `oriviloLanding.start` (existing)           | Start from your brief                          | เริ่มจากบรีฟของคุณ                           |                                   |
+| `orvCanvas.book.darkSet.surface`            | Surface                                        | พื้นหลัง                                     |                                   |
+| `orvCanvas.book.darkSet.card`               | Card                                           | การ์ด                                        |                                   |
+| `orvCanvas.book.darkSet.text`               | Text                                           | ตัวอักษร                                     |                                   |
+| `orvCanvas.book.darkSet.secondary`          | Secondary                                      | ตัวอักษรรอง                                  |                                   |
+| `orvCanvas.book.darkSet.action`             | Action                                         | ปุ่มหลัก                                     |                                   |
+| `orvCanvas.book.darkSet.intent`             | Intent                                         | ปุ่ม intent                                  |                                   |
+| `(data)`                                    | the six hex values                             | the same                                     | Data                              |
+
+#### 31 Colour rules
+
+| Key                                   | English, word for word from the page                     | Thai                                                   | Flag |
+| ------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------ | ---- |
+| `orvCanvas.book.rules.rule`           | Rule {n}                                                 | กติกาข้อ {n}                                           |      |
+| `orvCanvas.book.rules.r1`             | Violet is the signature and the main action.             | ม่วงคือสีเอกลักษณ์ // และสีของปุ่มหลัก                 |      |
+| `orvCanvas.book.rules.r2`             | Lime is the one intent action on a screen.               | เขียวมะนาวคือปุ่ม intent // ที่มีได้ปุ่มเดียวต่อหน้าจอ |      |
+| `orvCanvas.book.rules.r3`             | Feedback has its own four colours.                       | การแจ้งสถานะ // มีสีของตัวเองสี่สี                     |      |
+| `orvCanvas.book.rules.r4`             | Lime, violet and feedback never stand in for each other. | เขียวมะนาว ม่วง และสีสถานะ // ไม่ใช้แทนกัน             |      |
+| `orvCanvas.book.colour.openGuidebook` | Open the guidebook                                       | เปิดคู่มือแบรนด์                                       |      |
+| `oriviloLanding.start` (existing)     | Start from your brief                                    | เริ่มจากบรีฟของคุณ                                     |      |
+| `orvCanvas.book.rules.success`        | Success                                                  | สำเร็จ                                                 |      |
+| `orvCanvas.book.rules.warning`        | Warning                                                  | คำเตือน                                                |      |
+| `orvCanvas.book.rules.danger`         | Danger                                                   | อันตราย                                                |      |
+| `orvCanvas.book.rules.info`           | Info                                                     | ข้อมูล                                                 |      |
+| `orvCanvas.book.rules.saved`          | Saved                                                    | บันทึกแล้ว                                             |      |
+
+#### 32 Type
+
+| Key                                            | English, word for word from the page            | Thai                                         | Flag |
+| ---------------------------------------------- | ----------------------------------------------- | -------------------------------------------- | ---- |
+| `(data)`                                       | Inter, Anuphan, Sarabun                         | the same                                     | Data |
+| `orvCanvas.wall.latinRole` (Thai rewritten)    | Latin, every style                              | ละตินทุกรูปแบบ                               |      |
+| `orvCanvas.wall.thaiHeadRole` (Thai rewritten) | Thai headings, loopless                         | หัวเรื่องไทย แบบไม่มีหัว                     |      |
+| `orvCanvas.wall.thaiBodyRole` (Thai rewritten) | Thai body, looped                               | เนื้อความไทย แบบมีหัว                        |      |
+| `orvCanvas.book.type.interNote`                | 400 500. IBM Plex Mono carries tokens and code. | 400 500 // IBM Plex Mono ใช้กับโทเค็นและโค้ด |      |
+| `(data)`                                       | 500; 400 500; Aa; กข; กข                        | the same                                     | Data |
+
+The old Thai "ละตินทุกขนาด" said "every size"; the three role keys' only reader today is the v1.5
+Type page that leaves in S2.
+
+#### 33 Scale
+
+| Key                                | English, word for word from the page                                                                                                           | Thai                                                                                                                                        | Flag      |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `orvCanvas.book.scale.display`     | Display                                                                                                                                        | ตัวพาดหัว                                                                                                                                   |           |
+| `orvCanvas.book.scale.heading`     | Heading                                                                                                                                        | หัวข้อ                                                                                                                                      |           |
+| `orvCanvas.book.scale.body`        | Body                                                                                                                                           | เนื้อความ                                                                                                                                   |           |
+| `orvCanvas.book.scale.small`       | Small                                                                                                                                          | ตัวเล็ก                                                                                                                                     |           |
+| `(data)`                           | the six steps and the specimens (14.7)                                                                                                         | the same                                                                                                                                    | Data      |
+| `orvCanvas.book.scale.underReview` | Under review                                                                                                                                   | อยู่ระหว่างทบทวน                                                                                                                            | **Label** |
+| `orvCanvas.book.scale.flag`        | Measured on 30 Nov 2026: at 56, 32 and 24 px the upper marks of Thai headings leave the line box. A line height near 1.4 clears everyday text. | วัดเมื่อ 30 พ.ย. 2026: ที่ 56, 32 และ 24 px สระและวรรณยุกต์ด้านบนของหัวเรื่องไทยล้นกรอบบรรทัด // ระยะบรรทัดราว 1.4 ทำให้ข้อความทั่วไปไม่ล้น | **Label** |
+
+The date keeps the page's year 2026, as the page's own Thai heading writes it ("30 พ.ย. 2026");
+"24 px" stays together.
+
+#### 34 Thai and Latin
+
+| Key                                     | English, word for word from the page                                                           | Thai                                       | Flag                                         |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------- |
+| `orvCanvas.book.thaiLatin.eyebrow`      | Thai and Latin together                                                                        | ไทยกับละตินใช้ร่วมกัน                      |                                              |
+| `(data)`                                | ให้ไอเดียมีตัวตน // และไปต่อได้จริง; Give your ideas a world.; the pitch with its three breaks | the same                                   | Data (the page's Thai samples, kept exactly) |
+| `orvCanvas.book.thaiLatin.loopless`     | Loopless for headings                                                                          | หัวเรื่องใช้ตัวไม่มีหัว                    |                                              |
+| `orvCanvas.book.thaiLatin.looplessText` | Anuphan in every heading size.                                                                 | Anuphan ในหัวเรื่องทุกขนาด                 |                                              |
+| `orvCanvas.book.thaiLatin.looped`       | Looped for reading                                                                             | เนื้อความใช้ตัวมีหัว                       |                                              |
+| `orvCanvas.book.thaiLatin.loopedText`   | Sarabun in body text.                                                                          | Sarabun ในเนื้อความ                        |                                              |
+| `orvCanvas.book.thaiLatin.tracking`     | No tracking on Thai                                                                            | ไม่ปรับระยะตัวอักษรไทย                     |                                              |
+| `orvCanvas.book.thaiLatin.trackingText` | No letter-spacing and no capitals rule.                                                        | ไม่ยืดระยะห่างตัวอักษร ไม่มีกฎตัวพิมพ์ใหญ่ |                                              |
+| `orvCanvas.book.thaiLatin.weight`       | One weight name across scripts                                                                 | น้ำหนักเดียวกันทั้งไทยและละติน             |                                              |
+| `orvCanvas.book.thaiLatin.weightText`   | 500 with 500, 400 with 400.                                                                    | 500 คู่กับ 500, 400 คู่กับ 400             |                                              |
+| `orvCanvas.book.thaiLatin.stack`        | A stack, not a guess                                                                           | เรียงฟอนต์ไว้ ไม่ปล่อยให้เดา               |                                              |
+| `orvCanvas.book.thaiLatin.stackText`    | Inter, then the Thai face, then the system font.                                               | Inter ตามด้วยฟอนต์ไทย แล้วฟอนต์ของระบบ     |                                              |
+
+A first try set the tracking rule's Thai on two lines and its foot reached .910, past the body
+bottom .888; the line above is the one-line form that holds (proof `page-34-th.png`).
+
+**Keys that leave with the v1.5 colour pages:** `wall.palettePage` and `wall.typePage`, unless
+another reader holds them (the builder greps both catalogs and the data module).
+
+### 14.9 Differences from the page, each with the rule that requires it
+
+Numbered on from section 8.
+
+| #   | The page                                                                                                                          | The book                                                                                                                                      | Rule                                                                            |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 25  | 27's fields by flex 60 : 30 : 21 : 14, drawn .428, .230, .170 and .092 wide: violet 2.4 times its share                           | canvas, ink and violet in 60 : 30 : 10 (.497, .248, .083), the stack at .092                                                                  | spec row 17                                                                     |
+| 26  | 27's numerals at 69.1 px, padding 22                                                                                              | `k 1.1` (61.6) and padding 17, so "10" fits its tenth (73 px of 72 at the page's size, 1.3 px over, measured)                                 | follows from 25                                                                 |
+| 27  | 28's palette and history are drawn HTML: no titles, the ink swatch filled `#0B0A10` under the label `#16151D`, history on one row | the Colour chapter's live nodes: each with its title row, the palette's lime note, equal swatches in the `PALETTE` hex, history as three rows | `book-live-1`                                                                   |
+| 28  | 28's ground ink with a glow and a dot grid                                                                                        | the live board's own ground and grid, as page 12                                                                                              | `book-live-1` (section 8 row 2)                                                 |
+| 29  | 28's second wire teal with square ends                                                                                            | three wires in one paint with round ends, each ending on a live `text` port                                                                   | `book-live-1`: the three ports are one kind                                     |
+| 30  | 28's dashed link at x .56                                                                                                         | at x .700, clear of the live history node's title row                                                                                         | `book-live-1` (the live node has a title the drawn one lacks)                   |
+| 31  | 28's reason cards at fixed tops with 19.2 / 1.35 text                                                                             | `heading-sm` 20 / 1.7, the cards stacked .034 apart, each as tall as its text                                                                 | DESIGN.md §4 (type from the scale)                                              |
+| 32  | 29's fifth ratio 14.8                                                                                                             | 14.7, computed                                                                                                                                | spec row 18                                                                     |
+| 33  | 30's and 31's buttons and chips are drawn HTML; the chips outlined                                                                | live `Button`s at their own sizes (30: `md`, 40 px; 31: `lg` at scale 1.25, 60 px) and live `Badge`s, filled with each feedback surface       | `book-live-1`, `book-action-1`                                                  |
+| 34  | 30's six dots and hex as HTML colours                                                                                             | each dot a token of the dark brand scope; the Intent dot the `PALETTE` lime                                                                   | design-system.md (no hex in pages); the intent token is Studio-scoped           |
+| 35  | 31's Rule 4 "Saved" styled as a button                                                                                            | drawn art, no `.ds-button`                                                                                                                    | ORV-309 `intent-once-1` (one intent button on the page)                         |
+| 36  | 33's specimens at 1.28 times their step (71.7 px for "56 / 1.2")                                                                  | each at the step its label names, through the type tokens                                                                                     | `book-text-1` and DESIGN.md §4: a specimen is the size it names                 |
+| 37  | 33's Small specimen at 14 / 1.6                                                                                                   | `body-sm`, 14 / 1.7; the label keeps "14 / 1.6"                                                                                               | no 14 / 1.6 step exists outside the mono face (14.11 item 8, 14.14 open item 2) |
+| 38  | 34's heading in one block at 1.36                                                                                                 | Thai heading at the display leading with its top pad, the tagline its own line at .421                                                        | section 2.2 (Thai `k` lines)                                                    |
+| 39  | text at opacity .7 to .85 on 27, 29, 31, 32 and "Aa" at .3 on 29                                                                  | the ground's text tokens; "Aa" as a share of its fg over the ground                                                                           | section 8 rows 6 and 7; 2.4 for shares                                          |
+| 40  | page 07's glass card at .72 and blur 14, the copies at 19.2                                                                       | the system's glass tokens: .88 in dark, blur 20 (14.10)                                                                                       | design-system.md (no raw blur or share); row 38 (no new token in S2)            |
+
+### 14.10 The book's glass after ORV-324 round 2 (S6, S7), decided
+
+**Decision:** the whole book follows the system's glass tokens: every blurred render and page 22's
+glow tile read `elevation.glass.blur` (20 px since ORV-324 round 2), and page 07's glass card reads
+`elevation.glass.opacity` in its dark scope (.88) with that blur. The book keeps no glass values of
+its own.
+
+**Why.** (1) Keeping the sheet's .72 and 14 px needs values no token holds any more; S2 may not add a
+token (spec row 38) and a page may not carry a raw blur or share (design-system.md). (2) For the
+blurred renders the system moved toward the sheet: the sheet blurs its copies by 1.5cqw, 19.2 px,
+and the token is now 20 where it was 14. (3) For the card the sign-off found the claim as legible as
+before or more; it reads close to its own reduced-transparency state, which DESIGN.md allows a glass
+surface to become.
+
+**What it costs, seen.** `glass-07-sheet-vs-book.png`: on the sheet the violet render shows through
+the card; in the book today the card is near solid `#1E1D26` with a faint lift of the violet at its
+top edge, and the blurred copy behind the mark is softer. The page's composition, its type and the
+card's place are unchanged.
+
+**Follow-through.** Section 8 row 9 now reads 20. Page 38 (S3) computes its values from the same
+tokens (W11), so it will print 20 px and 88 percent, not the 14 px and 72 percent the spec's row 23
+and W11 expect (14.14 open item 3). If the owner wants the sheet's translucent card back, that is a
+glass token change in its own story, for the Studio and the book together.
+
+### 14.11 Seen on the page (kept as the page has it; for the owner)
+
+1. **27**: the fields are not drawn in 60 : 30 : 10 (difference 25): the violet field is 2.4 times
+   its share, likely widened so its words fit.
+2. **27**: its contents name is "Palette" (26 and 02), its subject "Palette and proportion" (the
+   survey's title); the book's title is the contents' name, as S1 decided (section 9 item 1).
+3. **28**: the palette node fills the ink swatch with `#0B0A10` while its label says `#16151D`.
+4. **28**: the second wire is teal with square ends, a port kind the page does not explain.
+5. **29**: the fifth ratio prints 14.8; it computes to 14.7 (exact 14.7496, row 18).
+6. **29**: the "Aa" specimens at 30 percent measure 1.67 to 2.55 : 1 on their fields, under 3 : 1;
+   they are decoration, kept.
+7. **31**: Rule 4 shows "Saved" in success green on lime with a red cross and no words of its own;
+   the cross is the only sign it is the wrong use.
+8. **33**: the Small step reads "14 / 1.6"; the design system's 14 px body step reads 1.7 since
+   ORV-192 row 18, and the brand profile renders that. The page's label is kept.
+9. **33**: the flag says Thai heading marks leave the line box at 56, 32 and 24 px; brand spec §6
+   sets 1.2 and §8 says no clipping (open question 2; the book shows the flag).
+10. **33**: the specimens are drawn 1.28 times the size their labels name (difference 36).
+11. **32**: "IBM Plex Mono carries tokens and code", while the package ships no IBM Plex Mono face
+    (section 13.6): the book's own mono lines render in the system's monospace. Kept.
+12. **32**: the weights (Inter 400 500, Anuphan 500, Sarabun 400 500) differ from brand spec §8's
+    specimen row "400/500/600" (open question 3). Kept.
+13. **34**: the pitch writes "Orivilo", where every other line writes "ORIVILO". Kept as data.
+14. **34**: the tagline "Give your ideas a world." is set in Anuphan's Latin on the page; the book
+    sets it in the display family (Inter for Latin).
+
+### 14.12 Screens to check in visual QA
+
+Every check at the narrowest and widest container the story allows (360 and 1440), Thai and
+English, light and dark toolbar mode.
+
+| Story                                              | Pages          | Check                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PreviewBookColour` (+ `Thai`, `ThaiEnd`, `At360`) | 26 to 34       | 26's glass behind the list, the list in two columns of four; 27's fields in 60 : 30 : 10, numerals on one line, roles on one line top; 28's two live nodes (zero `img`), three wires ending on the ports, the dashed link clear of the title; 29's six ratios with 14.7, the label on violet; 30's frame dark, one lime button, six dots matching their hex; 31's violet button, lime button, four badges of four colours, the drawn "Saved" pill; 32 as 05; 33's specimens at their steps, Thai marks whole above the 56 line; 34's Thai heading marks whole, every rule on one line |
+| `PreviewBookColourDark`                            | 29, 30, 31     | grounds and frame modes as their records with the dark toolbar; no transparent line outside `[data-live-frame]` on 26 to 34                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `PreviewBrandbookFourth`, `PreviewBrandbookEnd`    | 25 to 37       | captions and second lines: v1.6 to 34, earlier edition on 35 to 37; footers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `InThaiBrandbookFifth`, `InThaiBrandbookEnd`       | 26 to 37       | one-line furniture, Thai inside each page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `BrandbookChapter` (+ `Thai`)                      | the four nodes | counts 37, 12, 9, 3; opened pages 1, 14, 26, 35                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `MissingGlassColour`                               | 26             | no glass `img`; ground, numeral, name and list kept                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+### 14.13 Proofs
+
+In `/private/tmp/claude-501/-Users-tawatchaipetkaew-My-Work-NOXIOUS-ORIVILO/1a700de3-9f5f-41df-9e15-cdbbfd48f205/scratchpad/orv-331-design-s2/shots/`,
+made in headed Google Chrome (channel chrome, a temporary profile, window at x 2000), one browser
+at a time, closed after each run. The page file was never edited: every change was made in the
+browser's copy of the DOM. The scripts `ref.mjs`, `th.mjs`, `contact.mjs` and the measures
+`pages-26-34.json`, `th-report.json` and `layout-report.json` are beside the folder.
+
+| Proof                                                               | What it shows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page-26-en.png` to `page-34-en.png`                                | the 26th to 34th sheets at exactly 1280 x 800, as published; the source of every box in 14.5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `page-26-th.png` to `page-34-th.png`                                | the same sheets with this record's Thai set into the DOM: headings in Anuphan, body in Sarabun, mono lines falling back to Sarabun, no tracking, the book's type steps where they differ (28's cards at 20 px, 31's statements at 32, 32's lines at 24). Each opened: 140 Thai text nodes, none outside its box or the page, none wrapped past its hand breaks (`th-report.json`, 0 flags); no mark clipped (ใ ไ ปี ต้ ญ ุ ู on 26, 31, 33 and 34 looked at whole). 27 and 29 also carry the book's layout and numbers. The proofs show the sheet's drawn buttons and chips where the book has live ones (14.6) |
+| `page-27-en-book.png`, `page-29-en-book.png`, `page-33-en-book.png` | the sheet in English with this design's decisions: 27 in 60 : 30 : 10 with numerals at 61.6 and the shared numeral and role lines (no overflow; at 69.1 "10" ran 1.3 px past its field, which is why `k 1.1`); 29 with 14.7; 33 with each specimen at its own step                                                                                                                                                                                                                                                                                                                                              |
+| `S2-layout-contact.png`                                             | the three above beside the published sheet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `S2-contact.png`                                                    | the nine English references beside the nine Thai proofs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `page-07-sheet.png`, `glass-07-sheet-vs-book.png`                   | page 07 on the sheet beside today's book (the public Storybook, read only, story `preview-book-brand` paged to 7): card alpha .88 and blur 20 against the sheet's .72 and 14 (14.10)                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `../sb/p12.png`, `../sb/colour-dark.png`                            | today's page 12 in the dialog (the live board's look and the board's attribution at the page's foot) and the Colour chapter in dark (the live `c-pal` and `c-hist` the book reuses on 28)                                                                                                                                                                                                                                                                                                                                                                                                                       |
+
+### 14.14 For the builder
+
+#### 14.14.1 Build order inside S2: three deliverables
+
+1. **The records, the frame and the six drawn pages.** In the data module: drop the v1.5 records
+   26, 27 and 28 and the layouts `palette` and `type`; add the nine records 26 to 34 (part
+   `colour`, footer v1.6, `second` unset) with their `BookContent` kinds (`section`, `proportion`,
+   `why`, `contrast`, `darkset`, `rules`, `panels`, `scale`, `thailatin`) and the data of 14.7;
+   renumber the three v1.5 In use records 35, 36, 37 (their `edition`, `second` and art unchanged);
+   add the four `ArtToken` names of 14.2 and the glass rows of D-26. Copy of 14.8 in `en.ts` and
+   `th.ts`. Components for 26 (the existing `Section`), 27, 29, 32 (the existing `NamePanels`), 33
+   and 34; `PaletteFields` and `TypePage` leave. Stories and tests take the counts of 14.14.3: the
+   walk and Thai ranges, `PreviewBookPaperEarlierEdition` on `bookOf("checks")`, the unit tests of
+   structure, labels, glass and data. Pages 28, 30 and 31 render their drawn parts (titles, cards,
+   statements, the hex list, Rule 4) with the frames left empty until deliverable 2; no page shows a
+   placeholder word.
+2. **The live parts.** F28 with `whyGraph` and the measured wires, F30's mini screen, F31-A, B and C
+   (14.6), and their plays in `playBookPages`: zero `img` in every frame, two `.ds-node` on 28, frame
+   modes, one intent button on 30 and 31, the resolved colours of 14.6, the wire ends within 1.5 page
+   px of their handles, the six dots against their hex.
+3. **The part's own stories and the checks of every page.** `PreviewBookColour` (26 to 34),
+   `PreviewBookColourThai` (26 to 30), `PreviewBookColourThaiEnd` (31 to 34, proving with
+   `expectRangesMeet` that the two Thai ranges cover the part once), `PreviewBookColourAt360`,
+   `PreviewBookColourDark` (29 to 31 grounds and frame modes with the dark toolbar, and the
+   transparent-line sweep of 13.4 on 26 to 34), `MissingGlassColour`; `inkChecked` adds 33 and 34;
+   the ratio, step and dot plays of 14.7; the timing of every book play read again (14.14.4).
+
+#### 14.14.2 Files that change
+
+- `packages/design-system/src/examples/orivilo-canvas.data.ts`
+- `packages/design-system/src/examples/orivilo-canvas.tsx`
+- `packages/design-system/src/examples/orivilo-canvas.stories.tsx`
+- `packages/design-system/src/examples/orivilo-canvas.test.ts`
+- `packages/design-system/src/i18n/messages/en.ts`, `th.ts`
+
+Nothing under `src/components/`, `src/tokens/`, `src/recipes/`, `src/profiles/`, `apps/web/` or the
+static folder (spec rows 30 and 38). `contrastRatio` is imported from `src/foundations/contrast.ts`,
+read only, as the canvas's test already does. The intent span is page-local, as the landing's
+`IntentButton`.
+
+#### 14.14.3 Counts the tests and plays hold after S2
+
+| What                    | After S2                                                                                                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BOOK` pages            | 37, numbered 1 to 37, frame 1280 x 800                                                                                                                                                              |
+| Parts                   | `opening` 1 to 2, `brand` 3 to 13, `logo` 14 to 25, `colour` 26 to 34, `use` 35 to 37                                                                                                               |
+| First pages             | 1, 3, 14, 26, 35 (PageDown order)                                                                                                                                                                   |
+| Sequences               | 6, 3, 2, 6, 8, 37, 2, 3 = 67                                                                                                                                                                        |
+| Book nodes              | `bb-cover` 1 / 37, `bb-logo` 14 / 12, `bb-colour` 26 / 9, `bb-use` 35 / 3; opened pages `[1, 14, 26, 35]`                                                                                           |
+| Board                   | 31 nodes, 36 edges, 14 result nodes                                                                                                                                                                 |
+| Image ids               | 12, unchanged                                                                                                                                                                                       |
+| Glass `img`             | 13 on pages 01, 03, 04, 07, 09, 14, 26 (2, 2, 2, 2, 1, 2, 2)                                                                                                                                        |
+| Live frames             | 12: 1 (4 `CanvasNode`s); 24: 2 (`light`, `dark`); 28: 1 (`dark`, 2 `CanvasNode`s); 30: 1 (`dark`); 31: 3 (`light`, `dark`, `light`); every one 0 `img`                                              |
+| Intent buttons          | 1 on 30, 1 on 31, 0 on the other pages 1 to 34; 35 to 37 as v1.5                                                                                                                                    |
+| Footer                  | "ORIVILO v1.6, draft" on 1 to 34; "ORIVILO v1.5" on 35 to 37                                                                                                                                        |
+| Caption second line     | `bookSub` on 1 to 34; `bookSubOld` on 35 and 37; `bookSubOldUse` on 36                                                                                                                              |
+| Labels of S2            | 29 `book.contrast.computed`; 33 `book.scale.underReview` and `book.scale.flag`; found on their pages in both locales                                                                                |
+| Page 27                 | widths in ratio 60 : 30 : 10 within 0.5 px                                                                                                                                                          |
+| Page 29                 | ratios 7.3, 16.4, 6.6, 6.1, 14.7, 7.0, computed; each field's ground and ratio ink equal the pair's hex                                                                                             |
+| Page 30                 | six dots equal `#16151D`, `#1E1D26`, `#F2F1EC`, `#A9A7B3`, `#B07FEE`, `#D9F66F`                                                                                                                     |
+| Page 31                 | primary `--ds-action-primary` the `orivilo` light value `#7A22C7`; four badge fg values distinct                                                                                                    |
+| Page 33                 | specimen sizes 56, 32, 24, 20, 16, 14; leadings 1.2, 1.25, 1.3, 1.7, 1.7 for rows 1 to 5; row 6 at 1.7 (14.11 item 8)                                                                               |
+| `BOOK_WALK`             | 1 to 8, 9 to 16, 17 to 24, 25 to 31, 32 to 37                                                                                                                                                       |
+| `THAI_BOOK_RANGES`      | 1 to 6, 7 to 13, 14 to 20, 21 to 25, 26 to 31, 32 to 37                                                                                                                                             |
+| `BOOK_SEQUENCE_WINDOWS` | 1 to 13, 14 to 25, 26 to 37                                                                                                                                                                         |
+| Stories, new            | `PreviewBrandbookFourth`, `InThaiBrandbookFifth`, `PreviewBookColour`, `PreviewBookColourThai`, `PreviewBookColourThaiEnd`, `PreviewBookColourAt360`, `PreviewBookColourDark`, `MissingGlassColour` |
+
+#### 14.14.4 Time
+
+Every book play stays under 5.5 s on this Mac (CI runs about four times slower and stops a test at
+60 s). The S1 profile (`ORV-323-s1-9-ci-plays`): a page change costs about 135 ms, `fontsReady`
+about 58 ms a page, one ink read about 500 ms, a story's fixed cost about 1.2 s. The ranges above
+are cut to that: no walk of more than 9 pages, no Thai range of more than 7, the part's Thai read
+in two stories because 33 and 34 add two ink reads. `DefaultSequencesBookEnd` grows from 6 to 12
+pages with an honesty scan each; read its time, and split it at 35 (`firstPageOf("use")`) if it
+passes 5.5 s. Report each new or changed play's time from one whole-file verbose run.
+
+#### 14.14.5 Open for the main session
+
+1. **Row 19's "31's light".** This record gives page 31 three frames by the ground they sit on: A
+   and C light, B dark on the ink quarter (open question 11's default). Row 19's checks of the
+   primary action and the four feedback parts read frames A and C, which are light. If the row must
+   read literally, B takes `light` and fills its box with `surface.canvas(dark)` in a nested dark
+   scope; the look is the same.
+2. **Page 33's Small step.** The page labels it 14 / 1.6; the scale's 14 px body step is 1.7. The
+   book keeps the label and draws the token (difference 37), and the play asserts 1.7 as the known
+   difference. Which leading the brand's Small has is the owner's call; the brand spec is not edited
+   here.
+3. **The glass values of S3.** After 14.10, page 38 computes 20 px and 88 percent from the tokens;
+   the spec's row 23 and W11 expect 14 px and 72 percent. The spec needs a version before S3's build,
+   or the owner asks for the sheet's translucency back through a token story.
+4. **The board's attribution on 12 and 28.** The present board shows the React Flow attribution at
+   the frame's foot (`sb/p12.png`: "React Flow" under page 12's number). It is the library's notice
+   and S1 kept it; page 28 will show it the same way. Hiding it is a licence question, not a look.
+5. **Badges as colour specimens.** Page 31 shows "Success", "Warning", "Danger" and "Info" as live
+   `Badge`s naming the four roles; nothing succeeded. The `Badge` comment asks for backing data; this
+   record reads the rule as met by the words being the roles' names under "Feedback has its own four
+   colours." Confirm, or the four become drawn colour swatches with the same words.
+6. **The mono face (13.6).** S2 adds no play that reads a gap on a mono label, so it needs no mono
+   face; a face for the Latin range is a design-system change outside S2 (row 38).
+7. **The live nodes of 28.** They bring their titles and the palette's lime note, which the drawn
+   page lacks (difference 27). This is row 17 and `book-live-1` as written; say if the owner wants
+   the drawn look instead, which the spec would have to allow.
