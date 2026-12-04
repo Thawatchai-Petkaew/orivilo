@@ -16,7 +16,9 @@ import {
   expectFocusBorderForm,
   expectNoGlyphClip,
   expectPortPillsClear,
+  emphasisFindingsInDocument,
   expectSameHeight,
+  expectViewerFocusOnEdge,
   resolvedColor,
 } from "../testing/visual-asserts";
 import { formatNumber } from "../i18n/format";
@@ -1950,6 +1952,33 @@ export const PositioningStatesAgreedEnglish: Story = {
   render: hosted("en", POSITIONING_VIEWS.en.agreed),
   decorators: [inEnglish],
   play: ({ canvasElement }) => statesPlay(canvasElement, en, "agreed"),
+};
+
+/**
+ * The agreed positioning view stays open at the end of the play (spec row 28): the viewer portals to
+ * the document body, so this is the story where the project's emphasis check reads the agreed
+ * plane of the positioning view. It holds one emphasis card and nothing in it but text.
+ */
+async function agreedOpenPlay(canvasElement: HTMLElement, m: Messages) {
+  await boardReady(canvasElement);
+  // Opened by Enter, the viewer moves focus to its scroll region, and its edge shows it (R3-I.5).
+  nodeEl(canvasElement, "positioning").focus({ preventScroll: true });
+  await focusOn(canvasElement, "positioning");
+  await userEvent.keyboard("{Enter}");
+  const dialog = await dialogNamed(nodeTitle(m, "positioning"));
+  await waitFor(() => expect(document.activeElement?.matches(".ds-scroll__viewport")).toBe(true));
+  expectViewerFocusOnEdge(dialog);
+  await expect(dialog.querySelectorAll('.ds-card[data-variant="emphasis"]')).toHaveLength(1);
+  await expect(emphasisFindingsInDocument(canvasElement)).toEqual([]);
+}
+export const PositioningAgreedOpen: Story = {
+  render: hosted("th", POSITIONING_VIEWS.th.agreed),
+  play: ({ canvasElement }) => atWindow(1280, 800, () => agreedOpenPlay(canvasElement, th)),
+};
+/** The same at 360, where the viewer fills the window and its halo lies inside its border. */
+export const PositioningAgreedOpenNarrow: Story = {
+  render: hosted("th", POSITIONING_VIEWS.th.agreed),
+  play: ({ canvasElement }) => atWindow(360, 760, () => agreedOpenPlay(canvasElement, th)),
 };
 
 /** A statement and no controls (row F1-a): the section stays, as the statement and who wrote it, with no control. */

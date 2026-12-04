@@ -6,6 +6,7 @@ import { fixtures } from "../fixtures";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
   emphasisFindings,
+  emphasisFindingsInDocument,
   expectFocusBorderForm,
   expectGlass,
   expectGround,
@@ -418,6 +419,30 @@ export const EmphasisRule: Story = {
     try {
       await expect(emphasisFindings(sample)).toEqual([
         "the view holds 2 emphasis cards, at most 1",
+      ]);
+    } finally {
+      sample.remove();
+    }
+  },
+};
+
+/**
+ * The tripwire of the portaled layer (spec rows 26 and 28): a dialog holding two emphasis cards,
+ * built in the document body outside the canvas as a Dialog portals there, is one finding. The
+ * sample is taken out before the project check reads the document.
+ */
+export const EmphasisRuleInDialog: Story = {
+  render: () => <EmphasisCard copy={planeCopy.th} />,
+  play: async ({ canvasElement }) => {
+    await expect(emphasisFindingsInDocument(canvasElement)).toEqual([]);
+    const sample = document.createElement("div");
+    sample.setAttribute("role", "dialog");
+    sample.innerHTML =
+      '<div class="ds-card" data-variant="emphasis"></div><div class="ds-card" data-variant="emphasis"></div>';
+    document.body.append(sample);
+    try {
+      await expect(emphasisFindingsInDocument(canvasElement)).toEqual([
+        "the open dialog holds 2 emphasis cards, at most 1",
       ]);
     } finally {
       sample.remove();

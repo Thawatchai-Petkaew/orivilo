@@ -4,7 +4,11 @@ import { Backdrop } from "../components/index";
 import { Matrix, Under } from "../components/matrix";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Messages } from "../i18n/messages/index";
-import { expectGlass, expectSameHeight } from "../testing/visual-asserts";
+import {
+  expectBackdropReachesFoot,
+  expectGlass,
+  expectSameHeight,
+} from "../testing/visual-asserts";
 import { LONG_NAME, PROJECTS, UNBROKEN_NAME } from "./business-fixtures";
 import { BusinessListScreen } from "./business-list";
 import {
@@ -150,6 +154,8 @@ async function listPlay(canvasElement: HTMLElement, m: Messages, saved: RegExp) 
 export const List: Story = {
   play: async ({ canvasElement }) => {
     await listPlay(canvasElement, th, /บันทึกเมื่อ .*256[0-9]/);
+    // The tinted ground reaches the window's foot (design R3-I.3).
+    expectBackdropReachesFoot(canvasElement);
   },
 };
 

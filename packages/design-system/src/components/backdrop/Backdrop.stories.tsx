@@ -3,6 +3,8 @@ import { expect } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
   expectGlass,
+  expectBackdropKeepsContentHeight,
+  expectBackdropReachesFoot,
   expectGround,
   glassClips,
   groundOf,
@@ -123,9 +125,13 @@ async function expectOverview(canvasElement: HTMLElement) {
   expectGround(panel("static").querySelector(".ds-row") as Element, "--cmp-row-bg-on-panel");
 }
 
+/** The ground reaches the window's foot (design R3-I.3), not the content's: no edge across the page. */
 export const Default: Story = {
   render: () => <Overview copy={th} nav={navFixtures.th} />,
-  play: ({ canvasElement }) => expectOverview(canvasElement),
+  play: async ({ canvasElement }) => {
+    await expectOverview(canvasElement);
+    expectBackdropReachesFoot(canvasElement);
+  },
 };
 
 export const InEnglish: Story = {
@@ -197,6 +203,8 @@ export const RecipesAndModes: Story = {
         /radial-gradient\(/g,
       );
       await expect(layers).toHaveLength(2);
+      // A cell is not a page shell: its backdrop keeps its content height (design R3-I.3).
+      expectBackdropKeepsContentHeight(cell.querySelector(".ds-backdrop") as Element);
     }
   },
 };

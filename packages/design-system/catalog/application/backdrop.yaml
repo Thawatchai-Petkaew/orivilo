@@ -22,5 +22,6 @@ rules:
   - 'Every card placed directly on it is `Card variant="panel"`; a page''s own Table on it takes `surface="panel"`'
   - "Glass in light, opaque in dark and under reduced transparency; the glows are fixed to the viewport"
   - "Never holds a backdrop (it throws); it holds no text of its own"
+  - "On a page shell (`data-page`, the min-height window div) it grows to the shell's foot, so the ground reaches the window's bottom; anywhere else it keeps its content height (ORV-325 R3-I.3)"
 a11y:
   - "A plain div: the page keeps its own landmarks"

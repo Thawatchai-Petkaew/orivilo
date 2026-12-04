@@ -275,6 +275,34 @@ export const Hovered: Story = {
   },
 };
 
+/**
+ * Hover at 360 (spec row 23, below a 480 container): the row draws the tile, so the hairline is
+ * the row's own border on all four sides, and the ground does not change.
+ */
+export const HoveredAt360: Story = {
+  parameters: {
+    pseudo: { rootSelector: "body", hover: [".ds-table__body .ds-table__row:nth-child(2)"] },
+  },
+  args: { selectable: true },
+  render: (args) => (
+    <Narrow>
+      <ProjectTable {...args} />
+    </Narrow>
+  ),
+  play: async ({ canvasElement }) => {
+    const table = within(canvasElement).getByRole("table");
+    await waitFor(() => expect(getComputedStyle(table).display).toBe("block"));
+    const row = bodyRows(canvasElement)[1] as HTMLElement;
+    const hairline = resolvedColor(row, "--cmp-row-border-hover");
+    const edges = style(row);
+    await expect(edges.borderTopColor).toBe(hairline);
+    await expect(edges.borderBottomColor).toBe(hairline);
+    await expect(edges.borderLeftColor).toBe(hairline);
+    await expect(edges.borderRightColor).toBe(hairline);
+    expectGround(row, "--cmp-row-bg-on-card");
+  },
+};
+
 /** Loading: the rows the table already has stay readable above a status row; nothing sorts or selects meanwhile (AC 5). */
 export const Loading: Story = {
   args: { loading: true, selectable: true },

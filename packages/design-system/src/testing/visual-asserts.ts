@@ -2617,7 +2617,7 @@ export function planeContentFindings(
  * when the root holds a Matrix, else the root itself) at most one emphasis and one inverse card, and
  * inside an emphasis card text only, in the card's own ink. Returns the findings, `[]` when none.
  */
-export function emphasisFindings(root: Element): string[] {
+export function emphasisFindings(root: Element, rootName = "the view"): string[] {
   const cells = Array.from(root.querySelectorAll("[data-matrix-cell]"));
   const scopes = cells.length > 0 ? cells : [root];
   const views: EmphasisView[] = [];
@@ -2625,7 +2625,7 @@ export function emphasisFindings(root: Element): string[] {
   for (const scope of scopes) {
     const name =
       scope === root
-        ? "the view"
+        ? rootName
         : (scope.getAttribute("aria-label") ?? scope.getAttribute("data-matrix-cell") ?? "a cell");
     const emphasis = Array.from(scope.querySelectorAll('.ds-card[data-variant="emphasis"]'));
     views.push({
@@ -2644,4 +2644,171 @@ export function emphasisFindings(root: Element): string[] {
     }
   }
   return [...emphasisCountFindings(views), ...planes];
+}
+
+/**
+ * `emphasisFindings` over every layer a story shows (spec rows 26 and 28): the canvas, and each open
+ * `[role="dialog"]` in the document that the canvas does not already hold. A Dialog portals to
+ * `document.body`, so a view that renders only inside the viewer (the positioning view) is read
+ * here and nowhere else. A dialog nested in another dialog is read with its parent.
+ */
+export function emphasisFindingsInDocument(canvas: Element): string[] {
+  const dialogs = Array.from(canvas.ownerDocument.body.querySelectorAll('[role="dialog"]')).filter(
+    (dialog) =>
+      !canvas.contains(dialog) && dialog.parentElement?.closest('[role="dialog"]') == null,
+  );
+  return [
+    ...emphasisFindings(canvas),
+    ...dialogs.flatMap((dialog) => emphasisFindings(dialog, "the open dialog")),
+  ];
+}
+
+/**
+ * The backdrop reaches the window's foot (design R3-I.3, spec row 29): on a page shell the `.ds-backdrop`
+ * grows to the rest of the shell, so its bottom edge is the window's, never a hard edge above plain
+ * canvas, and the page holds no scroll the backdrop does not own. A page taller than the window
+ * keeps its content height and the document ends with it.
+ */
+export function expectBackdropReachesFoot(scope: Element) {
+  const backdrop = scope.querySelector(".ds-backdrop");
+  if (!backdrop) throw new Error("expectBackdropReachesFoot needs a .ds-backdrop in the scope");
+  const bottom = backdrop.getBoundingClientRect().bottom;
+  const foot = window.innerHeight;
+  expect(bottom, `the backdrop ends at ${bottom} of ${foot}`).toBeGreaterThanOrEqual(foot - 0.5);
+  const scroll = document.documentElement.scrollHeight;
+  expect(
+    scroll,
+    `the document is ${scroll} high, the backdrop ends at ${bottom}`,
+  ).toBeLessThanOrEqual(Math.max(foot, bottom) + 0.5);
+}
+
+/**
+ * A Backdrop that is not on a page shell keeps its content height (design R3-I.3): its bottom is
+ * its last child's bottom plus the Backdrop's own block padding.
+ */
+export function expectBackdropKeepsContentHeight(backdrop: Element) {
+  const last = backdrop.lastElementChild;
+  if (!last) throw new Error("expectBackdropKeepsContentHeight needs a child in the backdrop");
+  const pad = parseFloat(getComputedStyle(backdrop).paddingBottom);
+  const gap = backdrop.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+  expect(
+    Math.abs(gap - pad),
+    `the backdrop ends ${gap} under its content, padding ${pad}`,
+  ).toBeLessThanOrEqual(0.5);
+}
+
+/**
+ * A stretched Panel packs its lines at its head (design R3-I.2, spec row 29): for the Panels of one
+ * grid row (the same top) the second child, the value under the label, sits the same distance from
+ * its Panel's top, so the shorter Panel's extra height stays empty at its foot. Throws when the
+ * scope holds no row of two Panels, so the check cannot pass on a layout that has none.
+ */
+export function expectPanelLinesAtHead(scope: Element) {
+  const rows = new Map<number, HTMLElement[]>();
+  for (const panel of scope.querySelectorAll<HTMLElement>(".ds-panel")) {
+    const top = Math.round(panel.getBoundingClientRect().top);
+    rows.set(top, [...(rows.get(top) ?? []), panel]);
+  }
+  const pairs = [...rows.values()].filter((row) => row.length > 1);
+  if (pairs.length === 0) throw new Error("expectPanelLinesAtHead needs a row of two Panels");
+  for (const row of pairs) {
+    const offsets = row.map((panel) => {
+      const second = panel.children[1];
+      if (!second) throw new Error("expectPanelLinesAtHead needs a second child in each Panel");
+      return second.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    });
+    for (const offset of offsets) {
+      expect(
+        Math.abs(offset - (offsets[0] as number)),
+        `the second lines sit ${offsets.join(" and ")} under their Panels' tops`,
+      ).toBeLessThanOrEqual(0.5);
+    }
+  }
+}
+
+/** The text of an element with each run of white space read as one space. */
+const textOf = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ");
+
+/**
+ * The parts of a block that `Phrases` breaks between (design A20), read from the same render and
+ * compared with each other, never with a number measured on one machine (`lh` is the block's own
+ * computed `line-height`): the text is the child spans' texts joined with single spaces; no part
+ * wraps inside itself, so no word is cut; no part ends in a bare number unless it is a ratio, so no
+ * count leaves its unit; and no line ends on a lone short Thai word.
+ */
+export function expectPhraseLines(block: HTMLElement) {
+  const spans = [...block.children] as HTMLElement[];
+  const parts = spans.map(textOf);
+  const lh = parseFloat(getComputedStyle(block).lineHeight);
+  const name = textOf(block);
+  expect(Number.isFinite(lh), `${name}: a computed line height`).toBe(true);
+  expect(spans.length, `${name}: the block holds parts`).toBeGreaterThan(0);
+  expect(name, "the text is the parts joined with single spaces").toBe(parts.join(" "));
+  for (const span of spans) {
+    expect(
+      span.getBoundingClientRect().height,
+      `${textOf(span)}: no part wraps inside itself`,
+    ).toBeLessThan(1.5 * lh);
+  }
+  const bare = /^\d[\d.,]*$/;
+  for (const part of parts) {
+    const tokens = part.split(" ");
+    const last = tokens[tokens.length - 1] as string;
+    const ratio = tokens.length === 3 && bare.test(tokens[0] as string) && bare.test(last);
+    expect(bare.test(last) && !ratio, `${part}: a count stays with its unit`).toBe(false);
+  }
+  const lines: HTMLElement[][] = [];
+  let top = Number.NEGATIVE_INFINITY;
+  for (const span of spans) {
+    const spanTop = span.getBoundingClientRect().top;
+    if (spanTop - top > lh / 2) {
+      lines.push([]);
+      top = spanTop;
+    }
+    (lines[lines.length - 1] as HTMLElement[]).push(span);
+  }
+  for (const line of lines) {
+    const last = textOf(line[line.length - 1] as HTMLElement);
+    expect(/^\p{Script=Thai}{1,4}$/u.test(last), `${last}: no line ends on a lone short word`).toBe(
+      false,
+    );
+  }
+}
+
+/** The layers of a computed `box-shadow`, split at the commas outside a colour's parentheses. */
+const shadowLayers = (value: string) => value.split(/,(?![^(]*\))/).map((layer) => layer.trim());
+
+/**
+ * The viewer shows its scroll region's focus on its own border (design R3-I.5, spec row 29): the
+ * region holds focus by keyboard, the viewer's border is `focus.ring` on all four sides with an
+ * inset 3 px halo in its shadow, the region draws no shadow of its own, and the first Panel starts
+ * at least 16 px inside the viewer's edge, so nothing of the view covers the mark.
+ */
+export function expectViewerFocusOnEdge(viewer: HTMLElement) {
+  const region = viewer.querySelector<HTMLElement>(".ds-scroll__viewport");
+  if (!region) throw new Error("expectViewerFocusOnEdge needs the viewer's scroll region");
+  expect(document.activeElement, "the region holds focus").toBe(region);
+  expect(region.matches(":focus-visible"), "the region shows focus").toBe(true);
+  const ring = resolvedColor(viewer, "--ds-focus-ring");
+  const style = getComputedStyle(viewer);
+  for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
+    expect(style[`border${side}Color`], `the viewer's ${side} border is the ring`).toBe(ring);
+  }
+  const inset = shadowLayers(style.boxShadow).filter((layer) => layer.includes("inset"));
+  expect(inset, "one inset layer of halo inside the border").toHaveLength(1);
+  expect(inset[0], "the halo is 3 px").toMatch(/\b0px 0px 0px 3px\b/);
+  expect(getComputedStyle(region).boxShadow, "the region draws no halo").toBe("none");
+  const panel = region.querySelector(".ds-panel");
+  if (panel) {
+    const edge = viewer.getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    expect(
+      box.left - edge.left,
+      "the first Panel is clear of the left edge",
+    ).toBeGreaterThanOrEqual(16);
+    expect(
+      edge.right - box.right,
+      "the first Panel is clear of the right edge",
+    ).toBeGreaterThanOrEqual(16);
+  }
 }

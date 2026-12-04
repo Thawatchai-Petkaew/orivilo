@@ -16,6 +16,8 @@ import {
   expectFocusBorderForm,
   expectInkClearsAbove,
   expectNoGlyphClip,
+  expectPanelLinesAtHead,
+  expectPhraseLines,
   expectSameHeight,
   inVitest,
   resolvedColor,
@@ -570,6 +572,38 @@ export const IdentityCancelledEnglish: Story = {
 
 // ----- given (spec row 2) and marks (spec row 6) -----
 
+/**
+ * The personality tiles (design R3-I.4): each label is its two phrases, each whole on one line, and
+ * the tiles go one up below a 17 rem track (one left edge, five tops) or two up above it (the first
+ * two share one top). Read from the one render, never against a number.
+ */
+async function expectPersonalityTiles(v: HTMLElement, layout: "one" | "pair") {
+  const personality = v.querySelector<HTMLElement>('[data-field="personality"]') as HTMLElement;
+  for (const dt of personality.querySelectorAll<HTMLElement>("dt")) {
+    await expect(dt.children, `${textOf(dt)}: the label is its two phrases`).toHaveLength(2);
+    expectPhraseLines(dt);
+  }
+  const tiles = [...personality.querySelectorAll<HTMLElement>("dl > div")];
+  const [a, b] = tiles.map((tile) => tile.getBoundingClientRect()) as [DOMRect, DOMRect];
+  if (layout === "one") {
+    for (const tile of tiles) {
+      await expect(
+        Math.abs(tile.getBoundingClientRect().left - a.left),
+        "one tile per row: one left edge",
+      ).toBeLessThanOrEqual(0.5);
+    }
+    await expect(b.top, "one tile per row: the second is under the first").toBeGreaterThan(
+      a.bottom - 0.5,
+    );
+  } else {
+    await expect(
+      Math.abs(b.top - a.top),
+      "two up: the first two share one top",
+    ).toBeLessThanOrEqual(0.5);
+    await expect(b.left).toBeGreaterThan(a.right - 0.5);
+  }
+}
+
 /** Spec row 2: the points as words in axis order, the hypothesis once, the person's words labelled, no control. */
 async function givenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   const v = viewOf(canvasElement);
@@ -592,6 +626,7 @@ async function givenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) 
     PERSONALITY_AXES.map((a) => String(FIXTURE_POINTS[a])),
   );
   await expect(buttonsOf(v)).toHaveLength(0);
+  await expectPersonalityTiles(v, "pair");
   // No drawn scale: the points are words, never a bar, a dot row or a slider.
   await expect(
     v.querySelectorAll("svg, [role=slider], [role=meter], progress, meter"),
@@ -1058,7 +1093,9 @@ async function narrowPlay(canvasElement: HTMLElement) {
   // Every field starts at the state line's edge and its lines at its content edge, one column at 360.
   await expectFieldEdges(v, left);
   await expectQuietLabels(v);
-  // The personality tiles sit two up inside their field, the fifth alone, none past its content.
+  // The personality tiles sit one up inside their field, each label in its two phrases, none past
+  // its content (design R3-I.4).
+  await expectPersonalityTiles(v, "one");
   const personality = v.querySelector<HTMLElement>('[data-field="personality"]');
   for (const tile of personality?.querySelectorAll<HTMLElement>("dl > div") ?? []) {
     const box = tile.getBoundingClientRect();
@@ -1091,6 +1128,7 @@ export const IdentityNarrowEnglish: Story = {
   render: narrowHost("en", given("en"), "light"),
   play: async ({ canvasElement }) => {
     await expectFitsAt360(canvasElement);
+    await expectPersonalityTiles(viewOf(canvasElement), "one");
   },
 };
 
@@ -1355,6 +1393,8 @@ async function derivedPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   await focusedIs(
     within(answerField(v)).getByRole("heading", { name: m.business.field.architecture }),
   );
+  // The two Panels of the row keep their value under their label (design R3-I.2).
+  expectPanelLinesAtHead(v);
 }
 
 export const ArchitectureDerived: Story = {

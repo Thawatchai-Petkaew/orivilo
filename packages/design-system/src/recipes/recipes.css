@@ -1542,6 +1542,19 @@
   gap: var(--ds-space-stack-sm);
   animation: none;
 }
+/* The viewer shows its scroll region's focus on its own edge (design R3-I.5): the border in the
+ * ring colour with the halo inside it, so no Panel or card on the region's edge covers the mark.
+ * The region draws only a transparent line, which forced colours turn visible. */
+.ds-dialog[data-size="viewer"] .ds-scroll__viewport:focus-visible {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  box-shadow: var(--_focus-shadow-none);
+}
+.ds-dialog[data-size="viewer"]:focus-visible,
+.ds-dialog[data-size="viewer"]:has(.ds-scroll__viewport:focus-visible) {
+  border-color: var(--ds-focus-ring);
+  box-shadow: var(--cmp-dialog-shadow), var(--_focus-shadow-inset-border);
+}
 /* Below a 480 window the viewer fills the window (ORV-325 R3-F.3): the window's edge is its edge, so
  * no gutter, no radius, no rim and no shadow. Its 1 px border stays, transparent, so the border
  * form of focus keeps its place; the padding, the gap and the stage's radius do not change. 480 is
@@ -1559,10 +1572,15 @@
     --_rim-start-opacity: 0;
     --_rim-end-opacity: 0;
   }
-  /* Focused, the panel keeps the ring-coloured border and the halo of .ds-dialog:focus-visible. */
   .ds-dialog[data-size="viewer"]:not(:focus-visible) {
     border-color: transparent;
     box-shadow: var(--ds-elevation-shell);
+  }
+  /* Focused, the border is the ring and the halo lies inside it, with no elevation under it
+   * (R3-I.5, after the focus rules above, so these win by order). */
+  .ds-dialog[data-size="viewer"]:focus-visible,
+  .ds-dialog[data-size="viewer"]:has(.ds-scroll__viewport:focus-visible) {
+    box-shadow: var(--_focus-shadow-inset-border);
   }
 }
 .ds-dialog[data-size="viewer"] .ds-dialog__body {
@@ -2143,6 +2161,12 @@
   }
   .ds-table__body .ds-table__row[data-selected] {
     border-color: var(--cmp-table-row-selected-fg);
+  }
+  /* Hover on a selectable row, below 480: the row draws the tile, so the hairline is its own
+   * border, in place of the rim and with no ground change (uil-row-1, DESIGN.md section 7). The
+   * hover rule above sets the three edge locals to the hairline, so the row reads one of them. */
+  .ds-table[data-selectable] .ds-table__body .ds-table__row:hover:not([data-selected]) {
+    border-color: var(--_edge-side);
   }
 }
 
@@ -7358,9 +7382,18 @@ button.ds-tag__main {
       transparent 62%
     ),
     var(--cmp-backdrop-ground);
-  min-block-size: 100%;
   background: var(--_backdrop);
   background-attachment: fixed;
+}
+/* A page shell that holds a Backdrop lays out as a column, so the Backdrop takes the rest of the
+ * shell's height and the tinted ground reaches the window's foot (design R3-I.3). Scoped to the
+ * shell: a Backdrop in any other flex column (a Matrix cell) keeps its content height. */
+[data-page]:has(> .ds-backdrop) {
+  display: flex;
+  flex-direction: column;
+}
+[data-page] > .ds-backdrop {
+  flex: 1 0 auto;
 }
 /* TopNavigation on the backdrop (design R3-D.3): its own top panel. On the plain page it keeps no
  * ground. The backdrop-filter makes it the containing block of fixed descendants: its drawer is a
@@ -7484,6 +7517,7 @@ button.ds-tag__main {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  align-content: flex-start;
   column-gap: var(--ds-space-inline-md);
   row-gap: var(--cmp-panel-gap);
   min-inline-size: 0;
@@ -7550,7 +7584,6 @@ button.ds-tag__main {
 .ds-row[data-interactive] {
   inline-size: 100%;
   appearance: none;
-  font: inherit;
   cursor: pointer;
   text-decoration: none;
 }

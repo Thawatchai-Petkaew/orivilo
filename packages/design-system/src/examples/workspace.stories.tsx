@@ -4,7 +4,12 @@ import type { ProfileId } from "../boundary/DesignProfileBoundary";
 import { fixtures } from "../components/fixtures";
 import { Backdrop } from "../components/index";
 import { Narrow, Under } from "../components/matrix";
-import { expectGlass, expectInkClearsAbove, inVitest } from "../testing/visual-asserts";
+import {
+  expectBackdropReachesFoot,
+  expectGlass,
+  expectInkClearsAbove,
+  inVitest,
+} from "../testing/visual-asserts";
 import { PROJECTS, WorkspaceScreen } from "./workspace";
 
 const meta = {
@@ -96,6 +101,8 @@ export const Default: Story = {
     await expect(
       within(header).getByRole("heading", { level: 1, name: "ทีมออกแบบ Brand Canvas" }),
     ).toBeVisible();
+    // The tinted ground reaches the window's foot (design R3-I.3).
+    expectBackdropReachesFoot(canvasElement);
   },
 };
 

@@ -18,6 +18,13 @@ import { Notice } from "./brand-report";
  */
 export const FIELD_GRID = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3";
 export const FIELD_WIDE = "col-span-full";
+/**
+ * A pair of tiles inside one Panel (design R3-I.4): two up where half the row, less the 12 px gap,
+ * is at least 17 rem (the field grid's own minimum), one up where it is not, so a label's longest
+ * phrase has its line. A track is never under half the row less the gap, so it is never three up.
+ */
+export const PAIR_GRID =
+  "grid grid-cols-[repeat(auto-fit,minmax(max(min(100%,17rem),calc((100%_-_0.75rem)/2)),1fr))] gap-3";
 
 /** The editor check needs a project id to parse; the screen does not know it. */
 export const NO_PROJECT = "00000000-0000-4000-8000-000000000000";

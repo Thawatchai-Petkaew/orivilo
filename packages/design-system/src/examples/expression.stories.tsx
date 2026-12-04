@@ -20,6 +20,8 @@ import {
   expectFocusBorderForm,
   expectInkClearsAbove,
   expectNoGlyphClip,
+  expectPanelLinesAtHead,
+  expectPhraseLines,
   expectSameHeight,
   hexToRgb,
   inVitest,
@@ -1344,52 +1346,6 @@ async function expectOneStartEdge(v: HTMLElement) {
       Math.abs(block.getBoundingClientRect().left - startEdgeOf(block, left)),
       textOf(block),
     ).toBeLessThanOrEqual(0.5);
-  }
-}
-
-/**
- * The parts of a block that `Phrases` breaks between (design A20), read from the same render and
- * compared with each other, never with a number measured on one machine (`lh` is the block's own
- * computed `line-height`): the text is the child spans' texts joined with single spaces; no part
- * wraps inside itself, so no word is cut; no part ends in a bare number unless it is a ratio, so no
- * count leaves its unit; and no line ends on a lone short Thai word.
- */
-function expectPhraseLines(block: HTMLElement) {
-  const spans = [...block.children] as HTMLElement[];
-  const parts = spans.map(textOf);
-  const lh = parseFloat(getComputedStyle(block).lineHeight);
-  const name = textOf(block);
-  expect(Number.isFinite(lh), `${name}: a computed line height`).toBe(true);
-  expect(spans.length, `${name}: the block holds parts`).toBeGreaterThan(0);
-  expect(name, "the text is the parts joined with single spaces").toBe(parts.join(" "));
-  for (const span of spans) {
-    expect(
-      span.getBoundingClientRect().height,
-      `${textOf(span)}: no part wraps inside itself`,
-    ).toBeLessThan(1.5 * lh);
-  }
-  const bare = /^\d[\d.,]*$/;
-  for (const part of parts) {
-    const tokens = part.split(" ");
-    const last = tokens[tokens.length - 1] as string;
-    const ratio = tokens.length === 3 && bare.test(tokens[0] as string) && bare.test(last);
-    expect(bare.test(last) && !ratio, `${part}: a count stays with its unit`).toBe(false);
-  }
-  const lines: HTMLElement[][] = [];
-  let top = Number.NEGATIVE_INFINITY;
-  for (const span of spans) {
-    const spanTop = span.getBoundingClientRect().top;
-    if (spanTop - top > lh / 2) {
-      lines.push([]);
-      top = spanTop;
-    }
-    (lines[lines.length - 1] as HTMLElement[]).push(span);
-  }
-  for (const line of lines) {
-    const last = textOf(line[line.length - 1] as HTMLElement);
-    expect(/^\p{Script=Thai}{1,4}$/u.test(last), `${last}: no line ends on a lone short word`).toBe(
-      false,
-    );
   }
 }
 
@@ -4584,6 +4540,8 @@ export const LogoTypeWordmark: Story = {
     expectNoGlyphClip(v.querySelector("[data-name-length]") as HTMLElement, canvasElement);
     expectNoGlyphClip(fieldOf(v, "logoType").children[2] as HTMLElement, canvasElement);
     await expectNoLetterSpacing(v);
+    // The two Panels of the row keep their value under their label (design R3-I.2).
+    expectPanelLinesAtHead(v);
   },
 };
 

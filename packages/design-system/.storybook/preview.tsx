@@ -15,7 +15,7 @@ import {
 import { profileById } from "../src/profiles/index";
 import { DEFAULT_LOCALE, isLocale, LOCALE_NAMES, LOCALES, type Locale } from "../src/i18n/locale";
 import { LocaleProvider } from "../src/i18n/LocaleProvider";
-import { emphasisFindings } from "../src/testing/visual-asserts";
+import { emphasisFindingsInDocument } from "../src/testing/visual-asserts";
 
 /**
  * Mode and profile come from the toolbar and reach the story only through the same boundary
@@ -52,6 +52,7 @@ const withDesignProfile: Decorator = (Story, context) => {
       profile={context.globals["profile"] as ProfileId}
     >
       <div
+        data-page=""
         style={fill}
         className={`min-h-dvh bg-surface-canvas font-body text-text-primary${layoutClass}`}
       >
@@ -164,10 +165,11 @@ const preview: Preview = {
   /**
    * `uil-emphasis-1` holds in every render, the components' and the examples' alike (spec row 26):
    * at most one emphasis and one inverse card per view (per Matrix cell), and text only in the
-   * plane's own ink inside an emphasis card. Runs after each story's play.
+   * plane's own ink inside an emphasis card. Runs after each story's play, over the canvas and every
+   * open dialog in the document (a portaled viewer is a view too).
    */
   afterEach: ({ canvasElement }) => {
-    expect(emphasisFindings(canvasElement)).toEqual([]);
+    expect(emphasisFindingsInDocument(canvasElement)).toEqual([]);
   },
   initialGlobals: { mode: "light", profile: "neutral", locale: INITIAL_LOCALE },
   parameters: {

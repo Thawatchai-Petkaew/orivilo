@@ -149,7 +149,37 @@ function AllStates({ copy }: { copy: Copy }) {
   );
 }
 
+/**
+ * A row that is a link or a button keeps the row type (design R3-I.1, spec row 29): every row of a
+ * list computes one size and one line height, and the rows whose text sits on two lines (one title
+ * line, one meta line) stand one height.
+ */
+async function expectOneRowType(scope: HTMLElement) {
+  const rows = Array.from(scope.querySelectorAll<HTMLElement>(".ds-row"));
+  const first = rows[0] as HTMLElement;
+  for (const row of rows) {
+    await expect(style(row).fontSize).toBe(style(first).fontSize);
+    await expect(style(row).lineHeight).toBe(style(first).lineHeight);
+  }
+  await expect(parseFloat(style(first).fontSize)).toBeCloseTo(
+    lengthToken(first, "--cmp-row-type-font-size"),
+    1,
+  );
+  const lineHeight = parseFloat(style(first).lineHeight);
+  const twoLines = rows.filter((row) => {
+    const main = row.querySelector(".ds-row__main") as HTMLElement;
+    return main.getBoundingClientRect().height <= 2 * lineHeight + 0.5;
+  });
+  const [head, ...rest] = twoLines as [HTMLElement, ...HTMLElement[]];
+  for (const row of rest) {
+    await expect(
+      Math.abs(row.getBoundingClientRect().height - head.getBoundingClientRect().height),
+    ).toBeLessThanOrEqual(0.5);
+  }
+}
+
 async function expectStates(canvasElement: HTMLElement) {
+  await expectOneRowType(canvasElement);
   const canvas = within(canvasElement);
   const row = (id: string) => canvas.getByTestId(id);
   expectRowTile(row("rest"), "--cmp-row-bg-on-card");
@@ -215,6 +245,7 @@ export const Links: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await expectOneRowType(canvasElement);
     const links = canvas.getAllByRole("link");
     await expect(links).toHaveLength(3);
     await expect(links[1]).toHaveAttribute("aria-current", "true");
@@ -240,6 +271,7 @@ export const Buttons: Story = {
     </Card>
   ),
   play: async ({ canvasElement }) => {
+    await expectOneRowType(canvasElement);
     const buttons = within(canvasElement).getAllByRole("button");
     await expect(buttons).toHaveLength(3);
     await expect(buttons[0]).toHaveAttribute("aria-pressed", "false");

@@ -25,7 +25,14 @@ import {
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
-import { AnswerField, FailureRegion, FIELD_GRID, FIELD_WIDE, NO_PROJECT } from "./foundation-parts";
+import {
+  AnswerField,
+  FailureRegion,
+  FIELD_GRID,
+  FIELD_WIDE,
+  NO_PROJECT,
+  PAIR_GRID,
+} from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -61,6 +68,30 @@ const legendOf = (m: Messages, axis: PersonalityAxis) =>
     low: m.business.axis[axis].low,
     high: m.business.axis[axis].high,
   });
+
+/**
+ * The legend as its two phrases (design R3-I.4, the owner's Thai line rule): "From {low}" and
+ * "to {high}", cut from the catalog template at the last space before the word that leads `{high}`.
+ * A phrase never wraps inside itself, so a label breaks only between them. Joined by one space, the
+ * label's text is the string `legendOf` gives.
+ */
+function legendPhrasesOf(m: Messages, axis: PersonalityAxis) {
+  const template = m.business.identity.axisLegend;
+  const lead = template.slice(0, template.indexOf("{high}")).trimEnd();
+  const cut = lead.lastIndexOf(" ");
+  const params = { low: m.business.axis[axis].low, high: m.business.axis[axis].high };
+  return [fill(template.slice(0, cut), params), fill(template.slice(cut + 1), params)] as const;
+}
+
+function LegendPhrases({ m, axis }: { m: Messages; axis: PersonalityAxis }) {
+  const [from, to] = legendPhrasesOf(m, axis);
+  return (
+    <>
+      <span className="inline-block max-w-full">{from}</span>{" "}
+      <span className="inline-block max-w-full">{to}</span>
+    </>
+  );
+}
 
 export function IdentityFrameView({
   node,
@@ -307,12 +338,12 @@ export function IdentityFrameView({
               <p className={FIELD_NOTE} data-hypothesis>
                 {m.business.identity.hypothesis}
               </p>
-              <dl className="grid grid-cols-2 gap-3">
+              <dl className={PAIR_GRID}>
                 {node.axes.map(({ axis, point }) => (
                   <StatTile
                     key={axis}
                     as="dl-group"
-                    label={legendOf(m, axis)}
+                    label={<LegendPhrases m={m} axis={axis} />}
                     value={point}
                     numeralDecorative
                     unit={fill(m.business.identity.point, { n: point })}

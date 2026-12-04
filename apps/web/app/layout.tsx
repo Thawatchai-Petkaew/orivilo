@@ -26,7 +26,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="antialiased">
         <LocaleProvider locale={locale}>
           <DesignProfileBoundary profile="neutral" mode="system">
-            <div className="min-h-dvh bg-surface-canvas font-body text-body-md text-text-primary">
+            <div
+              data-page=""
+              className="min-h-dvh bg-surface-canvas font-body text-body-md text-text-primary"
+            >
               <header className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 pt-4">
                 <nav aria-label={m.app.nav} className="flex items-center gap-4 text-label-md">
                   <Link aria-label={m.app.home} className="-m-1 flex items-center p-1" href="/">
