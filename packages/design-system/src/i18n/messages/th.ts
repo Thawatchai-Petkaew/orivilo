@@ -50,6 +50,10 @@ export const th = {
     ascending: "จากน้อยไปมาก",
     descending: "จากมากไปน้อย",
   },
+  statTile: {
+    missing: "ไม่มีข้อมูล",
+    loading: "กำลังโหลด",
+  },
   kbd: {
     arrowUp: "ลูกศรขึ้น",
     arrowDown: "ลูกศรลง",

@@ -218,7 +218,7 @@ describe("generated.css", () => {
 });
 
 describe("token scope", () => {
-  it("marks the Intent Engine action and the tinted backdrop as the Studio's and the violet and lime carriers as identity", () => {
+  it("marks the Intent Engine action, the tinted backdrop and the emphasis plane as the Studio's and the violet and lime carriers as identity", () => {
     const by = (scope: string) =>
       tokens
         .layer("semantic")
@@ -232,6 +232,10 @@ describe("token scope", () => {
       "backdrop.glow-end",
       "backdrop.glow-start",
       "backdrop.ground",
+      // Round 3 (tech notes 46): the emphasis plane is Studio-scoped, with a remap to the signature.
+      "surface.emphasis-end",
+      "surface.emphasis-start",
+      "text.on-emphasis",
       "text.on-intent",
     ]);
     expect(by("identity")).toEqual([
@@ -428,10 +432,12 @@ describe("the flip (ORV-322 round 1)", () => {
   });
 
   it("leaves every text colour as it was (uil-numeral-1, comment 10932)", () => {
+    // Round 3 adds three text roles on their own grounds (tech notes 46); no existing value moves.
+    const added = ["text.on-row-current", "text.on-row-current-secondary", "text.on-emphasis"];
     const text = Object.fromEntries(
       tokens
         .layer("semantic")
-        .filter((t) => t.path.startsWith("text."))
+        .filter((t) => t.path.startsWith("text.") && !added.includes(t.path))
         .map((t) => [t.path, t.raw]),
     );
     expect(text).toEqual({
@@ -498,14 +504,22 @@ describe("the flip (ORV-322 round 1)", () => {
     "side-sheet.border": "{border.subtle}",
   };
 
-  it("holds 25 of the 32 component tokens of section 7, and 7 moved in round 2", () => {
+  /** The two rows that round 3 moves again: `table.row-border` is re-pointed, `node.swatch-border` goes (tech notes 48). */
+  const MOVED_IN_ROUND_3: readonly string[] = ["table.row-border", "node.swatch-border"];
+
+  it("holds 23 of the 32 component tokens of section 7, 7 moved in round 2 and 2 in round 3", () => {
     expect(COMPONENT).toHaveLength(32);
-    const held = COMPONENT.filter(([path]) => !(path in MOVED_IN_ROUND_2));
-    expect(held).toHaveLength(25);
+    const held = COMPONENT.filter(
+      ([path]) => !(path in MOVED_IN_ROUND_2) && !MOVED_IN_ROUND_3.includes(path),
+    );
+    expect(held).toHaveLength(23);
     for (const [path, value] of held) expect(raw("component", path), path).toBe(value);
     expect(Object.keys(MOVED_IN_ROUND_2)).toHaveLength(7);
     for (const [path, value] of Object.entries(MOVED_IN_ROUND_2))
       expect(raw("component", path), path).toBe(value);
+    expect(MOVED_IN_ROUND_3).toHaveLength(2);
+    expect(raw("component", "table.row-border")).toBe("{border.subtle}");
+    expect(tokens.get("component", "node.swatch-border")).toBeUndefined();
   });
 
   it("keeps the five outlines a customer palette still sets on border.control (ADR 0024 decision 3)", () => {
@@ -613,7 +627,10 @@ describe("the neutral grey (ORV-322 rework, R1-B)", () => {
       .sort();
     // Round 2's tinted backdrop reads color.neutral.150 for its light ground (tech notes 27): the
     // ninth reader, a Studio-scoped token that renders as the canvas inside any profile boundary.
-    expect(readers).toEqual([...Object.keys(EIGHT), "backdrop.ground"].sort());
+    // Round 3's panel tile fill reads it for the control on a panel tile (tech notes 46): the tenth.
+    expect(readers).toEqual(
+      [...Object.keys(EIGHT), "backdrop.ground", "surface.panel-tile-fill"].sort(),
+    );
   });
 
   it("leaves surface.card, the grid and the inverse surface where they were", () => {
@@ -720,11 +737,11 @@ describe("round 2: primitives (tech notes 25)", () => {
     }
   });
 
-  it("adds five glass primitives and changes two", () => {
+  it("adds five glass primitives and changes two (the panel share moves again in round 3, to 0.60)", () => {
     expect(raw("opacity.glass")).toBe(0.93);
     expect(raw("opacity.glass-dark")).toBe(0.88);
     expect(raw("opacity.glass-dense")).toBe(0.98);
-    expect(raw("opacity.glass-panel")).toBe(0.64);
+    expect(raw("opacity.glass-panel")).toBe(0.6);
     expect(raw("blur.glass")).toBe("20px");
     expect(raw("blur.panel")).toBe("24px");
     expect(raw("saturate.glass")).toBe(1.4);
@@ -732,12 +749,12 @@ describe("round 2: primitives (tech notes 25)", () => {
     expect(tokens.get("primitive", "blur.panel")?.type).toBe("dimension");
   });
 
-  it("keeps the layer sizes of tech notes 30: 231 primitives, 187 semantic, 781 component", () => {
+  it("keeps the layer sizes of tech notes 49 and R3-B.4a: 232 primitives, 198 semantic, 885 component (882 and the three action tokens of the current row)", () => {
     expect([
       tokens.layer("primitive").length,
       tokens.layer("semantic").length,
       tokens.layer("component").length,
-    ]).toEqual([231, 187, 781]);
+    ]).toEqual([232, 198, 885]);
   });
 });
 
@@ -831,6 +848,11 @@ describe("round 2: the rim group and its kind (tech notes 26)", () => {
     const theme = css.slice(css.indexOf("@theme inline {"));
     expect(theme).not.toMatch(/--color-rim-/);
     expect(theme).not.toMatch(/--color-backdrop-/);
+    // Round 3: the emphasis plane is the Card variant's, so no page can paint a second plane.
+    expect(theme).not.toMatch(/--color-surface-emphasis-/);
+    expect(theme).not.toMatch(/--color-text-on-emphasis/);
+    expect(theme).toContain("--color-surface-row-current:");
+    expect(theme).toContain("--color-surface-panel-tile:");
     // The rule is by path, not by name: an ordinary colour still reaches the theme.
     expect(theme).toContain("--color-surface-canvas:");
   });
@@ -933,17 +955,31 @@ describe("round 2: glass, the panel and the backdrop (tech notes 27)", () => {
     expect(num("elevation.glass.blur", "light")).toBe("20px");
   });
 
-  it("covers the two other readers of a glass token with no extra reference: the panel is read by no component", () => {
+  it("reads the panel share by the card, table and top-nav panel groups only, and the backdrop by its own group", () => {
     const readers = tokens
       .layer("component")
       .filter((t) => JSON.stringify(t.raw).includes("{elevation.glass.panel-"))
-      .map((t) => t.path);
-    expect(readers).toEqual([]);
+      .map((t) => t.path)
+      .sort();
+    expect(readers).toEqual(
+      ["card", "table", "top-nav"]
+        .flatMap((g) => ["opacity", "blur"].map((n) => `${g}.panel-${n}`))
+        .sort(),
+    );
     const backdrop = tokens
       .layer("component")
       .filter((t) => JSON.stringify(t.raw).includes("{backdrop."))
-      .map((t) => t.path);
-    expect(backdrop).toEqual([]);
+      .map((t) => t.path)
+      .sort();
+    expect(backdrop).toEqual(
+      [
+        "backdrop.ground",
+        "backdrop.glow-start",
+        "backdrop.glow-start-opacity",
+        "backdrop.glow-end",
+        "backdrop.glow-end-opacity",
+      ].sort(),
+    );
   });
 });
 
@@ -951,7 +987,7 @@ describe("round 2: component tokens (tech notes 28)", () => {
   const raw = (path: string) => tokens.get("component", path)?.raw;
   const type = (path: string) => tokens.get("component", path)?.type;
 
-  /** Section 28.1: the 20 reader sets, [group prefix, kind]. The note card's four are `node.note-rim-*`. */
+  /** Section 28.1: the 20 reader sets and round 3's six, [group prefix, kind]. The note card's four are `node.note-rim-*`. */
   const READERS: readonly (readonly [string, string])[] = [
     ["card.rim-", "container"],
     ["table.rim-", "container"],
@@ -973,11 +1009,18 @@ describe("round 2: component tokens (tech notes 28)", () => {
     ["shelf.rim-", "float"],
     ["taskbar.rim-", "float"],
     ["minimap.rim-", "float"],
+    // Round 3 (tech notes 48.1): six new sets.
+    ["row.rim-", "container"],
+    ["stat-tile.rim-", "container"],
+    ["card.panel-rim-", "panel"],
+    ["table.panel-rim-", "panel"],
+    ["top-nav.panel-rim-", "panel"],
+    ["shelf.tile-rim-", "container"],
   ];
   const PARTS = ["start", "start-opacity", "end", "end-opacity"] as const;
 
-  it("adds 20 reader sets of four tokens, each reading the one rim token of its kind", () => {
-    expect(READERS).toHaveLength(20);
+  it("adds 26 reader sets of four tokens, each reading the one rim token of its kind", () => {
+    expect(READERS).toHaveLength(26);
     let count = 0;
     for (const [prefix, kind] of READERS) {
       for (const part of PARTS) {
@@ -987,12 +1030,12 @@ describe("round 2: component tokens (tech notes 28)", () => {
         count += 1;
       }
     }
-    expect(count).toBe(80);
+    expect(count).toBe(104);
     const all = tokens
       .layer("component")
       .map((t) => t.path)
-      .filter((path) => /\.(?:note-)?rim-/.test(path));
-    expect(all).toHaveLength(80);
+      .filter((path) => /\.(?:note-|panel-|tile-)?rim-/.test(path));
+    expect(all).toHaveLength(104);
   });
 
   /** Section 28.2: path, type, value. */
@@ -1041,7 +1084,7 @@ describe("round 2: component tokens (tech notes 28)", () => {
       expect(tokens.get("component", path), path).toBeUndefined();
   });
 
-  it("reads the glass tokens in exactly 15 component tokens, by chain", () => {
+  it("reads the glass tokens in exactly 24 component tokens, by chain (round 3 adds the three panel groups)", () => {
     const readers = tokens
       .layer("component")
       .filter((t) =>
@@ -1057,7 +1100,276 @@ describe("round 2: component tokens (tech notes 28)", () => {
         "node.note-opacity",
         "node.note-blur",
         "node.note-saturate",
+        ...["card", "table", "top-nav"].flatMap((g) =>
+          ["opacity", "blur", "saturate"].map((n) => `${g}.panel-${n}`),
+        ),
       ].sort(),
     );
+    expect(readers).toHaveLength(24);
+  });
+});
+
+/**
+ * ORV-322 round 3, the patterns, the row tiles, the top panel and the node views (tech notes
+ * sections 45 to 49). Each table is a closed list: a value moved, a name dropped or one name more
+ * fails one row.
+ */
+describe("round 3: primitives and semantic tokens (tech notes 45 and 46)", () => {
+  const prim = (path: string) => tokens.get("primitive", path);
+  const sem = (path: string) => tokens.get("semantic", path);
+
+  it("adds opacity.24 and moves the panel share to 0.60", () => {
+    expect(prim("opacity.24")?.type).toBe("number");
+    expect(prim("opacity.24")?.raw).toBe(0.24);
+    expect(prim("opacity.glass-panel")?.raw).toBe(0.6);
+  });
+
+  /** Section 46, in order: path, type, raw value, scope, declared contrast. */
+  const ROWS: readonly (readonly [
+    string,
+    string,
+    unknown,
+    string | undefined,
+    { against: string; floor: number | null } | undefined,
+  ])[] = [
+    ["shape.tile.radius", "dimension", "{radius.12}", undefined, undefined],
+    [
+      "surface.row-current",
+      "color",
+      { light: "{color.gray.900}", dark: "{color.gray.600}" },
+      undefined,
+      undefined,
+    ],
+    [
+      "text.on-row-current",
+      "color",
+      { light: "{color.gray.100}", dark: "{color.gray.100}" },
+      undefined,
+      { against: "surface.row-current", floor: 4.5 },
+    ],
+    [
+      "text.on-row-current-secondary",
+      "color",
+      { light: "{color.gray.400}", dark: "{color.gray.200}" },
+      undefined,
+      { against: "surface.row-current", floor: 4.5 },
+    ],
+    [
+      "surface.emphasis-start",
+      "color",
+      { light: "{color.violet.600}", dark: "{color.violet.600}" },
+      "studio",
+      undefined,
+    ],
+    [
+      "surface.emphasis-end",
+      "color",
+      { light: "{color.violet.800}", dark: "{color.violet.900}" },
+      "studio",
+      undefined,
+    ],
+    [
+      "text.on-emphasis",
+      "color",
+      { light: "{color.white}", dark: "{color.white}" },
+      "studio",
+      { against: "surface.emphasis-start", floor: 4.5 },
+    ],
+    [
+      "surface.panel-tile",
+      "color",
+      { light: "{color.white}", dark: "{color.gray.750}" },
+      undefined,
+      undefined,
+    ],
+    [
+      "surface.panel-tile-fill",
+      "color",
+      { light: "{color.neutral.150}", dark: "{color.gray.800}" },
+      undefined,
+      undefined,
+    ],
+    ["opacity.row-current-track", "number", "{opacity.24}", undefined, undefined],
+    ["opacity.swatch-edge", "number", "{opacity.16}", undefined, undefined],
+  ];
+
+  it("holds the eleven semantic rows of section 46, each with its type, value, scope and declared pair", () => {
+    expect(ROWS).toHaveLength(11);
+    for (const [path, type, value, scope, contrast] of ROWS) {
+      const token = sem(path);
+      expect(token, path).toBeDefined();
+      expect(token?.type, path).toBe(type);
+      expect(token?.raw, path).toEqual(value);
+      expect(token?.scope, path).toBe(scope);
+      expect(token?.contrast, path).toEqual(contrast);
+    }
+  });
+
+  it("keeps the panel share at 0.60 in light and 1 in dark, through the same reference", () => {
+    const share = sem("elevation.glass.panel-opacity");
+    expect(share?.raw).toEqual({ light: "{opacity.glass-panel}", dark: "{opacity.100}" });
+    expect(share && tokens.resolve(share, "light").value).toBe(0.6);
+    expect(share && tokens.resolve(share, "dark").value).toBe(1);
+  });
+});
+
+describe("round 3: component tokens (tech notes 48)", () => {
+  const raw = (path: string) => tokens.get("component", path)?.raw;
+  const type = (path: string) => tokens.get("component", path)?.type;
+  const RIM_PARTS = ["start", "start-opacity", "end", "end-opacity"] as const;
+  const rimRows = (prefix: string, kind: string): [string, string][] =>
+    RIM_PARTS.map((part) => [`${prefix}${part}`, `{rim.${kind}.${part}}`]);
+
+  /** Section 48.1, group by group: path and reference. The type is read back from the reference. */
+  const NEW: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
+    row: [
+      ["row.bg", "{surface.card}"],
+      ["row.bg-on-card", "{surface.sunken}"],
+      ["row.bg-on-panel", "{surface.panel-tile}"],
+      ["row.control-fill", "{surface.sunken}"],
+      ["row.control-fill-on-card", "{surface.card}"],
+      ["row.control-fill-on-panel", "{surface.panel-tile-fill}"],
+      ["row.fg", "{text.primary}"],
+      ["row.meta-fg", "{text.secondary}"],
+      ["row.fg-disabled", "{text.disabled}"],
+      ["row.fg-missing", "{text.tertiary}"],
+      ["row.bg-selected", "{surface.selected}"],
+      ["row.border-selected", "{selection.fg}"],
+      ["row.border", "{border.subtle}"],
+      ["row.border-hover", "{border.control-hover}"],
+      ["row.bg-current", "{surface.row-current}"],
+      ["row.fg-current", "{text.on-row-current}"],
+      ["row.meta-fg-current", "{text.on-row-current-secondary}"],
+      ["row.track-current-opacity", "{opacity.row-current-track}"],
+      ["row.radius", "{shape.tile.radius}"],
+      ["row.gap", "{space.stack.sm}"],
+      ["row.gap-compact", "{space.inline.sm}"],
+      ["row.padding-block", "{space.row-block.comfortable}"],
+      ["row.padding-block-compact", "{space.row-block.compact}"],
+      ["row.padding-inline", "{space.inset.md}"],
+      ["row.column-gap", "{space.inline.lg}"],
+      ["row.type", "{type.body.sm}"],
+      ...rimRows("row.rim-", "container"),
+    ],
+    panel: [
+      ["panel.bg", "{surface.sunken}"],
+      ["panel.radius", "{shape.media.radius}"],
+      ["panel.padding", "{space.inset.md}"],
+      ["panel.gap", "{space.stack.sm}"],
+      ["panel.title-fg", "{text.primary}"],
+      ["panel.title-type", "{type.label.md}"],
+      ["panel.label-fg", "{text.secondary}"],
+      ["panel.label-type", "{type.body.sm}"],
+      ["panel.meta-fg", "{text.secondary}"],
+      ["panel.control-fill", "{surface.card}"],
+    ],
+    "stat-tile": [
+      ["stat-tile.label-fg", "{text.secondary}"],
+      ["stat-tile.label-type", "{type.body.sm}"],
+      ["stat-tile.value-fg", "{text.primary}"],
+      ["stat-tile.value-type", "{type.numeral.md}"],
+      ["stat-tile.value-type-lg", "{type.numeral.lg}"],
+      ["stat-tile.muted-fg", "{text.secondary}"],
+      ["stat-tile.unit-type", "{type.body.md}"],
+      ["stat-tile.foot-type", "{type.body.sm}"],
+      ["stat-tile.padding", "{space.inset.md}"],
+      ["stat-tile.gap", "{space.stack.sm}"],
+      ["stat-tile.radius", "{shape.tile.radius}"],
+      ["stat-tile.border", "{border.subtle}"],
+      ...rimRows("stat-tile.rim-", "container"),
+    ],
+    card: [
+      ["card.emphasis-start", "{surface.emphasis-start}"],
+      ["card.emphasis-end", "{surface.emphasis-end}"],
+      ["card.fg-emphasis", "{text.on-emphasis}"],
+      ["card.bg-inverse", "{surface.inverse}"],
+      ["card.fg-inverse", "{text.on-inverse}"],
+      ["card.fg-inverse-secondary", "{text.on-inverse-secondary}"],
+      ["card.inverse-fill-opacity", "{opacity.inverse-fill}"],
+      ["card.inverse-fill-opacity-hover", "{opacity.inverse-fill-hover}"],
+      ["card.plane-gap", "{space.stack.sm}"],
+      ["card.panel-bg", "{surface.card}"],
+      ["card.panel-opacity", "{elevation.glass.panel-opacity}"],
+      ["card.panel-blur", "{elevation.glass.panel-blur}"],
+      ["card.panel-saturate", "{elevation.glass.saturate}"],
+      ...rimRows("card.panel-rim-", "panel"),
+    ],
+    table: [
+      ["table.row-gap", "{space.inline.sm}"],
+      ["table.frame-inset", "{space.inset.sm}"],
+      ["table.panel-bg", "{surface.card}"],
+      ["table.panel-opacity", "{elevation.glass.panel-opacity}"],
+      ["table.panel-blur", "{elevation.glass.panel-blur}"],
+      ["table.panel-saturate", "{elevation.glass.saturate}"],
+      ...rimRows("table.panel-rim-", "panel"),
+    ],
+    "top-nav": [
+      ["top-nav.panel-bg", "{surface.card}"],
+      ["top-nav.panel-opacity", "{elevation.glass.panel-opacity}"],
+      ["top-nav.panel-blur", "{elevation.glass.panel-blur}"],
+      ["top-nav.panel-saturate", "{elevation.glass.saturate}"],
+      ["top-nav.panel-border", "{border.subtle}"],
+      ["top-nav.panel-radius", "{shape.container.radius}"],
+      ["top-nav.panel-inset", "{space.inset.sm}"],
+      ...rimRows("top-nav.panel-rim-", "panel"),
+    ],
+    backdrop: [
+      ["backdrop.ground", "{backdrop.ground}"],
+      ["backdrop.glow-start", "{backdrop.glow-start}"],
+      ["backdrop.glow-start-opacity", "{backdrop.glow-start-opacity}"],
+      ["backdrop.glow-end", "{backdrop.glow-end}"],
+      ["backdrop.glow-end-opacity", "{backdrop.glow-end-opacity}"],
+    ],
+    shelf: [
+      ["shelf.tile-border-hover", "{border.control-hover}"],
+      ...rimRows("shelf.tile-rim-", "container"),
+    ],
+    node: [
+      ["node.swatch-edge", "{text.primary}"],
+      ["node.swatch-edge-opacity", "{opacity.swatch-edge}"],
+    ],
+  };
+  const COUNTS: Readonly<Record<string, number>> = {
+    row: 30,
+    panel: 10,
+    "stat-tile": 16,
+    card: 17,
+    table: 10,
+    "top-nav": 11,
+    backdrop: 5,
+    shelf: 5,
+    node: 2,
+  };
+
+  it("adds the 106 tokens of section 48.1, group by group, each with its reference", () => {
+    let total = 0;
+    for (const [group, rows] of Object.entries(NEW)) {
+      expect(rows, group).toHaveLength(COUNTS[group] ?? -1);
+      total += rows.length;
+      for (const [path, value] of rows) expect(raw(path), path).toBe(value);
+    }
+    expect(total).toBe(106);
+  });
+
+  it("types each new token by what it references", () => {
+    const sem = (ref: string) => tokens.get("semantic", ref.slice(1, -1))?.type;
+    for (const rows of Object.values(NEW))
+      for (const [path, value] of rows) expect(type(path), path).toBe(sem(value));
+  });
+
+  it("re-points the two tokens of section 48.2", () => {
+    expect(raw("table.row-border")).toBe("{border.subtle}");
+    expect(raw("shelf.tile-radius")).toBe("{shape.tile.radius}");
+  });
+
+  it("removes the five tokens of section 48.3, so no later recipe line can bring the look back", () => {
+    for (const path of [
+      "table.header-bg",
+      "table.row-hover",
+      "taskbar.divider",
+      "taskbar.running-fg",
+      "node.swatch-border",
+    ])
+      expect(tokens.get("component", path), path).toBeUndefined();
   });
 });

@@ -7,7 +7,15 @@ import {
   type TypographyScripts,
 } from "@orivilo/intent-engine";
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, RadioGroup, RadioGroupItem } from "../components/index";
+import {
+  Button,
+  Field,
+  Panel,
+  RadioGroup,
+  RadioGroupItem,
+  Row,
+  RowList,
+} from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import {
   decisionRule,
@@ -19,7 +27,7 @@ import {
   styleWord,
 } from "./business-text";
 import { ByRuleLabel } from "./expression-parts";
-import { FailureRegion } from "./foundation-parts";
+import { FailureRegion, FIELD_GRID, FIELD_WIDE } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -38,23 +46,29 @@ type TypographyNode = Extract<FoundationNode, { id: "typography" }>;
 /** The rule id of the one decision this node makes, shown on its rule line. */
 const RULE = "typography-node-1";
 
-/** One role's families, Thai first, as the engine listed them. */
+/** One role's families, Thai first, as the engine listed them: a row tile each. */
 function Faces({ faces }: { faces: readonly Face[] }) {
   const m = useMessages();
   return (
-    <div className="flex min-w-0 flex-col gap-3" data-faces>
+    <RowList as="div" data-faces>
       {faces.map((face) => {
         const because = faceBecause(m, face);
         return (
-          <div key={face.id} className="flex min-w-0 flex-col gap-1" data-face>
-            <p data-value>{face.family}</p>
-            <p className={FIELD_NOTE}>{styleWord(m, face.style)}</p>
-            <p className={FIELD_NOTE}>{licenceLine(m, face)}</p>
-            {because === null ? null : <p className={FIELD_NOTE}>{because}</p>}
-          </div>
+          <Row
+            key={face.id}
+            data-face
+            title={<p data-value>{face.family}</p>}
+            meta={
+              <>
+                <p>{styleWord(m, face.style)}</p>
+                <p>{licenceLine(m, face)}</p>
+                {because === null ? null : <p>{because}</p>}
+              </>
+            }
+          />
         );
       })}
-    </div>
+    </RowList>
   );
 }
 
@@ -119,31 +133,33 @@ export function TypographyView({
   const empty = <p className={FIELD_NOTE}>{m.business.state.empty}</p>;
   const { faces } = node;
   const heading = (field: "scripts" | "readingFace" | "displayFace") => (
-    <h3 className="self-start text-label-md">{foundationFieldLabel(m, field)}</h3>
+    <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, field)}</h3>
   );
 
   return (
-    <div ref={fields} className="flex flex-col gap-6" data-fields>
+    <div ref={fields} className={FIELD_GRID} data-fields>
       {asked ? (
-        <div ref={choiceBox} className="flex min-w-0 flex-col gap-3" data-field="scripts">
-          <Field
-            group
-            label={m.business.question.scripts}
-            error={missing ? m.business.architecture.choiceRequired : undefined}
-          >
-            <RadioGroup
-              size="md"
-              value={choice ?? ""}
-              onValueChange={(value) => {
-                setMissing(false);
-                setChoice(value as TypographyScripts);
-              }}
+        <Panel data-field="scripts">
+          <div ref={choiceBox}>
+            <Field
+              group
+              label={m.business.question.scripts}
+              error={missing ? m.business.architecture.choiceRequired : undefined}
             >
-              {TYPOGRAPHY_SCRIPTS.map((scripts) => (
-                <RadioGroupItem key={scripts} value={scripts} label={scriptsWord(m, scripts)} />
-              ))}
-            </RadioGroup>
-          </Field>
+              <RadioGroup
+                size="md"
+                value={choice ?? ""}
+                onValueChange={(value) => {
+                  setMissing(false);
+                  setChoice(value as TypographyScripts);
+                }}
+              >
+                {TYPOGRAPHY_SCRIPTS.map((scripts) => (
+                  <RadioGroupItem key={scripts} value={scripts} label={scriptsWord(m, scripts)} />
+                ))}
+              </RadioGroup>
+            </Field>
+          </div>
           <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-2" data-row>
               <Button
@@ -158,24 +174,24 @@ export function TypographyView({
             </div>
             <FailureRegion line={controls.failure} />
           </div>
-        </div>
+        </Panel>
       ) : (
-        <div className="flex min-w-0 flex-col gap-1" data-field="scripts">
+        <Panel data-field="scripts">
           {heading("scripts")}
           {node.scripts === null ? empty : <p data-value>{scriptsWord(m, node.scripts)}</p>}
-        </div>
+        </Panel>
       )}
-      <div className="flex min-w-0 flex-col gap-1" data-field="readingFace">
+      <Panel className={FIELD_WIDE} data-field="readingFace">
         {heading("readingFace")}
         {faces === null ? empty : <Faces faces={faces.reading} />}
-      </div>
-      <div className="flex min-w-0 flex-col gap-1" data-field="displayFace">
+      </Panel>
+      <Panel className={FIELD_WIDE} data-field="displayFace">
         {heading("displayFace")}
         {faces === null ? empty : <Faces faces={faces.display} />}
-      </div>
+      </Panel>
       {faces === null ? null : (
         <>
-          <div className="flex flex-col gap-1" data-decision-foot>
+          <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-decision-foot>
             {faces.pairing ? (
               <p className={FIELD_NOTE}>{m.business.typography.because.pairing}</p>
             ) : null}
@@ -183,7 +199,7 @@ export function TypographyView({
               {decisionRule(m, RULE)}
             </p>
           </div>
-          <div className="flex flex-col gap-1" data-labels>
+          <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
             <ByRuleLabel />
             <p className={FIELD_NOTE}>{m.business.typography.oneChoice}</p>
             <p className={FIELD_NOTE}>{m.business.typography.noPersonalityLink}</p>

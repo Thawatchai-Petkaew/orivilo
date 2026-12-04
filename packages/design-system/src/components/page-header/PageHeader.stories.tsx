@@ -10,7 +10,7 @@ import {
 } from "../../testing/visual-asserts";
 import { Badge } from "../badge/Badge";
 import { Button } from "../button/Button";
-import { pageHeaderFixtures } from "../fixtures";
+import { pageHeaderFixtures, titleRestFixtures } from "../fixtures";
 import { Matrix } from "../matrix";
 import { PageHeader, type PageHeaderProps } from "./PageHeader";
 
@@ -497,6 +497,84 @@ export const ManyActionsEn: Story = {
 };
 
 /** Row 11: three profiles in both modes, the title and the description in their own inks. */
+
+type TitleFx = { lead: string; rest: string; restThai: string; longLead: string };
+
+/** Row 24: the lead in the primary ink, the rest in the secondary ink, one size and one weight. */
+async function expectTwoTone(heading: HTMLElement, rest: HTMLElement, thai = false) {
+  const lead = getComputedStyle(heading);
+  const quiet = getComputedStyle(rest);
+  await expect(lead.color).toBe(resolvedColor(heading, "--ds-text-primary"));
+  await expect(quiet.color).toBe(resolvedColor(rest, "--ds-text-secondary"));
+  await expect(quiet.fontSize).toBe(lead.fontSize);
+  await expect(quiet.fontWeight).toBe(lead.fontWeight);
+  await expect(quiet.fontFamily).toBe(lead.fontFamily);
+  if (thai) await expect(["normal", "0px"]).toContain(quiet.letterSpacing);
+}
+
+/** The two-tone title in the language of `fx`: the full heading name is the lead, a space, the rest. */
+function TwoTone({ copy, fx, rest }: { copy: Copy; fx: TitleFx; rest?: string }) {
+  return <PageHeader title={fx.lead} titleRest={rest ?? fx.rest} description={copy.description} />;
+}
+
+async function expectTitleRest(canvasElement: HTMLElement, copy: Copy, fx: TitleFx, thai: boolean) {
+  const name = `${fx.lead} ${fx.rest}`;
+  // The header-type-1 form (size, line, top padding) holds with the two parts.
+  await expectOpening(canvasElement, { ...copy, title: name } as Copy);
+  const heading = within(canvasElement).getByRole("heading", { level: 1, name });
+  await expectTwoTone(
+    heading,
+    heading.querySelector(".ds-page-header__title-rest") as HTMLElement,
+    thai,
+  );
+}
+
+export const TitleRest: Story = {
+  render: () => <TwoTone copy={th} fx={titleRestFixtures.th} />,
+  play: ({ canvasElement }) => expectTitleRest(canvasElement, th, titleRestFixtures.th, false),
+};
+
+export const TitleRestInEnglish: Story = {
+  decorators: inEnglish,
+  render: () => <TwoTone copy={en} fx={titleRestFixtures.en} />,
+  play: ({ canvasElement }) => expectTitleRest(canvasElement, en, titleRestFixtures.en, false),
+};
+
+/** 360 px, a long Thai lead without spaces and a Thai rest: one run of text that wraps, never clipped. */
+export const TitleRestLongAt360: Story = {
+  render: () => (
+    <div className="w-[360px] max-w-full">
+      <PageHeader
+        title={titleRestFixtures.th.longLead}
+        titleRest={titleRestFixtures.th.restThai}
+        description={th.description}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const fx = titleRestFixtures.th;
+    const name = `${fx.longLead} ${fx.restThai}`;
+    const heading = within(canvasElement).getByRole("heading", { level: 1, name });
+    const rest = heading.querySelector(".ds-page-header__title-rest") as HTMLElement;
+    await expectTwoTone(heading, rest, true);
+    const root = rootsOf(canvasElement)[0] as HTMLElement;
+    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth + 0.5);
+    await expect(rest.getBoundingClientRect().right).toBeLessThanOrEqual(
+      heading.getBoundingClientRect().right + 0.5,
+    );
+  },
+};
+
+/** An empty `titleRest` renders no span and no trailing space. */
+export const TitleRestEmpty: Story = {
+  render: () => <PageHeader title={th.title} titleRest="" />,
+  play: async ({ canvasElement }) => {
+    const heading = within(canvasElement).getByRole("heading", { level: 1 });
+    await expect(heading.querySelector(".ds-page-header__title-rest")).toBeNull();
+    await expect(heading.textContent).toBe(th.title);
+  },
+};
+
 export const RecipesAndModes: Story = {
   render: () => (
     <Matrix>

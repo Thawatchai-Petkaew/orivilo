@@ -14,6 +14,7 @@ import {
   expectLabelInkWhole,
   expectTitleOverText,
   inVitest,
+  rimOf,
 } from "../../testing/visual-asserts";
 import { MIDWAY } from "./fixtures";
 
@@ -266,9 +267,14 @@ export const Default: Story = {
       await expect(t).toHaveTextContent(word);
     }
     // A summarized colour block shows its swatches.
-    await expect(
-      tile(canvasElement, "สีตั้งต้น").querySelectorAll(".ds-node__swatch"),
-    ).toHaveLength(2);
+    const swatches = tile(canvasElement, "สีตั้งต้น").querySelectorAll(".ds-node__swatch");
+    await expect(swatches).toHaveLength(2);
+    // R3-G G5: every swatch draws its own edge, a 1 px inset shadow, and no border (exception 13 ends).
+    for (const swatch of swatches) {
+      const style = getComputedStyle(swatch);
+      await expect(style.boxShadow).toContain("inset");
+      await expect(style.borderTopWidth).toBe("0px");
+    }
     // ORV-192 row 17: a tile's name and state are a compact pair, 14 / 500 over 14 / 400, 4 px apart.
     const summarized = tile(canvasElement, "สีตั้งต้น");
     const name = summarized.querySelector(".ds-shelf__name");
@@ -458,13 +464,14 @@ export const Search: Story = {
   },
 };
 
-/** An empty board: every tile is not on the board yet, each with a dashed edge. */
+/** An empty board: every tile is not on the board yet, each drawn with the container rim (no dashed edge). */
 export const EmptyBoard: Story = {
   render: () => <ShelfBoard initial={{ nodes: [], edges: [] }} />,
   play: async ({ canvasElement }) => {
     const tiles = within(shelf(canvasElement)).getAllByRole("button");
     for (const t of tiles) await expect(t).toHaveAttribute("data-state", "absent");
-    await expect(getComputedStyle(tiles[0] as HTMLElement).borderTopStyle).toBe("dashed");
+    await expect(getComputedStyle(tiles[0] as HTMLElement).borderTopStyle).toBe("solid");
+    await expect(rimOf(tiles[0] as HTMLElement)).not.toBeNull();
   },
 };
 

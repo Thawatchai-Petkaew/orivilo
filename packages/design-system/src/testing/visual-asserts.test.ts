@@ -6,6 +6,7 @@ import {
   colorsMatch,
   cssColorToHex,
   disabledLookFindings,
+  emphasisCountFindings,
   exactContrast,
   firstInkCut,
   firstInkRow,
@@ -13,6 +14,7 @@ import {
   groundFromBackground,
   hexToRgb,
   inkCentreOf,
+  inkClearance,
   inkCutAbove,
   inkWidth,
   linesFloor,
@@ -23,12 +25,15 @@ import {
   paintDifference,
   paintMatches,
   paintRegion,
+  planeContentFindings,
   parseCssColor,
   partLabel,
   readGeometries,
   rimFromBackground,
   saturateRgb,
+  shootSettled,
   viewBoxToBox,
+  viewerHaloFindings,
   type BoxGeometry,
   type InkBox,
   type InkCentre,
@@ -1398,5 +1403,245 @@ describe("saturateRgb and glassOver (tech notes 36.2)", () => {
 
   it("gives 247, 239, 255 for white at 0.93 over violet", () => {
     expect(glassOver([255, 255, 255], 0.93, [122, 34, 199], 1.4)).toEqual([247, 239, 255]);
+  });
+});
+
+describe("emphasisCountFindings (uil-emphasis-1, spec row 26)", () => {
+  it("finds nothing for one emphasis card and one inverse card in a view", () => {
+    expect(emphasisCountFindings([{ name: "a view", emphasis: 1, inverse: 1 }])).toEqual([]);
+  });
+
+  it("finds a second emphasis card in a view", () => {
+    expect(emphasisCountFindings([{ name: "a view", emphasis: 2, inverse: 0 }])).toEqual([
+      "a view holds 2 emphasis cards, at most 1",
+    ]);
+  });
+
+  it("finds a second inverse card in a view", () => {
+    expect(emphasisCountFindings([{ name: "a view", emphasis: 0, inverse: 2 }])).toEqual([
+      "a view holds 2 inverse cards, at most 1",
+    ]);
+  });
+
+  it("counts each view alone: one plane in each of six cells is no finding", () => {
+    const cells = Array.from({ length: 6 }, (_, i) => ({
+      name: `cell ${i}`,
+      emphasis: 1,
+      inverse: 1,
+    }));
+    expect(emphasisCountFindings(cells)).toEqual([]);
+  });
+});
+
+describe("planeContentFindings (uil-emphasis-1, spec row 26)", () => {
+  const ink = "rgb(255, 255, 255)";
+
+  it("finds nothing for text in the plane's own ink and a heading that takes focus by script", () => {
+    expect(
+      planeContentFindings(ink, [
+        { tag: "h3", tabindex: "-1", color: ink },
+        { tag: "p", tabindex: null, color: ink },
+        { tag: "bdi", tabindex: null, color: ink },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("finds each control and link tag", () => {
+    for (const tag of ["a", "button", "input", "select", "textarea"]) {
+      expect(planeContentFindings(ink, [{ tag, tabindex: null, color: ink }])).toEqual([
+        `<${tag}> sits inside an emphasis card`,
+      ]);
+    }
+  });
+
+  it("finds a tab stop on any tabindex but -1", () => {
+    expect(planeContentFindings(ink, [{ tag: "div", tabindex: "0", color: ink }])).toEqual([
+      '<div tabindex="0"> is a tab stop inside an emphasis card',
+    ]);
+  });
+
+  it("finds a colour other than the plane's own", () => {
+    expect(
+      planeContentFindings(ink, [{ tag: "p", tabindex: null, color: "rgb(90, 90, 100)" }]),
+    ).toEqual([
+      "<p> reads rgb(90, 90, 100) inside an emphasis card whose ink is rgb(255, 255, 255)",
+    ]);
+  });
+});
+
+describe("viewerHaloFindings (design R3-I.5, re-check S7)", () => {
+  const halo = "rgb(10, 20, 30) 0px 0px 0px 3px inset";
+  const elevation = "rgba(0, 0, 0, 0.2) 0px 8px 24px 0px";
+
+  it("takes the halo with the elevation under it above 480, and the halo alone below it", () => {
+    expect(viewerHaloFindings(`${elevation}, ${halo}`, false)).toEqual([]);
+    expect(viewerHaloFindings(halo, false)).toEqual([]);
+    expect(viewerHaloFindings(halo, true)).toEqual([]);
+  });
+
+  it("rejects an elevation left under the halo below 480", () => {
+    expect(viewerHaloFindings(`${elevation}, ${halo}`, true)).toEqual([
+      "2 layers, not the halo alone",
+    ]);
+  });
+
+  it("rejects no inset layer, two inset layers and a halo that is not 3 px", () => {
+    expect(viewerHaloFindings(elevation, false)).toEqual(["0 inset layers, not one"]);
+    expect(viewerHaloFindings(`${halo}, ${halo}`, false)).toEqual(["2 inset layers, not one"]);
+    expect(viewerHaloFindings("rgb(10, 20, 30) 0px 0px 0px 4px inset", false)).toEqual([
+      "the halo is not 3 px",
+    ]);
+  });
+});
+
+describe("shootSettled", () => {
+  const names = ["the caption", "the title", "the frame"];
+  const still = [
+    { left: 10, top: 20, width: 100, height: 30 },
+    { left: 10, top: 50, width: 100, height: 40 },
+    { left: 0, top: 0, width: 200, height: 200 },
+  ];
+  /** A layout that the first `moves` shots push down by `by` px after the read before the shot. */
+  const layout = (moves: number, by: number, which = 1) => {
+    let shots = 0;
+    const boxes = still.map((box) => ({ ...box }));
+    return {
+      shots: () => shots,
+      read: () => boxes.map((box) => ({ ...box })),
+      shot: async () => {
+        shots += 1;
+        if (shots <= moves) (boxes[which] as { top: number }).top += by;
+        return `shot ${shots}`;
+      },
+    };
+  };
+
+  it("takes one shot when the layout stands still", async () => {
+    const l = layout(0, 0);
+    expect(await shootSettled(names, l.read, l.shot)).toEqual({ shot: "shot 1", boxes: still });
+    expect(l.shots()).toBe(1);
+  });
+
+  it("takes the shot again when the content moved 12 px under it, and returns the settled one", async () => {
+    const l = layout(1, 12);
+    const settled = await shootSettled(names, l.read, l.shot);
+    expect(settled.shot).toBe("shot 2");
+    expect(l.shots()).toBe(2);
+    expect(settled.boxes[1]?.top).toBe(62);
+  });
+
+  it("fails naming the layout move and the two boxes when it never settles, with no ink number", async () => {
+    const l = layout(99, 12);
+    const failure = shootSettled(names, l.read, l.shot);
+    await expect(failure).rejects.toThrow(/the layout moved during each of 4 shots/);
+    await expect(failure).rejects.toThrow(
+      /the title was \[10, 86, 100 x 40\] and is \[10, 98, 100 x 40\]/,
+    );
+    await expect(failure).rejects.not.toThrow(/ink starts/);
+  });
+
+  it("stops after the named number of retries", async () => {
+    const l = layout(99, 12);
+    await expect(shootSettled(names, l.read, l.shot, 1)).rejects.toThrow(/each of 2 shots/);
+    expect(l.shots()).toBe(2);
+  });
+
+  it("names the box of the frame when only the frame moved", async () => {
+    const l = layout(99, 12, 2);
+    await expect(shootSettled(names, l.read, l.shot, 0)).rejects.toThrow(
+      /the frame was \[0, 0, 200 x 200\] and is \[0, 12, 200 x 200\]/,
+    );
+  });
+
+  it("lets a move of 0.5 px stand and retries one of 0.55 px", async () => {
+    const half = layout(99, 0.5);
+    await shootSettled(names, half.read, half.shot);
+    expect(half.shots()).toBe(1);
+    const more = layout(99, 0.55);
+    await expect(shootSettled(names, more.read, more.shot, 0)).rejects.toThrow(/layout moved/);
+  });
+
+  it.each(["left", "top", "width", "height"] as const)(
+    "sees a box move on its %s",
+    async (side) => {
+      let shots = 0;
+      const read = () => [
+        { left: 0, top: 0, width: 10, height: 10, ...(shots > 0 ? { [side]: 12 } : {}) },
+      ];
+      await expect(
+        shootSettled(
+          ["the box"],
+          read,
+          async () => {
+            shots += 1;
+            return shots;
+          },
+          0,
+        ),
+      ).rejects.toThrow(/the box was/);
+    },
+  );
+
+  it("fails when a box is missing after the shot", async () => {
+    let read = 0;
+    await expect(
+      shootSettled(
+        ["a"],
+        () => (read++ % 2 === 0 ? [] : [{ left: 0, top: 0, width: 1, height: 1 }]),
+        async () => "x",
+        0,
+      ),
+    ).rejects.toThrow(/a was absent and is \[0, 0, 1 x 1\]/);
+  });
+});
+
+describe("inkClearance", () => {
+  const W = 20;
+  const ground = 250;
+  /** A 20 x 30 white shot with one row of ink at `inkRow`. */
+  const shot = (inkRow: number | null) => {
+    const data = new Uint8ClampedArray(W * 30 * 4).fill(ground);
+    if (inkRow !== null) {
+      for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) data[(inkRow * W + x) * 4 + c] = 10;
+    }
+    return { data, width: W };
+  };
+  const frame = { left: 0, top: 0, width: W };
+  const above = { left: 0, top: 0, bottom: 10 };
+  const columns = { left: 0, right: W };
+
+  it("reads how far below the bottom of the element above the first ink starts", () => {
+    expect(inkClearance(shot(14), frame, above, columns, 30)).toBe(4);
+  });
+
+  it("reads a negative gap when the ink starts inside the element above (a real overlap)", () => {
+    expect(inkClearance(shot(8), frame, above, columns, 30)).toBe(-2);
+  });
+
+  it("divides the device pixels by the scale of the shot", () => {
+    expect(
+      inkClearance(
+        shot(14),
+        { left: 0, top: 0, width: 10 },
+        { ...above, bottom: 5 },
+        { left: 0, right: 10 },
+        15,
+      ),
+    ).toBe(2);
+  });
+
+  it("takes the ground from the pixel 1 CSS px inside the top left of the element above", () => {
+    const marked = shot(null);
+    // The ground (1, 1) stays white; its right and lower neighbours are dark, so a ground read one
+    // pixel off on either axis would take ink for ground. The dark pixel at (2, 1) is the first ink.
+    for (let c = 0; c < 3; c++) {
+      marked.data[(1 * W + 2) * 4 + c] = 10;
+      marked.data[(2 * W + 1) * 4 + c] = 10;
+    }
+    expect(inkClearance(marked, frame, above, columns, 30)).toBe(-9);
+  });
+
+  it("reads null when the first line draws no ink", () => {
+    expect(inkClearance(shot(null), frame, above, columns, 30)).toBeNull();
   });
 });

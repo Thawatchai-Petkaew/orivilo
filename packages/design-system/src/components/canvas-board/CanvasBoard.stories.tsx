@@ -11,13 +11,15 @@ import {
   expectPillsClear,
   groundOf,
   inVitest,
+  lengthToken,
   parseCssColor,
   resolvedColor,
 } from "../../testing/visual-asserts";
 import { atWindow } from "../../testing/window";
+import { BlockLibrary } from "../block-library/BlockLibrary";
 import { Button } from "../button/Button";
 import { fixtureManyJobs, fixtures } from "../fixtures";
-import { Matrix, Narrow } from "../matrix";
+import { fillHeight, Matrix, Narrow } from "../matrix";
 import { TaskBar } from "../task-bar/TaskBar";
 import { CanvasBoard, GRID_UNIT } from "./CanvasBoard";
 import { layoutPills } from "./pill-layout";
@@ -1201,6 +1203,52 @@ export const WithStatus: Story = {
       expect(status(region)).toHaveTextContent("กำลังสร้างโลโก้ รอบที่ 2 (จำลอง)"),
     );
   },
+};
+
+/** The fixture board with its shelf open and its mini map shown: the two panels meet at the foot. */
+function ShelfAndMap() {
+  const [graph, setGraph] = useState<Graph>(BOARD);
+  return (
+    <div style={{ height: fillHeight(640) }}>
+      <CanvasBoard label="กระดานแบรนด์ (ข้อมูลตัวอย่าง)" graph={graph} onChange={setGraph} minimap>
+        <BlockLibrary onPlace={() => undefined} />
+      </CanvasBoard>
+    </div>
+  );
+}
+
+/**
+ * G4: with the shelf open the mini map sits 8 px above the shelf's top edge, as it sits above the
+ * task bar: the map's bottom is at most the shelf's top less `space.inline.md`.
+ */
+async function expectMapAboveShelf(canvasElement: HTMLElement) {
+  const board = canvasElement.querySelector(".ds-board") as HTMLElement;
+  const gap = lengthToken(board, "--ds-space-inline-md");
+  const map = await waitFor(() => {
+    const el = board.querySelector<HTMLElement>(".react-flow__minimap");
+    expect(el).not.toBeNull();
+    return el as HTMLElement;
+  });
+  const shelf = await waitFor(() => {
+    const el = board.querySelector<HTMLElement>(".react-flow__panel.ds-shelf");
+    expect(el).not.toBeNull();
+    return el as HTMLElement;
+  });
+  await waitFor(() =>
+    expect(map.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      shelf.getBoundingClientRect().top - gap + 0.5,
+    ),
+  );
+}
+
+export const ShelfAndMiniMap: Story = {
+  render: () => <ShelfAndMap />,
+  play: ({ canvasElement }) => expectMapAboveShelf(canvasElement),
+};
+
+export const ShelfAndMiniMapAt360: Story = {
+  render: () => <ShelfAndMap />,
+  play: ({ canvasElement }) => atWindow(360, 640, () => expectMapAboveShelf(canvasElement)),
 };
 
 /** The same board under neutral, Professional and Friendly in both modes: the canvas groups are locked, only shared tokens change. */

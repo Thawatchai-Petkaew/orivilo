@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio } from "../foundations/contrast";
 import { CONTRAST_SETS } from "../profiles/index";
 import { MODES, type Mode, TokenSet, tokens } from "../tokens/index";
+import { exactRatio, mixOver, parseRgb, type Rgb } from "../tokens/contrast-pairs";
 import componentSource from "../tokens/source/component.json" with { type: "json" };
 import primitiveSource from "../tokens/source/primitives.json" with { type: "json" };
 import semanticSource from "../tokens/source/semantic.json" with { type: "json" };
@@ -196,6 +197,9 @@ const CALENDAR_BORROWED = new Set([
   "--_g",
   "--_rim",
   "--_rim-box",
+  // The rim rule computes its two stops as locals (tech notes 54.1), so the Table's cells can paint them.
+  "--_rim-top",
+  "--_rim-bottom",
   "--_rim-start",
   "--_rim-start-opacity",
   "--_rim-end",
@@ -381,11 +385,13 @@ describe("the section header recipe (ORV-251, section-header-1, header-type-1, h
     expect(rule(".ds-section-header")).not.toMatch(/border|padding/);
   });
 
-  it("lists the title and the description on the canvas at the text floor", () => {
+  it("lists the title, the description and the title's quieter part on the canvas at the text floor", () => {
     const pairs = RECIPE_PAIRS.filter((p) => p.recipe === "section-header");
     expect(pairs.map((p) => [p.slot, p.fg, p.bg, p.floor])).toEqual([
       ["title", "ds:text.primary", "ds:surface.canvas", 4.5],
       ["description", "ds:text.secondary", "ds:surface.canvas", 4.5],
+      // Round 3 (tech notes 55.2): the two-tone title's second part, in the secondary ink.
+      ["title rest", "ds:text.secondary", "ds:surface.canvas", 4.5],
     ]);
   });
 });
@@ -433,10 +439,10 @@ describe("the recipe lines of ORV-322 section 8", () => {
     expect(board).toContain("--xy-background-pattern-color: var(--ds-surface-sunken);");
   });
 
-  it("draws the quote's start line in the light hairline", () => {
-    expect(bodies(".ds-evidence-quote__text")).toContain(
-      "border-inline-start: 2px solid var(--ds-border-control-hover);",
-    );
+  it("draws no start line on the quote: a list's quotes are row tiles (round 3, exception 17 has ended)", () => {
+    const quote = bodies(".ds-evidence-quote__text");
+    expect(quote).not.toContain("border-inline-start");
+    expect(quote).not.toContain("padding-inline-start");
   });
 
   it("leaves exactly three rules on border.subtle: the source chip, the present node and the port label", () => {
@@ -839,10 +845,124 @@ describe("recipe contrast pairs", () => {
     }
   }
 
-  it("counts 336 floored pairs: 210 at the text floor and 126 at 3", () => {
-    expect(RECIPE_PAIRS).toHaveLength(336);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(210);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(126);
+  it("counts 388 floored pairs: 259 at the text floor and 129 at 3 (tech notes 55.2)", () => {
+    expect(RECIPE_PAIRS).toHaveLength(388);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(259);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(129);
+  });
+
+  /**
+   * The 53 pairs tech notes 55.2 adds, and `table | row text`, the rewrite of the hover text pair:
+   * recipe, slot, foreground, background, floor. A closed list: a moved side or a moved floor fails.
+   */
+  const ROUND_3_PAIRS: readonly (readonly [string, string, string, string, number])[] = [
+    ["card", "emphasis text on the start", "card.fg-emphasis", "card.emphasis-start", 4.5],
+    ["card", "emphasis text on the end", "card.fg-emphasis", "card.emphasis-end", 4.5],
+    ["card", "inverse title", "card.fg-inverse", "card.bg-inverse", 4.5],
+    ["card", "inverse text", "card.fg-inverse-secondary", "card.bg-inverse", 4.5],
+    ["card", "top panel text", "card.fg", "card.panel-bg", 4.5],
+    ["table", "row text", "table.fg", "row.bg-on-card", 4.5],
+    ["table", "secondary text on a row tile", "table.fg-secondary", "row.bg-on-card", 4.5],
+    ["table", "missing cell on a row tile", "table.fg-missing", "row.bg-on-card", 4.5],
+    ["table", "text on a panel tile", "table.fg", "row.bg-on-panel", 4.5],
+    ["table", "secondary text on a panel tile", "table.fg-secondary", "row.bg-on-panel", 4.5],
+    ["table", "missing cell on a panel tile", "table.fg-missing", "row.bg-on-panel", 4.5],
+    ["row", "title on the page", "row.fg", "row.bg", 4.5],
+    ["row", "meta on the page", "row.meta-fg", "row.bg", 4.5],
+    ["row", "missing value on the page", "row.fg-missing", "row.bg", 4.5],
+    ["row", "disabled on the page", "row.fg-disabled", "row.bg", 3],
+    ["row", "title on a card", "row.fg", "row.bg-on-card", 4.5],
+    ["row", "meta on a card", "row.meta-fg", "row.bg-on-card", 4.5],
+    ["row", "missing value on a card", "row.fg-missing", "row.bg-on-card", 4.5],
+    ["row", "disabled on a card", "row.fg-disabled", "row.bg-on-card", 3],
+    ["row", "title on a panel tile", "row.fg", "row.bg-on-panel", 4.5],
+    ["row", "meta on a panel tile", "row.meta-fg", "row.bg-on-panel", 4.5],
+    ["row", "selected title", "row.fg", "row.bg-selected", 4.5],
+    ["row", "selected meta", "row.meta-fg", "row.bg-selected", 4.5],
+    ["row", "selected edge", "row.border-selected", "row.bg-selected", 3],
+    ["row", "current title", "row.fg-current", "row.bg-current", 4.5],
+    ["row", "current meta", "row.meta-fg-current", "row.bg-current", 4.5],
+    ["row", "placeholder on a panel tile", "ds:text.placeholder", "row.control-fill-on-panel", 4.5],
+    ["stat-tile", "label on the page", "stat-tile.label-fg", "row.bg", 4.5],
+    ["stat-tile", "numeral on the page", "stat-tile.value-fg", "row.bg", 4.5],
+    ["stat-tile", "unit, foot and missing on the page", "stat-tile.muted-fg", "row.bg", 4.5],
+    ["stat-tile", "label on a card", "stat-tile.label-fg", "row.bg-on-card", 4.5],
+    ["stat-tile", "numeral on a card", "stat-tile.value-fg", "row.bg-on-card", 4.5],
+    ["stat-tile", "unit, foot and missing on a card", "stat-tile.muted-fg", "row.bg-on-card", 4.5],
+    ["stat-tile", "label on a panel tile", "stat-tile.label-fg", "row.bg-on-panel", 4.5],
+    ["stat-tile", "numeral on a panel tile", "stat-tile.value-fg", "row.bg-on-panel", 4.5],
+    [
+      "stat-tile",
+      "unit, foot and missing on a panel tile",
+      "stat-tile.muted-fg",
+      "row.bg-on-panel",
+      4.5,
+    ],
+    ["panel", "title", "panel.title-fg", "panel.bg", 4.5],
+    ["panel", "label", "panel.label-fg", "panel.bg", 4.5],
+    ["panel", "meta and empty line", "panel.meta-fg", "panel.bg", 4.5],
+    ["sheet", "command on a row tile", "dialog.fg", "row.bg-on-card", 4.5],
+    ["sheet", "unavailable command on a row tile", "dialog.description", "row.bg-on-card", 4.5],
+    ["sheet", "later and none on a row tile", "ds:text.tertiary", "row.bg-on-card", 4.5],
+    ["sheet", "key on a row tile", "kbd.fg", "row.control-fill-on-card", 4.5],
+    ["taskbar", "name on a row tile", "taskbar.fg", "row.bg-on-card", 4.5],
+    ["taskbar", "muted on a row tile", "taskbar.muted-fg", "row.bg-on-card", 4.5],
+    ["taskbar", "queued on a row tile", "taskbar.queued-fg", "row.bg-on-card", 4.5],
+    ["taskbar", "done on a row tile", "taskbar.done-fg", "row.bg-on-card", 4.5],
+    ["taskbar", "failed on a row tile", "taskbar.failed-fg", "row.bg-on-card", 4.5],
+    ["taskbar", "reason on a row tile", "taskbar.reason-fg", "row.bg-on-card", 4.5],
+    [
+      "taskbar",
+      "retry label on a row tile",
+      "button.secondary.fg",
+      "row.control-fill-on-card",
+      4.5,
+    ],
+    ["evidence", "source line on a row tile", "ds:text.secondary", "row.bg-on-card", 4.5],
+    ["evidence", "source line on a white tile", "ds:text.secondary", "row.bg", 4.5],
+    ["page-header", "title rest", "ds:text.secondary", "ds:surface.canvas", 4.5],
+    ["section-header", "title rest", "ds:text.secondary", "ds:surface.canvas", 4.5],
+  ];
+
+  it("holds each pair of 55.2 by name, foreground, background and floor", () => {
+    expect(ROUND_3_PAIRS).toHaveLength(54);
+    for (const [recipe, slot, fg, bg, floor] of ROUND_3_PAIRS)
+      expect(
+        RECIPE_PAIRS.find((p) => p.recipe === recipe && p.slot === slot),
+        `${recipe} | ${slot}`,
+      ).toEqual({ recipe, slot, fg, bg, floor });
+  });
+
+  it("adds the 53 pairs of tech notes 55.2 by recipe, and rewrites two", () => {
+    const count = (recipe: string) => RECIPE_PAIRS.filter((p) => p.recipe === recipe).length;
+    // [recipe, pairs after round 3, pairs added] (the taskbar loses its running mark: 8 less 1 plus 7).
+    const rows: readonly (readonly [string, number])[] = [
+      ["row", 16],
+      ["stat-tile", 9],
+      ["panel", 3],
+    ];
+    for (const [recipe, n] of rows) expect(count(recipe), recipe).toBe(n);
+    const slots = (recipe: string, from: string) =>
+      RECIPE_PAIRS.filter((p) => p.recipe === recipe && p.slot.includes(from)).length;
+    expect(slots("taskbar", "row tile")).toBe(7);
+    expect(slots("sheet", "row tile")).toBe(4);
+    expect(RECIPE_PAIRS.some((p) => p.recipe === "sheet" && p.slot === "key on a row tile")).toBe(
+      true,
+    );
+    expect(slots("evidence", "tile")).toBe(2);
+    expect(slots("card", "emphasis") + slots("card", "inverse") + slots("card", "top panel")).toBe(
+      5,
+    );
+    expect(slots("table", "tile")).toBe(5);
+    expect(slots("page-header", "title rest") + slots("section-header", "title rest")).toBe(2);
+    // Rewritten: the header sits on the card, and the hover text is the row text on a card tile.
+    const table = (slot: string) =>
+      RECIPE_PAIRS.find((p) => p.recipe === "table" && p.slot === slot);
+    expect(table("header")).toMatchObject({ fg: "table.header-fg", bg: "table.bg" });
+    expect(table("row text")).toMatchObject({ fg: "table.fg", bg: "row.bg-on-card" });
+    expect(table("hover text")).toBeUndefined();
+    // Removed: the running mark (the running row is the current row).
+    expect(RECIPE_PAIRS.some((p) => p.fg === "taskbar.running-fg")).toBe(false);
   });
 
   it("lists the disabled tag's label on its ground at the UI floor (C14)", () => {
@@ -859,8 +979,8 @@ describe("recipe contrast pairs", () => {
 });
 
 /**
- * ADR 0024 decision 1 and 5, `uil-contrast-1`, tech notes section 13.3. The 26 relaxed recipe slots
- * are one closed list in the order of the table. The guard blocks a foreground whose reference
+ * ADR 0024 decision 1 and 5, `uil-contrast-1`, tech notes section 13.3 and 55.2. The 29 relaxed
+ * recipe slots (26 and the three of round 3) are one closed list in the order of the table. The guard blocks a foreground whose reference
  * chain passes through ten families; it reads the name of the pair's own foreground and every
  * semantic name on its chain, so a family is caught as a `ds:` path and as a component token.
  */
@@ -879,8 +999,8 @@ const BOUNDARY_SLOTS: readonly (readonly [string, string, string, string])[] = [
   ["switch", "track on card", "switch.track", "ds:surface.card"],
   ["switch", "thumb", "switch.thumb", "switch.track"],
   ["card", "hover edge", "card.border-hover", "card.bg"],
-  ["table", "checkbox fill on hover row", "checkbox.bg", "table.row-hover"],
-  ["table", "checkbox fill on selected row", "checkbox.bg", "table.row-selected"],
+  ["table", "checkbox fill on a row tile", "row.control-fill-on-card", "row.bg-on-card"],
+  ["table", "checkbox fill on selected row", "row.control-fill-on-card", "table.row-selected"],
   ["slider", "track", "slider.track", "ds:surface.card"],
   ["shelf", "tile fill", "shelf.tile-bg", "shelf.bg"],
   ["tag", "hover edge", "tag.border-hover", "ds:surface.card"],
@@ -891,6 +1011,10 @@ const BOUNDARY_SLOTS: readonly (readonly [string, string, string, string])[] = [
   ["calendar", "hover edge", "calendar.day-hover-edge", "calendar.bg"],
   ["calendar", "hover edge on hover", "calendar.day-hover-edge", "calendar.day-hover-bg"],
   ["calendar", "hover edge on selected", "calendar.day-hover-edge", "calendar.day-selected-bg"],
+  // Round 3 (tech notes 55.2): rows 27 to 29.
+  ["shelf", "tile hover edge", "shelf.tile-border-hover", "shelf.tile-bg-hover"],
+  ["row", "hover edge", "row.border-hover", "row.bg-on-card"],
+  ["row", "hover edge on a white tile", "row.border-hover", "row.bg"],
 ];
 
 /** The families a relaxed foreground may never pass through: ADR 0024 decision 5. */
@@ -941,8 +1065,8 @@ function keptFamilyFindings(pairs: readonly Pair[]): string[] {
 }
 
 describe("the recipe boundary pairs (ADR 0024, ORV-322)", () => {
-  it("is the 26 slots of tech notes 13.3, in order, each with no floor", () => {
-    expect(BOUNDARY_RECIPE_PAIRS).toHaveLength(26);
+  it("is the 29 slots of tech notes 13.3 and 55.2, in order, each with no floor", () => {
+    expect(BOUNDARY_RECIPE_PAIRS).toHaveLength(29);
     expect(BOUNDARY_RECIPE_PAIRS.map((p) => [p.recipe, p.slot, p.fg, p.bg])).toEqual(
       BOUNDARY_SLOTS,
     );
@@ -1116,14 +1240,16 @@ const decl = (body: string, prop: string): string | undefined =>
  * The edge test (spec row 15, `uil-edge-1`). Forms scanned, a closed list: the properties `border`,
  * `border-top`, `border-right`, `border-bottom`, `border-left`, `border-block`, `border-inline`,
  * `border-block-start`, `border-block-end`, `border-inline-start`, `border-inline-end`, each of those
- * with `-color`, `outline` and `outline-color`, and a `box-shadow` that holds `inset`. In each
- * value: every `var(--cmp-*)`, every `var(--ds-*)` and the keyword `currentColor`.
+ * with `-color`, `outline` and `outline-color`, a `box-shadow` that holds `inset`, and (round 3) a
+ * custom property whose name starts with `--_edge` (the Table's three locals), so a neutral line drawn
+ * through a local cannot escape the scan. In each value: every `var(--cmp-*)`, every `var(--ds-*)`
+ * and the keyword `currentColor`.
  *
  * A new line in a neutral colour fails unless it is none in every Studio set or the spec's
  * `uil-edge-1` names it: add it to the spec first, then to `EDGE_EXCEPTIONS`.
  */
 const EDGE_PROPERTY =
-  /^(?:border(?:-(?:top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end))?(?:-color)?|outline(?:-color)?|box-shadow)$/;
+  /^(?:border(?:-(?:top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end))?(?:-color)?|outline(?:-color)?|box-shadow|--_edge[a-z-]*)$/;
 
 /** The neutral names, a closed list (the spec's definition of a neutral line). */
 const NEUTRAL_NAMES: readonly string[] = [
@@ -1144,7 +1270,11 @@ interface EdgeException {
   name: string;
 }
 
-/** 37 entries after round 2: exceptions 8 and 19 have ended, 18 stays until round 3. */
+/**
+ * 34 entries after round 3: exceptions 8 and 19 ended in round 2; 13, 17 and 18 (six entries) end here,
+ * and three hover hairlines join exception 9 (the row tile, the Table's selectable row and the shelf's
+ * absent tile).
+ */
 const EDGE_EXCEPTIONS: readonly EdgeException[] = [
   { exception: 4, selector: ".ds-toast", name: "toast.neutral-edge" },
   {
@@ -1216,6 +1346,18 @@ const EDGE_EXCEPTIONS: readonly EdgeException[] = [
     name: "tag.border-hover",
   },
   { exception: 9, selector: ".ds-chat__box:hover", name: "input.border-hover" },
+  { exception: 9, selector: ".ds-row[data-interactive]:hover", name: "row.border-hover" },
+  {
+    exception: 9,
+    selector:
+      ".ds-table[data-selectable] .ds-table__body .ds-table__row:hover:not([data-selected])",
+    name: "row.border-hover",
+  },
+  {
+    exception: 9,
+    selector: '.ds-shelf__tile[data-state="absent"]:hover:not(:disabled)',
+    name: "shelf.tile-border-hover",
+  },
   {
     exception: 9,
     selector:
@@ -1230,7 +1372,6 @@ const EDGE_EXCEPTIONS: readonly EdgeException[] = [
   },
   { exception: 10, selector: ".ds-file-upload__zone", name: "file-upload.zone-border" },
   { exception: 11, selector: '.ds-node[data-fill="empty"]', name: "node.border-empty" },
-  { exception: 13, selector: ".ds-node__swatch", name: "node.swatch-border" },
   {
     exception: 14,
     selector: "[data-stage] [data-art-frame]::after",
@@ -1238,11 +1379,6 @@ const EDGE_EXCEPTIONS: readonly EdgeException[] = [
   },
   { exception: 15, selector: '.ds-board[data-variant="present"]', name: "--ds-surface-sunken" },
   { exception: 16, selector: ".ds-direction__preview", name: "direction.preview-border" },
-  { exception: 17, selector: ".ds-evidence-quote__text", name: "--ds-border-control-hover" },
-  { exception: 18, selector: ".ds-table__td", name: "table.row-border" },
-  { exception: 18, selector: ".ds-table__status", name: "table.row-border" },
-  { exception: 18, selector: ".ds-table__row", name: "table.row-border" },
-  { exception: 18, selector: ".ds-table__status", name: "table.row-border" },
   { exception: "none", selector: ".ds-node__source", name: "--ds-border-subtle" },
   {
     exception: "none",
@@ -1287,7 +1423,9 @@ function edgeFindings(
 
   const found: { selector: string; name: string; prop: string }[] = [];
   for (const rule of parseRules(source)) {
-    for (const d of rule.body.matchAll(/(?:^|[;\s])([a-z-]+)\s*:\s*([^;]+);/g)) {
+    // The three `--_edge-*` locals of one rule are one line drawn three ways: one finding per name.
+    const edgeSeen = new Set<string>();
+    for (const d of rule.body.matchAll(/(?:^|[;\s])([a-z_-]+)\s*:\s*([^;]+);/g)) {
       const prop = d[1] ?? "";
       const value = d[2] ?? "";
       if (!EDGE_PROPERTY.test(prop)) continue;
@@ -1297,6 +1435,10 @@ function edgeFindings(
       for (const use of value.matchAll(/var\((--(?:cmp|ds)-[a-z0-9-]+)/g)) {
         const ref = byVar.get(use[1] ?? "");
         if (!ref || !reachesNeutral(ref.layer, ref.path)) continue;
+        if (prop.startsWith("--_edge")) {
+          if (edgeSeen.has(use[1] ?? "")) continue;
+          edgeSeen.add(use[1] ?? "");
+        }
         // A component token that is none in every Studio set draws nothing; a semantic name read
         // directly never takes this way out.
         if (ref.layer === "component" && noneEverywhere(ref.path)) continue;
@@ -1321,16 +1463,14 @@ function edgeFindings(
 }
 
 describe("the edge test (ORV-322 round 2, spec row 15, uil-edge-1)", () => {
-  it("holds: every neutral line is none in every Studio set or is one of the 37 listed exceptions", () => {
-    expect(EDGE_EXCEPTIONS).toHaveLength(37);
+  it("holds: every neutral line is none in every Studio set or is one of the 34 listed exceptions", () => {
+    expect(EDGE_EXCEPTIONS).toHaveLength(34);
     expect(edgeFindings(css, CONTRAST_SETS)).toEqual([]);
   });
 
-  it("ends exceptions 8 and 19, which round 2's rim replaces, and keeps 18 until round 3", () => {
+  it("ends exceptions 8, 13, 17, 18 and 19: none of the five numbers is in the list", () => {
     const numbers = new Set(EDGE_EXCEPTIONS.map((e) => e.exception));
-    expect(numbers.has(8)).toBe(false);
-    expect(numbers.has(19)).toBe(false);
-    expect(numbers.has(18)).toBe(true);
+    for (const n of [8, 13, 17, 18, 19]) expect(numbers.has(n), `exception ${n}`).toBe(false);
   });
 
   it("tripwire 1: a divider in border.subtle fails (spec row 15)", () => {
@@ -1370,6 +1510,20 @@ describe("the edge test (ORV-322 round 2, spec row 15, uil-edge-1)", () => {
     ]);
   });
 
+  it("tripwire 5: table.row-border read as surface.sunken fails the Table's cells (exception 18 has ended)", () => {
+    const findings = edgeFindings(css, withComponent("table.row-border", "{surface.sunken}"));
+    expect(findings).toContain(
+      ".ds-table__body .ds-table__td: border-block reads table.row-border",
+    );
+  });
+
+  it("tripwire 6: a neutral line drawn through an --_edge local fails", () => {
+    const sample = ".ds-sample { --_edge-top: var(--ds-border-subtle); }";
+    expect(edgeFindings(`${sample}\n${css}`, CONTRAST_SETS)).toEqual([
+      ".ds-sample: --_edge-top reads --ds-border-subtle",
+    ]);
+  });
+
   it("fails an exception that matches no declaration, so the list cannot go stale", () => {
     const stale: EdgeException = { exception: 19, selector: ".ds-menu", name: "menu.border" };
     expect(edgeFindings(css, CONTRAST_SETS, [...EDGE_EXCEPTIONS, stale])).toEqual([
@@ -1400,6 +1554,10 @@ const GLASS_MEMBERS = [
   ".ds-taskbar",
   ".ds-board .react-flow__minimap.ds-minimap",
   '.ds-node[data-kind="note"]',
+  // Round 3 (tech notes 54.2): the top panels.
+  '.ds-card[data-variant="panel"]',
+  '.ds-table__frame[data-surface="panel"]',
+  ".ds-backdrop .ds-top-nav",
 ] as const;
 const GLASS_HEADER = ".ds-node__header";
 /** The widened no-blur condition of the five rim members: it names both features the glass needs. */
@@ -1412,6 +1570,9 @@ const GLASS_GROUP: Readonly<Record<string, string>> = {
   ".ds-taskbar": "taskbar",
   ".ds-board .react-flow__minimap.ds-minimap": "minimap",
   '.ds-node[data-kind="note"]': "node-note",
+  '.ds-card[data-variant="panel"]': "card-panel",
+  '.ds-table__frame[data-surface="panel"]': "table-panel",
+  ".ds-backdrop .ds-top-nav": "top-nav-panel",
 };
 
 function glassReaderFindings(source: string): string[] {
@@ -1501,19 +1662,30 @@ function commandFindings(source: string): string[] {
 }
 
 describe("the glass readers (ORV-322 round 2, spec row 18, uil-glass-1)", () => {
-  it("reads the 15 glass tokens only in the five members, with both fallbacks, and the header frame's blur and saturate", () => {
+  it("reads the 24 glass tokens only in the eight members, with both fallbacks, and the header frame's blur and saturate", () => {
     expect(glassReaderFindings(css)).toEqual([]);
   });
 
-  it("holds the member list as the five selectors of tech notes 32, and the header frame as the sixth", () => {
+  it("holds the member list as the five selectors of tech notes 32 and the three top panels of 54.2, and the header frame as the ninth", () => {
     expect(GLASS_MEMBERS).toEqual([
       ".ds-toolbar",
       ".ds-board .react-flow__panel.ds-shelf",
       ".ds-taskbar",
       ".ds-board .react-flow__minimap.ds-minimap",
       '.ds-node[data-kind="note"]',
+      '.ds-card[data-variant="panel"]',
+      '.ds-table__frame[data-surface="panel"]',
+      ".ds-backdrop .ds-top-nav",
     ]);
     expect(GLASS_HEADER).toBe(".ds-node__header");
+  });
+
+  it("tripwire: a plain card cannot borrow the panel's share", () => {
+    const sample =
+      ".ds-card { --_glass: color-mix(in srgb, var(--cmp-card-bg) calc(var(--cmp-card-panel-opacity) * 100%), transparent); }";
+    expect(glassReaderFindings(`${sample}\n${css}`)).toEqual([
+      ".ds-card: reads --cmp-card-panel-opacity",
+    ]);
   });
 
   it("tripwire: a menu reading the toolbar's share fails", () => {
@@ -1581,14 +1753,19 @@ describe("the glass readers (ORV-322 round 2, spec row 18, uil-glass-1)", () => 
 });
 
 /**
- * The rim rule test (spec row 14, `uil-rim-1`). One rule sets `background: var(--_rim)`; its
- * selector list is the 21 selectors of tech notes 31.1, in that order, and it is the last rule but
- * one of the file. The last rule is the border-area block: inside `@supports (background-clip:
- * border-area)`, its selector list is `GLASS_MEMBERS` and its body is `--_rim-box: border-box
- * border-area;` alone, and no other rule sets `--_rim-box`. Each host's base rule declares `--_g` and the four `--_rim-*` locals from its own
- * `--cmp-<group>-rim-*` tokens and sets no `background`. A rule that names a host and sets
- * `background` sets it to `var(--_rim)`, `var(--_g)` or `transparent`, or is one of the four
- * disabled rules (a closed list). A Calendar in a Popover drops its border and keeps its ground.
+ * The rim rule test (spec row 14, `uil-rim-1`). One rule draws the rim, setting `background:
+ * var(--_rim)`, and the Table's two end-cell rules (inside `@container ds-table (min-width: 480px)`)
+ * paint the rim their row computed; its selector list is the 29 selectors of tech notes 31.1 and
+ * 54.1, in that order, and it is the last rule but one of the file. The last rule is the
+ * border-area block: inside `@supports (background-clip: border-area)`, its selector list is
+ * `GLASS_MEMBERS` and its body is `--_rim-box: border-box border-area;` alone, and no other rule
+ * sets `--_rim-box`. Each host's base rule (a rule whose selector list holds the host, or, for the
+ * shelf's absent tile, `.ds-shelf__tile`) declares `--_g` and the four `--_rim-*` locals from its
+ * own `--cmp-<group>-rim-*` tokens and sets no `background`. A rule that names a host and sets
+ * `background` sets it to `var(--_rim)`, `var(--_g)` or `transparent`, or is the emphasis card's
+ * plane (`var(--_plane)`, a closed list of one), or is one of the four disabled rules (a closed
+ * list). A Calendar in a Popover drops its border and keeps its ground. Every selector of the row
+ * tile rule is in the rim rule's list, and no row host draws a divider (tech notes 54.1, 54.4).
  */
 const RIM_HOSTS: readonly (readonly [string, string])[] = [
   [".ds-card", "card"],
@@ -1612,7 +1789,23 @@ const RIM_HOSTS: readonly (readonly [string, string])[] = [
   [".ds-board .react-flow__panel.ds-shelf", "shelf"],
   [".ds-taskbar", "taskbar"],
   [".ds-board .react-flow__minimap.ds-minimap", "minimap"],
+  // Round 3 (tech notes 54.1): the row tile's five hosts, the stat tile, the shelf's absent tile and
+  // TopNavigation on the backdrop.
+  [".ds-row", "row"],
+  [".ds-evidence-list__item", "row"],
+  [".ds-taskbar__row", "row"],
+  [".ds-sheet__row", "row"],
+  [".ds-table__body .ds-table__row", "row"],
+  [".ds-stat-tile", "stat-tile"],
+  ['.ds-shelf__tile[data-state="absent"]', "shelf-tile"],
+  [".ds-backdrop .ds-top-nav", "top-nav-panel"],
 ];
+/** The five selectors of the row tile rule (tech notes 51.1), in order. */
+const ROW_TILE_HOSTS = RIM_HOSTS.slice(21, 26).map(([selector]) => selector);
+/** A host whose base rule is the rule of its parent selector: the shelf's absent tile sits in `.ds-shelf__tile`. */
+const BASE_RULE: Readonly<Record<string, string>> = {
+  '.ds-shelf__tile[data-state="absent"]': ".ds-shelf__tile",
+};
 const NOTE_HOST = '.ds-node[data-kind="note"]';
 /** The one context of the border-area block (tech notes 31.1). */
 const BORDER_AREA = "@supports (background-clip: border-area)";
@@ -1621,6 +1814,20 @@ const BORDER_AREA = "@supports (background-clip: border-area)";
 const HOST_CLASSES = [
   ...RIM_HOSTS.flatMap(([selector]) => selector.match(/\.ds-[a-z-_]+/g)?.slice(-1) ?? []),
 ];
+
+/** The Table's two end-cell rules, which paint the rim their row computed (tech notes 54.1, point 3). */
+const CELL_RULES: readonly string[] = [
+  ".ds-table__body .ds-table__td:first-child",
+  ".ds-table__body .ds-table__td:last-child",
+];
+const CELL_CONTEXT = "@container ds-table (min-width: 480px)";
+/** The one host whose ground is a plane, not the rim's `--_g` (tech notes 52.1). */
+const PLANE_HOST = '.ds-card[data-variant="emphasis"]';
+
+/** The row hosts' own classes, for "no divider on a row tile". */
+const ROW_HOST_CLASSES = ROW_TILE_HOSTS.flatMap(
+  (selector) => selector.match(/\.ds-[a-z-_]+/g)?.slice(-1) ?? [],
+);
 
 /** The four disabled rules of tech notes 31.3: their own `background` drops the rim by weight. */
 const DISABLED_RULES: readonly string[] = [
@@ -1633,16 +1840,35 @@ const DISABLED_RULES: readonly string[] = [
 function rimFindings(source: string): string[] {
   const all = parseRules(source);
   const found: string[] = [];
-  const rim = all.filter((r) => /(?:^|[;\s])background\s*:\s*var\(--_rim\)\s*;/.test(r.body));
+  const setsRim = (r: { body: string }) =>
+    /(?:^|[;\s])background\s*:\s*var\(--_rim\)\s*;/.test(r.body);
+  const isCell = (r: { selector: string; context: string[] }) =>
+    CELL_RULES.includes(r.selector) && r.context.length === 1 && r.context[0] === CELL_CONTEXT;
+  const rim = all.filter((r) => setsRim(r) && !isCell(r));
   if (rim.length !== 1) found.push(`${rim.length} rules set background: var(--_rim), not one`);
+  const cells = all.filter((r) => setsRim(r) && isCell(r));
+  if (JSON.stringify(cells.map((r) => r.selector)) !== JSON.stringify(CELL_RULES))
+    found.push("the Table's two end-cell rules do not paint the rim in order");
   const rule = rim[0];
   const block = all.find((r) => r.context.length === 1 && r.context[0] === BORDER_AREA);
   if (rule) {
     if (JSON.stringify(parts(rule.selector)) !== JSON.stringify(RIM_HOSTS.map(([s]) => s)))
-      found.push("the rim rule's selector list is not the 21 hosts in order");
+      found.push("the rim rule's selector list is not the 29 hosts in order");
     if (all.at(-2) !== rule || all.at(-1) !== block)
       found.push("the rim rule and the border-area block are not the last two rules of the file");
   }
+  // Every selector of the row tile rule is in the rim rule's list, so each row host draws the rim.
+  const rowTile = all.find(
+    (r) =>
+      r.context.length === 0 &&
+      JSON.stringify(parts(r.selector)) === JSON.stringify(ROW_TILE_HOSTS) &&
+      /--_tile-g/.test(r.body),
+  );
+  if (!rowTile) found.push("no row tile rule");
+  else
+    for (const sel of parts(rowTile.selector))
+      if (!rule || !parts(rule.selector).includes(sel))
+        found.push(`${sel}: a row host the rim rule does not draw`);
   if (!block) found.push("no border-area block");
   else {
     if (JSON.stringify(parts(block.selector)) !== JSON.stringify(GLASS_MEMBERS))
@@ -1655,7 +1881,13 @@ function rimFindings(source: string): string[] {
       found.push(`${r.selector}: sets --_rim-box outside the rim rule and the border-area block`);
   const hosts: readonly (readonly [string, string])[] = [...RIM_HOSTS, [NOTE_HOST, "node.note"]];
   for (const [selector, group] of hosts) {
-    const own = all.filter((r) => r.selector === selector && r.context.length === 0);
+    const named = BASE_RULE[selector];
+    const own = all.filter(
+      (r) =>
+        r !== rule &&
+        r.context.length === 0 &&
+        (named ? r.selector === named : parts(r.selector).includes(selector)),
+    );
     const base = own.find((r) => /--_g\s*:/.test(r.body));
     if (!base) {
       found.push(`${selector}: no base rule declares --_g`);
@@ -1667,8 +1899,11 @@ function rimFindings(source: string): string[] {
         found.push(`${selector}: --_rim-${part} does not read --cmp-${prefix}-rim-${part}`);
     }
     for (const r of own)
-      if (/(?:^|[;\s])background\s*:/.test(r.body))
+      if (/(?:^|[;\s])background\s*:/.test(r.body)) {
+        // The shelf tile's base rule also draws a tile on the board, which has no rim: its ground is --_g.
+        if (named && decl(r.body, "background") === "var(--_g)") continue;
         found.push(`${selector}: a base rule sets background`);
+      }
   }
   for (const r of all) {
     if (r === rule || r === block) continue;
@@ -1681,8 +1916,17 @@ function rimFindings(source: string): string[] {
       )
         continue;
       const value = decl(r.body, "background");
+      // No row host draws a divider: the gap separates the tiles (the Table's cells draw the tile).
+      if (
+        ROW_HOST_CLASSES.some((c) =>
+          new RegExp(`${c.replace(/\./, "\\.")}(?![\\w-])`).test(subject),
+        )
+      )
+        for (const prop of ["border-bottom", "border-block-end", "border-top"])
+          if (decl(r.body, prop) !== undefined) found.push(`${sel}: a divider on a row tile`);
       if (value === undefined) continue;
       if (["var(--_rim)", "var(--_g)", "transparent"].includes(value)) continue;
+      if (value === "var(--_plane)" && r.selector === PLANE_HOST) continue;
       if (DISABLED_RULES.includes(r.selector)) continue;
       found.push(`${sel}: a state that changes the ground sets --_g`);
     }
@@ -1698,17 +1942,58 @@ function rimFindings(source: string): string[] {
   return found;
 }
 
-describe("the rim rule (ORV-322 round 2, spec row 14, uil-rim-1)", () => {
-  it("is written once, on the 21 hosts, last but one in the file, and every host keeps its ground in --_g", () => {
-    expect(RIM_HOSTS).toHaveLength(21);
+describe("the rim rule (ORV-322 rounds 2 and 3, spec row 14, uil-rim-1)", () => {
+  it("is written once, on the 29 hosts, last but one in the file, and every host keeps its ground in --_g", () => {
+    expect(RIM_HOSTS).toHaveLength(29);
     expect(rimFindings(css)).toEqual([]);
   });
 
-  it("draws the masked border: the ground on the padding box, the gradient on the border box", () => {
-    const rule = rules.find((r) => /background\s*:\s*var\(--_rim\)/.test(r.body));
-    expect(rule?.body.replace(/\s+/g, " ")).toBe(
-      "--_rim-box: border-box; --_rim: linear-gradient(var(--_g), var(--_g)) padding-box, linear-gradient( to bottom, color-mix(in srgb, var(--_rim-start) calc(var(--_rim-start-opacity) * 100%), var(--_g)), color-mix(in srgb, var(--_rim-end) calc(var(--_rim-end-opacity) * 100%), var(--_g)) ) var(--_rim-box); background: var(--_rim);",
+  it("draws the masked border: the ground on the padding box, the gradient on the border box, its two stops as locals", () => {
+    const rule = rules.find(
+      (r) => r.context.length === 0 && /background\s*:\s*var\(--_rim\)/.test(r.body),
     );
+    expect(rule?.body.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")")).toBe(
+      "--_rim-box: border-box; --_rim-top: color-mix(in srgb, var(--_rim-start) calc(var(--_rim-start-opacity) * 100%), var(--_g)); --_rim-bottom: color-mix(in srgb, var(--_rim-end) calc(var(--_rim-end-opacity) * 100%), var(--_g)); --_rim: linear-gradient(var(--_g), var(--_g)) padding-box, linear-gradient(to bottom, var(--_rim-top), var(--_rim-bottom)) var(--_rim-box); background: var(--_rim);",
+    );
+  });
+
+  it("paints the Table's rim on its two end cells only, in the 480 px container block", () => {
+    const cells = rules.filter(
+      (r) => /background\s*:\s*var\(--_rim\)/.test(r.body) && r.context.length === 1,
+    );
+    expect(cells.map((r) => [r.context[0], r.selector])).toEqual([
+      [CELL_CONTEXT, ".ds-table__body .ds-table__td:first-child"],
+      [CELL_CONTEXT, ".ds-table__body .ds-table__td:last-child"],
+    ]);
+  });
+
+  it("tripwire: a state that sets background on a row host to change the ground fails", () => {
+    const sample = ".ds-row[data-selected] { background: var(--cmp-row-bg-selected); }";
+    expect(rimFindings(`${sample}\n${css}`)).toEqual([
+      ".ds-row[data-selected]: a state that changes the ground sets --_g",
+    ]);
+  });
+
+  it("tripwire: a row host the rim rule does not draw fails, with the finding named", () => {
+    const at = css.lastIndexOf(".ds-taskbar__row,\n");
+    expect(at).toBeGreaterThan(css.indexOf(".ds-board .react-flow__minimap.ds-minimap,\n.ds-row,"));
+    const without = `${css.slice(0, at)}${css.slice(at + ".ds-taskbar__row,\n".length)}`;
+    expect(rimFindings(without)).toContain(
+      ".ds-taskbar__row: a row host the rim rule does not draw",
+    );
+  });
+
+  it("tripwire: a divider on a row tile fails", () => {
+    const sample = ".ds-sheet__row { border-bottom: 1px solid var(--cmp-dialog-border); }";
+    expect(rimFindings(`${sample}\n${css}`)).toEqual([".ds-sheet__row: a divider on a row tile"]);
+  });
+
+  it("allows the emphasis card's plane as a ground, and no other plane", () => {
+    const own = rules.find((r) => r.selector === PLANE_HOST);
+    expect(decl(own?.body ?? "", "background")).toBe("var(--_plane)");
+    expect(
+      rimFindings(`.ds-card[data-variant="inverse"] { background: var(--_plane); }\n${css}`),
+    ).toEqual(['.ds-card[data-variant="inverse"]: a state that changes the ground sets --_g']);
   });
 
   it("tripwire: a state that sets background to change the ground fails", () => {
@@ -1884,5 +2169,588 @@ describe("the sweep lines of ORV-322 round 2 (tech notes 33)", () => {
 
   it("the calendar's comment says whose two borders --_cell subtracts", () => {
     expect(css).toContain("the 2px is the calendar's own two borders");
+  });
+});
+
+/**
+ * The recipe rules of ORV-322 round 3 (tech notes 54.4). Each reads `recipes.css` as parsed rules and
+ * takes the CSS text as an argument, so its tripwire passes a sample; a finding names what it found.
+ */
+const declarations = (body: string): [string, string][] =>
+  body
+    .split(";")
+    .map((d) => d.trim())
+    .filter(Boolean)
+    .map((d) => {
+      const at = d.indexOf(":");
+      return [
+        d.slice(0, at).trim(),
+        d
+          .slice(at + 1)
+          .replace(/\s+/g, " ")
+          .trim(),
+      ];
+    });
+
+/** The three rules that declare `--_tile-g`, in order, with their ground and fill (tech notes 50). */
+const CHILD_GROUND: readonly (readonly [string[], string, string])[] = [
+  [
+    [".ds-card", ".ds-dialog", ".ds-side-sheet", ".ds-table__frame", ".ds-taskbar"],
+    "var(--cmp-row-bg-on-card)",
+    "var(--cmp-row-control-fill-on-card)",
+  ],
+  [[".ds-panel"], "var(--cmp-row-bg)", "var(--cmp-row-control-fill)"],
+  [
+    ['.ds-card[data-variant="panel"]', '.ds-table__frame[data-surface="panel"]'],
+    "var(--cmp-row-bg-on-panel)",
+    "var(--cmp-row-control-fill-on-panel)",
+  ],
+];
+
+function childGroundFindings(source: string): string[] {
+  const all = parseRules(source);
+  const found: string[] = [];
+  const declaring = all.filter((r) => decl(r.body, "--_tile-g") !== undefined);
+  const expected = CHILD_GROUND.map(([list]) => JSON.stringify(list));
+  for (const r of declaring)
+    if (!expected.includes(JSON.stringify(parts(r.selector))))
+      found.push(`${r.selector}: sets --_tile-g outside the child ground rule`);
+  if (
+    JSON.stringify(declaring.map((r) => parts(r.selector))) !==
+    JSON.stringify(CHILD_GROUND.map(([list]) => list))
+  )
+    found.push("the child ground rules are not the three of tech notes 50, in order");
+  for (const [list, ground, fill] of CHILD_GROUND) {
+    const r = declaring.find((d) => JSON.stringify(parts(d.selector)) === JSON.stringify(list));
+    if (r && decl(r.body, "--_tile-g") !== ground)
+      found.push(`${r.selector}: --_tile-g is not ${ground}`);
+    if (r && decl(r.body, "--_tile-fill") !== fill)
+      found.push(`${r.selector}: --_tile-fill is not ${fill}`);
+  }
+  return found;
+}
+
+/** The 15 rest fills of the scoped fill rule, in order (tech notes 50, read from `component.json`). */
+const FILL_TOKENS = [
+  "--cmp-input-bg",
+  "--cmp-input-bg-disabled",
+  "--cmp-button-secondary-bg",
+  "--cmp-checkbox-bg",
+  "--cmp-checkbox-bg-disabled",
+  "--cmp-radio-bg",
+  "--cmp-radio-bg-disabled",
+  "--cmp-tag-bg",
+  "--cmp-tag-bg-disabled",
+  "--cmp-badge-neutral-bg",
+  "--cmp-badge-brand-bg",
+  "--cmp-kbd-bg",
+  "--cmp-toggle-bg",
+  "--cmp-progress-track",
+  "--cmp-skeleton-bg",
+] as const;
+const FILL_HOSTS = [
+  ".ds-panel",
+  ".ds-row",
+  ".ds-stat-tile",
+  ".ds-evidence-list__item",
+  ".ds-taskbar__row",
+  ".ds-sheet__row",
+  ".ds-table__body .ds-table__row",
+] as const;
+/**
+ * The rules that re-point one of the 15 fills to something other than the host's `--_fill`: the
+ * inverse card's action takes the toast's fill of its own ink (52.1), and the current row's progress
+ * track is the current ink at a share (51.2). A closed list of three.
+ */
+const FILL_EXCEPTIONS: readonly (readonly [string, string])[] = [
+  ['.ds-card[data-variant="inverse"]', "--cmp-button-secondary-bg"],
+  ['.ds-taskbar__row[data-state="running"]', "--cmp-progress-track"],
+  [".ds-row[data-current]", "--cmp-progress-track"],
+];
+
+function scopedFillFindings(source: string): string[] {
+  const all = parseRules(source);
+  const found: string[] = [];
+  const isFill = (name: string) => (FILL_TOKENS as readonly string[]).includes(name);
+  const scoped = all.find(
+    (r) =>
+      r.context.length === 0 && JSON.stringify(parts(r.selector)) === JSON.stringify(FILL_HOSTS),
+  );
+  for (const r of all)
+    for (const [name] of declarations(r.body))
+      if (
+        isFill(name) &&
+        r !== scoped &&
+        !FILL_EXCEPTIONS.some(([sel, token]) => sel === r.selector && token === name)
+      )
+        found.push(`${r.selector}: re-points ${name} outside the scoped fill rule`);
+  if (!scoped) found.push("no scoped fill rule with the seven hosts of tech notes 50");
+  else {
+    const own = declarations(scoped.body);
+    if (JSON.stringify(own) !== JSON.stringify(FILL_TOKENS.map((t) => [t, "var(--_fill)"])))
+      found.push("the scoped fill rule is not the closed list");
+  }
+  const panel = all.find(
+    (r) => r.selector === ".ds-panel" && decl(r.body, "--_fill") !== undefined,
+  );
+  if (decl(panel?.body ?? "", "--_fill") !== "var(--cmp-panel-control-fill)")
+    found.push(".ds-panel: --_fill is not var(--cmp-panel-control-fill)");
+  for (const host of [".ds-stat-tile", ".ds-row"]) {
+    const r = all.find(
+      (x) => parts(x.selector).includes(host) && decl(x.body, "--_fill") !== undefined,
+    );
+    if (decl(r?.body ?? "", "--_fill") !== "var(--_tile-fill, var(--cmp-row-control-fill))")
+      found.push(`${host}: --_fill is not read from --_tile-fill`);
+  }
+  return found;
+}
+
+/** The row tile rule's body, in order (tech notes 51.1). */
+const ROW_TILE_BODY: readonly (readonly [string, string])[] = [
+  ["--_g", "var(--_tile-g, var(--cmp-row-bg))"],
+  ["--_fill", "var(--_tile-fill, var(--cmp-row-control-fill))"],
+  ["--_rim-start", "var(--cmp-row-rim-start)"],
+  ["--_rim-start-opacity", "var(--cmp-row-rim-start-opacity)"],
+  ["--_rim-end", "var(--cmp-row-rim-end)"],
+  ["--_rim-end-opacity", "var(--cmp-row-rim-end-opacity)"],
+  ["border", "1px solid var(--cmp-row-border)"],
+  ["border-radius", "var(--cmp-row-radius)"],
+  ["color", "var(--cmp-row-fg)"],
+];
+
+function rowTileFindings(source: string): string[] {
+  const all = parseRules(source);
+  const rule = all.find(
+    (r) =>
+      r.context.length === 0 &&
+      JSON.stringify(parts(r.selector)) === JSON.stringify(ROW_TILE_HOSTS),
+  );
+  if (!rule) return ["no row tile rule with the five hosts of tech notes 51.1, in order"];
+  return JSON.stringify(declarations(rule.body)) === JSON.stringify(ROW_TILE_BODY)
+    ? []
+    : ["the row tile rule's body is not the body of tech notes 51.1"];
+}
+
+function tableTileFindings(source: string): string[] {
+  const all = parseRules(source);
+  const found: string[] = [];
+  const cells = all.filter((r) =>
+    parts(r.selector).some((p) => p.startsWith(".ds-table__body .ds-table__td")),
+  );
+  for (const r of cells)
+    if (r.context.length !== 1 || r.context[0] !== CELL_CONTEXT)
+      found.push(`${r.selector}: a cell rule outside the 480 px container block`);
+  const middle = cells.find((r) => r.selector === ".ds-table__body .ds-table__td");
+  if (decl(middle?.body ?? "", "border-block-start-color") !== "var(--_edge-top)")
+    found.push("the middle cells' top border is not var(--_edge-top)");
+  if (decl(middle?.body ?? "", "border-block-end-color") !== "var(--_edge-bottom)")
+    found.push("the middle cells' bottom border is not var(--_edge-bottom)");
+  const seam = cells.find((r) => r.selector === ".ds-table__body .ds-table__td:not(:last-child)");
+  if (decl(seam?.body ?? "", "box-shadow") !== "var(--_seam)")
+    found.push("a cell but the last does not draw box-shadow: var(--_seam)");
+  for (const r of all)
+    if (
+      parts(r.selector).some((p) => p.includes(".ds-table__th")) &&
+      decl(r.body, "background") !== undefined
+    )
+      found.push(`${r.selector}: a header band`);
+  for (const name of ["--cmp-table-header-bg", "--cmp-table-row-hover"])
+    if (source.includes(`var(${name})`)) found.push(`a rule reads ${name}`);
+  return found;
+}
+
+function planeFindings(source: string): string[] {
+  const all = parseRules(source);
+  const found: string[] = [];
+  const emphasis = '.ds-card[data-variant="emphasis"]';
+  const inverse = '.ds-card[data-variant="inverse"]';
+  for (const selector of [emphasis, inverse])
+    for (const r of all)
+      if (parts(r.selector).includes(selector) && decl(r.body, "backdrop-filter") !== undefined)
+        found.push(`${selector}: a plane is not glass`);
+  const e = all.find((r) => r.selector === emphasis && r.context.length === 0);
+  if (decl(e?.body ?? "", "background") !== "var(--_plane)")
+    found.push(`${emphasis}: background is not var(--_plane)`);
+  if (decl(e?.body ?? "", "border-color") !== "transparent")
+    found.push(`${emphasis}: border-color is not transparent`);
+  if (declarations(e?.body ?? "").some(([name]) => name.startsWith("--_rim-")))
+    found.push(`${emphasis}: a plane has no rim`);
+  const i = all.find((r) => r.selector === inverse && r.context.length === 0);
+  if (decl(i?.body ?? "", "background") !== "var(--_g)")
+    found.push(`${inverse}: background is not var(--_g)`);
+  return found;
+}
+
+function titleRestFindings(source: string): string[] {
+  const found: string[] = [];
+  for (const r of parseRules(source)) {
+    const names = parts(r.selector).filter((p) => p.endsWith("__title-rest"));
+    if (names.length === 0) continue;
+    const own = declarations(r.body);
+    if (JSON.stringify(own) !== JSON.stringify([["color", "var(--ds-text-secondary)"]]))
+      for (const name of names) found.push(`${name}: the rest changes more than its ink`);
+  }
+  return found;
+}
+
+describe("the recipe rules of ORV-322 round 3 (tech notes 54.4)", () => {
+  it("the child ground: exactly three rules declare --_tile-g, with the lists and values of section 50", () => {
+    expect(childGroundFindings(css)).toEqual([]);
+  });
+
+  it("tripwire: a popover that sets --_tile-g outside the child ground rule fails", () => {
+    expect(
+      childGroundFindings(`${css}\n.ds-popover { --_tile-g: var(--cmp-row-bg-on-card); }`),
+    ).toEqual([
+      ".ds-popover: sets --_tile-g outside the child ground rule",
+      "the child ground rules are not the three of tech notes 50, in order",
+    ]);
+  });
+
+  it("the scoped fill: one rule of seven hosts re-points the 15 fills to var(--_fill), and each host names its fill", () => {
+    expect(FILL_TOKENS).toHaveLength(15);
+    expect(FILL_HOSTS).toHaveLength(7);
+    expect(scopedFillFindings(css)).toEqual([]);
+  });
+
+  it("tripwire: a fill re-pointed outside the scoped fill rule fails", () => {
+    expect(scopedFillFindings(`${css}\n.ds-card { --cmp-input-bg: var(--cmp-row-bg); }`)).toEqual([
+      ".ds-card: re-points --cmp-input-bg outside the scoped fill rule",
+    ]);
+  });
+
+  it("tripwire: the scoped fill rule with one fill taken out is not the closed list", () => {
+    const without = css.replace("  --cmp-kbd-bg: var(--_fill);\n", "");
+    expect(without).not.toBe(css);
+    expect(scopedFillFindings(without)).toEqual(["the scoped fill rule is not the closed list"]);
+  });
+
+  it("the row tile: one rule, the five hosts of 51.1 in order, the body of 51.1", () => {
+    expect(rowTileFindings(css)).toEqual([]);
+    const without = css.replace("  color: var(--cmp-row-fg);\n}", "}");
+    expect(without).not.toBe(css);
+    expect(rowTileFindings(without)).toEqual([
+      "the row tile rule's body is not the body of tech notes 51.1",
+    ]);
+  });
+
+  it("the Table's tile cells: the cell rules sit in the 480 px container block and carry the solid stops and the seam", () => {
+    expect(tableTileFindings(css)).toEqual([]);
+  });
+
+  it("tripwire: a header band fails", () => {
+    expect(tableTileFindings(`${css}\n.ds-table__th { background: var(--cmp-table-bg); }`)).toEqual(
+      [".ds-table__th: a header band"],
+    );
+  });
+
+  it("the planes: the emphasis card is a plane with no rim, the inverse card a ground, neither glass", () => {
+    expect(planeFindings(css)).toEqual([]);
+  });
+
+  it("tripwire: a plane that blurs fails", () => {
+    expect(
+      planeFindings(
+        `${css}\n.ds-card[data-variant="emphasis"] { backdrop-filter: blur(var(--cmp-card-panel-blur)); }`,
+      ),
+    ).toEqual(['.ds-card[data-variant="emphasis"]: a plane is not glass']);
+  });
+
+  it("the backdrop: one local reads the five backdrop tokens and no --ds-backdrop-*, fixed to the viewport", () => {
+    const own = rules.find((r) => r.selector === ".ds-backdrop" && r.context.length === 0);
+    expect(decl(own?.body ?? "", "background")).toBe("var(--_backdrop)");
+    expect(decl(own?.body ?? "", "background-attachment")).toBe("fixed");
+    const reads = [...(own?.body ?? "").matchAll(/var\((--(?:cmp|ds)-backdrop-[a-z-]+)/g)].map(
+      (m) => m[1],
+    );
+    expect([...new Set(reads)].sort()).toEqual(
+      [
+        "--cmp-backdrop-glow-end",
+        "--cmp-backdrop-glow-end-opacity",
+        "--cmp-backdrop-glow-start",
+        "--cmp-backdrop-glow-start-opacity",
+        "--cmp-backdrop-ground",
+      ].sort(),
+    );
+  });
+
+  it("the swatch edge: four selectors draw the inset edge, and no rule reads the dropped swatch border", () => {
+    const own = rules.find((r) => decl(r.body, "--_swatch-edge") !== undefined);
+    expect(parts(own?.selector ?? "")).toEqual([
+      ".ds-node__swatch",
+      '.ds-panel [data-swatch]:not([data-swatch="none"])',
+      '.ds-row [data-swatch]:not([data-swatch="none"])',
+      ".ds-panel [data-strip]",
+    ]);
+    expect(decl(own?.body ?? "", "box-shadow")).toBe("var(--_swatch-edge)");
+    expect(css).not.toContain("--cmp-node-swatch-border");
+  });
+
+  it("the two-tone title: the rest sets its ink and nothing else", () => {
+    expect(titleRestFindings(css)).toEqual([]);
+    const rest = rules.filter((r) => parts(r.selector).some((p) => p.endsWith("__title-rest")));
+    expect(rest.map((r) => parts(r.selector))).toEqual([
+      [".ds-page-header__title-rest", ".ds-section-header__title-rest"],
+    ]);
+  });
+
+  it("tripwire: a rest that changes its weight fails", () => {
+    expect(titleRestFindings(`${css}\n.ds-page-header__title-rest { font-weight: 400; }`)).toEqual([
+      ".ds-page-header__title-rest: the rest changes more than its ink",
+    ]);
+  });
+});
+
+/**
+ * An action on the current row (design R3-B.4a, tech notes 48 family): the ghost Button's word sits
+ * on the current ground at rest, on the tone's hover share over it and on its press share over it.
+ * The recipes' pair lists hold plain pairs, so these two composites are held here, under every set
+ * of `CONTRAST_SETS` in both modes, at the text floor, computed with the package's own helpers.
+ */
+const ACTION_FLOOR = 4.5;
+
+const rgbOf = (hex: string): Rgb => {
+  const rgb = parseRgb(hex);
+  if (!rgb) throw new Error(`${hex} is not a hex colour`);
+  return rgb;
+};
+
+function numberTokenOf(set: TokenSet, ref: string, mode: Mode): number {
+  const token = set.get("component", ref);
+  const value = token ? set.resolve(token, mode).value : undefined;
+  if (typeof value !== "number") throw new Error(`${ref} is not a number token`);
+  return value;
+}
+
+/** The three states of the word, as `state: ratio` for each one under the floor. */
+function actionFindings(
+  set: TokenSet,
+  mode: Mode,
+  tone = hexOf(set, "row.action-tone-current", mode),
+): string[] {
+  const ground = rgbOf(hexOf(set, "row.bg-current", mode));
+  const word = rgbOf(hexOf(set, "row.fg-current", mode));
+  const states: readonly (readonly [string, Rgb])[] = [
+    ["rest", ground],
+    [
+      "hover",
+      mixOver(rgbOf(tone), numberTokenOf(set, "row.action-hover-current-opacity", mode), ground),
+    ],
+    [
+      "press",
+      mixOver(rgbOf(tone), numberTokenOf(set, "row.action-press-current-opacity", mode), ground),
+    ],
+  ];
+  return states.flatMap(([state, under]) => {
+    const ratio = exactRatio(word, under);
+    return ratio >= ACTION_FLOOR ? [] : [`${state}: ${ratio.toFixed(2)}`];
+  });
+}
+
+describe("an action on the current row (ORV-322 round 3, design R3-B.4a)", () => {
+  const HOSTS = [".ds-row[data-current]", '.ds-taskbar__row[data-state="running"]'];
+  const GHOST_TOKENS: readonly (readonly [string, string])[] = [
+    ["--cmp-button-ghost-fg", "var(--cmp-row-fg-current)"],
+    ["--cmp-button-ghost-fg-disabled", "var(--cmp-row-meta-fg-current)"],
+    ["--cmp-button-ghost-border-hover", "transparent"],
+  ];
+
+  for (const { id, set } of CONTRAST_SETS) {
+    for (const mode of MODES) {
+      it(`holds the word at ${ACTION_FLOOR} on the ground, the hover fill and the press fill under ${id} in ${mode}`, () => {
+        expect(actionFindings(set, mode)).toEqual([]);
+      });
+    }
+  }
+
+  it("fails a sample: the paper ink as the tone in dark, which the design measured at 4.37 on hover", () => {
+    // The light value of the tone is the paper ink; in dark it lightens the plane the word sits on.
+    const paper = hexOf(tokens, "row.action-tone-current", "light");
+    expect(actionFindings(tokens, "dark", paper)).toEqual(["hover: 4.37", "press: 3.69"]);
+  });
+
+  it("reads the tone and the two shares from tokens, the tone being the paper-and-ink one", () => {
+    expect(componentSource.row["action-tone-current"].$value).toBe("{text.on-inverse}");
+    expect(componentSource.row["action-hover-current-opacity"].$value).toBe(
+      "{opacity.inverse-fill}",
+    );
+    expect(componentSource.row["action-press-current-opacity"].$value).toBe(
+      "{opacity.inverse-fill-hover}",
+    );
+  });
+
+  it("is one recipe rule on both hosts that re-points the five ghost tokens", () => {
+    const own = rules.find((r) => decl(r.body, "--cmp-button-ghost-bg-hover") !== undefined);
+    expect(parts(own?.selector ?? "")).toEqual(HOSTS);
+    for (const [name, value] of GHOST_TOKENS) expect(decl(own?.body ?? "", name), name).toBe(value);
+    for (const [name, share] of [
+      ["--cmp-button-ghost-bg-hover", "hover"],
+      ["--cmp-button-ghost-bg-press", "press"],
+    ] as const) {
+      expect(decl(own?.body ?? "", name), name).toBe(
+        `color-mix(in srgb, var(--cmp-row-action-tone-current) calc(var(--cmp-row-action-${share}-current-opacity) * 100%), transparent)`,
+      );
+    }
+  });
+
+  it("draws a button's focus line in the current ink on both hosts, the line with a 3 px halo", () => {
+    const own = rules.find(
+      (r) =>
+        parts(r.selector).join("|") ===
+        HOSTS.map((host) => `${host} .ds-button:focus-visible`).join("|"),
+    );
+    expect(decl(own?.body ?? "", "border-color")).toBe("var(--cmp-row-fg-current)");
+    expect(decl(own?.body ?? "", "box-shadow")).toBe("var(--_current-focus-shadow)");
+    const host = rules.find((r) => decl(r.body, "--_current-focus-shadow") !== undefined);
+    expect(parts(host?.selector ?? "")).toEqual(HOSTS);
+    expect(decl(host?.body ?? "", "--_current-focus-shadow")).toBe(
+      "0 0 0 3px var(--_current-halo)",
+    );
+  });
+
+  it("draws the running row's own focus in the current ink, as an inset line and halo", () => {
+    const own = rules.find(
+      (r) => r.selector === '.ds-taskbar__row[data-state="running"]:focus-visible',
+    );
+    expect(decl(own?.body ?? "", "outline-color")).toBe("var(--cmp-row-fg-current)");
+    expect(decl(own?.body ?? "", "box-shadow")).toBe("var(--_current-focus-shadow-inset)");
+    const host = rules.find((r) => decl(r.body, "--_current-focus-shadow-inset") !== undefined);
+    expect(decl(host?.body ?? "", "--_current-focus-shadow-inset")).toBe(
+      "inset 0 0 0 4px var(--_current-halo)",
+    );
+  });
+});
+
+/**
+ * ORV-325 R3-F.3. Two rules of `recipes.css` are held here, each with a failing sample the helper
+ * must reject: the viewer's rule below a 480 window (it exists only inside the one
+ * `max-width: 479.98px` query and only for `data-size="viewer"`), and the Collapsible content's
+ * inset given up only for a Collapsible that is a Panel's direct child.
+ */
+describe("the narrow viewer and the Collapsible in a Panel (ORV-325 R3-F.3)", () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  /** The selectors written inside every `@media (max-width: 479.98px) { ... }` block of a sheet. */
+  const narrowSelectors = (sheet: string) =>
+    [...sheet.matchAll(/@media \(max-width: 479\.98px\) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].flatMap(
+      (m) => [...(m[1] ?? "").matchAll(/([^{}]+)\{/g)].map((r) => (r[1] ?? "").trim()),
+    );
+  /** Every rule whose selector mentions the viewer, with the text before it cut off at the last `}`. */
+  const viewerRules = (sheet: string) =>
+    [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map((m) => ({
+        selector: (m[1] ?? "").replace(/@media[^{]*\{/, "").trim(),
+        body: (m[2] ?? "").replace(/\s+/g, " ").trim(),
+      }))
+      .filter((r) => r.selector.includes('data-size="viewer"'));
+  /** The viewer's rules that fill the window: the width of 100%, whatever the query round them. */
+  const fillsWindow = (sheet: string) =>
+    viewerRules(sheet).filter((r) => r.body.includes("inline-size: 100%;"));
+
+  it("fills the window only inside the one max-width 479.98px query, and only for the viewer", () => {
+    expect(narrowSelectors(bare)).toContain('.ds-dialog[data-size="viewer"]');
+    expect(narrowSelectors(bare)).toContain('.ds-dialog[data-size="viewer"]:not(:focus-visible)');
+    expect(bare.match(/\(max-width: 479\.98px\)/g)).toHaveLength(1);
+    // Every rule of the query names the viewer.
+    for (const selector of narrowSelectors(bare)) expect(selector).toContain('data-size="viewer"');
+    // The rule that takes the whole window is the one inside the query, none outside it.
+    const outside = bare.replace(
+      /@media \(max-width: 479\.98px\) \{(?:[^{}]*\{[^{}]*\})*\s*\}/g,
+      "",
+    );
+    expect(fillsWindow(outside)).toEqual([]);
+    expect(fillsWindow(bare)).toHaveLength(1);
+  });
+
+  it("gives the viewer no radius, no rim and no shadow below 480, and a transparent border off focus", () => {
+    const rule = fillsWindow(bare)[0]?.body ?? "";
+    for (const corner of ["start-start", "start-end", "end-start", "end-end"]) {
+      expect(rule, corner).toContain(`border-${corner}-radius: 0;`);
+    }
+    expect(rule).toContain("block-size: 100%;");
+    expect(rule).toContain("--_rim-start-opacity: 0;");
+    expect(rule).toContain("--_rim-end-opacity: 0;");
+    const off = viewerRules(bare).find((r) => r.selector.endsWith(":not(:focus-visible)"));
+    expect(off?.body).toBe("border-color: transparent; box-shadow: var(--ds-elevation-shell);");
+  });
+
+  it("rejects a viewer rule outside the query, and a query rule for another selector", () => {
+    const outsideSample = '.ds-dialog[data-size="viewer"] { inline-size: 100%; }';
+    expect(fillsWindow(outsideSample)).toHaveLength(1);
+    expect(
+      narrowSelectors(`@media (max-width: 479.98px) { .ds-dialog { inline-size: 100%; } }`).every(
+        (s) => s.includes('data-size="viewer"'),
+      ),
+    ).toBe(false);
+    expect(narrowSelectors(`@media (max-width: 480px) { .a { x: y; } }`)).toEqual([]);
+  });
+
+  it("gives up the content's inset only for a Collapsible that is a Panel's direct child", () => {
+    const insetRules = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map((m) => ({
+        selector: (m[1] ?? "").trim().replace(/\s+/g, " "),
+        body: (m[2] ?? "").replace(/\s+/g, " ").trim(),
+      }))
+      .filter((r) => /padding-inline:\s*0;/.test(r.body) && r.selector.includes("ds-collapsible"));
+    expect(insetRules).toEqual([
+      {
+        selector: ".ds-panel > .ds-collapsible > .ds-collapsible__content",
+        body: "padding-inline: 0;",
+      },
+    ]);
+    // The bare class keeps its inset.
+    expect(bare).toMatch(
+      /\.ds-collapsible__content \{[^}]*padding-inline: calc\(var\(--cmp-button-padding-x-md\) \+ 1px\);/,
+    );
+  });
+});
+
+/**
+ * ORV-325 R3-I.5 (re-check R3). The viewer moves a scroll region's focus mark to its own border only
+ * for its own region: a ScrollArea inside the stage (a live landing or guidebook page) keeps its
+ * inset mark. Three selectors name the viewer's scroll viewport, the region rule, the `:has()` rule
+ * and the `:has()` rule inside the 479.98px query, and each must exclude a viewport inside
+ * `[data-stage]`. A selector that drops the scope fails the helper, shown on a failing sample.
+ */
+describe("the viewer's focus mark is scoped to its own region (ORV-325 R3-I.5)", () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const SCOPE = ".ds-scroll__viewport:not([data-stage] *):focus-visible";
+
+  /** Every selector of the sheet that names both the viewer and a scroll viewport, one per comma part. */
+  const viewerViewportSelectors = (sheet: string) =>
+    [...sheet.matchAll(/([^{}]+)\{[^{}]*\}/g)]
+      .flatMap((m) =>
+        (m[1] ?? "")
+          .replace(/@media[^{]*\{/, "")
+          .split(/,\s*(?=\.ds-dialog)/)
+          .map((s) => s.trim()),
+      )
+      .filter((s) => s.includes('data-size="viewer"') && s.includes(".ds-scroll__viewport"));
+  /** The selectors that match a viewport inside a stage: the scope is missing. */
+  const unscoped = (sheet: string) =>
+    viewerViewportSelectors(sheet).filter((s) => !s.includes(SCOPE));
+
+  it("names the viewport in exactly three selectors, each excluding a viewport inside a stage", () => {
+    const selectors = viewerViewportSelectors(bare);
+    expect(selectors).toEqual([
+      `.ds-dialog[data-size="viewer"] ${SCOPE}`,
+      `.ds-dialog[data-size="viewer"]:has(${SCOPE})`,
+      `.ds-dialog[data-size="viewer"]:has(${SCOPE})`,
+    ]);
+    expect(unscoped(bare)).toEqual([]);
+  });
+
+  it("rejects a region rule or a :has rule that drops the scope", () => {
+    const region = '.ds-dialog[data-size="viewer"] .ds-scroll__viewport:focus-visible { a: b; }';
+    const has = '.ds-dialog[data-size="viewer"]:has(.ds-scroll__viewport:focus-visible) { a: b; }';
+    expect(unscoped(region)).toHaveLength(1);
+    expect(unscoped(has)).toHaveLength(1);
+    expect(unscoped(`${region} ${has}`)).toHaveLength(2);
+  });
+
+  it("leaves the base viewport rule, which every other ScrollArea keeps, with its inset halo", () => {
+    expect(bare).toMatch(
+      /\.ds-scroll__viewport:focus-visible \{\s*box-shadow: var\(--_focus-shadow-inset\);\s*\}/,
+    );
   });
 });

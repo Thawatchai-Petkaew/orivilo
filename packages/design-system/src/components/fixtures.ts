@@ -819,3 +819,97 @@ export const sectionHeaderFixtures = {
     marksTitle: "Projects in this workspace of the year",
   },
 } as const;
+
+/**
+ * Title story copy for the two-tone title (ORV-325, design R3-C.1): the caller passes the lead and
+ * the rest as two strings, so the split falls where the copy puts it. Mock. `longLead` is a long
+ * Thai name without spaces: it wraps anywhere and the rest follows on the same run.
+ */
+export const titleRestFixtures = {
+  th: {
+    lead: "ทีมออกแบบ",
+    rest: "Brand Canvas",
+    restThai: "ของทีมเรา",
+    longLead: fixtures.longThai,
+  },
+  en: {
+    lead: "Design team",
+    rest: "Brand Canvas",
+    restThai: "of our team",
+    longLead: fixtures.longLatin,
+  },
+} as const;
+
+/**
+ * Stat tile story copy (ORV-325): MOCK. The figures are sample data and measure nothing; none is a
+ * trend, a change or a rating. The fourth label is five lines of Thai at a 150 px tile, to prove the
+ * numerals of a row keep one line. Every tile of a row carries a foot (`feet`) or none does.
+ */
+export const statTileFixtures = {
+  th: {
+    tiles: [
+      { label: "โปรเจกต์ที่กำลังทำ", value: 12, unit: "โปรเจกต์", foot: "ข้อมูลตัวอย่าง" },
+      { label: "การตัดสินใจที่มีเหตุผลกำกับ", value: 412, unit: "รายการ", foot: "ข้อมูลตัวอย่าง" },
+      { label: "รอรีวิว", value: 4, unit: "งาน", foot: "ข้อมูลตัวอย่าง" },
+      {
+        label: "ข้อความที่ยกมาจากบรีฟของลูกค้าและอ่านด้วยกฎที่กำหนดไว้ของโปรเจกต์นี้ทั้งหมด",
+        value: 1043,
+        unit: "ข้อความ",
+        foot: "ข้อมูลตัวอย่าง",
+      },
+    ],
+    sample: "ตัวเลขในตัวอย่างนี้เป็นข้อมูลจำลอง ไม่ได้นับจากงานจริง",
+    level: "ระดับ 4 จาก 5",
+  },
+  en: {
+    tiles: [
+      { label: "Projects in progress", value: 12, unit: "projects", foot: "Sample data" },
+      { label: "Decisions with a recorded reason", value: 412, unit: "items", foot: "Sample data" },
+      { label: "Waiting for review", value: 4, unit: "jobs", foot: "Sample data" },
+      {
+        label:
+          "Quotes taken from the client brief and read by the rules set for this whole project",
+        value: 1043,
+        unit: "quotes",
+        foot: "Sample data",
+      },
+    ],
+    sample: "The figures in this example are mock data, not counted from real work",
+    level: "Level 4 of 5",
+  },
+} as const;
+
+/**
+ * RowList and Panel story copy (ORV-325): MOCK, the caller's text. Each row has a title and a
+ * source line; `current` says in words that it is the one running; `long` is a name without spaces.
+ */
+export const rowFixtures = {
+  th: {
+    rows: [
+      { title: "ชื่อแบรนด์", meta: "คุณเขียนเอง", end: "ตกลงแล้ว" },
+      { title: "แนวคิดหลัก", meta: "อ่านด้วยกฎ", end: "รอยืนยัน" },
+      { title: "กลุ่มสีประจำแบรนด์", meta: "จากบรีฟของคุณ", end: "ตกลงแล้ว" },
+    ],
+    current: { title: "กำลังอ่านบรีฟ", meta: "กำลังทำงานอยู่" },
+    selected: "เลือกอยู่",
+    long: fixtures.longThai,
+    panelTitle: "สิ่งที่ตกลงแล้ว",
+    panelMeta: "3 รายการ",
+    empty: "ยังไม่มีโหนดที่ตกลง เปิดกระดานเพื่อเริ่ม",
+    field: "ชื่อร้าน",
+  },
+  en: {
+    rows: [
+      { title: "Brand name", meta: "You wrote it", end: "Agreed" },
+      { title: "Core idea", meta: "Read by rules", end: "To confirm" },
+      { title: "Brand colour family", meta: "From your brief", end: "Agreed" },
+    ],
+    current: { title: "Reading the brief", meta: "Running now" },
+    selected: "Selected",
+    long: fixtures.longLatin,
+    panelTitle: "What is agreed",
+    panelMeta: "3 items",
+    empty: "No agreed nodes yet. Open the board to start",
+    field: "Shop name",
+  },
+} as const;

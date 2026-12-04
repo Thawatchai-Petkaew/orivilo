@@ -23,6 +23,7 @@ rules:
   - "Items without a usable quote are not counted or listed; with none, plain text from `evidence.missing` takes the trigger's place at its height and label edge, no button"
   - "The quote is a text child, never HTML; no link, and `source.ref` and `source.locator` are never shown"
   - "Mock evidence in stories: no brief analyser exists yet, and no story claims a rule or a model read a brief"
+  - "Each item is a row tile: a tile with a gap and no divider, and the quote carries no start line (uil-row-1)"
 a11y:
   - "The trigger is Collapsible's button with `aria-expanded`, and Enter and Space toggle it"
   - "The quotes are a list, one list item each"

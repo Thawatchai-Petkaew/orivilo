@@ -48,6 +48,17 @@ const IDENTITY_TOKENS = [
 const ACTION_TOKENS = ["action.primary", "action.primary-hover", "action.primary-press"] as const;
 
 /**
+ * What ORV-322 round 3 adds to `orv52-tokens-1` (tech notes section 47, the main session's decision on
+ * ORV-325 comment 10981): a Card top panel is opaque inside every profile boundary, so the panel tile
+ * and the fill of a control on it take their own steps. None of the three is in brand spec v1.1.
+ */
+const PANEL_TOKENS = [
+  "elevation.glass.panel-opacity",
+  "surface.panel-tile",
+  "surface.panel-tile-fill",
+] as const;
+
+/**
  * `book-paper-1` (ORV-323; ORV-52 `orv52-tokens-1`): the eight tokens whose light value the profile
  * restates with the warm grey step each read before ORV-322, so the brand's paper is #F4F4F0 while
  * the Studio's own set (`neutral`) stays hue-free. A closed list, in the rule's table order; the dark
@@ -143,12 +154,47 @@ describe("row 1: orivilo.json is valid (orv52-tokens-1, orv52-decisions-1)", () 
     }
   });
 
-  it("overrides exactly the ten identity tokens, the three action tokens and the eight light surface tokens, and adds no primitive", () => {
+  it("overrides exactly the ten identity tokens, the three action tokens, the three panel tokens and the eight light surface tokens, and adds no primitive", () => {
     expect([...orivilo.overrides].sort()).toEqual(
-      [...IDENTITY_TOKENS, ...ACTION_TOKENS, ...SURFACE_TOKENS.map(([path]) => path)].sort(),
+      [
+        ...IDENTITY_TOKENS,
+        ...ACTION_TOKENS,
+        ...PANEL_TOKENS,
+        ...SURFACE_TOKENS.map(([path]) => path),
+      ].sort(),
     );
-    expect(orivilo.overrides).toHaveLength(21);
+    // 21 on develop after ORV-323 PR 268 plus the three panel tokens of round 3 (tech notes section 47).
+    expect(orivilo.overrides).toHaveLength(24);
     expect(orivilo.ownPrimitives).toEqual([]);
+  });
+
+  it("restates the three panel tokens of tech notes section 47, and no emphasis token", () => {
+    const raw = (path: string) => need(orivilo.tokens.get("semantic", path)).raw;
+    expect(raw("elevation.glass.panel-opacity")).toEqual({
+      light: "{opacity.100}",
+      dark: "{opacity.100}",
+    });
+    expect(raw("surface.panel-tile")).toEqual({
+      light: "{color.gray.150}",
+      dark: "{color.gray.750}",
+    });
+    expect(raw("surface.panel-tile-fill")).toEqual({
+      light: "{color.white}",
+      dark: "{color.gray.800}",
+    });
+    expect(
+      orivilo.overrides.filter((path) => /^surface\.emphasis-|^text\.on-emphasis$/.test(path)),
+    ).toEqual([]);
+  });
+
+  it("reads the light panel tile from the same primitive as its sunken step (the tile of a card)", () => {
+    const light = (path: string) =>
+      need(orivilo.tokens.get("semantic", path)).raw as { light: string };
+    expect(light("surface.panel-tile").light).toBe(light("surface.sunken").light);
+  });
+
+  it("adds none of the three panel tokens to brand spec v1.1's mapped values", () => {
+    for (const path of PANEL_TOKENS) expect(SPEC_VALUES.map((v) => v.token)).not.toContain(path);
   });
 
   it("restates the light value of the eight tokens of book-paper-1 with their warm grey steps, and their dark value as the base set's own", () => {

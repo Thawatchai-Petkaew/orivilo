@@ -506,14 +506,42 @@ const openList = twin((c) => ({
     const logo = within(listbox).getByRole("option", { name: opt(c, "logo").label });
     await userEvent.hover(logo);
     await waitFor(() => expect(logo).toHaveAttribute("data-highlighted"));
-    await userEvent.click(within(canvasElement).getByRole("button", { name: c.close }));
+    // G2: the story ends with the list open; the close moved to the two stories below.
+    await expect(listbox).toBeVisible();
+  },
+}));
+export const Open: Story = openList.th;
+export const OpenInEnglish: Story = openList.en;
+
+const closesOnEscape = twin((c) => ({
+  render: (args) => inField(c, <Combobox {...args} options={c.options} />),
+  play: async ({ canvasElement }) => {
+    const input = inputOf(canvasElement, c);
+    await userEvent.click(within(canvasElement).getByRole("button", { name: c.open }));
+    await body().findByRole("listbox", { name: c.listName });
+    await userEvent.keyboard("{Escape}");
     await closed();
     await expect(within(canvasElement).getByRole("button", { name: c.open })).toBeVisible();
     await expect(input).toHaveFocus();
   },
 }));
-export const Open: Story = openList.th;
-export const OpenInEnglish: Story = openList.en;
+export const ClosesOnEscape: Story = closesOnEscape.th;
+export const ClosesOnEscapeInEnglish: Story = closesOnEscape.en;
+
+const closesFromControl = twin((c) => ({
+  render: (args) => inField(c, <Combobox {...args} options={c.options} />),
+  play: async ({ canvasElement }) => {
+    const input = inputOf(canvasElement, c);
+    await userEvent.click(within(canvasElement).getByRole("button", { name: c.open }));
+    await body().findByRole("listbox", { name: c.listName });
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: c.close }));
+    await closed();
+    await expect(within(canvasElement).getByRole("button", { name: c.open })).toBeVisible();
+    await expect(input).toHaveFocus();
+  },
+}));
+export const ClosesFromControl: Story = closesFromControl.th;
+export const ClosesFromControlInEnglish: Story = closesFromControl.en;
 
 // --- ActiveOnChosen (row 11) -------------------------------------------------------------------
 
@@ -711,7 +739,7 @@ const disabled = twin((c) => ({
   // One form, two disabled fields: by its own prop, and through `Field` (cbx-value-1).
   render: (args) => (
     <form className="max-w-md space-y-4">
-      <Field label={c.label}>
+      <Field label={c.label} disabled>
         <Combobox
           {...args}
           options={c.options}
@@ -726,6 +754,10 @@ const disabled = twin((c) => ({
     </form>
   ),
   play: async ({ canvasElement }) => {
+    // G1: both labels read the disabled ink, as their fields do.
+    for (const label of canvasElement.querySelectorAll<HTMLElement>(".ds-field__label")) {
+      await expect(getComputedStyle(label).color).toBe(resolvedColor(label, "--ds-text-disabled"));
+    }
     for (const label of [c.label, c.multiLabel]) {
       const input = within(canvasElement).getByRole("combobox", { name: label });
       await expect(input).toBeDisabled();

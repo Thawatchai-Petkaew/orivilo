@@ -71,6 +71,56 @@
       },
       "$description": "Inverse blocks, toasts, tooltips"
     },
+    "row-current": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.gray.900}",
+        "dark": "{color.gray.600}"
+      },
+      "$description": "The one row that is happening now: its own ground, never the inverse (uil-row-1)"
+    },
+    "emphasis-start": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.violet.600}",
+        "dark": "{color.violet.600}"
+      },
+      "$description": "The one emphasis plane of a view (uil-emphasis-1); inside a profile boundary it renders as the profile's signature and its ink",
+      "$extensions": {
+        "orivilo": {
+          "scope": "studio"
+        }
+      }
+    },
+    "emphasis-end": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.violet.800}",
+        "dark": "{color.violet.900}"
+      },
+      "$description": "The one emphasis plane of a view (uil-emphasis-1); inside a profile boundary it renders as the profile's signature and its ink",
+      "$extensions": {
+        "orivilo": {
+          "scope": "studio"
+        }
+      }
+    },
+    "panel-tile": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.white}",
+        "dark": "{color.gray.750}"
+      },
+      "$description": "A tile on a Card top panel: white over the glass in light, the sunken step in dark"
+    },
+    "panel-tile-fill": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.neutral.150}",
+        "dark": "{color.gray.800}"
+      },
+      "$description": "A control's fill on a panel tile: the step opposite the tile"
+    },
     "scrim": {
       "$type": "color",
       "$value": {
@@ -239,6 +289,55 @@
             "against": "surface.inverse",
             "floor": 4.5
           }
+        }
+      }
+    },
+    "on-row-current": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.gray.100}",
+        "dark": "{color.gray.100}"
+      },
+      "$description": "On surface.row-current",
+      "$extensions": {
+        "orivilo": {
+          "contrast": {
+            "against": "surface.row-current",
+            "floor": 4.5
+          }
+        }
+      }
+    },
+    "on-row-current-secondary": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.gray.400}",
+        "dark": "{color.gray.200}"
+      },
+      "$description": "On surface.row-current",
+      "$extensions": {
+        "orivilo": {
+          "contrast": {
+            "against": "surface.row-current",
+            "floor": 4.5
+          }
+        }
+      }
+    },
+    "on-emphasis": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.white}",
+        "dark": "{color.white}"
+      },
+      "$description": "On surface.emphasis-start and surface.emphasis-end",
+      "$extensions": {
+        "orivilo": {
+          "contrast": {
+            "against": "surface.emphasis-start",
+            "floor": 4.5
+          },
+          "scope": "studio"
         }
       }
     },
@@ -749,6 +848,13 @@
         "$type": "dimension",
         "$value": "{radius.16}",
         "$description": "Images, previews inside a container"
+      }
+    },
+    "tile": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.12}",
+        "$description": "A tile inside a panel or a card: one level under media (uil-radius-1)"
       }
     },
     "container": {
@@ -1446,6 +1552,16 @@
       "$type": "number",
       "$value": "{opacity.22}",
       "$description": "A fill of the inverse ink on the inverse surface, under the pointer"
+    },
+    "row-current-track": {
+      "$type": "number",
+      "$value": "{opacity.24}",
+      "$description": "The running row's progress track: a share of the current ink over the current row's ground (uil-row-1)"
+    },
+    "swatch-edge": {
+      "$type": "number",
+      "$value": "{opacity.16}",
+      "$description": "The inset edge of a colour swatch: a share of the primary ink over the user's colour (uil-edge-1)"
     }
   },
   "font": {

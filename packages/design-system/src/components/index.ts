@@ -1,4 +1,5 @@
 export { Alert, type AlertProps } from "./alert/Alert";
+export { Backdrop, type BackdropProps } from "./backdrop/Backdrop";
 export { Badge, type BadgeProps, type BadgeVariant } from "./badge/Badge";
 export {
   Breadcrumb,
@@ -15,8 +16,11 @@ export {
   type CardButtonProps,
   CardFooter,
   type CardLinkProps,
+  type CardPlane,
+  type CardPlaneProps,
   type CardProps,
   type CardStaticProps,
+  type CardSurface,
   CardTitle,
   type CardTitleProps,
   CardValue,
@@ -69,7 +73,28 @@ export { FileUpload, type FileUploadItem, type FileUploadProps } from "./file-up
 export { IMAGE_UPLOAD_LIMITS, type FileUploadLimits } from "./file-upload/limits";
 export { Input, type InputProps } from "./input/Input";
 export { LoadingState, type LoadingStateProps } from "./loading-state/LoadingState";
+export {
+  Panel,
+  type PanelDivProps,
+  type PanelProps,
+  type PanelSectionProps,
+  type PanelTitleTag,
+} from "./panel/Panel";
 export { type HeadingLevel, PageHeader, type PageHeaderProps } from "./page-header/PageHeader";
+export {
+  Row,
+  RowList,
+  type RowListDensity,
+  type RowListProps,
+  type RowListTag,
+  type RowProps,
+} from "./row-list/RowList";
+export {
+  StatTile,
+  type StatTileAs,
+  type StatTileProps,
+  type StatTileSize,
+} from "./stat-tile/StatTile";
 export { TopNavigation, type TopNavigationProps } from "./top-navigation/TopNavigation";
 export {
   RadioGroup,
@@ -143,6 +168,7 @@ export {
   type TableError,
   type TableProps,
   type TableSort,
+  type TableSurface,
 } from "./table/Table";
 export { Textarea, type TextareaProps } from "./textarea/Textarea";
 export { Tooltip, type TooltipProps, TooltipProvider } from "./tooltip/Tooltip";

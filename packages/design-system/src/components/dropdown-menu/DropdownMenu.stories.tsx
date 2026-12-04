@@ -125,7 +125,11 @@ export const Closed: Story = {
 
 /** Open: four items in registry order with key caps, the disabled one keeps its shortcut, delete last and in the danger colour (AC 3). */
 export const Open: Story = {
-  play: async ({ canvasElement, args }) => {
+  // G2: this story ends with the layer open, and the a11y scan runs on the open page. Radix hides
+  // the rest of a modal menu with `aria-hidden`, not `inert`, so the trigger it hides is still
+  // focusable (focus is trapped in the layer): the one rule is off here and nowhere else.
+  parameters: { a11y: { config: { rules: [{ id: "aria-hidden-focus", enabled: false }] } } },
+  play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "เพิ่มเติม" }));
     // Radix names the menu by its trigger (aria-labelledby wins over the content's aria-label).
     const menu = await body().findByRole("menu", { name: "เพิ่มเติม" });
@@ -147,9 +151,31 @@ export const Open: Story = {
     await expect(getComputedStyle(last).color).not.toBe(
       getComputedStyle(items[0] as HTMLElement).color,
     );
-    await userEvent.click(items[0] as HTMLElement);
+    // G2: the story ends with the layer open; the close moved to the two stories below.
+    await expect(menu).toBeVisible();
+  },
+};
+
+/** Choosing an item runs its command and closes the menu (AC 3). */
+export const ChoosesAnItem: Story = {
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "เพิ่มเติม" }));
+    const menu = await body().findByRole("menu", { name: "เพิ่มเติม" });
+    await userEvent.click(within(menu).getAllByRole("menuitem")[0] as HTMLElement);
     await expect(args.onSelect).toHaveBeenCalledWith("selection.duplicate");
     await waitFor(() => expect(body().queryByRole("menu")).toBeNull());
+  },
+};
+
+/** Escape closes the menu and the story finds the layer gone, focus back on the trigger (G2). */
+export const ClosesOnEscape: Story = {
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: "เพิ่มเติม" });
+    await userEvent.click(trigger);
+    await body().findByRole("menu", { name: "เพิ่มเติม" });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body().queryByRole("menu")).toBeNull());
+    await expect(trigger).toHaveFocus();
   },
 };
 

@@ -18,10 +18,18 @@ import { Matrix, Narrow as NarrowFrame } from "../matrix";
 import {
   expectFrameCutsNoInk,
   expectGlass,
+  expectGround,
   expectLabelInkWhole,
   expectRimAtRest,
+  expectRowTile,
   glassShare,
   inVitest,
+  lastShadowColor,
+  lengthToken,
+  numberToken,
+  parseCssColor,
+  resolvedColor,
+  rimOf,
 } from "../../testing/visual-asserts";
 import { withMedia } from "../../testing/window";
 import { TaskBar, type TaskJob } from "./TaskBar";
@@ -58,8 +66,57 @@ const viewportScale = (root: HTMLElement) => {
 };
 const viewportTransform = (root: HTMLElement) =>
   getComputedStyle(root.querySelector(".react-flow__viewport") as HTMLElement).transform;
+/**
+ * How long a jump may take to settle. The glide is 200 ms; a loaded CI runner runs a play 3.4 to 8
+ * times slower than a Mac (about 450 ms there), so 4000 ms is about 8 times the local glide.
+ */
+const SETTLE_LIMIT_MS = 4000;
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+/**
+ * Waits, in one `waitFor`, until the viewport has left the transform it had before the jump and
+ * stood still over two animation frames, then returns what `read` gives at that moment. A read made
+ * while the glide runs shows a node still on its way, not where it lands (ORV-325 C1), and a read
+ * made before the settle is not repeated by a later assertion.
+ */
+const settledRead = <T,>(root: HTMLElement, before: string, read: () => T): Promise<T> =>
+  waitFor(
+    async () => {
+      const at = viewportTransform(root);
+      expect(at).not.toBe(before);
+      await nextFrame();
+      await nextFrame();
+      expect(viewportTransform(root)).toBe(at);
+      return read();
+    },
+    { timeout: SETTLE_LIMIT_MS },
+  );
 const rowOf = (root: HTMLElement, id: string) =>
   root.querySelector<HTMLElement>(`[data-job-id="${id}"]`) as HTMLElement;
+
+/**
+ * Row 23 (R3-B.4): each job row is a tile on the bar's card ground, a compact gap apart and no
+ * divider; the running row is the current row, the ink plane with no rim and its own ink.
+ */
+async function expectJobTiles(scope: HTMLElement) {
+  const rows = Array.from(scope.querySelectorAll<HTMLElement>(".ds-taskbar__row"));
+  await expect(rows.length).toBeGreaterThan(1);
+  const gap = lengthToken(rows[0] as HTMLElement, "--cmp-row-gap-compact");
+  for (const [i, row] of rows.entries()) {
+    if (row.dataset["state"] === "running") {
+      expectGround(row, "--cmp-row-bg-current");
+      await expect(getComputedStyle(row).color).toBe(resolvedColor(row, "--cmp-row-fg-current"));
+      await expect(rimOf(row), "the current row draws no rim").toBeNull();
+    } else {
+      expectRowTile(row, "--cmp-row-bg-on-card");
+    }
+    const next = rows[i + 1];
+    if (next) {
+      await expect(
+        Math.abs(next.getBoundingClientRect().top - row.getBoundingClientRect().bottom - gap),
+      ).toBeLessThanOrEqual(0.5);
+    }
+  }
+}
 
 /** The panel the toggle controls. */
 const panelOf = (root: HTMLElement) =>
@@ -532,6 +589,7 @@ export const Mixed: Story = {
       canvas.getByText(m.taskBar.queued, { selector: ".ds-taskbar__word" }),
     ).toBeVisible();
     await expect(canvas.getAllByRole("progressbar")).toHaveLength(2);
+    await expectJobTiles(canvasElement);
   },
 };
 
@@ -593,6 +651,7 @@ export const RecipesAndModes: Story = {
       const share = expectGlass(bar(cell), "--cmp-taskbar", "--cmp-taskbar-bg");
       await expect(share, cell.ariaLabel as string).toBe(glassShare(cell, true));
       expectRimAtRest(bar(cell), "--cmp-taskbar-border");
+      await expectJobTiles(cell);
     }
     await withMedia("prefers-reduced-transparency", "reduce", async () => {
       for (const cell of cells) {
@@ -647,6 +706,7 @@ export const OnBoard: Story = {
     await expect(jumps[0]).toHaveAccessibleName(`ไปที่โหนดของ ${boardJobs[0]?.name}`);
     await expect(within(rowOf(canvasElement, "job-no-node")).queryByRole("button")).toBeNull();
     await expect(within(rowOf(canvasElement, "job-missing")).queryByRole("button")).toBeNull();
+    const before = viewportTransform(canvasElement);
     await userEvent.click(jumps[0] as HTMLElement);
     const logo = canvasElement.querySelector<HTMLElement>('.react-flow__node[data-id="logo"]');
     await waitFor(() => expect(logo).toHaveClass("selected"));
@@ -655,14 +715,18 @@ export const OnBoard: Story = {
     await expect(canvasElement.querySelector(".ds-board__status")).toHaveTextContent("ไปที่ โลโก้");
     // The bar's own live region says nothing about the jump.
     await expect(announcer(canvasElement)).toHaveTextContent("");
-    // The node settles inside the board, above the open list, at a zoom above the minimum.
+    // The node settles inside the board, above the open list, at a zoom above the minimum. It is
+    // read once the glide has ended, with the board and the bar in the same wait.
     const boardEl = canvasElement.querySelector<HTMLElement>(".ds-board") as HTMLElement;
-    await waitFor(() => {
-      const node = logo?.getBoundingClientRect() as DOMRect;
-      expect(node.top).toBeGreaterThanOrEqual(boardEl.getBoundingClientRect().top);
-      expect(node.bottom).toBeLessThanOrEqual(bar(canvasElement).getBoundingClientRect().top + 1);
-      expect(viewportScale(canvasElement)).toBeGreaterThan(0.25);
-    });
+    const settled = await settledRead(canvasElement, before, () => ({
+      node: (logo as HTMLElement).getBoundingClientRect(),
+      board: boardEl.getBoundingClientRect(),
+      bar: bar(canvasElement).getBoundingClientRect(),
+      scale: viewportScale(canvasElement),
+    }));
+    await expect(settled.node.top).toBeGreaterThanOrEqual(settled.board.top);
+    await expect(settled.node.bottom).toBeLessThanOrEqual(settled.bar.top + 1);
+    await expect(settled.scale).toBeGreaterThan(0.25);
     // The status line sits clear of the open bar.
     const pill = canvasElement.querySelector(".ds-board__status") as HTMLElement;
     const pillBox = pill.getBoundingClientRect();
@@ -698,21 +762,24 @@ export const OnShortBoard: Story = {
   ),
   play: async ({ canvasElement }) => {
     await boardFitted(canvasElement);
+    const before = viewportTransform(canvasElement);
     await userEvent.click(within(canvasElement).getByRole("button", { name: /^ไปที่โหนดของ/ }));
     const logo = canvasElement.querySelector<HTMLElement>('.react-flow__node[data-id="logo"]');
     await waitFor(() => expect(logo).toHaveClass("selected"));
-    const boardBox = (
-      canvasElement.querySelector(".ds-board") as HTMLElement
-    ).getBoundingClientRect();
-    const inside = (box: DOMRect) => box.top >= boardBox.top && box.bottom <= boardBox.bottom;
-    await waitFor(() => {
-      const node = logo?.getBoundingClientRect() as DOMRect;
-      expect(inside(node)).toBe(true);
-    });
     const pill = canvasElement.querySelector(".ds-board__status") as HTMLElement;
     const controls = canvasElement.querySelector(".react-flow__panel.ds-controls") as HTMLElement;
-    await expect(inside(pill.getBoundingClientRect())).toBe(true);
-    await expect(inside(controls.getBoundingClientRect())).toBe(true);
+    // Every box is read once the glide has ended, in the same wait as the board's own box.
+    const settled = await settledRead(canvasElement, before, () => ({
+      board: (canvasElement.querySelector(".ds-board") as HTMLElement).getBoundingClientRect(),
+      node: (logo as HTMLElement).getBoundingClientRect(),
+      pill: pill.getBoundingClientRect(),
+      controls: controls.getBoundingClientRect(),
+    }));
+    const inside = (box: DOMRect) =>
+      box.top >= settled.board.top && box.bottom <= settled.board.bottom;
+    await expect(inside(settled.node)).toBe(true);
+    await expect(inside(settled.pill)).toBe(true);
+    await expect(inside(settled.controls)).toBe(true);
   },
 };
 
@@ -746,5 +813,112 @@ export const OnBoardReducedMotion: Story = {
     } finally {
       window.matchMedia = original;
     }
+  },
+};
+
+/** A running job with a node on the board, then a queued one: the one current row has the action. */
+const runningOnBoardJobs: readonly TaskJob[] = [
+  { ...fixtureJobs.running, id: "job-running-on-board", nodeId: "logo" },
+  fixtureJobs.queued,
+];
+const runningOnBoardJobsEn: readonly TaskJob[] = [
+  { ...(fixtureTaskJobsEn[1] as TaskJob), id: "job-running-on-board", nodeId: "logo" },
+  { ...(fixtureTaskJobsEn[2] as TaskJob) },
+];
+
+/** The running row's Go to node, named in either language. */
+const runningJump = (root: HTMLElement, name: RegExp) =>
+  within(rowOf(root, "job-running-on-board")).getByRole("button", { name });
+
+/**
+ * R3-B.4a: an action on the current row is the ghost Button on the ink plane. At rest its word and
+ * icon take the current ink; under keyboard focus its line takes the same ink and its halo is that
+ * ink at the halo share, a line with a halo and never a fill. The tokens are read in the row, never
+ * typed, and no exact rendered ratio is asserted (the unit test of `recipes.test.ts` holds those).
+ */
+async function expectRunningActionAtRestAndFocus(canvasElement: HTMLElement, name: RegExp) {
+  await boardFitted(canvasElement);
+  const row = rowOf(canvasElement, "job-running-on-board");
+  await expect(row.dataset["state"]).toBe("running");
+  const jump = runningJump(canvasElement, name);
+  const ink = resolvedColor(row, "--cmp-row-fg-current");
+  await expect(getComputedStyle(jump).color, "the action's word is the current ink").toBe(ink);
+  await expect(getComputedStyle(jump).backgroundColor, "a ghost: no fill at rest").toBe(
+    "rgba(0, 0, 0, 0)",
+  );
+  jump.focus();
+  await expect(jump.matches(":focus-visible")).toBe(true);
+  await Promise.all(jump.getAnimations().map((a) => a.finished));
+  const style = getComputedStyle(jump);
+  for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
+    await expect(style[`border${side}Color`], `focus line, ${side}`).toBe(ink);
+  }
+  const halo = parseCssColor(lastShadowColor(style.boxShadow));
+  const [r, g, b] = parseCssColor(ink);
+  await expect([halo[0], halo[1], halo[2]].map(Math.round)).toEqual([r, g, b].map(Math.round));
+  await expect(halo[3]).toBeCloseTo(numberToken(row, "--ds-focus-halo-opacity"), 2);
+  await expect(style.boxShadow).toMatch(/ 0px 0px 0px 3px$/);
+}
+
+/**
+ * R3-B.4a, Thai: the running job's Go to node on a board. Mock jobs. The hover fill is
+ * `RunningOnBoardHover`'s, since the pseudo-states parameter holds a story's hover for all of it.
+ */
+export const RunningOnBoard: Story = {
+  args: { jobs: runningOnBoardJobs },
+  render: (args) => (
+    <Stateful initial={BOARD} height={560} label="กระดานแบรนด์ (ข้อมูลตัวอย่าง)" minimap={false}>
+      <TaskBar {...args} />
+    </Stateful>
+  ),
+  play: ({ canvasElement }) => expectRunningActionAtRestAndFocus(canvasElement, /^ไปที่โหนดของ/),
+};
+
+/** R3-B.4a, English: the same running action with the English catalog. Mock jobs. */
+export const RunningOnBoardInEnglish: Story = {
+  args: { jobs: runningOnBoardJobsEn },
+  decorators: [(Story) => <LocaleProvider locale="en">{Story()}</LocaleProvider>],
+  render: (args) => (
+    <Stateful initial={BOARD} height={560} label="Brand board (sample data)" minimap={false}>
+      <TaskBar {...args} />
+    </Stateful>
+  ),
+  play: ({ canvasElement }) => expectRunningActionAtRestAndFocus(canvasElement, /^Go to node of/),
+};
+
+/**
+ * R3-B.4a, hover: the action's fill is the tone of `--cmp-row-action-tone-current` at the hover
+ * share over the current ground, and its edge stays transparent so a set that restates
+ * `border.subtle` draws no line on the plane. The hover is held by the pseudo-states parameter.
+ */
+export const RunningOnBoardHover: Story = {
+  args: { jobs: runningOnBoardJobs },
+  parameters: {
+    pseudo: {
+      rootSelector: "body",
+      hover: ['.ds-taskbar__row[data-state="running"] .ds-button'],
+    },
+  },
+  render: (args) => (
+    <Stateful initial={BOARD} height={560} label="กระดานแบรนด์ (ข้อมูลตัวอย่าง)" minimap={false}>
+      <TaskBar {...args} />
+    </Stateful>
+  ),
+  play: async ({ canvasElement }) => {
+    await boardFitted(canvasElement);
+    const row = rowOf(canvasElement, "job-running-on-board");
+    const jump = runningJump(canvasElement, /^ไปที่โหนดของ/);
+    // Resolved outside the wait: a probe added inside `waitFor` makes it run again.
+    const tone = parseCssColor(resolvedColor(row, "--cmp-row-action-tone-current"));
+    const share = numberToken(jump, "--cmp-row-action-hover-current-opacity");
+    await waitFor(() => {
+      const fill = parseCssColor(getComputedStyle(jump).backgroundColor);
+      expect([fill[0], fill[1], fill[2]].map(Math.round)).toEqual(
+        [tone[0], tone[1], tone[2]].map(Math.round),
+      );
+      expect(fill[3]).toBeCloseTo(share, 2);
+      expect(getComputedStyle(jump).borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    });
+    await expect(getComputedStyle(jump).color).toBe(resolvedColor(row, "--cmp-row-fg-current"));
   },
 };

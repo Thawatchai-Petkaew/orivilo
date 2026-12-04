@@ -506,24 +506,36 @@ async function checkViewer(
   await waitFor(() =>
     expect(within(dialog).getByRole("button", { name: words.next })).toHaveFocus(),
   );
-  // The panel is the window less one gutter (16) on each side, with no max width or height.
+  // The panel is the window less one gutter (16) on each side, with no max width or height; below a
+  // 480 window it fills the window (R3-F.3): no gutter, no radius, no shadow, a transparent border.
   const win = {
     width: document.documentElement.clientWidth,
     height: document.documentElement.clientHeight,
   };
+  const fills = win.width < 480;
+  const gutter = fills ? 0 : 16;
   if (size) await expect([win.width, win.height]).toEqual([size.width, size.height]);
   const panel = box(dialog);
   await expect(dialog).toHaveAttribute("data-size", "viewer");
   await expect(dialog.className).not.toMatch(/max-w-(sm|lg)/);
   await expect(getComputedStyle(dialog).maxWidth).toBe("none");
   await expect(getComputedStyle(dialog).maxHeight).toBe("none");
-  await expect(Math.abs(panel.left - 16)).toBeLessThanOrEqual(1);
-  await expect(Math.abs(panel.top - 16)).toBeLessThanOrEqual(1);
-  await expect(Math.abs(win.width - 16 - panel.right)).toBeLessThanOrEqual(1);
-  await expect(Math.abs(win.height - 16 - panel.bottom)).toBeLessThanOrEqual(1);
+  await expect(Math.abs(panel.left - gutter)).toBeLessThanOrEqual(1);
+  await expect(Math.abs(panel.top - gutter)).toBeLessThanOrEqual(1);
+  await expect(Math.abs(win.width - gutter - panel.right)).toBeLessThanOrEqual(1);
+  await expect(Math.abs(win.height - gutter - panel.bottom)).toBeLessThanOrEqual(1);
   if (size) {
-    await expect(Math.abs(panel.width - (size.width - 32))).toBeLessThanOrEqual(1);
-    await expect(Math.abs(panel.height - (size.height - 32))).toBeLessThanOrEqual(1);
+    await expect(Math.abs(panel.width - (size.width - 2 * gutter))).toBeLessThanOrEqual(1);
+    await expect(Math.abs(panel.height - (size.height - 2 * gutter))).toBeLessThanOrEqual(1);
+  }
+  if (fills) {
+    // The window's edge is the panel's edge: no radius, no shadow, and the 1 px border stays but
+    // transparent, so the border form of focus keeps its place.
+    await expect(px(dialog, "border-top-left-radius")).toBe(0);
+    await expect(px(dialog, "border-bottom-right-radius")).toBe(0);
+    await expect(getComputedStyle(dialog).boxShadow).toBe("none");
+    await expect(px(dialog, "border-left-width")).toBe(1);
+    await expect(getComputedStyle(dialog).borderLeftColor).toBe("rgba(0, 0, 0, 0)");
   }
   // No entry animation: the panel is where it ends from the first frame.
   await expect(getComputedStyle(dialog).animationName).toBe("none");
@@ -549,7 +561,15 @@ async function checkViewer(
   // corner runs parallel to the panel's: the panel's radius less that padding, never a fatter one.
   await expect(Math.abs(box(stage).left - (panel.left + 17))).toBeLessThanOrEqual(1);
   await expect(Math.abs(panel.right - 17 - box(stage).right)).toBeLessThanOrEqual(1);
-  const panelRadius = px(dialog, "border-top-left-radius");
+  // Under 480 the panel is square and the stage still reads the dialog radius token, so its corner
+  // is the token less the padding: the token's value is read from a probe that takes it.
+  const tokenRadius = document.createElement("div");
+  tokenRadius.style.borderTopLeftRadius = "var(--cmp-dialog-radius)";
+  dialog.append(tokenRadius);
+  const panelRadius = fills
+    ? px(tokenRadius, "border-top-left-radius")
+    : px(dialog, "border-top-left-radius");
+  tokenRadius.remove();
   await expect(panelRadius).toBeGreaterThan(16);
   for (const corner of ["top-left", "top-right", "bottom-left", "bottom-right"]) {
     await expect(
@@ -620,12 +640,25 @@ export const ViewerInEnglish: Story = {
     ),
 };
 
-/** The viewer at 360 by 760: 328 wide and 728 high, the pager still across the row. */
+/**
+ * The viewer at 360 by 760 fills the window (R3-F.3): 360 wide and 760 high at 0, 0, no radius, the
+ * pager still across the row.
+ */
 export const ViewerAt360: Story = {
   parameters: { layout: "fullscreen" },
   render: () => <ViewerDialog lang="th" />,
   play: async ({ canvasElement }) =>
     atWindow(360, 760, () =>
       checkViewer(canvasElement, "th", inVitest ? { width: 360, height: 760 } : undefined),
+    ),
+};
+
+/** The viewer at a 480 by 760 window keeps the 16 px gutter and the radius: the rule is below 480 only. */
+export const ViewerAt480: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => <ViewerDialog lang="th" />,
+  play: async ({ canvasElement }) =>
+    atWindow(480, 760, () =>
+      checkViewer(canvasElement, "th", inVitest ? { width: 480, height: 760 } : undefined),
     ),
 };

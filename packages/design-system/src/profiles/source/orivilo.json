@@ -56,6 +56,18 @@
           "light": "{color.gray.200}",
           "dark": "{color.gray.700}"
         }
+      },
+      "panel-tile": {
+        "$value": {
+          "light": "{color.gray.150}",
+          "dark": "{color.gray.750}"
+        }
+      },
+      "panel-tile-fill": {
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.gray.800}"
+        }
       }
     },
     "text": {
@@ -151,6 +163,16 @@
         "$value": {
           "light": "{color.gray.300}",
           "dark": "{color.gray.600}"
+        }
+      }
+    },
+    "elevation": {
+      "glass": {
+        "panel-opacity": {
+          "$value": {
+            "light": "{opacity.100}",
+            "dark": "{opacity.100}"
+          }
         }
       }
     }

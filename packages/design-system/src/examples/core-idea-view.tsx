@@ -9,11 +9,11 @@ import {
   type FoundationNode,
 } from "@orivilo/intent-engine";
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, Textarea } from "../components/index";
+import { Button, Card, Field, Panel, Textarea } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
-import { AnswerField, FailureRegion, NO_PROJECT } from "./foundation-parts";
+import { AnswerField, FailureRegion, FIELD_GRID, FIELD_WIDE, NO_PROJECT } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -210,7 +210,7 @@ export function CoreIdeaView({
 
   return (
     <>
-      <div className="flex flex-col gap-6" data-fields>
+      <div className={FIELD_GRID} data-fields>
         <AnswerField
           field="remember"
           title={m.business.field.remember}
@@ -218,21 +218,24 @@ export function CoreIdeaView({
           fallback={fallback}
           m={m}
         />
-        <div className="flex min-w-0 flex-col gap-1" data-field="coreIdea">
-          <h3 ref={heading} tabIndex={-1} className="self-start text-label-md">
-            {m.business.field.coreIdea}
-          </h3>
-          {node.statement === null ? (
+        {node.statement === null ? (
+          <Panel className={FIELD_WIDE} data-field="coreIdea">
+            <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
+              {m.business.field.coreIdea}
+            </h3>
             <p className={FIELD_NOTE}>{fallback}</p>
-          ) : (
-            <>
-              <p className="whitespace-pre-wrap">
-                <bdi>{node.statement.text}</bdi>
-              </p>
-              <p className={FIELD_NOTE}>{m.business.positioning.by.own}</p>
-            </>
-          )}
-        </div>
+          </Panel>
+        ) : (
+          <Card variant="emphasis" className={FIELD_WIDE} data-field="coreIdea">
+            <h3 ref={heading} tabIndex={-1} className="text-label-md">
+              {m.business.field.coreIdea}
+            </h3>
+            <p className="whitespace-pre-wrap text-heading-md">
+              <bdi>{node.statement.text}</bdi>
+            </p>
+            <p className="text-body-sm">{m.business.positioning.by.own}</p>
+          </Card>
+        )}
       </div>
       {controls === undefined || node.controls.length === 0 ? null : (
         <div className="flex min-w-0 flex-col">

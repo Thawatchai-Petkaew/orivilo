@@ -56,3 +56,15 @@ describe.each([
     expect(at(m.studio)).toBeLessThan(at(m.account));
   });
 });
+
+// ORV-325 R3-I.3: the page shell is marked `data-page`, so a Backdrop it holds reaches the window's
+// foot (the recipe lays a `[data-page]` out as a column when a Backdrop is its direct child).
+describe("the page shell", () => {
+  it("carries data-page on the div that holds the header and the page", async () => {
+    state.locale = "en";
+    const html = renderToStaticMarkup(await RootLayout({ children: <main /> }));
+    const shell = /<div[^>]*data-page=""[^>]*>(.*)<\/div>/s.exec(html)?.[1] ?? "";
+    expect(shell).toContain("<header");
+    expect(shell).toContain("<main");
+  });
+});

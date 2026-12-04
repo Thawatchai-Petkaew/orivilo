@@ -853,6 +853,11 @@
       "$value": 0.22,
       "$description": "Shares of white, ink or a glow, read by the rim and the backdrop (ORV-322 round 2)"
     },
+    "24": {
+      "$type": "number",
+      "$value": 0.24,
+      "$description": "Shares of white, ink or a glow, read by the rim and the backdrop (ORV-322 round 2)"
+    },
     "26": {
       "$type": "number",
       "$value": 0.26,
@@ -926,8 +931,8 @@
     },
     "glass-panel": {
       "$type": "number",
-      "$value": 0.64,
-      "$description": "The Card top panel's share in light (ORV-322 round 2)"
+      "$value": 0.6,
+      "$description": "The Card top panel's share in light (ORV-322 rounds 2 and 3)"
     }
   },
   "duration": {

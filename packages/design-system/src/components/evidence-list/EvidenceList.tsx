@@ -49,7 +49,7 @@ export function EvidenceList({
       <CollapsibleContent>
         <ul className="ds-evidence-list__items">
           {quoted.map(({ item, quote }) => (
-            <li key={item.id}>
+            <li key={item.id} className="ds-evidence-list__item">
               <EvidenceQuote quote={quote} fromModel={item.fromModel} />
             </li>
           ))}

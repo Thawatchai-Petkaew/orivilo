@@ -4,11 +4,15 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { collatorFor } from "../../i18n/format";
 import { useLocale, useMessages } from "../../i18n/LocaleProvider";
 import { fill } from "../../i18n/messages/index";
+import { useInBackdrop } from "../backdrop/BackdropContext";
 import { Checkbox, type CheckedState } from "../checkbox/Checkbox";
 import { cx } from "../cx";
 import { ChevronDownIcon, SpinnerIcon } from "../icons";
+import { LadderProvider } from "../panel/PanelLadder";
 
 export type TableDensity = "comfortable" | "compact";
+/** `panel` is a page's own table on the `Backdrop`: a top panel of glass with white row tiles. */
+export type TableSurface = "card" | "panel";
 export type SortDirection = "ascending" | "descending";
 
 export interface TableSort {
@@ -58,6 +62,11 @@ export interface TableProps<Row> {
   rowKey: (row: Row) => string;
   /** The profile decides density (DESIGN.md §3.3); a page passes it through. */
   density?: TableDensity | undefined;
+  /**
+   * `card` (default) is a card-ground table, also inside a Card on the backdrop; `panel` is the
+   * top panel's glass and rim and must sit on a `Backdrop`.
+   */
+  surface?: TableSurface | undefined;
   /** Controlled sort; leave undefined for the table's own. */
   sort?: TableSort | null | undefined;
   defaultSort?: TableSort | null | undefined;
@@ -120,7 +129,8 @@ function nextSort(current: TableSort | null, key: string): TableSort {
 
 /**
  * Rows of the same shape that are scanned or compared (DESIGN.md §6). The frame is a card on the
- * canvas and the header a well; numeric columns sit end-aligned in mono; a missing cell says so
+ * canvas, its rows are tiles with a gap and no divider and the header names sit on the card
+ * (`uil-row-1`); numeric columns sit end-aligned in mono; a missing cell says so
  * instead of staying blank; under 480 px the recipe turns each row into a block that prints the
  * column name before every value, so nothing scrolls sideways. Loading, empty and error are rows
  * inside the table, so the surface never disappears under the user.
@@ -132,6 +142,7 @@ export function Table<Row>({
   rows,
   rowKey,
   density = "comfortable",
+  surface = "card",
   sort: sortProp,
   defaultSort = null,
   onSortChange,
@@ -148,6 +159,10 @@ export function Table<Row>({
   className,
 }: TableProps<Row>) {
   const m = useMessages();
+  const inBackdrop = useInBackdrop();
+  if (surface === "panel" && !inBackdrop) {
+    throw new Error("Table: a panel table sits on the Backdrop (uil-glass-1)");
+  }
   const collator = collatorFor(useLocale());
   const [ownSort, setOwnSort] = useState<TableSort | null>(defaultSort);
   const sort = sortProp === undefined ? ownSort : sortProp;
@@ -182,8 +197,15 @@ export function Table<Row>({
   const span = columns.length + (selectable ? 1 : 0);
   const showEmpty = !loading && !error && rows.length === 0;
 
-  return (
-    <div className={cx("ds-table__frame", className)} data-density={density}>
+  const frame = (node: ReactNode) =>
+    surface === "panel" ? <LadderProvider value="top-panel">{node}</LadderProvider> : node;
+
+  return frame(
+    <div
+      className={cx("ds-table__frame", className)}
+      data-density={density}
+      data-surface={surface === "panel" ? "panel" : undefined}
+    >
       <table
         className="ds-table"
         role="table"
@@ -342,6 +364,6 @@ export function Table<Row>({
       <span role="status" className="sr-only">
         {announcement}
       </span>
-    </div>
+    </div>,
   );
 }

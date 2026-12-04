@@ -9,7 +9,7 @@ useWhen:
 avoidWhen:
   - Fewer than three rows or mixed shapes (a list or cards)
 contract: TableProps
-variants: [default, compact]
+variants: [default, compact, panel]
 sizes: [md]
 states: [default, loading, empty, error, row-selected, sorted]
 recipes: [neutral, professional, friendly]

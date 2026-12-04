@@ -8,8 +8,9 @@ import {
   expectGlassRendered,
   expectRimAtRest,
   glassShare,
+  lengthToken,
 } from "../../testing/visual-asserts";
-import { withMedia } from "../../testing/window";
+import { atWindow, withMedia } from "../../testing/window";
 import { Matrix } from "../matrix";
 
 const selectedFirst = {
@@ -64,6 +65,49 @@ export const Visible: Story = {
     await waitFor(() => expect(nodeEls(region)).toHaveLength(BOARD_NODES.length + 1));
     await expect(within(region).getByRole("status")).toHaveTextContent("ทำซ้ำ 1 node แล้ว");
   },
+};
+
+/**
+ * G3: at 360 px the toolbar keeps 8 px inside the board's start and end edges, so no button is
+ * cut: every button's box lies inside the board's box less `space.inline.md` on each side.
+ */
+async function expectToolbarInside(canvasElement: HTMLElement, title: string) {
+  await atWindow(360, 640, async () => {
+    const region = within(canvasElement).getByRole("region");
+    await waitFor(() => expect(nodeEls(region)).toHaveLength(BOARD_NODES.length));
+    const toolbar = await waitFor(() => toolbarOf(canvasElement, title));
+    const board = canvasElement.querySelector(".ds-board") as HTMLElement;
+    const inset = lengthToken(board, "--ds-space-inline-md");
+    const buttons = within(toolbar).getAllByRole("button");
+    await expect(buttons).toHaveLength(5);
+    await waitFor(() => {
+      const area = board.getBoundingClientRect();
+      for (const button of buttons) {
+        const box = button.getBoundingClientRect();
+        expect(box.left, "a button starts inside the board").toBeGreaterThanOrEqual(
+          area.left + inset - 0.5,
+        );
+        expect(box.right, "a button ends inside the board").toBeLessThanOrEqual(
+          area.right - inset + 0.5,
+        );
+      }
+    });
+  });
+}
+
+export const VisibleAt360: Story = {
+  play: ({ canvasElement }) => expectToolbarInside(canvasElement, "บรีฟ"),
+};
+
+/** The selected node lies past the board's end edge at 360: the toolbar is pulled back inside it. */
+export const VisibleAtTheEdgeAt360: Story = {
+  args: {
+    initial: {
+      ...BOARD,
+      nodes: BOARD.nodes.map((n) => (n.id === "logo" ? { ...n, selected: true } : n)),
+    },
+  },
+  play: ({ canvasElement }) => expectToolbarInside(canvasElement, "โลโก้"),
 };
 
 /** Several nodes selected: no toolbar; the actions live in the context menu (catalog rule). */

@@ -43,6 +43,7 @@
   --_focus-shadow-fill: inset 0 0 0 1px currentColor, 0 0 0 3px var(--_focus-halo);
   --_focus-shadow-none: none;
   --_focus-shadow-inset: inset 0 0 0 4px var(--_focus-halo);
+  --_focus-shadow-inset-border: inset 0 0 0 3px var(--_focus-halo);
 }
 
 /* Every boundary, portals included, starts from the body type (ORV-192 row 18). */

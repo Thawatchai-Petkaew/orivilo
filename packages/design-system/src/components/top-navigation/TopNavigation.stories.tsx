@@ -10,10 +10,12 @@ import {
   expectLabelInkWhole,
   expectLinesClear,
   expectSameHeight,
+  expectGlass,
   inVitest,
   measureInkCentre,
   resolvedColor,
 } from "../../testing/visual-asserts";
+import { Backdrop } from "../backdrop/Backdrop";
 import { Button } from "../button/Button";
 import { fixtures, navFixtures } from "../fixtures";
 import { ArtifactIcon, DirectionIcon, PersonIcon } from "../icons";
@@ -185,7 +187,13 @@ async function expectOneRow(canvasElement: HTMLElement, { copy, open }: Setup) {
 
 export const Default: Story = {
   render: () => wide(<Nav setup={TH} />),
-  play: ({ canvasElement }) => expectOneRow(canvasElement, TH),
+  play: async ({ canvasElement }) => {
+    await expectOneRow(canvasElement, TH);
+    // On the plain page it keeps no ground (design R3-D.3): the glass is the backdrop's alone.
+    await expect(
+      getComputedStyle(canvasElement.querySelector(".ds-top-nav") as Element).backgroundImage,
+    ).toBe("none");
+  },
 };
 
 export const DefaultEn: Story = {
@@ -847,6 +855,45 @@ function Cell() {
     </div>
   );
 }
+
+/** Design R3-D.3: on the backdrop the navigation is a floating top panel, 8 px inside the page. */
+async function expectOnBackdrop(canvasElement: HTMLElement, setup: Setup) {
+  const nav = canvasElement.querySelector<HTMLElement>(".ds-top-nav") as HTMLElement;
+  expectGlass(nav, "--cmp-top-nav-panel", "--cmp-top-nav-panel-bg");
+  const backdrop = canvasElement.querySelector(".ds-backdrop") as HTMLElement;
+  near(
+    rect(nav).left - rect(backdrop).left,
+    tokenPx(nav, "--cmp-top-nav-panel-inset"),
+    "the panel's start edge against the backdrop's",
+  );
+  near(rect(nav).left - rect(backdrop).left, 8, "the inset is 8 px");
+  await expect(
+    within(canvasElement).getByRole("navigation", { name: setup.copy.name }),
+  ).toBeVisible();
+  const links = within(nav).getAllByRole("link");
+  await expect(links.map((link) => link.textContent)).toEqual(setup.copy.items.map((i) => i.label));
+}
+
+export const OnBackdrop: Story = {
+  render: () =>
+    wide(
+      <Backdrop>
+        <Nav setup={TH} />
+      </Backdrop>,
+    ),
+  play: ({ canvasElement }) => expectOnBackdrop(canvasElement, TH),
+};
+
+export const OnBackdropInEnglish: Story = {
+  decorators: inEnglish,
+  render: () =>
+    wide(
+      <Backdrop>
+        <Nav setup={EN} />
+      </Backdrop>,
+    ),
+  play: ({ canvasElement }) => expectOnBackdrop(canvasElement, EN),
+};
 
 /** Row 40: in all six boundaries the current link keeps a fill and a bead that hold 3:1 on it. */
 export const RecipesAndModes: Story = {
