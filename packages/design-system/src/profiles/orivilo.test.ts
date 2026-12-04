@@ -47,6 +47,34 @@ const IDENTITY_TOKENS = [
 /** `orv52-tokens-1` as ORV-322 round 1 extends it (ADR 0025 decision 4): the violet action trio. */
 const ACTION_TOKENS = ["action.primary", "action.primary-hover", "action.primary-press"] as const;
 
+/**
+ * What ORV-322 round 3 adds to `orv52-tokens-1` (tech notes section 47, the main session's decision on
+ * ORV-325 comment 10981): a Card top panel is opaque inside every profile boundary, so the panel tile
+ * and the fill of a control on it take their own steps. None of the three is in brand spec v1.1.
+ */
+const PANEL_TOKENS = [
+  "elevation.glass.panel-opacity",
+  "surface.panel-tile",
+  "surface.panel-tile-fill",
+] as const;
+
+/**
+ * `book-paper-1` (ORV-323; ORV-52 `orv52-tokens-1`): the eight tokens whose light value the profile
+ * restates with the warm grey step each read before ORV-322, so the brand's paper is #F4F4F0 while
+ * the Studio's own set (`neutral`) stays hue-free. A closed list, in the rule's table order; the dark
+ * value of each is the base set's own reference.
+ */
+const SURFACE_TOKENS = [
+  ["surface.raised", "gray.25", "#FCFCFA", "gray.800"],
+  ["surface.canvas", "gray.50", "#F4F4F0", "gray.900"],
+  ["surface.board", "gray.100", "#F2F1EC", "gray.950"],
+  ["surface.sunken", "gray.150", "#EBEAE4", "gray.750"],
+  ["surface.hover", "gray.200", "#E3E2DC", "gray.700"],
+  ["surface.disabled", "gray.200", "#E3E2DC", "gray.700"],
+  ["border.control-hover", "gray.300", "#C6C5CC", "gray.600"],
+  ["action.primary-disabled", "gray.300", "#C6C5CC", "gray.700"],
+] as const;
+
 function need<T>(value: T | undefined): T {
   if (value === undefined) throw new Error("expected a value");
   return value;
@@ -126,10 +154,68 @@ describe("row 1: orivilo.json is valid (orv52-tokens-1, orv52-decisions-1)", () 
     }
   });
 
-  it("overrides exactly the ten identity tokens and the three action tokens, and adds no primitive", () => {
-    expect([...orivilo.overrides].sort()).toEqual([...IDENTITY_TOKENS, ...ACTION_TOKENS].sort());
-    expect(orivilo.overrides).toHaveLength(13);
+  it("overrides exactly the ten identity tokens, the three action tokens, the three panel tokens and the eight light surface tokens, and adds no primitive", () => {
+    expect([...orivilo.overrides].sort()).toEqual(
+      [
+        ...IDENTITY_TOKENS,
+        ...ACTION_TOKENS,
+        ...PANEL_TOKENS,
+        ...SURFACE_TOKENS.map(([path]) => path),
+      ].sort(),
+    );
+    // 21 on develop after ORV-323 PR 268 plus the three panel tokens of round 3 (tech notes section 47).
+    expect(orivilo.overrides).toHaveLength(24);
     expect(orivilo.ownPrimitives).toEqual([]);
+  });
+
+  it("restates the three panel tokens of tech notes section 47, and no emphasis token", () => {
+    const raw = (path: string) => need(orivilo.tokens.get("semantic", path)).raw;
+    expect(raw("elevation.glass.panel-opacity")).toEqual({
+      light: "{opacity.100}",
+      dark: "{opacity.100}",
+    });
+    expect(raw("surface.panel-tile")).toEqual({
+      light: "{color.gray.150}",
+      dark: "{color.gray.750}",
+    });
+    expect(raw("surface.panel-tile-fill")).toEqual({
+      light: "{color.white}",
+      dark: "{color.gray.800}",
+    });
+    expect(
+      orivilo.overrides.filter((path) => /^surface\.emphasis-|^text\.on-emphasis$/.test(path)),
+    ).toEqual([]);
+  });
+
+  it("reads the light panel tile from the same primitive as its sunken step (the tile of a card)", () => {
+    const light = (path: string) =>
+      need(orivilo.tokens.get("semantic", path)).raw as { light: string };
+    expect(light("surface.panel-tile").light).toBe(light("surface.sunken").light);
+  });
+
+  it("adds none of the three panel tokens to brand spec v1.1's mapped values", () => {
+    for (const path of PANEL_TOKENS) expect(SPEC_VALUES.map((v) => v.token)).not.toContain(path);
+  });
+
+  it("restates the light value of the eight tokens of book-paper-1 with their warm grey steps, and their dark value as the base set's own", () => {
+    expect(SURFACE_TOKENS).toHaveLength(8);
+    for (const [path, light, hex, dark] of SURFACE_TOKENS) {
+      expect(need(orivilo.tokens.get("semantic", path)).raw, path).toEqual({
+        light: `{color.${light}}`,
+        dark: `{color.${dark}}`,
+      });
+      expect(valueOf(orivilo.tokens, path, "light").toUpperCase(), `${path} light`).toBe(hex);
+      expect(valueOf(orivilo.tokens, path, "dark"), `${path} dark`).toBe(
+        valueOf(tokens, path, "dark"),
+      );
+      // The neutral set keeps the Studio's grey: the eight differ from the brand's in light only.
+      expect(valueOf(tokens, path, "light").toUpperCase(), `${path} neutral light`).not.toBe(hex);
+    }
+  });
+
+  it("makes the brand's paper #F4F4F0 and the neutral set's #F4F4F4 (book-paper-1, ORV-323 row 40)", () => {
+    expect(valueOf(orivilo.tokens, "surface.canvas", "light").toUpperCase()).toBe("#F4F4F0");
+    expect(valueOf(tokens, "surface.canvas", "light").toUpperCase()).toBe("#F4F4F4");
   });
 
   it("restates the violet action of the brand spec, where the Studio's action is ink (ADR 0025 decision 4)", () => {
@@ -180,7 +266,7 @@ describe("row 2: every contrast pair meets its floor under orivilo", () => {
   }
 });
 
-describe("row 3: orivilo renders the base look on its ten tokens", () => {
+describe("row 3: orivilo renders the base look on its ten identity tokens", () => {
   for (const mode of MODES) {
     for (const path of IDENTITY_TOKENS) {
       it(`${path}, ${mode}`, () => {
@@ -281,7 +367,6 @@ const COLOUR_DIFFS: Readonly<Record<string, string>> = {
   "action.intent/dark": "d-4",
   "border.control/light": "d-11",
   "border.subtle/light": "d-12",
-  "surface.canvas/light": "d-13",
 };
 
 /** The hex a set renders for a spec value, as the token source writes it; null for no such token. */
@@ -301,7 +386,7 @@ describe("row 7: where orivilo departs from brand spec v1.1 (orv52-match-1)", ()
     expect(SPEC_VALUES.filter((v) => v.mode === "dark")).toHaveLength(7);
   });
 
-  it("does not match exactly the colour rows of the diff table, d-1 to d-4 and d-11 to d-13", () => {
+  it("does not match exactly the colour rows of the diff table, d-1 to d-4, d-11 and d-12 (d-13 is withdrawn, book-paper-1)", () => {
     const mismatched = SPEC_VALUES.filter((v) => !sameHex(renders(orivilo.tokens, v), v.hex)).map(
       (v) => `${v.token}/${v.mode}`,
     );
@@ -310,7 +395,6 @@ describe("row 7: where orivilo departs from brand spec v1.1 (orv52-match-1)", ()
       "d-1",
       "d-11",
       "d-12",
-      "d-13",
       "d-2",
       "d-3",
       "d-4",

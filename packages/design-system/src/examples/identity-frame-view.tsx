@@ -13,11 +13,26 @@ import {
   type PersonalityAxis,
 } from "@orivilo/intent-engine";
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, RadioGroup, RadioGroupItem, Textarea } from "../components/index";
+import {
+  Button,
+  Field,
+  Panel,
+  RadioGroup,
+  RadioGroupItem,
+  StatTile,
+  Textarea,
+} from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
-import { AnswerField, FailureRegion, NO_PROJECT } from "./foundation-parts";
+import {
+  AnswerField,
+  FailureRegion,
+  FIELD_GRID,
+  FIELD_WIDE,
+  NO_PROJECT,
+  PAIR_GRID,
+} from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -53,6 +68,31 @@ const legendOf = (m: Messages, axis: PersonalityAxis) =>
     low: m.business.axis[axis].low,
     high: m.business.axis[axis].high,
   });
+
+/**
+ * The legend as its two phrases (design R3-I.4, the owner's Thai line rule): "From {low}" and
+ * "to {high}", cut from the catalog template at the last space before the word that leads `{high}`.
+ * A phrase never wraps inside itself, so a label breaks only between them. Joined by one space, the
+ * label's text is the string `legendOf` gives. `data-phrases` marks the element for the words
+ * reader of `node-views.test.ts`; it is no class, style or ARIA.
+ */
+function legendPhrasesOf(m: Messages, axis: PersonalityAxis) {
+  const template = m.business.identity.axisLegend;
+  const lead = template.slice(0, template.indexOf("{high}")).trimEnd();
+  const cut = lead.lastIndexOf(" ");
+  const params = { low: m.business.axis[axis].low, high: m.business.axis[axis].high };
+  return [fill(template.slice(0, cut), params), fill(template.slice(cut + 1), params)] as const;
+}
+
+function LegendPhrases({ m, axis }: { m: Messages; axis: PersonalityAxis }) {
+  const [from, to] = legendPhrasesOf(m, axis);
+  return (
+    <span data-phrases>
+      <span className="inline-block max-w-full">{from}</span>{" "}
+      <span className="inline-block max-w-full">{to}</span>
+    </span>
+  );
+}
 
 export function IdentityFrameView({
   node,
@@ -273,7 +313,7 @@ export function IdentityFrameView({
 
   return (
     <>
-      <div className="flex flex-col gap-6" data-fields>
+      <div className={FIELD_GRID} data-fields>
         <AnswerField
           field="person"
           title={m.business.field.person}
@@ -288,8 +328,8 @@ export function IdentityFrameView({
           fallback={fallback}
           m={m}
         />
-        <div className="flex min-w-0 flex-col gap-1" data-field="personality">
-          <h3 ref={heading} tabIndex={-1} className="self-start text-label-md">
+        <Panel className={FIELD_WIDE} data-field="personality">
+          <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
             {m.business.field.personality}
           </h3>
           {node.axes === null ? (
@@ -299,17 +339,21 @@ export function IdentityFrameView({
               <p className={FIELD_NOTE} data-hypothesis>
                 {m.business.identity.hypothesis}
               </p>
-              <dl className="mt-2 flex flex-col gap-3">
+              <dl className={PAIR_GRID}>
                 {node.axes.map(({ axis, point }) => (
-                  <div key={axis} className="flex min-w-0 flex-col gap-0.5">
-                    <dt className={FIELD_NOTE}>{legendOf(m, axis)}</dt>
-                    <dd>{fill(m.business.identity.point, { n: point })}</dd>
-                  </div>
+                  <StatTile
+                    key={axis}
+                    as="dl-group"
+                    label={<LegendPhrases m={m} axis={axis} />}
+                    value={point}
+                    numeralDecorative
+                    unit={fill(m.business.identity.point, { n: point })}
+                  />
                 ))}
               </dl>
             </>
           )}
-        </div>
+        </Panel>
       </div>
       {controls === undefined || node.controls.length === 0 ? null : (
         <div className="flex min-w-0 flex-col">

@@ -26,6 +26,7 @@ rules:
   - "Description is one line of text.secondary at body.md, at most 65ch. Meta is a wrapping row of labels at body.sm, 8 px apart"
   - "The root is a size container named ds-page-header. At 479 px and below the actions stack under the title on the same start edge; wider they share the row at its end edge while the title block keeps nine title sizes, and move under it on the same start edge when it would not. Neither scrolls sideways (header-stack-1)"
   - "No breadcrumb, back link, avatar or banner slot yet"
+  - "A title may carry a quieter second part, `titleRest`, from its own message key; the component never splits a string. It is one size and one weight, only its ink changes (uil-numeral-1)"
 a11y:
   - "The title is a real heading; the page's one h1 is the page header at level 1"
   - "The part adds no landmark and no role"

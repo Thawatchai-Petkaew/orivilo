@@ -1542,6 +1542,49 @@
   gap: var(--ds-space-stack-sm);
   animation: none;
 }
+/* The viewer shows its scroll region's focus on its own edge (design R3-I.5): the border in the
+ * ring colour with the halo inside it, so no Panel or card on the region's edge covers the mark.
+ * The region draws only a transparent line, which forced colours turn visible. Only the viewer's
+ * own region does this: a ScrollArea inside the stage (a live landing or guidebook page) keeps its
+ * own inset mark, so none of the three selectors matches a viewport inside [data-stage]. */
+.ds-dialog[data-size="viewer"] .ds-scroll__viewport:not([data-stage] *):focus-visible {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  box-shadow: var(--_focus-shadow-none);
+}
+.ds-dialog[data-size="viewer"]:focus-visible,
+.ds-dialog[data-size="viewer"]:has(.ds-scroll__viewport:not([data-stage] *):focus-visible) {
+  border-color: var(--ds-focus-ring);
+  box-shadow: var(--cmp-dialog-shadow), var(--_focus-shadow-inset-border);
+}
+/* Below a 480 window the viewer fills the window (ORV-325 R3-F.3): the window's edge is its edge, so
+ * no gutter, no radius, no rim and no shadow. Its 1 px border stays, transparent, so the border
+ * form of focus keeps its place; the padding, the gap and the stage's radius do not change. 480 is
+ * where the footer already switches. A media query: the window sizes the viewer. */
+@media (max-width: 479.98px) {
+  .ds-dialog[data-size="viewer"] {
+    inline-size: 100%;
+    block-size: 100%;
+    /* The four corners one by one: the raw value test reads a zero radius on the shorthand as a
+     * literal, and no radius token is zero. */
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    --_rim-start-opacity: 0;
+    --_rim-end-opacity: 0;
+  }
+  .ds-dialog[data-size="viewer"]:not(:focus-visible) {
+    border-color: transparent;
+    box-shadow: var(--ds-elevation-shell);
+  }
+  /* Focused, the border is the ring and the halo lies inside it, with no elevation under it
+   * (R3-I.5, after the focus rules above, so these win by order). */
+  .ds-dialog[data-size="viewer"]:focus-visible,
+  .ds-dialog[data-size="viewer"]:has(.ds-scroll__viewport:not([data-stage] *):focus-visible) {
+    box-shadow: var(--_focus-shadow-inset-border);
+  }
+}
 .ds-dialog[data-size="viewer"] .ds-dialog__body {
   display: flex;
   flex-direction: column;
@@ -1742,9 +1785,92 @@
   gap: var(--ds-space-inline-md);
   margin-top: auto;
 }
+/* The emphasis plane (uil-emphasis-1, design R3-A.4): the view's one decided statement, name or
+ * number on one plane. No rim (a plane has no lit edge), no control, not interactive. */
+.ds-card[data-variant="emphasis"] {
+  --_plane: radial-gradient(
+    120% 140% at 0% 0%,
+    var(--cmp-card-emphasis-start),
+    var(--cmp-card-emphasis-end)
+  );
+  --cmp-card-value-fg: var(--cmp-card-fg-emphasis);
+  border-color: transparent;
+  background: var(--_plane);
+  color: var(--cmp-card-fg-emphasis);
+  gap: var(--cmp-card-plane-gap);
+}
+.ds-card[data-variant="emphasis"] :focus-visible {
+  outline-color: var(--cmp-card-fg-emphasis);
+}
+/* The inverse card (design R3-A.5): one message on the inverse ground; at most one action, which
+ * takes the toast's fill of its own ink. */
+.ds-card[data-variant="inverse"] {
+  --_g: var(--cmp-card-bg-inverse);
+  --cmp-card-value-fg: var(--cmp-card-fg-inverse);
+  --cmp-button-secondary-bg: color-mix(
+    in srgb,
+    var(--cmp-card-fg-inverse) calc(var(--cmp-card-inverse-fill-opacity) * 100%),
+    transparent
+  );
+  --cmp-button-secondary-bg-hover: color-mix(
+    in srgb,
+    var(--cmp-card-fg-inverse) calc(var(--cmp-card-inverse-fill-opacity-hover) * 100%),
+    transparent
+  );
+  --cmp-button-secondary-bg-press: var(--cmp-button-secondary-bg-hover);
+  --cmp-button-secondary-fg: var(--cmp-card-fg-inverse);
+  --_inverse-halo: 0 0 0 3px
+    color-mix(
+      in srgb,
+      var(--cmp-card-fg-inverse) calc(var(--ds-focus-halo-opacity) * 100%),
+      transparent
+    );
+  border-color: transparent;
+  background: var(--_g);
+  color: var(--cmp-card-fg-inverse);
+  gap: var(--cmp-card-plane-gap);
+}
+.ds-card[data-variant="inverse"] .ds-button:focus-visible {
+  border-color: var(--cmp-card-fg-inverse);
+  box-shadow: var(--_inverse-halo);
+}
+/* The inverse card's secondary sentence takes the secondary inverse ink. */
+.ds-card[data-variant="inverse"] .ds-card__secondary {
+  color: var(--cmp-card-fg-inverse-secondary);
+}
+/* The top panel (uil-glass-1, design R3-D.1): the card at the panel share over the backdrop, with
+ * the panel rim on the border area. Selected is opaque in both modes. */
+.ds-card[data-variant="panel"] {
+  --_glass: color-mix(
+    in srgb,
+    var(--cmp-card-panel-bg) calc(var(--cmp-card-panel-opacity) * 100%),
+    transparent
+  );
+  --_g: var(--_glass);
+  --_rim-start: var(--cmp-card-panel-rim-start);
+  --_rim-start-opacity: var(--cmp-card-panel-rim-start-opacity);
+  --_rim-end: var(--cmp-card-panel-rim-end);
+  --_rim-end-opacity: var(--cmp-card-panel-rim-end-opacity);
+  backdrop-filter: blur(var(--cmp-card-panel-blur)) saturate(var(--cmp-card-panel-saturate));
+}
+.ds-card[data-variant="panel"][data-selected] {
+  --_g: var(--cmp-card-bg-selected);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds-card[data-variant="panel"] {
+    --_glass: var(--cmp-card-panel-bg);
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
+  .ds-card[data-variant="panel"] {
+    --_glass: var(--cmp-card-panel-bg);
+  }
+}
 
 /* Table: rows of the same shape, scanned or compared (DESIGN.md §6). The frame is a card on the
- * canvas; the header row is a well; numbers sit end-aligned in mono. The frame is a size container:
+ * canvas; the header names sit on the card and each body row is a tile (uil-row-1); numbers sit
+ * end-aligned in mono. The frame is a size container:
  * under 480 px the rows become blocks and each cell prints its column name first, so nothing
  * scrolls sideways (catalog rule). ----------------------------------------------------------- */
 
@@ -1758,15 +1884,43 @@
   --_rim-start-opacity: var(--cmp-table-rim-start-opacity);
   --_rim-end: var(--cmp-table-rim-end);
   --_rim-end-opacity: var(--cmp-table-rim-end-opacity);
+  padding: 0 var(--cmp-table-frame-inset) var(--cmp-table-frame-inset);
   color: var(--cmp-table-fg);
   overflow: hidden;
 }
 .ds-table__frame[data-density="compact"] {
   --cmp-table-row-block: var(--cmp-table-row-block-compact);
 }
+/* A page's own Table on the backdrop is a top panel: the glass shape of the Card's, with the
+ * table panel tokens (uil-glass-1, design R3-D.1). */
+.ds-table__frame[data-surface="panel"] {
+  --_glass: color-mix(
+    in srgb,
+    var(--cmp-table-panel-bg) calc(var(--cmp-table-panel-opacity) * 100%),
+    transparent
+  );
+  --_g: var(--_glass);
+  --_rim-start: var(--cmp-table-panel-rim-start);
+  --_rim-start-opacity: var(--cmp-table-panel-rim-start-opacity);
+  --_rim-end: var(--cmp-table-panel-rim-end);
+  --_rim-end-opacity: var(--cmp-table-panel-rim-end-opacity);
+  backdrop-filter: blur(var(--cmp-table-panel-blur)) saturate(var(--cmp-table-panel-saturate));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds-table__frame[data-surface="panel"] {
+    --_glass: var(--cmp-table-panel-bg);
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
+  .ds-table__frame[data-surface="panel"] {
+    --_glass: var(--cmp-table-panel-bg);
+  }
+}
 .ds-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0 var(--cmp-table-row-gap);
   font-family: var(--cmp-table-body-type-font-family);
   font-size: var(--cmp-table-body-type-font-size);
   line-height: var(--cmp-table-body-type-line-height);
@@ -1776,12 +1930,14 @@
 .ds-table__caption {
   caption-side: top;
   padding: var(--cmp-table-row-block) var(--cmp-table-cell-padding-x);
+  padding-inline: calc(var(--cmp-table-cell-padding-x) - var(--cmp-table-frame-inset));
   color: var(--cmp-table-fg-secondary);
   text-align: start;
 }
 .ds-table__th {
   padding: var(--cmp-table-row-block) var(--cmp-table-cell-padding-x);
-  background: var(--cmp-table-header-bg);
+  /* The names sit on the card, 8 px over the first tile (4 of padding, 4 of border spacing). */
+  padding-block: var(--ds-space-inline-md) var(--ds-space-inline-sm);
   color: var(--cmp-table-header-fg);
   font-family: var(--cmp-table-header-type-font-family);
   font-size: var(--cmp-table-header-type-font-size);
@@ -1792,6 +1948,10 @@
   vertical-align: bottom;
   /* A column name never breaks mid-word; the column grows instead. */
   white-space: nowrap;
+}
+/* The names start on the cells' text edge: the first cell's 1 px border is added here. */
+.ds-table__th:first-child {
+  padding-inline-start: calc(var(--cmp-table-cell-padding-x) + 1px);
 }
 /* A sortable header is a real button: it has a name and takes the focus ring. */
 .ds-table__sort {
@@ -1820,7 +1980,6 @@
 }
 .ds-table__td {
   padding: var(--cmp-table-row-block) var(--cmp-table-cell-padding-x);
-  border-top: 1px solid var(--cmp-table-row-border);
   vertical-align: top;
 }
 .ds-table__cell {
@@ -1858,24 +2017,31 @@
   width: var(--cmp-checkbox-size-sm);
   padding-inline-end: 0;
 }
-/* Hover marks a row only where a row can be acted on (DESIGN.md §7). */
-.ds-table[data-selectable] .ds-table__row:hover {
-  background: var(--cmp-table-row-hover);
+/* A body row is a tile (uil-row-1). The row computes its rim stops and its ground; above 480 px
+ * its cells draw the tile from three locals, below 480 the row draws it. Hover marks a row only
+ * where a row can be acted on (DESIGN.md §7): the hairline in place of the rim, no ground change.
+ * Selected: the selection ground and one selection line all round, distinct from the focus ring. */
+.ds-table__body .ds-table__row {
+  --_edge-top: var(--_rim-top);
+  --_edge-bottom: var(--_rim-bottom);
+  --_edge-side: transparent;
 }
-/* Selected: ground and a start edge from the selection semantics, distinct from the focus ring. */
-.ds-table__row[data-selected] {
-  background: var(--cmp-table-row-selected);
+.ds-table__body .ds-table__row[data-selected] {
+  --_g: var(--cmp-table-row-selected);
+  --_edge-top: var(--cmp-table-row-selected-fg);
+  --_edge-bottom: var(--cmp-table-row-selected-fg);
+  --_edge-side: var(--cmp-table-row-selected-fg);
 }
-.ds-table__row[data-selected] > .ds-table__td:first-child {
-  border-inline-start: 2px solid var(--cmp-table-row-selected-fg);
-  padding-inline-start: calc(var(--cmp-table-cell-padding-x) - 2px);
+.ds-table[data-selectable] .ds-table__body .ds-table__row:hover:not([data-selected]) {
+  --_edge-top: var(--cmp-row-border-hover);
+  --_edge-bottom: var(--cmp-row-border-hover);
+  --_edge-side: var(--cmp-row-border-hover);
 }
 .ds-table__missing {
   color: var(--cmp-table-fg-missing);
 }
 .ds-table__status {
   padding: var(--cmp-table-status-padding) var(--cmp-table-cell-padding-x);
-  border-top: 1px solid var(--cmp-table-row-border);
   color: var(--cmp-table-fg-secondary);
   text-align: center;
 }
@@ -1903,11 +2069,52 @@
 .ds-table__status-title + .ds-table__status-text {
   margin-block-start: calc(var(--ds-space-inline-sm) - var(--ds-space-stack-sm));
 }
+/* Above 480 the cells draw the tile; the row paints nothing. The middle cells take the ground as a
+ * background colour and the row's two stops as solid border colours, so no gradient layer sits
+ * under an antialiased column edge; the end cells take the row's two-layer rim, so their outer
+ * side carries the gradient. Every cell but the last carries the ground 1 px under the next cell's
+ * start edge (--_seam, physical: Thai and English read left to right). */
+@container ds-table (min-width: 480px) {
+  .ds-table__frame .ds-table__body .ds-table__row {
+    background: transparent;
+  }
+  .ds-table__body .ds-table__td {
+    border-block: 1px solid var(--cmp-table-row-border);
+    border-block-start-color: var(--_edge-top);
+    border-block-end-color: var(--_edge-bottom);
+    background: var(--_g);
+    --_seam: 1px 0 0 var(--_g);
+  }
+  .ds-table__body .ds-table__td:not(:last-child) {
+    box-shadow: var(--_seam);
+  }
+  .ds-table__body .ds-table__td:first-child {
+    border-inline-start: 1px solid var(--cmp-table-row-border);
+    border-inline-start-color: var(--_edge-side);
+    border-start-start-radius: var(--cmp-row-radius);
+    border-end-start-radius: var(--cmp-row-radius);
+    background: var(--_rim);
+  }
+  .ds-table__body .ds-table__td:last-child {
+    border-inline-end: 1px solid var(--cmp-table-row-border);
+    border-inline-end-color: var(--_edge-side);
+    border-start-end-radius: var(--cmp-row-radius);
+    border-end-end-radius: var(--cmp-row-radius);
+    background: var(--_rim);
+  }
+}
 @container ds-table (max-width: 479px) {
+  .ds-table {
+    border-spacing: 0;
+  }
+  .ds-table__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cmp-row-gap);
+  }
   .ds-table,
   .ds-table__caption,
   .ds-table__head,
-  .ds-table__body,
   .ds-table__row,
   .ds-table__td {
     display: block;
@@ -1923,14 +2130,12 @@
   }
   .ds-table__row {
     padding-block: var(--cmp-table-row-block);
-    border-top: 1px solid var(--cmp-table-row-border);
   }
   .ds-table__td {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: var(--ds-space-inline-md);
     padding-block: calc(var(--cmp-table-row-block) / 2);
-    border-top: 0;
   }
   .ds-table__td::before {
     content: attr(data-label);
@@ -1956,15 +2161,14 @@
     width: auto;
     padding-inline-end: var(--cmp-table-cell-padding-x);
   }
-  .ds-table__row[data-selected] {
-    border-inline-start: 2px solid var(--cmp-table-row-selected-fg);
+  .ds-table__body .ds-table__row[data-selected] {
+    border-color: var(--cmp-table-row-selected-fg);
   }
-  .ds-table__row[data-selected] > .ds-table__td:first-child {
-    border-inline-start: 0;
-    padding-inline-start: calc(var(--cmp-table-cell-padding-x) - 2px);
-  }
-  .ds-table__status {
-    border-top: 1px solid var(--cmp-table-row-border);
+  /* Hover on a selectable row, below 480: the row draws the tile, so the hairline is its own
+   * border, in place of the rim and with no ground change (uil-row-1, DESIGN.md section 7). The
+   * hover rule above sets the three edge locals to the hairline, so the row reads one of them. */
+  .ds-table[data-selectable] .ds-table__body .ds-table__row:hover:not([data-selected]) {
+    border-color: var(--_edge-side);
   }
 }
 
@@ -2719,12 +2923,26 @@
   flex: 0 0 auto;
   gap: var(--ds-space-inline-sm);
 }
-/* The swatch colour is the user's data, set inline; the hairline keeps a pale one visible. */
+/* The swatch colour is the user's data, set inline; the inset edge keeps a pale one visible. It is
+ * the primary ink at a share over the user's colour, so the edge test does not count it, and the
+ * colour view's swatches and strips take it inside a Panel or a Row through their data attributes
+ * (ORV-322 round 3, design R3-G row G5). */
 .ds-node__swatch {
   width: var(--ds-size-icon-md);
   height: var(--ds-size-icon-md);
-  border: 1px solid var(--cmp-node-swatch-border);
   border-radius: var(--ds-shape-check-radius);
+}
+.ds-node__swatch,
+.ds-panel [data-swatch]:not([data-swatch="none"]),
+.ds-row [data-swatch]:not([data-swatch="none"]),
+.ds-panel [data-strip] {
+  --_swatch-edge: inset 0 0 0 1px
+    color-mix(
+      in srgb,
+      var(--cmp-node-swatch-edge) calc(var(--cmp-node-swatch-edge-opacity) * 100%),
+      transparent
+    );
+  box-shadow: var(--_swatch-edge);
 }
 .ds-node__error {
   display: flex;
@@ -3725,6 +3943,18 @@
     --_glass: var(--cmp-minimap-bg);
   }
 }
+/* With the shelf open (the shelf panel is rendered only then) the mini map sits 8 px above the shelf's
+ * top edge, as it sits above the task bar (design R3-G row G4). An anchor must come before the box in
+ * tree order, so the shelf has to be rendered before the mini map; where it is not, or where anchor
+ * positioning is missing, the fallback of anchor() is the mini map's own place (8 px of bottom and 8 of
+ * margin, plus the task bar's lift). */
+@supports (anchor-name: --a) {
+  .ds-board:has(.react-flow__panel.ds-shelf) .react-flow__minimap.ds-minimap {
+    position-anchor: --ds-board-shelf;
+    bottom: anchor(top, calc(var(--ds-space-inline-md) + var(--_lift, 0px)));
+    margin-block-end: var(--ds-space-inline-md);
+  }
+}
 .ds-board .react-flow__minimap.ds-minimap svg {
   display: block;
 }
@@ -3885,24 +4115,21 @@
   line-height: var(--cmp-command-group-type-line-height);
   font-weight: var(--cmp-command-group-type-font-weight);
   letter-spacing: var(--cmp-command-group-type-letter-spacing);
-  text-transform: uppercase;
 }
 .ds-sheet__list {
   display: flex;
   flex-direction: column;
+  gap: var(--cmp-row-gap-compact);
   margin: 0;
 }
+/* A row is a tile on the dialog's card (uil-row-1): 4 by 12, no divider. */
 .ds-sheet__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--ds-space-inline-md);
   min-height: var(--cmp-menu-option-height);
-  padding-block: var(--ds-space-stack-sm);
-  border-bottom: 1px solid var(--cmp-dialog-border);
-}
-.ds-sheet__row:last-child {
-  border-bottom: 0;
+  padding: var(--ds-space-inline-sm) var(--ds-space-inline-lg);
 }
 .ds-sheet__row dt {
   display: flex;
@@ -4463,14 +4690,16 @@
   padding: var(--ds-space-inset-sm);
   border: 1px solid var(--cmp-shelf-tile-border);
   border-radius: var(--cmp-shelf-tile-radius);
-  background: var(--cmp-shelf-tile-bg);
+  --_g: var(--cmp-shelf-tile-bg);
+  --_rim-start: var(--cmp-shelf-tile-rim-start);
+  --_rim-start-opacity: var(--cmp-shelf-tile-rim-start-opacity);
+  --_rim-end: var(--cmp-shelf-tile-rim-end);
+  --_rim-end-opacity: var(--cmp-shelf-tile-rim-end-opacity);
+  background: var(--_g);
   color: var(--cmp-shelf-fg);
   font: inherit;
   text-align: start;
   cursor: grab;
-}
-.ds-shelf__tile[data-state="absent"] {
-  border-style: dashed;
 }
 /* On the board: the edge is the AI gradient, a masked ring like a running node's, but still. */
 .ds-shelf__tile:not([data-state="absent"]) {
@@ -4495,7 +4724,11 @@
   pointer-events: none;
 }
 .ds-shelf__tile:hover:not(:disabled) {
-  background: var(--cmp-shelf-tile-bg-hover);
+  --_g: var(--cmp-shelf-tile-bg-hover);
+}
+/* An absent tile's hover is the hairline in place of its rim (uil-row-1, design R3-B.3). */
+.ds-shelf__tile[data-state="absent"]:hover:not(:disabled) {
+  border-color: var(--cmp-shelf-tile-border-hover);
 }
 /* Focus (ORV-192 row 9): the tile's border turns to focus.ring, solid, with the halo on it. */
 .ds-shelf__tile:focus-visible {
@@ -5586,7 +5819,6 @@ button.ds-tag__main {
 }
 .ds-taskbar__panel {
   min-inline-size: 0;
-  border-block-end: 1px solid var(--cmp-taskbar-divider);
 }
 .ds-taskbar__panel[data-animate] {
   animation: ds-taskbar-in var(--ds-motion-feedback-duration) var(--ds-motion-easing);
@@ -5607,8 +5839,11 @@ button.ds-tag__main {
   display: block !important;
 }
 .ds-taskbar__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cmp-row-gap-compact);
   margin: 0;
-  padding: 0 var(--ds-space-inline-sm);
+  padding: var(--ds-space-inline-sm);
   list-style: none;
 }
 .ds-taskbar__row {
@@ -5627,9 +5862,6 @@ button.ds-tag__main {
   line-height: var(--cmp-taskbar-name-type-line-height);
   font-weight: var(--cmp-taskbar-name-type-font-weight);
   letter-spacing: var(--cmp-taskbar-name-type-letter-spacing);
-}
-.ds-taskbar__row + .ds-taskbar__row {
-  border-block-start: 1px solid var(--cmp-taskbar-divider);
 }
 /* Programmatic focus after Retry unmounts: inset so the scroll viewport does not clip it. */
 .ds-taskbar__row:focus-visible {
@@ -5651,8 +5883,27 @@ button.ds-tag__main {
 .ds-taskbar__row[data-state="queued"] .ds-taskbar__word {
   color: var(--cmp-taskbar-queued-fg);
 }
-.ds-taskbar__row[data-state="running"] .ds-taskbar__mark {
-  color: var(--cmp-taskbar-running-fg);
+/* The running row is the current row (uil-row-1, design R3-B.4): its ground and inks, its mark,
+ * basis and progress value in the secondary current ink, its track a share of the current ink and
+ * its fill the current ink. background drops the rim: the current row has no edge. */
+.ds-taskbar__row[data-state="running"] {
+  --_g: var(--cmp-row-bg-current);
+  background: var(--_g);
+  color: var(--cmp-row-fg-current);
+  --cmp-progress-track: color-mix(
+    in srgb,
+    var(--cmp-row-fg-current) calc(var(--cmp-row-track-current-opacity) * 100%),
+    var(--_g)
+  );
+  --cmp-progress-fill: var(--cmp-row-fg-current);
+}
+.ds-taskbar__row[data-state="running"] .ds-progress__header {
+  color: var(--cmp-row-fg-current);
+}
+.ds-taskbar__row[data-state="running"] .ds-taskbar__mark,
+.ds-taskbar__row[data-state="running"] .ds-taskbar__status,
+.ds-taskbar__row[data-state="running"] .ds-progress__value {
+  color: var(--cmp-row-meta-fg-current);
 }
 .ds-taskbar__row[data-state="done"] .ds-taskbar__mark,
 .ds-taskbar__row[data-state="done"] .ds-taskbar__word {
@@ -6409,10 +6660,16 @@ button.ds-tag__main {
     animation: none;
   }
 }
+/* Inside a Panel the Panel already insets the content (ORV-325 R3-F.3), so a Collapsible that is a
+ * Panel's child gives up its own inline inset: the content sits on the Panel's content edge, the
+ * trigger's box edge. A Collapsible elsewhere keeps it. */
+.ds-panel > .ds-collapsible > .ds-collapsible__content {
+  padding-inline: 0;
+}
 
 /* EvidenceSpan and EvidenceList (ORV-211): a Tag-form pill after a fact that opens a card with the
  * quote, and a Collapsible list of quotes. The pill reuses the Tag classes; the quote and its source
- * line are shared. The quote's start line is decoration (the blockquote carries the meaning). */
+ * line are shared. The quote carries no start line: a list's quotes are row tiles. */
 .ds-evidence-span {
   display: inline;
 }
@@ -6429,8 +6686,6 @@ button.ds-tag__main {
 }
 .ds-evidence-quote__text {
   margin: 0;
-  padding-inline-start: var(--ds-space-inline-md);
-  border-inline-start: 2px solid var(--ds-border-control-hover);
   min-inline-size: 0;
   overflow-wrap: anywhere;
   font-family: var(--ds-type-body-md-font-family);
@@ -6455,7 +6710,11 @@ button.ds-tag__main {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--ds-space-stack-md);
+  gap: var(--cmp-row-gap);
+}
+/* Each quote is a row tile (uil-row-1), with its source line under it. */
+.ds-evidence-list__item {
+  padding: var(--cmp-row-padding-block) var(--cmp-row-padding-inline);
 }
 /* The zero state takes the trigger's place: the same height and the same label edge. */
 .ds-evidence-list__missing {
@@ -6769,6 +7028,11 @@ button.ds-tag__main {
   letter-spacing: var(--ds-type-heading-sm-letter-spacing);
   overflow-wrap: anywhere;
   text-wrap: balance;
+}
+/* The quieter second part of a title: one size and one weight, only its ink changes (uil-numeral-1). */
+.ds-page-header__title-rest,
+.ds-section-header__title-rest {
+  color: var(--ds-text-secondary);
 }
 @container ds-section-header (max-width: 479px) {
   .ds-section-header__row {
@@ -7096,6 +7360,332 @@ button.ds-tag__main {
   opacity: 0;
 }
 
+/* The tinted backdrop (design R3-A.6, R2-B.3): a page ground with two glows, fixed to the viewport
+ * so a long page does not stretch them. Studio-only: inside a profile boundary its three colours
+ * render as surface.canvas (STUDIO_REMAP), so the backdrop is flat. It holds no text of its own. */
+.ds-backdrop {
+  --_backdrop:
+    radial-gradient(
+      70% 90% at 8% 0%,
+      color-mix(
+        in srgb,
+        var(--cmp-backdrop-glow-start) calc(var(--cmp-backdrop-glow-start-opacity) * 100%),
+        transparent
+      ),
+      transparent 62%
+    ),
+    radial-gradient(
+      60% 80% at 100% 100%,
+      color-mix(
+        in srgb,
+        var(--cmp-backdrop-glow-end) calc(var(--cmp-backdrop-glow-end-opacity) * 100%),
+        transparent
+      ),
+      transparent 62%
+    ),
+    var(--cmp-backdrop-ground);
+  background: var(--_backdrop);
+  background-attachment: fixed;
+}
+/* A page shell that holds a Backdrop lays out as a column, so the Backdrop takes the rest of the
+ * shell's height and the tinted ground reaches the window's foot (design R3-I.3). Scoped to the
+ * shell: a Backdrop in any other flex column (a Matrix cell) keeps its content height. */
+[data-page]:has(> .ds-backdrop) {
+  display: flex;
+  flex-direction: column;
+}
+[data-page] > .ds-backdrop {
+  flex: 1 0 auto;
+}
+/* TopNavigation on the backdrop (design R3-D.3): its own top panel. On the plain page it keeps no
+ * ground. The backdrop-filter makes it the containing block of fixed descendants: its drawer is a
+ * Sheet in a portal and its skip link is positioned inside it, so nothing moves. */
+.ds-backdrop .ds-top-nav {
+  --_glass: color-mix(
+    in srgb,
+    var(--cmp-top-nav-panel-bg) calc(var(--cmp-top-nav-panel-opacity) * 100%),
+    transparent
+  );
+  --_g: var(--_glass);
+  --_rim-start: var(--cmp-top-nav-panel-rim-start);
+  --_rim-start-opacity: var(--cmp-top-nav-panel-rim-start-opacity);
+  --_rim-end: var(--cmp-top-nav-panel-rim-end);
+  --_rim-end-opacity: var(--cmp-top-nav-panel-rim-end-opacity);
+  inline-size: auto;
+  margin: var(--cmp-top-nav-panel-inset);
+  padding-inline: var(--cmp-top-nav-panel-inset);
+  border: 1px solid var(--cmp-top-nav-panel-border);
+  border-radius: var(--cmp-top-nav-panel-radius);
+  backdrop-filter: blur(var(--cmp-top-nav-panel-blur)) saturate(var(--cmp-top-nav-panel-saturate));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds-backdrop .ds-top-nav {
+    --_glass: var(--cmp-top-nav-panel-bg);
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
+  .ds-backdrop .ds-top-nav {
+    --_glass: var(--cmp-top-nav-panel-bg);
+  }
+}
+
+/* StatTile (ORV-322 round 3, uil-numeral-1): one figure that leads its block. A tile takes its
+ * ground and the fill of a control on it from its parent. ------------------------------------- */
+.ds-stat-tile {
+  --_g: var(--_tile-g, var(--cmp-row-bg));
+  --_fill: var(--_tile-fill, var(--cmp-row-control-fill));
+  --_rim-start: var(--cmp-stat-tile-rim-start);
+  --_rim-start-opacity: var(--cmp-stat-tile-rim-start-opacity);
+  --_rim-end: var(--cmp-stat-tile-rim-end);
+  --_rim-end-opacity: var(--cmp-stat-tile-rim-end-opacity);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cmp-stat-tile-gap);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--cmp-stat-tile-padding);
+  border: 1px solid var(--cmp-stat-tile-border);
+  border-radius: var(--cmp-stat-tile-radius);
+  color: var(--cmp-stat-tile-value-fg);
+}
+.ds-stat-tile__label {
+  margin: 0;
+  color: var(--cmp-stat-tile-label-fg);
+  font-family: var(--cmp-stat-tile-label-type-font-family);
+  font-size: var(--cmp-stat-tile-label-type-font-size);
+  line-height: var(--cmp-stat-tile-label-type-line-height);
+  font-weight: var(--cmp-stat-tile-label-type-font-weight);
+  letter-spacing: var(--cmp-stat-tile-label-type-letter-spacing);
+  overflow-wrap: anywhere;
+}
+.ds-stat-tile__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--ds-space-inline-sm);
+  margin: 0;
+  margin-block-start: auto;
+}
+.ds-stat-tile__numeral {
+  font-family: var(--cmp-stat-tile-value-type-font-family);
+  font-size: var(--cmp-stat-tile-value-type-font-size);
+  line-height: var(--cmp-stat-tile-value-type-line-height);
+  font-weight: var(--cmp-stat-tile-value-type-font-weight);
+  letter-spacing: var(--cmp-stat-tile-value-type-letter-spacing);
+  font-variant-numeric: tabular-nums;
+}
+.ds-stat-tile__numeral[data-size="lg"] {
+  font-family: var(--cmp-stat-tile-value-type-lg-font-family);
+  font-size: var(--cmp-stat-tile-value-type-lg-font-size);
+  line-height: var(--cmp-stat-tile-value-type-lg-line-height);
+  font-weight: var(--cmp-stat-tile-value-type-lg-font-weight);
+  letter-spacing: var(--cmp-stat-tile-value-type-lg-letter-spacing);
+}
+.ds-stat-tile__unit,
+.ds-stat-tile__foot,
+.ds-stat-tile__missing {
+  margin: 0;
+  color: var(--cmp-stat-tile-muted-fg);
+}
+.ds-stat-tile__unit,
+.ds-stat-tile__missing {
+  font-family: var(--cmp-stat-tile-unit-type-font-family);
+  font-size: var(--cmp-stat-tile-unit-type-font-size);
+  line-height: var(--cmp-stat-tile-unit-type-line-height);
+  font-weight: var(--cmp-stat-tile-unit-type-font-weight);
+  letter-spacing: var(--cmp-stat-tile-unit-type-letter-spacing);
+}
+.ds-stat-tile__foot {
+  font-family: var(--cmp-stat-tile-foot-type-font-family);
+  font-size: var(--cmp-stat-tile-foot-type-font-size);
+  line-height: var(--cmp-stat-tile-foot-type-line-height);
+  font-weight: var(--cmp-stat-tile-foot-type-font-weight);
+  letter-spacing: var(--cmp-stat-tile-foot-type-letter-spacing);
+}
+/* The missing words and the loading shape keep one numeral line, so the tile keeps its height. */
+.ds-stat-tile__missing,
+.ds-stat-tile__value > .ds-skeleton {
+  display: flex;
+  align-items: center;
+  block-size: calc(
+    var(--cmp-stat-tile-value-type-font-size) * var(--cmp-stat-tile-value-type-line-height)
+  );
+}
+
+/* Panel (ORV-322 round 3): a nested block inside a card or a view, a recess with no rim and no
+ * border; its step is its edge. A panel holds tiles and row tiles on the white ground. */
+.ds-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: flex-start;
+  column-gap: var(--ds-space-inline-md);
+  row-gap: var(--cmp-panel-gap);
+  min-inline-size: 0;
+  padding: var(--cmp-panel-padding);
+  border-radius: var(--cmp-panel-radius);
+  background: var(--cmp-panel-bg);
+}
+.ds-panel > :not(.ds-panel__title, .ds-panel__meta) {
+  flex: 1 0 100%;
+}
+.ds-panel__title {
+  margin: 0;
+  color: var(--cmp-panel-title-fg);
+  font-family: var(--cmp-panel-title-type-font-family);
+  font-size: var(--cmp-panel-title-type-font-size);
+  line-height: var(--cmp-panel-title-type-line-height);
+  font-weight: var(--cmp-panel-title-type-font-weight);
+  letter-spacing: var(--cmp-panel-title-type-letter-spacing);
+}
+.ds-panel__meta,
+.ds-panel__label {
+  margin: 0;
+  font-family: var(--cmp-panel-label-type-font-family);
+  font-size: var(--cmp-panel-label-type-font-size);
+  line-height: var(--cmp-panel-label-type-line-height);
+  font-weight: var(--cmp-panel-label-type-font-weight);
+  letter-spacing: var(--cmp-panel-label-type-letter-spacing);
+}
+.ds-panel__meta {
+  color: var(--cmp-panel-meta-fg);
+}
+/* The label of a line of the panel's content (a read value's name): the secondary ink. */
+.ds-panel__label {
+  color: var(--cmp-panel-label-fg);
+}
+
+/* RowList and Row (ORV-322 round 3, uil-row-1): a list of records, each one tile. The row's
+ * ground, radius, rim and ink come from the row tile rule near the end of this file. */
+.ds-row-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cmp-row-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-row-list[data-density="compact"] {
+  gap: var(--cmp-row-gap-compact);
+  --cmp-row-padding-block: var(--cmp-row-padding-block-compact);
+}
+.ds-row {
+  display: flex;
+  align-items: center;
+  column-gap: var(--cmp-row-column-gap);
+  min-inline-size: 0;
+  padding: var(--cmp-row-padding-block) var(--cmp-row-padding-inline);
+  font-family: var(--cmp-row-type-font-family);
+  font-size: var(--cmp-row-type-font-size);
+  line-height: var(--cmp-row-type-line-height);
+  font-weight: var(--cmp-row-type-font-weight);
+  letter-spacing: var(--cmp-row-type-letter-spacing);
+  text-align: start;
+}
+.ds-row[data-interactive] {
+  inline-size: 100%;
+  appearance: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+.ds-row__lead,
+.ds-row__end {
+  flex: none;
+}
+.ds-row__end {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-inline-md);
+}
+.ds-row__main {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.ds-row__meta {
+  color: var(--cmp-row-meta-fg);
+}
+/* The states of a row tile. Each is two classes or a class and an attribute, so it beats the row
+ * tile rule and the rim rule by weight wherever it sits. Hover is the hairline in place of the rim,
+ * never a ground change; selected is the selection ground with one selection line; the current row
+ * is the one happening now, with no edge (background drops the rim); disabled keeps its rim. */
+.ds-row[data-interactive]:hover {
+  border-color: var(--cmp-row-border-hover);
+}
+.ds-row[data-interactive]:focus-visible {
+  border-color: var(--ds-focus-ring);
+  outline: 1px solid transparent;
+  box-shadow: var(--_focus-shadow-border);
+}
+.ds-row[data-selected] {
+  --_g: var(--cmp-row-bg-selected);
+  border-color: var(--cmp-row-border-selected);
+}
+.ds-row[data-current] {
+  --_g: var(--cmp-row-bg-current);
+  background: var(--_g);
+  color: var(--cmp-row-fg-current);
+  --cmp-progress-track: color-mix(
+    in srgb,
+    var(--cmp-row-fg-current) calc(var(--cmp-row-track-current-opacity) * 100%),
+    var(--_g)
+  );
+  --cmp-progress-fill: var(--cmp-row-fg-current);
+}
+.ds-row[data-current] .ds-row__meta {
+  color: var(--cmp-row-meta-fg-current);
+}
+/* An action on the current row (design R3-B.4a): the ground is the ink plane, so the ghost Button's
+ * word, line and halo take the current ink, and its hover and press fills are a share of the paper
+ * tone (`text.on-inverse`: paper in light, ink in dark) over that plane, as the inverse card's
+ * action is. One rule for both hosts. A secondary Button does not sit on a current row. */
+.ds-row[data-current],
+.ds-taskbar__row[data-state="running"] {
+  --cmp-button-ghost-fg: var(--cmp-row-fg-current);
+  --cmp-button-ghost-fg-disabled: var(--cmp-row-meta-fg-current);
+  --cmp-button-ghost-border-hover: transparent;
+  --cmp-button-ghost-bg-hover: color-mix(
+    in srgb,
+    var(--cmp-row-action-tone-current) calc(var(--cmp-row-action-hover-current-opacity) * 100%),
+    transparent
+  );
+  --cmp-button-ghost-bg-press: color-mix(
+    in srgb,
+    var(--cmp-row-action-tone-current) calc(var(--cmp-row-action-press-current-opacity) * 100%),
+    transparent
+  );
+  --_current-halo: color-mix(
+    in srgb,
+    var(--cmp-row-fg-current) calc(var(--ds-focus-halo-opacity) * 100%),
+    transparent
+  );
+  --_current-focus-shadow: 0 0 0 3px var(--_current-halo);
+  --_current-focus-shadow-inset: inset 0 0 0 4px var(--_current-halo);
+}
+.ds-row[data-current] .ds-button:focus-visible,
+.ds-taskbar__row[data-state="running"] .ds-button:focus-visible {
+  border-color: var(--cmp-row-fg-current);
+  box-shadow: var(--_current-focus-shadow);
+}
+/* The running row's own programmatic focus (after a focused button unmounts) lies on the same plane. */
+.ds-taskbar__row[data-state="running"]:focus-visible {
+  outline-color: var(--cmp-row-fg-current);
+  box-shadow: var(--_current-focus-shadow-inset);
+}
+.ds-row[data-disabled] {
+  color: var(--cmp-row-fg-disabled);
+  cursor: default;
+}
+.ds-row[data-disabled] .ds-row__meta {
+  color: var(--cmp-row-fg-disabled);
+}
+.ds-row__missing {
+  color: var(--cmp-row-fg-missing);
+}
+
 /* The drawer (ORV-252, nav-narrow-1, nav-size-1): items at least --ds-size-touch tall. The body
  * bleeds 16 each way so the fill starts at 8 and the labels sit on the 24 edge under the title. */
 .ds-nav-drawer .ds-side-sheet__body {
@@ -7116,7 +7706,77 @@ button.ds-tag__main {
   font-weight: var(--ds-type-body-sm-font-weight);
 }
 
-/* The rim (ORV-322 round 2, uil-rim-1, design R2-A.2 and R2-A.2a): one 1 px edge of light drawn
+/* The child ground (uil-layer-1, design R3-A.0): a parent names the ground of a tile placed in it
+ * (--_tile-g) and the fill a control on that tile takes (--_tile-fill). A tile reads both with the
+ * page's pair as the fallback. Custom properties inherit, so the nearest parent wins by the tree,
+ * not by weight. */
+.ds-card,
+.ds-dialog,
+.ds-side-sheet,
+.ds-table__frame,
+.ds-taskbar {
+  --_tile-g: var(--cmp-row-bg-on-card);
+  --_tile-fill: var(--cmp-row-control-fill-on-card);
+}
+.ds-panel {
+  --_tile-g: var(--cmp-row-bg);
+  --_tile-fill: var(--cmp-row-control-fill);
+}
+.ds-card[data-variant="panel"],
+.ds-table__frame[data-surface="panel"] {
+  --_tile-g: var(--cmp-row-bg-on-panel);
+  --_tile-fill: var(--cmp-row-control-fill-on-panel);
+}
+/* The scoped fill (design R3-B.7): on a sunken ground a control takes the card value as its fill.
+ * Each host names its fill in --_fill; this rule re-points the rest fill of the closed list of
+ * controls to it for everything inside the host. No control gains a prop; hover, focus and error
+ * stay the control's own, and a disabled control keeps the new rest fill (uil-disabled-1). */
+.ds-panel,
+.ds-row,
+.ds-stat-tile,
+.ds-evidence-list__item,
+.ds-taskbar__row,
+.ds-sheet__row,
+.ds-table__body .ds-table__row {
+  --cmp-input-bg: var(--_fill);
+  --cmp-input-bg-disabled: var(--_fill);
+  --cmp-button-secondary-bg: var(--_fill);
+  --cmp-checkbox-bg: var(--_fill);
+  --cmp-checkbox-bg-disabled: var(--_fill);
+  --cmp-radio-bg: var(--_fill);
+  --cmp-radio-bg-disabled: var(--_fill);
+  --cmp-tag-bg: var(--_fill);
+  --cmp-tag-bg-disabled: var(--_fill);
+  --cmp-badge-neutral-bg: var(--_fill);
+  --cmp-badge-brand-bg: var(--_fill);
+  --cmp-kbd-bg: var(--_fill);
+  --cmp-toggle-bg: var(--_fill);
+  --cmp-progress-track: var(--_fill);
+  --cmp-skeleton-bg: var(--_fill);
+}
+.ds-panel {
+  --_fill: var(--cmp-panel-control-fill);
+}
+/* The row tile (uil-row-1, design R3-A.3): one record, its ground from its parent, the tile
+ * radius, the container rim, a gap and no divider. Written once for the five hosts; each host keeps
+ * its own padding, layout and markup. */
+.ds-row,
+.ds-evidence-list__item,
+.ds-taskbar__row,
+.ds-sheet__row,
+.ds-table__body .ds-table__row {
+  --_g: var(--_tile-g, var(--cmp-row-bg));
+  --_fill: var(--_tile-fill, var(--cmp-row-control-fill));
+  --_rim-start: var(--cmp-row-rim-start);
+  --_rim-start-opacity: var(--cmp-row-rim-start-opacity);
+  --_rim-end: var(--cmp-row-rim-end);
+  --_rim-end-opacity: var(--cmp-row-rim-end-opacity);
+  border: 1px solid var(--cmp-row-border);
+  border-radius: var(--cmp-row-radius);
+  color: var(--cmp-row-fg);
+}
+
+/* The rim (ORV-322 rounds 2 and 3, uil-rim-1, design R2-A.2 and R2-A.2a): one 1 px edge of light drawn
  * in the border area, under the host's own border, which is transparent at rest. Each host sets
  * its ground in --_g and its four rim tokens in --_rim-*. The rim layer's box is --_rim-box:
  * border-box here, so on an opaque ground the layer also lies under the padding box, unseen; the
@@ -7145,16 +7805,29 @@ button.ds-tag__main {
 .ds-toolbar,
 .ds-board .react-flow__panel.ds-shelf,
 .ds-taskbar,
-.ds-board .react-flow__minimap.ds-minimap {
+.ds-board .react-flow__minimap.ds-minimap,
+.ds-row,
+.ds-evidence-list__item,
+.ds-taskbar__row,
+.ds-sheet__row,
+.ds-table__body .ds-table__row,
+.ds-stat-tile,
+.ds-shelf__tile[data-state="absent"],
+.ds-backdrop .ds-top-nav {
   --_rim-box: border-box;
+  --_rim-top: color-mix(
+    in srgb,
+    var(--_rim-start) calc(var(--_rim-start-opacity) * 100%),
+    var(--_g)
+  );
+  --_rim-bottom: color-mix(
+    in srgb,
+    var(--_rim-end) calc(var(--_rim-end-opacity) * 100%),
+    var(--_g)
+  );
   --_rim:
     linear-gradient(var(--_g), var(--_g)) padding-box,
-    linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--_rim-start) calc(var(--_rim-start-opacity) * 100%), var(--_g)),
-        color-mix(in srgb, var(--_rim-end) calc(var(--_rim-end-opacity) * 100%), var(--_g))
-      )
-      var(--_rim-box);
+    linear-gradient(to bottom, var(--_rim-top), var(--_rim-bottom)) var(--_rim-box);
   background: var(--_rim);
 }
 /* The glass hosts (uil-glass-1, design R2-A.2a): the rim layer keeps its border-box origin and is
@@ -7165,7 +7838,10 @@ button.ds-tag__main {
   .ds-board .react-flow__panel.ds-shelf,
   .ds-taskbar,
   .ds-board .react-flow__minimap.ds-minimap,
-  .ds-node[data-kind="note"] {
+  .ds-node[data-kind="note"],
+  .ds-card[data-variant="panel"],
+  .ds-table__frame[data-surface="panel"],
+  .ds-backdrop .ds-top-nav {
     --_rim-box: border-box border-area;
   }
 }

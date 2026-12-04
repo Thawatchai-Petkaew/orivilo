@@ -17,5 +17,6 @@ examples: []
 rules:
   - "The list is the registry itself, grouped by scope; a command from a later story is listed with the story that brings it (มาใน E4-x), never as available"
   - "Opens in the present variant too"
+  - "Each row is a row tile with a compact gap; the group headings keep their case (uil-row-1)"
 a11y:
   - "A Dialog with a scrollable, focusable body; keys render with Kbd so a screen reader hears the key names"

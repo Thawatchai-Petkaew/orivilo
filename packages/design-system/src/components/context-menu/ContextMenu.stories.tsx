@@ -90,7 +90,11 @@ export const Closed: Story = {
 
 /** Right-click opens at the pointer: items with key caps, the disabled one keeps its shortcut, delete last (AC 3). */
 export const Open: Story = {
-  play: async ({ canvasElement, args }) => {
+  // G2: this story ends with the layer open, and the a11y scan runs on the open page. Radix hides
+  // the rest of a modal menu with `aria-hidden`, not `inert`, so the trigger it hides is still
+  // focusable (focus is trapped in the layer): the one rule is off here and nowhere else.
+  parameters: { a11y: { config: { rules: [{ id: "aria-hidden-focus", enabled: false }] } } },
+  play: async ({ canvasElement }) => {
     const region = within(canvasElement).getByRole("group", { name: "พื้นที่ตัวอย่าง" });
     await userEvent.pointer({ keys: "[MouseRight]", target: region });
     const menu = await body().findByRole("menu", { name: "เมนูของพื้นที่" });
@@ -99,8 +103,30 @@ export const Open: Story = {
     await expect(items[2]).toHaveAttribute("data-disabled");
     await expect(items[2]?.querySelectorAll("kbd")).toHaveLength(2);
     await expect(items[3]).toHaveAttribute("data-destructive");
-    await userEvent.click(items[0] as HTMLElement);
+    // G2: the story ends with the layer open; the close moved to the two stories below.
+    await expect(menu).toBeVisible();
+  },
+};
+
+/** Choosing an item runs its command and closes the menu (AC 3). */
+export const ChoosesAnItem: Story = {
+  play: async ({ canvasElement, args }) => {
+    const region = within(canvasElement).getByRole("group", { name: "พื้นที่ตัวอย่าง" });
+    await userEvent.pointer({ keys: "[MouseRight]", target: region });
+    const menu = await body().findByRole("menu", { name: "เมนูของพื้นที่" });
+    await userEvent.click(within(menu).getAllByRole("menuitem")[0] as HTMLElement);
     await expect(args.onSelect).toHaveBeenCalledWith("board.add-node");
+    await waitFor(() => expect(body().queryByRole("menu")).toBeNull());
+  },
+};
+
+/** Escape closes the menu and the story finds the layer gone (G2). */
+export const ClosesOnEscape: Story = {
+  play: async ({ canvasElement }) => {
+    const region = within(canvasElement).getByRole("group", { name: "พื้นที่ตัวอย่าง" });
+    await userEvent.pointer({ keys: "[MouseRight]", target: region });
+    await body().findByRole("menu", { name: "เมนูของพื้นที่" });
+    await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body().queryByRole("menu")).toBeNull());
   },
 };

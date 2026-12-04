@@ -50,24 +50,29 @@ Legend: `none` not started, `planned` entry exists, no code, `draft` code and st
 
 ## Application
 
-| Component               | Status | Story                      |
-| ----------------------- | ------ | -------------------------- |
-| Dialog                  | stable | application-dialog         |
-| Card                    | stable | application-card           |
-| Table                   | stable | application-table          |
-| Sheet                   | draft  | application-sheet          |
-| Top navigation          | draft  | application-top-navigation |
-| Sidebar navigation      | none   |                            |
-| Page header             | draft  | application-page-header    |
-| Section header          | draft  | application-section-header |
-| Empty state             | draft  | application-empty-state    |
-| Loading state           | draft  | application-loading-state  |
-| Command menu            | stable | application-command-menu   |
-| Shortcut sheet          | stable | application-shortcut-sheet |
-| Metric                  | none   |                            |
-| Filters                 | none   |                            |
-| Settings layout         | none   |                            |
-| ConfirmDialog (pattern) | draft  | application-confirm-dialog |
+| Component                    | Status | Story                      |
+| ---------------------------- | ------ | -------------------------- |
+| Dialog                       | stable | application-dialog         |
+| Card                         | stable | application-card           |
+| Table                        | stable | application-table          |
+| Sheet                        | draft  | application-sheet          |
+| Top navigation               | draft  | application-top-navigation |
+| Sidebar navigation           | none   |                            |
+| Page header                  | draft  | application-page-header    |
+| Section header               | draft  | application-section-header |
+| Empty state                  | draft  | application-empty-state    |
+| Loading state                | draft  | application-loading-state  |
+| Command menu                 | stable | application-command-menu   |
+| Shortcut sheet               | stable | application-shortcut-sheet |
+| Stat tile (Metric)           | draft  | application-stat-tile      |
+| Panel                        | draft  | application-panel          |
+| Row list                     | draft  | application-row-list       |
+| Emphasis card (Card variant) | draft  | application-card           |
+| Inverse card (Card variant)  | draft  | application-card           |
+| Backdrop                     | draft  | application-backdrop       |
+| Filters                      | none   |                            |
+| Settings layout              | none   |                            |
+| ConfirmDialog (pattern)      | draft  | application-confirm-dialog |
 
 ## Application, canvas set (ADR 0004)
 

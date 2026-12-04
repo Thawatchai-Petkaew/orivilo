@@ -1,0 +1,29 @@
+name: Row list
+tier: application
+status: draft
+since: ORV-325
+import: "@orivilo/design-system"
+story: application-row-list
+useWhen:
+  - "A list of records read one by one"
+avoidWhen:
+  - "Columns compared across rows (use Table)"
+  - "The options of a menu"
+contract: RowListProps
+variants: [default, compact]
+sizes: [md]
+states: [default, hover, focus-visible, selected, current, disabled, loading, missing]
+recipes: [neutral, professional, friendly]
+examples:
+  - src/examples/typography-view.tsx
+rules:
+  - "Each record is a tile with a gap and no divider (uil-row-1)"
+  - "Hover is the hairline in place of the rim, never a tint"
+  - "One current row per list in every fixture; its words say it is running, the ground alone never does"
+  - "An interactive row (a link or a button) holds no other control"
+  - "An action on a current row is a ghost Button; its word, line and halo take the current row's ink, and a secondary Button does not sit on a current row"
+  - "A warning sits in a Badge of its kind in the end slot, never as feedback ink on the tile"
+  - "Loading is Skeleton rows of the list's own tile shape; empty and error are the caller's EmptyState or Alert, never an empty tile"
+a11y:
+  - "A link or button row is named by its text"
+  - "A selected link row is `aria-current`, a selected button row `aria-pressed`; a static selected row is labelled by its list"

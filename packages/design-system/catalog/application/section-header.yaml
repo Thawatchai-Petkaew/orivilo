@@ -26,6 +26,7 @@ rules:
   - "Title: type.heading.sm (20 px, 1.7 line) in text.primary over a body.md description in text.secondary, space.inline.md apart (header-type-1)"
   - "divider is off by default and draws one 1 px edge in surface.sunken under the block, space.stack.md under the last line. It does not draw when children render, because Tabs draws its own line and an edge takes one line (section-header-1)"
   - "The root is a size container named ds-section-header. At 479 px and below the actions stack under the title on the same start edge; wider they share the row at its end edge while the title block keeps size.panel.min (240 px), and move under it on the same start edge when it would not. Neither scrolls sideways (header-stack-1)"
+  - "A title may carry a quieter second part, `titleRest`, from its own message key; the component never splits a string. It is one size and one weight, only its ink changes (uil-numeral-1)"
 a11y:
   - "The title is a real heading; the level is the caller's"
   - "The part adds no landmark and no role"

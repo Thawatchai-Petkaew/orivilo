@@ -5,7 +5,7 @@
     "th": "ORIVILO",
     "en": "ORIVILO"
   },
-  "$description": "ORIVILO's own brand as a profile (ORV-52). It overrides the ten identity-scoped tokens with the base set's own references and the three action tokens with the brand spec's violet (the Studio's own action is ink, ADR 0025), so it renders the base look. The values are hand-copied from the base set and are not generated: the resolver chooses this profile through ORIVILO's brand locks, it does not compute its values. Departures from brand spec v1.1 are listed in docs/specs/ORV-52/spec.md.",
+  "$description": "ORIVILO's own brand as a profile (ORV-52). It overrides the ten identity-scoped tokens with the base set's own references, the three action tokens with the brand spec's violet (the Studio's own action is ink, ADR 0025), and the light value of eight surface tokens with the warm grey steps they read before the Studio's grey lost its hue, so the brand's paper is #F4F4F0 (ORV-323 book-paper-1); the dark value of each stays the base set's. The values are hand-copied from the base set and are not generated: the resolver chooses this profile through ORIVILO's brand locks, it does not compute its values. Departures from brand spec v1.1 are listed in docs/specs/ORV-52/spec.md.",
   "$decisions": {
     "shape": "rounded",
     "surfaceTreatment": "flat",
@@ -19,6 +19,54 @@
         "$value": {
           "light": "{color.violet.50}",
           "dark": "{color.violet.950}"
+        }
+      },
+      "raised": {
+        "$value": {
+          "light": "{color.gray.25}",
+          "dark": "{color.gray.800}"
+        }
+      },
+      "canvas": {
+        "$value": {
+          "light": "{color.gray.50}",
+          "dark": "{color.gray.900}"
+        }
+      },
+      "board": {
+        "$value": {
+          "light": "{color.gray.100}",
+          "dark": "{color.gray.950}"
+        }
+      },
+      "sunken": {
+        "$value": {
+          "light": "{color.gray.150}",
+          "dark": "{color.gray.750}"
+        }
+      },
+      "hover": {
+        "$value": {
+          "light": "{color.gray.200}",
+          "dark": "{color.gray.700}"
+        }
+      },
+      "disabled": {
+        "$value": {
+          "light": "{color.gray.200}",
+          "dark": "{color.gray.700}"
+        }
+      },
+      "panel-tile": {
+        "$value": {
+          "light": "{color.gray.150}",
+          "dark": "{color.gray.750}"
+        }
+      },
+      "panel-tile-fill": {
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.gray.800}"
         }
       }
     },
@@ -101,6 +149,30 @@
         "$value": {
           "light": "{color.violet.900}",
           "dark": "{color.violet.500}"
+        }
+      },
+      "primary-disabled": {
+        "$value": {
+          "light": "{color.gray.300}",
+          "dark": "{color.gray.700}"
+        }
+      }
+    },
+    "border": {
+      "control-hover": {
+        "$value": {
+          "light": "{color.gray.300}",
+          "dark": "{color.gray.600}"
+        }
+      }
+    },
+    "elevation": {
+      "glass": {
+        "panel-opacity": {
+          "$value": {
+            "light": "{opacity.100}",
+            "dark": "{opacity.100}"
+          }
         }
       }
     }

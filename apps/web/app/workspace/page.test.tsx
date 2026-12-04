@@ -12,7 +12,17 @@ describe("/workspace", () => {
     const html = renderToStaticMarkup(<WorkspacePage />);
     expect(html.match(/<main[\s>]/g)).toHaveLength(1);
     const main = /<main[^>]*>([\s\S]*)<\/main>/.exec(html)?.[1] ?? "";
-    expect(main).toContain("ทีมออกแบบ Brand Canvas");
+    // ORV-325 row 24: the title is two-toned, so the h1 holds a span; read its text with the tags removed.
+    const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(main)?.[1] ?? "";
+    expect(h1.replace(/<[^>]*>/g, "")).toBe("ทีมออกแบบ Brand Canvas");
     expect(html.startsWith("<main")).toBe(true);
+  });
+
+  // ORV-325 row 24: the quiet second part of the title sits in the title-rest span, inside the h1.
+  it("puts the rest of the title in the title-rest span", () => {
+    const html = renderToStaticMarkup(<WorkspacePage />);
+    const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "";
+    const rest = /<span class="ds-page-header__title-rest">([^<]*)<\/span>/.exec(h1)?.[1];
+    expect(rest).toBe("Brand Canvas");
   });
 });

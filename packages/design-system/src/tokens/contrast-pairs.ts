@@ -13,6 +13,8 @@
  * Round 2 of ORV-322 adds two closed lists that mix colours rather than pair two tokens: `RIM_RULES`
  * reports the edge of light by name with no floor (ADR 0024, ADR 0026), and `TRANSLUCENT_RULES`
  * holds text on a translucent surface at its floor over its worst backdrop (`uil-translucent-1`).
+ * Round 3 adds two pair rules, two `TEXT_SURFACES` names, four rim rules and three translucent
+ * entries (tech notes section 55).
  */
 import { contrastRatio, parseHex } from "../foundations/contrast.ts";
 import type { Mode, TokenSet } from "./model.ts";
@@ -40,6 +42,9 @@ const TEXT_SURFACES = [
   "surface.hover",
   "surface.selected",
   "surface.board",
+  // Round 3 (ORV-322, tech notes 55.1): a tile on a Card top panel and a control's fill on it.
+  "surface.panel-tile",
+  "surface.panel-tile-fill",
 ] as const;
 
 const FEEDBACK = ["success", "warning", "danger", "info"] as const;
@@ -82,6 +87,18 @@ export const PAIR_RULES: readonly PairRule[] = [
     where: "the Intent Engine action label in rest, hover and press",
   },
   { fg: ["text.on-inverse"], on: ["surface.inverse"], floor: TEXT, where: "tooltips" },
+  {
+    fg: ["text.on-row-current", "text.on-row-current-secondary"],
+    on: ["surface.row-current"],
+    floor: TEXT,
+    where: "the current row's title and meta (uil-row-1)",
+  },
+  {
+    fg: ["text.on-emphasis"],
+    on: ["surface.emphasis-start", "surface.emphasis-end"],
+    floor: TEXT,
+    where: "text on the emphasis plane, over both stops (uil-emphasis-1)",
+  },
   { fg: ["selection.fg"], on: ["selection.bg"], floor: TEXT, where: "selected text" },
   { fg: ["brand.ink"], on: ["brand.signature"], floor: TEXT, where: "text on the signature" },
   {
@@ -423,7 +440,7 @@ export interface RimRule {
 
 /**
  * The rim, reported by name with no floor (ADR 0024, ADR 0026, `uil-contrast-1`): a closed list of
- * six rules. Each stop (`rim.<kind>.start`, then `.end`) is mixed into the ground at its share and
+ * ten rules (six of round 2, four of round 3). Each stop (`rim.<kind>.start`, then `.end`) is mixed into the ground at its share and
  * its exact ratio on each parent is printed. A rim is decoration, so nothing here passes or fails.
  */
 export const RIM_RULES: readonly RimRule[] = [
@@ -432,13 +449,21 @@ export const RIM_RULES: readonly RimRule[] = [
   {
     kind: "check",
     ground: "surface.sunken",
-    // The last parent is the table header band, where a checkbox sits on a sunken ground.
-    on: ["surface.canvas", "surface.card", "surface.sunken"],
+    on: ["surface.canvas", "surface.card"],
   },
   { kind: "float", ground: "surface.raised", on: ["surface.card", "surface.canvas"] },
   { kind: "float", ground: "surface.card", on: ["surface.board"] },
   // The panel's light stops are white over a white card, so its solid fallback shows the card's step.
   { kind: "panel", ground: "surface.card", on: ["backdrop.ground"] },
+  // Round 3 (ORV-322, tech notes 55.4): what the scoped fill and the row tile put on a sunken ground.
+  // A row tile on a card or on a dialog.
+  { kind: "container", ground: "surface.sunken", on: ["surface.card", "surface.raised"] },
+  // A white tile on a nested panel.
+  { kind: "container", ground: "surface.card", on: ["surface.sunken"] },
+  // A field with the card fill on a panel or a sunken tile.
+  { kind: "control", ground: "surface.card", on: ["surface.sunken"] },
+  // A box with the card fill on a sunken tile.
+  { kind: "check", ground: "surface.card", on: ["surface.sunken"] },
 ];
 
 export interface RimResult {
@@ -555,13 +580,19 @@ const BLACK_WHITE: readonly Backdrop[] = [
   { primitive: "color.black" },
   { primitive: "color.white" },
 ];
+/** The panel's three backdrops: the ground and the ground under each glow (tech notes 34.2 row 9). */
+const PANEL_BACKDROPS: readonly Backdrop[] = [
+  "backdrop.ground",
+  { mix: "backdrop.glow-start", share: "backdrop.glow-start-opacity", over: "backdrop.ground" },
+  { mix: "backdrop.glow-end", share: "backdrop.glow-end-opacity", over: "backdrop.ground" },
+];
 const BOTH: readonly Mode[] = ["light", "dark"];
 const LIGHT: readonly Mode[] = ["light"];
 
 /**
  * Text on a translucent surface over its worst backdrop (`uil-translucent-1`, tech notes 34.2):
  * the surface at its share over each backdrop, the lowest exact ratio kept. A member that is opaque
- * in a mode (TaskBar, MiniMap and the Card top panel in dark) has no check in that mode; under
+ * in a mode (TaskBar, MiniMap and the panel members in dark) has no check in that mode; under
  * reduced transparency every member is solid and its ordinary pairs in `pairs.ts` hold it.
  */
 export const TRANSLUCENT_RULES: readonly TranslucentRule[] = [
@@ -645,12 +676,44 @@ export const TRANSLUCENT_RULES: readonly TranslucentRule[] = [
     ],
     surface: "surface.card",
     opacity: "elevation.glass.panel-opacity",
-    backdrops: [
-      "backdrop.ground",
-      { mix: "backdrop.glow-start", share: "backdrop.glow-start-opacity", over: "backdrop.ground" },
-      { mix: "backdrop.glow-end", share: "backdrop.glow-end-opacity", over: "backdrop.ground" },
-    ],
+    backdrops: PANEL_BACKDROPS,
     modes: LIGHT,
+  },
+  {
+    // The Table's header, caption and status words on its frame, when the frame is a top panel.
+    member: "Table on a top panel",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+      ["text.tertiary", TEXT],
+      ["feedback.danger.fg", TEXT],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.panel-opacity",
+    backdrops: PANEL_BACKDROPS,
+    modes: LIGHT,
+  },
+  {
+    member: "TopNavigation on the backdrop",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+      ["selection.fg", TEXT],
+      ["text.link-hover", TEXT],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.panel-opacity",
+    backdrops: PANEL_BACKDROPS,
+    modes: LIGHT,
+  },
+  {
+    // The running row's fill is its ink over its track, a share of the same ink on the row's ground.
+    member: "TaskBar current row track",
+    fg: [["text.on-row-current", UI]],
+    surface: "text.on-row-current",
+    opacity: "opacity.row-current-track",
+    backdrops: ["surface.row-current"],
+    modes: BOTH,
   },
   {
     // The toast's label sits on a fill of its own ink: text on a translucent surface.

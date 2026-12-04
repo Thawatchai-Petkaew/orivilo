@@ -21,6 +21,7 @@ rules:
   - "Static in every motion setting: no pulse, no shimmer, no transition. A page waiting for data is not the engine at work, and a long pulse beside usable content falls under WCAG 2.2.2"
   - "The caller sets width, and height for `block`, with layout utilities; the shapes stay where the content will take its place, and the caller swaps the group for the content"
   - "Wrap the shapes of one region in SkeletonGroup. A Skeleton outside a group is allowed only inside a region that owns its own status"
+  - "On a tile the shapes take the step opposite the tile (the scoped fill rule), so a placeholder never vanishes into the tile it stands for"
 a11y:
   - "Every shape is aria-hidden; SkeletonGroup sets aria-busy on itself and renders one visually hidden role status with the label (`skeleton.loading` by default), however many shapes it holds"
   - "The group announces nothing when it unmounts; the content that replaces it is the caller's to announce if needed"

@@ -8,19 +8,24 @@ import type { Mode, TokenSet } from "../tokens/model.ts";
  * source; the design gate reads this list as the "real pairs used" evidence.
  *
  * The resting and hovered boundary of a control or a container is not floored in the four Studio
- * sets (ADR 0024, ORV-322): its 26 slots are `BOUNDARY_RECIPE_PAIRS` below, computed and printed by
+ * sets (ADR 0024, ORV-322): its 29 slots are `BOUNDARY_RECIPE_PAIRS` below, computed and printed by
  * `pnpm contrast` with a ratio and no floor, and guarded by `recipes.test.ts` (a closed list, and no
  * foreground that passes through focus, the error edge, selection, feedback, action, brand,
  * status, port, edge or canvas selection).
  *
- * Not listed: `menu.border`, `tabs.border`, `dialog.border`, `table.row-border` and `group.border`,
- * which are `border.subtle` or fill-tone lines (a group is identified by its ground and label; its
- * selected edge is listed), and `card.border`, which is transparent in the Studio sets. A menu is identified by
+ * Not listed: `menu.border`, `tabs.border`, `dialog.border`, `table.row-border`, `row.border`,
+ * `stat-tile.border`, `top-nav.panel-border` and `group.border`, which are `border.subtle` or fill-tone
+ * lines (a group is identified by its ground and label; its selected edge is listed), and
+ * `card.border`, which is transparent in the Studio sets. A menu is identified by
  * its shadow, its edge of light and its options, a tab list by its tabs and the selected edge, a
  * dialog by its scrim and shadow, a card by its ground; the edge is decoration and WCAG 1.4.11 does
  * not apply to it. The edge of light (the rim, ADR 0026) is reported by name in `RIM_RULES`
  * (`contrast-pairs.ts`), and text on a translucent surface is held over its worst backdrop in
  * `TRANSLUCENT_RULES`.
+ *
+ * `node.swatch-edge` at `node.swatch-edge-opacity`, an inset of `text.primary` at 0.16 over the user's
+ * colour: its ground is data, so it has no pair; it is decoration and WCAG 1.4.11 does not apply to
+ * it (ORV-322 round 3, design R3-G row G5).
  *
  * `progress.track`, a filled `surface.sunken` bar, 1.1 to 1.2 against the page: the value is printed
  * as text beside every bar, so the track is not the only carrier and WCAG 1.4.11 does not apply to
@@ -638,6 +643,37 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     bg: "card.bg-selected",
     floor: TEXT,
   },
+  // Card variants (ORV-322 round 3): the emphasis plane over both stops, the inverse card's two inks
+  // and the top panel's text on its solid ground (the glass is `TRANSLUCENT_RULES`).
+  {
+    recipe: "card",
+    slot: "emphasis text on the start",
+    fg: "card.fg-emphasis",
+    bg: "card.emphasis-start",
+    floor: TEXT,
+  },
+  {
+    recipe: "card",
+    slot: "emphasis text on the end",
+    fg: "card.fg-emphasis",
+    bg: "card.emphasis-end",
+    floor: TEXT,
+  },
+  {
+    recipe: "card",
+    slot: "inverse title",
+    fg: "card.fg-inverse",
+    bg: "card.bg-inverse",
+    floor: TEXT,
+  },
+  {
+    recipe: "card",
+    slot: "inverse text",
+    fg: "card.fg-inverse-secondary",
+    bg: "card.bg-inverse",
+    floor: TEXT,
+  },
+  { recipe: "card", slot: "top panel text", fg: "card.fg", bg: "card.panel-bg", floor: TEXT },
   // Table
   {
     recipe: "table",
@@ -664,7 +700,7 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     recipe: "table",
     slot: "header",
     fg: "table.header-fg",
-    bg: "table.header-bg",
+    bg: "table.bg",
     floor: TEXT,
   },
   {
@@ -676,9 +712,44 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   },
   {
     recipe: "table",
-    slot: "hover text",
+    slot: "row text",
     fg: "table.fg",
-    bg: "table.row-hover",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "table",
+    slot: "secondary text on a row tile",
+    fg: "table.fg-secondary",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "table",
+    slot: "missing cell on a row tile",
+    fg: "table.fg-missing",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "table",
+    slot: "text on a panel tile",
+    fg: "table.fg",
+    bg: "row.bg-on-panel",
+    floor: TEXT,
+  },
+  {
+    recipe: "table",
+    slot: "secondary text on a panel tile",
+    fg: "table.fg-secondary",
+    bg: "row.bg-on-panel",
+    floor: TEXT,
+  },
+  {
+    recipe: "table",
+    slot: "missing cell on a panel tile",
+    fg: "table.fg-missing",
+    bg: "row.bg-on-panel",
     floor: TEXT,
   },
   {
@@ -701,6 +772,149 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     fg: "table.row-selected-fg",
     bg: "table.row-selected",
     floor: UI,
+  },
+  // Row (ORV-322 round 3, uil-row-1): a record is one tile; its ground comes from its parent. The title,
+  // the meta, the missing value and the disabled ink on the three grounds a row sits on, then the
+  // selected and the current row. The disabled ink and the selected edge are at the UI floor.
+  { recipe: "row", slot: "title on the page", fg: "row.fg", bg: "row.bg", floor: TEXT },
+  { recipe: "row", slot: "meta on the page", fg: "row.meta-fg", bg: "row.bg", floor: TEXT },
+  {
+    recipe: "row",
+    slot: "missing value on the page",
+    fg: "row.fg-missing",
+    bg: "row.bg",
+    floor: TEXT,
+  },
+  { recipe: "row", slot: "disabled on the page", fg: "row.fg-disabled", bg: "row.bg", floor: UI },
+  { recipe: "row", slot: "title on a card", fg: "row.fg", bg: "row.bg-on-card", floor: TEXT },
+  { recipe: "row", slot: "meta on a card", fg: "row.meta-fg", bg: "row.bg-on-card", floor: TEXT },
+  {
+    recipe: "row",
+    slot: "missing value on a card",
+    fg: "row.fg-missing",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "row",
+    slot: "disabled on a card",
+    fg: "row.fg-disabled",
+    bg: "row.bg-on-card",
+    floor: UI,
+  },
+  {
+    recipe: "row",
+    slot: "title on a panel tile",
+    fg: "row.fg",
+    bg: "row.bg-on-panel",
+    floor: TEXT,
+  },
+  {
+    recipe: "row",
+    slot: "meta on a panel tile",
+    fg: "row.meta-fg",
+    bg: "row.bg-on-panel",
+    floor: TEXT,
+  },
+  { recipe: "row", slot: "selected title", fg: "row.fg", bg: "row.bg-selected", floor: TEXT },
+  { recipe: "row", slot: "selected meta", fg: "row.meta-fg", bg: "row.bg-selected", floor: TEXT },
+  {
+    recipe: "row",
+    slot: "selected edge",
+    fg: "row.border-selected",
+    bg: "row.bg-selected",
+    floor: UI,
+  },
+  { recipe: "row", slot: "current title", fg: "row.fg-current", bg: "row.bg-current", floor: TEXT },
+  {
+    recipe: "row",
+    slot: "current meta",
+    fg: "row.meta-fg-current",
+    bg: "row.bg-current",
+    floor: TEXT,
+  },
+  // The placeholder of a field on a top panel tile (the control takes the tile's fill).
+  {
+    recipe: "row",
+    slot: "placeholder on a panel tile",
+    fg: "ds:text.placeholder",
+    bg: "row.control-fill-on-panel",
+    floor: TEXT,
+  },
+  // StatTile (ORV-322 round 3): the label, the numeral and the muted unit, foot and missing word, on the
+  // three grounds a tile sits on.
+  {
+    recipe: "stat-tile",
+    slot: "label on the page",
+    fg: "stat-tile.label-fg",
+    bg: "row.bg",
+    floor: TEXT,
+  },
+  {
+    recipe: "stat-tile",
+    slot: "numeral on the page",
+    fg: "stat-tile.value-fg",
+    bg: "row.bg",
+    floor: TEXT,
+  },
+  {
+    recipe: "stat-tile",
+    slot: "unit, foot and missing on the page",
+    fg: "stat-tile.muted-fg",
+    bg: "row.bg",
+    floor: TEXT,
+  },
+  {
+    recipe: "stat-tile",
+    slot: "label on a card",
+    fg: "stat-tile.label-fg",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "stat-tile",
+    slot: "numeral on a card",
+    fg: "stat-tile.value-fg",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "stat-tile",
+    slot: "unit, foot and missing on a card",
+    fg: "stat-tile.muted-fg",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "stat-tile",
+    slot: "label on a panel tile",
+    fg: "stat-tile.label-fg",
+    bg: "row.bg-on-panel",
+    floor: TEXT,
+  },
+  {
+    recipe: "stat-tile",
+    slot: "numeral on a panel tile",
+    fg: "stat-tile.value-fg",
+    bg: "row.bg-on-panel",
+    floor: TEXT,
+  },
+  {
+    recipe: "stat-tile",
+    slot: "unit, foot and missing on a panel tile",
+    fg: "stat-tile.muted-fg",
+    bg: "row.bg-on-panel",
+    floor: TEXT,
+  },
+  // Panel (ORV-322 round 3): its title, its label and its meta and empty line on the recess.
+  { recipe: "panel", slot: "title", fg: "panel.title-fg", bg: "panel.bg", floor: TEXT },
+  { recipe: "panel", slot: "label", fg: "panel.label-fg", bg: "panel.bg", floor: TEXT },
+  {
+    recipe: "panel",
+    slot: "meta and empty line",
+    fg: "panel.meta-fg",
+    bg: "panel.bg",
+    floor: TEXT,
   },
   // Canvas (E4-2): node text on its grounds, status and state words, ports and edges on the
   // node ground and the board. Port and edge colours also sit in the semantic contrast set (E4-1).
@@ -1007,6 +1221,35 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     floor: UI,
   },
   { recipe: "sheet", slot: "later", fg: "ds:text.tertiary", bg: "dialog.bg", floor: TEXT },
+  // The shortcut sheet's rows are tiles on the dialog's card (ORV-322 round 3).
+  {
+    recipe: "sheet",
+    slot: "command on a row tile",
+    fg: "dialog.fg",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "sheet",
+    slot: "unavailable command on a row tile",
+    fg: "dialog.description",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "sheet",
+    slot: "later and none on a row tile",
+    fg: "ds:text.tertiary",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "sheet",
+    slot: "key on a row tile",
+    fg: "kbd.fg",
+    bg: "row.control-fill-on-card",
+    floor: TEXT,
+  },
   // Slider (E4-4): the value text, and the range, thumb edge and track against the card.
   { recipe: "slider", slot: "value", fg: "slider.value-fg", bg: "ds:surface.card", floor: TEXT },
   { recipe: "slider", slot: "range", fg: "slider.range", bg: "ds:surface.card", floor: UI },
@@ -1380,24 +1623,67 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     floor: TEXT,
   },
   // TaskBar (ORV-100): text and marks on the bar's ground, the row focus line (focus.ring, the brand) against it. Not listed:
-  // `taskbar.border` and `taskbar.divider` are `border.subtle` dividers (the bar is identified by its
+  // `taskbar.border` is a `border.subtle` line (the bar is identified by its
   // ground and, on the board, its shadow). Progress and Button inside the bar sit on `taskbar.bg`,
   // which reads `surface.card`; their pairs exist on `ds:surface.card`. If `taskbar.bg` stops
-  // reading `surface.card`, repeat those pairs on `taskbar.bg`.
+  // reading `surface.card`, repeat those pairs on `taskbar.bg`. The rows are tiles on `row.bg-on-card`
+  // (ORV-322 round 3); the running row is the current row, whose inks are the `row` pairs.
   { recipe: "taskbar", slot: "label and name", fg: "taskbar.fg", bg: "taskbar.bg", floor: TEXT },
   { recipe: "taskbar", slot: "muted", fg: "taskbar.muted-fg", bg: "taskbar.bg", floor: TEXT },
   { recipe: "taskbar", slot: "queued", fg: "taskbar.queued-fg", bg: "taskbar.bg", floor: TEXT },
-  {
-    recipe: "taskbar",
-    slot: "running mark",
-    fg: "taskbar.running-fg",
-    bg: "taskbar.bg",
-    floor: TEXT,
-  },
   { recipe: "taskbar", slot: "done", fg: "taskbar.done-fg", bg: "taskbar.bg", floor: TEXT },
   { recipe: "taskbar", slot: "failed", fg: "taskbar.failed-fg", bg: "taskbar.bg", floor: TEXT },
   { recipe: "taskbar", slot: "reason", fg: "taskbar.reason-fg", bg: "taskbar.bg", floor: TEXT },
   { recipe: "taskbar", slot: "row focus", fg: "ds:focus.ring", bg: "taskbar.bg", floor: UI },
+  {
+    recipe: "taskbar",
+    slot: "name on a row tile",
+    fg: "taskbar.fg",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "taskbar",
+    slot: "muted on a row tile",
+    fg: "taskbar.muted-fg",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "taskbar",
+    slot: "queued on a row tile",
+    fg: "taskbar.queued-fg",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "taskbar",
+    slot: "done on a row tile",
+    fg: "taskbar.done-fg",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "taskbar",
+    slot: "failed on a row tile",
+    fg: "taskbar.failed-fg",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "taskbar",
+    slot: "reason on a row tile",
+    fg: "taskbar.reason-fg",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "taskbar",
+    slot: "retry label on a row tile",
+    fg: "button.secondary.fg",
+    bg: "row.control-fill-on-card",
+    floor: TEXT,
+  },
   // CanvasChat (ORV-105): text and marks on the panel ground and on the question well, the
   // transcript focus line (focus.ring, the brand) against the panel. Not listed: the panel edge (`chat.border`) and
   // shadow, which the content does not depend on (WCAG 1.4.11 does not apply), and the question well's edge is not a
@@ -1466,6 +1752,21 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     bg: "ds:surface.canvas",
     floor: TEXT,
   },
+  // The list's items are row tiles (ORV-322 round 3): the source line on a card tile and on a white one.
+  {
+    recipe: "evidence",
+    slot: "source line on a row tile",
+    fg: "ds:text.secondary",
+    bg: "row.bg-on-card",
+    floor: TEXT,
+  },
+  {
+    recipe: "evidence",
+    slot: "source line on a white tile",
+    fg: "ds:text.secondary",
+    bg: "row.bg",
+    floor: TEXT,
+  },
   // Page header (ORV-225): the title and the description and meta row on the page ground.
   {
     recipe: "page-header",
@@ -1477,6 +1778,13 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   {
     recipe: "page-header",
     slot: "description and meta",
+    fg: "ds:text.secondary",
+    bg: "ds:surface.canvas",
+    floor: TEXT,
+  },
+  {
+    recipe: "page-header",
+    slot: "title rest",
     fg: "ds:text.secondary",
     bg: "ds:surface.canvas",
     floor: TEXT,
@@ -1562,6 +1870,13 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   {
     recipe: "section-header",
     slot: "description",
+    fg: "ds:text.secondary",
+    bg: "ds:surface.canvas",
+    floor: TEXT,
+  },
+  {
+    recipe: "section-header",
+    slot: "title rest",
     fg: "ds:text.secondary",
     bg: "ds:surface.canvas",
     floor: TEXT,
@@ -1661,11 +1976,16 @@ export const BOUNDARY_RECIPE_PAIRS: readonly BoundaryRecipePair[] = [
   { recipe: "switch", slot: "track on card", fg: "switch.track", bg: "ds:surface.card" },
   { recipe: "switch", slot: "thumb", fg: "switch.thumb", bg: "switch.track" },
   { recipe: "card", slot: "hover edge", fg: "card.border-hover", bg: "card.bg" },
-  { recipe: "table", slot: "checkbox fill on hover row", fg: "checkbox.bg", bg: "table.row-hover" },
+  {
+    recipe: "table",
+    slot: "checkbox fill on a row tile",
+    fg: "row.control-fill-on-card",
+    bg: "row.bg-on-card",
+  },
   {
     recipe: "table",
     slot: "checkbox fill on selected row",
-    fg: "checkbox.bg",
+    fg: "row.control-fill-on-card",
     bg: "table.row-selected",
   },
   { recipe: "slider", slot: "track", fg: "slider.track", bg: "ds:surface.card" },
@@ -1703,6 +2023,14 @@ export const BOUNDARY_RECIPE_PAIRS: readonly BoundaryRecipePair[] = [
     fg: "calendar.day-hover-edge",
     bg: "calendar.day-selected-bg",
   },
+  {
+    recipe: "shelf",
+    slot: "tile hover edge",
+    fg: "shelf.tile-border-hover",
+    bg: "shelf.tile-bg-hover",
+  },
+  { recipe: "row", slot: "hover edge", fg: "row.border-hover", bg: "row.bg-on-card" },
+  { recipe: "row", slot: "hover edge on a white tile", fg: "row.border-hover", bg: "row.bg" },
 ];
 
 /**

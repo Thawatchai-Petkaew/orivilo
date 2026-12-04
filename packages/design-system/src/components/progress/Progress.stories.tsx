@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentType } from "react";
 import { expect, within } from "storybook/test";
+import { expectGround, groundOf } from "../../testing/visual-asserts";
+import { Card } from "../card/Card";
 import { fixtures } from "../fixtures";
 import { Matrix, Narrow } from "../matrix";
+import { Panel } from "../panel/Panel";
+import { Row, RowList } from "../row-list/RowList";
 import { Progress } from "./Progress";
 
 /** A width cap around the story. Storybook adds a meta decorator to every story (a story's
@@ -158,6 +162,40 @@ export const LongLabelAt360: Story = {
   play: async ({ canvasElement }) => {
     const root = canvasElement.querySelector<HTMLElement>(".ds-progress");
     await expect((root?.scrollWidth ?? 0) <= (root?.clientWidth ?? 0)).toBe(true);
+  },
+};
+
+/**
+ * Row 23 (R3-B.6): a bar is not a list, but it sits on a tile. On the card's sunken tile its track
+ * takes the card value, on a nested panel's white tile the sunken value, so the track keeps its step.
+ */
+export const OnTile: Story = {
+  render: () => (
+    <div className="flex max-w-sm flex-col gap-4">
+      <Card as="article">
+        <RowList>
+          <Row title={<Progress label="สร้างโลโก้" value={40} />} />
+        </RowList>
+      </Card>
+      <Panel>
+        <RowList>
+          <Row title={<Progress label="สร้างชุดสี" value={40} />} />
+        </RowList>
+      </Panel>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const [onCard, onPanel] = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>(".ds-progress__bar"),
+    ) as [HTMLElement, HTMLElement];
+    expectGround(onCard, "--cmp-row-control-fill-on-card");
+    expectGround(onPanel, "--cmp-row-control-fill");
+    // The track is a different step from the tile under it.
+    const [cardTile, panelTile] = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>(".ds-row"),
+    ) as [HTMLElement, HTMLElement];
+    await expect(groundOf(onCard)).not.toEqual(groundOf(cardTile));
+    await expect(groundOf(onPanel)).not.toEqual(groundOf(panelTile));
   },
 };
 

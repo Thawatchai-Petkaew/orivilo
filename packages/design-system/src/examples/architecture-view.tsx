@@ -2,10 +2,10 @@
 
 import type { FoundationNode } from "@orivilo/intent-engine";
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, RadioGroup, RadioGroupItem } from "../components/index";
+import { Button, Field, Panel, RadioGroup, RadioGroupItem } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { FIELD_NOTE } from "./business-text";
-import { FailureRegion } from "./foundation-parts";
+import { FailureRegion, FIELD_GRID } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -84,26 +84,28 @@ export function ArchitectureView({
   const fallback = m.business.state.empty;
 
   return (
-    <div className="flex flex-col gap-6" data-fields>
+    <div className={FIELD_GRID} data-fields>
       {asked ? (
-        <div ref={choiceBox} className="flex min-w-0 flex-col gap-3" data-field="subBrands">
-          <Field
-            group
-            label={m.business.question.subBrands}
-            error={missing ? m.business.architecture.choiceRequired : undefined}
-          >
-            <RadioGroup
-              size="md"
-              value={choice ?? ""}
-              onValueChange={(value) => {
-                setMissing(false);
-                setChoice(value as Choice);
-              }}
+        <Panel data-field="subBrands">
+          <div ref={choiceBox}>
+            <Field
+              group
+              label={m.business.question.subBrands}
+              error={missing ? m.business.architecture.choiceRequired : undefined}
             >
-              <RadioGroupItem value="no" label={m.business.architecture.no} />
-              <RadioGroupItem value="yes" label={m.business.architecture.yes} />
-            </RadioGroup>
-          </Field>
+              <RadioGroup
+                size="md"
+                value={choice ?? ""}
+                onValueChange={(value) => {
+                  setMissing(false);
+                  setChoice(value as Choice);
+                }}
+              >
+                <RadioGroupItem value="no" label={m.business.architecture.no} />
+                <RadioGroupItem value="yes" label={m.business.architecture.yes} />
+              </RadioGroup>
+            </Field>
+          </div>
           <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-2" data-row>
               <Button
@@ -118,15 +120,15 @@ export function ArchitectureView({
             </div>
             <FailureRegion line={controls.failure} />
           </div>
-        </div>
+        </Panel>
       ) : (
-        <div className="flex min-w-0 flex-col gap-1" data-field="subBrands">
-          <h3 className="self-start text-label-md">{m.business.field.subBrands}</h3>
+        <Panel data-field="subBrands">
+          <h3 className={FIELD_NOTE}>{m.business.field.subBrands}</h3>
           <p className={answer === null ? FIELD_NOTE : undefined}>{answer ?? fallback}</p>
-        </div>
+        </Panel>
       )}
-      <div className="flex min-w-0 flex-col gap-1" data-field="architecture">
-        <h3 ref={heading} tabIndex={-1} className="self-start text-label-md">
+      <Panel data-field="architecture">
+        <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
           {m.business.field.architecture}
         </h3>
         {node.value !== null ? (
@@ -139,7 +141,7 @@ export function ArchitectureView({
         ) : (
           <p className={FIELD_NOTE}>{fallback}</p>
         )}
-      </div>
+      </Panel>
     </div>
   );
 }

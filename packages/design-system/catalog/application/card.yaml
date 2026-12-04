@@ -9,14 +9,16 @@ useWhen:
 avoidWhen:
   - Sectioning a page (use headings and space); cards on cards are anti-pattern 3 in DESIGN.md
 contract: CardProps
-variants: [default, selected, interactive]
+variants: [default, selected, interactive, emphasis, inverse, panel]
 sizes: [md]
 states: [default, hover, focus-visible, selected]
 recipes: [neutral, professional, friendly]
 examples:
   - src/examples/decision-log.tsx
   - src/examples/landing.tsx
+  - src/examples/business-list.tsx
 rules:
+  - 'A top panel (`variant="panel"`) sits on the Backdrop only: it throws elsewhere. The emphasis and inverse planes are static and at most one of each per view (uil-emphasis-1)'
   - Elevation and edge come from the recipe (surface depth), not from the card
   - Whole-card click and inner actions never compete; one is the target. An interactive card contains no other control
   - "`CardValue` takes digits only; Thai text never takes the numeral tracking (DESIGN.md §3.3)"

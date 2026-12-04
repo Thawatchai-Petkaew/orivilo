@@ -78,6 +78,15 @@ const inField = (Story: ComponentType) => (
   </div>
 );
 
+/** The same Field, disabled too, as a person would build a disabled field (G1, as Input's since C16). */
+const inDisabledField = (Story: ComponentType) => (
+  <div className="max-w-md">
+    <Field label="โมดูล" disabled>
+      <Story />
+    </Field>
+  </div>
+);
+
 const meta = {
   title: "Base/Select",
   component: Select,
@@ -253,6 +262,10 @@ export const WithValue: Story = { decorators: [inField], args: { defaultValue: "
 
 /** Keyboard: Enter opens, arrows move, Enter chooses, Escape closes and returns focus. */
 export const Open: Story = {
+  // G2: this story ends with the layer open, and the a11y scan runs on the open page. Radix hides
+  // the rest of a modal menu with `aria-hidden`, not `inert`, so the trigger it hides is still
+  // focusable (focus is trapped in the layer): the one rule is off here and nowhere else.
+  parameters: { a11y: { config: { rules: [{ id: "aria-hidden-focus", enabled: false }] } } },
   decorators: [inField],
   args: { defaultValue: "canvas" },
   play: async ({ canvasElement }) => {
@@ -268,9 +281,38 @@ export const Open: Story = {
       "aria-disabled",
       "true",
     );
+    // G2: the story ends with the layer open; the choice and the close moved to the two stories below.
+    await expect(listbox).toBeVisible();
+  },
+};
+
+/** Arrow and Enter choose an option, close the list and keep focus on the trigger. */
+export const ChoosesAnOption: Story = {
+  decorators: [inField],
+  args: { defaultValue: "canvas" },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("combobox", { name: "โมดูล" });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    await body().findByRole("listbox");
     await userEvent.keyboard("{ArrowDown}{Enter}");
     await waitFor(() => expect(body().queryByRole("listbox")).toBeNull());
     await expect(trigger).toHaveTextContent("Design System");
+    await expect(trigger).toHaveFocus();
+  },
+};
+
+/** Escape closes the list and the story finds the layer gone, focus back on the trigger (G2). */
+export const ClosesOnEscape: Story = {
+  decorators: [inField],
+  args: { defaultValue: "canvas" },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("combobox", { name: "โมดูล" });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    await body().findByRole("listbox");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body().queryByRole("listbox")).toBeNull());
     await expect(trigger).toHaveFocus();
   },
 };
@@ -466,8 +508,14 @@ export const Invalid: Story = {
 };
 
 export const Disabled: Story = {
-  decorators: [inField],
+  decorators: [inDisabledField],
   args: { disabled: true, defaultValue: "canvas" },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("combobox", { name: "โมดูล" })).toBeDisabled();
+    // G1: the label reads the disabled ink with the field, not the ink of a live label.
+    const label = canvasElement.querySelector(".ds-field__label") as HTMLElement;
+    await expect(getComputedStyle(label).color).toBe(resolvedColor(label, "--ds-text-disabled"));
+  },
 };
 
 /** No options yet: the list says so instead of opening blank. */

@@ -1,9 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
+import { Backdrop } from "../components/index";
 import { Matrix, Under } from "../components/matrix";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Messages } from "../i18n/messages/index";
-import { expectSameHeight } from "../testing/visual-asserts";
+import {
+  expectBackdropReachesFoot,
+  expectGlass,
+  expectSameHeight,
+} from "../testing/visual-asserts";
 import { LONG_NAME, PROJECTS, UNBROKEN_NAME } from "./business-fixtures";
 import { BusinessListScreen } from "./business-list";
 import {
@@ -25,6 +30,13 @@ const meta = {
     newHref: "/business/new",
     projects: PROJECTS,
   },
+  // The screen sits on the Studio's overview ground (ORV-322 round 3, design R3-D.1): its project
+  // cards are top panels there. Its own page, with no backdrop, keeps the plain cards.
+  render: (args) => (
+    <Backdrop>
+      <BusinessListScreen {...args} />
+    </Backdrop>
+  ),
   decorators: [
     (Story) => (
       <>
@@ -100,6 +112,11 @@ async function listPlay(canvasElement: HTMLElement, m: Messages, saved: RegExp) 
   );
   // Each card is one link and carries its saved date in the page's language.
   for (const card of cards) await expect(textOf(card)).toMatch(saved);
+  // On the backdrop every card is a top panel: glass at the panel's share, the panel's rim.
+  for (const card of cards) {
+    await expect(card).toHaveAttribute("data-variant", "panel");
+    expectGlass(card, "--cmp-card-panel", "--cmp-card-panel-bg");
+  }
   await expect(canvasElement.querySelectorAll("li")).toHaveLength(PROJECTS.length);
   // The header's primary link goes to the intake, and it is the only primary action.
   const header = canvasElement.querySelector(".ds-page-header") as HTMLElement;
@@ -137,6 +154,8 @@ async function listPlay(canvasElement: HTMLElement, m: Messages, saved: RegExp) 
 export const List: Story = {
   play: async ({ canvasElement }) => {
     await listPlay(canvasElement, th, /บันทึกเมื่อ .*256[0-9]/);
+    // The tinted ground reaches the window's foot (design R3-I.3).
+    expectBackdropReachesFoot(canvasElement);
   },
 };
 
@@ -188,12 +207,14 @@ export const ListEmptyEnglish: Story = {
 
 const narrow = (access: "ready" = "ready") => (
   <div data-narrow="" className="w-[360px] max-w-full">
-    <BusinessListScreen
-      access={access}
-      signInHref="/account"
-      newHref="/business/new"
-      projects={PROJECTS}
-    />
+    <Backdrop>
+      <BusinessListScreen
+        access={access}
+        signInHref="/account"
+        newHref="/business/new"
+        projects={PROJECTS}
+      />
+    </Backdrop>
   </div>
 );
 
@@ -275,12 +296,14 @@ export const RecipesAndModes: Story = {
   render: () => (
     <Matrix>
       <div className="min-w-0">
-        <BusinessListScreen
-          access="ready"
-          signInHref="/account"
-          newHref="/business/new"
-          projects={PROJECTS}
-        />
+        <Backdrop>
+          <BusinessListScreen
+            access="ready"
+            signInHref="/account"
+            newHref="/business/new"
+            projects={PROJECTS}
+          />
+        </Backdrop>
       </div>
     </Matrix>
   ),

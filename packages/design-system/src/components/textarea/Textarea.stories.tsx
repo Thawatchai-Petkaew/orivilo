@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Field } from "../field/Field";
 import { fixtures } from "../fixtures";
+import { resolvedColor } from "../../testing/visual-asserts";
 import { Matrix, Narrow } from "../matrix";
 import { Textarea } from "./Textarea";
 
@@ -11,6 +12,15 @@ import { Textarea } from "./Textarea";
 const inField = (Story: ComponentType) => (
   <div className="max-w-md">
     <Field label="บรีฟ">
+      <Story />
+    </Field>
+  </div>
+);
+
+/** The same Field, disabled too, as a person would build a disabled field (G1, as Input's since C16). */
+const inDisabledField = (Story: ComponentType) => (
+  <div className="max-w-md">
+    <Field label="บรีฟ" disabled>
       <Story />
     </Field>
   </div>
@@ -156,8 +166,14 @@ export const Invalid: Story = {
 };
 
 export const Disabled: Story = {
-  decorators: [inField],
+  decorators: [inDisabledField],
   args: { disabled: true, defaultValue: fixtures.mixed },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByLabelText("บรีฟ")).toBeDisabled();
+    // G1: the label reads the disabled ink with the field, not the ink of a live label.
+    const label = canvasElement.querySelector(".ds-field__label") as HTMLElement;
+    await expect(getComputedStyle(label).color).toBe(resolvedColor(label, "--ds-text-disabled"));
+  },
 };
 
 export const ReadOnly: Story = {

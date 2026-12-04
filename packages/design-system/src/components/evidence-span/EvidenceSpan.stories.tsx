@@ -3,7 +3,6 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { DesignProfileBoundary } from "../../boundary/DesignProfileBoundary";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
-  expectEdgeInk,
   expectFocusBorderForm,
   expectNoGlyphClip,
   inVitest,
@@ -88,8 +87,10 @@ export const Default: Story = {
       "จากบรีฟของคุณ อ่านด้วยกฎ",
     );
     await expect(pillOf(canvasElement, name)).toHaveAttribute("aria-expanded", "true");
-    // The quote's start line is 2 px of ink, read from a screenshot (L-0018); the static Storybook has no screenshots.
-    if (inVitest) await expectEdgeInk(dialog.querySelector("blockquote") as Element, "left", 2);
+    // The quote carries no start line and no indent (tech notes 51.4, exception 17 ends).
+    const quote = getComputedStyle(dialog.querySelector("blockquote") as Element);
+    await expect(quote.borderInlineStartWidth).toBe("0px");
+    await expect(quote.paddingInlineStart).toBe("0px");
     // AC 3: a click outside closes it.
     await userEvent.click(canvasElement);
     await waitFor(() => expect(body().queryByRole("dialog")).toBeNull());

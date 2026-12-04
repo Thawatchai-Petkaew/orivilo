@@ -1,0 +1,29 @@
+name: Stat tile
+tier: application
+status: draft
+since: ORV-325
+import: "@orivilo/design-system"
+story: application-stat-tile
+useWhen:
+  - "A figure leads its block and its label says what it counts"
+avoidWhen:
+  - "A change or a trend without data behind it (DESIGN.md §9 item 11)"
+  - "A figure inside a sentence"
+contract: StatTileProps
+variants: [default]
+sizes: [md, lg]
+states: [default, loading, missing]
+recipes: [neutral, professional, friendly]
+examples:
+  - src/examples/identity-frame-view.tsx
+rules:
+  - "The numeral is the largest text in the tile and no heavier than its label (uil-numeral-1)"
+  - "Digits only: the value is a number, formatted in the locale; the missing value says so in words and keeps the tile's height"
+  - "Every tile of a row carries a foot or none does"
+  - "Its ground is the next step under its parent and it draws the container rim (uil-layer-1, uil-rim-1)"
+  - "Not interactive: no hover, focus, selected or error. A stat that opens something sits inside an interactive Card"
+  - "No trend, change indicator, chart or icon slot: no screen holds data for one"
+a11y:
+  - "A plain group with no role: a reader hears the label, the numeral, then the unit, in order"
+  - "Loading is a status with its words (`statTile.loading`)"
+  - "A level said in words hides its numeral from the reader (`numeralDecorative`)"

@@ -395,6 +395,74 @@
     "rim-end-opacity": {
       "$type": "number",
       "$value": "{rim.container.end-opacity}"
+    },
+    "emphasis-start": {
+      "$type": "color",
+      "$value": "{surface.emphasis-start}"
+    },
+    "emphasis-end": {
+      "$type": "color",
+      "$value": "{surface.emphasis-end}"
+    },
+    "fg-emphasis": {
+      "$type": "color",
+      "$value": "{text.on-emphasis}"
+    },
+    "bg-inverse": {
+      "$type": "color",
+      "$value": "{surface.inverse}"
+    },
+    "fg-inverse": {
+      "$type": "color",
+      "$value": "{text.on-inverse}"
+    },
+    "fg-inverse-secondary": {
+      "$type": "color",
+      "$value": "{text.on-inverse-secondary}"
+    },
+    "inverse-fill-opacity": {
+      "$type": "number",
+      "$value": "{opacity.inverse-fill}"
+    },
+    "inverse-fill-opacity-hover": {
+      "$type": "number",
+      "$value": "{opacity.inverse-fill-hover}"
+    },
+    "plane-gap": {
+      "$type": "dimension",
+      "$value": "{space.stack.sm}"
+    },
+    "panel-bg": {
+      "$type": "color",
+      "$value": "{surface.card}"
+    },
+    "panel-opacity": {
+      "$type": "number",
+      "$value": "{elevation.glass.panel-opacity}"
+    },
+    "panel-blur": {
+      "$type": "dimension",
+      "$value": "{elevation.glass.panel-blur}"
+    },
+    "panel-saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
+    },
+    "panel-rim-start": {
+      "$type": "color",
+      "$value": "{rim.panel.start}"
+    },
+    "panel-rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.panel.start-opacity}"
+    },
+    "panel-rim-end": {
+      "$type": "color",
+      "$value": "{rim.panel.end}"
+    },
+    "panel-rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.panel.end-opacity}"
     }
   },
   "tile": {
@@ -893,6 +961,7 @@
     }
   },
   "table": {
+    "$description": "A table: the header names sit on the card; each body row is a tile (ORV-322 round 3)",
     "bg": {
       "$type": "color",
       "$value": "{surface.card}",
@@ -919,10 +988,6 @@
       "$value": "{text.tertiary}",
       "$description": "A cell the data did not fill reads the missing label in tertiary ink, never blank"
     },
-    "header-bg": {
-      "$type": "color",
-      "$value": "{surface.sunken}"
-    },
     "header-fg": {
       "$type": "color",
       "$value": "{text.secondary}"
@@ -942,12 +1007,8 @@
     },
     "row-border": {
       "$type": "color",
-      "$value": "{surface.sunken}"
-    },
-    "row-hover": {
-      "$type": "color",
-      "$value": "{surface.sunken}",
-      "$description": "The well, not surface.hover: in dark a control's edge keeps 3.0 on it under every profile"
+      "$value": "{border.subtle}",
+      "$description": "A body cell's 1 px block border, none in the Studio sets; the rim carries the tile's edge"
     },
     "row-selected": {
       "$type": "color",
@@ -993,6 +1054,46 @@
     "rim-end-opacity": {
       "$type": "number",
       "$value": "{rim.container.end-opacity}"
+    },
+    "row-gap": {
+      "$type": "dimension",
+      "$value": "{space.inline.sm}"
+    },
+    "frame-inset": {
+      "$type": "dimension",
+      "$value": "{space.inset.sm}"
+    },
+    "panel-bg": {
+      "$type": "color",
+      "$value": "{surface.card}"
+    },
+    "panel-opacity": {
+      "$type": "number",
+      "$value": "{elevation.glass.panel-opacity}"
+    },
+    "panel-blur": {
+      "$type": "dimension",
+      "$value": "{elevation.glass.panel-blur}"
+    },
+    "panel-saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
+    },
+    "panel-rim-start": {
+      "$type": "color",
+      "$value": "{rim.panel.start}"
+    },
+    "panel-rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.panel.start-opacity}"
+    },
+    "panel-rim-end": {
+      "$type": "color",
+      "$value": "{rim.panel.end}"
+    },
+    "panel-rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.panel.end-opacity}"
     }
   },
   "checkbox": {
@@ -1759,11 +1860,6 @@
       "$value": "{border.control-hover}",
       "$description": "An empty block node (ORV-44 part 2): a dashed frame in this colour; the fill word carries the state"
     },
-    "swatch-border": {
-      "$type": "color",
-      "$value": "{surface.sunken}",
-      "$description": "The hairline around a colour swatch in a summary, so a colour near the card still has an edge"
-    },
     "rim-start": {
       "$type": "color",
       "$value": "{rim.container.start}"
@@ -1799,6 +1895,15 @@
     "note-saturate": {
       "$type": "number",
       "$value": "{elevation.glass.saturate}"
+    },
+    "swatch-edge": {
+      "$type": "color",
+      "$value": "{text.primary}",
+      "$description": "The inset edge of a colour swatch: the primary ink at node.swatch-edge-opacity over the user's colour"
+    },
+    "swatch-edge-opacity": {
+      "$type": "number",
+      "$value": "{opacity.swatch-edge}"
     }
   },
   "port": {
@@ -2407,7 +2512,7 @@
     "tile-border": {
       "$type": "color",
       "$value": "{border.control}",
-      "$description": "A tile already on the board: solid edge; not on the board: dashed"
+      "$description": "An absent tile's edge under its rim, none in the Studio sets; a tile already on the board: solid edge"
     },
     "tile-ring-start": {
       "$type": "color",
@@ -2438,7 +2543,8 @@
     },
     "tile-radius": {
       "$type": "dimension",
-      "$value": "{shape.media.radius}"
+      "$value": "{shape.tile.radius}",
+      "$description": "A tile is one level under media (uil-radius-1)"
     },
     "tile-width": {
       "$type": "dimension",
@@ -2468,6 +2574,26 @@
     "saturate": {
       "$type": "number",
       "$value": "{elevation.glass.saturate}"
+    },
+    "tile-border-hover": {
+      "$type": "color",
+      "$value": "{border.control-hover}"
+    },
+    "tile-rim-start": {
+      "$type": "color",
+      "$value": "{rim.container.start}"
+    },
+    "tile-rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.start-opacity}"
+    },
+    "tile-rim-end": {
+      "$type": "color",
+      "$value": "{rim.container.end}"
+    },
+    "tile-rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.end-opacity}"
     }
   },
   "prompt": {
@@ -2838,7 +2964,7 @@
     }
   },
   "taskbar": {
-    "$description": "The jobs strip at the foot of the board (ORV-100, E4-5 part 2): a header, a list of job rows, state marks and words",
+    "$description": "The jobs strip at the foot of the board (ORV-100, E4-5 part 2): a header, a list of job rows that are tiles, state marks and words",
     "bg": {
       "$type": "color",
       "$value": "{surface.card}"
@@ -2855,11 +2981,6 @@
     "border": {
       "$type": "color",
       "$value": "{border.subtle}"
-    },
-    "divider": {
-      "$type": "color",
-      "$value": "{border.subtle}",
-      "$description": "Hairline between rows and above the header"
     },
     "shadow": {
       "$type": "shadow",
@@ -2922,10 +3043,6 @@
     "queued-fg": {
       "$type": "color",
       "$value": "{text.secondary}"
-    },
-    "running-fg": {
-      "$type": "color",
-      "$value": "{status.running}"
     },
     "done-fg": {
       "$type": "color",
@@ -3444,6 +3561,322 @@
       "$type": "color",
       "$value": "{border.subtle}",
       "$description": "The inline calendar's 1 px border, transparent in every Studio set so the rim shows"
+    }
+  },
+  "row": {
+    "$description": "A record in a list, one tile (ORV-322 round 3, uil-row-1): its ground comes from its parent, no divider",
+    "bg": {
+      "$type": "color",
+      "$value": "{surface.card}"
+    },
+    "bg-on-card": {
+      "$type": "color",
+      "$value": "{surface.sunken}"
+    },
+    "bg-on-panel": {
+      "$type": "color",
+      "$value": "{surface.panel-tile}"
+    },
+    "control-fill": {
+      "$type": "color",
+      "$value": "{surface.sunken}"
+    },
+    "control-fill-on-card": {
+      "$type": "color",
+      "$value": "{surface.card}"
+    },
+    "control-fill-on-panel": {
+      "$type": "color",
+      "$value": "{surface.panel-tile-fill}"
+    },
+    "fg": {
+      "$type": "color",
+      "$value": "{text.primary}"
+    },
+    "meta-fg": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "fg-disabled": {
+      "$type": "color",
+      "$value": "{text.disabled}"
+    },
+    "fg-missing": {
+      "$type": "color",
+      "$value": "{text.tertiary}"
+    },
+    "bg-selected": {
+      "$type": "color",
+      "$value": "{surface.selected}"
+    },
+    "border-selected": {
+      "$type": "color",
+      "$value": "{selection.fg}"
+    },
+    "border": {
+      "$type": "color",
+      "$value": "{border.subtle}"
+    },
+    "border-hover": {
+      "$type": "color",
+      "$value": "{border.control-hover}"
+    },
+    "bg-current": {
+      "$type": "color",
+      "$value": "{surface.row-current}"
+    },
+    "fg-current": {
+      "$type": "color",
+      "$value": "{text.on-row-current}"
+    },
+    "meta-fg-current": {
+      "$type": "color",
+      "$value": "{text.on-row-current-secondary}"
+    },
+    "track-current-opacity": {
+      "$type": "number",
+      "$value": "{opacity.row-current-track}"
+    },
+    "action-tone-current": {
+      "$type": "color",
+      "$value": "{text.on-inverse}"
+    },
+    "action-hover-current-opacity": {
+      "$type": "number",
+      "$value": "{opacity.inverse-fill}"
+    },
+    "action-press-current-opacity": {
+      "$type": "number",
+      "$value": "{opacity.inverse-fill-hover}"
+    },
+    "radius": {
+      "$type": "dimension",
+      "$value": "{shape.tile.radius}"
+    },
+    "gap": {
+      "$type": "dimension",
+      "$value": "{space.stack.sm}"
+    },
+    "gap-compact": {
+      "$type": "dimension",
+      "$value": "{space.inline.sm}"
+    },
+    "padding-block": {
+      "$type": "dimension",
+      "$value": "{space.row-block.comfortable}"
+    },
+    "padding-block-compact": {
+      "$type": "dimension",
+      "$value": "{space.row-block.compact}"
+    },
+    "padding-inline": {
+      "$type": "dimension",
+      "$value": "{space.inset.md}"
+    },
+    "column-gap": {
+      "$type": "dimension",
+      "$value": "{space.inline.lg}"
+    },
+    "type": {
+      "$type": "typography",
+      "$value": "{type.body.sm}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.container.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.container.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.end-opacity}"
+    }
+  },
+  "panel": {
+    "$description": "A nested block inside a card or a view: a recess, no rim, no border (ORV-322 round 3)",
+    "bg": {
+      "$type": "color",
+      "$value": "{surface.sunken}"
+    },
+    "radius": {
+      "$type": "dimension",
+      "$value": "{shape.media.radius}"
+    },
+    "padding": {
+      "$type": "dimension",
+      "$value": "{space.inset.md}"
+    },
+    "gap": {
+      "$type": "dimension",
+      "$value": "{space.stack.sm}"
+    },
+    "title-fg": {
+      "$type": "color",
+      "$value": "{text.primary}"
+    },
+    "title-type": {
+      "$type": "typography",
+      "$value": "{type.label.md}"
+    },
+    "label-fg": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "label-type": {
+      "$type": "typography",
+      "$value": "{type.body.sm}"
+    },
+    "meta-fg": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "control-fill": {
+      "$type": "color",
+      "$value": "{surface.card}",
+      "$description": "A control's fill on a panel: the card value, one step opposite the recess"
+    }
+  },
+  "stat-tile": {
+    "$description": "One figure that leads its block (ORV-322 round 3): a label, a number, a unit and a foot",
+    "label-fg": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "label-type": {
+      "$type": "typography",
+      "$value": "{type.body.sm}"
+    },
+    "value-fg": {
+      "$type": "color",
+      "$value": "{text.primary}"
+    },
+    "value-type": {
+      "$type": "typography",
+      "$value": "{type.numeral.md}"
+    },
+    "value-type-lg": {
+      "$type": "typography",
+      "$value": "{type.numeral.lg}"
+    },
+    "muted-fg": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "unit-type": {
+      "$type": "typography",
+      "$value": "{type.body.md}"
+    },
+    "foot-type": {
+      "$type": "typography",
+      "$value": "{type.body.sm}"
+    },
+    "padding": {
+      "$type": "dimension",
+      "$value": "{space.inset.md}"
+    },
+    "gap": {
+      "$type": "dimension",
+      "$value": "{space.stack.sm}"
+    },
+    "radius": {
+      "$type": "dimension",
+      "$value": "{shape.tile.radius}"
+    },
+    "border": {
+      "$type": "color",
+      "$value": "{border.subtle}"
+    },
+    "rim-start": {
+      "$type": "color",
+      "$value": "{rim.container.start}"
+    },
+    "rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.start-opacity}"
+    },
+    "rim-end": {
+      "$type": "color",
+      "$value": "{rim.container.end}"
+    },
+    "rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.container.end-opacity}"
+    }
+  },
+  "top-nav": {
+    "$description": "TopNavigation on the tinted backdrop (ORV-322 round 3): glass like a top panel",
+    "panel-bg": {
+      "$type": "color",
+      "$value": "{surface.card}"
+    },
+    "panel-opacity": {
+      "$type": "number",
+      "$value": "{elevation.glass.panel-opacity}"
+    },
+    "panel-blur": {
+      "$type": "dimension",
+      "$value": "{elevation.glass.panel-blur}"
+    },
+    "panel-saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
+    },
+    "panel-border": {
+      "$type": "color",
+      "$value": "{border.subtle}"
+    },
+    "panel-radius": {
+      "$type": "dimension",
+      "$value": "{shape.container.radius}"
+    },
+    "panel-inset": {
+      "$type": "dimension",
+      "$value": "{space.inset.sm}"
+    },
+    "panel-rim-start": {
+      "$type": "color",
+      "$value": "{rim.panel.start}"
+    },
+    "panel-rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.panel.start-opacity}"
+    },
+    "panel-rim-end": {
+      "$type": "color",
+      "$value": "{rim.panel.end}"
+    },
+    "panel-rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.panel.end-opacity}"
+    }
+  },
+  "backdrop": {
+    "$description": "The tinted backdrop of a Studio overview page (ORV-322 round 3): a ground and two glows",
+    "ground": {
+      "$type": "color",
+      "$value": "{backdrop.ground}"
+    },
+    "glow-start": {
+      "$type": "color",
+      "$value": "{backdrop.glow-start}"
+    },
+    "glow-start-opacity": {
+      "$type": "number",
+      "$value": "{backdrop.glow-start-opacity}"
+    },
+    "glow-end": {
+      "$type": "color",
+      "$value": "{backdrop.glow-end}"
+    },
+    "glow-end-opacity": {
+      "$type": "number",
+      "$value": "{backdrop.glow-end-opacity}"
     }
   }
 }

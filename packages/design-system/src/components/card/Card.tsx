@@ -7,11 +7,19 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react";
+import { useInBackdrop } from "../backdrop/BackdropContext";
 import { cx } from "../cx";
+import { LadderProvider } from "../panel/PanelLadder";
 
 export type CardStaticTag = "div" | "article" | "section" | "li";
 
+/** `default` is a card on the page; `panel` is a top panel on a `Backdrop`; the planes are `CardPlaneProps`. */
+export type CardSurface = "default" | "panel";
+export type CardPlane = "emphasis" | "inverse";
+
 export interface CardStaticProps extends ComponentPropsWithoutRef<"div"> {
+  /** `panel` is a top panel: glass over the `Backdrop`, which it must sit on (`uil-glass-1`). */
+  variant?: CardSurface | undefined;
   /** The element; `div` by default, `li` inside a list, `article` for a self-contained unit. */
   as?: CardStaticTag | undefined;
   interactive?: false | undefined;
@@ -20,7 +28,22 @@ export interface CardStaticProps extends ComponentPropsWithoutRef<"div"> {
   selected?: boolean | undefined;
 }
 
+/**
+ * A plane (`uil-emphasis-1`): the view's one decided statement on the emphasis plane, or one
+ * message on the inverse ground. Static only: it is never interactive, linked or selected, and an
+ * emphasis card holds text only (no control, link, badge or coloured text; the project `afterEach`
+ * reads it). At most one of each per view.
+ */
+export interface CardPlaneProps extends ComponentPropsWithoutRef<"div"> {
+  variant: CardPlane;
+  as?: CardStaticTag | undefined;
+  interactive?: false | undefined;
+  href?: undefined;
+  selected?: undefined;
+}
+
 export interface CardButtonProps extends Omit<ComponentPropsWithoutRef<"button">, "type"> {
+  variant?: CardSurface | undefined;
   /** The whole card is one button; it must contain no other control (catalog rule). */
   interactive: true;
   href?: undefined;
@@ -30,6 +53,7 @@ export interface CardButtonProps extends Omit<ComponentPropsWithoutRef<"button">
 }
 
 export interface CardLinkProps extends ComponentPropsWithoutRef<"a"> {
+  variant?: CardSurface | undefined;
   /** The whole card is one link; it must contain no other control (catalog rule). */
   interactive: true;
   href: string;
@@ -38,11 +62,13 @@ export interface CardLinkProps extends ComponentPropsWithoutRef<"a"> {
   selected?: boolean | undefined;
 }
 
-export type CardProps = CardStaticProps | CardButtonProps | CardLinkProps;
+export type CardProps = CardStaticProps | CardPlaneProps | CardButtonProps | CardLinkProps;
 
 const CardContext = createContext<{ interactive: boolean }>({ interactive: false });
 
-const OWN_KEYS = ["as", "interactive", "selected", "className"] as const;
+const OWN_KEYS = ["as", "interactive", "selected", "className", "variant"] as const;
+
+const NO_BACKDROP = "Card: a top panel sits on the Backdrop (uil-glass-1)";
 
 /** The element's own props: everything the card does not consume itself. */
 function elementProps(props: CardProps, drop: readonly string[] = OWN_KEYS) {
@@ -54,48 +80,59 @@ function elementProps(props: CardProps, drop: readonly string[] = OWN_KEYS) {
  * no edge in either mode since ORV-322 (`border.card` is transparent): the card value on the page
  * is one step of the surface ladder, 1.10 in light and 1.09 in dark. Hover on an interactive card
  * shows the light hairline, never a tint alone; selected shows `surface.selected` and a
- * `selection.fg` edge, distinct from the focus ring.
+ * `selection.fg` edge, distinct from the focus ring. `variant` adds the emphasis and inverse planes
+ * and the top panel on a `Backdrop` (ORV-325); no `variant` is today's card.
  */
 export function Card(props: CardProps) {
   const selected = props.selected ?? false;
+  const variant = props.variant ?? "default";
+  const inBackdrop = useInBackdrop();
+  if (variant === "panel" && !inBackdrop) throw new Error(NO_BACKDROP);
   const className = cx("ds-card", props.className);
+  const dataVariant = variant === "default" ? undefined : variant;
+  // A top panel holds tiles and row tiles, never a nested `Panel`: its children read this level.
+  const level = (node: ReactNode) =>
+    variant === "panel" ? <LadderProvider value="top-panel">{node}</LadderProvider> : node;
   if (props.interactive && typeof props.href === "string") {
-    return (
+    return level(
       <CardContext.Provider value={{ interactive: true }}>
         <a
           {...(elementProps(props) as ComponentPropsWithoutRef<"a">)}
           className={className}
+          data-variant={dataVariant}
           data-interactive=""
           data-selected={selected ? "" : undefined}
           aria-current={selected ? "true" : undefined}
         />
-      </CardContext.Provider>
+      </CardContext.Provider>,
     );
   }
   if (props.interactive) {
-    return (
+    return level(
       <CardContext.Provider value={{ interactive: true }}>
         <button
           {...(elementProps(props, [...OWN_KEYS, "href"]) as ComponentPropsWithoutRef<"button">)}
           type="button"
           className={className}
+          data-variant={dataVariant}
           data-interactive=""
           data-selected={selected ? "" : undefined}
           aria-pressed={selected}
         />
-      </CardContext.Provider>
+      </CardContext.Provider>,
     );
   }
   // `createElement` because a union of tag names does not type-check as a JSX element under
   // exactOptionalPropertyTypes.
-  return (
+  return level(
     <CardContext.Provider value={{ interactive: false }}>
       {createElement(props.as ?? "div", {
         ...elementProps(props, [...OWN_KEYS, "href"]),
         className,
+        ...(dataVariant ? { "data-variant": dataVariant } : {}),
         ...(selected ? { "data-selected": "" } : {}),
       })}
-    </CardContext.Provider>
+    </CardContext.Provider>,
   );
 }
 

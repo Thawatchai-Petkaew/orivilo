@@ -731,6 +731,21 @@ export function numberToken(el: Element, token: `--${string}`): number {
 }
 
 /**
+ * A length token in pixels as the browser computes it at `el`. A length token resolves through
+ * other custom properties and may be written in `rem`, so it is read through a probe's padding,
+ * never parsed from the property.
+ */
+export function lengthToken(el: Element, token: `--${string}`): number {
+  const probe = document.createElement("span");
+  probe.style.paddingInlineStart = `var(${token})`;
+  el.append(probe);
+  const px = parseFloat(getComputedStyle(probe).paddingInlineStart);
+  probe.remove();
+  if (Number.isNaN(px)) throw new Error(`${token} is not a length at ${label(el)}`);
+  return px;
+}
+
+/**
  * True where the browser can both blur a backdrop and clip a background to the border area, the
  * two features the glass needs (tech notes 32). Where it is false every glass member takes its
  * widened fallback and its ground is solid, so the share a play expects is 1. Read lazily: the unit
@@ -1489,71 +1504,162 @@ export async function expectInkCentred(
   for (const reading of readings) expect(reading[measure].centred, report).toBe(true);
 }
 
+/** A box of the layout: the four numbers of a `getBoundingClientRect` that a shot depends on. */
+export interface LayoutBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** How far a box may move between the read before a shot and the read after it, in CSS px. */
+const LAYOUT_MOVE_PX = 0.5;
+
+/** How many times a shot is taken again after the layout moved under it; one more shot than this fails. */
+const SHOT_RETRIES = 3;
+
+const boxText = (box: LayoutBox) => `[${box.left}, ${box.top}, ${box.width} x ${box.height}]`;
+
+/**
+ * Takes `shot` with the layout standing still: `read` gives the boxes the result is judged against,
+ * once before the shot and once after it. When any box moved by more than `LAYOUT_MOVE_PX` the shot
+ * is taken again, up to `SHOT_RETRIES` times; then it throws with a message that names the layout
+ * move and the boxes, never a reading taken from a shot that does not line up with them (ORV-325 C2:
+ * a scroll or a late font between the read and the shot gave an ink reading of -52 px).
+ */
+export async function shootSettled<T>(
+  names: readonly string[],
+  read: () => readonly LayoutBox[],
+  shot: () => Promise<T>,
+  retries = SHOT_RETRIES,
+): Promise<{ shot: T; boxes: readonly LayoutBox[] }> {
+  for (let attempt = 0; ; attempt++) {
+    const before = read();
+    const taken = await shot();
+    const after = read();
+    const moves = after.flatMap((box, i) => {
+      const was = before[i];
+      const moved =
+        !was ||
+        (["left", "top", "width", "height"] as const).some(
+          (side) => Math.abs(box[side] - was[side]) > LAYOUT_MOVE_PX,
+        );
+      return moved
+        ? [`${names[i]} was ${was ? boxText(was) : "absent"} and is ${boxText(box)}`]
+        : [];
+    });
+    if (moves.length === 0) return { shot: taken, boxes: after };
+    if (attempt >= retries) {
+      throw new Error(
+        `the layout moved during each of ${retries + 1} shots, so no reading was taken: ${moves.join("; ")}`,
+      );
+    }
+  }
+}
+
+/**
+ * How far below the bottom of `above` the first ink of a line starts, in CSS px to one decimal, or
+ * null when the line draws no ink. `shot` is the screenshot of the element at `frame`; the ground is
+ * the pixel 1 CSS px inside the top left of `above`, and the rows from the top of `above` down to
+ * `firstLineBottom` are scanned over `columns`. A negative value means the ink starts inside `above`.
+ */
+export function inkClearance(
+  shot: { data: Uint8ClampedArray; width: number },
+  frame: { left: number; top: number; width: number },
+  above: { left: number; top: number; bottom: number },
+  columns: { left: number; right: number },
+  firstLineBottom: number,
+): number | null {
+  const { data, width } = shot;
+  const scale = width / frame.width;
+  const pixel = (x: number, y: number): Rgb => {
+    const at = (y * width + x) * 4;
+    return [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0];
+  };
+  const ground = pixel(
+    Math.round((above.left + 1 - frame.left) * scale),
+    Math.round((above.top + 1 - frame.top) * scale),
+  );
+  const top = Math.round((above.top - frame.top) * scale);
+  const bottom = Math.round((firstLineBottom - frame.top) * scale);
+  const left = Math.round((columns.left - frame.left) * scale);
+  const right = Math.round((columns.right - frame.left) * scale);
+  const rows: Rgb[][] = [];
+  for (let y = top; y < bottom; y++) {
+    const row: Rgb[] = [];
+    for (let x = left; x < right; x++) row.push(pixel(x, y));
+    rows.push(row);
+  }
+  const found = firstInkRow(rows, ground);
+  if (found === null) return null;
+  const gap = (top + found) / scale + frame.top - above.bottom;
+  return Math.round(gap * 10) / 10;
+}
+
 /**
  * Asserts the first ink of `el`'s first line starts at least `px` CSS px below the bottom of
  * `above` (ORV-192 row 19). Thai marks such as the ฟื้ stack rise above the line box, so a box
  * check cannot see them; this reads them. `above` is hidden while one screenshot of the nearest
  * ancestor holding both boxes is taken (restored in `finally`), the ground is the pixel 1 CSS px
  * inside the top left of `above`, and the rows from the top of `above` down to the bottom of
- * `el`'s first line are scanned over `el`'s columns. It runs where Vitest browser mode runs; a play
- * guards the call with `inVitest`.
+ * `el`'s first line are scanned over `el`'s columns (`inkClearance`). The layout settles first: the
+ * faces of both texts load and `document.fonts.ready` resolves before any box is read, and the boxes
+ * are read again after the shot; a shot the layout moved under is taken again (`shootSettled`), and
+ * the call fails naming the move when it keeps moving. It runs where Vitest browser mode runs; a
+ * play guards the call with `inVitest`.
  */
 export async function expectInkClearsAbove(el: Element, above: Element, px = 4) {
+  await Promise.all(
+    [...runsOf(el), ...runsOf(above)].map(({ font, text }) => document.fonts.load(font, text)),
+  );
+  await document.fonts.ready;
   const holds = (a: DOMRect, r: DOMRect) =>
     a.left <= r.left && a.top <= r.top && a.right >= r.right && a.bottom >= r.bottom;
-  const aboveRect = above.getBoundingClientRect();
-  const rect = el.getBoundingClientRect();
-  const both = new DOMRect(
-    Math.min(rect.left, aboveRect.left),
-    Math.min(rect.top, aboveRect.top),
-    Math.max(rect.right, aboveRect.right) - Math.min(rect.left, aboveRect.left),
-    Math.max(rect.bottom, aboveRect.bottom) - Math.min(rect.top, aboveRect.top),
-  );
-  let scope: Element = el;
-  while (scope.parentElement && !holds(scope.getBoundingClientRect(), both)) {
-    scope = scope.parentElement;
-  }
-  const hidden = above as HTMLElement;
-  const previous = hidden.style.visibility;
-  hidden.style.visibility = "hidden";
-  try {
-    const { data, width } = await shoot(scope);
-    const frame = scope.getBoundingClientRect();
-    const scale = width / frame.width;
-    const style = getComputedStyle(el);
-    const lineHeight = parseFloat(style.lineHeight);
-    const firstLineBottom = Number.isNaN(lineHeight)
-      ? rect.bottom
-      : Math.min(rect.bottom, rect.top + parseFloat(style.paddingTop) + lineHeight);
-    const pixel = (x: number, y: number): Rgb => {
-      const at = (y * width + x) * 4;
-      return [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0];
-    };
-    const ground = pixel(
-      Math.round((aboveRect.left + 1 - frame.left) * scale),
-      Math.round((aboveRect.top + 1 - frame.top) * scale),
+  const scopeOf = () => {
+    const aboveRect = above.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    const both = new DOMRect(
+      Math.min(rect.left, aboveRect.left),
+      Math.min(rect.top, aboveRect.top),
+      Math.max(rect.right, aboveRect.right) - Math.min(rect.left, aboveRect.left),
+      Math.max(rect.bottom, aboveRect.bottom) - Math.min(rect.top, aboveRect.top),
     );
-    const top = Math.round((aboveRect.top - frame.top) * scale);
-    const bottom = Math.round((firstLineBottom - frame.top) * scale);
-    const left = Math.round((rect.left - frame.left) * scale);
-    const right = Math.round((rect.right - frame.left) * scale);
-    const rows: Rgb[][] = [];
-    for (let y = top; y < bottom; y++) {
-      const row: Rgb[] = [];
-      for (let x = left; x < right; x++) row.push(pixel(x, y));
-      rows.push(row);
+    let scope: Element = el;
+    while (scope.parentElement && !holds(scope.getBoundingClientRect(), both)) {
+      scope = scope.parentElement;
     }
-    const found = firstInkRow(rows, ground);
-    expect(found, `${label(el)} draws no ink in its first line`).not.toBeNull();
-    const gap = (top + (found ?? 0)) / scale + frame.top - aboveRect.bottom;
-    const read = Math.round(gap * 10) / 10;
-    expect(
-      read,
-      `${label(el)} ink starts ${read} px under ${label(above)}, expected at least ${px} px`,
-    ).toBeGreaterThanOrEqual(px);
-  } finally {
-    hidden.style.visibility = previous;
-  }
+    return scope;
+  };
+  const hidden = above as HTMLElement;
+  const { shot, boxes } = await shootSettled(
+    [label(above), label(el), "the frame of the shot"],
+    () => [
+      above.getBoundingClientRect(),
+      el.getBoundingClientRect(),
+      scopeOf().getBoundingClientRect(),
+    ],
+    async () => {
+      const previous = hidden.style.visibility;
+      hidden.style.visibility = "hidden";
+      try {
+        return await shoot(scopeOf());
+      } finally {
+        hidden.style.visibility = previous;
+      }
+    },
+  );
+  const [aboveRect, rect, frame] = boxes as [DOMRect, DOMRect, DOMRect];
+  const style = getComputedStyle(el);
+  const lineHeight = parseFloat(style.lineHeight);
+  const firstLineBottom = Number.isNaN(lineHeight)
+    ? rect.bottom
+    : Math.min(rect.bottom, rect.top + parseFloat(style.paddingTop) + lineHeight);
+  const read = inkClearance(shot, frame, aboveRect, rect, firstLineBottom);
+  expect(read, `${label(el)} draws no ink in its first line`).not.toBeNull();
+  expect(
+    read,
+    `${label(el)} ink starts ${read} px under ${label(above)}, expected at least ${px} px`,
+  ).toBeGreaterThanOrEqual(px);
 }
 
 /** The strength of the test paint of `expectLinesClear`: its red is rgb(224, 0, 0), its blue rgb(0, 0, 224). */
@@ -2527,4 +2633,288 @@ export function expectDisabledQuieter(
     findings,
     `${label(disabled)} in ${cell.getAttribute("aria-label") ?? "its cell"}`,
   ).toEqual([]);
+}
+
+/**
+ * A row tile read from the browser (`uil-row-1`, spec row 23): its ground is the colour
+ * `groundToken` resolves to at the host, it draws a rim (never a line: its bottom border is
+ * transparent) and its radius is the tile radius, `--cmp-row-radius`. Every expected value is read
+ * from the token. A host with `data-current` draws no rim, so it is read with `expectGround` alone.
+ */
+export function expectRowTile(el: Element, groundToken: `--${string}`) {
+  const name = label(el);
+  expectGround(el, groundToken);
+  expect(rimOf(el), `${name} draws the container rim`).not.toBeNull();
+  const style = getComputedStyle(el);
+  const bottom = parseCssColor(style.borderBottomColor);
+  expect(bottom[3], `${name} draws no bottom line: its border is transparent`).toBe(0);
+  expect(parseFloat(style.borderTopLeftRadius), `${name} takes the tile radius`).toBeCloseTo(
+    lengthToken(el, "--cmp-row-radius"),
+    1,
+  );
+}
+
+/** What the emphasis rule needs to know of one view (`uil-emphasis-1`), as plain numbers. */
+export interface EmphasisView {
+  /** A name for the finding: the Matrix cell's label, or "the story". */
+  name: string;
+  emphasis: number;
+  inverse: number;
+}
+
+/**
+ * The counting half of `emphasisFindings`: a view holds at most one emphasis card and at most one
+ * inverse card. Pure, so it is tested in node.
+ */
+export function emphasisCountFindings(views: readonly EmphasisView[]): string[] {
+  return views.flatMap((view) => [
+    ...(view.emphasis > 1 ? [`${view.name} holds ${view.emphasis} emphasis cards, at most 1`] : []),
+    ...(view.inverse > 1 ? [`${view.name} holds ${view.inverse} inverse cards, at most 1`] : []),
+  ]);
+}
+
+/** One element inside an emphasis card, as plain values. */
+export interface PlaneChild {
+  tag: string;
+  /** The `tabindex` attribute, or `null` when it has none. */
+  tabindex: string | null;
+  /** The computed `color`. */
+  color: string;
+}
+
+/**
+ * The content half of `emphasisFindings`: an emphasis card holds text only. A control or a link, a
+ * tab stop other than `-1` and a colour other than the plane's own (a coloured Badge, a
+ * `text-text-secondary` utility, a link) are each a finding. Pure, so it is tested in node.
+ */
+export function planeContentFindings(
+  planeColor: string,
+  children: readonly PlaneChild[],
+): string[] {
+  const controls = new Set(["a", "button", "input", "select", "textarea"]);
+  return children.flatMap((child) => [
+    ...(controls.has(child.tag) ? [`<${child.tag}> sits inside an emphasis card`] : []),
+    ...(child.tabindex !== null && child.tabindex !== "-1"
+      ? [`<${child.tag} tabindex="${child.tabindex}"> is a tab stop inside an emphasis card`]
+      : []),
+    ...(child.color !== planeColor
+      ? [`<${child.tag}> reads ${child.color} inside an emphasis card whose ink is ${planeColor}`]
+      : []),
+  ]);
+}
+
+/**
+ * Reads `uil-emphasis-1` from a rendered `root` (spec row 26): per view (each `[data-matrix-cell]`
+ * when the root holds a Matrix, else the root itself) at most one emphasis and one inverse card, and
+ * inside an emphasis card text only, in the card's own ink. Returns the findings, `[]` when none.
+ */
+export function emphasisFindings(root: Element, rootName = "the view"): string[] {
+  const cells = Array.from(root.querySelectorAll("[data-matrix-cell]"));
+  const scopes = cells.length > 0 ? cells : [root];
+  const views: EmphasisView[] = [];
+  const planes: string[] = [];
+  for (const scope of scopes) {
+    const name =
+      scope === root
+        ? rootName
+        : (scope.getAttribute("aria-label") ?? scope.getAttribute("data-matrix-cell") ?? "a cell");
+    const emphasis = Array.from(scope.querySelectorAll('.ds-card[data-variant="emphasis"]'));
+    views.push({
+      name,
+      emphasis: emphasis.length,
+      inverse: scope.querySelectorAll('.ds-card[data-variant="inverse"]').length,
+    });
+    for (const card of emphasis) {
+      const planeColor = getComputedStyle(card).color;
+      const children: PlaneChild[] = Array.from(card.querySelectorAll("*")).map((child) => ({
+        tag: child.localName,
+        tabindex: child.getAttribute("tabindex"),
+        color: getComputedStyle(child).color,
+      }));
+      planes.push(...planeContentFindings(planeColor, children).map((f) => `${name}: ${f}`));
+    }
+  }
+  return [...emphasisCountFindings(views), ...planes];
+}
+
+/**
+ * `emphasisFindings` over every layer a story shows (spec rows 26 and 28): the canvas, and each open
+ * `[role="dialog"]` in the document that the canvas does not already hold. A Dialog portals to
+ * `document.body`, so a view that renders only inside the viewer (the positioning view) is read
+ * here and nowhere else. A dialog nested in another dialog is read with its parent.
+ */
+export function emphasisFindingsInDocument(canvas: Element): string[] {
+  const dialogs = Array.from(canvas.ownerDocument.body.querySelectorAll('[role="dialog"]')).filter(
+    (dialog) =>
+      !canvas.contains(dialog) && dialog.parentElement?.closest('[role="dialog"]') == null,
+  );
+  return [
+    ...emphasisFindings(canvas),
+    ...dialogs.flatMap((dialog) => emphasisFindings(dialog, "the open dialog")),
+  ];
+}
+
+/**
+ * The backdrop reaches the window's foot (design R3-I.3, spec row 29): on a page shell the `.ds-backdrop`
+ * grows to the rest of the shell, so its bottom edge is the window's, never a hard edge above plain
+ * canvas, and the page holds no scroll the backdrop does not own. A page taller than the window
+ * keeps its content height and the document ends with it.
+ */
+export function expectBackdropReachesFoot(scope: Element) {
+  const backdrop = scope.querySelector(".ds-backdrop");
+  if (!backdrop) throw new Error("expectBackdropReachesFoot needs a .ds-backdrop in the scope");
+  const bottom = backdrop.getBoundingClientRect().bottom;
+  const foot = window.innerHeight;
+  expect(bottom, `the backdrop ends at ${bottom} of ${foot}`).toBeGreaterThanOrEqual(foot - 0.5);
+  const scroll = document.documentElement.scrollHeight;
+  expect(
+    scroll,
+    `the document is ${scroll} high, the backdrop ends at ${bottom}`,
+  ).toBeLessThanOrEqual(Math.max(foot, bottom) + 0.5);
+}
+
+/**
+ * A Backdrop that is not on a page shell keeps its content height (design R3-I.3): its bottom is
+ * its last child's bottom plus the Backdrop's own block padding.
+ */
+export function expectBackdropKeepsContentHeight(backdrop: Element) {
+  const last = backdrop.lastElementChild;
+  if (!last) throw new Error("expectBackdropKeepsContentHeight needs a child in the backdrop");
+  const pad = parseFloat(getComputedStyle(backdrop).paddingBottom);
+  const gap = backdrop.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+  expect(
+    Math.abs(gap - pad),
+    `the backdrop ends ${gap} under its content, padding ${pad}`,
+  ).toBeLessThanOrEqual(0.5);
+}
+
+/**
+ * A stretched Panel packs its lines at its head (design R3-I.2, spec row 29): for the Panels of one
+ * grid row (the same top) the second child, the value under the label, sits the same distance from
+ * its Panel's top, so the shorter Panel's extra height stays empty at its foot. Throws when the
+ * scope holds no row of two Panels, so the check cannot pass on a layout that has none.
+ */
+export function expectPanelLinesAtHead(scope: Element) {
+  const rows = new Map<number, HTMLElement[]>();
+  for (const panel of scope.querySelectorAll<HTMLElement>(".ds-panel")) {
+    const top = Math.round(panel.getBoundingClientRect().top);
+    rows.set(top, [...(rows.get(top) ?? []), panel]);
+  }
+  const pairs = [...rows.values()].filter((row) => row.length > 1);
+  if (pairs.length === 0) throw new Error("expectPanelLinesAtHead needs a row of two Panels");
+  for (const row of pairs) {
+    const offsets = row.map((panel) => {
+      const second = panel.children[1];
+      if (!second) throw new Error("expectPanelLinesAtHead needs a second child in each Panel");
+      return second.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    });
+    for (const offset of offsets) {
+      expect(
+        Math.abs(offset - (offsets[0] as number)),
+        `the second lines sit ${offsets.join(" and ")} under their Panels' tops`,
+      ).toBeLessThanOrEqual(0.5);
+    }
+  }
+}
+
+/** The text of an element with each run of white space read as one space. */
+const textOf = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ");
+
+/**
+ * The parts of a block that `Phrases` breaks between (design A20), read from the same render and
+ * compared with each other, never with a number measured on one machine (`lh` is the block's own
+ * computed `line-height`): the text is the child spans' texts joined with single spaces; no part
+ * wraps inside itself, so no word is cut; no part ends in a bare number unless it is a ratio, so no
+ * count leaves its unit; and no line ends on a lone short Thai word.
+ */
+export function expectPhraseLines(block: HTMLElement) {
+  const spans = [...block.children] as HTMLElement[];
+  const parts = spans.map(textOf);
+  const lh = parseFloat(getComputedStyle(block).lineHeight);
+  const name = textOf(block);
+  expect(Number.isFinite(lh), `${name}: a computed line height`).toBe(true);
+  expect(spans.length, `${name}: the block holds parts`).toBeGreaterThan(0);
+  expect(name, "the text is the parts joined with single spaces").toBe(parts.join(" "));
+  for (const span of spans) {
+    expect(
+      span.getBoundingClientRect().height,
+      `${textOf(span)}: no part wraps inside itself`,
+    ).toBeLessThan(1.5 * lh);
+  }
+  const bare = /^\d[\d.,]*$/;
+  for (const part of parts) {
+    const tokens = part.split(" ");
+    const last = tokens[tokens.length - 1] as string;
+    const ratio = tokens.length === 3 && bare.test(tokens[0] as string) && bare.test(last);
+    expect(bare.test(last) && !ratio, `${part}: a count stays with its unit`).toBe(false);
+  }
+  const lines: HTMLElement[][] = [];
+  let top = Number.NEGATIVE_INFINITY;
+  for (const span of spans) {
+    const spanTop = span.getBoundingClientRect().top;
+    if (spanTop - top > lh / 2) {
+      lines.push([]);
+      top = spanTop;
+    }
+    (lines[lines.length - 1] as HTMLElement[]).push(span);
+  }
+  for (const line of lines) {
+    const last = textOf(line[line.length - 1] as HTMLElement);
+    expect(/^\p{Script=Thai}{1,4}$/u.test(last), `${last}: no line ends on a lone short word`).toBe(
+      false,
+    );
+  }
+}
+
+/** The layers of a computed `box-shadow`, split at the commas outside a colour's parentheses. */
+const shadowLayers = (value: string) => value.split(/,(?![^(]*\))/).map((layer) => layer.trim());
+
+/**
+ * What is wrong with a focused viewer's computed `box-shadow` (design R3-I.5): exactly one inset
+ * layer, the 3 px halo inside the border; and below a 480 window nothing else, so the shadow is that
+ * one layer and no elevation lies under it.
+ */
+export function viewerHaloFindings(boxShadow: string, narrow: boolean): string[] {
+  const layers = shadowLayers(boxShadow);
+  const inset = layers.filter((layer) => layer.includes("inset"));
+  const findings: string[] = [];
+  if (inset.length !== 1) findings.push(`${inset.length} inset layers, not one`);
+  else if (!/\b0px 0px 0px 3px\b/.test(inset[0] ?? "")) findings.push(`the halo is not 3 px`);
+  if (narrow && layers.length !== 1) findings.push(`${layers.length} layers, not the halo alone`);
+  return findings;
+}
+
+/**
+ * The viewer shows its scroll region's focus on its own border (design R3-I.5, spec row 29): the
+ * region holds focus by keyboard, the viewer's border is `focus.ring` on all four sides with an
+ * inset 3 px halo in its shadow, the region draws no shadow of its own, and the first Panel starts
+ * at least 16 px inside the viewer's edge, so nothing of the view covers the mark. Below 480 the
+ * halo is the viewer's whole shadow.
+ */
+export function expectViewerFocusOnEdge(viewer: HTMLElement) {
+  const region = viewer.querySelector<HTMLElement>(".ds-scroll__viewport");
+  if (!region) throw new Error("expectViewerFocusOnEdge needs the viewer's scroll region");
+  expect(document.activeElement, "the region holds focus").toBe(region);
+  expect(region.matches(":focus-visible"), "the region shows focus").toBe(true);
+  const ring = resolvedColor(viewer, "--ds-focus-ring");
+  const style = getComputedStyle(viewer);
+  for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
+    expect(style[`border${side}Color`], `the viewer's ${side} border is the ring`).toBe(ring);
+  }
+  const narrow = window.matchMedia("(max-width: 479.98px)").matches;
+  expect(viewerHaloFindings(style.boxShadow, narrow), "the viewer's shadow").toEqual([]);
+  expect(getComputedStyle(region).boxShadow, "the region draws no halo").toBe("none");
+  const panel = region.querySelector(".ds-panel");
+  if (panel) {
+    const edge = viewer.getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    expect(
+      box.left - edge.left,
+      "the first Panel is clear of the left edge",
+    ).toBeGreaterThanOrEqual(16);
+    expect(
+      edge.right - box.right,
+      "the first Panel is clear of the right edge",
+    ).toBeGreaterThanOrEqual(16);
+  }
 }
