@@ -137,6 +137,8 @@ import {
   type GlowLayer,
   type IconName,
   type ImageId,
+  type LiveFrameId,
+  type MiniScreen as MiniScreenRecord,
   type MarkFigure,
   type MisuseId,
   type Note,
@@ -158,6 +160,7 @@ import {
   type Size,
   type SpecRow,
   type TypeStyle,
+  type WhyNode,
   ADDRESS,
   APP_ICON,
   arcPath,
@@ -183,10 +186,12 @@ import {
   BOARD_DARK,
   FRAMES,
   graphOf,
+  GRID_ON_INK,
   hexOfHsl,
   HUE_RING,
   IMAGES,
   INK,
+  liveFrame,
   LOCKUP,
   MARK_FACTS,
   namesOfPart,
@@ -231,6 +236,7 @@ import {
   VIOLET,
   VIEW_PAD,
   VIOLET_ON_INK,
+  whyGraph,
   WINDOW_AT,
 } from "./orivilo-canvas.data";
 
@@ -339,6 +345,8 @@ interface LiveFrameProps {
   /** Fades the cropped bottom edge into the page's own canvas colour (C1), by tokens only. */
   fade?: boolean | undefined;
   mode?: BoundaryMode | undefined;
+  /** Names the frame of the Colour and type part (design 14.6), so a play finds it. */
+  id?: LiveFrameId | undefined;
   children: ReactNode;
 }
 
@@ -347,7 +355,16 @@ interface LiveFrameProps {
  * the page keeps its design-width layout and its container queries; `inert` and `aria-hidden` take
  * it out of the tab order and the accessibility tree.
  */
-function LiveFrame({ outer, design, start = 0, startAt, fade, mode, children }: LiveFrameProps) {
+function LiveFrame({
+  outer,
+  design,
+  start = 0,
+  startAt,
+  fade,
+  mode,
+  id,
+  children,
+}: LiveFrameProps) {
   const { live, mode: pageMode } = useContext(PageContext);
   const scale = outer.w / design;
   // The scaled box, and inside it the page, which slides up to its start.
@@ -383,6 +400,7 @@ function LiveFrame({ outer, design, start = 0, startAt, fade, mode, children }: 
     <div
       className="relative overflow-hidden"
       data-live-frame=""
+      {...(id === undefined ? {} : { "data-frame-id": id })}
       style={{ width: outer.w, height: outer.h === "auto" ? auto : outer.h }}
       inert
       aria-hidden="true"
@@ -3956,11 +3974,222 @@ function Proportion({ page }: { page: BookPageRecord }) {
   );
 }
 
-/** Page 28: the three reasons as cards on the start edge (design D-28); the live nodes of the page come with its frame. */
-function WhyColours({ page }: { page: BookPageRecord }) {
-  const { title, cards, reasons } = contentOf(page, "why");
+/**
+ * A live frame of the Colour and type part (design 14.6): its record's box on the page, its mode and its
+ * scale. The tree inside is laid out at the box's width over the scale, in a box of the box's height over
+ * the scale, so a child that fills it fills the frame. `rounded` clips the frame to the container radius.
+ */
+function PageFrame({
+  id,
+  rounded = false,
+  children,
+}: {
+  id: LiveFrameId;
+  rounded?: boolean;
+  children: ReactNode;
+}) {
+  const frame = liveFrame(id);
+  const outer = { w: fx(frame.box.w), h: fy(frame.box.h) };
+  return (
+    <div
+      className={cx("absolute", rounded ? "overflow-hidden rounded-container" : "")}
+      style={{ left: fx(frame.box.x), top: fy(frame.box.y), width: outer.w, height: outer.h }}
+    >
+      <LiveFrame id={id} outer={outer} design={outer.w / frame.scale} mode={frame.mode}>
+        <div
+          className="relative"
+          style={{ width: outer.w / frame.scale, height: outer.h / frame.scale }}
+        >
+          {children}
+        </div>
+      </LiveFrame>
+    </div>
+  );
+}
+
+/**
+ * The book's one intent button of a page. The Studio-scoped intent tokens resolve to lime only outside
+ * a profile boundary, so the button sits in a neutral light scope, as the landing's does (ORV-309
+ * `intent-once-1`). Pages 30 and 31 reach it from their live frames, once each.
+ */
+function BookIntentButton({ size, children }: { size: "md" | "lg"; children: ReactNode }) {
+  return (
+    <span data-design-profile="neutral" data-mode="light" className="contents">
+      <Button variant="intent" size={size}>
+        {children}
+      </Button>
+    </span>
+  );
+}
+
+/** Page 28's board: the canvas's palette and history nodes on a live present board, as page 12's (design 14.6, F28). */
+function WhyBoard({ nodes }: { nodes: readonly WhyNode[] }) {
+  const m = useMessages();
+  const graph = useMemo(() => whyGraph(m, nodes), [m, nodes]);
   return (
     <>
+      {/* The board's "View only" badge would sit on the page's header. The recipe is unlayered, so a
+          utility class cannot hide it. */}
+      <style>{"[data-why-board] .ds-board__mode { display: none; }"}</style>
+      <div className="absolute inset-0" data-why-board="">
+        <PageFrame id="F28">
+          <div className="absolute inset-0">
+            <CanvasBoard
+              label={m.oriviloLanding.board.label}
+              graph={graph}
+              variant="present"
+              fitView={false}
+              chrome={false}
+              minimap={false}
+              renderBody={renderBody}
+            >
+              <TrueHandles />
+            </CanvasBoard>
+          </div>
+        </PageFrame>
+      </div>
+    </>
+  );
+}
+
+/** Where the wires and the connector of page 28 end, in the page's design px. */
+interface WhyGeometry {
+  wires: readonly { x1: number; y1: number; x2: number; y2: number }[];
+  link: { x: number; y1: number; y2: number } | null;
+}
+
+const sameGeometry = (a: WhyGeometry | null, b: WhyGeometry): boolean =>
+  a !== null &&
+  a.wires.length === b.wires.length &&
+  a.wires.every((w, i) => {
+    const o = b.wires[i];
+    return (
+      o !== undefined &&
+      [w.x1 - o.x1, w.y1 - o.y1, w.x2 - o.x2, w.y2 - o.y2].every((d) => Math.abs(d) < 0.01)
+    );
+  }) &&
+  (a.link === null || b.link === null
+    ? a.link === b.link
+    : Math.abs(a.link.y1 - b.link.y1) < 0.01 && Math.abs(a.link.y2 - b.link.y2) < 0.01);
+
+/**
+ * The drawn wires of page 28 (design 14.6): each from the middle of a reason card's end edge to the
+ * centre of its port on the live palette node, a cubic with level ends, with a dot at the card; and
+ * the dashed connector between the two live nodes. The ends are read from the live tree once it
+ * mounts (the cards, the handles and the nodes, against the page and divided by the page's scale) and
+ * again when a card, a node or the page changes size; until they are read nothing is drawn.
+ */
+function WhyWires() {
+  const root = useRef<HTMLDivElement>(null);
+  const [geometry, setGeometry] = useState<WhyGeometry | null>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    const page = el?.closest<HTMLElement>("[data-book-page]");
+    const board = page?.querySelector<HTMLElement>("[data-why-board]");
+    if (!el || !page || !board) return;
+    const resize = new ResizeObserver(() => measure());
+    const measure = () => {
+      const origin = el.getBoundingClientRect();
+      const k = origin.width / el.offsetWidth;
+      if (!(k > 0)) return;
+      const pal = board.querySelector<HTMLElement>('.react-flow__node[data-id="c-pal"]');
+      const hist = board.querySelector<HTMLElement>('.react-flow__node[data-id="c-hist"]');
+      const cards = [...page.querySelectorAll<HTMLElement>("[data-why-card]")];
+      if (!pal || !hist || cards.length === 0) return;
+      for (const watched of [pal, hist, ...cards]) resize.observe(watched);
+      const ends = cards.map((card, i) => {
+        const handle = pal.querySelector(`.react-flow__handle[data-handleid="in-r${i + 1}"]`);
+        if (!handle) return null;
+        const from = card.getBoundingClientRect();
+        const to = handle.getBoundingClientRect();
+        return {
+          x1: (from.right - origin.left) / k,
+          y1: (from.top + from.height / 2 - origin.top) / k,
+          x2: (to.left + to.width / 2 - origin.left) / k,
+          y2: (to.top + to.height / 2 - origin.top) / k,
+        };
+      });
+      if (ends.some((end) => end === null)) return;
+      const next: WhyGeometry = {
+        wires: ends as WhyGeometry["wires"],
+        link: {
+          x: fx(0.7),
+          y1: (pal.getBoundingClientRect().bottom - origin.top) / k,
+          y2: (hist.getBoundingClientRect().top - origin.top) / k,
+        },
+      };
+      setGeometry((held) => (sameGeometry(held, next) ? held : next));
+    };
+    measure();
+    resize.observe(el);
+    // The nodes mount and move after the first commit: their children and their transforms change.
+    const mutation = new MutationObserver(measure);
+    mutation.observe(board, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style", "class"],
+    });
+    return () => {
+      resize.disconnect();
+      mutation.disconnect();
+    };
+  }, []);
+  return (
+    <div ref={root} aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {geometry ? (
+        <svg
+          {...scope("dark")}
+          aria-hidden="true"
+          width={PAGE.w}
+          height={PAGE.h}
+          className="absolute left-0 top-0"
+        >
+          {geometry.wires.map((w, i) => {
+            const mid = (w.x1 + w.x2) / 2;
+            return (
+              <g key={i}>
+                <path
+                  data-wire={i}
+                  d={`M ${w.x1} ${w.y1} C ${mid} ${w.y1} ${mid} ${w.y2} ${w.x2} ${w.y2}`}
+                  fill="none"
+                  strokeWidth={1.5}
+                  style={{ stroke: tokenVar(TEXT_ON_DARK_2.token) }}
+                />
+                <circle
+                  data-wire-dot={i}
+                  cx={w.x1}
+                  cy={w.y1}
+                  r={3}
+                  style={{ fill: tokenVar(TEXT_ON_DARK.token) }}
+                />
+              </g>
+            );
+          })}
+          {geometry.link ? (
+            <line
+              data-connector=""
+              x1={geometry.link.x}
+              x2={geometry.link.x}
+              y1={geometry.link.y1}
+              y2={geometry.link.y2}
+              strokeWidth={1.5}
+              strokeDasharray="4 4"
+              style={{ stroke: tokenVar(VIOLET_ON_INK.token) }}
+            />
+          ) : null}
+        </svg>
+      ) : null}
+    </div>
+  );
+}
+
+/** Page 28: the live board, the title, the three reasons as cards on the start edge and the wires from them to the board (design D-28). */
+function WhyColours({ page }: { page: BookPageRecord }) {
+  const { title, cards, reasons, nodes } = contentOf(page, "why");
+  return (
+    <>
+      <WhyBoard nodes={nodes} />
       <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
         <ArtLine line={title} />
       </div>
@@ -3987,6 +4216,7 @@ function WhyColours({ page }: { page: BookPageRecord }) {
           </div>
         ))}
       </div>
+      <WhyWires />
     </>
   );
 }
@@ -4039,15 +4269,58 @@ function ContrastPairs({ page }: { page: BookPageRecord }) {
   );
 }
 
+/**
+ * Page 30's mini screen (design 14.6, F30): the frame's own canvas with a dot grid of the board's `canvas.grid`
+ * paint, 1 px every 24 px, and on it a card with an eyebrow, a heading and a lead, and at its foot a primary
+ * button and the intent button, 12 px apart.
+ */
+function MiniScreen({ screen }: { screen: MiniScreenRecord }) {
+  const m = useMessages();
+  return (
+    <div
+      data-mini-screen=""
+      className="absolute inset-0"
+      style={{
+        backgroundImage: `radial-gradient(${tokenVar(GRID_ON_INK.token)} 1px, transparent 1px)`,
+        backgroundSize: "24px 24px",
+      }}
+    >
+      <div
+        data-mini-card=""
+        className="absolute flex flex-col rounded-container border border-surface-hover bg-surface-card"
+        style={{ left: 40, top: 39, width: 612, height: 408, padding: "34px 32px" }}
+      >
+        <ArtLine line={screen.eyebrow} />
+        {/* The display heading pads its own top, so it sits close under the eyebrow. */}
+        <div style={{ marginTop: 4 }}>
+          <ArtLine line={screen.heading} />
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <ArtLine line={screen.lead} />
+        </div>
+        <div className="absolute flex" style={{ left: 31, bottom: 31, gap: 12 }}>
+          <Button variant="primary" size="md">
+            {m.orvCanvas.book.colour.openGuidebook}
+          </Button>
+          <BookIntentButton size="md">{m.oriviloLanding.start}</BookIntentButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Page 30: the six rows of the dark set, each a dot in its paint and the hex read from that paint (design D-30). */
 function DarkSet({ page }: { page: BookPageRecord }) {
-  const { title, frame, rows } = contentOf(page, "darkset");
+  const { title, frame, screen, rows } = contentOf(page, "darkset");
   const dot = 19;
   return (
     <>
       <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
         <ArtLine line={title} />
       </div>
+      <PageFrame id="F30" rounded>
+        <MiniScreen screen={screen} />
+      </PageFrame>
       <div
         {...scope("dark")}
         aria-hidden="true"
@@ -4099,6 +4372,52 @@ function DarkSet({ page }: { page: BookPageRecord }) {
   );
 }
 
+/**
+ * Page 31's three small live frames (design 14.6): the primary action on the paper quarter (A, light), the
+ * intent button on the ink quarter (B, dark) and the four feedback Badges on the white quarter (C, light,
+ * on a fill of the card paint). The Badges are colour specimens that name their roles: no state is claimed.
+ */
+function RuleFrames() {
+  const m = useMessages();
+  const { rules } = m.orvCanvas.book;
+  return (
+    <>
+      <PageFrame id="F31-A">
+        <div className="flex h-full items-center">
+          <Button variant="primary" size="lg">
+            {m.orvCanvas.book.colour.openGuidebook}
+          </Button>
+        </div>
+      </PageFrame>
+      <PageFrame id="F31-B">
+        <div className="flex h-full items-center">
+          <BookIntentButton size="lg">{m.oriviloLanding.start}</BookIntentButton>
+        </div>
+      </PageFrame>
+      <PageFrame id="F31-C">
+        <div
+          data-rule-fill=""
+          className="absolute inset-0 flex items-center bg-surface-card"
+          style={{ gap: 12 }}
+        >
+          <Badge variant="success" size="md">
+            {rules.success}
+          </Badge>
+          <Badge variant="warning" size="md">
+            {rules.warning}
+          </Badge>
+          <Badge variant="danger" size="md">
+            {rules.danger}
+          </Badge>
+          <Badge variant="info" size="md">
+            {rules.info}
+          </Badge>
+        </div>
+      </PageFrame>
+    </>
+  );
+}
+
 /** Page 31: four quarters, each a rule and its statement, and rule 4's misuse drawn as a pill and a cross (design D-31). */
 function ColourRules({ page }: { page: BookPageRecord }) {
   const { quarters, pill } = contentOf(page, "rules");
@@ -4126,6 +4445,7 @@ function ColourRules({ page }: { page: BookPageRecord }) {
           </div>
         </div>
       ))}
+      <RuleFrames />
       {/* Rule 4's misuse: a pill that looks like an action beside a cross. It is art: no button, no role, no state. */}
       <div
         aria-hidden="true"

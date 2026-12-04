@@ -162,6 +162,8 @@ export const ON_ACTION: Paint = { token: "text.on-action", mode: "light" };
 export const CONTROL_HOVER_LIGHT: Paint = { token: "border.control-hover", mode: "light" };
 export const ACTION_ON_INK: Paint = { token: "action.primary", mode: "dark" };
 export const SUCCESS_ON_PAPER: Paint = { token: "feedback.success.fg", mode: "light" };
+/** The board's own dots, as the mini screen of page 30 draws them. */
+export const GRID_ON_INK: Paint = { token: "canvas.grid", mode: "dark" };
 
 /**
  * The hex a paint resolves to under the brand profile `orivilo`, upper case: what a page prints beside a
@@ -502,6 +504,22 @@ export interface StackCell {
   hex: ArtText;
   role: ArtText;
 }
+/**
+ * A live node of page 28's board: the canvas's own node `id`, its top start and its width as fractions of
+ * the page (design 14.6). The board runs at `WHY_ZOOM`, as page 12's does.
+ */
+export interface WhyNode {
+  id: "c-pal" | "c-hist";
+  at: readonly [number, number];
+  w: number;
+}
+/** What page 30's mini screen says: an eyebrow, a heading and a lead on its card (design 14.6). */
+export interface MiniScreen {
+  flood: Paint; // the card
+  eyebrow: ArtText;
+  heading: ArtText;
+  lead: ArtText;
+}
 /** One reason of page 28: its number and its sentence, drawn as a card on the page. */
 export interface WhyReason {
   flood: Paint; // the card
@@ -561,12 +579,14 @@ export type BookContent =
       title: ArtText;
       cards: { x: number; y: number; w: number; gap: number }; // fractions of the page
       reasons: readonly WhyReason[];
+      nodes: readonly WhyNode[]; // the live nodes of the page's board
     }
   | { kind: "contrast"; pairs: readonly ContrastPair[] }
   | {
       kind: "darkset";
       title: ArtText;
       frame: Frac; // the box of the live mini screen, drawn with the page's own edge
+      screen: MiniScreen; // what the mini screen says
       rows: readonly DarkSetRow[];
     }
   | {
@@ -1740,6 +1760,35 @@ const GLOW = {
 } as const satisfies Record<string, readonly GlowLayer[]>;
 
 const frac = (x: number, y: number, w: number, h: number): Frac => ({ x, y, w, h });
+
+/** The five live frames of the Colour and type part (ORV-323 design 14.6). */
+export type LiveFrameId = "F28" | "F30" | "F31-A" | "F31-B" | "F31-C";
+/**
+ * Where a live frame sits on its page (a box in fractions of the page), the mode it runs in under the
+ * profile `orivilo`, and the scale its design width is shown at: the outer box is the box, the tree
+ * inside it is laid out at the box's width over the scale.
+ */
+export interface LiveFrameRecord {
+  id: LiveFrameId;
+  page: number;
+  box: Frac;
+  mode: "light" | "dark";
+  scale: number;
+}
+/** Page 30's mini screen: the box the page also draws its own edge round. */
+const F30_BOX = frac(0.04, 0.248, 0.54, 0.608);
+export const LIVE_FRAMES: readonly LiveFrameRecord[] = [
+  { id: "F28", page: 28, box: frac(0, 0, 1, 1), mode: "dark", scale: 1.2 },
+  { id: "F30", page: 30, box: F30_BOX, mode: "dark", scale: 1 },
+  { id: "F31-A", page: 31, box: frac(0.04, 0.361, 0.3, 0.075), mode: "light", scale: 1.25 },
+  { id: "F31-B", page: 31, box: frac(0.599, 0.361, 0.3, 0.075), mode: "dark", scale: 1.25 },
+  { id: "F31-C", page: 31, box: frac(0.04, 0.827, 0.46, 0.0375), mode: "light", scale: 1.25 },
+];
+export function liveFrame(id: LiveFrameId): LiveFrameRecord {
+  const found = LIVE_FRAMES.find((f) => f.id === id);
+  if (!found) throw new RangeError(`orivilo-canvas: no live frame ${id}`);
+  return found;
+}
 const FOOT_DARK = { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2 } as const;
 const FOOT_PAPER = { start: TEXT_ON_LIGHT_2, end: TEXT_ON_LIGHT_2 } as const;
 const markOf = (mode: "light" | "dark", tone: "full" | "one-colour" = "full") => ({ tone, mode });
@@ -3142,6 +3191,12 @@ export const BOOK: readonly BookPageRecord[] = [
         number: art(d(String(i + 1)), { style: "label-md" }, VIOLET_ON_INK),
         text: art(c(`book.why.${r}` as const), { style: "heading-sm" }, TEXT_ON_DARK),
       })),
+      nodes: [
+        { id: "c-pal", at: [0.44, 0.208], w: 0.52 },
+        // The live history node is 147.6 design px high where the sheet's is at most .183 (146.4): its top
+        // rises .002 so that its bottom stays at or above the body's .888 (design D-28; deviation in the report).
+        { id: "c-hist", at: [0.44, 0.703], w: 0.52 },
+      ],
     },
   },
   {
@@ -3185,7 +3240,13 @@ export const BOOK: readonly BookPageRecord[] = [
     content: {
       kind: "darkset",
       title: art(c("book.title.darkSet"), { style: "display-md" }, TEXT_ON_DARK),
-      frame: frac(0.04, 0.248, 0.54, 0.608),
+      frame: F30_BOX,
+      screen: {
+        flood: CARD_DARK,
+        eyebrow: art(c("book.essence.eyebrow"), { style: "code-md" }, TEXT_ON_DARK_2),
+        heading: art(d("Make intent tangible."), { k: 0.82 }, TEXT_ON_DARK),
+        lead: art(c("book.darkSet.lead"), { style: "body-md" }, TEXT_ON_DARK_2),
+      },
       rows: [
         darkSetRow("book.darkSet.surface", INK, true),
         darkSetRow("book.darkSet.card", CARD_DARK, true),
@@ -4614,4 +4675,44 @@ export function graphOf(m: Messages): Graph {
     data: { meaning: e.meaning, ...(e.label === false ? { label: false as const } : {}) },
   }));
   return { nodes, edges } satisfies Graph;
+}
+
+/** The zoom page 28's board runs at, as page 12's does: the page's layout is 1.2 times the board's. */
+export const WHY_ZOOM = 1.2;
+
+/**
+ * Page 28's board (design 14.6, F28): the canvas's own palette and history nodes, so `renderBody` draws
+ * the Colour chapter's bodies, placed so each card's top start lands on its page box at `WHY_ZOOM`. The
+ * palette takes three reason ports (`in-r1` to `in-r3`, all text) for the page's drawn wires to end on;
+ * no edge joins them, because the reasons are page art and not nodes.
+ */
+export function whyGraph(m: Messages, placed: readonly WhyNode[]): Graph {
+  const { w, h } = BOOK_FRAME.size;
+  const nodes = placed.map((p): BoardNode => {
+    const record = NODES.find((n) => n.id === p.id);
+    if (!record) throw new RangeError(`orivilo-canvas: no node ${p.id}`);
+    const reasons: PortSpec[] =
+      p.id === "c-pal"
+        ? [1, 2, 3].map((i) => ({
+            id: `in-r${i}`,
+            kind: "text",
+            label: copyOf(m, "port.reasons"),
+          }))
+        : [];
+    return {
+      id: p.id,
+      type: "orivilo",
+      position: { x: (p.at[0] * w) / WHY_ZOOM, y: (p.at[1] * h) / WHY_ZOOM },
+      width: (p.w * w) / WHY_ZOOM,
+      data: {
+        title: copyOf(m, record.title),
+        kind: record.kind,
+        size: "custom",
+        pad: record.pad,
+        inputs: reasons,
+        outputs: [],
+      },
+    };
+  });
+  return { nodes, edges: [] };
 }

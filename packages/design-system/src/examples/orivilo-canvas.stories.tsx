@@ -50,6 +50,7 @@ import {
   bookLines,
   copyOf,
   dotHex,
+  LIVE_FRAMES,
   namesOfPart,
   partOf,
   quadInTile,
@@ -57,6 +58,7 @@ import {
   type BookContent,
   type BookPageRecord,
   type ImageId,
+  type LiveFrameId,
   type SequenceId,
 } from "./orivilo-canvas.data";
 
@@ -1120,46 +1122,61 @@ export const DefaultDock: Story = {
   },
 };
 
-/** The keyboard path: a real Tab route to the colour part, Enter opens its first page, and the keys of the book. */
-export const DefaultTabRoute: Story = {
-  globals: { locale: "en" },
-  play: async ({ canvasElement }) => {
-    const root = canvasElement;
-    const words = EN;
-    await ready(root);
-    await reducedMotion(async () => {
-      const title = words.orvCanvas.preview.book;
-      // A real Tab key (the simulated one does not skip `inert` parts, so it sticks on a node whose
-      // phone holds a live page); outside Vitest the node is focused directly.
-      let found = false;
-      if (inVitest) {
-        const sentinel = document.createElement("button");
-        sentinel.setAttribute("aria-label", "start of the page");
-        root.before(sentinel);
-        try {
-          sentinel.focus();
-          const trail: string[] = [];
-          for (let i = 0; i < 200 && !found; i++) {
-            await pressTab();
-            const now = document.activeElement as HTMLElement | null;
-            trail.push(`${now?.tagName}:${now?.dataset.id ?? ""}`);
-            found = now?.dataset.id === "bb-colour";
-          }
-          expect(found, `Tab reaches bb-colour: ${trail.slice(-8).join(" ")}`).toBe(true);
-        } finally {
-          sentinel.remove();
-        }
-      } else {
-        nodeEl(root, "bb-colour").focus();
+/**
+ * The keyboard path to the book is read in two stories (the Tab walk of up to 200 presses and the
+ * book's part jumps together ran to the 5.5 s line). The route is five steps, in order: `tab` (a real
+ * Tab key to the colour node), `open` (Enter opens its first page), `pager` (the arrow, End and Home
+ * keys), `parts` (PageDown and PageUp through the parts) and `close` (Escape, focus back on the node,
+ * the board's view unmoved). `TAB_ROUTE` gives each story its range of steps and `expectRangesMeet`
+ * proves the ranges read every step once.
+ */
+const TAB_ROUTE_STEPS = ["tab", "open", "pager", "parts", "close"] as const;
+const TAB_ROUTE: readonly PageRange[] = [
+  [0, 2],
+  [3, 4],
+];
+
+/** Gets to the node of the colour part and opens its first page with Enter. */
+async function openColourByKey(root: HTMLElement, viaTab: boolean) {
+  let found = false;
+  // A real Tab key (the simulated one does not skip `inert` parts, so it sticks on a node whose
+  // phone holds a live page); outside Vitest the node is focused directly.
+  if (viaTab && inVitest) {
+    const sentinel = document.createElement("button");
+    sentinel.setAttribute("aria-label", "start of the page");
+    root.before(sentinel);
+    try {
+      sentinel.focus();
+      const trail: string[] = [];
+      for (let i = 0; i < 200 && !found; i++) {
+        await pressTab();
+        const now = document.activeElement as HTMLElement | null;
+        trail.push(`${now?.tagName}:${now?.dataset.id ?? ""}`);
+        found = now?.dataset.id === "bb-colour";
       }
-      const zoomBefore = viewportOf(root)?.style.transform;
-      await userEvent.keyboard("{Enter}");
-      const dialog = await dialogOf(title);
-      const colour = firstPageOf("colour");
-      expect(countOf(dialog)).toBe(`${colour} / ${BOOK_LAST}`);
-      expect(within(dialog).getByText(`Page ${colour} of ${BOOK_LAST}`)).toBeDefined();
-      expect(getComputedStyle(dialog).animationName).toBe("none");
-      expect(getComputedStyle(dialog).transitionDuration).toBe("0s");
+      expect(found, `Tab reaches bb-colour: ${trail.slice(-8).join(" ")}`).toBe(true);
+    } finally {
+      sentinel.remove();
+    }
+  } else {
+    nodeEl(root, "bb-colour").focus();
+  }
+  await userEvent.keyboard("{Enter}");
+  return dialogOf(EN.orvCanvas.preview.book);
+}
+
+async function playTabRoute(root: HTMLElement, part: 0 | 1) {
+  expectRangesMeet(TAB_ROUTE, TAB_ROUTE_STEPS.length - 1, "the tab route", 0);
+  await ready(root);
+  await reducedMotion(async () => {
+    const zoomBefore = viewportOf(root)?.style.transform;
+    const dialog = await openColourByKey(root, part === 0);
+    const colour = firstPageOf("colour");
+    expect(countOf(dialog)).toBe(`${colour} / ${BOOK_LAST}`);
+    expect(within(dialog).getByText(`Page ${colour} of ${BOOK_LAST}`)).toBeDefined();
+    expect(getComputedStyle(dialog).animationName).toBe("none");
+    expect(getComputedStyle(dialog).transitionDuration).toBe("0s");
+    if (part === 0) {
       await userEvent.keyboard("{ArrowRight}");
       await waitFor(() => expect(countOf(dialog)).toBe(`${colour + 1} / ${BOOK_LAST}`));
       await userEvent.keyboard("{End}");
@@ -1168,26 +1185,41 @@ export const DefaultTabRoute: Story = {
       await waitFor(() => expect(document.activeElement).toBe(pagerOf(dialog, "previous")));
       await userEvent.keyboard("{Home}");
       await waitFor(() => expect(countOf(dialog)).toBe(`1 / ${BOOK_LAST}`));
-      // PageDown and PageUp go to the next and the previous part's first page, clamped at both ends.
-      const starts = PARTS.map((part) => firstPageOf(part.id));
-      for (const start of starts.slice(1)) {
-        await userEvent.keyboard("{PageDown}");
-        await waitFor(() => expect(countOf(dialog)).toBe(`${start} / ${BOOK_LAST}`));
-      }
+      return;
+    }
+    await userEvent.keyboard("{Home}");
+    await waitFor(() => expect(countOf(dialog)).toBe(`1 / ${BOOK_LAST}`));
+    // PageDown and PageUp go to the next and the previous part's first page, clamped at both ends.
+    const starts = PARTS.map((part) => firstPageOf(part.id));
+    for (const start of starts.slice(1)) {
       await userEvent.keyboard("{PageDown}");
-      await waitFor(() => expect(countOf(dialog)).toBe(`${starts.at(-1)} / ${BOOK_LAST}`));
-      for (const start of starts.slice(0, -1).reverse()) {
-        await userEvent.keyboard("{PageUp}");
-        await waitFor(() => expect(countOf(dialog)).toBe(`${start} / ${BOOK_LAST}`));
-      }
+      await waitFor(() => expect(countOf(dialog)).toBe(`${start} / ${BOOK_LAST}`));
+    }
+    await userEvent.keyboard("{PageDown}");
+    await waitFor(() => expect(countOf(dialog)).toBe(`${starts.at(-1)} / ${BOOK_LAST}`));
+    for (const start of starts.slice(0, -1).reverse()) {
       await userEvent.keyboard("{PageUp}");
-      await waitFor(() => expect(countOf(dialog)).toBe(`1 / ${BOOK_LAST}`));
-      await userEvent.keyboard("{Escape}");
-      await waitFor(() => expect(document.querySelector("[role='dialog']")).toBeNull());
-      await waitFor(() => expect(document.activeElement).toBe(nodeEl(root, "bb-colour")));
-      expect(viewportOf(root)?.style.transform).toBe(zoomBefore);
-    });
-  },
+      await waitFor(() => expect(countOf(dialog)).toBe(`${start} / ${BOOK_LAST}`));
+    }
+    await userEvent.keyboard("{PageUp}");
+    await waitFor(() => expect(countOf(dialog)).toBe(`1 / ${BOOK_LAST}`));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(document.querySelector("[role='dialog']")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(nodeEl(root, "bb-colour")));
+    expect(viewportOf(root)?.style.transform).toBe(zoomBefore);
+  });
+}
+
+/** The keyboard path, steps `tab`, `open` and `pager`: a real Tab route to the colour part, Enter opens its first page, the arrow, End and Home keys. */
+export const DefaultTabRoute: Story = {
+  globals: { locale: "en" },
+  play: ({ canvasElement }) => playTabRoute(canvasElement, 0),
+};
+
+/** The keyboard path, steps `parts` and `close`: the colour node focused, Enter, PageDown and PageUp through the parts, Escape and the focus back. */
+export const DefaultTabRouteParts: Story = {
+  globals: { locale: "en" },
+  play: ({ canvasElement }) => playTabRoute(canvasElement, 1),
 };
 
 /**
@@ -3931,10 +3963,12 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
     );
   if (record.edition) return;
   expectBookLines(page, record);
-  expect(
-    page.querySelectorAll(".ds-button[data-variant='intent']"),
-    `page ${n} intent`,
-  ).toHaveLength(0);
+  // One intent button on page 30 and one on 31, none elsewhere on the v1.6 pages (row 36), each inside
+  // an `inert` subtree (ORV-309 `intent-once-1`).
+  const intents = [...page.querySelectorAll(".ds-button[data-variant='intent']")];
+  expect(intents, `page ${n} intent`).toHaveLength(INTENT_BUTTONS[n] ?? 0);
+  for (const button of intents)
+    expect(button.closest("[inert]"), `page ${n} intent button is inert`).not.toBeNull();
   const glass = [...page.querySelectorAll<HTMLImageElement>("img")];
   expect(
     glass.map((img) => img.dataset.glass),
@@ -4046,6 +4080,10 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
   if (record.layout === "contrast") expectContrastPage(page, record, words);
   if (record.layout === "darkset") expectDarkSetPage(page, record);
   if (record.layout === "scale") expectScalePage(page, record, words);
+  if (record.part === "colour") expectLiveFrames(page, record);
+  if (record.layout === "why") expectWhyPage(page);
+  if (record.layout === "darkset") expectMiniScreen(page, words);
+  if (record.layout === "rules") expectRuleFrames(page, words);
 }
 
 // ---- the Colour and type part (ORV-331, ORV-323 rows 17 to 20 and 31)
@@ -4194,7 +4232,319 @@ function expectScalePage(page: HTMLElement, record: BookPageRecord, words: Messa
   });
   const text = page.textContent ?? "";
   expect(text, "under review").toContain(copyOf(words, "book.scale.underReview"));
-  expect(text, "the flag").toContain(copyOf(words, "book.scale.flag").replaceAll("\n", ""));
+  // A Thai hand break is a "\n" in the string and in the page's text: both are read without it.
+  expect(text.replaceAll("\n", ""), "the flag").toContain(
+    copyOf(words, "book.scale.flag").replaceAll("\n", ""),
+  );
+}
+
+// ---- the live parts of pages 28, 30 and 31 (ORV-331, ORV-323 rows 17, 19, 34 and 36, design 14.6)
+
+/** The one intent button of page 30 and of page 31 (row 36); no other page of 1 to 34 holds one. */
+const INTENT_BUTTONS: Readonly<Record<number, number>> = { 30: 1, 31: 1 };
+
+/** The modes of the live frames of 28, 30 and 31, as rows 19 and 34 give them (read against the records too). */
+const FRAME_MODES: Readonly<Record<number, readonly string[]>> = {
+  28: ["dark"],
+  30: ["dark"],
+  31: ["light", "dark", "light"],
+};
+
+function frameOf(page: HTMLElement, id: LiveFrameId): HTMLElement {
+  const frame = page.querySelector<HTMLElement>(`[data-frame-id="${id}"]`);
+  expect(frame, `frame ${id}`).not.toBeNull();
+  return frame as HTMLElement;
+}
+
+/**
+ * The live frames of a page of the Colour and type part (rows 17, 19 and 34): the frames the page's
+ * record names and no others, each in its own mode of the profile `orivilo`, `inert` and hidden from
+ * assistive tech, with no image, no CSS `url()` and the box the record gives, in design px.
+ */
+function expectLiveFrames(page: HTMLElement, record: BookPageRecord) {
+  const n = record.n;
+  const records = LIVE_FRAMES.filter((f) => f.page === n);
+  const frames = [...page.querySelectorAll<HTMLElement>("[data-live-frame]")];
+  expect(
+    frames.map((f) => f.dataset.frameId),
+    `page ${n} live frames`,
+  ).toEqual(records.map((f) => f.id));
+  expect(
+    records.map((f) => f.mode),
+    `page ${n} frame modes of the records`,
+  ).toEqual(FRAME_MODES[n] ?? []);
+  records.forEach((rec, i) => {
+    const frame = at(frames, i);
+    const boundary = frame.querySelector<HTMLElement>("[data-design-profile]");
+    expect(boundary?.dataset.mode, `${rec.id} mode`).toBe(rec.mode);
+    expect(boundary?.dataset.designProfile, `${rec.id} profile`).toBe("orivilo");
+    expect(inertAndHidden(frame), `${rec.id} is inert and hidden`).toBe(true);
+    expect(
+      frame.querySelectorAll("img, picture, svg image"),
+      `${rec.id} holds no image`,
+    ).toHaveLength(0);
+    // CSS images only: the board's own dot pattern is an SVG paint reference (`fill="url(#...)"`), not an image.
+    const cssImages = [frame, ...frame.querySelectorAll<HTMLElement>("*")].filter((el) => {
+      const cs = getComputedStyle(el);
+      return [cs.backgroundImage, cs.maskImage, cs.borderImageSource, cs.listStyleImage].some((v) =>
+        /url\(/.test(v),
+      );
+    });
+    expect(cssImages.length, `${rec.id} holds no CSS url()`).toBe(0);
+    const box = designBox(frame, page);
+    const want = {
+      x: rec.box.x * 1280,
+      y: rec.box.y * 800,
+      w: rec.box.w * 1280,
+      h: rec.box.h * 800,
+    };
+    for (const key of ["x", "y", "w", "h"] as const)
+      expect(Math.abs(box[key] - want[key]), `${rec.id} ${key}`).toBeLessThanOrEqual(1.5);
+  });
+}
+
+/** The centre of a box in design px. */
+const centreOf = (el: Element, page: Element) => {
+  const b = designBox(el, page);
+  return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+};
+
+/**
+ * Page 28 (row 17, design D-28 and 14.6): two live nodes, the palette and the history, in the boxes the
+ * design gives; three wires, each from the middle of a reason card's end edge to the centre of its
+ * port on the palette node (read from the live handle, within 1.5 design px) with level ends; one
+ * dashed connector upright at x .700 from the palette's bottom to the history's top.
+ */
+function expectWhyPage(page: HTMLElement) {
+  const frame = frameOf(page, "F28");
+  const nodes = [...frame.querySelectorAll<HTMLElement>(".react-flow__node")];
+  expect(
+    nodes.map((el) => el.dataset.id),
+    "two live nodes",
+  ).toEqual(["c-pal", "c-hist"]);
+  expect(frame.querySelectorAll(".ds-node"), "two CanvasNodes").toHaveLength(2);
+  expect(
+    getComputedStyle(frame.querySelector(".ds-board__mode") as Element).display,
+    "the View only badge is hidden, as on page 12",
+  ).toBe("none");
+  const [pal, hist] = nodes.map((el) => designBox(el, page)) as [
+    ReturnType<typeof designBox>,
+    ReturnType<typeof designBox>,
+  ];
+  const near = (got: number, want: number, what: string) =>
+    expect(Math.abs(got - want), `${what}: ${got} against ${want}`).toBeLessThanOrEqual(2);
+  near(pal.x, 0.44 * 1280, "the palette node's x");
+  near(pal.y, 0.208 * 800, "the palette node's y");
+  near(pal.w, 0.52 * 1280, "the palette node's width");
+  expect(pal.h, "the palette node is at most .420 high").toBeLessThanOrEqual(0.42 * 800 + 1);
+  near(hist.x, 0.44 * 1280, "the history node's x");
+  near(hist.y, 0.703 * 800, "the history node's y");
+  near(hist.w, 0.52 * 1280, "the history node's width");
+  expect(hist.h, "the history node is at most .183 high").toBeLessThanOrEqual(0.183 * 800 + 1);
+  expect(hist.y + hist.h, "the history node ends at or above .888").toBeLessThanOrEqual(
+    0.888 * 800 + 1,
+  );
+  expect(pal.y + pal.h, "the nodes do not touch").toBeLessThan(hist.y);
+
+  const palEl = at(nodes, 0);
+  const wires = [...page.querySelectorAll<SVGPathElement>("[data-wire]")];
+  expect(wires.length, "three wires").toBe(3);
+  wires.forEach((wire, i) => {
+    const handle = palEl.querySelector(`.react-flow__handle[data-handleid="in-r${i + 1}"]`);
+    expect(handle, `port in-r${i + 1} of the palette node`).not.toBeNull();
+    const card = page.querySelector(`[data-why-card="${i}"]`) as Element;
+    const cardBox = designBox(card, page);
+    const total = wire.getTotalLength();
+    const start = wire.getPointAtLength(0);
+    const end = wire.getPointAtLength(total);
+    const port = centreOf(handle as Element, page);
+    expect(Math.abs(end.x - port.x), `wire ${i + 1} ends on its port (x)`).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(end.y - port.y), `wire ${i + 1} ends on its port (y)`).toBeLessThanOrEqual(1.5);
+    expect(
+      Math.abs(start.x - (cardBox.x + cardBox.w)),
+      `wire ${i + 1} starts on the card's end edge`,
+    ).toBeLessThanOrEqual(1.5);
+    expect(
+      Math.abs(start.y - (cardBox.y + cardBox.h / 2)),
+      `wire ${i + 1} starts mid-edge`,
+    ).toBeLessThanOrEqual(1.5);
+    // A cubic with level ends: both control points at the middle x, on the end heights.
+    const [x1, y1, cx1, cy1, cx2, cy2, x2, y2] = (
+      (wire.getAttribute("d") ?? "").match(/-?\d+(?:\.\d+)?/g) ?? []
+    ).map(Number) as [number, number, number, number, number, number, number, number];
+    expect([cx1, cx2], `wire ${i + 1} control points at the middle x`).toEqual([
+      (x1 + x2) / 2,
+      (x1 + x2) / 2,
+    ]);
+    expect([cy1, cy2], `wire ${i + 1} ends are level`).toEqual([y1, y2]);
+    expect(wire.getAttribute("stroke-width"), `wire ${i + 1} width`).toBe("1.5");
+    const dot = page.querySelector(`[data-wire-dot="${i}"]`);
+    expect(dot?.getAttribute("r"), `wire ${i + 1} dot is 6 px across`).toBe("3");
+    expect(
+      Math.abs(Number(dot?.getAttribute("cx")) - x1),
+      `wire ${i + 1} dot on the card end`,
+    ).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(Number(dot?.getAttribute("cy")) - y1),
+      `wire ${i + 1} dot on the card end`,
+    ).toBeLessThanOrEqual(0.5);
+  });
+  expect(wires.map((w) => w.closest("svg")?.getAttribute("aria-hidden"))).toEqual([
+    "true",
+    "true",
+    "true",
+  ]);
+  const ends = wires.map((w) => w.getPointAtLength(w.getTotalLength()).y);
+  expect(ends, "the wires end on three ports, top to bottom").toEqual(
+    [...ends].sort((a, b) => a - b),
+  );
+
+  const link = page.querySelector<SVGLineElement>("[data-connector]");
+  expect(link, "the dashed connector").not.toBeNull();
+  expect(
+    Math.abs(Number(link?.getAttribute("x1")) - 0.7 * 1280),
+    "upright at x .700",
+  ).toBeLessThanOrEqual(1);
+  expect(link?.getAttribute("x2")).toBe(link?.getAttribute("x1"));
+  expect(link?.getAttribute("stroke-dasharray"), "dashed 4 4").toBe("4 4");
+  expect(
+    Math.abs(Number(link?.getAttribute("y1")) - (pal.y + pal.h)),
+    "from the palette's bottom",
+  ).toBeLessThanOrEqual(1.5);
+  expect(
+    Math.abs(Number(link?.getAttribute("y2")) - hist.y),
+    "to the history's top",
+  ).toBeLessThanOrEqual(1.5);
+}
+
+/** What a button or a badge of a frame resolves to, read from the browser. */
+const buttonOf = (frame: HTMLElement, variant: string) => {
+  const button = frame.querySelector<HTMLElement>(`.ds-button[data-variant="${variant}"]`);
+  expect(button, `a ${variant} button`).not.toBeNull();
+  return button as HTMLElement;
+};
+const custom = (el: Element, name: string) =>
+  getComputedStyle(el).getPropertyValue(name).trim().toLowerCase();
+
+/** The lime intent button reads lime on the Studio's ink, through its neutral scope, never the brand's violet. */
+function expectIntentLime(button: HTMLElement, what: string) {
+  expect(getComputedStyle(button).backgroundColor, `${what}: the intent button is lime`).toBe(
+    hexRgb(paletteHex("lime")),
+  );
+  expect(
+    button.closest("[data-design-profile]")?.getAttribute("data-design-profile"),
+    `${what}: in the neutral scope`,
+  ).toBe("neutral");
+}
+
+/**
+ * Page 30 (row 19, design 14.6): the mini screen in its one dark frame, a primary button in the
+ * `orivilo` dark action (#B07FEE) and the lime intent button, the heading, the lead and the eyebrow,
+ * the dot grid, and the page-drawn edge round the frame.
+ */
+function expectMiniScreen(page: HTMLElement, words: Messages) {
+  const frame = frameOf(page, "F30");
+  const primary = buttonOf(frame, "primary");
+  expect(custom(primary, "--ds-action-primary"), "the primary action under orivilo dark").toBe(
+    "#b07fee",
+  );
+  expect(getComputedStyle(primary).backgroundColor, "the primary button is drawn in it").toBe(
+    hexRgb("#B07FEE"),
+  );
+  expect(primary.textContent).toBe(words.orvCanvas.book.colour.openGuidebook);
+  const intent = buttonOf(frame, "intent");
+  expectIntentLime(intent, "page 30");
+  expect(intent.textContent).toBe(words.oriviloLanding.start);
+  const gap = designBox(intent, page).x - (designBox(primary, page).x + designBox(primary, page).w);
+  expect(Math.abs(gap - 12), "the two buttons are 12 px apart").toBeLessThanOrEqual(1.5);
+  const text = frame.textContent ?? "";
+  for (const key of [
+    "Make intent tangible.",
+    words.orvCanvas.book.essence.eyebrow,
+    words.orvCanvas.book.darkSet.lead,
+  ])
+    expect(text, key).toContain(key);
+  const screen = frame.querySelector<HTMLElement>("[data-mini-screen]");
+  expect(screen, "the mini screen").not.toBeNull();
+  const grid = getComputedStyle(screen as HTMLElement);
+  expect(grid.backgroundSize, "dots every 24 px").toContain("24px");
+  expect(grid.backgroundImage, "the dots are a gradient of canvas.grid").toContain(
+    "radial-gradient",
+  );
+  const edge = page.querySelector<HTMLElement>("[data-darkset-frame]") as HTMLElement;
+  expect(getComputedStyle(edge).borderTopWidth, "the page draws a 1 px edge round the frame").toBe(
+    "1px",
+  );
+  const f = designBox(frame, page);
+  const e = designBox(edge, page);
+  for (const key of ["x", "y", "w", "h"] as const)
+    expect(Math.abs(f[key] - e[key]), `the edge sits on the frame (${key})`).toBeLessThanOrEqual(1);
+  const card = frame.querySelector<HTMLElement>("[data-mini-card]") as HTMLElement;
+  const cardBox = designBox(card, page);
+  const foot = cardBox.y + cardBox.h - (designBox(intent, page).y + designBox(intent, page).h);
+  expect(Math.abs(foot - 32), "the buttons stand 32 px above the card's foot").toBeLessThanOrEqual(
+    2,
+  );
+}
+
+/**
+ * The four foreground values of the Badges of frame C, under orivilo light: green, amber, red and blue. The
+ * first three are design 14.2's; the info Badge's own foreground is #0C55AB, where the design lists the
+ * sheet's #1D6FD6 (the four stay four different values; deviation in the report).
+ */
+const FEEDBACK_FG = ["#0B6E4F", "#B54708", "#B42318", "#0C55AB"] as const;
+
+/**
+ * Page 31 (row 19, design 14.6): frame A holds a primary button that reads the `orivilo` light action
+ * (#7A22C7, `book-action-1`) in the light mode of its ground; B the lime intent button in a dark
+ * frame; C four Badges that name Success, Warning, Danger and Info, resolving to four different
+ * values, on the white quarter's card fill. Rule 4's misuse is drawn and is no button.
+ */
+function expectRuleFrames(page: HTMLElement, words: Messages) {
+  const a = frameOf(page, "F31-A");
+  const primary = buttonOf(a, "primary");
+  expect(custom(primary, "--ds-action-primary"), "the primary action under orivilo light").toBe(
+    "#7a22c7",
+  );
+  expect(getComputedStyle(primary).backgroundColor, "the primary button is drawn in it").toBe(
+    hexRgb("#7A22C7"),
+  );
+  expect(primary.textContent).toBe(words.orvCanvas.book.colour.openGuidebook);
+  expect(a.querySelectorAll(".ds-button"), "frame A holds one button").toHaveLength(1);
+  const b = frameOf(page, "F31-B");
+  const intent = buttonOf(b, "intent");
+  expectIntentLime(intent, "page 31");
+  expect(intent.textContent).toBe(words.oriviloLanding.start);
+  expect(b.querySelectorAll(".ds-button"), "frame B holds one button").toHaveLength(1);
+  const c = frameOf(page, "F31-C");
+  const badges = [...c.querySelectorAll<HTMLElement>(".ds-badge")];
+  expect(
+    badges.map((el) => [el.dataset.variant, el.textContent]),
+    "four badges naming their roles",
+  ).toEqual([
+    ["success", words.orvCanvas.book.rules.success],
+    ["warning", words.orvCanvas.book.rules.warning],
+    ["danger", words.orvCanvas.book.rules.danger],
+    ["info", words.orvCanvas.book.rules.info],
+  ]);
+  const inks = badges.map((el) => getComputedStyle(el).color);
+  expect(new Set(inks).size, `four different values: ${inks.join(" ")}`).toBe(4);
+  expect(
+    inks.map((rgb) => rgbHex(rgb)),
+    "green, amber, red and the info Badge's own blue of the orivilo light set",
+  ).toEqual([...FEEDBACK_FG]);
+  const fill = c.querySelector<HTMLElement>("[data-rule-fill]");
+  expect(getComputedStyle(fill as HTMLElement).backgroundColor, "frame C fills with the card").toBe(
+    paintRgb("surface.card", "light"),
+  );
+  expect(
+    page.querySelectorAll("[data-misuse-pill] .ds-button, [data-misuse-pill] button"),
+    "rule 4 is no button",
+  ).toHaveLength(0);
+  expect(
+    page.querySelector("[data-misuse-pill]")?.closest("[data-live-frame]"),
+    "rule 4's pill is drawn, not live",
+  ).toBeNull();
 }
 
 /**
@@ -4750,8 +5100,10 @@ export const PreviewBrandbookEnd: Story = {
  * the labels and the live parts of its record, and one Thai line whole. Waits for conditions only; it
  * runs at the Vitest window, because a pixel read inside `atWindow` deadlocks on the screenshot lock.
  */
-/** The Thai pages whose heading marks (ใ ไ ปี ต้) are read from pixels: a read is a screenshot, so a sample. */
-const inkChecked: ReadonlySet<number> = inVitest ? new Set([1, 4, 7, 9, 13, 15, 22]) : new Set();
+/** The Thai pages whose heading marks (ใ ไ ปี ต้) are read from pixels: a read is a screenshot, so a sample. Pages 33 and 34 carry the Thai display marks of the scale specimen and of the `k 1.28` heading. */
+const inkChecked: ReadonlySet<number> = inVitest
+  ? new Set([1, 4, 7, 9, 13, 15, 22, 33, 34])
+  : new Set();
 
 async function playBookPages(words: Messages, from: number, to: number) {
   const dialog = await dialogOf(words.orvCanvas.preview.book);
@@ -4910,6 +5262,96 @@ export const PreviewBookLogoAt360: Story = {
   play: async () => {
     const dialog = await dialogOf(EN.orvCanvas.preview.book);
     await expectPagesHoldAt360(dialog, LOGO[0], LOGO[1] - LOGO[0] + 1);
+  },
+};
+
+/** The Colour and type part, pages 26 to 34 (the records' own range). */
+const COLOUR = [firstPageOf("colour"), firstPageOf("use") - 1] as const;
+
+/** The Colour and type part, pages 26 to 34: the opener, the palette, the live board of reasons, the contrast pairs, the dark set, the colour rules, type, scale and the Thai pitch. */
+export const PreviewBookColour: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "book", page: COLOUR[0] } },
+  play: () => playBookPages(EN, ...COLOUR),
+};
+
+/**
+ * The Colour and type part in Thai is read in two stories (pages 33 and 34 add two ink reads, and the
+ * live frames of 28, 30 and 31 cost a mount each). `expectRangesMeet` proves the two ranges cover the
+ * part's pages once.
+ */
+const COLOUR_THAI: readonly PageRange[] = [
+  [COLOUR[0], COLOUR[0] + 4],
+  [COLOUR[0] + 5, COLOUR[1]],
+];
+
+async function playColourThai(i: number) {
+  expectRangesMeet(COLOUR_THAI, COLOUR[1], "the Colour and type part in Thai", COLOUR[0]);
+  await playBookPages(TH, ...at(COLOUR_THAI, i));
+}
+
+/** The Colour and type part in Thai, the first range: the opener to the dark set, hand breaks, no heading mark clipped. */
+export const PreviewBookColourThai: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(COLOUR_THAI, 0)[0] } },
+  play: () => playColourThai(0),
+};
+
+/** The Colour and type part in Thai, the last range, opened at its first page: the rules, type, scale and the Thai pitch. */
+export const PreviewBookColourThaiEnd: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(COLOUR_THAI, 1)[0] } },
+  play: () => playColourThai(1),
+};
+
+/** The Colour and type part at 360: every page one scaled image, the live frames whole, the document not scrolling sideways. */
+export const PreviewBookColourAt360: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "book", page: COLOUR[0] } },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.preview.book);
+    await expectPagesHoldAt360(dialog, COLOUR[0], COLOUR[1] - COLOUR[0] + 1);
+  },
+};
+
+/**
+ * Pages 26 to 34 with the dark toolbar: every line and ground draws in the paint its row names (no
+ * transparent line outside a live frame), pages 29, 30 and 31 keep their grounds and panels as their
+ * records say, and every live frame keeps its own mode (rows 19 and 34).
+ */
+export const PreviewBookColourDark: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: COLOUR[0] } },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.preview.book);
+    const stage = stageOf(dialog);
+    await waitFor(() => expect(countOf(dialog)).toBe(`${COLOUR[0]} / ${BOOK_LAST}`));
+    for (let n = COLOUR[0]; n <= COLOUR[1]; n++) {
+      const page = await waitFor(() => {
+        const el = stage.querySelector<HTMLElement>(`[data-book-page="${n}"]`);
+        expect(el).not.toBeNull();
+        return el as HTMLElement;
+      });
+      const record = BOOK.find((p) => p.n === n) as BookPageRecord;
+      expectBookLines(page, record);
+      expectLiveFrames(page, record);
+      if (n >= 29 && n <= 31) {
+        const ground = record.ground as { token: string; mode: "light" | "dark" };
+        expect(getComputedStyle(page).backgroundColor, `page ${n} ground`).toBe(
+          paintRgb(ground.token, ground.mode),
+        );
+        (record.panels ?? []).forEach((panel, i) => {
+          const el = page.querySelectorAll<HTMLElement>("[data-panel]")[i] as HTMLElement;
+          expect(getComputedStyle(el).backgroundColor, `page ${n} panel ${i + 1}`).toBe(
+            paintRgb(panel.flood.token, panel.flood.mode),
+          );
+        });
+      }
+      if (n < COLOUR[1]) {
+        await userEvent.keyboard("{ArrowRight}");
+        await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
+      }
+    }
   },
 };
 
@@ -5613,6 +6055,25 @@ async function expectPagesHoldAt360(dialog: HTMLElement, from: number, count: nu
         expect(r.left, `page ${n} ${label} left`).toBeGreaterThanOrEqual(frame.left - 1);
         expect(r.right, `page ${n} ${label} right`).toBeLessThanOrEqual(frame.right + 1);
         expect(r.bottom, `page ${n} ${label} bottom`).toBeLessThanOrEqual(frame.bottom + 1);
+      }
+      // The live frames of pages 28, 30 and 31 scale with the page: each at its record's share of the
+      // page's width, and every button, badge and node whole inside it (design 14.6, "At 360").
+      for (const live of art.querySelectorAll<HTMLElement>("[data-frame-id]")) {
+        const rec = LIVE_FRAMES.find(
+          (f) => f.id === live.dataset.frameId,
+        ) as (typeof LIVE_FRAMES)[number];
+        const box = live.getBoundingClientRect();
+        expect(box.width / frame.width, `page ${n} ${rec.id} share of the page`).toBeCloseTo(
+          rec.box.w,
+          2,
+        );
+        for (const part of live.querySelectorAll<HTMLElement>(".ds-button, .ds-badge, .ds-node")) {
+          const r = part.getBoundingClientRect();
+          expect(r.left, `page ${n} ${rec.id} part left`).toBeGreaterThanOrEqual(box.left - 1);
+          expect(r.right, `page ${n} ${rec.id} part right`).toBeLessThanOrEqual(box.right + 1);
+          expect(r.top, `page ${n} ${rec.id} part top`).toBeGreaterThanOrEqual(box.top - 1);
+          expect(r.bottom, `page ${n} ${rec.id} part bottom`).toBeLessThanOrEqual(box.bottom + 1);
+        }
       }
       // ORV-312 row 10: the phone board scales as one with its picture, nothing reflowed.
       const board = [...art.querySelectorAll("[data-phone-screen]")].some((screen) =>

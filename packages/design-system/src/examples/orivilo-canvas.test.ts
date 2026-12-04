@@ -1611,7 +1611,8 @@ describe("the In use board and brandbook part 03 (spec ORV-309 rows 11, 12, 13 a
     expect(countIntent(digital.replace(phoneBoard, ""))).toBe(0);
     expect(countIntent(phoneBoard)).toBe(1);
     expect(countIntent(scene)).toBe(0);
-    expect(countIntent(source)).toBeLessThanOrEqual(1);
+    // The phone's screen holds one; the book's intent span (pages 30 and 31) holds the other.
+    expect(countIntent(source)).toBeLessThanOrEqual(2);
   });
 
   /**
@@ -2303,19 +2304,30 @@ describe("no price, no other brand's name, no Studio token in the book (ORV-323 
     "surface.disabled",
     "action.primary.disabled",
     "border.control-hover",
-    // Pages 26 to 34 (design 14.2): white on violet, the dark set's action dot and success green. The
-    // board's grid dots (`canvas.grid`) come with the live mini screen of page 30.
+    // Pages 26 to 34 (design 14.2): white on violet, the dark set's action dot, success green and the
+    // board's grid dots of the live mini screen of page 30.
     "text.on-action",
     "action.primary",
     "feedback.success.fg",
+    "canvas.grid",
   ]);
   /** Studio tokens and forms: an intent action, a port colour, a selection, the on-intent text. */
   const STUDIO = /\b(action\.intent\w*|port\.\w+|selection\.\w+|text\.on-intent|focus\.\w+)\b/;
   const tsx = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.tsx"), "utf8");
-  const v16 = tsx.slice(
+  /**
+   * The code of the v1.6 pages, less the book's one intent span (`BookIntentButton`): the two live
+   * frames that hold an intent button reach it only through that span, so an intent button written
+   * anywhere else in the pages is a Studio token in a page and fails the guard below.
+   */
+  const v16Whole = tsx.slice(
     tsx.indexOf("// ---- the shared parts of the v1.6 pages"),
     tsx.indexOf("// ---- the logo, type and palette pages of the previews"),
   );
+  const intentSpan = (() => {
+    const start = v16Whole.indexOf("function BookIntentButton(");
+    return start < 0 ? "" : v16Whole.slice(start, v16Whole.indexOf("\n}\n", start) + 3);
+  })();
+  const v16 = v16Whole.replace(intentSpan, "");
   const STUDIO_FORMS: [string, RegExp][] = [
     ["a Studio token name", STUDIO],
     ["an intent button", /variant=["']intent["']/],
@@ -2337,6 +2349,7 @@ describe("no price, no other brand's name, no Studio token in the book (ORV-323 
     expect([...tokensUsed].filter((t) => !ALLOWED.has(t))).toEqual([]);
     expect([...tokensUsed].some((t) => STUDIO.test(t))).toBe(false);
     expect(v16.length).toBeGreaterThan(5000);
+    expect(intentSpan, "the book's intent span is in the v1.6 pages").toContain('variant="intent"');
     expect(studio(v16)).toEqual([]);
     const samples: Record<string, string> = {
       "a Studio token name": 'tokenVar("port.image")',
@@ -2377,8 +2390,13 @@ describe("the brand art's scope (ORV-323 book-paper-1)", () => {
       expect(neutralScopes(sample), form).toBe(1);
   });
 
-  it("keeps the Studio's set on three hand-written frames only: the lime swatch, the guide cover and the intent button", () => {
-    expect(neutralScopes(tsx)).toBe(3);
+  it("keeps the Studio's set on four hand-written frames only: the lime swatch, the guide cover, the phone's intent button and the book's intent span", () => {
+    expect(neutralScopes(tsx)).toBe(4);
+    const start = tsx.indexOf("function BookIntentButton(");
+    expect(start, "the book's intent span exists").toBeGreaterThan(0);
+    const span = tsx.slice(start, tsx.indexOf("\n}\n", start) + 3);
+    expect(neutralScopes(span), "one of the four is the book's intent span").toBe(1);
+    expect(neutralScopes(tsx.replace(span, "")), "the other three").toBe(3);
   });
 
   it("emits the brand profile's CSS once for the canvas, not once per paint", () => {
@@ -3920,6 +3938,192 @@ describe("the Colour and type part, pages 26 to 34: records, words and numbers (
     expect(use[0]?.art?.kind).toBe("field");
     expect(use[1]?.art?.kind).toBe("pieces");
     expect(use[2]?.lines.length).toBe(10);
+  });
+});
+
+describe("the live parts of pages 28, 30 and 31 (ORV-331, ORV-323 design 14.6, rows 17, 19, 34 and 36)", () => {
+  const tsx = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.tsx"), "utf8");
+  /** The source of `function Name`: from its line to the first closing brace at the margin. */
+  const bodyOf = (name: string): string => {
+    const start = tsx.indexOf(`function ${name}(`);
+    if (start < 0) throw new RangeError(`orivilo-canvas.tsx has no function ${name}`);
+    return tsx.slice(start, tsx.indexOf("\n}\n", start) + 3);
+  };
+  /** The function each line of the source sits in: the nearest `function Name` above it. */
+  const functionsHolding = (needle: string): string[] => {
+    const out = new Set<string>();
+    let at = "(top)";
+    for (const line of tsx.split("\n")) {
+      const m = /^(?:export )?function (\w+)/.exec(line);
+      if (m) at = m[1] as string;
+      if (line.includes(needle)) out.add(at);
+    }
+    return [...out].sort();
+  };
+  const content = <K extends BookContent["kind"]>(n: number, kind: K) => {
+    const c = BOOK.find((p) => p.n === n)?.content;
+    if (c?.kind !== kind) throw new RangeError(`page ${n} holds no ${kind}`);
+    return c as Extract<BookContent, { kind: K }>;
+  };
+  const px = (f: number) => f * BOOK_FRAME.size.w;
+  const py = (f: number) => f * BOOK_FRAME.size.h;
+
+  it("holds five live frames on pages 28, 30 and 31, each with its mode, its box and its scale (design 14.6)", () => {
+    expect(DATA.LIVE_FRAMES.map((f) => [f.id, f.page, f.mode, f.scale])).toEqual([
+      ["F28", 28, "dark", 1.2],
+      ["F30", 30, "dark", 1],
+      ["F31-A", 31, "light", 1.25],
+      ["F31-B", 31, "dark", 1.25],
+      ["F31-C", 31, "light", 1.25],
+    ]);
+    expect(DATA.LIVE_FRAMES.map((f) => f.box)).toEqual([
+      { x: 0, y: 0, w: 1, h: 1 },
+      { x: 0.04, y: 0.248, w: 0.54, h: 0.608 },
+      { x: 0.04, y: 0.361, w: 0.3, h: 0.075 },
+      { x: 0.599, y: 0.361, w: 0.3, h: 0.075 },
+      { x: 0.04, y: 0.827, w: 0.46, h: 0.0375 },
+    ]);
+    // The outer boxes of design 14.6: 1280 x 800, 691.2 x 486.4, 384 x 60 twice and 588.8 x 30.
+    expect(
+      DATA.LIVE_FRAMES.map((f) => [px(f.box.w), py(f.box.h)].map((v) => +v.toFixed(1))),
+    ).toEqual([
+      [1280, 800],
+      [691.2, 486.4],
+      [384, 60],
+      [384, 60],
+      [588.8, 30],
+    ]);
+    // Page 30's record names the same box for its page-drawn edge, so the two cannot drift.
+    expect(DATA.liveFrame("F30").box).toEqual(content(30, "darkset").frame);
+  });
+
+  it("counts eight live frames in the book: page 12's one, page 24's two and the five of S2 (row 34)", () => {
+    const voice = BOOK.filter((p) => p.layout === "voice").length;
+    const tabs = content(24, "appicon").tabs;
+    expect(tabs).toEqual(["light", "dark"]);
+    expect(voice + tabs.length + DATA.LIVE_FRAMES.length).toBe(8);
+    expect(DATA.LIVE_FRAMES.filter((f) => f.page === 31).map((f) => f.mode)).toEqual([
+      "light",
+      "dark",
+      "light",
+    ]);
+  });
+
+  it("builds page 28's board from the canvas's own two nodes: c-pal on three reason ports, c-hist, no edge (14.6)", () => {
+    const page = content(28, "why");
+    expect(page.nodes.map((n) => n.id)).toEqual(["c-pal", "c-hist"]);
+    const graph = DATA.whyGraph(en, page.nodes);
+    expect(graph.edges, "no edge: the reasons are not nodes").toEqual([]);
+    expect(graph.nodes.map((n) => n.id)).toEqual(["c-pal", "c-hist"]);
+    const [pal, hist] = graph.nodes as [(typeof graph.nodes)[number], (typeof graph.nodes)[number]];
+    expect(pal.data.title).toBe("Palette");
+    expect(hist.data.title).toBe("Palette history");
+    expect(pal.data.inputs.map((p) => [p.id, p.kind, p.label])).toEqual([
+      ["in-r1", "text", "Reasons"],
+      ["in-r2", "text", "Reasons"],
+      ["in-r3", "text", "Reasons"],
+    ]);
+    expect(pal.data.outputs).toEqual([]);
+    expect(hist.data.inputs).toEqual([]);
+    expect(hist.data.outputs).toEqual([]);
+    // The card's top start lands on the page's [.440 .208] and [.440 .703] at the page's zoom of 1.2 (the history's top is .002 above the design's .705, so that its live card ends at or above .888).
+    expect([pal.position.x * 1.2, pal.position.y * 1.2]).toEqual([px(0.44), py(0.208)]);
+    expect([hist.position.x * 1.2, hist.position.y * 1.2].map((v) => +v.toFixed(6))).toEqual([
+      px(0.44),
+      py(0.703),
+    ]);
+    expect((pal.width ?? 0) * 1.2).toBeCloseTo(px(0.52), 6);
+    expect((hist.width ?? 0) * 1.2).toBeCloseTo(px(0.52), 6);
+    expect(pal.data.size).toBe("custom");
+    expect([pal.data.pad, hist.data.pad]).toEqual(["media", "text"]);
+    expect(pal.data.open, "a page in the book opens nothing").toBeUndefined();
+    // Each node is the canvas's own record, so renderBody draws the Colour chapter's bodies.
+    expect(NODES.filter((n) => ["c-pal", "c-hist"].includes(n.id)).map((n) => n.body.kind)).toEqual(
+      ["rows", "palette"],
+    );
+  });
+
+  it("gives the board's dots a paint of their own: canvas.grid in dark (design 14.2)", () => {
+    expect(DATA.GRID_ON_INK).toEqual({ token: "canvas.grid", mode: "dark" });
+    expect(DATA.hexOfPaint(DATA.GRID_ON_INK)).toMatch(/^#[0-9A-F]{6}$/);
+  });
+
+  it("sets the mini screen's words as data: the eyebrow, the heading and the lead (D-30)", () => {
+    const { screen } = content(30, "darkset");
+    expect(screen.eyebrow.text).toEqual({ copy: "book.essence.eyebrow" });
+    expect(screen.heading.text).toEqual({ data: "Make intent tangible." });
+    expect("k" in screen.heading.size && screen.heading.size.k).toBe(0.82);
+    expect(screen.lead.text).toEqual({ copy: "book.darkSet.lead" });
+    expect(screen.flood).toEqual(DATA.CARD_DARK);
+  });
+
+  it("keeps the intent button in one place, the book's intent span, used once on page 30 and once on page 31 (row 36)", () => {
+    const span = bodyOf("BookIntentButton");
+    expect(countIntent(span), "the span holds the one intent button").toBe(1);
+    expect(span).toMatch(/data-design-profile="neutral" data-mode="light"/);
+    expect(countIntent(tsx.replace(span, "")), "the phone's screen holds the other one").toBe(1);
+    // The span is used inside the mini screen (page 30) and the rule frames (page 31), once each.
+    expect(functionsHolding("<BookIntentButton")).toEqual(["MiniScreen", "RuleFrames"]);
+    expect(bodyOf("MiniScreen").match(/<BookIntentButton\b/g)).toHaveLength(1);
+    expect(bodyOf("RuleFrames").match(/<BookIntentButton\b/g)).toHaveLength(1);
+    expect(tsx.match(/<BookIntentButton\b/g)).toHaveLength(2);
+    // Every other function of the book's pages holds no intent button, so one page never holds two.
+    expect(functionsHolding('variant="intent"')).toContain("BookIntentButton");
+  });
+
+  /**
+   * The image forms a live frame must not hold, in the code of the parts that draw one: an `img` tag,
+   * a `picture` tag, an SVG `image` tag and a CSS `url(`. Each form has a failing sample below.
+   */
+  const IMAGE_IN_FRAME: [string, RegExp][] = [
+    ["an img tag", /<img\b/],
+    ["a picture tag", /<picture\b/],
+    ["an svg image tag", /<image\b/],
+    ["a css url", /\burl\(/],
+  ];
+  const imagesIn = (text: string) =>
+    IMAGE_IN_FRAME.filter(([, re]) => re.test(text)).map(([name]) => name);
+
+  it("draws no image in any live frame: no img, picture, svg image or css url in the parts that build them (row 17, 19)", () => {
+    for (const fn of [
+      "PageFrame",
+      "WhyColours",
+      "WhyBoard",
+      "WhyWires",
+      "DarkSet",
+      "MiniScreen",
+      "ColourRules",
+      "RuleFrames",
+    ])
+      expect(imagesIn(bodyOf(fn)), fn).toEqual([]);
+    const samples: Record<string, string> = {
+      "an img tag": '<img src="x.png" alt="" />',
+      "a picture tag": "<picture><source /></picture>",
+      "an svg image tag": '<svg><image href="x.png" /></svg>',
+      "a css url": 'style={{ background: "url(x.png)" }}',
+    };
+    expect(Object.keys(samples).sort()).toEqual(IMAGE_IN_FRAME.map(([n]) => n).sort());
+    for (const [name, sample] of Object.entries(samples))
+      expect(imagesIn(sample), name).toContain(name);
+  });
+
+  it("draws the mini screen's dots from the canvas.grid paint, 1 px every 24 px, and its card from the card paint (D-30)", () => {
+    const screen = bodyOf("MiniScreen");
+    expect(screen).toContain("GRID_ON_INK");
+    expect(screen).toMatch(/24px 24px/);
+    expect(screen).toContain("border-surface-hover");
+  });
+
+  it("types no hex and no raw colour in the parts that draw the live frames and their wires", () => {
+    for (const fn of [
+      "PageFrame",
+      "WhyColours",
+      "WhyBoard",
+      "WhyWires",
+      "MiniScreen",
+      "RuleFrames",
+    ])
+      expect(bodyOf(fn), fn).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
   });
 });
 
