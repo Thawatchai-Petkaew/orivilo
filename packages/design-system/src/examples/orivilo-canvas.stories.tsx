@@ -15,6 +15,7 @@ import {
   type Side,
 } from "../testing/visual-asserts";
 import { atWindow } from "../testing/window";
+import { contrastRatio } from "../foundations/contrast";
 import { DOT_RADIUS, GEOMETRY, RING_STROKE } from "../components/logo/geometry";
 import { BRAND_PROFILES } from "../profiles/index";
 import { OriviloCanvas } from "./orivilo-canvas";
@@ -46,9 +47,14 @@ import {
   SEQUENCES,
   SHEETS,
   SIZE_STEPS,
+  bookLines,
   copyOf,
+  dotHex,
+  namesOfPart,
+  partOf,
   quadInTile,
   secondOf,
+  type BookContent,
   type BookPageRecord,
   type ImageId,
   type SequenceId,
@@ -562,9 +568,9 @@ const THAI_CHAR = /[฀-๿]/;
  * check. Returns how many lines it read.
  */
 function expectThaiLines(page: Element, record: BookPageRecord | undefined, what: string): number {
-  // A record may set a Thai line in the body face on purpose: page 28's Sarabun column shows the body
+  // A record may set a Thai line in the body face on purpose: page 32's Sarabun letters show the body
   // face's glyphs. The expectation follows the line's own attribute, never a pool of exceptions.
-  const specimens = (record?.lines ?? []).filter(
+  const specimens = (record ? bookLines(record) : []).filter(
     (l) => l.family === "thai-body" && "data" in l.text && THAI_CHAR.test(l.text.data),
   ).length;
   let marked = 0;
@@ -1444,7 +1450,7 @@ function expectRangesMeet(ranges: readonly PageRange[], last: number, what: stri
 }
 
 /**
- * The Thai brandbook is read in five stories (the shots of the ink check queue behind other files,
+ * The Thai brandbook is read in six stories (the shots of the ink check queue behind other files,
  * and a page change costs a fixed time, so one story of every page ran long). A range that starts
  * on a node's page opens that node on the board; any other range opens the dialog at its first page
  * from the story's `preview` arg.
@@ -1453,8 +1459,9 @@ const THAI_BOOK_RANGES: readonly PageRange[] = [
   [1, 6],
   [7, 13],
   [14, 20],
-  [21, 28],
-  [29, BOOK_LAST],
+  [21, 25],
+  [26, 31],
+  [32, BOOK_LAST],
 ];
 
 /** The book's four nodes and the page each opens. */
@@ -1538,10 +1545,17 @@ export const InThaiBrandbookFourth: Story = {
   play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 3)),
 };
 
-/** The Thai brandbook, the last range of pages, opened from the use node. */
-export const InThaiBrandbookEnd: Story = {
+/** The Thai brandbook, the fifth range of pages, opened from the colour node. */
+export const InThaiBrandbookFifth: Story = {
   globals: { locale: "th" },
   play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 4)),
+};
+
+/** The Thai brandbook, the last range of pages, opened at its first page (no node opens on page 32). */
+export const InThaiBrandbookEnd: Story = {
+  globals: { locale: "th" },
+  args: thaiOpensAt(5),
+  play: ({ canvasElement }) => playThaiBook(canvasElement, ...at(THAI_BOOK_RANGES, 5)),
 };
 
 /**
@@ -2721,20 +2735,21 @@ function expectQuadsRead(scope: Element) {
 }
 
 /**
- * The interim book after slice S1 (ORV-323 row 3): the node names carry these page counts and each
- * node opens the preview at these pages. Typed here as the row states them; S2 and S3 change them.
+ * The interim book after slice S2 (ORV-323 row 3): the node names carry these page counts and each
+ * node opens the preview at these pages, 37, 12, 9 and 3 and 1, 14, 26 and 35, read from the records
+ * (the unit test of the book's structure holds the numbers).
  */
 const BOOK_NODES = [
-  { id: "bb-cover", count: 31, opens: 1 },
-  { id: "bb-logo", count: 12, opens: 14 },
-  { id: "bb-colour", count: 3, opens: 26 },
-  { id: "bb-use", count: 3, opens: 29 },
+  { id: "bb-cover", count: BOOK_LAST, opens: 1 },
+  { id: "bb-logo", count: countOfPart("logo"), opens: firstPageOf("logo") },
+  { id: "bb-colour", count: countOfPart("colour"), opens: firstPageOf("colour") },
+  { id: "bb-use", count: countOfPart("use"), opens: firstPageOf("use") },
 ] as const;
 
 /**
  * The brandbook chapter: four parts of one size, each showing its first page, each node named with
  * its page count and opening the preview at its first page. The whole book pages through in
- * `PreviewBrandbook`, which pages the same 31 pages with the same checks.
+ * the `PreviewBrandbook` stories, which page the same pages with the same checks.
  */
 async function playBrandbookChapter(root: HTMLElement, words: Messages) {
   await ready(root);
@@ -2768,7 +2783,9 @@ async function playBrandbookChapter(root: HTMLElement, words: Messages) {
   expectNodeEdges(root, ["bb-cover", "bb-logo", "bb-colour", "bb-use"]);
   for (const node of BOOK_NODES) {
     const dialog = await openNode(root, node.id, words.orvCanvas.preview.book);
-    expect(countOf(dialog), `${node.id} opens at its first page`).toBe(`${node.opens} / 31`);
+    expect(countOf(dialog), `${node.id} opens at its first page`).toBe(
+      `${node.opens} / ${BOOK_LAST}`,
+    );
     await closeToOpener(root, node.id);
   }
 }
@@ -3973,18 +3990,172 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
     }
   }
   if (record.part === "logo") expectLogoPage(page, record, words);
+  if (record.layout === "proportion") expectProportion(page);
+  if (record.layout === "contrast") expectContrastPage(page, record, words);
+  if (record.layout === "darkset") expectDarkSetPage(page, record);
+  if (record.layout === "scale") expectScalePage(page, record, words);
+}
+
+// ---- the Colour and type part (ORV-331, ORV-323 rows 17 to 20 and 31)
+
+/** The content of a page, narrowed to its layout. */
+function contentOfPage<K extends BookContent["kind"]>(
+  record: BookPageRecord,
+  kind: K,
+): Extract<BookContent, { kind: K }> {
+  if (record.content?.kind !== kind) throw new RangeError(`page ${record.n} holds no ${kind}`);
+  return record.content as Extract<BookContent, { kind: K }>;
+}
+
+/** An `rgb(r, g, b)` colour as `#RRGGBB`, so a computed colour can be read against a hex. */
+function rgbHex(rgb: string): string {
+  const [r, g, b] = (rgb.match(/\d+(?:\.\d+)?/g) ?? []).map(Number) as [number, number, number];
+  return `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
 }
 
 /**
- * The brandbook walk is read in four stories, each a range of pages (a page change costs a fixed
- * time, so one story of all 31 ran past the CI time limit). `expectRangesMeet` proves the ranges
+ * Page 27 (row 17): the three fields are in the ratio 60 : 30 : 10 within 0.5 design px, the numerals
+ * stand on one top and the roles on another, and the stack is its own width.
+ */
+function expectProportion(page: HTMLElement) {
+  const fields = [...page.querySelectorAll<HTMLElement>("[data-proportion] > [data-share]")];
+  expect(
+    fields.map((f) => f.dataset.share),
+    "page 27 fields",
+  ).toEqual(["60", "30", "10"]);
+  const [w60, w30, w10] = fields.map((f) => designBox(f, page).w) as [number, number, number];
+  expect(Math.abs(w60 - 6 * w10), `60 is ${w60} wide, 10 is ${w10}`).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(w30 - 3 * w10), `30 is ${w30} wide, 10 is ${w10}`).toBeLessThanOrEqual(0.5);
+  const tops = (selector: string) =>
+    fields.map((f) => designBox(f.querySelector(selector) as HTMLElement, page).y);
+  const numerals = tops("[data-k]");
+  expect(Math.max(...numerals) - Math.min(...numerals), "numerals share one top").toBeLessThan(0.5);
+  const stack = page.querySelector<HTMLElement>("[data-stack]") as HTMLElement;
+  expect(Math.abs(designBox(stack, page).w - 0.092 * 1280), "the stack's width").toBeLessThan(1);
+}
+
+/**
+ * Page 29 (row 18): each field's computed ground and its ratio's ink are the paints of its pair, and the
+ * ratio shown is the contrast of those two computed colours, so what is drawn is what is computed. The
+ * six read 7.3, 16.4, 6.6, 6.1, 14.7 and 7.0; the note's two keys are two lines (the label alone is one).
+ */
+function expectContrastPage(page: HTMLElement, record: BookPageRecord, words: Messages) {
+  const { pairs } = contentOfPage(record, "contrast");
+  const fields = [...page.querySelectorAll<HTMLElement>("[data-panel]")];
+  expect(fields, "six fields").toHaveLength(6);
+  const shown: string[] = [];
+  pairs.forEach((pair, i) => {
+    const field = at(fields, i);
+    const ratio = page.querySelector<HTMLElement>(`[data-pair="${pair.n}"] [data-ratio] [data-k]`);
+    expect(ratio, `pair ${pair.n} ratio`).not.toBeNull();
+    const ground = getComputedStyle(field).backgroundColor;
+    const ink = getComputedStyle(ratio as HTMLElement).color;
+    expect(ground, `pair ${pair.n} ground`).toBe(paintRgb(pair.flood.token, pair.flood.mode));
+    expect(ink, `pair ${pair.n} ratio ink`).toBe(paintRgb(pair.fg.token, pair.fg.mode));
+    const computed = contrastRatio(rgbHex(ink), rgbHex(ground));
+    expect(ratio?.textContent, `pair ${pair.n} reads its drawn pair`).toBe(
+      (computed ?? 0).toFixed(1),
+    );
+    shown.push(ratio?.textContent ?? "");
+  });
+  expect(shown, "the six ratios").toEqual(["7.3", "16.4", "6.6", "6.1", "14.7", "7.0"]);
+  const text = page.textContent ?? "";
+  expect(text, "the computed label").toContain(copyOf(words, "book.contrast.computed"));
+  expect(text, "the note").toContain(copyOf(words, "book.contrast.needs"));
+  const label = [...page.querySelectorAll<HTMLElement>("[data-art-line]")].find(
+    (l) => l.textContent === copyOf(words, "book.contrast.computed"),
+  ) as HTMLElement;
+  expect(designBox(label, page).h, "the label is its own line").toBeLessThan(26);
+}
+
+/** Page 30 (row 19): each of the six dots is drawn in the colour printed beside it. */
+function expectDarkSetPage(page: HTMLElement, record: BookPageRecord) {
+  const { rows } = contentOfPage(record, "darkset");
+  const dots = [...page.querySelectorAll<HTMLElement>("[data-darkset-row]")];
+  expect(dots, "six rows").toHaveLength(6);
+  const typed = ["#16151D", "#1E1D26", "#F2F1EC", "#A9A7B3", "#B07FEE", "#D9F66F"];
+  dots.forEach((row, i) => {
+    const printed = [...row.querySelectorAll<HTMLElement>("[data-art-line]")].at(-1)?.textContent;
+    const drawn = rgbHex(
+      getComputedStyle(row.querySelector("[data-dot]") as HTMLElement).backgroundColor,
+    );
+    expect(printed, `row ${i + 1} prints its paint's hex`).toBe(dotHex(at(rows, i).dot));
+    expect(drawn, `row ${i + 1} dot is the printed colour`).toBe(printed);
+    expect(printed, `row ${i + 1} reads the sheet's hex`).toBe(at(typed, i));
+  });
+}
+
+/**
+ * The baseline of a line: the bottom of a zero size inline box put at its start, which sits on the
+ * baseline. The probe is removed again.
+ */
+function baselineOf(line: HTMLElement): number {
+  const probe = document.createElement("span");
+  probe.style.cssText = "display:inline-block;width:0;height:0";
+  line.prepend(probe);
+  const bottom = probe.getBoundingClientRect().bottom;
+  probe.remove();
+  return bottom;
+}
+
+/**
+ * Page 33 (row 20): each specimen is drawn through the type token of its step, so its computed size
+ * is the step's (56, 32, 24, 20, 16, 14) and its computed leading the step's times that size for steps 1
+ * to 5; step 6 keeps the label 14 / 1.6 and is drawn at the 14 px step's own 1.7 (23.8 px), asserted
+ * as the known difference so a change of the token is seen. No letter-spacing and no text-transform
+ * on a specimen; each is one line on the baseline of its name; the flag's two labels are on the page.
+ */
+function expectScalePage(page: HTMLElement, record: BookPageRecord, words: Messages) {
+  const { rows } = contentOfPage(record, "scale");
+  const drawn = [...page.querySelectorAll<HTMLElement>("[data-scale-row]")];
+  expect(drawn, "six steps").toHaveLength(6);
+  const sizes = [56, 32, 24, 20, 16, 14];
+  drawn.forEach((row, i) => {
+    const lines = [...row.querySelectorAll<HTMLElement>("[data-art-line]")];
+    const [name, , specimen] = lines as [HTMLElement, HTMLElement, HTMLElement];
+    const style = getComputedStyle(specimen);
+    const px = at(sizes, i);
+    expect(parseFloat(style.fontSize), `step ${i + 1} size`).toBe(px);
+    if (i < 5) {
+      expect(parseFloat(style.lineHeight), `step ${i + 1} leading`).toBeCloseTo(
+        px * at(rows, i).leading,
+        1,
+      );
+    } else {
+      expect(
+        parseFloat(style.lineHeight),
+        "step 6 is drawn at body-sm's 1.7, not the label's 1.6",
+      ).toBeCloseTo(px * 1.7, 1);
+      expect(at(rows, i).leading).toBe(1.6);
+    }
+    expect(["normal", "0px"], `step ${i + 1} letter-spacing`).toContain(style.letterSpacing);
+    expect(style.textTransform, `step ${i + 1} text-transform`).toBe("none");
+    // One line: the box less its own top and bottom padding (a display step pads its top) is one line high.
+    expect(
+      designBox(specimen, page).h - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
+      `step ${i + 1} is one line`,
+    ).toBeLessThanOrEqual(parseFloat(style.lineHeight) + 1);
+    expect(
+      Math.abs(baselineOf(specimen) - baselineOf(name)),
+      `step ${i + 1} specimen and name share a baseline`,
+    ).toBeLessThanOrEqual(1);
+  });
+  const text = page.textContent ?? "";
+  expect(text, "under review").toContain(copyOf(words, "book.scale.underReview"));
+  expect(text, "the flag").toContain(copyOf(words, "book.scale.flag").replaceAll("\n", ""));
+}
+
+/**
+ * The brandbook walk is read in five stories, each a range of pages (a page change costs a fixed
+ * time, so one story of all 37 ran past the CI time limit). `expectRangesMeet` proves the ranges
  * cover pages 1 to the last once.
  */
 const BOOK_WALK: readonly PageRange[] = [
   [1, 8],
   [9, 16],
   [17, 24],
-  [25, BOOK_LAST],
+  [25, 31],
+  [32, BOOK_LAST],
 ];
 
 /**
@@ -4507,11 +4678,18 @@ export const PreviewBrandbookThird: Story = {
   play: () => playBrandbookRange(2),
 };
 
-/** The last range of the brandbook walk, opened at its first page: the use pages and the scene lockups. */
-export const PreviewBrandbookEnd: Story = {
+/** The fourth range of the brandbook walk, opened at its first page: the logo's last page and the colour and type part to 31. */
+export const PreviewBrandbookFourth: Story = {
   globals: { locale: "en" },
   args: brandbookOpensAt(3),
   play: () => playBrandbookRange(3),
+};
+
+/** The last range of the brandbook walk, opened at its first page: the type pages and the earlier edition's use pages with the scene lockups. */
+export const PreviewBrandbookEnd: Story = {
+  globals: { locale: "en" },
+  args: brandbookOpensAt(4),
+  play: () => playBrandbookRange(4),
 };
 
 /**
@@ -4905,12 +5083,12 @@ async function playPaperAt(n: number) {
   return page;
 }
 
-/** A page of the earlier edition (27, the palette) on paper is the brand's paper. */
+/** A page of the earlier edition on paper (the last page, Not tested yet) is the brand's paper. */
 export const PreviewBookPaperEarlierEdition: Story = {
   globals: { locale: "en", mode: "light" },
-  args: { preview: { sequence: "book", page: 27 } },
+  args: { preview: { sequence: "book", page: bookOf("checks") } },
   play: async () => {
-    await playPaperAt(27);
+    await playPaperAt(bookOf("checks"));
   },
 };
 
@@ -4994,26 +5172,61 @@ export const StudioFrameStaysNeutral: Story = {
   },
 };
 
+const GLASS_IDS = IMAGES.filter((i) => i.treatment === "render").map((i) => i.id);
+
+/** A page whose glass renders are missing keeps its ground, its footer and its text, and draws no image. */
+function expectGlassMissingKept(page: HTMLElement, record: BookPageRecord) {
+  expect(page.querySelectorAll("img"), `page ${record.n} draws no image`).toHaveLength(0);
+  expect(page.querySelector("[data-furniture='bottom']")?.textContent).toContain(
+    EN.orvCanvas.wall.footer,
+  );
+  expect((page.textContent ?? "").length, `page ${record.n} keeps its text`).toBeGreaterThan(30);
+  const ground = record.ground as { token: string; mode: "light" | "dark" };
+  expect(getComputedStyle(page).backgroundColor, `page ${record.n} keeps its ground`).toBe(
+    paintRgb(ground.token, ground.mode),
+  );
+}
+
 /** The glass renders missing: pages 1, 3, 4, 7, 9 and 14 keep their ground and text and draw no image. */
 export const MissingGlass: Story = {
   globals: { locale: "en" },
   args: {
     preview: { sequence: "book", page: 1 },
-    missingImages: IMAGES.filter((i) => i.treatment === "render").map((i) => i.id),
+    missingImages: GLASS_IDS,
   },
   play: async () => {
     const dialog = await dialogOf(EN.orvCanvas.preview.book);
-    const withGlass = BOOK.filter((p) => p.glass);
+    // The colour part opens at its own page in `MissingGlassColour`: a walk to it is 25 more arrows.
+    const withGlass = BOOK.filter((p) => p.glass && p.n < firstPageOf("colour"));
     expect(withGlass.length).toBeGreaterThan(0);
     for (const record of withGlass) {
-      const page = await goToBookPage(dialog, record.n);
-      expect(page.querySelectorAll("img"), `page ${record.n} draws no image`).toHaveLength(0);
-      expect(page.querySelector("[data-furniture='bottom']")?.textContent).toContain(
-        EN.orvCanvas.wall.footer,
-      );
-      expect((page.textContent ?? "").length, `page ${record.n} keeps its text`).toBeGreaterThan(
-        30,
-      );
+      expectGlassMissingKept(await goToBookPage(dialog, record.n), record);
+    }
+  },
+};
+
+/** The glass renders missing on the colour part's opener: page 26 keeps its ground, numeral, name and list. */
+export const MissingGlassColour: Story = {
+  globals: { locale: "en" },
+  args: {
+    preview: { sequence: "book", page: firstPageOf("colour") },
+    missingImages: GLASS_IDS,
+  },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.preview.book);
+    const withGlass = BOOK.filter((p) => p.glass && p.n >= firstPageOf("colour"));
+    expect(
+      withGlass.map((p) => p.n),
+      "the colour part lays glass on its opener only",
+    ).toEqual([firstPageOf("colour")]);
+    for (const record of withGlass) {
+      const page = await bookPageEl(dialog, record.n);
+      expectGlassMissingKept(page, record);
+      const part = partOf("colour");
+      expect(page.textContent, "the numeral").toContain(part.numeral ?? "");
+      expect(page.textContent, "the name").toContain(copyOf(EN, part.name));
+      for (const name of namesOfPart("colour"))
+        expect(page.textContent, `the list names ${name.n}`).toContain(copyOf(EN, name.title));
     }
   },
 };
