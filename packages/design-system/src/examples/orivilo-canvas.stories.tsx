@@ -5246,6 +5246,41 @@ export const PreviewProductPagesThai: Story = {
   play: async ({ canvasElement }) => playPreviewProductPages(canvasElement, TH),
 };
 
+/**
+ * The viewer's focus mark belongs to the viewer's own scroll region only (design R3-I.5, re-check
+ * R3). The landing page's ScrollArea sits inside the stage; focused by keyboard it keeps its own
+ * inset halo and does not light the viewer's border. Computed styles only.
+ */
+export const PreviewProductPagesPageFocus: Story = {
+  globals: { locale: "en" },
+  args: { preview: { sequence: "pages", page: 1 } },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.preview.pages);
+    const stage = stageOf(dialog);
+    const region = await waitFor(() => {
+      const el = stage.querySelector<HTMLElement>(".ds-scroll__viewport");
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    // A key press makes the next focus a keyboard focus; the region then takes it from the pager.
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    if (document.activeElement !== region) region.focus({ preventScroll: true });
+    expect(document.activeElement, "the page region holds focus").toBe(region);
+    expect(region.matches(":focus-visible"), "the page region shows focus").toBe(true);
+    const ring = resolvedColor(dialog, "--ds-focus-ring");
+    const style = getComputedStyle(dialog);
+    for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
+      expect(style[`border${side}Color`], `the viewer's ${side} border is not the ring`).not.toBe(
+        ring,
+      );
+    }
+    expect(style.boxShadow, "the viewer holds no inset halo of its own").not.toContain("inset");
+    expect(getComputedStyle(region).boxShadow, "the page region keeps its inset halo").toMatch(
+      /\b0px 0px 0px 4px inset\b|inset 0px 0px 0px 4px\b/,
+    );
+  },
+};
+
 /** The pager sits in the middle of the caption's row: its centre is the footer's centre, within 1 px. */
 function expectPagerCentred(dialog: HTMLElement) {
   const group = pagerOf(dialog, "next").parentElement as HTMLElement;

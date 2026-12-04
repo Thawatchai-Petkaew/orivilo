@@ -2779,10 +2779,26 @@ export function expectPhraseLines(block: HTMLElement) {
 const shadowLayers = (value: string) => value.split(/,(?![^(]*\))/).map((layer) => layer.trim());
 
 /**
+ * What is wrong with a focused viewer's computed `box-shadow` (design R3-I.5): exactly one inset
+ * layer, the 3 px halo inside the border; and below a 480 window nothing else, so the shadow is that
+ * one layer and no elevation lies under it.
+ */
+export function viewerHaloFindings(boxShadow: string, narrow: boolean): string[] {
+  const layers = shadowLayers(boxShadow);
+  const inset = layers.filter((layer) => layer.includes("inset"));
+  const findings: string[] = [];
+  if (inset.length !== 1) findings.push(`${inset.length} inset layers, not one`);
+  else if (!/\b0px 0px 0px 3px\b/.test(inset[0] ?? "")) findings.push(`the halo is not 3 px`);
+  if (narrow && layers.length !== 1) findings.push(`${layers.length} layers, not the halo alone`);
+  return findings;
+}
+
+/**
  * The viewer shows its scroll region's focus on its own border (design R3-I.5, spec row 29): the
  * region holds focus by keyboard, the viewer's border is `focus.ring` on all four sides with an
  * inset 3 px halo in its shadow, the region draws no shadow of its own, and the first Panel starts
- * at least 16 px inside the viewer's edge, so nothing of the view covers the mark.
+ * at least 16 px inside the viewer's edge, so nothing of the view covers the mark. Below 480 the
+ * halo is the viewer's whole shadow.
  */
 export function expectViewerFocusOnEdge(viewer: HTMLElement) {
   const region = viewer.querySelector<HTMLElement>(".ds-scroll__viewport");
@@ -2794,9 +2810,8 @@ export function expectViewerFocusOnEdge(viewer: HTMLElement) {
   for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
     expect(style[`border${side}Color`], `the viewer's ${side} border is the ring`).toBe(ring);
   }
-  const inset = shadowLayers(style.boxShadow).filter((layer) => layer.includes("inset"));
-  expect(inset, "one inset layer of halo inside the border").toHaveLength(1);
-  expect(inset[0], "the halo is 3 px").toMatch(/\b0px 0px 0px 3px\b/);
+  const narrow = window.matchMedia("(max-width: 479.98px)").matches;
+  expect(viewerHaloFindings(style.boxShadow, narrow), "the viewer's shadow").toEqual([]);
   expect(getComputedStyle(region).boxShadow, "the region draws no halo").toBe("none");
   const panel = region.querySelector(".ds-panel");
   if (panel) {

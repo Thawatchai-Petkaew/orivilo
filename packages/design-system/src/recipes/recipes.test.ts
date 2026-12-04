@@ -2704,3 +2704,53 @@ describe("the narrow viewer and the Collapsible in a Panel (ORV-325 R3-F.3)", ()
     );
   });
 });
+
+/**
+ * ORV-325 R3-I.5 (re-check R3). The viewer moves a scroll region's focus mark to its own border only
+ * for its own region: a ScrollArea inside the stage (a live landing or guidebook page) keeps its
+ * inset mark. Three selectors name the viewer's scroll viewport, the region rule, the `:has()` rule
+ * and the `:has()` rule inside the 479.98px query, and each must exclude a viewport inside
+ * `[data-stage]`. A selector that drops the scope fails the helper, shown on a failing sample.
+ */
+describe("the viewer's focus mark is scoped to its own region (ORV-325 R3-I.5)", () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const SCOPE = ".ds-scroll__viewport:not([data-stage] *):focus-visible";
+
+  /** Every selector of the sheet that names both the viewer and a scroll viewport, one per comma part. */
+  const viewerViewportSelectors = (sheet: string) =>
+    [...sheet.matchAll(/([^{}]+)\{[^{}]*\}/g)]
+      .flatMap((m) =>
+        (m[1] ?? "")
+          .replace(/@media[^{]*\{/, "")
+          .split(/,\s*(?=\.ds-dialog)/)
+          .map((s) => s.trim()),
+      )
+      .filter((s) => s.includes('data-size="viewer"') && s.includes(".ds-scroll__viewport"));
+  /** The selectors that match a viewport inside a stage: the scope is missing. */
+  const unscoped = (sheet: string) =>
+    viewerViewportSelectors(sheet).filter((s) => !s.includes(SCOPE));
+
+  it("names the viewport in exactly three selectors, each excluding a viewport inside a stage", () => {
+    const selectors = viewerViewportSelectors(bare);
+    expect(selectors).toEqual([
+      `.ds-dialog[data-size="viewer"] ${SCOPE}`,
+      `.ds-dialog[data-size="viewer"]:has(${SCOPE})`,
+      `.ds-dialog[data-size="viewer"]:has(${SCOPE})`,
+    ]);
+    expect(unscoped(bare)).toEqual([]);
+  });
+
+  it("rejects a region rule or a :has rule that drops the scope", () => {
+    const region = '.ds-dialog[data-size="viewer"] .ds-scroll__viewport:focus-visible { a: b; }';
+    const has = '.ds-dialog[data-size="viewer"]:has(.ds-scroll__viewport:focus-visible) { a: b; }';
+    expect(unscoped(region)).toHaveLength(1);
+    expect(unscoped(has)).toHaveLength(1);
+    expect(unscoped(`${region} ${has}`)).toHaveLength(2);
+  });
+
+  it("leaves the base viewport rule, which every other ScrollArea keeps, with its inset halo", () => {
+    expect(bare).toMatch(
+      /\.ds-scroll__viewport:focus-visible \{\s*box-shadow: var\(--_focus-shadow-inset\);\s*\}/,
+    );
+  });
+});

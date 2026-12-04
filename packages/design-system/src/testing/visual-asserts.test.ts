@@ -31,6 +31,7 @@ import {
   rimFromBackground,
   saturateRgb,
   viewBoxToBox,
+  viewerHaloFindings,
   type BoxGeometry,
   type InkBox,
   type InkCentre,
@@ -1462,6 +1463,31 @@ describe("planeContentFindings (uil-emphasis-1, spec row 26)", () => {
       planeContentFindings(ink, [{ tag: "p", tabindex: null, color: "rgb(90, 90, 100)" }]),
     ).toEqual([
       "<p> reads rgb(90, 90, 100) inside an emphasis card whose ink is rgb(255, 255, 255)",
+    ]);
+  });
+});
+
+describe("viewerHaloFindings (design R3-I.5, re-check S7)", () => {
+  const halo = "rgb(10, 20, 30) 0px 0px 0px 3px inset";
+  const elevation = "rgba(0, 0, 0, 0.2) 0px 8px 24px 0px";
+
+  it("takes the halo with the elevation under it above 480, and the halo alone below it", () => {
+    expect(viewerHaloFindings(`${elevation}, ${halo}`, false)).toEqual([]);
+    expect(viewerHaloFindings(halo, false)).toEqual([]);
+    expect(viewerHaloFindings(halo, true)).toEqual([]);
+  });
+
+  it("rejects an elevation left under the halo below 480", () => {
+    expect(viewerHaloFindings(`${elevation}, ${halo}`, true)).toEqual([
+      "2 layers, not the halo alone",
+    ]);
+  });
+
+  it("rejects no inset layer, two inset layers and a halo that is not 3 px", () => {
+    expect(viewerHaloFindings(elevation, false)).toEqual(["0 inset layers, not one"]);
+    expect(viewerHaloFindings(`${halo}, ${halo}`, false)).toEqual(["2 inset layers, not one"]);
+    expect(viewerHaloFindings("rgb(10, 20, 30) 0px 0px 0px 4px inset", false)).toEqual([
+      "the halo is not 3 px",
     ]);
   });
 });
