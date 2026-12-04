@@ -580,8 +580,10 @@ export const IdentityCancelledEnglish: Story = {
 async function expectPersonalityTiles(v: HTMLElement, layout: "one" | "pair") {
   const personality = v.querySelector<HTMLElement>('[data-field="personality"]') as HTMLElement;
   for (const dt of personality.querySelectorAll<HTMLElement>("dt")) {
-    await expect(dt.children, `${textOf(dt)}: the label is its two phrases`).toHaveLength(2);
-    expectPhraseLines(dt);
+    const phrases = dt.querySelector<HTMLElement>("[data-phrases]") as HTMLElement;
+    await expect(dt.children, `${textOf(dt)}: the label is one run of phrases`).toHaveLength(1);
+    await expect(phrases.children, `${textOf(dt)}: the label is its two phrases`).toHaveLength(2);
+    expectPhraseLines(phrases);
   }
   const tiles = [...personality.querySelectorAll<HTMLElement>("dl > div")];
   const [a, b] = tiles.map((tile) => tile.getBoundingClientRect()) as [DOMRect, DOMRect];

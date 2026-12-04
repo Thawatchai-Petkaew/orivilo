@@ -73,7 +73,8 @@ const legendOf = (m: Messages, axis: PersonalityAxis) =>
  * The legend as its two phrases (design R3-I.4, the owner's Thai line rule): "From {low}" and
  * "to {high}", cut from the catalog template at the last space before the word that leads `{high}`.
  * A phrase never wraps inside itself, so a label breaks only between them. Joined by one space, the
- * label's text is the string `legendOf` gives.
+ * label's text is the string `legendOf` gives. `data-phrases` marks the element for the words
+ * reader of `node-views.test.ts`; it is no class, style or ARIA.
  */
 function legendPhrasesOf(m: Messages, axis: PersonalityAxis) {
   const template = m.business.identity.axisLegend;
@@ -86,10 +87,10 @@ function legendPhrasesOf(m: Messages, axis: PersonalityAxis) {
 function LegendPhrases({ m, axis }: { m: Messages; axis: PersonalityAxis }) {
   const [from, to] = legendPhrasesOf(m, axis);
   return (
-    <>
+    <span data-phrases>
       <span className="inline-block max-w-full">{from}</span>{" "}
       <span className="inline-block max-w-full">{to}</span>
-    </>
+    </span>
   );
 }
 

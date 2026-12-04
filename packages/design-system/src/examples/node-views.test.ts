@@ -102,10 +102,41 @@ const decode = (text: string) =>
         : (ENTITIES[name as string] ?? whole),
   );
 
+const TAG = /<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>|<!--[\s\S]*?-->/g;
+/** One phrase span with plain text inside, and between two of them nothing but white space. */
+const PHRASES = /^\s*(?:<span(?:\s[^>]*)?>[^<]*<\/span>\s*)+$/;
+
+/**
+ * The words of an element that carries `data-phrases` (design R3-I.4 rule A: a label laid out as
+ * phrase spans is one piece of words). `from` is the index just after its start tag. The element's
+ * inner markup must be direct, plain-text spans and white space between them and nothing else; then
+ * the result is its text exactly as the DOM joins it (the spans' texts and the space between them)
+ * and the index after its end tag. Any other inner markup (other text, an element that is not a
+ * plain span, a span inside a span) returns null and the element is read the ordinary way.
+ */
+function phrasesAt(markup: string, from: number, name: string) {
+  let depth = 1;
+  for (const match of markup.slice(from).matchAll(TAG)) {
+    if (match[2]?.toLowerCase() !== name) continue;
+    const attributes = match[3] ?? "";
+    if (match[1] === "/") depth -= 1;
+    else if (!attributes.trimEnd().endsWith("/")) depth += 1;
+    if (depth > 0) continue;
+    const inner = markup.slice(from, from + match.index);
+    if (!PHRASES.test(inner)) return null;
+    const text = decode(inner.replace(/<[^>]*>/g, ""))
+      .replace(/\s+/g, " ")
+      .trim();
+    return { text, end: from + match.index + match[0].length };
+  }
+  return null;
+}
+
 /**
  * The text nodes of static markup in document order, with each element's `aria-label` read at its
  * start tag, leaving out every subtree that opens with `aria-hidden="true"`. Whitespace runs are one
- * space and an empty node is dropped.
+ * space and an empty node is dropped. An element with a `data-phrases` attribute whose content is
+ * its phrase spans only is one entry (see `phrasesAt`).
  */
 export function wordsOf(markup: string): string[] {
   const words: string[] = [];
@@ -115,9 +146,10 @@ export function wordsOf(markup: string): string[] {
     const clean = decode(text).replace(/\s+/g, " ").trim();
     if (clean !== "" && !hidden()) words.push(clean);
   };
-  const tag = /<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>|<!--[\s\S]*?-->/g;
   let last = 0;
-  for (const match of markup.matchAll(tag)) {
+  let skipTo = 0;
+  for (const match of markup.matchAll(TAG)) {
+    if (match.index < skipTo) continue;
     push(markup.slice(last, match.index));
     last = match.index + match[0].length;
     if (match[2] === undefined) continue;
@@ -129,9 +161,17 @@ export function wordsOf(markup: string): string[] {
     const attributes = match[3] ?? "";
     const isHidden = /\saria-hidden="true"/.test(` ${attributes}`);
     const selfClosed = attributes.trimEnd().endsWith("/") || VOID.has(name);
-    if (!selfClosed) stack.push({ name, hidden: isHidden });
+    const phrases =
+      !selfClosed && !isHidden && /\sdata-phrases(?:[\s=]|$)/.test(` ${attributes}`)
+        ? phrasesAt(markup, last, name)
+        : null;
+    if (!selfClosed && phrases === null) stack.push({ name, hidden: isHidden });
     const label = /\saria-label="([^"]*)"/.exec(` ${attributes}`);
     if (label?.[1] !== undefined && !hidden() && !(selfClosed && isHidden)) push(label[1]);
+    if (phrases !== null) {
+      push(phrases.text);
+      skipTo = last = phrases.end;
+    }
   }
   push(markup.slice(last));
   return words;
@@ -143,6 +183,52 @@ describe("wordsOf", () => {
       '<div><h3>One</h3><p>two <bdi>three &amp; four</bdi></p><span aria-hidden="true">4<b>5</b></span>' +
       '<button aria-label="Six">x</button><input aria-label="Seven"/><br/><!-- c --><p>eight</p></div>';
     expect(wordsOf(markup)).toEqual(["One", "two", "three & four", "Six", "x", "Seven", "eight"]);
+  });
+
+  // The marker `data-phrases` makes a label of phrase spans one entry. Tripwires on a small sample:
+  // (a) a word inside a phrase dropped or changed, (b) the two phrases swapped, (c) the space
+  // between them lost, each reads differently from the sample; (d) a marked element that holds
+  // other text or another element is read the ordinary way, one entry per text.
+  const label = (inner: string) => `<dl><dt data-phrases="">${inner}</dt><dd>x</dd></dl>`;
+  const phrase = (a: string, b: string, gap = " ") =>
+    label(`<span>${a}</span>${gap}<span>${b}</span>`);
+  const sample = phrase("From Everyday and easy", "to Premium");
+
+  it("reads the phrase spans of a marked element as one entry, the space between them kept", () => {
+    expect(wordsOf(sample)).toEqual(["From Everyday and easy to Premium", "x"]);
+  });
+
+  it("reads a different entry when a word, the order or the space between the phrases changes", () => {
+    const same = wordsOf(sample);
+    expect(wordsOf(phrase("From Everyday and", "to Premium"))).not.toEqual(same);
+    expect(wordsOf(phrase("From Everyday and easy", "to Premier"))).not.toEqual(same);
+    expect(wordsOf(phrase("to Premium", "From Everyday and easy"))).not.toEqual(same);
+    expect(wordsOf(phrase("From Everyday and easy", "to Premium", ""))).toEqual([
+      "From Everyday and easyto Premium",
+      "x",
+    ]);
+  });
+
+  it("reads a marked element that holds other text or elements the ordinary way", () => {
+    expect(wordsOf(label("lead <span>From a</span> <span>to b</span>"))).toEqual([
+      "lead",
+      "From a",
+      "to b",
+      "x",
+    ]);
+    expect(wordsOf(label("<span>From a</span> <span>to b</span> tail"))).toEqual([
+      "From a",
+      "to b",
+      "tail",
+      "x",
+    ]);
+    expect(wordsOf(label("<span>From a</span> <b>to b</b>"))).toEqual(["From a", "to b", "x"]);
+    expect(wordsOf(label("<span>From <i>a</i></span> <span>to b</span>"))).toEqual([
+      "From",
+      "a",
+      "to b",
+      "x",
+    ]);
   });
 });
 
