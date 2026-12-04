@@ -4455,6 +4455,12 @@ function expectMiniScreen(page: HTMLElement, words: Messages) {
   const intent = buttonOf(frame, "intent");
   expectIntentLime(intent, "page 30");
   expect(intent.textContent).toBe(words.oriviloLanding.start);
+  // Both buttons are `md` at scale 1: 40 design px high.
+  for (const button of [primary, intent])
+    expect(
+      Math.abs(designBox(button, page).h - 40),
+      "an md button at scale 1 is 40 px",
+    ).toBeLessThanOrEqual(2);
   const gap = designBox(intent, page).x - (designBox(primary, page).x + designBox(primary, page).w);
   expect(Math.abs(gap - 12), "the two buttons are 12 px apart").toBeLessThanOrEqual(1.5);
   const text = frame.textContent ?? "";
@@ -4516,6 +4522,12 @@ function expectRuleFrames(page: HTMLElement, words: Messages) {
   expectIntentLime(intent, "page 31");
   expect(intent.textContent).toBe(words.oriviloLanding.start);
   expect(b.querySelectorAll(".ds-button"), "frame B holds one button").toHaveLength(1);
+  // Both buttons are `lg` at scale 1.25: 60 design px high, as tall as their frame.
+  for (const button of [primary, intent])
+    expect(
+      Math.abs(designBox(button, page).h - 60),
+      "an lg button at scale 1.25 is 60 px",
+    ).toBeLessThanOrEqual(2);
   const c = frameOf(page, "F31-C");
   const badges = [...c.querySelectorAll<HTMLElement>(".ds-badge")];
   expect(

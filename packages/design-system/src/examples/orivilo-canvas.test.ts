@@ -2348,6 +2348,13 @@ describe("no price, no other brand's name, no Studio token in the book (ORV-323 
     );
     expect([...tokensUsed].filter((t) => !ALLOWED.has(t))).toEqual([]);
     expect([...tokensUsed].some((t) => STUDIO.test(t))).toBe(false);
+    // The paints the page code takes from the data module's constants (the mini screen's grid dots
+    // are one) are held to the same list, though no record names them.
+    const constants = Object.values(DATA).filter(
+      (v): v is Paint => typeof v === "object" && v !== null && "token" in v && "mode" in v,
+    );
+    expect(constants.length).toBeGreaterThan(20);
+    expect(constants.map((p) => p.token).filter((t) => !ALLOWED.has(t))).toEqual([]);
     expect(v16.length).toBeGreaterThan(5000);
     expect(intentSpan, "the book's intent span is in the v1.6 pages").toContain('variant="intent"');
     expect(studio(v16)).toEqual([]);
