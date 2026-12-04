@@ -768,13 +768,29 @@ describe("radii (ORV-322, uil-radius-1)", () => {
     "shape.check.radius",
   ] as const;
 
+  /** The order check of the levels, in pixels: the shipped sets and the tripwire both run it. */
+  function expectRadiusOrder(read: (path: (typeof LEVELS)[number]) => number): void {
+    const [overlay, container, media, tile, check] = LEVELS.map(read);
+    expect(overlay, "overlay >= container").toBeGreaterThanOrEqual(container ?? Infinity);
+    expect(container, "container >= media").toBeGreaterThanOrEqual(media ?? Infinity);
+    expect(media, "media >= tile").toBeGreaterThanOrEqual(tile ?? Infinity);
+    expect(tile, "tile >= check").toBeGreaterThanOrEqual(check ?? Infinity);
+  }
+
+  it("the order check fails on a sample with the tile radius above the media radius", () => {
+    const neutral = need(sets.find((s) => s.id === "neutral")).set;
+    // In memory: neutral's own radii with the tile at {radius.20} (20) over media (16).
+    const sample = (path: (typeof LEVELS)[number]) =>
+      path === "shape.tile.radius" ? 20 : px(neutral, path);
+    expect(() => expectRadiusOrder(sample)).toThrow(
+      /media >= tile: expected 16 to be greater than or equal to 20/,
+    );
+    expect(() => expectRadiusOrder((path) => px(neutral, path))).not.toThrow();
+  });
+
   for (const { id, set } of sets) {
     it(`${id}: overlay >= container >= media >= tile >= check`, () => {
-      const [overlay, container, media, tile, check] = LEVELS.map((path) => px(set, path));
-      expect(overlay, "overlay >= container").toBeGreaterThanOrEqual(container ?? Infinity);
-      expect(container, "container >= media").toBeGreaterThanOrEqual(media ?? Infinity);
-      expect(media, "media >= tile").toBeGreaterThanOrEqual(tile ?? Infinity);
-      expect(tile, "tile >= check").toBeGreaterThanOrEqual(check ?? Infinity);
+      expectRadiusOrder((path) => px(set, path));
     });
 
     it(`${id}: controls are pills and round is 999, except a crisp control`, () => {
