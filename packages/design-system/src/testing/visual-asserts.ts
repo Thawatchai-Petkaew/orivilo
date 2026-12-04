@@ -1504,71 +1504,162 @@ export async function expectInkCentred(
   for (const reading of readings) expect(reading[measure].centred, report).toBe(true);
 }
 
+/** A box of the layout: the four numbers of a `getBoundingClientRect` that a shot depends on. */
+export interface LayoutBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** How far a box may move between the read before a shot and the read after it, in CSS px. */
+const LAYOUT_MOVE_PX = 0.5;
+
+/** How many times a shot is taken again after the layout moved under it; one more shot than this fails. */
+const SHOT_RETRIES = 3;
+
+const boxText = (box: LayoutBox) => `[${box.left}, ${box.top}, ${box.width} x ${box.height}]`;
+
+/**
+ * Takes `shot` with the layout standing still: `read` gives the boxes the result is judged against,
+ * once before the shot and once after it. When any box moved by more than `LAYOUT_MOVE_PX` the shot
+ * is taken again, up to `SHOT_RETRIES` times; then it throws with a message that names the layout
+ * move and the boxes, never a reading taken from a shot that does not line up with them (ORV-325 C2:
+ * a scroll or a late font between the read and the shot gave an ink reading of -52 px).
+ */
+export async function shootSettled<T>(
+  names: readonly string[],
+  read: () => readonly LayoutBox[],
+  shot: () => Promise<T>,
+  retries = SHOT_RETRIES,
+): Promise<{ shot: T; boxes: readonly LayoutBox[] }> {
+  for (let attempt = 0; ; attempt++) {
+    const before = read();
+    const taken = await shot();
+    const after = read();
+    const moves = after.flatMap((box, i) => {
+      const was = before[i];
+      const moved =
+        !was ||
+        (["left", "top", "width", "height"] as const).some(
+          (side) => Math.abs(box[side] - was[side]) > LAYOUT_MOVE_PX,
+        );
+      return moved
+        ? [`${names[i]} was ${was ? boxText(was) : "absent"} and is ${boxText(box)}`]
+        : [];
+    });
+    if (moves.length === 0) return { shot: taken, boxes: after };
+    if (attempt >= retries) {
+      throw new Error(
+        `the layout moved during each of ${retries + 1} shots, so no reading was taken: ${moves.join("; ")}`,
+      );
+    }
+  }
+}
+
+/**
+ * How far below the bottom of `above` the first ink of a line starts, in CSS px to one decimal, or
+ * null when the line draws no ink. `shot` is the screenshot of the element at `frame`; the ground is
+ * the pixel 1 CSS px inside the top left of `above`, and the rows from the top of `above` down to
+ * `firstLineBottom` are scanned over `columns`. A negative value means the ink starts inside `above`.
+ */
+export function inkClearance(
+  shot: { data: Uint8ClampedArray; width: number },
+  frame: { left: number; top: number; width: number },
+  above: { left: number; top: number; bottom: number },
+  columns: { left: number; right: number },
+  firstLineBottom: number,
+): number | null {
+  const { data, width } = shot;
+  const scale = width / frame.width;
+  const pixel = (x: number, y: number): Rgb => {
+    const at = (y * width + x) * 4;
+    return [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0];
+  };
+  const ground = pixel(
+    Math.round((above.left + 1 - frame.left) * scale),
+    Math.round((above.top + 1 - frame.top) * scale),
+  );
+  const top = Math.round((above.top - frame.top) * scale);
+  const bottom = Math.round((firstLineBottom - frame.top) * scale);
+  const left = Math.round((columns.left - frame.left) * scale);
+  const right = Math.round((columns.right - frame.left) * scale);
+  const rows: Rgb[][] = [];
+  for (let y = top; y < bottom; y++) {
+    const row: Rgb[] = [];
+    for (let x = left; x < right; x++) row.push(pixel(x, y));
+    rows.push(row);
+  }
+  const found = firstInkRow(rows, ground);
+  if (found === null) return null;
+  const gap = (top + found) / scale + frame.top - above.bottom;
+  return Math.round(gap * 10) / 10;
+}
+
 /**
  * Asserts the first ink of `el`'s first line starts at least `px` CSS px below the bottom of
  * `above` (ORV-192 row 19). Thai marks such as the ฟื้ stack rise above the line box, so a box
  * check cannot see them; this reads them. `above` is hidden while one screenshot of the nearest
  * ancestor holding both boxes is taken (restored in `finally`), the ground is the pixel 1 CSS px
  * inside the top left of `above`, and the rows from the top of `above` down to the bottom of
- * `el`'s first line are scanned over `el`'s columns. It runs where Vitest browser mode runs; a play
- * guards the call with `inVitest`.
+ * `el`'s first line are scanned over `el`'s columns (`inkClearance`). The layout settles first: the
+ * faces of both texts load and `document.fonts.ready` resolves before any box is read, and the boxes
+ * are read again after the shot; a shot the layout moved under is taken again (`shootSettled`), and
+ * the call fails naming the move when it keeps moving. It runs where Vitest browser mode runs; a
+ * play guards the call with `inVitest`.
  */
 export async function expectInkClearsAbove(el: Element, above: Element, px = 4) {
+  await Promise.all(
+    [...runsOf(el), ...runsOf(above)].map(({ font, text }) => document.fonts.load(font, text)),
+  );
+  await document.fonts.ready;
   const holds = (a: DOMRect, r: DOMRect) =>
     a.left <= r.left && a.top <= r.top && a.right >= r.right && a.bottom >= r.bottom;
-  const aboveRect = above.getBoundingClientRect();
-  const rect = el.getBoundingClientRect();
-  const both = new DOMRect(
-    Math.min(rect.left, aboveRect.left),
-    Math.min(rect.top, aboveRect.top),
-    Math.max(rect.right, aboveRect.right) - Math.min(rect.left, aboveRect.left),
-    Math.max(rect.bottom, aboveRect.bottom) - Math.min(rect.top, aboveRect.top),
-  );
-  let scope: Element = el;
-  while (scope.parentElement && !holds(scope.getBoundingClientRect(), both)) {
-    scope = scope.parentElement;
-  }
-  const hidden = above as HTMLElement;
-  const previous = hidden.style.visibility;
-  hidden.style.visibility = "hidden";
-  try {
-    const { data, width } = await shoot(scope);
-    const frame = scope.getBoundingClientRect();
-    const scale = width / frame.width;
-    const style = getComputedStyle(el);
-    const lineHeight = parseFloat(style.lineHeight);
-    const firstLineBottom = Number.isNaN(lineHeight)
-      ? rect.bottom
-      : Math.min(rect.bottom, rect.top + parseFloat(style.paddingTop) + lineHeight);
-    const pixel = (x: number, y: number): Rgb => {
-      const at = (y * width + x) * 4;
-      return [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0];
-    };
-    const ground = pixel(
-      Math.round((aboveRect.left + 1 - frame.left) * scale),
-      Math.round((aboveRect.top + 1 - frame.top) * scale),
+  const scopeOf = () => {
+    const aboveRect = above.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    const both = new DOMRect(
+      Math.min(rect.left, aboveRect.left),
+      Math.min(rect.top, aboveRect.top),
+      Math.max(rect.right, aboveRect.right) - Math.min(rect.left, aboveRect.left),
+      Math.max(rect.bottom, aboveRect.bottom) - Math.min(rect.top, aboveRect.top),
     );
-    const top = Math.round((aboveRect.top - frame.top) * scale);
-    const bottom = Math.round((firstLineBottom - frame.top) * scale);
-    const left = Math.round((rect.left - frame.left) * scale);
-    const right = Math.round((rect.right - frame.left) * scale);
-    const rows: Rgb[][] = [];
-    for (let y = top; y < bottom; y++) {
-      const row: Rgb[] = [];
-      for (let x = left; x < right; x++) row.push(pixel(x, y));
-      rows.push(row);
+    let scope: Element = el;
+    while (scope.parentElement && !holds(scope.getBoundingClientRect(), both)) {
+      scope = scope.parentElement;
     }
-    const found = firstInkRow(rows, ground);
-    expect(found, `${label(el)} draws no ink in its first line`).not.toBeNull();
-    const gap = (top + (found ?? 0)) / scale + frame.top - aboveRect.bottom;
-    const read = Math.round(gap * 10) / 10;
-    expect(
-      read,
-      `${label(el)} ink starts ${read} px under ${label(above)}, expected at least ${px} px`,
-    ).toBeGreaterThanOrEqual(px);
-  } finally {
-    hidden.style.visibility = previous;
-  }
+    return scope;
+  };
+  const hidden = above as HTMLElement;
+  const { shot, boxes } = await shootSettled(
+    [label(above), label(el), "the frame of the shot"],
+    () => [
+      above.getBoundingClientRect(),
+      el.getBoundingClientRect(),
+      scopeOf().getBoundingClientRect(),
+    ],
+    async () => {
+      const previous = hidden.style.visibility;
+      hidden.style.visibility = "hidden";
+      try {
+        return await shoot(scopeOf());
+      } finally {
+        hidden.style.visibility = previous;
+      }
+    },
+  );
+  const [aboveRect, rect, frame] = boxes as [DOMRect, DOMRect, DOMRect];
+  const style = getComputedStyle(el);
+  const lineHeight = parseFloat(style.lineHeight);
+  const firstLineBottom = Number.isNaN(lineHeight)
+    ? rect.bottom
+    : Math.min(rect.bottom, rect.top + parseFloat(style.paddingTop) + lineHeight);
+  const read = inkClearance(shot, frame, aboveRect, rect, firstLineBottom);
+  expect(read, `${label(el)} draws no ink in its first line`).not.toBeNull();
+  expect(
+    read,
+    `${label(el)} ink starts ${read} px under ${label(above)}, expected at least ${px} px`,
+  ).toBeGreaterThanOrEqual(px);
 }
 
 /** The strength of the test paint of `expectLinesClear`: its red is rgb(224, 0, 0), its blue rgb(0, 0, 224). */
