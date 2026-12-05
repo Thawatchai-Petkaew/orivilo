@@ -4331,7 +4331,7 @@ function CaptionBlock({
     <div
       {...scope(rule.mode)}
       data-caption-block=""
-      className="absolute flex flex-col gap-2 border-t pt-4"
+      className="absolute flex flex-col gap-0.5 border-t pt-2.5"
       style={{
         left: fx(box.x),
         top: fy(box.y),
@@ -4537,8 +4537,26 @@ function KeyVisual({ page }: { page: BookPageRecord }) {
       <div className="absolute" style={{ left: fx(0.04), top: fy(0.39), width: fx(0.29) }}>
         <ArtLine line={lead} />
       </div>
-      <NotesRow notes={notes.slice(0, 1)} xs={[0.04]} y={0.688} w={0.27} rule={RULE_ON_INK} />
-      <NotesRow notes={notes.slice(1)} xs={[0.04]} y={0.767} w={0.27} rule={RULE_ON_INK} />
+      {/* The two notes are one column from .688, so a Thai first note of two lines pushes the second down (the
+          second begins at .767 in English, as the sheet has it), and the column ends inside the body's .888. */}
+      <div
+        className="absolute flex flex-col gap-1"
+        data-key-notes=""
+        style={{ left: fx(0.04), top: fy(0.688), width: fx(0.27) }}
+      >
+        {notes.map((note, i) => (
+          <div
+            key={i}
+            {...scope(RULE_ON_INK.mode)}
+            data-note=""
+            className="border-t pt-4"
+            style={{ borderColor: tokenVar(RULE_ON_INK.token) }}
+          >
+            <ArtLine line={note.title} />
+            <ArtLine line={note.text} />
+          </div>
+        ))}
+      </div>
     </>
   );
 }

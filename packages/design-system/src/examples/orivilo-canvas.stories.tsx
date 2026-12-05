@@ -4110,6 +4110,24 @@ function expectUsePage(page: HTMLElement, record: BookPageRecord, words: Message
       );
       break;
     }
+    case "keyvisual": {
+      // The two notes are one column: the second never meets the first (a Thai first note has two lines), it begins
+      // at the sheet's .767 in English and ends inside the body's .888.
+      const notes = [...page.querySelectorAll<HTMLElement>("[data-key-notes] [data-note]")];
+      expect(notes, where("two notes")).toHaveLength(2);
+      const [a, b] = notes.map((el) => designBox(el, page)) as [
+        ReturnType<typeof designBox>,
+        ReturnType<typeof designBox>,
+      ];
+      expect(b.y, where("the second note clear of the first")).toBeGreaterThanOrEqual(
+        a.y + a.h - 0.5,
+      );
+      expect(b.y + b.h, where("the notes end inside the body")).toBeLessThanOrEqual(
+        0.888 * 800 + 0.5,
+      );
+      if (words === EN) near(b.y, 0.767 * 800, 2, where("the second note begins at .767"));
+      break;
+    }
     case "glass": {
       // The page draws the frame's 1 px edge round the box; the live frame's box lies inside the edge.
       const edge = page.querySelector<HTMLElement>("[data-glass-frame]") as HTMLElement;
