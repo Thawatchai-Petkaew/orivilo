@@ -4875,10 +4875,13 @@ function expectScalePage(page: HTMLElement, record: BookPageRecord, words: Messa
 function wordTop(root: Element, phrase: string, word: string): number {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    const text = n.textContent ?? "";
-    const i = text.indexOf(phrase);
+    // A no-break space and a plain one are the same length, so the phrase is found either way and the play reads
+    // where the line breaks, not which space the string holds (the strings test holds the space).
+    const text = (n.textContent ?? "").replaceAll("\u00a0", " ");
+    const plain = phrase.replaceAll("\u00a0", " ");
+    const i = text.indexOf(plain);
     if (i < 0) continue;
-    const from = i + phrase.indexOf(word);
+    const from = i + plain.indexOf(word);
     const range = document.createRange();
     range.setStart(n, from);
     range.setEnd(n, from + word.length);
