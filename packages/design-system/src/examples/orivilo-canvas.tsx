@@ -4731,9 +4731,18 @@ function Glance({ page }: { page: BookPageRecord }) {
   );
 }
 
+/**
+ * Where the two notes' column begins, as a share of the page's height (design D-37 gives .688). A Thai first note is
+ * two body lines, so the column's second note ends 0.3 px inside the body's .888 at .688: a font or a renderer that
+ * sets Thai a hair taller would cross it. Thai begins .004 (3.2 px) higher, so the column ends 3.5 px inside; English
+ * keeps the design's .688, where its second note begins at .767 and ends well inside.
+ */
+const KEY_NOTES_TOP = { en: 0.688, th: 0.684 } as const;
+
 /** Page 37: the key visual over glass, two notes under it (design D-37). */
 function KeyVisual({ page }: { page: BookPageRecord }) {
   const { eyebrow, heading, lead, notes } = contentOf(page, "keyvisual");
+  const locale = useLocale();
   return (
     <>
       <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
@@ -4751,7 +4760,7 @@ function KeyVisual({ page }: { page: BookPageRecord }) {
       <div
         className="absolute flex flex-col"
         data-key-notes=""
-        style={{ left: fx(0.04), top: fy(0.688), width: fx(0.27) }}
+        style={{ left: fx(0.04), top: fy(KEY_NOTES_TOP[locale]), width: fx(0.27) }}
       >
         {notes.map((note, i) => (
           <div

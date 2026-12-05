@@ -4137,8 +4137,10 @@ function expectUsePage(page: HTMLElement, record: BookPageRecord, words: Message
       expect(b.y, where("the second note clear of the first")).toBeGreaterThanOrEqual(
         a.y + a.h - 0.5,
       );
-      expect(b.y + b.h, where("the notes end inside the body")).toBeLessThanOrEqual(
-        0.888 * 800 + 0.5,
+      // A margin of 2 page px, not 0.5: the Thai column sets 3.5 px inside the foot (it began 0.3 px inside, where a
+      // renderer's hair of leading would cross it), and the English one 16.9 px.
+      expect(b.y + b.h, where("the notes end inside the body, 2 px clear")).toBeLessThanOrEqual(
+        0.888 * 800 - 2,
       );
       if (words === EN) near(b.y, 0.767 * 800, 2, where("the second note begins at .767"));
       break;
@@ -4236,11 +4238,20 @@ function expectUsePage(page: HTMLElement, record: BookPageRecord, words: Message
       expect(b.x + b.w, where("right block inside the end margin")).toBeLessThanOrEqual(
         0.96 * 1280 + 1,
       );
-      for (const el of blocks)
+      // A title is hand-broken (its string holds the break), so its two lines hold on any renderer; a caption block
+      // ends inside the box its record gives, 2 px clear, where a label may wrap once more on another renderer.
+      blocks.forEach((el, i) => {
         expect(
           linesOf(el.querySelector("[data-art-line]") as HTMLElement),
           where("a title on two lines"),
         ).toBe(2);
+        const own = designBox(el, page);
+        const box = designOf(at(content.blocks, i).box);
+        expect(
+          own.y + own.h,
+          where(`caption block ${i + 1} ends inside its box, 2 px clear`),
+        ).toBeLessThanOrEqual(box.y + box.h - 2);
+      });
       break;
     }
     case "scene": {
@@ -4250,10 +4261,29 @@ function expectUsePage(page: HTMLElement, record: BookPageRecord, words: Message
       const label = page.querySelectorAll<HTMLElement>(
         "[data-caption-block] [data-art-line]",
       )[1] as HTMLElement;
-      // Design D-43 counts the badge's English label on four lines; at the book's body-xs it sets on three, the
-      // third line "shown because no person is named here." fitting the block's .200 (deviation in the report).
-      const want = { poster: [2, 2], panel: [1, 1], badge: [3, 3] }[content.art];
-      expect(linesOf(label), where("the label's lines")).toBe(want[words === TH ? 1 : 0]);
+      // Design D-43 counts the badge's English label on four lines. Its widest line is 255.9 of the block's 256
+      // px, so the wrap sits on the renderer: this Mac's Chromium sets three, CI's four (run 47504963099). The
+      // English badge holds the design's count and its neighbour; every other label keeps its exact count, for each
+      // is hand-broken (Thai) or sets 12 px or more inside its block (English: the count held from 12 px narrower
+      // to 12 px wider on the page of 1280).
+      const ranges: Record<typeof content.art, Record<"en" | "th", readonly [number, number]>> = {
+        poster: { en: [2, 2], th: [2, 2] },
+        panel: { en: [1, 1], th: [1, 1] },
+        badge: { en: [3, 4], th: [3, 3] },
+      };
+      const range = ranges[content.art][words === TH ? "th" : "en"];
+      const lines = linesOf(label);
+      expect(lines, where(`the label's lines, at least ${range[0]}`)).toBeGreaterThanOrEqual(
+        range[0],
+      );
+      expect(lines, where(`the label's lines, at most ${range[1]}`)).toBeLessThanOrEqual(range[1]);
+      // The block ends inside the box its record gives (.17 high), 2 px clear, however the label wraps.
+      const own = designBox(label.closest("[data-caption-block]") as HTMLElement, page);
+      const box = designOf(content.block);
+      expect(
+        own.y + own.h,
+        where("the caption block ends inside its box, 2 px clear"),
+      ).toBeLessThanOrEqual(box.y + box.h - 2);
       break;
     }
     case "pair": {
