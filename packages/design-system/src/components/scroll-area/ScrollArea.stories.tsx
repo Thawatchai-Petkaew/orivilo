@@ -6,7 +6,7 @@ import { Matrix } from "../matrix";
 import { ScrollArea } from "./ScrollArea";
 
 const rows = Array.from({ length: 24 }, (_, i) => (
-  <p key={i} className="m-0 py-2 text-body-md">
+  <p key={i} className="m-0 px-3 py-2 text-body-md">
     {i % 2 ? fixtures.longThai : fixtures.mixed}
   </p>
 ));
@@ -35,6 +35,18 @@ export const Default: Story = {
     const region = within(canvasElement).getByRole("region", { name: "รายการบล็อก" });
     await userEvent.tab();
     await expect(region).toHaveFocus();
+    // ORV-329 P9: the region's own line draws inside its edge, where `.ds-scroll` cannot clip it,
+    // with the halo inside it, and the first row's text starts clear of both.
+    const style = getComputedStyle(region);
+    await expect(style.outlineOffset).toBe("-1px");
+    await expect(style.outlineStyle).toBe("solid");
+    await expect(style.boxShadow).toMatch(/inset/);
+    await expect(style.boxShadow).toContain("4px");
+    const text = document.createRange();
+    text.selectNodeContents(region.querySelector("p") as HTMLElement);
+    await expect(
+      text.getBoundingClientRect().left - region.getBoundingClientRect().left,
+    ).toBeGreaterThanOrEqual(8);
     // Radix measures the overflow after mount, then draws the bar.
     await waitFor(() => expect(canvasElement.querySelector(".ds-scroll__bar")).not.toBeNull());
   },

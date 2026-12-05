@@ -20,6 +20,9 @@ import {
   expectPhraseLines,
   expectSameHeight,
   inVitest,
+  lastShadowColor,
+  numberToken,
+  parseCssColor,
   resolvedColor,
 } from "../testing/visual-asserts";
 import { foundationProject } from "./business-fixtures";
@@ -1656,7 +1659,31 @@ async function nameGivenPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
     name.getBoundingClientRect().bottom - 0.5,
   );
-  await focusedIs(within(field).getByRole("heading", { name: m.business.field.workingName }));
+  const labelHeading = within(field).getByRole("heading", { name: m.business.field.workingName });
+  await focusedIs(labelHeading);
+  await expectEmphasisFocus(labelHeading);
+}
+
+/**
+ * ORV-329 P3: a focused control on the emphasis plane draws the plane's own ink as its line and as
+ * its halo. The halo is at the focus halo opacity; before, it was the violet focus ring, which
+ * vanishes on the violet plane. Focus is put there by the key press the real use has.
+ */
+async function expectEmphasisFocus(label: HTMLElement) {
+  label.blur();
+  await userEvent.keyboard("{Shift>}{/Shift}");
+  await userEvent.tab();
+  label.focus();
+  await waitFor(() => expect(label.matches(":focus-visible")).toBe(true));
+  const style = getComputedStyle(label);
+  const ink = parseCssColor(resolvedColor(label, "--cmp-card-fg-emphasis"));
+  await expect(parseCssColor(style.outlineColor).slice(0, 3)).toEqual(ink.slice(0, 3));
+  const halo = parseCssColor(lastShadowColor(style.boxShadow));
+  await expect(halo.slice(0, 3)).toEqual(ink.slice(0, 3));
+  await expect(Math.abs(halo[3] - numberToken(label, "--ds-focus-halo-opacity"))).toBeLessThan(
+    0.01,
+  );
+  await expect(style.boxShadow).toContain("4px");
 }
 
 export const NameGiven: Story = {
