@@ -703,7 +703,7 @@ export function ColorView({
  * wider than the line still wraps inside itself. The text is unchanged: the parts are joined with
  * the same single spaces.
  */
-function Phrases({ text }: { text: string }) {
+export function Phrases({ text }: { text: string }) {
   return (
     <>
       {phraseParts(text).map((part, i) => (

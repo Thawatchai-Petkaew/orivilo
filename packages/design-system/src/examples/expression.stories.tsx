@@ -4367,6 +4367,17 @@ async function typographyNarrowPlay(canvasElement: HTMLElement, m: Messages) {
   )) {
     expectNoGlyphClip(line, canvasElement);
   }
+  // ORV-329 P4: the licence name moves whole to the next line (never "1.1" alone), and each reason
+  // breaks only between its phrases.
+  const names = v.querySelectorAll<HTMLElement>("[data-licence]");
+  await expect(names.length).toBeGreaterThan(0);
+  for (const name of names) {
+    const lh = parseFloat(getComputedStyle(name).lineHeight);
+    await expect(name.getBoundingClientRect().height, textOf(name)).toBeLessThan(1.5 * lh);
+  }
+  const reasons = v.querySelectorAll<HTMLElement>("[data-because]");
+  await expect(reasons.length).toBeGreaterThan(0);
+  for (const reason of reasons) expectPhraseLines(reason);
 }
 
 export const TypographyNarrow: Story = {

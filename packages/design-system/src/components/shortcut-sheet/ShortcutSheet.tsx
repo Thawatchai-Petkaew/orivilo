@@ -7,7 +7,6 @@ import {
   COMMAND_SCOPES,
 } from "../../commands/index";
 import { useMessages, useWord } from "../../i18n/LocaleProvider";
-import { fill } from "../../i18n/messages/index";
 import { Dialog, DialogContent } from "../dialog/Dialog";
 import { Kbd } from "../kbd/Kbd";
 
@@ -18,8 +17,7 @@ export interface ShortcutSheetProps {
 
 /**
  * Every registry command with its keys, grouped by scope (Shift+/). A command from a later story
- * is listed with the story that brings it, never as something that works today (AGENTS.md rule
- * 4). The list is the registry itself, so a new command appears here without a code change.
+ * is listed as not available yet, never as something that works today (AGENTS.md rule 4). The list is the registry itself, so a new command appears here without a code change.
  */
 export function ShortcutSheet({ open, onOpenChange }: ShortcutSheetProps) {
   const m = useMessages();
@@ -56,9 +54,7 @@ export function ShortcutSheet({ open, onOpenChange }: ShortcutSheetProps) {
                         <dt>
                           {word(c.label)}
                           {available ? null : (
-                            <span className="ds-sheet__later">
-                              {fill(m.sheet.since, { story: c.since })}
-                            </span>
+                            <span className="ds-sheet__later">{m.sheet.since}</span>
                           )}
                         </dt>
                         <dd>

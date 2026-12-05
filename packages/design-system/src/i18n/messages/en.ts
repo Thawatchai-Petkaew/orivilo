@@ -200,8 +200,8 @@ export const en: Messages = {
   sheet: {
     title: "All shortcuts",
     description:
-      "Every key comes from the board's command registry. A command that is not here yet says which story brings it.",
-    since: "arrives in {story}",
+      "Every key comes from the board's command registry. A command that is not available yet is marked so.",
+    since: "Not available yet",
     noKey: "No key",
     scope: {
       board: "Board",

@@ -4,7 +4,13 @@ import { COMMANDS, commandAvailable } from "../../commands/index";
 import { BOARD, BOARD_NODES } from "../canvas-board/fixtures";
 import { MatrixBoard, Stateful } from "../canvas-board/story-shell";
 import { Matrix } from "../matrix";
-import { expectGround, expectRowTile, lengthToken } from "../../testing/visual-asserts";
+import {
+  expectGround,
+  expectInkClearsAbove,
+  expectRowTile,
+  inVitest,
+  lengthToken,
+} from "../../testing/visual-asserts";
 
 const meta = {
   title: "Application/Shortcut sheet",
@@ -14,7 +20,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Every registry command with its keys, grouped by scope (E4-3, Shift+/). A command from a later story is listed with the story that brings it, never as something that works today. The list is the registry itself. Fixture board, labelled as such.",
+          "Every registry command with its keys, grouped by scope (E4-3, Shift+/). A command that is not available yet is listed as not available yet, never as something that works today. The list is the registry itself. Fixture board, labelled as such.",
       },
     },
   },
@@ -32,7 +38,7 @@ const openSheet = async (region: HTMLElement) => {
   return body().findByRole("dialog", { name: "คีย์ลัดทั้งหมด" });
 };
 
-/** Shift+/: every registry command is a row; later ones say which story brings them (AC 10). */
+/** Shift+/: every registry command is a row; one not available yet says so (AC 10). */
 export const Open: Story = {
   play: async ({ canvasElement }) => {
     const region = within(canvasElement).getByRole("region");
@@ -44,8 +50,17 @@ export const Open: Story = {
     await expect(dialog.querySelectorAll("[data-command]:not([data-available])")).toHaveLength(
       later.length,
     );
-    await expect(within(dialog).getAllByText(/^มาใน E4-[4-9]$/).length).toBe(later.length);
-    await expect(within(dialog).queryByText("มาใน E4-3")).toBeNull();
+    // ORV-329 P7: a command not available yet says so in words, and no text in the dialog names
+    // a story key.
+    await expect(within(dialog).getAllByText("ยังใช้ไม่ได้").length).toBe(later.length);
+    for (const node of dialog.querySelectorAll("*")) {
+      for (const text of node.childNodes) {
+        if (text.nodeType === Node.TEXT_NODE) await expect(text.textContent).not.toMatch(/E\d-\d/);
+      }
+    }
+    await expect(dialog).toHaveAccessibleDescription(
+      "คีย์ทุกตัวมาจากทะเบียนคำสั่งของกระดาน คำสั่งที่ยังใช้ไม่ได้มีป้ายบอกไว้",
+    );
     await expect(dialog.querySelector('[data-command="selection.nudge"] kbd')).not.toBeNull();
     await expect(
       dialog.querySelectorAll('[data-command="selection.nudge"] .ds-kbd-group'),
@@ -115,6 +130,14 @@ export const RecipesAndModes: Story = {
     for (const cell of cells) {
       const region = within(cell).getByRole("region");
       await waitFor(() => expect(nodeEls(region)).toHaveLength(BOARD_NODES.length));
+      // ORV-329 P8: the credit sits whole under the wrapped toolbar, its glyph tops not under its foot.
+      if (inVitest) {
+        await expectInkClearsAbove(
+          region.querySelector(".react-flow__attribution a") as HTMLElement,
+          region.querySelector(".react-flow__panel.ds-controls") as HTMLElement,
+          2,
+        );
+      }
       const dialog = await openSheet(region);
       await expect(dialog.querySelectorAll("[data-command]")).toHaveLength(COMMANDS.length);
       await userEvent.keyboard("{Escape}");
