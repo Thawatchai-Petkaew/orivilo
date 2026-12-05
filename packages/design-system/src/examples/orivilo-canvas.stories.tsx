@@ -3834,8 +3834,14 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
   ).toEqual([...(USE_IMAGES[n] ?? glassOf(record))].sort());
   for (const img of images) {
     const id = idOfImage(img);
+    // The band on page 42 is the landing's own picture, so it carries the landing's own alt (the Thai wording of
+    // `oriviloLanding.bandAlt` differs from the catalog's `image.alt.direction-making`; the landing is not changed).
     expect(img.alt, `page ${n} ${id} alt`).toBe(
-      id.startsWith("lockup:") ? "" : copyOf(words, `image.alt.${id}` as never),
+      id.startsWith("lockup:")
+        ? ""
+        : n === 42 && id === "direction-making"
+          ? words.oriviloLanding.bandAlt
+          : copyOf(words, `image.alt.${id}` as never),
     );
     expect(img.getAttribute("width"), `page ${n} width`).not.toBeNull();
     expect(img.getAttribute("height"), `page ${n} height`).not.toBeNull();
@@ -4483,7 +4489,16 @@ function expectUseFrames(page: HTMLElement, record: BookPageRecord, words: Messa
       expect(b.textContent, where("F39-B address")).toContain(ADDRESS);
       expect(count(b, ".ds-button"), where("F39-B holds no button")).toBe(0);
       const d = content.tiles.find((t) => t.id === "D");
-      sheetRows(frameOf(page, "F39-D"), "F39-D", d?.rows ?? []);
+      const sheet = sheetRows(frameOf(page, "F39-D"), "F39-D", d?.rows ?? []);
+      // Row 23's words, as the page gives them: the record's order is not the only witness of it.
+      expect(
+        [...sheet.querySelectorAll("[data-command]")].map((r) => r.firstElementChild?.textContent),
+        where("F39-D rows in the order of row 23"),
+      ).toEqual(
+        words === TH
+          ? ["เพิ่ม node", "ค้นหาบนกระดาน", "ซูมให้เห็นทั้งกระดาน"]
+          : ["Add node", "Search the board", "Zoom to fit"],
+      );
       expect(count(frameOf(page, "F39-D"), "[aria-disabled]"), where("F39-D rows all on")).toBe(0);
       break;
     }
