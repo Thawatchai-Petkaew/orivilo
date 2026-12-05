@@ -2156,6 +2156,8 @@ of the 26th to 34th `.pg` of the published sheet (`pages-26-34.json` in the proo
 
 #### D-34 Thai and Latin (`thailatin`)
 
+> Changed by ORV-329 (S2-4, 2026-12-06): the rule rows step .088, not .090, so the last row ends at .886 and no longer past the body foot (.888); the first row, the padding and the three columns' one top are unchanged.
+
 - Ground `ink`. Caption `book.title.thaiLatin`. Furniture: full mark mode dark, every corner
   `text.secondary(dark)`.
 - Eyebrow `book.thaiLatin.eyebrow`, `code-md`, `text.secondary(dark)`, [.040 .128].
@@ -2166,11 +2168,11 @@ of the 26th to 34th `.pg` of the published sheet (`pages-26-34.json` in the proo
   - the pitch [.040 .650 .365], data with the sheet's three breaks (`PITCH_TH` set as
     "Orivilo ช่วยคุณค้นหาตัวตนของแบรนด์\nแล้วเชื่อมไปสู่โลโก้ สี ระบบออกแบบ\nและผลิตภัณฑ์ดิจิทัล ผ่าน AI และพื้นที่ทำงาน\nที่ทีมร่วมเลือก ทดลอง และพัฒนาต่อได้"),
     `body-lg`, `thai-body` family, `text.primary(dark)`, four lines in both locales;
-  - rules in two columns at x .439 and .717, w .243, rows every .090 from .632, each row a hairline
+  - rules in two columns at x .439 and .717, w .243, rows every .088 from .632, each row a hairline
     `surface.hover(dark)`, the title `label-md` `text.primary(dark)` at row top + .017, the text
     `body-sm` `text.secondary(dark)` under it. Column 1: loopless, looped, tracking; column 2:
     weight, stack (`book.thaiLatin.*`). Every rule title and text on one line in both locales; the
-    last row ends at .881, inside the body bottom .888.
+    last row ends at .886, inside the body bottom .888.
 - Reference `page-34-en.png`; Thai `page-34-th.png`.
 
 ### 14.6 Live parts of S2 (`book-live-1`, `book-action-1`)
@@ -3058,13 +3060,17 @@ on `paper` every corner `text.secondary(light)`, full mark light; on `violet` (4
 
 #### D-37 Key visual (`keyvisual`)
 
+> Changed by ORV-329 (S3-4, 2026-12-06): the heading and the lead are one column at [.040 .175], and the lead takes a top margin of .03425 (27.4 page px) under the heading's foot, so a taller Thai heading pushes the lead down and the gap is the English gap in both locales; the lead keeps its width .290.
+
 - Ground `open`. Glass: `glass-hero` blurred [.100 -.352 1.360 1.360], opacity .50, blur; then
   `glass-close` [.370 -.048 .680 1.088], opacity 1, fade mask (2.5: every `glass-close`).
 - Eyebrow `book.keyVisual.eyebrow` (**Label**), `code-md`, `text.secondary(dark)`, [.040 .128].
 - Heading `book.keyVisual.heading`, `k 1.23` (69.1), display family, leading 1.05 (Thai: display
   leading with its top pad), `text.primary(dark)`, [.040 .175], two lines in both locales.
-- Lead `book.keyVisual.lead`, `body-md`, `text.primary(dark)` (the sheet's `#D8D6DE`, 2.3),
-  [.040 .390 .290]; English three lines, Thai four.
+- Lead `book.keyVisual.lead`, `body-md`, `text.primary(dark)` (the sheet's `#D8D6DE`, 2.3), in the
+  heading's column (one absolute box at [.040 .175]), width .290, top margin .03425 (27.4 page px)
+  under the heading's foot: English top at .390 (312 page px), Thai follows its taller heading
+  (332.7); English three lines, Thai four.
 - Two notes, one under the other at [.040 .688 .270] and [.040 .767 .270], each a top hairline
   `surface.hover(dark)`, padding top .019, title `label-sm` `text.primary(dark)`, text `body-xs`
   `text.secondary(dark)`: `book.keyVisual.notLogo` with `notLogoText`; `book.keyVisual.geometry`
@@ -3091,12 +3097,15 @@ on `paper` every corner `text.secondary(light)`, full mark light; on `violet` (4
 
 #### D-39 Product moments (`moments`)
 
+> Changed by ORV-329 (S3-2, 2026-12-06): frame F39-B ends at the window's toolbar foot, so tile B shows the tab strip and the toolbar as one bar bleeding off the tile's end, with no dark band cut off below the address.
+
 - Ground `ink`. Four tiles, radius `shape.media`:
   - A [.040 .128 .532 .351] flood `surface.board(dark)`: the notification, frame F39-A (15.7),
     with two stacked cards drawn under it, [.122 .387 .368 .018] `border.control-hover(light)` and
     [.142 .405 .328 .018] `text.disabled(light)`, bottom corners 18 px;
   - B [.584 .128 .376 .351] violet tile: frame F39-B, the window piece's tab bar, from
-    [.614 .246] and bleeding off the tile's end;
+    [.614 .246], .406 wide and .1161 high (92.9 page px: the bar's 92 design px and its 1 px top
+    border), ending at the toolbar's foot, and bleeding off the tile's end;
   - C [.040 .498 .299 .351] ground `lilac`: the app tile of D-36 at 141 px, [.134 .586 .110 .176],
     centred;
   - D [.351 .498 .609 .351] ground `tile-glow`: frame F39-D, the command sheet with three rows.
@@ -3247,6 +3256,8 @@ on `paper` every corner `text.secondary(light)`, full mark light; on `violet` (4
 
 ### 15.7 Live parts of S3 (`book-live-1`, `book-action-1`)
 
+> Changed by ORV-329 (S3-2, 2026-12-06): the F39-B row, box height .1161 (was .136), outer height 92.9 (was 108.8), at 360 18 px high (was 21).
+
 Every frame is `LiveFrame` (page-local, `inert`, `aria-hidden`, a `DesignProfileBoundary` of the
 brand profile `orivilo` in the frame's mode, `data-frame-id` set). Props named below are today's
 (`LiveFrame`: `outer`, `design`, `start`, `startAt`, `fade`, `mode`, `id`, `children`;
@@ -3262,7 +3273,7 @@ the new ids.
 | F36 | 36, T5's left screen (tile px: the left device's screen at s 0.4068) | dark | `PhoneBoardScreen status={54} height={821}` at design 390, with its intent `Button` in the neutral light span | the phone about 26 px tall; whole |
 | F38 | 38, [.380 .151 .580 .673]; `outer` 742.4 x 538.4, `design` 980 (scale .7576) | dark | `CanvasBoard` as `BrowserWindow` sets it (`label` `oriviloLanding.board.label`, `graph` `heroGraph(words, false)` at `WINDOW_AT`, `variant="edit"`, `minimap={false}`, `renderBody` `heroBody(words, false)`, `TrueHandles` child), over it the command sheet (below), board-scope rows | 142 x 103 px |
 | F39-A | 39, [.106 .220 .400 .167]; `outer` 512 x 133.6, `design` 512 | light | the notification card (below) with `Button variant="primary" size="sm"` `book.moments.see` | 98 x 26 px |
-| F39-B | 39, [.614 .246 .406 .136], clipped by tile B; `design` 520 | dark | `BrowserBar` (the window piece's tab strip and address) | 78 x 21 px |
+| F39-B | 39, [.614 .246 .406 .1161] (ORV-329 S3-2: ends at the toolbar's foot; was .136), clipped by tile B; `outer` 519.7 x 92.9, `design` 520 | dark | `BrowserBar` (the window piece's tab strip and address) | 78 x 18 px |
 | F39-D | 39, [.435 .535 .440 .278]; `outer` 563 x 222.4, `design` 640 | dark | the command sheet with the rows `board.add-node`, `board.search`, `board.zoom-to-fit`, the first active | 108 x 43 px |
 | F40 | 40, inside the `window` piece at [.187 .131 .626 .688] | dark | `BrowserWindow design={BROWSER}`, as the In use board | 154 x 106 px |
 | F41-L | 41, screen [.2304 .1521 .2065 .6957]; `outer` 264.3 x 556.6, `design` 390 | dark | `PhoneBoardScreen status={54} height={821}` | 51 x 107 px |
@@ -3338,6 +3349,8 @@ The book shows only what is backed (rule: no success state without backing data)
 the choice are 15.15.5 item 5.
 
 ### 15.9 Copy, English and Thai, pages 35 to 51
+
+> Changed by ORV-329 (M1, 2026-12-06): on a photograph that fills the page (pages 41, 43, 44 and 48) the missing line stands on the frame's start edge (x 51.2) with its foot on the body's foot (710.4), so its box [51.2, 664.8, 157.9 by 45.6 in English] lies 29.1 page px above the footer and clear of every title (page 41's titles end at 636.6); a tile keeps the line in its own corner (20, 16). Thai stands in the same place (the same two lines in a narrower box, 118.8 to 77.9 wide). Four strings take a no-break space (U+00A0) so no line ends on a stranded word: S2-1 `book.scale.flag` "24 px" and "near 1.4" (Thai "24 px" and "ราว 1.4"), S2-3 `book.type.interNote` "and code." and S3-5 `wall.openName` "and WIPO", the last two English only.
 
 Section 10.1 and 14.8 hold: Thai written for a Thai reader of a brand book; `//` is a hand break at
 the book's frame (a "\n" in the catalog string, that locale only); a Thai cell without `//` sits on

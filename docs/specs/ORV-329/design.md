@@ -64,13 +64,13 @@ What the proofs show: option 1, the node's header peeks out above the list at 42
 - **Today, measured** (`application-task-bar--on-board`, Thai, light and dark, 360 by 800): the same boxes as S14; the bar's top 438.1; the open list's reserved height keeps the pill at 265.2 to 307, inside the band the fit uses. At 1280 the pill [32, 365.2, 120.6, 407] is clear of the node [192, 239, 512, 421.4].
 - **Does it fall out of P1's pick? Yes**, with the pill counted below 480 (P1's rule). At 360 the pill then makes the band short, so the jump folds the list; the folded bar sits at 710 and the pill moves above the controls.
 - **Proof** (`shots/P2-before-{light,dark}.png`, `shots/P2-after-{light,dark}.png`): before, the pill "ไปที่ โลโก้" covers the node's lower start corner and its port label. After, the list is a header row at the foot, the node [70, 202.4, 290, 327.8] stands whole under its toolbar [144.4, 194.4], and the pill [514.2, 556] sits above the controls, 186 px below the node. The 1280 board is unchanged (`shots/P2-ref-1280-light.png`). What it does not show: as in P1, the viewport was placed by hand.
-- **Measure after.** At 360: the node's box does not meet the pill's box; `expectBoardChromeClear(board, 4)` passes. At 1280: the list stays open (no fold) and the boxes are as today.
+- **Measure after.** At 360: the pill does not meet the jumped-to node, and is 4 px clear of its `.ds-node` card and its `.ds-port__handle` dots (as built, spec v1.1 row 2: a neighbouring card may lie under the pill, so `expectBoardChromeClear` is not used). At 1280: the list stays open (no fold) and the boxes are as today.
 
 ## P3 Focus on the emphasis plane
 
 - **Source.** Sign-off S1: after a name is given, focus lands on "ชื่อใช้งาน" inside the emphasis card; its outline is white but its halo is violet at 0.24 and vanishes on the violet plane.
 - **Today, measured** (`examples-application-brand-personality--name-given`, Thai, 1280; the label focused after a key press): outline `1px solid rgb(255, 255, 255)`, box-shadow `0 0 0 4px` of 122, 34, 199 at 0.24 (light) and 176, 127, 238 at 0.24 (dark).
-- **Fix** (`src/recipes/recipes.css`, the emphasis rules after line 1790): inside `.ds-card[data-variant="emphasis"]` add the local `--_emphasis-halo: color-mix(in srgb, var(--cmp-card-fg-emphasis) calc(var(--ds-focus-halo-opacity) * 100%), transparent);` (the same form as the inverse card's `--_inverse-halo` and the current row's `--_current-halo`), and in `.ds-card[data-variant="emphasis"] :focus-visible` add `box-shadow: 0 0 0 4px var(--_emphasis-halo);` beside the existing `outline-color`. No token changes.
+- **Fix** (`src/recipes/recipes.css`, the emphasis rules after line 1790): inside `.ds-card[data-variant="emphasis"]` add the local `--_emphasis-halo: color-mix(in srgb, var(--cmp-card-fg-emphasis) calc(var(--ds-focus-halo-opacity) * 100%), transparent);` (the same form as the inverse card's `--_inverse-halo` and the current row's `--_current-halo`), the local `--_emphasis-focus-shadow: 0 0 0 4px var(--_emphasis-halo);` (the inverse card's form, because `recipes.test.ts` fails a `box-shadow` that does not start with `var(`), and in `.ds-card[data-variant="emphasis"] :focus-visible` add `box-shadow: var(--_emphasis-focus-shadow);` beside the existing `outline-color`. No token changes.
 - **Measure after.** Focused label: outline-color equals the resolved `--cmp-card-fg-emphasis`; box-shadow `0 0 0 4px` of that ink at the focus halo opacity (read `rgb(255 255 255 / 0.24)` in both modes).
 - **Proof** (`shots/P3-{before,after}-{light,dark}.png`): before, a thin white box round the label with nothing outside it; after, the white line with a soft white halo round the label, on the violet plane, light and dark.
 - **Stories that use the rule:** every focusable inside an emphasis card: Name "given" and its English, Core idea and Positioning views (the viewer), Card "Emphasis" stories. None of their other looks changes.
@@ -84,7 +84,7 @@ What the proofs show: option 1, the node's header peeks out above the list at 42
   - Same story: `business.typography.because.reading` breaks "อักษรไทยแบบมีหัวเป็นแบบที่นิยมใช้กับเนื้อ / ความและตัวอักษรขนาดเล็ก"; `because.display` "...นิยมใช้กับ / หัวเรื่องและงานแบรนด์".
 - **Fix, three parts.**
   1. Stat tile (story only). `src/components/fixtures.ts`, the fourth Thai tile of `statTileFixtures.th`: keep `label` as it is and add `parts: ["ข้อความที่ยกมา", "จากบรีฟของลูกค้า", "และอ่านด้วยกฎ", "ที่กำหนดไว้", "ของโปรเจกต์นี้", "ทั้งหมด"]` (joined with no space they equal the label; a fixture test asserts it). `StatTile.stories.tsx` renders `label` from `parts` as adjacent `<span className="inline-block max-w-full">` with no space between them (Thai has none there); other tiles pass `label` as today, and `parts` is not spread onto `StatTile`.
-  2. Licence (view code). `src/examples/typography-view.tsx`, the licence line: render the filled template with the licence name inside one `<span className="inline-block max-w-full">`, so the text content is unchanged and the name moves to the next line whole. The words snapshot does not change.
+  2. Licence (view code). `src/examples/typography-view.tsx`, the licence line: `LicenceLine` is a `<p data-phrases>` of inline blocks: one `<span className="inline-block max-w-full">` for the template's word and one for the licence name, which carries `data-licence`, with the template's own space between them. The text content is unchanged, the name moves to the next line whole, and the line stays one entry of the words snapshot (as built, spec v1.1 row 4).
   3. Reasons (catalog strings, Thai only, plain spaces at phrase breaks, the house pattern of `phraseParts`). `src/i18n/messages/th.ts`, `business.typography.because`:
      - `reading`: today "อักษรไทยแบบมีหัวเป็นแบบที่นิยมใช้กับเนื้อความและตัวอักษรขนาดเล็ก"; new "อักษรไทยแบบมีหัว เป็นแบบที่นิยมใช้กับเนื้อความ และตัวอักษรขนาดเล็ก"
      - `display`: today "อักษรไทยแบบไม่มีหัวเป็นแบบที่นิยมใช้กับหัวเรื่องและงานแบรนด์"; new "อักษรไทยแบบไม่มีหัว เป็นแบบที่นิยมใช้กับหัวเรื่อง และงานแบรนด์"
@@ -98,7 +98,7 @@ What the proofs show: option 1, the node's header peeks out above the list at 42
 - **Source.** Sign-off S3.
 - **Today, measured** (`application-task-bar--recipes-and-modes`, 1280, all six cells): start gap 4 px; the tile's end at the thumb's start (end gap 0).
 - **Fix** (`recipes.css`, after `.ds-taskbar__list`): `.ds-taskbar__scroll:has(> .ds-scroll__bar[data-orientation="vertical"]) .ds-taskbar__list { padding-inline-end: calc(var(--ds-space-inline-sm) + var(--cmp-scroll-area-size)); }` The bar is drawn only while the list overflows (`type="auto"`), so a short list keeps 4 px each side.
-- **Measure after.** In every cell: start gap 4, tile end to thumb 4 (read 4.0 in all six).
+- **Measure after.** In every cell: start gap 4, tile end to the scroll bar's lane 4, the thumb drawn 1 px inside its lane (as built, spec v1.1 decision 4; read 4.0 in all six).
 - **Proof** (`shots/P5-{before,after}-{light,dark}.png`): before, the thumb runs on the tile's end edge and cuts its corner; after, the thumb has its own lane and the tile's corner shows.
 - **Stories that use the rule:** TaskBar Recipes and modes, Mixed, Running, Narrow, the on-board stories; only lists that overflow change.
 
@@ -219,6 +219,10 @@ What the proofs show: option 1, the node's header peeks out above the list at 42
 
 ## For the builder
 
+### As built (brand book, second builder, 2026-12-06)
+
+Six lines above (P2 twice, P3, P4 part 2 and P5 twice) now state P2, P3, P4 part 2 and P5 as built and accepted in spec v1.1, not as first proposed, and the "Plays" line counts four changed strings, not five. The six are: P2 "Measure after" and its play (the pill clear of the jumped-to node and 4 px clear of its card and port handles, in place of `expectBoardChromeClear`), P3 "Fix" (the local `--_emphasis-focus-shadow`), P4 part 2 (`LicenceLine` as inline blocks under `data-phrases`), P5 "Measure after" and its play (to the scroll bar's lane, the thumb 1 px inside it). The brand book points S2-1 to M1 are built as their sections say, with these three differences: `Photo` takes a local optional prop `missingAt` that it hands to `MissingLabel`'s `at`; the Thai missing line is proved by two added stories, `MissingScenesThai` and `MissingScenesBadgeThai`; and the badge clip of S3-3 is the badge image record's, so page 36's badge tile loses the same hairline.
+
 ### Files and the points each carries
 
 <!-- prettier-ignore -->
@@ -238,7 +242,7 @@ What the proofs show: option 1, the node's header peeks out above the list at 42
 | `src/components/scroll-area/ScrollArea.stories.tsx` | P9 |
 | `src/examples/orivilo-canvas.tsx` | S2-1, S2-2, S2-4, S3-4, M1 |
 | `src/examples/orivilo-canvas.data.ts` | S3-2, S3-3 |
-| `src/examples/orivilo-canvas.test.ts`, `src/examples/orivilo-canvas.stories.tsx` | strings and plays of S2 and S3 |
+| `src/examples/orivilo-canvas.test.ts`, `src/examples/orivilo-canvas.stories.tsx` | strings and plays of S2, S3 and M1, and the two Thai missing-scene stories |
 | `docs/specs/ORV-323/design.md` | D-34, D-37, D-39, the 15.7 table, 15.9 (the missing line's place) |
 
 ### Build order: two deliverables of similar size
@@ -249,16 +253,16 @@ What the proofs show: option 1, the node's header peeks out above the list at 42
 ### Plays (each under 5.5 s locally; bounds, never a count that one renderer alone gives)
 
 - **TaskBar On short board** (P1): after Go to node, `.ds-taskbar__panel` is hidden; the node's box inside the board; node bottom at or below the bar's top plus 1; the node's box does not meet the pill's; the node toolbar's top at least the board's top minus 1. The same inside `atWindow(360, 800, ...)`.
-- **TaskBar On board** (P2): at its own window the panel stays open and the current checks hold; inside `atWindow(360, 800, ...)` the panel is hidden after the jump and `expectBoardChromeClear(board, 4)` returns at least 1.
+- **TaskBar On board** (P2): at its own window the panel stays open and the current checks hold; inside `atWindow(360, 800, ...)` the panel is hidden after the jump, the pill does not meet the jumped-to node, and it is 4 px clear of that node's `.ds-node` card and each `.ds-port__handle` (spec v1.1 row 2).
 - **Name given** (P3): the focused label's `outlineColor` equals `resolvedColor(label, "--cmp-card-fg-emphasis")`; `parseCssColor(lastShadowColor(boxShadow))` has that rgb and alpha within 0.01 of `numberToken(label, "--ds-focus-halo-opacity")`.
 - **StatTile Long label at 360** (P4): every part span's height under 1.5 times the label's line height; the parts joined equal the label.
 - **Typography narrow, dark, English** (P4): the licence span's height under 1.5 line heights; `expectPhraseLines` on each Thai reason.
-- **TaskBar Recipes and modes** (P5): in each cell where the bar is drawn, thumb start minus tile end within 0.5 of the tile's start gap.
+- **TaskBar Recipes and modes** (P5): in each cell where the bar is drawn, the bar's left minus the first row tile's right within 0.5 of the tile's start gap (the bar's lane, spec v1.1 row 5).
 - **Card Panel, Backdrop Default** (P6): the three panels' widths within 1 px; `expectSameHeight`.
 - **ShortcutSheet Open** (P7): `getAllByText("ยังใช้ไม่ได้")` length equals the unavailable count; no node text matches `/E\d-\d/`.
 - **ShortcutSheet Recipes and modes** (P8): in each cell `expectInkClearsAbove(creditLink, controls, 2)`.
 - **Scroll area Default** (P9): after Tab, outline-offset `-1px`, outline-style `solid`, box-shadow has an inset 4px layer; the first row's text range starts at least 8 px inside the viewport.
-- **Book plays in `orivilo-canvas.stories.tsx`** (k is the page's width over 1280): page 33, chip to first glyph at least 10k and "near" and "1.4" share a line top; page 28, the three version keys' left within 0.5; page 32, "and" and "code." share a line top; page 34, every rule row's foot at most .888 times the page height plus 0.5; page 39, slot foot within 0.5k of the toolbar foot; page 37 in both locales, lead top minus heading foot within 27.4k plus or minus 1.5k; page 51, "and" and "WIPO" share a line top; Missing scenes and Missing scenes badge, the missing line's left within 0.5k of 51.2k, its foot at most 710.4k plus 0.5, and its box meets neither the footer nor a title. `orivilo-canvas.test.ts`: the five strings with ` `, and `BADGE_CLIP`'s outer path spanning -1 to 393 by -1 to 597.
+- **Book plays in `orivilo-canvas.stories.tsx`** (k is the page's width over 1280): page 33, chip to first glyph at least 10k and "near" and "1.4" share a line top; page 28, the three version keys' left within 0.5; page 32, "and" and "code." share a line top; page 34, every rule row's foot at most .888 times the page height plus 0.5; page 39, slot foot within 0.5k of the toolbar foot; page 37 in both locales, lead top minus heading foot within 27.4k plus or minus 1.5k; page 51, "and" and "WIPO" share a line top; Missing scenes and Missing scenes badge, the missing line's left within 0.5k of 51.2k, its foot at most 710.4k plus 0.5, and its box meets neither the footer nor a title. `orivilo-canvas.test.ts`: the four strings (six no-break spaces: `book.scale.flag` in English and in Thai, `book.type.interNote` and `wall.openName` in English), each written with the escape `\u00a0`, and `BADGE_CLIP`'s outer path spanning -1 to 393 by -1 to 597.
 
 ### Screens to check in visual QA
 
