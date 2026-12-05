@@ -350,7 +350,7 @@ Six lines above (P2 twice, P3, P4 part 2 and P5 twice) now state P2, P3, P4 part
 
 ### Plays (each under 5.5 s locally; bounds, never a count that one renderer alone gives)
 
-- **TaskBar On short board** (P1): after Go to node, `.ds-taskbar__panel` is hidden; the node's box inside the board; node bottom at or below the bar's top plus 1; the node's box does not meet the pill's; the node toolbar's top at least the board's top minus 1. The same inside `atWindow(360, 800, ...)`.
+- **TaskBar On short board** (P1): after Go to node, `.ds-taskbar__panel` is hidden; the node's box inside the board; node bottom at most the bar's top plus 1; the node's box does not meet the pill's; the node toolbar's top at least the board's top minus 1; at the story's own window the viewport scale after the glide is above 0.5 (0.769 as built, 0.25 at the zoom floor when the fit reads the open list). The first checks also run inside `atWindow(360, 800, ...)`.
 - **TaskBar On board** (P2): at its own window the panel stays open and the current checks hold; inside `atWindow(360, 800, ...)` the panel is hidden after the jump, the pill does not meet the jumped-to node, and it is 4 px clear of that node's `.ds-node` card and each `.ds-port__handle` (spec v1.1 row 2).
 - **Name given** (P3): the focused label's `outlineColor` equals `resolvedColor(label, "--cmp-card-fg-emphasis")`; `parseCssColor(lastShadowColor(boxShadow))` has that rgb and alpha within 0.01 of `numberToken(label, "--ds-focus-halo-opacity")`.
 - **StatTile Long label at 360** (P4): every part span's height under 1.5 times the label's line height; the parts joined equal the label.

@@ -819,6 +819,7 @@ async function jumpFromOpenList(canvasElement: HTMLElement) {
     toolbar: (
       canvasElement.querySelector(".ds-node-toolbar") as HTMLElement
     ).getBoundingClientRect(),
+    scale: viewportScale(canvasElement),
   }));
 }
 
@@ -833,6 +834,7 @@ async function expectJumpedWhole(canvasElement: HTMLElement) {
   await expect(settled.node.bottom).toBeLessThanOrEqual(settled.bar.top + 1);
   await expect(intersects(settled.node, settled.pill)).toBe(false);
   await expect(settled.toolbar.top).toBeGreaterThanOrEqual(settled.board.top - 1);
+  return settled;
 }
 
 /**
@@ -855,9 +857,15 @@ export const OnShortBoard: Story = {
   ),
   play: async ({ canvasElement }) => {
     await boardFitted(canvasElement);
-    await expectJumpedWhole(canvasElement);
+    const settled = await expectJumpedWhole(canvasElement);
+    // The fit used the folded bar (the two frames in `TaskBar.tsx` let it lay out first): at this
+    // window the node lands large, 0.769 as built, where a fit that read the open list lands at the
+    // zoom floor of 0.25. The bound leaves room for both renderers (ORV-329 review F1).
+    await expect(settled.scale).toBeGreaterThan(0.5);
     // The same at a 360 window, with the list opened again.
-    await atWindow(360, 800, () => expectJumpedWhole(canvasElement));
+    await atWindow(360, 800, async () => {
+      await expectJumpedWhole(canvasElement);
+    });
   },
 };
 
