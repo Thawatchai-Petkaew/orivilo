@@ -125,7 +125,6 @@ import {
   type ArtText,
   type ArtToken,
   type BoardId,
-  type BookArt,
   type BookContent,
   type BookPageRecord,
   type BookPart,
@@ -133,6 +132,7 @@ import {
   type Box,
   type ChapterId,
   type CopyKey,
+  type GlassId,
   type GlassPlacement,
   type GlowLayer,
   type IconName,
@@ -151,26 +151,29 @@ import {
   type PhoneCrop,
   type PhoneView,
   type PieceRecord,
-  type Placement,
   type PreviewPageRecord,
   type Pt,
   type RingDot,
   type RowRecord,
+  type SceneArtRecord,
   type SequenceId,
   type Size,
+  type StationeryPiece,
   type SpecRow,
   type TypeStyle,
   type WhyNode,
   ADDRESS,
   APP_ICON,
   arcPath,
+  ART_GLASS,
+  artBox,
+  artInTile,
   BOARDS,
   BRAND_TEXT_ON_INK,
   BOOK,
   BOOK_FRAME,
   brandHue,
   BRAND_NAME,
-  BROWSER,
   CARD_LIGHT,
   CHAPTERS,
   chapterViewport,
@@ -181,7 +184,7 @@ import {
   DISABLED_RING,
   DOCK_MARGIN,
   dotHex,
-  EDITION_LABEL,
+  durationMs,
   firstPageOf,
   BOARD_DARK,
   FRAMES,
@@ -223,6 +226,7 @@ import {
   RULE_CONTROL,
   RULE_ON_INK,
   RULE_ON_PAPER,
+  SCENE_ART,
   SEQUENCES,
   SHEETS,
   studioGraph,
@@ -308,7 +312,6 @@ function bookPage(n: number): BookPageRecord {
   if (!record) throw new RangeError(`orivilo-canvas: no book page ${n}`);
   return record;
 }
-const lineAt = (lines: readonly ArtText[], i: number): ArtText => at(lines, i);
 
 // ---- page context
 
@@ -579,7 +582,8 @@ function ArtLine({
     );
   }
   const accent = line.accent;
-  const at0 = accent ? raw.indexOf(accent.match) : -1;
+  const accentText = accent ? ("copy" in accent ? copyOf(m, accent.copy) : accent.match) : "";
+  const at0 = accent ? raw.indexOf(accentText) : -1;
   // A mixed ink takes its share of the paint over another paint; that paint is read in its own scope,
   // then handed down as a resolved custom property (design 14.2).
   if (line.mix) {
@@ -606,9 +610,9 @@ function ArtLine({
               {...scope(accent.ink.mode)}
               style={{ font: "inherit", color: tokenVar(accent.ink.token) }}
             >
-              {accent.match}
+              {accentText}
             </span>
-            {raw.slice(at0 + accent.match.length)}
+            {raw.slice(at0 + accentText.length)}
           </>
         ) : (
           raw
@@ -788,6 +792,7 @@ function DrawnMark({
   height,
   rotate,
   dotClass = true,
+  stroke,
   style,
 }: {
   ring: string | readonly RingLayer[] | null;
@@ -805,6 +810,8 @@ function DrawnMark({
   /** Degrees about the ring's centre (a misuse). */
   rotate?: number | undefined;
   dotClass?: boolean | undefined;
+  /** The ring's stroke in the 150 view, where the form's own is not wanted (page 51's open loops). */
+  stroke?: number | undefined;
   style?: CSSProperties | undefined;
 }) {
   const { dot, ring: centreline } = GEOMETRY.mark;
@@ -847,7 +854,7 @@ function DrawnMark({
               className="ds-logo__ring"
               d={layer.d}
               fill="none"
-              strokeWidth={RING_STROKE[form]}
+              strokeWidth={stroke ?? RING_STROKE[form]}
               strokeLinecap={layer.cap ?? "round"}
               {...(paint ? { style: { stroke: tokenVar(paint.token) } } : {})}
             />
@@ -872,10 +879,13 @@ function Scene({
   piece,
   content,
   size,
+  square = false,
 }: {
   piece: PieceRecord;
   content: Extract<PieceRecord["content"], { kind: "scene" }>;
   size: Size;
+  /** No tile radius: page 46's halves meet at the page's edges and at their seam. */
+  square?: boolean;
 }) {
   const { missing } = useContext(PageContext);
   const image = imageOf(content.image);
@@ -893,7 +903,12 @@ function Scene({
     [0, face.h],
   ] as const;
   return (
-    <Photo id={content.image} size={size} flood={piece.flood} className="rounded-media">
+    <Photo
+      id={content.image}
+      size={size}
+      flood={piece.flood}
+      className={square ? undefined : "rounded-media"}
+    >
       {gone ? (
         <svg
           className="absolute left-0 top-0"
@@ -1283,7 +1298,7 @@ function PhoneBoardScreen({ status, height }: { status: number; height: number }
  * geometry from the record, not a UI radius), and inside it a design box 390 wide under `scale(k)`.
  * The pill is drawn again above the live screen so one surface runs edge to edge. With the picture
  * missing the tile shows its flood and the missing label only: a screen without its device would be
- * a drawn phone again. `over` draws above the picture in tile px, for the page 11 measure.
+ * a drawn phone again.
  */
 function PhoneScene({
   piece,
@@ -1292,8 +1307,6 @@ function PhoneScene({
   crop,
   mode,
   screen,
-  lines,
-  over,
 }: {
   piece: PieceRecord;
   image: ImageId;
@@ -1302,9 +1315,6 @@ function PhoneScene({
   /** The mode the status row reads in: the mode of the screen's own ground. */
   mode: Mode;
   screen: (view: PhoneView) => ReactNode;
-  /** Dashed layout lines over the display, at x of the 390 wide screen (page 11 only). */
-  lines?: readonly number[] | undefined;
-  over?: ((view: PhoneView) => ReactNode) | undefined;
 }) {
   const m = useMessages();
   const { missing, fail } = useContext(PageContext);
@@ -1376,45 +1386,22 @@ function PhoneScene({
               />
             </div>
           </div>
-          {lines ? (
-            <div
-              {...scope("dark")}
-              className="absolute overflow-hidden"
-              data-layout-grid=""
-              style={display}
-            >
-              {lines.map((x) => (
-                <div
-                  key={x}
-                  className="absolute bottom-0 top-0 border-s border-dashed border-brand-signature"
-                  style={{ left: x * view.k }}
-                />
-              ))}
-            </div>
-          ) : null}
-          {over?.(view)}
         </>
       )}
     </Flood>
   );
 }
 
-/**
- * The board on a phone (B): the picture whole, the live phone board screen on its display.
- * Page 11's variant "grid" adds the layout grid over the display and the measure above the phone.
- */
+/** The board on a phone (B): the picture whole, the live phone board screen on its display. */
 function PhonePiece({
   piece,
   content: c,
   size,
-  grid,
 }: {
   piece: PieceRecord;
   content: Extract<PieceContent, { kind: "phone" }>;
   size: Size;
-  grid: boolean;
 }) {
-  const m = useMessages();
   return (
     <PhoneScene
       piece={piece}
@@ -1422,7 +1409,6 @@ function PhonePiece({
       size={size}
       crop="whole"
       mode="dark"
-      lines={grid ? c.grid.lines : undefined}
       screen={(view) => (
         <LiveFrame
           outer={{ w: c.screenWidth, h: view.design.h }}
@@ -1432,56 +1418,6 @@ function PhonePiece({
           <PhoneBoardScreen status={c.status} height={view.design.h} />
         </LiveFrame>
       )}
-      over={
-        grid
-          ? (view) => {
-              const xs = c.grid.measure.map((x) => view.screen.x + x * view.k);
-              const x0 = at(xs, 0);
-              const x3 = at(xs, 3);
-              const top = view.screen.y;
-              return (
-                <>
-                  <div
-                    {...scope(textMode(piece.flood))}
-                    className="absolute inset-0 font-body"
-                    data-measure=""
-                  >
-                    <div
-                      className="absolute border-t border-text-primary"
-                      style={{ left: x0, width: x3 - x0, top: top - 18 }}
-                    />
-                    {xs.map((x, i) => (
-                      <div
-                        key={i}
-                        className="absolute border-s border-text-primary"
-                        style={{ left: x, top: top - 24, height: 12 }}
-                      />
-                    ))}
-                    {c.grid.measure.slice(1).map((end, i) => {
-                      const start = at(c.grid.measure, i);
-                      // Centred over its span on one line: the 24 px spans are narrower than their numerals.
-                      return (
-                        <span
-                          key={i}
-                          className="absolute -translate-x-1/2 whitespace-nowrap font-mono text-code-md text-text-primary"
-                          style={{ left: (at(xs, i) + at(xs, i + 1)) / 2, top: top - 48 }}
-                        >
-                          {end - start}
-                        </span>
-                      );
-                    })}
-                    <p
-                      className="absolute m-0 text-label-md text-text-primary"
-                      style={{ left: 24, bottom: 16 }}
-                    >
-                      {m.orvCanvas.use.grid}
-                    </p>
-                  </div>
-                </>
-              );
-            }
-          : undefined
-      }
     />
   );
 }
@@ -1561,7 +1497,61 @@ function HomeScreenPiece({
   );
 }
 
-/** The link share card (E): the image at 1.91 : 1 over the share tagline and the address. */
+/** The link share card (E), the card alone: the image at 1.91 : 1 over the share tagline and the address. */
+function ShareCard({
+  content: c,
+  width,
+}: {
+  content: Extract<PieceContent, { kind: "share" }>;
+  width: number;
+}) {
+  const m = useMessages();
+  const k = width / c.image.w;
+  return (
+    <div
+      {...scope("light")}
+      className="overflow-hidden rounded-container border border-surface-hover bg-surface-card font-body text-text-primary"
+      style={{ width }}
+    >
+      <Flood
+        paint={INK}
+        className="relative overflow-hidden"
+        style={{ width, height: c.image.h * k }}
+        data-share-image=""
+      >
+        <div
+          className="relative"
+          style={{
+            width: c.image.w,
+            height: c.image.h,
+            transform: `scale(${k})`,
+            transformOrigin: "0 0",
+          }}
+        >
+          <GiantMark
+            size={c.mark.size}
+            ring={VIOLET}
+            dot={VIOLET_ON_INK}
+            style={{ left: c.mark.at[0], top: c.mark.at[1] }}
+          />
+          <div
+            {...scope("dark")}
+            className="absolute"
+            style={{ left: c.logo.inset, bottom: c.logo.inset }}
+          >
+            <Logo kind="horizontal" height={c.logo.height} decorative />
+          </div>
+        </div>
+      </Flood>
+      <div className="flex flex-col gap-0.5 px-3 py-2.5">
+        <span className="text-label-md">{m.orvCanvas.use.shareTagline}</span>
+        <span className="text-body-xs text-text-secondary">{ADDRESS}</span>
+      </div>
+    </div>
+  );
+}
+
+/** The link share card (E) centred in its tile. */
 function SharePiece({
   piece,
   content: c,
@@ -1571,102 +1561,18 @@ function SharePiece({
   content: Extract<PieceContent, { kind: "share" }>;
   size: Size;
 }) {
-  const m = useMessages();
   const card = Math.min(c.card.max, size.w - 2 * c.card.margin);
-  const k = card / c.image.w;
   return (
     <Flood paint={piece.flood} className={TILE} style={{ width: size.w, height: size.h }}>
       <div className="flex h-full items-center justify-center">
-        <div
-          {...scope("light")}
-          className="overflow-hidden rounded-container border border-surface-hover bg-surface-card font-body text-text-primary"
-          style={{ width: card }}
-        >
-          <Flood
-            paint={INK}
-            className="relative overflow-hidden"
-            style={{ width: card, height: c.image.h * k }}
-            data-share-image=""
-          >
-            <div
-              className="relative"
-              style={{
-                width: c.image.w,
-                height: c.image.h,
-                transform: `scale(${k})`,
-                transformOrigin: "0 0",
-              }}
-            >
-              <GiantMark
-                size={c.mark.size}
-                ring={VIOLET}
-                dot={VIOLET_ON_INK}
-                style={{ left: c.mark.at[0], top: c.mark.at[1] }}
-              />
-              <div
-                {...scope("dark")}
-                className="absolute"
-                style={{ left: c.logo.inset, bottom: c.logo.inset }}
-              >
-                <Logo kind="horizontal" height={c.logo.height} decorative />
-              </div>
-            </div>
-          </Flood>
-          <div className="flex flex-col gap-0.5 px-3 py-2.5">
-            <span className="text-label-md">{m.orvCanvas.use.shareTagline}</span>
-            <span className="text-body-xs text-text-secondary">{ADDRESS}</span>
-          </div>
-        </div>
+        <ShareCard content={c} width={card} />
       </div>
     </Flood>
   );
 }
 
-/** The icon set specimen (page 11): the glyphs of `icons.tsx` on a grid of hairlines, 6 across. */
-function IconSet({ glyphs, size }: { glyphs: readonly IconName[]; size: Size }) {
-  const m = useMessages();
-  return (
-    <Flood
-      paint={INK}
-      className={TILE}
-      style={{ width: size.w, height: size.h }}
-      data-specimen="icons"
-    >
-      <div
-        {...scope("dark")}
-        className="flex h-full flex-col justify-between p-6 font-body text-text-primary"
-      >
-        <span className="text-label-md">{m.orvCanvas.use.icons}</span>
-        <div className="grid grid-cols-6 self-center border-s border-t border-surface-hover">
-          {glyphs.map((name) => {
-            const Glyph = ICON_BY_NAME[name];
-            return (
-              <div
-                key={name}
-                data-glyph={name}
-                className="flex size-9 items-center justify-center border-e border-b border-surface-hover"
-              >
-                <Glyph className="size-5" />
-              </div>
-            );
-          })}
-        </div>
-        <span className="text-body-xs text-text-secondary">{m.orvCanvas.use.iconsNote}</span>
-      </div>
-    </Flood>
-  );
-}
-
-/** One piece drawn at a tile size; the variant "grid" is the phone of the book's page 11. */
-function PieceArt({
-  piece,
-  size,
-  variant,
-}: {
-  piece: PieceRecord;
-  size: Size;
-  variant?: "grid" | undefined;
-}) {
+/** One piece drawn at a tile size. */
+function PieceArt({ piece, size }: { piece: PieceRecord; size: Size }) {
   const c = piece.content;
   const tile = "relative overflow-hidden rounded-media";
   const box = { width: size.w, height: size.h };
@@ -1726,7 +1632,7 @@ function PieceArt({
       );
     }
     case "phone":
-      return <PhonePiece piece={piece} content={c} size={size} grid={variant === "grid"} />;
+      return <PhonePiece piece={piece} content={c} size={size} />;
     case "icon":
       return <HomeScreenPiece piece={piece} content={c} size={size} />;
     case "share":
@@ -1761,69 +1667,10 @@ function BoardArt({ board }: { board: BoardId }) {
 
 // ---- the brandbook: pages at 1280 x 800 (ORV-323)
 
-const BODY_TOP = 82;
-const BODY_BOTTOM = 76;
 const PAGE = BOOK_FRAME.size;
 /** A fraction of the page's width or height, in design px: the design's boxes are fractions (ORV-323 design, notation). */
 const fx = (f: number) => f * PAGE.w;
 const fy = (f: number) => f * PAGE.h;
-
-/** The top and bottom furniture rows of a page of the earlier edition; each part sits in the colour of its ground. */
-function Furniture({
-  page,
-  startPaint,
-  endPaint,
-  left,
-  width,
-}: {
-  page: BookPageRecord;
-  startPaint: Paint;
-  endPaint: Paint;
-  left: number;
-  width: number;
-}) {
-  const m = useMessages();
-  const { pad, mark } = BOOK_FRAME;
-  const part = (paint: Paint, children: ReactNode, extra?: string) => (
-    <div {...scope(textMode(paint))} className="contents">
-      <div
-        className={cx(
-          "flex items-center gap-2 whitespace-nowrap font-body text-body-sm text-text-secondary",
-          extra,
-        )}
-      >
-        {children}
-      </div>
-    </div>
-  );
-  const number = pageLabel(page.n);
-  return (
-    <>
-      <div
-        className="absolute flex items-center justify-between"
-        data-furniture="top"
-        style={{ left, width, top: pad.top }}
-      >
-        {part(
-          startPaint,
-          <>
-            <Logo kind="mark" height={mark} tone="one-colour" decorative />
-            <span>{m.orvCanvas.wall.guidelines}</span>
-          </>,
-        )}
-        {part(endPaint, <span>{page.section ? copyOf(m, page.section) : null}</span>)}
-      </div>
-      <div
-        className="absolute flex items-center justify-between"
-        data-furniture="bottom"
-        style={{ left, width, bottom: pad.bottom }}
-      >
-        {part(startPaint, <span>{EDITION_LABEL}</span>)}
-        {part(endPaint, <span>{number}</span>)}
-      </div>
-    </>
-  );
-}
 
 /**
  * The furniture of a v1.6 page (design 2.1): the mark and "Brand guidelines" at the start of the top
@@ -1834,7 +1681,6 @@ function Furniture({
 function FurnitureV16({ page }: { page: BookPageRecord }) {
   const m = useMessages();
   const furniture = page.furniture;
-  if (!furniture) return null;
   const { v16 } = BOOK_FRAME;
   const { header, footer } = furniture;
   const part = (paint: Paint, children: ReactNode) => (
@@ -2066,9 +1912,9 @@ function SpecTable({
           key={i}
           {...scope(rule.mode)}
           className="flex items-center border-t"
-          style={{ height: fy(0.052), borderColor: tokenVar(rule.token) }}
+          style={{ height: fy(row.h ?? 0.052), borderColor: tokenVar(rule.token) }}
         >
-          <div style={{ width: fx(labelW) }}>
+          <div className="shrink-0" style={{ width: fx(labelW) }}>
             <ArtLine line={row.label} />
           </div>
           <ArtLine line={row.value} />
@@ -2090,204 +1936,6 @@ function useReducedTransparency(): boolean {
     return () => query.removeEventListener("change", onChange);
   }, []);
   return reduced;
-}
-
-function ColumnLines({ lines, from, to }: { lines: readonly ArtText[]; from: number; to: number }) {
-  return (
-    <>
-      {lines.slice(from, to).map((line, i) => (
-        <ArtLine key={from + i} line={line} />
-      ))}
-    </>
-  );
-}
-
-/** One live screen of page 10's field: a rounded, floating, inert frame at a ratio of its width. */
-function FieldScreen({
-  w,
-  ratio,
-  design,
-  mode,
-  children,
-}: {
-  w: number;
-  ratio: number;
-  design: number;
-  mode: Mode;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className="overflow-hidden rounded-container shadow-overlay"
-      style={{ width: w, height: w * ratio }}
-    >
-      <LiveFrame outer={{ w, h: w * ratio }} design={design} mode={mode}>
-        {children}
-      </LiveFrame>
-    </div>
-  );
-}
-
-/**
- * Page 10's art: the three things the prototype shows, the landing, the board and the guidebook, as
- * live screens in a group turned about its centre on the brand flood. The landing's one intent
- * button is the page's only lime.
- */
-function FieldArt({ art, size }: { art: Extract<BookArt, { kind: "field" }>; size: Size }) {
-  const locale = useLocale();
-  const { group, phone, column } = art;
-  const phoneDesign = 390;
-  const ratio = 2.06;
-  return (
-    <Flood
-      paint={art.ground}
-      className="relative overflow-hidden"
-      style={{ width: size.w, height: size.h }}
-      data-field-art=""
-    >
-      <div
-        className="absolute"
-        style={{
-          left: group.x,
-          top: group.y,
-          width: group.w,
-          height: group.h,
-          transform: `rotate(${group.rotate}deg)`,
-          transformOrigin: "50% 50%",
-        }}
-      >
-        <div className="absolute" style={{ left: phone.at[0], top: phone.at[1] }}>
-          <FieldScreen w={phone.width} ratio={ratio} design={phoneDesign} mode="dark">
-            <OriviloLanding lang={locale} width={phoneDesign} photograph={false} />
-          </FieldScreen>
-        </div>
-        <div
-          className="absolute flex flex-col"
-          style={{ left: column.at[0], top: column.at[1], gap: column.gap }}
-        >
-          <FieldScreen
-            w={column.window}
-            ratio={BROWSER.h / BROWSER.w}
-            design={BROWSER.w}
-            mode="dark"
-          >
-            <BrowserWindow design={BROWSER} />
-          </FieldScreen>
-          <FieldScreen w={column.guidebook} ratio={ratio} design={phoneDesign} mode="light">
-            <div style={{ width: phoneDesign }}>
-              <GuidebookScreen
-                access="ready"
-                guidebook={done(locale)}
-                boardHref="#"
-                signInHref="#"
-              />
-            </div>
-          </FieldScreen>
-        </div>
-      </div>
-    </Flood>
-  );
-}
-
-/**
- * An opener of the earlier edition: the part's numeral and name, then its pages, all read from the
- * records, so the part's number and its list follow `BOOK` (`book-structure-1`). Its art is the
- * v1.5 art.
- */
-function Opener({ page }: { page: BookPageRecord }) {
-  const { inkHalf, size, pad } = BOOK_FRAME;
-  const part = partOf(page.part);
-  const rows = namesOfPart(page.part).map((p) => (
-    <div key={p.n} className="flex items-baseline gap-4">
-      <ArtLine
-        line={{ text: { data: pageLabel(p.n) }, size: { style: "code-md" }, ink: TEXT_ON_DARK_2 }}
-      />
-      <ArtLine line={{ text: { copy: p.title }, size: { style: "body-md" }, ink: TEXT_ON_DARK }} />
-    </div>
-  ));
-  const art = page.art;
-  const panel = { left: inkHalf, top: 0, width: size.w - inkHalf, height: size.h };
-  return (
-    <>
-      <div
-        className="absolute flex flex-col gap-5"
-        style={{ left: pad.side, top: BODY_TOP, width: inkHalf - 2 * pad.side }}
-      >
-        <ArtLine
-          line={{
-            text: { data: part.numeral ?? "" },
-            size: { k: 5 },
-            ink: VIOLET_ON_INK,
-            leading: "numeral",
-          }}
-        />
-        <ArtLine line={{ text: { copy: part.name }, size: { k: 1.3 }, ink: TEXT_ON_DARK }} />
-      </div>
-      <div
-        className="absolute flex flex-col gap-3"
-        style={{ left: pad.side, bottom: BODY_BOTTOM, width: inkHalf - 2 * pad.side }}
-      >
-        {rows}
-      </div>
-      {art?.kind === "field" ? (
-        <div className="absolute" style={{ left: panel.left, top: 0 }}>
-          <FieldArt art={art} size={{ w: panel.width, h: panel.height }} />
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-function Applications({ page }: { page: BookPageRecord }) {
-  const art = page.art;
-  if (art?.kind !== "pieces") return null;
-  return (
-    <>
-      {art.pieces.map((p: Placement, i) => (
-        <div
-          key={i}
-          className="absolute"
-          style={{ left: p.box.x, top: p.box.y }}
-          {...("piece" in p ? { "data-piece": p.piece } : { "data-placement": p.specimen })}
-        >
-          {"piece" in p ? (
-            <PieceArt
-              piece={pieceOf(p.piece)}
-              size={{ w: p.box.w, h: p.box.h }}
-              variant={p.variant}
-            />
-          ) : (
-            <IconSet glyphs={p.glyphs} size={{ w: p.box.w, h: p.box.h }} />
-          )}
-        </div>
-      ))}
-    </>
-  );
-}
-
-function Checks({ page }: { page: BookPageRecord }) {
-  return (
-    <>
-      <div className="absolute flex flex-col gap-4" style={{ left: 48, top: BODY_TOP, width: 700 }}>
-        <ArtLine line={lineAt(page.lines, 0)} />
-        <ArtLine line={lineAt(page.lines, 1)} />
-      </div>
-      <div
-        className="absolute grid grid-cols-4"
-        style={{ left: 48, right: 48, bottom: BODY_BOTTOM, gap: 28 }}
-      >
-        {[2, 4, 6, 8].map((from) => (
-          <div
-            key={from}
-            {...scope("light")}
-            className="flex flex-col gap-3 border-t border-border-strong pt-5"
-          >
-            <ColumnLines lines={page.lines} from={from} to={from + 2} />
-          </div>
-        ))}
-      </div>
-    </>
-  );
 }
 
 // ---- the v1.6 pages 01 to 13 (design section 4; pages 14 to 25 follow after Messages_)
@@ -4573,16 +4221,932 @@ function ThaiLatin({ page }: { page: BookPageRecord }) {
   );
 }
 
+// ---- the In use part, pages 35 to 51 (ORV-332, design 15.6): drawn pages; a live frame's box stays empty
+
+/** A box in fractions of the page, as the CSS box of an absolutely placed element. */
+const placeBox = (box: Box): CSSProperties => ({
+  left: fx(box.x),
+  top: fy(box.y),
+  width: fx(box.w),
+  height: fy(box.h),
+});
+
+/**
+ * The empty box of a live frame (design 15.7): the page lays the frame inside it. It holds nothing, so a
+ * missing scene or a frame that is not built leaves the page's ground and words as they are.
+ */
+function FrameSlot({ id, style }: { id: string; style: CSSProperties }) {
+  return (
+    <div
+      data-frame-slot={id}
+      aria-hidden="true"
+      className="absolute overflow-hidden"
+      style={style}
+    />
+  );
+}
+
+/** A glass render drawn inside art, at a box in px of its container; missing draws nothing. */
+function GlassArt({ id, box }: { id: GlassId; box: Box }) {
+  const m = useMessages();
+  const { missing, fail } = useContext(PageContext);
+  if (missing.has(id)) return null;
+  const record = imageOf(id);
+  return (
+    <img
+      src={record.file}
+      width={record.width}
+      height={record.height}
+      alt={copyOf(m, `image.alt.${id}` as CopyKey)}
+      data-glass={id}
+      data-glass-art=""
+      decoding="async"
+      className="absolute max-w-none object-contain"
+      style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
+      onError={() => fail(id)}
+    />
+  );
+}
+
+/** The app icon of the book (design D-36): the ink tile, the mark at 62 percent, the corner of page 24's icon. */
+function AppTile({ side, style }: { side: number; style?: CSSProperties }) {
+  return (
+    <div
+      data-app-tile=""
+      className="relative shadow-overlay"
+      style={{ width: side, height: side, borderRadius: `${APP_ICON.radius}%`, ...style }}
+    >
+      <svg {...scope(INK.mode)} width={side} height={side} viewBox="0 0 100 100" aria-hidden="true">
+        <rect width={100} height={100} rx={APP_ICON.radius} style={{ fill: tokenVar(INK.token) }} />
+      </svg>
+      <div {...scope("dark")} className="absolute inset-0 flex items-center justify-center">
+        <Logo kind="mark" height={(side * APP_ICON.mark) / 100} decorative />
+      </div>
+    </div>
+  );
+}
+
+/** A tile of a page: its ground and glow, rounded to `shape.media`, its children placed in px of the tile. */
+function TileBox({
+  box,
+  flood,
+  glow,
+  id,
+  children,
+}: {
+  box: Box;
+  flood: Paint;
+  glow?: GlowLayer | undefined;
+  id: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Flood
+      paint={flood}
+      data-tile={id}
+      className="absolute overflow-hidden rounded-media"
+      style={placeBox(box)}
+    >
+      {glow ? <Glows layers={[glow]} /> : null}
+      {children}
+    </Flood>
+  );
+}
+
+/** A caption block (design D-41, D-43): a top hairline, a title and its label; the label goes with a missing scene. */
+function CaptionBlock({
+  box,
+  rule,
+  title,
+  label,
+  hideLabel,
+}: {
+  box: Box;
+  rule: Paint;
+  title: ArtText;
+  label: ArtText;
+  hideLabel: boolean;
+}) {
+  return (
+    <div
+      {...scope(rule.mode)}
+      data-caption-block=""
+      className="absolute flex flex-col gap-2 border-t pt-4"
+      style={{
+        left: fx(box.x),
+        top: fy(box.y),
+        width: fx(box.w),
+        borderColor: tokenVar(rule.token),
+      }}
+    >
+      <ArtLine line={title} />
+      {hideLabel ? null : <ArtLine line={label} />}
+    </div>
+  );
+}
+
+/**
+ * The art laid on a scene's face (design 15.2.3), drawn live: at its art box in image px, placed in the tile by
+ * the cover crop's one scale and one translate (no matrix, no perspective), the badge's clipped by its record.
+ * A missing scene shows no art. The ground runs 2 px past the box so no violet edge of the face shows.
+ */
+function SceneArtLaid({ art: rec, tile }: { art: SceneArtRecord; tile: Size }) {
+  const { missing } = useContext(PageContext);
+  if (missing.has(rec.image)) return null;
+  const record = imageOf(rec.image);
+  const source = artBox(rec.image);
+  const placed = artInTile(rec.image, tile);
+  return (
+    <div
+      data-scene-art={rec.id}
+      aria-hidden="true"
+      className="absolute"
+      style={{
+        left: 0,
+        top: 0,
+        width: source.w,
+        height: source.h,
+        transformOrigin: "0 0",
+        transform: `translate(${placed.x}px, ${placed.y}px) scale(${placed.s})`,
+        ...(record.clip ? { clipPath: `path(evenodd, "${record.clip}")` } : {}),
+      }}
+    >
+      <Flood paint={BOARD_DARK} className="absolute" style={{ inset: -2 }}>
+        <Glows layers={[rec.glow]} />
+      </Flood>
+      <div className="absolute inset-0 overflow-hidden">
+        <GlassArt id={ART_GLASS} box={rec.glass} />
+        <div
+          {...scope("dark")}
+          className="absolute"
+          style={{ left: rec.logo.at[0], top: rec.logo.at[1] }}
+        >
+          <Logo kind="horizontal" height={rec.logo.height} decorative />
+        </div>
+        {rec.texts.map((text, i) => (
+          <div
+            key={i}
+            className="absolute flex flex-col"
+            style={{
+              left: text.x,
+              ...(text.y === undefined ? { bottom: text.bottom } : { top: text.y }),
+              ...(text.w === undefined ? {} : { width: text.w }),
+              ...(text.gap === undefined ? {} : { gap: text.gap }),
+            }}
+          >
+            {text.lines.map((line, j) => (
+              <ArtLine key={j} line={line} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The scene piece's content, narrowed: a piece that is not a scene is a data error. */
+function sceneContentOf(piece: PieceRecord): Extract<PieceContent, { kind: "scene" }> {
+  if (piece.content.kind !== "scene")
+    throw new RangeError(`orivilo-canvas: piece ${piece.id} is not a scene`);
+  return piece.content;
+}
+
+/** The left phone of the two-phones picture, centred in a tile; its screen's box is left empty for a live frame. */
+function PhonesPicture({ tile, flood, crop }: { tile: Size; flood: Paint; crop: PhoneCrop }) {
+  const m = useMessages();
+  const { missing, fail } = useContext(PageContext);
+  const record = imageOf("scene-two-phones");
+  const device = record.devices?.[0];
+  if (!device) throw new RangeError("orivilo-canvas: scene-two-phones has no devices");
+  const view = phoneView(tile, { w: record.width, h: record.height }, device, crop);
+  return (
+    <Flood
+      paint={flood}
+      className="relative overflow-hidden rounded-media"
+      style={{ width: tile.w, height: tile.h }}
+      data-photo="scene-two-phones"
+    >
+      {missing.has("scene-two-phones") ? (
+        <MissingLabel id="scene-two-phones" paint={flood} />
+      ) : (
+        <>
+          <img
+            src={record.file}
+            width={record.width}
+            height={record.height}
+            alt={copyOf(m, "image.alt.scene-two-phones")}
+            loading="lazy"
+            decoding="async"
+            className="absolute max-w-none"
+            style={{
+              left: view.picture.x,
+              top: view.picture.y,
+              width: view.picture.w,
+              height: view.picture.h,
+            }}
+            onError={() => fail("scene-two-phones")}
+          />
+          <FrameSlot
+            id="F36"
+            style={{
+              left: view.screen.x,
+              top: view.screen.y,
+              width: view.screen.w,
+              height: view.screen.h,
+              borderRadius: view.radius,
+            }}
+          />
+        </>
+      )}
+    </Flood>
+  );
+}
+
+/** Page 36: seven tiles, each a crop of its record with its art laid on, and no word (design D-36). */
+function Glance({ page }: { page: BookPageRecord }) {
+  const { tiles } = contentOf(page, "glance");
+  return (
+    <>
+      {tiles.map((tile) => {
+        const size = { w: fx(tile.box.w), h: fy(tile.box.h) };
+        const show = tile.show;
+        if ("scene" in show) {
+          const rec = SCENE_ART[show.scene];
+          return (
+            <div key={tile.id} data-tile={tile.id} className="absolute" style={placeBox(tile.box)}>
+              <Photo id={rec.image} size={size} flood={tile.flood} className="rounded-media">
+                <SceneArtLaid art={rec} tile={size} />
+              </Photo>
+            </div>
+          );
+        }
+        if ("piece" in show) {
+          const piece = pieceOf(show.piece);
+          return (
+            <div key={tile.id} data-tile={tile.id} className="absolute" style={placeBox(tile.box)}>
+              <Scene piece={piece} content={sceneContentOf(piece)} size={size} />
+            </div>
+          );
+        }
+        if ("phones" in show) {
+          return (
+            <div key={tile.id} data-tile={tile.id} className="absolute" style={placeBox(tile.box)}>
+              <PhonesPicture tile={size} flood={tile.flood} crop={{ centre: show.phones.height }} />
+            </div>
+          );
+        }
+        if ("glass" in show) {
+          const g = show.glass;
+          return (
+            <TileBox key={tile.id} id={tile.id} box={tile.box} flood={tile.flood} glow={tile.glow}>
+              <GlassArt
+                id={g.id}
+                box={{
+                  x: fx(g.box.x - tile.box.x),
+                  y: fy(g.box.y - tile.box.y),
+                  w: fx(g.box.w),
+                  h: fy(g.box.h),
+                }}
+              />
+            </TileBox>
+          );
+        }
+        return (
+          <TileBox key={tile.id} id={tile.id} box={tile.box} flood={tile.flood} glow={tile.glow}>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <AppTile side={fx(0.086)} />
+            </div>
+          </TileBox>
+        );
+      })}
+    </>
+  );
+}
+
+/** Page 37: the key visual over glass, two notes under it (design D-37). */
+function KeyVisual({ page }: { page: BookPageRecord }) {
+  const { eyebrow, heading, lead, notes } = contentOf(page, "keyvisual");
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={eyebrow} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.175) }}>
+        <ArtLine line={heading} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.39), width: fx(0.29) }}>
+        <ArtLine line={lead} />
+      </div>
+      <NotesRow notes={notes.slice(0, 1)} xs={[0.04]} y={0.688} w={0.27} rule={RULE_ON_INK} />
+      <NotesRow notes={notes.slice(1)} xs={[0.04]} y={0.767} w={0.27} rule={RULE_ON_INK} />
+    </>
+  );
+}
+
+/** Page 38: the glass table with its computed values beside the frame of the board (design D-38). */
+function GlassPage({ page }: { page: BookPageRecord }) {
+  const { eyebrow, title, rows, note, frame, caption } = contentOf(page, "glass");
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.134) }}>
+        <ArtLine line={eyebrow} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.181) }}>
+        <ArtLine line={title} />
+      </div>
+      <SpecTable rows={rows} x={0.04} y={0.275} w={0.3} labelW={0.126} rule={RULE_ON_INK} />
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.584), width: fx(0.3) }}>
+        <ArtLine line={note} />
+      </div>
+      <div
+        {...scope("dark")}
+        data-glass-frame=""
+        className="absolute overflow-hidden rounded-media border border-surface-hover"
+        style={placeBox(frame)}
+      >
+        <FrameSlot id="F38" style={{ inset: 0 }} />
+      </div>
+      <div className="absolute" style={{ left: fx(frame.x), top: fy(0.84), width: fx(frame.w) }}>
+        <ArtLine line={caption} />
+      </div>
+    </>
+  );
+}
+
+/** Page 39: four tiles on ink, three of them with a live frame's box (design D-39). */
+function Moments({ page }: { page: BookPageRecord }) {
+  const { tiles, caption } = contentOf(page, "moments");
+  const inside = (box: Box, tile: Box): CSSProperties => ({
+    left: fx(box.x - tile.x),
+    top: fy(box.y - tile.y),
+    width: fx(box.w),
+    height: fy(box.h),
+  });
+  return (
+    <>
+      {tiles.map((tile) => (
+        <TileBox key={tile.id} id={tile.id} box={tile.box} flood={tile.flood} glow={tile.glow}>
+          {(tile.cards ?? []).map((card, i) => (
+            <Flood
+              key={i}
+              paint={card.flood}
+              aria-hidden="true"
+              className="absolute"
+              style={{ ...inside(card.box, tile.box), borderRadius: "0 0 18px 18px" }}
+            />
+          ))}
+          {tile.id === "C" ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <AppTile side={fx(0.11)} />
+            </div>
+          ) : null}
+          {tile.frame ? (
+            <FrameSlot id={`F39-${tile.id}`} style={inside(tile.frame, tile.box)} />
+          ) : null}
+        </TileBox>
+      ))}
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.877) }}>
+        <ArtLine line={caption} />
+      </div>
+    </>
+  );
+}
+
+/** Pages 40 and 42: one frame and its caption at the foot (design D-40, D-42). */
+function ScreenPage({ page }: { page: BookPageRecord }) {
+  const { frame, edge, piece, at: place, title, sub } = contentOf(page, "screen");
+  const window = piece ? pieceOf(piece) : null;
+  const size = { w: fx(frame.w), h: fy(frame.h) };
+  let inner: ReactNode;
+  if (window && window.content.kind === "window") {
+    // The window piece: the browser from `inset` of the tile's width, `span` times as wide, bleeding off the end.
+    const c = window.content;
+    const width = size.w * c.span;
+    inner = (
+      <Flood paint={window.flood} className="relative size-full">
+        <FrameSlot
+          id="F40"
+          style={{
+            left: size.w * c.inset,
+            top: size.w * c.inset,
+            width,
+            height: (width * c.design.h) / c.design.w,
+          }}
+        />
+      </Flood>
+    );
+  } else {
+    inner = <FrameSlot id="F42" style={{ inset: 0 }} />;
+  }
+  return (
+    <>
+      <div
+        {...scope("dark")}
+        data-screen-frame=""
+        className={cx(
+          "absolute overflow-hidden rounded-media",
+          edge ? "border border-surface-hover" : "",
+        )}
+        style={placeBox(frame)}
+      >
+        {inner}
+      </div>
+      <div
+        className="absolute flex flex-col"
+        style={{ left: fx(place[0]), top: fy(place[1]), width: fx(0.5) }}
+      >
+        <ArtLine line={title} />
+        <ArtLine line={sub} />
+      </div>
+    </>
+  );
+}
+
+/** Page 41: the two-phones picture full bleed, a live screen's box on each phone, two captions and the note (design D-41). */
+function TwoPhones({ page }: { page: BookPageRecord }) {
+  const { blocks, note } = contentOf(page, "phones");
+  const { missing } = useContext(PageContext);
+  const record = imageOf("scene-two-phones");
+  const devices = record.devices;
+  if (!devices) throw new RangeError("orivilo-canvas: scene-two-phones has no devices");
+  const gone = missing.has("scene-two-phones");
+  const rule = TEXT_ON_DARK_2;
+  return (
+    <>
+      <div className="absolute inset-0">
+        <Photo id="scene-two-phones" size={PAGE} flood={page.ground} />
+      </div>
+      {gone
+        ? null
+        : devices.map((device, i) => {
+            const view = phoneView(PAGE, { w: record.width, h: record.height }, device, "whole");
+            return (
+              <FrameSlot
+                key={i}
+                id={i === 0 ? "F41-L" : "F41-R"}
+                style={{
+                  left: view.screen.x,
+                  top: view.screen.y,
+                  width: view.screen.w,
+                  height: view.screen.h,
+                  borderRadius: view.radius,
+                }}
+              />
+            );
+          })}
+      {blocks.map((block, i) => (
+        <CaptionBlock
+          key={i}
+          box={block.box}
+          rule={rule}
+          title={block.title}
+          label={block.text}
+          hideLabel={gone}
+        />
+      ))}
+      {gone ? null : (
+        <div className="absolute" style={{ left: fx(0.04), top: fy(0.881), width: fx(0.7) }}>
+          <ArtLine line={note} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Pages 43, 44 and 48: a blank scene full bleed, its art on the measured face, a caption block (design D-43). */
+function ScenePage({ page }: { page: BookPageRecord }) {
+  const { art: id, block, title, label } = contentOf(page, "scene");
+  const rec = SCENE_ART[id];
+  const { missing } = useContext(PageContext);
+  return (
+    <>
+      <div className="absolute inset-0">
+        <Photo id={rec.image} size={PAGE} flood={page.ground}>
+          <SceneArtLaid art={rec} tile={PAGE} />
+        </Photo>
+      </div>
+      <CaptionBlock
+        box={block}
+        rule={TEXT_ON_DARK_2}
+        title={title}
+        label={label}
+        hideLabel={missing.has(rec.image)}
+      />
+    </>
+  );
+}
+
+/** Page 45: the brand photograph and the share card, each with its caption on its own start edge (design D-45). */
+function PhotoShare({ page }: { page: BookPageRecord }) {
+  const { photo, photoTitle, photoSub, card, cardTitle, cardSub } = contentOf(page, "pair");
+  const share = pieceOf("share");
+  if (share.content.kind !== "share") throw new RangeError("orivilo-canvas: no share piece");
+  return (
+    <>
+      <div className="absolute" style={placeBox(photo)}>
+        <Photo
+          id="brand-hero"
+          size={{ w: fx(photo.w), h: fy(photo.h) }}
+          flood={pieceOf("hero").flood}
+          focus={[50, 34]}
+          className="rounded-media"
+        />
+      </div>
+      <div
+        className="absolute flex flex-col"
+        style={{ left: fx(photo.x), top: fy(0.768), width: fx(0.22) }}
+      >
+        <ArtLine line={photoTitle} />
+        <ArtLine line={photoSub} />
+      </div>
+      <div
+        data-share-card=""
+        className="absolute"
+        style={{
+          left: fx(card.x),
+          top: fy(card.y),
+          width: share.content.card.max,
+          transform: `scale(${card.scale})`,
+          transformOrigin: "0 0",
+        }}
+      >
+        <ShareCard content={share.content} width={share.content.card.max} />
+      </div>
+      <div
+        className="absolute flex flex-col"
+        style={{ left: fx(card.x), top: fy(0.787), width: fx(0.419) }}
+      >
+        <ArtLine line={cardTitle} />
+        <ArtLine line={cardSub} />
+      </div>
+    </>
+  );
+}
+
+/** Page 46: two scenes, each filling a half of the page, square at the edges and at the seam (design D-46). */
+function Print({ page }: { page: BookPageRecord }) {
+  const { halves } = contentOf(page, "print");
+  const half = { w: PAGE.w / 2, h: PAGE.h };
+  return (
+    <>
+      {halves.map((h, i) => {
+        const piece = pieceOf(h.piece);
+        return (
+          <div
+            key={h.piece}
+            data-print-half={h.piece}
+            className="absolute"
+            style={{ left: i * half.w, top: 0, width: half.w, height: half.h }}
+          >
+            <Scene piece={piece} content={sceneContentOf(piece)} size={half} square />
+          </div>
+        );
+      })}
+      {halves.map((h, i) => (
+        <div
+          key={h.piece}
+          className="absolute flex flex-col gap-1"
+          style={{ left: fx(i === 0 ? 0.04 : 0.54), top: fy(0.128), width: fx(0.42) }}
+        >
+          <ArtLine line={h.title} />
+          <ArtLine line={h.sub} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Page 47: five drawn pieces over glass, the later on top (design D-47). Nothing here is a photograph. */
+function Stationery({ page }: { page: BookPageRecord }) {
+  const { pieces, caption } = contentOf(page, "stationery");
+  const piece = (id: StationeryPiece["id"]) => {
+    const found = pieces.find((p) => p.id === id);
+    if (!found) throw new RangeError(`orivilo-canvas: no stationery piece ${id}`);
+    return found;
+  };
+  /** A part of a piece at a page position, written relative to the piece's own box. */
+  const at0 = (p: StationeryPiece, x: number, y: number): CSSProperties => ({
+    left: fx(x - p.box.x),
+    top: fy(y - p.box.y),
+  });
+  const piecePx = (p: StationeryPiece, box: Box): Box => ({
+    x: fx(box.x - p.box.x),
+    y: fy(box.y - p.box.y),
+    w: fx(box.w),
+    h: fy(box.h),
+  });
+  const shell = (p: StationeryPiece, children: ReactNode, radius = "") => (
+    <Flood
+      key={p.id}
+      paint={p.flood}
+      data-piece-id={p.id}
+      aria-hidden="true"
+      className={cx("absolute overflow-hidden shadow-overlay", radius)}
+      style={placeBox(p.box)}
+    >
+      {p.glow ? <Glows layers={[p.glow]} /> : null}
+      {children}
+    </Flood>
+  );
+  const mark = (
+    p: StationeryPiece,
+    mode: Mode,
+    x: number,
+    y: number,
+    height: number,
+    kind: "mark" | "horizontal" | "wordmark",
+  ) => (
+    <div {...scope(mode)} className="absolute" style={at0(p, x, y)}>
+      <Logo kind={kind} height={height} decorative />
+    </div>
+  );
+  const envelope = piece("envelope");
+  const letterhead = piece("letterhead");
+  const front = piece("front");
+  const notebook = piece("notebook");
+  const back = piece("back");
+  return (
+    <>
+      {shell(
+        envelope,
+        <>
+          <div className="absolute" style={at0(envelope, 0.086, 0.198)}>
+            <ArtLine line={lineOf({ data: ADDRESS }, { style: "code-md" }, TEXT_ON_DARK)} />
+          </div>
+          {mark(envelope, "dark", 0.084, 0.324, 170, "wordmark")}
+        </>,
+      )}
+      {shell(
+        letterhead,
+        <>
+          {mark(letterhead, "light", 0.488, 0.301, 43, "mark")}
+          {mark(letterhead, "light", 0.318, 0.704, 53, "wordmark")}
+        </>,
+      )}
+      {shell(
+        front,
+        <>
+          {front.glass ? (
+            <GlassArt id={front.glass.id} box={piecePx(front, front.glass.box)} />
+          ) : null}
+          {mark(front, "dark", 0.614, 0.325, 21, "horizontal")}
+        </>,
+      )}
+      {shell(
+        notebook,
+        <>
+          {notebook.glass ? (
+            <GlassArt id={notebook.glass.id} box={piecePx(notebook, notebook.glass.box)} />
+          ) : null}
+          {mark(notebook, "dark", 0.615, 0.768, 19, "horizontal")}
+        </>,
+        "rounded-check",
+      )}
+      {shell(
+        back,
+        <>
+          {mark(back, "light", 0.864, 0.342, 28, "mark")}
+          <div {...scope("light")} className="absolute" style={at0(back, 0.724, 0.439)}>
+            <ArtLine
+              line={lineOf(
+                { copy: "book.stationery.workspace" },
+                { style: "label-sm" },
+                TEXT_ON_LIGHT,
+              )}
+            />
+            <ArtLine line={lineOf({ data: ADDRESS }, { style: "code-md" }, TEXT_ON_LIGHT_2)} />
+          </div>
+        </>,
+      )}
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.877) }}>
+        <ArtLine line={caption} />
+      </div>
+    </>
+  );
+}
+
+/** Page 49: sixteen glyphs of the product's set in a 4 x 4 grid beside a table of its facts (design D-49). */
+function IconsPage({ page }: { page: BookPageRecord }) {
+  const { title, glyphs, table, note } = contentOf(page, "icons");
+  const xs = [0.04, 0.151, 0.261, 0.372];
+  const ys = [0.164, 0.341, 0.518, 0.694];
+  return (
+    <>
+      <div data-icon-grid="" {...scope("dark")}>
+        {glyphs.map((name, i) => {
+          const Glyph = ICON_BY_NAME[name];
+          return (
+            <div
+              key={name}
+              data-glyph={name}
+              className="absolute flex items-center justify-center rounded-tile border border-surface-hover bg-surface-card text-text-primary"
+              style={{
+                left: fx(at(xs, i % 4)),
+                top: fy(at(ys, Math.floor(i / 4))),
+                width: fx(0.099),
+                height: fy(0.158),
+              }}
+            >
+              <Glyph style={{ width: 42, height: 42 }} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="absolute" style={{ left: fx(0.53), top: fy(0.317) }}>
+        <ArtLine line={title} />
+      </div>
+      <SpecTable rows={table} x={0.53} y={0.411} w={0.34} labelW={0.143} rule={RULE_ON_INK} />
+      <div className="absolute" style={{ left: fx(0.53), top: fy(0.646), width: fx(0.38) }}>
+        <ArtLine line={note} />
+      </div>
+    </>
+  );
+}
+
+/** The view box of page 50's arcs and their common centre (design D-50). */
+const MOTION_VIEW = { box: 476, origin: 22, centre: 260, arc: 32, dot: 4 } as const;
+
+/**
+ * Page 50: a list of the three times and two rules, and three arcs. Each arc starts at twelve o'clock and sweeps
+ * clockwise by its duration in degrees, the duration read from its token; the arc's end and its label follow.
+ */
+function Motion({ page }: { page: BookPageRecord }) {
+  const { title, lead, items, arcs } = contentOf(page, "motion");
+  const side = fx(0.45);
+  const px = (v: number) => ((v - MOTION_VIEW.origin) / MOTION_VIEW.box) * side;
+  const { centre } = MOTION_VIEW;
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={title} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.187), width: fx(0.3) }}>
+        <ArtLine line={lead} />
+      </div>
+      <div
+        className="absolute"
+        data-motion-list=""
+        style={{ left: fx(0.04), top: fy(0.276), width: fx(0.37) }}
+      >
+        {items.map((item, i) => (
+          <div
+            key={i}
+            {...scope(RULE_ON_INK.mode)}
+            className="border-t"
+            style={{
+              borderColor: tokenVar(RULE_ON_INK.token),
+              paddingTop: fy(0.022),
+              paddingBottom: fy(0.018),
+            }}
+          >
+            <ArtLine line={item.title} />
+            <ArtLine line={item.text} />
+          </div>
+        ))}
+      </div>
+      <div
+        aria-hidden="true"
+        data-motion-arcs=""
+        className="absolute"
+        style={{ left: fx(0.5), top: fy(0.128), width: side, height: side }}
+      >
+        <svg
+          viewBox={`${MOTION_VIEW.origin} ${MOTION_VIEW.origin} ${MOTION_VIEW.box} ${MOTION_VIEW.box}`}
+          width={side}
+          height={side}
+        >
+          {arcs.map((arc) => {
+            const sweep = durationMs(arc.duration);
+            const t = (sweep * Math.PI) / 180;
+            const end: Pt = [centre + arc.radius * Math.sin(t), centre - arc.radius * Math.cos(t)];
+            return (
+              <g key={arc.duration} {...scope(arc.ink.mode)}>
+                <path
+                  data-arc={sweep}
+                  data-end={end.join(",")}
+                  d={`M ${centre} ${centre - arc.radius} A ${arc.radius} ${arc.radius} 0 ${sweep > 180 ? 1 : 0} 1 ${end[0]} ${end[1]}`}
+                  fill="none"
+                  strokeWidth={MOTION_VIEW.arc}
+                  strokeLinecap="round"
+                  style={{ stroke: tokenVar(arc.ink.token) }}
+                />
+                <g {...scope(arc.dot.mode)}>
+                  <circle
+                    cx={centre}
+                    cy={centre - arc.radius}
+                    r={MOTION_VIEW.dot}
+                    style={{ fill: tokenVar(arc.dot.token) }}
+                  />
+                </g>
+              </g>
+            );
+          })}
+        </svg>
+        {arcs.map((arc) => {
+          const sweep = durationMs(arc.duration);
+          const t = (sweep * Math.PI) / 180;
+          return (
+            <span
+              key={arc.duration}
+              {...scope(arc.label.mode)}
+              data-arc-label={sweep}
+              className="absolute -translate-x-1/2 -translate-y-1/2 font-body text-label-md"
+              style={{
+                left: px(centre + arc.radius * Math.sin(t)),
+                top: px(centre - arc.radius * Math.cos(t)),
+                color: tokenVar(arc.label.token),
+              }}
+            >
+              {sweep}
+            </span>
+          );
+        })}
+        <span
+          {...scope("dark")}
+          className="absolute -translate-x-1/2 -translate-y-1/2 font-mono text-code-md"
+          style={{ left: px(centre), top: px(centre), color: tokenVar(VIOLET_ON_INK.token) }}
+        >
+          ms
+        </span>
+      </div>
+    </>
+  );
+}
+
+/** Page 51: four checks that have not run, drawn as open loops, and only the two items a record backs (design D-51). */
+function OpenChecks({ page }: { page: BookPageRecord }) {
+  const m = useMessages();
+  const { title, lead, checks, tested } = contentOf(page, "checks");
+  const xs = [0.04, 0.276, 0.512, 0.748];
+  // The two sentences are one paragraph, so neither label can be dropped with the other.
+  const paragraph: ArtText = {
+    ...at(lead, 0),
+    text: { data: lead.map((line) => textOf(m, line.text)).join(" ") },
+  };
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={title} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.227), width: fx(0.92) }}>
+        <ArtLine line={paragraph} />
+      </div>
+      {checks.map((check, i) => (
+        <div key={i} data-open-check={i + 1}>
+          <div
+            className="absolute flex items-center justify-center"
+            style={{ left: fx(at(xs, i)), top: fy(0.32), width: fx(0.13), height: fy(0.208) }}
+          >
+            <DrawnMark
+              ring={RING_110}
+              dotRadius={null}
+              ringPaint={DISABLED_RING}
+              stroke={16}
+              size={fx(0.13)}
+              style={{ position: "absolute", inset: 0 }}
+            />
+            <ArtLine line={check.numeral} />
+          </div>
+          <div
+            className="absolute"
+            style={{ left: fx(at(xs, i)), top: fy(0.55), width: fx(0.212) }}
+          >
+            <ArtLine line={check.name} />
+          </div>
+        </div>
+      ))}
+      <div
+        {...scope(RULE_ON_PAPER.mode)}
+        className="absolute border-t"
+        style={{
+          left: fx(0.04),
+          top: fy(0.764),
+          width: fx(0.92),
+          borderColor: tokenVar(RULE_ON_PAPER.token),
+        }}
+      />
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.785) }}>
+        <ArtLine line={tested.label} />
+      </div>
+      {tested.items.map((item, i) => (
+        <div
+          key={i}
+          data-tested-item=""
+          className="absolute flex items-center gap-2"
+          style={{ left: fx(at(xs, i)), top: fy(0.823), width: fx(0.212) }}
+        >
+          <Flood paint={VIOLET} className="size-3.5 shrink-0 rounded-round" aria-hidden="true" />
+          <ArtLine line={item} />
+        </div>
+      ))}
+    </>
+  );
+}
+
 /** One brandbook page at 1280 x 800: its ground, glows and glass, its layout, then the furniture rows. */
 function BookPageArt({ n }: { n: number }) {
   const page = bookPage(n);
-  const { size, pad, inkHalf } = BOOK_FRAME;
-  const grounds = Array.isArray(page.ground) ? (page.ground as readonly Paint[]) : null;
-  const single = grounds ? null : (page.ground as Paint);
-  const startPaint = page.split ? INK : grounds ? at(grounds, 0) : (single ?? PAPER);
-  const endPaint = grounds ? at(grounds, grounds.length - 1) : startPaint;
-  const left = pad.side;
-  const width = (page.split ? inkHalf : size.w) - 2 * pad.side;
+  const { size } = BOOK_FRAME;
   const body = (() => {
     switch (page.layout) {
       case "cover":
@@ -4611,8 +5175,6 @@ function BookPageArt({ n }: { n: number }) {
         return <Voice page={page} />;
       case "messages":
         return <Messages_ page={page} />;
-      case "opener":
-        return <Opener page={page} />;
       case "idea":
         return <Idea page={page} />;
       case "primary":
@@ -4649,16 +5211,37 @@ function BookPageArt({ n }: { n: number }) {
         return <ScaleTable page={page} />;
       case "thailatin":
         return <ThaiLatin page={page} />;
-      case "applications":
-        return <Applications page={page} />;
+      case "glance":
+        return <Glance page={page} />;
+      case "keyvisual":
+        return <KeyVisual page={page} />;
+      case "glass":
+        return <GlassPage page={page} />;
+      case "moments":
+        return <Moments page={page} />;
+      case "screen":
+        return <ScreenPage page={page} />;
+      case "phones":
+        return <TwoPhones page={page} />;
+      case "scene":
+        return <ScenePage page={page} />;
+      case "pair":
+        return <PhotoShare page={page} />;
+      case "print":
+        return <Print page={page} />;
+      case "stationery":
+        return <Stationery page={page} />;
+      case "icons":
+        return <IconsPage page={page} />;
+      case "motion":
+        return <Motion page={page} />;
       case "checks":
-        return <Checks page={page} />;
+        return <OpenChecks page={page} />;
     }
   })();
-  const ground = grounds ? at(grounds, 0) : (single ?? PAPER);
   return (
     <Flood
-      paint={page.split ? INK : ground}
+      paint={page.ground}
       className="relative overflow-hidden"
       data-book-page={n}
       style={{ width: size.w, height: size.h }}
@@ -4666,18 +5249,8 @@ function BookPageArt({ n }: { n: number }) {
       {page.panels ? <Panels panels={page.panels} /> : null}
       {page.glow ? <Glows layers={page.glow} /> : null}
       {page.glass ? <Glass placements={page.glass} /> : null}
-      <FlushContext.Provider value={page.furniture !== undefined}>{body}</FlushContext.Provider>
-      {page.furniture ? (
-        <FurnitureV16 page={page} />
-      ) : (
-        <Furniture
-          page={page}
-          startPaint={startPaint}
-          endPaint={endPaint}
-          left={left}
-          width={width}
-        />
-      )}
+      <FlushContext.Provider value>{body}</FlushContext.Provider>
+      <FurnitureV16 page={page} />
     </Flood>
   );
 }

@@ -1229,9 +1229,8 @@ export const en: Messages = {
       thai: "Thai: Anuphan and Sarabun",
       thaiNote: "Thai headings loopless, Thai body looped",
       bookSub: "ORIVILO brand guidelines v1.6, draft",
-      bookSubOld: "An earlier page, ORIVILO v1.5. It stays until this part's v1.6 pages arrive.",
-      bookSubOldUse:
-        "An earlier page, ORIVILO v1.5. Mockups: real screens and the logo on AI pictures.",
+      bookSubUse:
+        "ORIVILO brand guidelines v1.6, draft. Mockups: real screens and the logo on AI pictures.",
       aiImage: "AI image",
     },
     role: {
@@ -1313,6 +1312,12 @@ export const en: Messages = {
           "A blank white business card on a violet desk, with a second card half under it and a pencil",
         "scene-sign": "A blank violet wall panel on a near-black wall in a dark entrance",
         "scene-phone": "A blank phone standing upright on a violet backdrop, its display off",
+        "scene-two-phones":
+          "Two blank phones standing upright on a violet backdrop, their screens off",
+        "scene-poster":
+          "A blank violet poster case on a dark ribbed concrete wall at night, under a lamp",
+        "scene-panel": "A blank violet backlit panel on a dark tiled wall in a station",
+        "scene-badge": "A blank violet staff badge on a black lanyard against a dark wall",
         "glass-front":
           "The ORIVILO mark as a glass object, seen from the front, rendered from its geometry",
         "glass-hero":
@@ -1336,9 +1341,6 @@ export const en: Messages = {
       shareSub: "Drawn from the logo geometry.",
       shareTagline: "Give your ideas a world.",
       studioName: "Studio",
-      grid: "Layout at 390",
-      icons: "Icons",
-      iconsNote: "Lucide, stroke 2.4 on a 24 grid",
       badge: "Mockups",
       noteShort: "The real mark and screens on AI scenes",
       note: "The mark, screens and print are real SVG and HTML laid on AI scenes. The mark on the sweatshirt was generated from the real mark and checked.",
@@ -1407,7 +1409,6 @@ export const en: Messages = {
       logo: "Logo",
       colourAndType: "Colour and type",
       inUse: "In use",
-      applications: "Applications",
       open: "Not tested yet",
       openSimilarity: "Mark similarity",
       openLineup: "A lineup with 3 outsiders",
@@ -1468,6 +1469,20 @@ export const en: Messages = {
         type: "Type",
         scale: "Scale",
         thaiLatin: "Thai and Latin",
+        glance: "At a glance",
+        keyVisual: "Key visual",
+        glass: "Glass",
+        moments: "Product moments",
+        board: "The board",
+        phone: "Phone and app icon",
+        landing: "Landing page",
+        poster: "Poster",
+        panel: "Station panel",
+        photoShare: "Photo and share card",
+        stationery: "Stationery",
+        badge: "Staff badge",
+        icons: "Icons",
+        motion: "Motion",
       },
       essence: {
         eyebrow: "Brand essence",
@@ -1751,6 +1766,94 @@ export const en: Messages = {
         weightText: "500 with 500, 400 with 400.",
         stack: "A stack, not a guess",
         stackText: "Inter, then the Thai face, then the system font.",
+      },
+      keyVisual: {
+        eyebrow: "Key visual, a proposal",
+        heading: "The mark,\nin glass.",
+        lead: "The surface of the product is glass, so the picture of the brand is glass too. Use it large and close, on dark grounds, on posters and screens.",
+        notLogo: "Not the logo",
+        notLogoText: "The logo stays flat, in the colours of the Logo section.",
+        geometry: "Real geometry",
+        geometryText: "Rendered from the mark's own measures. No image model drew it.",
+      },
+      glass: {
+        eyebrow: "The surface of the product",
+        blur: "Blur",
+        opacity: "Opacity",
+        edge: "Edge",
+        edgeValue: "hairline, lighter on top",
+        usedOn: "Used on",
+        usedOnValue: "toolbar, node header, note, command menu, shelf",
+        fallback: "Fallback",
+        fallbackValue: "solid",
+        note: "Glass floats over the board, so the work stays in view. It turns solid when the reader asks for less transparency or the browser cannot blur.",
+        caption: "Real screen: the command menu over the board, dark mode.",
+      },
+      moments: {
+        now: "now",
+        see: "See what changes",
+        caption: "Drawn from the product's own parts, with sample content.",
+      },
+      phone: {
+        boardTitle: "The board\non a phone",
+        boardText: "The node board drawn at 390, with sample data.",
+        iconTitle: "App icon\non a home screen",
+        iconText: "A drawn home screen with the real mark.",
+        note: "AI photograph of two blank phones. The screens and the mark are real and laid on.",
+      },
+      landing: {
+        caption: "Real screen, English and Thai. The lime button is the one intent action.",
+      },
+      poster: {
+        label: "AI photograph of a blank poster case. The poster is real artwork, laid on.",
+      },
+      panel: {
+        label: "AI photograph of a blank panel. The artwork is real, laid on.",
+        headline: "Every decision\nkeeps its reason.",
+        accent: "its reason.",
+        line: "A brand-to-product workspace. From your brief to a brand and a product, on one board.",
+      },
+      badge: {
+        label:
+          "AI photograph of a blank badge. The artwork is real, laid on. No name is shown because no person is named here.",
+        team: "Team",
+      },
+      photo: {
+        heroSub:
+          "AI image. The mark on the sweatshirt was generated from the real mark and checked.",
+      },
+      print: {
+        sceneSub: "Mockup: AI scene, the logo laid on.",
+      },
+      stationery: {
+        workspace: "Brand-to-product workspace",
+        caption: "Stationery. Drawn layouts, not photographs. Nothing here is printed yet.",
+      },
+      icons: {
+        set: "Set",
+        stroke: "Stroke",
+        grid: "Grid",
+        colour: "Colour",
+        colourValue: "the text colour",
+        note: "One set in the product. Icons take the colour of the text beside them, never the signature violet on their own.",
+      },
+      motion: {
+        lead: "Each duration, drawn as an arc of that many degrees.",
+        ms: "{ms} ms",
+        small: "Small changes: hover, press, a chip.",
+        panels: "Panels and menus.",
+        large: "Large moves: a dialog, a page of a result.",
+        ease: "One ease-out",
+        easeText:
+          "Things arrive quickly and settle. Motion explains a change. It does not perform.",
+        reduced: "Reduced motion",
+        reducedText: "A short fade, or nothing, when the reader asks for less.",
+      },
+      open: {
+        loop: "An open loop is a check that has not run.",
+        tested: "Tested so far",
+        contrast: "Contrast of every pair",
+        favicon: "The favicon at 16 px",
       },
     },
     sheet: {
