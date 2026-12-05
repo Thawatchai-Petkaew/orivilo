@@ -3992,6 +3992,22 @@ describe("the Colour and type part, pages 26 to 34: records, words and numbers (
     expect(page.frame).toEqual({ x: 0.04, y: 0.248, w: 0.54, h: 0.608 });
   });
 
+  it("names each step of page 33 in label-md over its value in code-md, 14 px at 500 over 14 px at 400 (R-S2-5, design 15.10)", () => {
+    const page = content(33, "scale");
+    expect(page.rows.map((r) => r.name.size)).toEqual(Array(6).fill({ style: "label-md" }));
+    expect(page.rows.map((r) => r.step.size)).toEqual(Array(6).fill({ style: "code-md" }));
+    const token = (style: string, property: "fontSize" | "fontWeight") => {
+      const t = brandTokens.get("semantic", `type.${style.replace("-", ".")}`);
+      if (!t) throw new RangeError(`no token type.${style}`);
+      const value = brandTokens.resolve(t, "light").value as Record<string, string | number>;
+      return parseFloat(String(value[property]));
+    };
+    expect(token("label-md", "fontSize")).toBe(14);
+    expect(token("label-md", "fontWeight")).toBe(500);
+    expect(token("code-md", "fontSize")).toBe(14);
+    expect(token("code-md", "fontWeight")).toBe(400);
+  });
+
   it("sets page 33's six steps as data, each specimen through the type token of its step (D-33, row 20)", () => {
     const page = content(33, "scale");
     expect(page.rows.map((r) => [r.px, r.leading])).toEqual([

@@ -2573,7 +2573,7 @@ function scaleRow(
     h,
     px,
     leading,
-    name: art(c(name), { style: "body-xs" }, TEXT_ON_LIGHT),
+    name: art(c(name), { style: "label-md" }, TEXT_ON_LIGHT),
     step: art(d(`${px} / ${leading}`), { style: "code-md" }, TEXT_ON_LIGHT_2),
     specimen: art(d(specimen), size, TEXT_ON_LIGHT),
   };

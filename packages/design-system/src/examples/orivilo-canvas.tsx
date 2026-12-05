@@ -4745,10 +4745,11 @@ function KeyVisual({ page }: { page: BookPageRecord }) {
       <div className="absolute" style={{ left: fx(0.04), top: fy(0.39), width: fx(0.29) }}>
         <ArtLine line={lead} />
       </div>
-      {/* The two notes are one column from .688, so a Thai first note of two lines pushes the second down (the
-          second begins at .767 in English, as the sheet has it), and the column ends inside the body's .888. */}
+      {/* The two notes are one column from .688 with the design's .019 top padding and no gap: the first is at
+          least as tall as the sheet's .767 less .688, so the second begins at .767 in English, and a Thai
+          first note of two lines pushes it down, so that the column ends inside the body's .888 in both. */}
       <div
-        className="absolute flex flex-col gap-1"
+        className="absolute flex flex-col"
         data-key-notes=""
         style={{ left: fx(0.04), top: fy(0.688), width: fx(0.27) }}
       >
@@ -4757,8 +4758,12 @@ function KeyVisual({ page }: { page: BookPageRecord }) {
             key={i}
             {...scope(RULE_ON_INK.mode)}
             data-note=""
-            className="border-t pt-4"
-            style={{ borderColor: tokenVar(RULE_ON_INK.token) }}
+            className="border-t"
+            style={{
+              borderColor: tokenVar(RULE_ON_INK.token),
+              paddingTop: fy(0.019),
+              minHeight: i === 0 ? fy(0.767 - 0.688) : undefined,
+            }}
           >
             <ArtLine line={note.title} />
             <ArtLine line={note.text} />
