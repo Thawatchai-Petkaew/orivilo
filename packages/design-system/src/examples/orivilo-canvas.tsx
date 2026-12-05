@@ -2024,7 +2024,7 @@ function Contents({ page }: { page: BookPageRecord }) {
             </div>
             <div
               className="absolute flex flex-col"
-              style={{ left: x, top: fy(0.265), width: fx(0.2), gap: 1.6 }}
+              style={{ left: x, top: fy(0.2475), width: fx(0.2), gap: 1.6 }}
             >
               {namesOfPart(col.part).map((p) => (
                 <ArtLine
@@ -2035,7 +2035,7 @@ function Contents({ page }: { page: BookPageRecord }) {
             </div>
             <div
               className="absolute"
-              style={{ left: fx(i === 0 ? 0.036 : at(xs, i) - 0.018), bottom: fy(1 - 0.914) }}
+              style={{ left: fx(i === 0 ? 0.036 : at(xs, i) - 0.018), bottom: fy(1 - 0.925) }}
             >
               <ArtLine
                 line={lineOf({ data: part.numeral ?? "" }, { k: 3.2 }, col.numeral, {

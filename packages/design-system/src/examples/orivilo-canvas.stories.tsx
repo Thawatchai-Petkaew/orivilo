@@ -33,7 +33,9 @@ import {
   IMAGES,
   BOOK,
   closedRingPath,
+  copyKeysOf,
   HUE_RING,
+  LABELS_S3,
   countOfPart,
   firstPageOf,
   MARK_FACTS,
@@ -3792,6 +3794,95 @@ function expectLogoPage(page: HTMLElement, record: BookPageRecord, words: Messag
     }
   }
 }
+/** A text as a page reads it: a hand break or a run of space is one space, so a label matches wherever it breaks. */
+const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/**
+ * The honesty labels of pages 37 to 51 on their page (ORV-323 row 31, design 15.9, the closed list `LABELS_S3`
+ * the unit tests read): each label of page `n` is rendered text of that page in the play's language as many times
+ * as its record names it (page 46's Mockup line twice), or not at all when `hidden` is set, which a story of
+ * row 32 does for the pages whose scene is missing. A miss names the page, the key and the language.
+ */
+function expectLabelsOf(page: HTMLElement, n: number, words: Messages, hidden = false) {
+  const record = BOOK.find((p) => p.n === n);
+  if (!record) throw new RangeError(`no book page ${n}`);
+  const text = flat(page.innerText);
+  for (const [, key] of LABELS_S3.filter(([p]) => p === n)) {
+    const label = flat(copyOf(words, key as never));
+    const found = text.split(label).length - 1;
+    const wanted = hidden ? 0 : copyKeysOf(record).filter((k) => k === key).length;
+    expect(
+      found,
+      `page ${n} ${hidden ? "hides" : "shows"} the label ${key} ${wanted} time(s) in ${words === TH ? "Thai" : "English"}, found ${found}`,
+    ).toBe(wanted);
+  }
+}
+
+/** The page 02 bounds of design 15.16: a name's ink ends this far above its column's numeral glyph, at the least. */
+const CONTENTS_CLEAR = 10;
+
+/**
+ * Design 15.16 (R-S3-1), on the contents page in the play's language: in each of the four columns the
+ * list box starts at 198 and the numeral's box ends at 740 (within 0.5), and every name's ink ends at
+ * least `CONTENTS_CLEAR` page px above the numeral's glyph top. Ink comes from the font's own metrics
+ * (a canvas `measureText` in the line's computed font) laid on the line's box in page px, so it moves
+ * with no renderer and holds at any stage size.
+ */
+function expectContentsClear(page: HTMLElement, language: string) {
+  const inkOf = (line: HTMLElement) => {
+    const style = getComputedStyle(line);
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) throw new RangeError("no 2d canvas");
+    ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const m = ctx.measureText(line.textContent ?? "");
+    const box = designBox(line, page);
+    const lineHeight = parseFloat(style.lineHeight);
+    const baseline =
+      box.y +
+      (lineHeight - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 +
+      m.fontBoundingBoxAscent;
+    return {
+      top: baseline - m.actualBoundingBoxAscent,
+      bottom: baseline + m.actualBoundingBoxDescent,
+    };
+  };
+  const columns = [...page.querySelectorAll<HTMLElement>("[data-contents-column]")];
+  expect(columns, `${language} page 02 has four columns`).toHaveLength(4);
+  const parts = columns.map((column) => {
+    const where = `${language} column ${column.dataset.contentsColumn}`;
+    const list = column.children[2] as HTMLElement;
+    const names = [...list.querySelectorAll<HTMLElement>("[data-art-line]")];
+    const numeral = [...column.querySelectorAll<HTMLElement>("[data-art-line]")].at(
+      -1,
+    ) as HTMLElement;
+    expect(names.length, `${where} lists names`).toBeGreaterThan(0);
+    return { where, list, names, numeral };
+  });
+  // The rule first, in each column: no name's ink comes within `CONTENTS_CLEAR` of the numeral's glyph.
+  for (const { where, names, numeral } of parts) {
+    const lowest = Math.max(...names.map((name) => inkOf(name).bottom));
+    const gap = inkOf(numeral).top - lowest;
+    expect(
+      gap,
+      `${where}: the lowest name ends ${gap.toFixed(1)} above the numeral, at least ${CONTENTS_CLEAR} wanted`,
+    ).toBeGreaterThanOrEqual(CONTENTS_CLEAR);
+  }
+  // Then the two measures it rests on, one grid for the four columns.
+  for (const { where, list, numeral } of parts) {
+    const listTop = designBox(list, page).y;
+    expect(
+      Math.abs(listTop - 198),
+      `${where} list box top ${listTop.toFixed(1)} against 198`,
+    ).toBeLessThanOrEqual(0.5);
+    const box = designBox(numeral, page);
+    const numeralBottom = box.y + box.h;
+    expect(
+      Math.abs(numeralBottom - 740),
+      `${where} numeral box bottom ${numeralBottom.toFixed(1)} against 740`,
+    ).toBeLessThanOrEqual(0.5);
+  }
+}
+
 /** The marks of the misuse cells that draw the mark alone: their box is the page's .094 of its width. */
 const marksOf = (cells: readonly HTMLElement[]): SVGElement[] =>
   cells.flatMap((c) =>
@@ -3808,6 +3899,7 @@ const marksOf = (cells: readonly HTMLElement[]): SVGElement[] =>
 function expectBookPage(page: HTMLElement, n: number, words: Messages) {
   const record = BOOK.find((p) => p.n === n);
   if (!record) throw new RangeError(`no book page ${n}`);
+  expectLabelsOf(page, n, words);
   const bottom = page.querySelector("[data-furniture='bottom']") as HTMLElement;
   expect(bottom.textContent, `page ${n} footer`).toBe(
     `${words.orvCanvas.wall.footer}${String(n).padStart(2, "0")}`,
@@ -3871,6 +3963,7 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
         part.numeral,
       ]);
     });
+    expectContentsClear(page, words === TH ? "Thai" : "English");
   }
   if (record.layout === "section") {
     const rows = [...page.querySelectorAll("[data-section-list] [data-art-line]")].map(
@@ -6465,6 +6558,8 @@ export const MissingScenes: Story = {
     for (let n = bookOf("glance"); n <= bookOf("scene") + 1; n++) {
       const page = await goToBookPage(dialog, n);
       const record = BOOK.find((p) => p.n === n) as BookPageRecord;
+      // Row 32: the labels of a scene's page go with its picture (41, 43, 44); every other page keeps its own.
+      expectLabelsOf(page, n, EN, record.layout === "phones" || record.layout === "scene");
       if (n === bookOf("glance")) {
         expectSceneMissing(
           page,
@@ -6503,6 +6598,7 @@ export const MissingScenesBadge: Story = {
     const n = bookOf("scene") + 5;
     const page = await bookPageEl(dialog, n);
     expectSceneMissing(page, ["scene-badge"], `page ${n}`);
+    expectLabelsOf(page, n, EN, true);
     const content = BOOK.find((p) => p.n === n)?.content;
     if (content?.kind !== "scene") throw new Error("page 48 holds no scene");
     expect(page.textContent, "the title is kept").toContain(textOf(EN, content.title.text));
@@ -6520,6 +6616,8 @@ export const MissingGlassUse: Story = {
     for (const n of [firstPageOf("use"), bookOf("keyvisual"), bookOf("stationery")]) {
       const page = await goToBookPage(dialog, n);
       expectGlassMissingKept(page, BOOK.find((p) => p.n === n) as BookPageRecord);
+      // A missing glass render takes no label with it (row 32): 37's and 47's stay.
+      expectLabelsOf(page, n, EN);
     }
   },
 };
@@ -7116,6 +7214,7 @@ export const MissingPhonePicture: Story = {
     expect(page.querySelectorAll("img"), "no picture").toHaveLength(0);
     expect(page.querySelectorAll("[data-frame-slot]"), "no screen").toHaveLength(0);
     expect(page.querySelectorAll(".ds-button"), "no button").toHaveLength(0);
+    expectLabelsOf(page, PHONES, EN, true);
     const content = BOOK.find((p) => p.n === PHONES)?.content;
     if (content?.kind !== "phones") throw new Error("page 41 holds no phones");
     for (const block of content.blocks) {

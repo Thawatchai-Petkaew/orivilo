@@ -18,6 +18,8 @@ import {
   arcPath,
   BOARDS,
   closedRingPath,
+  copyKeysOf,
+  LABELS_S3,
   MARK_FACTS,
   OPENING,
   OPENING_DEG,
@@ -2242,109 +2244,6 @@ const DESIGN_COPY_S3: readonly (readonly [key: string, en: string, th: string])[
   ],
 ];
 
-/** The labels of the closed list on pages 36 to 51 (design 15.5, `book-labels-1`): page, key, English, Thai. */
-const LABELS_S3: readonly (readonly [page: number, key: string, en: string, th: string])[] = [
-  [37, "book.keyVisual.eyebrow", "Key visual, a proposal", "ภาพหลัก ยังเป็นข้อเสนอ"],
-  [37, "book.keyVisual.geometry", "Real geometry", "เรขาคณิตจริง"],
-  [
-    37,
-    "book.keyVisual.geometryText",
-    "Rendered from the mark's own measures. No image model drew it.",
-    "เรนเดอร์จากสัดส่วนจริงของเครื่องหมาย\nไม่ได้ใช้โมเดลสร้างภาพ",
-  ],
-  [
-    38,
-    "book.glass.caption",
-    "Real screen: the command menu over the board, dark mode.",
-    "หน้าจอจริง: เมนูคำสั่งบนกระดาน โหมดมืด",
-  ],
-  [
-    39,
-    "book.moments.caption",
-    "Drawn from the product's own parts, with sample content.",
-    "วาดจากชิ้นส่วนจริงของผลิตภัณฑ์ ใช้เนื้อหาตัวอย่าง",
-  ],
-  [
-    40,
-    "use.windowSub",
-    "Mockup: the real board screen with ORIVILO's own example board.",
-    "ม็อกอัป: หน้ากระดานจริง กับกระดานตัวอย่างของ ORIVILO เอง",
-  ],
-  [
-    41,
-    "book.phone.boardText",
-    "The node board drawn at 390, with sample data.",
-    "กระดาน node ที่วาดกว้าง 390\nใช้ข้อมูลตัวอย่าง",
-  ],
-  [
-    41,
-    "book.phone.iconText",
-    "A drawn home screen with the real mark.",
-    "หน้าจอโฮมที่วาดขึ้น\nพร้อมเครื่องหมายจริง",
-  ],
-  [
-    41,
-    "book.phone.note",
-    "AI photograph of two blank phones. The screens and the mark are real and laid on.",
-    "ภาพถ่ายจาก AI ของโทรศัพท์เปล่าสองเครื่อง หน้าจอและเครื่องหมายเป็นของจริงที่วางทับ",
-  ],
-  [
-    42,
-    "book.landing.caption",
-    "Real screen, English and Thai. The lime button is the one intent action.",
-    "หน้าจอจริง ภาษาอังกฤษและไทย ปุ่มสีเขียวมะนาวคือปุ่ม intent ปุ่มเดียว",
-  ],
-  [
-    43,
-    "book.poster.label",
-    "AI photograph of a blank poster case. The poster is real artwork, laid on.",
-    "ภาพถ่ายจาก AI ของกรอบโปสเตอร์เปล่า\nโปสเตอร์เป็นงานออกแบบจริงที่วางทับ",
-  ],
-  [
-    44,
-    "book.panel.label",
-    "AI photograph of a blank panel. The artwork is real, laid on.",
-    "ภาพถ่ายจาก AI ของป้ายเปล่า งานออกแบบเป็นของจริงที่วางทับ",
-  ],
-  [
-    45,
-    "book.photo.heroSub",
-    "AI image. The mark on the sweatshirt was generated from the real mark and checked.",
-    "ภาพจาก AI เครื่องหมายบนเสื้อ\nสร้างจากเครื่องหมายจริงและตรวจแล้ว",
-  ],
-  [45, "use.shareSub", "Drawn from the logo geometry.", "วาดจากโครงสร้างของโลโก้"],
-  [
-    46,
-    "book.print.sceneSub",
-    "Mockup: AI scene, the logo laid on.",
-    "ม็อกอัป: ฉากว่างจาก AI โลโก้วางทับ",
-  ],
-  [
-    47,
-    "book.stationery.caption",
-    "Stationery. Drawn layouts, not photographs. Nothing here is printed yet.",
-    "เครื่องเขียน เลย์เอาต์ที่วาดขึ้น ไม่ใช่ภาพถ่าย ยังไม่มีชิ้นใดพิมพ์จริง",
-  ],
-  [
-    48,
-    "book.badge.label",
-    "AI photograph of a blank badge. The artwork is real, laid on. No name is shown because no person is named here.",
-    "ภาพถ่ายจาก AI ของบัตรเปล่า\nงานออกแบบเป็นของจริงที่วางทับ\nไม่แสดงชื่อ เพราะที่นี่ไม่ได้ระบุชื่อใคร",
-  ],
-  [
-    51,
-    "wall.openLead",
-    "This logo is a direction until it passes these four checks.",
-    "โลโก้นี้ยังเป็นทิศทาง จนกว่าจะผ่านสี่ข้อนี้",
-  ],
-  [
-    51,
-    "book.open.loop",
-    "An open loop is a check that has not run.",
-    "วงที่ยังไม่ปิดคือข้อที่ยังไม่ได้ทดสอบ",
-  ],
-];
-
 describe("the labels of the book keep their pages, word for word (ORV-323 book-labels-1)", () => {
   /**
    * The closed list of honesty labels on pages 01 to 51: the page, the key, English and Thai. A label is
@@ -2419,27 +2318,11 @@ describe("the labels of the book keep their pages, word for word (ORV-323 book-l
       "วัดเมื่อ 30 พ.ย. 2026: ที่ 56, 32 และ 24 px สระและวรรณยุกต์ด้านบนของหัวเรื่องไทยล้นกรอบบรรทัด\nระยะบรรทัดราว 1.4 ทำให้ข้อความทั่วไปไม่ล้น",
     ],
   ];
-  const keysOf = (page: BookPageRecord): string[] => {
-    const keys: string[] = [];
-    const visit = (value: unknown) => {
-      if (Array.isArray(value)) value.forEach(visit);
-      else if (typeof value === "object" && value !== null) {
-        const copy = (value as { copy?: unknown }).copy;
-        if (typeof copy === "string") keys.push(copy);
-        for (const [k, v] of Object.entries(value)) {
-          if (typeof v === "string" && (k === "label" || k === "chip")) keys.push(v);
-          else visit(v);
-        }
-      }
-    };
-    visit(page.content);
-    return keys;
-  };
 
   for (const [page, key, english, thai] of LABELS) {
     it(`page ${page} keeps "${key}" in both languages`, () => {
       const record = BOOK.find((p) => p.n === page);
-      expect(record && keysOf(record), `page ${page} holds ${key}`).toContain(key);
+      expect(record && copyKeysOf(record), `page ${page} holds ${key}`).toContain(key);
       expect(copyOf(en, key as never)).toBe(english);
       expect(copyOf(th, key as never)).toBe(thai);
     });
