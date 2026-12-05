@@ -31,7 +31,7 @@ import {
   resolvedColor,
   rimOf,
 } from "../../testing/visual-asserts";
-import { withMedia } from "../../testing/window";
+import { atWindow, withMedia } from "../../testing/window";
 import { TaskBar, type TaskJob } from "./TaskBar";
 
 const meta = {
@@ -116,6 +116,30 @@ async function expectJobTiles(scope: HTMLElement) {
       ).toBeLessThanOrEqual(0.5);
     }
   }
+}
+
+/**
+ * ORV-329 P5: where the list overflows and the scroll bar is drawn, the row tiles end as far from
+ * the thumb's lane (the bar, whose own 1 px padding sits inside it) as they start from the
+ * viewport's edge, so the thumb never runs on a tile's corner.
+ */
+async function expectTileClearOfThumb(cell: HTMLElement) {
+  const scroll = cell.querySelector<HTMLElement>(".ds-taskbar__scroll") as HTMLElement;
+  const viewport = scroll.querySelector<HTMLElement>(".ds-scroll__viewport") as HTMLElement;
+  await expect(viewport.scrollHeight, "the matrix list overflows").toBeGreaterThan(
+    viewport.clientHeight,
+  );
+  const lane = await waitFor(() => {
+    const found = scroll.querySelector<HTMLElement>('.ds-scroll__bar[data-orientation="vertical"]');
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  });
+  const tile = cell.querySelector<HTMLElement>(".ds-taskbar__row") as HTMLElement;
+  const startGap = tile.getBoundingClientRect().left - viewport.getBoundingClientRect().left;
+  await expect(startGap).toBeGreaterThan(0);
+  await expect(
+    Math.abs(lane.getBoundingClientRect().left - tile.getBoundingClientRect().right - startGap),
+  ).toBeLessThanOrEqual(0.5);
 }
 
 /** The panel the toggle controls. */
@@ -652,6 +676,7 @@ export const RecipesAndModes: Story = {
       await expect(share, cell.ariaLabel as string).toBe(glassShare(cell, true));
       expectRimAtRest(bar(cell), "--cmp-taskbar-border");
       await expectJobTiles(cell);
+      await expectTileClearOfThumb(cell);
     }
     await withMedia("prefers-reduced-transparency", "reduce", async () => {
       for (const cell of cells) {
@@ -739,8 +764,76 @@ export const OnBoard: Story = {
     await expect(intersects(nodeBox, controls.getBoundingClientRect())).toBe(false);
     await expect(intersects(nodeBox, pillBox)).toBe(false);
     await expect(intersects(nodeBox, bar(canvasElement).getBoundingClientRect())).toBe(false);
+    // ORV-329 P2: on a board with room the list stays open after the jump.
+    await expect(panelOf(canvasElement)).toBeVisible();
+    // At a 360 window the status line counts as a cover: the list folds and the node stands clear
+    // of the line.
+    await atWindow(360, 800, async () => {
+      const settled = await jumpFromOpenList(canvasElement);
+      await expect(intersects(settled.node, settled.pill)).toBe(false);
+      // The line stands 4 px clear of the node it names and of that node's ports. Another card of
+      // the board may lie under it: the fit centres one node and its neighbours stay in view.
+      const logo = canvasElement.querySelector('.react-flow__node[data-id="logo"]') as HTMLElement;
+      const near = [logo.querySelector(".ds-node"), ...logo.querySelectorAll(".ds-port__handle")];
+      await expect(near.length).toBeGreaterThan(1);
+      for (const el of near) {
+        const box = (el as HTMLElement).getBoundingClientRect();
+        const grown = new DOMRect(box.x - 4, box.y - 4, box.width + 8, box.height + 8);
+        await expect(intersects(grown, settled.pill), "the line is 4 px from the node").toBe(false);
+      }
+    });
   },
 };
+
+/**
+ * ORV-329 P1: Go to node pressed with the list open on a board with no room for the node above it.
+ * The list folds to its header, and then the node shows whole above the folded bar with its own
+ * toolbar on the board and the status line clear of it. Opens the list first when it is folded
+ * (the second jump of a play, at another window). Returns the boxes it read once the glide ended.
+ */
+async function jumpFromOpenList(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const panel = panelOf(canvasElement);
+  if (panel.hidden) {
+    await userEvent.click(canvas.getByRole("button", { name: "แสดงงาน" }));
+    await waitFor(() => expect(panel).toBeVisible());
+  }
+  const before = viewportTransform(canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: /^ไปที่โหนดของ/ }));
+  const logo = canvasElement.querySelector<HTMLElement>('.react-flow__node[data-id="logo"]');
+  await waitFor(() => expect(logo).toHaveClass("selected"));
+  await waitFor(() => expect(panel).not.toBeVisible());
+  // The bar's own live region stays silent; the board says where the jump went.
+  await expect(announcer(canvasElement)).toHaveTextContent("");
+  await waitFor(() =>
+    expect(canvasElement.querySelector(".ds-board__status")).toHaveTextContent("ไปที่ โลโก้"),
+  );
+  const pill = canvasElement.querySelector(".ds-board__status") as HTMLElement;
+  const controls = canvasElement.querySelector(".react-flow__panel.ds-controls") as HTMLElement;
+  return settledRead(canvasElement, before, () => ({
+    board: (canvasElement.querySelector(".ds-board") as HTMLElement).getBoundingClientRect(),
+    node: (logo as HTMLElement).getBoundingClientRect(),
+    pill: pill.getBoundingClientRect(),
+    controls: controls.getBoundingClientRect(),
+    bar: bar(canvasElement).getBoundingClientRect(),
+    toolbar: (
+      canvasElement.querySelector(".ds-node-toolbar") as HTMLElement
+    ).getBoundingClientRect(),
+  }));
+}
+
+/** The boxes after a fold and jump: the node whole above the bar, its toolbar and the pill clear. */
+async function expectJumpedWhole(canvasElement: HTMLElement) {
+  const settled = await jumpFromOpenList(canvasElement);
+  const inside = (box: DOMRect) =>
+    box.top >= settled.board.top && box.bottom <= settled.board.bottom;
+  await expect(inside(settled.node)).toBe(true);
+  await expect(inside(settled.pill)).toBe(true);
+  await expect(inside(settled.controls)).toBe(true);
+  await expect(settled.node.bottom).toBeLessThanOrEqual(settled.bar.top + 1);
+  await expect(intersects(settled.node, settled.pill)).toBe(false);
+  await expect(settled.toolbar.top).toBeGreaterThanOrEqual(settled.board.top - 1);
+}
 
 /**
  * The jump on a 420 px board with the list open: the status line and the toolbar stay inside the
@@ -762,24 +855,9 @@ export const OnShortBoard: Story = {
   ),
   play: async ({ canvasElement }) => {
     await boardFitted(canvasElement);
-    const before = viewportTransform(canvasElement);
-    await userEvent.click(within(canvasElement).getByRole("button", { name: /^ไปที่โหนดของ/ }));
-    const logo = canvasElement.querySelector<HTMLElement>('.react-flow__node[data-id="logo"]');
-    await waitFor(() => expect(logo).toHaveClass("selected"));
-    const pill = canvasElement.querySelector(".ds-board__status") as HTMLElement;
-    const controls = canvasElement.querySelector(".react-flow__panel.ds-controls") as HTMLElement;
-    // Every box is read once the glide has ended, in the same wait as the board's own box.
-    const settled = await settledRead(canvasElement, before, () => ({
-      board: (canvasElement.querySelector(".ds-board") as HTMLElement).getBoundingClientRect(),
-      node: (logo as HTMLElement).getBoundingClientRect(),
-      pill: pill.getBoundingClientRect(),
-      controls: controls.getBoundingClientRect(),
-    }));
-    const inside = (box: DOMRect) =>
-      box.top >= settled.board.top && box.bottom <= settled.board.bottom;
-    await expect(inside(settled.node)).toBe(true);
-    await expect(inside(settled.pill)).toBe(true);
-    await expect(inside(settled.controls)).toBe(true);
+    await expectJumpedWhole(canvasElement);
+    // The same at a 360 window, with the list opened again.
+    await atWindow(360, 800, () => expectJumpedWhole(canvasElement));
   },
 };
 
