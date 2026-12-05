@@ -2,7 +2,7 @@
 issue: ORV-194 (https://tpetkaew.atlassian.net/browse/ORV-194)
 lane: L (row 6 route A, a semantic token value change, and the new semantic token `type.control.md`, section "Contract change"; open question 1, resolved in v1.1)
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode")
-version: 1.2
+version: 1.3
 ---
 
 # ORV-194: UI polish batch 2, the 11 follow-ups of ORV-192 and two ORV-195 sign-off findings
@@ -51,6 +51,8 @@ One PR holds every built row: rows 1 to 10, 12 and 13 (row 6 with its single-lin
 - PR 172: rows 1-10, 12, 13
 
 ## Rules and bounds
+
+- Row 10, the jump from the task bar: "Every fit pads its bottom by what the bottom panels and the task bar cover, and on a board under 480 px wide by the status line too. A jump made from the task bar's open list on a board where that cover leaves the node less room than it needs at the zoom floor first folds the list, then fits the node above the folded bar, with its toolbar and the status line clear of it (ORV-329 design P1)." (ORV-329 design P1; applies to row 10)
 
 ### designer-first-1
 
@@ -149,3 +151,4 @@ None is run here (no shell in this role); each runs from the repo root with `nod
 - v1.0 (2026-11-01): first version, from the sources the ORV-194 Jira description names (no Jira tool in this role; open question 2). Rows 3 and 4 are done in the ORV-192 spec v1.2 in the same commit, except the row 3 lines outside that file. Downstream to review: the designer envelopes for rows 5 to 10, the builder envelopes for rows 1, 2, 3 and the design.md rows, the qa envelope (rows 1 to 10, with the `## Rows per PR` line), and the row 11 card.
 - v1.1 (2026-11-01): lane L, row 6 route A (open question 1 resolved, ORV-194 comment 10417). Folds in design.md section "Corrections for the spec": the row 6 floor as rule `lines-clear-1` (worked example 2), the row 5 status clause measured against the shelf with the new story `WithStatus`, and the row 10 story `ShortBoard`. Rows 5 to 10 Data effect and Check cells point at their design.md sections; rows 6, 7 and 8 take the today figures design.md measured, and rows 8 and 10 drop the possible new prop (design.md: no public API change). Downstream to review: the Jira lane of ORV-194, the builder envelopes for rows 5 to 10, and the qa envelope (screens `application-block-library--with-status` and `--short-board`, the row 6 profiles, the row 8 and row 10 extra screens).
 - v1.2 (2026-11-01): folds in design.md "Corrections for the spec" for design 2 (ORV-194 comment 10455). Row 6 gains the single-line controls of design.md row 6b (Given, User sees, Data effect items 6b.1 to 6b.8, Check), held in row 6 because the qa recorder reads whole-number row ids only; new section "Contract change" for `type.control.md` with its impact list, lane L. New rows 12 (header start edge, ORV-195 S1) and 13 (logo link focus inset, ORV-195 S2). New section "Accepted deviations" (`dev-row-7` to `dev-row-10`), which the row 7, 8, 9 and 10 cells point at. "Rows per PR" names rows 1 to 10, 12 and 13 in one PR. Downstream to review: the builder envelopes for row 6b and rows 12 and 13, `DESIGN.md` §4 (6b.8), the Button, Tabs and Badge catalog entries, the qa envelope (rows 12 and 13 run on `/` in `apps/web`, the row 6b screens, the `- PR <n>` line once the PR is open), the Jira description of ORV-194 (two new rows) and the G3 packet.
+- v1.3 (2026-12-06): task ORV-329-spec, ORV-329 comment 11027 (option 4 of ORV-329 design P1, picked under the owner's delegation). Adds one bullet under "Rules and bounds" that holds, word for word, the design's "Sentence for ORV-194 row 10": the fold of the task bar's open list before a jump on a board too short for the node, and the status line as a cover on a narrow board. The acceptance table is unchanged. ORV-329's PR builds it (ORV-329 spec rows 1 and 2). Review downstream: the builder and qa envelopes of ORV-329's PR, and `catalog/application/task-bar.yaml` (the jump line, which that PR changes).
