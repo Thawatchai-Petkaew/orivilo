@@ -137,6 +137,8 @@ import {
   type GlowLayer,
   type IconName,
   type ImageId,
+  type LiveFrameId,
+  type MiniScreen as MiniScreenRecord,
   type MarkFigure,
   type MisuseId,
   type Note,
@@ -158,6 +160,7 @@ import {
   type Size,
   type SpecRow,
   type TypeStyle,
+  type WhyNode,
   ADDRESS,
   APP_ICON,
   arcPath,
@@ -177,15 +180,18 @@ import {
   DANGER,
   DISABLED_RING,
   DOCK_MARGIN,
+  dotHex,
   EDITION_LABEL,
   firstPageOf,
   BOARD_DARK,
   FRAMES,
   graphOf,
+  GRID_ON_INK,
   hexOfHsl,
   HUE_RING,
   IMAGES,
   INK,
+  liveFrame,
   LOCKUP,
   MARK_FACTS,
   namesOfPart,
@@ -230,6 +236,7 @@ import {
   VIOLET,
   VIEW_PAD,
   VIOLET_ON_INK,
+  whyGraph,
   WINDOW_AT,
 } from "./orivilo-canvas.data";
 
@@ -338,6 +345,8 @@ interface LiveFrameProps {
   /** Fades the cropped bottom edge into the page's own canvas colour (C1), by tokens only. */
   fade?: boolean | undefined;
   mode?: BoundaryMode | undefined;
+  /** Names the frame of the Colour and type part (design 14.6), so a play finds it. */
+  id?: LiveFrameId | undefined;
   children: ReactNode;
 }
 
@@ -346,7 +355,16 @@ interface LiveFrameProps {
  * the page keeps its design-width layout and its container queries; `inert` and `aria-hidden` take
  * it out of the tab order and the accessibility tree.
  */
-function LiveFrame({ outer, design, start = 0, startAt, fade, mode, children }: LiveFrameProps) {
+function LiveFrame({
+  outer,
+  design,
+  start = 0,
+  startAt,
+  fade,
+  mode,
+  id,
+  children,
+}: LiveFrameProps) {
   const { live, mode: pageMode } = useContext(PageContext);
   const scale = outer.w / design;
   // The scaled box, and inside it the page, which slides up to its start.
@@ -382,6 +400,7 @@ function LiveFrame({ outer, design, start = 0, startAt, fade, mode, children }: 
     <div
       className="relative overflow-hidden"
       data-live-frame=""
+      {...(id === undefined ? {} : { "data-frame-id": id })}
       style={{ width: outer.w, height: outer.h === "auto" ? auto : outer.h }}
       inert
       aria-hidden="true"
@@ -561,10 +580,15 @@ function ArtLine({
   }
   const accent = line.accent;
   const at0 = accent ? raw.indexOf(accent.match) : -1;
+  // A mixed ink takes its share of the paint over another paint; that paint is read in its own scope,
+  // then handed down as a resolved custom property (design 14.2).
+  if (line.mix) {
+    style.color = `color-mix(in srgb, ${tokenVar(line.ink.token)} ${line.mix.share * 100}%, var(--_over))`;
+  }
   // The boundary sits on a wrapper that adds no box. The unlayered `[data-design-profile]` rule
   // sets the body-md size and family on whatever element carries the attributes, so an element
   // that also carries a type class would lose it (ORV-278 findings I2 and I3).
-  return (
+  const drawn = (
     <div {...scope(line.ink.mode)} className="contents">
       <p
         data-art-line=""
@@ -591,6 +615,17 @@ function ArtLine({
         )}
       </p>
     </div>
+  );
+  return line.mix ? (
+    <div
+      {...scope(line.mix.over.mode)}
+      className="contents"
+      style={{ "--_over": tokenVar(line.mix.over.token) } as CSSProperties}
+    >
+      {drawn}
+    </div>
+  ) : (
+    drawn
   );
 }
 
@@ -2194,97 +2229,11 @@ function Opener({ page }: { page: BookPageRecord }) {
       >
         {rows}
       </div>
-      {art?.kind === "fields" ? (
-        <div className="absolute flex" style={panel}>
-          {art.ratio.map((r, i) => (
-            <Flood
-              key={i}
-              paint={at(art.paints, i)}
-              style={{ flex: `${r} 1 0`, minWidth: 0 }}
-              data-field=""
-            />
-          ))}
-        </div>
-      ) : null}
       {art?.kind === "field" ? (
         <div className="absolute" style={{ left: panel.left, top: 0 }}>
           <FieldArt art={art} size={{ w: panel.width, h: panel.height }} />
         </div>
       ) : null}
-    </>
-  );
-}
-
-function PaletteFields({ page }: { page: BookPageRecord }) {
-  const m = useMessages();
-  const ids = page.swatches ?? [];
-  const ratio = [44, 26, 18, 12];
-  const field = (id: PaletteId, mode: Mode, lines: number[], split?: number) => {
-    const entry = paletteOf(id);
-    return (
-      <div
-        key={id}
-        {...scope(mode)}
-        data-swatch={id}
-        className="relative flex min-h-0 flex-col justify-between border border-surface-hover text-text-primary"
-        style={{ background: entry.hex, flex: `${split ?? 1} 1 0`, padding: 20 }}
-      >
-        <div className="flex flex-col gap-1 font-body">
-          <span className="text-label-md">{copyOf(m, entry.name)}</span>
-          <span className="font-mono text-code-md">{entry.hex}</span>
-        </div>
-        <div className="flex flex-col gap-2">
-          {lines.map((i) => (
-            <ArtLine key={i} line={lineAt(page.lines, i)} />
-          ))}
-        </div>
-      </div>
-    );
-  };
-  const [canvas, ink, violet, violetDark, lime] = ids;
-  if (!canvas || !ink || !violet || !violetDark || !lime) return null;
-  return (
-    <div
-      className="absolute flex"
-      style={{ left: 0, top: 70, width: BOOK_FRAME.size.w, height: 666, gap: 3 }}
-    >
-      <div className="flex" style={{ flex: `${ratio[0]} 1 0` }}>
-        {field(canvas, "light", [0, 1])}
-      </div>
-      <div className="flex" style={{ flex: `${ratio[1]} 1 0` }}>
-        {field(ink, "dark", [2, 3])}
-      </div>
-      <div className="flex" style={{ flex: `${ratio[2]} 1 0` }}>
-        {field(violet, "dark", [4, 5])}
-      </div>
-      <div className="flex flex-col" style={{ flex: `${ratio[3]} 1 0`, gap: 3 }}>
-        {field(violetDark, "light", [6], 55)}
-        {field(lime, "light", [7], 45)}
-      </div>
-    </div>
-  );
-}
-
-function TypePage({ page }: { page: BookPageRecord }) {
-  return (
-    <>
-      <div className="absolute" style={{ left: BOOK_FRAME.pad.side, top: BODY_TOP }}>
-        <ArtLine line={lineAt(page.lines, 0)} />
-      </div>
-      <div
-        className="absolute grid grid-cols-3"
-        style={{ left: 48, right: 48, bottom: BODY_BOTTOM, gap: 28 }}
-      >
-        {[1, 7, 13].map((from) => (
-          <div
-            key={from}
-            {...scope("light")}
-            className="flex min-w-0 flex-col gap-5 border-t border-surface-hover pt-5"
-          >
-            <ColumnLines lines={page.lines} from={from} to={from + 6} />
-          </div>
-        ))}
-      </div>
     </>
   );
 }
@@ -3638,16 +3587,21 @@ function Sizes({ page }: { page: BookPageRecord }) {
 const STRETCH = { w: 230, h: 69 };
 
 /** The danger glyph before a misuse's caption: a red disc and a cross, the page's own mark of a "do not". */
-function DangerGlyph() {
+function DangerGlyph({ size = 14 }: { size?: number }) {
   return (
     <span
       {...scope(DANGER.mode)}
       aria-hidden="true"
       data-danger=""
-      className="flex size-3.5 shrink-0 items-center justify-center rounded-round"
-      style={{ background: tokenVar(DANGER.token), color: tokenVar(ON_DANGER.token) }}
+      className="flex shrink-0 items-center justify-center rounded-round"
+      style={{
+        width: size,
+        height: size,
+        background: tokenVar(DANGER.token),
+        color: tokenVar(ON_DANGER.token),
+      }}
     >
-      <CloseIcon className="size-2.5" />
+      <CloseIcon style={{ width: size * 0.7, height: size * 0.7 }} />
     </span>
   );
 }
@@ -3947,6 +3901,678 @@ function DotSteps({ page }: { page: BookPageRecord }) {
   );
 }
 
+// ---- the v1.6 pages 27 to 34 (design section 14.5): the Colour and type part
+
+/** Page 27: five palette fields in 60 : 30 : 10 and a stack, each width the share of the strip (design D-27). */
+function Proportion({ page }: { page: BookPageRecord }) {
+  const { box, fields, stack } = contentOf(page, "proportion");
+  const span = box.w - stack.w;
+  const pad = { x: fx(0.013), top: fy(0.026) };
+  const words = (name: ArtText, hex: ArtText) => (
+    <div className="flex flex-col">
+      <ArtLine line={name} />
+      <ArtLine line={hex} />
+    </div>
+  );
+  return (
+    <div
+      className="absolute flex"
+      data-proportion=""
+      style={{ left: fx(box.x), top: fy(box.y), width: fx(box.w), height: fy(box.h) }}
+    >
+      {fields.map((f) => (
+        <div
+          key={f.colour}
+          data-field={f.colour}
+          data-share={f.share}
+          className="relative shrink-0"
+          style={{
+            width: fx((f.share / 100) * span),
+            background: paletteHex(f.colour),
+            padding: `${pad.top}px ${pad.x}px 0`,
+          }}
+        >
+          {/* The edge is a layer over the field, so it moves nothing inside it: the numerals of the three fields keep one top. */}
+          {f.edge ? (
+            <span
+              {...scope(f.edge.mode)}
+              aria-hidden="true"
+              data-field-edge=""
+              className="pointer-events-none absolute inset-0 border"
+              style={{ borderColor: tokenVar(f.edge.token) }}
+            />
+          ) : null}
+          {words(f.name, f.hex)}
+          <div className="absolute" style={{ left: pad.x, right: pad.x, top: fy(0.695 - box.y) }}>
+            <ArtLine line={f.numeral} />
+          </div>
+          <div className="absolute" style={{ left: pad.x, right: pad.x, top: fy(0.79 - box.y) }}>
+            <ArtLine line={f.role} />
+          </div>
+        </div>
+      ))}
+      <div className="flex shrink-0 flex-col" data-stack="" style={{ width: fx(stack.w) }}>
+        {stack.cells.map((cell) => (
+          <div
+            key={cell.colour}
+            data-field={cell.colour}
+            className="relative"
+            style={{
+              height: fy(cell.h),
+              background: paletteHex(cell.colour),
+              padding: `${pad.top}px ${pad.x}px 0`,
+            }}
+          >
+            {words(cell.name, cell.hex)}
+            <div className="absolute" style={{ left: pad.x, right: pad.x, bottom: fy(0.026) }}>
+              <ArtLine line={cell.role} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A live frame of the Colour and type part (design 14.6): its record's box on the page, its mode and its
+ * scale. The tree inside is laid out at the box's width over the scale, in a box of the box's height over
+ * the scale, so a child that fills it fills the frame. `rounded` clips the frame to the container radius.
+ */
+function PageFrame({
+  id,
+  rounded = false,
+  children,
+}: {
+  id: LiveFrameId;
+  rounded?: boolean;
+  children: ReactNode;
+}) {
+  const frame = liveFrame(id);
+  const outer = { w: fx(frame.box.w), h: fy(frame.box.h) };
+  return (
+    <div
+      className={cx("absolute", rounded ? "overflow-hidden rounded-container" : "")}
+      style={{ left: fx(frame.box.x), top: fy(frame.box.y), width: outer.w, height: outer.h }}
+    >
+      <LiveFrame id={id} outer={outer} design={outer.w / frame.scale} mode={frame.mode}>
+        <div
+          className="relative"
+          style={{ width: outer.w / frame.scale, height: outer.h / frame.scale }}
+        >
+          {children}
+        </div>
+      </LiveFrame>
+    </div>
+  );
+}
+
+/**
+ * The book's one intent button of a page. The Studio-scoped intent tokens resolve to lime only outside
+ * a profile boundary, so the button sits in a neutral light scope, as the landing's does (ORV-309
+ * `intent-once-1`). Pages 30 and 31 reach it from their live frames, once each.
+ */
+function BookIntentButton({ size, children }: { size: "md" | "lg"; children: ReactNode }) {
+  return (
+    <span data-design-profile="neutral" data-mode="light" className="contents">
+      <Button variant="intent" size={size}>
+        {children}
+      </Button>
+    </span>
+  );
+}
+
+/** Page 28's board: the canvas's palette and history nodes on a live present board, as page 12's (design 14.6, F28). */
+function WhyBoard({ nodes }: { nodes: readonly WhyNode[] }) {
+  const m = useMessages();
+  const graph = useMemo(() => whyGraph(m, nodes), [m, nodes]);
+  return (
+    <>
+      {/* The board's "View only" badge would sit on the page's header. The recipe is unlayered, so a
+          utility class cannot hide it. */}
+      <style>{"[data-why-board] .ds-board__mode { display: none; }"}</style>
+      <div className="absolute inset-0" data-why-board="">
+        <PageFrame id="F28">
+          <div className="absolute inset-0">
+            <CanvasBoard
+              label={m.oriviloLanding.board.label}
+              graph={graph}
+              variant="present"
+              fitView={false}
+              chrome={false}
+              minimap={false}
+              renderBody={renderBody}
+            >
+              <TrueHandles />
+            </CanvasBoard>
+          </div>
+        </PageFrame>
+      </div>
+    </>
+  );
+}
+
+/** Where the wires and the connector of page 28 end, in the page's design px. */
+interface WhyGeometry {
+  wires: readonly { x1: number; y1: number; x2: number; y2: number }[];
+  link: { x: number; y1: number; y2: number } | null;
+}
+
+const sameGeometry = (a: WhyGeometry | null, b: WhyGeometry): boolean =>
+  a !== null &&
+  a.wires.length === b.wires.length &&
+  a.wires.every((w, i) => {
+    const o = b.wires[i];
+    return (
+      o !== undefined &&
+      [w.x1 - o.x1, w.y1 - o.y1, w.x2 - o.x2, w.y2 - o.y2].every((d) => Math.abs(d) < 0.01)
+    );
+  }) &&
+  (a.link === null || b.link === null
+    ? a.link === b.link
+    : Math.abs(a.link.y1 - b.link.y1) < 0.01 && Math.abs(a.link.y2 - b.link.y2) < 0.01);
+
+/**
+ * The drawn wires of page 28 (design 14.6): each from the middle of a reason card's end edge to the
+ * centre of its port on the live palette node, a cubic with level ends, with a dot at the card; and
+ * the dashed connector between the two live nodes. The ends are read from the live tree once it
+ * mounts (the cards, the handles and the nodes, against the page and divided by the page's scale) and
+ * again when a card, a node or the page changes size; until they are read nothing is drawn.
+ */
+function WhyWires() {
+  const root = useRef<HTMLDivElement>(null);
+  const [geometry, setGeometry] = useState<WhyGeometry | null>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    const page = el?.closest<HTMLElement>("[data-book-page]");
+    const board = page?.querySelector<HTMLElement>("[data-why-board]");
+    if (!el || !page || !board) return;
+    const resize = new ResizeObserver(() => measure());
+    const measure = () => {
+      const origin = el.getBoundingClientRect();
+      const k = origin.width / el.offsetWidth;
+      if (!(k > 0)) return;
+      const pal = board.querySelector<HTMLElement>('.react-flow__node[data-id="c-pal"]');
+      const hist = board.querySelector<HTMLElement>('.react-flow__node[data-id="c-hist"]');
+      const cards = [...page.querySelectorAll<HTMLElement>("[data-why-card]")];
+      if (!pal || !hist || cards.length === 0) return;
+      for (const watched of [pal, hist, ...cards]) resize.observe(watched);
+      const ends = cards.map((card, i) => {
+        const handle = pal.querySelector(`.react-flow__handle[data-handleid="in-r${i + 1}"]`);
+        if (!handle) return null;
+        const from = card.getBoundingClientRect();
+        const to = handle.getBoundingClientRect();
+        return {
+          x1: (from.right - origin.left) / k,
+          y1: (from.top + from.height / 2 - origin.top) / k,
+          x2: (to.left + to.width / 2 - origin.left) / k,
+          y2: (to.top + to.height / 2 - origin.top) / k,
+        };
+      });
+      if (ends.some((end) => end === null)) return;
+      const next: WhyGeometry = {
+        wires: ends as WhyGeometry["wires"],
+        link: {
+          x: fx(0.7),
+          y1: (pal.getBoundingClientRect().bottom - origin.top) / k,
+          y2: (hist.getBoundingClientRect().top - origin.top) / k,
+        },
+      };
+      setGeometry((held) => (sameGeometry(held, next) ? held : next));
+    };
+    measure();
+    resize.observe(el);
+    // The nodes mount and move after the first commit: their children and their transforms change.
+    const mutation = new MutationObserver(measure);
+    mutation.observe(board, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style", "class"],
+    });
+    return () => {
+      resize.disconnect();
+      mutation.disconnect();
+    };
+  }, []);
+  return (
+    <div ref={root} aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {geometry ? (
+        <svg
+          {...scope("dark")}
+          aria-hidden="true"
+          width={PAGE.w}
+          height={PAGE.h}
+          className="absolute left-0 top-0"
+        >
+          {geometry.wires.map((w, i) => {
+            const mid = (w.x1 + w.x2) / 2;
+            return (
+              <g key={i}>
+                <path
+                  data-wire={i}
+                  d={`M ${w.x1} ${w.y1} C ${mid} ${w.y1} ${mid} ${w.y2} ${w.x2} ${w.y2}`}
+                  fill="none"
+                  strokeWidth={1.5}
+                  style={{ stroke: tokenVar(TEXT_ON_DARK_2.token) }}
+                />
+                <circle
+                  data-wire-dot={i}
+                  cx={w.x1}
+                  cy={w.y1}
+                  r={3}
+                  style={{ fill: tokenVar(TEXT_ON_DARK.token) }}
+                />
+              </g>
+            );
+          })}
+          {geometry.link ? (
+            <line
+              data-connector=""
+              x1={geometry.link.x}
+              x2={geometry.link.x}
+              y1={geometry.link.y1}
+              y2={geometry.link.y2}
+              strokeWidth={1.5}
+              strokeDasharray="4 4"
+              style={{ stroke: tokenVar(VIOLET_ON_INK.token) }}
+            />
+          ) : null}
+        </svg>
+      ) : null}
+    </div>
+  );
+}
+
+/** Page 28: the live board, the title, the three reasons as cards on the start edge and the wires from them to the board (design D-28). */
+function WhyColours({ page }: { page: BookPageRecord }) {
+  const { title, cards, reasons, nodes } = contentOf(page, "why");
+  return (
+    <>
+      <WhyBoard nodes={nodes} />
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={title} />
+      </div>
+      <div
+        className="absolute flex flex-col"
+        data-why-cards=""
+        style={{ left: fx(cards.x), top: fy(cards.y), width: fx(cards.w), gap: fy(cards.gap) }}
+      >
+        {reasons.map((reason, i) => (
+          <div
+            key={i}
+            {...scope(reason.flood.mode)}
+            data-why-card={i}
+            className="rounded-container border border-surface-hover"
+            style={{
+              background: tokenVar(reason.flood.token),
+              padding: `${fy(0.02)}px ${fx(0.017)}px`,
+            }}
+          >
+            <ArtLine line={reason.number} />
+            <div style={{ marginTop: 4 }}>
+              <ArtLine line={reason.text} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <WhyWires />
+    </>
+  );
+}
+
+/** Page 29: six fields, each its pair's name, its computed ratio and a faded "Aa" (design D-29). */
+function ContrastPairs({ page }: { page: BookPageRecord }) {
+  const { pairs } = contentOf(page, "contrast");
+  return (
+    <>
+      <Bar paint={RULE_ON_PAPER} left={fx(2 / 3)} top={0} width={1} height={fy(0.5)} />
+      <Bar paint={RULE_ON_INK} left={fx(2 / 3)} top={fy(0.5)} width={1} height={fy(0.5)} />
+      {pairs.map((pair) => {
+        const upper = pair.n <= 3;
+        return (
+          <div key={pair.n} data-pair={pair.n} style={{ display: "contents" }}>
+            <div
+              className="absolute"
+              style={{ left: fx(pair.textX), top: fy(upper ? 0.144 : 0.548) }}
+            >
+              <ArtLine line={pair.name} />
+            </div>
+            {pair.note ? (
+              <div className="absolute" style={{ left: fx(pair.textX), top: fy(0.18) }}>
+                <ArtLine line={pair.note.needs} />
+                <ArtLine line={pair.note.computed} />
+              </div>
+            ) : null}
+            <div
+              className="absolute flex items-baseline"
+              data-ratio=""
+              style={{ left: fx(pair.textX), top: fy(upper ? 0.362 : 0.782), gap: 4 }}
+            >
+              <ArtLine line={pair.ratio} />
+              <ArtLine line={pair.unit} />
+            </div>
+            <div
+              className="absolute"
+              aria-hidden="true"
+              style={{
+                right: PAGE.w - fx(pair.box.x + pair.box.w) + fx(0.019),
+                top: fy(upper ? 0.327 : 0.747),
+              }}
+            >
+              <ArtLine line={pair.aa} />
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * Page 30's mini screen (design 14.6, F30): the frame's own canvas with a dot grid of the board's `canvas.grid`
+ * paint, 1 px every 24 px, and on it a card with an eyebrow, a heading and a lead, and at its foot a primary
+ * button and the intent button, 12 px apart.
+ */
+function MiniScreen({ screen }: { screen: MiniScreenRecord }) {
+  const m = useMessages();
+  return (
+    <div
+      data-mini-screen=""
+      className="absolute inset-0"
+      style={{
+        backgroundImage: `radial-gradient(${tokenVar(GRID_ON_INK.token)} 1px, transparent 1px)`,
+        backgroundSize: "24px 24px",
+      }}
+    >
+      <div
+        data-mini-card=""
+        className="absolute flex flex-col rounded-container border border-surface-hover bg-surface-card"
+        style={{ left: 40, top: 39, width: 612, height: 408, padding: "34px 32px" }}
+      >
+        <ArtLine line={screen.eyebrow} />
+        {/* The display heading pads its own top, so it sits close under the eyebrow. */}
+        <div style={{ marginTop: 4 }}>
+          <ArtLine line={screen.heading} />
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <ArtLine line={screen.lead} />
+        </div>
+        <div className="absolute flex" style={{ left: 31, bottom: 31, gap: 12 }}>
+          <Button variant="primary" size="md">
+            {m.orvCanvas.book.colour.openGuidebook}
+          </Button>
+          <BookIntentButton size="md">{m.oriviloLanding.start}</BookIntentButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Page 30: the six rows of the dark set, each a dot in its paint and the hex read from that paint (design D-30). */
+function DarkSet({ page }: { page: BookPageRecord }) {
+  const { title, frame, screen, rows } = contentOf(page, "darkset");
+  const dot = 19;
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={title} />
+      </div>
+      <PageFrame id="F30" rounded>
+        <MiniScreen screen={screen} />
+      </PageFrame>
+      <div
+        {...scope("dark")}
+        aria-hidden="true"
+        data-darkset-frame=""
+        className="absolute rounded-container border border-surface-hover"
+        style={{ left: fx(frame.x), top: fy(frame.y), width: fx(frame.w), height: fy(frame.h) }}
+      />
+      <div
+        {...scope(RULE_ON_INK.mode)}
+        className="absolute border-b"
+        data-hex-list=""
+        style={{
+          left: fx(0.63),
+          top: fy(0.248),
+          width: fx(0.33),
+          borderColor: tokenVar(RULE_ON_INK.token),
+        }}
+      >
+        {rows.map((row, i) => (
+          <div
+            key={i}
+            {...scope(RULE_ON_INK.mode)}
+            data-darkset-row={i}
+            className="flex items-center border-t"
+            style={{ height: fy(0.052), borderColor: tokenVar(RULE_ON_INK.token) }}
+          >
+            <span
+              {...scope("dark")}
+              aria-hidden="true"
+              data-dot=""
+              className={cx("block shrink-0 rounded-round", row.edge ? "border" : "")}
+              style={{
+                width: dot,
+                height: dot,
+                marginRight: fx(0.025) - dot,
+                background:
+                  typeof row.dot === "string" ? paletteHex(row.dot) : tokenVar(row.dot.token),
+                ...(row.edge ? { borderColor: tokenVar(GLASS_RIM.token) } : {}),
+              }}
+            />
+            <div style={{ width: fx(0.147) }}>
+              <ArtLine line={row.label} />
+            </div>
+            <ArtLine line={lineOf({ data: dotHex(row.dot) }, { style: "code-md" }, TEXT_ON_DARK)} />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Page 31's three small live frames (design 14.6): the primary action on the paper quarter (A, light), the
+ * intent button on the ink quarter (B, dark) and the four feedback Badges on the white quarter (C, light,
+ * on a fill of the card paint). The Badges are colour specimens that name their roles: no state is claimed.
+ */
+function RuleFrames() {
+  const m = useMessages();
+  const { rules } = m.orvCanvas.book;
+  return (
+    <>
+      <PageFrame id="F31-A">
+        <div className="flex h-full items-center">
+          <Button variant="primary" size="lg">
+            {m.orvCanvas.book.colour.openGuidebook}
+          </Button>
+        </div>
+      </PageFrame>
+      <PageFrame id="F31-B">
+        <div className="flex h-full items-center">
+          <BookIntentButton size="lg">{m.oriviloLanding.start}</BookIntentButton>
+        </div>
+      </PageFrame>
+      <PageFrame id="F31-C">
+        <div
+          data-rule-fill=""
+          className="absolute inset-0 flex items-center bg-surface-card"
+          style={{ gap: 12 }}
+        >
+          <Badge variant="success" size="md">
+            {rules.success}
+          </Badge>
+          <Badge variant="warning" size="md">
+            {rules.warning}
+          </Badge>
+          <Badge variant="danger" size="md">
+            {rules.danger}
+          </Badge>
+          <Badge variant="info" size="md">
+            {rules.info}
+          </Badge>
+        </div>
+      </PageFrame>
+    </>
+  );
+}
+
+/** Page 31: four quarters, each a rule and its statement, and rule 4's misuse drawn as a pill and a cross (design D-31). */
+function ColourRules({ page }: { page: BookPageRecord }) {
+  const { quarters, pill } = contentOf(page, "rules");
+  const xs = [0.04, 0.599, 0.04, 0.599];
+  const upper = [true, true, false, false];
+  return (
+    <>
+      {quarters.map((q, i) => (
+        <div key={i} data-quarter={i} style={{ display: "contents" }}>
+          <div
+            className="absolute"
+            style={{ left: fx(at(xs, i)), top: fy(at(upper, i) ? 0.15 : 0.564) }}
+          >
+            <ArtLine line={q.rule} />
+          </div>
+          <div
+            className="absolute"
+            style={{
+              left: fx(at(xs, i)),
+              top: fy(at(upper, i) ? 0.184 : 0.598),
+              width: fx(0.31),
+            }}
+          >
+            <ArtLine line={q.statement} />
+          </div>
+        </div>
+      ))}
+      <RuleFrames />
+      {/* Rule 4's misuse: a pill that looks like an action beside a cross. It is art: no button, no role, no state. */}
+      <div
+        aria-hidden="true"
+        data-misuse-pill=""
+        className="absolute flex items-center"
+        style={{ left: fx(0.599), top: fy(0.797), gap: 12 }}
+      >
+        <div
+          {...scope("light")}
+          className="flex items-center rounded-control"
+          style={{
+            height: fy(0.075),
+            paddingInline: 24,
+            background: paletteHex(pill.colour),
+          }}
+        >
+          <ArtLine line={pill.text} />
+        </div>
+        <DangerGlyph size={22} />
+      </div>
+    </>
+  );
+}
+
+/** Page 33: six rows, each a step's name and its numbers beside a specimen drawn at that step (design D-33). */
+function ScaleTable({ page }: { page: BookPageRecord }) {
+  const m = useMessages();
+  const { title, table, rows, flag } = contentOf(page, "scale");
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={title} />
+      </div>
+      <div
+        className="absolute"
+        data-scale-table=""
+        style={{ left: fx(table.x), top: fy(table.y), width: fx(table.w), height: fy(table.h) }}
+      >
+        {rows.map((row, i) => (
+          <div
+            key={i}
+            {...scope(RULE_ON_PAPER.mode)}
+            data-scale-row={i}
+            className="absolute inset-x-0 border-t"
+            style={{
+              top: fy(row.top - table.y),
+              height: fy(row.h),
+              borderColor: tokenVar(RULE_ON_PAPER.token),
+            }}
+          >
+            {/* The label block and the specimen share one baseline: the name's and the specimen's first line. */}
+            <div className="absolute flex items-baseline" style={{ left: 0, bottom: fy(0.01) }}>
+              <div style={{ width: fx(0.11) }}>
+                <ArtLine line={row.name} />
+                <ArtLine line={row.step} />
+              </div>
+              <FlushContext.Provider value={false}>
+                <ArtLine line={row.specimen} />
+              </FlushContext.Provider>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div
+        className="absolute"
+        data-scale-flag=""
+        style={{ left: fx(0.04), top: fy(0.834), width: fx(0.66) }}
+      >
+        <ArtLine line={flag.text} lead={<Chip label={copyOf(m, flag.chip)} ink={flag.ink} />} />
+      </div>
+    </>
+  );
+}
+
+/** Page 34: the Thai and the Latin heading, the pitch, and five rules in two columns (design D-34). */
+function ThaiLatin({ page }: { page: BookPageRecord }) {
+  const { eyebrow, heading, tagline, pitch, rules } = contentOf(page, "thailatin");
+  const hairline = { borderColor: tokenVar(RULE_ON_INK.token) };
+  return (
+    <>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
+        <ArtLine line={eyebrow} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.175) }}>
+        <ArtLine line={heading} />
+      </div>
+      <div className="absolute" style={{ left: fx(0.04), top: fy(0.421) }}>
+        <ArtLine line={tagline} />
+      </div>
+      <div
+        {...scope(RULE_ON_INK.mode)}
+        data-pitch=""
+        className="absolute border-t"
+        style={{
+          left: fx(0.04),
+          top: fy(0.632),
+          width: fx(0.365),
+          paddingTop: fy(0.018),
+          ...hairline,
+        }}
+      >
+        <ArtLine line={pitch} />
+      </div>
+      {rules.map((column, c) =>
+        column.map((rule, i) => (
+          <div
+            key={`${c}-${i}`}
+            {...scope(RULE_ON_INK.mode)}
+            data-thai-rule={`${c}-${i}`}
+            className="absolute border-t"
+            style={{
+              left: fx(c === 0 ? 0.439 : 0.717),
+              top: fy(0.632 + i * 0.09),
+              width: fx(0.243),
+              paddingTop: fy(0.017),
+              ...hairline,
+            }}
+          >
+            <ArtLine line={rule.title} />
+            <ArtLine line={rule.text} />
+          </div>
+        )),
+      )}
+    </>
+  );
+}
+
 /** One brandbook page at 1280 x 800: its ground, glows and glass, its layout, then the furniture rows. */
 function BookPageArt({ n }: { n: number }) {
   const page = bookPage(n);
@@ -4009,10 +4635,20 @@ function BookPageArt({ n }: { n: number }) {
         return <AppIcon page={page} />;
       case "dot":
         return <DotSteps page={page} />;
-      case "palette":
-        return <PaletteFields page={page} />;
-      case "type":
-        return <TypePage page={page} />;
+      case "proportion":
+        return <Proportion page={page} />;
+      case "why":
+        return <WhyColours page={page} />;
+      case "contrast":
+        return <ContrastPairs page={page} />;
+      case "darkset":
+        return <DarkSet page={page} />;
+      case "rules":
+        return <ColourRules page={page} />;
+      case "scale":
+        return <ScaleTable page={page} />;
+      case "thailatin":
+        return <ThaiLatin page={page} />;
       case "applications":
         return <Applications page={page} />;
       case "checks":

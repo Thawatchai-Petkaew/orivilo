@@ -10,7 +10,9 @@ import { BRAND_PROFILES } from "../profiles/index";
 import { tokens } from "../tokens/index";
 import {
   type ArtText,
+  type BookContent,
   type BookPageRecord,
+  type PaletteId,
   type Paint,
   APP_ICON,
   arcPath,
@@ -154,6 +156,9 @@ describe("orivilo canvas data, structure (spec rows 19, 23)", () => {
     // The book's count is the number of its records (`book-structure-1`), not a typed number.
     expect(SEQUENCES.map((s) => s.pages.length)).toEqual([6, 3, 2, 6, 8, BOOK.length, 2, 3]);
     expect(SEQUENCES.reduce((sum, s) => sum + s.pages.length, 0)).toBe(30 + BOOK.length);
+    // After S2 (spec rows 1 and 2): the interim book holds 37 pages and the eight sequences 67.
+    expect(SEQUENCES.map((s) => s.pages.length)).toEqual([6, 3, 2, 6, 8, 37, 2, 3]);
+    expect(SEQUENCES.reduce((sum, s) => sum + s.pages.length, 0)).toBe(67);
   });
 
   it("keeps each open.page inside its sequence, and the book nodes at their part's first page and count", () => {
@@ -174,6 +179,13 @@ describe("orivilo canvas data, structure (spec rows 19, 23)", () => {
       [firstPageOf("logo"), countOfPart("logo")],
       [firstPageOf("colour"), countOfPart("colour")],
       [firstPageOf("use"), countOfPart("use")],
+    ]);
+    // After S2 (spec rows 1 to 3): the four nodes open at 1, 14, 26 and 35 with the counts 37, 12, 9 and 3.
+    expect(parts).toEqual([
+      [1, 37],
+      [14, 12],
+      [26, 9],
+      [35, 3],
     ]);
   });
 
@@ -831,19 +843,16 @@ describe("orivilo canvas data, boards and book (spec rows 28, 29, 30)", () => {
     expect(new Set(PHONE_EDGES.map(([s, , t]) => `${s}-${t}`)).size).toBe(6);
   });
 
-  it("gives each page its caption's second line: v1.6 on a v1.6 page, the earlier edition's on a v1.5 page (design 1.2)", () => {
+  it("gives each page its caption's second line: v1.6 on a v1.6 page, the earlier edition's on a v1.5 page (design 14.1)", () => {
     const book = SEQUENCES.find((q) => q.id === "book");
     expect(book?.pages.map((pg) => pg.second)).toEqual(BOOK.map((p) => secondOf(p)));
     expect(BOOK.filter((p) => p.edition === undefined).map((p) => secondOf(p))).toEqual(
-      Array.from({ length: 25 }, () => "preview.bookSub"),
+      Array.from({ length: 34 }, () => "preview.bookSub"),
     );
     expect(BOOK.filter((p) => p.edition === "v1.5").map((p) => [p.n, secondOf(p)])).toEqual([
-      [26, "preview.bookSubOld"],
-      [27, "preview.bookSubOld"],
-      [28, "preview.bookSubOld"],
-      [29, "preview.bookSubOld"],
-      [30, "preview.bookSubOldUse"],
-      [31, "preview.bookSubOld"],
+      [35, "preview.bookSubOld"],
+      [36, "preview.bookSubOldUse"],
+      [37, "preview.bookSubOld"],
     ]);
     expect(en.orvCanvas.preview.bookSub).toBe("ORIVILO brand guidelines v1.6, draft");
     expect(th.orvCanvas.preview.bookSub).toBe("แนวทางแบรนด์ ORIVILO v1.6 ฉบับร่าง");
@@ -890,21 +899,21 @@ describe("orivilo canvas data, boards and book (spec rows 28, 29, 30)", () => {
     expect(take(["card", "sign"])).toBe(2);
   });
 
-  // The interim book of slice S1: the 25 v1.6 pages of the opening, the brand and the logo parts, then the
-  // six v1.5 pages that stay (the colour opener, palette and type; the In use opener, applications and
-  // not tested yet), numbered 26 to 31 (design 1.2).
-  it("holds the interim book: 31 pages numbered 1 to 31 in five parts (spec rows 1 and 2, S1)", () => {
-    expect(BOOK.map((p) => p.n)).toEqual(Array.from({ length: 31 }, (_, i) => i + 1));
+  // The interim book of slice S2: the 34 v1.6 pages of the opening, the brand, the logo and the colour
+  // and type parts, then the three v1.5 pages that stay (the In use opener, applications and not tested
+  // yet), numbered 35 to 37 (design 14.1).
+  it("holds the interim book: 37 pages numbered 1 to 37 in five parts (spec rows 1 and 2, S2)", () => {
+    expect(BOOK.map((p) => p.n)).toEqual(Array.from({ length: 37 }, (_, i) => i + 1));
     const range = (part: string) => BOOK.filter((p) => p.part === part).map((p) => p.n);
     const upTo = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
     expect(PARTS.map((p) => p.id)).toEqual(["opening", "brand", "logo", "colour", "use"]);
     expect(range("opening")).toEqual(upTo(1, 2));
     expect(range("brand")).toEqual(upTo(3, 13));
     expect(range("logo")).toEqual(upTo(14, 25));
-    expect(range("colour")).toEqual(upTo(26, 28));
-    expect(range("use")).toEqual(upTo(29, 31));
-    expect(PARTS.map((p) => firstPageOf(p.id))).toEqual([1, 3, 14, 26, 29]);
-    expect(PARTS.map((p) => countOfPart(p.id))).toEqual([2, 11, 12, 3, 3]);
+    expect(range("colour")).toEqual(upTo(26, 34));
+    expect(range("use")).toEqual(upTo(35, 37));
+    expect(PARTS.map((p) => firstPageOf(p.id))).toEqual([1, 3, 14, 26, 35]);
+    expect(PARTS.map((p) => countOfPart(p.id))).toEqual([2, 11, 12, 9, 3]);
     expect(BOOK_FRAME.size).toEqual({ w: 1280, h: 800 });
   });
 
@@ -980,7 +989,7 @@ describe("orivilo canvas data, boards and book (spec rows 28, 29, 30)", () => {
     ]);
   });
 
-  it("holds the 25 v1.6 pages with their furniture and the six v1.5 pages with none (book-labels-1)", () => {
+  it("holds the 34 v1.6 pages with their furniture and the three v1.5 pages with none (book-labels-1)", () => {
     for (const page of BOOK) {
       if (page.edition === "v1.5") {
         expect(page.furniture, `page ${page.n}`).toBeUndefined();
@@ -990,12 +999,10 @@ describe("orivilo canvas data, boards and book (spec rows 28, 29, 30)", () => {
         expect(page.content?.kind, `page ${page.n}`).toBe(page.layout);
       }
     }
-    expect(BOOK.filter((p) => p.edition === "v1.5").map((p) => p.n)).toEqual([
-      26, 27, 28, 29, 30, 31,
-    ]);
+    expect(BOOK.filter((p) => p.edition === "v1.5").map((p) => p.n)).toEqual([35, 36, 37]);
     // Page 1 has no top row; an opener's number follows its label (design 2.1).
     expect(BOOK.filter((p) => p.furniture?.header === false).map((p) => p.n)).toEqual([1]);
-    expect(BOOK.filter((p) => p.furniture?.opener).map((p) => p.n)).toEqual([3, 14]);
+    expect(BOOK.filter((p) => p.furniture?.opener).map((p) => p.n)).toEqual([3, 14, 26]);
     expect(en.orvCanvas.wall.footer).toBe("ORIVILO v1.6, draft");
     expect(th.orvCanvas.wall.footer).toBe("ORIVILO v1.6 ฉบับร่าง");
   });
@@ -1440,7 +1447,10 @@ describe("orivilo canvas data, art (spec row 41)", () => {
         return;
       }
       const own = (value as { flood?: Paint }).flood;
-      const next = own && "token" in own ? hexOfPaint(own) : flood;
+      // A field of page 27 names a palette colour (a data colour), never a paint.
+      const swatch = (value as { colour?: PaletteId }).colour;
+      const next =
+        own && "token" in own ? hexOfPaint(own) : swatch !== undefined ? paletteHex(swatch) : flood;
       for (const item of Object.values(value)) onFloods(item, next, found);
     };
     for (const page of BOOK.filter((p) => p.content)) {
@@ -1456,13 +1466,6 @@ describe("orivilo canvas data, art (spec row 41)", () => {
         if (page.layout === "grounds" && Array.isArray(page.ground)) {
           // Page 5: line i sits on third i of the page.
           flood = hexOfPaint(page.ground[i] as Paint);
-        } else if (page.layout === "palette") {
-          // Page 7: lines 0-1, 2-3, 4-5, 6 and 7 sit on the swatches canvas, ink, violet, violetDark
-          // and lime, whose colours are the palette's own hex values.
-          const swatch = [0, 0, 1, 1, 2, 2, 3, 4][i];
-          const entry = PALETTE.find((e) => e.id === page.swatches?.[swatch ?? -1]);
-          if (!entry) throw new RangeError(`page 7 line ${i} has no swatch`);
-          flood = entry.hex;
         } else {
           flood = hexOfPaint(page.ground as Paint);
         }
@@ -1608,7 +1611,8 @@ describe("the In use board and brandbook part 03 (spec ORV-309 rows 11, 12, 13 a
     expect(countIntent(digital.replace(phoneBoard, ""))).toBe(0);
     expect(countIntent(phoneBoard)).toBe(1);
     expect(countIntent(scene)).toBe(0);
-    expect(countIntent(source)).toBeLessThanOrEqual(1);
+    // The phone's screen holds one; the book's intent span (pages 30 and 31) holds the other.
+    expect(countIntent(source)).toBeLessThanOrEqual(2);
   });
 
   /**
@@ -2108,7 +2112,7 @@ describe("the book's numbers come from its records (ORV-323 book-structure-1)", 
 
 describe("the labels of the book keep their pages, word for word (ORV-323 book-labels-1)", () => {
   /**
-   * The closed list of honesty labels on pages 01 to 25: the page, the key, English and Thai. A label is
+   * The closed list of honesty labels on pages 01 to 33: the page, the key, English and Thai. A label is
    * found by its key in the page's content, so dropping it from the record fails here.
    */
   const LABELS: readonly [page: number, key: string, en: string, th: string][] = [
@@ -2165,6 +2169,19 @@ describe("the labels of the book keep their pages, word for word (ORV-323 book-l
       "ทุกการเปลี่ยนเก็บเหตุผลไว้ จุดสีเขียวมะนาวคือสภาพของรุ่น v1.1 ที่บันทึกไว้ ไม่ใช่การใช้สีเขียวมะนาวในตอนนี้",
     ],
     [25, "book.dot.proposal", "Proposal, not in v1.5", "ข้อเสนอ ยังไม่มีใน v1.5"],
+    [
+      29,
+      "book.contrast.computed",
+      "Computed, not judged by eye.",
+      "คำนวณจากค่าสี ไม่ได้กะด้วยสายตา",
+    ],
+    [33, "book.scale.underReview", "Under review", "อยู่ระหว่างทบทวน"],
+    [
+      33,
+      "book.scale.flag",
+      "Measured on 30 Nov 2026: at 56, 32 and 24 px the upper marks of Thai headings leave the line box. A line height near 1.4 clears everyday text.",
+      "วัดเมื่อ 30 พ.ย. 2026: ที่ 56, 32 และ 24 px สระและวรรณยุกต์ด้านบนของหัวเรื่องไทยล้นกรอบบรรทัด\nระยะบรรทัดราว 1.4 ทำให้ข้อความทั่วไปไม่ล้น",
+    ],
   ];
   const keysOf = (page: BookPageRecord): string[] => {
     const keys: string[] = [];
@@ -2199,7 +2216,7 @@ describe("the labels of the book keep their pages, word for word (ORV-323 book-l
     expect(en.orvCanvas.book.name.inThai).not.toMatch(THAI);
   });
 
-  it("says draft on every v1.6 page 1 to 25: the footer and the caption, and page 25 says it is a proposal", () => {
+  it("says draft on every v1.6 page 1 to 34: the footer and the caption, and page 25 says it is a proposal", () => {
     for (const page of BOOK.filter((p) => p.edition === undefined)) {
       expect(secondOf(page), `page ${page.n}`).toBe("preview.bookSub");
       expect(page.furniture?.footer, `page ${page.n}`).toBeDefined();
@@ -2270,7 +2287,7 @@ describe("no price, no other brand's name, no Studio token in the book (ORV-323 
     for (const k of SAME_IN_THAI) expect(b[k], k).toBe(a[k]);
   });
 
-  /** The tokens the pages 01 to 25 may paint with: the brand's own, its grounds and the misuse page's states. No Studio token among them. */
+  /** The tokens the pages 01 to 34 may paint with: the brand's own, its grounds and the misuse page's states. No Studio token among them. */
   const ALLOWED = new Set([
     "brand.signature",
     "surface.canvas",
@@ -2287,14 +2304,30 @@ describe("no price, no other brand's name, no Studio token in the book (ORV-323 
     "surface.disabled",
     "action.primary.disabled",
     "border.control-hover",
+    // Pages 26 to 34 (design 14.2): white on violet, the dark set's action dot, success green and the
+    // board's grid dots of the live mini screen of page 30.
+    "text.on-action",
+    "action.primary",
+    "feedback.success.fg",
+    "canvas.grid",
   ]);
   /** Studio tokens and forms: an intent action, a port colour, a selection, the on-intent text. */
   const STUDIO = /\b(action\.intent\w*|port\.\w+|selection\.\w+|text\.on-intent|focus\.\w+)\b/;
   const tsx = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.tsx"), "utf8");
-  const v16 = tsx.slice(
+  /**
+   * The code of the v1.6 pages, less the book's one intent span (`BookIntentButton`): the two live
+   * frames that hold an intent button reach it only through that span, so an intent button written
+   * anywhere else in the pages is a Studio token in a page and fails the guard below.
+   */
+  const v16Whole = tsx.slice(
     tsx.indexOf("// ---- the shared parts of the v1.6 pages"),
     tsx.indexOf("// ---- the logo, type and palette pages of the previews"),
   );
+  const intentSpan = (() => {
+    const start = v16Whole.indexOf("function BookIntentButton(");
+    return start < 0 ? "" : v16Whole.slice(start, v16Whole.indexOf("\n}\n", start) + 3);
+  })();
+  const v16 = v16Whole.replace(intentSpan, "");
   const STUDIO_FORMS: [string, RegExp][] = [
     ["a Studio token name", STUDIO],
     ["an intent button", /variant=["']intent["']/],
@@ -2303,7 +2336,7 @@ describe("no price, no other brand's name, no Studio token in the book (ORV-323 
   ];
   const studio = (text: string) => STUDIO_FORMS.filter(([, re]) => re.test(text)).map(([n]) => n);
 
-  it("paints pages 1 to 25 only with the brand's tokens, never a Studio one", () => {
+  it("paints pages 1 to 34 only with the brand's tokens, never a Studio one", () => {
     const tokensUsed = new Set<string>();
     JSON.stringify(
       BOOK.filter((p) => p.edition === undefined),
@@ -2315,7 +2348,15 @@ describe("no price, no other brand's name, no Studio token in the book (ORV-323 
     );
     expect([...tokensUsed].filter((t) => !ALLOWED.has(t))).toEqual([]);
     expect([...tokensUsed].some((t) => STUDIO.test(t))).toBe(false);
+    // The paints the page code takes from the data module's constants (the mini screen's grid dots
+    // are one) are held to the same list, though no record names them.
+    const constants = Object.values(DATA).filter(
+      (v): v is Paint => typeof v === "object" && v !== null && "token" in v && "mode" in v,
+    );
+    expect(constants.length).toBeGreaterThan(20);
+    expect(constants.map((p) => p.token).filter((t) => !ALLOWED.has(t))).toEqual([]);
     expect(v16.length).toBeGreaterThan(5000);
+    expect(intentSpan, "the book's intent span is in the v1.6 pages").toContain('variant="intent"');
     expect(studio(v16)).toEqual([]);
     const samples: Record<string, string> = {
       "a Studio token name": 'tokenVar("port.image")',
@@ -2356,8 +2397,13 @@ describe("the brand art's scope (ORV-323 book-paper-1)", () => {
       expect(neutralScopes(sample), form).toBe(1);
   });
 
-  it("keeps the Studio's set on three hand-written frames only: the lime swatch, the guide cover and the intent button", () => {
-    expect(neutralScopes(tsx)).toBe(3);
+  it("keeps the Studio's set on four hand-written frames only: the lime swatch, the guide cover, the phone's intent button and the book's intent span", () => {
+    expect(neutralScopes(tsx)).toBe(4);
+    const start = tsx.indexOf("function BookIntentButton(");
+    expect(start, "the book's intent span exists").toBeGreaterThan(0);
+    const span = tsx.slice(start, tsx.indexOf("\n}\n", start) + 3);
+    expect(neutralScopes(span), "one of the four is the book's intent span").toBe(1);
+    expect(neutralScopes(tsx.replace(span, "")), "the other three").toBe(3);
   });
 
   it("emits the brand profile's CSS once for the canvas, not once per paint", () => {
@@ -2455,7 +2501,7 @@ describe("the glass renders and their script (ORV-323 book-glass-1, book-images-
     expect(script).toContain('const THREE = "0.160.0"');
   });
 
-  it("lays the renders on pages 1, 3, 4, 7, 9 and 14: 2, 2, 2, 2, 1 and 2 images, every one a glass id", () => {
+  it("lays the renders on pages 1, 3, 4, 7, 9, 14 and 26: 2, 2, 2, 2, 1, 2 and 2 images, every one a glass id", () => {
     const placed = BOOK.filter((p) => p.glass).map((p) => [p.n, p.glass?.length]);
     expect(placed).toEqual([
       [1, 2],
@@ -2464,8 +2510,9 @@ describe("the glass renders and their script (ORV-323 book-glass-1, book-images-
       [7, 2],
       [9, 1],
       [14, 2],
+      [26, 2],
     ]);
-    expect(placed.reduce((sum, [, n]) => sum + (n ?? 0), 0)).toBe(11);
+    expect(placed.reduce((sum, [, n]) => sum + (n ?? 0), 0)).toBe(13);
     for (const page of BOOK)
       for (const g of page.glass ?? []) expect(glass.map((i) => i.id)).toContain(g.id);
   });
@@ -3285,8 +3332,8 @@ describe("the book's lines and grounds read tokens that draw under the brand pro
     expect(functionsHolding("border-border-card")).toEqual(["ComposedSheet"]);
   });
 
-  it("draws the swatch and grid edges of pages 27, 28, 30 and the share card from `surface.hover` (A1)", () => {
-    for (const fn of ["PaletteFields", "TypePage", "IconSet", "SharePiece", "PaletteSpecimen"])
+  it("draws the card and frame edges of pages 28 and 30 and the share card from `surface.hover` (A1)", () => {
+    for (const fn of ["WhyColours", "DarkSet", "IconSet", "SharePiece", "PaletteSpecimen"])
       expect(functionsHolding("border-surface-hover"), fn).toContain(fn);
   });
 
@@ -3332,40 +3379,784 @@ describe("the book's lines and grounds read tokens that draw under the brand pro
   });
 });
 
-describe("page 28's body-face column is the Sarabun column (ORV-323 review I3)", () => {
-  const page = BOOK.find((p) => p.layout === "type") as BookPageRecord;
-  /** A column of the page opens with its face name: a data line followed by the weights line (`code-md`). */
-  const columns = (): { face: string; lines: ArtText[] }[] => {
-    const out: { face: string; lines: ArtText[] }[] = [];
-    const lines = page.lines ?? [];
-    lines.forEach((line, i) => {
-      const next = lines[i + 1]?.size;
-      if ("data" in line.text && next && "style" in next && next.style === "code-md") {
-        out.push({ face: line.text.data, lines: [] });
-      }
-      out.at(-1)?.lines.push(line);
+// ---- ORV-331 slice S2: the Colour and type part, pages 26 to 34
+
+/**
+ * Every key of pages 26 to 34 with its English and Thai, word for word from the design's section 14.8
+ * ("\n" is a hand break, written `//` in the design). The keys that already existed and are read again
+ * are in the list, so a changed word on the canvas fails here too.
+ */
+const DESIGN_COPY_S2: readonly (readonly [key: string, en: string, th: string])[] = [
+  ["book.title.palette", "Palette", "ชุดสี"],
+  ["book.title.why", "Why these colours", "ทำไมจึงเป็นสีเหล่านี้"],
+  ["book.title.contrast", "Contrast", "ความต่างของสี"],
+  ["book.title.darkSet", "Dark set", "ชุดสีโหมดมืด"],
+  ["book.title.colourRules", "Colour rules", "กติกาการใช้สี"],
+  ["book.title.type", "Type", "ตัวอักษร"],
+  ["book.title.scale", "Scale", "ลำดับขนาดตัวอักษร"],
+  ["book.title.thaiLatin", "Thai and Latin", "ไทยและละติน"],
+  ["palette.canvas", "Canvas", "พื้น"],
+  ["palette.ink", "Ink", "หมึก"],
+  ["palette.violet", "Violet", "ม่วง"],
+  ["palette.violetDark", "Violet on ink", "ม่วงบนเข้ม"],
+  ["palette.lime", "Lime", "เขียวมะนาว"],
+  ["wall.canvasRole", "The main ground", "พื้นหลัก"],
+  ["wall.inkRole", "Text and dark grounds", "ตัวอักษรและพื้นเข้ม"],
+  ["wall.violetRole", "The signature", "สีเอกลักษณ์"],
+  ["role.violetDark", "Violet on a dark ground", "ม่วงบนพื้นเข้ม"],
+  ["wall.limeRole", "Under 2, one intent action", "ไม่ถึง 2\nปุ่ม intent\nปุ่มเดียว"],
+  [
+    "book.why.r1",
+    "The personality asks for one vivid signature.",
+    "บุคลิกของแบรนด์\nต้องการสีเอกลักษณ์ที่สดหนึ่งสี",
+  ],
+  [
+    "book.why.r2",
+    "The category crowds 250 to 265°, so it moved to 272°.",
+    "หมวดนี้ใช้ 250 ถึง 265° กันแน่น\nจึงขยับมาที่ 272°",
+  ],
+  ["book.why.r3", "The owner chose violet.", "เจ้าของแบรนด์เลือกสีม่วง"],
+  ["contrast.whiteOnViolet", "White on violet", "ขาวบนม่วง"],
+  ["contrast.inkOnCanvas", "Ink on canvas", "หมึกบนพื้น"],
+  ["contrast.violetOnCanvas", "Violet on canvas", "ม่วงบนพื้น"],
+  ["contrast.inkOnViolet", "Ink on violet for dark grounds", "หมึกบนม่วงสำหรับพื้นเข้ม"],
+  ["contrast.textOnCard", "Text on a dark card", "ตัวอักษรบนการ์ดสีเข้ม"],
+  ["contrast.secondaryOnCard", "Secondary text on a dark card", "ตัวอักษรรองบนการ์ดสีเข้ม"],
+  [
+    "book.contrast.needs",
+    "Text needs 4.5 : 1, interface parts 3 : 1.",
+    "ตัวอักษรต้องถึง 4.5 : 1 ชิ้นส่วนหน้าจอ 3 : 1",
+  ],
+  ["book.contrast.computed", "Computed, not judged by eye.", "คำนวณจากค่าสี ไม่ได้กะด้วยสายตา"],
+  ["book.essence.eyebrow", "Brand essence", "แก่นของแบรนด์"],
+  [
+    "book.darkSet.lead",
+    "Dark is part of the palette, not an inversion.",
+    "โหมดมืดเป็นส่วนหนึ่งของชุดสี ไม่ใช่การกลับสี",
+  ],
+  ["book.colour.openGuidebook", "Open the guidebook", "เปิดคู่มือแบรนด์"],
+  ["book.darkSet.surface", "Surface", "พื้นหลัง"],
+  ["book.darkSet.card", "Card", "การ์ด"],
+  ["book.darkSet.text", "Text", "ตัวอักษร"],
+  ["book.darkSet.secondary", "Secondary", "ตัวอักษรรอง"],
+  ["book.darkSet.action", "Action", "ปุ่มหลัก"],
+  ["book.darkSet.intent", "Intent", "ปุ่ม intent"],
+  ["book.rules.rule", "Rule {n}", "กติกาข้อ {n}"],
+  [
+    "book.rules.r1",
+    "Violet is the signature and the main action.",
+    "ม่วงคือสีเอกลักษณ์\nและสีของปุ่มหลัก",
+  ],
+  [
+    "book.rules.r2",
+    "Lime is the one intent action on a screen.",
+    "เขียวมะนาวคือปุ่ม intent\nที่มีได้ปุ่มเดียวต่อหน้าจอ",
+  ],
+  ["book.rules.r3", "Feedback has its own four colours.", "การแจ้งสถานะ\nมีสีของตัวเองสี่สี"],
+  [
+    "book.rules.r4",
+    "Lime, violet and feedback never stand in for each other.",
+    "เขียวมะนาว ม่วง และสีสถานะ\nไม่ใช้แทนกัน",
+  ],
+  ["book.rules.success", "Success", "สำเร็จ"],
+  ["book.rules.warning", "Warning", "คำเตือน"],
+  ["book.rules.danger", "Danger", "อันตราย"],
+  ["book.rules.info", "Info", "ข้อมูล"],
+  ["book.rules.saved", "Saved", "บันทึกแล้ว"],
+  ["wall.latinRole", "Latin, every style", "ละตินทุกรูปแบบ"],
+  ["wall.thaiHeadRole", "Thai headings, loopless", "หัวเรื่องไทย แบบไม่มีหัว"],
+  ["wall.thaiBodyRole", "Thai body, looped", "เนื้อความไทย แบบมีหัว"],
+  [
+    "book.type.interNote",
+    "400 500. IBM Plex Mono carries tokens and code.",
+    "400 500\nIBM Plex Mono ใช้กับโทเค็นและโค้ด",
+  ],
+  ["book.scale.display", "Display", "ตัวพาดหัว"],
+  ["book.scale.heading", "Heading", "หัวข้อ"],
+  ["book.scale.body", "Body", "เนื้อความ"],
+  ["book.scale.small", "Small", "ตัวเล็ก"],
+  ["book.scale.underReview", "Under review", "อยู่ระหว่างทบทวน"],
+  [
+    "book.scale.flag",
+    "Measured on 30 Nov 2026: at 56, 32 and 24 px the upper marks of Thai headings leave the line box. A line height near 1.4 clears everyday text.",
+    "วัดเมื่อ 30 พ.ย. 2026: ที่ 56, 32 และ 24 px สระและวรรณยุกต์ด้านบนของหัวเรื่องไทยล้นกรอบบรรทัด\nระยะบรรทัดราว 1.4 ทำให้ข้อความทั่วไปไม่ล้น",
+  ],
+  ["book.thaiLatin.eyebrow", "Thai and Latin together", "ไทยกับละตินใช้ร่วมกัน"],
+  ["book.thaiLatin.loopless", "Loopless for headings", "หัวเรื่องใช้ตัวไม่มีหัว"],
+  ["book.thaiLatin.looplessText", "Anuphan in every heading size.", "Anuphan ในหัวเรื่องทุกขนาด"],
+  ["book.thaiLatin.looped", "Looped for reading", "เนื้อความใช้ตัวมีหัว"],
+  ["book.thaiLatin.loopedText", "Sarabun in body text.", "Sarabun ในเนื้อความ"],
+  ["book.thaiLatin.tracking", "No tracking on Thai", "ไม่ปรับระยะตัวอักษรไทย"],
+  [
+    "book.thaiLatin.trackingText",
+    "No letter-spacing and no capitals rule.",
+    "ไม่ยืดระยะห่างตัวอักษร ไม่มีกฎตัวพิมพ์ใหญ่",
+  ],
+  ["book.thaiLatin.weight", "One weight name across scripts", "น้ำหนักเดียวกันทั้งไทยและละติน"],
+  ["book.thaiLatin.weightText", "500 with 500, 400 with 400.", "500 คู่กับ 500, 400 คู่กับ 400"],
+  ["book.thaiLatin.stack", "A stack, not a guess", "เรียงฟอนต์ไว้ ไม่ปล่อยให้เดา"],
+  [
+    "book.thaiLatin.stackText",
+    "Inter, then the Thai face, then the system font.",
+    "Inter ตามด้วยฟอนต์ไทย แล้วฟอนต์ของระบบ",
+  ],
+];
+
+describe("the Colour and type part, pages 26 to 34: records, words and numbers (ORV-331, ORV-323 rows 1 to 7, 17 to 20, 22, 31, 33)", () => {
+  const colour = pagesOfPart("colour");
+  const brandTokens = BRAND_PROFILES[0]?.tokens ?? tokens;
+  const content = <K extends BookContent["kind"]>(n: number, kind: K) => {
+    const c = BOOK.find((p) => p.n === n)?.content;
+    if (c?.kind !== kind) throw new RangeError(`page ${n} holds no ${kind}`);
+    return c as Extract<BookContent, { kind: K }>;
+  };
+  const dataSource = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.data.ts"), "utf8");
+  const tsxSource = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.tsx"), "utf8");
+
+  it("holds the nine pages in order, each with its layout, its title in both languages and its ground", () => {
+    expect(colour.map((p) => [p.n, p.layout])).toEqual([
+      [26, "section"],
+      [27, "proportion"],
+      [28, "why"],
+      [29, "contrast"],
+      [30, "darkset"],
+      [31, "rules"],
+      [32, "panels"],
+      [33, "scale"],
+      [34, "thailatin"],
+    ]);
+    expect(colour.map((p) => copyOf(en, p.title))).toEqual([
+      "03 Colour and type",
+      "Palette",
+      "Why these colours",
+      "Contrast",
+      "Dark set",
+      "Colour rules",
+      "Type",
+      "Scale",
+      "Thai and Latin",
+    ]);
+    expect(colour.map((p) => copyOf(th, p.title))).toEqual([
+      "03 สีและตัวอักษร",
+      "ชุดสี",
+      "ทำไมจึงเป็นสีเหล่านี้",
+      "ความต่างของสี",
+      "ชุดสีโหมดมืด",
+      "กติกาการใช้สี",
+      "ตัวอักษร",
+      "ลำดับขนาดตัวอักษร",
+      "ไทยและละติน",
+    ]);
+    // The contents' names: the part's pages after its opener, from the records.
+    expect(namesOfPart("colour").map((p) => copyOf(en, p.title))).toEqual([
+      "Palette",
+      "Why these colours",
+      "Contrast",
+      "Dark set",
+      "Colour rules",
+      "Type",
+      "Scale",
+      "Thai and Latin",
+    ]);
+    for (const page of colour) {
+      expect(page.section, `page ${page.n}`).toBe("wall.part.colour");
+      expect(page.edition, `page ${page.n}`).toBeUndefined();
+      expect(page.content?.kind, `page ${page.n}`).toBe(page.layout);
+      expect(page.furniture?.header, `page ${page.n}`).not.toBe(false);
+      expect(page.furniture?.footer, `page ${page.n}`).toBeDefined();
+    }
+    const ground = (n: number) => colour.find((p) => p.n === n)?.ground;
+    expect(ground(26)).toEqual(DATA.BOARD_DARK);
+    expect(ground(27)).toEqual(PAPER);
+    expect(ground(28)).toEqual(DATA.BOARD_DARK);
+    expect(ground(30)).toEqual(DATA.INK);
+    expect(ground(32)).toEqual(PAPER);
+    expect(ground(33)).toEqual(PAPER);
+    expect(ground(34)).toEqual(DATA.INK);
+    // The floods of 29 and 31 are the page's panels; 32's three panels are its content (design D-32, as D-05).
+    expect(colour.filter((p) => p.panels).map((p) => [p.n, p.panels?.length])).toEqual([
+      [29, 6],
+      [31, 4],
+    ]);
+    expect(content(32, "panels").panels).toHaveLength(3);
+    // The four panels of 31 and the six of 29 are the design's floods, token for token.
+    const floods = (n: number) => colour.find((p) => p.n === n)?.panels?.map((f) => f.flood);
+    expect(floods(29)).toEqual([
+      VIOLET,
+      PAPER,
+      PAPER,
+      DATA.VIOLET_ON_INK,
+      DATA.CARD_DARK,
+      DATA.CARD_DARK,
+    ]);
+    expect(floods(31)).toEqual([PAPER, DATA.INK, DATA.CARD_LIGHT, DATA.VIOLET_ON_INK]);
+  });
+
+  it("opens the part on page 26 with glass-low, blurred and sharp, and lays glass nowhere else in it (D-26)", () => {
+    expect(colour.filter((p) => p.glass).map((p) => p.n)).toEqual([26]);
+    const glass = colour[0]?.glass ?? [];
+    expect(glass.map((g) => g.id)).toEqual(["glass-low", "glass-low"]);
+    expect(glass.map((g) => [g.blur ?? false, g.opacity ?? 1, g.fade ?? false])).toEqual([
+      [true, 0.45, false],
+      [false, 1, false],
+    ]);
+    expect(glass.map((g) => g.box)).toEqual([
+      { x: 0.5, y: 0.584, w: 0.9, h: 1.152 },
+      { x: 0.42, y: 0.112, w: 0.7, h: 0.896 },
+    ]);
+    expect(colour[0]?.furniture?.opener).toBe(true);
+    // The numeral, the name and the list of the opener come from the part's record.
+    expect(partOf("colour").numeral).toBe("03");
+    expect(copyOf(en, partOf("colour").name)).toBe("Colour and type");
+  });
+
+  it("draws page 27's fields in 60 : 30 : 10 from the record's numbers, the stack at its own width (D-27, row 17)", () => {
+    const page = content(27, "proportion");
+    expect(page.fields.map((f) => [f.colour, f.share])).toEqual([
+      ["canvas", 60],
+      ["ink", 30],
+      ["violet", 10],
+    ]);
+    expect(page.fields.reduce((sum, f) => sum + f.share, 0)).toBe(100);
+    expect(page.stack.cells.map((c) => c.colour)).toEqual(["violetDark", "lime"]);
+    // The strip is .920 of the page and the stack .092 of it; the three fields share the rest by their numbers.
+    const widths = page.fields.map((f) => (f.share / 100) * (page.box.w - page.stack.w) * 1280);
+    const [w60, w30, w10] = widths as [number, number, number];
+    expect(Math.abs(w60 - 6 * w10), "60 against 10").toBeLessThanOrEqual(0.5);
+    expect(Math.abs(w30 - 3 * w10), "30 against 10").toBeLessThanOrEqual(0.5);
+    expect(page.box).toEqual({ x: 0.04, y: 0.112, w: 0.92, h: 0.776 });
+    expect(page.stack.w).toBe(0.092);
+    expect(page.stack.cells.reduce((sum, c) => sum + c.h, 0)).toBeCloseTo(page.box.h, 3);
+    // No field carries a width of its own: the width is the numbers' share, so it cannot drift from them.
+    for (const f of page.fields) expect(Object.keys(f)).not.toContain("w");
+    // Each field names its palette colour and prints its hex from PALETTE; the numerals are the shares.
+    for (const f of [...page.fields, ...page.stack.cells]) {
+      expect(f.hex.text, f.colour).toEqual({ palette: f.colour });
+      expect("copy" in f.name.text && f.name.text.copy, f.colour).toBe(`palette.${f.colour}`);
+    }
+    expect(page.fields.map((f) => "data" in f.numeral.text && f.numeral.text.data)).toEqual([
+      "60",
+      "30",
+      "10",
+    ]);
+    // The canvas field alone has an edge, the light control hover; the others sit on their own colour.
+    expect(page.fields.map((f) => f.edge)).toEqual([
+      { token: "border.control-hover", mode: "light" },
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("computes page 29's six ratios from the pairs' paints and reads 7.3, 16.4, 6.6, 6.1, 14.7 and 7.0 (D-29, row 18, W9)", () => {
+    const pairs = content(29, "contrast").pairs;
+    expect(pairs.map((p) => p.n)).toEqual([1, 2, 3, 4, 5, 6]);
+    const hex = (paint: Paint) => DATA.hexOfPaint(paint);
+    // The sheet's own hex (design 14.7), each pair's text and ground, as the paints resolve under `orivilo`.
+    expect(pairs.map((p) => [hex(p.fg), hex(p.flood)])).toEqual([
+      ["#FFFFFF", "#7A22C7"],
+      ["#16151D", "#F4F4F0"],
+      ["#7A22C7", "#F4F4F0"],
+      ["#16151D", "#B07FEE"],
+      ["#F2F1EC", "#1E1D26"],
+      ["#A9A7B3", "#1E1D26"],
+    ]);
+    expect(
+      pairs.map((p) => (p.ratio.text as { data: string }).data),
+      "the ratios shown",
+    ).toEqual(["7.3", "16.4", "6.6", "6.1", "14.7", "7.0"]);
+    for (const p of pairs) {
+      const computed = contrastRatio(hex(p.fg), hex(p.flood));
+      expect(computed, `pair ${p.n}`).toBeGreaterThanOrEqual(4.5);
+      expect((p.ratio.text as { data: string }).data, `pair ${p.n} reads its own pair`).toBe(
+        (computed ?? 0).toFixed(1),
+      );
+      expect(p.ratio.ink, `pair ${p.n} ratio ink`).toEqual(p.fg);
+      expect(p.name.ink, `pair ${p.n} name ink`).toEqual(p.fg);
+    }
+    // The fifth reads 14.7 where the sheet prints 14.8: the exact ratio is 14.7496 (a known difference, row 18).
+    const [fg5, bg5] = [pairs[4]?.fg, pairs[4]?.flood] as [Paint, Paint];
+    expect(contrastRatio(hex(fg5), hex(bg5))).toBe(14.7);
+    // The note and its label sit in the first field only, as two keys, so the label is its own line.
+    expect(pairs.map((p) => p.note !== undefined)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(pairs[0]?.note?.computed.text).toEqual({ copy: "book.contrast.computed" });
+    expect(pairs[0]?.note?.needs.text).toEqual({ copy: "book.contrast.needs" });
+    // The "Aa" is a decoration: the pair's own text paint at the page's share over the field's ground.
+    for (const p of pairs) {
+      expect(p.aa.decorative, `pair ${p.n} Aa`).toBe(true);
+      expect(p.aa.mix, `pair ${p.n} Aa mix`).toEqual({ over: p.flood, share: 0.3 });
+      expect(p.aa.ink).toEqual(p.fg);
+    }
+  });
+
+  /**
+   * The forms of a typed ratio this guard blocks, each with a failing sample: a quoted string in
+   * double, single or back quotes, and a number written after a `ratio:` field.
+   */
+  const RATIO = "7\\.3|16\\.4|6\\.6|6\\.1|14\\.7|14\\.8|7\\.0";
+  const TYPED_RATIO: [string, RegExp][] = [
+    ["a double-quoted ratio", new RegExp(`"(?:${RATIO})"`)],
+    ["a single-quoted ratio", new RegExp(`'(?:${RATIO})'`)],
+    ["a back-quoted ratio", new RegExp(`\`(?:${RATIO})\``)],
+    ["a numeric ratio field", new RegExp(`ratio:\\s*(?:${RATIO})\\b`)],
+  ];
+  const typedRatios = (text: string) =>
+    TYPED_RATIO.filter(([, re]) => re.test(text)).map(([name]) => name);
+
+  it("types no ratio in the data module or the page code: page 29 computes each one", () => {
+    expect(typedRatios(dataSource)).toEqual([]);
+    expect(typedRatios(tsxSource)).toEqual([]);
+    const samples: Record<string, string> = {
+      "a double-quoted ratio": 'art(d("7.3"), { k: 1.42 }, ink)',
+      "a single-quoted ratio": "art(d('16.4'), { k: 1.42 }, ink)",
+      "a back-quoted ratio": "art(d(`14.8`), { k: 1.42 }, ink)",
+      "a numeric ratio field": "{ ratio: 6.6 }",
+    };
+    expect(Object.keys(samples).sort()).toEqual(TYPED_RATIO.map(([n]) => n).sort());
+    for (const [name, sample] of Object.entries(samples))
+      expect(typedRatios(sample), name).toContain(name);
+  });
+
+  it("reads page 30's six dots from the paints and prints each hex from the paint (D-30, row 19)", () => {
+    const page = content(30, "darkset");
+    expect(page.rows.map((r) => copyOf(en, (r.label.text as { copy: never }).copy))).toEqual([
+      "Surface",
+      "Card",
+      "Text",
+      "Secondary",
+      "Action",
+      "Intent",
+    ]);
+    expect(page.rows.map((r) => DATA.dotHex(r.dot))).toEqual([
+      "#16151D",
+      "#1E1D26",
+      "#F2F1EC",
+      "#A9A7B3",
+      "#B07FEE",
+      "#D9F66F",
+    ]);
+    // The first two dots sit on the ground they name, so they carry the control edge; the intent dot is the palette's lime.
+    expect(page.rows.map((r) => r.edge === true)).toEqual([true, true, false, false, false, false]);
+    expect(page.rows.map((r) => (typeof r.dot === "string" ? r.dot : r.dot.token))).toEqual([
+      "surface.canvas",
+      "surface.card",
+      "text.primary",
+      "text.secondary",
+      "action.primary",
+      "lime",
+    ]);
+    expect(page.frame).toEqual({ x: 0.04, y: 0.248, w: 0.54, h: 0.608 });
+  });
+
+  it("sets page 33's six steps as data, each specimen through the type token of its step (D-33, row 20)", () => {
+    const page = content(33, "scale");
+    expect(page.rows.map((r) => [r.px, r.leading])).toEqual([
+      [56, 1.2],
+      [32, 1.25],
+      [24, 1.3],
+      [20, 1.7],
+      [16, 1.7],
+      [14, 1.6],
+    ]);
+    expect(page.rows.map((r) => (r.step.text as { data: string }).data)).toEqual([
+      "56 / 1.2",
+      "32 / 1.25",
+      "24 / 1.3",
+      "20 / 1.7",
+      "16 / 1.7",
+      "14 / 1.6",
+    ]);
+    expect(page.rows.map((r) => ("k" in r.specimen.size ? "k" : r.specimen.size.style))).toEqual([
+      "k",
+      "display-md",
+      "heading-md",
+      "heading-sm",
+      "body-md",
+      "body-sm",
+    ]);
+    expect(page.rows.map((r) => ("k" in r.specimen.size ? r.specimen.size.k : 0))).toEqual([
+      1, 0, 0, 0, 0, 0,
+    ]);
+    // A type step is one composite token: `display-md` is `type.display.md`, its size "32px" and its leading 1.25.
+    const token = (style: string, property: "fontSize" | "lineHeight") => {
+      const t = brandTokens.get("semantic", `type.${style.replace("-", ".")}`);
+      if (!t) throw new RangeError(`no token type.${style}`);
+      const value = brandTokens.resolve(t, "light").value as Record<string, string | number>;
+      return parseFloat(String(value[property]));
+    };
+    page.rows.forEach((row, i) => {
+      const style = "k" in row.specimen.size ? "display-lg" : row.specimen.size.style;
+      expect(token(style, "fontSize"), `step ${i + 1} size`).toBe(row.px);
+      if (i < 5) expect(token(style, "lineHeight"), `step ${i + 1} leading`).toBe(row.leading);
     });
-    return out;
+    // The Small step keeps the page's label 14 / 1.6 and is drawn with body-sm at 1.7: a known difference (row 20).
+    expect(token("body-sm", "lineHeight")).toBe(1.7);
+    expect(page.rows[5]?.leading).toBe(1.6);
+    // The table of the sheet: the tops and heights meet end to end over [.222, .759].
+    expect(page.rows.map((r) => r.top)).toEqual([0.222, 0.353, 0.448, 0.532, 0.616, 0.69]);
+    page.rows.forEach((row, i) => {
+      const next = page.rows[i + 1]?.top ?? page.table.y + page.table.h;
+      expect(row.top + row.h, `row ${i + 1} meets the next`).toBeCloseTo(next, 3);
+    });
+    // The specimens are data in both languages: two scripts on a line, never copy.
+    expect(page.rows.map((r) => "data" in r.specimen.text && r.specimen.text.data)).toEqual([
+      "Ideas ให้ไอเดียมีตัวตน",
+      "Give your ideas a world. ให้ไอเดียมีตัวตน",
+      "Give your ideas a world. ให้ไอเดียมีตัวตน",
+      "Give your ideas a world. ให้ไอเดียมีตัวตน",
+      "ORIVILO turns a business brief into a brand and a product. ทุกชิ้นงานย้อนกลับไปหาเหตุผลของมันได้",
+      "ORIVILO turns a business brief into a brand and a product. ทุกชิ้นงานย้อนกลับไปหาเหตุผลของมันได้",
+    ]);
+    // The flag: the chip and the text are the two labels of the page, each its own key.
+    expect(page.flag.chip).toBe("book.scale.underReview");
+    expect(page.flag.text.text).toEqual({ copy: "book.scale.flag" });
+    expect(page.flag.ink).toEqual(DATA.WARNING_ON_PAPER);
+  });
+
+  it("sets page 31's four rules on their grounds and draws rule 4's misuse as a pill, not a button (D-31)", () => {
+    const page = content(31, "rules");
+    expect(
+      page.quarters.map((q) => (q.rule.text as unknown as { params: { n: number } }).params.n),
+    ).toEqual([1, 2, 3, 4]);
+    expect(
+      page.quarters.map((q) => (q.statement.text as { copy: string }).copy),
+      "the statements",
+    ).toEqual(["book.rules.r1", "book.rules.r2", "book.rules.r3", "book.rules.r4"]);
+    expect(page.quarters.map((q) => q.flood)).toEqual([
+      PAPER,
+      DATA.INK,
+      DATA.CARD_LIGHT,
+      DATA.VIOLET_ON_INK,
+    ]);
+    // The rule label and the statement take the ink their quarter asks for (design D-31).
+    expect(page.quarters.map((q) => [q.rule.ink, q.statement.ink])).toEqual([
+      [DATA.TEXT_ON_LIGHT_2, DATA.TEXT_ON_LIGHT],
+      [DATA.TEXT_ON_DARK_2, DATA.TEXT_ON_DARK],
+      [DATA.TEXT_ON_LIGHT_2, DATA.TEXT_ON_LIGHT],
+      [DATA.TEXT_ON_LIGHT, DATA.TEXT_ON_LIGHT],
+    ]);
+    expect(page.pill.text.text).toEqual({ copy: "book.rules.saved" });
+    expect(page.pill.text.ink).toEqual({ token: "feedback.success.fg", mode: "light" });
+    expect(page.pill.colour).toBe("lime");
+  });
+
+  it("sets page 34's heading, tagline and pitch as the page's own data, and five rules in two columns (D-34)", () => {
+    const page = content(34, "thailatin");
+    expect("data" in page.heading.text && page.heading.text.data).toBe(
+      "ให้ไอเดียมีตัวตน\nและไปต่อได้จริง",
+    );
+    expect("data" in page.tagline.text && page.tagline.text.data).toBe("Give your ideas a world.");
+    expect("data" in page.pitch.text && page.pitch.text.data.split("\n")).toEqual([
+      "Orivilo ช่วยคุณค้นหาตัวตนของแบรนด์",
+      "แล้วเชื่อมไปสู่โลโก้ สี ระบบออกแบบ",
+      "และผลิตภัณฑ์ดิจิทัล ผ่าน AI และพื้นที่ทำงาน",
+      "ที่ทีมร่วมเลือก ทดลอง และพัฒนาต่อได้",
+    ]);
+    expect(page.rules.map((column) => column.length)).toEqual([3, 2]);
+    expect(
+      page.rules.flat().map((r) => (r.title.text as { copy: string }).copy),
+      "the rule titles",
+    ).toEqual([
+      "book.thaiLatin.loopless",
+      "book.thaiLatin.looped",
+      "book.thaiLatin.tracking",
+      "book.thaiLatin.weight",
+      "book.thaiLatin.stack",
+    ]);
+  });
+
+  it("sets page 32's three panels as D-05's, with the Latin, Thai heading and Thai body faces (D-32)", () => {
+    const page = content(32, "panels");
+    expect(page.panels.map((p) => p.box)).toEqual([
+      { x: 0, y: 0, w: 0.397, h: 1 },
+      { x: 0.397, y: 0, w: 0.286, h: 1 },
+      { x: 0.683, y: 0, w: 0.317, h: 1 },
+    ]);
+    expect(page.panels.map((p) => p.textX)).toEqual([0.04, 0.437, 0.723]);
+    expect(
+      page.panels.map((p) => "copy" in p.line.text && p.line.text.copy),
+      "the role lines",
+    ).toEqual(["wall.latinRole", "wall.thaiHeadRole", "wall.thaiBodyRole"]);
+    expect(page.panels.map((p) => "data" in p.letters.text && p.letters.text.data)).toEqual([
+      "Aa",
+      "กข",
+      "กข",
+    ]);
+    expect(page.panels.map((p) => "k" in p.letters.size && p.letters.size.k)).toEqual([
+      4.23, 4.23, 4.23,
+    ]);
+    expect(
+      page.panels.map((p) => p.notes.map((n) => ("copy" in n.text ? n.text.copy : n.text))),
+    ).toEqual([["book.type.interNote"], [{ data: "500" }], [{ data: "400 500" }]]);
+  });
+
+  it("words every key of pages 26 to 34 as the design's copy tables give it, English and Thai", () => {
+    expect(DESIGN_COPY_S2.length).toBeGreaterThan(60);
+    for (const [key, english, thai] of DESIGN_COPY_S2) {
+      expect(rawOf(en, key), `en ${key}`).toBe(english);
+      expect(rawOf(th, key), `th ${key}`).toBe(thai);
+    }
+  });
+
+  it("puts a hand break in a Thai line only where the design has one, and none in English", () => {
+    const breaks = (m: typeof en, key: string) => String(rawOf(m, key)).split("\n").length - 1;
+    for (const [key] of DESIGN_COPY_S2) {
+      expect(breaks(en, key), `en ${key}`).toBe(0);
+      expect(String(rawOf(th, key)), `th ${key}`).not.toMatch(/^\n|\n$|\n\n/);
+    }
+    // The statements of page 31 and the reasons of page 28 break once in Thai, the lime role twice, the rest never.
+    const th31 = ["book.rules.r1", "book.rules.r2", "book.rules.r3", "book.rules.r4"];
+    expect(th31.map((k) => breaks(th, k))).toEqual([1, 1, 1, 1]);
+    expect(["book.why.r1", "book.why.r2", "book.why.r3"].map((k) => breaks(th, k))).toEqual([
+      1, 1, 0,
+    ]);
+    expect(breaks(th, "wall.limeRole")).toBe(2);
+    expect(breaks(th, "book.type.interNote")).toBe(1);
+    expect(breaks(th, "book.scale.flag")).toBe(1);
+  });
+
+  it("leaves the v1.5 colour pages and their words: no palette or type layout, no old page key", () => {
+    expect(BOOK.map((p) => p.layout)).not.toContain("palette");
+    expect(BOOK.map((p) => p.layout)).not.toContain("type");
+    expect(BOOK.filter((p) => p.edition).map((p) => p.layout)).toEqual([
+      "opener",
+      "applications",
+      "checks",
+    ]);
+    expect(Object.keys(en.orvCanvas.wall)).not.toContain("palettePage");
+    expect(Object.keys(en.orvCanvas.wall)).not.toContain("typePage");
+    expect(Object.keys(th.orvCanvas.wall)).not.toContain("palettePage");
+    expect(Object.keys(th.orvCanvas.wall)).not.toContain("typePage");
+    for (const gone of ["function PaletteFields", "function TypePage"])
+      expect(tsxSource, gone).not.toContain(gone);
+    // Nothing the three v1.5 pages still use went with them: the opener's field art, the pieces, the lines.
+    const use = pagesOfPart("use");
+    expect(use.map((p) => [p.n, p.layout, p.second])).toEqual([
+      [35, "opener", undefined],
+      [36, "applications", "preview.bookSubOldUse"],
+      [37, "checks", undefined],
+    ]);
+    expect(use[0]?.art?.kind).toBe("field");
+    expect(use[1]?.art?.kind).toBe("pieces");
+    expect(use[2]?.lines.length).toBe(10);
+  });
+});
+
+describe("the live parts of pages 28, 30 and 31 (ORV-331, ORV-323 design 14.6, rows 17, 19, 34 and 36)", () => {
+  const tsx = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.tsx"), "utf8");
+  /** The source of `function Name`: from its line to the first closing brace at the margin. */
+  const bodyOf = (name: string): string => {
+    const start = tsx.indexOf(`function ${name}(`);
+    if (start < 0) throw new RangeError(`orivilo-canvas.tsx has no function ${name}`);
+    return tsx.slice(start, tsx.indexOf("\n}\n", start) + 3);
+  };
+  /** The function each line of the source sits in: the nearest `function Name` above it. */
+  const functionsHolding = (needle: string): string[] => {
+    const out = new Set<string>();
+    let at = "(top)";
+    for (const line of tsx.split("\n")) {
+      const m = /^(?:export )?function (\w+)/.exec(line);
+      if (m) at = m[1] as string;
+      if (line.includes(needle)) out.add(at);
+    }
+    return [...out].sort();
+  };
+  const content = <K extends BookContent["kind"]>(n: number, kind: K) => {
+    const c = BOOK.find((p) => p.n === n)?.content;
+    if (c?.kind !== kind) throw new RangeError(`page ${n} holds no ${kind}`);
+    return c as Extract<BookContent, { kind: K }>;
+  };
+  const px = (f: number) => f * BOOK_FRAME.size.w;
+  const py = (f: number) => f * BOOK_FRAME.size.h;
+
+  it("holds five live frames on pages 28, 30 and 31, each with its mode, its box and its scale (design 14.6)", () => {
+    expect(DATA.LIVE_FRAMES.map((f) => [f.id, f.page, f.mode, f.scale])).toEqual([
+      ["F28", 28, "dark", 1.2],
+      ["F30", 30, "dark", 1],
+      ["F31-A", 31, "light", 1.25],
+      ["F31-B", 31, "dark", 1.25],
+      ["F31-C", 31, "light", 1.25],
+    ]);
+    expect(DATA.LIVE_FRAMES.map((f) => f.box)).toEqual([
+      { x: 0, y: 0, w: 1, h: 1 },
+      { x: 0.04, y: 0.248, w: 0.54, h: 0.608 },
+      { x: 0.04, y: 0.361, w: 0.3, h: 0.075 },
+      { x: 0.599, y: 0.361, w: 0.3, h: 0.075 },
+      { x: 0.04, y: 0.827, w: 0.46, h: 0.0375 },
+    ]);
+    // The outer boxes of design 14.6: 1280 x 800, 691.2 x 486.4, 384 x 60 twice and 588.8 x 30.
+    expect(
+      DATA.LIVE_FRAMES.map((f) => [px(f.box.w), py(f.box.h)].map((v) => +v.toFixed(1))),
+    ).toEqual([
+      [1280, 800],
+      [691.2, 486.4],
+      [384, 60],
+      [384, 60],
+      [588.8, 30],
+    ]);
+    // Page 30's record names the same box for its page-drawn edge, so the two cannot drift.
+    expect(DATA.liveFrame("F30").box).toEqual(content(30, "darkset").frame);
+  });
+
+  it("counts eight live frames in the book: page 12's one, page 24's two and the five of S2 (row 34)", () => {
+    const voice = BOOK.filter((p) => p.layout === "voice").length;
+    const tabs = content(24, "appicon").tabs;
+    expect(tabs).toEqual(["light", "dark"]);
+    expect(voice + tabs.length + DATA.LIVE_FRAMES.length).toBe(8);
+    expect(DATA.LIVE_FRAMES.filter((f) => f.page === 31).map((f) => f.mode)).toEqual([
+      "light",
+      "dark",
+      "light",
+    ]);
+  });
+
+  it("builds page 28's board from the canvas's own two nodes: c-pal on three reason ports, c-hist, no edge (14.6)", () => {
+    const page = content(28, "why");
+    expect(page.nodes.map((n) => n.id)).toEqual(["c-pal", "c-hist"]);
+    const graph = DATA.whyGraph(en, page.nodes);
+    expect(graph.edges, "no edge: the reasons are not nodes").toEqual([]);
+    expect(graph.nodes.map((n) => n.id)).toEqual(["c-pal", "c-hist"]);
+    const [pal, hist] = graph.nodes as [(typeof graph.nodes)[number], (typeof graph.nodes)[number]];
+    expect(pal.data.title).toBe("Palette");
+    expect(hist.data.title).toBe("Palette history");
+    expect(pal.data.inputs.map((p) => [p.id, p.kind, p.label])).toEqual([
+      ["in-r1", "text", "Reasons"],
+      ["in-r2", "text", "Reasons"],
+      ["in-r3", "text", "Reasons"],
+    ]);
+    expect(pal.data.outputs).toEqual([]);
+    expect(hist.data.inputs).toEqual([]);
+    expect(hist.data.outputs).toEqual([]);
+    // The card's top start lands on the page's [.440 .208] and [.440 .703] at the page's zoom of 1.2 (the history's top is .002 above the design's .705, so that its live card ends at or above .888).
+    expect([pal.position.x * 1.2, pal.position.y * 1.2]).toEqual([px(0.44), py(0.208)]);
+    expect([hist.position.x * 1.2, hist.position.y * 1.2].map((v) => +v.toFixed(6))).toEqual([
+      px(0.44),
+      py(0.703),
+    ]);
+    expect((pal.width ?? 0) * 1.2).toBeCloseTo(px(0.52), 6);
+    expect((hist.width ?? 0) * 1.2).toBeCloseTo(px(0.52), 6);
+    expect(pal.data.size).toBe("custom");
+    expect([pal.data.pad, hist.data.pad]).toEqual(["media", "text"]);
+    expect(pal.data.open, "a page in the book opens nothing").toBeUndefined();
+    // Each node is the canvas's own record, so renderBody draws the Colour chapter's bodies.
+    expect(NODES.filter((n) => ["c-pal", "c-hist"].includes(n.id)).map((n) => n.body.kind)).toEqual(
+      ["rows", "palette"],
+    );
+  });
+
+  it("gives the board's dots a paint of their own: canvas.grid in dark (design 14.2)", () => {
+    expect(DATA.GRID_ON_INK).toEqual({ token: "canvas.grid", mode: "dark" });
+    expect(DATA.hexOfPaint(DATA.GRID_ON_INK)).toMatch(/^#[0-9A-F]{6}$/);
+  });
+
+  it("sets the mini screen's words as data: the eyebrow, the heading and the lead (D-30)", () => {
+    const { screen } = content(30, "darkset");
+    expect(screen.eyebrow.text).toEqual({ copy: "book.essence.eyebrow" });
+    expect(screen.heading.text).toEqual({ data: "Make intent tangible." });
+    expect("k" in screen.heading.size && screen.heading.size.k).toBe(0.82);
+    expect(screen.lead.text).toEqual({ copy: "book.darkSet.lead" });
+    expect(screen.flood).toEqual(DATA.CARD_DARK);
+  });
+
+  it("keeps the intent button in one place, the book's intent span, used once on page 30 and once on page 31 (row 36)", () => {
+    const span = bodyOf("BookIntentButton");
+    expect(countIntent(span), "the span holds the one intent button").toBe(1);
+    expect(span).toMatch(/data-design-profile="neutral" data-mode="light"/);
+    expect(countIntent(tsx.replace(span, "")), "the phone's screen holds the other one").toBe(1);
+    // The span is used inside the mini screen (page 30) and the rule frames (page 31), once each.
+    expect(functionsHolding("<BookIntentButton")).toEqual(["MiniScreen", "RuleFrames"]);
+    expect(bodyOf("MiniScreen").match(/<BookIntentButton\b/g)).toHaveLength(1);
+    expect(bodyOf("RuleFrames").match(/<BookIntentButton\b/g)).toHaveLength(1);
+    expect(tsx.match(/<BookIntentButton\b/g)).toHaveLength(2);
+    // Every other function of the book's pages holds no intent button, so one page never holds two.
+    expect(functionsHolding('variant="intent"')).toContain("BookIntentButton");
+  });
+
+  /**
+   * The image forms a live frame must not hold, in the code of the parts that draw one: an `img` tag,
+   * a `picture` tag, an SVG `image` tag and a CSS `url(`. Each form has a failing sample below.
+   */
+  const IMAGE_IN_FRAME: [string, RegExp][] = [
+    ["an img tag", /<img\b/],
+    ["a picture tag", /<picture\b/],
+    ["an svg image tag", /<image\b/],
+    ["a css url", /\burl\(/],
+  ];
+  const imagesIn = (text: string) =>
+    IMAGE_IN_FRAME.filter(([, re]) => re.test(text)).map(([name]) => name);
+
+  it("draws no image in any live frame: no img, picture, svg image or css url in the parts that build them (row 17, 19)", () => {
+    for (const fn of [
+      "PageFrame",
+      "WhyColours",
+      "WhyBoard",
+      "WhyWires",
+      "DarkSet",
+      "MiniScreen",
+      "ColourRules",
+      "RuleFrames",
+    ])
+      expect(imagesIn(bodyOf(fn)), fn).toEqual([]);
+    const samples: Record<string, string> = {
+      "an img tag": '<img src="x.png" alt="" />',
+      "a picture tag": "<picture><source /></picture>",
+      "an svg image tag": '<svg><image href="x.png" /></svg>',
+      "a css url": 'style={{ background: "url(x.png)" }}',
+    };
+    expect(Object.keys(samples).sort()).toEqual(IMAGE_IN_FRAME.map(([n]) => n).sort());
+    for (const [name, sample] of Object.entries(samples))
+      expect(imagesIn(sample), name).toContain(name);
+  });
+
+  it("draws the mini screen's dots from the canvas.grid paint, 1 px every 24 px, and its card from the card paint (D-30)", () => {
+    const screen = bodyOf("MiniScreen");
+    expect(screen).toContain("GRID_ON_INK");
+    expect(screen).toMatch(/24px 24px/);
+    expect(screen).toContain("border-surface-hover");
+  });
+
+  it("types no hex and no raw colour in the parts that draw the live frames and their wires", () => {
+    for (const fn of [
+      "PageFrame",
+      "WhyColours",
+      "WhyBoard",
+      "WhyWires",
+      "MiniScreen",
+      "RuleFrames",
+    ])
+      expect(bodyOf(fn), fn).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+  });
+});
+
+describe("the Sarabun lines are the body-face lines (ORV-323 review I3, after S2)", () => {
+  const content = <K extends BookContent["kind"]>(n: number, kind: K) => {
+    const c = BOOK.find((p) => p.n === n)?.content;
+    if (c?.kind !== kind) throw new RangeError(`page ${n} holds no ${kind}`);
+    return c as Extract<BookContent, { kind: K }>;
   };
 
-  it("sets family thai-body on every line of the column named Sarabun and on no other line of the book", () => {
-    const cols = columns();
-    expect(
-      cols.map((c) => c.face),
-      "the three columns",
-    ).toEqual(["Inter", "Anuphan", "Sarabun"]);
-    for (const col of cols) {
-      const set = col.lines.filter((l) => l.family === "thai-body").length;
-      // The weights line and the role line set no family; the name, the glyphs, the alphabet and the sample do.
-      const own = col.lines.filter(
-        (l) => !("style" in l.size && (l.size.style === "code-md" || l.size.style === "body-sm")),
-      );
-      const want = col.face === "Sarabun" ? own.length : 0;
-      expect(set, `column ${col.face}`).toBe(want);
-    }
+  it("sets family thai-body on page 32's Sarabun letters and page 34's pitch, and on no other line of the book", () => {
     const owners = BOOK.filter((p) => bookLines(p).some((l) => l.family === "thai-body")).map(
       (p) => p.n,
     );
-    expect(owners, "the pages that set thai-body").toEqual([page.n]);
+    expect(owners, "the pages that set thai-body").toEqual([32, 34]);
+    // Page 32: the three panels name Inter, Anuphan and Sarabun; only the Sarabun letters take the body face.
+    const panels = content(32, "panels").panels;
+    expect(panels.map((p) => "data" in p.label.text && p.label.text.data)).toEqual([
+      "Inter",
+      "Anuphan",
+      "Sarabun",
+    ]);
+    expect(panels.map((p) => p.letters.family)).toEqual([undefined, undefined, "thai-body"]);
+    // Page 34: the pitch is the one body-face line; the heading and the tagline keep the display face.
+    const page34 = content(34, "thailatin");
+    expect(page34.pitch.family).toBe("thai-body");
+    expect([page34.heading, page34.tagline].map((l) => l.family)).toEqual([undefined, undefined]);
   });
 });

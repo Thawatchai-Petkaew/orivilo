@@ -26,8 +26,10 @@ import {
   round2,
   type LogoForm,
 } from "../components/logo/geometry";
+import { contrastRatio } from "../foundations/contrast";
 import type { Locale } from "../i18n/locale";
 import { type FillParams, fill, type Messages } from "../i18n/messages/index";
+import { BRAND_PROFILES } from "../profiles/index";
 import { tokens } from "../tokens/index";
 import type { EdgeMeaning, PortKind } from "../tokens/canvas";
 
@@ -118,7 +120,12 @@ export type ArtToken =
   | "text.on-destructive"
   | "text.disabled"
   | "border.strong"
-  | "border.control-hover";
+  | "border.control-hover"
+  // Pages 26 to 34 (ORV-323 design 14.2): white on violet, the dark set's action dot, success green, the board's dots.
+  | "text.on-action"
+  | "action.primary"
+  | "feedback.success.fg"
+  | "canvas.grid";
 export interface Paint {
   token: ArtToken;
   mode: "light" | "dark";
@@ -150,6 +157,24 @@ export const DISABLED_RING: Paint = { token: "action.primary.disabled", mode: "l
 export const BRAND_TEXT_ON_INK: Paint = { token: "text.brand", mode: "dark" };
 export const DANGER: Paint = { token: "feedback.danger.fg", mode: "light" };
 export const ON_DANGER: Paint = { token: "text.on-destructive", mode: "light" };
+/** The Colour and type part's own paints (design 14.2): white on violet, the light hairline, the dark action and success. */
+export const ON_ACTION: Paint = { token: "text.on-action", mode: "light" };
+export const CONTROL_HOVER_LIGHT: Paint = { token: "border.control-hover", mode: "light" };
+export const ACTION_ON_INK: Paint = { token: "action.primary", mode: "dark" };
+export const SUCCESS_ON_PAPER: Paint = { token: "feedback.success.fg", mode: "light" };
+/** The board's own dots, as the mini screen of page 30 draws them. */
+export const GRID_ON_INK: Paint = { token: "canvas.grid", mode: "dark" };
+
+/**
+ * The hex a paint resolves to under the brand profile `orivilo`, upper case: what a page prints beside a
+ * colour and what a contrast ratio is computed from, so the words follow the paint (spec row 18, W9).
+ */
+export function hexOfPaint(paint: Paint): string {
+  const brand = BRAND_PROFILES[0];
+  const token = brand?.tokens.get("semantic", paint.token);
+  if (!brand || !token) throw new RangeError(`orivilo-canvas: no semantic token ${paint.token}`);
+  return String(brand.tokens.resolve(token, paint.mode).value).toUpperCase();
+}
 
 // Art type, gap 20. A line is set at display-lg's size times k, or at a scale style.
 export type TypeStyle =
@@ -175,6 +200,8 @@ export interface ArtText {
   accent?: { match: string; ink: Paint };
   /** A decorative numeral or letter set below 4.5 : 1 on its flood (ORV-323 design 9, item 3): the contrast test skips it. */
   decorative?: true;
+  /** The ink drawn at a share of its paint over another paint, such as page 29's "Aa" at .30 over its field (design 14.2). */
+  mix?: { over: Paint; share: number };
 }
 
 export type PieceContent =
@@ -287,14 +314,19 @@ export type BookLayout =
   | "history"
   | "appicon"
   | "dot"
+  // The Colour and type part (ORV-331, design 14.3); `section` and `panels` above serve 26 and 32 too
+  | "proportion"
+  | "why"
+  | "contrast"
+  | "darkset"
+  | "rules"
+  | "scale"
+  | "thailatin"
   // v1.5 pages that stay until their v1.6 pages arrive (interim)
   | "opener"
-  | "palette"
-  | "type"
   | "applications"
   | "checks";
 export type BookArt =
-  | { kind: "fields"; ratio: readonly number[]; paints: readonly Paint[] }
   | {
       // Page 10's art: three live screens on a flood, in a group turned about its centre.
       kind: "field";
@@ -451,10 +483,132 @@ export interface DotStep {
   name: ArtText;
   time: ArtText;
 }
+/**
+ * One field of page 27's strip: a palette colour, its share of the strip in percent (60, 30, 10) and the words
+ * on it. The field has no width of its own: it is the share of the strip less the stack (design 14.7).
+ */
+export interface ProportionField {
+  colour: PaletteId;
+  share: number;
+  edge?: Paint; // the canvas field's own 1 px edge
+  name: ArtText;
+  hex: ArtText;
+  numeral: ArtText;
+  role: ArtText;
+}
+/** One cell of page 27's stack: a palette colour over a share of the strip's height. */
+export interface StackCell {
+  colour: PaletteId;
+  h: number; // fraction of the page's height
+  name: ArtText;
+  hex: ArtText;
+  role: ArtText;
+}
+/**
+ * A live node of page 28's board: the canvas's own node `id`, its top start and its width as fractions of
+ * the page (design 14.6). The board runs at `WHY_ZOOM`, as page 12's does.
+ */
+export interface WhyNode {
+  id: "c-pal" | "c-hist";
+  at: readonly [number, number];
+  w: number;
+}
+/** What page 30's mini screen says: an eyebrow, a heading and a lead on its card (design 14.6). */
+export interface MiniScreen {
+  flood: Paint; // the card
+  eyebrow: ArtText;
+  heading: ArtText;
+  lead: ArtText;
+}
+/** One reason of page 28: its number and its sentence, drawn as a card on the page. */
+export interface WhyReason {
+  flood: Paint; // the card
+  number: ArtText;
+  text: ArtText;
+}
+/**
+ * One pair of page 29: its field, its text paint and its words. The ratio is computed from the two paints'
+ * hex when the record is built (`pairRatio`), never typed.
+ */
+export interface ContrastPair {
+  n: number;
+  box: Frac; // the field, a panel of the page
+  textX: number; // fraction of the page
+  flood: Paint; // the ground of the field
+  fg: Paint; // the pair's text
+  name: ArtText;
+  ratio: ArtText;
+  unit: ArtText; // ": 1"
+  aa: ArtText; // the decoration
+  note?: { needs: ArtText; computed: ArtText }; // the first field only
+}
+/** One row of page 30's hex list: the label, the dot's paint and the hex printed from it. */
+export interface DarkSetRow {
+  label: ArtText;
+  dot: Paint | PaletteId;
+  edge?: true;
+}
+/** One quarter of page 31: its flood, its rule label and its statement. */
+export interface RuleQuarter {
+  flood: Paint;
+  rule: ArtText;
+  statement: ArtText;
+}
+/** One step of page 33: the step as data, the row it sits in and the specimen drawn at that step. */
+export interface ScaleRow {
+  top: number; // fractions of the page
+  h: number;
+  px: number;
+  leading: number;
+  name: ArtText;
+  step: ArtText;
+  specimen: ArtText;
+}
 export type BookContent =
   | { kind: "cover"; title: ArtText }
   | { kind: "contents"; columns: readonly ContentsColumn[] }
   | { kind: "section" } // numeral, name and list come from the part and its pages
+  | {
+      kind: "proportion";
+      box: Frac; // the strip
+      fields: readonly ProportionField[];
+      stack: { w: number; cells: readonly StackCell[] };
+    }
+  | {
+      kind: "why";
+      title: ArtText;
+      cards: { x: number; y: number; w: number; gap: number }; // fractions of the page
+      reasons: readonly WhyReason[];
+      nodes: readonly WhyNode[]; // the live nodes of the page's board
+    }
+  | { kind: "contrast"; pairs: readonly ContrastPair[] }
+  | {
+      kind: "darkset";
+      title: ArtText;
+      frame: Frac; // the box of the live mini screen, drawn with the page's own edge
+      screen: MiniScreen; // what the mini screen says
+      rows: readonly DarkSetRow[];
+    }
+  | {
+      kind: "rules";
+      quarters: readonly RuleQuarter[];
+      pill: { colour: PaletteId; text: ArtText }; // rule 4's misuse, drawn: a pill, never a button
+    }
+  | {
+      kind: "scale";
+      title: ArtText;
+      table: Frac;
+      rows: readonly ScaleRow[];
+      flag: { chip: CopyKey; ink: Paint; text: ArtText };
+    }
+  | {
+      kind: "thailatin";
+      eyebrow: ArtText;
+      heading: ArtText;
+      tagline: ArtText;
+      pitch: ArtText;
+      rules: readonly (readonly Note[])[]; // two columns
+    }
   | { kind: "essence"; eyebrow: ArtText; heading: ArtText; sample: ArtText; notes: readonly Note[] }
   | { kind: "panels"; panels: readonly NamePanel[] }
   | {
@@ -580,7 +734,6 @@ export interface BookPageRecord {
   split?: true; // a v1.5 opener: the ink half (704) carries the furniture, the art fills the rest
   lines: readonly ArtText[]; // the v1.5 pages' lines, in reading order
   art?: BookArt;
-  swatches?: readonly PaletteId[]; // page 7 reads PALETTE: data colour inline (gap 3)
   second?: CopyKey; // the preview caption's second line: `preview.bookSub` (v1.6) or `preview.bookSubOld` unless set
 }
 
@@ -772,7 +925,9 @@ function art(
   text: Text,
   size: ArtText["size"],
   ink: Paint,
-  rest: Partial<Pick<ArtText, "leading" | "family" | "maxWidth" | "accent" | "decorative">> = {},
+  rest: Partial<
+    Pick<ArtText, "leading" | "family" | "maxWidth" | "accent" | "decorative" | "mix">
+  > = {},
 ): ArtText {
   return { text, size, ink, ...rest };
 }
@@ -1605,6 +1760,35 @@ const GLOW = {
 } as const satisfies Record<string, readonly GlowLayer[]>;
 
 const frac = (x: number, y: number, w: number, h: number): Frac => ({ x, y, w, h });
+
+/** The five live frames of the Colour and type part (ORV-323 design 14.6). */
+export type LiveFrameId = "F28" | "F30" | "F31-A" | "F31-B" | "F31-C";
+/**
+ * Where a live frame sits on its page (a box in fractions of the page), the mode it runs in under the
+ * profile `orivilo`, and the scale its design width is shown at: the outer box is the box, the tree
+ * inside it is laid out at the box's width over the scale.
+ */
+export interface LiveFrameRecord {
+  id: LiveFrameId;
+  page: number;
+  box: Frac;
+  mode: "light" | "dark";
+  scale: number;
+}
+/** Page 30's mini screen: the box the page also draws its own edge round. */
+const F30_BOX = frac(0.04, 0.248, 0.54, 0.608);
+export const LIVE_FRAMES: readonly LiveFrameRecord[] = [
+  { id: "F28", page: 28, box: frac(0, 0, 1, 1), mode: "dark", scale: 1.2 },
+  { id: "F30", page: 30, box: F30_BOX, mode: "dark", scale: 1 },
+  { id: "F31-A", page: 31, box: frac(0.04, 0.361, 0.3, 0.075), mode: "light", scale: 1.25 },
+  { id: "F31-B", page: 31, box: frac(0.599, 0.361, 0.3, 0.075), mode: "dark", scale: 1.25 },
+  { id: "F31-C", page: 31, box: frac(0.04, 0.827, 0.46, 0.0375), mode: "light", scale: 1.25 },
+];
+export function liveFrame(id: LiveFrameId): LiveFrameRecord {
+  const found = LIVE_FRAMES.find((f) => f.id === id);
+  if (!found) throw new RangeError(`orivilo-canvas: no live frame ${id}`);
+  return found;
+}
 const FOOT_DARK = { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2 } as const;
 const FOOT_PAPER = { start: TEXT_ON_LIGHT_2, end: TEXT_ON_LIGHT_2 } as const;
 const markOf = (mode: "light" | "dark", tone: "full" | "one-colour" = "full") => ({ tone, mode });
@@ -1627,28 +1811,6 @@ const noteOf = (title: Text, text: Text, titleInk: Paint, textInk: Paint, small 
 const ch = (key: CopyKey, hex: Record<string, PaletteId>, params?: FillParams): Text =>
   params ? { copy: key, params, hex } : { copy: key, hex };
 
-/** One column of the type page: the face, its weights, its role, its glyphs, its alphabet and a sample. */
-function typeColumn(
-  face: string,
-  role: CopyKey,
-  glyphs: string,
-  alphabet: string,
-  sample: ArtText["text"],
-  sampleStyle: TypeStyle,
-  family: ArtText["family"],
-): ArtText[] {
-  const own = family === undefined ? {} : { family };
-  return [
-    art(d(face), { style: "heading-md" }, TEXT_ON_LIGHT, own),
-    art(d("400 500 600"), { style: "code-md" }, TEXT_ON_LIGHT_2),
-    art(c(role), { style: "body-sm" }, TEXT_ON_LIGHT_2),
-    art(d(glyphs), { k: 3.4 }, TEXT_ON_LIGHT, own),
-    art(d(alphabet), { style: "body-md" }, TEXT_ON_LIGHT_2, own),
-    art(sample, { style: sampleStyle }, TEXT_ON_LIGHT, own),
-  ];
-}
-
-const ALPHABET_LATIN = "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz";
 export const ALPHABET_THAI = "กขคงจฉชซญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหฬอฮ";
 
 /** The strings of the type pages' specimen (`TypeSpecimen`): the face label, the glyphs, the alphabet and the tagline. */
@@ -1666,8 +1828,9 @@ export const TYPE_SPECIMEN = {
     tagline: "ให้ไอเดียมีตัวตน",
   },
 } as const;
+/** Page 34's pitch, set on the sheet's own four lines: the page's Thai sample, kept exactly. */
 const PITCH_TH =
-  "Orivilo ช่วยคุณค้นหาตัวตนของแบรนด์ แล้วเชื่อมไปสู่โลโก้ สี ระบบออกแบบ และผลิตภัณฑ์ดิจิทัล ผ่าน AI และพื้นที่ทำงานที่ทีมร่วมเลือก ทดลอง และพัฒนาต่อได้";
+  "Orivilo ช่วยคุณค้นหาตัวตนของแบรนด์\nแล้วเชื่อมไปสู่โลโก้ สี ระบบออกแบบ\nและผลิตภัณฑ์ดิจิทัล ผ่าน AI และพื้นที่ทำงาน\nที่ทีมร่วมเลือก ทดลอง และพัฒนาต่อได้";
 
 // ---- the logo's numbers, read from its geometry (ORV-323 W10): no page types one of them
 
@@ -1800,6 +1963,141 @@ const version = (
   change: art(change, { style: "body-sm" }, TEXT_ON_DARK),
   why: art(c(why), { style: "body-xs" }, TEXT_ON_DARK_2),
 });
+
+// ---- the Colour and type part's builders (ORV-331, design 14.5 and 14.7): each pair, row and field is a record
+
+/** A palette colour's entry, by id. */
+function paletteEntry(id: PaletteId) {
+  const entry = PALETTE.find((p) => p.id === id);
+  if (!entry) throw new RangeError(`orivilo-canvas: no colour ${id}`);
+  return entry;
+}
+/** A field of page 27: the colour's name and hex, its share as the big numeral and its role (design D-27). */
+function proportionField(
+  colour: PaletteId,
+  share: number,
+  role: CopyKey,
+  main: Paint,
+  sub: Paint,
+  extra: { edge?: Paint } = {},
+): ProportionField {
+  return {
+    colour,
+    share,
+    ...extra,
+    name: art(c(paletteEntry(colour).name), { style: "label-md" }, main),
+    hex: art({ palette: colour }, { style: "code-md" }, sub),
+    numeral: art(d(String(share)), { k: 1.1 }, main, { leading: "numeral" }),
+    role: art(c(role), { style: "body-xs" }, sub),
+  };
+}
+/** A cell of page 27's stack: both lilac and lime take the dark ink (`text.secondary` is 2.30 on the lilac). */
+function stackCell(colour: PaletteId, h: number, role: CopyKey): StackCell {
+  return {
+    colour,
+    h,
+    name: art(c(paletteEntry(colour).name), { style: "label-md" }, TEXT_ON_LIGHT),
+    hex: art({ palette: colour }, { style: "code-md" }, TEXT_ON_LIGHT),
+    role: art(c(role), { style: "body-xs" }, TEXT_ON_LIGHT),
+  };
+}
+
+/** The six fields of page 29: a 3 x 2 grid of thirds and halves, each on its ground (design D-29). */
+const CONTRAST_FIELDS: readonly (readonly [Frac, Paint])[] = [
+  [frac(0, 0, THIRD + SEAM, 0.5), VIOLET],
+  [frac(THIRD, 0, THIRD + SEAM, 0.5), PAPER],
+  [frac(2 * THIRD, 0, THIRD, 0.5), PAPER],
+  [frac(0, 0.5, THIRD + SEAM, 0.5), VIOLET_ON_INK],
+  [frac(THIRD, 0.5, THIRD + SEAM, 0.5), CARD_DARK],
+  [frac(2 * THIRD, 0.5, THIRD, 0.5), CARD_DARK],
+];
+/** The share of its text paint a decorative "Aa" keeps over its field (design 14.2). */
+const AA_SHARE = 0.3;
+/**
+ * Pair `n` of page 29: its ratio is computed from the hex of its two paints when the record is built, so
+ * what the page prints is what the pair measures (spec row 18, W9).
+ */
+function contrastPair(n: number, name: CopyKey, fg: Paint, note = false): ContrastPair {
+  const [box, flood] = at(CONTRAST_FIELDS, n - 1);
+  const ratio = contrastRatio(hexOfPaint(fg), hexOfPaint(flood));
+  if (ratio === null) throw new RangeError(`orivilo-canvas: pair ${n} has no ratio`);
+  return {
+    n,
+    box,
+    textX: n % 3 === 1 ? 0.04 : box.x + 0.024,
+    flood,
+    fg,
+    name: art(c(name), { style: "label-md" }, fg),
+    ratio: art(d(ratio.toFixed(1)), { k: 1.42 }, fg, { leading: "numeral" }),
+    unit: art(d(": 1"), { style: "heading-sm" }, fg),
+    aa: art(d("Aa"), { k: 2.06 }, fg, {
+      leading: "numeral",
+      decorative: true,
+      mix: { over: flood, share: AA_SHARE },
+    }),
+    ...(note
+      ? {
+          note: {
+            needs: art(c("book.contrast.needs"), { style: "body-xs" }, TEXT_ON_DARK),
+            computed: art(c("book.contrast.computed"), { style: "body-xs" }, TEXT_ON_DARK),
+          },
+        }
+      : {}),
+  };
+}
+
+/** A row of page 30's hex list: the label, and the paint of the dot beside it (a palette id is a data colour). */
+function darkSetRow(label: CopyKey, dot: Paint | PaletteId, edge = false): DarkSetRow {
+  return {
+    label: art(c(label), { style: "body-sm" }, TEXT_ON_DARK),
+    dot,
+    ...(edge ? { edge: true as const } : {}),
+  };
+}
+/** The hex printed beside a dot of page 30: read from its paint, never typed. */
+export function dotHex(dot: Paint | PaletteId): string {
+  return typeof dot === "string" ? paletteHex(dot) : hexOfPaint(dot);
+}
+
+/** A quarter of page 31: "Rule n" over its statement, each in the ink of its quarter. */
+function ruleQuarter(
+  n: 1 | 2 | 3 | 4,
+  flood: Paint,
+  ruleInk: Paint,
+  statementInk: Paint,
+): RuleQuarter {
+  return {
+    flood,
+    rule: art(c("book.rules.rule", { n }), { style: "code-md" }, ruleInk),
+    statement: art(c(`book.rules.r${n}` as const), { style: "display-md" }, statementInk),
+  };
+}
+
+/** The two specimens of page 33: the page's own two-script lines, the same in both locales. */
+const SPECIMEN_HEAD_SHORT = "Ideas ให้ไอเดียมีตัวตน";
+const SPECIMEN_HEAD = "Give your ideas a world. ให้ไอเดียมีตัวตน";
+const SPECIMEN_BODY =
+  "ORIVILO turns a business brief into a brand and a product. ทุกชิ้นงานย้อนกลับไปหาเหตุผลของมันได้";
+/** A row of page 33: its place in the table, its step as data (size and leading), and the specimen at that step. */
+function scaleRow(
+  top: number,
+  h: number,
+  px: number,
+  leading: number,
+  name: CopyKey,
+  specimen: string,
+  size: ArtText["size"],
+): ScaleRow {
+  return {
+    top,
+    h,
+    px,
+    leading,
+    name: art(c(name), { style: "body-xs" }, TEXT_ON_LIGHT),
+    step: art(d(`${px} / ${leading}`), { style: "code-md" }, TEXT_ON_LIGHT_2),
+    specimen: art(d(specimen), size, TEXT_ON_LIGHT),
+  };
+}
 
 export const BOOK: readonly BookPageRecord[] = [
   // ---- the opening
@@ -2820,82 +3118,311 @@ export const BOOK: readonly BookPageRecord[] = [
       ],
     },
   },
-  // ---- the pages of the earlier edition that stay until their v1.6 pages arrive (ORV-323 slices S2 and S3)
+  // ---- 03 Colour and type (ORV-331, design 14.5)
   {
     n: 26,
     part: "colour",
     title: "wall.part.colour",
     section: "wall.part.colour",
-    edition: "v1.5",
-    layout: "opener",
-    ground: INK,
-    split: true,
+    layout: "section",
+    ground: BOARD_DARK,
+    glow: GLOW.open2,
+    glass: [
+      { id: "glass-low", box: frac(0.5, 0.584, 0.9, 1.152), opacity: 0.45, blur: true },
+      { id: "glass-low", box: frac(0.42, 0.112, 0.7, 0.896) },
+    ],
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK, mark: markOf("dark") },
+      footer: FOOT_DARK,
+      opener: true,
+    },
     lines: [],
-    art: { kind: "fields", ratio: [2.2, 1.4, 5], paints: [PAPER, VIOLET_ON_INK, VIOLET] },
+    content: { kind: "section" },
   },
   {
     n: 27,
     part: "colour",
-    title: "wall.palettePage",
+    title: "book.title.palette",
     section: "wall.part.colour",
-    edition: "v1.5",
-    layout: "palette",
+    layout: "proportion",
     ground: PAPER,
-    // The names and the hex of the fields come from PALETTE; the lines are the numerals and roles.
-    lines: [
-      art(d("60"), { k: 1.6 }, TEXT_ON_LIGHT, { leading: "numeral" }),
-      art(c("wall.canvasRole"), { style: "body-sm" }, TEXT_ON_LIGHT_2),
-      art(d("30"), { k: 1.6 }, TEXT_ON_DARK, { leading: "numeral" }),
-      art(c("wall.inkRole"), { style: "body-sm" }, TEXT_ON_DARK_2),
-      art(d("10"), { k: 1.6 }, TEXT_ON_DARK, { leading: "numeral" }),
-      art(c("wall.violetRole"), { style: "body-sm" }, TEXT_ON_DARK),
-      // A light ink on the violetDark swatch (#B07FEE): text.primary reads 6.14, text.secondary 2.30.
-      art(c("role.violetDark"), { style: "body-sm" }, TEXT_ON_LIGHT),
-      art(c("wall.limeRole"), { style: "body-sm" }, TEXT_ON_LIGHT_2),
-    ],
-    swatches: ["canvas", "ink", "violet", "violetDark", "lime"],
+    furniture: {
+      header: { start: TEXT_ON_LIGHT_2, end: TEXT_ON_LIGHT_2, mark: markOf("light") },
+      footer: FOOT_PAPER,
+    },
+    lines: [],
+    content: {
+      kind: "proportion",
+      box: frac(0.04, 0.112, 0.92, 0.776),
+      fields: [
+        proportionField("canvas", 60, "wall.canvasRole", TEXT_ON_LIGHT, TEXT_ON_LIGHT_2, {
+          edge: CONTROL_HOVER_LIGHT,
+        }),
+        proportionField("ink", 30, "wall.inkRole", TEXT_ON_DARK, TEXT_ON_DARK_2),
+        proportionField("violet", 10, "wall.violetRole", TEXT_ON_DARK, TEXT_ON_DARK),
+      ],
+      stack: {
+        w: 0.092,
+        cells: [
+          stackCell("violetDark", 0.467, "role.violetDark"),
+          stackCell("lime", 0.309, "wall.limeRole"),
+        ],
+      },
+    },
   },
   {
     n: 28,
     part: "colour",
-    title: "wall.typePage",
+    title: "book.title.why",
     section: "wall.part.colour",
-    edition: "v1.5",
-    layout: "type",
-    ground: PAPER,
-    lines: [
-      art(c("wall.typePage"), { k: 1.15 }, TEXT_ON_LIGHT),
-      ...typeColumn(
-        "Inter",
-        "wall.latinRole",
-        "Aa",
-        ALPHABET_LATIN,
-        d(TAGLINE),
-        "heading-md",
-        undefined,
-      ),
-      ...typeColumn(
-        "Anuphan",
-        "wall.thaiHeadRole",
-        "กข",
-        ALPHABET_THAI,
-        d("ให้ไอเดียมีตัวตน"),
-        "heading-md",
-        undefined,
-      ),
-      ...typeColumn(
-        "Sarabun",
-        "wall.thaiBodyRole",
-        "กข",
-        ALPHABET_THAI,
-        d(PITCH_TH),
-        "body-md",
-        "thai-body",
-      ),
-    ],
+    layout: "why",
+    ground: BOARD_DARK,
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2, mark: markOf("dark") },
+      footer: FOOT_DARK,
+    },
+    lines: [],
+    content: {
+      kind: "why",
+      title: art(c("book.title.why"), { style: "display-md" }, TEXT_ON_DARK),
+      cards: { x: 0.04, y: 0.24, w: 0.3, gap: 0.034 },
+      reasons: (["r1", "r2", "r3"] as const).map((r, i) => ({
+        flood: CARD_DARK,
+        number: art(d(String(i + 1)), { style: "label-md" }, VIOLET_ON_INK),
+        text: art(c(`book.why.${r}` as const), { style: "heading-sm" }, TEXT_ON_DARK),
+      })),
+      nodes: [
+        { id: "c-pal", at: [0.44, 0.208], w: 0.52 },
+        // The live history node is 147.6 design px high where the sheet's is at most .183 (146.4): its top
+        // rises .002 so that its bottom stays at or above the body's .888 (design D-28; deviation in the report).
+        { id: "c-hist", at: [0.44, 0.703], w: 0.52 },
+      ],
+    },
   },
   {
     n: 29,
+    part: "colour",
+    title: "book.title.contrast",
+    section: "wall.part.colour",
+    layout: "contrast",
+    ground: VIOLET,
+    panels: CONTRAST_FIELDS.map(([box, flood]) => ({ box, flood })),
+    furniture: {
+      header: { start: TEXT_ON_DARK, end: TEXT_ON_LIGHT_2, mark: markOf("dark", "one-colour") },
+      footer: { start: TEXT_ON_LIGHT, end: TEXT_ON_DARK },
+    },
+    lines: [],
+    content: {
+      kind: "contrast",
+      pairs: [
+        contrastPair(1, "contrast.whiteOnViolet", ON_ACTION, true),
+        contrastPair(2, "contrast.inkOnCanvas", TEXT_ON_LIGHT),
+        contrastPair(3, "contrast.violetOnCanvas", VIOLET),
+        contrastPair(4, "contrast.inkOnViolet", TEXT_ON_LIGHT),
+        contrastPair(5, "contrast.textOnCard", TEXT_ON_DARK),
+        contrastPair(6, "contrast.secondaryOnCard", TEXT_ON_DARK_2),
+      ],
+    },
+  },
+  {
+    n: 30,
+    part: "colour",
+    title: "book.title.darkSet",
+    section: "wall.part.colour",
+    layout: "darkset",
+    ground: INK,
+    glow: GLOW.ink,
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2, mark: markOf("dark") },
+      footer: FOOT_DARK,
+    },
+    lines: [],
+    content: {
+      kind: "darkset",
+      title: art(c("book.title.darkSet"), { style: "display-md" }, TEXT_ON_DARK),
+      frame: F30_BOX,
+      screen: {
+        flood: CARD_DARK,
+        eyebrow: art(c("book.essence.eyebrow"), { style: "code-md" }, TEXT_ON_DARK_2),
+        heading: art(d("Make intent tangible."), { k: 0.82 }, TEXT_ON_DARK),
+        lead: art(c("book.darkSet.lead"), { style: "body-md" }, TEXT_ON_DARK_2),
+      },
+      rows: [
+        darkSetRow("book.darkSet.surface", INK, true),
+        darkSetRow("book.darkSet.card", CARD_DARK, true),
+        darkSetRow("book.darkSet.text", TEXT_ON_DARK),
+        darkSetRow("book.darkSet.secondary", TEXT_ON_DARK_2),
+        darkSetRow("book.darkSet.action", ACTION_ON_INK),
+        darkSetRow("book.darkSet.intent", "lime"),
+      ],
+    },
+  },
+  {
+    n: 31,
+    part: "colour",
+    title: "book.title.colourRules",
+    section: "wall.part.colour",
+    layout: "rules",
+    ground: PAPER,
+    panels: [
+      { box: frac(0, 0, 0.565 + SEAM, 0.5), flood: PAPER },
+      { box: frac(0.565, 0, 0.435, 0.5), flood: INK },
+      { box: frac(0, 0.5, 0.565 + SEAM, 0.5), flood: CARD_LIGHT },
+      { box: frac(0.565, 0.5, 0.435, 0.5), flood: VIOLET_ON_INK },
+    ],
+    furniture: {
+      header: { start: TEXT_ON_LIGHT_2, end: TEXT_ON_DARK, mark: markOf("light") },
+      footer: { start: TEXT_ON_LIGHT_2, end: TEXT_ON_LIGHT },
+    },
+    lines: [],
+    content: {
+      kind: "rules",
+      quarters: [
+        ruleQuarter(1, PAPER, TEXT_ON_LIGHT_2, TEXT_ON_LIGHT),
+        ruleQuarter(2, INK, TEXT_ON_DARK_2, TEXT_ON_DARK),
+        ruleQuarter(3, CARD_LIGHT, TEXT_ON_LIGHT_2, TEXT_ON_LIGHT),
+        ruleQuarter(4, VIOLET_ON_INK, TEXT_ON_LIGHT, TEXT_ON_LIGHT),
+      ],
+      pill: {
+        colour: "lime",
+        text: art(c("book.rules.saved"), { style: "heading-sm" }, SUCCESS_ON_PAPER),
+      },
+    },
+  },
+  {
+    n: 32,
+    part: "colour",
+    title: "book.title.type",
+    section: "wall.part.colour",
+    layout: "panels",
+    ground: PAPER,
+    furniture: {
+      header: { start: TEXT_ON_LIGHT_2, end: TEXT_ON_DARK, mark: markOf("light") },
+      footer: { start: TEXT_ON_LIGHT_2, end: TEXT_ON_DARK },
+    },
+    lines: [],
+    content: {
+      kind: "panels",
+      panels: [
+        {
+          box: frac(0, 0, 0.397, 1),
+          flood: PAPER,
+          textX: 0.04,
+          label: art(d("Inter"), { style: "code-md" }, TEXT_ON_LIGHT_2),
+          line: art(c("wall.latinRole"), { style: "heading-md" }, TEXT_ON_LIGHT, {
+            maxWidth: 282,
+          }),
+          notes: [art(c("book.type.interNote"), { style: "body-xs" }, TEXT_ON_LIGHT_2)],
+          letters: art(d("Aa"), { k: 4.23 }, TEXT_ON_LIGHT, { leading: "numeral" }),
+        },
+        {
+          box: frac(0.397, 0, 0.286, 1),
+          flood: VIOLET,
+          textX: 0.437,
+          label: art(d("Anuphan"), { style: "code-md" }, TEXT_ON_DARK),
+          line: art(c("wall.thaiHeadRole"), { style: "heading-md" }, TEXT_ON_DARK, {
+            maxWidth: 282,
+          }),
+          notes: [art(d("500"), { style: "body-xs" }, TEXT_ON_DARK)],
+          letters: art(d("กข"), { k: 4.23 }, TEXT_ON_DARK),
+        },
+        {
+          box: frac(0.683, 0, 0.317, 1),
+          flood: INK,
+          textX: 0.723,
+          label: art(d("Sarabun"), { style: "code-md" }, TEXT_ON_DARK_2),
+          line: art(c("wall.thaiBodyRole"), { style: "heading-md" }, TEXT_ON_DARK, {
+            maxWidth: 282,
+          }),
+          notes: [art(d("400 500"), { style: "body-xs" }, TEXT_ON_DARK_2)],
+          letters: art(d("กข"), { k: 4.23 }, TEXT_ON_DARK, { family: "thai-body" }),
+        },
+      ],
+    },
+  },
+  {
+    n: 33,
+    part: "colour",
+    title: "book.title.scale",
+    section: "wall.part.colour",
+    layout: "scale",
+    ground: PAPER,
+    furniture: {
+      header: { start: TEXT_ON_LIGHT_2, end: TEXT_ON_LIGHT_2, mark: markOf("light") },
+      footer: FOOT_PAPER,
+    },
+    lines: [],
+    content: {
+      kind: "scale",
+      title: art(c("book.title.scale"), { style: "display-md" }, TEXT_ON_LIGHT),
+      table: frac(0.04, 0.222, 0.92, 0.537),
+      rows: [
+        scaleRow(0.222, 0.131, 56, 1.2, "book.scale.display", SPECIMEN_HEAD_SHORT, { k: 1 }),
+        scaleRow(0.353, 0.095, 32, 1.25, "book.scale.heading", SPECIMEN_HEAD, {
+          style: "display-md",
+        }),
+        scaleRow(0.448, 0.084, 24, 1.3, "book.scale.heading", SPECIMEN_HEAD, {
+          style: "heading-md",
+        }),
+        scaleRow(0.532, 0.084, 20, 1.7, "book.scale.heading", SPECIMEN_HEAD, {
+          style: "heading-sm",
+        }),
+        scaleRow(0.616, 0.074, 16, 1.7, "book.scale.body", SPECIMEN_BODY, { style: "body-md" }),
+        // The step keeps the page's label 14 / 1.6; the scale's 14 px running-text step is 1.7 (design 14.9, difference 37).
+        scaleRow(0.69, 0.069, 14, 1.6, "book.scale.small", SPECIMEN_BODY, { style: "body-sm" }),
+      ],
+      flag: {
+        chip: "book.scale.underReview",
+        ink: WARNING_ON_PAPER,
+        text: art(c("book.scale.flag"), { style: "body-xs" }, TEXT_ON_LIGHT_2),
+      },
+    },
+  },
+  {
+    n: 34,
+    part: "colour",
+    title: "book.title.thaiLatin",
+    section: "wall.part.colour",
+    layout: "thailatin",
+    ground: INK,
+    glow: GLOW.ink,
+    furniture: {
+      header: { start: TEXT_ON_DARK_2, end: TEXT_ON_DARK_2, mark: markOf("dark") },
+      footer: FOOT_DARK,
+    },
+    lines: [],
+    content: {
+      kind: "thailatin",
+      eyebrow: art(c("book.thaiLatin.eyebrow"), { style: "code-md" }, TEXT_ON_DARK_2),
+      heading: art(d(VOICE_TH), { k: 1.28 }, TEXT_ON_DARK),
+      tagline: art(d(TAGLINE), { k: 1.28 }, VIOLET_ON_INK),
+      pitch: art(d(PITCH_TH), { style: "body-lg" }, TEXT_ON_DARK, { family: "thai-body" }),
+      rules: [
+        [
+          note(
+            "book.thaiLatin.loopless",
+            "book.thaiLatin.looplessText",
+            TEXT_ON_DARK,
+            TEXT_ON_DARK_2,
+          ),
+          note("book.thaiLatin.looped", "book.thaiLatin.loopedText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+          note(
+            "book.thaiLatin.tracking",
+            "book.thaiLatin.trackingText",
+            TEXT_ON_DARK,
+            TEXT_ON_DARK_2,
+          ),
+        ],
+        [
+          note("book.thaiLatin.weight", "book.thaiLatin.weightText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+          note("book.thaiLatin.stack", "book.thaiLatin.stackText", TEXT_ON_DARK, TEXT_ON_DARK_2),
+        ],
+      ],
+    },
+  },
+  // ---- the pages of the earlier edition that stay until their v1.6 pages arrive (ORV-323 slice S3)
+  {
+    n: 35,
     part: "use",
     title: "wall.part.use",
     section: "wall.part.use",
@@ -2913,7 +3440,7 @@ export const BOOK: readonly BookPageRecord[] = [
     },
   },
   {
-    n: 30,
+    n: 36,
     part: "use",
     title: "wall.applications",
     section: "wall.part.use",
@@ -2937,7 +3464,7 @@ export const BOOK: readonly BookPageRecord[] = [
     },
   },
   {
-    n: 31,
+    n: 37,
     part: "use",
     title: "wall.open",
     section: "wall.part.use",
@@ -4148,4 +4675,44 @@ export function graphOf(m: Messages): Graph {
     data: { meaning: e.meaning, ...(e.label === false ? { label: false as const } : {}) },
   }));
   return { nodes, edges } satisfies Graph;
+}
+
+/** The zoom page 28's board runs at, as page 12's does: the page's layout is 1.2 times the board's. */
+export const WHY_ZOOM = 1.2;
+
+/**
+ * Page 28's board (design 14.6, F28): the canvas's own palette and history nodes, so `renderBody` draws
+ * the Colour chapter's bodies, placed so each card's top start lands on its page box at `WHY_ZOOM`. The
+ * palette takes three reason ports (`in-r1` to `in-r3`, all text) for the page's drawn wires to end on;
+ * no edge joins them, because the reasons are page art and not nodes.
+ */
+export function whyGraph(m: Messages, placed: readonly WhyNode[]): Graph {
+  const { w, h } = BOOK_FRAME.size;
+  const nodes = placed.map((p): BoardNode => {
+    const record = NODES.find((n) => n.id === p.id);
+    if (!record) throw new RangeError(`orivilo-canvas: no node ${p.id}`);
+    const reasons: PortSpec[] =
+      p.id === "c-pal"
+        ? [1, 2, 3].map((i) => ({
+            id: `in-r${i}`,
+            kind: "text",
+            label: copyOf(m, "port.reasons"),
+          }))
+        : [];
+    return {
+      id: p.id,
+      type: "orivilo",
+      position: { x: (p.at[0] * w) / WHY_ZOOM, y: (p.at[1] * h) / WHY_ZOOM },
+      width: (p.w * w) / WHY_ZOOM,
+      data: {
+        title: copyOf(m, record.title),
+        kind: record.kind,
+        size: "custom",
+        pad: record.pad,
+        inputs: reasons,
+        outputs: [],
+      },
+    };
+  });
+  return { nodes, edges: [] };
 }
