@@ -15,7 +15,11 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # Measured 2026-12-05 (ORV-333): a normal job takes 17 to 18.5 minutes (run 47519109210).
+    # A slow runner takes about 28 minutes (runs 47514258659 and 47519178911, both cancelled at
+    # the old 25 minute limit). 45 lets a slow job finish; a stalled job is still cut.
+    # The limit comes down again when the suite is shortened (ORV-333).
+    timeout-minutes: 45
     # A throwaway Postgres for the data-access tests (ORV-38); never the owner's project.
     services:
       postgres:
