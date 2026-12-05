@@ -4582,12 +4582,20 @@ describe("the In use part, pages 35 to 51: records, scenes and numbers (ORV-332,
       /^M 25 0 H 367 .* H 222 V 0 Z$/,
     );
     expect(IMAGES.filter((i) => i.clip).map((i) => i.id)).toEqual(["scene-badge"]);
-    // No matrix and no perspective in the art laid on a face.
+    // No matrix and no perspective in the art laid on a face. The forms this guard blocks, each with a failing
+    // sample: a matrix3d transform, a perspective and the quad placement helper of the earlier scenes.
+    const PERSPECTIVE = /matrix3d|perspective|placeOnQuad/;
+    for (const sample of [
+      "transform: matrix3d(1, 0)",
+      "perspective: 100",
+      "placeOnQuad(quad, face)",
+    ])
+      expect(PERSPECTIVE.test(sample), sample).toBe(true);
     const laid = tsxSource.slice(
       tsxSource.indexOf("function SceneArtLaid("),
       tsxSource.indexOf("\n}\n", tsxSource.indexOf("function SceneArtLaid(")),
     );
-    expect(laid).not.toMatch(/matrix3d|perspective|placeOnQuad/);
+    expect(laid).not.toMatch(PERSPECTIVE);
   });
 
   it("measures the two phones: each screen inside its body, one top and one height, the page boxes of the design (row 25)", () => {
@@ -4690,12 +4698,16 @@ describe("the In use part, pages 35 to 51: records, scenes and numbers (ORV-332,
       0.074,
       undefined,
     ]);
-    // The two values are never typed in the page or its record.
+    // The two values are never typed in the page or its record. The forms this guard blocks, each with a failing
+    // sample: a string with the unit, and a data line that starts with the number, in either quote.
+    const TYPED_GLASS = /"20 px"|"88%"|d\(["']20|d\(["']88/;
+    for (const sample of ['"20 px"', '"88%"', 'd("20 px")', "d('88%')"])
+      expect(TYPED_GLASS.test(sample), sample).toBe(true);
     const body = dataSource.slice(
       dataSource.indexOf("    n: 38,"),
       dataSource.indexOf("    n: 39,"),
     );
-    expect(body).not.toMatch(/"20 px"|"88%"|d\("20|d\("88/);
+    expect(body).not.toMatch(TYPED_GLASS);
   });
 
   it("draws page 49's glyphs as 16 distinct members of ICON_SET in the 4 x 4 order, and its stroke from the product's icons (row 28)", () => {
@@ -4738,17 +4750,27 @@ describe("the In use part, pages 35 to 51: records, scenes and numbers (ORV-332,
       "One ease-out",
       "Reduced motion",
     ]);
-    // No sweep typed as a number: the page code reads the tokens (a duration token name is not a typed number).
+    // No sweep typed as a number. The forms this guard blocks, each with a failing sample below: an assignment, an
+    // array of the three and a string with the unit. A duration token name is not a typed number, so it is stripped.
+    const typedSweep = (text: string) =>
+      /\b(120|200|320)\b/.test(text.replace(/duration\.\d+/g, ""));
+    const samples = [
+      "const sweep = 120;",
+      "const sweeps = [120, 200, 320];",
+      'const label = "320 ms";',
+    ];
+    for (const sample of samples) expect(typedSweep(sample), sample).toBe(true);
+    expect(typedSweep('duration: "duration.120"')).toBe(false);
     const motion = tsxSource.slice(
       tsxSource.indexOf("function Motion("),
       tsxSource.indexOf("\n}\n", tsxSource.indexOf("function Motion(")),
     );
-    expect(motion.replace(/duration\.\d+/g, "")).not.toMatch(/\b(120|200|320)\b/);
+    expect(typedSweep(motion)).toBe(false);
     const record = dataSource.slice(
       dataSource.indexOf("    n: 50,"),
       dataSource.indexOf("    n: 51,"),
     );
-    expect(record.replace(/duration\.\d+/g, "")).not.toMatch(/\b(120|200|320)\b/);
+    expect(typedSweep(record)).toBe(false);
   });
 
   it("keeps page 51's four checks open and 'Tested so far' to the two items a record backs (row 28)", () => {
