@@ -2661,6 +2661,9 @@ Changelog of earlier text changed by this part:
 
 - D-33 (14.5): each step row's name reads `label-md`, where it read `body-xs` (sign-off suggestion
   S2-5, settled in 15.10 row R-S2-5).
+- D-02 (task `ORV-332-s3-design-fix`, sign-off finding S3-1): the titles' list starts at y .2475,
+  where it read .265, and the numeral's bottom edge sits at y .925, where it read .914, in all four
+  columns; every name ends at least 10 page px above its column's numeral (15.16, row R-S3-1).
 
 ### 15.1 The final book, top down
 
@@ -3744,3 +3747,126 @@ at most 7 In use pages a walk and 6 a Thai range; a part story of 8 pages (`Prev
    `At360End`); row 33's eight Thai ranges; row 32's `MissingScenes`; `book-live-1`'s lines for 38
    and 39; rows 1 to 7 and 31 to 36 drop their interim statements and read the final values of
    15.15.3.
+
+### 15.16 S3-1, settled (a rework of a look)
+
+Task `ORV-332-s3-design-fix`. Sign-off finding S3-1 (task `ORV-332-s3-signoff`, PR 274, head
+`9b26a46`): on the contents page 02, column 4's last name, "Not tested yet" / "ยังไม่ได้ทดสอบ", is cut
+by the numeral "04" in both languages. The sign-off's suggestions S3-2 to S3-5 are follow-ups and
+are not part of this section.
+
+**What I measured.** Page px of the 1280 x 800 frame, on the static Storybook built at `9b26a46`.
+Each line's ink is read from its glyphs' own metrics (the play's method below) and cross-checked by
+pixel runs on 2x shots. The cause is shared by all four columns, not only column 4:
+
+- the titles' list box starts at y .265 (212), first ink 218.6 (English), 215.4 (Thai, marks above);
+- the row pitch is 23.7 (the `body-xs` line box 22.1 plus the gap 1.6);
+- each numeral's box ends at y .914 (731.2); its glyph top is at 575.0, 23 px below its box top 552.
+
+The published sheet (`orv-323-design-s1/shots/page-02-en.png`) has the list's first ink at 208, the
+pitch 23.6 and the numeral glyphs from 583. So every column of the build sits 10 px lower in its list
+and 8 px higher in its numeral than the sheet. Columns 1 to 3 hide it because they hold 10, 11 and 8
+names. Column 4 holds 16 names. Its last name's ink, the "y" tail included, ends at 586.1, which is
+11.1 px inside the "04". The sheet itself leaves only 7 px there: ink 563 to 576, numeral from 583.
+The sign-off's "12 px" left out the tail of the "y". So following the sheet alone does not meet the
+10 px rule, and the list goes 4 px higher than the sheet.
+
+**Decision.** Both shared measures change, in all four columns. The row pitch does not.
+
+<!-- prettier-ignore -->
+| Row | Target | Values (fractions of 1280 x 800) | Play that proves it |
+| --- | --- | --- | --- |
+| R-S3-1 | on page 02, in every column and both languages, every name ends at least 10 page px above the top of its column's numeral glyph, with the four columns on one grid | the titles' list box top y .2475 (198 px; was .265, 212); the numeral's bottom edge y .925 (740 px; was .914, 731.2); unchanged: row pitch 23.7 (`body-xs`, gap 1.6), numeral size `k 3.2` and its x, "Page NN" y .150, the part name y .181, the column x .040, .276, .526, .776, the header and the footer, every ink and ground | the contents branch of the book's page play (`orivilo-canvas.stories.tsx`, `record.layout === "contents"`), in `PreviewBookOpening` and `PreviewBookOpeningThai`: the 10 px assert below for each of the four `[data-contents-column]`, and the four list tops at 198 and the four numeral bottoms at 740, each within 0.5 |
+
+**Before and after, per column** (ink from glyph metrics, page px; "gap" = numeral glyph top minus
+the lowest name's ink bottom; the dark toolbar gives the same values as the light one):
+
+<!-- prettier-ignore -->
+| Column (names) | Language | First ink, before / after | Last ink bottom, before / after | Numeral glyph top, before / after | Gap, before / after |
+| --- | --- | --- | --- | --- | --- |
+| 1 Brand (10) | English | 218.6 / 204.6 | 444.0 / 430.0 | 575.0 / 583.8 | 131.0 / 153.8 |
+| 1 Brand (10) | Thai | 215.4 / 201.4 | 441.4 / 427.4 | 575.0 / 583.8 | 133.6 / 156.4 |
+| 2 Logo (11) | English | 218.3 / 204.3 | 465.1 / 451.1 | 575.0 / 583.8 | 109.9 / 132.7 |
+| 2 Logo (11) | Thai | 216.4 / 202.4 | 469.2 / 455.2 | 575.0 / 583.8 | 105.8 / 128.6 |
+| 3 Colour and type (8) | English | 218.6 / 204.6 | 394.0 / 380.0 | 575.0 / 583.8 | 181.0 / 203.8 |
+| 3 Colour and type (8) | Thai | 215.7 / 201.7 | 394.0 / 380.0 | 575.0 / 583.8 | 181.0 / 203.8 |
+| 4 In use (16) | English | 218.6 / 204.6 | 586.1 / 572.1 | 575.0 / 583.8 | -11.1 / 11.7 |
+| 4 In use (16) | Thai | 220.4 / 206.4 | 583.5 / 569.5 | 575.0 / 583.8 | -8.5 / 14.3 |
+
+Pixel runs on the same shots agree. In English, column 4's last name runs 559.4 to 572.2 and the
+numeral starts at 583.8, a gap of 11.6. In Thai the last name runs 555.9 to 569.9, a gap of 13.9.
+Before the fix, the last name's run merged into the numeral's in both languages. Unchanged before and
+after in all four shots: "Page NN" box top 120, the part names' box top 128.8, the header 38.4, the
+footer 739.5, every column's x. Against the sheet, the numerals now sit within 1 px of it (583.8
+against 583) and the lists 3.9 px above it (first ink 204.1 against 208). The part name keeps 21 px
+or more of air over the list (the "g" of "Logo" ends at 183.2). In Thai the list's marks above start
+at 201.2, 24 px under the part names.
+
+**Columns 1 to 3 move, and why.** The task asked for columns 1 to 3 to stay within 1 px. Here they
+move by the same 14 px (the list) and 8.8 px (the numeral) as column 4. The page is four equal
+columns read by one top line, one pitch and one numeral line. A change to column 4 alone breaks that
+line, so I rejected it:
+
+- Column 4's pitch only (22.29, gap 0.19): rendered in `alt-page-02-en-light.png`. Its rows walk
+  off the other columns' rows, row 8 ("Poster") 10.4 px above row 8 of column 3 ("Thai and
+  Latin"). The gap ends at exactly 10.0, so the rule has no spare px.
+- Column 4's list alone 21 px higher: four lists on two top lines.
+- "04" alone 21 px lower: one numeral off the other three's line, its foot about 15 px from the
+  footer's number.
+
+Moving all four columns also brings the page back toward the published sheet. Spec row 38 holds:
+the change is in the prototype's page code (`Contents` in `orivilo-canvas.tsx`), not in a component,
+token, recipe or profile.
+
+**The rule, for every column.** On page 02, in every column and in both languages, every name's ink
+ends at least 10 page px above the top of its column's numeral glyph. The ink bottom counts
+descenders and Thai marks below. Column 4 meets it with 1.7 px to spare in English. At this pitch,
+a 17th name would end at 595.8, inside the "04". So a part that grows past 16 names fails the play
+and comes back to design, which then decides two sub-columns or a smaller numeral. Nobody squeezes
+the pitch to make it pass.
+
+**The play's assert, in words.** Run it in the contents branch of the page play, in English and in
+Thai. For each of the four `[data-contents-column]`:
+
+1. Take the lines inside the column's list box, and the numeral line.
+2. Read each line's text element. Take its computed font and line height, and its box top in page px
+   (its client rect's top minus the page's, divided by page width / 1280).
+3. Measure the text with a canvas `measureText` in that font.
+4. Compute the baseline: box top + (line height - (`fontBoundingBoxAscent` +
+   `fontBoundingBoxDescent`)) / 2 + `fontBoundingBoxAscent`.
+5. A name's ink bottom is the baseline + `actualBoundingBoxDescent`. The numeral's ink top is the
+   baseline - `actualBoundingBoxAscent`.
+6. Expect the numeral's ink top minus the largest name ink bottom to be at least 10, with a message
+   naming the column and the language.
+
+The play also expects each list box top to read 198 and each numeral box bottom 740, within 0.5 px.
+It reads glyph metrics, not boxes, for two reasons. The numeral's box top is 23 px above its glyph.
+A name's box bottom is 4 to 10 px below its ink. So box tops and bottoms would miss the cut page or
+fail the fixed one. Page px make the assert the same at 360 and at 1440.
+
+**For the builder.** In `Contents` (`orivilo-canvas.tsx`), the list's `top: fy(0.265)` becomes
+`fy(0.2475)` and the numeral's `bottom: fy(1 - 0.914)` becomes `fy(1 - 0.925)`. Nothing else
+changes. D-02's ".265" and ".914" read as this section has them. Once this lands, a pixel diff of
+page 02 against staging shows all four columns changed, which is expected.
+
+**Proofs.** In
+`/private/tmp/claude-501/-Users-tawatchaipetkaew-My-Work-NOXIOUS-ORIVILO/1a700de3-9f5f-41df-9e15-cdbbfd48f205/scratchpad/orv-332-s3-design-fix/shots/`.
+I served the static build of `9b26a46` on port 6893 and shot it in headed Google Chrome with a
+temporary profile (`shoot.mjs`). The fix was injected with `page.addStyleTag`: the list at `top: 198px`
+and the numeral at `bottom: 60px`, on the four columns of `[data-book-page="2"]`. The measures are in
+`measures.json` and `alt-measures.json`, and `runs.cjs` and `pair.cjs` sit beside the folder. I opened
+each PNG.
+
+<!-- prettier-ignore -->
+| Proof | What it shows |
+| --- | --- |
+| `page-02-en-light.png` | the fixed page in English: four lists on one top line, "Not tested yet" whole with clear air above the "04", the four numerals on one line, the footer where it was |
+| `page-02-th-light.png` | the same in Thai: "ยังไม่ได้ทดสอบ" whole above the "04", the marks above the first rows whole under the part names, no line touches another |
+| `page-02-en-dark.png`, `page-02-th-dark.png` | the page with the toolbar in dark mode: the page is the same as in light (it carries its own grounds); `dialog-page-02-en-dark.png` shows it in the dark dialog with "2 / 51" and the pager's focus ring |
+| `page-02-col4-before-after.png` | column 4's foot, English over Thai, before on the left (the last name under the "0") and after on the right (the last name whole, 11.7 / 14.3 px above the numeral) |
+| `alt-page-02-en-light.png` | the rejected column-4-only pitch: column 4's rows drifting off columns 1 to 3 |
+
+**Screens to check in visual QA.** `PreviewBookOpening`, `PreviewBookOpeningThai` and
+`PreviewBookOpeningAt360`, page 02, light and dark toolbar. Check that every column's last name is
+whole above its numeral, the four lists start on one line, the four numerals stand on one line, and
+"Page NN", the part names and the footer are where 15.16 has them.
