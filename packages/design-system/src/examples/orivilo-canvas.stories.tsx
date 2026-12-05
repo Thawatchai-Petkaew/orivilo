@@ -4348,7 +4348,20 @@ function expectUsePage(page: HTMLElement, record: BookPageRecord, words: Message
           paintRgb("action.primary.disabled", "light"),
         );
       }
+      // The four loops are the four checks of the record, in order, by their words; "Tested so far" holds the
+      // two items a record backs (design 15.8) and no other, under its own label.
+      expect(
+        checks.map((c) => [...c.querySelectorAll("[data-art-line]")].at(-1)?.textContent),
+        where("the four checks by name"),
+      ).toEqual(content.checks.map((c) => textOf(words, c.name.text)));
       expect(page.querySelectorAll("[data-tested-item]"), where("tested so far")).toHaveLength(2);
+      expect(
+        [...page.querySelectorAll("[data-tested-item]")].map((el) => el.textContent),
+        where("tested so far holds the two backed items"),
+      ).toEqual(content.tested.items.map((item) => textOf(words, item.text)));
+      expect(page.textContent, where("tested so far label")).toContain(
+        textOf(words, content.tested.label.text),
+      );
       break;
     }
     default:
@@ -4695,6 +4708,21 @@ function expectScalePage(page: HTMLElement, record: BookPageRecord, words: Messa
     }
     expect(["normal", "0px"], `step ${i + 1} letter-spacing`).toContain(style.letterSpacing);
     expect(style.textTransform, `step ${i + 1} text-transform`).toBe("none");
+    // R-S2-5 (design 15.10): the name is `label-md`, 14 px at weight 500, over its value, 14 px at
+    // weight 400 (`code-md`): one size, the name heavier, so the name reads first. Both fit the label block (.110).
+    const nameStyle = getComputedStyle(name);
+    const valueStyle = getComputedStyle(lines[1] as HTMLElement);
+    expect(nameStyle.fontSize, `step ${i + 1} name size`).toBe("14px");
+    expect(nameStyle.fontWeight, `step ${i + 1} name weight`).toBe("500");
+    expect(valueStyle.fontSize, `step ${i + 1} value size`).toBe("14px");
+    expect(valueStyle.fontWeight, `step ${i + 1} value weight`).toBe("400");
+    expect(nameStyle.letterSpacing, `step ${i + 1} name letter-spacing`).toMatch(/^(normal|0px)$/);
+    const text = document.createRange();
+    text.selectNodeContents(name);
+    expect(
+      text.getBoundingClientRect().width,
+      `step ${i + 1} name inside the label block`,
+    ).toBeLessThanOrEqual(0.11 * page.getBoundingClientRect().width + 0.5);
     // One line: the box less its own top and bottom padding (a display step pads its top) is one line high.
     expect(
       designBox(specimen, page).h - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
@@ -5655,12 +5683,19 @@ async function playBookPages(words: Messages, from: number, to: number) {
         `page ${n} second line`,
       ).toHaveLength(1);
       if (words === TH && inkChecked.has(n)) {
-        for (const line of page.querySelectorAll<HTMLElement>("[data-art-line]")) {
-          if (/[฀-๿]/.test(line.textContent ?? "") && (line.textContent ?? "").length < 40) {
-            await expectLabelInkWhole(line);
-            break;
-          }
-        }
+        const thai = [...page.querySelectorAll<HTMLElement>("[data-art-line]")].filter(
+          (line) => /[฀-๿]/.test(line.textContent ?? "") && (line.textContent ?? "").length < 40,
+        );
+        // On the In use part (37 and 44) every Thai heading line, 24 px and over, is read: the key visual's heading,
+        // the panel art's headline and the page's title, whose top pad keeps the marks above the line whole
+        // (design 15.13: "37's Thai heading marks whole").
+        const read =
+          n >= USE_OPENER
+            ? thai.filter((line) => parseFloat(getComputedStyle(line).fontSize) >= 24)
+            : thai.slice(0, 1);
+        if (n >= USE_OPENER)
+          expect(read.length, `page ${n} has a Thai heading to read`).toBeGreaterThan(0);
+        for (const line of read) await expectLabelInkWhole(line);
       }
       if (n < to) {
         await userEvent.keyboard("{ArrowRight}");
@@ -5897,6 +5932,43 @@ export const PreviewBookInUseEnd: Story = {
   play: () => playBookPages(EN, POSTER, USE[1]),
 };
 
+/**
+ * The In use part in Thai is read in three stories (pages 36, 38 to 42 and 45 mount live boards, pages
+ * 36 and 46 decode many images, and 37 and 44 add an ink read each). `expectRangesMeet` proves the
+ * three ranges cover the part's pages once (design 15.15.1 item 3, row 33).
+ */
+const USE_THAI: readonly PageRange[] = [
+  [USE[0], USE[0] + 5],
+  [USE[0] + 6, USE[0] + 11],
+  [USE[0] + 12, USE[1]],
+];
+
+async function playUseThai(i: number) {
+  expectRangesMeet(USE_THAI, USE[1], "the In use part in Thai", USE[0]);
+  await playBookPages(TH, ...at(USE_THAI, i));
+}
+
+/** The In use part in Thai, the first range: the opener to the board, hand breaks, the key visual's heading marks whole. */
+export const PreviewBookInUseThai: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(USE_THAI, 0)[0] } },
+  play: () => playUseThai(0),
+};
+
+/** The In use part in Thai, the second range, opened at its first page: the phones, the landing, the poster, the panel, the photograph and the print. */
+export const PreviewBookInUseThaiSecond: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(USE_THAI, 1)[0] } },
+  play: () => playUseThai(1),
+};
+
+/** The In use part in Thai, the last range, opened at its first page: the stationery to the open checks. */
+export const PreviewBookInUseThaiEnd: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: at(USE_THAI, 2)[0] } },
+  play: () => playUseThai(2),
+};
+
 /** The In use part at 360, its first eight pages: each page scaled as one image, nothing cut off. */
 export const PreviewBookInUseAt360: Story = {
   globals: { locale: "en" },
@@ -5914,6 +5986,58 @@ export const PreviewBookInUseAt360End: Story = {
   play: async () => {
     const dialog = await dialogOf(EN.orvCanvas.preview.book);
     await expectPagesHoldAt360(dialog, POSTER, USE[1] - POSTER + 1);
+  },
+};
+
+/**
+ * Pages 35 to 51 with the dark toolbar (rows 22 and 34, design 13.4 and 15.13): every page keeps the ground its
+ * record names (the toolbar never repaints a page), the panels of a record keep their floods, no line or SVG shape
+ * outside a live frame draws in transparent (`expectBookLines` runs the sweep), and each live frame keeps its own
+ * mode and look (`expectLiveFrames`: the mode of its record, `inert`, no image but the landing's band).
+ */
+export const PreviewBookInUseDark: Story = {
+  globals: { locale: "en", mode: "dark" },
+  args: { preview: { sequence: "book", page: USE[0] } },
+  play: async () => {
+    const dialog = await dialogOf(EN.orvCanvas.preview.book);
+    const stage = stageOf(dialog);
+    await waitFor(() => expect(countOf(dialog)).toBe(`${USE[0]} / ${BOOK_LAST}`));
+    for (let n = USE[0]; n <= USE[1]; n++) {
+      const page = await waitFor(() => {
+        const el = stage.querySelector<HTMLElement>(`[data-book-page="${n}"]`);
+        expect(el).not.toBeNull();
+        return el as HTMLElement;
+      });
+      const record = BOOK.find((p) => p.n === n) as BookPageRecord;
+      expectBookLines(page, record);
+      expectLiveFrames(page, record);
+      const ground = record.ground as { token: string; mode: "light" | "dark" };
+      expect(getComputedStyle(page).backgroundColor, `page ${n} ground`).toBe(
+        paintRgb(ground.token, ground.mode),
+      );
+      (record.panels ?? []).forEach((panel, i) => {
+        const el = page.querySelectorAll<HTMLElement>("[data-panel]")[i] as HTMLElement;
+        expect(getComputedStyle(el).backgroundColor, `page ${n} panel ${i + 1}`).toBe(
+          paintRgb(panel.flood.token, panel.flood.mode),
+        );
+      });
+      // A frame keeps the mode of its record whatever the toolbar says: its own canvas paint resolves in that mode.
+      for (const rec of LIVE_FRAMES.filter((f) => f.page === n)) {
+        const boundary = frameOf(page, rec.id).querySelector<HTMLElement>("[data-design-profile]");
+        const probe = document.createElement("div");
+        probe.style.background = "var(--ds-surface-canvas)";
+        boundary?.append(probe);
+        const resolved = getComputedStyle(probe).backgroundColor;
+        probe.parentNode?.removeChild(probe);
+        expect(resolved, `${rec.id} paints in its own ${rec.mode} mode`).toBe(
+          paintRgb("surface.canvas", rec.mode),
+        );
+      }
+      if (n < USE[1]) {
+        await userEvent.keyboard("{ArrowRight}");
+        await waitFor(() => expect(countOf(dialog)).toBe(`${n + 1} / ${BOOK_LAST}`));
+      }
+    }
   },
 };
 
