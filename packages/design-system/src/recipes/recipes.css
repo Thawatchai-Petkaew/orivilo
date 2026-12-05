@@ -2490,6 +2490,7 @@
   --xy-background-color: var(--ds-surface-canvas);
   --_ground: var(--ds-surface-canvas);
   --xy-background-pattern-color: var(--ds-surface-sunken);
+  --xy-attribution-background-color: var(--ds-surface-canvas);
 }
 /* React Flow strips the outline from its own node types; ours keep the focus line and halo (DESIGN.md §3.1).
    The edge is SVG: the shadow does not paint there, the line does. */
@@ -2523,6 +2524,16 @@
 }
 .ds-board .react-flow__attribution a {
   color: var(--ds-text-link);
+}
+/* Where the board's end corner is rounded (a present board, and an edit board drawn inside the
+ * book's browser window or glass frame) the credit stands on the straight part of the foot, one
+ * corner radius in from the end, so the curve never reaches it; on a present board its box takes
+ * the board's ground, so it does not show as a darker box (ORV-329 R1-F1). xyflow places the
+ * credit with the physical `right: 0`, so the inset is a physical margin. */
+.ds-board[data-variant="present"] .react-flow__attribution,
+[data-browser] .ds-board .react-flow__attribution,
+[data-glass-frame] .ds-board .react-flow__attribution {
+  margin-right: var(--ds-shape-container-radius);
 }
 .ds-board__mode {
   position: absolute;

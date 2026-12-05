@@ -4903,6 +4903,30 @@ const linesWith = (page: Element, text: string) =>
   [...page.querySelectorAll<HTMLElement>("[data-art-line]")].filter((l) => l.textContent === text);
 
 /**
+ * R1-F1 (ORV-329): a board's credit stands clear of the rounded corner that clips it. From the credit
+ * walk up to the first ancestor with a rounded end corner that clips (a present board, the browser
+ * window, the glass frame); the credit's end is at least that radius, drawn at the page's scale, in
+ * from the clip's end. A page with no credit has nothing to read.
+ */
+function expectCreditClearOfCorner(page: HTMLElement, n: number) {
+  for (const credit of page.querySelectorAll<HTMLElement>(".react-flow__attribution")) {
+    let clip = credit.parentElement;
+    while (clip) {
+      const style = getComputedStyle(clip);
+      if (parseFloat(style.borderBottomRightRadius) > 0 && style.overflow !== "visible") break;
+      clip = clip.parentElement;
+    }
+    if (!clip) continue;
+    const scale = clip.getBoundingClientRect().width / clip.offsetWidth;
+    const radius = parseFloat(getComputedStyle(clip).borderBottomRightRadius) * scale;
+    expect(
+      clip.getBoundingClientRect().right - credit.getBoundingClientRect().right,
+      `page ${n} credit clears its clip's corner`,
+    ).toBeGreaterThanOrEqual(radius - 0.5);
+  }
+}
+
+/**
  * Pages 28, 32, 33, 34, 37, 39 and 51 after the look points of ORV-329 (k is the page's width over 1280):
  * S2-1 the chip stands 10k or more from its first glyph and "near" and "1.4" share a line; S2-2 the three version
  * keys start on one edge within 0.5; S2-3 "and" and "code." share a line; S2-4 every rule row of page 34 ends by
@@ -4913,6 +4937,7 @@ function expectBookLookPoints(page: HTMLElement, record: BookPageRecord, words: 
   const n = record.n;
   const k = page.getBoundingClientRect().width / 1280;
   const english = words === EN;
+  expectCreditClearOfCorner(page, n);
   if (n === 28) {
     const keys = [...page.querySelectorAll<HTMLElement>("li > span.font-mono")].filter((el) =>
       /^v1(\.\d)?$/.test(el.textContent ?? ""),
