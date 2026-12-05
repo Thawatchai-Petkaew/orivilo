@@ -4378,6 +4378,12 @@ async function typographyNarrowPlay(canvasElement: HTMLElement, m: Messages) {
   const reasons = v.querySelectorAll<HTMLElement>("[data-because]");
   await expect(reasons.length).toBeGreaterThan(0);
   for (const reason of reasons) expectPhraseLines(reason);
+  // ORV-329 R1-F5: the view's last note breaks between its phrases as the reasons do.
+  const note = [...v.querySelectorAll<HTMLElement>("[data-labels] > p")].find(
+    (line) => textOf(line) === m.business.typography.noPersonalityLink,
+  );
+  await expect(note, "the view's last note").toBeTruthy();
+  expectPhraseLines(note as HTMLElement);
 }
 
 export const TypographyNarrow: Story = {

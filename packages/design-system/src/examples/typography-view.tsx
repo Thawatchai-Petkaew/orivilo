@@ -237,7 +237,9 @@ export function TypographyView({
           <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
             <ByRuleLabel />
             <p className={FIELD_NOTE}>{m.business.typography.oneChoice}</p>
-            <p className={FIELD_NOTE}>{m.business.typography.noPersonalityLink}</p>
+            <p className={FIELD_NOTE} data-phrases>
+              <Phrases text={m.business.typography.noPersonalityLink} />
+            </p>
           </div>
         </>
       )}

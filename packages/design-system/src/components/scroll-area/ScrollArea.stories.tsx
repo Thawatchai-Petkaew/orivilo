@@ -3,13 +3,40 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { fixtures } from "../fixtures";
 import { useDesignProfile } from "../../boundary/DesignProfileBoundary";
 import { Matrix } from "../matrix";
+import { atWindow } from "../../testing/window";
 import { ScrollArea } from "./ScrollArea";
 
+/**
+ * The odd rows lay the long Thai name out by phrase: adjacent inline blocks with no space between
+ * them (Thai has none at a phrase break), so the line breaks between words at every width instead
+ * of inside "อัตลักษณ์" (ORV-329 R1-F2). Their text is `fixtures.longThai`.
+ */
 const rows = Array.from({ length: 24 }, (_, i) => (
-  <p key={i} className="m-0 px-3 py-2 text-body-md">
-    {i % 2 ? fixtures.longThai : fixtures.mixed}
+  <p key={i} className="m-0 px-3 py-2 text-body-md" data-phrased={i % 2 ? "" : undefined}>
+    {i % 2
+      ? fixtures.longThaiParts.map((phrase) => (
+          <span key={phrase} className="inline-block max-w-full">
+            {phrase}
+          </span>
+        ))
+      : fixtures.mixed}
   </p>
 ));
+
+/** Every phrased row keeps its text and draws each phrase on one line: no word is cut. */
+function expectPhrasesWhole(canvasElement: HTMLElement) {
+  const phrased = [...canvasElement.querySelectorAll<HTMLElement>("p[data-phrased]")];
+  expect(phrased.length).toBeGreaterThan(0);
+  for (const row of phrased) {
+    expect(row.textContent).toBe(fixtures.longThai);
+    const lineHeight = parseFloat(getComputedStyle(row).lineHeight);
+    for (const span of row.querySelectorAll<HTMLElement>("span")) {
+      expect(span.getBoundingClientRect().height, `"${span.textContent}" on one line`).toBeLessThan(
+        1.5 * lineHeight,
+      );
+    }
+  }
+}
 
 const meta = {
   title: "Base/Scroll area",
@@ -49,6 +76,11 @@ export const Default: Story = {
     ).toBeGreaterThanOrEqual(8);
     // Radix measures the overflow after mount, then draws the bar.
     await waitFor(() => expect(canvasElement.querySelector(".ds-scroll__bar")).not.toBeNull());
+    // R1-F2: the long name breaks between phrases, here and in a 360 window.
+    expectPhrasesWhole(canvasElement);
+    await atWindow(360, 800, async () => {
+      await waitFor(() => expectPhrasesWhole(canvasElement));
+    });
   },
 };
 

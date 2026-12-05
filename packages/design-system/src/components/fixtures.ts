@@ -17,6 +17,17 @@ export const fixtures = {
   thaiMarks2: "โลโก้",
   /** No spaces: must wrap by `overflow-wrap: anywhere` or truncate with an ellipsis, never overflow. */
   longThai: "บริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชน",
+  /**
+   * The long name in its phrases, for a story that lays it out by phrase: joined with no space they
+   * are `longThai` (ORV-329 R1-F2).
+   */
+  longThaiParts: [
+    "บริษัทพัฒนาซอฟต์แวร์",
+    "เพื่อการออกแบบ",
+    "อัตลักษณ์แบรนด์",
+    "และผลิตภัณฑ์ดิจิทัล",
+    "จำกัดมหาชน",
+  ],
   longLatin: "Anuphan-and-Plex-mixed-identifier-that-never-breaks-on-its-own-2026",
   /** A value the data did not supply; a component shows the placeholder or "ไม่มีข้อมูล", never a blank. */
   missing: undefined,
