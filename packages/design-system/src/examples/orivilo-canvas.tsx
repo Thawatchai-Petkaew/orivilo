@@ -73,7 +73,9 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   TopNavigation,
+  useBoard,
 } from "../components/index";
+import { commandById, surfaceCommands, type CommandId } from "../commands/index";
 import { fixtureTaskJobs, fixtureTaskJobsEn } from "../components/fixtures";
 import type { BoardNode, Graph, PortSpec } from "../components/canvas-board/graph";
 import { cx } from "../components/cx";
@@ -111,7 +113,7 @@ import {
 } from "../components/icons";
 import { DOT_RADIUS, GEOMETRY, RING_STROKE, type LogoForm } from "../components/logo/geometry";
 import { formatNumber } from "../i18n/format";
-import { useLocale, useMessages } from "../i18n/LocaleProvider";
+import { useLocale, useMessages, useWord } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BRAND_PROFILES } from "../profiles/index";
 import { tokens } from "../tokens/index";
@@ -199,6 +201,7 @@ import {
   MARK_FACTS,
   namesOfPart,
   NODES,
+  NOTIFICATION_SAMPLE,
   ON_DANGER,
   OPENING,
   pageLabel,
@@ -1034,12 +1037,7 @@ function BrowserWindow({ design }: { design: Size }) {
   const m = useMessages();
   const use = m.orvCanvas.use;
   const words = m.oriviloLanding.board;
-  const graph = heroGraph(words, false);
-  // The window's own positions (row 3.2); Positioning is the selected node.
-  const nodes = graph.nodes.map((n) => {
-    const [x, y] = WINDOW_AT[n.id] ?? [n.position.x, n.position.y];
-    return { ...n, position: { x, y }, ...(n.id === "pos" ? { selected: true } : {}) };
-  });
+  const graph = windowGraph(words);
   return (
     <div
       {...scope("dark")}
@@ -1067,7 +1065,7 @@ function BrowserWindow({ design }: { design: Size }) {
               <div className="absolute inset-0">
                 <CanvasBoard
                   label={words.label}
-                  graph={{ ...graph, nodes }}
+                  graph={graph}
                   variant="edit"
                   minimap={false}
                   renderBody={heroBody(words, false)}
@@ -1081,6 +1079,16 @@ function BrowserWindow({ design }: { design: Size }) {
       </div>
     </div>
   );
+}
+
+/** The window's board: the landing's graph at the window's own positions (row 3.2), Positioning the selected node. */
+function windowGraph(words: Messages["oriviloLanding"]["board"]): Graph {
+  const graph = heroGraph(words, false);
+  const nodes = graph.nodes.map((n) => {
+    const [x, y] = WINDOW_AT[n.id] ?? [n.position.x, n.position.y];
+    return { ...n, position: { x, y }, ...(n.id === "pos" ? { selected: true } : {}) };
+  });
+  return { ...graph, nodes };
 }
 
 /**
@@ -1370,25 +1378,38 @@ function PhoneScene({
               }}
             >
               {screen(view)}
-              <span
-                {...scope(mode)}
-                className="absolute flex items-center justify-center font-body text-label-md text-text-primary"
-                data-clock=""
-                style={{ left: 0, top: island.y, width: island.x, height: island.h }}
-              >
-                {CLOCK}
-              </span>
-              <Flood
-                paint={INK}
-                className="absolute rounded-round"
-                data-island=""
-                style={{ left: island.x, top: island.y, width: island.w, height: island.h }}
-              />
+              <PhoneFurniture island={island} mode={mode} />
             </div>
           </div>
         </>
       )}
     </Flood>
+  );
+}
+
+/**
+ * The clock and the camera pill above a phone's live screen, so one surface runs edge to edge: the picture's
+ * screens are off, so the pill is drawn where the 390 wide screen puts it. `PhoneScene` and the frames of
+ * pages 36 and 41 draw it the same way.
+ */
+function PhoneFurniture({ island, mode }: { island: Box; mode: Mode }) {
+  return (
+    <>
+      <span
+        {...scope(mode)}
+        className="absolute flex items-center justify-center font-body text-label-md text-text-primary"
+        data-clock=""
+        style={{ left: 0, top: island.y, width: island.x, height: island.h }}
+      >
+        {CLOCK}
+      </span>
+      <Flood
+        paint={INK}
+        className="absolute rounded-round"
+        data-island=""
+        style={{ left: island.x, top: island.y, width: island.w, height: island.h }}
+      />
+    </>
   );
 }
 
@@ -1436,11 +1457,6 @@ function HomeScreenPiece({
   content: Extract<PieceContent, { kind: "icon" }>;
   size: Size;
 }) {
-  const { grid, app } = c;
-  const slots = Array.from({ length: grid.cols * grid.rows }, (_, i) => ({
-    col: i % grid.cols,
-    row: Math.floor(i / grid.cols),
-  }));
   return (
     <PhoneScene
       piece={piece}
@@ -1448,52 +1464,62 @@ function HomeScreenPiece({
       size={size}
       crop={{ inset: c.inset }}
       mode="light"
-      screen={() => (
-        <Flood paint={PAPER} className="absolute inset-0" data-home-screen="">
-          <div {...scope("light")} className="absolute inset-0 font-body text-text-primary">
-            {slots.map(({ col, row }) => {
-              const x = grid.start + col * grid.pitch[0];
-              const y = grid.top + row * grid.pitch[1];
-              if (col !== app.col || row !== app.row) {
-                return (
-                  <div
-                    key={`${col}-${row}`}
-                    className="absolute overflow-hidden rounded-container"
-                    style={{ left: x, top: y, width: grid.icon, height: grid.icon }}
-                  >
-                    <Skeleton shape="block" className="size-full" />
-                  </div>
-                );
-              }
-              return (
-                <div key="app">
-                  <Flood
-                    paint={INK}
-                    className="absolute flex items-center justify-center rounded-container"
-                    style={{ left: x, top: y, width: grid.icon, height: grid.icon }}
-                    data-app-icon=""
-                  >
-                    <div {...scope("dark")}>
-                      <Logo kind="mark" height={grid.icon * app.mark} decorative />
-                    </div>
-                  </Flood>
-                  <span
-                    className="absolute whitespace-nowrap text-center text-label-sm"
-                    style={{
-                      left: x + (grid.icon - grid.pitch[0]) / 2,
-                      top: y + grid.icon + grid.gap,
-                      width: grid.pitch[0],
-                    }}
-                  >
-                    {BRAND_NAME}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </Flood>
-      )}
+      screen={() => <HomeScreenFace content={c} />}
     />
+  );
+}
+
+/** The home screen itself, in design px of the 390 wide screen: a grid of placeholder icons and ORIVILO's own with its name. */
+function HomeScreenFace({ content: c }: { content: Extract<PieceContent, { kind: "icon" }> }) {
+  const { grid, app } = c;
+  const slots = Array.from({ length: grid.cols * grid.rows }, (_, i) => ({
+    col: i % grid.cols,
+    row: Math.floor(i / grid.cols),
+  }));
+  return (
+    <Flood paint={PAPER} className="absolute inset-0" data-home-screen="">
+      <div {...scope("light")} className="absolute inset-0 font-body text-text-primary">
+        {slots.map(({ col, row }) => {
+          const x = grid.start + col * grid.pitch[0];
+          const y = grid.top + row * grid.pitch[1];
+          if (col !== app.col || row !== app.row) {
+            return (
+              <div
+                key={`${col}-${row}`}
+                className="absolute overflow-hidden rounded-container"
+                style={{ left: x, top: y, width: grid.icon, height: grid.icon }}
+              >
+                <Skeleton shape="block" className="size-full" />
+              </div>
+            );
+          }
+          return (
+            <div key="app">
+              <Flood
+                paint={INK}
+                className="absolute flex items-center justify-center rounded-container"
+                style={{ left: x, top: y, width: grid.icon, height: grid.icon }}
+                data-app-icon=""
+              >
+                <div {...scope("dark")}>
+                  <Logo kind="mark" height={grid.icon * app.mark} decorative />
+                </div>
+              </Flood>
+              <span
+                className="absolute whitespace-nowrap text-center text-label-sm"
+                style={{
+                  left: x + (grid.icon - grid.pitch[0]) / 2,
+                  top: y + grid.icon + grid.gap,
+                  width: grid.pitch[0],
+                }}
+              >
+                {BRAND_NAME}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </Flood>
   );
 }
 
@@ -4221,7 +4247,7 @@ function ThaiLatin({ page }: { page: BookPageRecord }) {
   );
 }
 
-// ---- the In use part, pages 35 to 51 (ORV-332, design 15.6): drawn pages; a live frame's box stays empty
+// ---- the In use part, pages 35 to 51 (ORV-332, design 15.6 and 15.7): drawn pages and their nine live frames
 
 /** A box in fractions of the page, as the CSS box of an absolutely placed element. */
 const placeBox = (box: Box): CSSProperties => ({
@@ -4232,17 +4258,197 @@ const placeBox = (box: Box): CSSProperties => ({
 });
 
 /**
- * The empty box of a live frame (design 15.7): the page lays the frame inside it. It holds nothing, so a
- * missing scene or a frame that is not built leaves the page's ground and words as they are.
+ * The box of a live frame on its page (design 15.7) and the frame in it: the record gives the frame its mode and its
+ * scale and the size of its outer box, the page gives the place. The frame is a `LiveFrame` (inert, hidden from
+ * assistive tech, a boundary of the profile `orivilo` in the record's mode), and its children are laid out at the
+ * design width, in a box of the design height. Nothing here is an image.
  */
-function FrameSlot({ id, style }: { id: string; style: CSSProperties }) {
+function FrameSlot({
+  id,
+  style,
+  className,
+  children,
+}: {
+  id: LiveFrameId;
+  style: CSSProperties;
+  className?: string;
+  children: ReactNode;
+}) {
+  const record = liveFrame(id);
+  const outer = { w: fx(record.box.w), h: fy(record.box.h) };
+  const design = { w: outer.w / record.scale, h: outer.h / record.scale };
   return (
     <div
       data-frame-slot={id}
       aria-hidden="true"
-      className="absolute overflow-hidden"
+      className={cx("absolute overflow-hidden", className)}
       style={style}
-    />
+    >
+      <LiveFrame id={id} outer={outer} design={design.w} mode={record.mode}>
+        <div className="relative" style={{ width: design.w, height: design.h }}>
+          {children}
+        </div>
+      </LiveFrame>
+    </div>
+  );
+}
+
+/**
+ * The command sheet of pages 38 and 39 (design 15.7): the command menu's own parts drawn in place, since the menu is a
+ * modal dialog that portals to the document and cannot be mounted in a frame. The recipe's classes, the field's
+ * words, the group's heading, each row's label and first shortcut come from the menu's words and the command
+ * registry. On a board (page 38) a row reads the board's `enabled`, as the menu does; off a board (page 39) every row is
+ * enabled. Layout only: the sheet sits where its style puts it, and nothing in the book moves.
+ */
+function CommandSheet({
+  rows,
+  onBoard,
+  style,
+}: {
+  rows?: readonly CommandId[] | undefined;
+  onBoard: boolean;
+  style: CSSProperties;
+}) {
+  const m = useMessages();
+  const word = useWord();
+  const board = useBoard();
+  const commands = rows
+    ? rows.map((id) => commandById(id))
+    : surfaceCommands("command-menu").filter((c) => c.scope === "board");
+  return (
+    <div
+      className="ds-command"
+      data-command-sheet=""
+      style={{
+        position: "absolute",
+        maxWidth: "none",
+        maxHeight: "none",
+        transform: "none",
+        animation: "none",
+        ...style,
+      }}
+    >
+      <div className="ds-command__field">
+        <SearchIcon className="size-5 shrink-0" />
+        <span className="ds-command__input" style={{ color: "var(--cmp-command-placeholder)" }}>
+          {m.commandMenu.placeholderCommands}
+        </span>
+        <Kbd shortcut="Escape" apple />
+      </div>
+      <div className="ds-command__list" style={{ scrollbarWidth: "none" }}>
+        <div className="ds-command__group">
+          <div className="ds-command__heading">{m.commandMenu.scope.board}</div>
+          {commands.map((command, i) => {
+            const shortcut = command.shortcuts[0];
+            return (
+              <div
+                key={command.id}
+                className="ds-command__option"
+                data-command={command.id}
+                data-active={i === 0 ? "" : undefined}
+                aria-disabled={onBoard && !board.enabled(command.id) ? true : undefined}
+              >
+                <span>{word(command.label)}</span>
+                {shortcut ? <Kbd shortcut={shortcut} apple className="ds-command__kbd" /> : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Page 38's board: the canvas as the browser window sets it, edit view, with the command sheet over it. */
+function GlassBoard() {
+  const m = useMessages();
+  const words = m.oriviloLanding.board;
+  return (
+    <div className="absolute inset-0">
+      <CanvasBoard
+        label={words.label}
+        graph={windowGraph(words)}
+        variant="edit"
+        minimap={false}
+        renderBody={heroBody(words, false)}
+        // The app's board has a shell that runs the commands; this one runs none, but it is told it has one, so the
+        // sheet reads "Add node" as enabled, as it does in the product.
+        onCommand={() => undefined}
+      >
+        <TrueHandles />
+        <CommandSheet onBoard style={{ left: 170, top: 78, width: 640, maxHeight: 520 }} />
+      </CanvasBoard>
+    </div>
+  );
+}
+
+/**
+ * Page 39's notification (design 15.7), drawn as the sheet draws it, not the Studio's toast: the app tile, the name and
+ * "now", the Thai sample and a live button, on the card the frame fills. Its violet is the brand's light action.
+ */
+function Notification() {
+  const m = useMessages();
+  return (
+    <div
+      className="flex size-full items-start font-body"
+      style={{ gap: 21, padding: "22px 34px 22px 26px" }}
+    >
+      <AppTile side={69} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-baseline justify-between">
+          <span className="text-label-md text-text-primary">{BRAND_NAME}</span>
+          <span className="text-body-xs text-text-secondary">{copyOf(m, "book.moments.now")}</span>
+        </div>
+        <p className="m-0 whitespace-nowrap text-body-sm text-text-primary" lang="th">
+          {NOTIFICATION_SAMPLE}
+        </p>
+        <div className="mt-1.5">
+          <Button variant="primary" size="sm">
+            {copyOf(m, "book.moments.see")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Page 39's tab bar: the top of the window piece, its tab strip and address, on the window's own ground. The window runs
+ * on past the frame's foot, so the frame crops it and no bottom corner shows.
+ */
+function WindowTop() {
+  return (
+    <div
+      className="flex w-full flex-col overflow-hidden rounded-container border border-surface-hover bg-surface-board"
+      data-browser-top=""
+      style={{ height: "calc(100% + 40px)" }}
+    >
+      <BrowserBar />
+    </div>
+  );
+}
+
+/** A phone's display on page 36 or 41: the board screen at 390 under the clock and the pill, in the frame's mode. */
+function PhoneBoardFrame({ view, mode }: { view: PhoneView; mode: Mode }) {
+  const phone = pieceOf("phone").content;
+  if (phone.kind !== "phone") throw new RangeError("orivilo-canvas: piece phone is not a phone");
+  return (
+    <>
+      <PhoneBoardScreen status={phone.status} height={view.design.h} />
+      <PhoneFurniture island={view.island} mode={mode} />
+    </>
+  );
+}
+
+/** Page 41's right display: the home screen of the icon piece under the clock and the pill. */
+function HomeFrame({ view }: { view: PhoneView }) {
+  const icon = pieceOf("icon").content;
+  if (icon.kind !== "icon") throw new RangeError("orivilo-canvas: piece icon is not an icon");
+  return (
+    <>
+      <HomeScreenFace content={icon} />
+      <PhoneFurniture island={view.island} mode={liveFrame("F41-R").mode} />
+    </>
   );
 }
 
@@ -4411,7 +4617,7 @@ function sceneContentOf(piece: PieceRecord): Extract<PieceContent, { kind: "scen
   return piece.content;
 }
 
-/** The left phone of the two-phones picture, centred in a tile; its screen's box is left empty for a live frame. */
+/** The left phone of the two-phones picture, centred in a tile, with its live board screen in the display (frame F36). */
 function PhonesPicture({ tile, flood, crop }: { tile: Size; flood: Paint; crop: PhoneCrop }) {
   const m = useMessages();
   const { missing, fail } = useContext(PageContext);
@@ -4455,7 +4661,9 @@ function PhonesPicture({ tile, flood, crop }: { tile: Size; flood: Paint; crop: 
               height: view.screen.h,
               borderRadius: view.radius,
             }}
-          />
+          >
+            <PhoneBoardFrame view={view} mode={liveFrame("F36").mode} />
+          </FrameSlot>
         </>
       )}
     </Flood>
@@ -4579,10 +4787,16 @@ function GlassPage({ page }: { page: BookPageRecord }) {
       <div
         {...scope("dark")}
         data-glass-frame=""
-        className="absolute overflow-hidden rounded-media border border-surface-hover"
+        className="absolute overflow-hidden rounded-media"
         style={placeBox(frame)}
       >
-        <FrameSlot id="F38" style={{ inset: 0 }} />
+        <FrameSlot id="F38" style={{ inset: 0 }}>
+          <GlassBoard />
+        </FrameSlot>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-media border border-surface-hover"
+        />
       </div>
       <div className="absolute" style={{ left: fx(frame.x), top: fy(0.84), width: fx(frame.w) }}>
         <ArtLine line={caption} />
@@ -4591,7 +4805,7 @@ function GlassPage({ page }: { page: BookPageRecord }) {
   );
 }
 
-/** Page 39: four tiles on ink, three of them with a live frame's box (design D-39). */
+/** Page 39: four tiles on ink, three of them with a live frame: the notification, the tab bar and the command sheet (design D-39). */
 function Moments({ page }: { page: BookPageRecord }) {
   const { tiles, caption } = contentOf(page, "moments");
   const inside = (box: Box, tile: Box): CSSProperties => ({
@@ -4618,8 +4832,24 @@ function Moments({ page }: { page: BookPageRecord }) {
               <AppTile side={fx(0.11)} />
             </div>
           ) : null}
-          {tile.frame ? (
-            <FrameSlot id={`F39-${tile.id}`} style={inside(tile.frame, tile.box)} />
+          {tile.id === "A" && tile.frame ? (
+            <FrameSlot
+              id="F39-A"
+              className="rounded-container"
+              style={inside(tile.frame, tile.box)}
+            >
+              <Notification />
+            </FrameSlot>
+          ) : null}
+          {tile.id === "B" && tile.frame ? (
+            <FrameSlot id="F39-B" style={inside(tile.frame, tile.box)}>
+              <WindowTop />
+            </FrameSlot>
+          ) : null}
+          {tile.id === "D" && tile.frame ? (
+            <FrameSlot id="F39-D" style={inside(tile.frame, tile.box)}>
+              <CommandSheet rows={tile.rows} onBoard={false} style={{ inset: 0, width: "auto" }} />
+            </FrameSlot>
           ) : null}
         </TileBox>
       ))}
@@ -4630,7 +4860,7 @@ function Moments({ page }: { page: BookPageRecord }) {
   );
 }
 
-/** Pages 40 and 42: one frame and its caption at the foot (design D-40, D-42). */
+/** Pages 40 and 42: the window piece and the landing page, each one live frame, with its caption at the foot (design D-40, D-42). */
 function ScreenPage({ page }: { page: BookPageRecord }) {
   const { frame, edge, piece, at: place, title, sub } = contentOf(page, "screen");
   const window = piece ? pieceOf(piece) : null;
@@ -4650,24 +4880,33 @@ function ScreenPage({ page }: { page: BookPageRecord }) {
             width,
             height: (width * c.design.h) / c.design.w,
           }}
-        />
+        >
+          <BrowserWindow design={c.design} />
+        </FrameSlot>
       </Flood>
     );
   } else {
-    inner = <FrameSlot id="F42" style={{ inset: 0 }} />;
+    inner = (
+      <FrameSlot id="F42" style={{ inset: 0 }}>
+        <LivePage id="landing" />
+      </FrameSlot>
+    );
   }
   return (
     <>
       <div
         {...scope("dark")}
         data-screen-frame=""
-        className={cx(
-          "absolute overflow-hidden rounded-media",
-          edge ? "border border-surface-hover" : "",
-        )}
+        className="absolute overflow-hidden rounded-media"
         style={placeBox(frame)}
       >
         {inner}
+        {edge ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-media border border-surface-hover"
+          />
+        ) : null}
       </div>
       <div
         className="absolute flex flex-col"
@@ -4680,7 +4919,7 @@ function ScreenPage({ page }: { page: BookPageRecord }) {
   );
 }
 
-/** Page 41: the two-phones picture full bleed, a live screen's box on each phone, two captions and the note (design D-41). */
+/** Page 41: the two-phones picture full bleed, a live screen on each phone, two captions and the note (design D-41). */
 function TwoPhones({ page }: { page: BookPageRecord }) {
   const { blocks, note } = contentOf(page, "phones");
   const { missing } = useContext(PageContext);
@@ -4709,7 +4948,13 @@ function TwoPhones({ page }: { page: BookPageRecord }) {
                   height: view.screen.h,
                   borderRadius: view.radius,
                 }}
-              />
+              >
+                {i === 0 ? (
+                  <PhoneBoardFrame view={view} mode={liveFrame("F41-L").mode} />
+                ) : (
+                  <HomeFrame view={view} />
+                )}
+              </FrameSlot>
             );
           })}
       {blocks.map((block, i) => (

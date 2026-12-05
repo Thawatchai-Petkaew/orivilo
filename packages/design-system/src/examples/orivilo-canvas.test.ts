@@ -85,6 +85,7 @@ import {
   PHONE_BOARD,
 } from "./orivilo-canvas.data";
 import * as DATA from "./orivilo-canvas.data";
+import { COMMANDS, commandById, surfaceCommands } from "../commands/index";
 import { heroGraph } from "./orivilo-landing";
 
 const th = messagesFor("th");
@@ -4211,15 +4212,25 @@ describe("the live parts of pages 28, 30 and 31 (ORV-331, ORV-323 design 14.6, r
   const px = (f: number) => f * BOOK_FRAME.size.w;
   const py = (f: number) => f * BOOK_FRAME.size.h;
 
-  it("holds five live frames on pages 28, 30 and 31, each with its mode, its box and its scale (design 14.6)", () => {
-    expect(DATA.LIVE_FRAMES.map((f) => [f.id, f.page, f.mode, f.scale])).toEqual([
-      ["F28", 28, "dark", 1.2],
-      ["F30", 30, "dark", 1],
-      ["F31-A", 31, "light", 1.25],
-      ["F31-B", 31, "dark", 1.25],
-      ["F31-C", 31, "light", 1.25],
+  it("holds fourteen live frames on pages 28, 30, 31, 36 and 38 to 42, each with its mode, its box and its scale (design 14.6, 15.7)", () => {
+    expect(DATA.LIVE_FRAMES.map((f) => [f.id, f.page, f.mode])).toEqual([
+      ["F28", 28, "dark"],
+      ["F30", 30, "dark"],
+      ["F31-A", 31, "light"],
+      ["F31-B", 31, "dark"],
+      ["F31-C", 31, "light"],
+      ["F36", 36, "dark"],
+      ["F38", 38, "dark"],
+      ["F39-A", 39, "light"],
+      ["F39-B", 39, "dark"],
+      ["F39-D", 39, "dark"],
+      ["F40", 40, "dark"],
+      ["F41-L", 41, "dark"],
+      ["F41-R", 41, "light"],
+      ["F42", 42, "dark"],
     ]);
-    expect(DATA.LIVE_FRAMES.map((f) => f.box)).toEqual([
+    expect(DATA.LIVE_FRAMES.slice(0, 5).map((f) => f.scale)).toEqual([1.2, 1, 1.25, 1.25, 1.25]);
+    expect(DATA.LIVE_FRAMES.slice(0, 5).map((f) => f.box)).toEqual([
       { x: 0, y: 0, w: 1, h: 1 },
       { x: 0.04, y: 0.248, w: 0.54, h: 0.608 },
       { x: 0.04, y: 0.361, w: 0.3, h: 0.075 },
@@ -4228,7 +4239,7 @@ describe("the live parts of pages 28, 30 and 31 (ORV-331, ORV-323 design 14.6, r
     ]);
     // The outer boxes of design 14.6: 1280 x 800, 691.2 x 486.4, 384 x 60 twice and 588.8 x 30.
     expect(
-      DATA.LIVE_FRAMES.map((f) => [px(f.box.w), py(f.box.h)].map((v) => +v.toFixed(1))),
+      DATA.LIVE_FRAMES.slice(0, 5).map((f) => [px(f.box.w), py(f.box.h)].map((v) => +v.toFixed(1))),
     ).toEqual([
       [1280, 800],
       [691.2, 486.4],
@@ -4240,15 +4251,26 @@ describe("the live parts of pages 28, 30 and 31 (ORV-331, ORV-323 design 14.6, r
     expect(DATA.liveFrame("F30").box).toEqual(content(30, "darkset").frame);
   });
 
-  it("counts eight live frames in the book: page 12's one, page 24's two and the five of S2 (row 34)", () => {
+  it("counts seventeen live frames in the book: page 12's one, page 24's two and the fourteen of S2 and S3 (row 34)", () => {
     const voice = BOOK.filter((p) => p.layout === "voice").length;
     const tabs = content(24, "appicon").tabs;
     expect(tabs).toEqual(["light", "dark"]);
-    expect(voice + tabs.length + DATA.LIVE_FRAMES.length).toBe(8);
+    expect(voice + tabs.length + DATA.LIVE_FRAMES.length).toBe(17);
     expect(DATA.LIVE_FRAMES.filter((f) => f.page === 31).map((f) => f.mode)).toEqual([
       "light",
       "dark",
       "light",
+    ]);
+    // Page 36 one dark, 38 one dark, 39 light, dark, dark, 40 one dark, 41 dark and light, 42 one dark.
+    const modes = (page: number) =>
+      DATA.LIVE_FRAMES.filter((f) => f.page === page).map((f) => f.mode);
+    expect([36, 38, 39, 40, 41, 42].map(modes)).toEqual([
+      ["dark"],
+      ["dark"],
+      ["light", "dark", "dark"],
+      ["dark"],
+      ["dark", "light"],
+      ["dark"],
     ]);
   });
 
@@ -4856,5 +4878,252 @@ describe("the In use part, pages 35 to 51: records, scenes and numbers (ORV-332,
     expect(SCENE_ART.poster.logo).toEqual({ at: [38, 34], height: 35 });
     expect(SCENE_ART.panel.glass).toEqual({ x: 508, y: -18, w: 415, h: 415 });
     expect(SCENE_ART.badge.glass).toEqual({ x: 52, y: 149, w: 289, h: 289 });
+  });
+});
+
+describe("the live parts of pages 36 and 38 to 42 (ORV-332 S3, design 15.7, ORV-323 rows 21, 23 to 25, 34 and 36)", () => {
+  const tsx = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.tsx"), "utf8");
+  const dataText = readFileSync(resolve(import.meta.dirname, "orivilo-canvas.data.ts"), "utf8");
+  const PAGE = BOOK_FRAME.size;
+  const px = (f: number) => f * PAGE.w;
+  const py = (f: number) => f * PAGE.h;
+  const near = (a: number, b: number, tol: number, what: string) =>
+    expect(Math.abs(a - b), `${what}: ${a} against ${b}`).toBeLessThanOrEqual(tol);
+  const content = <K extends BookContent["kind"]>(n: number, kind: K) => {
+    const c = BOOK.find((p) => p.n === n)?.content;
+    if (c?.kind !== kind) throw new RangeError(`page ${n} holds no ${kind}`);
+    return c as Extract<BookContent, { kind: K }>;
+  };
+  /** The source of `function Name`: from its line to the first closing brace at the margin. */
+  const bodyOf = (name: string): string => {
+    const start = tsx.indexOf(`function ${name}(`);
+    if (start < 0) throw new RangeError(`orivilo-canvas.tsx has no function ${name}`);
+    return tsx.slice(start, tsx.indexOf("\n}\n", start) + 3);
+  };
+  const functionsHolding = (needle: string): string[] => {
+    const out = new Set<string>();
+    let at = "(top)";
+    for (const line of tsx.split("\n")) {
+      const m = /^(?:export )?function (\w+)/.exec(line);
+      if (m) at = m[1] as string;
+      if (line.includes(needle)) out.add(at);
+    }
+    return [...out].sort();
+  };
+  const two = IMAGES.find((i) => i.id === "scene-two-phones");
+  const devices = two?.devices;
+  if (!two || !devices) throw new Error("no devices");
+  const image = { w: two.width, h: two.height };
+
+  /** Design 15.7's table: the box of each new frame in fractions of the page, its outer box and its design width. */
+  const TABLE = [
+    ["F38", [0.38, 0.151, 0.58, 0.673], [742.4, 538.4], 980],
+    ["F39-A", [0.106, 0.22, 0.4, 0.167], [512, 133.6], 512],
+    ["F39-B", [0.614, 0.246, 0.406, 0.136], [519.7, 108.8], 520],
+    ["F39-D", [0.435, 0.535, 0.44, 0.278], [563.2, 222.4], 640],
+    ["F41-L", [0.2304, 0.1521, 0.2065, 0.6957], [264.3, 556.6], 390],
+    ["F41-R", [0.5637, 0.1521, 0.2071, 0.6957], [265.1, 556.6], 390],
+    ["F42", [0.102, 0.131, 0.797, 0.688], [1020.2, 550.4], 1280],
+  ] as const;
+
+  it("gives each new frame the box, the outer size and the design width of design 15.7's table", () => {
+    for (const [id, box, outer, design] of TABLE) {
+      const rec = DATA.liveFrame(id);
+      near(rec.box.x, box[0], 0.0006, `${id} x`);
+      near(rec.box.y, box[1], 0.0006, `${id} y`);
+      near(rec.box.w, box[2], 0.0006, `${id} w`);
+      near(rec.box.h, box[3], 0.0006, `${id} h`);
+      near(px(rec.box.w), outer[0], 0.8, `${id} outer w`);
+      near(py(rec.box.h), outer[1], 0.5, `${id} outer h`);
+      near(px(rec.box.w) / rec.scale, design, 0.5, `${id} design width`);
+    }
+  });
+
+  it("derives F36 from page 36's phone tile, F40 from the window piece and F41-L and F41-R from the two devices (design 15.7)", () => {
+    // F36: the left device's screen in tile T5, by the tile's centre crop (design 15.2.5, scale .4068).
+    const t5 = content(36, "glance").tiles.find((t) => t.id === "T5");
+    if (!t5 || !("phones" in t5.show)) throw new Error("no phone tile");
+    const tile = { w: px(t5.box.w), h: py(t5.box.h) };
+    const view = phoneView(tile, image, devices[0], { centre: t5.show.phones.height });
+    const f36 = DATA.liveFrame("F36");
+    near(px(f36.box.x), px(t5.box.x) + view.screen.x, 0.5, "F36 x");
+    near(py(f36.box.y), py(t5.box.y) + view.screen.y, 0.5, "F36 y");
+    near(px(f36.box.w), view.screen.w, 0.5, "F36 w");
+    near(py(f36.box.h), view.screen.h, 0.5, "F36 h");
+    near(f36.scale, view.k, 0.001, "F36 scale");
+    near(px(f36.box.w) / f36.scale, 390, 0.5, "F36 design width");
+    expect(f36.mode).toBe("dark");
+    // F40: the browser inside the window piece at .052 of the tile's width, 1.31 times as wide, bleeding off.
+    const win = PIECES.find((p) => p.id === "window")?.content;
+    if (win?.kind !== "window") throw new Error("no window piece");
+    const tile40 = content(40, "screen").frame;
+    const f40 = DATA.liveFrame("F40");
+    near(px(f40.box.x), px(tile40.x) + px(tile40.w) * win.inset, 0.5, "F40 x");
+    near(py(f40.box.y), py(tile40.y) + px(tile40.w) * win.inset, 0.5, "F40 y");
+    near(px(f40.box.w), px(tile40.w) * win.span, 0.5, "F40 w");
+    near(py(f40.box.h), (px(tile40.w) * win.span * win.design.h) / win.design.w, 0.5, "F40 h");
+    near(px(f40.box.w) / f40.scale, BROWSER.w, 0.5, "F40 design width");
+    // F41: each device's screen on the full-bleed picture (row 25), the table of design 15.2.4.
+    (["F41-L", "F41-R"] as const).forEach((id, i) => {
+      const d = devices[i as 0 | 1];
+      const v = phoneView(PAGE, image, d, "whole");
+      const rec = DATA.liveFrame(id);
+      near(px(rec.box.x), v.screen.x, 0.5, `${id} x`);
+      near(py(rec.box.y), v.screen.y, 0.5, `${id} y`);
+      near(px(rec.box.w), v.screen.w, 0.5, `${id} w`);
+      near(py(rec.box.h), v.screen.h, 0.5, `${id} h`);
+      near(rec.scale, v.k, 0.001, `${id} scale`);
+      // Each screen lies inside its device's body on the page.
+      const body = { x: v.picture.x + d.body.x * v.s, w: d.body.w * v.s };
+      expect(px(rec.box.x)).toBeGreaterThan(body.x);
+      expect(px(rec.box.x + rec.box.w)).toBeLessThan(body.x + body.w);
+    });
+    expect(DATA.liveFrame("F41-L").box.y).toBe(DATA.liveFrame("F41-R").box.y);
+    expect(DATA.liveFrame("F41-L").box.h).toBe(DATA.liveFrame("F41-R").box.h);
+  });
+
+  it("keeps each frame's box in its page record and in the records the page reads, so the two cannot drift", () => {
+    expect(DATA.liveFrame("F38").box).toEqual(content(38, "glass").frame);
+    const tiles = content(39, "moments").tiles;
+    for (const id of ["A", "B", "D"] as const)
+      expect(DATA.liveFrame(`F39-${id}`).box, `F39-${id}`).toEqual(
+        tiles.find((t) => t.id === id)?.frame,
+      );
+    expect(DATA.liveFrame("F42").box).toEqual(content(42, "screen").frame);
+    expect(DATA.liveFrame("F40").box.w).toBeGreaterThan(content(40, "screen").frame.w * 1.2);
+  });
+
+  it("takes the notification's Thai sample from page 12's one sample, typed once, without its break (design 15.7)", () => {
+    const voice = content(12, "voice").samples.find((s) => s.id === "change");
+    expect(voice?.sample).toContain("\n");
+    expect(DATA.NOTIFICATION_SAMPLE).toBe(voice?.sample.replace("\n", " "));
+    expect(DATA.NOTIFICATION_SAMPLE).toBe(
+      "อัปเดตสีหลักแล้ว มี 8 assets ที่อ้างอิงสีนี้ พร้อมดูผลกระทบ",
+    );
+    expect(dataText.match(/อัปเดตสีหลักแล้ว/g), "typed once in the data module").toHaveLength(1);
+    expect(tsx).not.toContain("อัปเดตสี");
+  });
+
+  it("names the command sheet's rows on page 39 by registry id: add node, search the board and zoom to fit, the first active", () => {
+    const d = content(39, "moments").tiles.find((t) => t.id === "D");
+    expect(d?.rows).toEqual(["board.add-node", "board.search", "board.zoom-to-fit"]);
+    for (const id of d?.rows ?? []) {
+      expect(commandById(id).scope, id).toBe("board");
+      expect(
+        surfaceCommands("command-menu").map((c) => c.id),
+        id,
+      ).toContain(id);
+    }
+    expect(d?.rows?.map((id) => commandById(id).label.en)).toEqual([
+      "Add node",
+      "Search the board",
+      "Zoom to fit",
+    ]);
+    expect(d?.rows?.map((id) => commandById(id).label.th)).toEqual([
+      "เพิ่ม node",
+      "ค้นหาบนกระดาน",
+      "ซูมให้เห็นทั้งกระดาน",
+    ]);
+  });
+
+  function escapeRe(text: string): string {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  /**
+   * The forms of a typed command label the sheet's code must not hold: a double-quoted string, a single-quoted string,
+   * a template literal and a JSX text child, each with the label of a real command. The sheet reads its labels
+   * from the registry (`commandById(id).label`, `surfaceCommands`), never from the page.
+   */
+  const labels = COMMANDS.flatMap((c) => [c.label.en, c.label.th]);
+  const TYPED_FORMS: [string, (label: string) => RegExp][] = [
+    ["a double-quoted string", (l) => new RegExp(`"${escapeRe(l)}"`)],
+    ["a single-quoted string", (l) => new RegExp(`'${escapeRe(l)}'`)],
+    ["a template literal", (l) => new RegExp(`\`${escapeRe(l)}\``)],
+    ["a JSX text child", (l) => new RegExp(`>\\s*${escapeRe(l)}\\s*<`)],
+  ];
+  const typedLabels = (text: string): string[] =>
+    TYPED_FORMS.filter(([, make]) => labels.some((l) => make(l).test(text))).map(([name]) => name);
+
+  it("draws the command sheet from the registry: its rows, labels and shortcuts are read, never typed (design 15.7, row 23)", () => {
+    const sheet = bodyOf("CommandSheet");
+    expect(sheet).toMatch(/surfaceCommands\("command-menu"\)/);
+    expect(sheet).toMatch(/commandById\(/);
+    expect(sheet).toMatch(/useWord\(\)/);
+    expect(sheet).toMatch(/commandMenu\.placeholderCommands/);
+    expect(sheet).toMatch(/commandMenu\.scope\.board/);
+    for (const cls of [
+      "ds-command",
+      "ds-command__field",
+      "ds-command__list",
+      "ds-command__group",
+      "ds-command__heading",
+      "ds-command__option",
+      "ds-command__kbd",
+    ])
+      expect(sheet, cls).toContain(cls);
+    // The sheet is page layout only: no input, no portal, no animation of its own (nothing in the book moves).
+    expect(sheet).not.toMatch(/<input\b|createPortal|DialogPrimitive|<CommandMenu\b/);
+    expect(sheet).toMatch(/animation: "none"/);
+    expect(sheet).toMatch(/transform: "none"/);
+    expect(typedLabels(sheet), "the sheet types no command label").toEqual([]);
+    const moments = dataText.slice(dataText.indexOf("    n: 39,"), dataText.indexOf("    n: 40,"));
+    expect(moments.length).toBeGreaterThan(500);
+    expect(typedLabels(moments), "page 39's record types no command label").toEqual([]);
+    // Each form has a failing sample, made of a real label.
+    const label = commandById("board.add-node").label.en;
+    const samples: Record<string, string> = {
+      "a double-quoted string": `const row = "${label}";`,
+      "a single-quoted string": `const row = '${label}';`,
+      "a template literal": `const row = \`${label}\`;`,
+      "a JSX text child": `<span>${label}</span>`,
+    };
+    expect(Object.keys(samples).sort()).toEqual(TYPED_FORMS.map(([n]) => n).sort());
+    for (const [name, sample] of Object.entries(samples))
+      expect(typedLabels(sample), name).toContain(name);
+  });
+
+  it("builds every live frame of pages 36 to 42 in FrameSlot, which sets the profile and the mode together and makes it inert (design 15.7)", () => {
+    expect(functionsHolding("<LiveFrame")).toEqual(
+      expect.arrayContaining(["FrameSlot", "PageFrame", "PageBody", "PhonePiece", "TabFrame"]),
+    );
+    const from = tsx.indexOf("// ---- the In use part, pages 35 to 51");
+    const use = tsx.slice(from, tsx.indexOf("\n// ----", from + 10));
+    expect(use.match(/<LiveFrame\b/g), "one LiveFrame in the part, inside FrameSlot").toHaveLength(
+      1,
+    );
+    expect(bodyOf("FrameSlot")).toMatch(/<LiveFrame\b/);
+    const live = bodyOf("LiveFrame");
+    expect(live).toMatch(/\binert\b/);
+    expect(live).toMatch(/aria-hidden="true"/);
+    expect(live).toMatch(
+      /<DesignProfileBoundary profile=\{BRAND_PROFILES\[0\]\} mode=\{mode \?\? pageMode\}>/,
+    );
+    // The frame's mode is the record's, never typed in the part.
+    expect(bodyOf("FrameSlot")).toMatch(/liveFrame\(id\)/);
+    expect(bodyOf("FrameSlot")).not.toMatch(/mode="(light|dark)"/);
+  });
+
+  /** The parts that build the frames of pages 36 and 38 to 42 (the landing and the window are the product's own, drawn elsewhere). */
+  const FRAME_PARTS = [
+    "FrameSlot",
+    "Notification",
+    "CommandSheet",
+    "GlassBoard",
+    "WindowTop",
+    "PhoneBoardFrame",
+    "HomeFrame",
+    "HomeScreenFace",
+  ];
+
+  it("draws no image in the parts that build the frames of pages 36 to 42 (rows 23 to 25)", () => {
+    for (const fn of FRAME_PARTS) {
+      const body = bodyOf(fn);
+      expect(/<img\b|<picture\b|<image\b|\burl\(/.test(body), fn).toBe(false);
+    }
+  });
+
+  it("types no hex and no raw colour in the parts that build the frames of pages 36 to 42", () => {
+    for (const fn of FRAME_PARTS)
+      expect(bodyOf(fn), fn).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
   });
 });

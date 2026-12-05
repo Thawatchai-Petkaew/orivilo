@@ -17,6 +17,7 @@ import type {
   PortSpec,
 } from "../components/canvas-board/graph";
 import { blockById, nodeForBlock, OUTPUT_PORT } from "../blocks/index";
+import type { CommandId } from "../commands/index";
 import {
   DOT_RADIUS,
   GEOMETRY,
@@ -596,6 +597,7 @@ export interface MomentTile {
   flood: Paint;
   glow?: GlowLayer;
   frame?: Frac;
+  rows?: readonly CommandId[]; // tile D's command sheet: the registry ids of its rows, the first active
   cards?: readonly Panel[]; // stacked under the notification: boxes on the page, bottom corners rounded
 }
 /** A caption block of the phones page: a top hairline, a title of two lines and its label. */
@@ -2154,8 +2156,22 @@ export function artInTile(id: SceneId, tile: Size): Box & { s: number } {
 
 const frac = (x: number, y: number, w: number, h: number): Frac => ({ x, y, w, h });
 
-/** The five live frames of the Colour and type part (ORV-323 design 14.6). */
-export type LiveFrameId = "F28" | "F30" | "F31-A" | "F31-B" | "F31-C";
+/** The live frames of the Colour and type part (ORV-323 design 14.6) and of pages 36 and 38 to 42 (design 15.7). */
+export type LiveFrameId =
+  | "F28"
+  | "F30"
+  | "F31-A"
+  | "F31-B"
+  | "F31-C"
+  | "F36"
+  | "F38"
+  | "F39-A"
+  | "F39-B"
+  | "F39-D"
+  | "F40"
+  | "F41-L"
+  | "F41-R"
+  | "F42";
 /**
  * Where a live frame sits on its page (a box in fractions of the page), the mode it runs in under the
  * profile `orivilo`, and the scale its design width is shown at: the outer box is the box, the tree
@@ -2170,12 +2186,83 @@ export interface LiveFrameRecord {
 }
 /** Page 30's mini screen: the box the page also draws its own edge round. */
 const F30_BOX = frac(0.04, 0.248, 0.54, 0.608);
+/** Page 36's phone tile (T5), and the boxes of the frames of pages 38 and 39, 40 and 42 (design 15.7). */
+const T5_BOX = frac(0.195, 0.518, 0.221, 0.37);
+const F38_BOX = frac(0.38, 0.151, 0.58, 0.673);
+const F39_A_BOX = frac(0.106, 0.22, 0.4, 0.167);
+const F39_B_BOX = frac(0.614, 0.246, 0.406, 0.136);
+const F39_D_BOX = frac(0.435, 0.535, 0.44, 0.278);
+const F40_TILE = frac(0.187, 0.131, 0.626, 0.688);
+const F42_BOX = frac(0.102, 0.131, 0.797, 0.688);
+/**
+ * The page's one Thai sample of a changed colour: page 12 sets it on two lines, the notification of page 39 on one
+ * (design 15.7), so the space of the notification is the break of the sample.
+ */
+const CHANGE_SAMPLE = "อัปเดตสีหลักแล้ว มี 8 assets ที่อ้างอิงสีนี้\nพร้อมดูผลกระทบ";
+export const NOTIFICATION_SAMPLE = CHANGE_SAMPLE.replace("\n", " ");
+/** The scale a frame of this box shows its design width at. */
+const scaleOf = (box: Frac, design: number): number => (box.w * BOOK_FRAME.size.w) / design;
+const pageFrac = (b: Box): Frac => ({
+  x: b.x / BOOK_FRAME.size.w,
+  y: b.y / BOOK_FRAME.size.h,
+  w: b.w / BOOK_FRAME.size.w,
+  h: b.h / BOOK_FRAME.size.h,
+});
+/** The two phones of the scene picture and its size, read once for the frames laid on their screens. */
+const TWO_PHONES = (() => {
+  const record = IMAGES.find((i) => i.id === "scene-two-phones");
+  if (!record?.devices) throw new RangeError("orivilo-canvas: scene-two-phones has no devices");
+  return { devices: record.devices, image: { w: record.width, h: record.height } };
+})();
+/** A phone's display on the full-bleed picture of page 41 (row 25), as a frame record. */
+function phoneFrame(i: 0 | 1): { box: Frac; scale: number } {
+  const view = phoneView(BOOK_FRAME.size, TWO_PHONES.image, TWO_PHONES.devices[i], "whole");
+  return { box: pageFrac(view.screen), scale: view.k };
+}
+/** Page 36's tile T5: the left phone's display, the body centred at .94 of the tile. */
+const F36_FRAME = (() => {
+  const tile = { w: T5_BOX.w * BOOK_FRAME.size.w, h: T5_BOX.h * BOOK_FRAME.size.h };
+  const view = phoneView(tile, TWO_PHONES.image, TWO_PHONES.devices[0], { centre: 0.94 });
+  const origin = { x: T5_BOX.x * BOOK_FRAME.size.w, y: T5_BOX.y * BOOK_FRAME.size.h };
+  return {
+    box: pageFrac({
+      x: origin.x + view.screen.x,
+      y: origin.y + view.screen.y,
+      w: view.screen.w,
+      h: view.screen.h,
+    }),
+    scale: view.k,
+  };
+})();
+/** Page 40: the window piece's browser inside its tile, from `inset` of the tile's width, `span` times as wide. */
+const F40_FRAME = (() => {
+  const window = PIECES.find((p) => p.id === "window")?.content;
+  if (window?.kind !== "window") throw new RangeError("orivilo-canvas: no window piece");
+  const tile = { w: F40_TILE.w * BOOK_FRAME.size.w, x: F40_TILE.x * BOOK_FRAME.size.w };
+  const w = tile.w * window.span;
+  const box = pageFrac({
+    x: tile.x + tile.w * window.inset,
+    y: F40_TILE.y * BOOK_FRAME.size.h + tile.w * window.inset,
+    w,
+    h: (w * window.design.h) / window.design.w,
+  });
+  return { box, scale: scaleOf(box, window.design.w) };
+})();
 export const LIVE_FRAMES: readonly LiveFrameRecord[] = [
   { id: "F28", page: 28, box: frac(0, 0, 1, 1), mode: "dark", scale: 1.2 },
   { id: "F30", page: 30, box: F30_BOX, mode: "dark", scale: 1 },
   { id: "F31-A", page: 31, box: frac(0.04, 0.361, 0.3, 0.075), mode: "light", scale: 1.25 },
   { id: "F31-B", page: 31, box: frac(0.599, 0.361, 0.3, 0.075), mode: "dark", scale: 1.25 },
   { id: "F31-C", page: 31, box: frac(0.04, 0.827, 0.46, 0.0375), mode: "light", scale: 1.25 },
+  { id: "F36", page: 36, mode: "dark", ...F36_FRAME },
+  { id: "F38", page: 38, box: F38_BOX, mode: "dark", scale: scaleOf(F38_BOX, 980) },
+  { id: "F39-A", page: 39, box: F39_A_BOX, mode: "light", scale: scaleOf(F39_A_BOX, 512) },
+  { id: "F39-B", page: 39, box: F39_B_BOX, mode: "dark", scale: scaleOf(F39_B_BOX, 520) },
+  { id: "F39-D", page: 39, box: F39_D_BOX, mode: "dark", scale: scaleOf(F39_D_BOX, 640) },
+  { id: "F40", page: 40, mode: "dark", ...F40_FRAME },
+  { id: "F41-L", page: 41, mode: "dark", ...phoneFrame(0) },
+  { id: "F41-R", page: 41, mode: "light", ...phoneFrame(1) },
+  { id: "F42", page: 42, box: F42_BOX, mode: "dark", scale: scaleOf(F42_BOX, 1280) },
 ];
 export function liveFrame(id: LiveFrameId): LiveFrameRecord {
   const found = LIVE_FRAMES.find((f) => f.id === id);
@@ -2945,7 +3032,7 @@ export const BOOK: readonly BookPageRecord[] = [
         {
           id: "change",
           title: "book.voice.change",
-          sample: "อัปเดตสีหลักแล้ว มี 8 assets ที่อ้างอิงสีนี้\nพร้อมดูผลกระทบ",
+          sample: CHANGE_SAMPLE,
           at: [0.04, 0.576],
         },
         {
@@ -3879,7 +3966,7 @@ export const BOOK: readonly BookPageRecord[] = [
         },
         {
           id: "T5",
-          box: frac(0.195, 0.518, 0.221, 0.37),
+          box: T5_BOX,
           flood: BOARD_DARK,
           show: { phones: { height: 0.94 } },
         },
@@ -3959,7 +4046,7 @@ export const BOOK: readonly BookPageRecord[] = [
         spec(c("book.glass.fallback"), c("book.glass.fallbackValue"), TEXT_ON_DARK_2, TEXT_ON_DARK),
       ],
       note: art(c("book.glass.note"), { style: "body-sm" }, TEXT_ON_DARK_2),
-      frame: frac(0.38, 0.151, 0.58, 0.673),
+      frame: F38_BOX,
       caption: art(c("book.glass.caption"), { style: "body-xs" }, TEXT_ON_DARK_2),
     },
   },
@@ -3979,7 +4066,7 @@ export const BOOK: readonly BookPageRecord[] = [
           id: "A",
           box: frac(0.04, 0.128, 0.532, 0.351),
           flood: BOARD_DARK,
-          frame: frac(0.106, 0.22, 0.4, 0.167),
+          frame: F39_A_BOX,
           cards: [
             { box: frac(0.122, 0.387, 0.368, 0.018), flood: CONTROL_HOVER_LIGHT },
             { box: frac(0.142, 0.405, 0.328, 0.018), flood: RULE_CONTROL },
@@ -3990,7 +4077,7 @@ export const BOOK: readonly BookPageRecord[] = [
           box: frac(0.584, 0.128, 0.376, 0.351),
           flood: VIOLET,
           glow: at(GLOW.violet, 0),
-          frame: frac(0.614, 0.246, 0.406, 0.136),
+          frame: F39_B_BOX,
         },
         {
           id: "C",
@@ -4003,7 +4090,8 @@ export const BOOK: readonly BookPageRecord[] = [
           box: frac(0.351, 0.498, 0.609, 0.351),
           flood: BOARD_DARK,
           glow: at(GLOW.tile, 0),
-          frame: frac(0.435, 0.535, 0.44, 0.278),
+          frame: F39_D_BOX,
+          rows: ["board.add-node", "board.search", "board.zoom-to-fit"],
         },
       ],
       caption: art(c("book.moments.caption"), { style: "body-xs" }, TEXT_ON_DARK_2),
@@ -4020,7 +4108,7 @@ export const BOOK: readonly BookPageRecord[] = [
     furniture: FURN_DARK,
     content: {
       kind: "screen",
-      frame: frac(0.187, 0.131, 0.626, 0.688),
+      frame: F40_TILE,
       piece: "window",
       at: [0.04, 0.835],
       title: art(c("use.window"), { style: "label-sm" }, TEXT_ON_DARK),
@@ -4067,7 +4155,7 @@ export const BOOK: readonly BookPageRecord[] = [
     furniture: FURN_DARK,
     content: {
       kind: "screen",
-      frame: frac(0.102, 0.131, 0.797, 0.688),
+      frame: F42_BOX,
       edge: RULE_ON_INK,
       at: [0.04, 0.835],
       title: art(c("book.title.landing"), { style: "label-sm" }, TEXT_ON_DARK),

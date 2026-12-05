@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ComponentProps, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { messagesFor, type Messages } from "../i18n/messages/index";
+import { commandById, surfaceCommands } from "../commands/index";
 import {
   expectFocusBorderForm,
   expectEdgeColour,
@@ -37,6 +38,7 @@ import {
   firstPageOf,
   MARK_FACTS,
   NODES,
+  NOTIFICATION_SAMPLE,
   PARTS,
   PALETTE,
   paletteHex,
@@ -3939,7 +3941,8 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
   if (record.layout === "contrast") expectContrastPage(page, record, words);
   if (record.layout === "darkset") expectDarkSetPage(page, record);
   if (record.layout === "scale") expectScalePage(page, record, words);
-  if (record.part === "colour") expectLiveFrames(page, record);
+  if (record.part === "colour" || record.part === "use") expectLiveFrames(page, record);
+  if (record.part === "use") expectUseFrames(page, record, words);
   if (record.layout === "why") expectWhyPage(page);
   if (record.layout === "darkset") expectMiniScreen(page, words);
   if (record.layout === "rules") expectRuleFrames(page, words);
@@ -3955,8 +3958,8 @@ function idOfImage(img: HTMLImageElement): string {
 
 /**
  * Every `img` of a page of the In use part (design 15.1, "Images per page after S3"): the glass its art carries
- * and the pictures it shows. Page 42's band joins in the second task, with the landing's frame. A page that is
- * not listed holds the glass its record lays.
+ * and the pictures it shows; page 42's is the landing's band, inside its frame. A page that is not listed holds the
+ * glass its record lays.
  */
 const USE_IMAGES: Readonly<Record<number, readonly string[]>> = {
   35: ["glass-side", "glass-side"],
@@ -3974,6 +3977,7 @@ const USE_IMAGES: Readonly<Record<number, readonly string[]>> = {
   ],
   37: ["glass-hero", "glass-close"],
   41: ["scene-two-phones"],
+  42: ["direction-making"],
   43: ["scene-poster", "glass-front"],
   44: ["scene-panel", "glass-front"],
   45: ["brand-hero"],
@@ -4047,10 +4051,15 @@ function expectUsePage(page: HTMLElement, record: BookPageRecord, words: Message
   if (record.part !== "use" || !content) return;
   const slots = [...page.querySelectorAll<HTMLElement>("[data-frame-slot]")];
   for (const slot of slots) {
-    expect(slot.children.length, where(`${slot.dataset.frameSlot} stays empty`)).toBe(0);
-    expect((slot.textContent ?? "").trim(), where(`${slot.dataset.frameSlot} holds no word`)).toBe(
-      "",
-    );
+    // A slot holds its one live frame and nothing else, so no word of the page sits in it.
+    expect(
+      [...slot.children].map((el) => el.hasAttribute("data-live-frame")),
+      where(`${slot.dataset.frameSlot} holds its one live frame`),
+    ).toEqual([true]);
+    expect(
+      (slot.firstElementChild as HTMLElement).dataset.frameId,
+      where("the frame is the slot's"),
+    ).toBe(slot.dataset.frameSlot);
   }
   const slotOf = (id: string) => {
     const el = page.querySelector<HTMLElement>(`[data-frame-slot="${id}"]`);
@@ -4132,11 +4141,7 @@ function expectUsePage(page: HTMLElement, record: BookPageRecord, words: Message
       // The page draws the frame's 1 px edge round the box; the live frame's box lies inside the edge.
       const edge = page.querySelector<HTMLElement>("[data-glass-frame]") as HTMLElement;
       expectBoxNear(designBox(edge, page), designOf(content.frame), 1, where("the frame's edge"));
-      expectBoxNear(designBox(slotOf("F38"), page), designOf(content.frame), 2.5, where("F38"));
-      const values = [...page.querySelectorAll("[data-spec-table] > div")].map(
-        (row) => row.lastElementChild?.textContent,
-      );
-      expect(values.slice(0, 2), where("blur and opacity")).toEqual(["20 px", "88%"]);
+      expectBoxNear(designBox(slotOf("F38"), page), designOf(content.frame), 1, where("F38"));
       break;
     }
     case "moments": {
@@ -4191,7 +4196,26 @@ function expectUsePage(page: HTMLElement, record: BookPageRecord, words: Message
       const views = devices.map((d) => phoneView({ w: 1280, h: 800 }, image, d, "whole"));
       ["F41-L", "F41-R"].forEach((id, i) => {
         const v = at(views, i);
+        const d = at(devices, i);
         expectBoxNear(designBox(slotOf(id), page), v.screen, 1, where(id));
+        // The screen lies inside its device's body on the picture, and takes the display's corner.
+        const body = {
+          x: v.picture.x + d.body.x * v.s,
+          y: v.picture.y + d.body.y * v.s,
+          w: d.body.w * v.s,
+          h: d.body.h * v.s,
+        };
+        const f = designBox(slotOf(id), page);
+        expect(f.x, where(`${id} inside its body (left)`)).toBeGreaterThan(body.x);
+        expect(f.x + f.w, where(`${id} inside its body (right)`)).toBeLessThan(body.x + body.w);
+        expect(f.y, where(`${id} inside its body (top)`)).toBeGreaterThan(body.y);
+        expect(f.y + f.h, where(`${id} inside its body (bottom)`)).toBeLessThan(body.y + body.h);
+        near(
+          parseFloat(getComputedStyle(slotOf(id)).borderTopLeftRadius),
+          v.radius,
+          0.6,
+          where(`${id} corner`),
+        );
       });
       const blocks = [...page.querySelectorAll<HTMLElement>("[data-caption-block]")];
       expect(blocks, where("two caption blocks")).toHaveLength(2);
@@ -4319,6 +4343,202 @@ function expectUsePage(page: HTMLElement, record: BookPageRecord, words: Message
         );
       }
       expect(page.querySelectorAll("[data-tested-item]"), where("tested so far")).toHaveLength(2);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+/**
+ * The live parts of pages 36 and 38 to 42 (rows 21, 23 to 25 and 36, design 15.7), on top of `expectLiveFrames`
+ * (the frames, their modes, their boxes, their scale, their images): what each frame holds. The phone tile and the
+ * left phone carry the board screen with its one lime intent button under the clock and the pill; page 38's board
+ * carries the command sheet, and its two printed values equal the frame's own resolved glass tokens; page 39 draws a
+ * notification with a violet live button, the window's tab bar and a command sheet of three rows; page 40 the browser
+ * window; page 41 the home screen with the app at its grid cell; page 42 the landing in the page's language.
+ */
+function expectUseFrames(page: HTMLElement, record: BookPageRecord, words: Messages) {
+  const where = (what: string) => `page ${record.n} ${what}`;
+  const lang = words === TH ? "th" : "en";
+  const count = (el: Element, selector: string) => el.querySelectorAll(selector).length;
+  const clockAndPill = (f: HTMLElement, name: string) => {
+    expect(f.querySelector("[data-clock]")?.textContent, where(`${name} clock`)).toBe(CLOCK);
+    expect(count(f, "[data-island]"), where(`${name} pill`)).toBe(1);
+  };
+  const oneIntent = (f: HTMLElement, name: string) => {
+    expect(count(f, ".ds-button[data-variant='intent']"), where(`${name} intent`)).toBe(1);
+    expectIntentLime(f.querySelector(".ds-button[data-variant='intent']") as HTMLElement, name);
+  };
+  const sheetRows = (f: HTMLElement, name: string, ids: readonly string[]) => {
+    const sheets = f.querySelectorAll<HTMLElement>(".ds-command");
+    expect(sheets, where(`${name} one command sheet`)).toHaveLength(1);
+    const sheet = sheets[0] as HTMLElement;
+    const rows = [...sheet.querySelectorAll<HTMLElement>("[data-command]")];
+    expect(
+      rows.map((r) => r.dataset.command),
+      where(`${name} rows are the registry's`),
+    ).toEqual(ids);
+    expect(
+      rows.map((r) => r.firstElementChild?.textContent),
+      where(`${name} labels are the registry's`),
+    ).toEqual(ids.map((id) => commandById(id as never).label[lang]));
+    expect(
+      rows.map((r) => r.hasAttribute("data-active")),
+      where(`${name} the first row is active`),
+    ).toEqual(rows.map((_, i) => i === 0));
+    expect(count(sheet, ".ds-command__kbd"), where(`${name} a key for each row that has one`)).toBe(
+      ids.filter((id) => commandById(id as never).shortcuts.length > 0).length,
+    );
+    expect(count(sheet, ".ds-command__field .ds-kbd"), where(`${name} Esc`)).toBe(1);
+    expect(sheet.querySelector(".ds-command__input")?.textContent, where(`${name} field`)).toBe(
+      words.commandMenu.placeholderCommands,
+    );
+    expect(sheet.querySelector(".ds-command__heading")?.textContent, where(`${name} group`)).toBe(
+      words.commandMenu.scope.board,
+    );
+    // The book moves nothing: the sheet is laid in place, with no transform and no animation of its own.
+    const cs = getComputedStyle(sheet);
+    expect([cs.transform, cs.animationName, cs.position], where(`${name} laid in place`)).toEqual([
+      "none",
+      "none",
+      "absolute",
+    ]);
+    return sheet;
+  };
+  const content = record.content;
+  switch (content?.kind) {
+    case "glance": {
+      const f = frameOf(page, "F36");
+      oneIntent(f, "F36");
+      clockAndPill(f, "F36");
+      expect(count(f, ".react-flow__node"), where("F36 board nodes")).toBeGreaterThan(0);
+      const tile = page.querySelector<HTMLElement>('[data-tile="T5"]') as HTMLElement;
+      const t = designBox(tile, page);
+      const b = designBox(f, page);
+      expect(b.x, where("F36 inside its tile (left)")).toBeGreaterThanOrEqual(t.x - 0.5);
+      expect(b.x + b.w, where("F36 inside its tile (right)")).toBeLessThanOrEqual(t.x + t.w + 0.5);
+      expect(b.y, where("F36 inside its tile (top)")).toBeGreaterThanOrEqual(t.y - 0.5);
+      expect(b.y + b.h, where("F36 inside its tile (bottom)")).toBeLessThanOrEqual(t.y + t.h + 0.5);
+      break;
+    }
+    case "glass": {
+      const f = frameOf(page, "F38");
+      expect(count(f, ".react-flow__node"), where("F38 board nodes")).toBeGreaterThanOrEqual(6);
+      expect(count(f, "[data-clock], [data-island]"), where("F38 is not a phone")).toBe(0);
+      // The two printed values equal the frame's own resolved glass tokens, the numbers of row 23.
+      const scope = f.querySelector("[data-design-profile]") as HTMLElement;
+      const blur = custom(scope, "--ds-elevation-glass-blur");
+      const opacity = custom(scope, "--ds-elevation-glass-opacity");
+      const cells = [...page.querySelectorAll("[data-spec-table] > div")].map(
+        (row) => row.lastElementChild?.textContent,
+      );
+      expect(cells.slice(0, 2), where("blur and opacity equal the frame's tokens")).toEqual([
+        `${parseFloat(blur)} px`,
+        `${Math.round(parseFloat(opacity) * 100)}%`,
+      ]);
+      expect(cells.slice(0, 2), where("blur and opacity read 20 px and 88%")).toEqual([
+        "20 px",
+        "88%",
+      ]);
+      const ids = surfaceCommands("command-menu")
+        .filter((c) => c.scope === "board")
+        .map((c) => c.id);
+      const sheet = sheetRows(f, "F38", ids);
+      // The sheet lies over the board at left 170, top 78 and width 640 of the frame's 980, under its 520 limit.
+      const fb = designBox(f, page);
+      const sb = designBox(sheet, page);
+      const k = fb.w / 980;
+      near(sb.x - fb.x, 170 * k, 1, where("the sheet's start"));
+      near(sb.y - fb.y, 78 * k, 1, where("the sheet's top"));
+      near(sb.w, 640 * k, 1, where("the sheet's width"));
+      expect(sb.h, where("the sheet's height")).toBeLessThanOrEqual(520 * k + 1);
+      break;
+    }
+    case "moments": {
+      const a = frameOf(page, "F39-A");
+      expect(count(a, ".ds-button"), where("F39-A one button")).toBe(1);
+      const see = buttonOf(a, "primary");
+      expect(see.textContent, where("F39-A button")).toBe(copyOf(words, "book.moments.see"));
+      expect(
+        custom(see, "--ds-action-primary"),
+        where("F39-A button resolves the light violet"),
+      ).toBe("#7a22c7");
+      expect(getComputedStyle(see).backgroundColor, where("F39-A button is violet")).toBe(
+        hexRgb("#7A22C7"),
+      );
+      const text = a.textContent ?? "";
+      for (const word of [BRAND_NAME, copyOf(words, "book.moments.now"), NOTIFICATION_SAMPLE])
+        expect(text, where(`F39-A says ${word}`)).toContain(word);
+      near(
+        designBox(a.querySelector("[data-app-tile]") as Element, page).w,
+        69,
+        1,
+        where("F39-A tile"),
+      );
+      const b = frameOf(page, "F39-B");
+      expect(b.querySelector("[data-browser-tab]")?.textContent, where("F39-B tab")).toContain(
+        BRAND_NAME,
+      );
+      expect(b.textContent, where("F39-B address")).toContain(ADDRESS);
+      expect(count(b, ".ds-button"), where("F39-B holds no button")).toBe(0);
+      const d = content.tiles.find((t) => t.id === "D");
+      sheetRows(frameOf(page, "F39-D"), "F39-D", d?.rows ?? []);
+      expect(count(frameOf(page, "F39-D"), "[aria-disabled]"), where("F39-D rows all on")).toBe(0);
+      break;
+    }
+    case "screen": {
+      if (content.piece) {
+        const f = frameOf(page, "F40");
+        expect(count(f, "[data-browser]"), where("F40 the window")).toBe(1);
+        expect(count(f, ".react-flow__node"), where("F40 board nodes")).toBeGreaterThanOrEqual(6);
+        expect(f.querySelector("[data-browser-tab]")?.textContent, where("F40 tab")).toContain(
+          BRAND_NAME,
+        );
+        // The browser bleeds off the tile's end, as the window piece's does: clipped, not scaled.
+        const tile = designOf(content.frame);
+        const b = designBox(f, page);
+        expect(b.x + b.w, where("F40 bleeds off the tile's end")).toBeGreaterThan(tile.x + tile.w);
+      } else {
+        const f = frameOf(page, "F42");
+        oneIntent(f, "F42");
+        expect(
+          f.querySelector("[lang]")?.getAttribute("lang"),
+          where("F42 follows the canvas's language"),
+        ).toBe(lang);
+        expect(count(f, "[data-clock], [data-island]"), where("F42 is not a phone")).toBe(0);
+      }
+      break;
+    }
+    case "phones": {
+      const left = frameOf(page, "F41-L");
+      oneIntent(left, "F41-L");
+      clockAndPill(left, "F41-L");
+      expect(count(left, ".react-flow__node"), where("F41-L board nodes")).toBeGreaterThan(0);
+      const right = frameOf(page, "F41-R");
+      expect(count(right, ".ds-button"), where("F41-R holds no button")).toBe(0);
+      clockAndPill(right, "F41-R");
+      expect(count(right, "[data-home-screen]"), where("F41-R the home screen")).toBe(1);
+      // The app sits at its grid cell: col 1, row 1 of the icon piece's grid, in design px of the 390 wide screen.
+      const icon = PIECES.find((pc) => pc.id === "icon")?.content;
+      if (icon?.kind !== "icon") throw new Error("no icon piece");
+      const rb = designBox(right, page);
+      const k = rb.w / 390;
+      const app = designBox(right.querySelector("[data-app-icon]") as Element, page);
+      near(
+        app.x - rb.x,
+        (icon.grid.start + icon.app.col * icon.grid.pitch[0]) * k,
+        1,
+        where("the app's column"),
+      );
+      near(
+        app.y - rb.y,
+        (icon.grid.top + icon.app.row * icon.grid.pitch[1]) * k,
+        1,
+        where("the app's row"),
+      );
+      near(app.w, icon.grid.icon * k, 1, where("the app's size"));
+      expect(right.textContent, where("F41-R names the app")).toContain(BRAND_NAME);
       break;
     }
     default:
@@ -4480,14 +4700,23 @@ function expectScalePage(page: HTMLElement, record: BookPageRecord, words: Messa
 
 // ---- the live parts of pages 28, 30 and 31 (ORV-331, ORV-323 rows 17, 19, 34 and 36, design 14.6)
 
-/** The one intent button of page 30 and of page 31 (row 36); no other page of 1 to 34 holds one. */
-const INTENT_BUTTONS: Readonly<Record<number, number>> = { 30: 1, 31: 1 };
+/**
+ * The one intent button of pages 30, 31, 36 (the phone tile's board screen), 41 (the board screen) and 42 (the
+ * landing), five in the book (row 36); no other page holds one.
+ */
+const INTENT_BUTTONS: Readonly<Record<number, number>> = { 30: 1, 31: 1, 36: 1, 41: 1, 42: 1 };
 
-/** The modes of the live frames of 28, 30 and 31, as rows 19 and 34 give them (read against the records too). */
+/** The modes of the live frames of 28, 30, 31, 36 and 38 to 42, as rows 19, 23 to 25 and 34 give them (read against the records too). */
 const FRAME_MODES: Readonly<Record<number, readonly string[]>> = {
   28: ["dark"],
   30: ["dark"],
   31: ["light", "dark", "light"],
+  36: ["dark"],
+  38: ["dark"],
+  39: ["light", "dark", "dark"],
+  40: ["dark"],
+  41: ["dark", "light"],
+  42: ["dark"],
 };
 
 function frameOf(page: HTMLElement, id: LiveFrameId): HTMLElement {
@@ -4504,7 +4733,9 @@ function frameOf(page: HTMLElement, id: LiveFrameId): HTMLElement {
 function expectLiveFrames(page: HTMLElement, record: BookPageRecord) {
   const n = record.n;
   const records = LIVE_FRAMES.filter((f) => f.page === n);
-  const frames = [...page.querySelectorAll<HTMLElement>("[data-live-frame]")];
+  // The book's frames carry an id: the landing on page 42 draws two frames of its own inside F42 (its board and
+  // its guidebook), which are the landing's parts and not frames of the book.
+  const frames = [...page.querySelectorAll<HTMLElement>("[data-live-frame][data-frame-id]")];
   expect(
     frames.map((f) => f.dataset.frameId),
     `page ${n} live frames`,
@@ -4519,10 +4750,22 @@ function expectLiveFrames(page: HTMLElement, record: BookPageRecord) {
     expect(boundary?.dataset.mode, `${rec.id} mode`).toBe(rec.mode);
     expect(boundary?.dataset.designProfile, `${rec.id} profile`).toBe("orivilo");
     expect(inertAndHidden(frame), `${rec.id} is inert and hidden`).toBe(true);
+    // No image in a frame but the landing's band photograph (row 24): page 42's one `img`, `direction-making`.
     expect(
-      frame.querySelectorAll("img, picture, svg image"),
-      `${rec.id} holds no image`,
-    ).toHaveLength(0);
+      [...frame.querySelectorAll("img, picture, svg image")].map((el) =>
+        el instanceof HTMLImageElement ? idOfImage(el) : el.tagName,
+      ),
+      `${rec.id} holds no image but the band`,
+    ).toEqual(rec.id === "F42" ? ["direction-making"] : []);
+    // The tree inside is laid out at the design width, shown at the record's scale (a frame's own scale, not the page's).
+    const inner = boundary?.querySelector<HTMLElement>(":scope > div") as HTMLElement;
+    const pageScale = page.getBoundingClientRect().width / 1280;
+    near(
+      inner.getBoundingClientRect().width / inner.offsetWidth / pageScale,
+      rec.scale,
+      0.002,
+      `${rec.id} scale`,
+    );
     // CSS images only: the board's own dot pattern is an SVG paint reference (`fill="url(#...)"`), not an image.
     const cssImages = [frame, ...frame.querySelectorAll<HTMLElement>("*")].filter((el) => {
       const cs = getComputedStyle(el);
@@ -6454,13 +6697,23 @@ async function expectPagesHoldAt360(dialog: HTMLElement, from: number, count: nu
           rec.box.w,
           2,
         );
-        for (const part of live.querySelectorAll<HTMLElement>(".ds-button, .ds-badge, .ds-node")) {
-          const r = part.getBoundingClientRect();
-          expect(r.left, `page ${n} ${rec.id} part left`).toBeGreaterThanOrEqual(box.left - 1);
-          expect(r.right, `page ${n} ${rec.id} part right`).toBeLessThanOrEqual(box.right + 1);
-          expect(r.top, `page ${n} ${rec.id} part top`).toBeGreaterThanOrEqual(box.top - 1);
-          expect(r.bottom, `page ${n} ${rec.id} part bottom`).toBeLessThanOrEqual(box.bottom + 1);
-        }
+        // F40's browser bleeds off its tile and F42's landing is a page longer than its frame: both crop their
+        // tree by design, so only their share of the page is held, not each part whole.
+        if (rec.id === "F40" || rec.id === "F42") continue;
+        // A board lays its nodes out a moment after it mounts, so the parts are read once they are placed.
+        await waitFor(() => {
+          for (const part of live.querySelectorAll<HTMLElement>(
+            ".ds-button, .ds-badge, .ds-node",
+          )) {
+            const r = part.getBoundingClientRect();
+            // A part the frame does not show (the top bar's menu button, which a wide bar hides) has no box.
+            if (r.width === 0 && r.height === 0) continue;
+            expect(r.left, `page ${n} ${rec.id} part left`).toBeGreaterThanOrEqual(box.left - 1);
+            expect(r.right, `page ${n} ${rec.id} part right`).toBeLessThanOrEqual(box.right + 1);
+            expect(r.top, `page ${n} ${rec.id} part top`).toBeGreaterThanOrEqual(box.top - 1);
+            expect(r.bottom, `page ${n} ${rec.id} part bottom`).toBeLessThanOrEqual(box.bottom + 1);
+          }
+        });
       }
       // ORV-312 row 10: the phone board scales as one with its picture, nothing reflowed.
       const board = [...art.querySelectorAll("[data-phone-screen]")].some((screen) =>
@@ -6575,9 +6828,9 @@ async function bookPageEl(dialog: HTMLElement, n: number) {
 }
 
 /**
- * The two-phones page opened directly (design 15.2.4, row 25): the count "41 / 51", the one scene picture, and
- * each phone's screen box where the record's device puts it. The live screens are laid in the boxes in the
- * second task of slice S3, which reads them here.
+ * The two-phones page opened directly (design 15.2.4, row 25): the count "41 / 51", the one scene picture, each
+ * phone's screen box where the record's device puts it, and the live screens laid in them: the board at 390 with
+ * its one lime intent button on the left, the home screen with the real mark on the right, no image on either.
  */
 async function playTwoPhonesPage(words: Messages) {
   const dialog = await dialogOf(words.orvCanvas.preview.book);
@@ -6585,8 +6838,15 @@ async function playTwoPhonesPage(words: Messages) {
   const page = await bookPageEl(dialog, PHONES);
   await imagesLoaded(page);
   await fontsReady();
-  expectUsePage(page, BOOK.find((p) => p.n === PHONES) as BookPageRecord, words);
+  const record = BOOK.find((p) => p.n === PHONES) as BookPageRecord;
+  expectUsePage(page, record, words);
+  expectLiveFrames(page, record);
+  expectUseFrames(page, record, words);
   expect(page.querySelectorAll("img"), "one picture, no image on a screen").toHaveLength(1);
+  expect(
+    page.querySelectorAll(".ds-button[data-variant='intent']"),
+    "one intent button, in the board screen",
+  ).toHaveLength(1);
 }
 
 /** The two-phones page opened at 41 of 51 (ORV-332 row 25), in English. */
