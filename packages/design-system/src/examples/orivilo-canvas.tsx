@@ -643,14 +643,30 @@ const TREATMENT: Record<"violet" | "paper" | "photo" | "render", CSSProperties> 
   render: {},
 };
 
-/** The missing state: the flood, the image id and the catalog's line, no frame. */
-function MissingLabel({ id, paint }: { id: ImageId; paint: Paint }) {
+/**
+ * The missing state: the flood, the image id and the catalog's line, no frame. A tile keeps the line in its own corner;
+ * a photo that fills the page (pages 41, 43, 44 and 48) stands it on the frame's start edge and the body's foot, clear
+ * of the footer (ORV-329 M1, design 15.9).
+ */
+function MissingLabel({
+  id,
+  paint,
+  at = "tile",
+}: {
+  id: ImageId;
+  paint: Paint;
+  at?: "tile" | "page";
+}) {
   const m = useMessages();
+  const place =
+    at === "page"
+      ? { left: BOOK_FRAME.v16.side, bottom: BOOK_FRAME.v16.bottom }
+      : { left: 20, bottom: 16 };
   return (
     <div
       {...scope(textMode(paint))}
       className="absolute flex flex-col gap-1 font-body"
-      style={{ left: 20, bottom: 16, color: "var(--ds-text-primary)" }}
+      style={{ ...place, color: "var(--ds-text-primary)" }}
     >
       <span className="text-label-sm">{id}</span>
       <span className="text-body-xs">{m.orvCanvas.image.missing}</span>
@@ -664,6 +680,7 @@ function Photo({
   flood,
   focus,
   className,
+  missingAt,
   children,
 }: {
   id: ImageId;
@@ -671,6 +688,8 @@ function Photo({
   flood: Paint;
   focus?: readonly [number, number] | undefined;
   className?: string | undefined;
+  /** Where the missing line stands: a tile's corner (the default) or the page's start edge and body foot. */
+  missingAt?: "tile" | "page" | undefined;
   children?: ReactNode;
 }) {
   const m = useMessages();
@@ -689,7 +708,7 @@ function Photo({
       data-photo={id}
     >
       {gone ? (
-        <MissingLabel id={id} paint={flood} />
+        <MissingLabel id={id} paint={flood} at={missingAt ?? "tile"} />
       ) : (
         <>
           <img
@@ -4188,7 +4207,14 @@ function ScaleTable({ page }: { page: BookPageRecord }) {
         data-scale-flag=""
         style={{ left: fx(0.04), top: fy(0.834), width: fx(0.66) }}
       >
-        <ArtLine line={flag.text} lead={<Chip label={copyOf(m, flag.chip)} ink={flag.ink} />} />
+        <ArtLine
+          line={flag.text}
+          lead={
+            <span style={{ marginInlineEnd: "var(--ds-space-inline-md)" }}>
+              <Chip label={copyOf(m, flag.chip)} ink={flag.ink} />
+            </span>
+          }
+        />
       </div>
     </>
   );
@@ -4232,7 +4258,7 @@ function ThaiLatin({ page }: { page: BookPageRecord }) {
             className="absolute border-t"
             style={{
               left: fx(c === 0 ? 0.439 : 0.717),
-              top: fy(0.632 + i * 0.09),
+              top: fy(0.632 + i * 0.088),
               width: fx(0.243),
               paddingTop: fy(0.017),
               ...hairline,
@@ -4413,8 +4439,8 @@ function Notification() {
 }
 
 /**
- * Page 39's tab bar: the top of the window piece, its tab strip and address, on the window's own ground. The window runs
- * on past the frame's foot, so the frame crops it and no bottom corner shows.
+ * Page 39's tab bar: the top of the window piece, its tab strip and address, on the window's own ground. The frame ends
+ * at the toolbar's foot (ORV-329 S3-2), and the window runs on past it, so the frame crops it and no bottom corner shows.
  */
 function WindowTop() {
   return (
@@ -4748,11 +4774,13 @@ function KeyVisual({ page }: { page: BookPageRecord }) {
       <div className="absolute" style={{ left: fx(0.04), top: fy(0.128) }}>
         <ArtLine line={eyebrow} />
       </div>
+      {/* The heading and the lead are one column, so the lead follows the heading's own foot: a Thai heading of two
+          taller lines pushes it down and keeps the English gap of .03425 (27.4 page px), ORV-329 S3-4. */}
       <div className="absolute" style={{ left: fx(0.04), top: fy(0.175) }}>
         <ArtLine line={heading} />
-      </div>
-      <div className="absolute" style={{ left: fx(0.04), top: fy(0.39), width: fx(0.29) }}>
-        <ArtLine line={lead} />
+        <div style={{ width: fx(0.29), marginTop: fy(0.03425) }}>
+          <ArtLine line={lead} />
+        </div>
       </div>
       {/* The two notes are one column from .688 with the design's .019 top padding and no gap: the first is at
           least as tall as the sheet's .767 less .688, so the second begins at .767 in English, and a Thai
@@ -4945,7 +4973,7 @@ function TwoPhones({ page }: { page: BookPageRecord }) {
   return (
     <>
       <div className="absolute inset-0">
-        <Photo id="scene-two-phones" size={PAGE} flood={page.ground} />
+        <Photo id="scene-two-phones" size={PAGE} flood={page.ground} missingAt="page" />
       </div>
       {gone
         ? null
@@ -4998,7 +5026,7 @@ function ScenePage({ page }: { page: BookPageRecord }) {
   return (
     <>
       <div className="absolute inset-0">
-        <Photo id={rec.image} size={PAGE} flood={page.ground}>
+        <Photo id={rec.image} size={PAGE} flood={page.ground} missingAt="page">
           <SceneArtLaid art={rec} tile={PAGE} />
         </Photo>
       </div>
@@ -5742,12 +5770,14 @@ function Rows({ body }: { body: RowsBody }) {
           ))}
         </ol>
       );
-    case "versions":
+    case "versions": {
+      // Every strip takes the widest row's width, so the three keys start on one edge (ORV-329 S2-2).
+      const most = Math.max(0, ...body.rows.map((r) => r.colours?.length ?? 0));
       return (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {body.rows.map((row) => (
             <li key={row.id} className="flex items-center gap-2">
-              <span className="flex shrink-0" aria-hidden="true">
+              <span className="flex shrink-0" style={{ width: most * 10 }} aria-hidden="true">
                 {(row.colours ?? []).map((hex, i) => (
                   <span
                     key={i}
@@ -5769,6 +5799,7 @@ function Rows({ body }: { body: RowsBody }) {
           ))}
         </ul>
       );
+    }
     case "segments": {
       const summary = body.rows.map((row) => `${name(row)} ${row.number ?? 0}`).join(", ");
       return (

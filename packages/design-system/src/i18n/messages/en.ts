@@ -1413,7 +1413,7 @@ export const en: Messages = {
       openSimilarity: "Mark similarity",
       openLineup: "A lineup with 3 outsiders",
       openPrint: "Print at 8 mm",
-      openName: "Name check with DIP and WIPO",
+      openName: "Name check with DIP and\u00a0WIPO",
       openLead: "This logo is a direction until it passes these four checks.",
       coverTitle: "Brand\nguidelines",
       page: "Page {page}",
@@ -1744,7 +1744,7 @@ export const en: Messages = {
         saved: "Saved",
       },
       type: {
-        interNote: "400 500. IBM Plex Mono carries tokens and code.",
+        interNote: "400 500. IBM Plex Mono carries tokens and\u00a0code.",
       },
       scale: {
         display: "Display",
@@ -1752,7 +1752,7 @@ export const en: Messages = {
         body: "Body",
         small: "Small",
         underReview: "Under review",
-        flag: "Measured on 30 Nov 2026: at 56, 32 and 24 px the upper marks of Thai headings leave the line box. A line height near 1.4 clears everyday text.",
+        flag: "Measured on 30 Nov 2026: at 56, 32 and 24\u00a0px the upper marks of Thai headings leave the line box. A line height near\u00a01.4 clears everyday text.",
       },
       thaiLatin: {
         eyebrow: "Thai and Latin together",
