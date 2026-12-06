@@ -208,7 +208,7 @@ function Host({
     />
   );
   const framed = scroll ? (
-    <div className="flex h-[560px] flex-col p-4">
+    <div className="flex h-[560px] flex-col ps-1 pt-1 pe-4 pb-4">
       <ScrollArea label={nodeTitle(locale === "th" ? th : en, nodeId)} className="min-h-0 flex-1">
         <div className="p-3">{shown}</div>
       </ScrollArea>
@@ -335,7 +335,7 @@ async function expectChangeControl(v: HTMLElement, m: Messages, place: "lineup" 
     await expect(field.lastElementChild).toBe(box);
     const givenBy = field.querySelector(":scope > p") as HTMLElement;
     await expect(textOf(givenBy)).toBe(m.business.color.givenByYou);
-    // The button is 12 under the list's last line: the Panel's row gap (8) and the wrapper's pt-1 (4), as design D2 of ORV-314 says 12.
+    // The button is 12 under the list's last line: the Panel's row gap (8) and the wrapper's pt-4 (4), as design D2 of ORV-314 says 12.
     const gap = control.getBoundingClientRect().top - givenBy.getBoundingClientRect().bottom;
     await expect(Math.abs(gap - 12), "12 under the list").toBeLessThanOrEqual(1);
     await expect(v.querySelector("[data-lineup-thin]")).toBeNull();
@@ -697,12 +697,46 @@ async function decidedPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
 
 /**
  * R1 (ORV-336, ORV-329 comment 11077): the scroll region takes focus by the Tab key and its focus
- * mark touches no glyph and no panel. The view is at rest at the top, so the top edge is read too.
+ * mark touches no glyph and no panel. Tab can leave the region scrolled (the colour views move
+ * through their own controls first), so the region is brought back to its top, keeping focus, and
+ * that is asserted: the top edge is then always read. R1 rework 1 (design section 9, R1-F2): the
+ * 12 px inset adds no line against staging, so the text column is staging's. The harness is the
+ * region's closest `.flex.flex-col`; the content wrapper is the parent of the view, and its content
+ * box starts 16 px from the harness's start edge and top, and is the harness's width minus 44 wide.
  */
 async function expectRegionMarkClear(canvasElement: HTMLElement) {
   const region = regionOf(canvasElement);
   await tabToRegion(region);
+  region.scrollTop = 0;
+  await waitFor(() => expect(region.scrollTop).toBe(0));
+  await expect(document.activeElement).toBe(region);
   expectScrollMarkClear(region);
+  const harness = region.closest<HTMLElement>(".flex.flex-col") as HTMLElement;
+  const wrapper = (region.querySelector("[data-node]") as HTMLElement).parentElement as HTMLElement;
+  const outer = harness.getBoundingClientRect();
+  const box = wrapper.getBoundingClientRect();
+  const wrap = getComputedStyle(wrapper);
+  const px = (value: string) => parseFloat(value);
+  const start = box.left + px(wrap.borderLeftWidth) + px(wrap.paddingLeft) - outer.left;
+  const top = box.top + px(wrap.borderTopWidth) + px(wrap.paddingTop) - outer.top;
+  const width =
+    box.width -
+    px(wrap.borderLeftWidth) -
+    px(wrap.borderRightWidth) -
+    px(wrap.paddingLeft) -
+    px(wrap.paddingRight);
+  await expect(
+    Math.abs(start - 16),
+    `the text column starts ${start.toFixed(1)} px in`,
+  ).toBeLessThanOrEqual(0.5);
+  await expect(
+    Math.abs(top - 16),
+    `the text column starts ${top.toFixed(1)} px down`,
+  ).toBeLessThanOrEqual(0.5);
+  await expect(
+    Math.abs(width - (outer.width - 44)),
+    `the text column is ${width.toFixed(1)} px wide in a harness of ${outer.width.toFixed(1)}`,
+  ).toBeLessThanOrEqual(0.5);
 }
 
 export const ColorDecided: Story = {
