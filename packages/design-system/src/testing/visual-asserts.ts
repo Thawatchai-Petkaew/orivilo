@@ -483,6 +483,49 @@ export function expectSameHeight(el: Element, ...siblings: Element[]) {
   }
 }
 
+/** Asserts panels or tiles meant to be one width have the same rendered width, within 1 px. */
+export function expectSameWidth(el: Element, ...siblings: Element[]) {
+  const width = el.getBoundingClientRect().width;
+  for (const other of siblings) {
+    const otherWidth = other.getBoundingClientRect().width;
+    expect(
+      Math.abs(width - otherWidth),
+      `${label(el)} is ${width} px wide but ${label(other)} is ${otherWidth} px`,
+    ).toBeLessThanOrEqual(1);
+  }
+}
+
+/**
+ * Asserts three top panels stand in one row (ORV-329 P6): one width, one height and one top. The
+ * story runs it at a wide window; at 360 the same panels take `expectPanelsInColumn`.
+ */
+export function expectPanelsInRow(panels: readonly Element[]) {
+  const [first, ...rest] = panels as [Element, ...Element[]];
+  expect(rest.length, "three panels").toBe(2);
+  expectSameWidth(first, ...rest);
+  expectSameHeight(first, ...rest);
+  for (const other of rest) {
+    expect(
+      Math.abs(other.getBoundingClientRect().top - first.getBoundingClientRect().top),
+      `${label(other)} shares the top of ${label(first)}`,
+    ).toBeLessThanOrEqual(0.5);
+  }
+}
+
+/** Asserts the panels stand in one column of one width, each under the one before (ORV-329 P6). */
+export function expectPanelsInColumn(panels: readonly Element[]) {
+  const [first, ...rest] = panels as [Element, ...Element[]];
+  expectSameWidth(first, ...rest);
+  let above = first;
+  for (const other of rest) {
+    expect(
+      other.getBoundingClientRect().top,
+      `${label(other)} stands under ${label(above)}`,
+    ).toBeGreaterThanOrEqual(above.getBoundingClientRect().bottom - 0.5);
+    above = other;
+  }
+}
+
 /**
  * Asserts a title over its supporting text (ORV-192 row 17): the text starts `gap` px under the
  * title (within 0.5), the title is 500 and the text 400, and their inks differ. A compact pair has

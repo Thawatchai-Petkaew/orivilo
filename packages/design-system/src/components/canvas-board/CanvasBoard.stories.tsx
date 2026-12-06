@@ -905,6 +905,22 @@ export const LoadingRecipesAndModes: Story = {
 /** A window wide enough for the fixture board to fit at zoom 1 or more (ORV-280 D11). */
 const FIT_WINDOW = { width: 1920, height: 1200 };
 
+/**
+ * The credit on a present board stands one corner radius in from the board's end, on the board's
+ * own ground, so the rounded corner never cuts its last letter (ORV-329 R1-F1). Read as bounds:
+ * the gap from the credit's end to the board's end is at least the radius, and the credit's fill
+ * is the board's fill.
+ */
+function expectCreditClearOfCorner(board: HTMLElement) {
+  const credit = board.querySelector<HTMLElement>(".react-flow__attribution") as HTMLElement;
+  const radius = parseFloat(getComputedStyle(board).borderBottomRightRadius);
+  expect(radius).toBeGreaterThan(0);
+  expect(
+    board.getBoundingClientRect().right - credit.getBoundingClientRect().right,
+  ).toBeGreaterThanOrEqual(radius - 0.5);
+  expect(getComputedStyle(credit).backgroundColor).toBe(getComputedStyle(board).backgroundColor);
+}
+
 /** Present: read-only, ports disabled, Delete and the editing shortcuts do nothing, Tab still moves (E4-2 AC 11, E4-3 AC 17). */
 export const Present: Story = {
   args: { variant: "present" },
@@ -976,6 +992,19 @@ export const Present: Story = {
     for (const path of region.querySelectorAll(".ds-edge__path")) {
       await expect(path).not.toHaveAttribute("marker-end");
     }
+    // ORV-329 R1-F1: the credit clears the board's rounded end corner, and on a narrow board its box
+    // stays under the toolbar's foot. `atWindow` holds the screenshot lock, so the window reads boxes
+    // here, as a bound: the credit's top is not above the toolbar's foot (P8 reads the ink in the
+    // ShortcutSheet matrix).
+    expectCreditClearOfCorner(region);
+    await atWindow(360, 800, async () => {
+      await waitFor(() => expectCreditClearOfCorner(region));
+      const credit = region.querySelector(".react-flow__attribution") as HTMLElement;
+      const controls = region.querySelector(".react-flow__panel.ds-controls") as HTMLElement;
+      await expect(
+        credit.getBoundingClientRect().top - controls.getBoundingClientRect().bottom,
+      ).toBeGreaterThanOrEqual(-0.5);
+    });
   },
 };
 
@@ -1928,6 +1957,8 @@ export const PresentRecipesAndModes: Story = {
       await expect(getComputedStyle(cell.querySelector(".ds-node") as Element).borderTopColor).toBe(
         colourOf(cell, "--ds-border-subtle"),
       );
+      // ORV-329 R1-F1: the three profiles' radii (12, 24, 32) are all cleared by the credit.
+      expectCreditClearOfCorner(cell.querySelector<HTMLElement>(".ds-board") as HTMLElement);
     }
     // The fit leaves the top label whole (row c): read in a window wide enough for the matrix, as
     // `Present` reads its fit; outside Vitest the window is the reader's own.

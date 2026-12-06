@@ -2748,9 +2748,11 @@ describe("the viewer's focus mark is scoped to its own region (ORV-325 R3-I.5)",
     expect(unscoped(`${region} ${has}`)).toHaveLength(2);
   });
 
+  // ORV-329 P9: the base rule also restates the offset at two classes, so the global focus rule's
+  // offset 0 does not win and the region's own line draws inside the edge.
   it("leaves the base viewport rule, which every other ScrollArea keeps, with its inset halo", () => {
     expect(bare).toMatch(
-      /\.ds-scroll__viewport:focus-visible \{\s*box-shadow: var\(--_focus-shadow-inset\);\s*\}/,
+      /\.ds-scroll__viewport:focus-visible \{\s*outline-offset: -1px;\s*box-shadow: var\(--_focus-shadow-inset\);\s*\}/,
     );
   });
 });

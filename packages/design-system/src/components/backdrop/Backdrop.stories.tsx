@@ -6,11 +6,14 @@ import {
   expectBackdropKeepsContentHeight,
   expectBackdropReachesFoot,
   expectGround,
+  expectPanelsInColumn,
+  expectPanelsInRow,
   glassClips,
   groundOf,
+  inVitest,
   rimOf,
 } from "../../testing/visual-asserts";
-import { withMedia } from "../../testing/window";
+import { atWindow, withMedia } from "../../testing/window";
 import { Card, CardTitle } from "../card/Card";
 import { navFixtures, rowFixtures } from "../fixtures";
 import { Logo } from "../logo/Logo";
@@ -71,7 +74,7 @@ function Overview({ copy, nav }: { copy: Copy; nav: Nav }) {
         brand={<Logo />}
         items={nav.items.map(({ label, href }) => ({ label, href }))}
       />
-      <div className="mt-4 flex flex-wrap gap-4">
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <TopPanel copy={copy} testId="static" />
         <Card variant="panel" interactive data-testid="interactive">
           <CardTitle>{copy.panelTitle}</CardTitle>
@@ -123,6 +126,12 @@ async function expectOverview(canvasElement: HTMLElement) {
   await expect(groundOf(panel("selected"))[3]).toBe(1);
   // A row tile on a top panel takes the panel tile ground.
   expectGround(panel("static").querySelector(".ds-row") as Element, "--cmp-row-bg-on-panel");
+  // ORV-329 P6: three panels of one width, height and top in a row, one column at 360.
+  if (inVitest) {
+    const panels = () => ["static", "interactive", "selected"].map(panel);
+    await atWindow(1280, 800, async () => expectPanelsInRow(panels()));
+    await atWindow(360, 800, async () => expectPanelsInColumn(panels()));
+  }
 }
 
 /** The ground reaches the window's foot (design R3-I.3), not the content's: no edge across the page. */

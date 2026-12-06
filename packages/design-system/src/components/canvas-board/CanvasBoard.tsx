@@ -184,6 +184,49 @@ export const jumpBottomPadding = (
   return Math.floor(height - top - shown);
 };
 
+/** Under this board width the status line can lie over a node the fit centres (ORV-329 P2). */
+const NARROW_BOARD = 480;
+
+/** xyflow's own padding on one side for a number padding `base` of `extent` (V): floor((V - V / (1 + p)) / 2). */
+const xyflowSide = (extent: number, base: number) => Math.floor((extent - extent / (1 + base)) / 2);
+
+/**
+ * How far up from the board's foot the bottom panels, the task bar and, on a board under 480 px
+ * wide, the status line cover it, in screen pixels. The status line counts at its one-line height
+ * whether or not it holds text at the moment (an empty line has no padding and no border): the two
+ * insets, the node body's line and the 2 px of border, the sum `--_clear` of the recipes uses. On a
+ * wider board it lies clear of the nodes a fit centres, so it adds nothing there.
+ */
+const boardCover = (board: HTMLElement, rect: DOMRect) => {
+  const overlays = [
+    ...board.querySelectorAll<HTMLElement>(".react-flow__panel.bottom, .ds-taskbar"),
+  ];
+  const covers = overlays.map((o) => rect.bottom - o.getBoundingClientRect().top);
+  const pill =
+    rect.width < NARROW_BOARD ? board.querySelector<HTMLElement>(".ds-board__status") : null;
+  if (pill) {
+    const style = getComputedStyle(pill);
+    const inset = parseFloat(style.getPropertyValue("--ds-space-inset-sm"));
+    const oneLine = 2 * inset + parseFloat(style.lineHeight) + 2;
+    covers.push(rect.bottom - (pill.getBoundingClientRect().bottom - oneLine));
+  }
+  return Math.max(0, ...covers);
+};
+
+/**
+ * Whether a jump to one node finds the board too short for it: the free band under xyflow's top
+ * margin and above the bottom cover (`boardCover`) is less than the node at the zoom floor, the
+ * first test of `jumpBottomPadding`. `nodeHeight` is the node's own height in board units. The
+ * board and the task bar share this rule: the bar folds its open list first when it says short
+ * (ORV-329 P1), and `freePadding` reads the same cover.
+ */
+export const jumpRoom = (board: HTMLElement, nodeHeight: number): { short: boolean } => {
+  const rect = board.getBoundingClientRect();
+  const y = xyflowSide(rect.height, 0.5);
+  const covered = y + Math.ceil(boardCover(board, rect));
+  return { short: rect.height - y - covered < nodeHeight * MIN_ZOOM };
+};
+
 /** One grid unit, from `space.grid-gap`; nudge, snap and the dot pitch share it. */
 export const GRID_UNIT = (() => {
   const token = tokens.get("semantic", "space.grid-gap");
@@ -690,7 +733,8 @@ function Board({
    * Per-side padding for a fit: xyflow's own for `base` on each side, plus, on the bottom, the board
    * height that the bottom panels and the task bar cover, so no node lands under them (ORV-194 row
    * 10), plus, on a present board, the label's reach on the top. xyflow reads a number padding p as
-   * floor((V - V / (1 + p)) / 2) per side. With `whole`, a fit of one node keeps that node on the
+   * floor((V - V / (1 + p)) / 2) per side. On a board under 480 px wide the cover includes the
+   * status line (`boardCover`, ORV-329 P2). With `whole`, a fit of one node keeps that node on the
    * board when the free band is shorter than it (`jumpBottomPadding`).
    */
   const freePadding = (
@@ -702,13 +746,9 @@ function Board({
     const el = wrapper.current;
     if (!el) return base;
     const rect = el.getBoundingClientRect();
-    const side = (v: number) => Math.floor((v - v / (1 + base)) / 2);
-    const overlays = [
-      ...el.querySelectorAll<HTMLElement>(".react-flow__panel.bottom, .ds-taskbar"),
-    ];
-    const cover = Math.max(0, ...overlays.map((o) => rect.bottom - o.getBoundingClientRect().top));
-    const y = side(rect.height);
-    const x = side(rect.width);
+    const cover = boardCover(el, rect);
+    const y = xyflowSide(rect.height, base);
+    const x = xyflowSide(rect.width, base);
     const px = (n: number): `${number}px` => `${n}px`;
     const covered = y + Math.ceil(cover);
     const top = y + labelReach(rect, x, y, covered, nodes, maxZoom);

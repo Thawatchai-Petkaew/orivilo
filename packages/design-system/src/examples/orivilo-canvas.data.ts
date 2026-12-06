@@ -1093,10 +1093,11 @@ const SCENES_CHECKED_BY = "main session, ORV-332 comment 11010";
 const SCENES_CHECKED_ON = "2026-12-05";
 /**
  * The badge's face less the clip's hole and its slot, in face px from the face's top start (design 15.2.2):
- * the rounded rectangle 392 x 596 with 25 px corners, then the clip plate and the slot, cut out by the even-odd rule.
+ * the rounded rectangle 392 x 596 with 25 px corners grown by one px on every side (ORV-329 S3-3, so no hairline of
+ * the scene's plate stays outside the art), then the clip plate and the slot, cut out by the even-odd rule.
  */
 const BADGE_CLIP =
-  "M 25 0 H 367 A 25 25 0 0 1 392 25 V 571 A 25 25 0 0 1 367 596 H 25 A 25 25 0 0 1 0 571 V 25 A 25 25 0 0 1 25 0 Z M 170 0 V 28 H 165 Q 155 28 155 38 V 39 Q 155 49 165 49 H 227 Q 237 49 237 39 V 38 Q 237 28 227 28 H 222 V 0 Z";
+  "M 25 -1 H 367 A 26 26 0 0 1 393 25 V 571 A 26 26 0 0 1 367 597 H 25 A 26 26 0 0 1 -1 571 V 25 A 26 26 0 0 1 25 -1 Z M 170 -1 V 28 H 165 Q 155 28 155 38 V 39 Q 155 49 165 49 H 227 Q 237 49 237 39 V 38 Q 237 28 227 28 H 222 V -1 Z";
 const HERO_REFERENCE = "orivilo-mark-on-ink.svg.png, the real mark rendered from its SVG";
 
 function check(subject: string, noMarks: ImageCheck["noMarks"] = true): ImageCheck {
@@ -2190,7 +2191,8 @@ const F30_BOX = frac(0.04, 0.248, 0.54, 0.608);
 const T5_BOX = frac(0.195, 0.518, 0.221, 0.37);
 const F38_BOX = frac(0.38, 0.151, 0.58, 0.673);
 const F39_A_BOX = frac(0.106, 0.22, 0.4, 0.167);
-const F39_B_BOX = frac(0.614, 0.246, 0.406, 0.136);
+/** Tile B's window ends at its toolbar's foot: 92.9 page px, the bar's 92 design px and its 1 px top border (ORV-329 S3-2). */
+const F39_B_BOX = frac(0.614, 0.246, 0.406, 0.1161);
 const F39_D_BOX = frac(0.435, 0.535, 0.44, 0.278);
 const F40_TILE = frac(0.187, 0.131, 0.626, 0.688);
 const F42_BOX = frac(0.102, 0.131, 0.797, 0.688);

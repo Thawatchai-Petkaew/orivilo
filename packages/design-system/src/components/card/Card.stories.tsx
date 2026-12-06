@@ -13,10 +13,14 @@ import {
   expectRimAtRest,
   glassClips,
   groundOf,
+  inVitest,
+  expectPanelsInColumn,
+  expectPanelsInRow,
   parseCssColor,
   resolvedColor,
   rimOf,
 } from "../../testing/visual-asserts";
+import { atWindow } from "../../testing/window";
 import { Backdrop } from "../backdrop/Backdrop";
 import { Matrix, Narrow } from "../matrix";
 import { Card, CardFooter, CardTitle, CardValue } from "./Card";
@@ -360,7 +364,7 @@ export const InverseInEnglish: Story = {
 function TopPanel({ copy }: { copy: PlaneCopy }) {
   return (
     <Backdrop className="p-4">
-      <div className="flex flex-wrap gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Card variant="panel" as="article">
           <CardTitle>{copy.panel}</CardTitle>
           <p className="text-text-secondary">{copy.panelLine}</p>
@@ -389,6 +393,11 @@ async function expectTopPanel(canvasElement: HTMLElement) {
   await expect(getComputedStyle(rest).backgroundImage.match(/linear-gradient\(/g)).toHaveLength(2);
   expectGround(selected, "--cmp-card-bg-selected");
   await expect(groundOf(selected)[3]).toBe(1);
+  // ORV-329 P6: three panels of one width, height and top in a row, one column at 360.
+  if (inVitest) {
+    await atWindow(1280, 800, async () => expectPanelsInRow([rest, interactive, selected]));
+    await atWindow(360, 800, async () => expectPanelsInColumn([rest, interactive, selected]));
+  }
 }
 
 export const Panel: Story = {

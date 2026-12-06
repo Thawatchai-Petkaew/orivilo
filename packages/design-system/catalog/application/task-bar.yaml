@@ -15,7 +15,7 @@ recipes: [neutral, professional, friendly]
 examples: []
 rules:
   - "A failed job says why and offers retry"
-  - "Jump pans and zooms to the node and selects it (inside a CanvasBoard, for a job whose node is on the board; ORV-101)"
+  - "Jump pans and zooms to the node and selects it (inside a CanvasBoard, for a job whose node is on the board; ORV-101). When the list is open and the board leaves the node no room above it at the zoom floor, the list folds first, then the node is fitted above the folded bar with its toolbar and the status line clear of it; a board with room keeps the list open (ORV-329)"
   - "Every job shows its basis, by rules or mock data; nothing claims AI"
   - "Retry waits for the host: the button is loading until the job's state or reason changes"
   - "With no jobs the bar stays collapsed by default and shows 'ยังไม่มีงาน' in the header; the open panel draws an EmptyState (sm, level 3) with a jobs tile, a title, the words and `emptyAction`, the host's own Button, one at most (`empty-bar-1`). The action shows once the panel is open; pass none when the person cannot start a job. When the last job leaves, the bar's own status says 'ยังไม่มีงาน' and the toggle takes focus. No command starts a job yet, so every action in the stories is mock"

@@ -6,7 +6,7 @@ import {
   TYPOGRAPHY_SCRIPTS,
   type TypographyScripts,
 } from "@orivilo/intent-engine";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   Button,
   Field,
@@ -22,11 +22,11 @@ import {
   faceBecause,
   FIELD_NOTE,
   foundationFieldLabel,
-  licenceLine,
   scriptsWord,
   styleWord,
 } from "./business-text";
 import { ByRuleLabel } from "./expression-parts";
+import { Phrases } from "./color-view";
 import { FailureRegion, FIELD_GRID, FIELD_WIDE } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
@@ -46,6 +46,35 @@ type TypographyNode = Extract<FoundationNode, { id: "typography" }>;
 /** The rule id of the one decision this node makes, shown on its rule line. */
 const RULE = "typography-node-1";
 
+/**
+ * The licence line of a family: `business.typography.licence` with the licence name as written. The
+ * words of the template and the name are inline blocks with the template's own space between them,
+ * so a narrow line breaks between them and the name moves whole to the next line (never "1.1"
+ * alone). The text is the same as `licenceLine` gives, and `data-phrases` keeps the words snapshot
+ * one entry per line, as before.
+ */
+function LicenceLine({ licence }: { licence: string }) {
+  const m = useMessages();
+  const [before = "", after = ""] = m.business.typography.licence.split("{licence}");
+  const parts = [
+    { text: before.trim(), name: false },
+    { text: licence, name: true },
+    { text: after.trim(), name: false },
+  ].filter((part) => part.text !== "");
+  return (
+    <p data-phrases>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i === 0 ? null : " "}
+          <span className="inline-block max-w-full" data-licence={part.name ? "" : undefined}>
+            {part.text}
+          </span>
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
 /** One role's families, Thai first, as the engine listed them: a row tile each. */
 function Faces({ faces }: { faces: readonly Face[] }) {
   const m = useMessages();
@@ -61,8 +90,12 @@ function Faces({ faces }: { faces: readonly Face[] }) {
             meta={
               <>
                 <p>{styleWord(m, face.style)}</p>
-                <p>{licenceLine(m, face)}</p>
-                {because === null ? null : <p>{because}</p>}
+                <LicenceLine licence={face.licence} />
+                {because === null ? null : (
+                  <p data-because data-phrases>
+                    <Phrases text={because} />
+                  </p>
+                )}
               </>
             }
           />
@@ -193,7 +226,9 @@ export function TypographyView({
         <>
           <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-decision-foot>
             {faces.pairing ? (
-              <p className={FIELD_NOTE}>{m.business.typography.because.pairing}</p>
+              <p className={FIELD_NOTE} data-because data-phrases>
+                <Phrases text={m.business.typography.because.pairing} />
+              </p>
             ) : null}
             <p className={FIELD_NOTE} data-rule>
               {decisionRule(m, RULE)}
@@ -202,7 +237,9 @@ export function TypographyView({
           <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
             <ByRuleLabel />
             <p className={FIELD_NOTE}>{m.business.typography.oneChoice}</p>
-            <p className={FIELD_NOTE}>{m.business.typography.noPersonalityLink}</p>
+            <p className={FIELD_NOTE} data-phrases>
+              <Phrases text={m.business.typography.noPersonalityLink} />
+            </p>
           </div>
         </>
       )}

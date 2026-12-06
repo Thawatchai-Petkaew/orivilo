@@ -17,6 +17,17 @@ export const fixtures = {
   thaiMarks2: "โลโก้",
   /** No spaces: must wrap by `overflow-wrap: anywhere` or truncate with an ellipsis, never overflow. */
   longThai: "บริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชน",
+  /**
+   * The long name in its phrases, for a story that lays it out by phrase: joined with no space they
+   * are `longThai` (ORV-329 R1-F2).
+   */
+  longThaiParts: [
+    "บริษัทพัฒนาซอฟต์แวร์",
+    "เพื่อการออกแบบ",
+    "อัตลักษณ์แบรนด์",
+    "และผลิตภัณฑ์ดิจิทัล",
+    "จำกัดมหาชน",
+  ],
   longLatin: "Anuphan-and-Plex-mixed-identifier-that-never-breaks-on-its-own-2026",
   /** A value the data did not supply; a component shows the placeholder or "ไม่มีข้อมูล", never a blank. */
   missing: undefined,
@@ -853,6 +864,16 @@ export const statTileFixtures = {
       { label: "รอรีวิว", value: 4, unit: "งาน", foot: "ข้อมูลตัวอย่าง" },
       {
         label: "ข้อความที่ยกมาจากบรีฟของลูกค้าและอ่านด้วยกฎที่กำหนดไว้ของโปรเจกต์นี้ทั้งหมด",
+        // The label cut at its phrases. A story draws each as one inline block with no space
+        // between them, so a line breaks only at a phrase and never inside a Thai word.
+        parts: [
+          "ข้อความที่ยกมา",
+          "จากบรีฟของลูกค้า",
+          "และอ่านด้วยกฎ",
+          "ที่กำหนดไว้",
+          "ของโปรเจกต์นี้",
+          "ทั้งหมด",
+        ],
         value: 1043,
         unit: "ข้อความ",
         foot: "ข้อมูลตัวอย่าง",
