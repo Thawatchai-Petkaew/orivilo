@@ -6833,7 +6833,7 @@ function ChapterTitles() {
           data-chapter-title={chapter.id}
           className="absolute whitespace-nowrap bg-surface-canvas font-body text-label-md text-text-primary"
           style={{
-            transform: `translate(${node.x}px, ${node.y - 16 / zoom}px) scale(${1 / zoom}) translateY(-100%)`,
+            transform: `translate(${node.x}px, ${node.y - 8 / zoom}px) scale(${1 / zoom}) translateY(-100%)`,
             transformOrigin: "0 0",
           }}
         >

@@ -957,7 +957,10 @@ export interface ChapterRecord {
   id: ChapterId | "overview";
   number: string | null; // "00" to "07", data
   title: CopyKey;
-  anchor: string | null; // the node whose top start corner carries the chapter title at far zoom
+  // the node whose top start corner carries the chapter title at far zoom: the card whose top start
+  // corner is clear: the chapter's lead image when the first card has another card close above it
+  // (01 the direction board, 03 the palette)
+  anchor: string | null;
   nodes: readonly string[]; // what the chapter button frames; the overview frames the whole board
 }
 export interface EdgeRecord {
@@ -4954,7 +4957,7 @@ export const CHAPTERS: readonly ChapterRecord[] = [
     id: "direction",
     number: "01",
     title: "chapter.direction",
-    anchor: "d-attr",
+    anchor: "d-board",
     nodes: ["d-attr", "d-board"],
   },
   {
@@ -4968,7 +4971,7 @@ export const CHAPTERS: readonly ChapterRecord[] = [
     id: "colour",
     number: "03",
     title: "chapter.colour",
-    anchor: "c-why",
+    anchor: "c-pal",
     nodes: ["c-why", "c-hist", "c-prop", "c-pal", "c-con", "c-demo"],
   },
   {

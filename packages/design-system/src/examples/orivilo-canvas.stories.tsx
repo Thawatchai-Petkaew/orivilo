@@ -13,6 +13,7 @@ import {
   expectScrollMarkClear,
   expectSameHeight,
   inVitest,
+  pointRectDistance,
   resolvedColor,
   type Side,
 } from "../testing/visual-asserts";
@@ -972,6 +973,13 @@ const USE_OPENER = firstPageOf("use");
 const POSTER = bookOf("scene");
 const PHONES = bookOf("phones");
 
+/** The gap between two boxes: the larger axis separation (negative when they overlap), or the hypotenuse at a corner. */
+function boxGap(a: DOMRect, b: DOMRect): number {
+  const x = Math.max(b.left - a.right, a.left - b.right);
+  const y = Math.max(b.top - a.bottom, a.top - b.bottom);
+  return x > 0 && y > 0 ? Math.hypot(x, y) : Math.max(x, y);
+}
+
 /**
  * The chapter titles of the far level (ORV-274 design 2 and gap 19, restored by ORV-336 B; design
  * section 4 measures 1 to 4). Counted on the main board only, never in a live or art frame:
@@ -982,11 +990,16 @@ const PHONES = bookOf("phones");
  *    14 px, so the Thai stories pass 28: the height is what tells a screen-fixed title from a
  *    scaled one;
  * 3. each title's start edge is within 2 px of its anchor node's, and its bottom edge lies above the
- *    node's top by 0 to 24 px (16 as built); only for a title whose anchor node shows in the pane;
+ *    node's top by 0 to 24 px (8 as built); only for a title whose anchor node shows in the pane;
  * 4. with `inPane` (the 1440 window, read by `expectChapterTitlesAt1440`) all of them lie inside the
  *    pane and above the dock, and every anchor node shows. In a narrower window (the 1200 test
  *    window, and 360, where the overview stops at the 0.25 floor and pans) some cards lie outside
- *    the pane, so only measures 1 to 3 are read there.
+ *    the pane, so only measures 1 to 3 and 5 are read there;
+ * 5. (ORV-336 rework 1, design section 9 R1-F1) no title sits on another card or an edge, for every
+ *    title whose anchor node shows in the pane: (a) the gap from its box to every other node of the
+ *    main board is at least 8 px (the larger axis separation, or the hypotenuse at a corner); (b)
+ *    that gap is larger than the title's gap to its own anchor; (c) no point of a main-board edge
+ *    path, sampled every 2 px of its length and carried to the screen, lies within 2 px of the box.
  */
 function expectChapterTitles(
   root: HTMLElement,
@@ -1007,6 +1020,7 @@ function expectChapterTitles(
   expect(onMain.map((t) => t.dataset["chapterTitle"])).toEqual(numbered.map((c) => c.id));
   const pane = (main as Element).getBoundingClientRect();
   const dock = dockOf(root, words).getBoundingClientRect();
+  const read: { id: string; box: DOMRect }[] = [];
   for (const chapter of numbered) {
     const title = onMain.find((t) => t.dataset["chapterTitle"] === chapter.id) as HTMLElement;
     const box = title.getBoundingClientRect();
@@ -1037,6 +1051,19 @@ function expectChapterTitles(
       expect(gap, `${chapter.id} title is ${gap.toFixed(1)} px above its card`).toBeLessThanOrEqual(
         24,
       );
+      for (const other of nodes) {
+        if (other === anchor) continue;
+        const clear = boxGap(box, other.getBoundingClientRect());
+        expect(
+          clear,
+          `${chapter.id} title is ${clear.toFixed(1)} px from ${other.dataset["id"]}, needs at least 8`,
+        ).toBeGreaterThanOrEqual(8);
+        expect(
+          clear,
+          `${chapter.id} title is ${clear.toFixed(1)} px from ${other.dataset["id"]}, its own card is ${gap.toFixed(1)}`,
+        ).toBeGreaterThan(gap);
+      }
+      read.push({ id: chapter.id, box });
     }
     if (inPane) {
       expect(box.left, `${chapter.id} title is inside the pane`).toBeGreaterThanOrEqual(
@@ -1052,6 +1079,27 @@ function expectChapterTitles(
         dock.top + 0.5,
       );
     }
+  }
+  // Measure 5 (c): the edges of the main board, a point every 2 px of their length; the nearest
+  // point per title is read once, so the loop makes no assertion per point.
+  const nearest = new Map<string, number>(read.map(({ id }) => [id, Number.POSITIVE_INFINITY]));
+  for (const path of (main as Element).querySelectorAll<SVGPathElement>("path.ds-edge__path")) {
+    if (path.closest(".react-flow") !== main) continue;
+    const toScreen = path.getScreenCTM() as DOMMatrix;
+    const length = path.getTotalLength();
+    for (let at = 0; at <= length; at += 2) {
+      const local = path.getPointAtLength(at);
+      const point = new DOMPoint(local.x, local.y).matrixTransform(toScreen);
+      for (const { id, box } of read) {
+        nearest.set(id, Math.min(nearest.get(id) as number, pointRectDistance(point, box)));
+      }
+    }
+  }
+  for (const [id, near] of nearest) {
+    expect(
+      near,
+      `an edge passes ${near.toFixed(1)} px from the ${id} title, needs at least 2`,
+    ).toBeGreaterThanOrEqual(2);
   }
 }
 
