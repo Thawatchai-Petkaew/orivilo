@@ -982,14 +982,16 @@ const PHONES = bookOf("phones");
  *    14 px, so the Thai stories pass 28: the height is what tells a screen-fixed title from a
  *    scaled one;
  * 3. each title's start edge is within 2 px of its anchor node's, and its bottom edge lies above the
- *    node's top by 0 to 24 px (16 as built); at 360 only for a title whose anchor node shows in the pane;
- * 4. at 1440 all of them lie inside the pane and above the dock (at 360 the overview stops at the
- *    0.25 floor and pans, so some cards lie outside the pane).
+ *    node's top by 0 to 24 px (16 as built); only for a title whose anchor node shows in the pane;
+ * 4. with `inPane` (the 1440 window, read by `expectChapterTitlesAt1440`) all of them lie inside the
+ *    pane and above the dock, and every anchor node shows. In a narrower window (the 1200 test
+ *    window, and 360, where the overview stops at the 0.25 floor and pans) some cards lie outside
+ *    the pane, so only measures 1 to 3 are read there.
  */
 function expectChapterTitles(
   root: HTMLElement,
   words: Messages,
-  { narrow = false, minWidth = 40 } = {},
+  { inPane = false, minWidth = 40 } = {},
 ) {
   const nodes = ownNodes(root);
   const main = nodes[0]?.closest(".react-flow");
@@ -1021,7 +1023,7 @@ function expectChapterTitles(
       node.left < pane.right &&
       node.bottom > pane.top &&
       node.top < pane.bottom;
-    if (!narrow) expect(shows, `${chapter.id} anchor node shows in the pane`).toBe(true);
+    if (inPane) expect(shows, `${chapter.id} anchor node shows in the pane`).toBe(true);
     if (node && shows) {
       expect(
         Math.abs(box.left - node.left),
@@ -1036,7 +1038,7 @@ function expectChapterTitles(
         24,
       );
     }
-    if (!narrow) {
+    if (inPane) {
       expect(box.left, `${chapter.id} title is inside the pane`).toBeGreaterThanOrEqual(
         pane.left - 0.5,
       );
@@ -1056,10 +1058,15 @@ function expectChapterTitles(
 /**
  * The titles at the 1440 window the design measures them in (measure 4): the world shows whole at
  * the 0.25 floor only in a board 1228 wide or more, which the 1200 test window does not give. The
- * measures are read again until the view has refit, so a title that moves is waited for.
+ * measures are read again until the view has refit, so a title that moves is waited for. The window
+ * change queues on the screenshot lock behind every other story file, so it runs in the three
+ * `ChapterTitlesAt1440` stories and not in the plays of Default, In thai and Dark, which read
+ * measures 1 to 3 where they stand (the full suite took Default to 6.2 s with it).
  */
 const expectChapterTitlesAt1440 = (root: HTMLElement, words: Messages, minWidth = 40) =>
-  atWindow(1440, 900, () => waitFor(() => expectChapterTitles(root, words, { minWidth })));
+  atWindow(1440, 900, () =>
+    waitFor(() => expectChapterTitles(root, words, { inPane: true, minWidth })),
+  );
 
 // ---- the stories
 
@@ -1121,7 +1128,7 @@ export const Default: Story = {
     // The fit: the whole board at 0.25 or more, chapter titles shown, node labels hidden.
     expect(zoomOf(root)).toBeGreaterThanOrEqual(0.25);
     expect(boardOf(root).dataset.lod).toBe("far");
-    await expectChapterTitlesAt1440(root, words);
+    expectChapterTitles(root, words);
     for (const label of root.querySelectorAll(".ds-node__label")) {
       expect(getComputedStyle(label).visibility).toBe("hidden");
     }
@@ -1572,7 +1579,7 @@ export const InThai: Story = {
       probe.remove();
       return value;
     };
-    await expectChapterTitlesAt1440(root, TH, 28);
+    expectChapterTitles(root, TH, { minWidth: 28 });
     expect(getComputedStyle(h1 as Element).fontFamily).toBe(family("--ds-font-display"));
     expect(family("--ds-font-display")).toContain("Anuphan");
     expect(getComputedStyle(within(root).getByText(TH.orvCanvas.description)).fontFamily).toBe(
@@ -1868,7 +1875,7 @@ export const Dark: Story = {
     const lightViolet = getComputedStyle(probe).backgroundColor;
     probe.remove();
     expect(getComputedStyle(flood as HTMLElement).backgroundColor).toBe(lightViolet);
-    await expectChapterTitlesAt1440(root, EN);
+    expectChapterTitles(root, EN);
     expect(root.querySelector("[data-mode='dark']")).not.toBeNull();
     expectDemoRings(root);
     expectNodeEdges(root, [
@@ -1909,11 +1916,38 @@ export const At360: Story = {
       const strip = dock.closest(".ds-controls__children") as HTMLElement;
       expect(strip.scrollWidth, "the strip scrolls").toBeGreaterThan(strip.clientWidth);
       expect(zoomOf(root)).toBeGreaterThanOrEqual(0.25);
-      expectChapterTitles(root, EN, { narrow: true });
+      expectChapterTitles(root, EN);
       const panel = dock.closest(".react-flow__panel") as HTMLElement;
       expect(panel.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth + 0.5);
       expect(panel.getBoundingClientRect().left).toBeGreaterThanOrEqual(-0.5);
     }),
+};
+
+/** The eight chapter titles at the 1440 window, in English: inside the pane, above the dock, over their cards (ORV-336 measure 4). */
+export const ChapterTitlesAt1440: Story = {
+  globals: { locale: "en" },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await expectChapterTitlesAt1440(canvasElement, EN);
+  },
+};
+
+/** The same in Thai: "03 สี" is the one title under 40 px wide, so the floor is 28. */
+export const ChapterTitlesAt1440Thai: Story = {
+  globals: { locale: "th" },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await expectChapterTitlesAt1440(canvasElement, TH, 28);
+  },
+};
+
+/** The same in dark mode. */
+export const ChapterTitlesAt1440Dark: Story = {
+  globals: { locale: "en", mode: "dark" },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await expectChapterTitlesAt1440(canvasElement, EN);
+  },
 };
 
 /** The direction chapter at 1440: five pieces, no mark, the treatments and the type scale. */
