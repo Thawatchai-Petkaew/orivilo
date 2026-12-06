@@ -21,7 +21,9 @@ import {
   expectNoGlyphClip,
   expectRimAtRest,
   expectSameHeight,
+  expectScrollMarkClear,
   inVitest,
+  tabToRegion,
 } from "../../testing/visual-asserts";
 
 const meta = {
@@ -878,6 +880,10 @@ export const Conversation: Story = {
     );
     // Only the newest exchange carries the live region; older ones do not.
     await expect(canvasElement.querySelectorAll(".ds-chat [aria-live='polite']")).toHaveLength(1);
+    // R1 (ORV-336): the transcript's focus mark is clear of the turns; it rests scrolled to its end,
+    // so only the start edge is read.
+    await tabToRegion(transcript);
+    expectScrollMarkClear(transcript);
     // Keyboard: transcript, textarea, Send, close; the focus ring shows on each.
     transcript.focus();
     // The transcript's own buttons (Copy on each finished reply) come between it and the textarea.

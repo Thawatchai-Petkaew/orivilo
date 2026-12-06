@@ -1,4 +1,4 @@
-import { expect } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 
 /**
  * Shared play helpers that assert what the user sees (L-0018, ORV-108). A play that checks the one
@@ -2959,5 +2959,156 @@ export function expectViewerFocusOnEdge(viewer: HTMLElement) {
       edge.right - box.right,
       "the first Panel is clear of the right edge",
     ).toBeGreaterThanOrEqual(16);
+  }
+}
+
+/**
+ * Moves focus to `region` with the Tab key: at least one press (so the browser takes the focus for
+ * a keyboard focus and `:focus-visible` matches), at most `presses`, stopping once the region holds
+ * focus. A region that already holds focus is left and reached again.
+ */
+export async function tabToRegion(region: HTMLElement, presses = 20) {
+  for (let i = 0; i < presses; i++) {
+    await userEvent.tab();
+    if (document.activeElement === region) break;
+  }
+  expect(document.activeElement, `Tab reaches ${label(region)} within ${presses} presses`).toBe(
+    region,
+  );
+}
+
+/** The lines `expectScrollMarkClear` reads: a glyph box or a painted box and where it starts. */
+interface MarkedBox {
+  what: string;
+  kind: "text" | "surface";
+  rect: DOMRect;
+}
+
+/** True when a computed colour paints: it is not fully transparent. */
+const paints = (colour: string) => parseCssColor(colour)[3] > 0;
+
+/** The visible glyph boxes (Range client rects) of the text under `region`. */
+function glyphBoxes(region: HTMLElement): MarkedBox[] {
+  const found: MarkedBox[] = [];
+  const walker = document.createTreeWalker(region, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent?.trim() ?? "";
+    const holder = node.parentElement;
+    if (!text || !holder) continue;
+    if (getComputedStyle(holder).visibility === "hidden") continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects()) {
+      // A visually hidden label is 1 px wide or high; a glyph is more.
+      if (rect.width <= 1 || rect.height <= 1) continue;
+      found.push({ what: `"${text.slice(0, 24)}"`, kind: "text", rect });
+    }
+  }
+  return found;
+}
+
+/** The painted boxes under `region`: a fill, an image, a visible border or a shadow. */
+function paintedBoxes(region: HTMLElement): MarkedBox[] {
+  const found: MarkedBox[] = [];
+  for (const el of region.querySelectorAll<HTMLElement>("*")) {
+    const style = getComputedStyle(el);
+    if (style.visibility === "hidden" || style.display === "none") continue;
+    const border = (["Top", "Right", "Bottom", "Left"] as const).some(
+      (side) =>
+        parseFloat(style[`border${side}Width`]) > 0 &&
+        style[`border${side}Style`] !== "none" &&
+        paints(style[`border${side}Color`]),
+    );
+    const painted =
+      paints(style.backgroundColor) ||
+      style.backgroundImage !== "none" ||
+      style.boxShadow !== "none" ||
+      border;
+    const rect = el.getBoundingClientRect();
+    if (painted && rect.width > 1 && rect.height > 1) {
+      found.push({ what: label(el), kind: "surface", rect });
+    }
+  }
+  return found;
+}
+
+/**
+ * The focus mark of a plain scroll region is clear (ORV-336 rule R1, ORV-329 P9). The region holds
+ * focus by keyboard. Inside a `[data-stage]`, where the page fills the region edge to edge, the
+ * mark is the outside form: the region draws no outline and no shadow, and its `.ds-scroll` root
+ * draws the 1 px `focus.ring` line at offset 0 with the 4 px halo, in room that no clipping
+ * ancestor takes (at least 5 px inside each). Elsewhere it is the inside form: the line at offset
+ * -1 px with the 4 px inset halo, and the content is clear of both, which is `text` px for every
+ * glyph box and `surface` px for every painted box from the region's start edge, and, while the
+ * region rests at `scrollTop` 0, `textTop` px for every glyph box and `surface` px for every
+ * painted box from its top edge, within 0.5 px. A glyph box (a Range rect) is the font's content
+ * area, which starts about a pixel above the ink of a row, so the top bound for text is one less
+ * than the start bound: the Scroll area rows (`py-2`) read 11.0. Bounds only; no count of lines.
+ */
+export function expectScrollMarkClear(
+  region: HTMLElement,
+  {
+    text = 12,
+    textTop = text - 1,
+    surface = 4,
+  }: { text?: number; textTop?: number; surface?: number } = {},
+) {
+  expect(document.activeElement, `${label(region)} holds focus`).toBe(region);
+  expect(region.matches(":focus-visible"), `${label(region)} shows focus`).toBe(true);
+  const ring = resolvedColor(region, "--ds-focus-ring");
+  const style = getComputedStyle(region);
+  if (region.closest("[data-stage]")) {
+    expect(style.outlineStyle, "the page region draws no line of its own").toBe("none");
+    expect(style.boxShadow, "the page region draws no halo of its own").toBe("none");
+    const root = region.closest<HTMLElement>(".ds-scroll");
+    if (!root) throw new Error("expectScrollMarkClear needs the region's .ds-scroll root");
+    const rootStyle = getComputedStyle(root);
+    expect(rootStyle.outlineStyle, "the root draws a solid line").toBe("solid");
+    expect(rootStyle.outlineWidth, "the line is 1 px").toBe("1px");
+    expect(rootStyle.outlineColor, "the line is focus.ring").toBe(ring);
+    expect(rootStyle.outlineOffset, "the line lies on the root's edge").toBe("0px");
+    expect(rootStyle.boxShadow, "the halo is 4 px").toMatch(/ 0px 0px 0px 4px$/);
+    expect(rootStyle.boxShadow, "the halo lies outside").not.toContain("inset");
+    const box = root.getBoundingClientRect();
+    for (let up = root.parentElement; up && up !== document.body; up = up.parentElement) {
+      if (!clips(getComputedStyle(up))) continue;
+      const clip = up.getBoundingClientRect();
+      const room = Math.min(
+        box.left - clip.left,
+        box.top - clip.top,
+        clip.right - box.right,
+        clip.bottom - box.bottom,
+      );
+      expect(
+        room,
+        `${label(up)} leaves room for the mark on all four sides`,
+      ).toBeGreaterThanOrEqual(5);
+    }
+    return;
+  }
+  expect(style.outlineStyle, "the region's line is solid").toBe("solid");
+  expect(style.outlineWidth, "the line is 1 px").toBe("1px");
+  expect(style.outlineColor, "the line is focus.ring").toBe(ring);
+  expect(style.outlineOffset, "the line lies inside the edge").toBe("-1px");
+  expect(style.boxShadow, "the halo is 4 px").toMatch(/inset/);
+  expect(style.boxShadow, "the halo is 4 px").toContain("4px");
+  const edge = region.getBoundingClientRect();
+  const atTop = region.scrollTop === 0;
+  for (const part of [...glyphBoxes(region), ...paintedBoxes(region)]) {
+    const bound = part.kind === "text" ? text : surface;
+    // A box above or below the window is scrolled away; its start edge is still read.
+    const start = part.rect.left - edge.left;
+    expect(
+      start,
+      `${part.what} starts ${start.toFixed(1)} px from the region's start edge, needs ${bound}`,
+    ).toBeGreaterThanOrEqual(bound - 0.5);
+    if (atTop && part.rect.bottom > edge.top && part.rect.top < edge.bottom) {
+      const top = part.rect.top - edge.top;
+      const topBound = part.kind === "text" ? textTop : surface;
+      expect(
+        top,
+        `${part.what} starts ${top.toFixed(1)} px from the region's top edge, needs ${topBound}`,
+      ).toBeGreaterThanOrEqual(topBound - 0.5);
+    }
   }
 }

@@ -1545,8 +1545,9 @@
 /* The viewer shows its scroll region's focus on its own edge (design R3-I.5): the border in the
  * ring colour with the halo inside it, so no Panel or card on the region's edge covers the mark.
  * The region draws only a transparent line, which forced colours turn visible. Only the viewer's
- * own region does this: a ScrollArea inside the stage (a live landing or guidebook page) keeps its
- * own inset mark, so none of the three selectors matches a viewport inside [data-stage]. */
+ * own region does this: a ScrollArea inside the stage (a live landing or guidebook page) takes the
+ * outside form on its own root (the [data-stage] rules in the scroll area block), so none of the
+ * three selectors matches a viewport inside [data-stage]. */
 .ds-dialog[data-size="viewer"] .ds-scroll__viewport:not([data-stage] *):focus-visible {
   outline: 1px solid transparent;
   outline-offset: -1px;
@@ -4281,6 +4282,19 @@
 .ds-scroll__viewport:focus-visible {
   outline-offset: -1px;
   box-shadow: var(--_focus-shadow-inset);
+}
+/* A page on the stage fills its region edge to edge and paints over anything the region draws
+ * inside, so the mark moves to the ScrollArea root, outside the page: the global focus form (a line
+ * at offset 0 and a 4 px outer halo) in the stage's padding (ORV-336 R1, the outside form). The
+ * region draws neither. Forced colours keep the root's outline. */
+[data-stage] .ds-scroll__viewport:focus-visible {
+  outline: none;
+  box-shadow: var(--_focus-shadow-none);
+}
+[data-stage] .ds-scroll:has(> .ds-scroll__viewport:focus-visible) {
+  outline: 1px solid var(--ds-focus-ring);
+  outline-offset: 0;
+  box-shadow: var(--_focus-shadow);
 }
 .ds-scroll__bar {
   display: flex;
