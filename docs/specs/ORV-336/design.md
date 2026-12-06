@@ -89,3 +89,11 @@ Two deliverables, one builder task each; both run `pnpm format:check`, `pnpm lin
 
 1. **Business board viewer in forced colours** (row 5, not measured): the region's transparent line at offset -1 turns visible in forced colours and would lie on the view's first glyph, which starts at -1 as in row 4. Out of this card (viewer variant). Recommendation: a row in ORV-334 to give the viewer's content wrapper `ps-3` and check it under forced colours.
 2. **The stage sentence of ORV-322 R3-I.5's build** changes with A2 (it lives only in the recipe comment and the play, both rewritten by deliverable 1; `docs/specs/ORV-322/design.md` R3-I.5 itself says nothing of the stage). Recommendation: no spec edit elsewhere; the G3 packet names the change.
+
+## 8. As built (builder, 2026-12-06)
+
+Three departures of builder task ORV-336-b1-two-fixes from this design; spec v1.1 rows 1, 4 and 5 state them.
+
+- **Top bound for glyphs** (section 2 rule R1, section 5 part 1): `expectScrollMarkClear` takes an option `textTop`, default `text` minus 1 (11 px), for glyph boxes at the top edge, because a glyph box starts about 1 px above the ink and the Scroll area `Default` rows read 11.0 px from the region's top today. The start bound for glyphs stays 12; the bounds for painted boxes stay 4.
+- **Width floor** (section 4 measure 2): 40 px, except in the Thai stories (`In thai`, `ChapterTitlesAt1440Thai`), which pass `minWidth` 28, because the Thai title "03 สี" is 29.8 px wide at `label-md`. The height bound 20 to 30 px is unchanged.
+- **Where measure 4 is read** (section 4 measure 4, section 5 part 2): in three new stories at 1440, `ChapterTitlesAt1440`, `ChapterTitlesAt1440Thai` and `ChapterTitlesAt1440Dark`, because the test window is 1200 wide and a window change inside the `Default` play took it to 6.2 s, over the 5.5 s limit. The plays of `Default`, `In thai`, `Dark` and `At 360` read measures 1 to 3; `At 360` keeps its 360 form.
