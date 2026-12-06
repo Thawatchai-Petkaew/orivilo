@@ -2755,4 +2755,23 @@ describe("the viewer's focus mark is scoped to its own region (ORV-325 R3-I.5)",
       /\.ds-scroll__viewport:focus-visible \{\s*outline-offset: -1px;\s*box-shadow: var\(--_focus-shadow-inset\);\s*\}/,
     );
   });
+
+  // ORV-336 R1, the outside form (design row A2): a page on the stage fills its region and paints
+  // over an inside mark, so the region draws none and its root draws the global focus form. Each of
+  // the two rules is read with its exact declarations; neither names the viewer.
+  it("gives a scroll region inside the stage the outside form: none on the region, the mark on the root", () => {
+    const rule = (selector: string) => {
+      const found = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(
+        (m) => (m[1] ?? "").trim() === selector,
+      );
+      expect(found, `${selector} is written once`).toHaveLength(1);
+      return (found[0]?.[2] ?? "").trim().replace(/\s+/g, " ");
+    };
+    expect(rule("[data-stage] .ds-scroll__viewport:focus-visible")).toBe(
+      "outline: none; box-shadow: var(--_focus-shadow-none);",
+    );
+    expect(rule("[data-stage] .ds-scroll:has(> .ds-scroll__viewport:focus-visible)")).toBe(
+      "outline: 1px solid var(--ds-focus-ring); outline-offset: 0; box-shadow: var(--_focus-shadow);",
+    );
+  });
 });

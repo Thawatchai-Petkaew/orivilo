@@ -23,9 +23,11 @@ import {
   expectPanelLinesAtHead,
   expectPhraseLines,
   expectSameHeight,
+  expectScrollMarkClear,
   hexToRgb,
   inVitest,
   resolvedColor,
+  tabToRegion,
 } from "../testing/visual-asserts";
 import { en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
 import { crowdedLine, nodeTitle, scriptsWord, styleWord } from "./business-text";
@@ -208,7 +210,7 @@ function Host({
   const framed = scroll ? (
     <div className="flex h-[560px] flex-col p-4">
       <ScrollArea label={nodeTitle(locale === "th" ? th : en, nodeId)} className="min-h-0 flex-1">
-        <div className="pe-3">{shown}</div>
+        <div className="p-3">{shown}</div>
       </ScrollArea>
     </div>
   ) : (
@@ -693,6 +695,16 @@ async function decidedPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   await waitFor(() => expect(region.scrollTop).toBe(0));
 }
 
+/**
+ * R1 (ORV-336, ORV-329 comment 11077): the scroll region takes focus by the Tab key and its focus
+ * mark touches no glyph and no panel. The view is at rest at the top, so the top edge is read too.
+ */
+async function expectRegionMarkClear(canvasElement: HTMLElement) {
+  const region = regionOf(canvasElement);
+  await tabToRegion(region);
+  expectScrollMarkClear(region);
+}
+
 export const ColorDecided: Story = {
   render: hosted("th", partly("th"), { scroll: true }),
   play: async ({ canvasElement }) => {
@@ -703,6 +715,7 @@ export const ColorDecided: Story = {
     expectNoGlyphClip(stateLineOf(viewOf(canvasElement)), canvasElement);
     expectNoGlyphClip(signature.querySelector("h3") as HTMLElement, canvasElement);
     expectNoGlyphClip(signature.querySelector("[data-value]") as HTMLElement, canvasElement);
+    await expectRegionMarkClear(canvasElement);
   },
 };
 
@@ -710,6 +723,7 @@ export const ColorDecidedEnglish: Story = {
   render: hosted("en", partly("en"), { scroll: true }),
   play: async ({ canvasElement }) => {
     await decidedPlay(canvasElement, en, "en");
+    await expectRegionMarkClear(canvasElement);
   },
 };
 
@@ -3930,6 +3944,7 @@ export const TypographyDecided: Story = {
     }
     if (inVitest) await expectInkClearsAbove(lines[1] as HTMLElement, lines[0] as HTMLElement, 2);
     await expectNoLetterSpacing(v);
+    await expectRegionMarkClear(canvasElement);
   },
 };
 
@@ -3937,6 +3952,7 @@ export const TypographyDecidedEnglish: Story = {
   render: typHosted("en", asksScripts("en"), { scroll: true }),
   play: async ({ canvasElement }) => {
     await typographyDecidedPlay(canvasElement, en);
+    await expectRegionMarkClear(canvasElement);
   },
 };
 

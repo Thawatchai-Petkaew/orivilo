@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { fixtures } from "../fixtures";
 import { useDesignProfile } from "../../boundary/DesignProfileBoundary";
 import { Matrix } from "../matrix";
+import { expectScrollMarkClear } from "../../testing/visual-asserts";
 import { atWindow } from "../../testing/window";
 import { ScrollArea } from "./ScrollArea";
 
@@ -69,6 +70,8 @@ export const Default: Story = {
     await expect(style.outlineStyle).toBe("solid");
     await expect(style.boxShadow).toMatch(/inset/);
     await expect(style.boxShadow).toContain("4px");
+    // R1 (ORV-336): the mark is clear of every glyph and every painted box, by the shared bounds.
+    expectScrollMarkClear(region);
     const text = document.createRange();
     text.selectNodeContents(region.querySelector("p") as HTMLElement);
     await expect(

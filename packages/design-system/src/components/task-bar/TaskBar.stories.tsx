@@ -22,6 +22,7 @@ import {
   expectLabelInkWhole,
   expectRimAtRest,
   expectRowTile,
+  expectScrollMarkClear,
   glassShare,
   inVitest,
   lastShadowColor,
@@ -30,6 +31,7 @@ import {
   parseCssColor,
   resolvedColor,
   rimOf,
+  tabToRegion,
 } from "../../testing/visual-asserts";
 import { atWindow, withMedia } from "../../testing/window";
 import { TaskBar, type TaskJob } from "./TaskBar";
@@ -588,6 +590,9 @@ export const Overflow: Story = {
     const viewport = within(canvasElement).getByRole("region", { name: "รายการงาน" });
     await expect(viewport.scrollHeight > viewport.clientHeight).toBe(true);
     await expect(viewport.clientHeight <= 320).toBe(true);
+    // R1 (ORV-336): the list's focus mark is clear of the tiles and the text.
+    await tabToRegion(viewport);
+    expectScrollMarkClear(viewport);
   },
 };
 
