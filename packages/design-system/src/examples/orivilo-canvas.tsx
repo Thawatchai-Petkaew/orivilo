@@ -7,13 +7,7 @@
  * `orivilo-canvas.data.ts`; this file draws them. Colour is a token name and a mode (a `Paint`),
  * never a value; the only data colours are the palette's own hex values and the read-back points.
  */
-import {
-  ViewportPortal,
-  useNodesInitialized,
-  useReactFlow,
-  useStore,
-  useViewport,
-} from "@xyflow/react";
+import { useNodesInitialized, useReactFlow, useStore, useViewport } from "@xyflow/react";
 import {
   type CSSProperties,
   type ComponentPropsWithoutRef,
@@ -29,6 +23,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   DesignProfileBoundary,
   type BoundaryMode,
@@ -6808,35 +6803,46 @@ function Lod() {
   return <span ref={ref} hidden />;
 }
 
+/**
+ * The viewport portal of the board whose store this is. xyflow's own `ViewportPortal` takes the
+ * first `.react-flow__viewport-portal` under the board's root in document order, which is the
+ * portal of a nested live board once a node holds one (ORV-278 staging walk F1); this one takes the
+ * portal whose closest board is the root itself.
+ */
+const ownPortal = (domNode: HTMLDivElement | null) =>
+  [...(domNode?.querySelectorAll<HTMLElement>(".react-flow__viewport-portal") ?? [])].find(
+    (portal) => portal.closest(".react-flow") === domNode,
+  ) ?? null;
+
 /** At far zoom the node labels hide and each chapter shows its title over its first card. */
 function ChapterTitles() {
   const m = useMessages();
   const { zoom } = useViewport();
-  if (lodOf(zoom) !== "far") return null;
-  return (
-    <ViewportPortal>
-      {CHAPTERS.map((chapter) => {
-        const node = NODES.find((n) => n.id === chapter.anchor);
-        if (!node || chapter.number === null) return null;
-        const text = copyOf(m, chapter.title);
-        const rest = text.startsWith(chapter.number) ? text.slice(chapter.number.length) : text;
-        return (
-          <div
-            key={chapter.id}
-            aria-hidden="true"
-            data-chapter-title={chapter.id}
-            className="absolute whitespace-nowrap bg-surface-canvas font-body text-label-md text-text-primary"
-            style={{
-              transform: `translate(${node.x}px, ${node.y - 16 / zoom}px) scale(${1 / zoom}) translateY(-100%)`,
-              transformOrigin: "0 0",
-            }}
-          >
-            <span className="text-text-tertiary">{chapter.number}</span>
-            {rest}
-          </div>
-        );
-      })}
-    </ViewportPortal>
+  const portal = useStore((s) => ownPortal(s.domNode));
+  if (lodOf(zoom) !== "far" || !portal) return null;
+  return createPortal(
+    CHAPTERS.map((chapter) => {
+      const node = NODES.find((n) => n.id === chapter.anchor);
+      if (!node || chapter.number === null) return null;
+      const text = copyOf(m, chapter.title);
+      const rest = text.startsWith(chapter.number) ? text.slice(chapter.number.length) : text;
+      return (
+        <div
+          key={chapter.id}
+          aria-hidden="true"
+          data-chapter-title={chapter.id}
+          className="absolute whitespace-nowrap bg-surface-canvas font-body text-label-md text-text-primary"
+          style={{
+            transform: `translate(${node.x}px, ${node.y - 16 / zoom}px) scale(${1 / zoom}) translateY(-100%)`,
+            transformOrigin: "0 0",
+          }}
+        >
+          <span className="text-text-tertiary">{chapter.number}</span>
+          {rest}
+        </div>
+      );
+    }),
+    portal,
   );
 }
 

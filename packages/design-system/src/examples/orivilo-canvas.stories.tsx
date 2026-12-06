@@ -10,6 +10,7 @@ import {
   expectLabelInkWhole,
   expectNoGlyphClip,
   expectPortPillsClear,
+  expectScrollMarkClear,
   expectSameHeight,
   inVitest,
   resolvedColor,
@@ -971,6 +972,95 @@ const USE_OPENER = firstPageOf("use");
 const POSTER = bookOf("scene");
 const PHONES = bookOf("phones");
 
+/**
+ * The chapter titles of the far level (ORV-274 design 2 and gap 19, restored by ORV-336 B; design
+ * section 4 measures 1 to 4). Counted on the main board only, never in a live or art frame:
+ * 1. exactly one title per numbered chapter has the main board as its closest board, and none sits
+ *    inside a live frame, an art frame or a nested board;
+ * 2. each title's screen box is at least `minWidth` (40) px wide and 20 to 30 px high (label-md 14 px
+ *    at line height 1.7 is 23.8). The Thai name of the colour chapter, "03 สี", is 29.8 px wide at
+ *    14 px, so the Thai stories pass 28: the height is what tells a screen-fixed title from a
+ *    scaled one;
+ * 3. each title's start edge is within 2 px of its anchor node's, and its bottom edge lies above the
+ *    node's top by 0 to 24 px (16 as built); at 360 only for a title whose anchor node shows in the pane;
+ * 4. at 1440 all of them lie inside the pane and above the dock (at 360 the overview stops at the
+ *    0.25 floor and pans, so some cards lie outside the pane).
+ */
+function expectChapterTitles(
+  root: HTMLElement,
+  words: Messages,
+  { narrow = false, minWidth = 40 } = {},
+) {
+  const nodes = ownNodes(root);
+  const main = nodes[0]?.closest(".react-flow");
+  expect(main, "the canvas's own board").toBeTruthy();
+  const all = [...root.querySelectorAll<HTMLElement>("[data-chapter-title]")];
+  const onMain = all.filter((t) => t.closest(".react-flow") === main);
+  const numbered = CHAPTERS.filter((c) => c.number !== null);
+  expect(
+    all.filter((t) => t.closest("[data-live-frame], [data-art-frame]") !== null),
+    "no title inside a live or art frame",
+  ).toHaveLength(0);
+  expect(all.length - onMain.length, "no title on a nested board").toBe(0);
+  expect(onMain.map((t) => t.dataset["chapterTitle"])).toEqual(numbered.map((c) => c.id));
+  const pane = (main as Element).getBoundingClientRect();
+  const dock = dockOf(root, words).getBoundingClientRect();
+  for (const chapter of numbered) {
+    const title = onMain.find((t) => t.dataset["chapterTitle"] === chapter.id) as HTMLElement;
+    const box = title.getBoundingClientRect();
+    expect(box.width, `${chapter.id} title is wide enough to read`).toBeGreaterThanOrEqual(
+      minWidth,
+    );
+    expect(box.height, `${chapter.id} title is one line of label-md`).toBeGreaterThanOrEqual(20);
+    expect(box.height, `${chapter.id} title is one line of label-md`).toBeLessThanOrEqual(30);
+    const anchor = nodes.find((n) => n.dataset["id"] === chapter.anchor);
+    const node = anchor?.getBoundingClientRect();
+    const shows =
+      node !== undefined &&
+      node.right > pane.left &&
+      node.left < pane.right &&
+      node.bottom > pane.top &&
+      node.top < pane.bottom;
+    if (!narrow) expect(shows, `${chapter.id} anchor node shows in the pane`).toBe(true);
+    if (node && shows) {
+      expect(
+        Math.abs(box.left - node.left),
+        `${chapter.id} title starts ${(box.left - node.left).toFixed(1)} px from its card's start edge`,
+      ).toBeLessThanOrEqual(2);
+      const gap = node.top - box.bottom;
+      expect(
+        gap,
+        `${chapter.id} title is ${gap.toFixed(1)} px above its card`,
+      ).toBeGreaterThanOrEqual(-0.5);
+      expect(gap, `${chapter.id} title is ${gap.toFixed(1)} px above its card`).toBeLessThanOrEqual(
+        24,
+      );
+    }
+    if (!narrow) {
+      expect(box.left, `${chapter.id} title is inside the pane`).toBeGreaterThanOrEqual(
+        pane.left - 0.5,
+      );
+      expect(box.right, `${chapter.id} title is inside the pane`).toBeLessThanOrEqual(
+        pane.right + 0.5,
+      );
+      expect(box.top, `${chapter.id} title is inside the pane`).toBeGreaterThanOrEqual(
+        pane.top - 0.5,
+      );
+      expect(box.bottom, `${chapter.id} title is above the dock`).toBeLessThanOrEqual(
+        dock.top + 0.5,
+      );
+    }
+  }
+}
+
+/**
+ * The titles at the 1440 window the design measures them in (measure 4): the world shows whole at
+ * the 0.25 floor only in a board 1228 wide or more, which the 1200 test window does not give. The
+ * measures are read again until the view has refit, so a title that moves is waited for.
+ */
+const expectChapterTitlesAt1440 = (root: HTMLElement, words: Messages, minWidth = 40) =>
+  atWindow(1440, 900, () => waitFor(() => expectChapterTitles(root, words, { minWidth })));
+
 // ---- the stories
 
 /**
@@ -1031,9 +1121,7 @@ export const Default: Story = {
     // The fit: the whole board at 0.25 or more, chapter titles shown, node labels hidden.
     expect(zoomOf(root)).toBeGreaterThanOrEqual(0.25);
     expect(boardOf(root).dataset.lod).toBe("far");
-    expect(root.querySelectorAll("[data-chapter-title]")).toHaveLength(
-      CHAPTERS.filter((c) => c.number !== null).length,
-    );
+    await expectChapterTitlesAt1440(root, words);
     for (const label of root.querySelectorAll(".ds-node__label")) {
       expect(getComputedStyle(label).visibility).toBe("hidden");
     }
@@ -1484,6 +1572,7 @@ export const InThai: Story = {
       probe.remove();
       return value;
     };
+    await expectChapterTitlesAt1440(root, TH, 28);
     expect(getComputedStyle(h1 as Element).fontFamily).toBe(family("--ds-font-display"));
     expect(family("--ds-font-display")).toContain("Anuphan");
     expect(getComputedStyle(within(root).getByText(TH.orvCanvas.description)).fontFamily).toBe(
@@ -1779,6 +1868,7 @@ export const Dark: Story = {
     const lightViolet = getComputedStyle(probe).backgroundColor;
     probe.remove();
     expect(getComputedStyle(flood as HTMLElement).backgroundColor).toBe(lightViolet);
+    await expectChapterTitlesAt1440(root, EN);
     expect(root.querySelector("[data-mode='dark']")).not.toBeNull();
     expectDemoRings(root);
     expectNodeEdges(root, [
@@ -1819,6 +1909,7 @@ export const At360: Story = {
       const strip = dock.closest(".ds-controls__children") as HTMLElement;
       expect(strip.scrollWidth, "the strip scrolls").toBeGreaterThan(strip.clientWidth);
       expect(zoomOf(root)).toBeGreaterThanOrEqual(0.25);
+      expectChapterTitles(root, EN, { narrow: true });
       const panel = dock.closest(".react-flow__panel") as HTMLElement;
       expect(panel.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth + 0.5);
       expect(panel.getBoundingClientRect().left).toBeGreaterThanOrEqual(-0.5);
@@ -7118,9 +7209,9 @@ export const PreviewProductPagesPageFocus: Story = {
       );
     }
     expect(style.boxShadow, "the viewer holds no inset halo of its own").not.toContain("inset");
-    expect(getComputedStyle(region).boxShadow, "the page region keeps its inset halo").toMatch(
-      /\b0px 0px 0px 4px inset\b|inset 0px 0px 0px 4px\b/,
-    );
+    // R1 (ORV-336): the page fills the region edge to edge and paints over anything inside it, so
+    // the mark lies outside the page, on the region's root, in the stage's padding.
+    expectScrollMarkClear(region);
   },
 };
 
