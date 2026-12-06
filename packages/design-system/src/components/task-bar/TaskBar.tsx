@@ -5,6 +5,7 @@ import { useMessages } from "../../i18n/LocaleProvider";
 import { fill } from "../../i18n/messages/index";
 import type { Messages } from "../../i18n/messages/index";
 import { Button } from "../button/Button";
+import { jumpRoom } from "../canvas-board/CanvasBoard";
 import { useBoard } from "../canvas-board/context";
 import { cx } from "../cx";
 import { EmptyState } from "../empty-state/EmptyState";
@@ -93,8 +94,8 @@ const MARK: Record<TaskJobState, ReactNode> = {
  * flag and which retries are pending. Every job says where its result comes from (rules or mock);
  * nothing here claims AI. One polite live region announces state changes; a running job's percent
  * is silent. Inside a `CanvasBoard` a job whose node is on the board gets a Go to node button that
- * selects, shows and focuses the node; elsewhere the board context is empty and the button never
- * shows.
+ * selects, shows and focuses the node, folding the open list first where the board has no room for
+ * the node above it; elsewhere the board context is empty and the button never shows.
  */
 export function TaskBar({
   jobs,
@@ -116,11 +117,32 @@ export function TaskBar({
   const open = expandedProp ?? expandedState;
   // The list fades in only when a person opens it, never on first render.
   const [animate, setAnimate] = useState(false);
-  const toggle = () => {
-    const next = !open;
+  const setOpen = (next: boolean) => {
     setAnimate(true);
     if (expandedProp === undefined) setExpandedState(next);
     onExpandedChange?.(next);
+  };
+  const toggle = () => setOpen(!open);
+  const barRef = useRef<HTMLElement>(null);
+  /**
+   * Go to node. When the list is open and the board leaves the node no room above it at the zoom
+   * floor (`jumpRoom`), the list folds first, the way the toggle folds it, and the jump is made
+   * after two animation frames so the fit reads the folded bar and the status line where it moves
+   * to (ORV-329 P1). Any other jump is made at once.
+   */
+  const jump = (nodeId: string) => {
+    const boardEl = barRef.current?.closest<HTMLElement>(".ds-board");
+    const nodeEl = boardEl?.querySelector<HTMLElement>(
+      `.react-flow__node[data-id="${CSS.escape(nodeId)}"]`,
+    );
+    if (open && boardEl && nodeEl && jumpRoom(boardEl, nodeEl.offsetHeight).short) {
+      setOpen(false);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => board.jumpToNode(nodeId, { select: true })),
+      );
+      return;
+    }
+    board.jumpToNode(nodeId, { select: true });
   };
 
   // Retry pending: id -> what the job looked like when retry was pressed.
@@ -203,6 +225,7 @@ export function TaskBar({
 
   return (
     <section
+      ref={barRef}
       className={cx("ds-taskbar nowheel nopan nodrag", className)}
       aria-labelledby={labelId}
       onFocus={trackFocus}
@@ -298,9 +321,7 @@ export function TaskBar({
                           size="sm"
                           iconLeading={<JumpIcon />}
                           aria-label={fill(m.taskBar.jumpLabel, { name: job.name })}
-                          onClick={() =>
-                            board.jumpToNode(jumpTarget(job) as string, { select: true })
-                          }
+                          onClick={() => jump(jumpTarget(job) as string)}
                         >
                           {m.taskBar.jump}
                         </Button>

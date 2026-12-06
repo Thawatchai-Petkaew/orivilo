@@ -1798,9 +1798,19 @@
   background: var(--_plane);
   color: var(--cmp-card-fg-emphasis);
   gap: var(--cmp-card-plane-gap);
+
+  --_emphasis-halo: color-mix(
+    in srgb,
+    var(--cmp-card-fg-emphasis) calc(var(--ds-focus-halo-opacity) * 100%),
+    transparent
+  );
+  --_emphasis-focus-shadow: 0 0 0 4px var(--_emphasis-halo);
 }
+/* The violet focus halo vanishes on the violet plane: the line and the halo both take the plane's
+ * own ink (ORV-329 P3). */
 .ds-card[data-variant="emphasis"] :focus-visible {
   outline-color: var(--cmp-card-fg-emphasis);
+  box-shadow: var(--_emphasis-focus-shadow);
 }
 /* The inverse card (design R3-A.5): one message on the inverse ground; at most one action, which
  * takes the toast's fill of its own ink. */
@@ -2480,6 +2490,7 @@
   --xy-background-color: var(--ds-surface-canvas);
   --_ground: var(--ds-surface-canvas);
   --xy-background-pattern-color: var(--ds-surface-sunken);
+  --xy-attribution-background-color: var(--ds-surface-canvas);
 }
 /* React Flow strips the outline from its own node types; ours keep the focus line and halo (DESIGN.md §3.1).
    The edge is SVG: the shadow does not paint there, the line does. */
@@ -2499,13 +2510,30 @@
 .ds-board[data-variant="present"][data-has-selection] .react-flow__edge:focus-visible .ds-edge {
   opacity: 1;
 }
+/* The credit is one small line in the board's corner. xyflow gives it padding and a line of its
+ * own; under a toolbar that wraps its box reached up under the toolbar's foot and hid the tops of
+ * its letters. The set has no role token for a small credit line, so the one line height of 1 (the
+ * numeral line) is borrowed: the box is the glyphs' own height and fits the gutter under the
+ * toolbar. Revisit if a second credit-like line appears (ORV-329 P8). */
 .ds-board .react-flow__attribution {
+  padding-block: 0;
   color: var(--ds-text-secondary);
   font-family: var(--cmp-edge-label-type-font-family);
   font-size: var(--cmp-edge-label-type-font-size);
+  line-height: var(--ds-type-numeral-md-line-height);
 }
 .ds-board .react-flow__attribution a {
   color: var(--ds-text-link);
+}
+/* Where the board's end corner is rounded (a present board, and an edit board drawn inside the
+ * book's browser window or glass frame) the credit stands on the straight part of the foot, one
+ * corner radius in from the end, so the curve never reaches it; on a present board its box takes
+ * the board's ground, so it does not show as a darker box (ORV-329 R1-F1). xyflow places the
+ * credit with the physical `right: 0`, so the inset is a physical margin. */
+.ds-board[data-variant="present"] .react-flow__attribution,
+[data-browser] .ds-board .react-flow__attribution,
+[data-glass-frame] .ds-board .react-flow__attribution {
+  margin-right: var(--ds-shape-container-radius);
 }
 .ds-board__mode {
   position: absolute;
@@ -4248,7 +4276,10 @@
   /* The focus line of the region itself draws inside, where the scroll container cannot clip it. */
   outline-offset: -1px;
 }
+/* The global focus rule sets offset 0 and wins over the viewport's own offset above at one class;
+ * the offset is restated here at two, so the line draws inside the edge (ORV-329 P9). */
 .ds-scroll__viewport:focus-visible {
+  outline-offset: -1px;
   box-shadow: var(--_focus-shadow-inset);
 }
 .ds-scroll__bar {
@@ -5845,6 +5876,12 @@ button.ds-tag__main {
   margin: 0;
   padding: var(--ds-space-inline-sm);
   list-style: none;
+}
+/* Where the list overflows the bar is drawn over the viewport's end edge: the tiles stop one lane
+ * short of it, so the thumb has its own lane and the gap to the thumb is the gap at the start
+ * (ORV-329 P5). A list too short to scroll draws no bar and keeps the one inset each side. */
+.ds-taskbar__scroll:has(> .ds-scroll__bar[data-orientation="vertical"]) .ds-taskbar__list {
+  padding-inline-end: calc(var(--ds-space-inline-sm) + var(--cmp-scroll-area-size));
 }
 .ds-taskbar__row {
   display: grid;

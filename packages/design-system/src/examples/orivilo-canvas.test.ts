@@ -2213,7 +2213,7 @@ const DESIGN_COPY_S3: readonly (readonly [key: string, en: string, th: string])[
   ["wall.openSimilarity", "Mark similarity", "ความคล้ายของเครื่องหมาย"],
   ["wall.openLineup", "A lineup with 3 outsiders", "ให้คนนอกทีม 3 คนดู"],
   ["wall.openPrint", "Print at 8 mm", "พิมพ์ที่ 8 มม."],
-  ["wall.openName", "Name check with DIP and WIPO", "ตรวจชื่อกับ DIP และ WIPO"],
+  ["wall.openName", "Name check with DIP and\u00a0WIPO", "ตรวจชื่อกับ DIP และ WIPO"],
   ["book.open.tested", "Tested so far", "ทดสอบแล้ว"],
   ["book.open.contrast", "Contrast of every pair", "ความต่างของสีทุกคู่"],
   ["book.open.favicon", "The favicon at 16 px", "ไอคอนแท็บที่ 16 px"],
@@ -2314,8 +2314,8 @@ describe("the labels of the book keep their pages, word for word (ORV-323 book-l
     [
       33,
       "book.scale.flag",
-      "Measured on 30 Nov 2026: at 56, 32 and 24 px the upper marks of Thai headings leave the line box. A line height near 1.4 clears everyday text.",
-      "วัดเมื่อ 30 พ.ย. 2026: ที่ 56, 32 และ 24 px สระและวรรณยุกต์ด้านบนของหัวเรื่องไทยล้นกรอบบรรทัด\nระยะบรรทัดราว 1.4 ทำให้ข้อความทั่วไปไม่ล้น",
+      "Measured on 30 Nov 2026: at 56, 32 and 24\u00a0px the upper marks of Thai headings leave the line box. A line height near\u00a01.4 clears everyday text.",
+      "วัดเมื่อ 30 พ.ย. 2026: ที่ 56, 32 และ 24\u00a0px สระและวรรณยุกต์ด้านบนของหัวเรื่องไทยล้นกรอบบรรทัด\nระยะบรรทัดราว\u00a01.4 ทำให้ข้อความทั่วไปไม่ล้น",
     ],
   ];
 
@@ -3590,7 +3590,7 @@ const DESIGN_COPY_S2: readonly (readonly [key: string, en: string, th: string])[
   ["wall.thaiBodyRole", "Thai body, looped", "เนื้อความไทย แบบมีหัว"],
   [
     "book.type.interNote",
-    "400 500. IBM Plex Mono carries tokens and code.",
+    "400 500. IBM Plex Mono carries tokens and\u00a0code.",
     "400 500\nIBM Plex Mono ใช้กับโทเค็นและโค้ด",
   ],
   ["book.scale.display", "Display", "ตัวพาดหัว"],
@@ -3600,8 +3600,8 @@ const DESIGN_COPY_S2: readonly (readonly [key: string, en: string, th: string])[
   ["book.scale.underReview", "Under review", "อยู่ระหว่างทบทวน"],
   [
     "book.scale.flag",
-    "Measured on 30 Nov 2026: at 56, 32 and 24 px the upper marks of Thai headings leave the line box. A line height near 1.4 clears everyday text.",
-    "วัดเมื่อ 30 พ.ย. 2026: ที่ 56, 32 และ 24 px สระและวรรณยุกต์ด้านบนของหัวเรื่องไทยล้นกรอบบรรทัด\nระยะบรรทัดราว 1.4 ทำให้ข้อความทั่วไปไม่ล้น",
+    "Measured on 30 Nov 2026: at 56, 32 and 24\u00a0px the upper marks of Thai headings leave the line box. A line height near\u00a01.4 clears everyday text.",
+    "วัดเมื่อ 30 พ.ย. 2026: ที่ 56, 32 และ 24\u00a0px สระและวรรณยุกต์ด้านบนของหัวเรื่องไทยล้นกรอบบรรทัด\nระยะบรรทัดราว\u00a01.4 ทำให้ข้อความทั่วไปไม่ล้น",
   ],
   ["book.thaiLatin.eyebrow", "Thai and Latin together", "ไทยกับละตินใช้ร่วมกัน"],
   ["book.thaiLatin.loopless", "Loopless for headings", "หัวเรื่องใช้ตัวไม่มีหัว"],
@@ -4498,10 +4498,26 @@ describe("the In use part, pages 35 to 51: records, scenes and numbers (ORV-332,
       [924, 385],
       [392, 596],
     ]);
-    // The badge is clipped by its record: the rounded face less the clip and the slot, by the even-odd rule.
-    expect(IMAGES.find((i) => i.id === "scene-badge")?.clip).toMatch(
-      /^M 25 0 H 367 .* H 222 V 0 Z$/,
-    );
+    // The badge is clipped by its record: the rounded face less the clip and the slot, by the even-odd rule. The
+    // outer rounded rectangle is one face px larger on every side (ORV-329 S3-3, design 15.2.2), so the art's own
+    // ground, which runs 2 px past the face, shows in that px and no hairline of the scene's plate remains.
+    const clip = IMAGES.find((i) => i.id === "scene-badge")?.clip ?? "";
+    expect(clip).toMatch(/^M 25 -1 H 367 .* H 222 V -1 Z$/);
+    const outer = clip.split(" Z")[0] ?? "";
+    const reach = { x: [] as number[], y: [] as number[] };
+    let at = { x: 0, y: 0 };
+    for (const part of outer.split(/(?=[MHVA])/)) {
+      const n = part.trim().slice(1).trim().split(/\s+/).map(Number);
+      const c = part.trim()[0];
+      if (c === "M") at = { x: n[0] as number, y: n[1] as number };
+      else if (c === "H") at = { ...at, x: n[0] as number };
+      else if (c === "V") at = { ...at, y: n[0] as number };
+      else if (c === "A") at = { x: n[5] as number, y: n[6] as number };
+      reach.x.push(at.x);
+      reach.y.push(at.y);
+    }
+    expect([Math.min(...reach.x), Math.max(...reach.x)]).toEqual([-1, 393]);
+    expect([Math.min(...reach.y), Math.max(...reach.y)]).toEqual([-1, 597]);
     expect(IMAGES.filter((i) => i.clip).map((i) => i.id)).toEqual(["scene-badge"]);
     // No matrix and no perspective in the art laid on a face. The forms this guard blocks, each with a failing
     // sample: a matrix3d transform, a perspective and the quad placement helper of the earlier scenes.
@@ -4700,7 +4716,7 @@ describe("the In use part, pages 35 to 51: records, scenes and numbers (ORV-332,
       "Mark similarity",
       "A lineup with 3 outsiders",
       "Print at 8 mm",
-      "Name check with DIP and WIPO",
+      "Name check with DIP and\u00a0WIPO",
     ]);
     expect(checks.checks.map((c) => textOf(en, c.numeral.text))).toEqual(["01", "02", "03", "04"]);
     expect(checks.tested.items.map((i) => textOf(en, i.text))).toEqual([
@@ -4818,7 +4834,7 @@ describe("the live parts of pages 36 and 38 to 42 (ORV-332 S3, design 15.7, ORV-
   const TABLE = [
     ["F38", [0.38, 0.151, 0.58, 0.673], [742.4, 538.4], 980],
     ["F39-A", [0.106, 0.22, 0.4, 0.167], [512, 133.6], 512],
-    ["F39-B", [0.614, 0.246, 0.406, 0.136], [519.7, 108.8], 520],
+    ["F39-B", [0.614, 0.246, 0.406, 0.1161], [519.7, 92.9], 520],
     ["F39-D", [0.435, 0.535, 0.44, 0.278], [563.2, 222.4], 640],
     ["F41-L", [0.2304, 0.1521, 0.2065, 0.6957], [264.3, 556.6], 390],
     ["F41-R", [0.5637, 0.1521, 0.2071, 0.6957], [265.1, 556.6], 390],

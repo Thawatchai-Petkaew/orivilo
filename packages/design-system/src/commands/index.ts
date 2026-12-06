@@ -113,7 +113,7 @@ export function commandsInScope(scope: CommandScope): Command[] {
 
 /**
  * The story this build of the package implements up to. A command whose `since` is later is in
- * the registry (so the shortcut sheet can list it with the story that brings it) but no surface
+ * the registry (so the shortcut sheet can list it as not available yet) but no surface
  * offers it (AGENTS.md rule 4: never show what does not work).
  */
 export const CURRENT_STORY = "E4-4";

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ReactNode } from "react";
 import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import { groundOf, expectGround, resolvedColor, rimOf } from "../../testing/visual-asserts";
@@ -41,15 +42,32 @@ interface Tile {
   foot: string;
 }
 interface Copy {
-  tiles: readonly Tile[];
+  tiles: readonly (Tile & { parts?: readonly string[] })[];
   sample: string;
+}
+
+/**
+ * A fixture tile drawn as a StatTile. A tile with `parts` draws its label as those phrases, each
+ * one inline block with no space between them (Thai has none at a phrase break); `parts` itself is
+ * not a StatTile prop and is not passed on.
+ */
+function FixtureTile({ tile }: { tile: Copy["tiles"][number] }) {
+  const { parts, ...props } = tile;
+  const label: ReactNode = parts
+    ? parts.map((phrase) => (
+        <span key={phrase} className="inline-block max-w-full">
+          {phrase}
+        </span>
+      ))
+    : props.label;
+  return <StatTile {...props} label={label} />;
 }
 
 function Row({ copy }: { copy: Copy }) {
   return (
     <div className={GRID}>
       {copy.tiles.map((tile) => (
-        <StatTile key={tile.label} {...tile} />
+        <FixtureTile key={tile.label} tile={tile} />
       ))}
     </div>
   );
@@ -262,7 +280,7 @@ export const LongLabelAt360: Story = {
         {statTileFixtures.th.tiles
           .filter((_, i) => i !== 1)
           .map((tile) => (
-            <StatTile key={tile.label} {...tile} />
+            <FixtureTile key={tile.label} tile={tile} />
           ))}
       </div>
     </Narrow>
@@ -286,6 +304,22 @@ export const LongLabelAt360: Story = {
       await expect(
         (part(tile, "numeral") as HTMLElement).getBoundingClientRect().right,
       ).toBeLessThanOrEqual(tile.getBoundingClientRect().right);
+    }
+    // ORV-329 P4: the long Thai label breaks only between its phrases. Each phrase is one inline
+    // block, so none is split across two lines (under 1.5 line heights tall), and the phrases
+    // joined are the label.
+    const label = part(odd, "label") as HTMLElement;
+    const spans = Array.from(label.querySelectorAll<HTMLElement>(":scope > span"));
+    await expect(spans.length).toBeGreaterThan(1);
+    await expect(spans.map((span) => span.textContent).join("")).toBe(
+      statTileFixtures.th.tiles[3].label,
+    );
+    const line = parseFloat(style(label).lineHeight);
+    for (const span of spans) {
+      await expect(
+        span.getBoundingClientRect().height,
+        `"${span.textContent}" stays on one line`,
+      ).toBeLessThan(line * 1.5);
     }
   },
 };

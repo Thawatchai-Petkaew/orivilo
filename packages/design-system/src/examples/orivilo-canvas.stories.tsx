@@ -4040,6 +4040,7 @@ function expectBookPage(page: HTMLElement, n: number, words: Messages) {
   if (record.layout === "contrast") expectContrastPage(page, record, words);
   if (record.layout === "darkset") expectDarkSetPage(page, record);
   if (record.layout === "scale") expectScalePage(page, record, words);
+  expectBookLookPoints(page, record, words);
   if (record.part === "colour" || record.part === "use") expectLiveFrames(page, record);
   if (record.part === "use") expectUseFrames(page, record, words);
   if (record.layout === "why") expectWhyPage(page);
@@ -4862,6 +4863,186 @@ function expectScalePage(page: HTMLElement, record: BookPageRecord, words: Messa
   expect(text.replaceAll("\n", ""), "the flag").toContain(
     copyOf(words, "book.scale.flag").replaceAll("\n", ""),
   );
+}
+
+// ---- the brand book's look points (ORV-329 S2-1 to S2-4, S3-2 to S3-5 and M1)
+
+/**
+ * The top of `word` inside `phrase` where `phrase` stands in `root`'s text, as a range reads it, so two words that
+ * a no-break space ties are shown to share one line (a renderer that breaks between them gives two tops). The
+ * check is a shared top, never a count of lines, so it holds on the local Chrome and on the CI runner alike.
+ */
+function wordTop(root: Element, phrase: string, word: string): number {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    // A no-break space and a plain one are the same length, so the phrase is found either way and the play reads
+    // where the line breaks, not which space the string holds (the strings test holds the space).
+    const text = (n.textContent ?? "").replaceAll("\u00a0", " ");
+    const plain = phrase.replaceAll("\u00a0", " ");
+    const i = text.indexOf(plain);
+    if (i < 0) continue;
+    const from = i + plain.indexOf(word);
+    const range = document.createRange();
+    range.setStart(n, from);
+    range.setEnd(n, from + word.length);
+    return range.getBoundingClientRect().top;
+  }
+  throw new RangeError(`"${phrase}" is not in the text of ${root.tagName}`);
+}
+
+/** Two words of one phrase stand on one line: their range tops differ by less than 2 px, a line being 20 px or more. */
+function expectOneLineTop(root: Element, phrase: string, a: string, b: string, what: string) {
+  expect(
+    Math.abs(wordTop(root, phrase, a) - wordTop(root, phrase, b)),
+    `${what}: "${a}" and "${b}" share a line top`,
+  ).toBeLessThan(2);
+}
+
+/** The artwork lines of `page` whose text is exactly `text`. */
+const linesWith = (page: Element, text: string) =>
+  [...page.querySelectorAll<HTMLElement>("[data-art-line]")].filter((l) => l.textContent === text);
+
+/**
+ * R1-F1 (ORV-329): a board's credit stands clear of the rounded corner that clips it. From the credit
+ * walk up to the first ancestor with a rounded end corner that clips (a present board, the browser
+ * window, the glass frame); the credit's end is at least that radius, drawn at the page's scale, in
+ * from the clip's end. A page with no credit has nothing to read.
+ */
+function expectCreditClearOfCorner(page: HTMLElement, n: number) {
+  for (const credit of page.querySelectorAll<HTMLElement>(".react-flow__attribution")) {
+    let clip = credit.parentElement;
+    while (clip) {
+      const style = getComputedStyle(clip);
+      if (parseFloat(style.borderBottomRightRadius) > 0 && style.overflow !== "visible") break;
+      clip = clip.parentElement;
+    }
+    if (!clip) continue;
+    const scale = clip.getBoundingClientRect().width / clip.offsetWidth;
+    const radius = parseFloat(getComputedStyle(clip).borderBottomRightRadius) * scale;
+    expect(
+      clip.getBoundingClientRect().right - credit.getBoundingClientRect().right,
+      `page ${n} credit clears its clip's corner`,
+    ).toBeGreaterThanOrEqual(radius - 0.5);
+  }
+}
+
+/**
+ * Pages 28, 32, 33, 34, 37, 39 and 51 after the look points of ORV-329 (k is the page's width over 1280):
+ * S2-1 the chip stands 10k or more from its first glyph and "near" and "1.4" share a line; S2-2 the three version
+ * keys start on one edge within 0.5; S2-3 "and" and "code." share a line; S2-4 every rule row of page 34 ends by
+ * .888 of the page's height plus 0.5; S3-2 page 39's tile B slot ends at its toolbar's foot within 0.5k; S3-4 the
+ * lead of page 37 stands 27.4k plus or minus 1.5k under its heading in both languages; S3-5 "and" and "WIPO" share a line.
+ */
+function expectBookLookPoints(page: HTMLElement, record: BookPageRecord, words: Messages) {
+  const n = record.n;
+  const k = page.getBoundingClientRect().width / 1280;
+  const english = words === EN;
+  expectCreditClearOfCorner(page, n);
+  if (n === 28) {
+    const keys = [...page.querySelectorAll<HTMLElement>("li > span.font-mono")].filter((el) =>
+      /^v1(\.\d)?$/.test(el.textContent ?? ""),
+    );
+    expect(
+      keys.map((el) => el.textContent),
+      "page 28 shows the three version keys",
+    ).toEqual(["v1", "v1.1", "v1.2"]);
+    const lefts = keys.map((el) => el.getBoundingClientRect().left);
+    expect(Math.max(...lefts) - Math.min(...lefts), "page 28 keys start on one edge").toBeLessThan(
+      0.5,
+    );
+  }
+  if (n === 33) {
+    const flag = page.querySelector<HTMLElement>("[data-scale-flag]") as HTMLElement;
+    const chip = flag.querySelector<HTMLElement>("[data-chip]") as HTMLElement;
+    const line = flag.querySelector<HTMLElement>("[data-art-line]") as HTMLElement;
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, {
+      acceptNode: (t) =>
+        chip.contains(t) || !/\S/.test(t.textContent ?? "")
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT,
+    });
+    const first = walker.nextNode() as Text;
+    const at0 = (first.textContent ?? "").search(/\S/);
+    const glyph = document.createRange();
+    glyph.setStart(first, at0);
+    glyph.setEnd(first, at0 + 1);
+    expect(
+      glyph.getBoundingClientRect().left - chip.getBoundingClientRect().right,
+      "page 33 chip to first glyph",
+    ).toBeGreaterThanOrEqual(10 * k);
+    if (english) expectOneLineTop(line, "near\u00a01.4", "near", "1.4", "page 33");
+    else expectOneLineTop(line, "ราว\u00a01.4", "ราว", "1.4", "page 33");
+  }
+  if (n === 32 && english) expectOneLineTop(page, "and\u00a0code.", "and", "code.", "page 32");
+  if (n === 34) {
+    const rows = [...page.querySelectorAll<HTMLElement>("[data-thai-rule]")];
+    expect(rows, "page 34 draws five rule rows").toHaveLength(5);
+    for (const row of rows) {
+      const box = designBox(row, page);
+      expect(
+        box.y + box.h,
+        `page 34 row ${row.dataset.thaiRule} ends in the body`,
+      ).toBeLessThanOrEqual(0.888 * 800 + 0.5);
+    }
+  }
+  if (n === 37 && record.content?.kind === "keyvisual") {
+    const [heading] = linesWith(page, textOf(words, record.content.heading.text));
+    const [lead] = linesWith(page, textOf(words, record.content.lead.text));
+    expect(heading && lead, "page 37 shows its heading and its lead").toBeTruthy();
+    const gap =
+      designBox(lead as HTMLElement, page).y -
+      (designBox(heading as HTMLElement, page).y + designBox(heading as HTMLElement, page).h);
+    expect(
+      Math.abs(gap - 27.4),
+      `page 37 lead under heading, gap ${gap.toFixed(1)}`,
+    ).toBeLessThanOrEqual(1.5);
+  }
+  if (n === 39) {
+    const slot = page.querySelector<HTMLElement>('[data-frame-slot="F39-B"]') as HTMLElement;
+    const bar = slot.querySelector<HTMLElement>("[data-browser-toolbar]") as HTMLElement;
+    expect(
+      Math.abs(slot.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom),
+      "page 39 tile B ends at its toolbar's foot",
+    ).toBeLessThanOrEqual(0.5 * k);
+  }
+  if (n === 51 && english) expectOneLineTop(page, "and\u00a0WIPO", "and", "WIPO", "page 51");
+}
+
+/**
+ * M1 (ORV-329): on a page whose scene is missing the missing line stands on the frame's start edge (51.2k within 0.5k)
+ * and ends by the body's foot (710.4k plus 0.5), and its box meets neither the footer nor a title of the page.
+ */
+function expectMissingLinePlaced(
+  page: HTMLElement,
+  id: string,
+  titles: readonly string[],
+  what: string,
+) {
+  const k = page.getBoundingClientRect().width / 1280;
+  const photo = page.querySelector<HTMLElement>(`[data-photo="${id}"]`) as HTMLElement;
+  const tag = [...photo.querySelectorAll("span")].find((el) => el.textContent === id);
+  const line = tag?.parentElement;
+  expect(line, `${what} draws the missing line`).toBeTruthy();
+  const box = (line as HTMLElement).getBoundingClientRect();
+  const p = page.getBoundingClientRect();
+  expect(
+    Math.abs(box.left - p.left - 51.2 * k),
+    `${what} line on the start edge`,
+  ).toBeLessThanOrEqual(0.5 * k);
+  expect(box.bottom - p.top, `${what} line ends by the body's foot`).toBeLessThanOrEqual(
+    710.4 * k + 0.5,
+  );
+  const meets = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top;
+  };
+  const footer = page.querySelector("[data-furniture='bottom']") as Element;
+  expect(meets(footer), `${what} line clear of the footer`).toBe(false);
+  for (const title of titles) {
+    const found = linesWith(page, title);
+    expect(found.length, `${what} shows the title "${title}"`).toBeGreaterThan(0);
+    for (const el of found) expect(meets(el), `${what} line clear of "${title}"`).toBe(false);
+  }
 }
 
 // ---- the live parts of pages 28, 30 and 31 (ORV-331, ORV-323 rows 17, 19, 34 and 36, design 14.6)
@@ -6533,19 +6714,32 @@ export const MissingGlassColour: Story = {
  * A page whose scene is missing (row 32, design D-36, D-41, D-43): the tile or the page shows the ground and the
  * missing line with the image id, no art on a face, no frame's box, no intent button, no AI label and no `img` of that scene.
  */
-function expectSceneMissing(page: HTMLElement, ids: readonly string[], what: string) {
+function expectSceneMissing(
+  page: HTMLElement,
+  ids: readonly string[],
+  what: string,
+  words: Messages = EN,
+) {
   for (const id of ids) {
     const tiles = [...page.querySelectorAll<HTMLElement>(`[data-photo="${id}"]`)];
     expect(tiles.length, `${what} ${id} slot`).toBeGreaterThan(0);
     for (const tile of tiles) {
       expect(tile.textContent, `${what} ${id} id`).toContain(id);
-      expect(tile.textContent, `${what} ${id} line`).toContain(EN.orvCanvas.image.missing);
+      expect(tile.textContent, `${what} ${id} line`).toContain(words.orvCanvas.image.missing);
       expect(tile.querySelectorAll("img"), `${what} ${id} no picture`).toHaveLength(0);
     }
   }
   expect(page.querySelectorAll("[data-scene-art]"), `${what} no art`).toHaveLength(0);
   expect(page.querySelectorAll("[data-frame-slot]"), `${what} no screen`).toHaveLength(0);
   expect(page.querySelectorAll(".ds-button"), `${what} no button`).toHaveLength(0);
+}
+
+/** The titles a missing scene's page keeps: page 41's two captions, the scene pages' one title. */
+function titlesOfScenePage(record: BookPageRecord, words: Messages): string[] {
+  const content = record.content;
+  if (content?.kind === "scene") return [textOf(words, content.title.text)];
+  if (content?.kind === "phones") return content.blocks.map((b) => textOf(words, b.title.text));
+  return [];
 }
 
 /** The four scenes missing, from page 36 to the station panel: tiles, the phones page, the poster and the panel keep their ground and title. */
@@ -6572,6 +6766,7 @@ export const MissingScenes: Story = {
         const content = record.content;
         const id = content?.kind === "scene" ? SCENE_ART[content.art].image : "scene-two-phones";
         expectSceneMissing(page, [id], `page ${n}`);
+        expectMissingLinePlaced(page, id, titlesOfScenePage(record, EN), `page ${n}`);
         const title = content?.kind === "scene" ? content.title : undefined;
         if (title)
           expect(page.textContent, `page ${n} keeps its title`).toContain(textOf(EN, title.text));
@@ -6598,12 +6793,56 @@ export const MissingScenesBadge: Story = {
     const n = bookOf("scene") + 5;
     const page = await bookPageEl(dialog, n);
     expectSceneMissing(page, ["scene-badge"], `page ${n}`);
+    expectMissingLinePlaced(
+      page,
+      "scene-badge",
+      titlesOfScenePage(BOOK.find((p) => p.n === n) as BookPageRecord, EN),
+      `page ${n}`,
+    );
     expectLabelsOf(page, n, EN, true);
     const content = BOOK.find((p) => p.n === n)?.content;
     if (content?.kind !== "scene") throw new Error("page 48 holds no scene");
     expect(page.textContent, "the title is kept").toContain(textOf(EN, content.title.text));
     expect(page.textContent, "the label goes").not.toContain(textOf(EN, content.label.text));
     expect(page.textContent, "no name is shown").not.toMatch(/[A-Z][a-z]+ [A-Z][a-z]+ /);
+  },
+};
+
+/** M1 in Thai (ORV-329): the missing line of pages 41, 43 and 44 stands where it does in English, clear of the footer and the titles. */
+export const MissingScenesThai: Story = {
+  globals: { locale: "th" },
+  args: { preview: { sequence: "book", page: PHONES }, missingImages: SCENE_IDS },
+  play: async () => {
+    const dialog = await dialogOf(TH.orvCanvas.preview.book);
+    for (const n of [PHONES, POSTER, POSTER + 1]) {
+      const page = await goToBookPage(dialog, n);
+      const record = BOOK.find((p) => p.n === n) as BookPageRecord;
+      const content = record.content;
+      const id = content?.kind === "scene" ? SCENE_ART[content.art].image : "scene-two-phones";
+      expectSceneMissing(page, [id], `page ${n}`, TH);
+      expectMissingLinePlaced(page, id, titlesOfScenePage(record, TH), `page ${n}`);
+    }
+  },
+};
+
+/** M1 in Thai on the badge page (48): the same place and clearance as in English. */
+export const MissingScenesBadgeThai: Story = {
+  globals: { locale: "th" },
+  args: {
+    preview: { sequence: "book", page: bookOf("scene") + 5 },
+    missingImages: ["scene-badge"],
+  },
+  play: async () => {
+    const dialog = await dialogOf(TH.orvCanvas.preview.book);
+    const n = bookOf("scene") + 5;
+    const page = await bookPageEl(dialog, n);
+    expectSceneMissing(page, ["scene-badge"], `page ${n}`, TH);
+    expectMissingLinePlaced(
+      page,
+      "scene-badge",
+      titlesOfScenePage(BOOK.find((p) => p.n === n) as BookPageRecord, TH),
+      `page ${n}`,
+    );
   },
 };
 
