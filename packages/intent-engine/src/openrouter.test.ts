@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  AI_IMAGE_PRICES,
+  AI_IMAGE_PROVIDERS,
   AI_MODELS,
+  BodyTooLargeError,
   openRouterBody,
   openRouterComplete,
+  readBounded,
   reportedCostMicroUsd,
   type FetchLike,
   type OpenRouterCall,
@@ -415,5 +419,41 @@ describe("ORV-160 slice 5 (ORV-176): client hardening, rows 17 and 26", () => {
       expect(calls).toEqual([{ costMicroUsd: null }]);
       expect(seen.cancels).toBe(1);
     });
+  });
+});
+
+describe("image prices beside the pin (ORV-339 T10, logo-estimate-1)", () => {
+  it("holds the one job logo-image, with the pinned model, 30 millionths per token and 1,120 tokens", () => {
+    expect(Object.keys(AI_IMAGE_PRICES)).toEqual(["logo-image"]);
+    expect(AI_IMAGE_PRICES["logo-image"].model).toBe(AI_MODELS["logo-image"]);
+    expect(AI_IMAGE_PRICES["logo-image"].outputMicroUsdPerToken).toBe(30);
+    expect(AI_IMAGE_PRICES["logo-image"].tokensPerImage).toBe(1_120);
+  });
+
+  it("labels the tokens per image as an inference, not a fact", () => {
+    expect(AI_IMAGE_PRICES["logo-image"].tokensPerImageIs).toBe("inference");
+  });
+
+  it("allows the one provider google-ai-studio for logo-image and no other job", () => {
+    expect(AI_IMAGE_PROVIDERS).toEqual({ "logo-image": "google-ai-studio" });
+  });
+});
+
+describe("readBounded (ORV-339 logo-answer-1, the body bound before any parse)", () => {
+  it("returns every byte of a body at the bound and cancels nothing", async () => {
+    const { body, seen } = chunked("x".repeat(100), 40);
+    const bytes = await readBounded(body, 100);
+    expect(bytes.byteLength).toBe(100);
+    expect(seen).toEqual({ reads: 4, cancels: 0 });
+  });
+
+  it("throws a BodyTooLargeError one byte past the bound and cancels the stream", async () => {
+    const { body, seen } = chunked("x".repeat(101), 40);
+    await expect(readBounded(body, 100)).rejects.toBeInstanceOf(BodyTooLargeError);
+    expect(seen).toEqual({ reads: 3, cancels: 1 });
+  });
+
+  it("reads a null body as no bytes", async () => {
+    expect((await readBounded(null, 10)).byteLength).toBe(0);
   });
 });

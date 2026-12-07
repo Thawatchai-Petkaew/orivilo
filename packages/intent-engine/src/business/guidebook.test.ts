@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { STAND_IN_LINEUP } from "../color-fixtures";
 import type { Complete } from "../llm-interpreter";
-import { storedEntrySchema, type StoredEntry } from "./foundation";
 import {
   DONE_STATES,
   GUIDEBOOK_FOUNDATION,
@@ -16,6 +15,32 @@ import {
   type GuidebookItem,
 } from "./guidebook";
 import guidebookSource from "./guidebook.ts?raw";
+import {
+  at,
+  NEWEST,
+  STATEMENT,
+  PERSON,
+  IDEA_TEXT,
+  REMEMBER,
+  PERSONALITY,
+  ARCHITECTURE,
+  NAME,
+  TYPOGRAPHY,
+  LOGO_TYPE,
+  project,
+  DONE,
+  OPEN_FIRST,
+  OPEN_SECOND,
+  SKIPPED,
+  SKIPPED_FOUNDATION,
+  SKIPPED_STEPS,
+  STALE,
+  WAITING_VISUAL,
+  EMPTY_VALUE,
+  SKIPPED_PARTLY,
+  FOUNDATION_A,
+  VISUAL,
+} from "./guidebook-fixtures";
 import { storedIntakeSchema } from "./intake";
 import type { StoredChoice, StoredDraft } from "./positioning";
 import { PROXY_QUESTIONS, START_QUESTIONS } from "./questions";
@@ -31,141 +56,6 @@ import { toBusinessView, type BusinessView, type SavedBusiness } from "./view";
 // ORV-302 tech notes section 13, T1 to T13 and T33 to T35; spec rows 1 to 12 and 17 to 19, W2, W3.
 // Fixtures are `SavedBusiness` values run through `toBusinessView`, then `guidebookOf`. Stand-in
 // names and statements only; none is a real brand.
-
-const at = "2026-11-18T03:04:05.000Z";
-const NEWEST = "intake-b";
-const OLDER = "intake-a";
-const GIVEN_INTAKE = { idea: "i", value: "v" };
-const AXES = { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 };
-const STATEMENT = "คั่วสดส่งถึงบ้าน";
-const PERSON = "สุขุม แม่นยำ อบอุ่น";
-const IDEA_TEXT = "ทำให้ง่ายที่สุด";
-const REMEMBER = "ง่ายและอบอุ่น";
-
-const choice = (kind: "written" | "skipped", intakeId: string): StoredChoice =>
-  kind === "skipped"
-    ? { id: "c", intakeId, createdAt: at, kind, statement: null, draftId: null, option: null }
-    : { id: "c", intakeId, createdAt: at, kind, statement: STATEMENT, draftId: null, option: null };
-
-const POSITIONING = {
-  agreed: choice("written", NEWEST),
-  skipped: choice("skipped", NEWEST),
-  open: null,
-  stale: choice("written", OLDER),
-} as const;
-
-const entry = (e: Record<string, unknown>): StoredEntry => storedEntrySchema.parse(e);
-const PERSONALITY = (person: string | undefined = PERSON): StoredEntry =>
-  entry({
-    id: "p-given",
-    node: "identity-frame",
-    kind: "given",
-    payload: { axes: AXES, ...(person === undefined ? {} : { person }) },
-    createdAt: "2026-11-19T04:00:00.000Z",
-  });
-const PERSONALITY_SKIPPED = (): StoredEntry =>
-  entry({
-    id: "p-skip",
-    node: "identity-frame",
-    kind: "skipped",
-    payload: {},
-    createdAt: "2026-11-19T04:00:00.000Z",
-  });
-const ARCHITECTURE = (subBrands: boolean): StoredEntry =>
-  entry({
-    id: `a-${subBrands}`,
-    node: "architecture",
-    kind: "answered",
-    payload: { subBrands },
-    createdAt: "2026-11-19T05:00:00.000Z",
-  });
-const NAME = (name = "ORIVILO"): StoredEntry =>
-  entry({
-    id: "n1",
-    node: "name",
-    kind: "given",
-    payload: { name },
-    createdAt: "2026-11-19T06:00:00.000Z",
-  });
-const IDEA = (kind: "written" | "skipped"): StoredEntry =>
-  entry({
-    id: `i-${kind}`,
-    node: "core-idea",
-    kind,
-    payload: kind === "written" ? { statement: IDEA_TEXT, remember: REMEMBER } : {},
-    createdAt: "2026-11-19T07:00:00.000Z",
-  });
-const LINEUP = (lineup = STAND_IN_LINEUP): StoredEntry =>
-  entry({
-    id: "l1",
-    node: "competitive-frame",
-    kind: "lineup",
-    payload: { lineup },
-    createdAt: "2026-11-19T07:30:00.000Z",
-  });
-const TYPOGRAPHY = (scripts: "thai-latin" | "thai" | "latin" = "thai-latin"): StoredEntry =>
-  entry({
-    id: `t-${scripts}`,
-    node: "typography",
-    kind: "answered",
-    payload: { scripts },
-    createdAt: "2026-11-19T08:00:00.000Z",
-  });
-const LOGO_TYPE = (appIcon: boolean): StoredEntry =>
-  entry({
-    id: `g-${appIcon}`,
-    node: "logo-type",
-    kind: "answered",
-    payload: { appIcon },
-    createdAt: "2026-11-19T09:00:00.000Z",
-  });
-
-const project = (
-  positioning: keyof typeof POSITIONING,
-  foundation: StoredEntry[],
-  intake: Record<string, string> = GIVEN_INTAKE,
-): SavedBusiness => ({
-  project: { id: "p1", name: "คลินิกฟัน", createdAt: at },
-  intake: storedIntakeSchema.parse({ version: "intake-1", ...intake }),
-  positioning: { intakeId: NEWEST, choice: POSITIONING[positioning] },
-  foundation,
-});
-
-/** W2 case A's entries with the three visual answers: the foundation half and D's visual half. */
-const FOUNDATION_A = [PERSONALITY(), ARCHITECTURE(false), NAME(), IDEA("written")];
-const VISUAL = [LINEUP(), TYPOGRAPHY(), LOGO_TYPE(false)];
-
-/** The done project of the spec: derived logo type, colour and typography. */
-const DONE = project("agreed", [...FOUNDATION_A, ...VISUAL]);
-/** Row 4: a positioning answer and no choice; then the same with the architecture and the name. */
-const OPEN_FIRST = project("open", []);
-const OPEN_SECOND = project("open", [ARCHITECTURE(false), NAME()]);
-/** Row 5 and W2 case D: the done project with the positioning choice skipped. */
-const SKIPPED = project("skipped", [...FOUNDATION_A, ...VISUAL]);
-/** W2 case A, the foundation half of D. */
-const SKIPPED_FOUNDATION = project("skipped", FOUNDATION_A);
-/** Row 6 and W2 case B. */
-const SKIPPED_STEPS = project("skipped", [
-  PERSONALITY_SKIPPED(),
-  ARCHITECTURE(false),
-  NAME(),
-  IDEA("skipped"),
-]);
-/** Row 7 and W2 case C: agreed on an older intake. */
-const STALE = project("stale", [...FOUNDATION_A, ...VISUAL]);
-/** Row 18: no lineup, no typography entry, no logo type entry and no working name. */
-const WAITING_VISUAL = project("agreed", [PERSONALITY(), ARCHITECTURE(false), IDEA("written")]);
-/** Open question 11: an empty value answer and no choice. */
-const EMPTY_VALUE = project("open", [], { idea: "i" });
-/** A skipped positioning with no lineup: the colour is partly decided and rests on the skip. */
-const SKIPPED_PARTLY = project("skipped", [
-  PERSONALITY(),
-  ARCHITECTURE(false),
-  NAME(),
-  IDEA("written"),
-  TYPOGRAPHY(),
-  LOGO_TYPE(false),
-]);
 
 const viewOf = toBusinessView;
 const gb = (s: SavedBusiness): Guidebook => guidebookOf(toBusinessView(s));

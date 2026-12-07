@@ -22,6 +22,25 @@ export const AI_MODELS = {
 } as const;
 export type AiJob = keyof typeof AI_MODELS;
 
+/**
+ * Price constants of the image jobs, beside the pinned id (ADR 0018 decision 4, ORV-339
+ * `logo-estimate-1`). A job with no entry, or an entry naming another model than the pin, has no
+ * price: the round is refused (fail closed).
+ */
+export const AI_IMAGE_PRICES = {
+  "logo-image": {
+    model: AI_MODELS["logo-image"],
+    /** 30 millionths of a US dollar per output image token. K-0074, fact, read 2026-10-26. */
+    outputMicroUsdPerToken: 30,
+    /** 1,120 output tokens per 1K image. K-0074, inference from Google's per-image figure, read 2026-10-26. */
+    tokensPerImage: 1_120,
+    tokensPerImageIs: "inference",
+  },
+} as const;
+
+/** The one provider each image job may use, with no fallback (ADR 0018 decision 4). */
+export const AI_IMAGE_PROVIDERS = { "logo-image": "google-ai-studio" } as const;
+
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 /** The part of `fetch` this module uses, so the engine needs no DOM or Node types. */
@@ -150,13 +169,15 @@ declare class TextDecoder {
   decode(input: Uint8Array): string;
 }
 
+/** Thrown by `readBounded` once a body passes its bound. */
+export class BodyTooLargeError extends Error {}
+
 /**
- * Reads a body as JSON, counting its bytes as they arrive. Once the count passes
- * RESPONSE_MAX_BYTES it stops reading, cancels the stream and throws before anything is parsed,
- * so the cost in that body is never read and `onCall` gets null (a route into
- * `orv160-wallet-gap`). `Content-Length` is never read. A null body reads as "".
+ * Reads a body into bytes, counting them as they arrive. Once the count passes `max` it stops
+ * reading, cancels the stream and throws a `BodyTooLargeError` before anything is parsed.
+ * `Content-Length` is never read. A null body reads as no bytes.
  */
-async function readBoundedJson(body: ResponseBody | null): Promise<unknown> {
+export async function readBounded(body: ResponseBody | null, max: number): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
   let total = 0;
   if (body !== null) {
@@ -166,9 +187,9 @@ async function readBoundedJson(body: ResponseBody | null): Promise<unknown> {
       if (done) break;
       if (value === undefined) continue;
       total += value.byteLength;
-      if (total > RESPONSE_MAX_BYTES) {
+      if (total > max) {
         void reader.cancel().catch(() => undefined);
-        throw new Error(`OpenRouter answered with more than ${RESPONSE_MAX_BYTES} bytes.`);
+        throw new BodyTooLargeError(`OpenRouter answered with more than ${max} bytes.`);
       }
       chunks.push(value);
     }
@@ -179,7 +200,16 @@ async function readBoundedJson(body: ResponseBody | null): Promise<unknown> {
     all.set(chunk, at);
     at += chunk.byteLength;
   }
-  return JSON.parse(new TextDecoder().decode(all));
+  return all;
+}
+
+/**
+ * Reads a body as JSON within RESPONSE_MAX_BYTES: past it nothing is parsed, so the cost in that
+ * body is never read and `onCall` gets null (a route into `orv160-wallet-gap`). A null body reads
+ * as "".
+ */
+async function readBoundedJson(body: ResponseBody | null): Promise<unknown> {
+  return JSON.parse(new TextDecoder().decode(await readBounded(body, RESPONSE_MAX_BYTES)));
 }
 
 /** The pinned id, or the pinned id followed by `-` and 8 digits (`orv160-answer-model`). */

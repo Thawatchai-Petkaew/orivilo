@@ -1,0 +1,300 @@
+---
+issue: ORV-339 (https://tpetkaew.atlassian.net/browse/ORV-339)
+spec: docs/specs/ORV-339/spec.md v1.1 (2c9a92c), slice S3, rows 19 to 29
+task: ORV-339-design
+author: designer
+date: 2026-12-07
+---
+
+# ORV-339 design: the logo mark node, its round of four drafts, the pick and the guidebook item
+
+One new card on the business board, one new node view in the existing viewer dialog, and one changed item in the guidebook. No new screen, component, token or public prop. One small recipe rule is proposed for the main session (row I3, section 13): the swatch edge the Panel already draws on a person's colour, laid over a draft image. Every word is a key of the spec's copy table or a key the catalog holds, except the three proposals of section 11.
+
+Built from catalog components only: `CanvasBoard` (present), `Dialog` with `DialogContent size="viewer"`, `ScrollArea`, `Panel` (with and without `title`), `Button` (`intent`, `secondary`), `Alert` (`warning`, `danger`, `info`), `Skeleton` with `SkeletonGroup`, and the guidebook's own item markup (ORV-302 design section 6). Everything else is semantic HTML with the layout utilities named here and the existing `FIELD_NOTE` (`text-body-sm text-text-secondary`).
+
+Every number below was measured on a rendered mock (section 12): the markup written with the classes named here, composed from this worktree's design-system source and token CSS (`feature/ORV-339-logo-mark-drafts`, head 2c9a92c), under the neutral profile, in headed Google Chrome, at 360, 800, 1024 and 1440, Thai and English, light and dark. The four drafts on the mock are stand-ins: plain shapes drawn by code, each with the word STAND-IN in it, never model output. Nothing here is built code.
+
+## How to read this file
+
+<!-- prettier-ignore -->
+| Reader | Reads |
+| --- | --- |
+| S3 builder, engine half | 1 Flow, 3 Board (B rows), 9 Guidebook (G rows), 11 Strings |
+| S3 builder, view half | 1 to 10, 11 Strings, 13 Points for the main session |
+| qa | 10 Plays, 12 Measured, 15 Screens for visual QA |
+| Visual sign-off | 2 Intent, 12 Measured, 15 Screens for visual QA, 16 Decided against |
+
+## 1. Flow
+
+1. On the business board the person sees the Logo mark card in column 7, below Typography, fed by Core idea and Logo type (B1). The card shows its title, its state line and three field names, never an image.
+2. Click, or Tab to it and press Enter: the viewer opens titled "Logo mark" ("สัญลักษณ์โลโก้"), focus on its scroll region (unchanged).
+3. **Waiting:** one line says what it waits for. Nothing else: no frame, no estimate, no button (spec row 19).
+4. **Ready, no round:** the frame panel says what the drafts will be drawn from, then the estimate in two lines, then the one action, "Draw four logo drafts", on the intent button. The estimate sits above the button in reading order and is the button's description (V8), so it is read before the press.
+5. **Drawing:** the button keeps its name, shows its spinner and says "Drawing four drafts" in its status; a second press does nothing; the view is `aria-busy` (row 21).
+6. **A round came back:** focus goes to the scroll region at its top, so the new state line "Waiting for your choice" is read first (V10). The four drafts sit side by side in one row at desktop width, each with its number, its image, the draft label, the model line and "Use this draft". The frame panel follows once, then the estimate and "Draw four more drafts".
+7. **Partial:** a warning above the drafts says how many came back and that the round counts. **Stopped:** the outcome shows under the button, in words, and the button stays offered (row 24).
+8. **Pick:** "Use this draft" stores the pick. The picked draft moves to the top, alone and larger, with "You picked this draft as the direction for your logo." and the direction line; the other drafts stay below with their own "Use this draft". After colour is decided, one line above the estimate invites another round in the brand colour (row 25).
+9. **Guidebook:** the Logo mark item shows the picked draft with its label, model line, frame and direction line, or, with no pick, the line that sends the person back to the board (row 26).
+
+## 2. Source intent, and what it asks of the look
+
+- **The decision belongs to the person, and the drafts are not the logo.** ORV-126 D8 and ADR 0009 point 6: the drafts are AI raster images, directions to choose among, labelled as drafts on every image before and after the pick. So the label sits with each draft, not once per round, and nothing on screen calls a draft final, a logo, unique or owned.
+- **Compare, then choose.** Four drafts of one round answer one frame; a choice among them is a visual comparison. At desktop width the four sit in one row with their images on one line (199 px each at 1440); at 800 two by two (323 px); at 360 one per row with the image beside its text (120 px), so two drafts are in view on a phone at once.
+- **The cost is read before the press.** The estimate is the line directly above the button and is the button's `aria-describedby`; a screen reader hears it on the button.
+- **Calm, like the rest of the board.** The drafts sit on the same `Panel` the other views use for a field: one tonal step under the dialog, no rim, the media radius, no stroke. The image's own colours are never touched; only a 1 px edge of the existing swatch edge is drawn over its outermost pixel so a draft of unknown ground keeps its bounds (I3).
+- **One clear action per state.** Ready: Draw (intent). Waiting for a choice: four "Use this draft" (secondary) and one Draw (intent). Picked: the same, minus the picked draft's button. The lime intent button is the one engine button of the screen, as the positioning view's Draft button is.
+
+## 3. The board (engine view and example view)
+
+<!-- prettier-ignore -->
+| # | What | Value | Why |
+| --- | --- | --- | --- |
+| B1 | Position of `logo-mark` in `BUSINESS_POSITIONS` | `{ x: 2864, y: 397 }`: column 7, below Typography (2864, 0) | Right of Logo type (2376), which it requires. Column 7 adds no width, so the 1440 fit stays 0.380 (measured: card width 121.6 at 1440 = 320 x 0.380). A column 8 would shrink every card |
+| B2 | Inputs, top to bottom | `from-core-idea` (Core idea), `from-logo-type` (Logo type); `INPUT_ORDER["logo-mark"] = ["core-idea", "logo-type"]` | The upper source enters the upper port, so the two edges do not cross at the card |
+| B3 | New outputs | Core idea and Logo type each gain `out` (they feed nothing today) | `FOUNDATION_EDGES` gains the two requires of `logo-node-1` |
+| B4 | Edge clearance at the fit (world px, bezier at 400 points, title band 73 at 0.380) | Core idea to Logo mark: 116.8 from every card, 45.0 from Logo type's title band; Logo type to Logo mark: 343.9 | Neither runs under a card or a title; Logo mark's label top (323.8) sits 178.1 under Typography's card |
+| B5 | Card body (`renderBody`) | the foundation card body: `p` `FIELD_NOTE` `[data-node-state]` state line, then `ul` `flex flex-col gap-1 text-body-sm` of `business.field.logoType`, `business.field.workingName`, `business.field.coreIdea` | What the drafts are drawn from; the same three names in every state, so the card height never changes (measured 145.3 world, as Typography's). No image, no count, no AI word on the card |
+| B6 | Card state line | `waiting` ("Waits for Logo type"), `empty` ("Nothing given yet"), `awaitingChoice` ("Waiting for your choice"), `picked` ("Direction picked") | `logo-node-1` |
+| B7 | Tab order | `FOUNDATION_NODES` order: ... Core idea, Logo type, Logo mark, Colour, Typography | ORV-126 fill order (logo mark 14 before colour 15) |
+
+Board plays: `Board` (Business board stories) counts 13 cards and 20 edges with Core idea (12 and 18 before), reads `logo-mark` at (2864, 397), `expectPortPillsClear` on Logo mark, Core idea and Logo type; `BoardAt1440` keeps 0.380 within 0.01 and every title whole in Thai and English.
+
+## 4. The view: frame and anatomy
+
+`FoundationNodeView` gains `logo-mark`. Its head is the shared head, unchanged (state line `role=status`, the provisional pair). Its root keeps every class but takes `max-w-[60rem]` in place of `max-w-[42rem]` for this node only (V1).
+
+```text
+div.flex.min-w-0.max-w-[60rem].flex-col.gap-6 [data-node=logo-mark] [aria-busy while drawing]
+  div.flex.flex-col.gap-2 [data-head]                                  shared head, unchanged
+  div.@container.flex.min-w-0.flex-col.gap-3 [data-fields]             only with a ready frame
+    div role=status .max-w-[42rem]  > Alert warning live=off             partial only (V6)
+    Panel.@container.min-w-0 [data-draft=n][data-picked]                 the pick (D5)
+    ul.grid.min-w-0.grid-cols-1.gap-3.@[34rem]:grid-cols-2.@[56rem]:grid-cols-4 [data-drafts]
+      li.flex.min-w-0 > Panel.min-w-0.flex-1 [data-draft=n]              one draft (D1)
+    Panel.@container.min-w-0 title=frame.title [data-frame]              the frame (F1)
+    div.flex.min-w-0.max-w-[42rem].flex-col.gap-2 [data-round-controls]  (R1)
+      p.text-body-sm [data-colour-after]                                 colourAfter, only when asked (R2)
+      div#estimate.flex.min-w-0.flex-col.gap-1 [data-estimate]           p.text-body-sm line, p FIELD_NOTE note
+      div.flex.flex-wrap.items-center.gap-2 [data-row] > Button intent  Draw / Draw again
+      div role=status > div.mt-1 > Alert info live=off                   stopped by a rule (R4)
+      div role=alert  > div.mt-1 > Alert danger live=off                 failed, unavailable (R4)
+```
+
+<!-- prettier-ignore -->
+| # | Rule | Measured |
+| --- | --- | --- |
+| V1 | The view is 60rem wide at most (the other views keep 42rem). Text blocks that are read as running text (the round controls, the alerts) keep 42rem | 960 at 1440, 946 at 1024, 722 at 800, 314 at 360 |
+| V2 | One start edge: the head lines, every Panel, the alerts and the controls start at the view's left | x 33 at 800 to 1440, x 17 at 360, in every frame |
+| V3 | Blocks of `[data-fields]` are 12 apart (`gap-3`), as the field grid of the other views; head to fields 24 (`gap-6`) | measured on every frame |
+| V4 | Waiting (`logo-node-1` `waiting`): only the head. No `[data-fields]` | view 23.8 tall |
+| V5 | No round yet: frame panel, then the controls | 388.3 tall at 1440 en |
+| V6 | Partial: an Alert `warning`, `title` = `business.logoMark.partial`, `description` = `business.logoMark.counted`, first child of `[data-fields]`, in a `role=status` container that is mounted with the view, the Alert `live="off"` (`alert-mount-1`, `alert-load-1`). It describes the stored round, so it stays while the round is the newest | 672 wide, above the drafts |
+| V7 | Drafts: the newest round, in variation order, numbered 1 to k by their place among the drafts that came back (a partial round of variations 0 and 2 shows Draft 1 and Draft 2). A failed draft leaves no empty tile: the alert says how many came back | 2 tiles keep the 4-up size at 1440 |
+| V8 | The Draw button carries `aria-describedby` = the estimate block's id, so the estimate is its description | |
+| V9 | While drawing: the Draw button `loading` with `loadingLabel` = `business.logoMark.drawing`; its visible name does not change (catalog Button rule "keeps its name through the flow"); every "Use this draft" takes `aria-disabled`; the view root `aria-busy="true"` | Draw 199.5 wide with the spinner |
+| V10 | Focus: a round that returned one or more drafts moves focus to the viewer's scroll region, scrolled to its top, so the head's state line (polite status) is read first and the next Tab reaches Draft 1's "Use this draft". A stopped round leaves focus on the Draw button; its alert container speaks. A pick moves focus to the region top too, where the picked draft now is. No heading and no text line takes focus (ORV-298 design 10, F3) | |
+
+## 5. One draft, the pick, and the image frame
+
+### 5.1 One draft (`[data-draft=n]`)
+
+```text
+li.flex.min-w-0
+  Panel.min-w-0.flex-1 [data-draft=n]
+    h3#name FIELD_NOTE                                          business.logoMark.draft ("Draft 1")
+    div.grid.min-w-0.grid-cols-1.gap-2
+       .@max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)].@max-[34rem]:items-start.@max-[34rem]:gap-x-3 [data-draft-body]
+      div.relative.aspect-square.w-full.min-w-0 [data-swatch=image][data-draft-image=loaded|loading|failed]
+        img.block.size-full.object-contain  src={signed URL} alt={business.logoMark.alt} width=1024 height=1024
+      div.flex.min-w-0.flex-col.gap-2 [data-labels]
+        p FIELD_NOTE                                            business.logoMark.draftLabel
+        p FIELD_NOTE                                            business.logoMark.model with the stored model id
+        div.mt-1.flex.flex-wrap.items-center.gap-2 [data-row]
+          Button secondary #pick aria-labelledby="pick name"    business.logoMark.pick
+```
+
+<!-- prettier-ignore -->
+| # | Rule | Measured |
+| --- | --- | --- |
+| D1 | A draft is a `Panel`, the same block a field is in the other views: name, value (the image), notes (label, model line), control. The `li` is the grid item and stretches; the Panel fills it (`flex-1`) | |
+| D2 | Wide (the drafts block at 34rem or more): the image on top at the Panel's content width, the text under it. Narrow (under 34rem): the image in a 7.5rem column at the start, the text beside it. The query is the drafts block's container (`[data-fields]` is `@container`), so the choice follows the view's width, not the tile's | 1440: tile 231 x 497.4, image 199; 1024: 227.5 x 493.9, image 195.5; 800: 355 x 550, image 323; 360: 314 x 361.8, image 120, text column 150 |
+| D3 | Siblings of one height: every tile of a round holds the same text, so the tiles of one row are equal and their buttons sit on one line | 497.4 for all four, Thai and English at 1440; 361.8 at 360 |
+| D4 | The name is the Panel's field name (`FIELD_NOTE` `h3`); "Use this draft" is named "Use this draft, Draft 1" through `aria-labelledby`, as the positioning view's pick buttons are | 123.4 x 40 en, 103.2 x 40 th |
+| D5 | **The pick** (`[data-picked]`): its own Panel, first in `[data-fields]`, above the other drafts. Inside: the name, then `div.grid.min-w-0.grid-cols-1.gap-3.@[36rem]:grid-cols-[15rem_minmax(0,1fr)].@[36rem]:gap-x-4`, the image and a text column of: `p.text-body-md` `business.logoMark.picked`, then `div.flex.min-w-0.flex-col.gap-2` `[data-labels]` of `FIELD_NOTE` `business.logoMark.direction`, `business.logoMark.draftLabel`, `business.logoMark.model`. No button | 960 x 303.8 at 1440, image 240; at 360 stacked, image 282, panel 599.4 |
+| D6 | The pick is unmistakable without colour: it is first, alone in its row, its image is the largest (240 against 199), it says "You picked this draft..." in 16 px primary ink, the state line says "Direction picked", and it has no "Use this draft". No selection ground: the pick is the node's decision, as an agreed statement is, not a selection in a list (DESIGN.md section 8) | |
+| D7 | The grid under the pick holds the newest round's drafts less the picked one (3 tiles when the pick is in the newest round, 4 when it is from an older round). It keeps the 4-up size, so a short row leaves its last cells empty | |
+| D8 | When the pick comes from an older round than the grid, the picked Panel ends with its own frame lines (F2, without the panel title, `p` `FIELD_NOTE` lead-in "Drawn from:"), because the frame panel below describes the grid's round. When the pick is in the newest round, the frame shows once (row 22, "the frame lines once") | not on the mock: no fixture of the spec reaches it; a story `LogoMarkPickedOlderRound` is asked for |
+
+### 5.2 The image frame
+
+<!-- prettier-ignore -->
+| # | Rule | Measured |
+| --- | --- | --- |
+| I1 | Aspect 1 to 1 always (`aspect-square`), `object-contain`: an image that is not square is shown whole on the Panel's ground, never cropped, never stretched. No radius on the image: inside a 16 radius Panel with 16 padding, the concentric radius is 0, so no corner of a draft is clipped | |
+| I2 | The ground the image sits on is the Panel (`surface.sunken`: neutral.150 in light, gray.750 in dark). A white draft reads as a white square on light grey; a black one on either ground; a white one in dark | shots 08, 09, 11 |
+| I3 | **Proposed recipe rule** (section 13): the existing swatch edge (`--_swatch-edge`: `text.primary` at `opacity.swatch-edge`, 16 percent) drawn by an `::after` over the image box of `.ds-panel [data-swatch="image"]`. Without it a draft whose ground is near the dark card (gray.800) has no visible bounds in dark mode (shot 09b); with it every draft keeps a 1 px edge in both modes (shots 08, 09). It covers the image's outermost pixel only; the image's own colours are not filtered, tinted or re-encoded | shots 09 and 09b side by side |
+| I4 | **Loading** (`data-draft-image=loading`, until the `img` fires `load`): a `SkeletonGroup` filling the square with one `Skeleton shape="block"` (static, no shimmer, `aria-busy`, one hidden status). The text, the label and the button are there from the start | shot 28, Draft 2 |
+| I5 | **Failed to load** (`error` on the `img`, an expired signed URL or a network fault): the square keeps its size and shows, centred, `p` `FIELD_NOTE` `text-center` with the proposed key `business.logoMark.imageFailed`; the label, the model line and "Use this draft" stay. The draft exists; only its picture did not arrive | shot 28, Draft 3 |
+| I6 | The `img` loads eagerly (no `loading="lazy"`): the signed URL lives 300 seconds (`logo-store-1`), and a lazy image scrolled to later could ask after it expired | |
+| I7 | The `src` is the signed URL the server gave, as data, never built on the client; `alt` is `business.logoMark.alt` with the stored name as text (row 29) | shot 32 shows the hostile name as text |
+
+## 6. The frame panel ("Drawn from:")
+
+<!-- prettier-ignore -->
+| # | Rule | Measured |
+| --- | --- | --- |
+| F1 | `Panel` with `title={business.logoMark.frame.title}` (its `h3` title, the Panel's own type), `@container`, holding F2 | 960 x 213 en, 960 x 185.8 th at 1440; 314 x 374.1 at 360 |
+| F2 | `dl.grid.min-w-0.grid-cols-1.gap-x-4.gap-y-3.@[44rem]:grid-cols-2`, one `div.flex.min-w-0.flex-col.gap-1` per row: `dt` `FIELD_NOTE` the field name, `dd.text-body-md` the value. Two up where the panel is 44rem or wider, one up below (the guidebook column, 800 and 360) | |
+| F3 | Rows, in order: Logo type (`business.field.logoType`, the value by `logoTypeWord`); Working name (`business.field.workingName`, the name in `bdi.block.whitespace-pre-wrap`); Core idea (`business.field.coreIdea`, the statement in `bdi.block.whitespace-pre-wrap`, or `business.state.skipped` when skipped); Signature colour family (`business.field.signature`, the family by `familyWord`, or the sentence `business.logoMark.frame.oneColour` when the frame has no colour); Headlines (`business.field.displayFace`, the style word), only when the frame holds a display style | |
+| F4 | The frame shown is the newest round's when there is a round, and the ready frame when there is none (it is what the next round will be drawn from). The one-colour sentence sits in the colour row, so the person reads it beside the one-colour drafts it explains (shot 18) | |
+
+## 7. The round controls
+
+<!-- prettier-ignore -->
+| # | Rule | Measured |
+| --- | --- | --- |
+| R1 | `div.flex.min-w-0.max-w-[42rem].flex-col.gap-2` after the frame panel; shown whenever the frame is ready | |
+| R2 | `business.logoMark.frame.colourAfter` as `p.text-body-sm` (primary ink, a line to act on), first in the block, only when the newest round's frame lists `color` under `madeWithout` and the view's colour is now decided (row 25, second fixture) | shot 19 |
+| R3 | The estimate, two lines (proposal C1): `p.text-body-sm` "Estimated cost: $0.13 for 4 images." in primary ink, then `p` `FIELD_NOTE` the caveat, 4 apart (a style change). `{amount}` by `Intl.NumberFormat` with the catalog locale and USD: "$0.13" en, "US$0.13" th (W1) | each line one line at 1440 in both languages |
+| R4 | The Draw button, `variant="intent"`, `md`: `business.logoMark.draw` with no round, `business.logoMark.drawAgain` with one; 8 under the estimate | 175.5 en, 164.5 th (draw); 180.7 en, 176.8 th (again); 40 tall |
+| R5 | Outcomes under the button, 12 below it (`gap-2` and `mt-1`), as the failure region of the other views: `role=status` container for an `info` Alert, `role=alert` container for a `danger` Alert, both mounted with the view, each Alert `live="off"`. Kinds: `failed` danger, title `errors.aiFailed`, description `counted`; `unavailable` danger, title `errors.unavailable`; `ai-not-configured`, `ai-rate-limited` (with `{time}`), `ai-spend-cap` info, title only. Danger when something broke (the job ran and failed, or the service is down); info when a rule stopped the round before it ran. No image, no AI label, the button still offered (row 24) | 672 wide; shots 13 to 17 |
+
+## 8. States of the view (`logo-node-1`)
+
+<!-- prettier-ignore -->
+| # | State (spec row) | State line | Head marks | Fields | Controls | Shot |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1 | Waiting, Logo type (19) | "Waits for Logo type" | none | none | none | 01 |
+| M2 | Waiting, Core idea (19) | "Waits for Core idea" | none | none | none | 02 |
+| M3 | Ready, one colour (20 b) | "Nothing given yet" | none | frame (one-colour row) | estimate, Draw | 03 |
+| M4 | Ready, provisional (20 c) | as M3 | provisional pair, "Rests on: Core idea" | frame, Core idea "Skipped for now" | estimate, Draw | 04 |
+| M5 | Drawing (21) | as M3 | as M3 | as M3 | Draw loading, status "Drawing four drafts" | 05 |
+| M6 | Waiting for a choice (22) | "Waiting for your choice" | by the frame | 4 drafts, frame | estimate, Draw again | 06, 08, 09, 10 |
+| M7 | Partial (23) | as M6 | by the frame | warning, 2 drafts, frame | as M6 | 12, 36 |
+| M8 | Stopped (24), five answers | the state before the press | as before | as before | as before, the outcome alert | 13 to 17 |
+| M9 | Picked (25) | "Direction picked" | by the frame | the pick, 3 drafts, frame | as M6 | 07, 11 |
+| M10 | Picked, colour decided since (25) | as M9 | as M9 | as M9 | colourAfter, estimate, Draw again | 19 |
+| M11 | A round in colour | "Waiting for your choice" | by the frame | 4 drafts, frame with family and display style | as M6 | 20 |
+| M12 | Drawing again over a round | as M6 or M9 | as before | as before, every pick button `aria-disabled` | Draw again loading | (as 05) |
+
+## 9. The guidebook item (`logo-mark`)
+
+The ORV-302 item anatomy (its design section 6), in the visual section between Logo type and Colour. Section 7.3 of that design (Logo mark not in this version) is replaced.
+
+<!-- prettier-ignore -->
+| # | State | Head | Value block (`div.flex.min-w-0.flex-col.gap-3` `[data-value]`) |
+| --- | --- | --- | --- |
+| G1 | Picked (`done`, method `ai-draft-picked`) | `h3` "Logo mark", state line `business.state.picked`, the provisional pair when the frame rests on a skipped step (`mt-1`) | `Panel.w-full.max-w-[17rem]` holding the image box of 5.2 (I1 to I7, the same edge); then `div.flex.min-w-0.flex-col.gap-2` `[data-labels]` of `FIELD_NOTE` draft label and model line; then the frame lines (F2 with a `p` `FIELD_NOTE` lead-in "Drawn from:" in place of a panel title, one up at 640); then `p.text-body-sm` `[data-direction]` `business.logoMark.direction` in primary ink, the item's closing line |
+| G2 | Round, no pick, or no round (`open`) | `h3`, state line, then the note `p` `FIELD_NOTE` `business.guidebook.logoMarkOpen` in `[data-notes]` (`mt-1`) | none: no image |
+| G3 | Waiting | `h3`, `business.state.waiting` naming `waitingFor` | none |
+
+- The Panel is the image's ground, for the reason of I2; it holds the image only, so the page stays a text column with one figure in it. Measured: image 240 x 240 at 1440 and 360 (Panel 272), start x 400 at 1440 and 16 at 360, `scrollWidth` equal to the window.
+- The trademark line stays in "Not in this guidebook" (`ip-screen`) in all three states; no other line about trademarks is added.
+- `business.guidebook.notYet.logoMark` is removed (spec "Copy keys").
+
+## 10. Plays (spec rows 19 to 29)
+
+<!-- prettier-ignore -->
+| Row | Story | Play clause and bound |
+| --- | --- | --- |
+| 19 | `LogoMarkWaiting`, `LogoMarkWaitingEnglish` | two labelled cases; state line text; no `[data-fields]`, no `[data-estimate]`, no button inside `[data-node=logo-mark]` |
+| 20 | `LogoMarkReady`, `LogoMarkReadyProvisional` and English | `[data-frame]` holds the Panel title and the four rows of F3 in order (b: the one-colour sentence as the colour row's `dd`; c: "Skipped for now" and the provisional pair in the head); `[data-estimate]` text equals the two estimate lines; Draw's `aria-describedby` resolves to `[data-estimate]`; the estimate's bottom is above Draw's top |
+| 21 | `LogoMarkDrawing` | after the first press the button has `data-loading`, `aria-disabled="true"`, its visible text still "Draw four logo drafts" and its `[role=status]` "Drawing four drafts"; the view root `aria-busy="true"`; a second press leaves the call counter at 1 |
+| 22 | `LogoMarkDrafts`, `LogoMarkDraftsEnglish` | four `[data-draft]` tiles, four `img` with the alt of their number, four label lines, four model lines; `[data-frame]` once; tiles equal in height within 0.5 and their buttons' tops equal within 0.5 at 1440; the four images' tops equal; Draw text "Draw four more drafts" |
+| 23 | `LogoMarkPartial`, `LogoMarkPartialEnglish` | the warning Alert's title and description; two tiles, numbered 1 and 2; tile width equal to the 4-up width of row 22 within 0.5 |
+| 24 | `LogoMarkStopped`, `LogoMarkStoppedEnglish` | per answer: the alert of R5 with its kind (`data-variant`), title and description; no `img` and no label line in the view; Draw present and not `aria-disabled` |
+| 25 | `LogoMarkPicked`, `LogoMarkPickedAfterColour` and English | `[data-picked]` is the first Panel of `[data-fields]`; it has no button; its image box is wider than every grid tile's; its text holds the picked line, the direction line, the label and the model line; three grid tiles; the after-colour case shows `[data-colour-after]` first in the controls |
+| 26 | `GuidebookLogoPicked`, `GuidebookLogoOpen` and English | as G1 and G2; one `img` in the picked item, none in the open one; the item order of G1 |
+| 27 | play "logo honesty" | every `img` in a story has exactly one label line and one model line in its `[data-draft]` or `[data-item]`; the words of `logo-label-1` appear only in its lines |
+| 28 | `LogoMarkNarrow`, `LogoMarkNarrowEnglish` | inside `atWindow(360, 800)`: `documentElement.scrollWidth` at most 360; each tile's image box 120 within 1 and the text column right of it; Tab order Draw (M3), then after the round each "Use this draft" in draft order and Draw again; each focused control inside the region's box after `scrollIntoView`; `expectFocusBorderForm` on "Use this draft" and Draw; `expectNoGlyphClip` on the Thai label line of Draft 1; after a round, `document.activeElement` is the scroll region and its `scrollTop` is 0 (V10) |
+| 29 | `LogoMarkUntrustedText` | the hostile name as text in the frame's working name `dd` and in each `img` `alt`; no element from it; each `src` equals the fixture's URL |
+| edge | `LogoMarkImageStates` | one loading, one failed, two loaded tiles: the loading tile holds a `SkeletonGroup` with `aria-busy`; the failed tile shows the `imageFailed` line and keeps its label, model line and button; every `[data-swatch=image]` has a computed `::after` `box-shadow` that is not `none` (I3) |
+
+The stories use labelled fixture images, small synthetic PNGs that say they are fixtures, never model output (spec, "Simulated"): one white ground, one black ground, one white ground, one near-black ground equal to gray.800, so I2 and I3 are proven by the fixture itself.
+
+## 11. Strings
+
+Every key is the spec's, with three proposals for a spec revision:
+
+<!-- prettier-ignore -->
+| # | Key | English | Thai | Why |
+| --- | --- | --- | --- | --- |
+| C1 | `business.logoMark.estimate` (changed) | Estimated cost: {amount} for {count} images. | ค่าใช้จ่ายโดยประมาณ {amount} สำหรับภาพ {count} ภาพ | One key of two sentences wrapped mid-phrase at 672 ("...ไม่ได้แจ้ง / ราคาไว้"); split, each line ends at a phrase, and the amount reads first in primary ink |
+| C1 | `business.logoMark.estimateNote` (new) | It leaves out the charge for the request text, which the provider does not list. | ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้ | The caveat, in the note ink under the amount; the words are the spec's |
+| C2 | `business.logoMark.imageFailed` (new) | This draft could not be shown. Reload the page to try again. | แสดงภาพร่างนี้ไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง | The spec has no line for a stored draft whose picture did not load (I5); a reload asks the server for a new signed URL |
+| C3 | `business.state.skipped` (reused, add to the reused list) | Skipped for now | ข้ามไว้ก่อน | The Core idea row of a frame that rests on a skipped step (F3) |
+
+Spec readings, not word changes (for the same revision):
+
+- Row 21, "Drawing four drafts on the disabled button": the button keeps its name and says "Drawing four drafts" in its status, which is inside the button (V9, catalog Button rule).
+- Row 28, "focus is on the round's status line": focus goes to the scroll region at its top so the state line, a polite status, is read first (V10); a focused text line would show the focus ring on glyphs (ORV-298 F3).
+
+Reused, unchanged: the spec's reused list, `business.node.logoMark` on the card and as the dialog title, `business.field.*` on the card (B5).
+
+## 12. Measured on the proof
+
+Mock app in the scratchpad, headed Chrome (`channel: chrome`, own profile), 37 frames, every frame headed by the line "MOCK: ORV-339 design proof, stand-in drafts drawn by code, not product UI". In all 37: `documentElement.scrollWidth` equal to the window; no text box wider than its content box; no element holding Thai with letter spacing other than `normal`; every view block starting on one edge (x 33, or x 17 at 360).
+
+<!-- prettier-ignore -->
+| Width | View | Tile | Image | Pick panel, image | Frame panel | Buttons |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1440 | 960 | 231 x 497.4 (en and th), 4 up | 199 | 960 x 303.8, 240 | 213 en, 185.8 th, 279.9 with colour and display style | pick 123.4 en, 103.2 th; draw 175.5 en, 164.5 th; again 180.7 en, 176.8 th; all 40 tall |
+| 1024 | 946 | 227.5 x 493.9, 4 up | 195.5 | | 213 | as 1440 |
+| 800 | 722 | 355 x 550, 2 up | 323 | | 319.7 | as 1440 |
+| 360 | 314 | 314 x 361.8, image beside text | 120, text column 150 | 314 x 599.4, 282 stacked | 374.1, 401.3 with a long Thai name | as 1440 |
+
+View heights at 1440 en: waiting 23.8, ready 388.3, ready provisional 447.9, stopped 482, four drafts 897.7, picked 1213.5. Thai at 1440: four drafts 870.5. Thai at 360: four drafts 2068.4, picked with a long name 2333.1. Board: 13 cards at the fit 0.380, Logo mark card 121.6 x 55.2 screen (320 x 145.3 world).
+
+## 13. Points for the main session
+
+1. **The image edge (I3), a recipe rule.** `recipes.css` gains, beside the swatch edge rule: `.ds-panel [data-swatch="image"]::after { content: ""; position: absolute; inset: 0; box-shadow: var(--_swatch-edge); pointer-events: none; }`. Scope: an image box inside a Panel that a view marks `data-swatch="image"` and `relative`; no token, class name, prop or catalog entry; the Panel catalog entry gains one rule line. Reason: an `img` hides the inset shadow the swatch rule draws on its own box, and a draft's ground is unknown. Benchmark, not read in this task: shadcn/ui's `AspectRatio` draws no edge; Untitled UI, as remembered, draws a low-opacity inner outline on image and avatar media for the same reason. Without the rule the design still holds in light mode and for every draft whose ground is lighter or darker than gray.750 to gray.800; a draft drawn on a ground near the dark card loses its bounds in dark mode (shot 09b). The owner's "no strokes" look (Gridkeeper reference) is kept: this is the existing user-data edge at 16 percent, not a new stroke.
+2. **The spec revision of section 11** (C1, C2, C3 and the two readings), before the S3 builder starts.
+3. **The board position (B1) and the card's field list (B5)** are this design's choices; the owner may move either.
+
+## 14. Tokens and components used
+
+- Components: `CanvasBoard`, `Dialog`, `DialogContent size="viewer"`, `ScrollArea`, `Panel` (title and untitled), `Button` (`intent`, `secondary`, `md`, `loading`, `loadingLabel`, `aria-labelledby`, `aria-describedby`, `aria-disabled`), `Alert` (`warning`, `danger`, `info`, `live="off"`), `Skeleton` (`block`), `SkeletonGroup`.
+- Type and ink: `text-body-sm`, `text-body-md`, `FIELD_NOTE`; the Panel title's own type; the inherited primary ink.
+- Layout only: `flex`, `flex-col`, `flex-wrap`, `flex-1`, `grid`, `grid-cols-1`, `@[34rem]:grid-cols-2`, `@[56rem]:grid-cols-4`, `@[44rem]:grid-cols-2`, `@[36rem]:grid-cols-[15rem_minmax(0,1fr)]`, `@max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)]`, `@max-[34rem]:items-start`, `@max-[34rem]:gap-x-3`, `@[36rem]:gap-x-4`, `@container`, `items-center`, `gap-1`, `gap-2`, `gap-3`, `gap-6`, `gap-x-4`, `gap-y-3`, `mt-1`, `min-w-0`, `max-w-[60rem]`, `max-w-[42rem]`, `max-w-[17rem]`, `w-full`, `size-full`, `aspect-square`, `relative`, `block`, `object-contain`, `whitespace-pre-wrap`, `text-center`, `p-3`, `items-center`, `justify-center`.
+- Data hooks: `data-swatch="image"` (I3), `data-draft`, `data-picked`, `data-draft-image`, `data-frame`, `data-estimate`, `data-round-controls`, `data-colour-after`.
+- No colour, radius, shadow or font utility; no inline style; no new token; no recipe class named in a view.
+
+## 15. Impact on what exists
+
+- `packages/intent-engine`: `FOUNDATION_NODES` gains `logo-mark` after `logo-type`; `FOUNDATION_EDGES` gains Core idea to Logo mark and Logo type to Logo mark (both sources gain an output).
+- `business-graph.ts`: `BUSINESS_POSITIONS["logo-mark"]`, `INPUT_ORDER["logo-mark"]`. `business-board.stories.tsx` and `foundation.stories.tsx`: card and edge counts; the fit stays 0.380.
+- `foundation-view.tsx`: the root's `max-w-[42rem]` becomes `max-w-[60rem]` for `logo-mark` only; a new `logo-mark-view.tsx` beside the other node views.
+- `guidebook.tsx`: the `logo-mark` item of section 9 replaces ORV-302 design 7.3.
+- `recipes.css` and `catalog/application/panel.yaml`: the rule of section 13 point 1, if taken.
+- `node-views.test.ts`: the new view names no recipe class.
+- ORV-302 design 7.3 and section 13 row `logo-mark`, and ORV-298 design 2.1 (column 7 holds two cards), are superseded by sections 3 and 9 here.
+
+## 16. Screens for visual QA
+
+- Board at 1440 Thai and English, light and dark: Logo mark whole at the fit, its two edges clear (shots 26, 27).
+- M6 at 1440 Thai and English, light and dark, and at 360 Thai: four tiles of one height, images on one line, buttons on one line, the white draft and the near-black draft both bounded (08, 09, 10).
+- M9 at 1440 English dark and 360 Thai with a long name (11, 33).
+- M7, M8 (each kind once), M10, M11 (12, 13 to 17, 19, 20).
+- Image loading and failed (28, 29); focus on "Use this draft" and on Draw (30, 31); the hostile name (32).
+- Guidebook G1 at 1440 English light, Thai dark, Thai 360; G2; G1 with the provisional pair (21 to 25).
+- Thai marks above and below in every Thai frame, at the label lines and the frame values.
+
+Proof PNGs, `/private/tmp/claude-501/-Users-tawatchaipetkaew-My-Work-NOXIOUS-ORIVILO/1a700de3-9f5f-41df-9e15-cdbbfd48f205/scratchpad/orv-339-design/shots/`: `01-state-waiting-logo-type-en-light-1440`, `02-state-waiting-core-idea-en-light-1440`, `03-state-ready-en-light-1440`, `04-state-ready-provisional-en-light-1440`, `05-state-drawing-en-light-1440`, `06-state-awaiting-choice-en-light-1440`, `07-state-picked-en-light-1440`, `08-round-th-light-1440`, `09-round-th-dark-1440`, `09b-round-th-dark-1440-edge-off`, `10-round-th-light-360`, `11-picked-en-dark-1440`, `12-partial-en-light-1440`, `13-failed-en-light-1440`, `14-rate-limited-en-light-1440`, `15-spend-cap-en-light-1440`, `16-not-configured-th-light-360`, `17-unavailable-th-dark-360`, `18-one-colour-round-th-light-1440`, `19-picked-after-colour-th-light-1440`, `20-colour-round-en-dark-1440`, `21-guidebook-picked-en-light-1440`, `22-guidebook-picked-th-dark-1440`, `23-guidebook-picked-th-light-360`, `24-guidebook-open-en-light-1440`, `25-guidebook-skipped-th-light-1440`, `26-board-en-light-1440`, `27-board-th-dark-1440`, `28-image-loading-failed-en-light-1440`, `29-image-loading-failed-th-dark-360`, `30-focus-pick-en-light-1440`, `31-focus-draw-th-dark-360`, `32-untrusted-name-en-light-1440`, `33-long-thai-name-th-light-360`, `34-round-en-light-1024`, `35-round-en-light-800`, `36-partial-th-dark-360` (each `.png`).
+
+## 17. Decided against
+
+- **Row tiles in a RowList, with the selection ground for the pick.** A row tile is white inside a Panel, so a white draft loses its bounds on it; `.ds-row-list` is a flex column whose recipe wins over a grid utility, so four could not sit side by side; and the pick is the node's decision, not a selection.
+- **One draft per row at 360 with the image on top** (image 282, about 2230 px for four, one draft per phone screen), and **two up at 360** (the label at about 110 px wide, twelve Thai lines). The image beside its text shows two drafts per screen.
+- **One label per round.** `logo-label-1` and row 27 put the label and the model line on every image; the four repeats are the cost of honesty and are set in the quiet note ink.
+- **Placeholder tiles for drafts that did not come back.** They would be tiles without a draft; the warning says the count.
+- **A visible "Drawing four drafts" label and Skeleton squares while a round runs.** The button keeps its name (catalog rule) and Skeleton is for data on its way, not the engine at work.
+- **A border or stroke round each image** (`border.control` is transparent in the Studio sets, and a new stroke is a new edge); the existing swatch edge is proposed instead (I3).
+- **A label and value table for the frame** (tried first: label column beside the value). Field name over value matches every other view and the guidebook, and stacks cleanly at 360.
+- **The estimate as one line of two sentences.** Proposal C1 splits it.
+- **A wider guidebook figure.** 240 px keeps the guidebook a text column with one figure in it; the board is where drafts are compared.
+
+Seen on the mock, not changed here: the loading Skeleton takes the media radius while a loaded draft is square (the catalog Skeleton shape); at 360 the Thai direction line breaks inside the loanword เวกเตอร์ (Chrome's dictionary, a width break no catalog string can prevent); the guidebook preface "No AI was used to put it together" sits above an AI-drawn draft, as it already does above a positioning option drafted by AI: the item's own label says what drew it.
+
+## Changelog
+
+- 2026-12-07, ORV-339-design: first version, slice S3 (spec rows 19 to 29), with the rendered proof of section 12.
