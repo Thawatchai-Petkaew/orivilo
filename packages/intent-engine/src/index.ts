@@ -15,6 +15,15 @@ export * from "./color-rules";
 export * from "./color-palette";
 export * from "./color-fixtures";
 export { contrastRatio } from "./measures/page";
+export {
+  type ColourArea,
+  colourAreasOf,
+  ICON_FAMILY_SHARE,
+  type IconColour,
+  iconColourOf,
+  RASTER_MAX_EDGE,
+  rasterSizeOf,
+} from "./measures/colour";
 export * from "./confidence";
 export * from "./evidence-strings";
 export * from "./leans";

@@ -626,6 +626,69 @@ export const FullInEnglish: Story = {
   play: playFull("en"),
 };
 
+// ORV-338 (ORV-314 open question 10): with `maxFiles` 1 every line that counts files reads in the
+// singular in English, a count of one among the refused too; Thai is the same text it always was.
+const ONE_FILE = { ...IMAGE_UPLOAD_LIMITS, maxFiles: 1 };
+const TEXT_ONE = {
+  th: {
+    limits: "ไฟล์ PNG, JPEG, WebP ขนาดไม่เกิน 4 MB ต่อไฟล์ เลือกได้สูงสุด 1 ไฟล์",
+    choose: "เลือกไฟล์",
+    chooseName: (label: string) => `เลือกไฟล์ สำหรับ${label}`,
+    over: (name: string) => `${name}: เกิน 1 ไฟล์ นำไฟล์ออกจากรายการก่อนแล้วเลือกอีกครั้ง`,
+    full: "ครบ 1 ไฟล์แล้ว นำไฟล์ออกก่อนจึงจะเพิ่มได้",
+    more: "และอีก 1 ไฟล์ที่เพิ่มไม่ได้",
+  },
+  en: {
+    limits: "PNG, JPEG, WebP file, up to 4 MB. At most 1 file",
+    choose: "Choose a file",
+    chooseName: (label: string) => `Choose a file for ${label}`,
+    over: (name: string) =>
+      `${name}: over the limit of 1 file. Remove the file from the list and choose this one again`,
+    full: "1 file added. Remove it to add another",
+    more: "and 1 more file not added",
+  },
+} as const;
+
+const playOneFile =
+  (lang: Lang): NonNullable<Story["play"]> =>
+  async ({ args, canvasElement }) => {
+    const t = TEXT_ONE[lang];
+    const canvas = within(canvasElement);
+    const input = inputOf(canvasElement);
+    await expect(canvas.getByText(t.limits)).toBeVisible();
+    const choose = canvas.getByRole("button", {
+      name: t.chooseName(fileUploadFixtures[lang].label),
+    });
+    await expect(choose).toHaveTextContent(t.choose);
+
+    // Six refused files: five lines and a count of one, in the singular.
+    const texts = Array.from({ length: 6 }, (_, i) => fileOf(`n${i + 1}.txt`, 10, "text/plain"));
+    await pickFiles(input, texts);
+    await waitFor(() => expect(rejectedLines(canvasElement)).toHaveLength(6));
+    await expect(rejectedLines(canvasElement).at(-1)).toBe(t.more);
+
+    // Two good files: the first is kept and the second is over the limit of one.
+    const first = fileOf("first.png", 1000);
+    await pickFiles(input, [first, fileOf("second.png", 1000)]);
+    await expect(args.onFiles).toHaveBeenLastCalledWith([first]);
+    await waitFor(() => expect(rejectedLines(canvasElement)).toEqual([t.over("second.png")]));
+
+    // One file fills the control: its hint is the singular too.
+    await expect(canvas.getByText(t.full)).toBeVisible();
+    await expect(choose).toHaveAccessibleDescription(expect.stringContaining(t.full));
+    if (lang === "en") await expect(THAI.test(canvasElement.textContent ?? "")).toBe(false);
+  };
+
+export const OneFile: Story = {
+  args: { limits: ONE_FILE },
+  play: playOneFile("th"),
+};
+export const OneFileInEnglish: Story = {
+  decorators: english,
+  args: { label: fileUploadFixtures.en.label, limits: ONE_FILE },
+  play: playOneFile("en"),
+};
+
 // Row 16: disabled takes the picker, Try again and Remove out of reach.
 const playDisabled =
   (lang: Lang): NonNullable<Story["play"]> =>

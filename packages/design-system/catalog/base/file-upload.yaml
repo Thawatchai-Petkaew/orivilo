@@ -19,6 +19,7 @@ examples: []
 rules:
   - "Shows limits and state only; real file checks stay on the server: the control reads no file, calls no network and uploads nothing. `judgeFiles` saves a person a wait and is not a security check (the type by magic bytes, the size and the count are the server's)"
   - "The limits are text before any choice, built from the `limits` prop (`IMAGE_UPLOAD_LIMITS`: 5 files, 4,000,000 bytes, PNG, JPEG, WebP; ADR 0009 point 5), never typed; every size on screen rounds up to one decimal so a file over the limit never reads at or under it"
+  - 'With `maxFiles` 1 every English line that counts files reads in the singular ("Choose a file", "At most 1 file", "1 file added. Remove it to add another"), and so does a count of one refused file left over; Thai has no plural and keeps its words (ORV-338, the Colour node''s image control, `items` always empty)'
   - "A refused file is named with its reason and its fix in text, in the Field's alert; the next pick replaces the lines and a press on Remove clears them"
   - "A file name is untrusted input: it renders as a text child only, never as markup, a URL or a storage key"
   - "The caller owns `items` and each status: done shows only when the caller sets `done`, and an uploading item at 100 stays uploading; every failed item offers Try again, with a `reason` that says what to do"

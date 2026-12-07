@@ -52,7 +52,10 @@ function rejectLine(file: RejectedFile, limits: FileUploadLimits, locale: Locale
         max: fileSizeText(limits.maxBytes, locale, m),
       });
     case "count":
-      return fill(f.rejectCount, { name: file.name, count: limits.maxFiles });
+      return fill(limits.maxFiles === 1 ? f.rejectCountOne : f.rejectCount, {
+        name: file.name,
+        count: limits.maxFiles,
+      });
   }
 }
 
@@ -104,17 +107,24 @@ function Picker({
         size="md"
         className="ds-file-upload__choose"
         iconLeading={<UploadIcon />}
-        aria-label={fill(m.fileUpload.chooseLabel, { label })}
+        aria-label={fill(
+          limits.maxFiles === 1 ? m.fileUpload.chooseLabelOne : m.fileUpload.chooseLabel,
+          {
+            label,
+          },
+        )}
         aria-describedby={describedBy}
         aria-disabled={full || undefined}
         disabled={field.disabled}
         onClick={() => input.current?.click()}
       >
-        {m.fileUpload.choose}
+        {limits.maxFiles === 1 ? m.fileUpload.chooseOne : m.fileUpload.choose}
       </Button>
       {full ? (
         <p className="ds-file-upload__hint" id={hintId}>
-          {fill(m.fileUpload.full, { count: limits.maxFiles })}
+          {fill(limits.maxFiles === 1 ? m.fileUpload.fullOne : m.fileUpload.full, {
+            count: limits.maxFiles,
+          })}
         </p>
       ) : null}
     </div>
@@ -183,7 +193,9 @@ export function FileUpload({
         ))}
         {folded > 0 ? (
           <span className="ds-file-upload__rejected" data-fold="">
-            {fill(m.fileUpload.rejectMore, { count: folded })}
+            {fill(folded === 1 ? m.fileUpload.rejectMoreOne : m.fileUpload.rejectMore, {
+              count: folded,
+            })}
           </span>
         ) : null}
       </>

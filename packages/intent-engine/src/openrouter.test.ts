@@ -423,19 +423,19 @@ describe("ORV-160 slice 5 (ORV-176): client hardening, rows 17 and 26", () => {
 });
 
 describe("image prices beside the pin (ORV-339 T10, logo-estimate-1)", () => {
-  it("holds the one job logo-image, with the pinned model, 30 millionths per token and 1,120 tokens", () => {
+  it("holds the one job logo-image, with the pinned model, 30 millionths per token and 1,780 tokens", () => {
     expect(Object.keys(AI_IMAGE_PRICES)).toEqual(["logo-image"]);
     expect(AI_IMAGE_PRICES["logo-image"].model).toBe(AI_MODELS["logo-image"]);
     expect(AI_IMAGE_PRICES["logo-image"].outputMicroUsdPerToken).toBe(30);
-    expect(AI_IMAGE_PRICES["logo-image"].tokensPerImage).toBe(1_120);
+    expect(AI_IMAGE_PRICES["logo-image"].tokensPerImage).toBe(1_780);
   });
 
-  it("labels the tokens per image as an inference, not a fact", () => {
-    expect(AI_IMAGE_PRICES["logo-image"].tokensPerImageIs).toBe("inference");
+  it("labels the tokens per image as measured on one run, not a fact or an inference", () => {
+    expect(AI_IMAGE_PRICES["logo-image"].tokensPerImageIs).toBe("measured");
   });
 
-  it("allows the one provider google-ai-studio for logo-image and no other job", () => {
-    expect(AI_IMAGE_PROVIDERS).toEqual({ "logo-image": "google-ai-studio" });
+  it("allows the one provider google-vertex/global for logo-image and no other job", () => {
+    expect(AI_IMAGE_PROVIDERS).toEqual({ "logo-image": "google-vertex/global" });
   });
 });
 

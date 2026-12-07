@@ -32,14 +32,24 @@ export const AI_IMAGE_PRICES = {
     model: AI_MODELS["logo-image"],
     /** 30 millionths of a US dollar per output image token. K-0074, fact, read 2026-10-26. */
     outputMicroUsdPerToken: 30,
-    /** 1,120 output tokens per 1K image. K-0074, inference from Google's per-image figure, read 2026-10-26. */
-    tokensPerImage: 1_120,
-    tokensPerImageIs: "inference",
+    /**
+     * 1,780 tokens per 1K image, measured on one run of 14 images on 2026-12-07
+     * (`business/logo-eval/results.json`, ADR 0018 addition of 2026-12-07 (ORV-342), decision 2,
+     * section 2): the highest reported cost of one image, 53,378, divided by 30 and rounded up. An
+     * effective count that folds in whatever the reported cost holds beyond output image tokens, not
+     * a token count read from an answer.
+     */
+    tokensPerImage: 1_780,
+    tokensPerImageIs: "measured",
   },
 } as const;
 
-/** The one provider each image job may use, with no fallback (ADR 0018 decision 4). */
-export const AI_IMAGE_PROVIDERS = { "logo-image": "google-ai-studio" } as const;
+/**
+ * The one provider each image job may use, with no fallback (ADR 0018 decision 4). `logo-image` is
+ * the one endpoint `google-vertex/global`, by its full slug (ADR 0018 addition of 2026-12-07
+ * (ORV-342), section 2): the account's zero data retention removes the AI Studio endpoint.
+ */
+export const AI_IMAGE_PROVIDERS = { "logo-image": "google-vertex/global" } as const;
 
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 

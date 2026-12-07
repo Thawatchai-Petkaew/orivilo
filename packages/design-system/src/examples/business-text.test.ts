@@ -1256,3 +1256,80 @@ describe("phraseParts (A20)", () => {
     });
   });
 });
+
+/**
+ * ORV-338 design C12 (sign-off F2 to F4): `phraseParts` splits on ASCII white space only, so a U+00A0
+ * written in a catalog string keeps its two words in one part and the browser never breaks a line
+ * there. The five characters of the set (space, tab, newline, carriage return, form feed) each split;
+ * the no-break space, the vertical tab and the wide spaces do not.
+ */
+describe("phraseParts splits on ASCII white space only (C12)", () => {
+  const nb = String.fromCharCode(0xa0);
+  const colour = (locale: (typeof LOCALES)[number]) => messagesFor(locale).business.color;
+
+  it("keeps a no-break space inside its part", () => {
+    expect(phraseParts(`a${nb}b c`)).toEqual([`a${nb}b`, "c"]);
+  });
+
+  it.each([
+    ["a space", " "],
+    ["a tab", "\t"],
+    ["a line feed", "\n"],
+    ["a carriage return", "\r"],
+    ["a form feed", "\f"],
+  ])("splits at %s", (_name, mark) => {
+    expect(phraseParts(`one${mark}two`)).toEqual(["one", "two"]);
+    expect(phraseParts(`one${mark}${mark}two`)).toEqual(["one", "two"]);
+  });
+
+  it.each([
+    ["a vertical tab", String.fromCharCode(0x0b)],
+    ["an em space", String.fromCharCode(0x2003)],
+    ["an ideographic space", String.fromCharCode(0x3000)],
+  ])("does not split at %s", (_name, mark) => {
+    expect(phraseParts(`one${mark}two`)).toEqual([`one${mark}two`]);
+  });
+
+  it("th: the part holding ORIVILO also holds the word after it, in hint, rule and givenByYou", () => {
+    const c = colour("th");
+    for (const [name, text] of [
+      ["image.hint", c.image.hint],
+      ["image.rule", c.image.rule],
+      ["givenByYou", c.givenByYou],
+    ] as const) {
+      const holding = phraseParts(text).filter((part) => part.includes("ORIVILO"));
+      expect(holding, name).toHaveLength(1);
+      expect(holding[0], name).toMatch(new RegExp(`ORIVILO${nb}\\p{Script=Thai}+`, "u"));
+    }
+  });
+
+  it("th: byRule keeps โดย with AI, and English keeps by with AI", () => {
+    expect(phraseParts(messagesFor("th").business.label.byRule)).toContain(
+      `ไม่ได้ตัดสินโดย${nb}AI`,
+    );
+    expect(phraseParts(messagesFor("en").business.label.byRule).at(-1)).toBe(`by${nb}AI.`);
+  });
+
+  it("th: the filled proposal holds the share with its words in one part", () => {
+    const line = fill(colour("th").image.proposal, {
+      hex: "#00C8E0",
+      family: "ฟ้าอมเขียว",
+      share: "53%",
+    });
+    expect(phraseParts(line)).toEqual([
+      "สีที่วัดได้จากภาพ:",
+      "#00C8E0",
+      "กลุ่มสีฟ้าอมเขียว",
+      `กินพื้นที่${nb}53%${nb}ของภาพ`,
+    ]);
+  });
+
+  it("en: the filled proposal holds the share with the word after it", () => {
+    const line = fill(colour("en").image.proposal, {
+      hex: "#00C8E0",
+      family: "cyan",
+      share: "53%",
+    });
+    expect(phraseParts(line)).toContain(`53%${nb}of`);
+  });
+});

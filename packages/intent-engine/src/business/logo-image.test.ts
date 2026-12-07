@@ -460,9 +460,9 @@ describe("values are data (T3, row 2)", () => {
 });
 
 describe("the estimate (T4, row 4)", () => {
-  it("is 134,400 millionths of a US dollar for a pinned round of 4, and 537,600 for 16", () => {
-    expect(estimateRound("logo-image", 4)).toEqual({ ok: true, microUsd: 134_400 });
-    expect(estimateRound("logo-image", 16)).toEqual({ ok: true, microUsd: 537_600 });
+  it("is 213,600 millionths of a US dollar for a pinned round of 4, and 854,400 for 16", () => {
+    expect(estimateRound("logo-image", 4)).toEqual({ ok: true, microUsd: 213_600 });
+    expect(estimateRound("logo-image", 16)).toEqual({ ok: true, microUsd: 854_400 });
     expect(estimateRound("logo-image", 0)).toEqual({ ok: true, microUsd: 0 });
   });
 
@@ -551,7 +551,12 @@ describe("one round (T6, row 6)", () => {
       };
       expect(body.model).toBe(AI_MODELS["logo-image"]);
       expect(body.prompt).toBe(prompts[i]?.prompt);
-      expect(body.provider).toEqual({ only: ["google-ai-studio"], allow_fallbacks: false });
+      expect(body.provider).toEqual({
+        only: ["google-vertex/global"],
+        allow_fallbacks: false,
+        zdr: true,
+        data_collection: "deny",
+      });
       expect(call.init.signal).toBe(deadline.signal);
     });
     for (let i = 3; i >= 0; i--) answer(i, okWith(PNG_BYTES));
@@ -656,7 +661,7 @@ describe("one round (T6, row 6)", () => {
 
   it("holds the constants of the round", () => {
     expect(LOGO_ROUND_REQUESTS).toBe(4);
-    expect(LOGO_ROUND_ABORT_MS).toBe(60_000);
+    expect(LOGO_ROUND_ABORT_MS).toBe(65_320);
     expect(LOGO_IMAGE_ADAPTER).toEqual({ id: "openrouter-image", version: "1" });
   });
 });
