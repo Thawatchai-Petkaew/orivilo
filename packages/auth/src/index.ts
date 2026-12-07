@@ -8,6 +8,16 @@ export { BUSINESS_LIST_LIMIT, BusinessError, businessService } from "./business.
 export type { BusinessService, OpenedProject, ProjectSummary } from "./business.ts";
 export { foundationService } from "./foundation.ts";
 export type { FoundationService } from "./foundation.ts";
+export { logoService } from "./logo.ts";
+export type {
+  LogoMediaType,
+  LogoService,
+  NewLogoRound,
+  StoredLogo,
+  StoredLogoDraft,
+  StoredLogoPick,
+  StoredLogoRound,
+} from "./logo.ts";
 export { positioningService } from "./positioning.ts";
 export type { PositioningService } from "./positioning.ts";
 export { DirectionError, directionService, saveInputSchema, sealReading } from "./directions.ts";

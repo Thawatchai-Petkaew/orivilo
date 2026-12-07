@@ -27,6 +27,9 @@ export const ROUTES = [
   "business/choosePositioning",
   "business/draftPositioning",
   "business/enterFoundation",
+  "business/drawLogoDrafts",
+  "business/pickLogoDraft",
+  "api/logo-drafts",
   "account/signInWithGoogle",
   "account/signOut",
   "i18n/setLocale",
@@ -77,6 +80,20 @@ export const STEP_OUTCOMES = {
     "unavailable",
     "save-failed",
   ],
+  // ORV-339: what happened to a round of logo drafts, after the frame was read.
+  "logo-round": [
+    "drawn",
+    "partial",
+    "failed",
+    "not-configured",
+    "no-price",
+    "limited",
+    "spend-cap",
+    "unavailable",
+    "save-failed",
+  ],
+  // ORV-339: what happened to one object in the private bucket; no key, URL or byte reaches a line.
+  "logo-storage": ["put-failed", "get-failed", "integrity"],
   /**
    * ba-messages-1: the string literals Better Auth 1.7.12 passes to `logger.warn(` or
    * `logger.error(` in `dist/api/routes/callback.mjs` and `dist/oauth2/state.mjs`. A message built

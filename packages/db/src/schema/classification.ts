@@ -195,4 +195,47 @@ export const CLASSIFICATION = {
     createdBy: "personal", // user-ref
     createdAt: "internal", // record
   },
+  logoRound: {
+    id: "internal", // row-key
+    workspaceId: "internal", // workspace-key
+    projectId: "internal", // row-key
+    createdBy: "personal", // user-ref
+    job: "internal", // record
+    modelId: "internal", // record
+    adapterId: "internal", // record
+    adapterVersion: "internal", // record
+    promptVersion: "internal", // record
+    frame: "personal", // free-text
+    requested: "internal", // record
+    returned: "internal", // record
+    estimateMicroUsd: "internal", // amount
+    reportedMicroUsd: "internal", // amount
+    currency: "internal", // amount
+    createdAt: "internal", // record
+  },
+  logoDraft: {
+    id: "internal", // row-key
+    workspaceId: "internal", // workspace-key
+    projectId: "internal", // row-key
+    roundId: "internal", // row-key
+    method: "internal", // record
+    labelKey: "internal", // record
+    modelSource: "internal", // record
+    variation: "internal", // record
+    storageKey: "secret", // credential
+    mediaType: "internal", // record
+    byteCount: "internal", // record
+    sha256: "internal", // record
+    costMicroUsd: "internal", // amount
+    currency: "internal", // amount
+    createdAt: "internal", // record
+  },
+  logoPick: {
+    id: "internal", // row-key
+    workspaceId: "internal", // workspace-key
+    projectId: "internal", // row-key
+    draftId: "internal", // row-key
+    createdBy: "personal", // user-ref
+    createdAt: "internal", // record
+  },
 } as const satisfies Classification;

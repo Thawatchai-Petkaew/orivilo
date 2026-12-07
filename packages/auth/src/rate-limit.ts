@@ -37,6 +37,14 @@ export const LIMITS = {
       { seconds: 3_600, max: 10 },
     ],
   },
+  // ORV-339 logo-limit-1: one unit is one round of four image requests, 5 a Bangkok day, 2 an hour.
+  "logo-image": {
+    name: "logo-image",
+    windows: [
+      { seconds: 86_400, max: 5, offsetSeconds: BANGKOK_OFFSET_SECONDS },
+      { seconds: 3_600, max: 2 },
+    ],
+  },
   write: { name: "write", windows: [{ seconds: 600, max: 60 }] },
   import: { name: "import", windows: [{ seconds: 3_600, max: 10 }] },
   "signed-out": { name: "signed-out", windows: [{ seconds: 600, max: 30 }] },
