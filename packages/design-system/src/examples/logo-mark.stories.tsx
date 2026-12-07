@@ -42,7 +42,11 @@ import {
   roundView,
   sourcesOf,
 } from "./logo-mark-fixtures";
-import { expectLogoHonesty } from "./logo-mark-story-helpers";
+import {
+  expectLogoHonesty,
+  expectModelIdWhole,
+  expectPhrasesAtEveryWidth,
+} from "./logo-mark-story-helpers";
 import {
   type LogoDrawAnswer,
   type LogoDrawOutcome,
@@ -202,6 +206,46 @@ const withoutStatus = (el: Element) => {
 const near = (actual: number, want: number, what: string) =>
   expect(Math.abs(actual - want), `${what}: ${actual} against ${want}`).toBeLessThanOrEqual(0.5);
 const rect = (el: Element) => el.getBoundingClientRect();
+/** The model line of a draft, as the view fills it. */
+const modelLine = (m: Messages) => fill(m.business.logoMark.model, { model: LOGO_MODEL });
+/** The frame values that are the catalog's words, not the person's text (design 7.2, A15 and A16). */
+const frameWords = (m: Messages, locale: Lang) =>
+  logoFrameRows(m, roundOfFrame(locale))
+    .filter((row) => !row.own)
+    .map((row) => row.text);
+
+/**
+ * Where the model line sits in a grid tile (design P3 e). Under 34 rem of container, at the three
+ * phone windows, the label stays beside the image and the model line runs under both on the tile's
+ * start edge, at the width of both columns; wider, the model line sits under the label.
+ */
+function expectModelLineSeat(v: HTMLElement, width: number) {
+  for (const tile of tilesOf(v)) {
+    const box = imageBoxOf(tile);
+    const body = must(tile.querySelector<HTMLElement>("[data-draft-body]"), "body");
+    const label = must(tile.querySelector<HTMLElement>("[data-draft-label]"), "label");
+    const model = must(tile.querySelector<HTMLElement>("[data-draft-model]"), "model");
+    const at = `draft ${tile.dataset["draft"]} at ${width}`;
+    if (width < 1000) {
+      expect(rect(label).left, `label beside the image, ${at}`).toBeGreaterThanOrEqual(
+        rect(box).right - 0.5,
+      );
+      expect(rect(model).top, `model under the image, ${at}`).toBeGreaterThanOrEqual(
+        rect(box).bottom - 0.5,
+      );
+      expect(rect(model).top, `model under the label, ${at}`).toBeGreaterThanOrEqual(
+        rect(label).bottom - 0.5,
+      );
+      near(rect(model).left, rect(box).left, `model on the start edge, ${at}`);
+      near(rect(model).width, rect(body).width, `model at the width of both columns, ${at}`);
+    } else {
+      expect(rect(model).top, `model under the label, ${at}`).toBeGreaterThanOrEqual(
+        rect(label).bottom - 0.5,
+      );
+      near(rect(model).left, rect(label).left, `model under the label's edge, ${at}`);
+    }
+  }
+}
 
 const localeOf = (m: Messages): Lang => (m === th ? "th" : "en");
 
@@ -431,6 +475,13 @@ async function draftsPlay(canvasElement: HTMLElement, m: Messages) {
     // One row of four: the tiles share a top.
     for (const t of now) near(rect(t).top, rect(now[0] as Element).top, "tile tops");
   });
+  // P3: every copy line is set in phrases, breaks only between them, and the model id only at its slash.
+  await expectPhrasesAtEveryWidth(
+    v,
+    [m.business.logoMark.draftLabel, modelLine(m), ...frameWords(m, locale)],
+    async (width) => expectModelLineSeat(v, width),
+  );
+  await expectModelIdWhole(v, LOGO_MODEL);
   // Drawing again over a round: the view is busy and every "Use this draft" is inert (design V9).
   draw.mockReset();
   let release: (answer: LogoDrawAnswer) => void = () => {};
@@ -495,6 +546,24 @@ async function partialPlay(canvasElement: HTMLElement, m: Messages) {
     const fourUp = (rect(grid).width - 3 * gap) / 4;
     for (const t of tilesOf(v)) near(rect(t).width, fourUp, "tile width");
   });
+  // P3 (d, C8): in Thai the count keeps its unit, "2 จาก 4 ภาพ" in one phrase (the English line has no unit).
+  if (localeOf(m) === "th") {
+    await expectOnePhrase(
+      must(alert.querySelector(".ds-alert__title"), "title"),
+      unitPartOf(m.business.logoMark.partial, /\{count\}.*?\{total\}\u00a0\S+/, {
+        count: 2,
+        total: 4,
+      }),
+    );
+  }
+  // P3: the warning's title and description, the labels and the model lines, whole at four windows.
+  await expectPhrasesAtEveryWidth(v, [
+    fill(m.business.logoMark.partial, { count: 2, total: 4 }),
+    m.business.logoMark.counted,
+    m.business.logoMark.draftLabel,
+    modelLine(m),
+  ]);
+  await expectModelIdWhole(v, LOGO_MODEL);
   await expectLogoHonesty(canvasElement, m, localeOf(m));
 }
 
@@ -540,6 +609,24 @@ const STOPS = (m: Messages) => {
   ];
 };
 
+/**
+ * The words a catalog string joins with U+00A0 around one slot (design P3 d, C7 and C8), filled: the
+ * part of the line that must stand in one phrase, so a time keeps its unit and a count its unit.
+ */
+const unitPartOf = (template: string, pattern: RegExp, values: Record<string, string | number>) => {
+  const found = pattern.exec(template)?.[0];
+  if (found === undefined) throw new Error(`no ${pattern} in ${template}`);
+  return fill(found, values);
+};
+
+/** Exactly one phrase of the line's element reads `part`: the part is not cut in two. */
+const expectOnePhrase = async (scope: Element, part: string) => {
+  const spans = [...scope.querySelectorAll("span.inline-block")].filter(
+    (span) => span.textContent === part,
+  );
+  await expect(spans, `"${part}" stands in one phrase`).toHaveLength(1);
+};
+
 async function stoppedPlay(canvasElement: HTMLElement, m: Messages) {
   const v = rootOf(canvasElement);
   const locale = localeOf(m);
@@ -573,6 +660,21 @@ async function stoppedPlay(canvasElement: HTMLElement, m: Messages) {
     const parts = [...(heading.firstElementChild?.children ?? [])];
     await expect(parts.length).toBeGreaterThan(1);
     for (const part of parts) await expect(getComputedStyle(part).display).toBe("inline-block");
+    // P3 (a, d): the rate-limited title with its time, and the counted line under the failed round's
+    // title, are whole at four windows; in Thai the time stays with its unit inside one phrase.
+    const rateLimited = outcome.ok === false && outcome.error === "ai-rate-limited";
+    if (rateLimited || description !== "") {
+      await expectPhrasesAtEveryWidth(v, description === "" ? [title] : [title, description]);
+    }
+    if (rateLimited && locale === "th") {
+      // C7: "หลังเวลา 14:00 น." is one phrase, so the unit never stands alone on a line.
+      await expectOnePhrase(
+        heading,
+        unitPartOf(m.business.logoMark.errors.aiRateLimited, /\S+\u00a0\{time\}\u00a0\S+/, {
+          time: "14:00",
+        }),
+      );
+    }
     // No image, no label line, and the button is still offered.
     await expect(v.querySelectorAll("img")).toHaveLength(0);
     await expect(v.querySelectorAll("[data-draft-label], [data-draft-model]")).toHaveLength(0);
@@ -614,14 +716,25 @@ const pickedFor = (locale: Lang, project: Project) => (draftId: string) =>
 
 async function pickedPlay(canvasElement: HTMLElement, m: Messages, afterColour: boolean) {
   pick.mockReset();
-  pick.mockResolvedValue(logoPickAnswerOf({ ok: true }));
+  draw.mockReset();
   const v = rootOf(canvasElement);
   const locale = localeOf(m);
+  // `logo-pick-1`: while the pick is in flight, Draw is inert and a press of it, by mouse or by
+  // keyboard, starts nothing; once the pick answers, Draw takes presses again.
+  const answer = heldPick();
   await userEvent.click(buttonOf(v, pickName(m, 2)));
   await expect(pick).toHaveBeenCalledTimes(1);
   await expect(pick).toHaveBeenCalledWith("round-1-draft-1");
+  const again = buttonOf(v, m.business.logoMark.drawAgain);
+  await expect(again).toHaveAttribute("aria-disabled", "true");
+  await userEvent.click(again);
+  again.focus();
+  await userEvent.keyboard("{Enter}");
+  await expect(draw).not.toHaveBeenCalled();
+  answer(logoPickAnswerOf({ ok: true }));
   await waitFor(() => expect(stateOf(v).dataset["nodeState"]).toBe("picked"));
   await expect(textOf(stateOf(v))).toBe(m.business.state.picked);
+  await expect(buttonOf(v, m.business.logoMark.drawAgain)).not.toHaveAttribute("aria-disabled");
   // The pick is the first panel of the fields, with no button, and it is alone in its row.
   const fields = must(v.querySelector<HTMLElement>("[data-fields]"), "fields");
   const first = must(fields.querySelector<HTMLElement>(".ds-panel"), "first panel");
@@ -669,6 +782,21 @@ async function pickedPlay(canvasElement: HTMLElement, m: Messages, afterColour: 
       );
     }
   });
+  // P3: the pick's lines, the labels and the model lines, whole at four windows.
+  await expectPhrasesAtEveryWidth(
+    v,
+    [
+      m.business.logoMark.picked,
+      m.business.logoMark.direction,
+      m.business.logoMark.draftLabel,
+      modelLine(m),
+      ...(afterColour
+        ? [m.business.logoMark.frame.colourAfter, m.business.logoMark.frame.oneColour]
+        : []),
+    ],
+    async (width) => expectModelLineSeat(v, width),
+  );
+  await expectModelIdWhole(v, LOGO_MODEL);
   await expectLogoHonesty(canvasElement, m, locale);
 }
 
@@ -932,9 +1060,9 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
     for (const tile of tilesOf(round)) {
       const box = imageBoxOf(tile);
       await expect(Math.abs(rect(box).width - 120)).toBeLessThanOrEqual(1);
-      const labels = must(tile.querySelector<HTMLElement>("[data-labels]"), "labels");
-      await expect(rect(labels).left).toBeGreaterThanOrEqual(rect(box).right - 0.5);
     }
+    // P3 e: the label stays beside the image and the model line runs under both, on the start edge.
+    expectModelLineSeat(round, 360);
     const first = must(tilesOf(round)[0], "tile 1");
     const label = must(first.querySelector<HTMLElement>("[data-draft-label]"), "label");
     label.scrollIntoView({ block: "nearest" });
@@ -953,6 +1081,13 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
     inside(again);
     await expectFocusBorderForm(again);
     await expectFitsAt360(canvasElement);
+    // Shift+Tab goes back through the drafts, 4 to 1, each in view.
+    for (const n of [4, 3, 2, 1]) {
+      await userEvent.tab({ shift: true });
+      const focused = document.activeElement as HTMLElement;
+      await expect(focused).toBe(buttonOf(round, pickName(m, n)));
+      inside(focused);
+    }
     // Enter on a draft picks it: one call from the keyboard.
     const second = buttonOf(round, pickName(m, 2));
     region.scrollTop = 400;
@@ -989,6 +1124,97 @@ export const LogoMarkNarrowEnglish: Story = {
     />
   ),
   play: ({ canvasElement }) => narrowPlay(canvasElement, en),
+};
+
+// ----- row 28: the keyboard at desktop width -----
+
+/**
+ * The same walk at 1440 (row 28, "at desktop width"): Tab reaches the region, Draw, each "Use this
+ * draft" in draft order, then "Draw four more drafts", each in view with its focus ring; Shift+Tab
+ * goes back from the last control through draft 4 to draft 1; Enter on a draft picks it.
+ */
+async function keyboardDesktopPlay(canvasElement: HTMLElement, m: Messages) {
+  draw.mockReset();
+  draw.mockResolvedValue({ kind: "drawn" });
+  pick.mockReset();
+  pick.mockResolvedValue(logoPickAnswerOf({ ok: true }));
+  await atWindow(1440, 1000, async () => {
+    const v = rootOf(canvasElement);
+    const region = regionOf(canvasElement);
+    /** The control is inside the scroll region and inside the window once scrolled to. */
+    const inView = (el: HTMLElement) => {
+      el.scrollIntoView({ block: "nearest" });
+      const box = rect(region);
+      const at = rect(el);
+      const what = textOf(el);
+      expect(at.top, `${what} starts inside the region`).toBeGreaterThanOrEqual(box.top - 0.5);
+      expect(at.bottom, `${what} ends inside the region`).toBeLessThanOrEqual(box.bottom + 0.5);
+      expect(at.top, `${what} starts inside the window`).toBeGreaterThanOrEqual(-0.5);
+      expect(at.bottom, `${what} ends inside the window`).toBeLessThanOrEqual(
+        window.innerHeight + 0.5,
+      );
+    };
+    const button = drawButton(v, m);
+    await userEvent.tab();
+    await expect(document.activeElement).toBe(region);
+    await userEvent.tab();
+    await expect(document.activeElement).toBe(button);
+    inView(button);
+    await expectFocusBorderForm(button);
+    await userEvent.keyboard("{Enter}");
+    await expect(draw).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(tilesOf(rootOf(canvasElement))).toHaveLength(4));
+    await waitFor(() => expect(document.activeElement).toBe(region));
+    const round = rootOf(canvasElement);
+    // Tab: each "Use this draft" in draft order, then Draw again.
+    for (const n of [1, 2, 3, 4]) {
+      await userEvent.tab();
+      const focused = document.activeElement as HTMLElement;
+      await expect(focused).toBe(buttonOf(round, pickName(m, n)));
+      inView(focused);
+      await expectFocusBorderForm(focused);
+    }
+    await userEvent.tab();
+    const again = buttonOf(round, m.business.logoMark.drawAgain);
+    await expect(document.activeElement).toBe(again);
+    inView(again);
+    await expectFocusBorderForm(again);
+    // Shift+Tab: back from Draw again through draft 4 to draft 1.
+    for (const n of [4, 3, 2, 1]) {
+      await userEvent.tab({ shift: true });
+      const focused = document.activeElement as HTMLElement;
+      await expect(focused).toBe(buttonOf(round, pickName(m, n)));
+      inView(focused);
+      await expectFocusBorderForm(focused);
+    }
+    // Enter on draft 1 picks it: one call from the keyboard.
+    await userEvent.keyboard("{Enter}");
+    await expect(pick).toHaveBeenCalledTimes(1);
+    await expect(pick).toHaveBeenCalledWith("round-1-draft-0");
+    await waitFor(() => expect(document.activeElement).toBe(region));
+  });
+}
+
+export const LogoMarkKeyboard: Story = {
+  render: () => (
+    <Host
+      initial={logoView("th", "one-colour")}
+      drawn={roundView("th", "one-colour")}
+      picked={pickedFor("th", "one-colour")}
+    />
+  ),
+  play: ({ canvasElement }) => keyboardDesktopPlay(canvasElement, th),
+};
+export const LogoMarkKeyboardEnglish: Story = {
+  decorators: [inEnglish],
+  render: () => (
+    <Host
+      initial={logoView("en", "one-colour")}
+      drawn={roundView("en", "one-colour")}
+      picked={pickedFor("en", "one-colour")}
+    />
+  ),
+  play: ({ canvasElement }) => keyboardDesktopPlay(canvasElement, en),
 };
 
 // ----- row 29: the frame's name is markup -----
@@ -1106,6 +1332,9 @@ async function imageStatesPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(failed.querySelectorAll("[data-draft-model]")).toHaveLength(1);
   await expect(buttonOf(failed, pickName(m, 3))).toBeVisible();
   await expect(rect(imageBoxOf(failed)).width).toBeGreaterThan(0);
+  // P3: the failed line in the view's own tile breaks only between its phrases at four windows (the
+  // extra states Panel below is story scaffolding and is not read).
+  await expectPhrasesAtEveryWidth(v, [m.business.logoMark.imageFailed]);
   // Each state of the box: one loading, one failed, two loaded.
   const boxes = [
     ...must(canvasElement.querySelector("[data-states]"), "states").querySelectorAll<HTMLElement>(

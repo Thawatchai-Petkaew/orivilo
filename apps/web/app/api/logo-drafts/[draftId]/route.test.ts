@@ -18,6 +18,11 @@ const state = vi.hoisted(() => ({
   order: [] as string[],
   limiter: "count" as "count" | "limited" | "unavailable" | "throws",
   consumed: [] as string[],
+  /**
+   * The windows the fake shared store holds as used up, as `<limit name>@<seconds>`: a limit that
+   * lists a window of this name and length is refused with that window's length as the wait.
+   */
+  usedUp: new Set<string>(),
   /** The draft rows the fake service holds, by workspace. */
   rows: [] as {
     workspaceId: string;
@@ -66,6 +71,12 @@ vi.mock("../../../../server/rate-limit", () => ({
       if (state.limiter === "throws") throw new Error("the store is down");
       if (state.limiter === "unavailable") return { ok: false, reason: "unavailable" };
       if (state.limiter === "limited") return { ok: false, reason: "limited", retryAfter: 42 };
+      // As the real limiter over a shared store: each window the limit lists is looked up by name.
+      for (const window of limit.windows) {
+        if (state.usedUp.has(`${limit.name}@${window.seconds}`)) {
+          return { ok: false, reason: "limited", retryAfter: window.seconds };
+        }
+      }
       return { ok: true };
     },
   }),
@@ -152,6 +163,7 @@ beforeEach(() => {
   state.session = person;
   state.order = [];
   state.limiter = "count";
+  state.usedUp.clear();
   state.consumed = [];
   state.rows = [rowOf(PNG)];
   state.objects = new Map([[KEY, PNG]]);
@@ -412,25 +424,33 @@ describe("draft reads are counted per person", () => {
     expect(state.consumed).toEqual([]);
   });
 
-  it("answers 429 RATE_LIMITED with Retry-After and no-store over a window, reading nothing", async () => {
-    state.limiter = "limited";
-    const response = await ask();
-    expect(response.status).toBe(429);
-    expect(response.headers.get("retry-after")).toBe("42");
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(response.headers.get("vary")).toBeNull();
-    expect((await json(response)).error).toEqual({
-      code: "RATE_LIMITED",
-      message: ERROR_CODES.RATE_LIMITED.message,
-      requestId: REQUEST_ID,
-      retryable: true,
-    });
-    expect(state.order).toEqual(["session", "allow-list", "consume"]);
-    nothingRead();
-    expect(written()).toMatchObject([
-      { route: "api/logo-drafts", outcome: "limited", reason: "rate-limit", level: "warn" },
-    ]);
-  });
+  // The 10-minute window and the hour window of `LIMITS["logo-draft-read"]`, each used up alone in
+  // the fake shared store: a route that counts a limit without that window reads on and is red.
+  it.each([
+    ["the 10-minute window", 600],
+    ["the hour window", 3_600],
+  ])(
+    "answers 429 RATE_LIMITED with Retry-After and no-store over %s, reading nothing",
+    async (_name, seconds) => {
+      state.usedUp.add(`logo-draft-read@${seconds}`);
+      const response = await ask();
+      expect(response.status).toBe(429);
+      expect(response.headers.get("retry-after")).toBe(String(seconds));
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("vary")).toBeNull();
+      expect((await json(response)).error).toEqual({
+        code: "RATE_LIMITED",
+        message: ERROR_CODES.RATE_LIMITED.message,
+        requestId: REQUEST_ID,
+        retryable: true,
+      });
+      expect(state.order).toEqual(["session", "allow-list", "consume"]);
+      nothingRead();
+      expect(written()).toMatchObject([
+        { route: "api/logo-drafts", outcome: "limited", reason: "rate-limit", level: "warn" },
+      ]);
+    },
+  );
 
   it.each(["unavailable", "throws"] as const)(
     "answers 503 SERVICE_UNAVAILABLE when the store is %s, reading nothing",

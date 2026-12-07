@@ -32,6 +32,7 @@ import {
   styleWord,
   uncheckedLine,
 } from "./business-text";
+import { Phrases } from "./color-view";
 import { logoDraftAlt } from "./logo-mark-text";
 import { DraftImage, DraftLabels, FrameRows } from "./logo-mark-view";
 import {
@@ -230,6 +231,11 @@ function Note({ note }: { note: GuidebookNote }) {
   return note.key === "business.positioning.stale" ? (
     <p className="text-body-sm" data-marks="stale">
       {noteLine(m, note)}
+    </p>
+  ) : note.key === "business.guidebook.logoMarkOpen" ? (
+    // The logo mark item's note is set in phrases (ORV-339 design P3 a); the other notes keep their markup.
+    <p className={FIELD_NOTE}>
+      <Phrases text={noteLine(m, note)} />
     </p>
   ) : (
     <p className={FIELD_NOTE}>{noteLine(m, note)}</p>
@@ -499,7 +505,7 @@ function LogoMarkValue({
         <FrameRows frame={value.frame} />
       </div>
       <p className="text-body-sm" data-direction>
-        {m.business.logoMark.direction}
+        <Phrases text={m.business.logoMark.direction} />
       </p>
     </div>
   );

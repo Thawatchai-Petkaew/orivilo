@@ -321,6 +321,16 @@ const GONE_IN_S3 = "business.guidebook.notYet.logoMark";
  * held to it word for word; the keys, with `business.state.picked` and
  * `business.guidebook.logoMarkOpen` among them, join the catalog's list below.
  */
+/**
+ * A cell of the spec's copy table writes U+00A0 as `\u00a0` and U+200B as `\u200b` (parent spec v1.8,
+ * the sentence under the table; design P3 and C5 to C8); the catalog holds the characters, which the
+ * message files themselves write as those escapes.
+ */
+const marked = (cell: string) =>
+  cell
+    .replaceAll(String.fromCharCode(92) + "u00a0", String.fromCharCode(0xa0))
+    .replaceAll(String.fromCharCode(92) + "u200b", String.fromCharCode(0x200b));
+
 const LOGO_ROWS = (() => {
   const spec = readFileSync(
     path.join(import.meta.dirname, "../../../../docs/specs/ORV-339/spec.md"),
@@ -332,7 +342,11 @@ const LOGO_ROWS = (() => {
     .split("\n")
     .filter((line) => line.startsWith("| `"))
     .map((line) => line.slice(2, -2).split(" | "))
-    .map(([key, en, th]) => ({ key: (key ?? "").replaceAll("`", ""), en: en ?? "", th: th ?? "" }));
+    .map(([key, en, th]) => ({
+      key: (key ?? "").replaceAll("`", ""),
+      en: marked(en ?? ""),
+      th: marked(th ?? ""),
+    }));
 })();
 const LOGO_KEYS = LOGO_ROWS.map((row) => row.key);
 
@@ -1471,6 +1485,31 @@ describe("logo mark, strings", () => {
     expect(LOGO_KEYS).toContain("business.logoMark.errors.pickFailed");
     expect(LOGO_KEYS).toContain("business.state.picked");
     expect(LOGO_KEYS).toContain("business.guidebook.logoMarkOpen");
+  });
+
+  it("writes every U+200B of the message files as the escape, never as the raw character, and th holds it", () => {
+    const raw = String.fromCharCode(0x200b);
+    const escape = String.fromCharCode(92) + "u200b";
+    for (const file of ["en.ts", "th.ts"]) {
+      const source = readFileSync(path.join(import.meta.dirname, "messages", file), "utf8");
+      expect(source.includes(raw), `${file} holds a raw zero-width space`).toBe(false);
+      expect(source.includes(escape), `${file} holds the escape`).toBe(file === "th.ts");
+    }
+  });
+
+  it("th: the four cells of design C5 to C8 hold their marks, one per place, and en holds none", () => {
+    const th = messagesFor("th").business.logoMark;
+    const en = messagesFor("en").business.logoMark;
+    const zw = String.fromCharCode(0x200b);
+    const nb = String.fromCharCode(0xa0);
+    const count = (text: string, mark: string) => text.split(mark).length - 1;
+    expect(count(th.draftLabel, zw)).toBe(2);
+    expect(count(th.imageFailed, zw)).toBe(1);
+    expect(count(th.partial, nb)).toBe(1);
+    expect(count(th.errors.aiRateLimited, nb)).toBe(2);
+    for (const text of [en.draftLabel, en.imageFailed, en.partial, en.errors.aiRateLimited]) {
+      expect(text).not.toMatch(new RegExp(`[${zw}${nb}]`));
+    }
   });
 
   for (const locale of LOCALES) {

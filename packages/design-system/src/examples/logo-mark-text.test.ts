@@ -90,10 +90,11 @@ describe("the outcome of a stopped round", () => {
     }
   });
 
+  // The time and its unit are joined by U+00A0 on both sides of the time (design C7), so they never part.
   it("says the rate limit's Bangkok time in Thai, with the unit of time", () => {
     const lines = logoStopLines(messagesFor("th"), "th", { kind: "ai-rate-limited", retryAt });
     expect(lines.title).toBe(
-      "คุณใช้รอบวาดโลโก้ครบแล้วในตอนนี้ จึงยังไม่ได้วาด วาดใหม่ได้หลังเวลา 14:00 น.",
+      "คุณใช้รอบวาดโลโก้ครบแล้วในตอนนี้ จึงยังไม่ได้วาด วาดใหม่ได้หลังเวลา\u00a014:00\u00a0น.",
     );
   });
 

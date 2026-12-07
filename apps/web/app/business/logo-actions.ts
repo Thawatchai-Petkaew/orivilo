@@ -6,6 +6,7 @@ import {
   businessService,
   Denied,
   type Ended,
+  type Ending,
   type ErrorCode,
   failureFields,
   LIMITS,
@@ -92,15 +93,18 @@ function wording(requestId: string) {
     value: fail(error),
     ending: { level: "info", outcome: "refused", reason: error },
   });
-  const unavailable = (reason: "rate-limit" | "spend-cap"): Ended<LogoUnavailable> => ({
+  /** The answer of a call that could not run, with the line `ending` says; nothing was counted. */
+  const notRun = (ending: Ending): Ended<LogoUnavailable> => ({
     value: { ok: false, error: "unavailable", ...failureFields("SERVICE_UNAVAILABLE", requestId) },
-    ending: { level: "error", outcome: "unavailable", reason },
+    ending,
   });
+  const unavailable = (reason: "rate-limit" | "spend-cap"): Ended<LogoUnavailable> =>
+    notRun({ level: "error", outcome: "unavailable", reason });
   const limited = (retryAfter: number, reason: RateLimited["error"]): Ended<RateLimited> => ({
     value: { ok: false, error: reason, ...failureFields("RATE_LIMITED", requestId), retryAfter },
     ending: { level: "warn", outcome: "limited", reason },
   });
-  return { fail, refused, unavailable, limited };
+  return { fail, refused, unavailable, notRun, limited };
 }
 
 /** The `signed-out` limit by address for a call with no session, as every action does. */
@@ -153,10 +157,9 @@ export async function drawLogoDrafts(input: unknown): Promise<LogoDrawn> {
         if (error instanceof BusinessError) {
           // One body for another workspace's project and an unknown id (security rule 9).
           if (error.reason === "not-found") return say.refused("not-found");
-          return {
-            value: say.fail("failed"),
-            ending: { level: "error", outcome: "failed", reason: "failed" },
-          };
+          // The project could not be opened: no unit was consumed, so the person is told the draw
+          // is unavailable and never that the round counted (`logo-round-1`, "The counted line").
+          return say.notRun({ level: "error", outcome: "failed", reason: "failed" });
         }
         throw error;
       }
@@ -220,15 +223,13 @@ export async function drawLogoDrafts(input: unknown): Promise<LogoDrawn> {
           ending: { level: "error", outcome: "failed", reason: "not-configured" },
         };
       }
-      return {
-        value: say.fail("failed"),
-        ending: {
-          level: "error",
-          outcome: "failed",
-          reason: "unexpected",
-          errorName: errorNameOf(error),
-        },
-      };
+      // `drawRound` never throws, so what reaches here ran before step 7: nothing was counted.
+      return say.notRun({
+        level: "error",
+        outcome: "failed",
+        reason: "unexpected",
+        errorName: errorNameOf(error),
+      });
     }
   });
 }

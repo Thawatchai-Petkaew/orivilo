@@ -1,12 +1,20 @@
 "use client";
 
 import type { FoundationNode, LogoFrameReady } from "@orivilo/intent-engine";
-import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Alert, Button, Panel, Skeleton, SkeletonGroup } from "../components/index";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
-import { FIELD_NOTE } from "./business-text";
-import { Phrases } from "./color-view";
+import { FIELD_NOTE, phraseParts } from "./business-text";
+import { PhraseSpans, Phrases } from "./color-view";
 import {
   type LogoDrawAnswer,
   type LogoPickAnswer,
@@ -51,17 +59,69 @@ export interface LogoMarkControls {
 
 const LABELS = "flex min-w-0 flex-col gap-2";
 
-/** The two lines every draft image carries beside it (`logo-label-1`): the draft label, the model line. */
-export function DraftLabels({ modelId, lead }: { modelId: string; lead?: ReactNode }) {
+/**
+ * The model line (`logo-label-1`, design P3 a and c): its parts in phrases, and the model id kept
+ * whole. The filled `{model}` is split after each slash into adjacent inline blocks joined by a
+ * `<wbr>`, so the id breaks only at a slash and never at a hyphen, a dot or a digit; the template's
+ * own characters stay attached to the first and the last block, and an id with no slash is one
+ * block. The text content is the filled line, unchanged.
+ */
+function ModelPhrases({ template, modelId }: { template: string; modelId: string }) {
+  return (
+    <>
+      {phraseParts(fill(template, { model: modelId })).map((part, i) => {
+        const at = modelId === "" ? -1 : part.indexOf(modelId);
+        const pieces =
+          at < 0
+            ? null
+            : modelId.split(/(?<=\/)/).map((piece, j, all) => {
+                const before = j === 0 ? part.slice(0, at) : "";
+                const after = j === all.length - 1 ? part.slice(at + modelId.length) : "";
+                return `${before}${piece}${after}`;
+              });
+        return (
+          <Fragment key={i}>
+            {i === 0 ? null : " "}
+            {pieces === null ? (
+              <PhraseSpans part={part} />
+            ) : (
+              pieces.map((piece, j) => (
+                <Fragment key={j}>
+                  {j === 0 ? null : <wbr />}
+                  <span className="inline-block max-w-full">{piece}</span>
+                </Fragment>
+              ))
+            )}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * The two lines every draft image carries beside it (`logo-label-1`): the draft label, the model
+ * line. Both are set in phrases (design P3). In a grid tile (`tile`) under 34 rem the labels box
+ * takes `contents`, so the label stays beside the image and the model line runs under both (P3 e).
+ */
+export function DraftLabels({
+  modelId,
+  lead,
+  tile = false,
+}: {
+  modelId: string;
+  lead?: ReactNode;
+  tile?: boolean;
+}) {
   const m = useMessages();
   return (
-    <div className={LABELS} data-labels>
+    <div className={tile ? `${LABELS} @max-[34rem]:contents` : LABELS} data-labels>
       {lead}
       <p className={FIELD_NOTE} data-draft-label>
-        {m.business.logoMark.draftLabel}
+        <Phrases text={m.business.logoMark.draftLabel} />
       </p>
-      <p className={FIELD_NOTE} data-draft-model>
-        {fill(m.business.logoMark.model, { model: modelId })}
+      <p className={tile ? `${FIELD_NOTE} @max-[34rem]:col-span-2` : FIELD_NOTE} data-draft-model>
+        <ModelPhrases template={m.business.logoMark.model} modelId={modelId} />
       </p>
     </div>
   );
@@ -98,7 +158,9 @@ export function DraftImageBox({
     >
       {status === "failed" || src === undefined ? (
         <p className={`${FIELD_NOTE} flex size-full items-center justify-center text-center`}>
-          {m.business.logoMark.imageFailed}
+          <span>
+            <Phrases text={m.business.logoMark.imageFailed} />
+          </span>
         </p>
       ) : (
         <>
@@ -154,7 +216,11 @@ export function FrameRows({ frame }: { frame: LogoFrameReady }) {
         <div key={row.id} className="flex min-w-0 flex-col gap-1" data-frame-row={row.id}>
           <dt className={FIELD_NOTE}>{row.label}</dt>
           <dd className="text-body-md">
-            {row.own ? <bdi className="block whitespace-pre-wrap">{row.text}</bdi> : row.text}
+            {row.own ? (
+              <bdi className="block whitespace-pre-wrap">{row.text}</bdi>
+            ) : (
+              <Phrases text={row.text} />
+            )}
           </dd>
         </div>
       ))}
@@ -221,7 +287,7 @@ function Draft({
           data-draft-body
         >
           <DraftImage src={src} alt={logoDraftAlt(m, n, name)} />
-          <DraftLabels modelId={modelId} />
+          <DraftLabels modelId={modelId} tile />
         </div>
         {onPick === undefined ? null : (
           <>
@@ -275,12 +341,14 @@ function PickedPanel({
       <div className="grid min-w-0 grid-cols-1 gap-3 @[36rem]:grid-cols-[15rem_minmax(0,1fr)] @[36rem]:gap-x-4">
         <DraftImage src={src} alt={logoDraftAlt(m, n, name)} />
         <div className="flex min-w-0 flex-col gap-2">
-          <p className="text-body-md">{m.business.logoMark.picked}</p>
+          <p className="text-body-md">
+            <Phrases text={m.business.logoMark.picked} />
+          </p>
           <DraftLabels
             modelId={pick.modelId}
             lead={
               <p className={FIELD_NOTE} data-direction>
-                {m.business.logoMark.direction}
+                <Phrases text={m.business.logoMark.direction} />
               </p>
             }
           />
@@ -410,11 +478,15 @@ export function LogoMarkView({
               <Alert
                 variant="warning"
                 live="off"
-                title={fill(m.business.logoMark.partial, {
-                  count: partial.returned,
-                  total: partial.requested,
-                })}
-                description={m.business.logoMark.counted}
+                title={
+                  <TitlePhrases
+                    text={fill(m.business.logoMark.partial, {
+                      count: partial.returned,
+                      total: partial.requested,
+                    })}
+                  />
+                }
+                description={<TitlePhrases text={m.business.logoMark.counted} />}
               />
             </div>
           )}
@@ -454,7 +526,7 @@ export function LogoMarkView({
             <div className="flex min-w-0 max-w-[42rem] flex-col gap-2" data-round-controls>
               {colourDecidedSince(frame, shown) ? (
                 <p className="text-body-sm" data-colour-after>
-                  {m.business.logoMark.frame.colourAfter}
+                  <Phrases text={m.business.logoMark.frame.colourAfter} />
                 </p>
               ) : null}
               <div id={estimateId} className="flex min-w-0 flex-col gap-1" data-estimate>
@@ -469,6 +541,9 @@ export function LogoMarkView({
                   data-choice="draw"
                   loading={drawing}
                   loadingLabel={m.business.logoMark.drawing}
+                  // Inert while a pick is in flight, as every pick is inert while a draw is
+                  // (`logo-pick-1`, design V9): the Button blocks the press of an inert control.
+                  aria-disabled={picking || undefined}
                   aria-describedby={estimateId}
                   onClick={draw}
                 >
@@ -494,7 +569,13 @@ export function LogoMarkView({
                       variant="danger"
                       live="off"
                       title={<TitlePhrases text={stopLines.title} />}
-                      description={stopLines.description}
+                      description={
+                        stopLines.description === "" ? (
+                          ""
+                        ) : (
+                          <TitlePhrases text={stopLines.description} />
+                        )
+                      }
                     />
                   </div>
                 )}

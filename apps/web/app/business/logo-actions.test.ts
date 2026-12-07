@@ -35,6 +35,8 @@ const state = vi.hoisted(() => ({
   /** The projects the fake service knows, by id: the workspace each sits in and whether it has a lineup. */
   projects: new Map<string, { workspaceId: string; lineup: boolean; waiting: boolean }>(),
   openThrows: null as unknown,
+  /** The session read itself throws (a failure before the round). */
+  sessionThrows: false,
   noPrice: false,
   /** The objects Storage holds, by key, and the n-th put (from 1) that fails. */
   objects: new Map<string, { bytes: Uint8Array; mediaType: string }>(),
@@ -78,6 +80,7 @@ vi.mock("../../server/auth", () => ({
     api: {
       getSession: async () => {
         state.order.push("session");
+        if (state.sessionThrows) throw new Error("the session store is down");
         return state.session;
       },
     },
@@ -442,6 +445,7 @@ beforeEach(() => {
     [FOREIGN, { workspaceId: "ws-2", lineup: true, waiting: false }],
   ]);
   state.openThrows = null;
+  state.sessionThrows = false;
   state.noPrice = false;
   state.objects = new Map();
   state.failPut = new Set();
@@ -868,14 +872,40 @@ describe("round stopped", () => {
     expect(written()).toMatchObject([{ outcome: "unavailable", reason: "rate-limit" }]);
   });
 
-  it("answers failed when the stored project no longer parses, and nothing of it", async () => {
+  it("answers unavailable when the stored project no longer parses, and nothing of it", async () => {
     state.openThrows = new BusinessError("invalid-stored");
     const outcome = await draw();
-    expect(outcome).toMatchObject({ ok: false, error: "failed", code: "INTERNAL_ERROR" });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: "unavailable",
+      code: "SERVICE_UNAVAILABLE",
+      retryable: true,
+    });
     expect(everything(outcome)).not.toContain("invalid-stored");
     expect(written()).toMatchObject([
       { route: "business/drawLogoDrafts", outcome: "failed", reason: "failed", level: "error" },
     ]);
+  });
+});
+
+// Row 24, `logo-round-1` "The counted line" (W12): a failure before step 7 is never `failed`, since
+// `failed` makes the board say the round counted. Two causes: the project cannot be opened for a
+// reason other than not found, and the session read throws; each answers `unavailable` and counts
+// nothing, sends nothing, stores nothing.
+describe("a failure before the round is not counted", () => {
+  it.each([
+    ["a project that cannot be opened", () => (state.openThrows = new BusinessError("not-saved"))],
+    ["a session read that throws", () => (state.sessionThrows = true)],
+  ])("answers unavailable and counts nothing for %s", async (_name, cause) => {
+    cause();
+    const outcome = await draw();
+    expect(outcome).toMatchObject({ ok: false, error: "unavailable", code: "SERVICE_UNAVAILABLE" });
+    expect(state.consumed).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(state.objects.size).toBe(0);
+    expect(state.rounds).toEqual([]);
+    expect(state.drafts).toEqual([]);
+    expect(state.usage).toEqual([]);
   });
 });
 
@@ -894,15 +924,23 @@ describe("a failure nobody planned for", () => {
   });
 
   it.each([
-    ["drawLogoDrafts", () => draw()],
-    ["pickLogoDraft", () => pickLogoDraft({ projectId: PROJECT, draftId: UNKNOWN })],
+    [
+      "drawLogoDrafts",
+      () => draw(),
+      { ok: false, error: "unavailable", code: "SERVICE_UNAVAILABLE" },
+    ],
+    [
+      "pickLogoDraft",
+      () => pickLogoDraft({ projectId: PROJECT, draftId: UNKNOWN }),
+      { ok: false, error: "failed", code: "INTERNAL_ERROR" },
+    ],
   ])(
-    "answers %s failed, with the error's name and no text of it, on an unexpected throw",
-    async (name, run) => {
+    "answers %s with the answer of its kind, the error's name and no text of it, on an unexpected throw",
+    async (name, run, answer) => {
       state.openThrows = new TypeError("secret detail of the failure");
       state.pickThrows = new TypeError("secret detail of the failure");
       const outcome = await run();
-      expect(outcome).toMatchObject({ ok: false, error: "failed", code: "INTERNAL_ERROR" });
+      expect(outcome).toMatchObject(answer);
       expect(written().filter((l) => l["step"] === undefined)).toMatchObject([
         {
           route: `business/${name}`,

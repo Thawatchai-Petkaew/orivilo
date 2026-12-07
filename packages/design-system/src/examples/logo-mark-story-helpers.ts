@@ -1,7 +1,7 @@
 import { expect } from "storybook/test";
 import type { Messages } from "../i18n/messages/index";
 import { fill } from "../i18n/messages/index";
-import { textOf } from "./business-story-helpers";
+import { atWindow, textOf } from "./business-story-helpers";
 
 /**
  * The honesty play of ORV-339 spec row 27 (`logo-label-1`), shared by the logo mark stories and the
@@ -89,4 +89,93 @@ export async function expectLogoHonesty(scope: Element, m: Messages, locale: "th
     await expect(rest, `${word} outside the label lines`).not.toMatch(word);
   for (const word of DONE[locale])
     await expect(rest, `${word} says a logo is done`).not.toMatch(word);
+}
+
+/**
+ * The phrase play of ORV-339 design P3 (rows 22 to 26 and 28): a copy line set in phrases breaks
+ * between its phrases and never inside one. The view and the guidebook item set every line of the
+ * design's list A in `Phrases`: each part an inline block that cannot break inside itself unless it
+ * is wider than its line. A line that is not set in phrases has no inline block in it, so it fails
+ * the first check; a phrase that breaks inside itself is taller than one line, so it fails the
+ * second.
+ */
+const PHRASE = "span.inline-block";
+
+/** The windows of design P3 and the Thai lines read at each. */
+export const PHRASE_WIDTHS = [360, 390, 414, 1440] as const;
+
+/** The deepest elements of the scope whose whole text is `line` (no child holds it all). */
+const holdersOf = (scope: Element, line: string) =>
+  [...scope.querySelectorAll<HTMLElement>("*")].filter(
+    (el) => el.textContent === line && ![...el.children].some((c) => c.textContent === line),
+  );
+
+/**
+ * Every line in `lines` is shown, set in phrases, and no phrase of it is taller than one line: each
+ * innermost inline block has the height of its own line height, within 0.5, so no rendered line
+ * starts or ends inside a phrase. The text is compared as the catalog holds it, U+200B and U+00A0
+ * included, so a line whose marks were dropped is not found.
+ */
+export async function expectPhrasesWhole(scope: Element, lines: readonly string[]) {
+  for (const line of lines) {
+    const holders = holdersOf(scope, line);
+    await expect(holders.length, `no element holds the line "${line}"`).toBeGreaterThan(0);
+    for (const holder of holders) {
+      const phrases = holder.matches(PHRASE) ? [holder] : [...holder.querySelectorAll(PHRASE)];
+      await expect(phrases.length, `"${line}" is not set in phrases`).toBeGreaterThan(0);
+      for (const phrase of phrases.filter((p) => p.querySelector(PHRASE) === null)) {
+        const one = parseFloat(getComputedStyle(phrase).lineHeight);
+        await expect(Number.isNaN(one), "a line height in pixels").toBe(false);
+        const taller = phrase.getBoundingClientRect().height - one;
+        await expect(
+          Math.abs(taller),
+          `"${phrase.textContent}" breaks inside itself: ${taller}px beyond one line`,
+        ).toBeLessThanOrEqual(0.5);
+      }
+    }
+  }
+}
+
+/**
+ * Each `[data-draft-model]` in the scope holds the model id in exactly two phrases split after its
+ * one slash, the first ending in "/", with a `<wbr>` between them (design P3 c): the id breaks only
+ * at its slash, never at a hyphen, a dot or a digit.
+ */
+export async function expectModelIdWhole(scope: Element, modelId: string) {
+  const cut = modelId.indexOf("/") + 1;
+  const [head, tail] = [modelId.slice(0, cut), modelId.slice(cut)];
+  const models = [...scope.querySelectorAll("[data-draft-model]")];
+  await expect(models.length, "a model line to read").toBeGreaterThan(0);
+  for (const model of models) {
+    const spans = [...model.querySelectorAll(PHRASE)];
+    const first = spans.filter((s) => (s.textContent ?? "").includes(head));
+    const second = spans.filter((s) => (s.textContent ?? "").includes(tail));
+    await expect(first, `the id's head "${head}" in one phrase`).toHaveLength(1);
+    await expect(second, `the id's tail "${tail}" in one phrase`).toHaveLength(1);
+    await expect(first[0]).not.toBe(second[0]);
+    await expect(first[0]?.textContent?.endsWith("/")).toBe(true);
+    await expect(first[0]?.nextElementSibling?.tagName).toBe("WBR");
+    await expect(first[0]?.nextElementSibling?.nextElementSibling).toBe(second[0]);
+  }
+}
+
+/**
+ * `check` at each of the four windows of design P3, with the lines whole and no horizontal scroll at
+ * each. `check` takes the width, for the layout a window changes.
+ */
+export async function expectPhrasesAtEveryWidth(
+  scope: Element,
+  lines: readonly string[],
+  check?: (width: number) => Promise<void>,
+) {
+  for (const width of PHRASE_WIDTHS) {
+    await atWindow(width, 1000, async () => {
+      await expectPhrasesWhole(scope, lines);
+      await expect(
+        document.documentElement.scrollWidth,
+        `no horizontal scroll at ${width}`,
+      ).toBeLessThanOrEqual(width);
+      await check?.(width);
+    });
+  }
 }

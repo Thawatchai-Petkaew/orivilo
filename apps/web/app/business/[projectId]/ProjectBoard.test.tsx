@@ -983,6 +983,21 @@ describe("the logo controls", () => {
     },
   );
 
+  // Row 24, `logo-round-1` "The counted line": the action answers `unavailable` for a project that
+  // could not be opened and for a session read that threw, both before any unit was consumed; the
+  // board reads that one answer as `unavailable`, the answer the view words as the unavailable line, and never
+  // as `failed`, the answer the view words with the counted line (`logo-mark-text.test.ts`).
+  it("a failure before the round shows the unavailable line", async () => {
+    drawLogoDrafts.mockResolvedValue(
+      failed({ error: "unavailable", code: "SERVICE_UNAVAILABLE", retryable: true }),
+    );
+    const result = logoOf().onDraw();
+    await seed.logoRun;
+    endLogoTransition();
+    await expect(result).resolves.toEqual({ kind: "unavailable" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("gives the retry time as the ISO time now plus the seconds", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-07T06:00:00Z"));

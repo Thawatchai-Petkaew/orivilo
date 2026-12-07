@@ -63,7 +63,11 @@ import {
   pickedView,
   roundView,
 } from "./logo-mark-fixtures";
-import { expectLogoHonesty } from "./logo-mark-story-helpers";
+import {
+  expectLogoHonesty,
+  expectModelIdWhole,
+  expectPhrasesAtEveryWidth,
+} from "./logo-mark-story-helpers";
 
 const BOARD = "/business/fixture";
 
@@ -143,6 +147,8 @@ async function expectOneStartEdge(root: HTMLElement) {
   for (const el of root.querySelectorAll<HTMLElement>("*")) {
     if (el === back || back.contains(el)) continue;
     if (["inline", "none", "contents"].includes(getComputedStyle(el).display)) continue;
+    // A phrase of `Phrases` is a run inside its paragraph, not a block: it starts where the line puts it (ORV-339 design P3).
+    if (el.matches("span.inline-block")) continue;
     const own = [...el.childNodes].find(
       (n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "",
     );
@@ -1595,6 +1601,8 @@ async function logoItemPlay(canvasElement: HTMLElement, m: Messages, kind: LogoG
     );
     await expect(mark.querySelectorAll("img")).toHaveLength(0);
     await expect(mark.querySelectorAll("[data-value]")).toHaveLength(0);
+    // Design P3 (A19): the item's note is set in phrases and breaks only between them, at four windows.
+    await expectPhrasesAtEveryWidth(mark, [m.business.guidebook.logoMarkOpen]);
     await expectLogoHonesty(mark, m, locale);
     return;
   }
@@ -1657,6 +1665,14 @@ async function logoItemPlay(canvasElement: HTMLElement, m: Messages, kind: LogoG
   } else {
     await expect(provisional).toBeNull();
   }
+  // Design P3 (A3, A5, A7): the label, the model line and the direction line are set in phrases and
+  // break only between them, the model id only at its slash, at four windows.
+  await expectPhrasesAtEveryWidth(mark, [
+    m.business.logoMark.draftLabel,
+    fill(m.business.logoMark.model, { model: LOGO_MODEL }),
+    m.business.logoMark.direction,
+  ]);
+  await expectModelIdWhole(mark, LOGO_MODEL);
   await expectLogoHonesty(mark, m, locale);
 }
 
