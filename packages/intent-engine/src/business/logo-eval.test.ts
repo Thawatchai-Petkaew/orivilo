@@ -27,17 +27,17 @@ import { toBusinessView } from "./view";
 // changed frame builder, template or variation line goes red until the set is run again.
 // `results.json` and `scores.json` come from the recorder run and the scoring (tech notes 8.1,
 // 8.2). Until a run, `results.json` is `[]` and `scores.json` holds two empty lists, and this file
-// WAITS: the two tests that need a run are skipped (the run-dependent clauses are proven by the
+// WAITS: the three tests that need a run are skipped (the run-dependent clauses are proven by the
 // checks below on a made-up full set), the rest assert. Once `results.json` holds results the
-// skipped pair runs and asserts the 16 results and every score. No image file, no base64 and no
-// header is ever in `logo-eval/`: the images go to a folder outside the repo.
+// three run and assert the 16 results, every score and the count of scores. No image file, no
+// base64 and no header is ever in `logo-eval/`: the images go to a folder outside the repo.
 //
 // ORV-342 (spec rows 5 and 8, ADR 0018 addition of 2026-12-07, section 4): a result whose request
 // was answered with a status other than 2xx also holds `httpStatus`, `errorCode` and the cleaned
 // `errorMessage`; every other result holds null for all three. The scores hold exactly one score
 // for each result that returned an image and one for each round (a round with no returned draft
-// still holds its round score). The count is checked once the owner has scored (`SCORED`): while
-// `scores.json` holds two empty lists, the run waits for the scores.
+// still holds its round score). Once results are recorded the count always runs: a `scores.json`
+// emptied or short of a score turns this file red, never skipped.
 
 const CASE_IDS = ["E1", "E2", "E3", "E4"] as const;
 const CLAUSES = [
@@ -252,7 +252,6 @@ const files = Object.fromEntries(
   readdirSync(EVAL_DIR).map((name) => [name, readFileSync(resolve(EVAL_DIR, name), "utf8")]),
 );
 const RECORDED = results.length > 0;
-const SCORED = scores.images.length + scores.rounds.length > 0;
 
 /** A full made-up run: 16 results, 14 images back, a score for each, to prove the clauses now. */
 const sha = (n: number) => n.toString(16).padStart(64, "0");
@@ -318,10 +317,6 @@ describe("the evaluation files at the head (T8, row 8)", () => {
     expect(scores).toEqual({ images: [], rounds: [] });
   });
 
-  it.runIf(RECORDED && !SCORED)("waits for the owner's scores: no score yet", () => {
-    expect(scores).toEqual({ images: [], rounds: [] });
-  });
-
   it.runIf(RECORDED)("holds four results per case, each with its fields", () => {
     expect(results).toHaveLength(16);
     expect(resultProblems(results)).toEqual([]);
@@ -331,12 +326,9 @@ describe("the evaluation files at the head (T8, row 8)", () => {
     expect(scoreProblems(scores, results)).toEqual([]);
   });
 
-  it.runIf(RECORDED && SCORED)(
-    "holds one score for each image that came back and one for each round",
-    () => {
-      expect(scoreCountProblems(scores, results)).toEqual([]);
-    },
-  );
+  it.runIf(RECORDED)("holds one score for each image that came back and one for each round", () => {
+    expect(scoreCountProblems(scores, results)).toEqual([]);
+  });
 });
 
 describe("the checks of the evaluation files catch a bad file", () => {
@@ -494,6 +486,17 @@ describe("the checks of the evaluation files catch a bad file", () => {
     const extraRound = clone(FULL_SCORES);
     extraRound.rounds.push(extraRound.rounds[0] as Scores["rounds"][number]);
     expect(scoreCountProblems(extraRound, FULL_RESULTS)).toEqual(["5 round scores for 4 rounds"]);
+  });
+
+  it("report every image and every round as having no score when the scores are emptied (R1)", () => {
+    expect(scoreCountProblems({ images: [], rounds: [] }, FULL_RESULTS)).toEqual([
+      ...FULL_RESULTS.filter((r) => r.status === "ok").map(
+        (r) => `${r.case}-${r.variation}: image has no score`,
+      ),
+      ...CASE_IDS.map((id) => `${id}: round has no score`),
+      "0 image scores for 15 images",
+      "0 round scores for 4 rounds",
+    ]);
   });
 
   it("hold a round score for a round with no returned draft, as the first run's results show", () => {

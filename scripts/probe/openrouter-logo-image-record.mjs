@@ -65,23 +65,40 @@ export const EVAL_FRAMES = [
   { id: "E4", frame: frame("symbol-plus-name", "คลินิกฟัน", "lime", []) },
 ];
 
+/** The most UTF-16 code units of the first answer's `created` or one `-id` header value printed. */
+export const PRINTED_VALUE_MAX_CHARS = 100;
+
+// Between two characters of the key a hostile answer may put white space or any control or format
+// character (a newline, a tab, U+0085, U+009B, U+00AD, U+00A0, U+200B, U+202E, U+2066): all count as
+// a separator, so the key split by them is still found.
+const SEPARATORS = String.raw`[\s\p{Cc}\p{Cf}]*`;
+
+/** The key as a pattern: its characters in order, each one literal, any separator between them. */
+function keyPattern(apiKey) {
+  const literal = [...apiKey].map((c) => c.replace(/[\\^$.*+?()[\]{}|/]/gu, String.raw`\$&`));
+  return new RegExp(literal.join(SEPARATORS), "giu");
+}
+
 /**
- * A provider message made safe to keep (ADR 0018 addition of 2026-12-07 (ORV-342), section 4), in
- * this order: control characters replaced by a space, runs of white space collapsed to one, every
- * occurrence of the key's value replaced by `[key]`, cut to its first 300 UTF-16 code units. Null
- * for anything that is not a string.
+ * A provider-controlled string made safe to keep or print (ADR 0018 addition of 2026-12-07
+ * (ORV-342), section 4), in this order: every occurrence of the key replaced by `[key]`, matched
+ * with letter case ignored and with white space and every Unicode control or format character
+ * (general categories Cc and Cf) allowed between its characters; every such character left in the
+ * text replaced by a space; runs of white space collapsed to one; cut to its first `max` UTF-16 code
+ * units. Null for anything that is not a string.
  */
+export function cleanProviderText(text, apiKey, max) {
+  if (typeof text !== "string") return null;
+  const keyless = apiKey === "" ? text : text.replace(keyPattern(apiKey), "[key]");
+  return keyless
+    .replace(/[\p{Cc}\p{Cf}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .slice(0, max);
+}
+
+/** A provider message made safe to keep: `cleanProviderText` cut to 300 UTF-16 code units. */
 export function cleanErrorMessage(message, apiKey) {
-  if (typeof message !== "string") return null;
-  return (
-    message
-      // eslint-disable-next-line no-control-regex -- the point is to match control characters
-      .replace(/[\u0000-\u001f\u007f]/g, " ")
-      .replace(/\s+/g, " ")
-      .split(apiKey)
-      .join("[key]")
-      .slice(0, ERROR_MESSAGE_MAX_CHARS)
-  );
+  return cleanProviderText(message, apiKey, ERROR_MESSAGE_MAX_CHARS);
 }
 
 const NO_ERROR_FIELDS = { httpStatus: null, errorCode: null, errorMessage: null };
@@ -122,7 +139,12 @@ function tapFetch(fetch, write, state, apiKey) {
     if (isFirst) {
       write(`First request: HTTP ${response.status}`);
       for (const [name, value] of response.headers?.entries?.() ?? []) {
-        if (name.toLowerCase().endsWith("-id")) write(`First request header ${name}: ${value}`);
+        if (name.toLowerCase().endsWith("-id")) {
+          const shown = cleanProviderText(value, apiKey, PRINTED_VALUE_MAX_CHARS);
+          write(
+            `First request header ${cleanProviderText(name, apiKey, PRINTED_VALUE_MAX_CHARS)}: ${shown}`,
+          );
+        }
       }
       // Only `created` is printed from the body: the rest is the image.
       const created = await response
@@ -130,7 +152,12 @@ function tapFetch(fetch, write, state, apiKey) {
         .json()
         .then((body) => body?.created ?? null)
         .catch(() => null);
-      write(`First request created: ${created}`);
+      const shown = cleanProviderText(
+        created === null ? null : String(created),
+        apiKey,
+        PRINTED_VALUE_MAX_CHARS,
+      );
+      write(`First request created: ${shown}`);
     }
     return response;
   };

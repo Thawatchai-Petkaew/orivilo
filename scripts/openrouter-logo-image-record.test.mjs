@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
 import {
   CONFIRM_FLAG,
+  cleanProviderText,
   EVAL_FRAMES,
   OUT_FLAG,
   record,
@@ -587,6 +588,121 @@ describe("T9: the recorder keeps status, code and cleaned message of a request t
     assert.equal(text.includes(FAKE_KEY.slice(0, 8)), false);
     for (const line of lines) assert.equal(line.includes(FAKE_KEY), false);
     assert.equal(calls.length, 16);
+  });
+
+  it("replaces the key written in another letter case, in the file and in the printed line", async () => {
+    const upper = FAKE_KEY.toUpperCase();
+    const mixed = "Sk-Or-V1-Test-0000";
+    const { results, text, lines } = await runWith((n) =>
+      n === 1
+        ? json({ error: { code: 401, message: `bad ${upper} and ${mixed}` } }, 401)
+        : undefined,
+    );
+    assert.equal(results[0].errorMessage, "bad [key] and [key]");
+    assert.equal(text.toLowerCase().includes(FAKE_KEY), false);
+    for (const line of lines) assert.equal(line.toLowerCase().includes(FAKE_KEY), false);
+  });
+
+  // One separator of each kind that white space or a control or format character can be: a newline
+  // and a tab (also Cc), U+00A0 (white space only), U+200B and U+00AD (Cf), U+0085, U+009B and U+0000
+  // (Cc and not white space), U+202E and U+2066 (Cf, bidi).
+  const SEPARATORS_OF_THE_KEY = [
+    ["a newline", "\n"],
+    ["a tab", "\t"],
+    ["U+00A0", " "],
+    ["U+200B", "​"],
+    ["U+00AD", "­"],
+    ["U+0085", "\u0085"],
+    ["U+009B", "\u009b"],
+    ["U+0000", "\u0000"],
+    ["U+202E", "‮"],
+    ["U+2066", "⁦"],
+  ];
+  for (const [name, separator] of SEPARATORS_OF_THE_KEY) {
+    it(`replaces the key split by ${name}, in the file and in the printed line`, async () => {
+      const split = FAKE_KEY.split("").join(separator);
+      const { results, text, lines } = await runWith((n) =>
+        n === 1 ? json({ error: { code: 401, message: `bad ${split} end` } }, 401) : undefined,
+      );
+      assert.equal(results[0].errorMessage, "bad [key] end");
+      assert.equal(text.includes("sk-or"), false);
+      for (const line of lines) assert.equal(line.includes("sk-or"), false);
+    });
+  }
+
+  it("replaces a key split at one place, and a key split by two kinds in a row", async () => {
+    const head = FAKE_KEY.slice(0, 5);
+    const tail = FAKE_KEY.slice(5);
+    const message = `a ${head}​${tail} b ${head}\n ${tail} c`;
+    const { results } = await runWith((n) =>
+      n === 1 ? json({ error: { code: 401, message } }, 401) : undefined,
+    );
+    assert.equal(results[0].errorMessage, "a [key] b [key] c");
+  });
+
+  it("strips C1 controls and format characters from a message, in the file and in the printed line", async () => {
+    const message = "a\u009bb\u0085c‮d⁦e​f­g⁩h";
+    const { results, text, lines } = await runWith((n) =>
+      n === 1 ? json({ error: { code: 400, message } }, 400) : undefined,
+    );
+    assert.equal(results[0].errorMessage, "a b c d e f g h");
+    // JSON.stringify leaves C1 and format characters as they are, so the raw ones would show here.
+    assert.equal(/[\p{Cc}\p{Cf}]/u.test(text.replaceAll("\n", "")), false);
+    const failed = lines.find((l) => / failed: /.test(l));
+    assert.equal(failed, "E1-0 failed: status http, HTTP 400, code 400, message a b c d e f g h");
+    assert.equal(/[\p{Cc}\p{Cf}]/u.test(failed), false);
+  });
+
+  it("cleans the first answer's created before it prints it: an escape sequence, the key, a cut", async () => {
+    const hostile = `\u001b[31m\u001b]0;${FAKE_KEY}\u0007 ${FAKE_KEY.toUpperCase()}‮`;
+    const first = (created) => (n) =>
+      n === 1
+        ? json({ created, data: [{ b64_json: PNG_BASE64 }], usage: { cost: 0.01 } }, 200)
+        : undefined;
+    const { lines } = await runWith(first(hostile));
+    const printed = lines.find((l) => l.startsWith("First request created:"));
+    assert.equal(printed, "First request created:  [31m ]0;[key] [key] ");
+    assert.equal(/[\p{Cc}\p{Cf}]/u.test(printed), false);
+    const long = await runWith(first("9".repeat(500)));
+    assert.equal(
+      long.lines.find((l) => l.startsWith("First request created:")),
+      `First request created: ${"9".repeat(100)}`,
+    );
+    const missing = await runWith(first(undefined));
+    assert.ok(missing.lines.includes("First request created: null"));
+  });
+
+  it("replaces the key in a -id header value and name before it prints them, and cuts the value", async () => {
+    const withHeaders = (headers) => (n) =>
+      n === 1
+        ? json(
+            { created: 1, data: [{ b64_json: PNG_BASE64 }], usage: { cost: 0.01 } },
+            200,
+            headers,
+          )
+        : undefined;
+    const { lines } = await runWith(
+      withHeaders({
+        "x-request-id": `${FAKE_KEY.toUpperCase()} and ${FAKE_KEY.slice(0, 6)}­${FAKE_KEY.slice(6)}`,
+        [`x-${FAKE_KEY}-id`]: "plain",
+        "x-trace-id": "t".repeat(500),
+      }),
+    );
+    const headerLines = lines.filter((l) => l.startsWith("First request header"));
+    assert.deepEqual(headerLines.sort(), [
+      "First request header x-[key]-id: plain",
+      "First request header x-request-id: [key] and [key]",
+      `First request header x-trace-id: ${"t".repeat(100)}`,
+    ]);
+    for (const line of lines) assert.equal(line.toLowerCase().includes("sk-or"), false);
+  });
+
+  it("matches the key's own characters literally, whatever regex characters it holds", () => {
+    const key = "a.b+c(d)[e]^$|\\f?*{1}/";
+    assert.equal(cleanProviderText(`x ${key} axb+c y`, key, 300), "x [key] axb+c y");
+    assert.equal(cleanProviderText(`x ${key.toUpperCase()}`, key, 300), "x [key]");
+    assert.equal(cleanProviderText("text", "", 300), "text");
+    assert.equal(cleanProviderText(5, key, 300), null);
   });
 
   it("gives null for a body with no error.message, a message that is not a string, or no error object", async () => {
