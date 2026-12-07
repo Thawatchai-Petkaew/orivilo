@@ -1,6 +1,6 @@
 ---
 issue: ORV-339 (https://tpetkaew.atlassian.net/browse/ORV-339)
-spec: docs/specs/ORV-339/spec.md v1.1 (2c9a92c), slice S3, rows 19 to 29
+spec: docs/specs/ORV-339/spec.md v1.1 (2c9a92c), slice S3, rows 19 to 29; aligned with v1.7 (0755795) on 2026-12-07
 task: ORV-339-design
 author: designer
 date: 2026-12-07
@@ -32,9 +32,9 @@ Every number below was measured on a rendered mock (section 12): the markup writ
 4. **Ready, no round:** the frame panel says what the drafts will be drawn from, then the estimate in two lines, then the one action, "Draw four logo drafts", on the intent button. The estimate sits above the button in reading order and is the button's description (V8), so it is read before the press.
 5. **Drawing:** the button keeps its name, shows its spinner and says "Drawing four drafts" in its status; a second press does nothing; the view is `aria-busy` (row 21).
 6. **A round came back:** focus goes to the scroll region at its top, so the new state line "Waiting for your choice" is read first (V10). The four drafts sit side by side in one row at desktop width, each with its number, its image, the draft label, the model line and "Use this draft". The frame panel follows once, then the estimate and "Draw four more drafts".
-7. **Partial:** a warning above the drafts says how many came back and that the round counts. **Stopped:** the outcome shows under the button, in words, and the button stays offered (row 24).
-8. **Pick:** "Use this draft" stores the pick. The picked draft moves to the top, alone and larger, with "You picked this draft as the direction for your logo." and the direction line; the other drafts stay below with their own "Use this draft". After colour is decided, one line above the estimate invites another round in the brand colour (row 25).
-9. **Guidebook:** the Logo mark item shows the picked draft with its label, model line, frame and direction line, or, with no pick, the line that sends the person back to the board (row 26).
+7. **Partial:** a warning above the drafts says how many came back and that the round counts. **Stopped:** the outcome shows under the button, in words, and the button stays offered (row 24). 2026-12-07, after the evaluation run: six answers, the sixth `ai-failed` (no price set for the model) shown with the unavailable line and never the counted line (R5).
+8. **Pick:** "Use this draft" stores the pick. The picked draft moves to the top, alone and larger, with "You picked this draft as the direction for your logo." and the direction line; the other drafts stay below with their own "Use this draft". After colour is decided, one line above the estimate invites another round in the brand colour (row 25). 2026-12-07: **a failed pick** shows one line under the pressed draft's own button, focus stays on that button, and nothing else moves (section 7.1).
+9. **Guidebook:** the Logo mark item shows the picked draft with its label, model line, frame and direction line, or, with no pick, the line that sends the person back to the board (row 26). 2026-12-07: while the node waits, the item shows its state line only (G3).
 
 ## 2. Source intent, and what it asks of the look
 
@@ -74,10 +74,10 @@ div.flex.min-w-0.max-w-[60rem].flex-col.gap-6 [data-node=logo-mark] [aria-busy w
     Panel.@container.min-w-0 title=frame.title [data-frame]              the frame (F1)
     div.flex.min-w-0.max-w-[42rem].flex-col.gap-2 [data-round-controls]  (R1)
       p.text-body-sm [data-colour-after]                                 colourAfter, only when asked (R2)
-      div#estimate.flex.min-w-0.flex-col.gap-1 [data-estimate]           p.text-body-sm line, p FIELD_NOTE note
+      div#estimate.flex.min-w-0.flex-col.gap-1 [data-estimate]           p.text-body-sm line, p FIELD_NOTE [data-estimate-note] note in phrases (R3, P3)
       div.flex.flex-wrap.items-center.gap-2 [data-row] > Button intent  Draw / Draw again
-      div role=status > div.mt-1 > Alert info live=off                   stopped by a rule (R4)
-      div role=alert  > div.mt-1 > Alert danger live=off                 failed, unavailable (R4)
+      div role=status > div.mt-1 > Alert info live=off                   stopped by a rule (R5)
+      div role=alert  > div.mt-1 > Alert danger live=off                 failed, unavailable, ai-failed (R5)
 ```
 
 <!-- prettier-ignore -->
@@ -111,7 +111,11 @@ li.flex.min-w-0
         p FIELD_NOTE                                            business.logoMark.model with the stored model id
         div.mt-1.flex.flex-wrap.items-center.gap-2 [data-row]
           Button secondary #pick aria-labelledby="pick name"    business.logoMark.pick
+        div role=alert [data-pick-failure]                      mounted with the tile, empty (0 px) until a pick of this draft fails (7.1)
+          p.mt-2.text-body-sm.text-pretty.break-words.text-feedback-danger-fg   business.logoMark.errors.pickFailed, in phrases (P3)
 ```
+
+2026-12-07, after the evaluation run: the last two lines are new (section 7.1). The picked Panel (D5) has no button, so it never holds the line.
 
 <!-- prettier-ignore -->
 | # | Rule | Measured |
@@ -157,9 +161,25 @@ When the draft route answers 429 for a read (spec row 35, the `logo-draft-read` 
 | --- | --- | --- |
 | R1 | `div.flex.min-w-0.max-w-[42rem].flex-col.gap-2` after the frame panel; shown whenever the frame is ready | |
 | R2 | `business.logoMark.frame.colourAfter` as `p.text-body-sm` (primary ink, a line to act on), first in the block, only when the newest round's frame lists `color` under `madeWithout` and the view's colour is now decided (row 25, second fixture) | shot 19 |
-| R3 | The estimate, two lines (proposal C1): `p.text-body-sm` "Estimated cost: $0.13 for 4 images." in primary ink, then `p` `FIELD_NOTE` the caveat, 4 apart (a style change). `{amount}` by `Intl.NumberFormat` with the catalog locale and USD: "$0.13" en, "US$0.13" th (W1) | each line one line at 1440 in both languages |
+| R3 | The estimate, two lines (proposal C1): `p.text-body-sm` "Estimated cost: $0.21 for 4 images." in primary ink, then `p` `FIELD_NOTE` `[data-estimate-note]` the note `business.logoMark.estimateNote` ("This figure was measured on one test run. The real charge can differ."), in phrases (P3), 4 apart (a style change). `{amount}` by `Intl.NumberFormat` with the catalog locale and USD: "$0.21" en, "US$0.21" th (W1). 2026-12-07, after the evaluation run: the figure was $0.13 and US$0.13 and the note said the request text was left out; spec v1.7 row 20 holds the new figure and words. Play (row 20): `[data-estimate]` text equals the two lines of row 20; every child of `[data-estimate-note]` is a `span` with computed `display` `inline-block`; in the Thai story at 360 the note's two spans have different `top` and each span's height equals the note's line height within 0.5 | each line one line at 1440 in both languages. Note, Thai: one line at 1440 and 414 (370 wide), two lines at 360 (316) and 390 (346), broken at its one space: "ตัวเลขนี้วัดจากการทดสอบครั้งเดียว" / "ค่าใช้จ่ายจริงอาจต่างออกไป". English: one line at 1440, two at 360, 390 and 414. Shots `ready-*` |
 | R4 | The Draw button, `variant="intent"`, `md`: `business.logoMark.draw` with no round, `business.logoMark.drawAgain` with one; 8 under the estimate | 175.5 en, 164.5 th (draw); 180.7 en, 176.8 th (again); 40 tall |
-| R5 | Outcomes under the button, 12 below it (`gap-2` and `mt-1`), as the failure region of the other views: `role=status` container for an `info` Alert, `role=alert` container for a `danger` Alert, both mounted with the view, each Alert `live="off"`. Kinds: `failed` danger, title `errors.aiFailed`, description `counted`; `unavailable` danger, title `errors.unavailable`; `ai-not-configured`, `ai-rate-limited` (with `{time}`), `ai-spend-cap` info, title only. Danger when something broke (the job ran and failed, or the service is down); info when a rule stopped the round before it ran. No image, no AI label, the button still offered (row 24) | 672 wide; shots 13 to 17 |
+| R5 | Outcomes under the button, 12 below it (`gap-2` and `mt-1`), as the failure region of the other views: `role=status` container for an `info` Alert, `role=alert` container for a `danger` Alert, both mounted with the view, each Alert `live="off"`. Kinds: `failed` danger, title `errors.aiFailed`, description `counted`; `unavailable` danger, title `errors.unavailable`; `ai-failed` danger, title `errors.unavailable`, no description, never `counted`; `ai-not-configured`, `ai-rate-limited` (with `{time}`), `ai-spend-cap` info, title only. Danger when something broke (the job ran and failed, the service is down, or the model has no price, `logo-round-1` step 6); info when a rule stopped the round before it ran. No image, no AI label, the button still offered (row 24). Each title is set in phrases (P3), one phrasing `span` holding the parts (the Alert rule allows one phrasing element). 2026-12-07, after the evaluation run: six kinds, was five; `ai-failed` looks exactly as `unavailable`, so the view's answer type gains `ai-failed` and maps it to the same lines, and a Thai title breaks only at its spaces (without phrases, "ลองใหม่ภาย / หลัง" broke inside a word at 390, shot `stopped-light-th-390`) | 672 wide; shots 13 to 17; `stopped-*`, `stopped-phrases-*`: the Thai unavailable title one line at 1440 and 414, two at 360 and 390, "ตอนนี้ยังวาดภาพร่างโลโก้ไม่ได้" / "ลองใหม่ภายหลัง" |
+
+### 7.1 A failed pick (`logo-pick-1`, row 25), added 2026-12-07 after the evaluation run
+
+Before this, the design gave a failed pick no line, so the built view showed nothing. Spec v1.7 asks for one line, `business.logoMark.errors.pickFailed`, with the view as it was before the press.
+
+<!-- prettier-ignore -->
+| # | Rule | Measured |
+| --- | --- | --- |
+| P1 | **Where.** In the pressed draft's own Panel, after its `[data-row]` (the "Use this draft" row), on the tile's start edge. Every grid tile holds `div role="alert" [data-pick-failure]`, mounted with the tile and empty; after a failed pick of draft n, draft n's container holds `p.mt-2.text-body-sm.text-pretty.break-words.text-feedback-danger-fg` with the line. One line in the view at most: a failure on another draft moves it there. Play (row 25): after each of the four answers, draft 2's `[data-pick-failure]` text equals `errors.pickFailed`; the other three are empty with height 0; the line's left equals the left of draft 2's `h3` within 0.5 | empty container 0 tall; line x 275 = the tile's content x at 1440, x 32 at 360, 390 and 414 |
+| P2 | **What it is.** A line, not an Alert: the danger ink `feedback.danger.fg` through the existing `text-feedback-danger-fg`, as the Colour view's image refusal line (`[data-image-error]`, `color-view.tsx`), no icon, no surface, no edge. The words say what happened and the fix, so the ink is not the only sign. An Alert in a 199 px tile broke its Thai title inside "ไม่ / สำเร็จ" and drew a second edged box inside the Panel (tried on the proof, section 17) | text `rgb(180, 35, 24)` on the Panel `rgb(234, 234, 234)` in light, `rgb(245, 138, 128)` on `rgb(37, 36, 46)` in dark; ratios computed in the browser from those values: 5.46 and 6.44. `pnpm contrast` does not hold this pair (`feedback.danger.fg` on `surface.sunken`), so nothing here claims it passes a check |
+| P3 | **Phrases.** The line, the estimate note (R3) and the R5 titles split at each space into `span.inline-block.max-w-full` joined by single spaces, the form of `Phrases` in `knowledge-palettes.tsx`; the text content is unchanged. A Thai line then breaks only between phrases, and a phrase wider than its line still wraps inside itself. English reads as normal word wrap | without it (measured on the same text): the note broke "ครั้ง / เดียว" at 195.5, "ค่า / ใช้จ่าย" at 230 and left "ออกไป" alone at 346; the pick line broke "ลอง / อีกครั้ง" at 170 and 180. With it, every break falls on the space |
+| P4 | **Live role and focus.** The container is `role=alert` mounted before the answer (`alert-mount-1` form), so the line is spoken once when it arrives; the `p` has no role. Focus stays on the pressed "Use this draft", which is not `aria-disabled` once the answer is in. No focus move: the view is as it was (V10 moves focus only for a new round or a new pick). Play: `document.activeElement` is draft 2's pick button; it has no `aria-disabled` | focused button with its ring in every `pick-failed` shot |
+| P5 | **How long.** No timer, no close. Cleared when any "Use this draft" is pressed (at the press, so a second failure is inserted again and spoken again), when Draw is pressed, and when the node gets a new round or a new pick. The state line, the drafts' order, `[data-picked]` and the picked line do not change. Play: after the four answers the state line is still `awaitingChoice`'s, the tiles read `data-draft` 1, 2, 3, 4, there is no `[data-picked]` and no `business.logoMark.picked` text; a next press empties `[data-pick-failure]` before its answer resolves | |
+| P6 | **Look.** At desktop width the four tiles of the row stretch to one height and their buttons stay on one line; the line sits under its own button only. At 360 a tile is alone in its row, so only that tile grows. Play at 1440: tile heights equal within 0.5 and button tops equal within 0.5 with the line shown; `expectNoGlyphClip` on the Thai line | 1440: Thai one line, 199 wide, tiles 537.2 each; English two lines ("This draft could not be" / "picked. Try again."), tiles 561 each; button tops 561 in all four. 360: one line in both languages (284 wide), the tile 401.6 against 369.8. 390 and 414: one line. 1024 story width: as 1440. Shots `pick-failed-*` |
+
+The view needs to know that a pick failed: the caller's `onPick` answers whether a pick was stored, and a call that throws counts as failed, as `onDraw` does today (the type is the builder's).
 
 ## 8. States of the view (`logo-node-1`)
 
@@ -173,11 +193,12 @@ When the draft route answers 429 for a read (spec row 35, the `logo-draft-read` 
 | M5 | Drawing (21) | as M3 | as M3 | as M3 | Draw loading, status "Drawing four drafts" | 05 |
 | M6 | Waiting for a choice (22) | "Waiting for your choice" | by the frame | 4 drafts, frame | estimate, Draw again | 06, 08, 09, 10 |
 | M7 | Partial (23) | as M6 | by the frame | warning, 2 drafts, frame | as M6 | 12, 36 |
-| M8 | Stopped (24), five answers | the state before the press | as before | as before | as before, the outcome alert | 13 to 17 |
+| M8 | Stopped (24), six answers (five before 2026-12-07; `ai-failed` shows as `unavailable`) | the state before the press | as before | as before | as before, the outcome alert | 13 to 17, `stopped-*` |
 | M9 | Picked (25) | "Direction picked" | by the frame | the pick, 3 drafts, frame | as M6 | 07, 11 |
 | M10 | Picked, colour decided since (25) | as M9 | as M9 | as M9 | colourAfter, estimate, Draw again | 19 |
 | M11 | A round in colour | "Waiting for your choice" | by the frame | 4 drafts, frame with family and display style | as M6 | 20 |
 | M12 | Drawing again over a round | as M6 or M9 | as before | as before, every pick button `aria-disabled` | Draw again loading | (as 05) |
+| M13 | A failed pick (25), added 2026-12-07 | as before the press | as before | as before, plus the line of 7.1 under the pressed draft's button | as before | `pick-failed-*` |
 
 ## 9. The guidebook item (`logo-mark`)
 
@@ -188,10 +209,10 @@ The ORV-302 item anatomy (its design section 6), in the visual section between L
 | --- | --- | --- | --- |
 | G1 | Picked (`done`, method `ai-draft-picked`) | `h3` "Logo mark", state line `business.state.picked`, the provisional pair when the frame rests on a skipped step (`mt-1`) | `Panel.w-full.max-w-[17rem]` holding the image box of 5.2 (I1 to I7, the same edge); then `div.flex.min-w-0.flex-col.gap-2` `[data-labels]` of `FIELD_NOTE` draft label and model line; then the frame lines (F2 with a `p` `FIELD_NOTE` lead-in "Drawn from:" in place of a panel title, one up at 640); then `p.text-body-sm` `[data-direction]` `business.logoMark.direction` in primary ink, the item's closing line |
 | G2 | Round, no pick, or no round (`open`) | `h3`, state line, then the note `p` `FIELD_NOTE` `business.guidebook.logoMarkOpen` in `[data-notes]` (`mt-1`) | none: no image |
-| G3 | Waiting | `h3`, `business.state.waiting` naming `waitingFor` | none |
+| G3 | Waiting | `h3`, `business.state.waiting` naming `waitingFor`, and nothing else: no `[data-notes]` (no `logoMarkOpen` note), no provisional pair, no `[data-ask]`. 2026-12-07, after the evaluation run: spec v1.7 (`logo-node-1`, row 26) says so in words; the look was already this. Play (`GuidebookLogoWaiting` and English): the item's state text equals "Waits for Logo type" / "รอ ประเภทโลโก้ ก่อน"; `[data-head]` has exactly two children, the `h3` and `[data-state]`; the item has no `[data-notes]`, `[data-value]` or `img` and does not contain `business.guidebook.logoMarkOpen`; the trademark line of "Not in this guidebook" is on the page | none. Measured: the item is its head only (1 child, head 2 children), between Logo type and Colour at the items' `gap-8`, x 400 at 1440 and 16 at 360. Shots `guidebook-waiting-*` |
 
 - The Panel is the image's ground, for the reason of I2; it holds the image only, so the page stays a text column with one figure in it. Measured: image 240 x 240 at 1440 and 360 (Panel 272), start x 400 at 1440 and 16 at 360, `scrollWidth` equal to the window.
-- The trademark line stays in "Not in this guidebook" (`ip-screen`) in all three states; no other line about trademarks is added.
+- The trademark line stays in "Not in this guidebook" (`ip-screen`) in all three states (the four guidebooks of row 26); no other line about trademarks is added.
 - `business.guidebook.notYet.logoMark` is removed (spec "Copy keys").
 
 ## 10. Plays (spec rows 19 to 29)
@@ -204,9 +225,11 @@ The ORV-302 item anatomy (its design section 6), in the visual section between L
 | 21 | `LogoMarkDrawing` | after the first press the button has `data-loading`, `aria-disabled="true"`, its visible text still "Draw four logo drafts" and its `[role=status]` "Drawing four drafts"; the view root `aria-busy="true"`; a second press leaves the call counter at 1 |
 | 22 | `LogoMarkDrafts`, `LogoMarkDraftsEnglish` | four `[data-draft]` tiles, four `img` with the alt of their number, four label lines, four model lines; `[data-frame]` once; tiles equal in height within 0.5 and their buttons' tops equal within 0.5 at 1440; the four images' tops equal; Draw text "Draw four more drafts" |
 | 23 | `LogoMarkPartial`, `LogoMarkPartialEnglish` | the warning Alert's title and description; two tiles, numbered 1 and 2; tile width equal to the 4-up width of row 22 within 0.5 |
-| 24 | `LogoMarkStopped`, `LogoMarkStoppedEnglish` | per answer: the alert of R5 with its kind (`data-variant`), title and description; no `img` and no label line in the view; Draw present and not `aria-disabled` |
+| 24 | `LogoMarkStopped`, `LogoMarkStoppedEnglish` | per answer, six in turn (`failed`, `ai-not-configured`, `ai-rate-limited`, `ai-spend-cap`, `unavailable`, `ai-failed`): the alert of R5 with its kind (`data-variant`), title and description, in the container of its role; for `ai-failed` `data-variant` `danger`, title `errors.unavailable`, description empty, and the view's text does not contain `business.logoMark.counted`; no `img` and no label line in the view; Draw present and not `aria-disabled`. 2026-12-07: was five answers |
 | 25 | `LogoMarkPicked`, `LogoMarkPickedAfterColour` and English | `[data-picked]` is the first Panel of `[data-fields]`; it has no button; its image box is wider than every grid tile's; its text holds the picked line, the direction line, the label and the model line; three grid tiles; the after-colour case shows `[data-colour-after]` first in the controls |
+| 25 | `LogoMarkPickFailed`, `LogoMarkPickFailedEnglish` (2026-12-07) | one play, the pick stub answering `signed-out`, `forbidden`, `invalid-input` and `unavailable` in turn, each a press of "Use this draft, Draft 2": the clauses of P1, P4, P5 and P6 after each answer; one pick call per press |
 | 26 | `GuidebookLogoPicked`, `GuidebookLogoOpen` and English | as G1 and G2; one `img` in the picked item, none in the open one; the item order of G1 |
+| 26 | `GuidebookLogoWaiting`, `GuidebookLogoWaitingEnglish` (2026-12-07) | the clauses of G3 on the guidebook of `DONE` without `LOGO_TYPE` |
 | 27 | play "logo honesty" | every `img` in a story has exactly one label line and one model line in its `[data-draft]` or `[data-item]`; the words of `logo-label-1` appear only in its lines |
 | 28 | `LogoMarkNarrow`, `LogoMarkNarrowEnglish` | inside `atWindow(360, 800)`: `documentElement.scrollWidth` at most 360; each tile's image box 120 within 1 and the text column right of it; Tab order Draw (M3), then after the round each "Use this draft" in draft order and Draw again; each focused control inside the region's box after `scrollIntoView`; `expectFocusBorderForm` on "Use this draft" and Draw; `expectNoGlyphClip` on the Thai label line of Draft 1; after a round, `document.activeElement` is the scroll region and its `scrollTop` is 0 (V10) |
 | 29 | `LogoMarkUntrustedText` | the hostile name as text in the frame's working name `dd` and in each `img` `alt`; no element from it; each `src` equals the fixture's URL |
@@ -216,13 +239,14 @@ The stories use labelled fixture images, small synthetic PNGs that say they are 
 
 ## 11. Strings
 
-Every key is the spec's. The spec holds C1 to C3 since v1.2, with the wording below; the rows keep their numbers as the record of the proposals:
+Every key is the spec's. The spec holds C1 to C3 since v1.2 and C4 since v1.7, with the wording below; the rows keep their numbers as the record of the proposals:
 
 <!-- prettier-ignore -->
 | # | Key | English | Thai | Why |
 | --- | --- | --- | --- | --- |
 | C1 | `business.logoMark.estimate` (changed, in the spec) | Estimated cost: {amount} for {count} images. | ค่าใช้จ่ายโดยประมาณ {amount} สำหรับภาพ {count} ภาพ | One key of two sentences wrapped mid-phrase at 672 ("...ไม่ได้แจ้ง / ราคาไว้"); split, each line ends at a phrase, and the amount reads first in primary ink |
-| C1 | `business.logoMark.estimateNote` (new, in the spec) | It leaves out the charge for the request text, which the provider does not list. | ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้ | The caveat, in the note ink under the amount; the words are the spec's |
+| C1 | `business.logoMark.estimateNote` (new, in the spec; new words in v1.7) | This figure was measured on one test run. The real charge can differ. | ตัวเลขนี้วัดจากการทดสอบครั้งเดียว ค่าใช้จ่ายจริงอาจต่างออกไป | The note, in the note ink under the amount; the words are the spec's. 2026-12-07, after the evaluation run: the words were "It leaves out the charge for the request text, which the provider does not list." / "ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้"; the run's figure includes the request text. Read in place at 1440, 360, 390 and 414 in both languages: no word changed (R3, P3) |
+| C4 | `business.logoMark.errors.pickFailed` (new in spec v1.7) | This draft could not be picked. Try again. | เลือกภาพร่างนี้ไม่สำเร็จ ลองอีกครั้ง | The line of 7.1; the words are the spec's. Read in place at 1440, 1024, 360, 390 and 414 in both languages: no word changed; with phrases the Thai line breaks only at its space (P3, P6) |
 | C2 | r2. `business.logoMark.imageFailed` (new, in the spec) | This draft could not be shown. Reload the page to try again. | แสดงภาพร่างนี้ไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง | The spec has no line for a stored draft whose picture did not load from the draft route (I5); a reload asks the route again, since no URL expires (the spec's wording) |
 | C3 | `business.state.skipped` (reused, in the spec's reused list) | Skipped for now | ข้ามไว้ก่อน | The Core idea row of a frame that rests on a skipped step (F3) |
 
@@ -257,9 +281,10 @@ View heights at 1440 en: waiting 23.8, ready 388.3, ready provisional 447.9, sto
 
 - Components: `CanvasBoard`, `Dialog`, `DialogContent size="viewer"`, `ScrollArea`, `Panel` (title and untitled), `Button` (`intent`, `secondary`, `md`, `loading`, `loadingLabel`, `aria-labelledby`, `aria-describedby`, `aria-disabled`), `Alert` (`warning`, `danger`, `info`, `live="off"`), `Skeleton` (`block`), `SkeletonGroup`.
 - Type and ink: `text-body-sm`, `text-body-md`, `FIELD_NOTE`; the Panel title's own type; the inherited primary ink.
-- Layout only: `flex`, `flex-col`, `flex-wrap`, `flex-1`, `grid`, `grid-cols-1`, `@[34rem]:grid-cols-2`, `@[56rem]:grid-cols-4`, `@[44rem]:grid-cols-2`, `@[36rem]:grid-cols-[15rem_minmax(0,1fr)]`, `@max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)]`, `@max-[34rem]:items-start`, `@max-[34rem]:gap-x-3`, `@[36rem]:gap-x-4`, `@container`, `items-center`, `gap-1`, `gap-2`, `gap-3`, `gap-6`, `gap-x-4`, `gap-y-3`, `mt-1`, `min-w-0`, `max-w-[60rem]`, `max-w-[42rem]`, `max-w-[17rem]`, `w-full`, `size-full`, `aspect-square`, `relative`, `block`, `object-contain`, `whitespace-pre-wrap`, `text-center`, `p-3`, `items-center`, `justify-center`.
-- Data hooks: `data-swatch="image"` (I3), `data-draft`, `data-picked`, `data-draft-image`, `data-frame`, `data-estimate`, `data-round-controls`, `data-colour-after`.
-- No colour, radius, shadow or font utility; no inline style; no new token; no recipe class named in a view.
+- Layout only: `flex`, `flex-col`, `flex-wrap`, `flex-1`, `grid`, `grid-cols-1`, `@[34rem]:grid-cols-2`, `@[56rem]:grid-cols-4`, `@[44rem]:grid-cols-2`, `@[36rem]:grid-cols-[15rem_minmax(0,1fr)]`, `@max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)]`, `@max-[34rem]:items-start`, `@max-[34rem]:gap-x-3`, `@[36rem]:gap-x-4`, `@container`, `items-center`, `gap-1`, `gap-2`, `gap-3`, `gap-6`, `gap-x-4`, `gap-y-3`, `mt-1`, `min-w-0`, `max-w-[60rem]`, `max-w-[42rem]`, `max-w-[17rem]`, `w-full`, `size-full`, `aspect-square`, `relative`, `block`, `object-contain`, `whitespace-pre-wrap`, `text-center`, `p-3`, `items-center`, `justify-center`; since 2026-12-07 also `mt-2`, `inline-block`, `max-w-full`, `text-pretty`, `break-words` (P1, P3).
+- Ink: since 2026-12-07 `text-feedback-danger-fg`, the existing utility of the `feedback.danger.fg` token the Colour view already uses, for the line of 7.1 only.
+- Data hooks: `data-swatch="image"` (I3), `data-draft`, `data-picked`, `data-draft-image`, `data-frame`, `data-estimate`, `data-round-controls`, `data-colour-after`; since 2026-12-07 `data-estimate-note` (R3) and `data-pick-failure` (P1).
+- No radius, shadow or font utility and no colour utility other than the one ink above; no inline style; no new token; no recipe class named in a view.
 
 ## 15. Impact on what exists
 
@@ -269,6 +294,7 @@ View heights at 1440 en: waiting 23.8, ready 388.3, ready provisional 447.9, sto
 - `guidebook.tsx`: the `logo-mark` item of section 9 replaces ORV-302 design 7.3.
 - `recipes.css` and `catalog/application/panel.yaml`: the rule of section 13 point 1, if taken.
 - `node-views.test.ts`: the new view names no recipe class.
+- Since 2026-12-07: `logo-mark-text.ts` `LogoDrawAnswer` gains `ai-failed`, mapped by `logoStopLines` to the `unavailable` lines (R5); `LogoMarkControls.onPick` answers whether the pick was stored (7.1); the view gains the phrase split of P3 (beside the one in `knowledge-palettes.tsx`, or that one shared); the catalogs gain `errors.pickFailed` and the new `estimateNote` words (spec v1.7); `logo-mark.stories.tsx` gains `LogoMarkPickFailed` and English and a sixth answer in the stopped play; `guidebook.stories.tsx` gains `GuidebookLogoWaiting` and English.
 - ORV-302 design 7.3 and section 13 row `logo-mark`, and ORV-298 design 2.1 (column 7 holds two cards), are superseded by sections 3 and 9 here.
 
 ## 16. Screens for visual QA
@@ -280,6 +306,9 @@ View heights at 1440 en: waiting 23.8, ready 388.3, ready provisional 447.9, sto
 - Image loading and failed (28, 29); focus on "Use this draft" and on Draw (30, 31); the hostile name (32).
 - Guidebook G1 at 1440 English light, Thai dark, Thai 360; G2; G1 with the provisional pair (21 to 25).
 - Thai marks above and below in every Thai frame, at the label lines and the frame values.
+- Since 2026-12-07: the failed pick (M13) at 1440 and 360, Thai and English, light and dark: the line under draft 2's button only, the four tiles of one height and their buttons on one line at 1440, focus on the pressed button; the estimate note (R3) and the unavailable alert of `ai-failed` (R5) at 360 Thai, each broken at a space; the waiting guidebook item (G3), its state line only.
+
+Proof of 2026-12-07 (task ORV-341-design-r1): the proposed markup injected into the built stories `LogoMarkReady`, `LogoMarkDrafts`, `LogoMarkStopped` (the play ends on the `unavailable` look, which `ai-failed` shares) and `GuidebookVisualOpen` (Logo mark waits for Logo type), static Storybook from this branch, headed Google Chrome, neutral profile. PNGs in `.orivilo/runs/ORV-341/ORV-341-design-r1/screenshots/`, each named `ORV-341-design-r1-<state>-<mode>-<locale>-<width>.png`: states `ready`, `pick-failed`, `stopped` and `guidebook-waiting` in Thai and English, light and dark, at 1440 and 360, plus light crops at 390 and 414 (and 1024 for `pick-failed`) for the first three; `stopped-phrases`, the R5 title in phrases, in Thai light at 360, 390 and 414 and dark at 360 and 1440; the contact sheet `ORV-341-design-r1-contact-sheet.png` holds all 51.
 
 Proof PNGs, `/private/tmp/claude-501/-Users-tawatchaipetkaew-My-Work-NOXIOUS-ORIVILO/1a700de3-9f5f-41df-9e15-cdbbfd48f205/scratchpad/orv-339-design/shots/`: `01-state-waiting-logo-type-en-light-1440`, `02-state-waiting-core-idea-en-light-1440`, `03-state-ready-en-light-1440`, `04-state-ready-provisional-en-light-1440`, `05-state-drawing-en-light-1440`, `06-state-awaiting-choice-en-light-1440`, `07-state-picked-en-light-1440`, `08-round-th-light-1440`, `09-round-th-dark-1440`, `09b-round-th-dark-1440-edge-off`, `10-round-th-light-360`, `11-picked-en-dark-1440`, `12-partial-en-light-1440`, `13-failed-en-light-1440`, `14-rate-limited-en-light-1440`, `15-spend-cap-en-light-1440`, `16-not-configured-th-light-360`, `17-unavailable-th-dark-360`, `18-one-colour-round-th-light-1440`, `19-picked-after-colour-th-light-1440`, `20-colour-round-en-dark-1440`, `21-guidebook-picked-en-light-1440`, `22-guidebook-picked-th-dark-1440`, `23-guidebook-picked-th-light-360`, `24-guidebook-open-en-light-1440`, `25-guidebook-skipped-th-light-1440`, `26-board-en-light-1440`, `27-board-th-dark-1440`, `28-image-loading-failed-en-light-1440`, `29-image-loading-failed-th-dark-360`, `30-focus-pick-en-light-1440`, `31-focus-draw-th-dark-360`, `32-untrusted-name-en-light-1440`, `33-long-thai-name-th-light-360`, `34-round-en-light-1024`, `35-round-en-light-800`, `36-partial-th-dark-360` (each `.png`).
 
@@ -294,6 +323,9 @@ Proof PNGs, `/private/tmp/claude-501/-Users-tawatchaipetkaew-My-Work-NOXIOUS-ORI
 - **A label and value table for the frame** (tried first: label column beside the value). Field name over value matches every other view and the guidebook, and stacks cleanly at 360.
 - **The estimate as one line of two sentences.** Proposal C1 splits it.
 - **A wider guidebook figure.** 240 px keeps the guidebook a text column with one figure in it; the board is where drafts are compared.
+- **An Alert for the failed pick, inside the tile** (2026-12-07). Rendered at 1440: the danger Alert's edge drew a second box in the Panel, and its title, about 121 px wide beside the icon tile, broke the Thai line inside "ไม่ / สำเร็จ". The line of 7.1 says the same in one line of danger ink.
+- **One failed-pick line for the whole view**, above the drafts or in the round controls (2026-12-07). At 360 the four tiles stack about 370 px each, so a line away from the pressed button is off screen when the person presses Draft 3 or 4; the line belongs where the pick was pressed (`alert-use-1`).
+- **A separate look for `ai-failed`** (2026-12-07). The person cannot act on "no price set"; spec v1.7 gives it the unavailable line, and one look for one line keeps the six answers to two kinds.
 
 Seen on the mock, not changed here: the loading Skeleton takes the media radius while a loaded draft is square (the catalog Skeleton shape); at 360 the Thai direction line breaks inside the loanword เวกเตอร์ (Chrome's dictionary, a width break no catalog string can prevent); the guidebook preface "No AI was used to put it together" sits above an AI-drawn draft, as it already does above a positioning option drafted by AI: the item's own label says what drew it.
 
@@ -301,3 +333,4 @@ Seen on the mock, not changed here: the loading Skeleton takes the media radius 
 
 - 2026-12-07, ORV-339-design: first version, slice S3 (spec rows 19 to 29), with the rendered proof of section 12.
 - 2026-12-07, ORV-341-design-fix: words aligned with spec v1.6 and the same-origin draft route of slice S2 (a path read on every view, nothing expires): the anatomy's `src`, I5, I6 (eager, reason restated), I7 and C2 say r2; a sentence on a 429 read under 5.2; section 11, the opening paragraph and section 13 point 2 say the spec holds C1 to C3 and the readings. No row renumbered, no state added, the proof frames not reshot.
+- 2026-12-07, ORV-341-design-r1: aligned with spec v1.7 after the evaluation run: R3 ($0.21, US$0.21, the new note), R5 (six answers, `ai-failed` as unavailable, never the counted line), new section 7.1 (P1 to P6, the failed pick line under the pressed draft's button) and M13, G3 (state line only), C1 words and new C4, plays of rows 24 to 26 with `LogoMarkPickFailed`, `GuidebookLogoWaiting` and their English stories, the phrase split of P3 for Thai lines; no copy word changed; proof re-rendered in light and dark at 1440 and 360 (section 16).
