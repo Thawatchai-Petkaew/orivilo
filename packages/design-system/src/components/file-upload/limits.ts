@@ -53,7 +53,7 @@ export const acceptOf = (limits: FileUploadLimits) =>
 
 /** The line that shows the limits before any choice, built from `limits` and never typed. */
 export function limitsText(limits: FileUploadLimits, locale: Locale, m: Messages): string {
-  return fill(m.fileUpload.limits, {
+  return fill(limits.maxFiles === 1 ? m.fileUpload.limitsOne : m.fileUpload.limits, {
     types: typesText(limits),
     size: fileSizeText(limits.maxBytes, locale, m),
     count: limits.maxFiles,

@@ -1,7 +1,13 @@
 import { type Limit, LIMITS, type Subject } from "@orivilo/auth";
 import { captureLines, expectLineShape } from "@orivilo/auth/log-testing";
 import type { GateState, StoredEntry } from "@orivilo/intent-engine";
-import { PERSONALITY_AXES, STAND_IN_LINEUP } from "@orivilo/intent-engine";
+import {
+  checkLineupRows,
+  colourAreasOf,
+  iconColourOf,
+  PERSONALITY_AXES,
+  STAND_IN_LINEUP,
+} from "@orivilo/intent-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ORV-291 tech notes section 13, T16 to T18 (spec rows 2, 4, 5 and 7): `enterFoundation`, the door
@@ -779,6 +785,34 @@ describe("give the lineup", () => {
     for (const secret of [...SECRETS, ...RIVAL_TEXT]) {
       expect(whereAxisCouldLeak(outcome)).not.toContain(secret);
     }
+  });
+
+  // ORV-338 (ORV-314 row 28, `image-local-1`): the view measures an image in the browser, offers its
+  // colour, and saves it through the lineup check the way a typed colour is saved. Here the raster
+  // is flat cyan (what the browser hands the engine for a flat image), the rows are the view's own
+  // (`checkLineupRows`), and what the door keeps is the entry a person typing the hex makes: a name
+  // and a hex, nothing of the image, its file name or its shares.
+  it("a measured colour saves as a typed one", async () => {
+    const raster = new Uint8Array(8 * 8 * 4);
+    for (let i = 0; i < raster.length; i += 4) raster.set([0x00, 0xc8, 0xe0, 255], i);
+    const measured = iconColourOf(colourAreasOf(raster));
+    expect(measured).toMatchObject({ hex: "#00C8E0", family: "cyan" });
+    const checked = checkLineupRows([{ name: "Canva", hex: measured?.hex ?? "" }], PROJECT_ID);
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+
+    const outcome = await enterFoundation({ projectId: PROJECT_ID, ...checked.request });
+    expect(outcome).toEqual({ ok: true, value: { node: "competitive-frame", kind: "lineup" } });
+    const typed = await enterFoundation(lineupEntry([{ name: "Canva", hex: "#00c8e0" }]));
+    expect(typed).toEqual(outcome);
+    expect(state.saved).toHaveLength(2);
+    expect(state.saved[0]).toEqual(state.saved[1]);
+    expect(JSON.stringify(state.saved[0]?.entry.payload)).toBe(
+      '{"lineup":[{"name":"Canva","hex":"#00C8E0"}]}',
+    );
+    // The image, its file name and its shares are not in the request the view builds either.
+    expect(Object.keys(checked.request).sort()).toEqual(["kind", "node", "payload"]);
+    expect(JSON.stringify(checked.request)).not.toMatch(/share|family|file|image|areas/i);
   });
 
   it("never reaches a line with a competitor when the save fails", async () => {

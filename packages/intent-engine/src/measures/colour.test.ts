@@ -6,9 +6,13 @@ import {
   component,
   declaredColoursOf,
   hueOf,
+  ICON_FAMILY_SHARE,
+  iconColourOf,
   linearChannel,
   oklchOf,
   paletteOf,
+  RASTER_MAX_EDGE,
+  rasterSizeOf,
   type ColourArea,
 } from "./colour";
 
@@ -469,5 +473,201 @@ describe("declaredColoursOf", () => {
 
   it("an empty stylesheet gives none", () => {
     expect(declaredColoursOf("")).toEqual([]);
+  });
+});
+
+// `icon-colour-1` (ORV-314 rows 24 and 29): one colour per icon from the colour areas of its image.
+// The inputs of the first four are W1's family shares, copied from the know-how document's icon
+// table (section 5 C, "ผลจากการรันจริงกับไอคอน 7 ราย"); each family is one area here, with a hex
+// that `classifyHex` puts in the family, so the pick reads the band the engine gives it.
+describe("one colour per icon", () => {
+  const area = (hex: string, share: number): ColourArea => ({
+    hex,
+    share,
+    band: classifyHex(`#${hex}`),
+    lightness: 0.5,
+    chroma: 0.1,
+  });
+  // One hex per family, checked against the classifier below.
+  const HEX = {
+    cyan: "00bcd4",
+    violet: "7b3fd9",
+    blue: "1f5fe0",
+    orange: "ff7a00",
+    magenta: "e0189c",
+    red: "e02020",
+    lime: "9fd400",
+    ink: "101010",
+    paper: "f4f4f4",
+  } as const;
+  const of = (...pairs: [keyof typeof HEX, number][]) => pairs.map(([f, s]) => area(HEX[f], s));
+
+  /** Every order of a list, so "the same areas in any order" is every order and not a sample. */
+  const orders = <T>(list: readonly T[]): T[][] =>
+    list.length <= 1
+      ? [[...list]]
+      : list.flatMap((item, i) =>
+          orders([...list.slice(0, i), ...list.slice(i + 1)]).map((rest) => [item, ...rest]),
+        );
+
+  it("the fixture hexes sit in the families they stand for", () => {
+    for (const [family, hex] of Object.entries(HEX)) expect(classifyHex(`#${hex}`)).toBe(family);
+  });
+
+  it.each([
+    ["Canva", "cyan", of(["cyan", 0.53], ["violet", 0.22], ["blue", 0.16]), "#00BCD4"],
+    [
+      "Lovable",
+      "orange",
+      of(["orange", 0.26], ["violet", 0.2], ["magenta", 0.2], ["red", 0.09]),
+      "#FF7A00",
+    ],
+    ["Relume", "magenta", of(["magenta", 1]), "#E0189C"],
+    ["Framer", "ink", of(["ink", 1]), "#101010"],
+  ] as const)("%s gives the %s family, in every order of its areas", (name, family, areas, hex) => {
+    for (const order of orders(areas)) {
+      const colour = iconColourOf(order);
+      expect(colour?.family, name).toBe(family);
+      expect(colour?.hex, name).toBe(hex);
+    }
+  });
+
+  it("five families of a fifth each and no ink or paper give no colour", () => {
+    const five = of(["red", 0.2], ["orange", 0.2], ["lime", 0.2], ["cyan", 0.2], ["violet", 0.2]);
+    for (const order of orders(five)) expect(iconColourOf(order)).toBeNull();
+  });
+
+  it("an empty list gives no colour", () => {
+    expect(iconColourOf([])).toBeNull();
+  });
+
+  it("the share of a family is the sum of its areas, so two small areas can make the colour", () => {
+    const colour = iconColourOf([area("00bcd4", 0.14), area("00c8e0", 0.13), area("ff7a00", 0.2)]);
+    expect(colour?.family).toBe("cyan");
+    // The largest area of the family, not the first or the last.
+    expect(colour?.hex).toBe("#00BCD4");
+    expect(colour?.share).toBeCloseTo(0.27, 10);
+  });
+
+  it("the sum counts chromatic areas only: ink and paper do not add to a family or make one", () => {
+    const colour = iconColourOf(of(["ink", 0.4], ["paper", 0.3], ["cyan", 0.2], ["orange", 0.1]));
+    expect(colour).toMatchObject({ family: "ink", hex: "#101010", share: 0.4 });
+  });
+
+  it("a family at exactly the share is the colour, and one just under it is not", () => {
+    expect(ICON_FAMILY_SHARE).toBe(0.25);
+    expect(iconColourOf(of(["cyan", 0.25], ["ink", 0.5]))?.family).toBe("cyan");
+    expect(iconColourOf(of(["cyan", 0.2499999], ["ink", 0.5]))?.family).toBe("ink");
+  });
+
+  it("below the share the largest ink or paper area is the colour, and a chromatic area never is", () => {
+    expect(iconColourOf(of(["cyan", 0.2], ["ink", 0.1], ["paper", 0.3]))?.family).toBe("paper");
+    expect(iconColourOf(of(["cyan", 0.2], ["ink", 0.3], ["paper", 0.1]))?.family).toBe("ink");
+    expect(iconColourOf(of(["cyan", 0.2], ["orange", 0.2]))).toBeNull();
+  });
+
+  it("the ink or paper area is one area, not the sum of its family", () => {
+    const colour = iconColourOf([area("101010", 0.15), area("1a1a1a", 0.15), area("f4f4f4", 0.2)]);
+    // Ink sums to 0.3 but its largest area is 0.15; paper's one area, 0.2, is the largest.
+    expect(colour).toMatchObject({ family: "paper", hex: "#F4F4F4", share: 0.2 });
+  });
+
+  it("an ink area that wins reports its own share, not the sum of the ink areas", () => {
+    const colour = iconColourOf([area("101010", 0.15), area("1a1a1a", 0.12), area("f4f4f4", 0.1)]);
+    expect(colour).toMatchObject({ family: "ink", hex: "#101010", share: 0.15 });
+  });
+
+  it("a tie between families goes to the family name, in either order", () => {
+    const tie = of(["red", 0.3], ["blue", 0.3]);
+    for (const order of orders(tie)) expect(iconColourOf(order)?.family).toBe("blue");
+  });
+
+  it("a tie between two areas of the family goes to the hex in text order", () => {
+    const tie = [area("00c8e0", 0.3), area("00bcd4", 0.3)];
+    for (const order of orders(tie)) expect(iconColourOf(order)?.hex).toBe("#00BCD4");
+  });
+
+  it("a tie between ink and paper goes to the family name", () => {
+    const tie = of(["paper", 0.1], ["ink", 0.1]);
+    for (const order of orders(tie)) expect(iconColourOf(order)?.family).toBe("ink");
+  });
+
+  it("a larger share beats the name: the larger family wins whatever its name", () => {
+    expect(iconColourOf(of(["red", 0.3], ["blue", 0.31]))?.family).toBe("blue");
+    expect(iconColourOf(of(["blue", 0.3], ["red", 0.31]))?.family).toBe("red");
+  });
+
+  it("a float sum that depends on its order never changes the result", () => {
+    // 0.1 + 0.2 + 0.3 is 0.6000000000000001 in this order and 0.6 in the reverse one; the other
+    // family is 0.6 exactly, so an order-dependent sum flips a tie into a win and back.
+    const areas = [
+      area("e02020", 0.1),
+      area("e03030", 0.2),
+      area("e04040", 0.3),
+      area("ff7a00", 0.6),
+    ];
+    const results = new Set(orders(areas).map((order) => iconColourOf(order)?.family));
+    expect(results.size).toBe(1);
+  });
+
+  it("the hex is # and six upper-case digits for the lineup", () => {
+    expect(iconColourOf([area("00bcd4", 1)])?.hex).toMatch(/^#[0-9A-F]{6}$/);
+  });
+
+  it("lists every family with its share, largest first, then by name", () => {
+    const colour = iconColourOf(of(["cyan", 0.5], ["violet", 0.2], ["blue", 0.2], ["ink", 0.1]));
+    expect(colour?.families).toEqual([
+      { family: "cyan", share: 0.5 },
+      { family: "blue", share: 0.2 },
+      { family: "violet", share: 0.2 },
+      { family: "ink", share: 0.1 },
+    ]);
+  });
+
+  it("does not change the list it is given", () => {
+    const areas = of(["cyan", 0.4], ["red", 0.3]);
+    const copy = structuredClone(areas);
+    iconColourOf(areas);
+    expect(areas).toEqual(copy);
+  });
+});
+
+// `image-local-1` (ORV-314 row 25, W4): the raster one image is measured at.
+describe("the raster of an image", () => {
+  it("is at most 128 pixels on its long edge: 128 by 128 is 16,384 pixels, the most one measure reads (W4)", () => {
+    expect(RASTER_MAX_EDGE).toBe(128);
+    expect(RASTER_MAX_EDGE * RASTER_MAX_EDGE).toBe(16384);
+  });
+
+  it.each([
+    [512, 512, 128, 128],
+    [4000, 1000, 128, 32],
+    [1000, 4000, 32, 128],
+    [129, 129, 128, 128],
+    [200, 100, 128, 64],
+    [1000, 3, 128, 1],
+    [300, 500, 77, 128],
+    [3, 1000, 1, 128],
+  ])("draws %i by %i at %i by %i", (width, height, w, h) => {
+    expect(rasterSizeOf(width, height)).toEqual({ width: w, height: h });
+  });
+
+  it("never enlarges an image that is small already", () => {
+    expect(rasterSizeOf(128, 128)).toEqual({ width: 128, height: 128 });
+    expect(rasterSizeOf(127, 40)).toEqual({ width: 127, height: 40 });
+    expect(rasterSizeOf(1, 1)).toEqual({ width: 1, height: 1 });
+  });
+
+  it("keeps the aspect to within a pixel and puts the long edge at the bound, whatever the size", () => {
+    for (const [width, height] of [
+      [4001, 3999],
+      [777, 1301],
+      [640, 480],
+    ] as const) {
+      const out = rasterSizeOf(width, height);
+      expect(Math.max(out.width, out.height)).toBe(RASTER_MAX_EDGE);
+      const short = Math.min(width, height) * (RASTER_MAX_EDGE / Math.max(width, height));
+      expect(Math.abs(Math.min(out.width, out.height) - short)).toBeLessThanOrEqual(0.5);
+    }
   });
 });
