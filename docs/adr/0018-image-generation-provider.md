@@ -213,3 +213,130 @@ Decision 5's `logo-mark.draftLabel` and the Impact list's `logo-mark.draftLabel`
 - The `@aws-sdk/client-s3` package is a new runtime dependency of `apps/web`, the S3 client of the sample on Supabase's S3 authentication page (K-0454, section 2); the `security` role reviews it (ADR 0015 decision 2).
 
 Confirmation: not confirmed yet; follow-up: ORV-339 slice S2, where `apps/web/server/logo-storage.test.ts` "one module" fails when any file other than `logo-storage.ts` names a `SUPABASE_S3_` variable or imports `@aws-sdk/client-s3`, `apps/web/app/api/logo-drafts/[draftId]/route.test.ts` "the draft route" fails on another order of the authorization check and the Storage read, on a missing header or on a byte mismatch served, `business.integration.test.ts` "logo drafts stay private" and "logo tables" fail on a read across workspaces or a storage key of another form, and `logo-answer-1`'s test in slice S1 fails on an image over 4,194,304 bytes accepted; then the storage probe run once on staging after the owner's steps, recorded on the card. Part A of section 1 is confirmed by the tests it names once S1 and S2 are merged into `develop`.
+
+## Addition, 2026-12-07 (ORV-342): the `logo-image` pin moves to `google-vertex/global`, the request sends the two data fields, and how a refusal is read
+
+- Status of this addition: decided by the architect (task `ORV-342-adr-pin-vertex`) on the main session's ruling in ORV-342 comment 11128: keep the owner's zero data retention setting and move the pin to the endpoint that setting allows. The owner was told and may choose the other way, relaxing the account setting; that way would be a further addition (section 2). The Status line, decisions 1 to 7, Consequences, the Confirmation line and the addition above stay as written; this addition says how they read from this date.
+- Not decided here: the spend cap reservation point (SEC-5), the evaluation result and the Status change. They belong to the additions after the rerun.
+- Rests on K-0456 (confidence 0.75, read 2026-12-07). K-0073's statement that the Image API has no `zdr` and no `data_collection` field and K-0074's single endpoint are as of 2026-10-26; K-0456 records the later state of both (its sections 1 and 3 and "Open points"). No knowledge entry is changed here.
+- Labels used below. **Fact:** page text recorded in a knowledge entry, cited by section. **Observation:** what a live call on the owner's account answered (ORV-342 comment 11128); not page text, no confidence. **Inference:** our reading, never grounds on its own.
+
+### 1. What the failed run and the two diagnostic requests showed (observation)
+
+| #   | What was sent                                                                                                                                                                                | Answer                                                                                                                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | The evaluation run of `logo-eval-1`, 16 requests in four rounds of four, approved by the owner on 2026-12-07, with decision 4's body: `only: ["google-ai-studio"]`, `allow_fallbacks: false` | HTTP 404 on all 16; no image and no cost (`logo-eval/results.json`: clause `http` and cost null on every row)                                                                                                           |
+| 2   | One diagnostic request in the same body shape, provider `google-ai-studio`                                                                                                                   | 404: "0 endpoints out of 1 requested are available matching your guardrail restrictions and data policy", "ZDR violation (account settings): 1 endpoint excluded", configurable on the OpenRouter privacy settings page |
+| 3   | One diagnostic request in the same body shape, provider `google-vertex/global`, with the test sentence "A plain black circle on a white ground." as its prompt, not a prompt of the engine   | Passed routing; 400: "Gemini blocked this request: it was flagged for copyrighted or trademarked material"                                                                                                              |
+
+- **Fact (K-0456 section 2).** OpenRouter's ZDR guide says zero data retention "Removes AI Studio endpoints" for Google models, and keeps Vertex endpoints that use Safety Retention only when Safety Retention is allowed. The ZDR endpoint list carries this model's Vertex endpoint, `google-vertex/global`, with `safety_retention: true`, and, in K-0456's chunked read, no AI Studio endpoint.
+- **Observation.** The owner's account enforces zero data retention on Image API requests: request 2's message names "account settings" as the reason the one requested endpoint was excluded.
+- **Inference (K-0456 "Inference").** Requests 2 and 3 fit the pages if the account enforces zero data retention and allows Safety Retention for Google, which is what ADR 0009's addition of 2026-10-23 says the owner set. The settings page itself has not been read (section 5).
+- **Inference.** Request 3's refusal concerns the test sentence only; it says nothing yet about how often the engine's prompts are refused. The rerun measures that, and decision 2's exit test judges it.
+
+### 2. The pin: `google-vertex/global`, by its full slug, with no fallback
+
+- **Decided.** `logo-image` is pinned to the one endpoint `google-vertex/global`: `provider.only` holds that full slug and nothing else, with `allow_fallbacks: false`. The model id, the price constants and the rest of the body do not change.
+- **Why the full slug.** Fact (K-0456 section 4): the routing guide says a base slug such as `google-vertex` matches every endpoint of that provider, variants and regions included, and that the full slug targets one; the endpoint record names this one `google-vertex/global` (K-0456 section 1). Inference: that the full slug rule holds on the Image API. The rule is written on a page scoped to the other APIs, and request 3 of section 1 passing routing is its only support on images.
+- **Why nothing else changes.** Fact (K-0456 section 1): both endpoints list the same parameters (`n` 1 to 1, `input_references` 0 to 14, `resolution` 1K, 2K or 4K, 14 aspect ratios with `1:1`, no `seed`, no `output_format`) and the same price line, 0.00003 US dollars per output image token. Decision 4's body, decision 2's price row, the estimate of decision 4 and the Consequences cost table keep their figures and their basis.
+- **Not a fallback.** This is a pinned setting changed by a recorded decision. No request is ever retried on another endpoint (decision 4, ADR 0009 point 3).
+- **Not chosen.** The base slug `google-vertex`: it would also match any Vertex endpoint OpenRouter adds later, which is hidden routing. Both endpoints with fallback: against decision 4. Back to `google-ai-studio` with the account setting relaxed, the owner's other way: it gives up the account's zero data retention for the endpoint the ZDR guide drops (K-0456 section 2), where Google's own Gemini API page says to use Vertex AI for guaranteed zero data retention (K-0456, "Google's own pages"). If the owner chooses it, it is a further addition that also drops `zdr` from the request (section 3) and needs its own rerun.
+
+### 3. The request sends `zdr: true` and `data_collection: "deny"`
+
+The `logo-image` request body from this date, with the prompt shortened here:
+
+```json
+{
+  "model": "google/gemini-nano-banana-2.1",
+  "prompt": "<the prompt of decision 3>",
+  "n": 1,
+  "resolution": "1K",
+  "aspect_ratio": "1:1",
+  "provider": {
+    "only": ["google-vertex/global"],
+    "allow_fallbacks": false,
+    "zdr": true,
+    "data_collection": "deny"
+  }
+}
+```
+
+- **Fact (K-0456 section 3).** The Image API reference now lists `provider.zdr` ("Whether to restrict routing to only ZDR (Zero Data Retention)" endpoints) and `provider.data_collection` (`deny`, `allow` or null, default `allow`; an error when no provider meets it). K-0073 read the same reference on 2026-10-26 and found neither. The routing guide says the request's `zdr` works as an OR with the account and guardrail settings and "can only ensure ZDR is enabled, not override" them.
+- **Why both.** ADR 0009 point 4 sets both fields on every request; decision 4 left them out of image requests only because the reference had no such fields. ADR 0009's addition of 2026-10-23 had `logo-image` deny data collection but not require zero retention, because with zero retention only Google could not serve the job. Fact (K-0456 section 2): a request with zero data retention enforced still reaches a Vertex endpoint that uses Safety Retention when the account allows Safety Retention, which that addition says the owner set. So requiring it no longer stops the job on the pinned endpoint, and `logo-image` now sends `zdr: true` as well. This changes that addition's request line for `logo-image` only; ADR 0009 is not edited (this ADR already amends it for image jobs, "Amends" line).
+- **What the fields add when the account already enforces it.** The request carries the policy itself. If the account setting is relaxed or changed, `logo-image` requests still go only to an endpoint on the ZDR list that does not collect data, which closes the Consequences risk "image calls may follow it silently" for these two settings. If OpenRouter takes the Vertex endpoint off its ZDR list, every request is refused at routing instead of running. Neither field can loosen what the account enforces (fact above). Prompt logging and Safety Retention stay account settings only.
+- **The risk, weighed.** Neither field has been sent on a live image call, and no page states their effect on the Image API in so many words (K-0456 section 3, "Not stated"). The rerun of the 16 requests is the only live test before the job ships, so it tests three changes together: the pin and the two fields. A routing refusal reported no cost (section 1, row 1), so the risk is a lost run, not spend; a field held back now would need a run of its own later.
+- **What the rerun must show.**
+  1. No request is answered with a routing refusal: an HTTP 404 whose recorded message begins "0 endpoints out of". A 400 whose message names `zdr`, `data_collection` or another `provider` field counts as the body refused, the same way.
+  2. At least one request returns an image, so a body with both fields is accepted and served.
+  3. OpenRouter's activity record of the first request shows the provider Google Vertex. The answer does not name it (K-0072), so this comes from the record that `logo-live-check-1` reads.
+
+  If 1 fails, no image job ships; the architect records the run in a further addition and the main session takes the next step to the owner (drop `zdr` and rely on the account, or the owner's other way). No field is dropped on a guess. If every request is a model refusal, routing is still shown, and the result goes to decision 2's exit test result, not here.
+
+### 4. How the engine and the recorder read a refusal
+
+- **Two kinds.** A routing refusal: no endpoint satisfies both the request and the account, so no model runs (section 1, row 2). A model refusal: the endpoint ran the request and declined it (section 1, row 3).
+- **Fact (K-0456 section 5).** For the chat, Responses and Messages APIs the docs give 503 or 404 for a routing refusal and 403 (`content_policy_violation` or `refusal`) for a model refusal. The Image API reference names neither case. **Observation:** on the Image API the main session saw 404 and 400. The documented and observed statuses differ (K-0456 "Open points"), so any check on a status or a message text rests on two observations, not on a contract.
+- **The engine, in the POC: one clause is enough.** Every answer that is not a 2xx stays the one clause `http` with a null cost, and no provider message is read or kept (decision 4, `logo-answer-1`), whichever kind it is. The person's screen says the same thing in both cases (the round shows what came back and says generation failed when nothing did, decision 4); no retry differs by kind; and the limit counts the round either way (decision 7). A clause or a message per kind needs a status or code the Image API documents, and a later card with its own copy keys.
+- **The recorder keeps what tells them apart.** For each request of the run that is answered with a status other than 2xx, the row in `logo-eval/results.json` keeps, beside its fields today:
+  - `httpStatus`: the response's status, an integer; null when no response came (network or timeout);
+  - `errorCode`: the body's `error.code` when it is an integer, else null;
+  - `errorMessage`: the body's `error.message` when it is a string, cleaned: the body read with a bound before it is parsed, control characters replaced by a space, runs of white space collapsed to one, any occurrence of the key's value replaced by `[key]`, and cut to its first 300 characters; null when the field is missing or the body is not JSON.
+
+  A row whose request returned 2xx has all three null. Never kept: any header, the key, `error.metadata` (its `raw` carries the provider's verbatim payload, K-0456 section 5), `openrouter_metadata` and `user_id`. The recorder reads these in its own fetch wrapper, from a copy of the response, so the engine's adapter does not change. The run's prompts are built from fixture frames, so a message that repeats a prompt holds no customer data.
+
+- **In the result.** The exit test result addition reads each failed row by its status and message and labels it a routing refusal, a model refusal or other, as an observation. A model refusal counts as a draft that did not come back, never as a pass, and its count is given apart.
+
+### 5. The live check of decision 4: what is now observed, and what still waits
+
+- **Observed (section 1, row 2):** an account-level zero data retention setting filters the endpoints of `POST /api/v1/images`. That is the first live evidence on owner question 1, for the zero retention part only. The nearest page text is the reference's `response_format` sentence naming "zero-data-retention requests (account settings, guardrails or `provider.zdr`)", which K-0456 section 3 marks as not stating it outright.
+- **Inference only:** that the account allows Safety Retention for Google (section 1).
+- **Nothing observed** about the training setting or prompt logging.
+- **Still waiting for the owner and the rerun**, as decision 4 and `logo-live-check-1` set it: the three account settings as the owner reads them on the OpenRouter settings page that day (training off, Google Safety Retention allowed, prompt logging off), since the main session cannot sign in for him; what identifies the rerun's first generation and what OpenRouter's activity record of it shows about logging and the provider; and the conclusion, "applies" only when that record shows it, else "not shown". These are recorded in the dated addition to decision 4 that the addition above names (row 9). This section is not that record.
+- No image job ships before that record exists (owner question 1's condition, unchanged).
+
+### 6. The privacy notice: Vertex keeps flagged prompts for up to 90 days
+
+- **Fact (K-0456 section 2, the ZDR guide; "Google's own pages", Vertex AI abuse monitoring).** Since 2026-10-18 Google requires Safety Retention for its models served through Vertex. Google may retain prompts that its safety classifiers flag, for up to 90 days, for abuse monitoring, and that data is not used to train any model. Prompts are not retained by default (K-0456 section 2, the reference's `safety_retention` text). No page read states a retention period for the images the model returns.
+- **Consequence.** The sentence the notice has to carry (ADR 0009 addition of 2026-10-23; Consequences above, "Processors for PDPA"), "Google may keep images and logo prompts briefly for safety monitoring and never trains on them", reads for `logo-image` from this date: Google may keep a logo prompt that its safety systems flag for up to 90 days to check for abuse, may keep images, and does not use either to train models. It no longer says "briefly", and it names no period for images.
+- **What a prompt holds.** The business name, the core idea and the frame values (decision 3). A name can be a person's name, so a flagged prompt can hold personal data.
+- **The gap stays stated.** No page read says how Google's terms apply to calls made through OpenRouter (K-0456, "Google's own pages", last point; owner question 3).
+- The notice is not written yet (ADR 0015, "Privacy notice"). It carries this sentence before real customers use the job; placing it is the main session's, and no screen claims anything about retention before then.
+
+### How the lines that name `google-ai-studio` or the missing fields read from this date
+
+| Line                                                                                                       | Reads from this date as                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Facts table, K-0074 row: "one endpoint, `google-ai-studio`"                                                | True as of 2026-10-26. On 2026-12-07 the model has two endpoints, `google-vertex/global` and `google-ai-studio`, with the same parameters and output price (K-0456 section 1) |
+| Facts table, K-0073 row: no `zdr` and no `data_collection`, and its inference                              | True as of 2026-10-26. The reference now lists both (K-0456 section 3); the inference is observed for zero retention only (section 5)                                         |
+| Options table, option A: "Two gaps"                                                                        | The second gap is closed: both fields are listed and sent (section 3)                                                                                                         |
+| Decision 2, "Why this model": "It has a single endpoint, so pinning the provider leaves no hidden routing" | It has two endpoints; pinning one by its full slug with no fallback leaves no hidden routing (section 2, with the inference on the slug rule)                                 |
+| Decision 4, request: `provider: { only: ["google-ai-studio"], allow_fallbacks: false }`                    | `provider: { only: ["google-vertex/global"], allow_fallbacks: false, zdr: true, data_collection: "deny" }` (section 3)                                                        |
+| Decision 4, data policy: no per-request field, the account settings relied on                              | The request sends both fields; Safety Retention for Google allowed and prompt logging off stay account settings; owner question 1 as section 5 states it                      |
+| Decision 4, answer: "the single allowed provider and `allow_fallbacks: false`" tie the image to the model  | The single allowed provider is `google-vertex/global`                                                                                                                         |
+| Consequences, "Data policy is set on the account, not the request"                                         | Set on both (section 3); prompt logging and Safety Retention stay on the release checklist                                                                                    |
+| Consequences, "Processors for PDPA"                                                                        | As section 6                                                                                                                                                                  |
+| Confirmation line: `only: ["google-ai-studio"]` and `allow_fallbacks: false`                               | `only: ["google-vertex/global"]`, `allow_fallbacks: false`, `zdr: true` and `data_collection: "deny"`                                                                         |
+| The addition above, Part A, first row                                                                      | The same provider object, still tested by `openrouter-image.test.ts` "the request" (row 5)                                                                                    |
+| Impact list, environment line                                                                              | The same three settings; with `zdr: true` sent, "Google safety retention allowed" is needed for the job to route at all                                                       |
+
+### What the builder changes for this addition
+
+- `packages/intent-engine/src/openrouter.ts`: the `logo-image` value of `AI_IMAGE_PROVIDERS` becomes `google-vertex/global`, its comment pointing to this addition.
+- `packages/intent-engine/src/openrouter-image.ts`: the request body's `provider` object gains `zdr: true` and `data_collection: "deny"`; the body keeps its six top-level keys; how an answer is read does not change.
+- `packages/intent-engine/src/openrouter.test.ts`: the test that pins the one provider for `logo-image` pins `google-vertex/global`.
+- `packages/intent-engine/src/openrouter-image.test.ts`, "the request": the `provider` object is exactly the four keys and values of section 3.
+- `packages/intent-engine/src/business/logo-image.test.ts`: the round's body check pins the same `provider` object.
+- `scripts/probe/openrouter-logo-image-record.mjs`: the three fields of section 4 on each row, read in its fetch wrapper with the bound and the cleaning given there.
+- `scripts/openrouter-logo-image-record.test.mjs`: the provider check, and tests that fail when a 404 routing body or a 400 model body is not recorded with its status, code and cleaned message; when a message over 300 characters is not cut, or one holding the key's value keeps it; when a body with no `error.message` or not JSON gives other than null; when a header value, `metadata`, `openrouter_metadata` or `user_id` reaches `results.json`; and when a 2xx row has other than three nulls.
+- `packages/intent-engine/src/business/logo-eval/`: the rerun writes `cases.json` and `results.json` again.
+
+### Consequences of the pin move
+
+- The job now depends on two things outside the code: the account allowing Safety Retention for Google, and the Vertex endpoint staying on OpenRouter's ZDR list. If either changes, every request is refused at routing, at no reported cost, and the round says generation failed. That fails closed.
+- Google may keep flagged logo prompts for up to 90 days (section 6).
+- A neutral test sentence was refused as copyrighted or trademarked material (section 1). If the engine's prompts are refused often, the exit test of decision 2 shows it, and its path applies.
+- The Vertex entry's `"status": -5` on the ZDR list is not explained by any page read (K-0456 "Open points"); the rerun shows whether it routes.
+- The owner's other way stays open as a further addition (section 2).
+
+Confirmation: not confirmed yet; follow-up: ORV-342's builder task, where `openrouter.test.ts` fails when `AI_IMAGE_PROVIDERS["logo-image"]` is not `google-vertex/global`, `openrouter-image.test.ts` "the request" fails when the `provider` object is not exactly the four keys and values of section 3, and `scripts/openrouter-logo-image-record.test.mjs` fails on the cases section 4 lists; then the rerun of the 16 requests shows the three points of section 3, recorded in the dated addition to decision 4 named in section 5 and in the exit test result of decision 2.
