@@ -74,7 +74,12 @@ describe("the request (T5, row 5)", () => {
       n: 1,
       resolution: "1K",
       aspect_ratio: "1:1",
-      provider: { only: ["google-ai-studio"], allow_fallbacks: false },
+      provider: {
+        only: ["google-vertex/global"],
+        allow_fallbacks: false,
+        zdr: true,
+        data_collection: "deny",
+      },
     });
   });
 
@@ -117,7 +122,7 @@ describe("the request (T5, row 5)", () => {
       n: 1,
       resolution: "1K",
       aspect_ratio: "1:1",
-      provider: { only: ["prov"], allow_fallbacks: false },
+      provider: { only: ["prov"], allow_fallbacks: false, zdr: true, data_collection: "deny" },
     });
   });
 });

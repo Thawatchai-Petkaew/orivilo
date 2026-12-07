@@ -18,6 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it, mock } from "node:test";
 import { fileURLToPath } from "node:url";
+import { format, resolveConfig } from "prettier";
 import {
   CONFIRM_FLAG,
   EVAL_FRAMES,
@@ -73,11 +74,17 @@ const imageAnswer = () =>
     },
   );
 
-/** A fake `fetch` that keeps every call; `status(n)` picks the answer for the n-th call (from 1). */
-function fakeFetch(status = () => 200) {
+/**
+ * A fake `fetch` that keeps every call; `status(n)` picks the answer for the n-th call (from 1).
+ * `reply(n)` may return a whole `Response` for the n-th call (or undefined to leave it to `status`),
+ * and may throw to stand for a network failure.
+ */
+function fakeFetch(status = () => 200, reply = () => undefined) {
   const calls = [];
   const fetch = async (url, init) => {
     calls.push({ url, init });
+    const custom = reply(calls.length);
+    if (custom !== undefined) return custom;
     const code = status(calls.length);
     return code === 200 ? imageAnswer() : new Response("{}", { status: code });
   };
@@ -285,7 +292,12 @@ describe("T9: the recorder with the flag, a folder and a key", () => {
         "resolution",
       ]);
       assert.equal(body.model, AI_MODELS["logo-image"]);
-      assert.deepEqual(body.provider, { only: ["google-ai-studio"], allow_fallbacks: false });
+      assert.deepEqual(body.provider, {
+        only: ["google-vertex/global"],
+        allow_fallbacks: false,
+        zdr: true,
+        data_collection: "deny",
+      });
       assert.equal(init.headers.Authorization, `Bearer ${FAKE_KEY}`);
       assert.equal(init.body.includes(FAKE_KEY), false);
     }
@@ -345,6 +357,9 @@ describe("T9: the recorder with the flag, a folder and a key", () => {
           "byteCount",
           "case",
           "costMicroUsd",
+          "errorCode",
+          "errorMessage",
+          "httpStatus",
           "mediaType",
           "ms",
           "sha256",
@@ -353,6 +368,8 @@ describe("T9: the recorder with the flag, a folder and a key", () => {
         ].sort(),
       );
       assert.equal(r.status, "ok");
+      // A request answered with a 2xx: all three error fields are null.
+      assert.deepEqual([r.httpStatus, r.errorCode, r.errorMessage], [null, null, null]);
       assert.equal(r.mediaType, "image/png");
       assert.equal(r.byteCount, PNG.byteLength);
       assert.equal(r.sha256, createHash("sha256").update(PNG).digest("hex"));
@@ -426,6 +443,9 @@ describe("T9: the recorder with the flag, a folder and a key", () => {
       sha256: null,
       costMicroUsd: null,
       ms: results[1].ms,
+      httpStatus: 500,
+      errorCode: null,
+      errorMessage: null,
     });
     assert.equal(results.filter((r) => r.status === "ok").length, 15);
     assert.equal(existsSync(join(out, "E1-1.png")), false);
@@ -440,6 +460,293 @@ describe("T9: the recorder with the flag, a folder and a key", () => {
     assert.equal(calls.length, 16);
     const results = JSON.parse(readFileSync(join(evalDir, "results.json"), "utf8"));
     assert.ok(results.every((r) => r.status === "http"));
+  });
+});
+
+// ADR 0018 addition of 2026-12-07 (ORV-342), section 4: the three fields of a request that was not
+// answered with a 2xx. Bodies here are made up; the stand-in key is FAKE_KEY.
+const ROUTING_MESSAGE =
+  "0 endpoints out of 1 requested are available matching your guardrail restrictions and data policy";
+const MODEL_MESSAGE =
+  "Gemini blocked this request: it was flagged for copyrighted or trademarked material";
+const json = (body, status, headers = {}) =>
+  new Response(JSON.stringify(body), { status, headers });
+/** Runs the recorder with the n-th answer given by `reply`; returns its rows, lines and files. */
+async function runWith(reply) {
+  const { out, evalDir } = folders();
+  const { fetch, calls } = fakeFetch(() => 200, reply);
+  const lines = [];
+  const code = await record({ ...confirmed(out), fetch, evalDir, write: (l) => lines.push(l) });
+  const text = Object.values(read(evalDir))
+    .map((b) => b.toString("utf8"))
+    .join("\n");
+  return {
+    code,
+    calls,
+    lines,
+    text,
+    results: JSON.parse(readFileSync(join(evalDir, "results.json"), "utf8")),
+  };
+}
+const fieldsOf = (r) => [r.httpStatus, r.errorCode, r.errorMessage];
+
+describe("T9: the recorder keeps status, code and cleaned message of a request that failed", () => {
+  it("records a 404 routing body and a 400 model body with their status, code and message", async () => {
+    const { results, calls } = await runWith((n) =>
+      n === 1
+        ? json({ error: { code: 404, message: ROUTING_MESSAGE } }, 404)
+        : n === 2
+          ? json({ error: { code: 400, message: MODEL_MESSAGE } }, 400)
+          : undefined,
+    );
+    assert.equal(calls.length, 16);
+    assert.equal(results[0].status, "http");
+    assert.deepEqual(fieldsOf(results[0]), [404, 404, ROUTING_MESSAGE]);
+    assert.equal(results[1].status, "http");
+    assert.deepEqual(fieldsOf(results[1]), [400, 400, MODEL_MESSAGE]);
+    for (const r of results.slice(2)) assert.deepEqual(fieldsOf(r), [null, null, null]);
+  });
+
+  it("matches each answer to its own request, not to the order the answers arrive in", async () => {
+    // The fourth request of the first round answers first.
+    const pending = [];
+    const { out, evalDir } = folders();
+    const calls = [];
+    const fetch = async (url, init) => {
+      calls.push({ url, init });
+      const at = calls.length;
+      if (at > 4) return imageAnswer();
+      return new Promise((done) => pending.push({ at, done }));
+    };
+    const run = record({ ...confirmed(out), fetch, evalDir, write: () => undefined });
+    while (pending.length < 4) await new Promise((r) => setImmediate(r));
+    const answers = { 4: 400, 3: 404, 2: 429, 1: 500 };
+    for (const at of [4, 3, 2, 1]) {
+      pending
+        .find((p) => p.at === at)
+        .done(json({ error: { code: answers[at], message: `m${at}` } }, answers[at]));
+    }
+    await run;
+    const results = JSON.parse(readFileSync(join(evalDir, "results.json"), "utf8"));
+    assert.deepEqual(results.slice(0, 4).map(fieldsOf), [
+      [500, 500, "m1"],
+      [429, 429, "m2"],
+      [404, 404, "m3"],
+      [400, 400, "m4"],
+    ]);
+  });
+
+  it("cuts a message over 300 characters to its first 300, and keeps one of exactly 300", async () => {
+    const long = Array.from({ length: 400 }, (_, i) => String.fromCharCode(97 + (i % 26))).join("");
+    const { results } = await runWith((n) =>
+      n === 1
+        ? json({ error: { code: 400, message: long } }, 400)
+        : n === 2
+          ? json({ error: { code: 400, message: long.slice(0, 300) } }, 400)
+          : n === 3
+            ? json({ error: { code: 400, message: long.slice(0, 301) } }, 400)
+            : undefined,
+    );
+    assert.equal(results[0].errorMessage, long.slice(0, 300));
+    assert.equal(results[1].errorMessage, long.slice(0, 300));
+    assert.equal(results[2].errorMessage, long.slice(0, 300));
+  });
+
+  it("counts the cut in UTF-16 code units", async () => {
+    const message = "ก".repeat(299) + "😀" + "tail";
+    const { results } = await runWith((n) =>
+      n === 1 ? json({ error: { code: 400, message } }, 400) : undefined,
+    );
+    assert.equal(results[0].errorMessage.length, 300);
+    assert.equal(results[0].errorMessage, message.slice(0, 300));
+  });
+
+  it("replaces control characters by a space and collapses runs of white space, in that order", async () => {
+    const { results } = await runWith((n) =>
+      n === 1
+        ? json({ error: { code: 400, message: "a\n\t\u0000\u0000b  \u007fc\r\nd" } }, 400)
+        : undefined,
+    );
+    assert.equal(results[0].errorMessage, "a b c d");
+  });
+
+  it("replaces every occurrence of the key's value by [key], before it cuts", async () => {
+    const message = `x${FAKE_KEY}y ${FAKE_KEY}`;
+    const edge = "z".repeat(297) + FAKE_KEY + " tail";
+    const { results, text, lines, calls } = await runWith((n) =>
+      n === 1
+        ? json({ error: { code: 401, message } }, 401)
+        : n === 2
+          ? json({ error: { code: 401, message: edge } }, 401)
+          : undefined,
+    );
+    assert.equal(results[0].errorMessage, "x[key]y [key]");
+    // Cut after the replacement: the edge holds the replaced text, never the first part of the key.
+    assert.equal(results[1].errorMessage, "z".repeat(297) + "[ke");
+    assert.equal(text.includes(FAKE_KEY), false);
+    assert.equal(text.includes(FAKE_KEY.slice(0, 8)), false);
+    for (const line of lines) assert.equal(line.includes(FAKE_KEY), false);
+    assert.equal(calls.length, 16);
+  });
+
+  it("gives null for a body with no error.message, a message that is not a string, or no error object", async () => {
+    const bodies = [
+      { error: { code: 400 } },
+      { error: { code: 400, message: 5 } },
+      { error: { code: 400, message: null } },
+      { error: "plain text" },
+      { message: "top level only" },
+      [],
+    ];
+    const { results } = await runWith((n) =>
+      n <= bodies.length ? json(bodies[n - 1], 400) : undefined,
+    );
+    assert.deepEqual(results.slice(0, 3).map(fieldsOf), [
+      [400, 400, null],
+      [400, 400, null],
+      [400, 400, null],
+    ]);
+    for (const r of results.slice(3, bodies.length))
+      assert.deepEqual(fieldsOf(r), [400, null, null]);
+  });
+
+  it("gives null code and message for a body that is not JSON, and for an empty one", async () => {
+    const { results } = await runWith((n) =>
+      n === 1
+        ? new Response("<html>Bad gateway</html>", { status: 502 })
+        : n === 2
+          ? new Response("", { status: 503 })
+          : undefined,
+    );
+    assert.deepEqual(fieldsOf(results[0]), [502, null, null]);
+    assert.deepEqual(fieldsOf(results[1]), [503, null, null]);
+    assert.equal(results[0].status, "http");
+  });
+
+  it("keeps the code only when it is an integer", async () => {
+    const codes = ["404", 404.5, null, true, 0];
+    const { results } = await runWith((n) =>
+      n <= codes.length ? json({ error: { code: codes[n - 1], message: "m" } }, 400) : undefined,
+    );
+    assert.deepEqual(
+      results.slice(0, 5).map((r) => r.errorCode),
+      [null, null, null, null, 0],
+    );
+  });
+
+  it("reads the body with a bound before it parses: a valid body past 65,536 bytes gives null code and message", async () => {
+    const big = JSON.stringify({ error: { code: 404, message: "m".repeat(70_000) } });
+    const atBound = JSON.stringify({ error: { code: 404, message: "m".repeat(65_000) } });
+    assert.ok(big.length > 65_536 && atBound.length <= 65_536);
+    const { results } = await runWith((n) =>
+      n === 1
+        ? new Response(big, { status: 404 })
+        : n === 2
+          ? new Response(atBound, { status: 404 })
+          : undefined,
+    );
+    assert.deepEqual(fieldsOf(results[0]), [404, null, null]);
+    assert.deepEqual(fieldsOf(results[1]), [404, 404, "m".repeat(300)]);
+  });
+
+  it("never lets a header value, error.metadata, openrouter_metadata or user_id reach results.json or a printed line", async () => {
+    const body = {
+      error: { code: 404, message: ROUTING_MESSAGE, metadata: { raw: "RAW-PROVIDER-PAYLOAD" } },
+      openrouter_metadata: { provider: "PROVIDER-NAME-LEAK" },
+      user_id: "user_LEAK123",
+    };
+    const { results, text, lines } = await runWith((n) =>
+      n === 1
+        ? json(body, 404, { "x-secret-header": "HEADER-VALUE-LEAK", "x-generation-id": "gen-leak" })
+        : undefined,
+    );
+    assert.deepEqual(Object.keys(results[0]).sort(), [
+      "byteCount",
+      "case",
+      "costMicroUsd",
+      "errorCode",
+      "errorMessage",
+      "httpStatus",
+      "mediaType",
+      "ms",
+      "sha256",
+      "status",
+      "variation",
+    ]);
+    const printed = lines.join("\n");
+    for (const leak of [
+      "HEADER-VALUE-LEAK",
+      "RAW-PROVIDER-PAYLOAD",
+      "PROVIDER-NAME-LEAK",
+      "user_LEAK123",
+      "user_id",
+      "openrouter_metadata",
+      "metadata",
+      "gen-leak",
+    ]) {
+      assert.equal(text.includes(leak), false, `file holds ${leak}`);
+      // The one header the recorder prints is the first request's -id header, as before.
+      if (leak !== "gen-leak") assert.equal(printed.includes(leak), false, `line holds ${leak}`);
+    }
+  });
+
+  it("keeps all three null for a request answered with a 2xx that failed a later check", async () => {
+    const { results } = await runWith((n) =>
+      n === 1
+        ? json({ data: [], error: { code: 500, message: "looks like an error" } }, 200)
+        : n === 2
+          ? json({ data: [{ b64_json: "!!!!" }] }, 200)
+          : undefined,
+    );
+    assert.equal(results[0].status, "schema");
+    assert.equal(results[1].status, "decode");
+    assert.deepEqual(fieldsOf(results[0]), [null, null, null]);
+    assert.deepEqual(fieldsOf(results[1]), [null, null, null]);
+  });
+
+  it("keeps all three null when no response came, and does not retry", async () => {
+    const { results, calls } = await runWith((n) => {
+      if (n === 1) throw new TypeError("fetch failed");
+      return undefined;
+    });
+    assert.equal(calls.length, 16);
+    assert.equal(results[0].status, "network");
+    assert.deepEqual(fieldsOf(results[0]), [null, null, null]);
+  });
+
+  it("prints one line per failed request with its case, variation, status, code and cleaned message", async () => {
+    const { lines } = await runWith((n) =>
+      n === 2
+        ? json({ error: { code: 400, message: `blocked ${FAKE_KEY}` } }, 400)
+        : n === 5
+          ? new Response("not json", { status: 502 })
+          : undefined,
+    );
+    const failed = lines.filter((l) => / failed: /.test(l));
+    assert.deepEqual(failed, [
+      "E1-1 failed: status http, HTTP 400, code 400, message blocked [key]",
+      "E2-0 failed: status http, HTTP 502, code null, message null",
+    ]);
+  });
+});
+
+describe("T9: the recorder writes the evaluation files in the repo's prettier form", () => {
+  it("leaves cases.json and results.json unchanged by prettier, as pnpm format:check reads them", async () => {
+    const { out, evalDir } = folders();
+    const { fetch } = fakeFetch(
+      () => 200,
+      (n) => (n === 3 ? json({ error: { code: 404, message: ROUTING_MESSAGE } }, 404) : undefined),
+    );
+    await record({ ...confirmed(out), fetch, evalDir, write: () => undefined });
+    const options = await resolveConfig(join(REPO_ROOT, "package.json"));
+    for (const name of ["cases.json", "results.json"]) {
+      const text = readFileSync(join(evalDir, name), "utf8");
+      const formatted = await format(text, { ...options, filepath: join(REPO_ROOT, name) });
+      assert.equal(text, formatted, `${name} is not in prettier form`);
+    }
+    // The raw JSON.stringify form is not: cases.json holds arrays that prettier puts on one line.
+    const cases = readFileSync(join(evalDir, "cases.json"), "utf8");
+    assert.notEqual(cases, `${JSON.stringify(JSON.parse(cases), null, 2)}\n`);
   });
 });
 

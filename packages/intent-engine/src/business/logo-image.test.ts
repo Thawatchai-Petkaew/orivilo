@@ -551,7 +551,12 @@ describe("one round (T6, row 6)", () => {
       };
       expect(body.model).toBe(AI_MODELS["logo-image"]);
       expect(body.prompt).toBe(prompts[i]?.prompt);
-      expect(body.provider).toEqual({ only: ["google-ai-studio"], allow_fallbacks: false });
+      expect(body.provider).toEqual({
+        only: ["google-vertex/global"],
+        allow_fallbacks: false,
+        zdr: true,
+        data_collection: "deny",
+      });
       expect(call.init.signal).toBe(deadline.signal);
     });
     for (let i = 3; i >= 0; i--) answer(i, okWith(PNG_BYTES));

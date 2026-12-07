@@ -38,8 +38,12 @@ export const AI_IMAGE_PRICES = {
   },
 } as const;
 
-/** The one provider each image job may use, with no fallback (ADR 0018 decision 4). */
-export const AI_IMAGE_PROVIDERS = { "logo-image": "google-ai-studio" } as const;
+/**
+ * The one provider each image job may use, with no fallback (ADR 0018 decision 4). `logo-image` is
+ * the one endpoint `google-vertex/global`, by its full slug (ADR 0018 addition of 2026-12-07
+ * (ORV-342), section 2): the account's zero data retention removes the AI Studio endpoint.
+ */
+export const AI_IMAGE_PROVIDERS = { "logo-image": "google-vertex/global" } as const;
 
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 

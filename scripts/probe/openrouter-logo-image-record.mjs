@@ -11,18 +11,25 @@
 //   node --env-file=.env.recorder scripts/probe/openrouter-logo-image-record.mjs \
 //     --confirm --out <an existing folder outside the repo>
 //
-// It writes `cases.json` and `results.json` under logo-eval/ with JSON.stringify. A result is
+// It writes `cases.json` and `results.json` under logo-eval/ with JSON.stringify, then through
+// prettier with the repo's own config, so `pnpm format:check` stays green after a run. A result is
 // model output, so it is untrusted data: kept as a status, a media type, a byte count, a SHA-256
 // and a cost, never as base64 or a header. The images go to the folder given by `--out` only.
+// A request answered with a status other than 2xx also keeps three fields (ADR 0018 addition of
+// 2026-12-07 (ORV-342), section 4): `httpStatus`, `errorCode` and the cleaned `errorMessage`,
+// read in this script's own fetch wrapper from a copy of the response, so the engine's adapter
+// reads no provider message. Never kept: a header value, the key, `error.metadata`,
+// `openrouter_metadata` and `user_id`.
 import { register } from "node:module";
 import { createHash } from "node:crypto";
 import { mkdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { format, resolveConfig } from "prettier";
 
 // The engine is TypeScript with extensionless imports; the hook lets plain node load it.
 register("./ts-resolve-hook.mjs", import.meta.url);
-const { AI_MODELS, LOGO_ROUND_ABORT_MS, estimateRound, logoPromptsOf, runLogoRound } =
+const { AI_MODELS, LOGO_ROUND_ABORT_MS, estimateRound, logoPromptsOf, readBounded, runLogoRound } =
   await import("../../packages/intent-engine/src/index.ts");
 
 export const CONFIRM_FLAG = "--confirm";
@@ -31,6 +38,10 @@ const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const EVAL_DIR = fileURLToPath(
   new URL("../../packages/intent-engine/src/business/logo-eval/", import.meta.url),
 );
+/** The most bytes of a failed answer's body read before it is parsed (as the engine's own bound). */
+export const ERROR_BODY_MAX_BYTES = 65_536;
+/** The most characters (UTF-16 code units) of a provider message kept. */
+export const ERROR_MESSAGE_MAX_CHARS = 300;
 const EXTENSION = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
 // The four frames of `logo-eval-1`, as `logoFrameOf` gives them for the `DONE` fixture of
@@ -54,13 +65,60 @@ export const EVAL_FRAMES = [
   { id: "E4", frame: frame("symbol-plus-name", "คลินิกฟัน", "lime", []) },
 ];
 
-/** Wraps a fetch so the first response's status, `created` and `-id` headers can be printed. */
-function tapFetch(fetch, write, state) {
+/**
+ * A provider message made safe to keep (ADR 0018 addition of 2026-12-07 (ORV-342), section 4), in
+ * this order: control characters replaced by a space, runs of white space collapsed to one, every
+ * occurrence of the key's value replaced by `[key]`, cut to its first 300 UTF-16 code units. Null
+ * for anything that is not a string.
+ */
+export function cleanErrorMessage(message, apiKey) {
+  if (typeof message !== "string") return null;
+  return (
+    message
+      // eslint-disable-next-line no-control-regex -- the point is to match control characters
+      .replace(/[\u0000-\u001f\u007f]/g, " ")
+      .replace(/\s+/g, " ")
+      .split(apiKey)
+      .join("[key]")
+      .slice(0, ERROR_MESSAGE_MAX_CHARS)
+  );
+}
+
+const NO_ERROR_FIELDS = { httpStatus: null, errorCode: null, errorMessage: null };
+
+/**
+ * The three fields of a response that was not a 2xx, read from a copy of it, the body bounded
+ * before it is parsed. A body past the bound, not JSON or without the field gives null for that
+ * field. Nothing else of the response is read: no header, no `metadata`, no `user_id`.
+ */
+async function errorFieldsOf(response, apiKey) {
+  const fields = { httpStatus: response.status, errorCode: null, errorMessage: null };
+  try {
+    const bytes = await readBounded(response.clone().body, ERROR_BODY_MAX_BYTES);
+    const error = JSON.parse(new TextDecoder().decode(bytes))?.error;
+    if (Number.isInteger(error?.code)) fields.errorCode = error.code;
+    fields.errorMessage = cleanErrorMessage(error?.message, apiKey);
+  } catch {
+    // Too large or not JSON: the status stays, the other two are null.
+  }
+  return fields;
+}
+
+/**
+ * Wraps a fetch so the first response's status, `created` and `-id` headers can be printed, and
+ * every answer that is not a 2xx leaves its three error fields in `state.failures`, keyed by the
+ * prompt of its request (each of the four prompts of a round differs by its variation line).
+ */
+function tapFetch(fetch, write, state, apiKey) {
   return async (url, init) => {
     // The first request sent is the live check, whichever answers first.
     const isFirst = state.first;
     state.first = false;
     const response = await fetch(url, init);
+    if (!response.ok) {
+      const prompt = JSON.parse(init.body).prompt;
+      state.failures.set(prompt, await errorFieldsOf(response, apiKey));
+    }
     if (isFirst) {
       write(`First request: HTTP ${response.status}`);
       for (const [name, value] of response.headers?.entries?.() ?? []) {
@@ -128,7 +186,8 @@ export async function record({
   }
   const cases = [];
   const results = [];
-  const tap = tapFetch(fetch, write, { first: true });
+  const state = { first: true, failures: new Map() };
+  const tap = tapFetch(fetch, write, state, apiKey);
   for (const { id, frame: caseFrame } of EVAL_FRAMES) {
     const prompts = logoPromptsOf(caseFrame);
     cases.push({ id, frame: caseFrame, prompts });
@@ -149,15 +208,19 @@ export async function record({
       const draft = round.drafts.find((d) => d.variation === variation);
       const failure = round.failed.find((f) => f.variation === variation);
       const { costMicroUsd, ms } = settled.get(variation) ?? { costMicroUsd: null, ms: 0 };
+      const status = draft ? "ok" : (failure?.clause ?? "network");
+      // Set only for a request answered with a non-2xx status: none came for the rest.
+      const errorFields = state.failures.get(prompts[variation]?.prompt) ?? NO_ERROR_FIELDS;
       results.push({
         case: id,
         variation,
-        status: draft ? "ok" : (failure?.clause ?? "network"),
+        status,
         mediaType: draft?.mediaType ?? null,
         byteCount: draft?.bytes.byteLength ?? null,
         sha256: draft ? createHash("sha256").update(draft.bytes).digest("hex") : null,
         costMicroUsd,
         ms,
+        ...errorFields,
       });
       if (draft) {
         writeFileSync(
@@ -167,11 +230,19 @@ export async function record({
       }
       const last = results[results.length - 1];
       write(`${id}-${variation}: ${last.status}, ${last.byteCount ?? 0} bytes, ${ms} ms`);
+      if (last.status !== "ok") {
+        write(
+          `${id}-${variation} failed: status ${last.status}, HTTP ${last.httpStatus}, ` +
+            `code ${last.errorCode}, message ${last.errorMessage}`,
+        );
+      }
     }
   }
   mkdirSync(evalDir, { recursive: true });
-  writeFileSync(join(evalDir, "cases.json"), `${JSON.stringify(cases, null, 2)}\n`);
-  writeFileSync(join(evalDir, "results.json"), `${JSON.stringify(results, null, 2)}\n`);
+  const prettierOptions = await resolveConfig(join(REPO_ROOT, "package.json"));
+  const pretty = (text) => format(text, { ...prettierOptions, parser: "json" });
+  writeFileSync(join(evalDir, "cases.json"), await pretty(JSON.stringify(cases, null, 2)));
+  writeFileSync(join(evalDir, "results.json"), await pretty(JSON.stringify(results, null, 2)));
   write(`Wrote ${cases.length} cases and ${results.length} results. Images are in ${outPath}.`);
   return 0;
 }

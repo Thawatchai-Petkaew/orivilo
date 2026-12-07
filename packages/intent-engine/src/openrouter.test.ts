@@ -434,8 +434,8 @@ describe("image prices beside the pin (ORV-339 T10, logo-estimate-1)", () => {
     expect(AI_IMAGE_PRICES["logo-image"].tokensPerImageIs).toBe("inference");
   });
 
-  it("allows the one provider google-ai-studio for logo-image and no other job", () => {
-    expect(AI_IMAGE_PROVIDERS).toEqual({ "logo-image": "google-ai-studio" });
+  it("allows the one provider google-vertex/global for logo-image and no other job", () => {
+    expect(AI_IMAGE_PROVIDERS).toEqual({ "logo-image": "google-vertex/global" });
   });
 });
 
