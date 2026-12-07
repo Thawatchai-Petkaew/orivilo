@@ -182,8 +182,10 @@ export type LogoPrompt = {
 /**
  * `logo-prompt-1`: four prompts, request i with variation line i. The two free texts, the name and
  * the core idea, go in as one JSON string each inside one data block between whole-line markers, so
- * a quote or a line break in them is escaped and no value can make a line equal to a marker. Throws
- * on a waiting frame, and on a frame the schema refuses.
+ * a quote or a line break in them is escaped. JSON.stringify leaves U+2028, U+2029 and U+0085 raw,
+ * and a reader may break a line at each, so those three are written as their backslash-u escapes
+ * too: the data line then holds no line terminator and no value can make a line equal to a marker.
+ * Throws on a waiting frame, and on a frame the schema refuses.
  */
 export function logoPromptsOf(frame: LogoFrame): LogoPrompt[] {
   if (frame.status !== "ready") throw new Error("A waiting frame has no prompt.");
@@ -191,7 +193,7 @@ export function logoPromptsOf(frame: LogoFrame): LogoPrompt[] {
   const data = JSON.stringify({
     name: ready.name,
     coreIdea: ready.coreIdea.skipped ? null : ready.coreIdea.statement,
-  });
+  }).replace(/[\u2028\u2029\u0085]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
   const lines = (variation: string) => [
     WORDS.intro,
     WORDS.dataNote,

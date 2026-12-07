@@ -319,6 +319,11 @@ describe("the checks of the evaluation files catch a bad file", () => {
     const failedWithImage = clone(FULL_RESULTS);
     (failedWithImage[15] as Result).status = "type";
     expect(resultProblems(failedWithImage)).toEqual(["E4-3: status and image fields disagree"]);
+    const failedWithSome = clone(FULL_RESULTS);
+    (failedWithSome[15] as Result).status = "type";
+    (failedWithSome[15] as Result).mediaType = null;
+    (failedWithSome[15] as Result).byteCount = null;
+    expect(resultProblems(failedWithSome)).toEqual(["E4-3: status and image fields disagree"]);
     expect(resultSchema.safeParse({ ...FULL_RESULTS[0], extra: 1 }).success).toBe(false);
     expect(resultSchema.safeParse({ ...FULL_RESULTS[0], sha256: "abc" }).success).toBe(false);
     expect(resultSchema.safeParse({ ...FULL_RESULTS[0], status: "weird" }).success).toBe(false);
