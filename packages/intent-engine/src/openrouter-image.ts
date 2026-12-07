@@ -32,7 +32,11 @@ declare class TextDecoder {
   decode(input: Uint8Array): string;
 }
 
-/** `logo-request-1`: exactly these six keys, one image per request, one provider, no fallback. */
+/**
+ * `logo-request-1`: exactly these six keys, one image per request, one provider, no fallback. The
+ * `provider` object also requires zero data retention and denies data collection (ADR 0018
+ * addition of 2026-12-07 (ORV-342), section 3); neither field can loosen the account's settings.
+ */
 export function imageRequestBody(model: string, prompt: string, provider: string) {
   return {
     model,
@@ -40,7 +44,12 @@ export function imageRequestBody(model: string, prompt: string, provider: string
     n: 1 as const,
     resolution: "1K" as const,
     aspect_ratio: "1:1" as const,
-    provider: { only: [provider] as [string], allow_fallbacks: false as const },
+    provider: {
+      only: [provider] as [string],
+      allow_fallbacks: false as const,
+      zdr: true as const,
+      data_collection: "deny" as const,
+    },
   };
 }
 

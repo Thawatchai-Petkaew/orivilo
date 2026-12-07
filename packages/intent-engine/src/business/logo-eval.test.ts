@@ -27,10 +27,17 @@ import { toBusinessView } from "./view";
 // changed frame builder, template or variation line goes red until the set is run again.
 // `results.json` and `scores.json` come from the recorder run and the scoring (tech notes 8.1,
 // 8.2). Until a run, `results.json` is `[]` and `scores.json` holds two empty lists, and this file
-// WAITS: the two tests that need a run are skipped (the run-dependent clauses are proven by the
+// WAITS: the three tests that need a run are skipped (the run-dependent clauses are proven by the
 // checks below on a made-up full set), the rest assert. Once `results.json` holds results the
-// skipped pair runs and asserts the 16 results and every score. No image file, no base64 and no
-// header is ever in `logo-eval/`: the images go to a folder outside the repo.
+// three run and assert the 16 results, every score and the count of scores. No image file, no
+// base64 and no header is ever in `logo-eval/`: the images go to a folder outside the repo.
+//
+// ORV-342 (spec rows 5 and 8, ADR 0018 addition of 2026-12-07, section 4): a result whose request
+// was answered with a status other than 2xx also holds `httpStatus`, `errorCode` and the cleaned
+// `errorMessage`; every other result holds null for all three. The scores hold exactly one score
+// for each result that returned an image and one for each round (a round with no returned draft
+// still holds its round score). Once results are recorded the count always runs: a `scores.json`
+// emptied or short of a score turns this file red, never skipped.
 
 const CASE_IDS = ["E1", "E2", "E3", "E4"] as const;
 const CLAUSES = [
@@ -73,6 +80,11 @@ const resultSchema = z
       .nullable(),
     costMicroUsd: z.number().int().min(0).nullable(),
     ms: z.number().int().min(0),
+    // ADR 0018 addition of 2026-12-07 (ORV-342), section 4: the key is always there, the value null
+    // unless the request was answered with a status other than 2xx.
+    httpStatus: z.number().int().min(100).max(599).nullable(),
+    errorCode: z.number().int().nullable(),
+    errorMessage: z.string().max(300).nullable(),
   })
   .strict();
 type Result = z.infer<typeof resultSchema>;
@@ -134,7 +146,14 @@ function caseProblems(cases: Case[]): string[] {
   return problems;
 }
 
-/** Clause 3: four results per case, one per variation, each with its fields and a consistent status. */
+/** True for an HTTP status in the 2xx range. */
+const is2xx = (status: number) => status >= 200 && status <= 299;
+
+/**
+ * Clause 3: four results per case, one per variation, each with its fields and a consistent status;
+ * the three error fields are set only on a request answered with a non-2xx status (clause `http`),
+ * where the status is that answer's, and are null on every other row.
+ */
 function resultProblems(results: Result[]): string[] {
   const problems: string[] = [];
   for (const id of CASE_IDS) {
@@ -146,6 +165,16 @@ function resultProblems(results: Result[]): string[] {
     const ok = r.status === "ok";
     if (ok !== filled.every((f) => f !== null) || (!ok && filled.some((f) => f !== null))) {
       problems.push(`${r.case}-${r.variation}: status and image fields disagree`);
+    }
+    const errors = [r.httpStatus, r.errorCode, r.errorMessage];
+    if (r.status === "http") {
+      if (r.httpStatus === null || is2xx(r.httpStatus)) {
+        problems.push(`${r.case}-${r.variation}: http result without a non-2xx status`);
+      }
+    } else if (errors.some((e) => e !== null)) {
+      problems.push(
+        `${r.case}-${r.variation}: error fields on a request not answered with non-2xx`,
+      );
     }
   }
   return problems;
@@ -171,6 +200,31 @@ function scoreProblems(scores: Scores, results: Result[]): string[] {
     if (s.distinct > came) problems.push(`${s.case}: ${s.distinct} distinct of ${came}`);
     if (rounds.has(s.case)) problems.push(`${s.case}: round scored twice`);
     rounds.add(s.case);
+  }
+  return problems;
+}
+
+/**
+ * Clause 4b (ORV-342, row 8): exactly one score for each result that returned an image and one for
+ * each round, so a missing or an extra score is a problem. Each line is one clause: a missing image
+ * score, a missing round score, the image score count and the round score count.
+ */
+function scoreCountProblems(scores: Scores, results: Result[]): string[] {
+  const problems: string[] = [];
+  const came = results.filter((r) => r.status === "ok");
+  for (const r of came) {
+    if (!scores.images.some((s) => s.case === r.case && s.variation === r.variation)) {
+      problems.push(`${r.case}-${r.variation}: image has no score`);
+    }
+  }
+  for (const id of CASE_IDS) {
+    if (!scores.rounds.some((s) => s.case === id)) problems.push(`${id}: round has no score`);
+  }
+  if (scores.images.length !== came.length) {
+    problems.push(`${scores.images.length} image scores for ${came.length} images`);
+  }
+  if (scores.rounds.length !== CASE_IDS.length) {
+    problems.push(`${scores.rounds.length} round scores for ${CASE_IDS.length} rounds`);
   }
   return problems;
 }
@@ -211,6 +265,9 @@ const FULL_RESULTS: Result[] = CASE_IDS.flatMap((id, c) =>
     sha256: id === "E3" && v === 3 ? null : sha(c * 4 + v + 1),
     costMicroUsd: v === 0 ? 33_600 : null,
     ms: 9_000 + v,
+    httpStatus: id === "E3" && v === 3 ? 400 : null,
+    errorCode: id === "E3" && v === 3 ? 400 : null,
+    errorMessage: id === "E3" && v === 3 ? "Gemini blocked this request" : null,
   })),
 );
 const FULL_SCORES: Scores = {
@@ -268,6 +325,10 @@ describe("the evaluation files at the head (T8, row 8)", () => {
   it.runIf(RECORDED)("holds scores that name a result and say who scored", () => {
     expect(scoreProblems(scores, results)).toEqual([]);
   });
+
+  it.runIf(RECORDED)("holds one score for each image that came back and one for each round", () => {
+    expect(scoreCountProblems(scores, results)).toEqual([]);
+  });
 });
 
 describe("the checks of the evaluation files catch a bad file", () => {
@@ -276,6 +337,7 @@ describe("the checks of the evaluation files catch a bad file", () => {
   it("pass on a made-up full run", () => {
     expect(resultProblems(FULL_RESULTS)).toEqual([]);
     expect(scoreProblems(FULL_SCORES, FULL_RESULTS)).toEqual([]);
+    expect(scoreCountProblems(FULL_SCORES, FULL_RESULTS)).toEqual([]);
     expect(FULL_RESULTS).toHaveLength(16);
     for (const r of FULL_RESULTS) expect(resultSchema.safeParse(r).success).toBe(true);
     expect(scoresSchema.safeParse(FULL_SCORES).success).toBe(true);
@@ -328,6 +390,137 @@ describe("the checks of the evaluation files catch a bad file", () => {
     expect(resultSchema.safeParse({ ...FULL_RESULTS[0], sha256: "abc" }).success).toBe(false);
     expect(resultSchema.safeParse({ ...FULL_RESULTS[0], status: "weird" }).success).toBe(false);
     expect(resultSchema.safeParse({ ...FULL_RESULTS[0], ms: undefined }).success).toBe(false);
+  });
+
+  it("accept the three error fields as ADR 0018 section 4 sets them", () => {
+    // E3-3 (index 11) is the failed request of the made-up run.
+    const failed = (patch: Partial<Result>) => {
+      const run = clone(FULL_RESULTS);
+      Object.assign(run[11] as Result, patch);
+      return run;
+    };
+    // A routing refusal, a model refusal (the made-up run's own), and a body with no code or message.
+    const routing = { httpStatus: 404, errorCode: 404, errorMessage: "0 endpoints out of 1" };
+    expect(resultProblems(failed(routing))).toEqual([]);
+    expect(resultProblems(FULL_RESULTS)).toEqual([]);
+    const bare = { httpStatus: 502, errorCode: null, errorMessage: null };
+    expect(resultProblems(failed(bare))).toEqual([]);
+    // No response at all (network or timeout): all three null.
+    for (const status of ["network", "timeout"] as const) {
+      const none = { status, httpStatus: null, errorCode: null, errorMessage: null };
+      expect(resultProblems(failed(none)), status).toEqual([]);
+    }
+    for (const patch of [
+      { errorMessage: "x".repeat(300) },
+      { httpStatus: 100 },
+      { httpStatus: 599 },
+    ]) {
+      expect(resultSchema.safeParse({ ...FULL_RESULTS[11], ...patch }).success).toBe(true);
+    }
+  });
+
+  it("refuse an error field out of its type or bound, or missing from the row", () => {
+    const base = FULL_RESULTS[15] as Result;
+    const bad = (patch: Record<string, unknown>) =>
+      resultSchema.safeParse({ ...base, ...patch }).success;
+    expect(bad({ errorMessage: "x".repeat(301) })).toBe(false);
+    expect(bad({ errorMessage: 5 })).toBe(false);
+    expect(bad({ errorCode: 4.5 })).toBe(false);
+    expect(bad({ errorCode: "404" })).toBe(false);
+    expect(bad({ httpStatus: 99 })).toBe(false);
+    expect(bad({ httpStatus: 600 })).toBe(false);
+    expect(bad({ httpStatus: 404.5 })).toBe(false);
+    for (const key of ["httpStatus", "errorCode", "errorMessage"]) {
+      const without = Object.fromEntries(Object.entries(base).filter(([name]) => name !== key));
+      expect(resultSchema.safeParse(without).success, `${key} missing`).toBe(false);
+    }
+  });
+
+  it("refuse a request answered with a 2xx that holds any of the three fields", () => {
+    for (const patch of [{ httpStatus: 200 }, { errorCode: 400 }, { errorMessage: "text" }]) {
+      const row = clone(FULL_RESULTS);
+      Object.assign(row[0] as Result, patch);
+      expect(resultProblems(row), JSON.stringify(patch)).toEqual([
+        "E1-0: error fields on a request not answered with non-2xx",
+      ]);
+    }
+    // No response came (timeout): the fields stay null, so the row with a status is refused.
+    const noResponse = clone(FULL_RESULTS);
+    Object.assign(noResponse[11] as Result, { status: "timeout" });
+    expect(resultProblems(noResponse)).toEqual([
+      "E3-3: error fields on a request not answered with non-2xx",
+    ]);
+  });
+
+  it("refuse a failed request without its status, or with a 2xx one", () => {
+    for (const httpStatus of [null, 200, 204, 299]) {
+      const row = clone(FULL_RESULTS);
+      Object.assign(row[11] as Result, { httpStatus });
+      expect(resultProblems(row), String(httpStatus)).toEqual([
+        "E3-3: http result without a non-2xx status",
+      ]);
+    }
+    for (const httpStatus of [199, 300, 404]) {
+      const row = clone(FULL_RESULTS);
+      Object.assign(row[11] as Result, { httpStatus });
+      expect(resultProblems(row), String(httpStatus)).toEqual([]);
+    }
+  });
+
+  it("refuse a missing score, an extra score and a missing round score (row 8, finding R1-2)", () => {
+    const missing = clone(FULL_SCORES);
+    missing.images.splice(0, 1);
+    expect(scoreCountProblems(missing, FULL_RESULTS)).toEqual([
+      "E1-0: image has no score",
+      "14 image scores for 15 images",
+    ]);
+    const extra = clone(FULL_SCORES);
+    extra.images.push(extra.images[0] as Scores["images"][number]);
+    expect(scoreCountProblems(extra, FULL_RESULTS)).toEqual(["16 image scores for 15 images"]);
+    const noRound = clone(FULL_SCORES);
+    noRound.rounds.splice(1, 1);
+    expect(scoreCountProblems(noRound, FULL_RESULTS)).toEqual([
+      "E2: round has no score",
+      "3 round scores for 4 rounds",
+    ]);
+    const extraRound = clone(FULL_SCORES);
+    extraRound.rounds.push(extraRound.rounds[0] as Scores["rounds"][number]);
+    expect(scoreCountProblems(extraRound, FULL_RESULTS)).toEqual(["5 round scores for 4 rounds"]);
+  });
+
+  it("report every image and every round as having no score when the scores are emptied (R1)", () => {
+    expect(scoreCountProblems({ images: [], rounds: [] }, FULL_RESULTS)).toEqual([
+      ...FULL_RESULTS.filter((r) => r.status === "ok").map(
+        (r) => `${r.case}-${r.variation}: image has no score`,
+      ),
+      ...CASE_IDS.map((id) => `${id}: round has no score`),
+      "0 image scores for 15 images",
+      "0 round scores for 4 rounds",
+    ]);
+  });
+
+  it("hold a round score for a round with no returned draft, as the first run's results show", () => {
+    const failed = clone(FULL_RESULTS).map((r) => ({
+      ...r,
+      status: "http" as const,
+      mediaType: null,
+      byteCount: null,
+      sha256: null,
+      httpStatus: 404,
+      errorCode: 404,
+      errorMessage: "0 endpoints out of 1",
+    }));
+    expect(resultProblems(failed)).toEqual([]);
+    const rounds = CASE_IDS.map((id) => ({ case: id, distinct: 0, scoredBy: "person" as const }));
+    expect(scoreCountProblems({ images: [], rounds }, failed)).toEqual([]);
+    expect(scoreProblems({ images: [], rounds }, failed)).toEqual([]);
+    expect(scoreCountProblems({ images: [], rounds: [] }, failed)).toEqual([
+      "E1: round has no score",
+      "E2: round has no score",
+      "E3: round has no score",
+      "E4: round has no score",
+      "0 round scores for 4 rounds",
+    ]);
   });
 
   it("refuse a score that names no result, one that names a request that failed, or one twice", () => {
