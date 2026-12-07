@@ -2,7 +2,7 @@
 
 Read this first when you pick the work up in a new session or on another account. Update it before you stop, so the next session can start without asking. Last updated 2026-10-24, after release PR #92 put the finished AI team loop (ORV-93, ORV-95, ORV-98, ORV-99) on staging.
 
-The plan and its order live in `docs/plans/master-plan.md`; pages published in the Claude project thread are listed in `docs/context/artifacts.md`.
+The plan and its order live in the artifact [ORIVILO Master Plan](https://claude.ai/artifact/HjFtHmc1rUdisC2H4zMjkZ) (the main copy) and its English copy `docs/plans/master-plan.md`; pages published in the Claude project thread are listed in `docs/context/artifacts.md`.
 
 ## How we work (the owner's standing decisions)
 
@@ -16,7 +16,7 @@ The plan and its order live in `docs/plans/master-plan.md`; pages published in t
 - **Base first:** base components get variant depth where a variant has a functional meaning, following the build order in `docs/specs/ORV-64/audit.md` section D.
 - **Branches:** delete a branch, its local copy and its worktree once its PR is merged or closed; only `main` and `develop` live on (AGENTS.md).
 - **Copy:** every UI string in Thai and English from the locale catalog; no middot and no em dash anywhere.
-- **Progress doc:** the owner follows the work in the Claude Doc "ORIVILO ความคืบหน้าแผนหลัก" (https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7). Update it after every story and every release batch: status counts from Jira, the core component plan table, and the owner's checklist. Jira and `master-plan.md` stay the sources; the doc is their view.
+- **Progress doc:** the owner follows the work in the Claude Doc "ORIVILO ความคืบหน้าแผนหลัก" (https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7). Update it after every story and every release batch: status counts from Jira, the core component plan table, and the owner's checklist. Jira, the artifact ORIVILO Master Plan and `master-plan.md` stay the sources; the doc is their view.
 - **Secrets:** environment variables only. Never commit `.env*`, never paste keys in chat.
 
 ## Done recently
@@ -80,12 +80,7 @@ The first improvement run (2026-10-24, ORV-91) produced `docs/lessons/L-0008-rec
 
 ## Next, in order
 
-1. **ORV-45 part 2:** the TaskBar (E4-5), the product work again.
-2. Story fixes: ORV-83, ORV-84.
-3. Guard follow-ups: ORV-94, then ORV-96.
-4. On or after 2026-11-07: `node scripts/ovl/metrics.mjs due` and measure L-0008 to L-0013.
-5. Then the rest of `docs/plans/master-plan.md` "Order from here": ORV-45 part 3, audit D.3, and the CI/CD plan (https://claude.ai/artifact/S49r4bs4x5cn7g33HbT7rx) steps 4 to 7.
-6. Waiting on the owner: G5 for what is on staging, and the ORV-97 choice.
+The order of the work is section 6 of `docs/plans/master-plan.md`: horizons A to D, approved by the owner on 2026-12-07. The owner's decisions, decided and open, are its section 7. The list that stood here was the order of 2026-10-24.
 
 ## Set up a machine
 
