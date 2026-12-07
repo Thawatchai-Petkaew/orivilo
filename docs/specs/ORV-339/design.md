@@ -8,7 +8,7 @@ date: 2026-12-07
 
 # ORV-339 design: the logo mark node, its round of four drafts, the pick and the guidebook item
 
-One new card on the business board, one new node view in the existing viewer dialog, and one changed item in the guidebook. No new screen, component, token or public prop. One small recipe rule is proposed for the main session (row I3, section 13): the swatch edge the Panel already draws on a person's colour, laid over a draft image. Every word is a key of the spec's copy table or a key the catalog holds, except the three proposals of section 11.
+One new card on the business board, one new node view in the existing viewer dialog, and one changed item in the guidebook. No new screen, component, token or public prop. One small recipe rule is proposed for the main session (row I3, section 13): the swatch edge the Panel already draws on a person's colour, laid over a draft image. Every word is a key of the spec's copy table or a key the catalog holds; the three proposals of section 11 are in the spec since v1.2.
 
 Built from catalog components only: `CanvasBoard` (present), `Dialog` with `DialogContent size="viewer"`, `ScrollArea`, `Panel` (with and without `title`), `Button` (`intent`, `secondary`), `Alert` (`warning`, `danger`, `info`), `Skeleton` with `SkeletonGroup`, and the guidebook's own item markup (ORV-302 design section 6). Everything else is semantic HTML with the layout utilities named here and the existing `FIELD_NOTE` (`text-body-sm text-text-secondary`).
 
@@ -105,7 +105,7 @@ li.flex.min-w-0
     div.grid.min-w-0.grid-cols-1.gap-2
        .@max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)].@max-[34rem]:items-start.@max-[34rem]:gap-x-3 [data-draft-body]
       div.relative.aspect-square.w-full.min-w-0 [data-swatch=image][data-draft-image=loaded|loading|failed]
-        img.block.size-full.object-contain  src={signed URL} alt={business.logoMark.alt} width=1024 height=1024
+        img.block.size-full.object-contain  src={draft path} alt={business.logoMark.alt} width=1024 height=1024
       div.flex.min-w-0.flex-col.gap-2 [data-labels]
         p FIELD_NOTE                                            business.logoMark.draftLabel
         p FIELD_NOTE                                            business.logoMark.model with the stored model id
@@ -134,9 +134,11 @@ li.flex.min-w-0
 | I2 | The ground the image sits on is the Panel (`surface.sunken`: neutral.150 in light, gray.750 in dark). A white draft reads as a white square on light grey; a black one on either ground; a white one in dark | shots 08, 09, 11 |
 | I3 | **Proposed recipe rule** (section 13): the existing swatch edge (`--_swatch-edge`: `text.primary` at `opacity.swatch-edge`, 16 percent) drawn by an `::after` over the image box of `.ds-panel [data-swatch="image"]`. Without it a draft whose ground is near the dark card (gray.800) has no visible bounds in dark mode (shot 09b); with it every draft keeps a 1 px edge in both modes (shots 08, 09). It covers the image's outermost pixel only; the image's own colours are not filtered, tinted or re-encoded | shots 09 and 09b side by side |
 | I4 | **Loading** (`data-draft-image=loading`, until the `img` fires `load`): a `SkeletonGroup` filling the square with one `Skeleton shape="block"` (static, no shimmer, `aria-busy`, one hidden status). The text, the label and the button are there from the start | shot 28, Draft 2 |
-| I5 | **Failed to load** (`error` on the `img`, an expired signed URL or a network fault): the square keeps its size and shows, centred, `p` `FIELD_NOTE` `text-center` with the proposed key `business.logoMark.imageFailed`; the label, the model line and "Use this draft" stay. The draft exists; only its picture did not arrive | shot 28, Draft 3 |
-| I6 | The `img` loads eagerly (no `loading="lazy"`): the signed URL lives 300 seconds (`logo-store-1`), and a lazy image scrolled to later could ask after it expired | |
-| I7 | The `src` is the signed URL the server gave, as data, never built on the client; `alt` is `business.logoMark.alt` with the stored name as text (row 29) | shot 32 shows the hostile name as text |
+| I5 | r2. **Failed to load** (`error` on the `img`: a read the draft route refused, or a network fault): the square keeps its size and shows, centred, `p` `FIELD_NOTE` `text-center` with `business.logoMark.imageFailed`, a key of the spec; the label, the model line and "Use this draft" stay. The draft exists; only its picture did not arrive | shot 28, Draft 3 |
+| I6 | r2. The `img` loads eagerly (no `loading="lazy"`), the picked draft first in document order: a view holds at most five small images (four of a round and one older pick, the reads W10 already counts), and a comparison wants all four in view together rather than a Skeleton appearing as the person scrolls between them | |
+| I7 | r2. The `src` is the path `/api/logo-drafts/<draft id>` the server gave, as data, never built on the client; `alt` is `business.logoMark.alt` with the stored name as text (row 29) | shot 32 shows the hostile name as text |
+
+When the draft route answers 429 for a read (spec row 35, the `logo-draft-read` limit), the `img` fires `error` as for any refused read, so the tile shows the same `imageFailed` line of I5, with no new state.
 
 ## 6. The frame panel ("Drawn from:")
 
@@ -214,17 +216,17 @@ The stories use labelled fixture images, small synthetic PNGs that say they are 
 
 ## 11. Strings
 
-Every key is the spec's, with three proposals for a spec revision:
+Every key is the spec's. The spec holds C1 to C3 since v1.2, with the wording below; the rows keep their numbers as the record of the proposals:
 
 <!-- prettier-ignore -->
 | # | Key | English | Thai | Why |
 | --- | --- | --- | --- | --- |
-| C1 | `business.logoMark.estimate` (changed) | Estimated cost: {amount} for {count} images. | ค่าใช้จ่ายโดยประมาณ {amount} สำหรับภาพ {count} ภาพ | One key of two sentences wrapped mid-phrase at 672 ("...ไม่ได้แจ้ง / ราคาไว้"); split, each line ends at a phrase, and the amount reads first in primary ink |
-| C1 | `business.logoMark.estimateNote` (new) | It leaves out the charge for the request text, which the provider does not list. | ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้ | The caveat, in the note ink under the amount; the words are the spec's |
-| C2 | `business.logoMark.imageFailed` (new) | This draft could not be shown. Reload the page to try again. | แสดงภาพร่างนี้ไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง | The spec has no line for a stored draft whose picture did not load (I5); a reload asks the server for a new signed URL |
-| C3 | `business.state.skipped` (reused, add to the reused list) | Skipped for now | ข้ามไว้ก่อน | The Core idea row of a frame that rests on a skipped step (F3) |
+| C1 | `business.logoMark.estimate` (changed, in the spec) | Estimated cost: {amount} for {count} images. | ค่าใช้จ่ายโดยประมาณ {amount} สำหรับภาพ {count} ภาพ | One key of two sentences wrapped mid-phrase at 672 ("...ไม่ได้แจ้ง / ราคาไว้"); split, each line ends at a phrase, and the amount reads first in primary ink |
+| C1 | `business.logoMark.estimateNote` (new, in the spec) | It leaves out the charge for the request text, which the provider does not list. | ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้ | The caveat, in the note ink under the amount; the words are the spec's |
+| C2 | r2. `business.logoMark.imageFailed` (new, in the spec) | This draft could not be shown. Reload the page to try again. | แสดงภาพร่างนี้ไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง | The spec has no line for a stored draft whose picture did not load from the draft route (I5); a reload asks the route again, since no URL expires (the spec's wording) |
+| C3 | `business.state.skipped` (reused, in the spec's reused list) | Skipped for now | ข้ามไว้ก่อน | The Core idea row of a frame that rests on a skipped step (F3) |
 
-Spec readings, not word changes (for the same revision):
+Spec readings, not word changes (in rows 21 and 28 of the spec since v1.2):
 
 - Row 21, "Drawing four drafts on the disabled button": the button keeps its name and says "Drawing four drafts" in its status, which is inside the button (V9, catalog Button rule).
 - Row 28, "focus is on the round's status line": focus goes to the scroll region at its top so the state line, a polite status, is read first (V10); a focused text line would show the focus ring on glyphs (ORV-298 F3).
@@ -248,7 +250,7 @@ View heights at 1440 en: waiting 23.8, ready 388.3, ready provisional 447.9, sto
 ## 13. Points for the main session
 
 1. **The image edge (I3), a recipe rule.** `recipes.css` gains, beside the swatch edge rule: `.ds-panel [data-swatch="image"]::after { content: ""; position: absolute; inset: 0; box-shadow: var(--_swatch-edge); pointer-events: none; }`. Scope: an image box inside a Panel that a view marks `data-swatch="image"` and `relative`; no token, class name, prop or catalog entry; the Panel catalog entry gains one rule line. Reason: an `img` hides the inset shadow the swatch rule draws on its own box, and a draft's ground is unknown. Benchmark, not read in this task: shadcn/ui's `AspectRatio` draws no edge; Untitled UI, as remembered, draws a low-opacity inner outline on image and avatar media for the same reason. Without the rule the design still holds in light mode and for every draft whose ground is lighter or darker than gray.750 to gray.800; a draft drawn on a ground near the dark card loses its bounds in dark mode (shot 09b). The owner's "no strokes" look (Gridkeeper reference) is kept: this is the existing user-data edge at 16 percent, not a new stroke.
-2. **The spec revision of section 11** (C1, C2, C3 and the two readings), before the S3 builder starts.
+2. **The spec revision of section 11** (C1, C2, C3 and the two readings): done, the spec holds them since v1.2.
 3. **The board position (B1) and the card's field list (B5)** are this design's choices; the owner may move either.
 
 ## 14. Tokens and components used
@@ -298,3 +300,4 @@ Seen on the mock, not changed here: the loading Skeleton takes the media radius 
 ## Changelog
 
 - 2026-12-07, ORV-339-design: first version, slice S3 (spec rows 19 to 29), with the rendered proof of section 12.
+- 2026-12-07, ORV-341-design-fix: words aligned with spec v1.6 and the same-origin draft route of slice S2 (a path read on every view, nothing expires): the anatomy's `src`, I5, I6 (eager, reason restated), I7 and C2 say r2; a sentence on a 429 read under 5.2; section 11, the opening paragraph and section 13 point 2 say the spec holds C1 to C3 and the readings. No row renumbered, no state added, the proof frames not reshot.
