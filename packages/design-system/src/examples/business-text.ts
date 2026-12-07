@@ -49,6 +49,7 @@ const NODE_KEY = {
   name: "name",
   "core-idea": "coreIdea",
   "logo-type": "logoType",
+  "logo-mark": "logoMark",
   color: "color",
   typography: "typography",
 } as const satisfies Record<BusinessNodeId | FoundationNodeId, keyof Business["node"]>;

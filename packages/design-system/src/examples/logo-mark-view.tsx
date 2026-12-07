@@ -1,0 +1,470 @@
+"use client";
+
+import type { FoundationNode, LogoFrameReady } from "@orivilo/intent-engine";
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
+import { Alert, Button, Panel, Skeleton, SkeletonGroup } from "../components/index";
+import { useLocale, useMessages } from "../i18n/LocaleProvider";
+import { fill } from "../i18n/messages/index";
+import { FIELD_NOTE } from "./business-text";
+import {
+  type LogoDrawAnswer,
+  logoDraftAlt,
+  logoEstimateLines,
+  logoFrameRows,
+  logoStopLines,
+} from "./logo-mark-text";
+
+/**
+ * The Logo mark view (ORV-339 design sections 4 to 8, `logo-node-1` and `logo-label-1`): the frame a
+ * round is drawn from, the estimate and the one button that draws four drafts, the newest round's
+ * drafts side by side and, once one is picked, the pick above the rest. Every draft shown carries
+ * its own label and its model line; the drafts are AI directions, never the logo. Which parts show,
+ * and what is decided, comes from the node's own fields, never from a state this view decides. The
+ * image of a draft is a plain `src` the server gave: nothing here builds a path. The working name and
+ * the core idea are the person's text: text nodes in `bdi`, never HTML.
+ */
+
+type LogoMarkNode = Extract<FoundationNode, { id: "logo-mark" }>;
+type Round = NonNullable<LogoMarkNode["round"]>;
+type Pick = NonNullable<LogoMarkNode["pick"]>;
+
+export type { LogoDrawAnswer };
+
+/** What the caller gives the view so a person can draw and pick (the real actions are the caller's). */
+export interface LogoMarkControls {
+  /** The path of each stored draft's image by draft id, as the server gave it. */
+  sources: Readonly<Record<string, string>>;
+  /**
+   * Draws one round and answers how it ended. It never rejects: a call that threw is `unavailable`
+   * to the view. The caller rebuilds the node with the stored round once a round came back.
+   */
+  onDraw: () => Promise<LogoDrawAnswer>;
+  /** Stores the pick of one draft; the caller rebuilds the node with the pick. */
+  onPick: (draftId: string) => Promise<void>;
+}
+
+const LABELS = "flex min-w-0 flex-col gap-2";
+
+/** The two lines every draft image carries beside it (`logo-label-1`): the draft label, the model line. */
+export function DraftLabels({ modelId, lead }: { modelId: string; lead?: ReactNode }) {
+  const m = useMessages();
+  return (
+    <div className={LABELS} data-labels>
+      {lead}
+      <p className={FIELD_NOTE} data-draft-label>
+        {m.business.logoMark.draftLabel}
+      </p>
+      <p className={FIELD_NOTE} data-draft-model>
+        {fill(m.business.logoMark.model, { model: modelId })}
+      </p>
+    </div>
+  );
+}
+
+export type DraftImageStatus = "loading" | "loaded" | "failed";
+
+/**
+ * The image box (design 5.2) in a given state: square, the whole image on the Panel's ground, the
+ * swatch edge over it (a recipe rule), a Skeleton while it loads, and a line in its place when it
+ * did not. `DraftImage` holds the state; the stories draw each state through this one.
+ */
+export function DraftImageBox({
+  status,
+  src,
+  alt,
+  imageRef,
+  onLoad,
+  onError,
+}: {
+  status: DraftImageStatus;
+  src: string | undefined;
+  alt: string;
+  imageRef?: RefObject<HTMLImageElement | null> | undefined;
+  onLoad?: (() => void) | undefined;
+  onError?: (() => void) | undefined;
+}) {
+  const m = useMessages();
+  return (
+    <div
+      className="relative aspect-square w-full min-w-0"
+      data-swatch="image"
+      data-draft-image={status}
+    >
+      {status === "failed" || src === undefined ? (
+        <p className={`${FIELD_NOTE} flex size-full items-center justify-center text-center`}>
+          {m.business.logoMark.imageFailed}
+        </p>
+      ) : (
+        <>
+          <img
+            ref={imageRef}
+            className="block size-full object-contain"
+            src={src}
+            alt={alt}
+            width={1024}
+            height={1024}
+            onLoad={onLoad}
+            onError={onError}
+          />
+          {status === "loading" ? (
+            <SkeletonGroup className="absolute inset-0">
+              <Skeleton shape="block" className="size-full" />
+            </SkeletonGroup>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A draft's image: loading until the `img` fires `load`, failed when it fires `error`. */
+export function DraftImage({ src, alt }: { src: string | undefined; alt: string }) {
+  const image = useRef<HTMLImageElement>(null);
+  const [status, setStatus] = useState<DraftImageStatus>(src === undefined ? "failed" : "loading");
+  // An image that was in the cache or arrived before this view took its handlers has already settled.
+  useEffect(() => {
+    const img = image.current;
+    if (img?.complete && img.hasAttribute("src"))
+      setStatus(img.naturalWidth > 0 ? "loaded" : "failed");
+  }, []);
+  return (
+    <DraftImageBox
+      status={status}
+      src={src}
+      alt={alt}
+      imageRef={image}
+      onLoad={() => setStatus("loaded")}
+      onError={() => setStatus("failed")}
+    />
+  );
+}
+
+/** The frame as field name over value, one up below 44 rem and two up from it (design F2). */
+export function FrameRows({ frame }: { frame: LogoFrameReady }) {
+  const m = useMessages();
+  return (
+    <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 @[44rem]:grid-cols-2">
+      {logoFrameRows(m, frame).map((row) => (
+        <div key={row.id} className="flex min-w-0 flex-col gap-1" data-frame-row={row.id}>
+          <dt className={FIELD_NOTE}>{row.label}</dt>
+          <dd className="text-body-md">
+            {row.own ? <bdi className="block whitespace-pre-wrap">{row.text}</bdi> : row.text}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function PickButton({
+  nameId,
+  busy,
+  onPick,
+}: {
+  nameId: string;
+  busy: boolean;
+  onPick: () => void;
+}) {
+  const m = useMessages();
+  const id = useId();
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-2" data-row>
+      <Button
+        id={id}
+        variant="secondary"
+        aria-labelledby={`${id} ${nameId}`}
+        aria-disabled={busy || undefined}
+        onClick={onPick}
+      >
+        {m.business.logoMark.pick}
+      </Button>
+    </div>
+  );
+}
+
+function Draft({
+  n,
+  draftId,
+  modelId,
+  name,
+  src,
+  busy,
+  onPick,
+}: {
+  n: number;
+  draftId: string;
+  modelId: string;
+  name: string;
+  src: string | undefined;
+  busy: boolean;
+  onPick: ((draftId: string) => void) | undefined;
+}) {
+  const m = useMessages();
+  const nameId = useId();
+  return (
+    <li className="flex min-w-0">
+      <Panel className="min-w-0 flex-1" data-draft={n} data-draft-id={draftId}>
+        <h3 id={nameId} className={FIELD_NOTE}>
+          {fill(m.business.logoMark.draft, { n })}
+        </h3>
+        <div
+          className="grid min-w-0 grid-cols-1 gap-2 @max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)] @max-[34rem]:items-start @max-[34rem]:gap-x-3"
+          data-draft-body
+        >
+          <DraftImage src={src} alt={logoDraftAlt(m, n, name)} />
+          <DraftLabels modelId={modelId} />
+        </div>
+        {onPick === undefined ? null : (
+          <PickButton nameId={nameId} busy={busy} onPick={() => onPick(draftId)} />
+        )}
+      </Panel>
+    </li>
+  );
+}
+
+/** The place of a draft among those that came back, from 1 (design V7). */
+const placeOf = (round: Round, draftId: string): number | null => {
+  const at = round.drafts.findIndex((d) => d.id === draftId);
+  return at < 0 ? null : at + 1;
+};
+
+function PickedPanel({
+  pick,
+  round,
+  name,
+  src,
+}: {
+  pick: Pick;
+  round: Round | null;
+  name: string;
+  src: string | undefined;
+}) {
+  const m = useMessages();
+  const n = (round === null ? null : placeOf(round, pick.draftId)) ?? pick.variation + 1;
+  // A pick from an older round shows its own frame, since the frame panel describes the newest round.
+  const older = round === null || round.id !== pick.roundId;
+  return (
+    <Panel className="@container min-w-0" data-picked data-draft={n} data-draft-id={pick.draftId}>
+      <h3 className={FIELD_NOTE}>{fill(m.business.logoMark.draft, { n })}</h3>
+      <div className="grid min-w-0 grid-cols-1 gap-3 @[36rem]:grid-cols-[15rem_minmax(0,1fr)] @[36rem]:gap-x-4">
+        <DraftImage src={src} alt={logoDraftAlt(m, n, name)} />
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-body-md">{m.business.logoMark.picked}</p>
+          <DraftLabels
+            modelId={pick.modelId}
+            lead={
+              <p className={FIELD_NOTE} data-direction>
+                {m.business.logoMark.direction}
+              </p>
+            }
+          />
+        </div>
+      </div>
+      {older ? (
+        <div className="flex min-w-0 flex-col gap-2" data-frame-lines>
+          <p className={FIELD_NOTE}>{m.business.logoMark.frame.title}</p>
+          <FrameRows frame={pick.frame} />
+        </div>
+      ) : null}
+    </Panel>
+  );
+}
+
+/** Is the node's own first frame, the ready one, where colour is decided now but the round was one colour? */
+const colourDecidedSince = (frame: LogoMarkNode["frame"], shown: LogoFrameReady | null) =>
+  shown !== null &&
+  shown.madeWithout.includes("color") &&
+  frame.status === "ready" &&
+  !frame.madeWithout.includes("color");
+
+export function LogoMarkView({
+  node,
+  logo,
+  top,
+}: {
+  node: LogoMarkNode;
+  logo?: LogoMarkControls | undefined;
+  /** The heading and the head every node view shares, which sit above this node's own parts. */
+  top: ReactNode;
+}) {
+  const m = useMessages();
+  const locale = useLocale();
+  const root = useRef<HTMLDivElement>(null);
+  const estimateId = useId();
+  const [drawing, setDrawing] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [answer, setAnswer] = useState<LogoDrawAnswer | null>(null);
+  const [focusRegion, setFocusRegion] = useState(0);
+  const [seen, setSeen] = useState({
+    round: node.round?.id ?? null,
+    pick: node.pick?.draftId ?? null,
+  });
+
+  // A round that returned drafts, or a new pick, moves focus to the view's scroll region at its top,
+  // so the new state line (a polite status) is read first. A round that returned nothing leaves focus
+  // on the Draw button; no text line ever takes focus (design V10).
+  const roundNow = node.round?.id ?? null;
+  const pickNow = node.pick?.draftId ?? null;
+  if (seen.round !== roundNow || seen.pick !== pickNow) {
+    setSeen({ round: roundNow, pick: pickNow });
+    const newDrafts =
+      roundNow !== seen.round && node.round !== null && node.round.drafts.length > 0;
+    if (newDrafts || (pickNow !== null && pickNow !== seen.pick)) setFocusRegion((n) => n + 1);
+    if (roundNow !== seen.round) setAnswer(null);
+  }
+  useEffect(() => {
+    if (focusRegion === 0) return;
+    const region = root.current?.closest<HTMLElement>('[role="region"]');
+    region?.focus();
+    if (region) region.scrollTop = 0;
+  }, [focusRegion]);
+
+  const busy = drawing || picking;
+  const { round, pick: picked, frame } = node;
+  const shown: LogoFrameReady | null = round?.frame ?? (frame.status === "ready" ? frame : null);
+  const name = shown?.name ?? picked?.frame.name ?? "";
+  const sources = logo?.sources ?? {};
+
+  const draw = () => {
+    if (logo === undefined || drawing) return;
+    setDrawing(true);
+    setAnswer(null);
+    void logo
+      .onDraw()
+      .catch((): LogoDrawAnswer => ({ kind: "unavailable" }))
+      .then(setAnswer)
+      .finally(() => setDrawing(false));
+  };
+  const choose = (draftId: string) => {
+    if (logo === undefined || busy) return;
+    setPicking(true);
+    void logo
+      .onPick(draftId)
+      .catch(() => undefined)
+      .finally(() => setPicking(false));
+  };
+
+  const asked = logo !== undefined;
+  const mayPick = asked && node.controls.includes("pick");
+  const mayDraw = asked && node.controls.includes("draw");
+  const partial =
+    round !== null && round.returned > 0 && round.returned < round.requested ? round : null;
+  // A stored round that returned nothing reads as a failed round after a reload, as the answer does at once.
+  const stop =
+    answer !== null && answer.kind !== "drawn"
+      ? answer
+      : round !== null && round.returned === 0
+        ? ({ kind: "failed" } as const)
+        : null;
+  const stopLines = stop === null ? null : logoStopLines(m, locale, stop);
+  const estimate = mayDraw ? logoEstimateLines(m, locale) : null;
+  const grid = round === null ? [] : round.drafts.filter((d) => d.id !== picked?.draftId);
+
+  return (
+    <div
+      ref={root}
+      className="flex min-w-0 max-w-[60rem] flex-col gap-6"
+      data-node="logo-mark"
+      aria-busy={drawing || undefined}
+    >
+      {top}
+      {node.state === "waiting" ? null : (
+        <div className="@container flex min-w-0 flex-col gap-3" data-fields>
+          {partial === null ? null : (
+            <div role="status" className="max-w-[42rem]">
+              <Alert
+                variant="warning"
+                live="off"
+                title={fill(m.business.logoMark.partial, {
+                  count: partial.returned,
+                  total: partial.requested,
+                })}
+                description={m.business.logoMark.counted}
+              />
+            </div>
+          )}
+          {picked === null ? null : (
+            <PickedPanel pick={picked} round={round} name={name} src={sources[picked.draftId]} />
+          )}
+          {grid.length === 0 || round === null ? null : (
+            <ul
+              className="grid min-w-0 grid-cols-1 gap-3 @[34rem]:grid-cols-2 @[56rem]:grid-cols-4"
+              data-drafts
+            >
+              {grid.map((d) => (
+                <Draft
+                  key={d.id}
+                  n={placeOf(round, d.id) ?? d.variation + 1}
+                  draftId={d.id}
+                  modelId={round.modelId}
+                  name={name}
+                  src={sources[d.id]}
+                  busy={busy}
+                  onPick={mayPick ? choose : undefined}
+                />
+              ))}
+            </ul>
+          )}
+          {shown === null ? null : (
+            <Panel
+              className="@container min-w-0"
+              title={m.business.logoMark.frame.title}
+              data-frame
+            >
+              <FrameRows frame={shown} />
+            </Panel>
+          )}
+          {estimate === null ? null : (
+            <div className="flex min-w-0 max-w-[42rem] flex-col gap-2" data-round-controls>
+              {colourDecidedSince(frame, shown) ? (
+                <p className="text-body-sm" data-colour-after>
+                  {m.business.logoMark.frame.colourAfter}
+                </p>
+              ) : null}
+              <div id={estimateId} className="flex min-w-0 flex-col gap-1" data-estimate>
+                <p className="text-body-sm">{estimate.line}</p>
+                <p className={FIELD_NOTE}>{estimate.note}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2" data-row>
+                <Button
+                  variant="intent"
+                  data-choice="draw"
+                  loading={drawing}
+                  loadingLabel={m.business.logoMark.drawing}
+                  aria-describedby={estimateId}
+                  onClick={draw}
+                >
+                  {round === null ? m.business.logoMark.draw : m.business.logoMark.drawAgain}
+                </Button>
+              </div>
+              <div role="status">
+                {stopLines === null || stopLines.variant !== "info" ? null : (
+                  <div className="mt-1">
+                    <Alert
+                      variant="info"
+                      live="off"
+                      title={stopLines.title}
+                      description={stopLines.description}
+                    />
+                  </div>
+                )}
+              </div>
+              <div role="alert">
+                {stopLines === null || stopLines.variant !== "danger" ? null : (
+                  <div className="mt-1">
+                    <Alert
+                      variant="danger"
+                      live="off"
+                      title={stopLines.title}
+                      description={stopLines.description}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

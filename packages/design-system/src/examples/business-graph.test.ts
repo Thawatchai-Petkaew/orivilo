@@ -23,6 +23,9 @@ import { nodeTitle } from "./business-text";
  * ORV-298 tech notes T39 (spec row 36): PR 3 adds Logo type, one node and two edges more than PR 2's
  * board, with ORV-296 in the view twelve nodes and eighteen edges, the new edges exactly Brand
  * architecture to Logo type and Name to Logo type, Name gaining its one output.
+ * ORV-339 design B1 to B4 (spec row 19): the Logo mark card adds one node and two edges, Core idea
+ * to Logo mark and Logo type to Logo mark, thirteen nodes and twenty edges; both sources gain an
+ * output, and Logo mark sits at (2864, 397) in column 7 below Typography.
  */
 
 const W2 = [
@@ -50,13 +53,16 @@ const W2_PR1 = [...W2_PR3, "competitive-frame>color", "identity-frame>color"];
 const W2_PR2_TYPOGRAPHY = [...W2_PR1, "identity-frame>typography"];
 /** PR 3 adds the two edges of Logo type (W2): one per require, in ORV-126 order. */
 const LOGO_TYPE_EDGES = ["architecture>logo-type", "name>logo-type"];
+/** The Logo mark node adds the two edges of its requires (ORV-339 B3), in the engine's order. */
+const LOGO_MARK_EDGES = ["core-idea>logo-mark", "logo-type>logo-mark"];
 /**
- * The edges of the PR 3 board in the engine's order: one run per node of `FOUNDATION_NODES`, which
- * puts Logo type (ORV-126 number 13) before Colour (15) and Typography (16).
+ * The edges of the board in the engine's order: one run per node of `FOUNDATION_NODES`, which puts
+ * Logo type (ORV-126 number 13) and Logo mark (14) before Colour (15) and Typography (16).
  */
 const W2_PR3_LOGO = [
   ...W2_PR3,
   ...LOGO_TYPE_EDGES,
+  ...LOGO_MARK_EDGES,
   "competitive-frame>color",
   "identity-frame>color",
   "identity-frame>typography",
@@ -66,7 +72,7 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
   const m = messagesFor(locale);
   const graph = boardGraphOf(THAI_VIEW, m);
 
-  it("has twelve nodes in fill order, each titled by the catalog and opening with no count", () => {
+  it("has thirteen nodes in fill order, each titled by the catalog and opening with no count", () => {
     const fill = [...BUSINESS_NODES, ...FOUNDATION_NODES];
     expect(graph.nodes.map((n) => n.id)).toEqual(fill);
     expect(graph.nodes.map((n) => n.data.title)).toEqual(fill.map((id) => nodeTitle(m, id)));
@@ -82,26 +88,36 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     }
   });
 
-  it("has exactly the eighteen edges of W2, each solid and with no label pill", () => {
+  it("has exactly the twenty edges of W2, each solid and with no label pill", () => {
     expect(graph.edges.map((e) => `${e.source}>${e.target}`)).toEqual(W2_PR3_LOGO);
     // ORV-296's thirteen edges lead the list, as its own test pinned them.
     expect(graph.edges.slice(0, 13).map((e) => `${e.source}>${e.target}`)).toEqual(W2_PR3);
+    // Then the two of Logo type and the two of Logo mark, before Colour and Typography.
+    expect(graph.edges.slice(13, 17).map((e) => `${e.source}>${e.target}`)).toEqual([
+      ...LOGO_TYPE_EDGES,
+      ...LOGO_MARK_EDGES,
+    ]);
     expect([...BUSINESS_EDGES].map(([a, b]) => `${a}>${b}`)).toEqual(W2);
     expect(FOUNDATION_EDGES.map(([a, b]) => `${a}>${b}`)).toEqual(W2_PR3_LOGO.slice(6));
     for (const edge of graph.edges) {
       expect(edge.data).toEqual({ meaning: "input", label: false });
     }
-    expect(new Set(graph.edges.map((e) => e.id)).size).toBe(18);
+    expect(new Set(graph.edges.map((e) => e.id)).size).toBe(20);
   });
 
   it("adds Logo type with its two edges, one node and two edges more than PR 2's board", () => {
-    // PR 2's board is the PR 3 board without Logo type: twelve nodes and eighteen edges, here,
-    // against eleven and sixteen (T39, spec row 36).
-    expect(graph.nodes.length).toBe(BUSINESS_NODES.length + 4 + 1 + 1 + 1);
-    expect(graph.edges.length).toBe(W2_PR2_TYPOGRAPHY.length + 2);
-    expect(graph.nodes.filter((n) => n.id !== "logo-type")).toHaveLength(11);
-    expect(graph.edges.filter((e) => e.target !== "logo-type")).toHaveLength(16);
-    const added = graph.edges.filter((e) => !W2_PR2_TYPOGRAPHY.includes(`${e.source}>${e.target}`));
+    // PR 2's board is the PR 3 board without Logo type (and without Logo mark, which needs it):
+    // twelve nodes and eighteen edges, here, against eleven and sixteen (T39, spec row 36).
+    const board = (nodes: string[], edges: string[]) => ({
+      nodes: graph.nodes.filter((n) => !nodes.includes(n.id)),
+      edges: graph.edges.filter((e) => !edges.includes(e.target)),
+    });
+    const base = board(["logo-mark"], ["logo-mark"]);
+    expect(base.nodes.length).toBe(BUSINESS_NODES.length + 4 + 1 + 1 + 1);
+    expect(base.edges.length).toBe(W2_PR2_TYPOGRAPHY.length + 2);
+    expect(base.nodes.filter((n) => n.id !== "logo-type")).toHaveLength(11);
+    expect(base.edges.filter((e) => e.target !== "logo-type")).toHaveLength(16);
+    const added = base.edges.filter((e) => !W2_PR2_TYPOGRAPHY.includes(`${e.source}>${e.target}`));
     expect(added.map((e) => [e.source, e.sourceHandle, e.target, e.targetHandle])).toEqual([
       ["architecture", "out", "logo-type", "from-architecture"],
       ["name", "out", "logo-type", "from-name"],
@@ -114,7 +130,8 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
       ["from-name", nodeTitle(m, "name")],
       ["from-architecture", nodeTitle(m, "architecture")],
     ]);
-    expect(logo?.data.outputs).toEqual([]);
+    // Logo type feeds Logo mark (ORV-339 B3): its one output.
+    expect(logo?.data.outputs.map((p) => p.id)).toEqual(["out"]);
     // Both sources give on: Name gains its one output, Brand architecture already fed Name.
     expect(graph.nodes.find((n) => n.id === "name")?.data.outputs.map((p) => p.id)).toEqual([
       "out",
@@ -125,10 +142,10 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
   });
 
   it("adds Typography with its edge, one node and one edge more than PR 1's board", () => {
-    // Logo type (PR 3, T39) apart.
-    const withoutLogoType = graph.nodes.filter((n) => n.id !== "logo-type");
+    // Logo type (PR 3, T39) and Logo mark (ORV-339) apart.
+    const withoutLogoType = graph.nodes.filter((n) => n.id !== "logo-type" && n.id !== "logo-mark");
     expect(withoutLogoType.length).toBe(BUSINESS_NODES.length + 4 + 1 + 1);
-    const edges = graph.edges.filter((e) => e.target !== "logo-type");
+    const edges = graph.edges.filter((e) => e.target !== "logo-type" && e.target !== "logo-mark");
     expect(edges.length).toBe(W2_PR1.length + 1);
     const added = edges.filter((e) => !W2_PR1.includes(`${e.source}>${e.target}`));
     expect(added.map((e) => [e.source, e.sourceHandle, e.target, e.targetHandle])).toEqual([
@@ -155,10 +172,14 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
   it("adds Colour with its two edges, one input each, Brand personality above Competitive frame", () => {
     // One node and two edges more than the base board of ORV-295 (T20, spec row 12), Typography
     // (PR 2, T31) and Logo type (PR 3, T39) apart.
-    const withoutLater = graph.nodes.filter((n) => n.id !== "typography" && n.id !== "logo-type");
+    const withoutLater = graph.nodes.filter(
+      (n) => n.id !== "typography" && n.id !== "logo-type" && n.id !== "logo-mark",
+    );
     expect(withoutLater.length).toBe(BUSINESS_NODES.length + 4 + 1);
     expect(
-      graph.edges.filter((e) => e.target !== "typography" && e.target !== "logo-type").length,
+      graph.edges.filter(
+        (e) => e.target !== "typography" && e.target !== "logo-type" && e.target !== "logo-mark",
+      ).length,
     ).toBe(W2_PR3.length + 2);
     const colour = graph.nodes.find((n) => n.id === "color");
     expect(colour?.data.title).toBe(nodeTitle(m, "color"));
@@ -289,7 +310,7 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     expect(edge).toMatchObject({ source: "positioning", sourceHandle: "out", targetHandle: "in" });
   });
 
-  it("gives Core idea two inputs, Brand personality above Positioning (design 2.2), and no output", () => {
+  it("gives Core idea two inputs, Brand personality above Positioning (design 2.2), and one output, to Logo mark", () => {
     const coreIdea = graph.nodes.find((n) => n.id === "core-idea");
     // The engine lists Positioning first (ORV-126 order); the table puts the upper source in the
     // upper port (278 against 318) so the two edges do not cross at the card.
@@ -297,7 +318,34 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
       ["from-identity-frame", nodeTitle(m, "identity-frame")],
       ["from-positioning", nodeTitle(m, "positioning")],
     ]);
-    expect(coreIdea?.data.outputs).toEqual([]);
+    expect(coreIdea?.data.outputs.map((p) => [p.id, p.label])).toEqual([
+      ["out", nodeTitle(m, "core-idea")],
+    ]);
+  });
+
+  it("adds Logo mark with its two edges, Core idea above Logo type (ORV-339 B1 to B3), and no output", () => {
+    const mark = graph.nodes.find((n) => n.id === "logo-mark");
+    expect(mark?.data.title).toBe(nodeTitle(m, "logo-mark"));
+    // The engine lists Core idea first and Core idea sits above Logo type, so neither edge crosses.
+    expect(mark?.data.inputs.map((p) => [p.id, p.label])).toEqual([
+      ["from-core-idea", nodeTitle(m, "core-idea")],
+      ["from-logo-type", nodeTitle(m, "logo-type")],
+    ]);
+    expect(mark?.data.outputs).toEqual([]);
+    expect(
+      graph.edges.filter((e) => e.target === "logo-mark").map((e) => [e.source, e.targetHandle]),
+    ).toEqual([
+      ["core-idea", "from-core-idea"],
+      ["logo-type", "from-logo-type"],
+    ]);
+    expect(
+      graph.edges
+        .filter((e) => e.target === "logo-mark")
+        .map((e) => [e.sourceHandle, e.data?.meaning, e.data?.label]),
+    ).toEqual([
+      ["out", "input", false],
+      ["out", "input", false],
+    ]);
   });
 
   it("sets the nodes where the design table puts them", () => {
@@ -315,6 +363,8 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
       ["core-idea", 1888, 212],
       // Column 6, the lower lane (ORV-298 PR 3, design 2.1): right of Name, before Colour in fill order.
       ["logo-type", 2376, 552],
+      // Column 7, below Typography (ORV-339 B1): right of Logo type, which it requires.
+      ["logo-mark", 2864, 397],
       ["color", 2376, -330],
       // Column 7 (ORV-298 PR 2, design 2.1): right of Colour, in fill order.
       ["typography", 2864, 0],
@@ -347,6 +397,7 @@ describe("boardGraphOf in two languages", () => {
       "Name",
       "Core idea",
       "Logo type",
+      "Logo mark",
       "Colour",
       "Typography",
     ]);
@@ -361,6 +412,7 @@ describe("boardGraphOf in two languages", () => {
       "ชื่อแบรนด์",
       "แนวคิดหลัก",
       "ประเภทโลโก้",
+      "สัญลักษณ์โลโก้",
       "สี",
       "ตัวอักษร",
     ]);

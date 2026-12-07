@@ -20,6 +20,7 @@ import { ArchitectureView } from "./architecture-view";
 import { ColorView } from "./color-view";
 import { CoreIdeaView } from "./core-idea-view";
 import { IdentityFrameView } from "./identity-frame-view";
+import { LogoMarkView, type LogoMarkControls } from "./logo-mark-view";
 import { LogoTypeView } from "./logo-type-view";
 import { NameView } from "./name-view";
 import { TypographyView } from "./typography-view";
@@ -72,9 +73,16 @@ export interface FoundationNodeViewProps {
   heading?: boolean | undefined;
   /** Absent, the view shows content and labels with no control. */
   controls?: FoundationControls | undefined;
+  /** The Logo mark node's draw and pick, with the image paths of its drafts; absent, it shows no control. */
+  logo?: LogoMarkControls | undefined;
 }
 
-export function FoundationNodeView({ node, heading = true, controls }: FoundationNodeViewProps) {
+export function FoundationNodeView({
+  node,
+  heading = true,
+  controls,
+  logo,
+}: FoundationNodeViewProps) {
   const m = useMessages();
   const locale = useLocale();
   const unchecked = uncheckedLine(m, locale, node);
@@ -88,8 +96,8 @@ export function FoundationNodeView({ node, heading = true, controls }: Foundatio
         : node.notDecided
           ? m.business.color.notDecided
           : null;
-  return (
-    <div className="flex min-w-0 max-w-[42rem] flex-col gap-6" data-node={node.id}>
+  const top = (
+    <>
       {heading ? <SectionHeader level={2} title={nodeTitle(m, node.id)} /> : null}
       <div className="flex flex-col gap-2" data-head>
         <p className={FIELD_NOTE} data-node-state={node.state} role="status">
@@ -112,6 +120,14 @@ export function FoundationNodeView({ node, heading = true, controls }: Foundatio
           </p>
         )}
       </div>
+    </>
+  );
+  // The Logo mark view is wider than the others (design V1) and holds its own busy state, so it
+  // draws its own root around the same heading and head.
+  if (node.id === "logo-mark") return <LogoMarkView node={node} logo={logo} top={top} />;
+  return (
+    <div className="flex min-w-0 max-w-[42rem] flex-col gap-6" data-node={node.id}>
+      {top}
       {node.id === "identity-frame" ? (
         <IdentityFrameView node={node} controls={controls} />
       ) : node.id === "architecture" ? (

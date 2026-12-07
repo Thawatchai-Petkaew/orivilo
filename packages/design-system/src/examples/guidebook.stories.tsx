@@ -1,4 +1,9 @@
-import { GUIDEBOOK_NOT_HELD, type Guidebook, type GuidebookItem } from "@orivilo/intent-engine";
+import {
+  GUIDEBOOK_NOT_HELD,
+  type Guidebook,
+  guidebookOf,
+  type GuidebookItem,
+} from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -49,6 +54,15 @@ import {
   visualOpen,
 } from "./guidebook-fixtures";
 import { guidebookStateLine, itemTitle, notHeldLines, questionLine } from "./guidebook-text";
+import {
+  fixtureImage,
+  LOGO_MODEL,
+  LOGO_NAME,
+  pickedSkippedView,
+  pickedView,
+  roundView,
+} from "./logo-mark-fixtures";
+import { expectLogoHonesty } from "./logo-mark-story-helpers";
 
 const BOARD = "/business/fixture";
 
@@ -525,7 +539,7 @@ async function expectVisualDone(root: HTMLElement, m: Messages, g: Guidebook) {
   const logoType = itemOf(g, "logo-type");
   const color = itemOf(g, "color");
   const typography = itemOf(g, "typography");
-  await expect(itemOf(g, "logo-mark")).toMatchObject({ state: "notInVersion", status: "open" });
+  await expect(itemOf(g, "logo-mark")).toMatchObject({ state: "empty", status: "open" });
   for (const id of ["logo-type", "color", "typography"]) {
     const el = itemEl(root, id);
     await expect(el.querySelectorAll("[data-value]")).toHaveLength(1);
@@ -659,12 +673,12 @@ async function donePlay(canvasElement: HTMLElement, m: Messages) {
   await expectOneStartEdge(root);
   await expectRhythm(root);
   await expectBackLink(root, m);
-  // Logo mark: not in this version, with its own line and no value (section 7.3).
+  // Logo mark: the frame is ready and no draft is drawn, so it is open with its own line and no value (G2).
   const mark = itemEl(root, "logo-mark");
   await expect(textOf(must(mark.querySelector("[data-state]"), "state"))).toBe(
-    m.business.state.notInVersion,
+    m.business.state.empty,
   );
-  await expect(textOf(mark)).toContain(m.business.guidebook.notYet.logoMark);
+  await expect(textOf(mark)).toContain(m.business.guidebook.logoMarkOpen);
   await expect(mark.querySelectorAll("[data-value], [data-ask]")).toHaveLength(0);
 }
 
@@ -755,7 +769,9 @@ export const GuidebookOpenAsks: Story = {
     // P25: at 360 the person question wraps, and the two questions still read as two lines apart.
     await atWindow(360, 900, async () => {
       expectPersonQuestionWraps(root, th);
-      expectPeerLinesApart(root, ["ask", "head"]);
+      // The head pair here was the Logo mark's state line and its note; while the item waits it
+      // holds no note (ORV-339 G3), and the head family is reached on the stories that follow.
+      expectPeerLinesApart(root, ["ask"]);
     });
   },
 };
@@ -864,7 +880,9 @@ export const GuidebookSkippedSteps: Story = {
     // P25: at 360 the person question of the skipped Brand personality step wraps, and its two questions stay apart.
     await atWindow(360, 900, async () => {
       expectPersonQuestionWraps(root, th);
-      expectPeerLinesApart(root, ["ask", "step", "head"]);
+      // The head pair of this page was the Logo mark's state line and its note; while the item
+      // waits it holds no note (ORV-339 G3), so the head family is reached by the stories below.
+      expectPeerLinesApart(root, ["ask", "step"]);
     });
   },
 };
@@ -1498,3 +1516,171 @@ async function expectOneStartEdgeAccess(wrapper: HTMLElement) {
   const left = leftOf(root);
   for (const el of root.querySelectorAll("h1, p, a")) near(rect(el).left, left, textOf(el));
 }
+
+// ----- the logo mark item (ORV-339 rows 26 and 27, design G1 to G3) -----
+
+type LogoGuidebook = "picked" | "picked-skipped" | "open";
+
+/** The guidebook of a project with a pick, one whose core idea was skipped, or a round and no pick. */
+const logoGuidebook = (locale: Locale, kind: LogoGuidebook): Guidebook =>
+  guidebookOf(
+    kind === "picked"
+      ? pickedView(locale, "ready")
+      : kind === "picked-skipped"
+        ? pickedSkippedView(locale)
+        : roundView(locale, "ready"),
+  );
+
+/** The pick of the fixture projects is draft 2, so the screen is given its path and its number. */
+const LOGO_PICK = { src: fixtureImage(1), draftNumber: 2 } as const;
+
+const logoScreen = (locale: Locale, kind: LogoGuidebook) => (
+  <GuidebookScreen
+    access="ready"
+    guidebook={logoGuidebook(locale, kind)}
+    boardHref={BOARD}
+    signInHref="/account"
+    logo={kind === "open" ? undefined : LOGO_PICK}
+  />
+);
+
+async function logoItemPlay(canvasElement: HTMLElement, m: Messages, kind: LogoGuidebook) {
+  const locale = localeOf(m);
+  const root = rootOf(canvasElement);
+  const g = logoGuidebook(locale, kind);
+  const mark = itemEl(root, "logo-mark");
+  const item = itemOf(g, "logo-mark");
+  await expect(textOf(must(mark.querySelector("h3"), "title"))).toBe(m.business.node.logoMark);
+  // The item sits between Logo type and Colour (design 9).
+  await expect(
+    [...root.querySelectorAll("[data-section=visual] [data-item]")].map((el) =>
+      el.getAttribute("data-item"),
+    ),
+  ).toEqual(["logo-type", "logo-mark", "color", "typography"]);
+  // The trademark line of "Not in this guidebook" is there in all three.
+  await expect(textOf(must(root.querySelector("[data-not-held]"), "not held"))).toContain(
+    m.business.guidebook.notHeld["ip-screen"].reason,
+  );
+  if (kind === "open") {
+    await expect(item).toMatchObject({ status: "open", state: "awaitingChoice" });
+    await expect(textOf(must(mark.querySelector("[data-state]"), "state"))).toBe(
+      m.business.state.awaitingChoice,
+    );
+    await expect(textOf(must(mark.querySelector("[data-notes]"), "notes"))).toBe(
+      m.business.guidebook.logoMarkOpen,
+    );
+    await expect(mark.querySelectorAll("img")).toHaveLength(0);
+    await expect(mark.querySelectorAll("[data-value]")).toHaveLength(0);
+    await expectLogoHonesty(mark, m, locale);
+    return;
+  }
+  await expect(item).toMatchObject({ status: "done", method: "ai-draft-picked", state: "picked" });
+  await expect(textOf(must(mark.querySelector("[data-state]"), "state"))).toBe(
+    m.business.state.picked,
+  );
+  // The value in the order of design G1: the image, its labels, the frame lines, the direction line.
+  const value = must(mark.querySelector<HTMLElement>("[data-value]"), "value");
+  await expect(
+    [...value.children].map((el) =>
+      el.getAttribute("data-labels") !== null
+        ? "labels"
+        : el.getAttribute("data-frame-lines") !== null
+          ? "frame"
+          : el.getAttribute("data-direction") !== null
+            ? "direction"
+            : el.classList.contains("ds-panel")
+              ? "image"
+              : "other",
+    ),
+  ).toEqual(["image", "labels", "frame", "direction"]);
+  // The figure is the picture on its Panel, 240 inside 272 (design G1): the page stays a text column.
+  const figure = must(value.firstElementChild, "figure");
+  near(rect(figure).width, 272, "figure panel");
+  near(
+    rect(must(figure.querySelector("[data-swatch=image]"), "image box")).width,
+    240,
+    "image box",
+  );
+  await expect(mark.querySelectorAll("img")).toHaveLength(1);
+  await expect(mark.querySelector("img")?.getAttribute("alt")).toBe(
+    fill(m.business.logoMark.alt, { n: 2, name: LOGO_NAME }),
+  );
+  await expect(mark.querySelector("img")?.getAttribute("src")).toBe(LOGO_PICK.src);
+  await expect(textOf(must(value.querySelector("[data-draft-label]"), "label"))).toBe(
+    m.business.logoMark.draftLabel,
+  );
+  await expect(textOf(must(value.querySelector("[data-draft-model]"), "model"))).toBe(
+    fill(m.business.logoMark.model, { model: LOGO_MODEL }),
+  );
+  await expect(textOf(must(value.querySelector("[data-direction]"), "direction"))).toBe(
+    m.business.logoMark.direction,
+  );
+  await expect(textOf(must(value.querySelector("[data-frame-lines] p"), "frame title"))).toBe(
+    m.business.logoMark.frame.title,
+  );
+  await expect(
+    [...value.querySelectorAll("[data-frame-row]")].map((row) =>
+      row.getAttribute("data-frame-row"),
+    ),
+  ).toEqual(["logoType", "workingName", "coreIdea", "signature", "displayFace"]);
+  // With the skip, also the provisional line naming Core idea.
+  const provisional = mark.querySelector<HTMLElement>("[data-marks=provisional]");
+  if (kind === "picked-skipped") {
+    await expect([...must(provisional, "provisional").querySelectorAll("p")].map(textOf)).toEqual([
+      m.strategy.provisional,
+      fill(m.business.marks.restsOn, { nodes: m.business.node.coreIdea }),
+    ]);
+  } else {
+    await expect(provisional).toBeNull();
+  }
+  await expectLogoHonesty(mark, m, locale);
+}
+
+export const GuidebookLogoPicked: Story = {
+  render: () => logoScreen("th", "picked"),
+  play: ({ canvasElement }) => logoItemPlay(canvasElement, th, "picked"),
+};
+export const GuidebookLogoPickedEnglish: Story = {
+  decorators: [inEnglish],
+  render: () => logoScreen("en", "picked"),
+  play: ({ canvasElement }) => logoItemPlay(canvasElement, en, "picked"),
+};
+export const GuidebookLogoPickedSkipped: Story = {
+  render: () => logoScreen("th", "picked-skipped"),
+  play: ({ canvasElement }) => logoItemPlay(canvasElement, th, "picked-skipped"),
+};
+export const GuidebookLogoPickedSkippedEnglish: Story = {
+  decorators: [inEnglish],
+  render: () => logoScreen("en", "picked-skipped"),
+  play: ({ canvasElement }) => logoItemPlay(canvasElement, en, "picked-skipped"),
+};
+export const GuidebookLogoOpen: Story = {
+  render: () => logoScreen("th", "open"),
+  play: ({ canvasElement }) => logoItemPlay(canvasElement, th, "open"),
+};
+export const GuidebookLogoOpenEnglish: Story = {
+  decorators: [inEnglish],
+  render: () => logoScreen("en", "open"),
+  play: ({ canvasElement }) => logoItemPlay(canvasElement, en, "open"),
+};
+
+/** The honesty play of row 27 on the three guidebooks at 360 px, where the figure and the lines stack. */
+export const GuidebookLogoNarrow: Story = {
+  render: () => (
+    <div data-narrow="" className="w-[360px] max-w-full overflow-x-clip">
+      {logoScreen("th", "picked")}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await atWindow(360, 800, async () => {
+      await expectFitsAt360(canvasElement);
+      const mark = itemEl(rootOf(canvasElement), "logo-mark");
+      const label = must(mark.querySelector<HTMLElement>("[data-draft-label]"), "label");
+      expectNoGlyphClip(
+        label,
+        must(canvasElement.querySelector<HTMLElement>("[data-narrow]"), "[data-narrow]"),
+      );
+      await expectLogoHonesty(mark, th, "th");
+    });
+  },
+};
