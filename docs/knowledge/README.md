@@ -536,3 +536,4 @@ Keep this table in step with the folder when you add an entry.
 | [[K-0452-chula-2008-corporate-colour-and-corporate-image]]                              | 0.6        | Thai thesis (abstract): image varies with lightness, chroma, hue      |
 | [[K-0453-kasetsart-2022-thai-property-logo-elements-and-personality]]                   | 0.6        | Thai paper (abstract): 486 rate property logos; colour result unread  |
 | [[K-0454-supabase-storage-server-credentials-and-signed-urls]]                          | 0.75       | Supabase: secret and S3 keys bypass RLS; custom-role JWT obeys it     |
+| [[K-0455-supabase-private-bucket-by-sql-migration]]                                     | 0.75       | SQL insert into storage.buckets is documented; read-only caveat       |
