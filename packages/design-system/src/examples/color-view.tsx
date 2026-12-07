@@ -3,10 +3,14 @@
 import {
   checkLineupRows,
   checkOwnHex,
+  colourAreasOf,
   type CultureFlag,
   type FoundationNode,
+  type IconColour,
+  iconColourOf,
   type LineupRowProblem,
   type OwnColour,
+  rasterSizeOf,
   sameLineup,
 } from "@orivilo/intent-engine";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
@@ -18,15 +22,19 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   Field,
+  IMAGE_UPLOAD_LIMITS,
   Input,
   Panel,
   Row,
   RowList,
 } from "../components/index";
 import { PlusIcon, TrashIcon } from "../components/icons";
-import { formatNumber } from "../i18n/format";
+import { judgeFiles } from "../components/file-upload/judge";
+import { acceptOf, fileSizeText, typesText } from "../components/file-upload/limits";
+import { formatNumber, formatPercent } from "../i18n/format";
+import { type Locale, LOCALE_TAGS } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
-import { fill } from "../i18n/messages/index";
+import { fill, type Messages } from "../i18n/messages/index";
 import { Notice } from "./brand-report";
 import {
   canvasWord,
@@ -210,7 +218,7 @@ export function ColorView({
       ?.querySelectorAll<HTMLElement>("[data-rows] > li")
       .item(focus.row);
     item
-      ?.querySelectorAll<HTMLElement>("input")
+      ?.querySelectorAll<HTMLElement>("input:not([type=file])")
       .item(focus.field === "name" ? 0 : 1)
       ?.focus();
   }, [focus]);
@@ -326,6 +334,7 @@ export function ColorView({
     const question = `${ids}-question`;
     const rule = `${ids}-rule`;
     const note = `${ids}-note`;
+    const imageNote = `${ids}-image`;
     return (
       <div
         ref={editorBox}
@@ -348,6 +357,10 @@ export function ColorView({
               <Phrases text={m.business.color.lineupChange.note} />
             </p>
           ) : null}
+          {/* `image-local-1`: the privacy promise and the limits, said once for the whole editor (design C6). */}
+          <p id={imageNote} data-image-hint className={`${FIELD_NOTE} text-pretty`}>
+            <Phrases text={`${m.business.color.image.hint} ${imageLimitsLine(m, locale)}`} />
+          </p>
         </div>
         <ol className="flex min-w-0 flex-col gap-6" data-rows>
           {rows.map((row, index) => {
@@ -396,6 +409,15 @@ export function ColorView({
                       />
                     </Field>
                   </div>
+                  <LineupImage
+                    describedBy={imageNote}
+                    errorId={`${label}-image-error`}
+                    inert={inert}
+                    onUse={(hex) => {
+                      edit(index, "hex", hex);
+                      setFocus({ on: "field", row: index, field: "hex" });
+                    }}
+                  />
                 </div>
               </li>
             );
@@ -658,7 +680,9 @@ export function ColorView({
                   />
                 ))}
               </RowList>
-              <p className={FIELD_NOTE}>{m.business.color.givenByYou}</p>
+              <p className={`${FIELD_NOTE} text-pretty`}>
+                <Phrases text={m.business.color.givenByYou} />
+              </p>
               {askedChange && node.lineupThin === null ? (
                 // Design D2 (b): at the end of the list it changes.
                 <div
@@ -713,6 +737,202 @@ export function Phrases({ text }: { text: string }) {
         </Fragment>
       ))}
     </>
+  );
+}
+
+/** One image per pick for one row, the types and the size of `IMAGE_UPLOAD_LIMITS` (design C7). */
+const IMAGE_LIMITS = { ...IMAGE_UPLOAD_LIMITS, maxFiles: 1 };
+
+/** U+00A0, which `phraseParts` keeps inside one part so the browser never breaks a line there (design C12). */
+const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+
+/**
+ * `image.limits` filled from `IMAGE_UPLOAD_LIMITS`, never typed (design C6, ORV-227 `upload-limits-1`):
+ * the types joined as a choice for the locale ("PNG, JPEG, or WebP") and the size in the catalog's own
+ * megabyte form ("4 MB").
+ */
+function imageLimitsLine(m: Messages, locale: Locale): string {
+  return fill(m.business.color.image.limits, {
+    types: new Intl.ListFormat(LOCALE_TAGS[locale], { type: "disjunction" }).format(
+      IMAGE_UPLOAD_LIMITS.types.map((type) => type.label),
+    ),
+    size: fileSizeText(IMAGE_UPLOAD_LIMITS.maxBytes, locale, m),
+  });
+}
+
+/**
+ * The image as a raster of at most 128 pixels on its long edge (`image-local-1`): the browser
+ * decodes the file and draws it smaller, and the engine measures the pixels. Nothing is sent: no
+ * request is made and the file, its bytes and its name stay in this function. A file the browser
+ * cannot decode as an image rejects.
+ */
+async function colourOfImage(file: File): Promise<IconColour | null> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const { width, height } = rasterSizeOf(bitmap.width, bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (context === null) throw new Error("no 2d context");
+    context.drawImage(bitmap, 0, 0, width, height);
+    const { data } = context.getImageData(0, 0, width, height);
+    return iconColourOf(
+      colourAreasOf(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)),
+    );
+  } finally {
+    bitmap.close();
+  }
+}
+
+/** What a pick of one row gave: a colour to offer, or none (`image.unsure`). */
+type Measured = { colour: IconColour } | { colour: null };
+
+/**
+ * A competitor's colour from an image the person picks, in one row of the lineup editor (design
+ * C7 to C11, `image-local-1`). One quiet button and a hidden file input, no drop target and no
+ * `FileUpload`: nothing is uploaded, so nothing looks like an upload. The file is judged by the
+ * same `judgeFiles` the upload control uses, and its refusal is this row's own error line under the
+ * button. The measure runs in this browser; the proposal sits under the button in the same row, as
+ * text (a measured colour is never drawn, `colour-swatch-1`) with its rule and `business.label.byRule`,
+ * and the row's colour field changes only when the person presses `image.use`. The file, its areas and
+ * the proposal live in this component's state, so they go with the row.
+ */
+function LineupImage({
+  describedBy,
+  errorId,
+  inert,
+  onUse,
+}: {
+  describedBy: string;
+  errorId: string;
+  inert: true | undefined;
+  onUse: (hex: string) => void;
+}) {
+  const m = useMessages();
+  const locale = useLocale();
+  const [measured, setMeasured] = useState<Measured | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  // A newer pick makes an older, slower measure stale: only the latest one lands.
+  const latest = useRef(0);
+  const { image } = m.business.color;
+
+  const read = async (file: File) => {
+    const mine = ++latest.current;
+    setMeasured(null);
+    setRefusal(null);
+    // One file, none used: only a type or a size can refuse it (never a count).
+    const [rejected] = judgeFiles([file], IMAGE_LIMITS, 0).rejected;
+    if (rejected !== undefined) {
+      setRefusal(
+        rejected.reason === "type"
+          ? fill(m.fileUpload.rejectType, { name: file.name, types: typesText(IMAGE_LIMITS) })
+          : fill(m.fileUpload.rejectSize, {
+              name: file.name,
+              size: fileSizeText(file.size, locale, m),
+              max: fileSizeText(IMAGE_LIMITS.maxBytes, locale, m),
+            }),
+      );
+      return;
+    }
+    try {
+      const colour = await colourOfImage(file);
+      if (mine === latest.current) setMeasured({ colour });
+    } catch {
+      if (mine === latest.current) setRefusal(image.unreadable);
+    }
+  };
+
+  const colour = measured?.colour ?? null;
+  const list = new Intl.ListFormat(LOCALE_TAGS[locale], { type: "conjunction" });
+  // A family word with its share is one item that never breaks, and an English word is lower case.
+  const item = (family: Parameters<typeof familyWord>[1], share: number) =>
+    `${familyWord(m, family).toLocaleLowerCase(LOCALE_TAGS[locale])} ${formatPercent(share, locale)}`.replaceAll(
+      " ",
+      NO_BREAK_SPACE,
+    );
+  return (
+    <div data-image className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          data-choice="image"
+          aria-describedby={refusal === null ? describedBy : `${describedBy} ${errorId}`}
+          aria-disabled={inert}
+          onClick={() => input.current?.click()}
+        >
+          {image.choose}
+        </Button>
+        <input
+          ref={input}
+          type="file"
+          accept={acceptOf(IMAGE_LIMITS)}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            const [file] = event.target.files ?? [];
+            // The same file can be picked again (ORV-227 `upload-input-1`).
+            event.target.value = "";
+            if (file !== undefined) void read(file);
+          }}
+        />
+      </div>
+      {refusal === null ? null : (
+        <p
+          id={errorId}
+          data-image-error
+          role="alert"
+          className="text-body-sm text-pretty break-words text-feedback-danger-fg"
+        >
+          <Phrases text={refusal} />
+        </p>
+      )}
+      {measured === null ? null : colour === null ? (
+        <p data-proposal role="status" className="text-body-sm text-pretty text-text-primary">
+          <Phrases text={image.unsure} />
+        </p>
+      ) : (
+        <div data-proposal role="status" className="flex min-w-0 flex-col gap-1">
+          <p className="text-body-sm text-pretty text-text-primary">
+            <Phrases
+              text={fill(image.proposal, {
+                hex: colour.hex,
+                family: familyWord(m, colour.family).toLocaleLowerCase(LOCALE_TAGS[locale]),
+                share: formatPercent(colour.share, locale),
+              })}
+            />
+          </p>
+          <p className={`${FIELD_NOTE} text-pretty`}>
+            <Phrases
+              text={fill(image.shares, {
+                list: list.format(colour.families.map((f) => item(f.family, f.share))),
+              })}
+            />
+          </p>
+          <p className={`${FIELD_NOTE} text-pretty`}>
+            <Phrases text={image.rule} />
+          </p>
+          <p data-by-rule className={`${FIELD_NOTE} text-pretty`}>
+            <Phrases text={m.business.label.byRule} />
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setMeasured(null);
+                onUse(colour.hex);
+              }}
+            >
+              {image.use}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

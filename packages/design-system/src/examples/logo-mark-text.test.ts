@@ -10,13 +10,13 @@ import { logoDraftAlt, logoEstimateLines, logoFrameRows, logoStopLines } from ".
  * description; the frame rows come in the design's order; the alt text holds the name as text.
  */
 describe("the estimate of a round", () => {
-  it("is $0.13 in English and US$0.13 in Thai, for 4 images, with the caveat under it", () => {
+  it("is $0.21 in English and US$0.21 in Thai, for 4 images, with the caveat under it", () => {
     expect(logoEstimateLines(messagesFor("en"), "en")).toEqual({
-      line: "Estimated cost: $0.13 for 4 images.",
+      line: "Estimated cost: $0.21 for 4 images.",
       note: "It leaves out the charge for the request text, which the provider does not list.",
     });
     expect(logoEstimateLines(messagesFor("th"), "th")).toEqual({
-      line: "ค่าใช้จ่ายโดยประมาณ US$0.13 สำหรับภาพ 4 ภาพ",
+      line: "ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ",
       note: "ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้",
     });
   });

@@ -215,10 +215,13 @@ const NUMBER_TOKEN = /^\d[\d.,]*$/;
 const STARTS_WITH_DIGIT = /^\d/;
 const ENDS_IN_PUNCTUATION = /\p{P}$/u;
 const THAI_LEAD = /^\p{Script=Thai}{1,4}$/u;
+/** Where a string splits (ORV-338 design C12): ASCII white space only, so a no-break space stays inside its part. */
+const ASCII_WHITE_SPACE = /[ \t\n\r\f]+/;
 
 /**
  * The parts a line breaks between (ORV-320 design A20): one pass over the string's space-separated
- * tokens, left to right, with a rule that names no word. (a) A ratio, a number token, any one token
+ * tokens (split at ASCII white space only, so a U+00A0 keeps its two words in one part, ORV-338
+ * design C12), left to right, with a rule that names no word. (a) A ratio, a number token, any one token
  * and a token that starts with a digit ("4.5 to 1", and the Thai ratio of `checks.E7`), is one part.
  * (b) A count, a number token that starts no ratio, takes the token after it ("58 checks") and joins
  * the part before it when that part is one plain token that does not end in punctuation ("gave 2
@@ -227,7 +230,7 @@ const THAI_LEAD = /^\p{Script=Thai}{1,4}$/u;
  * joins nothing. The parts joined with single spaces are the string.
  */
 export function phraseParts(text: string): string[] {
-  const tokens = text.split(/\s+/).filter(Boolean);
+  const tokens = text.split(ASCII_WHITE_SPACE).filter(Boolean);
   // `plain` marks a part that is one token on its own: the only kind a count or a lead may join.
   const parts: Array<{ text: string; plain: boolean }> = [];
   for (let i = 0; i < tokens.length;) {

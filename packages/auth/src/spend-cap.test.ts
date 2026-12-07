@@ -111,7 +111,7 @@ describe("createSpendCap before any query", () => {
 // total is read through a stand-in for `withWorkspace`'s transaction, so no database is needed.
 describe("the estimate", () => {
   const CAP = AI_SPEND_CAP_MICRO_USD;
-  const ESTIMATE = 134_400;
+  const ESTIMATE = 213_600;
   const usingTotal = (total: number | string) =>
     vi.mocked(withWorkspace).mockImplementationOnce(async (_deps, _headers, _id, _role, fn) =>
       fn({
@@ -133,7 +133,7 @@ describe("the estimate", () => {
 
   it("gives W2: run refused refused run", async () => {
     const answers = [];
-    for (const total of [4_865_600, 4_865_601, 5_000_000, 0]) {
+    for (const total of [4_786_400, 4_786_401, 5_000_000, 0]) {
       answers.push(await check(total, ESTIMATE));
     }
     expect(answers.join(" ")).toBe("run refused refused run");
@@ -164,7 +164,7 @@ describe("the estimate", () => {
     ["not a number", Number.NaN],
     ["infinite", Number.POSITIVE_INFINITY],
     ["past the safe integers", Number.MAX_SAFE_INTEGER + 1],
-    ["a string", "134400" as unknown as number],
+    ["a string", "213600" as unknown as number],
   ])("answers unavailable for an estimate that is %s, and reads nothing", async (_label, bad) => {
     vi.mocked(withWorkspace).mockClear();
     const cap = createSpendCap({ access: { db: untouchable, getSession: vi.fn() } });

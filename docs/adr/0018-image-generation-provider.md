@@ -213,3 +213,286 @@ Decision 5's `logo-mark.draftLabel` and the Impact list's `logo-mark.draftLabel`
 - The `@aws-sdk/client-s3` package is a new runtime dependency of `apps/web`, the S3 client of the sample on Supabase's S3 authentication page (K-0454, section 2); the `security` role reviews it (ADR 0015 decision 2).
 
 Confirmation: not confirmed yet; follow-up: ORV-339 slice S2, where `apps/web/server/logo-storage.test.ts` "one module" fails when any file other than `logo-storage.ts` names a `SUPABASE_S3_` variable or imports `@aws-sdk/client-s3`, `apps/web/app/api/logo-drafts/[draftId]/route.test.ts` "the draft route" fails on another order of the authorization check and the Storage read, on a missing header or on a byte mismatch served, `business.integration.test.ts` "logo drafts stay private" and "logo tables" fail on a read across workspaces or a storage key of another form, and `logo-answer-1`'s test in slice S1 fails on an image over 4,194,304 bytes accepted; then the storage probe run once on staging after the owner's steps, recorded on the card. Part A of section 1 is confirmed by the tests it names once S1 and S2 are merged into `develop`.
+
+## Addition, 2026-12-07 (ORV-342): the `logo-image` pin moves to `google-vertex/global`, the request sends the two data fields, and how a refusal is read
+
+- Status of this addition: decided by the architect (task `ORV-342-adr-pin-vertex`) on the main session's ruling in ORV-342 comment 11128: keep the owner's zero data retention setting and move the pin to the endpoint that setting allows. The owner was told and may choose the other way, relaxing the account setting; that way would be a further addition (section 2). The Status line, decisions 1 to 7, Consequences, the Confirmation line and the addition above stay as written; this addition says how they read from this date.
+- Not decided here: the spend cap reservation point (SEC-5), the evaluation result and the Status change. They belong to the additions after the rerun.
+- Rests on K-0456 (confidence 0.75, read 2026-12-07). K-0073's statement that the Image API has no `zdr` and no `data_collection` field and K-0074's single endpoint are as of 2026-10-26; K-0456 records the later state of both (its sections 1 and 3 and "Open points"). No knowledge entry is changed here.
+- Labels used below. **Fact:** page text recorded in a knowledge entry, cited by section. **Observation:** what a live call on the owner's account answered (ORV-342 comment 11128); not page text, no confidence. **Inference:** our reading, never grounds on its own.
+
+### 1. What the failed run and the two diagnostic requests showed (observation)
+
+| #   | What was sent                                                                                                                                                                                | Answer                                                                                                                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | The evaluation run of `logo-eval-1`, 16 requests in four rounds of four, approved by the owner on 2026-12-07, with decision 4's body: `only: ["google-ai-studio"]`, `allow_fallbacks: false` | HTTP 404 on all 16; no image and no cost (`logo-eval/results.json`: clause `http` and cost null on every row)                                                                                                           |
+| 2   | One diagnostic request in the same body shape, provider `google-ai-studio`                                                                                                                   | 404: "0 endpoints out of 1 requested are available matching your guardrail restrictions and data policy", "ZDR violation (account settings): 1 endpoint excluded", configurable on the OpenRouter privacy settings page |
+| 3   | One diagnostic request in the same body shape, provider `google-vertex/global`, with the test sentence "A plain black circle on a white ground." as its prompt, not a prompt of the engine   | Passed routing; 400: "Gemini blocked this request: it was flagged for copyrighted or trademarked material"                                                                                                              |
+
+- **Fact (K-0456 section 2).** OpenRouter's ZDR guide says zero data retention "Removes AI Studio endpoints" for Google models, and keeps Vertex endpoints that use Safety Retention only when Safety Retention is allowed. The ZDR endpoint list carries this model's Vertex endpoint, `google-vertex/global`, with `safety_retention: true`, and, in K-0456's chunked read, no AI Studio endpoint.
+- **Observation.** The owner's account enforces zero data retention on Image API requests: request 2's message names "account settings" as the reason the one requested endpoint was excluded.
+- **Inference (K-0456 "Inference").** Requests 2 and 3 fit the pages if the account enforces zero data retention and allows Safety Retention for Google, which is what ADR 0009's addition of 2026-10-23 says the owner set. The settings page itself has not been read (section 5).
+- **Inference.** Request 3's refusal concerns the test sentence only; it says nothing yet about how often the engine's prompts are refused. The rerun measures that, and decision 2's exit test judges it.
+
+### 2. The pin: `google-vertex/global`, by its full slug, with no fallback
+
+- **Decided.** `logo-image` is pinned to the one endpoint `google-vertex/global`: `provider.only` holds that full slug and nothing else, with `allow_fallbacks: false`. The model id, the price constants and the rest of the body do not change.
+- **Why the full slug.** Fact (K-0456 section 4): the routing guide says a base slug such as `google-vertex` matches every endpoint of that provider, variants and regions included, and that the full slug targets one; the endpoint record names this one `google-vertex/global` (K-0456 section 1). Inference: that the full slug rule holds on the Image API. The rule is written on a page scoped to the other APIs, and request 3 of section 1 passing routing is its only support on images.
+- **Why nothing else changes.** Fact (K-0456 section 1): both endpoints list the same parameters (`n` 1 to 1, `input_references` 0 to 14, `resolution` 1K, 2K or 4K, 14 aspect ratios with `1:1`, no `seed`, no `output_format`) and the same price line, 0.00003 US dollars per output image token. Decision 4's body, decision 2's price row, the estimate of decision 4 and the Consequences cost table keep their figures and their basis.
+- **Not a fallback.** This is a pinned setting changed by a recorded decision. No request is ever retried on another endpoint (decision 4, ADR 0009 point 3).
+- **Not chosen.** The base slug `google-vertex`: it would also match any Vertex endpoint OpenRouter adds later, which is hidden routing. Both endpoints with fallback: against decision 4. Back to `google-ai-studio` with the account setting relaxed, the owner's other way: it gives up the account's zero data retention for the endpoint the ZDR guide drops (K-0456 section 2), where Google's own Gemini API page says to use Vertex AI for guaranteed zero data retention (K-0456, "Google's own pages"). If the owner chooses it, it is a further addition that also drops `zdr` from the request (section 3) and needs its own rerun.
+
+### 3. The request sends `zdr: true` and `data_collection: "deny"`
+
+The `logo-image` request body from this date, with the prompt shortened here:
+
+```json
+{
+  "model": "google/gemini-nano-banana-2.1",
+  "prompt": "<the prompt of decision 3>",
+  "n": 1,
+  "resolution": "1K",
+  "aspect_ratio": "1:1",
+  "provider": {
+    "only": ["google-vertex/global"],
+    "allow_fallbacks": false,
+    "zdr": true,
+    "data_collection": "deny"
+  }
+}
+```
+
+- **Fact (K-0456 section 3).** The Image API reference now lists `provider.zdr` ("Whether to restrict routing to only ZDR (Zero Data Retention)" endpoints) and `provider.data_collection` (`deny`, `allow` or null, default `allow`; an error when no provider meets it). K-0073 read the same reference on 2026-10-26 and found neither. The routing guide says the request's `zdr` works as an OR with the account and guardrail settings and "can only ensure ZDR is enabled, not override" them.
+- **Why both.** ADR 0009 point 4 sets both fields on every request; decision 4 left them out of image requests only because the reference had no such fields. ADR 0009's addition of 2026-10-23 had `logo-image` deny data collection but not require zero retention, because with zero retention only Google could not serve the job. Fact (K-0456 section 2): a request with zero data retention enforced still reaches a Vertex endpoint that uses Safety Retention when the account allows Safety Retention, which that addition says the owner set. So requiring it no longer stops the job on the pinned endpoint, and `logo-image` now sends `zdr: true` as well. This changes that addition's request line for `logo-image` only; ADR 0009 is not edited (this ADR already amends it for image jobs, "Amends" line).
+- **What the fields add when the account already enforces it.** The request carries the policy itself. If the account setting is relaxed or changed, `logo-image` requests still go only to an endpoint on the ZDR list that does not collect data, which closes the Consequences risk "image calls may follow it silently" for these two settings. If OpenRouter takes the Vertex endpoint off its ZDR list, every request is refused at routing instead of running. Neither field can loosen what the account enforces (fact above). Prompt logging and Safety Retention stay account settings only.
+- **The risk, weighed.** Neither field has been sent on a live image call, and no page states their effect on the Image API in so many words (K-0456 section 3, "Not stated"). The rerun of the 16 requests is the only live test before the job ships, so it tests three changes together: the pin and the two fields. A routing refusal reported no cost (section 1, row 1), so the risk is a lost run, not spend; a field held back now would need a run of its own later.
+- **What the rerun must show.**
+  1. No request is answered with a routing refusal: an HTTP 404 whose recorded message begins "0 endpoints out of". A 400 whose message names `zdr`, `data_collection` or another `provider` field counts as the body refused, the same way.
+  2. At least one request returns an image, so a body with both fields is accepted and served.
+  3. OpenRouter's activity record of the first request shows the provider Google Vertex. The answer does not name it (K-0072), so this comes from the record that `logo-live-check-1` reads.
+
+  If 1 fails, no image job ships; the architect records the run in a further addition and the main session takes the next step to the owner (drop `zdr` and rely on the account, or the owner's other way). No field is dropped on a guess. If every request is a model refusal, routing is still shown, and the result goes to decision 2's exit test result, not here.
+
+### 4. How the engine and the recorder read a refusal
+
+- **Two kinds.** A routing refusal: no endpoint satisfies both the request and the account, so no model runs (section 1, row 2). A model refusal: the endpoint ran the request and declined it (section 1, row 3).
+- **Fact (K-0456 section 5).** For the chat, Responses and Messages APIs the docs give 503 or 404 for a routing refusal and 403 (`content_policy_violation` or `refusal`) for a model refusal. The Image API reference names neither case. **Observation:** on the Image API the main session saw 404 and 400. The documented and observed statuses differ (K-0456 "Open points"), so any check on a status or a message text rests on two observations, not on a contract.
+- **The engine, in the POC: one clause is enough.** Every answer that is not a 2xx stays the one clause `http` with a null cost, and no provider message is read or kept (decision 4, `logo-answer-1`), whichever kind it is. The person's screen says the same thing in both cases (the round shows what came back and says generation failed when nothing did, decision 4); no retry differs by kind; and the limit counts the round either way (decision 7). A clause or a message per kind needs a status or code the Image API documents, and a later card with its own copy keys.
+- **The recorder keeps what tells them apart.** For each request of the run that is answered with a status other than 2xx, the row in `logo-eval/results.json` keeps, beside its fields today:
+  - `httpStatus`: the response's status, an integer; null when no response came (network or timeout);
+  - `errorCode`: the body's `error.code` when it is an integer, else null;
+  - `errorMessage`: the body's `error.message` when it is a string, cleaned: the body read with a bound before it is parsed, control characters replaced by a space, runs of white space collapsed to one, any occurrence of the key's value replaced by `[key]`, and cut to its first 300 characters; null when the field is missing or the body is not JSON.
+
+  A row whose request returned 2xx has all three null. Never kept: any header, the key, `error.metadata` (its `raw` carries the provider's verbatim payload, K-0456 section 5), `openrouter_metadata` and `user_id`. The recorder reads these in its own fetch wrapper, from a copy of the response, so the engine's adapter does not change. The run's prompts are built from fixture frames, so a message that repeats a prompt holds no customer data.
+
+- **In the result.** The exit test result addition reads each failed row by its status and message and labels it a routing refusal, a model refusal or other, as an observation. A model refusal counts as a draft that did not come back, never as a pass, and its count is given apart.
+
+### 5. The live check of decision 4: what is now observed, and what still waits
+
+- **Observed (section 1, row 2):** an account-level zero data retention setting filters the endpoints of `POST /api/v1/images`. That is the first live evidence on owner question 1, for the zero retention part only. The nearest page text is the reference's `response_format` sentence naming "zero-data-retention requests (account settings, guardrails or `provider.zdr`)", which K-0456 section 3 marks as not stating it outright.
+- **Inference only:** that the account allows Safety Retention for Google (section 1).
+- **Nothing observed** about the training setting or prompt logging.
+- **Still waiting for the owner and the rerun**, as decision 4 and `logo-live-check-1` set it: the three account settings as the owner reads them on the OpenRouter settings page that day (training off, Google Safety Retention allowed, prompt logging off), since the main session cannot sign in for him; what identifies the rerun's first generation and what OpenRouter's activity record of it shows about logging and the provider; and the conclusion, "applies" only when that record shows it, else "not shown". These are recorded in the dated addition to decision 4 that the addition above names (row 9). This section is not that record.
+- No image job ships before that record exists (owner question 1's condition, unchanged).
+
+### 6. The privacy notice: Vertex keeps flagged prompts for up to 90 days
+
+- **Fact (K-0456 section 2, the ZDR guide; "Google's own pages", Vertex AI abuse monitoring).** Since 2026-10-18 Google requires Safety Retention for its models served through Vertex. Google may retain prompts that its safety classifiers flag, for up to 90 days, for abuse monitoring, and that data is not used to train any model. Prompts are not retained by default (K-0456 section 2, the reference's `safety_retention` text). No page read states a retention period for the images the model returns.
+- **Consequence.** The sentence the notice has to carry (ADR 0009 addition of 2026-10-23; Consequences above, "Processors for PDPA"), "Google may keep images and logo prompts briefly for safety monitoring and never trains on them", reads for `logo-image` from this date: Google may keep a logo prompt that its safety systems flag for up to 90 days to check for abuse, may keep images, and does not use either to train models. It no longer says "briefly", and it names no period for images.
+- **What a prompt holds.** The business name, the core idea and the frame values (decision 3). A name can be a person's name, so a flagged prompt can hold personal data.
+- **The gap stays stated.** No page read says how Google's terms apply to calls made through OpenRouter (K-0456, "Google's own pages", last point; owner question 3).
+- The notice is not written yet (ADR 0015, "Privacy notice"). It carries this sentence before real customers use the job; placing it is the main session's, and no screen claims anything about retention before then.
+
+### How the lines that name `google-ai-studio` or the missing fields read from this date
+
+| Line                                                                                                       | Reads from this date as                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Facts table, K-0074 row: "one endpoint, `google-ai-studio`"                                                | True as of 2026-10-26. On 2026-12-07 the model has two endpoints, `google-vertex/global` and `google-ai-studio`, with the same parameters and output price (K-0456 section 1) |
+| Facts table, K-0073 row: no `zdr` and no `data_collection`, and its inference                              | True as of 2026-10-26. The reference now lists both (K-0456 section 3); the inference is observed for zero retention only (section 5)                                         |
+| Options table, option A: "Two gaps"                                                                        | The second gap is closed: both fields are listed and sent (section 3)                                                                                                         |
+| Decision 2, "Why this model": "It has a single endpoint, so pinning the provider leaves no hidden routing" | It has two endpoints; pinning one by its full slug with no fallback leaves no hidden routing (section 2, with the inference on the slug rule)                                 |
+| Decision 4, request: `provider: { only: ["google-ai-studio"], allow_fallbacks: false }`                    | `provider: { only: ["google-vertex/global"], allow_fallbacks: false, zdr: true, data_collection: "deny" }` (section 3)                                                        |
+| Decision 4, data policy: no per-request field, the account settings relied on                              | The request sends both fields; Safety Retention for Google allowed and prompt logging off stay account settings; owner question 1 as section 5 states it                      |
+| Decision 4, answer: "the single allowed provider and `allow_fallbacks: false`" tie the image to the model  | The single allowed provider is `google-vertex/global`                                                                                                                         |
+| Consequences, "Data policy is set on the account, not the request"                                         | Set on both (section 3); prompt logging and Safety Retention stay on the release checklist                                                                                    |
+| Consequences, "Processors for PDPA"                                                                        | As section 6                                                                                                                                                                  |
+| Confirmation line: `only: ["google-ai-studio"]` and `allow_fallbacks: false`                               | `only: ["google-vertex/global"]`, `allow_fallbacks: false`, `zdr: true` and `data_collection: "deny"`                                                                         |
+| The addition above, Part A, first row                                                                      | The same provider object, still tested by `openrouter-image.test.ts` "the request" (row 5)                                                                                    |
+| Impact list, environment line                                                                              | The same three settings; with `zdr: true` sent, "Google safety retention allowed" is needed for the job to route at all                                                       |
+
+### What the builder changes for this addition
+
+- `packages/intent-engine/src/openrouter.ts`: the `logo-image` value of `AI_IMAGE_PROVIDERS` becomes `google-vertex/global`, its comment pointing to this addition.
+- `packages/intent-engine/src/openrouter-image.ts`: the request body's `provider` object gains `zdr: true` and `data_collection: "deny"`; the body keeps its six top-level keys; how an answer is read does not change.
+- `packages/intent-engine/src/openrouter.test.ts`: the test that pins the one provider for `logo-image` pins `google-vertex/global`.
+- `packages/intent-engine/src/openrouter-image.test.ts`, "the request": the `provider` object is exactly the four keys and values of section 3.
+- `packages/intent-engine/src/business/logo-image.test.ts`: the round's body check pins the same `provider` object.
+- `scripts/probe/openrouter-logo-image-record.mjs`: the three fields of section 4 on each row, read in its fetch wrapper with the bound and the cleaning given there.
+- `scripts/openrouter-logo-image-record.test.mjs`: the provider check, and tests that fail when a 404 routing body or a 400 model body is not recorded with its status, code and cleaned message; when a message over 300 characters is not cut, or one holding the key's value keeps it; when a body with no `error.message` or not JSON gives other than null; when a header value, `metadata`, `openrouter_metadata` or `user_id` reaches `results.json`; and when a 2xx row has other than three nulls.
+- `packages/intent-engine/src/business/logo-eval/`: the rerun writes `cases.json` and `results.json` again.
+
+### Consequences of the pin move
+
+- The job now depends on two things outside the code: the account allowing Safety Retention for Google, and the Vertex endpoint staying on OpenRouter's ZDR list. If either changes, every request is refused at routing, at no reported cost, and the round says generation failed. That fails closed.
+- Google may keep flagged logo prompts for up to 90 days (section 6).
+- A neutral test sentence was refused as copyrighted or trademarked material (section 1). If the engine's prompts are refused often, the exit test of decision 2 shows it, and its path applies.
+- The Vertex entry's `"status": -5` on the ZDR list is not explained by any page read (K-0456 "Open points"); the rerun shows whether it routes.
+- The owner's other way stays open as a further addition (section 2).
+
+Confirmation: not confirmed yet; follow-up: ORV-342's builder task, where `openrouter.test.ts` fails when `AI_IMAGE_PROVIDERS["logo-image"]` is not `google-vertex/global`, `openrouter-image.test.ts` "the request" fails when the `provider` object is not exactly the four keys and values of section 3, and `scripts/openrouter-logo-image-record.test.mjs` fails on the cases section 4 lists; then the rerun of the 16 requests shows the three points of section 3, recorded in the dated addition to decision 4 named in section 5 and in the exit test result of decision 2.
+
+## Addition, 2026-12-07 (ORV-342), decision 4: Live check of the account's data settings on the rerun
+
+- Status of this addition: recorded by the architect (task `ORV-342-adr-result`) as ORV-339 `logo-live-check-1` and spec row 9 ask, from the main session's report of the rerun (ORV-342 comment 11134) and of the owner's answers so far (comment 11137). The Status line, decisions 1 to 7, Consequences, the Confirmation line and the additions above stay as written. This is the record that the addition before it (ORV-342, section 5) names; it is not a reading of the settings page.
+- Labels as in the addition before it. **Fact:** page text recorded in a knowledge entry. **Observation:** what a live call answered, as the main session reported it; not page text, no confidence. **Inference:** our reading, never grounds on its own. **Not read:** nobody has looked at it yet.
+
+### What `logo-live-check-1` asks, and what exists today
+
+| Item the rule names                                   | What exists on 2026-12-07                                                                                                                                                                                                                                            | Label       |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| The date                                              | 2026-12-07, the rerun started about 20:01 +07                                                                                                                                                                                                                        | Observation |
+| The environment                                       | The main session's local machine, with the developer key (ADR 0009 point 7), through `scripts/probe/openrouter-logo-image-record.mjs`; not staging, not production                                                                                                   | Observation |
+| The key's variable                                    | `OPENROUTER_API_KEY`, passed to the recorder by node's `--env-file`; the session never read the key, and it is not recorded anywhere                                                                                                                                 | Observation |
+| What identifies the generation                        | The first request answered HTTP 200 with the response header `x-generation-id` `gen-img-1796648447-qp7wOOoZpb08MQ2YXcYD`. The answer's `created` printed as `0`, so it identifies nothing; the header is the identifier (the answer has no id field, K-0072)         | Observation |
+| Routing, point 1 of section 3 of the addition before  | Met. No request was answered with a 404 whose message begins "0 endpoints out of", and none with a 400 naming `zdr`, `data_collection` or another `provider` field. The two requests that failed answered HTTP 402 for the account's credits (see the next addition) | Observation |
+| Routing, point 2                                      | Met. 14 of 16 requests returned an image with the body of section 3 of the addition before, so a body with `zdr: true` and `data_collection: "deny"` was accepted and served                                                                                         | Observation |
+| Routing, point 3: the provider in the activity record | Open. Nobody has read OpenRouter's activity record of the generation above                                                                                                                                                                                           | Not read    |
+| Training off                                          | Not yet read by the owner                                                                                                                                                                                                                                            | Not read    |
+| Google Safety Retention allowed                       | Not yet read by the owner                                                                                                                                                                                                                                            | Not read    |
+| Prompt logging off                                    | Not yet read by the owner                                                                                                                                                                                                                                            | Not read    |
+| What the activity record shows about logging          | Not read                                                                                                                                                                                                                                                             | Not read    |
+
+- **Inference, not a reading.** OpenRouter's Image API reference says a request whose `data_collection` no provider meets returns an error, and the routing guide says the request's `zdr` can only add to the account's setting (K-0456 section 3). The 14 images that came back therefore fit routing to an endpoint that meets both fields, and the routing pass with `zdr: true` fits the account allowing Safety Retention for Google (K-0456 section 2). That is our reading of page text against an observed answer. It is not the activity record, and it says nothing about training or prompt logging.
+- **Earlier observation, unchanged.** An account-level zero data retention setting filters the endpoints of `POST /api/v1/images` (the addition before, section 5). From this date the request also carries `zdr: true` itself.
+
+### The conclusion, in the rule's own words
+
+| Setting                         | Conclusion |
+| ------------------------------- | ---------- |
+| Training off                    | not shown  |
+| Google Safety Retention allowed | not shown  |
+| Prompt logging off              | not shown  |
+
+No setting reads "applies", because no record shows any of them: the owner has been asked three times and has not yet reported the settings or the activity record (ORV-342 comment 11137), and the main session cannot sign in for him. As `logo-live-check-1` sets it, "not shown" goes to the owner before S3 is raised.
+
+### What the owner reads for this to change
+
+1. On the OpenRouter privacy settings page, signed in to the account that holds the developer key: the training setting, the zero data retention choice for Google (whether Safety Retention is allowed), and prompt logging, each as the page shows it that day.
+2. In OpenRouter's activity record, the generation `gen-img-1796648447-qp7wOOoZpb08MQ2YXcYD`: the provider it names, and anything it shows about logging or retention.
+
+When he reports them, a further dated line under this addition records his reading word for word as he gives it, the date he read it, and the conclusion per setting: "applies" only where his reading of the record shows it, else "not shown". If the activity record names a provider other than Google Vertex, section 3 point 3 of the addition before fails, and its path applies (no image job ships; the main session takes the next step to the owner). A fact read on a page that no entry holds gets a knowledge entry first (`logo-live-check-1`).
+
+Confirmation: not confirmed yet; follow-up: the owner's reading of the two items above, recorded as a further dated line here before S3 is raised (`logo-live-check-1`). `grep -n "Live check" docs/adr/0018-image-generation-provider.md` finds this addition (spec row 9).
+
+## Addition, 2026-12-07 (ORV-342), decision 2: Exit test result of `logo-eval-1`, and what the rerun settles about the estimate, the spend cap and the abort deadline
+
+- Status of this addition: decided by the architect (task `ORV-342-adr-result`) on the rerun of ORV-342 comment 11134, the files `packages/intent-engine/src/business/logo-eval/results.json` and `logo-eval/scores.json` on the branch `feature/ORV-342-logo-eval-run`, and the owner's scores of comment 11137. The Status line, decisions 1 to 7, Consequences, the Confirmation line and the additions above stay as written; this addition records decision 2's exit test result (spec row 10) and says how the estimate, the spend cap check and the abort read from this date.
+- Labels as in the addition before it. Counts below are recomputed from the two files; costs are in millionths of a US dollar as OpenRouter reported them in `usage.cost`.
+
+### 1. Exit test result (decision 2)
+
+Run: `logo-eval-1`, four rounds of four requests, one round after another, the four requests of a round in parallel through the engine's `runLogoRound`, on 2026-12-07 from about 20:01 +07, with the body of the addition of 2026-12-07 (ORV-342), section 3. Scored by the owner himself, `scoredBy` `person`, on the 14 drafts that came back. Asked whether to draw the two missing drafts first, he chose to score the 14, so no further request was sent (ORV-342 comment 11137).
+
+| Case | Script | Logo type        | Requested | Returned | Name legible and correctly spelled | Logo type kept | Colours kept | Distinct designs |
+| ---- | ------ | ---------------- | --------- | -------- | ---------------------------------- | -------------- | ------------ | ---------------- |
+| E1   | Latin  | wordmark         | 4         | 4        | 4 of 4                             | 4 of 4         | 4 of 4       | 3 of 4           |
+| E2   | Thai   | wordmark         | 4         | 4        | 4 of 4                             | 4 of 4         | 4 of 4       | 3 of 4           |
+| E3   | Latin  | symbol plus name | 4         | 3        | 3 of 3                             | 3 of 3         | 3 of 3       | 3 of 3           |
+| E4   | Thai   | symbol plus name | 4         | 3        | 3 of 3                             | 3 of 3         | 3 of 3       | 2 of 3           |
+
+| Script | Cases  | Requested | Returned | Name legible and correctly spelled | Logo type kept | Colours kept |
+| ------ | ------ | --------- | -------- | ---------------------------------- | -------------- | ------------ |
+| Latin  | E1, E3 | 8         | 7        | 7 of 7                             | 7 of 7         | 7 of 7       |
+| Thai   | E2, E4 | 8         | 7        | 7 of 7                             | 7 of 7         | 7 of 7       |
+| Total  |        | 16        | 14       | 14 of 14                           | 14 of 14       | 14 of 14     |
+
+- **The two drafts that did not come back, counted apart.** E3 variation 0 and E4 variation 2 answered HTTP 402, `errorCode` 402, "This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits." Read by section 4 of the addition of 2026-12-07 (ORV-342): neither a routing refusal nor a model refusal, but "other", the account's credits (observation, from the message). They answered in 928 ms and 1,826 ms, with no image and no cost.
+- **Model refusals: none.** No request of the 16 was answered with a model refusal. The two 402 answers are a credit check, so those two prompts were not shown to reach the model (inference from the message); whether the model would refuse them is not shown.
+- **The slowest request:** 32,660 ms (E2 variation 2). The 14 requests that returned an image took 15,805 to 32,660 ms. No request reached the run's 60,000 ms deadline.
+- **Bytes:** every returned image is `image/png`; the largest is 574,969 bytes (E3 variation 1), about 14 percent of the 4,194,304 byte cap of the addition of 2026-12-07 (ORV-339), section 3, so the cap was not reached.
+- **The Thai outcome by the Thai threshold of `logo-eval-1`:** passes. The threshold asks at least 2 of the 4 drafts in each of E2 and E4 to show the name legible and correctly spelled; E2 shows 4 of 4 and E4 shows 3 of 4 (the fourth did not come back, so it counts as not shown).
+- **Distinct drafts:** no round that returned four drafts gave four distinct designs (E1 and E2, 3 of 4 each); E3 gave 3 of 3 and E4 2 of 3. Neither decision 2 nor `logo-eval-1` sets a threshold for this, so it is a measured finding, not a pass or a fail.
+
+**What decision 2's exit test concludes, in its own terms.** The eval set was recorded, with Latin and Thai names in the two logo types a person can reach, scored by a person for legible, correctly spelled text, for staying inside the frame and for distinct drafts. The model did not fail the Thai part, so neither path of decision 2 is taken: `logo-image` stays on `google/gemini-nano-banana-2.1`, with lettering, and no model is changed. Staying inside the frame held for every returned draft. Four requests in one round did not give four distinct drafts on this run.
+
+**The honest limits.** One person's reading of 14 images on one run, at 1K, of two Latin and two Thai names; the Thai threshold is a number of ours with no source; seven Thai drafts are not a measure of how the model draws Thai in general. So the product may claim only this: on one run, the owner read the name as legible and correctly spelled on every returned draft of the four test names, and every returned draft kept the logo type and the colours. It may not claim that the model draws Thai correctly, that a round gives four distinct drafts, or anything about names, logo types or resolutions outside the set (Consequences, "Thai lettering is unproven", reads this way from this date).
+
+### 2. The estimate: `tokensPerImage` becomes 1,780, measured on one run
+
+- **What the run shows (observation).** The 14 reported costs sum to 638,183, from 42,170 to 53,378 each, a mean of about 45,585, against the estimate of 33,600 each (1,120 x 30). The mean ran about 36 percent above the estimate and the highest about 59 percent above. The Thai drafts cost more than the Latin ones (a mean of about 47,528 against 43,641). The round sums were 171,887 (E1), 198,934 (E2), 133,603 (E3, three images) and 133,759 (E4, three images), so the full Thai round of E2 ran about 48 percent above the 134,400 estimate.
+- **What the cost holds is not split.** The answer gives one `usage.cost`; it does not say how much is output image tokens, input, or any other line. OpenRouter's providers page lists a third price line for the model that was not read (K-0456 section 1). So the run measures cost per image, not tokens per image.
+- **Decided.** `AI_IMAGE_PRICES["logo-image"].tokensPerImage` becomes **1,780**: the highest cost reported for one image on this run, 53,378, divided by the output price of 30 and rounded up (53,378 / 30 = 1,779.3). Its label `tokensPerImageIs` becomes `"measured"`, and its code comment says: measured on one run of 14 images on 2026-12-07 (`logo-eval/results.json`, this addition); an effective count that folds in whatever the reported cost holds beyond output image tokens, not a token count read from an answer. `outputMicroUsdPerToken` stays 30 (K-0074, K-0456 section 1, fact). The formula of decision 4 and `logo-estimate-1` does not change.
+- **Why the highest and not the mean.** The estimate is shown to a person before a round and is the figure the spend cap check takes. With the mean (1,520 tokens, 182,400 a round) the measured Thai round of E2 would have run past its estimate; with 1,780 every image and every round of the run stays within it. A changed constant with its basis is what Consequences ("is corrected in code, with its K entry, when recorded costs show a different count") asks for; the basis is a measurement in this repo, not page text, so it needs no knowledge entry, and the code comment cites the file and this addition instead.
+- **The new figures.** One image 53,400; a round of four **213,600** (US$0.21 as `Intl.NumberFormat` shows it, in both locales); the 16 requests of `logo-eval-1` 854,400. A person's daily ceiling under decision 7 is 5 x 213,600 = 1,068,000 for `logo-image` alone, where owner question 5 was answered on 20 x 33,600 = 672,000 for it; the owner accepted that the first recorded cost replaces the estimate. At the 5 US dollar cap of ADR 0015, a workspace has room for 23 rounds a month, not 37.
+- **`mockup-image`** keeps decision 4's 1,120 until its own run measures it (the addition of 2026-12-07 (ORV-339), Part B). Inference: this run suggests that figure is low too.
+- **The note beside the estimate.** `business.logoMark.estimateNote` says the estimate "leaves out the charge for the request text, which the provider does not list". With a constant measured from reported costs that is no longer exact: the estimate now holds this run's input charge, whatever it was. The copy needs new words; the words are the product role's and the designer's, not this addition's.
+
+### 3. The spend cap reservation point (SEC-5 of ORV-340 comment 11122)
+
+- **Decided for the POC: no reservation.** The check with the estimate stays a read at step 8 of `logo-round-1`, before any request, and no row is written before the call. The reasons are those of ORV-121's tech notes, section 6, and they hold for an image round too: a reservation row needs an `UPDATE` the app role does not hold or a negative settling row that breaks one cost per request, and a lock held across a round of up to 65 seconds (section 4) would hold one of the pool's five connections that long.
+- **What bounds the overshoot.** A round runs only when the month's total plus its estimate is within the cap, so a month passes the cap only by rounds that read the same total at the same time. The `logo-image` limit lets each person start at most 2 rounds an hour, and a round lasts at most its abort deadline, so at most 2 rounds per member can be in flight together. With _m_ members starting rounds at the same moment, the month can pass the cap by at most (2 x _m_ - 1) x 213,600 plus whatever the rounds cost beyond their estimate (none did on this run), and by ORV-121's bound for `interpret` calls in flight (section 6 there). For a workspace of one member that is one round, about 0.21 US dollars past 5. The key's own credit limit (ADR 0009 point 7) stays the outer bound. Observation, not grounds: on this run OpenRouter itself refused two requests for credits "given your current in-flight requests".
+- **Reopened** by a further addition before the job is reachable on production (ORV-63), or sooner if a workspace with more than three members reaches it, which makes the bound more than five rounds, about 1.07 US dollars.
+
+### 4. The abort deadline of the round (decision 4)
+
+- **Decided.** `LOGO_ROUND_ABORT_MS` becomes **65,320**: twice the slowest measured request of four in parallel, 2 x 32,660, as `logo-round-1` step 9 sets it. `maxDuration` stays 90 seconds on the board page. The bound of the tech notes, section 6.5, holds: 65.32 seconds is within `maxDuration` minus 20, and the worst case of W-T2 becomes 6 + 65.32 + 10 + 2 + 2 = 85.32 seconds, 4.68 under 90.
+- **Limits.** Measured once, from a developer machine, not from a Vercel function; the 402 answers ended in under 2 seconds and are not part of it. If a later run measures a slower request, the abort is recomputed by the same rule, and a need above 70 seconds raises `maxDuration` by a further addition (tech notes, section 6.5).
+
+### 5. The Status line: it stays `proposed`
+
+The Status line's first word does not change in this addition. What holds today: condition (1), the owner's answers (2026-10-26); S1 (PR 282) and S2 (PR 284) are merged into `develop`; rows 9 and 10 are recorded by this addition and the one before it, on this branch. What is still missing, and who provides it:
+
+1. **The tests of rows 5 and 8 in `develop` as this slice changed them** (spec row 10, the addition of 2026-12-07 (ORV-339), section 1): row 5's provider object and row 8's fields and score count are on `feature/ORV-342-logo-eval-run` only, with `results.json`, `scores.json` and these two additions. The main session raises the slice's PR; `security`, reviewer and qa pass it at G3, and it merges into `develop`.
+2. **A further dated addition by the architect** that changes the first word to accepted, once item 1 holds (the addition of 2026-12-07 (ORV-339), section 1).
+
+Not a Status condition, but needed before S3 is raised: the owner's reading or his ruling on the live check's "not shown" (`logo-live-check-1`, the addition before this one), and the estimate and abort changes of sections 2 and 4 in `develop`, since spec row 20 shows the estimate to a person.
+
+### What the builder and the product role change for this addition
+
+Not edited here. Line numbers are those on this branch on 2026-12-07.
+
+**The builder (code and tests):**
+
+- `packages/intent-engine/src/openrouter.ts` lines 35 to 37: `tokensPerImage` 1,120 to 1,780, `tokensPerImageIs` `"inference"` to `"measured"`, the comment as section 2 gives it.
+- `packages/intent-engine/src/openrouter.test.ts` lines 426 to 434 (T10): the test name and the expectations 1,780 and `"measured"`.
+- `packages/intent-engine/src/business/logo-image.ts` lines 31 and 32: `LOGO_ROUND_ABORT_MS` 60,000 to 65,320, its comment pointing to section 4.
+- `packages/intent-engine/src/business/logo-image.test.ts` lines 463 to 465 (T4): 134,400 to 213,600 and 537,600 to 854,400; line 664: 60,000 to 65,320. Lines 475 and 483 are fixture prices and stay.
+- `apps/web/app/business/logo-actions.test.ts` lines 483, 486 and 497 (T11): 134,400 to 213,600; line 577: 60,000 to 65,320; lines 718 and 719 (W2): 4,865,601 to 4,786,401.
+- `packages/auth/src/spend-cap.test.ts` lines 114 and 136: follow W2 when the product role changes its inputs (estimate 213,600, totals 4,786,400, 4,786,401, 5,000,000 and 0, expected `run refused refused run`). The function under test takes any estimate, so the test passes either way.
+- `packages/auth/src/business.integration.test.ts` lines 1440, 1495, 1541 and 1561 and `packages/db/src/access.test.ts` line 1909 store 134,400 as a value and pin no constant; they may stay.
+- `docs/specs/ORV-339/tech.md` sections 5.1 and 5.2 (the two constants), 6.5 and W-T2 (expected `85.32 true 4.68`), T4, T10 and T11: the architect aligns them with the builder's PR.
+
+**The product role (spec and design), on the branch that holds the parent spec's next version:**
+
+- `docs/specs/ORV-339/spec.md` row 4, Data effect: 134,400 to 213,600 (W1).
+- Row 20, User sees: "$0.13" and "US$0.13" to "$0.21" and "US$0.21", and the note's words as section 2 says; row 22 shows the same two keys.
+- Copy key `business.logoMark.estimateNote`, both locales: new words, since the estimate now folds in the input charge measured on one run.
+- `logo-estimate-1`: "1,120 tokens per 1K image, K-0074, inference" to "1,780, measured on one run (ADR 0018 addition of 2026-12-07 (ORV-342), decision 2)".
+- `logo-round-1` step 9: the abort 65,320 ms, measured; `maxDuration` 90 unchanged.
+- `logo-eval-1`: the table's estimate column and "Before any real call" (0.1344 and about 0.54 US dollars) are the estimate quoted for this run; a later run quotes 213,600 a round and 854,400 for 16.
+- W1 expected `213600 854400 0.2136 0.8544 20 8 $0.21 US$0.21`; W2 as listed above for the builder.
+- "What is real and what is not": "Not proven until the evaluation run" reads, from this date, as section 1's honest limits; four distinct drafts per round is not shown.
+- `docs/specs/ORV-339/design.md` line 158 (R3): "$0.13" to "$0.21", and the caveat line with the new note.
+- ADR 0015, the addition of 2026-12-07 (ORV-339 and ORV-340), "The estimate" (134,400) and "Open, not decided here" (the reservation point): a dated line there pointing to sections 2 and 3 of this addition. That ADR is not edited by this task.
+
+### How the lines that name 1,120, 134,400 or the abort read from this date
+
+| Line                                                                                  | Reads from this date as                                                                              |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Decision 4, "Cost estimate before each round": 1,120 tokens, K-0074 inference, 0.1344 | For `logo-image`: 1,780, measured on one run (section 2), 0.2136 a round; `mockup-image` keeps 1,120 |
+| Decision 4, "The story sets the route's `maxDuration` and the abort below it"         | Set: abort 65,320 ms, `maxDuration` 90 seconds (section 4)                                           |
+| Consequences, cost table and "Input" paragraph (3.36 US cents an image)               | For a logo draft: 5.34 US cents on this run's highest cost, input included as reported (section 2)   |
+| Consequences, "Thai lettering is unproven"                                            | Only section 1's claim may be made                                                                   |
+| Owner question 5, about 1.08 US dollars a day                                         | The `logo-image` part rises from 0.67 to 1.07 US dollars a person a day (section 2)                  |
+| The addition of 2026-12-07 (ORV-339), Part A: "4 x 1,120 x 30 millionths = 134,400"   | 4 x 1,780 x 30 = 213,600, still tested by `logo-image.test.ts` "the estimate" (row 4)                |
+| Confirmation line: "4 x 1,120 x 0.00003 = 0.1344 US dollars"                          | 4 x 1,780 x 0.00003 = 0.2136 US dollars                                                              |
+
+### Consequences of this addition
+
+- The person sees about US$0.21 before a round, not US$0.13, and a workspace reaches the 5 US dollar cap after about 23 rounds a month.
+- The model stays, with lettering. Two decision 2 paths stay unused.
+- No screen or copy claims four distinct drafts per round, Thai lettering in general, or that the estimate is exact.
+- When the account's credits run low, a person's round can meet the same 402 as this run did; it comes back partial or failed (decision 4) and counts against the limit (decision 7). Adding credits is the owner's step.
+- The overshoot past the cap stays bounded, not closed, until the reservation point is reopened (section 3).
+
+Confirmation: for the result, `packages/intent-engine/src/business/logo-eval.test.ts` (spec row 8) fails when `results.json` or `scores.json` lose a result, a field or a score, and the counts of section 1 come from those two files; `grep -n "Exit test result" docs/adr/0018-image-generation-provider.md` finds this addition (spec row 10). For the estimate and the abort, not confirmed yet; follow-up: the builder task above, where T10 fails when `tokensPerImage` is not 1,780 or its label not `"measured"`, T4 when a round is not 213,600, and the abort tests in `logo-image.test.ts` and `logo-actions.test.ts` when `LOGO_ROUND_ABORT_MS` is not 65,320. The Status change is a further addition (section 5).

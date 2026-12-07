@@ -1,4 +1,138 @@
 {
-  "images": [],
-  "rounds": []
+  "images": [
+    {
+      "case": "E1",
+      "variation": 0,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E1",
+      "variation": 1,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E1",
+      "variation": 2,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E1",
+      "variation": 3,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E2",
+      "variation": 0,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E2",
+      "variation": 1,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E2",
+      "variation": 2,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E2",
+      "variation": 3,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E3",
+      "variation": 1,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E3",
+      "variation": 2,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E3",
+      "variation": 3,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E4",
+      "variation": 0,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E4",
+      "variation": 1,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E4",
+      "variation": 3,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "scoredBy": "person"
+    }
+  ],
+  "rounds": [
+    {
+      "case": "E1",
+      "distinct": 3,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E2",
+      "distinct": 3,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E3",
+      "distinct": 3,
+      "scoredBy": "person"
+    },
+    {
+      "case": "E4",
+      "distinct": 2,
+      "scoredBy": "person"
+    }
+  ]
 }

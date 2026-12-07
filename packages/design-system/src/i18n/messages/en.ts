@@ -78,11 +78,15 @@ export const en: Messages = {
   },
   fileUpload: {
     choose: "Choose files",
+    chooseOne: "Choose a file",
     chooseLabel: "Choose files for {label}",
+    chooseLabelOne: "Choose a file for {label}",
     limits: "{types} files, up to {size} each. At most {count} files",
+    limitsOne: "{types} file, up to {size}. At most {count} file",
     dropHint: "or drag files here",
     dropNow: "Drop to add the files",
     full: "{count} files added. Remove one to add another",
+    fullOne: "{count} file added. Remove it to add another",
     listLabel: "Chosen files",
     sizeKb: "{size} KB",
     sizeMb: "{size} MB",
@@ -97,7 +101,10 @@ export const en: Messages = {
       "{name}: this file is {size}, over the {max} limit. Make it smaller and choose it again",
     rejectCount:
       "{name}: over the limit of {count} files. Remove a file from the list and choose this one again",
+    rejectCountOne:
+      "{name}: over the limit of {count} file. Remove the file from the list and choose this one again",
     rejectMore: "and {count} more files not added",
+    rejectMoreOne: "and {count} more file not added",
     announceStart: "Uploading {name}",
     announceProgress: "{name}: {percent} uploaded",
     announceDone: "{name} uploaded",
@@ -821,7 +828,8 @@ export const en: Messages = {
         "Write the colour as # and six characters from 0 to 9 and A to F, for example #5B3FD9.",
       nameRepeated: "This brand is already in the list.",
       lineupMax: "Twenty brands at most.",
-      givenByYou: "Colours you gave. ORIVILO did not read them from these brands.",
+      givenByYou:
+        "Colours you gave, typed or measured from an image you chose. ORIVILO did not look them up.",
       crowdRule:
         "A colour family counts as crowded when two or more of the brands you gave share it.",
       noneCrowded: "None",
@@ -917,6 +925,18 @@ export const en: Messages = {
         open: "Change competitors' colours",
         note: "The colour rules run again on the brands you save here. The list you gave before is no longer used.",
         save: "Save changed colours",
+      },
+      image: {
+        choose: "Read the colour from an image",
+        hint: "The brand's app icon works best. The image stays on your device: ORIVILO measures it here and does not send or keep it.",
+        limits: "One {types} file, up to {size}.",
+        proposal: "Measured from the image: {hex}, {family}, covering {share}\u00a0of the image.",
+        shares: "Colour areas in the image: {list}",
+        rule: "When no colour family covers a quarter of the image, the largest near-black or near-white area is used. A quarter is ORIVILO's working guess, not a tested number.",
+        use: "Use this colour",
+        unsure:
+          "No colour could be picked from this image. Type the colour yourself, or try the brand's app icon.",
+        unreadable: "This file could not be opened as an image. Choose a PNG, JPEG or WebP file.",
       },
       own: {
         give: "Give your own colour",
@@ -1027,7 +1047,7 @@ export const en: Messages = {
       },
     },
     label: {
-      byRule: "Worked out by fixed rules from what you gave. Not decided by AI.",
+      byRule: "Worked out by fixed rules from what you gave. Not decided by\u00a0AI.",
       yourWords: "Your words, placed here by fixed rules. Not read by AI.",
       aiUnavailable: "AI did not read these answers, so only your own words are shown.",
       confidence: "Confidence numbers come from fixed rules, not from a test of accuracy.",
