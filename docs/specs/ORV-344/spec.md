@@ -1,7 +1,7 @@
 ---
 issue: ORV-344 (https://tpetkaew.atlassian.net/browse/ORV-344)
 lane: S (a docs chore, one docs-only PR)
-version: 1.0
+version: 1.1
 ---
 
 # ORV-344: the master plan file in step with the artifact of 2026-12-08
@@ -26,7 +26,7 @@ On 2026-12-07 the owner ruled that the Master Plan means the artifact [ORIVILO M
 | 6   | Section 7: "Two decided, five open"; decision 2 decided by the owner on 2026-12-07 with the image count and the estimated cost stated before each real run; decision 3 reads 186.                                                                                                                                                                       |
 | 7   | The intro's "Last updated" line names ORV-344, 2026-12-08 and the count time; no sentence states anything this brief does not give; no middot and no em dash; `pnpm exec prettier --check docs/plans/master-plan.md docs/specs/ORV-344/spec.md` passes.                                                                                                 |
 
-The brief named in row 7 is the ORV-344 brief of 2026-12-08, which holds the facts these rows refer to; the counts are the ones the main session read from Jira and recorded in ORV-341 comment 11160.
+The brief named in row 7 is the ORV-344 brief of 2026-12-08, which holds the facts these rows refer to; the counts are the ones the main session read from Jira and recorded in ORV-344 comment 11162.
 
 ## Out of scope
 
@@ -35,3 +35,4 @@ Any change to code, to a spec of another issue, to section 1 of the file, to the
 ## Changelog
 
 - v1.0 (2026-12-08): first version, from the ORV-344 acceptance rows.
+- v1.1 (2026-12-08): the record of the Jira counts now reads ORV-344 comment 11162, the comment that holds them (review ORV-344-review-1, finding F1); no row changes, so no downstream artifact needs review.
