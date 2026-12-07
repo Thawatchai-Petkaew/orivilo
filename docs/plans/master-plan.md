@@ -1,115 +1,159 @@
 # Master plan: where ORIVILO stands
 
-The plan in one place, kept in git so every session and account reads the same thing. Jira holds live status; this file holds the shape of the plan and why the order is what it is. Update it when an epic moves, when the owner changes the order, or before you hand the work to another session. Last updated 2026-10-24, after release PR #92 (merged into `main` as fcad4c8): the AI team loop is complete and on staging (slices B ORV-93, C1 ORV-95, C2 ORV-98 and D ORV-99), with ORV-76. The epic table below is still the 2026-10-23 count.
+The main copy of this plan is the artifact [ORIVILO Master Plan](https://claude.ai/artifact/HjFtHmc1rUdisC2H4zMjkZ) (private, in Thai). The owner made it the main copy and approved its order A to D on 2026-12-07 (ORV-337 comment 11108). This file gives the same plan in English, with the issue keys, for every session that reads git. Where the two differ, the artifact wins; where either differs from Jira on status, Jira wins.
 
-Sources: the roadmap (https://claude.ai/artifact/H6YU5RrKniVMS1azGdG1oa, 2026-10-21), the progress report (https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7, 2026-10-22), `docs/specs/backlog-draft.md` (draft keys to Jira keys) and Jira project ORV on 2026-10-23. Where they differ, Jira and this file win.
+Update the artifact and this file together when a horizon ends, when the order changes, when the owner rules on an open decision, and when the counts move after a release batch. Daily detail stays in the [progress doc](https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7).
 
-## Principles that set the order
+Last updated 2026-12-07 (ORV-337), with the Jira counts of 2026-12-07 13:52 +07.
+
+## 1. Structure: six modules and one shared core
+
+- **Discover** (understand the business): on staging. The business intake form, the business board, and the page reader that returns a brand evidence report; the owner signed the last (ORV-266 to 268).
+- **Brand** (make the brand): in progress. 13 of 22 nodes on staging, one POC node left (section 3).
+- **Design System**: on staging. The Intent Studio MVP, 17 stories.
+- **Product** (flows and screens from the business brief): not started.
+- **Build** (the front end from the design system and the screens): not started.
+- **Review** (try, check consistency, hand over): not started.
+- **Intent Engine**, the shared core every module uses to interpret, decide and keep the reasons of each artifact: the rule-based resolver, the knowledge schema and the rule grammar are on staging; real knowledge content has begun with colour only.
+
+## 2. Status on 2026-12-07
+
+Cards in Jira project ORV at 2026-12-07 13:52 +07, epics not counted:
+
+| Status  | Cards |
+| ------- | ----- |
+| Done    | 14    |
+| Staging | 182   |
+| Build   | 11    |
+| Design  | 3     |
+| Backlog | 115   |
+| In all  | 325   |
+
+Done holds the cards of the first acceptance, 2026-12-06. Staging holds work that is built and checked and waits for the owner's acceptance (decision 3 in section 7).
+
+The planned stories under the five epics number 45, one of them superseded. Read the four layers from the bottom: a layer stands only on the one below it.
+
+- **0 Foundation**: done. E0 delivery loop: 6 of 6 on staging. 7 leftover cards in Build block nothing: ORV-161, 159, 45 with 105, 135, 114, 81.
+- **1 Structure**: done. 13 component PRs are parked (ORV-253 to 265) until a screen needs them. E1 knowledge base: 3 of 7 on staging; backlog ORV-18, 19, 21, 22.
+- **2 First product**: E2 Intent Studio MVP: 17 of 17 on staging; E2-13 (ORV-36) is superseded by E4. E4 canvas: 5 of 9 on staging, ORV-45 in Build, ORV-46, 47, 48 in backlog.
+- **3 Expansion**: the Brand module started early, on the owner's product-first decision of 2026-11-07 (13 of 22 nodes on staging). E3 ORIVILO brand: 1 of 5; backlog ORV-49, 50, 51, 53. The other modules have not started.
+
+## 3. The brand path: 6 stages, 22 nodes, 3 gates
+
+The person starts from business data and walks node by node to a guidebook. At each of the three gates (node 6 positioning, node 11 core idea, node 18 IP screening) the person agrees before the next node counts. The graph's source is the ORV-126 spec (`docs/specs/ORV-126/spec.md`).
+
+| Stage                | Node | Name                 | State on 2026-12-07                                           |
+| -------------------- | ---- | -------------------- | ------------------------------------------------------------- |
+| 1 Start and research | 1    | Situation            | Staging                                                       |
+| 1 Start and research | 2    | Research and audits  | Outside the POC                                               |
+| 2 Strategy           | 3    | Business core        | Staging                                                       |
+| 2 Strategy           | 4    | Audience             | Staging                                                       |
+| 2 Strategy           | 5    | Competitive frame    | Staging                                                       |
+| 2 Strategy           | 6    | Positioning, gate 1  | Staging                                                       |
+| 2 Strategy           | 7    | Identity frame       | Staging                                                       |
+| 2 Strategy           | 8    | Architecture         | Staging                                                       |
+| 3 Name and voice     | 9    | Name                 | Staging, a working name, not screened                         |
+| 3 Name and voice     | 10   | Verbal identity      | Outside the POC                                               |
+| 4 Core idea          | 11   | Core idea, gate 2    | Staging                                                       |
+| 5 Expression         | 12   | Look and feel        | Outside the POC                                               |
+| 5 Expression         | 13   | Logo type            | Staging                                                       |
+| 5 Expression         | 14   | Logo mark            | Waits for the owner's approval of image generation (ADR 0018) |
+| 5 Expression         | 15   | Colour               | Staging                                                       |
+| 5 Expression         | 16   | Typography           | Staging                                                       |
+| 5 Expression         | 17   | Expression kit       | Outside the POC                                               |
+| 6 Prove and publish  | 18   | IP screening, gate 3 | Outside the POC                                               |
+| 6 Prove and publish  | 19   | Touchpoints          | Outside the POC                                               |
+| 6 Prove and publish  | 20   | Validation           | Outside the POC                                               |
+| 6 Prove and publish  | 21   | Brandbook            | Staging                                                       |
+| 6 Prove and publish  | 22   | Launch               | Outside the POC                                               |
+
+- The POC takes 14 nodes: 13 are on staging, and node 14 (logo mark) waits for the owner's approval of image generation (decision 2 in section 7).
+- The 8 nodes outside the POC are 2, 10, 12, 17, 18, 19, 20 and 22. Horizon B takes the four that can be done inside the system (10, 12, 17, 19); horizon C takes the four that need people or outside services (2, 18, 20, 22).
+
+### What is real, and what is not yet
+
+- **Rules, not AI, for most nodes.** Most nodes decide by written rules. A model is called in two places: reading the business answers (ORV-283) and drafting positioning options (ORV-292). Both are labelled on screen.
+- **The customer's guidebook is one page.** The guidebook on staging is one page. The 51-page brand book (ORV-323, 331, 332) is a prototype on ORIVILO's own sample data, and the two are not joined.
+- **Two ways in.** Today's entries are a website URL and the business intake form. The full plan has five input kinds and five entry groups; the POC takes groups A and B only, not an existing brand and not a merger.
+- **No one outside the team has walked the path to its end.** The owner's own walk on staging has been open since 2026-11-20.
+- **The name is a working name.** Node 9 gives a working name; there is no trademark screening (node 18 is outside the POC), and the screen says so.
+
+## 4. How we got here
+
+Day 47 on 2026-12-07.
+
+- 2026-10-21: first commit.
+- 2026-10-24: the AI team loop complete.
+- 2026-11-07: the owner's product-first decision; the page reader merged the same day.
+- 2026-11-18: the business intake and the business board.
+- 2026-11-21: colour, typography, logo type and the first guidebook: 13 POC nodes.
+- 2026-11-26: the prototype canvas of the sample brand.
+- 2026-12-02: the gated palette on staging, and the owner's own colour with the change of competitor colours (ORV-321, PRs 264 and 266).
+- 2026-12-05: the 51-page brand book.
+- 2026-12-06: the first acceptance, 14 cards Done.
+
+## 5. Principles that set the order
 
 1. **Vertical slice before library.** Prove that two profiles dress the same components without changing behaviour before building every component.
 2. **Contract before UI.** Profile, token, knowledge and rule schemas settle first; everything above reads them.
 3. **Knowledge is the moat.** Collect per-node knowledge with its source from the structural layer on, not after the product.
 4. **Honest about what is real.** The first interpreter is rule-based, Figma sync is bounded, and anything mocked says so in the UI.
+5. **Product first (the owner, 2026-11-07).** Foundation work stopped so the product could move: the Brand module started ahead of its layer. Foundation leftovers and parked components wait until a horizon needs them.
 
-## Four layers (read from the bottom)
+## 6. Order from here: horizons A to D
 
-| Layer        | What                                                                                                                           | State                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| 0 Foundation | Stack and monorepo (ADR 0001), AI team rules and gates, Jira workflow, brand v1.1 hypothesis, delivery loop, auth (ADR 0002)   | Mostly done; E0 scripts remain               |
-| 1 Structure  | Token layers, two hand-made profiles, components on shadcn with our recipes, Storybook and catalog, resolver, knowledge schema | Done and on staging                          |
-| 2 Product    | Intent Studio MVP: reference screen, two directions, live preview and inspector, interpreter, approve and export, canvas       | In progress (E2 nearly done, E4 half)        |
-| 3 Expansion  | Brand, Discover, Product and Build modules, Figma sync, image generation, voice                                                | Not started; order set by the first customer |
+The owner approved this order on 2026-12-07. Each horizon has an exit criterion; a later horizon starts when the earlier one passes it. Times are estimates from measured pace: one piece takes about 5 to 6 working hours with one rework round.
 
-## Epics on 2026-10-23
+### A. Close the POC (now, about one working week)
 
-| Epic                 | Jira  | Stories | On staging | In progress | Backlog | Notes                                                                   |
-| -------------------- | ----- | ------- | ---------- | ----------- | ------- | ----------------------------------------------------------------------- |
-| E0 Delivery loop     | ORV-5 | 6       | 1          | 1 (ORV-12)  | 4       | Scripts for Jira check, gate comment, quality gate, retro not built     |
-| E1 Knowledge base    | ORV-6 | 7       | 2          | 0           | 5       | Schema and rule grammar done; no real knowledge content yet             |
-| E2 Intent Studio MVP | ORV-7 | 18      | 15         | 0           | 3       | E2-13 superseded by E4; E2-14 agent exercise and ORV-64 coverage remain |
-| E4 Canvas and nodes  | ORV-8 | 9       | 5          | 1 (ORV-45)  | 3       | E4-5 part 1 merged; TaskBar and CanvasChat next; E4-6 to E4-8 after     |
-| E3 ORIVILO brand     | ORV-9 | 5       | 0          | 0           | 5       | Not started                                                             |
+- **Product:** the logo mark node (node 14, the last POC node); a competitor's colour from an image the person picks (ORV-314 slice 4, the last slice of the colour work).
+- **Knowledge and AI:** the knowledge base page and the node map page in Storybook (ORV-317 pages 2 and 3); close the AI model policy (ORV-284).
+- **System and look:** UI polish batch 2 in one PR (ORV-334).
+- **The owner decides:** approval of AI image generation for the logo; approval of one real model call to close the model policy; his own walk of the path on staging; how to accept the 182 cards on staging.
+- **Exit:** one person fills in the business data and gets a guidebook with logo, colour and typography on staging, with no help.
 
-Owner requests outside the epics (ORV-54 to ORV-70) are listed in Jira; the recent ones are in `docs/context/handoff.md`.
+### B. Usable by a real customer (next, about two to three weeks)
 
-## Order from here
+- **Product:** the full brand book generated from the customer's own data; the four nodes that can be done inside the system (10 verbal identity, 12 look and feel, 17 expression kit, 19 touchpoints); the create and open project screen (ORV-117).
+- **Knowledge and AI:** real knowledge content per node with its source (four E1 stories left); the knowledge base by business category, colour, logo and UI (ORV-109, ORV-127); a palette by formula from a seed colour (ORV-316).
+- **System and look:** production split from staging (ORV-63); the security controls still missing before customers, and the secret and code scans made blocking (ORV-113, ORV-114); English for the five old screens that are Thai only (ORV-294); the seven foundation leftovers.
+- **The owner decides:** declare the POC over; the production database, domain and keys; who the first customer is.
+- **Exit:** the first customer outside the team walks the path to its end on production and gets a brand book of their own.
 
-The AI team loop is finished (see the AI team section below) and on staging since release PR #92. Audit D.2 base depth is done: ORV-67, 68, 70, 72, 77, 78. ORV-76 (canvas stories flaky on macOS) is done.
+### C. Join the brand to the design system (after that, not estimated)
 
-1. E4-5 (ORV-45) part 2: TaskBar.
-2. Story fixes: ORV-83, ORV-84.
-3. Guard follow-ups: ORV-94 (the `merge-guard` hook-timeout gap and ORV-95 rework R3), then ORV-96 (a Bash call that writes a record without naming `.orivilo`).
-4. E4-5 (ORV-45) part 3: CanvasChat with the chat parts (audit D.1).
-5. Audit D.3: missing components by Studio need (RadioGroup, Switch, Alert, empty states, Avatar, navigation, confirm dialog, file upload, combobox).
-6. E4-6 CompareStrip and VersionBadge, E4-7 present mode, E4-8 canvas example page.
-7. E2-14 agent catalog exercise.
-8. E1-3 to E1-7 knowledge content, then E3 the ORIVILO brand run through the product.
-9. ORV-63 separate staging and production after the POC; Phase 3 automation and the E0 scripts still open when the loop needs them.
+- **Product:** the brand path's result becomes a design-system profile directly; ORIVILO's own brand run through the product (four E3 stories left); the canvas (compare, present mode, chat at the cursor; four E4 stories left); the four nodes that need people or outside services (2 research and audits, 18 IP screening, 20 validation, 22 launch); existing brands and mergers, and the three other input kinds.
+- **Knowledge and AI:** the impact list when a business answer changes.
+- **System and look:** canvas look direction v2 (ORV-110); the 13 parked components, built when a screen needs them.
+- **The owner decides:** the budget for trademark screening.
+- **Exit:** change one business answer and see colour, typography and the sample screen follow, with the list of what it touched.
 
-Each step is a batch: when it is finished in `develop`, propose a release to staging (ADR 0011). Jira statuses follow ADR 0012.
+### D. The full loop (later; the first customer sets the order)
 
-## Waiting on the owner
+- **Product:** the Product, Build and Review modules.
+- **Knowledge and AI:** voice.
+- **System and look:** bounded Figma sync with no promise of automatic two-way edits; AI team automation (an approval in Jira wakes the next stage).
+- **The owner decides:** the order, from what the first customer needs.
+- **Exit:** not set; it is set when B ends.
 
-- G5 sign-off for what is on staging, or the list of what to fix. Nothing is Done until then.
-- When to move the next batch from `develop` to staging. Release PR #92 moved ORV-76, ORV-93, ORV-95, ORV-98, ORV-99 (PRs #83 to #91) there on 2026-10-24 (ORV-99 comment 10123); `develop` holds nothing new.
-- ORV-97: GitHub rulesets on `develop` and `main` return HTTP 403 on this private free-plan repo (ORV-97 comment 10110). Only the owner can unblock it: GitHub Pro or a public repo.
-- ORV-63: when the POC ends, the second database, domain and keys for production.
+Not in this plan: payments and booking backend, a Figma plugin with automatic two-way sync, a model call in every interaction, a large component library before a screen needs it.
 
-## AI team setup (the AI Team Loop plan, 2026-10-21)
+## 7. The owner's decisions
 
-Source: https://claude.ai/artifact/G7gBVvVk5fgsxZPYWbw4XC. Where it differs from the repo, the repo wins. Since the plan: AI goes through OpenRouter (ADR 0009), the Jira statuses are those of ADR 0012, and previews are off (ADR 0011).
+One decided, six open. An open decision with no answer follows its default; where the default is to wait for the owner, the work waits.
 
-| Phase                     | What                                                                                                                            | State on 2026-10-24                                         |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 0 Decide and grant access | Jira site, connector                                                                                                            | Done                                                        |
-| 1 Foundation              | Project ORV and its workflow, AGENTS.md, CLAUDE.md, settings, `.mcp.json`                                                       | Mostly done; the Jira fields are not set (Needs the owner)  |
-| 2 AI team                 | Role agents, skills, gate packet, quality-gate script, hooks                                                                    | Loop complete (ORV-81 slices A to D); see Built below       |
-| 3 Automation              | Jira Automation rules, `agent-stage.yml` and `agent-review.yml` on claude-code-action, an approve in Jira waking the next stage | Not started; the main session dispatches by hand            |
-| 4 Pilot                   | One lane S and one lane M story through the automated loop, then a retro                                                        | Done by hand (ORV-72 to ORV-78); improvement run 2026-10-24 |
+1. **The order A to D.** Decided by the owner on 2026-12-07.
+2. **Approve AI image generation for the logo.** Default: wait for the owner, and state the image count before each run.
+3. **How to accept the 182 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
+4. **The POC's end.** Default: horizon A's exit criterion.
+5. **The first customer.** Default: founders and small teams in Thailand, as recorded in ORIVILO's own brand work.
+6. **Production (second database, domain, keys).** Default: wait for the owner; prepare the list before B.
+7. **Smaller answers open since November.** Lessons L-0050 to L-0052; three points where the orivilo profile differs from the brand spec in ORV-216; old cards ORV-191, 157, 143, 152; the approval files for five guard cards ORV-196, 193, 163, 147, 166; who scores the AI reading evaluation; one business board or two. Default: none blocks A; they are asked as one list.
 
-Phase 1: lanes are labels (`lane-L`), not a custom field; GitHub for Jira is not checked.
+## 8. AI team: state
 
-Built (ORV-81 and its slices ORV-85, ORV-86, ORV-89, ORV-90; ORV-88; ORV-93 slice B; ORV-95 slice C1; ORV-98 slice C2; ORV-99 slice D; metrics ORV-87 and ORV-91):
+The AI team loop has been complete since 2026-10-24. The main session runs it through the `ovl` skill (`.claude/skills/ovl/SKILL.md`): one envelope per task to a role agent in `.claude/agents/`, one JSON report back, and hooks that guard dispatches, writes and merges (ADR 0013). Gates and Jira statuses follow ADR 0012. During the POC the skill's "POC mode" section sets the lean rules. Automation in which an approval in Jira wakes the next stage is not built; it is horizon D work. The detail this section used to hold (phases, slices, follow-ups) lives in ADR 0013, the ORV-81 spec and the `ovl` skill.
 
-- Hooks on every Agent call: `envelope-guard`, `result-recorder`, `owner-grant`, `worktree-guard`; `resume-guard` blocks every SendMessage (ORV-88). The main session dispatches role agents with one envelope.v1 JSON prompt each, through the `ovl` skill and `node scripts/ovl/doctor.mjs`.
-- `pnpm quality-gate` (E0-4): the full gate with real exit codes and a JSON report; run in the main session, it writes a gate record.
-- Metrics: `node scripts/ovl/metrics.mjs collect|report|session|due` (spec `docs/specs/ORV-87/spec.md`).
-- The improvement loop (`ovl` skill step 5) with Expected saving lessons. The first run, 2026-10-24, produced L-0008 (a reviewer re-check starts from the previous findings and the rework diff); the owner approved it, it is applied, and it is checked after 2026-11-07. The same run measured the orchestrator main session at 388,875,503 tokens in session 0baff5a3, about 4.3 times all its subagents.
-- `write-guard` (ORV-93): the main session cannot write deliverables, guard files or records. The `qa` agent walks every AC with the full gate; its first walk found an untested clause by mutation.
-- Guard rails that read the records: `merge-guard` (ORV-95, slice C1) blocks a merge or a push into `develop` or `main` without a qa approve, a reviewer approve, a passing gate and green checks for the head; `g3-check` (ORV-98, slice C2) blocks a Jira move to "G3 PR review" until the PR is merged into `develop` and its records hold. Both stop an agent that follows the rules and errs; neither is a boundary against a session that sets out to defeat it (L-0012, Honest limits in each spec).
-- Slice D (ORV-99): the AC walk moves to the `qa` agent, and the `ovl` skill runs the full loop in the main session.
-- Lessons L-0009 (ORV-76: verify a fix with the affected tests, then the full suite once), L-0010 and L-0011 (ORV-93), L-0012 and L-0013 (ORV-95); each is checked after 2026-11-07.
-- 7 role agents and 7 skills, plus the pre-commit hook.
-
-Owner only:
-
-- ORV-97: GitHub rulesets on `develop` and `main`, the planned server-side boundary. They return HTTP 403 on this private free-plan repo (ORV-97 comment 10110), and hold only against a session credential that cannot administer the repo, with no bypass actor that matches it.
-
-Follow-ups:
-
-- ORV-94: the `merge-guard` hook-timeout gap (ORV-98 review F1) and ORV-95 rework R3 (the stories file path in row 24's stderr, the 300-character cut case in row 35).
-- ORV-96: a Bash call that writes a record without naming `.orivilo` in its text (ORV-95 review finding F5).
-
-Not built:
-
-- The superpowers skills (plan in small tasks, TDD, verification before completion).
-- Phase 3 automation: E0-1, the workflows and Jira Automation below.
-
-Phase 3 plan, in order:
-
-1. E0-4: a quality-gate script that runs the full gate, writes a JSON report and exits non-zero on failure. Done: `pnpm quality-gate`.
-2. E0-1: a Jira field and transition check. Not built.
-3. A task schema (JSON). Done as the envelope and report contracts of ORV-81, checked by the hooks. The verify step is the reviewer, the qa agent (ORV-93) and the gate record.
-4. `agent-stage.yml` and `agent-review.yml` with max-turns, allowed tools and concurrency. Not built.
-5. Jira Automation, which the owner sets up: an approve wakes the next stage. Not built.
-
-Needs the owner:
-
-- Jira custom fields (Lane, Agent Role, Risk flags, AI cost)
-- GitHub for Jira
-- the Anthropic or OpenRouter key and the Jira token as GitHub secrets
-- the Jira plan (Claude Agent for Jira needs Standard or above)
-
-## Not in the MVP (handoff section 19)
+## 9. Not in the MVP (handoff section 19)
 
 Payments and booking backend, a full map, a Figma plugin and automatic two-way sync, an LLM in every interaction, agent swarms, multi-tenant, a large component library before the vertical slice, slop or emotion scores that cannot be checked.
