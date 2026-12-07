@@ -1,0 +1,111 @@
+---
+issue: ORV-338 (https://tpetkaew.atlassian.net/browse/ORV-338)
+parent: ORV-314 (https://tpetkaew.atlassian.net/browse/ORV-314), docs/specs/ORV-314/spec.md v2.4
+lane: L (the parent's lane; the risk flag this slice carries: user input that reaches `packages/intent-engine`, a path in `.claude/rules/security.md`: an image the person picks, untrusted input, is decoded in their browser and its pixels reach `colourAreasOf` and the pure function of the parent's `icon-colour-1`)
+mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode"), a slice spec
+version: 1.0
+---
+
+# ORV-338: a competitor's colour measured from an image the person picks (slice 4 of ORV-314)
+
+## Acceptance criteria
+
+Every row has a check a test or a walk can run. Engine tests sit beside the module they test; view checks are Storybook plays in `expression.stories.tsx` unless the row names another file. A row names a copy key; the parent's "Copy" table gives its Thai and English ("Copy keys" below). The rule a row names is defined once, in the parent section its name points to ("How to read the copied rows").
+
+<!-- prettier-ignore -->
+| # | Given | When | User sees | Data effect | Check | Slice |
+| --- | --- | --- | --- | --- | --- | --- |
+| 24 | Colour areas copied from the know-how document's icon table: Canva, Lovable, Relume, Framer | `iconColourOf` (`icon-colour-1`) | Nothing (engine) | None | Families `cyan`, `orange`, `magenta`, `ink` (W1); the same areas in any order give the same result; an empty list gives `null`. `colour.test.ts` › "one colour per icon" | 4 |
+| 25 | The PNG fixture of the slice, 512 by 512 px, in a real browser | The image is read as `image-local-1` says | Nothing yet (the measure under row 26) | None | The raster handed to `colourAreasOf` is at most 128 px on its long edge (W4); the proposal's hex and family equal the ones the test records for the fixture in the PR. Story play "Lineup colour from an image" | 4 |
+| 26 | The lineup editor with one row named `Canva` and an empty colour | The person presses `image.choose` and picks the fixture | `image.hint` once in the editor's head before the pick; after it, together: `image.proposal` with the hex, its family and its share, `image.shares` listing each family's share, `image.rule`, `business.label.byRule`, and `image.use`. The row's colour field stays empty until the person presses `image.use`, then holds the hex and stays editable | None until the person saves the lineup through `business.color.save` | Same play, both locales | 4 |
+| 27 | Three files: `logo.svg`; a PNG of 4,000,001 bytes; a text file named `icon.png` | The person picks each in turn | The SVG and the large PNG: `FileUpload`'s own refusal lines for type and size. The text file: `image.unreadable`. No row's colour changes | None | Play "Lineup colour from an image, refused" | 4 |
+| 28 | The fixture picked, `image.use` pressed, the lineup saved | Watching requests and the stored entry | No change on screen beyond row 26 | No request leaves the browser between the pick and the save; the saved entry equals one with the same name and hex typed by hand: `{"lineup":[{"name":"Canva","hex":<the kept hex>}]}`, with no file name, image or share in it | The play counts `fetch` and `XMLHttpRequest` calls between the pick and the save (0); `foundation-actions.test.ts` › "a measured colour saves as a typed one" (`image-local-1`) | 4 |
+| 29 | A fixture image of five colour families of about a fifth each and no near-black or near-white area | The person picks it | `image.unsure`; the row's colour field unchanged | None | Play "Lineup colour from an image, not sure" | 4 |
+| 30 | Every key of "Copy" | Reading its text | Each has non-empty Thai and English; neither holds a middot or an em dash; `check-i18n` passes | None | `business-strings.test.ts`, `check-i18n` | each |
+| 31 | Each slice's PR head | `pnpm lint && pnpm typecheck && pnpm test && pnpm contrast && pnpm build`, and CI | All pass; `pnpm contrast` output unchanged from `develop` (no token, no profile change) | None | Quality gate output in the G3 packet | each |
+
+### How to read the copied rows
+
+- The rules the rows name are the parent's, each defined once in a section of the parent's "Rules and bounds": `icon-colour-1` (row 24) in "One colour per icon" and `image-local-1` (rows 25 and 28) in "The image stays in the browser". Two more parent rules hold for what these rows show without being named in them: `honest-colour-1` in "Honesty" (the labels of row 26) and `colour-swatch-1` in "How a colour is drawn" (how a measured colour shows).
+- Rules of other specs this slice meets: ORV-298 `lineup-input-1` and `color-node-1` (the lineup editor of rows 26 to 28) in `docs/specs/ORV-298/spec.md`; ORV-128 `competitor-not-read-1` in `docs/specs/ORV-128/spec.md`; ORV-227 `upload-server-1` and `FileUpload` (row 27) in `docs/specs/ORV-227/spec.md`.
+- W1 and W4 are the parent's worked examples, run by the main session at `edffb9a` (ORV-314 comment 10888); this slice does not restate them. The "know-how document's icon table" (row 24) is the source W1 names.
+- "Copy" in row 30 is the parent's "Copy" table: the row holds for every key in it, and this slice builds the `image.*` keys and the `business.color.givenByYou` text ("Copy keys"). "Each slice's PR head" in row 31 is this slice's PR head.
+- The column "Slice" is the parent's: rows 24 to 29 are slice 4, and rows 30 and 31 read "each" because they hold for every slice (parent, the sentence under "Slices, in build order").
+
+### Copy keys
+
+The rows name these keys; the Thai and the English of each are in the parent spec's "Copy" table, with its notes on `{family}` and the number format. None is restated here.
+
+- From the parent's "Copy" table, rows 24 to 29: `image.choose`, `image.hint`, `image.proposal`, `image.shares`, `image.rule`, `image.use`, `image.unreadable`, `image.unsure`.
+- From the parent's "Copy" table, by its open question 11 (decided in parent v2.4): `business.color.givenByYou`, an existing key whose text changes in both locales; the Colour view shows it with the stored lineup under `business.field.lineup` (parent row 40).
+- Keys that exist already and are read as they are: `business.label.byRule`, `business.color.save`, `business.color.crowdRule` (design C1 places `image.hint` after it), `business.color.family.*` (the `{family}` of `image.proposal` and the family words of `image.shares`).
+- `FileUpload`'s own `fileUpload.*` lines (row 27), ORV-227's, with the English singular form of the parent's open question 10 (decided in parent v2.4).
+
+## Rows that render nothing
+
+- Rows: 24, 25, 28, 30, 31
+
+## Why
+
+This is a slice. ORV-314 closes the colour node's loop in four PRs (parent spec, "Slices, in build order"). Slice 1 (rows 1 to 11 and 32 to 36) is PR 258; slice 2 (rows 12 to 18) is PR 262 on ORV-320; slice 3 (rows 19 to 23 and 37 to 46) is PRs 264 and 266 on ORV-321. All three are in the tree this card starts from (`7a4a90d`). This card, ORV-338, is slice 4: a competitor's colour measured from an image the person picks, offered for one row of the lineup editor (parent rows 24 to 29). Rows 30 and 31 hold for every slice, so this spec copies them too.
+
+The parent holds a rejecting verdict from the review of its slice 1 (PR 258, fixed and merged), so each later slice runs on a card of its own with its own slice spec, as slice 2 did on ORV-320 and slice 3 on ORV-321.
+
+The master plan the owner approved on 2026-12-07 puts this slice in horizon A as the last slice of the colour work (ORV-337 comment 11108).
+
+What a person gets: in the lineup editor of the Colour node, a way to give a competitor's colour by picking an image they hold, such as the brand's app icon, instead of typing a hex code. ORIVILO measures the image on the person's own device and shows the colour it found with its family, its share of the image and the rule it used; the colour goes into the row only when the person presses `image.use`, and the row is then saved as a typed colour is.
+
+Rows 24 to 31 above are copied from `docs/specs/ORV-314/spec.md` v2.4 with their numbers and every cell, unchanged, under the parent's table header, and the parent stays their source. This slice adds no requirement, no row, no rule and no copy.
+
+Gates. G1 and G2 are the parent's. The owner approved running on the defaults of the know-how document's open decisions in ORV-314 comment 10887, which sets lane L with G1 and G2 passing under the owner's POC delegation (ADR 0012 decision 4). The main session's decisions on the design's first pass are ORV-314 comment 10904, and G2 Design passed under the owner's POC delegation in ORV-314 comment 10905. The conditions the reviews of slice 2 set for slices 3 and 4 are ORV-314 comment 10919. The design of this slice is part C of the parent's design, `docs/specs/ORV-314/design.md` at `647cadd` (C1 to C5), with "Common". The parent's open questions 10 and 11 (comment 10904 points 3 and 4) are decided on their defaults by the main session under the owner's POC delegation, on ORV-337 comment 11108, and recorded in parent v2.4.
+
+This spec is not a guard on a tool call, so the guard frame does not apply.
+
+### What is real
+
+- **Real once built:** the measure of an image in the person's browser, by `colourAreasOf` as it is on `develop` and the pure function of the parent's `icon-colour-1` beside it. Deterministic TypeScript with tests and Storybook plays.
+- **Rule-based, not AI:** no model is called anywhere in this slice. No image is uploaded or stored and no competitor page is read (parent `image-local-1`, ORV-128 `competitor-not-read-1`). The board says it is rule-based with `business.label.byRule` (parent `honest-colour-1`).
+- **A hypothesis, labelled as such:** the family share that makes one colour an icon's colour (parent `icon-colour-1`, the know-how document's D4); the view says so with `image.rule`.
+- **A proposal for the person to check:** the measured colour is offered, never saved by itself; browsers resample differently, so one file may measure slightly differently in two browsers (parent `image-local-1`, its honest limit).
+- **Simulated:** nothing in the product. Stories run on labelled PNG fixtures and fixture lineups; the design proof's hex `#00C4CC` is typed, not measured (design part C).
+- **Not measured:** whether a measured colour is the brand's real colour; nothing checks an image against the brand it is named for.
+
+## Story
+
+As a founder on the business board, I want to measure a competitor's colour from an image I hold instead of typing a hex code, so that I can give a colour I cannot read by eye, see how it was found, and know the image stayed on my device.
+
+## Modules
+
+The parent's slice 4 cell, copied: `packages/intent-engine/src/measures/colour.ts` (`colourAreasOf`, used as is) and a pure function beside it (name suggested `iconColourOf`); `color-view.tsx` (the lineup editor), `FileUpload` and `IMAGE_UPLOAD_LIMITS` used as they are; the messages and stories of slice 2; one PNG fixture for the stories.
+
+From the parent's open questions 10 and 11, decided in parent v2.4: the English `fileUpload.*` lines of `packages/design-system/src/i18n/messages/en.ts` take a singular form for a count of one, checked against every story that uses `FileUpload` (`packages/design-system/src/components/file-upload/FileUpload.stories.tsx` and this slice's plays), Thai unchanged; `business.color.givenByYou` in `en.ts` and `th.ts` takes the parent's "Copy" text, so `packages/design-system/src/examples/__snapshots__/node-views.test.ts.snap` follows.
+
+The files the rows name for their checks: `packages/intent-engine/src/measures/colour.test.ts` (row 24), `packages/design-system/src/examples/expression.stories.tsx` (rows 25 to 29), `apps/web/app/business/foundation-actions.test.ts` (row 28), `business-strings.test.ts` and `check-i18n` (row 30).
+
+Reviews, from the parent's slice table: security (untrusted image), code review, design, qa.
+
+## Out of scope
+
+- Slices 1 to 3 (rows 1 to 23 and 32 to 46): their own PRs and cards.
+- A server upload, storage or a model reading of an image, and reading any brand's page (parent "Out of scope", `image-local-1`, `competitor-not-read-1`).
+- A field on a lineup row that records its colour was measured (the parent's open question 2, on its default: no).
+- Any new row, rule, copy key or engine bound: the parent stays the source of all of them.
+- Everything the parent's "Out of scope" lists.
+
+## Open questions
+
+This slice has none of its own. Rows 24 to 29 are written on the defaults of the parent's open questions 1 (where the image is measured) and 2 (no source field), and its open questions 10 and 11 are decided in parent v2.4. One reading the build must keep, with its default, for the main session to confirm:
+
+1. **The image control in the change editor.** Parent `lineup-change-1` opens the same editor as the first give, with every control of ORV-298 `lineup-input-1` unchanged. Default: design C1 and C2 hold in that editor too, so each row carries the image control and the head holds `image.hint`; the order of `image.hint` and `lineupChange.note` in the head is the designer's at the slice's design check. Option: the image control only in the editor of the first give.
+
+## Depends on
+
+- `docs/specs/ORV-314/spec.md` v2.4: rows 24 to 31 and the slice table; the rules `icon-colour-1`, `image-local-1`, `honest-colour-1` and `colour-swatch-1`; the "Copy" table; worked examples W1, W4 and W11; open questions 1, 2, 10 and 11; the impact list.
+- `docs/specs/ORV-314/design.md` at `647cadd`: part C (C1 to C5) and "Common"; part D at `4c096f1` for the change editor the image control may also sit in (open question 1 above).
+- `docs/specs/ORV-298/spec.md` (`lineup-input-1`, `color-node-1`, the lineup editor), `docs/specs/ORV-227/spec.md` (`FileUpload`, `IMAGE_UPLOAD_LIMITS`, `judgeFiles`, `upload-server-1`), `docs/specs/ORV-128/spec.md` (`competitor-not-read-1`), `docs/specs/ORV-321/spec.md` (the change editor of `lineup-change-1`, in the tree).
+- ORV-314 comments 10887 (the owner's defaults, lane L, G1 and G2 under the POC delegation), 10888 (W1 and W4 run), 10904 (the main session's decisions on the design, points 3 and 4), 10905 (G2 Design passed) and 10919 (the conditions for slices 3 and 4); ORV-337 comment 11108 (the master plan names this slice).
+- ADR 0012 decision 4 (the owner's POC delegation of G1 and G2); ADR 0015 decision 11 (no upload, so nothing to store or serve).
+
+## Changelog
+
+- v1.0 (2026-12-07): first version, task ORV-338-spec. The slice spec of ORV-314 slice 4: rows 24 to 29, and rows 30 and 31 that hold for every slice, copied from the parent spec v2.4 with their numbers and every cell, under the parent's table header; no requirement, row, rule or copy added, and no row renumbered; rows 24, 25, 28, 30 and 31 under "Rows that render nothing", as the parent lists them. The parent's open questions 10 and 11 are decided in parent v2.4; one reading is recorded as this slice's open question 1 with its default. No "Rows per PR" section until a PR number exists. No Jira tool call and no shell in this role, so the gate comments and the state of the tree were taken from the envelope's facts and the files. Review downstream: the slice 4 builder envelope (rows 24 to 29, the `fileUpload.*` English lines, the `givenByYou` text and its snapshot); the `security`, reviewer, designer sign-off and qa envelopes of this slice's PR; `docs/specs/ORV-314/design.md` line 288.
