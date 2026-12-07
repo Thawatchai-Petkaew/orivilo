@@ -119,7 +119,7 @@ describe("T9: the recorder refuses to start", () => {
     assert.deepEqual(readdirSync(evalDir), []);
     assert.deepEqual(readdirSync(out), []);
     assert.match(lines[0], /makes 16 requests/);
-    assert.match(lines[0], /about 0\.54 US dollars before input and OpenRouter's fee/);
+    assert.match(lines[0], /about 0\.85 US dollars before input and OpenRouter's fee/);
     assert.ok(lines.some((l) => l.includes(CONFIRM_FLAG)));
   });
 

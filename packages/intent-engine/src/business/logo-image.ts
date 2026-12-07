@@ -28,8 +28,12 @@ import type { BusinessView, FoundationNode } from "./view";
 export const LOGO_PROMPT_VERSION = "logo-image-1";
 export const LOGO_IMAGE_ADAPTER = { id: "openrouter-image", version: "1" } as const;
 export const LOGO_ROUND_REQUESTS = 4;
-/** The abort of a round's four requests until the evaluation measures them (`logo-round-1` step 9). */
-export const LOGO_ROUND_ABORT_MS = 60_000;
+/**
+ * The abort of a round's four requests: twice the slowest request measured with four in parallel,
+ * 2 x 32,660 ms (`logo-round-1` step 9; ADR 0018 addition of 2026-12-07 (ORV-342), decision 2,
+ * section 4). Measured once, from a developer machine.
+ */
+export const LOGO_ROUND_ABORT_MS = 65_320;
 
 type Variation = 0 | 1 | 2 | 3;
 
