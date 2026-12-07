@@ -1,5 +1,6 @@
 import type { CultureFlag, HueFamily } from "../color-audit";
 import type { InputEvidence } from "../evidence";
+import type { ImageMediaType } from "../openrouter-image";
 import { PERSONALITY_AXES, type PersonalityAxis } from "../knowledge";
 import {
   LINEUP_THIN_BELOW,
@@ -22,6 +23,7 @@ import {
   type MarkRef,
 } from "./foundation-marks";
 import type { StoredIntake } from "./intake";
+import { logoFrameOf, type LogoFrame, type LogoFrameReady } from "./logo-image";
 import {
   BUSINESS_FIELDS,
   type BusinessFieldId,
@@ -117,6 +119,46 @@ export type PositioningView = {
   needsValue: boolean;
 };
 
+/** Which of a round's four requests a draft answers (`logo-prompt-1`: variation line i). */
+export type LogoDraftVariation = 0 | 1 | 2 | 3;
+
+/**
+ * The newest round of a project's logo drafts, as the logo service stores it (ORV-339 tech notes
+ * section 7). Ids, media types and counts only: no storage key, no URL and no bytes.
+ */
+export type StoredLogoRound = {
+  id: string;
+  /** ISO time. */
+  createdAt: string;
+  modelId: string;
+  promptVersion: string;
+  /** The frame the round was drawn from, read back from storage. */
+  frame: LogoFrameReady;
+  requested: number;
+  returned: number;
+  /** The estimate that was shown before the round, in millionths of a US dollar. */
+  estimateMicroUsd: number;
+  drafts: Array<{ id: string; variation: LogoDraftVariation; mediaType: ImageMediaType }>;
+};
+
+/** The project's picked draft, which may come from an older round than the newest. */
+export type StoredLogoPick = {
+  draftId: string;
+  roundId: string;
+  /** ISO time. */
+  createdAt: string;
+  variation: LogoDraftVariation;
+  mediaType: ImageMediaType;
+  modelId: string;
+  promptVersion: string;
+  frame: LogoFrameReady;
+};
+
+/** What the logo mark node shows of a round: the stored round without its time and its estimate. */
+export type LogoMarkRound = Omit<StoredLogoRound, "createdAt" | "estimateMicroUsd">;
+/** What the logo mark node shows of the pick: the stored pick without its time. */
+export type LogoMarkPick = Omit<StoredLogoPick, "createdAt">;
+
 /** A foundation node's field names, a key of `business.field.*`. */
 export type FoundationFieldKey =
   | "person"
@@ -147,7 +189,9 @@ export type FoundationStateKey =
   | "empty"
   | "notInVersion"
   | "partly"
-  | "needsAnswer";
+  | "needsAnswer"
+  | "awaitingChoice"
+  | "picked";
 
 type FoundationBase = {
   result: FoundationResult;
@@ -211,6 +255,20 @@ export type FoundationNode =
       /** The decision of `logo-type-1`, only while the result is `derived`; null in every other. */
       decision: LogoTypeOutcome | null;
       controls: Array<"answer">;
+    })
+  | (FoundationBase & {
+      id: "logo-mark";
+      /**
+       * `logo-frame-1` of the view now: ready, or waiting with what it waits for (`waitingFor` of
+       * this node holds the same names). The text of a ready frame is the person's, plain data.
+       */
+      frame: LogoFrame;
+      /** The newest round, whatever its drafts or pick; null with none. */
+      round: LogoMarkRound | null;
+      /** The picked draft, from any round; null with none. */
+      pick: LogoMarkPick | null;
+      /** `draw`: the frame is ready. `pick`: the newest round holds a draft to pick. */
+      controls: Array<"draw" | "pick">;
     })
   | (FoundationBase & {
       id: "color";
@@ -298,6 +356,8 @@ export type SavedBusiness = {
   positioning?: { intakeId: string; choice: StoredChoice | null; draft?: StoredDraft | null };
   /** The project's foundation entries, in any order. Absent, no entry is stored. */
   foundation?: StoredEntry[];
+  /** The project's newest logo round and its picked draft. Absent, no round is stored. */
+  logo?: { newest: StoredLogoRound | null; picked: StoredLogoPick | null };
 };
 
 /** The notes of `honest-business-1` that belong to a node, by rule. */
@@ -536,6 +596,85 @@ function logoTypeNodeOf(state: FoundationState): FoundationNode {
   };
 }
 
+/**
+ * `logo-node-1`: the logo mark node. Its state is `picked` with a pick, else `awaitingChoice` with a
+ * round, else `waiting` while the frame waits (naming what `logo-frame-1` names), else `empty`. It
+ * takes no entry, so nothing propagates into it: what it waits for is the frame's, and the marks it
+ * rests on are those of the frame its shown drafts were drawn from.
+ */
+function logoMarkOf(frame: LogoFrame, logo: SavedBusiness["logo"]): FoundationNode {
+  const newest = logo?.newest ?? null;
+  const pick = logo?.picked ?? null;
+  const round: LogoMarkRound | null =
+    newest === null
+      ? null
+      : {
+          id: newest.id,
+          modelId: newest.modelId,
+          promptVersion: newest.promptVersion,
+          frame: newest.frame,
+          requested: newest.requested,
+          returned: newest.returned,
+          drafts: newest.drafts.map((d) => ({ ...d })),
+        };
+  const picked: LogoMarkPick | null =
+    pick === null
+      ? null
+      : {
+          draftId: pick.draftId,
+          roundId: pick.roundId,
+          variation: pick.variation,
+          mediaType: pick.mediaType,
+          modelId: pick.modelId,
+          promptVersion: pick.promptVersion,
+          frame: pick.frame,
+        };
+  const state: FoundationStateKey =
+    picked !== null
+      ? "picked"
+      : round !== null
+        ? "awaitingChoice"
+        : frame.status === "waiting"
+          ? "waiting"
+          : "empty";
+  const waitingFor: MarkRef[] =
+    state === "waiting" && frame.status === "waiting" ? [...frame.waitingFor] : [];
+  // The marks the shown drafts rest on: those of the frame they were drawn from.
+  const drawnFrom = picked?.frame ?? round?.frame ?? (frame.status === "ready" ? frame : null);
+  const restsOn: MarkRef[] = drawnFrom === null ? [] : [...drawnFrom.provisionalOn];
+  return {
+    id: "logo-mark",
+    result:
+      state === "waiting"
+        ? {
+            status: "blocked",
+            skipped: false,
+            blockedBy: waitingFor,
+            provisionalOn: [],
+            unchecked: [],
+          }
+        : {
+            status: picked !== null ? "derived" : "open",
+            skipped: false,
+            blockedBy: [],
+            provisionalOn: restsOn,
+            unchecked: [],
+          },
+    state,
+    waitingFor,
+    restsOn,
+    unchecked: [],
+    fields: ["logoType", "workingName", "coreIdea"],
+    frame,
+    round,
+    pick: picked,
+    controls: [
+      ...(frame.status === "ready" ? (["draw"] as const) : []),
+      ...(round !== null && round.drafts.length > 0 ? (["pick"] as const) : []),
+    ],
+  };
+}
+
 function colorNodeOf(state: FoundationState): FoundationNode {
   const result = state.results.color;
   const outcome = state.expression.color;
@@ -619,20 +758,21 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
         : positioning.gate === "awaiting-choice"
           ? "awaitingChoice"
           : own;
-  return {
+  const foundationNodes: FoundationNode[] = [
+    personalityOf(foundation),
+    architectureOf(foundation),
+    nameOf(foundation),
+    coreIdeaOf(foundation),
+    logoTypeNodeOf(foundation),
+    colorNodeOf(foundation),
+    typographyNodeOf(foundation),
+  ];
+  const view: BusinessView = {
     projectName: saved.project.name,
     savedAt: saved.project.createdAt,
     reading: statusOf(saved.reading),
     positioning,
-    foundation: [
-      personalityOf(foundation),
-      architectureOf(foundation),
-      nameOf(foundation),
-      coreIdeaOf(foundation),
-      logoTypeNodeOf(foundation),
-      colorNodeOf(foundation),
-      typographyNodeOf(foundation),
-    ],
+    foundation: foundationNodes,
     nodes: states.map((s) => ({
       id: s.id,
       state: s.id === "positioning" ? stateOfPositioning(s.state) : s.state,
@@ -646,5 +786,12 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
         readings: readings.get(f.field) ?? [],
       })),
     })),
+  };
+  // The frame reads the other nodes of the view, so the logo mark node is added after it, in fill
+  // order (after the logo type).
+  const logoMark = logoMarkOf(logoFrameOf(view), saved.logo);
+  return {
+    ...view,
+    foundation: foundationNodes.flatMap((n) => (n.id === "logo-type" ? [n, logoMark] : [n])),
   };
 }
