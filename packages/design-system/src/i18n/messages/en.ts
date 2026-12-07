@@ -928,7 +928,8 @@ export const en: Messages = {
       image: {
         choose: "Read the colour from an image",
         hint: "The brand's app icon works best. The image stays on your device: ORIVILO measures it here and does not send or keep it.",
-        proposal: "Measured from the image: {hex}, {family}, covering {share} of the image.",
+        limits: "One {types} file, up to {size}.",
+        proposal: "Measured from the image: {hex}, {family}, covering {share}\u00a0of the image.",
         shares: "Colour areas in the image: {list}",
         rule: "When no colour family covers a quarter of the image, the largest near-black or near-white area is used. A quarter is ORIVILO's working guess, not a tested number.",
         use: "Use this colour",
@@ -1010,7 +1011,7 @@ export const en: Messages = {
         "Letterform marks, emblems and dynamic marks are not worked out by any rule in this version.",
     },
     label: {
-      byRule: "Worked out by fixed rules from what you gave. Not decided by AI.",
+      byRule: "Worked out by fixed rules from what you gave. Not decided by\u00a0AI.",
       yourWords: "Your words, placed here by fixed rules. Not read by AI.",
       aiUnavailable: "AI did not read these answers, so only your own words are shown.",
       confidence: "Confidence numbers come from fixed rules, not from a test of accuracy.",

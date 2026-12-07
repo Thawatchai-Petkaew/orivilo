@@ -2,7 +2,7 @@ import { expect, waitFor, within } from "storybook/test";
 import { inVitest } from "../testing/visual-asserts";
 import { LocaleProvider, useLocale } from "../i18n/LocaleProvider";
 import { pick } from "../i18n/locale";
-import { type Messages, messagesFor } from "../i18n/messages/index";
+import { fill, type Messages, messagesFor } from "../i18n/messages/index";
 import type { ReactNode } from "react";
 
 /**
@@ -13,7 +13,26 @@ import type { ReactNode } from "react";
 export const th = messagesFor("th");
 export const en = messagesFor("en");
 
-export const textOf = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ");
+/**
+ * The text of an element with each run of ASCII white space read as one space. A U+00A0 stays as it
+ * is, so a line the catalog holds with a no-break space (ORV-338 design C12) equals what shows.
+ */
+export const textOf = (el: Element) => (el.textContent ?? "").replace(/[ \t\n\r\f]+/g, " ");
+
+/**
+ * The filled `image.limits` line of the lineup editor's head, with the labels and the size typed
+ * here from the limits of `IMAGE_UPLOAD_LIMITS` (PNG, JPEG, WebP; 4,000,000 bytes), as the parent
+ * spec's worked example W12 prints them: so a play does not read the view's own fill back.
+ */
+export const imageLimitsOf = (m: Messages, locale: "th" | "en") =>
+  fill(m.business.color.image.limits, {
+    types: locale === "th" ? "PNG, JPEG หรือ WebP" : "PNG, JPEG, or WebP",
+    size: "4 MB",
+  });
+
+/** The head's last line (design C6): `image.hint`, one space and the filled `image.limits`. */
+export const imageHeadLineOf = (m: Messages, locale: "th" | "en") =>
+  `${m.business.color.image.hint} ${imageLimitsOf(m, locale)}`;
 
 /**
  * The fixture notes (story-only copy, not UI catalog copy). `answers` is the note every business

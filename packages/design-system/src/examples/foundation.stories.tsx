@@ -26,7 +26,14 @@ import {
   resolvedColor,
 } from "../testing/visual-asserts";
 import { foundationProject } from "./business-fixtures";
-import { en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
+import {
+  en,
+  expectFitsAt360,
+  FixtureNote,
+  imageLimitsOf,
+  textOf,
+  th,
+} from "./business-story-helpers";
 import { nodeTitle } from "./business-text";
 import { decided, gated, ownCaution, ownColour, STAND_IN } from "./expression-fixtures";
 import {
@@ -973,13 +980,17 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     }
     // The open change editor labels its rows "Brand 1" and so on: a number the catalog gives each
     // row, not a figure the view states, so the labels are set apart from the digit check.
-    // Each row of the open editor carries the image control (ORV-338), whose limits line is built
-    // from `IMAGE_UPLOAD_LIMITS` ("4 MB", "1 file"): a limit the control states, not a figure the
-    // view reports, so that one line is set apart too. A proposal's numbers are not (none shows here).
+    // The head of the open editor ends with the image control's limits sentence (ORV-338 design C6),
+    // built from `IMAGE_UPLOAD_LIMITS` ("4 MB"): a limit the control states, not a figure the view
+    // reports, so that one sentence is cut from the head's text and the rest of the line stays read.
+    // A proposal's numbers are not set apart (none shows here).
     for (const line of clone.querySelectorAll(
-      `[data-name-length], ${APART}${editing ? ", [data-row-head], [data-image] .ds-field__description" : ""}`,
+      `[data-name-length], ${APART}${editing ? ", [data-row-head]" : ""}`,
     )) {
       line.remove();
+    }
+    for (const hint of clone.querySelectorAll("[data-image-hint]")) {
+      hint.textContent = (hint.textContent ?? "").replace(imageLimitsOf(m, locale), "");
     }
     const cut = (text: string) => {
       let kept = text;
