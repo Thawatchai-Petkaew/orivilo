@@ -5,9 +5,10 @@ import { loadProject } from "../data";
 import { ProjectBoard } from "./ProjectBoard";
 
 export const dynamic = "force-dynamic";
-// The draft action (ORV-292) takes the setting of the page that calls it: a 20 s model call leaves room
-// for the read before it and the save after it (ORV-285 tech notes section 6.2).
-export const maxDuration = 60;
+// The actions of the page (ORV-292 draft, ORV-339 logo drafts) take the setting of the page that calls
+// them: the logo round's 60 s abort, its writes, save and records fit within 90 s, and a 20 s model
+// call leaves room for the read before it and the save after it (ORV-339 tech notes section 6.5).
+export const maxDuration = 90;
 
 /**
  * One saved business (ORV-281 design section 6, slice 2): the project name, when it was saved and

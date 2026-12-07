@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { inWorkspace } from "./client.ts";
+import { inWorkspace, type Tx } from "./client.ts";
 import {
   aiUsage,
   businessDraft,
@@ -8,6 +8,9 @@ import {
   businessIntake,
   businessPositioningChoice,
   businessReading,
+  logoDraft,
+  logoPick,
+  logoRound,
   organization,
   project,
   rateLimitCounter,
@@ -1879,6 +1882,547 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       ).toEqual([]);
     });
   });
+  // ORV-339 tech notes section 4 (T18): the rounds, drafts and picks of logo drafts are workspace data,
+  // insert only. Each constraint of the three tables is refused on its own below, by the owner role,
+  // which skips row security, so only the constraint can refuse.
+  describe("logo_round, logo_draft and logo_pick", () => {
+    const FRAME = {
+      status: "ready",
+      logoType: "wordmark",
+      name: "Kafe",
+      coreIdea: { skipped: true },
+    };
+    const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    const round = (id: string, workspaceId = "ws-a", projectId = "p-a") => ({
+      id,
+      workspaceId,
+      projectId,
+      createdBy: "u-1",
+      job: "logo-image",
+      modelId: "google/gemini-3.1-flash-image",
+      adapterId: "openrouter-image",
+      adapterVersion: "1",
+      promptVersion: "logo-image-1",
+      frame: FRAME as unknown,
+      requested: 4,
+      returned: 2,
+      estimateMicroUsd: 134_400,
+      reportedMicroUsd: 67_200 as number | null,
+    });
+    const draft = (id: string, roundId: string, variation: number, n: number) => ({
+      id,
+      workspaceId: "ws-a",
+      projectId: "p-a",
+      roundId,
+      method: "ai-draft",
+      labelKey: "business.logoMark.draftLabel",
+      modelSource: "pinned-by-request",
+      variation,
+      storageKey: `ws-a/${uuid(n)}`,
+      mediaType: "image/png",
+      byteCount: 1000,
+      sha256: "a".repeat(64),
+      costMicroUsd: 33_600 as number | null,
+    });
+    const pick = (id: string, draftId: string, projectId = "p-a", workspaceId = "ws-a") => ({
+      id,
+      workspaceId,
+      projectId,
+      draftId,
+      createdBy: "u-1",
+    });
+    const failsWithCode = async (run: Promise<unknown>, code: string) => {
+      const error = await run.then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect((error as { cause?: { code?: string } } | null)?.cause?.code).toBe(code);
+    };
+
+    beforeAll(async () => {
+      await t.admin
+        .insert(project)
+        .values([{ id: "p-a2", workspaceId: "ws-a", name: "A second project" }]);
+      await t.admin.insert(logoRound).values([round("lr-a"), round("lr-b", "ws-b", "p-b")]);
+      await t.admin.insert(logoDraft).values([
+        draft("ld-a", "lr-a", 0, 1),
+        {
+          ...draft("ld-b", "lr-b", 0, 2),
+          workspaceId: "ws-b",
+          projectId: "p-b",
+          storageKey: `ws-b/${uuid(2)}`,
+        },
+      ]);
+    });
+
+    it("are tenant tables with the one workspace policy (T18)", () => {
+      for (const name of ["logo_round", "logo_draft", "logo_pick"]) {
+        expect(TENANT_TABLES).toContain(name);
+      }
+    });
+
+    it.each([
+      ["a job other than logo-image", { job: "interpret" }],
+      ["an empty model id", { modelId: "" }],
+      ["a model id past 200 characters", { modelId: "m".repeat(201) }],
+      ["an empty adapter id", { adapterId: "" }],
+      ["an adapter id past 40 characters", { adapterId: "a".repeat(41) }],
+      ["an empty adapter version", { adapterVersion: "" }],
+      ["an adapter version past 40 characters", { adapterVersion: "v".repeat(41) }],
+      ["an empty prompt version", { promptVersion: "" }],
+      ["a prompt version past 40 characters", { promptVersion: "p".repeat(41) }],
+      ["a frame that is a list", { frame: [FRAME] }],
+      ["a frame that is a string", { frame: "ready" }],
+      ["a waiting frame", { frame: { ...FRAME, status: "waiting" } }],
+      ["a frame with no status", { frame: { logoType: "wordmark", name: "Kafe" } }],
+      ["a frame of another logo type", { frame: { ...FRAME, logoType: "mascot" } }],
+      ["a frame with no logo type", { frame: { status: "ready", name: "Kafe" } }],
+      ["a frame with no name", { frame: { status: "ready", logoType: "wordmark" } }],
+      ["a frame whose name is a number", { frame: { ...FRAME, name: 7 } }],
+      ["a frame with an empty name", { frame: { ...FRAME, name: "" } }],
+      ["a frame with a name past 60 characters", { frame: { ...FRAME, name: "n".repeat(61) } }],
+      ["three requests", { requested: 3 }],
+      ["five requests", { requested: 5 }],
+      ["a negative return", { returned: -1 }],
+      ["more returned than requested", { returned: 5 }],
+      ["a negative estimate", { estimateMicroUsd: -1 }],
+      ["a negative reported sum", { reportedMicroUsd: -1 }],
+      ["a currency other than USD", { currency: "EUR" }],
+    ])("logo_round refuses %s (T18)", async (_, change) => {
+      await failsWithCode(
+        t.admin.insert(logoRound).values({ ...round("lr-bad"), ...change }),
+        "23514",
+      );
+    });
+
+    it("logo_round keeps the bounds: a name of 60 characters, none returned, four returned, no reported cost (T18)", async () => {
+      await t.admin.insert(logoRound).values([
+        {
+          ...round("lr-max"),
+          frame: { ...FRAME, name: "ก".repeat(60) },
+          returned: 0,
+          reportedMicroUsd: null,
+        },
+        { ...round("lr-four"), returned: 4, currency: "USD" },
+      ]);
+      const rows = await t.admin.select().from(logoRound).where(eq(logoRound.projectId, "p-a"));
+      expect(
+        rows
+          .filter((r) => ["lr-max", "lr-four"].includes(r.id))
+          .map((r) => [r.returned, r.reportedMicroUsd])
+          .sort(),
+      ).toEqual([
+        [0, null],
+        [4, 67_200],
+      ]);
+    });
+
+    let kept = 0;
+    it.each([
+      ["a model id of 1 and of 200 characters", [{ modelId: "m" }, { modelId: "m".repeat(200) }]],
+      [
+        "an adapter id of 1 and of 40 characters",
+        [{ adapterId: "a" }, { adapterId: "a".repeat(40) }],
+      ],
+      [
+        "an adapter version of 40 characters",
+        [{ adapterVersion: "v".repeat(40) }, { adapterVersion: "1" }],
+      ],
+      [
+        "a prompt version of 1 and of 40 characters",
+        [{ promptVersion: "p" }, { promptVersion: "p".repeat(40) }],
+      ],
+      [
+        "a name of 1 character",
+        [{ frame: { ...FRAME, name: "K" } }, { frame: { ...FRAME, name: "Ka" } }],
+      ],
+      ["a request count of 4 with 1 and 3 returned", [{ returned: 1 }, { returned: 3 }]],
+      ["a zero estimate and a zero reported sum", [{ estimateMicroUsd: 0, reportedMicroUsd: 0 }]],
+    ])("logo_round keeps %s (T18)", async (_, changes) => {
+      for (const change of changes) {
+        await t.admin.insert(logoRound).values({ ...round(`lr-keep-${++kept}`), ...change });
+      }
+    });
+
+    it("logo_round refuses a round whose project sits in another workspace (T18)", async () => {
+      await failsWithCode(
+        t.admin.insert(logoRound).values(round("lr-cross", "ws-a", "p-b")),
+        "23503",
+      );
+    });
+
+    it.each([
+      ["a method other than ai-draft", { method: "final" }],
+      ["another label key", { labelKey: "business.logoMark.final" }],
+      ["no label key", { labelKey: "" }],
+      ["another model source", { modelSource: "named-by-answer" }],
+      ["a variation of -1", { variation: -1 }],
+      ["a variation of 4", { variation: 4 }],
+      ["a key with another workspace's prefix", { storageKey: `ws-b/${uuid(50)}` }],
+      ["a key with no prefix", { storageKey: uuid(51) }],
+      ["a file name in place of the UUID", { storageKey: "ws-a/logo.png" }],
+      ["an upper-case UUID", { storageKey: "ws-a/0000000A-0000-4000-8000-000000000052" }],
+      ["a UUID of version 1", { storageKey: "ws-a/00000000-0000-1000-8000-000000000053" }],
+      ["a UUID with a bad variant", { storageKey: "ws-a/00000000-0000-4000-c000-000000000054" }],
+      [
+        "a UUID with a first group of 7",
+        { storageKey: "ws-a/0000000-0000-4000-8000-000000000052" },
+      ],
+      [
+        "a UUID with a first group of 9",
+        { storageKey: "ws-a/000000000-0000-4000-8000-000000000052" },
+      ],
+      [
+        "a UUID with a second group of 3",
+        { storageKey: "ws-a/00000000-000-4000-8000-000000000052" },
+      ],
+      [
+        "a UUID with a third group of 3",
+        { storageKey: "ws-a/00000000-0000-400-8000-000000000052" },
+      ],
+      [
+        "a UUID with a fourth group of 3",
+        { storageKey: "ws-a/00000000-0000-4000-800-000000000052" },
+      ],
+      [
+        "a UUID with a last group of 11",
+        { storageKey: "ws-a/00000000-0000-4000-8000-00000000052" },
+      ],
+      [
+        "a UUID with a last group of 13",
+        { storageKey: "ws-a/00000000-0000-4000-8000-0000000000052" },
+      ],
+      ["a key with an extension", { storageKey: `ws-a/${uuid(55)}.png` }],
+      ["a key with a further path", { storageKey: `ws-a/x/${uuid(56)}` }],
+      ["a key with a line break after it", { storageKey: `ws-a/${uuid(57)}\n` }],
+      ["an SVG type", { mediaType: "image/svg+xml" }],
+      ["a GIF type", { mediaType: "image/gif" }],
+      ["an empty image", { byteCount: 0 }],
+      ["an image of 4,194,305 bytes", { byteCount: 4_194_305 }],
+      ["a hash of 63 characters", { sha256: "a".repeat(63) }],
+      ["a hash of 65 characters", { sha256: "a".repeat(65) }],
+      ["an upper-case hash", { sha256: "A".repeat(64) }],
+      ["a hash that is not hex", { sha256: "g".repeat(64) }],
+      ["a negative cost", { costMicroUsd: -1 }],
+      ["a currency other than USD", { currency: "THB" }],
+    ])("logo_draft refuses %s (T18)", async (_, change) => {
+      await failsWithCode(
+        t.admin.insert(logoDraft).values({ ...draft("ld-bad", "lr-a", 3, 60), ...change }),
+        "23514",
+      );
+    });
+
+    it("logo_draft keeps the bounds: 1 byte, 4 MiB, variations 0 to 3, three types, no cost (T18)", async () => {
+      await t.admin.insert(logoDraft).values([
+        {
+          ...draft("ld-min", "lr-a", 1, 61),
+          byteCount: 1,
+          mediaType: "image/jpeg",
+          costMicroUsd: null,
+        },
+        { ...draft("ld-top", "lr-a", 3, 62), byteCount: 4_194_304, mediaType: "image/webp" },
+      ]);
+      const rows = await t.admin.select().from(logoDraft).where(eq(logoDraft.roundId, "lr-a"));
+      expect(rows.map((r) => r.variation).sort()).toEqual([0, 1, 3]);
+    });
+
+    it("logo_draft keeps a workspace id of 64 characters in its key and refuses one of 65 (T18)", async () => {
+      for (const [n, id] of [
+        [70, "w".repeat(64)],
+        [71, "x".repeat(65)],
+      ] as const) {
+        await t.admin
+          .insert(organization)
+          .values({ id, name: id, slug: id, createdAt: new Date() });
+        await t.admin.insert(project).values({ id: `p-${n}`, workspaceId: id, name: "Long" });
+        await t.admin.insert(logoRound).values(round(`lr-${n}`, id, `p-${n}`));
+        const row = {
+          ...draft(`ld-${n}`, `lr-${n}`, 0, n),
+          workspaceId: id,
+          projectId: `p-${n}`,
+          storageKey: `${id}/${uuid(n)}`,
+        };
+        if (id.length === 64) await t.admin.insert(logoDraft).values(row);
+        else await failsWithCode(t.admin.insert(logoDraft).values(row), "23514");
+      }
+    });
+
+    it("logo_draft refuses a second draft for one variation of a round, and a key used twice (T18)", async () => {
+      await failsWithCode(
+        t.admin.insert(logoDraft).values(draft("ld-twice", "lr-a", 0, 63)),
+        "23505",
+      );
+      await failsWithCode(
+        t.admin.insert(logoDraft).values({ ...draft("ld-key", "lr-a", 2, 1) }),
+        "23505",
+      );
+      // The same variation of another round is fine.
+      await t.admin.insert(logoDraft).values({ ...draft("ld-other-round", "lr-max", 0, 64) });
+    });
+
+    it("logo_draft refuses a draft whose round is of another project or workspace, or unknown (T18)", async () => {
+      await failsWithCode(
+        t.admin.insert(logoDraft).values({ ...draft("ld-p", "lr-a", 2, 65), projectId: "p-a2" }),
+        "23503",
+      );
+      await failsWithCode(
+        t.admin.insert(logoDraft).values({ ...draft("ld-w", "lr-b", 2, 66) }),
+        "23503",
+      );
+      await failsWithCode(
+        t.admin.insert(logoDraft).values({ ...draft("ld-u", "no-such-round", 2, 67) }),
+        "23503",
+      );
+    });
+
+    it("logo_pick names a draft of its own project and workspace, and nothing else (T18)", async () => {
+      await t.admin.insert(logoPick).values(pick("lp-ok", "ld-a"));
+      // ld-a is a draft of p-a, not of p-a2; ld-b is a draft of ws-b; the id is unknown.
+      await failsWithCode(t.admin.insert(logoPick).values(pick("lp-p", "ld-a", "p-a2")), "23503");
+      await failsWithCode(t.admin.insert(logoPick).values(pick("lp-w", "ld-b")), "23503");
+      await failsWithCode(
+        t.admin.insert(logoPick).values(pick("lp-x", "ld-b", "p-b", "ws-a")),
+        "23503",
+      );
+      await failsWithCode(t.admin.insert(logoPick).values(pick("lp-u", "no-such-draft")), "23503");
+      // A project can be picked again: two rows, the newest is the pick.
+      await t.admin.insert(logoPick).values(pick("lp-again", "ld-a"));
+    });
+
+    it("logo rows are scoped: the app role sees its own workspace's, inserts for it, and never changes or deletes (T18)", async () => {
+      const ids = async (ws: string) =>
+        (await inWorkspace(t.app, ws, (tx) => tx.select().from(logoRound))).map((r) => r.id);
+      expect(await ids("ws-b")).toContain("lr-b");
+      expect(await ids("ws-b")).not.toContain("lr-a");
+      await inWorkspace(t.app, "ws-a", (tx) => tx.insert(logoPick).values(pick("lp-app", "ld-a")));
+      await failsWithCode(
+        inWorkspace(t.app, "ws-a", (tx) =>
+          tx.insert(logoPick).values(pick("lp-x2", "ld-b", "p-b", "ws-b")),
+        ),
+        "42501",
+      );
+      await inWorkspace(t.app, "ws-a", (tx) => tx.insert(logoRound).values(round("lr-app")));
+      await failsWithCode(
+        inWorkspace(t.app, "ws-a", (tx) =>
+          tx.insert(logoRound).values(round("lr-x4", "ws-b", "p-b")),
+        ),
+        "42501",
+      );
+      await failsWithCode(
+        inWorkspace(t.app, "ws-a", (tx) =>
+          tx.insert(logoDraft).values({
+            ...draft("ld-x3", "lr-b", 2, 80),
+            workspaceId: "ws-b",
+            projectId: "p-b",
+            storageKey: `ws-b/${uuid(80)}`,
+          }),
+        ),
+        "42501",
+      );
+      await inWorkspace(t.app, "ws-a", (tx) =>
+        tx.insert(logoDraft).values(draft("ld-app", "lr-a", 2, 81)),
+      );
+      for (const run of [
+        () => inWorkspace(t.app, "ws-a", (tx) => tx.update(logoRound).set({ returned: 0 })),
+        () => inWorkspace(t.app, "ws-a", (tx) => tx.update(logoDraft).set({ variation: 2 })),
+        () => inWorkspace(t.app, "ws-a", (tx) => tx.update(logoPick).set({ createdBy: "x" })),
+        () => inWorkspace(t.app, "ws-a", (tx) => tx.delete(logoRound)),
+        () => inWorkspace(t.app, "ws-a", (tx) => tx.delete(logoDraft)),
+        () => inWorkspace(t.app, "ws-a", (tx) => tx.delete(logoPick)),
+      ]) {
+        await failsWithCode(run(), "42501");
+      }
+    });
+
+    it("goes away by the cascade: a round takes its drafts and their picks, a project takes its rounds (T18)", async () => {
+      await t.admin.insert(project).values({ id: "p-cas", workspaceId: "ws-a", name: "Cascade" });
+      await t.admin
+        .insert(logoRound)
+        .values([round("lr-cas1", "ws-a", "p-cas"), round("lr-cas2", "ws-a", "p-cas")]);
+      const cas = (id: string, roundId: string, n: number) => ({
+        ...draft(id, roundId, 0, n),
+        projectId: "p-cas",
+      });
+      await t.admin
+        .insert(logoDraft)
+        .values([cas("ld-cas1", "lr-cas1", 90), cas("ld-cas2", "lr-cas2", 91)]);
+      await t.admin
+        .insert(logoPick)
+        .values([pick("lp-cas1", "ld-cas1", "p-cas"), pick("lp-cas2", "ld-cas2", "p-cas")]);
+      await t.admin.delete(logoRound).where(eq(logoRound.id, "lr-cas1"));
+      expect(
+        (await t.admin.select().from(logoDraft).where(eq(logoDraft.projectId, "p-cas"))).map(
+          (r) => r.id,
+        ),
+      ).toEqual(["ld-cas2"]);
+      expect(
+        (await t.admin.select().from(logoPick).where(eq(logoPick.projectId, "p-cas"))).map(
+          (r) => r.id,
+        ),
+      ).toEqual(["lp-cas2"]);
+      await t.admin.delete(project).where(eq(project.id, "p-cas"));
+      for (const table of [logoRound, logoDraft, logoPick]) {
+        expect(await t.admin.select().from(table).where(eq(table.projectId, "p-cas"))).toEqual([]);
+      }
+    });
+
+    // The keys that overlap (the workspace key beside the project key, the project key beside the
+    // draft key) are each proved alone: inside a transaction that is rolled back, the other keys of
+    // the table are dropped, so only the key under test can refuse or cascade.
+    describe("each foreign key stands on its own (T18)", () => {
+      const sandbox = async (drop: string[], work: (tx: Tx) => Promise<void>) => {
+        await t.admin
+          .transaction(async (tx) => {
+            for (const [table, name] of drop.map((d) => d.split("."))) {
+              await tx.execute(sql.raw(`alter table ${table} drop constraint ${name}`));
+            }
+            await work(tx);
+            tx.rollback();
+          })
+          .catch((e: unknown) => {
+            if (!(e instanceof Error && e.message === "Rollback")) throw e;
+          });
+      };
+      const refuses = async (run: Promise<unknown>, constraint: string) => {
+        const error = await run.then(
+          () => null,
+          (e: unknown) => e,
+        );
+        const cause = (error as { cause?: { code?: string; constraint_name?: string } } | null)
+          ?.cause;
+        expect([cause?.code, cause?.constraint_name]).toEqual(["23503", constraint]);
+      };
+      const asSavepoint = async (tx: Tx, run: () => Promise<unknown>) =>
+        tx.transaction(async (inner) => {
+          void inner;
+          await run();
+        });
+
+      it("logo_round's workspace key refuses an unknown workspace and cascades from it", async () => {
+        await sandbox(["logo_round.logo_round_project_fk"], async (tx) => {
+          await refuses(
+            asSavepoint(tx, () => tx.insert(logoRound).values(round("lr-fk1", "ws-none"))),
+            "logo_round_workspace_id_organization_id_fk",
+          );
+          await tx
+            .insert(organization)
+            .values({ id: "ws-fk", name: "fk", slug: "fk", createdAt: new Date() });
+          await tx.insert(logoRound).values(round("lr-fk2", "ws-fk", "p-fk"));
+          await tx.delete(organization).where(eq(organization.id, "ws-fk"));
+          expect(await tx.select().from(logoRound).where(eq(logoRound.id, "lr-fk2"))).toEqual([]);
+        });
+      });
+
+      it("logo_draft's workspace key refuses an unknown workspace and cascades from it", async () => {
+        await sandbox(["logo_draft.logo_draft_round_fk"], async (tx) => {
+          await refuses(
+            asSavepoint(tx, () =>
+              tx.insert(logoDraft).values({
+                ...draft("ld-fk1", "lr-none", 3, 100),
+                workspaceId: "ws-none",
+                storageKey: `ws-none/${uuid(100)}`,
+              }),
+            ),
+            "logo_draft_workspace_id_organization_id_fk",
+          );
+          await tx
+            .insert(organization)
+            .values({ id: "ws-fk", name: "fk", slug: "fk", createdAt: new Date() });
+          await tx.insert(logoDraft).values({
+            ...draft("ld-fk2", "lr-none", 3, 101),
+            workspaceId: "ws-fk",
+            storageKey: `ws-fk/${uuid(101)}`,
+          });
+          await tx.delete(organization).where(eq(organization.id, "ws-fk"));
+          expect(await tx.select().from(logoDraft).where(eq(logoDraft.id, "ld-fk2"))).toEqual([]);
+        });
+      });
+
+      it("logo_pick's workspace key refuses an unknown workspace and cascades from it", async () => {
+        await sandbox(
+          ["logo_pick.logo_pick_project_fk", "logo_pick.logo_pick_draft_fk"],
+          async (tx) => {
+            await refuses(
+              asSavepoint(tx, () =>
+                tx.insert(logoPick).values(pick("lp-fk1", "ld-a", "p-a", "ws-none")),
+              ),
+              "logo_pick_workspace_id_organization_id_fk",
+            );
+            await tx
+              .insert(organization)
+              .values({ id: "ws-fk", name: "fk", slug: "fk", createdAt: new Date() });
+            await tx.insert(logoPick).values(pick("lp-fk2", "ld-a", "p-a", "ws-fk"));
+            await tx.delete(organization).where(eq(organization.id, "ws-fk"));
+            expect(await tx.select().from(logoPick).where(eq(logoPick.id, "lp-fk2"))).toEqual([]);
+          },
+        );
+      });
+
+      it("logo_pick's project key refuses an unknown project and cascades from it", async () => {
+        await sandbox(
+          ["logo_pick.logo_pick_workspace_id_organization_id_fk", "logo_pick.logo_pick_draft_fk"],
+          async (tx) => {
+            await refuses(
+              asSavepoint(tx, () => tx.insert(logoPick).values(pick("lp-fk3", "ld-a", "p-none"))),
+              "logo_pick_project_fk",
+            );
+            await tx.insert(project).values({ id: "p-fk", workspaceId: "ws-a", name: "fk" });
+            await tx.insert(logoPick).values(pick("lp-fk4", "ld-a", "p-fk"));
+            await tx.delete(project).where(eq(project.id, "p-fk"));
+            expect(await tx.select().from(logoPick).where(eq(logoPick.id, "lp-fk4"))).toEqual([]);
+          },
+        );
+      });
+    });
+
+    it("holds SELECT and INSERT for the app role and nothing for any other grantee, row security on, one policy (T18)", async () => {
+      for (const table of ["logo_round", "logo_draft", "logo_pick"]) {
+        const grants = await t.admin.execute<{ grantee: string; privilege_type: string }>(
+          sql`select grantee, privilege_type from information_schema.role_table_grants
+              where table_name = ${table} and table_schema = 'public' and grantee <> current_user`,
+        );
+        const rows = [...grants];
+        expect([table, [...new Set(rows.map((r) => r.grantee))]]).toEqual([table, ["orivilo_app"]]);
+        expect([table, rows.map((r) => r.privilege_type).sort()]).toEqual([
+          table,
+          ["INSERT", "SELECT"],
+        ]);
+        const on = await t.admin.execute<{ relrowsecurity: boolean }>(
+          sql`select relrowsecurity from pg_class where relname = ${table}`,
+        );
+        expect([...on].map((r) => r.relrowsecurity)).toEqual([true]);
+        const policies = await t.admin.execute<{ policyname: string }>(
+          sql`select policyname from pg_policies where tablename = ${table}`,
+        );
+        expect([...policies].map((r) => r.policyname)).toEqual(["workspace_rows"]);
+      }
+    });
+
+    it("has the workspace and lookup indexes (T18)", async () => {
+      const found = await t.admin.execute<{ indexname: string }>(
+        sql`select indexname from pg_indexes
+            where tablename in ('logo_round', 'logo_draft', 'logo_pick') and indexname like '%idx'`,
+      );
+      expect([...found].map((r) => r.indexname).sort()).toEqual([
+        "logo_draft_round_idx",
+        "logo_draft_workspaceId_idx",
+        "logo_pick_project_created_idx",
+        "logo_pick_workspaceId_idx",
+        "logo_round_project_created_idx",
+        "logo_round_workspaceId_idx",
+      ]);
+    });
+
+    it("stamps a later row later: clock_timestamp, not the transaction's start (T18)", async () => {
+      const [a, b] = await t.admin.transaction(async (tx) => {
+        const first = await tx.insert(logoPick).values(pick("lp-t1", "ld-a")).returning();
+        await tx.execute(sql`select pg_sleep(0.01)`);
+        const second = await tx.insert(logoPick).values(pick("lp-t2", "ld-a")).returning();
+        return [first[0], second[0]];
+      });
+      expect(b?.createdAt.getTime()).toBeGreaterThan(a?.createdAt.getTime() ?? Infinity);
+    });
+  });
   // ORV-112 AC 18: the counter table is the app role's to use and nobody else's.
   describe("rate_limit_counter", () => {
     it("lets the app role select, insert, update and delete", async () => {
@@ -1955,6 +2499,9 @@ describe.runIf(HAS_TEST_DATABASE)("business tables under the host's default priv
     "business_reading",
     "business_positioning_choice",
     "business_foundation_entry",
+    "logo_round",
+    "logo_draft",
+    "logo_pick",
   ])("leaves %s to the owner and the app role only", async (table) => {
     const grants = await t.admin.execute<{ grantee: string }>(
       sql`select grantee from information_schema.role_table_grants
