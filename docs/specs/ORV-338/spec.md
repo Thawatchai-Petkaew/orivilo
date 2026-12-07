@@ -3,7 +3,7 @@ issue: ORV-338 (https://tpetkaew.atlassian.net/browse/ORV-338)
 parent: ORV-314 (https://tpetkaew.atlassian.net/browse/ORV-314), docs/specs/ORV-314/spec.md v2.4
 lane: L (the parent's lane; the risk flag this slice carries: user input that reaches `packages/intent-engine`, a path in `.claude/rules/security.md`: an image the person picks, untrusted input, is decoded in their browser and its pixels reach `colourAreasOf` and the pure function of the parent's `icon-colour-1`)
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode"), a slice spec
-version: 1.0
+version: 1.1
 ---
 
 # ORV-338: a competitor's colour measured from an image the person picks (slice 4 of ORV-314)
@@ -44,6 +44,10 @@ The rows name these keys; the Thai and the English of each are in the parent spe
 ## Rows that render nothing
 
 - Rows: 24, 25, 28, 30, 31
+
+## Rows per PR
+
+- PR 287: rows 24-31
 
 ## Why
 
@@ -98,6 +102,10 @@ This slice has none of its own. Rows 24 to 29 are written on the defaults of the
 
 1. **The image control in the change editor.** Parent `lineup-change-1` opens the same editor as the first give, with every control of ORV-298 `lineup-input-1` unchanged. Default: design C1 and C2 hold in that editor too, so each row carries the image control and the head holds `image.hint`; the order of `image.hint` and `lineupChange.note` in the head is the designer's at the slice's design check. Option: the image control only in the editor of the first give.
 
+## As built in PR 287
+
+The build (commit `d9dba0a`) shows, as the share in `image.proposal`, the family's total share for a chromatic pick and the picked area's own share for an ink or paper pick, with each family's share in `image.shares`; this is the builder's reading of the parent's `icon-colour-1` ("One colour per icon"), which the main session accepts as built for this PR. The build adds no bound on the pixel count of a decoded image to what the parent's `image-local-1` ("The image stays in the browser") gives, and the main session leaves that point to the security review of this PR.
+
 ## Depends on
 
 - `docs/specs/ORV-314/spec.md` v2.4: rows 24 to 31 and the slice table; the rules `icon-colour-1`, `image-local-1`, `honest-colour-1` and `colour-swatch-1`; the "Copy" table; worked examples W1, W4 and W11; open questions 1, 2, 10 and 11; the impact list.
@@ -109,3 +117,4 @@ This slice has none of its own. Rows 24 to 29 are written on the defaults of the
 ## Changelog
 
 - v1.0 (2026-12-07): first version, task ORV-338-spec. The slice spec of ORV-314 slice 4: rows 24 to 29, and rows 30 and 31 that hold for every slice, copied from the parent spec v2.4 with their numbers and every cell, under the parent's table header; no requirement, row, rule or copy added, and no row renumbered; rows 24, 25, 28, 30 and 31 under "Rows that render nothing", as the parent lists them. The parent's open questions 10 and 11 are decided in parent v2.4; one reading is recorded as this slice's open question 1 with its default. No "Rows per PR" section until a PR number exists. No Jira tool call and no shell in this role, so the gate comments and the state of the tree were taken from the envelope's facts and the files. Review downstream: the slice 4 builder envelope (rows 24 to 29, the `fileUpload.*` English lines, the `givenByYou` text and its snapshot); the `security`, reviewer, designer sign-off and qa envelopes of this slice's PR; `docs/specs/ORV-314/design.md` line 288.
+- v1.1 (2026-12-07): task ORV-338-spec-v1-1. Adds "Rows per PR" with the one line for PR 287 (rows 24 to 31), now that the PR number exists, and "As built in PR 287", which records two points of the builder's report on commit `d9dba0a` as descriptions of the build: the share `image.proposal` shows (parent `icon-colour-1`) and no pixel-count bound on a decoded image (parent `image-local-1`). No requirement, row, rule, copy key or bound changes; the acceptance table stays the first table and no row cell changes. Review downstream: the security review of PR 287 (the pixel-count point); the qa envelope of PR 287 (it reads "Rows per PR").
