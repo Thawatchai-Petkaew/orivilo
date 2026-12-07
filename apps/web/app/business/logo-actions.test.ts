@@ -53,8 +53,8 @@ const state = vi.hoisted(() => ({
   }[],
   drafts: [] as { id: string; roundId: string; projectId: string; storageKey: string }[],
   picks: [] as { id: string; projectId: string; draftId: string }[],
-  /** The prompts `runLogoRound` was given, one entry per round. */
-  prompts: [] as unknown[],
+  /** The first argument `runLogoRound` was given, one entry per round: the frame (row 32). */
+  frames: [] as unknown[],
 }));
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
@@ -170,7 +170,7 @@ vi.mock("@orivilo/intent-engine", async (importOriginal) => {
         : real.estimateRound(...args);
     },
     runLogoRound: (...args: Parameters<typeof real.runLogoRound>) => {
-      state.prompts.push(args[0]);
+      state.frames.push(args[0]);
       if (state.roundThrows) throw new Error("the round broke");
       return real.runLogoRound(...args);
     },
@@ -363,8 +363,12 @@ const savedOf = (lineup: boolean) => {
     foundation: opened.foundation,
   };
 };
-const expectedPrompts = (lineup: boolean) =>
-  engine.logoPromptsOf(engine.logoFrameOf(engine.toBusinessView(savedOf(lineup))));
+const expectedFrame = (lineup: boolean) =>
+  engine.logoFrameOf(engine.toBusinessView(savedOf(lineup)));
+const expectedPrompts = (lineup: boolean) => engine.logoPromptsOf(expectedFrame(lineup));
+/** The prompts of every request the fake `fetch` received, in the order sent. */
+const sentPrompts = () =>
+  fetchSpy.mock.calls.map(([, init]) => (JSON.parse(init.body) as { prompt: string }).prompt);
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const imageOf = (n: number) => new Uint8Array([...PNG_SIGNATURE, 0, 0, 0, n]);
@@ -448,7 +452,7 @@ beforeEach(() => {
   state.rounds = [];
   state.drafts = [];
   state.picks = [];
-  state.prompts = [];
+  state.frames = [];
   fetchSpy.mockReset();
   network(four());
 });
@@ -590,7 +594,7 @@ describe("a round, in order", () => {
     await draw();
     expect(fetchSpy).toHaveBeenCalledTimes(4);
     for (const [url, init] of fetchSpy.mock.calls) {
-      expect(url).toBe(engine.OPENROUTER_IMAGES_URL);
+      expect(url).toBe("https://openrouter.ai/api/v1/images");
       const sent = JSON.parse(init.body) as Record<string, unknown>;
       expect(Object.keys(sent).sort()).toEqual(
         ["aspect_ratio", "model", "n", "prompt", "provider", "resolution"].sort(),
@@ -1255,9 +1259,7 @@ describe("a round after colour", () => {
     await draw();
     const r1Frame = structuredClone(state.rounds[0]?.round.frame);
     expect(r1Frame).toMatchObject({ signature: null, madeWithout: ["color"] });
-    for (const p of state.prompts[0] as { prompt: string }[]) {
-      expect(p.prompt).toContain("Use one colour only");
-    }
+    for (const prompt of sentPrompts()) expect(prompt).toContain("Use one colour only");
 
     // Colour is decided: the lineup is saved. The next round is a new row; nothing earlier changes.
     state.projects.set(PROJECT, { workspaceId: "ws-1", lineup: true, waiting: false });
@@ -1265,10 +1267,11 @@ describe("a round after colour", () => {
     expect(state.rounds).toHaveLength(2);
     expect(state.rounds[0]?.round.frame).toEqual(r1Frame);
     expect(state.rounds[1]?.round.frame).toMatchObject({ signature: "lime", madeWithout: [] });
-    for (const p of state.prompts[1] as { prompt: string }[]) {
-      expect(p.prompt).not.toContain("Use one colour only");
-    }
-    expect(state.prompts[1]).toEqual(expectedPrompts(true));
+    const second = sentPrompts().slice(4);
+    expect(second).toHaveLength(4);
+    for (const prompt of second) expect(prompt).not.toContain("Use one colour only");
+    expect(second).toEqual(expectedPrompts(true).map((p) => p.prompt));
+    expect(state.frames[1]).toEqual(expectedFrame(true));
     expect(unitsOf("logo-image")).toHaveLength(2);
   });
 });
@@ -1412,56 +1415,90 @@ describe("nothing reaches it yet", () => {
   });
 });
 
-// Row 31, SEC-4. The closed list of forms the scan finds: (a) `import { requestImage } from
-// "@orivilo/intent-engine"`, (b) the same with `as draw`, (c) `const { requestImage } = await
-// import("@orivilo/intent-engine")`, (d) `engine.requestImage(options, prompt)` after `import * as
-// engine`, (e) a `runLogoRound(` call whose first argument does not start with `logoPromptsOf(`, (f)
-// `logoPromptsOf(` with an object literal, (g) the text `openrouter.ai/api/v1/images`. A form
-// outside this list is not claimed.
+// Row 32, SEC-1 and SEC-4. This scan turns red on exactly these eight forms and on no form outside
+// the list, which is not claimed: (a) `import { requestImage } from "@orivilo/intent-engine"`, (b)
+// the same with `as draw`, (c) `const { requestImage } = await import("@orivilo/intent-engine")`,
+// (d) `engine.requestImage(options, prompt)` after `import * as engine`, (e) a `runLogoRound(` call
+// whose first argument starts with `[`, (f) one whose first argument starts with `{`, (g)
+// `logoPromptsOf(` with an object literal, (h) the text `openrouter.ai/api/v1/images`. The engine's
+// index exports no image request and `runLogoRound` takes only a ready frame, so this scan is the
+// second guard.
 /** The reasons a file's text breaks the rule; empty when it keeps it. */
 export function breaksEngineRule(text: string): string[] {
   const found: string[] = [];
   if (/\brequestImage\b/.test(text)) found.push("names requestImage");
   if (/openrouter\.ai\/api\/v1\/images/.test(text)) found.push("names the Image API URL");
-  if (/runLogoRound\((?!\s*logoPromptsOf\()/.test(text)) {
-    found.push("calls the round with another first argument");
-  }
+  if (/runLogoRound\(\s*\[/.test(text)) found.push("gives the round a list");
+  if (/runLogoRound\(\s*\{/.test(text)) found.push("gives the round an object literal");
   if (/logoPromptsOf\(\s*\{/.test(text)) found.push("builds a frame by hand");
   return found;
 }
 
 describe("the engine builds every prompt", () => {
-  const FORMS = {
-    "(a) a named import": `import { requestImage } from "@orivilo/intent-engine"`,
-    "(b) a renamed import": `import { requestImage as draw } from "@orivilo/intent-engine"`,
-    "(c) a dynamic import": `const { requestImage } = await import("@orivilo/intent-engine")`,
-    "(d) a namespace call": `import * as engine from "@orivilo/intent-engine";\nengine.requestImage(options, prompt)`,
-    "(e) a round with a hand-made list": `runLogoRound([{ variation: 0, prompt: "a logo" }], deps)`,
-    "(e) the same, broken over lines": `runLogoRound(\n  [{ variation: 0, prompt: "a logo" }],\n  deps,\n)`,
-    "(f) a frame of an object literal": `logoPromptsOf({ type: "wordmark", name })`,
-    "(f) the same, broken over lines": `logoPromptsOf(\n  { type: "wordmark", name },\n)`,
-    "(g) the Image API URL": `fetch("https://openrouter.ai/api/v1/images", init)`,
+  const FORMS: Record<string, [text: string, reason: string]> = {
+    "(a) a named import": [
+      `import { requestImage } from "@orivilo/intent-engine"`,
+      "names requestImage",
+    ],
+    "(b) a renamed import": [
+      `import { requestImage as draw } from "@orivilo/intent-engine"`,
+      "names requestImage",
+    ],
+    "(c) a dynamic import": [
+      `const { requestImage } = await import("@orivilo/intent-engine")`,
+      "names requestImage",
+    ],
+    "(d) a namespace call": [
+      `import * as engine from "@orivilo/intent-engine";\nengine.requestImage(options, prompt)`,
+      "names requestImage",
+    ],
+    "(e) a round with a hand-made list": [
+      `runLogoRound([{ variation: 0, prompt: "a logo" }], deps)`,
+      "gives the round a list",
+    ],
+    "(e) the same, broken over lines": [
+      `runLogoRound(\n  [{ variation: 0, prompt: "a logo" }],\n  deps,\n)`,
+      "gives the round a list",
+    ],
+    "(f) a round with an object literal": [
+      `runLogoRound({ type: "wordmark", name }, deps)`,
+      "gives the round an object literal",
+    ],
+    "(f) the same, broken over lines": [
+      `runLogoRound(\n  { type: "wordmark", name },\n  deps,\n)`,
+      "gives the round an object literal",
+    ],
+    "(g) a frame of an object literal": [
+      `logoPromptsOf({ type: "wordmark", name })`,
+      "builds a frame by hand",
+    ],
+    "(g) the same, broken over lines": [
+      `logoPromptsOf(\n  { type: "wordmark", name },\n)`,
+      "builds a frame by hand",
+    ],
+    "(h) the Image API URL": [
+      `fetch("https://openrouter.ai/api/v1/images", init)`,
+      "names the Image API URL",
+    ],
   };
 
-  it.each(Object.entries(FORMS))("the scan finds %s", (_form, text) => {
-    expect(breaksEngineRule(text)).not.toEqual([]);
+  it.each(Object.entries(FORMS))("the scan finds %s", (_form, [text, reason]) => {
+    expect(breaksEngineRule(text)).toEqual([reason]);
   });
 
   it.each([
-    ["the call on one line", "runLogoRound(logoPromptsOf(frame), deps)"],
-    ["the call broken over lines", "runLogoRound(\n  logoPromptsOf(frame),\n  deps,\n)"],
+    ["the call on one line", "runLogoRound(frame, deps)"],
+    ["the call broken over lines", "runLogoRound(\n  frame,\n  deps,\n)"],
+    ["the call with the frame of the view", "runLogoRound(logoFrameOf(view), deps)"],
   ])("finds nothing in %s", (_name, text) => {
     expect(breaksEngineRule(text)).toEqual([]);
   });
 
-  it("gives the model the prompts of logoPromptsOf(logoFrameOf(view)) of the saved view, once, through the round runner", async () => {
+  it("gives the round the frame of the saved view, once, and the model the prompts the engine builds of it", async () => {
     await draw();
-    expect(state.prompts).toHaveLength(1);
-    expect(state.prompts[0]).toEqual(expectedPrompts(true));
-    const sent = fetchSpy.mock.calls.map(
-      ([, init]) => (JSON.parse(init.body) as { prompt: string }).prompt,
-    );
-    expect(sent).toEqual(expectedPrompts(true).map((p) => p.prompt));
+    expect(state.frames).toHaveLength(1);
+    expect(state.frames[0]).toEqual(expectedFrame(true));
+    expect(sentPrompts()).toEqual(expectedPrompts(true).map((p) => p.prompt));
   });
 
   it("holds on the head: no file under apps/web but the tests breaks it, and the one call is there", () => {

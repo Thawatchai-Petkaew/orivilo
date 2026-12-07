@@ -519,7 +519,7 @@ describe("one round (T6, row 6)", () => {
       okWith(WEBP_BYTES, 0.0336),
       okWith(PNG_BYTES),
     ]);
-    const round = await runLogoRound(prompts, deps(fetch));
+    const round = await runLogoRound(FRAME_A, deps(fetch));
     expect(calls).toHaveLength(4);
     expect(round.drafts.map((d) => d.variation)).toEqual([0, 1, 2, 3]);
     expect(round.drafts.map((d) => d.mediaType)).toEqual([
@@ -541,7 +541,7 @@ describe("one round (T6, row 6)", () => {
   it("starts all four requests before any answer, each with its own prompt, the pinned model and the deadline's signal", async () => {
     const { deadline, deps } = setup();
     const { fetch, calls, answer } = controlledFetch();
-    const pending = runLogoRound(prompts, deps(fetch));
+    const pending = runLogoRound(FRAME_A, deps(fetch));
     expect(calls).toHaveLength(4); // before any answer
     calls.forEach((call, i) => {
       const body = JSON.parse(call.init.body) as {
@@ -568,7 +568,7 @@ describe("one round (T6, row 6)", () => {
   it("keeps two drafts, one http failure and one request that does not answer before the deadline", async () => {
     const { deadline, seen, deps } = setup();
     const { fetch, calls, answer } = controlledFetch();
-    const pending = runLogoRound(prompts, deps(fetch));
+    const pending = runLogoRound(FRAME_A, deps(fetch));
     answer(0, okWith(PNG_BYTES, 0.0336));
     answer(1, okWith(JPEG_BYTES));
     answer(2, http500);
@@ -588,7 +588,7 @@ describe("one round (T6, row 6)", () => {
   it("settles a request whose fetch ignores the signal, once the deadline is reached", async () => {
     const { deadline, seen, deps } = setup();
     const { fetch } = controlledFetch(); // never answered, never rejects
-    const pending = runLogoRound(prompts, deps(fetch));
+    const pending = runLogoRound(FRAME_A, deps(fetch));
     deadline.fire();
     const round = await pending;
     expect(round.drafts).toEqual([]);
@@ -604,7 +604,7 @@ describe("one round (T6, row 6)", () => {
   it("does not call onCall a second time for an answer that arrives after the deadline", async () => {
     const { deadline, seen, deps } = setup();
     const { fetch, answer } = controlledFetch();
-    const pending = runLogoRound(prompts, deps(fetch));
+    const pending = runLogoRound(FRAME_A, deps(fetch));
     deadline.fire();
     await pending;
     answer(0, okWith(PNG_BYTES, 0.0336));
@@ -616,7 +616,7 @@ describe("one round (T6, row 6)", () => {
   it("returns no draft when all four answer HTTP 500, never calling a fifth time", async () => {
     const { seen, deps } = setup();
     const { fetch, calls } = fakeFetch([http500, http500, http500, http500]);
-    const round = await runLogoRound(prompts, deps(fetch));
+    const round = await runLogoRound(FRAME_A, deps(fetch));
     expect(round.drafts).toEqual([]);
     expect(round.failed).toEqual([0, 1, 2, 3].map((variation) => ({ variation, clause: "http" })));
     expect(calls).toHaveLength(4);
@@ -631,7 +631,7 @@ describe("one round (T6, row 6)", () => {
       http500,
       http500,
     ]);
-    const round = await runLogoRound(prompts, deps(fetch));
+    const round = await runLogoRound(FRAME_A, deps(fetch));
     expect(round.failed[0]).toEqual({ variation: 0, clause: "type" });
     expect(seen.find((s) => s.variation === 0)?.costMicroUsd).toBe(33_600);
   });
@@ -639,7 +639,7 @@ describe("one round (T6, row 6)", () => {
   it("calls only the pinned model, with the key only in the Authorization header", async () => {
     const { deps } = setup();
     const { fetch, calls } = fakeFetch([http500, http500, http500, http500]);
-    await runLogoRound(prompts, deps(fetch));
+    await runLogoRound(FRAME_A, deps(fetch));
     for (const call of calls) {
       expect(JSON.parse(call.init.body).model).toBe("google/gemini-nano-banana-2.1");
       expect(call.init.body.includes(KEY)).toBe(false);
@@ -647,16 +647,44 @@ describe("one round (T6, row 6)", () => {
     }
   });
 
-  it.each([
-    ["three prompts", prompts.slice(0, 3)],
-    ["five prompts", [...prompts, ...prompts.slice(0, 1)]],
-    ["four prompts with a variation twice", [...prompts.slice(0, 3), prompts[0] as LogoPrompt]],
-    ["no prompt", []],
-  ])("rejects %s before any request", async (_name, given) => {
-    const { deps } = setup();
-    const { fetch, calls } = fakeFetch([]);
-    await expect(runLogoRound(given, deps(fetch))).rejects.toThrow();
-    expect(calls).toHaveLength(0);
+  // Row 32: the round takes the frame and builds its own prompts, in variation order.
+  describe("the round builds its prompts", () => {
+    it("sends four requests whose prompts deep-equal logoPromptsOf of the frame, in variation order", async () => {
+      const { deps } = setup();
+      const { fetch, calls } = fakeFetch([http500, http500, http500, http500]);
+      await runLogoRound(FRAME_A, deps(fetch));
+      const sent = calls.map((call) => (JSON.parse(call.init.body) as { prompt: string }).prompt);
+      expect(sent).toEqual(logoPromptsOf(FRAME_A).map((p) => p.prompt));
+      expect(sent).toHaveLength(4);
+    });
+
+    it("builds the prompts of the other frame it is given, not a fixed list", async () => {
+      const { deps } = setup();
+      const { fetch, calls } = fakeFetch([http500, http500, http500, http500]);
+      await runLogoRound(FRAME_B, deps(fetch));
+      const sent = calls.map((call) => (JSON.parse(call.init.body) as { prompt: string }).prompt);
+      expect(sent).toEqual(logoPromptsOf(FRAME_B).map((p) => p.prompt));
+      expect(sent).not.toEqual(logoPromptsOf(FRAME_A).map((p) => p.prompt));
+    });
+
+    // The refusals of row 32: a waiting frame (row 1 (d)), a prompt list and an object literal
+    // that is not a frame. Each rejects before any fetch and any onCall.
+    it.each([
+      ["the waiting frame of row 1 (d)", frameOf(VIEW_D)],
+      [
+        'the prompt list [{ variation: 0, prompt: "a logo" }]',
+        [{ variation: 0, prompt: "a logo" }],
+      ],
+      ["the four prompts of a ready frame", logoPromptsOf(FRAME_A)],
+      ["an object literal of a type and a name", { type: "wordmark", name: "ORIVILO" }],
+      ["a ready frame with one more key", { ...FRAME_A, extra: 1 }],
+    ])("rejects %s before any request", async (_name, given) => {
+      const { seen, deps } = setup();
+      const { fetch, calls } = fakeFetch([]);
+      await expect(runLogoRound(given as unknown as LogoFrameReady, deps(fetch))).rejects.toThrow();
+      expect(calls).toHaveLength(0);
+      expect(seen).toHaveLength(0);
+    });
   });
 
   it("holds the constants of the round", () => {
