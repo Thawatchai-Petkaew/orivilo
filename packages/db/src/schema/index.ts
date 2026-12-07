@@ -4,3 +4,4 @@ export * from "./direction.ts";
 export * from "./rate-limit.ts";
 export * from "./ai-usage.ts";
 export * from "./business.ts";
+export * from "./logo.ts";

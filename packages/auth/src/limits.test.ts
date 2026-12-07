@@ -19,6 +19,13 @@ describe("LIMITS", () => {
       { seconds: 3_600, max: 10 },
     ]);
   });
+  // logo-limit-1 (ORV-339 row 16): 5 rounds a Bangkok day and 2 an hour, one unit a round.
+  it("logo-limit-1: logo-image is 5 per Bangkok day and 2 per hour", () => {
+    expect(LIMITS["logo-image"].windows).toEqual([
+      { seconds: 86_400, max: 5, offsetSeconds: 25_200 },
+      { seconds: 3_600, max: 2 },
+    ]);
+  });
   it("write is 60 per 10 minutes", () => {
     expect(LIMITS.write.windows).toEqual([{ seconds: 600, max: 60 }]);
   });

@@ -169,6 +169,27 @@
       "when": 1796196303122,
       "tag": "0023_foundation_entry_lineup_again",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796637485673,
+      "tag": "0024_logo",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796637486120,
+      "tag": "0025_logo_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796637486563,
+      "tag": "0026_logo_drafts_bucket",
+      "breakpoints": true
     }
   ]
 }

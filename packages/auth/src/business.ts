@@ -15,6 +15,7 @@ import {
 import { type AccessDeps, withWorkspace } from "./access.ts";
 import { readFoundation } from "./foundation.ts";
 import { logStep } from "./log.ts";
+import { readLogo, type StoredLogo } from "./logo.ts";
 import { readPositioning } from "./positioning.ts";
 
 /**
@@ -98,6 +99,11 @@ export interface OpenedProject {
    * are computed from them and the positioning gate; none is stored.
    */
   foundation: StoredEntry[];
+  /**
+   * The project's newest logo round with its drafts and its newest pick (ORV-339), parsed again, or
+   * null for each when there is none. It holds no storage key and no URL.
+   */
+  logo: StoredLogo;
 }
 
 export function businessService(deps: AccessDeps) {
@@ -266,6 +272,7 @@ export function businessService(deps: AccessDeps) {
           answers: intake,
         });
         const foundation = await readFoundation(tx, workspaceId, found.id);
+        const logo = await readLogo(tx, workspaceId, found.id);
         return {
           project: found,
           intakeId: row.id,
@@ -274,6 +281,7 @@ export function businessService(deps: AccessDeps) {
           reading,
           positioning,
           foundation,
+          logo,
         };
       });
     },

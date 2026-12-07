@@ -46,8 +46,18 @@ export interface UsageEntry {
 }
 
 export interface SpendCap {
-  /** Throws `Denied` without an active workspace or for a non-member; never throws otherwise. */
-  check(headers: Headers, workspaceId: string | null | undefined): Promise<SpendCheck>;
+  /**
+   * Throws `Denied` without an active workspace or for a non-member; never throws otherwise.
+   * `estimateMicroUsd` is the round's estimate of a job that knows its price before the call (ORV-339
+   * `logo-estimate-1`): the answer is `capped` when the month's total is at the cap or the total plus
+   * the estimate is past it. Without one it is 0 and the answer is today's, since a total past the
+   * cap is also at it. An estimate that is not a safe integer at or above 0 is `unavailable`.
+   */
+  check(
+    headers: Headers,
+    workspaceId: string | null | undefined,
+    estimateMicroUsd?: number,
+  ): Promise<SpendCheck>;
   /**
    * One row per entry, in one transaction scoped to `charge.workspaceId`; reads no session. Uses up
    * the charge; nothing to write for no entries. Throws for a charge `check` did not issue or one
@@ -119,8 +129,9 @@ export function createSpendCap(deps: SpendCapDeps): SpendCap {
     );
 
   return {
-    async check(headers, workspaceId) {
+    async check(headers, workspaceId, estimateMicroUsd = 0) {
       const unavailable: SpendCheck = { ok: false, reason: "unavailable" };
+      if (!Number.isSafeInteger(estimateMicroUsd) || estimateMicroUsd < 0) return unavailable;
       return bounded<SpendCheck>(
         async (abortIfTimedOut) => {
           try {
@@ -142,7 +153,9 @@ export function createSpendCap(deps: SpendCapDeps): SpendCap {
               abortIfTimedOut();
               const total = Number(row?.total);
               if (!Number.isSafeInteger(total)) return unavailable;
-              if (total >= capMicroUsd) return { ok: false, reason: "capped" } as const;
+              if (total >= capMicroUsd || total + estimateMicroUsd > capMicroUsd) {
+                return { ok: false, reason: "capped" } as const;
+              }
               // The one cast in the package: the brand has no run-time value, the set is the proof.
               const charge = Object.freeze({
                 workspaceId: a.workspaceId,

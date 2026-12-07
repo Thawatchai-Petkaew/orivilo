@@ -63,6 +63,9 @@ describe("the closed lists", () => {
       "business/choosePositioning",
       "business/draftPositioning",
       "business/enterFoundation",
+      "business/drawLogoDrafts",
+      "business/pickLogoDraft",
+      "api/logo-drafts",
       "account/signInWithGoogle",
       "account/signOut",
       "i18n/setLocale",
@@ -108,6 +111,20 @@ describe("the closed lists", () => {
         "unavailable",
         "save-failed",
       ],
+      // ORV-339 T19: the nine things that can happen to a round of logo drafts, and the three that
+      // can happen to one object in the private bucket, in the tech notes' order (section 6.6).
+      "logo-round": [
+        "drawn",
+        "partial",
+        "failed",
+        "not-configured",
+        "no-price",
+        "limited",
+        "spend-cap",
+        "unavailable",
+        "save-failed",
+      ],
+      "logo-storage": ["put-failed", "get-failed", "integrity"],
       "better-auth": [
         "INVALID_CALLBACK_REQUEST",
         "State not found",
