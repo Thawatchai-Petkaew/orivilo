@@ -104,6 +104,7 @@ import {
   nameEntry,
 } from "./foundation-fixtures";
 import { type FoundationEditor, FoundationNodeView } from "./foundation-view";
+import { fiveFamiliesFixture, iconFixture, REFUSED_FIXTURES } from "./fixtures/image-fixtures";
 
 type Lang = "th" | "en";
 type Color = Extract<FoundationNode, { id: "color" }>;
@@ -277,7 +278,10 @@ const addOf = (v: HTMLElement, m: Messages) =>
   within(v).queryByRole("button", { name: m.business.color.add });
 const rowsOf = (v: HTMLElement) => [...v.querySelectorAll<HTMLElement>("[data-rows] > li")];
 const inputsOf = (row: HTMLElement) =>
-  [...row.querySelectorAll<HTMLInputElement>("input")] as [HTMLInputElement, HTMLInputElement];
+  [...row.querySelectorAll<HTMLInputElement>("input:not([type=file])")] as [
+    HTMLInputElement,
+    HTMLInputElement,
+  ];
 const removeOf = (row: HTMLElement) => row.querySelector<HTMLElement>("[data-row-head] button");
 const errorsOf = (v: HTMLElement) => [...v.querySelectorAll<HTMLElement>(".ds-field__error")];
 const failureRegionOf = (v: HTMLElement) =>
@@ -1399,7 +1403,7 @@ async function expectOneStartEdge(v: HTMLElement) {
 
 /**
  * Spec row 14 at 360: the editor with twenty rows of 60 Thai characters with no space fits the
- * column and keeps its Tab order (per row Remove, brand name, colour; then Add a brand, Save,
+ * column and keeps its Tab order (per row Remove, brand name, colour, the image control; then Add a brand, Save,
  * Cancel), each stop with the border form of focus; the saved lineup wraps inside the column, every
  * name whole, with the start edge of the head and no Thai text clipped.
  */
@@ -1419,7 +1423,12 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
   await userEvent.click(addOf(v, m) as HTMLElement);
   await waitFor(() => expect(rowsOf(v)).toHaveLength(3));
   const order: HTMLElement[] = [
-    ...rowsOf(v).flatMap((row) => [removeOf(row) as HTMLElement, ...inputsOf(row)]),
+    ...rowsOf(v).flatMap((row) => [
+      removeOf(row) as HTMLElement,
+      ...inputsOf(row),
+      // The image control's one stop closes the row (ORV-338 design C2).
+      row.querySelector<HTMLElement>(".ds-file-upload__choose") as HTMLElement,
+    ]),
     within(v).getByRole("button", { name: m.business.color.add }),
     saveOf(v),
     cancelOf(v),
@@ -2977,13 +2986,17 @@ async function expectChangeEditor(
   await expect(v.querySelector("[data-fields], [data-change], [data-choice=giveOwn]")).toBeNull();
   await expect(within(v).getByRole("group", { name: m.business.question.lineup })).toBe(editor);
   const head = editor.firstElementChild as HTMLElement;
+  // The image control's hint (ORV-338 design C1) follows the note, once; every row carries the control.
   await expect(linesOf(head)).toEqual([
     m.business.question.lineup,
     c.crowdRule,
     c.lineupChange.note,
+    c.image.hint,
   ]);
-  const [questionLine, ruleLine, noteLine] = [...head.children] as HTMLElement[];
+  const [questionLine, ruleLine, noteLine, hintLine] = [...head.children] as HTMLElement[];
   await expect(noteLine?.matches("[data-change-note]")).toBe(true);
+  await expect(hintLine?.matches("[data-image-hint]")).toBe(true);
+  await expect(editor.querySelectorAll("[data-image]")).toHaveLength(stored.length);
   await expect(editor.getAttribute("aria-labelledby")).toBe(questionLine?.id);
   await expect(editor.getAttribute("aria-describedby")).toBe(`${ruleLine?.id} ${noteLine?.id}`);
   await expect(rowsOf(v)).toHaveLength(stored.length);
@@ -5398,5 +5411,341 @@ export const ExpressionNoAiEnglish: Story = {
   render: () => inLocale("en", <NoAiCases locale="en" />),
   play: async ({ canvasElement }) => {
     await noAiPlay(canvasElement, en, "en");
+  },
+};
+
+// ======================================================================================
+// A competitor's colour from an image (ORV-338, slice 4 of ORV-314, rows 24 to 29; design C1 to C5)
+// ======================================================================================
+
+/**
+ * What the measure of `ICON_FIXTURE` gives, recorded here from a run in headless Chromium (row 25):
+ * the fixture's cyan area (53 percent of it) is the colour, and the families' shares are the bands'
+ * widths over 512, to whole percents. The fixture is a flat PNG painted by code, so the number
+ * is the browser's own downscale of known bands, not a guess.
+ */
+const MEASURED = {
+  hex: "#00C8E0",
+  family: "cyan",
+  share: "53%",
+  shares: [
+    ["cyan", "53%"],
+    ["violet", "22%"],
+    ["blue", "16%"],
+    ["paper", "9%"],
+  ],
+} as const;
+
+/** The most pixels a measure may read: 128 by 128 (`image-local-1`, W4). */
+const RASTER_EDGE = 128;
+
+const imageZoneOf = (row: HTMLElement) =>
+  row.querySelector<HTMLElement>("[data-image]") as HTMLElement;
+const imageInputOf = (row: HTMLElement) =>
+  imageZoneOf(row).querySelector<HTMLInputElement>('input[type="file"]') as HTMLInputElement;
+const proposalOf = (row: HTMLElement) => row.querySelector<HTMLElement>("[data-proposal]");
+/** A pick as the browser sends it; `applyAccept: false` lets a wrong type reach the control. */
+const pickImage = (row: HTMLElement, file: File) =>
+  userEvent.setup({ applyAccept: false }).upload(imageInputOf(row), file);
+/** The proposal appears once the browser has decoded and measured the file. */
+const proposalAppears = (row: HTMLElement) =>
+  waitFor(() => expect(proposalOf(row)).not.toBeNull(), { timeout: 4000 });
+
+/**
+ * Counts what leaves the page while a play runs, by wrapping `fetch` and `XMLHttpRequest.send`
+ * (row 28), and the rasters `getImageData` hands out (row 25); `stop` puts the real ones back.
+ */
+function watchPage() {
+  const seen = { fetch: 0, xhr: 0, rasters: [] as Array<{ width: number; height: number }> };
+  const realFetch = window.fetch;
+  const realSend = XMLHttpRequest.prototype.send;
+  const realRead = CanvasRenderingContext2D.prototype.getImageData;
+  window.fetch = (...args: Parameters<typeof fetch>) => {
+    seen.fetch += 1;
+    return realFetch(...args);
+  };
+  XMLHttpRequest.prototype.send = function (
+    this: XMLHttpRequest,
+    ...args: Parameters<XMLHttpRequest["send"]>
+  ) {
+    seen.xhr += 1;
+    return realSend.apply(this, args);
+  };
+  CanvasRenderingContext2D.prototype.getImageData = function (
+    this: CanvasRenderingContext2D,
+    ...args: Parameters<CanvasRenderingContext2D["getImageData"]>
+  ) {
+    const data = realRead.apply(this, args);
+    seen.rasters.push({ width: data.width, height: data.height });
+    return data;
+  };
+  return {
+    seen,
+    stop: () => {
+      window.fetch = realFetch;
+      XMLHttpRequest.prototype.send = realSend;
+      CanvasRenderingContext2D.prototype.getImageData = realRead;
+    },
+  };
+}
+
+/** The first-give editor of the partly project, opened, with its one row. */
+async function openImageEditor(canvasElement: HTMLElement) {
+  enter.mockReset();
+  enter.mockResolvedValue({ ok: true });
+  const v = viewOf(canvasElement);
+  await userEvent.click(giveOf(v));
+  await waitFor(() => expect(rowsOf(v)).toHaveLength(1));
+  return { v, row: rowsOf(v)[0] as HTMLElement };
+}
+
+/**
+ * Rows 25, 26 and 28 (`image-local-1`, `icon-colour-1`, `honest-colour-1`): before a pick the
+ * editor's head holds `image.hint` once, after the rule, and the row has the control with no list;
+ * the fixture picked gives, together, the proposal with its hex, family and share, the shares,
+ * the rule, `business.label.byRule` and `image.use`, as text with nothing drawn, while the row's
+ * colour stays empty; `image.use` puts the hex in the field with focus and it stays editable; the
+ * raster handed to the engine is 128 by 128; the lineup saved is the one a typed colour makes,
+ * and no `fetch` and no `XMLHttpRequest` ran from the pick to the save.
+ */
+async function imagePlay(canvasElement: HTMLElement, m: Messages) {
+  const c = m.business.color;
+  const { image } = c;
+  const { v, row } = await openImageEditor(canvasElement);
+  const editor = editorOf(v) as HTMLElement;
+  const [name, hex] = inputsOf(row);
+
+  // C1: the hint once, third in the head, before any pick.
+  await expect(editor.querySelectorAll("[data-image-hint]")).toHaveLength(1);
+  await expect(linesOf(editor.firstElementChild as HTMLElement)).toEqual([
+    m.business.question.lineup,
+    c.crowdRule,
+    image.hint,
+  ]);
+  await expect(textOf(editor.querySelector("[data-image-hint]") as HTMLElement)).toBe(image.hint);
+  // C2: the control in the row, with no list of files and no proposal.
+  await expect(editor.querySelectorAll("[data-image]")).toHaveLength(1);
+  await expect(within(imageZoneOf(row)).getByText(image.choose)).toBeVisible();
+  await expect(imageZoneOf(row).querySelector(".ds-file-upload__list")).toBeNull();
+  await expect(proposalOf(row)).toBeNull();
+
+  await put(name, "Canva");
+  const watch = watchPage();
+  try {
+    await pickImage(row, await iconFixture());
+    await proposalAppears(row);
+    const proposal = proposalOf(row) as HTMLElement;
+    await expect(proposal.getAttribute("role")).toBe("status");
+
+    // Row 25: one raster of at most 128 pixels on its long edge, here the fixture's 512 by 512 cut to 128.
+    await expect(watch.seen.rasters).toEqual([{ width: RASTER_EDGE, height: RASTER_EDGE }]);
+
+    // Row 26: the four lines and the button, as text, the colour field still empty.
+    const [proposalLine, sharesLine, ruleLine, byRuleLine] = [
+      ...proposal.children,
+    ] as HTMLElement[];
+    await expect(textOf(proposalLine as HTMLElement)).toBe(
+      fill(image.proposal, {
+        hex: MEASURED.hex,
+        family: familyOf(m, MEASURED.family),
+        share: MEASURED.share,
+      }),
+    );
+    await expect(
+      textOf(sharesLine as HTMLElement).startsWith(fill(image.shares, { list: "" })),
+    ).toBe(true);
+    const listed = MEASURED.shares.map(([family, share]) =>
+      textOf(sharesLine as HTMLElement).indexOf(`${familyOf(m, family)} ${share}`),
+    );
+    await expect(listed.every((at) => at >= 0)).toBe(true);
+    await expect([...listed].sort((a, b) => a - b)).toEqual(listed);
+    await expect(textOf(ruleLine as HTMLElement)).toBe(image.rule);
+    await expect(textOf(byRuleLine as HTMLElement)).toBe(m.business.label.byRule);
+    const use = within(proposal).getByRole("button", { name: image.use });
+    await expect(use.dataset["variant"]).toBe("secondary");
+    await expect(proposal.querySelectorAll("button")).toHaveLength(1);
+    await expect(hex.value).toBe("");
+    await expect(name.value).toBe("Canva");
+    // Text only (`colour-swatch-1`): the measured hex is nowhere a fill, and the only AI-free line says so.
+    await expectNoLineupFill(v, [{ hex: MEASURED.hex }]);
+    await expect(proposal.querySelectorAll("[style], svg, img, canvas")).toHaveLength(0);
+    await expect(textOf(editor).replace(m.business.label.byRule, "")).not.toMatch(/\bAI\b/);
+    await expect(editor.querySelectorAll("[data-image-hint]")).toHaveLength(1);
+
+    // `image.use`: the hex goes into the row's colour, focus follows, the proposal goes, the field stays editable.
+    await userEvent.click(use);
+    await waitFor(() => expect(hex.value).toBe(MEASURED.hex));
+    await focusedIs(hex);
+    await expect(proposalOf(row)).toBeNull();
+    await expect(imageZoneOf(row)).toBeVisible();
+    await userEvent.keyboard("0");
+    await expect(hex.value).toBe(`${MEASURED.hex}0`);
+    await userEvent.keyboard("{Backspace}");
+    await expect(hex.value).toBe(MEASURED.hex);
+
+    // Row 28: saved, it is the lineup of a typed colour, and nothing left the browser.
+    await userEvent.click(saveOf(v));
+    await waitFor(() => expect(enter).toHaveBeenCalledTimes(1));
+    await expect(enter).toHaveBeenCalledWith(requestOf([{ name: "Canva", hex: MEASURED.hex }]));
+    await expect(watch.seen.fetch).toBe(0);
+    await expect(watch.seen.xhr).toBe(0);
+  } finally {
+    watch.stop();
+  }
+}
+
+export const ColorLineupImage: Story = {
+  name: "Lineup colour from an image",
+  render: hosted("th", partly("th")),
+  play: async ({ canvasElement }) => {
+    await imagePlay(canvasElement, th);
+  },
+};
+
+export const ColorLineupImageEnglish: Story = {
+  name: "Lineup colour from an image, English",
+  render: hosted("en", partly("en")),
+  play: async ({ canvasElement }) => {
+    await imagePlay(canvasElement, en);
+  },
+};
+
+/**
+ * Row 27: an SVG and a PNG one byte over 4,000,000 get `FileUpload`'s own type and size lines; a text
+ * file named `icon.png` is taken by the control and shows `image.unreadable`; no row's colour changes
+ * and no proposal shows; a good pick after it takes the line away.
+ */
+async function imageRefusedPlay(canvasElement: HTMLElement, m: Messages) {
+  const { image } = m.business.color;
+  const { v, row } = await openImageEditor(canvasElement);
+  const [name, hex] = inputsOf(row);
+  const alertOf = () => imageZoneOf(row).querySelector<HTMLElement>("[role=alert]");
+  const unchanged = async () => {
+    await expect(proposalOf(row)).toBeNull();
+    await expect([name.value, hex.value]).toEqual(["", ""]);
+  };
+
+  await pickImage(row, REFUSED_FIXTURES.svg());
+  await waitFor(() =>
+    expect(textOf(alertOf() as HTMLElement)).toBe(
+      fill(m.fileUpload.rejectType, { name: "logo.svg", types: "PNG, JPEG, WebP" }),
+    ),
+  );
+  await unchanged();
+
+  await pickImage(row, REFUSED_FIXTURES.large());
+  await waitFor(() =>
+    expect(textOf(alertOf() as HTMLElement)).toBe(
+      fill(m.fileUpload.rejectSize, { name: "large.png", size: "4.1 MB", max: "4 MB" }),
+    ),
+  );
+  await unchanged();
+
+  await pickImage(row, REFUSED_FIXTURES.text());
+  await waitFor(() => expect(textOf(alertOf() as HTMLElement)).toBe(image.unreadable), {
+    timeout: 4000,
+  });
+  await unchanged();
+  await expect(imageInputOf(row)).toHaveAttribute("aria-invalid", "true");
+
+  // A readable image after it: the line goes and the proposal comes.
+  await pickImage(row, await iconFixture());
+  await proposalAppears(row);
+  await expect(alertOf()).toBeNull();
+  await expect(hex.value).toBe("");
+  await expect(enter).toHaveBeenCalledTimes(0);
+  await expect(v.querySelectorAll("[data-image]")).toHaveLength(1);
+}
+
+export const ColorLineupImageRefused: Story = {
+  name: "Lineup colour from an image, refused",
+  render: hosted("th", partly("th")),
+  play: async ({ canvasElement }) => {
+    await imageRefusedPlay(canvasElement, th);
+  },
+};
+
+export const ColorLineupImageRefusedEnglish: Story = {
+  name: "Lineup colour from an image, refused, English",
+  render: hosted("en", partly("en")),
+  play: async ({ canvasElement }) => {
+    await imageRefusedPlay(canvasElement, en);
+  },
+};
+
+/**
+ * Row 29: five colour families of about a fifth each and no near-black or near-white area give
+ * `image.unsure` as a status line, no `image.use` and no change to the row's colour.
+ */
+async function imageUnsurePlay(canvasElement: HTMLElement, m: Messages) {
+  const { image } = m.business.color;
+  const { row } = await openImageEditor(canvasElement);
+  const [, hex] = inputsOf(row);
+  await put(hex, "#112233");
+  await pickImage(row, await fiveFamiliesFixture());
+  await proposalAppears(row);
+  const proposal = proposalOf(row) as HTMLElement;
+  await expect(proposal.tagName).toBe("P");
+  await expect(proposal.getAttribute("role")).toBe("status");
+  await expect(textOf(proposal)).toBe(image.unsure);
+  await expect(within(row).queryByRole("button", { name: image.use })).toBeNull();
+  await expect(proposal.querySelectorAll("button")).toHaveLength(0);
+  await expect(hex.value).toBe("#112233");
+}
+
+export const ColorLineupImageUnsure: Story = {
+  name: "Lineup colour from an image, not sure",
+  render: hosted("th", partly("th")),
+  play: async ({ canvasElement }) => {
+    await imageUnsurePlay(canvasElement, th);
+  },
+};
+
+export const ColorLineupImageUnsureEnglish: Story = {
+  name: "Lineup colour from an image, not sure, English",
+  render: hosted("en", partly("en")),
+  play: async ({ canvasElement }) => {
+    await imageUnsurePlay(canvasElement, en);
+  },
+};
+
+/**
+ * The image control at 360 (design C1 to C3, A20): the head with its hint, the row with its control
+ * and its proposal fit the phone column with one start edge, and each Thai paragraph breaks between
+ * its phrases, never inside one, ending on no lone short word. No glyph is clipped.
+ */
+async function imageNarrowPlay(canvasElement: HTMLElement) {
+  const { v, row } = await openImageEditor(canvasElement);
+  await expectFitsAt360(canvasElement);
+  await expectOneStartEdge(v);
+  await pickImage(row, await iconFixture());
+  await proposalAppears(row);
+  await expectFitsAt360(canvasElement);
+  await expectOneStartEdge(v);
+  const hint = v.querySelector<HTMLElement>("[data-image-hint]") as HTMLElement;
+  const proposal = proposalOf(row) as HTMLElement;
+  for (const block of [hint, ...([...proposal.children].slice(0, 3) as HTMLElement[])]) {
+    expectPhraseLines(block);
+  }
+  expectNoGlyphClip(row, canvasElement);
+  await pickImage(row, await fiveFamiliesFixture());
+  await waitFor(() => expect(proposalOf(row)?.tagName).toBe("P"), { timeout: 4000 });
+  expectPhraseLines(proposalOf(row) as HTMLElement);
+  await expectFitsAt360(canvasElement);
+}
+
+export const ColorLineupImageNarrow: Story = {
+  name: "Lineup colour from an image, narrow",
+  render: narrowHost("th", partly("th"), "light"),
+  play: async ({ canvasElement }) => {
+    await imageNarrowPlay(canvasElement);
+  },
+};
+
+export const ColorLineupImageNarrowDark: Story = {
+  name: "Lineup colour from an image, narrow, dark",
+  render: narrowHost("th", partly("th"), "dark"),
+  play: async ({ canvasElement }) => {
+    await imageNarrowPlay(canvasElement);
   },
 };

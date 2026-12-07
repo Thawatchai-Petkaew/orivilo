@@ -973,8 +973,11 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     }
     // The open change editor labels its rows "Brand 1" and so on: a number the catalog gives each
     // row, not a figure the view states, so the labels are set apart from the digit check.
+    // Each row of the open editor carries the image control (ORV-338), whose limits line is built
+    // from `IMAGE_UPLOAD_LIMITS` ("4 MB", "1 file"): a limit the control states, not a figure the
+    // view reports, so that one line is set apart too. A proposal's numbers are not (none shows here).
     for (const line of clone.querySelectorAll(
-      `[data-name-length], ${APART}${editing ? ", [data-row-head]" : ""}`,
+      `[data-name-length], ${APART}${editing ? ", [data-row-head], [data-image] .ds-field__description" : ""}`,
     )) {
       line.remove();
     }

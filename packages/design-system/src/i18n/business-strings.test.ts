@@ -385,6 +385,18 @@ const LINEUP_CHANGE_KEYS = ["lineupChange.open", "lineupChange.note", "lineupCha
   (key) => `business.color.${key}`,
 );
 
+/** The eight keys of the image control (ORV-338, slice 4 of ORV-314): the parent spec's "Copy" rows `image.*`. */
+const IMAGE_KEYS = [
+  "image.choose",
+  "image.hint",
+  "image.proposal",
+  "image.shares",
+  "image.rule",
+  "image.use",
+  "image.unsure",
+  "image.unreadable",
+].map((key) => `business.color.${key}`);
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -398,6 +410,7 @@ describe("business catalog", () => {
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,
+          ...IMAGE_KEYS,
         ].sort(),
       );
     });
@@ -921,7 +934,11 @@ describe("expression, colour strings", () => {
     const m = messagesFor(locale);
 
     it(`${locale}: each PR 1 line is the spec's, word for word`, () => {
-      for (const row of rows) expect(at(m, row.key), row.key).toBe(row[locale]);
+      // `givenByYou` changed in ORV-314 v2.4 (open question 11); the parent's Copy table holds its
+      // text now, in "image strings" below, and ORV-298's table keeps the first wording.
+      for (const row of rows.filter((r) => r.key !== "business.color.givenByYou")) {
+        expect(at(m, row.key), row.key).toBe(row[locale]);
+      }
     });
 
     it(`${locale}: no PR 1 line has a middot or an em dash`, () => {
@@ -1405,5 +1422,80 @@ describe("changing the competitors' colours, strings", () => {
       "และจะไม่ใช้รายการเดิมอีก",
     ]);
     expect(parts.join(" ")).toBe(note);
+  });
+});
+
+/**
+ * The image control's strings (ORV-338, slice 4 of ORV-314; parent spec "Copy"): the eight `image.*`
+ * rows and the changed `givenByYou` row, word for word in both languages, free of a middot and an
+ * em dash, with the slots of `image.proposal` and `image.shares`. The Thai paragraphs go through
+ * `Phrases` (design row A20), so their parts are held: `givenByYou` is five parts, none a count or
+ * a lead word of four Thai characters or fewer (W11).
+ */
+describe("image strings", () => {
+  const spec = readFileSync(
+    path.join(import.meta.dirname, "../../../../docs/specs/ORV-314/spec.md"),
+    "utf8",
+  );
+  const table = spec.slice(spec.indexOf("\n## Copy"), spec.indexOf("\n## Rules and bounds"));
+  const rows = table
+    .split("\n")
+    .filter(
+      (line) => line.startsWith("| `image.") || line.startsWith("| `business.color.givenByYou`"),
+    )
+    .map((line) => line.slice(2, -2).split(" | "))
+    .filter((cells) => cells.length === 3)
+    .map(([key, th, en]) => {
+      const bare = (key ?? "").replaceAll("`", "");
+      return {
+        key: bare.startsWith("business.") ? bare : `business.color.${bare}`,
+        th: th ?? "",
+        en: en ?? "",
+      };
+    });
+
+  it("reads the eight image rows and the givenByYou row of the parent's Copy table", () => {
+    expect(rows.map((row) => row.key).sort()).toEqual(
+      [...IMAGE_KEYS, "business.color.givenByYou"].sort(),
+    );
+  });
+
+  for (const locale of LOCALES) {
+    const m = messagesFor(locale);
+
+    it(`${locale}: each line is the table's, word for word`, () => {
+      for (const row of rows) expect(at(m, row.key), row.key).toBe(row[locale]);
+    });
+
+    it(`${locale}: no line has a middot or an em dash, and none is empty`, () => {
+      const banned = new RegExp(`[${String.fromCharCode(0xb7, 0x2014)}]`);
+      for (const row of rows) {
+        const line = String(at(m, row.key));
+        expect(line.trim(), row.key).not.toBe("");
+        expect(line, row.key).not.toMatch(banned);
+      }
+    });
+
+    it(`${locale}: spells the slots of the proposal and the shares line`, () => {
+      const { image } = m.business.color;
+      for (const slot of ["{hex}", "{family}", "{share}"]) expect(image.proposal).toContain(slot);
+      expect(image.shares).toContain("{list}");
+    });
+  }
+
+  it("th: givenByYou breaks into five parts that join back to the string (W11)", () => {
+    const line = messagesFor("th").business.color.givenByYou;
+    const parts = phraseParts(line);
+    expect(parts).toHaveLength(5);
+    expect(parts.join(" ")).toBe(line);
+  });
+
+  it("th: every Thai paragraph of the image control joins back from its parts, a lead word never last", () => {
+    const { image } = messagesFor("th").business.color;
+    for (const line of [image.hint, image.proposal, image.shares, image.rule, image.unsure]) {
+      const parts = phraseParts(line);
+      expect(parts.join(" "), line).toBe(line);
+      expect(parts.at(-1), line).not.toMatch(/^\p{Script=Thai}{1,4}$/u);
+    }
   });
 });

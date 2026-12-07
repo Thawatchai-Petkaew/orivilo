@@ -67,6 +67,82 @@ export function colourAreasOf(rgba: Uint8Array): ColourArea[] {
   });
 }
 
+/** The longest edge, in pixels, of the raster one image is measured at (`image-local-1`): at most 128 by 128 pixels, 16,384 (W4). */
+export const RASTER_MAX_EDGE = 128;
+
+/**
+ * The size an image of `width` by `height` pixels is drawn at before it is measured: its long edge
+ * at most `RASTER_MAX_EDGE`, the aspect kept, never larger than the image and never under one pixel
+ * on an edge (`image-local-1`). Whole pixels, so the raster has at most `RASTER_MAX_EDGE` squared.
+ */
+export function rasterSizeOf(width: number, height: number): { width: number; height: number } {
+  const scale = Math.min(1, RASTER_MAX_EDGE / Math.max(width, height));
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
+/** The share of the image one colour family must cover to be the icon's colour (`icon-colour-1`, know-how D4): a hypothesis, labelled so on screen. */
+export const ICON_FAMILY_SHARE = 0.25;
+
+export type IconColour = {
+  /** `#RRGGBB`, upper case: the form the lineup stores. */
+  hex: string;
+  family: HueFamily;
+  /** The share the rule compared: the family's total for a chromatic pick, the cluster's own for ink or paper; not rounded. */
+  share: number;
+  /** Every family with an area, largest share first, then by name; ink and paper are families of their own. */
+  families: { family: HueFamily; share: number }[];
+};
+
+const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const isNeutral = (family: HueFamily): boolean => family === "ink" || family === "paper";
+
+/**
+ * The one colour of an icon, picked from the colour areas of its image (`icon-colour-1`). Sum the
+ * shares of the chromatic areas per family; when the largest sum is `ICON_FAMILY_SHARE` or more the
+ * colour is the largest area of that family. Otherwise it is the largest ink or paper area, and with
+ * neither there is no colour (`null`). A tie goes to the larger share, then the family name, then
+ * the hex, in text order, so the result never depends on the order of `areas`: the areas are put in
+ * one order before any share is added, because a float sum depends on its order.
+ */
+export function iconColourOf(areas: readonly ColourArea[]): IconColour | null {
+  const ordered = [...areas].sort((a, b) => byText(a.hex, b.hex) || a.share - b.share);
+  // Per family: the sum of its shares and its largest area (the first of equal shares: the smaller hex).
+  const sums = new Map<HueFamily, { share: number; largest: ColourArea }>();
+  for (const area of ordered) {
+    const seen = sums.get(area.band);
+    sums.set(area.band, {
+      share: (seen?.share ?? 0) + area.share,
+      largest: seen !== undefined && seen.largest.share >= area.share ? seen.largest : area,
+    });
+  }
+  const families = [...sums]
+    .map(([family, { share, largest }]) => ({ family, share, largest }))
+    .sort((a, b) => b.share - a.share || byText(a.family, b.family));
+  const shares = families.map(({ family, share }) => ({ family, share }));
+  const top = families.find((f) => !isNeutral(f.family));
+  if (top !== undefined && top.share >= ICON_FAMILY_SHARE) {
+    return {
+      hex: `#${top.largest.hex.toUpperCase()}`,
+      family: top.family,
+      share: top.share,
+      families: shares,
+    };
+  }
+  const neutral = families
+    .filter((f) => isNeutral(f.family))
+    .sort((a, b) => b.largest.share - a.largest.share || byText(a.family, b.family))[0];
+  if (neutral === undefined) return null;
+  return {
+    hex: `#${neutral.largest.hex.toUpperCase()}`,
+    family: neutral.family,
+    share: neutral.largest.share,
+    families: shares,
+  };
+}
+
 /** The warm share (the area share of the bands `measure-to-lean-1` names) and the mean chroma weighted by area share. */
 export function paletteOf(areas: readonly ColourArea[]): { warmShare: number; meanChroma: number } {
   const warm = areas

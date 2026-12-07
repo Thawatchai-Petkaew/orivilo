@@ -3,10 +3,14 @@
 import {
   checkLineupRows,
   checkOwnHex,
+  colourAreasOf,
   type CultureFlag,
   type FoundationNode,
+  type IconColour,
+  iconColourOf,
   type LineupRowProblem,
   type OwnColour,
+  rasterSizeOf,
   sameLineup,
 } from "@orivilo/intent-engine";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
@@ -18,13 +22,17 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   Field,
+  FileUpload,
+  type FileUploadItem,
+  IMAGE_UPLOAD_LIMITS,
   Input,
   Panel,
   Row,
   RowList,
 } from "../components/index";
 import { PlusIcon, TrashIcon } from "../components/icons";
-import { formatNumber } from "../i18n/format";
+import { formatNumber, formatPercent } from "../i18n/format";
+import { LOCALE_TAGS } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { Notice } from "./brand-report";
@@ -210,7 +218,7 @@ export function ColorView({
       ?.querySelectorAll<HTMLElement>("[data-rows] > li")
       .item(focus.row);
     item
-      ?.querySelectorAll<HTMLElement>("input")
+      ?.querySelectorAll<HTMLElement>("input:not([type=file])")
       .item(focus.field === "name" ? 0 : 1)
       ?.focus();
   }, [focus]);
@@ -348,6 +356,10 @@ export function ColorView({
               <Phrases text={m.business.color.lineupChange.note} />
             </p>
           ) : null}
+          {/* `image-local-1`: the privacy promise, stated once for the whole editor (design C1). */}
+          <p data-image-hint className={`${FIELD_NOTE} text-pretty`}>
+            <Phrases text={m.business.color.image.hint} />
+          </p>
         </div>
         <ol className="flex min-w-0 flex-col gap-6" data-rows>
           {rows.map((row, index) => {
@@ -396,6 +408,12 @@ export function ColorView({
                       />
                     </Field>
                   </div>
+                  <LineupImage
+                    onUse={(hex) => {
+                      edit(index, "hex", hex);
+                      setFocus({ on: "field", row: index, field: "hex" });
+                    }}
+                  />
                 </div>
               </li>
             );
@@ -658,7 +676,9 @@ export function ColorView({
                   />
                 ))}
               </RowList>
-              <p className={FIELD_NOTE}>{m.business.color.givenByYou}</p>
+              <p className={`${FIELD_NOTE} text-pretty`}>
+                <Phrases text={m.business.color.givenByYou} />
+              </p>
               {askedChange && node.lineupThin === null ? (
                 // Design D2 (b): at the end of the list it changes.
                 <div
@@ -713,6 +733,133 @@ export function Phrases({ text }: { text: string }) {
         </Fragment>
       ))}
     </>
+  );
+}
+
+/** A pick with no list: the control keeps no file (`image-local-1`), so its `items` is always empty. */
+const NO_ITEMS: readonly FileUploadItem[] = [];
+const noop = () => undefined;
+/** One image per pick for one row, the types and the size of `IMAGE_UPLOAD_LIMITS`. */
+const IMAGE_LIMITS = { ...IMAGE_UPLOAD_LIMITS, maxFiles: 1 };
+
+/**
+ * The image as a raster of at most 128 pixels on its long edge (`image-local-1`): the browser
+ * decodes the file and draws it smaller, and the engine measures the pixels. Nothing is sent: no
+ * request is made and the file, its bytes and its name stay in this function. A file the browser
+ * cannot decode as an image rejects.
+ */
+async function colourOfImage(file: File): Promise<IconColour | null> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const { width, height } = rasterSizeOf(bitmap.width, bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (context === null) throw new Error("no 2d context");
+    context.drawImage(bitmap, 0, 0, width, height);
+    const { data } = context.getImageData(0, 0, width, height);
+    return iconColourOf(
+      colourAreasOf(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)),
+    );
+  } finally {
+    bitmap.close();
+  }
+}
+
+/** What a pick of one row gave: a colour to offer, or none (`image.unsure`). */
+type Measured = { colour: IconColour } | { colour: null };
+
+/**
+ * A competitor's colour from an image the person picks, in one row of the lineup editor (design
+ * C2 to C5, `image-local-1`). `FileUpload` as it is, with no item row: the file name is never shown
+ * and nothing is "done". The measure runs in this browser; the proposal is text (a measured colour
+ * is never drawn, `colour-swatch-1`) with its rule and `business.label.byRule`, and the row's colour
+ * field changes only when the person presses `image.use`. The image, its areas and the proposal live
+ * in this component's state, so they go with the row.
+ */
+function LineupImage({ onUse }: { onUse: (hex: string) => void }) {
+  const m = useMessages();
+  const locale = useLocale();
+  const [measured, setMeasured] = useState<Measured | null>(null);
+  const [unreadable, setUnreadable] = useState(false);
+  // A newer pick makes an older, slower measure stale: only the latest one lands.
+  const latest = useRef(0);
+
+  const read = async (file: File) => {
+    const mine = ++latest.current;
+    setMeasured(null);
+    setUnreadable(false);
+    try {
+      const colour = await colourOfImage(file);
+      if (mine === latest.current) setMeasured({ colour });
+    } catch {
+      if (mine === latest.current) setUnreadable(true);
+    }
+  };
+
+  const { image } = m.business.color;
+  const colour = measured?.colour ?? null;
+  const list = new Intl.ListFormat(LOCALE_TAGS[locale], { type: "unit", style: "short" });
+  return (
+    <div data-image className="flex min-w-0 flex-col gap-2 pt-1">
+      <FileUpload
+        label={image.choose}
+        limits={IMAGE_LIMITS}
+        items={NO_ITEMS}
+        onFiles={(files) => {
+          const [file] = files;
+          if (file !== undefined) void read(file);
+        }}
+        onRetry={noop}
+        onRemove={noop}
+        error={unreadable ? <Phrases text={image.unreadable} /> : undefined}
+      />
+      {measured === null ? null : colour === null ? (
+        <p data-proposal role="status" className="text-body-sm text-pretty text-text-primary">
+          <Phrases text={image.unsure} />
+        </p>
+      ) : (
+        <div data-proposal role="status" className="flex min-w-0 flex-col gap-1 pt-3">
+          <p className="text-body-sm text-pretty text-text-primary">
+            <Phrases
+              text={fill(image.proposal, {
+                hex: colour.hex,
+                family: familyWord(m, colour.family),
+                share: formatPercent(colour.share, locale),
+              })}
+            />
+          </p>
+          <p className={`${FIELD_NOTE} text-pretty`}>
+            <Phrases
+              text={fill(image.shares, {
+                list: list.format(
+                  colour.families.map(
+                    (f) => `${familyWord(m, f.family)} ${formatPercent(f.share, locale)}`,
+                  ),
+                ),
+              })}
+            />
+          </p>
+          <p className={`${FIELD_NOTE} text-pretty`}>
+            <Phrases text={image.rule} />
+          </p>
+          <ByRuleLabel />
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setMeasured(null);
+                onUse(colour.hex);
+              }}
+            >
+              {image.use}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
