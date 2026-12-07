@@ -16,7 +16,14 @@ export {
 export { DECISIONS, type Decision, DecisionLog, type DecisionLogProps } from "./decision-log";
 export { GuidebookScreen, type GuidebookScreenProps } from "./guidebook";
 export { Landing } from "./landing";
-export type { LogoDrawAnswer, LogoMarkControls } from "./logo-mark-view";
+export {
+  type LogoDrawAnswer,
+  type LogoDrawOutcome,
+  logoDrawAnswerOf,
+  type LogoPickAnswer,
+  logoPickAnswerOf,
+} from "./logo-mark-text";
+export type { LogoMarkControls } from "./logo-mark-view";
 export { OriviloCanvas, type OriviloCanvasProps } from "./orivilo-canvas";
 export { OriviloLanding, type OriviloLandingProps } from "./orivilo-landing";
 export { SettingsForm, type SettingsFormProps } from "./settings-form";

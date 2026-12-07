@@ -58,6 +58,7 @@ import {
   fixtureImage,
   LOGO_MODEL,
   LOGO_NAME,
+  logoView,
   pickedSkippedView,
   pickedView,
   roundView,
@@ -1519,16 +1520,21 @@ async function expectOneStartEdgeAccess(wrapper: HTMLElement) {
 
 // ----- the logo mark item (ORV-339 rows 26 and 27, design G1 to G3) -----
 
-type LogoGuidebook = "picked" | "picked-skipped" | "open";
+type LogoGuidebook = "picked" | "picked-skipped" | "open" | "waiting";
 
-/** The guidebook of a project with a pick, one whose core idea was skipped, or a round and no pick. */
+/**
+ * The guidebook of a project with a pick, one whose core idea was skipped, one with a round and no
+ * pick, or one whose frame waits (`DONE` without `LOGO_TYPE`, row 26).
+ */
 const logoGuidebook = (locale: Locale, kind: LogoGuidebook): Guidebook =>
   guidebookOf(
     kind === "picked"
       ? pickedView(locale, "ready")
       : kind === "picked-skipped"
         ? pickedSkippedView(locale)
-        : roundView(locale, "ready"),
+        : kind === "waiting"
+          ? logoView(locale, "waiting-type")
+          : roundView(locale, "ready"),
   );
 
 /** The pick of the fixture projects is draft 2, so the screen is given its path and its number. */
@@ -1540,7 +1546,7 @@ const logoScreen = (locale: Locale, kind: LogoGuidebook) => (
     guidebook={logoGuidebook(locale, kind)}
     boardHref={BOARD}
     signInHref="/account"
-    logo={kind === "open" ? undefined : LOGO_PICK}
+    logo={kind === "open" || kind === "waiting" ? undefined : LOGO_PICK}
   />
 );
 
@@ -1557,10 +1563,28 @@ async function logoItemPlay(canvasElement: HTMLElement, m: Messages, kind: LogoG
       el.getAttribute("data-item"),
     ),
   ).toEqual(["logo-type", "logo-mark", "color", "typography"]);
-  // The trademark line of "Not in this guidebook" is there in all three.
+  // The trademark line of "Not in this guidebook" is there in all four.
   await expect(textOf(must(root.querySelector("[data-not-held]"), "not held"))).toContain(
     m.business.guidebook.notHeld["ip-screen"].reason,
   );
+  if (kind === "waiting") {
+    // Design G3: the state line naming what it waits for, and nothing else.
+    await expect(item).toMatchObject({ status: "open", state: "waiting", value: null });
+    const waits = fill(m.business.state.waiting, { nodes: itemTitle(m, "logo-type") });
+    await expect(textOf(must(mark.querySelector("[data-state]"), "state"))).toBe(waits);
+    const head = must(mark.querySelector("[data-head]"), "head");
+    await expect(head.children).toHaveLength(2);
+    await expect(head.children[0]?.tagName).toBe("H3");
+    await expect(head.children[1]?.hasAttribute("data-state")).toBe(true);
+    await expect(mark.querySelector("[data-notes]")).toBeNull();
+    await expect(mark.querySelector("[data-value]")).toBeNull();
+    await expect(mark.querySelector("[data-ask]")).toBeNull();
+    await expect(mark.querySelector("[data-marks]")).toBeNull();
+    await expect(mark.querySelectorAll("img")).toHaveLength(0);
+    await expect(textOf(mark)).not.toContain(m.business.guidebook.logoMarkOpen);
+    await expectLogoHonesty(mark, m, locale);
+    return;
+  }
   if (kind === "open") {
     await expect(item).toMatchObject({ status: "open", state: "awaitingChoice" });
     await expect(textOf(must(mark.querySelector("[data-state]"), "state"))).toBe(
@@ -1662,6 +1686,16 @@ export const GuidebookLogoOpenEnglish: Story = {
   decorators: [inEnglish],
   render: () => logoScreen("en", "open"),
   play: ({ canvasElement }) => logoItemPlay(canvasElement, en, "open"),
+};
+
+export const GuidebookLogoWaiting: Story = {
+  render: () => logoScreen("th", "waiting"),
+  play: ({ canvasElement }) => logoItemPlay(canvasElement, th, "waiting"),
+};
+export const GuidebookLogoWaitingEnglish: Story = {
+  decorators: [inEnglish],
+  render: () => logoScreen("en", "waiting"),
+  play: ({ canvasElement }) => logoItemPlay(canvasElement, en, "waiting"),
 };
 
 /** The honesty play of row 27 on the three guidebooks at 360 px, where the figure and the lines stack. */

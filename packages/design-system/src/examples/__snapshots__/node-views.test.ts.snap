@@ -6898,9 +6898,31 @@ Lime
 Headlines
 Thai, loopless
 Estimated cost: $0.21 for 4 images.
-It leaves out the charge for the request text, which the provider does not list.
+This
+figure
+was
+measured
+on
+one
+test
+run.
+The
+real
+charge
+can
+differ.
 Draw four more drafts
-AI could not draw logo drafts this time. Try again later.
+AI
+could
+not
+draw
+logo
+drafts
+this
+time.
+Try
+again
+later.
 This round counts toward your limit."
 `;
 
@@ -6940,7 +6962,19 @@ Lime
 Headlines
 Thai, loopless
 Estimated cost: $0.21 for 4 images.
-It leaves out the charge for the request text, which the provider does not list.
+This
+figure
+was
+measured
+on
+one
+test
+run.
+The
+real
+charge
+can
+differ.
 Draw four more drafts"
 `;
 
@@ -7313,7 +7347,19 @@ One colour, black on white, because the brand colour is not decided yet.
 Headlines
 Thai, loopless
 Estimated cost: $0.21 for 4 images.
-It leaves out the charge for the request text, which the provider does not list.
+This
+figure
+was
+measured
+on
+one
+test
+run.
+The
+real
+charge
+can
+differ.
 Draw four logo drafts"
 `;
 
@@ -7344,7 +7390,19 @@ Lime
 Headlines
 Thai, loopless
 Estimated cost: $0.21 for 4 images.
-It leaves out the charge for the request text, which the provider does not list.
+This
+figure
+was
+measured
+on
+one
+test
+run.
+The
+real
+charge
+can
+differ.
 Draw four more drafts"
 `;
 
@@ -7385,7 +7443,19 @@ Headlines
 Thai, loopless
 Colour is decided now. Draw four more drafts to see them in the brand colour.
 Estimated cost: $0.21 for 4 images.
-It leaves out the charge for the request text, which the provider does not list.
+This
+figure
+was
+measured
+on
+one
+test
+run.
+The
+real
+charge
+can
+differ.
 Draw four more drafts"
 `;
 
@@ -7425,7 +7495,19 @@ Lime
 Headlines
 Thai, loopless
 Estimated cost: $0.21 for 4 images.
-It leaves out the charge for the request text, which the provider does not list.
+This
+figure
+was
+measured
+on
+one
+test
+run.
+The
+real
+charge
+can
+differ.
 Draw four more drafts"
 `;
 
@@ -7481,7 +7563,19 @@ Lime
 Headlines
 Thai, loopless
 Estimated cost: $0.21 for 4 images.
-It leaves out the charge for the request text, which the provider does not list.
+This
+figure
+was
+measured
+on
+one
+test
+run.
+The
+real
+charge
+can
+differ.
 Draw four more drafts"
 `;
 
@@ -7500,7 +7594,19 @@ Lime
 Headlines
 Thai, loopless
 Estimated cost: $0.21 for 4 images.
-It leaves out the charge for the request text, which the provider does not list.
+This
+figure
+was
+measured
+on
+one
+test
+run.
+The
+real
+charge
+can
+differ.
 Draw four logo drafts"
 `;
 
@@ -7539,7 +7645,19 @@ Lime
 Headlines
 Thai, loopless
 Estimated cost: $0.21 for 4 images.
-It leaves out the charge for the request text, which the provider does not list.
+This
+figure
+was
+measured
+on
+one
+test
+run.
+The
+real
+charge
+can
+differ.
 Draw four more drafts"
 `;
 
@@ -7560,7 +7678,19 @@ Lime
 Headlines
 Thai, loopless
 Estimated cost: $0.21 for 4 images.
-It leaves out the charge for the request text, which the provider does not list.
+This
+figure
+was
+measured
+on
+one
+test
+run.
+The
+real
+charge
+can
+differ.
 Draw four logo drafts"
 `;
 
@@ -16375,9 +16505,12 @@ ORIVILO
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
 ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
-ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้
+ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
+ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ
-AI วาดภาพร่างโลโก้ไม่สำเร็จในครั้งนี้ ลองใหม่ภายหลัง
+AI
+วาดภาพร่างโลโก้ไม่สำเร็จในครั้งนี้
+ลองใหม่ภายหลัง
 รอบนี้นับรวมในจำนวนรอบที่ใช้ได้"
 `;
 
@@ -16417,7 +16550,8 @@ AI (google/gemini-nano-banana-2.1) วาดภาพนี้
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
 ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
-ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้
+ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
+ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
 `;
 
@@ -16790,7 +16924,8 @@ ORIVILO
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
 ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
-ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้
+ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
+ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างโลโก้สี่แบบ"
 `;
 
@@ -16821,7 +16956,8 @@ ORIVILO
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
 ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
-ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้
+ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
+ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
 `;
 
@@ -16862,7 +16998,8 @@ ORIVILO
 อักษรไทยแบบไม่มีหัว
 ตอนนี้ตัดสินสีแล้ว วาดภาพร่างใหม่อีกสี่แบบเพื่อดูในสีของแบรนด์
 ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
-ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้
+ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
+ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
 `;
 
@@ -16902,7 +17039,8 @@ ORIVILO
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
 ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
-ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้
+ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
+ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
 `;
 
@@ -16958,7 +17096,8 @@ ORIVILO
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
 ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
-ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้
+ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
+ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
 `;
 
@@ -16977,7 +17116,8 @@ ORIVILO
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
 ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
-ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้
+ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
+ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างโลโก้สี่แบบ"
 `;
 
@@ -17016,7 +17156,8 @@ ORIVILO
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
 ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
-ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้
+ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
+ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
 `;
 
@@ -17037,7 +17178,8 @@ ORIVILO
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
 ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
-ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้
+ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
+ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างโลโก้สี่แบบ"
 `;
 

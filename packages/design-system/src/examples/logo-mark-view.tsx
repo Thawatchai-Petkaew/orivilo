@@ -6,8 +6,10 @@ import { Alert, Button, Panel, Skeleton, SkeletonGroup } from "../components/ind
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
+import { Phrases } from "./color-view";
 import {
   type LogoDrawAnswer,
+  type LogoPickAnswer,
   logoDraftAlt,
   logoEstimateLines,
   logoFrameRows,
@@ -28,7 +30,7 @@ type LogoMarkNode = Extract<FoundationNode, { id: "logo-mark" }>;
 type Round = NonNullable<LogoMarkNode["round"]>;
 type Pick = NonNullable<LogoMarkNode["pick"]>;
 
-export type { LogoDrawAnswer };
+export type { LogoDrawAnswer, LogoPickAnswer };
 
 /** What the caller gives the view so a person can draw and pick (the real actions are the caller's). */
 export interface LogoMarkControls {
@@ -39,8 +41,12 @@ export interface LogoMarkControls {
    * to the view. The caller rebuilds the node with the stored round once a round came back.
    */
   onDraw: () => Promise<LogoDrawAnswer>;
-  /** Stores the pick of one draft; the caller rebuilds the node with the pick. */
-  onPick: (draftId: string) => Promise<void>;
+  /**
+   * Stores the pick of one draft and answers whether it was stored (`logo-pick-1`). It never rejects:
+   * a call that threw is `failed` to the view. The caller rebuilds the node with the pick once one
+   * was stored.
+   */
+  onPick: (draftId: string) => Promise<LogoPickAnswer>;
 }
 
 const LABELS = "flex min-w-0 flex-col gap-2";
@@ -189,6 +195,7 @@ function Draft({
   name,
   src,
   busy,
+  failed,
   onPick,
 }: {
   n: number;
@@ -197,6 +204,8 @@ function Draft({
   name: string;
   src: string | undefined;
   busy: boolean;
+  /** The last pick of this draft was not stored (design 7.1, P1). */
+  failed: boolean;
   onPick: ((draftId: string) => void) | undefined;
 }) {
   const m = useMessages();
@@ -215,12 +224,29 @@ function Draft({
           <DraftLabels modelId={modelId} />
         </div>
         {onPick === undefined ? null : (
-          <PickButton nameId={nameId} busy={busy} onPick={() => onPick(draftId)} />
+          <>
+            <PickButton nameId={nameId} busy={busy} onPick={() => onPick(draftId)} />
+            {/* Mounted with the tile and empty, so the line is spoken once when it arrives (P4). */}
+            <div role="alert" data-pick-failure>
+              {failed ? (
+                <p className="mt-2 text-body-sm text-pretty break-words text-feedback-danger-fg">
+                  <Phrases text={m.business.logoMark.errors.pickFailed} />
+                </p>
+              ) : null}
+            </div>
+          </>
         )}
       </Panel>
     </li>
   );
 }
+
+/** An alert title in phrases: one phrasing element, so the Alert rule holds (design R5, P3). */
+const TitlePhrases = ({ text }: { text: string }) => (
+  <span>
+    <Phrases text={text} />
+  </span>
+);
 
 /** The place of a draft among those that came back, from 1 (design V7). */
 const placeOf = (round: Round, draftId: string): number | null => {
@@ -294,6 +320,8 @@ export function LogoMarkView({
   const [drawing, setDrawing] = useState(false);
   const [picking, setPicking] = useState(false);
   const [answer, setAnswer] = useState<LogoDrawAnswer | null>(null);
+  // The draft whose last pick was not stored; one line in the view at most (design 7.1, P1).
+  const [pickFailed, setPickFailed] = useState<string | null>(null);
   const [focusRegion, setFocusRegion] = useState(0);
   const [seen, setSeen] = useState({
     round: node.round?.id ?? null,
@@ -311,6 +339,7 @@ export function LogoMarkView({
       roundNow !== seen.round && node.round !== null && node.round.drafts.length > 0;
     if (newDrafts || (pickNow !== null && pickNow !== seen.pick)) setFocusRegion((n) => n + 1);
     if (roundNow !== seen.round) setAnswer(null);
+    setPickFailed(null);
   }
   useEffect(() => {
     if (focusRegion === 0) return;
@@ -329,6 +358,7 @@ export function LogoMarkView({
     if (logo === undefined || drawing) return;
     setDrawing(true);
     setAnswer(null);
+    setPickFailed(null);
     void logo
       .onDraw()
       .catch((): LogoDrawAnswer => ({ kind: "unavailable" }))
@@ -337,10 +367,15 @@ export function LogoMarkView({
   };
   const choose = (draftId: string) => {
     if (logo === undefined || busy) return;
+    // The line clears at the press, so a second failure is put in again and spoken again (P5).
+    setPickFailed(null);
     setPicking(true);
     void logo
       .onPick(draftId)
-      .catch(() => undefined)
+      .catch((): LogoPickAnswer => ({ kind: "failed" }))
+      .then((result) => {
+        if (result.kind === "failed") setPickFailed(draftId);
+      })
       .finally(() => setPicking(false));
   };
 
@@ -400,6 +435,7 @@ export function LogoMarkView({
                   name={name}
                   src={sources[d.id]}
                   busy={busy}
+                  failed={pickFailed === d.id}
                   onPick={mayPick ? choose : undefined}
                 />
               ))}
@@ -423,7 +459,9 @@ export function LogoMarkView({
               ) : null}
               <div id={estimateId} className="flex min-w-0 flex-col gap-1" data-estimate>
                 <p className="text-body-sm">{estimate.line}</p>
-                <p className={FIELD_NOTE}>{estimate.note}</p>
+                <p className={FIELD_NOTE} data-estimate-note>
+                  <Phrases text={estimate.note} />
+                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2" data-row>
                 <Button
@@ -443,7 +481,7 @@ export function LogoMarkView({
                     <Alert
                       variant="info"
                       live="off"
-                      title={stopLines.title}
+                      title={<TitlePhrases text={stopLines.title} />}
                       description={stopLines.description}
                     />
                   </div>
@@ -455,7 +493,7 @@ export function LogoMarkView({
                     <Alert
                       variant="danger"
                       live="off"
-                      title={stopLines.title}
+                      title={<TitlePhrases text={stopLines.title} />}
                       description={stopLines.description}
                     />
                   </div>

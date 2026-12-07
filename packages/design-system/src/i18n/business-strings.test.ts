@@ -1465,9 +1465,10 @@ describe("changing the competitors' colours, strings", () => {
  * middot or an em dash; the key S3 took out is gone from the catalog in both.
  */
 describe("logo mark, strings", () => {
-  it("reads the twenty-five rows of the spec's copy table, each key once", () => {
-    expect(LOGO_ROWS).toHaveLength(25);
-    expect(new Set(LOGO_KEYS).size).toBe(25);
+  it("reads the twenty-six rows of the spec's copy table, each key once", () => {
+    expect(LOGO_ROWS).toHaveLength(26);
+    expect(new Set(LOGO_KEYS).size).toBe(26);
+    expect(LOGO_KEYS).toContain("business.logoMark.errors.pickFailed");
     expect(LOGO_KEYS).toContain("business.state.picked");
     expect(LOGO_KEYS).toContain("business.guidebook.logoMarkOpen");
   });

@@ -404,7 +404,7 @@ function logoCases(locale: Locale): Array<[string, string[]]> {
     const logo = {
       sources: sourcesOf(view),
       onDraw: async () => ({ kind: "drawn" as const }),
-      onPick: async () => {},
+      onPick: async () => ({ kind: "picked" as const }),
     };
     return [
       `${name} logo-mark controls`,

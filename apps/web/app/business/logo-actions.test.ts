@@ -1387,28 +1387,11 @@ function filesUnder(dir: string, keep: (name: string) => boolean): string[] {
   });
 }
 
-describe("nothing reaches it yet", () => {
-  // The module specifier carries the file's name in each form of an import: a single-line import, a
-  // multi-line import, a side-effect import, a dynamic `import()` and an `export ... from`.
-  const FORMS = {
-    "a single-line import": `import { drawLogoDrafts } from "./logo-actions";`,
-    "a multi-line import": `import {\n  drawLogoDrafts,\n  pickLogoDraft,\n} from "../logo-actions";`,
-    "a side-effect import": `import "./logo-actions";`,
-    "a dynamic import()": `const m = await import("./logo-actions");`,
-    "an export ... from": `export { pickLogoDraft } from "./logo-actions";`,
-  };
-  const names = (text: string) => /logo-actions/.test(text);
-
-  it.each(Object.entries(FORMS))("the scan finds %s", (_form, text) => {
-    expect(names(text)).toBe(true);
-  });
-
-  it("holds on the head: no .tsx file under apps/web names logo-actions", () => {
-    const files = filesUnder(webRoot, (name) => name.endsWith(".tsx"));
-    expect(files.length).toBeGreaterThan(10);
-    expect(files.filter((file) => names(readFileSync(file, "utf8")))).toEqual([]);
-  });
-
+// T23 held, until S3, that no `.tsx` file under apps/web named `logo-actions`. S3 makes the actions
+// reachable on purpose (ORV-341, tech notes 7.1: `ProjectBoard.tsx` calls them), so that half is
+// dropped; from here `logo-exposure-1` is held by the G3 raise condition (ADR 0018 accepted), not by
+// a test. The half below stays.
+describe("the board page", () => {
   it("sets the board page's maxDuration to 90", () => {
     const page = readFileSync(path.join(here, "[projectId]/page.tsx"), "utf8");
     expect(page).toMatch(/^export const maxDuration = 90;$/m);

@@ -22,9 +22,57 @@ export type LogoDrawAnswer =
   | { kind: "ai-not-configured" }
   | { kind: "ai-rate-limited"; retryAt: string }
   | { kind: "ai-spend-cap" }
-  | { kind: "unavailable" };
+  | { kind: "unavailable" }
+  | { kind: "ai-failed" };
 
 export type LogoStop = Exclude<LogoDrawAnswer, { kind: "drawn" }>;
+
+/**
+ * What a pick call answers, as the view reads it (`logo-pick-1`, spec row 25): `picked` says a pick
+ * was stored (the caller rebuilds the node with it); `failed` says none was, for any reason, and the
+ * view shows one line under the pressed draft and stays as it was.
+ */
+export type LogoPickAnswer = { kind: "picked" } | { kind: "failed" };
+
+/** The shape of `drawLogoDrafts`'s answer the map reads; `LogoDrawn` of `apps/web` is assignable to it. */
+export type LogoDrawOutcome =
+  | { ok: true; value: { status: "drawn" | "partial" | "failed" } }
+  | { ok: false; error: string; retryAfter?: number };
+
+/**
+ * The view's answer for what `drawLogoDrafts` answered (`logo-round-1`, spec row 24). A round that
+ * came back with drafts, whole or partial, is `drawn`; a stored round with no draft and a failed
+ * save are `failed`, since both rounds counted; `ai-failed` (no price for the model, nothing counted)
+ * is `ai-failed`, never `failed`; an error this map does not name is `unavailable`. It never throws.
+ * `now` is the time in milliseconds.
+ */
+export function logoDrawAnswerOf(outcome: LogoDrawOutcome, now: number): LogoDrawAnswer {
+  if (outcome.ok) return { kind: outcome.value.status === "failed" ? "failed" : "drawn" };
+  switch (outcome.error) {
+    case "failed":
+      return { kind: "failed" };
+    case "ai-failed":
+      return { kind: "ai-failed" };
+    case "ai-not-configured":
+      return { kind: "ai-not-configured" };
+    case "ai-spend-cap":
+      return { kind: "ai-spend-cap" };
+    case "ai-rate-limited": {
+      // A time `Date` cannot hold is no time to wait for, and `toISOString` would throw on it.
+      const at = new Date(now + (outcome.retryAfter ?? 0) * 1000);
+      return Number.isNaN(at.getTime())
+        ? { kind: "unavailable" }
+        : { kind: "ai-rate-limited", retryAt: at.toISOString() };
+    }
+    default:
+      return { kind: "unavailable" };
+  }
+}
+
+/** `ok` is `picked`; every other answer is `failed` (`logo-pick-1`). */
+export function logoPickAnswerOf(outcome: { ok: boolean }): LogoPickAnswer {
+  return { kind: outcome.ok ? "picked" : "failed" };
+}
 
 /**
  * The two lines of the estimate (`logo-estimate-1`, design C1): the amount for a round of four
@@ -61,6 +109,9 @@ export function logoStopLines(
         description: m.business.logoMark.counted,
       };
     case "unavailable":
+    case "ai-failed":
+      // A model with no price is not something the person can act on: the unavailable line, and never
+      // the counted line, since the round did not run (`logo-round-1` step 6).
       return { variant: "danger", title: errors.unavailable, description: "" };
     case "ai-not-configured":
       return { variant: "info", title: errors.aiNotConfigured, description: "" };

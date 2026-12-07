@@ -28,6 +28,8 @@ const state = vi.hoisted(() => ({
   /** A stored row that fails its own check. */
   stored: false,
   done: false,
+  /** The stored logo round and pick `open` answers with (ORV-339). */
+  logo: { newest: null, picked: null } as unknown,
 }));
 vi.mock("../../../../server/auth", () => ({
   accessDeps: () => ({}),
@@ -125,6 +127,7 @@ const opened = (id: string, name: string, done: boolean) => ({
   savedAt: SAVED,
   positioning: { intakeId: NEWEST, choice: done ? choice : null },
   foundation: done ? DONE_ENTRIES : [],
+  logo: state.logo as NonNullable<Parameters<typeof toBusinessView>[0]["logo"]>,
 });
 /** Workspace A holds MINE and workspace B holds THEIRS; a row of another workspace reads as not found. */
 const STORE: Record<string, Record<string, (done: boolean) => ReturnType<typeof opened>>> = {
@@ -182,6 +185,7 @@ beforeEach(() => {
   state.consumed = 0;
   state.stored = false;
   state.done = false;
+  state.logo = { newest: null, picked: null };
   fetchSpy.mockClear();
 });
 afterEach(() => {
@@ -221,6 +225,7 @@ const expected = (done: boolean) => {
       reading: o.reading,
       positioning: o.positioning,
       foundation: o.foundation,
+      logo: o.logo,
     } as Parameters<typeof toBusinessView>[0]),
   );
 };
@@ -237,8 +242,10 @@ describe.each(["en", "th"] as const)("/business/[projectId]/guidebook in %s", (l
     const screen = await screenOf(MINE);
     expect(screen.type).toBe(GuidebookScreen);
     expect(Object.keys(screen.props).sort()).toEqual(
-      ["access", "boardHref", "guidebook", "signInHref"].sort(),
+      ["access", "boardHref", "guidebook", "logo", "signInHref"].sort(),
     );
+    // No pick is stored, so the screen is handed no logo image.
+    expect(screen.props["logo"]).toBeUndefined();
     expect(screen.props["access"]).toBe("ready");
     expect(screen.props["boardHref"]).toBe(`/business/${MINE}`);
     expect(screen.props["guidebook"]).toEqual(expected(false));
@@ -395,7 +402,8 @@ describe("replay, with the visual items", () => {
     const g = first as ReturnType<typeof expected>;
     expect(g.visual.map((i) => [i.id, i.state])).toEqual([
       ["logo-type", "derived"],
-      ["logo-mark", "notInVersion"],
+      // The frame is ready and no round is stored: the node is empty and its item is open (`logo-node-1`).
+      ["logo-mark", "empty"],
       ["color", "derived"],
       ["typography", "derived"],
     ]);
@@ -409,5 +417,88 @@ describe("replay, with the visual items", () => {
     expect(state.calls).toEqual(["business.open", "business.open"]);
     expect(state.consumed).toBe(0);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+// ORV-339 tech notes 7.1: the picked draft arrives at the screen as its path and its number, built on
+// the server; with no pick the item is open and the screen is given no image.
+describe("the logo mark item", () => {
+  const FRAME = {
+    status: "ready",
+    logoType: "wordmark",
+    name: "ORIVILO",
+    coreIdea: { skipped: false, statement: "ทำให้ง่ายที่สุด" },
+    signature: null,
+    displayStyle: null,
+    madeWithout: ["color", "typography"],
+    provisionalOn: [],
+  } as const;
+  const round = {
+    id: "r-1",
+    createdAt: at,
+    modelId: "google/gemini-nano-banana-2.1",
+    promptVersion: "logo-image-1",
+    frame: FRAME,
+    requested: 4,
+    returned: 4,
+    estimateMicroUsd: 134_400,
+    drafts: ([0, 1, 2, 3] as const).map((variation) => ({
+      id: `r-1-draft-${variation}`,
+      variation,
+      mediaType: "image/png" as const,
+    })),
+  };
+  const pick = {
+    draftId: "r-1-draft-1",
+    roundId: "r-1",
+    createdAt: at,
+    variation: 1 as const,
+    mediaType: "image/png" as const,
+    modelId: round.modelId,
+    promptVersion: round.promptVersion,
+    frame: FRAME,
+  };
+
+  it("hands the screen the picked draft's path and number, and the guidebook holds the pick", async () => {
+    state.done = true;
+    state.logo = { newest: round, picked: pick };
+    const screen = await screenOf(MINE);
+    expect(screen.props["logo"]).toEqual({ src: "/api/logo-drafts/r-1-draft-1", draftNumber: 2 });
+    const g = screen.props["guidebook"] as ReturnType<typeof expected>;
+    const item = g.visual.find((i) => i.id === "logo-mark");
+    expect(item).toMatchObject({
+      status: "done",
+      state: "picked",
+      method: "ai-draft-picked",
+      value: { id: "logo-mark", draftId: "r-1-draft-1", modelId: round.modelId },
+    });
+    expect(screen.props["guidebook"]).toEqual(expected(true));
+  });
+
+  it("hands the screen no image for a round with no pick, and the item is open", async () => {
+    state.done = true;
+    state.logo = { newest: round, picked: null };
+    const screen = await screenOf(MINE);
+    expect(screen.props["logo"]).toBeUndefined();
+    const g = screen.props["guidebook"] as ReturnType<typeof expected>;
+    expect(g.visual.find((i) => i.id === "logo-mark")).toMatchObject({
+      status: "open",
+      state: "awaitingChoice",
+      value: null,
+    });
+  });
+
+  it("numbers the picked draft of an older round by its variation, as the board does", async () => {
+    state.done = true;
+    state.logo = {
+      newest: {
+        ...round,
+        id: "r-2",
+        drafts: round.drafts.map((d) => ({ ...d, id: `r-2-${d.id}` })),
+      },
+      picked: { ...pick, variation: 3 as const, draftId: "r-1-draft-3" },
+    };
+    const screen = await screenOf(MINE);
+    expect(screen.props["logo"]).toEqual({ src: "/api/logo-drafts/r-1-draft-3", draftNumber: 4 });
   });
 });

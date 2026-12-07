@@ -17,6 +17,8 @@ const state = vi.hoisted(() => ({
   /** Every id the service was asked for: an id not in UUID form must never get here. */
   asked: [] as string[],
   stored: null as unknown,
+  /** The stored logo round and pick `open` answers with (ORV-339). */
+  logo: { newest: null, picked: null } as unknown,
 }));
 vi.mock("../../../i18n/locale", async () => {
   const { webMessages: all } = await import("../../../i18n/messages");
@@ -66,7 +68,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
         if (state.stored !== null) throw new real.BusinessError("invalid-stored");
         const found = STORE[workspaceId]?.[id];
         if (!found) throw new real.BusinessError("not-found");
-        return found;
+        return { ...found, logo: state.logo };
       },
     }),
   };
@@ -80,6 +82,7 @@ beforeEach(() => {
   capture = captureLines();
   vi.stubEnv("READ_ALLOWED_EMAILS", "reader@example.com");
   state.stored = null;
+  state.logo = { newest: null, picked: null };
 });
 afterEach(() => {
   capture.restore();
@@ -179,6 +182,61 @@ describe.each(["en", "th"] as const)("/business/[projectId] in %s", (locale) => 
     expect(wrapper.props["errors"]).toBe(webMessages[locale].saved.errors);
     expect(wrapper.props["wait"]).toBe(webMessages[locale].wait);
     expect(wrapper.props["failure"]).toBe(webMessages[locale].failure);
+    // ORV-341: no round is stored, so no draft has a path.
+    expect(wrapper.props["logoSources"]).toEqual({});
+  });
+
+  // ORV-341 tech notes 7.1: the paths of the newest round's drafts and of the picked one come from
+  // the server; the client wrapper builds none.
+  it("hands the wrapper the path of each draft shown, built on the server", async () => {
+    const frame = {
+      status: "ready",
+      logoType: "wordmark",
+      name: "ORIVILO",
+      coreIdea: { skipped: true },
+      signature: null,
+      displayStyle: null,
+      madeWithout: ["color", "typography"],
+      provisionalOn: ["core-idea"],
+    };
+    const base = {
+      modelId: "google/gemini-nano-banana-2.1",
+      promptVersion: "logo-image-1",
+      frame,
+    };
+    state.logo = {
+      newest: {
+        ...base,
+        id: "r-2",
+        createdAt: "2026-11-18T06:00:00.000Z",
+        requested: 4,
+        returned: 2,
+        estimateMicroUsd: 134_400,
+        drafts: [
+          { id: "r-2-draft-0", variation: 0, mediaType: "image/png" },
+          { id: "r-2-draft-2", variation: 2, mediaType: "image/png" },
+        ],
+      },
+      picked: {
+        ...base,
+        draftId: "r-1-draft-3",
+        roundId: "r-1",
+        createdAt: "2026-11-18T05:00:00.000Z",
+        variation: 3,
+        mediaType: "image/png",
+      },
+    };
+    state.locale = locale;
+    state.session = person("ws-a");
+    state.throws = null;
+    const main = (await page.default({ params: Promise.resolve({ projectId: MINE }) })) as {
+      props: { children: { props: Record<string, unknown> } };
+    };
+    expect(main.props.children.props["logoSources"]).toEqual({
+      "r-2-draft-0": "/api/logo-drafts/r-2-draft-0",
+      "r-2-draft-2": "/api/logo-drafts/r-2-draft-2",
+      "r-1-draft-3": "/api/logo-drafts/r-1-draft-3",
+    });
   });
 
   it("writes one line with the route and outcome and no name or answer", async () => {

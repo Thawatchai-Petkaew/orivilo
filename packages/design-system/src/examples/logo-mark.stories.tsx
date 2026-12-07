@@ -1,7 +1,7 @@
 import type { BusinessView, FoundationNode, LogoDraftVariation } from "@orivilo/intent-engine";
 import { guidebookOf } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Panel, ScrollArea } from "../components/index";
 import { Under } from "../components/matrix";
@@ -14,6 +14,7 @@ import {
   expectSameHeight,
   inVitest,
   lastShadowColor,
+  resolvedColor,
 } from "../testing/visual-asserts";
 import {
   atWindow,
@@ -44,9 +45,13 @@ import {
 import { expectLogoHonesty } from "./logo-mark-story-helpers";
 import {
   type LogoDrawAnswer,
+  type LogoDrawOutcome,
   logoDraftAlt,
+  logoDrawAnswerOf,
   logoEstimateLines,
   logoFrameRows,
+  type LogoPickAnswer,
+  logoPickAnswerOf,
 } from "./logo-mark-text";
 import { DraftImageBox, type LogoMarkControls } from "./logo-mark-view";
 
@@ -55,10 +60,13 @@ type Project = Parameters<typeof logoView>[1];
 
 /** Shared by every story below; each play resets them first. */
 const draw = fn<() => Promise<LogoDrawAnswer>>();
-const pick = fn<(draftId: string) => Promise<void>>();
+const pick = fn<(draftId: string) => Promise<LogoPickAnswer>>();
 
 const variationOf = (draftId: string): LogoDraftVariation =>
   Number(draftId.slice(-1)) as LogoDraftVariation;
+
+/** The event a play sends so the host swaps in `later`, as a refresh from elsewhere would. */
+const LATER_NODE = "fixture:later-node";
 
 /**
  * What the page does around the view, with stub actions in place of the server: it holds the view,
@@ -71,6 +79,7 @@ function Host({
   initial,
   drawn,
   picked,
+  later,
   narrow = false,
   label,
   tall = true,
@@ -80,6 +89,8 @@ function Host({
   drawn?: BusinessView | undefined;
   /** The view once a draft is picked. */
   picked?: ((draftId: string) => BusinessView) | undefined;
+  /** The view the page builds when the node changes with no press in this view (`LATER_NODE`). */
+  later?: BusinessView | undefined;
   narrow?: boolean;
   /** The region's name when a story holds several. */
   label?: string | undefined;
@@ -96,16 +107,23 @@ function Host({
     }),
     [initial, drawn, picked],
   );
+  useEffect(() => {
+    if (later === undefined) return;
+    const change = () => setView(later);
+    window.addEventListener(LATER_NODE, change);
+    return () => window.removeEventListener(LATER_NODE, change);
+  }, [later]);
   const logo: LogoMarkControls = {
-    sources,
+    sources: { ...sources, ...(later === undefined ? {} : sourcesOf(later)) },
     onDraw: async () => {
       const answer = await draw();
       if (answer.kind === "drawn" && drawn !== undefined) setView(drawn);
       return answer;
     },
     onPick: async (draftId) => {
-      await pick(draftId);
-      if (picked !== undefined) setView(picked(draftId));
+      const answer = await pick(draftId);
+      if (answer.kind === "picked" && picked !== undefined) setView(picked(draftId));
+      return answer;
     },
   };
   return (
@@ -273,6 +291,25 @@ async function readyPlay(canvasElement: HTMLElement, m: Messages, project: Proje
   await expect(
     [...must(v.querySelector("[data-estimate]"), "estimate").querySelectorAll("p")].map(textOf),
   ).toEqual([estimate.line, estimate.note]);
+  // The note is set in phrases (design R3, P3): each child a span that does not break inside itself.
+  const note = must(v.querySelector<HTMLElement>("[data-estimate-note]"), "estimate note");
+  await expect(textOf(note)).toBe(estimate.note);
+  await expect(note.children.length).toBeGreaterThan(1);
+  for (const phrase of note.children) {
+    await expect(phrase.tagName).toBe("SPAN");
+    await expect(getComputedStyle(phrase).display).toBe("inline-block");
+  }
+  if (locale === "th") {
+    // At 360 the Thai note breaks at its one space, so its two phrases sit on two lines of one height.
+    await atWindow(360, 800, async () => {
+      const [first, second] = [...note.children] as [HTMLElement, HTMLElement];
+      await expect(note.children).toHaveLength(2);
+      await expect(rect(second).top).toBeGreaterThan(rect(first).top);
+      const line = parseFloat(getComputedStyle(note).lineHeight);
+      near(rect(first).height, line, "first phrase height");
+      near(rect(second).height, line, "second phrase height");
+    });
+  }
   const button = drawButton(v, m);
   await expect(button.getAttribute("aria-describedby")).toBe(
     must(v.querySelector("[data-estimate]"), "estimate").id,
@@ -473,34 +510,44 @@ export const LogoMarkPartialEnglish: Story = {
 
 // ----- row 24: stopped -----
 
-/** The five answers of row 24, each with the alert it must show. */
+/** The time the map reads: 13:00 in Bangkok, so an hour's wait ends at 14:00 (row 24). */
+const NOW = Date.parse("2026-12-07T06:00:00.000Z");
+
+/**
+ * The six answers of row 24, each as `drawLogoDrafts` gives it and with the alert it must show. The
+ * play runs each through `logoDrawAnswerOf`, the map the board runs, so `ai-failed` reaches the view as
+ * the unavailable line and not as a counted round.
+ */
 const STOPS = (m: Messages) => {
   const errors = m.business.logoMark.errors;
   const stop = (
-    answer: LogoDrawAnswer,
+    outcome: LogoDrawOutcome,
     variant: "danger" | "info",
     title: string,
     description = "",
-  ) => ({ answer, variant, title, description });
+  ) => ({ outcome, variant, title, description });
   return [
-    stop({ kind: "failed" }, "danger", errors.aiFailed, m.business.logoMark.counted),
-    stop({ kind: "ai-not-configured" }, "info", errors.aiNotConfigured),
+    stop({ ok: false, error: "failed" }, "danger", errors.aiFailed, m.business.logoMark.counted),
+    stop({ ok: false, error: "ai-not-configured" }, "info", errors.aiNotConfigured),
     stop(
-      { kind: "ai-rate-limited", retryAt: "2026-12-07T07:00:00.000Z" },
+      { ok: false, error: "ai-rate-limited", retryAfter: 3600 },
       "info",
       fill(errors.aiRateLimited, { time: "14:00" }),
     ),
-    stop({ kind: "ai-spend-cap" }, "info", errors.aiSpendCap),
-    stop({ kind: "unavailable" }, "danger", errors.unavailable),
+    stop({ ok: false, error: "ai-spend-cap" }, "info", errors.aiSpendCap),
+    stop({ ok: false, error: "unavailable" }, "danger", errors.unavailable),
+    stop({ ok: false, error: "ai-failed" }, "danger", errors.unavailable),
   ];
 };
 
 async function stoppedPlay(canvasElement: HTMLElement, m: Messages) {
   const v = rootOf(canvasElement);
   const locale = localeOf(m);
-  for (const { answer, variant, title, description } of STOPS(m)) {
+  const stops = STOPS(m);
+  await expect(stops).toHaveLength(6);
+  for (const { outcome, variant, title, description } of stops) {
     draw.mockReset();
-    draw.mockResolvedValue(answer);
+    draw.mockResolvedValue(logoDrawAnswerOf(outcome, NOW));
     const before = draw.mock.calls.length;
     await userEvent.click(drawButton(v, m));
     await waitFor(() => expect(draw.mock.calls.length).toBe(before + 1));
@@ -512,11 +559,20 @@ async function stoppedPlay(canvasElement: HTMLElement, m: Messages) {
     await expect(textOf(must(alert.querySelector(".ds-alert__description"), "description"))).toBe(
       description,
     );
+    // The counted line is said for the round that was counted and for no other: not for `ai-failed`.
+    await expect(textOf(v).includes(m.business.logoMark.counted)).toBe(description !== "");
     // Danger in the alert region, info in the status region; neither alert speaks by itself.
     await expect(alert.parentElement?.parentElement?.getAttribute("role")).toBe(
       variant === "danger" ? "alert" : "status",
     );
     await expect(alert).not.toHaveAttribute("role");
+    // The title is set in phrases: one phrasing element holding the parts (design R5, P3).
+    const heading = must(alert.querySelector(".ds-alert__title"), "title");
+    await expect(heading.children).toHaveLength(1);
+    await expect(heading.firstElementChild?.tagName).toBe("SPAN");
+    const parts = [...(heading.firstElementChild?.children ?? [])];
+    await expect(parts.length).toBeGreaterThan(1);
+    for (const part of parts) await expect(getComputedStyle(part).display).toBe("inline-block");
     // No image, no label line, and the button is still offered.
     await expect(v.querySelectorAll("img")).toHaveLength(0);
     await expect(v.querySelectorAll("[data-draft-label], [data-draft-model]")).toHaveLength(0);
@@ -558,7 +614,7 @@ const pickedFor = (locale: Lang, project: Project) => (draftId: string) =>
 
 async function pickedPlay(canvasElement: HTMLElement, m: Messages, afterColour: boolean) {
   pick.mockReset();
-  pick.mockResolvedValue(undefined);
+  pick.mockResolvedValue(logoPickAnswerOf({ ok: true }));
   const v = rootOf(canvasElement);
   const locale = localeOf(m);
   await userEvent.click(buttonOf(v, pickName(m, 2)));
@@ -639,6 +695,171 @@ export const LogoMarkPickedAfterColourEnglish: Story = {
   play: ({ canvasElement }) => pickedPlay(canvasElement, en, true),
 };
 
+// ----- row 25: a pick that is not stored (`logo-pick-1`, design 7.1) -----
+
+/** The four answers of row 25 that store no pick, as `pickLogoDraft` gives them. */
+const PICK_REFUSALS = ["signed-out", "forbidden", "invalid-input", "unavailable"] as const;
+
+/** A pick call that answers only when released, so the play reads the view while it is pending. */
+const heldPick = () => {
+  let release: (answer: LogoPickAnswer) => void = () => {};
+  pick.mockImplementation(
+    () =>
+      new Promise<LogoPickAnswer>((resolve) => {
+        release = resolve;
+      }),
+  );
+  return (answer: LogoPickAnswer) => release(answer);
+};
+
+const failureOf = (tile: HTMLElement) =>
+  must(tile.querySelector<HTMLElement>("[data-pick-failure]"), "pick failure container");
+
+async function pickFailedPlay(canvasElement: HTMLElement, m: Messages) {
+  const v = rootOf(canvasElement);
+  const locale = localeOf(m);
+  const line = m.business.logoMark.errors.pickFailed;
+  const region = regionOf(canvasElement);
+  // Every tile holds its own empty alert container, mounted before any answer (P1, P4).
+  for (const tile of tilesOf(v)) {
+    await expect(failureOf(tile)).toHaveAttribute("role", "alert");
+    await expect(failureOf(tile).childElementCount).toBe(0);
+    await expect(rect(failureOf(tile)).height).toBe(0);
+  }
+  /** The view as it was before the press (P5, spec row 25). */
+  const expectViewAsBefore = async () => {
+    await expect(textOf(stateOf(v))).toBe(m.business.state.awaitingChoice);
+    await expect(tilesOf(v).map((t) => t.dataset["draft"])).toEqual(["1", "2", "3", "4"]);
+    await expect(v.querySelector("[data-picked]")).toBeNull();
+    await expect(textOf(v)).not.toContain(m.business.logoMark.picked);
+    for (const [i, tile] of tilesOf(v).entries())
+      await expect(buttonOf(tile, pickName(m, i + 1))).toBeVisible();
+  };
+  // Four refusals in turn, each a press of "Use this draft" on draft 2.
+  for (const error of PICK_REFUSALS) {
+    pick.mockReset();
+    const answer = heldPick();
+    const tile = must(tilesOf(v)[1], "draft 2");
+    const button = buttonOf(tile, pickName(m, 2));
+    await userEvent.click(button);
+    await expect(pick).toHaveBeenCalledTimes(1);
+    // The press cleared the last line before the answer is in, so a second failure is spoken again.
+    await expect(failureOf(tile).childElementCount).toBe(0);
+    const refusal = { ok: false, error };
+    answer(logoPickAnswerOf(refusal));
+    await waitFor(() => expect(textOf(failureOf(tile))).toBe(line));
+    // P1: the line sits in draft 2's container on its start edge; the other three are empty, 0 tall.
+    const text = must(failureOf(tile).querySelector("p"), "line");
+    await expect(failureOf(tile).querySelectorAll("p")).toHaveLength(1);
+    await expect(text).not.toHaveAttribute("role");
+    near(rect(text).left, rect(must(tile.querySelector("h3"), "name")).left, "line start edge");
+    for (const other of tilesOf(v).filter((t) => t !== tile)) {
+      await expect(textOf(failureOf(other))).toBe("");
+      await expect(rect(failureOf(other)).height).toBe(0);
+    }
+    // P3: the line is set in phrases: each child a span that does not break inside itself.
+    for (const phrase of text.children) {
+      await expect(phrase.tagName).toBe("SPAN");
+      await expect(getComputedStyle(phrase).display).toBe("inline-block");
+    }
+    await expect(text.children.length).toBeGreaterThan(0);
+    // P2: the danger ink of the token, a line with no surface and no edge of its own.
+    await expect(getComputedStyle(text).color).toBe(resolvedColor(text, "--ds-feedback-danger-fg"));
+    await expect(getComputedStyle(text).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    // P4: focus stays on the pressed button, which takes presses again.
+    await expect(document.activeElement).toBe(button);
+    await expect(button).not.toHaveAttribute("aria-disabled");
+    await expectViewAsBefore();
+  }
+  // A call that threw is a failed pick too.
+  pick.mockReset();
+  pick.mockRejectedValue(new Error("the action threw"));
+  const second = must(tilesOf(v)[1], "draft 2");
+  await userEvent.click(buttonOf(second, pickName(m, 2)));
+  await waitFor(() => expect(textOf(failureOf(second))).toBe(line));
+  await expect(pick).toHaveBeenCalledTimes(1);
+  // One line in the view at most: a failure on another draft moves it there (P1).
+  pick.mockReset();
+  pick.mockResolvedValue(logoPickAnswerOf({ ok: false }));
+  const third = must(tilesOf(v)[2], "draft 3");
+  await userEvent.click(buttonOf(third, pickName(m, 3)));
+  await waitFor(() => expect(textOf(failureOf(third))).toBe(line));
+  await expect(textOf(failureOf(second))).toBe("");
+  await expect(v.querySelectorAll("[data-pick-failure] p")).toHaveLength(1);
+  await expectViewAsBefore();
+  // P5: a press of Draw clears the line (the draw stub answers a stop, so the node does not change).
+  draw.mockReset();
+  draw.mockResolvedValue({ kind: "unavailable" });
+  await userEvent.click(buttonOf(v, m.business.logoMark.drawAgain));
+  await waitFor(() => expect(draw).toHaveBeenCalledTimes(1));
+  await expect(v.querySelectorAll("[data-pick-failure] p")).toHaveLength(0);
+  await userEvent.click(buttonOf(third, pickName(m, 3)));
+  await waitFor(() => expect(textOf(failureOf(third))).toBe(line));
+  // P1, P6: at 1440 and at the smallest width, the line sits inside its own tile, under its own
+  // button, on the tile's start edge; at 1440 the four tiles stay one height and their buttons on
+  // one line with the line shown.
+  for (const [width, height] of [
+    [1440, 1000],
+    [360, 800],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      const now = tilesOf(v);
+      const tile = third;
+      const text = must(failureOf(tile).querySelector<HTMLElement>("p"), "line");
+      const button = buttonOf(tile, pickName(m, 3));
+      const at = `at ${width}`;
+      await expect(rect(text).left, `line start edge ${at}`).toBeGreaterThanOrEqual(
+        rect(tile).left - 0.5,
+      );
+      near(rect(text).left, rect(must(tile.querySelector("h3"), "name")).left, `line left ${at}`);
+      await expect(rect(text).right, `line inside the tile ${at}`).toBeLessThanOrEqual(
+        rect(tile).right + 0.5,
+      );
+      await expect(rect(text).bottom, `line inside the tile ${at}`).toBeLessThanOrEqual(
+        rect(tile).bottom + 0.5,
+      );
+      await expect(rect(text).top, `line under its button ${at}`).toBeGreaterThanOrEqual(
+        rect(button).bottom - 0.5,
+      );
+      for (const other of now.filter((t) => t !== tile)) {
+        await expect(rect(failureOf(other)).height, `other containers empty ${at}`).toBe(0);
+      }
+      if (width === 1440) {
+        expectSameHeight(now[0] as Element, ...now.slice(1));
+        const buttons = now.map((t, i) => buttonOf(t, pickName(m, i + 1)));
+        for (const b of buttons) near(rect(b).top, rect(buttons[0] as Element).top, "button tops");
+      } else {
+        await expect(
+          document.documentElement.scrollWidth,
+          "no horizontal scroll at 360",
+        ).toBeLessThanOrEqual(360);
+      }
+      text.scrollIntoView({ block: "nearest" });
+      if (locale === "th") expectNoGlyphClip(text, region);
+    });
+  }
+  // P5: a node that arrives with no press here (a new pick) clears the line, though draft 3 is still there.
+  window.dispatchEvent(new Event(LATER_NODE));
+  await waitFor(() => expect(stateOf(v).dataset["nodeState"]).toBe("picked"));
+  await expect(v.querySelectorAll("[data-pick-failure] p")).toHaveLength(0);
+  await expect(tilesOf(v).map((t) => t.dataset["draft"])).toEqual(["1", "3", "4"]);
+  await expectLogoHonesty(canvasElement, m, locale);
+}
+
+export const LogoMarkPickFailed: Story = {
+  render: () => (
+    <Host initial={roundView("th", "ready")} later={pickedFor("th", "ready")("round-1-draft-1")} />
+  ),
+  play: ({ canvasElement }) => pickFailedPlay(canvasElement, th),
+};
+export const LogoMarkPickFailedEnglish: Story = {
+  decorators: [inEnglish],
+  render: () => (
+    <Host initial={roundView("en", "ready")} later={pickedFor("en", "ready")("round-1-draft-1")} />
+  ),
+  play: ({ canvasElement }) => pickFailedPlay(canvasElement, en),
+};
+
 // ----- design D8: a pick from an older round -----
 
 async function olderRoundPlay(canvasElement: HTMLElement, m: Messages) {
@@ -671,7 +892,7 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
   draw.mockReset();
   draw.mockResolvedValue({ kind: "drawn" });
   pick.mockReset();
-  pick.mockResolvedValue(undefined);
+  pick.mockResolvedValue(logoPickAnswerOf({ ok: true }));
   const locale = localeOf(m);
   await atWindow(360, 800, async () => {
     await expectFitsAt360(canvasElement);
@@ -842,7 +1063,7 @@ function ImageStates({ locale }: { locale: Lang }) {
   const logo: LogoMarkControls = {
     sources: { ...sources, "round-1-draft-2": BROKEN },
     onDraw: async () => ({ kind: "unavailable" }),
-    onPick: async () => {},
+    onPick: async () => ({ kind: "picked" }),
   };
   const states = ["loaded", "loading", "failed", "loaded"] as const;
   return (
@@ -1043,7 +1264,7 @@ function OnBoard({ locale }: { locale: Lang }) {
 
 async function onBoardPlay(canvasElement: HTMLElement, m: Messages) {
   pick.mockReset();
-  pick.mockResolvedValue(undefined);
+  pick.mockResolvedValue(logoPickAnswerOf({ ok: true }));
   await waitFor(() =>
     expect(canvasElement.querySelector('.react-flow__node[data-id="logo-mark"]')).not.toBeNull(),
   );

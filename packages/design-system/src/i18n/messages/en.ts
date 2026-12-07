@@ -1022,8 +1022,7 @@ export const en: Messages = {
           "Colour is decided now. Draw four more drafts to see them in the brand colour.",
       },
       estimate: "Estimated cost: {amount} for {count} images.",
-      estimateNote:
-        "It leaves out the charge for the request text, which the provider does not list.",
+      estimateNote: "This figure was measured on one test run. The real charge can differ.",
       draw: "Draw four logo drafts",
       drawAgain: "Draw four more drafts",
       drawing: "Drawing four drafts",
@@ -1044,6 +1043,7 @@ export const en: Messages = {
         aiSpendCap:
           "This round would go past this workspace's AI budget for this month, so nothing was drawn.",
         unavailable: "Logo drafts cannot be drawn right now. Try again later.",
+        pickFailed: "This draft could not be picked. Try again.",
       },
     },
     label: {

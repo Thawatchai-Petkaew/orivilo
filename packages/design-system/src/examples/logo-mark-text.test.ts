@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
 import { messagesFor } from "../i18n/messages/index";
 import { readyFrameOf } from "./logo-mark-fixtures";
-import { logoDraftAlt, logoEstimateLines, logoFrameRows, logoStopLines } from "./logo-mark-text";
+import {
+  type LogoDrawOutcome,
+  logoDraftAlt,
+  logoDrawAnswerOf,
+  logoEstimateLines,
+  logoFrameRows,
+  logoPickAnswerOf,
+  logoStopLines,
+} from "./logo-mark-text";
 
 /**
  * The words of the logo mark node (ORV-339 rows 20, 22 and 24, worked example W1): the estimate is the
@@ -13,11 +21,11 @@ describe("the estimate of a round", () => {
   it("is $0.21 in English and US$0.21 in Thai, for 4 images, with the caveat under it", () => {
     expect(logoEstimateLines(messagesFor("en"), "en")).toEqual({
       line: "Estimated cost: $0.21 for 4 images.",
-      note: "It leaves out the charge for the request text, which the provider does not list.",
+      note: "This figure was measured on one test run. The real charge can differ.",
     });
     expect(logoEstimateLines(messagesFor("th"), "th")).toEqual({
       line: "ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ",
-      note: "ยังไม่รวมค่าข้อความที่ส่งไปกับคำขอ เพราะผู้ให้บริการไม่ได้แจ้งราคาไว้",
+      note: "ตัวเลขนี้วัดจากการทดสอบครั้งเดียว ค่าใช้จ่ายจริงอาจต่างออกไป",
     });
   });
 });
@@ -30,6 +38,7 @@ describe("the outcome of a stopped round", () => {
     { kind: "ai-rate-limited", retryAt },
     { kind: "ai-spend-cap" },
     { kind: "unavailable" },
+    { kind: "ai-failed" },
   ] as const;
 
   it("is danger for a round that broke and info for one a rule stopped, in English", () => {
@@ -62,7 +71,23 @@ describe("the outcome of a stopped round", () => {
         title: "Logo drafts cannot be drawn right now. Try again later.",
         description: "",
       },
+      // A model with no price: the unavailable line, never the counted line (row 24, step 6).
+      {
+        variant: "danger",
+        title: "Logo drafts cannot be drawn right now. Try again later.",
+        description: "",
+      },
     ]);
+  });
+
+  it("gives ai-failed the unavailable lines in Thai too, and never the counted line", () => {
+    for (const locale of LOCALES) {
+      const m = messagesFor(locale);
+      const failed = logoStopLines(m, locale, { kind: "ai-failed" });
+      expect(failed).toEqual(logoStopLines(m, locale, { kind: "unavailable" }));
+      expect(failed.description).not.toBe(m.business.logoMark.counted);
+      expect(failed.description).toBe("");
+    }
   });
 
   it("says the rate limit's Bangkok time in Thai, with the unit of time", () => {
@@ -127,5 +152,84 @@ describe("the alt text of a draft", () => {
     expect(logoDraftAlt(messagesFor("en"), 1, "{n}<b>")).toBe(
       "Logo draft 1 for {n}<b>, drawn by AI",
     );
+  });
+});
+
+/**
+ * `drawLogoDrafts`'s answers as the view reads them (tech notes 7.1, spec row 24), one case per row of
+ * the table, with the time as a number so no clock is read.
+ */
+describe("the draw answer of the action", () => {
+  const now = Date.parse("2026-12-07T06:00:00.000Z");
+  const refused = (error: string, retryAfter?: number): LogoDrawOutcome =>
+    retryAfter === undefined ? { ok: false, error } : { ok: false, error, retryAfter };
+  const ok = (status: "drawn" | "partial" | "failed"): LogoDrawOutcome => ({
+    ok: true,
+    value: { status },
+  });
+
+  it("is drawn for a round that came back whole or partial", () => {
+    expect(logoDrawAnswerOf(ok("drawn"), now)).toEqual({ kind: "drawn" });
+    expect(logoDrawAnswerOf(ok("partial"), now)).toEqual({ kind: "drawn" });
+  });
+
+  it("is failed for a stored round with no draft, and for a failed save, both counted", () => {
+    expect(logoDrawAnswerOf(ok("failed"), now)).toEqual({ kind: "failed" });
+    expect(logoDrawAnswerOf(refused("failed"), now)).toEqual({ kind: "failed" });
+  });
+
+  it("is ai-failed for a model with no price, never failed, since nothing was counted", () => {
+    const answer = logoDrawAnswerOf(refused("ai-failed"), now);
+    expect(answer).toEqual({ kind: "ai-failed" });
+    expect(answer.kind).not.toBe("failed");
+  });
+
+  it("names the stops that a rule gave, and gives the retry time as the ISO time now plus the seconds", () => {
+    expect(logoDrawAnswerOf(refused("ai-not-configured"), now)).toEqual({
+      kind: "ai-not-configured",
+    });
+    expect(logoDrawAnswerOf(refused("ai-spend-cap"), now)).toEqual({ kind: "ai-spend-cap" });
+    expect(logoDrawAnswerOf(refused("ai-rate-limited", 90), now)).toEqual({
+      kind: "ai-rate-limited",
+      retryAt: "2026-12-07T06:01:30.000Z",
+    });
+    expect(logoDrawAnswerOf(refused("unavailable"), now)).toEqual({ kind: "unavailable" });
+  });
+
+  it("is unavailable for every other refusal and for an error it does not name", () => {
+    for (const error of [
+      "signed-out",
+      "rate-limited",
+      "forbidden",
+      "not-found",
+      "workspace-not-found",
+      "invalid-input",
+      "not-configured",
+      "something-new",
+    ]) {
+      expect(logoDrawAnswerOf(refused(error), now), error).toEqual({ kind: "unavailable" });
+    }
+  });
+
+  it("never throws, and is unavailable for a retry time that is not a time", () => {
+    expect(logoDrawAnswerOf(refused("ai-rate-limited", Number.NaN), now)).toEqual({
+      kind: "unavailable",
+    });
+    expect(logoDrawAnswerOf(refused("ai-rate-limited", Number.POSITIVE_INFINITY), now)).toEqual({
+      kind: "unavailable",
+    });
+    expect(logoDrawAnswerOf(refused("ai-rate-limited", 1e15), now)).toEqual({
+      kind: "unavailable",
+    });
+  });
+});
+
+describe("the pick answer of the action", () => {
+  it("is picked for an ok answer and failed for every other (logo-pick-1)", () => {
+    expect(logoPickAnswerOf({ ok: true })).toEqual({ kind: "picked" });
+    for (const error of ["signed-out", "forbidden", "invalid-input", "unavailable", "failed"]) {
+      const refusal = { ok: false, error };
+      expect(logoPickAnswerOf(refusal), error).toEqual({ kind: "failed" });
+    }
   });
 });
