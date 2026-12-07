@@ -3,7 +3,7 @@ issue: ORV-340 (https://tpetkaew.atlassian.net/browse/ORV-340)
 parent: ORV-339 (https://tpetkaew.atlassian.net/browse/ORV-339), docs/specs/ORV-339/spec.md v1.4
 lane: L (the parent's lane; the risk flags this slice carries: auth and data access, three new workspace tables behind the authorization helper and a draft route that reads them; stored files, the first private Storage bucket with its S3 access keys; a new runtime dependency, `@aws-sdk/client-s3` in `apps/web`; a new rate limit, `LIMITS["logo-image"]`; the spend cap, whose check takes the round's estimate)
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode"), a slice spec
-version: 1.0
+version: 1.1
 ---
 
 # ORV-340: the server and the data of the logo drafts, with nothing a person can reach yet (slice S2 of ORV-339)
@@ -37,6 +37,10 @@ Rows 11 to 18 and 31 below are copied from `docs/specs/ORV-339/spec.md` v1.4 wit
 Every row of this slice is a server, storage or data row proven by tests; nothing in it is reachable by a person (parent `logo-exposure-1`).
 
 - Rows: 11-18, 31
+
+## Rows per PR
+
+- PR 284: rows 11-18, 31
 
 ## Why
 
@@ -93,3 +97,4 @@ Reviews, from the parent's "Slices in build order" item 3: `security` (storage, 
 ## Changelog
 
 - v1.0 (2026-12-07): first version, task ORV-340-spec. The slice spec of ORV-339 slice S2: rows 11 to 18 and 31 copied from the parent spec v1.4 with their numbers and every cell, under the parent's table header, first in the file; no requirement, row, rule or copy added, and no row renumbered; rows 11 to 18 and 31 under "Rows that render nothing", as in the parent. No "Rows per PR" section until a PR number exists. No Jira tool call and no shell in this role, so the gate comments, the card and the state of `develop` were taken from the envelope's facts. Review downstream: the S2 builder envelope, the owner's storage steps and his approval of security rules 5, 6 and 10, and the `security`, reviewer and qa envelopes of this slice's PR.
+- v1.1 (2026-12-07): task ORV-340-spec-v1-1, PR 284 opened for this slice (ORV-340 comment 11121). New "Rows per PR" section right after "Rows that render nothing", with one line, `- PR 284: rows 11-18, 31`. No requirement changed: rows, cells, rules and the render-nothing line as in v1.0, and the acceptance table stays the first table of the file; the builders' deviations, accepted in that comment, change no row. The parent spec moves to v1.5 to name PR 284 for S2. Review downstream: the qa envelope of PR 284 and its G3 packet.
