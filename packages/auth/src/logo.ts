@@ -27,6 +27,13 @@ const KEY_FORM =
 const IMAGE_MAX_BYTES = 4_194_304;
 const cost = z.number().int().nonnegative();
 
+/**
+ * The form of every project id and draft id (`logo-ids-1`): a UUID in the 8-4-4-4-12 hexadecimal
+ * form. It is anchored at both ends, so a UUID with a character after it, a NUL included, is refused.
+ */
+export const UUID_FORM = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuid = z.string().regex(UUID_FORM);
+
 const newDraftSchema = z
   .object({
     variation: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
@@ -40,7 +47,7 @@ const newDraftSchema = z
 
 const newRoundSchema = z
   .object({
-    projectId: z.string().min(1).max(64),
+    projectId: uuid,
     frame: logoFrameSchema,
     modelId: z.string().min(1).max(200),
     adapter: z
@@ -60,9 +67,7 @@ const newRoundSchema = z
 /** What `saveRound` takes: the round as the server made it. The ids are made in the service. */
 export type NewLogoRound = z.input<typeof newRoundSchema>;
 
-const pickSchema = z
-  .object({ projectId: z.string().min(1).max(64), draftId: z.string().min(1).max(64) })
-  .strict();
+const pickSchema = z.object({ projectId: uuid, draftId: uuid }).strict();
 
 /** A draft as the board needs it: no key, no hash, no URL. */
 export interface StoredLogoDraft {
@@ -317,6 +322,9 @@ export function logoService(deps: AccessDeps) {
       byteCount: number;
       sha256: string;
     }> {
+      // An id that is not a UUID is the one `not-found`, before `withWorkspace` and any query
+      // (`logo-ids-1`).
+      if (!UUID_FORM.test(draftId)) throw new BusinessError("not-found");
       return withWorkspace(deps, headers, workspaceId, "member", async ({ tx }) => {
         const [row] = await tx
           .select()

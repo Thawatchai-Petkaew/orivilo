@@ -11,6 +11,7 @@ import {
   LIMITS,
   logoService,
   requestIdOf,
+  UUID_FORM,
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
 import { logoFrameOf, toBusinessView } from "@orivilo/intent-engine";
@@ -73,10 +74,10 @@ const ERROR_OF_DENIED = {
   404: "workspace-not-found",
 } as const satisfies Record<Denied["status"], keyof typeof CODE_OF>;
 
-const drawSchema = z.object({ projectId: z.string().min(1).max(64) }).strict();
-const pickSchema = z
-  .object({ projectId: z.string().min(1).max(64), draftId: z.string().min(1).max(64) })
-  .strict();
+// Each id is a UUID before any query, `withWorkspace` call, unit or `fetch` (`logo-ids-1`).
+const uuid = z.string().regex(UUID_FORM);
+const drawSchema = z.object({ projectId: uuid }).strict();
+const pickSchema = z.object({ projectId: uuid, draftId: uuid }).strict();
 
 const errorNameOf = (error: unknown) => (error instanceof Error ? error.name : "unknown");
 

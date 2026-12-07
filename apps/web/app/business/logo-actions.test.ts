@@ -1197,6 +1197,56 @@ describe("pick, draw again, pick", () => {
   });
 });
 
+// ORV-341 row 33 (`logo-ids-1`): an id that is not a UUID is refused at the action, before the
+// project is opened, a `logo-image` unit is counted or a request is made.
+describe("ids that are not UUIDs", () => {
+  const BAD = [
+    ["a UUID with a NUL character after it", `${PROJECT}\u0000`],
+    ["not-a-uuid", "not-a-uuid"],
+    ["a text of 100,000 characters a", "a".repeat(100_000)],
+  ] as const;
+  const stoppedBeforeAnyWork = () => {
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(unitsOf("logo-image")).toEqual([]);
+    for (const step of [
+      "open",
+      "frame",
+      "key",
+      "estimate",
+      "spend-check",
+      "save",
+      "pick",
+      "store",
+    ]) {
+      expect(state.order).not.toContain(step);
+    }
+    expect(state.rounds).toEqual([]);
+    expect(state.picks).toEqual([]);
+    expect(state.objects.size).toBe(0);
+  };
+
+  it.each(BAD)("drawLogoDrafts answers invalid-input for a project id of %s", async (_name, id) => {
+    const outcome = await drawLogoDrafts({ projectId: id });
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(state.order).toEqual(["session", "allow-list"]);
+    stoppedBeforeAnyWork();
+  });
+
+  it.each(BAD)("pickLogoDraft answers invalid-input for a project id of %s", async (_name, id) => {
+    const outcome = await pickLogoDraft({ projectId: id, draftId: UNKNOWN });
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(state.order).toEqual(["session", "allow-list", "consume"]);
+    stoppedBeforeAnyWork();
+  });
+
+  it.each(BAD)("pickLogoDraft answers invalid-input for a draft id of %s", async (_name, id) => {
+    const outcome = await pickLogoDraft({ projectId: PROJECT, draftId: id });
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(state.order).toEqual(["session", "allow-list", "consume"]);
+    stoppedBeforeAnyWork();
+  });
+});
+
 // T22, row 17.
 describe("a round after colour", () => {
   it("keeps R1's frame with madeWithout color, and gives R2 the signature family and no one-colour sentence", async () => {

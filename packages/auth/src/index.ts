@@ -8,7 +8,7 @@ export { BUSINESS_LIST_LIMIT, BusinessError, businessService } from "./business.
 export type { BusinessService, OpenedProject, ProjectSummary } from "./business.ts";
 export { foundationService } from "./foundation.ts";
 export type { FoundationService } from "./foundation.ts";
-export { logoService } from "./logo.ts";
+export { logoService, UUID_FORM } from "./logo.ts";
 export type {
   LogoMediaType,
   LogoService,
