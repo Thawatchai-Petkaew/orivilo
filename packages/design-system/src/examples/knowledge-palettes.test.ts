@@ -1084,14 +1084,14 @@ describe("knowledge ids are links only when the build holds page 2", () => {
       expect(panelWithout).not.toContain("-my-1");
     });
 
-    it("gives the reason list gap-4 and each item gap-2 with the link, gap-3 and none without", () => {
-      const list = classOf(withLink, "ul", '<li class="flex flex-col gap-2"');
-      expect(tokens(list)).toContain("gap-4");
+    it("gives the reason list gap-6 and each item gap-3 with the link, gap-3 and none without", () => {
+      const list = classOf(withLink, "ul", '<li class="flex flex-col gap-3"');
+      expect(tokens(list)).toContain("gap-6");
       expect(tokens(list)).not.toContain("gap-3");
-      expect(withLink.match(/<li class="flex flex-col gap-2"/g)).toHaveLength(two.length);
+      expect(withLink.match(/<li class="flex flex-col gap-3"/g)).toHaveLength(two.length);
       const plain = classOf(without, "ul", '<li class="flex flex-col"');
       expect(tokens(plain)).toContain("gap-3");
-      expect(tokens(plain)).not.toContain("gap-4");
+      expect(tokens(plain)).not.toContain("gap-6");
       expect(without.match(/<li class="flex flex-col"/g)).toHaveLength(two.length);
     });
 

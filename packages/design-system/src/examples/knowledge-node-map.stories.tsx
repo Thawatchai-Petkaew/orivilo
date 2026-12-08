@@ -17,6 +17,7 @@ import { fill, messagesFor } from "../i18n/messages/index";
 import { expectGround, expectNoGlyphClip } from "../testing/visual-asserts";
 import { expectFitsAt360, textOf } from "./business-story-helpers";
 import { listOfNodes } from "./business-text";
+import { expectHaloClearOfInk } from "./knowledge-halo";
 import { PALETTES_STORY_ID } from "./knowledge-links";
 import { KnowledgeNodeMap } from "./knowledge-node-map";
 
@@ -79,6 +80,20 @@ async function expectView(canvasElement: HTMLElement, locale: Locale) {
   await expect(canvasElement.querySelector(".react-flow")).toBeNull();
 }
 
+/**
+ * Design E9 (the ink rule) on this page: the colour node's link stands 16 px under the last id line
+ * of its knowledge list (an id line), and with keyboard focus its halo stays clear of that ink.
+ */
+async function expectLinkHalo(canvasElement: HTMLElement) {
+  const colour = nodeOf(canvasElement, "color");
+  const last = part(colour, '[data-node-list="knowledge"] li:last-child');
+  await expectHaloClearOfInk(
+    part(canvasElement, "[data-open-palettes]"),
+    { over: { line: last, holds: "id" } },
+    "colour node link under its last id line",
+  );
+}
+
 // ----- stories -----
 
 /** The nodes in the code's order, in English, then the steps named apart. */
@@ -101,6 +116,7 @@ export const InThai: Story = {
   globals: { locale: "th" },
   play: async ({ canvasElement }) => {
     await expectView(canvasElement, "th");
+    await expectLinkHalo(canvasElement);
   },
 };
 
@@ -131,6 +147,7 @@ export const ColourNode: Story = {
     await expect(document.activeElement).toBe(link);
     await expect(link.matches(":focus-visible")).toBe(true);
     await expect(canvasElement.querySelectorAll("a")).toHaveLength(1);
+    await expectLinkHalo(canvasElement);
   },
 };
 

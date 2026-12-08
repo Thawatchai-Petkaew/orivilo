@@ -208,10 +208,10 @@ export function Reasons({
       <dt className="text-label-md text-text-secondary">{t.because}</dt>
       <dd className="m-0">
         <ul
-          className={`m-0 flex max-w-[65ch] list-none flex-col p-0 ${link === undefined ? "gap-3" : "gap-4"}`}
+          className={`m-0 flex max-w-[65ch] list-none flex-col p-0 ${link === undefined ? "gap-3" : "gap-6"}`}
         >
           {because.map((id) => (
-            <li key={id} className={link === undefined ? "flex flex-col" : "flex flex-col gap-2"}>
+            <li key={id} className={link === undefined ? "flex flex-col" : "flex flex-col gap-3"}>
               <KnowledgeId id={id} link={link} size="text-label-md" ink="text-text-primary" />
               <span className="text-body-sm text-text-secondary">
                 {KNOWLEDGE.get(id)?.statement[locale]}

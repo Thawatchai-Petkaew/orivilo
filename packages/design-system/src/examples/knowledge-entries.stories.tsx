@@ -11,6 +11,7 @@ import { messagesFor } from "../i18n/messages/index";
 import { expectGround, expectNoGlyphClip } from "../testing/visual-asserts";
 import { expectFitsAt360, textOf } from "./business-story-helpers";
 import { KnowledgeEntries } from "./knowledge-entries";
+import { expectHaloClearOfInk } from "./knowledge-halo";
 import { entryArg, PALETTES_STORY_ID } from "./knowledge-links";
 import { oriviloPalette } from "./knowledge-palettes.data";
 
@@ -82,6 +83,68 @@ function citedBy(id: string) {
   };
 }
 
+/**
+ * Design E9 (the ink rule) on this page: the first where-used id of an entry stands 12 px under its
+ * term, and a source's URL link 12 px under the meta line above it (a margin or padding of 8 px
+ * above the link's own 4 px), both lines that can hold Thai; with keyboard focus on each, the halo
+ * stays clear of the ink of that line.
+ */
+async function expectEntryHalos(canvasElement: HTMLElement) {
+  const idList = part(canvasElement, "[data-where-used] [data-rules]");
+  const term = idList.previousElementSibling as HTMLElement;
+  const first = part(idList, "a");
+  await expect(getComputedStyle(part(idList, "ul")).paddingTop).toBe("8px");
+  const idTop = first.getBoundingClientRect().top + parseFloat(getComputedStyle(first).paddingTop);
+  await expect(idTop - term.getBoundingClientRect().bottom).toBeCloseTo(12, 0);
+  await expectHaloClearOfInk(
+    first,
+    { over: { line: term, holds: "thai" } },
+    "where-used id under its term",
+  );
+  const sourceLink = part(canvasElement, "[data-source-link]");
+  const meta = sourceLink.previousElementSibling as HTMLElement;
+  await expect(getComputedStyle(sourceLink).marginTop).toBe("8px");
+  const linkTop =
+    sourceLink.getBoundingClientRect().top + parseFloat(getComputedStyle(sourceLink).paddingTop);
+  await expect(linkTop - meta.getBoundingClientRect().bottom).toBeCloseTo(12, 0);
+  await expectHaloClearOfInk(
+    sourceLink,
+    { over: { line: meta, holds: "thai" } },
+    "source link under its meta line",
+  );
+}
+
+/**
+ * Design E9 (8): an id that wraps onto a second row of its list stands 8 px under the id before it,
+ * two id lines, so the halo of each keeps its 2 px clear of the other's worst ink: the first
+ * wrapped pair of any where-used list on the page.
+ */
+async function expectWrappedIdHalos(canvasElement: HTMLElement) {
+  const lists = [...canvasElement.querySelectorAll<HTMLElement>("[data-where-used] ul")];
+  const pair = lists.flatMap((list) => {
+    const links = [...list.querySelectorAll<HTMLElement>("a")];
+    const at = links.findIndex(
+      (link, i) =>
+        i > 0 &&
+        link.getBoundingClientRect().top >
+          (links[i - 1] as HTMLElement).getBoundingClientRect().top + 1,
+    );
+    return at < 1 ? [] : [[links[at - 1], links[at]] as [HTMLElement, HTMLElement]];
+  })[0];
+  await expect(pair, "a where-used list wraps onto a second row").toBeDefined();
+  const [above, below] = pair as [HTMLElement, HTMLElement];
+  await expectHaloClearOfInk(
+    above,
+    { under: { line: below, holds: "id" } },
+    "wrapped id over the next row",
+  );
+  await expectHaloClearOfInk(
+    below,
+    { over: { line: above, holds: "id" } },
+    "wrapped id under the row before",
+  );
+}
+
 // ----- stories -----
 
 /** The entries in the engine's order, in English: the title, the note, and each entry's values. */
@@ -102,6 +165,7 @@ export const InThai: Story = {
   globals: { locale: "th" },
   play: async ({ canvasElement }) => {
     await expectFirstView(canvasElement, "th");
+    await expectEntryHalos(canvasElement);
   },
 };
 
@@ -110,12 +174,9 @@ export const WhereUsed: Story = {
   globals: { locale: "en" },
   play: async ({ canvasElement }) => {
     const t = messagesFor("en").knowledgeEntries;
-    // Design E9: a source's URL link stands 8 px under the meta line above it.
-    const sourceLink = part(canvasElement, "[data-source-link]");
-    const meta = sourceLink.previousElementSibling as HTMLElement;
-    const linkTop =
-      sourceLink.getBoundingClientRect().top + parseFloat(getComputedStyle(sourceLink).paddingTop);
-    await expect(linkTop - meta.getBoundingClientRect().bottom).toBeCloseTo(8, 0);
+    // Design E9: a source's URL link stands 12 px under the meta line above it, and the first id
+    // of a where-used list 12 px under its term; the halo stays clear of the ink of both.
+    await expectEntryHalos(canvasElement);
     const cited = COLOR_KNOWLEDGE.find(
       (entry) => citedBy(entry.id).rules.length > 0,
     ) as KnowledgeEntry;
@@ -134,12 +195,6 @@ export const WhereUsed: Story = {
     const link = part(section, "[data-where-link]");
     await expect(link.getAttribute("href")).toContain(`?path=/story/${PALETTES_STORY_ID}`);
     await expect(link.getAttribute("target")).toBe("_top");
-    // Design E9: the first id's line box (its border box less its padding) stands 8 px under the term.
-    const term = part(section, "[data-rules]").previousElementSibling as HTMLElement;
-    const first = part(section, "[data-rules] a");
-    const lineTop =
-      first.getBoundingClientRect().top + parseFloat(getComputedStyle(first).paddingTop);
-    await expect(lineTop - term.getBoundingClientRect().bottom).toBeCloseTo(8, 0);
     // An entry nothing cites shows the one sentence in place of both lists and the line.
     const none = part(tileOf(canvasElement, alone.id), "[data-where-used]");
     await expect(textOf(part(none, "h3"))).toBe(t.whereUsed);
@@ -201,5 +256,6 @@ export const Narrow: Story = {
     await expectFitsAt360(canvasElement);
     const frame = part(canvasElement, "[data-narrow]");
     expectNoGlyphClip(part(tileOf(canvasElement, FIRST.id), "[data-statement]"), frame);
+    await expectWrappedIdHalos(canvasElement);
   },
 };

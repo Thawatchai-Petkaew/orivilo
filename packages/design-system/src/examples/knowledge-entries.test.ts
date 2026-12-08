@@ -273,6 +273,38 @@ describe("page 2 marks the entry asked for", () => {
   });
 });
 
+/**
+ * Design E9 (after the second sign-off of PR 292): the room a link takes on this page. A source's
+ * URL link sits 8 px under its meta line and each where-used id list starts 8 px under its term,
+ * so a focused link's halo stays 2 px clear of the Thai marks above it. The 12 px between the two
+ * lines is the link's own 4 px box on top of that 8; the plays read the ink.
+ */
+describe("page 2 gives a link room under a line that can hold Thai", () => {
+  const tokens = (tag: string) => (/class="([^"]*)"/.exec(tag)?.[1] ?? "").split(" ");
+  const withUrl = COLOR_KNOWLEDGE.find((entry) => entry.sources.some((s) => s.url !== undefined));
+  const cited = COLOR_KNOWLEDGE.find((entry) => citedBy(entry.id).rules.length > 0);
+
+  it("puts mt-2, not mt-1, on every source link", () => {
+    const { markup } = render("en", { rows: entryRows([withUrl as KnowledgeEntry]) });
+    const tags = tagsOf(markup, "a").filter((tag) => tag.includes("data-source-link"));
+    expect(tags.length).toBeGreaterThan(0);
+    for (const tag of tags) {
+      expect(tokens(tag)).toContain("mt-2");
+      expect(tokens(tag)).not.toContain("mt-1");
+    }
+  });
+
+  it("puts pt-2, not pt-1, on every where-used id list", () => {
+    const { markup } = render("en", { rows: entryRows([cited as KnowledgeEntry]) });
+    const lists = tagsOf(markup, "ul").filter((tag) => tag.includes("flex-wrap"));
+    expect(lists.length).toBeGreaterThan(0);
+    for (const tag of lists) {
+      expect(tokens(tag)).toContain("pt-2");
+      expect(tokens(tag)).not.toContain("pt-1");
+    }
+  });
+});
+
 describe("the links of the knowledge pages", () => {
   /** Storybook's own rule for an arg value in an address (`parseArgsParam`, storybook 10). */
   const STORYBOOK_ARG = /^[a-zA-Z0-9 _-]*$/;

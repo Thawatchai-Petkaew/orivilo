@@ -20,6 +20,7 @@ import {
   curatedPalette,
   picksOf,
 } from "./knowledge-palettes.data";
+import { expectHaloClearOfInk } from "./knowledge-halo";
 import { ENTRIES_STORY_ID, entryAddress, entryArg } from "./knowledge-links";
 import { KnowledgePalettes } from "./knowledge-palettes";
 
@@ -97,10 +98,11 @@ const firstLine = (el: Element): DOMRect => {
 
 /**
  * Design E9 and E13: a knowledge id that is a link stands on its label's line, 0 px between the two
- * first lines, when it sits beside the label; and 8 px lie between the id's line box (its border
- * box less its padding) and the label line above it when it stands under it.
+ * first lines, when it sits beside the label; and `under` px lie between the id's line box (its
+ * border box less its padding) and the label line above it when it stands under it: 12 under a
+ * term (a line that can hold Thai), 8 under a role path (an id line).
  */
-function expectIdOnItsLabel(label: Element, link: Element) {
+function expectIdOnItsLabel(label: Element, link: Element, under: 8 | 12) {
   const a = firstLine(label);
   const b = firstLine(link);
   if (b.left > a.right) {
@@ -108,8 +110,59 @@ function expectIdOnItsLabel(label: Element, link: Element) {
   } else {
     const box = link.getBoundingClientRect();
     const lineTop = box.top + parseFloat(getComputedStyle(link).paddingTop);
-    expect(Math.abs(lineTop - label.getBoundingClientRect().bottom - 8)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(lineTop - label.getBoundingClientRect().bottom - under)).toBeLessThanOrEqual(
+      0.5,
+    );
   }
+}
+
+/**
+ * Design E9 (the ink rule) and E13 (c, d) on an opened reason: each id link of its "Because" list
+ * keeps the halo 2 px clear of the glyph ink of the line under it (its statement, a line that can
+ * hold Thai) and of the line over it (the statement of the item before, else the term when the id
+ * stands under it, else the last rule id of the list above, an id line), and each item's rows lie
+ * 12 px apart with 24 px between the items.
+ */
+async function expectReasonHalos(content: HTMLElement, place: string) {
+  const term = [...content.querySelectorAll("dt")].find((dt) =>
+    dt.nextElementSibling?.querySelector("li > a"),
+  );
+  const list = term?.nextElementSibling?.querySelector("ul") as HTMLElement;
+  const items = [...list.children] as HTMLElement[];
+  await expect(items.length).toBeGreaterThan(0);
+  await expect(getComputedStyle(list).rowGap).toBe("24px");
+  const ruleIds = (term?.previousElementSibling as HTMLElement).querySelector("ul")
+    ?.lastElementChild as HTMLElement | null;
+  for (const [i, item] of items.entries()) {
+    const link = item.querySelector("a") as HTMLElement;
+    const statement = item.lastElementChild as HTMLElement;
+    await expect(getComputedStyle(item).rowGap).toBe("12px");
+    const stands =
+      link.getBoundingClientRect().top >= (term as HTMLElement).getBoundingClientRect().bottom;
+    const before = i > 0 ? (items[i - 1]?.lastElementChild as HTMLElement) : undefined;
+    const over =
+      before !== undefined
+        ? { line: before, holds: "thai" as const }
+        : stands
+          ? { line: term as HTMLElement, holds: "thai" as const }
+          : ruleIds === null
+            ? undefined
+            : { line: ruleIds, holds: "id" as const };
+    await expectHaloClearOfInk(
+      link,
+      { ...(over ? { over } : {}), under: { line: statement, holds: "thai" } },
+      `${place}, id ${i + 1} of ${items.length}`,
+    );
+  }
+}
+
+/** One role opened by its trigger: the `dl` of its reasons. */
+async function openRole(canvasElement: HTMLElement, path: string) {
+  const row = roleRow(canvasElement, path);
+  const trigger = within(row).getByRole("button", { name: path });
+  await userEvent.click(trigger);
+  await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "true"));
+  return row.querySelector("dl") as HTMLElement;
 }
 
 /** What both languages show on first render: the title, the note, the limits and ORIVILO's palette. */
@@ -188,6 +241,9 @@ export const InThai: Story = {
   globals: { locale: "th" },
   play: async ({ canvasElement }) => {
     await expectFirstView(canvasElement, "th");
+    // Design E9: with a reason opened, each id link keeps its halo clear of the Thai marks around it.
+    if (PAGE_2_HELD)
+      await expectReasonHalos(await openRole(canvasElement, "action.primary"), "Thai reasons");
   },
 };
 
@@ -321,8 +377,8 @@ export const Reasons: Story = {
     if (PAGE_2_HELD) {
       const because = [...content.querySelectorAll("dt")].find((dt) => textOf(dt) === t.because);
       const first = (because?.nextElementSibling as HTMLElement).querySelector("a") as HTMLElement;
-      expectIdOnItsLabel(because as HTMLElement, first);
-      // The statement stands 8 px under the id's line box, and the next item 16 px under that one.
+      expectIdOnItsLabel(because as HTMLElement, first, 12);
+      // The statement stands 12 px under the id's line box, and the next item 24 px under that one.
       const items = [...(first.closest("ul") as HTMLElement).children] as HTMLElement[];
       const line = (el: Element) => {
         const box = el.getBoundingClientRect();
@@ -330,16 +386,17 @@ export const Reasons: Story = {
       };
       await expect(items.length).toBeGreaterThan(1);
       await expect(items[0]?.lastElementChild?.getBoundingClientRect().top).toBeCloseTo(
-        line(first) + 8,
+        line(first) + 12,
         0,
       );
       await expect(
         (items[1] as HTMLElement).getBoundingClientRect().top -
           (items[0] as HTMLElement).getBoundingClientRect().bottom,
-      ).toBeCloseTo(16, 0);
+      ).toBeCloseTo(24, 0);
+      await expectReasonHalos(content, "role reasons");
       // The contract list: each id stands on the role path's line beside it (the page is wide here).
       const row = part(canvasElement, "[data-contract] li");
-      expectIdOnItsLabel(row.children[0] as HTMLElement, row.querySelector("a") as HTMLElement);
+      expectIdOnItsLabel(row.children[0] as HTMLElement, row.querySelector("a") as HTMLElement, 8);
       await expect(
         content.querySelector(`a[href$="args=entry:${entryArg("color.action-is-functional")}"]`),
       ).toHaveAttribute(
@@ -353,6 +410,8 @@ export const Reasons: Story = {
     await userEvent.click(within(summary).getByRole("button"));
     await waitFor(() => expect(summary.querySelector("dl")).not.toBeNull());
     await expectIdLinks(summary.querySelector("dl") as HTMLElement, decision?.because ?? []);
+    if (PAGE_2_HELD)
+      await expectReasonHalos(summary.querySelector("dl") as HTMLElement, "decision reasons");
     const entry = COLOR_KNOWLEDGE.find((e) => e.id === "color.action-is-functional");
     await expect(textOf(content)).toContain(entry?.statement.en);
   },
@@ -408,7 +467,20 @@ export const Narrow: Story = {
     if (PAGE_2_HELD) {
       // Below 48rem the role path stands above its id, 8 px between the two lines (design E13 a).
       const row = part(canvasElement, "[data-contract] li");
-      expectIdOnItsLabel(row.children[0] as HTMLElement, row.querySelector("a") as HTMLElement);
+      const id = row.querySelector("a") as HTMLElement;
+      expectIdOnItsLabel(row.children[0] as HTMLElement, id, 8);
+      await expectHaloClearOfInk(
+        id,
+        { over: { line: row.children[0] as HTMLElement, holds: "id" } },
+        "contract id under its role path",
+      );
+      // An opened reason: the id stands under "Because" here, 12 px under the term.
+      const content = await openRole(canvasElement, "action.primary");
+      const because = [...content.querySelectorAll("dt")].find((dt) =>
+        dt.nextElementSibling?.querySelector("li > a"),
+      ) as HTMLElement;
+      expectIdOnItsLabel(because, content.querySelector("li > a") as HTMLElement, 12);
+      await expectReasonHalos(content, "narrow reasons");
     }
     await expect(part(canvasElement, "[data-choice]").getBoundingClientRect().bottom).toBeLessThan(
       part(canvasElement, "[data-summary]").getBoundingClientRect().top,
