@@ -62,6 +62,31 @@ export type InkKind = keyof typeof WORST_INK;
 /** A line next to the link: the element that holds the text, and what that text can hold. */
 export type HaloNeighbour = { line: HTMLElement; holds: InkKind };
 
+/** The font of a line as a canvas takes it, from the line's computed style. */
+function fontOf(line: HTMLElement) {
+  const style = getComputedStyle(line);
+  return `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+}
+
+/**
+ * Load the face the fixture is set in before it is measured. `document.fonts.ready` waits only for
+ * loads already running, and a unicode-range face (Sarabun's Thai) starts loading when text asks for
+ * it, so a play that is the first to need it would measure in a fallback font and read lenient
+ * (1.4 px in the proof of 2026-12-08). Red when no face is found for the fixture or one fails.
+ */
+async function loadFaceOf(line: HTMLElement, holds: InkKind) {
+  const font = fontOf(line);
+  const faces = await document.fonts.load(font, WORST_INK[holds]);
+  expect(faces.length, `a face is found for the ${holds} fixture in ${font}`).toBeGreaterThan(0);
+  expect(
+    faces.map((face) => face.status),
+    `every face of the ${holds} fixture is loaded in ${font}`,
+  ).toEqual(faces.map(() => "loaded"));
+  expect(document.fonts.check(font, WORST_INK[holds]), `${font} is available for ${holds}`).toBe(
+    true,
+  );
+}
+
 /** The glyph bounds of the fixture laid on the line's first or last line box, in viewport px. */
 function inkOf(line: HTMLElement, holds: InkKind, which: "first" | "last") {
   const style = getComputedStyle(line);
@@ -77,7 +102,7 @@ function inkOf(line: HTMLElement, holds: InkKind, which: "first" | "last") {
         lineHeight;
   const ctx = document.createElement("canvas").getContext("2d");
   if (!ctx) throw new RangeError("no 2d canvas");
-  ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  ctx.font = fontOf(line);
   const m = ctx.measureText(WORST_INK[holds]);
   const baseline =
     boxTop +
@@ -113,6 +138,9 @@ export async function expectHaloClearOfInk(
   place: string,
 ) {
   await document.fonts.ready;
+  // The faces load before the box is read: a face arriving later could reflow the page.
+  if (where.over) await loadFaceOf(where.over.line, where.over.holds);
+  if (where.under) await loadFaceOf(where.under.line, where.under.holds);
   await focusWithKeyboard(link);
   const box = link.getBoundingClientRect();
   if (where.over) {

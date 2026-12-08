@@ -86,8 +86,9 @@ function citedBy(id: string) {
 /**
  * Design E9 (the ink rule) on this page: the first where-used id of an entry stands 12 px under its
  * term, and a source's URL link 12 px under the meta line above it (a margin or padding of 8 px
- * above the link's own 4 px), both lines that can hold Thai; with keyboard focus on each, the halo
- * stays clear of the ink of that line.
+ * above the link's own 4 px), both lines that can hold Thai; the last rule id stands 16 px over the
+ * roles term, and a source link 16 px over the next source's title (places 9 and 11); with keyboard
+ * focus on each, the halo stays clear of the ink of that line.
  */
 async function expectEntryHalos(canvasElement: HTMLElement) {
   const idList = part(canvasElement, "[data-where-used] [data-rules]");
@@ -111,6 +112,29 @@ async function expectEntryHalos(canvasElement: HTMLElement) {
     sourceLink,
     { over: { line: meta, holds: "thai" } },
     "source link under its meta line",
+  );
+  // (9) The last rule id of a list stands 16 px over the roles term (a line that can hold Thai):
+  // the list's last link, under the next pair's term, the term being the next pair's first child.
+  const lastRule = [...idList.querySelectorAll<HTMLElement>("a")].pop() as HTMLElement;
+  const rolesTerm = idList.parentElement?.nextElementSibling?.firstElementChild as HTMLElement;
+  await expect(rolesTerm.tagName, "the pair after the rules is led by a term").toBe("DT");
+  await expectHaloClearOfInk(
+    lastRule,
+    { under: { line: rolesTerm, holds: "thai" } },
+    "last rule id over the roles term",
+  );
+  // (11) A source's URL link that has a next source stands 16 px over that source's title (a line
+  // that can hold Thai): the first such link on the page, over the title of the li after its own.
+  const linkWithNext = [...canvasElement.querySelectorAll<HTMLElement>("[data-source-link]")].find(
+    (link) => link.closest("li")?.nextElementSibling,
+  ) as HTMLElement;
+  await expect(linkWithNext, "an entry holds a source link with a source after it").toBeDefined();
+  const nextTitle = linkWithNext.closest("li")?.nextElementSibling
+    ?.firstElementChild as HTMLElement;
+  await expectHaloClearOfInk(
+    linkWithNext,
+    { under: { line: nextTitle, holds: "thai" } },
+    "source link over the next source's title",
   );
 }
 
