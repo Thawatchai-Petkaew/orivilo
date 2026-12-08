@@ -1,360 +1,407 @@
-# ORV-347 design: the account page as one example screen, the sign-in screen with the sample board
+# ORV-347 design: the sign-in screen staged on the prototype's own board
 
-Card: ORV-347. Spec: `docs/specs/ORV-347/spec.md` v1.1, rows 1 to 25, with the rules `account-view-1`,
-`account-width-1`, `signin-screen-1`, `signin-refusal-1`, `signin-graphic-1`, `account-copy-1` and
-`account-example-1`, and the main session's rulings of ORV-347 comments 11192 and 11201. Example
-`AccountScreen` in `packages/design-system/src/examples/account.tsx`, stories under
-`Examples/Application: Account`. Rows 15, 16, 17 and 24 render nothing and have no design row. Design
-round r1 (task ORV-347-design-r1) replaces design v1, which drew the screen in the shell's narrow
-column with no graph.
+Card: ORV-347. Spec: `docs/specs/ORV-347/spec.md` (the v1.2 text in the worktree, not yet committed),
+whose rules this round asks product to change (section 8). Design round r2 (task ORV-347-design-r2)
+replaces round r1 (commit 16e81e3), which the owner rejected on 2026-12-08 (ORV-347 comment 11208):
+too plain beside the prototype board, a navigation bar he did not want, wording that read oddly. The
+main session's rulings on that comment: both r1 compositions are rejected; the graphic is the
+prototype's own board, staged large; the spec's closed list of eight nodes, its 4 to 7 count and its
+two-picture cap no longer bind the design; no navigation on the signed-out screen (`layout.tsx` may
+change for it); benchmark first; the copy is rewritten. What stays: the board is a sample and says
+so, AI pictures keep a label, nothing new is generated, nothing on the board is operable, the button
+never waits for the board or moves, authentication does not change, Google is the only method.
 
-## The ask and the decision
+Builder rows are not written in this round: they follow once the owner accepts a look.
 
-A person who lands on `/account` signed out reads, in this order: whose product this is, what signing
-in gives, the one thing to press (with the place a refusal appears), and who can use the product
-today. Beside those four parts, a sample board shows what the product makes, labelled as a sample
-(`signin-graphic-1`). The owner's bar: a screen that fills a desktop window, leads with the node
-product, and looks like ORIVILO's own system (tonal layers, rims, no plain or templated screen).
+## 1. Benchmark: seventeen sign-in screens
 
-Two compositions were drawn on the same content (the same four parts, the same five nodes, the same
-one picture) and rendered (section 9):
-
-- **A, the stage beside.** The four parts stand on the page canvas in a 320 px column on the shell
-  header's start edge, with a large heading; to their right, a framed board stage runs to 24 px from
-  the window's end edge and foot. For a person who should read the sign-in first and see the product
-  as a separate picture next to it.
-- **B, the board around the card.** The whole screen under the header is one board; the four parts sit
-  in a white card on it, on the header's start edge, and the board's nodes run on both sides of the
-  card, one line passing under it. For a person who should feel they are signing in on the product's
-  own board, with the call to action inside the flow.
-
-**Recommendation: B.** A is the split sign-in screen of most templates (form on the left, picture on
-the right) and at 1280 it has to crop the guidebook, the board's result, at its frame (70 percent of
-the node shows); B uses the whole window, shows every node whole at 1280 and 1440, keeps the parts in
-one calm card that is the biggest and highest-contrast object on the screen, and spends no extra
-surface or token. Its cost is one check: row 18 measures the graph's root box against the parts box,
-and in B the board's root lies under the card, so the check has to measure the nodes instead (needs
-decision 3). The rows below build B; section 7 lists what A changes.
-
-The `frontend-design` critique, both compositions against its tells and DESIGN.md section 9:
-
-- Removed from both: the centred card on a glow, a logo repeated over the form (the header shows the
-  lockup, the screen the mark only), the "or" divider and provider stack (Google only), grey fine print
-  under 14 px, an illustration pasted beside a form (the graphic is the product's own board, drawn by
-  the board component with the sample brand's own results), invented trust or AI claims (the one AI
-  word is the label on the AI picture), ambient motion (nothing moves).
-- Removed from B: the split screen (form left, picture right), the dead side margin of a narrow column
-  (the board fills it, and the core idea node sits in it), a second plane or glow (the violet comes
-  only from the sample brand's mark, palette and guidebook page).
-- Left in A: the split screen. Left in both: one board chip "View only" that the board component draws
-  (needs decision 2).
-
-Principles taken from the one reference the owner named (comfy.org's hero, seen once, nothing
-copied), and how ours differs:
-
-1. The graph is the hero at the scale of the heading: its nodes are as big as the call to action. Ours:
-   nodes at zoom 1 (titles 14 px, results 14 to 20 px) beside a 32 px heading; the sign-in parts stay
-   the largest and first, as `signin-screen-1` ranks them.
-2. Nodes carry results, not labels: each node shows a thing made. Ours: the brand's own sentence, the
-   real mark through `Logo`, its palette, its type, and a guidebook spread with one picture.
-3. Lines lead the eye from inputs to one larger output. Ours: four lines converge on the guidebook,
-   the largest node, at the far end; the lines are the engine's real requires (W3), never decoration.
-4. The call to action sits inside the flow. Ours (B): the card stands between the core idea and the
-   logo mark, and the core idea's line runs under it. Unlike the reference: light and dark from the
-   system, ink action, no neon accent, no cropped output, a visible sample label, nothing interactive.
-
-## 1. Structure
-
-Composition B at 1440 by 900 (the header column `max-w-2xl` starts at x 400; main starts at y 48):
-
-```text
-[shell header: horizontal logo, Studio, Account                 Thai  English]
-+-- board (x 24 to 1416, y 72 to 876, the present board's ground, hairline, radius 24) ---------+
-|                 +-- card x 400, 360 wide ----+                                  [View only]  |
-|                 | (mark 56)                  |   Logo mark                                   |
-|  Core idea      | Sign in to ORIVILO (h1)    |  [ mark tile ]--+                             |
-|  [ A loop that  | promise                    |                 |   Brand guidebook           |
-|    does not  ]--|--- line runs under card ---|--> (in)         +-->[ photo | cover ]         |
-|                 | [ Sign in with Google ]    |   Colour            [ AI image ]              |
-|                 | status region              |  [ swatches ]---->                            |
-|                 | access line                |   Typography                                  |
-|                 +----------------------------+  [ Latin: Inter ]-->                          |
-|                                                [Sample board, not your data]   React Flow    |
-+-----------------------------------------------------------------------------------------------+
-```
-
-Under a container of 78rem (1248 px), the card takes the full column (16 px from the window's edges,
-the header's own inset at 360) and the board's reduced form follows it as a block: three nodes in a
-384 px stage, the label under the stage. Signed in and not configured, the screen is the same card
-with no board (`signin-graphic-1` clause 8).
-
-## 2. Rows the builder builds
-
-Every colour, line and ground is a semantic token or comes from a catalog component; the example names
-no recipe class (`node-views.test.ts`) and no colour, radius or shadow value of its own. Components
-and props read from their types: `Logo` (`LogoProps`: `kind`, `height`, `tone`, `decorative`,
-`className`), `Card` (`CardStaticProps`: `variant`, `as`, `className`), `Button` (`ButtonProps`:
-`variant`, `size`, `loading`, `loadingLabel`, `asChild`, `type`), `Badge` (`BadgeProps`: `variant`,
-`size`, `className`), `CanvasBoard` (`CanvasBoardProps`: `graph`, `variant`, `label`, `renderBody`,
-`fitView`, `chrome`, `minimap`, `children`), `TrueHandles` (`src/examples/true-handles.tsx`, as every
-board of the examples composes it), the graph types `BoardNode`, `Graph`, `PortSpec` of
-`components/canvas-board/graph`. `Phrases` is the one exported from `color-view.tsx` (on
-`phraseParts`, split at ASCII white space and at each U+200B); no third copy is written. Data
-attributes are for plays and tests only.
-
-### 2.1 Frame (rows 1, 14, 15, 18, 19, `account-width-1`)
+Opened on 2026-12-08 in headed Chrome with a temporary profile, 1440 by 900; no field typed, no
+prompt accepted, nothing signed in or downloaded. Captures stay in the session scratch folder
+(`orv-347-design-r2/bench/`) and the contact sheet `ORV-347-r2-benchmark.png` is for the main
+session only. Skipped: Raycast (404), LINE Business ID (URL invalid without a login request),
+Wongnai consumer (HTTP failure), TrueID (unreachable), Agoda Thai (404), Central Online (404), meb
+and SCB Business Net (redirect to a home or splash page), Lazada (English labels only), Blockdit (a
+feed behind a modal). Wording below is quoted as observed, for reference only; nothing is reused.
 
 <!-- prettier-ignore -->
-| # | What | Target | How a play or test holds it |
-| --- | --- | --- | --- |
-| S0 | Props (suggested; the tech notes may rename) | `AccountScreen` takes one `view`: `{ kind: "not-configured" }`, `{ kind: "signed-out"; formAction; pending: boolean; refusal: AccountRefusal \| null }` or `{ kind: "signed-in"; email: string; workspace: string; businessesHref: string; signOutAction }`, with `AccountRefusal = { reason: string; retry?: string; reference?: string }`, the shape `signInLine` returns today, filled by the app (W1 unchanged). The screen reads every word from `useMessages()`; it knows no route. The sample board takes no prop: it is a fixed picture inside the example (`signin-graphic-1` clause 10) | Page test: `page.tsx` renders the example (row 15) |
-| F1 | Root | `div data-account-screen className="@container relative w-full overflow-x-clip"`, the only child of `main` (no class on `main`, row 15). Full window width: `layout.tsx` bounds only its header (`max-w-2xl`); `main` is a block child of `[data-page]` with no width of its own, so the screen reaches both window edges with no layout change (`account-width-1`, checked against `apps/web/app/layout.tsx`). No `justify-center`, no `min-h-dvh` on this element (row 15, ORV-112 D2a) | Page test: the class list of `[data-account-screen]` holds neither |
-| F2 | Stage | Inside F1, `div data-account-stage className="flex flex-col gap-8 px-4 pt-8 pb-8 @[78rem]:relative @[78rem]:block @[78rem]:min-h-[max(36rem,calc(100dvh_-_3rem))] @[78rem]:p-6"`. Under 78rem: a column, 16 px inset (the header's at 360), 32 px from the header. From 78rem: a box from the header's foot to the window's foot (3rem is the header's one-row height, measured 48 px at every width from 640 px; it wraps only under 640), with the board 24 px in from every window edge. Top-anchored: the card's top never depends on the window's height, so the button stays put (D2a) | Play at 1280 by 800: `[data-signin-graphic]` box from y 72 to 776 and x 24 to 1256 (measured) |
-| F3 | Children, in this document order | (1) the card of S1, (2) the graph root of G1, only on the signed-out screens. The graph follows the card, so it follows the sign-in button in reading order (`signin-graphic-1` clause 4, row 20) though it is painted under the card from 78rem | Play: `button.compareDocumentPosition(graph) & 4` (measured true on all signed-out renders) |
+| Product | Beside the form | Navigation shown | Heading | Line under it | Button for Google | Small print | Thai words |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Comfy Cloud | Its own AI output, a framed carousel at the start half, model name on the picture, dark | Logo only | Log in to your account | New to Comfy? Sign up ... to get 5 free runs | LOG IN WITH GOOGLE (also GitHub, SSO, email link) | Terms and privacy, a contact link | none |
+| Figma | Nothing (cookie bar at the foot) | Logo only | Sign in to Figma | none | Continue with Google, then email and password | SSO, reset, "No account? Create one" | none |
+| Framer | Nothing | Mark above the heading | Welcome to Framer | The web design agent | Continue with Google, then email | none | none |
+| Canva | A full-bleed wall of its own templates behind a white card | Marketing nav, language at the foot | Log in or sign up in seconds | Use your email or another service ... | Continue with Google (also Facebook, email, Line) | Terms and privacy | none |
+| Runway | Its own product video on the start half, feature tabs and a caption over it | Feature tabs only | Welcome to Runway | Don't have an account? Sign up for free | Continue with Google (also Apple, SSO, password) | A long biometric data note, customer logos | none |
+| Krea | A full-height AI picture at the end half with "Created by ... with Krea Image" | Mark tile only | Welcome to Krea | Log in or sign up | Continue with Google (also Apple, SSO, email) | Terms and privacy, one line | none |
+| Midjourney | An animated full-screen field | Wordmark, "Return home" | none | none | Sign up / Log in | none | none |
+| Linear | Nothing, light grey ground | Mark only | Log in to Linear | none | Continue with Google (also email, SAML, passkey) | "Don't have an account? Sign up or learn more" | none |
+| Vercel | Nothing | Logo, a Sign Up button | Log in to Vercel | none | Continue with Google (after email; also GitHub, ChatGPT, SAML, passkey) | Terms, privacy at the foot | none |
+| Notion | Nothing | Mark only, language at the foot | Your AI workspace. | Log in to your Notion account | Google tile after email (also ChatGPT, Apple, Microsoft, passkey, SSO) | Terms and privacy | none |
+| Supabase | A customer quote with an avatar at the end half | Logo, a Documentation link | Welcome back | Sign in to your account | GitHub, ChatGPT, SSO (no Google) | Terms, privacy, update emails | none |
+| Stripe | A large gradient art bleeding behind a white card | Logo only | Sign in to your account | none | Google, after email and password | "New to Stripe? Create account" | none |
+| Shopee (Thai) | Brand orange field with an app promo beside a white card | Logo, a help link, full footer; a language chooser on first visit | เข้าสู่ระบบ | none | Google (a provider tile under "หรือ") | "โดยการเข้าสู่ระบบ ฉันได้อ่านและยอมรับ ..." | เข้าสู่ระบบ, หรือ, สมัครใหม่ |
+| Pantip (Thai) | A banner and the full site menu | Full site nav | ลงชื่อเข้าใช้งาน | a line about remembering the sign-in | Sign in with Google (in English) | "ยังไม่เป็นสมาชิก? สมัครสมาชิกด้วยอีเมล" | ลงชื่อเข้าใช้งาน (heading), เข้าสู่ระบบ (button and nav), สมัครสมาชิก |
+| K BIZ, Kasikornbank (Thai) | An app promo with a phone and a security headline | Language "TH" at the start, a sign-up link at the end | none (bank lockup and a service line) | the service line | none (user id and password) | a phishing warning | เข้าสู่ระบบ, ไม่มีบัญชีผู้ใช้? สมัครบริการ |
+| Wongnai Merchant Portal, LINE MAN Wongnai (Thai) | Nothing (cookie panel) | Lockup only | เข้าสู่ระบบด้วยอีเมล หรือเบอร์โทร | none | none | none | เข้าสู่ระบบ |
+| Google account (Thai) | Nothing | G mark only, language at the foot | ลงชื่อเข้าใช้ | ด้วยบัญชี Google ของคุณ ... | ถัดไป | help, privacy, terms | ลงชื่อเข้าใช้, สร้างบัญชี |
 
-### 2.2 The card and the four parts (rows 1 to 6, 9, 13, 14)
+Findings we act on:
 
-<!-- prettier-ignore -->
-| # | What | Target | How a play or test holds it |
-| --- | --- | --- | --- |
-| S1 | Card, the box that holds the four parts | `Card data-signin-parts className="relative z-10 min-w-0 gap-6 @[78rem]:ms-[max(0rem,calc(50%_-_20rem))] @[78rem]:mt-6 @[78rem]:w-[22.5rem]"`. A default card (white, the container rim, 24 px padding), never `variant="panel"` (a top panel sits on a `Backdrop` only). From 78rem it is 360 px wide and its start edge is the header column's start: `50% - 20rem` of the stage's content width is the window's `50% - 320px` less the 24 px inset, measured x 400 at 1440 and x 320 at 1280, the header logo's x. `z-10` lays it over the board | Row 18 selector: `[data-signin-parts]`. Play at 1280: its left equals `header svg` left within 0.5 px |
-| S2 | The mark (part 1) | `Logo kind="mark" height={56} className="self-start"`, not decorative: the screen's one image named "ORIVILO" (ruling 2) | Play: `getAllByRole("img", { name: "ORIVILO" })` finds one, before the `h1` |
-| S3 | Heading (part 1) | `h1 className="m-0 text-display-md text-balance"` with `<Phrases text={signInHeading} />`. 32 / 1.25, padding its own 16 px top. One line at 1280 and 1440 in both languages; at 360 "ลงชื่อเข้าใช้ / ORIVILO" and "Sign in to ORIVILO" (measured) | Play: the `h1` text equals `account.signInHeading` |
-| S4 | Promise (part 2) | `p className="m-0 text-body-md" data-signed-out` with `<Phrases text={signedOut} />`, 16 / 1.7 primary ink | Page test: order of parts |
-| S5 | Form | `form action={formAction} className="flex flex-col gap-3"` holding S6 then S7 | |
-| S6 | The button (part 3, rows 2 and 14) | `Button type="submit" variant="primary" size="lg" loading={pending} loadingLabel={signingIn} className="w-full" data-signin-button`, label `signInWithGoogle`. Full width of the card (310 at 1280 and 1440, 278 at 360): a full-width box keeps its place and size when the spinner opens (measured 0.00 px drift across the six signed-out states, both languages, 1280 and 360, and 0.00 px between first render and every graph picture loaded) | Play "Signing in": `aria-busy="true"`, one run for two clicks, the box within 0.5 px between rest and pending |
-| S7 | Status region and a refusal (rows 3 to 6) | As design v1 S7, unchanged: `div role="status" aria-live="polite" data-signin-status className="flex flex-col gap-2"`, mounted from the first render, empty until a refusal; a refusal is `Badge variant="danger" size="sm" className="self-start"` with `problem`, then `p className="m-0 text-body-md" data-signin-line` with `<Phrases text={refusal.reason} />` and, with a retry, one space and `span className="inline-block max-w-full"` holding the whole retry; for row 6, `p className="m-0 text-body-sm text-text-secondary" data-signin-reference` with the filled reference line, not through `Phrases`. A Badge and its line, not an Alert (design v1 S7: the spec names the badge, the ORV-286 and ORV-122 tests assert the text, an Alert would add a second live role) | Plays "Callback failed", "Limited", "Failed", "Failed with a reference": one line in the region; the button as S6 |
-| S8 | Access line (part 4) | `p className="m-0 text-body-sm text-text-secondary" data-access` with `<Phrases text={access} />`, 14 / 1.7 secondary ink, the card's last child | Page test: order of parts |
-| S9 | A denied workspace (row 9) | The signed-out screen as S1 to S8 and G1, nothing of the session passed in | Page test "with a Denied workspace" |
+1. **No product navigation.** 14 of the 17 show at most a logo, a language switch and one sign-up,
+   help or home link; the three with a site menu or footer (Canva, Shopee, Pantip) are consumer sites
+   where the sign-in is a page of the shop or forum. Ours drops Studio and Account and keeps the lockup (as a link home) and
+   the language switch (section 4).
+2. **Creative and AI tools show their own output, large, to the window's edges.** Comfy, Krea,
+   Runway, Canva and Midjourney give half the screen or more to real product output, with a caption
+   or credit on it; the business tools stay empty. Ours gives the space to the prototype board itself,
+   with a sample label on it.
+3. **The form never sits on the picture.** Each keeps its form on a calm ground of its own: a
+   separate half (Comfy, Krea, Runway, Supabase) or a solid card (Canva, Stripe). Ours: a solid panel
+   (A) or a solid card (B); no text over the board.
+4. **The heading is short and names the product.** "Sign in to X" or "Log in to X" (Figma, Linear,
+   Vercel, Comfy), or "Welcome to X" with a four-word promise (Framer, Notion). Ours keeps "Sign in to
+   ORIVILO" and adds one line, the product's own promise said plainly.
+5. **"Continue with Google" is the common label.** 7 of the 10 English screens that offer Google use it;
+   it says what happens (you go on to Google) without the verb the next screen repeats. Ours uses it.
+6. **Thai sites say เข้าสู่ระบบ.** Shopee, K BIZ and Wongnai use it for the heading or the button,
+   Pantip for the button; ลงชื่อเข้าใช้ appears on Google's own Thai page and as Pantip's heading. Ours
+   uses เข้าสู่ระบบ on our screen; Google's next screen then says ลงชื่อเข้าใช้ in its own voice.
+7. **Small print is one or two short lines, secondary.** Nobody explains an internal access rule at
+   length. Ours shortens the access line and sets it apart (A: at the panel's foot).
+8. **The language switch sits at a corner or the foot.** Notion and Google at the foot, K BIZ at the
+   top. Ours: top end of the panel, beside the lockup.
 
-### 2.3 The sample board (rows 18 to 23, `signin-graphic-1`)
+## 2. The stage: the prototype board, cropped
 
-The node components cannot be composed outside a live canvas: `CanvasNode` takes xyflow's
-`NodeProps` and its ports need the flow's store, so the board is drawn by `CanvasBoard` itself in its
-present variant (read only), with nothing new in the design system. Its side effects are listed in
-needs decisions 1 and 2.
+The stage is the board of `OriviloCanvas` (story `Examples/Prototype: ORIVILO canvas`, the owner's
+reference in dark), drawn by the example's own code with its own graph, edges, node bodies, pictures,
+levels of detail and chapter titles. It is not a new board and not a picture of one.
 
-<!-- prettier-ignore -->
-| # | What | Target | How a play or test holds it |
-| --- | --- | --- | --- |
-| G1 | Graph root | `div data-signin-graphic role="img" aria-label={graphicAltAi} className="flex flex-col gap-3 @[78rem]:absolute @[78rem]:inset-6 @[78rem]:block"`. One root at every width: under 78rem a block under the card; from 78rem the board's box, 24 px in from the stage, under the card (S1's `z-10`). Its name is `account.graphicAltAi` because the guidebook's picture is an AI picture (G7); `account.graphicAlt` is removed from both catalogs (`signin-graphic-1` clause 2) | Play: `getByRole("img", { name: graphicAltAi })` finds one element |
-| G2 | Two forms, one shown | Two children, each `div inert aria-hidden="true"` holding one `CanvasBoard`: `data-graphic-form="narrow" className="relative h-[24rem] @[78rem]:hidden"` and `data-graphic-form="wide" className="absolute inset-0 hidden @[78rem]:block"`. A container query picks the form, so the server markup is the same at every width and nothing measures or swaps after load; the hidden board is `display: none`, out of the accessibility tree, and its picture never loads (lazy). `inert` takes every node, edge and the board's own region out of the tab order and the pointer (clause 4, row 14) | Play: inside `[data-signin-graphic]` the visible form is `[data-graphic-form]` whose box is not empty; count nodes there only |
-| G3 | The board | `CanvasBoard variant="present" chrome={false} minimap={false} fitView={false} label={graphicLabel} graph={…} renderBody={…}` with `<TrueHandles />` as its child. `fitView={false}`: zoom 1 at the graph's own positions, so every title is 14 px and every result its real size at every window width (a fit would shrink the wide form to about 0.75 at 1280) | Play at 1280: each `.ds-node__title` computed `font-size` 14px |
-| G4 | Nodes and positions | The closed table of section 3: wide form 5 nodes, narrow form 3. Each node `type: "orivilo"`, `width` as the table, `data: { title, kind, size: "custom", pad: "text", inputs, outputs }`. `pad: "text"` because the media slot of a present node needs the recipe class `ds-node__media`, which an example may not name; the result tiles carry their own `rounded-tile` | Row 18: node count 5 at 1280 and 1440, each title equal to its catalog value; row 19: 3 at 360 |
-| G5 | Lines | Wide: `core-idea>logo-mark`, `logo-mark>guidebook`, `color>guidebook`, `typography>guidebook`; narrow: `logo-mark>guidebook`, `color>guidebook` (W3 on these picks, run: `core-idea>logo-mark logo-mark>guidebook color>guidebook typography>guidebook` and `logo-mark>guidebook color>guidebook`). Each edge `type: "orivilo"`, `data: { meaning: "input", label: false }`; the present board colours each by its source port's kind (text ink, image teal, palette magenta, type indigo) | Row 18: the edge list equals W3 for the visible form |
-| G6 | Results (`renderBody`) | Core idea: `p className="m-0 text-body-md text-balance" data-sample="core-idea"`, the gloss split at its line break, each line `span className="block text-balance"` with `<Phrases text={line} />`. Logo mark: `div className="flex h-28 items-center justify-center rounded-tile bg-surface-sunken"` (narrow `h-20`) holding `Logo kind="mark" height={56} decorative` (narrow 40). Colour: `div data-mode="light" data-design-profile="neutral" className="rounded-tile bg-surface-sunken p-1"` holding `div className="flex h-10 overflow-hidden rounded-tile"` with four bars `bg-brand-signature`, `bg-text-primary`, `bg-surface-canvas`, `bg-action-intent`, `style={{ flexGrow: 3 \| 3 \| 2 \| 1 }}` (the brand's own 60 / 30 / 10 order of ink, ground and signature, lime the smallest). Typography: `div className="flex flex-col gap-1"` with `p className="m-0 text-heading-sm"` and `<Phrases text={latin} />`, then `p className="m-0 text-body-sm text-text-secondary"` and `<Phrases text={thai} />`. Guidebook: G7. The swatch tile and the cover are scoped to the neutral light set so the sample brand's colours stay its own in both modes (they are data, not the Studio's theme); without the scope the ink bar disappeared into the dark node (first proof round) | Row 21: the graph's visible strings equal the fixtures list of section 3 |
-| G7 | Guidebook spread and its picture (row 21, 23, 24) | `div className="flex flex-col gap-2"` holding `div className="grid grid-cols-2 gap-1 overflow-hidden rounded-tile"` with two pages of `h-44` (narrow `h-32`): first `div className="relative"` with `img src={brandHero.src} alt={orvCanvas.image.alt["brand-hero"]} width={1086} height={1448} loading="lazy" decoding="async" className="block h-full w-full object-cover"`; second `div data-mode="light" data-design-profile="neutral" className="relative overflow-hidden bg-brand-signature"` with `Logo kind="mark" height={16} tone="one-colour" decorative` at `absolute start-2 top-2 text-brand-ink` and `Logo kind="mark" height={88} tone="one-colour" decorative` at `absolute -bottom-6 -end-6 text-brand-ink` (narrow 14 and 64). Under the spread, `Badge size="sm" className="self-start" data-ai-label` with `orvCanvas.preview.aiImage`, on the node's own box. The photo page comes first so that, if a narrower board ever crops the node, the cover goes first, not the picture and its label | Row 21: one `[data-ai-label]` inside the guidebook node and none elsewhere; row 23: `loading`, `decoding`, `width`, `height` on the `img` |
-| G8 | Sample label (clause 2) | `Badge size="md" aria-hidden="true" data-graphic-label className="self-start @[78rem]:absolute @[78rem]:start-[48.5rem] @[78rem]:bottom-6"` with `graphicLabel`, the root's last child. Wide: on the board, on the start edge of the node column (flow x 776 is 48.5rem at zoom 1), 24 px over the board's foot. Narrow: under the stage, on the card's start edge, so it never meets the board's own chip or credit (first round: at 360 they collided on the board) | Row 13: `expectNoGlyphClip` on `[data-graphic-label]`; row 18: its text equals `account.graphicLabel` |
-| G9 | Motion (clause 7, row 22) | None. Nothing in the graph animates or loops at rest, so nothing stops under reduced motion (measured: no entry of `document.getAnimations()` inside the graph, with motion allowed and reduced). Calm period, for row 22's second check and any later motion: 8000 ms per iteration or longer | Play with and without the emulation: no running animation inside `[data-signin-graphic]` |
+**Region.** Chapters 02 to 05 at the logo column and after: Logo (the mark node with the lockup),
+Type, Palette (five swatches with their names and hex values), Palette contrast, The brand in use
+(the collage of real screens on AI scenes), Demo: colours read back (the brand photograph with its
+four points), and the four Brandbook covers with the glass mark. Flow box x 1840 to 3340, y 70 to
+1470 (Demo ends near 1466, measured). The chapters before (brief, direction, the idea, construction
+and history column) lie under the panel or off the window; their lines into the logo and palette
+nodes still cross the seam (A). Chapters 06 and 07 are not drawn at all: they lie outside every
+view, and their live catalog sheets hold looping spinners (measured: two `ds-spin` animations of
+1000 ms, infinite, inside node `p-base`, running with motion reduced).
 
-### 2.4 Not configured and signed in (rows 7, 8, 10, 13, 14, 25)
-
-<!-- prettier-ignore -->
-| # | What | Target | How a play or test holds it |
-| --- | --- | --- | --- |
-| N1 | Not configured (row 7) | F1, F2 and the card of S1 holding S2, then `h1 className="m-0 text-display-md text-balance"` with `<Phrases text={heading} />`, then `p className="m-0 max-w-[65ch] text-body-md text-text-secondary"` with `<Phrases text={notConfigured} />`. No button, no status region, no graph | Story "Not configured": no `button` and no `[data-signin-graphic]` in `[data-account-screen]` |
-| A1 | Signed in (row 8) | F1, F2 and the card of S1 holding S2, the `h1` with `heading`, then `p className="m-0 text-body-md" data-signed-in-as` with the copy of `signedInAs` before `{email}` through `Phrases`, one space, then `bdi className="wrap-anywhere"` holding the email (the text content equals `fill(signedInAs, { email })`; at 360 the long address breaks anywhere inside the card, "a.very.long.address.for.wrapping@e / xample-workspace-domain.co.th", measured) | Page test "signed in shows no failure": the text equals the filled string |
-| A2 | Workspace and actions (rows 8, 10) | `p className="m-0 text-body-md" data-workspace` with the copy of `workspace` through `Phrases` and the name in `bdi className="wrap-anywhere"`; with an empty name the same `p` with `text-text-secondary` and `<Phrases text={workspaceUnnamed} />`. Then `form action={signOutAction} className="flex flex-col gap-3"`: `Button asChild variant="primary" size="lg" className="w-full"` around `a href={businessesHref} data-open-businesses` with `openBusinesses`, then `Button type="submit" variant="secondary" className="w-full" data-sign-out` with `signOut`. The long Thai name breaks at its words: "บริษัทพัฒนาซอฟต์แวร์ / เพื่อการออกแบบอัตลักษณ์แบรนด์และ / ผลิตภัณฑ์ดิจิทัลจำกัดมหาชน" (Thai, 360) and "บริษัทพัฒนา / ซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์ / แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชน" (English, 360), measured | Play "Signed in": Tab reaches `[data-open-businesses]` then `[data-sign-out]`; the link's `href` is `/business` |
-
-## 3. The graph list (closed)
-
-The words and values are read, never written: every string below is an existing catalog key
-(`account-copy-1` adds none for the board). Flow positions are at zoom 1 from the board's top-left
-corner; widths in px.
-
-<!-- prettier-ignore -->
-| Node key (`id`) | Title key | Kind | Ports in / out (`id`: kind, label key) | Sample result | Source of each string or value | Picture and alt key | Wide x, y, width | Narrow x, y, width |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `core-idea` | `business.node.coreIdea` | knowledge | none / `out`: text, `orvCanvas.port.idea` | The brand's own idea in two lines | `orvCanvas.idea.gloss` ("A loop that does not close,\nand the dot it stays connected to." / "ห่วงที่ไม่ปิด\nกับจุดที่ยังเชื่อมต่ออยู่") | none | 48, 168, 200 | not shown |
-| `logo-mark` | `business.node.logoMark` | artifact | `in`: text, `orvCanvas.port.idea` (wide only) / `out`: image, `orvCanvas.port.logo` | The real mark on a sunken tile | `Logo kind="mark"`, the catalog's mark | none | 776, 96, 168 | 16, 72, 132 |
-| `color` | `business.node.color` | artifact | none / `out`: palette, `orvCanvas.port.palette` | Four swatches, 3 : 3 : 2 : 1 | `brand.signature`, `text.primary`, `surface.canvas`, `action.intent` of the neutral light set: the sample brand's violet, ink, canvas and lime (`orvCanvas.palette.*`, `PALETTES` in `orivilo-canvas.data.ts`) | none | 776, 336, 168 | 16, 248, 132 |
-| `typography` | `business.node.typography` | artifact | none / `out`: type, `orvCanvas.port.type` | Its two faces, each in its own style | `orvCanvas.preview.latin` ("Latin: Inter" / "ตัวละติน: Inter"), `orvCanvas.preview.thai` ("Thai: Anuphan and Sarabun" / "ตัวไทย: Anuphan กับ Sarabun") | none | 776, 472, 168 | not shown |
-| `guidebook` | `orvCanvas.node.guide` | artifact | `img`: image, `orvCanvas.port.logo`; `pal`: palette, `orvCanvas.port.palette`; `type`: type, `orvCanvas.port.type` (wide only) / none | A spread: the brand photograph and a violet cover with the mark | `IMAGES` record `brand-hero` (an `AiImageRecord`); the mark through `Logo`; the label `orvCanvas.preview.aiImage` | `/orv-274/brand-hero.webp`, 1086 by 1448, 39888 bytes; alt `orvCanvas.image.alt.brand-hero` | 984, 248, 216 | 180, 104, 132 |
-
-One picture of the two the spec allows. Why `brand-hero`: it is the only one of the sixteen with the
-brand inside the picture (the mark on the sweatshirt), so it reads as a page of this brand's
-guidebook; the glass renders show the mark, which the logo mark node already shows through `Logo`.
-
-The fixtures list of row 21 (`account.stories` `-fixtures.ts`), the visible strings of the graph in
-document order, measured identical on every render:
-
-- Wide, English: "Core idea", "A loop that does not close,", "and the dot it stays connected to.",
-  "Logo mark", "Colour", "Typography", "Latin: Inter", "Thai: Anuphan and Sarabun", "Brand guidebook",
-  "AI image", "React Flow", "View only", "Sample board, not your data".
-- Wide, Thai: "แนวคิดหลัก", "ห่วงที่ไม่ปิด", "กับจุดที่ยังเชื่อมต่ออยู่", "สัญลักษณ์โลโก้", "สี", "ตัวอักษร",
-  "ตัวละติน: Inter", "ตัวไทย: Anuphan กับ Sarabun", "คู่มือแบรนด์", "ภาพจาก AI", "React Flow",
-  "ดูอย่างเดียว", "บอร์ดตัวอย่าง ไม่ใช่ข้อมูลของคุณ".
-- Narrow, English: "Logo mark", "Colour", "Brand guidebook", "AI image", "React Flow", "View only",
-  "Sample board, not your data". Narrow, Thai: "สัญลักษณ์โลโก้", "สี", "คู่มือแบรนด์", "ภาพจาก AI",
-  "React Flow", "ดูอย่างเดียว", "บอร์ดตัวอย่าง ไม่ใช่ข้อมูลของคุณ".
-
-"View only" / "ดูอย่างเดียว" is the board's own chip (`board.readOnly`) and "React Flow" xyflow's
-credit link; both come from `CanvasBoard` (needs decision 2).
-
-## 4. States
+**Zoom and placement**, each a function of the stage's measured box (no fit animation, one
+`setViewport` call, repeated when the box or the fonts change):
 
 <!-- prettier-ignore -->
-| State | What shows | Story, screenshot |
+| Width | A | B |
 | --- | --- | --- |
-| Signed out (row 1) | Board, card (mark, heading, promise, button, empty region, access line) on it | "Signed out"; `B-signed-out-{light,dark}-{th,en}-{1440,1280,360}` |
-| Signing in (row 2) | The button keeps its label, the Button's spinner on the leading side, `aria-busy`, `signingIn` read by the Button's own status; nothing moves | "Signing in"; `B-signing-in-*` |
-| Callback failed (row 3) | Badge "Not done", the callback line (three lines in Thai at 1280 and 360, the quoted button name kept whole) | "Callback failed"; `B-callback-failed-*` |
-| Limited (row 4) | Badge, the reason, "Try again in 5 minutes." kept on one line | "Limited"; `B-limited-*` |
-| Failed (row 5) | Badge, one line | "Failed"; `B-failed-*` |
-| Failed with a reference (row 6) | Badge, the line, "Reference: req-7f3a" in 14 secondary | "Failed with a reference"; `B-failed-reference-*` |
-| Not configured (row 7) | Card with mark, heading and line; no control, no board | "Not configured"; `B-not-configured-*` |
-| Signed in (row 8) | Card with mark, heading, email line, workspace line, the way on, sign out; no board | "Signed in"; `B-signed-in-*` |
-| No workspace name (row 10) | "Your workspace has no name yet." in secondary ink | "Signed in, no workspace name"; `B-signed-in-no-name-*` |
-| Long values at 360 (row 13) | The long email breaks inside the card, the long Thai name at its words | `B-signed-in-long-values-{light,dark}-{th,en}-360` |
-| Focus (row 14) | The Button's own focus form: border in `focus.ring`, 1 px inner line, 3 px halo | `B-focus-sign-in-*`, `B-focus-sign-in-refused-*`, `B-focus-open-businesses-long-values-*`, `B-focus-sign-out-*` |
-| A picture that has not loaded (row 23) | The spread keeps its 176 px (narrow 128) height from the page box, so nothing moves; the button never waits for it | measured: 0.00 px drift between first render and every picture complete |
-| Hover, pressed | The Button's recipe states; the board shows no hover (inert) | not shot (pointer states) |
-| Disabled, empty, selected | Not applicable: nothing is disabled (loading is `aria-disabled` inside the Button), no list, nothing picked; no node is selected on the board | none |
-| Dark | Same shapes; the board, nodes and card take their dark grounds; the swatches and the cover keep the brand's light-set colours | every `-dark-` shot |
+| 1440 by 900 | zoom 0.561 (`min(w / 1500, (h - 112) / 1400)` on the stage box, mid level of detail: node titles shown); flow x 1840 sits 37 px from the panel's edge, so the column before it ends 8 px under the panel | zoom 0.561; flow x 1840 at 56 px past the card's end edge |
+| 1280 by 800 | zoom 0.49 | zoom 0.49 |
+| 360 by 800 | zoom 0.36 (far level: chapter titles over the cards, node labels hidden) in a 480 px band under the panel; label at the band's top | zoom 0.42, the board behind the whole screen, the card over its top |
 
-## 5. Widths and lines, measured in the proof
+At every desktop width the board's lowest node ends above the sample label: 829 to 842 (label at 852) at 1440, 728 to 739 (label at 752) at 1280, measured in Thai and English.
+
+**Mode.** The stage is always dark (`DesignProfileBoundary mode="dark"` around it, the story's look),
+and the sign-in panel follows the system mode. Shown both ways (`*-stage-follows` shots): with the
+stage in light mode the board's white nodes and dotted ground meet a white panel and the board reads
+as a grey sketch; dark, the brand's violet, the photographs and the glass covers carry the screen in
+both system modes. In light system mode the result is a white panel beside a dark board, the Canva
+and Runway contrast of finding 3.
+
+**Edges of the window.** The board's box runs 24 px past every edge of its cell (negative inset,
+clipped by the cell), so its rounded frame and hairline never show: the board bleeds to the window's
+top, end and foot at desktop widths and to both sides at 360. No framed box, no empty lower half.
+
+**Chrome.** Hidden: the canvas page header (its `h1` and description), the dock and its chapter
+strip, the zoom controls, the status line, the read-only chip, the minimap and the library credit
+"React Flow". The chip and the status line are the board's own furniture and need a prop to go
+(needs decision 4); the credit falls outside the clipped box. Kept: nothing of the chrome; the sample
+label is ours.
+
+**Not operable.** The board sits in `div inert aria-hidden="true"`; the stage root is one
+`role="img"` named by the board label's sentence. Measured on every render: 4 focusable elements on
+the page outside any `inert` (the home link, the two language buttons, one of them disabled as the
+current language, the sign-in button), none inside the board; no pan, no zoom, no hover (inert takes
+the pointer).
+
+**Weight.** Pictures the visible region shows, from `packages/design-system/.storybook/static/orv-274/`
+(bytes from the folder): `brand-hero.webp` 39888, `scene-phone.webp` 10944, `scene-card.webp` 25906,
+`scene-sign.webp` 16098, `scene-lockup-card.svg` 1105, `scene-lockup-sign.svg` 1111, `glass-hero.webp`
+45140, `glass-close.webp` 38798, `glass-low.webp` 43778, `glass-side.webp` 49172: 10 files, 271940
+bytes, the same ten at 1440, 1280 and 360 (at 360 five are on screen, the rest load within the lazy
+margin). Four are made with AI (`brand-hero`, `scene-phone`, `scene-card`, `scene-sign`), four are
+script renders (the glass), two are SVG lockups. DOM: about 1600 to 2400 elements with the stage,
+against 5457 for the full prototype page.
+
+**Motion.** None. No running animation on any rest render, with motion reduced and allowed (the
+counts of 1 and 4 in the signing-in and focus shots are the Button's spinner and its focus
+transition). A slow drift was weighed and dropped: DESIGN.md 3.3 keeps looping motion for the engine
+at work, and a drifting board under a form moves the reader's eye off the button.
+
+**One known look issue.** Inside "The brand in use", the browser window holds a nested live board
+that sometimes draws before its fit, so the window shows a small or empty board (visible in the 360
+shots). It is the example's own behaviour; the build waits for that frame or the QA walk checks it
+(section 10).
+
+## 3. Two compositions, one recommendation
+
+Both stage the same board, carry the same copy and the same four parts, and show no navigation.
+
+- **A, the panel and the board.** A solid panel at the start, 30 rem (480 px), full height, in the
+  system mode's card ground: the lockup and the language switch on one row at its top, the heading at
+  56 px (`text-display-lg`, two lines) about a fifth of the way down, the line, the button, and the
+  access line at the panel's foot. The dark board fills the rest of the window to its top, end and
+  foot. At 360 the panel comes first, full width, and the board follows as a 480 px band.
+- **B, the card on the board.** The dark board fills the whole window; one card (`Card`, 416 px, the
+  catalog's rim and radius) floats at the start, 108 px from the top at 1440, holding the same row,
+  a 32 px heading, the line, the button and the access line. The board's nodes start 56 px past the
+  card; under and before the card is the board's own dotted ground (the nodes there were dropped so
+  no text is cut by the card's edge, first proof round). At 360 the card sits over the board's top.
+
+**Recommendation: A.** In the proof, A uses every part of the window: the panel's ground and its
+large heading hold the start third, the board the rest, and nothing is empty. B, once no node may sit
+under the card's edge, leaves the start 40 percent as bare dark ground around a card, which reads as
+the plain screen the owner rejected; with nodes under it (first proof round) the card's edges cut
+node text. A's 56 px heading and full-height panel give the sign-in a weight equal to the board's,
+where B's card reads as one more node. B's strength is the 360 view (the board meets the card at
+once), which A answers with the band under the panel.
+
+The `frontend-design` critique, both compositions:
+
+- Removed from both: the navigation row (finding 1); the centred card on a glow; an illustration
+  beside a form (the stage is the product's own board, drawn by its code); a second logo over the
+  form (one lockup, as the home link); the "or" divider and provider stack (Google only); stacked
+  small print (one access line); invented trust, counts or ratings (the board's contrast ratios and
+  hex values are the sample brand's own data, as in the prototype); ambient motion.
+- Left in A: the split layout, the commonest sign-in template (Comfy, Krea, Runway). What makes it
+  ours is what fills the half: a live board of our own work, not a stock or AI picture, with a 56 px
+  heading set in the brand's display face.
+- Left in B: the card on a busy wall (Canva, Stripe).
+- Against the owner's screenshot (`ref-prototype-dark-en-1440`, the board at zoom 0.25 with 43 nodes,
+  most text unreadable): both are denser where it counts, ten nodes at zoom 0.56 with readable titles,
+  values and pictures, the brand photograph and the glass covers at 2.2 times their size there. A is
+  not plainer than that screenshot; B's start 40 percent is.
+
+## 4. No navigation
+
+The signed-out sign-in screen shows no shell header. At its top: the horizontal lockup (`Logo`
+default kind, 28 px) as a link home, named `app.home` ("ORIVILO home" / "ORIVILO หน้าแรก"), and the
+language switch, the app's `LocaleSwitch` as today (ghost buttons, the current language pressed and
+disabled). Nothing else. The signed-in account view and the not-configured view keep the shell as it
+is (no benchmark finding asks otherwise; a signed-in person needs Studio and Account).
+
+What `apps/web/app/layout.tsx` needs (needs decision 3): the header moves out of the root layout into
+a route group, `apps/web/app/(shell)/layout.tsx`, which wraps every route that has it today except
+`/account`; `/account/page.tsx` renders the same header component itself on the signed-in and
+not-configured views, and the example's top row on the signed-out view. The root layout keeps the
+`html`, the locale provider, the boundary and `[data-page]`. `layout.test.tsx` moves with the header.
+The example gets the language switch through a slot (`languageSwitch: ReactNode`), because
+`LocaleSwitch` is app code; stories pass a stand-in.
+
+## 5. The copy
+
+Two sets. **Plain is drawn** in every shot; warm is shown once (`B-signed-out-*-1440-copy-warm`).
+Thai is broken by phrase with U+200B where the row says so (written as the escape in `th.ts`); a
+quoted button name is joined with U+00A0 so it never breaks.
+
+**Plain (drawn):**
 
 <!-- prettier-ignore -->
-| Measure | Value |
-| --- | --- |
-| Sideways scroll (`scrollWidth - clientWidth`) | 0 on all 110 renders |
-| Every part inside the first 800 px (row 1), the bottom of the access line | B: 510.0 Thai and 560.9 English at 1280 by 800; 561.1 and 580.9 at 360 by 800. A: 635.3 and 686.3; 501.0 and 564.1 |
-| Button drift | 0.00 px across the six signed-out states and between first render and the pictures loaded, both languages, 1280 and 360, read in page coordinates (one 1 px reading in A at 360 was the browser restoring the scroll between the two viewport readings; re-measured in page coordinates, 0.00) |
-| Start edge | the card at x 400 (1440) and 320 (1280), the header logo at the same x; at 360 the card at 16 |
-| The board and the parts (row 18) | B: no node box overlaps the card's box at 1280 or 1440; the graph root spans x 24 to 1256 (1280) under the card. A: the boards and parts share no x range (48 px apart) |
-| Nodes shown whole | B: every node whole at 1280 and 1440. A: the guidebook 70 percent shown at 1280, whole at 1440 |
-| Reduced form (row 19) | 3 nodes and 2 lines at 360, the graph's box x 16 to 344 |
-| Thai phrases that break inside themselves | none, on every Thai render, at 360 (the 328 frame and the card's 278) and at 1280 and 1440 |
-| Node titles that wrap | none, Thai and English, every width |
-| Thai lines | Heading: "ลงชื่อเข้าใช้ ORIVILO" one line at 1280, "ลงชื่อเข้าใช้ / ORIVILO" at 360. Promise at 1280: "ลงชื่อเข้าใช้แล้วคุณจะได้เวิร์กสเปซของตัวเอง / ไว้เก็บธุรกิจและงานแบรนด์ของคุณ / ครั้งแรกระบบจะสร้างให้เอง"; at 360 it breaks first at the U+200B: "ลงชื่อเข้าใช้แล้ว / คุณจะได้เวิร์กสเปซของตัวเอง / …". Access line at both widths: "ใครมีบัญชี Google ก็ลงชื่อเข้าใช้ได้ แต่ตอนนี้ / รายงานหลักฐานแบรนด์และธุรกิจของคุณ / ยังเปิดให้เฉพาะบัญชีที่ได้รับอนุมัติ". Core idea: its two authored lines, unbroken. Typography: "ตัวละติน: Inter" on one line at 168 px |
+| Key (`account.*`) | English | Thai | Replaces |
+| --- | --- | --- | --- |
+| `signInHeading` | Sign in to ORIVILO | เข้าสู่ระบบ ORIVILO | "ลงชื่อเข้าใช้ ORIVILO" |
+| `signedOut` | Turn what your business stands for into a brand, a design system and a product. | เปลี่ยนสิ่งที่ธุรกิจตั้งใจ​ให้เป็นแบรนด์ ระบบออกแบบ และผลิตภัณฑ์ (one U+200B after ตั้งใจ) | the workspace sentence |
+| `signInWithGoogle` | Continue with Google | เข้าสู่ระบบด้วย Google | "Sign in with Google" / "ลงชื่อเข้าใช้ด้วย Google" |
+| `signingIn` | Opening Google sign-in | กำลังไปหน้าเข้าสู่ระบบของ Google | "Taking you to Google sign-in" |
+| `access` | Any Google account can sign in. Brand reports and businesses are open to approved accounts for now. | บัญชี Google ไหนก็เข้าสู่ระบบได้ ส่วนรายงานแบรนด์และธุรกิจ​ตอนนี้เปิดให้เฉพาะบัญชีที่ได้รับอนุมัติ (one U+200B after ธุรกิจ) | the long approved-accounts note |
+| `graphicLabel` | Sample board, not your data. Some pictures are made with AI. | บอร์ดตัวอย่าง ไม่ใช่ข้อมูลของคุณ บางภาพสร้างด้วย AI | "Sample board, not your data" |
+| `problem` | Not signed in | ยังไม่ได้เข้าสู่ระบบ | "Not done" / "ทำไม่สำเร็จ" |
+| `callbackFailed` | Google sign-in did not finish. Press "Continue with Google" to try again. (U+00A0 inside the quoted name) | เข้าสู่ระบบด้วย Google ไม่สำเร็จ กด "เข้าสู่ระบบด้วย Google" เพื่อลองอีกครั้ง (U+00A0 before Google inside the quote) | the two-sentence callback line |
+| `failed` | Kept | ตอนนี้ยังเข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้ง | ลงชื่อเข้าใช้ in the Thai |
+| `limitReason` | Kept | มีการเข้าสู่ระบบจากเครือข่ายนี้ถี่เกินไป | ลงชื่อเข้าใช้ in the Thai |
+| `signedInAs`, `notConfigured` | Kept | ลงชื่อเข้าใช้ becomes เข้าสู่ระบบ: "เข้าสู่ระบบในชื่อ {email}", "ยังเข้าสู่ระบบในสภาพแวดล้อมนี้ไม่ได้ ..." (not rendered: these views are unchanged in this round) | one word each |
+| `graphicAltAi` | A sample board in ORIVILO: brand steps joined in order, each with a sample result; some results are pictures made with AI. Not your data. | Kept | Kept; `graphicAlt` is removed |
+| `home` (new, copies `app.home`) | ORIVILO home | ORIVILO หน้าแรก | the example's own key for the home link |
 
-The English lines wrap at spaces; no English break is a finding.
+**Warm:** `signInHeading` "Welcome to ORIVILO" / "ยินดีต้อนรับสู่ ORIVILO"; `signedOut` "Bring your
+business. Leave with a brand you can build on." / "เล่าเรื่องธุรกิจของคุณ​แล้วได้แบรนด์ที่ต่อยอดได้";
+`access` "Anyone can sign in with Google. For now, brand reports and businesses are for approved
+accounts." / "ใครมีบัญชี Google ก็เข้ามาได้ ส่วนรายงานแบรนด์และธุรกิจ​ตอนนี้เปิดให้บัญชีที่ได้รับอนุมัติก่อน";
+the other keys as plain. Why plain: the heading says what the screen does (finding 4), and the
+plain line is the brief's own promise ("From business intent to living digital products"), where
+the warm line promises "a brand you can build on", which the product does not yet prove.
 
-Focus halo against the glyph ink of the line over and under it (rule of ORV-345 E9, the halo's outer
-edge at least 2 px clear). Method as design v1: keyboard focus by Tab, the tallest Thai stack
-(`ขึ้นฟื้นซื้อ ฎูฏู`) laid on the neighbour's nearest line box in its own computed font, focus dropped,
-ink rows read from pixels at 2x inside the halo's columns, the halo's edge the box plus 3 px.
-Readings, Thai, light and dark equal:
+Lines measured (no Thai phrase breaks inside itself on any render): the Thai line under the heading
+at 360 and 1280 reads "เปลี่ยนสิ่งที่ธุรกิจตั้งใจให้เป็นแบรนด์ / ระบบออกแบบ และผลิตภัณฑ์"; the access line at
+360 "บัญชี Google ไหนก็เข้าสู่ระบบได้ / ส่วนรายงานแบรนด์และธุรกิจ / ตอนนี้เปิดให้เฉพาะบัญชีที่ได้รับอนุมัติ"; the
+callback line at 360 "เข้าสู่ระบบด้วย Google ไม่สำเร็จ / กด "เข้าสู่ระบบด้วย Google" / เพื่อลองอีกครั้ง". The
+English line under the heading is `text-balance` ("Turn what your business stands for into / a
+brand, a design system and a product.") and the access line `text-pretty`, so no word stands alone.
 
-- Sign-in button under the promise: 13.2 px at 1280, 12.2 at 360.
-- Sign-in button over the access line: 24.5 at 1280, 24.0 at 360.
-- Sign-in button over a refusal: the Badge box 9 px under the halo (the form's 12 px gap less 3);
-  the refusal line's ink 36.0 at 1280, 35.5 at 360.
-- "Go to your businesses" under the long Thai workspace name: 12.7 at 1280 and 360.
+The same Thai word stays in 6 lines of `apps/web/i18n/messages.ts` outside the account group and 4 of
+the design system's catalog (the sign-in links "ไปหน้าลงชื่อเข้าใช้" and their notes; one more, the URL
+hint, is about signing in to another site and stays). Changing them is a follow-up copy card (needs
+decision 7), not this screen.
 
-## 6. Tokens and components
+## 6. What stays from round 1, re-measured
 
-Grounds `surface.canvas` (shell and the present board), `surface.card` (the card and the nodes),
-`surface.sunken` (the board's hairline and dots, the result tiles); text `text.primary`,
-`text.secondary`; feedback through Badge `danger`; labels through Badge `neutral`; action through
-Button `primary` and `secondary`; focus `focus.ring` and `focus.halo-opacity` through the Button
-recipe; the board, node, port and edge tokens through `CanvasBoard`; the swatches `brand.signature`,
-`text.primary`, `surface.canvas`, `action.intent` and the cover `brand.signature` with `brand.ink`, in
-the neutral light set; type `type.display.md`, `type.heading.sm`, `type.body.md`, `type.body.sm`;
-shape `shape.container.radius` (Card, board), `shape.tile.radius` (result tiles),
-`shape.control.radius` (Button, Badge). Components: Logo, Card, Button, Badge, CanvasBoard. No new
-component, token, recipe, pair, profile or catalog entry; no emphasis or inverse card (B drops design
-v1's plane: the board carries the colour). `pnpm contrast` is not affected (no token change); the
-pairs are the components' own.
+- **States.** Signed out, signing in, callback failed, limited, failed, failed with a reference,
+  not configured, signed in, signed in with no workspace name; the not-configured and signed-in
+  views have no board and keep the shell.
+- **Refusal region.** `role="status"`, polite, mounted empty, one `Badge` `danger` and its line under
+  the button, the reference line in 14 px secondary ink.
+- **Button drift.** 0.00 px, read in page coordinates, between first render and every visible
+  picture loaded, on each of the 55 renders that hold the button (both compositions, both languages,
+  both modes, 360, 1280 and 1440); and the button's top is the same in every signed-out state
+  rendered (signed out, signing in, callback failed, limited, failed with a reference) at each width.
+- **Every part inside the first 800 px.** A: the access line ends at 760 (1280 by 800) and 405.8 (360
+  by 800), 488.1 at 360 with a refusal. B: 439 and 382.8 to 410.
+- **Sideways scroll.** 0 on every render.
+- **Focus.** The Button's own form, the `focus.ring` border, a 1 px inner line and the 3 px halo
+  (`B-focus-*`, `A-focus-*`). Halo to the nearest glyph ink, Thai, tallest stack laid on the
+  neighbour's line, read from pixels at 2x, light and dark equal: under the line above, 20.2 px at
+  1280 and 20.7 at 360 (A), 20.7 at both (B); over the access line, 211.2 at 1280 and 47.5 at 360 (A,
+  the access line sits at the panel's foot), 23.5 (B); over a refusal, the Badge box 9 px under the
+  halo (the form's 12 px gap less 3) and the refusal line's ink 27.0 at 1280 (A and B).
 
-## 7. What composition A would change
+## 7. Tokens and components
 
-If the owner picks A, S2 to S9, G3 to G9, N1, A1, A2 and the copy stay; these change:
+Grounds `surface.card` (A's panel, B's card), `surface.canvas` (the stage, dark set); text
+`text.primary`, `text.secondary`; Badge `danger` (refusal) and `neutral` (sample label); Button
+`primary` (the action) and `ghost` `sm` (the language switch, the app's own); `Logo` horizontal; type
+`type.display.lg` (A) and `type.display.md` (B and A at 360), `type.body.md`, `type.body.sm`; the
+board's tokens through `CanvasBoard` and the example. No new token, recipe, pair or shared component;
+`pnpm contrast` is not affected.
 
-1. F2 becomes a grid: `grid gap-y-8 px-4 pt-8 pb-8 @[64rem]:grid-cols-[20rem_minmax(0,1fr)] @[64rem]:gap-x-12 @[64rem]:ps-[max(1rem,calc(50%_-_20rem))] @[64rem]:pe-6 @[64rem]:pt-6 @[64rem]:pb-6`.
-2. S1 is not a card: `div data-signin-parts className="flex min-w-0 flex-col gap-6 @[64rem]:pt-12"`,
-   the parts on the canvas; the heading `text-display-md @[78rem]:text-display-lg` (56 px at 1280).
-3. G1 is the grid's second cell: the wide form `relative hidden @[64rem]:block @[64rem]:h-[max(36rem,calc(100dvh_-_6rem))]`, the label at `absolute bottom-6 start-6`.
-4. Wide positions: `core-idea` 24, 96, 192; `color` 24, 384, 192; `typography` 24, 508, 192;
-   `logo-mark` 248, 120, 144; `guidebook` 424, 288, 200. The narrow form as B.
-5. Row 18 holds as written; needs decision 3 falls away.
+## 8. Spec lines that must change
 
-## 8. Screens to check in visual QA
+For product, against the spec text in the worktree (v1.2):
 
-On the Storybook build, each story of `account-example-1` in Thai and English, light and dark, at 360
-and at the widest frame (1440 by 900): the nine states under `examples-application-account--`, plus
-keyboard focus on the sign-in button (signed out and refused) and on both signed-in controls with the
-long Thai name. Look for: the card on the header's start edge; every node whole and none under the
-card; the core idea's line passing under the card and meeting the logo mark's port; the four lines
-meeting the guidebook's three ports; the sample label on the node column's edge and clear of the
-credit; the AI label under the photograph only; the swatches and cover in the same colours in both
-modes; the button in the same place in every signed-out state and before and after the picture loads;
-no Thai line or node title breaking inside a word; the email breaking inside the card; the focus halo
-clear of the promise, the access line and the Badge; nothing in the board moving.
+1. **Rules and bounds, the comment 11189 paragraph.** Old: "the page stays inside the Studio shell
+   (neutral profile, system mode, `layout.tsx` unchanged; ...)". New: "the signed-out sign-in screen
+   shows no shell header; its top holds the lockup as the home link and the language switch; the
+   signed-in and not-configured views keep the shell header; `layout.tsx` changes only to move the
+   header into a route group (needs decision 3)".
+2. **Ruling 5 of comment 11201 and `account-width-1`.** Old: "The shell header, the neutral profile
+   and system mode stay as they are, and `layout.tsx` itself keeps no diff (row 14)". New: "The
+   neutral profile and system mode stay; the stage is always in dark mode; the shell header is not
+   shown on the signed-out view (rule above)."
+3. **`signin-screen-1` part 1.** Old: "the ORIVILO mark (`Logo` of kind `mark`), an image named
+   "ORIVILO", and the heading". New: "the ORIVILO lockup as a link home named `account.home`, and the
+   heading `account.signInHeading`". Part 3, old: "the only focusable control of the screen". New:
+   "the only primary action; the screen's other stops are the home link and the language switch,
+   before it".
+4. **Row 1.** The quoted copy becomes section 5's; "the mark, an image named ORIVILO" becomes "the
+   lockup link"; the page test's order of parts adds the top row first.
+5. **Row 14.** Old: "The header's stops come first as `layout.tsx` sets them today; then, signed out,
+   "Sign in with Google" is the only stop in the screen", and the check that the diff of
+   `apps/web/app/layout.tsx` against `origin/develop` is empty. New: "signed out: the home link, the
+   language buttons (the current one disabled), then the sign-in button; nothing inside the board";
+   the layout diff check is replaced by the route group's own test.
+6. **Rows 2 to 6 and 9.** The copy changes of section 5; the clauses "pass with their text
+   assertions unchanged" (rows 3 and 4) read "pass with their assertions reading the catalog keys":
+   the ORV-286 and ORV-122 tests that pin the Thai or English literal change with it.
+7. **`signin-graphic-1` clause 1.** Old: the closed list of eight nodes, "4 to 7 nodes at 1280", and
+   lines from `FOUNDATION_REQUIRES` and `GUIDEBOOK_VISUAL` (W3). New: "the board of the ORIVILO canvas
+   example, drawn by the example (`OriviloStage`), its nodes at flow x 1440 and after, without
+   chapters 06 and 07, in the region and zoom of design section 2; its lines are the example's
+   `EDGES` among the drawn nodes". W3 is retired.
+8. **Clause 2.** Old: an AI label "on its own box" for each node with an AI picture, and the closed
+   string list of design section 3 with the chip and the credit. New: "one visible label,
+   `account.graphicLabel`, says the board is a sample and that some pictures are made with AI; the
+   board's own strings are the example's; the read-only chip, the status line and the library
+   credit are not shown". Row 21 changes the same way.
+9. **Clause 3.** Old: "At most two nodes show a picture"; "drawn by code ... first". New: "the
+   pictures are the example's own for the drawn region: the ten files of design section 2, four of
+   them made with AI; nothing new is generated". Row 24: "at most 2 entries" becomes "the ten files
+   of design section 2"; `orivilo-canvas.test.ts` passes with the new export's tests added, not
+   "unchanged".
+10. **Clause 4.** "no `CanvasBoard` prop is added for this" stays true for reach; the furniture prop
+    of needs decision 4 is added for the look.
+11. **Clause 5.** The home of the pictures is `apps/web/public/orv-274/` (the paths the example
+    writes), the ten files copied by a recorded step and compared byte for byte.
+12. **Clause 6.** "the graph's nodes sit beside the parts and never under them": A keeps it (the
+    panel and the board share no x range). The 360 reduced form becomes "the band of design section
+    2 (zoom 0.36, about five nodes)".
+13. **Clause 10.** "The graph is drawn inside the example of `account-example-1`" becomes "the
+    account example composes the canvas example's `OriviloStage`".
+14. **`signin-graphic-1` and the lane.** The licence widening of ruling 6 of comment 11201 now covers
+    four AI pictures, four glass renders and two SVG lockups on this screen (the "for this demo only"
+    text of `IMAGES`); lane L stays.
+15. **Out of scope.** "the header" leaves the out-of-scope list for the signed-out view.
 
-## 9. The proof
+## 9. Decided against
+
+- **B as the recommendation.** Its start 40 percent is bare ground once no node may sit under the
+  card; with nodes there the card cuts their text (both rendered).
+- **The stage following the system mode.** Light, the board's white nodes merge with the white panel
+  (`*-stage-follows` shots).
+- **The whole prototype at fit (zoom 0.25).** It is the owner's screenshot: rich at a glance, every
+  word unreadable.
+- **A fresh sparse board (round 1).** The owner asked for the prototype's own board.
+- **A slow drift or flowing edges.** Ambient motion (DESIGN.md 3.3, anti-pattern 6).
+- **The glass panel (`Card variant="panel"`).** It sits on a `Backdrop` only and throws elsewhere;
+  the stage is a board, not the backdrop.
+- **One AI label per node.** Four AI pictures in five nodes would add four chips over the work; one
+  board label says it once.
+- **Keeping the read-only chip.** With the bleed it lands cut at the window's corner; the sample
+  label already says what it says.
+- **ลงชื่อเข้าใช้ on this screen.** The Thai benchmarks say เข้าสู่ระบบ (finding 6).
+
+## 10. Screens to check in visual QA
+
+On the Storybook build of `Examples/Application: Account`, the signed-out stories in Thai and
+English, light and dark, at 360, 1280 by 800 and 1440 by 900: the panel and the board meet at one
+straight seam with only lines crossing it; the board reaches the window's top, end and foot with no
+frame or corner showing; no node runs under the sample label; the lockup and the language switch
+share one row; the 56 px Thai heading clears its line box; the line, the button and the access line
+keep their phrase breaks; the nested board inside "The brand in use" shows its nodes (the one known
+look issue); the button in the same place in every signed-out state; focus on the home link, the
+language button and the sign-in button with the halo clear of its neighbours; nothing on the board
+moving with motion reduced.
+
+## 11. The proof
 
 Rendered in headed Google Chrome (Playwright `channel: "chrome"`, `headless: false`,
-`--window-position=2000,100`, its own temporary profile, scale 2) from a scratch page outside the
-worktree, built once with the package's Vite and Tailwind plugins (`vite build`, no dev server) and
-served as static files on port 7351, the pictures read from the worktree's
-`packages/design-system/.storybook/static/orv-274/`. The page imports the design system's tokens,
-fonts, boundary, locale provider and catalog, `Logo`, `Card`, `Button`, `Badge`, `CanvasBoard`,
-`TrueHandles`, `Phrases` and `fixtures` from this worktree by path, redraws the shell header as
-`layout.tsx` draws it, reads node titles and results from the real catalog, and sets the spec's copy
-and fixtures with the U+200B escapes of ruling 1. 108 shots, the contact sheet
-`ORV-347-design-r1-contact-sheet.png` and the owner's four sheets `ORV-347-r1-{A,B}-{light,dark}.png`
-(1440 by 900 and 360, Thai) are in `.orivilo/runs/ORV-347/ORV-347-design-r1/screenshots/` of the main
-checkout. Line breaks were read per grapheme from `Range` rectangles; animations from
-`document.getAnimations()` with motion allowed and reduced. The server and the browser were stopped,
-the build and the profile deleted. The reference page was opened once in its own temporary profile;
-its two captures stay in the session's scratch folder.
+`--window-position=2000,100`, a temporary profile, scale 2) from a scratch page built once with the
+design system's Vite and Tailwind plugins (no dev server) and served as static files on
+127.0.0.1:7352, pictures read from the worktree's `.storybook/static/orv-274/`. The page composes the
+real `Logo`, `Button`, `Badge`, `Card`, `DesignProfileBoundary`, `LocaleProvider` and `Phrases`, and a
+scratch copy of `orivilo-canvas.tsx` (imports re-pointed, nothing else changed) with one added
+export, `OriviloStage`, which renders the example's own board with no page header, no dock, a fixed
+view and a node filter; a scratch style stands in for the furniture prop. 56 shots in
+`.orivilo/runs/ORV-347/ORV-347-design-r2/screenshots/` of the main checkout, the contact sheet
+`ORV-347-design-r2-contact-sheet.png` and the owner sheets `ORV-347-r2-A.png` and `ORV-347-r2-B.png`
+(1440 by 900 and 360, Thai, dark system mode; the stage is dark in every mode, so no light sheets;
+the light renders are on the contact sheet). Line breaks per grapheme from `Range` rectangles;
+animations from `document.getAnimations()`; picture bytes from the static folder. The server and the
+browser were stopped, the build and the profiles deleted.
 
-## 10. Decided against
+## 12. Needs decision
 
-- **A, the stage beside.** The split sign-in template; crops the guidebook at 1280; section 7 keeps it
-  buildable.
-- **The graph as a picture file or a static drawing.** The spec wants the product's own board; static
-  markup with the board's recipe classes is not allowed, and a picture would not follow the theme or
-  the language.
-- **A fitted board (`fitView`).** The wide form would draw at about 0.75, titles near 10 px.
-- **The media slot (`pad: "media"`).** It rounds `.ds-node__media`, a recipe class the example may not
-  name; `pad: "text"` with a `rounded-tile` result tile looks the same at this size.
-- **Two pictures.** A glass render in the logo mark node would replace the real mark drawn by code
-  (`signin-graphic-1` clause 3 wants code first); one picture keeps the AI label to one node.
-- **More nodes (positioning, brand personality, logo type).** Positioning adds a fourth column the
-  window cannot hold at zoom 1 beside the card; the personality's scales need hairlines the node-view
-  scan forbids; logo type has no sample result in the catalog that differs from the mark.
-- **Motion.** The engine at work is the only looping motion (DESIGN.md 3.3); a sample board at rest
-  is not the engine at work.
-- **A `Backdrop` ground.** The page's tinted ground needs `[data-page] > .ds-backdrop` to reach the
-  foot, which only a layout change gives; the present board's own ground does the job.
-- **The emphasis plane of design v1.** A violet plane beside a board full of the brand's violet would
-  spend the signature twice.
-- **The label on the narrow board.** It collided with the board's chip and credit at 360 (first proof
-  round); under the stage it is still next to the graph (clause 2).
-
-## 11. Needs decision
-
-1. **Row 20's selector check meets the board's markup.** `CanvasBoard` renders its region with
-   `tabindex="0"`, nodes and edges with `tabindex`, and xyflow's credit as an `a`; under G2's `inert`
-   and `aria-hidden` none is reachable or exposed (measured: 0 reachable; inside the one root, which
-   holds both forms, 16 elements match the selector at 1280 and 1440 and 14 at 360). Proposal: row 20's last clause reads "every element
-   inside it that matches `a, button, input, select, textarea, [tabindex], [contenteditable]` lies
-   inside an element with `inert`", with row 14's Tab order as the proof of reach. The other way is a
-   `CanvasBoard` prop for a static board, a component API change (lane L).
-2. **Row 21's closed string list and the board's furniture.** The present board shows its chip "View
-   only" / "ดูอย่างเดียว" (`board.readOnly`) and xyflow's credit "React Flow". Proposal: the fixtures
-   list counts both, as section 3 does; "View only" is true of the sample and helps the label. Hiding
-   them needs a `CanvasBoard` prop (lane L).
-3. **Row 18 and clause 6 in composition B.** In B the board's root is the ground under the card, so it
-   shares the card's x range. Proposal for row 18: "no `.react-flow__node` box of the visible form
-   overlaps the box of `[data-signin-parts]`, and the card is painted over the graph root"; for clause 6:
-   "the graph's nodes sit beside the parts". Measured: no overlap at 1280 or 1440, Thai and English. With
-   A, nothing changes.
-4. **Settled from design v1, as comment 11201 rules them.** Needs decisions 1 and 2 (the U+200B values)
-   are in the spec's copy; 3 (the mark) is ruling 2; 4 (the D2a guard on `[data-account-screen]`) is
-   ruling 3 and row 15; 5 (B's backdrop) is moot, this B has no `Backdrop`; 6 (U+00A0) is not applied,
-   ruling 4.
+1. **A or B.** Default: A.
+2. **The stage always dark.** Default: always dark; the panel follows the system mode.
+3. **The header in a route group.** `apps/web/app/(shell)/layout.tsx` for every route but `/account`;
+   the account page renders the header on its signed-in and not-configured views. Default: yes.
+4. **Two API additions.** (a) The canvas example exports `OriviloStage({ view, from, label })` (an
+   example's export, not a shared component); (b) `CanvasBoard` takes a prop that drops its
+   read-only chip, status line and library credit (a component API change, lane L; the credit is
+   xyflow's MIT attribution, which the licence does not require on screen). Default: both; without
+   (b) the chip shows cut at the top end corner.
+5. **The ten pictures on the app.** Four made with AI, four glass renders, two SVG lockups, 271940
+   bytes, copied to `apps/web/public/orv-274/`. Default: yes, under the licence widening of ruling 6.
+6. **Copy set.** Default: plain.
+7. **เข้าสู่ระบบ elsewhere.** Default: this screen now; the 10 other strings in a follow-up copy card.
+8. **One board label carrying the AI note** in place of per-node labels. Default: yes.
+9. **U+00A0 in the quoted button name** of `callbackFailed`, both languages (ruling 4 of comment 11201
+   declined it for the old string). Default: yes, it keeps the name whole at 360 and 1280.
 
 ## Change log
 
-- v1 (2026-12-08, task ORV-347-design): two compositions in the shell's column, A the bento pair
-  recommended, no graph.
-- r1 (2026-12-08, task ORV-347-design-r1): redrawn for spec v1.1. Full-width screen
-  (`account-width-1`), the sample board of `signin-graphic-1` drawn by `CanvasBoard` (present, zoom 1,
-  inert, two forms by container query), five nodes and one picture (`brand-hero`), compositions A (the
-  stage beside) and B (the board around the card), B recommended. The emphasis plane is dropped; the
-  four parts sit in one card on the header's start edge. Rows F1 to F3, S0 to S9, G1 to G9, N1, A1, A2;
-  the closed graph list and its fixtures strings; three new needs decisions (rows 18, 20, 21) and
-  design v1's six settled. Reference principles from the owner's named page, nothing taken from it.
+- v1 (2026-12-08, task ORV-347-design): two compositions in the shell's column, no graph.
+- r1 (2026-12-08, task ORV-347-design-r1): a sparse five-node sample board drawn by `CanvasBoard`,
+  composition B (the board around a card) recommended, builder rows F1 to A2. Rejected by the owner
+  (comment 11208).
+- r2 (2026-12-08, task ORV-347-design-r2): rewritten as one document. A benchmark of seventeen
+  sign-in screens with eight findings; the stage is the prototype board itself (chapters 02 to 05,
+  always dark, bleeding to the window's edges, inert); no navigation on the signed-out view; plain
+  and warm copy sets, plain drawn; compositions A (the panel and the board, recommended) and B (the
+  card on the board); round 1's states, refusal region, drift bound and focus readings re-measured;
+  fifteen spec changes for product; nine decisions. Builder rows wait for the owner's choice.
