@@ -190,7 +190,7 @@ D3. `primitives.json` `shadow.overlay.$value` becomes `0 12px 32px rgba(22, 22, 
 
 ### 7.1 Files that type an old grey or read `color.neutral`
 
-Found by searching `packages` and `apps` for each of the 14 old gray hex, the 6 neutral hex, the old values written as `rgb()`, `color.neutral`, `color-neutral` and `neutral.<digit>`, then reading each hit. Files that hold brand content or fixtures of their own and stay: `examples/orivilo-canvas.*` (the brand book under `orv348-brand-1`; `orivilo-canvas.test.ts` line 1358 stays because the new `gray.50` is #F4F4F4), `components/logo/assets.test.ts`, the logo SVG files, `apps/web/app/icon1.svg`, `.storybook/static/*`, `examples/logo-mark-fixtures.ts` and its test and story (a fixture picture's own ground), `testing/visual-asserts.*` (fixtures of the helpers), `foundations/contrast.test.ts` (pure function samples), `examples/business-text.test.ts` (sample data), `examples/fixtures/image-fixtures.ts`, and every file under `packages/intent-engine` (`orv348-palette-1`). The `neutral` hits in `i18n/business-strings.test.ts`, `examples/guidebook.stories.tsx`, `examples/expression*.ts*`, `examples/knowledge-palettes.tsx` and `examples/business-text.ts` are the colour node's `color.neutral.<decision>` rule ids and stay (`orv348-one-grey-1`).
+Found by searching `packages` and `apps` for each of the 14 old gray hex, the 6 neutral hex, the old values written as `rgb()`, `color.neutral`, `color-neutral` and `neutral.<digit>`, then reading each hit. Files that hold brand content or fixtures of their own and stay: `examples/orivilo-canvas.*` (the brand book under `orv348-brand-1`; `orivilo-canvas.test.ts` line 1358 stays because the new `gray.50` is #F4F4F4), `examples/logo-mark-fixtures.ts` and its test and story (a fixture picture's own ground), `testing/visual-asserts.*` (fixtures of the helpers), `foundations/contrast.test.ts` (pure function samples), `examples/business-text.test.ts` (sample data), `examples/fixtures/image-fixtures.ts`, and every file under `packages/intent-engine` (`orv348-palette-1`). The generated logo files (`apps/web/app/icon1.svg`, `icon2.png`, `apple-icon.png`, `.storybook/static/*`, `orv-274/scene-lockup-*.svg`) stay byte for byte, and `assets.ts` and `assets.test.ts` do not stay with them: the generator read the base set, whose ink moves from #16151D to #161616, so it now reads the tokens of the brand profile `orivilo`, which keeps #16151D (`orv348-names-1`, ORV-348 comment 11214); both are PR 2 rows below. The `neutral` hits in `i18n/business-strings.test.ts`, `examples/guidebook.stories.tsx`, `examples/expression*.ts*`, `examples/knowledge-palettes.tsx` and `examples/business-text.ts` are the colour node's `color.neutral.<decision>` rule ids and stay (`orv348-one-grey-1`).
 
 <!-- prettier-ignore -->
 | File | Lines on the base commit | Change | PR |
@@ -212,8 +212,13 @@ Found by searching `packages` and `apps` for each of the 14 old gray hex, the 6 
 | `src/components/logo/Logo.stories.tsx` | 30, 31, 184 | `NEUTRAL_LIGHT.ink` `#161616`, `NEUTRAL_DARK.ink` `#F1F1F1`, `GROUND = { light: "#F4F4F4", dark: "#161616" }`: the neutral set's ink and canvas | 2 |
 | `src/foundations/primitives.stories.tsx` | 8, 9 | `families` without `neutral` (seven ramps); `INK = "#161616"`, the Studio's ink the page measures each step against | 2 |
 | `src/foundations/profiles.stories.tsx` | 19 | `INK = "#161616"`, the same reference ink | 2 |
+| `src/components/logo/assets.ts` | the default token set | `BRAND_TOKENS`, the tokens of the brand profile `orivilo` (found in `BRAND_PROFILES`), is the generator's default set; the base set is no longer imported; the seven generated files do not change | 2 |
+| `src/components/logo/assets.test.ts` | `setWith` and a new describe | `setWith` rebuilds the profile `orivilo` from a copy of its source with one brand colour changed; the new describe pins that the ink is the profile's (#16151D) and that a render with the base set differs in all seven files | 2 |
+| `src/components/canvas-board/CanvasBoard.stories.tsx` | 1301 and the comment on 1298 | `neutral: "neutral-100"` becomes `"gray-100"` (read as `--op-color-gray-100`); the comment names `gray.100` | 2 |
+| `src/recipes/recipes.test.ts` | 2584 | The pinned hover 4.37 and press 3.69 become 4.38 and 3.70, the values the real files give | 2 |
+| `src/tokens/tokens.test.ts` | 899 | The layer-size test counts 226 primitives where it counted 232 (six names deleted) | 2 |
 
-PR 295 changed only `orivilo.test.ts` among these files, so every other line number of the table holds on 6411144 too.
+PR 295 changed only `orivilo.test.ts` among the files of the first rows, so every other line number of the table holds on 6411144 too. The last five rows were not in the forecast: the build found them when the full package test went red on `assets.test.ts`, `CanvasBoard.stories.tsx` and `recipes.test.ts`, and the primitive count when it counted the names.
 
 ### 7.2 Pinned figures in `contrast-pairs.test.ts` that change (forecast)
 
@@ -234,7 +239,19 @@ The builder runs the file, updates every figure that fails to the branch's value
 | 911, 913, 917 | WORST Card top panel, Table on a top panel, TopNavigation text.primary light | 15.12 | 15.10 |
 | 947-948 | neutral panel, text.primary to 2 decimals, text.secondary to 3 | 15.12, 5.655 | 15.10, 5.668 |
 
-Line numbers are on the base commit; PR 295 did not touch the file, so they hold on 6411144 too. The orivilo figures (lines 499, 518, 533), the lowest current row 1.495, the hover hairline 1.7 and the boundary rows do not change.
+Line numbers are on the base commit; PR 295 did not touch the file, so they hold on 6411144 too.
+
+The build found four pinned figures the forecast missed (old to new, by the real files):
+
+<!-- prettier-ignore -->
+| Assertion | Old | New |
+| --- | --- | --- |
+| Tripwire W2 (name and assertions), `text.primary` then `text.secondary` | 9.09, 3.40 | 9.08, 3.41 |
+| The 34.3 ladder, neutral | 1.218, 1.078, 1.092 | 1.215, 1.076, 1.087 |
+| The 34.3 ladder, professional | 1.665, 1.268, 1.493 | 1.660, 1.270, 1.485 |
+| Lime share 0.08 on the dark card | 1.0693 | 1.0644 |
+
+`recipes.test.ts` line 2584 pins two more figures that moved (section 7.1). The orivilo figures (lines 499, 518, 533), the lowest current row 1.495, the hover hairline 1.7 and the boundary rows do not change.
 
 The forecast reads raw values, as `pnpm contrast` does, so it already holds the raw-only changes of section 4.4. Rerun on 6411144, it finds these orivilo figures moving, none pinned by the file: the dark `panelOnStop` ladder, 1.2183, 1.0779, 1.0921 to 1.2147, 1.0764, 1.0868 (`backdrop.ground` dark; the file pins the light one only); the rim `panel` on `surface.card` over `backdrop.ground`, dark, start 2.0195 to 2.0136 and end 1.3592 to 1.3552 (the rim table pins neutral and the Professional and Friendly extremes only); the six semantic checks of `text.on-intent` and the six recipe checks of `button` intent and `node` missing, whose printed ratios stay 15, 13.9 and 12.2; and the 24 semantic and 18 recipe checks of the five locked tokens of D6, where the printed figure moves on six semantic lines (`edge.stroke` light on `surface.canvas` 6.1 to 6.2; `port.text` and `edge.stroke-hover` dark on `surface.card` 14.7 to 14.8; `edge.stroke` and `status.locked` dark on `surface.board` 8.6 to 8.5; `status.locked` dark on `surface.sunken` 6.5 to 6.4). No orivilo translucent row moves.
 
@@ -348,7 +365,7 @@ Files: `src/profiles/source/orivilo.json`, `src/profiles/orivilo.test.ts`, and t
 - C20. Search: `grep -rn "color\.neutral\.[0-9]\|color-neutral" packages/design-system/src` gives no line outside the colour node's rule ids; `grep -c "color.neutral" packages/design-system/src/tokens/source/semantic.json` gives 0 and `grep -c "{color.gray." packages/design-system/src/tokens/source/semantic.json` gives 72 (the forecast file gives both). Rows 4 and 5.
 - C21. Gate and evidence: the six gate commands; `pnpm contrast` on the base commit and the branch with both count lines pasted; the token-name diffs of row 5; `git diff --name-only` against the base commit matched to the allowed paths of `orv348-names-1` (row 6); `color-palette.test.ts` passing and no path under `packages/intent-engine` (row 9); the screenshot pairs and computed styles of rows 10 to 12 under the names the spec gives. Rows 3, 5, 6, 9, 10, 11, 12, 14.
 
-Files: `src/tokens/source/primitives.json`, `src/tokens/source/semantic.json`, `src/tokens/generated.css`, `src/tokens/tokens.test.ts`, `src/tokens/contrast-pairs.test.ts`, `src/profiles/profiles.test.ts`, `src/profiles/orivilo.test.ts`, `src/components/logo/Logo.stories.tsx`, `src/foundations/primitives.stories.tsx`, `src/foundations/profiles.stories.tsx`, `DESIGN.md`. About 290 changed lines without the generated CSS.
+Files: `src/tokens/source/primitives.json`, `src/tokens/source/semantic.json`, `src/tokens/generated.css`, `src/tokens/tokens.test.ts`, `src/tokens/contrast-pairs.test.ts`, `src/profiles/profiles.test.ts`, `src/profiles/orivilo.test.ts`, `src/components/logo/Logo.stories.tsx`, `src/foundations/primitives.stories.tsx`, `src/foundations/profiles.stories.tsx`, `src/components/logo/assets.ts`, `src/components/logo/assets.test.ts`, `src/components/canvas-board/CanvasBoard.stories.tsx`, `src/recipes/recipes.test.ts`, `DESIGN.md`. About 290 changed lines without the generated CSS.
 
 ## 10. Tests that prove the rules
 
@@ -383,3 +400,4 @@ For the main session; the spec is not edited here.
 ## Change log
 
 - 2026-12-08, task ORV-348-tech-r1: in step with spec v1.2 and the Suggestions S1 and S2 of review ORV-348-review-1. Front matter and the row lists of sections 9.1 and 9.2; section 9.1 marked done by PR 295; section 4.4 names `backdrop.ground` dark and the three component tokens beside `text.on-intent` as raw-only changes under `orivilo`; section 7.2 lists the unpinned orivilo figures they move (forecast rerun on 6411144); sections 7.1 and 7.3 name the `orivilo.test.ts` describe and constant in place of base-commit line numbers, and section 7.3 has the name of the test that holds `BRAND_COLOURS` say its ten cells moved. No decision or value changes.
+- 2026-12-08, task ORV-348-b2-docs: in step with spec v1.3 and the build of PR 2. Section 7.1 moves the logo files out of the files that stay (the generated files stay byte for byte, the generator reads the brand profile `orivilo`) and gains the PR 2 rows for `assets.ts`, `assets.test.ts`, `CanvasBoard.stories.tsx`, `recipes.test.ts` and the `tokens.test.ts` primitive count; section 7.2 lists the four pinned figures the forecast missed; section 9.2 names the four files. No decision or value changes.
