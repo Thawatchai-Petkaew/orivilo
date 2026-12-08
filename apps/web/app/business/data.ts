@@ -11,7 +11,7 @@ import {
   requestIdOf,
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
-import { type BusinessView, toBusinessView } from "@orivilo/intent-engine";
+import { type BusinessView, type SavedBusiness, toBusinessView } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { accessDeps, auth } from "../../server/auth";
 import { mayRead } from "../../server/read-access";
@@ -30,9 +30,52 @@ export type Withheld = { access: "signed-out" | "not-allowed" | "not-configured"
 export type ListLoad =
   { access: "ready"; projects: Array<{ id: string; name: string; createdAt: string }> } | Withheld;
 
+/** The route of a draft's image (tech notes section 3): the one path the screens ever use. */
+const LOGO_DRAFT_ROUTE = "/api/logo-drafts/";
+
+/**
+ * The one place a draft's image path is built: the route of section 3 and the id, encoded. It is a
+ * same-origin path the server gives the screen as a plain `src`; the client never builds one, and no
+ * storage key, hash or Storage URL stands in it. The route reads access again on every request.
+ */
+export function logoDraftSrc(draftId: string): string {
+  return `${LOGO_DRAFT_ROUTE}${encodeURIComponent(draftId)}`;
+}
+
+export type LogoImages = {
+  /** One path per draft of the newest round, and one for the picked draft, keyed by draft id. */
+  sources: Record<string, string>;
+  /** The picked draft for the guidebook, or null with no pick. */
+  picked: { src: string; draftNumber: number } | null;
+};
+
+/**
+ * What the screens need of the stored logo to show images, from `SavedBusiness.logo` only: a path for
+ * each draft of the newest round and for the picked draft (which may be of an older round), and the
+ * picked draft's number. The number is the draft's place among the newest round's drafts from 1 when
+ * that round holds it, else its variation plus 1: the board's own rule (`placeOf`, `logo-node-1` and
+ * W11), so the guidebook's alt text and the board give one draft one number.
+ */
+export function logoImagesOf(logo: SavedBusiness["logo"]): LogoImages {
+  const newest = logo?.newest ?? null;
+  const picked = logo?.picked ?? null;
+  const sources: Record<string, string> = {};
+  for (const draft of newest?.drafts ?? []) sources[draft.id] = logoDraftSrc(draft.id);
+  if (picked === null) return { sources, picked: null };
+  sources[picked.draftId] = logoDraftSrc(picked.draftId);
+  const place = newest?.drafts.findIndex((d) => d.id === picked.draftId) ?? -1;
+  return {
+    sources,
+    picked: {
+      src: logoDraftSrc(picked.draftId),
+      draftNumber: place < 0 ? picked.variation + 1 : place + 1,
+    },
+  };
+}
+
 /** `not-found` is one answer for an unknown id, an id of another form and another workspace's project. */
 export type ProjectLoad =
-  { access: "ready"; view: BusinessView } | Withheld | { access: "not-found" };
+  { access: "ready"; view: BusinessView; logo: LogoImages } | Withheld | { access: "not-found" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -145,9 +188,10 @@ export async function loadProject(id: string): Promise<ProjectLoad> {
           reading: opened.reading,
           positioning: opened.positioning,
           foundation: opened.foundation,
+          logo: opened.logo,
         });
         return {
-          value: { access: "ready", view },
+          value: { access: "ready", view, logo: logoImagesOf(opened.logo) },
           ending: { level: "info", outcome: "ok" },
         };
       } catch (error) {

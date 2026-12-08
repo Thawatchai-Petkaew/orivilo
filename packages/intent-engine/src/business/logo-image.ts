@@ -265,22 +265,18 @@ export type LogoRound = {
 const TIMED_OUT: ImageAnswer = { ok: false, clause: "timeout", costMicroUsd: null };
 
 /**
- * `logo-round-1` steps 9 and 10 (the checks): the four requests start together, none is retried,
- * and only the pinned model and its one provider are used. A request that has not answered when the
- * deadline is reached counts as timed out. Rejects before any request unless it holds exactly the
- * four prompts of variations 0 to 3.
+ * `logo-round-1` steps 9 and 10 (the checks): builds the four prompts of the frame itself with
+ * `logoPromptsOf`, in variation order, then the four requests start together, none is retried, and
+ * only the pinned model and its one provider are used. A request that has not answered when the
+ * deadline is reached counts as timed out. Rejects before any request, and calls no `onCall`,
+ * unless `frame` parses with `logoFrameSchema` (a ready frame and no other key): a waiting frame, a
+ * prompt list and an object literal such as `{ type: "wordmark", name }` are refused, so no caller
+ * can hand the round a prompt.
  */
-export async function runLogoRound(
-  prompts: readonly LogoPrompt[],
-  deps: LogoRoundDeps,
-): Promise<LogoRound> {
+export async function runLogoRound(frame: LogoFrameReady, deps: LogoRoundDeps): Promise<LogoRound> {
+  // Throws on anything but a ready frame with no other key, before the first request.
+  const prompts = logoPromptsOf(frame);
   const wanted: Variation[] = [0, 1, 2, 3];
-  if (
-    prompts.length !== LOGO_ROUND_REQUESTS ||
-    !wanted.every((v) => prompts.some((p) => p.variation === v))
-  ) {
-    throw new Error("A round holds the four prompts of variations 0 to 3.");
-  }
   const sent = await Promise.all(
     wanted.map(async (variation) => {
       const prompt = prompts.find((p) => p.variation === variation)?.prompt ?? "";

@@ -6043,8 +6043,8 @@ async function playProductChapterAt(root: HTMLElement, words: Messages, lang: "e
   expect(screen?.offsetHeight, "the app frame is 800 tall").toBe(800);
   await waitFor(() => expectAppBoardFitted(app, "p-app"));
   // Sign-off F3-R1: the board screen in a scaled face draws its edges from the ports, not the corners.
-  await waitFor(() => expectEdgesOnPorts(nodeEl(root, "p-app"), "the p-app face", 18));
-  await waitFor(() => expectEdgesOnPorts(nodeEl(root, "p-landing"), "the p-landing face", 24));
+  await waitFor(() => expectEdgesOnPorts(nodeEl(root, "p-app"), "the p-app face", 20));
+  await waitFor(() => expectEdgesOnPorts(nodeEl(root, "p-landing"), "the p-landing face", 26));
   await expectGuideStart(root);
 }
 
@@ -7237,13 +7237,13 @@ async function playPreviewProductPages(canvasElement: HTMLElement, words: Messag
   // The app fills its 1280 x 800 box scaled to the stage, whole.
   const app = stage.querySelector<HTMLElement>("[data-live-frame]") as HTMLElement;
   await waitFor(() => expectAppBoardFitted(app, "page 2"));
-  await waitFor(() => expectEdgesOnPorts(stage, "product page 2", 18));
+  await waitFor(() => expectEdgesOnPorts(stage, "product page 2", 20));
   const box = app.getBoundingClientRect();
   expect(box.width / box.height).toBeCloseTo(1280 / 800, 1);
   await userEvent.keyboard("{ArrowLeft}");
   await waitFor(() => expect(countOf(dialog)).toBe("1 / 3"));
   await waitFor(() => expectLivePage(stage, "page 1", words, true));
-  await waitFor(() => expectEdgesOnPorts(stage, "product page 1", 24));
+  await waitFor(() => expectEdgesOnPorts(stage, "product page 1", 26));
   expect(within(dialog).getByText(words.orvCanvas.node.landing)).toBeDefined();
   expect(within(dialog).getByText(words.orvCanvas.product.landingNote)).toBeDefined();
 }

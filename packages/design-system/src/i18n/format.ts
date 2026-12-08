@@ -4,6 +4,8 @@ import { DEFAULT_LOCALE, LOCALE_TAGS, type Locale } from "./locale";
 const numbers = new Map<Locale, Intl.NumberFormat>();
 const percents = new Map<Locale, Intl.NumberFormat>();
 const collators = new Map<Locale, Intl.Collator>();
+const dollars = new Map<Locale, Intl.NumberFormat>();
+const clocks = new Map<Locale, Intl.DateTimeFormat>();
 
 export function formatNumber(value: number, locale: Locale = DEFAULT_LOCALE): string {
   let f = numbers.get(locale);
@@ -32,4 +34,32 @@ export function collatorFor(locale: Locale = DEFAULT_LOCALE): Intl.Collator {
     collators.set(locale, c);
   }
   return c;
+}
+
+/**
+ * An amount in US dollars to two decimals in the locale's own form: `$0.13` in English, `US$0.13` in
+ * Thai (ORV-339 W1). The amount is a number of dollars, never a rounded cost that is stored.
+ */
+export function formatUsd(dollarsAmount: number, locale: Locale = DEFAULT_LOCALE): string {
+  let f = dollars.get(locale);
+  if (!f) {
+    f = new Intl.NumberFormat(LOCALE_TAGS[locale], { style: "currency", currency: "USD" });
+    dollars.set(locale, f);
+  }
+  return f.format(dollarsAmount);
+}
+
+/** The Bangkok time of day as `14:00`, for the time a limit lets the next round start. */
+export function formatBangkokClock(iso: string, locale: Locale = DEFAULT_LOCALE): string {
+  let f = clocks.get(locale);
+  if (!f) {
+    f = new Intl.DateTimeFormat(LOCALE_TAGS[locale], {
+      timeZone: "Asia/Bangkok",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    clocks.set(locale, f);
+  }
+  return f.format(new Date(iso));
 }

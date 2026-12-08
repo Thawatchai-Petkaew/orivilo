@@ -16,7 +16,6 @@ import {
   LOGO_ROUND_ABORT_MS,
   LOGO_ROUND_REQUESTS,
   type LogoFrameReady,
-  logoPromptsOf,
   runLogoRound,
 } from "@orivilo/intent-engine";
 import { recordUsage } from "./ai-usage";
@@ -31,10 +30,10 @@ import { spendCap } from "./spend-cap";
  * `logo-image`, the spend cap with the estimate, the four requests, the writes, the save and the
  * usage records. It runs after the project was read and the frame was found ready, and never
  * throws: it answers the saved round, or the reason no round was stored, for the action to word.
- * The model is reached only here, through the engine's round runner with the engine's prompts of the
- * frame. Model output is bytes: written as returned after the engine's checks, never parsed as
- * markup or run. No name, core idea, prompt, storage key, URL, key or provider message reaches a
- * line or an answer: the only thing a catch keeps is which step it was.
+ * The model is reached only here, through the engine's round runner, which takes the ready frame and
+ * builds the prompts itself. Model output is bytes: written as returned after the engine's checks,
+ * never parsed as markup or run. No name, core idea, prompt, storage key, URL, key or provider
+ * message reaches a line or an answer: the only thing a catch keeps is which step it was.
  */
 
 type Word = Parameters<typeof logStep<"logo-round">>[0]["outcome"];
@@ -131,7 +130,7 @@ export async function drawRound(
     const reached = new Promise<void>((resolve) =>
       signal.addEventListener("abort", () => resolve(), { once: true }),
     );
-    const round = await runLogoRound(logoPromptsOf(frame), {
+    const round = await runLogoRound(frame, {
       apiKey,
       fetch: (url, init) => fetch(url, init as RequestInit),
       deadline: { signal, reached },

@@ -23,7 +23,14 @@ import { COLOR_KNOWLEDGE_IDS } from "../color-knowledge";
 import { PALETTE_CHECK_IDS, PALETTE_ROLES } from "../color-palette";
 import type { Lineup } from "../color-audit";
 import { colorOf, expressionOf, typographyOf } from "./expression";
-import { expressionLines, foundationLines, toBusinessView, type SavedBusiness } from "./view";
+import * as fx from "./guidebook-fixtures";
+import {
+  expressionLines,
+  foundationLines,
+  toBusinessView,
+  type BusinessView,
+  type SavedBusiness,
+} from "./view";
 import type { PositioningDraft, StoredChoice, StoredDraft } from "./positioning";
 
 // ORV-321: every test sees the real expression rules through the wrapper; the one test of the
@@ -726,6 +733,7 @@ describe("foundation in the view", () => {
         "name",
         "core-idea",
         "logo-type",
+        "logo-mark",
         "color",
         "typography",
       ]);
@@ -2009,6 +2017,8 @@ describe("foundation in the view", () => {
         "agreed",
         // ORV-298 PR 3: logo type, with a name and the architecture and no answer yet.
         "needsAnswer",
+        // ORV-339 `logo-node-1`: the logo mark waits for the logo type.
+        "waiting",
         "partly",
         "needsAnswer",
       ]);
@@ -2205,6 +2215,8 @@ describe("foundation in the view", () => {
         "logo-type",
         "appIcon",
         "logoType",
+        // The logo mark node (`logo-node-1`): its id; its field keys are the logo type's and the name's.
+        "logo-mark",
       ]);
       // The palette (ORV-320): curated values, the corpus ids of each trace, and the checks' ids and results.
       const palette = new Set<string>([
@@ -2550,5 +2562,212 @@ describe("no draft, no AI label", () => {
     expect(toBusinessView(saved(GIVEN, { positioning: base }))).toEqual(
       toBusinessView(saved(GIVEN, { positioning: { ...base, draft: null } })),
     );
+  });
+});
+
+// ORV-339 slice S3, spec rows 19 to 25 (the data half), `logo-node-1`. Views are built from the
+// `DONE` fixture project of the guidebook tests; stored rounds are stand-in values, no model is called.
+describe("the logo mark node", () => {
+  const markOf = (s: SavedBusiness) => {
+    const node = toBusinessView(s).foundation.find((n) => n.id === "logo-mark");
+    if (node === undefined || node.id !== "logo-mark") throw new Error("no logo mark node");
+    return node;
+  };
+  const ROUND = fx.logoRound(fx.readyFrameOf(fx.DONE));
+  const SKIPPED_IDEA = fx.project("agreed", [
+    fx.PERSONALITY(),
+    fx.ARCHITECTURE(false),
+    fx.NAME(),
+    fx.IDEA("skipped"),
+    ...fx.VISUAL,
+  ]);
+  const NO_COLOUR = fx.project("agreed", [
+    ...fx.FOUNDATION_A,
+    fx.TYPOGRAPHY(),
+    fx.LOGO_TYPE(false),
+  ]);
+
+  it("sits after the logo type and before the colour, with the fields the card lists", () => {
+    const view: BusinessView = toBusinessView(fx.DONE);
+    expect(view.foundation.map((n) => n.id)).toEqual([
+      "identity-frame",
+      "architecture",
+      "name",
+      "core-idea",
+      "logo-type",
+      "logo-mark",
+      "color",
+      "typography",
+    ]);
+    expect(markOf(fx.DONE).fields).toEqual(["logoType", "workingName", "coreIdea"]);
+  });
+
+  it("waits naming the core idea before the logo type when both are missing", () => {
+    const both = fx.project("agreed", [fx.PERSONALITY(), fx.ARCHITECTURE(false), fx.NAME()]);
+    expect(markOf(both)).toMatchObject({
+      state: "waiting",
+      waitingFor: ["core-idea", "logo-type"],
+      frame: { status: "waiting", waitingFor: ["core-idea", "logo-type"] },
+      result: { status: "blocked", blockedBy: ["core-idea", "logo-type"] },
+      restsOn: [],
+      round: null,
+      pick: null,
+      controls: [],
+    });
+  });
+
+  it("waits naming only what is missing", () => {
+    expect(markOf(fx.WAITING_VISUAL)).toMatchObject({
+      state: "waiting",
+      waitingFor: ["logo-type"],
+    });
+    const noIdea = fx.project("agreed", [
+      fx.PERSONALITY(),
+      fx.ARCHITECTURE(false),
+      fx.NAME(),
+      ...fx.VISUAL,
+    ]);
+    expect(markOf(noIdea)).toMatchObject({ state: "waiting", waitingFor: ["core-idea"] });
+  });
+
+  it("is empty with a ready frame and no round, and offers to draw", () => {
+    const node = markOf(fx.DONE);
+    expect(node).toMatchObject({
+      state: "empty",
+      waitingFor: [],
+      restsOn: [],
+      unchecked: [],
+      frame: { status: "ready", name: "ORIVILO" },
+      round: null,
+      pick: null,
+      controls: ["draw"],
+      result: { status: "open", skipped: false },
+    });
+  });
+
+  it("rests on the skipped core idea, and shows the missing colour as the frame's madeWithout", () => {
+    expect(markOf(SKIPPED_IDEA)).toMatchObject({
+      state: "empty",
+      restsOn: ["core-idea"],
+      result: { provisionalOn: ["core-idea"] },
+    });
+    expect(markOf(NO_COLOUR).frame).toMatchObject({ status: "ready", madeWithout: ["color"] });
+  });
+
+  it("waits for a choice with a round of four and no pick, offering to draw and to pick", () => {
+    const node = markOf(fx.withLogo(fx.DONE, { newest: ROUND, picked: null }));
+    expect(node).toMatchObject({
+      state: "awaitingChoice",
+      controls: ["draw", "pick"],
+      pick: null,
+      round: { id: "round-1", modelId: fx.LOGO_MODEL, requested: 4, returned: 4 },
+    });
+    expect(node.round?.drafts.map((d) => [d.id, d.variation, d.mediaType])).toEqual([
+      ["round-1-draft-0", 0, "image/png"],
+      ["round-1-draft-1", 1, "image/png"],
+      ["round-1-draft-2", 2, "image/png"],
+      ["round-1-draft-3", 3, "image/png"],
+    ]);
+  });
+
+  it("holds the two drafts a round of four returned two of, and says so by its counts", () => {
+    const partial = fx.logoRound(fx.readyFrameOf(fx.DONE), 2);
+    const node = markOf(fx.withLogo(fx.DONE, { newest: partial, picked: null }));
+    expect(node.state).toBe("awaitingChoice");
+    expect(node.round).toMatchObject({ requested: 4, returned: 2 });
+    expect(node.round?.drafts).toHaveLength(2);
+    expect(node.controls).toEqual(["draw", "pick"]);
+  });
+
+  it("offers no pick when a round returned no draft", () => {
+    const none = fx.logoRound(fx.readyFrameOf(fx.DONE), 0);
+    const node = markOf(fx.withLogo(fx.DONE, { newest: none, picked: null }));
+    expect(node.state).toBe("awaitingChoice");
+    expect(node.controls).toEqual(["draw"]);
+  });
+
+  it("is picked with a pick, and the pick may come from an older round than the newest", () => {
+    const older = fx.logoRound(fx.readyFrameOf(NO_COLOUR), 4, "round-0");
+    const node = markOf(fx.withLogo(fx.DONE, { newest: ROUND, picked: fx.logoPick(older, 2) }));
+    expect(node).toMatchObject({
+      state: "picked",
+      round: { id: "round-1" },
+      pick: {
+        draftId: "round-0-draft-2",
+        roundId: "round-0",
+        variation: 2,
+        mediaType: "image/png",
+        modelId: fx.LOGO_MODEL,
+        promptVersion: "logo-image-1",
+        frame: { madeWithout: ["color"] },
+      },
+      result: { status: "derived" },
+    });
+  });
+
+  it("keeps the one-colour round's frame beside the frame now, once colour is decided", () => {
+    const oneColour = fx.logoRound(fx.readyFrameOf(NO_COLOUR));
+    const decided = fx.withLogo(fx.DONE, { newest: oneColour, picked: fx.logoPick(oneColour, 2) });
+    const node = markOf(decided);
+    expect(node.state).toBe("picked");
+    expect(node.pick?.frame.madeWithout).toEqual(["color"]);
+    expect(node.pick?.frame.signature).toBeNull();
+    expect(node.round?.frame.madeWithout).toEqual(["color"]);
+    expect(node.frame).toMatchObject({ status: "ready", madeWithout: [] });
+    expect(node.frame.status === "ready" && node.frame.signature).not.toBeNull();
+  });
+
+  it("rests on the frame the shown drafts were drawn from", () => {
+    const round = fx.logoRound(fx.readyFrameOf(SKIPPED_IDEA));
+    const written = fx.project("agreed", [...fx.FOUNDATION_A, ...fx.VISUAL]);
+    const node = markOf(fx.withLogo(written, { newest: round, picked: fx.logoPick(round) }));
+    expect(node.frame).toMatchObject({ status: "ready", provisionalOn: [] });
+    expect(node.restsOn).toEqual(["core-idea"]);
+  });
+
+  it("shows a stored pick whatever the frame says now", () => {
+    const both = fx.project("agreed", [fx.PERSONALITY(), fx.ARCHITECTURE(false), fx.NAME()]);
+    const node = markOf(fx.withLogo(both, { newest: ROUND, picked: fx.logoPick(ROUND) }));
+    expect(node.state).toBe("picked");
+    expect(node.waitingFor).toEqual([]);
+    expect(node.frame.status).toBe("waiting");
+    expect(node.controls).toEqual(["pick"]);
+  });
+
+  it("holds no storage key, URL, time or estimate, only the names the screens need", () => {
+    const view = toBusinessView(
+      fx.withLogo(fx.DONE, { newest: ROUND, picked: fx.logoPick(ROUND) }),
+    );
+    const node = markOf(fx.withLogo(fx.DONE, { newest: ROUND, picked: fx.logoPick(ROUND) }));
+    expect(Object.keys(node.round ?? {}).sort()).toEqual(
+      ["drafts", "frame", "id", "modelId", "promptVersion", "requested", "returned"].sort(),
+    );
+    expect(Object.keys(node.pick ?? {}).sort()).toEqual(
+      ["draftId", "frame", "mediaType", "modelId", "promptVersion", "roundId", "variation"].sort(),
+    );
+    const text = JSON.stringify(view);
+    for (const word of ["estimate", "createdAt", "http", "/api/", "storage", "bytes"]) {
+      expect(text, word).not.toContain(word);
+    }
+  });
+
+  it("keeps the frame's name and core idea as plain text, whatever they hold", () => {
+    const name = "<img src=x onerror=alert(1)>";
+    const s = fx.project("agreed", [
+      fx.PERSONALITY(),
+      fx.ARCHITECTURE(false),
+      fx.NAME(name),
+      fx.IDEA("written"),
+      ...fx.VISUAL,
+    ]);
+    const round = fx.logoRound(fx.readyFrameOf(s));
+    expect(markOf(fx.withLogo(s, { newest: round, picked: null })).round?.frame.name).toBe(name);
+    expect(markOf(s).frame).toMatchObject({ status: "ready", name });
+  });
+
+  it("gives the same view twice and survives a JSON round trip", () => {
+    const s = fx.withLogo(fx.DONE, { newest: ROUND, picked: fx.logoPick(ROUND) });
+    expect(toBusinessView(s)).toEqual(toBusinessView(s));
+    expect(JSON.parse(JSON.stringify(toBusinessView(s)))).toEqual(toBusinessView(s));
   });
 });

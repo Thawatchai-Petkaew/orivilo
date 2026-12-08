@@ -20,6 +20,7 @@ import {
   NEWEST,
   STATEMENT,
   PERSON,
+  IDEA,
   IDEA_TEXT,
   REMEMBER,
   PERSONALITY,
@@ -29,6 +30,11 @@ import {
   LOGO_TYPE,
   project,
   DONE,
+  logoPick,
+  logoRound,
+  LOGO_MODEL,
+  readyFrameOf,
+  withLogo,
   OPEN_FIRST,
   OPEN_SECOND,
   SKIPPED,
@@ -85,6 +91,8 @@ const WITH_READING: SavedBusiness = {
   reading: modelReading(FIXTURE_INTAKE_ID, BUSINESS_READ_MODEL, readItems),
 };
 
+const DONE_ROUND = logoRound(readyFrameOf(DONE));
+
 /** Every fixture of PR 1, by the row it serves. */
 const FIXTURES: Array<[string, SavedBusiness]> = [
   ["row 1 and 2, the done project", DONE],
@@ -98,6 +106,13 @@ const FIXTURES: Array<[string, SavedBusiness]> = [
   ["row 19, a partly colour on a skipped positioning", SKIPPED_PARTLY],
   ["open question 11, an empty value answer", EMPTY_VALUE],
   ["a model reading on the board", WITH_READING],
+  ["ORV-339 row 26, a round and no pick", withLogo(DONE, { newest: DONE_ROUND, picked: null })],
+];
+
+/** A pick holds its model id by design, so it stays out of the lists that forbid one. */
+const PICK_FIXTURE: [string, SavedBusiness] = [
+  "ORV-339 row 26, a pick",
+  withLogo(DONE, { newest: DONE_ROUND, picked: logoPick(DONE_ROUND, 3) }),
 ];
 
 /** The spec's W2 print: each step with the items resting on it, or "none". */
@@ -142,30 +157,10 @@ describe("sections and their order", () => {
     expect(g.savedAt).toBe(at);
   });
 
-  it("derives logo type, colour and typography, and holds logo mark out of this version", () => {
+  it("derives logo type, colour and typography on the done project", () => {
     const g = gb(DONE);
     for (const id of ["logo-type", "color", "typography"] as const) {
       expect(itemOf(g, id)).toMatchObject({ status: "done", state: "derived", method: "rule" });
-    }
-    expect(itemOf(g, "logo-mark")).toEqual({
-      id: "logo-mark",
-      state: "notInVersion",
-      waitingFor: [],
-      restsOn: [],
-      unchecked: [],
-      notes: [{ key: "business.guidebook.notYet.logoMark" }],
-      questions: [],
-      status: "open",
-      method: null,
-      rules: [],
-      hypothesis: null,
-      value: null,
-    });
-  });
-
-  it("is the same logo mark on every project", () => {
-    for (const [, s] of FIXTURES) {
-      expect(itemOf(gb(s), "logo-mark")).toEqual(itemOf(gb(DONE), "logo-mark"));
     }
   });
 });
@@ -239,6 +234,14 @@ function viewValue(node: BusinessView["foundation"][number]): unknown {
       return { statement: node.statement, remember: node.remember };
     case "logo-type":
       return { decision: node.decision };
+    case "logo-mark":
+      return {
+        draftId: node.pick?.draftId,
+        modelId: node.pick?.modelId,
+        promptVersion: node.pick?.promptVersion,
+        frame: node.pick?.frame,
+        madeWithout: node.pick?.frame.madeWithout,
+      };
     case "color":
       return { decisions: node.decisions, points: node.points };
     case "typography":
@@ -247,7 +250,7 @@ function viewValue(node: BusinessView["foundation"][number]): unknown {
 }
 
 describe("the guidebook and the board agree", () => {
-  it.each(FIXTURES.filter(([, s]) => s !== WITH_READING))(
+  it.each([...FIXTURES.filter(([, s]) => s !== WITH_READING), PICK_FIXTURE])(
     "%s: every state, mark and value is the view's",
     (_name, s) => {
       const view = viewOf(s);
@@ -743,7 +746,7 @@ describe("pure: no model, no clock", () => {
   });
 
   it("gives a deep-equal result twice from a deep-frozen view", () => {
-    for (const [, s] of FIXTURES) {
+    for (const [, s] of [...FIXTURES, PICK_FIXTURE]) {
       const view = deepFreeze(viewOf(s));
       expect(guidebookOf(view)).toStrictEqual(guidebookOf(view));
     }
@@ -1042,7 +1045,7 @@ describe("a skipped step reaches the visual items", () => {
 
 describe("the closed lists and the done states", () => {
   it("fixes the done states, the hypothesis labels and the question table", () => {
-    expect([...DONE_STATES]).toEqual(["agreed", "given", "derived", "partly"]);
+    expect([...DONE_STATES]).toEqual(["agreed", "given", "derived", "partly", "picked"]);
     expect(GUIDEBOOK_HYPOTHESIS).toEqual({
       "identity-frame": "business.identity.hypothesis",
       "logo-type": "business.logoType.hypothesis",
@@ -1176,5 +1179,123 @@ describe("a view that breaks its own invariants", () => {
     expect(() =>
       guidebookOf({ ...view, positioning: { ...view.positioning, statement: null } }),
     ).toThrow("guidebook: a done positioning has no value");
+  });
+});
+
+// ORV-339 slice S3, spec rows 26 and 29 (the data half), `logo-node-1`, `logo-label-1`.
+describe("the logo mark item", () => {
+  const FRAME = readyFrameOf(DONE);
+  const ROUND = DONE_ROUND;
+  const PICKED = withLogo(DONE, { newest: ROUND, picked: logoPick(ROUND, 2) });
+  // The core idea skipped: the frame rests on a step the person skipped.
+  const SKIPPED_IDEA = project("agreed", [
+    PERSONALITY(),
+    ARCHITECTURE(false),
+    NAME(),
+    IDEA("skipped"),
+    ...VISUAL,
+  ]);
+  const SKIP_ROUND = logoRound(readyFrameOf(SKIPPED_IDEA));
+  const mark = (s: SavedBusiness) => itemOf(gb(s), "logo-mark");
+
+  it("is done with a pick, by the method ai-draft-picked, holding the draft, model, version and frame", () => {
+    expect(mark(PICKED)).toEqual({
+      id: "logo-mark",
+      state: "picked",
+      waitingFor: [],
+      restsOn: [],
+      unchecked: [],
+      notes: [],
+      questions: [],
+      status: "done",
+      method: "ai-draft-picked",
+      rules: [],
+      hypothesis: null,
+      value: {
+        id: "logo-mark",
+        draftId: "round-1-draft-2",
+        modelId: LOGO_MODEL,
+        promptVersion: "logo-image-1",
+        frame: FRAME,
+        madeWithout: [],
+      },
+    });
+  });
+
+  it("with a skipped core idea and a pick is done and rests on the core idea", () => {
+    const s = withLogo(SKIPPED_IDEA, { newest: SKIP_ROUND, picked: logoPick(SKIP_ROUND, 0) });
+    const item = mark(s);
+    expect(item).toMatchObject({
+      status: "done",
+      state: "picked",
+      method: "ai-draft-picked",
+      restsOn: ["core-idea"],
+    });
+    const step = gb(s).unconfirmed.find((u) => u.id === "core-idea");
+    expect(step?.restingOn).toContainEqual({ id: "logo-mark", mark: "restsOn" });
+  });
+
+  it("with a round and no pick is open, holds no value and says no draft is picked yet", () => {
+    expect(mark(withLogo(DONE, { newest: ROUND, picked: null }))).toEqual({
+      id: "logo-mark",
+      state: "awaitingChoice",
+      waitingFor: [],
+      restsOn: [],
+      unchecked: [],
+      notes: [{ key: "business.guidebook.logoMarkOpen" }],
+      questions: [],
+      status: "open",
+      method: null,
+      rules: [],
+      hypothesis: null,
+      value: null,
+    });
+  });
+
+  it("with no round is open with the same note, and while it waits shows its state line only", () => {
+    expect(mark(DONE)).toMatchObject({
+      state: "empty",
+      status: "open",
+      notes: [{ key: "business.guidebook.logoMarkOpen" }],
+      value: null,
+    });
+    expect(mark(WAITING_VISUAL)).toMatchObject({
+      state: "waiting",
+      waitingFor: ["logo-type"],
+      status: "open",
+      notes: [],
+      value: null,
+    });
+  });
+
+  it("copies madeWithout from the picked frame, and a pick from an older round wins", () => {
+    const noColour = project("agreed", [...FOUNDATION_A, TYPOGRAPHY(), LOGO_TYPE(false)]);
+    const older = logoRound(readyFrameOf(noColour), 4, "round-0");
+    const s = withLogo(DONE, { newest: ROUND, picked: logoPick(older, 3) });
+    expect(mark(s)).toMatchObject({
+      status: "done",
+      value: { draftId: "round-0-draft-3", madeWithout: ["color"] },
+    });
+  });
+
+  it("keeps the frame's name and core idea as plain data, never as markup", () => {
+    const name = "<img src=x onerror=alert(1)>";
+    const s = project("agreed", [
+      PERSONALITY(),
+      ARCHITECTURE(false),
+      NAME(name),
+      IDEA("written"),
+      ...VISUAL,
+    ]);
+    const round = logoRound(readyFrameOf(s));
+    const item = mark(withLogo(s, { newest: round, picked: logoPick(round) }));
+    expect(item.value).toMatchObject({ frame: { name } });
+  });
+
+  it("copies the view, leaving no storage key, URL or estimate in the item", () => {
+    const text = JSON.stringify(mark(PICKED));
+    for (const word of ["estimate", "createdAt", "http", "/api/", "storage"]) {
+      expect(text, word).not.toContain(word);
+    }
   });
 });

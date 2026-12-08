@@ -74,6 +74,15 @@ import {
   type FoundationEditor,
   FoundationNodeView,
 } from "./foundation-view";
+import {
+  hostileRoundView,
+  logoView,
+  pickedAfterColourView,
+  pickedOlderRoundView,
+  pickedView,
+  roundView,
+  sourcesOf,
+} from "./logo-mark-fixtures";
 
 // ----- the words -----
 
@@ -372,6 +381,38 @@ function businessCases(locale: Locale): Array<[string, string[]]> {
   return cases;
 }
 
+/**
+ * The Logo mark view (ORV-339), with its draw and pick given and the image paths of its drafts: the
+ * words of each state of `logo-node-1`, so a view that drops a line or reorders two fails here.
+ */
+function logoCases(locale: Locale): Array<[string, string[]]> {
+  const projects: Array<[string, BusinessView]> = [
+    ["logo waiting", logoView(locale, "waiting-type")],
+    ["logo ready", logoView(locale, "ready")],
+    ["logo one colour", logoView(locale, "one-colour")],
+    ["logo skipped idea", logoView(locale, "skipped")],
+    ["logo round", roundView(locale, "ready")],
+    ["logo partial", roundView(locale, "ready", 2)],
+    ["logo failed round", roundView(locale, "ready", 0)],
+    ["logo picked", pickedView(locale, "ready")],
+    ["logo picked after colour", pickedAfterColourView(locale)],
+    ["logo picked older round", pickedOlderRoundView(locale)],
+    ["logo hostile name", hostileRoundView(locale, true)],
+  ];
+  return projects.map(([name, view]) => {
+    const node = view.foundation.find((n) => n.id === "logo-mark") as FoundationNode;
+    const logo = {
+      sources: sourcesOf(view),
+      onDraw: async () => ({ kind: "drawn" as const }),
+      onPick: async () => ({ kind: "picked" as const }),
+    };
+    return [
+      `${name} logo-mark controls`,
+      render(locale, createElement(FoundationNodeView, { node, logo })),
+    ];
+  });
+}
+
 function everyCase(locale: Locale): Array<[string, string[]]> {
   const idea = CORE_IDEA_TEXT[locale];
   const projects: Array<[string, BusinessView]> = [
@@ -412,6 +453,7 @@ function everyCase(locale: Locale): Array<[string, string[]]> {
   ];
   return [
     ...projects.flatMap(([name, view]) => foundationCases(name, locale, view)),
+    ...logoCases(locale),
     ...editorCases(locale),
     ...businessCases(locale),
   ];
@@ -428,6 +470,7 @@ describe.each(["th", "en"] as const)("the words of the node views, %s", (locale)
       "name",
       "core-idea",
       "logo-type",
+      "logo-mark",
       "color",
       "typography",
     ]) {
@@ -444,7 +487,7 @@ describe.each(["th", "en"] as const)("the words of the node views, %s", (locale)
 
 // ----- the source scan -----
 
-/** The files the scan reads: the nine views and the field they share. */
+/** The files the scan reads: the ten views (the Logo mark view of ORV-339 among them) and the field they share. */
 const EXAMPLES = import.meta.dirname;
 const SCANNED = [
   ...readdirSync(EXAMPLES).filter((file) => file.endsWith("-view.tsx")),
@@ -517,7 +560,7 @@ describe("the source scan of the nine views", () => {
     expect(show(scanSource(file, source))).toEqual([]);
   });
 
-  it("scans the nine views and the shared field", () => {
+  it("scans the ten views and the shared field", () => {
     expect(SCANNED).toEqual([
       "architecture-view.tsx",
       "business-node-view.tsx",
@@ -525,6 +568,7 @@ describe("the source scan of the nine views", () => {
       "core-idea-view.tsx",
       "foundation-view.tsx",
       "identity-frame-view.tsx",
+      "logo-mark-view.tsx",
       "logo-type-view.tsx",
       "name-view.tsx",
       "typography-view.tsx",

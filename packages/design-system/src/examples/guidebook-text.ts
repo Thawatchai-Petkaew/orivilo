@@ -20,9 +20,9 @@ import { familyWord, listOfNodes, nodeTitle } from "./business-text";
  * languages.
  */
 
-/** The title of an item or a lead line: the node's title; the logo mark has its own line. */
+/** The title of an item or a lead line: the node's title. */
 export function itemTitle(m: Messages, id: GuidebookItemId | GuidebookLeadId | MarkRef): string {
-  return id === "logo-mark" ? m.business.node.logoMark : nodeTitle(m, id);
+  return nodeTitle(m, id);
 }
 
 /** The legend of a personality scale: `business.identity.axisLegend` with the words of its two ends. */
@@ -72,8 +72,8 @@ export function noteLine(m: Messages, note: GuidebookNote): string {
   switch (note.key) {
     case "business.architecture.notInVersion":
       return m.business.architecture.notInVersion;
-    case "business.guidebook.notYet.logoMark":
-      return m.business.guidebook.notYet.logoMark;
+    case "business.guidebook.logoMarkOpen":
+      return m.business.guidebook.logoMarkOpen;
     case "business.positioning.stale":
       return m.business.positioning.stale;
     case "business.color.waitsForLineup":

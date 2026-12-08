@@ -114,6 +114,13 @@ export const PAIR_RULES: readonly PairRule[] = [
     where: `${kind} text on the page, on a card and on its own tinted surface`,
   })),
   {
+    fg: ["feedback.danger.fg"],
+    on: ["surface.sunken"],
+    floor: TEXT,
+    where:
+      "the failed pick line under a draft's button, on the draft's sunken panel (ORV-339 design P2)",
+  },
+  {
     fg: ["action.primary", "action.destructive"],
     on: ["surface.canvas", "surface.card"],
     floor: UI,

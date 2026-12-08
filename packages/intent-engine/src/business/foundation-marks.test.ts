@@ -103,19 +103,21 @@ const ownOf = (
   name: "open",
   "core-idea": "open",
   "logo-type": "open",
+  "logo-mark": "open",
   color: "open",
   typography: "open",
   ...some,
 });
 
 describe("the lists", () => {
-  it("holds the seven nodes in fill order, their requires in ORV-126 order, and one edge per require", () => {
+  it("holds the eight nodes in fill order, their requires in ORV-126 order, and one edge per require", () => {
     expect(FOUNDATION_NODES).toEqual([
       "identity-frame",
       "architecture",
       "name",
       "core-idea",
       "logo-type",
+      "logo-mark",
       "color",
       "typography",
     ]);
@@ -125,6 +127,7 @@ describe("the lists", () => {
       name: ["positioning", "architecture"],
       "core-idea": ["positioning", "identity-frame"],
       "logo-type": ["architecture", "name"],
+      "logo-mark": ["core-idea", "logo-type"],
       color: ["competitive-frame", "identity-frame"],
       typography: ["identity-frame"],
     });
@@ -138,15 +141,17 @@ describe("the lists", () => {
       ["identity-frame", "core-idea"],
       ["architecture", "logo-type"],
       ["name", "logo-type"],
+      ["core-idea", "logo-mark"],
+      ["logo-type", "logo-mark"],
       ["competitive-frame", "color"],
       ["identity-frame", "color"],
       ["identity-frame", "typography"],
     ]);
   });
 
-  it("gives the board twelve nodes and eighteen edges (ORV-298 W2, PR 3 with ORV-296 in): ORV-281's five and six, plus these", () => {
-    expect(5 + FOUNDATION_NODES.length).toBe(12);
-    expect(6 + FOUNDATION_EDGES.length).toBe(18);
+  it("gives the board thirteen nodes and twenty edges (ORV-298 W2 with ORV-339's logo mark in): ORV-281's five and six, plus these", () => {
+    expect(5 + FOUNDATION_NODES.length).toBe(13);
+    expect(6 + FOUNDATION_EDGES.length).toBe(20);
   });
 
   it("sorts by the ORV-126 node numbers", () => {
@@ -159,6 +164,7 @@ describe("the lists", () => {
       name: 9,
       "core-idea": 11,
       "logo-type": 13,
+      "logo-mark": 14,
       color: 15,
       typography: 16,
     });
@@ -306,6 +312,23 @@ describe("own status", () => {
     expect(ownStatus(newestOf({ name: nameEntry(), "logo-type": logoTypeEntry(false) }))).toEqual(
       ownOf({ name: "given", "logo-type": "derived" }),
     );
+  });
+
+  // logo-node-1: no entry holds the logo mark, so no entry of another node changes its own status.
+  it("logo mark is open whatever the entries hold", () => {
+    expect(ownStatus(newestOf())["logo-mark"]).toBe("open");
+    expect(
+      ownStatus(
+        newestOf({
+          "identity-frame": entry("given"),
+          architecture: answer(false),
+          name: nameEntry(),
+          "core-idea": idea("written"),
+          "logo-type": logoTypeEntry(false),
+          typography: typographyEntry(),
+        }),
+      )["logo-mark"],
+    ).toBe("open");
   });
 
   it("is open with no entry, skipped for a skip and given for a given entry", () => {
@@ -1119,7 +1142,7 @@ describe("foundationState", () => {
     expect(state.results["identity-frame"].unchecked).toEqual(["positioning"]);
   });
 
-  it("holds a result for each of the seven nodes, from the stored answer, name, core idea, logo type and typography", () => {
+  it("holds a result for each of the eight nodes, from the stored answer, name, core idea, logo type and typography", () => {
     const state = foundationState({ state: "given", skipped: false }, [
       answer(false),
       nameEntry(),
@@ -1142,6 +1165,7 @@ describe("foundationState", () => {
       "name",
       "core-idea",
       "logo-type",
+      "logo-mark",
       "color",
       "typography",
     ]);

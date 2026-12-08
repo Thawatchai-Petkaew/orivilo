@@ -199,8 +199,8 @@ describe("the boundary lists (ADR 0024, ORV-322)", () => {
     }
   });
 
-  it("counts 116 floored semantic pairs and 4 boundary pairs", () => {
-    expect(semanticPairs(tokens)).toHaveLength(116);
+  it("counts 117 floored semantic pairs and 4 boundary pairs", () => {
+    expect(semanticPairs(tokens)).toHaveLength(117);
     expect(boundaryPairs()).toHaveLength(4);
   });
 
@@ -221,6 +221,20 @@ describe("the boundary lists (ADR 0024, ORV-322)", () => {
     ];
     expect(added).toHaveLength(8);
     for (const key of added) expect(keys.has(key), key).toBe(true);
+  });
+
+  /**
+   * ORV-341: the failed pick line of the logo mark (ORV-339 design P2) sets `feedback.danger.fg` on a
+   * draft's sunken panel. The pair is held at the text floor under every set and both modes, one
+   * pair more than the 116 before it, and only for danger: no other kind sits on the sunken step.
+   */
+  it("holds the failed pick line's pair: danger ink on the sunken step at the text floor, for danger alone", () => {
+    const keys = semanticPairs(tokens).map((p) => `${p.fg}|${p.bg}|${p.floor}`);
+    expect(keys).toContain("feedback.danger.fg|surface.sunken|4.5");
+    for (const kind of ["success", "warning", "info"])
+      expect(keys).not.toContain(`feedback.${kind}.fg|surface.sunken|4.5`);
+    const rule = PAIR_RULES.find((r) => r.on.length === 1 && r.on[0] === "surface.sunken");
+    expect(rule).toMatchObject({ fg: ["feedback.danger.fg"], floor: 4.5 });
   });
 
   it("holds the two new rules and the two new surface names in PAIR_RULES itself, since the declared pairs of semantic.json would hide a lost entry", () => {
@@ -565,7 +579,7 @@ describe("the contrast script (ORV-322 row 5)", () => {
   it("prints the two lines of tech notes 55.7, with 0 under floor and the no-claim", () => {
     const lines = output().trimEnd().split("\n");
     expect(lines.slice(-2)).toEqual([
-      "116 semantic pairs x 4 sets x 2 modes = 928 checks; 388 recipe pairs x 4 x 2 = 3104 checks; 30 translucent pairs = 168 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
+      "117 semantic pairs x 4 sets x 2 modes = 936 checks; 388 recipe pairs x 4 x 2 = 3104 checks; 30 translucent pairs = 168 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
       "4 semantic, 29 recipe boundary and 30 rim pairs x 4 x 2 = 504 reported with no floor (ADR 0024); no claim of WCAG 2.2 SC 1.4.11",
     ]);
     // 63 report lines, one blank line and the two closing lines: 66 in all (tech notes 55.7).

@@ -9,7 +9,13 @@ import {
   type MarkRef,
 } from "./foundation-marks";
 import type { BusinessNodeId } from "./place";
-import type { BusinessNodeState, BusinessView, FoundationNode, FoundationStateKey } from "./view";
+import type {
+  BusinessNodeState,
+  BusinessView,
+  FoundationNode,
+  FoundationStateKey,
+  LogoMarkPick,
+} from "./view";
 
 /**
  * ORV-302 `guidebook-assembly-1`: the brand guidebook, assembled by fixed rules from the one
@@ -97,9 +103,10 @@ export const DONE_STATES = [
   "given",
   "derived",
   "partly",
+  "picked",
 ] as const satisfies readonly GuidebookStateKey[];
 
-/** Who or what made a done item. `ai-draft-picked` is reachable only once ORV-292 ships. */
+/** Who or what made a done item. `ai-draft-picked`: the person picked one of an AI's drafts. */
 export type GuidebookMethod = "person" | "rule" | "ai-draft-picked";
 
 type ColorOpen = Extract<ColorOutcome["signatureOpen"], { why: "bothCrowded" }>;
@@ -107,7 +114,7 @@ type ColorOpen = Extract<ColorOutcome["signatureOpen"], { why: "bothCrowded" }>;
 /** A line under an item's state line, beyond its questions (guidebook-open-1). */
 export type GuidebookNote =
   | { key: "business.architecture.notInVersion" }
-  | { key: "business.guidebook.notYet.logoMark" }
+  | { key: "business.guidebook.logoMarkOpen" }
   | { key: "business.positioning.stale" }
   | { key: "business.color.waitsForLineup" }
   | { key: "business.color.needsPersonality" }
@@ -141,6 +148,16 @@ export type GuidebookValue =
       remember: string | null;
     }
   | { id: "logo-type"; decision: LogoTypeOutcome }
+  | {
+      id: "logo-mark";
+      draftId: string;
+      modelId: string;
+      promptVersion: string;
+      /** The frame the picked draft was drawn from; the screen shows its lines. */
+      frame: LogoMarkPick["frame"];
+      /** The frame's `madeWithout`, copied for the line that names what the draft was drawn without. */
+      madeWithout: LogoMarkPick["frame"]["madeWithout"];
+    }
   | {
       id: "color";
       decisions: Pick<ColorOutcome, "signature" | "neutral" | "canvas">;
@@ -376,22 +393,37 @@ function logoTypeItem(view: BusinessView): GuidebookItem {
   return itemOf(lines, made);
 }
 
-/** guidebook-open-1: the fixed record of the item the guidebook does not hold yet. */
-function logoMarkItem(): GuidebookItem {
-  return {
-    id: "logo-mark",
-    state: "notInVersion",
-    waitingFor: [],
-    restsOn: [],
-    unchecked: [],
-    notes: [{ key: "business.guidebook.notYet.logoMark" }],
+/**
+ * `logo-node-1`: done with a pick, method `ai-draft-picked`. Without one the item is open: a waiting
+ * node shows its state line only, any other state adds `business.guidebook.logoMarkOpen`.
+ */
+function logoMarkItem(view: BusinessView): GuidebookItem {
+  const node = nodeOf(view, "logo-mark");
+  const picked = node.pick;
+  const lines: ItemLines = {
+    ...linesOf(node),
+    notes:
+      node.state === "waiting" || picked !== null
+        ? []
+        : [{ key: "business.guidebook.logoMarkOpen" }],
     questions: [],
-    status: "open",
-    method: null,
-    rules: [],
-    hypothesis: null,
-    value: null,
   };
+  const made: Made | null =
+    picked === null
+      ? null
+      : {
+          method: "ai-draft-picked",
+          rules: [],
+          value: {
+            id: "logo-mark",
+            draftId: picked.draftId,
+            modelId: picked.modelId,
+            promptVersion: picked.promptVersion,
+            frame: picked.frame,
+            madeWithout: [...picked.frame.madeWithout],
+          },
+        };
+  return itemOf(lines, made);
 }
 
 function colorItem(view: BusinessView): GuidebookItem {

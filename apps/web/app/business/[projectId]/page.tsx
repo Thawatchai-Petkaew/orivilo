@@ -6,8 +6,8 @@ import { ProjectBoard } from "./ProjectBoard";
 
 export const dynamic = "force-dynamic";
 // The actions of the page (ORV-292 draft, ORV-339 logo drafts) take the setting of the page that calls
-// them: the logo round's 60 s abort, its writes, save and records fit within 90 s, and a 20 s model
-// call leaves room for the read before it and the save after it (ORV-339 tech notes section 6.5).
+// them: the logo round's 65.32 s abort, its writes, save and records fit within 90 s, and the read
+// before it and the save after it fit in the rest (ORV-339 tech notes section 6.5).
 export const maxDuration = 90;
 
 /**
@@ -32,6 +32,7 @@ export default async function BusinessProjectPage({
       {loaded.access === "ready" ? (
         <ProjectBoard
           view={loaded.view}
+          logoSources={loaded.logo.sources}
           projectId={projectId}
           guidebookHref={`/business/${projectId}/guidebook`}
           errors={m.saved.errors}

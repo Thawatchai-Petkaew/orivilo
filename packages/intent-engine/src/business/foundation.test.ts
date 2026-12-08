@@ -1603,6 +1603,7 @@ describe("exports", () => {
       "name",
       "core-idea",
       "logo-type",
+      "logo-mark",
       "color",
       "typography",
     ]);

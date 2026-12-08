@@ -6,11 +6,13 @@ import {
   businessService,
   Denied,
   type Ended,
+  type Ending,
   type ErrorCode,
   failureFields,
   LIMITS,
   logoService,
   requestIdOf,
+  UUID_FORM,
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
 import { logoFrameOf, toBusinessView } from "@orivilo/intent-engine";
@@ -73,10 +75,10 @@ const ERROR_OF_DENIED = {
   404: "workspace-not-found",
 } as const satisfies Record<Denied["status"], keyof typeof CODE_OF>;
 
-const drawSchema = z.object({ projectId: z.string().min(1).max(64) }).strict();
-const pickSchema = z
-  .object({ projectId: z.string().min(1).max(64), draftId: z.string().min(1).max(64) })
-  .strict();
+// Each id is a UUID before any query, `withWorkspace` call, unit or `fetch` (`logo-ids-1`).
+const uuid = z.string().regex(UUID_FORM);
+const drawSchema = z.object({ projectId: uuid }).strict();
+const pickSchema = z.object({ projectId: uuid, draftId: uuid }).strict();
 
 const errorNameOf = (error: unknown) => (error instanceof Error ? error.name : "unknown");
 
@@ -91,15 +93,18 @@ function wording(requestId: string) {
     value: fail(error),
     ending: { level: "info", outcome: "refused", reason: error },
   });
-  const unavailable = (reason: "rate-limit" | "spend-cap"): Ended<LogoUnavailable> => ({
+  /** The answer of a call that could not run, with the line `ending` says; nothing was counted. */
+  const notRun = (ending: Ending): Ended<LogoUnavailable> => ({
     value: { ok: false, error: "unavailable", ...failureFields("SERVICE_UNAVAILABLE", requestId) },
-    ending: { level: "error", outcome: "unavailable", reason },
+    ending,
   });
+  const unavailable = (reason: "rate-limit" | "spend-cap"): Ended<LogoUnavailable> =>
+    notRun({ level: "error", outcome: "unavailable", reason });
   const limited = (retryAfter: number, reason: RateLimited["error"]): Ended<RateLimited> => ({
     value: { ok: false, error: reason, ...failureFields("RATE_LIMITED", requestId), retryAfter },
     ending: { level: "warn", outcome: "limited", reason },
   });
-  return { fail, refused, unavailable, limited };
+  return { fail, refused, unavailable, notRun, limited };
 }
 
 /** The `signed-out` limit by address for a call with no session, as every action does. */
@@ -152,10 +157,9 @@ export async function drawLogoDrafts(input: unknown): Promise<LogoDrawn> {
         if (error instanceof BusinessError) {
           // One body for another workspace's project and an unknown id (security rule 9).
           if (error.reason === "not-found") return say.refused("not-found");
-          return {
-            value: say.fail("failed"),
-            ending: { level: "error", outcome: "failed", reason: "failed" },
-          };
+          // The project could not be opened: no unit was consumed, so the person is told the draw
+          // is unavailable and never that the round counted (`logo-round-1`, "The counted line").
+          return say.notRun({ level: "error", outcome: "failed", reason: "failed" });
         }
         throw error;
       }
@@ -219,15 +223,13 @@ export async function drawLogoDrafts(input: unknown): Promise<LogoDrawn> {
           ending: { level: "error", outcome: "failed", reason: "not-configured" },
         };
       }
-      return {
-        value: say.fail("failed"),
-        ending: {
-          level: "error",
-          outcome: "failed",
-          reason: "unexpected",
-          errorName: errorNameOf(error),
-        },
-      };
+      // `drawRound` never throws, so what reaches here ran before step 7: nothing was counted.
+      return say.notRun({
+        level: "error",
+        outcome: "failed",
+        reason: "unexpected",
+        errorName: errorNameOf(error),
+      });
     }
   });
 }

@@ -31,7 +31,7 @@ const ALL_ITEMS = [...GUIDEBOOK_FOUNDATION, ...GUIDEBOOK_VISUAL] as const;
 
 const NOTES: GuidebookNote[] = [
   { key: "business.architecture.notInVersion" },
-  { key: "business.guidebook.notYet.logoMark" },
+  { key: "business.guidebook.logoMarkOpen" },
   { key: "business.positioning.stale" },
   { key: "business.color.waitsForLineup" },
   { key: "business.color.needsPersonality" },
@@ -100,6 +100,10 @@ describe.each(LOCALES)("the guidebook's text helpers in %s", (locale) => {
     const lines = NOTES.map((note) => noteLine(m, note));
     for (const line of lines) expect(line).not.toBe("");
     expect(new Set(lines).size).toBe(NOTES.length);
+    // The Logo mark's open item says where to draw and pick (ORV-339 G2), not the page's title.
+    expect(noteLine(m, { key: "business.guidebook.logoMarkOpen" })).toBe(
+      m.business.guidebook.logoMarkOpen,
+    );
     expect(noteLine(m, { key: "business.color.bothCrowded", first: "lime", second: "cyan" })).toBe(
       m.business.color.bothCrowded
         .replace("{first}", m.business.color.family.lime)
