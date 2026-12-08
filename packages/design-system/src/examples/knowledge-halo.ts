@@ -6,8 +6,10 @@ import { expect } from "storybook/test";
  * line over it and of the nearest line under it, for the worst glyph that line can hold. Shared by
  * the plays of the three knowledge pages; not a component of the library.
  *
- * The check reads glyph bounds, not a screenshot, so it gives the same number on any runner: the
- * fixture is set in the neighbour line's computed font with `measureText`, and laid on that line's
+ * The check reads glyph bounds, not a screenshot. The layout and the baseline read the same on every
+ * runner; the fixture's glyph bound is the outline on macOS and snapped to whole pixels on the Linux
+ * runner, so a reading moves by up to half a pixel per edge between them. The fixture is set in the
+ * neighbour line's computed font with `measureText`, and laid on that line's
  * box the way the browser lays a line (the baseline at the box top plus half of the line height
  * less the font's ascent and descent, plus the ascent). The Thai fixture is built from code
  * points, so no Thai string stands outside the locale catalog.
@@ -48,13 +50,14 @@ export const WORST_INK = {
 /**
  * The least distance from the halo's edge to the fixture's glyph bounds, in px: the 2 px bound of
  * the design plus what a glyph bound reads short of the drawn ink in its proof (up to 1.5 px at the
- * top of a Thai-capable line, 1.7 at the top of an id line, 0.3 at the bottom of any line).
+ * top of a Thai-capable line, 1.7 at the top of an id line, 0.3 at the bottom of any line). The
+ * `over` bound is that derivation itself, 2 px plus 0.3, with no rounding up.
  */
 export const HALO_CLEAR = {
   /** From the halo edge under the link to the glyph top of the line under it. */
   under: { thai: 3.5, id: 3.7 },
   /** From the glyph bottom of the line over the link to the halo edge over it. */
-  over: { thai: 2.5, id: 2.5 },
+  over: { thai: 2.3, id: 2.3 },
 } as const;
 
 export type InkKind = keyof typeof WORST_INK;
