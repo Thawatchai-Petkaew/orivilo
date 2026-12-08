@@ -1,6 +1,6 @@
 # ADR 0009: AI calls go through OpenRouter, with one pinned model per job
 
-- Status: accepted
+- Status: accepted. For image jobs, see ADR 0018 (accepted 2026-12-08), which amends decision 1 and the reason given for the `logo-image` row (its "Amends" line).
 - Date: 2026-10-23
 - Decided by: GOLF (owner) confirmed OpenRouter on 2026-10-23 in the project thread, asked that models not be locked to one vendor, and named the jobs (chat, instant elements, images, logo generation); the implementer chose the models, story ORV-62
 - Supersedes: the "AI" row of ADR 0001 ("Claude API, server-side only")
