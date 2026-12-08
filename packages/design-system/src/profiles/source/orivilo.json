@@ -5,13 +5,75 @@
     "th": "ORIVILO",
     "en": "ORIVILO"
   },
-  "$description": "ORIVILO's own brand as a profile (ORV-52). It overrides the ten identity-scoped tokens with the base set's own references, the three action tokens with the brand spec's violet (the Studio's own action is ink, ADR 0025), and the light value of eight surface tokens with the warm grey steps they read before the Studio's grey lost its hue, so the brand's paper is #F4F4F0 (ORV-323 book-paper-1); the dark value of each stays the base set's. The values are hand-copied from the base set and are not generated: the resolver chooses this profile through ORIVILO's brand locks, it does not compute its values. Departures from brand spec v1.1 are listed in docs/specs/ORV-52/spec.md.",
+  "$description": "ORIVILO's own brand as a profile (ORV-52). Its own ramp `ink` holds the fourteen warm grey steps the base gray ramp held before the Studio's grey lost its hue (ORV-348), so the brand keeps the brand spec's paper #F4F4F0 and ink #16151D. It overrides the ten identity-scoped tokens, the three action tokens with the brand spec's violet (the Studio's own action is ink, ADR 0025), the three panel tokens, and every other colour token that reads the grey, each at the same step of `ink`; the locked canvas, port, edge and status groups follow the Studio's grey. The values are hand-copied from the base set and are not generated: the resolver chooses this profile through ORIVILO's brand locks, it does not compute its values. Departures from brand spec v1.1 are listed in docs/specs/ORV-52/spec.md.",
   "$decisions": {
     "shape": "rounded",
     "surfaceTreatment": "flat",
     "emphasis": "expressive",
     "typeVoice": "single",
     "motion": "standard"
+  },
+  "primitives": {
+    "color": {
+      "ink": {
+        "25": {
+          "$type": "color",
+          "$value": "#FCFCFA"
+        },
+        "50": {
+          "$type": "color",
+          "$value": "#F4F4F0"
+        },
+        "100": {
+          "$type": "color",
+          "$value": "#F2F1EC"
+        },
+        "150": {
+          "$type": "color",
+          "$value": "#EBEAE4"
+        },
+        "200": {
+          "$type": "color",
+          "$value": "#E3E2DC"
+        },
+        "300": {
+          "$type": "color",
+          "$value": "#C6C5CC"
+        },
+        "400": {
+          "$type": "color",
+          "$value": "#A9A7B3"
+        },
+        "500": {
+          "$type": "color",
+          "$value": "#85838F"
+        },
+        "600": {
+          "$type": "color",
+          "$value": "#5B5A66"
+        },
+        "700": {
+          "$type": "color",
+          "$value": "#2B2A36"
+        },
+        "750": {
+          "$type": "color",
+          "$value": "#25242E"
+        },
+        "800": {
+          "$type": "color",
+          "$value": "#1E1D26"
+        },
+        "900": {
+          "$type": "color",
+          "$value": "#16151D"
+        },
+        "950": {
+          "$type": "color",
+          "$value": "#060509"
+        }
+      }
+    }
   },
   "semantic": {
     "surface": {
@@ -23,50 +85,68 @@
       },
       "raised": {
         "$value": {
-          "light": "{color.gray.25}",
-          "dark": "{color.gray.800}"
+          "light": "{color.ink.25}",
+          "dark": "{color.ink.800}"
         }
       },
       "canvas": {
         "$value": {
-          "light": "{color.gray.50}",
-          "dark": "{color.gray.900}"
+          "light": "{color.ink.50}",
+          "dark": "{color.ink.900}"
         }
       },
       "board": {
         "$value": {
-          "light": "{color.gray.100}",
-          "dark": "{color.gray.950}"
+          "light": "{color.ink.100}",
+          "dark": "{color.ink.950}"
         }
       },
       "sunken": {
         "$value": {
-          "light": "{color.gray.150}",
-          "dark": "{color.gray.750}"
+          "light": "{color.ink.150}",
+          "dark": "{color.ink.750}"
         }
       },
       "hover": {
         "$value": {
-          "light": "{color.gray.200}",
-          "dark": "{color.gray.700}"
+          "light": "{color.ink.200}",
+          "dark": "{color.ink.700}"
         }
       },
       "disabled": {
         "$value": {
-          "light": "{color.gray.200}",
-          "dark": "{color.gray.700}"
+          "light": "{color.ink.200}",
+          "dark": "{color.ink.700}"
         }
       },
       "panel-tile": {
         "$value": {
-          "light": "{color.gray.150}",
-          "dark": "{color.gray.750}"
+          "light": "{color.ink.150}",
+          "dark": "{color.ink.750}"
         }
       },
       "panel-tile-fill": {
         "$value": {
           "light": "{color.white}",
-          "dark": "{color.gray.800}"
+          "dark": "{color.ink.800}"
+        }
+      },
+      "card": {
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.ink.800}"
+        }
+      },
+      "inverse": {
+        "$value": {
+          "light": "{color.ink.900}",
+          "dark": "{color.ink.50}"
+        }
+      },
+      "row-current": {
+        "$value": {
+          "light": "{color.ink.900}",
+          "dark": "{color.ink.600}"
         }
       }
     },
@@ -87,6 +167,72 @@
         "$value": {
           "light": "{color.violet.700}",
           "dark": "{color.violet.300}"
+        }
+      },
+      "primary": {
+        "$value": {
+          "light": "{color.ink.900}",
+          "dark": "{color.ink.100}"
+        }
+      },
+      "secondary": {
+        "$value": {
+          "light": "{color.ink.600}",
+          "dark": "{color.ink.400}"
+        }
+      },
+      "tertiary": {
+        "$value": {
+          "light": "{color.ink.600}",
+          "dark": "{color.ink.400}"
+        }
+      },
+      "placeholder": {
+        "$value": {
+          "light": "{color.ink.600}",
+          "dark": "{color.ink.400}"
+        }
+      },
+      "disabled": {
+        "$value": {
+          "light": "{color.ink.500}",
+          "dark": "{color.ink.500}"
+        }
+      },
+      "on-action": {
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.ink.900}"
+        }
+      },
+      "on-destructive": {
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.ink.900}"
+        }
+      },
+      "on-inverse": {
+        "$value": {
+          "light": "{color.ink.100}",
+          "dark": "{color.ink.900}"
+        }
+      },
+      "on-inverse-secondary": {
+        "$value": {
+          "light": "{color.ink.400}",
+          "dark": "{color.ink.600}"
+        }
+      },
+      "on-row-current": {
+        "$value": {
+          "light": "{color.ink.100}",
+          "dark": "{color.ink.100}"
+        }
+      },
+      "on-row-current-secondary": {
+        "$value": {
+          "light": "{color.ink.400}",
+          "dark": "{color.ink.200}"
         }
       }
     },
@@ -122,7 +268,7 @@
       "ink": {
         "$value": {
           "light": "{color.white}",
-          "dark": "{color.gray.900}"
+          "dark": "{color.ink.900}"
         }
       },
       "dot-small": {
@@ -153,16 +299,22 @@
       },
       "primary-disabled": {
         "$value": {
-          "light": "{color.gray.300}",
-          "dark": "{color.gray.700}"
+          "light": "{color.ink.300}",
+          "dark": "{color.ink.700}"
         }
       }
     },
     "border": {
       "control-hover": {
         "$value": {
-          "light": "{color.gray.300}",
-          "dark": "{color.gray.600}"
+          "light": "{color.ink.300}",
+          "dark": "{color.ink.600}"
+        }
+      },
+      "strong": {
+        "$value": {
+          "light": "{color.ink.900}",
+          "dark": "{color.ink.100}"
         }
       }
     },
@@ -172,6 +324,52 @@
           "$value": {
             "light": "{opacity.100}",
             "dark": "{opacity.100}"
+          }
+        }
+      }
+    },
+    "rim": {
+      "container": {
+        "end": {
+          "$value": {
+            "light": "{color.ink.900}",
+            "dark": "{color.white}"
+          }
+        }
+      },
+      "control": {
+        "start": {
+          "$value": {
+            "light": "{color.ink.900}",
+            "dark": "{color.white}"
+          }
+        },
+        "end": {
+          "$value": {
+            "light": "{color.ink.900}",
+            "dark": "{color.white}"
+          }
+        }
+      },
+      "check": {
+        "start": {
+          "$value": {
+            "light": "{color.ink.900}",
+            "dark": "{color.white}"
+          }
+        },
+        "end": {
+          "$value": {
+            "light": "{color.ink.900}",
+            "dark": "{color.white}"
+          }
+        }
+      },
+      "float": {
+        "end": {
+          "$value": {
+            "light": "{color.ink.900}",
+            "dark": "{color.white}"
           }
         }
       }
