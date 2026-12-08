@@ -2155,4 +2155,20 @@ export const en: Messages = {
       "CC0-1.0": "CC0 1.0",
     },
   },
+  knowledgeNodeMap: {
+    title: "Node map",
+    note: "The nodes and the links between them as the engine's code holds them today. The page is computed from that code by fixed rules; no AI model is called. The method names more steps than the code holds as nodes: those are listed apart at the end. Nothing on this page is a recommendation for any brand.",
+    number: "Node\u00a0{number}",
+    noNumber: "No node number in the code",
+    requires: "Requires",
+    requiresNothing: "Requires nothing: a starting point",
+    hasView: "Has a view on the board",
+    noView: "No view on the board yet",
+    apartTitle: "Named in the code, not a node yet",
+    apartNote:
+      "The brand guidebook names these steps. The engine holds no node for them, so they have no links here.",
+    rules: "Rules",
+    knowledge: "Knowledge entries",
+    open: "Open the colour palettes page",
+  },
 };
