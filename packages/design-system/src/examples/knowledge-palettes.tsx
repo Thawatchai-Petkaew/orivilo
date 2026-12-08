@@ -164,7 +164,7 @@ function KnowledgeId({
     <a
       href={link(id)}
       target="_top"
-      className={`${KNOWLEDGE_LINK} self-start wrap-break-word ${size ?? ""}`.trimEnd()}
+      className={`${KNOWLEDGE_LINK} -my-1 self-start wrap-break-word ${size ?? ""}`.trimEnd()}
     >
       {id}
     </a>
@@ -207,9 +207,11 @@ export function Reasons({
       </dd>
       <dt className="text-label-md text-text-secondary">{t.because}</dt>
       <dd className="m-0">
-        <ul className="m-0 flex max-w-[65ch] list-none flex-col gap-3 p-0">
+        <ul
+          className={`m-0 flex max-w-[65ch] list-none flex-col p-0 ${link === undefined ? "gap-3" : "gap-4"}`}
+        >
           {because.map((id) => (
-            <li key={id} className="flex flex-col">
+            <li key={id} className={link === undefined ? "flex flex-col" : "flex flex-col gap-2"}>
               <KnowledgeId id={id} link={link} size="text-label-md" ink="text-text-primary" />
               <span className="text-body-sm text-text-secondary">
                 {KNOWLEDGE.get(id)?.statement[locale]}
@@ -466,10 +468,12 @@ export function RolesPanel({
           {Object.entries(result.contractRoles).map(([path, role]) => (
             <li
               key={path}
-              className="grid gap-x-4 border-t border-border-subtle py-3 pe-4 ps-[calc(var(--ds-space-inline-md)+var(--cmp-button-padding-x-md)+1px)] first:border-t-0 @[48rem]:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]"
+              className={`grid gap-x-4 border-t border-border-subtle py-3 pe-4 ps-[calc(var(--ds-space-inline-md)+var(--cmp-button-padding-x-md)+1px)] first:border-t-0 @[48rem]:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] ${link === undefined ? "" : "gap-y-2"}`.trimEnd()}
             >
               <span className="text-label-md text-text-primary">{path}</span>
-              <span className="flex flex-col text-body-sm text-text-secondary">
+              <span
+                className={`flex flex-col text-body-sm text-text-secondary ${link === undefined ? "" : "gap-2"}`.trimEnd()}
+              >
                 {role.because.map((id) => (
                   <KnowledgeId key={id} id={id} link={link} />
                 ))}

@@ -1061,4 +1061,58 @@ describe("knowledge ids are links only when the build holds page 2", () => {
       first.map(link),
     );
   });
+
+  /**
+   * Design E9 and E13 (after the sign-off of PR 292): a link pulls its block padding back and its
+   * containers give the box room, each only when the ids are links; without the link the markup is
+   * what it was. The id cell of the contract list holds one id in every row today, so its `gap-2`
+   * is read here from the markup, with two ids, and not from a play.
+   */
+  describe("the room a link takes, only when the ids are links", () => {
+    const two = ["color.action-is-functional", "color.audit-the-category"];
+    const classOf = (markup: string, tag: string, inner: string) =>
+      new RegExp(`<${tag} class="([^"]*)"[^>]*>${inner}`).exec(markup)?.[1] ?? "";
+    const withLink = renderReasons(two, entryAddress);
+    const without = renderReasons(two);
+    const panelWith = render(createElement(RolesPanel, { result, link: entryAddress })).markup;
+    const panelWithout = render(createElement(RolesPanel, { result })).markup;
+    const tokens = (cls: string) => cls.split(" ");
+
+    it("pulls the block padding back on the link, and on nothing else", () => {
+      for (const anchor of anchors(withLink)) expect(tokens(anchor.attributes)).toContain("-my-1");
+      expect(without).not.toContain("-my-1");
+      expect(panelWithout).not.toContain("-my-1");
+    });
+
+    it("gives the reason list gap-4 and each item gap-2 with the link, gap-3 and none without", () => {
+      const list = classOf(withLink, "ul", '<li class="flex flex-col gap-2"');
+      expect(tokens(list)).toContain("gap-4");
+      expect(tokens(list)).not.toContain("gap-3");
+      expect(withLink.match(/<li class="flex flex-col gap-2"/g)).toHaveLength(two.length);
+      const plain = classOf(without, "ul", '<li class="flex flex-col"');
+      expect(tokens(plain)).toContain("gap-3");
+      expect(tokens(plain)).not.toContain("gap-4");
+      expect(without.match(/<li class="flex flex-col"/g)).toHaveLength(two.length);
+    });
+
+    it("gives each contract row gap-y-2 and its id cell gap-2 with the link, and neither without", () => {
+      const rows = (markup: string) => [
+        ...(/data-contract[^>]*>(.*?)<\/ul>/.exec(markup)?.[1] ?? "").matchAll(
+          /<li class="([^"]*)"[^>]*>(.*?)<\/li>/g,
+        ),
+      ];
+      const linked = rows(panelWith);
+      const plain = rows(panelWithout);
+      expect(linked).toHaveLength(Object.keys(result.contractRoles).length);
+      expect(plain).toHaveLength(linked.length);
+      for (const [, cls, inner] of linked) {
+        expect(tokens(cls ?? "")).toContain("gap-y-2");
+        expect(inner).toMatch(/<span class="flex flex-col [^"]*\bgap-2\b[^"]*">/);
+      }
+      for (const [, cls, inner] of plain) {
+        expect(tokens(cls ?? "")).not.toContain("gap-y-2");
+        expect(inner).not.toMatch(/\bgap-2\b/);
+      }
+    });
+  });
 });

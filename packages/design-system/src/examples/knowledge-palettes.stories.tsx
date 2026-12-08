@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import {
   COLOR_DECISIONS,
   COLOR_KNOWLEDGE,
@@ -8,7 +9,7 @@ import {
 } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { holdsPage2 } from "../../.storybook/public-build.ts";
+import { holdsPage2, PUBLIC_BUILD_SETTING } from "../../.storybook/public-build.ts";
 import { LOCALE_TAGS, type Locale } from "../i18n/locale";
 import { fill, messagesFor } from "../i18n/messages/index";
 import { cssColorToHex, expectNoGlyphClip, resolvedColor } from "../testing/visual-asserts";
@@ -26,9 +27,7 @@ import { KnowledgePalettes } from "./knowledge-palettes";
  * Whether this build holds page 2 (`knowledge-pages-public-1`): the public Storybook sets
  * `STORYBOOK_PUBLIC_BUILD=1` and leaves pages 2 and 3 out, the local Storybook and the test run do not.
  */
-const PAGE_2_HELD = holdsPage2(
-  (import.meta as { env?: Record<string, string | undefined> }).env?.["STORYBOOK_PUBLIC_BUILD"],
-);
+const PAGE_2_HELD = holdsPage2(import.meta.env[PUBLIC_BUILD_SETTING] as string | undefined);
 
 /**
  * The palette page (ORV-317 page 1). Every value on it is read from the colour node's engine when
@@ -86,6 +85,30 @@ async function expectIdLinks(content: HTMLElement, ids: readonly string[]) {
   for (const link of links) {
     await expect(link).toHaveAttribute("href", entryAddress(textOf(link)));
     await expect(link).toHaveAttribute("target", "_top");
+  }
+}
+
+/** The box of a node's first line of text, as the browser lays it out. */
+const firstLine = (el: Element): DOMRect => {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getClientRects()[0] as DOMRect;
+};
+
+/**
+ * Design E9 and E13: a knowledge id that is a link stands on its label's line, 0 px between the two
+ * first lines, when it sits beside the label; and 8 px lie between the id's line box (its border
+ * box less its padding) and the label line above it when it stands under it.
+ */
+function expectIdOnItsLabel(label: Element, link: Element) {
+  const a = firstLine(label);
+  const b = firstLine(link);
+  if (b.left > a.right) {
+    expect(Math.abs(b.bottom - a.bottom)).toBeLessThanOrEqual(0.5);
+  } else {
+    const box = link.getBoundingClientRect();
+    const lineTop = box.top + parseFloat(getComputedStyle(link).paddingTop);
+    expect(Math.abs(lineTop - label.getBoundingClientRect().bottom - 8)).toBeLessThanOrEqual(0.5);
   }
 }
 
@@ -296,6 +319,27 @@ export const Reasons: Story = {
     for (const id of role?.because ?? []) await expect(content).toHaveTextContent(id);
     await expectIdLinks(content, role?.because ?? []);
     if (PAGE_2_HELD) {
+      const because = [...content.querySelectorAll("dt")].find((dt) => textOf(dt) === t.because);
+      const first = (because?.nextElementSibling as HTMLElement).querySelector("a") as HTMLElement;
+      expectIdOnItsLabel(because as HTMLElement, first);
+      // The statement stands 8 px under the id's line box, and the next item 16 px under that one.
+      const items = [...(first.closest("ul") as HTMLElement).children] as HTMLElement[];
+      const line = (el: Element) => {
+        const box = el.getBoundingClientRect();
+        return box.bottom - parseFloat(getComputedStyle(el).paddingBottom);
+      };
+      await expect(items.length).toBeGreaterThan(1);
+      await expect(items[0]?.lastElementChild?.getBoundingClientRect().top).toBeCloseTo(
+        line(first) + 8,
+        0,
+      );
+      await expect(
+        (items[1] as HTMLElement).getBoundingClientRect().top -
+          (items[0] as HTMLElement).getBoundingClientRect().bottom,
+      ).toBeCloseTo(16, 0);
+      // The contract list: each id stands on the role path's line beside it (the page is wide here).
+      const row = part(canvasElement, "[data-contract] li");
+      expectIdOnItsLabel(row.children[0] as HTMLElement, row.querySelector("a") as HTMLElement);
       await expect(
         content.querySelector(`a[href$="args=entry:${entryArg("color.action-is-functional")}"]`),
       ).toHaveAttribute(
@@ -361,6 +405,11 @@ export const Narrow: Story = {
   play: async ({ canvasElement }) => {
     await expectFitsAt360(canvasElement);
     const frame = part(canvasElement, "[data-narrow]");
+    if (PAGE_2_HELD) {
+      // Below 48rem the role path stands above its id, 8 px between the two lines (design E13 a).
+      const row = part(canvasElement, "[data-contract] li");
+      expectIdOnItsLabel(row.children[0] as HTMLElement, row.querySelector("a") as HTMLElement);
+    }
     await expect(part(canvasElement, "[data-choice]").getBoundingClientRect().bottom).toBeLessThan(
       part(canvasElement, "[data-summary]").getBoundingClientRect().top,
     );

@@ -23,8 +23,10 @@ import { oriviloPalette } from "./knowledge-palettes.data";
 const meta = {
   title: "Examples/Knowledge: Knowledge entries",
   component: KnowledgeEntries,
-  // `entry` is set from the address of a link on page 1, so the story must declare it.
-  argTypes: { entry: { control: "text" } },
+  // `entry` is set from the address of a link on page 1, so the story must declare it, and with its
+  // type: the docgen types the prop as a union, and Storybook drops a URL arg whose type is a union
+  // (it keeps `string`, `number`, `boolean`, `enum`), so the address would open page 2 at its top.
+  argTypes: { entry: { control: "text", type: { name: "string", required: false } } },
   parameters: {
     layout: "padded",
     docs: {
@@ -85,7 +87,12 @@ function citedBy(id: string) {
 /** The entries in the engine's order, in English: the title, the note, and each entry's values. */
 export const Default: Story = {
   globals: { locale: "en" },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, argTypes }) => {
+    // The address of a link on page 1 opens this story with `entry` in the URL. Storybook's
+    // mapping of a URL arg keeps a `string`, `number`, `boolean` or `enum` and drops any other
+    // type, and the docgen alone types the prop as a union, so `entry` must resolve to a string
+    // type (PR 292, sign-off F1). This story holds no `entry` arg, so nothing infers the type.
+    await expect(argTypes["entry"]?.type).toMatchObject({ name: "string" });
     await expectFirstView(canvasElement, "en");
   },
 };
@@ -103,6 +110,12 @@ export const WhereUsed: Story = {
   globals: { locale: "en" },
   play: async ({ canvasElement }) => {
     const t = messagesFor("en").knowledgeEntries;
+    // Design E9: a source's URL link stands 8 px under the meta line above it.
+    const sourceLink = part(canvasElement, "[data-source-link]");
+    const meta = sourceLink.previousElementSibling as HTMLElement;
+    const linkTop =
+      sourceLink.getBoundingClientRect().top + parseFloat(getComputedStyle(sourceLink).paddingTop);
+    await expect(linkTop - meta.getBoundingClientRect().bottom).toBeCloseTo(8, 0);
     const cited = COLOR_KNOWLEDGE.find(
       (entry) => citedBy(entry.id).rules.length > 0,
     ) as KnowledgeEntry;
@@ -121,6 +134,12 @@ export const WhereUsed: Story = {
     const link = part(section, "[data-where-link]");
     await expect(link.getAttribute("href")).toContain(`?path=/story/${PALETTES_STORY_ID}`);
     await expect(link.getAttribute("target")).toBe("_top");
+    // Design E9: the first id's line box (its border box less its padding) stands 8 px under the term.
+    const term = part(section, "[data-rules]").previousElementSibling as HTMLElement;
+    const first = part(section, "[data-rules] a");
+    const lineTop =
+      first.getBoundingClientRect().top + parseFloat(getComputedStyle(first).paddingTop);
+    await expect(lineTop - term.getBoundingClientRect().bottom).toBeCloseTo(8, 0);
     // An entry nothing cites shows the one sentence in place of both lists and the line.
     const none = part(tileOf(canvasElement, alone.id), "[data-where-used]");
     await expect(textOf(part(none, "h3"))).toBe(t.whereUsed);

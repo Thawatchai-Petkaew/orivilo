@@ -121,7 +121,7 @@ function Sources({ entry }: { entry: KnowledgeEntry }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-source-link
-                className={`${KNOWLEDGE_LINK} self-start wrap-anywhere text-body-sm`}
+                className={`${KNOWLEDGE_LINK} mt-1 self-start wrap-anywhere text-body-sm`}
               >
                 {source.url} <Phrases text={t.newTab} />
               </a>
@@ -144,7 +144,7 @@ function Ids({ ids, kind }: { ids: readonly string[]; kind: "rule" | "role" }) {
     );
   }
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
+    <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0 pt-1">
       {ids.map((id) => (
         <li key={id} className="max-w-full min-w-0">
           <a
