@@ -4,7 +4,7 @@
  * icon (the favicon again, ORV-274), then the two lockups the prototype canvas lays on its scenes as
  * images (ORV-308: real Chrome draws an inline stroked SVG wrongly under a perspective transform, an
  * image of the same drawing right). They come from
- * `drawing.ts` (the function the component renders with) and the token source, never by hand;
+ * `drawing.ts` (the function the component renders with) and the brand profile's tokens, never by hand;
  * `pnpm --filter @orivilo/design-system logo-assets` writes them and `assets.test.ts` fails when a
  * committed file differs from a fresh render. Pure apart from the wasm start: no clock and no
  * randomness, numbers printed with at most two decimals, LF line ends. Explicit `.ts` import paths and
@@ -16,11 +16,23 @@ import path from "node:path";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import { cloneElement, createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { tokens, type Mode, type TokenSet } from "../../tokens/index.ts";
+import { BRAND_PROFILES } from "../../profiles/index.ts";
+import type { Mode, TokenSet } from "../../tokens/index.ts";
 import { logoSvg } from "./drawing.ts";
 import { GEOMETRY, logoSize, round2, type Geometry } from "./geometry.ts";
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, "../../../../..");
+
+/**
+ * The colours of the generated files: the brand profile `orivilo` (ORV-348, comment 11214). The
+ * icons and lockups carry ORIVILO's own ink, not the Studio's grey of the base token set, so the
+ * seven committed files stay as they are when the Studio's greys move.
+ */
+export const BRAND_TOKENS: TokenSet = (() => {
+  const profile = BRAND_PROFILES.find((p) => p.id === "orivilo");
+  if (!profile) throw new Error('Logo assets: the brand profile "orivilo" is missing');
+  return profile.tokens;
+})();
 
 export interface LogoAssetFile {
   /** From the repo root, with forward slashes. */
@@ -189,7 +201,7 @@ const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 /** The seven generated files, in a fixed order, rendered in memory from the token set and geometry. */
 export async function logoAssetFiles(
-  set: TokenSet = tokens,
+  set: TokenSet = BRAND_TOKENS,
   geometry: Geometry = GEOMETRY,
 ): Promise<LogoAssetFile[]> {
   await startRasteriser();

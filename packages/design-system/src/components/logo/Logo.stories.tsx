@@ -27,8 +27,8 @@ type Story = StoryObj<typeof meta>;
 const row = "flex flex-wrap items-end gap-6";
 
 /** The neutral values rows 1 to 4 and 6 compare with (spec W6, DESIGN.md section 3.1). */
-const NEUTRAL_LIGHT = { ink: "#16151D", dot: "#7A22C7", dotSmall: "#7A22C7" } as const;
-const NEUTRAL_DARK = { ink: "#F2F1EC", dot: "#B07FEE", dotSmall: "#B07FEE" } as const;
+const NEUTRAL_LIGHT = { ink: "#161616", dot: "#7A22C7", dotSmall: "#7A22C7" } as const;
+const NEUTRAL_DARK = { ink: "#F1F1F1", dot: "#B07FEE", dotSmall: "#B07FEE" } as const;
 
 interface Colours {
   ink: string;
@@ -181,7 +181,7 @@ async function rasterOf(svg: SVGSVGElement, paint: Colours, ground: string): Pro
 }
 
 /** The rendered canvas colours under neutral, behind the 16 px raster (DESIGN.md section 3.1). */
-const GROUND = { light: "#F4F4F0", dark: "#16151D" } as const;
+const GROUND = { light: "#F4F4F4", dark: "#161616" } as const;
 
 const near = (read: number, expected: number) => Math.abs(read - expected) <= 0.02;
 
