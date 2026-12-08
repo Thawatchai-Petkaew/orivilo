@@ -362,9 +362,9 @@ describe("the surface ladder (ORV-322, uil-layer-1)", () => {
     expect(ladderFindings(sets)).toEqual([]);
   });
 
-  it("fails a sample whose light fill is color.neutral.100: 1.03 on paper is not a step", () => {
+  it("fails a sample whose light fill is color.gray.100: 1.03 on paper is not a step", () => {
     const broken = structuredClone(semantic) as typeof semantic;
-    broken.surface.sunken.$value.light = "{color.neutral.100}";
+    broken.surface.sunken.$value.light = "{color.gray.100}";
     const findings = ladderFindings([
       { id: "neutral", set: new TokenSet(primitives, broken, component) },
     ]);
@@ -489,10 +489,10 @@ describe("the surface ladder of round 3 (ORV-322, uil-layer-1, tech notes 55.5)"
     // Neutral light: the panel at 0.60 over the ground, the violet stop and the lime stop.
     expect(fmt(ladder(tokens, "light").panelOnStop)).toEqual(["1.1191", "1.3431", "1.1241"]);
     expect(fmt(ladder(tokens, "light").tileOnPanel)).toEqual(["1.0751", "1.1982", "1.0802"]);
-    expect(fmt(ladder(tokens, "dark").tileOnPanel)).toEqual(["1.0886", "1.0886", "1.0886"]);
+    expect(fmt(ladder(tokens, "dark").tileOnPanel)).toEqual(["1.0876", "1.0876", "1.0876"]);
     expect(fmt([ladder(tokens, "light").fillOnTile, ladder(tokens, "dark").fillOnTile])).toEqual([
       "1.2030",
-      "1.0886",
+      "1.0876",
     ]);
     // Professional, Friendly and orivilo restate the share at 1: the base stops, an opaque card.
     for (const id of ["professional", "friendly", "orivilo"])
@@ -548,7 +548,7 @@ describe("the surface ladder of round 3 (ORV-322, uil-layer-1, tech notes 55.5)"
         on("neutral", "dark", "surface.card"),
         on("neutral", "dark", "surface.sunken"),
       ].map((v) => v.toFixed(2)),
-    ).toEqual(["18.12", "15.06", "2.46", "2.26"]);
+    ).toEqual(["18.10", "15.04", "2.45", "2.26"]);
   });
 
   it("fails a sample at the round 2 share, 0.64: the panel tile on the panel over the ground is 1.0672", () => {
@@ -694,7 +694,7 @@ describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
     ["container", "surface.card", "surface.canvas", ["1.10", "1.07", "1.46", "1.18"]],
     ["container", "surface.card", "surface.board", ["1.13", "1.04", "1.64", "1.32"]],
     ["control", "surface.sunken", "surface.canvas", ["1.23", "1.09", "1.46", "1.18"]],
-    ["control", "surface.sunken", "surface.card", ["1.35", "1.20", "1.35", "1.09"]],
+    ["control", "surface.sunken", "surface.card", ["1.35", "1.20", "1.34", "1.09"]],
     ["check", "surface.sunken", "surface.canvas", ["1.39", "1.66", "2.27", "1.61"]],
     ["check", "surface.sunken", "surface.card", ["1.53", "1.83", "2.09", "1.48"]],
     ["float", "surface.raised", "surface.card", ["1.00", "1.32", "1.66", "1.12"]],
@@ -706,7 +706,7 @@ describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
     ["container", "surface.sunken", "surface.raised", ["1.03", "1.38", "1.48", "1.19"]],
     ["container", "surface.card", "surface.sunken", ["1.20", "1.02", "1.24", "1.00"]],
     ["control", "surface.card", "surface.sunken", ["1.07", "1.20", "1.12", "1.09"]],
-    ["check", "surface.card", "surface.sunken", ["1.07", "1.28", "1.75", "1.24"]],
+    ["check", "surface.card", "surface.sunken", ["1.07", "1.28", "1.76", "1.24"]],
   ];
 
   it("matches the neutral columns of 34.1, to the two decimals", () => {
@@ -753,7 +753,7 @@ describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
       "1.00",
       "3.33",
       "3.37",
-      "2.75",
+      "2.74",
       "1.34",
       "1.58",
       "2.25",
@@ -889,9 +889,9 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
     ["NodeToolbar", "text.primary", "light", "14.25"],
     ["NodeToolbar", "text.disabled", "light", "3.12"],
     ["NodeToolbar", "text.primary", "dark", "9.60"],
-    ["NodeToolbar", "text.disabled", "dark", "3.11"],
+    ["NodeToolbar", "text.disabled", "dark", "3.09"],
     ["CanvasControls", "text.secondary", "light", "4.69"],
-    ["CanvasControls", "text.secondary", "dark", "4.88"],
+    ["CanvasControls", "text.secondary", "dark", "4.86"],
     ["BlockLibrary", "text.primary", "light", "14.25"],
     ["BlockLibrary", "text.secondary", "light", "4.69"],
     ["TaskBar", "text.primary", "light", "14.25"],
@@ -905,16 +905,16 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
     ["Note card", "text.primary", "light", "14.25"],
     ["Note card", "text.secondary", "light", "4.69"],
     ["Note card", "text.primary", "dark", "9.60"],
-    ["Note card", "text.secondary", "dark", "4.88"],
+    ["Note card", "text.secondary", "dark", "4.86"],
     // The panel members read the lowest over all four sets: Professional, Friendly and orivilo
     // restate the share at 1, so their worst is the solid white card (5.49), not the glass.
-    ["Card top panel", "text.primary", "light", "15.12"],
+    ["Card top panel", "text.primary", "light", "15.10"],
     ["Card top panel", "text.secondary", "light", "5.49"],
-    ["Table on a top panel", "text.primary", "light", "15.12"],
+    ["Table on a top panel", "text.primary", "light", "15.10"],
     ["Table on a top panel", "text.secondary", "light", "5.49"],
     ["Table on a top panel", "text.tertiary", "light", "5.49"],
     ["Table on a top panel", "feedback.danger.fg", "light", "5.49"],
-    ["TopNavigation on the backdrop", "text.primary", "light", "15.12"],
+    ["TopNavigation on the backdrop", "text.primary", "light", "15.10"],
     ["TopNavigation on the backdrop", "text.secondary", "light", "5.49"],
     ["TopNavigation on the backdrop", "selection.fg", "light", "7.06"],
     ["TopNavigation on the backdrop", "text.link-hover", "light", "11.71"],
@@ -944,8 +944,8 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
           r.mode === "light" &&
           r.fg === fg,
       );
-    expect(own("text.primary")?.ratio.toFixed(2)).toBe("15.12");
-    expect(own("text.secondary")?.ratio.toFixed(3)).toBe("5.655");
+    expect(own("text.primary")?.ratio.toFixed(2)).toBe("15.10");
+    expect(own("text.secondary")?.ratio.toFixed(3)).toBe("5.668");
     expect(own("text.secondary")?.backdrop).toBe(
       "backdrop.glow-start at backdrop.glow-start-opacity over backdrop.ground",
     );
@@ -965,7 +965,7 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
       ).toBe(false);
   });
 
-  it("tripwire (W2): at the round 1 share of 0.72 a white glass ground gives 9.09 and 3.40 over black, and text.secondary fails", () => {
+  it("tripwire (W2): at the round 1 share of 0.72 a white glass ground gives 9.08 and 3.41 over black, and text.secondary fails", () => {
     const broken = structuredClone(primitives) as typeof primitives;
     broken.opacity.glass.$value = 0.72;
     const sets = [{ id: "neutral", set: new TokenSet(broken, semantic, component) }];
@@ -973,8 +973,8 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
     // W2's input is a white ground (surface.card) and the light text.primary and text.secondary:
     // CanvasControls reads exactly those.
     const own = (fg: string) => light.find((r) => r.member === "CanvasControls" && r.fg === fg);
-    expect(own("text.primary")?.ratio.toFixed(2)).toBe("9.09");
-    expect(own("text.secondary")?.ratio.toFixed(2)).toBe("3.40");
+    expect(own("text.primary")?.ratio.toFixed(2)).toBe("9.08");
+    expect(own("text.secondary")?.ratio.toFixed(2)).toBe("3.41");
     expect(own("text.secondary")?.backdrop).toBe("black");
     expect(own("text.secondary")?.pass).toBe(false);
   });
@@ -1056,15 +1056,15 @@ describe("the dark backdrop under the opaque panel (tech notes 34.3)", () => {
   it("matches the ladder of 34.3 under neutral and Professional", () => {
     const fmt = (set: TokenSet) =>
       ladder(set, share(set, "backdrop.glow-end-opacity")).map((r) => r.toFixed(3));
-    expect(fmt(tokens)).toEqual(["1.218", "1.078", "1.092"]);
+    expect(fmt(tokens)).toEqual(["1.215", "1.076", "1.087"]);
     const professional = CONTRAST_SETS.find((s) => s.id === "professional")?.set;
     if (!professional) throw new Error("no professional set");
-    expect(fmt(professional)).toEqual(["1.665", "1.268", "1.493"]);
+    expect(fmt(professional)).toEqual(["1.660", "1.270", "1.485"]);
   });
 
-  it("fails a lime share of 0.08: 1.0693 on the dark card, under the floor", () => {
+  it("fails a lime share of 0.08: 1.0644 on the dark card, under the floor", () => {
     const [, , lime] = ladder(tokens, 0.08);
-    expect(lime?.toFixed(4)).toBe("1.0693");
+    expect(lime?.toFixed(4)).toBe("1.0644");
     expect(lime ?? 0).toBeLessThan(LADDER_FLOOR);
   });
 

@@ -6,8 +6,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CONTRAST_SETS } from "../profiles/index";
+import { luminance } from "../foundations/contrast";
+import { BRAND_PROFILES, CONTRAST_SETS, profiles } from "../profiles/index";
 import { componentsReading } from "../profiles/refine";
+import friendlySource from "../profiles/source/friendly.json" with { type: "json" };
+import orivilo from "../profiles/source/orivilo.json" with { type: "json" };
+import professionalSource from "../profiles/source/professional.json" with { type: "json" };
 import { BOUNDARY_RULES, EXEMPT, PAIR_RULES, RIM_RULES } from "./contrast-pairs";
 import { MODES, tokens } from "./index";
 
@@ -41,10 +45,10 @@ describe("token layers", () => {
     expect(bg).toBeDefined();
     if (!bg) return;
     expect(tokens.resolve(bg, "light")).toEqual({
-      value: "#16151D",
+      value: "#161616",
       chain: ["semantic:action.primary", "primitive:color.gray.900"],
     });
-    expect(tokens.resolve(bg, "dark").value).toBe("#F2F1EC");
+    expect(tokens.resolve(bg, "dark").value).toBe("#F1F1F1");
   });
 });
 
@@ -277,7 +281,7 @@ describe("the violet signature and the ink action (ORV-118 comment 10336, ADR 00
 
   it("keeps brand.signature violet and makes action.primary ink under neutral, in both modes", () => {
     const signature = { light: "#7A22C7", dark: "#B07FEE" } as const;
-    const action = { light: "#16151D", dark: "#F2F1EC" } as const;
+    const action = { light: "#161616", dark: "#F1F1F1" } as const;
     for (const mode of MODES) {
       expect(String(read("brand.signature", mode).value).toUpperCase(), mode).toBe(signature[mode]);
       expect(String(read("action.primary", mode).value).toUpperCase(), mode).toBe(action[mode]);
@@ -298,11 +302,11 @@ describe("the violet signature and the ink action (ORV-118 comment 10336, ADR 00
     expect(brand.filter((name) => action.includes(name))).toEqual([]);
   });
 
-  it("gives the primary button the ink: #16151D in light and #F2F1EC in dark", () => {
+  it("gives the primary button the ink: #161616 in light and #F1F1F1 in dark", () => {
     const bg = tokens.get("component", "button.primary.bg");
     if (!bg) throw new Error("button.primary.bg is missing");
-    expect(String(tokens.resolve(bg, "light").value).toUpperCase()).toBe("#16151D");
-    expect(String(tokens.resolve(bg, "dark").value).toUpperCase()).toBe("#F2F1EC");
+    expect(String(tokens.resolve(bg, "light").value).toUpperCase()).toBe("#161616");
+    expect(String(tokens.resolve(bg, "dark").value).toUpperCase()).toBe("#F1F1F1");
     expect(tokens.resolve(bg, "light").chain).toEqual([
       "semantic:action.primary",
       "primitive:color.gray.900",
@@ -385,19 +389,19 @@ describe("the flip (ORV-322 round 1)", () => {
     tokens.get(layer, path)?.raw;
 
   it("adds the two grey primitives of section 2, between their neighbours", () => {
-    expect(raw("primitive", "color.gray.150")).toBe("#EBEAE4");
-    expect(raw("primitive", "color.gray.750")).toBe("#25242E");
-    expect(raw("primitive", "color.gray.100")).toBe("#F2F1EC");
-    expect(raw("primitive", "color.gray.200")).toBe("#E3E2DC");
-    expect(raw("primitive", "color.gray.700")).toBe("#2B2A36");
-    expect(raw("primitive", "color.gray.800")).toBe("#1E1D26");
+    expect(raw("primitive", "color.gray.150")).toBe("#EAEAEA");
+    expect(raw("primitive", "color.gray.750")).toBe("#252525");
+    expect(raw("primitive", "color.gray.100")).toBe("#F1F1F1");
+    expect(raw("primitive", "color.gray.200")).toBe("#E2E2E2");
+    expect(raw("primitive", "color.gray.700")).toBe("#2B2B2B");
+    expect(raw("primitive", "color.gray.800")).toBe("#1E1E1E");
   });
 
   const SEMANTIC: Record<string, unknown> = {
-    "surface.sunken": { light: "{color.neutral.150}", dark: "{color.gray.750}" },
-    "surface.hover": { light: "{color.neutral.200}", dark: "{color.gray.700}" },
+    "surface.sunken": { light: "{color.gray.150}", dark: "{color.gray.750}" },
+    "surface.hover": { light: "{color.gray.200}", dark: "{color.gray.700}" },
     "border.control": { light: "{color.transparent}", dark: "{color.transparent}" },
-    "border.control-hover": { light: "{color.neutral.300}", dark: "{color.gray.600}" },
+    "border.control-hover": { light: "{color.gray.300}", dark: "{color.gray.600}" },
     "border.subtle": { light: "{color.transparent}", dark: "{color.transparent}" },
     "border.card": { light: "{color.transparent}", dark: "{color.transparent}" },
     "border.disabled": { light: "{color.transparent}", dark: "{color.transparent}" },
@@ -567,108 +571,256 @@ describe("the flip (ORV-322 round 1)", () => {
 });
 
 /**
- * ORV-322 rework round 1, design row R1-B (spec v2.2, `uil-brand-1`; owner, comment 10942): the
- * light side of the Studio's grey loses its hue. Six hue-free primitives, read only by the light
- * value of eight semantic tokens. Each table is a closed list.
+ * ORV-348, the grey with no hue (spec rows 1, 2 and 4; rules `orv348-steps-1`, `orv348-hueless-1`,
+ * `orv348-lightness-1`, `orv348-readers-1` and `orv348-one-grey-1`). It replaces the ORV-322 R1-B
+ * block, whose second ramp this change takes out. Every table is a closed list: one value moved, one
+ * step added or dropped, or one reader pointed elsewhere fails one row. The check functions take
+ * plain tables, so a tripwire runs the same check on an in-memory copy with one value wrong.
  */
-describe("the neutral grey (ORV-322 rework, R1-B)", () => {
+describe("the grey with no hue (ORV-348)", () => {
   const raw = (layer: "primitive" | "semantic" | "component", path: string) =>
     tokens.get(layer, path)?.raw;
 
-  it("adds the six hue-free primitives of table R1-B.1, R = G = B", () => {
-    const steps = ["25", "50", "100", "150", "200", "300"];
-    expect(
-      Object.fromEntries(steps.map((s) => [s, raw("primitive", `color.neutral.${s}`)])),
-    ).toEqual({
-      "25": "#FCFCFC",
-      "50": "#F4F4F4",
-      "100": "#F1F1F1",
-      "150": "#EAEAEA",
-      "200": "#E2E2E2",
-      "300": "#C6C6C6",
-    });
-    expect(
-      tokens
-        .layer("primitive")
-        .filter((t) => t.path.startsWith("color.neutral."))
-        .map((t) => t.path),
-    ).toHaveLength(6);
-  });
+  /** `orv348-steps-1`: the fourteen steps of the gray ramp, in order. */
+  const STEPS = [
+    "25",
+    "50",
+    "100",
+    "150",
+    "200",
+    "300",
+    "400",
+    "500",
+    "600",
+    "700",
+    "750",
+    "800",
+    "900",
+    "950",
+  ] as const;
 
-  it("keeps the warm gray steps as they were: dark values and text still read them", () => {
-    expect(raw("primitive", "color.gray.25")).toBe("#FCFCFA");
-    expect(raw("primitive", "color.gray.50")).toBe("#F4F4F0");
-    expect(raw("primitive", "color.gray.100")).toBe("#F2F1EC");
-    expect(raw("primitive", "color.gray.150")).toBe("#EBEAE4");
-    expect(raw("primitive", "color.gray.200")).toBe("#E3E2DC");
-    expect(raw("primitive", "color.gray.300")).toBe("#C6C5CC");
-  });
-
-  /** The eight tokens: the light value moves to the neutral ramp, the dark value is as before. */
-  const EIGHT: Record<string, { light: string; dark: string }> = {
-    "surface.raised": { light: "{color.neutral.25}", dark: "{color.gray.800}" },
-    "surface.canvas": { light: "{color.neutral.50}", dark: "{color.gray.900}" },
-    "surface.board": { light: "{color.neutral.100}", dark: "{color.gray.950}" },
-    "surface.sunken": { light: "{color.neutral.150}", dark: "{color.gray.750}" },
-    "surface.hover": { light: "{color.neutral.200}", dark: "{color.gray.700}" },
-    "surface.disabled": { light: "{color.neutral.200}", dark: "{color.gray.700}" },
-    "border.control-hover": { light: "{color.neutral.300}", dark: "{color.gray.600}" },
-    "action.primary-disabled": { light: "{color.neutral.300}", dark: "{color.gray.700}" },
+  /** The gray ramp before ORV-348, copied from `orv348-steps-1` (primitives.json on the base commit). */
+  const OLD_GRAY: Record<string, string> = {
+    "25": "#FCFCFA",
+    "50": "#F4F4F0",
+    "100": "#F2F1EC",
+    "150": "#EBEAE4",
+    "200": "#E3E2DC",
+    "300": "#C6C5CC",
+    "400": "#A9A7B3",
+    "500": "#85838F",
+    "600": "#5B5A66",
+    "700": "#2B2A36",
+    "750": "#25242E",
+    "800": "#1E1D26",
+    "900": "#16151D",
+    "950": "#060509",
   };
 
-  it("points the light value of exactly eight semantic tokens, and the backdrop ground, at the neutral ramp", () => {
-    expect(Object.keys(EIGHT)).toHaveLength(8);
-    for (const [path, value] of Object.entries(EIGHT))
-      expect(raw("semantic", path), path).toEqual(value);
-    const readers = tokens
-      .layer("semantic")
-      .filter((t) => JSON.stringify(t.raw).includes("{color.neutral."))
-      .map((t) => t.path)
-      .sort();
-    // Round 2's tinted backdrop reads color.neutral.150 for its light ground (tech notes 27): the
-    // ninth reader, a Studio-scoped token that renders as the canvas inside any profile boundary.
-    // Round 3's panel tile fill reads it for the control on a panel tile (tech notes 46): the tenth.
-    expect(readers).toEqual(
-      [...Object.keys(EIGHT), "backdrop.ground", "surface.panel-tile-fill"].sort(),
+  /** The `color.neutral` ramp of ORV-322, six steps (`orv348-steps-1`); the ramp itself is gone. */
+  const OLD_NEUTRAL: Record<string, string> = {
+    "25": "#FCFCFC",
+    "50": "#F4F4F4",
+    "100": "#F1F1F1",
+    "150": "#EAEAEA",
+    "200": "#E2E2E2",
+    "300": "#C6C6C6",
+  };
+
+  /** The fourteen new values (tech notes section 2). */
+  const NEW_GRAY: Record<string, string> = {
+    "25": "#FCFCFC",
+    "50": "#F4F4F4",
+    "100": "#F1F1F1",
+    "150": "#EAEAEA",
+    "200": "#E2E2E2",
+    "300": "#C6C6C6",
+    "400": "#A8A8A8",
+    "500": "#848484",
+    "600": "#5B5B5B",
+    "700": "#2B2B2B",
+    "750": "#252525",
+    "800": "#1E1E1E",
+    "900": "#161616",
+    "950": "#060606",
+  };
+
+  /** `orv348-lightness-1` (a), tightened from 1.0200 by tech notes D2: the largest ratio is 1.0046. */
+  const LIGHTNESS_BOUND = 1.005;
+
+  /** The gray primitives as step to value, read from the live set or from an in-memory copy. */
+  const liveGray = (): Record<string, string> =>
+    Object.fromEntries(STEPS.map((s) => [s, String(raw("primitive", `color.gray.${s}`))]));
+
+  /** WCAG 2.x ratio of two hex values, unrounded. */
+  const exactRatio = (a: string, b: string): number => {
+    const [la, lb] = [luminance(a), luminance(b)];
+    if (la === null || lb === null) throw new Error(`not a hex: ${a} or ${b}`);
+    const [hi, lo] = la > lb ? [la, lb] : [lb, la];
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  /** Steps whose value is not R = G = B, exactly (`orv348-hueless-1`). */
+  const notHueless = (gray: Record<string, string>): string[] =>
+    STEPS.filter((s) => !/^#([0-9A-F]{2})\1\1$/.test(gray[s] ?? "")).map((s) => `color.gray.${s}`);
+
+  /** Steps further than the bound from the old gray step (`orv348-lightness-1` (a)). */
+  const pastBound = (gray: Record<string, string>): string[] =>
+    STEPS.filter((s) => exactRatio(gray[s] ?? "", OLD_GRAY[s] ?? "") > LIGHTNESS_BOUND).map(
+      (s) => `color.gray.${s}`,
     );
+
+  /** Steps 25 to 300 that differ from the old neutral value (`orv348-lightness-1` (b)). */
+  const movedFromNeutral = (gray: Record<string, string>): string[] =>
+    Object.keys(OLD_NEUTRAL)
+      .filter((s) => gray[s] !== OLD_NEUTRAL[s])
+      .map((s) => `color.gray.${s}`);
+
+  /** Steps whose luminance does not fall below the step before it (`orv348-lightness-1` (c)). */
+  const notFalling = (gray: Record<string, string>): string[] =>
+    STEPS.filter((s, i) => {
+      const before = STEPS[i - 1];
+      if (before === undefined) return false;
+      const [now, prev] = [luminance(gray[s] ?? ""), luminance(gray[before] ?? "")];
+      return now === null || prev === null || now >= prev;
+    }).map((s) => `color.gray.${s}`);
+
+  describe("row 1, orv348-hueless-1: every step is R = G = B", () => {
+    it("holds the fourteen steps of orv348-steps-1 and nothing else", () => {
+      expect(STEPS).toHaveLength(14);
+      expect(
+        tokens
+          .layer("primitive")
+          .filter((t) => t.path.startsWith("color.gray."))
+          .map((t) => t.path),
+      ).toEqual(STEPS.map((s) => `color.gray.${s}`));
+    });
+
+    it("gives every step an upper-case hex whose three channels are equal", () => {
+      expect(notHueless(liveGray())).toEqual([]);
+    });
+
+    it("tripwire: a copy with one channel of gray.900 moved by 1 names color.gray.900", () => {
+      expect(notHueless({ ...liveGray(), "900": "#161617" })).toEqual(["color.gray.900"]);
+    });
   });
 
-  it("leaves surface.card, the grid and the inverse surface where they were", () => {
-    expect(raw("semantic", "surface.card")).toEqual({
-      light: "{color.white}",
-      dark: "{color.gray.800}",
+  describe("row 2, orv348-lightness-1: every step keeps its lightness", () => {
+    it("pins the fourteen new values as a closed table", () => {
+      expect(Object.keys(NEW_GRAY)).toEqual([...STEPS]);
+      expect(liveGray()).toEqual(NEW_GRAY);
     });
-    expect(raw("semantic", "surface.inverse")).toEqual({
-      light: "{color.gray.900}",
-      dark: "{color.gray.50}",
+
+    it("(a) keeps every step within the bound of its old gray step", () => {
+      expect(pastBound(liveGray())).toEqual([]);
+      const largest = Math.max(
+        ...STEPS.map((s) => exactRatio(liveGray()[s] ?? "", OLD_GRAY[s] ?? "")),
+      );
+      expect(Math.round(largest * 10000) / 10000).toBe(1.0046);
     });
-    expect(raw("semantic", "canvas.grid")).toEqual({
-      light: "{color.gray.300}",
-      dark: "{color.gray.700}",
+
+    it("(b) holds steps 25 to 300 at the old neutral values, so the light surfaces do not move", () => {
+      expect(movedFromNeutral(liveGray())).toEqual([]);
+    });
+
+    it("(c) falls in luminance strictly from step 25 to step 950", () => {
+      expect(notFalling(liveGray())).toEqual([]);
+    });
+
+    it("tripwire (a): gray.500 at #868686 (1.0226 to the old step) is past the bound", () => {
+      expect(pastBound({ ...liveGray(), "500": "#868686" })).toEqual(["color.gray.500"]);
+    });
+
+    it("tripwire (b): gray.50 at #F3F3F3 (1.0089 to #F4F4F4) is not the old neutral value", () => {
+      expect(movedFromNeutral({ ...liveGray(), "50": "#F3F3F3" })).toEqual(["color.gray.50"]);
+    });
+
+    it("tripwire (c): gray.750 and gray.800 swapped no longer fall", () => {
+      const swapped = { ...liveGray(), "750": NEW_GRAY["800"] ?? "", "800": NEW_GRAY["750"] ?? "" };
+      expect(notFalling(swapped)).toEqual(["color.gray.800"]);
+    });
+
+    it("tripwire (c), strictness: two neighbours at the same value do not fall either", () => {
+      const equal = { ...liveGray(), "750": NEW_GRAY["700"] ?? "" };
+      expect(notFalling(equal)).toEqual(["color.gray.750"]);
     });
   });
 
-  it("renders the eight light hexes and no component or profile reads the neutral ramp directly", () => {
-    const hex = (path: string) => {
-      const t = tokens.get("semantic", path);
-      return t ? String(tokens.resolve(t, "light").value).toUpperCase() : null;
+  describe("row 4, orv348-readers-1 and orv348-one-grey-1: one grey ramp", () => {
+    /** The ten tokens that read `color.neutral` before: light at the same step of gray, dark as before. */
+    const READERS: Record<string, { light: string; dark: string }> = {
+      "surface.raised": { light: "{color.gray.25}", dark: "{color.gray.800}" },
+      "surface.canvas": { light: "{color.gray.50}", dark: "{color.gray.900}" },
+      "surface.board": { light: "{color.gray.100}", dark: "{color.gray.950}" },
+      "surface.sunken": { light: "{color.gray.150}", dark: "{color.gray.750}" },
+      "surface.hover": { light: "{color.gray.200}", dark: "{color.gray.700}" },
+      "surface.disabled": { light: "{color.gray.200}", dark: "{color.gray.700}" },
+      "surface.panel-tile-fill": { light: "{color.gray.150}", dark: "{color.gray.800}" },
+      "border.control-hover": { light: "{color.gray.300}", dark: "{color.gray.600}" },
+      "action.primary-disabled": { light: "{color.gray.300}", dark: "{color.gray.700}" },
+      "backdrop.ground": { light: "{color.gray.150}", dark: "{color.gray.950}" },
     };
-    expect(Object.fromEntries(Object.keys(EIGHT).map((p) => [p, hex(p)]))).toEqual({
-      "surface.raised": "#FCFCFC",
-      "surface.canvas": "#F4F4F4",
-      "surface.board": "#F1F1F1",
-      "surface.sunken": "#EAEAEA",
-      "surface.hover": "#E2E2E2",
-      "surface.disabled": "#E2E2E2",
-      "border.control-hover": "#C6C6C6",
-      "action.primary-disabled": "#C6C6C6",
+
+    it("points the ten readers back at color.gray at the same step, dark values as before", () => {
+      expect(Object.keys(READERS)).toHaveLength(10);
+      for (const [path, value] of Object.entries(READERS))
+        expect(raw("semantic", path), path).toEqual(value);
     });
-    expect(
-      tokens
-        .layer("component")
-        .filter((t) => JSON.stringify(t.raw).includes("color.neutral"))
-        .map((t) => t.path),
-    ).toEqual([]);
+
+    it("holds no primitive path under color.neutral", () => {
+      expect(
+        tokens
+          .layer("primitive")
+          .filter((t) => t.path.startsWith("color.neutral."))
+          .map((t) => t.path),
+      ).toEqual([]);
+    });
+
+    it("lets no semantic or component token, and no profile or brand profile source, reference color.neutral", () => {
+      const reading = (set: typeof tokens, layer: "semantic" | "component") =>
+        set
+          .layer(layer)
+          .filter((t) => JSON.stringify(t.raw).includes("color.neutral"))
+          .map((t) => t.path);
+      expect(reading(tokens, "semantic")).toEqual([]);
+      expect(reading(tokens, "component")).toEqual([]);
+      for (const profile of [...profiles, ...BRAND_PROFILES]) {
+        expect(reading(profile.tokens, "semantic"), profile.id).toEqual([]);
+        expect(reading(profile.tokens, "component"), profile.id).toEqual([]);
+      }
+      for (const source of [professionalSource, friendlySource, orivilo])
+        expect(JSON.stringify(source), source.$id).not.toContain("color.neutral");
+    });
+
+    it("still renders the eight light hexes of ORV-322 R1-B, now from the gray ramp", () => {
+      const light = (path: string) => {
+        const t = tokens.get("semantic", path);
+        return t ? String(tokens.resolve(t, "light").value).toUpperCase() : null;
+      };
+      expect(
+        Object.fromEntries(
+          [
+            "surface.raised",
+            "surface.canvas",
+            "surface.board",
+            "surface.sunken",
+            "surface.hover",
+            "surface.disabled",
+            "border.control-hover",
+            "action.primary-disabled",
+          ].map((p) => [p, light(p)]),
+        ),
+      ).toEqual({
+        "surface.raised": "#FCFCFC",
+        "surface.canvas": "#F4F4F4",
+        "surface.board": "#F1F1F1",
+        "surface.sunken": "#EAEAEA",
+        "surface.hover": "#E2E2E2",
+        "surface.disabled": "#E2E2E2",
+        "border.control-hover": "#C6C6C6",
+        "action.primary-disabled": "#C6C6C6",
+      });
+    });
   });
 });
 
@@ -749,12 +901,12 @@ describe("round 2: primitives (tech notes 25)", () => {
     expect(tokens.get("primitive", "blur.panel")?.type).toBe("dimension");
   });
 
-  it("keeps the layer sizes of tech notes 49 and R3-B.4a: 232 primitives, 198 semantic, 885 component (882 and the three action tokens of the current row)", () => {
+  it("keeps the layer sizes of tech notes 49 and R3-B.4a: 226 primitives, 198 semantic, 885 component (882 and the three action tokens of the current row)", () => {
     expect([
       tokens.layer("primitive").length,
       tokens.layer("semantic").length,
       tokens.layer("component").length,
-    ]).toEqual([232, 198, 885]);
+    ]).toEqual([226, 198, 885]);
   });
 });
 
@@ -884,12 +1036,7 @@ describe("round 2: glass, the panel and the backdrop (tech notes 27)", () => {
       undefined,
     ],
     ["elevation.glass.panel-blur", "dimension", "{blur.panel}", undefined],
-    [
-      "backdrop.ground",
-      "color",
-      { light: "{color.neutral.150}", dark: "{color.gray.950}" },
-      "studio",
-    ],
+    ["backdrop.ground", "color", { light: "{color.gray.150}", dark: "{color.gray.950}" }, "studio"],
     [
       "backdrop.glow-start",
       "color",
@@ -936,7 +1083,7 @@ describe("round 2: glass, the panel and the backdrop (tech notes 27)", () => {
     };
     expect([hex("backdrop.ground", "light"), hex("backdrop.ground", "dark")]).toEqual([
       "#EAEAEA",
-      "#060509",
+      "#060606",
     ]);
     expect(hex("backdrop.glow-start", "dark")).toBe("#7A22C7");
     expect(hex("backdrop.glow-end", "light")).toBe("#D9F66F");
@@ -1185,7 +1332,7 @@ describe("round 3: primitives and semantic tokens (tech notes 45 and 46)", () =>
     [
       "surface.panel-tile-fill",
       "color",
-      { light: "{color.neutral.150}", dark: "{color.gray.800}" },
+      { light: "{color.gray.150}", dark: "{color.gray.800}" },
       undefined,
       undefined,
     ],
