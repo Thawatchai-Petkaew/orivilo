@@ -4,7 +4,7 @@ The main copy of this plan is the artifact [ORIVILO Master Plan](https://claude.
 
 Update the artifact and this file together when a horizon ends, when the order changes, when the owner rules on an open decision, and when the counts move after a release batch. Daily detail stays in the [progress doc](https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7).
 
-Last updated 2026-12-07 (ORV-337), with the Jira counts of 2026-12-07 13:52 +07.
+Last updated 2026-12-08 (ORV-344), with the Jira counts of 2026-12-08 01:47 +07.
 
 ## 1. Structure: six modules and one shared core
 
@@ -16,18 +16,18 @@ Last updated 2026-12-07 (ORV-337), with the Jira counts of 2026-12-07 13:52 +07.
 - **Review** (try, check consistency, hand over): not started.
 - **Intent Engine**, the shared core every module uses to interpret, decide and keep the reasons of each artifact: the rule-based resolver, the knowledge schema and the rule grammar are on staging; real knowledge content has begun with colour only.
 
-## 2. Status on 2026-12-07
+## 2. Status on 2026-12-08
 
-Cards in Jira project ORV at 2026-12-07 13:52 +07, epics not counted:
+Cards in Jira project ORV at 2026-12-08 01:47 +07, epics not counted:
 
 | Status  | Cards |
 | ------- | ----- |
 | Done    | 14    |
-| Staging | 182   |
-| Build   | 11    |
+| Staging | 186   |
+| Build   | 13    |
 | Design  | 3     |
-| Backlog | 115   |
-| In all  | 325   |
+| Backlog | 116   |
+| In all  | 332   |
 
 Done holds the cards of the first acceptance, 2026-12-06. Staging holds work that is built and checked and waits for the owner's acceptance (decision 3 in section 7).
 
@@ -42,7 +42,7 @@ The planned stories under the five epics number 45, one of them superseded. Read
 
 The person starts from business data and walks node by node to a guidebook. At each of the three gates (node 6 positioning, node 11 core idea, node 18 IP screening) the person agrees before the next node counts. The graph's source is the ORV-126 spec (`docs/specs/ORV-126/spec.md`).
 
-| Stage                | Node | Name                 | State on 2026-12-07                                           |
+| Stage                | Node | Name                 | State on 2026-12-08                                           |
 | -------------------- | ---- | -------------------- | ------------------------------------------------------------- |
 | 1 Start and research | 1    | Situation            | Staging                                                       |
 | 1 Start and research | 2    | Research and audits  | Outside the POC                                               |
@@ -57,7 +57,7 @@ The person starts from business data and walks node by node to a guidebook. At e
 | 4 Core idea          | 11   | Core idea, gate 2    | Staging                                                       |
 | 5 Expression         | 12   | Look and feel        | Outside the POC                                               |
 | 5 Expression         | 13   | Logo type            | Staging                                                       |
-| 5 Expression         | 14   | Logo mark            | Waits for the owner's approval of image generation (ADR 0018) |
+| 5 Expression         | 14   | Logo mark            | Built and tested, closed to people until ADR 0018 is accepted |
 | 5 Expression         | 15   | Colour               | Staging                                                       |
 | 5 Expression         | 16   | Typography           | Staging                                                       |
 | 5 Expression         | 17   | Expression kit       | Outside the POC                                               |
@@ -67,12 +67,12 @@ The person starts from business data and walks node by node to a guidebook. At e
 | 6 Prove and publish  | 21   | Brandbook            | Staging                                                       |
 | 6 Prove and publish  | 22   | Launch               | Outside the POC                                               |
 
-- The POC takes 14 nodes: 13 are on staging, and node 14 (logo mark) waits for the owner's approval of image generation (decision 2 in section 7).
+- The POC takes 14 nodes: 13 are on staging. Node 14 (logo mark): the owner approved AI image generation for the logo on 2026-12-07 (decision 2 in section 7); the drawing was tested in the logo evaluation run of 2026-12-07 (ORV-342); the engine job and the server part are on staging (ORV-339, ORV-340); the screens (ORV-341, PR 290) are built and have passed the reviews, the visual sign-off, the quality gate and the acceptance walk, and the PR is held, not merged. The node stays closed to people until ADR 0018 is accepted, which waits for the owner's reading of the AI provider's account settings (two pages).
 - The 8 nodes outside the POC are 2, 10, 12, 17, 18, 19, 20 and 22. Horizon B takes the four that can be done inside the system (10, 12, 17, 19); horizon C takes the four that need people or outside services (2, 18, 20, 22).
 
 ### What is real, and what is not yet
 
-- **Rules, not AI, for most nodes.** Most nodes decide by written rules. A model is called in two places: reading the business answers (ORV-283) and drafting positioning options (ORV-292). Both are labelled on screen.
+- **Rules, not AI, for most nodes.** Most nodes decide by written rules. A model is called in two places: reading the business answers (ORV-283) and drafting positioning options (ORV-292). Both are labelled on screen. A third model call exists in code: the image model that draws the logo drafts. Every draft carries its label, and a person cannot reach it yet.
 - **The customer's guidebook is one page.** The guidebook on staging is one page. The 51-page brand book (ORV-323, 331, 332) is a prototype on ORIVILO's own sample data, and the two are not joined.
 - **Two ways in.** Today's entries are a website URL and the business intake form. The full plan has five input kinds and five entry groups; the POC takes groups A and B only, not an existing brand and not a merger.
 - **No one outside the team has walked the path to its end.** The owner's own walk on staging has been open since 2026-11-20.
@@ -80,7 +80,7 @@ The person starts from business data and walks node by node to a guidebook. At e
 
 ## 4. How we got here
 
-Day 47 on 2026-12-07.
+Day 48 on 2026-12-08.
 
 - 2026-10-21: first commit.
 - 2026-10-24: the AI team loop complete.
@@ -91,6 +91,7 @@ Day 47 on 2026-12-07.
 - 2026-12-02: the gated palette on staging, and the owner's own colour with the change of competitor colours (ORV-321, PRs 264 and 266).
 - 2026-12-05: the 51-page brand book.
 - 2026-12-06: the first acceptance, 14 cards Done.
+- 2026-12-07: a competitor's colour from an image the person picks on staging (ORV-338); the logo evaluation run, 14 of the 16 images asked returned, and the owner scored every returned image as spelling the name right, matching the logo type and following the colour of the frame (ORV-342).
 
 ## 5. Principles that set the order
 
@@ -106,10 +107,10 @@ The owner approved this order on 2026-12-07. Each horizon has an exit criterion;
 
 ### A. Close the POC (now, about one working week)
 
-- **Product:** the logo mark node (node 14, the last POC node); a competitor's colour from an image the person picks (ORV-314 slice 4, the last slice of the colour work).
-- **Knowledge and AI:** the knowledge base page and the node map page in Storybook (ORV-317 pages 2 and 3); close the AI model policy (ORV-284).
+- **Product:** the logo mark node (node 14, the last POC node): the drawing tested, the screens built and checked, closed to people until the owner has read the AI provider's account settings (ORV-341); a competitor's colour from an image the person picks, on staging since 2026-12-07 (ORV-338, ORV-314 slice 4, the last slice of the colour work).
+- **Knowledge and AI:** the knowledge base page and the node map page in Storybook (ORV-317 pages 2 and 3); close the AI model policy (ORV-284); the logo method library, learned from designers' process videos, principles only, with the engine selecting a method from the brand's intent (the owner's ruling of 2026-12-07): five methods read, the know-how document's first draft written, seven questions waiting for the owner (ORV-343).
 - **System and look:** UI polish batch 2 in one PR (ORV-334).
-- **The owner decides:** approval of AI image generation for the logo; approval of one real model call to close the model policy; his own walk of the path on staging; how to accept the 182 cards on staging.
+- **The owner decides:** his reading of the AI provider's account settings (two pages) to open the logo drawing to people; approval of one real model call to close the model policy; his own walk of the path on staging; how to accept the 186 cards on staging.
 - **Exit:** one person fills in the business data and gets a guidebook with logo, colour and typography on staging, with no help.
 
 ### B. Usable by a real customer (next, about two to three weeks)
@@ -140,11 +141,11 @@ Not in this plan: payments and booking backend, a Figma plugin with automatic tw
 
 ## 7. The owner's decisions
 
-One decided, six open. An open decision with no answer follows its default; where the default is to wait for the owner, the work waits.
+Two decided, five open. An open decision with no answer follows its default; where the default is to wait for the owner, the work waits.
 
 1. **The order A to D.** Decided by the owner on 2026-12-07.
-2. **Approve AI image generation for the logo.** Default: wait for the owner, and state the image count before each run.
-3. **How to accept the 182 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
+2. **Approve AI image generation for the logo.** Decided by the owner on 2026-12-07: approved, and the image count and the estimated cost are stated to him before each real run.
+3. **How to accept the 186 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
 4. **The POC's end.** Default: horizon A's exit criterion.
 5. **The first customer.** Default: founders and small teams in Thailand, as recorded in ORIVILO's own brand work.
 6. **Production (second database, domain, keys).** Default: wait for the owner; prepare the list before B.
