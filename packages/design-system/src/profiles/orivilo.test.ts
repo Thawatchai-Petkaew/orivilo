@@ -61,19 +61,190 @@ const PANEL_TOKENS = [
 /**
  * `book-paper-1` (ORV-323; ORV-52 `orv52-tokens-1`): the eight tokens whose light value the profile
  * restates with the warm grey step each read before ORV-322, so the brand's paper is #F4F4F0 while
- * the Studio's own set (`neutral`) stays hue-free. A closed list, in the rule's table order; the dark
- * value of each is the base set's own reference.
+ * the Studio's own set (`neutral`) stays hue-free. Since ORV-348 the steps are those of the profile's
+ * own ramp `ink`, the fourteen warm greys the base gray ramp held. A closed list, in the rule's table
+ * order; the dark value of each is the same step of `ink`.
  */
 const SURFACE_TOKENS = [
-  ["surface.raised", "gray.25", "#FCFCFA", "gray.800"],
-  ["surface.canvas", "gray.50", "#F4F4F0", "gray.900"],
-  ["surface.board", "gray.100", "#F2F1EC", "gray.950"],
-  ["surface.sunken", "gray.150", "#EBEAE4", "gray.750"],
-  ["surface.hover", "gray.200", "#E3E2DC", "gray.700"],
-  ["surface.disabled", "gray.200", "#E3E2DC", "gray.700"],
-  ["border.control-hover", "gray.300", "#C6C5CC", "gray.600"],
-  ["action.primary-disabled", "gray.300", "#C6C5CC", "gray.700"],
+  ["surface.raised", "ink.25", "#FCFCFA", "ink.800"],
+  ["surface.canvas", "ink.50", "#F4F4F0", "ink.900"],
+  ["surface.board", "ink.100", "#F2F1EC", "ink.950"],
+  ["surface.sunken", "ink.150", "#EBEAE4", "ink.750"],
+  ["surface.hover", "ink.200", "#E3E2DC", "ink.700"],
+  ["surface.disabled", "ink.200", "#E3E2DC", "ink.700"],
+  ["border.control-hover", "ink.300", "#C6C5CC", "ink.600"],
+  ["action.primary-disabled", "ink.300", "#C6C5CC", "ink.700"],
 ] as const;
+
+/**
+ * ORV-348 `orv348-brand-1`, tech notes section 4.3: the 21 colour tokens the profile restates in its
+ * own ramp `ink` on top of the 24 of ORV-52, ORV-322 and ORV-323. Each is the base set's own
+ * reference with `color.gray` read as `color.ink`. A closed list, in the order of the notes' table.
+ */
+const RESTATED = [
+  ["surface.card", "{color.white}", "{color.ink.800}"],
+  ["surface.inverse", "{color.ink.900}", "{color.ink.50}"],
+  ["surface.row-current", "{color.ink.900}", "{color.ink.600}"],
+  ["text.primary", "{color.ink.900}", "{color.ink.100}"],
+  ["text.secondary", "{color.ink.600}", "{color.ink.400}"],
+  ["text.tertiary", "{color.ink.600}", "{color.ink.400}"],
+  ["text.placeholder", "{color.ink.600}", "{color.ink.400}"],
+  ["text.disabled", "{color.ink.500}", "{color.ink.500}"],
+  ["text.on-action", "{color.white}", "{color.ink.900}"],
+  ["text.on-destructive", "{color.white}", "{color.ink.900}"],
+  ["text.on-inverse", "{color.ink.100}", "{color.ink.900}"],
+  ["text.on-inverse-secondary", "{color.ink.400}", "{color.ink.600}"],
+  ["text.on-row-current", "{color.ink.100}", "{color.ink.100}"],
+  ["text.on-row-current-secondary", "{color.ink.400}", "{color.ink.200}"],
+  ["border.strong", "{color.ink.900}", "{color.ink.100}"],
+  ["rim.container.end", "{color.ink.900}", "{color.white}"],
+  ["rim.control.start", "{color.ink.900}", "{color.white}"],
+  ["rim.control.end", "{color.ink.900}", "{color.white}"],
+  ["rim.check.start", "{color.ink.900}", "{color.white}"],
+  ["rim.check.end", "{color.ink.900}", "{color.white}"],
+  ["rim.float.end", "{color.ink.900}", "{color.white}"],
+] as const;
+
+/** The fourteen steps of the profile's own ramp `ink`, in source order (`orv348-steps-1`). */
+const INK_STEPS = [
+  "25",
+  "50",
+  "100",
+  "150",
+  "200",
+  "300",
+  "400",
+  "500",
+  "600",
+  "700",
+  "750",
+  "800",
+  "900",
+  "950",
+] as const;
+
+/** The fourteen values the base gray ramp held before ORV-348, which `ink` keeps, step by step. */
+const INK_VALUES = [
+  "#FCFCFA",
+  "#F4F4F0",
+  "#F2F1EC",
+  "#EBEAE4",
+  "#E3E2DC",
+  "#C6C5CC",
+  "#A9A7B3",
+  "#85838F",
+  "#5B5A66",
+  "#2B2A36",
+  "#25242E",
+  "#1E1D26",
+  "#16151D",
+  "#060509",
+] as const;
+
+/**
+ * Row 8 of ORV-348 (`orv348-brand-1`): every semantic colour token, as the profile `orivilo` renders
+ * it, `[path, light hex, dark hex]`. Generated once from the base commit c5ffbaa, by resolving each
+ * path under `orivilo` through `STUDIO_REMAP` (a Studio-scoped token renders its remap target), and
+ * pasted as literals. A closed list: 96 tokens, the same set the base set holds.
+ */
+const BRAND_COLOURS: readonly (readonly [string, string, string])[] = [
+  ["surface.canvas", "#F4F4F0", "#16151D"],
+  ["surface.card", "#FFFFFF", "#1E1D26"],
+  ["surface.raised", "#FCFCFA", "#1E1D26"],
+  ["surface.sunken", "#EBEAE4", "#25242E"],
+  ["surface.hover", "#E3E2DC", "#2B2A36"],
+  ["surface.selected", "#F4EEFD", "#2A2140"],
+  ["surface.disabled", "#E3E2DC", "#2B2A36"],
+  ["surface.inverse", "#16151D", "#F4F4F0"],
+  ["surface.row-current", "#16151D", "#5B5A66"],
+  ["surface.emphasis-start", "#7A22C7", "#B07FEE"],
+  ["surface.emphasis-end", "#7A22C7", "#B07FEE"],
+  ["surface.panel-tile", "#EBEAE4", "#25242E"],
+  ["surface.panel-tile-fill", "#FFFFFF", "#1E1D26"],
+  ["surface.scrim", "#000000", "#000000"],
+  ["surface.board", "#F2F1EC", "#060509"],
+  ["text.primary", "#16151D", "#F2F1EC"],
+  ["text.secondary", "#5B5A66", "#A9A7B3"],
+  ["text.tertiary", "#5B5A66", "#A9A7B3"],
+  ["text.placeholder", "#5B5A66", "#A9A7B3"],
+  ["text.disabled", "#85838F", "#85838F"],
+  ["text.on-action", "#FFFFFF", "#16151D"],
+  ["text.on-intent", "#FFFFFF", "#16151D"],
+  ["text.on-destructive", "#FFFFFF", "#16151D"],
+  ["text.on-inverse", "#F2F1EC", "#16151D"],
+  ["text.on-inverse-secondary", "#A9A7B3", "#5B5A66"],
+  ["text.on-row-current", "#F2F1EC", "#F2F1EC"],
+  ["text.on-row-current-secondary", "#A9A7B3", "#E3E2DC"],
+  ["text.on-emphasis", "#FFFFFF", "#16151D"],
+  ["text.link", "#6B22B0", "#C49AF2"],
+  ["text.link-hover", "#3F1366", "#D3B6F7"],
+  ["text.brand", "#6B22B0", "#C49AF2"],
+  ["border.control", "TRANSPARENT", "TRANSPARENT"],
+  ["border.control-hover", "#C6C5CC", "#5B5A66"],
+  ["border.subtle", "TRANSPARENT", "TRANSPARENT"],
+  ["border.strong", "#16151D", "#F2F1EC"],
+  ["border.card", "TRANSPARENT", "TRANSPARENT"],
+  ["border.disabled", "TRANSPARENT", "TRANSPARENT"],
+  ["border.error", "#B42318", "#F58A80"],
+  ["action.primary", "#7A22C7", "#B07FEE"],
+  ["action.primary-hover", "#6B22B0", "#C49AF2"],
+  ["action.primary-press", "#3F1366", "#9A63E0"],
+  ["action.primary-disabled", "#C6C5CC", "#2B2A36"],
+  ["action.intent", "#7A22C7", "#B07FEE"],
+  ["action.intent-hover", "#6B22B0", "#C49AF2"],
+  ["action.intent-press", "#3F1366", "#9A63E0"],
+  ["action.destructive", "#B42318", "#F58A80"],
+  ["action.destructive-hover", "#770602", "#FEA69D"],
+  ["action.destructive-press", "#4F0B06", "#E06B5F"],
+  ["selection.bg", "#F4EEFD", "#2A2140"],
+  ["selection.fg", "#6B22B0", "#B07FEE"],
+  ["focus.ring", "#7A22C7", "#B07FEE"],
+  ["brand.signature", "#7A22C7", "#B07FEE"],
+  ["brand.ink", "#FFFFFF", "#16151D"],
+  ["brand.dot-small", "#7A22C7", "#B07FEE"],
+  ["feedback.success.fg", "#0B6E4F", "#5CC9A3"],
+  ["feedback.success.surface", "#EAF9F3", "#072016"],
+  ["feedback.success.border", "#83D4B5", "#0B6E4F"],
+  ["feedback.warning.fg", "#B54708", "#F0A060"],
+  ["feedback.warning.surface", "#FFF2E9", "#300F02"],
+  ["feedback.warning.border", "#F2B180", "#B54708"],
+  ["feedback.danger.fg", "#B42318", "#F58A80"],
+  ["feedback.danger.surface", "#FFF0EE", "#2F0503"],
+  ["feedback.danger.border", "#FEA69D", "#B42318"],
+  ["feedback.info.fg", "#0C55AB", "#7FB3F5"],
+  ["feedback.info.surface", "#ECF6FF", "#071A35"],
+  ["feedback.info.border", "#7FB3F5", "#0C55AB"],
+  ["rim.container.start", "#FFFFFF", "#FFFFFF"],
+  ["rim.container.end", "#16151D", "#FFFFFF"],
+  ["rim.control.start", "#16151D", "#FFFFFF"],
+  ["rim.control.end", "#16151D", "#FFFFFF"],
+  ["rim.check.start", "#16151D", "#FFFFFF"],
+  ["rim.check.end", "#16151D", "#FFFFFF"],
+  ["rim.float.start", "#FFFFFF", "#FFFFFF"],
+  ["rim.float.end", "#16151D", "#FFFFFF"],
+  ["rim.panel.start", "#FFFFFF", "#FFFFFF"],
+  ["rim.panel.end", "#FFFFFF", "#FFFFFF"],
+  ["backdrop.ground", "#F4F4F0", "#16151D"],
+  ["backdrop.glow-start", "#F4F4F0", "#16151D"],
+  ["backdrop.glow-end", "#F4F4F0", "#16151D"],
+  ["canvas.grid", "#C6C5CC", "#2B2A36"],
+  ["canvas.selection", "#7A22C7", "#B07FEE"],
+  ["port.text", "#16151D", "#F2F1EC"],
+  ["port.image", "#0F766E", "#5EEAD4"],
+  ["port.palette", "#A21CAF", "#F0ABFC"],
+  ["port.type", "#4338CA", "#A5B4FC"],
+  ["port.profile", "#C2410C", "#FDBA74"],
+  ["edge.stroke", "#5B5A66", "#A9A7B3"],
+  ["edge.stroke-hover", "#16151D", "#F2F1EC"],
+  ["edge.stroke-selected", "#7A22C7", "#B07FEE"],
+  ["edge.stroke-invalid", "#B42318", "#F58A80"],
+  ["edge.stroke-stale", "#B54708", "#F0A060"],
+  ["status.running", "#0C55AB", "#7FB3F5"],
+  ["status.stale", "#B54708", "#F0A060"],
+  ["status.locked", "#5B5A66", "#A9A7B3"],
+  ["ai.gradient-start", "#7A22C7", "#B07FEE"],
+  ["ai.gradient-end", "#1D6FD6", "#7FB3F5"],
+];
 
 function need<T>(value: T | undefined): T {
   if (value === undefined) throw new Error("expected a value");
@@ -154,18 +325,27 @@ describe("row 1: orivilo.json is valid (orv52-tokens-1, orv52-decisions-1)", () 
     }
   });
 
-  it("overrides exactly the ten identity tokens, the three action tokens, the three panel tokens and the eight light surface tokens, and adds no primitive", () => {
+  it("overrides exactly the ten identity tokens, the three action tokens, the three panel tokens, the eight light surface tokens and the 21 restated tokens, and owns the fourteen steps of the ramp ink", () => {
     expect([...orivilo.overrides].sort()).toEqual(
       [
         ...IDENTITY_TOKENS,
         ...ACTION_TOKENS,
         ...PANEL_TOKENS,
         ...SURFACE_TOKENS.map(([path]) => path),
+        ...RESTATED.map(([path]) => path),
       ].sort(),
     );
-    // 21 on develop after ORV-323 PR 268 plus the three panel tokens of round 3 (tech notes section 47).
-    expect(orivilo.overrides).toHaveLength(24);
-    expect(orivilo.ownPrimitives).toEqual([]);
+    // 24 on develop after ORV-323 PR 268 and the panel tokens of round 3 (tech notes section 47),
+    // plus the 21 of ORV-348 (tech notes section 4.3).
+    expect(orivilo.overrides).toHaveLength(45);
+    expect(orivilo.ownPrimitives).toEqual(INK_STEPS.map((step) => `color.ink.${step}`));
+  });
+
+  it("restates each of the 21 tokens with the base set's own reference read in the ramp ink (ORV-348)", () => {
+    expect(RESTATED).toHaveLength(21);
+    for (const [path, light, dark] of RESTATED) {
+      expect(need(orivilo.tokens.get("semantic", path)).raw, path).toEqual({ light, dark });
+    }
   });
 
   it("restates the three panel tokens of tech notes section 47, and no emphasis token", () => {
@@ -175,12 +355,12 @@ describe("row 1: orivilo.json is valid (orv52-tokens-1, orv52-decisions-1)", () 
       dark: "{opacity.100}",
     });
     expect(raw("surface.panel-tile")).toEqual({
-      light: "{color.gray.150}",
-      dark: "{color.gray.750}",
+      light: "{color.ink.150}",
+      dark: "{color.ink.750}",
     });
     expect(raw("surface.panel-tile-fill")).toEqual({
       light: "{color.white}",
-      dark: "{color.gray.800}",
+      dark: "{color.ink.800}",
     });
     expect(
       orivilo.overrides.filter((path) => /^surface\.emphasis-|^text\.on-emphasis$/.test(path)),
@@ -197,7 +377,7 @@ describe("row 1: orivilo.json is valid (orv52-tokens-1, orv52-decisions-1)", () 
     for (const path of PANEL_TOKENS) expect(SPEC_VALUES.map((v) => v.token)).not.toContain(path);
   });
 
-  it("restates the light value of the eight tokens of book-paper-1 with their warm grey steps, and their dark value as the base set's own", () => {
+  it("restates the eight tokens of book-paper-1 at the steps of the ramp ink, and their dark value as the row 8 table holds it", () => {
     expect(SURFACE_TOKENS).toHaveLength(8);
     for (const [path, light, hex, dark] of SURFACE_TOKENS) {
       expect(need(orivilo.tokens.get("semantic", path)).raw, path).toEqual({
@@ -205,8 +385,9 @@ describe("row 1: orivilo.json is valid (orv52-tokens-1, orv52-decisions-1)", () 
         dark: `{color.${dark}}`,
       });
       expect(valueOf(orivilo.tokens, path, "light").toUpperCase(), `${path} light`).toBe(hex);
-      expect(valueOf(orivilo.tokens, path, "dark"), `${path} dark`).toBe(
-        valueOf(tokens, path, "dark"),
+      // The row 8 table, not the base set: the base set's grey loses its hue in PR 2 of ORV-348.
+      expect(valueOf(orivilo.tokens, path, "dark").toUpperCase(), `${path} dark`).toBe(
+        need(BRAND_COLOURS.find(([p]) => p === path))[2],
       );
       // The neutral set keeps the Studio's grey: the eight differ from the brand's in light only.
       expect(valueOf(tokens, path, "light").toUpperCase(), `${path} neutral light`).not.toBe(hex);
@@ -424,5 +605,72 @@ describe("row 7: where orivilo departs from brand spec v1.1 (orv52-match-1)", ()
       renders(orivilo.tokens, dark("action.primary", "")),
     );
     expect(valueOf(orivilo.tokens, "action.intent", "dark").toUpperCase()).toBe("#D9F66F");
+  });
+});
+
+/**
+ * Row 8 of ORV-348, `orv348-brand-1`: the brand profile keeps every colour it renders. The closed
+ * table BRAND_COLOURS holds what `orivilo` rendered on the base commit; the profile's own ramp `ink`
+ * holds the fourteen old grey values, so no colour token moves under it. The tokens of `LOCKED_GROUPS`
+ * (canvas, port, edge, status) are in the table too: a profile cannot restate them, they follow the
+ * base set, and they change with it in PR 2 (tech notes D6).
+ */
+describe("row 8 of ORV-348: the brand keeps its colours (orv348-brand-1)", () => {
+  /** `path/mode` of every table cell the given set does not render as the table holds it. */
+  function differences(set: Profile["tokens"]): string[] {
+    const out: string[] = [];
+    for (const [path, lightHex, darkHex] of BRAND_COLOURS) {
+      for (const [mode, hex] of [
+        ["light", lightHex],
+        ["dark", darkHex],
+      ] as const) {
+        const rendered = renders(set, { token: path, mode, hex });
+        if (rendered?.toUpperCase() !== hex) out.push(`${path}/${mode}`);
+      }
+    }
+    return out;
+  }
+
+  /** A profile built in memory from orivilo.json with one step of its ramp `ink` set to `hex`. */
+  function withInk(step: string, hex: string): Profile {
+    const source = structuredClone(oriviloSource) as unknown as {
+      primitives: { color: { ink: Record<string, { $value: string }> } };
+    };
+    need(source.primitives.color.ink[step]).$value = hex;
+    return new Profile(base, source as unknown as ProfileSource);
+  }
+
+  it("holds every semantic colour token once, 96 of them, and no other path", () => {
+    const colours = tokens
+      .layer("semantic")
+      .filter((t) => t.type === "color")
+      .map((t) => t.path);
+    expect(colours).toHaveLength(96);
+    expect(BRAND_COLOURS).toHaveLength(96);
+    expect(BRAND_COLOURS.map(([path]) => path).sort()).toEqual([...colours].sort());
+  });
+
+  it("renders every token of the table in light and in dark as on the base commit", () => {
+    expect(differences(orivilo.tokens)).toEqual([]);
+  });
+
+  it("owns the fourteen steps of ink, valued as the base gray ramp was before ORV-348", () => {
+    expect(orivilo.ownPrimitives).toEqual(INK_STEPS.map((step) => `color.ink.${step}`));
+    const values = orivilo.ownPrimitives.map((path) =>
+      String(orivilo.tokens.resolve(need(orivilo.tokens.get("primitive", path)), "light").value),
+    );
+    expect(values.map((v) => v.toUpperCase())).toEqual([...INK_VALUES]);
+  });
+
+  it("emits its paper through its own ramp in the CSS it writes at runtime (the brand half of row 7)", () => {
+    const css = orivilo.emitCss();
+    expect(css).toContain("--op-color-ink-50: #F4F4F0;");
+    expect(css).toContain("--ds-surface-canvas: var(--op-color-ink-50);");
+  });
+
+  it("goes red when a step of ink moves: ink.50 at #F4F4F4 fails surface.canvas and, through STUDIO_REMAP, backdrop.ground", () => {
+    expect(differences(withInk("50", "#F4F4F4").tokens)).toEqual(
+      expect.arrayContaining(["surface.canvas/light", "backdrop.ground/light"]),
+    );
   });
 });

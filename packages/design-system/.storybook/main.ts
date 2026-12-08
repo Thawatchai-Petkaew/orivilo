@@ -1,7 +1,8 @@
 import type { StorybookConfig } from "@storybook/react-vite";
+import { PUBLIC_BUILD_SETTING, storiesFor } from "./public-build.ts";
 
 const config: StorybookConfig = {
-  stories: ["../src/**/*.stories.@(ts|tsx)"],
+  stories: storiesFor(process.env[PUBLIC_BUILD_SETTING]),
   addons: [
     "@storybook/addon-docs",
     "@storybook/addon-a11y",

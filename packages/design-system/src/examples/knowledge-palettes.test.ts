@@ -54,11 +54,13 @@ import {
   oriviloPalette,
   picksOf,
 } from "./knowledge-palettes.data";
+import { entryAddress, ENTRIES_STORY_ID, entryArg } from "./knowledge-links";
 import {
   ChecksPanel,
   Demonstration,
   KnowledgePalettes,
   PairsPanel,
+  Reasons,
   RolesPanel,
 } from "./knowledge-palettes";
 
@@ -988,5 +990,129 @@ describe("the page's ratios come from the function the checks use", () => {
     const first = e7?.failures[0];
     if (first === undefined || !("ratio" in first)) throw new Error("E7 named no pair");
     expect(contrastRatio(first.fgHex.slice(1), first.bgHex.slice(1))).toBe(first.ratio);
+  });
+});
+
+describe("knowledge ids are links only when the build holds page 2", () => {
+  const result = oriviloPalette();
+  /**
+   * The knowledge ids the page shows in markup without a screen: a closed row's reasons are not in
+   * the markup, so they are rendered through `Reasons` itself, one decision or role at a time, and
+   * the contract list is read from the roles panel.
+   */
+  const reasons = [
+    ...Object.values(result.evaluation.decisions).map((decision) => decision?.because ?? []),
+    ...Object.values(result.roles).map((role) => role.because),
+  ];
+  const contract = Object.values(result.contractRoles).flatMap((role) => role.because);
+  const renderReasons = (because: readonly string[], link?: (id: string) => string) =>
+    render(createElement(Reasons, { rules: [], because, cols: "", link })).markup;
+  const anchors = (markup: string) =>
+    [...markup.matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map((match) => ({
+      attributes: match[1] ?? "",
+      id: match[2] ?? "",
+      href: (/href="([^"]*)"/.exec(match[1] ?? "")?.[1] ?? "").replaceAll("&amp;", "&"),
+    }));
+  /** The `span` that holds an id as text. */
+  const asText = (markup: string, id: string) =>
+    new RegExp(`<span[^>]*>${id.replaceAll(".", "\\.")}</span>`).test(markup);
+
+  it("shows every knowledge id as text, and no a element, when the page has no link", () => {
+    expect(reasons.flat().length).toBeGreaterThan(0);
+    expect(contract.length).toBeGreaterThan(0);
+    for (const because of reasons) {
+      const markup = renderReasons(because);
+      expect(markup).not.toMatch(/<a[\s>]/);
+      for (const id of because) expect(asText(markup, id), id).toBe(true);
+    }
+    for (const markup of [
+      render(createElement(RolesPanel, { result })).markup,
+      render(createElement(KnowledgePalettes)).markup,
+    ]) {
+      expect(markup).not.toMatch(/<a[\s>]/);
+      for (const id of contract) expect(asText(markup, id), id).toBe(true);
+    }
+  });
+
+  it("puts each knowledge id in an a whose address names page 2 and that id, when it has the link", () => {
+    const check = (markup: string, ids: readonly string[]) => {
+      const found = anchors(markup);
+      expect(found.map((anchor) => anchor.id)).toEqual(ids);
+      for (const anchor of found) {
+        expect(anchor.href, anchor.id).toBe(
+          `./?path=/story/${ENTRIES_STORY_ID}&args=entry:${entryArg(anchor.id)}`,
+        );
+        expect(anchor.attributes, anchor.id).toContain('target="_top"');
+        expect(anchor.attributes, anchor.id).toContain("text-text-link");
+      }
+      for (const id of new Set(ids)) expect(asText(markup, id), id).toBe(false);
+    };
+    for (const because of reasons) check(renderReasons(because, entryAddress), because);
+    check(render(createElement(RolesPanel, { result, link: entryAddress })).markup, contract);
+    check(render(createElement(KnowledgePalettes, { link: entryAddress })).markup, contract);
+  });
+
+  it("the link the page is given decides each address", () => {
+    const link = (id: string) => `#${id}`;
+    const markup = render(createElement(RolesPanel, { result, link })).markup;
+    expect(anchors(markup).map((anchor) => anchor.href)).toEqual(contract.map(link));
+    const first = reasons.find((because) => because.length > 0) ?? [];
+    expect(anchors(renderReasons(first, link)).map((anchor) => anchor.href)).toEqual(
+      first.map(link),
+    );
+  });
+
+  /**
+   * Design E9 and E13 (after the sign-off of PR 292): a link pulls its block padding back and its
+   * containers give the box room, each only when the ids are links; without the link the markup is
+   * what it was. The id cell of the contract list holds one id in every row today, so its `gap-2`
+   * is read here from the markup, with two ids, and not from a play.
+   */
+  describe("the room a link takes, only when the ids are links", () => {
+    const two = ["color.action-is-functional", "color.audit-the-category"];
+    const classOf = (markup: string, tag: string, inner: string) =>
+      new RegExp(`<${tag} class="([^"]*)"[^>]*>${inner}`).exec(markup)?.[1] ?? "";
+    const withLink = renderReasons(two, entryAddress);
+    const without = renderReasons(two);
+    const panelWith = render(createElement(RolesPanel, { result, link: entryAddress })).markup;
+    const panelWithout = render(createElement(RolesPanel, { result })).markup;
+    const tokens = (cls: string) => cls.split(" ");
+
+    it("pulls the block padding back on the link, and on nothing else", () => {
+      for (const anchor of anchors(withLink)) expect(tokens(anchor.attributes)).toContain("-my-1");
+      expect(without).not.toContain("-my-1");
+      expect(panelWithout).not.toContain("-my-1");
+    });
+
+    it("gives the reason list gap-6 and each item gap-3 with the link, gap-3 and none without", () => {
+      const list = classOf(withLink, "ul", '<li class="flex flex-col gap-3"');
+      expect(tokens(list)).toContain("gap-6");
+      expect(tokens(list)).not.toContain("gap-3");
+      expect(withLink.match(/<li class="flex flex-col gap-3"/g)).toHaveLength(two.length);
+      const plain = classOf(without, "ul", '<li class="flex flex-col"');
+      expect(tokens(plain)).toContain("gap-3");
+      expect(tokens(plain)).not.toContain("gap-6");
+      expect(without.match(/<li class="flex flex-col"/g)).toHaveLength(two.length);
+    });
+
+    it("gives each contract row gap-y-2 and its id cell gap-2 with the link, and neither without", () => {
+      const rows = (markup: string) => [
+        ...(/data-contract[^>]*>(.*?)<\/ul>/.exec(markup)?.[1] ?? "").matchAll(
+          /<li class="([^"]*)"[^>]*>(.*?)<\/li>/g,
+        ),
+      ];
+      const linked = rows(panelWith);
+      const plain = rows(panelWithout);
+      expect(linked).toHaveLength(Object.keys(result.contractRoles).length);
+      expect(plain).toHaveLength(linked.length);
+      for (const [, cls, inner] of linked) {
+        expect(tokens(cls ?? "")).toContain("gap-y-2");
+        expect(inner).toMatch(/<span class="flex flex-col [^"]*\bgap-2\b[^"]*">/);
+      }
+      for (const [, cls, inner] of plain) {
+        expect(tokens(cls ?? "")).not.toContain("gap-y-2");
+        expect(inner).not.toMatch(/\bgap-2\b/);
+      }
+    });
   });
 });
