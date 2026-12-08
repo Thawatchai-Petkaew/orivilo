@@ -1295,10 +1295,10 @@ export const RecipesAndModes: Story = {
     }
     // Row 40 (design C10): the board's ground is `surface.board`, and under Professional and Friendly
     // in light it takes the profile's own hue (slate.100, cream.100) in place of the hue-free grey;
-    // dark stays `gray.950`, neutral light keeps `neutral.100`. The expected colour is the primitive
+    // dark stays `gray.950`, neutral light keeps `gray.100`. The expected colour is the primitive
     // read in the cell.
     const own = {
-      neutral: "neutral-100",
+      neutral: "gray-100",
       professional: "slate-100",
       friendly: "cream-100",
     } as const;

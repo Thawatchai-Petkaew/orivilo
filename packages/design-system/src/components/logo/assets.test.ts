@@ -14,9 +14,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import primitives from "../../tokens/source/primitives.json";
 import semantic from "../../tokens/source/semantic.json";
 import component from "../../tokens/source/component.json";
-import { TokenSet } from "../../tokens";
+import { tokens, TokenSet } from "../../tokens";
+import oriviloSource from "../../profiles/source/orivilo.json";
+import { BRAND_PROFILES, Profile, type ProfileSource } from "../../profiles";
 import { DOT_RADIUS, GEOMETRY, type Geometry, type LogoForm } from "./geometry";
-import { REPO_ROOT, logoAssetFiles, staleAssets, type LogoAssetFile } from "./assets";
+import { BRAND_TOKENS, REPO_ROOT, logoAssetFiles, staleAssets, type LogoAssetFile } from "./assets";
 
 /** The wasm start and a few renders; sized for the CI runner under the parallel full suite. */
 const HEAVY_TIMEOUT = 30_000;
@@ -119,18 +121,24 @@ function styleOf(svg: string): { light: string; dark: string | undefined } {
   return { light: media ? css.slice(0, media.index) : css, dark: media?.[1] };
 }
 
-/** A token set built from copies of the three sources, with one `brand` colour changed. */
+/**
+ * The brand profile `orivilo` rebuilt from a copy of its source with one `brand` colour changed:
+ * the generator reads this profile's tokens (ORV-348), so a changed value is changed inside it.
+ */
 function setWith(
   token: "dot-small" | "signature",
   mode: "light" | "dark",
   value: string,
 ): TokenSet {
   type Node = { $value: Record<"light" | "dark", unknown> };
-  const changed = structuredClone(semantic) as unknown as { brand: Record<string, Node> };
-  const node = changed.brand[token];
+  const changed = structuredClone(oriviloSource) as unknown as {
+    semantic: { brand: Record<string, Node> };
+  };
+  const node = changed.semantic.brand[token];
   if (!node) throw new Error(`brand.${token} is missing`);
   node.$value[mode] = value;
-  return new TokenSet(primitives, changed, component);
+  return new Profile({ primitives, semantic, component }, changed as unknown as ProfileSource)
+    .tokens;
 }
 
 const stale = (fresh: readonly LogoAssetFile[], base: readonly LogoAssetFile[]): string[] =>
@@ -352,6 +360,33 @@ describe("the committed assets are fresh (row 21)", () => {
       };
       const files = await logoAssetFiles(undefined, moved);
       expect(stale(files, base)).toEqual(ALL);
+    },
+    HEAVY_TIMEOUT,
+  );
+});
+
+describe("the colours of the generated files (ORV-348, comment 11214)", () => {
+  const inkOf = (set: TokenSet, mode: "light" | "dark"): unknown => {
+    const token = set.get("component", "logo.ink");
+    return token ? set.resolve(token, mode).value : undefined;
+  };
+
+  it("are the brand profile orivilo's, and not the Studio's grey of the base set", () => {
+    const brand = BRAND_PROFILES.find((p) => p.id === "orivilo")?.tokens;
+    expect(BRAND_TOKENS).toBe(brand);
+    expect(inkOf(BRAND_TOKENS, "light")).toBe("#16151D");
+    expect(inkOf(tokens, "light")).not.toBe(inkOf(BRAND_TOKENS, "light"));
+    const { light } = styleOf(text(byPath(base, ICON_SVG)));
+    expect(rulesOf(light)[".ds-logo__ring,.ds-logo__strokes"]).toBe(
+      `stroke:${String(inkOf(BRAND_TOKENS, "light"))}`,
+    );
+  });
+
+  it(
+    "differ from a render with the base set, which has the Studio's ink",
+    async () => {
+      const studio = await logoAssetFiles(tokens);
+      expect(stale(studio, base)).toEqual(ALL);
     },
     HEAVY_TIMEOUT,
   );

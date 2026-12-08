@@ -227,21 +227,26 @@ const BRAND_COLOURS: readonly (readonly [string, string, string])[] = [
   ["backdrop.ground", "#F4F4F0", "#16151D"],
   ["backdrop.glow-start", "#F4F4F0", "#16151D"],
   ["backdrop.glow-end", "#F4F4F0", "#16151D"],
-  ["canvas.grid", "#C6C5CC", "#2B2A36"],
+  // D6 (ORV-348 PR 2): a locked group, so it follows the Studio's grey and moved from the base commit's #C6C5CC and #2B2A36
+  ["canvas.grid", "#C6C6C6", "#2B2B2B"],
   ["canvas.selection", "#7A22C7", "#B07FEE"],
-  ["port.text", "#16151D", "#F2F1EC"],
+  // D6 (ORV-348 PR 2): a locked group, so it follows the Studio's grey and moved from the base commit's #16151D and #F2F1EC
+  ["port.text", "#161616", "#F1F1F1"],
   ["port.image", "#0F766E", "#5EEAD4"],
   ["port.palette", "#A21CAF", "#F0ABFC"],
   ["port.type", "#4338CA", "#A5B4FC"],
   ["port.profile", "#C2410C", "#FDBA74"],
-  ["edge.stroke", "#5B5A66", "#A9A7B3"],
-  ["edge.stroke-hover", "#16151D", "#F2F1EC"],
+  // D6 (ORV-348 PR 2): a locked group, so it follows the Studio's grey and moved from the base commit's #5B5A66 and #A9A7B3
+  ["edge.stroke", "#5B5B5B", "#A8A8A8"],
+  // D6 (ORV-348 PR 2): a locked group, so it follows the Studio's grey and moved from the base commit's #16151D and #F2F1EC
+  ["edge.stroke-hover", "#161616", "#F1F1F1"],
   ["edge.stroke-selected", "#7A22C7", "#B07FEE"],
   ["edge.stroke-invalid", "#B42318", "#F58A80"],
   ["edge.stroke-stale", "#B54708", "#F0A060"],
   ["status.running", "#0C55AB", "#7FB3F5"],
   ["status.stale", "#B54708", "#F0A060"],
-  ["status.locked", "#5B5A66", "#A9A7B3"],
+  // D6 (ORV-348 PR 2): a locked group, so it follows the Studio's grey and moved from the base commit's #5B5A66 and #A9A7B3
+  ["status.locked", "#5B5B5B", "#A8A8A8"],
   ["ai.gradient-start", "#7A22C7", "#B07FEE"],
   ["ai.gradient-end", "#1D6FD6", "#7FB3F5"],
 ];
@@ -451,7 +456,13 @@ describe("row 3: orivilo renders the base look on its ten identity tokens", () =
   for (const mode of MODES) {
     for (const path of IDENTITY_TOKENS) {
       it(`${path}, ${mode}`, () => {
-        expect(valueOf(orivilo.tokens, path, mode)).toBe(valueOf(tokens, path, mode));
+        // The brand's ink on the signature stays #16151D in dark while the base set's ink moves to
+        // #161616 (orv348-brand-1): brand.ink dark is compared with the row 8 table, not the base set.
+        const expected =
+          path === "brand.ink" && mode === "dark"
+            ? need(BRAND_COLOURS.find(([p]) => p === path))[2]
+            : valueOf(tokens, path, mode);
+        expect(valueOf(orivilo.tokens, path, mode)).toBe(expected);
       });
     }
   }
@@ -650,7 +661,7 @@ describe("row 8 of ORV-348: the brand keeps its colours (orv348-brand-1)", () =>
     expect(BRAND_COLOURS.map(([path]) => path).sort()).toEqual([...colours].sort());
   });
 
-  it("renders every token of the table in light and in dark as on the base commit", () => {
+  it("renders every token of the table in light and in dark as on the base commit, but the ten cells of the five locked tokens, which hold their PR 2 values (D6)", () => {
     expect(differences(orivilo.tokens)).toEqual([]);
   });
 
