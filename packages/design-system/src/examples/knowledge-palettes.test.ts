@@ -54,11 +54,13 @@ import {
   oriviloPalette,
   picksOf,
 } from "./knowledge-palettes.data";
+import { entryAddress, ENTRIES_STORY_ID, entryArg } from "./knowledge-links";
 import {
   ChecksPanel,
   Demonstration,
   KnowledgePalettes,
   PairsPanel,
+  Reasons,
   RolesPanel,
 } from "./knowledge-palettes";
 
@@ -988,5 +990,75 @@ describe("the page's ratios come from the function the checks use", () => {
     const first = e7?.failures[0];
     if (first === undefined || !("ratio" in first)) throw new Error("E7 named no pair");
     expect(contrastRatio(first.fgHex.slice(1), first.bgHex.slice(1))).toBe(first.ratio);
+  });
+});
+
+describe("knowledge ids are links only when the build holds page 2", () => {
+  const result = oriviloPalette();
+  /**
+   * The knowledge ids the page shows in markup without a screen: a closed row's reasons are not in
+   * the markup, so they are rendered through `Reasons` itself, one decision or role at a time, and
+   * the contract list is read from the roles panel.
+   */
+  const reasons = [
+    ...Object.values(result.evaluation.decisions).map((decision) => decision?.because ?? []),
+    ...Object.values(result.roles).map((role) => role.because),
+  ];
+  const contract = Object.values(result.contractRoles).flatMap((role) => role.because);
+  const renderReasons = (because: readonly string[], link?: (id: string) => string) =>
+    render(createElement(Reasons, { rules: [], because, cols: "", link })).markup;
+  const anchors = (markup: string) =>
+    [...markup.matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map((match) => ({
+      attributes: match[1] ?? "",
+      id: match[2] ?? "",
+      href: (/href="([^"]*)"/.exec(match[1] ?? "")?.[1] ?? "").replaceAll("&amp;", "&"),
+    }));
+  /** The `span` that holds an id as text. */
+  const asText = (markup: string, id: string) =>
+    new RegExp(`<span[^>]*>${id.replaceAll(".", "\\.")}</span>`).test(markup);
+
+  it("shows every knowledge id as text, and no a element, when the page has no link", () => {
+    expect(reasons.flat().length).toBeGreaterThan(0);
+    expect(contract.length).toBeGreaterThan(0);
+    for (const because of reasons) {
+      const markup = renderReasons(because);
+      expect(markup).not.toMatch(/<a[\s>]/);
+      for (const id of because) expect(asText(markup, id), id).toBe(true);
+    }
+    for (const markup of [
+      render(createElement(RolesPanel, { result })).markup,
+      render(createElement(KnowledgePalettes)).markup,
+    ]) {
+      expect(markup).not.toMatch(/<a[\s>]/);
+      for (const id of contract) expect(asText(markup, id), id).toBe(true);
+    }
+  });
+
+  it("puts each knowledge id in an a whose address names page 2 and that id, when it has the link", () => {
+    const check = (markup: string, ids: readonly string[]) => {
+      const found = anchors(markup);
+      expect(found.map((anchor) => anchor.id)).toEqual(ids);
+      for (const anchor of found) {
+        expect(anchor.href, anchor.id).toBe(
+          `./?path=/story/${ENTRIES_STORY_ID}&args=entry:${entryArg(anchor.id)}`,
+        );
+        expect(anchor.attributes, anchor.id).toContain('target="_top"');
+        expect(anchor.attributes, anchor.id).toContain("text-text-link");
+      }
+      for (const id of new Set(ids)) expect(asText(markup, id), id).toBe(false);
+    };
+    for (const because of reasons) check(renderReasons(because, entryAddress), because);
+    check(render(createElement(RolesPanel, { result, link: entryAddress })).markup, contract);
+    check(render(createElement(KnowledgePalettes, { link: entryAddress })).markup, contract);
+  });
+
+  it("the link the page is given decides each address", () => {
+    const link = (id: string) => `#${id}`;
+    const markup = render(createElement(RolesPanel, { result, link })).markup;
+    expect(anchors(markup).map((anchor) => anchor.href)).toEqual(contract.map(link));
+    const first = reasons.find((because) => because.length > 0) ?? [];
+    expect(anchors(renderReasons(first, link)).map((anchor) => anchor.href)).toEqual(
+      first.map(link),
+    );
   });
 });

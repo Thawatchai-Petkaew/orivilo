@@ -8,6 +8,7 @@ import {
 } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { holdsPage2 } from "../../.storybook/public-build.ts";
 import { LOCALE_TAGS, type Locale } from "../i18n/locale";
 import { fill, messagesFor } from "../i18n/messages/index";
 import { cssColorToHex, expectNoGlyphClip, resolvedColor } from "../testing/visual-asserts";
@@ -18,7 +19,16 @@ import {
   curatedPalette,
   picksOf,
 } from "./knowledge-palettes.data";
+import { ENTRIES_STORY_ID, entryAddress, entryArg } from "./knowledge-links";
 import { KnowledgePalettes } from "./knowledge-palettes";
+
+/**
+ * Whether this build holds page 2 (`knowledge-pages-public-1`): the public Storybook sets
+ * `STORYBOOK_PUBLIC_BUILD=1` and leaves pages 2 and 3 out, the local Storybook and the test run do not.
+ */
+const PAGE_2_HELD = holdsPage2(
+  (import.meta as { env?: Record<string, string | undefined> }).env?.["STORYBOOK_PUBLIC_BUILD"],
+);
 
 /**
  * The palette page (ORV-317 page 1). Every value on it is read from the colour node's engine when
@@ -29,6 +39,7 @@ import { KnowledgePalettes } from "./knowledge-palettes";
 const meta = {
   title: "Examples/Knowledge: Colour palettes",
   component: KnowledgePalettes,
+  args: { link: PAGE_2_HELD ? entryAddress : undefined },
   parameters: {
     layout: "padded",
     docs: {
@@ -60,6 +71,23 @@ const signatureNames = (locale: Locale) => {
     style: locale === "th" ? "narrow" : "short",
   }).format(COLOR_DECISIONS.signature.map((value) => m.business.color.family[value]));
 };
+
+/**
+ * Row 19: in a build that holds page 2 each knowledge id of a reason is a link to its entry there,
+ * opened in the top window; in the public build, which holds none, the ids are text with no link.
+ */
+async function expectIdLinks(content: HTMLElement, ids: readonly string[]) {
+  const links = [...content.querySelectorAll("a")];
+  if (!PAGE_2_HELD) {
+    await expect(links).toHaveLength(0);
+    return;
+  }
+  await expect(links.map(textOf)).toEqual(ids);
+  for (const link of links) {
+    await expect(link).toHaveAttribute("href", entryAddress(textOf(link)));
+    await expect(link).toHaveAttribute("target", "_top");
+  }
+}
 
 /** What both languages show on first render: the title, the note, the limits and ORIVILO's palette. */
 async function expectFirstView(canvasElement: HTMLElement, locale: Locale) {
@@ -266,6 +294,21 @@ export const Reasons: Story = {
     for (const rule of role?.rules ?? []) await expect(content).toHaveTextContent(rule);
     await expect(role?.because).toContain("color.action-is-functional");
     for (const id of role?.because ?? []) await expect(content).toHaveTextContent(id);
+    await expectIdLinks(content, role?.because ?? []);
+    if (PAGE_2_HELD) {
+      await expect(
+        content.querySelector(`a[href$="args=entry:${entryArg("color.action-is-functional")}"]`),
+      ).toHaveAttribute(
+        "href",
+        `./?path=/story/${ENTRIES_STORY_ID}&args=entry:color_action-is-functional`,
+      );
+    }
+    // A decision's own reasons are linked the same way.
+    const decision = oriviloPalette().evaluation.decisions["signature"];
+    const summary = part(canvasElement, '[data-decision="signature"]');
+    await userEvent.click(within(summary).getByRole("button"));
+    await waitFor(() => expect(summary.querySelector("dl")).not.toBeNull());
+    await expectIdLinks(summary.querySelector("dl") as HTMLElement, decision?.because ?? []);
     const entry = COLOR_KNOWLEDGE.find((e) => e.id === "color.action-is-functional");
     await expect(textOf(content)).toContain(entry?.statement.en);
   },
