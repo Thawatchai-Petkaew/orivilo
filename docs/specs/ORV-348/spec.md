@@ -2,7 +2,7 @@
 issue: ORV-348 (https://tpetkaew.atlassian.net/browse/ORV-348)
 lane: L (risk flag, the semantic token contract by value; no name changes)
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode")
-version: 1.1
+version: 1.2
 ---
 
 # ORV-348: the Studio's grey has no hue, set once at the primitive so every screen follows
@@ -37,7 +37,9 @@ Rows whose proof is a test, a script or a diff, with no screen to look at.
 
 ## Rows per PR
 
-This spec is walked over two PRs (tech notes D5 and section 9). The first PR, the brand profile's own ramp with no visible change, proves rows 8, 12 (its two plays only) and 14. The second PR, where the grey loses its hue, proves rows 1 to 7 and 9 to 14 (row 12 by its screenshot pairs). Each PR gets its own line in this section once its number exists.
+This spec is walked over two PRs (tech notes D5 and section 9). The first PR, the brand profile's own ramp with no visible change, proves rows 7 (its brand half: `Profile.emitCss`, and neither `generated.css` changing), 8, 12 (its two plays; the brand book pages look as before) and 14. The second PR, where the grey loses its hue, proves rows 1 to 14, since it changes row 8's table (the ten cells of the five locked readers) and takes row 12's screenshot pairs; it gets its own line in this section once its number exists.
+
+- PR 295: rows 7-8, 12, 14
 
 ## Why
 
@@ -120,3 +122,4 @@ Any change to a token name, a recipe, a component, a page or the app; the profil
 
 - v1.0 (2026-12-08): first version, from the owner's go in ORV-348 comment 11193.
 - v1.1 (2026-12-08): task ORV-348-spec-v1-1. The spec agrees with the sources as the tech notes found them (section 11 items 1 to 6, decisions D2, D5 and D6) and with ORV-348 comment 11196: `orv348-brand-1` and row 8 cover every colour token outside `LOCKED_GROUPS`, and the five locked readers follow the Studio's grey (page 30's dot grid; the ten cells change in PR 2); 21 restated tokens, not 26; row 7 finds the brand half in `Profile.emitCss`, and `src/profiles/generated.css` leaves the allowed paths of `orv348-names-1`, which gain `src/foundations/profiles.stories.tsx`; the Impact lines on `orivilo.test.ts`, `profiles.test.ts` and `contrast-pairs.test.ts`; the bound of `orv348-lightness-1` tightened (D2); two PRs and a "Rows per PR" section; "Needs the ds-architect" points to D1 to D7; row 12 points to the one difference. No new requirement, no row added or renumbered. Review downstream: the builder, reviewer and qa envelopes of ORV-348, and the `spec:` line of the tech notes' front matter (v1.0).
+- v1.2 (2026-12-08): task ORV-348-spec-v1-2. "Rows per PR" gains the line for the first PR, PR 295 (rows 7-8, 12, 14), and its sentence now has the first PR prove row 7 by its brand half too, and the second PR prove rows 1 to 14, since it changes row 8's table and takes row 12's screenshot pairs. No row, rule or requirement changes. Review downstream: the reviewer and qa envelopes of PR 295, and the row lists in the headings of tech notes sections 9.1 and 9.2.
