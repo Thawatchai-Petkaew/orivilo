@@ -2486,6 +2486,21 @@ describe("the recipe rules of ORV-322 round 3 (tech notes 54.4)", () => {
     expect(css).not.toContain("--cmp-node-swatch-border");
   });
 
+  it("the image edge (ORV-339 I3): one rule lays the swatch edge over an image box, on its outermost pixel", () => {
+    const edge = rules.filter((r) =>
+      parts(r.selector).includes('.ds-panel [data-swatch="image"]::after'),
+    );
+    expect(edge.map((r) => parts(r.selector))).toEqual([
+      ['.ds-panel [data-swatch="image"]::after'],
+    ]);
+    const body = edge[0]?.body ?? "";
+    expect(decl(body, "content")).toBe('""');
+    expect(decl(body, "position")).toBe("absolute");
+    expect(decl(body, "inset")).toBe("0");
+    expect(decl(body, "box-shadow")).toBe("var(--_swatch-edge)");
+    expect(decl(body, "pointer-events")).toBe("none");
+  });
+
   it("the two-tone title: the rest sets its ink and nothing else", () => {
     expect(titleRestFindings(css)).toEqual([]);
     const rest = rules.filter((r) => parts(r.selector).some((p) => p.endsWith("__title-rest")));

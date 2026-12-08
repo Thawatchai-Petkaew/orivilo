@@ -47,5 +47,16 @@ export * from "./business/reading";
 export * from "./business/read";
 export * from "./business/positioning-draft";
 export * from "./business/guidebook";
-export * from "./openrouter-image";
+// Not `export *`: the image request (`requestImage`, `imageRequestBody`, `OPENROUTER_IMAGES_URL`)
+// stays inside the engine, so the app reaches the model only through `runLogoRound` (`logo-round-1`).
+export {
+  checkImageAnswer,
+  decodeBase64Strict,
+  IMAGE_BODY_MAX_BYTES,
+  IMAGE_MAX_BYTES,
+  type ImageAnswer,
+  type ImageClause,
+  type ImageMediaType,
+  mediaTypeOf,
+} from "./openrouter-image";
 export * from "./business/logo-image";

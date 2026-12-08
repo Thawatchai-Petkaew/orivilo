@@ -123,8 +123,8 @@ const viewNode = (view: BusinessView, id: BusinessNodeId) =>
 /** React Flow keeps a node hidden until it is measured and draws edges after: wait for all of it. */
 const boardReady = (root: HTMLElement) =>
   waitFor(() => {
-    expect(root.querySelectorAll(".react-flow__node")).toHaveLength(12);
-    expect(root.querySelectorAll(".react-flow__edge")).toHaveLength(18);
+    expect(root.querySelectorAll(".react-flow__node")).toHaveLength(13);
+    expect(root.querySelectorAll(".react-flow__edge")).toHaveLength(20);
     for (const n of root.querySelectorAll<HTMLElement>(".react-flow__node")) {
       expect(n.style.visibility).not.toBe("hidden");
     }
@@ -319,6 +319,9 @@ const W2 = [
   // ORV-298 PR 3: Logo type reads Brand architecture and Name (spec row 35).
   "architecture>logo-type",
   "name>logo-type",
+  // ORV-339: Logo mark reads Core idea and Logo type (design B3).
+  "core-idea>logo-mark",
+  "logo-type>logo-mark",
   // ORV-298 PR 1: Colour reads Competitive frame and Brand personality (spec row 12).
   "competitive-frame>color",
   "identity-frame>color",
@@ -326,7 +329,7 @@ const W2 = [
   "identity-frame>typography",
 ];
 
-/** The header, the twelve nodes at rest, the eighteen edges and the dock (spec row 22). */
+/** The header, the thirteen nodes at rest, the twenty edges and the dock (spec row 22). */
 async function expectBoard(
   canvasElement: HTMLElement,
   m: Messages,
@@ -381,7 +384,22 @@ async function expectBoard(
   for (const f of answersOf(view)) {
     await expect(textOf(region)).not.toContain(f.answer?.text ?? "");
   }
-  // Exactly the eighteen edges of W2 and the foundation require, and the dock says view only.
+  // ORV-339 B1 and B5: the Logo mark card sits in column 7 below Typography, shows its state line and
+  // the three names of what its drafts are drawn from, never an image, a count or an AI word.
+  const mark = nodeEl(canvasElement, "logo-mark");
+  await expect(mark.style.transform).toContain("translate(2864px, 397px)");
+  const markCard = mark.querySelector(".ds-node") as HTMLElement;
+  const markNode = view.foundation.find((n) => n.id === "logo-mark");
+  await expect(markCard.querySelector("[data-node-state]")?.getAttribute("data-node-state")).toBe(
+    markNode?.state,
+  );
+  await expect([...markCard.querySelectorAll(".ds-node__body ul li")].map(textOf)).toEqual([
+    m.business.field.logoType,
+    m.business.field.workingName,
+    m.business.field.coreIdea,
+  ]);
+  await expect(markCard.querySelector("img")).toBeNull();
+  // Exactly the twenty edges of W2 and the foundation require, and the dock says view only.
   const edges = [...canvasElement.querySelectorAll<HTMLElement>(".react-flow__edge")].map((e) => {
     const [, source, , target] = (e.dataset["id"] ?? "").split(":");
     return `${source}>${target}`;
@@ -712,7 +730,7 @@ async function expectGuidebookLink(canvasElement: HTMLElement, m: Messages) {
   await expect(clicks).toBe(1);
 }
 
-/** A saved Thai project on the present board: twelve nodes, eighteen edges, the dock, the gestures (rows 22, 23, 25, 34). */
+/** A saved Thai project on the present board: thirteen nodes, twenty edges, the dock, the gestures (rows 22, 23, 25, 34). */
 export const Board: Story = {
   args: { guidebookHref: GUIDEBOOK_HREF },
   play: async ({ canvasElement }) => {
@@ -726,7 +744,7 @@ export const Board: Story = {
 };
 
 /**
- * ORV-298 design 2.4 (PR 3, twelve cards with Core idea of ORV-296 and Logo type): at the 1440 frame
+ * ORV-298 design 2.4 (PR 3, thirteen cards with Core idea of ORV-296, Logo type and Logo mark): at the 1440 frame
  * every card sits inside the board and the fit is 0.381 within 0.01 (design 2.6, the margin step: the
  * fit padding is 0.15, not 0.2; measured 0.3800, where 0.3637 was the zoom at padding 0.2). Typography
  * at x 2864 still sets the fit, the width bound, and Logo type at x 2376 adds no width. The fit is asked

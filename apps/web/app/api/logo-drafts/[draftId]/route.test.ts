@@ -18,6 +18,11 @@ const state = vi.hoisted(() => ({
   order: [] as string[],
   limiter: "count" as "count" | "limited" | "unavailable" | "throws",
   consumed: [] as string[],
+  /**
+   * The windows the fake shared store holds as used up, as `<limit name>@<seconds>`: a limit that
+   * lists a window of this name and length is refused with that window's length as the wait.
+   */
+  usedUp: new Set<string>(),
   /** The draft rows the fake service holds, by workspace. */
   rows: [] as {
     workspaceId: string;
@@ -66,6 +71,12 @@ vi.mock("../../../../server/rate-limit", () => ({
       if (state.limiter === "throws") throw new Error("the store is down");
       if (state.limiter === "unavailable") return { ok: false, reason: "unavailable" };
       if (state.limiter === "limited") return { ok: false, reason: "limited", retryAfter: 42 };
+      // As the real limiter over a shared store: each window the limit lists is looked up by name.
+      for (const window of limit.windows) {
+        if (state.usedUp.has(`${limit.name}@${window.seconds}`)) {
+          return { ok: false, reason: "limited", retryAfter: window.seconds };
+        }
+      }
       return { ok: true };
     },
   }),
@@ -152,6 +163,7 @@ beforeEach(() => {
   state.session = person;
   state.order = [];
   state.limiter = "count";
+  state.usedUp.clear();
   state.consumed = [];
   state.rows = [rowOf(PNG)];
   state.objects = new Map([[KEY, PNG]]);
@@ -177,6 +189,7 @@ describe("the draft route", () => {
       "cache-control": "private, max-age=300",
       "content-security-policy": "default-src 'none'; sandbox",
       "cross-origin-resource-policy": "same-origin",
+      vary: "Cookie",
       "x-request-id": REQUEST_ID,
     });
   });
@@ -194,9 +207,9 @@ describe("the draft route", () => {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
   });
 
-  it("checks the session, the approved list, the row and Storage, in that order", async () => {
+  it("checks the session, the approved list, the limit, the row and Storage, in that order", async () => {
     await ask();
-    expect(state.order).toEqual(["session", "allow-list", "row", "storage"]);
+    expect(state.order).toEqual(["session", "allow-list", "consume", "row", "storage"]);
   });
 
   it("asks the row service in the session's workspace and Storage for the row's key and length", async () => {
@@ -232,13 +245,13 @@ describe("the draft route", () => {
     const response = await ask("not-an-id");
     expect(response.status).toBe(404);
     expect((await json(response)).error).toMatchObject({ code: "NOT_FOUND" });
-    expect(state.order).toEqual(["session", "allow-list"]);
+    expect(state.order).toEqual(["session", "allow-list", "consume"]);
   });
 
   it("looks up an id written in capitals like any other UUID", async () => {
     const response = await ask(DRAFT.toUpperCase().replace(/-/g, "-"));
     expect(response.status).toBe(404);
-    expect(state.order).toEqual(["session", "allow-list", "row"]);
+    expect(state.order).toEqual(["session", "allow-list", "consume", "row"]);
   });
 
   it.each([
@@ -248,7 +261,7 @@ describe("the draft route", () => {
   ])("answers a UUID with %s as a 404 and asks nobody", async (_name, id) => {
     const response = await ask(id);
     expect(response.status).toBe(404);
-    expect(state.order).toEqual(["session", "allow-list"]);
+    expect(state.order).toEqual(["session", "allow-list", "consume"]);
   });
 
   it.each([
@@ -262,7 +275,7 @@ describe("the draft route", () => {
       code: "NOT_FOUND",
       message: "Not found.",
     });
-    expect(state.order).toEqual(["session", "allow-list", "row"]);
+    expect(state.order).toEqual(["session", "allow-list", "consume", "row"]);
   });
 
   it("answers 401 when the service finds no session after one was read", async () => {
@@ -288,7 +301,7 @@ describe("the draft route", () => {
     const response = await ask();
     expect(response.status).toBe(500);
     expect((await json(response)).error).toMatchObject({ code: "INTERNAL_ERROR" });
-    expect(state.order).toEqual(["session", "allow-list", "row"]);
+    expect(state.order).toEqual(["session", "allow-list", "consume", "row"]);
   });
 
   it("answers signed out 401 UNAUTHENTICATED, counting the signed-out limit by address first", async () => {
@@ -342,12 +355,6 @@ describe("the draft route", () => {
     expect(state.order).toEqual(["session", "allow-list"]);
   });
 
-  it("does not count a signed-in member's reads", async () => {
-    await ask();
-    await ask();
-    expect(state.consumed).toEqual([]);
-  });
-
   it("answers 503 retryable when Storage fails, with no byte, and says only which step", async () => {
     state.storageThrows = true;
     const response = await ask();
@@ -364,6 +371,110 @@ describe("the draft route", () => {
   it("answers 503 when the object is not there", async () => {
     state.objects.clear();
     expect((await ask()).status).toBe(503);
+  });
+});
+
+// ORV-341 row 34 (`logo-store-1`): the 200 varies by the session cookie.
+describe("the draft route varies by cookie", () => {
+  it("sends Vary: Cookie on a 200 of each stored type, beside the headers it had", async () => {
+    for (const [type, bytes] of [
+      ["image/png", PNG],
+      ["image/jpeg", JPEG],
+      ["image/webp", WEBP],
+    ] as const) {
+      state.rows = [rowOf(bytes, type)];
+      store(bytes);
+      const response = await ask();
+      expect(response.status).toBe(200);
+      expect(response.headers.get("vary")).toBe("Cookie");
+      expect(response.headers.get("content-type")).toBe(type);
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(response.headers.get("cache-control")).toBe("private, max-age=300");
+      expect(response.headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
+      expect(response.headers.get("cross-origin-resource-policy")).toBe("same-origin");
+    }
+  });
+
+  it("sends no Vary on an error answer, which is never cached", async () => {
+    const response = await ask("not-an-id");
+    expect(response.status).toBe(404);
+    expect(response.headers.get("vary")).toBeNull();
+  });
+});
+
+// ORV-341 row 35 (`logo-limit-1`): a signed-in person's reads are counted in the shared store.
+describe("draft reads are counted per person", () => {
+  const nothingRead = () => {
+    expect(state.order).not.toContain("row");
+    expect(state.order).not.toContain("storage");
+    expect(state.asked).toEqual([]);
+    expect(state.gets).toEqual([]);
+  };
+
+  it("counts each read of a member once, as logo-draft-read by the session user id", async () => {
+    await ask();
+    await ask("not-an-id");
+    await ask(OTHER_DRAFT);
+    expect(state.consumed).toEqual(["logo-draft-read:P", "logo-draft-read:P", "logo-draft-read:P"]);
+  });
+
+  it("counts after the approved list, so a person not on it counts nothing", async () => {
+    state.session = { ...person, user: { id: "P", email: "stranger@example.com" } };
+    await ask();
+    expect(state.consumed).toEqual([]);
+  });
+
+  // The 10-minute window and the hour window of `LIMITS["logo-draft-read"]`, each used up alone in
+  // the fake shared store: a route that counts a limit without that window reads on and is red.
+  it.each([
+    ["the 10-minute window", 600],
+    ["the hour window", 3_600],
+  ])(
+    "answers 429 RATE_LIMITED with Retry-After and no-store over %s, reading nothing",
+    async (_name, seconds) => {
+      state.usedUp.add(`logo-draft-read@${seconds}`);
+      const response = await ask();
+      expect(response.status).toBe(429);
+      expect(response.headers.get("retry-after")).toBe(String(seconds));
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("vary")).toBeNull();
+      expect((await json(response)).error).toEqual({
+        code: "RATE_LIMITED",
+        message: ERROR_CODES.RATE_LIMITED.message,
+        requestId: REQUEST_ID,
+        retryable: true,
+      });
+      expect(state.order).toEqual(["session", "allow-list", "consume"]);
+      nothingRead();
+      expect(written()).toMatchObject([
+        { route: "api/logo-drafts", outcome: "limited", reason: "rate-limit", level: "warn" },
+      ]);
+    },
+  );
+
+  it.each(["unavailable", "throws"] as const)(
+    "answers 503 SERVICE_UNAVAILABLE when the store is %s, reading nothing",
+    async (mode) => {
+      state.limiter = mode;
+      const response = await ask();
+      expect(response.status).toBe(503);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect((await json(response)).error).toMatchObject({
+        code: "SERVICE_UNAVAILABLE",
+        retryable: true,
+      });
+      expect(state.order).toEqual(["session", "allow-list", "consume"]);
+      nothingRead();
+      expect(written()).toMatchObject([
+        { route: "api/logo-drafts", outcome: "unavailable", reason: "rate-limit", level: "error" },
+      ]);
+    },
+  );
+
+  it("counts a read with no session under signed-out by address only", async () => {
+    state.session = null;
+    await ask();
+    expect(state.consumed).toEqual(["signed-out:ip-1"]);
   });
 });
 

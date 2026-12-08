@@ -49,7 +49,7 @@ const personality = (locale: Locale): StoredEntry =>
   givenEntry({ person: PERSON[locale] }, POINT_4);
 
 /** The foundation answers of the done project, in the order the spec lists them (W2 case A). */
-const foundationOf = (locale: Locale): StoredEntry[] => [
+export const foundationOf = (locale: Locale): StoredEntry[] => [
   personality(locale),
   answeredEntry(false),
   nameEntry(FIXTURE_NAME),
@@ -57,13 +57,16 @@ const foundationOf = (locale: Locale): StoredEntry[] => [
 ];
 
 /** The three inputs of the visual items: ORV-20's stand-in lineup, scripts `thai-latin`, no app icon. */
-const visualOf = (): StoredEntry[] => [
+export const visualOf = (): StoredEntry[] => [
   lineupEntry(STAND_IN),
   scriptsEntry("thai-latin"),
   logoTypeEntry(false),
 ];
 
-const doneEntries = (locale: Locale): StoredEntry[] => [...foundationOf(locale), ...visualOf()];
+export const doneEntries = (locale: Locale): StoredEntry[] => [
+  ...foundationOf(locale),
+  ...visualOf(),
+];
 
 const book = (view: BusinessView): Guidebook => guidebookOf(view);
 

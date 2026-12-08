@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collatorFor, formatNumber, formatPercent } from "./format";
+import { collatorFor, formatBangkokClock, formatNumber, formatPercent, formatUsd } from "./format";
 import { DEFAULT_LOCALE, isLocale, LOCALES, pick } from "./locale";
 import { fill, messagesFor, placeholdersOf } from "./messages/index";
 
@@ -43,6 +43,16 @@ describe("format", () => {
     expect(formatNumber(1234.5, "th")).toBe("1,234.5");
     expect(formatPercent(0.5, "en")).toBe("50%");
     expect(formatPercent(1.25, "th")).toBe("125%");
+  });
+
+  it("formats dollars the way W1 of ORV-339 expects, and the Bangkok clock of a limit", () => {
+    // Thai first, so a formatter cached under the wrong language shows in the English line after it.
+    expect(formatUsd(134_400 / 1_000_000, "th")).toBe("US$0.13");
+    expect(formatUsd(134_400 / 1_000_000, "en")).toBe("$0.13");
+    // 07:00 UTC is 14:00 in Bangkok, in both languages, in 24-hour form.
+    expect(formatBangkokClock("2026-12-07T07:00:00.000Z", "en")).toBe("14:00");
+    expect(formatBangkokClock("2026-12-07T07:00:00.000Z", "th")).toBe("14:00");
+    expect(formatBangkokClock("2026-12-07T17:05:00.000Z", "en")).toBe("00:05");
   });
 
   it("collates numerically and case-insensitively in the locale's order", () => {

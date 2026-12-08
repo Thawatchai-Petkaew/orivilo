@@ -1652,13 +1652,6 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       });
       single.drafts = [draftOf(a.workspaceId, 1, { byteCount: 1 })];
       await logo.saveRound(a.headers, a.workspaceId, single);
-      // A project id of 64 characters, the longest the door takes.
-      const longId = "p".repeat(64);
-      await t.admin
-        .insert(project)
-        .values({ id: longId, workspaceId: a.workspaceId, name: "Long" });
-      await logo.saveRound(a.headers, a.workspaceId, roundOf({ ...a, projectId: longId }, [0]));
-      expect(await roundsOf(longId)).toHaveLength(1);
     });
 
     // The key's workspace part is at most 64 characters: the door refuses a longer one as invalid-input
@@ -1677,7 +1670,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
           role: "owner",
           createdAt: new Date(),
         });
-        const projectId = `p-long-${length}`;
+        const projectId = randomUUID();
         await t.admin.insert(project).values({ id: projectId, workspaceId: id, name: "Long" });
         const round = roundOf({ ...a, projectId, workspaceId: id }, [0]);
         if (length === 64) {
@@ -1824,12 +1817,72 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
         { status: 404 },
       );
       await expect(
-        logo.pick(new Headers(), a.workspaceId, { projectId: a.projectId, draftId: "x" }),
+        logo.pick(new Headers(), a.workspaceId, { projectId: a.projectId, draftId: randomUUID() }),
       ).rejects.toBeInstanceOf(Denied);
-      await expect(logo.draftForRead(new Headers(), a.workspaceId, "x")).rejects.toMatchObject({
-        status: 401,
-      });
+      await expect(
+        logo.draftForRead(new Headers(), a.workspaceId, randomUUID()),
+      ).rejects.toMatchObject({ status: 401 });
       expect(await roundsOf(a.projectId)).toEqual([]);
+    });
+
+    // ORV-341 row 33 (`logo-ids-1`): an id that is not a UUID is refused at the service's door,
+    // before `withWorkspace` (its first act is the session read) and before any query.
+    describe("logo ids that are not UUIDs", () => {
+      const BAD = [
+        ["a UUID with a NUL character after it", (id: string) => `${id}\u0000`],
+        ["not-a-uuid", () => "not-a-uuid"],
+        ["a text of 100,000 characters a", () => "a".repeat(100_000)],
+      ] as const;
+      /** A service whose database client and session read count every touch. */
+      const spied = () => {
+        const touched: string[] = [];
+        const service = logoService({
+          db: new Proxy(t.app, {
+            get(target, property, receiver) {
+              touched.push(`db.${String(property)}`);
+              return Reflect.get(target, property, receiver) as unknown;
+            },
+          }),
+          getSession: (headers: Headers) => {
+            touched.push("withWorkspace");
+            return auth.api.getSession({ headers });
+          },
+        });
+        return { service, touched };
+      };
+
+      it.each(BAD)("saveRound and pick throw invalid-input for an id of %s", async (_name, bad) => {
+        const a = await start(`logo-ids-${_name.length}@example.com`);
+        const { service, touched } = spied();
+        const ids = bad(a.projectId);
+        const refused = [
+          service.saveRound(a.headers, a.workspaceId, roundOf({ ...a, projectId: ids }, [0])),
+          service.pick(a.headers, a.workspaceId, { projectId: ids, draftId: randomUUID() }),
+          service.pick(a.headers, a.workspaceId, { projectId: a.projectId, draftId: ids }),
+        ];
+        for (const run of refused) expect((await reasonOf(run)).reason).toBe("invalid-input");
+        expect(touched).toEqual([]);
+        expect(await roundsOf(a.projectId)).toEqual([]);
+        expect(await picksOf(a.projectId)).toEqual([]);
+      });
+
+      it.each(BAD)("draftForRead throws not-found for an id of %s", async (_name, bad) => {
+        const a = await start(`logo-read-ids-${_name.length}@example.com`);
+        const { service, touched } = spied();
+        expect(
+          (await reasonOf(service.draftForRead(a.headers, a.workspaceId, bad(randomUUID()))))
+            .reason,
+        ).toBe("not-found");
+        expect(touched).toEqual([]);
+      });
+
+      it("still reaches the database for a UUID, so the spy would see a query", async () => {
+        const a = await start("logo-ids-good@example.com");
+        const { service, touched } = spied();
+        await service.draftForRead(a.headers, a.workspaceId, randomUUID()).catch(() => undefined);
+        expect(touched).toContain("withWorkspace");
+        expect(touched.some((name) => name.startsWith("db."))).toBe(true);
+      });
     });
 
     it("leaves no round behind when a draft insert fails, and answers not-saved (rows 13, 18)", async () => {

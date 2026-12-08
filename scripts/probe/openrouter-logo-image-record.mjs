@@ -216,6 +216,8 @@ export async function record({
   const state = { first: true, failures: new Map() };
   const tap = tapFetch(fetch, write, state, apiKey);
   for (const { id, frame: caseFrame } of EVAL_FRAMES) {
+    // The round builds its own prompts from the frame; `logoPromptsOf` here writes `cases.json` and
+    // matches a failed answer to its request by prompt, and gives the same four prompts.
     const prompts = logoPromptsOf(caseFrame);
     cases.push({ id, frame: caseFrame, prompts });
     const signal = AbortSignal.timeout(LOGO_ROUND_ABORT_MS);
@@ -224,7 +226,7 @@ export async function record({
     );
     const started = now();
     const settled = new Map();
-    const round = await runLogoRound(prompts, {
+    const round = await runLogoRound(caseFrame, {
       apiKey,
       fetch: tap,
       deadline: { signal, reached },

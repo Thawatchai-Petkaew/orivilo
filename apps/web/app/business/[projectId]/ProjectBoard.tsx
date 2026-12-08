@@ -1,7 +1,15 @@
 "use client";
 
 import { useMessages } from "@orivilo/design-system";
-import { BusinessBoardScreen, type ChoiceRequest } from "@orivilo/design-system/examples";
+import {
+  BusinessBoardScreen,
+  type ChoiceRequest,
+  type LogoDrawAnswer,
+  type LogoMarkControls,
+  type LogoPickAnswer,
+  logoDrawAnswerOf,
+  logoPickAnswerOf,
+} from "@orivilo/design-system/examples";
 import {
   type BusinessView,
   checkChoice,
@@ -10,10 +18,11 @@ import {
   type EntryRequest,
 } from "@orivilo/intent-engine";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { WebMessages } from "../../../i18n/messages";
 import { errorLine, failureLines } from "../../../i18n/wait";
 import { enterFoundation } from "../foundation-actions";
+import { drawLogoDrafts, pickLogoDraft } from "../logo-actions";
 import { choosePositioning, draftPositioning } from "../positioning-actions";
 
 /** What either action answers; the one outcome a request leaves in state. */
@@ -146,6 +155,9 @@ function entryFailureOf(
   return lineOfRefused(outcome, labels, m);
 }
 
+/** What a logo call gave: the answer the view reads, and whether the page must build the view again. */
+type LogoCall<T> = { answer: T; refresh: boolean };
+
 /**
  * The wiring of the Positioning gate (ORV-285 tech notes section 5.3, ORV-292): it renders the board,
  * keeps the last outcome in state, and calls `choosePositioning` or `draftPositioning` in a
@@ -160,15 +172,29 @@ function entryFailureOf(
  * and `failure` come from the page. ORV-291: the foundation entries run the same way through
  * `enterFoundation`, in a transition of their own with their own outcome; a request of either kind
  * is ignored while the other runs, an unchosen scale and an answer past its bound make no call.
+ * ORV-339 (`logo-round-1`, `logo-pick-1`): the logo mark's draw and pick run through `drawLogoDrafts`
+ * and `pickLogoDraft` in a transition of their own. Each answer is mapped to what the view reads by
+ * the design system's own maps, never rejects, and, once it stored something, asks the page to build
+ * the view again inside the same transition. The promise the view waits on settles only when that
+ * transition has ended, so the view stays busy until the node with the stored round has arrived and
+ * no second round can start in between. The image paths come from the page as they are: nothing here
+ * builds one, and nothing here imports a module that is the server's.
  */
 export function ProjectBoard({
   view,
+  logoSources,
   projectId,
   guidebookHref,
   errors,
   wait,
   failure,
-}: Labels & { view: BusinessView; projectId: string; guidebookHref: string }) {
+}: Labels & {
+  view: BusinessView;
+  /** The image path of each draft shown, by draft id, as the server built them. */
+  logoSources: Readonly<Record<string, string>>;
+  projectId: string;
+  guidebookHref: string;
+}) {
   const m = useMessages();
   const router = useRouter();
   const [last, setLast] = useState<Last | null>(null);
@@ -178,6 +204,13 @@ export function ProjectBoard({
   // How many times the viewer was closed since the page opened: an answer that finds the count
   // changed belongs to a view that is gone. Read in handlers only, never in render.
   const closed = useRef(0);
+  const [logoPending, startLogo] = useTransition();
+  // The logo calls whose transition has not ended yet, each settling its promise once it has.
+  const logoWaiting = useRef<Array<() => void>>([]);
+  useEffect(() => {
+    if (logoPending) return;
+    for (const settle of logoWaiting.current.splice(0)) settle();
+  });
 
   const start = (request: "saving" | "drafting", call: () => Promise<Answered>, rejected: Last) => {
     const closedThen = closed.current;
@@ -223,10 +256,43 @@ export function ProjectBoard({
     });
   };
 
+  /** Runs a logo call in its own transition and answers when the transition has ended. */
+  const inLogoTransition = <T,>(call: () => Promise<LogoCall<T>>): Promise<T> =>
+    new Promise<T>((resolve) => {
+      startLogo(async () => {
+        const { answer, refresh } = await call();
+        if (refresh) router.refresh();
+        logoWaiting.current.push(() => resolve(answer));
+      });
+    });
+
+  const logo: LogoMarkControls = {
+    sources: logoSources,
+    onDraw: () =>
+      inLogoTransition<LogoDrawAnswer>(async () => {
+        try {
+          const outcome = await drawLogoDrafts({ projectId });
+          return { answer: logoDrawAnswerOf(outcome, Date.now()), refresh: outcome.ok };
+        } catch {
+          return { answer: { kind: "unavailable" }, refresh: false };
+        }
+      }),
+    onPick: (draftId) =>
+      inLogoTransition<LogoPickAnswer>(async () => {
+        try {
+          const outcome = await pickLogoDraft({ projectId, draftId });
+          return { answer: logoPickAnswerOf(outcome), refresh: outcome.ok };
+        } catch {
+          return { answer: { kind: "failed" }, refresh: false };
+        }
+      }),
+  };
+
   return (
     <BusinessBoardScreen
       access="ready"
       view={view}
+      logo={logo}
       signInHref="/account"
       listHref="/business"
       guidebookHref={guidebookHref}

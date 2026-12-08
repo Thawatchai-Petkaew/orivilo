@@ -6,6 +6,8 @@ import {
   POSITIONING_STATEMENT_MAX,
   toBusinessView,
 } from "@orivilo/intent-engine";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { webMessages } from "../../../i18n/messages";
@@ -21,7 +23,9 @@ import { webMessages } from "../../../i18n/messages";
  * those props is the stories' proof (`business-board.stories.tsx`, the `Positioning` plays).
  * ORV-291 T22: the wrapper holds a second outcome and a second transition for the foundation
  * entries; the hooks are given two slots, in the order the wrapper calls them (the positioning
- * slot first), and a render starts at slot one.
+ * slot first), and a render starts at slot one. ORV-341: the logo mark's calls run in a third
+ * transition, which holds `pending` until the test says the transition ended (the page's refresh
+ * arrived), a second ref for the calls waiting for it, and `useEffect` runs when the test says so.
  */
 const seed = vi.hoisted(() => ({
   locale: "en" as "en" | "th",
@@ -34,7 +38,14 @@ const seed = vi.hoisted(() => ({
   /** Which `useState(null)` and `useTransition` of the current render comes next. */
   states: 0,
   transitions: 0,
-  ref: null as { current: unknown } | null,
+  /** The refs of the current render, in the order the wrapper takes them. */
+  refs: [] as Array<{ current: unknown }>,
+  refCalls: 0,
+  /** The logo transition: pending until the test ends it, and the call it is running. */
+  logoPending: false,
+  logoRun: Promise.resolve() as Promise<unknown>,
+  /** The effects of the current render, run by the test. */
+  effects: [] as Array<() => void>,
 }));
 vi.mock("react", async (importOriginal) => {
   const react = await importOriginal<typeof import("react")>();
@@ -56,27 +67,40 @@ vi.mock("react", async (importOriginal) => {
             },
           ] as const);
     },
-    useRef: (initial: unknown) => (seed.ref ??= { current: initial }),
-    useTransition: () =>
-      seed.transitions++ === 0
-        ? ([
-            seed.pending,
-            (run: () => Promise<void>) => {
-              seed.pending = true;
-              seed.running = run().finally(() => {
-                seed.pending = false;
-              });
-            },
-          ] as const)
-        : ([
-            seed.entering,
-            (run: () => Promise<void>) => {
-              seed.entering = true;
-              seed.enteringRun = run().finally(() => {
-                seed.entering = false;
-              });
-            },
-          ] as const),
+    useRef: (initial: unknown) => (seed.refs[seed.refCalls++] ??= { current: initial }),
+    useEffect: (run: () => void) => {
+      seed.effects.push(run);
+    },
+    useTransition: () => {
+      const slot = seed.transitions++;
+      if (slot === 0)
+        return [
+          seed.pending,
+          (run: () => Promise<void>) => {
+            seed.pending = true;
+            seed.running = run().finally(() => {
+              seed.pending = false;
+            });
+          },
+        ] as const;
+      if (slot === 1)
+        return [
+          seed.entering,
+          (run: () => Promise<void>) => {
+            seed.entering = true;
+            seed.enteringRun = run().finally(() => {
+              seed.entering = false;
+            });
+          },
+        ] as const;
+      return [
+        seed.logoPending,
+        (run: () => Promise<void>) => {
+          seed.logoPending = true;
+          seed.logoRun = run();
+        },
+      ] as const;
+    },
   };
 });
 vi.mock("@orivilo/design-system", async (importOriginal) => ({
@@ -90,6 +114,9 @@ const draftPositioning = vi.hoisted(() => vi.fn());
 vi.mock("../positioning-actions", () => ({ choosePositioning, draftPositioning }));
 const enterFoundation = vi.hoisted(() => vi.fn());
 vi.mock("../foundation-actions", () => ({ enterFoundation }));
+const drawLogoDrafts = vi.hoisted(() => vi.fn());
+const pickLogoDraft = vi.hoisted(() => vi.fn());
+vi.mock("../logo-actions", () => ({ drawLogoDrafts, pickLogoDraft }));
 
 const { ProjectBoard } = await import("./ProjectBoard");
 
@@ -108,6 +135,16 @@ const failed = (extra: Record<string, unknown>) => ({
   ...extra,
 });
 
+/** The logo mark's controls as the wrapper hands them to the screen (spec rows 21, 24 and 25). */
+type LogoControls = {
+  sources: Readonly<Record<string, string>>;
+  onDraw: () => Promise<{ kind: string; retryAt?: string }>;
+  onPick: (draftId: string) => Promise<{ kind: string }>;
+};
+const LOGO_SOURCES = {
+  "d-1": "/api/logo-drafts/d-1",
+  "d-2": "/api/logo-drafts/d-2",
+} as const;
 type Controls = {
   pending: "saving" | "drafting" | null;
   problem: "required" | "too-long" | null;
@@ -129,8 +166,11 @@ const elementOf = (locale: "en" | "th") => {
   seed.locale = locale;
   seed.states = 0;
   seed.transitions = 0;
+  seed.refCalls = 0;
+  seed.effects = [];
   const element = ProjectBoard({
     view: VIEW,
+    logoSources: LOGO_SOURCES,
     projectId: PROJECT,
     guidebookHref: GUIDEBOOK,
     errors: webMessages[locale].saved.errors,
@@ -141,6 +181,7 @@ const elementOf = (locale: "en" | "th") => {
     guidebookHref: string;
     positioning: Controls;
     foundation: FoundationControls;
+    logo: LogoControls;
   }>;
   expect(element.props.view).toBe(VIEW);
   // ORV-302: the wrapper passes the address of the guidebook to the screen as it is given.
@@ -158,7 +199,11 @@ beforeEach(() => {
   seed.entered = null;
   seed.entering = false;
   seed.enteringRun = Promise.resolve();
-  seed.ref = null;
+  seed.refs = [];
+  seed.logoPending = false;
+  seed.logoRun = Promise.resolve();
+  drawLogoDrafts.mockReset();
+  pickLogoDraft.mockReset();
   choosePositioning.mockReset();
   draftPositioning.mockReset();
   enterFoundation.mockReset();
@@ -835,5 +880,257 @@ describe("a foundation entry that was saved or refused", () => {
     foundationOf("en").onDismiss();
     expect(foundationOf("en").problems).toBeNull();
     expect(enterFoundation).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ----- the logo mark's controls (ORV-341, tech notes 7.1, spec rows 21, 24, 25 and 28) -----
+
+const logoOf = (locale: "en" | "th" = "en") => elementOf(locale).logo;
+
+/** The page's refresh arrived: the logo transition ended, so the effects of the next render run. */
+const endLogoTransition = () => {
+  seed.logoPending = false;
+  elementOf("en");
+  for (const run of seed.effects) run();
+};
+
+/** Lets every promise that is ready run. */
+const settleMicrotasks = () => new Promise<void>((done) => setTimeout(done, 0));
+
+const ROUND = { roundId: "r-1", draftIds: ["d-1"], returned: 4 };
+const refusal = (error: string, extra: Record<string, unknown> = {}) =>
+  failed({ error, code: "INTERNAL_ERROR", ...extra });
+
+describe("the logo controls", () => {
+  it("hands the screen the paths the page gave, as they are", () => {
+    expect(logoOf().sources).toBe(LOGO_SOURCES);
+  });
+
+  it("calls drawLogoDrafts once with the project id alone, and pickLogoDraft with the draft id", async () => {
+    drawLogoDrafts.mockResolvedValue({ ok: true, value: { ...ROUND, status: "drawn" } });
+    pickLogoDraft.mockResolvedValue({ ok: true, value: { pickId: "p-1" } });
+    const drawn = logoOf().onDraw();
+    await seed.logoRun;
+    endLogoTransition();
+    await drawn;
+    const picked = logoOf().onPick("d-2");
+    await seed.logoRun;
+    endLogoTransition();
+    await picked;
+    expect(drawLogoDrafts).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT });
+    expect(pickLogoDraft).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT, draftId: "d-2" });
+  });
+
+  it.each([
+    {
+      name: "drawn",
+      outcome: { ok: true, value: { ...ROUND, status: "drawn" } },
+      answer: { kind: "drawn" },
+      refreshes: 1,
+    },
+    {
+      name: "partial",
+      outcome: { ok: true, value: { ...ROUND, returned: 2, status: "partial" } },
+      answer: { kind: "drawn" },
+      refreshes: 1,
+    },
+    {
+      name: "a stored round with no draft",
+      outcome: { ok: true, value: { ...ROUND, returned: 0, status: "failed" } },
+      answer: { kind: "failed" },
+      refreshes: 1,
+    },
+    { name: "a failed save", outcome: refusal("failed"), answer: { kind: "failed" }, refreshes: 0 },
+    {
+      name: "a model with no price",
+      outcome: refusal("ai-failed"),
+      answer: { kind: "ai-failed" },
+      refreshes: 0,
+    },
+    {
+      name: "no AI set up",
+      outcome: refusal("ai-not-configured"),
+      answer: { kind: "ai-not-configured" },
+      refreshes: 0,
+    },
+    {
+      name: "the budget",
+      outcome: refusal("ai-spend-cap"),
+      answer: { kind: "ai-spend-cap" },
+      refreshes: 0,
+    },
+    {
+      name: "a store that is down",
+      outcome: refusal("unavailable"),
+      answer: { kind: "unavailable" },
+      refreshes: 0,
+    },
+    {
+      name: "no session",
+      outcome: refusal("signed-out"),
+      answer: { kind: "unavailable" },
+      refreshes: 0,
+    },
+  ])(
+    "a draw that answers $name gives the view its answer and refreshes $refreshes times",
+    async ({ outcome, answer, refreshes }) => {
+      drawLogoDrafts.mockResolvedValue(outcome);
+      const result = logoOf().onDraw();
+      await seed.logoRun;
+      endLogoTransition();
+      await expect(result).resolves.toEqual(answer);
+      expect(refresh).toHaveBeenCalledTimes(refreshes);
+    },
+  );
+
+  // Row 24, `logo-round-1` "The counted line": the action answers `unavailable` for a project that
+  // could not be opened and for a session read that threw, both before any unit was consumed; the
+  // board reads that one answer as `unavailable`, the answer the view words as the unavailable line, and never
+  // as `failed`, the answer the view words with the counted line (`logo-mark-text.test.ts`).
+  it("a failure before the round shows the unavailable line", async () => {
+    drawLogoDrafts.mockResolvedValue(
+      failed({ error: "unavailable", code: "SERVICE_UNAVAILABLE", retryable: true }),
+    );
+    const result = logoOf().onDraw();
+    await seed.logoRun;
+    endLogoTransition();
+    await expect(result).resolves.toEqual({ kind: "unavailable" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("gives the retry time as the ISO time now plus the seconds", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-07T06:00:00Z"));
+    drawLogoDrafts.mockResolvedValue(refusal("ai-rate-limited", { retryAfter: 3600 }));
+    const result = logoOf().onDraw();
+    await seed.logoRun;
+    endLogoTransition();
+    await expect(result).resolves.toEqual({
+      kind: "ai-rate-limited",
+      retryAt: "2026-12-07T07:00:00.000Z",
+    });
+    vi.useRealTimers();
+  });
+
+  it("a pick that was stored refreshes once, and every refusal gives failed with no refresh", async () => {
+    pickLogoDraft.mockResolvedValue({ ok: true, value: { pickId: "p-1" } });
+    const stored = logoOf().onPick("d-1");
+    await seed.logoRun;
+    endLogoTransition();
+    await expect(stored).resolves.toEqual({ kind: "picked" });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    for (const error of ["signed-out", "forbidden", "invalid-input", "unavailable"]) {
+      pickLogoDraft.mockResolvedValue(refusal(error));
+      const result = logoOf().onPick("d-1");
+      await seed.logoRun;
+      endLogoTransition();
+      await expect(result, error).resolves.toEqual({ kind: "failed" });
+    }
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("never rejects when the action throws: unavailable for a draw, failed for a pick, no refresh", async () => {
+    drawLogoDrafts.mockRejectedValue(new Error("network"));
+    pickLogoDraft.mockRejectedValue(new Error("network"));
+    const drawn = logoOf().onDraw();
+    await seed.logoRun;
+    endLogoTransition();
+    await expect(drawn).resolves.toEqual({ kind: "unavailable" });
+    const picked = logoOf().onPick("d-1");
+    await seed.logoRun;
+    endLogoTransition();
+    await expect(picked).resolves.toEqual({ kind: "failed" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("settles the promise of a draw only after the refresh's transition has ended", async () => {
+    drawLogoDrafts.mockResolvedValue({ ok: true, value: { ...ROUND, status: "drawn" } });
+    let settled = false;
+    const result = logoOf().onDraw();
+    void result.then(() => {
+      settled = true;
+    });
+    await seed.logoRun;
+    await settleMicrotasks();
+    // The answer is in and the page was asked for the node with the stored round, but it has not
+    // arrived: the transition is still pending, so even a render with its effects settles nothing.
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(settled).toBe(false);
+    elementOf("en");
+    for (const run of seed.effects) run();
+    await settleMicrotasks();
+    expect(settled).toBe(false);
+    endLogoTransition();
+    await settleMicrotasks();
+    expect(settled).toBe(true);
+  });
+
+  it("settles the promise of a pick only after the refresh's transition has ended", async () => {
+    pickLogoDraft.mockResolvedValue({ ok: true, value: { pickId: "p-1" } });
+    let settled = false;
+    void logoOf()
+      .onPick("d-1")
+      .then(() => {
+        settled = true;
+      });
+    await seed.logoRun;
+    await settleMicrotasks();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(settled).toBe(false);
+    endLogoTransition();
+    await settleMicrotasks();
+    expect(settled).toBe(true);
+  });
+});
+
+/**
+ * No client file imports a server module (tech notes 7.1). A client import of a `server-only` module
+ * fails `pnpm build`, but an import of `@orivilo/auth` or `@orivilo/db` would not, so the file is read.
+ * The scan holds these five forms of an import that is not `import type` or `export type`: a
+ * single-line import, a multi-line import, a side-effect import, a dynamic `import()` and an
+ * `export ... from`. A `require` call and a specifier that is built at run time are not claimed.
+ */
+const SERVER_SPECIFIER =
+  /^(?:server-only|\.\.\/data|.*\/server\/.*|@orivilo\/auth(?:\/.*)?|@orivilo\/db(?:\/.*)?)$/;
+
+function importedSpecifiers(source: string): string[] {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+  const forms = [
+    /\bimport\s+(?!type\b)[^;"']*?\bfrom\s*["']([^"']+)["']/g,
+    /\bimport\s*["']([^"']+)["']/g,
+    /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+    /\bexport\s+(?!type\b)[^;"']*?\bfrom\s*["']([^"']+)["']/g,
+  ];
+  return forms.flatMap((form) => [...code.matchAll(form)].map((found) => found[1] as string));
+}
+
+describe("ProjectBoard imports no server module", () => {
+  const board = readFileSync(path.join(import.meta.dirname, "ProjectBoard.tsx"), "utf8");
+
+  it("holds no import of server-only, ../data, a server folder, @orivilo/auth or @orivilo/db", () => {
+    const found = importedSpecifiers(board);
+    expect(found).toContain("../logo-actions");
+    expect(found.filter((specifier) => SERVER_SPECIFIER.test(specifier))).toEqual([]);
+  });
+
+  it.each([
+    ["a single-line import", 'import { x } from "@orivilo/auth";'],
+    ["a multi-line import", 'import {\n  x,\n  y,\n} from "@orivilo/db";'],
+    ["a side-effect import", 'import "server-only";'],
+    ["a dynamic import()", 'const data = await import("../data");'],
+    ["an export ... from", 'export { x } from "../../../server/auth";'],
+    ["a value import that names a type", 'import { type X } from "@orivilo/auth";'],
+  ])("the scan finds %s", (_form, text) => {
+    expect(importedSpecifiers(text).some((specifier) => SERVER_SPECIFIER.test(specifier))).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ["an import type", 'import type { X } from "@orivilo/auth";'],
+    ["an export type", 'export type { X } from "../data";'],
+    ["a word in a comment", '// import { x } from "@orivilo/auth";\n/* import "server-only"; */'],
+  ])("the scan lets %s pass", (_form, text) => {
+    expect(importedSpecifiers(text)).toEqual([]);
   });
 });

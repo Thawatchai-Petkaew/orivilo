@@ -26,6 +26,14 @@ describe("LIMITS", () => {
       { seconds: 3_600, max: 2 },
     ]);
   });
+  // logo-limit-1 (ORV-341 row 35): 600 reads an hour and 120 per 10 minutes, per person.
+  it("logo-limit-1: logo-draft-read is 600 per hour and 120 per 10 minutes", () => {
+    expect(LIMITS["logo-draft-read"].windows).toEqual([
+      { seconds: 3_600, max: 600 },
+      { seconds: 600, max: 120 },
+    ]);
+    expect(() => assertNested(LIMITS["logo-draft-read"])).not.toThrow();
+  });
   it("write is 60 per 10 minutes", () => {
     expect(LIMITS.write.windows).toEqual([{ seconds: 600, max: 60 }]);
   });

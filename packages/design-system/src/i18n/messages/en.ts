@@ -760,6 +760,7 @@ export const en: Messages = {
       empty: "Nothing given yet",
       gate: "A gate: nothing builds on this until you agree to it.",
       awaitingChoice: "Waiting for your choice",
+      picked: "Direction picked",
       agreed: "Agreed",
       given: "Given by you",
       waiting: "Waits for {nodes}",
@@ -1010,6 +1011,41 @@ export const en: Messages = {
       otherTypes:
         "Letterform marks, emblems and dynamic marks are not worked out by any rule in this version.",
     },
+    logoMark: {
+      draftLabel:
+        "AI draft for exploring a direction. Not a final logo. Not checked for trademarks, not shown to be unique, and ownership is not guaranteed.",
+      model: "Drawn by AI ({model}).",
+      frame: {
+        title: "Drawn from:",
+        oneColour: "One colour, black on white, because the brand colour is not decided yet.",
+        colourAfter:
+          "Colour is decided now. Draw four more drafts to see them in the brand colour.",
+      },
+      estimate: "Estimated cost: {amount} for {count} images.",
+      estimateNote: "This figure was measured on one test run. The real charge can differ.",
+      draw: "Draw four logo drafts",
+      drawAgain: "Draw four more drafts",
+      drawing: "Drawing four drafts",
+      draft: "Draft {n}",
+      alt: "Logo draft {n} for {name}, drawn by AI",
+      imageFailed: "This draft could not be shown. Reload the page to try again.",
+      pick: "Use this draft",
+      picked: "You picked this draft as the direction for your logo.",
+      direction:
+        "This is a direction for the mark, not the logo file. A vector logo comes in a later step that is not built yet.",
+      partial: "{count} of {total} drafts came back. The rest could not be drawn.",
+      counted: "This round counts toward your limit.",
+      errors: {
+        aiFailed: "AI could not draw logo drafts this time. Try again later.",
+        aiNotConfigured: "AI is not set up in this environment, so no logo drafts were drawn.",
+        aiRateLimited:
+          "You have used your logo rounds for now, so nothing was drawn. You can draw again after {time}.",
+        aiSpendCap:
+          "This round would go past this workspace's AI budget for this month, so nothing was drawn.",
+        unavailable: "Logo drafts cannot be drawn right now. Try again later.",
+        pickFailed: "This draft could not be picked. Try again.",
+      },
+    },
     label: {
       byRule: "Worked out by fixed rules from what you gave. Not decided by\u00a0AI.",
       yourWords: "Your words, placed here by fixed rules. Not read by AI.",
@@ -1056,9 +1092,7 @@ export const en: Messages = {
         restsOnIt: "What rests on it:",
         nothing: "Nothing you gave or a rule worked out rests on it yet.",
       },
-      notYet: {
-        logoMark: "Logo image drafts come in a later step that is not built yet.",
-      },
+      logoMarkOpen: "No logo draft is picked yet. Draw drafts and pick one on the board.",
       notHeld: {
         audit: {
           title: "Research and audits",

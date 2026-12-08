@@ -14,6 +14,7 @@ import {
   INTAKE_VERSION,
   modelReading,
   ruleBasedReading,
+  type SavedBusiness,
   scoreConfidence,
   settleEdit,
   type StoredChoice,
@@ -40,6 +41,7 @@ const view = (
   reading?: BusinessReading,
   positioning?: { intakeId: string; choice: StoredChoice | null; draft?: StoredDraft | null },
   foundation?: StoredEntry[],
+  logo?: SavedBusiness["logo"],
 ): BusinessView =>
   toBusinessView({
     project: { id: "fixture", name, createdAt: SAVED_AT },
@@ -47,6 +49,7 @@ const view = (
     ...(reading === undefined ? {} : { reading }),
     ...(positioning === undefined ? {} : { positioning }),
     ...(foundation === undefined ? {} : { foundation }),
+    ...(logo === undefined ? {} : { logo }),
   });
 
 /** Thai, every field given, a line break inside one answer. */
@@ -438,13 +441,16 @@ const thaiWith = (
   intakeId = NEWEST_INTAKE_ID,
   draft: StoredDraft | null = null,
   foundation?: StoredEntry[],
-) => view("คาเฟ่ริมคลอง", THAI_INTAKE, undefined, { intakeId, choice, draft }, foundation);
+  logo?: SavedBusiness["logo"],
+) => view("คาเฟ่ริมคลอง", THAI_INTAKE, undefined, { intakeId, choice, draft }, foundation, logo);
 const englishWith = (
   choice: StoredChoice | null,
   intakeId = NEWEST_INTAKE_ID,
   draft: StoredDraft | null = null,
   foundation?: StoredEntry[],
-) => view("Canalside Cafe", ENGLISH_INTAKE, undefined, { intakeId, choice, draft }, foundation);
+  logo?: SavedBusiness["logo"],
+) =>
+  view("Canalside Cafe", ENGLISH_INTAKE, undefined, { intakeId, choice, draft }, foundation, logo);
 
 /** What a person wrote on the gate, in each language: one sentence of their own. */
 export const POSITIONING_STATEMENTS = {
@@ -691,6 +697,7 @@ export function foundationProject(
   locale: "th" | "en",
   gate: "open" | "skipped" | "agreed" | "stale",
   entries: StoredEntry[] = [],
+  logo?: SavedBusiness["logo"],
 ): BusinessView {
   const make = locale === "th" ? thaiWith : englishWith;
   const statement = POSITIONING_STATEMENTS[locale];
@@ -704,5 +711,6 @@ export function foundationProject(
     NEWEST_INTAKE_ID,
     null,
     entries,
+    logo,
   );
 }

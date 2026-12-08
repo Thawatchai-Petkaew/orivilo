@@ -2,7 +2,14 @@ import { STAND_IN_LINEUP } from "../color-fixtures";
 import { storedEntrySchema, type StoredEntry } from "./foundation";
 import { storedIntakeSchema } from "./intake";
 import type { StoredChoice } from "./positioning";
-import type { SavedBusiness } from "./view";
+import { logoFrameOf, type LogoFrameReady } from "./logo-image";
+import {
+  toBusinessView,
+  type LogoDraftVariation,
+  type SavedBusiness,
+  type StoredLogoPick,
+  type StoredLogoRound,
+} from "./view";
 
 // The fixtures of the guidebook tests (ORV-302), moved without change from `guidebook.test.ts` so
 // the logo image tests (ORV-339) build their views from the same `DONE` project and entries.
@@ -146,3 +153,57 @@ export const SKIPPED_PARTLY = project("skipped", [
   TYPOGRAPHY(),
   LOGO_TYPE(false),
 ]);
+
+export const LOGO_MODEL = "stand-in/logo-model";
+
+/** The ready frame of a saved project; throws while it waits. */
+export const readyFrameOf = (saved: SavedBusiness): LogoFrameReady => {
+  const frame = logoFrameOf(toBusinessView(saved));
+  if (frame.status !== "ready") throw new Error("the fixture frame is waiting");
+  return frame;
+};
+
+/** A stored round of a frame: `returned` drafts of the four asked for, the first ones by variation. */
+export const logoRound = (
+  frame: LogoFrameReady,
+  returned: 0 | 1 | 2 | 3 | 4 = 4,
+  id = "round-1",
+): StoredLogoRound => ({
+  id,
+  createdAt: at,
+  modelId: LOGO_MODEL,
+  promptVersion: "logo-image-1",
+  frame,
+  requested: 4,
+  returned,
+  estimateMicroUsd: 134_400,
+  drafts: ([0, 1, 2, 3] as const).slice(0, returned).map((variation) => ({
+    id: `${id}-draft-${variation}`,
+    variation,
+    mediaType: "image/png" as const,
+  })),
+});
+
+/** The pick of one draft of a stored round. */
+export const logoPick = (
+  round: StoredLogoRound,
+  variation: LogoDraftVariation = 1,
+): StoredLogoPick => {
+  const draft = round.drafts.find((d) => d.variation === variation);
+  if (draft === undefined) throw new Error("the fixture round holds no such draft");
+  return {
+    draftId: draft.id,
+    roundId: round.id,
+    createdAt: at,
+    variation,
+    mediaType: draft.mediaType,
+    modelId: round.modelId,
+    promptVersion: round.promptVersion,
+    frame: round.frame,
+  };
+};
+
+export const withLogo = (
+  saved: SavedBusiness,
+  logo: NonNullable<SavedBusiness["logo"]>,
+): SavedBusiness => ({ ...saved, logo });

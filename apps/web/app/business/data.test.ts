@@ -29,6 +29,8 @@ const state = vi.hoisted(() => ({
   /** Every call that reads or writes beside `open`: a limit, the cap, a save of a choice or a draft. */
   beside: [] as string[],
   foundation: [] as unknown[],
+  /** The stored logo round and pick `open` answers with (ORV-339). */
+  logo: { newest: null, picked: null } as unknown,
   /** Every write a service was asked for; opening a project asks for none. */
   writes: [] as string[],
   limitsConsumed: 0,
@@ -91,6 +93,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
           reading: state.reading,
           positioning: { intakeId: INTAKE, choice: state.choice, draft: state.draft },
           foundation: state.foundation,
+          logo: state.logo,
         };
       },
     }),
@@ -109,7 +112,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
   };
 });
 
-const { loadProject } = await import("./data");
+const { loadProject, logoDraftSrc, logoImagesOf } = await import("./data");
 
 const record = async () => {
   const { items } = await readBusiness(
@@ -147,6 +150,7 @@ beforeEach(() => {
   state.value = undefined;
   state.beside = [];
   state.foundation = [];
+  state.logo = { newest: null, picked: null };
   state.writes = [];
   state.limitsConsumed = 0;
   fetchSpy.mockClear();
@@ -511,6 +515,8 @@ describe("foundation replay, all four", () => {
       ["name", "given"],
       ["core-idea", "agreed"],
       ["logo-type", "needsAnswer"],
+      // The frame waits for the logo type, so the logo mark node does (`logo-node-1`).
+      ["logo-mark", "waiting"],
       ["color", "partly"],
       ["typography", "needsAnswer"],
     ]);
@@ -833,5 +839,121 @@ describe("expression replay", () => {
       lineup: null,
       controls: ["give", "giveOwn"],
     });
+  });
+});
+
+// ORV-339 tech notes 7.1: the page loader holds what the screens need of the stored logo: the view
+// from `opened.logo`, and the same-origin path of each draft. Opening reads rows and nothing else.
+describe("the logo images", () => {
+  const FRAME = {
+    status: "ready",
+    logoType: "wordmark",
+    name: "ORIVILO",
+    coreIdea: { skipped: false, statement: "ทำให้ทุกเช้าง่ายขึ้น" },
+    signature: null,
+    displayStyle: null,
+    madeWithout: ["color", "typography"],
+    provisionalOn: [],
+  } as const;
+  const draft = (round: string, variation: 0 | 1 | 2 | 3) => ({
+    id: `${round}-draft-${variation}`,
+    variation,
+    mediaType: "image/png",
+  });
+  const round = (id: string, variations: Array<0 | 1 | 2 | 3> = [0, 1, 2, 3]) => ({
+    id,
+    createdAt: "2026-11-18T06:00:00.000Z",
+    modelId: "google/gemini-nano-banana-2.1",
+    promptVersion: "logo-image-1",
+    frame: FRAME,
+    requested: 4,
+    returned: variations.length,
+    estimateMicroUsd: 134_400,
+    drafts: variations.map((v) => draft(id, v)),
+  });
+  const pick = (id: string, variation: 0 | 1 | 2 | 3) => ({
+    draftId: `${id}-draft-${variation}`,
+    roundId: id,
+    createdAt: "2026-11-18T07:00:00.000Z",
+    variation,
+    mediaType: "image/png",
+    modelId: "google/gemini-nano-banana-2.1",
+    promptVersion: "logo-image-1",
+    frame: FRAME,
+  });
+  const logoOf = (newest: unknown, picked: unknown) =>
+    ({ newest, picked }) as Parameters<typeof logoImagesOf>[0];
+
+  it("builds the path of a draft from its id, encoded, in the one function", () => {
+    expect(logoDraftSrc("round-1-draft-0")).toBe("/api/logo-drafts/round-1-draft-0");
+    expect(logoDraftSrc("a/b c?d")).toBe("/api/logo-drafts/a%2Fb%20c%3Fd");
+  });
+
+  it("gives no path and no pick for a project with no round", () => {
+    expect(logoImagesOf(undefined)).toEqual({ sources: {}, picked: null });
+    expect(logoImagesOf(logoOf(null, null))).toEqual({ sources: {}, picked: null });
+  });
+
+  it("holds exactly the newest round's drafts, each at its path, and no pick with none", () => {
+    const images = logoImagesOf(logoOf(round("r-2"), null));
+    expect(images.sources).toEqual({
+      "r-2-draft-0": "/api/logo-drafts/r-2-draft-0",
+      "r-2-draft-1": "/api/logo-drafts/r-2-draft-1",
+      "r-2-draft-2": "/api/logo-drafts/r-2-draft-2",
+      "r-2-draft-3": "/api/logo-drafts/r-2-draft-3",
+    });
+    expect(images.picked).toBeNull();
+  });
+
+  it("numbers a pick by its place among the newest round's drafts when that round holds it", () => {
+    const full = logoImagesOf(logoOf(round("r-2"), pick("r-2", 1)));
+    expect(full.picked).toEqual({ src: "/api/logo-drafts/r-2-draft-1", draftNumber: 2 });
+    // A round that returned variations 0 and 2: variation 2 is Draft 2, not Draft 3.
+    const partial = logoImagesOf(logoOf(round("r-2", [0, 2]), pick("r-2", 2)));
+    expect(partial.picked).toEqual({ src: "/api/logo-drafts/r-2-draft-2", draftNumber: 2 });
+  });
+
+  it("numbers a pick of an older round by its variation plus 1, and holds its path beside the newest round's", () => {
+    const images = logoImagesOf(logoOf(round("r-2"), pick("r-1", 2)));
+    expect(images.picked).toEqual({ src: "/api/logo-drafts/r-1-draft-2", draftNumber: 3 });
+    expect(Object.keys(images.sources).sort()).toEqual([
+      "r-1-draft-2",
+      "r-2-draft-0",
+      "r-2-draft-1",
+      "r-2-draft-2",
+      "r-2-draft-3",
+    ]);
+  });
+
+  it("loads the view from opened.logo and the images from it", async () => {
+    state.logo = { newest: round("r-2"), picked: pick("r-1", 0) };
+    const loaded = await loadProject(PROJECT);
+    if (loaded.access !== "ready") throw new Error("not ready");
+    const node = loaded.view.foundation.find((n) => n.id === "logo-mark");
+    expect(node).toMatchObject({
+      id: "logo-mark",
+      round: { id: "r-2", returned: 4 },
+      pick: { draftId: "r-1-draft-0", roundId: "r-1" },
+    });
+    expect(loaded.logo).toEqual(logoImagesOf(state.logo as Parameters<typeof logoImagesOf>[0]));
+    expect(loaded.logo.picked).toEqual({ src: "/api/logo-drafts/r-1-draft-0", draftNumber: 1 });
+    // No key, hash, byte count or Storage URL: a path and a number, nothing else.
+    expect(JSON.stringify(loaded.logo)).not.toMatch(/https?:|storage|sha256|bytes/i);
+  });
+
+  it("loaded twice a day apart gives the same view and images, writes nothing, counts no limit, calls no model", async () => {
+    state.logo = { newest: round("r-2"), picked: pick("r-2", 3) };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-19T03:00:00Z"));
+    const first = await loadProject(PROJECT);
+    vi.setSystemTime(new Date("2026-11-20T03:00:00Z"));
+    const second = await loadProject(PROJECT);
+    expect(second).toEqual(first);
+    if (first.access !== "ready") throw new Error("not ready");
+    expect(first.logo.picked?.draftNumber).toBe(4);
+    expect(state.writes).toEqual([]);
+    expect(state.beside).toEqual([]);
+    expect(state.limitsConsumed).toBe(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

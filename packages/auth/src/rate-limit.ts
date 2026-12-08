@@ -45,6 +45,14 @@ export const LIMITS = {
       { seconds: 3_600, max: 2 },
     ],
   },
+  // ORV-339 logo-limit-1: one unit is one signed-in read of the draft route, 600 an hour and 120 per 10 minutes.
+  "logo-draft-read": {
+    name: "logo-draft-read",
+    windows: [
+      { seconds: 3_600, max: 600 },
+      { seconds: 600, max: 120 },
+    ],
+  },
   write: { name: "write", windows: [{ seconds: 600, max: 60 }] },
   import: { name: "import", windows: [{ seconds: 3_600, max: 10 }] },
   "signed-out": { name: "signed-out", windows: [{ seconds: 600, max: 30 }] },

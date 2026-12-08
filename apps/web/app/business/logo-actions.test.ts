@@ -35,6 +35,8 @@ const state = vi.hoisted(() => ({
   /** The projects the fake service knows, by id: the workspace each sits in and whether it has a lineup. */
   projects: new Map<string, { workspaceId: string; lineup: boolean; waiting: boolean }>(),
   openThrows: null as unknown,
+  /** The session read itself throws (a failure before the round). */
+  sessionThrows: false,
   noPrice: false,
   /** The objects Storage holds, by key, and the n-th put (from 1) that fails. */
   objects: new Map<string, { bytes: Uint8Array; mediaType: string }>(),
@@ -53,8 +55,8 @@ const state = vi.hoisted(() => ({
   }[],
   drafts: [] as { id: string; roundId: string; projectId: string; storageKey: string }[],
   picks: [] as { id: string; projectId: string; draftId: string }[],
-  /** The prompts `runLogoRound` was given, one entry per round. */
-  prompts: [] as unknown[],
+  /** The first argument `runLogoRound` was given, one entry per round: the frame (row 32). */
+  frames: [] as unknown[],
 }));
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
@@ -78,6 +80,7 @@ vi.mock("../../server/auth", () => ({
     api: {
       getSession: async () => {
         state.order.push("session");
+        if (state.sessionThrows) throw new Error("the session store is down");
         return state.session;
       },
     },
@@ -170,7 +173,7 @@ vi.mock("@orivilo/intent-engine", async (importOriginal) => {
         : real.estimateRound(...args);
     },
     runLogoRound: (...args: Parameters<typeof real.runLogoRound>) => {
-      state.prompts.push(args[0]);
+      state.frames.push(args[0]);
       if (state.roundThrows) throw new Error("the round broke");
       return real.runLogoRound(...args);
     },
@@ -363,8 +366,12 @@ const savedOf = (lineup: boolean) => {
     foundation: opened.foundation,
   };
 };
-const expectedPrompts = (lineup: boolean) =>
-  engine.logoPromptsOf(engine.logoFrameOf(engine.toBusinessView(savedOf(lineup))));
+const expectedFrame = (lineup: boolean) =>
+  engine.logoFrameOf(engine.toBusinessView(savedOf(lineup)));
+const expectedPrompts = (lineup: boolean) => engine.logoPromptsOf(expectedFrame(lineup));
+/** The prompts of every request the fake `fetch` received, in the order sent. */
+const sentPrompts = () =>
+  fetchSpy.mock.calls.map(([, init]) => (JSON.parse(init.body) as { prompt: string }).prompt);
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const imageOf = (n: number) => new Uint8Array([...PNG_SIGNATURE, 0, 0, 0, n]);
@@ -438,6 +445,7 @@ beforeEach(() => {
     [FOREIGN, { workspaceId: "ws-2", lineup: true, waiting: false }],
   ]);
   state.openThrows = null;
+  state.sessionThrows = false;
   state.noPrice = false;
   state.objects = new Map();
   state.failPut = new Set();
@@ -448,7 +456,7 @@ beforeEach(() => {
   state.rounds = [];
   state.drafts = [];
   state.picks = [];
-  state.prompts = [];
+  state.frames = [];
   fetchSpy.mockReset();
   network(four());
 });
@@ -590,7 +598,7 @@ describe("a round, in order", () => {
     await draw();
     expect(fetchSpy).toHaveBeenCalledTimes(4);
     for (const [url, init] of fetchSpy.mock.calls) {
-      expect(url).toBe(engine.OPENROUTER_IMAGES_URL);
+      expect(url).toBe("https://openrouter.ai/api/v1/images");
       const sent = JSON.parse(init.body) as Record<string, unknown>;
       expect(Object.keys(sent).sort()).toEqual(
         ["aspect_ratio", "model", "n", "prompt", "provider", "resolution"].sort(),
@@ -864,14 +872,40 @@ describe("round stopped", () => {
     expect(written()).toMatchObject([{ outcome: "unavailable", reason: "rate-limit" }]);
   });
 
-  it("answers failed when the stored project no longer parses, and nothing of it", async () => {
+  it("answers unavailable when the stored project no longer parses, and nothing of it", async () => {
     state.openThrows = new BusinessError("invalid-stored");
     const outcome = await draw();
-    expect(outcome).toMatchObject({ ok: false, error: "failed", code: "INTERNAL_ERROR" });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: "unavailable",
+      code: "SERVICE_UNAVAILABLE",
+      retryable: true,
+    });
     expect(everything(outcome)).not.toContain("invalid-stored");
     expect(written()).toMatchObject([
       { route: "business/drawLogoDrafts", outcome: "failed", reason: "failed", level: "error" },
     ]);
+  });
+});
+
+// Row 24, `logo-round-1` "The counted line" (W12): a failure before step 7 is never `failed`, since
+// `failed` makes the board say the round counted. Two causes: the project cannot be opened for a
+// reason other than not found, and the session read throws; each answers `unavailable` and counts
+// nothing, sends nothing, stores nothing.
+describe("a failure before the round is not counted", () => {
+  it.each([
+    ["a project that cannot be opened", () => (state.openThrows = new BusinessError("not-saved"))],
+    ["a session read that throws", () => (state.sessionThrows = true)],
+  ])("answers unavailable and counts nothing for %s", async (_name, cause) => {
+    cause();
+    const outcome = await draw();
+    expect(outcome).toMatchObject({ ok: false, error: "unavailable", code: "SERVICE_UNAVAILABLE" });
+    expect(state.consumed).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(state.objects.size).toBe(0);
+    expect(state.rounds).toEqual([]);
+    expect(state.drafts).toEqual([]);
+    expect(state.usage).toEqual([]);
   });
 });
 
@@ -890,15 +924,23 @@ describe("a failure nobody planned for", () => {
   });
 
   it.each([
-    ["drawLogoDrafts", () => draw()],
-    ["pickLogoDraft", () => pickLogoDraft({ projectId: PROJECT, draftId: UNKNOWN })],
+    [
+      "drawLogoDrafts",
+      () => draw(),
+      { ok: false, error: "unavailable", code: "SERVICE_UNAVAILABLE" },
+    ],
+    [
+      "pickLogoDraft",
+      () => pickLogoDraft({ projectId: PROJECT, draftId: UNKNOWN }),
+      { ok: false, error: "failed", code: "INTERNAL_ERROR" },
+    ],
   ])(
-    "answers %s failed, with the error's name and no text of it, on an unexpected throw",
-    async (name, run) => {
+    "answers %s with the answer of its kind, the error's name and no text of it, on an unexpected throw",
+    async (name, run, answer) => {
       state.openThrows = new TypeError("secret detail of the failure");
       state.pickThrows = new TypeError("secret detail of the failure");
       const outcome = await run();
-      expect(outcome).toMatchObject({ ok: false, error: "failed", code: "INTERNAL_ERROR" });
+      expect(outcome).toMatchObject(answer);
       expect(written().filter((l) => l["step"] === undefined)).toMatchObject([
         {
           route: `business/${name}`,
@@ -1197,6 +1239,56 @@ describe("pick, draw again, pick", () => {
   });
 });
 
+// ORV-341 row 33 (`logo-ids-1`): an id that is not a UUID is refused at the action, before the
+// project is opened, a `logo-image` unit is counted or a request is made.
+describe("ids that are not UUIDs", () => {
+  const BAD = [
+    ["a UUID with a NUL character after it", `${PROJECT}\u0000`],
+    ["not-a-uuid", "not-a-uuid"],
+    ["a text of 100,000 characters a", "a".repeat(100_000)],
+  ] as const;
+  const stoppedBeforeAnyWork = () => {
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(unitsOf("logo-image")).toEqual([]);
+    for (const step of [
+      "open",
+      "frame",
+      "key",
+      "estimate",
+      "spend-check",
+      "save",
+      "pick",
+      "store",
+    ]) {
+      expect(state.order).not.toContain(step);
+    }
+    expect(state.rounds).toEqual([]);
+    expect(state.picks).toEqual([]);
+    expect(state.objects.size).toBe(0);
+  };
+
+  it.each(BAD)("drawLogoDrafts answers invalid-input for a project id of %s", async (_name, id) => {
+    const outcome = await drawLogoDrafts({ projectId: id });
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(state.order).toEqual(["session", "allow-list"]);
+    stoppedBeforeAnyWork();
+  });
+
+  it.each(BAD)("pickLogoDraft answers invalid-input for a project id of %s", async (_name, id) => {
+    const outcome = await pickLogoDraft({ projectId: id, draftId: UNKNOWN });
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(state.order).toEqual(["session", "allow-list", "consume"]);
+    stoppedBeforeAnyWork();
+  });
+
+  it.each(BAD)("pickLogoDraft answers invalid-input for a draft id of %s", async (_name, id) => {
+    const outcome = await pickLogoDraft({ projectId: PROJECT, draftId: id });
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(state.order).toEqual(["session", "allow-list", "consume"]);
+    stoppedBeforeAnyWork();
+  });
+});
+
 // T22, row 17.
 describe("a round after colour", () => {
   it("keeps R1's frame with madeWithout color, and gives R2 the signature family and no one-colour sentence", async () => {
@@ -1205,9 +1297,7 @@ describe("a round after colour", () => {
     await draw();
     const r1Frame = structuredClone(state.rounds[0]?.round.frame);
     expect(r1Frame).toMatchObject({ signature: null, madeWithout: ["color"] });
-    for (const p of state.prompts[0] as { prompt: string }[]) {
-      expect(p.prompt).toContain("Use one colour only");
-    }
+    for (const prompt of sentPrompts()) expect(prompt).toContain("Use one colour only");
 
     // Colour is decided: the lineup is saved. The next round is a new row; nothing earlier changes.
     state.projects.set(PROJECT, { workspaceId: "ws-1", lineup: true, waiting: false });
@@ -1215,10 +1305,11 @@ describe("a round after colour", () => {
     expect(state.rounds).toHaveLength(2);
     expect(state.rounds[0]?.round.frame).toEqual(r1Frame);
     expect(state.rounds[1]?.round.frame).toMatchObject({ signature: "lime", madeWithout: [] });
-    for (const p of state.prompts[1] as { prompt: string }[]) {
-      expect(p.prompt).not.toContain("Use one colour only");
-    }
-    expect(state.prompts[1]).toEqual(expectedPrompts(true));
+    const second = sentPrompts().slice(4);
+    expect(second).toHaveLength(4);
+    for (const prompt of second) expect(prompt).not.toContain("Use one colour only");
+    expect(second).toEqual(expectedPrompts(true).map((p) => p.prompt));
+    expect(state.frames[1]).toEqual(expectedFrame(true));
     expect(unitsOf("logo-image")).toHaveLength(2);
   });
 });
@@ -1334,84 +1425,101 @@ function filesUnder(dir: string, keep: (name: string) => boolean): string[] {
   });
 }
 
-describe("nothing reaches it yet", () => {
-  // The module specifier carries the file's name in each form of an import: a single-line import, a
-  // multi-line import, a side-effect import, a dynamic `import()` and an `export ... from`.
-  const FORMS = {
-    "a single-line import": `import { drawLogoDrafts } from "./logo-actions";`,
-    "a multi-line import": `import {\n  drawLogoDrafts,\n  pickLogoDraft,\n} from "../logo-actions";`,
-    "a side-effect import": `import "./logo-actions";`,
-    "a dynamic import()": `const m = await import("./logo-actions");`,
-    "an export ... from": `export { pickLogoDraft } from "./logo-actions";`,
-  };
-  const names = (text: string) => /logo-actions/.test(text);
-
-  it.each(Object.entries(FORMS))("the scan finds %s", (_form, text) => {
-    expect(names(text)).toBe(true);
-  });
-
-  it("holds on the head: no .tsx file under apps/web names logo-actions", () => {
-    const files = filesUnder(webRoot, (name) => name.endsWith(".tsx"));
-    expect(files.length).toBeGreaterThan(10);
-    expect(files.filter((file) => names(readFileSync(file, "utf8")))).toEqual([]);
-  });
-
+// T23 held, until S3, that no `.tsx` file under apps/web named `logo-actions`. S3 makes the actions
+// reachable on purpose (ORV-341, tech notes 7.1: `ProjectBoard.tsx` calls them), so that half is
+// dropped; from here `logo-exposure-1` is held by the G3 raise condition (ADR 0018 accepted), not by
+// a test. The half below stays.
+describe("the board page", () => {
   it("sets the board page's maxDuration to 90", () => {
     const page = readFileSync(path.join(here, "[projectId]/page.tsx"), "utf8");
     expect(page).toMatch(/^export const maxDuration = 90;$/m);
   });
 });
 
-// Row 31, SEC-4. The closed list of forms the scan finds: (a) `import { requestImage } from
-// "@orivilo/intent-engine"`, (b) the same with `as draw`, (c) `const { requestImage } = await
-// import("@orivilo/intent-engine")`, (d) `engine.requestImage(options, prompt)` after `import * as
-// engine`, (e) a `runLogoRound(` call whose first argument does not start with `logoPromptsOf(`, (f)
-// `logoPromptsOf(` with an object literal, (g) the text `openrouter.ai/api/v1/images`. A form
-// outside this list is not claimed.
+// Row 32, SEC-1 and SEC-4. This scan turns red on exactly these eight forms and on no form outside
+// the list, which is not claimed: (a) `import { requestImage } from "@orivilo/intent-engine"`, (b)
+// the same with `as draw`, (c) `const { requestImage } = await import("@orivilo/intent-engine")`,
+// (d) `engine.requestImage(options, prompt)` after `import * as engine`, (e) a `runLogoRound(` call
+// whose first argument starts with `[`, (f) one whose first argument starts with `{`, (g)
+// `logoPromptsOf(` with an object literal, (h) the text `openrouter.ai/api/v1/images`. The engine's
+// index exports no image request and `runLogoRound` takes only a ready frame, so this scan is the
+// second guard.
 /** The reasons a file's text breaks the rule; empty when it keeps it. */
 export function breaksEngineRule(text: string): string[] {
   const found: string[] = [];
   if (/\brequestImage\b/.test(text)) found.push("names requestImage");
   if (/openrouter\.ai\/api\/v1\/images/.test(text)) found.push("names the Image API URL");
-  if (/runLogoRound\((?!\s*logoPromptsOf\()/.test(text)) {
-    found.push("calls the round with another first argument");
-  }
+  if (/runLogoRound\(\s*\[/.test(text)) found.push("gives the round a list");
+  if (/runLogoRound\(\s*\{/.test(text)) found.push("gives the round an object literal");
   if (/logoPromptsOf\(\s*\{/.test(text)) found.push("builds a frame by hand");
   return found;
 }
 
 describe("the engine builds every prompt", () => {
-  const FORMS = {
-    "(a) a named import": `import { requestImage } from "@orivilo/intent-engine"`,
-    "(b) a renamed import": `import { requestImage as draw } from "@orivilo/intent-engine"`,
-    "(c) a dynamic import": `const { requestImage } = await import("@orivilo/intent-engine")`,
-    "(d) a namespace call": `import * as engine from "@orivilo/intent-engine";\nengine.requestImage(options, prompt)`,
-    "(e) a round with a hand-made list": `runLogoRound([{ variation: 0, prompt: "a logo" }], deps)`,
-    "(e) the same, broken over lines": `runLogoRound(\n  [{ variation: 0, prompt: "a logo" }],\n  deps,\n)`,
-    "(f) a frame of an object literal": `logoPromptsOf({ type: "wordmark", name })`,
-    "(f) the same, broken over lines": `logoPromptsOf(\n  { type: "wordmark", name },\n)`,
-    "(g) the Image API URL": `fetch("https://openrouter.ai/api/v1/images", init)`,
+  const FORMS: Record<string, [text: string, reason: string]> = {
+    "(a) a named import": [
+      `import { requestImage } from "@orivilo/intent-engine"`,
+      "names requestImage",
+    ],
+    "(b) a renamed import": [
+      `import { requestImage as draw } from "@orivilo/intent-engine"`,
+      "names requestImage",
+    ],
+    "(c) a dynamic import": [
+      `const { requestImage } = await import("@orivilo/intent-engine")`,
+      "names requestImage",
+    ],
+    "(d) a namespace call": [
+      `import * as engine from "@orivilo/intent-engine";\nengine.requestImage(options, prompt)`,
+      "names requestImage",
+    ],
+    "(e) a round with a hand-made list": [
+      `runLogoRound([{ variation: 0, prompt: "a logo" }], deps)`,
+      "gives the round a list",
+    ],
+    "(e) the same, broken over lines": [
+      `runLogoRound(\n  [{ variation: 0, prompt: "a logo" }],\n  deps,\n)`,
+      "gives the round a list",
+    ],
+    "(f) a round with an object literal": [
+      `runLogoRound({ type: "wordmark", name }, deps)`,
+      "gives the round an object literal",
+    ],
+    "(f) the same, broken over lines": [
+      `runLogoRound(\n  { type: "wordmark", name },\n  deps,\n)`,
+      "gives the round an object literal",
+    ],
+    "(g) a frame of an object literal": [
+      `logoPromptsOf({ type: "wordmark", name })`,
+      "builds a frame by hand",
+    ],
+    "(g) the same, broken over lines": [
+      `logoPromptsOf(\n  { type: "wordmark", name },\n)`,
+      "builds a frame by hand",
+    ],
+    "(h) the Image API URL": [
+      `fetch("https://openrouter.ai/api/v1/images", init)`,
+      "names the Image API URL",
+    ],
   };
 
-  it.each(Object.entries(FORMS))("the scan finds %s", (_form, text) => {
-    expect(breaksEngineRule(text)).not.toEqual([]);
+  it.each(Object.entries(FORMS))("the scan finds %s", (_form, [text, reason]) => {
+    expect(breaksEngineRule(text)).toEqual([reason]);
   });
 
   it.each([
-    ["the call on one line", "runLogoRound(logoPromptsOf(frame), deps)"],
-    ["the call broken over lines", "runLogoRound(\n  logoPromptsOf(frame),\n  deps,\n)"],
+    ["the call on one line", "runLogoRound(frame, deps)"],
+    ["the call broken over lines", "runLogoRound(\n  frame,\n  deps,\n)"],
+    ["the call with the frame of the view", "runLogoRound(logoFrameOf(view), deps)"],
   ])("finds nothing in %s", (_name, text) => {
     expect(breaksEngineRule(text)).toEqual([]);
   });
 
-  it("gives the model the prompts of logoPromptsOf(logoFrameOf(view)) of the saved view, once, through the round runner", async () => {
+  it("gives the round the frame of the saved view, once, and the model the prompts the engine builds of it", async () => {
     await draw();
-    expect(state.prompts).toHaveLength(1);
-    expect(state.prompts[0]).toEqual(expectedPrompts(true));
-    const sent = fetchSpy.mock.calls.map(
-      ([, init]) => (JSON.parse(init.body) as { prompt: string }).prompt,
-    );
-    expect(sent).toEqual(expectedPrompts(true).map((p) => p.prompt));
+    expect(state.frames).toHaveLength(1);
+    expect(state.frames[0]).toEqual(expectedFrame(true));
+    expect(sentPrompts()).toEqual(expectedPrompts(true).map((p) => p.prompt));
   });
 
   it("holds on the head: no file under apps/web but the tests breaks it, and the one call is there", () => {

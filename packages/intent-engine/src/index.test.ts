@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import * as engine from "./index";
+
+// ORV-339 row 32 (`logo-round-1`): the engine's index keeps the image request inside the engine, so
+// the app reaches the model only through `runLogoRound`, which builds its own prompts. This holds
+// by the API and not only by a text scan of the app.
+describe("no image request in the exports", () => {
+  const names = Object.keys(engine);
+
+  it.each(["requestImage", "imageRequestBody", "OPENROUTER_IMAGES_URL"])(
+    "does not export %s",
+    (name) => {
+      expect(names).not.toContain(name);
+    },
+  );
+
+  it.each([
+    "runLogoRound",
+    "logoPromptsOf",
+    "mediaTypeOf",
+    "checkImageAnswer",
+    "decodeBase64Strict",
+    "IMAGE_BODY_MAX_BYTES",
+    "IMAGE_MAX_BYTES",
+  ])("still exports %s", (name) => {
+    expect(names).toContain(name);
+  });
+});

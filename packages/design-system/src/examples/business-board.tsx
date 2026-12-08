@@ -37,6 +37,7 @@ import {
   type FoundationEditor,
   FoundationNodeView,
 } from "./foundation-view";
+import type { LogoMarkControls } from "./logo-mark-view";
 import { TrueHandles } from "./true-handles";
 
 /**
@@ -71,6 +72,8 @@ export interface BusinessBoardScreenProps {
   positioning?: Omit<PositioningControls, "editor" | "onEditor"> | undefined;
   /** The foundation nodes' entries, as `positioning` is for the gate. Absent, their views show no control. */
   foundation?: Omit<FoundationControls, "editor" | "onEditor"> | undefined;
+  /** The Logo mark node's draw and pick and the image paths of its drafts (ORV-341). Absent, it shows no control. */
+  logo?: LogoMarkControls | undefined;
 }
 
 export function BusinessBoardScreen(props: BusinessBoardScreenProps) {
@@ -91,6 +94,7 @@ export function BusinessBoardScreen(props: BusinessBoardScreenProps) {
       guidebookHref={props.guidebookHref}
       positioning={props.positioning}
       foundation={props.foundation}
+      logo={props.logo}
     />
   );
 }
@@ -101,12 +105,14 @@ function ReadyBoard({
   guidebookHref,
   positioning,
   foundation,
+  logo,
 }: {
   view: BusinessView;
   listHref: string;
   guidebookHref: string | undefined;
   positioning: BusinessBoardScreenProps["positioning"];
   foundation: BusinessBoardScreenProps["foundation"];
+  logo: BusinessBoardScreenProps["logo"];
 }) {
   const m = useMessages();
   const locale = useLocale();
@@ -275,6 +281,7 @@ function ReadyBoard({
                     <FoundationNodeView
                       node={openedFoundation}
                       heading={false}
+                      logo={logo}
                       controls={
                         foundation === undefined
                           ? undefined

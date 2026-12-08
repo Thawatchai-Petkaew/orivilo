@@ -42,6 +42,9 @@ export const BUSINESS_POSITIONS: Record<
   "core-idea": { x: 1888, y: 212 },
   // Column 6, the lower lane (ORV-298 PR 3, design 2.1): right of Name, 488 right of column 4.
   "logo-type": { x: 2376, y: 552 },
+  // Column 7, below Typography (ORV-339 design B1): right of Logo type, which it requires, in a
+  // column that adds no width, so the 1440 fit stays 0.380.
+  "logo-mark": { x: 2864, y: 397 },
   // Column 6, the upper lane (ORV-298 design 2.1), 488 right of column 4.
   color: { x: 2376, y: -330 },
   // Column 7 (ORV-298 PR 2, design 2.1), 488 right of column 5: right of Colour, as fill order reads.
@@ -67,12 +70,14 @@ const port = (id: string, label: string): PortSpec => ({ id, kind: "text", label
  * engine lists Brand architecture's requires in ORV-126's order, Situation first; Situation sits
  * below Positioning on the board. Core idea lists Positioning first, and Brand personality sits
  * above it. Colour lists Competitive frame first; Brand personality sits above it. Logo type lists
- * Brand architecture first; Name sits above it.
+ * Brand architecture first; Name sits above it. Logo mark lists Core idea first, and Core idea
+ * sits above Logo type (ORV-339 design B2).
  */
 const INPUT_ORDER: Partial<Record<NodeRef, readonly NodeRef[]>> = {
   architecture: ["positioning", "situation"],
   "core-idea": ["identity-frame", "positioning"],
   "logo-type": ["name", "architecture"],
+  "logo-mark": ["core-idea", "logo-type"],
   color: ["identity-frame", "competitive-frame"],
 };
 

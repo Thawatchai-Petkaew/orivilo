@@ -2973,6 +2973,16 @@
     );
   box-shadow: var(--_swatch-edge);
 }
+/* An image hides the inset edge its own box draws, and a draft's ground is unknown: the same edge
+ * is laid over the image box, on its outermost pixel only, so the image's colours are not changed
+ * (ORV-339 design I3). The view marks the box `data-swatch="image"` and `relative`. */
+.ds-panel [data-swatch="image"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: var(--_swatch-edge);
+  pointer-events: none;
+}
 .ds-node__error {
   display: flex;
   align-items: flex-start;

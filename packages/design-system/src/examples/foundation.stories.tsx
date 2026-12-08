@@ -963,7 +963,7 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   for (const project of [...projects, ...changeProjects]) {
     const editing = project.querySelector("[data-editor]") !== null;
     await expect(project.querySelectorAll("[data-node]")).toHaveLength(
-      project.matches("[data-project]") ? 7 : 1,
+      project.matches("[data-project]") ? 8 : 1,
     );
     await expect(project.querySelectorAll("[data-ai-line]")).toHaveLength(0);
     // ORV-298 PR 3: the Logo type length line holds the name's length and its bound, two numbers

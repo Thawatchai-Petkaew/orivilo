@@ -9,7 +9,7 @@ import type {
   GuidebookValue,
 } from "@orivilo/intent-engine";
 import type { ReactNode } from "react";
-import { Button, PageHeader, SectionHeader } from "../components/index";
+import { Button, PageHeader, Panel, SectionHeader } from "../components/index";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
@@ -32,6 +32,9 @@ import {
   styleWord,
   uncheckedLine,
 } from "./business-text";
+import { Phrases } from "./color-view";
+import { logoDraftAlt } from "./logo-mark-text";
+import { DraftImage, DraftLabels, FrameRows } from "./logo-mark-view";
 import {
   axisLegendLine,
   guidebookStateLine,
@@ -58,6 +61,11 @@ export interface GuidebookScreenProps {
   guidebook?: Guidebook | undefined;
   /** The project's board, the back link. Required when `access` is `ready`. */
   boardHref?: string | undefined;
+  /**
+   * The picked logo draft as the server gives it: the path of its image and the number the board
+   * shows it under ("Draft 2"). Absent, a picked item shows the line that the draft could not be shown.
+   */
+  logo?: { src: string; draftNumber: number } | undefined;
 }
 
 const FRAME =
@@ -76,7 +84,9 @@ export function GuidebookScreen(props: GuidebookScreenProps) {
   if (props.guidebook === undefined || props.boardHref === undefined) {
     throw new Error("GuidebookScreen: access ready needs a guidebook and a boardHref");
   }
-  return <ReadyGuidebook guidebook={props.guidebook} boardHref={props.boardHref} />;
+  return (
+    <ReadyGuidebook guidebook={props.guidebook} boardHref={props.boardHref} logo={props.logo} />
+  );
 }
 
 /** A typed value as text: a text node in `bdi`, whole-block so a soft wrap never pushes past the column. */
@@ -103,7 +113,15 @@ function Section({
   );
 }
 
-function ReadyGuidebook({ guidebook: g, boardHref }: { guidebook: Guidebook; boardHref: string }) {
+function ReadyGuidebook({
+  guidebook: g,
+  boardHref,
+  logo,
+}: {
+  guidebook: Guidebook;
+  boardHref: string;
+  logo: GuidebookScreenProps["logo"];
+}) {
   const m = useMessages();
   const locale = useLocale();
   const gb = m.business.guidebook;
@@ -135,10 +153,10 @@ function ReadyGuidebook({ guidebook: g, boardHref }: { guidebook: Guidebook; boa
         </dl>
       </Section>
       <Section id="foundation" title={gb.section.foundation}>
-        <Items items={g.foundation} />
+        <Items items={g.foundation} logo={logo} />
       </Section>
       <Section id="visual" title={gb.section.visual}>
-        <Items items={g.visual} />
+        <Items items={g.visual} logo={logo} />
       </Section>
       <Section id="unconfirmed" title={gb.section.unconfirmed}>
         <Unconfirmed steps={g.unconfirmed} />
@@ -167,11 +185,17 @@ function ReadyGuidebook({ guidebook: g, boardHref }: { guidebook: Guidebook; boa
   );
 }
 
-function Items({ items }: { items: readonly GuidebookItem[] }) {
+function Items({
+  items,
+  logo,
+}: {
+  items: readonly GuidebookItem[];
+  logo: GuidebookScreenProps["logo"];
+}) {
   return (
     <div className="flex min-w-0 flex-col gap-8">
       {items.map((item) => (
-        <Item key={item.id} item={item} />
+        <Item key={item.id} item={item} logo={logo} />
       ))}
     </div>
   );
@@ -208,12 +232,17 @@ function Note({ note }: { note: GuidebookNote }) {
     <p className="text-body-sm" data-marks="stale">
       {noteLine(m, note)}
     </p>
+  ) : note.key === "business.guidebook.logoMarkOpen" ? (
+    // The logo mark item's note is set in phrases (ORV-339 design P3 a); the other notes keep their markup.
+    <p className={FIELD_NOTE}>
+      <Phrases text={noteLine(m, note)} />
+    </p>
   ) : (
     <p className={FIELD_NOTE}>{noteLine(m, note)}</p>
   );
 }
 
-function Item({ item }: { item: GuidebookItem }) {
+function Item({ item, logo }: { item: GuidebookItem; logo: GuidebookScreenProps["logo"] }) {
   const m = useMessages();
   const locale = useLocale();
   const provisional = provisionalLines(m, locale, item);
@@ -251,7 +280,7 @@ function Item({ item }: { item: GuidebookItem }) {
         )}
       </div>
       {notesInValue ? null : <Ask questions={item.questions} />}
-      {item.status === "done" ? <Value item={item} /> : null}
+      {item.status === "done" ? <Value item={item} logo={logo} /> : null}
     </div>
   );
 }
@@ -259,7 +288,7 @@ function Item({ item }: { item: GuidebookItem }) {
 type Done = Extract<GuidebookItem, { status: "done" }>;
 
 /** The value of a done item and, for the visual items, the labels block after it. */
-function Value({ item }: { item: Done }) {
+function Value({ item, logo }: { item: Done; logo: GuidebookScreenProps["logo"] }) {
   const m = useMessages();
   const { value } = item;
   const hypothesis = item.hypothesis === null ? null : hypothesisLine(m, item.hypothesis);
@@ -304,6 +333,8 @@ function Value({ item }: { item: Done }) {
       );
     case "logo-type":
       return <LogoTypeValue item={item} value={value} hypothesis={hypothesis} />;
+    case "logo-mark":
+      return <LogoMarkValue value={value} logo={logo} />;
     case "color":
       return <ColorValue item={item} value={value} hypothesis={hypothesis} />;
     case "typography":
@@ -443,6 +474,39 @@ function Labels({ lines }: { lines: ReadonlyArray<string | null> }) {
           </p>
         ),
       )}
+    </div>
+  );
+}
+
+/**
+ * The picked logo draft (`logo-label-1`, design G1): the image on the Panel it sits on, its draft
+ * label and model line, the frame it was drawn from, then the direction line that closes the item.
+ * The picture is an AI draft and says so beside it; it is never the logo file.
+ */
+function LogoMarkValue({
+  value,
+  logo,
+}: {
+  value: Extract<GuidebookValue, { id: "logo-mark" }>;
+  logo: GuidebookScreenProps["logo"];
+}) {
+  const m = useMessages();
+  return (
+    <div className="flex min-w-0 flex-col gap-3" data-value>
+      <Panel className="w-full max-w-[17rem]">
+        <DraftImage
+          src={logo?.src}
+          alt={logo === undefined ? "" : logoDraftAlt(m, logo.draftNumber, value.frame.name)}
+        />
+      </Panel>
+      <DraftLabels modelId={value.modelId} />
+      <div className="flex min-w-0 flex-col gap-2" data-frame-lines>
+        <p className={FIELD_NOTE}>{m.business.logoMark.frame.title}</p>
+        <FrameRows frame={value.frame} />
+      </div>
+      <p className="text-body-sm" data-direction>
+        <Phrases text={m.business.logoMark.direction} />
+      </p>
     </div>
   );
 }

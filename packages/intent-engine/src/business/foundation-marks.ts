@@ -16,16 +16,19 @@ import type { GateState } from "./positioning";
  * PR 1 holds the node `identity-frame`, PR 2 adds `architecture` and `name`, PR 3 adds `core-idea`
  * (`core-idea-gate-1`). ORV-298 adds the node `color` and the root `competitive-frame` (spec
  * `expression-roots-1`, `expression-marks-1`), the node `typography` and the node `logo-type`
- * (`logo-type-1`). ORV-321 adds the entry `color` `own` (`own-colour-1`).
+ * (`logo-type-1`). ORV-321 adds the entry `color` `own` (`own-colour-1`). ORV-339 adds the node
+ * `logo-mark` (`logo-node-1`), which takes no entry: its state comes from the frame and the stored
+ * round, which `toBusinessView` reads.
  */
 
-/** Fill order, by ORV-126 node number from `core-idea` on: 11, 13, 15, 16. */
+/** Fill order, by ORV-126 node number from `core-idea` on: 11, 13, 14, 15, 16. */
 export const FOUNDATION_NODES = [
   "identity-frame",
   "architecture",
   "name",
   "core-idea",
   "logo-type",
+  "logo-mark",
   "color",
   "typography",
 ] as const;
@@ -42,6 +45,7 @@ export const FOUNDATION_REQUIRES = {
   name: ["positioning", "architecture"],
   "core-idea": ["positioning", "identity-frame"],
   "logo-type": ["architecture", "name"],
+  "logo-mark": ["core-idea", "logo-type"],
   color: ["competitive-frame", "identity-frame"],
   typography: ["identity-frame"],
 } as const satisfies Record<FoundationNodeId, readonly MarkRef[]>;
@@ -61,6 +65,7 @@ export const MARK_NUMBERS: Record<MarkRef, number> = {
   name: 9,
   "core-idea": 11,
   "logo-type": 13,
+  "logo-mark": 14,
   color: 15,
   typography: 16,
 };
@@ -106,6 +111,8 @@ export function ownStatus(
     "core-idea": coreIdea === null ? "open" : coreIdea.kind === "written" ? "given" : "skipped",
     // logo-type-1: derived with a decision, open without one.
     "logo-type": expression.logoType === null ? "open" : "derived",
+    // logo-node-1: no entry holds it; the view sets its state from the frame and the stored round.
+    "logo-mark": "open",
     // color-node-1: derived only when the three decisions are made.
     color: expression.color.decided === 3 ? "derived" : "open",
     // typography-node-1: derived with an entry, open without one.

@@ -303,12 +303,52 @@ const GUIDEBOOK_KEYS = [
   "business.guidebook.unconfirmed.restsOnIt",
   "business.guidebook.unconfirmed.nothing",
   "business.guidebook.section.notHeld",
-  "business.guidebook.notYet.logoMark",
   ...GUIDEBOOK_NOT_HELD.flatMap((id) => [
     `business.guidebook.notHeld.${id}.title`,
     `business.guidebook.notHeld.${id}.reason`,
   ]),
 ];
+
+/**
+ * The key ORV-339 slice S3 takes out ("Removed in S3" of its spec): the guidebook's old line for the
+ * logo mark, whose words stop being true once the node ships. ORV-302's table still lists it.
+ */
+const GONE_IN_S3 = "business.guidebook.notYet.logoMark";
+
+/**
+ * The copy of the logo mark screens (ORV-339 spec "Copy keys in Thai and English", the one home of
+ * every key, built by slice S3): `Key | English | Thai | Rows`. Read from the spec so the catalog is
+ * held to it word for word; the keys, with `business.state.picked` and
+ * `business.guidebook.logoMarkOpen` among them, join the catalog's list below.
+ */
+/**
+ * A cell of the spec's copy table writes U+00A0 as `\u00a0` and U+200B as `\u200b` (parent spec v1.8,
+ * the sentence under the table; design P3 and C5 to C8); the catalog holds the characters, which the
+ * message files themselves write as those escapes.
+ */
+const marked = (cell: string) =>
+  cell
+    .replaceAll(String.fromCharCode(92) + "u00a0", String.fromCharCode(0xa0))
+    .replaceAll(String.fromCharCode(92) + "u200b", String.fromCharCode(0x200b));
+
+const LOGO_ROWS = (() => {
+  const spec = readFileSync(
+    path.join(import.meta.dirname, "../../../../docs/specs/ORV-339/spec.md"),
+    "utf8",
+  );
+  const start = spec.indexOf("\n## Copy keys in Thai and English");
+  const table = spec.slice(start, spec.indexOf("\n## Rules and bounds"));
+  return table
+    .split("\n")
+    .filter((line) => line.startsWith("| `"))
+    .map((line) => line.slice(2, -2).split(" | "))
+    .map(([key, en, th]) => ({
+      key: (key ?? "").replaceAll("`", ""),
+      en: marked(en ?? ""),
+      th: marked(th ?? ""),
+    }));
+})();
+const LOGO_KEYS = LOGO_ROWS.map((row) => row.key);
 
 /**
  * The keys ORV-320 (slice 2 of ORV-314) adds under `business.color`: the Copy table rows of the
@@ -408,6 +448,7 @@ describe("business catalog", () => {
         [
           ...SPEC_KEYS,
           ...GUIDEBOOK_KEYS,
+          ...LOGO_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,
@@ -1173,7 +1214,7 @@ describe("guidebook, strings", () => {
     readFileSync(path.join(import.meta.dirname, `../../../../docs/specs/${spec}/spec.md`), "utf8");
   const spec = read("ORV-302");
   const table = spec.slice(spec.indexOf("\n## Strings"), spec.indexOf("\n## Acceptance criteria"));
-  const rows = table
+  const specRows = table
     .split("\n")
     .filter((line) => line.startsWith("| `"))
     .map((line) => line.slice(2, -2).split(" | "))
@@ -1183,14 +1224,18 @@ describe("guidebook, strings", () => {
       en: en ?? "",
       th: th ?? "",
     }));
+  // ORV-339 slice S3 took one of these keys out; the table of ORV-302 still lists it.
+  const rows = specRows.filter((row) => row.key !== GONE_IN_S3);
   // ORV-126 "Missing strategy": the line `- guidebook section `unconfirmed`: en "..."; th "..."`.
   const pinned = /- guidebook section `unconfirmed`: en "([^"]+)"; th "([^"]+)"/.exec(
     read("ORV-126"),
   );
 
-  it("reads the thirty-two PR 1 rows of the spec's Strings table", () => {
-    expect(rows).toHaveLength(32);
-    expect(new Set(rows.map((row) => row.key)).size).toBe(32);
+  it("reads the thirty-two PR 1 rows of the spec's Strings table, one taken out in S3", () => {
+    expect(specRows).toHaveLength(32);
+    expect(new Set(specRows.map((row) => row.key)).size).toBe(32);
+    expect(specRows.map((row) => row.key)).toContain(GONE_IN_S3);
+    expect(rows).toHaveLength(31);
   });
 
   it("is the whole set of this test file's guidebook key list", () => {
@@ -1426,6 +1471,73 @@ describe("changing the competitors' colours, strings", () => {
     ]);
     expect(parts.join(" ")).toBe(note);
   });
+});
+
+/**
+ * The logo mark screens' copy (ORV-339 slice S3): each row of the parent spec's table is the
+ * catalog's line, word for word, in both languages; the placeholders are the table's; none holds a
+ * middot or an em dash; the key S3 took out is gone from the catalog in both.
+ */
+describe("logo mark, strings", () => {
+  it("reads the twenty-six rows of the spec's copy table, each key once", () => {
+    expect(LOGO_ROWS).toHaveLength(26);
+    expect(new Set(LOGO_KEYS).size).toBe(26);
+    expect(LOGO_KEYS).toContain("business.logoMark.errors.pickFailed");
+    expect(LOGO_KEYS).toContain("business.state.picked");
+    expect(LOGO_KEYS).toContain("business.guidebook.logoMarkOpen");
+  });
+
+  it("writes every U+200B of the message files as the escape, never as the raw character, and th holds it", () => {
+    const raw = String.fromCharCode(0x200b);
+    const escape = String.fromCharCode(92) + "u200b";
+    for (const file of ["en.ts", "th.ts"]) {
+      const source = readFileSync(path.join(import.meta.dirname, "messages", file), "utf8");
+      expect(source.includes(raw), `${file} holds a raw zero-width space`).toBe(false);
+      expect(source.includes(escape), `${file} holds the escape`).toBe(file === "th.ts");
+    }
+  });
+
+  it("th: the four cells of design C5 to C8 hold their marks, one per place, and en holds none", () => {
+    const th = messagesFor("th").business.logoMark;
+    const en = messagesFor("en").business.logoMark;
+    const zw = String.fromCharCode(0x200b);
+    const nb = String.fromCharCode(0xa0);
+    const count = (text: string, mark: string) => text.split(mark).length - 1;
+    expect(count(th.draftLabel, zw)).toBe(2);
+    expect(count(th.imageFailed, zw)).toBe(1);
+    expect(count(th.partial, nb)).toBe(1);
+    expect(count(th.errors.aiRateLimited, nb)).toBe(2);
+    for (const text of [en.draftLabel, en.imageFailed, en.partial, en.errors.aiRateLimited]) {
+      expect(text).not.toMatch(new RegExp(`[${zw}${nb}]`));
+    }
+  });
+
+  for (const locale of LOCALES) {
+    const m = messagesFor(locale);
+
+    it(`${locale}: each line is the spec's, word for word`, () => {
+      for (const row of LOGO_ROWS) expect(at(m, row.key), row.key).toBe(row[locale]);
+    });
+
+    it(`${locale}: no line has a middot or an em dash, and each placeholder is spelled`, () => {
+      const banned = new RegExp(`[${String.fromCharCode(0xb7, 0x2014)}]`);
+      for (const row of LOGO_ROWS) expect(String(at(m, row.key)), row.key).not.toMatch(banned);
+      expect(m.business.logoMark.model).toContain("{model}");
+      expect(m.business.logoMark.estimate).toContain("{amount}");
+      expect(m.business.logoMark.estimate).toContain("{count}");
+      expect(m.business.logoMark.draft).toContain("{n}");
+      expect(m.business.logoMark.alt).toContain("{n}");
+      expect(m.business.logoMark.alt).toContain("{name}");
+      expect(m.business.logoMark.partial).toContain("{count}");
+      expect(m.business.logoMark.partial).toContain("{total}");
+      expect(m.business.logoMark.errors.aiRateLimited).toContain("{time}");
+    });
+
+    it(`${locale}: the key S3 took out is gone`, () => {
+      expect(at(m, GONE_IN_S3)).toBeUndefined();
+      expect(Object.keys(m.business.guidebook)).not.toContain("notYet");
+    });
+  }
 });
 
 /**
