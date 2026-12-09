@@ -595,6 +595,7 @@ const PANEL_BACKDROPS: readonly Backdrop[] = [
 ];
 const BOTH: readonly Mode[] = ["light", "dark"];
 const LIGHT: readonly Mode[] = ["light"];
+const DARK: readonly Mode[] = ["dark"];
 
 /**
  * Text on a translucent surface over its worst backdrop (`uil-translucent-1`, tech notes 34.2):
@@ -738,6 +739,27 @@ export const TRANSLUCENT_RULES: readonly TranslucentRule[] = [
     opacity: "opacity.inverse-fill-hover",
     backdrops: ["surface.inverse"],
     modes: BOTH,
+  },
+  {
+    // ORV-347 tech notes 4.2: text placed directly on the dark backdrop, as the backdrop paints itself.
+    // The member's surface is the violet glow at its share, so the bare ground under it is the violet
+    // peak, and the lime glow over the ground under it is where both glows meet, the brightest point.
+    // The bare ground alone is darker than both, so for these light foregrounds it is never the worst.
+    // The language switch's current button is `disabled` and exempt (WCAG 1.4.3, inactive component).
+    member: "Text on the dark backdrop",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+      ["text.link", TEXT],
+      ["focus.ring", UI],
+    ],
+    surface: "backdrop.glow-start",
+    opacity: "backdrop.glow-start-opacity",
+    backdrops: [
+      "backdrop.ground",
+      { mix: "backdrop.glow-end", share: "backdrop.glow-end-opacity", over: "backdrop.ground" },
+    ],
+    modes: DARK,
   },
 ];
 

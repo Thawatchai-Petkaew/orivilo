@@ -579,7 +579,7 @@ describe("the contrast script (ORV-322 row 5)", () => {
   it("prints the two lines of tech notes 55.7, with 0 under floor and the no-claim", () => {
     const lines = output().trimEnd().split("\n");
     expect(lines.slice(-2)).toEqual([
-      "117 semantic pairs x 4 sets x 2 modes = 936 checks; 388 recipe pairs x 4 x 2 = 3104 checks; 30 translucent pairs = 168 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
+      "117 semantic pairs x 4 sets x 2 modes = 936 checks; 388 recipe pairs x 4 x 2 = 3104 checks; 34 translucent pairs = 184 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
       "4 semantic, 29 recipe boundary and 30 rim pairs x 4 x 2 = 504 reported with no floor (ADR 0024); no claim of WCAG 2.2 SC 1.4.11",
     ]);
     // 63 report lines, one blank line and the two closing lines: 66 in all (tech notes 55.7).
@@ -779,10 +779,11 @@ describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
 /**
  * Round 2 (tech notes section 34.2, `uil-translucent-1`): text on a translucent surface holds its
  * floor over its worst backdrop. After round 3 (55.3) a closed list of twelve entries, 30 pairs, 168
+ * checks; ORV-347 PR 1 adds "Text on the dark backdrop" (tech notes 4.2): 13 entries, 34 pairs, 184
  * checks. The command palette has no entry: it is solid (design R2-B.5 row G1, tech notes 32.1).
  */
 describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
-  it("is the twelve entries of 34.2 and 55.3, in order, with 30 foregrounds", () => {
+  it("is the thirteen entries of 34.2, 55.3 and ORV-347 4.2, in order, with 34 foregrounds", () => {
     expect(TRANSLUCENT_RULES.map((r) => r.member)).toEqual([
       "NodeToolbar",
       "CanvasControls",
@@ -796,8 +797,9 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
       "TaskBar current row track",
       "Toast action",
       "Toast action, hover",
+      "Text on the dark backdrop",
     ]);
-    expect(TRANSLUCENT_RULES.flatMap((r) => r.fg)).toHaveLength(30);
+    expect(TRANSLUCENT_RULES.flatMap((r) => r.fg)).toHaveLength(34);
     expect(TRANSLUCENT_RULES.map((r) => [r.surface, r.opacity, r.modes.join("+")])).toEqual([
       ["surface.card", "elevation.glass.opacity", "light+dark"],
       ["surface.card", "elevation.glass.opacity", "light+dark"],
@@ -811,6 +813,7 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
       ["text.on-row-current", "opacity.row-current-track", "light+dark"],
       ["text.on-inverse", "opacity.inverse-fill", "light+dark"],
       ["text.on-inverse", "opacity.inverse-fill-hover", "light+dark"],
+      ["backdrop.glow-start", "backdrop.glow-start-opacity", "dark"],
     ]);
   });
 
@@ -835,13 +838,14 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
       ["text.on-row-current 3"],
       ["text.on-inverse 4.5"],
       ["text.on-inverse 4.5"],
+      ["text.primary 4.5", "text.secondary 4.5", "text.link 4.5", "focus.ring 3"],
     ]);
   });
 
   const results = checkTranslucent(CONTRAST_SETS);
 
-  it("runs 168 checks and none is under its floor", () => {
-    expect(results).toHaveLength(168);
+  it("runs 184 checks and none is under its floor", () => {
+    expect(results).toHaveLength(184);
     const failed = results.filter((r) => !r.pass);
     expect(
       failed.map((r) => `${r.member} ${r.profile} ${r.mode} ${r.fg} ${r.ratio.toFixed(2)}`),
@@ -882,6 +886,13 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
     // The running row's track is its own ink at a share over the current row's ground.
     expect(by("TaskBar current row track")).toEqual(["surface.row-current"]);
     expect(by("Toast action")).toEqual(["surface.inverse"]);
+    // Text on the dark backdrop: the bare ground, and the lime glow over the ground (the violet glow
+    // is the member's own surface, so the violet peak is the ground under it and the lime peak is
+    // where both glows meet).
+    expect(by("Text on the dark backdrop")).toEqual([
+      "backdrop.ground",
+      { mix: "backdrop.glow-end", share: "backdrop.glow-end-opacity", over: "backdrop.ground" },
+    ]);
   });
 
   /** The lowest ratio of each foreground over every set, as 34.2 prints it: [member, fg, mode, ratio]. */
@@ -924,6 +935,11 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
     ["Toast action", "text.on-inverse", "dark", "11.70"],
     ["Toast action, hover", "text.on-inverse", "light", "7.31"],
     ["Toast action, hover", "text.on-inverse", "dark", "9.83"],
+    // ORV-347 tech notes 4.3: the lowest over the four sets, in dark.
+    ["Text on the dark backdrop", "text.primary", "dark", "11.71"],
+    ["Text on the dark backdrop", "text.secondary", "dark", "5.89"],
+    ["Text on the dark backdrop", "text.link", "dark", "6.17"],
+    ["Text on the dark backdrop", "focus.ring", "dark", "4.75"],
   ];
 
   it("reproduces the worst figures of 34.2 to two decimals", () => {

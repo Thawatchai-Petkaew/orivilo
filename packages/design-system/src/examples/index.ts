@@ -3,6 +3,12 @@
  * composing, and the screens the app and E2-11's preview render. Exported through the package's
  * `./examples` entry so the component index stays components only.
  */
+export {
+  AccountScreen,
+  type AccountRefusal,
+  type AccountScreenProps,
+  type AccountScreenView,
+} from "./account";
 export { BrandReportScreen, type BrandReportScreenProps } from "./brand-report";
 export type { BusinessAccess } from "./business-access";
 export type { ChoiceRequest } from "./business-node-view";

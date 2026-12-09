@@ -17,6 +17,7 @@ recipes: [neutral, professional, friendly]
 examples:
   - src/examples/business-list.tsx
   - src/examples/workspace.tsx
+  - src/examples/account.tsx
 rules:
   - "Studio only: its three colours are Studio-scoped, so inside a profile boundary it is the flat canvas"
   - 'Every card placed directly on it is `Card variant="panel"`; a page''s own Table on it takes `surface="panel"`'

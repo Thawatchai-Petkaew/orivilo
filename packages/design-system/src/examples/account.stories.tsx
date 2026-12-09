@@ -1,0 +1,502 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { fill, type Messages, messagesFor } from "../i18n/messages/index";
+import { pick } from "../i18n/locale";
+import { expectNoGlyphClip } from "../testing/visual-asserts";
+import { atWindow } from "../testing/window";
+import { AccountScreen, type AccountScreenView } from "./account";
+import {
+  FILLED_REFERENCE,
+  FILLED_WAIT,
+  FIXTURE_EMAIL,
+  FIXTURE_WORKSPACE,
+  FixtureLanguageSwitch,
+  fixtureSignIn,
+  LONG_EMAIL,
+  LONG_THAI_NAME,
+  signInCalls,
+} from "./account-fixtures";
+
+const meta = {
+  title: "Examples/Application: Account",
+  component: AccountScreen,
+  args: { view: { kind: "not-configured" } },
+  render: (args) => <AccountScreen {...args} languageSwitch={<FixtureLanguageSwitch />} />,
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "The account screen (ORV-347): the sign-in screen when nobody is signed in, always dark and with no navigation, and the account and not-configured views of the Studio shell. Nine states, each in Thai and in English. The words come from the catalog's `account` group; the email, the workspace name, the wait and the reference id are fixtures. The page that renders it owns the one `main`. The board of sample work beside the card is not drawn in these stories yet.",
+      },
+    },
+  },
+} satisfies Meta<typeof AccountScreen>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+type Locale = "th" | "en";
+
+/** Each Thai story runs in the light toolbar and each English one in the dark toolbar (tech notes 20.4). */
+const GLOBALS = {
+  th: { locale: "th", mode: "light" },
+  en: { locale: "en", mode: "dark" },
+} as const;
+
+const MESSAGES = { th: messagesFor("th"), en: messagesFor("en") } as const;
+
+const FIXTURE_NOTE =
+  "The data in this story is a fixture, and the sign-in action never reaches Google.";
+
+function story(
+  locale: Locale,
+  what: string,
+  view: AccountScreenView,
+  play: (root: HTMLElement, m: Messages, locale: Locale) => Promise<void>,
+  render?: Story["render"],
+): Story {
+  return {
+    args: { view },
+    globals: GLOBALS[locale],
+    parameters: { docs: { description: { story: `${what} ${FIXTURE_NOTE}` } } },
+    ...(render ? { render } : {}),
+    play: async ({ canvasElement }) => play(canvasElement, MESSAGES[locale], locale),
+  };
+}
+
+// ----- shared reads -----
+
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex], [contenteditable]";
+
+function must<T extends Element>(root: ParentNode, selector: string): T {
+  const el = root.querySelector<T>(selector);
+  if (!el) throw new Error(`no element matches ${selector}`);
+  return el;
+}
+
+const textOf = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
+
+/** The place the button holds, as four numbers. */
+const boxOf = (el: Element) => {
+  const { top, left, width, height } = el.getBoundingClientRect();
+  return { top, left, width, height };
+};
+
+/** The drift bound of `signin-refusal-1`: the button moves at most 0.5 px. */
+function expectSamePlace(a: ReturnType<typeof boxOf>, b: ReturnType<typeof boxOf>, why: string) {
+  for (const key of ["top", "left", "width", "height"] as const)
+    expect(Math.abs(a[key] - b[key]), `${why}: the button's ${key}`).toBeLessThanOrEqual(0.5);
+}
+
+/**
+ * Where no ancestor clips (the shell views), a glyph is cut only by the window's edge: every glyph
+ * box of the text under `el` lies inside the window (row 23).
+ */
+function expectGlyphsInWindow(el: Element) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let checked = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent?.trim()) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects()) {
+      checked += 1;
+      expect(rect.left, "a glyph box starts inside the window").toBeGreaterThanOrEqual(0);
+      expect(rect.right, "a glyph box ends inside the window").toBeLessThanOrEqual(
+        document.documentElement.clientWidth,
+      );
+    }
+  }
+  expect(checked, "text to check").toBeGreaterThan(0);
+}
+
+/** No sideways scroll: the document is no wider than its window (row 23). */
+function expectNoSidewaysScroll() {
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+    document.documentElement.clientWidth,
+  );
+}
+
+/** How a control looks when it is not focused and when it is, in the properties a focus line sets. */
+const lookOf = (el: Element) => {
+  const s = getComputedStyle(el);
+  return `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor} ${s.boxShadow}`;
+};
+
+/** The enabled focusable elements of the screen, in document order. */
+const enabledFocusables = (screen: Element) =>
+  [...screen.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.matches(":disabled"));
+
+// ----- the signed-out screen (rows 1, 2, 3, 7, 11, 23) -----
+
+/** The corners of the window lie inside the dark screen, whatever the toolbar mode (row 11). */
+function expectDarkToEveryCorner(screen: HTMLElement) {
+  expect(screen.closest("[data-mode]")).toHaveAttribute("data-mode", "dark");
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  for (const [x, y] of [
+    [2, 2],
+    [w - 2, 2],
+    [2, h - 2],
+    [w - 2, h - 2],
+  ] as const)
+    expect(screen.contains(document.elementFromPoint(x, y)), `the point ${x}, ${y}`).toBe(true);
+}
+
+/** Tab walks the switch's enabled control, then the button, then leaves; each stop shows a focus mark (row 3). */
+async function expectTabOrder(screen: HTMLElement) {
+  const expected = enabledFocusables(screen);
+  expect(expected).toHaveLength(2);
+  expect(expected.at(-1)).toBe(must(screen, "[data-signin-card] button"));
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  for (const el of expected) {
+    const rest = lookOf(el);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(el);
+    await Promise.all(el.getAnimations().map((animation) => animation.finished));
+    expect(lookOf(el), "a focus mark shows").not.toBe(rest);
+  }
+  await userEvent.tab();
+  expect(screen.contains(document.activeElement), "Tab leaves the screen").toBe(false);
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+/** The card's parts in order, at the window as it is; each lies in the first 800 px (rows 1, 2, 7). */
+function expectCardParts(root: HTMLElement, m: Messages) {
+  const canvas = within(root);
+  const screen = must<HTMLElement>(root, "[data-account-screen]");
+  const card = must<HTMLElement>(screen, "[data-signin-card]");
+  const parts = [...must(card, "[data-signin-parts]").children];
+  expect(parts.map((part) => part.tagName)).toEqual(["DIV", "H1", "P", "FORM"]);
+  const [mark, heading, brand, form] = parts as [
+    HTMLElement,
+    HTMLElement,
+    HTMLElement,
+    HTMLElement,
+  ];
+  expect(within(mark).getByRole("img", { name: m.logo.name })).toBeVisible();
+  expect(textOf(heading)).toBe(m.account.signInHeading);
+  expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  expect(brand).toHaveAttribute("lang", "en");
+  expect(textOf(brand)).toBe(m.account.brandLine);
+  expect(within(card).getAllByRole("button")).toHaveLength(1);
+  const button = within(card).getByRole("button", { name: m.account.signInWithGoogle });
+  expect(form).toContainElement(button);
+  // The empty region is `display: none` until a line comes, so it is read from the markup, not the tree.
+  const status = card.querySelectorAll('[role="status"]');
+  expect(status).toHaveLength(1);
+  expect(status[0]?.textContent).toBe("");
+  // No other words in the card: the heading, the brand line and the button's label only.
+  expect(textOf(card)).toBe(
+    [m.account.signInHeading, m.account.brandLine, m.account.signInWithGoogle].join(""),
+  );
+  for (const part of [mark, heading, brand, button])
+    expect(part.getBoundingClientRect().bottom).toBeLessThanOrEqual(800);
+  // Row 7, the card's side: one image named ORIVILO, and it comes before the h1.
+  const marks = canvas.getAllByRole("img", { name: m.logo.name });
+  expect(marks).toHaveLength(1);
+  expect(marks[0]?.compareDocumentPosition(heading) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  // Row 2: every focusable outside the card is in the switch's slot, the first child of the screen.
+  const slot = screen.firstElementChild;
+  expect(slot).not.toContainElement(card);
+  for (const el of screen.querySelectorAll(FOCUSABLE))
+    expect(
+      card.contains(el) || slot?.contains(el),
+      "a focusable outside the card and the switch",
+    ).toBe(true);
+}
+
+async function signedOutPlay(root: HTMLElement, m: Messages) {
+  const screen = must<HTMLElement>(root, "[data-account-screen]");
+  for (const [width, narrow] of [
+    [1280, false],
+    [360, true],
+  ] as const)
+    await atWindow(width, 800, async () => {
+      expectCardParts(root, m);
+      expectDarkToEveryCorner(screen);
+      await expectTabOrder(screen);
+      if (narrow) {
+        expectNoSidewaysScroll();
+        // The screen clips (`overflow-hidden`): a glyph past its edge is cut.
+        expectNoGlyphClip(must(screen, "h1"), screen);
+        expectNoGlyphClip(must(screen, "[data-signin-parts] p"), screen);
+        expectNoGlyphClip(must(screen, "[data-signin-card] button"), screen);
+      }
+    });
+}
+
+const SIGNED_OUT = {
+  kind: "signed-out",
+  signIn: fixtureSignIn(),
+  pending: false,
+  refusal: null,
+} as const satisfies AccountScreenView;
+
+export const SignedOut: Story = story(
+  "th",
+  "Signed out: the card alone, with the mark, the heading, the brand line and the one button, in the window's own dark.",
+  SIGNED_OUT,
+  signedOutPlay,
+);
+
+export const SignedOutInEnglish: Story = story(
+  "en",
+  "Signed out, in English.",
+  SIGNED_OUT,
+  signedOutPlay,
+);
+
+// ----- signing in (row 14) -----
+
+/** The screen at rest until the button is pressed: the fixture action moves it to pending. */
+function PressToSignIn({ view }: { view: Extract<AccountScreenView, { kind: "signed-out" }> }) {
+  const [pending, setPending] = useState(false);
+  return (
+    <AccountScreen
+      view={{ ...view, signIn: fixtureSignIn(() => setPending(true)), pending }}
+      languageSwitch={<FixtureLanguageSwitch />}
+    />
+  );
+}
+
+const pressRender: Story["render"] = (args) =>
+  args.view.kind === "signed-out" ? (
+    <PressToSignIn view={args.view} />
+  ) : (
+    <AccountScreen {...args} />
+  );
+
+/** Two presses: the action runs once, the button keeps its name and its place, and announces the wait. */
+async function signingInPlay(root: HTMLElement, m: Messages) {
+  signInCalls.count = 0;
+  const button = within(root).getByRole("button", { name: m.account.signInWithGoogle });
+  const rest = boxOf(button);
+  await userEvent.click(button);
+  await userEvent.click(button);
+  await waitFor(() => expect(button).toHaveAttribute("aria-busy", "true"));
+  expect(signInCalls.count).toBe(1);
+  expect(textOf(button)).toBe(`${m.account.signInWithGoogle}${m.account.signingIn}`);
+  expect(within(button).getByRole("status")).toHaveTextContent(m.account.signingIn);
+  expectSamePlace(rest, boxOf(button), "between rest and pending");
+}
+
+export const SigningIn: Story = story(
+  "th",
+  "Signing in: the button after a press, in the Button's loading state. It starts at rest and the press moves it to pending.",
+  SIGNED_OUT,
+  signingInPlay,
+  pressRender,
+);
+
+export const SigningInInEnglish: Story = story(
+  "en",
+  "Signing in, in English.",
+  SIGNED_OUT,
+  signingInPlay,
+  pressRender,
+);
+
+// ----- the refusals (rows 15 to 18, 23) -----
+
+/**
+ * The line in the status region, in the order the card shows it, and the button where it was: the
+ * region is emptied for a read of the button's rest place and put back as it was (the card is
+ * anchored by its top, so a line grows it downward and the button never moves).
+ */
+async function refusalPlay(root: HTMLElement, m: Messages, lines: readonly string[]) {
+  await atWindow(360, 800, async () => {
+    const status = must<HTMLElement>(root, "[data-signin-status]");
+    expect(within(status).getByText(m.account.problem)).toBeVisible();
+    const shown = [...status.querySelectorAll("p")].map((p) => textOf(p));
+    expect(shown).toEqual(lines);
+    const button = within(root).getByRole("button", { name: m.account.signInWithGoogle });
+    const refused = boxOf(button);
+    const held = [...status.childNodes];
+    status.replaceChildren();
+    const rest = boxOf(button);
+    status.replaceChildren(...held);
+    expectSamePlace(rest, refused, "between rest and refused");
+    expectNoSidewaysScroll();
+    const screen = must(root, "[data-account-screen]");
+    expectNoGlyphClip(status, screen);
+    expectNoGlyphClip(button, screen);
+  });
+}
+
+const refused = (
+  refusal: NonNullable<Extract<AccountScreenView, { kind: "signed-out" }>["refusal"]>,
+) => ({ ...SIGNED_OUT, refusal }) satisfies AccountScreenView;
+
+export const CallbackFailed: Story = story(
+  "th",
+  "Callback failed: the person came back from a Google sign-in that did not finish.",
+  refused({ reason: MESSAGES.th.account.callbackFailed }),
+  (root, m) => refusalPlay(root, m, [m.account.callbackFailed]),
+);
+
+export const CallbackFailedInEnglish: Story = story(
+  "en",
+  "Callback failed, in English.",
+  refused({ reason: MESSAGES.en.account.callbackFailed }),
+  (root, m) => refusalPlay(root, m, [m.account.callbackFailed]),
+);
+
+const limited = (locale: Locale) =>
+  refused({
+    reason: MESSAGES[locale].account.limitReason,
+    retry: fill(MESSAGES[locale].account.limitRetry, { wait: pick(FILLED_WAIT, locale) }),
+  });
+
+const limitedLine = (m: Messages, locale: Locale) =>
+  `${m.account.limitReason} ${fill(m.account.limitRetry, { wait: pick(FILLED_WAIT, locale) })}`;
+
+export const Limited: Story = story(
+  "th",
+  "Limited: too many sign-in attempts from the network, with the wait kept whole on one line.",
+  limited("th"),
+  (root, m) => refusalPlay(root, m, [limitedLine(m, "th")]),
+);
+
+export const LimitedInEnglish: Story = story(
+  "en",
+  "Limited, in English.",
+  limited("en"),
+  (root, m) => refusalPlay(root, m, [limitedLine(m, "en")]),
+);
+
+export const Failed: Story = story(
+  "th",
+  "Failed: the sign-in cannot start right now.",
+  refused({ reason: MESSAGES.th.account.failed }),
+  (root, m) => refusalPlay(root, m, [m.account.failed]),
+);
+
+export const FailedInEnglish: Story = story(
+  "en",
+  "Failed, in English.",
+  refused({ reason: MESSAGES.en.account.failed }),
+  (root, m) => refusalPlay(root, m, [m.account.failed]),
+);
+
+const withReference = (locale: Locale) =>
+  refused({ reason: MESSAGES[locale].account.failed, reference: pick(FILLED_REFERENCE, locale) });
+
+export const FailedWithReference: Story = story(
+  "th",
+  "Failed with a reference: the failure line, then the reference id on a line of its own.",
+  withReference("th"),
+  (root, m) => refusalPlay(root, m, [m.account.failed, pick(FILLED_REFERENCE, "th")]),
+);
+
+export const FailedWithReferenceInEnglish: Story = story(
+  "en",
+  "Failed with a reference, in English.",
+  withReference("en"),
+  (root, m) => refusalPlay(root, m, [m.account.failed, pick(FILLED_REFERENCE, "en")]),
+);
+
+// ----- the shell views (rows 19 to 23) -----
+
+/** The shell views: the mark, the heading, no card, no switch, and nothing wider than the window at 360. */
+async function shellPlay(root: HTMLElement, m: Messages, lines: readonly string[]) {
+  const canvas = within(root);
+  expect(canvas.getByRole("img", { name: m.logo.name })).toBeVisible();
+  expect(canvas.getByRole("heading", { level: 1, name: m.account.heading })).toBeVisible();
+  expect(root.querySelector("[data-signin-card]")).toBeNull();
+  expect(root.querySelector("[data-account-screen]")).toBeNull();
+  expect(root.querySelector('[data-mode="dark"] [data-account-screen]')).toBeNull();
+  const shown = [...root.querySelectorAll("h1 ~ p")].map((p) => textOf(p));
+  expect(shown).toEqual(lines);
+  await atWindow(360, 800, async () => {
+    expectNoSidewaysScroll();
+    for (const el of root.querySelectorAll("h1, h1 ~ p, h1 ~ div a, h1 ~ div button"))
+      expectGlyphsInWindow(el);
+  });
+}
+
+async function notConfiguredPlay(root: HTMLElement, m: Messages) {
+  await shellPlay(root, m, [m.account.notConfigured]);
+  // No button, no link, no refusal line: the one line says why.
+  expect(within(root).queryAllByRole("button")).toHaveLength(0);
+  expect(within(root).queryAllByRole("link")).toHaveLength(0);
+  expect(root.querySelector("[data-signin-status]")).toBeNull();
+}
+
+const NOT_CONFIGURED = { kind: "not-configured" } as const satisfies AccountScreenView;
+
+export const NotConfigured: Story = story(
+  "th",
+  "Not configured: sign-in is not set up in this environment, so the screen says so and offers no button.",
+  NOT_CONFIGURED,
+  notConfiguredPlay,
+);
+
+export const NotConfiguredInEnglish: Story = story(
+  "en",
+  "Not configured, in English.",
+  NOT_CONFIGURED,
+  notConfiguredPlay,
+);
+
+const signedIn = (email: string, workspace: string) =>
+  ({
+    kind: "signed-in",
+    email,
+    workspace,
+    businessesHref: "/business",
+    signOut: fixtureSignIn(),
+  }) as const satisfies AccountScreenView;
+
+/** Signed in: the email and workspace lines, the way on to `/business`, and sign out; no sign-in button. */
+async function signedInPlay(root: HTMLElement, m: Messages, email: string, workspaceLine: string) {
+  await shellPlay(root, m, [fill(m.account.signedInAs, { email }), workspaceLine]);
+  const canvas = within(root);
+  expect(canvas.getByRole("link", { name: m.account.openBusinesses })).toHaveAttribute(
+    "href",
+    "/business",
+  );
+  expect(canvas.getByRole("button", { name: m.account.signOut })).toBeVisible();
+  expect(canvas.queryByRole("button", { name: m.account.signInWithGoogle })).toBeNull();
+  expect(root.querySelector("[data-signin-status]")).toBeNull();
+}
+
+// The Thai story carries row 23's long values, so the wrap shows in the narrow check; the English
+// one carries row 20's own (ana@example.com, Ana Studio).
+export const SignedIn: Story = story(
+  "th",
+  "Signed in: the account's email and workspace, a way on to the businesses and sign out. Its email and workspace name are long, to show they wrap.",
+  signedIn(LONG_EMAIL, LONG_THAI_NAME),
+  (root, m) =>
+    signedInPlay(root, m, LONG_EMAIL, fill(m.account.workspace, { name: LONG_THAI_NAME })),
+);
+
+export const SignedInInEnglish: Story = story(
+  "en",
+  "Signed in, in English.",
+  signedIn(FIXTURE_EMAIL, FIXTURE_WORKSPACE),
+  (root, m) =>
+    signedInPlay(root, m, FIXTURE_EMAIL, fill(m.account.workspace, { name: FIXTURE_WORKSPACE })),
+);
+
+/** An empty name shows the unnamed line, never "Your workspace:" with nothing after it (row 22). */
+async function unnamedPlay(root: HTMLElement, m: Messages, email: string) {
+  await signedInPlay(root, m, email, m.account.workspaceUnnamed);
+  const prefix = m.account.workspace.split("{")[0]?.trim() ?? "";
+  expect(prefix).not.toBe("");
+  expect(root.textContent).not.toContain(prefix);
+}
+
+export const SignedInNoWorkspaceName: Story = story(
+  "th",
+  "Signed in with no workspace name: the line says the workspace has no name yet.",
+  signedIn(FIXTURE_EMAIL, ""),
+  (root, m) => unnamedPlay(root, m, FIXTURE_EMAIL),
+);
+
+export const SignedInNoWorkspaceNameInEnglish: Story = story(
+  "en",
+  "Signed in with no workspace name, in English. Its email is long, to show it wraps.",
+  signedIn(LONG_EMAIL, ""),
+  (root, m) => unnamedPlay(root, m, LONG_EMAIL),
+);
