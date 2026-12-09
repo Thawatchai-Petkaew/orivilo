@@ -236,9 +236,14 @@ describe("token scope", () => {
       "backdrop.glow-end",
       "backdrop.glow-start",
       "backdrop.ground",
+      // ORV-351 (tech notes 2.1, D1 and D17): the stage's share and its inner layer are the Studio's.
+      "elevation.glass.stage-opacity",
+      "opacity.stage-layer-end",
+      "opacity.stage-layer-start",
       // Round 3 (tech notes 46): the emphasis plane is Studio-scoped, with a remap to the signature.
       "surface.emphasis-end",
       "surface.emphasis-start",
+      "surface.stage-layer",
       "text.on-emphasis",
       "text.on-intent",
     ]);
@@ -901,12 +906,12 @@ describe("round 2: primitives (tech notes 25)", () => {
     expect(tokens.get("primitive", "blur.panel")?.type).toBe("dimension");
   });
 
-  it("keeps the layer sizes of tech notes 49 and R3-B.4a: 226 primitives, 198 semantic, 885 component (882 and the three action tokens of the current row)", () => {
+  it("keeps the layer sizes of tech notes 49 and R3-B.4a, plus ORV-351 (tech notes 2): 226 primitives, 206 semantic (198 and eight), 905 component (885 and twenty)", () => {
     expect([
       tokens.layer("primitive").length,
       tokens.layer("semantic").length,
       tokens.layer("component").length,
-    ]).toEqual([226, 198, 885]);
+    ]).toEqual([226, 206, 905]);
   });
 });
 
@@ -950,16 +955,30 @@ describe("round 2: the rim group and its kind (tech notes 26)", () => {
       ["{color.white}", "{color.white}"],
       ["{opacity.30}", "{opacity.4}"],
     ],
+    // ORV-351 (tech notes 2.1, D2): the stage's rim, white at 0.90 and 0.30 light, 0.30 and 0.08 dark.
+    stage: [
+      ["{color.white}", "{color.white}"],
+      ["{opacity.90}", "{opacity.30}"],
+      ["{color.white}", "{color.white}"],
+      ["{opacity.30}", "{opacity.8}"],
+    ],
   };
   const PARTS = ["start", "start-opacity", "end", "end-opacity"] as const;
 
-  it("holds the five kinds with exactly four tokens each, and 20 in the group", () => {
-    expect(Object.keys(KINDS)).toEqual(["container", "control", "check", "float", "panel"]);
+  it("holds the six kinds with exactly four tokens each, and 24 in the group", () => {
+    expect(Object.keys(KINDS)).toEqual([
+      "container",
+      "control",
+      "check",
+      "float",
+      "panel",
+      "stage",
+    ]);
     const all = tokens
       .layer("semantic")
       .map((t) => t.path)
       .filter((path) => path.startsWith("rim."));
-    expect(all).toHaveLength(20);
+    expect(all).toHaveLength(24);
     for (const kind of Object.keys(KINDS)) {
       expect(
         all.filter((path) => path.startsWith(`rim.${kind}.`)),
@@ -1003,6 +1022,9 @@ describe("round 2: the rim group and its kind (tech notes 26)", () => {
     // Round 3: the emphasis plane is the Card variant's, so no page can paint a second plane.
     expect(theme).not.toMatch(/--color-surface-emphasis-/);
     expect(theme).not.toMatch(/--color-text-on-emphasis/);
+    // ORV-351: the stage's inner layer is the stage nodes' own, a share of white a recipe mixes in,
+    // so no page paints it either (ruling of ORV-351 comment 11250).
+    expect(theme).not.toMatch(/--color-surface-stage-layer/);
     expect(theme).toContain("--color-surface-row-current:");
     expect(theme).toContain("--color-surface-panel-tile:");
     // The rule is by path, not by name: an ordinary colour still reaches the theme.
@@ -1231,7 +1253,7 @@ describe("round 2: component tokens (tech notes 28)", () => {
       expect(tokens.get("component", path), path).toBeUndefined();
   });
 
-  it("reads the glass tokens in exactly 24 component tokens, by chain (round 3 adds the three panel groups)", () => {
+  it("reads the glass tokens in exactly 30 component tokens, by chain (round 3 adds the three panel groups, ORV-351 the two stage groups)", () => {
     const readers = tokens
       .layer("component")
       .filter((t) =>
@@ -1250,9 +1272,13 @@ describe("round 2: component tokens (tech notes 28)", () => {
         ...["card", "table", "top-nav"].flatMap((g) =>
           ["opacity", "blur", "saturate"].map((n) => `${g}.panel-${n}`),
         ),
+        // ORV-351 (tech notes 2.2, D3): the sign-in card's group and the stage nodes' group.
+        ...["card.panel-stage", "node.stage"].flatMap((g) =>
+          ["opacity", "blur", "saturate"].map((n) => `${g}-${n}`),
+        ),
       ].sort(),
     );
-    expect(readers).toHaveLength(24);
+    expect(readers).toHaveLength(30);
   });
 });
 
@@ -1518,5 +1544,110 @@ describe("round 3: component tokens (tech notes 48)", () => {
       "node.swatch-border",
     ])
       expect(tokens.get("component", path), path).toBeUndefined();
+  });
+});
+
+/**
+ * ORV-351 (ORV-347 tech notes sections 2 and 21.2, `signin-glass-1`): the stage's share, its rim kind,
+ * the inner layer's three semantic tokens and the twenty component tokens. Each table is a closed list.
+ */
+describe("ORV-351: the stage glass tokens (tech notes 2)", () => {
+  const sem = (path: string) => tokens.get("semantic", path);
+  const cmp = (path: string) => tokens.get("component", path);
+  const num = (path: string, mode: "light" | "dark") => {
+    const token = sem(path);
+    if (!token) throw new Error(`${path} is missing`);
+    return tokens.resolve(token, mode).value;
+  };
+
+  it("holds the stage share at 1 in light and 0.4 in dark, Studio-scoped", () => {
+    const share = sem("elevation.glass.stage-opacity");
+    expect(share?.type).toBe("number");
+    expect(share?.raw).toEqual({ light: "{opacity.100}", dark: "{opacity.40}" });
+    expect(share?.scope).toBe("studio");
+    expect([
+      num("elevation.glass.stage-opacity", "light"),
+      num("elevation.glass.stage-opacity", "dark"),
+    ]).toEqual([1, 0.4]);
+  });
+
+  /** Section 2.1: path, type, [light, dark], scope. */
+  const LAYER: readonly (readonly [string, string, [string, string], string | undefined])[] = [
+    ["surface.stage-layer", "color", ["{color.white}", "{color.white}"], "studio"],
+    ["opacity.stage-layer-start", "number", ["{opacity.0}", "{opacity.8}"], "studio"],
+    ["opacity.stage-layer-end", "number", ["{opacity.0}", "{opacity.3}"], "studio"],
+  ];
+
+  it("gives the inner layer its ink and its two shares, per mode, each Studio-scoped", () => {
+    for (const [path, type, [light, dark], scope] of LAYER) {
+      const token = sem(path);
+      expect(token?.type, path).toBe(type);
+      expect(token?.raw, path).toEqual({ light, dark });
+      expect(token?.scope, path).toBe(scope);
+    }
+  });
+
+  it("resolves the layer's shares to 0 in light and 0.08 then 0.03 in dark (the top is lighter than the foot)", () => {
+    expect([
+      num("opacity.stage-layer-start", "light"),
+      num("opacity.stage-layer-end", "light"),
+    ]).toEqual([0, 0]);
+    expect(num("opacity.stage-layer-start", "dark")).toBe(0.08);
+    expect(num("opacity.stage-layer-end", "dark")).toBe(0.03);
+  });
+
+  /** Section 2.2: path, type, value. */
+  const COMPONENT: readonly (readonly [string, string, string])[] = [
+    ["card.panel-stage-bg", "color", "{surface.card}"],
+    ["card.panel-stage-opacity", "number", "{elevation.glass.stage-opacity}"],
+    ["card.panel-stage-blur", "dimension", "{elevation.glass.blur}"],
+    ["card.panel-stage-saturate", "number", "{elevation.glass.saturate}"],
+    ["card.panel-stage-rim-start", "color", "{rim.stage.start}"],
+    ["card.panel-stage-rim-start-opacity", "number", "{rim.stage.start-opacity}"],
+    ["card.panel-stage-rim-end", "color", "{rim.stage.end}"],
+    ["card.panel-stage-rim-end-opacity", "number", "{rim.stage.end-opacity}"],
+    ["node.stage-bg", "color", "{surface.card}"],
+    ["node.stage-opacity", "number", "{elevation.glass.stage-opacity}"],
+    ["node.stage-blur", "dimension", "{elevation.glass.blur}"],
+    ["node.stage-saturate", "number", "{elevation.glass.saturate}"],
+    ["node.stage-rim-start", "color", "{rim.stage.start}"],
+    ["node.stage-rim-start-opacity", "number", "{rim.stage.start-opacity}"],
+    ["node.stage-rim-end", "color", "{rim.stage.end}"],
+    ["node.stage-rim-end-opacity", "number", "{rim.stage.end-opacity}"],
+    ["node.stage-layer", "color", "{surface.stage-layer}"],
+    ["node.stage-layer-start-opacity", "number", "{opacity.stage-layer-start}"],
+    ["node.stage-layer-end-opacity", "number", "{opacity.stage-layer-end}"],
+    ["node.stage-layer-solid", "color", "{surface.sunken}"],
+  ];
+
+  it("adds the twenty component tokens of section 2.2, each of the type of what it reads", () => {
+    expect(COMPONENT).toHaveLength(20);
+    for (const [path, type, value] of COMPONENT) {
+      expect(cmp(path)?.raw, path).toBe(value);
+      expect(cmp(path)?.type, path).toBe(type);
+    }
+  });
+
+  it("keeps the layer's four tokens out of the glass readers and the stage rim tokens out of the old rim reader set", () => {
+    const glass = tokens
+      .layer("component")
+      .filter((t) =>
+        tokens.resolve(t, "light").chain.some((c) => c.startsWith("semantic:elevation.glass.")),
+      )
+      .map((t) => t.path);
+    for (const path of [
+      "node.stage-layer",
+      "node.stage-layer-start-opacity",
+      "node.stage-layer-end-opacity",
+      "node.stage-layer-solid",
+    ])
+      expect(glass, path).not.toContain(path);
+  });
+
+  it("renders the stage tokens in the generated CSS", () => {
+    const css = tokens.emitCss();
+    expect(css).toContain("--ds-elevation-glass-stage-opacity:");
+    expect(css).toContain("--cmp-node-stage-layer-solid:");
+    expect(css).toContain("--cmp-card-panel-stage-bg:");
   });
 });

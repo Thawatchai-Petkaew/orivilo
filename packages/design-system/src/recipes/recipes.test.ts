@@ -67,13 +67,13 @@ describe("recipes.css", () => {
     const rules = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
     const glass = rules
       .filter((m) => /backdrop-filter:\s*blur\(/.test(m[2] ?? ""))
-      .map((m) => (m[1] ?? "").trim());
+      .map((m) => (m[1] ?? "").replace(/\s+/g, " ").trim());
     const reduced = [
       ...bare.matchAll(/@media \(prefers-reduced-transparency: reduce\) \{([\s\S]*?\})\s*\}/g),
     ]
       .flatMap((m) => [...(m[1] ?? "").matchAll(/([^{}]+)\{([^{}]*)\}/g)])
       .filter((m) => /backdrop-filter:\s*none/.test(m[2] ?? ""))
-      .map((m) => (m[1] ?? "").trim());
+      .map((m) => (m[1] ?? "").replace(/\s+/g, " ").trim());
     // Where the browser cannot blur, or cannot clip a background to the border area, the share is
     // ignored and the ground is solid (tech notes 32). The five rim members read the widened
     // condition; the node header frame, which takes no rim, keeps the narrow one.
@@ -81,7 +81,7 @@ describe("recipes.css", () => {
       [...bare.matchAll(new RegExp(`${condition.source} \\{([\\s\\S]*?\\})\\s*\\}`, "g"))]
         .flatMap((m) => [...(m[1] ?? "").matchAll(/([^{}]+)\{([^{}]*)\}/g)])
         .filter((m) => /--_glass:\s*var\(--cmp-/.test(m[2] ?? ""))
-        .map((m) => (m[1] ?? "").trim());
+        .map((m) => (m[1] ?? "").replace(/\s+/g, " ").trim());
     const widened = solidUnder(
       /@supports not \(\(backdrop-filter: blur\(1px\)\) and \(background-clip: border-area\)\)/,
     );
@@ -102,6 +102,40 @@ describe("recipes.css", () => {
       .filter((ref, i, all) => all.indexOf(ref) === i)
       .filter((ref) => !css.includes(`var(--cmp-${ref.replace(/\./g, "-")})`));
     expect(unread, "pairs that no recipe uses").toEqual([]);
+  });
+});
+
+/**
+ * The ground-less board (ORV-347 `signin-stage-1` clause 10, tech notes 3.5): the rule names the
+ * board's own root, never a descendant, so a board inside one of its nodes keeps its own ground, and
+ * it comes after the present board's rule it overrides (same weight, later wins).
+ */
+describe("the ground-less board recipe (ORV-347)", () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const root = /\.ds-board\[data-ground="none"\] \{([^{}]*)\}/.exec(bare);
+  const present = bare.indexOf('.ds-board[data-variant="present"] {');
+
+  it("has one rule on the root, after the present board's rule", () => {
+    expect(root, "the rule").not.toBeNull();
+    expect(bare.match(/\.ds-board\[data-ground="none"\] \{/g)).toHaveLength(1);
+    expect(present).toBeGreaterThan(0);
+    expect(bare.indexOf('.ds-board[data-ground="none"] {')).toBeGreaterThan(present);
+  });
+
+  it("takes the ground, the line and the radius off the root and leaves the dots", () => {
+    const body = root?.[1] ?? "";
+    expect(body).toMatch(/background:\s*transparent;/);
+    expect(body).toMatch(/border:\s*0;/);
+    for (const corner of ["start-start", "start-end", "end-start", "end-end"]) {
+      expect(body, corner).toMatch(new RegExp(`border-${corner}-radius:\\s*0;`));
+    }
+    expect(body).toMatch(/--xy-background-color:\s*transparent;/);
+    // The dots keep the present board's colour: the rule does not set the pattern colour.
+    expect(body).not.toContain("--xy-background-pattern-color");
+  });
+
+  it("names no credit: the board renders none, so no rule hides one", () => {
+    expect(root?.[1] ?? "").not.toContain("attribution");
   });
 });
 
@@ -845,10 +879,25 @@ describe("recipe contrast pairs", () => {
     }
   }
 
-  it("counts 388 floored pairs: 259 at the text floor and 129 at 3 (tech notes 55.2)", () => {
-    expect(RECIPE_PAIRS).toHaveLength(388);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(259);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(129);
+  it("counts 391 floored pairs: 261 at the text floor and 130 at 3 (tech notes 55.2, and ORV-347 3.6 adds three)", () => {
+    expect(RECIPE_PAIRS).toHaveLength(391);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(261);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(130);
+  });
+
+  /**
+   * ORV-347 tech notes 3.6 (ORV-351): the solid fallbacks of the stage's glass and layer, each beside
+   * its solid twin. The glass and the layer themselves are proven by `TRANSLUCENT_RULES`.
+   */
+  it("holds the three stage pairs of 3.6: the card's text, the node's body and the mark on the layer's solid ground", () => {
+    const own = RECIPE_PAIRS.filter(
+      (p) => p.slot.endsWith("on the stage") || p.slot.includes("stage layer"),
+    );
+    expect(own.map((p) => [p.recipe, p.slot, p.fg, p.bg, p.floor])).toEqual([
+      ["card", "top panel text on the stage", "card.fg", "card.panel-stage-bg", 4.5],
+      ["node", "body on the stage", "node.fg", "node.stage-bg", 4.5],
+      ["node", "mark on the stage layer, solid", "logo.ink", "node.stage-layer-solid", 3],
+    ]);
   });
 
   /**
@@ -950,8 +999,9 @@ describe("recipe contrast pairs", () => {
       true,
     );
     expect(slots("evidence", "tile")).toBe(2);
+    // Five of round 3 and the stage's "top panel text on the stage" (ORV-347 3.6).
     expect(slots("card", "emphasis") + slots("card", "inverse") + slots("card", "top panel")).toBe(
-      5,
+      6,
     );
     expect(slots("table", "tile")).toBe(5);
     expect(slots("page-header", "title rest") + slots("section-header", "title rest")).toBe(2);
@@ -1558,6 +1608,9 @@ const GLASS_MEMBERS = [
   '.ds-card[data-variant="panel"]',
   '.ds-table__frame[data-surface="panel"]',
   ".ds-backdrop .ds-top-nav",
+  // ORV-351 (ORV-347 tech notes 3.2 and 3.3): the sign-in card and the stage's nodes on the stage backdrop.
+  '.ds-backdrop[data-variant="stage"] .ds-card[data-variant="panel"]',
+  '.ds-backdrop[data-variant="stage"] .ds-board[data-ground="none"] .ds-node:not(.ds-board .ds-board .ds-node)',
 ] as const;
 const GLASS_HEADER = ".ds-node__header";
 /** The widened no-blur condition of the five rim members: it names both features the glass needs. */
@@ -1573,6 +1626,9 @@ const GLASS_GROUP: Readonly<Record<string, string>> = {
   '.ds-card[data-variant="panel"]': "card-panel",
   '.ds-table__frame[data-surface="panel"]': "table-panel",
   ".ds-backdrop .ds-top-nav": "top-nav-panel",
+  '.ds-backdrop[data-variant="stage"] .ds-card[data-variant="panel"]': "card-panel-stage",
+  '.ds-backdrop[data-variant="stage"] .ds-board[data-ground="none"] .ds-node:not(.ds-board .ds-board .ds-node)':
+    "node-stage",
 };
 
 function glassReaderFindings(source: string): string[] {
@@ -1662,11 +1718,11 @@ function commandFindings(source: string): string[] {
 }
 
 describe("the glass readers (ORV-322 round 2, spec row 18, uil-glass-1)", () => {
-  it("reads the 24 glass tokens only in the eight members, with both fallbacks, and the header frame's blur and saturate", () => {
+  it("reads the 30 glass tokens only in the ten members, with both fallbacks, and the header frame's blur and saturate", () => {
     expect(glassReaderFindings(css)).toEqual([]);
   });
 
-  it("holds the member list as the five selectors of tech notes 32 and the three top panels of 54.2, and the header frame as the ninth", () => {
+  it("holds the member list as the five selectors of tech notes 32, the three top panels of 54.2 and the two stage members of ORV-347 3.2 and 3.3, and the header frame as the eleventh", () => {
     expect(GLASS_MEMBERS).toEqual([
       ".ds-toolbar",
       ".ds-board .react-flow__panel.ds-shelf",
@@ -1676,8 +1732,73 @@ describe("the glass readers (ORV-322 round 2, spec row 18, uil-glass-1)", () => 
       '.ds-card[data-variant="panel"]',
       '.ds-table__frame[data-surface="panel"]',
       ".ds-backdrop .ds-top-nav",
+      '.ds-backdrop[data-variant="stage"] .ds-card[data-variant="panel"]',
+      '.ds-backdrop[data-variant="stage"] .ds-board[data-ground="none"] .ds-node:not(.ds-board .ds-board .ds-node)',
     ]);
     expect(GLASS_HEADER).toBe(".ds-node__header");
+  });
+
+  // Row 13 (ORV-351): each of the two stage glass members has its own reduced-transparency block and
+  // its own widened @supports block, each setting its own solid ground. One red per member and block.
+  describe("the stage members' two fallback blocks (row 13)", () => {
+    const STAGE_MEMBERS = GLASS_MEMBERS.slice(-2);
+    const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // A block of one stage member: the at-rule header, then the one rule, then its closing brace.
+    const blockOf = (member: string, header: string) =>
+      new RegExp(
+        `${escape(header)} \\{\\s*${escape(member).replace(/ /g, "\\s+")}\\s*\\{[^}]*\\}\\s*\\}`,
+      );
+
+    it.each(STAGE_MEMBERS)("%s has both blocks in the stylesheet", (member) => {
+      expect(css).toMatch(blockOf(member, "@media (prefers-reduced-transparency: reduce)"));
+      expect(css).toMatch(blockOf(member, GLASS_UNSUPPORTED));
+    });
+
+    it.each(STAGE_MEMBERS)(
+      "tripwire: %s without its reduced-transparency block fails",
+      (member) => {
+        const without = css.replace(
+          blockOf(member, "@media (prefers-reduced-transparency: reduce)"),
+          "",
+        );
+        expect(without).not.toBe(css);
+        expect(glassReaderFindings(without)).toEqual([
+          `${member}: no reduced transparency fallback`,
+        ]);
+      },
+    );
+
+    it.each(STAGE_MEMBERS)("tripwire: %s without its @supports block fails", (member) => {
+      const without = css.replace(blockOf(member, GLASS_UNSUPPORTED), "");
+      expect(without).not.toBe(css);
+      expect(glassReaderFindings(without)).toEqual([`${member}: no @supports fallback`]);
+    });
+
+    it.each(STAGE_MEMBERS)("tripwire: %s falling back to another ground fails", (member) => {
+      const group = GLASS_GROUP[member];
+      const sample = `${member} { --_glass: var(--cmp-card-bg); }`;
+      const block = `@media (prefers-reduced-transparency: reduce) {\n${sample}\n}`;
+      const findings = glassReaderFindings(`${css}\n${block}`);
+      expect(findings).toEqual([`${member}: a fallback does not fall back to its own ground`]);
+      expect(group).toBeDefined();
+    });
+
+    it("writes every stage rule under the stage backdrop's variant, so no existing story computes differently", () => {
+      for (const member of STAGE_MEMBERS)
+        expect(member).toContain('.ds-backdrop[data-variant="stage"]');
+      const own = rules.filter((r) => (STAGE_MEMBERS as readonly string[]).includes(r.selector));
+      expect(own).toHaveLength(6);
+    });
+
+    it("keeps a selected sign-in card opaque: the stage rule sets no --_g, so the panel's --_g (and its selected ground) stays", () => {
+      const card = rules.find((r) => r.selector === STAGE_MEMBERS[0] && r.context.length === 0);
+      expect(decl(card?.body ?? "", "--_g")).toBeUndefined();
+      expect(decl(card?.body ?? "", "--_glass")).toContain("var(--cmp-card-panel-stage-opacity)");
+    });
+
+    it("keeps the nested-board exclusion of the node selector, though the stage draws no nested board", () => {
+      expect(STAGE_MEMBERS[1]).toContain(":not(.ds-board .ds-board .ds-node)");
+    });
   });
 
   it("tripwire: a plain card cannot borrow the panel's share", () => {
@@ -1749,6 +1870,129 @@ describe("the glass readers (ORV-322 round 2, spec row 18, uil-glass-1)", () => 
     expect(tokens.get("component", "command.bg")?.raw).toBe(
       tokens.get("component", "menu.bg")?.raw,
     );
+  });
+});
+
+/**
+ * The inner layer of the stage nodes' media strips (ORV-347 tech notes 3.7, row 34 of ORV-351). One
+ * rule, a vertical gradient of the layer ink from its top share to its foot share, with the same
+ * selector in a reduced-transparency block and in the widened @supports block, each setting the
+ * solid ground `--cmp-node-stage-layer-solid`. It reads no glass token, so it is not a glass member.
+ */
+const LAYER_SELECTOR =
+  '.ds-backdrop[data-variant="stage"] .ds-board[data-ground="none"] .ds-node__media:not(.ds-board .ds-board .ds-node__media)';
+
+function layerFindings(source: string): string[] {
+  const all = parseRules(source);
+  const own = all.filter((r) => r.selector === LAYER_SELECTOR);
+  const found: string[] = [];
+  const base = own.filter((r) => r.context.length === 0);
+  if (base.length !== 1) found.push(`${base.length} base rules, not one`);
+  const body = (base[0]?.body ?? "").replace(/\s+/g, " ");
+  // The gradient is a local, `background` reads it; each stop reads the ink and its own share.
+  const stops = [...body.matchAll(/var\((--cmp-node-stage-layer[a-z-]*)\)/g)].map((m) => m[1]);
+  if (
+    JSON.stringify(stops) !==
+    JSON.stringify([
+      "--cmp-node-stage-layer",
+      "--cmp-node-stage-layer-start-opacity",
+      "--cmp-node-stage-layer",
+      "--cmp-node-stage-layer-end-opacity",
+    ])
+  )
+    found.push(`the gradient reads ${stops.join(", ")}`);
+  if (!/--_layer:\s*linear-gradient\(\s*to bottom,/.test(body))
+    found.push("the layer is not a vertical gradient");
+  if (decl(base[0]?.body ?? "", "background") !== "var(--_layer)")
+    found.push("the layer's background is not var(--_layer)");
+  if (/backdrop-filter/.test(body)) found.push("the layer sets a backdrop filter");
+  for (const [label, context] of [
+    ["reduced transparency", "@media (prefers-reduced-transparency: reduce)"],
+    ["@supports", GLASS_UNSUPPORTED],
+  ] as const) {
+    const block = own.filter((r) => r.context.length === 1 && r.context[0] === context);
+    if (block.length !== 1) found.push(`no ${label} block`);
+    else if (decl(block[0]?.body ?? "", "background") !== "var(--cmp-node-stage-layer-solid)")
+      found.push(`the ${label} block does not set background: var(--cmp-node-stage-layer-solid)`);
+  }
+  return found;
+}
+
+describe("the stage layer (ORV-351, row 34)", () => {
+  it("reads its ink and its two shares in a vertical gradient, and sets the solid ground in both blocks", () => {
+    expect(layerFindings(css)).toEqual([]);
+  });
+
+  it("is an unlayered rule scoped to a stage backdrop and a ground-less board, written after the stage node's fallbacks", () => {
+    const at = (selector: string) => rules.findIndex((r) => r.selector === selector);
+    expect(rules.find((r) => r.selector === LAYER_SELECTOR)?.context).toEqual([]);
+    expect(at(LAYER_SELECTOR)).toBeGreaterThan(at(GLASS_MEMBERS[9] ?? ""));
+    expect(LAYER_SELECTOR).toContain('.ds-backdrop[data-variant="stage"]');
+    expect(LAYER_SELECTOR).toContain('.ds-board[data-ground="none"]');
+  });
+
+  it("tripwire: the @supports block deleted is red", () => {
+    const without = css.replace(
+      /@supports not \(\(backdrop-filter: blur\(1px\)\) and \(background-clip: border-area\)\) \{\s*\.ds-backdrop\[data-variant="stage"\]\s*\.ds-board\[data-ground="none"\]\s*\.ds-node__media[^}]*\}\s*\}/,
+      "",
+    );
+    expect(without).not.toBe(css);
+    expect(layerFindings(without)).toEqual(["no @supports block"]);
+  });
+
+  it("tripwire: the reduced-transparency block deleted is red", () => {
+    const without = css.replace(
+      /@media \(prefers-reduced-transparency: reduce\) \{\s*\.ds-backdrop\[data-variant="stage"\]\s*\.ds-board\[data-ground="none"\]\s*\.ds-node__media[^}]*\}\s*\}/,
+      "",
+    );
+    expect(without).not.toBe(css);
+    expect(layerFindings(without)).toEqual(["no reduced transparency block"]);
+  });
+
+  it("tripwire: a solid ground set to another token is red, in each block", () => {
+    const wrong = css.replace(
+      /(\.ds-node__media:not\(\.ds-board \.ds-board \.ds-node__media\) \{\s*background: )var\(--cmp-node-stage-layer-solid\)/g,
+      "$1var(--cmp-node-stage-bg)",
+    );
+    expect(wrong).not.toBe(css);
+    expect(layerFindings(wrong)).toEqual([
+      "the reduced transparency block does not set background: var(--cmp-node-stage-layer-solid)",
+      "the @supports block does not set background: var(--cmp-node-stage-layer-solid)",
+    ]);
+  });
+
+  it("tripwire: a layer that swaps its two shares is red", () => {
+    const swapped = css
+      .replace("var(--cmp-node-stage-layer-start-opacity)", "@@")
+      .replace(
+        "var(--cmp-node-stage-layer-end-opacity)",
+        "var(--cmp-node-stage-layer-start-opacity)",
+      )
+      .replace("@@", "var(--cmp-node-stage-layer-end-opacity)");
+    expect(layerFindings(swapped)).toEqual([
+      "the gradient reads --cmp-node-stage-layer, --cmp-node-stage-layer-end-opacity, --cmp-node-stage-layer, --cmp-node-stage-layer-start-opacity",
+    ]);
+  });
+});
+
+/**
+ * The stage backdrop (ORV-347 tech notes 3.1, ORV-351): the first glow's centre is a local property
+ * with today's value, and the `stage` variant changes that one value and nothing else.
+ */
+describe("the stage backdrop's glow centre (ORV-351)", () => {
+  const base = rules.find((r) => r.selector === ".ds-backdrop" && r.context.length === 0);
+  const stage = rules.filter((r) => r.selector === '.ds-backdrop[data-variant="stage"]');
+
+  it("keeps the default's first glow where it was: 8% 0%, read through the local property", () => {
+    expect(decl(base?.body ?? "", "--_glow-start-at")).toBe("8% 0%");
+    expect(base?.body).toContain("70% 90% at var(--_glow-start-at)");
+    expect(base?.body).toContain("60% 80% at 100% 100%");
+  });
+
+  it("moves only that centre on the stage variant, to 30% 50%", () => {
+    expect(stage).toHaveLength(1);
+    expect(stage[0]?.context).toEqual([]);
+    expect(stage[0]?.body.replace(/\s+/g, " ").trim()).toBe("--_glow-start-at: 30% 50%;");
   });
 });
 
@@ -2096,7 +2340,8 @@ describe("the rim rule (ORV-322 rounds 2 and 3, spec row 14, uil-rim-1)", () => 
     expect(decl(g('.ds-radio__control[data-state="checked"]')?.body ?? "", "--_g")).toBe(
       "var(--cmp-radio-bg-checked)",
     );
-    for (const member of GLASS_MEMBERS)
+    // The sign-in card on the stage sets only its glass and rim: the panel's own --_g stays (selected is opaque).
+    for (const member of GLASS_MEMBERS.filter((m) => m !== GLASS_MEMBERS[8]))
       expect(
         decl(
           rules.find((r) => r.selector === member && r.context.length === 0)?.body ?? "",

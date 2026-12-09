@@ -2180,6 +2180,29 @@ export const th = {
     knowledge: "ข้อมูลความรู้",
     open: "เปิดหน้าชุดสีของโหนดสี",
   },
+  account: {
+    title: "บัญชี, ORIVILO",
+    heading: "บัญชีและเวิร์กสเปซ",
+    signInHeading: "เข้าสู่ระบบ",
+    brandLine: "Make intent tangible.",
+    signInWithGoogle: "ดำเนินการต่อด้วย Google",
+    signingIn: "กำลังไปหน้าเข้าสู่ระบบของ Google",
+    problem: "ทำไม่สำเร็จ",
+    callbackFailed:
+      'เข้าสู่ระบบด้วย Google ไม่สำเร็จ กด "ดำเนินการต่อด้วย Google" เพื่อลองอีกครั้ง',
+    failed: "ตอนนี้ยังเข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้ง",
+    limitReason: "มีการเข้าสู่ระบบจากเครือข่ายนี้ถี่เกินไป",
+    limitRetry: "ลองใหม่ได้ในอีก {wait}",
+    stageCaption: "ตัวอย่างงานของแบรนด์ ORIVILO บางภาพสร้างด้วย AI",
+    stageAlt:
+      "บอร์ดตัวอย่างงานของแบรนด์ ORIVILO ชิ้นงานเชื่อมกันตามลำดับ บางภาพในบอร์ดสร้างด้วย AI",
+    notConfigured: "ยังเข้าสู่ระบบในสภาพแวดล้อมนี้ไม่ได้ เพราะยังไม่ได้ตั้งค่า Google และฐานข้อมูล",
+    signedInAs: "เข้าสู่ระบบด้วยบัญชี {email}",
+    workspace: "เวิร์กสเปซของคุณ: {name}",
+    workspaceUnnamed: "เวิร์กสเปซของคุณยังไม่มีชื่อ",
+    openBusinesses: "ไปที่ธุรกิจของคุณ",
+    signOut: "ออกจากระบบ",
+  },
 };
 
 export type Messages = typeof th;

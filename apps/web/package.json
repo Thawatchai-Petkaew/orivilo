@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "copy:stage-pictures": "node scripts/copy-stage-pictures.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1175.0",

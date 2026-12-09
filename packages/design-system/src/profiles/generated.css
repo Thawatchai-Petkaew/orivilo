@@ -89,14 +89,18 @@
   --ds-elevation-glass-panel-opacity: var(--op-opacity-100);
   --ds-surface-emphasis-start: var(--ds-brand-signature);
   --ds-surface-emphasis-end: var(--ds-brand-signature);
+  --ds-surface-stage-layer: var(--ds-surface-sunken);
   --ds-text-on-intent: var(--ds-text-on-action);
   --ds-text-on-emphasis: var(--ds-brand-ink);
   --ds-action-intent: var(--ds-action-primary);
   --ds-action-intent-hover: var(--ds-action-primary-hover);
   --ds-action-intent-press: var(--ds-action-primary-press);
+  --ds-elevation-glass-stage-opacity: var(--ds-elevation-glass-panel-opacity);
   --ds-backdrop-ground: var(--ds-surface-canvas);
   --ds-backdrop-glow-start: var(--ds-surface-canvas);
   --ds-backdrop-glow-end: var(--ds-surface-canvas);
+  --ds-opacity-stage-layer-start: var(--ds-elevation-glass-panel-opacity);
+  --ds-opacity-stage-layer-end: var(--ds-elevation-glass-panel-opacity);
 }
 [data-design-profile="professional"][data-mode="dark"] {
   --op-color-slate-25: #FBFCFD;
@@ -184,14 +188,18 @@
   --ds-elevation-glass-panel-opacity: var(--op-opacity-100);
   --ds-surface-emphasis-start: var(--ds-brand-signature);
   --ds-surface-emphasis-end: var(--ds-brand-signature);
+  --ds-surface-stage-layer: var(--ds-surface-sunken);
   --ds-text-on-intent: var(--ds-text-on-action);
   --ds-text-on-emphasis: var(--ds-brand-ink);
   --ds-action-intent: var(--ds-action-primary);
   --ds-action-intent-hover: var(--ds-action-primary-hover);
   --ds-action-intent-press: var(--ds-action-primary-press);
+  --ds-elevation-glass-stage-opacity: var(--ds-elevation-glass-panel-opacity);
   --ds-backdrop-ground: var(--ds-surface-canvas);
   --ds-backdrop-glow-start: var(--ds-surface-canvas);
   --ds-backdrop-glow-end: var(--ds-surface-canvas);
+  --ds-opacity-stage-layer-start: var(--ds-elevation-glass-panel-opacity);
+  --ds-opacity-stage-layer-end: var(--ds-elevation-glass-panel-opacity);
 }
 @media (prefers-color-scheme: dark) {
   [data-design-profile="professional"][data-mode="system"] {
@@ -280,14 +288,18 @@
     --ds-elevation-glass-panel-opacity: var(--op-opacity-100);
     --ds-surface-emphasis-start: var(--ds-brand-signature);
     --ds-surface-emphasis-end: var(--ds-brand-signature);
+    --ds-surface-stage-layer: var(--ds-surface-sunken);
     --ds-text-on-intent: var(--ds-text-on-action);
     --ds-text-on-emphasis: var(--ds-brand-ink);
     --ds-action-intent: var(--ds-action-primary);
     --ds-action-intent-hover: var(--ds-action-primary-hover);
     --ds-action-intent-press: var(--ds-action-primary-press);
+    --ds-elevation-glass-stage-opacity: var(--ds-elevation-glass-panel-opacity);
     --ds-backdrop-ground: var(--ds-surface-canvas);
     --ds-backdrop-glow-start: var(--ds-surface-canvas);
     --ds-backdrop-glow-end: var(--ds-surface-canvas);
+    --ds-opacity-stage-layer-start: var(--ds-elevation-glass-panel-opacity);
+    --ds-opacity-stage-layer-end: var(--ds-elevation-glass-panel-opacity);
   }
 }
 /* Profile friendly: Friendly (เป็นมิตร). 50 overrides, 36 own primitives. */
@@ -380,14 +392,18 @@
   --ds-elevation-glass-panel-opacity: var(--op-opacity-100);
   --ds-surface-emphasis-start: var(--ds-brand-signature);
   --ds-surface-emphasis-end: var(--ds-brand-signature);
+  --ds-surface-stage-layer: var(--ds-surface-sunken);
   --ds-text-on-intent: var(--ds-text-on-action);
   --ds-text-on-emphasis: var(--ds-brand-ink);
   --ds-action-intent: var(--ds-action-primary);
   --ds-action-intent-hover: var(--ds-action-primary-hover);
   --ds-action-intent-press: var(--ds-action-primary-press);
+  --ds-elevation-glass-stage-opacity: var(--ds-elevation-glass-panel-opacity);
   --ds-backdrop-ground: var(--ds-surface-canvas);
   --ds-backdrop-glow-start: var(--ds-surface-canvas);
   --ds-backdrop-glow-end: var(--ds-surface-canvas);
+  --ds-opacity-stage-layer-start: var(--ds-elevation-glass-panel-opacity);
+  --ds-opacity-stage-layer-end: var(--ds-elevation-glass-panel-opacity);
 }
 [data-design-profile="friendly"][data-mode="dark"] {
   --op-color-cream-25: #FDFBF9;
@@ -478,14 +494,18 @@
   --ds-elevation-glass-panel-opacity: var(--op-opacity-100);
   --ds-surface-emphasis-start: var(--ds-brand-signature);
   --ds-surface-emphasis-end: var(--ds-brand-signature);
+  --ds-surface-stage-layer: var(--ds-surface-sunken);
   --ds-text-on-intent: var(--ds-text-on-action);
   --ds-text-on-emphasis: var(--ds-brand-ink);
   --ds-action-intent: var(--ds-action-primary);
   --ds-action-intent-hover: var(--ds-action-primary-hover);
   --ds-action-intent-press: var(--ds-action-primary-press);
+  --ds-elevation-glass-stage-opacity: var(--ds-elevation-glass-panel-opacity);
   --ds-backdrop-ground: var(--ds-surface-canvas);
   --ds-backdrop-glow-start: var(--ds-surface-canvas);
   --ds-backdrop-glow-end: var(--ds-surface-canvas);
+  --ds-opacity-stage-layer-start: var(--ds-elevation-glass-panel-opacity);
+  --ds-opacity-stage-layer-end: var(--ds-elevation-glass-panel-opacity);
 }
 @media (prefers-color-scheme: dark) {
   [data-design-profile="friendly"][data-mode="system"] {
@@ -577,13 +597,17 @@
     --ds-elevation-glass-panel-opacity: var(--op-opacity-100);
     --ds-surface-emphasis-start: var(--ds-brand-signature);
     --ds-surface-emphasis-end: var(--ds-brand-signature);
+    --ds-surface-stage-layer: var(--ds-surface-sunken);
     --ds-text-on-intent: var(--ds-text-on-action);
     --ds-text-on-emphasis: var(--ds-brand-ink);
     --ds-action-intent: var(--ds-action-primary);
     --ds-action-intent-hover: var(--ds-action-primary-hover);
     --ds-action-intent-press: var(--ds-action-primary-press);
+    --ds-elevation-glass-stage-opacity: var(--ds-elevation-glass-panel-opacity);
     --ds-backdrop-ground: var(--ds-surface-canvas);
     --ds-backdrop-glow-start: var(--ds-surface-canvas);
     --ds-backdrop-glow-end: var(--ds-surface-canvas);
+    --ds-opacity-stage-layer-start: var(--ds-elevation-glass-panel-opacity);
+    --ds-opacity-stage-layer-end: var(--ds-elevation-glass-panel-opacity);
   }
 }

@@ -108,7 +108,7 @@ import {
 } from "../components/icons";
 import { DOT_RADIUS, GEOMETRY, RING_STROKE, type LogoForm } from "../components/logo/geometry";
 import { formatNumber } from "../i18n/format";
-import { useLocale, useMessages, useWord } from "../i18n/LocaleProvider";
+import { LocaleProvider, useLocale, useMessages, useWord } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BRAND_PROFILES } from "../profiles/index";
 import { tokens } from "../tokens/index";
@@ -240,6 +240,20 @@ import {
   VIOLET_ON_INK,
   whyGraph,
   WINDOW_AT,
+  STAGE_SAMPLES,
+  stageGraph,
+  type StageLayout,
+  type StageSampleId,
+  type StageView,
+} from "./orivilo-canvas.data";
+
+export type {
+  StageLayout,
+  StageNodeId,
+  StagePlace,
+  StageSampleId,
+  StageSampleRecord,
+  StageView,
 } from "./orivilo-canvas.data";
 
 export interface OriviloCanvasProps {
@@ -271,6 +285,15 @@ const scope = (mode: Mode) => ({ "data-mode": mode, "data-design-profile": BRAND
  * in the generated CSS, and its selectors are unscoped, so one element serves every paint.
  */
 const BrandCss = () => <style data-orivilo-canvas-css="">{BRAND.emitCss()}</style>;
+/** A page's root: the page's context and the brand's CSS, once, for the canvas and for the stage. */
+function PageRoot({ value, children }: { value: PageContextValue; children: ReactNode }) {
+  return (
+    <PageContext.Provider value={value}>
+      <BrandCss />
+      {children}
+    </PageContext.Provider>
+  );
+}
 /** The custom property of a semantic token name, such as "brand.signature". */
 const tokenVar = (token: ArtToken): string => `var(--ds-${token.replaceAll(".", "-")})`;
 /** The mode whose `text.primary` reads on a flood of this paint. */
@@ -320,13 +343,24 @@ interface PageContextValue {
   /** Live trees mount once this is true; the canvas turns it on after the first fit. */
   live: boolean;
   fail: (id: ImageId) => void;
+  /** The sign-in stage draws this page (`OriviloStage`); false for the prototype, which draws as it did. */
+  stage: boolean;
+  /** `swatches` draws the palette piece as its swatches alone (ORV-347 `signin-stage-1` clause 12). */
+  palette: "named" | "swatches";
+  /** `book` draws the brand in use and the two book parts as pictures of the brand book (design B9). */
+  samples: "board" | "book";
 }
+/** What the prototype page runs with: the page draws as it did before the stage existed. */
+const NOT_STAGE = { stage: false, palette: "named", samples: "board" } as const;
 const PageContext = createContext<PageContextValue>({
   mode: "light",
   missing: new Set(),
   live: true,
   fail: () => undefined,
+  ...NOT_STAGE,
 });
+/** A stage draws its pictures lazily with the size set, so none of them delays the button (row 8). */
+const LAZY = { loading: "lazy", decoding: "async" } as const;
 
 // ---- frames
 
@@ -904,7 +938,7 @@ function Scene({
   /** No tile radius: page 46's halves meet at the page's edges and at their seam. */
   square?: boolean;
 }) {
-  const { missing } = useContext(PageContext);
+  const { missing, stage } = useContext(PageContext);
   const image = imageOf(content.image);
   const quad = image.quad;
   if (!quad) throw new RangeError(`orivilo-canvas: scene ${image.id} has no quad`);
@@ -961,6 +995,7 @@ function Scene({
           alt=""
           data-lockup=""
           data-tone={lockup.tone}
+          {...(stage ? LAZY : {})}
           className="block"
           style={{ width: lockupWidth, height: (lockupWidth * 150) / 663 }}
         />
@@ -1821,7 +1856,7 @@ function Glows({ layers }: { layers: readonly GlowLayer[] }) {
  */
 function Glass({ placements }: { placements: readonly GlassPlacement[] }) {
   const m = useMessages();
-  const { missing, fail } = useContext(PageContext);
+  const { missing, fail, stage } = useContext(PageContext);
   const fade = placements.some((g) => g.bottomFade);
   return (
     <>
@@ -1839,6 +1874,7 @@ function Glass({ placements }: { placements: readonly GlassPlacement[] }) {
             alt={copyOf(m, `image.alt.${g.id}` as CopyKey)}
             data-glass={g.id}
             decoding="async"
+            {...(stage ? { loading: "lazy" as const } : {})}
             className="absolute max-w-none object-contain"
             style={{
               left: fx(g.box.x),
@@ -4476,7 +4512,7 @@ function HomeFrame({ view }: { view: PhoneView }) {
 /** A glass render drawn inside art, at a box in px of its container; missing draws nothing. */
 function GlassArt({ id, box }: { id: GlassId; box: Box }) {
   const m = useMessages();
-  const { missing, fail } = useContext(PageContext);
+  const { missing, fail, stage } = useContext(PageContext);
   if (missing.has(id)) return null;
   const record = imageOf(id);
   return (
@@ -4488,6 +4524,7 @@ function GlassArt({ id, box }: { id: GlassId; box: Box }) {
       data-glass={id}
       data-glass-art=""
       decoding="async"
+      {...(stage ? { loading: "lazy" as const } : {})}
       className="absolute max-w-none object-contain"
       style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
       onError={() => fail(id)}
@@ -5987,6 +6024,23 @@ function LogoBody({
 
 function PaletteBody() {
   const m = useMessages();
+  const { palette } = useContext(PageContext);
+  // The stage's form (`signin-stage-1` clause 12): the strip of swatches alone, at the design's
+  // height, with no name, no hex and no line under it. Its 2 px gaps show the node's own ground.
+  if (palette === "swatches") {
+    return (
+      <div className="ds-node__media flex bg-surface-sunken p-px" style={{ height: 120, gap: 2 }}>
+        {PALETTE.map((entry) => (
+          <div
+            key={entry.id}
+            data-swatch={entry.id}
+            className="min-w-0 flex-1"
+            style={{ background: entry.hex }}
+          />
+        ))}
+      </div>
+    );
+  }
   const modeOf = (id: PaletteId): Mode => (id === "violet" || id === "ink" ? "dark" : "light");
   return (
     <>
@@ -6126,6 +6180,74 @@ function BookStack({ part }: { part: BookPart }) {
         <ArtFrame design={BOARD_DESIGN} width={342}>
           <BookPageArt n={firstPageOf(part)} />
         </ArtFrame>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One derived picture of the stage's book samples (design B9), at its box in flow px. `alt` is empty:
+ * the stage root carries the one name. The tile takes the media radius; the size is set, so the
+ * strip never moves when the file arrives.
+ */
+function StageSample({ id, w, h }: { id: StageSampleId; w: number; h: number }) {
+  const record = STAGE_SAMPLES.find((s) => s.id === id);
+  if (!record) throw new RangeError(`orivilo-canvas: no stage sample ${id}`);
+  return (
+    <img
+      src={record.file}
+      width={w}
+      height={h}
+      alt=""
+      {...LAZY}
+      className="block max-w-none shrink-0 rounded-media object-cover"
+      style={{ width: w, height: h }}
+    />
+  );
+}
+
+/**
+ * The brand in use on the stage (`samples: "book"`, design B9): one strip of four pictures of the
+ * brand book, the station panel as the lead over the landing screen and the staff badge, the phone
+ * at the end, then the line as the prototype draws it.
+ */
+function UseSamples() {
+  const m = useMessages();
+  const record = BOARDS.inUse;
+  return (
+    <>
+      <div className="ds-node__media flex bg-surface-sunken" style={{ gap: 4 }}>
+        <div className="flex flex-col" style={{ gap: 4 }}>
+          <StageSample id="use-billboard" w={356} h={198} />
+          <div className="flex" style={{ gap: 4 }}>
+            <StageSample id="use-landing" w={255} h={138} />
+            <StageSample id="use-badge" w={97} h={138} />
+          </div>
+        </div>
+        <StageSample id="use-phone" w={182} h={340} />
+      </div>
+      <div className="flex items-center gap-2 px-2 py-1.5">
+        <Badge size="sm">{copyOf(m, record.badge)}</Badge>
+        <span className={MUTED}>{copyOf(m, record.line)}</span>
+      </div>
+    </>
+  );
+}
+
+/**
+ * A brand book part on the stage (`samples: "book"`, design B9): one strip of its lead page and a
+ * column of two more pages, all at the page's 16 to 10, with no sheet edges above it.
+ */
+function BookPages({ part }: { part: "logo" | "colour" }) {
+  const ids = STAGE_SAMPLES.filter((s) => s.node === (part === "logo" ? "bb-logo" : "bb-colour"));
+  const [lead, top, foot] = ids;
+  if (!lead || !top || !foot) throw new RangeError(`orivilo-canvas: part ${part} has no 3 samples`);
+  return (
+    <div className="ds-node__media flex bg-surface-sunken" style={{ gap: 4 }}>
+      <StageSample id={lead.id} w={280.8} h={175.5} />
+      <div className="flex flex-col" style={{ gap: 4 }}>
+        <StageSample id={top.id} w={137.2} h={85.75} />
+        <StageSample id={foot.id} w={137.2} h={85.75} />
       </div>
     </div>
   );
@@ -6454,6 +6576,13 @@ function TypeBody() {
 
 function NodeBody({ record }: { record: NodeRecord }) {
   const body = record.body;
+  const { samples } = useContext(PageContext);
+  // The stage's book samples (`samples: "book"`): three nodes draw pictures of the brand book.
+  if (samples === "book") {
+    if (record.id === "u-board") return <UseSamples />;
+    if (record.id === "bb-logo") return <BookPages part="logo" />;
+    if (record.id === "bb-colour") return <BookPages part="colour" />;
+  }
   switch (body.kind) {
     case "rows":
       return <Rows body={body} />;
@@ -7029,13 +7158,13 @@ export function OriviloCanvas({
       missing,
       live,
       fail: (id) => setFailed((prev) => new Set(prev).add(id)),
+      ...NOT_STAGE,
     }),
     [profile?.mode, missing, live],
   );
   const onLive = useMemo(() => () => setLive(true), []);
   return (
-    <PageContext.Provider value={context}>
-      <BrandCss />
+    <PageRoot value={context}>
       <main className="flex min-h-dvh flex-col gap-4 p-4">
         <PageHeader title={m.orvCanvas.title} description={m.orvCanvas.description} />
         <div
@@ -7084,6 +7213,98 @@ export function OriviloCanvas({
           />
         ) : null}
       </main>
-    </PageContext.Provider>
+    </PageRoot>
+  );
+}
+
+// ---- the sign-in stage (ORV-347, tech notes section 7)
+
+export interface OriviloStageProps {
+  layout: StageLayout;
+  /** `swatches` draws the palette piece as its swatches alone (signin-stage-1 clause 12). */
+  palette?: "named" | "swatches" | undefined;
+  /**
+   * `book` draws the brand in use as four of the brand book's pictures and the two book parts as
+   * three of their pages each (design B9); `board` the prototype's own bodies.
+   */
+  samples?: "board" | "book" | undefined;
+}
+
+/** The stage never marks a picture missing: its pictures are the app's own files. */
+const NO_IMAGES: ReadonlySet<ImageId> = new Set();
+const NO_FAIL = () => undefined;
+
+/**
+ * Puts the board at the layout's view. The pane's zoom handler exists only once the board has
+ * mounted, so the view is set when it does and whenever it changes.
+ */
+function StageViewport({ view }: { view: StageView }) {
+  const flow = useReactFlow();
+  const initialized = flow.viewportInitialized;
+  const instance = useRef(flow);
+  useEffect(() => {
+    instance.current = flow;
+  });
+  useLayoutEffect(() => {
+    if (!initialized) return;
+    void instance.current.setViewport(view, { duration: 0 });
+  }, [initialized, view.x, view.y, view.zoom]);
+  return null;
+}
+
+function StageBoard({ layout }: { layout: StageLayout }) {
+  const m = useMessages();
+  // The board is controlled, as the prototype's is: it reports each node's measured size through
+  // `onChange`, and a new layout or locale rebuilds the graph. The key is the places' values, so
+  // a layout object made anew with the same places keeps the measured graph.
+  const key = layout.places.map((p) => `${p.id}:${p.x}:${p.y}:${p.w ?? ""}`).join("|");
+  const [held, setHeld] = useState(() => ({ m, key, graph: stageGraph(m, layout.places) }));
+  const graph = held.m === m && held.key === key ? held.graph : stageGraph(m, layout.places);
+  return (
+    <CanvasBoard
+      variant="present"
+      ground="none"
+      chrome={false}
+      minimap={false}
+      fitView={false}
+      graph={graph}
+      onChange={(next) => setHeld({ m, key, graph: next })}
+      label={m.orvCanvas.board}
+      renderBody={renderBody}
+    >
+      <StageViewport view={layout.view} />
+    </CanvasBoard>
+  );
+}
+
+/**
+ * The sample work of the sign-in screen (`signin-stage-1`): the prototype's own nodes and edges at
+ * the places of a layout, at one fixed view, as a picture only. Its pieces are English whatever
+ * the page's language (the locale is fixed inside), the element that holds them is `inert`, hidden
+ * from the accessibility tree and marked `lang="en"`, and every edge shows the board's flow. The
+ * host owns the box (`position: relative` with its size), the one name and the caption.
+ */
+export function OriviloStage({ layout, palette = "named", samples = "board" }: OriviloStageProps) {
+  const profile = useDesignProfile();
+  const context = useMemo<PageContextValue>(
+    () => ({
+      mode: profile?.mode ?? "light",
+      missing: NO_IMAGES,
+      live: true,
+      fail: NO_FAIL,
+      stage: true,
+      palette,
+      samples,
+    }),
+    [profile?.mode, palette, samples],
+  );
+  return (
+    <PageRoot value={context}>
+      <LocaleProvider locale="en">
+        <div data-stage-pieces="" lang="en" inert aria-hidden="true" className="absolute inset-0">
+          <StageBoard layout={layout} />
+        </div>
+      </LocaleProvider>
+    </PageRoot>
   );
 }

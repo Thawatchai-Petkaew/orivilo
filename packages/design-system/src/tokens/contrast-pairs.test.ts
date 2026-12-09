@@ -24,6 +24,7 @@ import {
   exactRatio as exactRatioOf,
   mixOver,
   parseRgb,
+  saturateRgb,
   reportBoundary,
   reportRim,
   semanticPairs,
@@ -579,18 +580,19 @@ describe("the contrast script (ORV-322 row 5)", () => {
   it("prints the two lines of tech notes 55.7, with 0 under floor and the no-claim", () => {
     const lines = output().trimEnd().split("\n");
     expect(lines.slice(-2)).toEqual([
-      "117 semantic pairs x 4 sets x 2 modes = 936 checks; 388 recipe pairs x 4 x 2 = 3104 checks; 30 translucent pairs = 168 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
-      "4 semantic, 29 recipe boundary and 30 rim pairs x 4 x 2 = 504 reported with no floor (ADR 0024); no claim of WCAG 2.2 SC 1.4.11",
+      "117 semantic pairs x 4 sets x 2 modes = 936 checks; 391 recipe pairs x 4 x 2 = 3128 checks; 47 translucent pairs = 236 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
+      "4 semantic, 29 recipe boundary and 32 rim pairs x 4 x 2 = 520 reported with no floor (ADR 0024); no claim of WCAG 2.2 SC 1.4.11",
     ]);
-    // 63 report lines, one blank line and the two closing lines: 66 in all (tech notes 55.7).
-    expect(lines).toHaveLength(66);
+    // 65 report lines (the stage rim adds two), one blank line and the two closing lines: 68 in all
+    // (tech notes 55.7 and ORV-347 4.3).
+    expect(lines).toHaveLength(68);
   }, 60_000);
 
-  it("lists each boundary and rim pair by name with its ratios and no pass or fail: 63 report lines", () => {
+  it("lists each boundary and rim pair by name with its ratios and no pass or fail: 65 report lines", () => {
     const lines = output()
       .split("\n")
       .filter((l) => l.startsWith("report"));
-    expect(lines).toHaveLength(63);
+    expect(lines).toHaveLength(65);
     expect(lines.some((l) => l.includes("border.control-hover on surface.card"))).toBe(true);
     for (const l of lines) expect(l).not.toMatch(/\b(pass|FAIL)\b/);
   }, 60_000);
@@ -623,15 +625,15 @@ describe("the contrast script (ORV-322 row 5)", () => {
     expect(run.stdout).toContain(`; ${fails.length} under floor, 0 unexplained;`);
   }, 60_000);
 
-  it("prints one rim line per rule, stop and parent: 30, two decimals, per set and mode", () => {
+  it("prints one rim line per rule, stop and parent: 32, two decimals, per set and mode", () => {
     const rim = output()
       .split("\n")
       .filter((l) => l.startsWith("report  rim | "));
-    expect(rim).toHaveLength(30);
+    expect(rim).toHaveLength(32);
     expect(rim[0]).toMatch(
       /^report {2}rim \| container start on surface\.card over surface\.canvas {2}neutral: light 1\.10, dark 1\.46; professional: light \d\.\d\d, dark \d\.\d\d; friendly: .*; orivilo: .*$/,
     );
-    expect(rim.at(-1)).toContain("check end on surface.card over surface.sunken");
+    expect(rim.at(-1)).toContain("stage end on surface.card over backdrop.ground");
   }, 60_000);
 });
 
@@ -642,7 +644,7 @@ describe("the contrast script (ORV-322 row 5)", () => {
  * two decimals.
  */
 describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
-  it("is exactly the ten rules of 34.1 and 55.4, in order, each with its ground and parents", () => {
+  it("is exactly the eleven rules of 34.1, 55.4 and ORV-347 4.1, in order, each with its ground and parents", () => {
     expect(RIM_RULES.map((r) => [r.kind, r.ground, ...r.on])).toEqual([
       ["container", "surface.card", "surface.canvas", "surface.board"],
       ["control", "surface.sunken", "surface.canvas", "surface.card"],
@@ -655,6 +657,8 @@ describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
       ["container", "surface.card", "surface.sunken"],
       ["control", "surface.card", "surface.sunken"],
       ["check", "surface.card", "surface.sunken"],
+      // ORV-347 tech notes 4.1: the stage rim on the card, over the backdrop's ground.
+      ["stage", "surface.card", "backdrop.ground"],
     ]);
   });
 
@@ -680,8 +684,8 @@ describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
     return row.ratio.toFixed(2);
   };
 
-  it("reports 30 pairs x 4 sets x 2 modes with a ratio and no floor or pass", () => {
-    expect(rows).toHaveLength(30 * 4 * 2);
+  it("reports 32 pairs x 4 sets x 2 modes with a ratio and no floor or pass", () => {
+    expect(rows).toHaveLength(32 * 4 * 2);
     for (const r of rows) {
       expect(r).not.toHaveProperty("floor");
       expect(r).not.toHaveProperty("pass");
@@ -707,6 +711,8 @@ describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
     ["container", "surface.card", "surface.sunken", ["1.20", "1.02", "1.24", "1.00"]],
     ["control", "surface.card", "surface.sunken", ["1.07", "1.20", "1.12", "1.09"]],
     ["check", "surface.card", "surface.sunken", ["1.07", "1.28", "1.76", "1.24"]],
+    // ORV-347 tech notes 4.3: the stage rim, top then foot, light then dark.
+    ["stage", "surface.card", "backdrop.ground", ["1.20", "1.20", "3.30", "1.54"]],
   ];
 
   it("matches the neutral columns of 34.1, to the two decimals", () => {
@@ -765,9 +771,11 @@ describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
     ]);
   });
 
-  it("names the ten rim colours, so none is unexplained and none is exempt", () => {
+  it("names the twelve rim colours, so none is unexplained and none is exempt", () => {
     const named = RIM_RULES.map((r) => r.kind);
-    expect(new Set(named)).toEqual(new Set(["container", "control", "check", "float", "panel"]));
+    expect(new Set(named)).toEqual(
+      new Set(["container", "control", "check", "float", "panel", "stage"]),
+    );
     for (const { id, set } of CONTRAST_SETS) {
       const unexplained = unexplainedColours(set).filter((path) => path.startsWith("rim."));
       expect(unexplained, id).toEqual([]);
@@ -779,10 +787,11 @@ describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
 /**
  * Round 2 (tech notes section 34.2, `uil-translucent-1`): text on a translucent surface holds its
  * floor over its worst backdrop. After round 3 (55.3) a closed list of twelve entries, 30 pairs, 168
- * checks. The command palette has no entry: it is solid (design R2-B.5 row G1, tech notes 32.1).
+ * checks; ORV-347 PR 1 adds "Text on the dark backdrop" (tech notes 4.2): 13 entries, 34 pairs, 184
+ * checks; ORV-351 adds the three stage entries (tech notes 4.2): 16 entries, 47 pairs, 236 checks. The command palette has no entry: it is solid (design R2-B.5 row G1, tech notes 32.1).
  */
 describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
-  it("is the twelve entries of 34.2 and 55.3, in order, with 30 foregrounds", () => {
+  it("is the sixteen entries of 34.2, 55.3 and ORV-347 4.2, in order, with 47 foregrounds", () => {
     expect(TRANSLUCENT_RULES.map((r) => r.member)).toEqual([
       "NodeToolbar",
       "CanvasControls",
@@ -796,8 +805,12 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
       "TaskBar current row track",
       "Toast action",
       "Toast action, hover",
+      "Text on the dark backdrop",
+      "Node on the stage",
+      "Top panel on the stage",
+      "Inner layer on the stage",
     ]);
-    expect(TRANSLUCENT_RULES.flatMap((r) => r.fg)).toHaveLength(30);
+    expect(TRANSLUCENT_RULES.flatMap((r) => r.fg)).toHaveLength(47);
     expect(TRANSLUCENT_RULES.map((r) => [r.surface, r.opacity, r.modes.join("+")])).toEqual([
       ["surface.card", "elevation.glass.opacity", "light+dark"],
       ["surface.card", "elevation.glass.opacity", "light+dark"],
@@ -811,6 +824,10 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
       ["text.on-row-current", "opacity.row-current-track", "light+dark"],
       ["text.on-inverse", "opacity.inverse-fill", "light+dark"],
       ["text.on-inverse", "opacity.inverse-fill-hover", "light+dark"],
+      ["backdrop.glow-start", "backdrop.glow-start-opacity", "dark"],
+      ["surface.card", "elevation.glass.stage-opacity", "dark"],
+      ["surface.card", "elevation.glass.stage-opacity", "dark"],
+      ["surface.stage-layer", "opacity.stage-layer-start", "dark"],
     ]);
   });
 
@@ -835,13 +852,25 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
       ["text.on-row-current 3"],
       ["text.on-inverse 4.5"],
       ["text.on-inverse 4.5"],
+      ["text.primary 4.5", "text.secondary 4.5", "text.link 4.5", "focus.ring 3"],
+      [
+        "text.primary 4.5",
+        "text.secondary 4.5",
+        "port.text 3",
+        "port.image 3",
+        "port.palette 3",
+        "port.type 3",
+        "port.profile 3",
+      ],
+      ["text.primary 4.5", "text.secondary 4.5", "focus.ring 3", "action.primary 3"],
+      ["text.primary 3", "brand.signature 3"],
     ]);
   });
 
   const results = checkTranslucent(CONTRAST_SETS);
 
-  it("runs 168 checks and none is under its floor", () => {
-    expect(results).toHaveLength(168);
+  it("runs 236 checks and none is under its floor", () => {
+    expect(results).toHaveLength(236);
     const failed = results.filter((r) => !r.pass);
     expect(
       failed.map((r) => `${r.member} ${r.profile} ${r.mode} ${r.fg} ${r.ratio.toFixed(2)}`),
@@ -882,6 +911,13 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
     // The running row's track is its own ink at a share over the current row's ground.
     expect(by("TaskBar current row track")).toEqual(["surface.row-current"]);
     expect(by("Toast action")).toEqual(["surface.inverse"]);
+    // Text on the dark backdrop: the bare ground, and the lime glow over the ground (the violet glow
+    // is the member's own surface, so the violet peak is the ground under it and the lime peak is
+    // where both glows meet).
+    expect(by("Text on the dark backdrop")).toEqual([
+      "backdrop.ground",
+      { mix: "backdrop.glow-end", share: "backdrop.glow-end-opacity", over: "backdrop.ground" },
+    ]);
   });
 
   /** The lowest ratio of each foreground over every set, as 34.2 prints it: [member, fg, mode, ratio]. */
@@ -924,6 +960,25 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
     ["Toast action", "text.on-inverse", "dark", "11.70"],
     ["Toast action, hover", "text.on-inverse", "light", "7.31"],
     ["Toast action, hover", "text.on-inverse", "dark", "9.83"],
+    // ORV-347 tech notes 4.3: the lowest over the four sets, in dark.
+    ["Text on the dark backdrop", "text.primary", "dark", "11.71"],
+    ["Text on the dark backdrop", "text.secondary", "dark", "5.89"],
+    ["Text on the dark backdrop", "text.link", "dark", "6.17"],
+    ["Text on the dark backdrop", "focus.ring", "dark", "4.75"],
+    // ORV-347 tech notes 4.3 (ORV-351): the lowest over the four sets, in dark.
+    ["Node on the stage", "text.primary", "dark", "11.84"],
+    ["Node on the stage", "text.secondary", "dark", "6.65"],
+    ["Node on the stage", "port.text", "dark", "12.54"],
+    ["Node on the stage", "port.image", "dark", "9.57"],
+    ["Node on the stage", "port.palette", "dark", "8.05"],
+    ["Node on the stage", "port.type", "dark", "7.10"],
+    ["Node on the stage", "port.profile", "dark", "8.40"],
+    ["Top panel on the stage", "text.primary", "dark", "11.84"],
+    ["Top panel on the stage", "text.secondary", "dark", "6.65"],
+    ["Top panel on the stage", "focus.ring", "dark", "5.34"],
+    ["Top panel on the stage", "action.primary", "dark", "5.34"],
+    ["Inner layer on the stage", "text.primary", "dark", "9.39"],
+    ["Inner layer on the stage", "brand.signature", "dark", "4.23"],
   ];
 
   it("reproduces the worst figures of 34.2 to two decimals", () => {
@@ -961,6 +1016,18 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
     ])
       expect(
         results.some((r) => r.member === member && r.mode === "dark"),
+        member,
+      ).toBe(false);
+  });
+
+  it("runs the three stage entries in dark only: in light the share is 1 and no stage is drawn", () => {
+    for (const member of [
+      "Node on the stage",
+      "Top panel on the stage",
+      "Inner layer on the stage",
+    ])
+      expect(
+        results.some((r) => r.member === member && r.mode === "light"),
         member,
       ).toBe(false);
   });
@@ -1013,6 +1080,138 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
       expect(unexplainedColours(set), id).toEqual([]);
       expect(staleExemptions(set), id).toEqual([]);
     }
+  });
+});
+
+/**
+ * ORV-351 (ORV-347 tech notes 4.1 to 4.3, `signin-glass-1`): the grammar's two new terms, the member's
+ * own backdrop saturation (`saturate`) and the translucent member a surface sits on (`under`), and
+ * the three stage entries. Entries without the terms compute exactly as before (the 184 checks of
+ * the thirteen older entries are held by the figures above).
+ */
+describe("the stage entries and the grammar's saturate and under terms (ORV-351)", () => {
+  const stage = (member: string) => TRANSLUCENT_RULES.find((r) => r.member === member);
+  const results = checkTranslucent(CONTRAST_SETS);
+  const lowest = (member: string, fg: string, profile?: string) => {
+    const own = results.filter(
+      (r) => r.member === member && r.fg === fg && (!profile || r.profile === profile),
+    );
+    return Math.min(...own.map((r) => r.ratio));
+  };
+
+  it("names the four backdrops of the stage: the ground, the violet and lime peaks, and an unblurred dot", () => {
+    const backdrops = [
+      "backdrop.ground",
+      { mix: "backdrop.glow-start", share: "backdrop.glow-start-opacity", over: "backdrop.ground" },
+      { mix: "backdrop.glow-end", share: "backdrop.glow-end-opacity", over: "backdrop.ground" },
+      "surface.sunken",
+    ];
+    for (const member of [
+      "Node on the stage",
+      "Top panel on the stage",
+      "Inner layer on the stage",
+    ])
+      expect(stage(member)?.backdrops, member).toEqual(backdrops);
+  });
+
+  it("gives the three entries the node's own saturate and, for the layer, the node's glass under it", () => {
+    expect(stage("Node on the stage")?.saturate).toBe("elevation.glass.saturate");
+    expect(stage("Top panel on the stage")?.saturate).toBe("elevation.glass.saturate");
+    expect(stage("Inner layer on the stage")?.saturate).toBe("elevation.glass.saturate");
+    expect(stage("Node on the stage")?.under).toBeUndefined();
+    expect(stage("Top panel on the stage")?.under).toBeUndefined();
+    expect(stage("Inner layer on the stage")?.under).toEqual({
+      surface: "surface.card",
+      opacity: "elevation.glass.stage-opacity",
+    });
+    // The thirteen older entries leave both terms out, so none of their figures can move.
+    for (const rule of TRANSLUCENT_RULES.slice(0, 13)) {
+      expect(rule.saturate, rule.member).toBeUndefined();
+      expect(rule.under, rule.member).toBeUndefined();
+    }
+  });
+
+  it("applies the saturate matrix of Filter Effects 1 to sRGB channels and clamps to 0 to 255", () => {
+    expect(saturateRgb([120, 80, 200], 1)).toEqual([120, 80, 200]);
+    const grey = saturateRgb([255, 0, 0], 0);
+    expect(grey.map((c) => c.toFixed(1))).toEqual(["54.3", "54.3", "54.3"]);
+    // 1.4 pushes red's red over 255 and its green under 0: both clamp.
+    expect(saturateRgb([255, 0, 0], 1.4)).toEqual([255, 0, 0]);
+    const mid = saturateRgb([100, 150, 200], 1.4);
+    expect(mid.map((c) => c.toFixed(2))).toEqual(["82.82", "152.82", "222.82"]);
+  });
+
+  it("names a backdrop of an entry with saturate or under by it: ' saturated', then ' under <surface>'", () => {
+    const node = results.find((r) => r.member === "Node on the stage" && r.fg === "text.secondary");
+    expect(node?.backdrop).toMatch(/ saturated$/);
+    const layer = results.find((r) => r.member === "Inner layer on the stage");
+    expect(layer?.backdrop).toMatch(/ saturated under surface\.card$/);
+  });
+
+  it("reproduces the neutral figures of 4.3: the worst is the saturated violet glow", () => {
+    expect(lowest("Node on the stage", "text.secondary", "neutral").toFixed(2)).toBe("6.65");
+    const worst = results.find(
+      (r) =>
+        r.member === "Node on the stage" &&
+        r.fg === "text.secondary" &&
+        r.profile === "neutral" &&
+        r.ratio === lowest("Node on the stage", "text.secondary", "neutral"),
+    );
+    expect(worst?.backdrop).toBe(
+      "backdrop.glow-start at backdrop.glow-start-opacity over backdrop.ground saturated",
+    );
+    expect(lowest("Inner layer on the stage", "brand.signature", "neutral").toFixed(2)).toBe(
+      "4.23",
+    );
+    expect(lowest("Inner layer on the stage", "text.primary", "professional").toFixed(2)).toBe(
+      "9.39",
+    );
+  });
+
+  it("tripwire: over the violet glow the Node entry reads 6.65 with its saturate and 6.84 without it, neutral text.secondary", () => {
+    const node = stage("Node on the stage");
+    if (!node) throw new Error("no Node entry");
+    const violet = node.backdrops[1];
+    if (!violet) throw new Error("no violet backdrop");
+    const sets = CONTRAST_SETS.filter((s) => s.id === "neutral");
+    const read = (rule: typeof node) =>
+      Math.min(
+        ...checkTranslucent(sets, [{ ...rule, backdrops: [violet] }])
+          .filter((r) => r.fg === "text.secondary")
+          .map((r) => r.ratio),
+      ).toFixed(2);
+    expect(read(node)).toBe("6.65");
+    const flat = { ...node };
+    delete flat.saturate;
+    expect(read(flat)).toBe("6.84");
+  });
+
+  it("tripwire: the Inner layer entry without under reads 4.01 for neutral brand.signature, not 4.23", () => {
+    const layer = stage("Inner layer on the stage");
+    if (!layer) throw new Error("no Inner layer entry");
+    const flat = { ...layer };
+    delete flat.under;
+    const sets = CONTRAST_SETS.filter((s) => s.id === "neutral");
+    const own = checkTranslucent(sets, [flat]).filter((r) => r.fg === "brand.signature");
+    expect(Math.min(...own.map((r) => r.ratio)).toFixed(2)).toBe("4.01");
+  });
+
+  it("tripwire: color.gray.400 at #5B5B5B puts a stage entry under its floor", () => {
+    const broken = structuredClone(primitives) as typeof primitives;
+    broken.color.gray["400"].$value = "#5B5B5B";
+    const sets = [{ id: "neutral", set: new TokenSet(broken, semantic, component) }];
+    const failed = checkTranslucent(sets).filter((r) => !r.pass);
+    const members = new Set(failed.map((r) => r.member));
+    expect(members.has("Node on the stage")).toBe(true);
+    expect(members.has("Top panel on the stage")).toBe(true);
+  });
+
+  it("covers surface.stage-layer through the layer entry: neither unexplained nor exempt", () => {
+    for (const { id, set } of CONTRAST_SETS) {
+      expect(unexplainedColours(set), id).toEqual([]);
+      expect(staleExemptions(set), id).toEqual([]);
+    }
+    expect(EXEMPT).not.toHaveProperty("surface.stage-layer");
   });
 });
 

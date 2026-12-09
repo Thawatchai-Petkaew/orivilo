@@ -14,7 +14,8 @@
  * reports the edge of light by name with no floor (ADR 0024, ADR 0026), and `TRANSLUCENT_RULES`
  * holds text on a translucent surface at its floor over its worst backdrop (`uil-translucent-1`).
  * Round 3 adds two pair rules, two `TEXT_SURFACES` names, four rim rules and three translucent
- * entries (tech notes section 55).
+ * entries (tech notes section 55). ORV-347 adds the stage rim kind, the `saturate` and `under` terms
+ * of a translucent entry and four entries (tech notes section 4 of ORV-347).
  */
 import { contrastRatio, parseHex } from "../foundations/contrast.ts";
 import type { Mode, TokenSet } from "./model.ts";
@@ -366,6 +367,7 @@ function coveredPaths(set: TokenSet): Set<string> {
       ...r.fg.map(([path]) => path),
       r.surface,
       r.opacity,
+      ...(r.under ? [r.under.surface, r.under.opacity] : []),
       ...r.backdrops.flatMap(backdropPaths),
     ]),
   ]);
@@ -406,6 +408,21 @@ export function mixOver(fg: Rgb, share: number, ground: Rgb): Rgb {
   ) as unknown as Rgb;
 }
 
+/**
+ * `rgb` through the saturate matrix of Filter Effects 1 (the `feColorMatrix` `saturate` values), on
+ * sRGB channels, each result clamped to 0 to 255: what a `backdrop-filter: saturate(s)` does to what
+ * lies behind a glass member (ORV-347 tech notes 4.1).
+ */
+export function saturateRgb(rgb: Rgb, s: number): Rgb {
+  const [r, g, b] = rgb;
+  const clamp = (v: number) => Math.min(255, Math.max(0, v));
+  return [
+    clamp((0.213 + 0.787 * s) * r + (0.715 - 0.715 * s) * g + (0.072 - 0.072 * s) * b),
+    clamp((0.213 - 0.213 * s) * r + (0.715 + 0.285 * s) * g + (0.072 - 0.072 * s) * b),
+    clamp((0.213 - 0.213 * s) * r + (0.715 - 0.715 * s) * g + (0.072 + 0.928 * s) * b),
+  ];
+}
+
 function channelLuminance(value: number): number {
   const c = value / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -435,7 +452,7 @@ function numberOf(set: TokenSet, path: string, mode: Mode): number {
   return value;
 }
 
-export type RimKind = "container" | "control" | "check" | "float" | "panel";
+export type RimKind = "container" | "control" | "check" | "float" | "panel" | "stage";
 
 export interface RimRule {
   kind: RimKind;
@@ -447,7 +464,7 @@ export interface RimRule {
 
 /**
  * The rim, reported by name with no floor (ADR 0024, ADR 0026, `uil-contrast-1`): a closed list of
- * ten rules (six of round 2, four of round 3). Each stop (`rim.<kind>.start`, then `.end`) is mixed into the ground at its share and
+ * eleven rules (six of round 2, four of round 3, the stage's of ORV-347). Each stop (`rim.<kind>.start`, then `.end`) is mixed into the ground at its share and
  * its exact ratio on each parent is printed. A rim is decoration, so nothing here passes or fails.
  */
 export const RIM_RULES: readonly RimRule[] = [
@@ -471,6 +488,8 @@ export const RIM_RULES: readonly RimRule[] = [
   { kind: "control", ground: "surface.card", on: ["surface.sunken"] },
   // A box with the card fill on a sunken tile.
   { kind: "check", ground: "surface.card", on: ["surface.sunken"] },
+  // ORV-347 tech notes 4.1: the stage's rim on its card and its nodes, read on the solid fallback.
+  { kind: "stage", ground: "surface.card", on: ["backdrop.ground"] },
 ];
 
 export interface RimResult {
@@ -545,6 +564,16 @@ export interface TranslucentRule {
   backdrops: readonly Backdrop[];
   /** The modes where the member is translucent; where it is opaque the ordinary pairs hold it. */
   modes: readonly Mode[];
+  /**
+   * A semantic number path: the member's own backdrop-filter saturation, applied to each backdrop
+   * before the mix (ORV-347 tech notes 4.1, D7). An entry without it computes as before.
+   */
+  saturate?: string;
+  /**
+   * A translucent member the entry's member sits on: its surface at its share is mixed over each
+   * backdrop, after the saturate and before this entry's own surface (ORV-347 tech notes 4.1, D18).
+   */
+  under?: { surface: string; opacity: string };
 }
 
 function backdropPaths(backdrop: Backdrop): string[] {
@@ -595,6 +624,9 @@ const PANEL_BACKDROPS: readonly Backdrop[] = [
 ];
 const BOTH: readonly Mode[] = ["light", "dark"];
 const LIGHT: readonly Mode[] = ["light"];
+const DARK: readonly Mode[] = ["dark"];
+/** The stage's backdrops: the ground, the violet and lime glow at their peak shares, an unblurred dot. */
+const STAGE_BACKDROPS: readonly Backdrop[] = [...PANEL_BACKDROPS, "surface.sunken"];
 
 /**
  * Text on a translucent surface over its worst backdrop (`uil-translucent-1`, tech notes 34.2):
@@ -739,6 +771,78 @@ export const TRANSLUCENT_RULES: readonly TranslucentRule[] = [
     backdrops: ["surface.inverse"],
     modes: BOTH,
   },
+  {
+    // ORV-347 tech notes 4.2: text placed directly on the dark backdrop, as the backdrop paints itself.
+    // The member's surface is the violet glow at its share, so the bare ground under it is the violet
+    // peak, and the lime glow over the ground under it is where both glows meet, the brightest point.
+    // The bare ground alone is darker than both, so for these light foregrounds it is never the worst.
+    // The language switch's current button is `disabled` and exempt (WCAG 1.4.3, inactive component).
+    member: "Text on the dark backdrop",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+      ["text.link", TEXT],
+      ["focus.ring", UI],
+    ],
+    surface: "backdrop.glow-start",
+    opacity: "backdrop.glow-start-opacity",
+    backdrops: [
+      "backdrop.ground",
+      { mix: "backdrop.glow-end", share: "backdrop.glow-end-opacity", over: "backdrop.ground" },
+    ],
+    modes: DARK,
+  },
+  {
+    // ORV-347 tech notes 4.2 (ORV-351): a stage node, glass in dark at the stage share, over each
+    // backdrop saturated by the node's own filter. In light the share is 1 and no stage is drawn.
+    member: "Node on the stage",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+      ["port.text", UI],
+      ["port.image", UI],
+      ["port.palette", UI],
+      ["port.type", UI],
+      ["port.profile", UI],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.stage-opacity",
+    saturate: "elevation.glass.saturate",
+    backdrops: STAGE_BACKDROPS,
+    modes: DARK,
+  },
+  {
+    // The sign-in card on the stage backdrop: the same glass as the node, other foregrounds.
+    member: "Top panel on the stage",
+    fg: [
+      ["text.primary", TEXT],
+      ["text.secondary", TEXT],
+      ["focus.ring", UI],
+      ["action.primary", UI],
+    ],
+    surface: "surface.card",
+    opacity: "elevation.glass.stage-opacity",
+    saturate: "elevation.glass.saturate",
+    backdrops: STAGE_BACKDROPS,
+    modes: DARK,
+  },
+  {
+    // The layer's top, the worse stop (both inks are lighter than every composite, so more white
+    // lowers the ratio): the white at its start share over the node's glass over each saturated
+    // backdrop. The mark's ring and dot are `logo.ink` (text.primary) and `logo.dot` (brand.signature).
+    // Floor 3.0: the mark is a graphic and no text sits on the layer.
+    member: "Inner layer on the stage",
+    fg: [
+      ["text.primary", UI],
+      ["brand.signature", UI],
+    ],
+    surface: "surface.stage-layer",
+    opacity: "opacity.stage-layer-start",
+    under: { surface: "surface.card", opacity: "elevation.glass.stage-opacity" },
+    saturate: "elevation.glass.saturate",
+    backdrops: STAGE_BACKDROPS,
+    modes: DARK,
+  },
 ];
 
 export interface TranslucentResult {
@@ -757,22 +861,33 @@ export interface TranslucentResult {
 /** Every translucent pair under every set in the modes where its member is translucent. */
 export function checkTranslucent(
   sets: readonly { id: string; set: TokenSet }[],
+  rules: readonly TranslucentRule[] = TRANSLUCENT_RULES,
 ): TranslucentResult[] {
   const out: TranslucentResult[] = [];
   for (const { id, set } of sets) {
-    for (const rule of TRANSLUCENT_RULES) {
+    for (const rule of rules) {
       for (const mode of rule.modes) {
         const surface = rgbOf(set, rule.surface, mode);
         const share = numberOf(set, rule.opacity, mode);
+        const saturate = rule.saturate ? numberOf(set, rule.saturate, mode) : null;
+        const under = rule.under
+          ? {
+              rgb: rgbOf(set, rule.under.surface, mode),
+              share: numberOf(set, rule.under.opacity, mode),
+            }
+          : null;
         for (const [fg, floor] of rule.fg) {
           const ink = rgbOf(set, fg, mode);
           let worst: { ratio: number; backdrop: string } | null = null;
           for (const backdrop of rule.backdrops) {
-            const ratio = exactRatio(
-              ink,
-              mixOver(surface, share, backdropRgb(set, backdrop, mode)),
-            );
-            if (!worst || ratio < worst.ratio) worst = { ratio, backdrop: backdropLabel(backdrop) };
+            let behind = backdropRgb(set, backdrop, mode);
+            if (saturate !== null) behind = saturateRgb(behind, saturate);
+            if (under) behind = mixOver(under.rgb, under.share, behind);
+            const ratio = exactRatio(ink, mixOver(surface, share, behind));
+            if (!worst || ratio < worst.ratio) {
+              const label = `${backdropLabel(backdrop)}${saturate !== null ? " saturated" : ""}${rule.under ? ` under ${rule.under.surface}` : ""}`;
+              worst = { ratio, backdrop: label };
+            }
           }
           if (!worst) throw new Error(`${rule.member} has no backdrop`);
           out.push({

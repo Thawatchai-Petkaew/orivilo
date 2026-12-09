@@ -66,7 +66,7 @@ export async function signInWithGoogle(): Promise<SignInState> {
       }
       try {
         const { url } = await auth().api.signInSocial({
-          body: { provider: "google", callbackURL: "/account" },
+          body: { provider: "google", callbackURL: "/business" },
         });
         if (!url) throw new Error("Google sign-in did not return a URL");
         return { value: { redirectTo: url }, ending: { level: "info", outcome: "ok" } };

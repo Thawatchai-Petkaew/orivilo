@@ -10,17 +10,19 @@ avoidWhen:
   - "A working surface (the board, the inspector, a dialog, the node viewer)"
   - "A customer preview"
 contract: BackdropProps
-variants: [default]
+variants: [default, stage]
 sizes: [md]
 states: [default, reduced-transparency]
 recipes: [neutral, professional, friendly]
 examples:
   - src/examples/business-list.tsx
   - src/examples/workspace.tsx
+  - src/examples/account.tsx
 rules:
   - "Studio only: its three colours are Studio-scoped, so inside a profile boundary it is the flat canvas"
   - 'Every card placed directly on it is `Card variant="panel"`; a page''s own Table on it takes `surface="panel"`'
   - "Glass in light, opaque in dark and under reduced transparency; the glows are fixed to the viewport"
+  - "The `stage` variant is the signed-out sign-in screen's ground only (ORV-347): the violet glow at 30% 50%, and the top panel and the nodes of a ground-less board on it are glass in dark at `elevation.glass.stage-opacity`, every media strip of those nodes on the inner layer (`node.stage-layer*`)"
   - "Never holds a backdrop (it throws); it holds no text of its own"
   - "On a page shell (`data-page`, the min-height window div) it grows to the shell's foot, so the ground reaches the window's bottom; anywhere else it keeps its content height (ORV-325 R3-I.3)"
 a11y:
