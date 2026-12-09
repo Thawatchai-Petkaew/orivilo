@@ -74,6 +74,15 @@ describe("signInWithGoogle", () => {
     expect(state.signInSocial).toHaveBeenCalledOnce();
   });
 
+  // ORV-347 row 14 (`account-landing-1`): after Google the person lands on the businesses list.
+  it("starts Google sign-in with the return address /business", async () => {
+    await expect(signInWithGoogle()).rejects.toThrow("redirect:");
+    expect(state.signInSocial).toHaveBeenCalledOnce();
+    expect(state.signInSocial).toHaveBeenCalledWith({
+      body: { provider: "google", callbackURL: "/business" },
+    });
+  });
+
   it("sign-in over the limit does not start OAuth", async () => {
     state.result = { ok: false, reason: "limited", retryAfter: 180 };
     const result = await signInWithGoogle();

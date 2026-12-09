@@ -487,11 +487,15 @@ describe.each(["th", "en"] as const)("the words of the node views, %s", (locale)
 
 // ----- the source scan -----
 
-/** The files the scan reads: the ten views (the Logo mark view of ORV-339 among them) and the field they share. */
+/**
+ * The files the scan reads: the ten views (the Logo mark view of ORV-339 among them), the field
+ * they share and the account example (ORV-347), which composes components and names no recipe class.
+ */
 const EXAMPLES = import.meta.dirname;
 const SCANNED = [
   ...readdirSync(EXAMPLES).filter((file) => file.endsWith("-view.tsx")),
   "foundation-parts.tsx",
+  "account.tsx",
 ];
 
 const GREY_LINE =
@@ -560,7 +564,7 @@ describe("the source scan of the nine views", () => {
     expect(show(scanSource(file, source))).toEqual([]);
   });
 
-  it("scans the ten views and the shared field", () => {
+  it("scans the ten views, the shared field and the account example", () => {
     expect(SCANNED).toEqual([
       "architecture-view.tsx",
       "business-node-view.tsx",
@@ -573,6 +577,7 @@ describe("the source scan of the nine views", () => {
       "name-view.tsx",
       "typography-view.tsx",
       "foundation-parts.tsx",
+      "account.tsx",
     ]);
   });
 

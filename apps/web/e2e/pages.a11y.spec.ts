@@ -152,7 +152,7 @@ const STATES: readonly {
     state: "not-configured",
     path: "/account",
     status: 200,
-    line: (m) => m.account.notConfigured,
+    line: (_m, locale) => messagesFor(locale).account.notConfigured,
   },
 ];
 

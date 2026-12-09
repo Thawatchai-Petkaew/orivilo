@@ -1,3 +1,4 @@
+import { LocaleProvider, messagesFor } from "@orivilo/design-system";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { webMessages } from "../../i18n/messages";
@@ -6,27 +7,51 @@ import { SignInForm } from "./SignInForm";
 
 // A refused action state: React's `useActionState` has no server-side way to run the action, so
 // the hook is given the state the form would hold after a refusal.
-const refused = vi.hoisted(() => ({ state: null as SignInState }));
+const refused = vi.hoisted(() => ({
+  state: null as SignInState,
+  pending: false,
+  /** The dispatcher `useActionState` hands back; the form must give it to the screen as `signIn`. */
+  dispatch: () => {},
+  /** The `view` the form gave the screen last. */
+  view: undefined as unknown,
+}));
 vi.mock("react", async (importOriginal) => {
   const react = await importOriginal<typeof import("react")>();
   return {
     ...react,
-    useActionState: () => [refused.state, () => {}, false] as const,
+    useActionState: () => [refused.state, refused.dispatch, refused.pending] as const,
   };
 });
 
+// The screen is the real one; the spy only records the view the form hands it.
+vi.mock("@orivilo/design-system/examples", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@orivilo/design-system/examples")>();
+  return {
+    ...real,
+    AccountScreen: (props: Parameters<typeof real.AccountScreen>[0]) => {
+      refused.view = props.view;
+      return real.AccountScreen(props);
+    },
+  };
+});
+
+// The form renders the design system's `AccountScreen` (ORV-347), so the page's own words come from
+// its catalog; the wait and the failure lines stay the app's.
+const localeOf = (m: typeof webMessages.en) => (m === webMessages.th ? "th" : "en");
 const labels = (m: typeof webMessages.en) => ({
-  account: m.account,
+  account: messagesFor(localeOf(m)).account,
   wait: m.wait,
   failure: m.failure,
 });
 const render = (m: typeof webMessages.en, state: SignInState, callbackFailed = false) => {
   refused.state = state;
   return renderToStaticMarkup(
-    <SignInForm action={async () => null} labels={labels(m)} callbackFailed={callbackFailed} />,
+    <LocaleProvider locale={localeOf(m)}>
+      <SignInForm action={async () => null} labels={labels(m)} callbackFailed={callbackFailed} />
+    </LocaleProvider>,
   );
 };
-const statusOf = (html: string) => /<div role="status"[^>]*>(.*)<\/div>/.exec(html)?.[1] ?? "";
+const statusOf = (html: string) => /<div role="status"[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? "";
 const text = (markup: string) => markup.replace(/<[^>]*>/g, "");
 const occurrences = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
@@ -43,7 +68,7 @@ describe("SignInForm", () => {
       "th",
       webMessages.th,
       "ทำไม่สำเร็จ",
-      "มีการลงชื่อเข้าใช้จากเครือข่ายนี้ถี่เกินไป ลองใหม่ได้ในอีก 3 นาที",
+      "มีการเข้าสู่ระบบจากเครือข่ายนี้ถี่เกินไป ลองใหม่ได้ในอีก 3 นาที",
     ],
   ] as const)("shows the word and the wait line in %s, button enabled", (_l, m, word, line) => {
     const html = render(m, {
@@ -55,7 +80,7 @@ describe("SignInForm", () => {
     });
     const status = statusOf(html);
     expect(text(status)).toContain(word);
-    const paragraph = /<p class="[^"]*">(.*?)<\/p>/.exec(status);
+    const paragraph = /<p [^>]*>(.*?)<\/p>/.exec(status);
     expect(paragraph?.[0]).toContain("text-pretty");
     expect(text(paragraph?.[1] ?? "")).toBe(line);
     const button = /<button[^>]*>/.exec(html)?.[0] ?? "";
@@ -66,7 +91,7 @@ describe("SignInForm", () => {
   // ORV-123 row 5, design R1: the badge word once, then the line that does not repeat it.
   it.each([
     ["en", webMessages.en, "Not done", "You cannot sign in right now. Try again."],
-    ["th", webMessages.th, "ทำไม่สำเร็จ", "ตอนนี้ยังลงชื่อเข้าใช้ไม่ได้ ลองใหม่อีกครั้ง"],
+    ["th", webMessages.th, "ทำไม่สำเร็จ", "ตอนนี้ยังเข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้ง"],
   ] as const)("shows the failure word once, then the line, in %s", (l, m, word, line) => {
     const html = render(m, {
       error: "failed",
@@ -77,7 +102,7 @@ describe("SignInForm", () => {
     const status = statusOf(html);
     expect(text(status)).toContain(word);
     expect(occurrences(text(status), word)).toBe(1);
-    const paragraph = /<p class="[^"]*">(.*?)<\/p>/.exec(status);
+    const paragraph = /<p [^>]*>(.*?)<\/p>/.exec(status);
     expect(text(paragraph?.[1] ?? "")).toBe(line);
     expect(paragraph?.[1]).not.toContain("<span");
     if (l === "th") expect(occurrences(text(status), "ทำไม่สำเร็จ")).toBe(1);
@@ -92,7 +117,7 @@ describe("SignInForm", () => {
       "th",
       webMessages.th,
       "ลองใหม่ได้ในอีก 7 นาที",
-      "มีการลงชื่อเข้าใช้จากเครือข่ายนี้ถี่เกินไป ลองใหม่ได้ในอีก 7 นาที",
+      "มีการเข้าสู่ระบบจากเครือข่ายนี้ถี่เกินไป ลองใหม่ได้ในอีก 7 นาที",
     ],
     [
       "en",
@@ -110,27 +135,25 @@ describe("SignInForm", () => {
         retryable: true,
       }),
     );
-    const paragraph = /<p class="text-body-md text-pretty">(.*?)<\/p>/.exec(status)?.[1] ?? "";
-    const spans = [...paragraph.matchAll(/<span class="inline-block">(.*?)<\/span>/g)];
+    const paragraph = /<p [^>]*data-signin-line[^>]*>(.*?)<\/p>/.exec(status)?.[1] ?? "";
+    const spans = [...paragraph.matchAll(/<span class="inline-block max-w-full">(.*?)<\/span>/g)];
     expect(spans).toHaveLength(1);
     expect(spans[0]?.[1]).toBe(retry);
     expect(text(paragraph)).toBe(full);
     // The reason, one plain space, then the span.
-    expect(paragraph.endsWith(` <span class="inline-block">${retry}</span>`)).toBe(true);
+    expect(paragraph.endsWith(` <span class="inline-block max-w-full">${retry}</span>`)).toBe(true);
   });
 
   // ORV-144 row 15 (person half): the reference line is a second paragraph in the same live region,
   // for INTERNAL_ERROR only.
   it.each([
     ["en", webMessages.en, "You cannot sign in right now. Try again.", "Reference: req-77"],
-    ["th", webMessages.th, "ตอนนี้ยังลงชื่อเข้าใช้ไม่ได้ ลองใหม่อีกครั้ง", "รหัสอ้างอิง: req-77"],
+    ["th", webMessages.th, "ตอนนี้ยังเข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้ง", "รหัสอ้างอิง: req-77"],
   ] as const)("shows the reference line after the failure line in %s", (_l, m, line, reference) => {
     const status = statusOf(
       render(m, { error: "failed", code: "INTERNAL_ERROR", requestId: "req-77", retryable: false }),
     );
-    const paragraphs = [...status.matchAll(/<p class="[^"]*">(.*?)<\/p>/g)].map((p) =>
-      text(p[1] ?? ""),
-    );
+    const paragraphs = [...status.matchAll(/<p [^>]*>(.*?)<\/p>/g)].map((p) => text(p[1] ?? ""));
     expect(paragraphs).toEqual([line, reference]);
   });
 
@@ -164,7 +187,12 @@ describe("SignInForm after a failed sign-in", () => {
     const status = statusOf(render(m, null, true));
     expect(occurrences(text(status), word)).toBe(1);
     // The message names the button in straight quotes, which the markup writes as `&quot;`.
-    expect(occurrences(text(status).replaceAll("&quot;", '"'), m.account.callbackFailed)).toBe(1);
+    expect(
+      occurrences(
+        text(status).replaceAll("&quot;", '"'),
+        messagesFor(localeOf(m)).account.callbackFailed,
+      ),
+    ).toBe(1);
     expect(occurrences(status, "<p ")).toBe(1);
   });
 
@@ -188,8 +216,29 @@ describe("SignInForm after a failed sign-in", () => {
     );
     expect(text(status)).toContain("Too many sign-in attempts from this network.");
     expect(text(status)).toContain("Try again in 3 minutes.");
-    expect(text(status)).not.toContain(webMessages.en.account.callbackFailed);
+    expect(text(status)).not.toContain(messagesFor("en").account.callbackFailed);
     expect(occurrences(status, "<p ")).toBe(1);
     expect(occurrences(text(status), "Not done")).toBe(1);
+  });
+});
+
+// ORV-347: the form hands the screen the action's dispatcher, the pending flag and the line.
+describe("SignInForm hands the screen its view", () => {
+  it("gives the dispatcher as the screen's signIn and the pending flag as it is", () => {
+    refused.pending = true;
+    render(webMessages.en, null);
+    expect(refused.view).toMatchObject({ kind: "signed-out", pending: true, refusal: null });
+    expect((refused.view as { signIn: unknown }).signIn).toBe(refused.dispatch);
+    refused.pending = false;
+    render(webMessages.en, null);
+    expect(refused.view).toMatchObject({ pending: false });
+  });
+
+  it("shows the loading state on the button while pending", () => {
+    refused.pending = true;
+    const html = render(webMessages.th, null);
+    refused.pending = false;
+    expect(/<button[^>]*>/.exec(html)?.[0]).toContain('aria-busy="true"');
+    expect(html).toContain(messagesFor("th").account.signingIn);
   });
 });

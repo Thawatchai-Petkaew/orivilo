@@ -81,23 +81,6 @@ const th = {
       "การตีความ brief ตอนนี้เป็นแบบกฎเท่านั้น ยังไม่ใช้ AI และหน้าจอบอกไว้ตามจริง",
     ],
   },
-  account: {
-    title: "บัญชี, ORIVILO",
-    heading: "บัญชีและเวิร์กสเปซ",
-    signedOut: "ลงชื่อเข้าใช้ด้วยบัญชี Google แล้วระบบจะสร้างเวิร์กสเปซของคุณเองให้ในครั้งแรก",
-    signInWithGoogle: "ลงชื่อเข้าใช้ด้วย Google",
-    signedInAs: "ลงชื่อเข้าใช้อยู่ในชื่อ {email}",
-    workspace: "เวิร์กสเปซของคุณ: {name}",
-    signOut: "ออกจากระบบ",
-    notConfigured:
-      "ยังลงชื่อเข้าใช้ในสภาพแวดล้อมนี้ไม่ได้ เพราะยังไม่ได้ตั้งค่า Google และฐานข้อมูล",
-    problem: "ทำไม่สำเร็จ",
-    failed: "ตอนนี้ยังลงชื่อเข้าใช้ไม่ได้ ลองใหม่อีกครั้ง",
-    limitReason: "มีการลงชื่อเข้าใช้จากเครือข่ายนี้ถี่เกินไป",
-    limitRetry: "ลองใหม่ได้ในอีก {wait}",
-    callbackFailed:
-      'ลงชื่อเข้าใช้ด้วย Google ไม่สำเร็จ คุณจึงยังไม่ได้ลงชื่อเข้าใช้ กดปุ่ม "ลงชื่อเข้าใช้ด้วย Google" เพื่อลองอีกครั้ง',
-  },
   wait: {
     seconds: { one: "{n} วินาที", other: "{n} วินาที" },
     minutes: { one: "{n} นาที", other: "{n} นาที" },
@@ -278,23 +261,6 @@ const en: WebMessages = {
       "The example screen at /workspace is Thai fixture data only until the real shell replaces it: E4-0, E4-8",
       "Brief interpretation is rule-based only, with no AI yet, and the screen says so",
     ],
-  },
-  account: {
-    title: "Account, ORIVILO",
-    heading: "Account and workspace",
-    signedOut:
-      "Sign in with your Google account; the first time, your own workspace is created for you.",
-    signInWithGoogle: "Sign in with Google",
-    signedInAs: "Signed in as {email}",
-    workspace: "Your workspace: {name}",
-    signOut: "Sign out",
-    notConfigured: "Sign-in is not available here yet: Google and the database are not set up.",
-    problem: "Not done",
-    failed: "You cannot sign in right now. Try again.",
-    limitReason: "Too many sign-in attempts from this network.",
-    limitRetry: "Try again in {wait}.",
-    callbackFailed:
-      'Sign-in with Google did not finish, so you are not signed in. Press "Sign in with Google" to try again.',
   },
   wait: {
     seconds: { one: "{n} second", other: "{n} seconds" },

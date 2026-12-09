@@ -1,10 +1,10 @@
-import { fill } from "@orivilo/design-system";
+import { fill, type Messages } from "@orivilo/design-system";
 import type { WebMessages } from "../../i18n/messages";
 import { formatWait, referenceLine } from "../../i18n/wait";
 import type { SignInState } from "./actions";
 
 export interface SignInLabels {
-  account: WebMessages["account"];
+  account: Messages["account"];
   wait: WebMessages["wait"];
   failure: WebMessages["failure"];
 }
