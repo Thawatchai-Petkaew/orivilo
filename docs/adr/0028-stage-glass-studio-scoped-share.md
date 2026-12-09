@@ -48,6 +48,7 @@ The inner layer of every stage node's media strip is `surface.stage-layer` (an i
 ## Consequences
 
 - `src/profiles/model.ts`: `STUDIO_REMAP` grows from ten entries to fourteen, and the closed list of Studio-scoped tokens in `tokens.test.ts` gains the same four names. Professional, Friendly and `orivilo` gain the four remap lines only; no existing variable changes value.
+- `src/tokens/model.ts`: the Tailwind theme leaves `surface.stage-layer` out, as it leaves out the backdrop colours (ADR 0026 decision 4) and the emphasis plane (ADR 0027 decision 1), so no page paints the stage nodes' inner layer outside its recipe (ruling of ORV-351 comment 11250). `tokens.test.ts` fails when the theme block holds a `--color-surface-stage-layer` line.
 - `src/tokens/contrast-pairs.ts`: `RimKind` gains `"stage"`, `TranslucentRule` gains `saturate` and `under`, and the glass PR adds three entries ("Node on the stage", "Top panel on the stage", "Inner layer on the stage") beside decision 5's.
 - Only the signed-out `/account` screen and the new stage stories render the stage (tech notes section 14). No existing token value, recipe output or screen changes.
 - A light stage needs its own shares and its own entries; today's values and entries hold the dark stage only.

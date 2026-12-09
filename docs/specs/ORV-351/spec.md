@@ -3,7 +3,7 @@ issue: ORV-351 (https://tpetkaew.atlassian.net/browse/ORV-351)
 parent: ORV-347 (https://tpetkaew.atlassian.net/browse/ORV-347), docs/specs/ORV-347/spec.md v1.8
 lane: L (the parent's lane; the flags this slice carries, semantic token contract, the stage's glass values and its inner layer (`signin-glass-1`); component public API, the `Backdrop`'s `stage` variant (`signin-stage-1` clause 10). The parent's third flag, asset licensing, belongs to slice 2, ORV-350)
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode"), a slice spec
-version: 1.0
+version: 1.1
 ---
 
 # ORV-351: the glass of the sign-in screen (slice 3 of ORV-347)
@@ -31,6 +31,10 @@ The rows keep the parent's numbers. The words "Story", "page test", "the card" a
 
 None of rows 12, 13 and 34 is in the parent's list of rows that render nothing (rows 10, 27, 29 and 30); each of them shows something on the screen, so this section holds no rows line, which the qa recorder reads as an empty list.
 
+## Rows per PR
+
+- PR 302: rows 12-13, 34
+
 ## Rules and bounds
 
 No rule is defined here: each rule and worked example the rows cite has its one home in the parent spec, `docs/specs/ORV-347/spec.md` v1.8, and is not restated. The rules the rows cite are `signin-glass-1` with its five points, "A value for this stage only", "Floors", "The inner layer", "Solid where glass cannot be" and "No claim" (rows 12, 13 and 34), and `signin-stage-1` clause 1, the piece list per width (row 34), each under the parent's "Rules and bounds"; the dark screen rows 12 and 34 name is the parent's `signin-dark-1`, built on the parent card's PR 300. The story "Signed out" the plays run is one of the closed list of the parent's `account-example-1`. The worked example the rows cite is the parent's W8 (row 34), under its "Worked examples". The names the rows leave to the tech notes (the member names of the `TRANSLUCENT_RULES` entries, the glass helper `expectGlass`, the inner strip's selector, the layer's tokens, recipe rule and contrast entry, and the emulation of reduced transparency) are in `docs/specs/ORV-347/tech.md` sections 2 to 4, 16 and 20. Rows 12 and 34 lean on parent lines outside this table, read in the parent's acceptance table: row 4's screen and row 6's, which the sibling slice ORV-350 builds.
@@ -46,7 +50,7 @@ No rule is defined here: each rule and worked example the rows cite has its one 
 
 - The sibling slice ORV-350 (the stage), merged into `develop` or stacked under this branch; through it, the parent's PR 300.
 - `docs/specs/ORV-347/tech.md` section 18.3, clauses C16 to C21, its section 16 rows 12, 13 and 34, and its section 20 items 1 to 3.
-- ADR 0028, "The stage glass", proposed with PR 3 and written by clause C21 (`docs/specs/ORV-347/tech.md` section 19); it is not yet in `docs/adr/` on this branch.
+- ADR 0028, "The stage glass", written by clause C21 (`docs/specs/ORV-347/tech.md` section 19) at `docs/adr/0028-stage-glass-studio-scoped-share.md` on this branch, status proposed with PR 3 (PR 302).
 - `docs/specs/ORV-347/design.md` round 8 (ec73e0a), its glass construction and the inner layer's values (B12).
 - The parent card's gate comments: ORV-347 comment 11232 (G1, lane L, under the owner's POC delegation), comment 11237 (G2) and comment 11238 (the rulings on design round 8).
 - ORV-347 comment 11246 (this slice card and why it exists).
@@ -54,3 +58,4 @@ No rule is defined here: each rule and worked example the rows cite has its one 
 ## Changelog
 
 - v1.0 (2026-12-09): first version, task ORV-351-spec. Rows 12, 13 and 34 copied from `docs/specs/ORV-347/spec.md` v1.8 with their numbers and text; none of them renders nothing. No rule, requirement, worked example or open question added. Review downstream: the builder envelope of PR 3 (clauses C16 to C20); the ds-architect's envelope for ADR 0028 (clause C21); the designer's sign-off, the reviewer and qa envelopes of that PR.
+- v1.1 (2026-12-09): task ORV-351-spec-v1-1. Adds the section "Rows per PR" with the line for PR 302 (rows 12, 13 and 34), and brings the ADR 0028 line of "Depends on" in step: the ADR is written on this branch, status proposed with PR 302. No requirement, rule or row changed. Review downstream: the qa envelope of PR 302 (the recorder reads the new line); `docs/specs/ORV-347/spec.md` "Rows per PR", brought in step in v1.9.
