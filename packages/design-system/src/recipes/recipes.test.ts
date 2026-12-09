@@ -2581,7 +2581,7 @@ describe("an action on the current row (ORV-322 round 3, design R3-B.4a)", () =>
   it("fails a sample: the paper ink as the tone in dark, which the design measured at 4.37 on hover", () => {
     // The light value of the tone is the paper ink; in dark it lightens the plane the word sits on.
     const paper = hexOf(tokens, "row.action-tone-current", "light");
-    expect(actionFindings(tokens, "dark", paper)).toEqual(["hover: 4.37", "press: 3.69"]);
+    expect(actionFindings(tokens, "dark", paper)).toEqual(["hover: 4.38", "press: 3.70"]);
   });
 
   it("reads the tone and the two shares from tokens, the tone being the paper-and-ink one", () => {

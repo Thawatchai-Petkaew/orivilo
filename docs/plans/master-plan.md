@@ -4,12 +4,12 @@ The main copy of this plan is the artifact [ORIVILO Master Plan](https://claude.
 
 Update the artifact and this file together when a horizon ends, when the order changes, when the owner rules on an open decision, and when the counts move after a release batch. Daily detail stays in the [progress doc](https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7).
 
-Last updated 2026-12-08 (ORV-344), with the Jira counts of 2026-12-08 01:47 +07.
+Last updated on the evening of 2026-12-08 (ORV-349), with the Jira counts of that evening.
 
 ## 1. Structure: six modules and one shared core
 
 - **Discover** (understand the business): on staging. The business intake form, the business board, and the page reader that returns a brand evidence report; the owner signed the last (ORV-266 to 268).
-- **Brand** (make the brand): in progress. 13 of 22 nodes on staging, one POC node left (section 3).
+- **Brand** (make the brand): in progress. 14 of 22 nodes on staging, which is every POC node; 8 nodes are outside the POC (section 3).
 - **Design System**: on staging. The Intent Studio MVP, 17 stories.
 - **Product** (flows and screens from the business brief): not started.
 - **Build** (the front end from the design system and the screens): not started.
@@ -18,64 +18,65 @@ Last updated 2026-12-08 (ORV-344), with the Jira counts of 2026-12-08 01:47 +07.
 
 ## 2. Status on 2026-12-08
 
-Cards in Jira project ORV at 2026-12-08 01:47 +07, epics not counted:
+These figures are as of the evening of 2026-12-08. Cards in Jira project ORV, epics not counted:
 
-| Status  | Cards |
-| ------- | ----- |
-| Done    | 14    |
-| Staging | 186   |
-| Build   | 13    |
-| Design  | 3     |
-| Backlog | 116   |
-| In all  | 332   |
+| Status    | Cards |
+| --------- | ----- |
+| Done      | 14    |
+| Staging   | 188   |
+| G4 review | 3     |
+| Build     | 11    |
+| Design    | 3     |
+| Backlog   | 118   |
+| In all    | 337   |
 
-Done holds the cards of the first acceptance, 2026-12-06. Staging holds work that is built and checked and waits for the owner's acceptance (decision 3 in section 7).
+Done holds the cards of the first acceptance, 2026-12-06. Staging and G4 review together hold 191 cards of work that is built and checked and waits for the owner's acceptance (decision 3 in section 7). Backlog is the 118 cards not started.
 
 The planned stories under the five epics number 45, one of them superseded. Read the four layers from the bottom: a layer stands only on the one below it.
 
 - **0 Foundation**: done. E0 delivery loop: 6 of 6 on staging. 7 leftover cards in Build block nothing: ORV-161, 159, 45 with 105, 135, 114, 81.
 - **1 Structure**: done. 13 component PRs are parked (ORV-253 to 265) until a screen needs them. E1 knowledge base: 3 of 7 on staging; backlog ORV-18, 19, 21, 22.
 - **2 First product**: E2 Intent Studio MVP: 17 of 17 on staging; E2-13 (ORV-36) is superseded by E4. E4 canvas: 5 of 9 on staging, ORV-45 in Build, ORV-46, 47, 48 in backlog.
-- **3 Expansion**: the Brand module started early, on the owner's product-first decision of 2026-11-07 (13 of 22 nodes on staging). E3 ORIVILO brand: 1 of 5; backlog ORV-49, 50, 51, 53. The other modules have not started.
+- **3 Expansion**: the Brand module started early, on the owner's product-first decision of 2026-11-07 (14 of 22 nodes on staging). E3 ORIVILO brand: 1 of 5; backlog ORV-49, 50, 51, 53. The other modules have not started.
 
 ## 3. The brand path: 6 stages, 22 nodes, 3 gates
 
 The person starts from business data and walks node by node to a guidebook. At each of the three gates (node 6 positioning, node 11 core idea, node 18 IP screening) the person agrees before the next node counts. The graph's source is the ORV-126 spec (`docs/specs/ORV-126/spec.md`).
 
-| Stage                | Node | Name                 | State on 2026-12-08                                           |
-| -------------------- | ---- | -------------------- | ------------------------------------------------------------- |
-| 1 Start and research | 1    | Situation            | Staging                                                       |
-| 1 Start and research | 2    | Research and audits  | Outside the POC                                               |
-| 2 Strategy           | 3    | Business core        | Staging                                                       |
-| 2 Strategy           | 4    | Audience             | Staging                                                       |
-| 2 Strategy           | 5    | Competitive frame    | Staging                                                       |
-| 2 Strategy           | 6    | Positioning, gate 1  | Staging                                                       |
-| 2 Strategy           | 7    | Identity frame       | Staging                                                       |
-| 2 Strategy           | 8    | Architecture         | Staging                                                       |
-| 3 Name and voice     | 9    | Name                 | Staging, a working name, not screened                         |
-| 3 Name and voice     | 10   | Verbal identity      | Outside the POC                                               |
-| 4 Core idea          | 11   | Core idea, gate 2    | Staging                                                       |
-| 5 Expression         | 12   | Look and feel        | Outside the POC                                               |
-| 5 Expression         | 13   | Logo type            | Staging                                                       |
-| 5 Expression         | 14   | Logo mark            | Built and tested, closed to people until ADR 0018 is accepted |
-| 5 Expression         | 15   | Colour               | Staging                                                       |
-| 5 Expression         | 16   | Typography           | Staging                                                       |
-| 5 Expression         | 17   | Expression kit       | Outside the POC                                               |
-| 6 Prove and publish  | 18   | IP screening, gate 3 | Outside the POC                                               |
-| 6 Prove and publish  | 19   | Touchpoints          | Outside the POC                                               |
-| 6 Prove and publish  | 20   | Validation           | Outside the POC                                               |
-| 6 Prove and publish  | 21   | Brandbook            | Staging                                                       |
-| 6 Prove and publish  | 22   | Launch               | Outside the POC                                               |
+| Stage                | Node | Name                 | State on 2026-12-08                               |
+| -------------------- | ---- | -------------------- | ------------------------------------------------- |
+| 1 Start and research | 1    | Situation            | Staging                                           |
+| 1 Start and research | 2    | Research and audits  | Outside the POC                                   |
+| 2 Strategy           | 3    | Business core        | Staging                                           |
+| 2 Strategy           | 4    | Audience             | Staging                                           |
+| 2 Strategy           | 5    | Competitive frame    | Staging                                           |
+| 2 Strategy           | 6    | Positioning, gate 1  | Staging                                           |
+| 2 Strategy           | 7    | Identity frame       | Staging                                           |
+| 2 Strategy           | 8    | Architecture         | Staging                                           |
+| 3 Name and voice     | 9    | Name                 | Staging, a working name, not screened             |
+| 3 Name and voice     | 10   | Verbal identity      | Outside the POC                                   |
+| 4 Core idea          | 11   | Core idea, gate 2    | Staging                                           |
+| 5 Expression         | 12   | Look and feel        | Outside the POC                                   |
+| 5 Expression         | 13   | Logo type            | Staging                                           |
+| 5 Expression         | 14   | Logo mark            | Staging, open since 2026-12-08, under a spend cap |
+| 5 Expression         | 15   | Colour               | Staging                                           |
+| 5 Expression         | 16   | Typography           | Staging                                           |
+| 5 Expression         | 17   | Expression kit       | Outside the POC                                   |
+| 6 Prove and publish  | 18   | IP screening, gate 3 | Outside the POC                                   |
+| 6 Prove and publish  | 19   | Touchpoints          | Outside the POC                                   |
+| 6 Prove and publish  | 20   | Validation           | Outside the POC                                   |
+| 6 Prove and publish  | 21   | Brandbook            | Staging                                           |
+| 6 Prove and publish  | 22   | Launch               | Outside the POC                                   |
 
-- The POC takes 14 nodes: 13 are on staging. Node 14 (logo mark): the owner approved AI image generation for the logo on 2026-12-07 (decision 2 in section 7); the drawing was tested in the logo evaluation run of 2026-12-07 (ORV-342); the engine job and the server part are on staging (ORV-339, ORV-340); the screens (ORV-341, PR 290) are built and have passed the reviews, the visual sign-off, the quality gate and the acceptance walk, and the PR is held, not merged. The node stays closed to people until ADR 0018 is accepted, which waits for the owner's reading of the AI provider's account settings (two pages).
+- The POC takes 14 nodes, and all 14 are on staging; none is in progress. Node 14 (logo mark) went live on staging on 2026-12-08: the owner approved AI image generation for the logo on 2026-12-07 (decision 2 in section 7); the drawing was tested in the logo evaluation run of 2026-12-07 (ORV-342); the engine job and the server part are on staging (ORV-339, ORV-340); the screens are on staging (ORV-341, PR 290) and ADR 0018 is accepted. The drawing is open to people under a spend cap, and it waits for the owner's acceptance.
 - The 8 nodes outside the POC are 2, 10, 12, 17, 18, 19, 20 and 22. Horizon B takes the four that can be done inside the system (10, 12, 17, 19); horizon C takes the four that need people or outside services (2, 18, 20, 22).
 
 ### What is real, and what is not yet
 
-- **Rules, not AI, for most nodes.** Most nodes decide by written rules. A model is called in two places: reading the business answers (ORV-283) and drafting positioning options (ORV-292). Both are labelled on screen. A third model call exists in code: the image model that draws the logo drafts. Every draft carries its label, and a person cannot reach it yet.
+- **Rules, not AI, for most nodes.** Most nodes decide by written rules. A model is called in three places: reading the business answers (ORV-283), drafting positioning options (ORV-292) and drawing logo drafts. Each is labelled on screen. The logo drawing is open on staging under a spend cap.
 - **The customer's guidebook is one page.** The guidebook on staging is one page. The 51-page brand book (ORV-323, 331, 332) is a prototype on ORIVILO's own sample data, and the two are not joined.
 - **Two ways in.** Today's entries are a website URL and the business intake form. The full plan has five input kinds and five entry groups; the POC takes groups A and B only, not an existing brand and not a merger.
-- **No one outside the team has walked the path to its end.** The owner's own walk on staging has been open since 2026-11-20.
+- **No one outside the team has walked the path to its end.** The owner tried the path himself on 2026-12-08 and got stuck at the board, which does not say what to do next (ORV-346, queued).
 - **The name is a working name.** Node 9 gives a working name; there is no trademark screening (node 18 is outside the POC), and the screen says so.
 
 ## 4. How we got here
@@ -92,6 +93,7 @@ Day 48 on 2026-12-08.
 - 2026-12-05: the 51-page brand book.
 - 2026-12-06: the first acceptance, 14 cards Done.
 - 2026-12-07: a competitor's colour from an image the person picks on staging (ORV-338); the logo evaluation run, 14 of the 16 images asked returned, and the owner scored every returned image as spelling the name right, matching the logo type and following the colour of the frame (ORV-342).
+- 2026-12-08: the logo mark open on staging and the prototype at 14 of 14 steps (ORV-341); the knowledge pages complete, 3 pages (ORV-345); the Studio's grey with no hue (ORV-348); the screen pass begun at the sign-in page (ORV-347).
 
 ## 5. Principles that set the order
 
@@ -107,10 +109,10 @@ The owner approved this order on 2026-12-07. Each horizon has an exit criterion;
 
 ### A. Close the POC (now, about one working week)
 
-- **Product:** the logo mark node (node 14, the last POC node): the drawing tested, the screens built and checked, closed to people until the owner has read the AI provider's account settings (ORV-341); a competitor's colour from an image the person picks, on staging since 2026-12-07 (ORV-338, ORV-314 slice 4, the last slice of the colour work).
-- **Knowledge and AI:** the knowledge base page and the node map page in Storybook (ORV-317 pages 2 and 3); close the AI model policy (ORV-284); the logo method library, learned from designers' process videos, principles only, with the engine selecting a method from the brand's intent (the owner's ruling of 2026-12-07): five methods read, the know-how document's first draft written, seven questions waiting for the owner (ORV-343).
-- **System and look:** UI polish batch 2 in one PR (ORV-334).
-- **The owner decides:** his reading of the AI provider's account settings (two pages) to open the logo drawing to people; approval of one real model call to close the model policy; his own walk of the path on staging; how to accept the 186 cards on staging.
+- **Product:** the logo mark node (node 14, the last POC node): on staging since 2026-12-08, waiting for acceptance (ORV-341); a competitor's colour from an image the person picks, on staging since 2026-12-07 (ORV-338, ORV-314 slice 4, the last slice of the colour work).
+- **Knowledge and AI:** the knowledge pages complete: pages 2 and 3 have been on staging since 2026-12-08 and show in the team's Storybook only, not the public one (ORV-317, ORV-345); close the AI model policy (ORV-284); the logo method library, learned from designers' process videos, principles only, with the engine selecting a method from the brand's intent (the owner's ruling of 2026-12-07): five methods read, the know-how document's first draft written, the owner's seven answers in, and the work waits behind the screen pass (ORV-343).
+- **System and look:** UI polish batch 2 in one PR (ORV-334); the Studio's grey with no hue, on staging (ORV-348); the screen pass, which redesigns real screens to follow our Storybook one at a time, sign-in first, in design after three rounds, the landing waiting for product examples (ORV-347); the board says the next step (ORV-346).
+- **The owner decides:** the sign-in design and its copy; acceptance of the logo mark and the grey; one real AI call to close the model policy; his own walk of the path on staging; how to accept the 191 cards.
 - **Exit:** one person fills in the business data and gets a guidebook with logo, colour and typography on staging, with no help.
 
 ### B. Usable by a real customer (next, about two to three weeks)
@@ -145,7 +147,7 @@ Two decided, five open. An open decision with no answer follows its default; whe
 
 1. **The order A to D.** Decided by the owner on 2026-12-07.
 2. **Approve AI image generation for the logo.** Decided by the owner on 2026-12-07: approved, and the image count and the estimated cost are stated to him before each real run.
-3. **How to accept the 186 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
+3. **How to accept the 191 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
 4. **The POC's end.** Default: horizon A's exit criterion.
 5. **The first customer.** Default: founders and small teams in Thailand, as recorded in ORIVILO's own brand work.
 6. **Production (second database, domain, keys).** Default: wait for the owner; prepare the list before B.

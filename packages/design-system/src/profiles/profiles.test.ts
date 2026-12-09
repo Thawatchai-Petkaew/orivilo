@@ -155,7 +155,7 @@ describe("the shipped profiles", () => {
         expect(p.overrides.filter((path) => path.startsWith("backdrop."))).toEqual([]);
       });
 
-      it("restates the light hairline in its own ramp, as color.neutral.300 and gray.600 are in the base set", () => {
+      it("restates the light hairline in its own ramp, as color.gray.300 and gray.600 are in the base set", () => {
         const ramp = { professional: "slate", friendly: "cream" } as const;
         const name = ramp[p.id as keyof typeof ramp];
         expect(need(p.tokens.get("semantic", "border.control-hover")).raw).toEqual({
@@ -641,7 +641,7 @@ describe("Profile.validate catches", () => {
     expect(p.validate().join("\n")).toMatch(/color\.gray\.900 already exists/);
     expect(p.ownPrimitives).toEqual([]);
     const t = p.tokens.get("primitive", "color.gray.900");
-    expect(t?.raw).toBe("#16151D");
+    expect(t?.raw).toBe("#161616");
   });
 
   it("a reference to a primitive that does not exist", () => {

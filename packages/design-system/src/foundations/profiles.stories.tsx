@@ -16,7 +16,7 @@ import { contrastRatio } from "./contrast";
 import { Cell, Page, Section, Swatch, Table, chainText, varOf } from "./shared";
 import { SpecSheet } from "./spec-sheet";
 
-const INK = "#16151D";
+const INK = "#161616";
 const WHITE = "#FFFFFF";
 
 /** Decisions the model checks against the tokens (Profile.validate); the rest are declared intent. */

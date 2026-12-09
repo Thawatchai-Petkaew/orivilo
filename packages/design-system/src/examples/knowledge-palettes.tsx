@@ -40,6 +40,7 @@ import {
   type Picks,
   picksOf,
 } from "./knowledge-palettes.data";
+import { KNOWLEDGE_LINK } from "./knowledge-links";
 
 /**
  * The palette page (ORV-317 page 1): every palette the colour node can produce, read from the
@@ -138,17 +139,51 @@ function Value({ role, hex, mode }: { role: string; hex: string; mode: "light" |
   );
 }
 
+/**
+ * The address of a knowledge entry on page 2. The page takes it as an optional prop: a build that
+ * holds page 2 passes it, the public build does not (`knowledge-pages-public-1`), and without it
+ * every knowledge id stays text.
+ */
+export type EntryLink = (id: string) => string;
+
+/** A knowledge id: a link to its entry when the page has the link, text when it has not. */
+function KnowledgeId({
+  id,
+  link,
+  size,
+  ink,
+}: {
+  id: string;
+  link?: EntryLink | undefined;
+  size?: string;
+  ink?: string;
+}) {
+  return link === undefined ? (
+    <span className={[size, ink].filter(Boolean).join(" ") || undefined}>{id}</span>
+  ) : (
+    <a
+      href={link(id)}
+      target="_top"
+      className={`${KNOWLEDGE_LINK} -my-1 self-start wrap-break-word ${size ?? ""}`.trimEnd()}
+    >
+      {id}
+    </a>
+  );
+}
+
 /** The ids behind a value: its rules, and each knowledge entry with its statement in the page's language. */
-function Reasons({
+export function Reasons({
   decided,
   rules,
   because,
   cols,
+  link,
 }: {
   decided?: ReactNode;
   rules: readonly string[];
   because: readonly string[];
   cols: string;
+  link?: EntryLink | undefined;
 }) {
   const locale = useLocale();
   const t = useMessages().knowledgePalettes;
@@ -172,10 +207,12 @@ function Reasons({
       </dd>
       <dt className="text-label-md text-text-secondary">{t.because}</dt>
       <dd className="m-0">
-        <ul className="m-0 flex max-w-[65ch] list-none flex-col gap-3 p-0">
+        <ul
+          className={`m-0 flex max-w-[65ch] list-none flex-col p-0 ${link === undefined ? "gap-3" : "gap-6"}`}
+        >
           {because.map((id) => (
-            <li key={id} className="flex flex-col">
-              <span className="text-label-md text-text-primary">{id}</span>
+            <li key={id} className={link === undefined ? "flex flex-col" : "flex flex-col gap-3"}>
+              <KnowledgeId id={id} link={link} size="text-label-md" ink="text-text-primary" />
               <span className="text-body-sm text-text-secondary">
                 {KNOWLEDGE.get(id)?.statement[locale]}
               </span>
@@ -254,7 +291,15 @@ function Choice({
 
 // ---------- the summary ----------
 
-function Summary({ result, orivilo }: { result: ColorPaletteResult; orivilo: boolean }) {
+function Summary({
+  result,
+  orivilo,
+  link,
+}: {
+  result: ColorPaletteResult;
+  orivilo: boolean;
+  link?: EntryLink | undefined;
+}) {
   const m = useMessages();
   const t = m.knowledgePalettes;
   const signature = result.evaluation.decisions.signature?.value ?? "";
@@ -299,6 +344,7 @@ function Summary({ result, orivilo }: { result: ColorPaletteResult; orivilo: boo
                     rules={decision.rules}
                     because={decision.because}
                     cols="gap-x-6 @[48rem]:grid-cols-[11rem_minmax(0,1fr)]"
+                    link={link}
                   />
                 </CollapsibleContent>
               </Collapsible>
@@ -330,10 +376,12 @@ function RoleGroup({
   title,
   roles,
   result,
+  link,
 }: {
   title: string;
   roles: readonly string[];
   result: ColorPaletteResult;
+  link?: EntryLink | undefined;
 }) {
   const m = useMessages();
   return (
@@ -378,6 +426,7 @@ function RoleGroup({
                       rules={role.rules}
                       because={role.because}
                       cols="gap-x-4 @[48rem]:grid-cols-[calc(17rem-var(--cmp-button-padding-x-md)-1px)_minmax(0,1fr)]"
+                      link={link}
                     />
                   </CollapsibleContent>
                 </Collapsible>
@@ -390,7 +439,13 @@ function RoleGroup({
   );
 }
 
-export function RolesPanel({ result }: { result: ColorPaletteResult }) {
+export function RolesPanel({
+  result,
+  link,
+}: {
+  result: ColorPaletteResult;
+  link?: EntryLink | undefined;
+}) {
   const m = useMessages();
   const bySignature = (path: string) => result.roles[path]?.decisions[0] === "signature";
   return (
@@ -399,11 +454,13 @@ export function RolesPanel({ result }: { result: ColorPaletteResult }) {
         title={m.business.field.signature}
         roles={PALETTE_ROLES.filter(bySignature)}
         result={result}
+        link={link}
       />
       <RoleGroup
         title={m.business.field.neutral}
         roles={PALETTE_ROLES.filter((path) => !bySignature(path))}
         result={result}
+        link={link}
       />
       <section className="flex flex-col gap-3">
         <h2 className={HEADING}>{m.knowledgePalettes.contract}</h2>
@@ -411,12 +468,14 @@ export function RolesPanel({ result }: { result: ColorPaletteResult }) {
           {Object.entries(result.contractRoles).map(([path, role]) => (
             <li
               key={path}
-              className="grid gap-x-4 border-t border-border-subtle py-3 pe-4 ps-[calc(var(--ds-space-inline-md)+var(--cmp-button-padding-x-md)+1px)] first:border-t-0 @[48rem]:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]"
+              className={`grid gap-x-4 border-t border-border-subtle py-3 pe-4 ps-[calc(var(--ds-space-inline-md)+var(--cmp-button-padding-x-md)+1px)] first:border-t-0 @[48rem]:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] ${link === undefined ? "" : "gap-y-2"}`.trimEnd()}
             >
               <span className="text-label-md text-text-primary">{path}</span>
-              <span className="flex flex-col text-body-sm text-text-secondary">
+              <span
+                className={`flex flex-col text-body-sm text-text-secondary ${link === undefined ? "" : "gap-2"}`.trimEnd()}
+              >
                 {role.because.map((id) => (
-                  <span key={id}>{id}</span>
+                  <KnowledgeId key={id} id={id} link={link} />
                 ))}
               </span>
             </li>
@@ -637,7 +696,7 @@ export function Demonstration() {
 
 // ---------- the page ----------
 
-export function KnowledgePalettes() {
+export function KnowledgePalettes({ link }: { link?: EntryLink | undefined }) {
   const m = useMessages();
   const t = m.knowledgePalettes;
   const locale = useLocale();
@@ -672,7 +731,7 @@ export function KnowledgePalettes() {
           />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
-          <Summary result={result} orivilo={orivilo} />
+          <Summary result={result} orivilo={orivilo} link={link} />
           <Tabs defaultValue="roles">
             <TabsList>
               <TabsTrigger value="roles" count={PALETTE_ROLES.length}>
@@ -686,7 +745,7 @@ export function KnowledgePalettes() {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="roles" className="pt-6">
-              <RolesPanel result={result} />
+              <RolesPanel result={result} link={link} />
             </TabsContent>
             <TabsContent value="pairs" className="pt-6">
               <PairsPanel result={result} />

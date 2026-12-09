@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm build",
+  "buildCommand": "STORYBOOK_PUBLIC_BUILD=1 pnpm build",
   "outputDirectory": "storybook-static",
   "git": { "deploymentEnabled": { "**": false, "main": true } },
   "ignoreCommand": "sh ../../scripts/vercel-ignore.sh . ../intent-engine ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../turbo.json ../../scripts/vercel-ignore.sh"
