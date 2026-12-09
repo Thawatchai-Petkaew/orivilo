@@ -2104,11 +2104,27 @@ export const PillLayoutPass: Story = {
 /** The small board one of the root board's nodes holds: it is its own CanvasBoard, with its own ground. */
 const NESTED: Graph = { nodes: BOARD_NODES.slice(0, 2), edges: [] };
 
+/**
+ * The root board of the story: the shared board with the palette and the type direction nodes
+ * moved down, so the logo node, taller for the board it holds, leaves room for the names of both
+ * under it at the narrow zoom (a name keeps its size where a node shrinks; ORV-350 V5).
+ */
+const NO_GROUND: Graph = {
+  ...BOARD,
+  nodes: BOARD.nodes.map((node) =>
+    node.id === "palette"
+      ? { ...node, position: { x: 360, y: 432 } }
+      : node.id === "type-direction"
+        ? { ...node, position: { x: 360, y: 672 } }
+        : node,
+  ),
+};
+
 /** A present board with `ground="none"` on the dark backdrop, its logo node holding a small board. */
 function NoGroundBoard({ nested }: { nested: string }) {
   const renderBody = (node: BoardNode): ReactNode =>
     node.id === "logo" ? (
-      <div style={{ width: 320, height: 200 }}>
+      <div style={{ width: "100%", height: 240 }}>
         <CanvasBoard
           variant="present"
           chrome={false}
@@ -2122,7 +2138,7 @@ function NoGroundBoard({ nested }: { nested: string }) {
     <DesignProfileBoundary profile="neutral" mode="dark">
       <Backdrop>
         <Stateful
-          initial={BOARD}
+          initial={NO_GROUND}
           label="board"
           variant="present"
           ground="none"
@@ -2181,6 +2197,71 @@ async function expectFitWhole(root: HTMLElement, floor: number, refit: boolean) 
     expect(box.top, `${name} starts inside the window`).toBeGreaterThanOrEqual(0);
     expect(box.bottom, `${name} ends inside the window`).toBeLessThanOrEqual(window.innerHeight);
   }
+}
+
+const overlap = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right - 0.5 &&
+  b.left < a.right - 0.5 &&
+  a.top < b.bottom - 0.5 &&
+  b.top < a.bottom - 0.5;
+
+/** A node's own name: the title element whose node is `node`, never one of a board inside it. */
+const nameOf = (node: HTMLElement) =>
+  [...node.querySelectorAll<HTMLElement>(".ds-node__title")].find(
+    (el) => el.closest(".react-flow__node") === node,
+  );
+
+/**
+ * ORV-350 V5: the board inside a node sits inside that node's box, and on every board no node box
+ * together with its name's box lies over another node's; the nested board's read-only word covers
+ * none of its own nodes' names. Read once the fit of both boards has stopped moving.
+ */
+async function expectNestedClear(root: HTMLElement) {
+  await waitFor(() => {
+    const logo = ownOf(root, ".react-flow__node").find((el) => el.dataset["id"] === "logo");
+    const nested = logo?.querySelector<HTMLElement>(".ds-board");
+    expect(nested, "the board inside the logo node").toBeTruthy();
+    const holder = (logo as HTMLElement).getBoundingClientRect();
+    const inner = (nested as HTMLElement).getBoundingClientRect();
+    expect(inner.left, "nested board starts inside its node").toBeGreaterThanOrEqual(
+      holder.left - 0.5,
+    );
+    expect(inner.right, "nested board ends inside its node").toBeLessThanOrEqual(
+      holder.right + 0.5,
+    );
+    expect(inner.top, "nested board starts inside its node").toBeGreaterThanOrEqual(
+      holder.top - 0.5,
+    );
+    expect(inner.bottom, "nested board ends inside its node").toBeLessThanOrEqual(
+      holder.bottom + 0.5,
+    );
+    const word = ownOf(nested as HTMLElement, ".ds-board__mode")[0] as HTMLElement;
+    for (const board of [root, nested as HTMLElement]) {
+      const drawn = ownOf(board, ".react-flow__node").map((node) => {
+        const name = nameOf(node);
+        return { id: node.dataset["id"], boxes: [node, ...(name ? [name] : [])] };
+      });
+      for (const [i, one] of drawn.entries()) {
+        for (const other of drawn.slice(i + 1)) {
+          for (const a of one.boxes) {
+            for (const b of other.boxes) {
+              expect(
+                overlap(a.getBoundingClientRect(), b.getBoundingClientRect()),
+                `${one.id} lies over ${other.id}`,
+              ).toBe(false);
+            }
+          }
+        }
+      }
+    }
+    for (const node of ownOf(nested as HTMLElement, ".react-flow__node")) {
+      const name = nameOf(node) as HTMLElement;
+      expect(
+        overlap(word.getBoundingClientRect(), name.getBoundingClientRect()),
+        `the read-only word covers the name of ${node.dataset["id"]}`,
+      ).toBe(false);
+    }
+  });
 }
 
 /**
@@ -2245,8 +2326,14 @@ async function playNoGround(canvasElement: HTMLElement) {
   // fit runs again at 1440 by 900 and at 360 by 800. The window decides the fit, so Vitest only.
   if (inVitest) {
     await expectFitWhole(root, FIT_FLOOR.wide, false);
-    await atWindow(1440, 900, () => expectFitWhole(root, FIT_FLOOR.wide, true));
-    await atWindow(360, 800, () => expectFitWhole(root, FIT_FLOOR.narrow, true));
+    await atWindow(1440, 900, async () => {
+      await expectFitWhole(root, FIT_FLOOR.wide, true);
+      await expectNestedClear(root);
+    });
+    await atWindow(360, 800, async () => {
+      await expectFitWhole(root, FIT_FLOOR.narrow, true);
+      await expectNestedClear(root);
+    });
   }
 }
 
