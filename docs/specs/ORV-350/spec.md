@@ -3,7 +3,7 @@ issue: ORV-350 (https://tpetkaew.atlassian.net/browse/ORV-350)
 parent: ORV-347 (https://tpetkaew.atlassian.net/browse/ORV-347), docs/specs/ORV-347/spec.md v1.8
 lane: L (the parent's lane; the flags this slice carries, asset licensing, the ten derived pictures with the three AI scenes and their provenance records and the board library's credit not shown (`signin-stage-1` clauses 4 and 10); component public API, the board option of `CanvasBoard` and the stage export of the canvas example with its palette and samples options (`signin-stage-1` clause 10). The parent's third flag, the semantic token contract, belongs to slice 3)
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode"), a slice spec
-version: 1.0
+version: 1.1
 ---
 
 # ORV-350: the stage of sample work beside the sign-in card (slice 2 of ORV-347)
@@ -14,7 +14,7 @@ When a person opens the sign-in screen, they see, beside the sign-in card, a sma
 
 ## Why
 
-This is the second of the three PRs the parent spec's "Size" section sets out for the sign-in screen: the stage, rows 4 to 10 and 31 to 33 of the parent, built through the tech notes' clauses C8 to C15. It has its own card because the parent card holds a rejecting verdict on its first PR, and rework rounds are counted per card, so new work on the parent card would count as rework (ORV-347 comment 11243). Every requirement here is the parent's: the rows below are copied from `docs/specs/ORV-347/spec.md` v1.8 with their numbers and their text, and this spec adds none. What the stage simulates (a fixed picture of sample work, not the person's data and not a live run of the engine) is stated in the parent's "What is real and what is not". This spec is not a guard on a tool call, so the guard frame does not apply.
+This is the second of the three PRs the parent spec's "Size" section sets out for the sign-in screen: the stage, rows 4 to 10 and 31 to 33 of the parent, built through the tech notes' clauses C8 to C15. It has its own card because the parent card holds a rejecting verdict on its first PR, and rework rounds are counted per card, so new work on the parent card would count as rework (ORV-347 comment 11243 holds the verdicts that caused the slices; comment 11246 records the slice cards). Every requirement here is the parent's: the rows below are copied from `docs/specs/ORV-347/spec.md` v1.8 with their numbers and their text, and this spec adds none. What the stage simulates (a fixed picture of sample work, not the person's data and not a live run of the engine) is stated in the parent's "What is real and what is not". This spec is not a guard on a tool call, so the guard frame does not apply.
 
 ## Acceptance criteria
 
@@ -38,6 +38,10 @@ The rows keep the parent's numbers. The words "Story", "page test", "the card" a
 
 - Rows: 10
 
+## Rows per PR
+
+- PR 301: rows 4-10, 31-33
+
 ## Rules and bounds
 
 No rule is defined here: each rule and worked example the rows cite has its one home in the parent spec, `docs/specs/ORV-347/spec.md` v1.8, and is not restated. The rules the rows cite are `signin-stage-1` clauses 1, 2, 4, 6, 8, 11, 12 and 13 (rows 4 to 10 and 31 to 33), the drift bound of `signin-refusal-1` (rows 8 and 9), and `signin-screen-1` clause 3 through row 1's first-screen check (row 6), each under the parent's "Rules and bounds". The copy keys the rows name, `account.stageCaption` and `account.stageAlt` (rows 4, 6, 7 and 31), sit in the group of the parent's `account-copy-1` with their Thai and English in the parent's "Copy" table, which also lists `orvCanvas.use.badge` and `orvCanvas.use.noteShort` (rows 4 and 6) as read as they are. The story "Signed out" the plays run is one of the closed list of the parent's `account-example-1`. The worked examples the rows cite are the parent's W3 and W4 (row 10), W5 (row 33), W6 (row 32) and W7 (row 31), under its "Worked examples". Rows 6, 7 and 8 lean on parent lines outside this table, read in the parent's acceptance table: row 1's first-screen check (row 6); row 1's card with its mark before the `h1` (row 7, a part PR 1 already built that stays true); the stories of rows 14 to 18 (row 8).
@@ -58,8 +62,9 @@ Rows 23, 25 and 27 are walked on the parent card's PR (PR 300) and are not copie
 - `docs/specs/ORV-347/tech.md` section 18.2, clauses C8 to C15, and its section 16 rows 4 to 10, 23, 25, 27 and 31 to 33.
 - `docs/specs/ORV-347/design.md` round 8 (ec73e0a) and its ten pictures (B7, B9, B11).
 - The parent card's gate comments: ORV-347 comment 11232 (G1, lane L, under the owner's POC delegation), comment 11237 (G2) and comment 11238 (the rulings on design round 8).
-- ORV-347 comment 11243 (this slice card and why it exists).
+- ORV-347 comment 11243 (the verdicts that caused this slice card) and comment 11246 (the record of the slice cards).
 
 ## Changelog
 
 - v1.0 (2026-12-09): first version, task ORV-350-spec. Rows 4 to 10 and 31 to 33 copied from `docs/specs/ORV-347/spec.md` v1.8 with their numbers and text; row 10 renders nothing. No rule, requirement, worked example or open question added. Review downstream: the builder envelope of PR 2 (clauses C8 to C15); the reviewer, security and qa envelopes of that PR.
+- v1.1 (2026-12-09): task ORV-350-spec-v1-1. Adds the section "Rows per PR" with the line for PR 301 (rows 4 to 10 and 31 to 33), and cites ORV-347 comment 11246, the record of the slice cards, beside comment 11243, the verdicts that caused them, in "Why" and "Depends on". No requirement, rule or row changed. Review downstream: the qa envelope of PR 301 (the recorder reads the new line).
