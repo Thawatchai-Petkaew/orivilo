@@ -13,7 +13,7 @@ export const FIXTURE_EMAIL = "ana@example.com";
 export const FIXTURE_WORKSPACE = "Ana Studio";
 
 /** Row 23's long address, which must wrap inside the 360 px screen. */
-export const LONG_EMAIL = "a.very.long.address.for.wrapping@example-workspace-domain.co.th";
+export const LONG_EMAIL = "a.very.long.address.for.wrapping@example-workspaces.example.com";
 /** A long Thai name with no spaces, as every component story uses (`src/components/fixtures.ts`). */
 export const LONG_THAI_NAME = fixtures.longThai;
 

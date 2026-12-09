@@ -144,6 +144,63 @@ function expectDarkToEveryCorner(screen: HTMLElement) {
     expect(screen.contains(document.elementFromPoint(x, y)), `the point ${x}, ${y}`).toBe(true);
 }
 
+/**
+ * The card's and the button's place at a window width (design B2 and section 4): the card's start
+ * inset and width, the button's start and width, each measured from the screen's own start edge.
+ */
+const FRAME = {
+  1440: { card: [56, 400], button: [97, 318] },
+  1280: { card: [48, 384], button: [89, 302] },
+  360: { card: [16, 328], button: [41, 278] },
+} as const;
+
+function expectFrame(screen: HTMLElement, width: keyof typeof FRAME) {
+  const origin = screen.getBoundingClientRect().left;
+  const card = must(screen, "[data-signin-card]").getBoundingClientRect();
+  const button = must(screen, "[data-signin-card] button").getBoundingClientRect();
+  const [cardLeft, cardWidth] = FRAME[width].card;
+  const [buttonLeft, buttonWidth] = FRAME[width].button;
+  const near = (got: number, want: number, what: string) =>
+    expect(Math.abs(got - want), `${what} at ${width}: ${got}, want ${want}`).toBeLessThanOrEqual(
+      0.5,
+    );
+  near(card.left - origin, cardLeft, "the card's start inset");
+  near(card.width, cardWidth, "the card's width");
+  near(button.left - origin, buttonLeft, "the button's start");
+  near(button.width, buttonWidth, "the button's width");
+}
+
+/**
+ * The callback line names the button in straight quotes; the glyphs of that quoted name sit on one
+ * line, so the person finds the name whole (design B6 and B15).
+ */
+function expectQuotedNameOnOneLine(line: Element, name: string) {
+  const quoted = ['"', name, '"'].join("");
+  const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+  const glyphs: { node: Node; at: number }[] = [];
+  let text = "";
+  for (let node = walker.nextNode(); node; node = walker.nextNode())
+    for (let at = 0; at < (node.textContent ?? "").length; at += 1) {
+      glyphs.push({ node, at });
+      text += node.textContent?.[at] ?? "";
+    }
+  const start = text.indexOf(quoted);
+  expect(start, "the quoted button name is in the line").toBeGreaterThanOrEqual(0);
+  const middles = glyphs.slice(start, start + quoted.length).map(({ node, at }) => {
+    const range = document.createRange();
+    range.setStart(node, at);
+    range.setEnd(node, at + 1);
+    const box = range.getBoundingClientRect();
+    return (box.top + box.bottom) / 2;
+  });
+  const lineHeight = Number.parseFloat(getComputedStyle(line).lineHeight);
+  expect(lineHeight, "the line's height reads in px").toBeGreaterThan(0);
+  expect(
+    Math.max(...middles) - Math.min(...middles),
+    "the quoted button name breaks across two lines",
+  ).toBeLessThan(lineHeight / 2);
+}
+
 /** Tab walks the switch's enabled control, then the button, then leaves; each stop shows a focus mark (row 3). */
 async function expectTabOrder(screen: HTMLElement) {
   const expected = enabledFocusables(screen);
@@ -196,10 +253,20 @@ function expectCardParts(root: HTMLElement, m: Messages) {
   labelRange.selectNodeContents(label ?? button);
   const [labelBox] = labelRange.getClientRects();
   expect(labelBox?.left ?? 0).toBeGreaterThanOrEqual(g.getBoundingClientRect().right);
-  // The empty region is `display: none` until a line comes, so it is read from the markup, not the tree.
-  const status = card.querySelectorAll('[role="status"]');
-  expect(status).toHaveLength(1);
-  expect(status[0]?.textContent).toBe("");
+  // The empty live region is in the card and in the accessibility tree before any refusal, with no
+  // height and no gap, so a line that comes later is announced and the button does not move.
+  const region = must<HTMLElement>(card, "[data-signin-status]");
+  expect(card.querySelectorAll('[role="status"]')).toHaveLength(1);
+  expect(region).toHaveAttribute("role", "status");
+  expect(region).toHaveAttribute("aria-live", "polite");
+  expect(region.textContent).toBe("");
+  expect(getComputedStyle(region).display, "the empty region is not display none").not.toBe("none");
+  expect(canvas.getAllByRole("status"), "the empty region is in the tree").toContain(region);
+  expect(region.getBoundingClientRect().height, "the empty region has no height").toBe(0);
+  expect(
+    Math.abs(form.getBoundingClientRect().height - button.getBoundingClientRect().height),
+    "no gap under the button",
+  ).toBeLessThanOrEqual(0.5);
   // No other words in the card: the heading, the brand line and the button's label only.
   expect(textOf(card)).toBe(
     [m.account.signInHeading, m.account.brandLine, m.account.signInWithGoogle].join(""),
@@ -252,11 +319,14 @@ async function expectButtonFace(screen: HTMLElement) {
 async function signedOutPlay(root: HTMLElement, m: Messages) {
   const screen = must<HTMLElement>(root, "[data-account-screen]");
   await expectButtonFace(screen);
+  // The card's place at 1440 and wider is its own short step: the window is the design's 1440 by 900.
+  await atWindow(1440, 900, async () => expectFrame(screen, 1440));
   for (const [width, narrow] of [
     [1280, false],
     [360, true],
   ] as const)
     await atWindow(width, 800, async () => {
+      expectFrame(screen, width);
       expectCardParts(root, m);
       expectDarkToEveryCorner(screen);
       await expectTabOrder(screen);
@@ -325,6 +395,9 @@ async function signingInPlay(root: HTMLElement, m: Messages) {
   expect(textOf(button)).toBe(`${m.account.signInWithGoogle}${m.account.signingIn}`);
   expect(within(button).getByRole("status")).toHaveTextContent(m.account.signingIn);
   expectSamePlace(rest, boxOf(button), "between rest and pending");
+  const screen = must<HTMLElement>(root, "[data-account-screen]");
+  for (const width of [1280, 360])
+    await atWindow(width, 800, async () => expectDarkToEveryCorner(screen));
 }
 
 export const SigningIn: Story = story(
@@ -350,24 +423,33 @@ export const SigningInInEnglish: Story = story(
  * region is emptied for a read of the button's rest place and put back as it was (the card is
  * anchored by its top, so a line grows it downward and the button never moves).
  */
-async function refusalPlay(root: HTMLElement, m: Messages, lines: readonly string[]) {
-  await atWindow(360, 800, async () => {
-    const status = must<HTMLElement>(root, "[data-signin-status]");
-    expect(within(status).getByText(m.account.problem)).toBeVisible();
-    const shown = [...status.querySelectorAll("p")].map((p) => textOf(p));
-    expect(shown).toEqual(lines);
-    const button = within(root).getByRole("button", { name: m.account.signInWithGoogle });
-    const refused = boxOf(button);
-    const held = [...status.childNodes];
-    status.replaceChildren();
-    const rest = boxOf(button);
-    status.replaceChildren(...held);
-    expectSamePlace(rest, refused, "between rest and refused");
-    expectNoSidewaysScroll();
-    const screen = must(root, "[data-account-screen]");
-    expectNoGlyphClip(status, screen);
-    expectNoGlyphClip(button, screen);
-  });
+async function refusalPlay(
+  root: HTMLElement,
+  m: Messages,
+  lines: readonly string[],
+  quotesButton = false,
+) {
+  const screen = must<HTMLElement>(root, "[data-account-screen]");
+  for (const width of [1280, 360])
+    await atWindow(width, 800, async () => {
+      expectDarkToEveryCorner(screen);
+      const status = must<HTMLElement>(root, "[data-signin-status]");
+      expect(within(status).getByText(m.account.problem)).toBeVisible();
+      const shown = [...status.querySelectorAll("p")].map((p) => textOf(p));
+      expect(shown).toEqual(lines);
+      if (quotesButton)
+        expectQuotedNameOnOneLine(must(status, "[data-signin-line]"), m.account.signInWithGoogle);
+      const button = within(root).getByRole("button", { name: m.account.signInWithGoogle });
+      const refused = boxOf(button);
+      const held = [...status.childNodes];
+      status.replaceChildren();
+      const rest = boxOf(button);
+      status.replaceChildren(...held);
+      expectSamePlace(rest, refused, "between rest and refused");
+      expectNoSidewaysScroll();
+      expectNoGlyphClip(status, screen);
+      expectNoGlyphClip(button, screen);
+    });
 }
 
 const refused = (
@@ -378,14 +460,14 @@ export const CallbackFailed: Story = story(
   "th",
   "Callback failed: the person came back from a Google sign-in that did not finish.",
   refused({ reason: MESSAGES.th.account.callbackFailed }),
-  (root, m) => refusalPlay(root, m, [m.account.callbackFailed]),
+  (root, m) => refusalPlay(root, m, [m.account.callbackFailed], true),
 );
 
 export const CallbackFailedInEnglish: Story = story(
   "en",
   "Callback failed, in English.",
   refused({ reason: MESSAGES.en.account.callbackFailed }),
-  (root, m) => refusalPlay(root, m, [m.account.callbackFailed]),
+  (root, m) => refusalPlay(root, m, [m.account.callbackFailed], true),
 );
 
 const limited = (locale: Locale) =>

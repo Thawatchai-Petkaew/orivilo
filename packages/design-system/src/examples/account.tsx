@@ -51,10 +51,29 @@ export interface AccountScreenProps {
 /**
  * The card's place (design B2): in flow under 1024 px (a column, from 640 px a centred 25 rem
  * one), placed by its start inset and top from 1024 px up, so the server markup already holds the
- * button at its final place and a line that grows the card grows it downward.
+ * button at its final place and a line that grows the card grows it downward. The 1440 values are
+ * written in rem (`min-[90rem]`): Tailwind sorts an arbitrary px breakpoint before the named ones, so
+ * `xl` would win at 1440 and wider; a rem one sorts after `xl`.
  */
 const CARD_PLACE =
-  "mx-4 mt-16 sm:mx-auto sm:w-[25rem] lg:absolute lg:z-10 lg:mx-0 lg:mt-0 lg:start-10 lg:top-[calc(50%-10.5rem)] lg:w-[22rem] xl:start-12 xl:w-[24rem] min-[1440px]:start-14 min-[1440px]:w-[25rem]";
+  "mx-4 mt-16 sm:mx-auto sm:w-[25rem] lg:absolute lg:z-10 lg:mx-0 lg:mt-0 lg:start-10 lg:top-[calc(50%-10.5rem)] lg:w-[22rem] xl:start-12 xl:w-[24rem] min-[90rem]:start-14 min-[90rem]:w-[25rem]";
+
+/**
+ * The refusal's first sentence. Where it names the button in straight quotes (the callback line),
+ * the quoted name is one unit that never breaks inside itself and may still wrap as a whole.
+ */
+function Reason({ text, button }: { text: string; button: string }) {
+  const quoted = ['"', button, '"'].join("");
+  const at = text.indexOf(quoted);
+  if (at < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="inline-block max-w-full">{quoted}</span>
+      {text.slice(at + quoted.length)}
+    </>
+  );
+}
 
 function SignedOut({
   view,
@@ -83,7 +102,7 @@ function SignedOut({
                   <p lang="en" className="m-0 mt-2 text-body-md text-text-secondary">
                     {account.brandLine}
                   </p>
-                  <form action={view.signIn} className="mt-8 flex flex-col gap-3">
+                  <form action={view.signIn} className="mt-8 flex flex-col">
                     <Button
                       type="submit"
                       variant="primary"
@@ -99,15 +118,15 @@ function SignedOut({
                       role="status"
                       aria-live="polite"
                       data-signin-status
-                      className="flex flex-col gap-2 empty:hidden"
+                      className="flex flex-col gap-2"
                     >
                       {refusal ? (
                         <>
-                          <Badge variant="danger" size="sm" className="self-start">
+                          <Badge variant="danger" size="sm" className="mt-3 self-start">
                             {account.problem}
                           </Badge>
                           <p data-signin-line className="m-0 text-body-sm text-pretty">
-                            {refusal.reason}
+                            <Reason text={refusal.reason} button={account.signInWithGoogle} />
                             {refusal.retry ? (
                               <>
                                 {" "}
