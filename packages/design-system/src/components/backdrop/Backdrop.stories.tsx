@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
+import { DesignProfileBoundary } from "../../boundary/DesignProfileBoundary";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
   expectGlass,
@@ -100,10 +101,14 @@ async function expectRimLayer(panel: Element) {
   if (glassClips()) await expect(rimOf(panel)).not.toBeNull();
 }
 
-/** The backdrop's own look: two radial glows over the ground, fixed to the viewport. */
-async function expectBackdrop(backdrop: Element) {
+/**
+ * The backdrop's own look: two radial glows over the ground, fixed to the viewport. The first glow
+ * is centred at `at`: 8% 0% by default, 30% 50% on the stage variant (ORV-347 tech notes 3.1).
+ */
+async function expectBackdrop(backdrop: Element, at = "8% 0%") {
   const image = style(backdrop).backgroundImage;
   await expect(image.match(/radial-gradient\(/g), "two glows").toHaveLength(2);
+  await expect(image.split("radial-gradient(")[1], "the first glow's centre").toContain(`at ${at}`);
   // One value per layer (two glows and the ground): every layer is fixed.
   await expect(new Set(style(backdrop).backgroundAttachment.split(", "))).toEqual(
     new Set(["fixed"]),
@@ -113,6 +118,8 @@ async function expectBackdrop(backdrop: Element) {
 async function expectOverview(canvasElement: HTMLElement) {
   const backdrop = canvasElement.querySelector<HTMLElement>(".ds-backdrop") as HTMLElement;
   await expectBackdrop(backdrop);
+  // The default writes no attribute: nothing says `stage` on a page backdrop.
+  await expect(backdrop.hasAttribute("data-variant")).toBe(false);
   const panel = (id: string) =>
     canvasElement.querySelector<HTMLElement>(`[data-testid="${id}"]`) as HTMLElement;
   // Static and interactive panels are glass at the panel share; light neutral 0.60, 1 where the
@@ -216,4 +223,54 @@ export const RecipesAndModes: Story = {
       expectBackdropKeepsContentHeight(cell.querySelector(".ds-backdrop") as Element);
     }
   },
+};
+
+/** The sign-in card on the stage backdrop, in dark: the one place the `stage` variant is drawn. */
+function StageCard({ copy, testId }: { copy: Copy; testId: string }) {
+  return (
+    <DesignProfileBoundary profile="neutral" mode="dark">
+      <Backdrop variant="stage" className="p-4" data-testid="backdrop">
+        <Card variant="panel" as="article" data-testid={testId}>
+          <CardTitle>{copy.panelTitle}</CardTitle>
+          <p className="text-text-secondary">{copy.rows[0].meta}</p>
+        </Card>
+      </Backdrop>
+    </DesignProfileBoundary>
+  );
+}
+
+/**
+ * The stage backdrop (ORV-347 `signin-glass-1`, ORV-351): the first glow is centred at 30% 50%, and
+ * the top panel is glass at the stage share, 0.40 in dark, with the stage rim.
+ */
+async function expectStage(canvasElement: HTMLElement, reduced = false) {
+  const backdrop = canvasElement.querySelector<HTMLElement>(
+    '[data-testid="backdrop"]',
+  ) as HTMLElement;
+  await expect(backdrop.getAttribute("data-variant")).toBe("stage");
+  await expectBackdrop(backdrop, "30% 50%");
+  const card = canvasElement.querySelector<HTMLElement>('[data-testid="card"]') as HTMLElement;
+  const share = expectGlass(card, "--cmp-card-panel-stage", "--cmp-card-panel-stage-bg", reduced);
+  await expect(share).toBeCloseTo(reduced || !glassClips() ? 1 : 0.4, 2);
+  await expectRimLayer(card);
+}
+
+export const Stage: Story = {
+  render: () => <StageCard copy={th} testId="card" />,
+  play: ({ canvasElement }) => expectStage(canvasElement),
+};
+
+export const StageEnglish: Story = {
+  name: "Stage, English",
+  decorators: inEnglish,
+  render: () => <StageCard copy={en} testId="card" />,
+  play: ({ canvasElement }) => expectStage(canvasElement),
+};
+
+/** Under reduced transparency the stage card is solid and blurs nothing; the glow keeps its centre. */
+export const StageReducedTransparency: Story = {
+  name: "Stage, reduced transparency",
+  render: () => <StageCard copy={th} testId="card" />,
+  play: ({ canvasElement }) =>
+    withMedia("prefers-reduced-transparency", "reduce", () => expectStage(canvasElement, true)),
 };

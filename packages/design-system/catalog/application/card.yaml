@@ -19,6 +19,7 @@ examples:
   - src/examples/business-list.tsx
 rules:
   - 'A top panel (`variant="panel"`) sits on the Backdrop only: it throws elsewhere. The emphasis and inverse planes are static and at most one of each per view (uil-emphasis-1)'
+  - 'On `Backdrop variant="stage"` the top panel is glass in dark at `elevation.glass.stage-opacity`, with the stage rim; a selected panel stays opaque'
   - Elevation and edge come from the recipe (surface depth), not from the card
   - Whole-card click and inner actions never compete; one is the target. An interactive card contains no other control
   - "`CardValue` takes digits only; Thai text never takes the numeral tracking (DESIGN.md §3.3)"

@@ -1878,6 +1878,34 @@
     --_glass: var(--cmp-card-panel-bg);
   }
 }
+/* The top panel on the stage backdrop (ORV-347 signin-glass-1): glass in dark at the stage share, the
+ * stage rim on the border area. --_g stays the panel's (var(--_glass)), so a selected panel keeps its
+ * opaque ground. Solid under reduced transparency and without blur or border-area clip. Both
+ * fallback blocks are needed: this selector outweighs the top panel's own fallbacks. */
+.ds-backdrop[data-variant="stage"] .ds-card[data-variant="panel"] {
+  --_glass: color-mix(
+    in srgb,
+    var(--cmp-card-panel-stage-bg) calc(var(--cmp-card-panel-stage-opacity) * 100%),
+    transparent
+  );
+  --_rim-start: var(--cmp-card-panel-stage-rim-start);
+  --_rim-start-opacity: var(--cmp-card-panel-stage-rim-start-opacity);
+  --_rim-end: var(--cmp-card-panel-stage-rim-end);
+  --_rim-end-opacity: var(--cmp-card-panel-stage-rim-end-opacity);
+  backdrop-filter: blur(var(--cmp-card-panel-stage-blur))
+    saturate(var(--cmp-card-panel-stage-saturate));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds-backdrop[data-variant="stage"] .ds-card[data-variant="panel"] {
+    --_glass: var(--cmp-card-panel-stage-bg);
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
+  .ds-backdrop[data-variant="stage"] .ds-card[data-variant="panel"] {
+    --_glass: var(--cmp-card-panel-stage-bg);
+  }
+}
 
 /* Table: rows of the same shape, scanned or compared (DESIGN.md §6). The frame is a card on the
  * canvas; the header names sit on the card and each body row is a tile (uil-row-1); numbers sit
@@ -2688,6 +2716,79 @@
 @supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
   .ds-node[data-kind="note"] {
     --_glass: var(--cmp-node-note-bg);
+  }
+}
+/* The nodes of a ground-less board on the stage backdrop (ORV-347 signin-glass-1): glass in dark at
+ * the stage share. A board drawn inside one of these nodes is excluded by the :not(), so its nodes
+ * keep their solid ground. It sets the ground and the rim only, so the hover, selected and error
+ * edges (border and outline) still apply. */
+.ds-backdrop[data-variant="stage"]
+  .ds-board[data-ground="none"]
+  .ds-node:not(.ds-board .ds-board .ds-node) {
+  --_glass: color-mix(
+    in srgb,
+    var(--cmp-node-stage-bg) calc(var(--cmp-node-stage-opacity) * 100%),
+    transparent
+  );
+  --_g: var(--_glass);
+  --_rim-start: var(--cmp-node-stage-rim-start);
+  --_rim-start-opacity: var(--cmp-node-stage-rim-start-opacity);
+  --_rim-end: var(--cmp-node-stage-rim-end);
+  --_rim-end-opacity: var(--cmp-node-stage-rim-end-opacity);
+  backdrop-filter: blur(var(--cmp-node-stage-blur)) saturate(var(--cmp-node-stage-saturate));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds-backdrop[data-variant="stage"]
+    .ds-board[data-ground="none"]
+    .ds-node:not(.ds-board .ds-board .ds-node) {
+    --_glass: var(--cmp-node-stage-bg);
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
+  .ds-backdrop[data-variant="stage"]
+    .ds-board[data-ground="none"]
+    .ds-node:not(.ds-board .ds-board .ds-node) {
+    --_glass: var(--cmp-node-stage-bg);
+  }
+}
+/* The inner layer of every stage node's media strip (ORV-347 signin-glass-1, design B12 item 7): a
+ * vertical gradient of the layer ink from its top share to its foot share over the node's glass, in
+ * place of the bodies' sunken ground. A strip of a board nested in a stage node is left out by the
+ * :not(). Solid under reduced transparency and without blur or border-area clip, as the node is.
+ * The gradient sits in a local property, as the backdrop's and the rim's do. It wins over the bodies'
+ * bg-surface-sunken utility: this file is unlayered, Tailwind's utilities
+ * are in a layer. No backdrop filter: the node's own filter already blurs what lies behind the strip. */
+.ds-backdrop[data-variant="stage"]
+  .ds-board[data-ground="none"]
+  .ds-node__media:not(.ds-board .ds-board .ds-node__media) {
+  --_layer: linear-gradient(
+    to bottom,
+    color-mix(
+      in srgb,
+      var(--cmp-node-stage-layer) calc(var(--cmp-node-stage-layer-start-opacity) * 100%),
+      transparent
+    ),
+    color-mix(
+      in srgb,
+      var(--cmp-node-stage-layer) calc(var(--cmp-node-stage-layer-end-opacity) * 100%),
+      transparent
+    )
+  );
+  background: var(--_layer);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds-backdrop[data-variant="stage"]
+    .ds-board[data-ground="none"]
+    .ds-node__media:not(.ds-board .ds-board .ds-node__media) {
+    background: var(--cmp-node-stage-layer-solid);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) and (background-clip: border-area)) {
+  .ds-backdrop[data-variant="stage"]
+    .ds-board[data-ground="none"]
+    .ds-node__media:not(.ds-board .ds-board .ds-node__media) {
+    background: var(--cmp-node-stage-layer-solid);
   }
 }
 .ds-node:hover:not([data-readonly]) {
@@ -7439,9 +7540,10 @@ button.ds-tag__main {
  * so a long page does not stretch them. Studio-only: inside a profile boundary its three colours
  * render as surface.canvas (STUDIO_REMAP), so the backdrop is flat. It holds no text of its own. */
 .ds-backdrop {
+  --_glow-start-at: 8% 0%;
   --_backdrop:
     radial-gradient(
-      70% 90% at 8% 0%,
+      70% 90% at var(--_glow-start-at),
       color-mix(
         in srgb,
         var(--cmp-backdrop-glow-start) calc(var(--cmp-backdrop-glow-start-opacity) * 100%),
@@ -7461,6 +7563,10 @@ button.ds-tag__main {
     var(--cmp-backdrop-ground);
   background: var(--_backdrop);
   background-attachment: fixed;
+}
+/* The stage backdrop (ORV-347 signin-stage-1): the violet glow centred on the sign-in card's side. */
+.ds-backdrop[data-variant="stage"] {
+  --_glow-start-at: 30% 50%;
 }
 /* A page shell that holds a Backdrop lays out as a column, so the Backdrop takes the rest of the
  * shell's height and the tinted ground reaches the window's foot (design R3-I.3). Scoped to the
@@ -7916,7 +8022,11 @@ button.ds-tag__main {
   .ds-node[data-kind="note"],
   .ds-card[data-variant="panel"],
   .ds-table__frame[data-surface="panel"],
-  .ds-backdrop .ds-top-nav {
+  .ds-backdrop .ds-top-nav,
+  .ds-backdrop[data-variant="stage"] .ds-card[data-variant="panel"],
+  .ds-backdrop[data-variant="stage"]
+    .ds-board[data-ground="none"]
+    .ds-node:not(.ds-board .ds-board .ds-node) {
     --_rim-box: border-box border-area;
   }
 }

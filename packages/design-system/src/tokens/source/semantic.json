@@ -105,6 +105,19 @@
         }
       }
     },
+    "stage-layer": {
+      "$type": "color",
+      "$value": {
+        "light": "{color.white}",
+        "dark": "{color.white}"
+      },
+      "$description": "The inner layer of a stage node's media strip, a share of this over the node's glass (ORV-347 `signin-glass-1`, design B12 item 7)",
+      "$extensions": {
+        "orivilo": {
+          "scope": "studio"
+        }
+      }
+    },
     "panel-tile": {
       "$type": "color",
       "$value": {
@@ -1278,6 +1291,19 @@
         "$type": "dimension",
         "$value": "{blur.panel}",
         "$description": "The Card top panel's blur: built in round 3"
+      },
+      "stage-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.100}",
+          "dark": "{opacity.40}"
+        },
+        "$description": "The share of a card on the stage backdrop (ORV-347 `signin-glass-1`); solid in light, where no stage is drawn",
+        "$extensions": {
+          "orivilo": {
+            "scope": "studio"
+          }
+        }
       }
     },
     "glow": {
@@ -1447,6 +1473,37 @@
           "dark": "{opacity.4}"
         }
       }
+    },
+    "stage": {
+      "$description": "Hosts: the sign-in card's top panel and the nodes of the stage on the stage backdrop (ORV-347 `signin-glass-1`)",
+      "start": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.white}"
+        }
+      },
+      "start-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.90}",
+          "dark": "{opacity.30}"
+        }
+      },
+      "end": {
+        "$type": "color",
+        "$value": {
+          "light": "{color.white}",
+          "dark": "{color.white}"
+        }
+      },
+      "end-opacity": {
+        "$type": "number",
+        "$value": {
+          "light": "{opacity.30}",
+          "dark": "{opacity.8}"
+        }
+      }
     }
   },
   "backdrop": {
@@ -1562,6 +1619,32 @@
       "$type": "number",
       "$value": "{opacity.16}",
       "$description": "The inset edge of a colour swatch: a share of the primary ink over the user's colour (uil-edge-1)"
+    },
+    "stage-layer-start": {
+      "$type": "number",
+      "$value": {
+        "light": "{opacity.0}",
+        "dark": "{opacity.8}"
+      },
+      "$description": "The inner layer's share at the strip's top; none in light, where no stage is drawn",
+      "$extensions": {
+        "orivilo": {
+          "scope": "studio"
+        }
+      }
+    },
+    "stage-layer-end": {
+      "$type": "number",
+      "$value": {
+        "light": "{opacity.0}",
+        "dark": "{opacity.3}"
+      },
+      "$description": "The inner layer's share at the strip's foot; none in light, where no stage is drawn",
+      "$extensions": {
+        "orivilo": {
+          "scope": "studio"
+        }
+      }
     }
   },
   "font": {

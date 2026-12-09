@@ -242,6 +242,7 @@
   --ds-surface-row-current: var(--op-color-gray-900);
   --ds-surface-emphasis-start: var(--op-color-violet-600);
   --ds-surface-emphasis-end: var(--op-color-violet-800);
+  --ds-surface-stage-layer: var(--op-color-white);
   --ds-surface-panel-tile: var(--op-color-white);
   --ds-surface-panel-tile-fill: var(--op-color-gray-150);
   --ds-surface-scrim: var(--op-color-black);
@@ -421,6 +422,7 @@
   --ds-elevation-glass-dock-opacity: var(--op-opacity-glass);
   --ds-elevation-glass-panel-opacity: var(--op-opacity-glass-panel);
   --ds-elevation-glass-panel-blur: var(--op-blur-panel);
+  --ds-elevation-glass-stage-opacity: var(--op-opacity-100);
   --ds-elevation-glow-opacity: var(--op-opacity-glow-light);
   --ds-rim-container-start: var(--op-color-white);
   --ds-rim-container-start-opacity: var(--op-opacity-100);
@@ -442,6 +444,10 @@
   --ds-rim-panel-start-opacity: var(--op-opacity-90);
   --ds-rim-panel-end: var(--op-color-white);
   --ds-rim-panel-end-opacity: var(--op-opacity-30);
+  --ds-rim-stage-start: var(--op-color-white);
+  --ds-rim-stage-start-opacity: var(--op-opacity-90);
+  --ds-rim-stage-end: var(--op-color-white);
+  --ds-rim-stage-end-opacity: var(--op-opacity-30);
   --ds-backdrop-ground: var(--op-color-gray-150);
   --ds-backdrop-glow-start: var(--op-color-violet-600);
   --ds-backdrop-glow-end: var(--op-color-lime-300);
@@ -458,6 +464,8 @@
   --ds-opacity-inverse-fill-hover: var(--op-opacity-22);
   --ds-opacity-row-current-track: var(--op-opacity-24);
   --ds-opacity-swatch-edge: var(--op-opacity-16);
+  --ds-opacity-stage-layer-start: var(--op-opacity-0);
+  --ds-opacity-stage-layer-end: var(--op-opacity-0);
   --ds-font-display: var(--op-font-family-inter-anuphan);
   --ds-font-body: var(--op-font-family-inter-sarabun);
   --ds-font-mono: var(--op-font-family-plex-mono);
@@ -505,6 +513,7 @@
   --ds-surface-row-current: var(--op-color-gray-600);
   --ds-surface-emphasis-start: var(--op-color-violet-600);
   --ds-surface-emphasis-end: var(--op-color-violet-900);
+  --ds-surface-stage-layer: var(--op-color-white);
   --ds-surface-panel-tile: var(--op-color-gray-750);
   --ds-surface-panel-tile-fill: var(--op-color-gray-800);
   --ds-surface-scrim: var(--op-color-black);
@@ -684,6 +693,7 @@
   --ds-elevation-glass-dock-opacity: var(--op-opacity-100);
   --ds-elevation-glass-panel-opacity: var(--op-opacity-100);
   --ds-elevation-glass-panel-blur: var(--op-blur-panel);
+  --ds-elevation-glass-stage-opacity: var(--op-opacity-40);
   --ds-elevation-glow-opacity: var(--op-opacity-glow-dark);
   --ds-rim-container-start: var(--op-color-white);
   --ds-rim-container-start-opacity: var(--op-opacity-10);
@@ -705,6 +715,10 @@
   --ds-rim-panel-start-opacity: var(--op-opacity-16);
   --ds-rim-panel-end: var(--op-color-white);
   --ds-rim-panel-end-opacity: var(--op-opacity-4);
+  --ds-rim-stage-start: var(--op-color-white);
+  --ds-rim-stage-start-opacity: var(--op-opacity-30);
+  --ds-rim-stage-end: var(--op-color-white);
+  --ds-rim-stage-end-opacity: var(--op-opacity-8);
   --ds-backdrop-ground: var(--op-color-gray-950);
   --ds-backdrop-glow-start: var(--op-color-violet-600);
   --ds-backdrop-glow-end: var(--op-color-lime-300);
@@ -721,6 +735,8 @@
   --ds-opacity-inverse-fill-hover: var(--op-opacity-22);
   --ds-opacity-row-current-track: var(--op-opacity-24);
   --ds-opacity-swatch-edge: var(--op-opacity-16);
+  --ds-opacity-stage-layer-start: var(--op-opacity-8);
+  --ds-opacity-stage-layer-end: var(--op-opacity-3);
   --ds-font-display: var(--op-font-family-inter-anuphan);
   --ds-font-body: var(--op-font-family-inter-sarabun);
   --ds-font-mono: var(--op-font-family-plex-mono);
@@ -769,6 +785,7 @@
     --ds-surface-row-current: var(--op-color-gray-600);
     --ds-surface-emphasis-start: var(--op-color-violet-600);
     --ds-surface-emphasis-end: var(--op-color-violet-900);
+    --ds-surface-stage-layer: var(--op-color-white);
     --ds-surface-panel-tile: var(--op-color-gray-750);
     --ds-surface-panel-tile-fill: var(--op-color-gray-800);
     --ds-surface-scrim: var(--op-color-black);
@@ -948,6 +965,7 @@
     --ds-elevation-glass-dock-opacity: var(--op-opacity-100);
     --ds-elevation-glass-panel-opacity: var(--op-opacity-100);
     --ds-elevation-glass-panel-blur: var(--op-blur-panel);
+    --ds-elevation-glass-stage-opacity: var(--op-opacity-40);
     --ds-elevation-glow-opacity: var(--op-opacity-glow-dark);
     --ds-rim-container-start: var(--op-color-white);
     --ds-rim-container-start-opacity: var(--op-opacity-10);
@@ -969,6 +987,10 @@
     --ds-rim-panel-start-opacity: var(--op-opacity-16);
     --ds-rim-panel-end: var(--op-color-white);
     --ds-rim-panel-end-opacity: var(--op-opacity-4);
+    --ds-rim-stage-start: var(--op-color-white);
+    --ds-rim-stage-start-opacity: var(--op-opacity-30);
+    --ds-rim-stage-end: var(--op-color-white);
+    --ds-rim-stage-end-opacity: var(--op-opacity-8);
     --ds-backdrop-ground: var(--op-color-gray-950);
     --ds-backdrop-glow-start: var(--op-color-violet-600);
     --ds-backdrop-glow-end: var(--op-color-lime-300);
@@ -985,6 +1007,8 @@
     --ds-opacity-inverse-fill-hover: var(--op-opacity-22);
     --ds-opacity-row-current-track: var(--op-opacity-24);
     --ds-opacity-swatch-edge: var(--op-opacity-16);
+    --ds-opacity-stage-layer-start: var(--op-opacity-8);
+    --ds-opacity-stage-layer-end: var(--op-opacity-3);
     --ds-font-display: var(--op-font-family-inter-anuphan);
     --ds-font-body: var(--op-font-family-inter-sarabun);
     --ds-font-mono: var(--op-font-family-plex-mono);
@@ -1164,6 +1188,14 @@
   --cmp-card-panel-rim-start-opacity: var(--ds-rim-panel-start-opacity);
   --cmp-card-panel-rim-end: var(--ds-rim-panel-end);
   --cmp-card-panel-rim-end-opacity: var(--ds-rim-panel-end-opacity);
+  --cmp-card-panel-stage-bg: var(--ds-surface-card);
+  --cmp-card-panel-stage-opacity: var(--ds-elevation-glass-stage-opacity);
+  --cmp-card-panel-stage-blur: var(--ds-elevation-glass-blur);
+  --cmp-card-panel-stage-saturate: var(--ds-elevation-glass-saturate);
+  --cmp-card-panel-stage-rim-start: var(--ds-rim-stage-start);
+  --cmp-card-panel-stage-rim-start-opacity: var(--ds-rim-stage-start-opacity);
+  --cmp-card-panel-stage-rim-end: var(--ds-rim-stage-end);
+  --cmp-card-panel-stage-rim-end-opacity: var(--ds-rim-stage-end-opacity);
   --cmp-tile-bg: var(--ds-surface-card);
   --cmp-tile-radius: var(--ds-shape-container-radius);
   --cmp-tile-padding: var(--ds-space-inset-lg);
@@ -1594,6 +1626,18 @@
   --cmp-node-note-saturate: var(--ds-elevation-glass-saturate);
   --cmp-node-swatch-edge: var(--ds-text-primary);
   --cmp-node-swatch-edge-opacity: var(--ds-opacity-swatch-edge);
+  --cmp-node-stage-bg: var(--ds-surface-card);
+  --cmp-node-stage-opacity: var(--ds-elevation-glass-stage-opacity);
+  --cmp-node-stage-blur: var(--ds-elevation-glass-blur);
+  --cmp-node-stage-saturate: var(--ds-elevation-glass-saturate);
+  --cmp-node-stage-rim-start: var(--ds-rim-stage-start);
+  --cmp-node-stage-rim-start-opacity: var(--ds-rim-stage-start-opacity);
+  --cmp-node-stage-rim-end: var(--ds-rim-stage-end);
+  --cmp-node-stage-rim-end-opacity: var(--ds-rim-stage-end-opacity);
+  --cmp-node-stage-layer: var(--ds-surface-stage-layer);
+  --cmp-node-stage-layer-start-opacity: var(--ds-opacity-stage-layer-start);
+  --cmp-node-stage-layer-end-opacity: var(--ds-opacity-stage-layer-end);
+  --cmp-node-stage-layer-solid: var(--ds-surface-sunken);
   --cmp-port-size: var(--ds-size-port);
   --cmp-port-ring: var(--ds-surface-card);
   --cmp-port-ring-width: var(--ds-edge-width);
@@ -2221,6 +2265,7 @@
   --color-surface-disabled: var(--ds-surface-disabled);
   --color-surface-inverse: var(--ds-surface-inverse);
   --color-surface-row-current: var(--ds-surface-row-current);
+  --color-surface-stage-layer: var(--ds-surface-stage-layer);
   --color-surface-panel-tile: var(--ds-surface-panel-tile);
   --color-surface-panel-tile-fill: var(--ds-surface-panel-tile-fill);
   --color-surface-scrim: var(--ds-surface-scrim);

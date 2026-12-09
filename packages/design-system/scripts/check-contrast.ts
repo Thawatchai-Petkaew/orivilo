@@ -4,11 +4,12 @@
 // pnpm contrast (also a CI step). `--all` lists passing pairs too.
 //
 // The resting and hovered boundary of a control is not floored in these sets (ADR 0024, ORV-322):
-// the four semantic pairs of BOUNDARY_RULES, the 26 slots of BOUNDARY_RECIPE_PAIRS and the 22 stops
-// of RIM_RULES (the edge of light, ADR 0026) are computed and printed by name with their ratios and
-// no pass or fail. Text on a translucent surface is floored over its worst backdrop
-// (TRANSLUCENT_RULES, `uil-translucent-1`). The output makes no claim of WCAG 2.2 success criterion
-// 1.4.11.
+// the four semantic pairs of BOUNDARY_RULES, the slots of BOUNDARY_RECIPE_PAIRS and the stops of
+// RIM_RULES (the edge of light, ADR 0026, with the stage's rim of ORV-347) are computed and printed
+// by name with their ratios and no pass or fail. Text on a translucent surface is floored over its
+// worst backdrop (TRANSLUCENT_RULES, `uil-translucent-1`; the stage entries read each backdrop
+// through the member's own saturate and, for the inner layer, the node's glass under it). The output
+// makes no claim of WCAG 2.2 success criterion 1.4.11.
 import { CONTRAST_SETS } from "../src/profiles/index.ts";
 import {
   BOUNDARY_RECIPE_PAIRS,

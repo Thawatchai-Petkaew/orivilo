@@ -463,6 +463,38 @@
     "panel-rim-end-opacity": {
       "$type": "number",
       "$value": "{rim.panel.end-opacity}"
+    },
+    "panel-stage-bg": {
+      "$type": "color",
+      "$value": "{surface.card}"
+    },
+    "panel-stage-opacity": {
+      "$type": "number",
+      "$value": "{elevation.glass.stage-opacity}"
+    },
+    "panel-stage-blur": {
+      "$type": "dimension",
+      "$value": "{elevation.glass.blur}"
+    },
+    "panel-stage-saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
+    },
+    "panel-stage-rim-start": {
+      "$type": "color",
+      "$value": "{rim.stage.start}"
+    },
+    "panel-stage-rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.stage.start-opacity}"
+    },
+    "panel-stage-rim-end": {
+      "$type": "color",
+      "$value": "{rim.stage.end}"
+    },
+    "panel-stage-rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.stage.end-opacity}"
     }
   },
   "tile": {
@@ -1904,6 +1936,56 @@
     "swatch-edge-opacity": {
       "$type": "number",
       "$value": "{opacity.swatch-edge}"
+    },
+    "stage-bg": {
+      "$type": "color",
+      "$value": "{surface.card}"
+    },
+    "stage-opacity": {
+      "$type": "number",
+      "$value": "{elevation.glass.stage-opacity}"
+    },
+    "stage-blur": {
+      "$type": "dimension",
+      "$value": "{elevation.glass.blur}"
+    },
+    "stage-saturate": {
+      "$type": "number",
+      "$value": "{elevation.glass.saturate}"
+    },
+    "stage-rim-start": {
+      "$type": "color",
+      "$value": "{rim.stage.start}"
+    },
+    "stage-rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.stage.start-opacity}"
+    },
+    "stage-rim-end": {
+      "$type": "color",
+      "$value": "{rim.stage.end}"
+    },
+    "stage-rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.stage.end-opacity}"
+    },
+    "stage-layer": {
+      "$type": "color",
+      "$value": "{surface.stage-layer}",
+      "$description": "The ink of the inner layer of a stage node's media strip, at the two shares below over the node's glass"
+    },
+    "stage-layer-start-opacity": {
+      "$type": "number",
+      "$value": "{opacity.stage-layer-start}"
+    },
+    "stage-layer-end-opacity": {
+      "$type": "number",
+      "$value": "{opacity.stage-layer-end}"
+    },
+    "stage-layer-solid": {
+      "$type": "color",
+      "$value": "{surface.sunken}",
+      "$description": "The strip's ground under reduced transparency and where the browser cannot blur or clip to the border area"
     }
   },
   "port": {

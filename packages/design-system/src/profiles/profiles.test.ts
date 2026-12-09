@@ -560,7 +560,23 @@ describe("profile CSS", () => {
     expect(STUDIO_REMAP["surface.emphasis-start"]).toBe("brand.signature");
     expect(STUDIO_REMAP["surface.emphasis-end"]).toBe("brand.signature");
     expect(STUDIO_REMAP["text.on-emphasis"]).toBe("brand.ink");
-    expect(Object.keys(STUDIO_REMAP)).toHaveLength(10);
+    expect(Object.keys(STUDIO_REMAP)).toHaveLength(14);
+  });
+
+  it("remaps the stage's share and its inner layer to the profile's own panel share and solid sunken ground (ORV-351, tech notes 2.1)", () => {
+    expect(STUDIO_REMAP["elevation.glass.stage-opacity"]).toBe("elevation.glass.panel-opacity");
+    expect(STUDIO_REMAP["surface.stage-layer"]).toBe("surface.sunken");
+    expect(STUDIO_REMAP["opacity.stage-layer-start"]).toBe("elevation.glass.panel-opacity");
+    expect(STUDIO_REMAP["opacity.stage-layer-end"]).toBe("elevation.glass.panel-opacity");
+    const css = new Profile(base, source()).emitCss();
+    expect(css).toContain(
+      "--ds-elevation-glass-stage-opacity: var(--ds-elevation-glass-panel-opacity);",
+    );
+    expect(css).toContain("--ds-surface-stage-layer: var(--ds-surface-sunken);");
+    expect(css).toContain(
+      "--ds-opacity-stage-layer-start: var(--ds-elevation-glass-panel-opacity);",
+    );
+    expect(css).toContain("--ds-opacity-stage-layer-end: var(--ds-elevation-glass-panel-opacity);");
   });
 
   it("emits own primitives before the overrides that use them, in both blocks", () => {
@@ -714,6 +730,44 @@ describe("Profile.validate catches", () => {
     );
     expect(p.validate().join("\n")).toMatch(/action\.intent is Studio-only/);
     expect(p.overrides).not.toContain("action.intent");
+  });
+
+  /**
+   * The conflict case of tech notes 17: a profile that restates a stage value is refused with the
+   * Studio-only error and the value is never applied, so the profile's set still resolves the base.
+   */
+  it("refuses the stage share in a profile, and never applies it (ORV-351)", () => {
+    const p = new Profile(
+      base,
+      withSemantic({
+        elevation: {
+          glass: { "stage-opacity": { $value: { light: "{opacity.100}", dark: "{opacity.100}" } } },
+        },
+      }),
+    );
+    expect(p.validate()).toContain(
+      "probe: elevation.glass.stage-opacity is Studio-only; a profile never carries it (inside a boundary it renders as elevation.glass.panel-opacity)",
+    );
+    expect(p.overrides).not.toContain("elevation.glass.stage-opacity");
+    const token = need(p.tokens.get("semantic", "elevation.glass.stage-opacity"));
+    expect(p.tokens.resolve(token, "dark").value).toBe(0.4);
+  });
+
+  it("refuses the inner layer's share in a profile, and never applies it (ORV-351)", () => {
+    const p = new Profile(
+      base,
+      withSemantic({
+        opacity: {
+          "stage-layer-start": { $value: { light: "{opacity.0}", dark: "{opacity.30}" } },
+        },
+      }),
+    );
+    expect(p.validate()).toContain(
+      "probe: opacity.stage-layer-start is Studio-only; a profile never carries it (inside a boundary it renders as elevation.glass.panel-opacity)",
+    );
+    expect(p.overrides).not.toContain("opacity.stage-layer-start");
+    const token = need(p.tokens.get("semantic", "opacity.stage-layer-start"));
+    expect(p.tokens.resolve(token, "dark").value).toBe(0.08);
   });
 
   it("a profile that leaves an identity token at the shell's value", () => {
