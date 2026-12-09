@@ -1022,6 +1022,9 @@ describe("round 2: the rim group and its kind (tech notes 26)", () => {
     // Round 3: the emphasis plane is the Card variant's, so no page can paint a second plane.
     expect(theme).not.toMatch(/--color-surface-emphasis-/);
     expect(theme).not.toMatch(/--color-text-on-emphasis/);
+    // ORV-351: the stage's inner layer is the stage nodes' own, a share of white a recipe mixes in,
+    // so no page paints it either (ruling of ORV-351 comment 11250).
+    expect(theme).not.toMatch(/--color-surface-stage-layer/);
     expect(theme).toContain("--color-surface-row-current:");
     expect(theme).toContain("--color-surface-panel-tile:");
     // The rule is by path, not by name: an ordinary colour still reaches the theme.

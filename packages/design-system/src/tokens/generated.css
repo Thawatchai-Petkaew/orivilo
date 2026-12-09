@@ -2265,7 +2265,6 @@
   --color-surface-disabled: var(--ds-surface-disabled);
   --color-surface-inverse: var(--ds-surface-inverse);
   --color-surface-row-current: var(--ds-surface-row-current);
-  --color-surface-stage-layer: var(--ds-surface-stage-layer);
   --color-surface-panel-tile: var(--ds-surface-panel-tile);
   --color-surface-panel-tile-fill: var(--ds-surface-panel-tile-fill);
   --color-surface-scrim: var(--ds-surface-scrim);

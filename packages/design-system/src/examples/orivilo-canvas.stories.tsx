@@ -7,11 +7,14 @@ import {
   expectFocusBorderForm,
   expectEdgeColour,
   expectEdgesOnPorts,
+  expectGlass,
   expectLabelInkWhole,
   expectNoGlyphClip,
   expectPortPillsClear,
   expectScrollMarkClear,
   expectSameHeight,
+  glassClips,
+  groundOf,
   inVitest,
   pointRectDistance,
   resolvedColor,
@@ -7763,7 +7766,7 @@ function StageHost({
   const layout = stageLayout(size);
   return (
     <DesignProfileBoundary profile="neutral" mode="dark">
-      <Backdrop>
+      <Backdrop variant="stage">
         <div
           data-stage-host=""
           className="relative overflow-hidden"
@@ -7811,8 +7814,12 @@ async function stageReady(canvasElement: HTMLElement, nodes: readonly string[]) 
   return { host, pieces };
 }
 
-/** What every stage story holds: English pieces, no Thai glyph, no credit of the library in the stage. */
+/** What every stage story holds: the stage backdrop (tech notes 7.3), English pieces, no Thai glyph, no credit of the library in the stage. */
 function expectEnglishPieces(host: HTMLElement, pieces: HTMLElement) {
+  expect(
+    host.closest(".ds-backdrop"),
+    "the stage stories draw on the stage backdrop",
+  ).toHaveAttribute("data-variant", "stage");
   expect(pieces).toHaveAttribute("lang", "en");
   expect(pieces).toHaveAttribute("inert");
   expect(pieces).toHaveAttribute("aria-hidden", "true");
@@ -7927,7 +7934,7 @@ export const StageBoardSamples: Story = {
   render: () => <StageHost size={WIDE} />,
   play: async ({ canvasElement }) => {
     const layout = stageLayout(WIDE);
-    const { pieces } = await stageReady(
+    const { host, pieces } = await stageReady(
       canvasElement,
       layout.places.map((p) => p.id),
     );
@@ -7950,5 +7957,41 @@ export const StageBoardSamples: Story = {
       expect(box?.height).toBeGreaterThan(0);
       expect(nested?.querySelector(".ds-board__status")).not.toBeNull();
     }, STAGE_WAIT);
+    expectNestedStaysSolid(host, pieces);
   },
 };
+
+/**
+ * Row 12, the part the account screen cannot show (no board is nested there): on the stage backdrop
+ * each node of the stage's own board is glass, while each node of the board drawn inside `u-board`
+ * keeps its solid ground, with no backdrop filter, and no strip of it paints the inner layer (the
+ * `:not()` of tech notes 3.3 and 3.7).
+ */
+function expectNestedStaysSolid(host: HTMLElement, pieces: HTMLElement) {
+  expect(host.closest(".ds-backdrop")).toHaveAttribute("data-variant", "stage");
+  const own = ownOf(pieces, ".ds-node");
+  expect(own, "the stage's own nodes").toHaveLength(5);
+  for (const node of own)
+    expect(
+      expectGlass(node, "--cmp-node-stage", "--cmp-node-stage-bg"),
+      "an own node's share",
+    ).toBe(glassClips() ? 0.4 : 1);
+  const nested = [
+    ...pieces.querySelectorAll<HTMLElement>(
+      '.react-flow__node[data-id="u-board"] .ds-board .ds-node',
+    ),
+  ].filter((node) => !own.includes(node));
+  expect(nested.length, "the board inside u-board has nodes").toBeGreaterThan(0);
+  for (const node of nested) {
+    expect(getComputedStyle(node).backdropFilter, "a nested node holds no filter").toBe("none");
+    expect(groundOf(node)[3], "a nested node's ground is opaque").toBe(1);
+  }
+  const strips = [
+    ...pieces.querySelectorAll<HTMLElement>(
+      '.react-flow__node[data-id="u-board"] .ds-board .ds-node__media',
+    ),
+  ].filter((strip) => !ownOf(pieces, ".ds-node__media").includes(strip));
+  expect(strips.length, "the nested nodes have strips").toBeGreaterThan(0);
+  for (const strip of strips)
+    expect(getComputedStyle(strip).backgroundImage, "a nested strip paints no layer").toBe("none");
+}
