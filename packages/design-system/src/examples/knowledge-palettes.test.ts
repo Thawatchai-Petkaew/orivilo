@@ -64,6 +64,9 @@ import {
   RolesPanel,
 } from "./knowledge-palettes";
 
+/** Renders every knowledge page; sized for the CI runner under the parallel full suite (testing.md). */
+const HEAVY_TIMEOUT = 30_000;
+
 // ---------- the guard ----------
 
 const COLOUR =
@@ -1017,22 +1020,26 @@ describe("knowledge ids are links only when the build holds page 2", () => {
   const asText = (markup: string, id: string) =>
     new RegExp(`<span[^>]*>${id.replaceAll(".", "\\.")}</span>`).test(markup);
 
-  it("shows every knowledge id as text, and no a element, when the page has no link", () => {
-    expect(reasons.flat().length).toBeGreaterThan(0);
-    expect(contract.length).toBeGreaterThan(0);
-    for (const because of reasons) {
-      const markup = renderReasons(because);
-      expect(markup).not.toMatch(/<a[\s>]/);
-      for (const id of because) expect(asText(markup, id), id).toBe(true);
-    }
-    for (const markup of [
-      render(createElement(RolesPanel, { result })).markup,
-      render(createElement(KnowledgePalettes)).markup,
-    ]) {
-      expect(markup).not.toMatch(/<a[\s>]/);
-      for (const id of contract) expect(asText(markup, id), id).toBe(true);
-    }
-  });
+  it(
+    "shows every knowledge id as text, and no a element, when the page has no link",
+    () => {
+      expect(reasons.flat().length).toBeGreaterThan(0);
+      expect(contract.length).toBeGreaterThan(0);
+      for (const because of reasons) {
+        const markup = renderReasons(because);
+        expect(markup).not.toMatch(/<a[\s>]/);
+        for (const id of because) expect(asText(markup, id), id).toBe(true);
+      }
+      for (const markup of [
+        render(createElement(RolesPanel, { result })).markup,
+        render(createElement(KnowledgePalettes)).markup,
+      ]) {
+        expect(markup).not.toMatch(/<a[\s>]/);
+        for (const id of contract) expect(asText(markup, id), id).toBe(true);
+      }
+    },
+    HEAVY_TIMEOUT,
+  );
 
   it("puts each knowledge id in an a whose address names page 2 and that id, when it has the link", () => {
     const check = (markup: string, ids: readonly string[]) => {

@@ -191,6 +191,38 @@ describe("the text scan of account.tsx (row 25)", () => {
   });
 });
 
+// ORV-350 (rows 7 and 25): the stage's name and its caption are the catalog's two stage keys, the
+// stage root carries the one name, and the caption is page text outside it.
+describe("the stage's two words in account.tsx (rows 7, 25)", () => {
+  const source = read("account.tsx");
+
+  it("names the stage root with account.stageAlt and draws the caption from account.stageCaption", () => {
+    expect(source).toMatch(
+      /<div[^>]*data-signin-stage[^>]*role="img"[^>]*aria-label=\{account\.stageAlt\}/s,
+    );
+    expect(source).toMatch(/<p data-stage-caption[^>]*>\s*\{account\.stageCaption\}\s*<\/p>/s);
+  });
+
+  it("is red for a literal name or a literal caption (the scan finds both forms)", () => {
+    expect(
+      scanLiterals(
+        "sample.tsx",
+        'export const a = <div data-signin-stage role="img" aria-label="Sample work" />;',
+      ).map((f) => f.form),
+    ).toEqual(['aria-label="..."']);
+    expect(
+      scanLiterals(
+        "sample.tsx",
+        "export const a = <p data-stage-caption>Sample work from the ORIVILO brand.</p>;",
+      ).map((f) => f.form),
+    ).toEqual(["JSX text"]);
+  });
+
+  it("no longer says in the stories' description that the stage is not drawn", () => {
+    expect(read("account.stories.tsx")).not.toContain("is not drawn in these stories yet");
+  });
+});
+
 describe("the closed list reader", () => {
   it("finds an extra export, a plain function export and an export list", () => {
     const names = (source: string) => exportsOf(source).map((e) => e.name);

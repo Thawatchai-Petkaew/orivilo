@@ -5783,3 +5783,218 @@ export function whyGraph(m: Messages, placed: readonly WhyNode[]): Graph {
   });
   return { nodes, edges: [] };
 }
+
+// ---- the sign-in stage (ORV-347, tech notes sections 7 and 9)
+
+/** The nodes the stage may place: the design's piece table, a closed list. */
+export type StageNodeId = "l-logo" | "c-pal" | "u-board" | "bb-logo" | "bb-colour";
+/** A node's top-left corner in flow px, and its width where the stage widens it. */
+export interface StagePlace {
+  id: StageNodeId;
+  x: number;
+  y: number;
+  /** The node's width in flow px; the record's `width` when left out (the book parts take 440). */
+  w?: number | undefined;
+}
+/** The viewport transform: where flow 0,0 lands on screen, in px, and the zoom. */
+export interface StageView {
+  x: number;
+  y: number;
+  zoom: number;
+}
+export interface StageLayout {
+  form: "wide" | "narrow";
+  places: readonly StagePlace[];
+  view: StageView;
+  /** The narrow form's own box height in px; null where the stage fills the screen. */
+  height: number | null;
+}
+
+/**
+ * The example's nodes at the given places and the example's edges whose two ends are placed, each
+ * with `flow: true` so its light runs with no node running (`signin-stage-1` clause 8). The nested
+ * boards' graphs never set `flow`, so their edges stay still.
+ */
+export function stageGraph(m: Messages, places: readonly StagePlace[]): Graph {
+  const all = graphOf(m);
+  const nodes = places.map((place): BoardNode => {
+    const node = all.nodes.find((n) => n.id === place.id);
+    if (!node) throw new RangeError(`orivilo-canvas: no node ${place.id}`);
+    const width = place.w ?? node.width;
+    return {
+      ...node,
+      position: { x: place.x, y: place.y },
+      ...(width === undefined ? {} : { width }),
+    };
+  });
+  const placed = new Set<string>(places.map((p) => p.id));
+  const edges = all.edges
+    .filter((e) => placed.has(e.source) && placed.has(e.target))
+    .map((e): BoardEdge => ({
+      ...e,
+      data: { meaning: "input", ...e.data, flow: true as const },
+    }));
+  return { nodes, edges };
+}
+
+/** The ten names of design B11, a closed list. */
+export type StageSampleId =
+  | "use-billboard"
+  | "use-phone"
+  | "use-landing"
+  | "use-badge"
+  | "book-construction"
+  | "book-grounds"
+  | "book-clearspace"
+  | "book-palette"
+  | "book-contrast"
+  | "book-type";
+
+/** A picture of the stage's book samples: a derived copy of the brand book's own picture or page (design B11). */
+export interface StageSampleRecord {
+  id: StageSampleId;
+  file: `/orv-347/${StageSampleId}.webp`;
+  node: "u-board" | "bb-logo" | "bb-colour";
+  width: number; // of the WebP
+  height: number;
+  bytes: number;
+  sha256: string; // lowercase hex of the file
+  source: string; // the brand book file and the crop, as design B11's row
+  origin: "ai-scene" | "page" | "screen";
+  /** An AI scene: its maker record's file name beside the WebP. A page or the screen: the one line. */
+  provenance: string;
+}
+
+const BOOK_RENDER = "brand-guidelines-v1.6.html";
+const pageLine = (page: string) =>
+  `A render of the project's own brand book (ORV-323, ${BOOK_RENDER} page ${page}), no image model`;
+
+/**
+ * The ten pictures of design B11, in its order: bytes and sha256 are literals, and
+ * `stage-samples.test.ts` recomputes both from the files in `.storybook/static/orv-347/`, so a
+ * re-encoded or swapped picture fails the build. Nothing else names a file.
+ */
+export const STAGE_SAMPLES: readonly StageSampleRecord[] = [
+  {
+    id: "use-billboard",
+    file: "/orv-347/use-billboard.webp",
+    node: "u-board",
+    width: 520,
+    height: 289,
+    bytes: 11226,
+    sha256: "fc6deb0722d031c0caa278aa115c86e4d57843e874cdc0b2ba8e547869bf2ad6",
+    source: "book-assets/billboard.jpg (3072 by 2048, AI scene), crop 380, 468, 2200 by 1224",
+    origin: "ai-scene",
+    provenance: "use-billboard.maker.md",
+  },
+  {
+    id: "use-phone",
+    file: "/orv-347/use-phone.webp",
+    node: "u-board",
+    width: 272,
+    height: 508,
+    bytes: 9366,
+    sha256: "c63927df077ad8caf1021c1479fcae4985dac5928e9efe9a258595da9f9477ba",
+    source:
+      "book-assets/phones.jpg (3072 by 2048, AI scene), crop 620, 252, 820 by 1532 (left phone)",
+    origin: "ai-scene",
+    provenance: "use-phone.maker.md",
+  },
+  {
+    id: "use-landing",
+    file: "/orv-347/use-landing.webp",
+    node: "u-board",
+    width: 372,
+    height: 201,
+    bytes: 6064,
+    sha256: "291adb775f3cc3bd0eeacfa08b826da5a23532baab7edafc29eeffa16b7abf11",
+    source: "book-assets/landing.jpg (1700 by 916, real screen), crop 3, 0, 1693 by 916",
+    origin: "screen",
+    provenance:
+      "A render of the project's own landing screen (the brand book's book-assets/landing.jpg), no image model",
+  },
+  {
+    id: "use-badge",
+    file: "/orv-347/use-badge.webp",
+    node: "u-board",
+    width: 144,
+    height: 205,
+    bytes: 1902,
+    sha256: "a1aba97c4fd3c8bf2b0dc3f5d6387a330ed83bb0cc128692d42ead76cc0d575c",
+    source: "book-assets/badge.jpg (3072 by 2048, AI scene), crop 977, 335, 1120 by 1593",
+    origin: "ai-scene",
+    provenance: "use-badge.maker.md",
+  },
+  {
+    id: "book-construction",
+    file: "/orv-347/book-construction.webp",
+    node: "bb-logo",
+    width: 400,
+    height: 250,
+    bytes: 7896,
+    sha256: "a42c112822a3670608a35bcbef9a09df448673cbc4ea000f63044e16962773f8",
+    source: `${BOOK_RENDER} page 19, whole page`,
+    origin: "page",
+    provenance: pageLine("19"),
+  },
+  {
+    id: "book-grounds",
+    file: "/orv-347/book-grounds.webp",
+    node: "bb-logo",
+    width: 200,
+    height: 125,
+    bytes: 1654,
+    sha256: "db7fca88fc77158061c4dd0b1ac99396225a87310fbd9a754df182fb7105ac13",
+    source: `${BOOK_RENDER} page 18, whole page`,
+    origin: "page",
+    provenance: pageLine("18"),
+  },
+  {
+    id: "book-clearspace",
+    file: "/orv-347/book-clearspace.webp",
+    node: "bb-logo",
+    width: 200,
+    height: 125,
+    bytes: 3002,
+    sha256: "26a4d9374ea8fb895aa2870f6e8e916f18be9674b73a8e157a4455d24c7368ca",
+    source: `${BOOK_RENDER} page 20, whole page`,
+    origin: "page",
+    provenance: pageLine("20"),
+  },
+  {
+    id: "book-palette",
+    file: "/orv-347/book-palette.webp",
+    node: "bb-colour",
+    width: 400,
+    height: 250,
+    bytes: 3032,
+    sha256: "75d5069e4ff70d9c7c7015fbe00a56beebb89fcdb9b253cea4c060e49d0be1e0",
+    source: `${BOOK_RENDER} page 27, whole page`,
+    origin: "page",
+    provenance: pageLine("27"),
+  },
+  {
+    id: "book-contrast",
+    file: "/orv-347/book-contrast.webp",
+    node: "bb-colour",
+    width: 200,
+    height: 125,
+    bytes: 2626,
+    sha256: "c0fae2d5c5fd61efc1b37c89f4bb2f39b188c12ecfceb192628c82b4dd67d9a0",
+    source: `${BOOK_RENDER} page 29, whole page`,
+    origin: "page",
+    provenance: pageLine("29"),
+  },
+  {
+    id: "book-type",
+    file: "/orv-347/book-type.webp",
+    node: "bb-colour",
+    width: 200,
+    height: 125,
+    bytes: 1526,
+    sha256: "f1ad73c29a71944b665289100c3493218aee1134eecedebcbc634a1dc4316d42",
+    source: `${BOOK_RENDER} page 32, its Latin panel, crop 0, 820, 766 by 479 (of 2296 by 1438)`,
+    origin: "page",
+    provenance: pageLine("32 (its Latin panel)"),
+  },
+];

@@ -351,6 +351,8 @@ describe("not configured ignores error", () => {
     };
     const html = renderToStaticMarkup(await page({ error: "state_mismatch" }));
     expect(html).toContain(messagesFor("en").account.notConfigured);
+    expect(html).not.toContain("data-signin-stage");
+    expect(html).not.toContain("data-stage-caption");
     expect(textOf(html)).not.toContain("did not finish");
     expect(html).not.toContain("Not done");
     expect(html).not.toContain('data-testid="sign-in-form"');
@@ -419,6 +421,25 @@ describe.each(["th", "en"] as const)(
       for (const text of old) expect(textOf(html), text).not.toContain(text);
     });
 
+    // ORV-350 rows 7 and 8: the stage mounts on the client only, so the server markup holds the card
+    // and its button, the stage root named by `account.stageAlt` with no piece in it, then the caption.
+    it("holds the button, the empty stage root named by account.stageAlt after it, and the caption", async () => {
+      const html = await render();
+      const stage = elementOf(html, "data-signin-stage");
+      expect(stage).toMatch(/^<div [^>]*role="img"/);
+      expect(stage).toContain(`aria-label="${account.stageAlt}"`);
+      expect(stage).toMatch(/><\/div>$/);
+      expect(stage).not.toContain("data-stage-pieces");
+      expect(html).not.toContain("<img");
+      const caption = elementOf(html, "data-stage-caption");
+      expect(textOf(caption)).toBe(account.stageCaption);
+      const at = (needle: string) => html.indexOf(needle);
+      expect(at("<button")).toBeGreaterThan(-1);
+      expect(at("<button")).toBeLessThan(at("data-signin-stage"));
+      expect(at("data-signin-stage")).toBeLessThan(at("data-stage-caption"));
+      expect(html.split("data-signin-stage")).toHaveLength(2);
+    });
+
     it("is its own dark boundary and holds no header, no nav and no link to the shell's routes", async () => {
       const html = await render();
       const m = webMessages[locale].app;
@@ -481,6 +502,8 @@ describe.each(["th", "en"] as const)("/account in the shell views, %s", (locale)
     expect(html).not.toContain("data-signin-card");
     expect(html).not.toContain('data-testid="sign-in-form"');
     expect(html).not.toContain(account.signInWithGoogle);
+    expect(html).not.toContain("data-signin-stage");
+    expect(html).not.toContain("data-stage-caption");
   });
 });
 
