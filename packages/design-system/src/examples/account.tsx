@@ -51,25 +51,32 @@ export interface AccountScreenProps {
 }
 
 /**
- * The card's place (design B2): in flow under 1024 px (a column, from 640 px a centred 25 rem
- * one), placed by its start inset and top from 1024 px up, so the server markup already holds the
- * button at its final place and a line that grows the card grows it downward. The 1440 values are
- * written in rem (`min-[90rem]`): Tailwind sorts an arbitrary px breakpoint before the named ones, so
- * `xl` would win at 1440 and wider; a rem one sorts after `xl`.
+ * The card's place (design B2, ORV-352 design sections 4 and 5): in flow under 1024 px (a column,
+ * from 640 px a centred 25 rem one), placed by its start inset and top from 1024 px up, so the
+ * server markup already holds the button at its final place and a line that grows the card grows
+ * it downward. Start and width by the viewport's width: 32 px and 21 rem from 1024, 40 px and
+ * 22 rem from 1200, 48 px and 24 rem from 1280, 25 rem from 1440 with the start at 0.375 of the
+ * width less 484 px (56 px at 1440), and from 2560 at half the width less 804 px. Every step after
+ * `lg` is an arbitrary rem breakpoint (`min-[75rem]` and up), which Tailwind sorts after the named
+ * ones and by value among themselves, so each later step overrides the one before it; 1280's own
+ * step is written `min-[80rem]` rather than `xl` so the whole run is one kind, in rem. The play of
+ * the story checks the card at each edge of a step (1199 and 1200, 1279 and 1280, and so on).
  */
 const CARD_PLACE =
-  "mx-4 mt-16 sm:mx-auto sm:w-[25rem] lg:absolute lg:z-10 lg:mx-0 lg:mt-0 lg:start-10 lg:top-[calc(50%-10.5rem)] lg:w-[22rem] xl:start-12 xl:w-[24rem] min-[90rem]:start-14 min-[90rem]:w-[25rem]";
+  "mx-4 mt-16 sm:mx-auto sm:w-[25rem] lg:absolute lg:z-10 lg:mx-0 lg:mt-0 lg:start-8 lg:top-[calc(50%-10.5rem)] lg:w-[21rem] min-[75rem]:start-10 min-[75rem]:w-[22rem] min-[80rem]:start-12 min-[80rem]:w-[24rem] min-[90rem]:start-[calc(37.5%-30.25rem)] min-[90rem]:w-[25rem] min-[160rem]:start-[calc(50%-50.25rem)]";
 
 /**
  * The stage's boxes (design B7, B8 and B14). Under 1024 px the stage root is in flow under the card
  * with the height its layout gives (`--stage-h`, set once the screen is measured), and the caption
  * follows it; from 1024 px up the root fills the screen under the card (the card's `z-10` paints
  * over it, the document order keeps it after the button) and the caption stands at column A's start
- * (480, 528 and 600 px, the 1440 value in rem as for the card), 24 px above the window's foot.
+ * (408 px from 1024, 480 from 1200, 528 from 1280, then 0.55 of the width less 192 px from 1440
+ * and half the width less 64 px from 2560, as `FRAMES` in `account-stage.ts`), 24 px above the
+ * window's foot.
  */
 const STAGE_PLACE = "relative mt-10 h-(--stage-h) lg:absolute lg:inset-0 lg:mt-0 lg:h-auto";
 const CAPTION_PLACE =
-  "relative z-10 px-4 pt-3 pb-6 lg:absolute lg:bottom-6 lg:start-[30rem] lg:p-0 xl:start-[33rem] min-[90rem]:start-[37.5rem]";
+  "relative z-10 px-4 pt-3 pb-6 lg:absolute lg:bottom-6 lg:start-[25.5rem] lg:p-0 min-[75rem]:start-[30rem] min-[80rem]:start-[33rem] min-[90rem]:start-[calc(55%-12rem)] min-[160rem]:start-[calc(50%-4rem)]";
 
 /** The card's own breakpoint (`lg`, 64rem): the stage picks its form from the same condition. */
 const LG = "(min-width: 64rem)";
