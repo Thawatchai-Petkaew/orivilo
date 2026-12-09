@@ -5,6 +5,7 @@ import { fill, type Messages, messagesFor } from "../i18n/messages/index";
 import { pick } from "../i18n/locale";
 import { expectNoGlyphClip, expectPaintAt, inVitest } from "../testing/visual-asserts";
 import { atWindow } from "../testing/window";
+import { GOOGLE_G } from "./google-g.data";
 import { AccountScreen, type AccountScreenView } from "./account";
 import {
   FILLED_REFERENCE,
@@ -234,8 +235,23 @@ async function expectGoogleGPaints(screen: HTMLElement) {
   ]);
 }
 
+/**
+ * The button's face on the dark screen is the fill the record of Google's G names (ruling of ORV-347
+ * comment 11240). A change of the face fails here and reopens that ruling.
+ */
+async function expectButtonFace(screen: HTMLElement) {
+  const button = must<HTMLElement>(screen, "[data-signin-card] button");
+  await waitFor(() =>
+    expect(
+      getComputedStyle(button).backgroundColor,
+      "The sign-in button's face changed: the ruling of ORV-347 comment 11240 (the button departs from Google's white face, recorded in google-g.data.ts) must be looked at again.",
+    ).toBe(GOOGLE_G.departures[0].measuredFill),
+  );
+}
+
 async function signedOutPlay(root: HTMLElement, m: Messages) {
   const screen = must<HTMLElement>(root, "[data-account-screen]");
+  await expectButtonFace(screen);
   for (const [width, narrow] of [
     [1280, false],
     [360, true],

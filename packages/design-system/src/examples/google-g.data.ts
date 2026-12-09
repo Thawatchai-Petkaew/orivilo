@@ -4,6 +4,13 @@
  * data file (the locale check scans the examples' `.data.ts` files as data) because the Thai labels
  * are Google's own words, not copy of ours. `google-g.test.ts` holds it, and holds each catalog's
  * button label to it.
+ *
+ * `departures` is the list of places where the button on the dark sign-in screen is not what Google's
+ * guidelines ask for, in words. It is a ruling of ORV-347 comment 11240 and stays open for the owner:
+ * the button keeps the Studio's own face, type and padding in this version, and nothing here or in
+ * the screen says the button conforms to Google's guidelines. `google-g.test.ts` pins the list, and
+ * the Signed Out stories pin the button's measured fill to it, so a change of the button's face turns
+ * a test red and reopens the ruling.
  */
 
 export const GOOGLE_G = {
@@ -40,4 +47,36 @@ export const GOOGLE_G = {
     en: ["Sign in with Google", "Sign up with Google", "Continue with Google"],
     th: ["ลงชื่อเข้าใช้ด้วย Google", "ลงชื่อสมัครใช้ด้วย Google", "ดำเนินการต่อด้วย Google"],
   },
+  /**
+   * Where the button departs from the guidelines (ruling of ORV-347 comment 11240, open for the
+   * owner). Each has the guideline's sentence as the page words it and what the button does instead.
+   * The face carries the fill measured on the dark sign-in screen, the computed `background-color`
+   * of the button in both languages, and the three faces the page lists, as data.
+   */
+  departures: [
+    {
+      id: "face",
+      guideline:
+        "It must be the standard color version (the standard color gradient super G logo) and appear on a white background.",
+      instead:
+        "The button's face is not white: it is the Studio's own primary action fill in dark, the measured value below, which is none of the three faces Google lists.",
+      measuredFill: "rgb(241, 241, 241)",
+      googleFaces: [
+        { name: "Light", fill: "#FFFFFF", stroke: "#747775 | 1px | inside" },
+        { name: "Neutral", fill: "#F2F2F2", stroke: "No stroke" },
+        { name: "Dark", fill: "#131314", stroke: "#8E918F | 1px | inside" },
+      ],
+    },
+    {
+      id: "font",
+      guideline: "The button font is Google Sans Medium.",
+      instead: "The button's label is set in the Studio's own type, not Google Sans Medium 14/20.",
+    },
+    {
+      id: "padding",
+      guideline: 'Stick with the Google "G" with fixed padding and size.',
+      instead:
+        "The button's padding around the G and the label is the Studio's own Button padding, not Google's fixed padding; the G itself keeps its size, 20 px.",
+    },
+  ],
 } as const;

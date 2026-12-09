@@ -11,7 +11,9 @@
  *    and in the root's size and view box, and in nothing else, character for character;
  * 3. `GoogleG` draws every element of `google-g.svg` with its own attributes, the ids prefixed so two
  *    on one page never share one, and no element or attribute the file does not hold;
- * 4. the label of each catalog is one of the approved labels the record lists, per language.
+ * 4. the label of each catalog is one of the approved labels the record lists, per language;
+ * 5. the list of departures from Google's guidelines (ruling of comment 11240) is pinned: its length,
+ *    each guideline sentence and the face's values, so a dropped or changed departure fails here.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -142,6 +144,47 @@ describe("the record of Google's G (row 28)", () => {
       expect(GOOGLE_G.labels[locale]).toContain(messagesFor(locale).account.signInWithGoogle);
     },
   );
+});
+
+describe("the departures from Google's guidelines (ruling of comment 11240, open for the owner)", () => {
+  const [face, font, padding] = GOOGLE_G.departures;
+
+  it("lists exactly three departures, in order: face, font, padding", () => {
+    expect(GOOGLE_G.departures).toHaveLength(3);
+    expect(GOOGLE_G.departures.map((d) => d.id)).toEqual(["face", "font", "padding"]);
+  });
+
+  it("quotes each guideline sentence as the page words it, and says what the button does instead", () => {
+    expect(face.guideline).toBe(
+      "It must be the standard color version (the standard color gradient super G logo) and appear on a white background.",
+    );
+    expect(font.guideline).toBe("The button font is Google Sans Medium.");
+    expect(padding.guideline).toBe('Stick with the Google "G" with fixed padding and size.');
+    for (const d of GOOGLE_G.departures) expect(d.instead.trim(), d.id).not.toBe("");
+    // The face's sentence is one of the sentences the record quotes in `guidelines`.
+    expect(GOOGLE_G.guidelines[0]).toContain(face.guideline);
+  });
+
+  it("holds the measured fill and Google's three faces as data", () => {
+    expect(face.measuredFill).toBe("rgb(241, 241, 241)");
+    expect(face.googleFaces).toEqual([
+      { name: "Light", fill: "#FFFFFF", stroke: "#747775 | 1px | inside" },
+      { name: "Neutral", fill: "#F2F2F2", stroke: "No stroke" },
+      { name: "Dark", fill: "#131314", stroke: "#8E918F | 1px | inside" },
+    ]);
+  });
+
+  it("claims no conformance to Google's guidelines anywhere in the record", () => {
+    const words = JSON.stringify(GOOGLE_G.departures).toLowerCase();
+    for (const claim of [
+      "conform",
+      "complies",
+      "compliant",
+      "approved by google",
+      "follows google",
+    ])
+      expect(words, claim).not.toContain(claim);
+  });
 });
 
 describe("google-g.svg against the file kept from Google's bundle (comment 11239)", () => {
