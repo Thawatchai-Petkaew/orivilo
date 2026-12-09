@@ -126,14 +126,16 @@ const lookOf = (el: Element) => {
   return `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor} ${s.boxShadow}`;
 };
 
+/** Every focusable match of the screen but the stage's, which sits under `inert`; a disabled control stays seen. */
+const focusablesOutsideInert = (screen: Element) =>
+  [...screen.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.closest("[inert]"));
+
 /**
  * The enabled focusable elements of the screen a person can reach, in document order: the stage's
  * own board holds elements with a `tabindex`, all under `inert` (row 7 reads them there).
  */
 const enabledFocusables = (screen: Element) =>
-  [...screen.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (el) => !el.matches(":disabled") && !el.closest("[inert]"),
-  );
+  focusablesOutsideInert(screen).filter((el) => !el.matches(":disabled"));
 
 // ----- the signed-out screen (rows 1, 2, 3, 7, 11, 23) -----
 
@@ -292,7 +294,7 @@ function expectCardParts(root: HTMLElement, m: Messages) {
   // Row 2: every focusable outside the card is in the switch's slot, the first child of the screen.
   const slot = screen.firstElementChild;
   expect(slot).not.toContainElement(card);
-  for (const el of enabledFocusables(screen))
+  for (const el of focusablesOutsideInert(screen))
     expect(
       card.contains(el) || slot?.contains(el),
       "a focusable outside the card and the switch",
@@ -430,6 +432,8 @@ async function expectClickChangesNothing(stage: HTMLElement, nodes: readonly HTM
   const focus = document.activeElement;
   const before = look();
   for (const node of nodes) await pointer.click(node, { force: true });
+  // The pointer stays where the last click left it; the next play must not start with it over its button.
+  await pointer.unhover(document.body);
   expect(document.activeElement, "a click on a piece moves the focus").toBe(focus);
   expect(look(), "a click on a piece changes a class or a selection").toBe(before);
 }
@@ -651,6 +655,40 @@ async function expectStage(
     });
 }
 
+/**
+ * ORV-350 S-3: the stage picks its form from the same breakpoint as the card's place (`lg`, on the
+ * viewport), not from the screen's own width. A window of 1030 px whose screen element measures
+ * 1014 (what a classic scrollbar leaves) draws the wide form, at the places of its measured size.
+ * The width is set on the screen for the check and put back; it needs the browser runner's window.
+ */
+async function expectFormFollowsViewport(screen: HTMLElement) {
+  if (!inVitest) return;
+  await atWindow(1030, 800, async () => {
+    screen.style.width = "1014px";
+    try {
+      await waitFor(() => expect(screen.getBoundingClientRect().width).toBe(1014));
+      expect(matchMedia("(min-width: 64rem)").matches, "the window is at lg").toBe(true);
+      const { width, height } = screen.getBoundingClientRect();
+      const wide = stageLayout({ w: width, h: height }, "wide");
+      const pieces = await waitFor(() => {
+        const found = screen.querySelector<HTMLElement>("[data-stage-pieces]");
+        expect(found, "the stage draws").not.toBeNull();
+        const nodes = ownOf(found as HTMLElement, ".react-flow__node");
+        expect(nodes.map((n) => n.dataset["id"]).sort()).toEqual(
+          wide.places.map((place) => place.id).sort(),
+        );
+        return found as HTMLElement;
+      }, STAGE_WAIT);
+      expect(
+        ownOf(pieces, ".react-flow__edge").length,
+        "the wide form draws its lines",
+      ).toBeGreaterThan(0);
+    } finally {
+      screen.style.width = "";
+    }
+  });
+}
+
 async function signedOutPlay(root: HTMLElement, m: Messages, locale: Locale) {
   const screen = must<HTMLElement>(root, "[data-account-screen]");
   await expectButtonFace(screen);
@@ -677,6 +715,7 @@ async function signedOutPlay(root: HTMLElement, m: Messages, locale: Locale) {
         expectNoGlyphClip(must(screen, "[data-signin-card] button"), screen);
       }
     });
+  await expectFormFollowsViewport(screen);
   // The shot is taken after the windows: a resize holds the screenshot lock (`atWindow`).
   if (inVitest) await expectGoogleGPaints(screen);
 }

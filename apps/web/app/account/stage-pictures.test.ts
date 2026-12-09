@@ -15,15 +15,19 @@ import { describe, expect, it } from "vitest";
  * 4. a picture over 16384 bytes (W3);
  * 5. a window width whose pictures sum to more than 65536 bytes (W4);
  * 6. a `src` the stage would load that is not a root-relative path under `/orv-347/`: one that starts
- *    with `//`, with a scheme such as `http:` or `data:`, or without a leading slash.
+ *    with `//`, with a scheme such as `http:` or `data:`, or without a leading slash;
+ * 7. any entry of `apps/web/public` other than the folder `orv-347` (a source map, a maker record, a
+ *    stray export, a second folder): Next serves every file there from the app's origin with no
+ *    authorization check (ORV-350 security S1).
  *
- * Each failure message names the script. The widths are the design's four windows, read through the
+ * The failure message of 1 to 3 names the script; the one of 7 does not, as the script deletes only inside `orv-347`. The widths are the design's four windows, read through the
  * example's own `stageLayout` and `stagePictures`; the red samples below run the check on one state
  * of each form.
  */
 const here = import.meta.dirname;
 const SOURCE = path.resolve(here, "../../../../packages/design-system/.storybook/static/orv-347");
-const SERVED = path.resolve(here, "../../public/orv-347");
+const PUBLIC = path.resolve(here, "../../public");
+const SERVED = path.join(PUBLIC, "orv-347");
 const FIX = "run `node apps/web/scripts/copy-stage-pictures.mjs`";
 const PER_FILE = 16384;
 const PER_WIDTH = 65536;
@@ -43,6 +47,8 @@ function bytesOf(dir: string): Map<string, Buffer | null> {
 }
 
 interface State {
+  /** The entries of `apps/web/public`, by name. */
+  root: readonly string[];
   /** The source folder's pictures. */
   source: ReadonlyMap<string, Buffer | null>;
   /** The app's folder, every entry. */
@@ -54,8 +60,11 @@ interface State {
 const ROOT_RELATIVE = /^\/orv-347\/[a-z0-9-]+\.webp$/;
 
 /** Every way the served copy can be wrong, as one line each. */
-function findings({ source, served, loads }: State): string[] {
+function findings({ root, source, served, loads }: State): string[] {
   const found: string[] = [];
+  for (const entry of root)
+    if (entry !== "orv-347")
+      found.push(`${entry} is in apps/web/public, which the app serves whole; only orv-347 may be`);
   const names = [...source.keys()].filter((name) => name.endsWith(".webp"));
   for (const name of names)
     if (!served.has(name)) found.push(`${name} is missing from public/orv-347; ${FIX}`);
@@ -80,13 +89,14 @@ function findings({ source, served, loads }: State): string[] {
 }
 
 describe("the app's copy of the stage's pictures", () => {
+  const root = readdirSync(PUBLIC);
   const source = bytesOf(SOURCE);
   const served = bytesOf(SERVED);
   const loads = WINDOWS.map((size) => stagePictures(stageLayout(size)).map((p) => p.file));
 
   it("holds exactly the ten pictures of the source folder, byte for byte, within the bounds", () => {
     expect([...source.keys()].filter((name) => name.endsWith(".webp"))).toHaveLength(10);
-    expect(findings({ source, served, loads })).toEqual([]);
+    expect(findings({ root, source, served, loads })).toEqual([]);
   });
 
   it("reads the widths of the design: ten, ten, seven and four pictures", () => {
@@ -99,7 +109,7 @@ describe("the app's copy of the stage's pictures", () => {
   const copy = (change: (map: Map<string, Buffer | null>) => void) => {
     const map = new Map(served);
     change(map);
-    return { source, served: map, loads };
+    return { root, source, served: map, loads };
   };
   it.each([
     ["a missing picture", copy((m) => m.delete(first)), "is missing"],
@@ -115,6 +125,16 @@ describe("the app's copy of the stage's pictures", () => {
     ],
     ["a folder", copy((m) => m.set("old", null)), "is not one of the pictures"],
     [
+      "a source map beside the folder in public",
+      { ...copy(() => undefined), root: [...root, "stage.js.map"] },
+      "stage.js.map is in apps/web/public",
+    ],
+    [
+      "a second folder in public",
+      { ...copy(() => undefined), root: [...root, "orv-274"] },
+      "orv-274 is in apps/web/public",
+    ],
+    [
       "a picture that differs by one byte",
       copy((m) =>
         m.set(first, Buffer.concat([served.get(first) ?? Buffer.alloc(0), Buffer.from("x")])),
@@ -126,6 +146,7 @@ describe("the app's copy of the stage's pictures", () => {
       (() => {
         const big = Buffer.alloc(PER_FILE + 1);
         return {
+          root,
           source: new Map(source).set(first, big),
           served: new Map(served).set(first, big),
           loads,
@@ -142,7 +163,7 @@ describe("the app's copy of the stage's pictures", () => {
           for (const name of names) next.set(name, big);
           return next;
         };
-        return { source: both(source), served: both(served), loads };
+        return { root, source: both(source), served: both(served), loads };
       })(),
       `over the bound of ${PER_WIDTH}`,
     ],
@@ -158,6 +179,7 @@ describe("the app's copy of the stage's pictures", () => {
       const map = new Map(served);
       four.forEach((name, i) => map.set(name, Buffer.alloc(sizes[i] ?? 0)));
       return findings({
+        root,
         source: map,
         served: map,
         loads: [four.map((name) => `/orv-347/${name}`)],
@@ -178,7 +200,7 @@ describe("the app's copy of the stage's pictures", () => {
     ["no leading slash", "orv-347/use-badge.webp"],
     ["another folder", "/orv-274/use-badge.webp"],
   ])("is red for a src with %s", (_form, src) => {
-    expect(findings({ source, served, loads: [[src]] }).join("\n")).toContain(
+    expect(findings({ root, source, served, loads: [[src]] }).join("\n")).toContain(
       "is not a root-relative path",
     );
   });

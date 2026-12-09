@@ -2141,6 +2141,55 @@ const ownOf = (root: HTMLElement, selector: string) =>
     (el) => el.closest(".ds-board") === root,
   );
 
+/**
+ * The board's own fit, read once its viewport has stopped moving (the same transform on three reads,
+ * a frame apart): every node box of this board, a nested board's nodes left out, lies inside the
+ * board's box and inside the window, and the zoom is at least `floor`. `refit` presses the board's
+ * own zoom-to-fit key first, for a window the board was not mounted in (a fit runs once, at mount).
+ * ORV-350 V1: a nested board's credit panel was counted as a cover of the root and drove the fit to
+ * the zoom floor with the nodes pushed above the window.
+ */
+async function expectFitWhole(root: HTMLElement, floor: number, refit: boolean) {
+  if (refit) {
+    await focusOn(() => root);
+    await userEvent.keyboard("{Shift>}1{/Shift}");
+  }
+  const transform = () =>
+    root.querySelector<HTMLElement>(".react-flow__viewport")?.style.transform ?? "";
+  const frame = () => new Promise((done) => requestAnimationFrame(done));
+  await waitFor(async () => {
+    const first = transform();
+    await frame();
+    const second = transform();
+    await frame();
+    expect(transform()).toBe(first);
+    expect(second).toBe(first);
+  });
+  const board = root.getBoundingClientRect();
+  const nodes = ownOf(root, ".react-flow__node");
+  expect(nodes).toHaveLength(BOARD_NODES.length);
+  expect(viewportZoom(root), "the fit zoom").toBeGreaterThanOrEqual(floor);
+  for (const node of nodes) {
+    const box = node.getBoundingClientRect();
+    const name = node.dataset["id"];
+    expect(box.left, `${name} starts inside the board`).toBeGreaterThanOrEqual(board.left - 0.5);
+    expect(box.right, `${name} ends inside the board`).toBeLessThanOrEqual(board.right + 0.5);
+    expect(box.top, `${name} starts inside the board`).toBeGreaterThanOrEqual(board.top - 0.5);
+    expect(box.bottom, `${name} ends inside the board`).toBeLessThanOrEqual(board.bottom + 0.5);
+    expect(box.left, `${name} starts inside the window`).toBeGreaterThanOrEqual(0);
+    expect(box.right, `${name} ends inside the window`).toBeLessThanOrEqual(window.innerWidth);
+    expect(box.top, `${name} starts inside the window`).toBeGreaterThanOrEqual(0);
+    expect(box.bottom, `${name} ends inside the window`).toBeLessThanOrEqual(window.innerHeight);
+  }
+}
+
+/**
+ * The least fit zoom of the board at 1440 by 900 (it fits at 1.10 there, and the Present story's
+ * board at 1.07) and at 360 by 800 (0.276; the Present story's board fits at 0.2746 there, the width
+ * bound of the same ten nodes).
+ */
+const FIT_FLOOR = { wide: 0.5, narrow: 0.27 } as const;
+
 async function playNoGround(canvasElement: HTMLElement) {
   const root = await waitFor(() => {
     const found = canvasElement.querySelector<HTMLElement>('.ds-board[data-ground="none"]');
@@ -2192,6 +2241,13 @@ async function playNoGround(canvasElement: HTMLElement) {
       expect(box.bottom, "bottom").toBeLessThanOrEqual(frame.bottom + 0.5);
     }
   });
+  // ORV-350 V1: the board's own fit keeps every node and its name whole, as mounted and when the
+  // fit runs again at 1440 by 900 and at 360 by 800. The window decides the fit, so Vitest only.
+  if (inVitest) {
+    await expectFitWhole(root, FIT_FLOOR.wide, false);
+    await atWindow(1440, 900, () => expectFitWhole(root, FIT_FLOOR.wide, true));
+    await atWindow(360, 800, () => expectFitWhole(root, FIT_FLOOR.narrow, true));
+  }
 }
 
 /** `ground="none"`: no ground, line, radius, read-only words, status line or credit on the root board. */

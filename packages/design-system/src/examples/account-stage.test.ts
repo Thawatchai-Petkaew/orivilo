@@ -281,6 +281,40 @@ describe("the zoom and the card's lead (clause 13, W5, row 33)", () => {
   });
 });
 
+/**
+ * ORV-350 S-3: the screen measures under 1024 inside a window of 1024 to about 1039 px that holds a
+ * classic scrollbar, while the card's place follows the viewport (`lg`). The caller then names the
+ * form from the viewport and the layout keeps the measured size for the places and rule 3.
+ */
+describe("the form named by the caller (S-3)", () => {
+  const measured = { w: 1014, h: 768 };
+
+  it("keeps the form of the measured width when the caller names none", () => {
+    expect(stageLayout(measured).form).toBe("narrow");
+    expect(stageLayout(sizes[2]).form).toBe("wide");
+    for (const size of sizes) expect(stageLayout(size, undefined)).toEqual(stageLayout(size));
+  });
+
+  it("draws the wide form at a measured 1014 when the caller names it, in the 1024 frame", () => {
+    const layout = stageLayout(measured, "wide");
+    expect(layout.form).toBe("wide");
+    expect(ids(layout)).toEqual(TABLE[2].nodes);
+    expect(layout).toEqual(stageLayout(sizes[2]));
+  });
+
+  it("keeps the measured height for the places and rule 3", () => {
+    const tall = stageLayout({ w: 1014, h: 800 }, "wide");
+    expect(ids(tall)).toEqual(TABLE[0].nodes);
+    near(screen(tall, "u-board").y, 88.1, "B top at 800");
+  });
+
+  it("draws the narrow form at a measured 1100 when the caller names it", () => {
+    const layout = stageLayout({ w: 1100, h: 800 }, "narrow");
+    expect(layout.form).toBe("narrow");
+    expect(ids(layout)).toEqual(["u-board"]);
+  });
+});
+
 describe("determinism (section 17)", () => {
   it("returns equal layouts for equal sizes", () => {
     for (const size of sizes) expect(stageLayout(size)).toEqual(stageLayout(size));

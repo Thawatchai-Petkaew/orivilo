@@ -205,6 +205,15 @@ export const jumpBottomPadding = (
 /** Under this board width the status line can lie over a node the fit centres (ORV-329 P2). */
 const NARROW_BOARD = 480;
 
+/**
+ * Narrows a selector to the board's own elements: not one inside the viewport of the board it is
+ * read from, where the body of a node can hold a board of its own with its own credit and status
+ * line (ORV-350 V1). Without it that board's panel counted as a cover of this one and the fit fell
+ * to the zoom floor. `:scope` is the board the query runs on, so a board that is itself inside
+ * another's node still finds its own panels.
+ */
+const OWN = ":not(:scope .react-flow__viewport *)";
+
 /** xyflow's own padding on one side for a number padding `base` of `extent` (V): floor((V - V / (1 + p)) / 2). */
 const xyflowSide = (extent: number, base: number) => Math.floor((extent - extent / (1 + base)) / 2);
 
@@ -217,11 +226,11 @@ const xyflowSide = (extent: number, base: number) => Math.floor((extent - extent
  */
 const boardCover = (board: HTMLElement, rect: DOMRect) => {
   const overlays = [
-    ...board.querySelectorAll<HTMLElement>(".react-flow__panel.bottom, .ds-taskbar"),
+    ...board.querySelectorAll<HTMLElement>(`.react-flow__panel.bottom${OWN}, .ds-taskbar${OWN}`),
   ];
   const covers = overlays.map((o) => rect.bottom - o.getBoundingClientRect().top);
   const pill =
-    rect.width < NARROW_BOARD ? board.querySelector<HTMLElement>(".ds-board__status") : null;
+    rect.width < NARROW_BOARD ? board.querySelector<HTMLElement>(`.ds-board__status${OWN}`) : null;
   if (pill) {
     const style = getComputedStyle(pill);
     const inset = parseFloat(style.getPropertyValue("--ds-space-inset-sm"));
