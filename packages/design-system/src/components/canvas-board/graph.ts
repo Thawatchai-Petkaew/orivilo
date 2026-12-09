@@ -106,6 +106,11 @@ export type EdgeContent = {
    * that state (ORV-274). The edge's accessible name is unchanged.
    */
   label?: false;
+  /**
+   * Shows data flowing whatever its target does (ORV-347, the sign-in stage's picture of sample
+   * work); a stale or invalid edge never flows.
+   */
+  flow?: true;
 };
 
 export type BoardEdge = Edge<EdgeContent, "orivilo">;
@@ -323,9 +328,13 @@ export function removeFromGraph(
   return { nodes, edges };
 }
 
-/** An edge feeds a node the engine is working on, so it shows data flowing (ORV-57). */
+/**
+ * An edge feeds a node the engine is working on, so it shows data flowing (ORV-57); an edge marked
+ * `flow` shows it with no running target (ORV-347).
+ */
 export function feedsRunning(graph: Graph, edge: BoardEdge): boolean {
   if (edge.data?.stale || edge.data?.invalid) return false;
+  if (edge.data?.flow === true) return true;
   return graph.nodes.find((n) => n.id === edge.target)?.data.status === "running";
 }
 

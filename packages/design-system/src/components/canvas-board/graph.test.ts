@@ -306,6 +306,20 @@ describe("the engine at work (ORV-57)", () => {
     expect(feedsRunning(running, { ...e1, data: { meaning: "input", invalid: true } })).toBe(false);
   });
 
+  it("an edge marked flow flows with no running target (ORV-347 signin-stage-1 clause 8)", () => {
+    expect(feedsRunning(graph, { ...e1, data: { meaning: "input", flow: true } })).toBe(true);
+    expect(feedsRunning(graph, e2)).toBe(false);
+  });
+
+  it("a stale or invalid edge marked flow does not flow", () => {
+    expect(
+      feedsRunning(graph, { ...e1, data: { meaning: "input", flow: true, stale: true } }),
+    ).toBe(false);
+    expect(
+      feedsRunning(running, { ...e1, data: { meaning: "input", flow: true, invalid: true } }),
+    ).toBe(false);
+  });
+
   it("shows minutes and seconds since the run started, and nothing without a valid start", () => {
     const start = "2026-10-22T08:00:00.000Z";
     const at = (s: number) => Date.parse(start) + s * 1000;

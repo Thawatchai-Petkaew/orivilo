@@ -105,6 +105,40 @@ describe("recipes.css", () => {
   });
 });
 
+/**
+ * The ground-less board (ORV-347 `signin-stage-1` clause 10, tech notes 3.5): the rule names the
+ * board's own root, never a descendant, so a board inside one of its nodes keeps its own ground, and
+ * it comes after the present board's rule it overrides (same weight, later wins).
+ */
+describe("the ground-less board recipe (ORV-347)", () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const root = /\.ds-board\[data-ground="none"\] \{([^{}]*)\}/.exec(bare);
+  const present = bare.indexOf('.ds-board[data-variant="present"] {');
+
+  it("has one rule on the root, after the present board's rule", () => {
+    expect(root, "the rule").not.toBeNull();
+    expect(bare.match(/\.ds-board\[data-ground="none"\] \{/g)).toHaveLength(1);
+    expect(present).toBeGreaterThan(0);
+    expect(bare.indexOf('.ds-board[data-ground="none"] {')).toBeGreaterThan(present);
+  });
+
+  it("takes the ground, the line and the radius off the root and leaves the dots", () => {
+    const body = root?.[1] ?? "";
+    expect(body).toMatch(/background:\s*transparent;/);
+    expect(body).toMatch(/border:\s*0;/);
+    for (const corner of ["start-start", "start-end", "end-start", "end-end"]) {
+      expect(body, corner).toMatch(new RegExp(`border-${corner}-radius:\\s*0;`));
+    }
+    expect(body).toMatch(/--xy-background-color:\s*transparent;/);
+    // The dots keep the present board's colour: the rule does not set the pattern colour.
+    expect(body).not.toContain("--xy-background-pattern-color");
+  });
+
+  it("names no credit: the board renders none, so no rule hides one", () => {
+    expect(root?.[1] ?? "").not.toContain("attribution");
+  });
+});
+
 describe("the confirm dialog recipe (ORV-226, A1)", () => {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const start = bare.indexOf(".ds-confirm {");

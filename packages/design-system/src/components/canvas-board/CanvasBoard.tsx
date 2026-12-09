@@ -12,6 +12,7 @@ import {
   MarkerType,
   type NodeChange,
   type NodeTypes,
+  type ProOptions,
   ReactFlow,
   ReactFlowProvider,
   SelectionMode,
@@ -109,6 +110,7 @@ import { usePillLayout } from "./pill-layout";
 export type { CommandContext, JumpOptions } from "./context";
 
 export type BoardVariant = "edit" | "present";
+export type BoardGround = "board" | "none";
 
 export interface CanvasBoardProps {
   graph: Graph;
@@ -125,6 +127,13 @@ export interface CanvasBoardProps {
   canRedo?: boolean | undefined;
   /** `present` shows the board read-only: nothing moves, connects or deletes. */
   variant?: BoardVariant | undefined;
+  /**
+   * `none` draws no ground, line or radius on this board's own root and renders neither the
+   * read-only words, the status line nor React Flow's credit; the dots stay. A present board only
+   * (it throws on an edit board, whose status line is its live region). A board inside one of its
+   * nodes is its own CanvasBoard and keeps its own ground and credit. The host makes the board inert.
+   */
+  ground?: BoardGround | undefined;
   loading?: boolean | undefined;
   /** The region's accessible name. */
   label: string;
@@ -153,6 +162,15 @@ export interface CanvasBoardProps {
    */
   onNodeOpen?: ((id: string) => void) | undefined;
 }
+
+/**
+ * React Flow's own option that renders no credit (ORV-347 D14, tech notes section 6): the library's
+ * licence is MIT, and its makers ask commercial users who hide it to subscribe, which is the
+ * owner's to weigh. One object, so the prop's identity never changes between renders.
+ */
+const HIDE_ATTRIBUTION: ProOptions = { hideAttribution: true };
+const NO_GROUND_ON_EDIT =
+  "CanvasBoard: ground none is for a present board; an edit board's status line is its live region (ORV-347 D5)";
 
 const NODE_TYPES: NodeTypes = { orivilo: CanvasNode, group: NodeGroup };
 const EDGE_TYPES: EdgeTypes = { orivilo: CanvasEdge };
@@ -371,6 +389,7 @@ function Board({
   canUndo = false,
   canRedo = false,
   variant = "edit",
+  ground = "board",
   loading = false,
   label,
   status,
@@ -384,7 +403,9 @@ function Board({
   children,
   onNodeOpen,
 }: CanvasBoardProps) {
+  if (ground === "none" && variant !== "present") throw new Error(NO_GROUND_ON_EDIT);
   const readOnly = variant === "present";
+  const bare = ground === "none";
   const locale = useLocale();
   const m = useMessages();
   const aria = useMemo(() => ariaFor(m, locale), [m, locale]);
@@ -1365,6 +1386,7 @@ function Board({
       edgesFocusable
       elementsSelectable
       ariaLabelConfig={aria}
+      {...(bare ? { proOptions: HIDE_ATTRIBUTION } : {})}
       className="ds-board__flow"
       data-tool={tool}
     >
@@ -1390,6 +1412,7 @@ function Board({
       aria-busy={loading ? true : undefined}
       className={cx("ds-board", className)}
       data-variant={variant}
+      data-ground={bare ? "none" : undefined}
       data-has-selection={selectedNodeIds.length > 0 ? "" : undefined}
       data-loading={loading ? "" : undefined}
       data-empty={empty ? "" : undefined}
@@ -1436,7 +1459,7 @@ function Board({
           </>
         ) : null}
       </BoardContext.Provider>
-      {readOnly ? <span className="ds-board__mode">{m.board.readOnly}</span> : null}
+      {readOnly && !bare ? <span className="ds-board__mode">{m.board.readOnly}</span> : null}
       {loading ? (
         <div className="ds-board__overlay">
           <LoadingState live="off" label={m.board.loading} />
@@ -1453,9 +1476,11 @@ function Board({
           />
         </div>
       ) : null}
-      <p className="ds-board__status" role="status" aria-live="polite">
-        {loading ? m.board.loading : message || status || ""}
-      </p>
+      {bare ? null : (
+        <p className="ds-board__status" role="status" aria-live="polite">
+          {loading ? m.board.loading : message || status || ""}
+        </p>
+      )}
     </section>
   );
 }

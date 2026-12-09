@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactFlowInstance, useReactFlow } from "@xyflow/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { DesignProfileBoundary } from "../../boundary/DesignProfileBoundary";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
   expectCoversInk,
@@ -16,6 +17,7 @@ import {
   resolvedColor,
 } from "../../testing/visual-asserts";
 import { atWindow } from "../../testing/window";
+import { Backdrop } from "../backdrop/Backdrop";
 import { BlockLibrary } from "../block-library/BlockLibrary";
 import { Button } from "../button/Button";
 import { fixtureManyJobs, fixtures } from "../fixtures";
@@ -2095,4 +2097,113 @@ export const PillLayoutPass: Story = {
     await expect(hidden("gap-45-second"), "a pill 4.5 px from another").toBe(false);
     await expect(hidden("gap-35-second"), "a pill 3.5 px from another").toBe(true);
   },
+};
+
+// ---- a present board with no ground (ORV-347 `signin-stage-1` clause 10, tech notes section 6)
+
+/** The small board one of the root board's nodes holds: it is its own CanvasBoard, with its own ground. */
+const NESTED: Graph = { nodes: BOARD_NODES.slice(0, 2), edges: [] };
+
+/** A present board with `ground="none"` on the dark backdrop, its logo node holding a small board. */
+function NoGroundBoard({ nested }: { nested: string }) {
+  const renderBody = (node: BoardNode): ReactNode =>
+    node.id === "logo" ? (
+      <div style={{ width: 320, height: 200 }}>
+        <CanvasBoard
+          variant="present"
+          chrome={false}
+          minimap={false}
+          graph={NESTED}
+          label={nested}
+        />
+      </div>
+    ) : undefined;
+  return (
+    <DesignProfileBoundary profile="neutral" mode="dark">
+      <Backdrop>
+        <Stateful
+          initial={BOARD}
+          label="board"
+          variant="present"
+          ground="none"
+          chrome={false}
+          minimap={false}
+          renderBody={renderBody}
+        />
+      </Backdrop>
+    </DesignProfileBoundary>
+  );
+}
+
+/** The elements whose own board is `root`, never those of a board inside one of its nodes. */
+const ownOf = (root: HTMLElement, selector: string) =>
+  [...root.querySelectorAll<HTMLElement>(selector)].filter(
+    (el) => el.closest(".ds-board") === root,
+  );
+
+async function playNoGround(canvasElement: HTMLElement) {
+  const root = await waitFor(() => {
+    const found = canvasElement.querySelector<HTMLElement>('.ds-board[data-ground="none"]');
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  });
+  // The root draws no ground, line or radius; the dots stay.
+  const ground = getComputedStyle(root);
+  expect(root.getAttribute("data-ground")).toBe("none");
+  expect(ground.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  expect(ground.backgroundImage).toBe("none");
+  expect(ground.borderTopWidth).toBe("0px");
+  for (const corner of ["TopLeft", "TopRight", "BottomLeft", "BottomRight"] as const) {
+    expect(ground[`border${corner}Radius`]).toBe("0px");
+  }
+  expect(root.querySelector(".react-flow__background pattern")).not.toBeNull();
+  // The words, the status line and the credit are not drawn on this board.
+  expect(ownOf(root, ".ds-board__mode")).toHaveLength(0);
+  expect(ownOf(root, ".ds-board__status")).toHaveLength(0);
+  expect(ownOf(root, ".react-flow__attribution")).toHaveLength(0);
+  // The board inside the logo node keeps its own ground, status line and credit.
+  const nested = await waitFor(() => {
+    const found = root.querySelector<HTMLElement>(".react-flow__node[data-id='logo'] .ds-board");
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  });
+  expect(nested.hasAttribute("data-ground")).toBe(false);
+  await waitFor(() => {
+    const credits = ownOf(nested, ".react-flow__attribution");
+    expect(credits).toHaveLength(1);
+    const box = (credits[0] as HTMLElement).getBoundingClientRect();
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.height).toBeGreaterThan(0);
+    const status = ownOf(nested, ".ds-board__status");
+    expect(status).toHaveLength(1);
+    expect(parseFloat(getComputedStyle(status[0] as HTMLElement).lineHeight)).toBeGreaterThan(0);
+    expect(ownOf(nested, ".ds-board__mode")).toHaveLength(1);
+  });
+  // The nested board's own fit keeps its nodes inside its own box (round 4's black window).
+  await waitFor(() => {
+    const frame = nested.getBoundingClientRect();
+    const drawn = ownOf(nested, ".react-flow__node");
+    expect(drawn).toHaveLength(NESTED.nodes.length);
+    for (const node of drawn) {
+      const box = node.getBoundingClientRect();
+      expect(box.left, "left").toBeGreaterThanOrEqual(frame.left - 0.5);
+      expect(box.right, "right").toBeLessThanOrEqual(frame.right + 0.5);
+      expect(box.top, "top").toBeGreaterThanOrEqual(frame.top - 0.5);
+      expect(box.bottom, "bottom").toBeLessThanOrEqual(frame.bottom + 0.5);
+    }
+  });
+}
+
+/** `ground="none"`: no ground, line, radius, read-only words, status line or credit on the root board. */
+export const PresentNoGround: Story = {
+  name: "Present, no ground",
+  render: () => <NoGroundBoard nested="กระดานย่อย (ข้อมูลตัวอย่าง)" />,
+  play: async ({ canvasElement }) => playNoGround(canvasElement),
+};
+
+export const PresentNoGroundInEnglish: Story = {
+  name: "Present, no ground, English",
+  globals: { locale: "en" },
+  render: () => <NoGroundBoard nested="Nested board (sample data)" />,
+  play: async ({ canvasElement }) => playNoGround(canvasElement),
 };

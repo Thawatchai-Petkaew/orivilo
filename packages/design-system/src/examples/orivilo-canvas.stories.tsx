@@ -21,7 +21,10 @@ import { atWindow } from "../testing/window";
 import { contrastRatio } from "../foundations/contrast";
 import { DOT_RADIUS, GEOMETRY, RING_STROKE } from "../components/logo/geometry";
 import { BRAND_PROFILES } from "../profiles/index";
-import { OriviloCanvas } from "./orivilo-canvas";
+import { DesignProfileBoundary } from "../boundary/DesignProfileBoundary";
+import { Backdrop } from "../components/backdrop/Backdrop";
+import { stageLayout, stagePictures } from "./account-stage";
+import { OriviloCanvas, OriviloStage, type OriviloStageProps } from "./orivilo-canvas";
 import {
   ADDRESS,
   APP_ICON,
@@ -7747,5 +7750,205 @@ export const MissingImages: Story = {
         }
       }
     }
+  },
+};
+
+// ---- the sign-in stage (ORV-347 `signin-stage-1`, tech notes section 7.3)
+
+/** The stage at a window's size on the dark backdrop, in a box the host owns. */
+function StageHost({
+  size,
+  ...options
+}: { size: { w: number; h: number } } & Omit<OriviloStageProps, "layout">) {
+  const layout = stageLayout(size);
+  return (
+    <DesignProfileBoundary profile="neutral" mode="dark">
+      <Backdrop>
+        <div
+          data-stage-host=""
+          className="relative overflow-hidden"
+          style={{ width: size.w, height: layout.height ?? size.h }}
+        >
+          <OriviloStage layout={layout} {...options} />
+        </div>
+      </Backdrop>
+    </DesignProfileBoundary>
+  );
+}
+
+const THAI_GLYPH = /[\u0E00-\u0E7F]/;
+/** The palette match of `signin-stage-1` clause 12 (W6): a hex code, a colour name or the lime note. */
+const PALETTE_MATCH = (text: string) =>
+  /#[0-9A-Fa-f]{6}/.test(text) ||
+  ["Violet", "Violet on ink", "Ink", "Canvas", "Lime"].some((name) => text.includes(name)) ||
+  text.includes(EN.orvCanvas.palette.limeNote) ||
+  text.includes(TH.orvCanvas.palette.limeNote);
+const STAGE_WAIT = { timeout: 8000 } as const;
+
+/** The elements of the stage's own board, never those of a board drawn inside one of its nodes. */
+const ownOf = (pieces: HTMLElement, selector: string) => {
+  const root = pieces.querySelector<HTMLElement>('.ds-board[data-ground="none"]');
+  return [...pieces.querySelectorAll<HTMLElement>(selector)].filter(
+    (el) => root !== null && el.closest(".ds-board") === root,
+  );
+};
+
+/** The stage's pieces, once every node is measured and drawn, and the ids of its nodes and edges. */
+async function stageReady(canvasElement: HTMLElement, nodes: readonly string[]) {
+  const host = canvasElement.querySelector<HTMLElement>("[data-stage-host]");
+  if (!host) throw new Error("no stage host");
+  const pieces = await waitFor(() => {
+    const found = host.querySelector<HTMLElement>("[data-stage-pieces]");
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  }, STAGE_WAIT);
+  await waitFor(() => {
+    const drawn = ownOf(pieces, ".react-flow__node");
+    expect(drawn.map((n) => n.dataset.id)).toEqual(expect.arrayContaining([...nodes]));
+    expect(drawn).toHaveLength(nodes.length);
+    for (const n of drawn) expect(n.style.visibility).not.toBe("hidden");
+  }, STAGE_WAIT);
+  return { host, pieces };
+}
+
+/** What every stage story holds: English pieces, no Thai glyph, no credit of the library in the stage. */
+function expectEnglishPieces(host: HTMLElement, pieces: HTMLElement) {
+  expect(pieces).toHaveAttribute("lang", "en");
+  expect(pieces).toHaveAttribute("inert");
+  expect(pieces).toHaveAttribute("aria-hidden", "true");
+  expect(THAI_GLYPH.test(pieces.textContent ?? "")).toBe(false);
+  expect(host.querySelectorAll(".react-flow__attribution")).toHaveLength(0);
+  expect(host.querySelectorAll('a[href*="reactflow"]')).toHaveLength(0);
+}
+
+/** Each `img` of the stage is one of the layout's files, once, with its size and lazy loading set. */
+function expectPictures(pieces: HTMLElement, files: readonly string[]) {
+  const imgs = [...pieces.querySelectorAll("img")];
+  expect(imgs.map((i) => new URL(i.src).pathname).sort()).toEqual([...files].sort());
+  for (const img of imgs) {
+    expect(img.getAttribute("alt")).toBe("");
+    expect(img.getAttribute("loading")).toBe("lazy");
+    expect(img.getAttribute("decoding")).toBe("async");
+    expect(Number(img.getAttribute("width"))).toBeGreaterThan(0);
+    expect(Number(img.getAttribute("height"))).toBeGreaterThan(0);
+  }
+}
+
+const WIDE = { w: 1440, h: 900 } as const;
+const NARROW = { w: 360, h: 800 } as const;
+
+/**
+ * The sample work of the sign-in screen (1440 by 900): the five pieces with the palette as swatches
+ * and the brand in use and the two book parts as pictures of the brand book, all in English on the
+ * Thai page, every edge flowing, no credit of the board library.
+ */
+export const Stage: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: "The stage export at 1440 by 900, in the Thai locale. The pieces stay English.",
+      },
+    },
+  },
+  render: () => <StageHost size={WIDE} palette="swatches" samples="book" />,
+  play: async ({ canvasElement }) => {
+    const layout = stageLayout(WIDE);
+    const { host, pieces } = await stageReady(
+      canvasElement,
+      layout.places.map((p) => p.id),
+    );
+    expectEnglishPieces(host, pieces);
+    expectPictures(
+      pieces,
+      stagePictures(layout).map((f) => f.file),
+    );
+    const pal = pieces.querySelector<HTMLElement>('.react-flow__node[data-id="c-pal"]');
+    expect(pal?.querySelectorAll("[data-swatch]")).toHaveLength(PALETTE.length);
+    for (const swatch of pal?.querySelectorAll("[data-swatch]") ?? []) {
+      expect(swatch.textContent).toBe("");
+    }
+    expect(PALETTE_MATCH(pal?.textContent ?? "")).toBe(false);
+    await waitFor(() => {
+      const edges = ownOf(pieces, ".react-flow__edge");
+      expect(edges.map((e) => e.dataset.id ?? e.getAttribute("data-id")).sort()).toEqual([
+        "e19",
+        "e20",
+        "e22",
+        "e23",
+      ]);
+      for (const edge of edges) {
+        expect(edge.querySelector(".ds-edge[data-flowing]")).not.toBeNull();
+        expect(edge.querySelector(".ds-edge__light")).not.toBeNull();
+      }
+    }, STAGE_WAIT);
+    expect(pieces.querySelectorAll('.ds-node[data-status="running"]')).toHaveLength(0);
+    // One running light per edge, the recipe's own animation, and nothing else moves in the stage.
+    await waitFor(() => {
+      const inside = document
+        .getAnimations()
+        .filter((a) => a.effect instanceof KeyframeEffect && a.effect.target instanceof Element)
+        .filter((a) => pieces.contains((a.effect as KeyframeEffect).target));
+      const running = inside.filter((a) => a.playState === "running");
+      expect(running.map((a) => (a as CSSAnimation).animationName)).toEqual(
+        Array(4).fill("ds-edge-light"),
+      );
+      expect(running).toHaveLength(inside.length);
+    }, STAGE_WAIT);
+  },
+};
+
+/** The reduced form under 1024 (360 by 800): the brand in use alone, no edge, in a box of its own height. */
+export const StageNarrow: Story = {
+  name: "Stage, narrow",
+  render: () => <StageHost size={NARROW} palette="swatches" samples="book" />,
+  play: async ({ canvasElement }) => {
+    const layout = stageLayout(NARROW);
+    const { host, pieces } = await stageReady(canvasElement, ["u-board"]);
+    expectEnglishPieces(host, pieces);
+    expectPictures(
+      pieces,
+      stagePictures(layout).map((f) => f.file),
+    );
+    expect(pieces.querySelectorAll(".react-flow__edge")).toHaveLength(0);
+    expect(host.getBoundingClientRect().height).toBe(layout.height);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    );
+  },
+};
+
+/**
+ * The option's other value (1440 by 900, `samples="board"`): the prototype's own bodies, with the
+ * brand in use drawing its nested board. The board inside a node keeps its own ground, its status
+ * line and the library's credit; the stage's own board shows no credit and no status line.
+ */
+export const StageBoardSamples: Story = {
+  name: "Stage, board samples",
+  render: () => <StageHost size={WIDE} />,
+  play: async ({ canvasElement }) => {
+    const layout = stageLayout(WIDE);
+    const { pieces } = await stageReady(
+      canvasElement,
+      layout.places.map((p) => p.id),
+    );
+    const root = pieces.querySelector<HTMLElement>('.ds-board[data-ground="none"]');
+    expect(root).not.toBeNull();
+    const own = (selector: string) => ownOf(pieces, selector);
+    expect(own(".react-flow__attribution")).toHaveLength(0);
+    expect(own(".ds-board__status")).toHaveLength(0);
+    expect(own(".ds-board__mode")).toHaveLength(0);
+    await waitFor(() => {
+      const nested = pieces.querySelector<HTMLElement>(
+        '.react-flow__node[data-id="u-board"] .ds-board',
+      );
+      expect(nested, "a board inside the brand in use").not.toBeNull();
+      expect(nested?.hasAttribute("data-ground")).toBe(false);
+      const credit = nested?.querySelector<HTMLElement>(".react-flow__attribution");
+      expect(credit, "the nested board's own credit").not.toBeNull();
+      const box = credit?.getBoundingClientRect();
+      expect(box?.width).toBeGreaterThan(0);
+      expect(box?.height).toBeGreaterThan(0);
+      expect(nested?.querySelector(".ds-board__status")).not.toBeNull();
+    }, STAGE_WAIT);
   },
 };

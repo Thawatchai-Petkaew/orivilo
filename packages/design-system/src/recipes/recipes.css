@@ -2493,6 +2493,20 @@
   --xy-background-pattern-color: var(--ds-surface-sunken);
   --xy-attribution-background-color: var(--ds-surface-canvas);
 }
+/* A board drawn with no ground (ORV-347 signin-stage-1 clause 10): no ground, line or radius on its
+ * own root; the dots stay. The board renders no credit (CanvasBoard passes React Flow's own
+ * hideAttribution), so no rule here names it. Only the root is named, never a descendant, so a board
+ * inside one of its nodes keeps its own ground and fit. Same weight as the present rule above, so it
+ * comes after it. */
+.ds-board[data-ground="none"] {
+  background: transparent;
+  border: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  --xy-background-color: transparent;
+}
 /* React Flow strips the outline from its own node types; ours keep the focus line and halo (DESIGN.md §3.1).
    The edge is SVG: the shadow does not paint there, the line does. */
 .ds-board .react-flow__node:focus-visible {
