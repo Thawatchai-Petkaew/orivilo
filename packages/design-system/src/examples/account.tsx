@@ -5,6 +5,7 @@ import { DesignProfileBoundary } from "../boundary/DesignProfileBoundary";
 import { Backdrop, Badge, Button, Card, Logo } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
+import { GoogleG } from "./google-g";
 
 /**
  * The account screen (ORV-347): the sign-in screen when nobody is signed in, and the account and
@@ -88,6 +89,7 @@ function SignedOut({
                       variant="primary"
                       size="lg"
                       className="w-full"
+                      iconLeading={<GoogleG />}
                       loading={view.pending}
                       loadingLabel={account.signingIn}
                     >

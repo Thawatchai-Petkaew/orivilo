@@ -6,7 +6,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("./globals.css", () => ({}));
 vi.mock("../i18n/LocaleSwitch", () => ({ LocaleSwitch: () => null }));
-const state = vi.hoisted(() => ({ locale: "en" as "en" | "th" }));
+const state = vi.hoisted(() => ({
+  locale: "en" as "en" | "th",
+  segment: null as string | null,
+}));
+// The gate reads the first route segment below the root layout; a test sets it here.
+vi.mock("next/navigation", () => ({ useSelectedLayoutSegment: () => state.segment }));
 vi.mock("../i18n/locale", async () => {
   const { webMessages: all } = await import("../i18n/messages");
   return { getWebMessages: async () => ({ locale: state.locale, m: all[state.locale] }) };
@@ -14,8 +19,9 @@ vi.mock("../i18n/locale", async () => {
 
 const { default: RootLayout } = await import("./layout");
 
-async function headerMarkup(locale: "th" | "en"): Promise<string> {
+async function headerMarkup(locale: "th" | "en", segment: string | null = null): Promise<string> {
   state.locale = locale;
+  state.segment = segment;
   const html = renderToStaticMarkup(await RootLayout({ children: null }));
   return /<header[^>]*>.*<\/header>/s.exec(html)?.[0] ?? "";
 }
@@ -62,9 +68,81 @@ describe.each([
 describe("the page shell", () => {
   it("carries data-page on the div that holds the header and the page", async () => {
     state.locale = "en";
+    state.segment = null;
     const html = renderToStaticMarkup(await RootLayout({ children: <main /> }));
     const shell = /<div[^>]*data-page=""[^>]*>(.*)<\/div>/s.exec(html)?.[1] ?? "";
     expect(shell).toContain("<header");
     expect(shell).toContain("<main");
+  });
+});
+
+// ORV-347 row 24 (tech notes 11.3): the header's markup is the one `develop`'s layout renders, byte
+// for byte, in both locales. Each string was captured from the layout as it stood before the
+// header moved into `ShellHeader` (the language switch is mocked to nothing, as above).
+const CAPTURED = {
+  th: '<header class="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 pt-4"><nav aria-label="เมนูหลัก" class="flex items-center gap-4 text-label-md"><a aria-label="ORIVILO หน้าแรก" class="-m-1 flex items-center p-1" href="/"><svg xmlns="http://www.w3.org/2000/svg" class="ds-logo" data-kind="horizontal" data-form="24" data-tone="full" viewBox="0 0 663 150" width="106.08" height="24" aria-hidden="true"><path class="ds-logo__ring" d="M 57.04 28.17 A 52.5 52.5 0 1 0 127.5 77.5" fill="none" stroke-width="32" stroke-linecap="round"></path><circle class="ds-logo__dot" cx="105.11" cy="34.49" r="19"></circle><g transform="translate(190 45)"><g class="ds-logo__strokes" fill="none" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"><circle cx="52" cy="50" r="40"></circle><path d="M 125 100 L 125 42 A 30 30 0 0 1 155 12 L 164 12"></path><path d="M 182 100 L 182 0"></path><path d="M 310 100 L 310 0"></path><path d="M 344 100 L 344 -37"></path><circle cx="420.5" cy="50" r="40"></circle></g><g class="ds-logo__fills"><polygon points="198,0 224,0 246,58 268,0 294,0 256,100 236,100"></polygon><circle cx="182" cy="-25" r="15"></circle><circle cx="310" cy="-25" r="15"></circle></g></g></svg></a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/directions">สตูดิโอ</a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/account">บัญชี</a></nav></header>',
+  en: '<header class="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 pt-4"><nav aria-label="Main" class="flex items-center gap-4 text-label-md"><a aria-label="ORIVILO home" class="-m-1 flex items-center p-1" href="/"><svg xmlns="http://www.w3.org/2000/svg" class="ds-logo" data-kind="horizontal" data-form="24" data-tone="full" viewBox="0 0 663 150" width="106.08" height="24" aria-hidden="true"><path class="ds-logo__ring" d="M 57.04 28.17 A 52.5 52.5 0 1 0 127.5 77.5" fill="none" stroke-width="32" stroke-linecap="round"></path><circle class="ds-logo__dot" cx="105.11" cy="34.49" r="19"></circle><g transform="translate(190 45)"><g class="ds-logo__strokes" fill="none" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"><circle cx="52" cy="50" r="40"></circle><path d="M 125 100 L 125 42 A 30 30 0 0 1 155 12 L 164 12"></path><path d="M 182 100 L 182 0"></path><path d="M 310 100 L 310 0"></path><path d="M 344 100 L 344 -37"></path><circle cx="420.5" cy="50" r="40"></circle></g><g class="ds-logo__fills"><polygon points="198,0 224,0 246,58 268,0 294,0 256,100 236,100"></polygon><circle cx="182" cy="-25" r="15"></circle><circle cx="310" cy="-25" r="15"></circle></g></g></svg></a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/directions">Studio</a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/account">Account</a></nav></header>',
+};
+
+describe("the shell header, row 24", () => {
+  it.each(["th", "en"] as const)(
+    "renders the markup captured before the split in %s",
+    async (locale) => {
+      expect(await headerMarkup(locale)).toBe(CAPTURED[locale]);
+    },
+  );
+
+  // The routes whose first segment is not "account": the header stays, the shell stays `system`.
+  it.each([null, "directions", "business", "read", "workspace"])(
+    "keeps the nav named app.nav with its three links and the system mode on segment %j",
+    async (segment) => {
+      for (const locale of ["th", "en"] as const) {
+        const m = webMessages[locale].app;
+        const header = await headerMarkup(locale, segment);
+        expect(header).toBe(CAPTURED[locale]);
+        expect(header).toContain(`<nav aria-label="${m.nav}"`);
+        const hrefs = [...header.matchAll(/<a [^>]*href="([^"]*)"/g)].map((a) => a[1]);
+        expect(hrefs).toEqual(["/", "/directions", "/account"]);
+        const html = renderToStaticMarkup(await RootLayout({ children: null }));
+        expect(html).toMatch(/data-mode="system"/);
+      }
+    },
+  );
+});
+
+// ORV-347 row 2: the signed-out screen leaves the shell. The gate hides the header on /account
+// only; it decides markup, never who may see a route.
+describe("no shell header on /account, row 2", () => {
+  it.each(["th", "en"] as const)(
+    "renders no header, nav or link on segment account in %s",
+    async (locale) => {
+      state.locale = locale;
+      state.segment = "account";
+      const html = renderToStaticMarkup(await RootLayout({ children: <main /> }));
+      expect(html).not.toContain("<header");
+      expect(html).not.toContain("<nav");
+      for (const href of ["/", "/directions", "/account"]) {
+        expect(html).not.toContain(`href="${href}"`);
+      }
+      expect(html).toContain("<main");
+      expect(html).toContain('data-page=""');
+    },
+  );
+
+  it("draws the gate's child with no element of its own: the header is the page shell's first child", async () => {
+    for (const locale of ["th", "en"] as const) {
+      state.locale = locale;
+      state.segment = null;
+      const html = renderToStaticMarkup(await RootLayout({ children: <main /> }));
+      expect(html).toMatch(
+        /<div data-page="" [^>]*><header [^>]*>.*<\/header><main><\/main><\/div>/s,
+      );
+    }
+  });
+
+  it("hides the header only for the one segment of the closed list", async () => {
+    for (const segment of ["accounts", "account-x", "", "Account"]) {
+      expect(await headerMarkup("en", segment), segment).toBe(CAPTURED.en);
+    }
   });
 });

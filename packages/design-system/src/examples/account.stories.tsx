@@ -3,7 +3,7 @@ import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { fill, type Messages, messagesFor } from "../i18n/messages/index";
 import { pick } from "../i18n/locale";
-import { expectNoGlyphClip } from "../testing/visual-asserts";
+import { expectNoGlyphClip, expectPaintAt, inVitest } from "../testing/visual-asserts";
 import { atWindow } from "../testing/window";
 import { AccountScreen, type AccountScreenView } from "./account";
 import {
@@ -182,6 +182,19 @@ function expectCardParts(root: HTMLElement, m: Messages) {
   expect(within(card).getAllByRole("button")).toHaveLength(1);
   const button = within(card).getByRole("button", { name: m.account.signInWithGoogle });
   expect(form).toContainElement(button);
+  // Row 28: Google's G leads the label at 20 px, drawn inline (no request) and hidden from the tree.
+  const icon = must<HTMLElement>(button, ".ds-button__icon");
+  const g = must<SVGElement>(icon, "svg");
+  expect(button.firstElementChild).toBe(icon);
+  expect(g).toHaveAttribute("aria-hidden", "true");
+  expect(g.getBoundingClientRect().width).toBeCloseTo(20, 1);
+  expect(g.getBoundingClientRect().height).toBeCloseTo(20, 1);
+  // At the label's start: the label's glyphs begin after the G's box ends (a trailing G fails).
+  const label = [...button.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+  const labelRange = document.createRange();
+  labelRange.selectNodeContents(label ?? button);
+  const [labelBox] = labelRange.getClientRects();
+  expect(labelBox?.left ?? 0).toBeGreaterThanOrEqual(g.getBoundingClientRect().right);
   // The empty region is `display: none` until a line comes, so it is read from the markup, not the tree.
   const status = card.querySelectorAll('[role="status"]');
   expect(status).toHaveLength(1);
@@ -206,6 +219,21 @@ function expectCardParts(root: HTMLElement, m: Messages) {
     ).toBe(true);
 }
 
+/**
+ * Row 28, the rendered half: the G on the button paints Google's four colours where the file puts
+ * them (the red arc at the top, the yellow one at the start, the green one at the foot, the blue bar),
+ * read from one screenshot. A G that is missing, empty or recoloured fails; it needs Vitest browser mode.
+ */
+async function expectGoogleGPaints(screen: HTMLElement) {
+  const g = must<SVGSVGElement>(screen, "[data-signin-card] button .ds-button__icon svg");
+  await expectPaintAt(g, [
+    { x: 19.5, y: 12.5, hex: "#FD4641" },
+    { x: 12, y: 20.5, hex: "#FFD10E" },
+    { x: 19.5, y: 28.5, hex: "#0EBC60" },
+    { x: 26.5, y: 20.5, hex: "#3186FF" },
+  ]);
+}
+
 async function signedOutPlay(root: HTMLElement, m: Messages) {
   const screen = must<HTMLElement>(root, "[data-account-screen]");
   for (const [width, narrow] of [
@@ -224,6 +252,8 @@ async function signedOutPlay(root: HTMLElement, m: Messages) {
         expectNoGlyphClip(must(screen, "[data-signin-card] button"), screen);
       }
     });
+  // The shot is taken after the windows: a resize holds the screenshot lock (`atWindow`).
+  if (inVitest) await expectGoogleGPaints(screen);
 }
 
 const SIGNED_OUT = {
