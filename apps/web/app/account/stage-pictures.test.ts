@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
  *    stray export, a second folder): Next serves every file there from the app's origin with no
  *    authorization check (ORV-350 security S1).
  *
- * The failure message of 1 to 3 names the script; the one of 7 does not, as the script deletes only inside `orv-347`. The widths are the design's four windows, read through the
+ * The failure message of 1 to 3 names the script; the one of 7 does not, as the script deletes only inside `orv-347`. The widths are the design's four windows (at 1024 by 768 the whole stage, the ten files of the five pieces, spec v1.1), read through the
  * example's own `stageLayout` and `stagePictures`; the red samples below run the check on one state
  * of each form.
  */
@@ -99,8 +99,8 @@ describe("the app's copy of the stage's pictures", () => {
     expect(findings({ root, source, served, loads })).toEqual([]);
   });
 
-  it("reads the widths of the design: ten, ten, seven and four pictures", () => {
-    expect(loads.map((srcs) => srcs.length)).toEqual([10, 10, 7, 4]);
+  it("reads the widths of the design: ten, ten, ten and four pictures", () => {
+    expect(loads.map((srcs) => srcs.length)).toEqual([10, 10, 10, 4]);
   });
 
   // One red sample for each form the guard blocks, built from the real state.

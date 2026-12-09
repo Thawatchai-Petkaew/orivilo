@@ -853,6 +853,292 @@ async function expectFormFollowsViewport(screen: HTMLElement) {
   });
 }
 
+// ----- the composition from 1024 to 2560 (rows 1 to 7; ORV-352 wide-composition-1) -----
+
+/** The six sizes of `wide-composition-1`. */
+const SIX_SIZES = [
+  [1024, 768],
+  [1280, 800],
+  [1440, 900],
+  [1680, 1050],
+  [1920, 1080],
+  [2560, 1440],
+] as const;
+
+/** The stage's zoom in the band of a width (clause 5), written here and not read from the code. */
+const bandZoom = (w: number) => (w >= 1200 ? 0.7 : 0.6);
+
+/** Each piece's flow width and height, from the design's piece table (B7); the book parts at 440. */
+const PIECE_FLOW: Record<string, readonly [number, number]> = {
+  "l-logo": [360, 322],
+  "c-pal": [360, 144],
+  "u-board": [560, 392.1],
+  "bb-logo": [440, 193.5],
+  "bb-colour": [440, 193.5],
+};
+
+/** The 0.5 px tolerance of every measure in the spec. */
+const TOLERANCE = 0.5;
+
+const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
+
+/** The box of a node grown by every painted child of it (the node's name hangs outside its frame). */
+function grownBox(node: Element) {
+  const own = node.getBoundingClientRect();
+  let { left, top, right, bottom } = own;
+  for (const child of node.querySelectorAll("*")) {
+    const box = child.getBoundingClientRect();
+    if (box.width === 0 && box.height === 0) continue;
+    // A part that is not painted (the port labels show on hover only) is not seen, so it is not measured.
+    const look = getComputedStyle(child);
+    if (look.opacity === "0" || look.visibility === "hidden") continue;
+    left = Math.min(left, box.left);
+    top = Math.min(top, box.top);
+    right = Math.max(right, box.right);
+    bottom = Math.max(bottom, box.bottom);
+  }
+  return { left, top, right, bottom };
+}
+
+/** The stage's own nodes and the boxes the play reads, once the stage is drawn at this window. */
+async function compositionOf(screen: HTMLElement) {
+  const { stage, pieces, layout } = await stageReady(screen);
+  const nodes = ownOf(pieces, ".react-flow__node");
+  const paths = ownOf(pieces, ".react-flow__edge")
+    .flatMap((edge) => [...edge.querySelectorAll("path")])
+    .filter((path) => {
+      const box = path.getBoundingClientRect();
+      return box.width > 0 || box.height > 0;
+    });
+  return { stage, pieces, layout, nodes, paths };
+}
+
+/** The node boxes by id, to compare two reads. */
+const nodeBoxes = (nodes: readonly HTMLElement[]) =>
+  Object.fromEntries(
+    nodes.map((n) => {
+      const { left, top, width, height } = n.getBoundingClientRect();
+      return [n.dataset["id"] ?? "", [left, top, width, height]];
+    }),
+  );
+
+/**
+ * Row 7's wait: the stage has settled when two frames in a row report the same node boxes. A
+ * condition with a bound, never a fixed time.
+ */
+async function expectSettled(screen: HTMLElement) {
+  await waitFor(async () => {
+    const { nodes } = await compositionOf(screen);
+    const first = nodeBoxes(nodes);
+    await frame();
+    expect(nodeBoxes(ownOf(must(screen, "[data-stage-pieces]"), ".react-flow__node"))).toEqual(
+      first,
+    );
+  }, STAGE_WAIT);
+}
+
+/**
+ * Rows 1 to 6 of `wide-composition-1` at a window of `size`: every piece, line and the caption whole
+ * inside the window with no sideways scroll (row 1); the start and end bands and the gaps within
+ * their bounds (rows 2 and 3, clauses 1 to 3); the card alone at the start side (row 4); the zoom
+ * of the size's band and the card the largest block (row 5); and each node's box as the layout
+ * gives it, the same literal in both locales (row 6).
+ */
+async function expectComposition(screen: HTMLElement, size: readonly [number, number]) {
+  const [width] = size;
+  await expectSettled(screen);
+  const { stage, layout, nodes, paths, pieces } = await compositionOf(screen);
+  const windowWidth = document.documentElement.clientWidth;
+  const windowHeight = document.documentElement.clientHeight;
+  expect([windowWidth, windowHeight], "the window is the size under test").toEqual([...size]);
+  const card = must<HTMLElement>(screen, "[data-signin-card]").getBoundingClientRect();
+  const caption = must<HTMLElement>(screen, "[data-stage-caption]").getBoundingClientRect();
+  expect(nodes.map((n) => n.dataset["id"]).sort(), "the five pieces are drawn").toEqual(WIDE_NODES);
+
+  // Row 1: whole inside the window, no sideways scroll.
+  const inside = (
+    box: { left: number; top: number; right: number; bottom: number },
+    what: string,
+  ) => {
+    expect(box.left, `${what} starts inside the window at ${width}`).toBeGreaterThanOrEqual(
+      -TOLERANCE,
+    );
+    expect(box.top, `${what} starts inside the window at ${width}`).toBeGreaterThanOrEqual(
+      -TOLERANCE,
+    );
+    expect(box.right, `${what} ends inside the window at ${width}`).toBeLessThanOrEqual(
+      windowWidth + TOLERANCE,
+    );
+    expect(box.bottom, `${what} ends inside the window at ${width}`).toBeLessThanOrEqual(
+      windowHeight + TOLERANCE,
+    );
+  };
+  for (const node of nodes) {
+    inside(node.getBoundingClientRect(), `${node.dataset["id"]}`);
+    inside(grownBox(node), `${node.dataset["id"]} with its name`);
+  }
+  for (const path of paths) inside(path.getBoundingClientRect(), "a line");
+  inside(caption, "the caption");
+  expect(document.documentElement.scrollWidth, "no sideways scroll").toBeLessThanOrEqual(
+    windowWidth,
+  );
+
+  // Rows 2 and 3: the bands and the gaps (clauses 1 to 3).
+  const ranges: [number, number][] = [
+    [card.left, card.right],
+    ...nodes.map((n): [number, number] => {
+      const box = n.getBoundingClientRect();
+      return [box.left, box.right];
+    }),
+  ];
+  const left = Math.min(card.left, caption.left, ...ranges.map((r) => r[0]));
+  const right = Math.max(card.right, caption.right, ...ranges.map((r) => r[1]));
+  expect(left, `the start band at ${width}`).toBeLessThanOrEqual(0.2 * windowWidth + TOLERANCE);
+  expect(windowWidth - right, `the end band at ${width}`).toBeLessThanOrEqual(
+    0.2 * windowWidth + TOLERANCE,
+  );
+  const merged: [number, number][] = [];
+  for (const r of ranges.sort((a, b) => a[0] - b[0])) {
+    const last = merged.at(-1);
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else merged.push([r[0], r[1]]);
+  }
+  for (let i = 1; i < merged.length; i += 1)
+    expect(
+      (merged[i]?.[0] ?? 0) - (merged[i - 1]?.[1] ?? 0),
+      `gap ${i} at ${width}`,
+    ).toBeLessThanOrEqual(0.15 * windowWidth + TOLERANCE);
+
+  // Row 4: the card alone at the start side, the pieces as one group at the end side.
+  expect(card.width, "the card is a box").toBeGreaterThan(0);
+  expect(screen.querySelector("[data-signin-card]")?.closest(".react-flow__node")).toBeNull();
+  for (const node of nodes)
+    expect(
+      node.getBoundingClientRect().left,
+      `${node.dataset["id"]} is beside the card`,
+    ).toBeGreaterThanOrEqual(card.right - TOLERANCE);
+  for (const path of paths)
+    expect(path.getBoundingClientRect().left, "a line is beside the card").toBeGreaterThanOrEqual(
+      card.right - TOLERANCE,
+    );
+  const margin = {
+    left: card.left - 16,
+    top: card.top - 16,
+    right: card.right + 16,
+    bottom: card.bottom + 16,
+  };
+  for (const handle of ownOf(pieces, ".react-flow__handle"))
+    expect(meets(handle.getBoundingClientRect(), margin), "a port meets the card").toBe(false);
+  for (const path of paths)
+    expect(meets(path.getBoundingClientRect(), margin), "a line meets the card").toBe(false);
+  const graph = stageGraph(MESSAGES.en, layout.places);
+  const drawn = new Set(nodes.map((n) => n.dataset["id"]));
+  for (const edge of ownOf(pieces, ".react-flow__edge")) {
+    const given = graph.edges.find((e) => e.id === edge.getAttribute("data-id"));
+    expect(given, "an edge of the stage's graph").toBeDefined();
+    expect(drawn.has(given?.source), "the edge's source is drawn").toBe(true);
+    expect(drawn.has(given?.target), "the edge's target is drawn").toBe(true);
+  }
+
+  // Row 5: the zoom of the width's band, and the card the largest block.
+  const scale = new DOMMatrixReadOnly(
+    getComputedStyle(must(stage, ".react-flow__viewport")).transform,
+  ).a;
+  expect(Math.abs(scale - bandZoom(width)), `the zoom at ${width}`).toBeLessThanOrEqual(0.001);
+  for (const node of nodes) {
+    const box = node.getBoundingClientRect();
+    expect(
+      card.width * card.height,
+      `${node.dataset["id"]} is smaller than the card`,
+    ).toBeGreaterThan(box.width * box.height);
+  }
+
+  // Row 6: each node's box is the layout's place and the design's size, whatever the language.
+  const origin = screen.getBoundingClientRect().left;
+  for (const node of nodes) {
+    const id = node.dataset["id"] ?? "";
+    const place = layout.places.find((p) => p.id === id);
+    const flow = PIECE_FLOW[id];
+    expect(place && flow, `${id} has a place and a size`).toBeTruthy();
+    if (!place || !flow) continue;
+    const box = node.getBoundingClientRect();
+    const want = [
+      origin + place.x * bandZoom(width),
+      place.y * bandZoom(width),
+      flow[0] * bandZoom(width),
+      flow[1] * bandZoom(width),
+    ];
+    [box.left, box.top, box.width, box.height].forEach((got, i) =>
+      expect(
+        Math.abs(got - (want[i] ?? 0)),
+        `${id} box ${["x", "y", "width", "height"][i]} at ${width}`,
+      ).toBeLessThanOrEqual(TOLERANCE),
+    );
+  }
+}
+
+/** Moves the window with no reload and waits for it (row 7); inside an `atWindow`, which restores it. */
+async function resizeTo(width: number, height: number) {
+  const { page } = await import("vitest/browser");
+  await page.viewport(width, height);
+  await waitFor(() => expect([window.innerWidth, window.innerHeight]).toEqual([width, height]));
+  await frame();
+  await frame();
+}
+
+/**
+ * The card's start and width and the caption's start at a window width, from the design's sections
+ * 4 and 5 (W1) written as literals: the steps of the classes at their edges (1199 and 1200, 1439 and
+ * 1440, 2559 and 2560), where a class that sorts the wrong way would show.
+ */
+const CARD_AND_CAPTION = [
+  [1024, 32, 336, 408],
+  [1199, 32, 336, 408],
+  [1200, 40, 352, 480],
+  [1279, 40, 352, 480],
+  [1280, 48, 384, 528],
+  [1439, 48, 384, 528],
+  [1440, 56, 400, 600],
+  [1680, 146, 400, 732],
+  [1920, 236, 400, 864],
+  [2559, 475.625, 400, 1215.45],
+  [2560, 476, 400, 1216],
+  [3000, 696, 400, 1436],
+] as const;
+
+/** The card's and the caption's places at the window as it is, within 0.5 px (W2, W3). */
+function expectCardAndCaption(
+  screen: HTMLElement,
+  [width, start, cardWidth, captionStart]: (typeof CARD_AND_CAPTION)[number],
+) {
+  const origin = screen.getBoundingClientRect().left;
+  const card = must(screen, "[data-signin-card]").getBoundingClientRect();
+  const caption = must(screen, "[data-stage-caption]").getBoundingClientRect();
+  const near = (got: number, want: number, what: string) =>
+    expect(Math.abs(got - want), `${what} at ${width}: ${got}, want ${want}`).toBeLessThanOrEqual(
+      TOLERANCE,
+    );
+  near(card.left - origin, start, "the card's start");
+  near(card.width, cardWidth, "the card's width");
+  near(caption.left - origin, captionStart, "the caption's start");
+}
+
+/** Rows 1 to 7: the composition at the six sizes, and after a resize from 1280 to 2560 and to 1024. */
+async function expectCompositions(screen: HTMLElement) {
+  if (!inVitest) return;
+  for (const row of CARD_AND_CAPTION)
+    await atWindow(row[0], 800, async () => expectCardAndCaption(screen, row));
+  for (const size of SIX_SIZES)
+    await atWindow(size[0], size[1], async () => {
+      await expectComposition(screen, size);
+      if (size[0] !== 1280) return;
+      for (const next of [SIX_SIZES[5], SIX_SIZES[0]]) {
+        await resizeTo(next[0], next[1]);
+        await expectComposition(screen, next);
+      }
+    });
+}
+
 async function signedOutPlay(root: HTMLElement, m: Messages, locale: Locale) {
   const screen = must<HTMLElement>(root, "[data-account-screen]");
   await expectButtonFace(screen);
@@ -882,6 +1168,7 @@ async function signedOutPlay(root: HTMLElement, m: Messages, locale: Locale) {
       }
     });
   await expectFormFollowsViewport(screen);
+  await expectCompositions(screen);
   // The shot is taken after the windows: a resize holds the screenshot lock (`atWindow`).
   if (inVitest) await expectGoogleGPaints(screen);
 }
