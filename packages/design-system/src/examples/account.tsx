@@ -1,11 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { DesignProfileBoundary } from "../boundary/DesignProfileBoundary";
 import { Backdrop, Badge, Button, Card, Logo } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
+import { stageLayout } from "./account-stage";
 import { GoogleG } from "./google-g";
+import { OriviloStage } from "./orivilo-canvas";
 
 /**
  * The account screen (ORV-347): the sign-in screen when nobody is signed in, and the account and
@@ -59,6 +61,38 @@ const CARD_PLACE =
   "mx-4 mt-16 sm:mx-auto sm:w-[25rem] lg:absolute lg:z-10 lg:mx-0 lg:mt-0 lg:start-10 lg:top-[calc(50%-10.5rem)] lg:w-[22rem] xl:start-12 xl:w-[24rem] min-[90rem]:start-14 min-[90rem]:w-[25rem]";
 
 /**
+ * The stage's boxes (design B7, B8 and B14). Under 1024 px the stage root is in flow under the card
+ * with the height its layout gives (`--stage-h`, set once the screen is measured), and the caption
+ * follows it; from 1024 px up the root fills the screen under the card (the card's `z-10` paints
+ * over it, the document order keeps it after the button) and the caption stands at column A's start
+ * (480, 528 and 600 px, the 1440 value in rem as for the card), 24 px above the window's foot.
+ */
+const STAGE_PLACE = "relative mt-10 h-(--stage-h) lg:absolute lg:inset-0 lg:mt-0 lg:h-auto";
+const CAPTION_PLACE =
+  "relative z-10 px-4 pt-3 pb-6 lg:absolute lg:bottom-6 lg:start-[30rem] lg:p-0 xl:start-[33rem] min-[90rem]:start-[37.5rem]";
+
+/**
+ * The screen's size once it is measured, and null before: the stage mounts on the client only
+ * (`signin-stage-1` clause 9), so the server markup holds the card and the empty stage root.
+ */
+function useScreenSize() {
+  const screen = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = screen.current;
+    if (!el) return;
+    const read = (w: number, h: number) =>
+      setSize((was) => (was && was.w === w && was.h === h ? was : { w, h }));
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) read(entry.contentRect.width, entry.contentRect.height);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return { screen, size };
+}
+
+/**
  * The refusal's first sentence. Where it names the button in straight quotes (the callback line),
  * the quoted name is one unit that never breaks inside itself and may still wrap as a whole.
  */
@@ -84,10 +118,12 @@ function SignedOut({
 }) {
   const { account } = useMessages();
   const { refusal } = view;
+  const { screen, size } = useScreenSize();
+  const layout = useMemo(() => (size ? stageLayout(size) : null), [size]);
   return (
     <DesignProfileBoundary profile="neutral" mode="dark">
       <Backdrop className="min-h-dvh">
-        <div data-account-screen className="relative min-h-dvh w-full overflow-hidden">
+        <div ref={screen} data-account-screen className="relative min-h-dvh w-full overflow-hidden">
           {languageSwitch ? (
             <div className="absolute end-3 top-3 z-20 lg:end-6 lg:top-6">{languageSwitch}</div>
           ) : null}
@@ -146,6 +182,24 @@ function SignedOut({
                 </div>
               </div>
             </Card>
+          </div>
+          <div
+            data-signin-stage
+            role="img"
+            aria-label={account.stageAlt}
+            className={STAGE_PLACE}
+            style={
+              layout?.form === "narrow"
+                ? ({ "--stage-h": `${layout.height}px` } as CSSProperties)
+                : undefined
+            }
+          >
+            {layout ? <OriviloStage layout={layout} palette="swatches" samples="book" /> : null}
+          </div>
+          <div className={CAPTION_PLACE}>
+            <p data-stage-caption className="m-0 text-body-sm text-balance text-text-secondary">
+              {account.stageCaption}
+            </p>
           </div>
         </div>
       </Backdrop>

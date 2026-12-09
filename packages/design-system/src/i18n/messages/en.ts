@@ -2217,6 +2217,9 @@ export const en: Messages = {
     failed: "You cannot sign in right now. Try again.",
     limitReason: "Too many sign-in attempts from this network.",
     limitRetry: "Try again in {wait}.",
+    stageCaption: "Sample work from the ORIVILO brand. Some pictures are made with AI.",
+    stageAlt:
+      "A board of sample work from the ORIVILO brand, its pieces joined in order; some pictures in it are made with AI.",
     notConfigured: "Sign-in is not available here yet: Google and the database are not set up.",
     signedInAs: "Signed in as {email}",
     workspace: "Your workspace: {name}",

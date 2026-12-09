@@ -3,8 +3,10 @@ import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { fill, type Messages, messagesFor } from "../i18n/messages/index";
 import { pick } from "../i18n/locale";
+import { PALETTE, stageGraph } from "./orivilo-canvas.data";
+import { stageLayout, stagePictures } from "./account-stage";
 import { expectNoGlyphClip, expectPaintAt, inVitest } from "../testing/visual-asserts";
-import { atWindow } from "../testing/window";
+import { atWindow, withMedia } from "../testing/window";
 import { GOOGLE_G } from "./google-g.data";
 import { AccountScreen, type AccountScreenView } from "./account";
 import {
@@ -28,7 +30,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The account screen (ORV-347): the sign-in screen when nobody is signed in, always dark and with no navigation, and the account and not-configured views of the Studio shell. Nine states, each in Thai and in English. The words come from the catalog's `account` group; the email, the workspace name, the wait and the reference id are fixtures. The page that renders it owns the one `main`. The board of sample work beside the card is not drawn in these stories yet.",
+          "The account screen (ORV-347): the sign-in screen when nobody is signed in, always dark and with no navigation, and the account and not-configured views of the Studio shell. Nine states, each in Thai and in English. The words come from the catalog's `account` group; the email, the workspace name, the wait and the reference id are fixtures. The page that renders it owns the one `main`. On the signed-out screen a stage of sample work from the ORIVILO brand, a fixed picture and not the person's data, stands beside the card (under it at 360 px), with its one caption.",
       },
     },
   },
@@ -124,9 +126,14 @@ const lookOf = (el: Element) => {
   return `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor} ${s.boxShadow}`;
 };
 
-/** The enabled focusable elements of the screen, in document order. */
+/**
+ * The enabled focusable elements of the screen a person can reach, in document order: the stage's
+ * own board holds elements with a `tabindex`, all under `inert` (row 7 reads them there).
+ */
 const enabledFocusables = (screen: Element) =>
-  [...screen.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.matches(":disabled"));
+  [...screen.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (el) => !el.matches(":disabled") && !el.closest("[inert]"),
+  );
 
 // ----- the signed-out screen (rows 1, 2, 3, 7, 11, 23) -----
 
@@ -214,8 +221,13 @@ async function expectTabOrder(screen: HTMLElement) {
     await Promise.all(el.getAnimations().map((animation) => animation.finished));
     expect(lookOf(el), "a focus mark shows").not.toBe(rest);
   }
-  await userEvent.tab();
-  expect(screen.contains(document.activeElement), "Tab leaves the screen").toBe(false);
+  // The last stop is the browser's own Tab: the stage's board holds elements with a tabindex, all
+  // under `inert`, and the synthetic Tab of user-event does not honour `inert` (it would land in them).
+  if (inVitest) {
+    const { userEvent: browser } = await import("vitest/browser");
+    await browser.tab();
+    expect(screen.contains(document.activeElement), "Tab leaves the screen").toBe(false);
+  }
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
@@ -280,7 +292,7 @@ function expectCardParts(root: HTMLElement, m: Messages) {
   // Row 2: every focusable outside the card is in the switch's slot, the first child of the screen.
   const slot = screen.firstElementChild;
   expect(slot).not.toContainElement(card);
-  for (const el of screen.querySelectorAll(FOCUSABLE))
+  for (const el of enabledFocusables(screen))
     expect(
       card.contains(el) || slot?.contains(el),
       "a focusable outside the card and the switch",
@@ -308,25 +320,352 @@ async function expectGoogleGPaints(screen: HTMLElement) {
  */
 async function expectButtonFace(screen: HTMLElement) {
   const button = must<HTMLElement>(screen, "[data-signin-card] button");
-  await waitFor(() =>
-    expect(
-      getComputedStyle(button).backgroundColor,
-      "The sign-in button's face changed: the ruling of ORV-347 comment 11240 (the button departs from Google's white face, recorded in google-g.data.ts) must be looked at again.",
-    ).toBe(GOOGLE_G.departures[0].measuredFill),
+  // The stage mounts in the same task as the first render and holds the thread for a while under
+  // load, so the face settles later than the default second of waiting allows.
+  await waitFor(
+    () =>
+      expect(
+        getComputedStyle(button).backgroundColor,
+        "The sign-in button's face changed: the ruling of ORV-347 comment 11240 (the button departs from Google's white face, recorded in google-g.data.ts) must be looked at again.",
+      ).toBe(GOOGLE_G.departures[0].measuredFill),
+    { timeout: 8000 },
   );
 }
 
-async function signedOutPlay(root: HTMLElement, m: Messages) {
+// ----- the stage of sample work (rows 4 to 9, 23, 31 to 33; ORV-350) -----
+
+/** Every wait of the stage is a condition with a bound, never a fixed time. */
+const STAGE_WAIT = { timeout: 8000 } as const;
+
+/** Clause 1's closed lists: the pieces and the edges of the stage at 1280 and 1440, and at 360. */
+const WIDE_NODES = ["bb-colour", "bb-logo", "c-pal", "l-logo", "u-board"];
+const WIDE_EDGES = ["e19", "e20", "e22", "e23"];
+const NARROW_NODES = ["u-board"];
+
+/** The zoom the design states for the stage (B7, "Why 0.70"), written here and not read from the code. */
+const DESIGN_ZOOM = 0.7;
+
+const THAI_GLYPH = /[฀-๿]/;
+
+/** The palette match of `signin-stage-1` clause 12 (W6): a hex code, a colour name or the lime note. */
+const PALETTE_MATCH = (text: string) =>
+  /#[0-9A-Fa-f]{6}/.test(text) ||
+  ["Violet", "Violet on ink", "Ink", "Canvas", "Lime"].some((name) => text.includes(name)) ||
+  text.includes(MESSAGES.en.orvCanvas.palette.limeNote) ||
+  text.includes(MESSAGES.th.orvCanvas.palette.limeNote);
+
+/**
+ * What the stage's pieces say, in English in both locales (clause 11): the node titles, their
+ * ports and the brand in use's own line, as the two forms draw them. Pinned as a literal so the
+ * Thai story and the English one hold the same string (row 31).
+ */
+const PIECES_TEXT = {
+  wide: "Logo3 pagesIdeaConstructionEarlierLogoorivilo-brand-spec-v1.1.md §2 to §4Palette6 pagesReasonsEarlierProportionPaletteorivilo-brand-spec-v1.1.md §5, §10The brand in use8 pagesMockupsThe real mark and screens on AI scenesLogoPaletteTypeIn usebrand-ci-method.md §8; orivilo-brand-identity-v1.md §802 Logo12 pagesLogoorivilo-brand-spec-v1.1.md §1, §203 Colour and type9 pagesPaletteTypeorivilo-brand-spec-v1.1.md §5; DESIGN.md §4Press Enter or Space to select the node, Up or Down or Left or Right to move it, C to Connect to another node, Delete or Backspace to delete, Escape to deselectPress Enter or Space to select the edge, Delete or Backspace to delete, 1 2 3 to change its meaning, Escape to deselect",
+  narrow:
+    "The brand in use8 pagesMockupsThe real mark and screens on AI scenesLogoPaletteTypeIn usebrand-ci-method.md §8; orivilo-brand-identity-v1.md §8Press Enter or Space to select the node, Up or Down or Left or Right to move it, C to Connect to another node, Delete or Backspace to delete, Escape to deselectPress Enter or Space to select the edge, Delete or Backspace to delete, 1 2 3 to change its meaning, Escape to deselect",
+} as const;
+
+const meets = (a: DOMRect, b: { left: number; top: number; right: number; bottom: number }) =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+/** The elements of the stage's own board, never those of a board drawn inside one of its nodes. */
+function ownOf(pieces: HTMLElement, selector: string): HTMLElement[] {
+  const board = pieces.querySelector<HTMLElement>('.ds-board[data-ground="none"]');
+  return [...pieces.querySelectorAll<HTMLElement>(selector)].filter(
+    (el) => board !== null && el.closest(".ds-board") === board,
+  );
+}
+
+/**
+ * The stage once the screen has measured, drawn its pieces at the layout of this window and joined
+ * them: the stage mounts on the client only, so the first read waits for it. Returns the layout the
+ * window's size gives, which `account-stage.test.ts` pins to the design's table.
+ */
+async function stageReady(screen: HTMLElement) {
+  const { width, height } = screen.getBoundingClientRect();
+  const layout = stageLayout({ w: width, h: height });
+  const stage = must<HTMLElement>(screen, "[data-signin-stage]");
+  const origin = screen.getBoundingClientRect().left;
+  const ids = layout.places.map((place) => place.id).sort();
+  const edgeCount = layout.form === "wide" ? WIDE_EDGES.length : 0;
+  const pieces = await waitFor(() => {
+    const found = stage.querySelector<HTMLElement>("[data-stage-pieces]");
+    expect(found, "the stage mounts after the first measure").not.toBeNull();
+    const nodes = ownOf(found as HTMLElement, ".react-flow__node");
+    expect(nodes.map((n) => n.dataset["id"]).sort()).toEqual(ids);
+    for (const place of layout.places) {
+      const node = nodes.find((n) => n.dataset["id"] === place.id);
+      expect(node?.style.visibility, `${place.id} is measured`).not.toBe("hidden");
+      const left = origin + layout.view.x + place.x * layout.view.zoom;
+      expect(Math.abs((node?.getBoundingClientRect().left ?? 0) - left)).toBeLessThanOrEqual(1);
+    }
+    expect(ownOf(found as HTMLElement, ".react-flow__edge")).toHaveLength(edgeCount);
+    return found as HTMLElement;
+  }, STAGE_WAIT);
+  return { stage, pieces, layout };
+}
+
+/** The animations whose target lies inside `el`, the stage's lights among them (row 9). */
+const animationsIn = (el: Element) =>
+  document.getAnimations().filter((a) => {
+    const target = a.effect instanceof KeyframeEffect ? a.effect.target : null;
+    return target !== null && el.contains(target);
+  });
+const runningIn = (el: Element) => animationsIn(el).filter((a) => a.playState === "running");
+const nameOf = (a: Animation) => (a instanceof CSSAnimation ? a.animationName : a.constructor.name);
+
+/**
+ * A real pointer click at the centre of each stage node leaves the document's focus, every
+ * `aria-selected` and every class list unchanged (row 7). The click goes through the browser's own
+ * input, so `inert` decides where it lands; the Storybook page keeps no such input and skips it.
+ */
+async function expectClickChangesNothing(stage: HTMLElement, nodes: readonly HTMLElement[]) {
+  if (!inVitest) return;
+  const { userEvent: pointer } = await import("vitest/browser");
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  const look = () =>
+    [stage, ...stage.querySelectorAll("*")]
+      .map((el) => `${el.getAttribute("class") ?? ""}|${el.getAttribute("aria-selected") ?? ""}`)
+      .join("\n");
+  const focus = document.activeElement;
+  const before = look();
+  for (const node of nodes) await pointer.click(node, { force: true });
+  expect(document.activeElement, "a click on a piece moves the focus").toBe(focus);
+  expect(look(), "a click on a piece changes a class or a selection").toBe(before);
+}
+
+/** The signed-out screen's stage at a window width: rows 4 to 9, 23 and 31 to 33. */
+async function expectStage(
+  root: HTMLElement,
+  m: Messages,
+  locale: Locale,
+  width: 1440 | 1280 | 360,
+) {
+  const wide = width !== 360;
+  const screen = must<HTMLElement>(root, "[data-account-screen]");
+  const cardEl = must<HTMLElement>(screen, "[data-signin-card]");
+  const button = must<HTMLElement>(cardEl, "button");
+  const atFirstRender = boxOf(button);
+  const { stage, pieces, layout } = await stageReady(screen);
+  const card = cardEl.getBoundingClientRect();
+  const nodes = ownOf(pieces, ".react-flow__node");
+  const edges = ownOf(pieces, ".react-flow__edge");
+  const caption = must<HTMLElement>(screen, "[data-stage-caption]");
+  // A path with no box (the edge's focus halo is not drawn) is not a line on the screen.
+  const edgePaths = edges
+    .flatMap((edge) => [...edge.querySelectorAll("path")])
+    .filter((path) => {
+      const box = path.getBoundingClientRect();
+      return box.width > 0 || box.height > 0;
+    });
+
+  // Rows 4 and 6: the closed lists, and the caption in the page's language.
+  expect(nodes.map((n) => n.dataset["id"]).sort()).toEqual(wide ? WIDE_NODES : NARROW_NODES);
+  expect(edges.map((e) => e.getAttribute("data-id")).sort()).toEqual(wide ? WIDE_EDGES : []);
+  expect(textOf(caption)).toBe(m.account.stageCaption);
+  expect(
+    caption.closest("[data-signin-stage]"),
+    "the caption is page text, outside the stage",
+  ).toBeNull();
+  expect(
+    stage.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING,
+    "the caption follows the stage",
+  ).toBeTruthy();
+  for (const credit of document.querySelectorAll(
+    '.react-flow__attribution, a[href*="reactflow"], a[href*="xyflow"]',
+  )) {
+    const box = credit.getBoundingClientRect();
+    expect(box.width > 0 && box.height > 0, "the library's credit has a box").toBe(false);
+  }
+  if (wide) {
+    // Every piece, every line and the caption lie on the end side of the card.
+    for (const node of nodes)
+      expect(
+        node.getBoundingClientRect().left,
+        `${node.dataset["id"]} is beside the card`,
+      ).toBeGreaterThanOrEqual(card.right);
+    for (const path of edgePaths)
+      expect(path.getBoundingClientRect().left, "a line is beside the card").toBeGreaterThanOrEqual(
+        card.right,
+      );
+    expect(
+      caption.getBoundingClientRect().left,
+      "the caption is beside the card",
+    ).toBeGreaterThanOrEqual(card.right);
+    // The brand in use's own line, in English, inside its piece.
+    const collage = must(pieces, '.react-flow__node[data-id="u-board"]').getBoundingClientRect();
+    for (const line of [MESSAGES.en.orvCanvas.use.badge, MESSAGES.en.orvCanvas.use.noteShort]) {
+      const el = [...pieces.querySelectorAll("*")].find(
+        (e) => e.children.length === 0 && textOf(e) === line,
+      );
+      expect(el, `the collage holds "${line}"`).toBeDefined();
+      const box = (el ?? stage).getBoundingClientRect();
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.left).toBeGreaterThanOrEqual(collage.left);
+      expect(box.right).toBeLessThanOrEqual(collage.right);
+      expect(box.top).toBeGreaterThanOrEqual(collage.top);
+      expect(box.bottom).toBeLessThanOrEqual(collage.bottom);
+    }
+    // Row 5: the card stands alone, and no line or port meets the margin around it.
+    expect(cardEl.closest(".react-flow__node"), "the card is not a piece").toBeNull();
+    const margin = {
+      left: card.left - 16,
+      top: card.top - 16,
+      right: card.right + 16,
+      bottom: card.bottom + 16,
+    };
+    for (const handle of ownOf(pieces, ".react-flow__handle"))
+      expect(meets(handle.getBoundingClientRect(), margin), "a port meets the card").toBe(false);
+    for (const path of edgePaths)
+      expect(meets(path.getBoundingClientRect(), margin), "a line meets the card").toBe(false);
+    // Each drawn line is an edge of the graph the stage was given, and its ends are pieces of the list.
+    const graph = stageGraph(MESSAGES.en, layout.places);
+    for (const edge of edges) {
+      const id = edge.getAttribute("data-id");
+      const given = graph.edges.find((e) => e.id === id);
+      expect(given, `${id} is an edge of the stage's graph`).toBeDefined();
+      expect(WIDE_NODES, `${id} source`).toContain(given?.source);
+      expect(WIDE_NODES, `${id} target`).toContain(given?.target);
+    }
+    // Row 33: the card is the largest block, and the board's zoom is the design's, at both sizes.
+    for (const node of nodes) {
+      const box = node.getBoundingClientRect();
+      expect(
+        card.width * card.height,
+        `${node.dataset["id"]} is smaller than the card`,
+      ).toBeGreaterThan(box.width * box.height);
+    }
+    const viewport = must(pieces, ".react-flow__viewport");
+    expect(new DOMMatrixReadOnly(getComputedStyle(viewport).transform).a).toBeCloseTo(
+      DESIGN_ZOOM,
+      4,
+    );
+    // Row 32: the palette piece shows five swatches and no words.
+    const palette = must(pieces, '.react-flow__node[data-id="c-pal"]');
+    const swatches = [...palette.querySelectorAll("[data-swatch]")];
+    expect(swatches).toHaveLength(PALETTE.length);
+    for (const swatch of swatches) expect(swatch.textContent).toBe("");
+    expect(PALETTE_MATCH(palette.textContent ?? "")).toBe(false);
+  } else {
+    // Row 6: one piece under the card, the caption after it, the brand in use's line only inside it.
+    expectNoSidewaysScroll();
+    expect(stage.getBoundingClientRect().top, "the stage is under the card").toBeGreaterThanOrEqual(
+      card.bottom,
+    );
+    for (const el of screen.querySelectorAll("*")) {
+      if (stage.contains(el)) continue;
+      for (const catalog of Object.values(MESSAGES))
+        for (const line of [catalog.orvCanvas.use.badge, catalog.orvCanvas.use.noteShort])
+          expect(textOf(el), "the collage's line repeated as page text").not.toBe(line);
+    }
+    // Row 23, the stage's part: the caption's glyphs stay whole.
+    expectNoGlyphClip(caption, screen);
+  }
+
+  // Row 7: one image named by `account.stageAlt`, after the button, nothing inside it exposed or reachable.
+  expect(within(root).getAllByRole("img", { name: m.account.stageAlt })).toEqual([stage]);
+  const exposed = [...stage.querySelectorAll("*")].filter(
+    (el) => el.tagName !== "STYLE" && !el.closest('[aria-hidden="true"]'),
+  );
+  expect(exposed, "an element of the stage is exposed").toEqual([]);
+  expect(
+    button.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING,
+    "the stage follows the button",
+  ).toBeTruthy();
+  for (const el of stage.querySelectorAll(FOCUSABLE))
+    expect(el.closest("[inert]"), "a focusable of the stage outside inert").not.toBeNull();
+  await expectClickChangesNothing(stage, nodes);
+
+  // Row 31: English pieces in both locales; the name and the caption in the page's language.
+  expect(pieces).toHaveAttribute("lang", "en");
+  expect(THAI_GLYPH.test(pieces.textContent ?? ""), "a Thai glyph in a piece").toBe(false);
+  expect(textOf(pieces)).toBe(wide ? PIECES_TEXT.wide : PIECES_TEXT.narrow);
+  expect(stage.closest("[lang]")?.getAttribute("lang")).toBe(locale);
+  expect(caption.closest("[lang]")?.getAttribute("lang")).toBe(locale);
+
+  // Row 8 (and row 10's played half): each picture is its node's, lazy, sized, and the button holds.
+  const pictures = stagePictures(layout);
+  for (const node of nodes) {
+    const imgs = [...node.querySelectorAll("img")];
+    expect(imgs.map((img) => new URL(img.src).pathname).sort()).toEqual(
+      pictures
+        .filter((p) => p.node === node.dataset["id"])
+        .map((p) => p.file)
+        .sort(),
+    );
+  }
+  const imgs = [...pieces.querySelectorAll("img")];
+  expect(imgs).toHaveLength(pictures.length);
+  for (const img of imgs) {
+    expect(img.getAttribute("loading")).toBe("lazy");
+    expect(img.getAttribute("decoding")).toBe("async");
+    expect(Number(img.getAttribute("width"))).toBeGreaterThan(0);
+    expect(Number(img.getAttribute("height"))).toBeGreaterThan(0);
+  }
+  await waitFor(() => {
+    for (const img of imgs)
+      expect(img.complete && img.naturalWidth > 0, `${img.src} loaded`).toBe(true);
+  }, STAGE_WAIT);
+  expectSamePlace(atFirstRender, boxOf(button), "between the first render and the loaded pictures");
+
+  // Row 9: the lines flow, in the recipe's own animation, and nothing else in the stage moves.
+  if (!wide) {
+    expect(runningIn(stage), "nothing in the narrow stage moves").toEqual([]);
+    return;
+  }
+  expect(pieces.querySelectorAll('.ds-node[data-status="running"]')).toHaveLength(0);
+  const lights: Animation[] = [];
+  for (const edge of edges) {
+    expect(
+      edge.querySelector(".ds-edge[data-flowing]"),
+      `${edge.getAttribute("data-id")} flows`,
+    ).not.toBeNull();
+    expect(edge.querySelector(".ds-edge__light")).not.toBeNull();
+    await waitFor(() => {
+      const own = animationsIn(edge);
+      expect(own.map((a) => [nameOf(a), a.playState])).toEqual([["ds-edge-light", "running"]]);
+    }, STAGE_WAIT);
+    lights.push(...animationsIn(edge));
+  }
+  expect(runningIn(stage).map(nameOf), "another animation runs in the stage").toEqual(
+    Array(WIDE_EDGES.length).fill("ds-edge-light"),
+  );
+  // One whole cycle of each light, walked by its own timeline in quarters (its duration is read), and
+  // the button reads the same place at every step.
+  const cycle = (a: Animation) => {
+    const { duration } = (a.effect as KeyframeEffect).getComputedTiming();
+    expect(typeof duration).toBe("number");
+    return Number(duration);
+  };
+  for (const a of lights) a.pause();
+  for (const quarter of [0, 1, 2, 3, 4])
+    for (const a of lights) {
+      a.currentTime = (cycle(a) * quarter) / 4;
+      expectSamePlace(atFirstRender, boxOf(button), `at ${quarter} of 4 of a cycle`);
+    }
+  for (const a of lights) a.play();
+  // With the system set to reduce motion no light runs (the media emulation needs the browser runner).
+  if (inVitest)
+    await withMedia("prefers-reduced-motion", "reduce", async () => {
+      await waitFor(() => expect(runningIn(stage)).toEqual([]), STAGE_WAIT);
+    });
+}
+
+async function signedOutPlay(root: HTMLElement, m: Messages, locale: Locale) {
   const screen = must<HTMLElement>(root, "[data-account-screen]");
   await expectButtonFace(screen);
   // The card's place at 1440 and wider is its own short step: the window is the design's 1440 by 900.
-  await atWindow(1440, 900, async () => expectFrame(screen, 1440));
+  await atWindow(1440, 900, async () => {
+    expectFrame(screen, 1440);
+    await expectStage(root, m, locale, 1440);
+  });
   for (const [width, narrow] of [
     [1280, false],
     [360, true],
   ] as const)
     await atWindow(width, 800, async () => {
       expectFrame(screen, width);
+      await expectStage(root, m, locale, width);
       expectCardParts(root, m);
       expectDarkToEveryCorner(screen);
       await expectTabOrder(screen);
@@ -533,6 +872,7 @@ async function shellPlay(root: HTMLElement, m: Messages, lines: readonly string[
   expect(canvas.getByRole("heading", { level: 1, name: m.account.heading })).toBeVisible();
   expect(root.querySelector("[data-signin-card]")).toBeNull();
   expect(root.querySelector("[data-account-screen]")).toBeNull();
+  expect(root.querySelector("[data-signin-stage]")).toBeNull();
   expect(root.querySelector('[data-mode="dark"] [data-account-screen]')).toBeNull();
   const shown = [...root.querySelectorAll("h1 ~ p")].map((p) => textOf(p));
   expect(shown).toEqual(lines);
