@@ -4,8 +4,8 @@ import { messagesFor } from "./messages/index";
 
 /**
  * The account screen's words (ORV-347 spec "Copy", `account-copy-1`; tech notes 10). The table
- * below is the spec's, word for word, for every key that is not "Removed". PR 2 adds `stageCaption`
- * and `stageAlt` to this list; the removed keys stay out of the catalog.
+ * below is the spec's, word for word, for every key that is not "Removed", with the two stage keys
+ * of ORV-350 (`stageCaption`, `stageAlt`); the removed keys stay out of the catalog.
  */
 const COPY: Record<string, Record<Locale, string>> = {
   title: { en: "Account, ORIVILO", th: "บัญชี, ORIVILO" },
@@ -28,6 +28,14 @@ const COPY: Record<string, Record<Locale, string>> = {
     th: "มีการเข้าสู่ระบบจากเครือข่ายนี้ถี่เกินไป",
   },
   limitRetry: { en: "Try again in {wait}.", th: "ลองใหม่ได้ในอีก {wait}" },
+  stageCaption: {
+    en: "Sample work from the ORIVILO brand. Some pictures are made with AI.",
+    th: "ตัวอย่างงานของแบรนด์ ORIVILO บางภาพสร้างด้วย AI",
+  },
+  stageAlt: {
+    en: "A board of sample work from the ORIVILO brand, its pieces joined in order; some pictures in it are made with AI.",
+    th: "บอร์ดตัวอย่างงานของแบรนด์ ORIVILO ชิ้นงานเชื่อมกันตามลำดับ บางภาพในบอร์ดสร้างด้วย AI",
+  },
   notConfigured: {
     en: "Sign-in is not available here yet: Google and the database are not set up.",
     th: "ยังเข้าสู่ระบบในสภาพแวดล้อมนี้ไม่ได้ เพราะยังไม่ได้ตั้งค่า Google และฐานข้อมูล",
