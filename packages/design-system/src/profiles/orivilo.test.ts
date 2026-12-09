@@ -145,7 +145,7 @@ const INK_VALUES = [
  * Row 8 of ORV-348 (`orv348-brand-1`): every semantic colour token, as the profile `orivilo` renders
  * it, `[path, light hex, dark hex]`. Generated once from the base commit c5ffbaa, by resolving each
  * path under `orivilo` through `STUDIO_REMAP` (a Studio-scoped token renders its remap target), and
- * pasted as literals. A closed list: 96 tokens, the same set the base set holds.
+ * pasted as literals. A closed list: 96 tokens, the same set the base set held, and since ORV-351 three more (`rim.stage.start`, `rim.stage.end`, `surface.stage-layer`), 99.
  */
 const BRAND_COLOURS: readonly (readonly [string, string, string])[] = [
   ["surface.canvas", "#F4F4F0", "#16151D"],
@@ -224,6 +224,11 @@ const BRAND_COLOURS: readonly (readonly [string, string, string])[] = [
   ["rim.float.end", "#16151D", "#FFFFFF"],
   ["rim.panel.start", "#FFFFFF", "#FFFFFF"],
   ["rim.panel.end", "#FFFFFF", "#FFFFFF"],
+  // ORV-351 (tech notes 2.1): the stage's rim is white in both modes, and the inner layer is Studio-scoped,
+  // so inside the brand boundary it renders its remap target, the brand's solid sunken ground.
+  ["rim.stage.start", "#FFFFFF", "#FFFFFF"],
+  ["rim.stage.end", "#FFFFFF", "#FFFFFF"],
+  ["surface.stage-layer", "#EBEAE4", "#25242E"],
   ["backdrop.ground", "#F4F4F0", "#16151D"],
   ["backdrop.glow-start", "#F4F4F0", "#16151D"],
   ["backdrop.glow-end", "#F4F4F0", "#16151D"],
@@ -651,13 +656,13 @@ describe("row 8 of ORV-348: the brand keeps its colours (orv348-brand-1)", () =>
     return new Profile(base, source as unknown as ProfileSource);
   }
 
-  it("holds every semantic colour token once, 96 of them, and no other path", () => {
+  it("holds every semantic colour token once, 99 of them, and no other path", () => {
     const colours = tokens
       .layer("semantic")
       .filter((t) => t.type === "color")
       .map((t) => t.path);
-    expect(colours).toHaveLength(96);
-    expect(BRAND_COLOURS).toHaveLength(96);
+    expect(colours).toHaveLength(99);
+    expect(BRAND_COLOURS).toHaveLength(99);
     expect(BRAND_COLOURS.map(([path]) => path).sort()).toEqual([...colours].sort());
   });
 

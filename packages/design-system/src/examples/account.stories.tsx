@@ -5,7 +5,17 @@ import { fill, type Messages, messagesFor } from "../i18n/messages/index";
 import { pick } from "../i18n/locale";
 import { PALETTE, stageGraph } from "./orivilo-canvas.data";
 import { stageLayout, stagePictures } from "./account-stage";
-import { expectNoGlyphClip, expectPaintAt, inVitest } from "../testing/visual-asserts";
+import {
+  expectGlass,
+  expectNoGlyphClip,
+  expectPaintAt,
+  glassClips,
+  groundOf,
+  inVitest,
+  parseCssColor,
+  resolvedColor,
+  type Rgba,
+} from "../testing/visual-asserts";
 import { atWindow, withMedia } from "../testing/window";
 import { GOOGLE_G } from "./google-g.data";
 import { AccountScreen, type AccountScreenView } from "./account";
@@ -655,6 +665,160 @@ async function expectStage(
     });
 }
 
+// ----- the glass of the stage (rows 12, 13 and 34; ORV-351) -----
+
+/** The members of the stage glass and their solid grounds (tech notes 2.2). */
+const CARD_GLASS = ["--cmp-card-panel-stage", "--cmp-card-panel-stage-bg"] as const;
+const NODE_GLASS = ["--cmp-node-stage", "--cmp-node-stage-bg"] as const;
+
+/** The share of the stage glass in dark (`signin-glass-1`), written here and not read from the token. */
+const STAGE_SHARE = 0.4;
+/** The inner layer's top and foot shares (design B12 item 7), to two places. */
+const LAYER_TOP = 0.08;
+const LAYER_FOOT = 0.03;
+
+/** The relative luminance of a colour taken whole, its alpha set aside (W8's method). */
+function luminanceOf([r, g, b]: Rgba): number {
+  const channel = (v: number) => {
+    const x = v / 255;
+    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+/**
+ * The colours a strip's computed `background-image` paints, top first, and `null` when it paints no
+ * gradient. A colour is read as the browser serialised it, so `color-mix` has already resolved.
+ */
+function stopsOfStrip(strip: Element): Rgba[] | null {
+  const image = getComputedStyle(strip).backgroundImage;
+  if (image === "none") return null;
+  expect(image, "a strip paints a linear gradient").toMatch(/^linear-gradient\(/);
+  expect(image.match(/gradient\(/g), "a strip paints one gradient layer").toHaveLength(1);
+  return (image.match(/(?:rgba?|color)\([^)]*\)/g) ?? []).map(parseCssColor);
+}
+
+/** The cards of the stage as the page paints them, read from the drawn pieces (rows 12, 13 and 34). */
+function glassHosts(screen: HTMLElement, pieces: HTMLElement) {
+  return {
+    card: must<HTMLElement>(screen, "[data-signin-card]"),
+    nodes: ownOf(pieces, ".ds-node"),
+    button: must<HTMLElement>(screen, "[data-signin-card] button"),
+    strips: ownOf(pieces, ".ds-node__media"),
+  };
+}
+
+/**
+ * Row 12: the card and each stage node hold the glass of their own member tokens, at the stage share
+ * where the browser can clip a background to the border area (solid where it cannot); the button
+ * and every picture hold no filter, the button's ground is opaque, and every picture and each
+ * ancestor up to its node is at opacity 1 (row 34).
+ */
+function expectStageGlass(screen: HTMLElement, pieces: HTMLElement, nodeIds: readonly string[]) {
+  const { card, nodes, button } = glassHosts(screen, pieces);
+  expect(screen.closest(".ds-backdrop"), "the screen draws on the stage backdrop").toHaveAttribute(
+    "data-variant",
+    "stage",
+  );
+  const expected = glassClips() ? STAGE_SHARE : 1;
+  expect(expectGlass(card, ...CARD_GLASS), "the card's share").toBe(expected);
+  expect(
+    nodes.map((n) => n.closest<HTMLElement>(".react-flow__node")?.dataset["id"]).sort(),
+  ).toEqual([...nodeIds].sort());
+  for (const node of nodes)
+    expect(expectGlass(node, ...NODE_GLASS), `${node.className} share`).toBe(expected);
+  expect(getComputedStyle(button).backdropFilter, "the button holds no filter").toBe("none");
+  expect(groundOf(button)[3], "the button's ground is opaque").toBe(1);
+  for (const img of pieces.querySelectorAll("img")) {
+    expect(getComputedStyle(img).backdropFilter, "a picture holds no filter").toBe("none");
+    const node = img.closest(".ds-node");
+    expect(node, "a picture lies in a stage node").not.toBeNull();
+    for (let el: Element | null = img; el; el = el === node ? null : el.parentElement)
+      expect(getComputedStyle(el).opacity, `${el.tagName} over a picture is opaque`).toBe("1");
+  }
+}
+
+/** Each strip paints one opaque colour and no gradient: the layer's solid form (rows 13 and 34). */
+function expectSolidStrips(strips: readonly HTMLElement[]) {
+  expect(strips.length, "the stage has inner strips").toBeGreaterThan(0);
+  for (const strip of strips) {
+    expect(getComputedStyle(strip).backgroundImage, "a solid strip paints no gradient").toBe(
+      "none",
+    );
+    expect(
+      parseCssColor(getComputedStyle(strip).backgroundColor)[3],
+      "a solid strip paints one opaque colour",
+    ).toBe(1);
+  }
+}
+
+/**
+ * Row 34: every inner strip of a stage node paints the layer, two stops lighter than the card and
+ * lit at the top, and no colour with an alpha of 1 while the cards are glass. The strip behind the
+ * mark in `l-logo` is read by its selector (tech notes 21.2) and holds the values to two places.
+ * Where the browser cannot clip a background to the border area the cards are solid and so is every
+ * strip, which this reads as the solid form.
+ */
+function expectInnerLayers(screen: HTMLElement, pieces: HTMLElement, nodeIds: readonly string[]) {
+  const { nodes, strips } = glassHosts(screen, pieces);
+  for (const node of nodes) {
+    const own = [...node.querySelectorAll<HTMLElement>(".ds-node__media")];
+    expect(own.length, `${node.className} has an inner strip`).toBeGreaterThan(0);
+    for (const strip of own) expect(strips, "a strip of a stage node").toContain(strip);
+  }
+  if (!glassClips()) return expectSolidStrips(strips);
+  const cardGround = parseCssColor(resolvedColor(screen, "--ds-surface-card"));
+  for (const strip of strips) {
+    const stops = stopsOfStrip(strip);
+    expect(stops, "a strip paints the layer").not.toBeNull();
+    expect(stops, "the layer has a top and a foot").toHaveLength(2);
+    for (const painted of [
+      ...(stops ?? []),
+      parseCssColor(getComputedStyle(strip).backgroundColor),
+    ])
+      expect(painted[3], "a strip paints no opaque colour while the cards are glass").toBeLessThan(
+        1,
+      );
+    const [top, foot] = stops ?? [];
+    expect(top?.[3], "the layer is lit at its top").toBeGreaterThan(foot?.[3] ?? 1);
+    for (const stop of stops ?? []) {
+      expect(stop[3], "a stop lets the glow through").toBeGreaterThan(0);
+      expect(luminanceOf(stop), "a stop is lighter than the card").toBeGreaterThan(
+        luminanceOf(cardGround),
+      );
+    }
+  }
+  if (!nodeIds.includes("l-logo")) return;
+  const behindMark = must<HTMLElement>(pieces, '[data-id="l-logo"] .ds-node__media');
+  expect(parseCssColor(getComputedStyle(behindMark).backgroundColor)[3], "no flat ground").toBe(0);
+  const [top, foot] = stopsOfStrip(behindMark) ?? [];
+  expect(top?.[3]).toBeCloseTo(LAYER_TOP, 2);
+  expect(foot?.[3]).toBeCloseTo(LAYER_FOOT, 2);
+}
+
+/**
+ * Rows 13 and 34, reduced: with the system set to reduce transparency the card and each node are
+ * solid with no filter, and each strip paints one opaque colour and no gradient. The emulation
+ * needs the browser runner, and `withMedia` has asserted it reads as set before this reads.
+ */
+async function expectStageSolid(screen: HTMLElement, pieces: HTMLElement) {
+  await withMedia("prefers-reduced-transparency", "reduce", async () => {
+    const { card, nodes, strips } = glassHosts(screen, pieces);
+    expectGlass(card, ...CARD_GLASS, true);
+    for (const node of nodes) expectGlass(node, ...NODE_GLASS, true);
+    expectSolidStrips(strips);
+  });
+}
+
+/** The glass of the stage at the window's width: row 12, row 34's layers, then row 13's solid form. */
+async function expectGlassAt(screen: HTMLElement, wide: boolean) {
+  const { pieces } = await stageReady(screen);
+  const ids = wide ? WIDE_NODES : NARROW_NODES;
+  expectStageGlass(screen, pieces, ids);
+  expectInnerLayers(screen, pieces, ids);
+  if (inVitest) await expectStageSolid(screen, pieces);
+}
+
 /**
  * ORV-350 S-3: the stage picks its form from the same breakpoint as the card's place (`lg`, on the
  * viewport), not from the screen's own width. A window of 1030 px whose screen element measures
@@ -696,6 +860,7 @@ async function signedOutPlay(root: HTMLElement, m: Messages, locale: Locale) {
   await atWindow(1440, 900, async () => {
     expectFrame(screen, 1440);
     await expectStage(root, m, locale, 1440);
+    await expectGlassAt(screen, true);
   });
   for (const [width, narrow] of [
     [1280, false],
@@ -704,6 +869,7 @@ async function signedOutPlay(root: HTMLElement, m: Messages, locale: Locale) {
     await atWindow(width, 800, async () => {
       expectFrame(screen, width);
       await expectStage(root, m, locale, width);
+      await expectGlassAt(screen, !narrow);
       expectCardParts(root, m);
       expectDarkToEveryCorner(screen);
       await expectTabOrder(screen);

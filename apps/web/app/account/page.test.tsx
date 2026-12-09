@@ -440,6 +440,18 @@ describe.each(["th", "en"] as const)(
       expect(html.split("data-signin-stage")).toHaveLength(2);
     });
 
+    // ORV-351 rows 12 and 13: the signed-out view's backdrop is the stage variant, the ground the glass
+    // rules read, and it is the only backdrop on the page.
+    it("draws the stage backdrop around the card and the stage, once", async () => {
+      const html = await render();
+      const backdrops = html.match(/<div [^>]*class="[^"]*\bds-backdrop\b[^"]*"[^>]*>/g) ?? [];
+      expect(backdrops).toHaveLength(1);
+      expect(backdrops[0]).toContain('data-variant="stage"');
+      const at = (needle: string) => html.indexOf(needle);
+      expect(at("ds-backdrop")).toBeLessThan(at("data-signin-card"));
+      expect(at("ds-backdrop")).toBeLessThan(at("data-signin-stage"));
+    });
+
     it("is its own dark boundary and holds no header, no nav and no link to the shell's routes", async () => {
       const html = await render();
       const m = webMessages[locale].app;
@@ -482,6 +494,7 @@ describe.each(["th", "en"] as const)("/account in the shell views, %s", (locale)
     expect(html).toContain(account.signOut);
     expect(html).not.toContain("data-signin-card");
     expect(html).not.toContain("data-signin-stage");
+    expect(html).not.toContain('data-variant="stage"');
     expect(html).not.toContain('role="status"');
     expect(html).not.toContain(account.problem);
   });

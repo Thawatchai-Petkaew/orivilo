@@ -42,6 +42,12 @@ export const STUDIO_REMAP: Readonly<Record<string, string>> = {
   "surface.emphasis-start": "brand.signature",
   "surface.emphasis-end": "brand.signature",
   "text.on-emphasis": "brand.ink",
+  // ORV-347 tech notes 2.1: the stage's share and its inner layer render as the profile's own top-panel
+  // share and its solid sunken ground inside a customer boundary.
+  "elevation.glass.stage-opacity": "elevation.glass.panel-opacity",
+  "surface.stage-layer": "surface.sunken",
+  "opacity.stage-layer-start": "elevation.glass.panel-opacity",
+  "opacity.stage-layer-end": "elevation.glass.panel-opacity",
 };
 
 /**

@@ -141,7 +141,7 @@ function SignedOut({
   const { screen, layout } = useStageLayout();
   return (
     <DesignProfileBoundary profile="neutral" mode="dark">
-      <Backdrop className="min-h-dvh">
+      <Backdrop variant="stage" className="min-h-dvh">
         <div ref={screen} data-account-screen className="relative min-h-dvh w-full overflow-hidden">
           {languageSwitch ? (
             <div className="absolute end-3 top-3 z-20 lg:end-6 lg:top-6">{languageSwitch}</div>

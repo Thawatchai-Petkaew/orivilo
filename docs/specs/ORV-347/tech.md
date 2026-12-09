@@ -500,7 +500,7 @@ export interface AccountScreenProps {
 }
 ```
 
-The nine states of `account-example-1` are values of `view`: signed out (`refusal: null, pending: false`), signing in (`pending: true`), callback failed, limited, failed, failed with a reference (each a `refusal`), not configured, signed in, signed in with no workspace name (`workspace: ""`). The example never imports app code: the action, the switch and the filled lines arrive as props, and the pictures need no base path (D11).
+The nine states of `account-example-1` are values of `view`: signed out (`refusal: null, pending: false`), signing in (`pending: true`), callback failed, limited, failed, failed with a reference (each a `refusal`), not configured, signed in, signed in with no workspace name (`workspace: ""`). The example never imports app code: the action, the switch and the filled lines arrive as props, and the pictures need no base path (D16: the `/orv-347/` paths are root-relative, as D11's were).
 
 ### 8.2 Markup (signed out)
 
@@ -508,7 +508,7 @@ The nine states of `account-example-1` are values of `view`: signed out (`refusa
 
 The button: `Button type="submit" variant="primary" size="lg" iconLeading={<GoogleG />} loading={pending} loadingLabel={account.signingIn}`. While `pending`, `signIn` is not called again (the Button's loading state blocks repeat submission).
 
-The stage mounts on the client only: the example measures `[data-account-screen]` with a `ResizeObserver` and passes `stageLayout(size)` and `palette="swatches"` to `OriviloStage`; on the server and before the first measure the stage root and its caption are present and empty of pieces. The card is placed by CSS alone, so the server markup holds the button at its final place (row 8).
+The stage mounts on the client only: the example measures `[data-account-screen]` with a `ResizeObserver` and passes `stageLayout(size)`, `palette="swatches"` and `samples="book"` to `OriviloStage`; on the server and before the first measure the stage root and its caption are present and empty of pieces. The card is placed by CSS alone, so the server markup holds the button at its final place (row 8).
 
 ### 8.3 Shell views
 
@@ -719,7 +719,7 @@ Estimate: about 1500 changed lines (the stage export, its two sample bodies and 
 
 Estimate: about 780 changed lines with the generated CSS, 690 without. Reviews: lane L (semantic token contract): designer sign-off (the glass on the card and the nodes, the glow, the inner layer), reviewer and qa; no path of `security.md`.
 
-## 19. ADR 0028, to be written (outside this task's write set)
+## 19. ADR 0028, written at `docs/adr/0028-stage-glass-studio-scoped-share.md`
 
 Title: "The stage glass: Studio-scoped values, the saturated backdrop and the surface under". Context: ORV-347's sign-in screen puts glass cards in dark on the Studio's backdrop at a share no other member uses. Decisions: (1) a glass share that belongs to the Studio's own chrome may carry the Studio scope; its remap is the profile's own top-panel share, so inside a customer boundary it reads as that profile's top panel; (2) `TranslucentRule` may name the member's backdrop saturation, applied to each backdrop before the mix, because the filter changes what shows through; entries that leave it out compute as before; (3) text placed directly on the dark backdrop is held as a translucent entry of the glows over the ground; (4) a thin tonal layer inside a Studio glass member (the stage nodes' inner layer) is a Studio-scoped ink and two shares outside `elevation.glass`, so the glass reader test holds only members with a backdrop filter; its remaps render the profile's solid `surface.sunken` inside a customer boundary; (5) `TranslucentRule` may name the translucent member a surface sits on (`under`), mixed after the saturate and before the surface, because leaving it out is not a worse case for every ink. Consequences: `STUDIO_REMAP` 14 entries; the rim kinds stay unscoped (ADR 0026); a light stage needs its own shares and entries. Status: proposed with ORV-347 PR 3.
 
@@ -735,7 +735,7 @@ Items 1 to 4 are taken by the spec's latest version (its rulings on G2, comment 
 6. Design B15 and B6 differ from the spec's "Copy" (`problem` "Not signed in", the `{button}` placeholder in `callbackFailed`, the Thai of `signedInAs`). `account-copy-1` makes the spec's table the source; built from it.
 7. Design section 4 gives 6.38 over "an unblurred grid dot" as the worst backdrop. Over the dot the stage draws it is 6.67, and the worst is 6.65 over the saturated violet glow (4.3).
 8. Design B12 item 7 names the layer's tokens `elevation.glass.stage-layer-start-opacity` and `-end-opacity` and the component colour `node.stage-layer` = `{color.white}`, with the selector `.ds-backdrop[data-stage] ... .ds-node:not(...) .ds-node__media`, and computes its entry over the backdrops of its item 5 (with `canvas.grid`) and with the node's glass. Built as D17 (`surface.stage-layer`, `opacity.stage-layer-start`, `opacity.stage-layer-end`, all Studio-scoped), D4's `data-variant="stage"`, 3.7's selector on the strip with its own `:not()`, D6's backdrops and D18's `under`: the design's 10.51 and 4.02 become 9.39 and 4.23 (4.3). The design's values (white, 0.08 to 0.03, solid `surface.sunken` in both fallbacks) are built as they are. The design's B10 names "the dot grid stays (`canvas.grid`)"; built as D6.
-9. Section 8 keeps its PR 1 text: 8.2 says the example passes `stageLayout(size)` and `palette="swatches"` to `OriviloStage`, and 8.1 says the pictures need no base path "(D11)". Reading built in PR 2 (clause C13): the example also passes `samples="book"`; the pictures need no base path by D16, whose `/orv-347/` paths are root-relative as D11's were.
+9. Section 8 kept its PR 1 text while PR 1 was built: 8.2 said the example passes `stageLayout(size)` and `palette="swatches"` to `OriviloStage`, and 8.1 said the pictures need no base path "(D11)". Reading built in PR 2 (clause C13): the example also passes `samples="book"`; the pictures need no base path by D16, whose `/orv-347/` paths are root-relative as D11's were. Applied: 8.2 names `samples="book"` and 8.1 cites D16.
 10. Not a disagreement, recorded for the security review: the three AI scenes' `IMAGES` twins in the prototype (`scene-panel`, `scene-two-phones`, `scene-badge`, the same prompts) keep their licence text "AI image made with Codex from the prompt beside it; for this demo only". The stage's maker records state the use on this screen and the stage story as the spec's rulings record it (comment 11238); the twins' text does not change, and the prototype draws them as before.
 
 ## 21. The flowing edges and the logo piece's ground
@@ -773,3 +773,4 @@ Rewritten for design round 8: the layer is no longer the logo piece's alone but 
 
 - 2026-12-09, task ORV-347-tech: first version, on spec v1.4 and design round 7; section 21 added for spec v1.5 (commit b6d3c4d), and D10 takes the palette option of its rulings.
 - 2026-12-09, task ORV-347-tech-r8: design round 8 (commit ec73e0a) and the owner's decisions behind it (comments 11234 to 11236, rulings 11238): no credit through `ground="none"` with the library's licence recorded (D14, section 6); the `samples` option and the book parts' width (D15, section 7); the ten derived pictures in `orv-347`, their record list, byte and hash tests and maker records (D16, section 9); every stage node's inner layer with its tokens, rule, fallbacks and contrast entry, and `TranslucentRule.under` (D17, D18, sections 2, 3.7, 4, 21.2); the lights in step (D19, 21.1); impact list, `DESIGN.md` text, rows 4, 6, 9, 10, 12, 13, 31, 33, 34, clauses C8 to C21, estimates, reviews and section 20 (items 1 to 4 taken by the spec, items 8 to 10 new) brought in step; checked against spec v1.6 (commit 4623e01), whose bounds (16384 bytes per file, 65536 per width) and five provenance fields the tests take. Sections 8, 10, 11, 12, the PR 1 rows and C1 to C7 unchanged.
+- 2026-12-09, task ORV-351-docs-bookkeeping: section 19's heading names ADR 0028 at its path, now written; section 20 item 9 applied to 8.1 (D16) and 8.2 (`samples="book"`). Nothing else changed.

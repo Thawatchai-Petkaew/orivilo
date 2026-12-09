@@ -223,6 +223,44 @@ describe("the stage's two words in account.tsx (rows 7, 25)", () => {
   });
 });
 
+/**
+ * The `variant` each `<Backdrop>` of a source is given: `"stage"` for `variant="stage"`, the
+ * written text for another form (`variant={"stage"}`, `variant="default"`) and `null` for none.
+ */
+function backdropVariants(source: string): (string | null)[] {
+  const out: (string | null)[] = [];
+  const visit = (node: ts.Node) => {
+    if (
+      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      node.tagName.getText() === "Backdrop"
+    ) {
+      const attr = node.attributes.properties.find(
+        (p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText() === "variant",
+      );
+      const init = attr?.initializer;
+      out.push(!init ? null : ts.isStringLiteral(init) ? init.text : init.getText());
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parse("sample.tsx", source));
+  return out;
+}
+
+describe("the stage backdrop in account.tsx (ORV-351 rows 12, 13, 34)", () => {
+  it('draws the signed-out view on one Backdrop with variant="stage", and no other backdrop', () => {
+    expect(backdropVariants(read("account.tsx"))).toEqual(["stage"]);
+  });
+
+  it("is red for a default backdrop, an explicit default, an expression and a second backdrop", () => {
+    expect(backdropVariants('const a = <Backdrop className="x">y</Backdrop>;')).toEqual([null]);
+    expect(backdropVariants('const a = <Backdrop variant="default" />;')).toEqual(["default"]);
+    expect(backdropVariants('const a = <Backdrop variant={"stage"} />;')).toEqual(['{"stage"}']);
+    expect(
+      backdropVariants('const a = <><Backdrop variant="stage" /><Backdrop variant="stage" /></>;'),
+    ).toEqual(["stage", "stage"]);
+  });
+});
+
 describe("the closed list reader", () => {
   it("finds an extra export, a plain function export and an export list", () => {
     const names = (source: string) => exportsOf(source).map((e) => e.name);

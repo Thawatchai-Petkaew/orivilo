@@ -674,6 +674,15 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     floor: TEXT,
   },
   { recipe: "card", slot: "top panel text", fg: "card.fg", bg: "card.panel-bg", floor: TEXT },
+  // ORV-347 tech notes 3.6: the sign-in card's solid fallback on the stage backdrop. The glass is
+  // proven by TRANSLUCENT_RULES ("Top panel on the stage").
+  {
+    recipe: "card",
+    slot: "top panel text on the stage",
+    fg: "card.fg",
+    bg: "card.panel-stage-bg",
+    floor: TEXT,
+  },
   // Table
   {
     recipe: "table",
@@ -941,6 +950,17 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   // A note is glass (ORV-56). Checked against its solid base, as the toolbar is; the blur over the
   // board is not computable, so that case is `TRANSLUCENT_RULES` (the note card, over its worst
   // backdrop) and the reduced-transparency fallback.
+  // The stage's nodes (ORV-347 tech notes 3.6): the solid fallbacks beside their solid twins. The glass
+  // and the inner layer are proven by TRANSLUCENT_RULES ("Node on the stage", "Inner layer on the
+  // stage"). The mark's dot (`logo.dot`) stays out, as the header note says: a logotype's accent.
+  { recipe: "node", slot: "body on the stage", fg: "node.fg", bg: "node.stage-bg", floor: TEXT },
+  {
+    recipe: "node",
+    slot: "mark on the stage layer, solid",
+    fg: "logo.ink",
+    bg: "node.stage-layer-solid",
+    floor: UI,
+  },
   { recipe: "node", slot: "note body", fg: "node.fg", bg: "node.note-bg", floor: TEXT },
   { recipe: "node", slot: "note header", fg: "node.header-fg", bg: "node.header-bg", floor: TEXT },
   { recipe: "node", slot: "note kind", fg: "node.kind-fg", bg: "node.header-bg", floor: TEXT },
