@@ -69,9 +69,17 @@ function column(ids: readonly StageNodeId[], x: number, height: number): StagePl
   });
 }
 
-/** The stage's layout for a window of this size, in the form of its width (design B7, B8). */
-export function stageLayout(size: { w: number; h: number }): StageLayout {
-  if (size.w < 1024) {
+/**
+ * The stage's layout for a window of this size, in the form of its width (design B7, B8). The caller
+ * may name the form instead: the screen measures a few px under the viewport when the window holds
+ * a classic scrollbar, and the card's place follows the viewport, so the screen names the form from
+ * the same breakpoint and the measured size still gives the places and rule 3 (ORV-350 S-3).
+ */
+export function stageLayout(
+  size: { w: number; h: number },
+  form: StageLayout["form"] = size.w < 1024 ? "narrow" : "wide",
+): StageLayout {
+  if (form === "narrow") {
     const width = size.w < NARROW.centredFrom ? size.w - 2 * NARROW.inset : NARROW.centred;
     const zoom = width / NARROW.flowWidth;
     return {

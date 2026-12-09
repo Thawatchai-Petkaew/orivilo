@@ -7761,9 +7761,14 @@ export const MissingImages: Story = {
 /** The stage at a window's size on the dark backdrop, in a box the host owns. */
 function StageHost({
   size,
+  layoutOf = stageLayout,
   ...options
-}: { size: { w: number; h: number } } & Omit<OriviloStageProps, "layout">) {
-  const layout = stageLayout(size);
+}: {
+  size: { w: number; h: number };
+  /** The layout for the window; the screen's own unless a story needs another. */
+  layoutOf?: typeof stageLayout;
+} & Omit<OriviloStageProps, "layout">) {
+  const layout = layoutOf(size);
   return (
     <DesignProfileBoundary profile="neutral" mode="dark">
       <Backdrop variant="stage">
@@ -7925,13 +7930,65 @@ export const StageNarrow: Story = {
 };
 
 /**
+ * The box a person sees for each piece of the stage's own board: the node and the name drawn above
+ * it (the name is a child of the node, outside its box), as one rectangle.
+ */
+function pieceBoxes(pieces: HTMLElement) {
+  return ownOf(pieces, ".react-flow__node").map((node) => {
+    const rects = [node, ...node.querySelectorAll<HTMLElement>(".ds-node__label")]
+      .filter((el) => el.closest(".react-flow__node") === node)
+      .map((el) => el.getBoundingClientRect());
+    return {
+      id: node.dataset.id ?? "",
+      left: Math.min(...rects.map((r) => r.left)),
+      top: Math.min(...rects.map((r) => r.top)),
+      right: Math.max(...rects.map((r) => r.right)),
+      bottom: Math.max(...rects.map((r) => r.bottom)),
+    };
+  });
+}
+
+/** No piece, name included, is drawn over another: no two of the boxes of `pieceBoxes` intersect. */
+function expectNoPieceOverAnother(pieces: HTMLElement) {
+  const boxes = pieceBoxes(pieces);
+  expect(boxes.length, "pieces to compare").toBeGreaterThan(1);
+  for (const [i, a] of boxes.entries())
+    for (const b of boxes.slice(i + 1)) {
+      const apart =
+        a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+      expect(apart, `${a.id} and ${b.id} do not overlap`).toBe(true);
+    }
+}
+
+/**
+ * The screen's layout, with the second book part moved for the board bodies. A board body is 243.8
+ * flow px tall (the book parts' 193.5 in the design's table), so the book layout leaves 5.8 px between
+ * the logo body's foot and the next piece, and the next piece's name is drawn over it. The colour
+ * piece moves down by the difference and column B up by half of it, so the column stays centred.
+ * `stageLayout` itself, the account screen's, is not changed (ORV-350 V2).
+ */
+const BOARD_BODY_EXTRA = 243.8 - 193.5;
+const boardSamplesLayout: typeof stageLayout = (size) => {
+  const layout = stageLayout(size);
+  const columnB = ["u-board", "bb-logo", "bb-colour"];
+  return {
+    ...layout,
+    places: layout.places.map((place) => {
+      if (!columnB.includes(place.id)) return place;
+      const half = BOARD_BODY_EXTRA / 2;
+      return { ...place, y: place.y + (place.id === "bb-colour" ? half : -half) };
+    }),
+  };
+};
+
+/**
  * The option's other value (1440 by 900, `samples="board"`): the prototype's own bodies, with the
  * brand in use drawing its nested board. The board inside a node keeps its own ground, its status
  * line and the library's credit; the stage's own board shows no credit and no status line.
  */
 export const StageBoardSamples: Story = {
   name: "Stage, board samples",
-  render: () => <StageHost size={WIDE} />,
+  render: () => <StageHost size={WIDE} layoutOf={boardSamplesLayout} />,
   play: async ({ canvasElement }) => {
     const layout = stageLayout(WIDE);
     const { host, pieces } = await stageReady(
@@ -7958,6 +8015,8 @@ export const StageBoardSamples: Story = {
       expect(nested?.querySelector(".ds-board__status")).not.toBeNull();
     }, STAGE_WAIT);
     expectNestedStaysSolid(host, pieces);
+    // ORV-350 V2: the bodies are taller than the book parts, and no piece or name is drawn over another.
+    expectNoPieceOverAnother(pieces);
   },
 };
 

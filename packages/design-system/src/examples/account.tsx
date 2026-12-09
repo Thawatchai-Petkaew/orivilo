@@ -71,13 +71,22 @@ const STAGE_PLACE = "relative mt-10 h-(--stage-h) lg:absolute lg:inset-0 lg:mt-0
 const CAPTION_PLACE =
   "relative z-10 px-4 pt-3 pb-6 lg:absolute lg:bottom-6 lg:start-[30rem] lg:p-0 xl:start-[33rem] min-[90rem]:start-[37.5rem]";
 
+/** The card's own breakpoint (`lg`, 64rem): the stage picks its form from the same condition. */
+const LG = "(min-width: 64rem)";
+
 /**
- * The screen's size once it is measured, and null before: the stage mounts on the client only
- * (`signin-stage-1` clause 9), so the server markup holds the card and the empty stage root.
+ * The stage's layout once the screen is measured, and null before: the stage mounts on the client
+ * only (`signin-stage-1` clause 9), so the server markup holds the card and the empty stage root.
+ * The measured size gives the places and rule 3; the form (wide or narrow) follows the viewport at
+ * `lg`, as the card's place does, because a classic scrollbar leaves a screen of 1024 to 1039 px
+ * measuring under 1024 inside a window that is at `lg` (ORV-350 S-3). The media query is read with
+ * `matchMedia`, which uses the same 64rem as the CSS; the observer and the listener are released
+ * when the screen unmounts.
  */
-function useScreenSize() {
+function useStageLayout() {
   const screen = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [wide, setWide] = useState<boolean | null>(null);
   useEffect(() => {
     const el = screen.current;
     if (!el) return;
@@ -87,9 +96,20 @@ function useScreenSize() {
       if (entry) read(entry.contentRect.width, entry.contentRect.height);
     });
     observer.observe(el);
-    return () => observer.disconnect();
+    const query = window.matchMedia(LG);
+    const follow = () => setWide(query.matches);
+    follow();
+    query.addEventListener("change", follow);
+    return () => {
+      observer.disconnect();
+      query.removeEventListener("change", follow);
+    };
   }, []);
-  return { screen, size };
+  const layout = useMemo(
+    () => (size && wide !== null ? stageLayout(size, wide ? "wide" : "narrow") : null),
+    [size, wide],
+  );
+  return { screen, layout };
 }
 
 /**
@@ -118,8 +138,7 @@ function SignedOut({
 }) {
   const { account } = useMessages();
   const { refusal } = view;
-  const { screen, size } = useScreenSize();
-  const layout = useMemo(() => (size ? stageLayout(size) : null), [size]);
+  const { screen, layout } = useStageLayout();
   return (
     <DesignProfileBoundary profile="neutral" mode="dark">
       <Backdrop variant="stage" className="min-h-dvh">
