@@ -2105,25 +2105,16 @@ export const PillLayoutPass: Story = {
 const NESTED: Graph = { nodes: BOARD_NODES.slice(0, 2), edges: [] };
 
 /**
- * The root board of the story: the shared board with the palette and the type direction nodes
- * moved down, so the logo node, taller for the board it holds, leaves room for the names of both
- * under it at the narrow zoom (a name keeps its size where a node shrinks; ORV-350 V5).
+ * The node of the shared board that holds the small board: the note node, which has no edge. A
+ * board inside a node shows its own handles to the outer board, which reads them as the node's
+ * own, so a node with edges drew them to empty canvas and hid their labels (ORV-350 V6).
  */
-const NO_GROUND: Graph = {
-  ...BOARD,
-  nodes: BOARD.nodes.map((node) =>
-    node.id === "palette"
-      ? { ...node, position: { x: 360, y: 432 } }
-      : node.id === "type-direction"
-        ? { ...node, position: { x: 360, y: 672 } }
-        : node,
-  ),
-};
+const HOLDER = "note";
 
-/** A present board with `ground="none"` on the dark backdrop, its logo node holding a small board. */
+/** A present board with `ground="none"` on the dark backdrop, its note node holding a small board. */
 function NoGroundBoard({ nested }: { nested: string }) {
   const renderBody = (node: BoardNode): ReactNode =>
-    node.id === "logo" ? (
+    node.id === HOLDER ? (
       <div style={{ width: "100%", height: 240 }}>
         <CanvasBoard
           variant="present"
@@ -2138,7 +2129,7 @@ function NoGroundBoard({ nested }: { nested: string }) {
     <DesignProfileBoundary profile="neutral" mode="dark">
       <Backdrop>
         <Stateful
-          initial={NO_GROUND}
+          initial={BOARD}
           label="board"
           variant="present"
           ground="none"
@@ -2218,10 +2209,10 @@ const nameOf = (node: HTMLElement) =>
  */
 async function expectNestedClear(root: HTMLElement) {
   await waitFor(() => {
-    const logo = ownOf(root, ".react-flow__node").find((el) => el.dataset["id"] === "logo");
-    const nested = logo?.querySelector<HTMLElement>(".ds-board");
-    expect(nested, "the board inside the logo node").toBeTruthy();
-    const holder = (logo as HTMLElement).getBoundingClientRect();
+    const node = ownOf(root, ".react-flow__node").find((el) => el.dataset["id"] === HOLDER);
+    const nested = node?.querySelector<HTMLElement>(".ds-board");
+    expect(nested, `the board inside the ${HOLDER} node`).toBeTruthy();
+    const holder = (node as HTMLElement).getBoundingClientRect();
     const inner = (nested as HTMLElement).getBoundingClientRect();
     expect(inner.left, "nested board starts inside its node").toBeGreaterThanOrEqual(
       holder.left - 0.5,
@@ -2265,6 +2256,65 @@ async function expectNestedClear(root: HTMLElement) {
 }
 
 /**
+ * ORV-350 V6: every edge of this board starts on a handle of its source node and ends on a handle
+ * of its target node (the handle's box, 2 px wider on every side), and, when `drawn`, every edge's
+ * label is drawn. Only this board's own nodes, handles, edges and labels are read, never a nested
+ * board's: the nested board's three handles were once read as the logo node's, which drew two edges
+ * to empty canvas and hid their labels. At the narrow window `drawn` is false: the board fits at
+ * 0.27 there, a label keeps its size while a node shrinks, and the pill rule hides a label that
+ * would sit over a card or a name, as it does on the shared board.
+ */
+async function expectEdgesOnHandles(root: HTMLElement, edges: Graph["edges"], drawn: boolean) {
+  await waitFor(() => {
+    expect(ownOf(root, ".react-flow__edge"), "the board's own edges").toHaveLength(edges.length);
+    expect(ownOf(root, ".ds-edge__label"), "the board's own edge labels").toHaveLength(
+      edges.length,
+    );
+  });
+  const handleBox = (nodeId: string, handleId: string | null | undefined) => {
+    const node = ownOf(root, ".react-flow__node").find((el) => el.dataset["id"] === nodeId);
+    const handle = [...(node?.querySelectorAll<HTMLElement>(".ds-port__handle") ?? [])].find(
+      (el) => el.closest(".react-flow__node") === node && el.dataset["handleid"] === handleId,
+    );
+    expect(handle, `the handle ${handleId} of ${nodeId}`).toBeTruthy();
+    return (handle as HTMLElement).getBoundingClientRect();
+  };
+  const onHandle = (point: DOMPoint, box: DOMRect) =>
+    point.x >= box.left - 2 &&
+    point.x <= box.right + 2 &&
+    point.y >= box.top - 2 &&
+    point.y <= box.bottom + 2;
+  for (const edge of edges) {
+    const el = ownOf(root, ".react-flow__edge").find((one) => one.dataset["id"] === edge.id);
+    const path = el?.querySelector<SVGPathElement>(".ds-edge__path");
+    expect(path, `the path of ${edge.id}`).toBeTruthy();
+    const line = path as SVGPathElement;
+    const matrix = line.getScreenCTM() as DOMMatrix;
+    const at = (length: number) => line.getPointAtLength(length).matrixTransform(matrix);
+    const start = at(0);
+    const end = at(line.getTotalLength());
+    const from = handleBox(edge.source, edge.sourceHandle);
+    const to = handleBox(edge.target, edge.targetHandle);
+    expect(
+      onHandle(start, from),
+      `${edge.id} starts at ${start.x.toFixed(0)},${start.y.toFixed(0)}, off the handle ${edge.sourceHandle} of ${edge.source} at ${from.left.toFixed(0)},${from.top.toFixed(0)}`,
+    ).toBe(true);
+    expect(
+      onHandle(end, to),
+      `${edge.id} ends at ${end.x.toFixed(0)},${end.y.toFixed(0)}, off the handle ${edge.targetHandle} of ${edge.target} at ${to.left.toFixed(0)},${to.top.toFixed(0)}`,
+    ).toBe(true);
+  }
+  if (!drawn) return;
+  const hidden = ownOf(root, ".ds-edge__label")
+    .filter((label) => getComputedStyle(label).visibility !== "visible")
+    .map((label) => {
+      const box = label.getBoundingClientRect();
+      return `${label.textContent} at ${box.left.toFixed(0)},${box.top.toFixed(0)}`;
+    });
+  expect(hidden.join("; "), `the labels not drawn at ${window.innerWidth}`).toBe("");
+}
+
+/**
  * The least fit zoom of the board at 1440 by 900 (it fits at 1.10 there, and the Present story's
  * board at 1.07) and at 360 by 800 (0.276; the Present story's board fits at 0.2746 there, the width
  * bound of the same ten nodes).
@@ -2291,9 +2341,11 @@ async function playNoGround(canvasElement: HTMLElement) {
   expect(ownOf(root, ".ds-board__mode")).toHaveLength(0);
   expect(ownOf(root, ".ds-board__status")).toHaveLength(0);
   expect(ownOf(root, ".react-flow__attribution")).toHaveLength(0);
-  // The board inside the logo node keeps its own ground, status line and credit.
+  // The board inside the note node keeps its own ground, status line and credit.
   const nested = await waitFor(() => {
-    const found = root.querySelector<HTMLElement>(".react-flow__node[data-id='logo'] .ds-board");
+    const found = root.querySelector<HTMLElement>(
+      `.react-flow__node[data-id='${HOLDER}'] .ds-board`,
+    );
     expect(found).not.toBeNull();
     return found as HTMLElement;
   });
@@ -2329,10 +2381,12 @@ async function playNoGround(canvasElement: HTMLElement) {
     await atWindow(1440, 900, async () => {
       await expectFitWhole(root, FIT_FLOOR.wide, true);
       await expectNestedClear(root);
+      await expectEdgesOnHandles(root, BOARD.edges, true);
     });
     await atWindow(360, 800, async () => {
       await expectFitWhole(root, FIT_FLOOR.narrow, true);
       await expectNestedClear(root);
+      await expectEdgesOnHandles(root, BOARD.edges, false);
     });
   }
 }
