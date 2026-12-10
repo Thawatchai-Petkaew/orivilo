@@ -438,6 +438,25 @@ const IMAGE_KEYS = [
   "image.unreadable",
 ].map((key) => `business.color.${key}`);
 
+/** The keys of the next step of the board (ORV-346 PR 1): the spec's Strings table, PR column 1. */
+const NEXT_KEYS = [
+  "title",
+  "open",
+  "pickOption",
+  "pickDraft",
+  "byRule",
+  "doneTitle",
+  "done",
+  "doneSkippedTitle",
+  "doneSkipped",
+  "stopped",
+  "path",
+  "rail.done",
+  "rail.waiting",
+  "rail.stopped",
+  "rail.open",
+].map((key) => `business.next.${key}`);
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -453,6 +472,7 @@ describe("business catalog", () => {
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,
           ...IMAGE_KEYS,
+          ...NEXT_KEYS,
         ].sort(),
       );
     });

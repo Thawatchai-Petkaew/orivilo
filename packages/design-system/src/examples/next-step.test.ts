@@ -1,0 +1,572 @@
+import { DONE_STATES, type BusinessView } from "@orivilo/intent-engine";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { LOCALES } from "../i18n/locale";
+import { nextStepOf, PATH_NODES, pathStateOf, type NextStep, type PathState } from "./next-step";
+import { NEXT_STATE_IDS, nextStepView, type NextFixtureId } from "./next-step-fixtures";
+
+/**
+ * ORV-346 PR 1: `nextStepOf` and `pathStateOf` over one fixture view per state of `next-action-1`
+ * and `path-end-1` (spec rows 2, 9, 12, 13 and the unit part of row 24).
+ */
+
+/** What each state's row of `next-action-1` and `path-end-1` gives, as the spec writes it. */
+const EXPECTED: Record<NextFixtureId, NextStep> = {
+  N1: {
+    kind: "next",
+    state: "N1",
+    node: "positioning",
+    action: "business.positioning.draft",
+  },
+  N2: {
+    kind: "next",
+    state: "N2",
+    node: "positioning",
+    action: "business.positioning.writeOwn",
+  },
+  N3: {
+    kind: "next",
+    state: "N3",
+    node: "positioning",
+    action: "business.next.pickOption",
+  },
+  N4: {
+    kind: "next",
+    state: "N4",
+    node: "identity-frame",
+    action: "business.identity.describe",
+  },
+  N5: {
+    kind: "next",
+    state: "N5",
+    node: "architecture",
+    action: "business.question.subBrands",
+  },
+  N6: { kind: "next", state: "N6", node: "name", action: "business.name.give" },
+  N7: {
+    kind: "next",
+    state: "N7",
+    node: "core-idea",
+    action: "business.positioning.writeOwn",
+  },
+  N8: {
+    kind: "next",
+    state: "N8",
+    node: "logo-type",
+    action: "business.question.appIcon",
+  },
+  N9: { kind: "next", state: "N9", node: "logo-mark", action: "business.logoMark.draw" },
+  N10: {
+    kind: "next",
+    state: "N10",
+    node: "logo-mark",
+    action: "business.next.pickDraft",
+  },
+  N11: {
+    kind: "next",
+    state: "N11",
+    node: "logo-mark",
+    action: "business.logoMark.drawAgain",
+  },
+  N12: {
+    kind: "next",
+    state: "N12",
+    node: "identity-frame",
+    action: "business.identity.describe",
+    reason: "business.color.needsPersonality",
+  },
+  N13: { kind: "next", state: "N13", node: "color", action: "business.color.give" },
+  N14: {
+    kind: "next",
+    state: "N14",
+    node: "typography",
+    action: "business.question.scripts",
+  },
+  D1: { kind: "done", state: "D1", skipped: 0 },
+  D2: { kind: "done", state: "D2", skipped: 1 },
+  X1: {
+    kind: "stopped",
+    state: "X1",
+    node: "architecture",
+    reason: "business.architecture.notInVersion",
+  },
+  X2: { kind: "stopped", state: "X2", node: "color", reason: "business.color.notDecided" },
+};
+
+const STEP_STATES = NEXT_STATE_IDS.filter((id) => id.startsWith("N"));
+
+describe.each(LOCALES)("nextStepOf, %s fixtures (spec row 2)", (locale) => {
+  it.each(NEXT_STATE_IDS)("%s gives its row of next-action-1 or path-end-1", (id) => {
+    expect(nextStepOf(nextStepView(id, locale))).toEqual(EXPECTED[id]);
+  });
+});
+
+describe("the walk's own order (next-step-1)", () => {
+  it("names the first node in path order that has a step, whatever else offers a control", () => {
+    // N4: Brand personality, Brand architecture and Colour all hold a control; the first is named.
+    const view = nextStepView("N4", "en");
+    const offering = [
+      ...view.foundation.filter((n) => n.controls.length > 0 && n.state !== "waiting"),
+    ].map((n) => n.id);
+    expect(offering).toContain("identity-frame");
+    expect(offering).toContain("architecture");
+    expect(nextStepOf(view)).toMatchObject({ node: "identity-frame" });
+  });
+
+  it("never names a node whose control is offered while it waits (spec row 9)", () => {
+    // N1: Brand architecture, Name, Colour and Typography offer controls while waiting.
+    const view = nextStepView("N1", "en");
+    const waitingWithControl = view.foundation.filter(
+      (n) => n.state === "waiting" && n.controls.length > 0,
+    );
+    expect(waitingWithControl.length).toBeGreaterThan(0);
+    expect(nextStepOf(view)).toMatchObject({ node: "positioning" });
+  });
+});
+
+/** The state of a path node as the view holds it: `waiting` is the state line of a foundation node. */
+const stateOfNode = (view: BusinessView, id: (typeof PATH_NODES)[number]): string =>
+  id === "positioning"
+    ? (view.nodes.find((n) => n.id === "positioning")?.state ?? "")
+    : (view.foundation.find((n) => n.id === id)?.state ?? "");
+
+describe.each(LOCALES)("row 9 and row 13, %s fixtures", (locale) => {
+  it.each(STEP_STATES)("%s: the named node's state is never waiting", (id) => {
+    const view = nextStepView(id, locale);
+    const step = nextStepOf(view);
+    if (step.kind !== "next") throw new Error(`${id} gave no step`);
+    expect(stateOfNode(view, step.node)).not.toBe("waiting");
+  });
+
+  it.each(NEXT_STATE_IDS)("%s: the same view gives equal results on two calls", (id) => {
+    const view = nextStepView(id, locale);
+    const first = nextStepOf(view);
+    const second = nextStepOf(view);
+    expect(second).toEqual(first);
+    expect(pathStateOf(view, first, "positioning")).toBe(pathStateOf(view, second, "positioning"));
+    // The helper reads the view and changes none of it.
+    expect(JSON.stringify(view)).toBe(JSON.stringify(nextStepView(id, locale)));
+  });
+
+  it.each(NEXT_STATE_IDS)("%s: the step holds ids and catalog keys only", (id) => {
+    const step = nextStepOf(nextStepView(id, locale));
+    const text = JSON.stringify(step);
+    for (const value of Object.values(step)) {
+      if (typeof value === "string")
+        expect(value).toMatch(/^([A-Z]\d+|[a-z-]+|business\.[A-Za-z.]+)$/);
+    }
+    expect(text).not.toContain(" ");
+  });
+});
+
+describe("the path (spec row 24)", () => {
+  it("lists the nine path nodes in fill order", () => {
+    expect([...PATH_NODES]).toEqual([
+      "positioning",
+      "identity-frame",
+      "architecture",
+      "name",
+      "core-idea",
+      "logo-type",
+      "logo-mark",
+      "color",
+      "typography",
+    ]);
+  });
+});
+
+const PATH_OF = (id: NextFixtureId, locale: "th" | "en"): PathState[] => {
+  const view = nextStepView(id, locale);
+  const step = nextStepOf(view);
+  return PATH_NODES.map((node) => pathStateOf(view, step, node));
+};
+
+describe.each(LOCALES)("pathStateOf, %s fixtures", (locale) => {
+  it.each(STEP_STATES)("%s: exactly one node is next, the node nextStepOf names", (id) => {
+    const view = nextStepView(id, locale);
+    const step = nextStepOf(view);
+    if (step.kind !== "next") throw new Error(`${id} gave no step`);
+    const next = PATH_NODES.filter((node) => pathStateOf(view, step, node) === "next");
+    expect(next).toEqual([step.node]);
+  });
+
+  it.each(["D1", "D2", "X1", "X2"] as const)("%s: no node is next", (id) => {
+    expect(PATH_OF(id, locale)).not.toContain("next");
+  });
+
+  it("N1: Positioning is next, the other eight wait", () => {
+    expect(PATH_OF("N1", locale)).toEqual(["next", ...Array<PathState>(8).fill("waiting")]);
+  });
+
+  it("N4: Positioning done, Brand personality next, Brand architecture open, the other six wait", () => {
+    expect(PATH_OF("N4", locale)).toEqual([
+      "done",
+      "next",
+      "open",
+      "waiting",
+      "waiting",
+      "waiting",
+      "waiting",
+      "waiting",
+      "waiting",
+    ]);
+  });
+
+  it("D1: all nine are done", () => {
+    expect(PATH_OF("D1", locale)).toEqual(Array<PathState>(9).fill("done"));
+  });
+
+  it("D2: Core idea is skipped, the other eight are done", () => {
+    expect(PATH_OF("D2", locale)).toEqual([
+      "done",
+      "done",
+      "done",
+      "done",
+      "skipped",
+      "done",
+      "done",
+      "done",
+      "done",
+    ]);
+  });
+
+  it("X1: Brand architecture stops, and it is the only node that stops", () => {
+    const states = PATH_OF("X1", locale);
+    expect(states[PATH_NODES.indexOf("architecture")]).toBe("stopped");
+    expect(states.filter((s) => s === "stopped")).toHaveLength(1);
+  });
+
+  it("X2: Colour stops", () => {
+    expect(PATH_OF("X2", locale)[PATH_NODES.indexOf("color")]).toBe("stopped");
+  });
+
+  it("N12: the node the walk names is next though it was skipped, and Colour is open", () => {
+    const states = PATH_OF("N12", locale);
+    expect(states[PATH_NODES.indexOf("identity-frame")]).toBe("next");
+    expect(states[PATH_NODES.indexOf("color")]).toBe("open");
+  });
+
+  it("a skipped Positioning reads skipped on the rail", () => {
+    const view = nextStepView("D2", locale);
+    const skipped: BusinessView = {
+      ...view,
+      positioning: { ...view.positioning, gate: "open", skipped: true, controls: [] },
+    };
+    expect(pathStateOf(skipped, nextStepOf(skipped), "positioning")).toBe("skipped");
+  });
+});
+
+describe("path-end-1, the settled states", () => {
+  it("settles a foundation node by the engine's DONE_STATES and no other state", () => {
+    expect([...DONE_STATES]).toEqual(["agreed", "given", "derived", "partly", "picked"]);
+    const view = nextStepView("D1", "en");
+    for (const node of view.foundation) {
+      expect((DONE_STATES as readonly string[]).includes(node.state)).toBe(true);
+    }
+  });
+
+  it("is total: a view with no node settled, skipped or open and none to name still gives a stop", () => {
+    const view = nextStepView("X1", "en");
+    // Every foundation node waiting and Positioning given: only waiting nodes stay unsettled.
+    const stuck: BusinessView = {
+      ...view,
+      foundation: view.foundation.map((n) => ({ ...n, state: "waiting" as const, controls: [] })),
+    } as BusinessView;
+    // The first unsettled node is named, though it waits.
+    expect(nextStepOf(stuck)).toEqual({
+      kind: "stopped",
+      state: "X3",
+      node: "identity-frame",
+      reason: "stateLine",
+    });
+  });
+
+  it("X1 skips a waiting node that comes before it in path order", () => {
+    const view = nextStepView("X1", "en");
+    const waitsFirst: BusinessView = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "identity-frame" ? { ...n, state: "waiting" as const, controls: [] } : n,
+      ),
+    } as BusinessView;
+    expect(nextStepOf(waitsFirst)).toMatchObject({ state: "X1", node: "architecture" });
+  });
+
+  it("Positioning with gate confirmed is settled as one with gate given is", () => {
+    const view = nextStepView("D1", "en");
+    const confirmed: BusinessView = {
+      ...view,
+      positioning: { ...view.positioning, gate: "confirmed" },
+    };
+    expect(nextStepOf(confirmed)).toEqual({ kind: "done", state: "D1", skipped: 0 });
+    expect(pathStateOf(confirmed, nextStepOf(confirmed), "positioning")).toBe("done");
+  });
+
+  it("X3: the first node neither settled, skipped nor waiting, when it is not Architecture or Colour", () => {
+    const view = nextStepView("D1", "en");
+    const stuck: BusinessView = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "typography" ? { ...n, state: "needsAnswer" as const, controls: [] } : n,
+      ),
+    } as BusinessView;
+    expect(nextStepOf(stuck)).toEqual({
+      kind: "stopped",
+      state: "X3",
+      node: "typography",
+      reason: "stateLine",
+    });
+  });
+
+  it("X2 needs Colour's notDecided: the same node without it is X3", () => {
+    const view = nextStepView("X2", "en");
+    const plain: BusinessView = {
+      ...view,
+      foundation: view.foundation.map((n) => (n.id === "color" ? { ...n, notDecided: false } : n)),
+    } as BusinessView;
+    expect(nextStepOf(plain)).toMatchObject({ state: "X3", node: "color" });
+  });
+});
+
+// ----- row 13: the module is pure -----
+
+const SOURCE = readFileSync(path.join(__dirname, "next-step.ts"), "utf8");
+
+/** Strips block and line comments. The module holds no string with `//` in it. */
+function withoutComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+}
+
+/**
+ * Every module a source names, in five forms: a single-line import, a multi-line import, a
+ * side-effect import (`import "x"`), a dynamic `import("x")` and `export ... from "x"`, and a
+ * `require("x")`. Type-only imports are counted: a type from a server module is still a reach into it.
+ */
+function specifiersOf(source: string): string[] {
+  const code = withoutComments(source);
+  const found: string[] = [];
+  const patterns = [
+    /\bimport\s+(?:type\s+)?[\w*{][^"'`;]*?\sfrom\s*["']([^"']+)["']/g, // single and multi-line
+    /\bimport\s*["']([^"']+)["']/g, // side-effect
+    /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g, // dynamic
+    /\bexport\s+(?:type\s+)?[\w*{][^"'`;]*?\sfrom\s*["']([^"']+)["']/g, // re-export
+    /\brequire\s*\(\s*["']([^"']+)["']\s*\)/g,
+  ];
+  for (const pattern of patterns) {
+    for (const match of code.matchAll(pattern)) found.push(match[1] as string);
+  }
+  return found;
+}
+
+/** The names a source imports as values (not `type`) from one module, in the forms above that take names. */
+function valueNamesFrom(source: string, module: string): string[] {
+  const code = withoutComments(source);
+  const names: string[] = [];
+  const pattern = /\bimport\s+(?!type\b)\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
+  for (const match of code.matchAll(pattern)) {
+    if (match[2] !== module) continue;
+    for (const part of (match[1] as string).split(",")) {
+      const name = part.trim();
+      if (name !== "" && !name.startsWith("type ")) names.push(name);
+    }
+  }
+  return names;
+}
+
+/** The tokens a pure module never holds: a clock, a random source, the network, a timer. */
+const FORBIDDEN = [
+  "Date",
+  "Math.random",
+  "crypto",
+  "performance",
+  "fetch",
+  "XMLHttpRequest",
+  "WebSocket",
+  "setTimeout",
+  "setInterval",
+  "requestAnimationFrame",
+] as const;
+
+function forbiddenIn(source: string): string[] {
+  const code = withoutComments(source);
+  return FORBIDDEN.filter((token) =>
+    new RegExp(`(?<![\\w.])${token.replace(".", "\\.")}(?![\\w])`).test(code),
+  );
+}
+
+describe("next-step.ts is pure (spec row 13)", () => {
+  it("imports only from @orivilo/intent-engine, and only DONE_STATES as a value", () => {
+    expect(new Set(specifiersOf(SOURCE))).toEqual(new Set(["@orivilo/intent-engine"]));
+    expect(valueNamesFrom(SOURCE, "@orivilo/intent-engine")).toEqual(["DONE_STATES"]);
+  });
+
+  it("holds no clock, random source, network call or timer", () => {
+    expect(forbiddenIn(SOURCE)).toEqual([]);
+  });
+
+  // The guard itself, run on one failing sample of each form it blocks (tripwire: a form the guard
+  // does not list is a form this test does not stop).
+  describe("the import guard catches each form", () => {
+    it.each([
+      ["single-line import", `import { a } from "./openrouter-client";`, "./openrouter-client"],
+      ["multi-line import", `import {\n  a,\n  b,\n} from "./story-actions";`, "./story-actions"],
+      ["side-effect import", `import "./server-only";`, "./server-only"],
+      ["dynamic import()", `const m = await import("./openrouter");`, "./openrouter"],
+      ["export ... from", `export { a } from "./foundation-actions";`, "./foundation-actions"],
+      ["export * from", `export * from "./server";`, "./server"],
+      ["type-only import", `import type { A } from "./openrouter";`, "./openrouter"],
+      ["require()", `const m = require("./server");`, "./server"],
+    ])("%s", (_form, line, module) => {
+      expect(specifiersOf(`import { ok } from "@orivilo/intent-engine";\n${line}`)).toContain(
+        module,
+      );
+    });
+
+    it("ignores a module named in a comment", () => {
+      expect(specifiersOf(`// import { a } from "./server";\n/* import "./x"; */`)).toEqual([]);
+    });
+
+    it("reads a value import beside a type import", () => {
+      expect(
+        valueNamesFrom(
+          `import { DONE_STATES, type BusinessView, nodeStates } from "@orivilo/intent-engine";`,
+          "@orivilo/intent-engine",
+        ),
+      ).toEqual(["DONE_STATES", "nodeStates"]);
+    });
+  });
+
+  describe("the token guard catches each token", () => {
+    it.each(FORBIDDEN)("%s", (token) => {
+      expect(
+        forbiddenIn(`const x = ${token === "Math.random" ? "Math.random()" : `${token}`};`),
+      ).toEqual([token]);
+    });
+
+    it("ignores a token inside a comment and a longer word", () => {
+      expect(forbiddenIn(`// the Date\nconst Updated = 1; const isDate = 2;`)).toEqual([]);
+    });
+  });
+});
+
+// ----- each clause of a row of next-action-1 stands on its own (a control the view does not offer names no step) -----
+
+type Edit = (view: BusinessView) => BusinessView;
+
+/** The node a step names to act on; none in a D or X state, where the walk names no node to act on. */
+const namedNode = (step: NextStep): string | null => (step.kind === "next" ? step.node : null);
+
+const withFoundation = (
+  view: BusinessView,
+  id: string,
+  change: (node: BusinessView["foundation"][number]) => object,
+): BusinessView =>
+  ({
+    ...view,
+    foundation: view.foundation.map((n) => (n.id === id ? { ...n, ...change(n) } : n)),
+  }) as BusinessView;
+
+const withPositioning = (view: BusinessView, change: object): BusinessView => ({
+  ...view,
+  positioning: { ...view.positioning, ...change },
+});
+
+describe("a row names no step when its control is not offered", () => {
+  const CASES: Array<[string, NextFixtureId, Edit, (step: NextStep) => void]> = [
+    [
+      "N1 without the draft control is N2",
+      "N1",
+      (v) => withPositioning(v, { controls: ["writeOwn", "skip"] }),
+      (step) => expect(step).toMatchObject({ state: "N2" }),
+    ],
+    [
+      "N2 with a pick control and no draft is no step on Positioning",
+      "N2",
+      (v) => withPositioning(v, { controls: ["pick", "writeOwn", "skip"] }),
+      (step) => expect(namedNode(step)).not.toBe("positioning"),
+    ],
+    [
+      "N3 without the pick control is no step on Positioning",
+      "N3",
+      (v) => withPositioning(v, { controls: ["writeOwn", "skip"] }),
+      (step) => expect(namedNode(step)).not.toBe("positioning"),
+    ],
+    [
+      "N4 without the describe control",
+      "N4",
+      (v) => withFoundation(v, "identity-frame", () => ({ controls: ["skip"] })),
+      (step) => expect(namedNode(step)).not.toBe("identity-frame"),
+    ],
+    [
+      "N5 without the answer control",
+      "N5",
+      (v) => withFoundation(v, "architecture", () => ({ controls: [] })),
+      (step) => expect(namedNode(step)).not.toBe("architecture"),
+    ],
+    [
+      "N6 without the give control",
+      "N6",
+      (v) => withFoundation(v, "name", () => ({ controls: [] })),
+      (step) => expect(namedNode(step)).not.toBe("name"),
+    ],
+    [
+      "N7 without the writeOwn control",
+      "N7",
+      (v) => withFoundation(v, "core-idea", () => ({ controls: ["skip"] })),
+      (step) => expect(namedNode(step)).not.toBe("core-idea"),
+    ],
+    [
+      "N8 without the answer control",
+      "N8",
+      (v) => withFoundation(v, "logo-type", () => ({ controls: [] })),
+      (step) => expect(namedNode(step)).not.toBe("logo-type"),
+    ],
+    [
+      "N9 without the draw control",
+      "N9",
+      (v) => withFoundation(v, "logo-mark", () => ({ controls: [] })),
+      (step) => expect(namedNode(step)).not.toBe("logo-mark"),
+    ],
+    [
+      "N10 without the pick control is N11",
+      "N10",
+      (v) => withFoundation(v, "logo-mark", () => ({ controls: ["draw"] })),
+      (step) => expect(step).toMatchObject({ state: "N11" }),
+    ],
+    [
+      "N11 without the draw control",
+      "N11",
+      (v) => withFoundation(v, "logo-mark", () => ({ controls: [] })),
+      (step) => expect(namedNode(step)).not.toBe("logo-mark"),
+    ],
+    [
+      "N13 without the give control",
+      "N13",
+      (v) => withFoundation(v, "color", () => ({ controls: ["change"] })),
+      (step) => expect(namedNode(step)).not.toBe("color"),
+    ],
+    [
+      "N13 with the state needsAnswer",
+      "N13",
+      (v) => withFoundation(v, "color", () => ({ state: "needsAnswer" })),
+      (step) => expect(step).toMatchObject({ state: "N13", node: "color" }),
+    ],
+    [
+      "N13 with the state empty is no step",
+      "N13",
+      (v) => withFoundation(v, "color", () => ({ state: "empty" })),
+      (step) => expect(namedNode(step)).not.toBe("color"),
+    ],
+    [
+      "N14 without the answer control",
+      "N14",
+      (v) => withFoundation(v, "typography", () => ({ controls: [] })),
+      (step) => expect(namedNode(step)).not.toBe("typography"),
+    ],
+  ];
+
+  it.each(CASES)("%s", (_name, id, edit, check) => {
+    check(nextStepOf(edit(nextStepView(id, "en"))));
+  });
+});

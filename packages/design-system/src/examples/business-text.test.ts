@@ -29,10 +29,13 @@ import {
   logoTypeReason,
   logoTypeWord,
   nameLengthLine,
+  nextActionLine,
+  nextPlaneLines,
   neutralWord,
   nodeTitle,
   ownCheckLines,
   provisionalLines,
+  railWord,
   readingQuotes,
   scriptsWord,
   signatureOpenLine,
@@ -62,6 +65,8 @@ import {
   typographyDecided,
   waitsForPersonality,
 } from "./expression-fixtures";
+import { nextStepOf, type NextStateId, PATH_NODES, pathStateOf, type PathState } from "./next-step";
+import { NEXT_STATE_IDS, nextStepView, type NextFixtureId } from "./next-step-fixtures";
 import { en } from "../i18n/messages/en";
 import { th } from "../i18n/messages/th";
 
@@ -1331,5 +1336,253 @@ describe("phraseParts splits on ASCII white space only (C12)", () => {
       share: "53%",
     });
     expect(phraseParts(line)).toContain(`53%${nb}of`);
+  });
+});
+
+// ----- ORV-346 PR 1: the words of the next step (design 3.3, 3.2 and 4; spec rows 2, 10 to 13, 24) -----
+
+/** The action's words per state, as `next-action-1` names them in each language. */
+const ACTION_WORDS: Record<Extract<NextStateId, `N${number}`>, { en: string; th: string }> = {
+  N1: { en: "Draft options from my answers", th: "ร่างตัวเลือกจากคำตอบของฉัน" },
+  N2: { en: "Write my own", th: "เขียนเอง" },
+  N3: { en: "Pick one of the drafted options", th: "เลือกหนึ่งข้อจากที่ร่างไว้" },
+  N4: { en: "Describe the personality", th: "บอกบุคลิกของแบรนด์" },
+  N5: {
+    en: "Does this brand sit above or below other brands?",
+    th: "แบรนด์นี้อยู่เหนือหรืออยู่ใต้แบรนด์อื่นหรือไม่",
+  },
+  N6: { en: "Give a working name", th: "ตั้งชื่อใช้งาน" },
+  N7: { en: "Write my own", th: "เขียนเอง" },
+  N8: {
+    en: "Will your brand need a small square mark on its own, for example an app icon or a profile picture?",
+    th: messagesFor("th").business.question.appIcon,
+  },
+  N9: { en: "Draw four logo drafts", th: "วาดภาพร่างโลโก้สี่แบบ" },
+  N10: { en: "Pick one of the logo drafts", th: "เลือกภาพร่างโลโก้หนึ่งแบบ" },
+  N11: { en: "Draw four more drafts", th: "วาดภาพร่างใหม่อีกสี่แบบ" },
+  N12: { en: "Describe the personality", th: "บอกบุคลิกของแบรนด์" },
+  N13: { en: "Give competitors' colours", th: "ระบุสีของคู่แข่ง" },
+  N14: {
+    en: "Which scripts will your brand write in?",
+    th: messagesFor("th").business.question.scripts,
+  },
+};
+
+describe.each(LOCALES)("next step words, %s", (locale) => {
+  const m = messagesFor(locale);
+  const stepOf = (id: NextFixtureId) => nextStepOf(nextStepView(id, locale));
+
+  it.each(NEXT_STATE_IDS.filter((id) => id.startsWith("N")))(
+    "%s: the action line is the words next-action-1 names, and the plane names the node",
+    (id) => {
+      const step = stepOf(id);
+      if (step.kind !== "next") throw new Error(`${id} gave no step`);
+      expect(nextActionLine(m, step)).toBe(ACTION_WORDS[step.state][locale]);
+      expect(nextPlaneLines(m, locale, step, nextStepView(id, locale))).toEqual({
+        eyebrow: m.business.next.title,
+        headline: nodeTitle(m, step.node),
+        line: ACTION_WORDS[step.state][locale],
+        reason: id === "N12" ? m.business.color.needsPersonality : null,
+      });
+    },
+  );
+
+  it("N1 reads the owner's case word for word (spec row 1)", () => {
+    const step = stepOf("N1");
+    if (step.kind !== "next") throw new Error("no step");
+    expect(nextPlaneLines(m, locale, step, nextStepView("N1", locale))).toMatchObject({
+      eyebrow: locale === "th" ? "ขั้นต่อไป" : "Next step",
+      headline: locale === "th" ? "จุดยืน" : "Positioning",
+      line: locale === "th" ? "ร่างตัวเลือกจากคำตอบของฉัน" : "Draft options from my answers",
+    });
+    expect(fill(m.business.next.open, { node: nodeTitle(m, step.node) })).toBe(
+      locale === "th" ? "ไปที่จุดยืน" : "Open Positioning",
+    );
+  });
+
+  it("D1 reads the done title over the done line, with no eyebrow and no node", () => {
+    expect(nextPlaneLines(m, locale, stepOf("D1"), nextStepView("D1", locale))).toEqual({
+      eyebrow: null,
+      headline: locale === "th" ? "ครบทุกขั้นแล้ว" : "Every step is done",
+      line: locale === "th" ? "ดูทั้งหมดได้ในคู่มือแบรนด์" : "See it all in your brand guidebook.",
+      reason: null,
+    });
+  });
+
+  it("D2 counts the skipped nodes in the title", () => {
+    expect(nextPlaneLines(m, locale, stepOf("D2"), nextStepView("D2", locale))).toEqual({
+      eyebrow: null,
+      headline:
+        locale === "th"
+          ? "ครบทุกขั้นแล้ว ข้ามไว้ 1 ขั้น"
+          : "Every step is done or skipped (1 skipped)",
+      line:
+        locale === "th"
+          ? "เปิดคู่มือแบรนด์ได้เลย ขั้นที่ข้ามไว้กลับมาทำเมื่อไรก็ได้"
+          : "Open your brand guidebook now, or come back to a skipped step any time.",
+      reason: null,
+    });
+  });
+
+  it("X1 names Brand architecture and the node's own reason (spec row 12)", () => {
+    expect(nextPlaneLines(m, locale, stepOf("X1"), nextStepView("X1", locale))).toEqual({
+      eyebrow: null,
+      headline:
+        locale === "th"
+          ? "เวอร์ชันนี้ไปต่อจากโครงสร้างแบรนด์ไม่ได้"
+          : "This version cannot go on from Brand architecture.",
+      line: m.business.architecture.notInVersion,
+      reason: null,
+    });
+  });
+
+  it("X2 names Colour and its own reason", () => {
+    expect(nextPlaneLines(m, locale, stepOf("X2"), nextStepView("X2", locale))).toEqual({
+      eyebrow: null,
+      headline: fill(m.business.next.stopped, { node: nodeTitle(m, "color") }),
+      line: m.business.color.notDecided,
+      reason: null,
+    });
+  });
+
+  it("X3 shows the state line of the node it stops on", () => {
+    const view = nextStepView("D1", locale);
+    const stuck = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "typography" ? { ...n, state: "needsAnswer" as const, controls: [] } : n,
+      ),
+    } as BusinessView;
+    const step = nextStepOf(stuck);
+    expect(nextPlaneLines(m, locale, step, stuck)).toMatchObject({
+      headline: fill(m.business.next.stopped, { node: nodeTitle(m, "typography") }),
+      line: m.business.state.needsAnswer,
+    });
+  });
+
+  it("X3 on Positioning shows the state line its card shows", () => {
+    const view = nextStepView("D1", locale);
+    const stuck = {
+      ...view,
+      positioning: { ...view.positioning, gate: "awaiting-choice", controls: [] },
+    } as BusinessView;
+    const step = nextStepOf(stuck);
+    expect(step).toMatchObject({ state: "X3", node: "positioning" });
+    const card = stuck.nodes.find((n) => n.id === "positioning");
+    if (card === undefined) throw new Error("no positioning node");
+    expect(nextPlaneLines(m, locale, step, stuck).line).toBe(m.business.state[card.state]);
+  });
+
+  it("the plane lines hold no middot and no em dash and no unfilled placeholder", () => {
+    for (const id of NEXT_STATE_IDS) {
+      const lines = nextPlaneLines(m, locale, stepOf(id), nextStepView(id, locale));
+      for (const text of [lines.eyebrow, lines.headline, lines.line, lines.reason]) {
+        expect(text ?? "").not.toMatch(/[\u00b7\u2014{}]/);
+      }
+    }
+  });
+});
+
+describe.each(LOCALES)("railWord, %s (spec row 24)", (locale) => {
+  const m = messagesFor(locale);
+  const WORDS: Record<PathState, { en: string; th: string }> = {
+    next: { en: "Next step", th: "ขั้นต่อไป" },
+    done: { en: "Done", th: "เสร็จแล้ว" },
+    waiting: { en: "Waiting", th: "รอขั้นก่อนหน้า" },
+    skipped: { en: "Skipped for now", th: "ข้ามไว้ก่อน" },
+    stopped: { en: "Stops here", th: "หยุดที่นี่" },
+    open: { en: "Not done yet", th: "ยังไม่ได้ทำ" },
+  };
+
+  it.each(Object.keys(WORDS) as PathState[])("%s", (state) => {
+    expect(railWord(m, state)).toBe(WORDS[state][locale]);
+  });
+
+  it("gives the nine rows of N4 their words, in path order", () => {
+    const view = nextStepView("N4", locale);
+    const step = nextStepOf(view);
+    expect(PATH_NODES.map((node) => railWord(m, pathStateOf(view, step, node)))).toEqual(
+      (["done", "next", "open", ...Array(6).fill("waiting")] as PathState[]).map(
+        (s) => WORDS[s][locale],
+      ),
+    );
+  });
+});
+
+// ----- the catalog's words for PR 1, as the spec's Strings table gives them (ORV-346) -----
+
+const STRINGS: Array<[string, (m: ReturnType<typeof messagesFor>) => string, string, string]> = [
+  [
+    "business.board.lede",
+    (m) => m.business.board.lede,
+    "Built from what you told us. Each step builds on the ones before it.",
+    "สร้างจากสิ่งที่คุณเล่า แต่ละขั้นต่อยอดจากขั้นก่อนหน้า",
+  ],
+  ["business.next.title", (m) => m.business.next.title, "Next step", "ขั้นต่อไป"],
+  ["business.next.open", (m) => m.business.next.open, "Open {node}", "ไปที่{node}"],
+  [
+    "business.next.pickOption",
+    (m) => m.business.next.pickOption,
+    "Pick one of the drafted options",
+    "เลือกหนึ่งข้อจากที่ร่างไว้",
+  ],
+  [
+    "business.next.pickDraft",
+    (m) => m.business.next.pickDraft,
+    "Pick one of the logo drafts",
+    "เลือกภาพร่างโลโก้หนึ่งแบบ",
+  ],
+  [
+    "business.next.byRule",
+    (m) => m.business.next.byRule,
+    "Picked by fixed rules from your board, not by AI.",
+    "เลือกขั้นนี้ตามกฎที่ตั้งไว้จากสิ่งที่อยู่บนกระดาน ไม่ได้ใช้ AI",
+  ],
+  [
+    "business.next.doneTitle",
+    (m) => m.business.next.doneTitle,
+    "Every step is done",
+    "ครบทุกขั้นแล้ว",
+  ],
+  [
+    "business.next.done",
+    (m) => m.business.next.done,
+    "See it all in your brand guidebook.",
+    "ดูทั้งหมดได้ในคู่มือแบรนด์",
+  ],
+  [
+    "business.next.doneSkippedTitle",
+    (m) => m.business.next.doneSkippedTitle,
+    "Every step is done or skipped ({count} skipped)",
+    "ครบทุกขั้นแล้ว ข้ามไว้ {count} ขั้น",
+  ],
+  [
+    "business.next.doneSkipped",
+    (m) => m.business.next.doneSkipped,
+    "Open your brand guidebook now, or come back to a skipped step any time.",
+    "เปิดคู่มือแบรนด์ได้เลย ขั้นที่ข้ามไว้กลับมาทำเมื่อไรก็ได้",
+  ],
+  [
+    "business.next.stopped",
+    (m) => m.business.next.stopped,
+    "This version cannot go on from {node}.",
+    "เวอร์ชันนี้ไปต่อจาก{node}ไม่ได้",
+  ],
+  [
+    "business.next.path",
+    (m) => m.business.next.path,
+    "Your path to the guidebook",
+    "ทางสู่คู่มือแบรนด์",
+  ],
+  ["business.next.rail.done", (m) => m.business.next.rail.done, "Done", "เสร็จแล้ว"],
+  ["business.next.rail.waiting", (m) => m.business.next.rail.waiting, "Waiting", "รอขั้นก่อนหน้า"],
+  ["business.next.rail.stopped", (m) => m.business.next.rail.stopped, "Stops here", "หยุดที่นี่"],
+  ["business.next.rail.open", (m) => m.business.next.rail.open, "Not done yet", "ยังไม่ได้ทำ"],
+];
+
+describe("the PR 1 words of the spec's Strings table (ORV-346)", () => {
+  it.each(STRINGS)("%s in English and in Thai", (_key, read, english, thai) => {
+    expect(read(messagesFor("en"))).toBe(english);
+    expect(read(messagesFor("th"))).toBe(thai);
   });
 });

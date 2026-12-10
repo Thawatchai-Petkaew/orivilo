@@ -4,6 +4,7 @@ import {
   type BusinessFieldLabelKey,
   type BusinessFieldReading,
   type BusinessNodeId,
+  type BusinessView,
   type BusinessReadReason,
   CULTURE_FLAGS,
   type CultureFlag,
@@ -28,6 +29,7 @@ import type { EvidenceItem } from "../components/index";
 import { formatNumber } from "../i18n/format";
 import { DATE_TAGS, type Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
+import type { NextActionKey, NextStep, PathState } from "./next-step";
 
 /**
  * Looks the engine's keys up in the catalog for the three business screens (ORV-281 tech notes
@@ -683,4 +685,106 @@ export function briefItems(items: readonly InputEvidence[]): EvidenceItem[] {
  */
 export function readingQuotes(reading: BusinessFieldReading): EvidenceItem[] {
   return briefItems(reading.spans).map((item) => ({ ...item, fromModel: reading.item.fromModel }));
+}
+
+// ----- the next step of the board (ORV-346, `next-action-1`, `path-end-1`) -----
+
+/** The words of each action key `nextStepOf` can name: the catalog entry the key is. */
+const ACTION_TEXT: Record<NextActionKey, (m: Messages) => string> = {
+  "business.positioning.draft": (m) => m.business.positioning.draft,
+  "business.positioning.writeOwn": (m) => m.business.positioning.writeOwn,
+  "business.next.pickOption": (m) => m.business.next.pickOption,
+  "business.identity.describe": (m) => m.business.identity.describe,
+  "business.question.subBrands": (m) => m.business.question.subBrands,
+  "business.name.give": (m) => m.business.name.give,
+  "business.question.appIcon": (m) => m.business.question.appIcon,
+  "business.logoMark.draw": (m) => m.business.logoMark.draw,
+  "business.next.pickDraft": (m) => m.business.next.pickDraft,
+  "business.logoMark.drawAgain": (m) => m.business.logoMark.drawAgain,
+  "business.color.give": (m) => m.business.color.give,
+  "business.question.scripts": (m) => m.business.question.scripts,
+};
+
+/** The words of the action a step names: the button label, or the question the step asks. */
+export function nextActionLine(m: Messages, step: Extract<NextStep, { kind: "next" }>): string {
+  return ACTION_TEXT[step.action](m);
+}
+
+/** The lines of the region's plane (design 3.2 and 4); `reason` goes under the button, not in the plane. */
+export type PlaneLines = {
+  /** `business.next.title` over a node, none in a D or X state. */
+  eyebrow: string | null;
+  headline: string;
+  line: string;
+  /** N12 only: Colour's own line, which says why the step is on Brand personality. */
+  reason: string | null;
+};
+
+/**
+ * What the region says for a step: the node and the action in an N state, the done lines in D1 and
+ * D2, "this version cannot go on from {node}" and the node's reason in X1 to X3 (X3 reads the state
+ * line of the node in `view`). Resolved text, so a language switch draws again with no new load.
+ */
+export function nextPlaneLines(
+  m: Messages,
+  locale: Locale,
+  step: NextStep,
+  view: BusinessView,
+): PlaneLines {
+  const next = m.business.next;
+  if (step.kind === "next") {
+    return {
+      eyebrow: next.title,
+      headline: nodeTitle(m, step.node),
+      line: nextActionLine(m, step),
+      reason: step.reason === undefined ? null : m.business.color.needsPersonality,
+    };
+  }
+  if (step.kind === "done") {
+    return step.state === "D1"
+      ? { eyebrow: null, headline: next.doneTitle, line: next.done, reason: null }
+      : {
+          eyebrow: null,
+          headline: fill(next.doneSkippedTitle, { count: formatNumber(step.skipped, locale) }),
+          line: next.doneSkipped,
+          reason: null,
+        };
+  }
+  const reasons = {
+    "business.architecture.notInVersion": m.business.architecture.notInVersion,
+    "business.color.notDecided": m.business.color.notDecided,
+    stateLine: stateLineOf(m, locale, view, step.node),
+  } as const;
+  return {
+    eyebrow: null,
+    headline: fill(next.stopped, { node: nodeTitle(m, step.node) }),
+    line: reasons[step.reason],
+    reason: null,
+  };
+}
+
+/** The state line of a path node as its card reads it. */
+function stateLineOf(
+  m: Messages,
+  locale: Locale,
+  view: BusinessView,
+  id: Extract<NextStep, { kind: "stopped" }>["node"],
+): string {
+  const foundation = view.foundation.find((n) => n.id === id);
+  if (foundation !== undefined) return foundationStateLine(m, locale, foundation);
+  const node = view.nodes.find((n) => n.id === id);
+  return node === undefined ? "" : m.business.state[node.state];
+}
+
+/** The word the path rail puts beside a node (design 3.3); a skipped node keeps the card's own word. */
+export function railWord(m: Messages, state: PathState): string {
+  const words: Record<PathState, string> = {
+    next: m.business.next.title,
+    done: m.business.next.rail.done,
+    waiting: m.business.next.rail.waiting,
+    skipped: m.business.state.skipped,
+    stopped: m.business.next.rail.stopped,
+    open: m.business.next.rail.open,
+  };
+  return words[state];
 }
