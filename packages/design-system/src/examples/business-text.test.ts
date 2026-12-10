@@ -1436,6 +1436,20 @@ describe.each(LOCALES)("next step words, %s", (locale) => {
     });
   });
 
+  it("X1's Thai reason holds one zero width space, after the first phrase, and the visible words are the spec's (design row X1)", () => {
+    const thai = th.business.architecture.notInVersion;
+    expect(thai.split("\u200b")).toEqual([
+      "แบรนด์ที่อยู่เหนือหรือใต้แบรนด์อื่น",
+      "ต้องศึกษาโครงสร้างแบรนด์ ซึ่งเวอร์ชันนี้ยังไม่ได้ทำ",
+    ]);
+    // Without the space the words are the spec's.
+    expect(thai.replace("\u200b", "")).toBe(
+      "แบรนด์ที่อยู่เหนือหรือใต้แบรนด์อื่นต้องศึกษาโครงสร้างแบรนด์ ซึ่งเวอร์ชันนี้ยังไม่ได้ทำ",
+    );
+    // English is unchanged and holds none.
+    expect(en.business.architecture.notInVersion).not.toContain("\u200b");
+  });
+
   it("X2 names Colour and its own reason", () => {
     expect(nextPlaneLines(m, locale, stepOf("X2"), nextStepView("X2", locale))).toEqual({
       eyebrow: null,

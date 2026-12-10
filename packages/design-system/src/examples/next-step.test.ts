@@ -819,6 +819,72 @@ describe("wholeCardView (design 3.4, how the view is found)", () => {
     expect(wholeCardView(boxes, ["a"], PANE, PAD, null, 1, 0.3, "centre")).toEqual(once);
   });
 
+  describe("the board's own border (the edge argument)", () => {
+    const a = box("a", 0, 0, 300, 100);
+    const place = wholeCardView([a], ["a"], PANE, PAD, null, 1, 0.3, "centre");
+
+    it("counts a card as outside only past the border: a card whose top is on the pane's foot still shows in the border", () => {
+      // The card's top is exactly the pane's foot at the view found without it.
+      const c = box("c", 0, PANE.h - place.y, 100, 40);
+      const flush = wholeCardView([a, c], ["a"], PANE, PAD, null, 1, 0.3, "centre");
+      expect(flush).toEqual(place);
+      const withBorder = wholeCardView([a, c], ["a"], PANE, PAD, null, 1, 0.3, "centre", 1);
+      expect(withBorder.whole).toBe(true);
+      // One px down is the finest the search goes: the card then stands wholly outside the border.
+      expect(withBorder).toEqual({ ...place, y: place.y + 1 });
+      // Under the border's own rule the card is whole or has no point in the pane or its border.
+      const top = c.y * withBorder.zoom + withBorder.y;
+      const bottom = (c.y + c.h) * withBorder.zoom + withBorder.y;
+      expect(top >= PANE.h + 1 || (top >= 16 && bottom <= PANE.h - 16)).toBe(true);
+    });
+
+    it("gives the view it had when the border is 0", () => {
+      expect(wholeCardView([a], ["a"], PANE, PAD, null, 1, 0.3, "centre", 0)).toEqual(place);
+    });
+  });
+
+  describe("a frame held at the top stays at the top (design row W1)", () => {
+    // The D1 boxes of design round 4 at 360 by 740: Colour is framed, Logo type sits under it.
+    const d1 = [
+      box("color", 2376, 40, 320, 201, 23.5),
+      box("logo-type", 2376, 400, 320, 117, 23.5),
+    ];
+    const pane360 = { w: 310, h: 516 };
+    const pad360 = { top: 16, right: 16, bottom: 74, left: 16 };
+    const dock360: PaneRect = { left: 8, top: 458, right: 302, bottom: 508 };
+
+    it("takes the next zoom down rather than a pan far below the place (0.85 and pan y 6, not 0.86 and 198)", () => {
+      const view = wholeCardView(d1, ["color"], pane360, pad360, dock360, 0.9, 0.3, "top");
+      expect(view).toEqual({ x: expect.any(Number), y: 6, zoom: 0.85, whole: true });
+      expect(breaks(d1, view, pane360, dock360)).toEqual([]);
+    });
+
+    it("keeps the framed card's top with its label within 12 px of its place", () => {
+      const view = wholeCardView(d1, ["color"], pane360, pad360, dock360, 0.9, 0.3, "top");
+      // The place is the padded top: the label starts at pad.top.
+      expect(view.y + 40 * view.zoom - 23.5 - pad360.top).toBeGreaterThanOrEqual(0);
+      expect(view.y + 40 * view.zoom - 23.5 - pad360.top).toBeLessThanOrEqual(12);
+    });
+
+    it("still searches every pan when no zoom holds the place (the second pass)", () => {
+      // An unframed card above the frame is cut at the top by every pan within 12 px of the place, at
+      // every zoom: only a pan far below the place makes it whole, so the second pass takes it.
+      const boxes = [box("a", 0, 0, 100, 60, 20), box("c", 0, -100, 100, 80, 20)];
+      const pane = { w: 300, h: 330 };
+      const pad = { top: 16, right: 16, bottom: 16, left: 16 };
+      const view = wholeCardView(boxes, ["a"], pane, pad, null, 0.9, 0.3, "top");
+      expect(view.whole).toBe(true);
+      expect(view.zoom).toBe(0.9);
+      expect(view.y).toBeGreaterThan(36 + 12);
+      expect(breaks(boxes, view, pane, null)).toEqual([]);
+    });
+
+    it("gives a centred frame the view it had before W1", () => {
+      const view = wholeCardView(d1, ["color"], pane360, pad360, dock360, 0.9, 0.3, "centre");
+      expect(view).toEqual({ x: expect.any(Number), y: 196, zoom: 0.86, whole: true });
+    });
+  });
+
   it("uses the zooms the design names: 1 wide, 0.9 narrower, down to 0.3", () => {
     expect(WHOLE_ZOOM).toEqual({ wide: 1, narrow: 0.9, min: 0.3 });
     // A board narrower than 640 px frames the next node alone (design 3.4).

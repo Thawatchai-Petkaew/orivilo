@@ -24,9 +24,13 @@ import { nodeTitle } from "./business-text";
 /**
  * Where each node sits, in board pixels (ORV-346 design 5A.3): the columns are 472 apart (a card is
  * 320, the edge lane 152, wide enough for the port name pills to clear the next card), 480 before
- * Name and Logo type, whose pill "Brand architecture" in English needs 160. The stages read left to right, told,
- * strategy, identity. Typography sits above Logo mark so no edge
- * runs behind a card and comes out as if that card fed it.
+ * Name (a lane of 160) and 500 before Logo type (180), whose pill "Brand architecture" in English
+ * needs the room (the lane before Logo type was 160 until that pill stood 6 world px from Name's
+ * handle on CI's fonts, 10.4 on the Mac's).
+ * The stages read left to right, told, strategy, identity. Typography sits above Logo mark so no edge
+ * runs behind a card and comes out as if that card fed it. A card under another keeps its neighbour's
+ * label plus 8 world px (46 at the least first-view zoom, 0.6) below the upper card's tallest foot,
+ * the tallest each node reaches in design 5A.3's table: Name 450, Logo mark 200, Brand architecture 620.
  */
 export const BUSINESS_POSITIONS: Record<
   BusinessNodeId | FoundationNodeId,
@@ -40,14 +44,14 @@ export const BUSINESS_POSITIONS: Record<
   // Stage 02, brand strategy.
   positioning: { x: 944, y: 236 },
   "identity-frame": { x: 1416, y: -200 },
-  architecture: { x: 1416, y: 600 },
-  name: { x: 1896, y: 420 },
+  architecture: { x: 1416, y: 620 },
+  name: { x: 1896, y: 450 },
   "core-idea": { x: 1896, y: 220 },
   // Stage 03, visual identity.
-  "logo-type": { x: 2376, y: 400 },
-  "logo-mark": { x: 2848, y: 120 },
-  color: { x: 2376, y: 40 },
-  typography: { x: 2848, y: -120 },
+  "logo-type": { x: 2396, y: 400 },
+  "logo-mark": { x: 2868, y: 200 },
+  color: { x: 2396, y: 40 },
+  typography: { x: 2868, y: -120 },
 };
 
 /** The three stages of the board (design 5A.2) with the nodes each holds: told, strategy, identity. */

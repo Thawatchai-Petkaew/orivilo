@@ -402,7 +402,7 @@ async function expectBoard(
   // ORV-339 B1 and B5, positions of ORV-346 design 5A.3: the Logo mark card sits in the last column below Typography, shows its state line and
   // the three names of what its drafts are drawn from, never an image, a count or an AI word.
   const mark = nodeEl(canvasElement, "logo-mark");
-  await expect(mark.style.transform).toContain("translate(2848px, 120px)");
+  await expect(mark.style.transform).toContain("translate(2868px, 200px)");
   const markCard = mark.querySelector(".ds-node") as HTMLElement;
   const markNode = view.foundation.find((n) => n.id === "logo-mark");
   await expect(markCard.querySelector("[data-node-state]")?.getAttribute("data-node-state")).toBe(
@@ -662,11 +662,11 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
     m.business.field.never,
     m.business.field.personality,
   ]);
-  await expectFoundationCard(root, m, "architecture", { x: 1416, y: 600 }, list("positioning"), [
+  await expectFoundationCard(root, m, "architecture", { x: 1416, y: 620 }, list("positioning"), [
     m.business.field.subBrands,
     m.business.field.architecture,
   ]);
-  await expectFoundationCard(root, m, "name", { x: 1896, y: 420 }, list("positioning"), [
+  await expectFoundationCard(root, m, "name", { x: 1896, y: 450 }, list("positioning"), [
     m.business.field.workingName,
   ]);
   // PR 3 (design 10): Core idea sits above Name in column 5 and shows the gate line.
@@ -680,12 +680,12 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
     m.business.state.gate,
   );
   // ORV-298 PR 3, spec row 35: Logo type right of Name and Brand architecture, its two field names and no value.
-  await expectFoundationCard(root, m, "logo-type", { x: 2376, y: 400 }, list("positioning"), [
+  await expectFoundationCard(root, m, "logo-type", { x: 2396, y: 400 }, list("positioning"), [
     m.business.field.appIcon,
     m.business.field.logoType,
   ]);
   // ORV-298 PR 1, spec row 12: Colour right of Brand personality, its five field names and no value.
-  await expectFoundationCard(root, m, "color", { x: 2376, y: 40 }, list("positioning"), [
+  await expectFoundationCard(root, m, "color", { x: 2396, y: 40 }, list("positioning"), [
     m.business.field.signature,
     m.business.field.neutral,
     m.business.field.canvas,
@@ -693,7 +693,7 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
     m.business.field.crowded,
   ]);
   // ORV-298 PR 2, spec row 18: Typography right of Colour, its three field names and no value.
-  await expectFoundationCard(root, m, "typography", { x: 2848, y: -120 }, list("positioning"), [
+  await expectFoundationCard(root, m, "typography", { x: 2868, y: -120 }, list("positioning"), [
     m.business.field.scripts,
     m.business.field.readingFace,
     m.business.field.displayFace,
@@ -864,8 +864,8 @@ async function boardAt1440Play(canvasElement: HTMLElement, m: Messages) {
     const box = region.getBoundingClientRect();
     // The width sets the fit: 0.381 in the 1392 px the board had alone on the page, and in the
     // 1016 px it has beside the next step's aside (ORV-346 design 3.1) it is that zoom in proportion.
-    // ORV-346 design 5A.3 moved the columns in and its 1.2 put the lanes at 152, and 160 before Name and Logo type: the world is 3168 px wide, where it was 3184.
-    const fitHere = (0.381 * box.width * 3184) / (1392 * 3168);
+    // ORV-346 design 5A.3 moved the columns in and put the lanes at 152, and 160 before Name and 180 before Logo type (v1.4): the world is 3188 px wide, where it was 3184.
+    const fitHere = (0.381 * box.width * 3184) / (1392 * 3188);
     await expect(Math.abs(zoomOf(canvasElement) - fitHere)).toBeLessThanOrEqual(0.01);
     for (const id of BOARD_NODES) {
       const r = nodeEl(canvasElement, id).getBoundingClientRect();
@@ -3394,9 +3394,55 @@ async function d2Play(root: HTMLElement, m: Messages, locale: Locale) {
   );
   await expect(nextPart(region, "next-step-action")).toBe(m.business.next.doneSkipped);
 }
+/**
+ * The line each visible character of `el` is drawn on: its text, and the rounded top of the character's
+ * own box (zero width spaces and spaces carry none). Read from ranges, not from class names (L-0018).
+ */
+function drawnLines(el: HTMLElement): { text: string; tops: (number | null)[] } {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let text = "";
+  const tops: (number | null)[] = [];
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const data = node.textContent ?? "";
+    for (let i = 0; i < data.length; i++) {
+      text += data[i];
+      const range = document.createRange();
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const box = range.getBoundingClientRect();
+      tops.push(
+        /\s|\u200b/.test(data[i] as string) || box.width === 0 ? null : Math.round(box.top),
+      );
+    }
+  }
+  return { text, tops };
+}
+
+/** Design row X1 at 1440 by 900: the reason's last English line holds more than one word; the Thai one breaks at its phrases. */
+async function expectReasonBreaks(region: HTMLElement, locale: Locale) {
+  const action = region.querySelector("[data-next-step-action]") as HTMLElement;
+  const { text, tops } = drawnLines(action);
+  const lines = [...new Set(tops.filter((t): t is number => t !== null))].sort((x, y) => x - y);
+  if (locale === "th") {
+    await expect(text.split("\u200b").length - 1, "one zero width space").toBe(1);
+    await expect(lines, "three line boxes").toHaveLength(3);
+    return;
+  }
+  const last = lines.at(-1);
+  const first = tops.findIndex((t) => t === last);
+  await expect(
+    text.slice(first).trim().split(/\s+/).length,
+    `the last line "${text.slice(first).trim()}" holds more than one word`,
+  ).toBeGreaterThan(1);
+}
+
 async function x1Play(root: HTMLElement, m: Messages, locale: Locale) {
   await doneRegion(root, m, locale, true);
   const region = regionOf(root);
+  await atWindow(1440, 900, async () => {
+    await boardReady(root);
+    await expectReasonBreaks(region, locale);
+  });
   await expect(region.getAttribute("data-next-state")).toBe("X1");
   await expect(nextPart(region, "next-step-headline")).toBe(
     fill(m.business.next.stopped, { node: nodeTitle(m, "architecture") }),
@@ -3672,13 +3718,41 @@ async function railPlay(root: HTMLElement, m: Messages, id: keyof typeof RAIL_WO
         railWordOf(m, want),
       );
     }
-    // One current row in N1 and N4, the node the region names; none in D1, D2 and X1.
-    const current = list.querySelectorAll("[data-current]");
-    await expect(current).toHaveLength(id === "N1" || id === "N4" ? 1 : 0);
-    if (current[0] !== undefined) {
-      await expect(current[0].getAttribute("data-path-node")).toBe(
+    // Design row R1: no row is drawn as the current row; in N1 and N4 one row reads next, the node the
+    // region names, marked `aria-current="step"`, on the ground of a waiting row and heavier by weight.
+    await expect(list.querySelectorAll("[data-current]")).toHaveLength(0);
+    const next = list.querySelectorAll<HTMLElement>('[data-path-state="next"]');
+    await expect(next).toHaveLength(id === "N1" || id === "N4" ? 1 : 0);
+    await expect(list.querySelectorAll('[aria-current="step"]')).toHaveLength(next.length);
+    const control = getComputedStyle(controlOf(root));
+    for (const row of rows) {
+      const ground = getComputedStyle(row);
+      await expect(ground.backgroundColor, RAIL_NODES[rows.indexOf(row)]).not.toBe(
+        control.backgroundColor,
+      );
+    }
+    if (next[0] !== undefined) {
+      const row = next[0];
+      await expect(row.getAttribute("aria-current")).toBe("step");
+      await expect(row.getAttribute("data-path-node")).toBe(
         id === "N1" ? "positioning" : "identity-frame",
       );
+      const waiting = list.querySelector('[data-path-state="waiting"]') as HTMLElement;
+      const ground = getComputedStyle(row);
+      const rest = getComputedStyle(waiting);
+      await expect(ground.backgroundColor).toBe(rest.backgroundColor);
+      await expect(ground.backgroundImage).toBe(rest.backgroundImage);
+      // The weight the title's own text is drawn in: the element that holds its first text.
+      const weight = (el: HTMLElement) => {
+        const main = el.querySelector(".ds-row__main") as HTMLElement;
+        const at = document.createTreeWalker(main, NodeFilter.SHOW_TEXT).nextNode();
+        return getComputedStyle(at?.parentElement as HTMLElement).fontWeight;
+      };
+      const ink = (el: HTMLElement) =>
+        getComputedStyle(el.querySelector(".ds-row__end span") as HTMLElement).color;
+      await expect(ink(row), "the next word is in the primary ink").not.toBe(ink(waiting));
+      await expect(weight(row)).toBe("500");
+      await expect(weight(waiting)).toBe("400");
     }
     // A glyph in front of every title, hidden from a screen reader, and no Tab stop in the list.
     for (const row of rows) {
@@ -3690,12 +3764,16 @@ async function railPlay(root: HTMLElement, m: Messages, id: keyof typeof RAIL_WO
     await expect(within(root).queryByRole("list", { name: m.business.next.path })).toBeNull();
   });
 }
-const railStory = (id: keyof typeof RAIL_WORDS, locale: Locale) =>
-  nextStory(id, locale, (root, m) => railPlay(root, m, id));
+const railStory = (id: keyof typeof RAIL_WORDS, locale: Locale, mode: "light" | "dark" = "light") =>
+  nextStory(id, locale, (root, m) => railPlay(root, m, id), { mode });
 export const RailN1: Story = railStory("N1", "th");
 export const RailN1English: Story = railStory("N1", "en");
 export const RailN4: Story = railStory("N4", "th");
 export const RailN4English: Story = railStory("N4", "en");
+export const RailN1Dark: Story = railStory("N1", "th", "dark");
+export const RailN1EnglishDark: Story = railStory("N1", "en", "dark");
+export const RailN4Dark: Story = railStory("N4", "th", "dark");
+export const RailN4EnglishDark: Story = railStory("N4", "en", "dark");
 export const RailD1: Story = railStory("D1", "th");
 export const RailD1English: Story = railStory("D1", "en");
 export const RailD2: Story = railStory("D2", "th");
@@ -3811,14 +3889,113 @@ function smallestTextOnScreen(root: HTMLElement, m: Messages): { size: number; o
   return smallest;
 }
 
+/**
+ * Row 21 and design row P2: no card, with its label, overlaps another, and where two cards share any
+ * x the lower one's label starts at least 8 world px (8 times the zoom on screen) under the upper
+ * one's foot. Typed here from the spec. It reads the boxes of every node of the board, in view or not,
+ * at the zoom the board is at; half a pixel of slack for the browser's rounding. Returns one line per
+ * pair that breaks it.
+ */
+function cardsTooNear(root: HTMLElement): string[] {
+  const zoom = zoomOf(root);
+  const slack = 0.5;
+  const cards = [...root.querySelectorAll<HTMLElement>(".react-flow__node")].map((node) => {
+    const body = edgesOf(node.getBoundingClientRect());
+    const label = node.querySelector(".ds-node__label");
+    return {
+      id: node.getAttribute("data-id") ?? "",
+      body,
+      withLabel: cardWithLabel(node),
+      labelTop: label === null ? body.top : label.getBoundingClientRect().top,
+    };
+  });
+  const found: string[] = [];
+  for (const [i, a] of cards.entries()) {
+    for (const b of cards.slice(i + 1)) {
+      const across =
+        Math.min(a.withLabel.right, b.withLabel.right) -
+        Math.max(a.withLabel.left, b.withLabel.left);
+      const down =
+        Math.min(a.withLabel.bottom, b.withLabel.bottom) -
+        Math.max(a.withLabel.top, b.withLabel.top);
+      if (across > slack && down > slack) {
+        found.push(
+          `${a.id} and ${b.id} overlap by ${down.toFixed(1)} px down and ${across.toFixed(1)} px across`,
+        );
+        continue;
+      }
+      if (across <= slack) continue;
+      const [upper, lower] = a.body.top <= b.body.top ? [a, b] : [b, a];
+      const gap = lower.labelTop - upper.body.bottom;
+      if (gap < 8 * zoom - slack) {
+        found.push(
+          `${lower.id}'s label is ${(gap / zoom).toFixed(1)} world px under ${upper.id}'s foot, under 8`,
+        );
+      }
+    }
+  }
+  return found;
+}
+
+/** Design row P2: `cardsTooNear` finds no pair. */
+const expectCardsApart = (root: HTMLElement) => expect(cardsTooNear(root)).toEqual([]);
+
+/**
+ * Design row W1 at 360 by 740: the framed card, with its label, starts 16 to 18 px under the board
+ * box's top, and with `foot` its foot is at most 740 in the window.
+ */
+async function expectHeldAtTop(root: HTMLElement, m: Messages, id: string, foot: boolean) {
+  const board = within(root)
+    .getByRole("region", { name: m.business.board.label })
+    .getBoundingClientRect();
+  const card = cardWithLabel(nodeEl(root, id));
+  const under = card.top - board.top;
+  await expect(
+    under,
+    `${id} starts ${under.toFixed(1)} px under the board's top`,
+  ).toBeGreaterThanOrEqual(16 - 0.5);
+  await expect(
+    under,
+    `${id} starts ${under.toFixed(1)} px under the board's top`,
+  ).toBeLessThanOrEqual(18 + 0.5);
+  if (foot) {
+    // The fixture note is the story's own line above the screen (the app has none): measure without it.
+    const notes = [...root.querySelectorAll<HTMLElement>("[data-fixture-note]")];
+    for (const note of notes) note.style.display = "none";
+    try {
+      const bottom = cardWithLabel(nodeEl(root, id)).bottom;
+      await expect(
+        bottom,
+        `${id} ends at ${bottom.toFixed(1)} of a 740 px window`,
+      ).toBeLessThanOrEqual(740);
+    } finally {
+      for (const note of notes) note.style.display = "";
+    }
+  }
+}
+
+/** What a first-view story checks beyond whole cards: the floor, the stacked pairs, the phone's held frame. */
+interface FirstView {
+  /** At 1440 no board text is under 10 px. */
+  floor: boolean;
+  /** `expectCardsApart` (design row P2) at every size. */
+  apart: boolean;
+  /** At 360 by 740 the framed card (D1 and X1: Colour) is held at the board's top; `foot` adds its foot in the window. */
+  held?: { id: string; foot: boolean };
+}
+
 /** Row 21 at one window: the cards are whole or outside, and at 1440 no text is under 10 px. */
-async function firstViewPlay(root: HTMLElement, m: Messages, floor: boolean) {
+async function firstViewPlay(root: HTMLElement, m: Messages, check: FirstView, phone: boolean) {
   await boardReady(root);
   // The window has just been resized: the board frames itself again, so wait for that.
   await waitFor(() => expect(cutCards(root, m)).toEqual([]));
   await settled(root);
   await expect(cutCards(root, m)).toEqual([]);
-  if (floor) {
+  if (check.apart) await expectCardsApart(root);
+  if (phone && check.held !== undefined) {
+    await expectHeldAtTop(root, m, check.held.id, check.held.foot);
+  }
+  if (check.floor) {
     const text = smallestTextOnScreen(root, m);
     await expect(
       Math.round(text.size),
@@ -3828,18 +4005,37 @@ async function firstViewPlay(root: HTMLElement, m: Messages, floor: boolean) {
 }
 
 /** Each state at 1440 by 900, 1280 by 800 and 360 by 740, as the row names them. */
-async function firstViewAtEverySize(root: HTMLElement, m: Messages, floor: boolean) {
-  await atWindow(1440, 900, () => firstViewPlay(root, m, floor));
-  await atWindow(1280, 800, () => firstViewPlay(root, m, false));
-  await atWindow(360, 740, () => firstViewPlay(root, m, false));
+async function firstViewAtEverySize(root: HTMLElement, m: Messages, check: FirstView) {
+  await atWindow(1440, 900, () => firstViewPlay(root, m, check, false));
+  await atWindow(1280, 800, () => firstViewPlay(root, m, { ...check, floor: false }, false));
+  await atWindow(360, 740, () => firstViewPlay(root, m, { ...check, floor: false }, true));
 }
-const firstViewStory = (id: NextFixtureId, locale: Locale, floor: boolean) =>
-  nextStory(id, locale, (root, m) => firstViewAtEverySize(root, m, floor));
-export const FirstViewN1: Story = firstViewStory("N1", "th", true);
-export const FirstViewN1English: Story = firstViewStory("N1", "en", true);
-export const FirstViewN4: Story = firstViewStory("N4", "th", false);
-export const FirstViewN9: Story = firstViewStory("N9", "th", true);
-export const FirstViewN9English: Story = firstViewStory("N9", "en", true);
-export const FirstViewD1: Story = firstViewStory("D1", "th", true);
-export const FirstViewD1English: Story = firstViewStory("D1", "en", true);
-export const FirstViewX1: Story = firstViewStory("X1", "th", false);
+const firstViewStory = (id: NextFixtureId, locale: Locale, check: Partial<FirstView> = {}) =>
+  nextStory(id, locale, (root, m) =>
+    firstViewAtEverySize(root, m, { floor: false, apart: false, ...check }),
+  );
+export const FirstViewN1: Story = firstViewStory("N1", "th", { floor: true, apart: true });
+export const FirstViewN1English: Story = firstViewStory("N1", "en", { floor: true });
+export const FirstViewN4: Story = firstViewStory("N4", "th");
+export const FirstViewN9: Story = firstViewStory("N9", "th", { floor: true, apart: true });
+export const FirstViewN9English: Story = firstViewStory("N9", "en", { floor: true, apart: true });
+export const FirstViewD1: Story = firstViewStory("D1", "th", {
+  floor: true,
+  apart: true,
+  held: { id: "color", foot: true },
+});
+export const FirstViewD1English: Story = firstViewStory("D1", "en", {
+  floor: true,
+  apart: true,
+  held: { id: "color", foot: true },
+});
+export const FirstViewD2: Story = firstViewStory("D2", "th", { apart: true });
+export const FirstViewD2English: Story = firstViewStory("D2", "en", { apart: true });
+export const FirstViewX1: Story = firstViewStory("X1", "th", {
+  apart: true,
+  held: { id: "color", foot: false },
+});
+export const FirstViewX1English: Story = firstViewStory("X1", "en", {
+  apart: true,
+  held: { id: "color", foot: false },
+});

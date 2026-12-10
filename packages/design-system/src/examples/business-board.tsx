@@ -451,6 +451,9 @@ function FrameWhole({ step, graph }: { step: NextStep; graph: FrameGraph }) {
         label: labelHeight,
       }));
       const paneBox = dom.getBoundingClientRect();
+      // The board's own border stands around the pane: a card there still shows (row 21 reads the board box).
+      const boardBox = dom.parentElement?.getBoundingClientRect();
+      const edge = boardBox === undefined ? 0 : Math.max(0, paneBox.left - boardBox.left);
       const dockBox = dom
         .querySelector<HTMLElement>(".react-flow__panel.bottom")
         ?.getBoundingClientRect();
@@ -470,6 +473,7 @@ function FrameWhole({ step, graph }: { step: NextStep; graph: FrameGraph }) {
         narrow ? WHOLE_ZOOM.narrow : WHOLE_ZOOM.wide,
         WHOLE_ZOOM.min,
         narrow ? "top" : "centre",
+        edge,
       );
       void instance.current.setViewport(
         { x: placed.x, y: placed.y, zoom: placed.zoom },
@@ -522,7 +526,7 @@ function NextStepRegion({
             )}
           </p>
           <p
-            className={step.kind === "next" ? "text-body-lg" : "text-body-md"}
+            className={step.kind === "next" ? "text-body-lg" : "text-body-md text-pretty"}
             data-next-step-action=""
           >
             {step.kind === "next" ? lines.line : <Phrases text={lines.line} />}
@@ -596,18 +600,21 @@ function PathRail({ step, view }: { step: NextStep; view: BusinessView }) {
         {PATH_NODES.map((id: PathNodeId) => {
           const state = pathStateOf(view, step, id);
           const Glyph = RAIL_GLYPH[state];
+          // The next row is a rest row (design row R1): its glyph, its weight and its word mark it, on
+          // the ground of the others, so the view holds one primary bar, the control's.
+          const next = state === "next";
           return (
             <Row
               key={id}
               data-path-node={id}
               data-path-state={state}
-              current={state === "next"}
+              {...(next ? { "aria-current": "step" as const } : {})}
               lead={<Glyph />}
-              title={nodeTitle(m, id)}
+              title={
+                next ? <span className="text-label-md">{nodeTitle(m, id)}</span> : nodeTitle(m, id)
+              }
               end={
-                <span
-                  className={state === "next" ? "text-body-sm" : "text-body-sm text-text-secondary"}
-                >
+                <span className={next ? "text-label-md" : "text-body-sm text-text-secondary"}>
                   {railWord(m, state)}
                 </span>
               }
