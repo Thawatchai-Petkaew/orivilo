@@ -15,6 +15,7 @@ import {
   resolvedColor,
   rimOf,
 } from "../../testing/visual-asserts";
+import { parkPointer } from "../../testing/window";
 import { calendarFixtures as c } from "../fixtures";
 import { Button } from "../button/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover/Popover";
@@ -126,6 +127,7 @@ async function atViewport(width: number, height: number, check: () => Promise<vo
       await check();
     } finally {
       await resized(before.width, before.height);
+      await parkPointer();
     }
   });
 }
