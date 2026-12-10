@@ -2,8 +2,8 @@
 issue: ORV-346 (https://tpetkaew.atlassian.net/browse/ORV-346)
 lane: M (no contract change: the BusinessView shape, the public APIs of CanvasBoard, CanvasNode and PageHeader, and every token stay as they are; see "Contract and lane")
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode")
-version: 1.2
-design: docs/specs/ORV-346/design.md v1.1 (commit 79098b2)
+version: 1.3
+design: docs/specs/ORV-346/design.md v1.2 (commit 826e3e5)
 ---
 
 # ORV-346: the business board says the next step
@@ -55,6 +55,10 @@ What is real and what is not: the next step is worked out by fixed rules from th
 ## Rows that render nothing
 
 - Rows: 17, 18
+
+## Rows per PR
+
+- PR 309: rows 1-5, 8-13, 15-18, 21, 24
 
 ## Path states (read from the code)
 
@@ -159,16 +163,16 @@ The four lane L options of design section 11 (a `tone` field on `CanvasNode`, a 
 - The intake form, the project list, the guidebook page and the node views' own redesign beyond the next-step control (rows 3 and 6) and beyond the `data-next-action` mark and the pointer panel: the `data-next-action` mark (row 3), the pointer panel (row 6) and the four lead nodes' state line (row 7) are the only changes to the node views. Each other screen is a later screen of the pass.
 - Any change to what a node asks or stores, to `node-state-1`, to the marks or to which entries are allowed. That includes a confirm action on the four lead nodes and a way to change Brand architecture's answer.
 - Any new model call, and the sign-in screen.
-- Any look not in design v1.1.
+- Any look not in design v1.2.
 
 ## Open questions (each with its default)
 
-1. **Where and how the board shows the next step.** Resolved (designer, design v1.1; the main session accepted the region, control, rail, pointer, copy and focus of round 1): the region in an aside (emphasis plane, primary button, by-rule line, the path rail at 56 rem and up), the next tile on the named card, the board framed on the step (design section 3).
+1. **Where and how the board shows the next step.** Resolved (designer, design v1.1; the main session accepted the region, control, rail, pointer, copy and focus of round 1): the region in an aside (emphasis plane, primary button, by-rule line, the path rail at 56 rem and up), the next tile on the named card, the board framed on the step (design section 3). The owner approved the look of the two design sheets on 2026-12-10 (ORV-346 comment 11293: "หน้าตากระดานโอเค ลุยได้เลย"), so both PRs go ahead on design v1.2.
 2. **"Not confirmed yet" on the four lead nodes.** Resolved (main session under the owner's delegation, ORV-346 comment 11291): (a) "From your answers" ("จากคำตอบของคุณ") on those four, together with row 6. The guidebook's lead lines keep `business.state.proposed` until the guidebook's own pass.
 3. **Positioning with no value answer reads "Skipped for now" while its gate is open** (N2). Resolved (main session under the owner's delegation, ORV-346 comment 11291): (a) keep the word (ORV-281 row 24, ORV-285 gate table) and let the region and the view's `needsValue` line explain.
 4. **Brand personality skipped.** Resolved (main session under the owner's delegation, ORV-346 comment 11291): (a) the walk keeps naming it through Colour (N12), so this project never reaches D1 or D2, because horizon A's guidebook needs colour.
 5. **Name while Brand architecture is "Yes"** (X1). Resolved (main session under the owner's delegation, ORV-346 comment 11291): (a) Name is never named, as `next-step-1` says.
-6. **The split into PRs.** Resolved (main session, 2026-12-10; this ruling holds over the first paragraph of design section 9). PR 1 is the function and is safe whatever the owner says about the look: the pure helpers `nextStepOf` and `pathStateOf`, the words, the PR 1 keys of "Strings", the region with its control and by-rule line, the path rail, the D and X states, the header link by state (`path-end-1`), the lede, the `data-next-action` marks on the node views that row 3's focus needs, and rows 1 to 5, 8 to 13, 15, 16 and 24. In PR 1 the board keeps today's whole-board fit and today's card bodies. PR 2 is the look and the rest: the stages and positions (design B9, `StageLayer`), the whole-card framing (`FrameWhole`, `frameIdsOf`, `wholeCardView`), what a card shows at rest and the next tile (design B4, B6), the viewer's pointer panel and the lead nodes' word (rows 6 and 7), row 14, and rows 21, 22, 23, 25 and 26. Rows 17 to 19 apply to both PRs; row 20 at G5. The owner was sent the two design sheets on 2026-12-10 at about 21:30 +07; PR 2 waits for his word on the look, PR 1 does not.
+6. **The split into PRs.** Resolved (main session, 2026-12-10, moved during the build of PR 1; this ruling holds over the first paragraph of design section 9). With the 352 px aside, the old whole-board fit fell from 0.381 to about 0.278 at 1440 and cut titles, so PR 1 also takes the whole-card framing. PR 1 (PR 309): the pure helpers `nextStepOf` and `pathStateOf`, the words, the PR 1 keys of "Strings", the region with its control and by-rule line, the path rail, the D and X states, the header link by state (`path-end-1`), the lede, the `data-next-action` marks on the node views that row 3's focus needs, the whole-card framing (`frameIdsOf`, `wholeCardView`, `FrameWhole`, `fitView={false}` on the board), the positions of design 5A.3 and `BUSINESS_STAGES` as data, and rows 1 to 5, 8 to 13, 15 to 18, 21 and 24. In PR 1 the board keeps today's card bodies. PR 2: `StageLayer` (the stage names and grounds, row 22), the node kinds and the derived edge meaning (design B9), what a card shows at rest (row 23) and the next tile (row 25) (design B4, B6), the viewer's pointer panel (rows 6 and 26), the lead nodes' word (row 7), and row 14: rows 6, 7, 14, 22, 23, 25 and 26. Rows 17 to 19 run on each PR's head; row 20 at G5. "Rows per PR" holds the line of each PR that has a number.
 
 ## Worked examples
 
@@ -226,7 +230,7 @@ Expected output: `none`, which `path-end-1` reads as D1.
 
 ## Decisions this depends on
 
-- Design v1.1 (`docs/specs/ORV-346/design.md`, commit 79098b2): the region, rail, framing, stages, card at rest, next tile, pointer panel and copy.
+- Design v1.2 (`docs/specs/ORV-346/design.md`, commit 826e3e5): the region, rail, framing, stages, card at rest, next tile, pointer panel and copy; the positions of section 5A.3 (columns 472 apart, 160 px lanes before Name and before Logo type) and the first-view zooms of section 13.
 - ORV-281 (`docs/specs/ORV-281/spec.md`): `node-state-1`, the board, rows 22 to 25 (opening a node, focus return, Tab order).
 - ORV-285 (`docs/specs/ORV-285/spec.md`): `positioning-gate-1` and the gate's controls.
 - ORV-291 and ORV-298 (`docs/specs/ORV-291/spec.md`, `docs/specs/ORV-298/spec.md`): `foundation-marks-1`, `foundation-entry-1`, `expression-marks-1`, the foundation and expression controls.
@@ -239,3 +243,4 @@ Expected output: `none`, which `path-end-1` reads as D1.
 - 1.0 (2026-12-10): first version, from the owner's staging walk of 2026-12-08 and the screen pass line of the same day.
 - 1.1 (2026-12-10): takes design v1.1 section 7.1: the copy of rows 8 and 10 to 13 and N3's Thai, rows 6 and 15, the Strings table with its new keys and a PR column, the header link line of `path-end-1`, the out of scope line, and new rows 21 (whole cards at the first view), 22 (three named stages) and 23 (a card shows its value at rest); row 18 allows the B9 position, kind and edge name changes; open questions 1 to 6 resolved, with the PR split ruled by the main session; the four lane L options not taken. Review downstream: design.md section 9's first paragraph and its front matter's spec version, the builder envelopes for PR 1 and PR 2, and the qa envelopes' row lists.
 - 1.2 (2026-12-10): new rows 24 (the path rail's nine rows by path state, PR 1), 25 (the next tile on the named card only, PR 2) and 26 (focus after the pointer panel swapped the node, and Escape back to the card that first opened the viewer, PR 2), from the gaps of the v1.1 report; open question 6's row lists take them. Review downstream: the builder envelopes for PR 1 and PR 2 and the qa envelopes' row lists.
+- 1.3 (2026-12-10): states what PR 309 builds: open question 6 takes the main session's moved split (the whole-card framing, the positions of design 5A.3, `BUSINESS_STAGES` as data and row 21 move to PR 1; PR 2 keeps `StageLayer`, node kinds, derived edges, the card at rest, the next tile, the pointer panel, the lead nodes' word and rows 6, 7, 14, 22, 23, 25, 26); new section "Rows per PR" with the line for PR 309; the design pointer moves to design v1.2 (commit 826e3e5, lanes 472 and 160) in the front matter, "Decisions this depends on" and "Out of scope"; open question 1 records the owner's approval of the look (comment 11293). No row's bounds change. Review downstream: design.md front matter (version 1.1, spec v1.0), design.md section 9's first paragraph and section 13's round 3 line ("ORV-346 PR 2"), the PR 309 body, the builder envelope for PR 2 and the qa envelopes' row lists.
