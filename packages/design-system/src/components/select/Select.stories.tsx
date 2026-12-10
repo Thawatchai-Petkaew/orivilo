@@ -13,6 +13,7 @@ import {
   inVitest,
   resolvedColor,
 } from "../../testing/visual-asserts";
+import { parkPointer } from "../../testing/window";
 import { Matrix, Narrow } from "../matrix";
 import { Select, type SelectGroup, type SelectOption, type SelectProps } from "./Select";
 
@@ -119,6 +120,7 @@ async function atPhoneSize(check: () => Promise<void>) {
       await check();
     } finally {
       await resized(before.width, before.height);
+      await parkPointer();
     }
   });
 }

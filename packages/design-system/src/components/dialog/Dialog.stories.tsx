@@ -18,6 +18,7 @@ import {
   inVitest,
   resolvedColor,
 } from "../../testing/visual-asserts";
+import { parkPointer } from "../../testing/window";
 import { Matrix } from "../matrix";
 import {
   Dialog,
@@ -488,6 +489,7 @@ async function atWindow(width: number, height: number, check: () => Promise<void
       await check();
     } finally {
       await resized(before.width, before.height);
+      await parkPointer();
     }
   });
 }

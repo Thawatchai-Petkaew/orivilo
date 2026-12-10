@@ -806,8 +806,12 @@ async function playChain(root: HTMLElement) {
   await expect(opacityOf(edge("fg"))).toBe("0.4");
   await expect(opacityOf(edge("de"))).toBe("0.4");
   await expect(drawn(pathOf(board, "fg")).width).toBeCloseTo(1.5, 2);
-  const labels = [...board.querySelectorAll(".ds-edge__label")];
-  await expect(labels).toHaveLength(4);
+  // The board mounts a label after the click settles, so the read waits until all four are there.
+  const labels = await waitFor(() => {
+    const found = [...board.querySelectorAll(".ds-edge__label")];
+    expect(found).toHaveLength(4);
+    return found;
+  });
   for (const l of labels) {
     await expect(opacityOf(l)).toBe(l.hasAttribute("data-chain") ? "1" : "0.4");
   }
