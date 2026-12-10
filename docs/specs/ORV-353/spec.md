@@ -35,6 +35,11 @@ Why, v1.2: v1.1 guessed that a window size leaks. The builder of task ORV-353-b2
 | 9 | The PR of rows 4 to 8 merged into `develop` | CI runs on it and then on release PR 305 (`develop` into `main`) | Nothing | None | Row 3 holds for this PR, and then `gh pr checks 305` shows CI green on the release PR's head that holds this fix. Red: any red check on either PR |
 | 10 | Only if the builder finds that the chain board draws fewer than 4 edge labels at a real window size (a size a person can have), with the window state restored | The builder reads the labels at that size | Nothing in this PR | None | This PR does not change `CanvasEdge`, its recipe or its tokens. The PR body names the window size, the label count seen there and the run it came from, and names the separate Jira card that takes the component change. Rows 4 to 9 still hold. Red: a change to `CanvasEdge`, its recipe or its tokens in this PR, or such a finding with no named card |
 
+## Rows per PR
+
+- PR 306: rows 1-3
+- PR 307: rows 3-10
+
 ## Rows that render nothing
 
 - Rows: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
