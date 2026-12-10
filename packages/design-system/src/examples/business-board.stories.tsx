@@ -402,7 +402,7 @@ async function expectBoard(
   // ORV-339 B1 and B5, positions of ORV-346 design 5A.3: the Logo mark card sits in the last column below Typography, shows its state line and
   // the three names of what its drafts are drawn from, never an image, a count or an AI word.
   const mark = nodeEl(canvasElement, "logo-mark");
-  await expect(mark.style.transform).toContain("translate(2640px, 120px)");
+  await expect(mark.style.transform).toContain("translate(2848px, 120px)");
   const markCard = mark.querySelector(".ds-node") as HTMLElement;
   const markNode = view.foundation.find((n) => n.id === "logo-mark");
   await expect(markCard.querySelector("[data-node-state]")?.getAttribute("data-node-state")).toBe(
@@ -436,7 +436,14 @@ async function expectBoard(
   await waitFor(() => expect(zoomOf(canvasElement)).toBeCloseTo(1, 3));
   await expectCardsClear(canvasElement);
   await expectStateAlignment(canvasElement);
-  await expectPortPills(canvasElement, ["business-core", "audience", "competitive-frame"]);
+  await expectPortPills(canvasElement, [
+    "positioning",
+    "identity-frame",
+    "architecture",
+    "logo-type",
+    "color",
+    "typography",
+  ]);
   await userEvent.click(
     canvasElement.querySelector('[data-command="board.zoom-to-fit"]') as HTMLElement,
   );
@@ -452,7 +459,7 @@ async function expectBoard(
  * pills, and they keep clear of one another and of every other node. Measured at the zoom the board
  * is at. A pill outside the board's frame is not read, and at zoom 1 the board shows only part of the
  * world, so `whole` names the nodes whose every pill must be read: all eight at the fit zoom, and at
- * zoom 1 the three nodes of the middle column that the frame still holds whole (with eight nodes the world is wider, so the 100 percent view no longer holds Positioning whole; its four pills are read at the fit zoom).
+ * zoom 1 the six nodes the frame holds whole with the lane of 152 (ORV-346 design 5A.3, 1.2): Positioning, Identity frame, Architecture, Logo type, Colour and Typography. The three of the first column keep their right pill outside the frame there, so it is read at the fit zoom.
  */
 async function expectPortPills(
   root: HTMLElement,
@@ -650,16 +657,16 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
   const list = (...ids: (FoundationNodeId | BusinessNodeId)[]) =>
     new Intl.ListFormat(locale, { type: "conjunction" }).format(ids.map((id) => nodeTitle(m, id)));
   // The positions are the table of ORV-346 design 5A.3.
-  await expectFoundationCard(root, m, "identity-frame", { x: 1320, y: -200 }, list("positioning"), [
+  await expectFoundationCard(root, m, "identity-frame", { x: 1416, y: -200 }, list("positioning"), [
     m.business.field.person,
     m.business.field.never,
     m.business.field.personality,
   ]);
-  await expectFoundationCard(root, m, "architecture", { x: 1320, y: 600 }, list("positioning"), [
+  await expectFoundationCard(root, m, "architecture", { x: 1416, y: 600 }, list("positioning"), [
     m.business.field.subBrands,
     m.business.field.architecture,
   ]);
-  await expectFoundationCard(root, m, "name", { x: 1760, y: 420 }, list("positioning"), [
+  await expectFoundationCard(root, m, "name", { x: 1896, y: 420 }, list("positioning"), [
     m.business.field.workingName,
   ]);
   // PR 3 (design 10): Core idea sits above Name in column 5 and shows the gate line.
@@ -667,18 +674,18 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
     root,
     m,
     "core-idea",
-    { x: 1760, y: 220 },
+    { x: 1896, y: 220 },
     list("positioning"),
     [m.business.field.remember, m.business.field.coreIdea],
     m.business.state.gate,
   );
   // ORV-298 PR 3, spec row 35: Logo type right of Name and Brand architecture, its two field names and no value.
-  await expectFoundationCard(root, m, "logo-type", { x: 2200, y: 400 }, list("positioning"), [
+  await expectFoundationCard(root, m, "logo-type", { x: 2376, y: 400 }, list("positioning"), [
     m.business.field.appIcon,
     m.business.field.logoType,
   ]);
   // ORV-298 PR 1, spec row 12: Colour right of Brand personality, its five field names and no value.
-  await expectFoundationCard(root, m, "color", { x: 2200, y: 40 }, list("positioning"), [
+  await expectFoundationCard(root, m, "color", { x: 2376, y: 40 }, list("positioning"), [
     m.business.field.signature,
     m.business.field.neutral,
     m.business.field.canvas,
@@ -686,7 +693,7 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
     m.business.field.crowded,
   ]);
   // ORV-298 PR 2, spec row 18: Typography right of Colour, its three field names and no value.
-  await expectFoundationCard(root, m, "typography", { x: 2640, y: -120 }, list("positioning"), [
+  await expectFoundationCard(root, m, "typography", { x: 2848, y: -120 }, list("positioning"), [
     m.business.field.scripts,
     m.business.field.readingFace,
     m.business.field.displayFace,
@@ -857,8 +864,8 @@ async function boardAt1440Play(canvasElement: HTMLElement, m: Messages) {
     const box = region.getBoundingClientRect();
     // The width sets the fit: 0.381 in the 1392 px the board had alone on the page, and in the
     // 1016 px it has beside the next step's aside (ORV-346 design 3.1) it is that zoom in proportion.
-    // ORV-346 design 5A.3 moved the columns in: the world is 2960 px wide, where it was 3184.
-    const fitHere = (0.381 * box.width * 3184) / (1392 * 2960);
+    // ORV-346 design 5A.3 moved the columns in and its 1.2 put the lanes at 152, and 160 before Name and Logo type: the world is 3168 px wide, where it was 3184.
+    const fitHere = (0.381 * box.width * 3184) / (1392 * 3168);
     await expect(Math.abs(zoomOf(canvasElement) - fitHere)).toBeLessThanOrEqual(0.01);
     for (const id of BOARD_NODES) {
       const r = nodeEl(canvasElement, id).getBoundingClientRect();

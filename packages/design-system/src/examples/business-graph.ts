@@ -22,9 +22,11 @@ import { nodeTitle } from "./business-text";
  */
 
 /**
- * Where each node sits, in board pixels (ORV-346 design 5A.3): the columns are 440 apart (a card is
- * 320, the edge lane 120) and the stages read left to right, told, strategy, identity. Typography
- * sits above Logo mark so no edge runs behind a card and comes out as if that card fed it.
+ * Where each node sits, in board pixels (ORV-346 design 5A.3): the columns are 472 apart (a card is
+ * 320, the edge lane 152, wide enough for the port name pills to clear the next card), 480 before
+ * Name and Logo type, whose pill "Brand architecture" in English needs 160. The stages read left to right, told,
+ * strategy, identity. Typography sits above Logo mark so no edge
+ * runs behind a card and comes out as if that card fed it.
  */
 export const BUSINESS_POSITIONS: Record<
   BusinessNodeId | FoundationNodeId,
@@ -32,20 +34,20 @@ export const BUSINESS_POSITIONS: Record<
 > = {
   // Stage 01, what the person told.
   situation: { x: 0, y: 236 },
-  "business-core": { x: 440, y: 236 },
-  audience: { x: 440, y: 472 },
-  "competitive-frame": { x: 440, y: 0 },
+  "business-core": { x: 472, y: 236 },
+  audience: { x: 472, y: 472 },
+  "competitive-frame": { x: 472, y: 0 },
   // Stage 02, brand strategy.
-  positioning: { x: 880, y: 236 },
-  "identity-frame": { x: 1320, y: -200 },
-  architecture: { x: 1320, y: 600 },
-  name: { x: 1760, y: 420 },
-  "core-idea": { x: 1760, y: 220 },
+  positioning: { x: 944, y: 236 },
+  "identity-frame": { x: 1416, y: -200 },
+  architecture: { x: 1416, y: 600 },
+  name: { x: 1896, y: 420 },
+  "core-idea": { x: 1896, y: 220 },
   // Stage 03, visual identity.
-  "logo-type": { x: 2200, y: 400 },
-  "logo-mark": { x: 2640, y: 120 },
-  color: { x: 2200, y: 40 },
-  typography: { x: 2640, y: -120 },
+  "logo-type": { x: 2376, y: 400 },
+  "logo-mark": { x: 2848, y: 120 },
+  color: { x: 2376, y: 40 },
+  typography: { x: 2848, y: -120 },
 };
 
 /** The three stages of the board (design 5A.2) with the nodes each holds: told, strategy, identity. */

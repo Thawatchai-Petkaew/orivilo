@@ -351,22 +351,22 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
   });
 
   it("sets the nodes where the design table puts them (ORV-346 design 5A.3)", () => {
-    // Three stage columns of 440 (card 320, edge lane 120); Typography sits above Logo mark so no
+    // Three stage columns of 472 (card 320, edge lane 152); Typography sits above Logo mark so no
     // edge runs behind a card and comes out as if that card fed it.
     expect(graph.nodes.map((n) => [n.id, n.position.x, n.position.y])).toEqual([
       ["situation", 0, 236],
-      ["business-core", 440, 236],
-      ["audience", 440, 472],
-      ["competitive-frame", 440, 0],
-      ["positioning", 880, 236],
-      ["identity-frame", 1320, -200],
-      ["architecture", 1320, 600],
-      ["name", 1760, 420],
-      ["core-idea", 1760, 220],
-      ["logo-type", 2200, 400],
-      ["logo-mark", 2640, 120],
-      ["color", 2200, 40],
-      ["typography", 2640, -120],
+      ["business-core", 472, 236],
+      ["audience", 472, 472],
+      ["competitive-frame", 472, 0],
+      ["positioning", 944, 236],
+      ["identity-frame", 1416, -200],
+      ["architecture", 1416, 600],
+      ["name", 1896, 420],
+      ["core-idea", 1896, 220],
+      ["logo-type", 2376, 400],
+      ["logo-mark", 2848, 120],
+      ["color", 2376, 40],
+      ["typography", 2848, -120],
     ]);
     expect(Object.keys(BUSINESS_POSITIONS)).toEqual([...BUSINESS_NODES, ...FOUNDATION_NODES]);
   });

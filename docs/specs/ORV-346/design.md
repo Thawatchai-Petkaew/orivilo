@@ -256,17 +256,17 @@ A hue per stage for the edges needs a new field and tokens: named under section 
 
 ### 5A.3 Layout and look
 
-Positions (`BUSINESS_POSITIONS`, board px; columns 440 apart: card 320, edge lane 120; stage 03's typography sits above the logo mark so no edge runs behind a card and comes out as if that card fed it):
+Positions (`BUSINESS_POSITIONS`, board px; columns 472 apart: card 320, edge lane 152, and 160 before Name and before Logo type, where the English pill "Brand architecture" needs it to clear the next card (ORV-282 D4, 8 world px); stage 03's typography sits above the logo mark so no edge runs behind a card and comes out as if that card fed it):
 
 | Node              | x    | y    |     | Node       | x    | y    |
 | ----------------- | ---- | ---- | --- | ---------- | ---- | ---- |
-| situation         | 0    | 236  |     | core-idea  | 1760 | 220  |
-| competitive-frame | 440  | 0    |     | name       | 1760 | 420  |
-| business-core     | 440  | 236  |     | color      | 2200 | 40   |
-| audience          | 440  | 472  |     | logo-type  | 2200 | 400  |
-| positioning       | 880  | 236  |     | typography | 2640 | -120 |
-| identity-frame    | 1320 | -200 |     | logo-mark  | 2640 | 120  |
-| architecture      | 1320 | 600  |     |            |      |      |
+| situation         | 0    | 236  |     | core-idea  | 1896 | 220  |
+| competitive-frame | 472  | 0    |     | name       | 1896 | 420  |
+| business-core     | 472  | 236  |     | color      | 2376 | 40   |
+| audience          | 472  | 472  |     | logo-type  | 2376 | 400  |
+| positioning       | 944  | 236  |     | typography | 2848 | -120 |
+| identity-frame    | 1416 | -200 |     | logo-mark  | 2848 | 120  |
+| architecture      | 1416 | 600  |     |            |      |      |
 
 `StageLayer`, an example child of `CanvasBoard`, draws into the board's own viewport portal, so it pans and zooms with the cards, `aria-hidden` (the stage is in each node's place on the board, not a control):
 
@@ -435,6 +435,8 @@ Phone first screen (360 by 740, the window, not the board box): N1, N4 and N9, t
 
 Comparison shots: `cmp-N1-noground-th-dark-1440.png` and `cmp-D1-noground-th-dark-1440.png` (the same view with no stage grounds) and two overviews of the whole board at 2600 by 1300 (`ov-D1.png`, `ov-N4.png`) used to check that no edge runs behind a card and leaves it as if that card fed it.
 
+Round 3 (1.2, ORV-346 PR 2): the lane of 120 did not clear the port name pills of ORV-282 D4 (8 world px) in the English and Thai stories; measured with the real board, a pill "Brand architecture" came to 2.4 world px from the port dot of the card before it at a lane of 152, so Name and Logo type take 160. The world is 3168 board px wide (was 3184 before 1.1, 2960 in 1.1). Zoom at the first view (the real board, headed Chromium, story plays of row 21; smallest board text in px at 1440): N1 0.75 (10.5), N4 0.94 (13.0), N9, D1 and X1 0.74 (10.4) at 1440 by 900; 0.62 to 0.63 at 1280 by 800; 0.86 at 360 by 740; 1.1 had 0.77 to 0.79, 0.63 to 0.65 and 0.83 to 0.86. Cut cards stay 0 and the 10 px floor at 1440 holds in N1, N9 and D1.
+
 Where the shots differ from this file: the Architecture card in D shows its state line and an empty value line, because the scratch looked up the value word wrongly (5.2 says the word `ArchitectureView` shows); the Typography card shows "หัวเรื่อง" / "เนื้อความ" where 5.2 reuses the keys "ตัวอักษรหัวเรื่อง" / "ตัวอักษรเนื้อความ"; the viewer shot of Audience swaps "ยังไม่ได้ยืนยัน" for "จากคำตอบของคุณ" in the open dialog before the capture, because row 7 changes the view's code (B5) and the scratch cannot. The logo images are the fixture's stand-ins ("FIXTURE 2, not drawn by an AI").
 
 Contrast, measured in round 1 from computed colours with the WCAG relative-luminance formula (a measure, not a claim that any standard is met): the plane's text on both stops of the emphasis plane, the lower of the two, 7.29 in both modes; the control's label on its fill 16.02 in dark and 18.1 in light; the by-rule line on the canvas 7.61 in dark and 6.17 in light. Round 2 did not measure the inverse tile; its text and ground are the inverse card's own pair, which `pnpm contrast` and `recipes.test.ts` already check under every profile.
@@ -443,3 +445,4 @@ Contrast, measured in round 1 from computed colours with the WCAG relative-lumin
 
 - 1.0 (2026-12-10): first version, after the benchmark and renders of N1, N3, N9, N10, D1, D2, X1 and the viewer.
 - 1.1 (2026-12-10): round 2 on the board (F1 to F7 of 1.2): the whole-card frame and its search (3.4); the phone frames (3.4); a richer done view (5.2); three named stages on recessed grounds, node kinds and derived edges by stage, and a new position table (5A, B9); one guidebook control per view (3.1); the inverse next tile (5.3); the rail's "Not done yet" word (3.3); new keys and spec lines (7, 7.1); builder rows B1, B3, B4, B6, B8, B9; lane L offers 3 and 4 (11); renders and measures renewed (13).
+- 1.2 (2026-12-10): lane 152 px (columns 472 apart) so the port name pills clear the next card (ORV-282 D4); measured zooms in section 13.
