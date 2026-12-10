@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   bodyOf,
@@ -6,6 +8,7 @@ import {
   colorsMatch,
   cssColorToHex,
   disabledLookFindings,
+  EMPHASIS_VIEW,
   emphasisCountFindings,
   exactContrast,
   firstInkCut,
@@ -1430,6 +1433,19 @@ describe("emphasisCountFindings (uil-emphasis-1, spec row 26)", () => {
       inverse: 1,
     }));
     expect(emphasisCountFindings(cells)).toEqual([]);
+  });
+});
+
+describe("EMPHASIS_VIEW (uil-emphasis-1, a page embedded in another is a view of its own)", () => {
+  it("is the attribute the live frame of the prototype canvas carries", () => {
+    expect(EMPHASIS_VIEW).toBe("data-emphasis-view");
+    const canvas = readFileSync(
+      resolve(import.meta.dirname, "../examples/orivilo-canvas.tsx"),
+      "utf8",
+    );
+    const frame = canvas.slice(canvas.indexOf('data-live-frame=""'));
+    // The frame names itself by its id, or "a live page" when it has none, so a finding says which.
+    expect(frame.slice(0, 600)).toContain(`${EMPHASIS_VIEW}={id ?? "a live page"}`);
   });
 });
 

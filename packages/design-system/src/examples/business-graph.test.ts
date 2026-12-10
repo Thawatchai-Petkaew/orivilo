@@ -6,7 +6,7 @@ import {
 } from "@orivilo/intent-engine";
 import { describe, expect, it } from "vitest";
 import { messagesFor } from "../i18n/messages/index";
-import { boardGraphOf, BUSINESS_POSITIONS } from "./business-graph";
+import { boardGraphOf, BUSINESS_POSITIONS, BUSINESS_STAGES } from "./business-graph";
 import { SKIPPED_VIEW, THAI_VIEW } from "./business-fixtures";
 import { nodeTitle } from "./business-text";
 
@@ -25,7 +25,9 @@ import { nodeTitle } from "./business-text";
  * architecture to Logo type and Name to Logo type, Name gaining its one output.
  * ORV-339 design B1 to B4 (spec row 19): the Logo mark card adds one node and two edges, Core idea
  * to Logo mark and Logo type to Logo mark, thirteen nodes and twenty edges; both sources gain an
- * output, and Logo mark sits at (2864, 397) in column 7 below Typography.
+ * output, and Logo mark sits below Typography in the last column.
+ * ORV-346 design 5A.2 and 5A.3 (PR 1, spec row 21): the positions are the table of 5A.3 and
+ * `BUSINESS_STAGES` names the three stages with their nodes, read by the whole-card framing.
  */
 
 const W2 = [
@@ -348,26 +350,23 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     ]);
   });
 
-  it("sets the nodes where the design table puts them", () => {
-    // Situation moves down from PR 2 (design 2.1), so its edge to Brand architecture clears Audience.
-    // Brand personality moves up 500 in ORV-298 PR 1 so its edge to Colour clears Name and Core idea.
+  it("sets the nodes where the design table puts them (ORV-346 design 5A.3)", () => {
+    // Three stage columns of 440 (card 320, edge lane 120); Typography sits above Logo mark so no
+    // edge runs behind a card and comes out as if that card fed it.
     expect(graph.nodes.map((n) => [n.id, n.position.x, n.position.y])).toEqual([
-      ["situation", 0, 447],
-      ["business-core", 456, 28],
-      ["audience", 456, 340],
-      ["competitive-frame", 456, 652],
-      ["positioning", 928, 326],
-      ["identity-frame", 1400, -340],
-      ["architecture", 1400, 576],
-      ["name", 1888, 473],
-      ["core-idea", 1888, 212],
-      // Column 6, the lower lane (ORV-298 PR 3, design 2.1): right of Name, before Colour in fill order.
-      ["logo-type", 2376, 552],
-      // Column 7, below Typography (ORV-339 B1): right of Logo type, which it requires.
-      ["logo-mark", 2864, 397],
-      ["color", 2376, -330],
-      // Column 7 (ORV-298 PR 2, design 2.1): right of Colour, in fill order.
-      ["typography", 2864, 0],
+      ["situation", 0, 236],
+      ["business-core", 440, 236],
+      ["audience", 440, 472],
+      ["competitive-frame", 440, 0],
+      ["positioning", 880, 236],
+      ["identity-frame", 1320, -200],
+      ["architecture", 1320, 600],
+      ["name", 1760, 420],
+      ["core-idea", 1760, 220],
+      ["logo-type", 2200, 400],
+      ["logo-mark", 2640, 120],
+      ["color", 2200, 40],
+      ["typography", 2640, -120],
     ]);
     expect(Object.keys(BUSINESS_POSITIONS)).toEqual([...BUSINESS_NODES, ...FOUNDATION_NODES]);
   });
@@ -375,6 +374,32 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
   it("is the same graph for a project that skipped answers, and is deterministic", () => {
     expect(boardGraphOf(SKIPPED_VIEW, m)).toEqual(graph);
     expect(boardGraphOf(THAI_VIEW, m)).toEqual(graph);
+  });
+});
+
+describe("BUSINESS_STAGES (design 5A.2)", () => {
+  it("names the three stages, in order, with the nodes each holds", () => {
+    expect(BUSINESS_STAGES.map((stage) => [stage.id, [...stage.nodes]])).toEqual([
+      ["told", ["situation", "competitive-frame", "business-core", "audience"]],
+      ["strategy", ["positioning", "identity-frame", "architecture", "core-idea", "name"]],
+      ["identity", ["color", "typography", "logo-type", "logo-mark"]],
+    ]);
+  });
+
+  it("holds every node of the board once, and gives each a position", () => {
+    const staged = BUSINESS_STAGES.flatMap((stage) => [...stage.nodes]);
+    expect([...staged].sort()).toEqual([...BUSINESS_NODES, ...FOUNDATION_NODES].sort());
+    expect(new Set(staged).size).toBe(13);
+    for (const id of staged) expect(BUSINESS_POSITIONS).toHaveProperty(id);
+  });
+
+  it("puts each stage in its own columns, left to right", () => {
+    const columns = BUSINESS_STAGES.map((stage) =>
+      stage.nodes.map((id) => (BUSINESS_POSITIONS as Record<string, { x: number }>)[id]?.x ?? NaN),
+    );
+    const [told, strategy, identity] = columns as [number[], number[], number[]];
+    expect(Math.max(...told)).toBeLessThan(Math.min(...strategy));
+    expect(Math.max(...strategy)).toBeLessThan(Math.min(...identity));
   });
 });
 

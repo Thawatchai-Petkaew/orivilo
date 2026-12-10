@@ -1,7 +1,8 @@
 "use client";
 
 import type { BusinessView } from "@orivilo/intent-engine";
-import { useId, useMemo, useRef, useState } from "react";
+import { useNodesInitialized, useReactFlow, useStore, useStoreApi } from "@xyflow/react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Alert,
   type BoardNode,
@@ -27,7 +28,7 @@ import {
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
-import { boardGraphOf } from "./business-graph";
+import { boardGraphOf, BUSINESS_STAGES } from "./business-graph";
 import {
   BusinessNodeView,
   type PositioningControls,
@@ -52,12 +53,19 @@ import {
 } from "./foundation-view";
 import type { LogoMarkControls } from "./logo-mark-view";
 import {
+  type CardBox,
+  type FrameGraph,
+  frameIdsOf,
   type NextStep,
   nextStepOf,
   PATH_NODES,
   type PathNodeId,
   type PathState,
   pathStateOf,
+  WHOLE_NARROW_BELOW,
+  WHOLE_ZOOM,
+  wholeCardView,
+  wholePadding,
 } from "./next-step";
 import { TrueHandles } from "./true-handles";
 
@@ -153,6 +161,13 @@ function ReadyBoard({
   // Where the viewer was first opened from decides where focus goes in and back out (design 8).
   const [openedFrom, setOpenedFrom] = useState<"region" | "node">("node");
   const step = useMemo(() => nextStepOf(view), [view]);
+  const frameGraph = useMemo<FrameGraph>(
+    () => ({
+      edges: built.edges.map((edge) => [edge.source, edge.target] as const),
+      stages: BUSINESS_STAGES,
+    }),
+    [built],
+  );
   const root = useRef<HTMLDivElement>(null);
   const [editor, setEditor] = useState<PositioningEditor>(null);
   const [foundationEditor, setFoundationEditor] = useState<FoundationEditor>(null);
@@ -269,7 +284,7 @@ function ReadyBoard({
             variant="present"
             chrome={false}
             minimap={false}
-            fitView
+            fitView={false}
             graph={graph}
             onChange={(next) => setHeld({ source: built, graph: next })}
             label={m.business.board.label}
@@ -278,6 +293,7 @@ function ReadyBoard({
           >
             <CanvasControls position="center" />
             <TrueHandles />
+            <FrameWhole step={step} graph={frameGraph} />
           </CanvasBoard>
         </div>
       </div>
@@ -363,6 +379,106 @@ function ReadyBoard({
       )}
     </div>
   );
+}
+
+/**
+ * The first view of the board (design 3.4): every card whole in the board box or wholly outside it,
+ * the node the step names with what builds it in frame. The view is found by `wholeCardView` from the
+ * measured boxes and the pane's size and set with `setViewport` and no animation, never with `fitView`:
+ * xyflow queues a fit and runs it on the next node update with the options the store holds then, so
+ * a fit by id lost to the board's own in some opens (`ChapterFit` in `orivilo-canvas.tsx` found the
+ * same). It runs again whenever what the view depends on settles: the measured size of the nodes, the
+ * size of the pane, the fonts and the height the dock covers. Nothing runs on a timer. The board's
+ * fit control stays, so the whole board is one press away.
+ */
+function FrameWhole({ step, graph }: { step: NextStep; graph: FrameGraph }) {
+  const flow = useReactFlow();
+  const store = useStoreApi();
+  const ready = useNodesInitialized();
+  const dom = useStore((s) => s.domNode);
+  const measured = useStore((s) =>
+    [...s.nodeLookup.values()]
+      .map((n) => `${n.id}:${n.measured.width}x${n.measured.height}`)
+      .join(),
+  );
+  const width = useStore((s) => s.width);
+  const height = useStore((s) => s.height);
+  const narrow = width < WHOLE_NARROW_BELOW;
+  const ids = useMemo(() => frameIdsOf(step, graph, narrow), [step, graph, narrow]);
+  // A font that swaps in changes a card's lines and the dock's buttons: frame again once it has.
+  const [fonts, setFonts] = useState(0);
+  useEffect(() => {
+    const again = () => setFonts((n) => n + 1);
+    void document.fonts.ready.then(again);
+    document.fonts.addEventListener("loadingdone", again);
+    return () => document.fonts.removeEventListener("loadingdone", again);
+  }, []);
+  // The dock sets how much of the pane's foot the framed cards must clear. Only its height is kept
+  // as state: its width follows the zoom's own figure, which must not frame the board again.
+  const [cover, setCover] = useState(0);
+  useEffect(() => {
+    if (!dom || !ready) return;
+    const dock = dom.querySelector<HTMLElement>(".react-flow__panel.bottom");
+    if (!dock) return;
+    const read = () =>
+      setCover(Math.max(0, dom.getBoundingClientRect().bottom - dock.getBoundingClientRect().top));
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(dock);
+    return () => observer.disconnect();
+  }, [dom, ready]);
+  // `setViewport` does nothing before the pane's zoom handler exists.
+  const initialized = flow.viewportInitialized;
+  const instance = useRef(flow);
+  useEffect(() => {
+    instance.current = flow;
+  });
+  useEffect(() => {
+    if (!ready || !initialized || !dom || width === 0 || height === 0) return;
+    const frame = requestAnimationFrame(() => {
+      const { nodeLookup, transform } = store.getState();
+      // A label keeps its size on screen at any zoom under 1, and grows with the zoom above it.
+      const label = dom.querySelector<HTMLElement>(".react-flow__node .ds-node__label");
+      const labelHeight = label
+        ? label.getBoundingClientRect().height / Math.max(1, transform[2])
+        : 0;
+      const boxes: CardBox[] = [...nodeLookup.values()].map((n) => ({
+        id: n.id,
+        x: n.internals.positionAbsolute.x,
+        y: n.internals.positionAbsolute.y,
+        w: n.measured.width ?? 0,
+        h: n.measured.height ?? 0,
+        label: labelHeight,
+      }));
+      const paneBox = dom.getBoundingClientRect();
+      const dockBox = dom
+        .querySelector<HTMLElement>(".react-flow__panel.bottom")
+        ?.getBoundingClientRect();
+      const placed = wholeCardView(
+        boxes,
+        ids,
+        { w: width, h: height },
+        wholePadding(narrow, cover),
+        dockBox
+          ? {
+              left: dockBox.left - paneBox.left,
+              top: dockBox.top - paneBox.top,
+              right: dockBox.right - paneBox.left,
+              bottom: dockBox.bottom - paneBox.top,
+            }
+          : null,
+        narrow ? WHOLE_ZOOM.narrow : WHOLE_ZOOM.wide,
+        WHOLE_ZOOM.min,
+        narrow ? "top" : "centre",
+      );
+      void instance.current.setViewport(
+        { x: placed.x, y: placed.y, zoom: placed.zoom },
+        { duration: 0 },
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready, initialized, dom, measured, width, height, narrow, ids, fonts, cover, store]);
+  return null;
 }
 
 /**

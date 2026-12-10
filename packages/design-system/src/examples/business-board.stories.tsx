@@ -125,14 +125,19 @@ const viewNode = (view: BusinessView, id: BusinessNodeId) =>
   view.nodes.find((n) => n.id === id) as BusinessView["nodes"][number];
 
 /** React Flow keeps a node hidden until it is measured and draws edges after: wait for all of it. */
-const boardReady = (root: HTMLElement) =>
-  waitFor(() => {
+async function boardReady(root: HTMLElement) {
+  await waitFor(() => {
     expect(root.querySelectorAll(".react-flow__node")).toHaveLength(13);
     expect(root.querySelectorAll(".react-flow__edge")).toHaveLength(20);
     for (const n of root.querySelectorAll<HTMLElement>(".react-flow__node")) {
       expect(n.style.visibility).not.toBe("hidden");
     }
   });
+  // ORV-346: the board frames its first view (design 3.4) once its nodes are measured and the fonts
+  // are in; a play reads the view only after that has come to rest.
+  await framed(root);
+  await settled(root);
+}
 
 const viewportOf = (root: HTMLElement) =>
   (root.querySelector(".react-flow__viewport") as HTMLElement).style.transform;
@@ -394,10 +399,10 @@ async function expectBoard(
   for (const f of answersOf(view)) {
     await expect(textOf(region)).not.toContain(f.answer?.text ?? "");
   }
-  // ORV-339 B1 and B5: the Logo mark card sits in column 7 below Typography, shows its state line and
+  // ORV-339 B1 and B5, positions of ORV-346 design 5A.3: the Logo mark card sits in the last column below Typography, shows its state line and
   // the three names of what its drafts are drawn from, never an image, a count or an AI word.
   const mark = nodeEl(canvasElement, "logo-mark");
-  await expect(mark.style.transform).toContain("translate(2864px, 397px)");
+  await expect(mark.style.transform).toContain("translate(2640px, 120px)");
   const markCard = mark.querySelector(".ds-node") as HTMLElement;
   const markNode = view.foundation.find((n) => n.id === "logo-mark");
   await expect(markCard.querySelector("[data-node-state]")?.getAttribute("data-node-state")).toBe(
@@ -485,6 +490,10 @@ async function settled(root: HTMLElement) {
   });
 }
 
+/** The pane has been framed once its transform leaves the one a board starts with. */
+const framed = (root: HTMLElement) =>
+  waitFor(() => expect(viewportOf(root)).not.toBe("translate(0px, 0px) scale(1)"));
+
 /** The screen zoom of the board's viewport, read from its transform. */
 const zoomOf = (root: HTMLElement) =>
   new DOMMatrix(getComputedStyle(root.querySelector(".react-flow__viewport") as Element).transform)
@@ -515,19 +524,20 @@ async function expectStateAlignment(root: HTMLElement) {
 
 /**
  * Down column 2, from each card's bottom to the next node's label top is at least 40 screen pixels
- * (design 6.3) at the base fit of 0.412, which is 90 world pixels (96.3 measured, and the positions
- * did not move). The fit zoom falls as the board widens (0.364 at ORV-298 PR 2), so the bound is
- * read in world pixels: the rendered boxes at the zoom the board is at, divided by that zoom.
+ * (design 6.3). ORV-346 design 5A.3 sets the column's pitch to 236 board px and the order top to
+ * bottom is Competitive frame, Business core, Audience; the first view's zoom is 0.79 at 1440, so the
+ * measured gap is 62 screen pixels (78.8 board px). The label keeps its size on screen, so the gap is
+ * read in screen pixels at the zoom the board is at.
  */
 async function expectCardsClear(root: HTMLElement) {
-  const column = ["business-core", "audience", "competitive-frame"] as const;
+  const column = ["competitive-frame", "business-core", "audience"] as const;
   const gaps: number[] = [];
   for (let i = 1; i < column.length; i++) {
     const above = nodeEl(root, column[i - 1] as string).querySelector(".ds-node") as HTMLElement;
     const label = nodeEl(root, column[i] as string).querySelector(".ds-node__label") as HTMLElement;
     gaps.push(label.getBoundingClientRect().top - above.getBoundingClientRect().bottom);
   }
-  for (const gap of gaps) await expect(gap / zoomOf(root)).toBeGreaterThanOrEqual(90);
+  for (const gap of gaps) await expect(gap).toBeGreaterThanOrEqual(40);
 }
 
 /**
@@ -639,17 +649,17 @@ async function expectFoundationCard(
 async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th" | "en") {
   const list = (...ids: (FoundationNodeId | BusinessNodeId)[]) =>
     new Intl.ListFormat(locale, { type: "conjunction" }).format(ids.map((id) => nodeTitle(m, id)));
-  // Brand personality moved up 500 in ORV-298 PR 1 (design 2.1), so its edge to Colour clears the cards.
-  await expectFoundationCard(root, m, "identity-frame", { x: 1400, y: -340 }, list("positioning"), [
+  // The positions are the table of ORV-346 design 5A.3.
+  await expectFoundationCard(root, m, "identity-frame", { x: 1320, y: -200 }, list("positioning"), [
     m.business.field.person,
     m.business.field.never,
     m.business.field.personality,
   ]);
-  await expectFoundationCard(root, m, "architecture", { x: 1400, y: 576 }, list("positioning"), [
+  await expectFoundationCard(root, m, "architecture", { x: 1320, y: 600 }, list("positioning"), [
     m.business.field.subBrands,
     m.business.field.architecture,
   ]);
-  await expectFoundationCard(root, m, "name", { x: 1888, y: 473 }, list("positioning"), [
+  await expectFoundationCard(root, m, "name", { x: 1760, y: 420 }, list("positioning"), [
     m.business.field.workingName,
   ]);
   // PR 3 (design 10): Core idea sits above Name in column 5 and shows the gate line.
@@ -657,18 +667,18 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
     root,
     m,
     "core-idea",
-    { x: 1888, y: 212 },
+    { x: 1760, y: 220 },
     list("positioning"),
     [m.business.field.remember, m.business.field.coreIdea],
     m.business.state.gate,
   );
   // ORV-298 PR 3, spec row 35: Logo type right of Name and Brand architecture, its two field names and no value.
-  await expectFoundationCard(root, m, "logo-type", { x: 2376, y: 552 }, list("positioning"), [
+  await expectFoundationCard(root, m, "logo-type", { x: 2200, y: 400 }, list("positioning"), [
     m.business.field.appIcon,
     m.business.field.logoType,
   ]);
   // ORV-298 PR 1, spec row 12: Colour right of Brand personality, its five field names and no value.
-  await expectFoundationCard(root, m, "color", { x: 2376, y: -330 }, list("positioning"), [
+  await expectFoundationCard(root, m, "color", { x: 2200, y: 40 }, list("positioning"), [
     m.business.field.signature,
     m.business.field.neutral,
     m.business.field.canvas,
@@ -676,7 +686,7 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
     m.business.field.crowded,
   ]);
   // ORV-298 PR 2, spec row 18: Typography right of Colour, its three field names and no value.
-  await expectFoundationCard(root, m, "typography", { x: 2864, y: 0 }, list("positioning"), [
+  await expectFoundationCard(root, m, "typography", { x: 2640, y: -120 }, list("positioning"), [
     m.business.field.scripts,
     m.business.field.readingFace,
     m.business.field.displayFace,
@@ -836,6 +846,9 @@ async function expectTitlesWhole(canvasElement: HTMLElement, m: Messages, narrow
 async function boardAt1440Play(canvasElement: HTMLElement, m: Messages) {
   await atWindow(1440, 900, async () => {
     await boardReady(canvasElement);
+    // ORV-346: the first view is framed on the next node, so at the first view a title is whole in a
+    // label that is as wide as the card on screen (0.79 of 320, over 10 rem), glyphs drawn.
+    await waitFor(() => expectTitlesWhole(canvasElement, m, false));
     await userEvent.click(
       canvasElement.querySelector('[data-command="board.zoom-to-fit"]') as HTMLElement,
     );
@@ -844,7 +857,8 @@ async function boardAt1440Play(canvasElement: HTMLElement, m: Messages) {
     const box = region.getBoundingClientRect();
     // The width sets the fit: 0.381 in the 1392 px the board had alone on the page, and in the
     // 1016 px it has beside the next step's aside (ORV-346 design 3.1) it is that zoom in proportion.
-    const fitHere = (0.381 * box.width) / 1392;
+    // ORV-346 design 5A.3 moved the columns in: the world is 2960 px wide, where it was 3184.
+    const fitHere = (0.381 * box.width * 3184) / (1392 * 2960);
     await expect(Math.abs(zoomOf(canvasElement) - fitHere)).toBeLessThanOrEqual(0.01);
     for (const id of BOARD_NODES) {
       const r = nodeEl(canvasElement, id).getBoundingClientRect();
@@ -1202,17 +1216,17 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
   const region = within(canvasElement).getByRole("region", { name: m.business.board.label });
   await expect(region.getBoundingClientRect().width).toBeLessThanOrEqual(312.5);
   await expect(region.getBoundingClientRect().height).toBeGreaterThanOrEqual(480);
-  // B3 (ORV-291): from PR 1 the map no longer fits whole at 360. The fit stops at the 0.25 floor and
-  // centres the world. React Flow's auto-pan on focus moves a card only when none of it is in view,
-  // so the end cards (Situation at the left, Name at the right) stay partly cut by the frame; each still
-  // overlaps the board, takes focus, and opens its view (design 2.2 says "fully inside"; the stage 1
-  // measure was 59 px outside on each end card, reported as a deviation). Stage 2 holds all eight.
-  await expect(Math.abs(zoomOf(canvasElement) - 0.25)).toBeLessThanOrEqual(0.001);
+  // B3 (ORV-291): the map does not fit whole at 360. ORV-346 design 3.4: the first view frames the
+  // next node alone at a zoom of 0.9 or less, with every card whole or outside the board; the rest
+  // of the map lies outside and each card still takes focus and opens its view.
+  await expect(zoomOf(canvasElement)).toBeLessThanOrEqual(0.9);
+  await expect(zoomOf(canvasElement)).toBeGreaterThanOrEqual(0.3);
+  await expect(cutCards(canvasElement, m)).toEqual([]);
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
     Math.max(360, window.innerWidth),
   );
-  // Design 2.6: at 0.25 the label is under 10rem, so the title has the whole line: it is whole, or it
-  // is as wide as the label less 1 px (80 against a 79.5 label, where the head gave 62).
+  // Design 2.6: a title is whole, or as wide as the label less 1 px when the label is under 10rem
+  // (80 against a 79.5 label, where the head gave 62).
   for (const id of BOARD_NODES) {
     const title = nodeEl(canvasElement, id).querySelector(".ds-node__title") as HTMLElement;
     const label = title.parentElement as HTMLElement;
@@ -3496,10 +3510,12 @@ export const OpenByKeys: Story = nextStory("N4", "th", async (root, m) => {
 export const OpenFromCardAfterControl: Story = nextStory("N4", "th", async (root, m) => {
   await openPlay(root, m, "N4", "pointer");
   const before = viewportOf(root);
-  await userEvent.click(nodeEl(root, "situation"));
-  const dialog = await dialogNamed(nodeTitle(m, "situation"));
+  // ORV-346: the first view frames Brand personality and Positioning, the cards a person can click;
+  // a card outside it would be panned into view by the board's own focus rule, which moves the view.
+  await userEvent.click(nodeEl(root, "positioning"));
+  const dialog = await dialogNamed(nodeTitle(m, "positioning"));
   await waitFor(() => expect(document.activeElement).toBe(dialog.querySelector('[role="region"]')));
-  await closeViewer(root, "situation");
+  await closeViewer(root, "positioning");
   await expect(viewportOf(root)).toBe(before);
 });
 
@@ -3679,3 +3695,144 @@ export const RailD2: Story = railStory("D2", "th");
 export const RailD2English: Story = railStory("D2", "en");
 export const RailX1: Story = railStory("X1", "th");
 export const RailX1English: Story = railStory("X1", "en");
+
+// ----- the first view: whole cards only (row 21) -----
+
+interface Edges {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+const edgesOf = (r: DOMRect): Edges => ({
+  left: r.left,
+  top: r.top,
+  right: r.right,
+  bottom: r.bottom,
+});
+
+/** A card's box grown to take its label, which stands above it and is as wide as the card. */
+function cardWithLabel(node: HTMLElement): Edges {
+  const card = edgesOf(node.getBoundingClientRect());
+  const label = node.querySelector(".ds-node__label");
+  if (label === null) return card;
+  const above = edgesOf(label.getBoundingClientRect());
+  return {
+    left: Math.min(card.left, above.left),
+    top: Math.min(card.top, above.top),
+    right: Math.max(card.right, above.right),
+    bottom: Math.max(card.bottom, above.bottom),
+  };
+}
+
+/**
+ * Row 21: every card of the board, with its label, either lies whole inside the board box inset by
+ * 16 px and 8 px clear of the dock's box, or has no point inside the board box. Typed here from the
+ * spec, with half a pixel of slack for the browser's rounding. Returns one line per card that breaks it.
+ */
+function cutCards(root: HTMLElement, m: Messages): string[] {
+  const board = edgesOf(
+    within(root).getByRole("region", { name: m.business.board.label }).getBoundingClientRect(),
+  );
+  const dockEl = root.querySelector(".react-flow__panel.bottom");
+  const dock = dockEl === null ? null : edgesOf(dockEl.getBoundingClientRect());
+  const slack = 0.5;
+  return [...root.querySelectorAll<HTMLElement>(".react-flow__node")].flatMap((node) => {
+    const b = cardWithLabel(node);
+    const outside =
+      b.right <= board.left + slack ||
+      b.left >= board.right - slack ||
+      b.bottom <= board.top + slack ||
+      b.top >= board.bottom - slack;
+    if (outside) return [];
+    const inside =
+      b.left >= board.left + 16 - slack &&
+      b.right <= board.right - 16 + slack &&
+      b.top >= board.top + 16 - slack &&
+      b.bottom <= board.bottom - 16 + slack;
+    const clear =
+      dock === null ||
+      b.right <= dock.left - 8 + slack ||
+      b.left >= dock.right + 8 - slack ||
+      b.bottom <= dock.top - 8 + slack ||
+      b.top >= dock.bottom + 8 - slack;
+    const id = node.getAttribute("data-id");
+    return inside && clear
+      ? []
+      : [
+          `${id} (${Math.round(b.left - board.left)}, ${Math.round(b.top - board.top)}) to ` +
+            `(${Math.round(b.right - board.left)}, ${Math.round(b.bottom - board.top)}) in a ` +
+            `${Math.round(board.right - board.left)} by ${Math.round(board.bottom - board.top)} board` +
+            `${dock === null ? "" : `, dock top ${Math.round(dock.top - board.top)}`}`,
+        ];
+  });
+}
+
+/**
+ * The smallest text a card shows inside the board box, as drawn: its computed font size times the
+ * scale the browser draws it at. The viewport zoom is that scale for the card's text; a label counter-
+ * scales (it stays as large on screen as at zoom 1), so its drawn scale is read from its own box.
+ */
+function smallestTextOnScreen(root: HTMLElement, m: Messages): { size: number; of: string } {
+  const board = edgesOf(
+    within(root).getByRole("region", { name: m.business.board.label }).getBoundingClientRect(),
+  );
+  let smallest = { size: Infinity, of: "" };
+  for (const node of root.querySelectorAll<HTMLElement>(".react-flow__node")) {
+    for (const el of node.querySelectorAll<HTMLElement>("*")) {
+      const holdsText = [...el.childNodes].some(
+        (c) => c.nodeType === Node.TEXT_NODE && (c.textContent ?? "").trim() !== "",
+      );
+      if (!holdsText || el.offsetWidth === 0) continue;
+      const style = getComputedStyle(el);
+      if (style.visibility !== "visible" || style.display === "none" || style.opacity === "0") {
+        continue;
+      }
+      const rect = el.getBoundingClientRect();
+      const shown =
+        rect.left >= board.left &&
+        rect.right <= board.right &&
+        rect.top >= board.top &&
+        rect.bottom <= board.bottom;
+      if (!shown) continue;
+      const size = parseFloat(style.fontSize) * (rect.width / el.offsetWidth);
+      if (size < smallest.size) {
+        smallest = { size, of: `${node.getAttribute("data-id")}: "${textOf(el).slice(0, 24)}"` };
+      }
+    }
+  }
+  return smallest;
+}
+
+/** Row 21 at one window: the cards are whole or outside, and at 1440 no text is under 10 px. */
+async function firstViewPlay(root: HTMLElement, m: Messages, floor: boolean) {
+  await boardReady(root);
+  // The window has just been resized: the board frames itself again, so wait for that.
+  await waitFor(() => expect(cutCards(root, m)).toEqual([]));
+  await settled(root);
+  await expect(cutCards(root, m)).toEqual([]);
+  if (floor) {
+    const text = smallestTextOnScreen(root, m);
+    await expect(
+      Math.round(text.size),
+      `the smallest text on the board is ${text.size.toFixed(2)} px (${text.of})`,
+    ).toBeGreaterThanOrEqual(10);
+  }
+}
+
+/** Each state at 1440 by 900, 1280 by 800 and 360 by 740, as the row names them. */
+async function firstViewAtEverySize(root: HTMLElement, m: Messages, floor: boolean) {
+  await atWindow(1440, 900, () => firstViewPlay(root, m, floor));
+  await atWindow(1280, 800, () => firstViewPlay(root, m, false));
+  await atWindow(360, 740, () => firstViewPlay(root, m, false));
+}
+const firstViewStory = (id: NextFixtureId, locale: Locale, floor: boolean) =>
+  nextStory(id, locale, (root, m) => firstViewAtEverySize(root, m, floor));
+export const FirstViewN1: Story = firstViewStory("N1", "th", true);
+export const FirstViewN1English: Story = firstViewStory("N1", "en", true);
+export const FirstViewN4: Story = firstViewStory("N4", "th", false);
+export const FirstViewN9: Story = firstViewStory("N9", "th", true);
+export const FirstViewN9English: Story = firstViewStory("N9", "en", true);
+export const FirstViewD1: Story = firstViewStory("D1", "th", true);
+export const FirstViewD1English: Story = firstViewStory("D1", "en", true);
+export const FirstViewX1: Story = firstViewStory("X1", "th", false);

@@ -2747,26 +2747,45 @@ export function planeContentFindings(
 }
 
 /**
+ * The attribute that makes an element a view of its own for `emphasisFindings`: a page embedded in
+ * another (the live pages in the prototype canvas) is a view with its own one emphasis card and one
+ * inverse card, and its cards no longer count toward the page around it. Its value names the view in
+ * a finding. A Matrix cell is a view by `data-matrix-cell` and needs no other attribute.
+ */
+export const EMPHASIS_VIEW = "data-emphasis-view";
+
+/**
  * Reads `uil-emphasis-1` from a rendered `root` (spec row 26): per view (each `[data-matrix-cell]`
- * when the root holds a Matrix, else the root itself) at most one emphasis and one inverse card, and
- * inside an emphasis card text only, in the card's own ink. Returns the findings, `[]` when none.
+ * when the root holds a Matrix, else the root itself, and every `[data-emphasis-view]` inside it) at
+ * most one emphasis and one inverse card, and inside an emphasis card text only, in the card's own
+ * ink. A card belongs to the nearest view around it, so a view inside another is read on its own.
+ * Returns the findings, `[]` when none.
  */
 export function emphasisFindings(root: Element, rootName = "the view"): string[] {
+  const boundary = `[data-matrix-cell], [${EMPHASIS_VIEW}]`;
   const cells = Array.from(root.querySelectorAll("[data-matrix-cell]"));
-  const scopes = cells.length > 0 ? cells : [root];
+  const embedded = Array.from(root.querySelectorAll(`[${EMPHASIS_VIEW}]`));
+  const scopes = [
+    ...(cells.length > 0 ? cells : [root]),
+    ...embedded.filter((v) => !cells.includes(v)),
+  ];
   const views: EmphasisView[] = [];
   const planes: string[] = [];
   for (const scope of scopes) {
     const name =
       scope === root
         ? rootName
-        : (scope.getAttribute("aria-label") ?? scope.getAttribute("data-matrix-cell") ?? "a cell");
-    const emphasis = Array.from(scope.querySelectorAll('.ds-card[data-variant="emphasis"]'));
-    views.push({
-      name,
-      emphasis: emphasis.length,
-      inverse: scope.querySelectorAll('.ds-card[data-variant="inverse"]').length,
-    });
+        : (scope.getAttribute("aria-label") ??
+          (scope.getAttribute(EMPHASIS_VIEW) ||
+            (scope.getAttribute("data-matrix-cell") ?? "a cell")));
+    // The root's own cards are the ones no view around them claims.
+    const owner = scope === root && !scope.matches(boundary) ? null : scope;
+    const own = (variant: string) =>
+      Array.from(scope.querySelectorAll(`.ds-card[data-variant="${variant}"]`)).filter(
+        (card) => card.parentElement?.closest(boundary) === owner,
+      );
+    const emphasis = own("emphasis");
+    views.push({ name, emphasis: emphasis.length, inverse: own("inverse").length });
     for (const card of emphasis) {
       const planeColor = getComputedStyle(card).color;
       const children: PlaneChild[] = Array.from(card.querySelectorAll("*")).map((child) => ({

@@ -240,3 +240,229 @@ export function pathStateOf(view: BusinessView, step: NextStep, id: PathNodeId):
   if (isWaiting(view, id)) return "waiting";
   return "open";
 }
+
+// ----- finding the step on the board: whole cards only (design 3.4, spec row 21) -----
+
+/** What `frameIdsOf` reads of the board: its edges as `[source, target]` and its stages with their nodes. */
+export interface FrameGraph {
+  edges: readonly (readonly [string, string])[];
+  stages: readonly { id: string; nodes: readonly string[] }[];
+}
+
+/** The six nodes of the brand as it stands, framed in a done or stopped state when the board is wide. */
+const BRAND_NODES = ["core-idea", "name", "color", "typography", "logo-type", "logo-mark"] as const;
+
+/**
+ * The nodes the first view brings into frame (design 3.4, "What is framed"). Next, wide: the named
+ * node and every node with an edge into it; when every one of those sources is in the first stage
+ * (Positioning's four answers), that whole stage. Next, narrower: the named node alone. Done or
+ * stopped, wide: the six brand nodes; narrower: Colour alone, the piece that reads whole in a phone's
+ * first screen. The node the step names is always the first id.
+ */
+export function frameIdsOf(step: NextStep, graph: FrameGraph, narrow: boolean): string[] {
+  if (step.kind !== "next") return narrow ? ["color"] : [...BRAND_NODES];
+  if (narrow) return [step.node];
+  const sources = graph.edges.filter(([, to]) => to === step.node).map(([from]) => from);
+  const told = graph.stages.find((stage) => stage.id === "told")?.nodes ?? [];
+  if (sources.length > 0 && sources.every((id) => told.includes(id))) {
+    return [step.node, ...told];
+  }
+  return [step.node, ...sources];
+}
+
+/** A card on the board in board px, with the screen px its label takes above it. */
+export interface CardBox {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: number;
+}
+
+/** Screen px kept free inside the pane on each side of the framed set. */
+export interface Padding {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/** A box in the pane's own px, such as the dock's. */
+export interface PaneRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface WholeView {
+  x: number;
+  y: number;
+  zoom: number;
+  /** False when no zoom gave a view with every card whole or outside: the view is the plain fit. */
+  whole: boolean;
+}
+
+/** A card keeps this far from the pane's edges, and this far from the dock, or lies wholly outside the pane. */
+const WHOLE_INSET = 16;
+const DOCK_CLEAR = 8;
+/** Pans are tried in steps of this many px. */
+const PAN_STEP = 4;
+/** Under this pane width the first view frames the next node alone. */
+export const WHOLE_NARROW_BELOW = 640;
+/** The zoom the search starts from (wide, narrower) and the least it goes to. */
+export const WHOLE_ZOOM = { wide: 1, narrow: 0.9, min: 0.3 } as const;
+/** Float noise from a zoom times a position never fails a box that sits on its limit. */
+const EPSILON = 1e-6;
+
+/** The framed set's padding in screen px: `dock` is the height the dock covers at the pane's foot. */
+export function wholePadding(narrow: boolean, dock: number): Padding {
+  return narrow
+    ? { top: 16, right: 16, bottom: dock + 16, left: 16 }
+    : { top: 24, right: 32, bottom: dock + 16, left: 32 };
+}
+
+interface ScreenBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** A box is whole when it stands inside the inset and clear of the dock, or has no point inside the pane. */
+function isWhole(b: ScreenBox, pane: { w: number; h: number }, dock: PaneRect | null): boolean {
+  if (
+    b.right <= EPSILON ||
+    b.left >= pane.w - EPSILON ||
+    b.bottom <= EPSILON ||
+    b.top >= pane.h - EPSILON
+  ) {
+    return true;
+  }
+  const inside =
+    b.left >= WHOLE_INSET - EPSILON &&
+    b.right <= pane.w - WHOLE_INSET + EPSILON &&
+    b.top >= WHOLE_INSET - EPSILON &&
+    b.bottom <= pane.h - WHOLE_INSET + EPSILON;
+  if (!inside) return false;
+  if (dock === null) return true;
+  return (
+    b.right <= dock.left - DOCK_CLEAR + EPSILON ||
+    b.left >= dock.right + DOCK_CLEAR - EPSILON ||
+    b.bottom <= dock.top - DOCK_CLEAR + EPSILON ||
+    b.top >= dock.bottom + DOCK_CLEAR - EPSILON
+  );
+}
+
+/** A card's box on the screen at `zoom`, before any pan. */
+function screenOf(b: CardBox, zoom: number): ScreenBox {
+  return {
+    left: b.x * zoom,
+    right: (b.x + b.w) * zoom,
+    top: b.y * zoom - b.label,
+    bottom: (b.y + b.h) * zoom,
+  };
+}
+
+/** The box that holds a set of boxes. */
+function hullOf(set: readonly ScreenBox[]): ScreenBox {
+  return {
+    left: Math.min(...set.map((b) => b.left)),
+    right: Math.max(...set.map((b) => b.right)),
+    top: Math.min(...set.map((b) => b.top)),
+    bottom: Math.max(...set.map((b) => b.bottom)),
+  };
+}
+
+/**
+ * The first view, found by search (design 3.4, "How the view is found"). From `zmax` down to `zmin`
+ * in hundredths of a zoom, every pan in steps of 4 px that keeps the framed boxes inside the pane less
+ * `pad`, the one nearest the preferred pan first (centred across; centred down, or at the top when
+ * `down` is `top`): the first zoom with a pan under which every box, framed or not, is whole inside the
+ * inset and clear of the dock, or wholly outside the pane, wins. A box is its card with its label above
+ * it. When no zoom passes the plain fit of the framed set comes back with `whole: false`, so a story
+ * play can fail on it and the case is seen. Pure: the same input gives the same view.
+ */
+export function wholeCardView(
+  boxes: readonly CardBox[],
+  framed: readonly string[],
+  pane: { w: number; h: number },
+  pad: Padding,
+  dock: PaneRect | null,
+  zmax: number,
+  zmin: number,
+  down: "centre" | "top",
+): WholeView {
+  const inFrame = boxes.filter((b) => framed.includes(b.id));
+  if (inFrame.length === 0) return { x: 0, y: 0, zoom: zmax, whole: false };
+  const availW = pane.w - pad.left - pad.right;
+  const availH = pane.h - pad.top - pad.bottom;
+  /** The pan range of the framed set at `zoom`, and the preferred pan inside it; null when it does not fit. */
+  const pansAt = (zoom: number) => {
+    const hull = hullOf(inFrame.map((b) => screenOf(b, zoom)));
+    const xMin = Math.ceil(pad.left - hull.left - EPSILON);
+    const xMax = Math.floor(pane.w - pad.right - hull.right + EPSILON);
+    const yMin = Math.ceil(pad.top - hull.top - EPSILON);
+    const yMax = Math.floor(pane.h - pad.bottom - hull.bottom + EPSILON);
+    if (xMin > xMax || yMin > yMax) return null;
+    const centredX = Math.round(pad.left + (availW - (hull.right - hull.left)) / 2 - hull.left);
+    const centredY = Math.round(pad.top + (availH - (hull.bottom - hull.top)) / 2 - hull.top);
+    return {
+      xMin,
+      xMax,
+      yMin,
+      yMax,
+      x: Math.min(xMax, Math.max(xMin, centredX)),
+      y: down === "top" ? yMin : Math.min(yMax, Math.max(yMin, centredY)),
+    };
+  };
+  let plain: WholeView | null = null;
+  for (
+    let hundredths = Math.round(zmax * 100);
+    hundredths >= Math.round(zmin * 100);
+    hundredths--
+  ) {
+    const zoom = hundredths / 100;
+    const pans = pansAt(zoom);
+    if (pans === null) continue;
+    plain ??= { x: pans.x, y: pans.y, zoom, whole: false };
+    const all = boxes.map((b) => screenOf(b, zoom));
+    let best: WholeView | null = null;
+    let bestAt = Infinity;
+    const kLast = Math.floor((pans.xMax - pans.x) / PAN_STEP);
+    const lLast = Math.floor((pans.yMax - pans.y) / PAN_STEP);
+    for (let k = Math.ceil((pans.xMin - pans.x) / PAN_STEP); k <= kLast; k++) {
+      const x = pans.x + k * PAN_STEP;
+      for (let l = Math.ceil((pans.yMin - pans.y) / PAN_STEP); l <= lLast; l++) {
+        const near = k * k + l * l;
+        if (near >= bestAt) continue;
+        const y = pans.y + l * PAN_STEP;
+        const cut = all.some(
+          (b) =>
+            !isWhole(
+              { left: b.left + x, right: b.right + x, top: b.top + y, bottom: b.bottom + y },
+              pane,
+              dock,
+            ),
+        );
+        if (cut) continue;
+        best = { x, y, zoom, whole: true };
+        bestAt = near;
+      }
+    }
+    if (best !== null) return best;
+  }
+  if (plain !== null) return plain;
+  // No zoom down to the floor fits the framed set: the floor, centred.
+  const hull = hullOf(inFrame.map((b) => screenOf(b, zmin)));
+  return {
+    x: Math.round(pad.left + (availW - (hull.right - hull.left)) / 2 - hull.left),
+    y:
+      down === "top"
+        ? Math.round(pad.top - hull.top)
+        : Math.round(pad.top + (availH - (hull.bottom - hull.top)) / 2 - hull.top),
+    zoom: zmin,
+    whole: false,
+  };
+}

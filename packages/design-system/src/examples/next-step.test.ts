@@ -1,9 +1,29 @@
-import { DONE_STATES, type BusinessView } from "@orivilo/intent-engine";
+import {
+  BUSINESS_EDGES,
+  DONE_STATES,
+  FOUNDATION_EDGES,
+  type BusinessView,
+} from "@orivilo/intent-engine";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
-import { nextStepOf, PATH_NODES, pathStateOf, type NextStep, type PathState } from "./next-step";
+import { BUSINESS_POSITIONS, BUSINESS_STAGES } from "./business-graph";
+import {
+  type CardBox,
+  frameIdsOf,
+  nextStepOf,
+  PATH_NODES,
+  pathStateOf,
+  type NextStep,
+  type PaneRect,
+  type PathState,
+  type WholeView,
+  wholeCardView,
+  WHOLE_NARROW_BELOW,
+  WHOLE_ZOOM,
+  wholePadding,
+} from "./next-step";
 import { NEXT_STATE_IDS, nextStepView, type NextFixtureId } from "./next-step-fixtures";
 
 /**
@@ -569,4 +589,273 @@ describe("a row names no step when its control is not offered", () => {
   it.each(CASES)("%s", (_name, id, edit, check) => {
     check(nextStepOf(edit(nextStepView(id, "en"))));
   });
+});
+
+// ----- the whole-card framing (design 3.4, spec row 21) -----
+
+const EDGES = [...BUSINESS_EDGES, ...FOUNDATION_EDGES] as const;
+const GRAPH = { edges: EDGES, stages: BUSINESS_STAGES };
+
+/** The six brand nodes a done or stopped board frames, wide (design 3.4). */
+const BRAND = ["core-idea", "name", "color", "typography", "logo-type", "logo-mark"];
+
+/** What each N state frames, wide: the node and the nodes with an edge into it (design 4's table), stage 01 whole for Positioning. */
+const FRAMED_WIDE: Record<string, string[]> = {
+  N1: ["positioning", "situation", "business-core", "audience", "competitive-frame"],
+  N2: ["positioning", "situation", "business-core", "audience", "competitive-frame"],
+  N3: ["positioning", "situation", "business-core", "audience", "competitive-frame"],
+  N4: ["identity-frame", "positioning"],
+  N5: ["architecture", "positioning", "situation"],
+  N6: ["name", "positioning", "architecture"],
+  N7: ["core-idea", "identity-frame", "positioning"],
+  N8: ["logo-type", "architecture", "name"],
+  N9: ["logo-mark", "core-idea", "logo-type"],
+  N10: ["logo-mark", "core-idea", "logo-type"],
+  N11: ["logo-mark", "core-idea", "logo-type"],
+  N12: ["identity-frame", "positioning"],
+  N13: ["color", "identity-frame", "competitive-frame"],
+  N14: ["typography", "identity-frame"],
+};
+
+describe("frameIdsOf (design 3.4, what is framed)", () => {
+  it.each(Object.entries(FRAMED_WIDE))(
+    "%s frames its node and what builds it, wide, and the node alone, narrower",
+    (id, want) => {
+      const step = nextStepOf(nextStepView(id as NextFixtureId, "th"));
+      expect([...frameIdsOf(step, GRAPH, false)].sort()).toEqual([...want].sort());
+      expect(frameIdsOf(step, GRAPH, true)).toEqual([want[0]]);
+    },
+  );
+
+  it.each(["D1", "D2", "X1", "X2"] as const)(
+    "%s frames the six brand nodes wide and Colour alone narrower",
+    (id) => {
+      const step = nextStepOf(nextStepView(id, "th"));
+      expect([...frameIdsOf(step, GRAPH, false)].sort()).toEqual([...BRAND].sort());
+      expect(frameIdsOf(step, GRAPH, true)).toEqual(["color"]);
+    },
+  );
+
+  it("frames the whole of stage 01 only when every source is in it", () => {
+    // Positioning: its three sources are all in stage 01, so the stage's fourth card, Situation, joins.
+    const positioning = nextStepOf(nextStepView("N1", "th"));
+    expect(frameIdsOf(positioning, GRAPH, false)).toContain("situation");
+    // Brand architecture: Positioning is a source and is in stage 02, so no stage is brought whole.
+    const architecture = nextStepOf(nextStepView("N5", "th"));
+    expect(frameIdsOf(architecture, GRAPH, false)).not.toContain("business-core");
+    // A next node with no source frames itself and does not take stage 01 for the empty case.
+    const loose = { edges: [], stages: BUSINESS_STAGES };
+    expect(frameIdsOf(positioning, loose, false)).toEqual(["positioning"]);
+  });
+});
+
+// ----- wholeCardView: the pure search -----
+
+const PANE = { w: 1000, h: 600 };
+const PAD = { top: 16, right: 16, bottom: 16, left: 16 };
+const box = (id: string, x: number, y: number, w: number, h: number, label = 0): CardBox => ({
+  id,
+  x,
+  y,
+  w,
+  h,
+  label,
+});
+
+/** The rule of row 21, typed here from the spec, not from the helper: whole inside the inset, or no point inside the pane. */
+function breaks(
+  boxes: readonly CardBox[],
+  view: WholeView,
+  pane: { w: number; h: number },
+  dock: PaneRect | null,
+): string[] {
+  return boxes.flatMap((b) => {
+    const left = b.x * view.zoom + view.x;
+    const right = (b.x + b.w) * view.zoom + view.x;
+    const top = b.y * view.zoom + view.y - b.label;
+    const bottom = (b.y + b.h) * view.zoom + view.y;
+    const outside = right <= 0 || left >= pane.w || bottom <= 0 || top >= pane.h;
+    if (outside) return [];
+    const inside = left >= 16 && right <= pane.w - 16 && top >= 16 && bottom <= pane.h - 16;
+    const clear =
+      dock === null ||
+      right <= dock.left - 8 ||
+      left >= dock.right + 8 ||
+      bottom <= dock.top - 8 ||
+      top >= dock.bottom + 8;
+    return inside && clear ? [] : [`${b.id} is cut`];
+  });
+}
+
+describe("wholeCardView (design 3.4, how the view is found)", () => {
+  it("starts at the zoom the caller gives and keeps a box that fits there, centred", () => {
+    const a = [box("a", 0, 0, 300, 100)];
+    const wide = wholeCardView(a, ["a"], PANE, PAD, null, 1, 0.3, "centre");
+    expect(wide).toEqual({ x: 350, y: 250, zoom: 1, whole: true });
+    // Narrower, the search starts at 0.9.
+    const narrow = wholeCardView(a, ["a"], PANE, PAD, null, 0.9, 0.3, "top");
+    expect(narrow).toEqual({ x: 365, y: 16, zoom: 0.9, whole: true });
+  });
+
+  it("lowers the zoom by one hundredth at a time and takes the first that passes", () => {
+    // The framed card is 902 wide. Beside it, 10 px on, an unframed card 100 wide: whole inside the
+    // pane only up to a zoom of 968 / 1012 = 0.9565, and outside it only from 1.6, so 0.95 is the first.
+    const boxes = [box("a", 0, 0, 902, 101), box("b", 912, 0, 100, 100)];
+    expect(wholeCardView(boxes, ["a"], PANE, PAD, null, 1, 0.3, "centre")).toEqual({
+      x: 20,
+      y: 252,
+      zoom: 0.95,
+      whole: true,
+    });
+  });
+
+  it("moves the framed set in steps of 4 px, to the pan nearest the preferred one", () => {
+    // At the preferred pan (350) the second card stands at 990 to 1090: across the pane's edge. The
+    // nearest pan that puts it wholly outside is 362 (left edge at 1002), 12 px on; 358 is still in the band.
+    const boxes = [box("a", 0, 0, 300, 100), box("b", 640, 0, 100, 100)];
+    const view = wholeCardView(boxes, ["a"], PANE, PAD, null, 1, 0.3, "centre");
+    expect(view).toEqual({ x: 362, y: 250, zoom: 1, whole: true });
+    expect(breaks(boxes, view, PANE, null)).toEqual([]);
+  });
+
+  it("puts the framed card's label inside the padded area", () => {
+    const view = wholeCardView(
+      [box("a", 0, 0, 300, 100, 20)],
+      ["a"],
+      PANE,
+      PAD,
+      null,
+      1,
+      0.3,
+      "top",
+    );
+    // The label stands 20 above the card, so the card's top is 16 + 20 from the pane's.
+    expect(view.y).toBe(36);
+  });
+
+  it.each([
+    ["left", [8, 250, 40, 50], { x: 458, y: 250 }],
+    ["top", [450, 8, 40, 40], { x: 450, y: 258 }],
+    ["right", [952, 250, 40, 50], { x: 442, y: 250 }],
+    ["bottom", [450, 552, 40, 40], { x: 450, y: 242 }],
+  ] as const)(
+    "keeps an unframed card 16 px from the %s edge, or out of the pane",
+    (_side, at, want) => {
+      // The framed card is 100 by 100, so its preferred pan is (450, 250); the other card stands
+      // at `at` on the screen there, inside the pane but under 16 px from one edge.
+      const [sx, sy, w, h] = at;
+      const boxes = [box("a", 0, 0, 100, 100), box("b", sx - 450, sy - 250, w, h)];
+      const view = wholeCardView(boxes, ["a"], PANE, PAD, null, 1, 0.3, "centre");
+      expect([view.x, view.y]).toEqual([want.x, want.y]);
+      expect(breaks(boxes, view, PANE, null)).toEqual([]);
+    },
+  );
+
+  it("keeps an unframed card 8 px clear of the dock, whatever lies under it", () => {
+    // Preferred pan (450, 220): the second card ends at 536, 4 above the dock's top at 540. The
+    // nearest pan that gives 8 is 4 up.
+    const dock: PaneRect = { left: 400, top: 540, right: 600, bottom: 600 };
+    const pad = wholePadding(false, 60);
+    expect(pad).toEqual({ top: 24, right: 32, bottom: 76, left: 32 });
+    const boxes = [box("a", 0, 0, 100, 100), box("b", 0, 216, 100, 100)];
+    const view = wholeCardView(boxes, ["a"], PANE, { ...PAD, bottom: 76 }, dock, 1, 0.3, "centre");
+    expect(view).toEqual({ x: 450, y: 216, zoom: 1, whole: true });
+    expect(breaks(boxes, view, PANE, dock)).toEqual([]);
+  });
+
+  it("lets an unframed card stand beside the dock, 8 px clear on either side, and wholly outside the pane on any side", () => {
+    // The framed card is 100 by 100: preferred pan (450, 220) above a dock at 400 to 600, 540 down.
+    // Each card below holds at the preferred pan, so the view stays there.
+    const dock: PaneRect = { left: 400, top: 540, right: 600, bottom: 600 };
+    const pad = { ...PAD, bottom: 76 };
+    const a = box("a", 0, 0, 100, 100);
+    const on = (sx: number, sy: number, w: number, h: number) => box("b", sx - 450, sy - 220, w, h);
+    const beside = {
+      "right of the dock, 8 px clear": on(608, 500, 100, 60),
+      "left of the dock, 8 px clear": on(292, 500, 100, 60),
+      "below the pane": on(450, 600, 100, 100),
+      "above the pane": on(450, -200, 100, 200),
+      "right of the pane": on(1000, 250, 100, 100),
+      "left of the pane": on(-100, 250, 100, 100),
+    };
+    for (const [where, other] of Object.entries(beside)) {
+      const view = wholeCardView([a, other], ["a"], PANE, pad, dock, 1, 0.3, "centre");
+      expect(view, where).toEqual({ x: 450, y: 220, zoom: 1, whole: true });
+    }
+  });
+
+  it("falls back to the plain fit of the framed set when no zoom passes, and says so", () => {
+    // The second card is 10 px beside the first and wider than the pane at any zoom: it is never
+    // whole and never outside. The plain fit is the first zoom at which the framed card fits, centred.
+    const boxes = [box("a", 0, 0, 1200, 100), box("b", 1210, 0, 5000, 100)];
+    expect(wholeCardView(boxes, ["a"], PANE, PAD, null, 1, 0.3, "centre")).toEqual({
+      x: 20,
+      y: 260,
+      zoom: 0.8,
+      whole: false,
+    });
+    // A framed card that fits at no zoom down to the floor takes the floor.
+    const huge = wholeCardView(
+      [box("a", 0, 0, 5000, 100)],
+      ["a"],
+      PANE,
+      PAD,
+      null,
+      1,
+      0.3,
+      "centre",
+    );
+    expect(huge.zoom).toBe(0.3);
+    expect(huge.whole).toBe(false);
+  });
+
+  it("gives the same view for the same input", () => {
+    const boxes = [
+      box("a", 0, 0, 902, 101),
+      box("b", 912, 0, 100, 100),
+      box("c", -400, 80, 300, 90),
+    ];
+    const once = wholeCardView(boxes, ["a"], PANE, PAD, null, 1, 0.3, "centre");
+    expect(wholeCardView(boxes, ["a"], PANE, PAD, null, 1, 0.3, "centre")).toEqual(once);
+  });
+
+  it("uses the zooms the design names: 1 wide, 0.9 narrower, down to 0.3", () => {
+    expect(WHOLE_ZOOM).toEqual({ wide: 1, narrow: 0.9, min: 0.3 });
+    // A board narrower than 640 px frames the next node alone (design 3.4).
+    expect(WHOLE_NARROW_BELOW).toBe(640);
+    expect(wholePadding(true, 48)).toEqual({ top: 16, right: 16, bottom: 64, left: 16 });
+  });
+});
+
+describe("wholeCardView on the board's own positions", () => {
+  // A card is 320 by about 160 with a label 20 high over it; the dock stands in the pane's foot.
+  const boxes: CardBox[] = Object.entries(BUSINESS_POSITIONS).map(([id, at]) =>
+    box(id, at.x, at.y, 320, 160, 20),
+  );
+  const dock: PaneRect = { left: 420, top: 636, right: 596, bottom: 684 };
+  const pane = { w: 1016, h: 684 };
+
+  it.each(["N1", "N4", "N9", "N13", "D1"] as const)(
+    "gives %s a view that leaves every card whole or outside, and reads",
+    (id) => {
+      const step = nextStepOf(nextStepView(id, "th"));
+      const framed = frameIdsOf(step, GRAPH, false);
+      const view = wholeCardView(
+        boxes,
+        framed,
+        pane,
+        wholePadding(false, 48),
+        dock,
+        WHOLE_ZOOM.wide,
+        WHOLE_ZOOM.min,
+        "centre",
+      );
+      expect(view.whole).toBe(true);
+      expect(breaks(boxes, view, pane, dock)).toEqual([]);
+      // Colour's step frames Competitive frame and Brand personality too, 2080 board px across, so
+      // it reads at 0.45; the four states of row 21 read at 0.6 or more.
+      expect(view.zoom).toBeGreaterThanOrEqual(id === "N13" ? 0.4 : 0.6);
+      expect(view.zoom).toBeLessThanOrEqual(1);
+    },
+  );
 });

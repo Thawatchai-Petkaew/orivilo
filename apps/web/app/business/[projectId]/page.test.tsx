@@ -151,8 +151,11 @@ describe.each(["en", "th"] as const)("/business/[projectId] in %s", (locale) => 
     expect(region).toHaveLength(1);
     expect(region[0]).toContain('data-variant="present"');
     expect(region[0]).toContain(`aria-label="${m.board.label}"`);
-    expect(html.indexOf(m.board.lede)).toBeGreaterThan(-1);
-    expect(html.indexOf(m.board.lede)).toBeLessThan(html.indexOf('class="ds-board'));
+    // The lede goes through `Phrases` (ORV-346), so its words are split in the markup: its place is
+    // the header's description element, whose text is checked above.
+    const lede = html.indexOf('class="ds-page-header__description');
+    expect(lede).toBeGreaterThan(-1);
+    expect(lede).toBeLessThan(html.indexOf('class="ds-board'));
     expect(html).toContain("ds-board__mode");
     expect(html).toContain(messagesFor(locale).board.readOnly);
     // The stacked node views of slice 1 are gone: no view, no answer text, until a node is opened.
