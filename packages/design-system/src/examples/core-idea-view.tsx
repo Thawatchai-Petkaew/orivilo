@@ -244,6 +244,7 @@ export function CoreIdeaView({
               <Button
                 variant="primary"
                 data-choice="writeOwn"
+                data-next-action=""
                 aria-disabled={inert}
                 onClick={openEditor}
               >

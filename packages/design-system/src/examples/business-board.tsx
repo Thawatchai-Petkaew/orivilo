@@ -1,19 +1,29 @@
 "use client";
 
 import type { BusinessView } from "@orivilo/intent-engine";
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import {
   Alert,
   type BoardNode,
   Button,
   CanvasBoard,
   CanvasControls,
+  Card,
   Dialog,
   DialogContent,
   type Graph,
   PageHeader,
+  Row,
+  RowList,
   ScrollArea,
 } from "../components/index";
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  FillEmptyIcon,
+  MinusIcon,
+  RadioDotIcon,
+} from "../components/icons";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
@@ -29,15 +39,26 @@ import {
   formatSavedAt,
   foundationFieldLabel,
   foundationStateLine,
+  nextPlaneLines,
   nodeTitle,
+  railWord,
   readReasonLine,
 } from "./business-text";
+import { Phrases } from "./color-view";
 import {
   type FoundationControls,
   type FoundationEditor,
   FoundationNodeView,
 } from "./foundation-view";
 import type { LogoMarkControls } from "./logo-mark-view";
+import {
+  type NextStep,
+  nextStepOf,
+  PATH_NODES,
+  type PathNodeId,
+  type PathState,
+  pathStateOf,
+} from "./next-step";
 import { TrueHandles } from "./true-handles";
 
 /**
@@ -54,6 +75,10 @@ import { TrueHandles } from "./true-handles";
  * opens. It knows no route and no action: the page's wrapper gives it `positioning`. ORV-291: the
  * foundation nodes of the view follow the business nodes on the same board; a card shows its state
  * line and the names of its fields, never an answer, and opening it shows `FoundationNodeView`.
+ * ORV-346: beside the board the screen says the one thing to do next (`nextStepOf`, fixed rules, no
+ * model), with one control that opens that node's view and puts focus on the view's action
+ * (`data-next-action`), and, from 56 rem, the path of nine steps. Pressing the control only opens a
+ * view: nothing is saved, drafted or drawn.
  */
 export interface BusinessBoardScreenProps {
   access: BusinessAccess;
@@ -125,6 +150,10 @@ function ReadyBoard({
   });
   const graph = held.source === built ? held.graph : built;
   const [openId, setOpenId] = useState<string | null>(null);
+  // Where the viewer was first opened from decides where focus goes in and back out (design 8).
+  const [openedFrom, setOpenedFrom] = useState<"region" | "node">("node");
+  const step = useMemo(() => nextStepOf(view), [view]);
+  const root = useRef<HTMLDivElement>(null);
   const [editor, setEditor] = useState<PositioningEditor>(null);
   const [foundationEditor, setFoundationEditor] = useState<FoundationEditor>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -133,6 +162,10 @@ function ReadyBoard({
   const openedFoundation =
     openId === null ? undefined : view.foundation.find((n) => n.id === openId);
   const openedId = (opened ?? openedFoundation)?.id;
+  const openFrom = (from: "region" | "node") => (id: string) => {
+    setOpenedFrom(from);
+    setOpenId(id);
+  };
   // Closing the viewer leaves the gate undecided: the caller drops the last failure.
   const closeViewer = () => {
     setOpenId(null);
@@ -184,10 +217,13 @@ function ReadyBoard({
   };
 
   return (
-    <div className="@container mx-auto flex w-full min-w-0 flex-col gap-6 p-6 wrap-anywhere">
+    <div
+      ref={root}
+      className="@container mx-auto flex w-full min-w-0 flex-col gap-6 p-6 wrap-anywhere"
+    >
       <PageHeader
         title={<bdi>{view.projectName}</bdi>}
-        description={m.business.board.lede}
+        description={<Phrases text={m.business.board.lede} />}
         meta={
           <span className={FIELD_NOTE}>
             {fill(m.business.board.savedAt, { date: formatSavedAt(view.savedAt, locale) })}
@@ -195,7 +231,7 @@ function ReadyBoard({
         }
         actions={
           <>
-            {guidebookHref === undefined ? null : (
+            {guidebookHref === undefined || step.kind !== "next" ? null : (
               <Button asChild variant="secondary">
                 <a href={guidebookHref}>{m.business.board.openGuidebook}</a>
               </Button>
@@ -214,22 +250,36 @@ function ReadyBoard({
           description={readReasonLine(m, view.reading.reason)}
         />
       ) : null}
-      {/* The board's height is layout: 70 percent of the window, never under 480 px. */}
-      <div ref={board} className="h-[70dvh] min-h-[480px] min-w-0">
-        <CanvasBoard
-          variant="present"
-          chrome={false}
-          minimap={false}
-          fitView
-          graph={graph}
-          onChange={(next) => setHeld({ source: built, graph: next })}
-          label={m.business.board.label}
-          renderBody={renderBody}
-          onNodeOpen={setOpenId}
+      <div className="grid min-w-0 grid-cols-1 gap-4 @4xl:grid-cols-[22rem_minmax(0,1fr)] @4xl:gap-6">
+        <div className="flex min-w-0 flex-col gap-4">
+          <NextStepRegion
+            step={step}
+            view={view}
+            guidebookHref={guidebookHref}
+            onOpen={openFrom("region")}
+          />
+          <PathRail step={step} view={view} />
+        </div>
+        {/* The board's height is layout: 70 percent of the window, never under 480 px; beside the aside it is the window less 216 px, never under 560 px. */}
+        <div
+          ref={board}
+          className="h-[max(480px,70dvh)] min-w-0 @4xl:h-[max(560px,calc(100dvh-216px))]"
         >
-          <CanvasControls position="center" />
-          <TrueHandles />
-        </CanvasBoard>
+          <CanvasBoard
+            variant="present"
+            chrome={false}
+            minimap={false}
+            fitView
+            graph={graph}
+            onChange={(next) => setHeld({ source: built, graph: next })}
+            label={m.business.board.label}
+            renderBody={renderBody}
+            onNodeOpen={openFrom("node")}
+          >
+            <CanvasControls position="center" />
+            <TrueHandles />
+          </CanvasBoard>
+        </div>
       </div>
       {openedId === undefined ? null : (
         <Dialog open onOpenChange={(next) => (next ? undefined : closeViewer())}>
@@ -248,16 +298,28 @@ function ReadyBoard({
                     : undefined
             }
             onOpenAutoFocus={(event) => {
-              // Arrow keys scroll the view, so focus goes to its scroll region.
               event.preventDefault();
-              viewer.current?.querySelector<HTMLElement>('[role="region"]')?.focus();
+              // From the next step's control, focus goes to the view's action; from a card, arrow
+              // keys scroll the view, so focus goes to its scroll region.
+              const action =
+                openedFrom === "region"
+                  ? viewer.current?.querySelector<HTMLElement>("[data-next-action]")
+                  : null;
+              (action ?? viewer.current?.querySelector<HTMLElement>('[role="region"]'))?.focus();
             }}
             onCloseAutoFocus={(event) => {
-              // Back to the node that opened it, and the viewport stays where it was.
+              // Back to the control or the node that opened it, and the viewport stays where it was.
               event.preventDefault();
-              board.current
-                ?.querySelector<HTMLElement>(`.react-flow__node[data-id="${openedId}"]`)
-                ?.focus({ preventScroll: true });
+              const control =
+                openedFrom === "region"
+                  ? root.current?.querySelector<HTMLElement>("[data-next-step-open]")
+                  : null;
+              (
+                control ??
+                board.current?.querySelector<HTMLElement>(
+                  `.react-flow__node[data-id="${openedId}"]`,
+                )
+              )?.focus({ preventScroll: true });
             }}
           >
             <div ref={viewer} className="flex min-h-0 flex-1 flex-col">
@@ -299,6 +361,144 @@ function ReadyBoard({
           </DialogContent>
         </Dialog>
       )}
+    </div>
+  );
+}
+
+/**
+ * The region that names the next step (design 3.2): one emphasis plane with the node and the action,
+ * the one primary control under it, and the line that says the step was picked by rules. In a done
+ * or stopped state the control is the guidebook link, and with no link it is left out.
+ */
+function NextStepRegion({
+  step,
+  view,
+  guidebookHref,
+  onOpen,
+}: {
+  step: NextStep;
+  view: BusinessView;
+  guidebookHref: string | undefined;
+  onOpen: (id: string) => void;
+}) {
+  const m = useMessages();
+  const locale = useLocale();
+  const id = useId();
+  const lines = nextPlaneLines(m, locale, step, view);
+  const chevron = <ChevronRightIcon />;
+  return (
+    <section
+      data-next-step=""
+      data-next-state={step.state}
+      aria-labelledby={id}
+      className="flex min-w-0 flex-col gap-4"
+    >
+      <Card variant="emphasis">
+        <div id={id} className="flex min-w-0 flex-col gap-1">
+          {lines.eyebrow === null ? null : <p className="text-label-md">{lines.eyebrow}</p>}
+          <p className="text-heading-md" data-next-step-headline="">
+            {step.kind === "stopped" ? (
+              <WholeNode text={lines.headline} node={nodeTitle(m, step.node)} />
+            ) : step.kind === "done" ? (
+              <Phrases text={lines.headline} />
+            ) : (
+              lines.headline
+            )}
+          </p>
+          <p
+            className={step.kind === "next" ? "text-body-lg" : "text-body-md"}
+            data-next-step-action=""
+          >
+            {step.kind === "next" ? lines.line : <Phrases text={lines.line} />}
+          </p>
+        </div>
+      </Card>
+      <div className="flex flex-col gap-2">
+        {step.kind === "next" ? (
+          <Button
+            variant="primary"
+            size="lg"
+            className="w-full"
+            iconTrailing={chevron}
+            data-next-step-open=""
+            onClick={() => onOpen(step.node)}
+          >
+            {fill(m.business.next.open, { node: nodeTitle(m, step.node) })}
+          </Button>
+        ) : guidebookHref === undefined ? null : (
+          <Button variant="primary" size="lg" className="w-full" iconTrailing={chevron} asChild>
+            <a href={guidebookHref} data-next-step-open="">
+              {m.business.board.openGuidebook}
+            </a>
+          </Button>
+        )}
+        {lines.reason === null ? null : (
+          <p className="text-body-sm text-text-secondary" data-next-step-reason="">
+            {lines.reason}
+          </p>
+        )}
+        <p className="text-body-xs text-text-secondary" data-next-step-rule="">
+          {m.business.next.byRule}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** A headline with the node's name kept whole: an inline block, so a line never breaks inside it. */
+function WholeNode({ text, node }: { text: string; node: string }) {
+  const at = text.indexOf(node);
+  if (at < 0) return <Phrases text={text} />;
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="inline-block">{node}</span>
+      {text.slice(at + node.length)}
+    </>
+  );
+}
+
+const RAIL_GLYPH: Record<PathState, typeof CheckIcon> = {
+  next: RadioDotIcon,
+  done: CheckIcon,
+  waiting: FillEmptyIcon,
+  skipped: MinusIcon,
+  stopped: FillEmptyIcon,
+  open: FillEmptyIcon,
+};
+
+/**
+ * The path of nine steps (design 3.3), from 56 rem of the page: each node with a glyph, its title and
+ * the word of its state, never a tint alone. Static rows, no Tab stop. The wrapper hides it under
+ * 56 rem because the list's own recipe sets its display.
+ */
+function PathRail({ step, view }: { step: NextStep; view: BusinessView }) {
+  const m = useMessages();
+  return (
+    <div className="hidden @4xl:block">
+      <RowList as="ol" density="compact" aria-label={m.business.next.path}>
+        {PATH_NODES.map((id: PathNodeId) => {
+          const state = pathStateOf(view, step, id);
+          const Glyph = RAIL_GLYPH[state];
+          return (
+            <Row
+              key={id}
+              data-path-node={id}
+              data-path-state={state}
+              current={state === "next"}
+              lead={<Glyph />}
+              title={nodeTitle(m, id)}
+              end={
+                <span
+                  className={state === "next" ? "text-body-sm" : "text-body-sm text-text-secondary"}
+                >
+                  {railWord(m, state)}
+                </span>
+              }
+            />
+          );
+        })}
+      </RowList>
     </div>
   );
 }

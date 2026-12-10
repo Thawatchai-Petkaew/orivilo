@@ -362,6 +362,7 @@ export function IdentityFrameView({
               <Button
                 variant="primary"
                 data-choice="describe"
+                data-next-action=""
                 aria-disabled={inert}
                 onClick={openEditor}
               >

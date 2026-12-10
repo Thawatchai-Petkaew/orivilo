@@ -367,6 +367,7 @@ function PositioningSection({
     <Button
       variant={ownVariant}
       data-choice="writeOwn"
+      data-next-action={!offers("draft") && !offers("pick") ? "" : undefined}
       aria-disabled={inert}
       onClick={() => openEditor(null)}
     >
@@ -498,6 +499,7 @@ function PositioningSection({
                             variant="secondary"
                             data-choice="pick"
                             data-option={item.n}
+                            data-next-action={item.n === items[0]?.n ? "" : undefined}
                             aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
                             aria-disabled={inert}
                             loading={busy && pressed === `pick:${item.n}`}
@@ -538,6 +540,7 @@ function PositioningSection({
                   <Button
                     variant="intent"
                     data-choice="draft"
+                    data-next-action=""
                     aria-disabled={inert}
                     loading={drafting}
                     loadingLabel={m.business.positioning.drafting}

@@ -27,7 +27,7 @@ import {
 } from "./business-text";
 import { ByRuleLabel } from "./expression-parts";
 import { Phrases } from "./color-view";
-import { FailureRegion, FIELD_GRID, FIELD_WIDE } from "./foundation-parts";
+import { FailureRegion, FIELD_GRID, FIELD_WIDE, markFirstRadio } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -173,7 +173,12 @@ export function TypographyView({
     <div ref={fields} className={FIELD_GRID} data-fields>
       {asked ? (
         <Panel data-field="scripts">
-          <div ref={choiceBox}>
+          <div
+            ref={(box) => {
+              choiceBox.current = box;
+              markFirstRadio(box);
+            }}
+          >
             <Field
               group
               label={m.business.question.scripts}
