@@ -4,7 +4,7 @@ The main copy of this plan is the artifact [ORIVILO Master Plan](https://claude.
 
 Update the artifact and this file together when a horizon ends, when the order changes, when the owner rules on an open decision, and when the counts move after a release batch. Daily detail stays in the [progress doc](https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7).
 
-Last updated on the evening of 2026-12-08 (ORV-349), with the Jira counts of that evening.
+Last updated on 2026-12-10 (ORV-354), with the Jira counts of 17:58 (+07) that day.
 
 ## 1. Structure: six modules and one shared core
 
@@ -16,21 +16,21 @@ Last updated on the evening of 2026-12-08 (ORV-349), with the Jira counts of tha
 - **Review** (try, check consistency, hand over): not started.
 - **Intent Engine**, the shared core every module uses to interpret, decide and keep the reasons of each artifact: the rule-based resolver, the knowledge schema and the rule grammar are on staging; real knowledge content has begun with colour only.
 
-## 2. Status on 2026-12-08
+## 2. Status on 2026-12-10
 
-These figures are as of the evening of 2026-12-08. Cards in Jira project ORV, epics not counted:
+These figures are as of 17:58 (+07) on 2026-12-10. Cards in Jira project ORV, epics not counted:
 
 | Status    | Cards |
 | --------- | ----- |
 | Done      | 14    |
-| Staging   | 188   |
-| G4 review | 3     |
+| Staging   | 190   |
+| G4 review | 7     |
 | Build     | 11    |
 | Design    | 3     |
-| Backlog   | 118   |
-| In all    | 337   |
+| Backlog   | 117   |
+| In all    | 342   |
 
-Done holds the cards of the first acceptance, 2026-12-06. Staging and G4 review together hold 191 cards of work that is built and checked and waits for the owner's acceptance (decision 3 in section 7). Backlog is the 118 cards not started.
+Done holds the cards of the first acceptance, 2026-12-06. Staging and G4 review together hold 197 cards of work that is built and checked and waits for the owner's acceptance (decision 3 in section 7). Backlog is the 117 cards not started.
 
 The planned stories under the five epics number 45, one of them superseded. Read the four layers from the bottom: a layer stands only on the one below it.
 
@@ -81,7 +81,7 @@ The person starts from business data and walks node by node to a guidebook. At e
 
 ## 4. How we got here
 
-Day 48 on 2026-12-08.
+Day 50 on 2026-12-10.
 
 - 2026-10-21: first commit.
 - 2026-10-24: the AI team loop complete.
@@ -94,6 +94,8 @@ Day 48 on 2026-12-08.
 - 2026-12-06: the first acceptance, 14 cards Done.
 - 2026-12-07: a competitor's colour from an image the person picks on staging (ORV-338); the logo evaluation run, 14 of the 16 images asked returned, and the owner scored every returned image as spelling the name right, matching the logo type and following the colour of the frame (ORV-342).
 - 2026-12-08: the logo mark open on staging and the prototype at 14 of 14 steps (ORV-341); the knowledge pages complete, 3 pages (ORV-345); the Studio's grey with no hue (ORV-348); the screen pass begun at the sign-in page (ORV-347).
+- 2026-12-09: the new sign-in screen on staging, the first real screen that follows our Storybook (ORV-347, ORV-350, ORV-351).
+- 2026-12-10: the sign-in screen fills wide screens, on staging (ORV-352); a canvas test that failed on some CI runs fixed at its cause (ORV-353).
 
 ## 5. Principles that set the order
 
@@ -111,8 +113,8 @@ The owner approved this order on 2026-12-07. Each horizon has an exit criterion;
 
 - **Product:** the logo mark node (node 14, the last POC node): on staging since 2026-12-08, waiting for acceptance (ORV-341); a competitor's colour from an image the person picks, on staging since 2026-12-07 (ORV-338, ORV-314 slice 4, the last slice of the colour work).
 - **Knowledge and AI:** the knowledge pages complete: pages 2 and 3 have been on staging since 2026-12-08 and show in the team's Storybook only, not the public one (ORV-317, ORV-345); close the AI model policy (ORV-284); the logo method library, learned from designers' process videos, principles only, with the engine selecting a method from the brand's intent (the owner's ruling of 2026-12-07): five methods read, the know-how document's first draft written, the owner's seven answers in, and the work waits behind the screen pass (ORV-343).
-- **System and look:** UI polish batch 2 in one PR (ORV-334); the Studio's grey with no hue, on staging (ORV-348); the screen pass, which redesigns real screens to follow our Storybook one at a time, sign-in first, in design after three rounds, the landing waiting for product examples (ORV-347); the board says the next step (ORV-346).
-- **The owner decides:** the sign-in design and its copy; acceptance of the logo mark and the grey; one real AI call to close the model policy; his own walk of the path on staging; how to accept the 191 cards.
+- **System and look:** UI polish batch 2 in one PR (ORV-334); the Studio's grey with no hue, on staging (ORV-348); the screen pass, which redesigns real screens to follow our Storybook one at a time, sign-in first: the sign-in screen has been on staging since 2026-12-09 and waits for acceptance (ORV-347, ORV-350, ORV-351); since 2026-12-10 the card and the group of sample pieces sit in the middle of a wide screen as one composition, walked on staging at widths 1024 to 2560 and at phone width, Thai and English (ORV-352); the landing still waits for product examples; the board says the next step (ORV-346); a canvas test that failed on some CI runs fixed at its cause (ORV-353).
+- **The owner decides:** acceptance of the logo mark, the grey and the new sign-in screen with its wide-screen form; the face of the Google button on the sign-in screen before a public launch; whether the sample pieces stay slightly smaller on screens 1024 to 1199 wide (the main session's ruling, ORV-352 comment 11273); one real AI call to close the model policy; his own walk of the path on staging; how to accept the 197 cards.
 - **Exit:** one person fills in the business data and gets a guidebook with logo, colour and typography on staging, with no help.
 
 ### B. Usable by a real customer (next, about two to three weeks)
@@ -147,7 +149,7 @@ Two decided, five open. An open decision with no answer follows its default; whe
 
 1. **The order A to D.** Decided by the owner on 2026-12-07.
 2. **Approve AI image generation for the logo.** Decided by the owner on 2026-12-07: approved, and the image count and the estimated cost are stated to him before each real run.
-3. **How to accept the 191 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
+3. **How to accept the 197 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
 4. **The POC's end.** Default: horizon A's exit criterion.
 5. **The first customer.** Default: founders and small teams in Thailand, as recorded in ORIVILO's own brand work.
 6. **Production (second database, domain, keys).** Default: wait for the owner; prepare the list before B.
