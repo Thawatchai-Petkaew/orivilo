@@ -1,5 +1,6 @@
 import { expect, waitFor, within } from "storybook/test";
 import { inVitest } from "../testing/visual-asserts";
+import { parkPointer } from "../testing/window";
 import { LocaleProvider, useLocale } from "../i18n/LocaleProvider";
 import { pick } from "../i18n/locale";
 import { fill, type Messages, messagesFor } from "../i18n/messages/index";
@@ -147,6 +148,7 @@ export async function atWindow(width: number, height: number, check: () => Promi
       await check();
     } finally {
       await resized(before.width, before.height);
+      await parkPointer();
     }
   });
 }

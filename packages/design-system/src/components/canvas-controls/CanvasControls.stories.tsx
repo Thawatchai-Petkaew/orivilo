@@ -5,7 +5,7 @@ import { BOARD, BOARD_NODES } from "../canvas-board/fixtures";
 import { MatrixBoard, Stateful } from "../canvas-board/story-shell";
 import { Matrix, Narrow } from "../matrix";
 import { expectPillsClear, inVitest, resolvedColor } from "../../testing/visual-asserts";
-import { atWindow } from "../../testing/window";
+import { atWindow, parkPointer } from "../../testing/window";
 import { Button } from "../button/Button";
 import { CanvasControls } from "./CanvasControls";
 
@@ -338,6 +338,7 @@ async function atPhoneSize(check: () => Promise<void>) {
       await check();
     } finally {
       await resized(before.width, before.height);
+      await parkPointer();
     }
   });
 }

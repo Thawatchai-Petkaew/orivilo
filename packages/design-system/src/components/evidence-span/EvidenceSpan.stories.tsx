@@ -8,6 +8,7 @@ import {
   inVitest,
   resolvedColor,
 } from "../../testing/visual-asserts";
+import { parkPointer } from "../../testing/window";
 import { evidenceFixtures as ev } from "../fixtures";
 import { Matrix } from "../matrix";
 import { EvidenceSpan } from "./EvidenceSpan";
@@ -59,6 +60,7 @@ async function atPhoneSize(check: () => Promise<void>) {
       await check();
     } finally {
       await resized(before.width, before.height);
+      await parkPointer();
     }
   });
 }

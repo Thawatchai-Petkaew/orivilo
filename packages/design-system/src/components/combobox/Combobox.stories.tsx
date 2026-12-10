@@ -11,6 +11,7 @@ import {
   inVitest,
   resolvedColor,
 } from "../../testing/visual-asserts";
+import { parkPointer } from "../../testing/window";
 import { Button } from "../button/Button";
 import { Dialog, DialogContent } from "../dialog/Dialog";
 import { Field } from "../field/Field";
@@ -204,6 +205,7 @@ async function atPhoneSize(check: () => Promise<void>) {
     await check();
   } finally {
     await resizedLocked(before.width, before.height);
+    await parkPointer();
   }
 }
 
