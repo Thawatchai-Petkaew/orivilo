@@ -435,6 +435,9 @@ function LiveFrame({
     <div
       className="relative overflow-hidden"
       data-live-frame=""
+      // A live page is a view of its own for the one-emphasis-card rule (`EMPHASIS_VIEW` in
+      // `testing/visual-asserts.ts`, ORV-346): its cards do not count toward the canvas around it.
+      data-emphasis-view={id ?? "a live page"}
       {...(id === undefined ? {} : { "data-frame-id": id })}
       style={{ width: outer.w, height: outer.h === "auto" ? auto : outer.h }}
       inert

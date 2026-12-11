@@ -7,6 +7,7 @@ import {
   type BusinessView,
   FOUNDATION_NODES,
   type FoundationNodeId,
+  PERSONALITY_AXES,
 } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -26,6 +27,9 @@ import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessBoardScreen } from "./business-board";
+import { sourcesOf } from "./logo-mark-fixtures";
+import type { LogoDrawAnswer, LogoPickAnswer } from "./logo-mark-view";
+import { type NextFixtureId, nextStepView } from "./next-step-fixtures";
 import type { ChoiceRequest } from "./business-node-view";
 import {
   aiUnavailableView,
@@ -121,14 +125,19 @@ const viewNode = (view: BusinessView, id: BusinessNodeId) =>
   view.nodes.find((n) => n.id === id) as BusinessView["nodes"][number];
 
 /** React Flow keeps a node hidden until it is measured and draws edges after: wait for all of it. */
-const boardReady = (root: HTMLElement) =>
-  waitFor(() => {
+async function boardReady(root: HTMLElement) {
+  await waitFor(() => {
     expect(root.querySelectorAll(".react-flow__node")).toHaveLength(13);
     expect(root.querySelectorAll(".react-flow__edge")).toHaveLength(20);
     for (const n of root.querySelectorAll<HTMLElement>(".react-flow__node")) {
       expect(n.style.visibility).not.toBe("hidden");
     }
   });
+  // ORV-346: the board frames its first view (design 3.4) once its nodes are measured and the fonts
+  // are in; a play reads the view only after that has come to rest.
+  await framed(root);
+  await settled(root);
+}
 
 const viewportOf = (root: HTMLElement) =>
   (root.querySelector(".react-flow__viewport") as HTMLElement).style.transform;
@@ -146,6 +155,10 @@ async function closeViewer(root: HTMLElement, id: string) {
   await noDialog();
   await focusOn(root, id);
 }
+
+/** The page header's description, the lede (spec row 8). */
+const ledeOf = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>(".ds-page-header__description") as HTMLElement;
 
 /** What `honest-business-1` puts under the field it belongs to, per note key. */
 const noteLine = (m: Messages, note: BusinessView["nodes"][number]["notes"][number]) =>
@@ -340,7 +353,9 @@ async function expectBoard(
   await boardReady(canvasElement);
   await expectFixtureNote(canvasElement, "answers");
   await expect(canvas.getByRole("heading", { level: 1, name: view.projectName })).toBeVisible();
-  const lede = canvas.getByText(m.business.board.lede);
+  // The lede goes through `Phrases`, which splits it into spans, so it is read as the header's line.
+  const lede = ledeOf(canvasElement);
+  await expect(textOf(lede)).toBe(m.business.board.lede);
   await expect(lede).toBeVisible();
   await expect(textOf(canvasElement)).toMatch(saved);
   await expect(canvas.getByRole("link", { name: m.business.list.heading })).toHaveAttribute(
@@ -384,10 +399,10 @@ async function expectBoard(
   for (const f of answersOf(view)) {
     await expect(textOf(region)).not.toContain(f.answer?.text ?? "");
   }
-  // ORV-339 B1 and B5: the Logo mark card sits in column 7 below Typography, shows its state line and
+  // ORV-339 B1 and B5, positions of ORV-346 design 5A.3: the Logo mark card sits in the last column below Typography, shows its state line and
   // the three names of what its drafts are drawn from, never an image, a count or an AI word.
   const mark = nodeEl(canvasElement, "logo-mark");
-  await expect(mark.style.transform).toContain("translate(2864px, 397px)");
+  await expect(mark.style.transform).toContain("translate(2868px, 200px)");
   const markCard = mark.querySelector(".ds-node") as HTMLElement;
   const markNode = view.foundation.find((n) => n.id === "logo-mark");
   await expect(markCard.querySelector("[data-node-state]")?.getAttribute("data-node-state")).toBe(
@@ -421,7 +436,14 @@ async function expectBoard(
   await waitFor(() => expect(zoomOf(canvasElement)).toBeCloseTo(1, 3));
   await expectCardsClear(canvasElement);
   await expectStateAlignment(canvasElement);
-  await expectPortPills(canvasElement, ["business-core", "audience", "competitive-frame"]);
+  await expectPortPills(canvasElement, [
+    "positioning",
+    "identity-frame",
+    "architecture",
+    "logo-type",
+    "color",
+    "typography",
+  ]);
   await userEvent.click(
     canvasElement.querySelector('[data-command="board.zoom-to-fit"]') as HTMLElement,
   );
@@ -437,7 +459,7 @@ async function expectBoard(
  * pills, and they keep clear of one another and of every other node. Measured at the zoom the board
  * is at. A pill outside the board's frame is not read, and at zoom 1 the board shows only part of the
  * world, so `whole` names the nodes whose every pill must be read: all eight at the fit zoom, and at
- * zoom 1 the three nodes of the middle column that the frame still holds whole (with eight nodes the world is wider, so the 100 percent view no longer holds Positioning whole; its four pills are read at the fit zoom).
+ * zoom 1 the six nodes the frame holds whole with the lane of 152 (ORV-346 design 5A.3, 1.2): Positioning, Identity frame, Architecture, Logo type, Colour and Typography. The three of the first column keep their right pill outside the frame there, so it is read at the fit zoom.
  */
 async function expectPortPills(
   root: HTMLElement,
@@ -475,6 +497,10 @@ async function settled(root: HTMLElement) {
   });
 }
 
+/** The pane has been framed once its transform leaves the one a board starts with. */
+const framed = (root: HTMLElement) =>
+  waitFor(() => expect(viewportOf(root)).not.toBe("translate(0px, 0px) scale(1)"));
+
 /** The screen zoom of the board's viewport, read from its transform. */
 const zoomOf = (root: HTMLElement) =>
   new DOMMatrix(getComputedStyle(root.querySelector(".react-flow__viewport") as Element).transform)
@@ -505,19 +531,20 @@ async function expectStateAlignment(root: HTMLElement) {
 
 /**
  * Down column 2, from each card's bottom to the next node's label top is at least 40 screen pixels
- * (design 6.3) at the base fit of 0.412, which is 90 world pixels (96.3 measured, and the positions
- * did not move). The fit zoom falls as the board widens (0.364 at ORV-298 PR 2), so the bound is
- * read in world pixels: the rendered boxes at the zoom the board is at, divided by that zoom.
+ * (design 6.3). ORV-346 design 5A.3 sets the column's pitch to 236 board px and the order top to
+ * bottom is Competitive frame, Business core, Audience; the first view's zoom is 0.79 at 1440, so the
+ * measured gap is 62 screen pixels (78.8 board px). The label keeps its size on screen, so the gap is
+ * read in screen pixels at the zoom the board is at.
  */
 async function expectCardsClear(root: HTMLElement) {
-  const column = ["business-core", "audience", "competitive-frame"] as const;
+  const column = ["competitive-frame", "business-core", "audience"] as const;
   const gaps: number[] = [];
   for (let i = 1; i < column.length; i++) {
     const above = nodeEl(root, column[i - 1] as string).querySelector(".ds-node") as HTMLElement;
     const label = nodeEl(root, column[i] as string).querySelector(".ds-node__label") as HTMLElement;
     gaps.push(label.getBoundingClientRect().top - above.getBoundingClientRect().bottom);
   }
-  for (const gap of gaps) await expect(gap / zoomOf(root)).toBeGreaterThanOrEqual(90);
+  for (const gap of gaps) await expect(gap).toBeGreaterThanOrEqual(40);
 }
 
 /**
@@ -629,17 +656,17 @@ async function expectFoundationCard(
 async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th" | "en") {
   const list = (...ids: (FoundationNodeId | BusinessNodeId)[]) =>
     new Intl.ListFormat(locale, { type: "conjunction" }).format(ids.map((id) => nodeTitle(m, id)));
-  // Brand personality moved up 500 in ORV-298 PR 1 (design 2.1), so its edge to Colour clears the cards.
-  await expectFoundationCard(root, m, "identity-frame", { x: 1400, y: -340 }, list("positioning"), [
+  // The positions are the table of ORV-346 design 5A.3.
+  await expectFoundationCard(root, m, "identity-frame", { x: 1416, y: -200 }, list("positioning"), [
     m.business.field.person,
     m.business.field.never,
     m.business.field.personality,
   ]);
-  await expectFoundationCard(root, m, "architecture", { x: 1400, y: 576 }, list("positioning"), [
+  await expectFoundationCard(root, m, "architecture", { x: 1416, y: 620 }, list("positioning"), [
     m.business.field.subBrands,
     m.business.field.architecture,
   ]);
-  await expectFoundationCard(root, m, "name", { x: 1888, y: 473 }, list("positioning"), [
+  await expectFoundationCard(root, m, "name", { x: 1896, y: 450 }, list("positioning"), [
     m.business.field.workingName,
   ]);
   // PR 3 (design 10): Core idea sits above Name in column 5 and shows the gate line.
@@ -647,18 +674,18 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
     root,
     m,
     "core-idea",
-    { x: 1888, y: 212 },
+    { x: 1896, y: 220 },
     list("positioning"),
     [m.business.field.remember, m.business.field.coreIdea],
     m.business.state.gate,
   );
   // ORV-298 PR 3, spec row 35: Logo type right of Name and Brand architecture, its two field names and no value.
-  await expectFoundationCard(root, m, "logo-type", { x: 2376, y: 552 }, list("positioning"), [
+  await expectFoundationCard(root, m, "logo-type", { x: 2396, y: 400 }, list("positioning"), [
     m.business.field.appIcon,
     m.business.field.logoType,
   ]);
   // ORV-298 PR 1, spec row 12: Colour right of Brand personality, its five field names and no value.
-  await expectFoundationCard(root, m, "color", { x: 2376, y: -330 }, list("positioning"), [
+  await expectFoundationCard(root, m, "color", { x: 2396, y: 40 }, list("positioning"), [
     m.business.field.signature,
     m.business.field.neutral,
     m.business.field.canvas,
@@ -666,7 +693,7 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
     m.business.field.crowded,
   ]);
   // ORV-298 PR 2, spec row 18: Typography right of Colour, its three field names and no value.
-  await expectFoundationCard(root, m, "typography", { x: 2864, y: 0 }, list("positioning"), [
+  await expectFoundationCard(root, m, "typography", { x: 2868, y: -120 }, list("positioning"), [
     m.business.field.scripts,
     m.business.field.readingFace,
     m.business.field.displayFace,
@@ -708,15 +735,29 @@ async function expectGuidebookLink(canvasElement: HTMLElement, m: Messages) {
   await userEvent.tab();
   await expect(document.activeElement).toBe(list);
   await expectFocusBorderForm(list);
-  // The board region: its height and its left are what the header's own column gives it.
+  // The board region (ORV-346 design 3.1): from a container of 56 rem it stands beside the aside, as
+  // high as the window less 216 px (never under 560 px) and on the aside's top edge; under it, below
+  // the aside, 70 percent of the window (never under 480 px) and on the header's left edge.
   const region = canvas.getByRole("region", { name: m.business.board.label });
   const heading = canvas.getByRole("heading", { level: 1 });
+  const aside = canvasElement.querySelector("[data-next-step]") as HTMLElement;
+  const page = canvasElement.querySelector(".\\@container") as HTMLElement;
+  const wide = page.clientWidth - 48 >= 896;
+  const box = region.getBoundingClientRect();
   expect(
-    Math.abs(region.getBoundingClientRect().height - Math.max(0.7 * window.innerHeight, 480)),
+    Math.abs(
+      box.height -
+        (wide ? Math.max(window.innerHeight - 216, 560) : Math.max(0.7 * window.innerHeight, 480)),
+    ),
   ).toBeLessThanOrEqual(0.5);
-  expect(
-    Math.abs(region.getBoundingClientRect().left - heading.getBoundingClientRect().left),
-  ).toBeLessThanOrEqual(0.5);
+  if (wide) {
+    expect(Math.abs(box.top - aside.getBoundingClientRect().top)).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(box.left - (aside.getBoundingClientRect().left + 22 * 16 + 24)),
+    ).toBeLessThanOrEqual(0.5);
+  } else {
+    expect(Math.abs(box.left - heading.getBoundingClientRect().left)).toBeLessThanOrEqual(0.5);
+  }
   // Enter follows the link: a click reaches it (the listener stops the page from leaving the story).
   let clicks = 0;
   const follow = (event: Event) => {
@@ -748,7 +789,9 @@ export const Board: Story = {
  * every card sits inside the board and the fit is 0.381 within 0.01 (design 2.6, the margin step: the
  * fit padding is 0.15, not 0.2; measured 0.3800, where 0.3637 was the zoom at padding 0.2). Typography
  * at x 2864 still sets the fit, the width bound, and Logo type at x 2376 adds no width. The fit is asked
- * for again after the window is resized, then waited for. Two zoom-in steps give 0.547 (0.380 x 1.44).
+ * for again after the window is resized, then waited for. Two zoom-in steps give 1.44 times the fit.
+ * ORV-346 PR 1: the board stands beside the next step's aside, 1016 px wide at 1440, so the fit is 0.381
+ * in proportion to the board's width (about 0.278).
  */
 export const BoardAt1440: Story = {
   play: async ({ canvasElement }) => {
@@ -810,13 +853,20 @@ async function expectTitlesWhole(canvasElement: HTMLElement, m: Messages, narrow
 async function boardAt1440Play(canvasElement: HTMLElement, m: Messages) {
   await atWindow(1440, 900, async () => {
     await boardReady(canvasElement);
+    // ORV-346: the first view is framed on the next node, so at the first view a title is whole in a
+    // label that is as wide as the card on screen (0.79 of 320, over 10 rem), glyphs drawn.
+    await waitFor(() => expectTitlesWhole(canvasElement, m, false));
     await userEvent.click(
       canvasElement.querySelector('[data-command="board.zoom-to-fit"]') as HTMLElement,
     );
     await settled(canvasElement);
-    await expect(Math.abs(zoomOf(canvasElement) - 0.381)).toBeLessThanOrEqual(0.01);
     const region = within(canvasElement).getByRole("region", { name: m.business.board.label });
     const box = region.getBoundingClientRect();
+    // The width sets the fit: 0.381 in the 1392 px the board had alone on the page, and in the
+    // 1016 px it has beside the next step's aside (ORV-346 design 3.1) it is that zoom in proportion.
+    // ORV-346 design 5A.3 moved the columns in and put the lanes at 152, and 160 before Name and 180 before Logo type (v1.4): the world is 3188 px wide, where it was 3184.
+    const fitHere = (0.381 * box.width * 3184) / (1392 * 3188);
+    await expect(Math.abs(zoomOf(canvasElement) - fitHere)).toBeLessThanOrEqual(0.01);
     for (const id of BOARD_NODES) {
       const r = nodeEl(canvasElement, id).getBoundingClientRect();
       await expect(r.left).toBeGreaterThanOrEqual(box.left - 0.5);
@@ -824,20 +874,28 @@ async function boardAt1440Play(canvasElement: HTMLElement, m: Messages) {
       await expect(r.top).toBeGreaterThanOrEqual(box.top - 0.5);
       await expect(r.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
     }
-    await waitFor(() => expectTitlesWhole(canvasElement, m, true));
     const zoomIn = canvasElement.querySelector('[data-command="board.zoom-in"]') as HTMLElement;
     // Each click animates for 150 ms, so wait for the zoom the step gives (1.2 times), not for a rest.
     const fit = zoomOf(canvasElement);
-    await userEvent.click(zoomIn);
-    await waitFor(() =>
-      expect(Math.abs(zoomOf(canvasElement) - fit * 1.2)).toBeLessThanOrEqual(0.002),
-    );
-    await userEvent.click(zoomIn);
-    await waitFor(() =>
-      expect(Math.abs(zoomOf(canvasElement) - fit * 1.44)).toBeLessThanOrEqual(0.002),
-    );
-    await settled(canvasElement);
-    await expect(Math.abs(zoomOf(canvasElement) - 0.547)).toBeLessThanOrEqual(0.01);
+    const zoomSteps = async (steps: number) => {
+      for (let i = 0; i < steps; i++) {
+        const before = zoomOf(canvasElement);
+        await userEvent.click(zoomIn);
+        await waitFor(() =>
+          expect(Math.abs(zoomOf(canvasElement) - before * 1.2)).toBeLessThanOrEqual(0.002),
+        );
+      }
+      await settled(canvasElement);
+    };
+    // ORV-346 PR 1: the labels were narrower than 10 rem and whole at the fit of 0.381. Beside the
+    // aside the fit is 0.278 and a title no longer fits its label there (the whole-card frame of PR 2
+    // is what gives the board its readable first view), so the check runs from two zoom-in steps, the
+    // zoom (0.4) the old fit stood at, and the 10 rem check follows two steps after it, as before.
+    await zoomSteps(2);
+    await expect(Math.abs(zoomOf(canvasElement) - fit * 1.44)).toBeLessThanOrEqual(0.002);
+    await waitFor(() => expectTitlesWhole(canvasElement, m, true));
+    await zoomSteps(2);
+    await expect(Math.abs(zoomOf(canvasElement) - fit * 1.44 * 1.44)).toBeLessThanOrEqual(0.004);
     await waitFor(() => expectTitlesWhole(canvasElement, m, false));
   });
 }
@@ -1165,17 +1223,17 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
   const region = within(canvasElement).getByRole("region", { name: m.business.board.label });
   await expect(region.getBoundingClientRect().width).toBeLessThanOrEqual(312.5);
   await expect(region.getBoundingClientRect().height).toBeGreaterThanOrEqual(480);
-  // B3 (ORV-291): from PR 1 the map no longer fits whole at 360. The fit stops at the 0.25 floor and
-  // centres the world. React Flow's auto-pan on focus moves a card only when none of it is in view,
-  // so the end cards (Situation at the left, Name at the right) stay partly cut by the frame; each still
-  // overlaps the board, takes focus, and opens its view (design 2.2 says "fully inside"; the stage 1
-  // measure was 59 px outside on each end card, reported as a deviation). Stage 2 holds all eight.
-  await expect(Math.abs(zoomOf(canvasElement) - 0.25)).toBeLessThanOrEqual(0.001);
+  // B3 (ORV-291): the map does not fit whole at 360. ORV-346 design 3.4: the first view frames the
+  // next node alone at a zoom of 0.9 or less, with every card whole or outside the board; the rest
+  // of the map lies outside and each card still takes focus and opens its view.
+  await expect(zoomOf(canvasElement)).toBeLessThanOrEqual(0.9);
+  await expect(zoomOf(canvasElement)).toBeGreaterThanOrEqual(0.3);
+  await expect(cutCards(canvasElement, m)).toEqual([]);
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
     Math.max(360, window.innerWidth),
   );
-  // Design 2.6: at 0.25 the label is under 10rem, so the title has the whole line: it is whole, or it
-  // is as wide as the label less 1 px (80 against a 79.5 label, where the head gave 62).
+  // Design 2.6: a title is whole, or as wide as the label less 1 px when the label is under 10rem
+  // (80 against a 79.5 label, where the head gave 62).
   for (const id of BOARD_NODES) {
     const title = nodeEl(canvasElement, id).querySelector(".ds-node__title") as HTMLElement;
     const label = title.parentElement as HTMLElement;
@@ -3086,3 +3144,898 @@ export const PositioningRestOptionEditorEnglish: Story = {
   decorators: [inEnglish],
   play: ({ canvasElement }) => restOptionEditorPlay(canvasElement, en),
 };
+
+// ----- the next step (ORV-346 PR 1: rows 1 to 5, 8 to 13, 15, 16 and 24) -----
+
+type NodeId = BusinessNodeId | FoundationNodeId;
+
+/** What `next-action-1` names in each state N1 to N14: the node and the words, typed here, not read from the helper. */
+const NEXT_NAMED: Record<
+  Exclude<NextFixtureId, "D1" | "D2" | "X1" | "X2">,
+  { node: NodeId; action: (m: Messages) => string; reason?: (m: Messages) => string }
+> = {
+  N1: { node: "positioning", action: (m) => m.business.positioning.draft },
+  N2: { node: "positioning", action: (m) => m.business.positioning.writeOwn },
+  N3: { node: "positioning", action: (m) => m.business.next.pickOption },
+  N4: { node: "identity-frame", action: (m) => m.business.identity.describe },
+  N5: { node: "architecture", action: (m) => m.business.question.subBrands },
+  N6: { node: "name", action: (m) => m.business.name.give },
+  N7: { node: "core-idea", action: (m) => m.business.positioning.writeOwn },
+  N8: { node: "logo-type", action: (m) => m.business.question.appIcon },
+  N9: { node: "logo-mark", action: (m) => m.business.logoMark.draw },
+  N10: { node: "logo-mark", action: (m) => m.business.next.pickDraft },
+  N11: { node: "logo-mark", action: (m) => m.business.logoMark.drawAgain },
+  N12: {
+    node: "identity-frame",
+    action: (m) => m.business.identity.describe,
+    reason: (m) => m.business.color.needsPersonality,
+  },
+  N13: { node: "color", action: (m) => m.business.color.give },
+  N14: { node: "typography", action: (m) => m.business.question.scripts },
+};
+
+/** The spec's own words for the lede (row 8), typed here so a changed key fails the play. */
+const LEDE = {
+  th: "สร้างจากสิ่งที่คุณเล่า แต่ละขั้นต่อยอดจากขั้นก่อนหน้า",
+  en: "Built from what you told us. Each step builds on the ones before it.",
+} as const;
+
+/** What a press may never cause: every call the screen can make to a caller. */
+const nextSpies = {
+  onDraft: fn(),
+  onChoose: fn(),
+  onEnter: fn(),
+  onDraw: fn(async (): Promise<LogoDrawAnswer> => ({ kind: "unavailable" })),
+  onPick: fn(async (): Promise<LogoPickAnswer> => ({ kind: "failed" })),
+};
+const resetNextSpies = () => {
+  for (const spy of Object.values(nextSpies)) spy.mockClear();
+};
+const expectNoCalls = async () => {
+  for (const [name, spy] of Object.entries(nextSpies)) {
+    await expect(
+      spy,
+      `${name} is never called by a press that only opens a view`,
+    ).toHaveBeenCalledTimes(0);
+  }
+};
+
+/**
+ * The screen on a fixture view of a state, with the callers' spies. `then` names the state the saved
+ * view moves to once an entry comes back (row 5); no entry is stored here, the host only swaps the view.
+ */
+function NextHost({
+  id,
+  locale,
+  then,
+  guidebook = true,
+}: {
+  id: NextFixtureId;
+  locale: Locale;
+  then?: NextFixtureId;
+  guidebook?: boolean;
+}) {
+  const [view, setView] = useState(() => nextStepView(id, locale));
+  return (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      guidebookHref={guidebook ? GUIDEBOOK_HREF : undefined}
+      view={view}
+      positioning={{ pending: null, onDraft: nextSpies.onDraft, onChoose: nextSpies.onChoose }}
+      foundation={{
+        pending: null,
+        onEnter: (entry) => {
+          nextSpies.onEnter(entry);
+          if (then !== undefined) setView(nextStepView(then, locale));
+        },
+      }}
+      logo={{
+        sources: sourcesOf(view),
+        onDraw: nextSpies.onDraw,
+        onPick: nextSpies.onPick,
+      }}
+    />
+  );
+}
+
+/** A story of the screen on one state, in a language and a mode. */
+const nextStory = (
+  id: NextFixtureId,
+  locale: Locale,
+  play: (canvasElement: HTMLElement, m: Messages) => Promise<void>,
+  options: { mode?: "light" | "dark"; then?: NextFixtureId; guidebook?: boolean } = {},
+): Story => ({
+  decorators: locale === "en" ? [inEnglish] : [],
+  render: () => (
+    <Under profile="neutral" mode={options.mode ?? "light"}>
+      <NextHost
+        id={id}
+        locale={locale}
+        guidebook={options.guidebook ?? true}
+        {...(options.then === undefined ? {} : { then: options.then })}
+      />
+    </Under>
+  ),
+  play: async ({ canvasElement }) => {
+    await play(canvasElement, locale === "th" ? th : en);
+  },
+});
+
+const regionOf = (root: ParentNode) =>
+  root.querySelector<HTMLElement>("[data-next-step]") as HTMLElement;
+const nextPart = (region: HTMLElement, hook: string) =>
+  textOf(region.querySelector(`[data-${hook}]`) as HTMLElement);
+const controlOf = (root: ParentNode) =>
+  root.querySelector<HTMLElement>("[data-next-step-open]") as HTMLElement;
+
+/** The lede, the by-rule line and the region's shape that every state shares (rows 8 and 13). */
+async function expectRegionFrame(root: HTMLElement, m: Messages, locale: Locale) {
+  const region = regionOf(root);
+  await expect(region).toBeVisible();
+  await expect(textOf(ledeOf(root))).toBe(LEDE[locale]);
+  await expect(textOf(ledeOf(root))).toBe(m.business.board.lede);
+  await expect(textOf(region.querySelector("[data-next-step-rule]") as HTMLElement)).toBe(
+    m.business.next.byRule,
+  );
+  // One plane, one control: the plane holds no control, and the region has no other.
+  await expect(region.querySelectorAll(".ds-card button, .ds-card a, .ds-card input")).toHaveLength(
+    0,
+  );
+  await expect(region.querySelectorAll("button, a")).toHaveLength(controlOf(root) === null ? 0 : 1);
+}
+
+/** Rows 1 and 2: an N state names its node and its action, the control opens that node. */
+async function nextPlay(
+  root: HTMLElement,
+  m: Messages,
+  locale: Locale,
+  id: keyof typeof NEXT_NAMED,
+) {
+  await boardReady(root);
+  await expectRegionFrame(root, m, locale);
+  const region = regionOf(root);
+  const want = NEXT_NAMED[id];
+  await expect(region.getAttribute("data-next-state")).toBe(id);
+  const headline = region.querySelector("[data-next-step-headline]") as HTMLElement;
+  await expect(textOf(headline.previousElementSibling as HTMLElement)).toBe(m.business.next.title);
+  await expect(textOf(headline)).toBe(nodeTitle(m, want.node));
+  await expect(nextPart(region, "next-step-action")).toBe(want.action(m));
+  await expect(textOf(controlOf(root))).toBe(
+    fill(m.business.next.open, { node: nodeTitle(m, want.node) }),
+  );
+  await expect(controlOf(root).tagName).toBe("BUTTON");
+  const reason = region.querySelector("[data-next-step-reason]");
+  if (want.reason === undefined) await expect(reason).toBeNull();
+  else await expect(textOf(reason as HTMLElement)).toBe(want.reason(m));
+  // Row 9: the region never names a card that waits.
+  await expect(
+    nodeEl(root, want.node).querySelector("[data-node-state]")?.getAttribute("data-node-state"),
+  ).not.toBe("waiting");
+  // The guidebook link stays in the header in an N state (design F5).
+  await expect(
+    within(root.querySelector(".ds-page-header__actions") as HTMLElement).getByRole("link", {
+      name: m.business.board.openGuidebook,
+    }),
+  ).toHaveAttribute("href", GUIDEBOOK_HREF);
+}
+
+/** Row 9: a card in state `waiting` names the nodes it waits for. */
+async function waitsForPositioning(root: HTMLElement, m: Messages) {
+  const line = nodeEl(root, "identity-frame").querySelector("[data-node-state]") as HTMLElement;
+  await expect(textOf(line)).toBe(
+    fill(m.business.state.waiting, { nodes: nodeTitle(m, "positioning") }),
+  );
+}
+
+// Rows 1, 2, 8, 9 and 13: the region in the states the plays read, in each language.
+export const NextN1: Story = nextStory("N1", "th", async (root, m) => {
+  await nextPlay(root, m, "th", "N1");
+  await waitsForPositioning(root, m);
+});
+export const NextN1English: Story = nextStory("N1", "en", async (root, m) => {
+  await nextPlay(root, m, "en", "N1");
+  await waitsForPositioning(root, m);
+});
+const regionStory = (id: keyof typeof NEXT_NAMED, locale: Locale) =>
+  nextStory(id, locale, (root, m) => nextPlay(root, m, locale, id));
+export const NextN3: Story = regionStory("N3", "th");
+export const NextN3English: Story = regionStory("N3", "en");
+export const NextN4: Story = regionStory("N4", "th");
+export const NextN4English: Story = regionStory("N4", "en");
+export const NextN9: Story = regionStory("N9", "th");
+export const NextN9English: Story = regionStory("N9", "en");
+export const NextN10: Story = regionStory("N10", "th");
+export const NextN10English: Story = regionStory("N10", "en");
+export const NextN12: Story = regionStory("N12", "th");
+export const NextN12English: Story = regionStory("N12", "en");
+export const NextN13: Story = regionStory("N13", "th");
+export const NextN13English: Story = regionStory("N13", "en");
+
+// ----- the end of the path (rows 10, 11, 12) -----
+
+async function doneRegion(root: HTMLElement, m: Messages, locale: Locale, linked: boolean) {
+  await boardReady(root);
+  await expectRegionFrame(root, m, locale);
+  const region = regionOf(root);
+  await expect(region.querySelector("p.text-label-md")).toBeNull();
+  const link = controlOf(root);
+  if (!linked) {
+    await expect(link).toBeNull();
+    return;
+  }
+  await expect(link.tagName).toBe("A");
+  await expect(link.getAttribute("href")).toBe(GUIDEBOOK_HREF);
+  await expect(textOf(link)).toBe(m.business.board.openGuidebook);
+  // The one guidebook control of the view: the header holds the list link alone (design F5).
+  const header = root.querySelector(".ds-page-header__actions") as HTMLElement;
+  await expect([...header.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
+    "/business",
+  ]);
+  await expect(
+    within(root).getAllByRole("link", { name: m.business.board.openGuidebook }),
+  ).toHaveLength(1);
+}
+
+async function d1Play(root: HTMLElement, m: Messages, locale: Locale, linked = true) {
+  await doneRegion(root, m, locale, linked);
+  const region = regionOf(root);
+  await expect(region.getAttribute("data-next-state")).toBe("D1");
+  await expect(nextPart(region, "next-step-headline")).toBe(m.business.next.doneTitle);
+  await expect(nextPart(region, "next-step-action")).toBe(m.business.next.done);
+}
+async function d2Play(root: HTMLElement, m: Messages, locale: Locale) {
+  await doneRegion(root, m, locale, true);
+  const region = regionOf(root);
+  await expect(region.getAttribute("data-next-state")).toBe("D2");
+  await expect(nextPart(region, "next-step-headline")).toBe(
+    fill(m.business.next.doneSkippedTitle, { count: formatNumber(1, locale) }),
+  );
+  await expect(nextPart(region, "next-step-action")).toBe(m.business.next.doneSkipped);
+}
+/**
+ * The line each visible character of `el` is drawn on: its text, and the rounded top of the character's
+ * own box (zero width spaces and spaces carry none). Read from ranges, not from class names (L-0018).
+ */
+function drawnLines(el: HTMLElement): { text: string; tops: (number | null)[] } {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let text = "";
+  const tops: (number | null)[] = [];
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const data = node.textContent ?? "";
+    for (let i = 0; i < data.length; i++) {
+      text += data[i];
+      const range = document.createRange();
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const box = range.getBoundingClientRect();
+      tops.push(
+        /\s|\u200b/.test(data[i] as string) || box.width === 0 ? null : Math.round(box.top),
+      );
+    }
+  }
+  return { text, tops };
+}
+
+/** Design row X1 at 1440 by 900: the reason's last English line holds more than one word; the Thai one breaks at its phrases. */
+async function expectReasonBreaks(region: HTMLElement, locale: Locale) {
+  const action = region.querySelector("[data-next-step-action]") as HTMLElement;
+  const { text, tops } = drawnLines(action);
+  const lines = [...new Set(tops.filter((t): t is number => t !== null))].sort((x, y) => x - y);
+  if (locale === "th") {
+    await expect(text.split("\u200b").length - 1, "one zero width space").toBe(1);
+    await expect(lines, "three line boxes").toHaveLength(3);
+    return;
+  }
+  const last = lines.at(-1);
+  const first = tops.findIndex((t) => t === last);
+  await expect(
+    text.slice(first).trim().split(/\s+/).length,
+    `the last line "${text.slice(first).trim()}" holds more than one word`,
+  ).toBeGreaterThan(1);
+}
+
+async function x1Play(root: HTMLElement, m: Messages, locale: Locale) {
+  await doneRegion(root, m, locale, true);
+  const region = regionOf(root);
+  await atWindow(1440, 900, async () => {
+    await boardReady(root);
+    await expectReasonBreaks(region, locale);
+  });
+  await expect(region.getAttribute("data-next-state")).toBe("X1");
+  await expect(nextPart(region, "next-step-headline")).toBe(
+    fill(m.business.next.stopped, { node: nodeTitle(m, "architecture") }),
+  );
+  await expect(nextPart(region, "next-step-action")).toBe(m.business.architecture.notInVersion);
+  // The node's name is one inline block, so no line breaks inside it.
+  const whole = region.querySelector(
+    "[data-next-step-headline] > span.inline-block",
+  ) as HTMLElement;
+  await expect(textOf(whole)).toBe(nodeTitle(m, "architecture"));
+}
+
+export const NextD1: Story = nextStory("D1", "th", (root, m) => d1Play(root, m, "th"));
+export const NextD1English: Story = nextStory("D1", "en", (root, m) => d1Play(root, m, "en"));
+/** With no guidebook link given the control is left out and the plane stands alone (row 10). */
+export const NextD1NoLink: Story = nextStory(
+  "D1",
+  "th",
+  (root, m) => d1Play(root, m, "th", false),
+  {
+    guidebook: false,
+  },
+);
+export const NextD2: Story = nextStory("D2", "th", (root, m) => d2Play(root, m, "th"));
+export const NextD2English: Story = nextStory("D2", "en", (root, m) => d2Play(root, m, "en"));
+export const NextX1: Story = nextStory("X1", "th", (root, m) => x1Play(root, m, "th"));
+export const NextX1English: Story = nextStory("X1", "en", (root, m) => x1Play(root, m, "en"));
+
+// ----- the control opens the view and focuses its action (rows 3 and 4) -----
+
+/** The box of `el` is inside the window (row 16). */
+const insideWindow = async (el: HTMLElement) => {
+  const r = el.getBoundingClientRect();
+  await expect(r.left).toBeGreaterThanOrEqual(0);
+  await expect(r.top).toBeGreaterThanOrEqual(0);
+  await expect(r.right).toBeLessThanOrEqual(window.innerWidth);
+  await expect(r.bottom).toBeLessThanOrEqual(window.innerHeight);
+};
+
+/** The press opens the named node's view, focuses its action, saves nothing; Escape comes back. */
+async function openPlay(
+  root: HTMLElement,
+  m: Messages,
+  id: keyof typeof NEXT_NAMED,
+  key: "pointer" | "Enter" | "Space",
+) {
+  await boardReady(root);
+  resetNextSpies();
+  const want = NEXT_NAMED[id];
+  const control = controlOf(root);
+  const before = viewportOf(root);
+  if (key === "pointer") await userEvent.click(control);
+  else {
+    control.focus();
+    await userEvent.keyboard(key === "Space" ? " " : "{Enter}");
+  }
+  const dialog = await dialogNamed(nodeTitle(m, want.node));
+  const action = await waitFor(() => {
+    const el = dialog.querySelector<HTMLElement>("[data-next-action]");
+    expect(el).not.toBeNull();
+    expect(document.activeElement).toBe(el);
+    return el as HTMLElement;
+  });
+  // The action is inside the visible part of the viewer: the scroll region's box.
+  const box = (dialog.querySelector('[role="region"]') as HTMLElement).getBoundingClientRect();
+  const at = action.getBoundingClientRect();
+  await expect(at.top).toBeGreaterThanOrEqual(box.top - 0.5);
+  await expect(at.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
+  await expect(at.left).toBeGreaterThanOrEqual(box.left - 0.5);
+  await expect(at.right).toBeLessThanOrEqual(box.right + 0.5);
+  // The button the row names, the first radio of its question, or the first option's or draft's button.
+  if (id === "N5" || id === "N8" || id === "N14") {
+    await expect(action).toHaveAttribute("role", "radio");
+  } else if (id === "N3") {
+    await expect(textOf(action)).toBe(m.business.positioning.pick);
+  } else if (id === "N10") {
+    await expect(textOf(action)).toBe(m.business.logoMark.pick);
+  } else {
+    await expect(textOf(action)).toBe(want.action(m));
+  }
+  await expectNoCalls();
+  // Escape: the viewer closes, focus returns to the control, the viewport did not move.
+  await userEvent.keyboard("{Escape}");
+  await noDialog();
+  await waitFor(() => expect(document.activeElement).toBe(control));
+  await expect(viewportOf(root)).toBe(before);
+}
+
+/** Runs a play at 1440 by 900 and then at 360 by 740 (rows 3, 16 and 24). */
+const atBothSizes = async (play: () => Promise<void>) => {
+  await atWindow(1440, 900, play);
+  await atWindow(360, 740, play);
+};
+
+const openStory = (id: keyof typeof NEXT_NAMED, locale: Locale) =>
+  nextStory(id, locale, (root, m) => atBothSizes(() => openPlay(root, m, id, "pointer")));
+export const OpenN1: Story = openStory("N1", "th");
+export const OpenN1English: Story = openStory("N1", "en");
+export const OpenN3: Story = openStory("N3", "th");
+export const OpenN4: Story = openStory("N4", "th");
+export const OpenN4English: Story = openStory("N4", "en");
+export const OpenN5: Story = openStory("N5", "th");
+export const OpenN8: Story = openStory("N8", "th");
+export const OpenN9: Story = openStory("N9", "th");
+export const OpenN10: Story = openStory("N10", "th");
+export const OpenN14: Story = openStory("N14", "th");
+
+/** Enter and Space press the control as the pointer does (row 3). */
+export const OpenByKeys: Story = nextStory("N4", "th", async (root, m) => {
+  await openPlay(root, m, "N4", "Enter");
+  await openPlay(root, m, "N4", "Space");
+});
+
+/**
+ * Row 4, second half: a viewer opened from a node card still focuses its scroll region and gives focus
+ * back to that card, also after the control opened one before it (ORV-281 row 23).
+ */
+export const OpenFromCardAfterControl: Story = nextStory("N4", "th", async (root, m) => {
+  await openPlay(root, m, "N4", "pointer");
+  const before = viewportOf(root);
+  // ORV-346: the first view frames Brand personality and Positioning, the cards a person can click;
+  // a card outside it would be panned into view by the board's own focus rule, which moves the view.
+  await userEvent.click(nodeEl(root, "positioning"));
+  const dialog = await dialogNamed(nodeTitle(m, "positioning"));
+  await waitFor(() => expect(document.activeElement).toBe(dialog.querySelector('[role="region"]')));
+  await closeViewer(root, "positioning");
+  await expect(viewportOf(root)).toBe(before);
+});
+
+// ----- no reload (row 5) -----
+
+/** Saves the personality in the open viewer; the host swaps the view to the state after it. */
+async function savedPlay(root: HTMLElement, m: Messages) {
+  await boardReady(root);
+  resetNextSpies();
+  await userEvent.click(controlOf(root));
+  const dialog = await dialogNamed(nodeTitle(m, "identity-frame"));
+  await userEvent.click(within(dialog).getByRole("button", { name: m.business.identity.describe }));
+  for (const axis of PERSONALITY_AXES) {
+    const scale = dialog.querySelector(`[data-scale="${axis}"]`) as HTMLElement;
+    await userEvent.click(scale.querySelectorAll<HTMLElement>('[role="radio"]')[2] as HTMLElement);
+  }
+  const person = dialog.querySelector("textarea") as HTMLTextAreaElement;
+  await userEvent.click(person);
+  await userEvent.paste("A quiet corner shop");
+  await userEvent.click(dialog.querySelector('[data-choice="save"]') as HTMLElement);
+  await waitFor(() => expect(nextSpies.onEnter).toHaveBeenCalledTimes(1));
+  // The region reads the view that came back, with no reload: Brand architecture and its question.
+  const region = regionOf(root);
+  await waitFor(() => expect(region.getAttribute("data-next-state")).toBe("N5"));
+  await expect(nextPart(region, "next-step-headline")).toBe(nodeTitle(m, "architecture"));
+  await expect(nextPart(region, "next-step-action")).toBe(m.business.question.subBrands);
+  await userEvent.keyboard("{Escape}");
+  await noDialog();
+  await expect(textOf(controlOf(root))).toBe(
+    fill(m.business.next.open, { node: nodeTitle(m, "architecture") }),
+  );
+}
+export const NextAfterSave: Story = nextStory("N4", "th", savedPlay, { then: "N5" });
+export const NextAfterSaveEnglish: Story = nextStory("N4", "en", savedPlay, { then: "N5" });
+
+// ----- keyboard (row 15) -----
+
+/** Tab from the page top: the header's links, then the control, then the board's own stops (its nodes and its dock, as ORV-281 row 25 has it); no other stop in the region or the rail. */
+async function tabPlay(root: HTMLElement, m: Messages, state: "N" | "D") {
+  await boardReady(root);
+  (document.activeElement as HTMLElement | null)?.blur();
+  const board = within(root).getByRole("region", { name: m.business.board.label });
+  const seen: HTMLElement[] = [];
+  for (let presses = 0; presses < 12; presses++) {
+    await userEvent.tab();
+    const active = document.activeElement as HTMLElement;
+    seen.push(active);
+    await expect(active.matches(":focus-visible")).toBe(true);
+    if (board.contains(active)) break;
+  }
+  await expect(board.contains(seen.at(-1) as HTMLElement), "Tab reaches the board").toBe(true);
+  // React Flow's own attribution link may sit before the dock; it is not ours.
+  const ours = seen.slice(0, -1).filter((el) => el.closest(".react-flow__attribution") === null);
+  const link = within(root).getByRole("link", { name: m.business.list.heading });
+  if (state === "N") {
+    const guidebook = within(root).getByRole("link", { name: m.business.board.openGuidebook });
+    await expect(ours).toEqual([guidebook, link, controlOf(root)]);
+  } else {
+    await expect(ours).toEqual([link, controlOf(root)]);
+  }
+  for (const el of seen) {
+    await expect(el.closest("[aria-label]")?.getAttribute("aria-label")).not.toBe(
+      m.business.next.path,
+    );
+    await expect(el.closest(".ds-card")).toBeNull();
+  }
+}
+const tabStory = (id: "N1" | "D1", locale: Locale) =>
+  nextStory(id, locale, (root, m) => tabPlay(root, m, id === "N1" ? "N" : "D"));
+export const TabOrderN1: Story = tabStory("N1", "th");
+export const TabOrderN1English: Story = tabStory("N1", "en");
+export const TabOrderD1: Story = tabStory("D1", "th");
+export const TabOrderD1English: Story = tabStory("D1", "en");
+
+// ----- fit (row 16) -----
+
+/** At 1440 by 900 and 360 by 740 the region and its control are in view with no scroll and no sideways scroll. */
+async function fitPlay(root: HTMLElement) {
+  await atBothSizes(async () => {
+    await boardReady(root);
+    await insideWindow(controlOf(root));
+    await insideWindow(regionOf(root));
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    );
+  });
+}
+const fitStory = (id: "N1" | "D1", locale: Locale, mode: "light" | "dark") =>
+  nextStory(id, locale, (root) => fitPlay(root), { mode });
+export const FitN1Light: Story = fitStory("N1", "th", "light");
+export const FitN1Dark: Story = fitStory("N1", "th", "dark");
+export const FitN1EnglishLight: Story = fitStory("N1", "en", "light");
+export const FitN1EnglishDark: Story = fitStory("N1", "en", "dark");
+export const FitD1Light: Story = fitStory("D1", "th", "light");
+export const FitD1Dark: Story = fitStory("D1", "th", "dark");
+export const FitD1EnglishLight: Story = fitStory("D1", "en", "light");
+export const FitD1EnglishDark: Story = fitStory("D1", "en", "dark");
+
+// ----- the path rail (row 24) -----
+
+type RailState = "next" | "done" | "waiting" | "open" | "skipped" | "stopped";
+const railWordOf = (m: Messages, state: RailState) =>
+  ({
+    next: m.business.next.title,
+    done: m.business.next.rail.done,
+    waiting: m.business.next.rail.waiting,
+    open: m.business.next.rail.open,
+    skipped: m.business.state.skipped,
+    stopped: m.business.next.rail.stopped,
+  })[state];
+
+/** The nine path nodes in the order of `path-end-1`'s table, typed here. */
+const RAIL_NODES = [
+  "positioning",
+  "identity-frame",
+  "architecture",
+  "name",
+  "core-idea",
+  "logo-type",
+  "logo-mark",
+  "color",
+  "typography",
+] as const;
+
+/** Each row's word by state of the walk; `null` is a row the spec does not fix (X1 names only Brand architecture). */
+const RAIL_WORDS: Record<"N1" | "N4" | "D1" | "D2" | "X1", (RailState | null)[]> = {
+  N1: ["next", ...Array<RailState>(8).fill("waiting")],
+  N4: ["done", "next", "open", ...Array<RailState>(6).fill("waiting")],
+  D1: Array<RailState>(9).fill("done"),
+  D2: ["done", "done", "done", "done", "skipped", "done", "done", "done", "done"],
+  X1: [null, null, "stopped", null, null, null, null, null, null],
+};
+
+async function railPlay(root: HTMLElement, m: Messages, id: keyof typeof RAIL_WORDS) {
+  await atWindow(1440, 900, async () => {
+    await boardReady(root);
+    const list = within(root).getByRole("list", { name: m.business.next.path });
+    const rows = [...list.querySelectorAll<HTMLElement>("li")];
+    await expect(
+      rows.map((row) => textOf(row.querySelector(".ds-row__main") as HTMLElement)),
+    ).toEqual(RAIL_NODES.map((node) => nodeTitle(m, node)));
+    const words = RAIL_WORDS[id];
+    for (const [i, row] of rows.entries()) {
+      const want = words[i];
+      if (want === null || want === undefined) continue;
+      await expect(textOf(row.querySelector(".ds-row__end") as HTMLElement), RAIL_NODES[i]).toBe(
+        railWordOf(m, want),
+      );
+    }
+    // Design row R1: no row is drawn as the current row; in N1 and N4 one row reads next, the node the
+    // region names, marked `aria-current="step"`, on the ground of a waiting row and heavier by weight.
+    await expect(list.querySelectorAll("[data-current]")).toHaveLength(0);
+    const next = list.querySelectorAll<HTMLElement>('[data-path-state="next"]');
+    await expect(next).toHaveLength(id === "N1" || id === "N4" ? 1 : 0);
+    await expect(list.querySelectorAll('[aria-current="step"]')).toHaveLength(next.length);
+    const control = getComputedStyle(controlOf(root));
+    for (const row of rows) {
+      const ground = getComputedStyle(row);
+      await expect(ground.backgroundColor, RAIL_NODES[rows.indexOf(row)]).not.toBe(
+        control.backgroundColor,
+      );
+    }
+    if (next[0] !== undefined) {
+      const row = next[0];
+      await expect(row.getAttribute("aria-current")).toBe("step");
+      await expect(row.getAttribute("data-path-node")).toBe(
+        id === "N1" ? "positioning" : "identity-frame",
+      );
+      const waiting = list.querySelector('[data-path-state="waiting"]') as HTMLElement;
+      const ground = getComputedStyle(row);
+      const rest = getComputedStyle(waiting);
+      await expect(ground.backgroundColor).toBe(rest.backgroundColor);
+      await expect(ground.backgroundImage).toBe(rest.backgroundImage);
+      // The weight the title's own text is drawn in: the element that holds its first text.
+      const weight = (el: HTMLElement) => {
+        const main = el.querySelector(".ds-row__main") as HTMLElement;
+        const at = document.createTreeWalker(main, NodeFilter.SHOW_TEXT).nextNode();
+        return getComputedStyle(at?.parentElement as HTMLElement).fontWeight;
+      };
+      const ink = (el: HTMLElement) =>
+        getComputedStyle(el.querySelector(".ds-row__end span") as HTMLElement).color;
+      await expect(ink(row), "the next word is in the primary ink").not.toBe(ink(waiting));
+      await expect(weight(row)).toBe("500");
+      await expect(weight(waiting)).toBe("400");
+    }
+    // A glyph in front of every title, hidden from a screen reader, and no Tab stop in the list.
+    for (const row of rows) {
+      await expect(row.querySelector(".ds-row__lead svg")).toHaveAttribute("aria-hidden", "true");
+    }
+    await expect(list.querySelectorAll("a, button, input, [tabindex]")).toHaveLength(0);
+  });
+  await atWindow(360, 740, async () => {
+    await expect(within(root).queryByRole("list", { name: m.business.next.path })).toBeNull();
+  });
+}
+const railStory = (id: keyof typeof RAIL_WORDS, locale: Locale, mode: "light" | "dark" = "light") =>
+  nextStory(id, locale, (root, m) => railPlay(root, m, id), { mode });
+export const RailN1: Story = railStory("N1", "th");
+export const RailN1English: Story = railStory("N1", "en");
+export const RailN4: Story = railStory("N4", "th");
+export const RailN4English: Story = railStory("N4", "en");
+export const RailN1Dark: Story = railStory("N1", "th", "dark");
+export const RailN1EnglishDark: Story = railStory("N1", "en", "dark");
+export const RailN4Dark: Story = railStory("N4", "th", "dark");
+export const RailN4EnglishDark: Story = railStory("N4", "en", "dark");
+export const RailD1: Story = railStory("D1", "th");
+export const RailD1English: Story = railStory("D1", "en");
+export const RailD2: Story = railStory("D2", "th");
+export const RailD2English: Story = railStory("D2", "en");
+export const RailX1: Story = railStory("X1", "th");
+export const RailX1English: Story = railStory("X1", "en");
+
+// ----- the first view: whole cards only (row 21) -----
+
+interface Edges {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+const edgesOf = (r: DOMRect): Edges => ({
+  left: r.left,
+  top: r.top,
+  right: r.right,
+  bottom: r.bottom,
+});
+
+/** A card's box grown to take its label, which stands above it and is as wide as the card. */
+function cardWithLabel(node: HTMLElement): Edges {
+  const card = edgesOf(node.getBoundingClientRect());
+  const label = node.querySelector(".ds-node__label");
+  if (label === null) return card;
+  const above = edgesOf(label.getBoundingClientRect());
+  return {
+    left: Math.min(card.left, above.left),
+    top: Math.min(card.top, above.top),
+    right: Math.max(card.right, above.right),
+    bottom: Math.max(card.bottom, above.bottom),
+  };
+}
+
+/**
+ * Row 21: every card of the board, with its label, either lies whole inside the board box inset by
+ * 16 px and 8 px clear of the dock's box, or has no point inside the board box. Typed here from the
+ * spec, with half a pixel of slack for the browser's rounding. Returns one line per card that breaks it.
+ */
+function cutCards(root: HTMLElement, m: Messages): string[] {
+  const board = edgesOf(
+    within(root).getByRole("region", { name: m.business.board.label }).getBoundingClientRect(),
+  );
+  const dockEl = root.querySelector(".react-flow__panel.bottom");
+  const dock = dockEl === null ? null : edgesOf(dockEl.getBoundingClientRect());
+  const slack = 0.5;
+  return [...root.querySelectorAll<HTMLElement>(".react-flow__node")].flatMap((node) => {
+    const b = cardWithLabel(node);
+    const outside =
+      b.right <= board.left + slack ||
+      b.left >= board.right - slack ||
+      b.bottom <= board.top + slack ||
+      b.top >= board.bottom - slack;
+    if (outside) return [];
+    const inside =
+      b.left >= board.left + 16 - slack &&
+      b.right <= board.right - 16 + slack &&
+      b.top >= board.top + 16 - slack &&
+      b.bottom <= board.bottom - 16 + slack;
+    const clear =
+      dock === null ||
+      b.right <= dock.left - 8 + slack ||
+      b.left >= dock.right + 8 - slack ||
+      b.bottom <= dock.top - 8 + slack ||
+      b.top >= dock.bottom + 8 - slack;
+    const id = node.getAttribute("data-id");
+    return inside && clear
+      ? []
+      : [
+          `${id} (${Math.round(b.left - board.left)}, ${Math.round(b.top - board.top)}) to ` +
+            `(${Math.round(b.right - board.left)}, ${Math.round(b.bottom - board.top)}) in a ` +
+            `${Math.round(board.right - board.left)} by ${Math.round(board.bottom - board.top)} board` +
+            `${dock === null ? "" : `, dock top ${Math.round(dock.top - board.top)}`}`,
+        ];
+  });
+}
+
+/**
+ * The smallest text a card shows inside the board box, as drawn: its computed font size times the
+ * scale the browser draws it at. The viewport zoom is that scale for the card's text; a label counter-
+ * scales (it stays as large on screen as at zoom 1), so its drawn scale is read from its own box.
+ */
+function smallestTextOnScreen(root: HTMLElement, m: Messages): { size: number; of: string } {
+  const board = edgesOf(
+    within(root).getByRole("region", { name: m.business.board.label }).getBoundingClientRect(),
+  );
+  let smallest = { size: Infinity, of: "" };
+  for (const node of root.querySelectorAll<HTMLElement>(".react-flow__node")) {
+    for (const el of node.querySelectorAll<HTMLElement>("*")) {
+      const holdsText = [...el.childNodes].some(
+        (c) => c.nodeType === Node.TEXT_NODE && (c.textContent ?? "").trim() !== "",
+      );
+      if (!holdsText || el.offsetWidth === 0) continue;
+      const style = getComputedStyle(el);
+      if (style.visibility !== "visible" || style.display === "none" || style.opacity === "0") {
+        continue;
+      }
+      const rect = el.getBoundingClientRect();
+      const shown =
+        rect.left >= board.left &&
+        rect.right <= board.right &&
+        rect.top >= board.top &&
+        rect.bottom <= board.bottom;
+      if (!shown) continue;
+      const size = parseFloat(style.fontSize) * (rect.width / el.offsetWidth);
+      if (size < smallest.size) {
+        smallest = { size, of: `${node.getAttribute("data-id")}: "${textOf(el).slice(0, 24)}"` };
+      }
+    }
+  }
+  return smallest;
+}
+
+/**
+ * Row 21 and design row P2: no card, with its label, overlaps another, and where two cards share any
+ * x the lower one's label starts at least 8 world px (8 times the zoom on screen) under the upper
+ * one's foot. Typed here from the spec. It reads the boxes of every node of the board, in view or not,
+ * at the zoom the board is at; half a pixel of slack for the browser's rounding. Returns one line per
+ * pair that breaks it.
+ */
+function cardsTooNear(root: HTMLElement): string[] {
+  const zoom = zoomOf(root);
+  const slack = 0.5;
+  const cards = [...root.querySelectorAll<HTMLElement>(".react-flow__node")].map((node) => {
+    const body = edgesOf(node.getBoundingClientRect());
+    const label = node.querySelector(".ds-node__label");
+    return {
+      id: node.getAttribute("data-id") ?? "",
+      body,
+      withLabel: cardWithLabel(node),
+      labelTop: label === null ? body.top : label.getBoundingClientRect().top,
+    };
+  });
+  const found: string[] = [];
+  for (const [i, a] of cards.entries()) {
+    for (const b of cards.slice(i + 1)) {
+      const across =
+        Math.min(a.withLabel.right, b.withLabel.right) -
+        Math.max(a.withLabel.left, b.withLabel.left);
+      const down =
+        Math.min(a.withLabel.bottom, b.withLabel.bottom) -
+        Math.max(a.withLabel.top, b.withLabel.top);
+      if (across > slack && down > slack) {
+        found.push(
+          `${a.id} and ${b.id} overlap by ${down.toFixed(1)} px down and ${across.toFixed(1)} px across`,
+        );
+        continue;
+      }
+      if (across <= slack) continue;
+      const [upper, lower] = a.body.top <= b.body.top ? [a, b] : [b, a];
+      const gap = lower.labelTop - upper.body.bottom;
+      if (gap < 8 * zoom - slack) {
+        found.push(
+          `${lower.id}'s label is ${(gap / zoom).toFixed(1)} world px under ${upper.id}'s foot, under 8`,
+        );
+      }
+    }
+  }
+  return found;
+}
+
+/** Design row P2: `cardsTooNear` finds no pair. */
+const expectCardsApart = (root: HTMLElement) => expect(cardsTooNear(root)).toEqual([]);
+
+/**
+ * Design row W1 at 360 by 740: the framed card, with its label, starts 16 to 18 px under the board
+ * box's top, and with `foot` its foot is at most 740 in the window.
+ */
+async function expectHeldAtTop(root: HTMLElement, m: Messages, id: string, foot: boolean) {
+  const board = within(root)
+    .getByRole("region", { name: m.business.board.label })
+    .getBoundingClientRect();
+  const card = cardWithLabel(nodeEl(root, id));
+  const under = card.top - board.top;
+  await expect(
+    under,
+    `${id} starts ${under.toFixed(1)} px under the board's top`,
+  ).toBeGreaterThanOrEqual(16 - 0.5);
+  await expect(
+    under,
+    `${id} starts ${under.toFixed(1)} px under the board's top`,
+  ).toBeLessThanOrEqual(18 + 0.5);
+  if (foot) {
+    // The fixture note is the story's own line above the screen (the app has none): measure without it.
+    const notes = [...root.querySelectorAll<HTMLElement>("[data-fixture-note]")];
+    for (const note of notes) note.style.display = "none";
+    try {
+      const bottom = cardWithLabel(nodeEl(root, id)).bottom;
+      await expect(
+        bottom,
+        `${id} ends at ${bottom.toFixed(1)} of a 740 px window`,
+      ).toBeLessThanOrEqual(740);
+    } finally {
+      for (const note of notes) note.style.display = "";
+    }
+  }
+}
+
+/** What a first-view story checks beyond whole cards: the floor, the stacked pairs, the phone's held frame. */
+interface FirstView {
+  /** At 1440 no board text is under 10 px. */
+  floor: boolean;
+  /** `expectCardsApart` (design row P2) at every size. */
+  apart: boolean;
+  /** At 360 by 740 the framed card (D1 and X1: Colour) is held at the board's top; `foot` adds its foot in the window. */
+  held?: { id: string; foot: boolean };
+}
+
+/** Row 21 at one window: the cards are whole or outside, and at 1440 no text is under 10 px. */
+async function firstViewPlay(root: HTMLElement, m: Messages, check: FirstView, phone: boolean) {
+  await boardReady(root);
+  // The window has just been resized: the board frames itself again, so wait for that.
+  await waitFor(() => expect(cutCards(root, m)).toEqual([]));
+  await settled(root);
+  await expect(cutCards(root, m)).toEqual([]);
+  if (check.apart) await expectCardsApart(root);
+  if (phone && check.held !== undefined) {
+    await expectHeldAtTop(root, m, check.held.id, check.held.foot);
+  }
+  if (check.floor) {
+    const text = smallestTextOnScreen(root, m);
+    await expect(
+      Math.round(text.size),
+      `the smallest text on the board is ${text.size.toFixed(2)} px (${text.of})`,
+    ).toBeGreaterThanOrEqual(10);
+  }
+}
+
+/** Each state at 1440 by 900, 1280 by 800 and 360 by 740, as the row names them. */
+async function firstViewAtEverySize(root: HTMLElement, m: Messages, check: FirstView) {
+  await atWindow(1440, 900, () => firstViewPlay(root, m, check, false));
+  await atWindow(1280, 800, () => firstViewPlay(root, m, { ...check, floor: false }, false));
+  await atWindow(360, 740, () => firstViewPlay(root, m, { ...check, floor: false }, true));
+}
+const firstViewStory = (id: NextFixtureId, locale: Locale, check: Partial<FirstView> = {}) =>
+  nextStory(id, locale, (root, m) =>
+    firstViewAtEverySize(root, m, { floor: false, apart: false, ...check }),
+  );
+export const FirstViewN1: Story = firstViewStory("N1", "th", { floor: true, apart: true });
+export const FirstViewN1English: Story = firstViewStory("N1", "en", { floor: true });
+export const FirstViewN4: Story = firstViewStory("N4", "th");
+export const FirstViewN9: Story = firstViewStory("N9", "th", { floor: true, apart: true });
+export const FirstViewN9English: Story = firstViewStory("N9", "en", { floor: true, apart: true });
+export const FirstViewD1: Story = firstViewStory("D1", "th", {
+  floor: true,
+  apart: true,
+  held: { id: "color", foot: true },
+});
+export const FirstViewD1English: Story = firstViewStory("D1", "en", {
+  floor: true,
+  apart: true,
+  held: { id: "color", foot: true },
+});
+export const FirstViewD2: Story = firstViewStory("D2", "th", { apart: true });
+export const FirstViewD2English: Story = firstViewStory("D2", "en", { apart: true });
+export const FirstViewX1: Story = firstViewStory("X1", "th", {
+  apart: true,
+  held: { id: "color", foot: false },
+});
+export const FirstViewX1English: Story = firstViewStory("X1", "en", {
+  apart: true,
+  held: { id: "color", foot: false },
+});

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Field, Panel, RadioGroup, RadioGroupItem } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { FIELD_NOTE } from "./business-text";
-import { FailureRegion, FIELD_GRID } from "./foundation-parts";
+import { FailureRegion, FIELD_GRID, markFirstRadio } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -87,7 +87,12 @@ export function ArchitectureView({
     <div className={FIELD_GRID} data-fields>
       {asked ? (
         <Panel data-field="subBrands">
-          <div ref={choiceBox}>
+          <div
+            ref={(box) => {
+              choiceBox.current = box;
+              markFirstRadio(box);
+            }}
+          >
             <Field
               group
               label={m.business.question.subBrands}

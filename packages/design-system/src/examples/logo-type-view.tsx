@@ -14,7 +14,7 @@ import {
   nameLengthLine,
 } from "./business-text";
 import { ByRuleLabel, DecisionLine } from "./expression-parts";
-import { FailureRegion, FIELD_GRID, FIELD_WIDE } from "./foundation-parts";
+import { FailureRegion, FIELD_GRID, FIELD_WIDE, markFirstRadio } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -101,7 +101,12 @@ export function LogoTypeView({
     <div ref={fields} className={FIELD_GRID} data-fields>
       {asked ? (
         <Panel data-field="appIcon">
-          <div ref={choiceBox}>
+          <div
+            ref={(box) => {
+              choiceBox.current = box;
+              markFirstRadio(box);
+            }}
+          >
             <Field
               group
               label={m.business.question.appIcon}

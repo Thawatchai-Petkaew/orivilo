@@ -231,10 +231,13 @@ export function FrameRows({ frame }: { frame: LogoFrameReady }) {
 function PickButton({
   nameId,
   busy,
+  next,
   onPick,
 }: {
   nameId: string;
   busy: boolean;
+  /** The board's next step points at this button (ORV-346). */
+  next: boolean;
   onPick: () => void;
 }) {
   const m = useMessages();
@@ -244,6 +247,7 @@ function PickButton({
       <Button
         id={id}
         variant="secondary"
+        data-next-action={next ? "" : undefined}
         aria-labelledby={`${id} ${nameId}`}
         aria-disabled={busy || undefined}
         onClick={onPick}
@@ -255,6 +259,7 @@ function PickButton({
 }
 
 function Draft({
+  first,
   n,
   draftId,
   modelId,
@@ -264,6 +269,8 @@ function Draft({
   failed,
   onPick,
 }: {
+  /** The first draft shown: its pick button is the one the board's next step points at. */
+  first: boolean;
   n: number;
   draftId: string;
   modelId: string;
@@ -291,7 +298,7 @@ function Draft({
         </div>
         {onPick === undefined ? null : (
           <>
-            <PickButton nameId={nameId} busy={busy} onPick={() => onPick(draftId)} />
+            <PickButton nameId={nameId} busy={busy} next={first} onPick={() => onPick(draftId)} />
             {/* Mounted with the tile and empty, so the line is spoken once when it arrives (P4). */}
             <div role="alert" data-pick-failure>
               {failed ? (
@@ -498,9 +505,10 @@ export function LogoMarkView({
               className="grid min-w-0 grid-cols-1 gap-3 @[34rem]:grid-cols-2 @[56rem]:grid-cols-4"
               data-drafts
             >
-              {grid.map((d) => (
+              {grid.map((d, i) => (
                 <Draft
                   key={d.id}
+                  first={i === 0}
                   n={placeOf(round, d.id) ?? d.variation + 1}
                   draftId={d.id}
                   modelId={round.modelId}
@@ -539,6 +547,7 @@ export function LogoMarkView({
                 <Button
                   variant="intent"
                   data-choice="draw"
+                  data-next-action={node.controls.includes("pick") ? undefined : ""}
                   loading={drawing}
                   loadingLabel={m.business.logoMark.drawing}
                   // Inert while a pick is in flight, as every pick is inert while a draw is

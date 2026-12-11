@@ -172,7 +172,13 @@ export function NameView({
       {controls === undefined || !node.controls.includes("give") ? null : (
         <div className="flex min-w-0 flex-col">
           <div ref={row} className="flex flex-wrap items-center gap-2" data-row>
-            <Button variant="primary" data-choice="give" aria-disabled={inert} onClick={openEditor}>
+            <Button
+              variant="primary"
+              data-choice="give"
+              data-next-action=""
+              aria-disabled={inert}
+              onClick={openEditor}
+            >
               {m.business.name.give}
             </Button>
           </div>

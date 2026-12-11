@@ -29,6 +29,15 @@ export const PAIR_GRID =
 /** The editor check needs a project id to parse; the screen does not know it. */
 export const NO_PROJECT = "00000000-0000-4000-8000-000000000000";
 
+/**
+ * Marks the first radio of a question as the control the board's next step points at (ORV-346 row 3):
+ * the radio is a Radix item of the shared `RadioGroup`, which takes no extra attribute, so the view
+ * sets `data-next-action` on the element once it is drawn. For use as a `ref` of the box that holds the group.
+ */
+export function markFirstRadio(box: HTMLElement | null) {
+  box?.querySelector<HTMLElement>('[role="radio"]')?.setAttribute("data-next-action", "");
+}
+
 /** A failed call's line under the controls: the live alert region is always there, so it is announced once. */
 export function FailureRegion({ line }: { line: string | undefined }) {
   return (
