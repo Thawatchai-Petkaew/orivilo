@@ -438,6 +438,25 @@ const IMAGE_KEYS = [
   "image.unreadable",
 ].map((key) => `business.color.${key}`);
 
+/** The keys of the next step of the board (ORV-346 PR 1): the spec's Strings table, PR column 1. */
+const NEXT_KEYS = [
+  "title",
+  "open",
+  "pickOption",
+  "pickDraft",
+  "byRule",
+  "doneTitle",
+  "done",
+  "doneSkippedTitle",
+  "doneSkipped",
+  "stopped",
+  "path",
+  "rail.done",
+  "rail.waiting",
+  "rail.stopped",
+  "rail.open",
+].map((key) => `business.next.${key}`);
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -453,6 +472,7 @@ describe("business catalog", () => {
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,
           ...IMAGE_KEYS,
+          ...NEXT_KEYS,
         ].sort(),
       );
     });
@@ -884,7 +904,7 @@ describe("brand architecture and name, strings", () => {
       "business.architecture.because":
         "ได้จากคำตอบของคุณ: แบรนด์นี้ไม่ได้อยู่เหนือหรือใต้แบรนด์อื่น",
       "business.architecture.notInVersion":
-        "แบรนด์ที่อยู่เหนือหรือใต้แบรนด์อื่นต้องศึกษาโครงสร้างแบรนด์ ซึ่งเวอร์ชันนี้ยังไม่ได้ทำ",
+        "แบรนด์ที่อยู่เหนือหรือใต้แบรนด์อื่น\u200bต้องศึกษาโครงสร้างแบรนด์ ซึ่งเวอร์ชันนี้ยังไม่ได้ทำ",
       "business.name.give": "ตั้งชื่อใช้งาน",
       "business.name.save": "ใช้ชื่อนี้",
       "business.name.required": "เขียนชื่อใช้งาน หรือกดยกเลิก",

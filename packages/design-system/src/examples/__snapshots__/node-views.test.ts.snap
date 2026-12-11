@@ -13017,7 +13017,7 @@ exports[`the words of the node views, th > architecture yes architecture control
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 โครงสร้าง
-แบรนด์ที่อยู่เหนือหรือใต้แบรนด์อื่นต้องศึกษาโครงสร้างแบรนด์ ซึ่งเวอร์ชันนี้ยังไม่ได้ทำ"
+แบรนด์ที่อยู่เหนือหรือใต้แบรนด์อื่น​ต้องศึกษาโครงสร้างแบรนด์ ซึ่งเวอร์ชันนี้ยังไม่ได้ทำ"
 `;
 
 exports[`the words of the node views, th > architecture yes architecture read > th: architecture yes architecture read 1`] = `
@@ -13026,7 +13026,7 @@ exports[`the words of the node views, th > architecture yes architecture read > 
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 โครงสร้าง
-แบรนด์ที่อยู่เหนือหรือใต้แบรนด์อื่นต้องศึกษาโครงสร้างแบรนด์ ซึ่งเวอร์ชันนี้ยังไม่ได้ทำ"
+แบรนด์ที่อยู่เหนือหรือใต้แบรนด์อื่น​ต้องศึกษาโครงสร้างแบรนด์ ซึ่งเวอร์ชันนี้ยังไม่ได้ทำ"
 `;
 
 exports[`the words of the node views, th > architecture yes color controls > th: architecture yes color controls 1`] = `

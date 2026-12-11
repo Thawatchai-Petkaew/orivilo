@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { messagesFor, type Messages } from "../i18n/messages/index";
 import { commandById, surfaceCommands } from "../commands/index";
 import {
+  emphasisFindings,
   expectFocusBorderForm,
   expectEdgeColour,
   expectEdgesOnPorts,
@@ -26,6 +27,7 @@ import { DOT_RADIUS, GEOMETRY, RING_STROKE } from "../components/logo/geometry";
 import { BRAND_PROFILES } from "../profiles/index";
 import { DesignProfileBoundary } from "../boundary/DesignProfileBoundary";
 import { Backdrop } from "../components/backdrop/Backdrop";
+import { Card } from "../components/card/Card";
 import { stageLayout, stagePictures } from "./account-stage";
 import { OriviloCanvas, OriviloStage, type OriviloStageProps } from "./orivilo-canvas";
 import {
@@ -5916,7 +5918,11 @@ export const PreviewDesignSystem: Story = {
   play: async () => playPreviewDesignSystem(EN),
 };
 
-/** The nested board of the app frame, fitted in its 1280 x 800 box: no empty top, no cut node. */
+/**
+ * The nested board of the app frame in its 1280 x 800 box (ORV-346 design 3.4): the board shows its
+ * first view, framed on the next step, so every node is whole inside the box or wholly outside it
+ * (no cut node), at least one is inside, and the first ones start near the top (no empty top).
+ */
 function expectAppBoardFitted(frameEl: Element, name: string) {
   const board = frameEl.querySelector<HTMLElement>(".ds-board");
   expect(board, `${name} holds the board screen's board`).not.toBeNull();
@@ -5926,12 +5932,19 @@ function expectAppBoardFitted(frameEl: Element, name: string) {
   const tops: number[] = [];
   for (const node of nodes) {
     const r = node.getBoundingClientRect();
+    const outside =
+      r.right <= box.left + 1 ||
+      r.left >= box.right - 1 ||
+      r.bottom <= box.top + 1 ||
+      r.top >= box.bottom - 1;
+    if (outside) continue;
     tops.push(r.top);
     expect(r.left, `${name} node left`).toBeGreaterThanOrEqual(box.left - 1);
     expect(r.right, `${name} node right`).toBeLessThanOrEqual(box.right + 1);
     expect(r.top, `${name} node top`).toBeGreaterThanOrEqual(box.top - 1);
     expect(r.bottom, `${name} node bottom`).toBeLessThanOrEqual(box.bottom + 1);
   }
+  expect(tops.length, `${name} has a node in view`).toBeGreaterThan(0);
   expect(Math.min(...tops) - box.top, `${name} has no empty top`).toBeLessThan(box.height * 0.3);
 }
 
@@ -8054,3 +8067,56 @@ function expectNestedStaysSolid(host: HTMLElement, pieces: HTMLElement) {
   for (const strip of strips)
     expect(getComputedStyle(strip).backgroundImage, "a nested strip paints no layer").toBe("none");
 }
+
+/**
+ * ORV-346, `uil-emphasis-1`: a page embedded in another is a view of its own (`data-emphasis-view`,
+ * which the live frame of this canvas carries). The canvas holds one emphasis card of its own and
+ * each embedded page holds one: no finding, where the live app page's region beside the guidebook
+ * made a second emphasis card in the one canvas. A second card inside one page is still a finding,
+ * named for that page, so the rule inside each view stays as strict as it was.
+ */
+export const EmphasisViewBoundary: Story = {
+  render: () => (
+    <div>
+      <Card variant="emphasis">Own plane</Card>
+      <div data-emphasis-view="the app page">
+        <Card variant="emphasis">Region</Card>
+        <Card variant="inverse">Tile</Card>
+      </div>
+      <div data-emphasis-view="the guidebook page">
+        <Card variant="emphasis">Plane</Card>
+        <Card variant="inverse">Tile</Card>
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(emphasisFindings(canvasElement)).toEqual([]);
+    const page = canvasElement.querySelector('[data-emphasis-view="the guidebook page"]');
+    const extra = page?.querySelector('.ds-card[data-variant="emphasis"]')?.cloneNode(true);
+    if (page === null || page === undefined || !(extra instanceof Element)) {
+      throw new Error("the sample page has no emphasis card");
+    }
+    page.append(extra);
+    try {
+      await expect(emphasisFindings(canvasElement)).toEqual([
+        "the guidebook page holds 2 emphasis cards, at most 1",
+      ]);
+    } finally {
+      extra.parentElement?.removeChild(extra);
+    }
+    // A second emphasis card of the canvas itself is still a finding of the canvas.
+    const host = canvasElement.firstElementChild;
+    const own = host?.firstElementChild?.cloneNode(true);
+    if (host === null || host === undefined || !(own instanceof Element)) {
+      throw new Error("the sample has no own plane");
+    }
+    host.append(own);
+    try {
+      await expect(emphasisFindings(canvasElement)).toEqual([
+        "the view holds 2 emphasis cards, at most 1",
+      ]);
+    } finally {
+      own.parentElement?.removeChild(own);
+    }
+  },
+};

@@ -12,44 +12,60 @@ import { nodeTitle } from "./business-text";
 /**
  * The business nodes as a present board (ORV-281 design section 6.3, ORV-282 slice 2). A pure
  * function of the view and the catalog: five `CanvasNode`s in ORV-126's fill order, which is the
- * Tab order, and the six edges the engine's `BUSINESS_EDGES` names. Positions are a fixed table:
- * the columns are 136 and 152 apart and the column-2 pitch is 312, so a card's label and the next card
- * never meet at any zoom the board allows. Nothing is saved on the board and nothing moves.
+ * Tab order, and the six edges the engine's `BUSINESS_EDGES` names. Positions are a fixed table
+ * (`BUSINESS_POSITIONS`), so a card's label and the next card never meet at any zoom the board
+ * allows. Nothing is saved on the board and nothing moves.
  *
  * ORV-291: the foundation nodes of the view follow the business nodes, with one edge per require
  * (`FOUNDATION_EDGES`) whose target the view holds. A node with more than one source gets one input
  * handle per source, named `from-<source>`; a node with one source keeps the single `in`.
  */
 
-/** Where each node sits, in board pixels (design 6.3): `situation` and `positioning` centre on `audience`. */
+/**
+ * Where each node sits, in board pixels (ORV-346 design 5A.3): the columns are 472 apart (a card is
+ * 320, the edge lane 152, wide enough for the port name pills to clear the next card), 480 before
+ * Name (a lane of 160) and 500 before Logo type (180), whose pill "Brand architecture" in English
+ * needs the room (the lane before Logo type was 160 until that pill stood 6 world px from Name's
+ * handle on CI's fonts, 10.4 on the Mac's).
+ * The stages read left to right, told, strategy, identity. Typography sits above Logo mark so no edge
+ * runs behind a card and comes out as if that card fed it. A card under another keeps its neighbour's
+ * label plus 8 world px (46 at the least first-view zoom, 0.6) below the upper card's tallest foot,
+ * the tallest each node reaches in design 5A.3's table: Name 450, Logo mark 200, Brand architecture 620.
+ */
 export const BUSINESS_POSITIONS: Record<
   BusinessNodeId | FoundationNodeId,
   { x: number; y: number }
 > = {
-  // Moved down from 326 in ORV-291 PR 2: its edge to Brand architecture would run under Audience (design 2.1).
-  situation: { x: 0, y: 447 },
-  "business-core": { x: 456, y: 28 },
-  audience: { x: 456, y: 340 },
-  "competitive-frame": { x: 456, y: 652 },
-  positioning: { x: 928, y: 326 },
-  // Column 4, the upper lane (ORV-291 design 2.1), 152 right of Positioning. Moved up from 160 in
-  // ORV-298 PR 1: its edges to Colour would run into the cards of column 5 (ORV-298 design 2.1).
-  "identity-frame": { x: 1400, y: -340 },
-  // The lower lane (design 2.1): Brand architecture in column 4, Name in column 5, 168 right of it.
-  architecture: { x: 1400, y: 576 },
-  name: { x: 1888, y: 473 },
-  // Column 5, the upper lane (design 2.1): Brand personality's own edge runs level to it.
-  "core-idea": { x: 1888, y: 212 },
-  // Column 6, the lower lane (ORV-298 PR 3, design 2.1): right of Name, 488 right of column 4.
-  "logo-type": { x: 2376, y: 552 },
-  // Column 7, below Typography (ORV-339 design B1): right of Logo type, which it requires, in a
-  // column that adds no width, so the 1440 fit stays 0.380.
-  "logo-mark": { x: 2864, y: 397 },
-  // Column 6, the upper lane (ORV-298 design 2.1), 488 right of column 4.
-  color: { x: 2376, y: -330 },
-  // Column 7 (ORV-298 PR 2, design 2.1), 488 right of column 5: right of Colour, as fill order reads.
-  typography: { x: 2864, y: 0 },
+  // Stage 01, what the person told.
+  situation: { x: 0, y: 236 },
+  "business-core": { x: 472, y: 236 },
+  audience: { x: 472, y: 472 },
+  "competitive-frame": { x: 472, y: 0 },
+  // Stage 02, brand strategy.
+  positioning: { x: 944, y: 236 },
+  "identity-frame": { x: 1416, y: -200 },
+  architecture: { x: 1416, y: 620 },
+  name: { x: 1896, y: 450 },
+  "core-idea": { x: 1896, y: 220 },
+  // Stage 03, visual identity.
+  "logo-type": { x: 2396, y: 400 },
+  "logo-mark": { x: 2868, y: 200 },
+  color: { x: 2396, y: 40 },
+  typography: { x: 2868, y: -120 },
 };
+
+/** The three stages of the board (design 5A.2) with the nodes each holds: told, strategy, identity. */
+export const BUSINESS_STAGES: readonly {
+  id: "told" | "strategy" | "identity";
+  nodes: readonly (BusinessNodeId | FoundationNodeId)[];
+}[] = [
+  { id: "told", nodes: ["situation", "competitive-frame", "business-core", "audience"] },
+  {
+    id: "strategy",
+    nodes: ["positioning", "identity-frame", "architecture", "core-idea", "name"],
+  },
+  { id: "identity", nodes: ["color", "typography", "logo-type", "logo-mark"] },
+];
 
 const OUT = "out";
 const IN = "in";
