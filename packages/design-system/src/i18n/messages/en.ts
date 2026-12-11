@@ -756,6 +756,7 @@ export const en: Messages = {
     },
     state: {
       proposed: "Not confirmed yet",
+      fromAnswers: "From your answers",
       skipped: "Skipped for now",
       empty: "Nothing given yet",
       gate: "A gate: nothing builds on this until you agree to it.",
@@ -1079,6 +1080,7 @@ export const en: Messages = {
     next: {
       title: "Next step",
       open: "Open {node}",
+      inView: "Next step: {node}",
       pickOption: "Pick one of the drafted options",
       pickDraft: "Pick one of the logo drafts",
       byRule: "Picked by fixed rules from your board, not by AI.",

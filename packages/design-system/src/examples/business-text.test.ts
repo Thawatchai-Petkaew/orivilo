@@ -32,6 +32,7 @@ import {
   nextActionLine,
   nextPlaneLines,
   neutralWord,
+  nodeStateLine,
   nodeTitle,
   ownCheckLines,
   provisionalLines,
@@ -1592,11 +1593,40 @@ const STRINGS: Array<[string, (m: ReturnType<typeof messagesFor>) => string, str
   ["business.next.rail.waiting", (m) => m.business.next.rail.waiting, "Waiting", "รอขั้นก่อนหน้า"],
   ["business.next.rail.stopped", (m) => m.business.next.rail.stopped, "Stops here", "หยุดที่นี่"],
   ["business.next.rail.open", (m) => m.business.next.rail.open, "Not done yet", "ยังไม่ได้ทำ"],
+  // PR 2 (ORV-355 rows 6 and 7).
+  ["business.next.inView", (m) => m.business.next.inView, "Next step: {node}", "ขั้นต่อไป: {node}"],
+  [
+    "business.state.fromAnswers",
+    (m) => m.business.state.fromAnswers,
+    "From your answers",
+    "จากคำตอบของคุณ",
+  ],
 ];
 
 describe("the PR 1 words of the spec's Strings table (ORV-346)", () => {
   it.each(STRINGS)("%s in English and in Thai", (_key, read, english, thai) => {
     expect(read(messagesFor("en"))).toBe(english);
     expect(read(messagesFor("th"))).toBe(thai);
+  });
+});
+
+// ----- the lead nodes' word (ORV-355 row 7, open question 2 of ORV-346) -----
+
+describe.each(LOCALES)("nodeStateLine, %s (ORV-355 row 7)", (locale) => {
+  const m = messagesFor(locale);
+  const LEAD = ["situation", "business-core", "audience", "competitive-frame"] as const;
+
+  it.each(LEAD)("%s reads From your answers where it was Not confirmed yet", (id) => {
+    expect(nodeStateLine(m, id, "proposed")).toBe(m.business.state.fromAnswers);
+    expect(nodeStateLine(m, id, "proposed")).not.toBe(m.business.state.proposed);
+  });
+
+  it.each(LEAD)("%s keeps Skipped for now and Nothing given yet", (id) => {
+    expect(nodeStateLine(m, id, "skipped")).toBe(m.business.state.skipped);
+    expect(nodeStateLine(m, id, "empty")).toBe(m.business.state.empty);
+  });
+
+  it("Positioning keeps Not confirmed yet", () => {
+    expect(nodeStateLine(m, "positioning", "proposed")).toBe(m.business.state.proposed);
   });
 });

@@ -20,8 +20,10 @@ import {
   emphasisFindingsInDocument,
   expectSameHeight,
   expectViewerFocusOnEdge,
+  inVitest,
   resolvedColor,
 } from "../testing/visual-asserts";
+import { parkPointer } from "../testing/window";
 import { formatNumber } from "../i18n/format";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
@@ -324,7 +326,28 @@ export const NotConfiguredEnglish: Story = {
   },
 };
 
-/** Rows D1 and D2: the node's state is a text line carrying `data-node-state`, never a badge. */
+/** The four lead nodes, whose `proposed` line reads "From your answers" (ORV-355 row 7). Typed here, not read from the helper. */
+const LEAD_NODES: readonly string[] = [
+  "situation",
+  "business-core",
+  "audience",
+  "competitive-frame",
+];
+
+/** The state line the spec words for a node: row 7 on a lead node's `proposed`, the catalog's word otherwise. */
+const stateWord = (
+  m: Messages,
+  id: string | undefined,
+  state: keyof Messages["business"]["state"],
+) =>
+  state === "proposed" && id !== undefined && LEAD_NODES.includes(id)
+    ? m.business.state.fromAnswers
+    : m.business.state[state];
+
+/**
+ * Rows D1 and D2: the node's state is a text line carrying `data-node-state`, never a badge. `node`
+ * is a card (inside its `.react-flow__node`) or the viewer's dialog (holding the view's `data-node`).
+ */
 async function expectStateLine(
   node: HTMLElement,
   m: Messages,
@@ -334,7 +357,10 @@ async function expectStateLine(
   const line = node.querySelector<HTMLElement>("[data-node-state]");
   await expect(line).not.toBeNull();
   await expect(line?.getAttribute("data-node-state")).toBe(state);
-  await expect(textOf(line as HTMLElement)).toBe(m.business.state[state]);
+  const id =
+    node.closest<HTMLElement>(".react-flow__node")?.dataset["id"] ??
+    node.querySelector<HTMLElement>("[data-node]")?.dataset["node"];
+  await expect(textOf(line as HTMLElement)).toBe(stateWord(m, id, state));
 }
 
 // ----- the board (rows 22, 23, 25) -----
@@ -1125,7 +1151,7 @@ async function skippedPlay(canvasElement: HTMLElement, m: Messages) {
   }
   await expect(BUSINESS_NODES.map(state)).toEqual([
     m.business.state.empty,
-    m.business.state.proposed,
+    m.business.state.fromAnswers,
     m.business.state.skipped,
     m.business.state.skipped,
     m.business.state.skipped,
@@ -4184,7 +4210,7 @@ async function expectLeadRest(
   const node = viewNode(view, id);
   const first = node.fields.find((f) => f.answer !== null);
   const lines = bodyLines(root, id);
-  await expect(lines[0]).toBe(m.business.state[node.state]);
+  await expect(lines[0]).toBe(stateWord(m, id, node.state));
   if (first?.answer == null) {
     await expect(lines, `${id} holds its state line only`).toHaveLength(1);
     return;
@@ -4538,3 +4564,308 @@ async function wideZoomPlay(root: HTMLElement) {
 }
 export const WideZoomN4: Story = nextStory("N4", "th", (root) => wideZoomPlay(root));
 export const WideZoomN12: Story = nextStory("N12", "th", (root) => wideZoomPlay(root));
+
+// ----- ORV-355 (ORV-346 PR 2): the viewer's pointer, the lead nodes' word, one press anywhere (rows 6, 7, 14, 26) -----
+
+/** The words of the pointer's two lines, typed here from the spec's row 6 and the action each state names. */
+const pointerBox = (dialog: HTMLElement) =>
+  dialog.querySelector<HTMLElement>("[data-next-step-pointer]");
+
+/**
+ * The pointer sits under the scroll region, outside it, inside the dialog and inside the window, so it
+ * is always in view (design 6).
+ */
+async function expectPointerInView(dialog: HTMLElement) {
+  const pointer = pointerBox(dialog) as HTMLElement;
+  const region = dialog.querySelector('[role="region"]') as HTMLElement;
+  await expect(region.contains(pointer), "the pointer is outside the scroll region").toBe(false);
+  const p = pointer.getBoundingClientRect();
+  const r = region.getBoundingClientRect();
+  const d = dialog.getBoundingClientRect();
+  await expect(p.top, "under the scroll region").toBeGreaterThanOrEqual(r.bottom - 0.5);
+  await expect(p.bottom, "inside the dialog's foot").toBeLessThanOrEqual(d.bottom + 0.5);
+  await expect(p.left).toBeGreaterThanOrEqual(d.left - 0.5);
+  await expect(p.right).toBeLessThanOrEqual(d.right + 0.5);
+  await expect(p.bottom, "inside the window").toBeLessThanOrEqual(window.innerHeight);
+  await expect(p.height).toBeGreaterThan(0);
+  // Measured 509 px in N4 and 537 in D1 at 360 by 740: the pointer leaves the view most of the dialog.
+  await expect(r.height, `the scroll region keeps ${r.height} px`).toBeGreaterThanOrEqual(300);
+}
+
+/**
+ * Row 6, N4: the views of the thirteen nodes. Twelve show "Next step: Brand personality", the action
+ * and one control "Open Brand personality" in a panel under the scroll region; Brand personality's own
+ * view shows no pointer, its action is in the view.
+ */
+async function pointerNPlay(root: HTMLElement, m: Messages) {
+  await boardReady(root);
+  const want = NEXT_NAMED["N4"];
+  const named = nodeTitle(m, want.node);
+  let shown = 0;
+  for (const id of BOARD_NODES) {
+    await userEvent.click(nodeEl(root, id));
+    const dialog = await dialogNamed(nodeTitle(m, id));
+    const pointer = pointerBox(dialog);
+    if (id === want.node) {
+      await expect(pointer, `${id}: the walk names this node, so no pointer`).toBeNull();
+      await expect(dialog.querySelector("[data-next-action]")).not.toBeNull();
+    } else {
+      shown++;
+      await expect(pointer, `${id}: a pointer`).not.toBeNull();
+      const lines = [...(pointer as HTMLElement).querySelectorAll("p")].map(textOf);
+      await expect(lines).toEqual([fill(m.business.next.inView, { node: named }), want.action(m)]);
+      const buttons = within(pointer as HTMLElement).getAllByRole("button");
+      await expect(buttons.map(textOf)).toEqual([fill(m.business.next.open, { node: named })]);
+      await expect(pointer?.querySelector("a")).toBeNull();
+      await expectPointerInView(dialog);
+    }
+    await closeViewer(root, id);
+  }
+  await expect(shown).toBe(12);
+}
+const pointerNStory = (locale: Locale) =>
+  nextStory("N4", locale, (root, m) => atBothSizes(() => pointerNPlay(root, m)));
+export const PointerN4: Story = pointerNStory("th");
+export const PointerN4English: Story = pointerNStory("en");
+
+/** Row 6, D1: in every one of the thirteen views the guidebook link stands in the pointer, and no button. */
+async function pointerDPlay(root: HTMLElement, m: Messages, state: "D1" | "X1") {
+  await boardReady(root);
+  const want =
+    state === "D1"
+      ? m.business.next.doneTitle
+      : fill(m.business.next.stopped, { node: nodeTitle(m, "architecture") });
+  for (const id of BOARD_NODES) {
+    await userEvent.click(nodeEl(root, id));
+    const dialog = await dialogNamed(nodeTitle(m, id));
+    const pointer = pointerBox(dialog) as HTMLElement;
+    await expect(pointer, `${id}: a pointer`).not.toBeNull();
+    const link = within(pointer).getByRole("link", { name: m.business.board.openGuidebook });
+    await expect(link).toHaveAttribute("href", GUIDEBOOK_HREF);
+    await expect(textOf(pointer.querySelector("p") as HTMLElement)).toBe(want);
+    await expect(within(pointer).queryAllByRole("button")).toHaveLength(0);
+    await expectPointerInView(dialog);
+    await closeViewer(root, id);
+  }
+}
+const pointerDStory = (id: "D1" | "X1", locale: Locale) =>
+  nextStory(id, locale, (root, m) => atBothSizes(() => pointerDPlay(root, m, id)));
+export const PointerD1: Story = pointerDStory("D1", "th");
+export const PointerD1English: Story = pointerDStory("D1", "en");
+export const PointerX1: Story = pointerDStory("X1", "th");
+
+/** With no guidebook link a D state has no pointer: there is nothing for it to point to. */
+export const PointerD1NoLink: Story = nextStory(
+  "D1",
+  "th",
+  async (root, m) => {
+    await boardReady(root);
+    await userEvent.click(nodeEl(root, "name"));
+    const dialog = await dialogNamed(nodeTitle(m, "name"));
+    await expect(pointerBox(dialog)).toBeNull();
+    await closeViewer(root, "name");
+  },
+  { guidebook: false },
+);
+
+/**
+ * Row 26, N4: from the Situation card the pointer's button shows Brand personality in the same dialog,
+ * focus on its action; Escape closes the viewer, focus returns to the Situation card, and the board's
+ * viewport has not moved (design 8).
+ */
+async function swapPlay(root: HTMLElement, m: Messages) {
+  await boardReady(root);
+  resetNextSpies();
+  await userEvent.click(nodeEl(root, "situation"));
+  const dialog = await dialogNamed(nodeTitle(m, "situation"));
+  // Situation lies outside the first view of N4, so pressing its card lets the board's own focus rule
+  // bring it into view; the viewport this play holds still is the one the open has settled on.
+  await settled(root);
+  const before = viewportOf(root);
+  const button = within(pointerBox(dialog) as HTMLElement).getByRole("button", {
+    name: fill(m.business.next.open, { node: nodeTitle(m, "identity-frame") }),
+  });
+  await userEvent.click(button);
+  await waitFor(() => expect(dialog).toHaveAccessibleName(nodeTitle(m, "identity-frame")));
+  await expect(within(document.body).getAllByRole("dialog")).toEqual([dialog]);
+  await expect(dialog.isConnected).toBe(true);
+  const action = await waitFor(() => {
+    const el = dialog.querySelector<HTMLElement>("[data-next-action]");
+    expect(el).not.toBeNull();
+    expect(document.activeElement).toBe(el);
+    return el as HTMLElement;
+  });
+  await expect(textOf(action)).toBe(m.business.identity.describe);
+  await expect(dialog.querySelector('[data-node="situation"]')).toBeNull();
+  // The named node's own view holds no pointer.
+  await expect(pointerBox(dialog)).toBeNull();
+  await expectNoCalls();
+  await userEvent.keyboard("{Escape}");
+  await noDialog();
+  await focusOn(root, "situation");
+  await settled(root);
+  await expect(viewportOf(root)).toBe(before);
+}
+export const PointerSwapN4: Story = nextStory("N4", "th", swapPlay);
+export const PointerSwapN4English: Story = nextStory("N4", "en", swapPlay);
+
+/** Row 7: the lead nodes' `proposed` line reads "From your answers", on the card and in the view. */
+async function leadWordPlay(root: HTMLElement, m: Messages, view: BusinessView) {
+  await boardReady(root);
+  const proposedLead = view.nodes.filter(
+    (n) => LEAD_NODES.includes(n.id) && n.state === "proposed",
+  );
+  await expect(proposedLead.length, "the fixture holds a proposed lead node").toBeGreaterThan(0);
+  for (const node of view.nodes) {
+    const want = stateWord(m, node.id, node.state);
+    const line = nodeEl(root, node.id).querySelector("[data-node-state]") as HTMLElement;
+    await expect(textOf(line), `${node.id}: card`).toBe(want);
+    await userEvent.click(nodeEl(root, node.id));
+    const dialog = await dialogNamed(nodeTitle(m, node.id));
+    const inView = dialog.querySelector("[data-node-state]") as HTMLElement;
+    await expect(textOf(inView), `${node.id}: view`).toBe(want);
+    if (LEAD_NODES.includes(node.id) && node.state === "proposed") {
+      await expect(want).toBe(m.business.state.fromAnswers);
+      await expect(want).not.toBe(m.business.state.proposed);
+    }
+    await closeViewer(root, node.id);
+  }
+  // Positioning keeps "Not confirmed yet" while it is proposed.
+  const positioning = viewNode(view, "positioning");
+  if (positioning.state === "proposed") {
+    await expect(
+      textOf(nodeEl(root, "positioning").querySelector("[data-node-state]") as Element),
+    ).toBe(m.business.state.proposed);
+  }
+}
+export const LeadWordThai: Story = viewStory(THAI_VIEW, "th", (root, m) =>
+  leadWordPlay(root, m, THAI_VIEW),
+);
+export const LeadWordEnglish: Story = viewStory(ENGLISH_VIEW, "en", (root, m) =>
+  leadWordPlay(root, m, ENGLISH_VIEW),
+);
+export const LeadWordN1: Story = nextStory("N1", "th", (root, m) =>
+  leadWordPlay(root, m, nextStepView("N1", "th")),
+);
+
+/**
+ * A press with the browser's own mouse at a point: moved there, pressed, moved by `jitter` px (a hand
+ * does not hold still), released. The static Storybook has no browser driver, so there the press is a
+ * click on the element under the point.
+ */
+async function realPress(x: number, y: number, jitter: number) {
+  if (!inVitest) {
+    const under = document.elementFromPoint(x, y);
+    if (under !== null) await userEvent.click(under);
+    return;
+  }
+  const { cdp } = await import("vitest/browser");
+  const send = (
+    type: "mouseMoved" | "mousePressed" | "mouseReleased",
+    dx: number,
+    buttons: number,
+  ) =>
+    cdp().send("Input.dispatchMouseEvent", {
+      type,
+      x: x + dx,
+      y,
+      button: type === "mouseMoved" && buttons === 0 ? "none" : "left",
+      buttons,
+      clickCount: type === "mouseMoved" ? 0 : 1,
+    });
+  await send("mouseMoved", 0, 0);
+  await send("mousePressed", 0, 1);
+  if (jitter !== 0) await send("mouseMoved", jitter, 1);
+  await send("mouseReleased", jitter, 0);
+}
+
+/**
+ * Row 14: one press anywhere on a card opens its view, once. Each gesture's target is found by
+ * what the pointer hits at its middle (`elementFromPoint`), so a cover over the card fails the play
+ * where a click on the element itself would not; the press is then made with the browser's real mouse
+ * at that point, once held still and once with 2 px of jitter between press and release.
+ */
+async function pressOpens(root: HTMLElement, m: Messages, id: NodeId, name: string, at: Element) {
+  for (const jitter of [0, 2]) {
+    const rect = at.getBoundingClientRect();
+    await expect(rect.width, `${name}: has a box`).toBeGreaterThan(0);
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    await expect(hit, `${name}: something is under the pointer`).not.toBeNull();
+    await expect(
+      nodeEl(root, id).contains(hit),
+      `${name}: the press lands inside the ${id} card, not on a cover`,
+    ).toBe(true);
+    await realPress(x, y, jitter);
+    await dialogNamed(nodeTitle(m, id));
+    await expect(
+      within(document.body).getAllByRole("dialog"),
+      `${name}, jitter ${jitter}: one view`,
+    ).toHaveLength(1);
+    await closeViewer(root, id);
+  }
+  await parkPointer();
+}
+/** The four pointer targets of a card and the glyph, then Enter and Space on the focused card. */
+async function gesturesPlay(
+  root: HTMLElement,
+  m: Messages,
+  id: NodeId,
+  targets: (card: HTMLElement) => [string, Element][],
+) {
+  await boardReady(root);
+  const card = nodeEl(root, id);
+  const before = viewportOf(root);
+  for (const [name, el] of targets(card)) await pressOpens(root, m, id, name, el);
+  card.focus();
+  await userEvent.keyboard("{Enter}");
+  await dialogNamed(nodeTitle(m, id));
+  await expect(within(document.body).getAllByRole("dialog")).toHaveLength(1);
+  await closeViewer(root, id);
+  card.focus();
+  await userEvent.keyboard(" ");
+  await dialogNamed(nodeTitle(m, id));
+  await expect(within(document.body).getAllByRole("dialog")).toHaveLength(1);
+  await closeViewer(root, id);
+  await expect(viewportOf(root)).toBe(before);
+}
+
+/** A point in the card's own padding: its inner box shrunk by 6 px at the foot. */
+const paddingPoint = (card: HTMLElement): Element => {
+  const surface = card.querySelector(".ds-node") as HTMLElement;
+  const body = surface.querySelector(".ds-node__body") as HTMLElement;
+  // The element at the card's foot padding, found by the pointer: the card's own box, below its body.
+  const r = surface.getBoundingClientRect();
+  const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4);
+  return hit !== null && surface.contains(hit) ? hit : body;
+};
+
+export const PressAnywhereSituation: Story = nextStory("N1", "th", (root, m) =>
+  gesturesPlay(root, m, "situation", (card) => [
+    ["title", card.querySelector(".ds-node__title") as Element],
+    ["state line", card.querySelector("[data-node-state]") as Element],
+    [
+      "field name",
+      within(card.querySelector(".ds-node__body") as HTMLElement).getByText(
+        fieldLabel(
+          m,
+          viewNode(nextStepView("N1", "th"), "situation").fields.find((f) => f.answer !== null)
+            ?.field as Parameters<typeof fieldLabel>[1],
+        ),
+      ),
+    ],
+    ["answer", card.querySelector(".ds-node__body bdi") as Element],
+    ["empty padding", paddingPoint(card)],
+    ["open glyph", card.querySelector(".ds-node__open") as Element],
+  ]),
+);
+export const PressAnywhereBrandPersonality: Story = nextStory("N4", "th", (root, m) =>
+  gesturesPlay(root, m, "identity-frame", (card) => [
+    ["title", card.querySelector(".ds-node__title") as Element],
+    ["state line", card.querySelector("[data-node-state]") as Element],
+    ["next tile", card.querySelector("[data-next-tile]") as Element],
+    ["empty padding", paddingPoint(card)],
+    ["open glyph", card.querySelector(".ds-node__open") as Element],
+  ]),
+);

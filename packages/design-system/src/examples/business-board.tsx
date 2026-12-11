@@ -15,6 +15,7 @@ import {
   DialogContent,
   type Graph,
   PageHeader,
+  Panel,
   Row,
   RowList,
   ScrollArea,
@@ -44,6 +45,7 @@ import {
   logoTypeWord,
   nextActionLine,
   nextPlaneLines,
+  nodeStateLine,
   nodeTitle,
   railWord,
   readReasonLine,
@@ -166,8 +168,13 @@ function ReadyBoard({
   });
   const graph = held.source === built ? held.graph : built;
   const [openId, setOpenId] = useState<string | null>(null);
-  // Where the viewer was first opened from decides where focus goes in and back out (design 8).
-  const [openedFrom, setOpenedFrom] = useState<"region" | "node">("node");
+  // Where the viewer was first opened from, and which card, decides where focus goes in and back out
+  // (design 8). The pointer's button swaps the view inside the same dialog and leaves this alone, so
+  // Escape still returns to the card that opened the dialog (ORV-355 row 26).
+  const [origin, setOrigin] = useState<{ from: "region" | "node"; id: string }>({
+    from: "node",
+    id: "",
+  });
   const step = useMemo(() => nextStepOf(view), [view]);
   const frameGraph = useMemo<FrameGraph>(
     () => ({
@@ -186,7 +193,7 @@ function ReadyBoard({
     openId === null ? undefined : view.foundation.find((n) => n.id === openId);
   const openedId = (opened ?? openedFoundation)?.id;
   const openFrom = (from: "region" | "node") => (id: string) => {
-    setOpenedFrom(from);
+    setOrigin({ from, id });
     setOpenId(id);
   };
   // Closing the viewer leaves the gate undecided: the caller drops the last failure.
@@ -195,6 +202,23 @@ function ReadyBoard({
     positioning?.onDismiss?.();
     foundation?.onDismiss?.();
   };
+  // The pointer's button: the next step's view takes the place of this one in the same dialog, and
+  // focus goes to that view's action once it is drawn (design 6 and 8). Leaving a view leaves its
+  // gate undecided, as closing does.
+  const focusAction = useRef(false);
+  const swapTo = (id: string) => {
+    positioning?.onDismiss?.();
+    foundation?.onDismiss?.();
+    focusAction.current = true;
+    setOpenId(id);
+  };
+  useEffect(() => {
+    if (!focusAction.current || openedId === undefined) return;
+    focusAction.current = false;
+    const region = viewer.current?.querySelector<HTMLElement>('[role="region"]');
+    if (region) region.scrollTop = 0;
+    viewer.current?.querySelector<HTMLElement>("[data-next-action]")?.focus();
+  }, [openedId]);
 
   const renderBody = (boardNode: BoardNode) => (
     <CardRest id={boardNode.id} view={view} step={step} sources={logo?.sources} />
@@ -288,7 +312,7 @@ function ReadyBoard({
               // From the next step's control, focus goes to the view's action; from a card, arrow
               // keys scroll the view, so focus goes to its scroll region.
               const action =
-                openedFrom === "region"
+                origin.from === "region"
                   ? viewer.current?.querySelector<HTMLElement>("[data-next-action]")
                   : null;
               (action ?? viewer.current?.querySelector<HTMLElement>('[role="region"]'))?.focus();
@@ -297,13 +321,13 @@ function ReadyBoard({
               // Back to the control or the node that opened it, and the viewport stays where it was.
               event.preventDefault();
               const control =
-                openedFrom === "region"
+                origin.from === "region"
                   ? root.current?.querySelector<HTMLElement>("[data-next-step-open]")
                   : null;
               (
                 control ??
                 board.current?.querySelector<HTMLElement>(
-                  `.react-flow__node[data-id="${openedId}"]`,
+                  `.react-flow__node[data-id="${origin.id}"]`,
                 )
               )?.focus({ preventScroll: true });
             }}
@@ -314,6 +338,7 @@ function ReadyBoard({
                 <div className="pe-3">
                   {opened === undefined ? null : (
                     <BusinessNodeView
+                      key={opened.id}
                       node={opened}
                       heading={false}
                       reading={view.reading}
@@ -327,6 +352,7 @@ function ReadyBoard({
                   )}
                   {openedFoundation === undefined ? null : (
                     <FoundationNodeView
+                      key={openedFoundation.id}
                       node={openedFoundation}
                       heading={false}
                       logo={logo}
@@ -343,6 +369,13 @@ function ReadyBoard({
                   )}
                 </div>
               </ScrollArea>
+              <ViewerPointer
+                step={step}
+                view={view}
+                shown={openedId}
+                guidebookHref={guidebookHref}
+                onOpen={swapTo}
+              />
             </div>
           </DialogContent>
         </Dialog>
@@ -583,6 +616,63 @@ function NextStepRegion({
   );
 }
 
+/**
+ * The pointer under the viewer's scroll region (design 6): in an N state, when the view shown is not
+ * the one the walk names, the next step's node and action with the one control that shows that node's
+ * view in its place; when the view is that node's own, nothing (its action is in the view). In a D or
+ * X state, the guidebook link in every view. It stays in view because it sits outside the scroll.
+ */
+function ViewerPointer({
+  step,
+  view,
+  shown,
+  guidebookHref,
+  onOpen,
+}: {
+  step: NextStep;
+  view: BusinessView;
+  shown: string;
+  guidebookHref: string | undefined;
+  onOpen: (id: string) => void;
+}) {
+  const m = useMessages();
+  const locale = useLocale();
+  const id = useId();
+  if (step.kind === "next" && step.node === shown) return null;
+  if (step.kind !== "next" && guidebookHref === undefined) return null;
+  const lines = nextPlaneLines(m, locale, step, view);
+  return (
+    <Panel data-next-step-pointer="" role="group" aria-labelledby={id} className="mt-4 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {step.kind === "next" ? (
+          <>
+            <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-1">
+              <p id={id} className="text-body-sm font-medium text-text-secondary">
+                {fill(m.business.next.inView, { node: nodeTitle(m, step.node) })}
+              </p>
+              <p className="text-body-md">{lines.line}</p>
+            </div>
+            <Button variant="secondary" data-next-pointer-open="" onClick={() => onOpen(step.node)}>
+              {fill(m.business.next.open, { node: nodeTitle(m, step.node) })}
+            </Button>
+          </>
+        ) : (
+          <>
+            <p id={id} className="min-w-0 flex-[1_1_14rem] text-body-md">
+              {lines.headline}
+            </p>
+            <Button variant="secondary" asChild>
+              <a href={guidebookHref} data-next-pointer-open="">
+                {m.business.board.openGuidebook}
+              </a>
+            </Button>
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 /** A headline with the node's name kept whole: an inline block, so a line never breaks inside it. */
 function WholeNode({ text, node }: { text: string; node: string }) {
   const at = text.indexOf(node);
@@ -817,7 +907,7 @@ function CardRest({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <p className={FIELD_NOTE} data-node-state={node.state}>
-        {m.business.state[node.state]}
+        {nodeStateLine(m, node.id, node.state)}
       </p>
       {node.id === "positioning" ? (
         node.gatePassed && view.positioning.statement !== null ? (
