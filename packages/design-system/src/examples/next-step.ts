@@ -280,6 +280,51 @@ export interface CardBox {
   label: number;
 }
 
+/** A stage's ground reaches this far past its cards, labels included, on each side (design 5A.3). */
+export const STAGE_PAD = 24;
+/** The band over a stage's ground that its name stands in, in board px (design 5A.3). */
+export const STAGE_NAME_BAND = 40;
+/** The width the first view keeps free for a stage's name: the card's own width, wider than any name. */
+const STAGE_NAME_WIDTH = 320;
+
+/** The id a stage's name has in the first view's boxes and framed set. */
+export const stageNameId = (stage: string) => `stage:${stage}`;
+
+/**
+ * The stages' names as boxes of the first view (design 3.4, "Stage names"): each stands in the 40 px
+ * band over its ground's top start corner, so it is one more box that must be whole or outside the
+ * board. A box's `label` is the screen px the node labels take above a card, which the ground also
+ * keeps, so the name's top is read as a card's top is. The box reaches 24 board px under the band, a
+ * little more than the name itself, which only asks the first view for that much more room.
+ */
+export function stageNameBoxes(boxes: readonly CardBox[], stages: FrameGraph["stages"]): CardBox[] {
+  return stages.flatMap((stage) => {
+    const own = boxes.filter((b) => stage.nodes.includes(b.id));
+    const first = own[0];
+    if (first === undefined) return [];
+    return [
+      {
+        id: stageNameId(stage.id),
+        x: Math.min(...own.map((b) => b.x)) - STAGE_PAD,
+        y: Math.min(...own.map((b) => b.y)) - STAGE_PAD - STAGE_NAME_BAND,
+        w: STAGE_NAME_WIDTH,
+        h: STAGE_NAME_BAND,
+        label: first.label,
+      },
+    ];
+  });
+}
+
+/** `ids` with the name of every stage whose nodes are all in it: a stage framed whole brings its name. */
+export function withStageNames(ids: readonly string[], stages: FrameGraph["stages"]): string[] {
+  return [
+    ...ids,
+    ...stages
+      .filter((stage) => stage.nodes.every((node) => ids.includes(node)))
+      .map((stage) => stageNameId(stage.id)),
+  ];
+}
+
 /** Screen px kept free inside the pane on each side of the framed set. */
 export interface Padding {
   top: number;
@@ -320,6 +365,14 @@ export const WHOLE_NARROW_BELOW = 640;
 export const WHOLE_ZOOM = { wide: 1, narrow: 0.9, min: 0.3 } as const;
 /** A frame held at the top is searched first at most this many px below its place (design row W1). */
 const TOP_REACH = 12;
+/**
+ * The most pans the search looks at in all (R-S2). A board no zoom can frame would otherwise visit
+ * every pan of every zoom (6 million of them in 165 ms at a pane of 1016 by 684, 41 million in 1.6 s
+ * at 2400 by 1300). The real states take at most 376 000 (N8 to N11 and N13 at a pane of 3000 by
+ * 1400, the largest tried), so this is about 2.7 times that and never stops a real frame; past it the
+ * search gives up and the plain fit comes back with `whole: false`.
+ */
+export const WHOLE_WORK = 1_000_000;
 /** Float noise from a zoom times a position never fails a box that sits on its limit. */
 const EPSILON = 1e-6;
 
@@ -398,7 +451,8 @@ function hullOf(set: readonly ScreenBox[]): ScreenBox {
  * inset and clear of the dock, or wholly outside the board box (the pane and its `edge` px of border, 0 by default), wins. A box is its card with its label above
  * it. When `down` is `top` the search runs twice: first only the pans at most `TOP_REACH` (12) px below
  * the place, then, only if that finds none, every pan. When no zoom passes the plain fit of the framed set comes back with `whole: false`, so a story
- * play can fail on it and the case is seen. Pure: the same input gives the same view.
+ * play can fail on it and the case is seen. The search looks at `WHOLE_WORK` pans at most, in both runs together, so a board
+ * no zoom can frame never holds the page for seconds (R-S2). Pure: the same input gives the same view.
  */
 export function wholeCardView(
   boxes: readonly CardBox[],
@@ -435,6 +489,7 @@ export function wholeCardView(
     };
   };
   let plain: WholeView | null = null;
+  let work = 0;
   /**
    * The first zoom, from `zmax` down, with a pan under which every box is whole; only pans up to
    * `reach` steps below the preferred place are tried (Infinity: every pan).
@@ -457,6 +512,7 @@ export function wholeCardView(
       for (let k = Math.ceil((pans.xMin - pans.x) / PAN_STEP_X); k <= kLast; k++) {
         const x = pans.x + k * PAN_STEP_X;
         for (let l = Math.ceil((pans.yMin - pans.y) / PAN_STEP_Y); l <= lLast; l++) {
+          if (++work > WHOLE_WORK) return null;
           const near = (k * PAN_STEP_X) ** 2 + (l * PAN_STEP_Y) ** 2;
           if (near >= bestAt) continue;
           const y = pans.y + l * PAN_STEP_Y;

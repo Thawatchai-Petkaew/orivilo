@@ -986,8 +986,11 @@ function Swatch({ value, size }: { value: string; size: "role" | "lead" | "own" 
   );
 }
 
-/** One strip of a mode: a segment per role, in the order given, each filled only from its own value. */
-function Strip({
+/**
+ * One strip of a mode: a segment per role, in the order given, each filled only from its own value.
+ * Exported for the board's Colour card at rest (ORV-346 design B6).
+ */
+export function Strip({
   roles,
   paths,
   mode,

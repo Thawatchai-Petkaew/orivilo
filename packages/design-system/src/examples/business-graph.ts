@@ -30,7 +30,10 @@ import { nodeTitle } from "./business-text";
  * The stages read left to right, told, strategy, identity. Typography sits above Logo mark so no edge
  * runs behind a card and comes out as if that card fed it. A card under another keeps its neighbour's
  * label plus 8 world px (46 at the least first-view zoom, 0.6) below the upper card's tallest foot,
- * the tallest each node reaches in design 5A.3's table: Name 450, Logo mark 200, Brand architecture 620.
+ * the tallest each node reaches in design 5A.3's table: Name 450, Logo mark 200, Brand architecture 720.
+ * Brand architecture was 620 until design row P3 moved it: N12's first view frames Brand personality, Positioning,
+ * Core idea, Name and the name of stage 02 whole, and at 620 its label started 16 board
+ * px under Name's foot, too near for any pan to leave it wholly outside the board box.
  */
 export const BUSINESS_POSITIONS: Record<
   BusinessNodeId | FoundationNodeId,
@@ -44,7 +47,7 @@ export const BUSINESS_POSITIONS: Record<
   // Stage 02, brand strategy.
   positioning: { x: 944, y: 236 },
   "identity-frame": { x: 1416, y: -200 },
-  architecture: { x: 1416, y: 620 },
+  architecture: { x: 1416, y: 720 },
   name: { x: 1896, y: 450 },
   "core-idea": { x: 1896, y: 220 },
   // Stage 03, visual identity.
@@ -66,6 +69,17 @@ export const BUSINESS_STAGES: readonly {
   },
   { id: "identity", nodes: ["color", "typography", "logo-type", "logo-mark"] },
 ];
+
+/** The kind each stage's nodes carry (design 5A.1): what the person told, directions, made things. */
+const STAGE_KIND = { told: "knowledge", strategy: "direction", identity: "artifact" } as const;
+const kindOf = (id: NodeRef) =>
+  STAGE_KIND[BUSINESS_STAGES.find((stage) => stage.nodes.includes(id))?.id ?? "told"];
+
+/**
+ * The nodes whose value fixed rules work out from their sources (design 5A.1): the edges into them
+ * read "derived from". Logo mark is drawn by a model from its sources, so its edges stay input.
+ */
+const DERIVED_TARGETS: readonly NodeRef[] = ["logo-type", "color", "typography"];
 
 const OUT = "out";
 const IN = "in";
@@ -126,7 +140,7 @@ export function boardGraphOf(view: BusinessView, m: Messages): Graph {
     position: BUSINESS_POSITIONS[node.id],
     data: {
       title: nodeTitle(m, node.id),
-      kind: "knowledge",
+      kind: kindOf(node.id),
       size: "md",
       pad: "text",
       // A business node opens one view, not pages, so it has no count (decision N1, option a).
@@ -143,8 +157,8 @@ export function boardGraphOf(view: BusinessView, m: Messages): Graph {
       sourceHandle: OUT,
       target,
       targetHandle,
-      // The solid stroke and the port glyphs carry the meaning; six pills would crowd Positioning.
-      data: { meaning: "input", label: false },
+      // The stroke and the port glyphs carry the meaning; pills would crowd Positioning.
+      data: { meaning: DERIVED_TARGETS.includes(target) ? "derived" : "input", label: false },
     };
   });
   return { nodes, edges };

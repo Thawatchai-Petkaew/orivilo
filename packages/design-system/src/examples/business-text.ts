@@ -60,6 +60,22 @@ export function nodeTitle(m: Messages, id: BusinessNodeId | FoundationNodeId): s
   return m.business.node[NODE_KEY[id]];
 }
 
+/**
+ * The state line of a business node (`node-state-1`): the catalog's line for its state, except that
+ * on the four lead nodes `proposed` reads "From your answers": their value is what the person said,
+ * and the screen cannot confirm it (ORV-346 open question 2, ORV-355 row 7). Positioning keeps
+ * "Not confirmed yet": its gate is the confirmation.
+ */
+export function nodeStateLine(
+  m: Messages,
+  id: BusinessNodeId,
+  state: keyof Business["state"],
+): string {
+  return state === "proposed" && id !== "positioning"
+    ? m.business.state.fromAnswers
+    : m.business.state[state];
+}
+
 /** The node titles of `refs` as one line: `Intl.ListFormat`, type `conjunction`, in the page's locale. */
 export function listOfNodes(m: Messages, locale: Locale, refs: readonly MarkRef[]): string {
   return new Intl.ListFormat(DATE_TAGS[locale], { type: "conjunction" }).format(
@@ -773,7 +789,7 @@ function stateLineOf(
   const foundation = view.foundation.find((n) => n.id === id);
   if (foundation !== undefined) return foundationStateLine(m, locale, foundation);
   const node = view.nodes.find((n) => n.id === id);
-  return node === undefined ? "" : m.business.state[node.state];
+  return node === undefined ? "" : nodeStateLine(m, node.id, node.state);
 }
 
 /** The word the path rail puts beside a node (design 3.3); a skipped node keeps the card's own word. */
