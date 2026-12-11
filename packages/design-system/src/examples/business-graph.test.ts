@@ -355,7 +355,8 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     // Columns of 472 (card 320, edge lane 152), and 500 before Logo type (v1.4: the English pill "Brand
     // architecture" clears Name's handle on CI's fonts too); Typography sits above Logo mark so no
     // edge runs behind a card and comes out as if that card fed it. v1.3 (row P1): Name 450, Logo
-    // mark 200 and Brand architecture 620, so a card under another keeps its label plus 8 world px.
+    // mark 200 and Brand architecture 620, so a card under another keeps its label plus 8 world px;
+    // v1.7 (row P3): Brand architecture 720, so N12's first view holds its four cards and the stage name.
     expect(graph.nodes.map((n) => [n.id, n.position.x, n.position.y])).toEqual([
       ["situation", 0, 236],
       ["business-core", 472, 236],
@@ -363,7 +364,7 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
       ["competitive-frame", 472, 0],
       ["positioning", 944, 236],
       ["identity-frame", 1416, -200],
-      ["architecture", 1416, 620],
+      ["architecture", 1416, 720],
       ["name", 1896, 450],
       ["core-idea", 1896, 220],
       ["logo-type", 2396, 400],

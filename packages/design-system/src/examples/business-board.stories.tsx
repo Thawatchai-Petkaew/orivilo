@@ -724,7 +724,7 @@ async function expectFoundationCards(root: HTMLElement, m: Messages, locale: "th
     new Intl.ListFormat(locale, { type: "conjunction" }).format(ids.map((id) => nodeTitle(m, id)));
   // The positions are the table of ORV-346 design 5A.3.
   await expectFoundationCard(root, m, "identity-frame", { x: 1416, y: -200 }, list("positioning"));
-  await expectFoundationCard(root, m, "architecture", { x: 1416, y: 620 }, list("positioning"));
+  await expectFoundationCard(root, m, "architecture", { x: 1416, y: 720 }, list("positioning"));
   await expectFoundationCard(root, m, "name", { x: 1896, y: 450 }, list("positioning"));
   // PR 3 (design 10): Core idea sits above Name in column 5; at rest it holds no gate line (row 23).
   await expectFoundationCard(root, m, "core-idea", { x: 1896, y: 220 }, list("positioning"));
@@ -3383,8 +3383,70 @@ export const NextN9: Story = regionStory("N9", "th");
 export const NextN9English: Story = regionStory("N9", "en");
 export const NextN10: Story = regionStory("N10", "th");
 export const NextN10English: Story = regionStory("N10", "en");
-export const NextN12: Story = regionStory("N12", "th");
-export const NextN12English: Story = regionStory("N12", "en");
+
+/**
+ * Design row P3 (PR 311, sign-off F1): N12's first view frames Brand personality with the next tile,
+ * Positioning, Core idea, Name and the name of stage 02, all whole in the board box. At 1440 by 900
+ * the zoom is 0.7 to 0.8 (row 31) and no board text is under 10 px; at 1280 by 800 it is 0.6 or more.
+ * Brand architecture sits under the board at 720, so no card or stage name is cut.
+ */
+async function n12FirstViewPlay(root: HTMLElement, m: Messages, locale: Locale) {
+  await nextPlay(root, m, locale, "N12");
+  const wholeInBoard = async () => {
+    const board = edgesOf(
+      within(root).getByRole("region", { name: m.business.board.label }).getBoundingClientRect(),
+    );
+    const boxes = [
+      ...["identity-frame", "positioning", "core-idea", "name"].map((id) => ({
+        id,
+        b: cardWithLabel(nodeEl(root, id)),
+      })),
+      {
+        id: "stage strategy",
+        b: edgesOf(
+          (
+            root.querySelector('[data-stage="strategy"] [data-stage-name]') as HTMLElement
+          ).getBoundingClientRect(),
+        ),
+      },
+    ];
+    for (const { id, b } of boxes) {
+      await expect(
+        b.left >= board.left - 0.5 &&
+          b.right <= board.right + 0.5 &&
+          b.top >= board.top - 0.5 &&
+          b.bottom <= board.bottom + 0.5,
+        `${id} is whole in the board box`,
+      ).toBe(true);
+    }
+  };
+  await atWindow(1440, 900, async () => {
+    await waitFor(() => expect(cutCards(root, m)).toEqual([]));
+    await settled(root);
+    await expect(cutCards(root, m)).toEqual([]);
+    await wholeInBoard();
+    await expectCardsApart(root);
+    const zoom = zoomOf(root);
+    await expect(zoom, `the board is at zoom ${zoom.toFixed(2)}`).toBeGreaterThanOrEqual(0.7);
+    await expect(zoom, `the board is at zoom ${zoom.toFixed(2)}`).toBeLessThanOrEqual(0.8);
+    const text = smallestTextOnScreen(root, m);
+    await expect(
+      Math.round(text.size),
+      `the smallest text on the board is ${text.size.toFixed(2)} px (${text.of})`,
+    ).toBeGreaterThanOrEqual(10);
+  });
+  await atWindow(1280, 800, async () => {
+    await waitFor(() => expect(cutCards(root, m)).toEqual([]));
+    await settled(root);
+    await expect(cutCards(root, m)).toEqual([]);
+    const zoom = zoomOf(root);
+    await expect(zoom, `the board is at zoom ${zoom.toFixed(2)}`).toBeGreaterThanOrEqual(0.6);
+  });
+}
+export const NextN12: Story = nextStory("N12", "th", (root, m) => n12FirstViewPlay(root, m, "th"));
+export const NextN12English: Story = nextStory("N12", "en", (root, m) =>
+  n12FirstViewPlay(root, m, "en"),
+);
 export const NextN13: Story = regionStory("N13", "th");
 export const NextN13English: Story = regionStory("N13", "en");
 
