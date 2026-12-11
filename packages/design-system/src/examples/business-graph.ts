@@ -67,6 +67,17 @@ export const BUSINESS_STAGES: readonly {
   { id: "identity", nodes: ["color", "typography", "logo-type", "logo-mark"] },
 ];
 
+/** The kind each stage's nodes carry (design 5A.1): what the person told, directions, made things. */
+const STAGE_KIND = { told: "knowledge", strategy: "direction", identity: "artifact" } as const;
+const kindOf = (id: NodeRef) =>
+  STAGE_KIND[BUSINESS_STAGES.find((stage) => stage.nodes.includes(id))?.id ?? "told"];
+
+/**
+ * The nodes whose value fixed rules work out from their sources (design 5A.1): the edges into them
+ * read "derived from". Logo mark is drawn by a model from its sources, so its edges stay input.
+ */
+const DERIVED_TARGETS: readonly NodeRef[] = ["logo-type", "color", "typography"];
+
 const OUT = "out";
 const IN = "in";
 type NodeRef = BusinessNodeId | FoundationNodeId;
@@ -126,7 +137,7 @@ export function boardGraphOf(view: BusinessView, m: Messages): Graph {
     position: BUSINESS_POSITIONS[node.id],
     data: {
       title: nodeTitle(m, node.id),
-      kind: "knowledge",
+      kind: kindOf(node.id),
       size: "md",
       pad: "text",
       // A business node opens one view, not pages, so it has no count (decision N1, option a).
@@ -143,8 +154,8 @@ export function boardGraphOf(view: BusinessView, m: Messages): Graph {
       sourceHandle: OUT,
       target,
       targetHandle,
-      // The solid stroke and the port glyphs carry the meaning; six pills would crowd Positioning.
-      data: { meaning: "input", label: false },
+      // The stroke and the port glyphs carry the meaning; pills would crowd Positioning.
+      data: { meaning: DERIVED_TARGETS.includes(target) ? "derived" : "input", label: false },
     };
   });
   return { nodes, edges };

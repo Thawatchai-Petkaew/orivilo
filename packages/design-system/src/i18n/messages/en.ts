@@ -1070,6 +1070,11 @@ export const en: Messages = {
       savedAt: "Saved {date}",
       label: "Business board",
       openGuidebook: "Open the brand guidebook",
+      stage: {
+        told: "What you told us",
+        strategy: "Brand strategy",
+        identity: "Visual identity",
+      },
     },
     next: {
       title: "Next step",

@@ -81,7 +81,6 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     for (const node of graph.nodes) {
       expect(node.data.open).toEqual({});
       expect(node.data.open).not.toHaveProperty("count");
-      expect(node.data.kind).toBe("knowledge");
       expect(node.data.size).toBe("md");
       expect(node.data.pad).toBe("text");
       expect(node.data.status).toBeUndefined();
@@ -101,8 +100,10 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     ]);
     expect([...BUSINESS_EDGES].map(([a, b]) => `${a}>${b}`)).toEqual(W2);
     expect(FOUNDATION_EDGES.map(([a, b]) => `${a}>${b}`)).toEqual(W2_PR3_LOGO.slice(6));
+    // The edges into the three nodes that fixed rules work out are derived (design B9); the rest solid.
     for (const edge of graph.edges) {
-      expect(edge.data).toEqual({ meaning: "input", label: false });
+      const derived = ["logo-type", "color", "typography"].includes(edge.target);
+      expect(edge.data).toEqual({ meaning: derived ? "derived" : "input", label: false });
     }
     expect(new Set(graph.edges.map((e) => e.id)).size).toBe(20);
   });
@@ -409,6 +410,35 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
   it("is the same graph for a project that skipped answers, and is deterministic", () => {
     expect(boardGraphOf(SKIPPED_VIEW, m)).toEqual(graph);
     expect(boardGraphOf(THAI_VIEW, m)).toEqual(graph);
+  });
+});
+
+describe("node kinds and edge meanings by stage (design 5A.1, B9)", () => {
+  const graph = boardGraphOf(THAI_VIEW, messagesFor("en"));
+
+  it("gives each node the kind of its stage: knowledge, direction, artifact", () => {
+    const want = { told: "knowledge", strategy: "direction", identity: "artifact" } as const;
+    for (const stage of BUSINESS_STAGES) {
+      for (const id of stage.nodes) {
+        expect(graph.nodes.find((n) => n.id === id)?.data.kind, `${id} in ${stage.id}`).toBe(
+          want[stage.id],
+        );
+      }
+    }
+  });
+
+  it("derives exactly the edges into Logo type, Colour and Typography", () => {
+    expect(
+      graph.edges
+        .filter((e) => e.data?.meaning === "derived")
+        .map((e) => `${e.source}>${e.target}`),
+    ).toEqual([
+      "architecture>logo-type",
+      "name>logo-type",
+      "competitive-frame>color",
+      "identity-frame>color",
+      "identity-frame>typography",
+    ]);
   });
 });
 

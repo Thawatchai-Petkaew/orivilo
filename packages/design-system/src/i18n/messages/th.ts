@@ -1057,6 +1057,11 @@ export const th = {
       savedAt: "บันทึกเมื่อ {date}",
       label: "กระดานธุรกิจ",
       openGuidebook: "เปิดคู่มือแบรนด์",
+      stage: {
+        told: "สิ่งที่คุณเล่า",
+        strategy: "กลยุทธ์แบรนด์",
+        identity: "หน้าตาแบรนด์",
+      },
     },
     next: {
       title: "ขั้นต่อไป",

@@ -112,7 +112,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The Core idea node of the business board (ORV-291 PR 3, ORV-296): the second gate. The card shows its state and a gate line; its view holds the one thing to remember and the core idea, both in the person's own words, and the controls to write one's own and agree, or to skip for now. Nothing builds on the core idea until the person agrees to it. Everything here is rule-based: no model drafts, picks or edits these words and nothing is sent anywhere. Every project is a labelled fixture; nobody wrote these words.",
+          "The Core idea node of the business board (ORV-291 PR 3, ORV-296): the second gate. The card shows its state and, once agreed, the core idea (the gate line is the view's description); its view holds the one thing to remember and the core idea, both in the person's own words, and the controls to write one's own and agree, or to skip for now. Nothing builds on the core idea until the person agrees to it. Everything here is rule-based: no model drafts, picks or edits these words and nothing is sent anywhere. Every project is a labelled fixture; nobody wrote these words.",
       },
     },
   },
@@ -193,17 +193,28 @@ async function expectState(v: HTMLElement, key: string, line: string) {
   await expect(v.querySelector(".ds-badge")).toBeNull();
 }
 
-/** The card at rest: its state line, then the gate line as the last paragraph (design 3). */
-async function expectCard(root: HTMLElement, key: string, line: string, gate: string) {
+/**
+ * The card at rest (ORV-346 design 5.1 and 5.2, row 23): its state line, then the core idea when one
+ * is agreed, and no gate line: the view's description keeps it. A card that waits or holds none is
+ * its state line only.
+ */
+async function expectCard(root: HTMLElement, key: string, line: string, statement?: string) {
   const card = cardOf(root);
   await expect(card.querySelector<HTMLElement>("[data-node-state]")?.dataset["nodeState"]).toBe(
     key,
   );
-  await expect([...card.querySelectorAll<HTMLElement>(".ds-node__body p")].map(textOf)).toEqual([
-    line,
-    gate,
-  ]);
-  await expect(card.querySelector("bdi")).toBeNull();
+  await expect([...card.querySelectorAll<HTMLElement>(".ds-node__body p")].map(textOf)).toEqual(
+    statement === undefined ? [line] : [line, statement.replace(/\s+/g, " ").trim()],
+  );
+  await expect([...card.querySelectorAll("bdi")].map(textOf)).toEqual(
+    statement === undefined ? [] : [statement.replace(/\s+/g, " ").trim()],
+  );
+  for (const gate of [th, en].flatMap((m) => [
+    m.business.state.gate,
+    m.business.coreIdea.gatePassed,
+  ])) {
+    await expect(textOf(card).includes(gate), `the card holds no gate line: ${gate}`).toBe(false);
+  }
 }
 
 /** The fallback in both fields: neither holds words. */
@@ -267,7 +278,12 @@ const STATES = (m: Messages): Record<StateKind, [string, string, string, string[
 async function statesPlay(canvasElement: HTMLElement, m: Messages, kind: StateKind) {
   const [key, line, gate, buttons] = STATES(m)[kind];
   await boardReady(canvasElement);
-  await expectCard(canvasElement, key, line, gate);
+  await expectCard(
+    canvasElement,
+    key,
+    line,
+    kind === "agreed" ? CORE_IDEA_TEXT[m === th ? "th" : "en"].statement : undefined,
+  );
   const { dialog, v } = await openCore(canvasElement, m);
   await expectState(v, key, line);
   await expect(dialog).toHaveAccessibleDescription(gate);
@@ -317,7 +333,7 @@ async function writtenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   enter.mockResolvedValue({ ok: true });
   const text = CORE_IDEA_TEXT[locale];
   await boardReady(canvasElement);
-  await expectCard(canvasElement, "empty", m.business.state.empty, m.business.state.gate);
+  await expectCard(canvasElement, "empty", m.business.state.empty);
   const { dialog, v } = await openCore(canvasElement, m);
   await expectState(v, "empty", m.business.state.empty);
   await expect(dialog).toHaveAccessibleDescription(m.business.state.gate);
@@ -389,12 +405,7 @@ async function writtenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
     written.getBoundingClientRect().bottom - 0.5,
   );
   await closeViewer(canvasElement);
-  await expectCard(
-    canvasElement,
-    "agreed",
-    m.business.state.agreed,
-    m.business.coreIdea.gatePassed,
-  );
+  await expectCard(canvasElement, "agreed", m.business.state.agreed, text.statement);
 }
 
 export const CoreIdeaWritten: Story = {
@@ -600,7 +611,7 @@ async function waitsPlay(canvasElement: HTMLElement, m: Messages) {
   for (const [i, line] of lines.entries()) {
     await boardReady(canvasElement);
     await userEvent.click(canvasElement.querySelector(`[data-fixture="${i}"]`) as HTMLElement);
-    await expectCard(canvasElement, "waiting", line, m.business.state.gate);
+    await expectCard(canvasElement, "waiting", line);
     const { dialog, v } = await openCore(canvasElement, m);
     await expectState(v, "waiting", line);
     await expect(dialog).toHaveAccessibleDescription(m.business.state.gate);
@@ -768,12 +779,7 @@ async function narrowPlay(canvasElement: HTMLElement, from: Lang) {
   const second = from === "th" ? en : th;
   await boardReady(canvasElement);
   await expectFitsAt360(canvasElement);
-  await expectCard(
-    canvasElement,
-    "agreed",
-    first.business.state.agreed,
-    first.business.coreIdea.gatePassed,
-  );
+  await expectCard(canvasElement, "agreed", first.business.state.agreed, LONG_CORE_IDEA);
   nodeEl(canvasElement, "name").focus({ preventScroll: true });
   await waitFor(() => expect(nodeEl(canvasElement, "name")).toHaveFocus());
   await userEvent.tab();
@@ -790,12 +796,7 @@ async function narrowPlay(canvasElement: HTMLElement, from: Lang) {
       textOf(nodeEl(canvasElement, "core-idea").querySelector("[data-node-state]") as Element),
     ).toBe(second.business.state.agreed),
   );
-  await expectCard(
-    canvasElement,
-    "agreed",
-    second.business.state.agreed,
-    second.business.coreIdea.gatePassed,
-  );
+  await expectCard(canvasElement, "agreed", second.business.state.agreed, LONG_CORE_IDEA);
   // 1200 high: the 300 character statement on its plane and the field above it are taller than the
   // viewer of a 760 window, and the glyph clip check reads text inside the scroll viewport.
   await atWindow(360, 1200, async () => {
