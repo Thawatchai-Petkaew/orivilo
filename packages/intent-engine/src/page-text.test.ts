@@ -1285,6 +1285,23 @@ describe("html-text-1", () => {
       );
 
       it(
+        "keeps that length through the Noah's Ark drop, the adoption agency, a second removal and a clear",
+        () => {
+          // Each leaves the list and the stack empty again: a fourth like `b` drops the first, `</i>` over
+          // a p takes its entry out and puts one back, a second `a` removes the first entry twice, and
+          // `</object>` clears an element with its marker. A length one out after any of them moves the
+          // pair of the test above.
+          const emptied =
+            "<b><b><b><b></b></b></b></b><i><p></i></p><a><a></a><object><b></object>";
+          const doc = (pushes: number) =>
+            `<body>${emptied}${STALE_ROUND.repeat(200)}${"<p></p>".repeat(pushes - 1)}<p>Z</p>`;
+          expect(read(doc(32_439))).toEqual({ texts: ["Z"], incomplete: false });
+          expect(read(doc(32_440))).toEqual({ texts: [], incomplete: true });
+        },
+        HEAVY_TIMEOUT,
+      );
+
+      it(
         "returns the parse of the empty text when the List steps stop the second parse",
         () => {
           // A template open in head makes the end of the text push an implied body, which adds the length

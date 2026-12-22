@@ -388,7 +388,7 @@ ORV-357 lifted the pin from 8.0.1 to 8.1.1 past advisory GHSA-wp8c-jm64-5g84. Re
 - **Open element stack.** From 64 elements deep it indexes its items, and `insertAfter` is replaced by `replaceFormattingElement`, which calls the pop hook and then the push hook, as before.
 - **Surrogates.** By a run of both installed copies, `parse` of two consecutive low surrogates (U+DC00 U+DC00) throws `RangeError: Invalid code point 1114112` on 8.0.1 and returns on 8.1.1. A UTF-8 decoder yields no lone surrogate, so the engine's bytes do not reach that input.
 - **Offsets.** By a run of both, a text run before a tag left unfinished at the end of the input now ends where that tag starts (`<p>abc<div` gives a text end of 6, and 10 on 8.0.1).
-- **What the engine takes (our own words).** The List steps still add the length of the formatting list at each push, counted by `page-text.ts` walking `newest` and `older`, so the count is that of 8.0.1. The walk is the engine's own cost now: about 2 s locally on a 2 MB document that reaches the bound, by this entry's run.
+- **What the engine takes (our own words).** The List steps still add the length of the formatting list at each push, and the count is that of 8.0.1. `page-text.ts` keeps it as a running count: on the parser's own list it wraps `insertMarker`, `pushElement`, `insertElementAfterBookmark`, `removeEntry` (only for an entry still linked, by the list's own test) and `clearToLastMarker`; `replaceElement` changes no length. The Noah's Ark drop inside `pushElement` goes through `removeEntry`. A walk of the list at each push was tried first and took CI past a test bound (ORV-357 review 2), so an upgrade of `parse5` re-checks that these are still the only mutators.
 
 ### What the sources read do not say
 

@@ -204,6 +204,47 @@ function attributeCut(text: string): number {
   return -1;
 }
 
+type FormattingList = Parser<DefaultTreeAdapterMap>["activeFormattingElements"];
+
+/**
+ * Reports each change in the length of a list of active formatting elements, which 8.1.1 keeps linked
+ * and holds no length for, so the List steps read it in one step. These mutators are the only ways an
+ * entry enters or leaves the list. The Noah's Ark drop inside `pushElement` calls `removeEntry` on the
+ * list, so it is reported there. `clearToLastMarker` is counted by the same walk it makes itself.
+ */
+function countFormatting(list: FormattingList, change: (n: number) => void): void {
+  const insertMarker = list.insertMarker.bind(list);
+  const pushElement = list.pushElement.bind(list);
+  const insertElementAfterBookmark = list.insertElementAfterBookmark.bind(list);
+  const removeEntry = list.removeEntry.bind(list);
+  const clearToLastMarker = list.clearToLastMarker.bind(list);
+  list.insertMarker = () => {
+    change(1);
+    insertMarker();
+  };
+  list.pushElement = (element, token) => {
+    change(1);
+    pushElement(element, token);
+  };
+  list.insertElementAfterBookmark = (element, token) => {
+    change(1);
+    insertElementAfterBookmark(element, token);
+  };
+  list.removeEntry = (entry) => {
+    // An `a` start tag removes its entry even when the adoption agency already has: the list's own
+    // test for an entry that is still linked.
+    if (entry.newer === null ? list.newest === entry : entry.newer.older === entry) change(-1);
+    removeEntry(entry);
+  };
+  list.clearToLastMarker = () => {
+    let entry = list.newest;
+    // the elements after the last marker, then the marker itself (only an element entry has `element`)
+    for (; entry !== null && "element" in entry; entry = entry.older) change(-1);
+    if (entry !== null) change(-1);
+    clearToLastMarker();
+  };
+}
+
 /**
  * One parse with scripting off and source locations on. The tree builder's stack of open elements
  * is counted through parse5's tree adapter hooks `onItemPush` and `onItemPop` (K-0082
@@ -217,15 +258,14 @@ function attributeCut(text: string): number {
  * child list (`insertBefore`, `insertTextBefore`, `detachNode`) and of the list of active
  * formatting elements (at each push, markers included) to `steps`, and stop the parse past
  * MAX_LIST_STEPS (tech notes section 6, The List steps). 8.1.1 keeps that list linked, so its
- * length is counted by a walk from `newest`, which stops once the steps left are passed: the walk
- * costs no more than the steps it adds. `cut` is the greatest start offset of any element
+ * length is a running count (countFormatting). `cut` is the greatest start offset of any element
  * pushed so far, the one whose push passed the bound included: for an element made from its own
  * start tag that is the tag's offset, and for one the tree builder adds with none it is the latest
  * start tag whose element was pushed (tech notes section 6, "Where the cut falls"). A merge or a
  * list step stops at that same `cut`, since neither is passed the tag's location.
  *
- * The parse runs through `Parser`, which parse5 marks `@internal`, because `onItemPush` reads
- * `parser.activeFormattingElements.newest` and each entry's `older` (also `@internal`) and `parse`
+ * The parse runs through `Parser`, which parse5 marks `@internal`, because the length of
+ * `parser.activeFormattingElements` (also `@internal`) is counted at its mutators and `parse`
  * does not hand out its parser. The body is that of `Parser.parse` in 8.1.1; the exact pin of parse5
  * holds it (K-0082).
  */
@@ -245,14 +285,8 @@ function parseText(text: string): { document: Document } | { stoppedAt: number }
     addSteps(parent.childNodes.length - at);
     return at;
   };
-  /** The entries of the list of active formatting elements, counted no further than one past the steps left. */
-  const formattingLength = () => {
-    const left = MAX_LIST_STEPS - steps;
-    let length = 0;
-    let entry = parser.activeFormattingElements.newest;
-    for (; entry !== null && length <= left; entry = entry.older) length++;
-    return length;
-  };
+  /** The entries of the list of active formatting elements, markers included (countFormatting). */
+  let formattingLength = 0;
   const treeAdapter = {
     ...defaultTreeAdapter,
     onItemPush(item: Element) {
@@ -261,7 +295,7 @@ function parseText(text: string): { document: Document } | { stoppedAt: number }
       const start = item.sourceCodeLocation?.startOffset;
       if (start !== undefined && start > cut) cut = start;
       if (depth > MAX_DEPTH || pushes > MAX_ELEMENT_PUSHES) throw new NestingStop(cut);
-      addSteps(formattingLength());
+      addSteps(formattingLength);
     },
     onItemPop() {
       depth--;
@@ -305,6 +339,7 @@ function parseText(text: string): { document: Document } | { stoppedAt: number }
     sourceCodeLocationInfo: true,
     treeAdapter,
   });
+  countFormatting(parser.activeFormattingElements, (n) => (formattingLength += n));
   try {
     parser.tokenizer.write(text, true);
     return { document: parser.document };
