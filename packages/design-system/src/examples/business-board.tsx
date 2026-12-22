@@ -827,9 +827,9 @@ function FoundationValue({
     case "color":
       return (node.state === "derived" || node.state === "partly") &&
         STRIP_PATHS.some((path) => node.roles[path] !== undefined) ? (
-        <div aria-hidden="true">
-          <Strip roles={node.roles} paths={STRIP_PATHS} mode="light" className="h-18" />
-        </div>
+        <Panel aria-hidden="true">
+          <Strip roles={node.roles} paths={STRIP_PATHS} mode="light" className="h-10" markFilled />
+        </Panel>
       ) : null;
     case "typography": {
       const display = node.faces?.display[0];

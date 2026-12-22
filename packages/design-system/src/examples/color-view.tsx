@@ -988,18 +988,22 @@ function Swatch({ value, size }: { value: string; size: "role" | "lead" | "own" 
 
 /**
  * One strip of a mode: a segment per role, in the order given, each filled only from its own value.
- * Exported for the board's Colour card at rest (ORV-346 design B6).
+ * Exported for the board's Colour card at rest (ORV-346 design B6). That card sits the strip in a
+ * `Panel` and asks for `markFilled` (row P4): a filled segment then takes the Panel's swatch edge,
+ * and an empty one stays unmarked. The viewer's strips pass nothing.
  */
 export function Strip({
   roles,
   paths,
   mode,
   className = "",
+  markFilled = false,
 }: {
   roles: Roles;
   paths: readonly string[];
   mode: Mode;
   className?: string;
+  markFilled?: boolean;
 }) {
   return (
     <span
@@ -1012,6 +1016,7 @@ export function Strip({
           <span
             key={path}
             data-segment={path}
+            data-swatch={markFilled && fillOf !== null ? "role" : undefined}
             className="min-w-0 flex-1 border-s border-border-control first:border-s-0"
             style={fillOf === null ? undefined : { backgroundColor: fillOf }}
           />

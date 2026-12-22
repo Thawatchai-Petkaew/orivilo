@@ -20,7 +20,10 @@ import {
   emphasisFindingsInDocument,
   expectSameHeight,
   expectViewerFocusOnEdge,
+  exactContrast,
   inVitest,
+  lastShadowColor,
+  parseCssColor,
   resolvedColor,
 } from "../testing/visual-asserts";
 import { parkPointer } from "../testing/window";
@@ -4316,6 +4319,48 @@ const foundationNode = <Id extends FoundationNodeId>(view: BusinessView, id: Id)
     { id: Id }
   >;
 
+/**
+ * Row 23, design 5.2 row P4: the Colour card's strip stands 40 board px high in a 72 px Panel
+ * hidden from assistive technology, the card stays 137.8 board px, and every filled segment reads
+ * against the Panel's ground through its fill or its swatch edge, at 1.2 or more. A segment with
+ * no fill carries no swatch mark, so it shows as an empty slot.
+ */
+async function expectStripReads(root: HTMLElement, filled: number) {
+  const strip = bodyOf(root, "color").querySelector('[data-strip="light"]') as HTMLElement;
+  const panel = strip.closest(".ds-panel") as HTMLElement;
+  await expect(panel, "the strip sits in a Panel").not.toBeNull();
+  await expect(panel.getAttribute("aria-hidden")).toBe("true");
+  const zoom = zoomOf(root);
+  await expect(panel.getBoundingClientRect().height / zoom).toBeCloseTo(72, 0);
+  await expect(strip.getBoundingClientRect().height / zoom).toBeCloseTo(40, 0);
+  const card = nodeEl(root, "color").getBoundingClientRect().height / zoom;
+  await expect(Math.abs(card - 137.8), `the Colour card is ${card} px high`).toBeLessThanOrEqual(1);
+
+  const ground = parseCssColor(getComputedStyle(panel).backgroundColor);
+  await expect(ground[3], "the Panel's ground is opaque").toBe(1);
+  const segments = [...strip.querySelectorAll<HTMLElement>("[data-segment]")];
+  await expect(segments.filter((s) => s.style.backgroundColor !== "")).toHaveLength(filled);
+  for (const segment of segments) {
+    const name = segment.getAttribute("data-segment");
+    if (segment.style.backgroundColor === "") {
+      await expect(segment.hasAttribute("data-swatch"), `${name} has no mark`).toBe(false);
+      continue;
+    }
+    await expect(segment.getAttribute("data-swatch"), `${name} is marked`).toBe("role");
+    const style = getComputedStyle(segment);
+    await expect(style.boxShadow, `${name} has an edge`).not.toBe("none");
+    const fill = parseCssColor(style.backgroundColor);
+    const [r, g, b, a] = parseCssColor(lastShadowColor(style.boxShadow));
+    const edge = [r, g, b].map((c, i) => c * a + (fill[i] ?? 0) * (1 - a)) as [
+      number,
+      number,
+      number,
+    ];
+    const read = Math.max(exactContrast(fill, ground), exactContrast(edge, ground));
+    await expect(read, `${name} reads against the Panel`).toBeGreaterThanOrEqual(1.2);
+  }
+}
+
 /** Row 23, the strategy values: the positioning statement, the personality, the architecture word, the name, the core idea. */
 async function strategyValuesPlay(root: HTMLElement, m: Messages, locale: Locale) {
   await boardReady(root);
@@ -4337,12 +4382,20 @@ async function strategyValuesPlay(root: HTMLElement, m: Messages, locale: Locale
     bodyOf(root, "name").querySelector("[data-next-tile]"),
     "the card the walk names is Logo type, not Name",
   ).toBeNull();
+  // Colour is partly decided here: three segments filled, two empty slots (row P4).
+  await expectStripReads(root, 3);
 }
 export const ValuesStrategy: Story = nextStory("N8", "th", (root, m) =>
   strategyValuesPlay(root, m, "th"),
 );
 export const ValuesStrategyEnglish: Story = nextStory("N8", "en", (root, m) =>
   strategyValuesPlay(root, m, "en"),
+);
+export const ValuesStrategyDark: Story = nextStory(
+  "N8",
+  "th",
+  (root, m) => strategyValuesPlay(root, m, "th"),
+  { mode: "dark" },
 );
 
 /** A working name of 60 characters: the card shows two lines of it and no more (design 5.2). */
@@ -4393,7 +4446,7 @@ async function identityValuesPlay(root: HTMLElement, m: Messages, locale: Locale
   const img = images[0]?.querySelector("img") as HTMLImageElement;
   await expect(img.getAttribute("src")).toBe(sourcesOf(view)[pick?.draftId ?? ""]);
   await expect(img.getAttribute("alt")).toBe("");
-  // The strip: five segments in the order of the palette's own strips, 72 board px high.
+  // The strip: five segments in the order of the palette's own strips.
   const strip = bodyOf(root, "color").querySelector('[data-strip="light"]') as HTMLElement;
   await expect(
     [...strip.querySelectorAll("[data-segment]")].map((s) => s.getAttribute("data-segment")),
@@ -4404,8 +4457,7 @@ async function identityValuesPlay(root: HTMLElement, m: Messages, locale: Locale
     "text.primary",
     "action.primary",
   ]);
-  await expect(strip.getBoundingClientRect().height / zoomOf(root)).toBeCloseTo(72, 0);
-  await expect(strip.closest("[aria-hidden]")?.getAttribute("aria-hidden")).toBe("true");
+  await expectStripReads(root, 5);
   // The two faces: each field name over its first family.
   const faces = foundationNode(view, "typography").faces;
   await expect(
@@ -4422,6 +4474,12 @@ export const ValuesIdentity: Story = nextStory("D1", "th", (root, m) =>
 );
 export const ValuesIdentityEnglish: Story = nextStory("D1", "en", (root, m) =>
   identityValuesPlay(root, m, "en"),
+);
+export const ValuesIdentityDark: Story = nextStory(
+  "D1",
+  "th",
+  (root, m) => identityValuesPlay(root, m, "th"),
+  { mode: "dark" },
 );
 
 /** Row 23, the drafts of a round: four images in a two by two grid. */
