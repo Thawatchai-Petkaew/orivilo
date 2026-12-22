@@ -5945,6 +5945,12 @@ function expectAppBoardFitted(frameEl: Element, name: string) {
     expect(r.bottom, `${name} node bottom`).toBeLessThanOrEqual(box.bottom + 1);
   }
   expect(tops.length, `${name} has a node in view`).toBeGreaterThan(0);
+  // A stage's name stands in the band over its first card (ORV-346 design 5A.3): when it is in the
+  // box it is the first thing at the top, so the empty top is read to it.
+  for (const stage of (board as HTMLElement).querySelectorAll("[data-stage-name]")) {
+    const r = stage.getBoundingClientRect();
+    if (r.top >= box.top && r.bottom <= box.bottom) tops.push(r.top);
+  }
   expect(Math.min(...tops) - box.top, `${name} has no empty top`).toBeLessThan(box.height * 0.3);
 }
 

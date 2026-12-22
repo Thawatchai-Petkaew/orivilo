@@ -36,6 +36,7 @@ import {
   fieldLabel,
   fromModelNote,
   labelOfKey,
+  nodeStateLine,
   nodeTitle,
   questionText,
   readingQuotes,
@@ -638,7 +639,7 @@ export function BusinessNodeView({
               data-node-state={node.state}
               role={node.id === "positioning" ? "status" : undefined}
             >
-              {m.business.state[node.state]}
+              {nodeStateLine(m, node.id, node.state)}
             </p>
             {reading?.status === "rule-based" ? (
               <p className={FIELD_NOTE} data-ai-line={reading.reason}>
