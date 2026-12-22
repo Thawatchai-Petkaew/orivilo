@@ -14,6 +14,11 @@ declare class TextEncoder {
   encode(input: string): Uint8Array;
 }
 
+// Spied on by one test, to hand the parse a text that no bytes decode to.
+declare class TextDecoder {
+  decode(input: Uint8Array): string;
+}
+
 declare const performance: { now(): number }; // the engine tsconfig has no DOM lib; a timer for the time bounds
 /** The framework timeout of a test that guards a time bound: above the bound, so vitest never pre-empts the guard under a parallel run. */
 const HEAVY_TIMEOUT = 60_000;
@@ -108,6 +113,25 @@ const STALE_MARKERS = upTo(DOCUMENT_MAX, "<body>", STALE_ROUND);
 const FOSTERED_TEXT = upTo(DOCUMENT_MAX, "<table>", "x<br>");
 const FOSTERED_ELEMENTS = upTo(DOCUMENT_MAX, "<body><table>", "<br>");
 const FOSTERED_AFTER_ELEMENTS = `<body>${"<br>".repeat(349_520)}<table>${"a ".repeat(349_520)}<tr>`;
+
+describe("two consecutive low surrogates (GHSA-wp8c-jm64-5g84)", () => {
+  // No bytes decode to a lone surrogate (the decoder gives U+FFFD), so the second test hands the
+  // parse the advisory's input in place of the decoder. parse5 8.0.1 threw a RangeError on it.
+  it("reads a page whose bytes encode them, each invalid sequence as U+FFFD", () => {
+    const encoded = [0xed, 0xb0, 0x80, 0xed, 0xb0, 0x80];
+    const page = new Uint8Array([...bytes("<p>a"), ...encoded, ...bytes("b</p>")]);
+    expect(pageTextOf(page).blocks.map((b) => b.text)).toEqual([`a${"\uFFFD".repeat(6)}b`]);
+  });
+
+  it("parses them without a throw when the decoded text holds them", () => {
+    const spy = vi.spyOn(TextDecoder.prototype, "decode").mockReturnValue("<p>a\uDC00\uDC00b</p>");
+    try {
+      expect(pageTextOf(bytes("")).blocks.map((b) => b.text)).toEqual(["a\uDC00\uDC00b"]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
 
 describe("html-text-1", () => {
   const fixture = `<!doctype html><html><head><title>  My
@@ -1254,6 +1278,23 @@ describe("html-text-1", () => {
           // each push (one fewer or one more) moves this pair, the stale-marker documents alone do not.
           const doc = (pushes: number) =>
             `<body>${STALE_ROUND.repeat(200)}${"<p></p>".repeat(pushes - 1)}<p>Z</p>`;
+          expect(read(doc(32_439))).toEqual({ texts: ["Z"], incomplete: false });
+          expect(read(doc(32_440))).toEqual({ texts: [], incomplete: true });
+        },
+        HEAVY_TIMEOUT,
+      );
+
+      it(
+        "keeps that length through the Noah's Ark drop, the adoption agency, a second removal and a clear",
+        () => {
+          // Each leaves the list and the stack empty again: a fourth like `b` drops the first, `</i>` over
+          // a p takes its entry out and puts one back, a second `a` removes the first entry twice, and
+          // `</object>` clears an element with its marker. A length one out after any of them moves the
+          // pair of the test above.
+          const emptied =
+            "<b><b><b><b></b></b></b></b><i><p></i></p><a><a></a><object><b></object>";
+          const doc = (pushes: number) =>
+            `<body>${emptied}${STALE_ROUND.repeat(200)}${"<p></p>".repeat(pushes - 1)}<p>Z</p>`;
           expect(read(doc(32_439))).toEqual({ texts: ["Z"], incomplete: false });
           expect(read(doc(32_440))).toEqual({ texts: [], incomplete: true });
         },
