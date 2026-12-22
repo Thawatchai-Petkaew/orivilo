@@ -1,5 +1,5 @@
 // The page text of ORV-128 spec "Page text": rules html-text-1 and word-count-1, and the stylesheet
-// links, all on one parse of the document bytes by the pinned tokenizer (parse5 8.0.1, K-0082).
+// links, all on one parse of the document bytes by the pinned tokenizer (parse5 8.1.1, K-0082).
 // Pure: no I/O, no clock, no randomness. Changing any rule below bumps `analyser.version`.
 
 import { defaultTreeAdapter, parse, Parser, type DefaultTreeAdapterMap, type Token } from "parse5";
@@ -215,16 +215,19 @@ function attributeCut(text: string): number {
  * attributes into the element and stops the parse when the element would hold more than
  * MAX_ATTRIBUTES names (the Attribute merge). The List steps add the length of each walk of a
  * child list (`insertBefore`, `insertTextBefore`, `detachNode`) and of the list of active
- * formatting elements (at each push) to `steps`, and stop the parse past MAX_LIST_STEPS (tech
- * notes section 6, The List steps). `cut` is the greatest start offset of any element
+ * formatting elements (at each push, markers included) to `steps`, and stop the parse past
+ * MAX_LIST_STEPS (tech notes section 6, The List steps). 8.1.1 keeps that list linked, so its
+ * length is counted by a walk from `newest`, which stops once the steps left are passed: the walk
+ * costs no more than the steps it adds. `cut` is the greatest start offset of any element
  * pushed so far, the one whose push passed the bound included: for an element made from its own
  * start tag that is the tag's offset, and for one the tree builder adds with none it is the latest
  * start tag whose element was pushed (tech notes section 6, "Where the cut falls"). A merge or a
  * list step stops at that same `cut`, since neither is passed the tag's location.
  *
  * The parse runs through `Parser`, which parse5 marks `@internal`, because `onItemPush` reads
- * `parser.activeFormattingElements.entries` (also `@internal`) and `parse` does not hand out its
- * parser. The body is that of `Parser.parse` in 8.0.1; the exact pin of parse5 holds it (K-0082).
+ * `parser.activeFormattingElements.newest` and each entry's `older` (also `@internal`) and `parse`
+ * does not hand out its parser. The body is that of `Parser.parse` in 8.1.1; the exact pin of parse5
+ * holds it (K-0082).
  */
 function parseText(text: string): { document: Document } | { stoppedAt: number } {
   let depth = 0;
@@ -242,6 +245,14 @@ function parseText(text: string): { document: Document } | { stoppedAt: number }
     addSteps(parent.childNodes.length - at);
     return at;
   };
+  /** The entries of the list of active formatting elements, counted no further than one past the steps left. */
+  const formattingLength = () => {
+    const left = MAX_LIST_STEPS - steps;
+    let length = 0;
+    let entry = parser.activeFormattingElements.newest;
+    for (; entry !== null && length <= left; entry = entry.older) length++;
+    return length;
+  };
   const treeAdapter = {
     ...defaultTreeAdapter,
     onItemPush(item: Element) {
@@ -250,7 +261,7 @@ function parseText(text: string): { document: Document } | { stoppedAt: number }
       const start = item.sourceCodeLocation?.startOffset;
       if (start !== undefined && start > cut) cut = start;
       if (depth > MAX_DEPTH || pushes > MAX_ELEMENT_PUSHES) throw new NestingStop(cut);
-      addSteps(parser.activeFormattingElements.entries.length);
+      addSteps(formattingLength());
     },
     onItemPop() {
       depth--;
