@@ -18,11 +18,15 @@ import {
   type NextStep,
   type PaneRect,
   type PathState,
+  STAGE_NAME_BAND,
+  stageNameBoxes,
+  stageNameId,
   type WholeView,
   wholeCardView,
   WHOLE_NARROW_BELOW,
   WHOLE_ZOOM,
   wholePadding,
+  withStageNames,
 } from "./next-step";
 import { NEXT_STATE_IDS, nextStepView, type NextFixtureId } from "./next-step-fixtures";
 
@@ -649,6 +653,55 @@ describe("frameIdsOf (design 3.4, what is framed)", () => {
   });
 });
 
+describe("the stage names in the first view (design 3.4, 5A.3)", () => {
+  const stages = [
+    { id: "a", nodes: ["p", "q"] },
+    { id: "b", nodes: ["r"] },
+  ];
+
+  it("brings the name of a stage whose nodes are all framed, and of no other", () => {
+    expect(withStageNames(["p", "q", "z"], stages)).toEqual(["p", "q", "z", "stage:a"]);
+    expect(withStageNames(["p", "r"], stages)).toEqual(["p", "r", "stage:b"]);
+    expect(withStageNames(["p"], stages)).toEqual(["p"]);
+    expect(withStageNames([], stages)).toEqual([]);
+  });
+
+  it("stands each name in the 40 px band over its ground, 24 board px over its highest card", () => {
+    const boxes = [
+      { id: "p", x: 100, y: 300, w: 320, h: 100, label: 23.5 },
+      { id: "q", x: 572, y: 200, w: 320, h: 100, label: 23.5 },
+      { id: "r", x: 1044, y: 50, w: 320, h: 100, label: 23.5 },
+    ];
+    expect(stageNameBoxes(boxes, stages)).toEqual([
+      { id: "stage:a", x: 76, y: 136, w: 320, h: 40, label: 23.5 },
+      { id: "stage:b", x: 1020, y: -14, w: 320, h: 40, label: 23.5 },
+    ]);
+    // A stage with no card on the board has no name.
+    expect(stageNameBoxes([], stages)).toEqual([]);
+  });
+
+  it("keeps the real stages' names clear of the cards under them", () => {
+    const boxes = Object.entries(BUSINESS_POSITIONS).map(([id, at]) => ({
+      id,
+      x: at.x,
+      y: at.y,
+      w: 320,
+      h: 160,
+      label: 23.5,
+    }));
+    const names = stageNameBoxes(boxes, BUSINESS_STAGES);
+    expect(names.map((n) => n.id)).toEqual(["stage:told", "stage:strategy", "stage:identity"]);
+    // Each name's foot (its box less the 24 px of ground) is above the stage's highest card.
+    for (const name of names) {
+      const stage = BUSINESS_STAGES.find((s) => stageNameId(s.id) === name.id);
+      const top = Math.min(
+        ...boxes.filter((b) => stage?.nodes.includes(b.id as never)).map((b) => b.y),
+      );
+      expect(name.y + STAGE_NAME_BAND).toBeLessThan(top);
+    }
+  });
+});
+
 // ----- wholeCardView: the pure search -----
 
 const PANE = { w: 1000, h: 600 };
@@ -924,4 +977,51 @@ describe("wholeCardView on the board's own positions", () => {
       expect(view.zoom).toBeLessThanOrEqual(1);
     },
   );
+
+  // R-S2 (ORV-355): a board that no zoom can frame must not block the main thread. The reviewer's
+  // input: the board's boxes plus one wall that is 50000 px wide, so no pan passes at any zoom. The
+  // search used to visit every pan of every zoom (167 ms at 1016 by 684, 1643 ms at 2400 by 1300 on
+  // the Mac). A work budget stops it. 600 ms is more than 12 times the capped search on the Mac (about
+  // 45 ms) and well under the uncapped 1643 ms, so a CI runner at the ratio of 8 still passes and
+  // the uncapped search is red at the larger pane.
+  describe("a board no zoom can frame (R-S2)", () => {
+    const wall = box("wall", 1274, -5000, 50000, 10000, 23.5);
+    const withWall = [...boxes.map((b) => ({ ...b, label: 23.5 })), wall];
+    const BOUND_MS = 600;
+
+    it.each([
+      { w: 1016, h: 684 },
+      { w: 2400, h: 1300 },
+    ])("answers whole: false within the bound at a pane of $w by $h", (size) => {
+      const started = performance.now();
+      const view = wholeCardView(
+        withWall,
+        ["positioning"],
+        size,
+        wholePadding(false, 48),
+        null,
+        WHOLE_ZOOM.wide,
+        WHOLE_ZOOM.min,
+        "centre",
+      );
+      const took = performance.now() - started;
+      expect(view.whole).toBe(false);
+      expect(took, `${took.toFixed(0)} ms at ${size.w} by ${size.h}`).toBeLessThan(BOUND_MS);
+    });
+
+    it("gives the same plain view each time it is asked", () => {
+      const ask = () =>
+        wholeCardView(
+          withWall,
+          ["positioning"],
+          { w: 1016, h: 684 },
+          wholePadding(false, 48),
+          null,
+          WHOLE_ZOOM.wide,
+          WHOLE_ZOOM.min,
+          "centre",
+        );
+      expect(ask()).toEqual(ask());
+    });
+  });
 });

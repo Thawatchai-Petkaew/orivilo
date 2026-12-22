@@ -457,6 +457,12 @@ const NEXT_KEYS = [
   "rail.open",
 ].map((key) => `business.next.${key}`);
 
+/** The keys of the board's three stage names (ORV-346 PR 2, ORV-355): the spec's Strings table, PR column 2. */
+const STAGE_KEYS = ["told", "strategy", "identity"].map((key) => `business.board.stage.${key}`);
+
+/** The pointer panel's label and the lead nodes' word (ORV-346 PR 2, ORV-355 rows 6 and 7): the Strings table, PR column 2. */
+const POINTER_KEYS = ["business.next.inView", "business.state.fromAnswers"];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -473,6 +479,8 @@ describe("business catalog", () => {
           ...LINEUP_CHANGE_KEYS,
           ...IMAGE_KEYS,
           ...NEXT_KEYS,
+          ...STAGE_KEYS,
+          ...POINTER_KEYS,
         ].sort(),
       );
     });

@@ -25,6 +25,7 @@ import { describe, expect, it } from "vitest";
 import type { BusinessView, FoundationNode } from "@orivilo/intent-engine";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
+import { Strip } from "./color-view";
 import {
   aiUnavailableView,
   ENGLISH_READ_VIEW,
@@ -636,5 +637,23 @@ describe("the source scan of the nine views", () => {
       "name-view.tsx:2: border-border-control",
       "name-view.tsx:3: border-border-control",
     ]);
+  });
+});
+
+// ORV-346 design 5.2 row P4: only the board's Colour card asks a strip to mark its filled segments.
+describe("Strip", () => {
+  const roles = { "surface.card": { light: "#FFFFFF", dark: "#1C1915" } } as unknown as Parameters<
+    typeof Strip
+  >[0]["roles"];
+  const props = { roles, paths: ["surface.card", "text.primary"], mode: "light" } as const;
+
+  it("marks no segment unless asked, so the viewer's strips render as before", () => {
+    expect(renderToStaticMarkup(createElement(Strip, props))).not.toContain("data-swatch");
+  });
+
+  it("marks the filled segment only when asked", () => {
+    const markup = renderToStaticMarkup(createElement(Strip, { ...props, markFilled: true }));
+    expect(markup.match(/data-swatch="role"/g)).toHaveLength(1);
+    expect(markup).toMatch(/data-segment="surface\.card" data-swatch="role"/);
   });
 });

@@ -2,8 +2,8 @@
 issue: ORV-346 (https://tpetkaew.atlassian.net/browse/ORV-346)
 lane: M (no contract change: the BusinessView shape, the public APIs of CanvasBoard, CanvasNode and PageHeader, and every token stay as they are; see "Contract and lane")
 mode: POC mode short spec (`.claude/skills/ovl/SKILL.md`, section "POC mode")
-version: 1.4
-design: docs/specs/ORV-346/design.md v1.3 (commit 766c4aa)
+version: 1.5
+design: docs/specs/ORV-346/design.md v1.4 (160 px before Name, 180 px before Logo type; v1.5 adds PR 2's measures only)
 ---
 
 # ORV-346: the business board says the next step
@@ -166,7 +166,7 @@ The four lane L options of design section 11 (a `tone` field on `CanvasNode`, a 
 - The intake form, the project list, the guidebook page and the node views' own redesign beyond the next-step control (rows 3 and 6) and beyond the `data-next-action` mark and the pointer panel: the `data-next-action` mark (row 3), the pointer panel (row 6) and the four lead nodes' state line (row 7) are the only changes to the node views. Each other screen is a later screen of the pass.
 - Any change to what a node asks or stores, to `node-state-1`, to the marks or to which entries are allowed. That includes a confirm action on the four lead nodes and a way to change Brand architecture's answer.
 - Any new model call, and the sign-in screen.
-- Any look not in design v1.3.
+- Any look not in design v1.4.
 
 ## Open questions (each with its default)
 
@@ -233,7 +233,7 @@ Expected output: `none`, which `path-end-1` reads as D1.
 
 ## Decisions this depends on
 
-- Design v1.3 (`docs/specs/ORV-346/design.md`, commit 766c4aa): the region, rail, framing, stages, card at rest, next tile, pointer panel and copy; the positions of section 5A.3 (columns 472 apart, 160 px lanes before Name and before Logo type) and the first-view zooms of section 13; rows W1, P1, P2, R1 and X1, which answer the visual sign-off of PR 309 (design section 1.3).
+- Design v1.4 (`docs/specs/ORV-346/design.md`): the region, rail, framing, stages, card at rest, next tile, pointer panel and copy; the positions of section 5A.3 (columns 472 apart, a 160 px lane before Name and a 180 px lane before Logo type) and the first-view zooms of section 13; rows W1, P1, P2, R1 and X1, which answer the visual sign-off of PR 309 (design section 1.3).
 - ORV-281 (`docs/specs/ORV-281/spec.md`): `node-state-1`, the board, rows 22 to 25 (opening a node, focus return, Tab order).
 - ORV-285 (`docs/specs/ORV-285/spec.md`): `positioning-gate-1` and the gate's controls.
 - ORV-291 and ORV-298 (`docs/specs/ORV-291/spec.md`, `docs/specs/ORV-298/spec.md`): `foundation-marks-1`, `foundation-entry-1`, `expression-marks-1`, the foundation and expression controls.
@@ -248,3 +248,4 @@ Expected output: `none`, which `path-end-1` reads as D1.
 - 1.2 (2026-12-10): new rows 24 (the path rail's nine rows by path state, PR 1), 25 (the next tile on the named card only, PR 2) and 26 (focus after the pointer panel swapped the node, and Escape back to the card that first opened the viewer, PR 2), from the gaps of the v1.1 report; open question 6's row lists take them. Review downstream: the builder envelopes for PR 1 and PR 2 and the qa envelopes' row lists.
 - 1.3 (2026-12-10): states what PR 309 builds: open question 6 takes the main session's moved split (the whole-card framing, the positions of design 5A.3, `BUSINESS_STAGES` as data and row 21 move to PR 1; PR 2 keeps `StageLayer`, node kinds, derived edges, the card at rest, the next tile, the pointer panel, the lead nodes' word and rows 6, 7, 14, 22, 23, 25, 26); new section "Rows per PR" with the line for PR 309; the design pointer moves to design v1.2 (commit 826e3e5, lanes 472 and 160) in the front matter, "Decisions this depends on" and "Out of scope"; open question 1 records the owner's approval of the look (comment 11293). No row's bounds change. Review downstream: design.md front matter (version 1.1, spec v1.0), design.md section 9's first paragraph and section 13's round 3 line ("ORV-346 PR 2"), the PR 309 body, the builder envelope for PR 2 and the qa envelopes' row lists.
 - 1.4 (2026-12-11): takes design v1.3 section 7.2, the answers to the visual sign-off of PR 309 (ORV-346-pr309-signoff-1, findings F1 to F3 and S3): row 21 adds the phone frame held at the top in D1 and X1 (design row W1), cards and labels kept apart (P1) and the `expectCardsApart` check (P2), and its Given adds D2 (`pickedSkippedView`), which that check runs in; row 23 adds the Core idea card at rest with no gate line and the working name at most two lines (PR 2); row 24 marks the next rail row by `aria-current="step"`, its word and its weight on the rest ground, with no `data-current` row (R1); `business.architecture.notInVersion` moves from "Reused as they are" to "Changed text", its Thai with one U+200B after "แบรนด์อื่น" (X1); the design pointer moves to design v1.3 (commit 766c4aa) in the front matter, "Decisions this depends on" and "Out of scope". "Rows per PR" unchanged: rows 21 and 24 take these words in PR 309, row 23's in PR 2. Review downstream: design.md front matter (spec v1.3), the builder envelope for the rework of PR 309 and for PR 2, the qa envelopes' row lists for rows 21, 23 and 24, and the PR 309 body.
+- 1.5 (2026-12-11): the design pointer moves to design v1.4 in the front matter and in "Decisions this depends on", which now name the 160 px lane before Name and the 180 px lane before Logo type that v1.4 set (PR 309 reviewer, S1); no row changes. Review downstream: none.
