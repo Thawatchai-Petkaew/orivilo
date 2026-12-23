@@ -23,7 +23,15 @@ A high advisory published 2026-12-22 makes `pnpm audit --prod --audit-level high
 
 - Rows: 1-3
 
+## Rows per PR
+
+- PR 315: rows 1-3
+
 ## Out of scope
 
 - The moderate advisories (the gate stops at high).
 - Any upgrade beyond the patch release the advisory names, unless the patch needs it.
+
+## Changelog
+
+- v1.0 (2026-12-23): first version, written by the main session from the security finding SEC-284-2 of ORV-284-pr2-security-1.
