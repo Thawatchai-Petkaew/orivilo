@@ -177,7 +177,7 @@ The owner approved the order A to D on 2026-12-07, and the content of A changed 
 - **Product:** round 1: the home page that starts a brand, work in the panel beside the board, nodes that fill themselves after the form (ORV-365, 367, 368). Round 2: three colours to choose from, the logo in the brand's colour, the Brand Book on the canvas with colour bars and real type samples (ORV-363, 364, 361, 311). Round 3: the mood board, the in-use node, plain words on every step (ORV-370, 371, 366).
 - **Knowledge and AI:** round 1: the AI drafts the core idea and the personality, and the chat answers questions (ORV-362, 369 slice a). Round 3: changes through the chat (ORV-369 slice b). Prompts are tested on the free credit before 30 December 09:28 (+07), with made-up data only; the first model comparison ran on 2026-12-23 (ORV-359).
 - **System and look, done in this horizon:** the logo mark, a competitor's colour from an image, the knowledge pages, the grey with no hue, the sign-in screen, the board that says the next step, the AI spend count (ORV-341, 338, 317, 348, 347, 352, 346, 355, 284).
-- **The owner decides:** whether the AI runs on to the Brand Book after the form (decision 1); three questions before round 2 (decision 2); the owner's own walk after round 3, then the 191 cards in batches.
+- **The owner decides:** the owner's own walk after round 3, then the 191 cards in batches. Decisions 1 and 2 were made on 2026-12-24.
 - **Exit:** one person fills in the form once and gets, on the canvas, a Brand Book with logo, colour, typefaces and in-use pictures, can edit and talk at each node, and can save it as a PDF, with no help.
 
 ### B. Usable by a real customer (next, about two to three weeks)
@@ -224,12 +224,12 @@ The AI team loop has been complete since 2026-10-24. The main session runs it th
 
 ## 9. The owner's decisions
 
-Eight open, four decided. An open decision with no answer follows its default, except where money is spent: there the work waits for the owner. An open decision stays here; silence does not close it (principle 6).
+Six open, six decided; items 1 and 2 were decided on 2026-12-24 and keep their numbers. An open decision with no answer follows its default, except where money is spent: there the work waits for the owner. An open decision stays here; silence does not close it (principle 6).
 
 Open:
 
-1. **After the form, does the AI run on to the Brand Book?** The other options: stop at two points to choose (mood board and logo), or choose at every step. Default in use: run to the end, every node a draft that can be edited. Another choice changes ORV-368 only.
-2. **Three questions before round 2.** Logo: let people download the AI draft, labelled as a draft (proposed), or wait for a vector file. Colour: the AI proposes three colours from the person's words and the system checks that they read well (proposed), or the person enters colours only. Money: AI tests for the drafts, the colours and the logo (ORV-362 to ORV-364), about 1.21 US dollars and at most 3; this one waits for the owner.
+1. **After the form, the AI runs on to the Brand Book.** Decided by the owner on 2026-12-24 (ORV-360 comment 11489): every node comes out as a draft that can be edited. The form shows the estimated cost of the whole run, the four logo pictures included, beside its send button, as ADR 0018 decision 4 asks. ORV-368 builds it.
+2. **Logo, colour and test money.** Decided by the owner on 2026-12-24 (ORV-360 comment 11489). Logo: people can download the AI draft, labelled as a draft. Colour: the AI proposes three colours from the person's words and the system checks that they read well. Money: AI tests for the drafts, the colours and the logo (ORV-362 to ORV-364), at most 3 US dollars in all; each run states its calls and cost first.
 3. **How to accept the 191 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
 4. **The POC's end.** Default: horizon A's exit criterion.
 5. **The first customer.** Default: founders and small teams in Thailand, as recorded in ORIVILO's own brand work.

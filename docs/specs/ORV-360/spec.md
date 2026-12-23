@@ -1,7 +1,7 @@
 ---
 issue: ORV-360
 lane: M
-version: 2
+version: 2.1
 ---
 
 # ORV-360: the shortest MVP and the ranked fix list
@@ -98,7 +98,7 @@ In the rows below, a step "opens" in the panel of slice G. "Files" lists the mai
 - **Who starts a draft:** slice H, after the form. The button in B1 is the way to ask when no draft is stored.
 - **Lane and flags:** L. Data access (new stored draft and entry kinds, a migration) and a new AI job (an addition to ADR 0009, an evaluation set, a security review).
 - **Paid AI calls per brand:** one more text call (`brand-draft-1`).
-- **Depends on:** G, whose panel holds the steps. Its evaluation run waits on question 3.
+- **Depends on:** G, whose panel holds the steps. Its evaluation run is approved (question 3).
 - **Files:** `packages/intent-engine/src/openrouter.ts`, `business/foundation.ts` and `business/view.ts` beside it, a new draft module beside `business/positioning-draft.ts`, `packages/db/src/schema/business.ts` with a migration, `packages/auth/src/business.ts`, `apps/web/app/business/foundation-actions.ts`, and `core-idea-view.tsx`, `identity-frame-view.tsx`, `name-view.tsx` and `business-board.tsx` in `packages/design-system/src/examples/`.
 - **Size:** more than one small PR. Split down the path, not by layer: first the core idea from call to screen, then personality and name on the same stored draft.
 
@@ -201,7 +201,7 @@ In the rows below, a step "opens" in the panel of slice G. "Files" lists the mai
 Each card holds its own rows, lane, files and paid calls. This list only says what the slice is and where it sits.
 
 - **G. The panel beside the board** (ORV-367, round 1). Work on a node with the board in view, in place of the full-screen dialogs. Closes W17.
-- **H. Nodes that fill themselves after the form** (ORV-368, round 1). Closes W1 with B. How far the AI runs without a stop is open decision 1 in section 9 of the master plan.
+- **H. Nodes that fill themselves after the form** (ORV-368, round 1). Closes W1 with B. The AI runs on to the Brand Book without a stop (owner, comment 11489). The form shows the estimated cost of the whole run, the four logo pictures included, beside its send button, which is where ADR 0018 decision 4 asks for it; rows C1 and D2 describe a step drawn or drafted again by hand.
 - **I. The chat, about one node or the whole brand** (ORV-369). Slice a answers questions (round 1); slice b changes the work on request (round 3).
 - **J. The mood board node** (ORV-370, round 3).
 - **K. The in-use node** (ORV-371, round 3).
@@ -312,6 +312,8 @@ AI proposes; code decides what may be shown. An offer shows only when it passes 
 
 ## Open questions for the owner
 
+**Answered on 2026-12-24 (ORV-360 comment 11489): the default of each, 1 (a), 2 (a) and 3 (a), at most US$3 in all.** The text below is the question as asked.
+
 1. **What logo does the MVP hand over?**
    - (a) The picked AI picture, downloadable and labelled as a draft. Fastest. It does not scale to a large sign and has a white background.
    - (b) Wait for a vector file. A real logo file, but it adds a slice and a paid evaluation before anyone gets a logo.
@@ -328,11 +330,9 @@ AI proposes; code decides what may be shown. An offer shows only when it passes 
    - (c) Ship with no set. Breaks ADR 0009, which asks for a set before a job ships.
    - **Default: (a).** Until you answer, A and E go ahead, and B and C are built up to the run.
 
-The questions stand as asked on 2026-12-23. In the order of v2, E and G are the slices that wait for no answer; A now comes after C and D.
-
 ## Worked examples
 
-The main session ran X1 to X5 on 2026-12-23, and all five printed the expected values. X6 is new in v2 and not run: this task had no shell.
+The main session ran X1 to X5 on 2026-12-23, and all five printed the expected values. It ran X6 on 2026-12-24, and it printed the expected value.
 
 X1. One logo round in millionths of a US dollar, then the brands one workspace can make in a month under the US$5 cap, typical and worst. Inputs: 4 requests, 1,780 tokens, price 30 (`openrouter.ts:30`); a read 11,000 and a draft 10,000, or 50,000 each at worst (ADR 0009, inferred there, not measured; the two new calls are assumed equal to `positioning-draft`). Rounded down. Expected `213600 19 12`.
 
@@ -393,5 +393,6 @@ Code, Jira cards, any AI call, English and phone-width walks, the brand evidence
 
 ## Changelog
 
+- v2.1 (2026-12-24): the owner's answers (comment 11489): the run goes on to the Brand Book with its cost shown at the form, and questions 1 to 3 take their defaults (review F8, F9); X6 run (F7).
 - v2 (2026-12-24): the MVP moves onto the canvas (ORV-360 comment 11487). New slices G to K (ORV-367 to ORV-371), three rounds in place of one ranked order, W17 and the mood board move into the MVP, A comes after C and D. Review findings: `logo-export-1` and X6 (F1), ADR 0009 point 6 named as the home of the raster rule (F2), files per slice (F3), the W10 claim limited to the business path (F4), where print hides the header (F5), row B9 (F6), X1 to X5 run (F7). To review downstream: the cards ORV-361 to ORV-366 against the rows here, and ADR 0009 before A and H.
 - v1 (2026-12-23): first version, from the walk of the same day.
