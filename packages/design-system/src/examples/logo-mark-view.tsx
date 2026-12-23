@@ -14,7 +14,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { Alert, Button, Panel, Skeleton, SkeletonGroup } from "../components/index";
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogContent,
+  Panel,
+  Skeleton,
+  SkeletonGroup,
+} from "../components/index";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE, phraseParts } from "./business-text";
@@ -205,25 +213,97 @@ export function DraftImageBox({
   );
 }
 
-/** A draft's image: loading until the `img` fires `load`, failed when it fires `error`. */
-export function DraftImage({ src, alt }: { src: string | undefined; alt: string }) {
-  const image = useRef<HTMLImageElement>(null);
+/** How one draft's image stands: loading until the `img` fires `load`, failed when it fires `error`. */
+function useDraftImage(src: string | undefined) {
+  const imageRef = useRef<HTMLImageElement>(null);
   const [status, setStatus] = useState<DraftImageStatus>(src === undefined ? "failed" : "loading");
   // An image that was in the cache or arrived before this view took its handlers has already settled.
   useEffect(() => {
-    const img = image.current;
+    const img = imageRef.current;
     if (img?.complete && img.hasAttribute("src"))
       setStatus(img.naturalWidth > 0 ? "loaded" : "failed");
   }, []);
+  return {
+    status,
+    imageRef,
+    onLoad: () => setStatus("loaded"),
+    onError: () => setStatus("failed"),
+  };
+}
+
+export function DraftImage({ src, alt }: { src: string | undefined; alt: string }) {
+  return <DraftImageBox {...useDraftImage(src)} src={src} alt={alt} />;
+}
+
+/** The picture to show large and the button that asked for it, where focus goes back. */
+type Enlarged = { n: number; src: string; alt: string; from: HTMLElement };
+type Enlarge = (picture: Enlarged) => void;
+
+/**
+ * A draft's image that opens large (ORV-367 row 6). The button lies over the whole image, so the
+ * focus line and its halo stand on the picture's edge. A picture that did not load is not a button.
+ */
+function DraftPicture({
+  n,
+  src,
+  alt,
+  onEnlarge,
+}: {
+  n: number;
+  src: string | undefined;
+  alt: string;
+  onEnlarge: Enlarge;
+}) {
+  const m = useMessages();
+  const image = useDraftImage(src);
   return (
-    <DraftImageBox
-      status={status}
-      src={src}
-      alt={alt}
-      imageRef={image}
-      onLoad={() => setStatus("loaded")}
-      onError={() => setStatus("failed")}
-    />
+    <div className="relative min-w-0 self-start">
+      <DraftImageBox {...image} src={src} alt={alt} />
+      {image.status === "failed" || src === undefined ? null : (
+        <button
+          type="button"
+          className="absolute inset-0 cursor-zoom-in"
+          aria-label={fill(m.business.panel.enlarge, { n })}
+          aria-haspopup="dialog"
+          data-enlarge=""
+          onClick={(event) => onEnlarge({ n, src, alt, from: event.currentTarget })}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The large picture, for looking only. One for the whole view, outside every tile's `Panel`, since
+ * the ladder of `uil-layer-1` reaches through a portal. The square is the panel's width or its
+ * height, the smaller, so a long label above it never pushes it out of the window.
+ */
+function PictureViewer({ picture, onClose }: { picture: Enlarged | null; onClose: () => void }) {
+  const m = useMessages();
+  const last = useRef(picture);
+  if (picture !== null) last.current = picture;
+  return (
+    <Dialog open={picture !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
+      {picture === null ? null : (
+        <DialogContent
+          size="viewer"
+          title={fill(m.business.logoMark.draft, { n: picture.n })}
+          description={<Phrases text={m.business.logoMark.draftLabel} />}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            last.current?.from.focus();
+          }}
+        >
+          <Panel className="flex min-h-0 flex-1 flex-col">
+            <div className="flex min-h-0 w-full flex-1 justify-center [container-type:size]">
+              <div className="size-[min(100cqw,100cqh)]">
+                <DraftImage src={picture.src} alt={picture.alt} />
+              </div>
+            </div>
+          </Panel>
+        </DialogContent>
+      )}
+    </Dialog>
   );
 }
 
@@ -288,6 +368,7 @@ function Draft({
   busy,
   failed,
   onPick,
+  onEnlarge,
 }: {
   /** The first draft shown: its pick button is the one the board's next step points at. */
   first: boolean;
@@ -300,6 +381,7 @@ function Draft({
   /** The last pick of this draft was not stored (design 7.1, P1). */
   failed: boolean;
   onPick: ((draftId: string) => void) | undefined;
+  onEnlarge: Enlarge;
 }) {
   const m = useMessages();
   const nameId = useId();
@@ -313,7 +395,7 @@ function Draft({
           className="grid min-w-0 grid-cols-1 gap-2 @max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)] @max-[34rem]:items-start @max-[34rem]:gap-x-3"
           data-draft-body
         >
-          <DraftImage src={src} alt={logoDraftAlt(m, n, name)} />
+          <DraftPicture n={n} src={src} alt={logoDraftAlt(m, n, name)} onEnlarge={onEnlarge} />
           <DraftLabels modelId={modelId} tile />
         </div>
         {onPick === undefined ? null : (
@@ -352,11 +434,13 @@ function PickedPanel({
   round,
   name,
   src,
+  onEnlarge,
 }: {
   pick: Pick;
   round: Round | null;
   name: string;
   src: string | undefined;
+  onEnlarge: Enlarge;
 }) {
   const m = useMessages();
   const n = (round === null ? null : placeOf(round, pick.draftId)) ?? pick.variation + 1;
@@ -366,7 +450,7 @@ function PickedPanel({
     <Panel className="@container min-w-0" data-picked data-draft={n} data-draft-id={pick.draftId}>
       <h3 className={FIELD_NOTE}>{fill(m.business.logoMark.draft, { n })}</h3>
       <div className="grid min-w-0 grid-cols-1 gap-3 @[36rem]:grid-cols-[15rem_minmax(0,1fr)] @[36rem]:gap-x-4">
-        <DraftImage src={src} alt={logoDraftAlt(m, n, name)} />
+        <DraftPicture n={n} src={src} alt={logoDraftAlt(m, n, name)} onEnlarge={onEnlarge} />
         <div className="flex min-w-0 flex-col gap-2">
           <p className="text-body-md">
             <Phrases text={m.business.logoMark.picked} />
@@ -421,6 +505,7 @@ export function LogoMarkView({
     [setRun],
   );
   const [focusRegion, setFocusRegion] = useState(0);
+  const [enlarged, setEnlarged] = useState<Enlarged | null>(null);
   const [seen, setSeen] = useState({
     round: node.round?.id ?? null,
     pick: node.pick?.draftId ?? null,
@@ -524,7 +609,13 @@ export function LogoMarkView({
             </div>
           )}
           {picked === null ? null : (
-            <PickedPanel pick={picked} round={round} name={name} src={sources[picked.draftId]} />
+            <PickedPanel
+              pick={picked}
+              round={round}
+              name={name}
+              src={sources[picked.draftId]}
+              onEnlarge={setEnlarged}
+            />
           )}
           {grid.length === 0 || round === null ? null : (
             <ul
@@ -543,6 +634,7 @@ export function LogoMarkView({
                   busy={busy}
                   failed={pickFailed === d.id}
                   onPick={mayPick ? choose : undefined}
+                  onEnlarge={setEnlarged}
                 />
               ))}
             </ul>
@@ -619,6 +711,7 @@ export function LogoMarkView({
           )}
         </div>
       )}
+      <PictureViewer picture={enlarged} onClose={() => setEnlarged(null)} />
     </div>
   );
 }

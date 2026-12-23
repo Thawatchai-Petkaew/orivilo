@@ -5192,6 +5192,44 @@ async function panelWidthsPlay(root: HTMLElement, m: Messages) {
 }
 export const PanelWidths: Story = nextStory("N4", "th", panelWidthsPlay);
 
+/**
+ * Escape in the picture viewer closes the viewer alone and gives focus back to the picture; the
+ * step stays open, beside the board and in the dialog that covers it (design section 7, row 6).
+ */
+async function panelViewerPlay(root: HTMLElement, m: Messages) {
+  const viewers = () => [...document.querySelectorAll('.ds-dialog[data-size="viewer"]')];
+  const escapeViewer = async (open: number) => {
+    const picture = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>("[data-enlarge]");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    await expect(picture).toHaveAccessibleName(fill(m.business.panel.enlarge, { n: "1" }));
+    await userEvent.click(picture);
+    await waitFor(() => expect(viewers()).toHaveLength(open + 1));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(viewers()).toHaveLength(open));
+    await waitFor(() => expect(document.activeElement).toBe(picture));
+    await dialogNamed(nodeTitle(m, "logo-mark"));
+  };
+  forgetWidth();
+  await atWindow(1280, 800, async () => {
+    await boardReady(root);
+    await userEvent.click(controlOf(root));
+    await dialogNamed(nodeTitle(m, "logo-mark"));
+    // The pictures on the board's card are not buttons: the card is the control.
+    await expect(nodeEl(root, "logo-mark").querySelectorAll("[data-enlarge]")).toHaveLength(0);
+    await escapeViewer(0);
+    await expect(panelOf()).not.toBeNull();
+  });
+  await atWindow(360, 800, async () => {
+    await waitFor(() => expect(panelOf()).toBeNull());
+    await dialogNamed(nodeTitle(m, "logo-mark"));
+    await escapeViewer(1);
+  });
+}
+export const PanelPictureViewer: Story = nextStory("N10", "th", panelViewerPlay);
+
 /** An agreed statement's plane is the only emphasis plane while its step is open (design 1). */
 export const PanelOneEmphasis: Story = {
   render: hosted("th", POSITIONING_VIEWS.th.agreed),

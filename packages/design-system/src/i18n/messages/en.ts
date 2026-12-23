@@ -1084,6 +1084,7 @@ export const en: Messages = {
       back: "Back to the board",
       unsavedCard: "Text not saved",
       unsavedRail: "Not saved",
+      enlarge: "See draft {n} large",
     },
     next: {
       title: "Next step",
