@@ -1,7 +1,7 @@
 ---
 issue: ORV-359 (https://tpetkaew.atlassian.net/browse/ORV-359)
 lane: M
-version: 1.2
+version: 1.3
 mode: POC, short spec
 ---
 
@@ -103,6 +103,16 @@ node --env-file=.env.recorder scripts/probe/openrouter-positioning-draft-record.
 
 `<scratch>` is a folder outside the repo. A run of a whole set (49 calls across the three, about 0.75 US dollars, W5) and any run with `--model=claude-opus-5-5` or `--model=claude-haiku-5-5` are not part of this story and each needs its own owner confirmation (open question 3).
 
+## Rows per PR
+
+PR 317 carries every row but row 13, the paid confirmation run, which runs after the merge on the owner's confirmation.
+
+- PR 317: rows 1-12, 14-16
+
+## Rows that render nothing
+
+- Rows: 1-16
+
 ## Strings
 
 None in the UI. The run's console lines are quoted in rows 6 to 10, 15 and 16, in `direct-run-1`, and here; they are developer output, English only, and not in a locale catalog.
@@ -200,3 +210,4 @@ node -e 'console.log([[2e6,1e7],[4e6,2e7],[1e5,5e5]].map(([i,o])=>(1579*i+430*o)
 - v1 (2026-12-23): first version, task ORV-359-spec-1, from the envelope's account of ORV-359 and a read of ORV-284's spec and tech notes, ADR 0009, K-0412, the three recorders, `openrouter.ts` and `.claude/rules/security.md`. No Jira tool and no shell in this task: ORV-359 was not read directly and no worked example was run. Downstream to review: the owner's answers to open questions 1 to 5 and confirmation of row 13; the architect's ADR 0009 addition; the `research` task of open question 5; the builder, `security`, reviewer and qa envelopes.
 - v1.1 (2026-12-23): task ORV-359-spec-2, from the architect's needs_decision in ORV-359-architect-1. Prices, ids and request form now cite K-0457 (`priceSource` `"K-0457"`, no stand-in); open question 5 answered; the cost label is a console line, not a summary field; `stopReason` per case added to the summary; a `--model` flag limited to the three K-0457 ids (row 15); the closed mapping and its two refusal lines (row 16); the recorder's last two lines quoted in row 10; the cost rule takes the tech notes' safe-integer and Haiku-over-100,000 nulls; W6 and W7 added. Downstream to review: tech notes sections 3.2, 3.3, 4, 5, 6, 11 and 12 (`stopReason`, `--model`, its two lines and its estimate); the ADR 0009 addition of 2026-12-23 (comparison runs under `--model`); the builder, `security`, reviewer and qa envelopes.
 - v1.2 (2026-12-23): task ORV-359-spec-3, from the architect's needs_decision in ORV-359-architect-2, to match the build of commit e6301e8. `direct-key-1` adds the optional `ANTHROPIC_WORKSPACE_ID`, sent as `anthropic-workspace-id` only when set and not empty, checked as a header value, held to the key's rules; row 1 names that header only when it is set; row 12 adds `ANTHROPIC_WORKSPACE_ID` as a fourth forbidden string; "Strings" quotes `ANTHROPIC_WORKSPACE_ID is not a valid header value; no call made.` No other change. Downstream to review: tech notes sections 3.1, 5 and 11 (already written to this, v1.1 points for the spec in section 12 now met); the ADR 0009 addition of 2026-12-23 ("The key" bullet); the reviewer, `security` and qa envelopes.
+- v1.3 (2026-12-23): "Rows per PR" gives PR 317 rows 1 to 12 and 14 to 16 (row 13 runs after the merge), and "Rows that render nothing" lists rows 1 to 16, from qa finding ORV-359-qa-1-F1. No requirement changed.
