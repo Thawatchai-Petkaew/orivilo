@@ -319,3 +319,306 @@ describe("T39: the recorder source", () => {
     }
   });
 });
+
+const directIds = cases.map((c) => c.id);
+const directInputs = cases.map((c) => c.answers.idea);
+function directText(user) {
+  const sent = JSON.parse(user);
+  return JSON.stringify({
+    readings: [
+      {
+        field: "business-core.offer",
+        value: "offer",
+        quotes: [{ answer: "idea", text: sent.idea.slice(0, 5) }],
+      },
+    ],
+  });
+}
+
+// ORV-359 rows 5 to 10 and 15: the `anthropic` provider of this recorder, with a fake `fetch` and the
+// stand-in key `test-key`.
+describe("ORV-359: business-read on the anthropic provider", () => {
+  const env = { ANTHROPIC_API_KEY: "test-key" };
+  let runs = 0;
+
+  function anthropicFetch(overrides) {
+    const calls = [];
+    const texts = [];
+    const fetch = async (url, init) => {
+      calls.push({ url, init });
+      const text = directText(JSON.parse(init.body).messages[0].content);
+      texts.push(text);
+      return new Response(
+        JSON.stringify({
+          model: JSON.parse(init.body).model,
+          stop_reason: "end_turn",
+          content: [{ type: "text", text }],
+          usage: { input_tokens: 1579, output_tokens: 430 },
+          ...overrides,
+        }),
+        { status: 200 },
+      );
+    };
+    return { fetch, calls, texts };
+  }
+
+  async function run(flags, { environment = env, overrides, confirm = true, out = true } = {}) {
+    runs += 1;
+    const committed = join(dir, `direct-committed-${runs}.json`);
+    const path = join(dir, `direct-summary-${runs}.json`);
+    const fake = anthropicFetch(overrides);
+    const lines = [];
+    const argv = [
+      "--provider=anthropic",
+      ...(confirm ? ["--confirm"] : []),
+      ...(out ? ["--out", path] : []),
+      ...flags,
+    ];
+    const code = await record({
+      argv,
+      env: environment,
+      fetch: fake.fetch,
+      recordedPath: committed,
+      write: (l) => lines.push(l),
+    });
+    return { code, lines, path, committed, ...fake };
+  }
+
+  const refused = (result, line) => {
+    assert.equal(result.code, 1);
+    assert.equal(result.lines.at(-1), line);
+    assert.equal(result.calls.length, 0);
+    assert.equal(existsSync(result.path), false);
+    assert.equal(existsSync(result.committed), false);
+  };
+
+  it("anthropic provider: one request per case, all to the Messages API", async () => {
+    const timeout = mock.method(AbortSignal, "timeout");
+    try {
+      const { code, calls } = await run([]);
+      assert.equal(code, 0);
+      assert.equal(calls.length, 22);
+      for (const { url } of calls) assert.equal(url, "https://api.anthropic.com/v1/messages");
+      for (const { init } of calls) {
+        assert.equal(JSON.parse(init.body).max_tokens, 3000);
+        assert.equal(init.headers.Authorization, undefined);
+      }
+      assert.equal(timeout.mock.callCount(), 22);
+      for (const call of timeout.mock.calls) assert.deepEqual(call.arguments, [20_000]);
+    } finally {
+      timeout.mock.restore();
+    }
+  });
+
+  it("anthropic provider: a failed first call is not repeated and the run goes on", async () => {
+    let count = 0;
+    const path = join(dir, "direct-failed.json");
+    const fake = anthropicFetch();
+    const code = await record({
+      argv: ["--provider=anthropic", "--confirm", "--out", path],
+      env,
+      fetch: async (url, init) => {
+        count += 1;
+        return count === 1 ? new Response("{}", { status: 500 }) : fake.fetch(url, init);
+      },
+      recordedPath: join(dir, "direct-failed-committed.json"),
+      write: () => undefined,
+    });
+    assert.equal(code, 0);
+    assert.equal(count, 22);
+    const summary = JSON.parse(readFileSync(path, "utf8"));
+    assert.equal(summary.cases[0].outcome, "no answer");
+    for (const key of ["answeredModel", "stopReason", "inputTokens", "costMicroUsd"]) {
+      assert.equal(summary.cases[0][key], null, key);
+    }
+    assert.equal(summary.notReported, 1);
+    assert.equal(summary.totalMicroUsd, 7458 * (22 - 1));
+  });
+
+  it("unknown provider: bedrock and empty end the run", async () => {
+    for (const value of ["bedrock", ""]) {
+      const result = await run([`--provider=${value}`], {
+        environment: { ...env, OPENROUTER_API_KEY: FAKE_KEY },
+      });
+      refused(result, `Unknown provider "${value}": use openrouter or anthropic. No call made.`);
+      assert.equal(result.lines.length, 1);
+    }
+  });
+
+  it("anthropic key missing: the OpenRouter key never stands in", async () => {
+    for (const ANTHROPIC_API_KEY of [undefined, ""]) {
+      const result = await run([], {
+        environment: { OPENROUTER_API_KEY: FAKE_KEY, ANTHROPIC_API_KEY },
+      });
+      refused(result, "ANTHROPIC_API_KEY is not set; no call made.");
+    }
+  });
+
+  it("anthropic needs confirm and out: the bound line, then the refusal", async () => {
+    const bound =
+      "This run makes 22 calls to claude-sonnet-5-5 on Anthropic directly, one per case, " +
+      "no retry, about 0.5000 US dollars (computed, not billed).";
+    const noConfirm = await run([], { confirm: false });
+    refused(
+      noConfirm,
+      "The owner has not confirmed the bound and the cost: pass --confirm. No call made.",
+    );
+    assert.deepEqual(noConfirm.lines.slice(0, -1), [bound]);
+    const noOut = await run([], { out: false });
+    refused(noOut, "Pass --out <path> for the run summary. No call made.");
+    assert.deepEqual(noOut.lines.slice(0, -1), [bound]);
+  });
+
+  it("case selection: a known id is one request, an unknown id ends the run", async () => {
+    const known = await run(["--cases", directIds[1]]);
+    assert.equal(known.code, 0);
+    assert.equal(known.calls.length, 1);
+    assert.deepEqual(
+      JSON.parse(readFileSync(known.path, "utf8")).cases.map((c) => c.caseId),
+      [directIds[1]],
+    );
+    const two = await run([`--cases=${directIds[2]},${directIds[0]},${directIds[2]}`]);
+    assert.deepEqual(
+      JSON.parse(readFileSync(two.path, "utf8")).cases.map((c) => c.caseId),
+      [directIds[0], directIds[2]],
+    );
+    refused(await run(["--cases", "nope"]), 'Unknown case "nope". No call made.');
+  });
+
+  it("summary shape: the fields of direct-output-1 and no other, no key and no text", async () => {
+    const result = await run([], {
+      environment: { ...env, ANTHROPIC_WORKSPACE_ID: "test-workspace" },
+    });
+    assert.equal(result.code, 0);
+    const text = readFileSync(result.path, "utf8");
+    const summary = JSON.parse(text);
+    assert.deepEqual(Object.keys(summary), [
+      "provider",
+      "job",
+      "requestedModel",
+      "date",
+      "priceSource",
+      "cases",
+      "totalMicroUsd",
+      "notReported",
+    ]);
+    assert.equal(summary.provider, "anthropic");
+    assert.equal(summary.job, "business-read");
+    assert.equal(summary.requestedModel, "claude-sonnet-5-5");
+    assert.match(summary.date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(summary.priceSource, "K-0457");
+    assert.equal(summary.cases.length, 22);
+    assert.equal(summary.totalMicroUsd, 7458 * 22);
+    assert.equal(summary.notReported, 0);
+    for (const entry of summary.cases) {
+      const { caseId, durationMs, ...rest } = entry;
+      assert.ok(directIds.includes(caseId));
+      assert.equal(typeof durationMs, "number");
+      assert.deepEqual(rest, {
+        answeredModel: "claude-sonnet-5-5",
+        stopReason: "end_turn",
+        outcome: "recorded",
+        inputTokens: 1579,
+        outputTokens: 430,
+        costMicroUsd: 7458,
+      });
+    }
+    const hidden = ["test-key", "test-workspace", ...result.texts];
+    hidden.push(...result.calls.map((c) => JSON.parse(c.init.body).messages[0].content));
+    hidden.push(...directInputs);
+    for (const secret of hidden) {
+      assert.ok(secret.length > 0);
+      assert.equal(text.includes(secret), false, secret);
+      assert.equal(
+        result.lines.some((l) => l.includes(secret)),
+        false,
+        secret,
+      );
+    }
+    assert.deepEqual(result.lines.slice(-2), [
+      "Costs are computed from list price, not billed.",
+      `Wrote the summary of 22 cases to ${result.path}.`,
+    ]);
+    assert.equal(existsSync(result.committed), false);
+  });
+
+  it("summary shape: a count that is not a number is null, and the cost with it", async () => {
+    const result = await run(["--cases", directIds[0]], {
+      overrides: { usage: { input_tokens: 1579, output_tokens: "430" }, stop_reason: null },
+    });
+    const summary = JSON.parse(readFileSync(result.path, "utf8"));
+    assert.equal(summary.cases[0].inputTokens, 1579);
+    assert.equal(summary.cases[0].outputTokens, null);
+    assert.equal(summary.cases[0].costMicroUsd, null);
+    assert.equal(summary.cases[0].stopReason, null);
+    assert.equal(summary.totalMicroUsd, 0);
+    assert.equal(summary.notReported, 1);
+  });
+
+  it("model flag: the default and each listed id, with its estimate", async () => {
+    for (const [flags, model, estimate] of [
+      [[], "claude-sonnet-5-5", "0.5000"],
+      [["--model=claude-opus-5-5"], "claude-opus-5-5", "1.0000"],
+      [["--model=claude-haiku-5-5"], "claude-haiku-5-5", "0.0250"],
+    ]) {
+      const result = await run(flags);
+      assert.equal(result.code, 0, model);
+      assert.equal(result.calls.length, 22);
+      for (const { init } of result.calls) assert.equal(JSON.parse(init.body).model, model);
+      assert.equal(JSON.parse(readFileSync(result.path, "utf8")).requestedModel, model);
+      assert.ok(
+        result.lines[0].startsWith(`This run makes 22 calls to ${model} on Anthropic`),
+        result.lines[0],
+      );
+      assert.ok(result.lines[0].includes(`about ${estimate} US dollars`), result.lines[0]);
+    }
+  });
+
+  it("model flag: an unknown id, and the flag under openrouter, end the run", async () => {
+    refused(
+      await run(["--model=claude-sonnet-5-6"]),
+      'Unknown model "claude-sonnet-5-6": use claude-sonnet-5-5, claude-opus-5-5 or ' +
+        "claude-haiku-5-5. No call made.",
+    );
+    for (const provider of [["--provider=openrouter"], []]) {
+      const fake = anthropicFetch();
+      const committed = join(dir, `direct-openrouter-${provider.length}.json`);
+      const lines = [];
+      const code = await record({
+        argv: [...provider, "--confirm", "--model=claude-opus-5-5"],
+        env: { OPENROUTER_API_KEY: FAKE_KEY },
+        fetch: fake.fetch,
+        recordedPath: committed,
+        write: (l) => lines.push(l),
+      });
+      assert.equal(code, 1);
+      assert.deepEqual(lines, ["--model works only with --provider=anthropic. No call made."]);
+      assert.equal(fake.calls.length, 0);
+      assert.equal(existsSync(committed), false);
+    }
+  });
+
+  it("workspace header: sent only when the variable is set", async () => {
+    const set = await run([], {
+      environment: { ...env, ANTHROPIC_WORKSPACE_ID: "test-workspace" },
+    });
+    assert.equal(set.calls.length, 22);
+    for (const { init } of set.calls) {
+      assert.equal(init.headers["anthropic-workspace-id"], "test-workspace");
+    }
+    for (const ANTHROPIC_WORKSPACE_ID of [undefined, ""]) {
+      const unset = await run([], { environment: { ...env, ANTHROPIC_WORKSPACE_ID } });
+      for (const { init } of unset.calls) {
+        assert.equal("anthropic-workspace-id" in init.headers, false);
+      }
+    }
+    for (const bad of ["bad\nvalue", "bad value"]) {
+      const result = await run([], { environment: { ...env, ANTHROPIC_WORKSPACE_ID: bad } });
+      refused(result, "ANTHROPIC_WORKSPACE_ID is not a valid header value; no call made.");
+      assert.equal(
+        result.lines.some((l) => l.includes("bad")),
+        false,
+      );
+    }
+  });
+});
