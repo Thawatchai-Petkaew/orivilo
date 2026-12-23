@@ -32,6 +32,7 @@ import {
   type SavedBusiness,
 } from "./view";
 import type { PositioningDraft, StoredChoice, StoredDraft } from "./positioning";
+import type { StoredBrandDraft } from "./brand-draft";
 
 // ORV-321: every test sees the real expression rules through the wrapper; the one test of the
 // signature's cautions patches the outcome, as no state the rules reach carries a caution.
@@ -680,14 +681,14 @@ describe("foundation in the view", () => {
         const node = personality(toBusinessView(project_(positioning, entries)));
         return `${node.state} ${node.waitingFor.join(",") || "-"} ${node.controls.join(",") || "-"}`;
       };
-      expect(row("agreed")).toBe("empty - describe,skip");
-      expect(row("agreed", [])).toBe("empty - describe,skip");
-      expect(row("agreed", [SKIP_ENTRY])).toBe("skipped - describe");
-      expect(row("agreed", [GIVEN_ENTRY])).toBe("given - -");
-      expect(row("agreed", [SKIP_ENTRY, GIVEN_ENTRY])).toBe("given - -");
+      expect(row("agreed")).toBe("empty - draft,describe,skip");
+      expect(row("agreed", [])).toBe("empty - draft,describe,skip");
+      expect(row("agreed", [SKIP_ENTRY])).toBe("skipped - draft,describe");
+      expect(row("agreed", [GIVEN_ENTRY])).toBe("given - edit");
+      expect(row("agreed", [SKIP_ENTRY, GIVEN_ENTRY])).toBe("given - edit");
       expect(row("open")).toBe("waiting positioning -");
       expect(row("stale")).toBe("waiting positioning -");
-      expect(row("skipped")).toBe("empty - describe,skip");
+      expect(row("skipped")).toBe("empty - draft,describe,skip");
     });
 
     it("maps the five points: a value of 0, 25, 50, 75 and 100 is point 1 to 5", () => {
@@ -915,13 +916,13 @@ describe("foundation in the view", () => {
   });
 
   describe("the working name in the view", () => {
-    it("row 18: a given name shows with state given, no mark and no control", () => {
+    it("row 18: a given name shows with state given, no mark, and `edit` alone", () => {
       const node = nameNode(toBusinessView(project_("agreed", [ANSWER(false), NAME()])));
       expect(node.state).toBe("given");
       expect(node.name).toBe("ORIVILO");
       expect(node.unchecked).toEqual([]);
       expect(node.restsOn).toEqual([]);
-      expect(node.controls).toEqual([]);
+      expect(node.controls).toEqual(["edit"]);
     });
 
     it("row 20: before, waits for positioning with give offered; after, given and unchecked positioning", () => {
@@ -935,7 +936,7 @@ describe("foundation in the view", () => {
       expect(after.name).toBe("ORIVILO");
       expect(after.unchecked).toEqual(["positioning"]);
       expect(after.result).toMatchObject({ status: "given", unchecked: ["positioning"] });
-      expect(after.controls).toEqual([]);
+      expect(after.controls).toEqual(["edit"]);
     });
 
     it("with no entry and nothing blocking it is empty and offers give; a stored name shows in any state", () => {
@@ -975,7 +976,7 @@ describe("foundation in the view", () => {
       "personality skipped": [SKIP_ENTRY],
     };
 
-    it("offers answer and give exactly when entryAllowed is true, for every fixture", () => {
+    it("offers answer, and give or edit, exactly when entryAllowed is true, for every fixture", () => {
       for (const positioning of Object.keys(POSITIONING) as Array<keyof typeof POSITIONING>) {
         for (const [label, entries] of Object.entries(SETS)) {
           const view = toBusinessView(project_(positioning, entries));
@@ -984,9 +985,11 @@ describe("foundation in the view", () => {
           expect(architecture(view).controls.includes("answer"), `${positioning} / ${label}`).toBe(
             entryAllowed({ node: "architecture", kind: "answered" }, { roots, newest }),
           );
-          expect(nameNode(view).controls.includes("give"), `${positioning} / ${label}`).toBe(
-            entryAllowed({ node: "name", kind: "given" }, { roots, newest }),
-          );
+          const node = nameNode(view);
+          expect(
+            node.controls.includes(node.name === null ? "give" : "edit"),
+            `${positioning} / ${label}`,
+          ).toBe(entryAllowed({ node: "name", kind: "given" }, { roots, newest }));
         }
       }
     });
@@ -1010,7 +1013,9 @@ describe("foundation in the view", () => {
           const door = (kind: "given" | "skipped") =>
             entryAllowed({ node: "identity-frame", kind }, { roots, newest });
           const label = `${positioning} / ${name}`;
-          expect(node.controls.includes("describe"), label).toBe(door("given"));
+          // A saved answer is changed through `edit` (ADR 0029).
+          const write = node.axes === null ? "describe" : "edit";
+          expect(node.controls.includes(write), label).toBe(door("given"));
           expect(node.controls.includes("skip"), label).toBe(door("skipped"));
         }
       }
@@ -1018,13 +1023,17 @@ describe("foundation in the view", () => {
 
     it("offers describe once and skip once, and no skip after a skip", () => {
       expect(personality(toBusinessView(project_("agreed", []))).controls).toEqual([
+        "draft",
         "describe",
         "skip",
       ]);
       expect(personality(toBusinessView(project_("agreed", [SKIP_ENTRY]))).controls).toEqual([
+        "draft",
         "describe",
       ]);
-      expect(personality(toBusinessView(project_("agreed", [GIVEN_ENTRY]))).controls).toEqual([]);
+      expect(personality(toBusinessView(project_("agreed", [GIVEN_ENTRY]))).controls).toEqual([
+        "edit",
+      ]);
     });
   });
 
@@ -1882,7 +1891,7 @@ describe("foundation in the view", () => {
         expect(node.gatePassed).toBe(true);
         expect(node.waitingFor).toEqual([]);
         expect(node.restsOn).toEqual([]);
-        expect(node.controls).toEqual([]);
+        expect(node.controls).toEqual(["edit"]);
       }
     });
 
@@ -1974,21 +1983,21 @@ describe("foundation in the view", () => {
         "open",
         false,
         false,
-        "writeOwn,skip",
+        "draft,writeOwn,skip",
       ]);
       expect(row(toBusinessView(project_("agreed", [GIVEN_ENTRY, IDEA("skipped")])))).toEqual([
         "skipped",
         "open",
         true,
         false,
-        "writeOwn",
+        "draft,writeOwn",
       ]);
       expect(row(toBusinessView(project_("agreed", [GIVEN_ENTRY, IDEA("written")])))).toEqual([
         "agreed",
         "given",
         false,
         true,
-        "-",
+        "edit",
       ]);
     });
 
@@ -2048,7 +2057,9 @@ describe("foundation in the view", () => {
           const { roots, newest } = foundationState(gate, entries);
           const controls = coreIdea(view).controls;
           const key = `${positioning} / ${label}`;
-          expect(controls.includes("writeOwn"), key).toBe(
+          // A saved idea is changed through `edit` (ADR 0029).
+          const write = coreIdea(view).statement === null ? "writeOwn" : "edit";
+          expect(controls.includes(write), key).toBe(
             entryAllowed({ node: "core-idea", kind: "written" }, { roots, newest }),
           );
           expect(controls.includes("skip"), key).toBe(
@@ -2060,12 +2071,13 @@ describe("foundation in the view", () => {
 
     it("offers writeOwn once and skip once, and no skip after a skip", () => {
       expect(coreIdea(toBusinessView(project_("agreed", [GIVEN_ENTRY]))).controls).toEqual([
+        "draft",
         "writeOwn",
         "skip",
       ]);
       expect(
         coreIdea(toBusinessView(project_("agreed", [GIVEN_ENTRY, IDEA("skipped")]))).controls,
-      ).toEqual(["writeOwn"]);
+      ).toEqual(["draft", "writeOwn"]);
     });
   });
 
@@ -2217,6 +2229,12 @@ describe("foundation in the view", () => {
         "logoType",
         // The logo mark node (`logo-node-1`): its id; its field keys are the logo type's and the name's.
         "logo-mark",
+        // ORV-362: whose words an answer is, the controls of a draft and of a saved answer, and
+        // `name-start-1`, the project name from the form.
+        "business.positioning.by.own",
+        "draft",
+        "edit",
+        project.name,
       ]);
       // The palette (ORV-320): curated values, the corpus ids of each trace, and the checks' ids and results.
       const palette = new Set<string>([
@@ -2769,5 +2787,180 @@ describe("the logo mark node", () => {
     const s = fx.withLogo(fx.DONE, { newest: ROUND, picked: fx.logoPick(ROUND) });
     expect(toBusinessView(s)).toEqual(toBusinessView(s));
     expect(JSON.parse(JSON.stringify(toBusinessView(s)))).toEqual(toBusinessView(s));
+  });
+});
+
+// ORV-362 tech notes sections 5 and 10: drafts, `edit`, the label of a picked answer, `name-start-1`.
+describe("the brand draft and saved answers in the view (ORV-362)", () => {
+  const NEWEST = "intake-b";
+  const at = "2026-12-24T00:00:00.000Z";
+  const DID = "9a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
+  const MODEL = "anthropic/claude-sonnet-5.5";
+  const AXES = { playful: 25, expressive: 50, structured: 75, warm: 100, premium: 0 } as const;
+  const brandDraft: StoredBrandDraft = {
+    id: DID,
+    job: "brand-draft",
+    intakeId: NEWEST,
+    modelId: MODEL,
+    adapter: { id: "brand-draft", version: "1" },
+    promptVersion: "brand-prompt-1",
+    options: ["one", "two", "three"].map((statement) => ({
+      statement,
+      quotes: [{ answer: "value" as const, start: 0, end: 1, text: "v" }],
+    })),
+    brand: {
+      personality: { words: ["warm", "plain", "steady"], never: "rushed", axes: AXES },
+      on: { positioning: null },
+    },
+  };
+  const choiceOf = (kind: "written" | "skipped"): StoredChoice =>
+    kind === "written"
+      ? {
+          id: "c",
+          intakeId: NEWEST,
+          createdAt: at,
+          kind,
+          statement: "agreed",
+          draftId: null,
+          option: null,
+        }
+      : {
+          id: "c",
+          intakeId: NEWEST,
+          createdAt: at,
+          kind,
+          statement: null,
+          draftId: null,
+          option: null,
+        };
+  const row = (node: string, kind: string, payload: unknown): StoredEntry =>
+    storedEntrySchema.parse({ id: `${node}-${kind}`, node, kind, payload, createdAt: at });
+  const PERSONAL = row("identity-frame", "given", { axes: AXES });
+  const viewOf = (
+    positioning: "written" | "skipped",
+    foundation: StoredEntry[],
+    draft: StoredBrandDraft | null = null,
+  ) =>
+    toBusinessView(
+      saved(
+        { idea: "i", value: "v" },
+        {
+          positioning: { intakeId: NEWEST, choice: choiceOf(positioning) },
+          foundation,
+          brandDraft: draft,
+        },
+      ),
+    );
+  const nodeOf = <I extends "identity-frame" | "name" | "core-idea">(view: BusinessView, id: I) =>
+    view.foundation.find((n) => n.id === id) as Extract<
+      BusinessView["foundation"][number],
+      { id: I }
+    >;
+
+  it("row 9: with no draft each step offers `draft` and its own writing, after a skipped positioning too", () => {
+    for (const positioning of ["written", "skipped"] as const) {
+      const first = viewOf(positioning, []);
+      expect(nodeOf(first, "identity-frame").controls).toEqual(["draft", "describe", "skip"]);
+      expect(nodeOf(first, "identity-frame").draft).toBeNull();
+      const second = viewOf(positioning, [PERSONAL]);
+      expect(nodeOf(second, "core-idea").controls).toEqual(["draft", "writeOwn", "skip"]);
+      expect(nodeOf(second, "core-idea").options).toBeNull();
+    }
+  });
+
+  it("row 3: a stored draft gives the words, the points and three ideas with their quoted words, and `pick` and `edit`", () => {
+    const first = nodeOf(viewOf("written", [], brandDraft), "identity-frame");
+    expect(first.controls).toEqual(["describe", "skip", "pick", "edit"]);
+    // A waiting draft is no value: the state line stays empty.
+    expect(first.state).toBe("empty");
+    expect(first.draft).toEqual({
+      id: DID,
+      modelId: MODEL,
+      words: ["warm", "plain", "steady"],
+      never: "rushed",
+      points: [
+        { axis: "playful", point: 2 },
+        { axis: "expressive", point: 3 },
+        { axis: "structured", point: 4 },
+        { axis: "warm", point: 5 },
+        { axis: "premium", point: 1 },
+      ],
+    });
+    const idea = nodeOf(viewOf("written", [PERSONAL], brandDraft), "core-idea");
+    expect(idea.controls).toEqual(["writeOwn", "skip", "pick", "edit"]);
+    expect(idea.state).toBe("empty");
+    expect(idea.options).toEqual({
+      id: DID,
+      modelId: MODEL,
+      items: ["one", "two", "three"].map((statement, at_) => ({
+        n: at_ + 1,
+        statement,
+        quotes: [{ labelKey: "business.field.value", text: "v" }],
+      })),
+    });
+  });
+
+  it("offers no control of a draft while the step waits, and ignores a draft of another intake", () => {
+    expect(nodeOf(viewOf("written", [], brandDraft), "core-idea").controls).toEqual([]);
+    const other = viewOf("written", [], { ...brandDraft, intakeId: "intake-a" });
+    expect(nodeOf(other, "identity-frame").draft).toBeNull();
+    expect(nodeOf(other, "core-idea").options).toBeNull();
+  });
+
+  it("offers `edit` alone once a step holds an answer", () => {
+    const view = viewOf(
+      "written",
+      [
+        PERSONAL,
+        row("name", "given", { name: "n" }),
+        row("core-idea", "written", { statement: "s" }),
+      ],
+      brandDraft,
+    );
+    for (const id of ["identity-frame", "name", "core-idea"] as const) {
+      expect(nodeOf(view, id).controls, id).toEqual(["edit"]);
+    }
+  });
+
+  it("labels an answer by where it came from, with the draft's model id", () => {
+    for (const [draft, label, modelId] of [
+      [undefined, "business.positioning.by.own", undefined],
+      ["picked", "business.positioning.by.picked", MODEL],
+      ["edited", "business.positioning.by.edited", MODEL],
+    ] as const) {
+      const person = row("identity-frame", "given", {
+        axes: AXES,
+        ...(draft === undefined ? {} : { draft: { id: DID, as: draft } }),
+      });
+      const written = row("core-idea", "written", {
+        statement: "s",
+        ...(draft === undefined ? {} : { draft: { id: DID, option: 1, as: draft } }),
+      });
+      const view = viewOf("written", [person, written], brandDraft);
+      const by = modelId === undefined ? { label } : { label, modelId };
+      expect(nodeOf(view, "identity-frame").by).toEqual(by);
+      expect(nodeOf(view, "core-idea").statement).toEqual({ text: "s", ...by });
+    }
+  });
+
+  it("names no model when the draft the answer names is not the newest intake's", () => {
+    const written = row("core-idea", "written", {
+      statement: "s",
+      draft: { id: "0a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d", option: 1, as: "picked" },
+    });
+    expect(
+      nodeOf(viewOf("written", [PERSONAL, written], brandDraft), "core-idea").statement,
+    ).toEqual({ text: "s", label: "business.positioning.by.picked", modelId: null });
+    expect(nodeOf(viewOf("written", [], brandDraft), "identity-frame").by).toBeNull();
+  });
+
+  it("row 4, name-start-1: the name starts as the project name at 60 characters and empty at 61", () => {
+    const startOf = (name: string) =>
+      nodeOf(
+        toBusinessView({ ...saved({ idea: "i" }), project: { id: "p", name, createdAt: at } }),
+        "name",
+      ).start;
+    expect(startOf("ก".repeat(60))).toBe("ก".repeat(60));
+    expect(startOf("ก".repeat(61))).toBeNull();
   });
 });
