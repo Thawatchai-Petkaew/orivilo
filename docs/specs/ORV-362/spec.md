@@ -38,7 +38,7 @@ The name field opens with the project name from the form when it fits the workin
 
 ### brand-draft-1
 
-One text call makes the personality, and the three core ideas, from the form answers and the agreed positioning, and stores them once for that set of answers. When slice H starts it before the person has agreed, it would rest on a positioning that is still an AI draft; ADR 0009 (addition of 2026-11-19) says a draft feeds no other prompt, so H needs an addition there first. It follows `positioning-draft`: an Anthropic model through OpenRouter with zero data retention, a strict answer form, quotes checked against the person's words, no retry and no other model. A draft is a proposal and never a value until the person picks or edits it.
+One text call makes the personality, and the three core ideas, from the form answers and the agreed positioning, and stores them once for that set of answers. When slice H starts it before the person has agreed, it would rest on a positioning that is still an AI draft; the ADR 0009 addition of 2026-12-24 allows that one pair. It follows `positioning-draft`: an Anthropic model through OpenRouter with zero data retention, a strict answer form, quotes checked against the person's words, no retry and no other model. A draft is a proposal and never a value until the person picks or edits it.
 
 ## The run after the form (ORV-368)
 
