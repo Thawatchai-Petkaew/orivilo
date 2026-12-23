@@ -1,6 +1,6 @@
 ---
 issue: ORV-284 (https://tpetkaew.atlassian.net/browse/ORV-284)
-spec: docs/specs/ORV-284/spec.md v1.3
+spec: docs/specs/ORV-284/spec.md v1.4
 adr: docs/adr/0009-ai-through-openrouter.md, addition of 2026-11-18 (ORV-284)
 version: 1.2
 task: ORV-284-tech-1

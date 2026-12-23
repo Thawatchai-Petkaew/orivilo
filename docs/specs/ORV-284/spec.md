@@ -1,7 +1,7 @@
 ---
 issue: ORV-284 (https://tpetkaew.atlassian.net/browse/ORV-284)
 lane: L
-version: 1.3
+version: 1.4
 ---
 
 # ORV-284: analysis jobs on Anthropic models with the owner's own key, image jobs on an image model
@@ -128,6 +128,7 @@ Tests use recorded or constructed answers and a fake `fetch`; none reaches a mod
 PR 1 carries rows 1 to 4 and 10 to 12; PR 2 carries rows 5 to 9 and 12. Each PR's line in the qa recorder's form is added when that PR has its number.
 
 - PR 223: rows 1-4, 10-12
+- PR 314: rows 5-9, 12
 
 ## Rows that render nothing
 
@@ -221,3 +222,4 @@ node -e 'const t=[["haiku-5.5",3],["haiku-4.5",6],["sonnet-5.5",3],["sonnet-5",3
 - v1.1 (2026-11-18): task ORV-284-spec-2, the bookkeeping items S1 to S7 of the tech notes section 11; no requirement, row, rule, string, number or default changed. S1: "Delivery order" in two PRs, PR 1 with no real call and PR 2 after row 9. S2: a new "Rows per PR" section, one prose sentence, with no list line until a PR has its number. S3: front matter `lane: L`, as G1 passed (ORV-284 comment 10712). S4: row 8's Check names `openrouter.test.ts` for the null and `apps/web/app/directions/actions.test.ts` for the record and the step line. S5: "Worked examples" opens with the main session's run of W1 to W4 on 2026-11-18. S6: `byok-cost-1` bullet 2, the design made from K-0412's documented fields before row 9 and checked against its real answer. S7: "ORV-281 slice 3 (ORV-283)" at its first mention. Downstream to review: the tech notes front matter, which names spec v1; the dated note on the ORV-160 spec (`orv160-model-ids`, PR 1 task 1.1) and the dated note on the ORV-121 spec (`spend-cap-8`, PR 2 task 2.6), each a task of its builder PR as the tech notes' build order says; the qa envelopes, which read "Rows per PR", and PR 1's list line once PR 1 has its number.
 - v1.2 (2026-11-18): task ORV-284-spec-3, the open part of tech notes section 7 task 1.1; no requirement, row, rule, string, number or default changed. "Rows per PR" gets PR 1's list line, `- PR 223: rows 1-4, 10-12`, now that PR 1 is PR 223; PR 2 stays in the prose sentence until it has its number. The ORV-160 spec gets the dated note of tech notes section 10 row L2 after `orv160-model-ids`. Downstream to review: the qa envelopes for PR 223, which read the new list line; the tech notes front matter, which names spec v1; PR 2's list line once PR 2 has its number.
 - v1.3 (2026-12-23): task ORV-284-pr2-product-notes, PR 2 task 2.6 of the tech notes version 1.1; no requirement, row, rule, string, number or default changed. `byok-cost-1` bullet 2 already held S6's wording since v1.1; it gains a dated note that the check against row 9's answer ran (tech notes section 4.5). `byok-route-1` gains a dated note: row 9's answer of 2026-12-23 reported `is_byok` false and `provider` Google (K-0412), so the owner's key was not used. Open question 4 gains option (d), declaring zero data retention on the BYOK key (tech notes section 4.6, option B); its default stays (a), as the owner has not chosen a route. `real-call-1` cites the owner's confirmation of row 9's run, ORV-284 comment 11426. ORV-121 `spend-cap-8` gets the dated note of tech notes section 11 item O1. "Rows per PR" keeps its prose sentence for PR 2 until PR 2 has its number. Downstream to review: the tech notes front matter, which names spec v1.2; the qa envelopes for PR 2, which read "Rows per PR" once its list line is added; the route choice of tech notes section 4.6 and the ADR 0015 addition A1 that waits on it.
+- v1.4 (2026-12-23): task ORV-284-pr2-product-rows; no requirement, row, rule, string, number or default changed. "Rows per PR" gets PR 2's list line, `- PR 314: rows 5-9, 12`, now that PR 2 is PR 314; the prose sentence stays as it is and remains true, as each PR's line was added once that PR had its number. Downstream to review: the qa envelopes for PR 314, which read the new list line; the tech notes front matter, which names spec v1.3.
