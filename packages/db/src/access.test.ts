@@ -1031,13 +1031,8 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
     });
 
     describe("one entry per kind (T10, the unique index)", () => {
-      it("refuses a second given and a second skipped for one node", async () => {
+      it("refuses a second skipped for one node", async () => {
         const id = await freshProject();
-        await t.admin.insert(businessFoundationEntry).values(given(`${id}-1`, "ws-a", id));
-        await failsWithCode(
-          t.admin.insert(businessFoundationEntry).values(given(`${id}-2`, "ws-a", id)),
-          "23505",
-        );
         await t.admin.insert(businessFoundationEntry).values(skipped(`${id}-3`, "ws-a", id));
         await failsWithCode(
           t.admin.insert(businessFoundationEntry).values(skipped(`${id}-4`, "ws-a", id)),
@@ -1422,7 +1417,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         );
       });
 
-      it("keeps the unique key for every kind but the lineup: the index is partial on the kind", async () => {
+      it("keeps the unique key for every kind but lineup, given and written: the index is partial on the kind", async () => {
         const found = await t.admin.execute<{ indexdef: string }>(
           sql`select indexdef from pg_indexes
               where tablename = 'business_foundation_entry'
@@ -1432,7 +1427,9 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         expect(defs).toHaveLength(1);
         expect(defs[0]).toMatch(/^CREATE UNIQUE INDEX /);
         expect(defs[0]).toContain("(project_id, node, kind)");
-        expect(defs[0]).toMatch(/WHERE \(+kind <> 'lineup'::text\)+$/);
+        expect(defs[0]).toMatch(
+          /WHERE \(+kind <> ALL \(ARRAY\['lineup'::text, 'given'::text, 'written'::text\]\)\)+$/,
+        );
         // The key is an index, not a table constraint: a constraint cannot be partial.
         const constraints = await t.admin.execute<{ conname: string }>(
           sql`select conname from pg_constraint
@@ -1452,15 +1449,37 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
     // ORV-321 (tech notes sections 3.2 and 10.1, row 19): the owner's own colour. The app schema
     // holds the upper-case form and the one key; the table holds both too, so no direct call passes a
     // missed app check, and one colour per project stays in the database (the unique index).
-    // ORV-321 (ADR 0023 Confirmation): every pair but the lineup refuses a second row with 23505,
-    // (color, own) included. The closed list is the pair check's ten pairs less the lineup.
-    describe("one row per pair but the lineup (the partial unique index)", () => {
+    // ORV-362 (ADR 0029): a name, a personality and a written core idea can be saved again, each as
+    // a new row. The closed list is the pair check's pairs of kind `given` or `written`.
+    describe("saved again (ADR 0029)", () => {
       it.each([
-        ["identity-frame", "given", { axes: { warm: 50 } }],
+        ["identity-frame", "given", { axes: { warm: 50 } }, { axes: { warm: 75 } }],
+        ["name", "given", { name: "ORIVILO" }, { name: "Orivilo Studio" }],
+        ["core-idea", "written", { statement: "one" }, { statement: "two" }],
+      ] as const)("stores a second %s and %s row and keeps the first", async (node, kind, a, b) => {
+        const id = await freshProject();
+        await inWorkspace(t.app, "ws-a", async (tx) => {
+          await tx
+            .insert(businessFoundationEntry)
+            .values(entry(`${id}-1`, "ws-a", id, node, kind, a));
+          await tx
+            .insert(businessFoundationEntry)
+            .values(entry(`${id}-2`, "ws-a", id, node, kind, b));
+        });
+        const rows = await t.admin
+          .select()
+          .from(businessFoundationEntry)
+          .where(eq(businessFoundationEntry.projectId, id));
+        expect(rows.map((r) => r.id).sort()).toEqual([`${id}-1`, `${id}-2`]);
+      });
+    });
+
+    // ORV-321 (ADR 0023 Confirmation), narrowed by ADR 0029: every other pair refuses a second row
+    // with 23505, (color, own) and both skips included.
+    describe("one row per pair of every other kind (the partial unique index)", () => {
+      it.each([
         ["identity-frame", "skipped", {}],
         ["architecture", "answered", { subBrands: false }],
-        ["name", "given", { name: "ORIVILO" }],
-        ["core-idea", "written", { statement: "Brands that stay alive" }],
         ["core-idea", "skipped", {}],
         ["typography", "answered", { scripts: "thai-latin" }],
         ["logo-type", "answered", { appIcon: true }],
@@ -1700,6 +1719,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
           intake("bd-i-a", "ws-a", "p-a"),
           intake("bd-i-a2", "ws-a", "p-a"),
           intake("bd-i-a3", "ws-a", "p-a"),
+          intake("bd-i-br", "ws-a", "p-a"),
           intake("bd-i-b", "ws-b", "p-b"),
         ]);
       await t.admin
@@ -1753,6 +1773,43 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       await t.admin
         .insert(businessDraft)
         .values({ ...draft("bd-other-job", "ws-a", "bd-i-a"), job: "other-draft" });
+    });
+
+    // ORV-362 (tech notes section 4.1): the personality of a brand draft sits in `brand`, which a
+    // brand draft holds and no other job does.
+    const brandDraft = (id: string, brand: unknown) => ({
+      ...draft(id, "ws-a", "bd-i-br"),
+      job: "brand-draft",
+      options: [{}, {}, {}],
+      brand,
+    });
+    // As jsonb writes it, `{"x": "..."}` is 9 characters around the text.
+    const sized = (length: number) => ({ x: "ก".repeat(length - 9) });
+
+    it.each([
+      ["a brand draft with no brand", "brand-draft", null],
+      ["another job with a brand", "positioning-draft", {}],
+      ["a list in place of the object", "brand-draft", []],
+      ["a string in place of the object", "brand-draft", "brand"],
+      ["a JSON null", "brand-draft", sql`'null'::jsonb`],
+      ["a brand of 4,001 characters", "brand-draft", sized(4001)],
+    ])("refuses %s (ORV-362)", async (_, job, brand) => {
+      await failsWithCode(
+        t.admin.insert(businessDraft).values({ ...brandDraft("bd-br-bad", brand), job }),
+        "23514",
+      );
+    });
+
+    it("keeps a brand draft of 4,000 characters, read by its own workspace only (ORV-362)", async () => {
+      await inWorkspace(t.app, "ws-a", (tx) =>
+        tx.insert(businessDraft).values(brandDraft("bd-br", sized(4000))),
+      );
+      const [row] = await t.admin.select().from(businessDraft).where(eq(businessDraft.id, "bd-br"));
+      expect(row?.brand).toEqual(sized(4000));
+      const other = await inWorkspace(t.app, "ws-b", (tx) =>
+        tx.select().from(businessDraft).where(eq(businessDraft.id, "bd-br")),
+      );
+      expect(other).toEqual([]);
     });
 
     it.each([

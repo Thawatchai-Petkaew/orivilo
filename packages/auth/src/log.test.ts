@@ -111,6 +111,18 @@ describe("the closed lists", () => {
         "unavailable",
         "save-failed",
       ],
+      // ORV-362 tech notes section 9: the eight of a drafted positioning and `stored-invalid`.
+      "brand-draft": [
+        "drafted",
+        "refused",
+        "failed",
+        "not-configured",
+        "limited",
+        "spend-cap",
+        "unavailable",
+        "save-failed",
+        "stored-invalid",
+      ],
       // ORV-339 T19: the nine things that can happen to a round of logo drafts, and the three that
       // can happen to one object in the private bucket, in the tech notes' order (section 6.6).
       "logo-round": [

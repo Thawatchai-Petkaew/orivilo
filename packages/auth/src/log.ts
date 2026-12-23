@@ -80,6 +80,19 @@ export const STEP_OUTCOMES = {
     "unavailable",
     "save-failed",
   ],
+  // ORV-362: what happened to the draft of a personality and core ideas, and a saved draft that no
+  // longer parses, which reads as no draft.
+  "brand-draft": [
+    "drafted",
+    "refused",
+    "failed",
+    "not-configured",
+    "limited",
+    "spend-cap",
+    "unavailable",
+    "save-failed",
+    "stored-invalid",
+  ],
   // ORV-339: what happened to a round of logo drafts, after the frame was read.
   "logo-round": [
     "drawn",
