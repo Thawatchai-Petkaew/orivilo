@@ -2,11 +2,15 @@
 
 import type { FoundationNode, LogoFrameReady } from "@orivilo/intent-engine";
 import {
+  type Dispatch,
   Fragment,
   type ReactNode,
   type RefObject,
+  type SetStateAction,
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -56,6 +60,22 @@ export interface LogoMarkControls {
    */
   onPick: (draftId: string) => Promise<LogoPickAnswer>;
 }
+
+/** A round or a pick in flight and how the last one ended. A round costs money, so it outlives the view. */
+export interface LogoRun {
+  drawing: boolean;
+  picking: boolean;
+  answer: LogoDrawAnswer | null;
+  /** The draft whose last pick was not stored; one line in the view at most (design 7.1, P1). */
+  pickFailed: string | null;
+}
+export const LOGO_IDLE: LogoRun = {
+  drawing: false,
+  picking: false,
+  answer: null,
+  pickFailed: null,
+};
+export type LogoRunState = [LogoRun, Dispatch<SetStateAction<LogoRun>>];
 
 const LABELS = "flex min-w-0 flex-col gap-2";
 
@@ -381,10 +401,12 @@ const colourDecidedSince = (frame: LogoMarkNode["frame"], shown: LogoFrameReady 
 export function LogoMarkView({
   node,
   logo,
+  run,
   top,
 }: {
   node: LogoMarkNode;
   logo?: LogoMarkControls | undefined;
+  run?: LogoRunState | undefined;
   /** The heading and the head every node view shares, which sit above this node's own parts. */
   top: ReactNode;
 }) {
@@ -392,11 +414,12 @@ export function LogoMarkView({
   const locale = useLocale();
   const root = useRef<HTMLDivElement>(null);
   const estimateId = useId();
-  const [drawing, setDrawing] = useState(false);
-  const [picking, setPicking] = useState(false);
-  const [answer, setAnswer] = useState<LogoDrawAnswer | null>(null);
-  // The draft whose last pick was not stored; one line in the view at most (design 7.1, P1).
-  const [pickFailed, setPickFailed] = useState<string | null>(null);
+  const own = useState(LOGO_IDLE);
+  const [{ drawing, picking, answer, pickFailed }, setRun] = run ?? own;
+  const patch = useCallback(
+    (part: Partial<LogoRun>) => setRun((now) => ({ ...now, ...part })),
+    [setRun],
+  );
   const [focusRegion, setFocusRegion] = useState(0);
   const [seen, setSeen] = useState({
     round: node.round?.id ?? null,
@@ -413,9 +436,15 @@ export function LogoMarkView({
     const newDrafts =
       roundNow !== seen.round && node.round !== null && node.round.drafts.length > 0;
     if (newDrafts || (pickNow !== null && pickNow !== seen.pick)) setFocusRegion((n) => n + 1);
-    if (roundNow !== seen.round) setAnswer(null);
-    setPickFailed(null);
   }
+  // A new round drops the last answer, and a new round or pick the failed pick.
+  const landed = useRef({ round: roundNow, pick: pickNow });
+  useLayoutEffect(() => {
+    const was = landed.current;
+    if (was.round === roundNow && was.pick === pickNow) return;
+    landed.current = { round: roundNow, pick: pickNow };
+    patch(was.round === roundNow ? { pickFailed: null } : { answer: null, pickFailed: null });
+  }, [roundNow, pickNow, patch]);
   useEffect(() => {
     if (focusRegion === 0) return;
     const region = root.current?.closest<HTMLElement>('[role="region"]');
@@ -431,27 +460,24 @@ export function LogoMarkView({
 
   const draw = () => {
     if (logo === undefined || drawing) return;
-    setDrawing(true);
-    setAnswer(null);
-    setPickFailed(null);
+    patch({ drawing: true, answer: null, pickFailed: null });
     void logo
       .onDraw()
       .catch((): LogoDrawAnswer => ({ kind: "unavailable" }))
-      .then(setAnswer)
-      .finally(() => setDrawing(false));
+      .then((result) => patch({ answer: result }))
+      .finally(() => patch({ drawing: false }));
   };
   const choose = (draftId: string) => {
     if (logo === undefined || busy) return;
     // The line clears at the press, so a second failure is put in again and spoken again (P5).
-    setPickFailed(null);
-    setPicking(true);
+    patch({ pickFailed: null, picking: true });
     void logo
       .onPick(draftId)
       .catch((): LogoPickAnswer => ({ kind: "failed" }))
       .then((result) => {
-        if (result.kind === "failed") setPickFailed(draftId);
+        if (result.kind === "failed") patch({ pickFailed: draftId });
       })
-      .finally(() => setPicking(false));
+      .finally(() => patch({ picking: false }));
   };
 
   const asked = logo !== undefined;

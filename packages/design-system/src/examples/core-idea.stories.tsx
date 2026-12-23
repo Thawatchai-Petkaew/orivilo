@@ -88,8 +88,7 @@ function BoardHost({ locale, projects }: { locale: Lang; projects: Project[] }) 
         listHref="/business"
         foundation={{
           pending,
-          problems,
-          failure,
+          outcomes: { "core-idea": { problems, failure } },
           onEnter,
           onDismiss: () => setFailure(undefined),
         }}

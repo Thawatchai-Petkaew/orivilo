@@ -2,8 +2,10 @@
 
 import { useMessages } from "@orivilo/design-system";
 import {
+  type BoardFoundationControls,
   BusinessBoardScreen,
   type ChoiceRequest,
+  type FoundationId,
   type LogoDrawAnswer,
   type LogoMarkControls,
   type LogoPickAnswer,
@@ -61,6 +63,12 @@ type Labels = {
   wait: WebMessages["wait"];
   failure: WebMessages["failure"];
 };
+
+/** The last entry's outcome of each step that asked. */
+type Entries = Partial<Record<FoundationId, EntryLast>>;
+
+const withoutStep = (all: Entries | null, step: FoundationId): Entries =>
+  Object.fromEntries(Object.entries(all ?? {}).filter(([id]) => id !== step));
 
 /** A rejected call has no answer to show. It is never retried: a server action has no idempotency key. */
 async function settle(call: () => Promise<Answered>, rejected: Last): Promise<Last> {
@@ -165,8 +173,9 @@ type LogoCall<T> = { answer: T; refresh: boolean };
  * make no server call, and a second press while a request runs is ignored. On a saved choice or a
  * stored draft it asks the page to build the view again, inside the same transition, so the buttons
  * stay disabled until the new view arrives. The view holds keys and values, so a language switch
- * redraws with no second load. Cancel and closing the viewer call `onDismiss`, which drops the last
- * outcome, so a failure never outlives its editor. An answer that arrives after the viewer closed is
+ * redraws with no second load. Cancel in a step and closing the step call `onDismiss`, which drops
+ * the outcome, so a failure never outlives its editor. ORV-367: a foundation outcome is kept by the
+ * step that asked, until that step cancels or the panel closes. An answer that arrives after the viewer closed is
  * dropped too (spec row 29), and a stopped draft is never kept past the view it came in (row 24): it
  * is a reason, not text, so the screen draws its line in the language it has. Its `errors`, `wait`
  * and `failure` come from the page. ORV-291: the foundation entries run the same way through
@@ -199,7 +208,7 @@ export function ProjectBoard({
   const router = useRouter();
   const [last, setLast] = useState<Last | null>(null);
   const [pending, startTransition] = useTransition();
-  const [entered, setEntered] = useState<EntryLast | null>(null);
+  const [entered, setEntered] = useState<Entries | null>(null);
   const [entering, startEntering] = useTransition();
   // How many times the viewer was closed since the page opened: an answer that finds the count
   // changed belongs to a view that is gone. Read in handlers only, never in render.
@@ -241,17 +250,18 @@ export function ProjectBoard({
     });
   };
 
-  const onEnter = (request: EntryRequest) => {
+  const onEnter = (request: EntryRequest, from: FoundationId) => {
     if (pending || entering) return;
+    const keep = (last: EntryLast) => setEntered((all) => ({ ...all, [from]: last }));
     const checked = checkEntry({ ...request, projectId });
     if (!checked.ok) {
-      setEntered({ kind: "invalid", problems: checked.problems });
+      keep({ kind: "invalid", problems: checked.problems });
       return;
     }
-    setEntered(null);
+    setEntered((all) => withoutStep(all, from));
     startEntering(async () => {
       const next = await settleEntry(() => enterFoundation(checked.entry));
-      setEntered(next);
+      keep(next);
       if (next.kind === "answer" && next.outcome.ok) router.refresh();
     });
   };
@@ -311,10 +321,17 @@ export function ProjectBoard({
       }}
       foundation={{
         pending: entering ? "saving" : null,
-        problems: problemsOf(entered),
-        failure: entryFailureOf(entered, { errors, wait, failure }, m),
+        outcomes: Object.fromEntries(
+          Object.entries(entered ?? {}).map(([step, last]) => [
+            step,
+            {
+              problems: problemsOf(last),
+              failure: entryFailureOf(last, { errors, wait, failure }, m),
+            },
+          ]),
+        ) as BoardFoundationControls["outcomes"],
         onEnter,
-        onDismiss: () => setEntered(null),
+        onDismiss: (step) => setEntered((all) => (step ? withoutStep(all, step) : null)),
       }}
     />
   );

@@ -1528,3 +1528,38 @@ export const LogoMarkOnBoardEnglish: Story = {
   render: () => <OnBoard locale="en" />,
   play: ({ canvasElement }) => onBoardPlay(canvasElement, en),
 };
+
+/** A round costs money: leaving the step and coming back shows it still running, with no second one. */
+export const LogoMarkDrawingKept: Story = {
+  render: () => <OnBoard locale="th" />,
+  play: async ({ canvasElement }) => {
+    draw.mockReset();
+    let finish: (answer: LogoDrawAnswer) => void = () => {};
+    draw.mockImplementation(() => new Promise<LogoDrawAnswer>((done) => (finish = done)));
+    const card = () =>
+      must(
+        canvasElement.querySelector<HTMLElement>('.react-flow__node[data-id="logo-mark"]'),
+        "logo mark card",
+      );
+    const open = async () => {
+      await userEvent.click(card());
+      return rootOf(
+        await within(document.body).findByRole("dialog", { name: nodeTitle(th, "logo-mark") }),
+      );
+    };
+    const drawing = (v: HTMLElement) =>
+      must(v.querySelector<HTMLElement>('[data-choice="draw"]'), "draw button");
+    await waitFor(() => expect(card()).toBeVisible());
+    let v = await open();
+    await userEvent.click(drawing(v));
+    await expect(drawing(v)).toHaveAttribute("data-loading");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull());
+    v = await open();
+    await expect(drawing(v)).toHaveAttribute("data-loading");
+    await userEvent.click(drawing(v));
+    await expect(draw).toHaveBeenCalledTimes(1);
+    finish({ kind: "unavailable" });
+    await waitFor(() => expect(drawing(v)).not.toHaveAttribute("data-loading"));
+  },
+};

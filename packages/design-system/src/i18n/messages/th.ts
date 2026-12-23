@@ -1064,6 +1064,14 @@ export const th = {
         identity: "หน้าตาแบรนด์",
       },
     },
+    panel: {
+      label: "แผงของขั้นตอน",
+      allSteps: "ทุกขั้นตอน",
+      stepOf: "ขั้นที่ {n} จาก {total}",
+      back: "กลับไปที่กระดาน",
+      unsavedCard: "มีข้อความที่ยังไม่ได้บันทึก",
+      unsavedRail: "ยังไม่ได้บันทึก",
+    },
     next: {
       title: "ขั้นต่อไป",
       open: "ไปที่{node}",

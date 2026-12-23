@@ -20,7 +20,7 @@ import { ArchitectureView } from "./architecture-view";
 import { ColorView } from "./color-view";
 import { CoreIdeaView } from "./core-idea-view";
 import { IdentityFrameView } from "./identity-frame-view";
-import { LogoMarkView, type LogoMarkControls } from "./logo-mark-view";
+import { LogoMarkView, type LogoMarkControls, type LogoRunState } from "./logo-mark-view";
 import { LogoTypeView } from "./logo-type-view";
 import { NameView } from "./name-view";
 import { TypographyView } from "./typography-view";
@@ -34,7 +34,7 @@ import { TypographyView } from "./typography-view";
  * are Brand personality, Brand architecture, Name and Core idea.
  */
 
-/** The open editor. Held by the board, so it stays while the viewer closes and opens; one at a time. */
+/** A node's open editor. Held by the board by node, so it stays while the person is elsewhere. */
 export type FoundationEditor =
   | {
       node: "identity-frame";
@@ -55,6 +55,8 @@ export type FoundationEditor =
 export interface FoundationControls {
   /** A request is running: its button shows `loading` with `business.positioning.saving`, every other button is inert. */
   pending: "saving" | null;
+  /** The running request is another step's: the save button here is inert and not loading. */
+  elsewhere?: boolean | undefined;
   /** What the server or the wrapper refused, by field path; a new value moves focus to the first field it names. */
   problems?: EntryProblem[] | null | undefined;
   /** A line already resolved by the caller (signed out, rate limited, failed), kept under the controls. */
@@ -75,6 +77,8 @@ export interface FoundationNodeViewProps {
   controls?: FoundationControls | undefined;
   /** The Logo mark node's draw and pick, with the image paths of its drafts; absent, it shows no control. */
   logo?: LogoMarkControls | undefined;
+  /** The Logo mark node's run, held by a board that outlives the view. Absent, the view holds it. */
+  logoRun?: LogoRunState | undefined;
 }
 
 export function FoundationNodeView({
@@ -82,6 +86,7 @@ export function FoundationNodeView({
   heading = true,
   controls,
   logo,
+  logoRun,
 }: FoundationNodeViewProps) {
   const m = useMessages();
   const locale = useLocale();
@@ -122,9 +127,10 @@ export function FoundationNodeView({
       </div>
     </>
   );
-  // The Logo mark view is wider than the others (design V1) and holds its own busy state, so it
+  // The Logo mark view is wider than the others (design V1) and has its own busy state, so it
   // draws its own root around the same heading and head.
-  if (node.id === "logo-mark") return <LogoMarkView node={node} logo={logo} top={top} />;
+  if (node.id === "logo-mark")
+    return <LogoMarkView node={node} logo={logo} run={logoRun} top={top} />;
   return (
     <div className="flex min-w-0 max-w-[42rem] flex-col gap-6" data-node={node.id}>
       {top}

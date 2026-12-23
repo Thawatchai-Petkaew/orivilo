@@ -220,7 +220,7 @@ function PositioningSection({
   const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [pressed, setPressed] = useState<Pressed | null>(null);
-  const [shown, setShown] = useState<"required" | "too-long" | null>(null);
+  const [shown, setShown] = useState<"required" | "too-long" | null>(controls?.problem ?? null);
   const [seen, setSeen] = useState(controls?.problem);
   const [focus, setFocus] = useState<FocusTarget | null>(null);
   const passed = gate.gate === "given" || gate.gate === "confirmed";

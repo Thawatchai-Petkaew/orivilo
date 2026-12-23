@@ -116,7 +116,8 @@ export function ArchitectureView({
               <Button
                 variant="primary"
                 data-choice="save"
-                loading={busy}
+                loading={busy && !controls.elsewhere}
+                aria-disabled={controls.elsewhere}
                 loadingLabel={m.business.positioning.saving}
                 onClick={save}
               >

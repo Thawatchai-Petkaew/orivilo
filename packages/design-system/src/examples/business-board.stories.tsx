@@ -31,7 +31,7 @@ import { formatNumber } from "../i18n/format";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
-import { BusinessBoardScreen } from "./business-board";
+import { type BoardFoundationControls, BusinessBoardScreen } from "./business-board";
 import { givenEntry, nameEntry, answeredEntry, PERSONALITY_ANSWERS } from "./foundation-fixtures";
 import { sourcesOf } from "./logo-mark-fixtures";
 import type { LogoDrawAnswer, LogoPickAnswer } from "./logo-mark-view";
@@ -623,11 +623,13 @@ async function expectCardsClear(root: HTMLElement) {
  * node, Escape closes it, focus comes back to the node, and the viewport never moves.
  */
 async function expectGestures(canvasElement: HTMLElement, m: Messages, view: BusinessView) {
-  const before = viewportOf(canvasElement);
   await userEvent.click(nodeEl(canvasElement, "situation"));
   const first = await dialogNamed(nodeTitle(m, "situation"));
   await expectViewer(first, m, view, "situation");
   await closeViewer(canvasElement, "situation");
+  // The first opening may pan the least it needs (ORV-367 design B1); after that the same card moves
+  // nothing, opened by Enter or by Space and closed again.
+  await settled(canvasElement);
   // Tab goes to the next node in fill order, with a visible focus.
   await userEvent.tab();
   await focusOn(canvasElement, "business-core");
@@ -636,6 +638,8 @@ async function expectGestures(canvasElement: HTMLElement, m: Messages, view: Bus
   await dialogNamed(nodeTitle(m, "business-core"));
   await expect(within(document.body).getAllByRole("dialog")).toHaveLength(1);
   await closeViewer(canvasElement, "business-core");
+  await settled(canvasElement);
+  const before = viewportOf(canvasElement);
   await userEvent.keyboard(" ");
   await dialogNamed(nodeTitle(m, "business-core"));
   await expect(within(document.body).getAllByRole("dialog")).toHaveLength(1);
@@ -1047,26 +1051,22 @@ async function viewerAt(
   await closeViewer(canvasElement, id);
 }
 
-/** At 1440 by 900 the panel is the window less 16 on each side, and the questions take a second column. */
+/** At 1440 by 900 the step stands beside the board, 480 wide, and the questions follow the fields. */
 export const ViewerAt1440: Story = {
   play: async ({ canvasElement }) => {
+    localStorage.removeItem("ds-resizable:business-step-panel");
     await atWindow(1440, 900, async () => {
       await viewerAt(
         canvasElement,
         th,
         "business-core",
         async ({ dialog, region, fields, asked }) => {
-          const box = dialog.getBoundingClientRect();
-          await expect(box.width).toBeCloseTo(1440 - 32, 0);
-          await expect(box.height).toBeCloseTo(900 - 32, 0);
+          await waitFor(() => expect(dialog.getBoundingClientRect().width).toBeCloseTo(480, 0));
+          await expect(dialog.getBoundingClientRect().height).toBeCloseTo(900 - 216, 0);
           await expect(asked).not.toBeNull();
           const a = (asked as HTMLElement).getBoundingClientRect();
           const f = fields.getBoundingClientRect();
-          // Two columns, each with one start edge, the questions top aligned with the state.
-          await expect(a.left).toBeGreaterThan(f.right);
-          await expect(Math.abs(a.top - f.top)).toBeLessThanOrEqual(0.5);
-          await expect(f.width).toBeLessThanOrEqual(42 * 16 + 0.5);
-          await expect(a.width).toBeLessThanOrEqual(20 * 16 + 0.5);
+          await expect(a.top).toBeGreaterThanOrEqual(f.bottom - 0.5);
           await expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth);
         },
       );
@@ -2075,7 +2075,14 @@ async function agreedOpenPlay(canvasElement: HTMLElement, m: Messages) {
   await userEvent.keyboard("{Enter}");
   const dialog = await dialogNamed(nodeTitle(m, "positioning"));
   await waitFor(() => expect(document.activeElement?.matches(".ds-scroll__viewport")).toBe(true));
-  expectViewerFocusOnEdge(dialog);
+  if (window.innerWidth >= 1024) {
+    // Beside the board the scroll region shows the focus itself (ORV-367 design 7).
+    const region = document.activeElement as HTMLElement;
+    await expect(region.matches(":focus-visible")).toBe(true);
+    await expect(getComputedStyle(region).boxShadow).not.toBe("none");
+  } else {
+    expectViewerFocusOnEdge(dialog);
+  }
   await expect(dialog.querySelectorAll('.ds-card[data-variant="emphasis"]')).toHaveLength(1);
   await expect(emphasisFindingsInDocument(canvasElement)).toEqual([]);
 }
@@ -2644,8 +2651,8 @@ async function expectOptions(dialog: HTMLElement, section: HTMLElement, m: Messa
   await expect(section.querySelector('[data-variant="primary"]')).toBeNull();
   await expect(choiceButton(section, "writeOwn")).toHaveAttribute("data-variant", "secondary");
   await expect(choiceButton(section, "draft")).toBeNull();
-  // Three options with their quotes are taller than the viewer at 900: a tall window shows all of it.
-  await atWindow(1440, 2000, async () => {
+  // Three options with their quotes are taller than the panel: a tall window shows all of it.
+  await atWindow(1440, 2800, async () => {
     expectNoGlyphClip(within(dialog).getByRole("region", { name: nodeTitle(m, "positioning") }));
   });
 }
@@ -3593,7 +3600,6 @@ async function openPlay(
   resetNextSpies();
   const want = NEXT_NAMED[id];
   const control = controlOf(root);
-  const before = viewportOf(root);
   if (key === "pointer") await userEvent.click(control);
   else {
     control.focus();
@@ -3624,11 +3630,17 @@ async function openPlay(
     await expect(textOf(action)).toBe(want.action(m));
   }
   await expectNoCalls();
-  // Escape: the viewer closes, focus returns to the control, the viewport did not move.
+  // The board went to the opened node, which is selected alone (ORV-367 design B2).
+  await settled(root);
+  await expect(
+    [...root.querySelectorAll<HTMLElement>(".react-flow__node.selected")].map(
+      (n) => n.dataset["id"],
+    ),
+  ).toEqual([want.node]);
+  // Escape: the step closes and focus goes to the card of the node that was shown.
   await userEvent.keyboard("{Escape}");
   await noDialog();
-  await waitFor(() => expect(document.activeElement).toBe(control));
-  await expect(viewportOf(root)).toBe(before);
+  await focusOn(root, want.node);
 }
 
 /** Runs a play at 1440 by 900 and then at 360 by 740 (rows 3, 16 and 24). */
@@ -3662,14 +3674,10 @@ export const OpenByKeys: Story = nextStory("N4", "th", async (root, m) => {
  */
 export const OpenFromCardAfterControl: Story = nextStory("N4", "th", async (root, m) => {
   await openPlay(root, m, "N4", "pointer");
-  const before = viewportOf(root);
-  // ORV-346: the first view frames Brand personality and Positioning, the cards a person can click;
-  // a card outside it would be panned into view by the board's own focus rule, which moves the view.
   await userEvent.click(nodeEl(root, "positioning"));
   const dialog = await dialogNamed(nodeTitle(m, "positioning"));
   await waitFor(() => expect(document.activeElement).toBe(dialog.querySelector('[role="region"]')));
   await closeViewer(root, "positioning");
-  await expect(viewportOf(root)).toBe(before);
 });
 
 // ----- no reload (row 5) -----
@@ -3688,15 +3696,32 @@ async function savedPlay(root: HTMLElement, m: Messages) {
   const person = dialog.querySelector("textarea") as HTMLTextAreaElement;
   await userEvent.click(person);
   await userEvent.paste("A quiet corner shop");
+  await settled(root);
+  const before = viewportOf(root);
   await userEvent.click(dialog.querySelector('[data-choice="save"]') as HTMLElement);
   await waitFor(() => expect(nextSpies.onEnter).toHaveBeenCalledTimes(1));
-  // The region reads the view that came back, with no reload: Brand architecture and its question.
-  const region = regionOf(root);
-  await waitFor(() => expect(region.getAttribute("data-next-state")).toBe("N5"));
-  await expect(nextPart(region, "next-step-headline")).toBe(nodeTitle(m, "architecture"));
-  await expect(nextPart(region, "next-step-action")).toBe(m.business.question.subBrands);
+  // The save moves nothing on the board and keeps the node selected (design B3).
+  await settled(root);
+  await expect(viewportOf(root)).toBe(before);
+  await expect(
+    [...root.querySelectorAll<HTMLElement>(".react-flow__node.selected")].map(
+      (n) => n.dataset["id"],
+    ),
+  ).toEqual(["identity-frame"]);
+  // The step reads the view that came back, with no reload: its foot leads to Brand architecture,
+  // primary now that the shown step is done.
+  const foot = await waitFor(() =>
+    within(dialog).getByRole("button", {
+      name: fill(m.business.next.inView, { node: nodeTitle(m, "architecture") }),
+    }),
+  );
+  await expect(foot).toHaveAttribute("data-variant", "primary");
   await userEvent.keyboard("{Escape}");
   await noDialog();
+  const region = regionOf(root);
+  await expect(region.getAttribute("data-next-state")).toBe("N5");
+  await expect(nextPart(region, "next-step-headline")).toBe(nodeTitle(m, "architecture"));
+  await expect(nextPart(region, "next-step-action")).toBe(m.business.question.subBrands);
   await expect(textOf(controlOf(root))).toBe(
     fill(m.business.next.open, { node: nodeTitle(m, "architecture") }),
   );
@@ -3706,13 +3731,13 @@ export const NextAfterSaveEnglish: Story = nextStory("N4", "en", savedPlay, { th
 
 // ----- keyboard (row 15) -----
 
-/** Tab from the page top: the header's links, then the control, then the board's own stops (its nodes and its dock, as ORV-281 row 25 has it); no other stop in the region or the rail. */
+/** Tab from the page top: the header's links, the control, the nine rows of the list (ORV-367: each opens its step), then the board's own stops (ORV-281 row 25). */
 async function tabPlay(root: HTMLElement, m: Messages, state: "N" | "D") {
   await boardReady(root);
   (document.activeElement as HTMLElement | null)?.blur();
   const board = within(root).getByRole("region", { name: m.business.board.label });
   const seen: HTMLElement[] = [];
-  for (let presses = 0; presses < 12; presses++) {
+  for (let presses = 0; presses < 24; presses++) {
     await userEvent.tab();
     const active = document.activeElement as HTMLElement;
     seen.push(active);
@@ -3723,18 +3748,17 @@ async function tabPlay(root: HTMLElement, m: Messages, state: "N" | "D") {
   // React Flow's own attribution link may sit before the dock; it is not ours.
   const ours = seen.slice(0, -1).filter((el) => el.closest(".react-flow__attribution") === null);
   const link = within(root).getByRole("link", { name: m.business.list.heading });
+  const rows = [
+    ...within(root).getByRole("list", { name: m.business.next.path }).querySelectorAll("button"),
+  ];
+  await expect(rows).toHaveLength(9);
   if (state === "N") {
     const guidebook = within(root).getByRole("link", { name: m.business.board.openGuidebook });
-    await expect(ours).toEqual([guidebook, link, controlOf(root)]);
+    await expect(ours).toEqual([guidebook, link, controlOf(root), ...rows]);
   } else {
-    await expect(ours).toEqual([link, controlOf(root)]);
+    await expect(ours).toEqual([link, controlOf(root), ...rows]);
   }
-  for (const el of seen) {
-    await expect(el.closest("[aria-label]")?.getAttribute("aria-label")).not.toBe(
-      m.business.next.path,
-    );
-    await expect(el.closest(".ds-card")).toBeNull();
-  }
+  for (const el of seen) await expect(el.closest(".ds-card")).toBeNull();
 }
 const tabStory = (id: "N1" | "D1", locale: Locale, mode: "light" | "dark" = "light") =>
   nextStory(id, locale, (root, m) => tabPlay(root, m, id === "N1" ? "N" : "D"), { mode });
@@ -3811,7 +3835,7 @@ async function railPlay(root: HTMLElement, m: Messages, id: keyof typeof RAIL_WO
   await atWindow(1440, 900, async () => {
     await boardReady(root);
     const list = within(root).getByRole("list", { name: m.business.next.path });
-    const rows = [...list.querySelectorAll<HTMLElement>("li")];
+    const rows = [...list.querySelectorAll<HTMLElement>(".ds-row")];
     await expect(
       rows.map((row) => textOf(row.querySelector(".ds-row__main") as HTMLElement)),
     ).toEqual(RAIL_NODES.map((node) => nodeTitle(m, node)));
@@ -3859,11 +3883,11 @@ async function railPlay(root: HTMLElement, m: Messages, id: keyof typeof RAIL_WO
       await expect(weight(row)).toBe("500");
       await expect(weight(waiting)).toBe("400");
     }
-    // A glyph in front of every title, hidden from a screen reader, and no Tab stop in the list.
+    // A glyph in front of every title, hidden from a screen reader; each row is a button.
     for (const row of rows) {
       await expect(row.querySelector(".ds-row__lead svg")).toHaveAttribute("aria-hidden", "true");
     }
-    await expect(list.querySelectorAll("a, button, input, [tabindex]")).toHaveLength(0);
+    await expect(list.querySelectorAll("button")).toHaveLength(9);
   });
   await atWindow(360, 740, async () => {
     await expect(within(root).queryByRole("list", { name: m.business.next.path })).toBeNull();
@@ -4706,16 +4730,25 @@ async function expectPointerInView(dialog: HTMLElement) {
   await expect(p.bottom, "inside the dialog's foot").toBeLessThanOrEqual(d.bottom + 0.5);
   await expect(p.left).toBeGreaterThanOrEqual(d.left - 0.5);
   await expect(p.right).toBeLessThanOrEqual(d.right + 0.5);
-  await expect(p.bottom, "inside the window").toBeLessThanOrEqual(window.innerHeight);
+  // The fixture note is the story's own line above the screen (the app has none): measure without it.
+  const notes = [...document.querySelectorAll<HTMLElement>("[data-fixture-note]")];
+  for (const note of notes) note.style.display = "none";
+  try {
+    await expect(pointer.getBoundingClientRect().bottom, "inside the window").toBeLessThanOrEqual(
+      window.innerHeight,
+    );
+  } finally {
+    for (const note of notes) note.style.display = "";
+  }
   await expect(p.height).toBeGreaterThan(0);
   // Measured 509 px in N4 and 537 in D1 at 360 by 740: the pointer leaves the view most of the dialog.
   await expect(r.height, `the scroll region keeps ${r.height} px`).toBeGreaterThanOrEqual(300);
 }
 
 /**
- * Row 6, N4: the views of the thirteen nodes. Twelve show "Next step: Brand personality", the action
- * and one control "Open Brand personality" in a panel under the scroll region; Brand personality's own
- * view shows no pointer, its action is in the view.
+ * ORV-367 design 3, N4: the steps of the thirteen nodes. Twelve carry one control at the foot, "Next
+ * step: Brand personality"; the named node's own step carries none, its action is in the body. The
+ * control is primary only under a done step.
  */
 async function pointerNPlay(root: HTMLElement, m: Messages) {
   await boardReady(root);
@@ -4727,15 +4760,17 @@ async function pointerNPlay(root: HTMLElement, m: Messages) {
     const dialog = await dialogNamed(nodeTitle(m, id));
     const pointer = pointerBox(dialog);
     if (id === want.node) {
-      await expect(pointer, `${id}: the walk names this node, so no pointer`).toBeNull();
+      await expect(pointer, `${id}: the walk names this node, so no foot`).toBeNull();
       await expect(dialog.querySelector("[data-next-action]")).not.toBeNull();
     } else {
       shown++;
-      await expect(pointer, `${id}: a pointer`).not.toBeNull();
-      const lines = [...(pointer as HTMLElement).querySelectorAll("p")].map(textOf);
-      await expect(lines).toEqual([fill(m.business.next.inView, { node: named }), want.action(m)]);
+      await expect(pointer, `${id}: a foot`).not.toBeNull();
       const buttons = within(pointer as HTMLElement).getAllByRole("button");
-      await expect(buttons.map(textOf)).toEqual([fill(m.business.next.open, { node: named })]);
+      await expect(buttons.map(textOf)).toEqual([fill(m.business.next.inView, { node: named })]);
+      await expect(buttons[0], id).toHaveAttribute(
+        "data-variant",
+        id === "positioning" ? "primary" : "secondary",
+      );
       await expect(pointer?.querySelector("a")).toBeNull();
       await expectPointerInView(dialog);
     }
@@ -4748,21 +4783,24 @@ const pointerNStory = (locale: Locale) =>
 export const PointerN4: Story = pointerNStory("th");
 export const PointerN4English: Story = pointerNStory("en");
 
-/** Row 6, D1: in every one of the thirteen views the guidebook link stands in the pointer, and no button. */
+/** D1 and X1: in every one of the thirteen steps the foot is the guidebook link, and no button. */
 async function pointerDPlay(root: HTMLElement, m: Messages, state: "D1" | "X1") {
   await boardReady(root);
-  const want =
-    state === "D1"
-      ? m.business.next.doneTitle
-      : fill(m.business.next.stopped, { node: nodeTitle(m, "architecture") });
+  // The four business nodes before Positioning are outside the path, so never done.
+  const outside = ["situation", "business-core", "audience", "competitive-frame"];
   for (const id of BOARD_NODES) {
     await userEvent.click(nodeEl(root, id));
     const dialog = await dialogNamed(nodeTitle(m, id));
     const pointer = pointerBox(dialog) as HTMLElement;
-    await expect(pointer, `${id}: a pointer`).not.toBeNull();
+    await expect(pointer, `${id}: a foot`).not.toBeNull();
     const link = within(pointer).getByRole("link", { name: m.business.board.openGuidebook });
     await expect(link).toHaveAttribute("href", GUIDEBOOK_HREF);
-    await expect(textOf(pointer.querySelector("p") as HTMLElement)).toBe(want);
+    if (state === "D1") {
+      await expect(link, id).toHaveAttribute(
+        "data-variant",
+        outside.includes(id) ? "secondary" : "primary",
+      );
+    }
     await expect(within(pointer).queryAllByRole("button")).toHaveLength(0);
     await expectPointerInView(dialog);
     await closeViewer(root, id);
@@ -4789,21 +4827,16 @@ export const PointerD1NoLink: Story = nextStory(
 );
 
 /**
- * Row 26, N4: from the Situation card the pointer's button shows Brand personality in the same dialog,
- * focus on its action; Escape closes the viewer, focus returns to the Situation card, and the board's
- * viewport has not moved (design 8).
+ * N4: from the Situation card the foot's button shows Brand personality in the same panel, focus on
+ * its action; Escape closes it and focus goes to the card of the node that was shown (ORV-367 row 4).
  */
 async function swapPlay(root: HTMLElement, m: Messages) {
   await boardReady(root);
   resetNextSpies();
   await userEvent.click(nodeEl(root, "situation"));
   const dialog = await dialogNamed(nodeTitle(m, "situation"));
-  // Situation lies outside the first view of N4, so pressing its card lets the board's own focus rule
-  // bring it into view; the viewport this play holds still is the one the open has settled on.
-  await settled(root);
-  const before = viewportOf(root);
   const button = within(pointerBox(dialog) as HTMLElement).getByRole("button", {
-    name: fill(m.business.next.open, { node: nodeTitle(m, "identity-frame") }),
+    name: fill(m.business.next.inView, { node: nodeTitle(m, "identity-frame") }),
   });
   await userEvent.click(button);
   await waitFor(() => expect(dialog).toHaveAccessibleName(nodeTitle(m, "identity-frame")));
@@ -4822,9 +4855,7 @@ async function swapPlay(root: HTMLElement, m: Messages) {
   await expectNoCalls();
   await userEvent.keyboard("{Escape}");
   await noDialog();
-  await focusOn(root, "situation");
-  await settled(root);
-  await expect(viewportOf(root)).toBe(before);
+  await focusOn(root, "identity-frame");
 }
 export const PointerSwapN4: Story = nextStory("N4", "th", swapPlay);
 export const PointerSwapN4English: Story = nextStory("N4", "en", swapPlay);
@@ -4924,6 +4955,7 @@ async function pressOpens(root: HTMLElement, m: Messages, id: NodeId, name: stri
       `${name}, jitter ${jitter}: one view`,
     ).toHaveLength(1);
     await closeViewer(root, id);
+    await settled(root);
   }
   await parkPointer();
 }
@@ -4936,8 +4968,10 @@ async function gesturesPlay(
 ) {
   await boardReady(root);
   const card = nodeEl(root, id);
-  const before = viewportOf(root);
   for (const [name, el] of targets(card)) await pressOpens(root, m, id, name, el);
+  // The first opening may have panned the least it needed; the same card again moves nothing.
+  await settled(root);
+  const before = viewportOf(root);
   card.focus();
   await userEvent.keyboard("{Enter}");
   await dialogNamed(nodeTitle(m, id));
@@ -4948,7 +4982,8 @@ async function gesturesPlay(
   await dialogNamed(nodeTitle(m, id));
   await expect(within(document.body).getAllByRole("dialog")).toHaveLength(1);
   await closeViewer(root, id);
-  await expect(viewportOf(root)).toBe(before);
+  // The view follows the pane's edge a frame after the layout: read it once it rests.
+  await waitFor(() => expect(viewportOf(root)).toBe(before));
 }
 
 /** A point in the card's own padding: its inner box shrunk by 6 px at the foot. */
@@ -4989,3 +5024,303 @@ export const PressAnywhereBrandPersonality: Story = nextStory("N4", "th", (root,
     ["open glyph", card.querySelector(".ds-node__open") as Element],
   ]),
 );
+
+// ----- ORV-367: the step beside the board -----
+
+const panelOf = () => document.querySelector<HTMLElement>("[data-step-panel]");
+const selectedIds = (root: ParentNode) =>
+  [...root.querySelectorAll<HTMLElement>(".react-flow__node.selected")].map((n) => n.dataset["id"]);
+const commandOf = (root: ParentNode, id: string) =>
+  root.querySelector<HTMLElement>(`[data-command="${id}"]`) as HTMLElement;
+
+/** The card of the node is whole in the pane and above the dock (design B1 and B2). */
+async function expectCardInFreePart(root: HTMLElement, id: string) {
+  await settled(root);
+  const card = cardWithLabel(nodeEl(root, id));
+  const pane = (root.querySelector(".react-flow") as HTMLElement).getBoundingClientRect();
+  const dock = root.querySelector(".react-flow__panel.bottom") as HTMLElement;
+  await expect(card.left, `${id}: left`).toBeGreaterThanOrEqual(pane.left);
+  await expect(card.right, `${id}: right`).toBeLessThanOrEqual(pane.right);
+  await expect(card.top, `${id}: top`).toBeGreaterThanOrEqual(pane.top);
+  await expect(card.bottom, `${id}: foot`).toBeLessThanOrEqual(dock.getBoundingClientRect().top);
+}
+const describeButton = (m: Messages) =>
+  within(panelOf() as HTMLElement).getByRole("button", { name: m.business.identity.describe });
+const personField = () => document.querySelector("[data-editor] textarea") as HTMLTextAreaElement;
+const TYPED = "A quiet corner shop";
+const forgetWidth = () => localStorage.removeItem("ds-resizable:business-step-panel");
+const atSide = (play: () => Promise<void>) => {
+  forgetWidth();
+  return atWindow(1280, 800, play);
+};
+
+/** Typed text stays when another node is pressed, and the board stays the person's to move. */
+async function panelSwapPlay(root: HTMLElement, m: Messages) {
+  await boardReady(root);
+  await userEvent.click(controlOf(root));
+  await dialogNamed(nodeTitle(m, "identity-frame"));
+  await expect(panelOf()).not.toHaveAttribute("aria-modal");
+  await expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+  await expectCardInFreePart(root, "identity-frame");
+  await expect(selectedIds(root)).toEqual(["identity-frame"]);
+  await userEvent.click(describeButton(m));
+  await userEvent.click(personField());
+  await userEvent.paste(TYPED);
+  await expect(nodeEl(root, "identity-frame").querySelector("[data-unsaved]")).toBeNull();
+  // Zooming the board leaves the panel as it is; so does a press on empty board.
+  const zoom = zoomOf(root);
+  await userEvent.click(commandOf(root, "board.zoom-in"));
+  await waitFor(() => expect(zoomOf(root)).toBeGreaterThan(zoom));
+  await userEvent.click(root.querySelector(".react-flow__pane") as HTMLElement);
+  await expect(panelOf()).toHaveAccessibleName(nodeTitle(m, "identity-frame"));
+  await expect(selectedIds(root)).toEqual(["identity-frame"]);
+  // Another node: the panel changes, the first one's card says its text is not saved.
+  await userEvent.click(commandOf(root, "board.zoom-to-fit"));
+  await settled(root);
+  await userEvent.click(nodeEl(root, "positioning"));
+  await dialogNamed(nodeTitle(m, "positioning"));
+  await expect(selectedIds(root)).toEqual(["positioning"]);
+  const note = nodeEl(root, "identity-frame").querySelector("[data-unsaved]") as HTMLElement;
+  await expect(textOf(note)).toBe(m.business.panel.unsavedCard);
+  // The list says so too.
+  await userEvent.click(panelOf()?.querySelector("[data-step-close]") as HTMLElement);
+  await noDialog();
+  await focusOn(root, "positioning");
+  const row = root.querySelector('[data-path-node="identity-frame"] .ds-row__end') as HTMLElement;
+  await expect(textOf(row)).toBe(m.business.panel.unsavedRail);
+  await userEvent.click(root.querySelector('[data-path-node="identity-frame"]') as HTMLElement);
+  await dialogNamed(nodeTitle(m, "identity-frame"));
+  await expect(personField().value).toBe(TYPED);
+  // Cancel clears it.
+  await userEvent.click(panelOf()?.querySelector('[data-choice="cancel"]') as HTMLElement);
+  await userEvent.click(panelOf()?.querySelector("[data-step-close]") as HTMLElement);
+  await noDialog();
+  await expect(nodeEl(root, "identity-frame").querySelector("[data-unsaved]")).toBeNull();
+}
+export const PanelKeepsText: Story = nextStory("N4", "th", (root, m) =>
+  atSide(() => panelSwapPlay(root, m)),
+);
+export const PanelKeepsTextEnglish: Story = nextStory("N4", "en", (root, m) =>
+  atSide(() => panelSwapPlay(root, m)),
+);
+
+/** Head, body, foot, handle, board by Tab; Escape closes from the panel and from the board. */
+async function panelKeysPlay(root: HTMLElement, m: Messages) {
+  await boardReady(root);
+  nodeEl(root, "positioning").focus({ preventScroll: true });
+  await userEvent.keyboard("{Enter}");
+  const panel = await dialogNamed(nodeTitle(m, "positioning"));
+  const region = within(panel).getByRole("region", { name: nodeTitle(m, "positioning") });
+  await waitFor(() => expect(document.activeElement).toBe(region));
+  await userEvent.tab({ shift: true });
+  await expect(document.activeElement).toBe(panel.querySelector("[data-step-close]"));
+  const handle = root.querySelector('[role="separator"]') as HTMLElement;
+  const foot = panel.querySelector("[data-next-pointer-open]") as HTMLElement;
+  const stops: Element[] = [];
+  for (let presses = 0; presses < 40; presses++) {
+    await userEvent.tab();
+    const active = document.activeElement as HTMLElement;
+    stops.push(active);
+    if (active.closest(".react-flow__node")) break;
+  }
+  await expect(stops.indexOf(region)).toBeGreaterThanOrEqual(0);
+  await expect(stops.indexOf(foot)).toBeGreaterThan(stops.indexOf(region));
+  await expect(stops.indexOf(handle)).toBeGreaterThan(stops.indexOf(foot));
+  await expect(stops.at(-1)?.closest(".react-flow__node")).not.toBeNull();
+  // An input method that is composing keeps its Escape.
+  stops
+    .at(-1)
+    ?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, isComposing: true }),
+    );
+  await expect(panelOf()).not.toBeNull();
+  // From the board.
+  await userEvent.keyboard("{Escape}");
+  await noDialog();
+  await focusOn(root, "positioning");
+  // From the panel.
+  await userEvent.keyboard("{Enter}");
+  await dialogNamed(nodeTitle(m, "positioning"));
+  await userEvent.keyboard("{Escape}");
+  await noDialog();
+  await focusOn(root, "positioning");
+}
+export const PanelKeyboard: Story = nextStory("N4", "th", (root, m) =>
+  atSide(() => panelKeysPlay(root, m)),
+);
+
+/** Beside the board from a 1024 window, in the viewer under it, and the handle's bounds. */
+async function panelWidthsPlay(root: HTMLElement, m: Messages) {
+  forgetWidth();
+  const width = () => Math.round((panelOf() as HTMLElement).getBoundingClientRect().width);
+  await atWindow(1024, 800, async () => {
+    await boardReady(root);
+    await userEvent.click(controlOf(root));
+    await dialogNamed(nodeTitle(m, "identity-frame"));
+    await waitFor(() => expect(width()).toBe(400));
+    const board = within(root).getByRole("region", { name: m.business.board.label });
+    await expect(board.getBoundingClientRect().width).toBeGreaterThanOrEqual(552 - 0.5);
+    await userEvent.click(describeButton(m));
+    await userEvent.click(personField());
+    await userEvent.paste(TYPED);
+  });
+  // One pixel under it, the same step covers the board and keeps the text.
+  await atWindow(1023, 800, async () => {
+    await waitFor(() => expect(panelOf()).toBeNull());
+    const dialog = await dialogNamed(nodeTitle(m, "identity-frame"));
+    await expect(dialog.matches('.ds-dialog[data-size="viewer"]')).toBe(true);
+    await expect(personField().value).toBe(TYPED);
+    await userEvent.click(within(dialog).getByRole("button", { name: m.business.panel.back }));
+    await noDialog();
+    await focusOn(root, "identity-frame");
+    await userEvent.keyboard("{Enter}");
+    await dialogNamed(nodeTitle(m, "identity-frame"));
+  });
+  await atWindow(1600, 900, async () => {
+    await waitFor(() => expect(panelOf()).not.toBeNull());
+    await expect(personField().value).toBe(TYPED);
+    const handle = root.querySelector('[role="separator"]') as HTMLElement;
+    handle.focus();
+    await userEvent.keyboard("{End}");
+    await waitFor(() => expect(width()).toBe(640));
+    await userEvent.keyboard("{Home}");
+    await waitFor(() => expect(width()).toBe(400));
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(width()).toBe(416));
+    await expect(localStorage.getItem("ds-resizable:business-step-panel")).toContain("416");
+  });
+}
+export const PanelWidths: Story = nextStory("N4", "th", panelWidthsPlay);
+
+/** An agreed statement's plane is the only emphasis plane while its step is open (design 1). */
+export const PanelOneEmphasis: Story = {
+  render: hosted("th", POSITIONING_VIEWS.th.agreed),
+  play: ({ canvasElement }) =>
+    atSide(async () => {
+      await boardReady(canvasElement);
+      await userEvent.click(nodeEl(canvasElement, "positioning"));
+      await dialogNamed(nodeTitle(th, "positioning"));
+      await expect(
+        canvasElement.querySelectorAll('.ds-card[data-variant="emphasis"]'),
+      ).toHaveLength(1);
+      await expect(emphasisFindingsInDocument(canvasElement)).toEqual([]);
+    }),
+};
+
+/** A save that lands while the person is on another step leaves no editor behind (design 5). */
+const landing = fn<() => Promise<void>>();
+function LandingHost() {
+  const [view, setView] = useState(() => nextStepView("N4", "th"));
+  const [pending, setPending] = useState<"saving" | null>(null);
+  return (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={view}
+      foundation={{
+        pending,
+        onEnter: () => {
+          setPending("saving");
+          void landing().then(() => {
+            setView(nextStepView("N5", "th"));
+            setPending(null);
+          });
+        },
+      }}
+    />
+  );
+}
+export const PanelSavedElsewhere: Story = {
+  render: () => <LandingHost />,
+  play: ({ canvasElement }) =>
+    atSide(async () => {
+      let finish: () => void = () => {};
+      landing.mockImplementation(() => new Promise<void>((done) => (finish = done)));
+      await boardReady(canvasElement);
+      await userEvent.click(controlOf(canvasElement));
+      await dialogNamed(nodeTitle(th, "identity-frame"));
+      await userEvent.click(describeButton(th));
+      for (const axis of PERSONALITY_AXES) {
+        const scale = panelOf()?.querySelector(`[data-scale="${axis}"]`) as HTMLElement;
+        await userEvent.click(scale.querySelectorAll<HTMLElement>('[role="radio"]')[2] as Element);
+      }
+      await userEvent.click(panelOf()?.querySelector('[data-choice="save"]') as HTMLElement);
+      await userEvent.click(commandOf(canvasElement, "board.zoom-to-fit"));
+      await settled(canvasElement);
+      await userEvent.click(nodeEl(canvasElement, "positioning"));
+      await dialogNamed(nodeTitle(th, "positioning"));
+      const note = () => nodeEl(canvasElement, "identity-frame").querySelector("[data-unsaved]");
+      await expect(note()).not.toBeNull();
+      finish();
+      await waitFor(() => expect(note()).toBeNull());
+      await userEvent.click(nodeEl(canvasElement, "identity-frame"));
+      const own = await dialogNamed(nodeTitle(th, "identity-frame"));
+      await expect(own.querySelector("[data-editor]")).toBeNull();
+    }),
+};
+
+/** A save that fails while the person is on another step (design 5). */
+const failing = fn<() => Promise<void>>();
+function FailingHost() {
+  const [view] = useState(() => nextStepView("N4", "th"));
+  const [pending, setPending] = useState<"saving" | null>(null);
+  const [outcomes, setOutcomes] = useState<BoardFoundationControls["outcomes"]>({});
+  return (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={view}
+      foundation={{
+        pending,
+        outcomes,
+        onEnter: (_entry, from) => {
+          setPending("saving");
+          void failing().then(() => {
+            setOutcomes({ [from]: { failure: RATE_LIMITED.th } });
+            setPending(null);
+          });
+        },
+        onDismiss: () => setOutcomes({}),
+      }}
+    />
+  );
+}
+export const PanelFailedElsewhere: Story = {
+  render: () => <FailingHost />,
+  play: ({ canvasElement }) =>
+    atSide(async () => {
+      let finish: () => void = () => {};
+      failing.mockImplementation(() => new Promise<void>((done) => (finish = done)));
+      await boardReady(canvasElement);
+      await userEvent.click(controlOf(canvasElement));
+      await dialogNamed(nodeTitle(th, "identity-frame"));
+      await userEvent.click(describeButton(th));
+      for (const axis of PERSONALITY_AXES) {
+        const scale = panelOf()?.querySelector(`[data-scale="${axis}"]`) as HTMLElement;
+        await userEvent.click(scale.querySelectorAll<HTMLElement>('[role="radio"]')[2] as Element);
+      }
+      await userEvent.click(personField());
+      await userEvent.paste(TYPED);
+      await userEvent.click(panelOf()?.querySelector('[data-choice="save"]') as HTMLElement);
+      // Another step while it runs: its save is inert and not loading.
+      await userEvent.click(commandOf(canvasElement, "board.zoom-to-fit"));
+      await settled(canvasElement);
+      await userEvent.click(nodeEl(canvasElement, "architecture"));
+      const other = await dialogNamed(nodeTitle(th, "architecture"));
+      const save = other.querySelector('[data-choice="save"]') as HTMLElement;
+      await expect(save).toHaveAttribute("aria-disabled", "true");
+      await expect(save).not.toHaveAttribute("data-loading");
+      finish();
+      await waitFor(() => expect(save).not.toHaveAttribute("aria-disabled"));
+      await expect(textOf(other)).not.toContain(RATE_LIMITED.th);
+      await expect(
+        nodeEl(canvasElement, "identity-frame").querySelector("[data-unsaved]"),
+      ).not.toBeNull();
+      await userEvent.click(nodeEl(canvasElement, "identity-frame"));
+      const own = await dialogNamed(nodeTitle(th, "identity-frame"));
+      await expect(textOf(own)).toContain(RATE_LIMITED.th);
+      await expect(personField().value).toBe(TYPED);
+    }),
+};
