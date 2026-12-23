@@ -16,7 +16,7 @@ The plan and its order live in the artifact [ORIVILO Master Plan](https://claude
 - **Base first:** base components get variant depth where a variant has a functional meaning, following the build order in `docs/specs/ORV-64/audit.md` section D.
 - **Branches:** delete a branch, its local copy and its worktree once its PR is merged or closed; only `main` and `develop` live on (AGENTS.md).
 - **Copy:** every UI string in Thai and English from the locale catalog; no middot and no em dash anywhere.
-- **Progress doc:** the owner follows the work in the Claude Doc "ORIVILO ความคืบหน้าแผนหลัก" (https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7). Update it after every story and every release batch: status counts from Jira, the core component plan table, and the owner's checklist. Jira, the artifact ORIVILO Master Plan and `master-plan.md` stay the sources; the doc is their view.
+- **Where the owner follows the work:** the artifact ORIVILO Master Plan, and the cards in Jira. The owner retired the progress doc (https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7) on 2026-12-22 and its useful parts moved to the plan; do not update it.
 - **Secrets:** environment variables only. Never commit `.env*`, never paste keys in chat.
 
 ## Done recently
@@ -80,7 +80,7 @@ The first improvement run (2026-10-24, ORV-91) produced `docs/lessons/L-0008-rec
 
 ## Next, in order
 
-The order of the work is section 6 of `docs/plans/master-plan.md`: horizons A to D, approved by the owner on 2026-12-07. The owner's decisions, decided and open, are its section 7. The list that stood here was the order of 2026-10-24.
+The work of the moment is section 1 of `docs/plans/master-plan.md`: the MVP on the canvas, in three rounds (the owner, 2026-12-24, ORV-360 comment 11487). The order after it is section 6: horizons A to D, approved by the owner on 2026-12-07. The owner's decisions, decided and open, are section 9. The list that stood here was the order of 2026-10-24.
 
 ## Set up a machine
 

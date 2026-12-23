@@ -4,9 +4,9 @@ Where ORIVILO is going and in what order. Jira holds live status for each issue;
 
 ## What lives here
 
-| File             | What it is                                                                                                       |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `master-plan.md` | The English copy of the artifact ORIVILO Master Plan: modules, status, brand path, order A to D, owner decisions |
+| File             | What it is                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `master-plan.md` | The English copy of the artifact ORIVILO Master Plan: the way to the MVP, modules, status, brand path, order A to D, owner decisions |
 
 The main copy of the master plan is the artifact [ORIVILO Master Plan](https://claude.ai/artifact/HjFtHmc1rUdisC2H4zMjkZ), in Thai; the owner made it the main copy on 2026-12-07 (ORV-337). `master-plan.md` follows it, and where the two differ the artifact wins.
 
@@ -14,7 +14,7 @@ Add a file only when a plan does not fit the master plan, such as the plan for o
 
 ## Rules
 
-- Update the artifact and `master-plan.md` together when a horizon ends, when the order changes, when the owner rules on an open decision, and when the counts move after a release batch. Put the date of the update at the top.
+- Update the artifact and `master-plan.md` together when a round or a horizon ends, when the order changes, when the owner rules on an open decision, and when the counts move after a release batch. Put the date of the update at the top.
 - Where the plan and Jira disagree on status, Jira wins. Where they disagree on order, ask the owner and fix the artifact and the file.
 - A plan cites the decisions it rests on: ADRs by number, knowledge by id in a `## Knowledge` section ([knowledge README](../knowledge/README.md)), lessons by id where a lesson changed the order or the process.
 - A plan states what is real and what is mocked or rule-based, in the same words the product uses.
