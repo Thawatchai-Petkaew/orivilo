@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { BodyTooLargeError, readBounded, reportedCostMicroUsd, type FetchLike } from "./openrouter";
+import { toMicroUsd } from "./money";
+import { BodyTooLargeError, readBounded, type FetchLike } from "./openrouter";
 
 /**
  * The image request of ADR 0018 decision 4 (ORV-339 `logo-request-1`, `logo-answer-1`): one POST to
@@ -62,6 +63,15 @@ const answerSchema = z.object({
   data: z.array(z.object({ b64_json: z.string().min(1) })).length(1),
   usage: z.object({ cost: z.number().min(0).optional() }).optional(),
 });
+
+/**
+ * An image answer counts `usage.cost` alone (ORV-284 tech notes L10): image jobs do not use the
+ * owner's Anthropic key, so the text path's `is_byok` rule does not apply. Null when not reported.
+ */
+function imageCostMicroUsd(body: unknown): number | null {
+  const cost = (body as { usage?: { cost?: unknown } | null } | null)?.usage?.cost;
+  return typeof cost === "number" ? toMicroUsd(cost) : null;
+}
 
 /** The part of an abort signal read here: whether it fired. */
 function aborted(signal: unknown): boolean {
@@ -128,7 +138,7 @@ export function checkImageAnswer(body: Uint8Array): ImageAnswer {
     return { ok: false, clause: "schema", costMicroUsd: null };
   }
   // Read before the checks: an answer refused below still cost what it cost (ORV-121).
-  const costMicroUsd = reportedCostMicroUsd(json);
+  const costMicroUsd = imageCostMicroUsd(json);
   const parsed = answerSchema.safeParse(json);
   if (!parsed.success) return { ok: false, clause: "schema", costMicroUsd };
   const bytes = decodeBase64Strict(parsed.data.data[0]?.b64_json ?? "");

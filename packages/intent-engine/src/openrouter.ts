@@ -1,5 +1,5 @@
 import type { Complete } from "./llm-interpreter";
-import { toMicroUsd } from "./money";
+import { sumToMicroUsd, toMicroUsd } from "./money";
 
 /**
  * The one way the product calls a model (ADR 0009): OpenRouter's chat completions endpoint, one
@@ -79,17 +79,29 @@ export interface OpenRouterCall {
 }
 
 /**
- * The cost a 200 chat completions answer reports in `usage.cost` (K-0091), in millionths of a US
- * dollar. `null` when it is missing, null, not a finite number at or above 0, or not a safe integer
- * once rounded: never 0 for "not reported". A reported 0 stays 0.
+ * What a 200 chat completions answer cost in total (K-0091, ORV-284 `byok-cost-1`), in millionths
+ * of a US dollar. `usage.is_byok` false: `usage.cost`. True: `usage.cost` (OpenRouter's fee) plus
+ * the provider's charge, `usage.cost_details.upstream_inference_cost`, only when that is above 0
+ * and above the fee. `null` for anything else: never 0 for "not reported". A reported 0 on a
+ * `is_byok` false answer stays 0.
  */
 export function reportedCostMicroUsd(body: unknown): number | null {
   if (typeof body !== "object" || body === null) return null;
   const usage = (body as { usage?: unknown }).usage;
   if (typeof usage !== "object" || usage === null) return null;
-  const cost = (usage as { cost?: unknown }).cost;
+  const {
+    cost,
+    is_byok: isByok,
+    cost_details: details,
+  } = usage as { cost?: unknown; is_byok?: unknown; cost_details?: unknown };
   if (typeof cost !== "number") return null;
-  return toMicroUsd(cost);
+  if (isByok === false) return toMicroUsd(cost);
+  if (isByok !== true || typeof details !== "object" || details === null) return null;
+  const upstream = (details as { upstream_inference_cost?: unknown }).upstream_inference_cost;
+  // A fee at or above the charge means `cost` may already hold it. A negative fee is refused by the
+  // sum, and a charge of 0 or less can never be above a fee the sum accepts.
+  if (typeof upstream !== "number" || !(cost < upstream)) return null;
+  return sumToMicroUsd([cost, upstream]);
 }
 
 /** The request body for one structured call. Zero retention and no training on every request. */

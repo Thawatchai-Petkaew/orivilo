@@ -12,21 +12,43 @@ const TEXT = /^(\d+)(?:\.(\d+)|)(?:e([+-]?\d+)|)$/;
  * float. `null` for a negative, a non-finite number, or a result that is not a safe integer.
  */
 export function toMicroUsd(usd: number): number | null {
-  if (usd < 0) return null;
-  // NaN and the infinities print as text this pattern does not match.
-  const match = TEXT.exec(String(usd));
-  if (!match) return null;
-  const fraction = match[2] ?? "";
-  const digits = BigInt(`${match[1]}${fraction}`);
-  // value = digits * 10^-scale, so millionths = digits * 10^(6 - scale)
-  const shift = 6 - (fraction.length - Number(match[3] ?? 0));
+  return sumToMicroUsd([usd]);
+}
+
+/**
+ * The exact sum of `usd`, rounded once to millionths, half to even. Null when any value is not one
+ * `toMicroUsd` accepts, when the sum is not a safe integer, and for an empty list.
+ */
+export function sumToMicroUsd(usd: readonly number[]): number | null {
+  if (usd.length === 0) return null;
+  let sum = 0n;
+  let scale = 0; // the value of the parts added so far is sum * 10^-scale
+  for (const value of usd) {
+    // A negative, NaN and the infinities print as text this pattern does not match.
+    const match = TEXT.exec(String(value));
+    if (!match) return null;
+    const fraction = match[2] ?? "";
+    let digits = BigInt(`${match[1]}${fraction}`);
+    let valueScale = fraction.length - Number(match[3] ?? 0);
+    if (valueScale < 0) {
+      digits *= 10n ** BigInt(-valueScale);
+      valueScale = 0;
+    }
+    if (valueScale > scale) {
+      sum *= 10n ** BigInt(valueScale - scale);
+      scale = valueScale;
+    }
+    sum += digits * 10n ** BigInt(scale - valueScale);
+  }
+  // millionths = sum * 10^(6 - scale)
+  const shift = 6 - scale;
   let micro: bigint;
   if (shift >= 0) {
-    micro = digits * 10n ** BigInt(shift);
+    micro = sum * 10n ** BigInt(shift);
   } else {
     const divisor = 10n ** BigInt(-shift);
-    micro = digits / divisor;
-    const twice = (digits % divisor) * 2n;
+    micro = sum / divisor;
+    const twice = (sum % divisor) * 2n;
     if (twice > divisor || (twice === divisor && micro % 2n === 1n)) micro += 1n;
   }
   if (micro > BigInt(Number.MAX_SAFE_INTEGER)) return null;

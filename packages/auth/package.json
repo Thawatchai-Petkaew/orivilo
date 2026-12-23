@@ -14,10 +14,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@better-auth/core": "1.7.12",
+    "@better-auth/core": "1.7.16",
     "@orivilo/db": "workspace:*",
     "@orivilo/intent-engine": "workspace:*",
-    "better-auth": "1.7.12",
+    "better-auth": "1.7.16",
     "zod": "4.6.6"
   },
   "devDependencies": {
