@@ -229,7 +229,7 @@ Eight open, four decided. An open decision with no answer follows its default, e
 Open:
 
 1. **After the form, does the AI run on to the Brand Book?** The other options: stop at two points to choose (mood board and logo), or choose at every step. Default in use: run to the end, every node a draft that can be edited. Another choice changes ORV-368 only.
-2. **Three questions before round 2.** Logo: let people download the AI draft, labelled as a draft (proposed), or wait for a vector file. Colour: the AI proposes three colours from the person's words and the system checks that they read well (proposed), or the person enters colours only. Money: AI tests for the MVP, about 1.21 US dollars and at most 3; this one waits for the owner.
+2. **Three questions before round 2.** Logo: let people download the AI draft, labelled as a draft (proposed), or wait for a vector file. Colour: the AI proposes three colours from the person's words and the system checks that they read well (proposed), or the person enters colours only. Money: AI tests for the drafts, the colours and the logo (ORV-362 to ORV-364), about 1.21 US dollars and at most 3; this one waits for the owner.
 3. **How to accept the 191 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
 4. **The POC's end.** Default: horizon A's exit criterion.
 5. **The first customer.** Default: founders and small teams in Thailand, as recorded in ORIVILO's own brand work.

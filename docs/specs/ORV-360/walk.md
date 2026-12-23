@@ -3,7 +3,7 @@
 - Date: 2026-12-23, 23:44 to 23:50 (+07), staging (`main`), Thai, dark, viewport 2560 x 1318, the owner's Chrome.
 - Business: made up, "ทดสอบ ชาหมอกเช้า" (whole-leaf tea from one farm, for Bangkok office workers who want to drop the second coffee). Test data stays on staging.
 - AI used: one positioning draft (3 options) and one logo round (4 images, about US$0.21 as the screen states). No other AI step was offered on the path.
-- Read from the code after the walk, not seen on screen: saving the form also runs an AI read of the answers (`business-read`, `apps/web/server/business-read.ts:90`). Its readings show only inside a card's viewer. The walk saw no reading and no "AI did not read" notice, and did not open those cards to check, so whether the read ran for this business is not known.
+- Read from the code after the walk, not seen on screen: saving the form also runs an AI read of the answers (`business-read`, `apps/web/server/business-read.ts:90`). Its readings show only inside a card's viewer. The walk saw no reading and no "AI did not read" notice, and did not open those cards to check, so the walk itself could not tell whether the read ran. A later look at the business core card showed that it did, with its result only inside the dialog (W23).
 - Not walked: English, a phone width, a second person's account, `/read` (the brand evidence report from a URL), a returning visit that changes an early answer.
 
 ## Result
@@ -38,7 +38,7 @@ Severity: **A** stops the MVP promise (the person does not get a usable brand), 
 | W20 | Home page              | `/` for a signed-in person is a developer status list ("E2-1 Token ชั้น primitive ..."), with "กระดาน Studio ยังไม่อยู่ในแอป", which is no longer true. No button to start a brand.                                                                       | A        |
 | W21 | Navigation             | "สตูดิโอ" in the header opens the two-directions tool for design profiles, not the person's brand work. The brand work is behind "ธุรกิจของคุณ" on the home page.                                                                                         | A        |
 | W22 | Board                  | Opens scrolled past its header the first time, with a large empty area before stage 01.                                                                                                                                                                   | C        |
-| W23 | Business form to board | The AI read of the answers, if it ran, is invisible: nothing on the board says it happened, and nothing carries its readings into the next steps' fields.                                                                                                 | A        |
+| W23 | Business form to board | The AI read of the answers, if it ran, is invisible: nothing on the board says it happened, and nothing carries its readings into the next steps' fields. A later look at the business core card: it did run, its result is only in the dialog.           | A        |
 
 ## Causes read from the code (develop `6bd7350`)
 
