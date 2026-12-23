@@ -45,6 +45,10 @@ The design is `design.md`; these answer its section 14.
 
 Two PRs, in this order: first the panel, the personality scales and the large picture (rows 1 to 4 and 6 to 10; `design.md` tasks B1 and B2), then answers from the board and changing a saved answer (rows 5 and 11; tasks B3 and B4), which touch the data and the engine and are lane L.
 
+## Rows per PR
+
+- PR 320: rows 1-4, 6-10
+
 ## Rows that render nothing
 
 None: every row is seen on screen.
