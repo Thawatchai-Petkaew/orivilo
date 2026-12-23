@@ -11,11 +11,15 @@
 //
 //   node --env-file=.env.recorder scripts/probe/openrouter-positioning-draft-record.mjs --confirm
 //
+// With `--provider=anthropic` (ORV-359) the run goes to Anthropic directly and writes only the
+// summary at `--out`, never recorded.json. See ./anthropic-direct.mjs.
+//
 // recorded.json is written with JSON.stringify. A recording is model output, so it is untrusted
 // data: stored, never followed, run or pasted.
 import { register } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseDirectArgs, runDirect } from "./anthropic-direct.mjs";
 
 // The engine is TypeScript with extensionless imports; the hook lets plain node load it.
 register("./ts-resolve-hook.mjs", import.meta.url);
@@ -81,12 +85,54 @@ function answeredModel(seen) {
   }
 }
 
+/** One case through the engine's adapter: the raw text of the answer and the outcome word. */
+async function readCase(id, answers, complete, model) {
+  let raw = null;
+  let outcome = "recorded";
+  try {
+    await draftPositioning(
+      { intake: answers, intakeId: id },
+      {
+        complete: async (request) => {
+          raw = await complete(request);
+          return raw;
+        },
+        model,
+      },
+    );
+  } catch (error) {
+    // A refused answer is kept: its text is the recording. A failed call has no text.
+    outcome = raw === null ? "no answer" : `refused (${error?.clause ?? "unknown"})`;
+  }
+  return { raw, outcome };
+}
+
 /**
  * Records one answer per case into the recorded file. Returns the exit code: 1 when the
- * confirmation flag or the key is missing (nothing is called, nothing is written), 0 once the file
+ * confirmation flag or the key is missing or a flag is refused (nothing is called, nothing is written), 0 once the file
  * is written.
  */
 export async function record({ argv, env, fetch, recordedPath, write, cases = loadCases() }) {
+  const caseIds = cases.map((c) => c.id);
+  const plan = parseDirectArgs(argv, caseIds, POSITIONING_DRAFT_MODEL);
+  if (plan.error) {
+    write(plan.error);
+    return 1;
+  }
+  if (plan.provider === "anthropic") {
+    return runDirect({
+      plan,
+      env,
+      fetch,
+      write,
+      job: "positioning-draft",
+      cases,
+      sonnetEstimate: 10000,
+      maxTokens: POSITIONING_DRAFT_MAX_TOKENS,
+      runCase: async ({ id, answers }, complete, requested) =>
+        (await readCase(id, answers, complete, requested)).outcome,
+    });
+  }
   write(
     `This run makes ${cases.length} calls to ${POSITIONING_DRAFT_MODEL}, one per case, no retry, ` +
       `about 0.18 US dollars, at most 0.90 (inferred, not measured).`,
@@ -112,24 +158,8 @@ export async function record({ argv, env, fetch, recordedPath, write, cases = lo
       signal: () => AbortSignal.timeout(ABORT_MS),
       maxTokens: POSITIONING_DRAFT_MAX_TOKENS,
     });
-    let raw = null;
     const started = performance.now();
-    let outcome = "recorded";
-    try {
-      await draftPositioning(
-        { intake: answers, intakeId: id },
-        {
-          complete: async (request) => {
-            raw = await openRouter(request);
-            return raw;
-          },
-          model: POSITIONING_DRAFT_MODEL,
-        },
-      );
-    } catch (error) {
-      // A refused answer is kept: its text is the recording. A failed call has no text.
-      outcome = raw === null ? "no answer" : `refused (${error?.clause ?? "unknown"})`;
-    }
+    const { raw, outcome } = await readCase(id, answers, openRouter, POSITIONING_DRAFT_MODEL);
     const durationMs = Math.round(performance.now() - started);
     entries.push({
       caseId: id,
