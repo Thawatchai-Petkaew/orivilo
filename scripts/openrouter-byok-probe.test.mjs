@@ -111,7 +111,7 @@ describe("ORV-284 probe with a key", () => {
         server: null,
         cost_details: { upstream_inference_cost: 0.014, deeper: { n: 2 } },
       },
-      costMicroUsdToday: 700,
+      costMicroUsdToday: 14700,
     });
   });
 
@@ -155,7 +155,7 @@ describe("ORV-284 probe with a key", () => {
     const { printed } = await run({ body: JSON.stringify({ ...ANSWER, model: "openai/gpt-x" }) });
     assert.equal(printed().model, "openai/gpt-x");
     assert.equal(printed().usage.cost, 0.0007);
-    assert.equal(printed().costMicroUsdToday, 700);
+    assert.equal(printed().costMicroUsdToday, 14700);
   });
 
   it("prints the status of a body that is not JSON, and none of its text", async () => {
@@ -206,7 +206,7 @@ describe("ORV-284 probe from the command line", () => {
     assert.equal(status, 0);
     const lines = stdout.trim().split("\n");
     assertClean(lines);
-    assert.equal(JSON.parse(lines[0]).costMicroUsdToday, 700);
+    assert.equal(JSON.parse(lines[0]).costMicroUsdToday, 14700);
   });
 
   it("exits 1 without a key", () => {
