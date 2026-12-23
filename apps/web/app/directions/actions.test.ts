@@ -685,7 +685,7 @@ const completion = (content: string, extra: Record<string, unknown> = {}) =>
     JSON.stringify({
       model: MODEL,
       choices: [{ message: { content } }],
-      usage: { cost: 0.014 },
+      usage: { is_byok: false, cost: 0.014 },
       ...extra,
     }),
     { status: 200 },
@@ -826,6 +826,13 @@ describe("the spend cap on an AI reading", () => {
         fetchSpy.mockImplementation(async () =>
           completion(JSON.stringify(GOOD), { pad: "x".repeat(65_536) }),
         ),
+    ],
+    [
+      "a 200 through the owner's key with no provider charge",
+      () =>
+        answers("not json", {
+          usage: { is_byok: true, cost: 0, cost_details: {} },
+        }),
     ],
   ])("a call with no reported cost is recorded as not reported: %s", async (_name, arrange) => {
     arrange();
