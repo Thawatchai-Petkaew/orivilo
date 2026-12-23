@@ -4,7 +4,7 @@
 - Business: made up, "ทดสอบ ชาหมอกเช้า" (whole-leaf tea from one farm, for Bangkok office workers who want to drop the second coffee). Test data stays on staging.
 - AI used: one positioning draft (3 options) and one logo round (4 images, about US$0.21 as the screen states). No other AI step was offered on the path.
 - Read from the code after the walk, not seen on screen: saving the form also runs an AI read of the answers (`business-read`, `apps/web/server/business-read.ts:90`). Its readings show only inside a card's viewer. The walk saw no reading and no "AI did not read" notice, and did not open those cards to check, so whether the read ran for this business is not known.
-- Not walked: English, a phone width, a second person's account, `/reports` (the brand evidence report from a URL), a returning visit that changes an early answer.
+- Not walked: English, a phone width, a second person's account, `/read` (the brand evidence report from a URL), a returning visit that changes an early answer.
 
 ## Result
 
