@@ -67,11 +67,11 @@ const ok =
 
 describe("reportedCostMicroUsd (spec spend-cap-6, K-0091)", () => {
   it("reads usage.cost in millionths of a dollar", () => {
-    expect(reportedCostMicroUsd({ usage: { cost: 0.014 } })).toBe(14000);
+    expect(reportedCostMicroUsd({ usage: { is_byok: false, cost: 0.014 } })).toBe(14000);
   });
 
   it("keeps a reported 0 as 0", () => {
-    expect(reportedCostMicroUsd({ usage: { cost: 0 } })).toBe(0);
+    expect(reportedCostMicroUsd({ usage: { is_byok: false, cost: 0 } })).toBe(0);
   });
 
   it.each([
@@ -79,34 +79,110 @@ describe("reportedCostMicroUsd (spec spend-cap-6, K-0091)", () => {
     ["null body", null],
     ["no usage", {}],
     ["usage null", { usage: null }],
-    ["no cost", { usage: {} }],
-    ["cost null", { usage: { cost: null } }],
-    ["cost a string", { usage: { cost: "0.014" } }],
-    ["cost negative", { usage: { cost: -0.1 } }],
-    ["cost NaN", { usage: { cost: Number.NaN } }],
-    ["cost infinite", { usage: { cost: Number.POSITIVE_INFINITY } }],
-    ["cost not a safe integer in millionths", { usage: { cost: 1e21 } }],
+    ["no cost", { usage: { is_byok: false } }],
+    ["cost null", { usage: { is_byok: false, cost: null } }],
+    ["cost a string", { usage: { is_byok: false, cost: "0.014" } }],
+    ["cost negative", { usage: { is_byok: false, cost: -0.1 } }],
+    ["cost NaN", { usage: { is_byok: false, cost: Number.NaN } }],
+    ["cost infinite", { usage: { is_byok: false, cost: Number.POSITIVE_INFINITY } }],
+    ["cost not a safe integer in millionths", { usage: { is_byok: false, cost: 1e21 } }],
   ])("gives null when %s", (_name, body) => {
+    expect(reportedCostMicroUsd(body)).toBeNull();
+  });
+});
+
+/** Constructed answers, not recordings: no real answer through the owner's key has been seen. */
+const byok = (cost: unknown, upstream: unknown) => ({
+  usage: { is_byok: true, cost, cost_details: { upstream_inference_cost: upstream } },
+});
+const SPLIT = { upstream_inference_prompt_cost: 0.004, upstream_inference_completions_cost: 0.01 };
+
+describe("the counted cost (ORV-284 byok-cost-1)", () => {
+  it.each([
+    ["counts the provider's charge", 0, 14000],
+    ["counts the fee and the provider's charge", 0.0007, 14700],
+  ])("%s", async (_name, cost, expected) => {
+    const body = answer({
+      usage: { is_byok: true, cost, cost_details: { upstream_inference_cost: 0.014, ...SPLIT } },
+    });
+    expect(reportedCostMicroUsd(body)).toBe(expected);
+    const { calls, complete } = run(ok(body));
+    await complete(REQUEST);
+    expect(calls).toEqual([{ costMicroUsd: expected }]);
+  });
+
+  it.each([
+    [
+      "constructed",
+      {
+        is_byok: false,
+        cost: 0.014,
+        cost_details: { upstream_inference_cost: null, ...SPLIT },
+      },
+      14000,
+    ],
+    [
+      "the numbers of row 9's real answer (K-0412)",
+      {
+        is_byok: false,
+        cost: 0.007458,
+        cost_details: {
+          upstream_inference_cost: 0.007458,
+          upstream_inference_prompt_cost: 0.003158,
+          upstream_inference_completions_cost: 0.0043,
+        },
+      },
+      7458,
+    ],
+  ])("a credits answer counts as before: %s", (_name, usage, expected) => {
+    expect(reportedCostMicroUsd({ usage })).toBe(expected);
+  });
+
+  it.each([
+    ["the provider charge is missing", { usage: { is_byok: true, cost: 0, cost_details: {} } }],
+    ["cost_details is missing", { usage: { is_byok: true, cost: 0 } }],
+    ["cost_details is null", { usage: { is_byok: true, cost: 0, cost_details: null } }],
+    ["the provider charge is null", byok(0, null)],
+    ["the provider charge is a string", byok(0, "0.014")],
+    ["the provider charge is 0", byok(0, 0)],
+    ["the fee is above the provider charge", byok(0.002, 0.001)],
+    ["the fee equals the provider charge", byok(0.001, 0.001)],
+    ["the fee is missing", byok(undefined, 0.014)],
+    ["the fee is a string", byok("0", 0.014)],
+    ["the fee is negative", byok(-0.0001, 0.014)],
+    ["is_byok is missing", { usage: { cost: 0.014 } }],
+    ["is_byok is a string", { usage: { is_byok: "true", cost: 0.014 } }],
+    ["is_byok is a number", { usage: { is_byok: 1, cost: 0.014 } }],
+    ["is_byok is null", { usage: { is_byok: null, cost: 0.014 } }],
+    [
+      "is_byok is a string beside a provider charge",
+      { usage: { is_byok: "true", cost: 0, cost_details: { upstream_inference_cost: 0.014 } } },
+    ],
+    [
+      "is_byok is a number beside a provider charge",
+      { usage: { is_byok: 1, cost: 0, cost_details: { upstream_inference_cost: 0.014 } } },
+    ],
+  ])("an unreadable total is not reported: %s", (_name, body) => {
     expect(reportedCostMicroUsd(body)).toBeNull();
   });
 });
 
 describe("openRouterComplete onCall", () => {
   it("is called once with the cost for a 200 answer", async () => {
-    const { calls, complete } = run(ok(answer({ usage: { cost: 0.014 } })));
+    const { calls, complete } = run(ok(answer({ usage: { is_byok: false, cost: 0.014 } })));
     await expect(complete(REQUEST)).resolves.toBe("{}");
     expect(calls).toEqual([{ costMicroUsd: 14000 }]);
   });
 
   it("is called once with the cost for a reported 0", async () => {
-    const { calls, complete } = run(ok(answer({ usage: { cost: 0 } })));
+    const { calls, complete } = run(ok(answer({ usage: { is_byok: false, cost: 0 } })));
     await complete(REQUEST);
     expect(calls).toEqual([{ costMicroUsd: 0 }]);
   });
 
   it.each([
-    ["cost null", { usage: { cost: null } }],
-    ["no cost", { usage: {} }],
+    ["cost null", { usage: { is_byok: false, cost: null } }],
+    ["no cost", { usage: { is_byok: false } }],
     ["no usage", {}],
   ])("is called once with null for %s", async (_name, extra) => {
     const { calls, complete } = run(ok(answer(extra)));
@@ -119,7 +195,7 @@ describe("openRouterComplete onCall", () => {
       Promise.resolve({
         ok: false,
         status: 500,
-        body: chunked(JSON.stringify({ usage: { cost: 0.014 } })).body,
+        body: chunked(JSON.stringify({ usage: { is_byok: false, cost: 0.014 } })).body,
       }),
     );
     await expect(complete(REQUEST)).rejects.toThrow("OpenRouter answered 500");
@@ -141,13 +217,17 @@ describe("openRouterComplete onCall", () => {
   });
 
   it("keeps the cost when the answer names another model", async () => {
-    const { calls, complete } = run(ok(answer({ model: "other/model", usage: { cost: 0.014 } })));
+    const { calls, complete } = run(
+      ok(answer({ model: "other/model", usage: { is_byok: false, cost: 0.014 } })),
+    );
     await expect(complete(REQUEST)).rejects.toThrow("another model");
     expect(calls).toEqual([{ costMicroUsd: 14000 }]);
   });
 
   it("keeps the cost when the answer holds no text", async () => {
-    const { calls, complete } = run(ok({ model: MODEL, choices: [], usage: { cost: 0.014 } }));
+    const { calls, complete } = run(
+      ok({ model: MODEL, choices: [], usage: { is_byok: false, cost: 0.014 } }),
+    );
     await expect(complete(REQUEST)).rejects.toThrow("no text");
     expect(calls).toEqual([{ costMicroUsd: 14000 }]);
   });
@@ -297,7 +377,10 @@ describe("the request openRouterComplete sends (ORV-160 rows 9 to 16, 23, 24)", 
           ok: false,
           status,
           body: chunked(
-            JSON.stringify({ error: { message: "key refused" }, usage: { cost: 0.014 } }),
+            JSON.stringify({
+              error: { message: "key refused" },
+              usage: { is_byok: false, cost: 0.014 },
+            }),
           ).body,
         });
       });
@@ -362,8 +445,10 @@ const BOUND = 65_536;
 
 /** A valid 200 answer with `usage.cost` 0.014 whose UTF-8 form is exactly `bytes` bytes. */
 function sized(bytes: number): string {
-  const base = JSON.stringify(answer({ usage: { cost: 0.014 }, pad: "" })).length;
-  return JSON.stringify(answer({ usage: { cost: 0.014 }, pad: "x".repeat(bytes - base) }));
+  const base = JSON.stringify(answer({ usage: { is_byok: false, cost: 0.014 }, pad: "" })).length;
+  return JSON.stringify(
+    answer({ usage: { is_byok: false, cost: 0.014 }, pad: "x".repeat(bytes - base) }),
+  );
 }
 
 describe("ORV-160 slice 5 (ORV-176): client hardening, rows 17 and 26", () => {

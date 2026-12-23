@@ -186,7 +186,7 @@ const modelReply = (content: string, status = 200, cost = 0.0113) =>
   new Response(
     JSON.stringify(
       status === 200
-        ? { model: PINNED, choices: [{ message: { content } }], usage: { cost } }
+        ? { model: PINNED, choices: [{ message: { content } }], usage: { is_byok: false, cost } }
         : { error: { message: content } },
     ),
     { status },

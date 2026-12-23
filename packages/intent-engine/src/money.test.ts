@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toMicroUsd } from "./money";
+import { sumToMicroUsd, toMicroUsd } from "./money";
 
 describe("toMicroUsd (ADR 0015 decision 12: millionths of a US dollar, half to even)", () => {
   it("gives the spec's worked example 2", () => {
@@ -49,5 +49,27 @@ describe("toMicroUsd (ADR 0015 decision 12: millionths of a US dollar, half to e
     expect(toMicroUsd(1e21)).toBeNull();
     expect(toMicroUsd(9_007_199_254)).toBe(9_007_199_254_000_000);
     expect(toMicroUsd(9_007_199_255)).toBeNull();
+  });
+});
+
+describe("sumToMicroUsd (ORV-284: one exact sum, rounded once, half to even)", () => {
+  it("sums exactly, rounds once", () => {
+    expect(sumToMicroUsd([0.0000005, 0.0000005])).toBe(1);
+    expect(sumToMicroUsd([0.0007, 0.014])).toBe(14700);
+  });
+
+  it("aligns values of different scales, an exponent form among them", () => {
+    expect(sumToMicroUsd([5e-7, 5, 0.014])).toBe(5_014_000);
+    expect(sumToMicroUsd([0.0000015, 0.000001])).toBe(2);
+  });
+
+  it.each([
+    ["an empty list", []],
+    ["a negative value", [-0.1, 0.014]],
+    ["NaN", [Number.NaN]],
+    ["an infinite value", [0.014, Number.POSITIVE_INFINITY]],
+    ["a sum past a safe integer", [9_007_199_254, 1]],
+  ])("gives null for %s", (_name, values) => {
+    expect(sumToMicroUsd(values)).toBeNull();
   });
 });
