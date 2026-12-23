@@ -538,3 +538,4 @@ Keep this table in step with the folder when you add an entry.
 | [[K-0454-supabase-storage-server-credentials-and-signed-urls]]                          | 0.75       | Supabase: secret and S3 keys bypass RLS; custom-role JWT obeys it     |
 | [[K-0455-supabase-private-bucket-by-sql-migration]]                                     | 0.75       | SQL insert into storage.buckets is documented; read-only caveat       |
 | [[K-0456-gemini-nano-banana-2-1-endpoints-zdr-and-refusals]]                            | 0.75       | Nano Banana 2.1: Vertex and AI Studio; ZDR list has Vertex only       |
+| [[K-0457-anthropic-messages-api-models-prices-structured-output]]                       | 0.8        | Anthropic API ids, prices (company-reported), output_config.format    |
