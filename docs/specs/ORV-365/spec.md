@@ -34,6 +34,8 @@ None: every row is seen on screen.
 - The button uses the shared `Button` look; no new component and no raw style value.
 - `/directions` and `/workspace` keep working at their addresses. They lose their links on the home page and in the header, because one is a design-profile tool and the other shows sample data that is never saved.
 
+- At 360 px the Thai header takes two rows (84 px), as the English one already does. This replaces the one-row result of ORV-194 row 12, because "แบรนด์ของคุณ" is longer than "สตูดิโอ".
+
 ## Out of scope
 
 The look of the home page (screen pass, ORV-347), a signed-in home page, and any change to `/business`, `/directions` or `/workspace`.
