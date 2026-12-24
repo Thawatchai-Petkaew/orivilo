@@ -32,7 +32,13 @@ import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
 import { type BoardFoundationControls, BusinessBoardScreen } from "./business-board";
-import { givenEntry, nameEntry, answeredEntry, PERSONALITY_ANSWERS } from "./foundation-fixtures";
+import {
+  givenEntry,
+  nameEntry,
+  answeredEntry,
+  coreIdeaEntry,
+  PERSONALITY_ANSWERS,
+} from "./foundation-fixtures";
 import { sourcesOf } from "./logo-mark-fixtures";
 import type { LogoDrawAnswer, LogoPickAnswer } from "./logo-mark-view";
 import { type NextFixtureId, nextStepView } from "./next-step-fixtures";
@@ -1592,8 +1598,11 @@ async function readingsPlay(canvasElement: HTMLElement, m: Messages, view: Busin
   );
   await boardReady(canvasElement);
   await expectFixtureNote(canvasElement, "readings");
-  // No reading is shown on the board's cards, and the one Alert is the line above.
-  await expect(canvasElement.querySelectorAll(".ds-alert")).toHaveLength(1);
+  // No reading is shown on the board's cards, and the line above is a note of the header, no Alert.
+  await expect(
+    canvasElement.querySelector("[data-ai-read]")?.closest("header, .ds-page-header__meta"),
+  ).not.toBeNull();
+  await expect(canvasElement.querySelectorAll(".ds-alert")).toHaveLength(0);
   // The card shows the person's own first answer (row 23), which may hold a reading's words, so the
   // answers each card shows are taken out before the board's text is searched for a reading.
   const shown = view.nodes.flatMap((n) =>
@@ -2704,6 +2713,10 @@ async function optionsPlay(canvasElement: HTMLElement, m: Messages) {
   const dialog = await positioningOf(canvasElement, m);
   const section = sectionOf(dialog);
   await expectOptions(dialog, section, m);
+  // ORV-373 sign-off F10: a drafted statement is read at 16 px.
+  for (const statement of section.querySelectorAll("[data-option-statement]")) {
+    await expect(getComputedStyle(statement).fontSize).toBe("16px");
+  }
   // Row 18: option 2, copied on the server from the saved draft; the others leave with the well.
   await userEvent.click(choiceButton(section, "pick", 2));
   await expectAgreedFromDraft(
@@ -5563,17 +5576,28 @@ export const FoundationFailureInView: Story = {
  * pick or edit of a drafted core idea and a failed save in the three editors are read beside what
  * failed, with the pressed button and the whole line in view.
  */
-function FailingSteps({ given, drafted }: { given: boolean; drafted: boolean }) {
-  const [view] = useState(() =>
-    foundationProject(
+const entered = fn();
+function FailingSteps({
+  given,
+  drafted,
+  read = false,
+}: {
+  given: boolean;
+  drafted: boolean;
+  /** AI read the form: the board says so in its header. */
+  read?: boolean;
+}) {
+  const [view] = useState(() => {
+    const built = foundationProject(
       "th",
       "agreed",
       // With the three steps before it answered, the core idea is the next step.
       given ? [givenEntry(PERSONALITY_ANSWERS.th), answeredEntry(false), nameEntry("Kaew")] : [],
       undefined,
       drafted ? BRAND_DRAFTS.th : undefined,
-    ),
-  );
+    );
+    return read ? { ...built, reading: THAI_READ_VIEW.reading } : built;
+  });
   const [outcomes, setOutcomes] = useState<BoardFoundationControls["outcomes"]>({});
   return (
     <BusinessBoardScreen
@@ -5585,7 +5609,10 @@ function FailingSteps({ given, drafted }: { given: boolean; drafted: boolean }) 
         pending: null,
         outcomes,
         onDraft: (from) => setOutcomes({ [from]: { stopped: true } }),
-        onEnter: (_entry, from) => setOutcomes({ [from]: { failure: RATE_LIMITED.th } }),
+        onEnter: (entry, from) => {
+          entered(entry);
+          setOutcomes({ [from]: { failure: RATE_LIMITED.th } });
+        },
         onDismiss: () => setOutcomes({}),
       }}
     />
@@ -5715,6 +5742,157 @@ export const EditorSaveFailureInView: Story = {
       });
     }
   },
+};
+
+/**
+ * ORV-373 sign-off F1: the line that AI read the form stands in the page header, after the saved
+ * date, and takes no height, so a stopped draft's line and a finished step's foot stay in the window.
+ */
+export const AiReadTakesNoHeight: Story = {
+  render: () => <FailingSteps given drafted={false} read />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    for (const [width, height] of [
+      [1280, 800],
+      [1366, 768],
+      [1440, 900],
+      [1920, 1080],
+    ] as const) {
+      await atWindow(width, height, async () => {
+        const note = canvasElement.querySelector("[data-ai-read]") as HTMLElement;
+        const meta = note.closest(".ds-page-header__meta") as HTMLElement;
+        await expect(meta, "the line is in the header's meta slot").not.toBeNull();
+        await expect(textOf(note)).toBe(th.business.board.aiRead);
+        const date = note.previousElementSibling as HTMLElement;
+        const gap = note.getBoundingClientRect().left - date.getBoundingClientRect().right;
+        await expect(gap, `${width}: after the date`).toBeCloseTo(16, 0);
+        await expect(getComputedStyle(note).fontSize).toBe(getComputedStyle(date).fontSize);
+        await expect(getComputedStyle(note).color).toBe(getComputedStyle(date).color);
+        await expect(getComputedStyle(note).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+        const header = canvasElement.querySelector(".ds-page-header") as HTMLElement;
+        const tall = header.getBoundingClientRect().height;
+        note.style.display = "none";
+        const without = header.getBoundingClientRect().height;
+        note.style.display = "";
+        await expect(tall, `${width}: the line adds no height`).toBeCloseTo(without, 0);
+
+        await userEvent.click(nodeEl(canvasElement, "core-idea"));
+        let dialog = await openDialog(th, "core-idea");
+        const button = choiceButton(dialog, "draft");
+        await userEvent.click(button);
+        await expectBeside(dialog, button, `draft stopped ${width}`);
+        await closeStep();
+        await userEvent.click(nodeEl(canvasElement, "identity-frame"));
+        dialog = await openDialog(th, "identity-frame");
+        await waitFor(() => {
+          const foot = dialog.querySelector("[data-next-pointer-open]") as HTMLElement;
+          expect(foot.getBoundingClientRect().bottom, `${width}: foot`).toBeLessThanOrEqual(
+            window.innerHeight + 1,
+          );
+        });
+        await closeStep();
+      });
+    }
+  },
+};
+
+/**
+ * ORV-373 sign-off F2: a drafted personality opened from the next step has focus on the scroll
+ * region, never on its save button, so no key press agrees to a draft nobody has read.
+ */
+export const DraftedPersonalityOpensUnagreed: Story = {
+  render: () => <FailingSteps given={false} drafted />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    for (const [width, height] of [
+      [1280, 800],
+      [360, 640],
+    ] as const) {
+      await atWindow(width, height, async () => {
+        entered.mockClear();
+        await userEvent.click(controlOf(canvasElement));
+        const dialog = await openDialog(th, "identity-frame");
+        await focusedIs(regionIn(dialog));
+        const label = dialog.querySelector("[data-drafted-by]") as Element;
+        await expectInBody(dialog, () => label, `drafted by ${width}`);
+        const first = dialog.querySelector("textarea") as Element;
+        await expectInBody(dialog, () => first, `first field ${width}`);
+        await userEvent.keyboard(" ");
+        await userEvent.keyboard("{Enter}");
+        await expect(entered, `${width}: no key agrees`).toHaveBeenCalledTimes(0);
+        await expect(dialog.querySelector("[data-next-action]")).toBeNull();
+        await closeStep();
+      });
+    }
+  },
+};
+
+/** ORV-373 sign-off F3: a drafted answer of three lines on its card keeps the cards apart. */
+const DRAFTED_LONG = {
+  th: "ร้านกาแฟที่ให้คุณได้นั่งพักจริง ๆ ริมคลองทุกเช้า พร้อมกาแฟที่คั่วสดให้เห็นกับตาและคนชงที่จำคุณได้",
+  en: "The morning pause by the canal where the coffee is roasted in front of you and the person pouring it remembers you.",
+};
+function draftedCards(locale: Lang): BusinessView {
+  const draft = { id: BRAND_DRAFTS[locale].id, as: "picked" } as const;
+  const idea = coreIdeaEntry(DRAFTED_LONG[locale]);
+  const personality = givenEntry(PERSONALITY_ANSWERS[locale]);
+  return foundationProject(
+    locale,
+    "agreed",
+    [
+      { ...personality, payload: { ...personality.payload, draft } } as typeof personality,
+      answeredEntry(false),
+      nameEntry("Kaew"),
+      { ...idea, payload: { ...idea.payload, draft: { ...draft, option: 1 } } } as typeof idea,
+    ],
+    undefined,
+    BRAND_DRAFTS[locale],
+  );
+}
+async function draftedCardsPlay(root: HTMLElement, m: Messages) {
+  forgetWidth();
+  await boardReady(root);
+  for (const [width, height] of [
+    [1280, 800],
+    [1440, 900],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      await settled(root);
+      for (const id of ["identity-frame", "core-idea"]) {
+        const card = nodeEl(root, id);
+        const line = card.querySelector("[data-node-state]") as HTMLElement;
+        await expect(textOf(line), `${id}: the state line`).toBe(m.business.draft.chosen);
+        await expect(textOf(card).split(m.business.draft.chosen)).toHaveLength(2);
+        await expect(card.offsetHeight, `${id}: card height`).toBeLessThanOrEqual(169);
+      }
+      await expectCardsApart(root);
+    });
+  }
+}
+export const DraftedCardsApart: Story = {
+  render: () => (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={draftedCards("th")}
+    />
+  ),
+  play: ({ canvasElement }) => draftedCardsPlay(canvasElement, th),
+};
+export const DraftedCardsApartEnglish: Story = {
+  decorators: [inEnglish],
+  render: () => (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={draftedCards("en")}
+    />
+  ),
+  play: ({ canvasElement }) => draftedCardsPlay(canvasElement, en),
 };
 
 /** F2: a failed pick and a stopped draw of the logo's drafts. */

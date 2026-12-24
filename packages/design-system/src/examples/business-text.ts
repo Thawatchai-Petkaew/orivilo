@@ -652,17 +652,26 @@ export function formatSavedAt(iso: string, locale: Locale): string {
 
 /**
  * A personality point as words from the scale's two ends (`axis-words-1`, ORV-362): the end's own
- * word at 1 and 5, "leans towards" it at 2 and 4, between the two at 3. Never a level number.
+ * word at 1 and 5, "leans towards" it at 2 and 4, "in the middle" at 3. Never a level number.
  */
 export function axisWords(m: Messages, axis: PersonalityAxis, point: AxisPoint): string {
   const { low, high } = m.business.axis[axis];
   const end = point < 3 ? low : high;
   if (point === 1 || point === 5) return end;
-  // Inside a sentence an end's word starts small. Thai has no case, so it reads unchanged.
-  const inside = (word: string) => word.charAt(0).toLowerCase() + word.slice(1);
   return point === 3
-    ? fill(m.business.identity.between, { low: inside(low), high: inside(high) })
+    ? m.business.identity.between
     : fill(m.business.identity.leans, { end: inside(end) });
+}
+
+/** Inside a sentence a word starts small. Thai has no case, so it reads unchanged. */
+const inside = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
+
+/** The name of a scale's point: the digit that shows on it, then its words (WCAG 2.5.3). */
+export function axisPointName(m: Messages, axis: PersonalityAxis, point: AxisPoint): string {
+  return fill(m.business.identity.pointName, {
+    point: String(point),
+    words: inside(axisWords(m, axis, point)),
+  });
 }
 
 /** Notes, meta: the `FIELD_NOTE` of the brand report. */

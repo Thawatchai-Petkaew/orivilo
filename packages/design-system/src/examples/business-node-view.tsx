@@ -480,7 +480,7 @@ function PositioningSection({
                           <h4 id={`${ids}-name-${item.n}`} className="text-label-md">
                             {name}
                           </h4>
-                          <p className="whitespace-pre-wrap" data-option-statement="">
+                          <p className="whitespace-pre-wrap text-body-md" data-option-statement="">
                             <bdi>{item.statement}</bdi>
                           </p>
                         </>

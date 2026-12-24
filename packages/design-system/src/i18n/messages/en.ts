@@ -784,6 +784,7 @@ export const en: Messages = {
     },
     draft: {
       ask: "Draft it for me",
+      see: "See the AI draft",
       drafting: "Drafting",
       by: "Drafted by AI",
       chosen: "Drafted by AI, chosen by you",
@@ -792,7 +793,8 @@ export const en: Messages = {
     identity: {
       axisLegend: "From {low} to {high}",
       leans: "Leans towards {end}",
-      between: "Halfway from {low} to {high}",
+      between: "In the middle",
+      pointName: "{point}, {words}",
       hypothesis:
         "These five scales are ORIVILO's working words for a brand's personality, not a tested method.",
       describe: "Describe the personality",

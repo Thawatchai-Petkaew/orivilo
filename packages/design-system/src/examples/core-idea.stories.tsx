@@ -896,6 +896,9 @@ async function expectIdeas(v: HTMLElement, m: Messages, locale: Lang) {
   for (const [i, option] of options.entries()) {
     const row = optionEl(v, i + 1);
     await expect(textOf(row)).toContain(option.statement);
+    // ORV-373 sign-off F10: the idea is read at 16 px, not at the size of its footnotes.
+    const idea = row.querySelector("[data-option-statement]") as HTMLElement;
+    await expect(getComputedStyle(idea).fontSize).toBe("16px");
     await expect(textOf(row)).toContain(m.business.draft.by);
     await expect(textOf(row)).toContain(option.quotes[0]?.text ?? "");
     await expect(textOf(row)).not.toContain(m.business.label.yourWords);
@@ -938,6 +941,16 @@ async function pickPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     m.business.draft.chosen,
   ]);
   await expect(choicesOf(v)).toEqual(["change"]);
+  // ORV-373 sign-off F7: in the editor the label stands under the idea it speaks of.
+  await userEvent.click(choiceOf(v, "change"));
+  const label = v.querySelector<HTMLElement>("[data-drafted-by]") as HTMLElement;
+  const fields = v.querySelectorAll<HTMLElement>("textarea");
+  await expect(fields).toHaveLength(2);
+  const under =
+    label.getBoundingClientRect().top - (fields[1] as HTMLElement).getBoundingClientRect().bottom;
+  await expect(under, "under the idea's field").toBeGreaterThanOrEqual(0);
+  await expect(under).toBeLessThanOrEqual(8);
+  await userEvent.click(choiceOf(v, "cancel"));
   await closeViewer(canvasElement);
   await expect(textOf(cardOf(canvasElement))).toContain(m.business.draft.chosen);
 }

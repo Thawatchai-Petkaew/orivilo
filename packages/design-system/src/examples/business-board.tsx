@@ -28,7 +28,6 @@ import {
 } from "../components/icons";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
-import { Notice } from "./brand-report";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
 import { boardGraphOf, BUSINESS_STAGES } from "./business-graph";
 import {
@@ -498,8 +497,17 @@ function ReadyBoard({
         title={<bdi>{view.projectName}</bdi>}
         description={<Phrases text={m.business.board.lede} />}
         meta={
-          <span className={FIELD_NOTE}>
-            {fill(m.business.board.savedAt, { date: formatSavedAt(view.savedAt, locale) })}
+          // The note stands beside the date, so it takes no height from the board and the step
+          // (ORV-373). Wrapped, it starts on the date's own edge.
+          <span className="flex min-w-0 flex-wrap gap-x-4">
+            <span className={FIELD_NOTE}>
+              {fill(m.business.board.savedAt, { date: formatSavedAt(view.savedAt, locale) })}
+            </span>
+            {view.reading.status === "model" ? (
+              <span className={FIELD_NOTE} data-ai-read="">
+                {m.business.board.aiRead}
+              </span>
+            ) : null}
           </span>
         }
         actions={
@@ -515,11 +523,6 @@ function ReadyBoard({
           </>
         }
       />
-      {view.reading.status === "model" ? (
-        <div data-ai-read="">
-          <Notice variant="info" text={m.business.board.aiRead} live="off" />
-        </div>
-      ) : null}
       {view.reading.status === "rule-based" ? (
         <Alert
           variant="info"
@@ -942,14 +945,18 @@ function Own({ text, className }: { text: string; className: string }) {
   );
 }
 
-/** The label of an answer that came from a draft (`plain-label-1`); the person's own words have none. */
-function DraftedLine({ by }: { by: string | undefined }) {
-  const m = useMessages();
-  return by === undefined || by === "business.positioning.by.own" ? null : (
-    <p className={FIELD_NOTE} data-drafted-by="">
-      {m.business.draft.chosen}
-    </p>
-  );
+/**
+ * Whether a foundation card shows an answer that came from a draft (`plain-label-1`): its label then
+ * stands in the state line's place, so the card grows by no line. The person's own words have none.
+ */
+function draftedOnCard(node: Foundation) {
+  const by =
+    node.id === "identity-frame" && node.state === "given" && node.person !== null
+      ? node.by?.label
+      : node.id === "core-idea" && (node.state === "agreed" || node.state === "given")
+        ? node.statement?.label
+        : undefined;
+  return by !== undefined && by !== "business.positioning.by.own";
 }
 
 /** A face name over its field name, as the Typography card shows each of its two pairs (design 5.2). */
@@ -987,10 +994,7 @@ function FoundationValue({
   switch (node.id) {
     case "identity-frame":
       return node.state === "given" && node.person !== null ? (
-        <>
-          <Own text={node.person} className="text-body-md line-clamp-3" />
-          <DraftedLine by={node.by?.label} />
-        </>
+        <Own text={node.person} className="text-body-md line-clamp-3" />
       ) : null;
     case "architecture":
       return node.state === "derived" && node.value !== null ? (
@@ -1002,10 +1006,7 @@ function FoundationValue({
       ) : null;
     case "core-idea":
       return (node.state === "agreed" || node.state === "given") && node.statement !== null ? (
-        <>
-          <Own text={node.statement.text} className="text-body-lg line-clamp-3" />
-          <DraftedLine by={node.statement.label} />
-        </>
+        <Own text={node.statement.text} className="text-body-lg line-clamp-3" />
       ) : null;
     case "logo-type":
       return node.state === "derived" && node.decision !== null ? (
@@ -1100,10 +1101,15 @@ function CardRest({
   ) : null;
   const found = view.foundation.find((n) => n.id === id);
   if (found !== undefined) {
+    const drafted = draftedOnCard(found);
     return (
       <div className="flex min-w-0 flex-col gap-2">
-        <p className={FIELD_NOTE} data-node-state={found.state}>
-          {foundationStateLine(m, locale, found)}
+        <p
+          className={FIELD_NOTE}
+          data-node-state={found.state}
+          data-drafted-by={drafted ? "" : undefined}
+        >
+          {drafted ? m.business.draft.chosen : foundationStateLine(m, locale, found)}
         </p>
         <FoundationValue node={found} sources={sources} />
         {tile}

@@ -171,6 +171,7 @@ const SPEC_KEYS = [
   "business.identity.axisLegend",
   "business.identity.leans",
   "business.identity.between",
+  "business.identity.pointName",
   "business.identity.hypothesis",
   "business.identity.describe",
   "business.identity.save",
@@ -478,7 +479,7 @@ const PANEL_KEYS = [
 
 /** The words of the brand draft on its two nodes and of changing a saved answer (ORV-373). */
 const DRAFT_KEYS = [
-  ...["ask", "drafting", "by", "chosen", "failed"].map((key) => `business.draft.${key}`),
+  ...["ask", "see", "drafting", "by", "chosen", "failed"].map((key) => `business.draft.${key}`),
   "business.panel.edit",
 ];
 
@@ -807,7 +808,7 @@ describe("brand personality, strings", () => {
       "business.axis.premium.high": "Premium and exclusive",
       "business.identity.axisLegend": "From {low} to {high}",
       "business.identity.leans": "Leans towards {end}",
-      "business.identity.between": "Halfway from {low} to {high}",
+      "business.identity.between": "In the middle",
       "business.identity.hypothesis":
         "These five scales are ORIVILO's working words for a brand's personality, not a tested method.",
       "business.identity.describe": "Describe the personality",
@@ -836,7 +837,7 @@ describe("brand personality, strings", () => {
       "business.axis.premium.high": "หรูหรา พิเศษเฉพาะ",
       "business.identity.axisLegend": "จาก {low} ถึง {high}",
       "business.identity.leans": "ค่อนไปทาง {end}",
-      "business.identity.between": "อยู่กลางระหว่าง {low} กับ {high}",
+      "business.identity.between": "อยู่ตรงกลาง",
       "business.identity.hypothesis":
         "สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ",
       "business.identity.describe": "บอกบุคลิกของแบรนด์",
@@ -872,8 +873,8 @@ describe("brand personality, strings", () => {
       expect(m.business.identity.axisLegend).toContain("{low}");
       expect(m.business.identity.axisLegend).toContain("{high}");
       expect(m.business.identity.leans).toContain("{end}");
-      expect(m.business.identity.between).toContain("{low}");
-      expect(m.business.identity.between).toContain("{high}");
+      // The middle point names no end: the question above it names both already.
+      expect(m.business.identity.between).not.toContain("{");
       expect(m.business.state.waiting).toContain("{nodes}");
       expect(m.business.marks.unchecked).toContain("{nodes}");
     });

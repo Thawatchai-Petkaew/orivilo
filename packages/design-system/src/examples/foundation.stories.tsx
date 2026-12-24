@@ -452,7 +452,11 @@ async function expectScaleRows(v: HTMLElement, m: Messages) {
       0.5,
     );
     for (const [i, radio] of radios.entries()) {
-      await expect(radio).toHaveAccessibleName(axisWords(m, axis, (i + 1) as 1 | 2 | 3 | 4 | 5));
+      // ORV-373 sign-off F9: the name starts with the digit that shows.
+      const words = axisWords(m, axis, (i + 1) as 1 | 2 | 3 | 4 | 5);
+      await expect(radio).toHaveAccessibleName(
+        `${i + 1}, ${words.charAt(0).toLowerCase()}${words.slice(1)}`,
+      );
       const shown = (rows[i] as HTMLElement).querySelector("label [aria-hidden]") as HTMLElement;
       await expect(shown).toBeVisible();
       await expect(textOf(shown)).toBe(String(i + 1));
@@ -554,6 +558,14 @@ async function invalidPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   );
   await expect(warm.querySelector('[role="radiogroup"]')).toHaveAttribute("aria-invalid", "true");
   await focusedIs(radiosOf(warm)[0] as HTMLElement);
+  // ORV-373 sign-off F6: no empty line is held, so the error stands under its own scale.
+  await expect(warm.querySelector("[data-axis-words]")).toBeNull();
+  const error = within(warm).getByText(m.business.identity.axesRequired);
+  const ends = warm.querySelector("[data-ends]") as HTMLElement;
+  await expect(error.getBoundingClientRect().top - ends.getBoundingClientRect().bottom).toBeCloseTo(
+    8,
+    0,
+  );
   await expect(checkedIn(warm)).toBe(0);
   for (const axis of PERSONALITY_AXES.filter((a) => a !== "warm")) {
     await expect(scaleOf(v, axis).querySelector("[aria-invalid]")).toBeNull();
@@ -2345,6 +2357,8 @@ export const IdentityDraftCancelled: Story = {
     await userEvent.click(choiceIn(v, "cancel"));
     await expect(v.querySelector("[data-editor]")).toBeNull();
     await expect(choicesIn(v)).toEqual(["editDraft", "describe", "skip"]);
+    // ORV-373 sign-off F4: the button says what comes back.
+    await expect(textOf(choiceIn(v, "editDraft"))).toBe(th.business.draft.see);
     await focusedIs(choiceIn(v, "editDraft"));
     await userEvent.click(choiceIn(v, "editDraft"));
     await expectFilled(v, th, "th");

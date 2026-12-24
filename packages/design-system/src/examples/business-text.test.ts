@@ -1640,7 +1640,7 @@ describe("axis-words-1 (ORV-362 row 2)", () => {
     expect(words("th")).toEqual([
       "เรียบนิ่ง",
       "ค่อนไปทาง เรียบนิ่ง",
-      "อยู่กลางระหว่าง เรียบนิ่ง กับ โดดเด่น",
+      "อยู่ตรงกลาง",
       "ค่อนไปทาง โดดเด่น",
       "โดดเด่น",
     ]);
@@ -1650,7 +1650,7 @@ describe("axis-words-1 (ORV-362 row 2)", () => {
     expect(words("en")).toEqual([
       "Quiet",
       "Leans towards quiet",
-      "Halfway from quiet to bold",
+      "In the middle",
       "Leans towards bold",
       "Bold",
     ]);
@@ -1659,8 +1659,6 @@ describe("axis-words-1 (ORV-362 row 2)", () => {
   it("keeps an end that holds 'and' readable, and a bare end its capital", () => {
     const m = messagesFor("en");
     expect(axisWords(m, "structured", 1)).toBe("Free and loose");
-    expect(axisWords(m, "structured", 3)).toBe(
-      "Halfway from free and loose to orderly and precise",
-    );
+    expect(axisWords(m, "structured", 3)).toBe("In the middle");
   });
 });

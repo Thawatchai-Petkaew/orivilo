@@ -779,6 +779,7 @@ export const th = {
     },
     draft: {
       ask: "ให้ AI ช่วยร่าง",
+      see: "ดูที่ AI ร่างไว้",
       drafting: "กำลังร่าง",
       by: "AI ร่าง",
       chosen: "AI ร่าง คุณเป็นคนเลือก",
@@ -787,7 +788,8 @@ export const th = {
     identity: {
       axisLegend: "จาก {low} ถึง {high}",
       leans: "ค่อนไปทาง {end}",
-      between: "อยู่กลางระหว่าง {low} กับ {high}",
+      between: "อยู่ตรงกลาง",
+      pointName: "{point}, {words}",
       hypothesis:
         "สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ",
       describe: "บอกบุคลิกของแบรนด์",
