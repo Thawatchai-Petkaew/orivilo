@@ -119,6 +119,7 @@ function ReadyBook({
   const read = useLogoKit(
     logoId === undefined ? undefined : pictures.sources[logoId],
     logoId === undefined ? undefined : kits[logoId],
+    logoId === undefined ? undefined : book.cuts[logoId],
   );
 
   async function print() {
@@ -126,8 +127,8 @@ function ReadyBook({
     const started = Date.now();
     await logosRead(
       Object.entries(pictures.sources)
-        .filter(([id]) => kits[id] === undefined)
-        .map(([, src]) => src),
+        .filter(([id]) => kits[id] === undefined && book.cuts[id] !== undefined)
+        .map(([id, src]) => ({ src, about: book.cuts[id] })),
       PICTURE_WAIT_MS,
     );
     await picturesArrived(

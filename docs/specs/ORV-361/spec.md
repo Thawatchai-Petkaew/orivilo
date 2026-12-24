@@ -74,9 +74,9 @@ The design is `design.md` version 2 with its mock `mock/book.html`; its section 
 
 ## Rows per PR
 
-- PR 329: rows 1-8, 11-13, 15-18
+- PR 330: rows 1-8, 11-13, 15-18
 
-PR 329 is the pages, the long page at today's address, print and the download. Rows 9, 10 and 14, the Brand Book on the board and its viewer, come in the next PR, in the node frame of ORV-380 and over the full-screen canvas of ORV-379 (ORV-110 comment 11527).
+PR 330 is the pages, the long page at today's address, print and the download. Rows 9, 10 and 14, the Brand Book on the board and its viewer, come in the next PR, in the node frame of ORV-380 and over the full-screen canvas of ORV-379 (ORV-110 comment 11527).
 
 ## Rows that render nothing
 

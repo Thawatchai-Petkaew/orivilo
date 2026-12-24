@@ -476,6 +476,7 @@ export function BrandBookPage({
   const read = useLogoKit(
     id === undefined ? undefined : sources[id],
     id === undefined ? undefined : kits[id],
+    id === undefined ? undefined : book.cuts[id],
   );
   const kit = book.logo === null ? null : piecesOf(read);
   const c: PageContext = {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bookRingOf } from "./book-ring";
+import { bookWidthOf } from "./book-fit";
+import { BOOK_RING_BOX, type BookRing, bookRingOf } from "./book-ring";
 
 // ORV-361 design section 7, page 6, with the ring of the mock: the tea brand and its four others.
 const TEA = [
@@ -111,5 +112,122 @@ describe("the ring of the market", () => {
     expect(
       bookRingOf("A", "#5A7D61", [{ name: sixteen, hex: "#C98A4B" }]).labels[0]?.names,
     ).toEqual([sixteen]);
+  });
+});
+
+/** A colour of a hue in degrees, clear enough to stand on the ring. */
+const hueHex = (hue: number) => {
+  const channel = (n: number) => {
+    const k = (n + hue / 30) % 12;
+    const v = 0.5 - 0.35 * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(v * 255)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`.toUpperCase();
+};
+type Box = { id: string; left: number; right: number; top: number; bottom: number };
+const boxOf = (id: string, x: number, y: number, width: number, anchor: string): Box => {
+  const left = anchor === "start" ? x : anchor === "end" ? x - width : x - width / 2;
+  return { id, left, right: left + width, top: y - 8, bottom: y + 8 };
+};
+const width = (text: string) => bookWidthOf(text, "reading") * 14.4;
+/** The words of "and {n} more" at their widest. */
+const moreWidth = (n: number) => width(`และอีก ${n}`);
+function boxesOf(found: BookRing) {
+  const labels = found.labels.map((label, i) => {
+    const lines = [
+      ...label.names.map((n) => width(n)),
+      ...(label.more > 0 ? [moreWidth(label.more)] : []),
+    ];
+    const at = boxOf(`label ${i}`, label.x, label.y, Math.max(...lines), label.anchor);
+    return { ...at, bottom: at.bottom + (lines.length - 1) * 17 };
+  });
+  const greys = [
+    ...found.greys.map((g, i) => ({
+      ...boxOf(`grey ${i}`, g.x - 8, g.y, g.textX - g.x + 8 + width(g.name), "start"),
+    })),
+    ...(found.greysMore === null
+      ? []
+      : [
+          boxOf(
+            "greys more",
+            found.greysMore.x,
+            found.greysMore.y,
+            moreWidth(found.greysMore.n),
+            "start",
+          ),
+        ]),
+  ];
+  // A family's word in either language is under 100 units wide.
+  const families = found.families.map((f) => boxOf(f.family, f.x, f.y, 100, f.anchor));
+  return { labels, greys, families };
+}
+const meets = (a: Box, b: Box) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+const long = (i: number) =>
+  i % 2 === 0 ? `ร้านชานมไข่มุกหน้าตลาดเก่า ${i}` : `Wonderful Warehouse Company ${i}`;
+const lineupOf = (hexes: string[]) => hexes.map((hex, i) => ({ name: long(i), hex }));
+const CROWDS: Array<[string, Array<{ name: string; hex: string }>]> = [
+  [
+    "five hues of four",
+    lineupOf(Array.from({ length: 20 }, (_, i) => hueHex((i % 5) * 72 + (i % 4)))),
+  ],
+  ["one hue", lineupOf(Array.from({ length: 20 }, () => "#C98A4B"))],
+  ["spread", lineupOf(Array.from({ length: 20 }, (_, i) => hueHex(i * 18)))],
+  [
+    "spread with eight greys",
+    lineupOf([
+      ...Array.from({ length: 12 }, (_, i) => hueHex(i * 30)),
+      ...Array.from({ length: 8 }, () => "#111111"),
+    ]),
+  ],
+  [
+    "over the bottom, with greys",
+    lineupOf([
+      hueHex(178),
+      hueHex(180),
+      hueHex(181),
+      hueHex(200),
+      hueHex(160),
+      "#111111",
+      "#EEEEEE",
+      "#222222",
+    ]),
+  ],
+  ["over the top", lineupOf(Array.from({ length: 20 }, (_, i) => hueHex((350 + i) % 360)))],
+];
+
+describe("the ring with many brands", () => {
+  it("names two at most in one label and counts the rest", () => {
+    const found = bookRingOf("A", "#5A7D61", CROWDS[1]?.[1] ?? []);
+    expect(found.labels).toHaveLength(1);
+    expect(found.labels[0]?.names).toHaveLength(2);
+    expect(found.labels[0]?.more).toBe(18);
+    expect(found.list).toHaveLength(20);
+    const two = bookRingOf("A", "#5A7D61", lineupOf(["#C98A4B", "#C98A4B"]));
+    expect(two.labels[0]?.more).toBe(0);
+  });
+
+  it.each(CROWDS)("keeps every label clear: %s", (_, lineup) => {
+    const found = bookRingOf("A", "#5A7D61", lineup);
+    const counted =
+      found.labels.reduce((n, l) => n + l.names.length + l.more, 0) +
+      found.greys.length +
+      (found.greysMore?.n ?? 0);
+    expect(counted).toBe(lineup.length);
+    expect(found.greys.length).toBeLessThanOrEqual(3);
+    const { labels, greys, families } = boxesOf(found);
+    const all = [...labels, ...greys];
+    for (const [i, a] of all.entries()) {
+      expect(a.left, a.id).toBeGreaterThanOrEqual(BOOK_RING_BOX.x);
+      expect(a.right, a.id).toBeLessThanOrEqual(BOOK_RING_BOX.x + BOOK_RING_BOX.width);
+      expect(a.top, a.id).toBeGreaterThanOrEqual(BOOK_RING_BOX.y);
+      expect(a.bottom, a.id).toBeLessThanOrEqual(BOOK_RING_BOX.y + BOOK_RING_BOX.height);
+      for (const b of [...all.slice(i + 1), ...families]) {
+        expect(meets(a, b), `${a.id} on ${b.id}`).toBe(false);
+      }
+    }
   });
 });

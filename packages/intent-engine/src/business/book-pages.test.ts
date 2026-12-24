@@ -8,6 +8,7 @@ import {
   type BookSheetId,
   type BookSheetValue,
 } from "./book-pages";
+import { bookWidthOf } from "./book-fit";
 import {
   CLINIC,
   own,
@@ -26,6 +27,7 @@ import {
 } from "./brand-book-fixtures";
 import { at, entry, SKIPPED_STEPS, STALE } from "./guidebook-fixtures";
 import { LOGO_PROMPT_VERSION } from "./logo-image";
+import { logoIdeasOf } from "./logo-prompt";
 import { toBusinessView, type BusinessView, type SavedBusiness } from "./view";
 
 // ORV-361 spec v2: the list of pages, and rows 1, 2, 5 to 8, 11, 12 and 15 to 18 as data.
@@ -690,7 +692,13 @@ describe("the parts of the pages", () => {
     expect(value(bare, "why")).toMatchObject({ first: "own", second: null, third: null });
     expect(value(bare, "why").swatches).toMatchObject({ greys: [], background: null });
     expect(sheet(bare, "why").waitsFor).not.toContain("identity-frame");
-    expect(value(bookOf(STALL_DRAFTS), "why").by).toBe("draft");
+    expect(value(bookOf(STALL_DRAFTS), "why")).toMatchObject({
+      from: "draft",
+      by: "draft",
+      first: "quote",
+    });
+    // No colour is guessed from the personality alone (ORV-363): with no offer the page asks.
+    expect(sheet(bookOf({ ...STALL_DRAFTS, colorDraft: null }), "why").value).toBeNull();
   });
 
   it("rests the colour pages on the personality while its greys show", () => {
@@ -807,10 +815,14 @@ describe("the parts of the pages", () => {
     expect(sheet(book, "colours").logoArt).toBeNull();
     expect(sheet(bookOf(CLINIC), "brandOpener").logoArt).toBeNull();
     expect(value(book, "primary")).toMatchObject({ kind: "symbol", note: "drawn" });
+    // A drafted kind of logo is a symbol beside the name: the Brand Book needs a symbol (ORV-363).
     expect(value(bookOf(STALL_DRAFTS), "primary")).toMatchObject({
-      kind: "word",
+      kind: "symbol",
       note: "notPicked",
     });
+    const word = structuredClone(STALL_DRAFTS);
+    must(word.logo?.newest).frame.logoType = "wordmark";
+    expect(value(bookOf(word), "primary")).toMatchObject({ kind: "word" });
   });
 
   it("starts the sum of the logo higher with no brief", () => {
@@ -872,21 +884,120 @@ describe("the book's own logo, for the symbol at the head of every page", () => 
 });
 
 describe("the brief of a logo draft", () => {
-  it("names only an idea the book has a sentence for", () => {
-    const book = bookOf(TEA);
-    const ideas = value(book, "history").drafts.map((d) => d.idea);
-    for (const idea of ideas) expect([null, ...BOOK_BRIEF_IDEAS]).toContain(idea);
-    // The third idea of a symbol beside a name is a letter or a pattern: no words, so no brief.
+  it("has a sentence for every idea a draft can be drawn from", () => {
+    const every = (["wordmark", "symbol-plus-name"] as const).flatMap((logoType) =>
+      ["Aa", "123"].flatMap((name) => logoIdeasOf({ logoType, name })),
+    );
+    expect([...BOOK_BRIEF_IDEAS].sort()).toEqual([...new Set(every)].sort());
     const third = structuredClone(toBusinessView(TEA)) as BusinessView;
     const logo = must(third.foundation.find((n) => n.id === "logo-mark")) as unknown as {
       pick: { variation: number; promptVersion: string };
     };
     logo.pick.promptVersion = LOGO_PROMPT_VERSION;
     logo.pick.variation = 2;
-    const made = bookPagesOf(third);
-    expect(value(made, "logoIdea").idea).toBeNull();
-    expect(value(made, "logoIdea").sumTop).toBe(200);
-    logo.pick.variation = 1;
-    expect(value(bookPagesOf(third), "logoIdea").idea).toBe("abstract-shape");
+    expect(value(bookPagesOf(third), "logoIdea")).toMatchObject({ idea: "letter", sumTop: 330 });
+  });
+});
+
+describe("what the cut is told of each picture", () => {
+  it("is the kind of logo and the name of the frame it was drawn from", () => {
+    const saved = structuredClone(TEA);
+    const picked = must(saved.logo?.picked);
+    picked.draftId = "old-draft";
+    picked.frame.name = "Old Name";
+    picked.frame.logoType = "wordmark";
+    const book = bookOf(saved);
+    const drafts = value(book, "history").drafts;
+    expect(Object.keys(book.cuts).sort()).toEqual(drafts.map((d) => d.id).sort());
+    expect(book.cuts["old-draft"]).toEqual({ nameAlone: true, name: "Old Name" });
+    const { frame } = must(saved.logo?.newest);
+    expect(book.cuts[must(drafts[1]).id]).toEqual({
+      nameAlone: frame.logoType === "wordmark",
+      name: frame.name,
+    });
+    expect(bookOf(BARE).cuts).toEqual({});
+  });
+});
+
+describe("the words a colour starts from", () => {
+  const QUOTE = { labelKey: "business.field.offer", text: "ชาใบเต็ม" } as const;
+
+  it("are the carried colour's, also when its draft is no longer at hand", () => {
+    const view = toBusinessView(TEA);
+    const color = must(view.foundation.find((n) => n.id === "color")) as unknown as {
+      carried: Record<string, unknown>;
+      offers: unknown;
+    };
+    color.carried = { ...color.carried, from: "picked", quote: QUOTE };
+    color.offers = null;
+    expect(value(bookPagesOf(view), "why")).toMatchObject({ quote: QUOTE, first: "quote" });
+  });
+
+  it("are never those of another offer with the same value", () => {
+    const view = toBusinessView(TEA);
+    const color = must(view.foundation.find((n) => n.id === "color")) as unknown as {
+      carried: { hex: string; quote: unknown };
+      offers: unknown;
+    };
+    color.offers = { items: [{ hex: color.carried.hex, quote: QUOTE }] };
+    color.carried.quote = null;
+    expect(value(bookPagesOf(view), "why")).toMatchObject({ quote: null, first: "own" });
+  });
+});
+
+describe("the two cautions of a colour that is hard to use", () => {
+  it.each(["#E53935", "#FF6F61", "#FFF6CC", "#5A7D61"])(
+    "say nothing the book's own measures do not: %s",
+    (hex) => {
+      const saved = structuredClone(TEA);
+      saved.foundation = entriesOf(saved).map((e) => (e.node === "color" ? own(hex) : e));
+      const view = toBusinessView(saved);
+      const color = must(view.foundation.find((n) => n.id === "color")) as unknown as {
+        carried: { hardToRead: boolean; faint: boolean };
+      };
+      const book = bookPagesOf(view);
+      expect(value(book, "colourRules").three === "rules.3large").toBe(color.carried.hardToRead);
+      // A colour too faint on the hardest background is never the logo's ink on such a ground.
+      if (color.carried.faint) expect(book.theme.logo).toBe(book.theme.ink);
+    },
+  );
+});
+
+describe("page 4 over a logo that is the name alone", () => {
+  /** The tea shop with a name for a logo and this core idea. */
+  const made = (statement: string, logoType: "wordmark" | "symbol-plus-name") => {
+    const saved = structuredClone(TEA);
+    saved.foundation = entriesOf(saved).map((e) =>
+      e.node === "core-idea"
+        ? entry({
+            id: "bk-idea",
+            node: "core-idea",
+            kind: "written",
+            payload: { statement, remember: "x" },
+            createdAt: at,
+          })
+        : e,
+    );
+    must(saved.logo?.picked).frame.logoType = logoType;
+    return value(bookOf(saved), "idea");
+  };
+  const TWO_LINES = "ความอบอุ่นที่ส่งต่อกันได้ทุกเช้า";
+  const endsAt = ({ set }: ReturnType<typeof made>) => {
+    const { size, leading } = set.idea;
+    const lines = Math.ceil((bookWidthOf(set.idea.text, "heading") * size) / 1178);
+    return 138 + lines * size * leading;
+  };
+
+  it("holds the idea over the place of the name, which starts at 402", () => {
+    const wordmark = made(TWO_LINES, "wordmark");
+    expect(endsAt(wordmark)).toBeLessThanOrEqual(402);
+    expect(wordmark.nameRoom).toBe(true);
+    expect(endsAt(made(TWO_LINES, "symbol-plus-name"))).toBeGreaterThan(402);
+  });
+
+  it("keeps the whole idea where it cannot be held there, and gives the name no place", () => {
+    const long = made("รสเดิมของคุณยายในชามเล็กริมคลองบางกอกน้อย ".repeat(7).trim(), "wordmark");
+    expect(long.set.idea.cut).toBe(false);
+    expect(long.nameRoom).toBe(false);
   });
 });

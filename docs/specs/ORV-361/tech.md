@@ -62,6 +62,7 @@ A sentence of ours is sized by the screen with `bookSetIn(text, BOOK_PAGE_BOXES.
 - Colour: `bookThemeOf` gives the grounds, inks and mixes of design section 3 and of the mock's style block 2. `bookGlowInkOf(flood, glows, ink, symbol)` lowers a glow by hundredths until that ink reads 4.5 with the symbol on top. The cover is not measured: its words stand before x .42, on the colour or darker. `bookFieldsIn` orders touching fields and draws a line under 1.5 to 1.
 - Value for dark grounds (`brand-color.ts`): a colour at 7 to 1 on `#1C1915` keeps its hex, else the first lighter value of its hue that is at 7 there and 1.5 from the colour.
 - Text: `bookSetIn` is `book-fit-1` with `book-lead-1` and the phone steps 88 to 24. `thai-keep-1` holds "คน" too, a number keeps its unit, and `name-keep-2` never ends a line of the name on a title. Two `keep` runs side by side may break between them: the screen puts a break opportunity there.
+- A number written in Thai words keeps the word after it, as a number in digits keeps its unit. In a name of two scripts the Latin words stay together, up to 24 letters.
 - AI readings of the answers never reach a value.
 
 ## The pieces of the logo on a page (decided 2026-12-25)
@@ -82,7 +83,11 @@ A sentence of ours is sized by the screen with `bookSetIn(text, BOOK_PAGE_BOXES.
 Values the record gained for the screens:
 
 - `BookPages.logo`, above.
-- `BOOK_BRIEF_IDEAS`: the ideas of a logo draft the design has a sentence for (picture, abstract shape, empty space, one form). Another idea (letter, pattern, picture in letter, long line) gives `idea: null`, so no brief is drawn and the sum starts at 200, as for a picture from before briefs were kept.
+- `BookPages.cuts`: what the cut is told of each picture a page draws, by draft id (`nameAlone` when the frame the picture was drawn from has the logo type `wordmark`, `name` as that frame has it). `useLogoKit(src, kit, about)` hands it to `cutLogo` and keeps one reading for each address and `about` (ORV-375, "What the board knows").
+- `BOOK_BRIEF_IDEAS`: the eight ideas of a logo draft, each with a sentence in the two languages (design section 8). A picture from before briefs were kept gives `idea: null`.
+- `nameRoom` on page 4: false when the core idea takes the place under it where a logo that is the name alone would stand. Where it can be, the idea is fitted into the 250 units above that place without being cut; else it is set in its full box and the page has no big name.
+- The words a colour starts from (page 28) are `carried.quote` of the Colour node, so a pick from an older draft keeps them. `rules` is the only source with a curated value for dark.
+- Page 6's ring: a label holds two names at most, each on its own line, then `more`; labels that would stand on each other become one; a name over its room is shortened further; near-black and near-white brands stand three at most with the rest counted (`greysMore`), their row moved down under a label that reaches it. `BOOK_RING_BOX` is 559 high.
 - `BOOK_PAGE_FOOT.contents.last` is 262, one column: the label of the logo stands on the contents too, which show a piece of it.
 
 ## Impact

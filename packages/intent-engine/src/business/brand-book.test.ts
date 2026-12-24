@@ -23,7 +23,7 @@ import {
   TEA_NAME,
   TEA_STATEMENT,
 } from "./brand-book-fixtures";
-import { NO_COLOUR, project, SKIPPED_STEPS, STALE } from "./guidebook-fixtures";
+import { at, entry, NO_COLOUR, project, SKIPPED_STEPS, STALE } from "./guidebook-fixtures";
 import { BUSINESS_READ_MODEL, modelReading, readBusiness } from "./read";
 import {
   FIXTURE_ANSWER,
@@ -283,7 +283,7 @@ describe("a project of drafts", () => {
     expect(page(book, "personality").by).toBe("ai");
     expect(page(book, "personality").waitsFor).toEqual(["positioning", "identity-frame"]);
     expect(page(book, "logo").by).toBe("ai");
-    expect(page(book, "palette").by).toBe("rules");
+    expect(page(book, "palette").by).toBe("ai");
     expect(page(book, "faces").by).toBe("rules");
   });
 
@@ -665,8 +665,8 @@ describe("page 12, where this came from (row 7)", () => {
     expect(parts(bookOf(STALL_DRAFTS))).toEqual([
       ["own", ["answers 3"]],
       ["form", ["name 1"]],
-      ["ai", ["core-idea 2", "positioning 4", "identity-frame 5", "logo-mark 6"]],
-      ["rules", ["architecture 4", "logo-type 6", "color 8", "typography 10"]],
+      ["ai", ["core-idea 2", "positioning 4", "identity-frame 5", "logo-mark 6", "color 8"]],
+      ["rules", ["architecture 4", "logo-type 6", "typography 10"]],
     ]);
     // The clinic has no logo yet; its logo type is worked out from the name.
     expect(parts(bookOf(CLINIC)).at(-1)).toEqual([null, ["logo-mark 6"]]);
@@ -688,8 +688,19 @@ describe("page 12, where this came from (row 7)", () => {
   });
 
   it("lists the rules of a colour the rules decided", () => {
+    // The rules decide a colour only against the competitors' colours, with no offer (ORV-363).
     const rules = bookOf({
       ...STALL_DRAFTS,
+      colorDraft: null,
+      foundation: [
+        entry({
+          id: "bb-lineup",
+          node: "competitive-frame",
+          kind: "lineup",
+          payload: { lineup: [{ name: "Rival", hex: "#2B6CB0" }] },
+          createdAt: at,
+        }),
+      ],
     }).makers.find((m) => m.by === "rules");
     expect(must(rules).ids.some((id) => id.startsWith("color."))).toBe(true);
   });

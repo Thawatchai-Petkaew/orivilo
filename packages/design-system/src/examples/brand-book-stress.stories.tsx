@@ -10,8 +10,10 @@ import {
   BLUE,
   type BookFixture,
   CHECK,
+  CROWD,
   DRAFT,
   LONG,
+  NAME_ALONE,
   RED,
   SKIPPED,
   VIOLET,
@@ -136,3 +138,38 @@ export const LongestEnglishSecond = audit(LONG, SECOND, "en");
 export const LongestPhoneFirst = audit(LONG, FIRST, "th", "phone");
 export const LongestPhoneSecond = audit(LONG, SECOND, "th", "phone");
 export const LongestPhoneFourth = audit(LONG, FOURTH, "th", "phone");
+
+/** Twenty other brands: no name on the ring leaves the page or stands on another word. */
+export const CrowdedRing = audit(CROWD, ["market"]);
+export const CrowdedRingEnglish = audit(CROWD, ["market"], "en");
+
+/** Two cautions, the most there are, end inside the top half of the page of colour rules. */
+const cautions = (locale: Locale): Story => ({
+  ...audit(YELLOW, ["colourRules"], locale),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const page = held(canvasElement.querySelector("[data-book-page]")).getBoundingClientRect();
+    const lines = [...canvasElement.querySelectorAll("[data-book-caution]")];
+    await expect(lines).toHaveLength(2);
+    for (const line of lines) {
+      const units = ((line.getBoundingClientRect().bottom - page.top) / page.width) * 1280;
+      await expect(units).toBeLessThanOrEqual(392);
+    }
+    await expectPagesRead(canvasElement, "sheet", 1);
+  },
+});
+
+export const TwoCautions = cautions("th");
+export const TwoCautionsEnglish = cautions("en");
+
+/** A name for a logo under a two-line idea: the two never stand on each other. */
+export const IdeaOverName: Story = {
+  ...audit(NAME_ALONE, ["idea"]),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const idea = held(canvasElement.querySelector(".p-idea .body .big")).getBoundingClientRect();
+    const name = held(canvasElement.querySelector("[data-book-shape]")).getBoundingClientRect();
+    await expect(idea.bottom).toBeLessThanOrEqual(name.top);
+    await expectPagesRead(canvasElement, "sheet", 1);
+  },
+};

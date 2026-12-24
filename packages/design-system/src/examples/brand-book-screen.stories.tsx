@@ -312,6 +312,32 @@ export const CutInTheBrowser: Story = {
   },
 };
 
+/**
+ * The cut is told what the board knows: asked for the name alone, the same picture gives no symbol,
+ * so the head of a page takes the name.
+ */
+export const CutKnowsTheBoard: Story = {
+  args: {
+    ...of(TEA),
+    kits: {},
+    book: {
+      ...TEA.book,
+      cuts: Object.fromEntries(
+        Object.keys(TEA.book.cuts).map((id) => [id, { nameAlone: true, name: TEA.book.name }]),
+      ),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(sheet(canvasElement, "grounds").dataset["bookLogo"]).toBe("ready"), {
+      timeout: 4000,
+    });
+    await expect(sheet(canvasElement, "idea").querySelector(".head [data-book-piece]")).toBeNull();
+    await expect(
+      textOf(must(sheet(canvasElement, "idea").querySelector(".head bdi"), "name")),
+    ).toBe(TEA.book.name);
+  },
+};
+
 /** A picture that cannot be read: the pages say so, and give no download. */
 export const PictureFailed: Story = {
   args: {

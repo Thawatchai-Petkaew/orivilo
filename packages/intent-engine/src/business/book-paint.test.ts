@@ -182,7 +182,7 @@ describe("the one place the colour comes from", () => {
     expect(bookColourOf({ ...carried, family: "cyan" })?.dark).toBe("#2F6B4F");
   });
 
-  it.each(["rules", "candidate"] as const)("takes the set's dark value for %s", (from) => {
+  it.each(["rules"] as const)("takes the set's dark value for %s", (from) => {
     const set = COLOR_SWATCHES.signature.magenta["brand.signature"];
     expect(bookColourOf({ from, family: "magenta", hex: set.light })).toMatchObject(set);
   });

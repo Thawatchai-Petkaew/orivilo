@@ -7,6 +7,7 @@ import {
   BOOK_SMALL_WORDS,
   BOOK_SPECIMENS,
   bookAnswer,
+  bookRunsOf,
   bookLinesOf,
   bookName,
   bookSet,
@@ -474,5 +475,31 @@ describe("the words of the personality on one line", () => {
   it("is null for a sentence, and for words too long for the line", () => {
     expect(bookWordRow("สงบ")).toBeNull();
     expect(bookWordRow("WWWWWWWW, WWWWWWWW, WWWWWWWW, WWWWWWWW")).toBeNull();
+  });
+});
+
+describe("what the real drafts showed", () => {
+  const kept = (runs: ReadonlyArray<{ text: string; keep: boolean }>) =>
+    runs.filter((run) => run.keep).map((run) => run.text);
+
+  it("keeps a number written in Thai words with its unit", () => {
+    for (const [text, run] of [
+      ["มีเวลาเงียบสิบนาทีก่อนเริ่มงาน", "สิบนาที"],
+      ["ลูกค้าอีกสิบสองคนที่รอ", "สิบสองคน"],
+      ["ชงสามแบบในหม้อเดียว", "สามแบบ"],
+    ] as const) {
+      expect(kept(bookRunsOf(text)[0] ?? []), text).toContain(run);
+    }
+    // A number inside another word is no number.
+    expect(kept(bookRunsOf("เราสามารถช่วยคุณได้")[0] ?? [])).not.toContain("สามารถ");
+  });
+
+  it("breaks a name in two scripts between them, not inside the Latin part", () => {
+    const name = "มะลิ Mali Home";
+    expect(kept(bookRunsOf(name, name, true).flat())).toEqual(["มะลิ", "Mali Home"]);
+    const set = bookSetIn(name, BOOK_PAGE_BOXES.equation, name);
+    expect(set.size * bookWidthOf("Mali Home", "heading")).toBeLessThanOrEqual(
+      BOOK_PAGE_BOXES.equation.width,
+    );
   });
 });

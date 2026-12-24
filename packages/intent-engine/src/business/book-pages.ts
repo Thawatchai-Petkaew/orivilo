@@ -49,7 +49,7 @@ import type { LogoTypeOutcome } from "./expression";
 import { type AxisPoint, MARK_NUMBERS, type MarkRef } from "./foundation-marks";
 import { TYPOGRAPHY_RULE } from "./guidebook";
 import { LOGO_PROMPT_VERSION } from "./logo-image";
-import { logoIdeasOf, logoLetterOf } from "./logo-prompt";
+import { type LogoIdea, logoIdeasOf, logoLetterOf } from "./logo-prompt";
 import type { BusinessFieldId, BusinessNodeId } from "./place";
 import type { RunGate } from "./run";
 import type { Standing } from "./standing";
@@ -223,7 +223,7 @@ function idsOf(view: BusinessView, node: PartNode): string[] {
       const { decisions, drafted, carried } = bookNodeOf(view, "color");
       const held: BookCarried | null = carried;
       // The rules decided the colour, or a person or a model did: then no rule id is its reason.
-      if (held?.from !== "rules" && held?.from !== "candidate") return of(held?.modelId);
+      if (held?.from !== "rules") return of(held?.modelId);
       return of(
         ...(["signature", "neutral", "canvas"] as const).map(
           (key) => (decisions?.[key] ?? drafted?.[key])?.rule,
@@ -372,6 +372,9 @@ export type BookLogo = {
   picked: boolean;
 };
 
+/** The kind of logo and the written name of the frame a picture was drawn from. */
+export type BookCut = { nameAlone: boolean; name: string };
+
 /** `brand-palette-1` as the board holds it; a part it does not hold is null. */
 export type BookPalette = Pick<BrandPalette, "greys" | "background"> & {
   signature: { light: string; dark: string };
@@ -472,6 +475,8 @@ export type BookSheetValue =
       offer: string | null;
       industry: string | null;
       set: { idea: BookText };
+      /** False when the idea takes the place a logo that is the name alone would stand in. */
+      nameRoom: boolean;
       /** The notes that hold an answer, from the start; `x` is in units. */
       notes: Array<{ id: "offer" | "remember" | "industry"; x: number; set: BookText }>;
     }
@@ -776,7 +781,16 @@ const symbolOf =
   };
 
 /** The ideas the book has a sentence for (design section 8); another says no brief. */
-export const BOOK_BRIEF_IDEAS = ["picture", "abstract-shape", "empty-space", "one-form"] as const;
+export const BOOK_BRIEF_IDEAS = [
+  "picture",
+  "abstract-shape",
+  "letter",
+  "pattern",
+  "empty-space",
+  "one-form",
+  "picture-in-letter",
+  "long-line",
+] as const satisfies readonly LogoIdea[];
 export type BookBriefIdea = (typeof BOOK_BRIEF_IDEAS)[number];
 
 function ideaOf(
@@ -881,6 +895,8 @@ const typePage =
 /** The sizes and places of the mock that are no rule of the record's own. */
 const NOTE_X = [51, 457, 863] as const;
 const NOTE_WIDTH = 366;
+/** The idea's box where the name stands under it: from 138 to the name's place at 402. */
+const IDEA_OVER_NAME = { ...BOOK_PAGE_BOXES.idea, height: 250 } as const;
 const SUM_TOP = { brief: 330, bare: 200 } as const;
 const BAR_SHARE: Record<AxisPoint, number> = { 1: 68, 2: 60, 3: 50, 4: 40, 5: 32 };
 const NEVER = { size: 18, width: 1150 } as const;
@@ -1002,7 +1018,8 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     nodes: ["core-idea"],
     asks: "core-idea",
     art: "piece",
-    read: ({ view, values, name }) => {
+    read: (context) => {
+      const { view, values, name } = context;
       const idea = values["core-idea"];
       if (idea === null) return null;
       const { remember } = bookNodeOf(view, "core-idea");
@@ -1014,13 +1031,19 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
           ["industry", answers.industry],
         ] as const
       ).flatMap(([id, text]) => (text ? [{ id, text }] : []));
+      // The name alone stands under the idea (design section 4): the idea is held over its place
+      // where it can be without being cut.
+      const over = logoOf(context) !== null && nameAloneOf(context);
+      const low = over ? bookSetIn(idea, IDEA_OVER_NAME, name) : null;
+      const held = low !== null && !low.cut ? low : null;
       return {
         value: {
           page: "idea",
           idea,
           remember,
           ...answers,
-          set: { idea: bookSetIn(idea, BOOK_PAGE_BOXES.idea, name) },
+          set: { idea: held ?? bookSetIn(idea, BOOK_PAGE_BOXES.idea, name) },
+          nameRoom: !over || held !== null,
           notes: notes.map(({ id, text }, i) => ({
             id,
             x: NOTE_X[i] as number,
@@ -1466,7 +1489,6 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     after: "colours",
     read: colourPage((palette, { view, values, theme, name }) => {
       const color = bookNodeOf(view, "color");
-      const offer = color.offers?.items.find((item) => item.hex === palette.signature.light);
       const drafted = values["identity-frame"]?.points;
       const points =
         color.points ??
@@ -1480,7 +1502,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
       const neutral = (color.decisions?.neutral ?? color.drafted?.neutral)?.value ?? null;
       const canvas = (color.decisions?.canvas ?? color.drafted?.canvas)?.value ?? null;
       const from = color.carried?.from ?? "own";
-      const quote = offer?.quote ?? null;
+      const quote = color.carried?.quote ?? null;
       const reason = values.color?.reason ?? null;
       const because = (
         axis: "warm" | "premium",
@@ -1883,6 +1905,8 @@ export type BookPages = {
   theme: BookTheme;
   /** The picked draft, else the carried one: its pieces stand at the head of every page. */
   logo: BookLogo | null;
+  /** What the cut is told of each picture a page draws, by the draft's id (ORV-375 `about`). */
+  cuts: Record<string, BookCut>;
   pages: BookSheet[];
   /** The columns of the contents page: the chapters, then the pages after them. */
   contents: BookColumn[];
@@ -2064,6 +2088,22 @@ function contentsOf(pages: readonly BookSheet[]): BookColumn[] {
   ];
 }
 
+const cutOf = ({ logoType, name }: LogoMarkPick["frame"]): BookCut => ({
+  nameAlone: logoType === "wordmark",
+  name,
+});
+
+/** Every picture a page draws: the drafts of the round, the carried one and the pick. */
+function cutsOf(view: BusinessView): Record<string, BookCut> {
+  const { round, pick, drafted } = bookNodeOf(view, "logo-mark");
+  return Object.fromEntries([
+    ...(round === null ? [] : round.drafts.map((d) => [d.id, cutOf(round.frame)] as const)),
+    ...[drafted, pick].flatMap((held) =>
+      held === null ? [] : [[held.draftId, cutOf(held.frame)] as const],
+    ),
+  ]);
+}
+
 export function bookPagesOf(view: BusinessView): BookPages {
   const values = bookValuesOf(view);
   const color = bookNodeOf(view, "color");
@@ -2084,6 +2124,7 @@ export function bookPagesOf(view: BusinessView): BookPages {
     name: context.name,
     theme,
     logo: logoOf(context)?.art ?? null,
+    cuts: cutsOf(view),
     pages,
     contents,
     waiting,

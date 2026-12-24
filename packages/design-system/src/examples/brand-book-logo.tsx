@@ -258,7 +258,7 @@ type DraftOf = ValueOf<"history">["drafts"][number];
 function Draft({ c, draft, picture }: { c: PageContext; draft: DraftOf; picture: number }) {
   const { words } = c;
   const src = c.sources[draft.id];
-  const read = useLogoKit(src, c.kits[draft.id]);
+  const read = useLogoKit(src, c.kits[draft.id], c.book.cuts[draft.id]);
   const brief = draft.idea === null ? null : briefOf(c, draft.idea);
   return (
     <div

@@ -122,9 +122,29 @@ const KEEP = new RegExp(
 // A number with the small word before it and the space after it.
 const NUMBER = new RegExp(`(?:(?:${BOOK_SMALL_WORDS.join("|")})\\s?)?\\d[\\d.,:%]*(\\s)?`, "g");
 
+/** The words Thai writes a number with. */
+const NUMBER_WORDS = new Set(
+  "หนึ่ง เอ็ด สอง ยี่ สาม สี่ ห้า หก เจ็ด แปด เก้า สิบ ร้อย พัน หมื่น แสน ล้าน".split(" "),
+);
+
+/** A number written in words with the Thai word after it: "สิบนาที". */
+function wordNumbersOf(text: string): Array<[number, number]> {
+  const found = [...words.segment(text)];
+  const spans: Array<[number, number]> = [];
+  for (let i = 0; i < found.length; i += 1) {
+    let end = i;
+    while (NUMBER_WORDS.has(found[end]?.segment ?? "")) end += 1;
+    const unit = found[end];
+    if (end === i || unit === undefined || !isThai(unit.segment)) continue;
+    spans.push([found[i]?.index ?? 0, unit.index + unit.segment.length]);
+    i = end;
+  }
+  return spans;
+}
+
 /** The stretches that hold a number with its unit: "ใน 5 นาที" never breaks. */
 function numbersOf(text: string): Array<[number, number]> {
-  return [...text.matchAll(NUMBER)].map((found) => {
+  const digits = [...text.matchAll(NUMBER)].map((found): [number, number] => {
     let end = found.index + found[0].length;
     const rest = text.slice(end);
     if (found[1] !== undefined && isThai(rest.slice(0, 1))) {
@@ -132,6 +152,7 @@ function numbersOf(text: string): Array<[number, number]> {
     } else if (found[1] !== undefined) end -= found[1].length;
     return [found.index, end];
   });
+  return [...digits, ...wordNumbersOf(text)].sort(([a], [b]) => a - b);
 }
 
 /** `name-keep-2`: words a name leans on. A line of the name never ends on one. */
@@ -152,7 +173,28 @@ function nameGroupsOf(name: string): string[] {
     groups.push(held);
     held = "";
   }
-  return held === "" ? groups : [...groups, held];
+  return latinJoined(held === "" ? groups : [...groups, held]);
+}
+
+/** In a name of two scripts the Latin words stay together: the line breaks between the scripts. */
+function latinJoined(groups: readonly string[]): string[] {
+  const latin = (group: string | undefined) =>
+    group !== undefined && group.trim() !== "" && !isThai(group);
+  const out: string[] = [];
+  for (const group of groups) {
+    const space = out.at(-1);
+    const before = out.at(-2);
+    const joined = `${before}${space}${group}`;
+    if (
+      latin(group) &&
+      space?.trim() === "" &&
+      latin(before) &&
+      joined.length <= BOOK_NAME_KEEP_MAX
+    ) {
+      out.splice(-2, 2, joined);
+    } else out.push(group);
+  }
+  return out;
 }
 
 /** A run of a text; `keep` runs never break. Two keep runs side by side may break between. */

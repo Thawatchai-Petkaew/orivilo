@@ -491,7 +491,12 @@ const BOOK_ROWS = (() => {
     })
     .filter((row) => !/^(face\.|$)/.test(row.key));
 })();
-const BOOK_KEYS = BOOK_ROWS.map((row) => `business.book.${row.key}`);
+/** Page 6's words for the names a label counts: design section 7, row 6, not in its words table. */
+const BOOK_MORE = { th: "และอีก {n}", en: "and {n} more" };
+const BOOK_KEYS = [
+  ...BOOK_ROWS.map((row) => `business.book.${row.key}`),
+  "business.book.market.more",
+];
 
 describe("Brand Book, strings", () => {
   it("reads the entries of the design's words table", () => {
@@ -503,6 +508,7 @@ describe("Brand Book, strings", () => {
     for (const row of BOOK_ROWS) {
       expect(at(catalog, row.key), row.key).toBe(row[locale]);
     }
+    expect(at(catalog, "market.more")).toBe(BOOK_MORE[locale]);
   });
 });
 /** The label of the brand's colour in a logo's "Drawn from" (ORV-364 tech notes section 2). */

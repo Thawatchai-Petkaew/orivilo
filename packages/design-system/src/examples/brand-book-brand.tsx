@@ -61,7 +61,7 @@ function Idea({ c, value }: { c: PageContext; value: ValueOf<"idea"> }) {
   };
   return (
     <Frame c={c} ground="g-deep ground-open">
-      <Shape c={c} />
+      {value.nameRoom || c.symbol !== null ? <Shape c={c} /> : null}
       <p className="at t18 mute" style={box(51, 102)}>
         {words.page.idea}
       </p>
@@ -160,7 +160,7 @@ function Ring({ c, ring }: { c: PageContext; ring: BookRing }) {
   return (
     <svg
       className="at bk-ring"
-      style={box(536, 92, 717, 604)}
+      style={box(536, 92, 717, 626)}
       viewBox={`${x} ${y} ${width} ${height}`}
       aria-hidden="true"
     >
@@ -205,8 +205,16 @@ function Ring({ c, ring }: { c: PageContext; ring: BookRing }) {
           textAnchor={label.anchor}
           dominantBaseline="middle"
           fill="var(--bk-i)"
+          data-book-label=""
         >
-          {label.names.join(", ")}
+          {[
+            ...label.names,
+            ...(label.more > 0 ? [fill(c.words.market.more, { n: label.more })] : []),
+          ].map((line, at) => (
+            <tspan key={at} x={label.x} dy={at === 0 ? 0 : 17}>
+              {line}
+            </tspan>
+          ))}
         </text>
       ))}
       {ring.greys.map((grey, i) => (
@@ -217,6 +225,16 @@ function Ring({ c, ring }: { c: PageContext; ring: BookRing }) {
           </text>
         </g>
       ))}
+      {ring.greysMore === null ? null : (
+        <text
+          x={ring.greysMore.x}
+          y={ring.greysMore.y + 1}
+          dominantBaseline="middle"
+          fill="var(--bk-i)"
+        >
+          {fill(c.words.market.more, { n: ring.greysMore.n })}
+        </text>
+      )}
       {own.hand === null ? null : (
         <>
           <path

@@ -971,6 +971,13 @@
   margin-top: calc(var(--u) * 18);
   padding: 0 calc(var(--u) * 22);
 }
+/* With a caution under it the bar is lower, so the two stay inside the top half of the page. */
+:where(.bk-page) .quarter:has([data-book-caution]) .spec {
+  height: calc(var(--u) * 46);
+}
+:where(.bk-page) .quarter:has([data-book-caution]) [data-book-caution] {
+  margin-top: calc(var(--u) * 4);
+}
 :where(.bk-page) .spec svg {
   position: absolute;
   inset: 0;

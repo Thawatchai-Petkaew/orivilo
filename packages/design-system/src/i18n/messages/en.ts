@@ -779,6 +779,7 @@ export const en: Messages = {
         none: "None of these brands use",
         share: "Brands in the same colour family as {name}: {n} of {count}",
         given: "Colours given by the owner, not looked up",
+        more: "and {n} more",
         noColours: "No competitors' colours yet. Add them at: {node} (optional)",
         thin: "Only {count} brands' colours, so this is a rough picture",
       },
@@ -799,6 +800,10 @@ export const en: Messages = {
         "abstract-shape": "Two or three plain shapes, joined into one.",
         "empty-space": "The empty space in the shape draws a second picture.",
         "one-form": "Every letter, built from the same few strokes.",
+        letter: "One letter of the name, reshaped into a sign.",
+        pattern: "One plain shape, repeated in a rhythm.",
+        "picture-in-letter": "One small picture, drawn into a letter of the name.",
+        "long-line": "One stroke runs on from a letter and ties the name together.",
         logo: "Logo",
       },
       primary: {

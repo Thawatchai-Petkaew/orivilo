@@ -1,5 +1,6 @@
 import type { StoredBrandDraft } from "./brand-draft";
-import type { StoredEntry } from "./foundation";
+import type { StoredColorDraft } from "./color-draft";
+import { draftedPersonality, type StoredEntry } from "./foundation";
 import { entry, logoRound, at, NEWEST, AXES } from "./guidebook-fixtures";
 import { storedIntakeSchema } from "./intake";
 import { logoFrameOf, type LogoFrameReady } from "./logo-image";
@@ -96,6 +97,7 @@ type Parts = {
   statement?: string | null;
   positioningDraft?: StoredDraft | null;
   brandDraft?: StoredBrandDraft | null;
+  colorDraft?: StoredColorDraft | null;
   entries?: StoredEntry[];
 };
 export const savedOf = (parts: Parts): SavedBusiness => ({
@@ -107,6 +109,7 @@ export const savedOf = (parts: Parts): SavedBusiness => ({
     draft: parts.positioningDraft ?? null,
   },
   brandDraft: parts.brandDraft ?? null,
+  colorDraft: parts.colorDraft ?? null,
   foundation: parts.entries ?? [],
 });
 
@@ -185,6 +188,27 @@ export const stallBrandDraft: StoredBrandDraft = {
   },
 };
 
+/** The offers of the run's colour step for the stall, on the values its drafts hold now. */
+const stallColorDraft: StoredColorDraft = {
+  ...made,
+  id: "bk-cd",
+  job: "color-draft",
+  options: [
+    { hex: "#B3421B", name: "Wok flame", reason: "The flame under the wok." },
+    { hex: "#1F6F5C", name: "Spring green", reason: "The greens of the day." },
+  ].map((offer) => ({
+    ...offer,
+    quote: { answer: "idea", start: 0, end: 3, text: STALL_INTAKE.idea.slice(0, 3) },
+  })),
+  brand: {
+    on: {
+      positioning: STALL_STATEMENT,
+      personality: draftedPersonality(stallBrandDraft),
+      coreIdea: "Lunch you can hear",
+    },
+  },
+};
+
 /** The food stall just after the run: every value is a draft, the name comes from the form. */
 export const STALL_DRAFTS = withRound(
   savedOf({
@@ -192,6 +216,7 @@ export const STALL_DRAFTS = withRound(
     intake: STALL_INTAKE,
     positioningDraft: stallPositioningDraft,
     brandDraft: stallBrandDraft,
+    colorDraft: stallColorDraft,
   }),
   false,
 );

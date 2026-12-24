@@ -51,9 +51,7 @@ export function bookColourOf(carried: BookCarried | null | undefined): BookColou
     COLOR_SWATCHES.signature;
   // A rule-made colour is one of the curated sets, which holds its own value for dark.
   const curated =
-    carried.from === "rules" || carried.from === "candidate"
-      ? signatures[carried.family]?.["brand.signature"]?.dark
-      : undefined;
+    carried.from === "rules" ? signatures[carried.family]?.["brand.signature"]?.dark : undefined;
   return {
     light,
     dark: carried.palette?.signature.dark ?? curated ?? light,

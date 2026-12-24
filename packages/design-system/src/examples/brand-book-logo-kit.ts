@@ -1,13 +1,14 @@
 "use client";
 
-import { cutLogo, LOGO_BOUNDS, type LogoKit } from "@orivilo/intent-engine";
+import { type BookCut, cutLogo, LOGO_BOUNDS, type LogoKit } from "@orivilo/intent-engine";
 import { useCallback, useSyncExternalStore } from "react";
 
 /**
  * The pieces of a logo picture (ORV-361 tech notes, "The pieces of the logo on a page"): the browser
  * cuts each picture once. The picture is read through its own address, drawn on a canvas, scaled down
- * to `LOGO_BOUNDS.longSidePx` when it is larger, and handed to `cutLogo`. The answer is kept for the
- * life of the page by `src`, so every page, card and viewer shares one reading. Nothing is stored.
+ * to `LOGO_BOUNDS.longSidePx` when it is larger, and handed to `cutLogo` with what the board knows of
+ * the picture (`BookPages.cuts`). The answer is kept for the life of the page by `src` and by that, so
+ * every page, card and viewer shares one reading. Nothing is stored.
  */
 export type LogoRead =
   | { state: "loading" }
@@ -22,7 +23,7 @@ const LOADING: LogoRead = { state: "loading" };
 type Entry = { read: LogoRead; done: Promise<void>; listeners: Set<() => void> };
 const entries = new Map<string, Entry>();
 
-async function kitOf(src: string): Promise<LogoKit> {
+async function kitOf(src: string, about: BookCut | undefined): Promise<LogoKit> {
   const image = new Image();
   image.src = src;
   await image.decode();
@@ -37,14 +38,15 @@ async function kitOf(src: string): Promise<LogoKit> {
   if (context === null) throw new Error("no canvas");
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-  return cutLogo(data, canvas.width, canvas.height);
+  return cutLogo(data, canvas.width, canvas.height, about);
 }
 
-function entryOf(src: string): Entry {
-  const held = entries.get(src);
+function entryOf(src: string, about: BookCut | undefined): Entry {
+  const key = JSON.stringify([src, about?.nameAlone, about?.name]);
+  const held = entries.get(key);
   if (held !== undefined) return held;
   const entry: Entry = { read: LOADING, done: Promise.resolve(), listeners: new Set() };
-  entries.set(src, entry);
+  entries.set(key, entry);
   const settle = (read: LogoRead) => {
     entry.read = read;
     for (const listener of entry.listeners) listener();
@@ -56,7 +58,7 @@ function entryOf(src: string): Entry {
       done();
     }, LOGO_WAIT_MS);
   });
-  const cut = kitOf(src)
+  const cut = kitOf(src, about)
     .then((kit) => settle({ state: "ready", kit }))
     // A picture a person may not read any more is a 404: it reads as not there, and no error of the
     // route reaches the page.
@@ -67,20 +69,20 @@ function entryOf(src: string): Entry {
 }
 
 /** The reading of one picture; a kit handed in wins, so stories and tests need no canvas. */
-export function useLogoKit(src: string | undefined, handed?: LogoKit): LogoRead {
+export function useLogoKit(src: string | undefined, handed?: LogoKit, about?: BookCut): LogoRead {
   const read = src !== undefined && handed === undefined;
   const subscribe = useCallback(
     (listener: () => void) => {
       if (!read) return () => undefined;
-      const { listeners } = entryOf(src);
+      const { listeners } = entryOf(src, about);
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    [read, src],
+    [read, src, about],
   );
   const held = useSyncExternalStore(
     subscribe,
-    () => (read ? entryOf(src).read : LOADING),
+    () => (read ? entryOf(src, about).read : LOADING),
     () => LOADING,
   );
   if (handed !== undefined) return { state: "ready", kit: handed };
@@ -88,9 +90,12 @@ export function useLogoKit(src: string | undefined, handed?: LogoKit): LogoRead 
 }
 
 /** Waits until every reading has ended, or for `wait`: else a page prints with an empty place. */
-export async function logosRead(sources: readonly string[], wait: number): Promise<void> {
+export async function logosRead(
+  pictures: ReadonlyArray<{ src: string; about: BookCut | undefined }>,
+  wait: number,
+): Promise<void> {
   await Promise.race([
-    Promise.all(sources.map((src) => entryOf(src).done)),
+    Promise.all(pictures.map(({ src, about }) => entryOf(src, about).done)),
     new Promise((done) => setTimeout(done, wait)),
   ]);
 }

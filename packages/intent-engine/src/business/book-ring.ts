@@ -15,7 +15,7 @@ import {
 } from "../color-audit";
 import { bookWidthOf } from "./book-fit";
 
-export const BOOK_RING_BOX = { x: -70, y: 8, width: 640, height: 539 } as const;
+export const BOOK_RING_BOX = { x: -70, y: 8, width: 640, height: 559 } as const;
 const CENTRE = { x: 250, y: 277 };
 /** The radius of the ring, of the families' names inside it and of the brands' names outside. */
 const RADIUS = 190;
@@ -31,8 +31,19 @@ const NAME_MAX = 16;
 const OWN_NAME_MAX = 11;
 const THIN_UNDER = 3;
 const NAME_UNITS = 14.4;
+/** A label names two at most; the rest are counted. */
+const LABEL_NAMES = 2;
+const LINE = 17;
+/** A label this far to the top or the bottom (the cosine of its hue) grows away from the ring. */
+const AWAY = 0.5;
 const GREY_Y = 524;
 const GREY_STEP = 150;
+/** The near-black and near-white brands named in their row; the rest are counted. */
+const GREYS_NAMED = 3;
+/** The room of a name in that row: its step, less its dot and a gap. */
+const GREY_ROOM = GREY_STEP - 26;
+/** Room kept for "and {n} more", a sentence of ours. */
+const MORE_WIDTH = 80;
 
 const letters = new Intl.Segmenter("th", { granularity: "grapheme" });
 const lettersOf = (text: string) => [...letters.segment(text)].map((s) => s.segment);
@@ -44,6 +55,18 @@ const shortened = (name: string) => {
         .slice(0, NAME_MAX - 1)
         .join("")
         .trimEnd()}…`;
+};
+
+const widthOf = (text: string) => bookWidthOf(text, "reading") * NAME_UNITS;
+/** A name shortened further until it has its room. */
+const fitted = (name: string, room: number) => {
+  let held = lettersOf(shortened(name).replace(/…$/, ""));
+  let text = shortened(name);
+  while (widthOf(text) > room && held.length > 1) {
+    held = held.slice(0, -1);
+    text = `${held.join("").trimEnd()}…`;
+  }
+  return text;
 };
 
 export type BookAnchor = "start" | "middle" | "end";
@@ -71,10 +94,15 @@ export type BookRing = {
   /** A family two or more use is a lighter part of the ring: an arc on the ring's radius. */
   bands: Array<{ family: ChromaticFamily; radius: number; start: Point; end: Point }>;
   dots: Array<Point & { hex: string }>;
-  /** The names of the dots, outside the ring, a name over 16 letters shortened. */
-  labels: Array<Point & { anchor: BookAnchor; names: string[] }>;
-  /** The brands with no hue, under the ring. */
+  /**
+   * The names of the dots, outside the ring: two at most in one label, each on its own line from
+   * `y` down, then `more` counted. A name over 16 letters, or over its room, is shortened.
+   */
+  labels: Array<Point & { anchor: BookAnchor; names: string[]; more: number }>;
+  /** The brands with no hue, under the ring, three at most. */
   greys: Array<Point & { hex: string; name: string; textX: number }>;
+  /** Where the rest of the brands with no hue are counted. */
+  greysMore: (Point & { n: number }) | null;
   own: Point & {
     radius: number;
     hex: string;
@@ -92,6 +120,89 @@ export type BookRing = {
   /** Too few colours to say more than roughly. */
   thin: boolean;
 };
+
+type Placed = { hue: number; name: string };
+type Span = { left: number; right: number; top: number; bottom: number };
+const meets = (a: Span, b: Span) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/** The label of a group of dots at its first hue, and the room it takes. */
+function labelOf(group: readonly Placed[]) {
+  const hue = group[0]?.hue ?? 0;
+  const point = placeOf(hue, LABEL_RADIUS);
+  const anchor = sideOf(point.x, "start", "end");
+  const before = point.x - BOOK_RING_BOX.x;
+  const after = BOOK_RING_BOX.x + BOOK_RING_BOX.width - point.x;
+  const room = anchor === "start" ? after : anchor === "end" ? before : 2 * Math.min(before, after);
+  const names = group.slice(0, LABEL_NAMES).map((o) => fitted(o.name, room));
+  const more = group.length - names.length;
+  const lines = names.length + (more > 0 ? 1 : 0);
+  const wide = Math.max(...names.map(widthOf), more > 0 ? MORE_WIDTH : 0);
+  const up = Math.cos((hue * Math.PI) / 180);
+  const rise = up > AWAY ? lines - 1 : up < -AWAY ? 0 : (lines - 1) / 2;
+  const y = round(point.y - rise * LINE);
+  const left =
+    anchor === "start" ? point.x : anchor === "end" ? point.x - wide : point.x - wide / 2;
+  const span: Span = {
+    left,
+    right: left + wide,
+    top: y - LINE / 2,
+    bottom: y + (lines - 0.5) * LINE,
+  };
+  return { label: { x: point.x, y, anchor, names, more }, span };
+}
+
+/** The labels of the groups; two that would stand on each other become one. */
+function labelsOf(groups: Placed[][]) {
+  const held = groups.map((group) => ({ group, ...labelOf(group) }));
+  for (let i = 0; i < held.length; i += 1) {
+    for (let j = i + 1; j < held.length; j += 1) {
+      const a = held[i];
+      const b = held[j];
+      if (a === undefined || b === undefined || !meets(a.span, b.span)) continue;
+      const group = [...a.group, ...b.group];
+      held[i] = { group, ...labelOf(group) };
+      held.splice(j, 1);
+      // The joined label is larger, so every pair is asked again.
+      i = -1;
+      break;
+    }
+  }
+  return held;
+}
+
+/** The row of the brands with no hue, moved down where a label reaches into it. */
+function greysOf(
+  greys: ReadonlyArray<{ name: string; hex: string }>,
+  taken: readonly Span[],
+): Pick<BookRing, "greys" | "greysMore"> {
+  const shown = greys.slice(0, GREYS_NAMED);
+  const more = greys.length - shown.length;
+  const slots = shown.length + (more > 0 ? 1 : 0);
+  const at = (i: number) => CENTRE.x + (i - (slots - 1) / 2) * GREY_STEP;
+  const row = shown.map((o, i) => {
+    const name = fitted(o.name, GREY_ROOM);
+    const half = widthOf(name) / 2;
+    return { hex: o.hex, name, x: round(at(i) - half - 4), textX: round(at(i) - half + 14) };
+  });
+  const rest = more > 0 ? { n: more, x: round(at(shown.length) - MORE_WIDTH / 2) } : null;
+  const spans = [
+    ...row.map((g) => ({ left: g.x - 8, right: g.textX + widthOf(g.name) })),
+    ...(rest === null ? [] : [{ left: rest.x, right: rest.x + MORE_WIDTH }]),
+  ];
+  const y = Math.max(
+    GREY_Y,
+    ...taken
+      .filter((box) =>
+        spans.some((s) => meets(box, { ...s, top: GREY_Y - LINE / 2, bottom: Infinity })),
+      )
+      .map((box) => round(box.bottom + LINE / 2 + 1)),
+  );
+  return {
+    greys: row.map((g) => ({ ...g, y })),
+    greysMore: rest === null ? null : { ...rest, y },
+  };
+}
 
 export function bookRingOf(
   name: string,
@@ -130,6 +241,7 @@ export function bookRingOf(
     tail.push(...first);
   }
 
+  const labels = labelsOf(groups);
   const greys = others.filter((o) => o.hue === null);
   return {
     families: CHROMATIC_FAMILIES.map((of) => {
@@ -147,25 +259,11 @@ export function bookRingOf(
       };
     }),
     dots: onRing.map((o) => ({ hex: o.hex, ...placeOf(o.hue, RADIUS) })),
-    labels: groups.map((group) => {
-      const point = placeOf(group[0]?.hue ?? 0, LABEL_RADIUS);
-      return {
-        ...point,
-        anchor: sideOf(point.x, "start", "end"),
-        names: group.map((o) => shortened(o.name)),
-      };
-    }),
-    greys: greys.map((o, i) => {
-      const x = CENTRE.x + (i - (greys.length - 1) / 2) * GREY_STEP;
-      const half = (bookWidthOf(shortened(o.name), "reading") * NAME_UNITS) / 2;
-      return {
-        hex: o.hex,
-        name: shortened(o.name),
-        x: round(x - half - 4),
-        y: GREY_Y,
-        textX: round(x - half + 14),
-      };
-    }),
+    labels: labels.map((held) => held.label),
+    ...greysOf(
+      greys,
+      labels.map((held) => held.span),
+    ),
     own: {
       ...CENTRE,
       radius: OWN_RADIUS,

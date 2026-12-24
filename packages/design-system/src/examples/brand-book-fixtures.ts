@@ -329,22 +329,8 @@ function dress(view: BusinessView, spec: BrandSpec): void {
     name: offered?.name ?? null,
     reason: offered?.reason ?? null,
     modelId: offered ? "stand-in/drafter" : null,
+    quote: offered ? { labelKey: "business.field.offer", text: offered.quote } : null,
   } as NonNullable<typeof color.carried>;
-  if (offered) {
-    color.offers = {
-      draftId: "colours",
-      modelId: "stand-in/drafter",
-      items: [
-        {
-          n: 1,
-          hex: spec.hex,
-          name: offered.name,
-          reason: offered.reason,
-          quote: { labelKey: "business.field.offer", text: offered.quote },
-        },
-      ],
-    } as unknown as NonNullable<typeof color.offers>;
-  }
 }
 
 export type FixtureOptions = {
@@ -497,5 +483,30 @@ export const LONG = (() => {
   SPECS.stall = long;
   const made = brandFixture("stall");
   SPECS.stall = before;
+  return made;
+})();
+
+/** Stress data: twenty other brands in five hues and near-black, as many as a label can crowd. */
+export const CROWD = (() => {
+  const before = SPECS.tea;
+  const hexes = ["#C98A4B", "#3F7D4E", "#2B6CB0", "#7C3AED", "#111111"];
+  SPECS.tea = {
+    ...before,
+    rivals: Array.from({ length: 20 }, (_, i): [string, string] => [
+      i % 2 === 0 ? `ร้านชานมหน้าตลาดเก่า ${i + 1}` : `Morning Warehouse Tea ${i + 1}`,
+      held(hexes[i % hexes.length]),
+    ]),
+  };
+  const made = brandFixture("tea");
+  SPECS.tea = before;
+  return made;
+})();
+
+/** A logo that is the name alone, under a core idea of two lines. */
+export const NAME_ALONE = (() => {
+  const before = SPECS.clinic;
+  SPECS.clinic = { ...before, idea: "ความอบอุ่นที่ส่งต่อกันได้ทุกเช้า" };
+  const made = brandFixture("clinic");
+  SPECS.clinic = before;
   return made;
 })();
