@@ -144,7 +144,7 @@ describe.runIf(HAS_TEST_DATABASE)("the colour draft", () => {
       modelId: MODEL,
       adapterId: "color-draft",
       adapterVersion: "1",
-      promptVersion: "color-prompt-1",
+      promptVersion: "color-prompt-2",
       createdBy: a.user.id,
     });
     expect(rows[0]?.options).toEqual(record.options);

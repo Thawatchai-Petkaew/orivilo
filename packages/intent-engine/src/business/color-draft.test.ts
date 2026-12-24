@@ -107,7 +107,7 @@ describe("the job", () => {
   it("is pinned, named and bounded", () => {
     expect(COLOR_DRAFT_JOB).toBe("color-draft");
     expect(COLOR_DRAFT_MODEL).toBe(AI_MODELS["color-draft"]);
-    expect(COLOR_PROMPT_VERSION).toBe("color-prompt-1");
+    expect(COLOR_PROMPT_VERSION).toBe("color-prompt-2");
     expect(COLOR_DRAFT_ADAPTER).toEqual({ id: "color-draft", version: "1" });
     expect(COLOR_DRAFT_MAX_TOKENS).toBe(3000);
     expect(COLOR_DRAFT_TIMEOUT_MS).toBe(45_000);
@@ -140,7 +140,7 @@ describe("the job", () => {
       "light blue",
       "violet",
       "pink",
-      "4.5 to 1",
+      "3.4 to 1",
       "pastel",
       "`quote`",
       "that colour",
@@ -152,6 +152,34 @@ describe("the job", () => {
       expect(COLOR_SYSTEM_PROMPT, line).toContain(line);
     }
     expect(COLOR_SYSTEM_PROMPT).not.toMatch(/[·—]/);
+  });
+
+  // The rules of `color-prompt-2` (tech notes section 2), one sentence each.
+  it.each([
+    "Each colour stands out on a white page: at least 3.4 to 1 against white.",
+    "Never pale, pastel, black, white or grey.",
+    "How vivid and how deep a colour is follows the personality:",
+    "a playful or bold brand takes clear, full colours;",
+    "a quiet, serious or exclusive one takes calmer, deeper colours.",
+    "With no personality, offer both kinds.",
+    "The five differ in more than hue: at least one is clearly brighter than the rest and at least one clearly deeper.",
+    "Use brown, clay or mustard only when the owner wrote of such a thing, and for one colour at most.",
+    "Each colour starts from something the owner wrote: a thing, a place, a material or a way of being.",
+    "`quote` copies those words exactly, character for character, only from `answers`:",
+    "`reason` is one short sentence about the brand, never addressed to its owner.",
+    "It names the quoted thing and the colour that thing has, and nothing else: no other object, place, feeling or meaning, and nothing about text or reading.",
+    "When the owner names a colour, one offer is that colour, as deep as standing out on a white page needs.",
+    "`name` is what a customer would call the colour on seeing it, with the everyday colour word in it, as light or as dark as the hex shows.",
+    "Never another brand's name, a paint name or an ink code.",
+    "Never say what a colour does to people, what it means in a culture, or that it sells. Add no claim the answers do not make.",
+  ])("says: %s", (line) => {
+    expect(COLOR_SYSTEM_PROMPT).toContain(line);
+  });
+
+  it("no longer asks for white text, and shows no hex as an example", () => {
+    expect(COLOR_SYSTEM_PROMPT).not.toContain("white text");
+    expect(COLOR_SYSTEM_PROMPT).not.toContain("4.5 to 1");
+    expect(COLOR_SYSTEM_PROMPT).not.toMatch(/#[0-9A-Fa-f]{6}/);
   });
 });
 
@@ -246,7 +274,7 @@ describe("five in, three out", () => {
       intakeId: "intake-1",
       modelId: MODEL,
       adapter: { id: "color-draft", version: "1" },
-      promptVersion: "color-prompt-1",
+      promptVersion: "color-prompt-2",
       options: ["#2F6B4F", "#A65A3A", "#2E3A87"].map((hex) => ({
         hex,
         name: "leaf green",

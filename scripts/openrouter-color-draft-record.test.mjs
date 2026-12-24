@@ -8,13 +8,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it, mock } from "node:test";
 import { fileURLToPath } from "node:url";
-import { CONFIRM_FLAG, record } from "./probe/openrouter-color-draft-record.mjs";
+import { CONFIRM_FLAG, countsOf, record } from "./probe/openrouter-color-draft-record.mjs";
 
 // The engine is TypeScript; the recorder import above has registered the hook that lets node load it.
 const {
   COLOR_ANSWER_JSON_SCHEMA,
   COLOR_DRAFT_MAX_TOKENS,
   COLOR_DRAFT_MODEL,
+  COLOR_PROMPT_VERSION,
   COLOR_SYSTEM_PROMPT,
   givenAnswers,
   openRouterBody,
@@ -145,12 +146,18 @@ describe("color-draft recorder: with the flag and a key", () => {
       cases.map((c) => c.id),
     );
     for (const e of file) {
-      assert.deepEqual(Object.keys(e).sort(), ["caseId", "model", "raw", "recordedAt"]);
+      assert.deepEqual(Object.keys(e), ["caseId", "model", "promptVersion", "recordedAt", "raw"]);
+      assert.equal(e.promptVersion, COLOR_PROMPT_VERSION);
       assert.equal(e.model, COLOR_DRAFT_MODEL);
       assert.ok(JSON.parse(e.raw).offers, "the raw text is kept as text");
       assert.match(e.recordedAt, /^\d{4}-\d{2}-\d{2}T/);
     }
-    assert.equal(result.lines.filter((l) => /: kept 3 of 5 in \d+ ms$/.test(l)).length, 18);
+    assert.equal(
+      result.lines.filter((l) =>
+        /: kept 3 of 5, L [\d.]+ to [\d.]+, C [\d.]+ to [\d.]+, brown \d in \d+ ms$/.test(l),
+      ).length,
+      18,
+    );
   });
 
   it("sends the request the engine sends: the answers, the sources and the texts", async () => {
@@ -200,7 +207,8 @@ describe("color-draft recorder: with the flag and a key", () => {
     const hexes = ["#2F6B4F", "#FF6F61", "#2F6B4F", "#A65A3A", "nope"];
     const { fetch } = fakeFetch(() => 200, { hexes });
     const result = await run({ fetch, name: "counts" });
-    const word = ": kept 2 of 5 (form 1, page 1, family 1) in ";
+    const word =
+      ": kept 2 of 5 (form 1, page 1, family 1), L 0.48 to 0.55, C 0.08 to 0.11, brown 1 in ";
     assert.equal(result.lines.filter((l) => l.includes(word)).length, 18);
     for (const hidden of ["a-colour-name", "a-reason-text", "#2F6B4F"]) {
       assert.equal(
@@ -214,7 +222,8 @@ describe("color-draft recorder: with the flag and a key", () => {
   it("says too-few with the counts when fewer than two are left", async () => {
     const { fetch } = fakeFetch(() => 200, { hexes: ["#2F6B4F", "#FF6F61"] });
     const result = await run({ fetch, name: "too-few" });
-    const word = ": refused (too-few), kept 1 of 2 (page 1) in ";
+    const word =
+      ": refused (too-few), kept 1 of 2 (page 1), L 0.48 to 0.48, C 0.08 to 0.08, brown 0 in ";
     assert.equal(result.lines.filter((l) => l.includes(word)).length, 18);
     const file = JSON.parse(readFileSync(result.recordedPath, "utf8"));
     for (const e of file) assert.equal(typeof e.raw, "string");
@@ -256,6 +265,7 @@ describe("color-draft recorder: with the flag and a key", () => {
     const file = JSON.parse(readFileSync(result.recordedPath, "utf8"));
     assert.equal(file[0].raw, null);
     assert.equal(file[0].model, null);
+    assert.equal(file[0].promptVersion, COLOR_PROMPT_VERSION, "a failed call names it too");
     assert.equal(typeof file[1].raw, "string");
     assert.ok(result.lines[1].startsWith(`${cases[0].id}: no answer in `));
   });
@@ -271,6 +281,51 @@ describe("color-draft recorder: with the flag and a key", () => {
     } finally {
       timeout.mock.restore();
     }
+  });
+});
+
+// The word a case gets, so that a trial shows whether the kept colours spread (tech notes section 9).
+describe("color-draft recorder: the word of a case", () => {
+  const answers = { idea: "Whole leaf tea from one garden" };
+  const word = (...hexes) => countsOf(draftText(JSON.stringify({ answers }), hexes), answers);
+  const browns = (hex) => / brown (\d+)$/.exec(word(hex, "#2E3A87"))[1];
+
+  it("gives the lowest and highest OKLCH lightness and chroma of the kept offers", () => {
+    assert.equal(
+      word("#2F6B4F", "#2E3A87", "#B3261E"),
+      "kept 3 of 3, L 0.39 to 0.50, C 0.08 to 0.18, brown 0",
+    );
+  });
+
+  it("measures the kept offers alone, not a dropped one", () => {
+    assert.equal(
+      word("#2F6B4F", "#FF6F61", "#2E3A87"),
+      "kept 2 of 3 (page 1), L 0.39 to 0.48, C 0.08 to 0.13, brown 0",
+    );
+  });
+
+  it("gives no range when nothing is kept", () => {
+    assert.equal(word("#FF6F61"), "refused (too-few), kept 0 of 1 (page 1)");
+  });
+
+  // A brown is an orange or yellow hue under 0.13 chroma.
+  it("counts a muted orange or yellow as a brown: brown, clay and mustard", () => {
+    for (const hex of ["#8A5A2B", "#A65A3A", "#857000"]) assert.equal(browns(hex), "1", hex);
+    assert.equal(
+      word("#8A5A2B", "#857000", "#2E3A87").endsWith("brown 2"),
+      true,
+      "each one counts",
+    );
+  });
+
+  it("counts no other hue, and no clear orange", () => {
+    // A muted green and red, then an orange of chroma over 0.13.
+    for (const hex of ["#2F6B4F", "#8A3A3A", "#C2410C"]) assert.equal(browns(hex), "0", hex);
+  });
+
+  it("draws the line at a chroma of 0.13", () => {
+    assert.equal(browns("#7B2100"), "1", "chroma 0.1297");
+    assert.equal(browns("#751803"), "0", "chroma 0.1304");
   });
 });
 
@@ -345,7 +400,7 @@ describe("color-draft recorder: the anthropic provider", () => {
     assert.equal(summary.requestedModel, "claude-sonnet-5-5");
     assert.deepEqual(
       summary.cases.map((c) => c.outcome),
-      Array(18).fill("kept 3 of 5"),
+      Array(18).fill("kept 3 of 5, L 0.39 to 0.55, C 0.08 to 0.13, brown 1"),
     );
     const hidden = ["test-key", "a-colour-name", "a-reason-text", "#2F6B4F"];
     for (const secret of [...hidden, ...cases.map((c) => c.answers.idea)]) {

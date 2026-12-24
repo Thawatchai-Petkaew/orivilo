@@ -21,6 +21,7 @@ export {
   ICON_FAMILY_SHARE,
   type IconColour,
   iconColourOf,
+  oklchOf,
   RASTER_MAX_EDGE,
   rasterSizeOf,
 } from "./measures/colour";
