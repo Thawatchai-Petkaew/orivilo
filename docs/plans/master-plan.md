@@ -81,7 +81,7 @@ Read the four layers from the bottom: a layer stands only on the one below it.
 
 ## 4. The brand path: 6 stages, 22 nodes, 3 gates
 
-The person starts from business data and walks node by node to a guidebook. At each of the three gates (node 6 positioning, node 11 core idea, node 18 IP screening) the person agrees before the next node counts. The graph's source is the ORV-126 spec (`docs/specs/ORV-126/spec.md`).
+The person starts from business data and walks node by node to a guidebook. At each of the three gates (node 6 positioning, node 11 core idea, node 18 IP screening) the person agrees before the next node counts. The graph's source is the ORV-126 spec (`docs/specs/ORV-126/spec.md`). When the AI runs on after the form, a gate does not stop the run: every node after it stays a draft until the person agrees at that gate (ORV-368 comment 11491).
 
 | Stage                | Node | Name                       | State on 2026-12-24                   |
 | -------------------- | ---- | -------------------------- | ------------------------------------- |
