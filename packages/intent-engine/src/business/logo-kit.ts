@@ -464,6 +464,8 @@ function otherLines(parts: Part[], first: Part[], expected: number): Part[][] {
   const enough = expected * 0.8;
   if (first.length >= enough) return [];
   const main = measureOf(first);
+  // Not the middle height: in a mixed-case line that is a small letter.
+  const tallest = Math.max(...first.map((p) => p.y1 - p.y0));
   const candidates: Part[][] = [];
   let rest = parts.filter((p) => !first.includes(p));
   for (;;) {
@@ -480,7 +482,7 @@ function otherLines(parts: Part[], first: Part[], expected: number): Part[][] {
     let least = Infinity;
     candidates.forEach((line, i) => {
       const m = measureOf(line);
-      if (m.height < main.height * 0.4 || m.height > main.height * 2.5) return;
+      if (m.height < tallest * 0.4 || m.height > tallest * 2.5) return;
       if (m.x0 > main.x1 || m.x1 < main.x0) return;
       const centre = (m.top + m.base) / 2;
       for (const f of found) {

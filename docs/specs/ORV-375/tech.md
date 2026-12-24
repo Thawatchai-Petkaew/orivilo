@@ -96,5 +96,5 @@ Work: fixed passes over the pixels, then over the bounded parts and points; curv
 - A symbol part with the letters' height and foot reads as a letter, as in the trial.
 - The letters of a line are counted as its parts of like height and foot, so a letter drawn in two strokes counts twice and two joined letters once.
 - A second line is not looked for when the first already holds 0.8 of the written name's letters, and a line of one part is never taken.
-- The height of a line is the middle height of its letters, so a mixed-case Latin line measures as its small letters. A large Thai line over it can pass 2.5 times that and is then left with the symbol (one of the 16 real drafts).
+- The height of a line is the middle height of its letters, so a mixed-case Latin line measures as its small letters; rule 2 of "What the board knows" holds a further line against the first line's tallest letter instead.
 - The tests draw their pictures in code. The trial's 13 and the 16 real drafts of ORV-364 are not in this repository; a run over them is noted in the PR.

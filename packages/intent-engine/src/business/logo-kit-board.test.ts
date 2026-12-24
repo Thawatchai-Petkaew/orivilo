@@ -65,6 +65,13 @@ const latinOverThai = () =>
     ...centred("กกก", 752, 0.7),
     draw.stroke(505, 764, 505, 778, 12),
   );
+/** Large Thai letters over a small Latin line whose tallest letter is well over its middle one. */
+const largeThaiOverMixedCase = () =>
+  black(
+    ...draw.symbolAt(512, 250, 150),
+    ...centred("กกก", 600, 1.5),
+    ...centred("noLon", 700, 0.5),
+  );
 const twoLinesBeside = () =>
   black(
     ...draw.symbolAt(210, 512, 130),
@@ -205,6 +212,20 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
   );
 
   it(
+    "holds a further line against the first line's tallest letter, not its middle height",
+    () => {
+      // The Thai letters are 105 px: 3 times the Latin line's small letters, 2.1 times its L.
+      const make = largeThaiOverMixedCase;
+      const kit = split(cut("largeThai", make, { name: "กกก noLon" }));
+      expect(loops(kit.symbol)).toBe(3);
+      expect(loops(kit.whole)).toBe(loops(kit.symbol) + loops(kit.name));
+      expect(inPx(kit, kit.name.box.y) + kit.source.y).toBeCloseTo(495, -1);
+      expect(inPx(kit, bottom(kit.name.box)) + kit.source.y).toBeCloseTo(700, -1);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
     "keeps the letters of the longer line, measures the gap to the nearer line, and sizes by the lowest letters",
     () => {
       const kit = split(cut("a Thai line over a Latin line", thaiOverLatin, { name: "กกก noLon" }));
@@ -323,12 +344,12 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
     () => {
       const name = "noLonnnnn";
       const at = (key: string, make: () => draw.Picture) => tookDiscs(cut(key, make, { name }));
-      // Letters of the line are 70 px high.
-      // Far enough that the rule of marks does not take them: 32 px is 0.46, 24 px is 0.34.
-      expect(at("discs32", () => discsOver("noLon", 16, 512, 66))).toBe(true);
-      expect(at("discs24", () => discsOver("noLon", 12, 512, 66))).toBe(false);
-      expect(at("discs160", () => discsOver("noLon", 80))).toBe(true);
-      expect(at("discs200", () => discsOver("noLon", 100))).toBe(false);
+      // The line's tallest letter, the L, is 100 px high; its middle letter 70.
+      // Far enough that the rule of marks does not take them: 44 px is 0.44, 36 px is 0.36.
+      expect(at("discs44", () => discsOver("noLon", 22, 512, 66))).toBe(true);
+      expect(at("discs36", () => discsOver("noLon", 18, 512, 66))).toBe(false);
+      expect(at("discs240", () => discsOver("noLon", 120))).toBe(true);
+      expect(at("discs260", () => discsOver("noLon", 130))).toBe(false);
       // Past the line's end on the right.
       expect(at("discsAside", () => discsOver("noLon", 45, 900))).toBe(false);
       // The gap is under the height of the taller letters, here the discs' 90.
