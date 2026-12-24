@@ -1957,7 +1957,12 @@ describe("logo type rule", () => {
     const decided = logoTypeOf(name, appIcon);
     if (decided === null) return "open(logo-type.app-icon)";
     if (decided.type === "wordmark") return "wordmark";
-    const words = { longName: "long-name", appIcon: "app-icon", wordmark: "wordmark" } as const;
+    const words = {
+      longName: "long-name",
+      appIcon: "app-icon",
+      book: "book",
+      wordmark: "wordmark",
+    } as const;
     return `symbol-plus-name(${decided.reasons.map((r) => words[r]).join(",")})`;
   };
 
@@ -2019,6 +2024,15 @@ describe("logo type rule", () => {
       length: 18,
       max: 12,
     });
+  });
+
+  it("the stand-in gives a symbol for the reason book, after the name's own reason", () => {
+    expect(logoTypeOf(SHORT, "book")).toMatchObject({
+      type: "symbol-plus-name",
+      reasons: ["book"],
+    });
+    expect(logoTypeOf(LONG, "book")?.reasons).toEqual(["longName", "book"]);
+    expect(logoTypeOf(null, "book")).toBeNull();
   });
 
   it("a short name with no answer is open: no decision", () => {

@@ -119,9 +119,14 @@ describe("the frame (T1, row 1)", () => {
   });
 
   it("(d) without the logo type answer and (e) without the name and the answer take drafts", () => {
-    expect(frameOf(VIEW_D)).toEqual({ ...FRAME_A, drafts: ["logo-type"] });
+    expect(frameOf(VIEW_D)).toEqual({
+      ...FRAME_A,
+      logoType: "symbol-plus-name",
+      drafts: ["logo-type"],
+    });
     expect(frameOf(VIEW_E)).toEqual({
       ...FRAME_A,
+      logoType: "symbol-plus-name",
       name: "คลินิกฟัน",
       drafts: ["name", "logo-type"],
     });
@@ -962,13 +967,14 @@ describe("the frame of drafts", () => {
   it("is ready before any answer, and names every node still a draft in node number order", () => {
     expect(ready(drafted)).toEqual({
       ...FRAME_A,
+      logoType: "symbol-plus-name",
       name: "คลินิกฟัน",
       drafts: ["name", "core-idea", "logo-type", "color", "typography"],
     });
   });
 
   it("gives the prompts of the same values agreed", () => {
-    const agreed = { ...FRAME_A, name: "คลินิกฟัน" };
+    const agreed = { ...FRAME_A, name: "คลินิกฟัน", logoType: "symbol-plus-name" as const };
     expect(logoPromptsOf(ready(drafted))).toEqual(logoPromptsOf(agreed));
   });
 

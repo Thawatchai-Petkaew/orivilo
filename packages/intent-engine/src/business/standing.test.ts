@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { StoredColorDraft } from "./color-draft";
 import type { StoredBrandDraft } from "./brand-draft";
-import type { StoredEntry } from "./foundation";
+import {
+  brandDraftRestsOn,
+  draftedPersonality,
+  samePersonality,
+  type StoredEntry,
+} from "./foundation";
 import * as fx from "./guidebook-fixtures";
 import { guidebookOf } from "./guidebook";
 import { logoFrameOf, type LogoFrameReady } from "./logo-image";
 import type { StoredChoice, StoredDraft } from "./positioning";
-import type { RunEvent, RunNodeId } from "./run";
-import { scriptsDraftOf } from "./standing";
+import { RUN_STEP_IDS, type RunEvent, type RunNodeId, type RunStepId } from "./run";
+import { scriptsDraftOf, stepOffered } from "./standing";
 import {
   toBusinessView,
   type BusinessView,
@@ -186,7 +191,7 @@ describe("which nodes hold a value after each step (rows 2 and 3)", () => {
     expect(nodeOf(view, "typography")).toMatchObject({ faces: null, scripts: null });
     expect(nodeOf(view, "architecture").drafted?.rule).toBe("architecture-derive-1");
     expect(nodeOf(view, "name").drafted).toBe("คลินิกฟัน");
-    expect(nodeOf(view, "logo-type").drafted?.type).toBe("wordmark");
+    expect(nodeOf(view, "logo-type").drafted?.type).toBe("symbol-plus-name");
     expect(nodeOf(view, "color").drafted?.signature).toBeNull();
     expect(nodeOf(view, "typography").drafted?.pairing).toBe(true);
     const book = guidebookOf(view);
@@ -282,6 +287,62 @@ describe("a stand-in never replaces an answer or a skip", () => {
     expect(scriptsDraftOf(["Shop", "ร้าน"], intake)).toBe("thai-latin");
     expect(scriptsDraftOf(["Shop"], { ...intake, value: "คั่วสด" })).toBe("thai-latin");
     expect(scriptsDraftOf(["Shop ฿ ๑"], intake)).toBe("latin");
+  });
+});
+
+describe("the logo type's stand-in (R6, changed on 2026-12-24)", () => {
+  const logoType = (over: Over) => nodeOf(toBusinessView(saved(over)), "logo-type");
+
+  it("drafts a symbol with the name for a short name, and the question stays open", () => {
+    const node = logoType(DRAFTED);
+    expect(node.drafted).toMatchObject({ type: "symbol-plus-name", reasons: ["book"] });
+    expect(node).toMatchObject({ decision: null, appIcon: null });
+    expect(node.controls).toContain("answer");
+    expect(node.standing).toMatchObject({ is: "draft", by: "rules" });
+    expect(readyFrame(DRAFTED)).toMatchObject({ logoType: "symbol-plus-name" });
+    expect(readyFrame(DRAFTED).drafts).toContain("logo-type");
+  });
+
+  it("keeps a long name's own reason beside it", () => {
+    expect(logoType({ ...DRAFTED, name: "n".repeat(13) }).drafted?.reasons).toEqual([
+      "longName",
+      "book",
+    ]);
+  });
+
+  it("leaves a long name the person gave as the rules decide it, with no book", () => {
+    const node = logoType({
+      choice: agreedOn("A"),
+      entries: [fx.ARCHITECTURE(false), fx.NAME("n".repeat(13))],
+    });
+    expect(node.decision?.reasons).toEqual(["longName"]);
+    expect(node.drafted).toBeNull();
+  });
+
+  it.each([
+    [false, "wordmark", ["wordmark"]],
+    [true, "symbol-plus-name", ["appIcon"]],
+  ])("gives way to the person's answer %s", (answer, type, reasons) => {
+    const entries = [fx.ARCHITECTURE(false), fx.NAME("Other"), fx.LOGO_TYPE(answer)];
+    const node = logoType({ choice: agreedOn("A"), entries });
+    expect(node.decision).toMatchObject({ type, reasons });
+    expect(node.drafted).toBeNull();
+    // Also while the answer waits on a node that is still a draft.
+    const waiting = logoType({ ...DRAFTED, entries: [fx.LOGO_TYPE(answer)] });
+    expect(waiting.drafted).toMatchObject({ type, reasons });
+  });
+
+  it("stands the same way after the person skips the positioning", () => {
+    const view = toBusinessView(
+      saved({ brand: brandDraft({ positioning: null }), intake: { idea: "i" } }),
+    );
+    expect(nodeOf(view, "logo-type").drafted?.reasons).toEqual(["book"]);
+  });
+
+  it("marks a round drawn from the name alone as changed, with a way to draw again", () => {
+    const round = roundOf({ ...readyFrame(DRAFTED), logoType: "wordmark" });
+    const view = toBusinessView(saved({ ...DRAFTED, logo: { newest: round, picked: null } }));
+    expect(standingOf(view, "logo-mark")).toMatchObject({ is: "changed", by: "ai", again: "logo" });
   });
 });
 
@@ -444,17 +505,19 @@ describe("out of date, and again (row 10)", () => {
     expect(logoOf(DONE, { displayStyle: null }, false)).toBe("draft ai null");
   });
 
-  it("compares the hex when the picture has one, else the family", () => {
+  it("compares the hex of a picture that has one, and never a family", () => {
     // A picture with a hex is compared by it alone.
     expect(logoOf(DONE, { signature: "magenta" }, true)).toBe("person person null");
-    // A picture drawn before the frame held a hex is compared by its family.
+    // A picture drawn before the frame held a hex is never marked for its colour (tech notes
+    // section 7), whatever the brand has now: its own family, another one, or none.
     const older: Partial<LogoFrameReady> = { colour: undefined as unknown as string };
-    expect(logoOf(DONE, older, true)).toBe("person person null");
-    expect(logoOf(DONE, { ...older, signature: "magenta" }, true)).toBe("changed person logo");
-    expect(logoOf(DONE, { ...older, signature: null }, true)).toBe("person person null");
+    for (const signature of ["lime", "magenta", null] as const) {
+      expect(logoOf(DONE, { ...older, signature }, true)).toBe("person person null");
+      expect(logoOf(DONE, { ...older, signature }, false)).toBe("draft ai null");
+    }
   });
 
-  it("marks an older picture drawn in a family once the brand has a colour of its own", () => {
+  it("marks no older picture once the brand has a colour of its own", () => {
     const own = {
       node: "color",
       kind: "own",
@@ -464,9 +527,9 @@ describe("out of date, and again (row 10)", () => {
     } as const;
     const over = { ...DONE, entries: [...(DONE.entries ?? []), fx.entry(own)] };
     const older = { colour: undefined as unknown as string, signature: "lime" as const };
-    expect(readyFrame(over).signature).toBeNull();
-    expect(logoOf(over, older, true)).toBe("changed person logo");
-    expect(logoOf(over, older, false)).toBe("changed ai logo");
+    expect(readyFrame(over).colour).toBe("#1F3A5F");
+    expect(logoOf(over, older, true)).toBe("person person null");
+    expect(logoOf(over, older, false)).toBe("draft ai null");
   });
 
   it("keeps a logo already drawn while the frame waits", () => {
@@ -610,5 +673,209 @@ describe("the colour's standing (ORV-363)", () => {
   it("ignores a draft of another intake", () => {
     const other = { ...colourDraft(), intakeId: fx.OLDER };
     expect(standing(NOW_ENTRIES, other)).toBe(standing(NOW_ENTRIES, null));
+  });
+});
+
+const offeredSteps = (over: Over) => {
+  const view = toBusinessView(saved(over));
+  return RUN_STEP_IDS.filter((step) => stepOffered(view, step));
+};
+const stateOfStep = (over: Over, step: RunStepId) =>
+  toBusinessView(saved({ events: [], ...over })).run?.steps.find((s) => s.id === step)?.state;
+const idea = (statement: string, on: object): StoredEntry =>
+  fx.entry({
+    id: "i-own",
+    node: "core-idea",
+    kind: "written",
+    payload: { statement, on },
+    createdAt: fx.at,
+  });
+
+describe("an answer of the person's own holds nothing back (review R1)", () => {
+  const own = idea("Mine", { positioning: "A", personality: null });
+  const moved: Over = { ...DRAFTED, choice: agreedOn("B"), entries: [own], events: [] };
+
+  it("leaves the logo ready over a core idea of the person's that is out of date", () => {
+    expect(standingOf(toBusinessView(saved(moved)), "core-idea")).toMatchObject({
+      is: "changed",
+      by: "person",
+    });
+    expect(stateOfStep(moved, "logo")).toBe("ready");
+    expect(nodeOf(toBusinessView(saved(moved)), "logo-mark").controls).toContain("draw");
+    expect(offeredSteps(moved)).toContain("logo");
+  });
+
+  it("holds the logo on a drafted core idea that is out of date, and offers neither draw nor again", () => {
+    const stale: Over = { ...DRAFTED, choice: agreedOn("B"), events: [] };
+    expect(stateOfStep(stale, "logo")).toBe("waiting");
+    const logo = nodeOf(toBusinessView(saved(stale)), "logo-mark");
+    expect(logo.controls).not.toContain("draw");
+    expect(logo.standing.again).toBeNull();
+    expect(offeredSteps(stale)).toEqual(["brand"]);
+  });
+
+  it("holds the logo there after a round too", () => {
+    const round = roundOf(readyFrame(DRAFTED));
+    const stale: Over = {
+      ...DRAFTED,
+      choice: agreedOn("B"),
+      logo: { newest: round, picked: fx.logoPick(round, 1) },
+    };
+    const logo = nodeOf(toBusinessView(saved(stale)), "logo-mark");
+    expect(logo.standing.again).toBeNull();
+    expect(logo.controls).toEqual(["pick"]);
+  });
+
+  it("offers no draw or draft of a step that is running", () => {
+    const events: RunEvent[] = [
+      { kind: "claimed", id: "c", step: "brand", by: "person", at: NOW - 1 },
+    ];
+    const running: Over = { ...DRAFTED, choice: agreedOn("B"), events };
+    expect(offeredSteps(running)).toEqual([]);
+    const view = toBusinessView(saved(running));
+    expect(standingOf(view, "identity-frame").again).toBeNull();
+    expect(standingOf(view, "core-idea").again).toBeNull();
+  });
+
+  it("offers no draft of the brand over a positioning with no statement", () => {
+    const stale = { ...fx.choice("written", fx.OLDER) };
+    const over: Over = {
+      choice: stale,
+      entries: [idea("Mine", { positioning: "Old", personality: null })],
+    };
+    expect(offeredSteps(over)).toEqual(["positioning"]);
+  });
+
+  it("offers nothing of a settled step", () => {
+    const done: Over = { choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...fx.VISUAL] };
+    expect(offeredSteps(done)).toEqual(["logo"]);
+  });
+});
+
+describe("a personality equals itself (review R3)", () => {
+  const stored = { ...draftedPersonality(brandDraft()), person: "calm\tneighbour", never: "a\tb" };
+
+  it("compares two stored values the same way on both sides", () => {
+    expect(samePersonality(stored, stored)).toBe(true);
+    expect(samePersonality(stored, { ...stored, person: "calm neighbour" })).toBe(false);
+  });
+
+  it("leaves a core idea drafted on it current", () => {
+    const entries = [
+      fx.entry({
+        id: "p",
+        node: "identity-frame",
+        kind: "given",
+        payload: { axes: stored.axes, person: "x", on: { positioning: "A" } },
+        createdAt: fx.at,
+      }),
+    ];
+    const [entry] = entries;
+    if (entry?.node !== "identity-frame" || entry.kind !== "given") throw new Error("fixture");
+    // A row as an older app stored it: the control character is in it.
+    entry.payload.person = stored.person;
+    const draft = brandDraft({ positioning: "A", personality: { ...stored } });
+    delete (draft.brand.on.personality as { never?: string }).never;
+    const view = toBusinessView(saved({ positioning: true, brand: draft, entries }));
+    expect(standingOf(view, "core-idea")).toMatchObject({ is: "draft", again: null });
+  });
+});
+
+describe("whether a brand draft rests on what is now (review R5)", () => {
+  const draft = brandDraft();
+  const drafted = draftedPersonality(draft);
+
+  it.each([
+    ["no personality given", null, true],
+    ["its own personality taken word for word", drafted, true],
+    ["another personality", { ...drafted, person: "bold" }, false],
+  ])("a draft made with no personality: %s", (_name, personality, rests) => {
+    expect(brandDraftRestsOn(draft, { positioning: "A", personality })).toBe(rests);
+  });
+
+  it.each([
+    ["the same", drafted, true],
+    ["none now", null, false],
+    ["another", { ...drafted, person: "bold" }, false],
+  ])("a draft made with one: %s", (_name, personality, rests) => {
+    const made = brandDraft({ positioning: "A", personality: drafted });
+    expect(brandDraftRestsOn(made, { positioning: "A", personality })).toBe(rests);
+  });
+
+  it("never rests on another positioning", () => {
+    expect(brandDraftRestsOn(draft, { positioning: "B", personality: null })).toBe(false);
+  });
+});
+
+describe("a logo already drawn again (review R4)", () => {
+  const DONE: Over = { choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...fx.VISUAL] };
+  const old = roundOf({ ...readyFrame(DONE), name: "Other" });
+  const fresh = fx.logoRound(readyFrame(DONE));
+  const logo = (newest: StoredLogoRound) =>
+    nodeOf(
+      toBusinessView(saved({ ...DONE, logo: { newest, picked: fx.logoPick(old, 1) } })),
+      "logo-mark",
+    );
+
+  it("offers no again while the newest round rests on the frame of now", () => {
+    expect(logo(old).standing).toMatchObject({ is: "changed", again: "logo" });
+    expect(logo(fresh).standing).toMatchObject({ is: "changed", again: null });
+    expect(logo({ ...fresh, drafts: [] }).standing.again).toBe("logo");
+  });
+});
+
+describe("a skip over a drafted positioning reads as skipped (review S5)", () => {
+  it.each([
+    ["identity-frame", fx.PERSONALITY_SKIPPED()],
+    ["core-idea", fx.IDEA("skipped")],
+  ] as const)("on %s", (id, skip) => {
+    const node = nodeOf(toBusinessView(saved({ positioning: true, entries: [skip] })), id);
+    expect(node).toMatchObject({ state: "skipped", waitingFor: [] });
+    expect(node.controls).not.toContain("skip");
+  });
+
+  it("but not before the skip", () => {
+    const view = toBusinessView(saved({ positioning: true }));
+    expect(nodeOf(view, "identity-frame").state).toBe("waiting");
+  });
+});
+
+describe("the offer holds only what can fill (review S2)", () => {
+  const offer = (over: Over) => toBusinessView(saved({ events: [], ...over })).run?.offer;
+  const answered = [fx.PERSONALITY(), fx.IDEA("written")];
+
+  it("leaves out the logo with sub-brands", () => {
+    const entries = [...answered, fx.ARCHITECTURE(true)];
+    expect(offer({ choice: agreedOn("A"), entries })).toBeNull();
+    expect(offer({ entries: [fx.ARCHITECTURE(true)] })?.steps).toEqual(["positioning", "brand"]);
+  });
+
+  it("leaves out the logo with a form name past 60 characters and no working name", () => {
+    expect(offer({ name: "n".repeat(61) })?.steps).toEqual(["positioning", "brand"]);
+    expect(offer({ name: "n".repeat(61), entries: [fx.NAME("Short")] })?.steps).toEqual([
+      "positioning",
+      "brand",
+      "logo",
+    ]);
+  });
+});
+
+// ORV-364 spec row 3 and tech notes section 7: with no colour a person still draws, in black on white.
+describe("Draw for a brand with no colour", () => {
+  const started = { kind: "started", steps: [...RUN_STEP_IDS], at: NOW - 1000 } as const;
+  const view = toBusinessView({ ...fx.NO_COLOUR, run: { events: [started], now: NOW } });
+
+  it("is offered to a person, while the run's logo step waits", () => {
+    expect(standingOf(view, "color").is).toBe("none");
+    expect(nodeOf(view, "logo-mark").controls).toEqual(["draw"]);
+    expect(stepOffered(view, "logo")).toBe(true);
+    expect(view.run?.steps.find((s) => s.id === "logo")?.state).toBe("waiting");
+    expect(view.run?.next).not.toBe("logo");
+  });
+
+  it("gives a frame of one colour, with no hex", () => {
+    const frame = logoFrameOf(view);
+    expect(frame).toMatchObject({ status: "ready", signature: null, madeWithout: ["color"] });
+    expect(frame).not.toHaveProperty("colour");
   });
 });

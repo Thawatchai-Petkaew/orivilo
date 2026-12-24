@@ -57,7 +57,16 @@ import {
 } from "./positioning";
 import type { ProxyQuestionId } from "./questions";
 import type { BusinessAnswerKey, BusinessReadReason, BusinessReading } from "./reading";
-import { type RunEvent, type RunNodeId, type RunView, runViewOf } from "./run";
+import {
+  RUN_STEP_IDS,
+  RUN_STEPS,
+  type RunEvent,
+  type RunInput,
+  type RunNodeId,
+  runStepHeld,
+  type RunView,
+  runViewOf,
+} from "./run";
 import {
   carriedLogoOf,
   colourBasisNow,
@@ -463,7 +472,7 @@ export type SavedBusiness = {
   /** The project's newest logo round and its picked draft. Absent, no round is stored. */
   logo?: { newest: StoredLogoRound | null; picked: StoredLogoPick | null };
   /** The newest intake's run events, oldest first, and the time in milliseconds since the epoch. */
-  run?: { events: readonly RunEvent[]; now: number };
+  run?: { events: readonly RunEvent[]; now: number; count?: number };
 };
 
 /** The notes of `honest-business-1` that belong to a node, by rule. */
@@ -639,12 +648,28 @@ function draftControls<W extends "describe" | "writeOwn">(
   ];
 }
 
+/**
+ * A skip reads as skipped while the node before it still holds a draft (ORV-368 review S5): the
+ * skip is saved, and the marks alone would read the node as waiting, as before the press.
+ */
+function resultOf(state: FoundationState, id: "identity-frame" | "core-idea"): FoundationResult {
+  const result = state.results[id];
+  const drafted =
+    state.newest[id]?.kind === "skipped" &&
+    result.status === "blocked" &&
+    state.drafts.nodes.has("positioning") &&
+    result.blockedBy.every((cause) => state.drafts.nodes.has(cause));
+  return drafted
+    ? { status: "open", skipped: true, blockedBy: [], provisionalOn: [], unchecked: [] }
+    : result;
+}
+
 function personalityOf(
   state: FoundationState,
   draft: StoredBrandDraft | null,
   models: Readonly<Record<string, string>>,
 ): FoundationArm {
-  const result = state.results["identity-frame"];
+  const result = resultOf(state, "identity-frame");
   const entry = state.newest["identity-frame"];
   const given = entry?.kind === "given" ? entry : null;
   const allowed = (kind: "given" | "skipped") =>
@@ -722,7 +747,7 @@ function coreIdeaOf(
   draft: StoredBrandDraft | null,
   models: Readonly<Record<string, string>>,
 ): FoundationArm {
-  const result = state.results["core-idea"];
+  const result = resultOf(state, "core-idea");
   const written = state.newest["core-idea"]?.kind === "written" ? state.newest["core-idea"] : null;
   const gate = coreIdeaGate(result);
   const allowed = (kind: "written" | "skipped") => entryAllowed({ node: "core-idea", kind }, state);
@@ -1155,19 +1180,59 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   };
   const all = foundationNodes.flatMap((n) => (n.id === "logo-type" ? [n, logoMark] : [n]));
   const withNodes = { ...view, foundation: all };
-  if (saved.run === undefined) return withNodes;
   const standingIds = Object.fromEntries(all.map((n) => [n.id, n.standing.is]));
+  const statement = positioningNow(gate, choice, positioningDraft);
+  // The person's own answer holds nothing back when marked out of date. A positioning with no
+  // statement to send does: the door of the brand draft would refuse.
+  const kept = new Set<RunNodeId>(
+    all.flatMap((n) => (n.standing.is === "changed" && n.standing.by === "person" ? [n.id] : [])),
+  );
+  if (statement !== null) kept.add("positioning");
+  const never = new Set<RunNodeId>();
+  const nameTooLong =
+    foundation.newest.name === null && saved.project.name.length > WORKING_NAME_MAX;
+  const unstated = standings.positioning.is === "changed" && statement === null;
+  if (nameTooLong || unstated) never.add("name").add("logo-type");
+  if (foundation.newest.architecture?.payload.subBrands === true) never.add("logo-type");
+  const input: RunInput = {
+    events: saved.run?.events ?? [],
+    ...(saved.run?.count === undefined ? {} : { count: saved.run.count }),
+    now: saved.run?.now ?? 0,
+    hasValueAnswer: saved.intake.value !== undefined,
+    standings: {
+      // `fromEntries` widens the keys; the eight foundation nodes are every node but positioning.
+      ...(standingIds as Record<Exclude<RunNodeId, "positioning">, Standing["is"]>),
+      positioning: standings.positioning.is,
+    },
+    kept,
+    never,
+  };
+  const shown = withoutHeld(withNodes, input);
+  return saved.run === undefined ? shown : { ...shown, run: runViewOf(input) };
+}
+
+/**
+ * The view with no `draft`, `draw` or `again` of a step that is held (`runStepHeld`), so that every
+ * one it offers is one a press can claim (review R1).
+ */
+function withoutHeld(view: BusinessView, input: RunInput): BusinessView {
+  const held = RUN_STEP_IDS.filter((id) => runStepHeld(RUN_STEPS[id], input));
+  const offered = <N extends FoundationNode | BusinessView["positioning"]>(
+    node: N,
+    id: RunNodeId,
+  ): N => {
+    const step = held.find((s) => (RUN_STEPS[s].fills as readonly RunNodeId[]).includes(id));
+    if (step === undefined) return node;
+    const control = step === "logo" ? "draw" : "draft";
+    return {
+      ...node,
+      controls: (node.controls as readonly string[]).filter((c) => c !== control),
+      standing: { ...node.standing, again: null },
+    };
+  };
   return {
-    ...withNodes,
-    run: runViewOf({
-      events: saved.run.events,
-      now: saved.run.now,
-      hasValueAnswer: saved.intake.value !== undefined,
-      standings: {
-        // `fromEntries` widens the keys; the eight foundation nodes are every node but positioning.
-        ...(standingIds as Record<Exclude<RunNodeId, "positioning">, Standing["is"]>),
-        positioning: standings.positioning.is,
-      },
-    }),
+    ...view,
+    positioning: offered(view.positioning, "positioning"),
+    foundation: view.foundation.map((n) => offered(n, n.id)),
   };
 }

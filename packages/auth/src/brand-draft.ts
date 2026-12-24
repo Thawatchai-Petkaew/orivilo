@@ -4,6 +4,7 @@ import type { Tx } from "@orivilo/db/client";
 import {
   BRAND_DRAFT_JOB,
   type BrandDraft,
+  brandDraftRestsOn,
   brandDraftSchema,
   checkBrandDraftAgainst,
   COLOR_DRAFT_JOB,
@@ -12,7 +13,6 @@ import {
   personalityNow,
   positioningGate,
   positioningNow,
-  samePersonality,
   type StoredBrandDraft,
   type StoredChoice,
   type StoredDraft,
@@ -55,24 +55,23 @@ export function brandBasisOf(
   };
 }
 
+const brandPart = brandDraftSchema.shape.brand.shape;
+
 /** Whether a stored `brand` rests on the basis. Asked of the raw column, so a bad row still counts. */
 function restsOn(brand: unknown, basis: BrandBasis): boolean {
-  const on = brandDraftSchema.shape.brand.shape.on.safeParse(
-    (brand as { on?: unknown } | null)?.on,
-  );
-  if (!on.success || on.data.positioning !== basis.positioning) return false;
-  const held = on.data.personality ?? null;
-  return held === null || basis.personality === null
-    ? held === basis.personality
-    : samePersonality(held, basis.personality);
+  const raw = brand as { on?: unknown; personality?: unknown } | null;
+  const on = brandPart.on.safeParse(raw?.on);
+  const own = brandPart.personality.safeParse(raw?.personality);
+  return on.success && brandDraftRestsOn({ brand: { on: on.data, personality: own.data } }, basis);
 }
 
 /**
- * The brand draft of an intake of the workspace, or null when it has none: the one that rests on the
- * basis, else the newest, so going back to an earlier choice finds its draft with no call. A chosen
- * draft that no longer parses, or whose quotes are no longer in the saved answers, is `unreadable`
- * with one `stored-invalid` line that holds closed words only; the row is left as it is, and it still
- * holds the unique key, so no other draft of its basis can be saved.
+ * The brand draft of an intake of the workspace, or null when it has none: the newest that rests on
+ * the basis, else the newest that parses, so going back to an earlier choice finds its draft with no
+ * call. A row that no longer parses, or whose quotes are no longer in the saved answers, is never
+ * shown, gets one `stored-invalid` line that holds closed words only and is left as it is. It is
+ * `unreadable` only when it rests on the basis: it then holds the unique key, so no other draft of
+ * that basis can be saved. On any other basis a new one can (review S3).
  */
 export async function readBrandDraft(
   tx: Tx,
@@ -91,22 +90,29 @@ export async function readBrandDraft(
       ),
     )
     .orderBy(desc(businessDraft.createdAt), desc(businessDraft.id));
-  const row = rows.find((r) => restsOn(r.brand, basis)) ?? rows[0];
-  if (!row) return null;
-  const parsed = brandDraftSchema.safeParse({
-    job: row.job,
-    intakeId: row.intakeId,
-    modelId: row.modelId,
-    adapter: { id: row.adapterId, version: row.adapterVersion },
-    promptVersion: row.promptVersion,
-    options: row.options,
-    brand: row.brand,
-  });
-  if (!parsed.success || !checkBrandDraftAgainst(parsed.data, intake.answers)) {
-    logStep({ step: "brand-draft", outcome: "stored-invalid", level: "warn", durationMs: 0 });
-    return "unreadable";
+  const read = (row: (typeof rows)[number]): StoredBrandDraft | null => {
+    const parsed = brandDraftSchema.safeParse({
+      job: row.job,
+      intakeId: row.intakeId,
+      modelId: row.modelId,
+      adapter: { id: row.adapterId, version: row.adapterVersion },
+      promptVersion: row.promptVersion,
+      options: row.options,
+      brand: row.brand,
+    });
+    if (!parsed.success || !checkBrandDraftAgainst(parsed.data, intake.answers)) {
+      logStep({ step: "brand-draft", outcome: "stored-invalid", level: "warn", durationMs: 0 });
+      return null;
+    }
+    return { ...parsed.data, id: row.id };
+  };
+  const onBasis = rows.find((row) => restsOn(row.brand, basis));
+  if (onBasis) return read(onBasis) ?? "unreadable";
+  for (const row of rows) {
+    const draft = read(row);
+    if (draft) return draft;
   }
-  return { ...parsed.data, id: row.id };
+  return null;
 }
 
 /**

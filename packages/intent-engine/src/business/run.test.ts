@@ -14,6 +14,7 @@ import {
   type RunNodeId,
   type RunOutcome,
   type RunStepId,
+  runStepHeld,
   runStepStateOf,
   runViewOf,
 } from "./run";
@@ -100,6 +101,7 @@ describe("run-steps-1", () => {
         id: "logo",
         fills: ["logo-mark"],
         restsOn: ["core-idea", "name", "logo-type", "color"],
+        runOnly: ["color"],
         holdFor: [],
       },
     ]);
@@ -308,6 +310,30 @@ describe("step states", () => {
   });
 });
 
+// ORV-364 tech notes section 7: the colour holds the run, never a person's own press on Draw.
+describe("what holds a person's press on the logo", () => {
+  const held = (nodes: Standings) =>
+    runStepHeld(RUN_STEPS.logo, input({ nodes: { ...AFTER_BRAND, ...nodes } }));
+
+  it.each(["none", "changed"] as const)("is not a colour that is %s, which holds the run", (is) => {
+    const i = input({ events: [started()], nodes: { ...AFTER_BRAND, color: is } });
+    expect(runStepHeld(RUN_STEPS.logo, i)).toBe(false);
+    expect(stateOf(i, "logo")?.state).toBe("waiting");
+    expect(runViewOf(i).next).toBeNull();
+  });
+
+  it.each(["core-idea", "name", "logo-type"] as const)("is %s empty or out of date", (node) => {
+    expect(held({ [node]: "none" })).toBe(true);
+    expect(held({ [node]: "changed", color: "none" })).toBe(true);
+  });
+
+  it("is a live claim of the step, with no colour too", () => {
+    const events = [claimed("logo", { by: "person" })];
+    const i = input({ events, nodes: { ...AFTER_BRAND, color: "none" } });
+    expect(runStepHeld(RUN_STEPS.logo, i)).toBe(true);
+  });
+});
+
 describe("the run", () => {
   it.each([
     ["nothing", {}, "positioning"],
@@ -420,10 +446,13 @@ describe("the offer", () => {
     const by = "person" as const;
     const running = [claimed("positioning", { by })];
     expect(runViewOf(input({ events: running })).offer?.steps).toEqual(["brand", "logo"]);
+    // What waits for a positioning no offered step will fill is not offered (review S2).
     const failed = [...running, ended("positioning", "ai-failed")];
-    expect(runViewOf(input({ events: failed })).offer?.steps).toEqual(["brand", "logo"]);
+    expect(runViewOf(input({ events: failed })).offer).toBeNull();
+    const nodes = AFTER_POSITIONING;
+    expect(runViewOf(input({ events: failed, nodes })).offer?.steps).toEqual(["brand", "logo"]);
     const ran = [claimed("positioning"), ended("positioning", "done")];
-    expect(runViewOf(input({ events: ran })).offer?.steps).toEqual(["brand", "logo"]);
+    expect(runViewOf(input({ events: ran, nodes })).offer?.steps).toEqual(["brand", "logo"]);
   });
 
   it("row 12: leaves out a positioning that cannot be drafted", () => {
@@ -509,8 +538,8 @@ describe("a filled step made again", () => {
   });
 
   it("stays on beside the person's step while the run has another to take", () => {
-    // The logo rests on Colour too (ORV-364), so both of the nodes the logo waits on are given.
-    const nodes: Standings = { ...AFTER_POSITIONING, "core-idea": "person", color: "person" };
+    // The run takes the logo once the colour holds something too (ORV-364).
+    const nodes: Standings = { ...AFTER_POSITIONING, "core-idea": "person", color: "draft" };
     const view = runViewOf(input({ events: [started(), person], nodes }));
     expect(view).toMatchObject({ state: "on", next: "logo" });
   });
@@ -638,4 +667,34 @@ describe("every order of events", () => {
     },
     HEAVY_TIMEOUT,
   );
+});
+
+describe("the work of one view (review SEC-1)", () => {
+  /** How often an event is looked at while the view of `claims` claims is worked out. */
+  const reads = (claims: number) => {
+    let count = 0;
+    const counted = (event: RunEvent): RunEvent =>
+      new Proxy(event, {
+        get(target, key) {
+          count += 1;
+          return Reflect.get(target, key) as unknown;
+        },
+      });
+    const events = [started()];
+    for (let i = 0; i < claims; i += 1) {
+      events.push(claimed("positioning", { id: `c${i}`, by: "person" }));
+      events.push(ended("positioning", "done", { claimId: `c${i}` }));
+    }
+    runViewOf(input({ events: events.map(counted) }));
+    return count / events.length;
+  };
+
+  it("grows no faster than the number of events", () => {
+    expect(reads(5_000)).toBeLessThan(reads(500) * 1.5);
+    expect(reads(5_000)).toBeLessThan(200);
+  });
+
+  it("counts the events it was given as read, not the ones it holds", () => {
+    expect(runViewOf({ ...input({ events: [started()] }), count: 20_000 }).events).toBe(20_000);
+  });
 });
