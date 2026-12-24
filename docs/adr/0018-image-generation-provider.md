@@ -608,3 +608,30 @@ Not a Status condition, but named in section 5 of the exit test result addition 
 - **Part B of the Confirmation line** (the `mockup-image` tests) is not confirmed; it ships with the touchpoints story.
 
 Confirmation: `grep -n "^- Status: accepted" docs/adr/0018-image-generation-provider.md` finds the Status line; `git log --oneline origin/develop` shows PR 282, PR 284 and PR 288 merged; Part A's tests, named in section 1 of the addition of 2026-12-07 (ORV-339), run in `pnpm test` on `develop`, and the G3 packet of slice S3 reports them as spec row 10's Check names. Part B, and the two "not shown" settings, not confirmed yet; follow-up: the touchpoints story for Part B, and a further dated line under the live check addition if the owner answers other than the default.
+
+## Addition, 2026-12-24 (ORV-368): logo drafts drawn from draft values, in a run whose cost was shown at the form
+
+- Status of this addition: proposed by the architect on `docs/specs/ORV-368/spec.md` v1, pending G2 under the owner's POC delegation (ADR 0012 decision 4). The owner's direction it serves: the AI runs on to the Brand Book, and the form shows the cost of the whole run, the four pictures included (ORV-360 comment 11489). The Status line, decisions 1 to 7 and the additions above stay as written; this addition says how the lines it names read from this date.
+- Design: `docs/specs/ORV-368/tech.md`, sections 5, 6 and 9.
+
+**Decision 3, the frame.** The template is "filled only from node records": the name as given, the core idea as given, confirmed or skipped, colour and typography when decided. From here on it also takes a value that is still a draft, wherever the person has not settled one:
+
+- the name as typed in the form;
+- the first core idea of the stored `brand-draft` (ADR 0009, addition of 2026-12-24 (ORV-368));
+- a logo type, a colour family and a letter style that code works out by fixed rules (`draft-values-1`, `colour-carry-1`).
+
+A person's value always comes first. The rest of decision 3 holds: only code writes the prompt, values go in as quoted data, and no model chooses the logo type, the name or the colour. No call is made while the logo type or the name has neither an answer nor a draft value. The template, its version and the variation lines do not change, so the exit test of decision 2 stands and no new evaluation run is needed.
+
+**The trace, decision 5.** The stored frame gains one optional key, `drafts`: the nodes whose value was still a draft. Frames stored before have no such key and still parse. When a value of the frame later differs from the board, the logo is marked out of date and offered again with its cost. Nothing is drawn again by itself.
+
+**The estimate, decision 4.** "Shown to the person beside the action that runs the round" is met for a run by the line beside the form's send button, or beside the offer on an older project. That line includes the 213,600 millionths of one round. A run draws one round at most. Each later round is a person's press with today's estimate beside it.
+
+**The carried picture.** The board and the later nodes show the pick; without one, the picture with the lowest variation number of the newest round that has one. That is a rule in code, not a judgement of quality. It is not stored as a pick, and it keeps the draft label.
+
+**Limits, decision 7.** Unchanged: 2 rounds an hour and 5 a day per person. One run uses one, so a person can finish a brand and still draw once more in the same hour. The spend bound of the addition of 2026-12-07 (ORV-341) is unchanged.
+
+**Not chosen.** Waiting for the person to agree the core idea: it is the stop the owner decided against. A picture drawn with no core idea and no colour until they are agreed: it costs the same and is out of date sooner. Saving the first picture as a pick: a pick would no longer mean that a person chose.
+
+Consequence: a person who changes the drafted name, core idea or logo type pays for a second round to bring the logo up to date, about 0.21 US dollars.
+
+Confirmation: not confirmed yet; follow-up: PR 1 of ORV-368, where `packages/intent-engine/src/business/logo-image.test.ts` fails when a draft value stands over a person's, when the key `drafts` misses a node, or when the prompts differ from those of the same values agreed, and `packages/auth/src/run.integration.test.ts` fails when a run claims the logo step twice.
