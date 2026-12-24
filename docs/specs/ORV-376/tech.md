@@ -238,6 +238,8 @@ A missing name or positioning never stops it. Every stopped draft shows the line
 - **Trials first**, on the owner's Anthropic credit, made-up cases only, before it ends on 30 December, 09:28 (+07). A whole trial costs about US$0.35 of it. If more than one of the ordinary cases with three answers or more comes back without one of its four parts, the prompt changes before the paid run.
 - **The exit test** `verbal-draft-eval.test.ts`: every recording is from the pinned model and replays to a draft or a refusal; no kept text holds its case's marker; every kept part has one mark (faithful, adds a claim, unclear) with the numbers of the items at fault and `markedBy`. For the MVP one AI reviewer marks, labelled as an AI agent. The test prints the kept parts for each language and why items were dropped. No threshold is claimed.
 
+**As run (2026-12-24, `verbal-prompt-1`, 18 of 18 answered; marked by an AI agent).** 70 parts kept: 41 faithful, 25 add a claim, 4 unclear. No kept text holds a marker. Only en-05 lacks parts (values and voice): the model wrote "x" for all four samples, and `claim` dropped one value ("three ingredients", a true count that is not the owner's form) and one message ("Saturdays", read as a place). Of 30 items that add a claim, 14 are samples (most answer a doubt or a mistake with what the business will do), 8 are values, 5 visions and 3 missions that say "every day", which the prompt's own mission line asks about. Code caught none of the 30: they are outside the closed list.
+
 ## 10. Security notes
 
 - The answers, the name, the positioning, the personality, the core idea and the texts are untrusted, the drafted ones included. All go in the user message as JSON strings; the system prompt is fixed.
