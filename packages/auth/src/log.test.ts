@@ -68,6 +68,7 @@ describe("the closed lists", () => {
       "business/pickLogoDraft",
       "business/runStep",
       "business/setRun",
+      "business/readRun",
       "api/logo-drafts",
       "account/signInWithGoogle",
       "account/signOut",

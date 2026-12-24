@@ -54,6 +54,7 @@ const endInput = z
   .strict()
   .refine((end) => end.retryAt === null || end.outcome === "ai-rate-limited");
 const setInput = z.object({ projectId: id, to: z.enum(["on", "stopped"]) }).strict();
+const readInput = z.object({ projectId: id }).strict();
 
 const parsed = <T extends z.ZodType>(schema: T, raw: unknown): z.output<T> => {
   const checked = schema.safeParse(raw);
@@ -113,9 +114,25 @@ export async function insertStarted(
 }
 
 /**
+ * The id of the project's newest intake. One `not-found` for another workspace's project, an unknown
+ * id and a project with no intake.
+ */
+async function newestIntake(tx: Tx, workspaceId: string, projectId: string): Promise<string> {
+  const [intake] = await tx
+    .select({ id: businessIntake.id })
+    .from(businessIntake)
+    .where(
+      and(eq(businessIntake.projectId, projectId), eq(businessIntake.workspaceId, workspaceId)),
+    )
+    .orderBy(desc(businessIntake.createdAt), desc(businessIntake.id))
+    .limit(1);
+  if (!intake) throw new BusinessError("not-found");
+  return intake.id;
+}
+
+/**
  * Locks the project row, so two requests for one project run one after the other, and gives the id
- * of its newest intake. One `not-found` for another workspace's project, an unknown id and a project
- * with no intake.
+ * of its newest intake.
  */
 async function lockNewestIntake(tx: Tx, workspaceId: string, projectId: string): Promise<string> {
   const [found] = await tx
@@ -124,14 +141,7 @@ async function lockNewestIntake(tx: Tx, workspaceId: string, projectId: string):
     .where(and(eq(project.id, projectId), eq(project.workspaceId, workspaceId)))
     .for("update");
   if (!found) throw new BusinessError("not-found");
-  const [intake] = await tx
-    .select({ id: businessIntake.id })
-    .from(businessIntake)
-    .where(and(eq(businessIntake.projectId, found.id), eq(businessIntake.workspaceId, workspaceId)))
-    .orderBy(desc(businessIntake.createdAt), desc(businessIntake.id))
-    .limit(1);
-  if (!intake) throw new BusinessError("not-found");
-  return intake.id;
+  return newestIntake(tx, workspaceId, found.id);
 }
 
 export type RunClaim = { status: "claimed"; claimId: string } | { status: "not-now" };
@@ -217,6 +227,27 @@ export function runService(deps: AccessDeps) {
         } catch {
           throw new BusinessError("not-saved");
         }
+      });
+    },
+
+    /**
+     * The number of the run's events on the project's newest answers, the one thing a page polls
+     * for. It takes no lock and writes nothing.
+     */
+    async read(headers: Headers, workspaceId: string, raw: unknown): Promise<{ events: number }> {
+      const { projectId } = parsed(readInput, raw);
+      return withWorkspace(deps, headers, workspaceId, "member", async ({ tx }) => {
+        const intakeId = await newestIntake(tx, workspaceId, projectId);
+        const [row] = await tx
+          .select({ events: sql<number>`count(*)::int` })
+          .from(businessRunEvent)
+          .where(
+            and(
+              eq(businessRunEvent.intakeId, intakeId),
+              eq(businessRunEvent.workspaceId, workspaceId),
+            ),
+          );
+        return { events: row?.events ?? 0 };
       });
     },
 

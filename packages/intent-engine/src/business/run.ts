@@ -188,6 +188,8 @@ export function runEstimate(
 
 export interface RunView {
   state: "none" | "on" | "stopped" | "ended";
+  /** How many events of the run the view was worked out from: the number `readRun` answers. */
+  events: number;
   /** `filled` of `total` counts the nodes that hold something. */
   filled: number;
   total: number;
@@ -232,6 +234,7 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
 
   return {
     state,
+    events: input.events.length,
     filled: RUN_NODES.filter((node) => input.standings[node] !== "none").length,
     total: RUN_NODES.length,
     steps,

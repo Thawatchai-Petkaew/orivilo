@@ -32,6 +32,7 @@ export const ROUTES = [
   "business/pickLogoDraft",
   "business/runStep",
   "business/setRun",
+  "business/readRun",
   "api/logo-drafts",
   "account/signInWithGoogle",
   "account/signOut",

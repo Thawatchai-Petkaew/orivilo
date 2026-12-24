@@ -13,6 +13,7 @@ import {
 import { MissingEnvError } from "@orivilo/db";
 import { checkIntake, type IntakeProblem } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
+import { z } from "zod";
 import { accessDeps, auth } from "../../server/auth";
 import { limiter, subjectFromHeaders } from "../../server/rate-limit";
 import { readSavedIntake } from "../../server/business-read";
@@ -58,8 +59,15 @@ const ERROR_OF_DENIED = {
   404: "workspace-not-found",
 } as const satisfies Record<Denied["status"], keyof typeof CODE_OF>;
 
+/**
+ * The second argument of `createProject` (ORV-368 tech notes section 4): the form sends it only when
+ * it showed what the run costs. Anything else is no consent, and the project is still saved.
+ */
+const consentSchema = z.object({ run: z.literal(true) }).strict();
+
 export async function createProject(
   input: unknown,
+  options?: unknown,
 ): Promise<Outcome<{ projectId: string }> | IntakeRefused> {
   const h = await headers();
   const requestId = requestIdOf(h);
@@ -123,6 +131,7 @@ export async function createProject(
         h,
         workspaceId,
         checked.intake,
+        consentSchema.safeParse(options).success ? { run: true } : {},
       );
       // 6 to 9 (ORV-283): the reading. The save above committed, and this never throws, so the
       // answer stays ok whatever happens to the reading; its outcome is the step line.

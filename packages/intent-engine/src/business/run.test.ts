@@ -403,3 +403,10 @@ describe("runEstimate", () => {
     expect(AI_MODELS[estimate.job]).toBe(estimate.model);
   });
 });
+
+describe("the number of events", () => {
+  it("is the number of events given, the one `readRun` answers", () => {
+    expect(runViewOf(input()).events).toBe(0);
+    expect(runViewOf(input({ events: [started(), claimed("positioning")] })).events).toBe(2);
+  });
+});
