@@ -27,6 +27,7 @@ export const ROUTES = [
   "business/choosePositioning",
   "business/draftPositioning",
   "business/draftBrand",
+  "business/draftColors",
   "business/enterFoundation",
   "business/drawLogoDrafts",
   "business/pickLogoDraft",
@@ -87,6 +88,18 @@ export const STEP_OUTCOMES = {
   // ORV-362: what happened to the draft of a personality and core ideas, and a saved draft that no
   // longer parses, which reads as no draft.
   "brand-draft": [
+    "drafted",
+    "refused",
+    "failed",
+    "not-configured",
+    "limited",
+    "spend-cap",
+    "unavailable",
+    "save-failed",
+    "stored-invalid",
+  ],
+  // ORV-363: what happened to the draft of three colours, in the same words.
+  "color-draft": [
     "drafted",
     "refused",
     "failed",

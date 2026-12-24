@@ -3,6 +3,7 @@ import { and, businessFoundationEntry, businessIntake, desc, eq, project } from 
 import type { Tx } from "@orivilo/db/client";
 import {
   checkEntry,
+  coreIdeaNow,
   entryAllowed,
   foundationState,
   personalityNow,
@@ -16,6 +17,7 @@ import {
 import { type AccessDeps, withWorkspace } from "./access.ts";
 import { brandBasisOf, readBrandDraft } from "./brand-draft.ts";
 import { BusinessError, storedIntakeOfRow } from "./business.ts";
+import { colorBasisOf, readColorDraft, readNamedColorDraft } from "./color-draft.ts";
 import { readPositioning } from "./positioning.ts";
 
 /**
@@ -97,6 +99,9 @@ export function foundationService(deps: AccessDeps) {
      * whether it was picked or edited; the server alone writes both (`storedPayloadOf`). A save with
      * no draft key keeps the draft the saved answer names. A named draft that is neither the newest
      * intake's, of this project and workspace, nor the saved answer's is `not-found`.
+     * A colour that names a draft of colours is copied from the stored row, read here by its id: a
+     * draft of another intake, project or workspace, or a hex that is not that offer's, is
+     * `not-found` (ORV-363).
      */
     async enter(
       headers: Headers,
@@ -154,11 +159,27 @@ export function foundationService(deps: AccessDeps) {
         ) {
           return { node: entry.node, kind: entry.kind };
         }
+        // Only the colour entry reads the colour drafts.
+        let color;
+        if (entry.node === "color") {
+          const colorBasis = colorBasisOf(newest.id, { choice, draft }, entries, brandDraft);
+          const atHand = await readColorDraft(tx, workspaceId, intake, colorBasis);
+          const named = entry.payload.draft?.id;
+          color = {
+            atHand: atHand === "unreadable" ? null : atHand,
+            named:
+              named === undefined
+                ? null
+                : await readNamedColorDraft(tx, workspaceId, intake, named),
+            coreIdea: coreIdeaNow(state.newest, brandDraft),
+          };
+        }
         const payload = storedPayloadOf(entry, {
           draft: brandDraft,
           positioning: positioningNow(gate, choice, draft),
           personality: personalityNow(state.newest, brandDraft),
           newest: state.newest,
+          ...(color === undefined ? {} : { color }),
         });
         if (payload === null) throw new BusinessError("not-found");
         const row = {

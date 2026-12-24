@@ -9,6 +9,7 @@ import {
   type RunEvent,
   type StoredBrandDraft,
   type StoredChoice,
+  type StoredColorDraft,
   type StoredDraft,
   type StoredEntry,
   type StoredIntake,
@@ -16,6 +17,7 @@ import {
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
 import { brandBasisOf, readBrandDraft, readDraftModels } from "./brand-draft.ts";
+import { colorBasisOf, readColorDraft, readPickedColorDraft } from "./color-draft.ts";
 import { readFoundation } from "./foundation.ts";
 import { logStep } from "./log.ts";
 import { readLogo, type StoredLogo } from "./logo.ts";
@@ -29,7 +31,7 @@ import { insertStarted, readRun } from "./run.ts";
  * and replayed on every open, never made again. The stored form of an intake and of a reading is
  * parsed again on every read, so a row changed outside the app never shows as unchecked text: an
  * intake that does not parse fails as `invalid-stored`, a reading that does not parse is shown as no
- * reading. Nothing here reaches a log line but the one closed word of a reading or a brand draft that
+ * reading. Nothing here reaches a log line but the one closed word of a reading or a draft that
  * no longer parses (`stored-invalid`): the callers log closed words only.
  */
 
@@ -106,7 +108,16 @@ export interface OpenedProject {
   brandDraft: StoredBrandDraft | null;
   /** A brand draft of the newest intake is stored and can no longer be read; `brandDraft` is null. */
   brandDraftUnreadable: boolean;
-  /** The model id of each brand draft a saved answer names, by draft id. */
+  /**
+   * The colour draft of the newest intake (ORV-363), with its row id: the one that rests on what is
+   * now, else the newest. Null when there is none or that one no longer parses.
+   */
+  colorDraft: StoredColorDraft | null;
+  /** A colour draft of the newest intake is stored and can no longer be read; `colorDraft` is null. */
+  colorDraftUnreadable: boolean;
+  /** The draft the saved colour was picked from, when it is not `colorDraft`; else null. */
+  pickedColorDraft: StoredColorDraft | null;
+  /** The model id of each brand or colour draft a saved answer names, by draft id. */
   draftModels: Record<string, string>;
   /**
    * The project's brand foundation entries (ORV-291), newest first, parsed again. Marks and states
@@ -302,6 +313,14 @@ export function businessService(deps: AccessDeps) {
           { id: row.id, answers: intake },
           brandBasisOf(row.id, positioning, foundation),
         );
+        const read = brandDraft === "unreadable" ? null : brandDraft;
+        const colour = await readColorDraft(
+          tx,
+          workspaceId,
+          { id: row.id, answers: intake },
+          colorBasisOf(row.id, positioning, foundation, read),
+        );
+        const colorDraft = colour === "unreadable" ? null : colour;
         const logo = await readLogo(tx, workspaceId, found.id);
         return {
           project: found,
@@ -310,8 +329,17 @@ export function businessService(deps: AccessDeps) {
           savedAt: row.createdAt,
           reading,
           positioning,
-          brandDraft: brandDraft === "unreadable" ? null : brandDraft,
+          brandDraft: read,
           brandDraftUnreadable: brandDraft === "unreadable",
+          colorDraft,
+          colorDraftUnreadable: colour === "unreadable",
+          pickedColorDraft: await readPickedColorDraft(
+            tx,
+            workspaceId,
+            found.id,
+            foundation,
+            colorDraft,
+          ),
           draftModels: await readDraftModels(tx, workspaceId, foundation),
           foundation,
           logo,

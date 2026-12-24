@@ -163,10 +163,11 @@ export const businessReading = pgTable(
  * What a text job proposed for one intake. `positioning-draft` (ORV-285 tech notes section 4.2,
  * ORV-292) gives two or three options with the words of the owner each rests on, as checked JSON.
  * `brand-draft` (ORV-362 tech notes section 4.1) gives three core ideas in the same form and the
- * personality in `brand`. One row per intake, job and basis (ORV-368), so a second request for the
+ * personality in `brand`. `color-draft` (ORV-363 tech notes section 6) gives two or three colours and
+ * what they rested on in `brand`. One row per intake, job and basis (ORV-368), so a second request for the
  * same answers and the same basis is a replay, never a second call. A stopped request stores nothing. A draft is never a value: only what
- * a person chose or saved counts. Written and read only through `positioningService` and
- * `brandDraftService` in @orivilo/auth, inside `withWorkspace`; the job's engine schema parses the
+ * a person chose or saved counts. Written and read only through `positioningService`,
+ * `brandDraftService` and `colorDraftService` in @orivilo/auth, inside `withWorkspace`; the job's engine schema parses the
  * record before every insert and after every read. A row is never changed: the app role may insert
  * and select, never update or delete (migration 0021).
  */
@@ -178,15 +179,18 @@ export const businessDraft = pgTable(
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
     intakeId: text("intake_id").notNull(),
-    /** The app schemas close it to `positioning-draft` and `brand-draft`; the database keeps a short name. */
+    /** The app schemas close it to `positioning-draft`, `brand-draft` and `color-draft`; the database keeps a short name. */
     job: text("job").notNull(),
     modelId: text("model_id").notNull(),
     adapterId: text("adapter_id").notNull(),
     adapterVersion: text("adapter_version").notNull(),
     promptVersion: text("prompt_version").notNull(),
-    /** `[{ statement, quotes: [{ answer, start, end, text }] }]`, two or three, in the model's order. */
+    /** Two or three, in the model's order: statements with their quotes, or colour offers. */
     options: jsonb("options").notNull(),
-    /** A brand draft's `{ personality: { words, never, axes }, on: { positioning, personality } }`; else null. */
+    /**
+     * A brand draft's `{ personality: { words, never, axes }, on: { positioning, personality } }`, a
+     * colour draft's `{ on: { positioning, personality, coreIdea } }`; else null.
+     */
     brand: jsonb("brand"),
     // A plain id, not a foreign key: a record keeps who wrote it after they leave (as business_intake).
     createdBy: text("created_by").notNull(),
@@ -225,10 +229,11 @@ export const businessDraft = pgTable(
       "business_draft_options_check",
       sql`jsonb_typeof(${t.options}) = 'array' and jsonb_array_length(${t.options}) between 2 and 3`,
     ),
-    // A brand draft holds `brand` and no other job does: an object of at most 12,000 characters.
+    // A brand draft and a colour draft hold `brand` and no other job does: an object of at most
+    // 12,000 characters.
     check(
       "business_draft_brand_shape",
-      sql`(${t.job} = 'brand-draft') = (${t.brand} is not null) and (${t.brand} is null or (jsonb_typeof(${t.brand}) = 'object' and char_length(${t.brand}::text) <= 12000))`,
+      sql`(${t.job} in ('brand-draft', 'color-draft')) = (${t.brand} is not null) and (${t.brand} is null or (jsonb_typeof(${t.brand}) = 'object' and char_length(${t.brand}::text) <= 12000))`,
     ),
   ],
 );
@@ -321,6 +326,8 @@ export const businessPositioningChoice = pgTable(
  * the kind `lineup` out, a change is a new row, and every read returns the newest row per pair.
  * ORV-362 (ADR 0029) leaves out `given` and `written` too: a name, a personality and a written core
  * idea can be saved again the same way.
+ * ORV-363 leaves out `own`: a colour can be chosen again. A picked colour holds `name`, `draft` and
+ * `on` beside `hex`.
  */
 export const businessFoundationEntry = pgTable(
   "business_foundation_entry",
@@ -349,12 +356,12 @@ export const businessFoundationEntry = pgTable(
     }).onDelete("cascade"),
     index("business_foundation_entry_workspaceId_idx").on(t.workspaceId),
     index("business_foundation_entry_project_created_idx").on(t.projectId, t.createdAt),
-    // One row per kind for every kind but `lineup` (ADR 0023), `given` and `written` (ADR 0029),
-    // which a person can save again: a skip may come before a given entry but never twice, and the
-    // owner's colour and each answered node are one.
+    // One row per kind for every kind but `lineup` (ADR 0023), `given` and `written` (ADR 0029) and
+    // `own` (ORV-363), which a person can save again: a skip may come before a given entry but never
+    // twice, and each answered node is one.
     uniqueIndex("business_foundation_entry_one_per_kind")
       .on(t.projectId, t.node, t.kind)
-      .where(sql`${t.kind} not in ('lineup', 'given', 'written')`),
+      .where(sql`${t.kind} not in ('lineup', 'given', 'written', 'own')`),
     check(
       "business_foundation_entry_pair",
       sql`(${t.node}, ${t.kind}) in (('identity-frame', 'given'), ('identity-frame', 'skipped'), ('architecture', 'answered'), ('name', 'given'), ('core-idea', 'written'), ('core-idea', 'skipped'), ('competitive-frame', 'lineup'), ('typography', 'answered'), ('logo-type', 'answered'), ('color', 'own'))`,
@@ -381,14 +388,15 @@ export const businessFoundationEntry = pgTable(
       "business_foundation_entry_lineup",
       sql`${t.kind} <> 'lineup' or ((jsonb_typeof(${t.payload}->'lineup') = 'array' and jsonb_array_length(${t.payload}->'lineup') between 1 and 20 and jsonb_array_length(${t.payload}->'lineup') = jsonb_array_length(jsonb_path_query_array(${t.payload}, 'strict $.lineup[*] ? (@.name like_regex "^.{1,60}$" flag "s" && @.hex like_regex "^#[0-9A-F]{6}$")', '{}', true))) is true)`,
     ),
-    // The owner's colour (ORV-321, tech notes section 3.2): one string key `hex`, `#` and six
-    // upper-case hex digits, and no other key, so no text rides beside the colour past a missed app
-    // check. The POSIX pattern is not newline-sensitive: `$` ends only the string, so a colour with a
-    // line break after it fails. A missing `hex` makes the inner test null, which a check lets
-    // through, so `is true` refuses it.
+    // The person's colour (ORV-321 tech notes section 3.2, ORV-363 section 6): `hex` is a string of
+    // `#` and six upper-case hex digits. A typed colour holds no other key; a picked one holds
+    // `name`, `draft` and `on` beside it, all three, and no other. So no text rides beside the colour
+    // past a missed app check. The POSIX pattern is not newline-sensitive: `$` ends only the string,
+    // so a colour with a line break after it fails. A missing `hex` makes the inner test null, which
+    // a check lets through, so `is true` refuses it.
     check(
       "business_foundation_entry_own_hex",
-      sql`${t.kind} <> 'own' or (jsonb_typeof(${t.payload}->'hex') = 'string' and (${t.payload}->>'hex') ~ '^#[0-9A-F]{6}$' and (${t.payload} - 'hex') = '{}'::jsonb) is true`,
+      sql`${t.kind} <> 'own' or (jsonb_typeof(${t.payload}->'hex') = 'string' and (${t.payload}->>'hex') ~ '^#[0-9A-F]{6}$' and ((${t.payload} - 'hex') = '{}'::jsonb or (${t.payload} ?& array['name', 'draft', 'on'] and (${t.payload} - array['hex', 'name', 'draft', 'on']) = '{}'::jsonb))) is true`,
     ),
   ],
 );

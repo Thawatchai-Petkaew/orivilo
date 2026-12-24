@@ -509,7 +509,8 @@ describe("a filled step made again", () => {
   });
 
   it("stays on beside the person's step while the run has another to take", () => {
-    const nodes: Standings = { ...AFTER_POSITIONING, "core-idea": "person" };
+    // The logo rests on Colour too (ORV-364), so both of the nodes the logo waits on are given.
+    const nodes: Standings = { ...AFTER_POSITIONING, "core-idea": "person", color: "person" };
     const view = runViewOf(input({ events: [started(), person], nodes }));
     expect(view).toMatchObject({ state: "on", next: "logo" });
   });

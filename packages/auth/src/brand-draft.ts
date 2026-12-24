@@ -6,6 +6,7 @@ import {
   type BrandDraft,
   brandDraftSchema,
   checkBrandDraftAgainst,
+  COLOR_DRAFT_JOB,
   newestByNode,
   type PersonalityOn,
   personalityNow,
@@ -109,8 +110,8 @@ export async function readBrandDraft(
 }
 
 /**
- * The model id of each brand draft of the workspace that a saved answer names, by draft id: an answer
- * keeps its label after a new intake, whose draft it is not.
+ * The model id of each brand draft and colour draft of the workspace that a saved answer names, by
+ * draft id: an answer keeps its label after a new intake, whose draft it is not.
  */
 export async function readDraftModels(
   tx: Tx,
@@ -129,7 +130,7 @@ export async function readDraftModels(
         // An array in `sql` is written as a list of parameters.
         sql`${businessDraft.id} in ${named}`,
         eq(businessDraft.workspaceId, workspaceId),
-        eq(businessDraft.job, BRAND_DRAFT_JOB),
+        sql`${businessDraft.job} in ${[BRAND_DRAFT_JOB, COLOR_DRAFT_JOB]}`,
       ),
     );
   return Object.fromEntries(rows.map((row) => [row.id, row.modelId]));
