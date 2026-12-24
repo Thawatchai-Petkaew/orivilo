@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import type { Complete } from "./llm-interpreter";
 import { sumToMicroUsd, toMicroUsd } from "./money";
 
@@ -119,14 +121,42 @@ export function openRouterBody(model: string, request: Parameters<Complete>[0], 
     // No `temperature`: the interpret model's endpoints do not list it, and with
     // `require_parameters` an unsupported parameter leaves no endpoint, so the call fails.
     max_tokens: maxTokens,
-    // No fallback to another model or to an endpoint that keeps data (ADR 0009 points 3 and 4).
-    provider: {
-      zdr: true,
-      data_collection: "deny",
-      require_parameters: true,
-      allow_fallbacks: false,
-    },
+    provider: { ...PROVIDER },
   };
+}
+
+/** No fallback to another model or to an endpoint that keeps data (ADR 0009 points 3 and 4). */
+const PROVIDER = {
+  zdr: true,
+  data_collection: "deny",
+  require_parameters: true,
+  allow_fallbacks: false,
+} as const;
+
+function requestInit(options: OpenRouterOptions, body: unknown) {
+  return {
+    method: "POST" as const,
+    headers: {
+      Authorization: `Bearer ${options.apiKey}`,
+      "Content-Type": "application/json",
+      "X-Title": "ORIVILO",
+    },
+    body: JSON.stringify(body),
+    ...(options.signal ? { signal: options.signal() } : {}),
+  };
+}
+
+/** OpenRouter's own message says why (no endpoint, bad schema, no credit); kept short. */
+function shortMessage(error: unknown): string {
+  const message = (error as { message?: unknown } | null | undefined)?.message;
+  return typeof message === "string" ? message.slice(0, 200) : "";
+}
+
+async function statusError(response: { status: number; body: ResponseBody | null }) {
+  const body = (await readBoundedJson(response.body).catch(() => null)) as {
+    error?: unknown;
+  } | null;
+  return new Error(`OpenRouter answered ${response.status}. ${shortMessage(body?.error)}`.trim());
 }
 
 /** A `Complete` that calls OpenRouter. Throws on any failure; it never retries with other settings. */
@@ -134,28 +164,14 @@ export function openRouterComplete(options: OpenRouterOptions): Complete {
   return async (request) => {
     // Built before the `try`: a throw here (the body, the `signal()` call) sends nothing, so
     // `onCall` records nothing (ORV-121 spend-cap-1).
-    const init = {
-      method: "POST" as const,
-      headers: {
-        Authorization: `Bearer ${options.apiKey}`,
-        "Content-Type": "application/json",
-        "X-Title": "ORIVILO",
-      },
-      body: JSON.stringify(openRouterBody(options.model, request, options.maxTokens ?? 2000)),
-      ...(options.signal ? { signal: options.signal() } : {}),
-    };
+    const init = requestInit(
+      options,
+      openRouterBody(options.model, request, options.maxTokens ?? 2000),
+    );
     let costMicroUsd: number | null = null;
     try {
       const response = await options.fetch(OPENROUTER_URL, init);
-      if (!response.ok) {
-        // OpenRouter's own message says why (no endpoint, bad schema, no credit); kept short.
-        const error = (await readBoundedJson(response.body).catch(() => null)) as {
-          error?: { message?: unknown };
-        } | null;
-        const why =
-          typeof error?.error?.message === "string" ? error.error.message.slice(0, 200) : "";
-        throw new Error(`OpenRouter answered ${response.status}. ${why}`.trim());
-      }
+      if (!response.ok) throw await statusError(response);
       const body = (await readBoundedJson(response.body)) as {
         model?: unknown;
         choices?: { message?: { content?: unknown } }[];
@@ -175,6 +191,147 @@ export function openRouterComplete(options: OpenRouterOptions): Complete {
   };
 }
 
+/** One event of a streamed answer: words to add, or the end of a whole answer. */
+export type StreamPiece =
+  | { type: "text"; text: string }
+  /** Always the last piece of a whole answer. `cut` is true when it met the token bound. */
+  | { type: "end"; cut: boolean };
+
+/** The most bytes of a streamed answer the client reads, comments and framing included. */
+const STREAM_MAX_BYTES = 1_048_576;
+
+/** The members read from one `chat.completion.chunk` (K-0458). */
+const streamChunk = z.object({
+  model: z.unknown().optional(),
+  error: z.unknown().optional(),
+  choices: z
+    .array(
+      z.object({
+        delta: z.object({ content: z.string().nullish() }).nullish(),
+        finish_reason: z.string().nullish(),
+      }),
+    )
+    .nullish(),
+});
+
+// A fixed message: the event holds words of the turn, which must not reach a log.
+const unreadable = () => new Error("OpenRouter sent an event that cannot be read.");
+
+function parseEvent(data: string) {
+  let value: unknown;
+  try {
+    value = JSON.parse(data);
+  } catch {
+    throw unreadable();
+  }
+  const chunk = streamChunk.safeParse(value);
+  if (!chunk.success) throw unreadable();
+  return { value, chunk: chunk.data };
+}
+
+/**
+ * The `data:` values of a server-sent event stream, up to `[DONE]`. Comment lines and other fields
+ * are skipped, and a last line that never ended is dropped. A letter split over two reads is decoded
+ * whole. Past STREAM_MAX_BYTES it throws; leaving early for any reason cancels the body.
+ */
+async function* eventData(body: ResponseBody | null): AsyncGenerator<string, void, undefined> {
+  if (body === null) return;
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let ended = false;
+  try {
+    let total = 0;
+    let rest = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        ended = true;
+        return;
+      }
+      if (value === undefined) continue;
+      total += value.byteLength;
+      if (total > STREAM_MAX_BYTES) {
+        throw new BodyTooLargeError(
+          `OpenRouter answered with more than ${STREAM_MAX_BYTES} bytes.`,
+        );
+      }
+      const lines = (rest + decoder.decode(value, { stream: true })).split("\n");
+      rest = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice("data:".length).trim();
+        if (data === "[DONE]") return;
+        yield data;
+      }
+    }
+  } finally {
+    if (!ended) void reader.cancel().catch(() => undefined);
+  }
+}
+
+/**
+ * One streamed, plain-text call (ORV-369), on the form of K-0458. The request is sent when the
+ * stream is first read. It gives the words as they arrive and then one `end` piece; a failure,
+ * an abort included, throws, and there is no retry. A stream is whole only with the finish reason
+ * `stop` or `length`. `onCall` has run before `end` or the throw. A caller that leaves the stream
+ * early aborts the call, and its cost is then not reported.
+ */
+export function openRouterStream(options: OpenRouterOptions) {
+  return async function* (request: {
+    system: string;
+    user: string;
+  }): AsyncGenerator<StreamPiece, void, undefined> {
+    // Built before the `try`, as in openRouterComplete: a throw here sends nothing.
+    const init = requestInit(options, {
+      model: options.model,
+      messages: [
+        { role: "system", content: request.system },
+        { role: "user", content: request.user },
+      ],
+      stream: true,
+      max_tokens: options.maxTokens ?? 2000,
+      provider: { ...PROVIDER },
+    });
+    let costMicroUsd: number | null = null;
+    let finish: string | undefined;
+    try {
+      const response = await options.fetch(OPENROUTER_URL, init);
+      if (!response.ok) throw await statusError(response);
+      let otherModel = false;
+      let hasText = false;
+      // The finish reason does not end the reading: the usage may come after it.
+      for await (const data of eventData(response.body)) {
+        const { value, chunk } = parseEvent(data);
+        // From any chunk, and before any refusal: a failed answer still cost what it cost.
+        costMicroUsd = reportedCostMicroUsd(value) ?? costMicroUsd;
+        if (chunk.error != null) {
+          throw new Error(`OpenRouter failed in the stream. ${shortMessage(chunk.error)}`.trim());
+        }
+        // Another model: give none of its words, but read on for the cost.
+        otherModel ||= !pinnedModel(chunk.model, options.model);
+        const choice = chunk.choices?.[0];
+        finish = choice?.finish_reason ?? finish;
+        const text = choice?.delta?.content;
+        if (text && !otherModel) {
+          hasText = true;
+          yield { type: "text", text };
+        }
+      }
+      if (otherModel) throw new Error("OpenRouter answered with another model.");
+      if (finish === undefined) {
+        throw new Error("OpenRouter's stream ended without a finish reason.");
+      }
+      if (finish !== "stop" && finish !== "length") {
+        throw new Error("OpenRouter did not finish the answer.");
+      }
+      if (!hasText) throw new Error("OpenRouter returned no text.");
+    } finally {
+      options.onCall?.({ costMicroUsd });
+    }
+    yield { type: "end", cut: finish === "length" };
+  };
+}
+
 /** The most bytes of an OpenRouter answer body the client reads (`orv160-bound-response`). */
 const RESPONSE_MAX_BYTES = 65_536;
 
@@ -188,7 +345,7 @@ export interface ResponseBody {
 
 // The engine's tsconfig has no DOM or Node lib (as in read-page.ts): only the member used here.
 declare class TextDecoder {
-  decode(input: Uint8Array): string;
+  decode(input: Uint8Array, options?: { stream: boolean }): string;
 }
 
 /** Thrown by `readBounded` once a body passes its bound. */
