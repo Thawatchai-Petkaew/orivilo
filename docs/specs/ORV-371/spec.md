@@ -1,7 +1,7 @@
 ---
 issue: ORV-371
 lane: L
-version: 2
+version: 3
 ---
 
 # ORV-371: the brand in use, a node on the canvas and nine pages of the Brand Book
@@ -31,6 +31,8 @@ The owner's picture of the MVP ends at a Brand Book that shows the brand alive, 
 
 - **Code places the logo, no model draws it.** The piece of the logo (ORV-375) is laid on a blank scene by its four measured corners (`homography`, today in `packages/design-system/src/examples/orivilo-canvas.data.ts`). No AI call, no cost per brand.
 - **The scene's violet becomes the brand's colour by code.** The six blank scenes in `packages/design-system/.storybook/static/orv-274/` were made with one flat violet. Only the violet pixels move, in OKLab with their lightness, so the black phone, the white card, the wall and the light stay as they are. The trial is `docs/specs/ORV-371/trial/recolour-scene.mjs` on branch `claude/project-thread-8zg9vo`.
+- **The scene keeps its light.** A face lit brighter than the flat violet stays brighter in the brand's colour. The brand's exact value stands on the colour pages, not in a photograph.
+- **A colour too close to the dark wall** (under 1.25 to 1, a black brand) takes the brand's value for dark grounds on the poster, the panel, the sign and the badge, so the thing can be seen. The card's desk and the phones' backdrop keep the exact colour.
 - **A word stands on a flat face.** On a face that was repainted the ink is chosen against the lightest and the darkest part of that face.
 - **Words on a picture** come from the board: the brand's name, the core idea, a key message once ORV-376 is in. No invented address, price, phone number, person or slogan. The stationery and the badge leave those places out.
 - **Page 45** takes a mood board picture when there is one (ORV-370), else the brand's colour.
@@ -41,7 +43,7 @@ The owner's picture of the MVP ends at a Brand Book that shows the brand alive, 
 - Asset licensing: our own AI-made blank scenes enter the product, so ADR 0018 gets a short addition.
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
 - The pictures come from one list, so one more thing later is one entry.
-- Two PRs: the scene code in the engine (rows 3, 4 and 7 as pixels and corners), then the node and the nine pages on the frame of ORV-361.
+- One PR, with the pages. The scene code in the engine is built first (`tech.md`) and waits on the branch for the frame of ORV-361.
 
 ## Rows that render nothing
 
@@ -57,5 +59,6 @@ ORV-375 (the logo in pieces), ORV-361 (the book's pages and viewer) and ORV-363 
 
 ## Changelog
 
+- v3 (2026-12-24): two rules from the first look at the repainted scenes, and one PR in place of two.
 - v2 (2026-12-24): nine pages in place of four pictures, the scenes repainted by code, the logo from ORV-375 with no white ground (the owner's choice of the 51 pages, ORV-361).
 - v1 (2026-12-24): first version, from the card.
