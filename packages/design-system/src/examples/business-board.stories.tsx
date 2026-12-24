@@ -5511,6 +5511,99 @@ export const PositioningFailureInView: Story = {
   },
 };
 
+/**
+ * R5 (design 7): back in a step where a failed save still stands, the focus is never on a control out
+ * of view, so no Enter agrees to an option the person cannot see. Here the line is at the foot and the
+ * step's action is the first option's button at the top: the body takes the focus.
+ */
+async function positioningReopened(root: HTMLElement, m: Messages, lang: Lang) {
+  stubSaves();
+  forgetWidth();
+  await boardReady(root);
+  const failed = { ok: false, failure: RATE_LIMITED[lang] } as const;
+  let finish: () => void = () => {};
+  const expectKept = async (dialog: HTMLElement, what: string) => {
+    await waitFor(() => saidAlert(dialog)());
+    await expectInBody(dialog, saidAlert(dialog), `${what}: failure`);
+    await waitFor(() => expect(document.activeElement, what).toBe(regionIn(dialog)));
+    const sent = choose.mock.calls.length;
+    await userEvent.keyboard("{Enter}");
+    await expect(choose.mock.calls.length, `${what}: Enter sends nothing`).toBe(sent);
+  };
+  const press = async (dialog: HTMLElement, kind: "own" | "skip") => {
+    if (kind === "skip") return userEvent.click(choiceButton(dialog, "skip"));
+    if (dialog.querySelector('[data-choice="save"]') === null) {
+      await userEvent.click(choiceButton(dialog, "writeOwn"));
+      await userEvent.paste(TYPED);
+    }
+    await userEvent.click(choiceButton(dialog, "save"));
+  };
+  const leave = async (dialog: HTMLElement, kind: "own" | "skip") => {
+    if (kind === "own") await userEvent.click(choiceButton(dialog, "cancel"));
+    await closeStep();
+  };
+  for (const [width, height, cases] of [
+    [
+      1280,
+      800,
+      [
+        ["own", "next"],
+        ["skip", "next"],
+        ["own", "list"],
+      ],
+    ],
+    // The dialog, with the list beside the board and without it.
+    [960, 768, [["own", "list"]]],
+    [360, 640, [["own", "next"]]],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      for (const [kind, from] of cases) {
+        // The save fails while the step is closed.
+        choose.mockImplementationOnce(
+          () => new Promise<StubResult>((done) => (finish = () => done(failed))),
+        );
+        await userEvent.click(controlOf(root));
+        await press(await openDialog(m, "positioning"), kind);
+        await closeStep();
+        finish();
+        await userEvent.click(
+          from === "next"
+            ? controlOf(root)
+            : (root.querySelector('[data-path-node="positioning"]') as HTMLElement),
+        );
+        const again = await openDialog(m, "positioning");
+        await expectKept(again, `${kind} by ${from} ${width}`);
+        await leave(again, kind);
+      }
+    });
+  }
+  // The panel: the failure is in view, another node is looked at, and "next step" leads back.
+  await atWindow(1280, 800, async () => {
+    choose.mockImplementationOnce(async () => failed);
+    await userEvent.click(controlOf(root));
+    const dialog = await openDialog(m, "positioning");
+    await press(dialog, "own");
+    await waitFor(() => saidAlert(dialog)());
+    await userEvent.click(nodeEl(root, "situation"));
+    const other = await openDialog(m, "situation");
+    await userEvent.click(other.querySelector("[data-next-pointer-open]") as HTMLElement);
+    const again = await openDialog(m, "positioning");
+    await expectKept(again, "own by another node");
+    await leave(again, "own");
+  });
+}
+export const PositioningFailureReopened: Story = {
+  parameters: { fixtureDrafts: true },
+  render: hosted("th", POSITIONING_VIEWS.th.drafted),
+  play: ({ canvasElement }) => positioningReopened(canvasElement, th, "th"),
+};
+export const PositioningFailureReopenedEnglish: Story = {
+  parameters: { fixtureDrafts: true },
+  decorators: [inEnglish],
+  render: hosted("en", POSITIONING_VIEWS.en.drafted),
+  play: ({ canvasElement }) => positioningReopened(canvasElement, en, "en"),
+};
+
 /** F2: a foundation step's failure, when it arrives and when its step is opened again. */
 export const FoundationFailureInView: Story = {
   render: () => <FailingHost />,
@@ -5937,6 +6030,64 @@ export const LogoFailureInView: Story = nextStory("N10", "th", async (root, m) =
     });
   }
 });
+
+/**
+ * R5: a stopped draw waits under the drafts, and the step's action is the first draft's button at the
+ * top. Back in the step the body takes the focus, so no Enter picks a mark that is out of view.
+ */
+async function logoReopened(root: HTMLElement, m: Messages) {
+  forgetWidth();
+  resetNextSpies();
+  await boardReady(root);
+  let finish: () => void = () => {};
+  const expectKept = async (dialog: HTMLElement, what: string) => {
+    await waitFor(() => saidAlert(dialog)());
+    await expectInBody(dialog, saidAlert(dialog), `${what}: failure`);
+    await waitFor(() => expect(document.activeElement, what).toBe(regionIn(dialog)));
+    await userEvent.keyboard("{Enter}");
+    await expect(nextSpies.onPick, `${what}: Enter picks nothing`).toHaveBeenCalledTimes(0);
+  };
+  for (const [width, height, routes] of [
+    [1280, 800, ["next", "list"]],
+    [960, 768, ["list"]],
+    [360, 640, ["next"]],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      for (const from of routes) {
+        // The round fails while the step is closed.
+        nextSpies.onDraw.mockImplementationOnce(
+          () =>
+            new Promise<LogoDrawAnswer>((done) => (finish = () => done({ kind: "unavailable" }))),
+        );
+        await userEvent.click(controlOf(root));
+        await userEvent.click(choiceButton(await openDialog(m, "logo-mark"), "draw"));
+        await closeStep();
+        finish();
+        await userEvent.click(
+          from === "next"
+            ? controlOf(root)
+            : (root.querySelector('[data-path-node="logo-mark"]') as HTMLElement),
+        );
+        await expectKept(await openDialog(m, "logo-mark"), `by ${from} ${width}`);
+        await closeStep();
+      }
+    });
+  }
+  // The panel: the line is in view, another node is looked at, and "next step" leads back.
+  await atWindow(1280, 800, async () => {
+    await userEvent.click(controlOf(root));
+    const dialog = await openDialog(m, "logo-mark");
+    await userEvent.click(choiceButton(dialog, "draw"));
+    await waitFor(() => saidAlert(dialog)());
+    await userEvent.click(nodeEl(root, "situation"));
+    const other = await openDialog(m, "situation");
+    await userEvent.click(other.querySelector("[data-next-pointer-open]") as HTMLElement);
+    await expectKept(await openDialog(m, "logo-mark"), "by another node");
+    await closeStep();
+  });
+}
+export const LogoFailureReopened: Story = nextStory("N10", "th", logoReopened);
+export const LogoFailureReopenedEnglish: Story = nextStory("N10", "en", logoReopened);
 
 /** F3: a finished logo mark opened from the list reads the picked one first. */
 export const PickedLogoOpensAtTop: Story = nextStory("D1", "th", (root, m) =>

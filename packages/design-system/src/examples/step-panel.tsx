@@ -76,6 +76,12 @@ export function revealFailure(region: HTMLElement, line: Element) {
   else if (bottom > height) region.scrollTop += Math.ceil(bottom - height);
 }
 
+/** The whole of `el` stands in the part of the body that is in view. */
+export function standsInView(region: HTMLElement, el: Element) {
+  const at = inBody(region, el);
+  return at.top >= -1 && at.bottom <= at.height + 1;
+}
+
 /** Marks a failure or stop line that is to be brought into view, for `revealFailure`. */
 const FAILURE_ATTRIBUTE = "data-step-failure";
 const FAILURE = `[${FAILURE_ATTRIBUTE}]`;
