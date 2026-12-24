@@ -64,6 +64,7 @@ describe("the closed lists", () => {
       "business/draftPositioning",
       "business/draftBrand",
       "business/draftColors",
+      "business/draftVerbal",
       "business/enterFoundation",
       "business/drawLogoDrafts",
       "business/pickLogoDraft",
@@ -139,6 +140,18 @@ describe("the closed lists", () => {
         "stored-invalid",
       ],
       // ORV-363 tech notes section 10: the closed words of a drafted personality.
+      // ORV-376 tech notes section 10: the closed words of `color-draft`.
+      "verbal-draft": [
+        "drafted",
+        "refused",
+        "failed",
+        "not-configured",
+        "limited",
+        "spend-cap",
+        "unavailable",
+        "save-failed",
+        "stored-invalid",
+      ],
       "color-draft": [
         "drafted",
         "refused",

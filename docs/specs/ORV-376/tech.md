@@ -126,6 +126,8 @@ Module `business/verbal-claims.ts`, pure: `claimsIn(text, answers, name)` gives 
 - **Every form of the table runs on every text,** whatever its language. The length check comes first, so a pattern never reads more than 180 letters.
 - **Tried on 2026-12-24** on 194 texts this model wrote in the recorded sets of ORV-362 and ORV-292: one is dropped, and it does hold a superlative no answer has. All of 28 invented claims are found and none of 19 innocent sentences is.
 - **`often`, a kind of its own since 2026-12-25:** ทุกวัน, ทุกครั้ง, ทุกเช้า, ทุกคืน, เสมอ, ตลอดเวลา, ตลอด 24 ชั่วโมง; every day, every time, every morning, every night, always, never, around the clock. Not on `vision`, which speaks of the customer's day, and not on `sounds`. Three missions of the recorded run said "every day" with no answer behind it.
+- **Two Thai words that only begin with a form of `often` are no claim** (S2): ทุกวันนี้ ("these days") and เสมอภาค ("equal").
+- **"never" inside the apology, the sample `mistake`, is no claim** (S2): "we never meant to" says sorry. The reader takes the word out of that one sample before the list runs, so every other form, "always" included, and every other kind still count there. `claimsIn` itself reports it.
 - **A day or a month with a capital is no place** ("Saturdays" dropped a true message in en-05), and a plural is held by its singular.
 - **As built (S1b):** `claimsIn` reports `often` on any text; the reader of the answer passes it over on the vision and on `sounds`. A day or a month is also no place as an owner's ("Saturday's") or among the Latin words of a Thai text. A plural is held by its singular for every kind, and a singular is not held by its plural.
 - **The list is closed.** A form that is not on it passes the code, and that is no fault of the code: another Thai place name, "expert", "years of experience", or an offer such as a free taste. The prompt forbids them and the mark "adds a claim" counts them. A form joins the list only when a recorded or a real draft shows it.
@@ -159,6 +161,15 @@ Module `business/verbal-claims.ts`, pure: `claimsIn(text, answers, name)` gives 
 4. `business_foundation_entry_verbal`, new: a row of these four nodes holds at most 16,000 characters as text. The longest the app can make is 13,812. The shape stays with the app schema.
 
 An app rolled back past this card cannot open a project that holds such an entry, because the stored schemas are strict.
+
+As built (S2):
+
+- The migration is `0030_brand_words`.
+- A draft that is named and holds no such part, and is not the one the saved entry names, answers `not-found` too.
+- "Agrees" and "edited" compare the words once control characters and the space at both ends are taken out. An item left as drafted is one whose title and line, or whose text, are equal; it keeps its quotes wherever it now stands in the list.
+- An entry records the basis at the time of the save, so agreeing to a draft of earlier values says "still right", as a picked colour does.
+- The three draft jobs share the read, the named read and the save of a row in `packages/auth/src/draft-rows.ts`. The colour door and this one share the sources and their status in `apps/web/server/draft-sources.ts`.
+- `EntryRequest`, the form a screen sends, leaves the four nodes out until U1: the example stub of the design system maps every member, and no screen sends words yet. `checkEntry` and the door take them.
 
 ## 6. Out of date
 
@@ -205,6 +216,8 @@ An app rolled back past this card cannot open a project that holds such an entry
 | 13 Key messages      | `messages`, and the core idea and the name                                                                                                     |
 | ORV-371              | A key message, which code lays on a picture. No model reads it                                                                                 |
 | The chat (ORV-369)   | Nothing yet. Its recorded prompt lists 13 parts, so its list of nodes leaves `verbal` out, or its set would have to be recorded and paid again |
+
+As built (S2): `verbalPartsOf` gives `id`, `is`, `by`, `words` and `drafted`. `label` is added where `view.ts` makes the node (U1), since `AnswerBy` and the model ids are read there. A name marks a part by that part's own texts; the draft as a whole, for the read and the door, by all of its texts, without the quotes.
 
 **A page's state comes from its part, not from the node.** For these four, `stateOf` in `brand-book.ts` reads `parts`; its table and its labels stay as they are. `none` is the "Not yet" state of row 9: the page asks its question and opens the node, and print leaves it out by row 16 of ORV-361.
 

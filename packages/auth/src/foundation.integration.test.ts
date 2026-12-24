@@ -13,6 +13,7 @@ import {
   draftBrand,
   draftColors,
   draftPositioning,
+  draftVerbal,
   PERSONALITY_AXES,
   STAND_IN_LINEUP,
 } from "@orivilo/intent-engine";
@@ -24,6 +25,7 @@ import { colorDraftService } from "./color-draft.ts";
 import { createAuth } from "./config.ts";
 import { foundationService, readFoundation } from "./foundation.ts";
 import { positioningService } from "./positioning.ts";
+import { verbalDraftService } from "./verbal-draft.ts";
 
 // ORV-291 tech notes sections 7 and 8, T12 to T14 (spec rows 2, 4, 5, 7 and 12), at the service,
 // against a throwaway database as orivilo_app.
@@ -2081,6 +2083,273 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       for (const entry of read) {
         expect(entry.payload).toMatchObject({ on: { positioning: longest } });
       }
+    });
+  });
+
+  // ORV-376 tech notes section 5: the four parts of the brand words, one row for each save.
+  describe("the brand words", () => {
+    const ANSWERS = { idea: "Roasted coffee for office workers" };
+    const quote = { answer: "idea" as const, text: "Roasted coffee" };
+    const model = JSON.stringify({
+      vision: "A calm morning at the desk",
+      mission: "",
+      values: [
+        { title: "Roast before rush", line: "We roast in small lots", quotes: [quote] },
+        { title: "Plain words", line: "We say what is in the bag", quotes: [quote] },
+      ],
+      voice: {
+        lines: [],
+        samples: {
+          hello: "Hello, the cup is warm",
+          offer: "Coffee to show",
+          doubt: "",
+          mistake: "",
+        },
+      },
+      messages: [
+        { text: "Coffee for the office", quotes: [quote] },
+        { text: "Roasted coffee", quotes: [quote] },
+      ],
+    });
+    const drafts = () =>
+      verbalDraftService({
+        db: t.app,
+        getSession: (headers: Headers) => auth.api.getSession({ headers }),
+      });
+    const withDraft = async (email: string) => {
+      const a = await create(email, "Words");
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      const record = await draftVerbal(
+        {
+          intake: ANSWERS,
+          intakeId: opened.intakeId,
+          sources: {
+            name: null,
+            positioning: { status: "agreed", statement: STATEMENT },
+            personality: null,
+            coreIdea: null,
+          },
+        },
+        { complete: async () => model, model: "anthropic/claude-sonnet-5.5" },
+      );
+      const { draftId } = await drafts().save(a.headers, a.workspaceId, record);
+      const part = (id: string) => {
+        const found = record.options.find((o) => o.part === id) ?? {};
+        return Object.fromEntries(Object.entries(found).filter(([key]) => key !== "part"));
+      };
+      return { ...a, draftId, record, part };
+    };
+    /** The words without their quotes, as a screen sends them. */
+    const shown = (words: object) =>
+      JSON.parse(JSON.stringify(words, (key, value) => (key === "quotes" ? undefined : value)));
+    const send = (projectId: string, node: string, payload: object) => ({
+      projectId,
+      node,
+      kind: "given",
+      payload,
+    });
+    const payloadsOf = async (projectId: string, node: string) =>
+      (await rowsOf(projectId))
+        .filter((r) => r.node === node)
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        .map((r) => r.payload as Record<string, unknown>);
+    const on = {
+      answers: expect.stringMatching(/^[0-9a-f]{8}$/),
+      name: "Foundation",
+      positioning: STATEMENT,
+      personality: null,
+      coreIdea: null,
+    };
+
+    it.each(["vision", "values", "voice", "messages"])(
+      "copies an agreed %s from the stored draft, quotes and all, and records what it rests on",
+      async (id) => {
+        const a = await withDraft(`vb-agree-${id}@example.com`);
+        const node = `verbal-${id}`;
+        await foundation.enter(
+          a.headers,
+          a.workspaceId,
+          send(a.projectId, node, { ...shown(a.part(id)), draft: { id: a.draftId } }),
+        );
+        expect(await payloadsOf(a.projectId, node)).toEqual([
+          { ...a.part(id), draft: { id: a.draftId, as: "picked" }, on },
+        ]);
+        expect((await rowsOf(a.projectId)).map((r) => r.node)).toEqual([node]);
+      },
+    );
+
+    it("keeps the quotes of the items left as drafted when a part is edited", async () => {
+      const a = await withDraft("vb-edit@example.com");
+      const [first] = a.part("messages")["messages"] as { text: string }[];
+      if (!first) throw new Error("no message");
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        send(a.projectId, "verbal-messages", {
+          messages: [{ text: first.text }, { text: "Written by me" }],
+          draft: { id: a.draftId },
+        }),
+      );
+      expect(await payloadsOf(a.projectId, "verbal-messages")).toEqual([
+        {
+          messages: [first, { text: "Written by me" }],
+          draft: { id: a.draftId, as: "edited" },
+          on,
+        },
+      ]);
+    });
+
+    it("finds the draft by equal words, and keeps the draft a saved entry names", async () => {
+      const a = await withDraft("vb-equal@example.com");
+      const vision = shown(a.part("vision"));
+      const enter = (payload: object) =>
+        foundation.enter(a.headers, a.workspaceId, send(a.projectId, "verbal-vision", payload));
+      await enter(vision);
+      await enter({ vision: "My own day" });
+      expect((await payloadsOf(a.projectId, "verbal-vision")).map((p) => p["draft"])).toEqual([
+        { id: a.draftId, as: "picked" },
+        { id: a.draftId, as: "edited" },
+      ]);
+    });
+
+    it("stores the person's own words with no draft, one row for each save", async () => {
+      const a = await create("vb-own@example.com", "Own");
+      for (const vision of ["First", "Second"]) {
+        await foundation.enter(
+          a.headers,
+          a.workspaceId,
+          send(a.projectId, "verbal-vision", { vision }),
+        );
+      }
+      expect(await payloadsOf(a.projectId, "verbal-vision")).toEqual([
+        { vision: "First", on },
+        { vision: "Second", on },
+      ]);
+      const read = (await business.open(a.headers, a.workspaceId, a.projectId)).foundation;
+      expect(read.map((e) => e.payload)).toEqual([{ vision: "Second", on }]);
+    });
+
+    it("refuses quotes, a source or a basis from a client", async () => {
+      const a = await withDraft("vb-refuse@example.com");
+      for (const payload of [
+        { ...a.part("messages"), draft: { id: a.draftId } },
+        { ...shown(a.part("messages")), draft: { id: a.draftId, as: "picked" } },
+        { ...shown(a.part("messages")), on: {} },
+      ]) {
+        const error = await refusal(
+          foundation.enter(a.headers, a.workspaceId, send(a.projectId, "verbal-messages", payload)),
+        );
+        expect(error.reason).toBe("invalid-input");
+      }
+      expect(await rowsOf(a.projectId)).toEqual([]);
+    });
+
+    it("reads the draft that is named when another one is at hand", async () => {
+      const a = await withDraft("vb-named@example.com");
+      const other = {
+        ...a.record,
+        brand: { on: { ...a.record.brand.on, coreIdea: "Another basis" } },
+        options: a.record.options.map((part) =>
+          part.part === "vision" ? { ...part, vision: "Another day" } : part,
+        ),
+      };
+      const { draftId } = await drafts().save(a.headers, a.workspaceId, other);
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        send(a.projectId, "verbal-vision", { vision: "Another day", draft: { id: draftId } }),
+      );
+      expect(await payloadsOf(a.projectId, "verbal-vision")).toEqual([
+        { vision: "Another day", draft: { id: draftId, as: "picked" }, on },
+      ]);
+    });
+
+    it("answers not-found for a draft of another intake, project or workspace", async () => {
+      const a = await withDraft("vb-nf-a@example.com");
+      const other = await withDraft("vb-nf-b@example.com");
+      const { projectId: second } = await business.create(a.headers, a.workspaceId, {
+        projectName: "Foundation",
+        ...ANSWERS,
+      });
+      const enter = (projectId: string, draftId: string) =>
+        refusal(
+          foundation.enter(
+            a.headers,
+            a.workspaceId,
+            send(projectId, "verbal-vision", { vision: "Mine", draft: { id: draftId } }),
+          ),
+        );
+      // Another workspace's, another project's and an unknown one.
+      expect((await enter(a.projectId, other.draftId)).reason).toBe("not-found");
+      expect((await enter(second, a.draftId)).reason).toBe("not-found");
+      expect((await enter(a.projectId, "00000000-0000-4000-8000-000000000000")).reason).toBe(
+        "not-found",
+      );
+      // And the earlier intake's, once there is a newer one.
+      await t.admin.insert(businessIntake).values({
+        id: `bi-${a.projectId}`,
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        version: "intake-1",
+        ...ANSWERS,
+        createdBy: a.user.id,
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      expect((await enter(a.projectId, a.draftId)).reason).toBe("not-found");
+      expect(await rowsOf(a.projectId)).toEqual([]);
+      expect(await rowsOf(second)).toEqual([]);
+    });
+
+    it("keeps the draft's model after new answers, and lets the saved words be edited", async () => {
+      const a = await withDraft("vb-model@example.com");
+      const vision = shown(a.part("vision"));
+      const enter = (payload: object) =>
+        foundation.enter(a.headers, a.workspaceId, send(a.projectId, "verbal-vision", payload));
+      await enter({ ...vision, draft: { id: a.draftId } });
+      await t.admin.insert(businessIntake).values({
+        id: `bi-${a.projectId}`,
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        version: "intake-1",
+        idea: "Another idea",
+        createdBy: a.user.id,
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      await enter({ vision: "Edited later", draft: { id: a.draftId } });
+      expect((await payloadsOf(a.projectId, "verbal-vision")).at(-1)).toMatchObject({
+        vision: "Edited later",
+        draft: { id: a.draftId, as: "edited" },
+      });
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.verbalDraft).toBeNull();
+      expect(opened.draftModels).toEqual({ [a.draftId]: "anthropic/claude-sonnet-5.5" });
+    });
+
+    // The longest the schema takes, every character one that JSON writes as two.
+    it("stores the longest part a person can write", async () => {
+      const a = await create("vb-long@example.com", "Long");
+      const long = (n: number) => '"'.repeat(n);
+      const parts: [string, object][] = [
+        ["verbal-vision", { vision: long(300), mission: long(300) }],
+        ["verbal-values", { values: Array(4).fill({ title: long(60), line: long(160) }) }],
+        [
+          "verbal-voice",
+          {
+            lines: Array(3).fill({ word: long(40), sounds: long(160), avoid: long(160) }),
+            samples: {
+              hello: long(160),
+              offer: long(160),
+              doubt: long(160),
+              mistake: long(160),
+            },
+          },
+        ],
+        ["verbal-messages", { messages: Array(5).fill({ text: long(100) }) }],
+      ];
+      for (const [node, payload] of parts) {
+        await foundation.enter(a.headers, a.workspaceId, send(a.projectId, node, payload));
+      }
+      expect(await rowsOf(a.projectId)).toHaveLength(4);
     });
   });
 });

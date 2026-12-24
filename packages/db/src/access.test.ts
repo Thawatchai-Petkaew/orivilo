@@ -1530,6 +1530,63 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       });
     });
 
+    // ORV-376 tech notes section 5: the four parts of the brand words.
+    describe("the brand words entries", () => {
+      const nodes = ["verbal-vision", "verbal-values", "verbal-voice", "verbal-messages"];
+      // As jsonb writes it, `{"x": "..."}` is 9 characters around the text.
+      const sized = (length: number) => ({ x: "ก".repeat(length - 9) });
+      const row = (id: string, node: string, kind: string, payload: unknown) =>
+        entry(`${id}-${node}-${kind}`, "ws-a", id, node, kind, payload);
+
+      it.each(nodes)("stores a second %s row and keeps the first", async (node) => {
+        const id = await freshProject();
+        await inWorkspace(t.app, "ws-a", async (tx) => {
+          await tx
+            .insert(businessFoundationEntry)
+            .values(entry(`${id}-1`, "ws-a", id, node, "given", { a: 1 }));
+          await tx
+            .insert(businessFoundationEntry)
+            .values(entry(`${id}-2`, "ws-a", id, node, "given", { a: 2 }));
+        });
+        const rows = await t.admin
+          .select()
+          .from(businessFoundationEntry)
+          .where(eq(businessFoundationEntry.projectId, id));
+        expect(rows).toHaveLength(2);
+      });
+
+      it.each(nodes)("holds at most 16,000 characters in a %s row", async (node) => {
+        const id = await freshProject();
+        await t.admin.insert(businessFoundationEntry).values(row(id, node, "given", sized(16000)));
+        await failsWithCode(
+          t.admin
+            .insert(businessFoundationEntry)
+            .values(entry(`${id}-over`, "ws-a", id, node, "given", sized(16001))),
+          "23514",
+        );
+      });
+
+      it("leaves the other nodes without that bound", async () => {
+        const id = await freshProject();
+        await t.admin
+          .insert(businessFoundationEntry)
+          .values(row(id, "identity-frame", "given", sized(16001)));
+      });
+
+      it.each([
+        ["verbal-vision", "skipped", {}],
+        ["verbal-values", "written", { a: 1 }],
+        ["verbal", "given", { a: 1 }],
+        ["verbal-slogan", "given", { a: 1 }],
+      ])("refuses the pair (%s, %s)", async (node, kind, payload) => {
+        const id = await freshProject();
+        await failsWithCode(
+          t.admin.insert(businessFoundationEntry).values(row(id, node, kind, payload)),
+          "23514",
+        );
+      });
+    });
+
     describe("own colour entry shape", () => {
       const ownRow = (id: string, payload: unknown) =>
         entry(`${id}-o`, "ws-a", id, "color", "own", payload);
@@ -1901,6 +1958,52 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         "23514",
       );
     });
+
+    // ORV-376 tech notes section 5: the fourth draft job holds `brand` and one to four parts.
+    const verbalDraft = (id: string, options: unknown, brand: unknown = { on: { a: id } }) => ({
+      ...draft(id, "ws-a", "bd-i-br"),
+      job: "verbal-draft",
+      options,
+      brand,
+    });
+
+    it.each([1, 2, 3, 4])("keeps a verbal draft of %i parts (ORV-376)", async (n) => {
+      await inWorkspace(t.app, "ws-a", (tx) =>
+        tx.insert(businessDraft).values(verbalDraft(`bd-vb-${n}`, Array(n).fill({}))),
+      );
+    });
+
+    it.each([
+      ["a verbal draft of no part", [], { on: {} }],
+      ["a verbal draft of five parts", Array(5).fill({}), { on: {} }],
+      ["a verbal draft whose parts are no list", { part: "vision" }, { on: {} }],
+      ["a verbal draft with no brand", [{}], null],
+      ["a verbal draft whose brand is a list", [{}], []],
+      ["a verbal draft of a 12,001 character brand", [{}], sized(12001)],
+    ])("refuses %s (ORV-376)", async (_, options, brand) => {
+      await failsWithCode(
+        t.admin.insert(businessDraft).values(verbalDraft("bd-vb-bad", options, brand)),
+        "23514",
+      );
+    });
+
+    it.each(["positioning-draft", "brand-draft", "color-draft"])(
+      "keeps %s at two or three options (ORV-376)",
+      async (job) => {
+        const brand = job === "positioning-draft" ? null : { on: { a: job } };
+        for (const n of [1, 4]) {
+          await failsWithCode(
+            t.admin.insert(businessDraft).values({
+              ...draft("bd-n-bad", "ws-a", "bd-i-br"),
+              job,
+              brand,
+              options: Array(n).fill({}),
+            }),
+            "23514",
+          );
+        }
+      },
+    );
 
     it("keeps two and three options and the longest names (T31)", async () => {
       await t.admin.insert(businessDraft).values({

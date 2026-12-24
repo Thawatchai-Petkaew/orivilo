@@ -358,6 +358,13 @@ export function entryAllowed(
     // `giveOwnOffered`.
     case "color":
       return true;
+    // ORV-376 tech notes section 5: the brand words are the person's to write at any time, as a name
+    // is. There is no skip: nothing waits for them.
+    case "verbal-vision":
+    case "verbal-values":
+    case "verbal-voice":
+    case "verbal-messages":
+      return true;
     // The scripts are a fact about the brand, given once while the node waits (typography-node-1).
     case "typography":
       return state.newest.typography === null;

@@ -5,6 +5,8 @@ import type { StoredBrandDraft } from "./brand-draft";
 import type { StoredColorDraft } from "./color-draft";
 import { ANSWER_MAX_CHARS, RAW_MAX_CHARS } from "./intake";
 import { POSITIONING_STATEMENT_MAX } from "./positioning";
+import { BUSINESS_ANSWER_KEYS } from "./reading";
+import type { StoredVerbalDraft } from "./verbal-draft";
 
 /**
  * The foundation entry contract (ORV-291 tech notes section 3; spec `foundation-entry-1`). One check
@@ -17,6 +19,8 @@ import { POSITIONING_STATEMENT_MAX } from "./positioning";
  * ORV-362 lets a personality and a core idea name the draft they came from (`draft`), and records
  * what each rested on (`on`), which the server alone writes.
  * ORV-363 makes `color` `own` a pick of an offer too, and lets it be saved again.
+ * ORV-376 adds the four parts of the brand words (`verbal-vision`, `verbal-values`, `verbal-voice`,
+ * `verbal-messages`, kind `given`): agreed to from a draft, edited or written, with no skip.
  */
 
 /** The bound of a working name, in UTF-16 units (ORV-126 "Rules and bounds", Inventory; W5). */
@@ -27,6 +31,29 @@ export const CORE_IDEA_MAX = 300;
 
 /** The bound of the name of an offered colour, in UTF-16 units (ORV-363 tech notes section 2). */
 export const COLOR_NAME_MAX = 40;
+
+/** The entry nodes of the brand words, one for each part, in the order of their pages (ORV-376). */
+export const VERBAL_NODES = [
+  "verbal-vision",
+  "verbal-values",
+  "verbal-voice",
+  "verbal-messages",
+] as const;
+export type VerbalNodeId = (typeof VERBAL_NODES)[number];
+
+export const isVerbalNode = (node: string): node is VerbalNodeId =>
+  (VERBAL_NODES as readonly string[]).includes(node);
+
+/** How many items a part of the brand words holds, drafted or the person's. */
+export const VERBAL_KEPT = {
+  values: { min: 2, max: 4 },
+  messages: { min: 2, max: 5 },
+  lines: 3,
+  quotes: 2,
+} as const;
+export const VERBAL_SAMPLE_KEYS = ["hello", "offer", "doubt", "mistake"] as const;
+/** The bound of a quote, in UTF-16 units. */
+export const VERBAL_QUOTE_MAX = 120;
 
 /** The stored value of each point of a personality scale, on ORV-20's 0 to 100 range (W3). */
 export const AXIS_VALUES = [0, 25, 50, 75, 100] as const;
@@ -212,6 +239,67 @@ const ownEntry = z.discriminatedUnion("kind", [
     .strict(),
 ]);
 
+/** A part holds a vision or a mission; either alone is enough. */
+const hasSentence = (p: { vision?: unknown; mission?: unknown }) =>
+  p.vision !== undefined || p.mission !== undefined;
+
+/**
+ * The words of the four parts, once for what a person sends (bounds of the person, trimmed) and once
+ * for a row read back (exact, with the quotes the server alone writes).
+ */
+function verbalShapes<
+  T extends z.ZodType<string>,
+  O extends z.ZodType<string | undefined>,
+  Q extends z.ZodRawShape,
+>(text: (max: number) => T, maybe: (max: number) => O, quotes: Q) {
+  const { values, messages, lines } = VERBAL_KEPT;
+  return {
+    vision: { vision: maybe(300), mission: maybe(300) },
+    values: {
+      values: z
+        .array(z.object({ title: text(60), line: text(160), ...quotes }).strict())
+        .min(values.min)
+        .max(values.max),
+    },
+    voice: {
+      lines: z
+        .array(z.object({ word: text(40), sounds: text(160), avoid: text(160) }).strict())
+        .max(lines),
+      samples: z
+        .object({ hello: maybe(160), offer: maybe(160), doubt: maybe(160), mistake: maybe(160) })
+        .strict()
+        .transform(withoutEmpty)
+        .refine((samples) => Object.keys(samples).length > 0),
+    },
+    messages: {
+      messages: z
+        .array(z.object({ text: text(100), ...quotes }).strict())
+        .min(messages.min)
+        .max(messages.max),
+    },
+  };
+}
+
+// ORV-376 tech notes section 5: the words as shown or written, and the draft they came from.
+// `quotes`, `as` and `on` are not in these shapes, so a client that sends one is refused.
+const sent = verbalShapes(required, optional, {});
+const given = <N extends VerbalNodeId, P extends z.ZodType>(node: N, payload: P) =>
+  z.object({ projectId, node: z.literal(node), kind: z.literal("given"), payload }).strict();
+const draftKey = { draft: draftRef.optional() };
+const verbalEntries = [
+  given(
+    "verbal-vision",
+    z
+      .object({ ...sent.vision, ...draftKey })
+      .strict()
+      .transform(withoutEmpty)
+      .refine(hasSentence),
+  ),
+  given("verbal-values", z.object({ ...sent.values, ...draftKey }).strict()),
+  given("verbal-voice", z.object({ ...sent.voice, ...draftKey }).strict()),
+  given("verbal-messages", z.object({ ...sent.messages, ...draftKey }).strict()),
+] as const;
+
 const entryInputSchema = z.discriminatedUnion("node", [
   identityEntry,
   architectureEntry,
@@ -221,16 +309,22 @@ const entryInputSchema = z.discriminatedUnion("node", [
   typographyEntry,
   logoTypeEntry,
   ownEntry,
+  ...verbalEntries,
 ]);
 
 /** The checked entry. Answers are trimmed; length is counted in UTF-16 units, as `checkIntake`. */
 export type EntryInput = z.infer<typeof entryInputSchema>;
 
-/** An entry as a screen sends it: `EntryInput` without the project, which the caller knows. */
+/**
+ * An entry as a screen sends it: `EntryInput` without the project, which the caller knows. The brand
+ * words are left out until a screen sends them (ORV-376 task U1); the door takes them already.
+ */
 export type EntryRequest = EntryInput extends infer E
-  ? E extends unknown
-    ? Omit<E, "projectId">
-    : never
+  ? E extends { node: VerbalNodeId }
+    ? never
+    : E extends unknown
+      ? Omit<E, "projectId">
+      : never
   : never;
 
 export type EntryProblem = {
@@ -245,6 +339,9 @@ export type EntryCheck = { ok: true; entry: EntryInput } | { ok: false; problems
  * The text paths: a failed length bound there gives `too-long`, a text that is empty after the trim
  * (`too_small`) gives `required`.
  */
+const VERBAL_TEXT_PATH =
+  /^payload\.(vision|mission|samples\.\w+|values\.\d+\.(title|line)|lines\.\d+\.(word|sounds|avoid)|messages\.\d+\.text)$/;
+
 const TEXT_PATHS: readonly string[] = [
   "payload.person",
   "payload.never",
@@ -252,6 +349,8 @@ const TEXT_PATHS: readonly string[] = [
   "payload.statement",
   "payload.remember",
 ];
+
+const isTextPath = (path: string) => TEXT_PATHS.includes(path) || VERBAL_TEXT_PATH.test(path);
 
 /** A competitor's name in a lineup: its own bound, apart from the text paths (a repeat is `custom`). */
 const LINEUP_NAME_PATH = /^payload\.lineup\.\d+\.name$/;
@@ -280,10 +379,10 @@ export function checkEntry(input: unknown): EntryCheck {
         add({ path: [...issue.path, key].join("."), kind: "unknown-key" });
     } else if (issue.path.length === 0) {
       add({ path, kind: "invalid" });
-    } else if (TEXT_PATHS.includes(path) && issue.code === "custom") {
+    } else if (isTextPath(path) && issue.code === "custom") {
       // On a text path the only custom check is the length bound.
       add({ path, kind: "too-long" });
-    } else if (TEXT_PATHS.includes(path) && issue.code === "too_small") {
+    } else if (isTextPath(path) && issue.code === "too_small") {
       add({ path, kind: "required" });
     } else if (LINEUP_NAME_PATH.test(path) && issue.code === "too_big") {
       add({ path, kind: "too-long" });
@@ -339,6 +438,43 @@ export const verbalOnSchema = colorOnSchema.extend({
 });
 
 export type VerbalOn = z.infer<typeof verbalOnSchema>;
+
+/** One quote of a value or a message: the owner's own words, with their place in an answer. */
+export const verbalQuoteSchema = z
+  .object({
+    answer: z.enum(BUSINESS_ANSWER_KEYS),
+    /** The first place the text occurs in the answer. */
+    start: z.number().int().min(0),
+    end: z.number(),
+    text: z.string().min(1).pipe(within(VERBAL_QUOTE_MAX)),
+  })
+  .strict()
+  .refine((quote) => quote.end - quote.start === quote.text.length);
+export type VerbalQuote = z.infer<typeof verbalQuoteSchema>;
+
+const held = (max: number) => z.string().min(1).pipe(within(max));
+const kept = verbalShapes(held, (max) => held(max).optional(), {
+  quotes: z.array(verbalQuoteSchema).min(1).max(VERBAL_KEPT.quotes).optional(),
+});
+// The server writes both: the draft a part came from, and what the words rested on.
+const restedOn = {
+  draft: z.object({ id: draftId, as: draftedAs }).strict().optional(),
+  on: verbalOnSchema,
+};
+const storedGiven = <N extends VerbalNodeId, P extends z.ZodType>(node: N, payload: P) =>
+  z.object({ ...base, node: z.literal(node), kind: z.literal("given"), payload }).strict();
+const storedVerbalEntries = [
+  storedGiven(
+    "verbal-vision",
+    z
+      .object({ ...kept.vision, ...restedOn })
+      .strict()
+      .refine(hasSentence),
+  ),
+  storedGiven("verbal-values", z.object({ ...kept.values, ...restedOn }).strict()),
+  storedGiven("verbal-voice", z.object({ ...kept.voice, ...restedOn }).strict()),
+  storedGiven("verbal-messages", z.object({ ...kept.messages, ...restedOn }).strict()),
+] as const;
 
 // The person's colour, typed or picked. A pick holds `name`, `draft` and `on`, all three or none.
 const storedColour = z.union([
@@ -450,6 +586,7 @@ export const storedEntrySchema = z.discriminatedUnion("node", [
       payload: storedColour,
     })
     .strict(),
+  ...storedVerbalEntries,
 ]);
 
 export type StoredEntry = z.infer<typeof storedEntrySchema>;
@@ -470,6 +607,10 @@ export function newestByNode(entries: readonly StoredEntry[]): NewestByNode {
     typography: null,
     "logo-type": null,
     color: null,
+    "verbal-vision": null,
+    "verbal-values": null,
+    "verbal-voice": null,
+    "verbal-messages": null,
   };
   for (const entry of entries) {
     const at = newest[entry.node];
@@ -568,6 +709,15 @@ export type AnswerSources = {
     named?: StoredColorDraft | null;
     /** The core idea now (`coreIdeaNow`). */
     coreIdea: string | null;
+  };
+  /** For the entries of the brand words. Absent, none can be stored. */
+  verbal?: {
+    /** What holds now (`verbalBasisNow`); the entry records it. */
+    now: VerbalOn;
+    /** The verbal draft at hand: of the basis that holds now, else the newest; null with none. */
+    atHand: StoredVerbalDraft | null;
+    /** The draft the client names, read by its id; absent or null when it was not read. */
+    named?: StoredVerbalDraft | null;
   };
 };
 
@@ -679,7 +829,121 @@ export function storedPayloadOf(
     return { ...own, draft: { ...ref, as }, on };
   }
   if (entry.node === "color") return colourPayloadOf(entry.payload, sources);
+  if (
+    entry.node === "verbal-vision" ||
+    entry.node === "verbal-values" ||
+    entry.node === "verbal-voice" ||
+    entry.node === "verbal-messages"
+  ) {
+    return verbalPayloadOf(entry, sources);
+  }
   return entry.payload;
+}
+
+type Quoted = { quotes?: VerbalQuote[] | undefined };
+
+/** The words of one part of the brand words, as a draft, an entry and a request hold them. */
+export type VerbalWords =
+  | { vision?: string | undefined; mission?: string | undefined }
+  | { values: (Quoted & { title: string; line: string })[] }
+  | {
+      lines: { word: string; sounds: string; avoid: string }[];
+      samples: Partial<Record<(typeof VERBAL_SAMPLE_KEYS)[number], string | undefined>>;
+    }
+  | { messages: (Quoted & { text: string })[] };
+
+/** The texts of one part in one order, without its quotes: what is compared and searched. */
+export function verbalTextsOf(words: VerbalWords): string[] {
+  if ("values" in words) return words.values.flatMap((v) => [v.title, v.line]);
+  if ("messages" in words) return words.messages.map((m) => m.text);
+  if ("samples" in words) {
+    return [
+      ...words.lines.flatMap((l) => [l.word, l.sounds, l.avoid]),
+      ...VERBAL_SAMPLE_KEYS.map((key) => words.samples[key] ?? ""),
+    ];
+  }
+  return [words.vision ?? "", words.mission ?? ""];
+}
+
+/** Whether two parts say the same words, whatever their quotes. */
+export function sameVerbalWords(a: VerbalWords, b: VerbalWords): boolean {
+  const theirs = verbalTextsOf(b);
+  const mine = verbalTextsOf(a);
+  return mine.length === theirs.length && mine.every((text, i) => sameWords(text, theirs[i]));
+}
+
+/** The person's words, where an item left as `from` holds it keeps its quotes. */
+function withQuotesOf(own: VerbalWords, from: VerbalWords): VerbalWords {
+  if ("values" in own && "values" in from) {
+    return {
+      values: own.values.map(
+        (item) =>
+          from.values.find((v) => sameWords(item.title, v.title) && sameWords(item.line, v.line)) ??
+          item,
+      ),
+    };
+  }
+  if ("messages" in own && "messages" in from) {
+    return {
+      messages: own.messages.map(
+        (item) => from.messages.find((m) => sameWords(item.text, m.text)) ?? item,
+      ),
+    };
+  }
+  return own;
+}
+
+/** The words alone: a part of a draft, or an entry's payload, without the keys named. */
+export function verbalWordsOf(held: object, ...drop: string[]): VerbalWords {
+  // Every caller passes a part or a payload, whose other keys are the words.
+  return Object.fromEntries(
+    Object.entries(held).filter(([key]) => !drop.includes(key)),
+  ) as VerbalWords;
+}
+
+/** The words of the part a node holds, in a draft; undefined when the draft has no such part. */
+export function draftedWords(
+  draft: StoredVerbalDraft | null | undefined,
+  node: VerbalNodeId,
+): VerbalWords | undefined {
+  const found = draft?.options.find((option) => `verbal-${option.part}` === node);
+  return found === undefined ? undefined : verbalWordsOf(found, "part");
+}
+
+/**
+ * The entry of one part (ORV-376 tech notes section 5), by the rule of the personality: the draft
+ * that is named, else the one at hand when the words are equal, else the one the saved entry names.
+ * Words equal to the draft's are stored as `picked`, with the draft's quotes. A draft that cannot
+ * be read is compared by the words of the saved entry that names it. Null when the named draft is
+ * neither the one read nor the saved entry's.
+ */
+function verbalPayloadOf(
+  entry: Extract<EntryInput, { node: VerbalNodeId }>,
+  { verbal, newest }: AnswerSources,
+): StoredEntry["payload"] | null {
+  if (verbal === undefined) return null;
+  const { draft: named, ...own }: { draft?: { id: string } | undefined } & VerbalWords =
+    entry.payload;
+  const { now: on, atHand } = verbal;
+  const saved = newest[entry.node]?.payload;
+  const offered = draftedWords(atHand, entry.node);
+  const from =
+    named ??
+    (atHand !== null && offered !== undefined && sameVerbalWords(own, offered)
+      ? { id: atHand.id }
+      : saved?.draft);
+  if (from === undefined) return { ...own, on };
+  const read = [verbal.named, atHand].find((draft) => draft?.id === from.id);
+  const drafted = draftedWords(read, entry.node);
+  if (drafted !== undefined) {
+    return sameVerbalWords(own, drafted)
+      ? { ...drafted, draft: { id: from.id, as: "picked" }, on }
+      : { ...withQuotesOf(own, drafted), draft: { id: from.id, as: "edited" }, on };
+  }
+  if (saved?.draft?.id !== from.id) return null;
+  const last = verbalWordsOf(saved, "draft", "on");
+  const as = sameVerbalWords(own, last) ? saved.draft.as : "edited";
+  return { ...withQuotesOf(own, last), draft: { id: from.id, as }, on };
 }
 
 function colourPayloadOf(

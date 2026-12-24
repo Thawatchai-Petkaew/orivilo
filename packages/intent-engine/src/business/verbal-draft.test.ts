@@ -686,6 +686,21 @@ describe("how often", () => {
     expect(faults(sounds.items.lines.dropped)).toEqual({ claim: 1 });
   });
 
+  it("leaves never in the apology, the sample `mistake`", () => {
+    const mistake = "Sorry, we never meant to keep you waiting";
+    const answer = read(voice({ samples: { ...SAMPLES, mistake } }));
+    expect(partOf(answer, "voice").samples.mistake).toBe(mistake);
+  });
+
+  it.each([
+    ["another way of saying how often", "mistake", "Sorry, we always check the leaves"],
+    ["never beside another claim", "mistake", "Sorry, we never sell the best leaves"],
+    ["never in another sample", "doubt", "We never rush you, ask us anything"],
+  ])("still drops %s", (_name, key, text) => {
+    const answer = read(voice({ samples: { ...SAMPLES, [key]: text } }));
+    expect(faults(answer.items.samples.dropped)).toEqual({ claim: 1 });
+  });
+
   it("is kept when an answer holds it", () => {
     const answers = { ...ANSWERS, value: `${INTAKE.value}, every day` };
     const read = readVerbalAnswer(raw({ mission: OFTEN }), answers, AGREED);

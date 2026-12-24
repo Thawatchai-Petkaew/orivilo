@@ -5,7 +5,15 @@ import { AI_MODELS } from "../openrouter";
 import { fingerprintOf } from "../resolver";
 import { BRAND_MAX_CHARS } from "./brand-draft";
 import type { SourceStatus } from "./color-draft";
-import { verbalOnSchema, type PersonalityOn } from "./foundation";
+import {
+  VERBAL_KEPT,
+  VERBAL_QUOTE_MAX,
+  VERBAL_SAMPLE_KEYS,
+  verbalOnSchema,
+  verbalQuoteSchema,
+  type PersonalityOn,
+  type VerbalQuote,
+} from "./foundation";
 import { axisPointOf } from "./foundation-marks";
 import type { IntakeAnswers } from "./intake";
 import { linkedTextsSchema, type LinkedText } from "./linked-texts";
@@ -36,7 +44,6 @@ export const VERBAL_DRAFT_TIMEOUT_MS = 60_000;
 /** The four parts, in the order of their pages. */
 export const VERBAL_PARTS = ["vision", "values", "voice", "messages"] as const;
 export type VerbalPartId = (typeof VERBAL_PARTS)[number];
-const SAMPLE_KEYS = ["hello", "offer", "doubt", "mistake"] as const;
 
 /** The most UTF-16 units a text of the model may have to be kept. */
 const MAX = {
@@ -49,16 +56,18 @@ const MAX = {
   avoid: 90,
   sample: 100,
   message: 70,
-  quote: 120,
+  quote: VERBAL_QUOTE_MAX,
 } as const;
 /** The prompt asks for fewer; the parse reads up to this many of each. */
 const READ_MAX = 10;
 /** A part has a draft with this many items or more, and keeps at most so many. */
-const VALUES_KEPT = { min: 2, max: 4 } as const;
-const MESSAGES_KEPT = { min: 2, max: 5 } as const;
+const {
+  values: VALUES_KEPT,
+  messages: MESSAGES_KEPT,
+  lines: LINES_MAX,
+  quotes: QUOTES_MAX,
+} = VERBAL_KEPT;
 const SAMPLES_MIN = 2;
-const LINES_MAX = 3;
-const QUOTES_MAX = 2;
 
 const answerQuotes = z
   .array(z.object({ answer: z.enum(BUSINESS_ANSWER_KEYS), text: z.string() }).strict())
@@ -158,17 +167,7 @@ const storedText = (max: number) =>
     .min(1)
     .refine((s) => s.length <= max);
 
-const quoteRecord = z
-  .object({
-    answer: z.enum(BUSINESS_ANSWER_KEYS),
-    /** The first place the text occurs in the answer. */
-    start: z.number().int().min(0),
-    end: z.number(),
-    text: storedText(MAX.quote),
-  })
-  .strict()
-  .refine((quote) => quote.end - quote.start === quote.text.length);
-const quotesRecord = z.array(quoteRecord).min(1).max(QUOTES_MAX);
+const quotesRecord = z.array(verbalQuoteSchema).min(1).max(QUOTES_MAX);
 
 const partRecord = z.discriminatedUnion("part", [
   z
@@ -234,7 +233,7 @@ const partRecord = z.discriminatedUnion("part", [
 ]);
 
 export type VerbalPart = z.infer<typeof partRecord>;
-export type VerbalQuote = z.infer<typeof quoteRecord>;
+export type { VerbalQuote };
 type Samples = Extract<VerbalPart, { part: "voice" }>["samples"];
 type Line = Extract<VerbalPart, { part: "voice" }>["lines"][number];
 
@@ -404,6 +403,8 @@ type Item<T> = {
   word?: string;
   /** The vision and how a word sounds: they may say how often with no answer behind it. */
   mayRecur?: boolean;
+  /** The sample `mistake`: "never" in an apology is no claim. */
+  apology?: boolean;
   claimed: string[];
   compared: string[];
 };
@@ -483,7 +484,9 @@ export function readVerbalAnswer(
     const { word } = item;
     if (word !== undefined && (!words.includes(word) || lineWords.has(word))) return "word";
     const claims = (text: string) =>
-      claimsIn(text, answers, name).some((kind) => !(item.mayRecur && kind === "often"));
+      claimsIn(item.apology ? text.replace(/\bnever\b/gi, " ") : text, answers, name).some(
+        (kind) => !(item.mayRecur && kind === "often"),
+      );
     if (item.claimed.some(claims)) return "claim";
     if (item.compared.some((text) => seen.has(plain(text)) || own.has(plain(text))))
       return "repeat";
@@ -592,16 +595,17 @@ export function readVerbalAnswer(
 
   const samples = keep(
     "samples",
-    SAMPLE_KEYS.map((key) => {
+    VERBAL_SAMPLE_KEYS.map((key) => {
       const text = answer.voice.samples[key].trim();
       return {
         kept: [key, text] as const,
         texts: [[text, MAX.sample]] as [string, number][],
+        apology: key === "mistake",
         claimed: [text],
         compared: [text],
       };
     }),
-    SAMPLE_KEYS.length,
+    VERBAL_SAMPLE_KEYS.length,
     voiceOwn,
   );
   if (samples.length >= SAMPLES_MIN) {

@@ -99,6 +99,15 @@ describe("the verbal-draft exports", () => {
     "VerbalDraftRefused",
     "claimsIn",
     "verbalOnSchema",
+    "verbalBasisNow",
+    "verbalNameNow",
+    "verbalMoved",
+    "verbalDraftMoved",
+    "verbalRowRestsOn",
+    "verbalPartsOf",
+    "verbalTextsOf",
+    "VERBAL_NODES",
+    "isVerbalNode",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });

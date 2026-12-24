@@ -72,7 +72,8 @@ const FORMS: Record<ClaimKind, RegExp[]> = {
   ],
   place: [new RegExp(THAI_PLACES.join("|"), "g"), /\b(?:branch(?:es)?|nationwide|worldwide)\b/gi],
   often: [
-    /ทุกวัน|ทุกครั้ง|ทุกเช้า|ทุกคืน|เสมอ|ตลอดเวลา|ตลอด\s?24\s?ชั่วโมง/g,
+    // ทุกวันนี้ is "these days" and เสมอภาค is "equal": neither says how often.
+    /ทุกวัน(?!นี้)|ทุกครั้ง|ทุกเช้า|ทุกคืน|เสมอ(?!ภาค)|ตลอดเวลา|ตลอด\s?24\s?ชั่วโมง/g,
     /\b(?:every (?:day|time|morning|night)|always|never|around the clock)\b/gi,
   ],
 };

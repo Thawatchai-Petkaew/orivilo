@@ -18,18 +18,14 @@ import { MissingEnvError } from "@orivilo/db";
 import {
   colorDraftFits,
   type ColorSources,
-  colourBasisNow,
   colourMoved,
-  newestByNode,
-  personalityNow,
-  positioningGate,
-  positioningNow,
   type StoredColorDraft,
 } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { accessDeps, auth } from "../../server/auth";
 import { draftColorsFromAnswers } from "../../server/color-draft";
+import { draftSourcesOf } from "../../server/draft-sources";
 import { limiter, subjectFromHeaders } from "../../server/rate-limit";
 import { mayRead } from "../../server/read-access";
 import type { Failed, Outcome } from "../directions/actions";
@@ -72,42 +68,11 @@ const draftRequestSchema = z
 
 type Drafting = Outcome<{ draftId: string }>;
 
-/**
- * What the basis holds now and each source with its status (tech notes section 2): `agreed` is what
- * the person gave, picked or edited, `draft` what AI wrote; a skip is null.
- */
+/** What the basis holds now and each source with its status (tech notes section 2). */
 function nowOf(opened: OpenedProject) {
-  const { intakeId, choice, draft } = opened.positioning;
-  const gate = positioningGate({
-    newestIntakeId: intakeId,
-    choice,
-    draftOfNewest: draft !== null,
-  });
-  const newest = newestByNode(opened.foundation);
-  const basis = colourBasisNow(positioningNow(gate, choice, draft), newest, opened.brandDraft);
-  // Read by the same rule as the basis, in the form a draft's input takes.
-  const personality = personalityNow(newest, opened.brandDraft);
-  const statusOf = (agreed: boolean) => (agreed ? "agreed" : "draft") as "agreed" | "draft";
-  const sources: ColorSources = {
-    personality: personality && {
-      ...personality,
-      status: statusOf(newest["identity-frame"] !== null),
-    },
-    positioning:
-      basis.positioning === null
-        ? null
-        : {
-            status: statusOf(gate.state === "given" || gate.state === "confirmed"),
-            statement: basis.positioning,
-          },
-    coreIdea:
-      basis.coreIdea === null
-        ? null
-        : { status: statusOf(newest["core-idea"] !== null), statement: basis.coreIdea },
-  };
+  const { basis, sources, known } = draftSourcesOf(opened);
   // A personality given or skipped, or a brand draft that holds one.
-  const askable = newest["identity-frame"] !== null || opened.brandDraft !== null;
-  return { basis, sources, askable };
+  return { basis, sources: sources satisfies ColorSources, askable: known.personality };
 }
 
 /** The stored draft when it rests on what holds now, else null. */

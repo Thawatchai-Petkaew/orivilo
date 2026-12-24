@@ -1,0 +1,12 @@
+-- ORV-376: the verbal draft holds `brand` and one to four parts, the four parts of the brand words are
+-- foundation entries of kind `given`, and each such row is at most 16,000 characters. It only widens
+-- what is allowed and bounds rows that do not exist yet, so every stored row passes. Rollback: going
+-- back needs a data step first, once a project holds a verbal draft or a verbal entry; an app rolled
+-- back past this cannot open a project that holds such an entry, because the stored schemas are strict.
+ALTER TABLE "business_draft" DROP CONSTRAINT "business_draft_options_check";--> statement-breakpoint
+ALTER TABLE "business_draft" DROP CONSTRAINT "business_draft_brand_shape";--> statement-breakpoint
+ALTER TABLE "business_foundation_entry" DROP CONSTRAINT "business_foundation_entry_pair";--> statement-breakpoint
+ALTER TABLE "business_draft" ADD CONSTRAINT "business_draft_options_check" CHECK (jsonb_typeof("business_draft"."options") = 'array' and jsonb_array_length("business_draft"."options") between (case when "business_draft"."job" = 'verbal-draft' then 1 else 2 end) and (case when "business_draft"."job" = 'verbal-draft' then 4 else 3 end));--> statement-breakpoint
+ALTER TABLE "business_draft" ADD CONSTRAINT "business_draft_brand_shape" CHECK (("business_draft"."job" in ('brand-draft', 'color-draft', 'verbal-draft')) = ("business_draft"."brand" is not null) and ("business_draft"."brand" is null or (jsonb_typeof("business_draft"."brand") = 'object' and char_length("business_draft"."brand"::text) <= 12000)));--> statement-breakpoint
+ALTER TABLE "business_foundation_entry" ADD CONSTRAINT "business_foundation_entry_verbal" CHECK ("business_foundation_entry"."node" not in ('verbal-vision', 'verbal-values', 'verbal-voice', 'verbal-messages') or char_length("business_foundation_entry"."payload"::text) <= 16000);--> statement-breakpoint
+ALTER TABLE "business_foundation_entry" ADD CONSTRAINT "business_foundation_entry_pair" CHECK (("business_foundation_entry"."node", "business_foundation_entry"."kind") in (('identity-frame', 'given'), ('identity-frame', 'skipped'), ('architecture', 'answered'), ('name', 'given'), ('core-idea', 'written'), ('core-idea', 'skipped'), ('competitive-frame', 'lineup'), ('typography', 'answered'), ('logo-type', 'answered'), ('color', 'own'), ('verbal-vision', 'given'), ('verbal-values', 'given'), ('verbal-voice', 'given'), ('verbal-messages', 'given')));

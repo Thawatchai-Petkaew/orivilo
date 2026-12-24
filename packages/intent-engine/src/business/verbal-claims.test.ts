@@ -157,6 +157,17 @@ describe("the closed list", () => {
   );
 });
 
+// Section 4: two everyday words that only begin with a form of `often`.
+describe("a longer word is no `often`", () => {
+  it.each(["ทุกวันนี้คนดื่มกาแฟ", "เราเชื่อในความเสมอภาค"])("leaves %s", (text) => {
+    expect(claimsIn(text, PLAIN_TH, null)).toEqual([]);
+  });
+
+  it.each(["เปิดทุกวัน นี้คือร้านเรา", "อบทุกวันเสมอ"])("still finds it in %s", (text) => {
+    expect(claimsIn(text, PLAIN_TH, null)).toEqual(["often"]);
+  });
+});
+
 describe("how a form is held", () => {
   it("holds digits only as the same whole number", () => {
     const answers = { idea: "since 2567, for 1,000 homes, ๓๐ a day" };
