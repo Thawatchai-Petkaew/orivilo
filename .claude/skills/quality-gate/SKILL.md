@@ -44,9 +44,11 @@ GitHub Actions runs this set on every PR, and its `check` is the one that decide
 
 Read the failed run before you blame the quota. A job that worked for minutes and failed in a step is a real failure: fix it. A job GitHub refused to start has no steps, and its annotation names the payment or the spending limit; in an outage the job stays queued.
 
+A PR with no run at all is most often one that conflicts with its base: GitHub starts none for it. Read `gh pr view <n> --json mergeable` first. `CONFLICTING` means merge `develop` into the branch, and the next push starts the run.
+
 Only when GitHub cannot run them:
 
-1. Run the whole set once, on the PR's final head, in a Claude cloud session: `cloud-run.md`, beside this file, has the script and what differs there. Never buy minutes, and never give the owner's Mac this run as well.
-2. Post the result as a comment on the PR: `.quality-gate/report.md`, the `check:knowledge` line, the full head SHA and why GitHub did not run.
+1. Run the whole set once, on the PR's final head, in a Claude cloud session: `cloud-run.md`, beside this file, has the script and what differs there. Never buy minutes, and never run the set on the owner's Mac in place of GitHub's run. The one `pnpm quality-gate` a code PR always needs there for its gate record stays (the `ovl` skill, section 6); a docs-only PR needs none.
+2. Post the result as a comment on the PR: `.quality-gate/report.md`, the `check:knowledge` line, the full head SHA (`git.sha` in `.quality-gate/report.json`, the commit the gate really ran on) and why GitHub did not run.
 3. The merge waits. Both rulesets require GitHub Actions' `check`, and `merge-check` requires every check on the PR to pass, so the cloud report is evidence, not a pass. Only the owner may change that.
-4. When GitHub is back, let it run `check` on the PR, then merge. Do not run the cloud set again after the merge. Nothing reaches `main` before GitHub's own `check` is green, and a release with a migration needs GitHub as well (`migrate.yml`).
+4. When GitHub is back, let it run `check` on the PR, then merge: `gh run rerun <run id>` for a run it refused, or close and reopen the PR when there is none. Both keep the head and its approvals. Do not run the cloud set again after the merge. Nothing reaches `main` before GitHub's own `check` is green, and a release with a migration needs GitHub as well (`migrate.yml`).
