@@ -273,7 +273,7 @@ afterEach(() => {
 });
 
 describe("row 1: a draft", () => {
-  it("makes one call and saves one row, in the fixed order, with the 20 second limit", async () => {
+  it("makes one call and saves one row, in the fixed order, with the 45 second limit", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     const outcome = await draft();
     expect(outcome).toEqual({ ok: true, value: { draftId: SAVED_DRAFT_ID } });
@@ -289,7 +289,7 @@ describe("row 1: a draft", () => {
     ]);
     expect(state.consumed).toEqual(["ai-read:u:P"]);
     expect(state.workspaces).toEqual(["ws-1", "ws-1"]);
-    expect(timeout).toHaveBeenCalledWith(20_000);
+    expect(timeout.mock.calls).toEqual([[45_000]]);
     expect(state.saved).toMatchObject([
       {
         job: "color-draft",
