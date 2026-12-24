@@ -1033,16 +1033,10 @@ describe("entry allowed", () => {
     ] as const) {
       expect(entryAllowed(entryOf, withOwn), entryOf.node).toBe(entryAllowed(entryOf, DECIDED));
     }
+    // A colour the person gave is an answer of theirs (ORV-363 tech notes section 8).
     expect(
       foundationState({ state: "confirmed", skipped: false }, [personality, ownColour]).own.color,
-    ).toBe("open");
-    expect(
-      foundationState({ state: "confirmed", skipped: false }, [
-        personality,
-        lineup(STAND_IN_LINEUP.map((row) => row.hex)),
-        ownColour,
-      ]).own.color,
-    ).toBe("derived");
+    ).toBe("given");
     expect(newestByNode([ownColour]).color).toEqual(ownColour);
   });
 });

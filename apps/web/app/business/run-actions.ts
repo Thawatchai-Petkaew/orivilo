@@ -15,7 +15,12 @@ import {
   UUID_FORM,
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
-import { type BusinessView, RUN_STEP_IDS, RUN_STEPS, type RunStepId } from "@orivilo/intent-engine";
+import {
+  type BusinessView,
+  RUN_STEP_IDS,
+  type RunStepId,
+  stepOffered,
+} from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
@@ -54,9 +59,23 @@ const ERROR_OF_DENIED = {
 
 const projectId = z.string().regex(UUID_FORM);
 const stepInput = z
-  .object({ projectId, step: z.enum(RUN_STEP_IDS), by: z.enum(["run", "person"]) })
+  .object({
+    projectId,
+    step: z.enum(RUN_STEP_IDS),
+    by: z.enum(["run", "person"]),
+    /** `view.run.events` of the page that asks. */
+    seen: z.number().int().nonnegative(),
+  })
   .strict();
-const setInput = z.object({ projectId, to: z.enum(["on", "stopped"]) }).strict();
+const setInput = z
+  .object({
+    projectId,
+    to: z.enum(["on", "stopped"]),
+    /** The offer's press only: the steps whose cost the offer showed. */
+    offered: z.array(z.enum(RUN_STEP_IDS)).min(1).max(RUN_STEP_IDS.length).optional(),
+  })
+  .strict()
+  .refine((set) => set.offered === undefined || set.to === "on");
 const readInput = z.object({ projectId }).strict();
 
 type Session = NonNullable<Awaited<ReturnType<ReturnType<typeof auth>["api"]["getSession"]>>>;
@@ -150,21 +169,18 @@ const OK = { level: "info", outcome: "ok" } as const;
 
 /**
  * Whether the step may be claimed on what the board shows (`run-steps-1`). The run takes the step
- * the view names as next and no other. A person may also draft or draw again, and try again, but
- * pays for nothing that is running, nor on a node that is out of date. Nor is a step that waits
- * claimed: its door would refuse, and the failed claim would keep the run from it for good. A step a
- * person holds the run from (`holdFor`) is the person's to press.
+ * the view names as next and no other. A person's press takes what the view offers now and nothing
+ * else: a `draft` or `draw` control, or `again` (`stepOffered`).
  */
-function mayClaim(view: BusinessView, step: RunStepId, by: "run" | "person"): boolean {
-  if (by === "run") return view.run?.next === step;
-  const outOfDate = RUN_STEPS[step].restsOn.some((id) => {
-    const node = id === "positioning" ? view.positioning : view.foundation.find((n) => n.id === id);
-    return node?.standing.is === "changed";
-  });
-  const state = view.run?.steps.find((s) => s.id === step)?.state;
-  const waits = state === "waiting" && RUN_STEPS[step].holdFor.length === 0;
-  return !outOfDate && state !== "running" && !waits;
-}
+const mayClaim = (view: BusinessView, step: RunStepId, by: "run" | "person"): boolean =>
+  by === "run" ? view.run?.next === step : stepOffered(view, step);
+
+/** Whether the view offers exactly the steps the person was shown, in any order. */
+const sameOffer = (view: BusinessView, shown: readonly RunStepId[]): boolean => {
+  const now = view.run?.offer?.steps ?? [];
+  const asked = new Set(shown);
+  return now.length === asked.size && now.every((step) => asked.has(step));
+};
 
 type Stepped = Outcome<{ status: "started" | "not-now" }>;
 
@@ -173,22 +189,17 @@ export async function runStep(input: unknown): Promise<Stepped> {
   return door<Stepped>("business/runStep", "write", async ({ h, workspaceId }, refused) => {
     const request = stepInput.safeParse(input);
     if (!request.success) return refused("invalid-input");
-    const { projectId, step, by } = request.data;
-    const runs = runService(accessDeps());
-    // Read before the project: an event that lands after this refuses the run's claim, so the run
-    // never claims on a view that missed a step someone else has just made.
-    const seen = by === "run" ? (await runs.read(h, workspaceId, { projectId })).events : undefined;
+    const { projectId, step, by, seen } = request.data;
     const opened = await businessService(accessDeps()).open(h, workspaceId, projectId);
+    const view = viewOfOpened(opened);
     const notNow: Ended<Stepped> = {
       value: { ok: true, value: { status: "not-now" } },
       ending: OK,
     };
-    if (!mayClaim(viewOfOpened(opened), step, by)) return notNow;
-    const claim = await runs.claim(
-      h,
-      workspaceId,
-      seen === undefined ? request.data : { ...request.data, seen },
-    );
+    // A press on an old view pays for nothing (review S1). The claim compares the same number again
+    // under the project's lock, so no event lands between this view and the claim.
+    if (view.run?.events !== seen || !mayClaim(view, step, by)) return notNow;
+    const claim = await runService(accessDeps()).claim(h, workspaceId, request.data);
     if (claim.status !== "claimed") return notNow;
     // Within the page's `maxDuration`, past the answer (Next.js `after`).
     after(() => runClaimedStep(h, workspaceId, { projectId, step, claimId: claim.claimId }));
@@ -198,12 +209,25 @@ export async function runStep(input: unknown): Promise<Stepped> {
 
 type Switched = Outcome<{ to: "on" | "stopped" }>;
 
-/** "Stop" and "go on" (and the offer of an older project): one event on the newest answers. */
+/**
+ * "Stop" and "go on", and the offer of an older project: at most one event on the newest answers.
+ * The offer's steps count only while the view still offers the same ones.
+ */
 export async function setRun(input: unknown): Promise<Switched> {
   return door<Switched>("business/setRun", "write", async ({ h, workspaceId }, refused) => {
     const request = setInput.safeParse(input);
     if (!request.success) return refused("invalid-input");
-    await runService(accessDeps()).set(h, workspaceId, request.data);
+    const { projectId, to, offered } = request.data;
+    let add: RunStepId[] | undefined;
+    if (offered !== undefined) {
+      const opened = await businessService(accessDeps()).open(h, workspaceId, projectId);
+      if (sameOffer(viewOfOpened(opened), offered)) add = offered;
+    }
+    await runService(accessDeps()).set(h, workspaceId, {
+      projectId,
+      to,
+      ...(add === undefined ? {} : { add }),
+    });
     return { value: { ok: true, value: { to: request.data.to } }, ending: OK };
   });
 }

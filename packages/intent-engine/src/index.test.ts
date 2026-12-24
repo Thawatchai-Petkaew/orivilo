@@ -46,6 +46,7 @@ describe("the color-draft exports", () => {
     "colourBasisNow",
     "giveOwnOffered",
     "colorOnSchema",
+    "swatchInkOf",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });
@@ -79,6 +80,9 @@ describe("the run in the exports", () => {
     "standingsOf",
     "carriedLogoOf",
     "colourCarryOf",
+    "stepOffered",
+    "runStepHeld",
+    "brandDraftRestsOn",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });

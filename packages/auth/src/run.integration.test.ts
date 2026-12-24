@@ -66,8 +66,27 @@ describe.runIf(HAS_TEST_DATABASE)("the run after the form", () => {
   };
   const end = (a: Who, claimId: string, outcome = "done", retryAt: number | null = null) =>
     run.end(a.headers, a.workspaceId, { projectId: a.projectId, claimId, outcome, retryAt });
-  const set = (a: Who, to: string) =>
-    run.set(a.headers, a.workspaceId, { projectId: a.projectId, to });
+  const set = (a: Who, to: string, add?: string[]) =>
+    run.set(a.headers, a.workspaceId, {
+      projectId: a.projectId,
+      to,
+      ...(add === undefined ? {} : { add }),
+    });
+  /** Every stored kind in order; an open reads only the events that decide the run. */
+  const kindsOf = async (a: Who) =>
+    (await rowsOf(a))
+      .sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime())
+      .map((r) => r.kind);
+  /** A `started` with the given steps, as a consent narrower than today's list. */
+  const startedWith = async (a: Who, steps: string[]) =>
+    t.admin.insert(businessRunEvent).values({
+      id: `narrow-${a.projectId}`,
+      workspaceId: a.workspaceId,
+      intakeId: (await open(a)).intakeId,
+      kind: "started",
+      steps,
+      createdBy: a.user.id,
+    });
   const rowsOf = (a: Who) =>
     t.admin.select().from(businessRunEvent).where(eq(businessRunEvent.workspaceId, a.workspaceId));
   const reasonOf = async (work: Promise<unknown>) => {
@@ -156,7 +175,7 @@ describe.runIf(HAS_TEST_DATABASE)("the run after the form", () => {
     expect(await claim(a, "brand")).toEqual(NOT_NOW);
     await set(a, "on");
     expect((await claim(a, "brand")).status).toBe("claimed");
-    expect((await eventsOf(a)).map((e) => e.kind)).toEqual([
+    expect(await kindsOf(a)).toEqual([
       "started",
       "claimed",
       "stopped",
@@ -165,6 +184,73 @@ describe.runIf(HAS_TEST_DATABASE)("the run after the form", () => {
       "claimed",
     ]);
   });
+
+  // Review SEC-2.
+  it("goes on with the steps agreed to before, and never widens the consent by itself", async () => {
+    const a = await create("run-narrow@example.com", false);
+    await startedWith(a, ["positioning", "brand"]);
+    await set(a, "stopped");
+    await set(a, "on");
+    const [last] = (await eventsOf(a)).slice(-1);
+    expect(last).toMatchObject({ kind: "started", steps: ["positioning", "brand"] });
+    expect(await claim(a, "logo")).toEqual(NOT_NOW);
+    // Only the offer adds a step, and it keeps the ones already agreed.
+    await set(a, "on", ["logo"]);
+    expect((await eventsOf(a)).at(-1)).toMatchObject({ steps: ["positioning", "brand", "logo"] });
+    expect((await claim(a, "logo")).status).toBe("claimed");
+  });
+
+  it("writes nothing for a stop with no start, a start with no steps and a press that changes nothing", async () => {
+    const a = await create("run-nothing@example.com", false);
+    await set(a, "stopped");
+    await set(a, "on");
+    expect(await rowsOf(a)).toEqual([]);
+    await set(a, "on", ["positioning"]);
+    await set(a, "on");
+    await set(a, "on", ["positioning"]);
+    expect(await kindsOf(a)).toEqual(["started"]);
+    await set(a, "stopped");
+    await set(a, "stopped");
+    expect(await kindsOf(a)).toEqual(["started", "stopped"]);
+    await set(a, "on");
+    expect(await kindsOf(a)).toEqual(["started", "stopped", "started"]);
+  });
+
+  // Review SEC-1: what one open reads does not grow with the number of events.
+  it("reads the same few events of a project with 10,000 of them, and counts them all", async () => {
+    const a = await create("run-many@example.com");
+    const ran = await claimed(a, "positioning");
+    await end(a, ran);
+    const intakeId = (await open(a)).intakeId;
+    const fill = async (rounds: number, from: number) => {
+      await t.admin.execute(sql`
+        insert into business_run_event (id, workspace_id, intake_id, kind, step, "by", created_by)
+        select 'many-' || n, ${a.workspaceId}, ${intakeId}, 'claimed', 'brand', 'person', 'u'
+        from generate_series(${from}::int, ${from + rounds - 1}::int) n`);
+      await t.admin.execute(sql`
+        insert into business_run_event (id, workspace_id, intake_id, kind, claim_id, outcome, created_by)
+        select 'many-end-' || n, ${a.workspaceId}, ${intakeId}, 'ended', 'many-' || n, 'done', 'u'
+        from generate_series(${from}::int, ${from + rounds - 1}::int) n`);
+    };
+    await fill(5, 0);
+    const few = await open(a);
+    await fill(4_995, 5);
+    const many = await open(a);
+    expect(many.run.count).toBe(10_003);
+    expect(many.run.events.length).toBe(few.run.events.length);
+    expect(many.run.events.length).toBeLessThanOrEqual(2 + 4 * RUN_STEP_IDS.length);
+    // The start, the run's own claim and the newest claim of each step, with their ends.
+    expect(many.run.events.map((e) => e.kind)).toEqual([
+      "started",
+      "claimed",
+      "ended",
+      "claimed",
+      "ended",
+    ]);
+    expect(await run.read(a.headers, a.workspaceId, { projectId: a.projectId })).toEqual({
+      events: 10_003,
+    });
+  }, 60_000);
 
   it("lets a person claim while the run is stopped or was never started, and starts nothing", async () => {
     const a = await create("run-person@example.com", false);
@@ -374,6 +460,8 @@ describe.runIf(HAS_TEST_DATABASE)("the run after the form", () => {
       { projectId, to: "off" },
       { projectId },
       { projectId, to: "on", steps: [] },
+      { projectId, to: "on", add: ["colour"] },
+      { projectId, to: "stopped", add: ["brand"] },
     ]) {
       expect(await reasonOf(run.set(headers, workspaceId, bad))).toBe("invalid-input");
     }

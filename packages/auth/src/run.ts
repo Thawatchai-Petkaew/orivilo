@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, businessIntake, businessRunEvent, desc, eq, project, sql } from "@orivilo/db";
+import { and, businessIntake, businessRunEvent, desc, eq, project, sql } from "@orivilo/db";
 import type { Tx } from "@orivilo/db/client";
 import {
   RUN_CLAIM_LIVE_MS,
   RUN_OUTCOMES,
   RUN_STEP_IDS,
   type RunEvent,
+  type RunStepId,
 } from "@orivilo/intent-engine";
 import { z } from "zod";
 import { type AccessDeps, withWorkspace } from "./access.ts";
@@ -59,7 +60,15 @@ const endInput = z
   })
   .strict()
   .refine((end) => end.retryAt === null || end.outcome === "ai-rate-limited");
-const setInput = z.object({ projectId: id, to: z.enum(["on", "stopped"]) }).strict();
+const setInput = z
+  .object({
+    projectId: id,
+    to: z.enum(["on", "stopped"]),
+    /** With `on` only: the steps whose cost the person was shown now, added to their consent. */
+    add: z.array(z.enum(RUN_STEP_IDS)).optional(),
+  })
+  .strict()
+  .refine((set) => set.add === undefined || set.to === "on");
 const readInput = z.object({ projectId: id }).strict();
 
 const parsed = <T extends z.ZodType>(schema: T, raw: unknown): z.output<T> => {
@@ -69,22 +78,62 @@ const parsed = <T extends z.ZodType>(schema: T, raw: unknown): z.output<T> => {
 };
 
 /**
- * The events of an intake of the workspace, oldest first, and the database's time: the clock that
- * stamped them, so a claim's age holds whatever the server's clock says. Must run inside
- * `withWorkspace`. A row changed outside the app fails as `invalid-stored`.
+ * The events that decide the run of an intake of the workspace, oldest first, how many it has in
+ * all, and the database's time: the clock that stamped them, so a claim's age holds whatever the
+ * server's clock says. What is read does not grow with the events (review SEC-1): the newest switch
+ * and the newest `started`, for each step the run's own claim and the newest claim, their ends, and
+ * the count. Must run inside `withWorkspace`. A row changed outside the app fails as
+ * `invalid-stored`.
  */
 export async function readRun(
   tx: Tx,
   workspaceId: string,
   intakeId: string,
-): Promise<{ events: RunEvent[]; now: number }> {
-  const rows = await tx
-    .select()
-    .from(businessRunEvent)
-    .where(
-      and(eq(businessRunEvent.intakeId, intakeId), eq(businessRunEvent.workspaceId, workspaceId)),
-    )
-    .orderBy(asc(businessRunEvent.createdAt), asc(businessRunEvent.id));
+): Promise<{ events: RunEvent[]; count: number; now: number }> {
+  const ofIntake = and(
+    eq(businessRunEvent.intakeId, intakeId),
+    eq(businessRunEvent.workspaceId, workspaceId),
+  );
+  const newest = (...which: Parameters<typeof and>) =>
+    tx
+      .select()
+      .from(businessRunEvent)
+      .where(and(ofIntake, ...which))
+      .orderBy(desc(businessRunEvent.createdAt), desc(businessRunEvent.id))
+      .limit(1);
+  const claimOf = (step: RunStepId) => [
+    eq(businessRunEvent.kind, "claimed"),
+    eq(businessRunEvent.step, step),
+  ];
+  const found = (
+    await Promise.all([
+      newest(sql`${businessRunEvent.kind} in ('started', 'stopped')`),
+      newest(eq(businessRunEvent.kind, "started")),
+      ...RUN_STEP_IDS.flatMap((step) => [
+        newest(...claimOf(step)),
+        newest(...claimOf(step), eq(businessRunEvent.by, "run")),
+      ]),
+    ])
+  ).flat();
+  const claimIds = found.filter((row) => row.kind === "claimed").map((row) => row.id);
+  const ends =
+    claimIds.length === 0
+      ? []
+      : await tx
+          .select()
+          .from(businessRunEvent)
+          .where(
+            and(
+              ofIntake,
+              eq(businessRunEvent.kind, "ended"),
+              // An array in `sql` is written as a list of parameters.
+              sql`${businessRunEvent.claimId} in ${claimIds}`,
+            ),
+          );
+  // One row may answer two of the questions.
+  const rows = [...new Map([...found, ...ends].map((row) => [row.id, row])).values()].sort(
+    (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
+  );
   const events = rows.map((row) => {
     const event = eventSchema.safeParse({
       ...row,
@@ -94,27 +143,32 @@ export async function readRun(
     if (!event.success) throw new BusinessError("invalid-stored");
     return event.data;
   });
-  const [clock] = await tx.execute<{ now: number }>(
-    sql`select (extract(epoch from clock_timestamp()) * 1000)::float8 as now`,
-  );
-  if (!clock) throw new BusinessError("invalid-stored");
-  return { events, now: Math.floor(clock.now) };
+  const [totals] = await tx
+    .select({
+      count: sql<number>`count(*)::int`,
+      now: sql<number>`(extract(epoch from clock_timestamp()) * 1000)::float8`,
+    })
+    .from(businessRunEvent)
+    .where(ofIntake);
+  if (!totals) throw new BusinessError("invalid-stored");
+  return { events, count: totals.count, now: Math.floor(totals.now) };
 }
 
 /**
- * The run's `started` event with every step, the ones whose cost the person was shown. It is written
- * in the caller's transaction, so `create` saves it with the project.
+ * The run's `started` event with the steps whose cost the person was shown: every step, for a new
+ * project. It is written in the caller's transaction, so `create` saves it with the project.
  */
 export async function insertStarted(
   tx: Tx,
   at: { workspaceId: string; intakeId: string; userId: string },
+  steps: readonly string[] = RUN_STEP_IDS,
 ): Promise<void> {
   await tx.insert(businessRunEvent).values({
     id: randomUUID(),
     workspaceId: at.workspaceId,
     intakeId: at.intakeId,
     kind: "started",
-    steps: [...RUN_STEP_IDS],
+    steps: [...steps],
     createdBy: at.userId,
   });
 }
@@ -163,8 +217,8 @@ export function runService(deps: AccessDeps) {
       const { projectId, step, by, seen } = parsed(claimInput, raw);
       return withWorkspace(deps, headers, workspaceId, "member", async ({ tx, userId }) => {
         const intakeId = await lockNewestIntake(tx, workspaceId, projectId);
-        const { events, now } = await readRun(tx, workspaceId, intakeId);
-        if (seen !== undefined && seen !== events.length) return { status: "not-now" };
+        const { events, count, now } = await readRun(tx, workspaceId, intakeId);
+        if (seen !== undefined && seen !== count) return { status: "not-now" };
         const claims = events.filter((e) => e.kind === "claimed");
         const ended = new Set(events.flatMap((e) => (e.kind === "ended" ? [e.claimId] : [])));
         const live = claims.filter((c) => !ended.has(c.id) && now - c.at < RUN_CLAIM_LIVE_MS);
@@ -258,19 +312,34 @@ export function runService(deps: AccessDeps) {
       });
     },
 
-    /** Stops the run of the project's newest answers, or starts it (again) with every step. */
+    /**
+     * Stops the run of the project's newest answers, or lets it go on with the steps the person
+     * agreed to before and no other; `add` names steps they agree to now (review SEC-2). A stop with
+     * no start, a start with no step and a press that changes nothing write nothing.
+     */
     async set(headers: Headers, workspaceId: string, raw: unknown): Promise<void> {
-      const { projectId, to } = parsed(setInput, raw);
+      const { projectId, to, add = [] } = parsed(setInput, raw);
       await withWorkspace(deps, headers, workspaceId, "member", async ({ tx, userId }) => {
         const intakeId = await lockNewestIntake(tx, workspaceId, projectId);
-        if (to === "on") return insertStarted(tx, { workspaceId, intakeId, userId });
-        await tx.insert(businessRunEvent).values({
-          id: randomUUID(),
-          workspaceId,
-          intakeId,
-          kind: "stopped",
-          createdBy: userId,
-        });
+        const { events } = await readRun(tx, workspaceId, intakeId);
+        const switches = events.filter((e) => e.kind === "started" || e.kind === "stopped");
+        const switched = switches.at(-1);
+        const agreed = switches.filter((e) => e.kind === "started").at(-1)?.steps;
+        if (to === "stopped") {
+          if (agreed === undefined || switched?.kind === "stopped") return;
+          await tx.insert(businessRunEvent).values({
+            id: randomUUID(),
+            workspaceId,
+            intakeId,
+            kind: "stopped",
+            createdBy: userId,
+          });
+          return;
+        }
+        const added = add.filter((step) => !agreed?.includes(step));
+        const steps = [...(agreed ?? []), ...new Set(added)];
+        if (steps.length === 0 || (switched?.kind === "started" && added.length === 0)) return;
+        await insertStarted(tx, { workspaceId, intakeId, userId }, steps);
       });
     },
   };

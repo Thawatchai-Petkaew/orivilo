@@ -1,6 +1,8 @@
 -- ORV-368: the events of the run after the form, and one brand draft per basis. It only widens what is
 -- allowed, so every stored row passes. Rollback: going back to one draft per intake and job needs a
--- data step first, once an intake holds two brand drafts.
+-- data step first, once an intake holds two brand drafts. An app from before ORV-368 also refuses a
+-- logo frame with the key `drafts`: take it out as the owner role before such an app runs, with
+-- update logo_round set frame = frame - 'drafts' where frame ? 'drafts';
 CREATE TABLE "business_run_event" (
 	"id" text PRIMARY KEY NOT NULL,
 	"workspace_id" text NOT NULL,

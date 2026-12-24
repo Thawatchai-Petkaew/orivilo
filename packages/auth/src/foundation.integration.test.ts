@@ -2054,4 +2054,33 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       });
     });
   });
+
+  // A positioning is measured in code points everywhere, so an entry that rests on one is read back.
+  describe("a positioning of 300 code points in 310 UTF-16 units", () => {
+    const longest = "ก".repeat(290) + "\u{1F642}".repeat(10);
+
+    it("opens the project again after a personality and a core idea, and 301 is refused", async () => {
+      const a = await create("fe-emoji@example.com", "Emo", "none");
+      const choose = (statement: string) =>
+        positioning.choose(a.headers, a.workspaceId, {
+          kind: "written",
+          projectId: a.projectId,
+          statement,
+        });
+      expect((await refusal(choose(`ก${longest}`))).reason).toBe("invalid-input");
+      await choose(longest);
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      await foundation.enter(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        node: "core-idea",
+        kind: "written",
+        payload: { statement: "first idea" },
+      });
+      const read = (await business.open(a.headers, a.workspaceId, a.projectId)).foundation;
+      expect(read.map((e) => e.node).sort()).toEqual(["core-idea", "identity-frame"]);
+      for (const entry of read) {
+        expect(entry.payload).toMatchObject({ on: { positioning: longest } });
+      }
+    });
+  });
 });

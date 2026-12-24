@@ -260,13 +260,13 @@ describe("color-draft recorder: with the flag and a key", () => {
     assert.ok(result.lines[1].startsWith(`${cases[0].id}: no answer in `));
   });
 
-  it("gives every call an abort signal of 20 s", async () => {
+  it("gives every call an abort signal of 45 s", async () => {
     const timeout = mock.method(AbortSignal, "timeout");
     try {
       const { fetch, calls } = fakeFetch();
       await run({ fetch, name: "signal" });
       assert.equal(timeout.mock.callCount(), 18);
-      for (const call of timeout.mock.calls) assert.deepEqual(call.arguments, [20_000]);
+      for (const call of timeout.mock.calls) assert.deepEqual(call.arguments, [45_000]);
       for (const { init } of calls) assert.ok(init.signal instanceof AbortSignal);
     } finally {
       timeout.mock.restore();
