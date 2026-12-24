@@ -244,7 +244,10 @@ export interface RunView {
   steps: RunStepView[];
   /** The step the run claims now, if any. */
   next: RunStepId | null;
-  /** The steps not yet agreed that would fill something, with their cost. */
+  /**
+   * The steps not yet agreed that would fill something, with their cost. None while the run is
+   * stopped: go on comes first, so a press on an offer never lifts a stop.
+   */
   offer: null | { steps: RunStepId[]; microUsd: number; cents: number };
 }
 
@@ -282,7 +285,7 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
     steps.filter((s) => s.state === "running").flatMap((s) => RUN_STEPS[s.id].fills),
   );
   const offered: RunStepId[] = [];
-  for (const s of steps) {
+  for (const s of state === "stopped" ? [] : steps) {
     const step = RUN_STEPS[s.id];
     const open =
       !agreed.includes(s) &&

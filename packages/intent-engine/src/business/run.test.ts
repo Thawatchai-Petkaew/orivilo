@@ -442,6 +442,18 @@ describe("the offer", () => {
     expect(runViewOf(input({ events: [started(), stopped] })).offer).toBeNull();
   });
 
+  // Review SEC-3: go on comes first, so a press on an offer never lifts a stop.
+  it("has no offer while the run is stopped, whatever its consent leaves out", () => {
+    const events = [started(["positioning", "brand"]), stopped];
+    expect(runViewOf(input({ events, nodes: AFTER_BRAND }))).toMatchObject({
+      state: "stopped",
+      offer: null,
+    });
+    // Once it goes on, the step the consent leaves out is offered.
+    const on = [...events, started(["positioning", "brand"])];
+    expect(runViewOf(input({ events: on, nodes: AFTER_BRAND })).offer?.steps).toEqual(["logo"]);
+  });
+
   it("row 12: leaves out what is filled, running, failed or already claimed by the run", () => {
     expect(runViewOf(input({ nodes: AFTER_POSITIONING })).offer?.steps).toEqual(["brand", "logo"]);
     const by = "person" as const;

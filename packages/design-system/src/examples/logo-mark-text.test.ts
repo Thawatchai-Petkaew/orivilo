@@ -1,10 +1,17 @@
+import {
+  logoFrameOf,
+  type SavedBusiness,
+  storedEntrySchema,
+  storedIntakeSchema,
+  toBusinessView,
+} from "@orivilo/intent-engine";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
 import { messagesFor } from "../i18n/messages/index";
 import { LocaleProvider } from "../i18n/LocaleProvider";
-import { pickedAfterColourView, readyFrameOf, sourcesOf } from "./logo-mark-fixtures";
+import { pickedAfterColourView, readyFrameOf, roundOf, sourcesOf } from "./logo-mark-fixtures";
 import {
   type LogoDrawOutcome,
   logoDraftAlt,
@@ -306,6 +313,58 @@ describe.each(LOCALES)("a drafted value of the frame in %s", (locale) => {
 
   it("still says it once the colour is decided", () => {
     expect(render(pickedAfterColourView(locale))).toContain("data-colour-after");
+  });
+
+  // An own colour and no competitors' colours: the picture is drawn in a family nobody chose.
+  it("never says it for an own colour with no competitors' colours, and marks the family", () => {
+    const at = "2026-11-19T04:00:00.000Z";
+    const entry = (node: string, kind: string, payload: object) =>
+      storedEntrySchema.parse({ id: `e-${node}`, createdAt: at, node, kind, payload });
+    const saved: SavedBusiness = {
+      project: { id: "p", name: "Shop", createdAt: at },
+      intake: storedIntakeSchema.parse({ version: "intake-1", idea: "Coffee", value: "Fresh" }),
+      positioning: {
+        intakeId: "i",
+        choice: {
+          id: "c",
+          intakeId: "i",
+          createdAt: at,
+          kind: "written",
+          statement: "Ours",
+          draftId: null,
+          option: null,
+        },
+      },
+      foundation: [
+        entry("identity-frame", "given", {
+          axes: { playful: 75, expressive: 25, structured: 50, warm: 100, premium: 0 },
+          person: "calm neighbour",
+        }),
+        entry("architecture", "answered", { subBrands: false }),
+        entry("name", "given", { name: "Shop" }),
+        entry("core-idea", "written", { statement: "Coffee first" }),
+        entry("logo-type", "answered", { appIcon: false }),
+        entry("typography", "answered", { scripts: "latin" }),
+        entry("color", "own", { hex: "#123ABC" }),
+      ],
+    };
+    const now = logoFrameOf(toBusinessView(saved));
+    if (now.status !== "ready") throw new Error("the frame is waiting");
+    // The stored round is black on white, with no mark of a draft, as one drawn before this card.
+    const blackOnWhite = {
+      ...now,
+      signature: null,
+      madeWithout: ["color" as const],
+      drafts: [],
+    };
+    const view = toBusinessView({
+      ...saved,
+      logo: { newest: roundOf(blackOnWhite), picked: null },
+    });
+    expect(render(view)).toContain('data-choice="draw"');
+    expect(render(view)).not.toContain("data-colour-after");
+    const signature = logoFrameRows(m, now).find((row) => row.id === "signature");
+    expect(signature).toMatchObject({ drafted: true });
   });
 
   it("marks each drafted value under Drawn from, and no other", () => {

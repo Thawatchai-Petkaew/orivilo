@@ -177,7 +177,16 @@ export function logoFrameOf(view: BusinessView): LogoFrame {
     name: nodeOf(view, "name")?.standing.is === "draft",
     "core-idea": written === null && drafted !== null,
     "logo-type": logoType?.standing.is === "draft",
-    color: colour !== null && (color?.standing.is === "draft" || carried?.compared === false),
+    // The picture is drawn in the colour the brand carries, the person's own one too, so the line
+    // names it while that colour is a draft or was compared with none (ORV-364). Nor may any line
+    // say the colour is decided while the rules have not decided the signature, with an own colour
+    // beside it or not (ORV-368 review R2). Black on white holds no colour to mark, and
+    // `madeWithout` says why.
+    color:
+      colour !== null &&
+      (color?.standing.is === "draft" ||
+        carried?.compared === false ||
+        (color?.decisions?.signature ?? null) === null),
     typography: displayStyle !== null && typography?.standing.is === "draft",
   };
   const drafts = LOGO_FRAME_DRAFTS.filter((node) => isDraft[node]);

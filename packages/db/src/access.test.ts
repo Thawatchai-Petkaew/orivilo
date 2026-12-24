@@ -2584,6 +2584,20 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       expect([...policies].map((r) => r.policyname)).toEqual(["workspace_rows"]);
     });
 
+    // Review SEC-4: the newest switch and the newest claims are found without reading the rest.
+    it("holds the two partial indexes of the newest switch and the newest claims", async () => {
+      const rows = await t.admin.execute<{ indexname: string; indexdef: string }>(
+        sql`select indexname, indexdef from pg_indexes where tablename = 'business_run_event'`,
+      );
+      const defs = new Map([...rows].map((r) => [r.indexname, r.indexdef]));
+      expect(defs.get("business_run_event_switch_idx")).toMatch(
+        /\(intake_id, created_at, id\) WHERE \(kind = ANY \(ARRAY\['started'::text, 'stopped'::text\]\)\)$/,
+      );
+      expect(defs.get("business_run_event_claim_idx")).toMatch(
+        /\(intake_id, step, created_at, id\) WHERE \(kind = 'claimed'::text\)$/,
+      );
+    });
+
     it("stamps a later row later: clock_timestamp, not the transaction's start", async () => {
       const [a, b] = await t.admin.transaction(async (tx) => {
         const one = await tx.insert(businessRunEvent).values(started("re-t1")).returning();

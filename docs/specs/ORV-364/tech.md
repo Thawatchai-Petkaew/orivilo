@@ -39,6 +39,8 @@ Built on `1d8c8aa` and on the code of ORV-362, ORV-367 and ORV-368, read on thei
 | Today's rules                                                     | The light `brand.signature`: lime `#D9F66F`, cyan `#45C3ED` or magenta `#B0247E` | The family, as today                  |
 | None, both families crowded, or a hex held back by a failed check | No key                                                                           | `null`, and `madeWithout` has `color` |
 
+**When `drafts` names `color`** (merge with ORV-368, its review R2): the frame holds a colour and the Colour node is a draft, or the colour was compared with no competitors' colours, or the rules have not decided the signature. The last holds with an own colour beside it too, in the row of an own colour above, so no line says the colour is decided and N15 (section 6) is not offered for it. A frame with no colour names none. ORV-363, which makes an own colour the brand's signature, replaces the third condition.
+
 On `develop` as it stands the same value is `own.hex`, else the light `brand.signature` of the node's `roles`. `CarriedColour.picture`, the stopgap for this card, goes.
 
 **The plain name, `colour-name-1`.** The word a person would use for the hex, from a closed list, with bounds of its own (review R1-1). Lightness is (max + min) / 510 and chroma (max - min) / 255. Under a lightness of 0.36 the depth is dark, from 0.66 light, else mid.

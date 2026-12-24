@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
   ends: [] as unknown[],
   sets: [] as unknown[],
   setThrows: null as unknown,
+  set: { status: "set" } as unknown,
   events: 0,
   readThrows: null as unknown,
   /** The callbacks `after` was given, bound to the request's context as Next binds them. */
@@ -94,6 +95,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
         state.order.push("set");
         if (state.setThrows !== null) throw state.setThrows;
         state.sets.push({ workspaceId, input });
+        return state.set;
       },
       async read() {
         state.order.push("read");
@@ -200,6 +202,7 @@ beforeEach(() => {
   state.ends = [];
   state.sets = [];
   state.setThrows = null;
+  state.set = { status: "set" };
   state.events = 0;
   state.readThrows = null;
   state.later = [];
@@ -410,7 +413,44 @@ describe("runStep: which step may be claimed", () => {
   });
 });
 
-const draftOn = (positioning: string) => ({
+// Review R6: the form asks for the name and the idea alone. Without a "value" answer a failed brand
+// step is tried again by a press, and the run goes on to the logo.
+describe("a failed brand step on a short form", () => {
+  const failed = (outcome: string) => [
+    started,
+    { kind: "claimed", id: "x", step: "brand", by: "run", at: NOW - 900 },
+    { kind: "ended", claimId: "x", outcome, retryAt: null, at: NOW - 800 },
+  ];
+
+  it.each(["ai-failed", "ai-rate-limited", "ai-spend-cap", "failed"])(
+    "takes the press after %s",
+    async (outcome) => {
+      state.opened = opened({ noValue: true, events: failed(outcome) });
+      expect(await press("brand")).toEqual(STARTED);
+    },
+  );
+
+  it("goes on to the logo once the press has drafted the brand", async () => {
+    state.opened = opened({ noValue: true, events: failed("ai-failed") });
+    state.door = async () => {
+      state.opened = opened({
+        noValue: true,
+        events: [
+          ...failed("ai-failed"),
+          { kind: "claimed", id: "c-1", step: "brand", by: "person", at: NOW - 100 },
+          { kind: "ended", claimId: "c-1", outcome: "done", retryAt: null, at: NOW - 50 },
+        ],
+        brandDraft: draftOn(null),
+      });
+      return { ok: true, value: {} };
+    };
+    await press("brand");
+    await runLater();
+    expect(await auto("logo")).toEqual(STARTED);
+  });
+});
+
+const draftOn = (positioning: string | null) => ({
   id: "bd",
   intakeId: INTAKE_ID,
   modelId: "stand-in/model",
@@ -568,31 +608,42 @@ describe("setRun and readRun", () => {
     const offered = ["logo", "brand", "positioning"];
     await setRun({ projectId: PROJECT_ID, to: "on", offered });
     expect(state.sets).toEqual([
-      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on", add: offered } },
+      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on", add: offered, seen: 0 } },
     ]);
   });
 
+  // Review SEC-3: an offer that no longer holds writes nothing. With the positioning agreed the view
+  // offers `brand` and `logo`.
   it.each([
-    ["fewer steps than the view offers", ["positioning", "brand"]],
-    ["a step repeated in place of another", ["positioning", "brand", "brand"]],
-  ])("adds nothing for %s", async (_name, offered) => {
+    ["fewer steps than the view offers", {}, ["positioning", "brand"]],
+    ["a step repeated in place of another", {}, ["positioning", "brand", "brand"]],
+    [
+      "a step more than the view offers",
+      { choice: written("Ours") },
+      ["positioning", "brand", "logo"],
+    ],
+    ["as many steps, but another one", { choice: written("Ours") }, ["positioning", "brand"]],
+    [
+      "an offer on a run that has since stopped",
+      {
+        events: [
+          { ...started, steps: ["positioning", "brand"] },
+          { kind: "stopped", at: NOW - 500 },
+        ],
+      },
+      ["logo"],
+    ],
+  ])("answers not-now and writes nothing for %s", async (_name, over, offered) => {
+    state.opened = opened(over);
+    expect(await setRun({ projectId: PROJECT_ID, to: "on", offered })).toEqual(NOT_NOW);
+    expect(state.sets).toEqual([]);
+  });
+
+  it("answers not-now when an event lands between the view and the write", async () => {
     state.opened = opened();
-    await setRun({ projectId: PROJECT_ID, to: "on", offered });
-    expect(state.sets).toEqual([
-      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on" } },
-    ]);
-  });
-
-  // With the positioning agreed the view offers `brand` and `logo`.
-  it.each([
-    ["a step more than the view offers", ["positioning", "brand", "logo"]],
-    ["as many steps, but another one", ["positioning", "brand"]],
-  ])("adds nothing for %s", async (_name, offered) => {
-    state.opened = opened({ choice: written("Ours") });
-    await setRun({ projectId: PROJECT_ID, to: "on", offered });
-    expect(state.sets).toEqual([
-      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on" } },
-    ]);
+    state.set = { status: "not-now" };
+    const offered = ["positioning", "brand", "logo"];
+    expect(await setRun({ projectId: PROJECT_ID, to: "on", offered })).toEqual(NOT_NOW);
   });
 
   it("opens no project for a press with no offer", async () => {
