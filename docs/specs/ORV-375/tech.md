@@ -1,6 +1,6 @@
 ---
 issue: ORV-375
-version: 2
+version: 3
 ---
 
 # ORV-375 tech: the contract of `cutLogo`
@@ -9,7 +9,7 @@ Code: `packages/intent-engine/src/business/logo-kit.ts` (the reading) and `logo-
 
 ## Surface
 
-`cutLogo(rgba: Uint8Array | Uint8ClampedArray, width, height): LogoKit`, from the package root. `rgba` is what `ImageData.data` holds; a clear pixel counts as laid on white. It never throws, keeps no state and does not write to `rgba`.
+`cutLogo(rgba: Uint8Array | Uint8ClampedArray, width, height, about?: { nameAlone?: boolean; name?: string }): LogoKit`, from the package root. `about` is what the board knows of the picked draft: `nameAlone` when its frame's logo type is `wordmark`, `name` as its frame has it. Without `about` the cut works from the picture alone, as before. `rgba` is what `ImageData.data` holds; a clear pixel counts as laid on white. It never throws, keeps no state and does not write to `rgba`.
 
 Constants: `LOGO_UNITS`, `LOGO_FILL_RULE`, `LOGO_BOUNDS`, `LOGO_CLEAR_SPACE_LETTERS`, `LOGO_SMALLEST`, `LOCKUP_RULE`, `LOGO_COLOUR_GAP`. Types: `LogoKit`, `LogoPiece`, `LogoBox`, `LogoLetters`, `LogoLockup`, `LogoPlace`, `LogoProportions`, `LogoSize`, `LogoNoneReason`, `LogoWholeReason`.
 
@@ -36,6 +36,19 @@ Constants: `LOGO_UNITS`, `LOGO_FILL_RULE`, `LOGO_BOUNDS`, `LOGO_CLEAR_SPACE_LETT
 5. `name-alone`: nothing is left. `badge`: the name's box lies inside the symbol's. `not-clear`: neither line nor band.
 6. `stacked` when the centres are further apart down than across, each against the two boxes' sizes.
 7. Outlines: marching squares with places between pixels; corners (a turn of 40 degrees that does not grow with reach) are kept and sharpened; between them lines, or cubics within `FIT_TOLERANCE_PX` 0.35.
+
+## What the board knows (spec v4)
+
+Tried on the 16 real drafts of ORV-364's run of 2026-12-25 (they stay outside the repository). The outlines were right in all 16, and so were the splits of five of the eight drafts with a symbol. Wrong: three names alone with a drawing in a letter or a long stroke (split into a "symbol" that is a letter), and three names in two lines, whose first line went to the symbol.
+
+1. **`nameAlone`:** no split. `whole`, reason `name-alone`, with the measures of rule 4's line.
+2. **Lines of the name.** `name` gives the number of letters to expect: its characters without spaces, signs, tone marks and the vowels that stand over or under a letter. When the line of rule 4 holds under 0.8 of them, the parts that are left are searched for the name's other lines, nearest first, until enough letters are found or none fits. A line of the name has two parts or more of like height and foot, by the same test as rule 4; its letters are 0.4 to 2.5 times as high as those of the first line; it overlaps that line across; and the gap between them is under the height of the taller letters. Its marks, dots and tails join it as in rule 4. When no line fits, nothing changes.
+3. **The name's box, its piece and `lockup.name` hold every line.** `letters` stays the line with the most letters. `smallest.logo` is worked out on the lowest letters of all lines, since they go first.
+4. **The other lockup beside a name of two lines:** the symbol is as high as the name's box when that is more than 2 letter heights.
+
+A symbol that is itself a row of like shapes over a name whose letters join is the case this can still read wrongly; a test holds what happens then.
+
+**Time.** The 16 took 490 to 1,380 ms each on a busy machine, in one piece. The book reads the picture on the page's own thread, so the work is cut to half of that at least, with the same path data byte for byte where rules 1 to 3 above change nothing.
 
 ## Two colours that touch (spec v3)
 
@@ -81,4 +94,4 @@ Work: fixed passes over the pixels, then over the bounded parts and points; curv
 - A colour shape that touches another loses half a gap on that side, so one narrower than that is lost. A thin outline of a second colour around a shape can be lost the same way.
 - An accent painted across a whole stroke separates the two ends of the stroke from it, as the colours do.
 - A symbol part with the letters' height and foot reads as a letter, as in the trial.
-- Tested on pictures drawn in code, not on model drafts: the trial's 13 are not in this repository.
+- The tests draw their pictures in code. The trial's 13 and the 16 real drafts of ORV-364 are not in this repository; a run over them is noted in the PR.
