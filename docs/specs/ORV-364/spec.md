@@ -42,9 +42,9 @@ The walk of 2026-12-23: the next step goes to the logo before the colour, so log
 
 ## Rows per PR
 
-- PR 327: rows 2, 3, 5-9
+- PR 328: rows 2, 3, 5-9
 
-PR 327 is the prompt, its recorded run and the frame. Rows 1 and 4, the order of the path and the offer to draw in colour, come with the screens.
+PR 328 is the prompt, its recorded run and the frame. Rows 1 and 4, the order of the path and the offer to draw in colour, come with the screens.
 
 ## Rows that render nothing
 
