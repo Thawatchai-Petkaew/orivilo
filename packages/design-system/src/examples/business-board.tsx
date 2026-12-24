@@ -37,6 +37,7 @@ import {
 } from "./business-node-view";
 import { BoardFollows, type StepAim } from "./board-follows";
 import {
+  draftedLine,
   FIELD_NOTE,
   fieldLabel,
   formatSavedAt,
@@ -78,6 +79,7 @@ import {
   wholePadding,
   withStageNames,
 } from "./next-step";
+import { useOnePress } from "./one-press";
 import {
   revealFailure,
   standsInView,
@@ -185,6 +187,21 @@ function savedOffScreen(
 const without = (editors: FoundationEditors, ids: readonly FoundationId[]): FoundationEditors =>
   Object.fromEntries(Object.entries(editors).filter(([id]) => !ids.includes(id as FoundationId)));
 
+/**
+ * A graph built again, with each card's measured size carried over: a card with no size is hidden
+ * until the board measures it, and a hidden card drops the focus it holds (ORV-373).
+ */
+function withSizesOf(was: Graph, next: Graph): Graph {
+  const sizes = new Map(was.nodes.map((n) => [n.id, n.measured]));
+  return {
+    ...next,
+    nodes: next.nodes.map((n) => {
+      const measured = sizes.get(n.id);
+      return measured === undefined ? n : { ...n, measured };
+    }),
+  };
+}
+
 /** The line under a step's title where there is a gate on it. */
 function gateLineOf(
   m: ReturnType<typeof useMessages>,
@@ -244,7 +261,10 @@ function ReadyBoard({
     source: built,
     graph: built,
   });
-  const graph = held.source === built ? held.graph : built;
+  const graph = useMemo(
+    () => (held.source === built ? held.graph : withSizesOf(held.graph, built)),
+    [held, built],
+  );
   // The step on screen: which node, and whether it was opened from its card or from the list.
   const [open, setOpen] = useState<StepAim | null>(null);
   const openId = open?.id;
@@ -271,6 +291,7 @@ function ReadyBoard({
     return () => observer.disconnect();
   }, []);
   const side = contentWidth >= SIDE_FROM;
+  const onePress = useOnePress();
 
   const [editor, setEditor] = useState<PositioningEditor>(null);
   const [chosen, setChosen] = useState<PositioningControls["chosen"]>(null);
@@ -416,6 +437,7 @@ function ReadyBoard({
           ...positioning,
           // A brand draft that runs is not this section's: its buttons are inert, none loads.
           pending: positioning.pending ?? (saving === null ? null : "saving"),
+          elsewhere: positioning.pending == null && saving !== null,
           editor,
           onEditor: setEditor,
           chosen,
@@ -495,7 +517,10 @@ function ReadyBoard({
     );
 
   return (
-    <div className="@container mx-auto flex w-full min-w-0 flex-col gap-6 p-6 wrap-anywhere">
+    <div
+      className="@container mx-auto flex w-full min-w-0 flex-col gap-6 p-6 wrap-anywhere"
+      {...onePress}
+    >
       <PageHeader
         title={<bdi>{view.projectName}</bdi>}
         description={<Phrases text={m.business.board.lede} />}
@@ -952,14 +977,15 @@ function Own({ text, className }: { text: string; className: string }) {
  * Whether a foundation card shows an answer that came from a draft (`plain-label-1`): its label then
  * stands in the state line's place, so the card grows by no line. The person's own words have none.
  */
-function draftedOnCard(node: Foundation) {
-  const by =
-    node.id === "identity-frame" && node.state === "given" && node.person !== null
+function draftedOnCard(m: ReturnType<typeof useMessages>, node: Foundation) {
+  return draftedLine(
+    m,
+    node.id === "identity-frame" && node.state === "given"
       ? node.by?.label
       : node.id === "core-idea" && (node.state === "agreed" || node.state === "given")
         ? node.statement?.label
-        : undefined;
-  return by !== undefined && by !== "business.positioning.by.own";
+        : undefined,
+  );
 }
 
 /** A face name over its field name, as the Typography card shows each of its two pairs (design 5.2). */
@@ -989,15 +1015,19 @@ function FacePair({
 function FoundationValue({
   node,
   sources,
+  unsaved,
 }: {
   node: Foundation;
   sources: LogoMarkControls["sources"] | undefined;
+  /** The card also says "text not saved": the longest answers give it that line. */
+  unsaved: boolean;
 }) {
   const m = useMessages();
+  const long = unsaved ? "line-clamp-2" : "line-clamp-3";
   switch (node.id) {
     case "identity-frame":
       return node.state === "given" && node.person !== null ? (
-        <Own text={node.person} className="text-body-md line-clamp-3" />
+        <Own text={node.person} className={`text-body-md ${long}`} />
       ) : null;
     case "architecture":
       return node.state === "derived" && node.value !== null ? (
@@ -1009,7 +1039,7 @@ function FoundationValue({
       ) : null;
     case "core-idea":
       return (node.state === "agreed" || node.state === "given") && node.statement !== null ? (
-        <Own text={node.statement.text} className="text-body-lg line-clamp-3" />
+        <Own text={node.statement.text} className={`text-body-lg ${long}`} />
       ) : null;
     case "logo-type":
       return node.state === "derived" && node.decision !== null ? (
@@ -1104,17 +1134,17 @@ function CardRest({
   ) : null;
   const found = view.foundation.find((n) => n.id === id);
   if (found !== undefined) {
-    const drafted = draftedOnCard(found);
+    const drafted = draftedOnCard(m, found);
     return (
       <div className="flex min-w-0 flex-col gap-2">
         <p
           className={FIELD_NOTE}
           data-node-state={found.state}
-          data-drafted-by={drafted ? "" : undefined}
+          data-drafted-by={drafted === undefined ? undefined : ""}
         >
-          {drafted ? m.business.draft.chosen : foundationStateLine(m, locale, found)}
+          {drafted ?? foundationStateLine(m, locale, found)}
         </p>
-        <FoundationValue node={found} sources={sources} />
+        <FoundationValue node={found} sources={sources} unsaved={unsaved} />
         {tile}
         {note}
       </div>

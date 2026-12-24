@@ -783,6 +783,7 @@ export const th = {
       drafting: "กำลังร่าง",
       by: "AI ร่าง",
       chosen: "AI ร่าง คุณเป็นคนเลือก",
+      edited: "AI ร่าง คุณเป็นคนแก้ไข",
       failed: "ร่างให้ไม่ได้ในตอนนี้ เขียนเองได้เลย",
     },
     identity: {

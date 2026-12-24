@@ -788,6 +788,7 @@ export const en: Messages = {
       drafting: "Drafting",
       by: "Drafted by AI",
       chosen: "Drafted by AI, chosen by you",
+      edited: "Drafted by AI, edited by you",
       failed: "We could not draft this now. You can write your own.",
     },
     identity: {
@@ -1080,7 +1081,7 @@ export const en: Messages = {
       lede: "Built from what you told us. Each step builds on the ones before it.",
       savedAt: "Saved {date}",
       label: "Business board",
-      aiRead: "AI has read your answers. Open a card to see what it read.",
+      aiRead: "AI read your answers. Open a card to see what it read.",
       openGuidebook: "Open the brand guidebook",
       stage: {
         told: "What you told us",

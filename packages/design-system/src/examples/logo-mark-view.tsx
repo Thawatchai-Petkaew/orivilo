@@ -24,6 +24,7 @@ import {
   SkeletonGroup,
 } from "../components/index";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
+import { focusArrived } from "./foundation-parts";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE, phraseParts } from "./business-text";
 import { PhraseSpans, Phrases } from "./color-view";
@@ -536,7 +537,7 @@ export function LogoMarkView({
   useEffect(() => {
     if (focusRegion === 0) return;
     const region = root.current?.closest<HTMLElement>('[role="region"]');
-    region?.focus();
+    focusArrived(region);
     if (region) region.scrollTop = 0;
   }, [focusRegion]);
 

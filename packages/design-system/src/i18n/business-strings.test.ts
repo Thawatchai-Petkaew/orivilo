@@ -479,7 +479,9 @@ const PANEL_KEYS = [
 
 /** The words of the brand draft on its two nodes and of changing a saved answer (ORV-373). */
 const DRAFT_KEYS = [
-  ...["ask", "see", "drafting", "by", "chosen", "failed"].map((key) => `business.draft.${key}`),
+  ...["ask", "see", "drafting", "by", "chosen", "edited", "failed"].map(
+    (key) => `business.draft.${key}`,
+  ),
   "business.panel.edit",
 ];
 

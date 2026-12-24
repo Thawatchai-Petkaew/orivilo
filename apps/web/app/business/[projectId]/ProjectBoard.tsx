@@ -20,7 +20,7 @@ import {
   type EntryRequest,
 } from "@orivilo/intent-engine";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { startTransition as asTransition, useEffect, useRef, useState, useTransition } from "react";
 import type { WebMessages } from "../../../i18n/messages";
 import { errorLine, failureLines } from "../../../i18n/wait";
 import { enterFoundation } from "../foundation-actions";
@@ -198,8 +198,8 @@ type LogoCall<T> = { answer: T; refresh: boolean };
  * redraws with no second load. Cancel in a step and closing the step call `onDismiss`, which drops
  * the outcome, so a failure never outlives its editor. ORV-367: a foundation outcome is kept by the
  * step that asked, until that step cancels or the panel closes. An answer that arrives after the viewer closed is
- * dropped too (spec row 29), and a stopped draft is never kept past the view it came in (row 24): it
- * is a reason, not text, so the screen draws its line in the language it has. Its `errors`, `wait`
+ * dropped too (spec row 29), and a stopped positioning draft is never kept past the view it came in
+ * (row 24): it is a reason, not text, so the screen draws its line in the language it has. Its `errors`, `wait`
  * and `failure` come from the page. ORV-291: the foundation entries run the same way through
  * `enterFoundation`, in a transition of their own with their own outcome; a request of either kind
  * is ignored while the other runs, an unchosen scale and an answer past its bound make no call.
@@ -292,17 +292,19 @@ export function ProjectBoard({
 
   const onDraftBrand = (from: FoundationId) => {
     if (pending || entering) return;
-    const closedThen = closed.current;
     setEntered((all) => ({ ...all, [from]: { kind: "drafting" } }));
     startEntering(async () => {
       const next = await settleDraft(() => draftBrand({ projectId }));
-      // An answer that arrives after the viewer closed is dropped.
-      setEntered((all) =>
-        next === null || closed.current !== closedThen
-          ? withoutStep(all, from)
-          : { ...all, [from]: next },
-      );
-      if (next === null) router.refresh();
+      // A stop is kept by its step, as a failed save is, also while the viewer is closed.
+      if (next !== null) {
+        setEntered((all) => ({ ...all, [from]: next }));
+        return;
+      }
+      // The step stays "drafting" until the view with the draft has arrived: one update with it.
+      asTransition(() => {
+        router.refresh();
+        setEntered((all) => withoutStep(all, from));
+      });
     });
   };
   const drafting = Object.values(entered ?? {}).some((last) => last.kind === "drafting");

@@ -1248,7 +1248,8 @@ describe("a brand draft", () => {
     });
   });
 
-  it("stays drafting after the panel is closed, and a late stop is dropped", async () => {
+  // ORV-373 first review R3: a stop is kept by its step, as a failed save is.
+  it("stays drafting after the panel is closed, and keeps a stop that arrives then", async () => {
     let finish: (outcome: unknown) => void = () => {};
     draftBrand.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     boardOf().onDraft("identity-frame");
@@ -1257,6 +1258,32 @@ describe("a brand draft", () => {
     expect(boardOf().pending).toBe("drafting");
     finish(failed({ error: "ai-failed", code: "UPSTREAM_FAILED" }));
     await seed.enteringRun;
+    expect(boardOf().outcomes["identity-frame"]?.stopped).toBe(true);
+  });
+
+  it("says a stop that arrives after the step was closed and opened again, until it is closed", async () => {
+    let finish: (outcome: unknown) => void = () => {};
+    draftBrand.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    boardOf().onDraft("core-idea");
+    // Closed, as the screen closes, and opened again: opening asks nothing of the wrapper.
+    controlsOf("en").onDismiss();
+    boardOf().onDismiss();
+    finish(failed({ error: "ai-failed", code: "UPSTREAM_FAILED" }));
+    await seed.enteringRun;
+    expect(boardOf().outcomes["core-idea"]?.stopped).toBe(true);
+    boardOf().onDismiss();
+    expect(boardOf().outcomes["core-idea"]).toBeUndefined();
+  });
+
+  // R11: the step is drafting until the page has the view with the draft.
+  it("is still drafting at the moment the page is asked for the new view", async () => {
+    draftBrand.mockResolvedValue({ ok: true, value: { draftId: "d" } });
+    const seen: Array<string | null> = [];
+    refresh.mockImplementation(() => seen.push(boardOf().pending));
+    boardOf().onDraft("identity-frame");
+    await seed.enteringRun;
+    expect(seen).toEqual(["drafting"]);
+    expect(boardOf().pending).toBeNull();
     expect(boardOf().outcomes["identity-frame"]).toBeUndefined();
   });
 

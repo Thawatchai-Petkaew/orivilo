@@ -12,7 +12,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button, Card, Field, Panel, Row, RowList, Textarea } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
-import { FIELD_NOTE, labelOfKey } from "./business-text";
+import { draftedLine, FIELD_NOTE, labelOfKey } from "./business-text";
 import { Phrases } from "./color-view";
 import {
   AnswerField,
@@ -21,6 +21,7 @@ import {
   FailureRegion,
   FIELD_GRID,
   FIELD_WIDE,
+  focusArrived,
   NO_PROJECT,
   savedAnswerOf,
   untabbed,
@@ -47,7 +48,7 @@ type Editor = Extract<NonNullable<FoundationEditor>, { node: "core-idea" }>;
 type Option = 1 | 2 | 3;
 
 type Focus =
-  | { target: "first" | "heading" }
+  | { target: "first" | "heading" | "arrived" }
   | { target: "opener"; choice: "writeOwn" | "change" | "edit"; option?: Option | undefined }
   | { target: "failing"; paths: string[] };
 
@@ -93,7 +94,7 @@ export function CoreIdeaView({
   // The ideas arrived after a draft request: focus the heading, as the Draft button is gone.
   if ((node.options !== null) !== hadOptions) {
     setHadOptions(node.options !== null);
-    if (node.options !== null && answer === null) setFocus({ target: "heading" });
+    if (node.options !== null && answer === null) setFocus({ target: "arrived" });
   }
 
   useEffect(() => {
@@ -111,6 +112,7 @@ export function CoreIdeaView({
               )
             : row.current?.querySelector<HTMLElement>(`[data-choice="${focus.choice}"]`);
         case "heading":
+        case "arrived":
           return heading.current;
         case "failing": {
           // DOM order: the answer first, then the core idea; a row holds the core idea alone.
@@ -119,7 +121,8 @@ export function CoreIdeaView({
         }
       }
     };
-    target()?.focus();
+    if (focus.target === "arrived") focusArrived(target());
+    else target()?.focus();
   }, [focus]);
 
   const options = answer === null ? node.options : null;
@@ -247,10 +250,9 @@ export function CoreIdeaView({
   };
 
   // Never "your words" under what AI drafted.
-  const chosen =
-    node.statement === null || node.statement.label === "business.positioning.by.own"
-      ? undefined
-      : m.business.draft.chosen;
+  const chosen = draftedLine(m, node.statement?.label);
+  // A save runs, asked from this step: a draft, or a save from another one, spins nothing here.
+  const saving = controls?.pending === "saving" && !controls.elsewhere;
   const errorOf = (path: string, required: string | undefined, max: number) => {
     const problem = problemAt(path);
     if (problem === undefined) return undefined;
@@ -283,7 +285,7 @@ export function CoreIdeaView({
         variant="primary"
         data-choice="save"
         aria-disabled={inert}
-        loading={busy && pressed === "save"}
+        loading={saving && pressed === "save"}
         loadingLabel={m.business.positioning.saving}
         onClick={save}
       >
@@ -324,7 +326,9 @@ export function CoreIdeaView({
         </div>
         <div className="flex min-w-0 flex-col">
           {saveAndCancel}
-          <FailureRegion line={controls.failure} />
+          {/* A drafted idea's failed pick is said in its own tile, not under one's own words. */}
+          <FailureRegion line={failedOption === undefined ? controls.failure : undefined} />
+          {controls.onDraft === undefined ? null : <DraftStopped stopped={controls.stopped} />}
         </div>
       </div>
     );
@@ -424,7 +428,7 @@ export function CoreIdeaView({
                               data-next-action={item.n === 1 ? "" : undefined}
                               aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
                               aria-disabled={inert}
-                              loading={busy && pressed === `pick:${item.n}`}
+                              loading={saving && pressed === `pick:${item.n}`}
                               loadingLabel={m.business.positioning.saving}
                               onClick={() => pick(item.n)}
                             >
@@ -514,7 +518,7 @@ export function CoreIdeaView({
                       variant="ghost"
                       data-choice="skip"
                       aria-disabled={inert}
-                      loading={busy && pressed === "skip"}
+                      loading={saving && pressed === "skip"}
                       loadingLabel={m.business.positioning.saving}
                       onClick={skip}
                     >

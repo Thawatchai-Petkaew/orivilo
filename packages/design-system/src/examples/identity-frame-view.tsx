@@ -12,11 +12,11 @@ import {
   PERSONALITY_AXES,
   type PersonalityAxis,
 } from "@orivilo/intent-engine";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button, Field, Panel, RadioGroup, RadioGroupItem, Textarea } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
-import { axisPointName, axisWords, FIELD_NOTE } from "./business-text";
+import { axisPointName, axisWords, draftedLine, FIELD_NOTE } from "./business-text";
 import {
   AnswerField,
   DraftStopped,
@@ -24,6 +24,7 @@ import {
   FailureRegion,
   FIELD_GRID,
   FIELD_WIDE,
+  focusArrived,
   NO_PROJECT,
   PAIR_GRID,
   savedAnswerOf,
@@ -54,7 +55,7 @@ type Editor = Extract<NonNullable<FoundationEditor>, { node: "identity-frame" }>
 type Opener = "change" | "editDraft" | "describe";
 
 type Focus =
-  | { target: "person" | "heading" }
+  | { target: "person" | "heading" | "arrived" }
   | { target: "opener"; choice: Opener }
   | { target: "failing"; paths: string[] };
 
@@ -126,6 +127,7 @@ export function IdentityFrameView({
   const m = useMessages();
   const heading = useRef<HTMLHeadingElement>(null);
   const row = useRef<HTMLDivElement>(null);
+  const labelId = useId();
   const editorBox = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState<"save" | "skip" | null>(null);
   const [shown, setShown] = useState<EntryProblem[]>(controls?.problems ?? []);
@@ -155,11 +157,13 @@ export function IdentityFrameView({
     setWasSkipped(true);
     setFocus({ target: "opener", choice: "describe" });
   }
-  // A draft arrived: the Draft button is gone, so focus goes to the first field it filled.
+  // A draft arrived: the Draft button is gone, so focus goes to the first field it filled, unless the
+  // person's own editor is open: then the draft waits behind "See the AI draft".
   if ((node.draft !== null) !== hadDraft) {
     setHadDraft(node.draft !== null);
     setDismissed(false);
-    if (node.draft !== null && answer === null) setFocus({ target: "person" });
+    if (node.draft !== null && answer === null && controls?.editor?.node !== "identity-frame")
+      setFocus({ target: "arrived" });
   }
 
   useEffect(() => {
@@ -167,6 +171,7 @@ export function IdentityFrameView({
     const target = () => {
       switch (focus.target) {
         case "person":
+        case "arrived":
           return editorBox.current?.querySelector<HTMLElement>("textarea");
         case "opener":
           return row.current?.querySelector<HTMLElement>(`[data-choice="${focus.choice}"]`);
@@ -176,7 +181,8 @@ export function IdentityFrameView({
           return firstFailing(editorBox.current, focus.paths);
       }
     };
-    target()?.focus();
+    if (focus.target === "arrived") focusArrived(target());
+    else target()?.focus();
   }, [focus]);
 
   const held =
@@ -293,10 +299,9 @@ export function IdentityFrameView({
   };
 
   // Never "your words" under what AI drafted: a draft says so before a choice and after one.
-  const chosen =
-    node.by === null || node.by.label === "business.positioning.by.own"
-      ? undefined
-      : m.business.draft.chosen;
+  const chosen = draftedLine(m, node.by?.label);
+  // A save runs, asked from this step: a draft, or a save from another one, spins nothing here.
+  const saving = controls?.pending === "saving" && !controls.elsewhere;
 
   if (editor !== null && controls !== undefined) {
     const label = answer !== null ? chosen : editor.draft ? m.business.draft.by : undefined;
@@ -323,9 +328,12 @@ export function IdentityFrameView({
         className="flex min-w-0 flex-col gap-6"
         data-editor
         data-next-subject={editor.draft ? "" : undefined}
+        // The filled fields are named by the line that says who wrote them.
+        role={label === undefined ? undefined : "group"}
+        aria-labelledby={label === undefined ? undefined : labelId}
       >
         {label === undefined ? null : (
-          <p className={FIELD_NOTE} data-drafted-by="">
+          <p id={labelId} className={FIELD_NOTE} data-drafted-by="">
             {label}
           </p>
         )}
@@ -403,7 +411,7 @@ export function IdentityFrameView({
               variant="primary"
               data-choice="save"
               aria-disabled={inert}
-              loading={busy && pressed === "save"}
+              loading={saving && pressed === "save"}
               loadingLabel={m.business.positioning.saving}
               onClick={save}
             >
@@ -414,6 +422,7 @@ export function IdentityFrameView({
             </Button>
           </div>
           <FailureRegion line={controls.failure} />
+          {controls.onDraft === undefined ? null : <DraftStopped stopped={controls.stopped} />}
         </div>
       </div>
     );
@@ -529,7 +538,7 @@ export function IdentityFrameView({
                   variant="ghost"
                   data-choice="skip"
                   aria-disabled={inert}
-                  loading={busy && pressed === "skip"}
+                  loading={saving && pressed === "skip"}
                   loadingLabel={m.business.positioning.saving}
                   onClick={skip}
                 >
