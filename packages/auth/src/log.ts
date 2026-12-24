@@ -31,6 +31,7 @@ export const ROUTES = [
   "business/drawLogoDrafts",
   "business/pickLogoDraft",
   "api/logo-drafts",
+  "api/chat",
   "account/signInWithGoogle",
   "account/signOut",
   "i18n/setLocale",
@@ -108,6 +109,18 @@ export const STEP_OUTCOMES = {
   ],
   // ORV-339: what happened to one object in the private bucket; no key, URL or byte reaches a line.
   "logo-storage": ["put-failed", "get-failed", "integrity"],
+  // ORV-369: how a chat answer ended, or why none began; no question, answer, value or id.
+  chat: [
+    "answered",
+    "cut",
+    "stopped",
+    "timeout",
+    "failed",
+    "not-configured",
+    "limited",
+    "spend-cap",
+    "unavailable",
+  ],
   /**
    * ba-messages-1: the string literals Better Auth 1.7.12 passes to `logger.warn(` or
    * `logger.error(` in `dist/api/routes/callback.mjs` and `dist/oauth2/state.mjs`. A message built

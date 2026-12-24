@@ -57,6 +57,14 @@ describe.runIf(HAS_TEST_DATABASE)("the shared rate limit store", () => {
     expect(found[0]?.count).toBe(2);
   });
 
+  // ORV-369 tech notes section 7: a counter of its own, so chatting never uses up a draft.
+  it("chat stops at 30 an hour and leaves ai-read untouched", async () => {
+    const u = { user: "u-chat" };
+    for (let i = 0; i < 30; i++) expect(await a.consume(LIMITS.chat, u)).toEqual({ ok: true });
+    expect(await b.consume(LIMITS.chat, u)).toMatchObject({ ok: false, reason: "limited" });
+    expect(await a.consume(LIMITS["ai-read"], u)).toEqual({ ok: true });
+  });
+
   it("racing instances never pass more than max", async () => {
     const limit = per(60, 5);
     for (let round = 0; round < 20; round++) {
