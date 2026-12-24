@@ -435,6 +435,13 @@ export const businessRunEvent = pgTable(
     }).onDelete("cascade"),
     index("business_run_event_workspaceId_idx").on(t.workspaceId),
     index("business_run_event_intake_created_idx").on(t.intakeId, t.createdAt),
+    // The newest switch and the newest claims are found without reading the rest (SEC-4).
+    index("business_run_event_switch_idx")
+      .on(t.intakeId, t.createdAt, t.id)
+      .where(sql`${t.kind} in ('started', 'stopped')`),
+    index("business_run_event_claim_idx")
+      .on(t.intakeId, t.step, t.createdAt, t.id)
+      .where(sql`${t.kind} = 'claimed'`),
     // The run claims a step once per set of answers; a person may claim it again.
     uniqueIndex("business_run_event_one_run_claim")
       .on(t.intakeId, t.step)

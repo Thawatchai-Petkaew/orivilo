@@ -230,6 +230,42 @@ describe("the colour not yet compared with competitors (colour-carry-1 line 3)",
     expect(color([fx.PERSONALITY(), fx.LINEUP()])).toMatchObject({ is: "person", by: "rules" });
     expect(color([fx.PERSONALITY(), OWN])).toMatchObject({ is: "person", by: "rules" });
   });
+
+  // Review R2: the family a picture is drawn in is the rules' signature, never an own colour, so
+  // the frame says it is a draft whenever the rules have not decided one.
+  const framed = (entries: StoredEntry[]) =>
+    readyFrame({ choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...entries] });
+
+  it.each([
+    ["an own colour and no competitors' colours", [OWN]],
+    ["no own colour and no competitors' colours", []],
+  ])("names color in the frame's drafts with %s", (_name, entries) => {
+    const frame = framed(entries);
+    expect(frame.signature).not.toBeNull();
+    expect(frame.drafts).toContain("color");
+  });
+
+  it.each([
+    ["competitors' colours", [fx.LINEUP()]],
+    ["competitors' colours and an own colour", [fx.LINEUP(), OWN]],
+  ])("names no color in the drafts once the rules decide it, with %s", (_name, entries) => {
+    const frame = framed(entries);
+    expect(frame.signature).not.toBeNull();
+    expect(frame.drafts ?? []).not.toContain("color");
+  });
+
+  it("names no color in the drafts of a frame drawn black on white, which holds no family", () => {
+    const entries = [
+      fx.PERSONALITY_SKIPPED(),
+      fx.ARCHITECTURE(false),
+      fx.NAME(),
+      fx.IDEA("written"),
+    ];
+    const frame = readyFrame({ choice: agreedOn("A"), entries });
+    expect(frame.signature).toBeNull();
+    expect(frame.madeWithout).toContain("color");
+    expect(frame.drafts ?? []).not.toContain("color");
+  });
 });
 
 describe("a stand-in never replaces an answer or a skip", () => {
@@ -302,11 +338,11 @@ describe("the logo type's stand-in (R6, changed on 2026-12-24)", () => {
     expect(readyFrame(DRAFTED).drafts).toContain("logo-type");
   });
 
-  it("keeps a long name's own reason beside it", () => {
-    expect(logoType({ ...DRAFTED, name: "n".repeat(13) }).drafted?.reasons).toEqual([
-      "longName",
-      "book",
-    ]);
+  // Review S10: the answer no gives a long name a symbol too, so `book` says nothing there.
+  it("gives a long name its own reason alone", () => {
+    const node = logoType({ ...DRAFTED, name: "n".repeat(13) });
+    expect(node.drafted).toMatchObject({ type: "symbol-plus-name", reasons: ["longName"] });
+    expect(node.controls).toContain("answer");
   });
 
   it("leaves a long name the person gave as the rules decide it, with no book", () => {
