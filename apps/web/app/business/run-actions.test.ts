@@ -383,6 +383,25 @@ describe("runStep: which step may be claimed", () => {
     expect(await press("logo")).toEqual(STARTED);
   });
 
+  // ORV-364 spec row 3: the colour holds the run alone. The personality is skipped and no
+  // competitors' colours are given, so the brand has none.
+  it("draws for a person with no colour, and never for the run", async () => {
+    state.opened = opened({
+      events: [started],
+      choice: written("Ours"),
+      foundation: [
+        entry("identity-frame", "skipped", {}),
+        entry("core-idea", "written", {
+          statement: "My own idea",
+          on: { positioning: "Ours", personality: null },
+        }),
+      ],
+    });
+    await refusedState(auto("logo"));
+    state.order = [];
+    expect(await press("logo")).toEqual(STARTED);
+  });
+
   it("claims the brand for the run with no value answer, and never the positioning", async () => {
     state.opened = opened({ events: [started], noValue: true });
     await refusedState(auto("positioning"));

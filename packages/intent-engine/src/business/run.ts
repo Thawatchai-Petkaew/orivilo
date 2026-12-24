@@ -38,6 +38,8 @@ export interface RunStep {
   id: RunStepId;
   fills: readonly RunNodeId[];
   restsOn: readonly RunNodeId[];
+  /** Of `restsOn`, what the run alone waits for: it holds back no person's own press. */
+  runOnly?: readonly RunNodeId[];
   /** The gates a person must agree before the run may start the step: the stop per node. */
   holdFor: readonly RunGate[];
 }
@@ -53,8 +55,10 @@ export const RUN_STEPS = {
   logo: {
     id: "logo",
     fills: ["logo-mark"],
-    // Colour too, so the first round is drawn in the brand's colour (ORV-364).
+    // Colour too, so the first round of the run is drawn in the brand's colour (ORV-364). A person
+    // may draw without it: in black on white, or in the picked colour that stands.
     restsOn: ["core-idea", "name", "logo-type", "color"],
+    runOnly: ["color"],
     holdFor: [],
   },
 } as const satisfies Record<RunStepId, RunStep>;
@@ -142,11 +146,13 @@ const isWaiting = (step: RunStep, input: RunInput): boolean =>
 
 /**
  * Whether the step is not offered now: it is running, or what it rests on is missing or out of date,
- * whatever its own nodes hold. A step the person holds the run from (`holdFor`) is theirs to press.
+ * whatever its own nodes hold. A step the person holds the run from (`holdFor`) is theirs to press,
+ * and what the run alone waits for (`runOnly`) holds nothing here.
  */
 export function runStepHeld(step: RunStep, input: RunInput): boolean {
   if (runStepStateOf(step, input).state === "running") return true;
-  return step.holdFor.length === 0 && isWaiting(step, input);
+  const restsOn = step.restsOn.filter((node) => step.runOnly?.includes(node) !== true);
+  return step.holdFor.length === 0 && isWaiting({ ...step, restsOn }, input);
 }
 
 /** Why a claim got nothing: its end's reason, or `failed` for one that went silent. */

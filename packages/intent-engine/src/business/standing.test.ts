@@ -504,17 +504,19 @@ describe("out of date, and again (row 10)", () => {
     expect(logoOf(DONE, { displayStyle: null }, false)).toBe("draft ai null");
   });
 
-  it("compares the hex when the picture has one, else the family", () => {
+  it("compares the hex of a picture that has one, and never a family", () => {
     // A picture with a hex is compared by it alone.
     expect(logoOf(DONE, { signature: "magenta" }, true)).toBe("person person null");
-    // A picture drawn before the frame held a hex is compared by its family.
+    // A picture drawn before the frame held a hex is never marked for its colour (tech notes
+    // section 7), whatever the brand has now: its own family, another one, or none.
     const older: Partial<LogoFrameReady> = { colour: undefined as unknown as string };
-    expect(logoOf(DONE, older, true)).toBe("person person null");
-    expect(logoOf(DONE, { ...older, signature: "magenta" }, true)).toBe("changed person logo");
-    expect(logoOf(DONE, { ...older, signature: null }, true)).toBe("person person null");
+    for (const signature of ["lime", "magenta", null] as const) {
+      expect(logoOf(DONE, { ...older, signature }, true)).toBe("person person null");
+      expect(logoOf(DONE, { ...older, signature }, false)).toBe("draft ai null");
+    }
   });
 
-  it("marks an older picture drawn in a family once the brand has a colour of its own", () => {
+  it("marks no older picture once the brand has a colour of its own", () => {
     const own = {
       node: "color",
       kind: "own",
@@ -524,9 +526,9 @@ describe("out of date, and again (row 10)", () => {
     } as const;
     const over = { ...DONE, entries: [...(DONE.entries ?? []), fx.entry(own)] };
     const older = { colour: undefined as unknown as string, signature: "lime" as const };
-    expect(readyFrame(over).signature).toBeNull();
-    expect(logoOf(over, older, true)).toBe("changed person logo");
-    expect(logoOf(over, older, false)).toBe("changed ai logo");
+    expect(readyFrame(over).colour).toBe("#1F3A5F");
+    expect(logoOf(over, older, true)).toBe("person person null");
+    expect(logoOf(over, older, false)).toBe("draft ai null");
   });
 
   it("keeps a logo already drawn while the frame waits", () => {
@@ -759,5 +761,25 @@ describe("the offer holds only what can fill (review S2)", () => {
       "brand",
       "logo",
     ]);
+  });
+});
+
+// ORV-364 spec row 3 and tech notes section 7: with no colour a person still draws, in black on white.
+describe("Draw for a brand with no colour", () => {
+  const started = { kind: "started", steps: [...RUN_STEP_IDS], at: NOW - 1000 } as const;
+  const view = toBusinessView({ ...fx.NO_COLOUR, run: { events: [started], now: NOW } });
+
+  it("is offered to a person, while the run's logo step waits", () => {
+    expect(standingOf(view, "color").is).toBe("none");
+    expect(nodeOf(view, "logo-mark").controls).toEqual(["draw"]);
+    expect(stepOffered(view, "logo")).toBe(true);
+    expect(view.run?.steps.find((s) => s.id === "logo")?.state).toBe("waiting");
+    expect(view.run?.next).not.toBe("logo");
+  });
+
+  it("gives a frame of one colour, with no hex", () => {
+    const frame = logoFrameOf(view);
+    expect(frame).toMatchObject({ status: "ready", signature: null, madeWithout: ["color"] });
+    expect(frame).not.toHaveProperty("colour");
   });
 });

@@ -149,6 +149,7 @@ describe("the frame rows", () => {
         label,
         text: frame.colour,
         own: false,
+        drafted: false,
       });
     }
     expect(frame.colour).toMatch(/^#[0-9A-F]{6}$/);
@@ -169,6 +170,7 @@ describe("the frame rows", () => {
       label: "What you offer",
       text: frame.offer,
       own: true,
+      drafted: false,
     });
     expect(logoFrameRows(m, readyFrameOf("en", "ready")).map((r) => r.id)).not.toContain("offer");
   });

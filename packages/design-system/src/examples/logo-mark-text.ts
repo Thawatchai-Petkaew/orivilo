@@ -143,14 +143,14 @@ export type FrameRow = {
   drafted: boolean;
 };
 
-/** The node each row's value comes from, as `frame.drafts` names it. */
+/** The node each row's value comes from, as `frame.drafts` names it. The offer is never a draft. */
 const DRAFT_OF = {
   logoType: "logo-type",
   workingName: "name",
   coreIdea: "core-idea",
   signature: "color",
   displayFace: "typography",
-} as const satisfies Record<FrameRow["id"], string>;
+} as const satisfies Record<Exclude<FrameRow["id"], "offer">, string>;
 
 /**
  * The rows of "Drawn from:" in design F3's order: the logo type, the working name, the core idea
@@ -212,6 +212,6 @@ export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
   }
   return rows.map((row) => ({
     ...row,
-    drafted: frame.drafts?.includes(DRAFT_OF[row.id]) === true,
+    drafted: row.id !== "offer" && frame.drafts?.includes(DRAFT_OF[row.id]) === true,
   }));
 }

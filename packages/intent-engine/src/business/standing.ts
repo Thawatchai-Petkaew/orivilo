@@ -274,15 +274,9 @@ export function standingsOf(
 }
 
 /**
- * A picture with a hex is compared by it, an older one by its signature family. The person's own
- * colour has no family, so it too puts an older picture drawn in a family out of date (ORV-364).
+ * Colour and letter style count only where the picture was drawn with one. A colour is the hex in
+ * the frame, so a picture drawn before the frame held one is never marked for its colour.
  */
-function colourDiffers(drawn: LogoFrameReady, now: LogoFrameReady): boolean {
-  if (drawn.colour !== undefined) return drawn.colour !== now.colour;
-  return drawn.signature !== null && drawn.signature !== now.signature;
-}
-
-/** Colour and letter style count only where the picture was drawn with one. */
 function drawnDiffers(drawn: LogoFrameReady, now: LogoFrameReady): boolean {
   const idea = (frame: LogoFrameReady) =>
     frame.coreIdea.skipped ? null : frame.coreIdea.statement;
@@ -290,7 +284,7 @@ function drawnDiffers(drawn: LogoFrameReady, now: LogoFrameReady): boolean {
     drawn.logoType !== now.logoType ||
     drawn.name !== now.name ||
     idea(drawn) !== idea(now) ||
-    colourDiffers(drawn, now) ||
+    (drawn.colour !== undefined && drawn.colour !== now.colour) ||
     (drawn.displayStyle !== null && drawn.displayStyle !== now.displayStyle)
   );
 }

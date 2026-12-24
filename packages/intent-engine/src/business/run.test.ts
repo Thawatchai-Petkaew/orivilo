@@ -14,6 +14,7 @@ import {
   type RunNodeId,
   type RunOutcome,
   type RunStepId,
+  runStepHeld,
   runStepStateOf,
   runViewOf,
 } from "./run";
@@ -100,6 +101,7 @@ describe("run-steps-1", () => {
         id: "logo",
         fills: ["logo-mark"],
         restsOn: ["core-idea", "name", "logo-type", "color"],
+        runOnly: ["color"],
         holdFor: [],
       },
     ]);
@@ -308,6 +310,30 @@ describe("step states", () => {
   });
 });
 
+// ORV-364 tech notes section 7: the colour holds the run, never a person's own press on Draw.
+describe("what holds a person's press on the logo", () => {
+  const held = (nodes: Standings) =>
+    runStepHeld(RUN_STEPS.logo, input({ nodes: { ...AFTER_BRAND, ...nodes } }));
+
+  it.each(["none", "changed"] as const)("is not a colour that is %s, which holds the run", (is) => {
+    const i = input({ events: [started()], nodes: { ...AFTER_BRAND, color: is } });
+    expect(runStepHeld(RUN_STEPS.logo, i)).toBe(false);
+    expect(stateOf(i, "logo")?.state).toBe("waiting");
+    expect(runViewOf(i).next).toBeNull();
+  });
+
+  it.each(["core-idea", "name", "logo-type"] as const)("is %s empty or out of date", (node) => {
+    expect(held({ [node]: "none" })).toBe(true);
+    expect(held({ [node]: "changed", color: "none" })).toBe(true);
+  });
+
+  it("is a live claim of the step, with no colour too", () => {
+    const events = [claimed("logo", { by: "person" })];
+    const i = input({ events, nodes: { ...AFTER_BRAND, color: "none" } });
+    expect(runStepHeld(RUN_STEPS.logo, i)).toBe(true);
+  });
+});
+
 describe("the run", () => {
   it.each([
     ["nothing", {}, "positioning"],
@@ -512,7 +538,8 @@ describe("a filled step made again", () => {
   });
 
   it("stays on beside the person's step while the run has another to take", () => {
-    const nodes: Standings = { ...AFTER_POSITIONING, "core-idea": "person" };
+    // The run takes the logo once the colour holds something too (ORV-364).
+    const nodes: Standings = { ...AFTER_POSITIONING, "core-idea": "person", color: "draft" };
     const view = runViewOf(input({ events: [started(), person], nodes }));
     expect(view).toMatchObject({ state: "on", next: "logo" });
   });

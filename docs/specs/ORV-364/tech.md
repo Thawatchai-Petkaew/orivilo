@@ -147,14 +147,16 @@ A picture drawn in one colour whose brand now has another is not this offer: the
 
 ## 7. What the run of ORV-368 needs
 
-| File                     | Change                                                                                                                               |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `business/run.ts`        | `RUN_STEPS.logo.restsOn` gains `color`. `runEstimate` counts `LOGO_ROUND_REQUESTS`, since `LOGO_VARIATION_LINES` is gone             |
-| `business/expression.ts` | `CarriedColour.picture` goes                                                                                                         |
-| `business/standing.ts`   | `drawnDiffers` compares `colour` when the picture has one, else `signature` as today, so an old lime logo is not marked by this card |
+| File                     | Change                                                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `business/run.ts`        | `RUN_STEPS.logo.restsOn` gains `color`, and the new `runOnly` names it. `runEstimate` counts `LOGO_ROUND_REQUESTS`, since `LOGO_VARIATION_LINES` is gone |
+| `business/expression.ts` | `CarriedColour.picture` goes                                                                                                                             |
+| `business/standing.ts`   | `drawnDiffers` compares `colour` when the picture has one and nothing else, so an old lime logo is not marked by this card                               |
 
 - With `color-draft` in the run, the logo waits for it, so the run never pays for a black and white picture that has to be drawn again at once.
-- A colour step that fails, or a skipped personality, leaves the logo waiting. The person can still press draw, which gives black on white (row 3). A colour that comes later lets the run go on.
+- **The logo step rests on the colour for the run alone.** `RUN_STEPS.logo.runOnly` names `color`, and `runStepHeld` leaves it out, so a person's own press on Draw is never held by the colour: the view offers `draw` or `again`, and `runStep` claims what the view offers. With no colour the press draws black on white (row 3). With a picked colour that is only out of date it draws in the colour that stands, the hex `logoFrameOf` reads.
+- A colour step that fails, or a skipped personality, leaves the logo waiting for the run. A colour that comes later lets the run go on.
+- **A picture drawn before this card is never marked out of date for its colour,** whatever colour the brand has now: from the rules, the person's own, or an offer. Its frame holds no `colour`, and `drawnDiffers` compares colour only where the frame holds one. Its name, core idea, logo type and letter style still count.
 - The cost line, the limits and one round per run do not change.
 
 ## 8. The evaluation set, `logo-eval-2`
