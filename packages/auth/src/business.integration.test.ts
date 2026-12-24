@@ -357,6 +357,8 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       const opened = await service.open(a.headers, a.workspaceId, a.projectId);
       expect(opened.reading).toBeNull();
       expect(opened.intakeId).toBe(a.intakeId);
+      // ORV-362: a new project has no brand draft either.
+      expect(opened.brandDraft).toBeNull();
     });
 
     it("saves a model reading once and replays it on every open (T40)", async () => {

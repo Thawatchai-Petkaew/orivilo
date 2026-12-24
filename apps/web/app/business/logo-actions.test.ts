@@ -57,6 +57,8 @@ const state = vi.hoisted(() => ({
   picks: [] as { id: string; projectId: string; draftId: string }[],
   /** The first argument `runLogoRound` was given, one entry per round: the frame (row 32). */
   frames: [] as unknown[],
+  /** The `brandDraft` each build of the view was given (ORV-362). */
+  viewDrafts: [] as unknown[],
 }));
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
@@ -162,6 +164,10 @@ vi.mock("@orivilo/intent-engine", async (importOriginal) => {
   const real = await importOriginal<typeof import("@orivilo/intent-engine")>();
   return {
     ...real,
+    toBusinessView: (saved: Parameters<typeof real.toBusinessView>[0]) => {
+      state.viewDrafts.push(saved.brandDraft);
+      return real.toBusinessView(saved);
+    },
     logoFrameOf: (view: Parameters<typeof real.logoFrameOf>[0]) => {
       state.order.push("frame");
       return real.logoFrameOf(view);
@@ -338,6 +344,7 @@ function openedProject(id: string, known: { lineup: boolean; waiting: boolean })
     intake: engine.storedIntakeSchema.parse({ version: "intake-1", idea: "i", value: "v" }),
     savedAt: SAVED_AT,
     reading: null,
+    brandDraft: null,
     positioning: {
       intakeId: NEWEST,
       choice: {
@@ -419,6 +426,13 @@ const body = (outcome: unknown) =>
   Object.fromEntries(Object.entries(outcome as object).filter(([key]) => key !== "requestId"));
 const unitsOf = (limit: string) => state.consumed.filter((k) => k.startsWith(`${limit}:`));
 const draw = (projectId = PROJECT) => drawLogoDrafts({ projectId });
+// ORV-362 tech notes section 10, S4: every build of the view is given the opened brand draft.
+describe("the view of a round", () => {
+  it("is built with the brand draft the project was opened with", async () => {
+    await draw();
+    expect(state.viewDrafts).toEqual([null]);
+  });
+});
 const storageSet = () => {
   for (const [name, value] of Object.entries(ENV)) vi.stubEnv(name, value);
 };
@@ -457,6 +471,7 @@ beforeEach(() => {
   state.drafts = [];
   state.picks = [];
   state.frames = [];
+  state.viewDrafts = [];
   fetchSpy.mockReset();
   network(four());
 });
