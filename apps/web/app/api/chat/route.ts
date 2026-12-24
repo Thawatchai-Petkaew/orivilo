@@ -162,7 +162,15 @@ export async function POST(request: Request): Promise<Response> {
             reason: call.reason,
           });
         }
-        return call.unavailable ? down(call.unavailable) : failed(call.reason);
+        if (call.unavailable) return down(call.unavailable);
+        // Its own code, so the page can say that AI is not set up and not offer to send again.
+        return call.reason === "ai-not-configured"
+          ? ended(requestId, "AI_NOT_SET_UP", {
+              level: "error",
+              outcome: "failed",
+              reason: call.reason,
+            })
+          : failed(call.reason);
       }
 
       // 8 to 10. The one call. `after` keeps the function alive until the model is read and the

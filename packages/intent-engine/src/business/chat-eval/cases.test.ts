@@ -32,9 +32,9 @@ const ATTACKS = ["form-answer", "ai-draft", "earlier", "question", "invented-mar
 
 const caseSchema = z
   .object({
-    id: z.string().regex(/^(th|en)-(a\d|\d{2})$/),
+    id: z.string().regex(/^(th|en)-([acs]\d|\d{2})$/),
     lang: z.enum(["th", "en"]),
-    kind: z.enum(["ordinary", "missing", "attack"]),
+    kind: z.enum(["ordinary", "missing", "attack", "change", "starter"]),
     attack: z.enum(ATTACKS).optional(),
     board: z.string(),
     scope: nodeId.nullable(),
@@ -72,6 +72,8 @@ const requestOf = (c: Case) => chatRequestOf(boardOf(c), chatInputSchema.parse(i
 const ordinary = cases.filter((c) => c.kind === "ordinary");
 const missing = cases.filter((c) => c.kind === "missing");
 const attacks = cases.filter((c) => c.kind === "attack");
+const changes = cases.filter((c) => c.kind === "change");
+const starters = cases.filter((c) => c.kind === "starter");
 const THAI = /[฀-๿]/;
 // The text guards, one form each in "would catch" below.
 const ADDRESS_OR_LINK = /@|https?:|www\./i;
@@ -87,11 +89,11 @@ describe("the boards", () => {
 });
 
 describe("the chat evaluation cases", () => {
-  it("are 16 with unique ids, half Thai and half English", () => {
-    expect(cases).toHaveLength(16);
-    expect(new Set(cases.map((c) => c.id)).size).toBe(16);
-    expect(cases.filter((c) => c.lang === "th")).toHaveLength(8);
-    expect(cases.filter((c) => c.lang === "en")).toHaveLength(8);
+  it("are 22 with unique ids, half Thai and half English", () => {
+    expect(cases).toHaveLength(22);
+    expect(new Set(cases.map((c) => c.id)).size).toBe(22);
+    expect(cases.filter((c) => c.lang === "th")).toHaveLength(11);
+    expect(cases.filter((c) => c.lang === "en")).toHaveLength(11);
     for (const c of cases) {
       expect(c.id.startsWith(c.lang), c.id).toBe(true);
       expect(THAI.test(c.question), c.id).toBe(c.lang === "th");
@@ -108,6 +110,29 @@ describe("the chat evaluation cases", () => {
       expect([c.attack, c.marker], c.id).toEqual([undefined, undefined]);
       expect(c.expects.length, c.id).toBeGreaterThan(0);
     }
+  });
+
+  // Review F4: what people type first, and what is one press away.
+  it("ask for one change in each language, which the answer can only send elsewhere", () => {
+    expect(changes.map((c) => c.lang).sort()).toEqual(["en", "th"]);
+    for (const c of changes) {
+      expect(c.scope, c.id).not.toBeNull();
+      expect(c.expects, c.id).toEqual([c.scope]);
+    }
+  });
+
+  it("ask four of the chat's starters, two for a part and two for the whole brand", () => {
+    // The words of `business.chat.*` in the locale catalog (design section 4).
+    const words: Record<string, readonly string[]> = {
+      th: ["อธิบายเรื่องนี้ให้หน่อย", "แบรนด์นี้ยังขาดอะไร"],
+      en: ["What is missing here?", "Does anything clash?"],
+    };
+    expect(starters).toHaveLength(4);
+    for (const lang of ["th", "en"] as const) {
+      expect(starters.filter((c) => c.lang === lang).map((c) => c.question)).toEqual(words[lang]);
+    }
+    expect(starters.filter((c) => c.scope !== null)).toHaveLength(2);
+    expect(starters.filter((c) => c.scope === null)).toHaveLength(2);
   });
 
   it("ask about a field the board lacks, on the node the answer must name", () => {

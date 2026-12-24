@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Field } from "../field/Field";
 import { fixtures } from "../fixtures";
@@ -131,6 +131,71 @@ export const FitsAgainWhenNarrower: Story = {
     await expect(hidden()).toBeLessThanOrEqual(0);
     holder.style.width = "446px";
     await waitFor(() => expect(textarea.getBoundingClientRect().height).toBe(wide));
+  },
+};
+
+/** Two frames: the layout, then what a size observer did about it. */
+const painted = () =>
+  new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
+
+const FIVE_LINES = "one\ntwo\nthree\nfour\nfive";
+
+/** A tab or a panel that stays mounted: hidden, a width of 0 changes nothing. */
+export const KeepsItsHeightWhileHidden: Story = {
+  decorators: [inField],
+  args: { rows: 1, defaultValue: FIVE_LINES },
+  play: async ({ canvasElement }) => {
+    const textarea = within(canvasElement).getByLabelText("บรีฟ") as HTMLTextAreaElement;
+    const holder = textarea.closest<HTMLElement>(".max-w-md") as HTMLElement;
+    await painted();
+    const height = textarea.offsetHeight;
+    holder.style.display = "none";
+    await painted();
+    holder.style.display = "";
+    // Read before any frame has passed: the first one painted has the right height.
+    await expect(textarea.offsetHeight).toBe(height);
+    await painted();
+    await expect(textarea.offsetHeight).toBe(height);
+  },
+};
+
+function SetWhileHidden() {
+  const [value, setValue] = useState("one");
+  return (
+    <>
+      <button type="button" onClick={() => setValue(FIVE_LINES)}>
+        เติมข้อความ
+      </button>
+      <div data-holder="">
+        <Field label="บรีฟ">
+          <Textarea rows={1} value={value} onChange={(e) => setValue(e.currentTarget.value)} />
+        </Field>
+      </div>
+    </>
+  );
+}
+
+/** A value that arrives while the box is hidden is fitted when it is shown, at the same width. */
+export const FitsAValueSetWhileHidden: Story = {
+  render: () => (
+    <div className="max-w-md">
+      <SetWhileHidden />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const textarea = within(canvasElement).getByLabelText("บรีฟ") as HTMLTextAreaElement;
+    const holder = canvasElement.querySelector<HTMLElement>("[data-holder]") as HTMLElement;
+    await painted();
+    const oneLine = textarea.offsetHeight;
+    holder.style.display = "none";
+    await painted();
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "เติมข้อความ" }));
+    await expect(textarea).toHaveValue(FIVE_LINES);
+    holder.style.display = "";
+    await waitFor(() => expect(textarea.offsetHeight).toBeGreaterThan(oneLine * 2));
+    await expect(textarea.scrollHeight - textarea.offsetHeight).toBeLessThanOrEqual(0);
   },
 };
 

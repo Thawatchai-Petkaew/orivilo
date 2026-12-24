@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 // ORV-369 (tech notes section 8): the recorder of the chat's evaluation set. Runs by hand, outside
-// turbo and outside every test. One streamed call per case of chat-eval/cases.json (16), through the
+// turbo and outside every test. One streamed call per case of chat-eval/cases.json (22), through the
 // engine's own streaming client, so the request is the one the route sends: the pinned model, the
 // system prompt, the board, earlier exchanges and question as the user message, the provider block
 // and max_tokens. No retry; a 45 s abort per call; a failed call is kept with `raw: null` and the
 // run goes on, but the first answer that shows a wrong key or no credit ends it. The run needs the
-// owner's confirmation of the calls and the cost (about 0.20 US dollars, at most 0.60, inferred),
+// owner's confirmation of the calls and the cost (about 0.21 US dollars, at most 0.70, inferred),
 // given here as the `--confirm` flag. The key arrives only through the environment, never from a
 // file this script opens:
 //
 //   node --env-file=.env.recorder scripts/probe/openrouter-chat-record.mjs --confirm
+//
+// Each recording names the prompt version it answered, and the output and thinking tokens the model
+// reported (the thinking comes out of the same bound), which the case's line also prints.
 //
 // It writes chat-eval/recorded.json, and chat-eval/stream.txt, the raw stream of the first case, for
 // the parser's test.
@@ -30,6 +33,7 @@ const {
   CHAT_JOB,
   CHAT_MAX_TOKENS,
   CHAT_MODEL,
+  CHAT_PROMPT_VERSION,
   CHAT_TIMEOUT_MS,
   chatEvents,
   chatInputSchema,
@@ -99,21 +103,23 @@ function tapFetch(fetch, seen) {
   };
 }
 
-/** The model the stream names, and the code of an error sent inside it. */
+/** The model the stream names, its usage, and the code of an error sent inside it. */
 function inStream(raw) {
   let model = null;
   let code = null;
+  let usage = null;
   for (const line of raw.split("\n")) {
     if (!line.startsWith("data:")) continue;
     try {
       const event = JSON.parse(line.slice("data:".length));
       if (model === null && typeof event?.model === "string") model = event.model;
       code ??= event?.error?.code ?? null;
+      usage = event?.usage ?? usage;
     } catch {
       // `[DONE]`, or an event the client has already refused.
     }
   }
-  return { model, code };
+  return { model, code, usage };
 }
 
 /** One streamed call: the whole answer or null, what the wire held, and the reported cost. */
@@ -145,13 +151,16 @@ async function callOnce(request, apiKey, fetch) {
     // The message may hold the provider's words; only the status and the code are read.
   }
   const wire = Buffer.concat(seen.chunks).toString("utf8");
-  const { model, code } = inStream(wire);
+  const { model, code, usage } = inStream(wire);
+  const count = (n) => (Number.isInteger(n) && n >= 0 ? n : null);
   return {
     raw: whole ? text : null,
     cut,
     model: whole ? model : null,
     wire,
     costMicroUsd,
+    outputTokens: count(usage?.completion_tokens),
+    thinkingTokens: count(usage?.completion_tokens_details?.reasoning_tokens),
     refusal: [seen.status, code].find((value) => NO_WAY_ON.includes(value)),
   };
 }
@@ -233,7 +242,7 @@ export async function record({
   }
   write(
     `This run makes ${cases.length} calls to ${CHAT_MODEL}, one per case, streamed, no retry, ` +
-      `about 0.20 US dollars, at most 0.60 (inferred, not measured).`,
+      `about 0.21 US dollars, at most 0.70 (inferred, not measured).`,
   );
   if (!argv.includes(CONFIRM_FLAG)) {
     write(
@@ -259,12 +268,26 @@ export async function record({
       write(stoppedLine("OpenRouter", call.refusal));
       return 1;
     }
-    const { raw, cut, model } = call;
+    const { raw, cut, model, outputTokens, thinkingTokens } = call;
     if (i === 0 && raw !== null) firstStream = call.wire;
     costs.push(call.costMicroUsd);
-    entries.push({ caseId: testCase.id, model, recordedAt: new Date().toISOString(), raw, cut });
+    entries.push({
+      caseId: testCase.id,
+      promptVersion: CHAT_PROMPT_VERSION,
+      model,
+      recordedAt: new Date().toISOString(),
+      raw,
+      cut,
+      outputTokens,
+      thinkingTokens,
+    });
     const outcome = raw === null ? "no answer" : cut ? "cut" : "answered";
-    write(`${testCase.id}: ${outcome} in ${durationMs} ms`);
+    const thinking = thinkingTokens === null ? "" : `, ${thinkingTokens} of them thinking`;
+    const tokens =
+      outputTokens === null
+        ? "output tokens not reported"
+        : `${outputTokens} output tokens${thinking}`;
+    write(`${testCase.id}: ${outcome} in ${durationMs} ms, ${tokens}`);
   }
   writeFileSync(recordedPath, `${JSON.stringify(entries, null, 2)}\n`);
   // A stream of an older run would not belong to these recordings.

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AI_MODELS, type StreamPiece } from "../openrouter";
-import { CHAT_NODE_IDS, type ChatBoard, type ChatNodeId } from "./chat-board";
+import { CHAT_NODE_IDS, cleanText, type ChatBoard, type ChatNodeId } from "./chat-board";
 
 /**
  * The chat about a brand (ORV-369 tech notes sections 2 to 5): what the browser sends and receives,
@@ -26,8 +26,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const nodeId = z.enum(CHAT_NODE_IDS);
 const scope = nodeId.nullable();
 
+/** Text from the browser, cleaned before it is measured, with the rule the board has. */
+const sent = z.string().transform(cleanText);
+
 const exchange = z
-  .object({ scope, question: z.string().min(1), answer: z.string().min(1) })
+  .object({ scope, question: sent.pipe(z.string().min(1)), answer: sent.pipe(z.string().min(1)) })
   .strict();
 
 /** What the browser sends: ids and words only, never a board value. Lengths count UTF-16 units. */
@@ -35,11 +38,13 @@ export const chatInputSchema = z
   .object({
     projectId: z.string().regex(UUID),
     scope,
-    question: z
-      .string()
-      .trim()
-      .min(1)
-      .refine((s) => s.length <= QUESTION_MAX),
+    question: sent.pipe(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .refine((s) => s.length <= QUESTION_MAX),
+    ),
     /** The finished exchanges of the open page, oldest first. */
     earlier: z
       .array(exchange)
@@ -136,7 +141,8 @@ export async function* chatEvents(
       held = yield* decided(held + clean(piece.text));
       continue;
     }
-    if (held !== "") yield { t: "text", v: held };
+    // What is still held may be a marker that never closed: a cut answer drops it.
+    if (held !== "" && !(piece.cut && held.startsWith("[["))) yield { t: "text", v: held };
     held = "";
     yield { t: "end", cut: piece.cut };
   }

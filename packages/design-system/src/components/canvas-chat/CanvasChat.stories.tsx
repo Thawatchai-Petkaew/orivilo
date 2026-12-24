@@ -45,7 +45,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The board chat, sidebar variant (E4-5 part 3, slices A and B): a transcript that follows the newest reply and a composer. The host answers through onAsk; the chat shows each reply as it streams, says on every reply where it came from (rules or mock data) and never claims AI. Every story's replies come from a fixture host that streams canned text, so they are mock data or worked out by rules, not a model. Inside a CanvasBoard (slice B) the host can place a finished reply as a note linked to the node it is about, and the chat offers a jump to it; the note says by rules or mock data. @ mentions and the at-cursor form arrive in later slices.",
+          "The board chat. The sidebar variant (E4-5 part 3) is a card whose transcript follows the newest reply; the panel variant (ORV-369) fills a column of the board, stands each new question at the top and stays there. The host answers through onAsk; the chat shows each reply as it streams and says on every reply where it came from: rules, mock data, or AI for the basis a host with a real model gives. No story calls a model: every reply comes from a fixture host that streams typed sample text, the replies labelled AI in the panel stories too. Inside a CanvasBoard (slice B) the host can place a finished reply as a note linked to the node it is about, and the chat offers a jump to it; the note says by rules, mock data or AI. In the sidebar @ mentions pick nodes; the at-cursor form arrives in a later slice.",
       },
     },
   },
@@ -2833,7 +2833,8 @@ const cut = (lang: PanelLang): Story =>
     onAsk: chatPanelHost(chatPanelFixtures[lang].answer, { cut: true, nodeIds: ["positioning"] }),
     play: async ({ chat, canvas, m, f, send }) => {
       await send(f.question);
-      const line = await canvas.findByText(m.chat.cut);
+      // By its place: the status region says the same words.
+      const line = await canvas.findByText(m.chat.cut, { selector: ".ds-chat__cut" });
       await expect(getComputedStyle(line).color).toBe(resolved(line, "--cmp-chat-muted-fg"));
       await expect(box(line).top).toBeGreaterThanOrEqual(box(q(chat, ".ds-chat__meta")).bottom);
       await expect(box(q(chat, ".ds-chat__named")).top).toBeGreaterThanOrEqual(box(line).bottom);
@@ -3149,6 +3150,126 @@ export const PanelAnswerStaysEnglish: Story = answerStays("en", { width: 446, he
 export const PanelAnswerStaysLow: Story = answerStays("th", { width: 366, height: 370 });
 export const PanelAnswerStaysLowEnglish: Story = answerStays("en", { width: 366, height: 370 });
 
+/**
+ * A question of any length leaves room for its reply: the status line, two lines of the answer, the
+ * failure line and Send again are all in view after the send, and the log stays where it was put.
+ * A question too tall for that stands with its end over that room.
+ */
+const longQuestions = (lang: PanelLang, size: PanelSize): Story => {
+  const host = ledHost();
+  const line = [...chatPanelFixtures[lang].failures].sort((a, b) => b.length - a.length)[0] ?? "";
+  return panelStory(lang, {
+    size,
+    onAsk: (request, signal) => host.onAsk(request, signal),
+    failureLine: () => line,
+    play: async ({ chat, canvas, m, f, field }) => {
+      const { log, answer } = standingOf(chat);
+      const last = (selector: string) => [...chat.querySelectorAll(selector)].at(-1) as HTMLElement;
+      const whole = async (selector: string, when: string) => {
+        await painted();
+        const b = box(last(selector));
+        await expect(b.top, `${when}: ${selector}`).toBeGreaterThanOrEqual(box(log).top - 1);
+        await expect(b.bottom, `${when}: ${selector}`).toBeLessThanOrEqual(box(log).bottom + 1);
+      };
+      const twoLines = () =>
+        2 * parseFloat(getComputedStyle(last(".ds-chat__reply .ds-chat__text")).lineHeight);
+      const send = async (text: string) => {
+        await userEvent.click(field());
+        await userEvent.paste(text);
+        await userEvent.keyboard("{Enter}");
+      };
+      const all = Array(14).fill(f.longQuestion).join(" ");
+      // Short, the fixture, about 420 letters, and all the field takes.
+      const questions = [f.question, f.longQuestion, all.slice(0, 420), all.slice(0, 2000)];
+      let ended = 0;
+      for (const question of questions) {
+        const when = `${question.length} letters`;
+        await send(question);
+        await whole(".ds-chat__progress", `${when}, waiting`);
+        const stood = log.scrollTop;
+        host.give({ text: `${f.answer}\n\n${f.answer}`, basis: "ai" });
+        await waitFor(() =>
+          expect(last(".ds-chat__reply .ds-chat__text").textContent).not.toBe(""),
+        );
+        await painted();
+        await expect(answer(), `${when}, written`).toBeGreaterThanOrEqual(0);
+        await expect(answer() + twoLines()).toBeLessThanOrEqual(log.clientHeight + 1);
+        host.give("end");
+        ended += 1;
+        await waitFor(() => expect(chat.querySelectorAll(".ds-chat__basis")).toHaveLength(ended));
+        await painted();
+        await expect(log.scrollTop, `${when}, ended`).toBe(stood);
+        // The end of the question stands over its reply.
+        await expect(box(last(".ds-chat__question")).bottom).toBeGreaterThan(box(log).top + 20);
+
+        await send(question);
+        host.give(new Error("x"));
+        await canvas.findByRole("button", { name: m.chat.retry });
+        await whole(".ds-chat__failure p", `${when}, failed`);
+        await whole(".ds-chat__failure button", `${when}, failed`);
+        const failedAt = log.scrollTop;
+        // The next question being typed does not move the log.
+        await userEvent.click(field());
+        await userEvent.paste("a\nb\nc\nd\ne");
+        await painted();
+        await expect(log.scrollTop, `${when}, the field grew`).toBe(failedAt);
+        await userEvent.clear(field());
+        await painted();
+        await userEvent.click(canvas.getByRole("button", { name: m.chat.retry }));
+        await whole(".ds-chat__progress", `${when}, sent again`);
+        await userEvent.click(canvas.getByRole("button", { name: m.chat.stop }));
+        await whole(".ds-chat__stopped", `${when}, stopped`);
+      }
+      // A resized panel stands the question anew, with the same room.
+      const frame = chat.parentElement as HTMLElement;
+      frame.style.width = "366px";
+      frame.style.height = "370px";
+      await whole(".ds-chat__stopped", "a smaller panel");
+      frame.style.height = "600px";
+      await whole(".ds-chat__stopped", "a taller panel");
+    },
+  });
+};
+export const PanelLongQuestion: Story = longQuestions("th", { width: 446, height: 394 });
+export const PanelLongQuestionEnglish: Story = longQuestions("en", { width: 446, height: 394 });
+export const PanelLongQuestionLow: Story = longQuestions("th", { width: 366, height: 370 });
+export const PanelLongQuestionLowEnglish: Story = longQuestions("en", { width: 366, height: 370 });
+
+/**
+ * What a screen reader is given: every send changes the status region, an answer that ends empties
+ * it, or says that the answer was cut, and it never keeps the words of an earlier question.
+ */
+const statusSpoken = (lang: PanelLang, variant: "panel" | "sidebar"): Story => {
+  const host = ledHost();
+  const story = panelStory(lang, {
+    onAsk: (request, signal) => host.onAsk(request, signal),
+    play: async ({ chat, m, field }) => {
+      const status = statusOf(chat.parentElement as HTMLElement);
+      const heard: string[] = [];
+      const observer = new MutationObserver(() => heard.push(status.textContent ?? ""));
+      observer.observe(status, { childList: true, characterData: true, subtree: true });
+      const send = async () => {
+        await userEvent.type(field(), "a{Enter}");
+        await waitFor(() => expect(status).toHaveTextContent(m.chat.streamingAi));
+      };
+      for (const cut of [true, true, false, false]) {
+        await send();
+        host.give({ text: "b", basis: "ai", ...(cut ? { cut } : {}) });
+        host.give("end");
+        await waitFor(() => expect(status.textContent).toBe(cut ? m.chat.cut : ""));
+      }
+      observer.disconnect();
+      await expect(heard).toEqual(
+        [m.chat.cut, m.chat.cut, "", ""].flatMap((end) => [m.chat.streamingAi, end]),
+      );
+    },
+  });
+  return { ...story, args: { ...story.args, variant } };
+};
+export const PanelStatusSpoken: Story = statusSpoken("th", "panel");
+export const PanelStatusSpokenEnglish: Story = statusSpoken("en", "panel");
+export const SidebarStatusSpoken: Story = statusSpoken("th", "sidebar");
+
 /** A short answer shows no scroll bar: its exchange is as tall as the log less its padding. */
 const shortAnswer = (lang: PanelLang): Story =>
   panelStory(lang, {
@@ -3196,11 +3317,16 @@ const readerAway = (lang: PanelLang): Story => {
       await userEvent.click(latest);
       await waitFor(() => expect(gap()).toBeLessThanOrEqual(1));
       await expect(field()).toHaveFocus();
-      // At the end by the button: more words still move nothing.
+      // At the end by the button: more words still move nothing, and the button comes back.
       const end = log.scrollTop;
+      await expect(canvas.queryByRole("button", { name: m.chat.toLatest })).toBeNull();
       host.give(reply(`${long}\n\n${f.answer}`));
-      await painted();
+      await canvas.findByRole("button", { name: m.chat.toLatest });
       await expect(log.scrollTop).toBe(end);
+      // Words that lie under the view when the answer ends keep the button.
+      host.give("end");
+      await waitFor(() => expect(chat.querySelectorAll(".ds-chat__basis")).toHaveLength(2));
+      await expect(canvas.getByRole("button", { name: m.chat.toLatest })).toBeVisible();
 
       await send(f.third);
       host.give(reply(f.answer));
@@ -3222,6 +3348,19 @@ const readerAway = (lang: PanelLang): Story => {
       await readerScrolls(chat, log.scrollHeight);
       await userEvent.click(canvas.getByRole("button", { name: m.chat.retry }));
       await expectAtQuestion(chat, "send again");
+
+      // The same for a reader who went to the end by hand, with no press.
+      host.give(reply(long));
+      await waitFor(() => expect(words()?.textContent).toBe(long));
+      await readerScrolls(chat, 0);
+      await readerScrolls(chat, log.scrollHeight);
+      await waitFor(() =>
+        expect(canvas.queryByRole("button", { name: m.chat.toLatest })).toBeNull(),
+      );
+      const byHand = log.scrollTop;
+      host.give(reply(`${long}\n\n${long}`));
+      await canvas.findByRole("button", { name: m.chat.toLatest });
+      await expect(log.scrollTop).toBe(byHand);
     },
   });
 };

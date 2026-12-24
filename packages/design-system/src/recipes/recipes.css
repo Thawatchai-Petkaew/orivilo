@@ -6716,6 +6716,20 @@ button.ds-tag__main {
 .ds-chat[data-variant="panel"] .ds-chat__exchange:last-child {
   min-block-size: calc(100cqb - var(--cmp-chat-padding-y) - var(--cmp-chat-padding-x));
 }
+/* The room a reply always has under its question: two lines of the answer over the status row, or two
+ * lines of a failure over its button. A question too tall to leave it stands with its end above. */
+.ds-chat[data-variant="panel"] .ds-chat__exchange:last-child .ds-chat__reply {
+  min-block-size: max(
+    calc(
+      2 * var(--cmp-chat-text-type-font-size) * var(--cmp-chat-text-type-line-height) +
+        var(--cmp-chat-line-gap) + var(--cmp-chat-meta-height)
+    ),
+    calc(
+      2 * var(--cmp-chat-body-sm-type-font-size) * var(--cmp-chat-body-sm-type-line-height) +
+        var(--cmp-chat-turn-gap) + var(--cmp-button-height-sm)
+    )
+  );
+}
 .ds-chat[data-variant="panel"] .ds-chat__composer {
   padding: var(--cmp-chat-padding-y) 0 0;
 }

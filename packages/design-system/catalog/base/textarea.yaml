@@ -20,7 +20,7 @@ examples:
 rules:
   - "rows and maxRows bound the auto-grow; manual resize is off because the bound is the contract"
   - "Grows with content up to a bound, then scrolls"
-  - "Fits itself again when its own width changes, so a narrower container hides no typed line (ORV-369)"
+  - "Fits itself again when its own width changes, so a narrower container hides no typed line; hidden (a width of 0) it keeps its height, and a value set while hidden is fitted when it is shown (ORV-369)"
   - "Thai and Latin on the same line without size parity loss"
   - "maxLength is a soft limit counted in graphemes, never the native attribute: past it the counter turns danger ink and the box is invalid (ORV-72)"
   - "showCount shows the counter without a limit"

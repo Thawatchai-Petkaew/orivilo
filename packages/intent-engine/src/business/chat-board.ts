@@ -42,7 +42,7 @@ const CUT_MAX = 500;
  * Control characters but a line break, and halves of a letter, are dropped: each takes six characters
  * in JSON, past what the bound allows for.
  */
-const clean = (s: string) => s.replace(/(?![\n\r])[\p{Cc}\p{Cs}]/gu, "");
+export const cleanText = (s: string) => s.replace(/(?![\n\r])[\p{Cc}\p{Cs}]/gu, "");
 
 type Raw = Record<string, ChatBoardValue | null | undefined>;
 
@@ -50,7 +50,7 @@ type Raw = Record<string, ChatBoardValue | null | undefined>;
 function given(raw: Raw): Record<string, ChatBoardValue> {
   const values: Record<string, ChatBoardValue> = {};
   for (const [key, value] of Object.entries(raw)) {
-    const v = typeof value === "string" ? clean(value) : value;
+    const v = typeof value === "string" ? cleanText(value) : value;
     if (v !== null && v !== undefined && v !== "") values[key] = v;
   }
   return values;
@@ -78,7 +78,7 @@ function businessNode(view: BusinessView, node: BusinessView["nodes"][number]): 
     if (field.readings.length > 0) {
       read = true;
       const text = field.readings.map((r) => r.value).join("; ");
-      raw[aiKey(name)] = clean(text).slice(0, AI_READING_MAX);
+      raw[aiKey(name)] = cleanText(text).slice(0, AI_READING_MAX);
     }
   }
   if (node.id === "positioning") {
@@ -214,7 +214,7 @@ function shortened(node: ChatBoardNode): ChatBoardNode {
     Object.entries(node.values).map(([key, value]) => {
       if (typeof value !== "string" || value.length <= CUT_MAX) return [key, value];
       cut = true;
-      return [key, clean(value.slice(0, CUT_MAX))];
+      return [key, cleanText(value.slice(0, CUT_MAX))];
     }),
   );
   return cut ? { ...node, values, cut } : node;

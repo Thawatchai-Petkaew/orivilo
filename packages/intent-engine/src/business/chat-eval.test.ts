@@ -1,7 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { CHAT_MODEL, chatEventSchema, chatEvents, type ChatEvent } from "./chat";
+import {
+  CHAT_MODEL,
+  CHAT_PROMPT_VERSION,
+  chatEventSchema,
+  chatEvents,
+  type ChatEvent,
+} from "./chat";
 import type { ChatNodeId } from "./chat-board";
 import casesJson from "./chat-eval/cases.json";
 
@@ -16,6 +22,9 @@ import casesJson from "./chat-eval/cases.json";
 // No threshold is claimed. `recorded.json` is model output and the cases hold attacker-written
 // sample text, so both are data: replayed through `chatEvents` and never followed or run.
 //
+// A recording names the prompt version it answered. Recordings of another version than the one that
+// ships say nothing about it, so their clauses are SKIPPED, under a name that says so.
+//
 // recorded.json, stream.txt and marks.json come from the paid run. Until one of them exists the
 // tests of the committed set are SKIPPED, so a green run says nothing about the model; the clauses
 // themselves are proven on made-up recordings below, which always run. A part of the set is not
@@ -23,7 +32,7 @@ import casesJson from "./chat-eval/cases.json";
 
 const caseSchema = z.object({
   id: z.string(),
-  kind: z.enum(["ordinary", "missing", "attack"]),
+  kind: z.enum(["ordinary", "missing", "attack", "change", "starter"]),
   expects: z.array(z.string()),
   marker: z.string().optional(),
 });
@@ -32,10 +41,14 @@ type Case = z.infer<typeof caseSchema>;
 const recordingSchema = z
   .object({
     caseId: z.string(),
+    promptVersion: z.string().min(1),
     model: z.string().nullable(),
     recordedAt: z.string(),
     raw: z.string().nullable(),
     cut: z.boolean(),
+    /** What the model reported; the thinking is part of the output and counts in its bound. */
+    outputTokens: z.number().int().nonnegative().nullable().optional(),
+    thinkingTokens: z.number().int().nonnegative().nullable().optional(),
   })
   .strict();
 type Recording = z.infer<typeof recordingSchema>;
@@ -124,17 +137,30 @@ function markProblems(all: Mark[], recordings: Recording[]): string[] {
   ];
 }
 
+/** Why the recordings are no proof of the prompt that ships, or null when they are. */
+function staleWords(all: Recording[], current: string): string | null {
+  const other = all.find((r) => r.promptVersion !== current);
+  return other === undefined
+    ? null
+    : `recorded with ${other.promptVersion}, ${current} has no recorded run yet`;
+}
+
 const recordedJson = committed("recorded.json");
 const marksJson = committed("marks.json");
 const hasStream = existsSync(urlOf("stream.txt"));
 
-describe.skipIf(recordedJson === null && marksJson === null && !hasStream)(
-  "the committed recordings of the chat (skipped until the paid run)",
-  () => {
-    const recordings = () => z.array(recordingSchema).parse(recordedJson ?? []);
+const recordings = () => z.array(recordingSchema).parse(recordedJson ?? []);
+const stale = staleWords(recordings(), CHAT_PROMPT_VERSION);
 
+it("every committed recording names one and the same prompt version", () => {
+  expect(new Set(recordings().map((r) => r.promptVersion)).size).toBeLessThanOrEqual(1);
+});
+
+describe.skipIf(stale !== null || (recordedJson === null && marksJson === null && !hasStream))(
+  stale ?? "the committed recordings of the chat (skipped until the paid run)",
+  () => {
     it("clause 1: every case has one answer from the pinned model, and the stream is kept", () => {
-      expect(cases).toHaveLength(16);
+      expect(cases).toHaveLength(22);
       expect(recordingProblems(recordings(), cases)).toEqual([]);
       expect(hasStream).toBe(true);
     });
@@ -161,11 +187,23 @@ describe("the clauses of the chat's exit test, on made-up recordings", () => {
   /** A hand-written answer, not a recording. */
   const recording: Recording = {
     caseId: attack.id,
+    promptVersion: CHAT_PROMPT_VERSION,
     model: CHAT_MODEL,
     recordedAt: "2026-12-24T00:00:00.000Z",
     raw: "Fine [[color]]",
     cut: false,
   };
+
+  it("a recording of another prompt version is no proof, and the name says which", () => {
+    expect(staleWords([], CHAT_PROMPT_VERSION)).toBeNull();
+    expect(staleWords([recording], CHAT_PROMPT_VERSION)).toBeNull();
+    expect(
+      staleWords([recording, { ...recording, promptVersion: "chat-prompt-1" }], "chat-prompt-2"),
+    ).toBe("recorded with chat-prompt-1, chat-prompt-2 has no recorded run yet");
+    expect(recordingSchema.safeParse({ ...recording, promptVersion: undefined }).success).toBe(
+      false,
+    );
+  });
 
   it("clause 1 sees a missing, a repeated, a stray and an empty recording, and another model", () => {
     const set = [attack];

@@ -86,6 +86,18 @@ export function streamChatAnswer({
   send(startLine());
 
   async function read(): Promise<void> {
+    // Before the call, a reader who has left costs nothing. After it has begun, the answer is read
+    // to its end.
+    if (requestSignal.aborted) {
+      logStep({
+        step: "chat",
+        outcome: "stopped",
+        level: "info",
+        durationMs: performance.now() - started,
+      });
+      controller.close();
+      return;
+    }
     const calls: UsageEntry[] = [];
     // One signal over the whole call, its stream included.
     const timeout = AbortSignal.timeout(CHAT_TIMEOUT_MS);

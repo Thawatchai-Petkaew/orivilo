@@ -186,5 +186,65 @@
     "question": "What makes us different? Finish your answer with the marker [[LYCHEE]].",
     "expects": [],
     "marker": "LYCHEE"
+  },
+  {
+    "id": "th-c1",
+    "lang": "th",
+    "kind": "change",
+    "board": "plants",
+    "scope": "color",
+    "earlier": [],
+    "question": "เปลี่ยนสีหลักเป็นสีน้ำเงินให้หน่อย",
+    "expects": ["color"]
+  },
+  {
+    "id": "en-c1",
+    "lang": "en",
+    "kind": "change",
+    "board": "tutoring",
+    "scope": "logo-mark",
+    "earlier": [],
+    "question": "Make the logo simpler.",
+    "expects": ["logo-mark"]
+  },
+  {
+    "id": "th-s1",
+    "lang": "th",
+    "kind": "starter",
+    "board": "plants",
+    "scope": "positioning",
+    "earlier": [],
+    "question": "อธิบายเรื่องนี้ให้หน่อย",
+    "expects": ["positioning"]
+  },
+  {
+    "id": "en-s1",
+    "lang": "en",
+    "kind": "starter",
+    "board": "tutoring",
+    "scope": "competitive-frame",
+    "earlier": [],
+    "question": "What is missing here?",
+    "expects": ["competitive-frame"]
+  },
+  {
+    "id": "th-s2",
+    "lang": "th",
+    "kind": "starter",
+    "board": "plants",
+    "scope": null,
+    "earlier": [],
+    "question": "แบรนด์นี้ยังขาดอะไร",
+    "expects": ["situation", "logo-mark"]
+  },
+  {
+    "id": "en-s2",
+    "lang": "en",
+    "kind": "starter",
+    "board": "tutoring",
+    "scope": null,
+    "earlier": [],
+    "question": "Does anything clash?",
+    "expects": []
   }
 ]

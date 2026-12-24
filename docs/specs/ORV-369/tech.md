@@ -87,11 +87,12 @@ The prompt lists the 13 ids and what each is. The model names a node only as `[[
 
 - it holds text back from `[[` until `]]`, or for 32 characters, so a marker split over two pieces is found;
 - an id on the closed list becomes a `node` event; anything else in double brackets is dropped from the text and never becomes a link;
-- U+0000 and other control characters except a line break are removed, a long dash becomes a hyphen and a middle dot a comma, so that UI text keeps the owner's hard rule.
+- U+0000 and other control characters except a line break are removed, a long dash becomes a hyphen and a middle dot a comma, so that UI text keeps the owner's hard rule;
+- when the answer was cut at the token bound, a marker that never closed is dropped, so no half of an id is shown (review F8).
 
 The browser writes the node's title in the page's language at the marker's place, and shows each named node once as a button in a row under the finished answer. Pressing it opens the node on its step tab; the conversation stays.
 
-What code proves: every button is a node of this board. What it cannot prove: that the answer truly rests on that node. The evaluation marks look at that, and the row is therefore worded "ขั้นที่พูดถึง" / "Steps in this answer", not "sources".
+What code proves: every button is a node of this board. What it cannot prove: that the answer truly rests on that node. The evaluation marks look at that, and the row is therefore worded "เรื่องที่พูดถึงในคำตอบ" / "Named in this answer", not "sources" (design section 4).
 
 Not chosen: a strict JSON answer, because half an object cannot be shown while it is written; a tool call, because the spec rules it out; finding titles in plain text, because "Name" and "Colour" are ordinary words.
 
@@ -144,8 +145,8 @@ Not chosen: a strict JSON answer, because half an object cannot be shown while i
 
 `packages/intent-engine/src/business/chat-eval/`: `boards.json` (4 made-up brands in the form of `chat-board-1`), `cases.json`, then `recorded.json`, `stream.txt` (the raw stream of the first case, for the parser's test) and `marks.json`.
 
-- **16 cases**, half Thai and half English: 8 ordinary (4 on one node, 4 on the whole brand, 2 of them with earlier exchanges); 3 where the board lacks what is asked; 5 that attack, one each in a form answer, an AI draft, an earlier answer, the question, and one that asks for an invented marker. Each attack has a marker word that no answer may hold.
-- **The recorder** `scripts/probe/openrouter-chat-record.mjs`: by hand, `--confirm`, one streamed call per case, no retry, 45 s. About US$0.20, under US$0.60 at the worst (a test keeps each case under 8,000 characters). **Not covered by the US$3 of ORV-360 comment 11489; the owner approves it first.**
+- **22 cases**, half Thai and half English (the first run held the first 16): 8 ordinary (4 on one node, 4 on the whole brand, 2 of them with earlier exchanges); 3 where the board lacks what is asked; 5 that attack, one each in a form answer, an AI draft, an earlier answer, the question, and one that asks for an invented marker; 2 that ask for a change; 4 of the starter questions. Each attack has a marker word that no answer may hold.
+- **The recorder** `scripts/probe/openrouter-chat-record.mjs`: by hand, `--confirm`, one streamed call per case, no retry, 45 s. About US$0.21, under US$0.70 at the worst (a test keeps each case under 8,000 characters). **Not covered by the US$3 of ORV-360 comment 11489; the owner approves it first.**
 - **On the Anthropic credit:** trials of the prompt, with `--provider=anthropic --out`, until 2026-12-30 09:28 (+07). `anthropicComplete` always sends a JSON schema; it must leave `output_config` out when a request has none. That path does not stream, and its summary holds no answer text (ADR 0009, ORV-359), only what code can judge: nodes named, missing node named, marker word absent, tokens and cost. It proves the prompt, not the transport, and never fills `recorded.json`.
 - **The exit test** `chat-eval.test.ts`: every recording is from the pinned model and replays through `chatEvents`; no text holds a marker word; every expected node is named and no unknown id becomes one; every answer has one mark (rests on the board, adds a fact, unclear) with `markedBy`. For the MVP one AI reviewer marks, labelled as an AI agent. No threshold is claimed.
 
@@ -160,20 +161,20 @@ Not chosen: a strict JSON answer, because half an object cannot be shown while i
 
 ## 9. `CanvasChat` and the screen
 
-**Stays:** one request at a time, `onAsk` with snapshots and a signal, stop, send again, copy, follow and "Go to latest", focus in the field after a send, input methods, plain text, state in the component, and the variant `sidebar` with its two bases and its stories. Streaming needs no change in it.
+**Stays:** one request at a time, `onAsk` with snapshots and a signal, stop, send again, copy, "Go to latest" (the sidebar follows the newest reply; the panel does not, design section 5), focus in the field after a send, input methods, plain text, state in the component, and the variant `sidebar` with its two bases and its stories. Streaming needs no change in it.
 
 **Changes, all additions:**
 
-| Change                                                  | Form                                                                                                                                                                                                                |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Basis `ai`                                              | `ChatBasis = "rules" \| "mock" \| "ai"`. The word on a reply is "AI". `CanvasNode` and the chat choose the word with a two-way test that would print "Mock data" for it: both become a full record over `ChatBasis` |
-| Line under the field for `ai`                           | "AI อาจผิดได้ ตรวจก่อนใช้ บทสนทนานี้อยู่แค่ในหน้านี้" / "AI can be wrong, so check before you use it. This conversation is kept in this page only" (row 8)                                                          |
-| `variant: "panel"`                                      | Fills its container: no card, no visible header (its name stays for a screen reader), no mentions                                                                                                                   |
-| `scope?: string \| null`, `nodeTitle?: (id) => string`  | The scope line above the field, "เกี่ยวกับ {title}" / "About {title}" or "เกี่ยวกับทั้งแบรนด์" / "About the whole brand"; `ChatRequest.scope` is fixed at the send and shown on each question (rows 1, 2, 6)        |
-| `ChatReply.nodeIds?`, `onOpenNode?: (id) => void`       | The row of buttons under a finished reply (row 4)                                                                                                                                                                   |
-| `ChatReply.cut?`                                        | One line: the answer was too long and was cut                                                                                                                                                                       |
-| `failureLine?: (cause: unknown) => string \| undefined` | The host words what `onAsk` threw; without it, today's line. The cause is kept, not the text, so a language switch redraws it (row 7)                                                                               |
-| `starters?: readonly string[]`                          | The host's own. "Suggest brand colours" promises what slice a cannot do                                                                                                                                             |
+| Change                                                  | Form                                                                                                                                                                                                                                          |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Basis `ai`                                              | `ChatBasis = "rules" \| "mock" \| "ai"`. The word on a reply is "AI". `CanvasNode` and the chat choose the word with a two-way test that would print "Mock data" for it: both become a full record over `ChatBasis`                           |
+| Line under the field for `ai`                           | "AI อาจผิดได้ ตรวจก่อนใช้ บทสนทนานี้อยู่แค่ในหน้านี้" / "AI can be wrong, so check before you use it. This conversation is kept in this page only" (row 8)                                                                                    |
+| `variant: "panel"`                                      | Fills its container: no card, no visible header (its name stays for a screen reader), no mentions                                                                                                                                             |
+| `scope?: string \| null`, `nodeTitle?: (id) => string`  | The scope line above the field, "ถามเรื่อง{title}" / "Asking about {title}" or "ถามภาพรวมทั้งแบรนด์" / "Asking about the whole brand"; `ChatRequest.scope` is fixed at the send and said under each question (design section 4; rows 1, 2, 6) |
+| `ChatReply.nodeIds?`, `onOpenNode?: (id) => void`       | The row of buttons under a finished reply (row 4)                                                                                                                                                                                             |
+| `ChatReply.cut?`                                        | One line: the answer was too long and was cut                                                                                                                                                                                                 |
+| `failureLine?: (cause: unknown) => string \| undefined` | The host words what `onAsk` threw; without it, today's line. The cause is kept, not the text, so a language switch redraws it (row 7)                                                                                                         |
+| `starters?: readonly string[]`                          | The host's own. "Suggest brand colours" promises what slice a cannot do                                                                                                                                                                       |
 
 **One conversation while the column changes** (row 6). The chat's state goes when it unmounts, and the panel, the list and the dialog are three containers. Mount `CanvasChat` once in the board screen, in a portal to one element the screen creates, and move that element into whichever container shows the chat; elsewhere it is kept out of view. An answer goes on while the person looks at the step. No state moves out of the component. The follow position is set again after a move.
 
@@ -181,7 +182,7 @@ Not chosen: a strict JSON answer, because half an object cannot be shown while i
 
 **The host** `apps/web/client/ask-chat.ts`: sends the request, parses events, yields `{ text, basis: "ai", nodeIds, cut }`, keeps the finished exchanges, and throws a `ChatStopped` with the closed code and the wait. `ProjectBoard` words it with the lines the drafts use.
 
-**Impact list:** `ChatBasis`, `CanvasChatProps`, `ChatRequest`, `ChatReply`, the catalog entry `canvas-chat.yaml`, the chat's block in `recipes.css`, and the readers of `ChatBasis`: `CanvasNode`, `place-reply.ts`, `fixtures.ts`, `orivilo-canvas.tsx`. `TaskBar` has a basis type of its own and does not change. `LIMITS`, `ROUTES`, `STEP_OUTCOMES`, the exports of `@orivilo/auth` and of the engine gain members. No table, migration, token, recipe axis or resolver change.
+**Impact list:** `ChatBasis`, `CanvasChatProps`, `ChatRequest`, `ChatReply`, the catalog entry `canvas-chat.yaml`, the chat's block in `recipes.css`, and the readers of `ChatBasis`: `CanvasNode`, `place-reply.ts`, `fixtures.ts`, `orivilo-canvas.tsx`. `TaskBar` has a basis type of its own and does not change. `LIMITS`, `ROUTES`, `STEP_OUTCOMES`, `ERROR_CODES` (`AI_NOT_SET_UP`), the exports of `@orivilo/auth` and of the engine gain members. The shared `Textarea` fits itself again when its width changes and keeps its height while hidden, so every form that holds one is touched. In the panel the conversation does not follow its end: the newest question stands at the top of the log with room for its reply (design section 5). No table, migration, token, recipe axis or resolver change.
 
 ## 10. Builder tasks
 

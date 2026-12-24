@@ -20,6 +20,8 @@ const state = vi.hoisted(() => ({
   openThrows: null as unknown,
   workspaces: [] as string[],
   cap: "ok" as "ok" | "capped" | "unavailable" | "throws",
+  /** Runs while the cap is read, the last step before the call. */
+  onCheck: null as (() => void) | null,
   usage: [] as { job: string; model: string; costMicroUsd: number | null }[],
   /** How many times the usage was written. */
   records: 0,
@@ -75,6 +77,7 @@ vi.mock("../../../server/spend-cap", () => ({
   spendCap: () => ({
     async check() {
       state.order.push("spend-check");
+      state.onCheck?.();
       if (state.cap === "throws") throw new Error("the database is down");
       if (state.cap !== "ok") return { ok: false, reason: state.cap };
       return { ok: true, charge: { workspaceId: "ws-1", userId: "P" } };
@@ -247,6 +250,7 @@ beforeEach(() => {
   state.openThrows = null;
   state.workspaces = [];
   state.cap = "ok";
+  state.onCheck = null;
   state.usage = [];
   state.records = 0;
   state.after = [];
@@ -370,8 +374,26 @@ describe("row 7: what stops before the call", () => {
 
   it("no key: nothing is counted or checked", async () => {
     vi.stubEnv("OPENROUTER_API_KEY", "");
-    await stopped(500, "INTERNAL_ERROR", []);
+    await stopped(503, "AI_NOT_SET_UP", []);
     expect(steps()).toMatchObject([{ outcome: "not-configured", level: "warn" }]);
+  });
+
+  // Review F9: the call has not begun, so a reader who has left costs nothing.
+  it("a reader who left before the call: no call, no charge, and the step says stopped", async () => {
+    const browser = new AbortController();
+    state.onCheck = () => browser.abort();
+    const response = await ask(input, {}, browser.signal);
+    await state.after[0];
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(state.records).toBe(0);
+    expect(await withoutStart(response)).toEqual([]);
+    expect(steps()).toMatchObject([{ outcome: "stopped", level: "info" }]);
+  });
+
+  it("the short window: the eleventh question in 10 minutes waits", async () => {
+    state.counts.set("chat:u:P@600", 10);
+    const response = await stopped(429, "RATE_LIMITED", ["consume"]);
+    expect(response.headers.get("retry-after")).toBe("600");
   });
 
   it("the limit: 429 with the wait, and no cap read", async () => {

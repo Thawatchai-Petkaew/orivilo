@@ -14,6 +14,7 @@ import { CONFIRM_FLAG, record } from "./probe/openrouter-chat-record.mjs";
 const {
   CHAT_MAX_TOKENS,
   CHAT_MODEL,
+  CHAT_PROMPT_VERSION,
   CHAT_SYSTEM_PROMPT,
   CHAT_TIMEOUT_MS,
   chatInputSchema,
@@ -39,14 +40,24 @@ after(() => rmSync(dir, { recursive: true, force: true }));
 const event = (chunk) => `data: ${JSON.stringify(chunk)}\n\n`;
 
 /** A made-up stream of one answer, in two text pieces. */
-function sse({ model = CHAT_MODEL, finish = "stop", text = `${WORDS} [[color]]` } = {}) {
+function sse({
+  model = CHAT_MODEL,
+  finish = "stop",
+  text = `${WORDS} [[color]]`,
+  usage = {
+    is_byok: false,
+    cost: 0.013,
+    completion_tokens: 632,
+    completion_tokens_details: { reasoning_tokens: 210 },
+  },
+} = {}) {
   const chunk = (content, reason, extra = {}) =>
     event({ model, choices: [{ delta: { content }, finish_reason: reason }], ...extra });
   return (
     ": OPENROUTER PROCESSING\n\n" +
     chunk(text.slice(0, 4), null) +
     chunk(text.slice(4), null) +
-    chunk("", finish, { usage: { is_byok: false, cost: 0.013 } }) +
+    chunk("", finish, { usage }) +
     "data: [DONE]\n\n"
   );
 }
@@ -95,8 +106,8 @@ async function run({ argv = [CONFIRM_FLAG], env = { OPENROUTER_API_KEY: FAKE_KEY
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 const BOUND =
-  `This run makes 16 calls to ${CHAT_MODEL}, one per case, streamed, no retry, ` +
-  "about 0.20 US dollars, at most 0.60 (inferred, not measured).";
+  `This run makes 22 calls to ${CHAT_MODEL}, one per case, streamed, no retry, ` +
+  "about 0.21 US dollars, at most 0.70 (inferred, not measured).";
 
 describe("chat recorder: refuses to start", () => {
   it("without the confirmation flag: states the calls and worst cost, calls nothing", async () => {
@@ -122,21 +133,21 @@ describe("chat recorder: refuses to start", () => {
   it("run as a command without the flag: exits 1 before any call, with no env at all", () => {
     const spawned = spawnSync(process.execPath, [SCRIPT], { env: {}, encoding: "utf8" });
     assert.equal(spawned.status, 1);
-    assert.match(spawned.stdout, /makes 16 calls/);
-    assert.match(spawned.stdout, /at most 0\.60/);
+    assert.match(spawned.stdout, /makes 22 calls/);
+    assert.match(spawned.stdout, /at most 0\.70/);
     assert.match(spawned.stdout, /No call made\./);
   });
 });
 
 describe("chat recorder: with the flag and a key", () => {
-  it("makes 16 streamed calls, one per case, with the engine's request", async () => {
+  it("makes 22 streamed calls, one per case, with the engine's request", async () => {
     const timeout = mock.method(AbortSignal, "timeout");
     try {
       const { fetch, calls } = fakeFetch();
       const result = await run({ fetch, name: "ok" });
       assert.equal(result.code, 0);
-      assert.equal(cases.length, 16);
-      assert.equal(calls.length, 16);
+      assert.equal(cases.length, 22);
+      assert.equal(calls.length, 22);
       cases.forEach((c, i) => {
         const input = chatInputSchema.parse({
           projectId: "00000000-0000-4000-8000-000000000000",
@@ -154,7 +165,7 @@ describe("chat recorder: with the flag and a key", () => {
         assert.equal(body.provider.zdr, true);
         assert.equal(body.provider.allow_fallbacks, false);
       });
-      assert.equal(timeout.mock.callCount(), 16);
+      assert.equal(timeout.mock.callCount(), 22);
       for (const call of timeout.mock.calls) {
         assert.deepEqual(call.arguments, [CHAT_TIMEOUT_MS]);
       }
@@ -191,15 +202,38 @@ describe("chat recorder: with the flag and a key", () => {
       cases.map((c) => c.id),
     );
     file.forEach((e, i) => {
-      assert.deepEqual(Object.keys(e).sort(), ["caseId", "cut", "model", "raw", "recordedAt"]);
+      assert.deepEqual(Object.keys(e).sort(), [
+        "caseId",
+        "cut",
+        "model",
+        "outputTokens",
+        "promptVersion",
+        "raw",
+        "recordedAt",
+        "thinkingTokens",
+      ]);
+      assert.equal(e.promptVersion, CHAT_PROMPT_VERSION);
+      assert.deepEqual([e.outputTokens, e.thinkingTokens], [632, 210]);
       assert.equal(e.raw, `คำตอบ ${i + 1} [[color]]`);
       assert.equal(e.model, CHAT_MODEL);
       assert.equal(e.cut, false);
       assert.match(e.recordedAt, /^\d{4}-\d{2}-\d{2}T/);
     });
     assert.equal(readFileSync(result.streamPath, "utf8"), sse({ text: "คำตอบ 1 [[color]]" }));
-    assert.equal(result.lines.filter((l) => /: answered in \d+ ms$/.test(l)).length, 16);
-    assert.ok(result.lines.includes("Reported cost: 0.2080 US dollars; not reported for 0 calls."));
+    const said = /: answered in \d+ ms, 632 output tokens, 210 of them thinking$/;
+    assert.equal(result.lines.filter((l) => said.test(l)).length, 22);
+    assert.ok(result.lines.includes("Reported cost: 0.2860 US dollars; not reported for 0 calls."));
+  });
+
+  it("says when the tokens were not reported, and records none", async () => {
+    const usage = { is_byok: false, cost: 0.013 };
+    const { fetch } = fakeFetch(() => streamed(sse({ usage })));
+    const result = await run({ fetch, name: "no-tokens" });
+    for (const e of json(result.recordedPath)) {
+      assert.deepEqual([e.outputTokens, e.thinkingTokens], [null, null]);
+    }
+    const said = /: answered in \d+ ms, output tokens not reported$/;
+    assert.equal(result.lines.filter((l) => said.test(l)).length, 22);
   });
 
   it("marks a cut answer, and records the dated model that answered", async () => {
@@ -207,7 +241,7 @@ describe("chat recorder: with the flag and a key", () => {
     const { fetch } = fakeFetch(() => streamed(sse({ model, finish: "length" })));
     const result = await run({ fetch, name: "cut" });
     for (const e of json(result.recordedPath)) assert.deepEqual([e.model, e.cut], [model, true]);
-    assert.equal(result.lines.filter((l) => /: cut in \d+ ms$/.test(l)).length, 16);
+    assert.equal(result.lines.filter((l) => /: cut in \d+ ms, /.test(l)).length, 22);
   });
 
   it("never prints or writes the key, a header or an answer's text in a line", async () => {
@@ -232,7 +266,7 @@ describe("chat recorder: with the flag and a key", () => {
     const { fetch, calls } = fakeFetch((n) => (n === 1 ? failed(500) : streamed(sse())));
     const result = await run({ fetch, name: "failed" });
     assert.equal(result.code, 0);
-    assert.equal(calls.length, 16);
+    assert.equal(calls.length, 22);
     const [first, second] = json(result.recordedPath);
     assert.deepEqual([first.raw, first.model, first.cut], [null, null, false]);
     assert.equal(typeof second.raw, "string");
@@ -304,7 +338,7 @@ describe("chat recorder: the anthropic provider", () => {
       timeout.mock.restore();
     }
     assert.equal(result.code, 0);
-    assert.equal(result.calls.length, 16);
+    assert.equal(result.calls.length, 22);
     for (const { url, init } of result.calls) {
       assert.equal(url, "https://api.anthropic.com/v1/messages");
       const body = JSON.parse(init.body);
@@ -316,8 +350,8 @@ describe("chat recorder: the anthropic provider", () => {
     assert.equal(existsSync(result.streamPath), false);
     assert.equal(
       result.lines[0],
-      "This run makes 16 calls to claude-sonnet-5-5 on Anthropic directly, one per case, " +
-        "no retry, about 0.2080 US dollars (computed, not billed), at most 0.4960.",
+      "This run makes 22 calls to claude-sonnet-5-5 on Anthropic directly, one per case, " +
+        "no retry, about 0.2860 US dollars (computed, not billed), at most 0.6820.",
     );
     const text = readFileSync(result.out, "utf8");
     for (const hidden of ["test-key", WORDS, "LYCHEE", ...cases.map((c) => c.question)]) {

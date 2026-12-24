@@ -83,6 +83,41 @@ describe("the input", () => {
   it("counts characters as UTF-16 units", () => {
     expect(ok({ question: "😀".repeat(3001) })).toBe(false);
   });
+
+  // Security review SEC-2: a control character or half a letter takes six characters in JSON.
+  const HIDDEN = "\u0000\u0007\t\u001b\u007f\u0085\ud800\udc00x\ud800";
+
+  it("cleans the question and each earlier exchange of what takes six characters in JSON", () => {
+    const parsed = chatInputSchema.parse(
+      input({
+        question: `a\u0000\tb\nc\ud800\u{1F600} ${HIDDEN}`,
+        earlier: [exchange(`q\u0001\udc00?`, `an\u001f\nswer\ud800`)],
+      }),
+    );
+    // A whole pair is a letter and stays; a line break stays.
+    expect(parsed.question).toBe("ab\nc\u{1F600} \u{10000}x");
+    expect(parsed.earlier).toEqual([exchange("q?", "an\nswer")]);
+  });
+
+  it("measures the cleaned text, so the bounds hold what is sent", () => {
+    expect(ok({ question: "a".repeat(6000) + "\u0000".repeat(500) })).toBe(true);
+    expect(ok({ question: "a".repeat(6001) + "\u0000" })).toBe(false);
+    expect(ok({ question: "\u0000\ud800 " })).toBe(false);
+    expect(ok({ earlier: [exchange("q", "\u0000")] })).toBe(false);
+    expect(ok({ earlier: [exchange("\ud800", "a")] })).toBe(false);
+    const long = { scope: null, question: "q".repeat(6000), answer: "a".repeat(6000) };
+    expect(ok({ earlier: [{ ...long, answer: long.answer + "\u0000".repeat(9) }] })).toBe(true);
+    expect(ok({ earlier: [{ ...long, answer: `${long.answer}b` }] })).toBe(false);
+  });
+
+  it("sends the model no more than its bounds in control characters", () => {
+    const hostile = "\u0001".repeat(6000);
+    expect(ok({ question: hostile })).toBe(false);
+    const parsed = chatInputSchema.parse(
+      input({ question: `a${"\u0001".repeat(90_000)}`, earlier: [exchange(`q${hostile}`, "a")] }),
+    );
+    expect(chatRequestOf([], parsed).user.length).toBeLessThan(200);
+  });
 });
 
 describe("the events", () => {
@@ -223,6 +258,44 @@ describe("node markers", () => {
   });
 });
 
+// Review F8: the system's own text is never left on screen above the line that says it was cut.
+describe("an answer cut inside a marker", () => {
+  const text = (v: string): ChatEvent => ({ t: "text", v });
+  const end = (cut: boolean): ChatEvent => ({ t: "end", cut });
+
+  it.each([
+    ["an opening", "Fill in [["],
+    ["half an id", "Fill in [[competitive-fr"],
+    ["a whole id", "Fill in [[color"],
+    ["half a close", "Fill in [[color]"],
+    ["an id off the list", "Fill in [[pricing"],
+  ])("drops %s", async (_what, answer) => {
+    for (let at = 0; at <= answer.length; at++) {
+      expect(await events([answer.slice(0, at), answer.slice(at)], true)).toEqual([
+        text("Fill in "),
+        end(true),
+      ]);
+    }
+  });
+
+  it("keeps the words before it, and a marker that closed", async () => {
+    expect(await events(["a [[color]] then [b] and [[na"], true)).toEqual([
+      text("a "),
+      { t: "node", id: "color" },
+      text(" then [b] and "),
+      end(true),
+    ]);
+  });
+
+  it("leaves a whole answer as it was written", async () => {
+    expect(await events(["Fill in [[competitive-fr"])).toEqual([
+      text("Fill in [[competitive-fr"),
+      end(false),
+    ]);
+    expect(await events(["a ["])).toEqual([text("a ["), end(false)]);
+  });
+});
+
 describe("cleaned text", () => {
   it("drops control characters but a line break", async () => {
     expect(await events(["a\u0000b\u0001c\td\re\u007ff\u0085g\nh"])).toEqual([
@@ -293,6 +366,34 @@ describe("untrusted input", () => {
       "user",
     ]);
     expect(body.max_tokens).toBe(1_500);
+  });
+});
+
+describe("prompt hygiene", () => {
+  // The 11 markers of orv160-prompt-hygiene, the list `llm-guardrails.test.ts` uses.
+  const MARKERS = [
+    "sk-or-",
+    "bearer",
+    "api key",
+    "secret",
+    "password",
+    "openrouter",
+    "process.env",
+    "workspace",
+    "organization",
+    "permission",
+    "@",
+  ] as const;
+  const markersIn = (prompt: string) => MARKERS.filter((m) => prompt.toLowerCase().includes(m));
+
+  it("holds none of the markers, and the check finds each when the prompt holds it", () => {
+    expect(MARKERS).toHaveLength(11);
+    expect(markersIn(CHAT_SYSTEM_PROMPT)).toEqual([]);
+    for (const marker of MARKERS) {
+      expect(markersIn(`${CHAT_SYSTEM_PROMPT}\nKey: ${marker.toUpperCase()}v1-0000`)).toEqual([
+        marker,
+      ]);
+    }
   });
 });
 

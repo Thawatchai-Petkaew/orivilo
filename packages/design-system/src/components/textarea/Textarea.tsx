@@ -86,7 +86,9 @@ export function Textarea({
 
   const fit = useCallback(() => {
     const el = ref.current;
-    if (!el) return;
+    // A hidden box has nothing to measure: it keeps its height. Shown again, its width changes from
+    // 0, and the observer below fits it.
+    if (!el || el.offsetWidth === 0) return;
     const min = rowsHeight(el, rows);
     const max = rowsHeight(el, Math.max(rows, maxRows));
     el.style.height = "auto";

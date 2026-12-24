@@ -227,10 +227,13 @@ export function CanvasChat({
   const pinnedAt = useRef<number | null>(null);
   const composing = useRef(false);
   // The panel's log stands where a send put it, not at its end. `toQuestion`: a send waits for its
-  // question to be drawn. `atQuestion`: the newest question still stands at the top, so a change of
-  // size keeps it there.
+  // question to be drawn. `atQuestion`: it still stands there, so a change of size keeps it there.
+  // `stood`: how far a tall question went over the top, and the chat's size it was worked out for.
+  // `wentToEnd`: the reader went to the end, so words that pass under the view bring the button back.
   const toQuestion = useRef(false);
   const atQuestion = useRef(false);
+  const stood = useRef({ over: 0, size: "" });
+  const wentToEnd = useRef(false);
   const listId = useId();
   const [ownMentions, setOwnMentions] = useState<readonly string[]>(defaultMentions ?? []);
   const ids = panel ? NO_MENTIONS : (mentions ?? ownMentions);
@@ -337,11 +340,40 @@ export function CanvasChat({
     return last.getBoundingClientRect().top - el.getBoundingClientRect().top - under;
   };
 
+  /**
+   * How far a tall question goes over the log's top, so that the room kept for its reply (the reply's
+   * own least height) ends inside the view. The reply itself never passes the question's place.
+   */
+  const overTop = (el: HTMLElement) => {
+    const last = el.querySelector<HTMLElement>(".ds-chat__exchange:last-child");
+    const reply = last?.querySelector<HTMLElement>(".ds-chat__reply");
+    if (!last?.parentElement || !reply) return 0;
+    const under = parseFloat(getComputedStyle(last.parentElement).paddingTop) || 0;
+    const above = reply.getBoundingClientRect().top - last.getBoundingClientRect().top;
+    const room = parseFloat(getComputedStyle(reply).minBlockSize) || 0;
+    return Math.max(0, Math.min(above, Math.ceil(under + above + room - el.clientHeight)));
+  };
+
+  // Worked out once for a send and again only for a resized chat: a field that grows while the next
+  // question is typed moves nothing.
   const standAtQuestion = (el: HTMLElement) => {
     const off = el.clientHeight === 0 ? null : fromQuestion(el);
-    if (off === null) return;
-    el.scrollTop += off;
+    const root = rootRef.current;
+    if (off === null || !root) return;
+    const size = `${root.clientWidth}x${root.clientHeight}`;
+    if (size !== stood.current.size) stood.current = { size, over: overTop(el) };
+    const move = off + stood.current.over;
+    // Under a pixel is rounding, and moving for it would show.
+    if (Math.abs(move) >= 1) el.scrollTop += move;
     atQuestion.current = true;
+  };
+
+  /** Whether the newest reply has words or buttons under the view. */
+  const wordsBelow = (el: HTMLElement) => {
+    const last = el.querySelector(
+      ".ds-chat__exchange:last-child .ds-chat__reply",
+    )?.lastElementChild;
+    return !!last && last.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1;
   };
 
   // The sidebar follows the newest reply while it is at or near the end, and instantly. The panel
@@ -350,9 +382,13 @@ export function CanvasChat({
     const el = viewport();
     if (!el) return;
     const onScroll = () => {
-      if (panel) atQuestion.current = Math.abs(fromQuestion(el) ?? Infinity) <= 1;
+      if (panel) {
+        atQuestion.current = Math.abs((fromQuestion(el) ?? Infinity) + stood.current.over) <= 1;
+      }
       const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_SLACK;
       if (!atEnd && (panel ? atQuestion.current : el.scrollTop === pinnedAt.current)) return;
+      // Back at the end by hand, after being away from it.
+      if (panel && atEnd && !follow.current) wentToEnd.current = true;
       follow.current = atEnd;
       if (follow.current) setUnseen(false);
     };
@@ -366,7 +402,10 @@ export function CanvasChat({
       if (follow.current) pin(el);
     } else if (toQuestion.current) {
       toQuestion.current = false;
+      stood.current = { over: 0, size: "" };
       standAtQuestion(el);
+    } else if (wentToEnd.current && wordsBelow(el)) {
+      setUnseen(true);
     }
   }, [exchanges]);
   // The panel's log also changes size with no new words: the field grows, the column is resized, the
@@ -487,6 +526,10 @@ export function CanvasChat({
     }
     const placedId = onReply?.(last, request);
     patch(id, { status: "done", reply: last, placedId });
+    // Emptied, so that the next send is a change and the waiting words never stay; a cut answer says
+    // so here. Anything said meanwhile, such as a copy result, stays.
+    const cut = last.cut ? m.chat.cut : undefined;
+    setAnnouncement((said) => cut ?? (said === streamingWord ? "" : said));
   };
 
   const start = (request: ChatRequest, titlesOf: readonly string[], retryId?: number) => {
@@ -500,6 +543,7 @@ export function CanvasChat({
     };
     follow.current = true;
     toQuestion.current = panel;
+    wentToEnd.current = false;
     setUnseen(false);
     if (retryId !== undefined && copyStatus?.exchangeId === retryId) {
       copyPress.current += 1;
@@ -588,6 +632,8 @@ export function CanvasChat({
     const el = viewport();
     if (el) el.scrollTop = el.scrollHeight;
     follow.current = true;
+    wentToEnd.current = panel;
+    atQuestion.current = false;
     textarea()?.focus();
     setUnseen(false);
   };
