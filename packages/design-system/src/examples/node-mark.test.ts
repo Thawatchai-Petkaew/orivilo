@@ -1,0 +1,222 @@
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { LocaleProvider } from "../i18n/LocaleProvider";
+import type { Locale } from "../i18n/locale";
+import { messagesFor } from "../i18n/messages/index";
+import {
+  firstLineOf,
+  NodeDraft,
+  NodeSlot,
+  nodeMarkOf,
+  railMarkOf,
+  type RunHeld,
+} from "./node-mark";
+import { runFixture, type RunMoment } from "./run-fixtures";
+
+/** ORV-374 rows 2, 3, 7, 8, 10, 11 as pieces (ORV-368 design sections 6 and 7). Sample data. */
+
+const th = messagesFor("th");
+const en = messagesFor("en");
+const free: RunHeld = { halted: null, pending: null };
+
+const markOf = (moment: RunMoment, id: string, held: RunHeld = free, locale: Locale = "th") =>
+  nodeMarkOf(runFixture(locale, moment), id, held);
+const kind = (moment: RunMoment, id: string, held: RunHeld = free) => markOf(moment, id, held).kind;
+
+const lineOf = (moment: RunMoment, id: string, locale: Locale = "th", full = false) => {
+  const view = runFixture(locale, moment);
+  const m = locale === "th" ? th : en;
+  return firstLineOf(m, locale, view, id, nodeMarkOf(view, id, free), full);
+};
+
+const html = (element: ReactElement, locale: Locale = "th") =>
+  renderToStaticMarkup(createElement(LocaleProvider, { locale, children: element }));
+
+const draftHtml = (moment: RunMoment, id: string) => {
+  const view = runFixture("th", moment);
+  return html(createElement(NodeDraft, { view, id, mark: nodeMarkOf(view, id, free) }));
+};
+
+const slotHtml = (moment: RunMoment, id: string, locale: Locale = "th", onRun = true) =>
+  html(
+    createElement(NodeSlot, {
+      view: runFixture(locale, moment),
+      id,
+      held: free,
+      ...(onRun ? { onRun: () => {} } : {}),
+    }),
+    locale,
+  );
+
+describe("nodeMarkOf: what a node is while the run is on (row 2)", () => {
+  it("marks the step the run is about to start as made from the first paint", () => {
+    expect(kind("start", "positioning")).toBe("making");
+    expect(kind("start", "core-idea")).toBe("plain");
+  });
+  it("never rings a node the person has settled (row 6)", () => {
+    expect(kind("brandAnswered", "identity-frame")).not.toBe("making");
+    expect(kind("brandAnswered", "core-idea")).toBe("making");
+  });
+  it("marks both nodes of a running step", () => {
+    expect(kind("brand", "identity-frame")).toBe("making");
+    expect(kind("brand", "core-idea")).toBe("making");
+    expect(kind("logo", "logo-mark")).toBe("making");
+    expect(kind("brand", "positioning")).toBe("draft");
+  });
+  it("keeps the ring on a step under way after stop, and starts no next one (row 4)", () => {
+    expect(kind("stopping", "core-idea")).toBe("making");
+    expect(kind("stopped", "core-idea")).toBe("plain");
+    expect(kind("start", "positioning", { halted: null, pending: "stop" })).toBe("plain");
+  });
+  it("stops every ring with no answer from the server, and starts none after a refusal", () => {
+    expect(kind("brand", "core-idea", { halted: "unreachable", pending: null })).toBe("plain");
+    expect(kind("start", "positioning", { halted: "refused", pending: null })).toBe("plain");
+    expect(kind("brand", "core-idea", { halted: "refused", pending: null })).toBe("making");
+  });
+});
+
+describe("nodeMarkOf: how a node stands (rows 3, 7, 10)", () => {
+  it("names who drafted", () => {
+    expect(markOf("done", "positioning")).toEqual({ kind: "draft", by: "ai" });
+    expect(markOf("done", "color")).toEqual({ kind: "draft", by: "rules" });
+    expect(markOf("done", "name")).toEqual({ kind: "draft", by: "form" });
+  });
+  it("marks what the person settled, and a chosen draft", () => {
+    expect(markOf("chosen", "positioning")).toEqual({ kind: "settled", chosen: true });
+    expect(markOf("nameSaved", "name")).toEqual({ kind: "settled", chosen: false });
+  });
+  it("keeps today's card for an answer this version cannot work from", () => {
+    expect(kind("subBrands", "architecture")).toBe("plain");
+  });
+  it("marks both nodes of a failed step, with its reason and time", () => {
+    expect(markOf("failed", "core-idea")).toMatchObject({ kind: "failed", reason: "ai-failed" });
+    expect(markOf("limit", "identity-frame")).toMatchObject({
+      kind: "failed",
+      reason: "ai-rate-limited",
+      step: "brand",
+    });
+    expect(kind("failed", "positioning")).toBe("draft");
+  });
+  it("marks an out of date node", () => {
+    expect(markOf("logoChanged", "logo-mark")).toEqual({
+      kind: "changed",
+      by: "ai",
+      again: "logo",
+    });
+  });
+});
+
+describe("firstLineOf: the card's first line (rows 3, 7, 8, 10)", () => {
+  it.each([
+    ["start", "positioning", th.business.mark.making],
+    ["logo", "logo-mark", th.business.run.drawing],
+    ["done", "positioning", "รอให้คุณเลือก"],
+    ["done", "identity-frame", "รอคุณเห็นชอบจุดยืน"],
+    ["done", "logo-mark", "รอคุณเห็นชอบจุดยืนและแนวคิดหลัก"],
+    ["chosen", "identity-frame", "รอให้คุณตรวจ"],
+    ["chosen", "name", "รอให้คุณยืนยัน"],
+    ["chosen", "core-idea", "รอให้คุณเลือก"],
+    ["chosen", "architecture", th.business.state.needsAnswer],
+    ["chosen", "typography", th.business.state.needsAnswer],
+    ["chosen", "logo-type", th.business.state.needsAnswer],
+    ["chosen", "color", "รอคำตอบของคุณ"],
+    ["chosen", "positioning", th.business.draft.chosen],
+    ["logoChanged", "logo-mark", "เปิดเพื่อวาดใหม่"],
+    ["failed", "core-idea", "เปิดเพื่อลองอีกครั้ง"],
+    ["limit", "core-idea", "ลองได้หลังเวลา 14:40 น."],
+  ] as const)("%s, %s", (moment, id, line) => {
+    expect(lineOf(moment, id)).toBe(line);
+  });
+  it("spells the gate out in the panel, in English", () => {
+    expect(lineOf("done", "identity-frame", "en")).toBe("Waits for Positioning");
+    expect(lineOf("done", "identity-frame", "en", true)).toBe(
+      "Waits for you to agree to Positioning",
+    );
+  });
+});
+
+describe("NodeDraft: what the card holds", () => {
+  it.each([
+    ["start", "positioning", 3],
+    ["brand", "identity-frame", 2],
+    ["brand", "core-idea", 2],
+    ["logo", "logo-mark", 4],
+  ] as const)("%s, %s keeps the room with %i grey shapes", (moment, id, count) => {
+    expect(draftHtml(moment, id).match(/data-shape=/g)).toHaveLength(count);
+  });
+  it("holds the draft that goes on", () => {
+    const view = runFixture("th", "done");
+    expect(draftHtml("done", "positioning")).toContain(
+      view.positioning.options?.items[0]?.statement ?? "no option",
+    );
+    expect(draftHtml("done", "identity-frame")).toContain("อบอุ่น เรียบง่าย และใส่ใจ");
+    expect(draftHtml("done", "core-idea")).toContain("เช้าที่ได้นั่งพักจริง ๆ ริมคลอง");
+    expect(draftHtml("done", "name")).toContain("คาเฟ่ริมคลอง");
+    expect(draftHtml("done", "architecture")).toContain(th.business.architecture.single);
+    expect(draftHtml("done", "logo-type")).not.toBe("");
+    expect(draftHtml("done", "typography")).toContain("data-faces");
+  });
+  it("holds one colour, marked as not compared where so (row 11)", () => {
+    const color = draftHtml("done", "color");
+    expect(color.match(/data-segment=/g)).toHaveLength(1);
+    expect(color).toContain(th.business.mark.notCompared);
+  });
+  it("holds the carried picture large and the three others beside it (row 11)", () => {
+    const logo = draftHtml("done", "logo-mark");
+    expect(logo.match(/data-draft-image=/g)).toHaveLength(4);
+    expect(logo).toContain('data-carried=""');
+  });
+  it("holds nothing for a settled, a failed or an empty node", () => {
+    expect(draftHtml("chosen", "positioning")).toBe("");
+    expect(draftHtml("failed", "core-idea")).toBe("");
+    expect(draftHtml("offer", "name")).toBe("");
+  });
+});
+
+describe("railMarkOf: the list's glyph and word", () => {
+  const word = (moment: RunMoment, id: string) => railMarkOf(th, markOf(moment, id), id);
+  it("gives a glyph and a word to what the run marks", () => {
+    expect(word("brand", "core-idea")).toMatchObject({ word: "กำลังร่าง", ink: "primary" });
+    expect(word("logo", "logo-mark")).toMatchObject({ word: "กำลังวาด" });
+    expect(word("done", "positioning")).toMatchObject({ word: "ร่างแล้ว", ink: "secondary" });
+    expect(word("logoChanged", "logo-mark")).toMatchObject({ word: "ต้องดูใหม่" });
+    expect(word("failed", "core-idea")).toMatchObject({ word: "ไม่สำเร็จ" });
+  });
+  it("leaves the rest to today's list", () => {
+    expect(word("chosen", "positioning")).toBeNull();
+    expect(word("offer", "core-idea")).toBeNull();
+  });
+});
+
+describe("NodeSlot: the panel's state line (rows 7, 10)", () => {
+  it("is a status that carries the node's state", () => {
+    const out = slotHtml("done", "positioning");
+    expect(out).toContain('role="status"');
+    expect(out).toContain('data-node-state="awaitingChoice"');
+    expect(out).toContain("รอให้คุณเลือก");
+    expect(out).not.toContain("<button");
+  });
+  it("offers to draw again with the price on the button", () => {
+    const out = slotHtml("logoChanged", "logo-mark");
+    expect(out).toContain(th.business.panel.sourceChanged);
+    expect(out).not.toContain(th.business.panel.keeps);
+    expect(out).toContain("วาดใหม่ ราว US$0.22");
+    expect(slotHtml("logoChanged", "logo-mark", "th", false)).not.toContain("<button");
+  });
+  it.each([
+    ["failed", th.business.run.failed, true],
+    ["budget", th.business.run.budget, true],
+    ["notSetUp", th.business.run.notSetUp, false],
+  ] as const)("says why %s was not made", (moment, reason, retry) => {
+    const out = slotHtml(moment, "core-idea");
+    expect(out).toContain(reason);
+    expect(out.includes(th.business.run.retry)).toBe(retry);
+  });
+  it("names the time of a limit", () => {
+    expect(slotHtml("limit", "core-idea")).toContain("14:40");
+  });
+  it("shows a spinner while the step is made", () => {
+    expect(slotHtml("brand", "core-idea")).toContain("ds-spin");
+  });
+});

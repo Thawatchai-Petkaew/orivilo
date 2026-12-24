@@ -12,14 +12,20 @@ const spent = new WeakSet<RunView>();
 
 /** An answer of `runStep` or `setRun`; a rejected promise is no answer. */
 type Answer = { ok: boolean };
+/** An answer of `readRun`: how many events the run of the newest answers holds. */
+type ReadAnswer = { ok: true; events: number } | { ok: false };
 
 export interface UseBrandRunArgs {
   projectId: string;
-  /** `view.run`: a new object on every read of the page's data. */
-  run: RunView;
+  /**
+   * `view.run`: a new object on every read of the page's data. `events` is the number `readRun`
+   * answers with; the engine's `RunView` gains it in ORV-368.
+   */
+  run: RunView & { events: number };
   runStep: (input: { projectId: string; step: RunStepId; by: "run" }) => Promise<Answer>;
   setRun: (input: { projectId: string; to: "on" | "stopped" }) => Promise<Answer>;
-  /** Reads the page's data again. */
+  readRun: (input: { projectId: string }) => Promise<ReadAnswer>;
+  /** Reads the page's data again. Never called with no answer from the server: it would navigate. */
   refresh: () => void;
 }
 
@@ -37,18 +43,19 @@ type Call = { step: RunStepId; status: "flying" | "answered" | "wait" | "retry" 
 
 /**
  * Drives the run from the open board (ORV-368 tech notes section 3): the run is on and names a next
- * step, it calls it; a step is running, it reads every 3 s; otherwise it does nothing.
+ * step, it calls it; a step is running, it asks `readRun` every 3 s and reads the page again only
+ * when the number of events has changed; otherwise it does nothing.
  *
  * Money is behind the call, so one view starts one call. The only repeat is a call with no answer,
- * tried again after 3 s, on the view read meanwhile or, when none arrived, on the same one; three in
- * a row end it. An answered step the views still name is not called again: the hook only reads until
- * they move. A press of stop holds every call until a view shows the run stopped.
+ * tried again after 3 s; three calls or asks in a row with no answer end it. An answered step the
+ * views still name is not called again: the hook only asks until they move. A press of stop holds every call until a view shows the run stopped.
  */
 export function useBrandRun(args: UseBrandRunArgs): BrandRun {
   const { run } = args;
   const [halted, setHalted] = useState<{
     why: "unreachable" | "refused";
-    /** Null for a press. */
+    from: "call" | "read" | "press";
+    /** The step that was called; null for an ask and a press. */
     step: RunStepId | null;
   } | null>(null);
   /** The press that holds every call, with the view it was made on. */
@@ -56,6 +63,7 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
   const [turn, again] = useReducer((n: number) => n + 1, 0);
   const call = useRef<Call | null>(null);
   const unanswered = useRef(0);
+  const reading = useRef(false);
   const press = useRef({ count: 0, flying: null as "on" | "stopped" | null });
   const alive = useRef(false);
   const latest = useRef(args);
@@ -97,13 +105,12 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
       const settle = (answer: Answer | null) => {
         if (!alive.current) return;
         spent.add(latest.current.run);
-        // An answer needs no reset here: every way to a next call starts the count again.
-        if (answer === null) unanswered.current += 1;
+        unanswered.current = answer === null ? unanswered.current + 1 : 0;
         const over = unanswered.current >= MAX_UNANSWERED;
         mine.status = answer === null && !over ? "wait" : "answered";
-        if (over) setHalted({ why: "unreachable", step });
-        else if (answer?.ok === false) setHalted({ why: "refused", step });
-        latest.current.refresh();
+        if (over) setHalted({ why: "unreachable", from: "call", step });
+        else if (answer?.ok === false) setHalted({ why: "refused", from: "call", step });
+        if (answer !== null) latest.current.refresh();
         again();
       };
       runStep({ projectId, step, by: "run" }).then(settle, () => settle(null));
@@ -120,10 +127,26 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
     const running = run.steps.some((s) => s.state === "running");
     // A step the view names that this hook may not call: only a newer view can move it.
     const unmoved = step !== null && current?.status !== "flying";
-    if (running || unmoved) {
-      const timer = setTimeout(() => {
-        latest.current.refresh();
+    // Given up: nothing more is asked until a press.
+    const gaveUp =
+      halted !== null &&
+      (halted.from === "read" || (halted.from === "call" && halted.why === "unreachable"));
+    if ((running || unmoved) && !gaveUp && !reading.current) {
+      const read = (answer: ReadAnswer | null) => {
+        reading.current = false;
+        if (!alive.current) return;
+        unanswered.current = answer === null ? unanswered.current + 1 : 0;
+        if (unanswered.current >= MAX_UNANSWERED)
+          setHalted({ why: "unreachable", from: "read", step: null });
+        else if (answer?.ok === false) setHalted({ why: "refused", from: "read", step: null });
+        else if (answer !== null && answer.events !== latest.current.run.events)
+          latest.current.refresh();
         again();
+      };
+      const timer = setTimeout(() => {
+        reading.current = true;
+        const { projectId, readRun } = latest.current;
+        readRun({ projectId }).then(read, () => read(null));
       }, READ_EVERY_MS);
       return () => clearTimeout(timer);
     }
@@ -138,10 +161,10 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
       // A later press has the say.
       if (!alive.current || mine !== press.current.count) return;
       press.current.flying = null;
-      if (answer === null) setHalted({ why: "unreachable", step: null });
-      else if (!answer.ok) setHalted({ why: "refused", step: null });
+      if (answer === null) setHalted({ why: "unreachable", from: "press", step: null });
+      else if (!answer.ok) setHalted({ why: "refused", from: "press", step: null });
       else if (to === "on") setHold(null);
-      latest.current.refresh();
+      if (answer !== null) latest.current.refresh();
     };
     const { projectId, setRun } = latest.current;
     setRun({ projectId, to }).then(settle, () => settle(null));
@@ -157,8 +180,8 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
       if (press.current.flying === "on") return;
       if (call.current?.status !== "flying") call.current = null;
       unanswered.current = 0;
-      // A call that was given up on, with the run still on, needs no event: only call again.
-      if (halted?.step != null && run.state === "on" && hold === null) {
+      // A call or an ask that was given up on, with the run still on, needs no event: only go again.
+      if (halted !== null && halted.from !== "press" && run.state === "on" && hold === null) {
         spent.delete(run);
         setHalted(null);
         again();

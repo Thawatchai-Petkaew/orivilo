@@ -480,6 +480,71 @@ const DRAFT_KEYS = [
   "business.panel.edit",
 ];
 
+/** The words of the run on the board (ORV-374; ORV-368 design section 9), the form's apart. */
+const RUN_KEYS = [
+  "business.run.title",
+  "business.run.count",
+  "business.run.drafting",
+  "business.run.drawing",
+  "business.run.usual.positioning",
+  "business.run.usual.logo",
+  "business.run.note",
+  "business.run.stop",
+  "business.run.stopping",
+  "business.run.stoppingLine",
+  "business.run.stopped",
+  "business.run.kept",
+  "business.run.go",
+  "business.run.doneTitle",
+  "business.run.partTitle",
+  "business.run.doneLine",
+  "business.run.lineOn",
+  "business.run.lineStopped",
+  "business.run.offline",
+  "business.run.offlineLine",
+  "business.run.notDrafted",
+  "business.run.notDrawn",
+  "business.run.failed",
+  "business.run.limit",
+  "business.run.budget",
+  "business.run.notSetUp",
+  "business.run.retry",
+  "business.run.offerTitle",
+  "business.run.offerPictures",
+  "business.run.offerCost",
+  "business.run.offer",
+  "business.mark.making",
+  "business.mark.rules",
+  "business.mark.form",
+  "business.mark.changed",
+  "business.mark.notDrafted",
+  "business.mark.notDrawn",
+  "business.mark.waits",
+  "business.mark.waitsFull",
+  "business.mark.choose",
+  "business.mark.check",
+  "business.mark.confirm",
+  "business.mark.before",
+  "business.mark.draftAgain",
+  "business.mark.drawAgain",
+  "business.mark.look",
+  "business.mark.tryAgain",
+  "business.mark.tryAfter",
+  "business.mark.notCompared",
+  "business.mark.carried",
+  "business.mark.assumed",
+  "business.panel.sourceChanged",
+  "business.panel.keeps",
+  "business.panel.draftAgain",
+  "business.panel.drawAgain",
+  "business.next.rail.drafted",
+  "business.next.rail.drafting",
+  "business.next.rail.drawing",
+  "business.next.rail.notDrafted",
+  "business.next.checkPersonality",
+  "business.next.confirmName",
+];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -500,6 +565,7 @@ describe("business catalog", () => {
           ...POINTER_KEYS,
           ...PANEL_KEYS,
           ...DRAFT_KEYS,
+          ...RUN_KEYS,
         ].sort(),
       );
     });
@@ -548,6 +614,15 @@ describe("business catalog", () => {
         m.business.node.positioning,
       ]);
       expect(new Set(titles).size).toBe(5);
+    });
+
+    it(`${locale}: the gate line is the one of ORV-368 design section 9`, () => {
+      expect(m.business.state.gate).toBe(
+        {
+          th: "จุดตัดสินใจ: ขั้นหลังจากนี้ยังไม่นับว่าเสร็จจนกว่าคุณจะเห็นชอบ",
+          en: "A gate: nothing after this counts as done until you agree to it.",
+        }[locale],
+      );
     });
 
     it(`${locale}: spells the {max}, {date} and {value} slots`, () => {

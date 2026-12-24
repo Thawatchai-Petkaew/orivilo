@@ -1,4 +1,4 @@
-import type { RunStepId, RunStepView, RunView } from "@orivilo/intent-engine";
+import type { RunStepId, RunStepView, RunView as EngineRunView } from "@orivilo/intent-engine";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,14 +11,18 @@ import { type BrandRun, useBrandRun } from "./useBrandRun";
  */
 
 type StepState = RunStepView["state"];
+/** The engine's view gains `events` with ORV-368's next task. */
+type RunView = EngineRunView & { events: number };
 
 /** A view as the server sends it: every call builds a new object, as every page read does. */
 function view(
   state: RunView["state"],
   next: RunStepId | null,
   steps: Partial<Record<RunStepId, StepState>> = {},
+  events = 0,
 ): RunView {
   return {
+    events,
     state,
     filled: 0,
     total: 9,
@@ -64,11 +68,20 @@ function mount(first: RunView, { strict = false } = {}) {
     return presses.at(-1)!.promise;
   });
   const refresh = vi.fn();
+  /** What `readRun` finds: the number of events, or no answer at all, or a refusal. */
+  const server = { events: 0, answers: "yes" as "yes" | "no" | "refuses" };
+  const readRun = vi.fn(async (input: { projectId: string }) => {
+    void input;
+    if (server.answers === "no") throw new Error("no answer");
+    return server.answers === "refuses"
+      ? ({ ok: false } as const)
+      : ({ ok: true, events: server.events } as const);
+  });
   let hook!: BrandRun;
   let current = first;
 
   function Probe({ run }: { run: RunView }) {
-    hook = useBrandRun({ projectId: "p1", run, runStep, setRun, refresh });
+    hook = useBrandRun({ projectId: "p1", run, runStep, setRun, readRun, refresh });
     return null;
   }
   const container = {
@@ -94,6 +107,8 @@ function mount(first: RunView, { strict = false } = {}) {
     runStep,
     setRun,
     refresh,
+    readRun,
+    server,
     steps: () => runStep.mock.calls.map(([input]) => input.step),
     hook: () => hook,
     show(next: RunView) {
@@ -119,6 +134,11 @@ function mount(first: RunView, { strict = false } = {}) {
 }
 
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+/** `n` turns of 3 s, one at a time: each answer is drawn before the next timer is set. */
+const turns = async (n: number) => {
+  for (let i = 0; i < n; i += 1) await wait(3_000);
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -178,14 +198,15 @@ describe("useBrandRun starts the ready step", () => {
     expect(page.steps()).toEqual(["logo"]);
   });
 
-  it("does not call again while the views keep naming an answered step, and keeps reading", async () => {
+  it("does not call again while the views keep naming an answered step, and keeps asking", async () => {
     const page = mount(ready());
     await page.answer(0);
     page.show(ready());
     page.show(ready());
-    await wait(9_000);
+    await turns(3);
     expect(page.runStep).toHaveBeenCalledTimes(1);
-    expect(page.refresh.mock.calls.length).toBeGreaterThan(1);
+    expect(page.readRun).toHaveBeenCalledTimes(3);
+    expect(page.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("stops at a refused call, says so, and calls again only on go on", async () => {
@@ -236,33 +257,90 @@ describe("a view that changes under a call", () => {
 });
 
 describe("a running step (rows 2 and 13)", () => {
-  it("row 13: with the step running elsewhere, reads every 3 s and calls nothing", async () => {
+  it("row 13: with the step running elsewhere, asks every 3 s and calls nothing", async () => {
     const page = mount(running());
     await wait(2_999);
-    expect(page.refresh).not.toHaveBeenCalled();
+    expect(page.readRun).not.toHaveBeenCalled();
     await wait(1);
-    expect(page.refresh).toHaveBeenCalledTimes(1);
+    expect(page.readRun.mock.calls).toEqual([[{ projectId: "p1" }]]);
     await wait(3_000);
-    expect(page.refresh).toHaveBeenCalledTimes(2);
     page.show(running());
     await wait(3_000);
-    expect(page.refresh).toHaveBeenCalledTimes(3);
+    expect(page.readRun).toHaveBeenCalledTimes(3);
     expect(page.runStep).not.toHaveBeenCalled();
+    // The same number of events: the page is not read again.
+    expect(page.refresh).not.toHaveBeenCalled();
   });
 
-  it("stops reading once the step ends", async () => {
+  it("reads the page again once the number of events has changed, and only then", async () => {
+    const page = mount(running());
+    await wait(3_000);
+    page.server.events = 1;
+    await wait(3_000);
+    expect(page.refresh).toHaveBeenCalledTimes(1);
+    page.show(view("on", null, { positioning: "running" }, 1));
+    await wait(9_000);
+    expect(page.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks one at a time while an answer is slow", async () => {
+    const page = mount(running());
+    page.readRun.mockImplementationOnce(() => new Promise(() => {}));
+    await wait(3_000);
+    page.show(running());
+    await wait(30_000);
+    expect(page.readRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up after three asks with no answer, never reads the page, and go on asks again", async () => {
+    const page = mount(running());
+    page.server.answers = "no";
+    await turns(2);
+    expect(page.hook().halted).toBeNull();
+    await turns(1);
+    expect(page.hook().halted).toBe("unreachable");
+    await turns(5);
+    expect(page.readRun).toHaveBeenCalledTimes(3);
+    expect(page.refresh).not.toHaveBeenCalled();
+    page.server.answers = "yes";
+    page.goOn();
+    expect(page.hook().halted).toBeNull();
+    // The run is on already: going on writes nothing.
+    expect(page.setRun).not.toHaveBeenCalled();
+    await wait(3_000);
+    expect(page.readRun).toHaveBeenCalledTimes(4);
+  });
+
+  it("counts asks with no answer in a row only", async () => {
+    const page = mount(running());
+    for (const answers of ["no", "no", "yes", "no", "no"] as const) {
+      page.server.answers = answers;
+      await wait(3_000);
+    }
+    expect(page.hook().halted).toBeNull();
+  });
+
+  it("stops asking at a refusal and says so", async () => {
+    const page = mount(running());
+    page.server.answers = "refuses";
+    await wait(30_000);
+    expect(page.hook().halted).toBe("refused");
+    expect(page.readRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops asking once the step ends", async () => {
     const page = mount(running());
     page.show(view("ended", null, { positioning: "filled" }));
     await wait(30_000);
-    expect(page.refresh).not.toHaveBeenCalled();
+    expect(page.readRun).not.toHaveBeenCalled();
   });
 
   it.each(["none", "stopped", "ended"] as const)(
-    "reads a step that a person started while the run is %s",
+    "asks about a step that a person started while the run is %s",
     async (state) => {
       const page = mount(running("logo", state));
       await wait(3_000);
-      expect(page.refresh).toHaveBeenCalledTimes(1);
+      expect(page.readRun).toHaveBeenCalledTimes(1);
       expect(page.runStep).not.toHaveBeenCalled();
     },
   );
@@ -275,17 +353,18 @@ describe("a reload and a second hook (row 5)", () => {
     const second = mount(running());
     await wait(9_000);
     expect(second.runStep).not.toHaveBeenCalled();
-    expect(second.refresh).toHaveBeenCalled();
+    expect(second.readRun).toHaveBeenCalled();
     await first.answer(0);
     expect(first.refresh).not.toHaveBeenCalled();
   });
 
-  it("a second hook given the same view does not call, and reads for a newer one", async () => {
+  it("a second hook given the same view does not call, and asks for a newer one", async () => {
     const run = ready();
     const first = mount(run);
     const second = mount(run);
     expect(first.runStep).toHaveBeenCalledTimes(1);
     expect(second.runStep).not.toHaveBeenCalled();
+    second.server.events = 1;
     await wait(3_000);
     expect(second.refresh).toHaveBeenCalledTimes(1);
   });
@@ -389,6 +468,8 @@ describe("stop and go on (row 4)", () => {
     else await page.answerPress(0, { ok: false });
     expect(page.hook().halted).toBe(why);
     expect(page.hook().pending).toBeNull();
+    // With no answer the page is not read: that would leave it on the browser's error page.
+    expect(page.refresh).toHaveBeenCalledTimes(kind === "no answer" ? 0 : 1);
     page.show(ready("brand"));
     await wait(30_000);
     expect(page.runStep).not.toHaveBeenCalled();
@@ -420,10 +501,10 @@ describe("stop and go on (row 4)", () => {
 });
 
 describe("a call with no answer", () => {
-  it("is tried again after 3 s on the view read meanwhile", async () => {
+  it("is tried again after 3 s, without reading the page meanwhile", async () => {
     const page = mount(ready());
     await page.lose(0);
-    expect(page.refresh).toHaveBeenCalledTimes(1);
+    expect(page.refresh).not.toHaveBeenCalled();
     page.show(ready());
     await wait(2_999);
     expect(page.runStep).toHaveBeenCalledTimes(1);
@@ -443,8 +524,7 @@ describe("a call with no answer", () => {
     await wait(60_000);
     expect(page.runStep).toHaveBeenCalledTimes(3);
     expect(page.hook().halted).toBe("unreachable");
-    // One read after each lost call, none once given up.
-    expect(page.refresh).toHaveBeenCalledTimes(3);
+    expect(page.refresh).not.toHaveBeenCalled();
     page.goOn();
     expect(page.runStep).toHaveBeenCalledTimes(4);
     expect(page.hook().halted).toBeNull();
@@ -467,7 +547,7 @@ describe("a call with no answer", () => {
     expect(page.runStep).toHaveBeenCalledTimes(5);
   });
 
-  it("is not tried again when the view read meanwhile shows the step running", async () => {
+  it("is not tried again when a newer view shows the step running", async () => {
     const page = mount(ready());
     await page.lose(0);
     page.show(running());
