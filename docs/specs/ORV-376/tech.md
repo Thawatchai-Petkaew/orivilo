@@ -346,3 +346,13 @@ ORV-369 is open too. It shares `openrouter.ts`, `index.ts` and `anthropic-direct
 Another draft for the same values, or of one part alone; one press that agrees to all four; a slogan; the choice of "ครับ" or "ค่ะ"; words changed by an instruction (ORV-369 slice b, which adds the instruction to `on`); the chat knowing these words; a longer list of places; one shell for the four draft doors; a person's marks on the evaluation set.
 
 Confirmation: not confirmed yet; follow-up: the tests of section 13 on PR 1 and PR 2, the two `security` reviews, and the trial and recorded runs of section 9, which also settle whether 4,000 tokens and 60 s are enough.
+
+## The line on a picture, `book-line-1` (2026-12-25)
+
+Pages 37, 40 and 42 (ORV-377) and 43, 44 and 45 (ORV-371) carry one line of the brand in large type on a picture. The owner's pictures stand on a line of 21 characters; a recorded core idea has 30 to 88. The key messages are short enough, so no other field is asked for:
+
+1. the first key message of at most 30 characters, in the order the person has them;
+2. with none that short, the shortest message;
+3. with no brand words yet, the core idea.
+
+A character is one the eye sees: Thai marks over and under a letter do not count. In the second recorded run every one of the 18 brands has a message of 37 characters at most, 16 of them of 30 at most, the nine Thai ones of 22 at most. The person changes the line by editing a message or by moving it up. One function in the engine answers, with a test for each of the three steps and for both sides of 30; the first of the two cards that needs it builds it.
