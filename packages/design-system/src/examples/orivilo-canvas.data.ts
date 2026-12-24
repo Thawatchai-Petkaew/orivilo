@@ -9,6 +9,21 @@
  * hex values live in `PALETTE`, `NODES` (history, contrast and the demo's read back) and the image
  * prompts only. These types are page-local and are not exported from the package.
  */
+import {
+  coverCrop,
+  homography,
+  phoneView,
+  placeOnQuad,
+  quadInTile,
+  SCENE_BY_ID,
+  type Box,
+  type Device,
+  type PhoneCrop,
+  type PhoneView,
+  type Pt,
+  type Quad,
+  type Size,
+} from "@orivilo/intent-engine";
 import type {
   BoardEdge,
   BoardNode,
@@ -78,18 +93,10 @@ export type PaletteId = "violet" | "violetDark" | "ink" | "canvas" | "lime";
 /** The personality axes of the shared catalog group `direction.axes`. */
 export type AxisId = "playful" | "expressive" | "structured" | "warm" | "premium";
 
-// Geometry: design px of the 1280 x 800 art unless a comment says otherwise.
-export interface Size {
-  w: number;
-  h: number;
-}
-export interface Box extends Size {
-  x: number;
-  y: number;
-}
-export type Pt = readonly [x: number, y: number];
-/** Top start, top end, bottom end, bottom start: percent of the image in a record, px of a tile after quadInTile. */
-export type Quad = readonly [Pt, Pt, Pt, Pt];
+// Geometry: design px of the 1280 x 800 art unless a comment says otherwise. The placement of a piece
+// on a scene and the scenes' measured numbers are the engine's (ORV-371): one copy, read here.
+export { coverCrop, homography, phoneView, placeOnQuad, quadInTile };
+export type { Box, Device, PhoneCrop, PhoneView, Pt, Quad, Size };
 
 /**
  * A line of words: a catalog key (with the values of its placeholders) or literal data. Data may
@@ -887,13 +894,6 @@ export interface ImageCheck {
   checkedBy: string;
   checkedOn: string; // YYYY-MM-DD
 }
-/** A phone in a picture, measured in image px: the frame, the display, its corner and the camera pill. */
-export interface Device {
-  body: Box;
-  screen: Box;
-  radius: number;
-  island: Box;
-}
 /** An AI image: made from the prompt beside its file, checked for no text and no marks. */
 export interface AiImageRecord {
   id: Exclude<ImageId, GlassId>;
@@ -1094,13 +1094,6 @@ const GLASS_MADE_ON = "2026-11-30";
 const SCENES_MADE_ON = "2026-11-30";
 const SCENES_CHECKED_BY = "main session, ORV-332 comment 11010";
 const SCENES_CHECKED_ON = "2026-12-05";
-/**
- * The badge's face less the clip's hole and its slot, in face px from the face's top start (design 15.2.2):
- * the rounded rectangle 392 x 596 with 25 px corners grown by one px on every side (ORV-329 S3-3, so no hairline of
- * the scene's plate stays outside the art), then the clip plate and the slot, cut out by the even-odd rule.
- */
-const BADGE_CLIP =
-  "M 25 -1 H 367 A 26 26 0 0 1 393 25 V 571 A 26 26 0 0 1 367 597 H 25 A 26 26 0 0 1 -1 571 V 25 A 26 26 0 0 1 25 -1 Z M 170 -1 V 28 H 165 Q 155 28 155 38 V 39 Q 155 49 165 49 H 227 Q 237 49 237 39 V 38 Q 237 28 227 28 H 222 V -1 Z";
 const HERO_REFERENCE = "orivilo-mark-on-ink.svg.png, the real mark rendered from its SVG";
 
 function check(subject: string, noMarks: ImageCheck["noMarks"] = true): ImageCheck {
@@ -1236,16 +1229,10 @@ Color palette: Violet #7A22C7 across the set; white #FFFFFF cards; near-black #1
 Text (verbatim): none.
 Constraints: Exactly one flat blank surface for the mark (the top card's face), its four corners near the targets above, evenly lit, with no glare, curl or text on it. That surface is one even white with nothing on it: no texture, print, emboss or edge colour. No text, letters, numbers, logos, marks, icons or interface anywhere in the image. No people and no hands.
 Avoid: mockup-template look, glossy reflections, clutter, sparkles, neon glow, gradients, purple that drifts to blue or pink, lime or green, heavy vignette, CGI look, watermark, border, frame, transparent areas. Wood, marble, plants, a laptop, a coffee cup. The image is fully opaque and fills every pixel to all four edges.`,
-    width: 1254,
-    height: 1254,
+    width: SCENE_BY_ID["scene-card"].size.w,
+    height: SCENE_BY_ID["scene-card"].size.h,
     treatment: "photo",
-    // Measured on the made image, percent of the image (design revision 5.1, "04 Brand in use").
-    quad: [
-      [21.7, 39.7],
-      [72.7, 31.8],
-      [78.7, 61.5],
-      [27.4, 68.2],
-    ],
+    quad: SCENE_BY_ID["scene-card"].quad,
     generatedWith: MADE_WITH,
     generatedOn: MADE_ON,
     termsUrl: TERMS,
@@ -1269,15 +1256,10 @@ Color palette: Violet #7A22C7 panel; near-black #16151D wall and floor. No other
 Text (verbatim): none.
 Constraints: Exactly one flat blank surface for the mark (the panel), its four corners near the targets above, evenly lit, with no glare, curl or text on it. The panel face is one even violet with no seams, screws, letters or reflections. No text, letters, numbers, logos, marks, icons or interface anywhere in the image. No people and no hands.
 Avoid: mockup-template look, glossy reflections, a second blank surface, clutter, sparkles, neon glow, gradients, purple that drifts to blue or pink, lime or green, heavy vignette, CGI look, watermark, border, frame, transparent areas. Neon tubes, backlit glow, plants, a reception desk, a person. The image is fully opaque and fills every pixel to all four edges.`,
-    width: 1254,
-    height: 1254,
+    width: SCENE_BY_ID["scene-sign"].size.w,
+    height: SCENE_BY_ID["scene-sign"].size.h,
     treatment: "photo",
-    quad: [
-      [16.7, 32.3],
-      [82.8, 24.1],
-      [82.8, 71.2],
-      [16.7, 64.8],
-    ],
+    quad: SCENE_BY_ID["scene-sign"].quad,
     generatedWith: MADE_WITH,
     generatedOn: MADE_ON,
     termsUrl: TERMS,
@@ -1338,23 +1320,10 @@ Soft, even studio light from the upper left. A soft, short shadow on the floor u
 Nothing else in the scene: no hands, no people, no plants, no props, no text anywhere, no brand marks, no gradient glow, no light effects.
 
 Photorealistic, sharp, clean.`,
-    width: 1536,
-    height: 1024,
+    width: SCENE_BY_ID["scene-two-phones"].size.w,
+    height: SCENE_BY_ID["scene-two-phones"].size.h,
     treatment: "photo",
-    devices: [
-      {
-        body: { x: 340, y: 168, w: 345, h: 684 },
-        screen: { x: 353.9, y: 178.1, w: 317.2, h: 667.9 },
-        radius: 40.6,
-        island: { x: 477, y: 187.9, w: 71.1, h: 18.1 },
-      },
-      {
-        body: { x: 852, y: 168, w: 346, h: 684 },
-        screen: { x: 865.9, y: 178.1, w: 318.2, h: 667.9 },
-        radius: 40.8,
-        island: { x: 989.3, y: 187.9, w: 71.3, h: 18.2 },
-      },
-    ],
+    devices: SCENE_BY_ID["scene-two-phones"].devices,
     generatedWith: MADE_WITH,
     generatedOn: SCENES_MADE_ON,
     termsUrl: TERMS,
@@ -1383,15 +1352,10 @@ Below the wall is a strip of dark stone paving, slightly damp, about 14 percent 
 Nothing else in the scene: no people, no cars, no plants, no signs, no text anywhere, no brand marks, no stickers, no graffiti.
 
 Photorealistic, sharp, moody, low key.`,
-    width: 1536,
-    height: 1024,
+    width: SCENE_BY_ID["scene-poster"].size.w,
+    height: SCENE_BY_ID["scene-poster"].size.h,
     treatment: "photo",
-    quad: [
-      [35.87, 16.21],
-      [64.13, 16.21],
-      [64.13, 77.15],
-      [35.87, 77.15],
-    ],
+    quad: SCENE_BY_ID["scene-poster"].quad,
     generatedWith: MADE_WITH,
     generatedOn: SCENES_MADE_ON,
     termsUrl: TERMS,
@@ -1418,15 +1382,10 @@ Above, a dark ceiling with two thin lines of cool white strip light running left
 Nothing else in the scene: no people, no trains, no benches, no signs, no text anywhere, no brand marks, no stickers.
 
 Photorealistic, sharp, cinematic, low key.`,
-    width: 1536,
-    height: 1024,
+    width: SCENE_BY_ID["scene-panel"].size.w,
+    height: SCENE_BY_ID["scene-panel"].size.h,
     treatment: "photo",
-    quad: [
-      [19.92, 30.47],
-      [80.08, 30.47],
-      [80.08, 68.07],
-      [19.92, 68.07],
-    ],
+    quad: SCENE_BY_ID["scene-panel"].quad,
     generatedWith: MADE_WITH,
     generatedOn: SCENES_MADE_ON,
     termsUrl: TERMS,
@@ -1451,16 +1410,11 @@ The background is a seamless very dark charcoal wall, almost black, with a soft 
 Nothing else in the scene: no hands, no people, no props, no text anywhere, no brand marks.
 
 Photorealistic, sharp, cinematic, low key.`,
-    width: 1536,
-    height: 1024,
+    width: SCENE_BY_ID["scene-badge"].size.w,
+    height: SCENE_BY_ID["scene-badge"].size.h,
     treatment: "photo",
-    quad: [
-      [37.24, 28.03],
-      [62.76, 28.03],
-      [62.76, 86.23],
-      [37.24, 86.23],
-    ],
-    clip: BADGE_CLIP,
+    quad: SCENE_BY_ID["scene-badge"].quad,
+    clip: SCENE_BY_ID["scene-badge"].clip,
     generatedWith: MADE_WITH,
     generatedOn: SCENES_MADE_ON,
     termsUrl: TERMS,
@@ -1536,126 +1490,6 @@ Photorealistic, sharp, cinematic, low key.`,
     madeOn: GLASS_MADE_ON,
   },
 ];
-
-// ---- the scene quad helper (gap 22)
-
-/** The cover crop of an image in a tile: scale s and offset (dx, dy) in tile px. */
-export function coverCrop(tile: Size, image: Size): { s: number; dx: number; dy: number } {
-  const s = Math.max(tile.w / image.w, tile.h / image.h);
-  return { s, dx: (tile.w - image.w * s) / 2, dy: (tile.h - image.h * s) / 2 };
-}
-
-/** A record's quad, percent of the image, in tile px through the cover crop. */
-export function quadInTile(quad: Quad, tile: Size, image: Size): Quad {
-  const { s, dx, dy } = coverCrop(tile, image);
-  const map = ([x, y]: Pt): Pt => [dx + (x / 100) * image.w * s, dy + (y / 100) * image.h * s];
-  return [map(at(quad, 0)), map(at(quad, 1)), map(at(quad, 2)), map(at(quad, 3))];
-}
-
-/**
- * The homography H = [[a, b, c], [d, e, f], [g, h, 1]] (row major, 9 values) that takes the face
- * rectangle (0, 0) to (w, h) onto `to`, corners in Quad order. Solved as an 8 x 8 system.
- */
-export function homography(face: Size, to: Quad): readonly number[] {
-  const from: readonly Pt[] = [
-    [0, 0],
-    [face.w, 0],
-    [face.w, face.h],
-    [0, face.h],
-  ];
-  // Each corner gives two rows of: a x + b y + c - g x u - h y u = u, and the same for d, e, f, v.
-  const m: number[][] = [];
-  from.forEach(([x, y], i) => {
-    const [u, v] = at(to, i);
-    m.push([x, y, 1, 0, 0, 0, -x * u, -y * u, u], [0, 0, 0, x, y, 1, -x * v, -y * v, v]);
-  });
-  // Gauss-Jordan with partial pivoting.
-  for (let col = 0; col < 8; col++) {
-    let best = col;
-    for (let r = col + 1; r < 8; r++) {
-      if (Math.abs(at(at(m, r), col)) > Math.abs(at(at(m, best), col))) best = r;
-    }
-    const swap = at(m, col);
-    m[col] = at(m, best);
-    m[best] = swap;
-    const pivotRow = at(m, col);
-    const pivot = at(pivotRow, col);
-    for (let k = col; k < 9; k++) pivotRow[k] = at(pivotRow, k) / pivot;
-    for (let r = 0; r < 8; r++) {
-      if (r === col) continue;
-      const row = at(m, r);
-      const factor = at(row, col);
-      if (factor === 0) continue;
-      for (let k = col; k < 9; k++) row[k] = at(row, k) - factor * at(pivotRow, k);
-    }
-  }
-  return [...m.map((row) => at(row, 8)), 1];
-}
-
-/**
- * The CSS transform of a face-sized box with transform-origin 0 0 in the tile:
- * `matrix3d(a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, c, f, 0, 1)` (CSS lists columns).
- */
-export function placeOnQuad(quad: Quad, face: Size, tile: Size, image: Size): string {
-  const [a, b, cc, dd, e, f, g, h] = homography(face, quadInTile(quad, tile, image));
-  return `matrix3d(${[a, dd, 0, g, b, e, 0, h, 0, 0, 1, 0, cc, f, 0, 1].join(", ")})`;
-}
-
-// ---- the phone picture (design rows 4.1 and 4.2)
-
-/** How the phone picture sits in a tile: the whole picture covering it, or the upper part of the phone. */
-export type PhoneCrop = "whole" | { inset: number } | { centre: number };
-export interface PhoneView {
-  s: number; // tile px per image px
-  picture: Box; // the picture in the tile
-  screen: Box; // the display in the tile
-  radius: number; // the display's corner in tile px
-  k: number; // tile px per design px of the 390 wide screen
-  design: Size; // the screen's own box in design px, 390 wide
-  island: Box; // the camera pill in design px of the screen
-}
-
-/**
- * Where the phone picture and its display sit in a tile (row 4.2). `whole` covers the tile, centred.
- * `{ inset }` puts the body's start, end and top edges at `inset` of the tile width from the tile's
- * edges and lets the phone run off the bottom. `{ centre }` centres the body in the tile at that share of its height. Only a scale and a translate: the picture is a
- * straight-on view, so no quad is needed.
- */
-export function phoneView(tile: Size, image: Size, device: Device, crop: PhoneCrop): PhoneView {
-  const { body, screen, radius, island } = device;
-  let s: number;
-  let dx: number;
-  let dy: number;
-  if (crop === "whole") {
-    ({ s, dx, dy } = coverCrop(tile, image));
-  } else if ("centre" in crop) {
-    // The body centred in the tile, its height this share of the tile's (page 36's phone tile, design 15.2.5).
-    s = (tile.h * crop.centre) / body.h;
-    dx = tile.w / 2 - (body.x + body.w / 2) * s;
-    dy = tile.h / 2 - (body.y + body.h / 2) * s;
-  } else {
-    const m = tile.w * crop.inset;
-    s = (tile.w - 2 * m) / body.w;
-    dx = m - body.x * s;
-    dy = m - body.y * s;
-  }
-  const k = (screen.w * s) / 390;
-  const per = screen.w / 390; // image px per design px
-  return {
-    s,
-    picture: { x: dx, y: dy, w: image.w * s, h: image.h * s },
-    screen: { x: dx + screen.x * s, y: dy + screen.y * s, w: screen.w * s, h: screen.h * s },
-    radius: radius * s,
-    k,
-    design: { w: 390, h: screen.h / per },
-    island: {
-      x: (island.x - screen.x) / per,
-      y: (island.y - screen.y) / per,
-      w: island.w / per,
-      h: island.h / per,
-    },
-  };
-}
 
 // ---- the chapter camera (C12)
 

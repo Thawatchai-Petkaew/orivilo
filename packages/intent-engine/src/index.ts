@@ -61,3 +61,6 @@ export {
   mediaTypeOf,
 } from "./openrouter-image";
 export * from "./business/logo-image";
+export * from "./business/scene-paint";
+export * from "./business/scene-place";
+export * from "./business/scenes";
