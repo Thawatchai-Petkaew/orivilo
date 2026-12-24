@@ -1,7 +1,7 @@
 ---
 issue: ORV-362
 lane: L
-version: 1
+version: 1.1
 ---
 
 # ORV-362: AI drafts the core idea and the personality, and the name starts filled in
@@ -47,9 +47,15 @@ The run starts this draft before the person has agreed the positioning. This car
 ## Bounds
 
 - Paid AI calls per brand: one text call. It counts in the spend cap and the `ai-read` limit of today.
-- The evaluation set: 18 made-up cases, Thai and English, with cases whose answers hold text that gives the AI an order. Its run is approved within US$3 for ORV-362 to ORV-364 together (ORV-360 comment 11489); each run states its calls and cost first.
+- The evaluation set: 20 made-up cases, Thai and English, with cases whose answers hold text that gives the AI an order. Its run is approved within US$3 for ORV-362 to ORV-364 together (ORV-360 comment 11489); each run states its calls and cost first.
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
 - An AI draft stays labelled as an AI draft.
+
+## Rows per PR
+
+- PR 321: rows 8
+
+PR 321 is the server side: the job, the stored draft, the rules and the action, with no screen. The screen PR covers every row.
 
 ## Rows that render nothing
 
@@ -61,4 +67,5 @@ AI ideas for the name, the run itself, chat, colours, and changing an answer tha
 
 ## Changelog
 
+- v1.1 (2026-12-24): 20 cases, and the rows of the server PR.
 - v1 (2026-12-24): first version, from slice B of ORV-360.
