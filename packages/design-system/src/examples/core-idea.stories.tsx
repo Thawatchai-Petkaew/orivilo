@@ -38,6 +38,8 @@ type Project = {
   draft?: StoredBrandDraft;
   /** What a Draft press gives: a stored draft, or "stopped". Absent, no Draft button. */
   drafts?: StoredBrandDraft | "stopped";
+  /** The entry saved in another tab; a button outside the board brings it. */
+  elsewhere?: StoredEntry;
 };
 
 /** What the stub action answers: saved, or a line the page would have resolved from `saved.errors.*`. */
@@ -102,6 +104,17 @@ function BoardHost({ locale, projects }: { locale: Lang; projects: Project[] }) 
           ))}
         </div>
       ) : null}
+      {project.elsewhere === undefined ? null : (
+        <button
+          type="button"
+          data-elsewhere=""
+          onClick={() =>
+            setEntries((now) => now.map((e) => replaced(e, project.elsewhere as StoredEntry)))
+          }
+        >
+          {"Saved in another tab"}
+        </button>
+      )}
       <BusinessBoardScreen
         access="ready"
         view={view}
@@ -1047,5 +1060,36 @@ export const CoreIdeaChangeEnglish: Story = {
   render: hostedEnglish([agreedIdea("en")]),
   play: async ({ canvasElement }) => {
     await changePlay(canvasElement, en, "en");
+  },
+};
+
+/**
+ * ORV-373: a drafted idea is being edited, the step is closed, and a core idea arrives from another
+ * tab. The typed text is still there when the step opens again, in the two fields, and this tab's
+ * save closes them.
+ */
+export const CoreIdeaArrivedElsewhere: Story = {
+  render: hosted("th", [
+    draftable("th", {
+      draft: BRAND_DRAFTS.th,
+      elsewhere: coreIdeaEntry(CORE_IDEA_TEXT.th.statement, CORE_IDEA_TEXT.th.remember),
+    }),
+  ]),
+  play: async ({ canvasElement }) => {
+    enter.mockReset();
+    enter.mockResolvedValue({ ok: true });
+    const { v } = await openCore(canvasElement, th);
+    await userEvent.click(optionChoice(v, "edit", 1));
+    await userEvent.clear(textareasOf(v)[0] as HTMLTextAreaElement);
+    await userEvent.paste("ข้อความที่พิมพ์ไว้");
+    await closeViewer(canvasElement);
+    await userEvent.click(canvasElement.querySelector("[data-elsewhere]") as HTMLElement);
+    const { v: again } = await openCore(canvasElement, th);
+    await expect(stateLineOf(again).dataset["nodeState"]).toBe("agreed");
+    await expect(textareasOf(again).map((t) => t.value)).toEqual(["", "ข้อความที่พิมพ์ไว้"]);
+    await userEvent.click(choiceOf(again, "save"));
+    await waitFor(() => expect(again.querySelector("[data-editor]")).toBeNull());
+    await expect(enter).toHaveBeenCalledTimes(1);
+    await expect(textOf(fieldOf(again, "coreIdea"))).toContain("ข้อความที่พิมพ์ไว้");
   },
 };

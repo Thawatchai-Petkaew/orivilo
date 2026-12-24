@@ -656,9 +656,13 @@ export function formatSavedAt(iso: string, locale: Locale): string {
  */
 export function axisWords(m: Messages, axis: PersonalityAxis, point: AxisPoint): string {
   const { low, high } = m.business.axis[axis];
-  if (point === 3) return fill(m.business.identity.between, { low, high });
   const end = point < 3 ? low : high;
-  return point === 1 || point === 5 ? end : fill(m.business.identity.leans, { end });
+  if (point === 1 || point === 5) return end;
+  // Inside a sentence an end's word starts small. Thai has no case, so it reads unchanged.
+  const inside = (word: string) => word.charAt(0).toLowerCase() + word.slice(1);
+  return point === 3
+    ? fill(m.business.identity.between, { low: inside(low), high: inside(high) })
+    : fill(m.business.identity.leans, { end: inside(end) });
 }
 
 /** Notes, meta: the `FIELD_NOTE` of the brand report. */

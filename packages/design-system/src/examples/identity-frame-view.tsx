@@ -20,6 +20,7 @@ import { axisWords, FIELD_NOTE } from "./business-text";
 import {
   AnswerField,
   DraftStopped,
+  editorDone,
   FailureRegion,
   FIELD_GRID,
   FIELD_WIDE,
@@ -179,7 +180,8 @@ export function IdentityFrameView({
   }, [focus]);
 
   const held =
-    controls?.editor?.node === "identity-frame" && (controls.editor.from ?? null) === answer
+    controls?.editor?.node === "identity-frame" &&
+    !editorDone(controls.editor, answer, controls.failure !== undefined)
       ? controls.editor
       : null;
   // A stored draft fills the fields until the person types, saves or cancels; it is in no state
@@ -194,7 +196,7 @@ export function IdentityFrameView({
       ? draftEditorOf(node.draft)
       : null;
   const editor = held ?? proposed;
-  // An editor opened on another answer has no save left to make.
+  // An editor whose save landed has nothing left to do.
   const stale = controls?.editor?.node === "identity-frame" && held === null;
   const onEditor = controls?.onEditor;
   useEffect(() => {
@@ -286,6 +288,7 @@ export function IdentityFrameView({
       },
     };
     setPressed("save");
+    controls.onEditor({ ...editor, from: answer ?? undefined, sent: true });
     controls.onEnter(request);
   };
 
@@ -309,7 +312,7 @@ export function IdentityFrameView({
           value={editor[key]}
           onChange={(event) => {
             without(TEXT_PATHS[key]);
-            controls.onEditor({ ...editor, [key]: untabbed(event.target.value) });
+            controls.onEditor({ ...editor, [key]: untabbed(event.target.value), sent: false });
           }}
         />
       </Field>
@@ -335,7 +338,8 @@ export function IdentityFrameView({
           {PERSONALITY_AXES.map((axis) => {
             const point = editor.axes[axis];
             return (
-              <div key={axis} className="min-w-0" data-scale={axis}>
+              // Balanced lines, so a label's required mark never stands alone on one.
+              <div key={axis} className="min-w-0 text-balance" data-scale={axis}>
                 <Field
                   group
                   required
@@ -353,6 +357,7 @@ export function IdentityFrameView({
                       controls.onEditor({
                         ...editor,
                         axes: { ...editor.axes, [axis]: Number(value) as AxisPoint },
+                        sent: false,
                       });
                     }}
                   >

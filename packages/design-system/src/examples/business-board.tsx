@@ -57,7 +57,7 @@ import {
   type FoundationEditor,
   FoundationNodeView,
 } from "./foundation-view";
-import { savedAnswerOf } from "./foundation-parts";
+import { editorDone, savedAnswerOf } from "./foundation-parts";
 import { DraftImage, LOGO_IDLE, type LogoMarkControls } from "./logo-mark-view";
 import {
   type CardBox,
@@ -159,13 +159,14 @@ function savedOffScreen(
   view: BusinessView,
   editors: FoundationEditors,
   shown: string | undefined,
+  outcomes: NonNullable<BusinessBoardScreenProps["foundation"]>["outcomes"],
 ): FoundationId[] {
   return view.foundation.flatMap((node) => {
     const editor = editors[node.id];
     if (editor === undefined || node.id === shown) return [];
     if (
       (editor.node === "identity-frame" || editor.node === "name" || editor.node === "core-idea") &&
-      (editor.from ?? null) !== savedAnswerOf(node)
+      editorDone(editor, savedAnswerOf(node), outcomes?.[node.id]?.failure !== undefined)
     )
       return [node.id];
     if (node.id === "color" && editor.node === "color") {
@@ -283,7 +284,7 @@ function ReadyBoard({
   const [seenView, setSeenView] = useState(view);
   if (seenView !== view) {
     setSeenView(view);
-    const saved = savedOffScreen(seenView, view, editors, openedId);
+    const saved = savedOffScreen(seenView, view, editors, openedId, foundation?.outcomes);
     if (saved.length > 0) setEditors(without(editors, saved));
     const gate = view.positioning.gate;
     if (openedId !== "positioning" && (gate === "given" || gate === "confirmed")) setEditor(null);

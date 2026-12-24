@@ -807,7 +807,7 @@ describe("brand personality, strings", () => {
       "business.axis.premium.high": "Premium and exclusive",
       "business.identity.axisLegend": "From {low} to {high}",
       "business.identity.leans": "Leans towards {end}",
-      "business.identity.between": "Between {low} and {high}",
+      "business.identity.between": "Halfway from {low} to {high}",
       "business.identity.hypothesis":
         "These five scales are ORIVILO's working words for a brand's personality, not a tested method.",
       "business.identity.describe": "Describe the personality",

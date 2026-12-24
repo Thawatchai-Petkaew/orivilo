@@ -84,6 +84,17 @@ export function savedAnswerOf(node: FoundationNode): string | null {
   return null;
 }
 
+/**
+ * Whether an open editor has nothing left to do: its text was sent and the saved answer is another one
+ * now, with no refusal. An answer that arrives any other way, as from another tab, leaves what was
+ * typed on screen.
+ */
+export const editorDone = (
+  editor: { from?: string | undefined; sent?: boolean | undefined },
+  answer: string | null,
+  failed: boolean,
+) => editor.sent === true && !failed && (editor.from ?? null) !== answer;
+
 /** A tab in pasted text becomes a space (ORV-362 comment 11502). */
 export const untabbed = (text: string) => text.replaceAll("\t", " ");
 

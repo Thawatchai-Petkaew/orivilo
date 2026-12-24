@@ -97,7 +97,10 @@ function Host({
   frame = true,
   companion,
   drafted,
+  elsewhere,
 }: {
+  /** The view this tab reads after the same answer was saved in another tab; a button brings it. */
+  elsewhere?: BusinessView;
   /** What a Draft press gives: the view with the stored draft, or "stopped". Absent, no Draft button. */
   drafted?: BusinessView | "stopped";
   locale: Lang;
@@ -166,6 +169,11 @@ function Host({
               }
         }
       />
+      {elsewhere === undefined ? null : (
+        <button type="button" data-elsewhere="" onClick={() => setView(elsewhere)}>
+          {"Saved in another tab"}
+        </button>
+      )}
       {other === undefined ? null : (
         <div className="mt-6" data-companion={other.id}>
           <FoundationNodeView node={other} heading />
@@ -304,7 +312,10 @@ async function expectFallbacks(v: HTMLElement, text: string) {
 
 /** What a story gives the host beyond the project: read-only, a PR 2 node, the stub's project, a companion. */
 type HostOptions = Partial<
-  Pick<Parameters<typeof Host>[0], "readOnly" | "node" | "after" | "companion" | "drafted">
+  Pick<
+    Parameters<typeof Host>[0],
+    "readOnly" | "node" | "after" | "companion" | "drafted" | "elsewhere"
+  >
 >;
 
 const hosted =
@@ -1337,6 +1348,22 @@ async function narrowEditorPlay(canvasElement: HTMLElement, m: Messages, locale:
   await focusedIs(person);
   await userEvent.paste(PERSONALITY_ANSWERS[locale].person);
   await expectFitsAt360(canvasElement);
+  // No scale's required mark stands alone on a line: it shares one with the word before it.
+  for (const mark of v.querySelectorAll<HTMLElement>("[data-scale] .ds-field__required")) {
+    const label = mark.parentElement as HTMLElement;
+    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+    let last: Node | undefined;
+    for (let t = walker.nextNode(); t !== null; t = walker.nextNode()) {
+      if (!mark.contains(t) && t.textContent?.trim()) last = t;
+    }
+    const end = document.createRange();
+    const length = (last?.textContent ?? "").trimEnd().length;
+    end.setStart(last as Node, length - 1);
+    end.setEnd(last as Node, length);
+    await expect(mark.getBoundingClientRect().top, textOf(label)).toBeLessThan(
+      end.getBoundingClientRect().bottom - 1,
+    );
+  }
   for (const area of [person, never]) {
     await expect(area.scrollWidth).toBeLessThanOrEqual(area.clientWidth);
   }
@@ -2479,5 +2506,61 @@ export const NameStartEmpty: Story = {
     await expect(nameInput(v).value).toBe("");
     await expect(nameInput(v)).toHaveAttribute("data-next-action");
     await expect(saveOf(v)).not.toHaveAttribute("data-next-action");
+  },
+};
+
+/**
+ * ORV-373: text already typed is never lost by an answer that arrives. The same answer is saved in
+ * another tab while the field is open: the editor stays with what was typed, a failed save then
+ * another answer keeps it too, and this tab's own save closes it.
+ */
+async function arrivedPlay(
+  v: HTMLElement,
+  field: () => HTMLInputElement | HTMLTextAreaElement,
+  typed: string,
+) {
+  const arrive = () =>
+    userEvent.click(v.parentElement?.querySelector("[data-elsewhere]") as HTMLElement);
+  enter.mockReset();
+  enter.mockResolvedValue({ ok: false, failure: RATE_LIMITED.th });
+  await userEvent.clear(field());
+  await userEvent.type(field(), typed);
+  await userEvent.click(saveOf(v));
+  await waitFor(() => expect(textOf(failureRegionOf(v))).toContain(RATE_LIMITED.th));
+  await arrive();
+  await expect(v.querySelector("[data-editor]")).not.toBeNull();
+  await expect(field().value).toBe(typed);
+  enter.mockResolvedValue({ ok: true });
+  await userEvent.click(saveOf(v));
+  await waitFor(() => expect(v.querySelector("[data-editor]")).toBeNull());
+  await expect(enter).toHaveBeenCalledTimes(2);
+}
+
+export const NameArrivedElsewhere: Story = {
+  render: hosted("th", foundationProject("th", "agreed"), {
+    ...nameOn("th", "agreed"),
+    elsewhere: foundationProject("th", "agreed", [nameEntry(LONG_WORKING_NAME)]),
+  }),
+  play: async ({ canvasElement }) => {
+    const v = nodeViewOf(canvasElement, "name");
+    await arrivedPlay(v, () => nameInput(v), FIXTURE_NAME);
+    await expect(v.querySelector("bdi")?.textContent).toBe(FIXTURE_NAME);
+  },
+};
+
+export const IdentityArrivedElsewhere: Story = {
+  render: hosted("th", given("th"), {
+    after: afterEntryOn("th", "agreed"),
+    elsewhere: foundationProject("th", "agreed", [
+      givenEntry({ person: "อีกแท็บ", never: "อีกแท็บ" }),
+    ]),
+  }),
+  play: async ({ canvasElement }) => {
+    const v = viewOf(canvasElement);
+    await userEvent.click(choiceIn(v, "change"));
+    await arrivedPlay(v, () => textareasOf(v)[1] as HTMLTextAreaElement, "ข้อความที่พิมพ์ไว้");
+    await expect(textOf(v.querySelector('[data-field="never"] bdi') as HTMLElement)).toBe(
+      "ข้อความที่พิมพ์ไว้",
+    );
   },
 };

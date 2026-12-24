@@ -44,14 +44,17 @@ export type FoundationEditor =
       axes: Partial<Record<PersonalityAxis, AxisPoint>>;
       /** The stored brand draft that filled the fields (ORV-362), sent with the save. */
       draft?: string | undefined;
-      /** The saved answer the editor was opened on (`savedAnswerOf`); once it differs, the save landed. */
+      /** The saved answer the editor was opened on or last sent over (`savedAnswerOf`). */
       from?: string | undefined;
+      /** The text on screen was sent to be saved; typing clears it (`editorDone`). */
+      sent?: boolean | undefined;
     }
   | {
       node: "name";
       name: string;
-      /** The saved name the editor was opened on; absent before one. */
+      /** The saved name the editor was opened on or last sent over; absent before one. */
       from?: string | undefined;
+      sent?: boolean | undefined;
     }
   | {
       node: "core-idea";
@@ -60,6 +63,7 @@ export type FoundationEditor =
       /** The drafted idea being edited, sent with the save; absent for the person's own words. */
       draft?: { id: string; option: 1 | 2 | 3 } | undefined;
       from?: string | undefined;
+      sent?: boolean | undefined;
     }
   // ORV-298 PR 1: the lineup rows as typed; `key` is a stable React key and is never sent.
   | { node: "color"; part: "lineup"; rows: Array<{ key: number; name: string; hex: string }> }

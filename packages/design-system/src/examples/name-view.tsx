@@ -16,6 +16,7 @@ import {
   FIELD_GRID,
   FIELD_WIDE,
   NO_PROJECT,
+  editorDone,
   savedAnswerOf,
   untabbed,
 } from "./foundation-parts";
@@ -85,7 +86,8 @@ export function NameView({
   }, [focus]);
 
   const held =
-    controls?.editor?.node === "name" && (controls.editor.from ?? null) === answer
+    controls?.editor?.node === "name" &&
+    !editorDone(controls.editor, answer, controls.failure !== undefined)
       ? controls.editor
       : null;
   // `name-start-1`: the project name, or nothing when it is too long. In no state until the person
@@ -96,7 +98,7 @@ export function NameView({
       ? startEditor()
       : null;
   const editor = held ?? proposed;
-  // An editor opened on another name has no save left to make.
+  // An editor whose save landed has nothing left to do.
   const stale = controls?.editor?.node === "name" && held === null;
   const onEditor = controls?.onEditor;
   useEffect(() => {
@@ -143,6 +145,7 @@ export function NameView({
       setFocus({ on: "input" });
       return;
     }
+    controls.onEditor({ ...editor, from: answer ?? undefined, sent: true });
     controls.onEnter({ node: "name", kind: "given", payload: { name: editor.name } });
   };
   // What the board's next step points at: the button, or the field when it opened empty.
@@ -170,7 +173,7 @@ export function NameView({
             data-next-action={startsEmpty ? "" : undefined}
             onChange={(event) => {
               setProblem(null);
-              controls.onEditor({ ...editor, name: untabbed(event.target.value) });
+              controls.onEditor({ ...editor, name: untabbed(event.target.value), sent: false });
             }}
           />
         </Field>

@@ -16,6 +16,7 @@ import { FIELD_NOTE, labelOfKey } from "./business-text";
 import {
   AnswerField,
   DraftStopped,
+  editorDone,
   FailureRegion,
   FIELD_GRID,
   FIELD_WIDE,
@@ -121,14 +122,15 @@ export function CoreIdeaView({
   }, [focus]);
 
   const options = answer === null ? node.options : null;
-  // An editor opened on another answer, or on an idea the view no longer holds, is no editor.
+  // An editor whose save landed is no editor.
   const editor =
     controls?.editor?.node === "core-idea" &&
-    (controls.editor.from ?? null) === answer &&
-    (controls.editor.draft === undefined || options?.id === controls.editor.draft.id)
+    !editorDone(controls.editor, answer, controls.failure !== undefined)
       ? controls.editor
       : null;
-  const editing = editor?.draft?.option ?? null;
+  // A drafted idea's row the view no longer holds: its text moves to the two fields.
+  const editing =
+    editor?.draft !== undefined && options?.id === editor.draft.id ? editor.draft.option : null;
   const stale = controls?.editor?.node === "core-idea" && editor === null;
   const onEditor = controls?.onEditor;
   useEffect(() => {
@@ -231,6 +233,7 @@ export function CoreIdeaView({
       },
     };
     setPressed("save");
+    controls.onEditor({ ...editor, from: answer ?? undefined, sent: true });
     controls.onEnter(request);
   };
 
@@ -260,7 +263,7 @@ export function CoreIdeaView({
         value={held.statement}
         onChange={(event) => {
           without(PATHS.statement);
-          controls?.onEditor({ ...held, statement: untabbed(event.target.value) });
+          controls?.onEditor({ ...held, statement: untabbed(event.target.value), sent: false });
         }}
       />
     </Field>
@@ -286,9 +289,9 @@ export function CoreIdeaView({
   if (editor !== null && editing === null && controls !== undefined) {
     return (
       <div ref={editorBox} className="flex min-w-0 flex-col gap-6" data-editor>
-        {chosen === undefined ? null : (
+        {chosen === undefined && editor.draft === undefined ? null : (
           <p className={FIELD_NOTE} data-drafted-by="">
-            {chosen}
+            {chosen ?? m.business.draft.by}
           </p>
         )}
         <Field
@@ -302,7 +305,7 @@ export function CoreIdeaView({
             value={editor.remember}
             onChange={(event) => {
               without(PATHS.remember);
-              controls.onEditor({ ...editor, remember: untabbed(event.target.value) });
+              controls.onEditor({ ...editor, remember: untabbed(event.target.value), sent: false });
             }}
           />
         </Field>

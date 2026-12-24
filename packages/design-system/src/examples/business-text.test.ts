@@ -1649,10 +1649,18 @@ describe("axis-words-1 (ORV-362 row 2)", () => {
   it("reads the five points in English", () => {
     expect(words("en")).toEqual([
       "Quiet",
-      "Leans towards Quiet",
-      "Between Quiet and Bold",
-      "Leans towards Bold",
+      "Leans towards quiet",
+      "Halfway from quiet to bold",
+      "Leans towards bold",
       "Bold",
     ]);
+  });
+
+  it("keeps an end that holds 'and' readable, and a bare end its capital", () => {
+    const m = messagesFor("en");
+    expect(axisWords(m, "structured", 1)).toBe("Free and loose");
+    expect(axisWords(m, "structured", 3)).toBe(
+      "Halfway from free and loose to orderly and precise",
+    );
   });
 });

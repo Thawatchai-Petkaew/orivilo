@@ -792,7 +792,7 @@ export const en: Messages = {
     identity: {
       axisLegend: "From {low} to {high}",
       leans: "Leans towards {end}",
-      between: "Between {low} and {high}",
+      between: "Halfway from {low} to {high}",
       hypothesis:
         "These five scales are ORIVILO's working words for a brand's personality, not a tested method.",
       describe: "Describe the personality",
