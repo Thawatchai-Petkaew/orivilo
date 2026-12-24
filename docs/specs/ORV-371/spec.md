@@ -1,7 +1,7 @@
 ---
 issue: ORV-371
 lane: L
-version: 4
+version: 5
 ---
 
 # ORV-371: the brand in use, a node on the canvas and nine pages of the Brand Book
@@ -34,7 +34,7 @@ The owner's picture of the MVP ends at a Brand Book that shows the brand alive, 
 - **The scene keeps its light.** A face lit brighter than the flat violet stays brighter in the brand's colour. The brand's exact value stands on the colour pages, not in a photograph.
 - **A colour too close to the dark wall** (under 1.25 to 1, a black brand) takes the brand's value for dark grounds on the poster, the panel, the sign and the badge, so the thing can be seen. The card's desk and the phones' backdrop keep the exact colour.
 - **A word stands on a flat face.** On a face that was repainted the ink is chosen against the lightest and the darkest part of that face.
-- **Words on a picture** come from the board: the brand's name, the core idea, a key message once ORV-376 is in, and the host of the website the person gave. No invented address, price, phone number, person or slogan. The stationery and the badge leave those places out.
+- **Words on a picture** come from the board: the brand's name, the core idea, a key message once ORV-376 is in, and the host of the website the person gave. The line on a picture (pages 43, 44 and 45) follows `book-line-1` of ORV-376: the first key message of at most 30 characters, else the shortest message, else the core idea. A core idea is 30 to 88 characters long, and the owner's pictures stand on a line of 21. No invented address, price, phone number, person or slogan. The stationery and the badge leave those places out.
 - **Pages 41, 43 and 45** take a mood board picture when there is one (ORV-370), else the brand's colour.
 
 ## Bounds
@@ -59,6 +59,7 @@ ORV-375 (the logo in pieces), ORV-361 (the book's pages and viewer) and ORV-363 
 
 ## Changelog
 
+- v5 (2026-12-25): which line stands on a picture, `book-line-1`.
 - v4 (2026-12-25): the design of the nine pages and the node; two PRs; the website's host may stand on a thing.
 - v3 (2026-12-24): two rules from the first look at the repainted scenes, and one PR in place of two.
 - v2 (2026-12-24): nine pages in place of four pictures, the scenes repainted by code, the logo from ORV-375 with no white ground (the owner's choice of the 51 pages, ORV-361).
