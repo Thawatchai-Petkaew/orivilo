@@ -62,6 +62,7 @@ describe("the closed lists", () => {
       "business/openProject",
       "business/choosePositioning",
       "business/draftPositioning",
+      "business/draftBrand",
       "business/enterFoundation",
       "business/drawLogoDrafts",
       "business/pickLogoDraft",

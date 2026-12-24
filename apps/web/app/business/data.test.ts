@@ -26,6 +26,8 @@ const state = vi.hoisted(() => ({
   /** The stored draft of the newest intake, with the intake's answers it quotes. */
   draft: null as unknown,
   value: undefined as string | undefined,
+  /** The stored brand draft of the newest intake (ORV-362). */
+  brandDraft: null as unknown,
   /** Every call that reads or writes beside `open`: a limit, the cap, a save of a choice or a draft. */
   beside: [] as string[],
   foundation: [] as unknown[],
@@ -92,6 +94,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
           savedAt: SAVED,
           reading: state.reading,
           positioning: { intakeId: INTAKE, choice: state.choice, draft: state.draft },
+          brandDraft: state.brandDraft,
           foundation: state.foundation,
           logo: state.logo,
         };
@@ -426,7 +429,7 @@ describe("foundation replay", () => {
       state: "given",
       person: "warm, plain, caring",
       axes: expect.arrayContaining([{ axis: "warm", value: 75, point: 4 }]),
-      controls: [],
+      controls: ["edit"],
     });
     expect(state.writes).toEqual([]);
     expect(state.limitsConsumed).toBe(0);
@@ -444,6 +447,28 @@ describe("foundation replay", () => {
     });
   });
 
+  // ORV-362 row 1: the stored brand draft reaches the page as a proposal.
+  it("gives the stored brand draft to Brand personality and Core idea", async () => {
+    state.choice = agreed;
+    state.brandDraft = {
+      id: "b-1",
+      intakeId: INTAKE,
+      modelId: "test/model",
+      options: ["one", "two", "three"].map((statement) => ({ statement, quotes: [] })),
+      brand: { personality: { words: ["warm", "plain", "steady"], never: "rushed", axes: AXES } },
+    };
+    const loaded = await loadProject(PROJECT);
+    state.brandDraft = null;
+    if (loaded.access !== "ready") throw new Error("not ready");
+    expect(loaded.view.foundation[0]).toMatchObject({
+      draft: { id: "b-1", words: ["warm", "plain", "steady"], never: "rushed" },
+      controls: ["describe", "skip", "pick", "edit"],
+    });
+    expect(loaded.view.foundation.find((n) => n.id === "core-idea")).toMatchObject({
+      options: { id: "b-1" },
+    });
+  });
+
   it("gives Brand personality both controls once positioning is agreed and no entry exists", async () => {
     state.choice = agreed;
     const loaded = await loadProject(PROJECT);
@@ -451,7 +476,7 @@ describe("foundation replay", () => {
     expect(loaded.view.foundation[0]).toMatchObject({
       id: "identity-frame",
       state: "empty",
-      controls: ["describe", "skip"],
+      controls: ["draft", "describe", "skip"],
     });
   });
 });
@@ -527,7 +552,7 @@ describe("foundation replay, all four", () => {
       statement: { text: "ทำให้ทุกเช้าง่ายขึ้น", label: "business.positioning.by.own" },
       remember: "กาแฟที่ส่งถึงบ้านทันเวลา",
       unchecked: [],
-      controls: [],
+      controls: ["edit"],
     });
     expect(state.writes).toEqual([]);
     expect(state.limitsConsumed).toBe(0);
@@ -557,7 +582,7 @@ describe("foundation replay, all four", () => {
     expect(loaded.view.foundation[3]).toMatchObject({
       state: "agreed",
       unchecked: ["positioning"],
-      controls: [],
+      controls: ["edit"],
     });
     expect(loaded.view.foundation[1]).toMatchObject({ state: "waiting" });
     expect(state.writes).toEqual([]);

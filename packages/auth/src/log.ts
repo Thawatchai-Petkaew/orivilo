@@ -26,6 +26,7 @@ export const ROUTES = [
   "business/openProject",
   "business/choosePositioning",
   "business/draftPositioning",
+  "business/draftBrand",
   "business/enterFoundation",
   "business/drawLogoDrafts",
   "business/pickLogoDraft",
