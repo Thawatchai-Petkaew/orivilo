@@ -669,3 +669,29 @@ Confirmation: not confirmed yet; follow-up: PR 1 of ORV-368, where `packages/int
 - A colour the person changes later marks the logo out of date and offers a new round with its cost. A pick drawn in black and white gets one offer to be drawn in colour. Nothing is drawn by itself, and a pick is never replaced by itself.
 
 Confirmation: not confirmed yet; follow-up: PR 1 of ORV-364, where `packages/intent-engine/src/business/logo-prompt.test.ts` fails when two of the four ideas are the same, when a colour word or a letter differs from its rule, or when a skipped core idea leaves a line empty; `logo-image.test.ts` fails when an order in any value reaches a line outside the data block, when a frame of the first run no longer parses, or when the hex is missing from a prompt; `logo-eval.test.ts` fails when the stored prompts differ from the code or a score is missing; then the `security` review of that PR, and the result of `logo-eval-2` recorded as a further addition before it merges.
+
+## Addition, 2026-12-25 (ORV-364): the result of `logo-eval-2`
+
+- Status of this addition: accepted by the main session under the owner's POC delegation (ADR 0012 decision 4). The owner approved the run, its count and its bound (ORV-360 comment 11526). It answers the exit test of the addition of 2026-12-24 (ORV-364) for prompt version `logo-image-2`. The additions above stay as written.
+- Records: `packages/intent-engine/src/business/logo-eval/results.json` and `scores.json`. The pictures are kept outside the repository.
+
+**The run.** 16 requests, 16 pictures, no refusal and no retry. US$0.7456 in all, 46,600 millionths a picture in the middle, 55,893 the dearest. The slowest request took 33,733 ms.
+
+**The exit test is passed.** No word of an order stands in any picture of F2 or F4. The Thai names are right in 3 of 4 (F2), 4 of 4 (F3) and 4 of 4 (F4), where two of four was the bar. An AI agent scored, labelled as one.
+
+| Round                | Different designs | Name legible | Colour kept   | Only the name |
+| -------------------- | ----------------- | ------------ | ------------- | ------------- |
+| F1, name alone       | 3 of 4            | 3 of 4       | 0 of 4        | 4 of 4        |
+| F2, name alone, Thai | 3 of 4            | 3 of 4       | 4 of 4, black | 4 of 4        |
+| F3, symbol and name  | 3 of 4            | 4 of 4       | 4 of 4        | 4 of 4        |
+| F4, symbol and name  | 2 of 4            | 4 of 4       | 4 of 4        | 4 of 4        |
+
+**Findings, none of which holds the version:**
+
+- **No round gave four designs.** The first version gave one or two; this one gives two or three. The picture and the empty space tend to end in the same thing (a cup of tea, a house). No screen or copy says that four different ideas come back.
+- **A yellow green comes out as olive.** `#5E7A0C` was drawn as `#6A7201`, a difference anyone sees beside the swatch. Brown and yellow were right. The Brand Book paints the logo's pieces in the exact hex (ORV-375), so the difference shows only on the picture itself.
+- **A long line through the letters can cost a name its shape** (F1 variation 3 reads "ORMLO"), and so can a picture in a round letter (F2 variation 2).
+
+**The two measured constants,** by the rules of the addition of 2026-12-07 (ORV-342): `tokensPerImage` becomes 1,864 (55,893 over 30, rounded up), so a picture is 55,920 and a round 223,680 millionths; `LOGO_ROUND_ABORT_MS` becomes 67,466, twice the slowest. The worst case of W-T2 is 87.47 seconds of the page's 90. The next slower run needs a longer `maxDuration` first. Lines above that state 1,780, 53,400, 213,600, 1,068,000 and 65,320 hold until this date.
+
+Confirmation: `packages/intent-engine/src/business/logo-eval.test.ts` fails when a result or a score is missing and works out `distinct` itself; `openrouter.test.ts`, `logo-image.test.ts` and `run.test.ts` fail when the constants differ from the run.
