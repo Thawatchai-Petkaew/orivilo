@@ -303,3 +303,21 @@ Points 1 to 9 and the additions stay as written, but for the lines named here. N
 - **Not chosen.** Asking before every step: it is the stop the owner decided against. Trying a failed step again by itself: a fault could spend without anyone looking. Consent kept in the browser: another device could not see a stop.
 
 Confirmation: not confirmed yet; follow-up: PR 1 of ORV-368, where `run.integration.test.ts` fails when a run without stored consent, or for a second time, claims a step, `brand-draft-actions.test.ts` fails when the same basis makes a second call, `logo-image.test.ts` fails when any draft text but the core idea enters a prompt, and `actions.test.ts` fails when a run is started without the form's consent; then the `security` review of that PR, and the evaluation set that holds `brand-prompt-2`.
+
+## Addition, 2026-12-24 (ORV-361): a person may take an AI logo draft away, as a picture that says what it is
+
+- Status: accepted on 2026-12-24. The owner approved the download and its label (ORV-360 comment 11489). G2 passed by Claude under the owner's POC delegation (ADR 0012 decision 4; ORV-361 comment 11512).
+- Design: `docs/specs/ORV-361/design.md` sections 7 and 11. The rule is `logo-export-1` in `docs/specs/ORV-360/spec.md`.
+
+Point 6 stays as written. Its line that a raster image is "never the delivered logo file" reads like this from here on:
+
+- **The picture of a draft may leave the product,** as a file the person downloads and on the pages of the Brand Book they print. It is still a draft and not the delivered logo file, which stays a vector file (ORV-343).
+- **The label of point 6 goes with it.** The file name starts with `logo-ai-draft-` and holds the model id. On screen and on paper "ภาพร่างจาก AI" / "AI draft picture" and the model id stand under each picture.
+- **The limits come before the download.** One sentence beside the button says that it is an AI draft, not a vector file, and not checked for trademarks.
+- **The picture itself is not changed,** and each read goes through the route that checks access again (ADR 0018, addition of 2026-12-07).
+
+**Not chosen.** A label drawn into the picture: it would change what the person chose, and it can be cropped away. Waiting for a vector file: the person would leave the MVP with nothing in hand.
+
+**Consequence.** A file can be renamed and passed on without its label. The product cannot prevent that; it can only say what the picture is before it is taken and on every page it prints.
+
+Confirmation: not confirmed yet; follow-up: PR 1 of ORV-361, where a test fails when the file name lacks the prefix or the model id, and the stories fail when a logo stands on a page without its label or a download button without its sentence.
