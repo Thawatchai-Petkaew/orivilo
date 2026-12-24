@@ -79,8 +79,10 @@ for (const locale of LOCALES) {
             ).toBeLessThanOrEqual(EDGE_TOLERANCE);
           }
           if (width === 360 && locale === "th") {
-            expect(wrapped, "Thai at 360 is one row").toBe(false);
-            expect(m.headerHeight, "Thai at 360 header height").toBe(48);
+            // ORV-365 row 3: with "แบรนด์ของคุณ" the row no longer fits, so the switch wraps, as in
+            // English; the start edge is checked above.
+            expect(wrapped, "Thai at 360 is two rows").toBe(true);
+            expect(m.headerHeight, "Thai at 360 header height").toBe(84);
           }
 
           // Row 13.2: Tab once lands on the home link, whose box clears the svg by 4 px.
