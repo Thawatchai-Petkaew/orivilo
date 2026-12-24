@@ -6,9 +6,9 @@ import { ProjectBoard } from "./ProjectBoard";
 
 export const dynamic = "force-dynamic";
 // The actions of the page (ORV-292 draft, ORV-339 logo drafts) take the setting of the page that calls
-// them: the logo round's 67.466 s abort, its writes, save and records fit within 90 s, and the read
-// before it and the save after it fit in the rest (ORV-339 tech notes section 6.5).
-export const maxDuration = 90;
+// them. A logo round the run starts is the longest: 95.466 s at its worst, the 67.466 s abort among
+// them (ORV-364 tech notes section 8; `../time-budget.test.ts` works the sum out from the constants).
+export const maxDuration = 110;
 
 /**
  * One saved business (ORV-281 design section 6, slice 2): the project name, when it was saved and

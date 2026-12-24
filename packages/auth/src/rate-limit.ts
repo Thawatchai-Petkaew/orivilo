@@ -2,6 +2,7 @@ import { type Db } from "@orivilo/db/client";
 import { sql } from "@orivilo/db";
 import type { BetterAuthRateLimitStorage } from "@better-auth/core";
 import { hashIp } from "./client-ip.ts";
+import { STORE_TIMEOUT_MS } from "./timeouts.ts";
 
 /** One fixed window. It starts at floor((t + offsetSeconds) / seconds) * seconds - offsetSeconds. */
 export interface Window {
@@ -153,7 +154,7 @@ export function createRateLimiter(deps: RateLimitDeps): SharedRateLimiter {
   const { db } = deps;
   const now = deps.now ?? Date.now;
   const pruneEveryMs = deps.pruneEveryMs ?? 60_000;
-  const timeoutMs = deps.timeoutMs ?? 2_000;
+  const timeoutMs = deps.timeoutMs ?? STORE_TIMEOUT_MS;
   let lastPrune = -Infinity;
 
   const upsert = (

@@ -749,8 +749,8 @@ describe("round stopped", () => {
       steps: [{ outcome: "spend-cap", level: "warn" }],
     },
     {
-      name: "a total of 4,786,401 (W2)",
-      setup: () => (state.monthTotal = 4_786_401),
+      name: "a total of 4,776,321 (W2)",
+      setup: () => (state.monthTotal = 4_776_321),
       answer: { ok: false, error: "ai-spend-cap", code: "AI_SPEND_CAP", retryable: false },
       order: ROUND_ORDER,
       units: 1,
@@ -1456,9 +1456,9 @@ function filesUnder(dir: string, keep: (name: string) => boolean): string[] {
 // dropped; from here `logo-exposure-1` is held by the G3 raise condition (ADR 0018 accepted), not by
 // a test. The half below stays.
 describe("the board page", () => {
-  it("sets the board page's maxDuration to 90", () => {
+  it("sets the board page's maxDuration to 110", () => {
     const page = readFileSync(path.join(here, "[projectId]/page.tsx"), "utf8");
-    expect(page).toMatch(/^export const maxDuration = 90;$/m);
+    expect(page).toMatch(/^export const maxDuration = 110;$/m);
   });
 });
 

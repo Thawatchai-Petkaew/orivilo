@@ -208,6 +208,12 @@ export type RunEstimate =
   { ok: true; microUsd: number; cents: number } | { ok: false; reason: "no-price" };
 
 /**
+ * Millionths of a US dollar as whole US cents, rounded up: the one rounding of a cost a person
+ * reads, so no line says less than the spend cap counts.
+ */
+export const centsRoundedUp = (microUsd: number): number => Math.ceil(microUsd / 10_000);
+
+/**
  * The cost of the steps in millionths of a US dollar, each step counted once. `formRead` adds the
  * reading of the form, for the line beside the send button. Fails closed when the logo has no price.
  */
@@ -225,7 +231,7 @@ export function runEstimate(
       microUsd += RUN_TEXT_ESTIMATES[step].microUsd;
     }
   }
-  return { ok: true, microUsd, cents: Math.ceil(microUsd / 10_000) };
+  return { ok: true, microUsd, cents: centsRoundedUp(microUsd) };
 }
 
 export interface RunView {

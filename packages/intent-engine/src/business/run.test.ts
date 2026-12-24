@@ -9,6 +9,7 @@ import {
   RUN_STEPS,
   RUN_TEXT_ESTIMATES,
   type RunEvent,
+  centsRoundedUp,
   runEstimate,
   type RunInput,
   type RunNodeId,
@@ -469,6 +470,19 @@ describe("the offer", () => {
   it("is null when the logo has no price for the pinned model", () => {
     const prices = { "logo-image": { ...AI_IMAGE_PRICES["logo-image"], model: "other/model" } };
     expect(runViewOf(input(), prices).offer).toBeNull();
+  });
+});
+
+describe("centsRoundedUp", () => {
+  // The one rounding of a cost a person reads (review R1-5): no line says less than the cap counts.
+  it.each([
+    [0, 0],
+    [1, 1],
+    [220_000, 22],
+    [220_001, 23],
+    [223_680, 23],
+  ])("counts %i millionths of a dollar as %i cents", (microUsd, cents) => {
+    expect(centsRoundedUp(microUsd)).toBe(cents);
   });
 });
 

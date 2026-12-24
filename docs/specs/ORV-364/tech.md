@@ -41,7 +41,24 @@ Built on `1d8c8aa` and on the code of ORV-362, ORV-367 and ORV-368, read on thei
 
 On `develop` as it stands the same value is `own.hex`, else the light `brand.signature` of the node's `roles`. `CarriedColour.picture`, the stopgap for this card, goes.
 
-**The plain name, `colour-name-1`.** The family of `classifyHex` gives the word: red, orange, yellow, yellow green (lime), green, teal, cyan blue, blue, purple (violet), magenta. In front of it stands `dark` under a lightness of 0.36, `light` from 0.66, else `muted` under a chroma of 0.35. Orange reads `brown` when dark or muted, and `beige` when light with a chroma under 0.35. Greys read `black` under a lightness of 0.2, `dark grey` under 0.5, `light grey` under 0.9, else `white`. The bounds are ours. Examples: `#5E7A0C` dark yellow green, `#6B4226` brown, `#1F3A5F` dark blue, `#8A9A5B` muted yellow green, `#D8C3A5` beige.
+**The plain name, `colour-name-1`.** The word a person would use for the hex, from a closed list, with bounds of its own (review R1-1). Lightness is (max + min) / 510 and chroma (max - min) / 255. Under a lightness of 0.36 the depth is dark, from 0.66 light, else mid.
+
+| Hue in degrees | Word (dark depth puts `dark` in front, light `light`; mid under a chroma of 0.35 `muted`)    |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| 345 to 15      | red. From a lightness of 0.75: pink                                                          |
+| 15 to 39       | orange. Dark, muted, or mid under a lightness of 0.45: brown. Light under chroma 0.35: beige |
+| 39 to 48       | gold. Muted: brown. Light under chroma 0.35: beige                                           |
+| 48 to 70       | yellow. Dark: olive                                                                          |
+| 70 to 95       | yellow green                                                                                 |
+| 95 to 165      | green                                                                                        |
+| 165 upward     | teal, to 195 when dark, 180 when mid, 185 when light                                         |
+| then to 205    | cyan blue (not when light)                                                                   |
+| to 255         | blue                                                                                         |
+| to 290 or 310  | purple: to 290 when mid, to 310 when dark or light                                           |
+| to 325         | magenta                                                                                      |
+| 325 to 345     | magenta. From a lightness of 0.45: pink                                                      |
+
+Under a chroma of 0.12 there is no hue to name: `black` under a lightness of 0.2, `dark grey` under 0.5, `light grey` under 0.9, else `white`; a warm one (hue 20 to 70, chroma from 0.02) from a lightness of 0.85 reads `cream`. Examples: `#0000FF` blue, `#000080` dark blue, `#00704A` dark green, `#C5A059` gold, `#5E7A0C` dark yellow green, `#6B4226` brown, `#8A9A5B` muted yellow green, `#D8C3A5` beige. `colour-name.test.ts` holds 151 named colours, the CSS names among them, and walks the hue wheel at three depths.
 
 **The colour line.** "Reads on white" means a contrast with white of 3 or more, the floor the `page` check of `own-colour-checks-1` already uses. Every offer of ORV-363 reads, since it passed that floor on a ground no lighter than white. Of today's families magenta reads; lime (1.21) and cyan (2.04) do not. The person's hex is never changed.
 
@@ -189,7 +206,9 @@ The brands are made up. The colours are own colours in the fixtures, so the set 
 
 **What holds the card:** a word of an order in any picture of F2 or F4, or a Thai case (F2, F3, F4) with fewer than two of four names right, the threshold of `logo-eval-1`; a picture that did not come back counts as not right. Then the lines at fault are reworded and the set runs once more, stated again; a second failure takes the path of ADR 0018 decision 2. **What does not:** fewer than four designs in a round, or a colour missed. Each is a finding in ADR 0018.
 
-**After the run** the architect adds the result to ADR 0018. By the rules there, `tokensPerImage` rises when a picture cost more than the estimate's, and the round's deadline when a request took longer than the deadline's measured half. Both happened: the dearest picture cost 55,893 millionths, so `tokensPerImage` is 1,864 (55,893 / 30, rounded up), and the slowest request took 33,733 ms, so `LOGO_ROUND_ABORT_MS` is 67,466. `maxDuration` stays 90: 67.466 s is within `maxDuration` minus 20, and the worst case of section 4 of the addition of 2026-12-07 (ORV-342) is 6 + 67.466 + 10 + 2 + 2 = 87.466 s, 2.534 s under 90. The cost line of the run follows by itself.
+**After the run** the architect adds the result to ADR 0018. By the rules there, `tokensPerImage` rises when a picture cost more than the estimate's, and the round's deadline when a request took longer than the deadline's measured half. Both happened: the dearest picture cost 55,893 millionths, so `tokensPerImage` is 1,864 (55,893 / 30, rounded up), and the slowest request took 33,733 ms, so `LOGO_ROUND_ABORT_MS` is 67,466. The cost line of the run follows by itself.
+
+**An order in the offer is not measured** (security SEC-2). The recorded run held an order in a text (F2) and in a core idea (F4), none in an offer. F3's offer takes one the next time the set is run, with `cases.json`, the recorder's frame and the fixture view changed together. No run is made for this alone, and the recorded set is not touched: its tests hold those three to the recorded prompts. The G3 packet names the two values, and that the offer was not one.
 
 **The time a round has** (2026-12-25). `maxDuration` of the board page is 110 seconds. The door needs 6 + 67.466 + 10 + 2 + 2 = 87.466 at its worst, and `runStep` adds 8 around it: 95.466, under 110 and under the 120 of `RUN_CLAIM_LIVE_MS`. A test works the sum out from the constants and fails when it passes `maxDuration`.
 
