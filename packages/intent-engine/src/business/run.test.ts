@@ -82,6 +82,9 @@ const AFTER_LOGO: Standings = { ...AFTER_BRAND, "logo-mark": "draft" };
 
 const stateOf = (i: RunInput, id: RunStepId) => runViewOf(i).steps.find((s) => s.id === id);
 
+/** For the every-order test, which walks every world six events deep. */
+const HEAVY_TIMEOUT = 60_000;
+
 describe("run-steps-1", () => {
   it("is the closed list of three paid steps in run order, with no step held", () => {
     expect(RUN_STEP_IDS).toEqual(["positioning", "brand", "logo"]);
@@ -138,18 +141,72 @@ describe("step states", () => {
     expect(stateOf(input({ nodes: { positioning: is } }), "positioning")?.state).toBe("filled");
   });
 
-  it("filled wins over a live claim and over a failed one", () => {
-    const nodes = AFTER_POSITIONING;
-    expect(stateOf(input({ nodes, events: [claimed("positioning")] }), "positioning")?.state).toBe(
-      "filled",
-    );
-    const events = [claimed("positioning"), ended("positioning", "ai-failed")];
-    expect(stateOf(input({ nodes, events }), "positioning")).toEqual({
-      id: "positioning",
+  const FILLED = { positioning: AFTER_POSITIONING, brand: AFTER_BRAND, logo: AFTER_LOGO };
+
+  it.each(RUN_STEP_IDS.flatMap((id) => [[id, "run"] as const, [id, "person"] as const]))(
+    "running wins over filled: %s claimed by the %s, until the claim ends",
+    (id, by) => {
+      const events = [claimed(id, { by })];
+      expect(stateOf(input({ nodes: FILLED[id], events }), id)).toEqual({
+        id,
+        state: "running",
+        reason: null,
+        retryAt: null,
+      });
+      const over = [...events, ended(id, "done")];
+      expect(stateOf(input({ nodes: FILLED[id], events: over }), id)?.state).toBe("filled");
+    },
+  );
+
+  it.each(["draft", "changed"] as const)(
+    "filled: carries the reason and retry time of a failed claim while a node is %s",
+    (is) => {
+      const events = [claimed("brand"), ended("brand", "ai-rate-limited", { retryAt: NOW + 5 })];
+      for (const one of ["identity-frame", "core-idea"] as const) {
+        const nodes: Standings = { ...AFTER_POSITIONING, "identity-frame": "person" };
+        nodes["core-idea"] = "person";
+        nodes[one] = is;
+        expect(stateOf(input({ nodes, events }), "brand")).toEqual({
+          id: "brand",
+          state: "filled",
+          reason: "ai-rate-limited",
+          retryAt: NOW + 5,
+        });
+      }
+    },
+  );
+
+  it("filled: no reason when every node it fills is the person's own", () => {
+    const events = [claimed("brand"), ended("brand", "ai-failed")];
+    const nodes: Standings = { "identity-frame": "person", "core-idea": "person" };
+    expect(stateOf(input({ nodes, events }), "brand")).toEqual({
+      id: "brand",
       state: "filled",
       reason: null,
       retryAt: null,
     });
+  });
+
+  it("filled: a silent claim past 120 s reads as `failed`, and a done one as nothing", () => {
+    const nodes = AFTER_POSITIONING;
+    const silent = [claimed("positioning", { at: NOW - RUN_CLAIM_LIVE_MS })];
+    expect(stateOf(input({ nodes, events: silent }), "positioning")).toMatchObject({
+      state: "filled",
+      reason: "failed",
+    });
+    const done = [claimed("positioning"), ended("positioning", "done")];
+    expect(stateOf(input({ nodes, events: done }), "positioning")?.reason).toBeNull();
+  });
+
+  it("filled: the newest claim decides the reason", () => {
+    const events = [
+      claimed("positioning", { id: "a" }),
+      ended("positioning", "ai-failed", { claimId: "a" }),
+      claimed("positioning", { id: "b", by: "person" }),
+      ended("positioning", "done", { claimId: "b" }),
+    ];
+    const nodes = AFTER_POSITIONING;
+    expect(stateOf(input({ nodes, events }), "positioning")?.reason).toBeNull();
   });
 
   it("running: a claim younger than 120 s with no end", () => {
@@ -402,4 +459,171 @@ describe("runEstimate", () => {
   it.each(Object.entries(RUN_TEXT_ESTIMATES))("the %s number names the pin", (_name, estimate) => {
     expect(AI_MODELS[estimate.job]).toBe(estimate.model);
   });
+});
+
+describe("the number of events", () => {
+  it("is the number of events given, the one `readRun` answers", () => {
+    expect(runViewOf(input()).events).toBe(0);
+    expect(runViewOf(input({ events: [started(), claimed("positioning")] })).events).toBe(2);
+  });
+});
+
+// The readers of a step's state, with a filled step that is made again (the order of 2026-12-24).
+describe("a filled step made again", () => {
+  const person = claimed("brand", { id: "again", by: "person" });
+  const failed = ended("brand", "ai-failed", { claimId: "again" });
+
+  it("leaves an ended run ended while the person makes it again, and the step running", () => {
+    const view = runViewOf(input({ events: [started(), person], nodes: AFTER_LOGO }));
+    expect(view).toMatchObject({ state: "ended", next: null, offer: null, filled: 9 });
+    expect(view.steps.find((s) => s.id === "brand")?.state).toBe("running");
+  });
+
+  it("leaves an ended run ended while the person tries its failed step again", () => {
+    const byRun = [started(), claimed("brand"), ended("brand", "ai-failed")];
+    const view = runViewOf(input({ events: [...byRun, person], nodes: AFTER_POSITIONING }));
+    expect(view).toMatchObject({ state: "ended", next: null });
+    expect(view.steps.find((s) => s.id === "brand")?.state).toBe("running");
+    // What the person's own step then gives the run is its own work again.
+    const after = [...byRun, person, ended("brand", "done", { claimId: "again" })];
+    expect(runViewOf(input({ events: after, nodes: AFTER_BRAND }))).toMatchObject({
+      state: "on",
+      next: "logo",
+    });
+  });
+
+  it("stays on while the person makes the step the run would have taken", () => {
+    const view = runViewOf(input({ events: [started(), person], nodes: AFTER_POSITIONING }));
+    expect(view).toMatchObject({ state: "on", next: null });
+  });
+
+  it("stays on beside the person's step while the run has another to take", () => {
+    const nodes: Standings = { ...AFTER_POSITIONING, "core-idea": "person" };
+    const view = runViewOf(input({ events: [started(), person], nodes }));
+    expect(view).toMatchObject({ state: "on", next: "logo" });
+  });
+
+  it.each([
+    ["none", []],
+    ["stopped", [started(), stopped]],
+  ] as const)("leaves a run that is %s so", (state, before) => {
+    const view = runViewOf(input({ events: [...before, person], nodes: AFTER_POSITIONING }));
+    expect(view.state).toBe(state);
+    expect(view.steps.find((s) => s.id === "brand")?.state).toBe("running");
+  });
+
+  it("does not take a failed one again, nor offer it, and goes on with the rest", () => {
+    const events = [started(), person, failed];
+    const view = runViewOf(input({ events, nodes: AFTER_BRAND }));
+    expect(view.next).toBe("logo");
+    expect(view.filled).toBe(8);
+    expect(runViewOf(input({ events: [person, failed], nodes: AFTER_BRAND })).offer?.steps).toEqual(
+      ["logo"],
+    );
+  });
+
+  it("is not offered while it is made", () => {
+    const view = runViewOf(input({ events: [person], nodes: AFTER_BRAND }));
+    expect(view.offer?.steps).toEqual(["logo"]);
+  });
+
+  it("holds the run while its own claim is live, also on a node that filled meanwhile", () => {
+    const events = [started(), claimed("positioning")];
+    const view = runViewOf(input({ events, nodes: AFTER_POSITIONING }));
+    expect(view).toMatchObject({ state: "on", next: null });
+  });
+});
+
+/**
+ * Every order of up to six events: a switch, a claim by the run or a person, an end that filled the
+ * step or did not, and 120 s going by. The claim rules are the service's (section 4), and the run
+ * claims only what the view names.
+ */
+describe("every order of events", () => {
+  const FILLS: Record<RunStepId, Standings> = {
+    positioning: AFTER_POSITIONING,
+    brand: { "identity-frame": "draft", "core-idea": "draft" },
+    logo: { "logo-mark": "draft" },
+  };
+  type World = { events: RunEvent[]; nodes: Standings; now: number };
+  const look = (w: World) => input({ events: w.events, nodes: w.nodes, now: w.now });
+  const claimsIn = (w: World) => w.events.flatMap((e) => (e.kind === "claimed" ? [e] : []));
+  const openIn = (w: World) =>
+    claimsIn(w).filter((c) => !w.events.some((e) => e.kind === "ended" && e.claimId === c.id));
+  const liveIn = (w: World) => openIn(w).filter((c) => w.now - c.at < RUN_CLAIM_LIVE_MS);
+
+  function* movesOf(w: World): Generator<World> {
+    const at = w.now;
+    yield { ...w, events: [...w.events, { ...started(), at }] };
+    yield { ...w, events: [...w.events, { ...stopped, at }] };
+    yield { ...w, now: w.now + RUN_CLAIM_LIVE_MS };
+    const add = (step: RunStepId, by: "run" | "person"): World => ({
+      ...w,
+      events: [...w.events, claimed(step, { id: `c${w.events.length}`, by, at })],
+    });
+    for (const step of RUN_STEP_IDS) {
+      if (!liveIn(w).some((c) => c.step === step)) yield add(step, "person");
+    }
+    const { next } = runViewOf(look(w));
+    if (next !== null) yield add(next, "run");
+    for (const claim of openIn(w)) {
+      const step = claim.step as RunStepId;
+      const end = (outcome: RunOutcome): RunEvent => ({
+        ...ended(step, outcome, { claimId: claim.id }),
+        at,
+      });
+      yield { ...w, events: [...w.events, end("done")], nodes: { ...w.nodes, ...FILLS[step] } };
+      yield { ...w, events: [...w.events, end("ai-failed")] };
+    }
+  }
+
+  function check(w: World): string | null {
+    const view = runViewOf(look(w));
+    const switched = w.events.filter((e) => e.kind === "started" || e.kind === "stopped").at(-1);
+    const byRun = claimsIn(w).filter((c) => c.by === "run");
+    if (new Set(byRun.map((c) => c.step)).size !== byRun.length) return "the run claimed twice";
+    if (view.next !== null) {
+      const id = view.next;
+      if (byRun.some((c) => c.step === id)) return "names a step it has claimed";
+      if (liveIn(w).some((c) => c.step === id || c.by === "run")) return "names beside a live one";
+      if (RUN_STEPS[id].fills.every((n) => (w.nodes[n] ?? "none") !== "none")) {
+        return "names a filled step";
+      }
+      return view.state === "on" ? null : "names a step and is not on";
+    }
+    if (switched?.kind !== "started") return null;
+    const running = view.steps.some((s) => s.state === "running");
+    if (running !== liveIn(w).length > 0) return "a live claim does not read as running";
+    // On for the run's own work only: its live claim, or a step it takes without the person's claims.
+    const theirs = new Set(
+      liveIn(w)
+        .filter((c) => c.by === "person")
+        .map((c) => c.id),
+    );
+    const events = w.events.filter((e) => e.kind !== "claimed" || !theirs.has(e.id));
+    const own =
+      liveIn(w).some((c) => c.by === "run") || runViewOf(look({ ...w, events })).next !== null;
+    if ((view.state === "on") !== own) return "on is not the run's own work";
+    const idle = !liveIn(w).some((c) => c.by === "run");
+    const left = view.steps.find((s) => s.state === "ready" && !byRun.some((c) => c.step === s.id));
+    return idle && left ? "stops with a ready step it never claimed" : null;
+  }
+
+  it(
+    "never lets the run pay twice, pay for a filled step or stop by itself",
+    () => {
+      let worlds: World[] = [{ events: [started()], nodes: {}, now: NOW }];
+      let seen = 0;
+      for (let depth = 0; depth < 6; depth += 1) {
+        worlds = worlds.flatMap((w) => [...movesOf(w)]);
+        for (const w of worlds) {
+          const wrong = check(w);
+          if (wrong !== null) expect({ wrong, events: w.events, nodes: w.nodes }).toBeNull();
+          seen += 1;
+        }
+      }
+      expect(seen).toBeGreaterThan(10_000);
+    },
+    HEAVY_TIMEOUT,
+  );
 });

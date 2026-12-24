@@ -8,6 +8,7 @@ import {
   businessIntake,
   businessPositioningChoice,
   businessReading,
+  businessRunEvent,
   logoDraft,
   logoPick,
   logoRound,
@@ -2480,6 +2481,240 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       expect(b?.createdAt.getTime()).toBeGreaterThan(a?.createdAt.getTime() ?? Infinity);
     });
   });
+  // ORV-368 (tech notes section 4): the events of the run after the form, and one brand draft per
+  // basis.
+  describe("business_run_event", () => {
+    const intake = (id: string, workspaceId: string, projectId: string) => ({
+      id,
+      workspaceId,
+      projectId,
+      version: "intake-1",
+      idea: "coffee",
+      createdBy: "u-1",
+    });
+    const base = (id: string, workspaceId = "ws-a", intakeId = "re-i-a") => ({
+      id,
+      workspaceId,
+      intakeId,
+      createdBy: "u-1",
+    });
+    const started = (id: string, ws?: string, i?: string) => ({
+      ...base(id, ws, i),
+      kind: "started",
+      steps: ["positioning", "brand", "logo"],
+    });
+    const claimed = (id: string, step = "brand", by = "run", intakeId = "re-i-a") => ({
+      ...base(id, "ws-a", intakeId),
+      kind: "claimed",
+      step,
+      by,
+    });
+    const ended = (id: string, claimId: string, outcome = "done") => ({
+      ...base(id),
+      kind: "ended",
+      claimId,
+      outcome,
+    });
+
+    beforeAll(async () => {
+      await t.admin
+        .insert(businessIntake)
+        .values([
+          intake("re-i-a", "ws-a", "p-a"),
+          intake("re-i-a2", "ws-a", "p-a"),
+          intake("re-i-b", "ws-b", "p-b"),
+        ]);
+      await t.admin.insert(businessRunEvent).values(started("re-b", "ws-b", "re-i-b"));
+    });
+
+    const codeOf = async (run: Promise<unknown>) => {
+      const error = await run.then(
+        () => null,
+        (e: unknown) => e,
+      );
+      return (error as { cause?: { code?: string } } | null)?.cause?.code;
+    };
+
+    it("is a tenant table: the app role inserts and reads its own workspace's rows only", async () => {
+      expect(TENANT_TABLES).toContain("business_run_event");
+      await inWorkspace(t.app, "ws-a", (tx) => tx.insert(businessRunEvent).values(started("re-a")));
+      const rows = await inWorkspace(t.app, "ws-a", (tx) => tx.select().from(businessRunEvent));
+      expect(rows.map((r) => r.id)).toEqual(["re-a"]);
+      expect(await t.app.select().from(businessRunEvent)).toEqual([]);
+      expect(
+        await codeOf(
+          inWorkspace(t.app, "ws-a", (tx) =>
+            tx.insert(businessRunEvent).values(started("re-x", "ws-b", "re-i-b")),
+          ),
+        ),
+      ).toBe("42501");
+    });
+
+    it("refuses an event whose intake sits in another workspace", async () => {
+      expect(
+        await codeOf(t.admin.insert(businessRunEvent).values(started("re-x", "ws-a", "re-i-b"))),
+      ).toBe("23503");
+    });
+
+    it("lets the app role neither change nor delete a row", async () => {
+      expect(
+        await codeOf(
+          inWorkspace(t.app, "ws-a", (tx) => tx.update(businessRunEvent).set({ kind: "stopped" })),
+        ),
+      ).toBe("42501");
+      expect(await codeOf(inWorkspace(t.app, "ws-a", (tx) => tx.delete(businessRunEvent)))).toBe(
+        "42501",
+      );
+    });
+
+    it("holds SELECT and INSERT for the app role and nothing else, row security on, one policy", async () => {
+      const grants = await t.admin.execute<{ grantee: string; privilege_type: string }>(
+        sql`select grantee, privilege_type from information_schema.role_table_grants
+            where table_name = 'business_run_event' and grantee <> current_user`,
+      );
+      expect([...new Set([...grants].map((r) => r.grantee))]).toEqual(["orivilo_app"]);
+      expect([...grants].map((r) => r.privilege_type).sort()).toEqual(["INSERT", "SELECT"]);
+      const on = await t.admin.execute<{ relrowsecurity: boolean }>(
+        sql`select relrowsecurity from pg_class where relname = 'business_run_event'`,
+      );
+      expect([...on].map((r) => r.relrowsecurity)).toEqual([true]);
+      const policies = await t.admin.execute<{ policyname: string }>(
+        sql`select policyname from pg_policies where tablename = 'business_run_event'`,
+      );
+      expect([...policies].map((r) => r.policyname)).toEqual(["workspace_rows"]);
+    });
+
+    it("stamps a later row later: clock_timestamp, not the transaction's start", async () => {
+      const [a, b] = await t.admin.transaction(async (tx) => {
+        const one = await tx.insert(businessRunEvent).values(started("re-t1")).returning();
+        await tx.execute(sql`select pg_sleep(0.01)`);
+        const two = await tx.insert(businessRunEvent).values(started("re-t2")).returning();
+        return [one[0], two[0]];
+      });
+      expect(b?.createdAt.getTime()).toBeGreaterThan(a?.createdAt.getTime() ?? Infinity);
+    });
+
+    it("takes one claim of the run per intake and step, and any number of a person's", async () => {
+      await t.admin.insert(businessRunEvent).values(claimed("re-c1"));
+      expect(await codeOf(t.admin.insert(businessRunEvent).values(claimed("re-c2")))).toBe("23505");
+      await t.admin
+        .insert(businessRunEvent)
+        .values([
+          claimed("re-c3", "brand", "person"),
+          claimed("re-c4", "brand", "person"),
+          claimed("re-c5", "logo"),
+          claimed("re-c6", "brand", "run", "re-i-a2"),
+        ]);
+    });
+
+    it("takes one end per claim", async () => {
+      await t.admin.insert(businessRunEvent).values(ended("re-e1", "re-c1", "failed"));
+      expect(await codeOf(t.admin.insert(businessRunEvent).values(ended("re-e2", "re-c1")))).toBe(
+        "23505",
+      );
+    });
+
+    it("keeps each outcome, and a retry time with the rate limit only", async () => {
+      const outcomes = [
+        "done",
+        "ai-failed",
+        "ai-not-configured",
+        "ai-rate-limited",
+        "ai-spend-cap",
+        "failed",
+      ];
+      await t.admin
+        .insert(businessRunEvent)
+        .values(outcomes.map((o) => ended(`re-o-${o}`, `claim-${o}`, o)));
+      await t.admin
+        .insert(businessRunEvent)
+        .values({ ...ended("re-r", "claim-r", "ai-rate-limited"), retryAt: new Date() });
+    });
+
+    it.each<[string, Record<string, unknown>]>([
+      ["an unknown kind", { kind: "paused" }],
+      ["a start with no steps", { kind: "started" }],
+      ["steps that are no list", { kind: "started", steps: { a: 1 } }],
+      ["an empty list of steps", { kind: "started", steps: [] }],
+      ["21 steps", { kind: "started", steps: Array.from({ length: 21 }, () => "s") }],
+      ["steps on a stop", { kind: "stopped", steps: ["brand"] }],
+      ["a claim with no step", { kind: "claimed", by: "run" }],
+      ["a claim with no by", { kind: "claimed", step: "brand" }],
+      ["a step on a stop", { kind: "stopped", step: "brand", by: "run" }],
+      ["an unknown by", { kind: "claimed", step: "brand", by: "cron" }],
+      ["an empty step", { kind: "claimed", step: "", by: "person" }],
+      ["a step past 40 characters", { kind: "claimed", step: "s".repeat(41), by: "person" }],
+      ["an end with no claim", { kind: "ended", outcome: "done" }],
+      ["an end with no outcome", { kind: "ended", claimId: "c" }],
+      ["a claim id on a stop", { kind: "stopped", claimId: "c", outcome: "done" }],
+      ["an empty claim id", { kind: "ended", claimId: "", outcome: "done" }],
+      [
+        "a claim id past 100 characters",
+        { kind: "ended", claimId: "c".repeat(101), outcome: "done" },
+      ],
+      ["an unknown outcome", { kind: "ended", claimId: "c", outcome: "lost" }],
+      [
+        "a retry time on a failure",
+        { kind: "ended", claimId: "c", outcome: "failed", retryAt: new Date() },
+      ],
+      ["a retry time on a stop", { kind: "stopped", retryAt: new Date() }],
+    ])("refuses %s", async (_, row) => {
+      expect(
+        await codeOf(
+          t.admin
+            .insert(businessRunEvent)
+            // Each row is wrong on purpose.
+            .values({ ...base("re-bad"), ...row } as typeof businessRunEvent.$inferInsert),
+        ),
+      ).toBe("23514");
+    });
+
+    it("takes each bounded value at its bound", async () => {
+      await t.admin
+        .insert(businessRunEvent)
+        .values([
+          { ...started("re-max-1"), steps: Array.from({ length: 20 }, () => "s") },
+          { ...started("re-max-2"), steps: ["brand"] },
+          claimed("re-max-3", "s".repeat(40), "person"),
+          claimed("re-max-4", "s", "person"),
+          ended("re-max-5", "c".repeat(100)),
+          ended("re-max-6", "c"),
+        ]);
+    });
+
+    it("keeps one brand draft per intake and basis, and one positioning draft per intake", async () => {
+      const draft = (id: string, job: string, brand: unknown) => ({
+        ...base(id, "ws-a", "re-i-a2"),
+        job,
+        modelId: "m",
+        adapterId: "a",
+        adapterVersion: "1",
+        promptVersion: "p",
+        options: [{}, {}],
+        brand,
+      });
+      const on = (positioning: string | null) => ({ on: { positioning, personality: null } });
+      await t.admin.insert(businessDraft).values(draft("re-bd1", "brand-draft", on(null)));
+      await t.admin.insert(businessDraft).values(draft("re-bd2", "brand-draft", on("one")));
+      expect(
+        await codeOf(
+          t.admin.insert(businessDraft).values(
+            // The same basis with other words beside it, its keys the other way round.
+            draft("re-bd3", "brand-draft", {
+              words: ["x"],
+              on: { personality: null, positioning: "one" },
+            }),
+          ),
+        ),
+      ).toBe("23505");
+      await t.admin.insert(businessDraft).values(draft("re-pd1", "positioning-draft", null));
+      expect(
+        await codeOf(
+          t.admin.insert(businessDraft).values(draft("re-pd2", "positioning-draft", null)),
+        ),
+      ).toBe("23505");
+    });
+  });
   // ORV-112 AC 18: the counter table is the app role's to use and nobody else's.
   describe("rate_limit_counter", () => {
     it("lets the app role select, insert, update and delete", async () => {
@@ -2556,6 +2791,7 @@ describe.runIf(HAS_TEST_DATABASE)("business tables under the host's default priv
     "business_reading",
     "business_positioning_choice",
     "business_foundation_entry",
+    "business_run_event",
     "logo_round",
     "logo_draft",
     "logo_pick",

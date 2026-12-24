@@ -14,7 +14,7 @@ import {
   storedPayloadOf,
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
-import { readBrandDraft } from "./brand-draft.ts";
+import { brandBasisOf, readBrandDraft } from "./brand-draft.ts";
 import { BusinessError, storedIntakeOfRow } from "./business.ts";
 import { readPositioning } from "./positioning.ts";
 
@@ -87,8 +87,8 @@ export function foundationService(deps: AccessDeps) {
     /**
      * Saves one entry for a project of the workspace, in one transaction that locks the project row
      * (so two requests for one project run one after the other and the later one sees the earlier
-     * row), then reads the newest intake, its positioning, its brand draft and the entries, and writes
-     * only what the "Allowed when" column of `foundation-entry-1` allows now. `raw` goes through the
+     * row), then reads the newest intake, its positioning, the entries and its brand draft, and writes
+     * only what the "Allowed when" column of `foundation-entry-2` allows now. `raw` goes through the
      * engine's `checkEntry` again, so this door holds the bounds whatever the caller did before it.
      * A project that is not in the workspace, an unknown id and a project with no intake are one
      * `not-found`; an entry its node's state does not allow is `out-of-order`; an insert the
@@ -131,9 +131,17 @@ export function foundationService(deps: AccessDeps) {
         const intake = { id: newest.id, answers: storedIntakeOfRow(newest) };
         const { choice, draft } = await readPositioning(tx, workspaceId, found.id, intake);
         const entries = await readFoundation(tx, workspaceId, found.id);
-        // The entry rules read no draft: `awaiting-choice` and `open` count the same.
-        const gate = positioningGate({ newestIntakeId: newest.id, choice, draftOfNewest: false });
-        const state = foundationState(gate, entries);
+        // The stored drafts let a person answer early (`foundation-entry-2`, ORV-368): the
+        // positioning draft in the gate, the brand draft in the state.
+        const gate = positioningGate({
+          newestIntakeId: newest.id,
+          choice,
+          draftOfNewest: draft !== null,
+        });
+        const basis = brandBasisOf(newest.id, { choice, draft }, entries);
+        const read = await readBrandDraft(tx, workspaceId, intake, basis);
+        const brandDraft = read === "unreadable" ? null : read;
+        const state = foundationState(gate, entries, brandDraft);
         if (!entryAllowed(entry, state)) throw new BusinessError("out-of-order");
         // F3, ADR 0023: a lineup equal to the newest one is answered as saved and writes nothing.
         // The `write` limit was spent before this door, as for every call.
@@ -146,8 +154,6 @@ export function foundationService(deps: AccessDeps) {
         ) {
           return { node: entry.node, kind: entry.kind };
         }
-        const read = await readBrandDraft(tx, workspaceId, intake);
-        const brandDraft = read === "unreadable" ? null : read;
         const payload = storedPayloadOf(entry, {
           draft: brandDraft,
           positioning: positioningNow(gate, choice, draft),

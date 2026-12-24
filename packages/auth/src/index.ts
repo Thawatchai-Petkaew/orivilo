@@ -20,6 +20,8 @@ export type {
   StoredLogoPick,
   StoredLogoRound,
 } from "./logo.ts";
+export { runService } from "./run.ts";
+export type { RunClaim, RunService } from "./run.ts";
 export { positioningService } from "./positioning.ts";
 export type { PositioningService } from "./positioning.ts";
 export { DirectionError, directionService, saveInputSchema, sealReading } from "./directions.ts";

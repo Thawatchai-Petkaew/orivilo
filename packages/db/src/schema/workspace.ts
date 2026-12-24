@@ -37,6 +37,7 @@ export const TENANT_TABLES = [
   "business_positioning_choice",
   "business_draft",
   "business_foundation_entry",
+  "business_run_event",
   "logo_round",
   "logo_draft",
   "logo_pick",

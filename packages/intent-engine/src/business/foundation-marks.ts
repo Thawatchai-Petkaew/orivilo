@@ -278,16 +278,21 @@ export type StoredDrafts = {
 
 /**
  * `awaiting-choice` is a stored positioning draft with no choice; the brand draft holds the
- * personality and the core idea.
+ * personality and the core idea. A brand draft that rested on no positioning, with the gate open and
+ * not skipped, means there is no "value" answer: no positioning can be drafted, so it blocks nothing
+ * (ORV-368 tech notes section 7).
  */
 function storedDrafts(
-  gate: { state: GateState },
+  gate: { state: GateState; skipped: boolean },
   newest: NewestByNode,
   expression: ExpressionOutcomes,
   brandDraft: StoredBrandDraft | null,
 ): StoredDrafts {
   const nodes = new Set<MarkRef>(gate.state === "awaiting-choice" ? ["positioning"] : []);
   if (brandDraft !== null) nodes.add("identity-frame").add("core-idea");
+  if (gate.state === "open" && !gate.skipped && brandDraft?.brand.on?.positioning === null) {
+    nodes.add("positioning");
+  }
   const colorDecided =
     brandDraft === null || newest["identity-frame"] !== null
       ? expression.color.decided
