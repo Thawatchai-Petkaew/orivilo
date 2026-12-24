@@ -53,6 +53,10 @@ The owner's direction of 2026-12-24: every result after the form comes out as a 
 - **D11. A person's press the server does not take** says why in the open step's slot and under the run's region.
 - **D12. In the list, after the run hands over,** the next row keeps its own glyph and word over a draft's.
 
+## Rows per PR
+
+- PR 325: rows 1-13
+
 ## Rows that render nothing
 
 None: every row is seen on screen.
