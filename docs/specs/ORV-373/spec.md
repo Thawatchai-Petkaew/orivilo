@@ -35,6 +35,10 @@ Rows 1 to 7 and 9 are rows of `docs/specs/ORV-362/spec.md` with their numbers. R
 - **`axis-words-1` in English:** point 3 reads "Halfway from {low} to {high}", and an end's word starts with a small letter inside a sentence. Thai stays as the rule has it. Reason: an end may hold "and" itself ("Free and loose").
 - No token, recipe or shared component change.
 
+## Rows per PR
+
+- PR 324: rows 1-7, 9, 10
+
 ## Rows that render nothing
 
 None: every row is seen on screen.
