@@ -189,17 +189,17 @@ The state line is `given` with an entry, `awaitingChoice` with a draft and none,
 
 **The view's Colour node** gains:
 
-- `carried`, extended: `{ from: "picked" | "own" | "draft" | "rules", hex, name, family, palette, crowd, status, culture }` or null. `name` is null unless an offer gave it. `crowd` replaces `compared`.
+- `carried`, extended: `{ from: "picked" | "own" | "draft" | "rules", hex, name, reason, modelId, family, palette, crowd, status, culture }` or null. `name`, `reason` and `modelId` are null unless an offer gave the colour; the Brand Book shows the reason on page 3.1 and the model id on its last page (ORV-361, task B1). `crowd` replaces `compared`.
 - `offers`: the kept ones of the draft, with the quoted words under the label of their answer and the three cautions.
 - `by`, and the controls `draft`, `pick` and `own`.
 
-| Reader                    | Takes                                                                                                                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Logo frame, until ORV-364 | `picture`, a family on line 3 only. A picked green would give a black and white logo under a line that says no colour is decided. That is why PR 2 and ORV-364 go to staging together |
-| Logo frame, from ORV-364  | `carried.hex`, and the English colour word that code gives for `carried.family`. `carried.name` is AI text and stays out of every image prompt                                        |
-| Guidebook, then ORV-361   | `carried.palette` in light and dark, `name`, `by` and `standing`. The colour item no longer lists rule ids for a signature the rules did not decide                                   |
-| Chat (ORV-369)            | `hex`, `name` and the state, through its own board builder                                                                                                                            |
-| 35 roles, seven checks    | Shown for `from: "rules"` only                                                                                                                                                        |
+| Reader                    | Takes                                                                                                                                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Logo frame, until ORV-364 | `picture`, a family on line 3 only. A picked green would give a black and white logo under a line that says no colour is decided. That is why PR 2 and ORV-364 go to staging together                                         |
+| Logo frame, from ORV-364  | `carried.hex`, and the English colour word that code gives for `carried.family`. `carried.name` is AI text and stays out of every image prompt                                                                                |
+| Guidebook, then ORV-361   | `carried.palette` in light and dark, `name`, `reason`, `modelId`, `by` and `standing`. `bookColourOf` in `book-paint.ts` is its one reader. The colour item no longer lists rule ids for a signature the rules did not decide |
+| Chat (ORV-369)            | `hex`, `name` and the state, through its own board builder                                                                                                                                                                    |
+| 35 roles, seven checks    | Shown for `from: "rules"` only                                                                                                                                                                                                |
 
 ## 9. The evaluation set
 
