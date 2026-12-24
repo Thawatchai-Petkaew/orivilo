@@ -26,6 +26,7 @@ import {
   PERSONALITY,
   ARCHITECTURE,
   NAME,
+  NO_COLOUR,
   TYPOGRAPHY,
   LOGO_TYPE,
   project,
@@ -47,6 +48,7 @@ import {
   FOUNDATION_A,
   VISUAL,
 } from "./guidebook-fixtures";
+import { storedEntrySchema, type StoredEntry } from "./foundation";
 import { storedIntakeSchema } from "./intake";
 import type { StoredChoice, StoredDraft } from "./positioning";
 import { PROXY_QUESTIONS, START_QUESTIONS } from "./questions";
@@ -201,6 +203,7 @@ describe("every done item carries its value, its method and its labels", () => {
         { axis: "warm", value: 75, point: 4 },
         { axis: "premium", value: 75, point: 4 },
       ],
+      by: { label: "business.positioning.by.own" },
     });
     expect(itemOf(g, "architecture").value).toEqual({
       id: "architecture",
@@ -225,7 +228,7 @@ describe("every done item carries its value, its method and its labels", () => {
 function viewValue(node: BusinessView["foundation"][number]): unknown {
   switch (node.id) {
     case "identity-frame":
-      return { person: node.person, never: node.never, axes: node.axes };
+      return { person: node.person, never: node.never, axes: node.axes, by: node.by };
     case "architecture":
       return { derived: node.value };
     case "name":
@@ -1269,8 +1272,7 @@ describe("the logo mark item", () => {
   });
 
   it("copies madeWithout from the picked frame, and a pick from an older round wins", () => {
-    const noColour = project("agreed", [...FOUNDATION_A, TYPOGRAPHY(), LOGO_TYPE(false)]);
-    const older = logoRound(readyFrameOf(noColour), 4, "round-0");
+    const older = logoRound(readyFrameOf(NO_COLOUR), 4, "round-0");
     const s = withLogo(DONE, { newest: ROUND, picked: logoPick(older, 3) });
     expect(mark(s)).toMatchObject({
       status: "done",
@@ -1296,6 +1298,57 @@ describe("the logo mark item", () => {
     const text = JSON.stringify(mark(PICKED));
     for (const word of ["estimate", "createdAt", "http", "/api/", "storage"]) {
       expect(text, word).not.toContain(word);
+    }
+  });
+});
+
+// ORV-362 tech notes section 10 (spec row 5): a picked or edited answer keeps its label and method.
+describe("answers that came from a draft (ORV-362)", () => {
+  const DID = "9a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
+  const MODEL = "anthropic/claude-sonnet-5.5";
+  const brandDraft = {
+    id: DID,
+    job: "brand-draft",
+    intakeId: NEWEST,
+    modelId: MODEL,
+    adapter: { id: "brand-draft", version: "1" },
+    promptVersion: "brand-prompt-1",
+    options: ["one", "two", "three"].map((statement) => ({ statement, quotes: [] })),
+    brand: {
+      personality: {
+        words: ["a", "b", "c"],
+        never: "n",
+        axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 },
+      },
+      on: { positioning: null },
+    },
+  } satisfies SavedBusiness["brandDraft"];
+  const stored = (e: StoredEntry, payload: Record<string, unknown>): StoredEntry =>
+    storedEntrySchema.parse({ ...e, payload: { ...e.payload, ...payload } });
+
+  it("row 5: the item takes the view's label and the method ai-draft-picked", () => {
+    for (const as of ["picked", "edited"] as const) {
+      const g = gb({
+        ...project("agreed", [
+          stored(PERSONALITY(), { draft: { id: DID, as } }),
+          stored(IDEA("written"), { draft: { id: DID, option: 1, as } }),
+        ]),
+        brandDraft,
+      });
+      const label = `business.positioning.by.${as}`;
+      const person = itemOf(g, "identity-frame");
+      expect(person.method).toBe("ai-draft-picked");
+      expect(person.value).toMatchObject({ by: { label, modelId: MODEL } });
+      const idea = itemOf(g, "core-idea");
+      expect(idea.method).toBe("ai-draft-picked");
+      expect(idea.value).toMatchObject({ statement: { label, modelId: MODEL } });
+    }
+  });
+
+  it("the person's own answers keep the method person", () => {
+    const g = gb(project("agreed", [PERSONALITY(), IDEA("written")]));
+    for (const id of ["identity-frame", "core-idea"] as const) {
+      expect(itemOf(g, id).method).toBe("person");
     }
   });
 });

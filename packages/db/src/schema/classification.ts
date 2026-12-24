@@ -171,6 +171,7 @@ export const CLASSIFICATION = {
     adapterVersion: "internal", // record
     promptVersion: "internal", // record
     options: "personal", // free-text
+    brand: "personal", // free-text
     createdBy: "personal", // user-ref
     createdAt: "internal", // record
   },
