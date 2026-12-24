@@ -27,21 +27,27 @@ import { fill, type Messages } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
 import {
   AnswerField,
+  DraftStopped,
   FailureRegion,
   FIELD_GRID,
   FIELD_WIDE,
   NO_PROJECT,
   PAIR_GRID,
+  savedAnswerOf,
+  untabbed,
 } from "./foundation-parts";
-import type { FoundationControls } from "./foundation-view";
+import type { FoundationControls, FoundationEditor } from "./foundation-view";
 
 /**
  * The Brand personality view and its editor (ORV-291 design section 6, `identity-frame-1`). Two
  * optional answers in the person's own words, then five scales of five points, each named by its two
- * ends. No point is chosen when the editor opens: a point is a value only when the person chose it.
+ * ends. Each scale of the editor is one row, the low word under its start and the high word under its
+ * end. No point is chosen when the editor opens: a point is a value only when the person chose it.
  * The given view shows each point as its words ("4 of 5"), never a drawn scale, which would read as a
  * rating. Save checks on the client first (`checkEntry`), so an unchosen scale and an answer past its
  * bound make no call; Cancel saves nothing and returns focus to the control that opened the editor.
+ * ORV-362, ORV-373: a brand draft fills the editor, labelled, and nothing is saved until the person
+ * presses; a saved answer is changed with "Edit", which opens the same fields filled with it.
  */
 
 type IdentityNode = Extract<FoundationNode, { id: "identity-frame" }>;
@@ -50,7 +56,30 @@ const POINTS = [1, 2, 3, 4, 5] as const;
 const TEXT_PATHS = { person: "payload.person", never: "payload.never" } as const;
 const axisPath = (axis: PersonalityAxis) => `payload.axes.${axis}`;
 
-type Focus = { target: "person" | "opener" | "heading" } | { target: "failing"; paths: string[] };
+type Editor = Extract<NonNullable<FoundationEditor>, { node: "identity-frame" }>;
+/** The control that opens an editor, by its `data-choice`, in the order a cancel looks for one. */
+type Opener = "change" | "editDraft" | "describe";
+
+type Focus =
+  | { target: "person" | "heading" }
+  | { target: "opener"; choice: Opener }
+  | { target: "failing"; paths: string[] };
+
+/** The editor a brand draft fills: its three words as one answer, the feeling and the five points. */
+const draftEditorOf = (draft: NonNullable<IdentityNode["draft"]>): Editor => ({
+  node: "identity-frame",
+  person: draft.words.join(", "),
+  never: draft.never,
+  axes: Object.fromEntries(draft.points.map((p) => [p.axis, p.point])),
+  draft: draft.id,
+});
+
+/** Whether a save would change nothing: the trimmed answers and the five points of the saved one. */
+const unchanged = (node: IdentityNode, editor: Editor) =>
+  node.axes !== null &&
+  editor.person.trim() === (node.person ?? "") &&
+  editor.never.trim() === (node.never ?? "") &&
+  node.axes.every(({ axis, point }) => editor.axes[axis] === point);
 
 /** The control a refusal names first, in the order the editor lists them: the answers, then the scales. */
 function firstFailing(editor: HTMLElement | null, paths: readonly string[]) {
@@ -106,10 +135,14 @@ export function IdentityFrameView({
   const row = useRef<HTMLDivElement>(null);
   const editorBox = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState<"save" | "skip" | null>(null);
-  const [shown, setShown] = useState<EntryProblem[]>([]);
+  const [shown, setShown] = useState<EntryProblem[]>(controls?.problems ?? []);
   const [seen, setSeen] = useState(controls?.problems);
   const [focus, setFocus] = useState<Focus | null>(null);
-  const [wasGiven, setWasGiven] = useState(node.state === "given");
+  const answer = savedAnswerOf(node);
+  const [wasAnswer, setWasAnswer] = useState(answer);
+  const [hadDraft, setHadDraft] = useState(node.draft !== null);
+  // The person cancelled the filled fields: they stay away until asked for again.
+  const [dismissed, setDismissed] = useState(false);
   const [wasSkipped, setWasSkipped] = useState(node.state === "skipped");
 
   // A new refusal from the caller replaces what is shown and asks for focus on the first field it names.
@@ -120,14 +153,20 @@ export function IdentityFrameView({
       setFocus({ target: "failing", paths: controls.problems.map((p) => p.path) });
     }
   }
-  // The decision landed: a given personality (focus the Personality heading) or a skip (focus the opener).
-  if (node.state === "given" && !wasGiven) {
-    setWasGiven(true);
-    setFocus({ target: "heading" });
+  // The decision landed: a saved personality (focus the Personality heading) or a skip (focus the opener).
+  if (answer !== wasAnswer) {
+    setWasAnswer(answer);
+    if (answer !== null) setFocus({ target: "heading" });
   }
   if (node.state === "skipped" && !wasSkipped) {
     setWasSkipped(true);
-    setFocus({ target: "opener" });
+    setFocus({ target: "opener", choice: "describe" });
+  }
+  // A draft arrived: the Draft button is gone, so focus goes to the first field it filled.
+  if ((node.draft !== null) !== hadDraft) {
+    setHadDraft(node.draft !== null);
+    setDismissed(false);
+    if (node.draft !== null && answer === null) setFocus({ target: "person" });
   }
 
   useEffect(() => {
@@ -137,7 +176,7 @@ export function IdentityFrameView({
         case "person":
           return editorBox.current?.querySelector<HTMLElement>("textarea");
         case "opener":
-          return row.current?.querySelector<HTMLElement>('[data-choice="describe"]');
+          return row.current?.querySelector<HTMLElement>(`[data-choice="${focus.choice}"]`);
         case "heading":
           return heading.current;
         case "failing":
@@ -147,14 +186,28 @@ export function IdentityFrameView({
     target()?.focus();
   }, [focus]);
 
-  const given = node.state === "given";
-  const editor = controls?.editor?.node === "identity-frame" && !given ? controls.editor : null;
-  // A given personality has no editor left to keep.
-  const editorOpen = controls?.editor?.node === "identity-frame";
+  const held =
+    controls?.editor?.node === "identity-frame" && (controls.editor.from ?? null) === answer
+      ? controls.editor
+      : null;
+  // A stored draft fills the fields until the person types, saves or cancels; it is in no state
+  // before that, so it is not "text not saved".
+  const proposed =
+    held === null &&
+    !dismissed &&
+    answer === null &&
+    node.draft !== null &&
+    controls !== undefined &&
+    node.controls.includes("edit")
+      ? draftEditorOf(node.draft)
+      : null;
+  const editor = held ?? proposed;
+  // An editor opened on another answer has no save left to make.
+  const stale = controls?.editor?.node === "identity-frame" && held === null;
   const onEditor = controls?.onEditor;
   useEffect(() => {
-    if (given && editorOpen) onEditor?.(null);
-  }, [given, editorOpen, onEditor]);
+    if (stale) onEditor?.(null);
+  }, [stale, onEditor]);
 
   const busy = controls?.pending != null;
   const inert = busy || undefined;
@@ -163,18 +216,35 @@ export function IdentityFrameView({
   const problemAt = (path: string) => shown.some((p) => p.path === path);
   const without = (path: string) => setShown((now) => now.filter((p) => p.path !== path));
 
-  const openEditor = () => {
+  const open = (next: Editor) => {
     if (busy) return;
     setShown([]);
-    controls?.onEditor({ node: "identity-frame", person: "", never: "", axes: {} });
+    setDismissed(false);
+    controls?.onEditor(next);
     setFocus({ target: "person" });
   };
-  const cancel = () => {
-    if (busy) return;
+  const openEditor = () => open({ node: "identity-frame", person: "", never: "", axes: {} });
+  const openSaved = () =>
+    open({
+      node: "identity-frame",
+      person: node.person ?? "",
+      never: node.never ?? "",
+      axes: Object.fromEntries((node.axes ?? []).map((a) => [a.axis, a.point])),
+      from: answer ?? undefined,
+    });
+  const close = (choice: Opener) => {
     setShown([]);
     controls?.onEditor(null);
     controls?.onDismiss?.();
-    setFocus({ target: "opener" });
+    setFocus({ target: "opener", choice });
+  };
+  const cancel = () => {
+    if (busy) return;
+    setDismissed(true);
+    close(answer !== null ? "change" : editor?.draft ? "editDraft" : "describe");
+  };
+  const draft = () => {
+    if (!busy) controls?.onDraft?.();
   };
   const skip = () => {
     if (busy || controls === undefined) return;
@@ -183,6 +253,11 @@ export function IdentityFrameView({
   };
   const save = () => {
     if (editor === null || controls === undefined || busy) return;
+    // The same answer saved again would be a second row of nothing.
+    if (unchanged(node, editor)) {
+      close("change");
+      return;
+    }
     // One check for both halves: a scale with no point, and an answer past its bound.
     const checked = checkEntry({
       projectId: NO_PROJECT,
@@ -215,13 +290,21 @@ export function IdentityFrameView({
         axes,
         ...(editor.person.trim() === "" ? {} : { person: editor.person }),
         ...(editor.never.trim() === "" ? {} : { never: editor.never }),
+        ...(editor.draft === undefined ? {} : { draft: { id: editor.draft } }),
       },
     };
     setPressed("save");
     controls.onEnter(request);
   };
 
+  // Never "your words" under what AI drafted: a draft says so before a choice and after one.
+  const chosen =
+    node.by === null || node.by.label === "business.positioning.by.own"
+      ? undefined
+      : m.business.draft.chosen;
+
   if (editor !== null && controls !== undefined) {
+    const label = answer !== null ? chosen : editor.draft ? m.business.draft.by : undefined;
     const textField = (key: "person" | "never") => (
       <Field
         label={key === "person" ? m.business.question.person : m.business.question.never}
@@ -234,13 +317,23 @@ export function IdentityFrameView({
           value={editor[key]}
           onChange={(event) => {
             without(TEXT_PATHS[key]);
-            controls.onEditor({ ...editor, [key]: event.target.value });
+            controls.onEditor({ ...editor, [key]: untabbed(event.target.value) });
           }}
         />
       </Field>
     );
     return (
-      <div ref={editorBox} className="flex min-w-0 flex-col gap-6" data-editor>
+      <div
+        ref={editorBox}
+        className="flex min-w-0 flex-col gap-6"
+        data-editor
+        data-next-subject={editor.draft ? "" : undefined}
+      >
+        {label === undefined ? null : (
+          <p className={FIELD_NOTE} data-drafted-by="">
+            {label}
+          </p>
+        )}
         {textField("person")}
         {textField("never")}
         <div className="flex min-w-0 flex-col gap-6" data-scales>
@@ -260,6 +353,8 @@ export function IdentityFrameView({
                   {/* Controlled from the first render, with no point: never `defaultValue`, never a preset. */}
                   <RadioGroup
                     size="md"
+                    orientation="horizontal"
+                    className="w-full justify-between"
                     value={point === undefined ? "" : String(point)}
                     onValueChange={(value) => {
                       without(axisPath(axis));
@@ -273,17 +368,27 @@ export function IdentityFrameView({
                       <RadioGroupItem
                         key={n}
                         value={String(n)}
-                        label={fill(m.business.identity.point, { n })}
-                        description={
-                          n === 1
-                            ? m.business.axis[axis].low
-                            : n === 5
-                              ? m.business.axis[axis].high
-                              : undefined
+                        // The digit is what shows; the whole "n of 5" stays the radio's name.
+                        label={
+                          <span className="relative">
+                            <span aria-hidden="true">{n}</span>
+                            <span className="sr-only">
+                              {fill(m.business.identity.point, { n })}
+                            </span>
+                          </span>
                         }
                       />
                     ))}
                   </RadioGroup>
+                  {/* The question above names both ends, so a screen reader skips these. */}
+                  <div
+                    aria-hidden="true"
+                    className="flex justify-between gap-3 text-body-sm text-text-secondary"
+                    data-ends
+                  >
+                    <span className="min-w-0">{m.business.axis[axis].low}</span>
+                    <span className="min-w-0 text-end">{m.business.axis[axis].high}</span>
+                  </div>
                 </Field>
               </div>
             );
@@ -294,6 +399,7 @@ export function IdentityFrameView({
             <Button
               variant="primary"
               data-choice="save"
+              data-next-action={answer === null && editor.draft ? "" : undefined}
               aria-disabled={inert}
               loading={busy && pressed === "save"}
               loadingLabel={m.business.positioning.saving}
@@ -311,6 +417,21 @@ export function IdentityFrameView({
     );
   }
 
+  const offers = (control: IdentityNode["controls"][number]) => node.controls.includes(control);
+  const drafts = offers("draft") && controls?.onDraft !== undefined;
+  const filled = offers("edit") && answer === null && node.draft !== null;
+  const describeButton = (
+    <Button
+      variant={drafts || filled ? "secondary" : "primary"}
+      data-choice="describe"
+      data-next-action={drafts || filled ? undefined : ""}
+      aria-disabled={inert}
+      onClick={openEditor}
+    >
+      {m.business.identity.describe}
+    </Button>
+  );
+
   return (
     <>
       <div className={FIELD_GRID} data-fields>
@@ -320,6 +441,7 @@ export function IdentityFrameView({
           text={node.person}
           fallback={fallback}
           m={m}
+          by={chosen}
         />
         <AnswerField
           field="never"
@@ -327,6 +449,7 @@ export function IdentityFrameView({
           text={node.never}
           fallback={fallback}
           m={m}
+          by={chosen}
         />
         <Panel className={FIELD_WIDE} data-field="personality">
           <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
@@ -336,6 +459,11 @@ export function IdentityFrameView({
             <p className={FIELD_NOTE}>{fallback}</p>
           ) : (
             <>
+              {chosen === undefined ? null : (
+                <p className={FIELD_NOTE} data-drafted-by="">
+                  {chosen}
+                </p>
+              )}
               <p className={FIELD_NOTE} data-hypothesis>
                 {m.business.identity.hypothesis}
               </p>
@@ -357,32 +485,61 @@ export function IdentityFrameView({
       </div>
       {controls === undefined || node.controls.length === 0 ? null : (
         <div className="flex min-w-0 flex-col">
-          <div ref={row} className="flex flex-wrap items-center gap-2" data-row>
-            {node.controls.includes("describe") ? (
-              <Button
-                variant="primary"
-                data-choice="describe"
-                data-next-action=""
-                aria-disabled={inert}
-                onClick={openEditor}
-              >
-                {m.business.identity.describe}
-              </Button>
+          <div ref={row} className="flex min-w-0 flex-col gap-2">
+            {drafts ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="intent"
+                  data-choice="draft"
+                  data-next-action=""
+                  aria-disabled={inert}
+                  loading={controls.pending === "drafting" && !controls.elsewhere}
+                  loadingLabel={m.business.draft.drafting}
+                  onClick={draft}
+                >
+                  {m.business.draft.ask}
+                </Button>
+              </div>
             ) : null}
-            {node.controls.includes("skip") ? (
-              <Button
-                variant="ghost"
-                data-choice="skip"
-                aria-disabled={inert}
-                loading={busy && pressed === "skip"}
-                loadingLabel={m.business.positioning.saving}
-                onClick={skip}
-              >
-                {m.strategy.skip}
-              </Button>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2" data-row>
+              {answer !== null && offers("edit") ? (
+                <Button
+                  variant="secondary"
+                  data-choice="change"
+                  aria-disabled={inert}
+                  onClick={openSaved}
+                >
+                  {m.business.panel.edit}
+                </Button>
+              ) : null}
+              {filled && node.draft !== null ? (
+                <Button
+                  variant="primary"
+                  data-choice="editDraft"
+                  data-next-action=""
+                  aria-disabled={inert}
+                  onClick={() => node.draft && open(draftEditorOf(node.draft))}
+                >
+                  {m.business.positioning.edit}
+                </Button>
+              ) : null}
+              {offers("describe") ? describeButton : null}
+              {offers("skip") ? (
+                <Button
+                  variant="ghost"
+                  data-choice="skip"
+                  aria-disabled={inert}
+                  loading={busy && pressed === "skip"}
+                  loadingLabel={m.business.positioning.saving}
+                  onClick={skip}
+                >
+                  {m.strategy.skip}
+                </Button>
+              ) : null}
+            </div>
           </div>
           <FailureRegion line={controls.failure} />
+          {controls.onDraft === undefined ? null : <DraftStopped stopped={controls.stopped} />}
         </div>
       )}
     </>

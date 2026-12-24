@@ -5,6 +5,7 @@ import {
   type FoundationNode,
   PERSONALITY_AXES,
   type PersonalityAxis,
+  type StoredEntry,
 } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
@@ -25,8 +26,9 @@ import {
   parseCssColor,
   resolvedColor,
 } from "../testing/visual-asserts";
-import { foundationProject } from "./business-fixtures";
+import { BRAND_DRAFTS, foundationProject } from "./business-fixtures";
 import {
+  atWindow,
   en,
   expectFitsAt360,
   FixtureNote,
@@ -43,6 +45,7 @@ import {
   CORE_IDEA_TEXT,
   coreIdeaEntry,
   coreIdeaSkippedEntry,
+  entryOf,
   FIXTURE_NAME,
   FIXTURE_POINTS,
   given,
@@ -68,6 +71,9 @@ type StubResult = { ok: true } | { ok: false; failure: string; problems?: EntryP
 /** Shared by every story below; each play resets it first. */
 const enter = fn<(request: EntryRequest) => Promise<StubResult>>();
 
+/** The stub of a Draft press; each play resets it first. */
+const asked = fn<() => Promise<void>>();
+
 /** Story-only copy: the lines `saved.errors.rate-limited` gives for a 20 minute wait (apps/web catalog). */
 const RATE_LIMITED = {
   th: "ส่งคำขอถี่เกินไป จึงยังไม่ได้ทำรายการนี้ ลองใหม่ได้ในอีก 20 นาที",
@@ -90,7 +96,10 @@ function Host({
   after = (request) => afterEntry(locale, request),
   frame = true,
   companion,
+  drafted,
 }: {
+  /** What a Draft press gives: the view with the stored draft, or "stopped". Absent, no Draft button. */
+  drafted?: BusinessView | "stopped";
   locale: Lang;
   initial: BusinessView;
   readOnly?: boolean;
@@ -106,7 +115,8 @@ function Host({
   companion?: FoundationNode["id"];
 }) {
   const [view, setView] = useState(initial);
-  const [pending, setPending] = useState<"saving" | null>(null);
+  const [pending, setPending] = useState<"saving" | "drafting" | null>(null);
+  const [stopped, setStopped] = useState(false);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [problems, setProblems] = useState<EntryProblem[] | undefined>(undefined);
   const [editor, setEditor] = useState<FoundationEditor>(null);
@@ -137,6 +147,19 @@ function Host({
                 problems,
                 failure,
                 onEnter,
+                stopped,
+                onDraft:
+                  drafted === undefined
+                    ? undefined
+                    : () => {
+                        setStopped(false);
+                        setPending("drafting");
+                        void asked().then(() => {
+                          if (drafted === "stopped") setStopped(true);
+                          else setView(drafted);
+                          setPending(null);
+                        });
+                      },
                 onDismiss: () => setFailure(undefined),
                 editor,
                 onEditor: setEditor,
@@ -282,7 +305,7 @@ async function expectFallbacks(v: HTMLElement, text: string) {
 
 /** What a story gives the host beyond the project: read-only, a PR 2 node, the stub's project, a companion. */
 type HostOptions = Partial<
-  Pick<Parameters<typeof Host>[0], "readOnly" | "node" | "after" | "companion">
+  Pick<Parameters<typeof Host>[0], "readOnly" | "node" | "after" | "companion" | "drafted">
 >;
 
 const hosted =
@@ -390,6 +413,73 @@ export const IdentitySkippedEnglish: Story = {
   render: hostedEnglish(open("en")),
   play: async ({ canvasElement }) => {
     await skippedPlay(canvasElement, en);
+  },
+};
+
+// ----- the scales in a row (ORV-367 design section 8) -----
+
+/**
+ * One row per scale: five points from edge to edge, each showing its digit and named "n of 5", with
+ * the low word at the start and the high word at the end under the row, hidden from a screen reader.
+ */
+async function expectScaleRows(v: HTMLElement, m: Messages) {
+  for (const axis of PERSONALITY_AXES) {
+    const scale = scaleOf(v, axis);
+    const radios = radiosOf(scale);
+    const group = scale.querySelector('[role="radiogroup"]') as HTMLElement;
+    const tops = radios.map((r) => r.getBoundingClientRect().top);
+    await expect(Math.max(...tops) - Math.min(...tops), `${axis}: one row`).toBeLessThanOrEqual(
+      0.5,
+    );
+    const rows = [...group.querySelectorAll<HTMLElement>(".ds-radio")];
+    const box = group.getBoundingClientRect();
+    const start = (rows[0] as HTMLElement).getBoundingClientRect().left;
+    const end = (rows[4] as HTMLElement).getBoundingClientRect().right;
+    await expect(Math.abs(start - box.left), `${axis}: start edge`).toBeLessThanOrEqual(0.5);
+    await expect(Math.abs(end - box.right), `${axis}: end edge`).toBeLessThanOrEqual(0.5);
+    await expect(Math.abs(box.width - scale.getBoundingClientRect().width)).toBeLessThanOrEqual(
+      0.5,
+    );
+    for (const [i, radio] of radios.entries()) {
+      await expect(radio).toHaveAccessibleName(pointLine(m, i + 1));
+      const shown = (rows[i] as HTMLElement).querySelector("label [aria-hidden]") as HTMLElement;
+      await expect(shown).toBeVisible();
+      await expect(textOf(shown)).toBe(String(i + 1));
+    }
+    const ends = scale.querySelector("[data-ends]") as HTMLElement;
+    await expect(ends).toHaveAttribute("aria-hidden", "true");
+    const [low, high] = [...ends.children] as [HTMLElement, HTMLElement];
+    await expect(textOf(low)).toBe(m.business.axis[axis].low);
+    await expect(textOf(high)).toBe(m.business.axis[axis].high);
+    await expect(Math.abs(low.getBoundingClientRect().left - box.left)).toBeLessThanOrEqual(0.5);
+    await expect(Math.abs(high.getBoundingClientRect().right - box.right)).toBeLessThanOrEqual(0.5);
+    await expect(low.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      Math.max(...radios.map((r) => r.getBoundingClientRect().bottom)),
+    );
+    await expect(checkedIn(scale)).toBe(0);
+  }
+}
+
+async function scaleRowsPlay(canvasElement: HTMLElement, m: Messages) {
+  const v = viewOf(canvasElement);
+  await userEvent.click(buttonOf(v, m.business.identity.describe));
+  await atWindow(1280, 800, () => expectScaleRows(v, m));
+  await atWindow(360, 800, async () => {
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+    await expectScaleRows(v, m);
+  });
+}
+
+export const IdentityScaleRows: Story = {
+  render: hosted("th", open("th")),
+  play: async ({ canvasElement }) => {
+    await scaleRowsPlay(canvasElement, th);
+  },
+};
+export const IdentityScaleRowsEnglish: Story = {
+  render: hostedEnglish(open("en")),
+  play: async ({ canvasElement }) => {
+    await scaleRowsPlay(canvasElement, en);
   },
 };
 
@@ -530,7 +620,7 @@ async function invalidPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
     }),
   );
   await expect(v.querySelector("[data-editor]")).toBeNull();
-  await expect(buttonsOf(v)).toHaveLength(0);
+  await expect(buttonsOf(v).map((b) => b.dataset["choice"])).toEqual(["change"]);
 }
 
 export const IdentityInvalid: Story = {
@@ -637,7 +727,7 @@ async function givenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) 
   await expect(details.map((dd) => dd.querySelector("[aria-hidden]")?.textContent)).toEqual(
     PERSONALITY_AXES.map((a) => String(FIXTURE_POINTS[a])),
   );
-  await expect(buttonsOf(v)).toHaveLength(0);
+  await expect(buttonsOf(v).map((b) => b.dataset["choice"])).toEqual(["change"]);
   await expectPersonalityTiles(v, "pair");
   // No drawn scale: the points are words, never a bar, a dot row or a slider.
   await expect(
@@ -760,7 +850,7 @@ async function expectGivenIn(
   await expect([...personality.querySelectorAll<HTMLElement>("dd")].map(levelOf)).toEqual(
     PERSONALITY_AXES.map((a) => pointLine(m, FIXTURE_POINTS[a])),
   );
-  await expect(buttonsOf(v)).toHaveLength(0);
+  await expect(buttonsOf(v).map((b) => b.dataset["choice"])).toEqual(["change"]);
 }
 
 /**
@@ -2107,5 +2197,191 @@ export const FoundationRefusedEnglish: Story = {
   render: () => <LocaleProvider locale="en">{refusedHosts("en")}</LocaleProvider>,
   play: async ({ canvasElement }) => {
     await refusedPlay(canvasElement, en, "en");
+  },
+};
+
+// ----- the brand draft and changing a saved answer (ORV-373 rows 1, 6, 9 and 10) -----
+
+const draftOf = (locale: Lang) => BRAND_DRAFTS[locale];
+const draftedView = (locale: Lang, entries: StoredEntry[] = []) =>
+  foundationProject(locale, "agreed", entries, undefined, draftOf(locale));
+const choiceIn = (v: HTMLElement, choice: string) =>
+  v.querySelector<HTMLElement>(`[data-choice="${choice}"]`) as HTMLElement;
+const choicesIn = (v: HTMLElement) => buttonsOf(v).map((b) => b.dataset["choice"]);
+const checkedPoints = (v: HTMLElement) =>
+  PERSONALITY_AXES.map(
+    (axis) => radiosOf(scaleOf(v, axis)).findIndex((r) => r.ariaChecked === "true") + 1,
+  );
+/** The five points of the fixture draft, from its stored values. */
+const DRAFT_POINTS = [4, 2, 3, 5, 1];
+
+/** The fields a draft fills, labelled as AI's, with all five scales set and nothing saved. */
+async function expectFilled(v: HTMLElement, m: Messages, locale: Lang) {
+  const { personality } = draftOf(locale).brand;
+  await waitFor(() => expect(v.querySelector("[data-editor]")).not.toBeNull());
+  await expect(textareasOf(v).map((t) => t.value)).toEqual([
+    personality.words.join(", "),
+    personality.never,
+  ]);
+  await expect(checkedPoints(v)).toEqual(DRAFT_POINTS);
+  await expect(textOf(v.querySelector("[data-drafted-by]") as HTMLElement)).toBe(
+    m.business.draft.by,
+  );
+  await expect(enter).toHaveBeenCalledTimes(0);
+}
+
+async function draftPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  enter.mockReset();
+  enter.mockResolvedValue({ ok: true });
+  let release = () => {};
+  asked.mockReset();
+  asked.mockImplementation(() => new Promise<void>((done) => (release = done)));
+  const v = viewOf(canvasElement);
+  await expect(choicesIn(v)).toEqual(["draft", "describe", "skip"]);
+  const button = choiceIn(v, "draft");
+  await expect(textOf(button)).toBe(m.business.draft.ask);
+  await expect(button.dataset["variant"]).toBe("intent");
+  await expect(choiceIn(v, "describe").dataset["variant"]).toBe("secondary");
+  await userEvent.click(button);
+  await userEvent.click(button);
+  await expect(asked).toHaveBeenCalledTimes(1);
+  await expect(textOf(button)).toContain(m.business.draft.drafting);
+  release();
+  await expectFilled(v, m, locale);
+  await focusedIs(textareasOf(v)[0] as HTMLElement);
+  await userEvent.click(choiceIn(v, "save"));
+  await waitFor(() => expect(v.querySelector("[data-editor]")).toBeNull());
+  const { personality } = draftOf(locale).brand;
+  await expect(enter).toHaveBeenCalledTimes(1);
+  await expect(enter).toHaveBeenCalledWith({
+    node: "identity-frame",
+    kind: "given",
+    payload: {
+      axes: personality.axes,
+      person: personality.words.join(", "),
+      never: personality.never,
+      draft: { id: draftOf(locale).id },
+    },
+  });
+  for (const field of ["person", "never", "personality"]) {
+    const el = v.querySelector<HTMLElement>(`[data-field="${field}"]`) as HTMLElement;
+    await expect(textOf(el), field).toContain(m.business.draft.chosen);
+    await expect(textOf(el), field).not.toContain(m.business.label.yourWords);
+  }
+  await expect(choicesIn(v)).toEqual(["change"]);
+}
+
+const draftStory = (locale: Lang): Story => {
+  const Story = () => (
+    <Host
+      locale={locale}
+      initial={open(locale)}
+      drafted={draftedView(locale)}
+      after={(request) => draftedView(locale, [entryOf(request)])}
+    />
+  );
+  return {
+    render: () =>
+      locale === "th" ? (
+        <Story />
+      ) : (
+        <LocaleProvider locale="en">
+          <Story />
+        </LocaleProvider>
+      ),
+    play: async ({ canvasElement }) => {
+      await draftPlay(canvasElement, locale === "th" ? th : en, locale);
+    },
+  };
+};
+export const IdentityDraft: Story = draftStory("th");
+export const IdentityDraftEnglish: Story = draftStory("en");
+
+/** A stored draft fills the fields on arrival; Cancel saves nothing and keeps a way back to it. */
+export const IdentityDraftCancelled: Story = {
+  render: () => <Host locale="th" initial={draftedView("th")} drafted="stopped" />,
+  play: async ({ canvasElement }) => {
+    enter.mockReset();
+    const v = viewOf(canvasElement);
+    await expectFilled(v, th, "th");
+    await userEvent.click(choiceIn(v, "cancel"));
+    await expect(v.querySelector("[data-editor]")).toBeNull();
+    await expect(choicesIn(v)).toEqual(["editDraft", "describe", "skip"]);
+    await focusedIs(choiceIn(v, "editDraft"));
+    await userEvent.click(choiceIn(v, "editDraft"));
+    await expectFilled(v, th, "th");
+    // The person's own, from empty fields, with no label of AI's.
+    await userEvent.click(choiceIn(v, "cancel"));
+    await userEvent.click(choiceIn(v, "describe"));
+    await expect(textareasOf(v).map((t) => t.value)).toEqual(["", ""]);
+    await expect(v.querySelector("[data-drafted-by]")).toBeNull();
+  },
+};
+
+/** Row 6: the one line, and the fields still save. */
+async function stoppedPlay(canvasElement: HTMLElement, m: Messages) {
+  asked.mockReset();
+  asked.mockResolvedValue();
+  const v = viewOf(canvasElement);
+  await userEvent.click(choiceIn(v, "draft"));
+  await waitFor(() => expect(within(v).getByText(m.business.draft.failed)).toBeVisible());
+  await userEvent.click(choiceIn(v, "describe"));
+  await expect(textareasOf(v)).toHaveLength(2);
+}
+export const IdentityDraftStopped: Story = {
+  render: hosted("th", open("th"), { drafted: "stopped" }),
+  play: async ({ canvasElement }) => {
+    await stoppedPlay(canvasElement, th);
+  },
+};
+export const IdentityDraftStoppedEnglish: Story = {
+  render: hostedEnglish(open("en"), { drafted: "stopped" }),
+  play: async ({ canvasElement }) => {
+    await stoppedPlay(canvasElement, en);
+  },
+};
+
+/** Row 10: Edit opens the fields filled; an unchanged save makes no call; a change shows. */
+async function changePlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  enter.mockReset();
+  enter.mockResolvedValue({ ok: true });
+  const answers = PERSONALITY_ANSWERS[locale];
+  const v = viewOf(canvasElement);
+  await expect(choicesIn(v)).toEqual(["change"]);
+  await expect(textOf(choiceIn(v, "change"))).toBe(m.business.panel.edit);
+  await expect(choiceIn(v, "change").dataset["variant"]).toBe("secondary");
+  await userEvent.click(choiceIn(v, "change"));
+  await focusedIs(textareasOf(v)[0] as HTMLElement);
+  await expect(textareasOf(v).map((t) => t.value)).toEqual([answers.person, answers.never]);
+  await expect(checkedPoints(v)).toEqual(PERSONALITY_AXES.map((axis) => FIXTURE_POINTS[axis]));
+  await userEvent.click(choiceIn(v, "save"));
+  await expect(v.querySelector("[data-editor]")).toBeNull();
+  await expect(enter).toHaveBeenCalledTimes(0);
+  await focusedIs(choiceIn(v, "change"));
+  await userEvent.click(choiceIn(v, "change"));
+  const never = textareasOf(v)[1] as HTMLTextAreaElement;
+  await userEvent.clear(never);
+  await userEvent.paste("a\tb");
+  await expect(never.value).toBe("a b");
+  await userEvent.click(choiceIn(v, "save"));
+  await waitFor(() => expect(v.querySelector("[data-editor]")).toBeNull());
+  await expect(enter).toHaveBeenCalledTimes(1);
+  await expect(textOf(v.querySelector('[data-field="never"] bdi') as HTMLElement)).toBe("a b");
+  await focusedIs(v.querySelector('[data-field="personality"] h3') as HTMLElement);
+}
+export const IdentityChange: Story = {
+  render: hosted("th", given("th"), {
+    after: afterEntryOn("th", "agreed"),
+  }),
+  play: async ({ canvasElement }) => {
+    await changePlay(canvasElement, th, "th");
+  },
+};
+export const IdentityChangeEnglish: Story = {
+  render: hostedEnglish(given("en"), {
+    after: afterEntryOn("en", "agreed"),
+  }),
+  play: async ({ canvasElement }) => {
+    await changePlay(canvasElement, en, "en");
   },
 };

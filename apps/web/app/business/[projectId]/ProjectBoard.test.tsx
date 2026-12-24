@@ -63,7 +63,7 @@ vi.mock("react", async (importOriginal) => {
         : ([
             seed.entered,
             (next: unknown) => {
-              seed.entered = next;
+              seed.entered = typeof next === "function" ? next(seed.entered) : next;
             },
           ] as const);
     },
@@ -114,6 +114,8 @@ const draftPositioning = vi.hoisted(() => vi.fn());
 vi.mock("../positioning-actions", () => ({ choosePositioning, draftPositioning }));
 const enterFoundation = vi.hoisted(() => vi.fn());
 vi.mock("../foundation-actions", () => ({ enterFoundation }));
+const draftBrand = vi.hoisted(() => vi.fn());
+vi.mock("../brand-draft-actions", () => ({ draftBrand }));
 const drawLogoDrafts = vi.hoisted(() => vi.fn());
 const pickLogoDraft = vi.hoisted(() => vi.fn());
 vi.mock("../logo-actions", () => ({ drawLogoDrafts, pickLogoDraft }));
@@ -154,12 +156,17 @@ type Controls = {
   onDraft: () => void;
   onDismiss: () => void;
 };
-type FoundationControls = {
-  pending: "saving" | null;
+type Outcome = {
   problems: { path: string; kind: string }[] | null;
   failure: string | undefined;
-  onEnter: (request: unknown) => void;
-  onDismiss: () => void;
+  stopped?: boolean;
+};
+type BoardFoundation = {
+  pending: "saving" | "drafting" | null;
+  outcomes: Partial<Record<string, Outcome>>;
+  onDraft: (from: string) => void;
+  onEnter: (request: unknown, from: string) => void;
+  onDismiss: (step?: string) => void;
 };
 /** The element `ProjectBoard` returns, with the hooks above: its props are what it asks the screen for. */
 const elementOf = (locale: "en" | "th") => {
@@ -180,7 +187,7 @@ const elementOf = (locale: "en" | "th") => {
     view: unknown;
     guidebookHref: string;
     positioning: Controls;
-    foundation: FoundationControls;
+    foundation: BoardFoundation;
     logo: LogoControls;
   }>;
   expect(element.props.view).toBe(VIEW);
@@ -207,6 +214,7 @@ beforeEach(() => {
   choosePositioning.mockReset();
   draftPositioning.mockReset();
   enterFoundation.mockReset();
+  draftBrand.mockReset();
   refresh.mockReset();
 });
 
@@ -611,7 +619,22 @@ describe("a pick or an edit", () => {
 });
 
 // ORV-291 T22 (spec rows 3 and 10): the foundation entries at the wrapper.
-const foundationOf = (locale: "en" | "th"): FoundationControls => elementOf(locale).foundation;
+const boardOf = (locale: "en" | "th") => elementOf(locale).foundation;
+/** What one step of the board reads: the step of the last entry asked, unless a test names one. */
+let lastStep = "identity-frame";
+const foundationOf = (locale: "en" | "th", step = lastStep) => {
+  const board = boardOf(locale);
+  return {
+    pending: board.pending,
+    problems: board.outcomes[step]?.problems ?? null,
+    failure: board.outcomes[step]?.failure,
+    onEnter: (request: unknown, from = (request as { node: string }).node) => {
+      lastStep = from;
+      board.onEnter(request, from);
+    },
+    onDismiss: () => board.onDismiss(step),
+  };
+};
 const AXES = { playful: 25, expressive: 75, structured: 50, warm: 0, premium: 100 };
 const given = (payload: Record<string, unknown> = {}) => ({
   node: "identity-frame",
@@ -883,6 +906,44 @@ describe("a foundation entry that was saved or refused", () => {
   });
 });
 
+// ORV-367 design 5: an outcome is kept until its own step cancels or the panel closes.
+describe("the outcome of each step", () => {
+  const rejected = async (request: unknown) => {
+    enterFoundation.mockRejectedValue(new Error("network"));
+    enter("en", request);
+    await seed.enteringRun;
+  };
+  const name = { node: "name", kind: "given", payload: { name: "Kiln" } };
+
+  it("stays while another step saves, and while another step is dismissed", async () => {
+    await rejected(name);
+    enterFoundation.mockResolvedValue({ ok: true, value: {} });
+    enter("en", given());
+    await seed.enteringRun;
+    expect(foundationOf("en", "name").failure).toBe(webMessages.en.saved.errors.failed);
+    expect(foundationOf("en", "identity-frame").failure).toBeUndefined();
+    boardOf("en").onDismiss("identity-frame");
+    expect(foundationOf("en", "name").failure).toBeDefined();
+    boardOf("en").onDismiss("name");
+    expect(foundationOf("en", "name").failure).toBeUndefined();
+  });
+
+  it("goes for every step when the panel closes", async () => {
+    await rejected(name);
+    await rejected(given());
+    boardOf("en").onDismiss();
+    expect(boardOf("en").outcomes).toEqual({});
+  });
+
+  it("belongs to the step that asked, not to the entry's node", async () => {
+    enterFoundation.mockRejectedValue(new Error("network"));
+    boardOf("en").onEnter(name, "color");
+    await seed.enteringRun;
+    expect(foundationOf("en", "color").failure).toBeDefined();
+    expect(foundationOf("en", "name").failure).toBeUndefined();
+  });
+});
+
 // ----- the logo mark's controls (ORV-341, tech notes 7.1, spec rows 21, 24, 25 and 28) -----
 
 const logoOf = (locale: "en" | "th" = "en") => elementOf(locale).logo;
@@ -1132,5 +1193,86 @@ describe("ProjectBoard imports no server module", () => {
     ["a word in a comment", '// import { x } from "@orivilo/auth";\n/* import "server-only"; */'],
   ])("the scan lets %s pass", (_form, text) => {
     expect(importedSpecifiers(text)).toEqual([]);
+  });
+});
+
+// ORV-373 (rows 1, 6 and 9): the brand draft is asked through `draftBrand`, from the step that asked.
+describe("a brand draft", () => {
+  const boardOf = (locale: "en" | "th" = "en") => elementOf(locale).foundation;
+
+  it("calls once with the project, is drafting while it runs, and builds the view again", async () => {
+    let finish: (outcome: unknown) => void = () => {};
+    draftBrand.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    boardOf().onDraft("identity-frame");
+    expect(boardOf().pending).toBe("drafting");
+    expect(controlsOf("en").pending).toBeNull();
+    boardOf().onDraft("core-idea");
+    expect(draftBrand).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT });
+    finish({ ok: true, value: { draftId: "d" } });
+    await seed.enteringRun;
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(boardOf().pending).toBeNull();
+    expect(boardOf().outcomes["identity-frame"]).toBeUndefined();
+  });
+
+  it.each(["ai-not-configured", "ai-failed", "ai-rate-limited", "ai-spend-cap", "failed"])(
+    "%s is a stop on the step that asked, with no failure line of its own",
+    async (error) => {
+      draftBrand.mockResolvedValue(failed({ error, code: "UPSTREAM_FAILED" }));
+      boardOf().onDraft("core-idea");
+      await seed.enteringRun;
+      expect(boardOf().outcomes["core-idea"]).toEqual({
+        problems: null,
+        failure: undefined,
+        stopped: true,
+      });
+      expect(refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it("a rejected call is a stop, and is not tried again", async () => {
+    draftBrand.mockRejectedValue(new Error("network"));
+    boardOf().onDraft("identity-frame");
+    await seed.enteringRun;
+    expect(boardOf().outcomes["identity-frame"]?.stopped).toBe(true);
+    expect(draftBrand).toHaveBeenCalledTimes(1);
+  });
+
+  it("a signed out refusal keeps its own line", async () => {
+    draftBrand.mockResolvedValue(failed({ error: "forbidden", code: "FORBIDDEN" }));
+    boardOf().onDraft("identity-frame");
+    await seed.enteringRun;
+    expect(boardOf().outcomes["identity-frame"]).toEqual({
+      problems: null,
+      failure: messagesFor("en").business.notAllowed,
+    });
+  });
+
+  it("stays drafting after the panel is closed, and a late stop is dropped", async () => {
+    let finish: (outcome: unknown) => void = () => {};
+    draftBrand.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    boardOf().onDraft("identity-frame");
+    controlsOf("en").onDismiss();
+    boardOf().onDismiss();
+    expect(boardOf().pending).toBe("drafting");
+    finish(failed({ error: "ai-failed", code: "UPSTREAM_FAILED" }));
+    await seed.enteringRun;
+    expect(boardOf().outcomes["identity-frame"]).toBeUndefined();
+  });
+
+  it("sends the draft key of a pick to the entry action", async () => {
+    enterFoundation.mockResolvedValue({ ok: true, value: {} });
+    const draft = { id: ID, option: 2 as const };
+    boardOf().onEnter(
+      { node: "core-idea", kind: "written", payload: { statement: "a", draft } },
+      "core-idea",
+    );
+    await seed.enteringRun;
+    expect(enterFoundation).toHaveBeenCalledExactlyOnceWith({
+      projectId: PROJECT,
+      node: "core-idea",
+      kind: "written",
+      payload: { statement: "a", draft },
+    });
   });
 });

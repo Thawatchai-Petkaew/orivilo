@@ -446,7 +446,8 @@ export function ColorView({
             <Button
               variant="primary"
               data-choice="save"
-              loading={busy}
+              loading={busy && !controls.elsewhere}
+              aria-disabled={controls.elsewhere}
               loadingLabel={m.business.positioning.saving}
               onClick={save}
             >
@@ -503,7 +504,8 @@ export function ColorView({
             <Button
               variant="primary"
               data-choice="saveOwn"
-              loading={busy}
+              loading={busy && !controls.elsewhere}
+              aria-disabled={controls.elsewhere}
               loadingLabel={m.business.positioning.saving}
               onClick={saveOwn}
             >
@@ -909,6 +911,7 @@ function LineupImage({
         <p
           id={errorId}
           data-image-error
+          data-step-failure=""
           role="alert"
           className="text-body-sm text-pretty break-words text-feedback-danger-fg"
         >

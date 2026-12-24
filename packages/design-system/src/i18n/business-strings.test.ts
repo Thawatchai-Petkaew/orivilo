@@ -463,6 +463,23 @@ const STAGE_KEYS = ["told", "strategy", "identity"].map((key) => `business.board
 /** The pointer panel's label and the lead nodes' word (ORV-346 PR 2, ORV-355 rows 6 and 7): the Strings table, PR column 2. */
 const POINTER_KEYS = ["business.next.inView", "business.state.fromAnswers"];
 
+/** The keys of the step panel beside the board and of its large picture (ORV-367 design section 12). */
+const PANEL_KEYS = [
+  "label",
+  "allSteps",
+  "stepOf",
+  "back",
+  "unsavedCard",
+  "unsavedRail",
+  "enlarge",
+].map((key) => `business.panel.${key}`);
+
+/** The words of the brand draft on its two nodes and of changing a saved answer (ORV-373). */
+const DRAFT_KEYS = [
+  ...["ask", "drafting", "by", "chosen", "failed"].map((key) => `business.draft.${key}`),
+  "business.panel.edit",
+];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -481,6 +498,8 @@ describe("business catalog", () => {
           ...NEXT_KEYS,
           ...STAGE_KEYS,
           ...POINTER_KEYS,
+          ...PANEL_KEYS,
+          ...DRAFT_KEYS,
         ].sort(),
       );
     });

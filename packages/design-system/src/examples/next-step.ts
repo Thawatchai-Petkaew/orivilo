@@ -552,3 +552,57 @@ export function wholeCardView(
     whole: false,
   };
 }
+
+// ----- the board beside the step panel (ORV-367 design section 4) -----
+
+/** A board viewport: the pan in screen px and the zoom. */
+export interface PanZoom {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+type Pane = { w: number; h: number };
+
+/** Screen px kept between an opened card and the pane's edge or the dock. */
+const OPEN_MARGIN = 16;
+/** The zoom an opened card is read at: under it the card's words are too small (design 4). */
+const OPEN_ZOOM = { min: 0.8, max: 1 } as const;
+
+/** The least move that puts `[start, end]` inside `[low, high]`; a span too long shows its start. */
+const slide = (start: number, end: number, low: number, high: number) =>
+  start < low || end - start > high - low ? low - start : end > high ? high - end : 0;
+
+/**
+ * B1: the card keeps its place and zoom; only when it or its label is not whole and clear of the
+ * dock (`cover`, screen px at the pane's foot) does the view pan, the least it needs.
+ */
+export function leastPanTo(card: CardBox, view: PanZoom, pane: Pane, cover: number): PanZoom {
+  const left = card.x * view.zoom + view.x;
+  const top = card.y * view.zoom + view.y - card.label * Math.max(1, view.zoom);
+  const right = left + card.w * view.zoom;
+  const bottom = card.y * view.zoom + view.y + card.h * view.zoom;
+  const foot = pane.h - cover;
+  const dx =
+    left >= 0 && right <= pane.w ? 0 : slide(left, right, OPEN_MARGIN, pane.w - OPEN_MARGIN);
+  const dy = top >= 0 && bottom <= foot ? 0 : slide(top, bottom, OPEN_MARGIN, foot - OPEN_MARGIN);
+  return { x: view.x + dx, y: view.y + dy, zoom: view.zoom };
+}
+
+/**
+ * B2: the card with its label goes to the middle of the part above the dock, at the present zoom
+ * held between 0.8 and 1, less only when it would not fit there.
+ */
+export function centreOn(card: CardBox, pane: Pane, cover: number, zoomNow: number): PanZoom {
+  const free = pane.h - cover;
+  const zoom = Math.min(
+    Math.max(OPEN_ZOOM.min, Math.min(OPEN_ZOOM.max, zoomNow)),
+    (pane.w - 2 * OPEN_MARGIN) / card.w,
+    (free - 2 * OPEN_MARGIN - card.label) / card.h,
+  );
+  return {
+    x: pane.w / 2 - (card.x + card.w / 2) * zoom,
+    y: (free - card.h * zoom - card.label) / 2 + card.label - card.y * zoom,
+    zoom,
+  };
+}

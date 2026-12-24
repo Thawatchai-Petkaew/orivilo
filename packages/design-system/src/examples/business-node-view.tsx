@@ -220,7 +220,7 @@ function PositioningSection({
   const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [pressed, setPressed] = useState<Pressed | null>(null);
-  const [shown, setShown] = useState<"required" | "too-long" | null>(null);
+  const [shown, setShown] = useState<"required" | "too-long" | null>(controls?.problem ?? null);
   const [seen, setSeen] = useState(controls?.problem);
   const [focus, setFocus] = useState<FocusTarget | null>(null);
   const passed = gate.gate === "given" || gate.gate === "confirmed";
@@ -449,7 +449,7 @@ function PositioningSection({
                   key={item.n}
                   data-option={item.n}
                   title={
-                    <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex min-w-0 flex-col gap-1" data-next-subject="">
                       {open && editor !== null ? (
                         <Field label={name} error={fieldError}>
                           <Textarea
@@ -580,14 +580,14 @@ function PositioningSection({
           )}
           <div role="status">
             {controls.stopped === undefined ? null : (
-              <div className="mt-3">
+              <div className="mt-3" data-step-failure="">
                 <Notice variant="info" text={stoppedLine(m, controls.stopped)} live="off" />
               </div>
             )}
           </div>
           <div role="alert">
             {controls.failure === undefined ? null : (
-              <div className="mt-3">
+              <div className="mt-3" data-step-failure="">
                 <Notice variant="danger" text={controls.failure} live="off" />
               </div>
             )}

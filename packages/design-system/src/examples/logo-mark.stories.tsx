@@ -2,7 +2,7 @@ import type { BusinessView, FoundationNode, LogoDraftVariation } from "@orivilo/
 import { guidebookOf } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, waitFor, within } from "storybook/test";
 import { Panel, ScrollArea } from "../components/index";
 import { Under } from "../components/matrix";
 import { useMessages } from "../i18n/LocaleProvider";
@@ -253,6 +253,82 @@ const localeOf = (m: Messages): Lang => (m === th ? "th" : "en");
 function Cases({ children }: { children: ReactNode }) {
   return <div className="flex flex-col">{children}</div>;
 }
+
+// ----- the large picture (ORV-367 design section 8, row 6) -----
+
+const largeName = (m: Messages, n: number) => fill(m.business.panel.enlarge, { n });
+const viewerNow = () => document.querySelector<HTMLElement>('.ds-dialog[data-size="viewer"]');
+
+/** The picture opens large, for looking only, whole inside the window; Escape gives focus back. */
+async function expectOpensLarge(picture: HTMLElement, m: Messages, n: number) {
+  await expect(getComputedStyle(picture).cursor).toBe("zoom-in");
+  const small = must(picture.parentElement?.querySelector("img"), "picture");
+  await expect(rect(picture).width).toBeCloseTo(rect(small).width, 0);
+  await expect(rect(picture).height).toBeCloseTo(rect(small).height, 0);
+  picture.focus();
+  // The focus line and its halo stand on the picture's edge: the button covers the picture exactly.
+  const look = getComputedStyle(picture);
+  await expect(look.outlineStyle).toBe("solid");
+  await expect(look.outlineColor).toBe(resolvedColor(picture, "--ds-focus-ring"));
+  await expect(look.outlineOffset).toBe("0px");
+  await expect(look.boxShadow).toMatch(/ 0px 0px 0px 4px$/);
+  await userEvent.keyboard("{Enter}");
+  const viewer = await waitFor(() => must(viewerNow(), "viewer"));
+  await expect(viewer).toHaveAccessibleName(draftName(m, n));
+  // The label is set in phrases, so it is read as the text of the element that describes the dialog.
+  const described = document.getElementById(viewer.getAttribute("aria-describedby") ?? "");
+  await expect(textOf(must(described, "description"))).toBe(m.business.logoMark.draftLabel);
+  const image = must(viewer.querySelector("img"), "large picture");
+  await expect(image.getAttribute("src")).toBe(small.getAttribute("src"));
+  await expect(image.getAttribute("alt")).toBe(small.getAttribute("alt"));
+  await expect(image.closest(".ds-panel")).not.toBeNull();
+  const panel = rect(must(image.closest(".ds-panel"), "ground"));
+  await waitFor(() => expect(rect(image).width).toBeGreaterThan(rect(small).width));
+  const at = rect(image);
+  near(at.width, at.height, "square");
+  await expect(at.left).toBeGreaterThanOrEqual(panel.left - 0.5);
+  await expect(at.right).toBeLessThanOrEqual(panel.right + 0.5);
+  await expect(at.bottom).toBeLessThanOrEqual(panel.bottom + 0.5);
+  await expect(panel.bottom).toBeLessThanOrEqual(window.innerHeight + 0.5);
+  await expect(panel.right).toBeLessThanOrEqual(window.innerWidth + 0.5);
+  // Looking only: the close control is the one control.
+  await expect(viewer.querySelectorAll("button, a, input, textarea")).toHaveLength(1);
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(viewerNow()).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(picture));
+}
+
+async function largePlay(canvasElement: HTMLElement, m: Messages) {
+  const v = rootOf(canvasElement);
+  for (const [width, height] of [
+    [1280, 800],
+    [360, 640],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      const picked = must(v.querySelector<HTMLElement>("[data-picked]"), "picked");
+      await expectOpensLarge(buttonOf(picked, largeName(m, 2)), m, 2);
+      const first = must(tilesOf(v)[0], "tile 1");
+      await expectOpensLarge(buttonOf(first, largeName(m, 1)), m, 1);
+    });
+  }
+  // A picture that did not load is not a button.
+  const tile = must(tilesOf(v)[0], "tile 1");
+  fireEvent.error(must(tile.querySelector("img"), "picture"));
+  await waitFor(() =>
+    expect(tile.querySelector("[data-draft-image]")).toHaveAttribute("data-draft-image", "failed"),
+  );
+  await expect(within(tile).queryByRole("button", { name: largeName(m, 1) })).toBeNull();
+}
+
+export const LogoMarkLarge: Story = {
+  render: () => <Host initial={pickedView("th", "one-colour", 1)} />,
+  play: ({ canvasElement }) => largePlay(canvasElement, th),
+};
+export const LogoMarkLargeEnglish: Story = {
+  decorators: [inEnglish],
+  render: () => <Host initial={pickedView("en", "one-colour", 1)} />,
+  play: ({ canvasElement }) => largePlay(canvasElement, en),
+};
 
 // ----- row 19: waiting -----
 
@@ -740,7 +816,9 @@ async function pickedPlay(canvasElement: HTMLElement, m: Messages, afterColour: 
   const first = must(fields.querySelector<HTMLElement>(".ds-panel"), "first panel");
   const picked = must(v.querySelector<HTMLElement>("[data-picked]"), "picked");
   await expect(first).toBe(picked);
-  await expect(picked.querySelectorAll("button")).toHaveLength(0);
+  // The picture is the pick's one control: it opens large (ORV-367 row 6).
+  await expect(picked.querySelectorAll("button")).toHaveLength(1);
+  await expect(buttonOf(picked, largeName(m, 2))).toBeVisible();
   await expect(textOf(must(picked.querySelector("h3"), "name"))).toBe(draftName(m, 2));
   const text = textOf(picked);
   await expect(text).toContain(m.business.logoMark.picked);
@@ -1067,8 +1145,10 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
     const label = must(first.querySelector<HTMLElement>("[data-draft-label]"), "label");
     label.scrollIntoView({ block: "nearest" });
     if (locale === "th") expectNoGlyphClip(label, region);
-    // Tab order: each "Use this draft" in draft order, then Draw again.
+    // Tab order: each picture and its "Use this draft" in draft order, then Draw again.
     for (const n of [1, 2, 3, 4]) {
+      await userEvent.tab();
+      await expect(document.activeElement).toBe(buttonOf(round, largeName(m, n)));
       await userEvent.tab();
       const focused = document.activeElement as HTMLElement;
       await expect(focused).toBe(buttonOf(round, pickName(m, n)));
@@ -1087,6 +1167,8 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
       const focused = document.activeElement as HTMLElement;
       await expect(focused).toBe(buttonOf(round, pickName(m, n)));
       inside(focused);
+      await userEvent.tab({ shift: true });
+      await expect(document.activeElement).toBe(buttonOf(round, largeName(m, n)));
     }
     // Enter on a draft picks it: one call from the keyboard.
     const second = buttonOf(round, pickName(m, 2));
@@ -1166,8 +1248,11 @@ async function keyboardDesktopPlay(canvasElement: HTMLElement, m: Messages) {
     await waitFor(() => expect(tilesOf(rootOf(canvasElement))).toHaveLength(4));
     await waitFor(() => expect(document.activeElement).toBe(region));
     const round = rootOf(canvasElement);
-    // Tab: each "Use this draft" in draft order, then Draw again.
+    // Tab: each picture and its "Use this draft" in draft order, then Draw again.
     for (const n of [1, 2, 3, 4]) {
+      await userEvent.tab();
+      await expect(document.activeElement).toBe(buttonOf(round, largeName(m, n)));
+      inView(document.activeElement as HTMLElement);
       await userEvent.tab();
       const focused = document.activeElement as HTMLElement;
       await expect(focused).toBe(buttonOf(round, pickName(m, n)));
@@ -1186,6 +1271,11 @@ async function keyboardDesktopPlay(canvasElement: HTMLElement, m: Messages) {
       await expect(focused).toBe(buttonOf(round, pickName(m, n)));
       inView(focused);
       await expectFocusBorderForm(focused);
+      // The first control back through is draft 4's button; its picture is one stop before it.
+      if (n > 1) {
+        await userEvent.tab({ shift: true });
+        await expect(document.activeElement).toBe(buttonOf(round, largeName(m, n)));
+      }
     }
     // Enter on draft 1 picks it: one call from the keyboard.
     await userEvent.keyboard("{Enter}");
@@ -1527,4 +1617,39 @@ export const LogoMarkOnBoardEnglish: Story = {
   decorators: [inEnglish],
   render: () => <OnBoard locale="en" />,
   play: ({ canvasElement }) => onBoardPlay(canvasElement, en),
+};
+
+/** A round costs money: leaving the step and coming back shows it still running, with no second one. */
+export const LogoMarkDrawingKept: Story = {
+  render: () => <OnBoard locale="th" />,
+  play: async ({ canvasElement }) => {
+    draw.mockReset();
+    let finish: (answer: LogoDrawAnswer) => void = () => {};
+    draw.mockImplementation(() => new Promise<LogoDrawAnswer>((done) => (finish = done)));
+    const card = () =>
+      must(
+        canvasElement.querySelector<HTMLElement>('.react-flow__node[data-id="logo-mark"]'),
+        "logo mark card",
+      );
+    const open = async () => {
+      await userEvent.click(card());
+      return rootOf(
+        await within(document.body).findByRole("dialog", { name: nodeTitle(th, "logo-mark") }),
+      );
+    };
+    const drawing = (v: HTMLElement) =>
+      must(v.querySelector<HTMLElement>('[data-choice="draw"]'), "draw button");
+    await waitFor(() => expect(card()).toBeVisible());
+    let v = await open();
+    await userEvent.click(drawing(v));
+    await expect(drawing(v)).toHaveAttribute("data-loading");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull());
+    v = await open();
+    await expect(drawing(v)).toHaveAttribute("data-loading");
+    await userEvent.click(drawing(v));
+    await expect(draw).toHaveBeenCalledTimes(1);
+    finish({ kind: "unavailable" });
+    await waitFor(() => expect(drawing(v)).not.toHaveAttribute("data-loading"));
+  },
 };
