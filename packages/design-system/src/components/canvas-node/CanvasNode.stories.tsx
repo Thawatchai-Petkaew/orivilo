@@ -721,6 +721,25 @@ export const Basis: Story = {
   },
 };
 
+/** Basis `ai` (ORV-369): a node made by AI says "AI", never "mock data" or "by rules". */
+export const BasisAi: Story = {
+  render: () => (
+    <NodeBoard
+      height={HEIGHT}
+      initial={row([{ title: "เอไอ node", kind: "artifact", size: "sm", basis: "ai" }])}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement, 1);
+    const word = within(canvasElement)
+      .getByText("เอไอ node")
+      .closest(".ds-node")
+      ?.querySelector(".ds-node__basis");
+    await expect(word).toHaveTextContent(/^AI$/);
+    await expect(word).toBeVisible();
+  },
+};
+
 /* The present look (ORV-274): the name above one card, the ports as dots on its edge. ---------- */
 
 type Lang = "th" | "en";

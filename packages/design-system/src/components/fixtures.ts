@@ -788,6 +788,114 @@ export const chatFixtures = {
 } as const;
 
 /**
+ * CanvasChat `panel` (ORV-369): the host's own words and typed sample answers about a made-up cafe,
+ * in Thai and English. No AI wrote them and nothing here reads a board. The failure lines are the
+ * words of design section 4; the app words them from its own catalog.
+ */
+export const chatPanelFixtures = {
+  th: {
+    titles: {
+      positioning: "จุดยืน",
+      frame: "ตลาดและคู่แข่ง",
+      audience: "กลุ่มลูกค้า",
+      core: "แก่นธุรกิจ",
+      name: "ชื่อแบรนด์",
+    },
+    question: "จุดยืนนี้ต่างจากร้านแฟรนไชส์ตรงไหน",
+    second: "แล้วลูกค้าหลักของเราคือใคร",
+    third: "สรุปแบรนด์ตอนนี้ให้หน่อย",
+    longQuestion:
+      "ที่นั่งเงียบริมคลองพอให้คนเลือกเราแทนร้านแฟรนไชส์ที่อยู่หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อใกล้บ้านไหม",
+    answer:
+      "ต่างตรงที่คุณคั่วเมล็ดกาแฟสดทุกเช้าในร้าน และมีที่นั่งเงียบริมคลองให้คนทำงานย่านเมืองเก่า ในตลาดและคู่แข่งคุณเขียนถึงร้านแฟรนไชส์กับกาแฟกระป๋อง แต่ยังไม่ได้บอกว่าคู่แข่งขาดอะไร",
+    starters: {
+      node: ["อธิบายเรื่องนี้ให้หน่อย", "เรื่องนี้ยังขาดอะไร", "เรื่องนี้มีผลกับอะไรต่อ"],
+      brand: ["สรุปแบรนด์ตอนนี้ให้หน่อย", "แบรนด์นี้ยังขาดอะไร", "มีอะไรขัดกันไหม"],
+    },
+    failures: [
+      "คำตอบใช้เวลานานเกินไป ลองส่งอีกครั้ง",
+      "AI ตอบไม่สำเร็จในครั้งนี้ ลองส่งอีกครั้ง",
+      "เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วส่งอีกครั้ง",
+      "คุณถามครบจำนวนที่กำหนดแล้ว ส่งอีกครั้งได้หลังเวลา 14:30 น.",
+      "เวิร์กสเปซนี้ใช้งบ AI ของเดือนนี้ครบแล้ว ถามได้อีกครั้งเดือนหน้า",
+      "ตอนนี้ยังถาม AI ไม่ได้ รอสักครู่แล้วส่งอีกครั้ง",
+      "ที่นี่ยังไม่ได้ตั้งค่า AI จึงยังถามไม่ได้ แจ้งผู้ดูแลระบบ",
+      "คุณออกจากระบบแล้ว เข้าสู่ระบบในแท็บใหม่ แล้วส่งอีกครั้ง",
+      "เปิดโปรเจกต์นี้ไม่ได้แล้ว กลับไปที่ธุรกิจของคุณ",
+    ],
+  },
+  en: {
+    titles: {
+      positioning: "Positioning",
+      frame: "Competitive frame",
+      audience: "Audience",
+      core: "Business core",
+      name: "Brand name",
+    },
+    question: "How is this positioning different from a chain cafe?",
+    second: "And who is our main customer?",
+    third: "Sum up my brand so far",
+    longQuestion:
+      "Is the quiet seat by the canal enough to make people choose us over the chain cafe at the end of the lane and the canned coffee from the corner shop?",
+    answer:
+      "You roast your beans fresh each morning, and you have a quiet seat by the canal for people who work in the old town. Your Competitive frame names the chain cafe and canned coffee, but it does not say yet what they lack.",
+    starters: {
+      node: ["Explain this to me", "What is missing here?", "What does this affect?"],
+      brand: ["Sum up my brand so far", "What is my brand missing?", "Does anything clash?"],
+    },
+    failures: [
+      "The answer took too long. Send it again.",
+      "AI could not answer this time. Send it again.",
+      "Could not connect. Check your internet, then send it again.",
+      "You have reached the limit for questions. Send it again after 14:30.",
+      "This workspace has used its AI budget for this month. You can ask again next month.",
+      "AI cannot be asked right now. Wait a moment, then send it again.",
+      "AI is not set up here, so you cannot ask yet. Tell the person who runs this site.",
+      "You are signed out. Sign in in a new tab, then send it again.",
+      "This project can no longer be opened. Go back to Your businesses.",
+    ],
+  },
+} as const;
+
+/**
+ * A fixture host for the panel: `text` in `steps` snapshots, `ms` apart, with the basis `ai` and the
+ * extra reply fields on every snapshot. `hold` keeps the request open after the first snapshot, or
+ * before it with `silent`.
+ */
+export const chatPanelHost = (
+  text: string,
+  {
+    nodeIds,
+    cut,
+    steps = 2,
+    ms = 10,
+    hold = false,
+    silent = false,
+  }: {
+    nodeIds?: readonly string[];
+    cut?: boolean;
+    steps?: number;
+    ms?: number;
+    hold?: boolean;
+    silent?: boolean;
+  } = {},
+): ChatHost =>
+  async function* (_request: ChatRequest, signal: AbortSignal): AsyncGenerator<ChatReply> {
+    if (silent) await wait(60_000, signal);
+    for (const snapshot of snapshotsOf(text, steps)) {
+      await wait(ms, signal);
+      if (signal.aborted) return;
+      yield {
+        text: snapshot,
+        basis: "ai",
+        ...(nodeIds ? { nodeIds } : {}),
+        ...(cut ? { cut } : {}),
+      };
+      if (hold) await wait(60_000, signal);
+    }
+  };
+
+/**
  * Calendar story dates (ORV-231): mock `IsoDate`s around one fixed "today", so no play reads the
  * clock. November 2026 has 30 days over five rows with a Sunday start.
  */

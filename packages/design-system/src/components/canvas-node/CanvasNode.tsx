@@ -14,7 +14,13 @@ import {
 import { type FillState, blockById, fillState, missingInputs, summarize } from "../../blocks/index";
 import { pick } from "../../i18n/locale";
 import { useBoard } from "../canvas-board/context";
-import { type BoardNode, elapsedSince, type NodeStep, type StepTask } from "../canvas-board/graph";
+import {
+  type BoardNode,
+  type ChatBasis,
+  elapsedSince,
+  type NodeStep,
+  type StepTask,
+} from "../canvas-board/graph";
 import {
   ArtifactIcon,
   CompareStepIcon,
@@ -135,11 +141,12 @@ export function CanvasNode({ id, data, selected, dragging }: CanvasNodeProps) {
   const m = useMessages();
   const word = useWord();
   const kind = word(CANVAS_WORDS.node[data.kind]);
-  const basis = data.basis
-    ? data.basis === "rules"
-      ? m.taskBar.basisRules
-      : m.taskBar.basisMock
-    : undefined;
+  const basisWords: Record<ChatBasis, string> = {
+    rules: m.taskBar.basisRules,
+    mock: m.taskBar.basisMock,
+    ai: m.chat.basisAi,
+  };
+  const basis = data.basis ? basisWords[data.basis] : undefined;
   const status = data.status ? word(CANVAS_WORDS.status[data.status]) : undefined;
   const candidate =
     board.connecting?.targets[board.connecting.index]?.nodeId === id ? "" : undefined;

@@ -52,17 +52,29 @@ export interface ChatRequest {
   mentions: readonly string[];
   /** The node selected alone on the board when the message was sent, if any (ORV-106). */
   contextNodeId?: string | undefined;
+  /**
+   * What the question is about, fixed at the send: a node id, or `null` for the whole brand. Absent
+   * when the host gives the chat no `scope`.
+   */
+  scope?: string | null | undefined;
 }
 
 /** One snapshot of the reply: the whole text so far. The last snapshot is the reply. */
 export interface ChatReply {
   text: string;
   basis: ChatBasis;
+  /** The nodes the reply names, in the order named; each gets one button once it is finished. */
+  nodeIds?: readonly string[] | undefined;
+  /** The answer was too long and its end was cut; said under a finished reply. */
+  cut?: boolean | undefined;
 }
 
 export interface CanvasChatProps {
-  /** The sidebar chat; the at-cursor form joins in slice D. */
-  variant: "sidebar";
+  /**
+   * `sidebar` is the floating card on the board. `panel` fills its container, with no card, no
+   * visible header, no close button and no mentions (ORV-369). The at-cursor form joins in slice D.
+   */
+  variant: "sidebar" | "panel";
   /** What answers today; shown as the honesty line under the composer. */
   basis: ChatBasis;
   /**
@@ -76,7 +88,17 @@ export interface CanvasChatProps {
    * jump to the node and announces it.
    */
   onReply?: ((reply: ChatReply, request: ChatRequest) => string | undefined) | undefined;
-  /** Shows the close button; a streaming reply is aborted before this runs. */
+  /** What the next question is about: a node id, `null` for the whole brand. Shows the scope line. */
+  scope?: string | null | undefined;
+  /** The title of a node in the page's language, for the scope line, the question and the buttons. */
+  nodeTitle?: ((id: string) => string) | undefined;
+  /** A node button under a finished reply was pressed. Without it, or `nodeTitle`, there are none. */
+  onOpenNode?: ((id: string) => void) | undefined;
+  /** The line for what `onAsk` threw; `undefined` keeps the chat's own. Never developer text. */
+  failureLine?: ((cause: unknown) => string | undefined) | undefined;
+  /** The host's own starter prompts. The sidebar has three of its own without this; the panel none. */
+  starters?: readonly string[] | undefined;
+  /** Shows the close button (sidebar); a streaming reply is aborted before this runs. */
   onClose?: (() => void) | undefined;
   /** Controlled: the node ids mentioned. The shell adds one on `node.mention` from the context menu. */
   mentions?: readonly string[] | undefined;
@@ -97,6 +119,8 @@ interface Exchange {
   status: ExchangeStatus;
   /** The latest snapshot; dropped on failure. */
   reply: ChatReply | undefined;
+  /** What `onAsk` threw. The cause is kept, not its words, so a language switch words it again. */
+  failure?: { cause: unknown } | undefined;
   /** The board node the host placed the reply as. */
   placedId?: string | undefined;
   /** The placement was announced. */
@@ -114,6 +138,7 @@ const COUNTER_FROM = 1800;
 const FOLLOW_SLACK = 32;
 /** How long "Reply copied" and the tick stay after the write resolves (ORV-217 copy-status-1). */
 const COPIED_MS = 2000;
+const NO_MENTIONS: readonly string[] = [];
 
 /** The one copy result of the chat: which reply, and whether the write worked. */
 interface CopyStatus {
@@ -130,20 +155,27 @@ function mentionToken(text: string, caret: number): { start: number; query: stri
 }
 
 /**
- * The board chat, sidebar variant (catalog `application/canvas-chat`, ORV-105 slice A). It asks the
+ * The board chat (catalog `application/canvas-chat`, ORV-105 slice A; panel ORV-369). It asks the
  * host through `onAsk`, shows the reply as it streams, and says on every reply where it came from
- * (rules or mock data). It never makes text up and never calls a network or a model; nothing here
- * claims AI. One request at a time. Question and reply render as plain text. The transcript lives
+ * (rules, mock data or AI, as the host says). It never makes text up and never calls a network or a
+ * model. One request at a time. Question and reply render as plain text. The transcript lives
  * in component state and is gone on unmount. Inside a `CanvasBoard` it sends the node selected
  * alone as `contextNodeId`, and a reply the host placed as a node gets a jump to it (slice B).
  * Typing "@" or the Mention button opens a picker of the board's nodes; picked nodes are chips
  * above the box and travel as ids in `request.mentions` (slice C). Nothing reads their content.
+ * The `panel` variant sends `scope` in place of mentions and the selected node, names that scope above
+ * the field and on each question, and offers one button per node a reply names.
  */
 export function CanvasChat({
   variant,
   basis,
   onAsk,
   onReply,
+  scope,
+  nodeTitle,
+  onOpenNode,
+  failureLine,
+  starters,
   onClose,
   mentions,
   defaultMentions,
@@ -156,6 +188,26 @@ export function CanvasChat({
   const board = useBoard();
   const titleId = useId();
   const noticeId = useId();
+  const scopeId = useId();
+  const namedId = useId();
+  const panel = variant === "panel";
+  const ai = basis === "ai";
+  const basisWords: Record<ChatBasis, string> = {
+    rules: m.taskBar.basisRules,
+    mock: m.taskBar.basisMock,
+    ai: m.chat.basisAi,
+  };
+  const notices: Record<ChatBasis, string> = {
+    rules: m.chat.noticeRules,
+    mock: m.chat.noticeMock,
+    ai: m.chat.noticeAi,
+  };
+  const streamingWord = ai ? m.chat.streamingAi : m.chat.streaming;
+  const ownStarters = panel ? [] : STARTERS.map((key) => m.chat[key]);
+  const shownStarters = starters ?? ownStarters;
+  const nameOf = (id: string) => nodeTitle?.(id) ?? id;
+  const failureWords = (failure: Exchange["failure"]) =>
+    (failure && failureLine?.(failure.cause)) ?? m.chat.failed;
   const [draft, setDraft] = useState("");
   const [exchanges, setExchanges] = useState<readonly Exchange[]>([]);
   const [announcement, setAnnouncement] = useState("");
@@ -170,10 +222,13 @@ export function CanvasChat({
   const composerRef = useRef<HTMLFormElement>(null);
   const rootRef = useRef<HTMLElement>(null);
   const follow = useRef(true);
+  // Where the chat itself last put the log. Its scroll event arrives a frame later, when the box may
+  // have changed size again, and must not read as the reader leaving the end.
+  const pinnedAt = useRef<number | null>(null);
   const composing = useRef(false);
   const listId = useId();
   const [ownMentions, setOwnMentions] = useState<readonly string[]>(defaultMentions ?? []);
-  const ids = mentions ?? ownMentions;
+  const ids = panel ? NO_MENTIONS : (mentions ?? ownMentions);
   // The title a mentioned node last had, so its chip can still name it after it is deleted.
   const titles = useRef(new Map<string, string>());
   const [caret, setCaret] = useState(0);
@@ -190,7 +245,9 @@ export function CanvasChat({
 
   const token = pickerOpen ? mentionToken(draft, caret) : null;
   const canMention =
-    board.graph.nodes.length > 0 && surfaceCommands("chat").some((c) => c.id === "node.mention");
+    !panel &&
+    board.graph.nodes.length > 0 &&
+    surfaceCommands("chat").some((c) => c.id === "node.mention");
   const options = token
     ? board.graph.nodes
         .filter((n) => !n.hidden)
@@ -229,6 +286,7 @@ export function CanvasChat({
     field.setAttribute(
       "aria-describedby",
       [
+        ...(scope === undefined ? [] : [scopeId]),
         noticeId,
         ...goneIds.map((_, index) => `${noticeId}-gone-${index}`),
         length >= COUNTER_FROM ? counter.id : "",
@@ -259,12 +317,21 @@ export function CanvasChat({
     rootRef.current?.querySelector<HTMLElement>(".ds-scroll__viewport") ?? null;
   const textarea = () => composerRef.current?.querySelector("textarea") ?? null;
 
+  const pin = (el: HTMLElement) => {
+    // Out of view there is no end to go to, and 0 must not be taken for one.
+    if (el.clientHeight === 0) return;
+    el.scrollTop = el.scrollHeight;
+    pinnedAt.current = el.scrollTop;
+  };
+
   // The transcript follows the newest reply while it is at or near the end, and instantly.
   useEffect(() => {
     const el = viewport();
     if (!el) return;
     const onScroll = () => {
-      follow.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_SLACK;
+      const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_SLACK;
+      if (!atEnd && el.scrollTop === pinnedAt.current) return;
+      follow.current = atEnd;
       if (follow.current) setUnseen(false);
     };
     el.addEventListener("scroll", onScroll, { passive: true });
@@ -272,8 +339,19 @@ export function CanvasChat({
   }, []);
   useLayoutEffect(() => {
     const el = viewport();
-    if (el && follow.current) el.scrollTop = el.scrollHeight;
+    if (el && follow.current) pin(el);
   }, [exchanges]);
+  // The panel's log also changes height with no new words: the field grows, the column is resized,
+  // the chat comes back into view. A reader at the end stays there.
+  useEffect(() => {
+    const el = viewport();
+    if (!panel || !el) return;
+    const observer = new ResizeObserver(() => {
+      if (follow.current) pin(el);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [panel]);
 
   // A placed reply is announced once its node shows up in the board's graph, by the title it has there.
   useEffect(() => {
@@ -354,7 +432,7 @@ export function CanvasChat({
     const controller = new AbortController();
     abortRef.current = controller;
     const { signal } = controller;
-    setAnnouncement(m.chat.streaming);
+    setAnnouncement(streamingWord);
     let last: ChatReply | undefined;
     try {
       for await (const snapshot of onAsk(request, signal)) {
@@ -362,12 +440,13 @@ export function CanvasChat({
         last = snapshot;
         patch(id, { reply: snapshot });
       }
-    } catch {
-      // The thrown message is never shown: it may be developer text (spec AC 9).
+    } catch (cause) {
+      // The thrown message is never shown: it may be developer text (spec AC 9). The host may word it.
       if (signal.aborted) return;
       keepFocus();
-      patch(id, { status: "failed", reply: undefined });
-      setAnnouncement(m.chat.failed);
+      const failure = { cause };
+      patch(id, { status: "failed", reply: undefined, failure });
+      setAnnouncement(failureWords(failure));
       return;
     }
     if (signal.aborted) return;
@@ -406,7 +485,8 @@ export function CanvasChat({
 
   const submit = () => {
     if (blocked || streaming) return;
-    const [only, ...more] = board.selectedNodeIds;
+    // The panel says what it asks about with `scope`, not with the board's selection.
+    const [only, ...more] = panel ? NO_MENTIONS : board.selectedNodeIds;
     // A node deleted since it was picked keeps its chip but is left out of the request.
     const live = ids.filter(onBoard);
     start(
@@ -414,6 +494,7 @@ export function CanvasChat({
         text: trimmed,
         mentions: live,
         ...(only !== undefined && more.length === 0 ? { contextNodeId: only } : {}),
+        ...(scope === undefined ? {} : { scope }),
       },
       live.map(titleOf),
     );
@@ -544,8 +625,6 @@ export function CanvasChat({
     submit();
   };
 
-  const basisWord = (b: ChatBasis) => (b === "rules" ? m.taskBar.basisRules : m.taskBar.basisMock);
-
   return (
     <section
       ref={rootRef}
@@ -554,22 +633,28 @@ export function CanvasChat({
       data-state={latest?.status ?? "idle"}
       aria-labelledby={titleId}
     >
-      <header className="ds-chat__header">
-        <ChatIcon aria-hidden="true" />
-        <span className="ds-chat__title" id={titleId}>
+      {panel ? (
+        <span className="sr-only" id={titleId}>
           {m.chat.label}
         </span>
-      </header>
+      ) : (
+        <header className="ds-chat__header">
+          <ChatIcon aria-hidden="true" />
+          <span className="ds-chat__title" id={titleId}>
+            {m.chat.label}
+          </span>
+        </header>
+      )}
       <ScrollArea label={m.chat.transcript} className="ds-chat__scroll">
         {exchanges.length === 0 ? (
           <div className="ds-chat__empty">
-            <p>{m.chat.empty}</p>
-            {draft === "" ? (
+            <p>{ai ? m.chat.emptyAi : m.chat.empty}</p>
+            {draft === "" && shownStarters.length > 0 ? (
               <ul className="ds-chat__starters" aria-label={m.chat.starters}>
-                {STARTERS.map((key) => (
-                  <li key={key}>
-                    <Button variant="secondary" size="sm" onClick={() => fillStarter(m.chat[key])}>
-                      {m.chat[key]}
+                {shownStarters.map((text) => (
+                  <li key={text}>
+                    <Button variant="secondary" size="sm" onClick={() => fillStarter(text)}>
+                      {text}
                     </Button>
                   </li>
                 ))}
@@ -592,11 +677,22 @@ export function CanvasChat({
               const copyable = status === "done" && reply !== undefined && reply.text !== "";
               const copyResult =
                 copyStatus?.exchangeId === exchange.id ? copyStatus.result : undefined;
+              const about = exchange.request.scope;
+              // Each node once, under a finished reply only, and only when a button can name and open it.
+              const named =
+                status === "done" && onOpenNode && nodeTitle ? [...new Set(reply?.nodeIds)] : [];
               return (
                 <li key={exchange.id} className="ds-chat__exchange" data-state={status}>
                   <div className="ds-chat__question">
                     <span className="ds-chat__speaker sr-only">{m.chat.you}</span>
                     <p className="ds-chat__text">{exchange.request.text}</p>
+                    {about === undefined ? null : (
+                      <p className="ds-chat__refs ds-chat__about">
+                        {about === null
+                          ? m.chat.aboutBrand
+                          : fill(m.chat.aboutNode, { title: nameOf(about) })}
+                      </p>
+                    )}
                     {exchange.mentionTitles.length > 0 ? (
                       <p className="ds-chat__refs">
                         {fill(m.chat.mentionedLine, {
@@ -612,7 +708,7 @@ export function CanvasChat({
                         <span className="ds-chat__mark" aria-hidden="true">
                           <WarningIcon />
                         </span>
-                        <p>{m.chat.failed}</p>
+                        <p>{failureWords(exchange.failure)}</p>
                         {isLatest ? (
                           <Button
                             variant="secondary"
@@ -639,11 +735,11 @@ export function CanvasChat({
                               <span className="ds-chat__mark" aria-hidden="true">
                                 <SpinnerIcon className="ds-spin" />
                               </span>
-                              {m.chat.streaming}
+                              {streamingWord}
                             </span>
                           ) : null}
                           {reply && status !== "streaming" ? (
-                            <span className="ds-chat__basis">{basisWord(reply.basis)}</span>
+                            <span className="ds-chat__basis">{basisWords[reply.basis]}</span>
                           ) : null}
                           {status === "stopped" ? (
                             <span className="ds-chat__stopped">{m.chat.stopped}</span>
@@ -694,6 +790,28 @@ export function CanvasChat({
                             </span>
                           ) : null}
                         </div>
+                        {status === "done" && reply?.cut ? (
+                          <p className="ds-chat__cut">{m.chat.cut}</p>
+                        ) : null}
+                        {named.length > 0 ? (
+                          <div className="ds-chat__named">
+                            <p id={`${namedId}-${exchange.id}`}>{m.chat.named}</p>
+                            <ul aria-labelledby={`${namedId}-${exchange.id}`}>
+                              {named.map((id) => (
+                                <li key={id}>
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    aria-label={fill(m.business.next.open, { node: nameOf(id) })}
+                                    onClick={() => onOpenNode?.(id)}
+                                  >
+                                    {nameOf(id)}
+                                  </Button>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
                       </>
                     )}
                   </div>
@@ -751,6 +869,11 @@ export function CanvasChat({
             )}
           </div>
         ) : null}
+        {scope === undefined ? null : (
+          <p className="ds-chat__scope" id={scopeId}>
+            {scope === null ? m.chat.scopeBrand : fill(m.chat.scopeNode, { title: nameOf(scope) })}
+          </p>
+        )}
         <div className="ds-chat__box" data-counter={length >= COUNTER_FROM ? "" : undefined}>
           {ids.length > 0 ? (
             <div className="ds-chat__mentions">
@@ -795,9 +918,9 @@ export function CanvasChat({
             </div>
           ) : null}
           <Textarea
-            aria-label={m.chat.input}
+            aria-label={ai ? m.chat.inputAi : m.chat.input}
             aria-describedby={noticeId}
-            placeholder={m.chat.placeholder}
+            placeholder={ai ? m.chat.placeholderAi : m.chat.placeholder}
             maxLength={MAX_LENGTH}
             rows={1}
             value={draft}
@@ -866,10 +989,10 @@ export function CanvasChat({
           </div>
         </div>
         <p className="ds-chat__notice" id={noticeId}>
-          {basis === "rules" ? m.chat.noticeRules : m.chat.noticeMock}
+          {notices[basis]}
         </p>
       </form>
-      {onClose ? (
+      {onClose && !panel ? (
         <Button
           variant="ghost"
           size="sm"
