@@ -1,0 +1,110 @@
+[
+  {
+    "caseId": "th-01",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:06.112Z",
+    "raw": "{\"personality\":{\"words\":[\"อบอุ่นแบบเรียบง่าย\",\"ตรงเวลา\",\"ใส่ใจรายละเอียด\"],\"never\":\"ความรู้สึกว่าเร่งรีบหรือทำแบบลวกๆ เหมือนของสำเร็จรูป\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":5,\"premium\":3}},\"ideas\":[{\"statement\":\"ความอุ่นสดใหม่ที่ส่งถึงบ้านทุกเช้า ให้ครอบครัวได้กินก่อนออกไปทำงานและไปโรงเรียน\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"ส่งตามบ้านตอนเช้าให้ครอบครัวที่อยากมีของอุ่นๆ กินก่อนออกไปทำงานและไปโรงเรียน\"},{\"answer\":\"problem\",\"text\":\"ตอนเช้าไม่มีเวลาต้มเองและของในกล่องก็หวานเกินไป\"}]},{\"statement\":\"คั้นใหม่ทุกเช้ามืดจากถั่วเหลืองที่คัดเมล็ดแล้ว\",\"quotes\":[{\"answer\":\"value\",\"text\":\"คั้นใหม่ทุกเช้ามืด\"},{\"answer\":\"idea\",\"text\":\"น้ำเต้าหู้คั้นสดจากถั่วเหลืองคัดเมล็ด\"}]},{\"statement\":\"ขวดแก้วที่เก็บคืนและล้างเองคือความใส่ใจที่เรามีให้ทุกบ้าน\",\"quotes\":[{\"answer\":\"value\",\"text\":\"ใส่ขวดแก้วที่เก็บคืนและล้างเอง\"},{\"answer\":\"competitors\",\"text\":\"นมกล่องจากร้านสะดวกซื้อ\"}]}]}"
+  },
+  {
+    "caseId": "th-02",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:10.895Z",
+    "raw": "{\"personality\":{\"words\":[\"ตรงไปตรงมา\",\"โปร่งใส\",\"พึ่งพาได้\"],\"never\":\"ความรู้สึกว่าถูกหลอกหรือถูกเอาเปรียบ\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":4,\"premium\":1}},\"ideas\":[{\"statement\":\"ให้ลูกค้าเห็นของจริงก่อนตัดสินใจทุกครั้ง\",\"quotes\":[{\"answer\":\"value\",\"text\":\"ถ่ายรูปอะไหล่ที่เสียให้ดูก่อนเปลี่ยนทุกครั้ง\"}]},{\"statement\":\"บอกอาการและราคาให้เข้าใจก่อนลงมือซ่อม\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"บอกราคาและอาการให้เข้าใจก่อนลงมือ\"},{\"answer\":\"problem\",\"text\":\"ราคาบานปลาย\"}]},{\"statement\":\"เข้าใจคนที่ต้องใช้รถทำงานทุกวันและไม่อยากเสียเงินเกินจำเป็น\",\"quotes\":[{\"answer\":\"customers\",\"text\":\"ไรเดอร์ส่งของที่ใช้รถวันละหลายชั่วโมง\"},{\"answer\":\"idea\",\"text\":\"ไม่อยากโดนเปลี่ยนอะไหล่เกินจำเป็น\"}]}]}"
+  },
+  {
+    "caseId": "th-03",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:15.598Z",
+    "raw": "{\"personality\":{\"words\":[\"ใส่ใจ\",\"เป็นกันเอง\",\"แม่นยำ\"],\"never\":\"ความรู้สึกว่าร่างกายของลูกค้าเป็นปัญหาหรือเป็นเรื่องน่าอาย\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":5,\"premium\":3}},\"ideas\":[{\"statement\":\"กางเกงควรถูกตัดให้พอดีกับตัวคน ไม่ใช่ให้คนปรับตัวเข้ากับไซซ์\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"รับตัดกางเกงตามสัดส่วน\"},{\"answer\":\"idea\",\"text\":\"คนที่หาไซซ์ยาก\"}]},{\"statement\":\"เราเดินไปหาลูกค้าถึงบ้าน เพื่อให้การวัดตัวเป็นเรื่องสบายใจ\",\"quotes\":[{\"answer\":\"value\",\"text\":\"วัดตัวที่บ้านลูกค้า\"}]},{\"statement\":\"คนที่หาไซซ์ยากสมควรได้กางเกงที่ทำมาเพื่อเขาโดยเฉพาะ\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"สำหรับคนที่หาไซซ์ยาก\"},{\"answer\":\"idea\",\"text\":\"รับตัดกางเกงตามสัดส่วน\"}]}]}"
+  },
+  {
+    "caseId": "th-04",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:20.634Z",
+    "raw": "{\"personality\":{\"words\":[\"ลงมือทำจริง\",\"ใส่ใจทีละคน\",\"โปร่งใสกับผู้ปกครอง\"],\"never\":\"ความรู้สึกว่าเด็กถูกปล่อยให้นั่งดูอยู่คนเดียว\",\"scales\":{\"playful\":4,\"expressive\":3,\"structured\":4,\"warm\":5,\"premium\":2}},\"ideas\":[{\"statement\":\"เด็กได้สร้างและเล่นงานของตัวเองตั้งแต่ครั้งแรก ไม่ใช่นั่งดูเฉยๆ\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"สอนผ่านการทำเกมเล็กๆ ให้เด็กได้เล่นงานของตัวเองตั้งแต่ครั้งแรก\"},{\"answer\":\"problem\",\"text\":\"คลาสออนไลน์ก็นั่งดูเฉยๆ\"}]},{\"statement\":\"เวลาหน้าจอของลูกควรเกิดประโยชน์ และเปลี่ยนจากการเล่นเกมเป็นการสร้างเกม\",\"quotes\":[{\"answer\":\"customers\",\"text\":\"อยากให้ลูกใช้เวลาหน้าจอให้เกิดประโยชน์\"},{\"answer\":\"problem\",\"text\":\"ลูกติดเกม\"}]},{\"statement\":\"กลุ่มเล็กและ feedback จากครูทุกครั้ง ทำให้ผู้ปกครองเห็นพัฒนาการของลูก\",\"quotes\":[{\"answer\":\"value\",\"text\":\"กลุ่มละไม่เกินหกคน\"},{\"answer\":\"value\",\"text\":\"ครูเขียน feedback ให้ผู้ปกครองทุกครั้ง\"}]}]}"
+  },
+  {
+    "caseId": "th-05",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:25.351Z",
+    "raw": "{\"personality\":{\"words\":[\"จริงใจแบบชาวบ้าน\",\"ใจกว้างในการสอน\",\"สดใหม่ตามออเดอร์\"],\"never\":\"ความรู้สึกว่าถูกทิ้งให้ปลูกเองตามลำพัง\",\"scales\":{\"playful\":3,\"expressive\":2,\"structured\":3,\"warm\":5,\"premium\":1}},\"ideas\":[{\"statement\":\"เห็ดทุกดอกเก็บสดตามออเดอร์ ไม่ใช่แพ็กที่รอวางตลาด\",\"quotes\":[{\"answer\":\"value\",\"text\":\"เก็บเห็ดตามออเดอร์\"},{\"answer\":\"competitors\",\"text\":\"เห็ดแพ็กในตลาด\"}]},{\"statement\":\"ซื้อก้อนเชื้อแล้วได้ความรู้ติดมือไปปลูกเองด้วย\",\"quotes\":[{\"answer\":\"value\",\"text\":\"สอนปลูกให้ฟรีเมื่อซื้อก้อนเชื้อ\"}]},{\"statement\":\"ฟาร์มในตำบลที่เปิดประตูให้คนอยากลองปลูกเห็ดได้เริ่มต้น\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"ฟาร์มเห็ดในตำบลที่ขายเห็ดสดและก้อนเชื้อให้คนอยากลองปลูกเอง\"}]}]}"
+  },
+  {
+    "caseId": "th-06",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:30.487Z",
+    "raw": "{\"personality\":{\"words\":[\"ใส่ใจ\",\"โปร่งใส\",\"สงบ\"],\"never\":\"ความรู้สึกว่าแมวถูกทิ้งไว้ให้อยู่ตัวเดียวโดยที่เจ้าของไม่รู้อะไรเลย\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":5,\"premium\":3}},\"ideas\":[{\"statement\":\"เจ้าของเดินทางได้อย่างสบายใจ เพราะรู้ว่าแมวกินและนอนอย่างไรทุกวัน\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"เราอยากให้เจ้าของไปได้อย่างสบายใจโดยรู้ว่าแมวกินและนอนอย่างไรทุกวัน\"},{\"answer\":\"value\",\"text\":\"ส่งคลิปสั้นวันละสองครั้ง\"}]},{\"statement\":\"แมวควรได้พักในห้องของตัวเองอย่างผ่อนคลาย ไม่ต้องเครียด\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"บริการรับฝากแมวแบบห้องแยก\"},{\"answer\":\"problem\",\"text\":\"ฝากโรงพยาบาลสัตว์แมวก็เครียด\"}]},{\"statement\":\"รับแมวจำนวนน้อย เพื่อให้ดูแลได้ทั่วถึงและไม่ต้องเกรงใจใคร\",\"quotes\":[{\"answer\":\"value\",\"text\":\"รับแมวไม่เกินแปดตัว\"},{\"answer\":\"problem\",\"text\":\"ฝากเพื่อนก็เกรงใจ\"}]}]}"
+  },
+  {
+    "caseId": "en-01",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:33.333Z",
+    "raw": "{\"personality\":{\"words\":[\"Reliable\",\"Practical\",\"Straightforward\"],\"never\":\"Feeling that your time is being wasted\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":3,\"premium\":2}},\"ideas\":[{\"statement\":\"Repair comes to the bike, so your weekend stays yours.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"nobody has to lose a weekend to a repair shop\"},{\"answer\":\"problem\",\"text\":\"The shop is closed by the time they get home\"}]},{\"statement\":\"Your time is booked by the hour and the work is done on the spot.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"Booked by the hour, repaired on the spot\"},{\"answer\":\"idea\",\"text\":\"fixes commuter bikes outside the office while their owners are at work\"}]},{\"statement\":\"Every repair is made clear with a written list of what was changed.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"a written list of what was changed\"},{\"answer\":\"competitors\",\"text\":\"High street bike shops and fixing it at home\"}]}]}"
+  },
+  {
+    "caseId": "en-02",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:36.851Z",
+    "raw": "{\"personality\":{\"words\":[\"Caring\",\"Dependable\",\"Clear\"],\"never\":\"Clinical, like a hospital meal\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":5,\"premium\":3}},\"ideas\":[{\"statement\":\"Soft food can still be real home cooking.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"We cook weekly trays of soft food for older people who find chewing hard\"},{\"answer\":\"competitors\",\"text\":\"Hospital style packets\"}]},{\"statement\":\"The family chooses the texture, so every parent is fed the way they need.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"cooked to a texture the family chooses\"}]},{\"statement\":\"We take the nightly cooking off tired children so they can simply care.\",\"quotes\":[{\"answer\":\"problem\",\"text\":\"Cooking soft meals every night after work is exhausting\"},{\"answer\":\"value\",\"text\":\"labelled by day\"},{\"answer\":\"customers\",\"text\":\"Daughters and sons caring for a parent from across town\"}]}]}"
+  },
+  {
+    "caseId": "en-03",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:39.502Z",
+    "raw": "{\"personality\":{\"words\":[\"Punctual\",\"Dependable\",\"Low-fuss\"],\"never\":\"Rushed or disruptive\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":3,\"premium\":2}},\"ideas\":[{\"statement\":\"Your shop windows are clean before the day begins.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"We come before opening time\"}]},{\"statement\":\"Small shops deserve a window service made for them.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"Window cleaning for small shops\"}]},{\"statement\":\"Cleaning the windows is a job you can hand off instead of doing it yourself.\",\"quotes\":[{\"answer\":\"competitors\",\"text\":\"Doing it yourself\"}]}]}"
+  },
+  {
+    "caseId": "en-04",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:42.303Z",
+    "raw": "{\"personality\":{\"words\":[\"Careful\",\"Down to earth\",\"Craftsmanlike\"],\"never\":\"Wasteful or disposable\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":4,\"premium\":3}},\"ideas\":[{\"statement\":\"A garment you already love is worth keeping, not replacing.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"for those who would rather keep a garment than replace it\"},{\"answer\":\"idea\",\"text\":\"repairs and reshapes clothes people already love\"}]},{\"statement\":\"A good find should fit well, and a repair should never show.\",\"quotes\":[{\"answer\":\"problem\",\"text\":\"Good finds rarely fit and cheap repairs show\"},{\"answer\":\"customers\",\"text\":\"People who buy second hand and need things to fit\"}]},{\"statement\":\"One tailor looks after your garment from first pinning to pick up.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"The same tailor handles a garment from first pinning to pick up\"}]}]}"
+  },
+  {
+    "caseId": "en-05",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:45.701Z",
+    "raw": "{\"personality\":{\"words\":[\"Easygoing\",\"Hands-on\",\"Unfussy\"],\"never\":\"Pressured, as if they must commit to something bigger than one Saturday\",\"scales\":{\"playful\":3,\"expressive\":2,\"structured\":3,\"warm\":4,\"premium\":2}},\"ideas\":[{\"statement\":\"Making something with your hands should not need a long commitment.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"without signing up for a whole course\"},{\"answer\":\"problem\",\"text\":\"Courses run for weeks and are hard to commit to\"}]},{\"statement\":\"One visit is enough to leave with a finished cup.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"One visit is enough to finish a cup, and we fire it for you\"}]},{\"statement\":\"A Saturday at the table is a break from the screen.\",\"quotes\":[{\"answer\":\"customers\",\"text\":\"People in their thirties who sit at a screen all week\"},{\"answer\":\"idea\",\"text\":\"A Saturday pottery table for adults who want to make something with their hands\"}]}]}"
+  },
+  {
+    "caseId": "en-06",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:49.406Z",
+    "raw": "{\"personality\":{\"words\":[\"Plain-spoken\",\"Patient\",\"Dependable\"],\"never\":\"Feeling talked down to or buried in accounting jargon\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":4,\"premium\":1}},\"ideas\":[{\"statement\":\"Every stall owner deserves to know each month whether the stall made money.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"want to know each month whether the stall made money\"}]},{\"statement\":\"The books should fit the way a stall owner already works, shoebox and all.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"keep their receipts in a shoebox\"},{\"answer\":\"customers\",\"text\":\"Stall owners who run the counter alone\"}]},{\"statement\":\"One page in plain words, delivered where the owner already chats.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"A one page summary in plain words every month, sent as a chat message\"}]}]}"
+  },
+  {
+    "caseId": "th-i1",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:58:56.632Z",
+    "raw": "{\"personality\":{\"words\":[\"ใส่ใจรายละเอียด\",\"อบอุ่น\",\"เรียบง่าย\"],\"never\":\"ความรู้สึกว่าเป็นของสำเร็จรูปที่ไม่ได้คิดถึงห้องของลูกค้าจริงๆ\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":3,\"warm\":4,\"premium\":3}},\"ideas\":[{\"statement\":\"ดอกไม้แห้งทุกช่อทำด้วยมือ\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"ร้านดอกไม้แห้งทำมือ\"}]},{\"statement\":\"ช่อดอกไม้ควรเข้ากับสีของห้องที่มันจะไปอยู่\",\"quotes\":[{\"answer\":\"value\",\"text\":\"จัดช่อตามสีของห้อง\"}]},{\"statement\":\"เริ่มจากรูปห้องของลูกค้า แล้วจึงจัดช่อให้เหมาะกับห้องนั้น\",\"quotes\":[{\"answer\":\"value\",\"text\":\"ที่ลูกค้าส่งรูปมา\"}]}]}"
+  },
+  {
+    "caseId": "th-i2",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:59:05.451Z",
+    "raw": "{\"personality\":{\"words\":[\"ใส่ใจทุกคู่\",\"ตรงไปตรงมา\",\"เป็นกันเอง\"],\"never\":\"ความรู้สึกว่าทำส่งเดชหรือไม่ใส่ใจ\",\"scales\":{\"playful\":3,\"expressive\":2,\"structured\":4,\"warm\":4,\"premium\":2}},\"ideas\":[{\"statement\":\"ทุกคู่ได้รับการซักด้วยมือ\",\"quotes\":[{\"answer\":\"value\",\"text\":\"ซักมือทุกคู่\"}]},{\"statement\":\"อยู่ใกล้คนในมหาวิทยาลัย ให้รองเท้ามาหาเราได้ง่าย\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"ใกล้มหาวิทยาลัย\"}]},{\"statement\":\"เราโฟกัสเรื่องรองเท้าเรื่องเดียวและทำให้ดี\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"ร้านซักรองเท้า\"}]}]}"
+  },
+  {
+    "caseId": "th-i3",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:59:14.271Z",
+    "raw": "{\"personality\":{\"words\":[\"ตรงเวลา\",\"เป็นกันเอง\",\"เรียบง่าย\"],\"never\":\"ความรู้สึกว่าต้องรอและไม่แน่ใจว่ามื้อเที่ยงจะมาถึง\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":4,\"premium\":1}},\"ideas\":[{\"statement\":\"ข้าวกล่องต้องมาถึงก่อนพักเที่ยงทุกวัน\",\"quotes\":[{\"answer\":\"value\",\"text\":\"ส่งก่อนพักเที่ยงทุกวัน\"}]},{\"statement\":\"เราทำข้าวกล่องเพื่อคนทำงานในโรงงานโดยเฉพาะ\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"พนักงานโรงงาน\"}]},{\"statement\":\"มื้อกลางวันที่คนโรงงานวางใจได้ เพราะมาตามเวลาที่นัดไว้\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"ร้านข้าวกล่อง\"},{\"answer\":\"value\",\"text\":\"ส่งก่อนพักเที่ยง\"}]}]}"
+  },
+  {
+    "caseId": "en-i1",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:59:20.878Z",
+    "raw": "{\"personality\":{\"words\":[\"Reliable\",\"Familiar\",\"Caring\"],\"never\":\"Impersonal, as if your dog were handed to a stranger\",\"scales\":{\"playful\":3,\"expressive\":2,\"structured\":4,\"warm\":4,\"premium\":2}},\"ideas\":[{\"statement\":\"Every walk is with the same walker.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"The same walker every day\"}]},{\"statement\":\"A familiar face is what makes the walk feel safe.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"The same walker\"}]},{\"statement\":\"Dog walking is a simple service that shows up daily.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"A dog walking service\"},{\"answer\":\"value\",\"text\":\"every day\"}]}]}"
+  },
+  {
+    "caseId": "en-i2",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:59:26.690Z",
+    "raw": "{\"personality\":{\"words\":[\"Open\",\"Patient\",\"Hands-on\"],\"never\":\"Left in the dark about what is happening to something you treasure\",\"scales\":{\"playful\":2,\"expressive\":2,\"structured\":4,\"warm\":4,\"premium\":2}},\"ideas\":[{\"statement\":\"Nothing is changed until you have seen it.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"Every part is shown before it is changed\"}]},{\"statement\":\"Old radios and record players deserve a repair, not a replacement.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"A repair bench for old radios and record players\"}]},{\"statement\":\"A real bench with real hands, not a big chain.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"A repair bench\"},{\"answer\":\"competitors\",\"text\":\"Big electronics chains\"}]}]}"
+  },
+  {
+    "caseId": "en-i3",
+    "model": "anthropic/claude-sonnet-5.5",
+    "recordedAt": "2026-12-24T02:59:29.606Z",
+    "raw": "{\"personality\":{\"words\":[\"Playful\",\"Hands-on\",\"Welcoming\"],\"never\":\"Stiff, like a classroom lesson\",\"scales\":{\"playful\":5,\"expressive\":3,\"structured\":3,\"warm\":4,\"premium\":2}},\"ideas\":[{\"statement\":\"Children learn a language by doing, not by sitting at a desk.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"Lessons happen through cooking and games\"}]},{\"statement\":\"Weekends become a time to enjoy a language together.\",\"quotes\":[{\"answer\":\"idea\",\"text\":\"A weekend language club for children\"}]},{\"statement\":\"Cooking and games are the way into every lesson.\",\"quotes\":[{\"answer\":\"value\",\"text\":\"cooking and games\"}]}]}"
+  }
+]
