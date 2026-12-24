@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cutLogo,
   LOGO_BOUNDS,
+  LOGO_COLOUR_GAP,
   LOGO_CLEAR_SPACE_LETTERS,
   LOGO_FILL_RULE,
   LOGO_SMALLEST,
@@ -97,6 +98,221 @@ function worstPx(
   );
 }
 
+type Cut = Extract<LogoKit, { status: "whole" | "split" }>;
+function inkedOf(name: string, make: () => draw.Picture): Cut {
+  const kit = cut(name, make);
+  if (kit.status === "none") throw new Error(`${name}: ${kit.reason}`);
+  return kit;
+}
+/** The gap's width in picture pixels, from the whole logo's longer side. */
+const gapPx = (kit: Cut) =>
+  Math.max(
+    LOGO_COLOUR_GAP.leastPx,
+    (LOGO_UNITS / kit.source.unitsPerPixel) * LOGO_COLOUR_GAP.share,
+  );
+/** Whether the whole logo has ink at this place of the picture, filled evenodd. */
+function inkAt(kit: Cut): (px: number, py: number) => boolean {
+  const { x, y, unitsPerPixel } = kit.source;
+  const rings = kit.whole.path.split("Z").filter(Boolean).map(samples);
+  return (px, py) => {
+    const u = (px - x) * unitsPerPixel;
+    const v = (py - y) * unitsPerPixel;
+    let inside = false;
+    for (const points of rings) {
+      points.forEach(([ax, ay], i) => {
+        const [bx, by] = points[(i + 1) % points.length] as [number, number];
+        if (ay > v !== by > v && u < ax + ((v - ay) / (by - ay)) * (bx - ax)) inside = !inside;
+      });
+    }
+    return inside;
+  };
+}
+/** The empty runs on a straight walk, in picture pixels, as [middle, width]. */
+function emptyRuns(kit: Cut, from: [number, number], to: [number, number]) {
+  const ink = inkAt(kit);
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const runs: Array<[number, number]> = [];
+  let start: number | null = null;
+  for (let s = 0; s <= length; s += 0.25) {
+    const t = s / length;
+    const inked = ink(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t);
+    if (!inked && start === null) start = s;
+    if (inked && start !== null) {
+      runs.push([(start + s) / 2, s - start]);
+      start = null;
+    }
+  }
+  return runs;
+}
+/** One gap on the walk, its middle on `meet` px from the start, as wide as the rule says. */
+function expectGap(kit: Cut, from: [number, number], to: [number, number], meet: number) {
+  const runs = emptyRuns(kit, from, to);
+  expect(runs).toHaveLength(1);
+  const [at, wide] = runs[0] as [number, number];
+  expect(Math.abs(at - meet)).toBeLessThan(1.5);
+  expect(Math.abs(wide - gapPx(kit))).toBeLessThan(1.5);
+}
+
+describe("cutLogo: two colours that touch (spec v3)", () => {
+  it("names the rule of the gap", () => {
+    expect(LOGO_COLOUR_GAP).toEqual({ share: 1 / 80, leastPx: 3, apart: 96, reachPx: 4 });
+  });
+
+  it(
+    "parts two squares by an even gap on their shared edge",
+    () => {
+      const kit = inkedOf("halves", () => draw.halves(draw.ORANGE, draw.BLACK));
+      expect(kit.colourGap).toBe(true);
+      // An eightieth of the 600 px the two squares are wide.
+      expect(gapPx(kit)).toBeCloseTo(7.5, 1);
+      for (const y of [316, 420, 512, 640, 708]) expectGap(kit, [480, y], [544, y], 32);
+      expect(loops(kit.whole)).toBe(2);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "tells two colours of the same ink apart by their colour",
+    () => {
+      const kit = inkedOf("redBlue", () => draw.halves(draw.RED, draw.BLUE));
+      expect(kit.colourGap).toBe(true);
+      expectGap(kit, [480, 512], [544, 512], 32);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "counts two colours a little further apart than the bound as two",
+    () => {
+      // 99 apart in RGB.
+      const kit = inkedOf("justApart", () => draw.halves(draw.ORANGE, [200, 50, 40]));
+      expect(kit.colourGap).toBe(true);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "reads a clear colour as it looks on white",
+    () => {
+      // Black at this clearness looks like the grey beside it.
+      const picture = draw.halves([130, 130, 130], [0, 0, 0]);
+      for (let i = 0; i < picture.data.length; i += 4) {
+        if (picture.data[i] === 0) picture.data[i + 3] = 125;
+      }
+      expect(cutLogo(picture.data, 1024, 1024)).toMatchObject({ colourGap: false });
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "keeps the least width in pixels on a small logo",
+    () => {
+      const kit = inkedOf("small", () => {
+        const picture = draw.paint(draw.blank(), draw.ORANGE, draw.rect(402, 450, 60, 100));
+        return draw.paint(picture, draw.BLACK, draw.rect(462, 450, 60, 100));
+      });
+      expect(gapPx(kit)).toBe(LOGO_COLOUR_GAP.leastPx);
+      expectGap(kit, [446, 500], [478, 500], 16);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "keeps a sun apart from the black hills",
+    () => {
+      const kit = splitOf("sun", draw.sunOnHills);
+      expect(kit.colourGap).toBe(true);
+      // Down the sun's axis: sun, gap, hill. The left hill's ridge crosses it at y 424.
+      const runs = emptyRuns(kit, [470, 340], [470, 480]);
+      expect(runs).toHaveLength(1);
+      expect((runs[0] as [number, number])[1]).toBeGreaterThan(gapPx(kit) - 1.5);
+      expect(loops(kit.symbol)).toBe(2);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "keeps a dot apart from the ring that holds it",
+    () => {
+      const kit = inkedOf("dotInRing", draw.dotInRing);
+      expect(kit.colourGap).toBe(true);
+      expectGap(kit, [512, 512], [700, 512], 160);
+      expectGap(kit, [512, 512], [512 - 141, 512 - 141], 160);
+      expect(loops(kit.whole)).toBe(3); // the dot, the ring outside and inside
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "keeps a pale bowl apart from its black line",
+    () => {
+      const kit = inkedOf("bowl", draw.bowlOnLine);
+      expect(kit.colourGap).toBe(true);
+      expectGap(kit, [512, 600], [512, 670], 40);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "keeps an accent stroke of a letter without a second part for the split",
+    () => {
+      const kit = splitOf("accent", () => draw.accentLetter());
+      const plain = splitOf("noAccent", () => draw.accentLetter(draw.BLACK));
+      expect([kit.colourGap, plain.colourGap]).toEqual([true, false]);
+      // The accent and each rest of the arch beside it are whole; no other letter is touched.
+      expect(loops(kit.symbol)).toBe(loops(plain.symbol));
+      expect(loops(kit.name)).toBeGreaterThan(loops(plain.name));
+      expect(loops(kit.name)).toBeLessThanOrEqual(loops(plain.name) + 2);
+      expect(kit.letters).toEqual(plain.letters);
+      expect(kit.layout).toBe(plain.layout);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it.each([
+    ["two near colours", () => draw.halves(draw.ORANGE, [225, 110, 40])],
+    ["black beside a dark navy", () => draw.halves(draw.BLACK, draw.NAVY)],
+    ["a gradient", () => draw.blend(draw.ORANGE, draw.BLUE, 600)],
+    ["a short gradient", () => draw.blend(draw.ORANGE, draw.BLACK, 60)],
+    ["a blend too wide to be an edge", () => draw.blend(draw.ORANGE, draw.BLACK, 10)],
+    ["a soft edge to the white", draw.softEdge],
+    ["noise over one colour", () => draw.noisy(draw.halves(draw.ORANGE, draw.ORANGE))],
+    ["noise over one black logo", () => draw.noisy(draw.stacked("noLon", draw.BLACK))],
+    ["two colours that stand apart", draw.paleSymbol],
+  ])(
+    "makes no gap for %s",
+    (name, make) => {
+      const kit = inkedOf(name, make);
+      expect(kit.colourGap).toBe(false);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "opens the gap through noise, and at a boundary a few pixels soft",
+    () => {
+      for (const [name, make] of [
+        ["noisyHalves", () => draw.noisy(draw.halves(draw.ORANGE, draw.BLACK))],
+        ["softMeet", () => draw.blend(draw.ORANGE, draw.BLACK, 8)],
+      ] as const) {
+        const kit = inkedOf(name, make);
+        expect(kit.colourGap).toBe(true);
+        expectGap(kit, [480, 512], [544, 512], 32);
+      }
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "falls back when the meeting lines pass the bound",
+    () => {
+      const { data } = draw.checkers();
+      expect(cutLogo(data, 1024, 1024)).toEqual({ status: "none", reason: "too-detailed" });
+    },
+    HEAVY_TIMEOUT,
+  );
+});
+
 describe("cutLogo: the pieces (rows 1, 2, 7)", () => {
   it(
     "splits a stacked logo into symbol and name",
@@ -162,9 +378,15 @@ describe("cutLogo: the pieces (rows 1, 2, 7)", () => {
       expect(loops(pale.symbol)).toBe(3);
       expect(worstPx(pale, pale.symbol, draw.symbolAt(512, 330, 170))).toBeLessThan(EDGE_BOUND_PX);
 
+      // The two squares stand apart by the gap, each whole up to it.
       const touching = splitOf("touching", draw.touchingColours);
-      expect(loops(touching.symbol)).toBe(1);
-      expect(worstPx(touching, touching.symbol, [draw.rect(312, 200, 400, 260)])).toBeLessThan(2);
+      expect(loops(touching.symbol)).toBe(2);
+      const half = gapPx(touching) / 2;
+      const squares = [
+        draw.rect(312, 200, 200 - half, 260),
+        draw.rect(512 + half, 200, 200 - half, 260),
+      ];
+      expect(worstPx(touching, touching.symbol, squares)).toBeLessThan(2);
     },
     HEAVY_TIMEOUT,
   );
@@ -178,8 +400,8 @@ describe("cutLogo: the pieces (rows 1, 2, 7)", () => {
         draw.paint(picture, draw.NAVY, draw.rect(512, 200, 200, 260));
         return draw.paint(picture, draw.BLACK, ...draw.word("noLon", 300, 720));
       });
-      expect(loops(kit.symbol)).toBe(1);
-      expect(worstPx(kit, kit.symbol, [draw.rect(312, 200, 400, 260)])).toBeLessThan(2);
+      expect(loops(kit.symbol)).toBe(2);
+      expect(kit.symbol.box.x / kit.source.unitsPerPixel + kit.source.x).toBeCloseTo(312, 0);
     },
     HEAVY_TIMEOUT,
   );
@@ -710,7 +932,13 @@ describe("cutLogo: no pieces (row 9) and bounds", () => {
     "cuts a 1024 px picture and the worst ones in bounded time",
     () => {
       // Sized for CI: see .claude/rules/testing.md. The local times are in the report.
-      for (const make of [draw.thai, draw.stripes, () => draw.specks(6), () => draw.specks(2)]) {
+      for (const make of [
+        draw.thai,
+        draw.stripes,
+        draw.checkers,
+        () => draw.specks(6),
+        () => draw.specks(2),
+      ]) {
         const { data, width, height } = make();
         const start = performance.now();
         cutLogo(data, width, height);

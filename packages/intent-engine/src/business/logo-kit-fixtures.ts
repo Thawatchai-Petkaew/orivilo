@@ -299,3 +299,89 @@ export function roughChip(): Picture {
   }
   return picture;
 }
+
+export const ORANGE: Colour = [240, 140, 30];
+export const YELLOW: Colour = [255, 232, 140];
+export const RED: Colour = [220, 30, 30];
+export const BLUE: Colour = [30, 50, 220];
+
+/** A convex shape from corners in clockwise order, y down. */
+export const polygon =
+  (...corners: Array<[number, number]>): Shape =>
+  (x, y) =>
+    Math.max(
+      ...corners.map(([ax, ay], i) => {
+        const [bx, by] = corners[(i + 1) % corners.length] as [number, number];
+        return ((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / Math.hypot(bx - ax, by - ay);
+      }),
+    );
+
+/** An orange sun behind black hills that cover its lower part, over a name. */
+export function sunOnHills(): Picture {
+  const picture = paint(blank(), ORANGE, disc(512, 330, 150));
+  paint(
+    picture,
+    BLACK,
+    polygon([230, 500], [400, 330], [570, 500]),
+    polygon([430, 500], [620, 300], [810, 500]),
+  );
+  return paint(picture, BLACK, ...word("noLon", 300, 720));
+}
+
+/** An orange dot that fills a black ring, with no space between them. */
+export function dotInRing(): Picture {
+  const picture = paint(blank(), BLACK, ring(512, 512, 200, 80));
+  return paint(picture, ORANGE, disc(512, 512, 160));
+}
+
+/** A pale yellow bowl standing on a black line. */
+export function bowlOnLine(): Picture {
+  const bowl: Shape = (x, y) => Math.max(disc(512, 420, 220)(x, y), 420 - y);
+  const picture = paint(blank(), YELLOW, bowl);
+  return paint(picture, BLACK, rect(232, 640, 560, 40));
+}
+
+/** A name under a symbol; the arch of the Thai-like letter's top is drawn in orange. */
+export function accentLetter(accent: Colour = ORANGE): Picture {
+  const picture = paint(blank(), BLACK, ...symbolAt(512, 330, 170), ...word("nกn", 380, 720));
+  const x = 380 + advanceOf("n");
+  return paint(picture, accent, rect(x + 24, 648, 22, 24));
+}
+
+/** Two squares that share the edge at x 512. */
+export function halves(left: Colour, right: Colour): Picture {
+  const picture = paint(blank(), left, rect(212, 312, 300, 400));
+  return paint(picture, right, rect(512, 312, 300, 400));
+}
+
+/** A square that turns from one colour into the other over `over` px around x 512. */
+export function blend(left: Colour, right: Colour, over: number): Picture {
+  const picture = halves(left, right);
+  for (let y = 312; y < 712; y += 1) {
+    for (let x = 212; x < 812; x += 1) {
+      const t = Math.max(0, Math.min(1, (x + 0.5 - 512) / over + 0.5));
+      picture.data.set(
+        left.map((v, c) => v * (1 - t) + (right[c] as number) * t),
+        (y * 1024 + x) * 4,
+      );
+    }
+  }
+  return picture;
+}
+
+/** A dark square whose edge fades to the white over 120 px. */
+export function softEdge(): Picture {
+  return blend(BLACK, [255, 255, 255], 120);
+}
+
+/** Squares of 16 px in two colours: more meeting line than any logo has. */
+export function checkers(): Picture {
+  const picture = blank();
+  for (let y = 16; y < 1008; y += 1) {
+    for (let x = 16; x < 1008; x += 1) {
+      const odd = (Math.floor(x / 6) + Math.floor(y / 6)) % 2;
+      picture.data.set(odd ? RED : BLUE, (y * 1024 + x) * 4);
+    }
+  }
+  return picture;
+}

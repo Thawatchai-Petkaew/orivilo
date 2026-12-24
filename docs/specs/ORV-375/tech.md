@@ -1,6 +1,6 @@
 ---
 issue: ORV-375
-version: 1
+version: 2
 ---
 
 # ORV-375 tech: the contract of `cutLogo`
@@ -11,12 +11,13 @@ Code: `packages/intent-engine/src/business/logo-kit.ts` (the reading) and `logo-
 
 `cutLogo(rgba: Uint8Array | Uint8ClampedArray, width, height): LogoKit`, from the package root. `rgba` is what `ImageData.data` holds; a clear pixel counts as laid on white. It never throws, keeps no state and does not write to `rgba`.
 
-Constants: `LOGO_UNITS`, `LOGO_FILL_RULE`, `LOGO_BOUNDS`, `LOGO_CLEAR_SPACE_LETTERS`, `LOGO_SMALLEST`, `LOCKUP_RULE`. Types: `LogoKit`, `LogoPiece`, `LogoBox`, `LogoLetters`, `LogoLockup`, `LogoPlace`, `LogoProportions`, `LogoSize`, `LogoNoneReason`, `LogoWholeReason`.
+Constants: `LOGO_UNITS`, `LOGO_FILL_RULE`, `LOGO_BOUNDS`, `LOGO_CLEAR_SPACE_LETTERS`, `LOGO_SMALLEST`, `LOCKUP_RULE`, `LOGO_COLOUR_GAP`. Types: `LogoKit`, `LogoPiece`, `LogoBox`, `LogoLetters`, `LogoLockup`, `LogoPlace`, `LogoProportions`, `LogoSize`, `LogoNoneReason`, `LogoWholeReason`.
 
 `LogoKit` by `status`:
 
 - `none` and `reason`: no pieces. The page shows the picture on white (row 9).
 - `whole` and `reason` (`name-alone`, `badge`, `not-clear`): `whole` only, with the measures.
+- `whole` and `split` carry `colourGap`: true when a gap parts two colours somewhere in the pieces.
 - `split`: also `layout` (`stacked` or `beside`, as the picture is), `symbol`, `name`, `lockup`, `proportions`.
 
 ## Units
@@ -36,6 +37,16 @@ Constants: `LOGO_UNITS`, `LOGO_FILL_RULE`, `LOGO_BOUNDS`, `LOGO_CLEAR_SPACE_LETT
 6. `stacked` when the centres are further apart down than across, each against the two boxes' sizes.
 7. Outlines: marching squares with places between pixels; corners (a turn of 40 degrees that does not grow with reach) are kept and sharpened; between them lines, or cubics within `FIT_TOLERANCE_PX` 0.35.
 
+## Two colours that touch (spec v3)
+
+`LOGO_COLOUR_GAP = { share: 1/80, leastPx: 3, apart: 96, reachPx: 4 }`.
+
+- A flat colour: an inked pixel (rule 1, `PALE_INK` or more, laid on white) whose 3 by 3 neighbours each differ from it by `FLAT` at most in red, green and blue. Each inked pixel within `reachPx` of one takes its colour.
+- Two neighbours whose colours are `apart` or more (distance in RGB) are a meeting. So orange beside a darker orange, or black beside dark navy, is one shape. The white is no colour, so an edge to the ground is never a meeting.
+- The ink within half a gap of a meeting is taken out, the same from both colours. The gap is `share` of the longer side of the ink, `leastPx` picture pixels at least: 0.75 px when a square logo stands 60 px high, more when it is wider than high.
+- A soft edge is a meeting, a gradient is not: between orange and black a blend of 8 px gets a gap and one of 10 px does not. Colours closer together may blend over fewer pixels and still count as a gradient.
+- It comes after rule 3: the parts, and so the split and the letters, are read without the gap. A letter in two colours stays one part, with each colour's shape whole up to the gap.
+
 ## Measures
 
 `widthToHeight` (guides: `whole.box`); `letters { height, top, baseline, share }`, the median line of the letters, `share` of the whole height; `clearSpace` = `letters.height` on all sides; `smallest { logo, symbol }`, each `{ mm, px }` or null.
@@ -53,19 +64,21 @@ Constants: `LOGO_UNITS`, `LOGO_FILL_RULE`, `LOGO_BOUNDS`, `LOGO_CLEAR_SPACE_LETT
 
 ## Bounds and fallbacks
 
-| `reason`       | When                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------ |
-| `bad-input`    | A side is not a whole number above 0, or `rgba` is not `width * height * 4` long     |
-| `too-large`    | A side over `longSidePx` 1024. The caller scales down first                          |
-| `not-on-white` | Over 2% of the outer two pixels hold ink                                             |
-| `photo`        | Over 35% of the pixels deep inside the ink are not flat, with at least 500 deep ones |
-| `too-detailed` | Over `parts` 300 parts, or over `outlinePoints` 80,000 points before curves          |
-| `no-ink`       | No part                                                                              |
+| `reason`       | When                                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `bad-input`    | A side is not a whole number above 0, or `rgba` is not `width * height * 4` long                                      |
+| `too-large`    | A side over `longSidePx` 1024. The caller scales down first                                                           |
+| `not-on-white` | Over 2% of the outer two pixels hold ink                                                                              |
+| `photo`        | Over 35% of the pixels deep inside the ink are not flat, with at least 500 deep ones                                  |
+| `too-detailed` | Over `parts` 300 parts, or over `outlinePoints` 80,000 points before curves, or as many meeting places of two colours |
+| `no-ink`       | No part                                                                                                               |
 
 Work: fixed passes over the pixels, then over the bounded parts and points; curve splits stay off the ends, so n log n.
 
 ## Limits
 
 - A pale stroke under 3 px that touches a dark colour may be lost there.
+- A colour shape that touches another loses half a gap on that side, so one narrower than that is lost. A thin outline of a second colour around a shape can be lost the same way.
+- An accent painted across a whole stroke separates the two ends of the stroke from it, as the colours do.
 - A symbol part with the letters' height and foot reads as a letter, as in the trial.
 - Tested on pictures drawn in code, not on model drafts: the trial's 13 are not in this repository.

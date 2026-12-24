@@ -1,6 +1,7 @@
 import {
   contoursOf,
   fitContour,
+  ISO,
   pathOf,
   type Fitted,
   type Point,
@@ -39,6 +40,14 @@ export const LOCKUP_RULE = {
   stackedSymbolLetters: 3,
   gapLetters: 0.75,
 } as const;
+
+/**
+ * The gap where two flat colours touch, so that they stay two forms in one colour. Its width is
+ * `share` of the logo's longer side (0.75 px when a square logo stands 60 px high), `leastPx` picture
+ * pixels at least. Two flat colours are two from `apart` (distance in RGB), and each reaches
+ * `reachPx` over the soft pixels between them, so a wider blend is a gradient and gets no gap.
+ */
+export const LOGO_COLOUR_GAP = { share: 1 / 80, leastPx: 3, apart: 96, reachPx: 4 } as const;
 
 /**
  * A colour with less ink than this is not told from the white. JPEG and WebP noise on the white
@@ -93,6 +102,8 @@ type Measured = {
   /** Where the units lie on the picture: `pixel = unit / unitsPerPixel + (x, y)`. */
   source: { x: number; y: number; unitsPerPixel: number };
   widthToHeight: number;
+  /** Whether a gap parts two colours of the picture somewhere in the pieces. */
+  colourGap: boolean;
   /** Null when no line of letters is found; then clear space and the logo's size are null too. */
   letters: LogoLetters | null;
   /** In units, on all sides. */
@@ -196,6 +207,119 @@ function fieldOf(ink: Float32Array, width: number, height: number) {
     if (level >= PALE_INK) field[p] = Math.min(1, (ink[p] as number) / level);
   }
   return { field, flat };
+}
+
+/** The colour of each pixel laid on white, three bytes each. */
+function coloursOf(rgba: Uint8Array | Uint8ClampedArray, size: number): Uint8ClampedArray {
+  const colours = new Uint8ClampedArray(size * 3);
+  for (let p = 0; p < size; p += 1) {
+    const alpha = (rgba[p * 4 + 3] as number) / 255;
+    for (let c = 0; c < 3; c += 1) {
+      colours[p * 3 + c] = 255 - (255 - (rgba[p * 4 + c] as number)) * alpha;
+    }
+  }
+  return colours;
+}
+
+/**
+ * Where two flat colours meet, as places between pixels (x, y, x, y ...). Each inked pixel takes the
+ * colour of the nearest flat one within `reachPx`; two neighbours of two colours are a meeting. The
+ * white is no colour here, so an edge to the ground never is one. Null past the bound of points.
+ */
+function meetsOf(colours: Uint8ClampedArray, ink: Float32Array, width: number, height: number) {
+  const inked = (p: number) => (ink[p] as number) >= PALE_INK;
+  const around = (p: number, each: (n: number) => void) => {
+    const x = p % width;
+    const y = (p - x) / width;
+    for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny += 1) {
+      for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx += 1) {
+        each(ny * width + nx);
+      }
+    }
+  };
+  /** The flat pixel whose colour a pixel takes, or -1. */
+  const from = new Int32Array(ink.length).fill(-1);
+  let edge: number[] = [];
+  for (let p = 0; p < ink.length; p += 1) {
+    if (!inked(p)) continue;
+    let flat = true;
+    around(p, (n) => {
+      for (let c = 0; c < 3 && flat; c += 1) {
+        flat =
+          Math.abs((colours[n * 3 + c] as number) - (colours[p * 3 + c] as number)) <= FLAT * 255;
+      }
+    });
+    if (flat) {
+      from[p] = p;
+      edge.push(p);
+    }
+  }
+  for (let step = 0; step < LOGO_COLOUR_GAP.reachPx; step += 1) {
+    const next: number[] = [];
+    for (const p of edge) {
+      around(p, (n) => {
+        if (from[n] !== -1 || !inked(n)) return;
+        from[n] = from[p] as number;
+        next.push(n);
+      });
+    }
+    edge = next;
+  }
+  const two = (a: number, b: number) => {
+    let sum = 0;
+    for (let c = 0; c < 3; c += 1) {
+      sum += ((colours[a * 3 + c] as number) - (colours[b * 3 + c] as number)) ** 2;
+    }
+    return sum >= LOGO_COLOUR_GAP.apart ** 2;
+  };
+  const meets: number[] = [];
+  for (let p = 0; p < ink.length; p += 1) {
+    const own = from[p] as number;
+    if (own === -1) continue;
+    const x = p % width;
+    const y = (p - x) / width;
+    const right = x + 1 < width ? (from[p + 1] as number) : -1;
+    const under = y + 1 < height ? (from[p + width] as number) : -1;
+    if (right !== -1 && two(own, right)) meets.push(x + 0.5, y);
+    if (under !== -1 && two(own, under)) meets.push(x, y + 0.5);
+    if (meets.length > LOGO_BOUNDS.outlinePoints * 2) return null;
+  }
+  return meets;
+}
+
+/** Takes the ink within half a gap of each meeting place out of the field. True when it did. */
+function openGaps(
+  field: Float32Array,
+  width: number,
+  height: number,
+  meets: number[],
+  gap: number,
+): boolean {
+  const half = gap / 2;
+  let opened = false;
+  for (let i = 0; i < meets.length; i += 2) {
+    const mx = meets[i] as number;
+    const my = meets[i + 1] as number;
+    for (
+      let y = Math.max(0, Math.ceil(my - half - 1));
+      y <= Math.min(height - 1, my + half + 1);
+      y += 1
+    ) {
+      for (
+        let x = Math.max(0, Math.ceil(mx - half - 1));
+        x <= Math.min(width - 1, mx + half + 1);
+        x += 1
+      ) {
+        const p = y * width + x;
+        // The outline is drawn where the field is `ISO`: half a gap from the meeting line.
+        const most = Math.max(0, ISO + Math.hypot(x - mx, y - my) - half);
+        if ((field[p] as number) <= most) continue;
+        if ((field[p] as number) >= ISO && most < ISO) opened = true;
+        field[p] = most;
+      }
+    }
+  }
+  return opened;
 }
 
 /** A connected part of the ink: its box in pixels, both ends inside it. */
@@ -491,6 +615,13 @@ export function cutLogo(
   if (found === null) return none("too-detailed");
   const { parts, label } = found;
   if (parts.length === 0) return none("no-ink");
+  // After the parts are read, so the gap makes no second part for the split.
+  const meets = meetsOf(coloursOf(rgba, width * height), ink, width, height);
+  if (meets === null) return none("too-detailed");
+  const inked = boundsOf(parts);
+  const longSide = Math.max(inked.x1 - inked.x0, inked.y1 - inked.y0) + 1;
+  const gapPx = Math.max(LOGO_COLOUR_GAP.leastPx, longSide * LOGO_COLOUR_GAP.share);
+  const colourGap = openGaps(field, width, height, meets, gapPx);
   const contours: Contour[] | null = contoursOf(field, width, height, LOGO_BOUNDS.outlinePoints);
   if (contours === null) return none("too-detailed");
 
@@ -528,6 +659,7 @@ export function cutLogo(
     whole: all,
     source: { x: frame.x, y: frame.y, unitsPerPixel: scale },
     widthToHeight: two(all.box.width / all.box.height),
+    colourGap,
     letters,
     clearSpace: letters && two(letters.height * LOGO_CLEAR_SPACE_LETTERS),
     smallest: { logo: letters && smallestLogo(all.box.width, letters.height), symbol: null },
