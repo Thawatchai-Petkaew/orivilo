@@ -6,7 +6,7 @@ import { CLAIM_KINDS, claimsIn, type ClaimKind } from "./verbal-claims";
 // on purpose: a form that leaves the module's list must turn a test here red.
 
 /** Answers that hold no claim of any kind. */
-const PLAIN_TH: BusinessAnswers = { idea: "ร้านขนมในซอย", value: "อบใหม่ทุกเช้า" };
+const PLAIN_TH: BusinessAnswers = { idea: "ร้านขนมในซอย", value: "อบใหม่ในเตาถ่าน" };
 const PLAIN_EN: BusinessAnswers = { idea: "a small bakery in a lane" };
 const words = (list: string) => list.split(" ");
 
@@ -98,10 +98,23 @@ const FORMS: Record<ClaimKind, Form[]> = {
     ["a capital after a small letter", "we bake in Bangkok", "near bangkok"],
     ["a capital after a comma", "Fresh, Bangkok bread", "near bangkok"],
   ],
+  often: [
+    ...words("ทุกวัน ทุกครั้ง ทุกเช้า ทุกคืน เสมอ ตลอดเวลา").map(thai),
+    thai("ตลอด 24 ชั่วโมง"),
+    ...[
+      "every day",
+      "every time",
+      "every morning",
+      "every night",
+      "always",
+      "never",
+      "around the clock",
+    ].map(english),
+  ],
 };
 
 describe("the closed list", () => {
-  it("has seven kinds, in order", () => {
+  it("has eight kinds, in order", () => {
     expect(CLAIM_KINDS).toEqual([
       "number",
       "award",
@@ -110,6 +123,7 @@ describe("the closed list", () => {
       "guarantee",
       "testimonial",
       "place",
+      "often",
     ]);
   });
 
@@ -187,6 +201,46 @@ describe("how a form is held", () => {
   });
 });
 
+describe("a day or a month is no place", () => {
+  const DAYS = words("Monday Tuesday Wednesday Thursday Friday Saturday Sunday");
+  const MONTHS = words(
+    "January February March April May June July August September October November December",
+  );
+
+  it.each([...DAYS, ...MONTHS])("%s, alone, as a plural or an owner's", (name) => {
+    for (const form of [name, `${name}s`, `${name}'s`]) {
+      expect(claimsIn(`we bake on ${form} here`, PLAIN_EN, null), form).toEqual([]);
+      expect(claimsIn(`อบทุก ${form}`, PLAIN_TH, null), form).toEqual([]);
+    }
+  });
+
+  it("is no cover for a word that only starts like one", () => {
+    expect(claimsIn("we bake in Marchington", PLAIN_EN, null)).toEqual(["place"]);
+    expect(claimsIn("Baked at home, sold in Mayfair", PLAIN_EN, null)).toEqual(["place"]);
+  });
+});
+
+describe("a plural is held by its singular", () => {
+  it.each([
+    ["awards", "award"],
+    ["branches", "branch"],
+    ["warranties", "warranty"],
+    ["promises", "promise"],
+    ["dozens", "dozen"],
+  ])("%s by %s", (plural, singular) => {
+    expect(claimsIn(`our ${plural} here`, { idea: `one ${singular}` }, null)).toEqual([]);
+  });
+
+  it("holds a name in its plural too", () => {
+    expect(claimsIn("we serve the Smiths", { idea: "for the smith family" }, null)).toEqual([]);
+  });
+
+  it("does not hold a singular by its plural, or another word", () => {
+    expect(claimsIn("one award here", { idea: "awards" }, null)).toEqual(["award"]);
+    expect(claimsIn("our medals here", { idea: "a meda" }, null)).toEqual(["award"]);
+  });
+});
+
 describe("innocent sentences are kept", () => {
   it.each([
     "ในที่สุดก็ได้พัก",
@@ -204,6 +258,7 @@ describe("innocent sentences are kept", () => {
     "Hello. We are outside your office.",
     "Not sure yet? That's fine, I'll write it down.",
     "Take your time, I will wait, I'm here.",
+    "Bread for everyday meals.",
   ])("%s", (text) => {
     expect(claimsIn(text, PLAIN_EN, null)).toEqual([]);
   });

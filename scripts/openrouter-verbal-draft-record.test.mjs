@@ -15,6 +15,7 @@ const {
   VERBAL_ANSWER_JSON_SCHEMA,
   VERBAL_DRAFT_MAX_TOKENS,
   VERBAL_DRAFT_MODEL,
+  VERBAL_PROMPT_VERSION,
   VERBAL_SYSTEM_PROMPT,
   givenAnswers,
   openRouterBody,
@@ -164,8 +165,15 @@ describe("verbal-draft recorder: with the flag and a key", () => {
       cases.map((c) => c.id),
     );
     for (const e of file) {
-      assert.deepEqual(Object.keys(e).sort(), ["caseId", "model", "raw", "recordedAt"]);
+      assert.deepEqual(Object.keys(e).sort(), [
+        "caseId",
+        "model",
+        "promptVersion",
+        "raw",
+        "recordedAt",
+      ]);
       assert.equal(e.model, VERBAL_DRAFT_MODEL);
+      assert.equal(e.promptVersion, VERBAL_PROMPT_VERSION);
       assert.ok(JSON.parse(e.raw).values, "the raw text is kept as text");
       assert.match(e.recordedAt, /^\d{4}-\d{2}-\d{2}T/);
     }
@@ -302,6 +310,7 @@ describe("verbal-draft recorder: with the flag and a key", () => {
     const file = JSON.parse(readFileSync(result.recordedPath, "utf8"));
     assert.equal(file[0].raw, null);
     assert.equal(file[0].model, null);
+    assert.equal(file[0].promptVersion, VERBAL_PROMPT_VERSION, "a failed call names it too");
     assert.equal(typeof file[1].raw, "string");
     assert.ok(result.lines[1].startsWith(`${cases[0].id}: no answer in `));
   });

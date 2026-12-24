@@ -151,7 +151,7 @@ describe("the job", () => {
   it("is pinned, named and bounded", () => {
     expect(VERBAL_DRAFT_JOB).toBe("verbal-draft");
     expect(VERBAL_DRAFT_MODEL).toBe(AI_MODELS["verbal-draft"]);
-    expect(VERBAL_PROMPT_VERSION).toBe("verbal-prompt-1");
+    expect(VERBAL_PROMPT_VERSION).toBe("verbal-prompt-2");
     expect(VERBAL_DRAFT_ADAPTER).toEqual({ id: "verbal-draft", version: "1" });
     expect(VERBAL_DRAFT_MAX_TOKENS).toBe(4000);
     expect(VERBAL_DRAFT_TIMEOUT_MS).toBe(60_000);
@@ -218,6 +218,27 @@ describe("the job", () => {
       expect(VERBAL_SYSTEM_PROMPT, said).toContain(said);
     }
     expect(VERBAL_SYSTEM_PROMPT).not.toMatch(/[·—]/);
+  });
+
+  // The lines `verbal-prompt-2` changed: mission, values and samples (tech notes section 2).
+  it.each([
+    ["mission", "what the business does, and for whom. Never how often, unless an answer says it."],
+    ["a value line", "what the business does or leaves undone for it, in the owner's own facts."],
+    ["no result", "Never what the customer gets, feels or no longer has to do from it"],
+    ["no wish", "never a wish of the customer turned into a promise."],
+    ["no offer", "The samples promise nothing and offer no trial, gift or price"],
+    ["doubt", "`doubt` asks what holds the customer back."],
+    ["mistake", "`mistake` says sorry and asks what happened."],
+    ["no next step", "Neither says what the business will do next"],
+    ["its forms", "(fix, look, check, put right, choose for them)"],
+    ["no other customers", "neither speaks of other customers."],
+    ["openings", "The four begin in four different ways."],
+  ])("says for %s: %s", (_rule, said) => {
+    expect(VERBAL_SYSTEM_PROMPT).toContain(said);
+  });
+
+  it("no longer asks the mission what the business does every day", () => {
+    expect(VERBAL_SYSTEM_PROMPT).not.toContain("every day");
   });
 });
 
@@ -312,7 +333,7 @@ describe("a full answer", () => {
       intakeId: "intake-1",
       modelId: MODEL,
       adapter: { id: "verbal-draft", version: "1" },
-      promptVersion: "verbal-prompt-1",
+      promptVersion: "verbal-prompt-2",
       options: [
         { part: "vision", vision: FULL.vision, mission: FULL.mission },
         { part: "values", values: VALUES.map((v) => ({ ...v, quotes: v.quotes.map(span) })) },
@@ -602,6 +623,73 @@ describe("the lengths", () => {
       AGREED,
     );
     expect(partOf(answer, "messages").messages[0].quotes[0].text).toBe(text);
+  });
+});
+
+describe("a stand-in", () => {
+  it.each<[string, Partial<Answer>, "vision" | "values" | "lines" | "samples" | "messages"]>([
+    ["a vision", { vision: "x" }, "vision"],
+    ["a mission", { mission: "xx" }, "vision"],
+    ["a value's title", { values: [value("x", "kept dry")] }, "values"],
+    ["a value's line", { values: [value("Dry", "...")] }, "values"],
+    ["how a word sounds", voice({ lines: [line("calm", "x")] }), "lines"],
+    ["what not to say", voice({ lines: [line("calm", "Soft", "-")] }), "lines"],
+    ["a sample", sample("x"), "samples"],
+    ["a sample of digits", sample("123"), "samples"],
+    ["a message", { messages: [message("N/A")] }, "messages"],
+    ["a Thai letter alone", sample("ก"), "samples"],
+  ])("of fewer than three letters drops %s for its form", (_text, over, list) => {
+    expect(faults(read(over).items[list].dropped)).toEqual({ form: 1 });
+  });
+
+  // A Thai vowel or tone mark is part of the word as it is read, so it counts with its letter.
+  it.each(["Tea", "ซื่อ", "นิ่ง"])("is not %s", (text) => {
+    expect(faults(read(sample(text)).items.samples.dropped)).toEqual({});
+  });
+
+  it("leaves a voice with no samples when all four are one letter", () => {
+    const x = { hello: "x", offer: "x", doubt: "x", mistake: "x" };
+    const answer = read(voice({ samples: x }));
+    expect(answer.items.samples).toEqual({ asked: 4, kept: 0, dropped: { ...NONE, form: 4 } });
+    expect(partOf(answer, "voice")).toBeUndefined();
+  });
+});
+
+describe("how often", () => {
+  const OFTEN = "Tea dried every day";
+
+  it.each<[string, Partial<Answer>, "vision" | "values" | "samples" | "messages"]>([
+    ["a mission", { mission: OFTEN }, "vision"],
+    ["a value's title", { values: [value("Always shade", "kept dry")] }, "values"],
+    ["a value's line", { values: [value("Dry", OFTEN)] }, "values"],
+    ["a sample", sample(OFTEN), "samples"],
+    ["a message", { messages: [message(OFTEN)] }, "messages"],
+  ])("no answer holds drops %s", (_text, over, list) => {
+    expect(faults(read(over).items[list].dropped)).toEqual({ claim: 1 });
+  });
+
+  it("stays on the vision, which speaks of the customer's day", () => {
+    const vision = "Every morning at the desk starts calm";
+    expect(partOf(read({ vision }), "vision").vision).toBe(vision);
+  });
+
+  it("stays on how a word sounds", () => {
+    const sounds = "Never in a hurry";
+    const answer = read(voice({ lines: [line("calm", sounds)] }));
+    expect(partOf(answer, "voice").lines[0].sounds).toBe(sounds);
+  });
+
+  it("leaves every other claim on the vision and on how a word sounds", () => {
+    const vision = read({ vision: "Every morning starts with the best cup" });
+    expect(faults(vision.items.vision.dropped)).toEqual({ claim: 1 });
+    const sounds = read(voice({ lines: [line("calm", "Always the best")] }));
+    expect(faults(sounds.items.lines.dropped)).toEqual({ claim: 1 });
+  });
+
+  it("is kept when an answer holds it", () => {
+    const answers = { ...ANSWERS, value: `${INTAKE.value}, every day` };
+    const read = readVerbalAnswer(raw({ mission: OFTEN }), answers, AGREED);
+    expect(faults(read.items.vision.dropped)).toEqual({});
   });
 });
 

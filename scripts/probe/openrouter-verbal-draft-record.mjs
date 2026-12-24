@@ -28,6 +28,7 @@ const {
   VERBAL_DRAFT_MAX_TOKENS,
   VERBAL_DRAFT_MODEL,
   VERBAL_DRAFT_TIMEOUT_MS,
+  VERBAL_PROMPT_VERSION,
   draftVerbal,
   givenAnswers,
   openRouterComplete,
@@ -198,6 +199,7 @@ export async function record({ argv, env, fetch, recordedPath, write, cases = lo
     entries.push({
       caseId: testCase.id,
       model: raw === null ? null : answeredModel(seen),
+      promptVersion: VERBAL_PROMPT_VERSION,
       recordedAt: new Date().toISOString(),
       raw,
     });

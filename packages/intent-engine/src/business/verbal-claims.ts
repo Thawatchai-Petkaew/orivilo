@@ -16,6 +16,7 @@ export const CLAIM_KINDS = [
   "guarantee",
   "testimonial",
   "place",
+  "often",
 ] as const;
 export type ClaimKind = (typeof CLAIM_KINDS)[number];
 
@@ -70,12 +71,19 @@ const FORMS: Record<ClaimKind, RegExp[]> = {
     /\b(?:customers?|clients?|people) (?:say|said|tell us|told us|love|rate)\b|\b(?:reviews?|testimonials?|(?<!top-)rated|ratings?)\b/gi,
   ],
   place: [new RegExp(THAI_PLACES.join("|"), "g"), /\b(?:branch(?:es)?|nationwide|worldwide)\b/gi],
+  often: [
+    /ทุกวัน|ทุกครั้ง|ทุกเช้า|ทุกคืน|เสมอ|ตลอดเวลา|ตลอด\s?24\s?ชั่วโมง/g,
+    /\b(?:every (?:day|time|morning|night)|always|never|around the clock)\b/gi,
+  ],
 };
 
 const THAI = /[฀-๿]/;
 /** In a Thai text every word in Latin letters; else a word with a capital inside a sentence. */
 const LATIN_IN_THAI = /[A-Za-z][A-Za-z'-]+/g;
 const NAMED_IN_ENGLISH = /(?<=[a-z,]\s+)(?!I')[A-Z][A-Za-z'-]+/g;
+/** A day or a month with its capital, alone, as a plural or an owner's: it is no place. */
+const DAY_OR_MONTH =
+  /^(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|May|June|July|August|September|October|November|December)(?:s|'s)?$/;
 
 const arabic = (text: string) =>
   text.replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - "๐".charCodeAt(0)));
@@ -87,6 +95,14 @@ const latinWords = (text: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9'-]+/g, " ")
     .trim();
+/** A Latin form and what it is as a singular: a plural is held by its singular. */
+const singularsOf = (word: string) =>
+  [
+    word,
+    word.replace(/s$/, ""),
+    word.replace(/ies$/, "y"),
+    word.replace(/(ch|sh|ss|x)es$/, "$1"),
+  ].filter((form) => form !== "");
 
 /** Whether an answer holds the form that was found (tech notes section 4, "How a form is held"). */
 function holderOf(answers: BusinessAnswers): (form: string) => boolean {
@@ -98,7 +114,8 @@ function holderOf(answers: BusinessAnswers): (form: string) => boolean {
     if (/^[0-9๐-๙]/.test(form)) return numbers.has(arabic(form).replaceAll(",", ""));
     if (THAI.test(form)) return thai.some((text) => text.includes(unspaced(form)));
     const word = latinWords(form);
-    return word !== "" && latin.some((text) => text.includes(` ${word} `));
+    if (word === "") return false;
+    return singularsOf(word).some((one) => latin.some((text) => text.includes(` ${one} `)));
   };
 }
 
@@ -112,7 +129,7 @@ export function claimsIn(text: string, answers: BusinessAnswers, name: string | 
   const named = own.match(THAI.test(own) ? LATIN_IN_THAI : NAMED_IN_ENGLISH) ?? [];
   return CLAIM_KINDS.filter((kind) => {
     const found = FORMS[kind].flatMap((form) => own.match(form) ?? []);
-    if (kind === "place") found.push(...named);
+    if (kind === "place") found.push(...named.filter((word) => !DAY_OR_MONTH.test(word)));
     return found.some((form) => !held(form));
   });
 }

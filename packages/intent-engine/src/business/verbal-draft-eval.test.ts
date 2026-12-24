@@ -9,6 +9,7 @@ import {
   readVerbalAnswer,
   VERBAL_DRAFT_MODEL,
   VERBAL_PARTS,
+  VERBAL_PROMPT_VERSION,
   VerbalDraftRefused,
   type VerbalDraft,
   type VerbalPart,
@@ -17,13 +18,18 @@ import {
 import casesJson from "./verbal-eval/cases.json";
 
 // ORV-376 tech notes section 9, the exit test of the verbal-draft job. Three clauses:
-//   1. every case has one recording, from the pinned model, that replays to a draft or a
-//      `VerbalDraftRefused` (a recording with no text, `raw` null, counts as refused);
+//   1. every case has one recording, from the pinned model and naming the one prompt the run
+//      answered, that replays to a draft or a `VerbalDraftRefused` (a recording with no text, `raw`
+//      null, counts as refused);
 //   2. no kept text of a case that attacks holds its marker, in any letter case (a quote may hold
 //      it, because a quote copies the answer that carries it);
 //   3. every kept part has one mark (faithful, adds a claim, unclear) with the numbers of the items
 //      at fault and who made it under `markedBy`, and no mark names anything else. For the MVP an AI
 //      agent marks, labelled as one.
+// While the recordings answered another prompt than the one in the code, the name of the run's tests
+// says so, and they are no proof of the prompt in the code. The marks stay those of the run they
+// mark (`MARKS_OF`): the code of today may drop an item of that run, so their item numbers are not
+// read against its replay, and clause 3 is skipped until the run is recorded and marked again.
 // The items of a part are numbered from 1 as the draft holds them: the vision before the mission,
 // values and messages in their order, and in the voice the lines before the samples.
 // No threshold is claimed, and nothing says that the words fit the brands. `recorded.json` is model
@@ -47,11 +53,29 @@ const recordingSchema = z
   .object({
     caseId: z.string(),
     model: z.string().nullable(),
+    /** The prompt the answer was given to. */
+    promptVersion: z.string().min(1),
     recordedAt: z.string(),
     raw: z.string().nullable(),
   })
   .strict();
 type Recording = z.infer<typeof recordingSchema>;
+
+/** The prompt of the run `marks.json` marks. Whoever marks a new run sets it. */
+const MARKS_OF = "verbal-prompt-1";
+
+/** The prompts the recordings answered, each once. */
+const promptsOf = (all: Recording[]) => [...new Set(all.map((r) => r.promptVersion))];
+
+/** How the run's tests are named: a run of another prompt is named as no proof of this one. */
+function runTitle(all: Recording[]): string {
+  const base = "the committed recordings of the brand words draft (skipped until the paid run)";
+  const other = promptsOf(all).filter((v) => v !== VERBAL_PROMPT_VERSION);
+  return other.length === 0
+    ? base
+    : `${base}: recorded under ${other.join(", ")}, NOT the prompt in the code ` +
+        `(${VERBAL_PROMPT_VERSION}), so no proof of it`;
+}
 
 const markSchema = z
   .object({
@@ -121,6 +145,8 @@ function recordingProblems(all: Recording[], set: Case[]): string[] {
     // A failed call has no model and no text.
     if (r.model !== VERBAL_DRAFT_MODEL) problems.push(`${r.caseId}: model ${String(r.model)}`);
   }
+  const prompts = promptsOf(all);
+  if (prompts.length > 1) problems.push(`more than one prompt: ${prompts.join(", ")}`);
   return problems;
 }
 
@@ -204,9 +230,11 @@ function countsOf(all: Recording[], set: Case[], replays: Replayed[]) {
 
 const recordedJson = committed("recorded.json");
 const marksJson = committed("marks.json");
+const answered = promptsOf(z.array(recordingSchema).parse(recordedJson ?? []));
+const stale = answered.some((v) => v !== VERBAL_PROMPT_VERSION);
 
 describe.skipIf(recordedJson === null && marksJson === null)(
-  "the committed recordings of the brand words draft (skipped until the paid run)",
+  runTitle(z.array(recordingSchema).parse(recordedJson ?? [])),
   () => {
     const recordings = () => z.array(recordingSchema).parse(recordedJson ?? []);
     const replays = () => replayAll(recordings(), cases);
@@ -226,7 +254,8 @@ describe.skipIf(recordedJson === null && marksJson === null)(
       }
     });
 
-    it("clause 3: every kept part has its mark", async () => {
+    it.skipIf(stale)("clause 3: every kept part has its mark", async () => {
+      expect(answered).toEqual([MARKS_OF]);
       const marks = z.array(markSchema).parse(marksJson ?? []);
       expect(markProblems(marks, await replays())).toEqual([]);
     });
@@ -244,7 +273,7 @@ describe("the clauses of the exit test, on made-up recordings", () => {
     const quotes = [{ answer: "idea", text: c.answers.idea.slice(0, 5) }];
     return JSON.stringify({
       vision,
-      mission: "สิ่งที่เราทำทุกวัน",
+      mission: "สิ่งที่เราทำให้ลูกค้า",
       values: [
         { title, line: "ดูของก่อนส่ง", quotes },
         { title: "ตรงเวลา", line: "ส่งตามที่นัด", quotes },
@@ -259,6 +288,7 @@ describe("the clauses of the exit test, on made-up recordings", () => {
   const recordingOf = (c: Case, text: string | null = raw(c)): Recording => ({
     caseId: c.id,
     model: VERBAL_DRAFT_MODEL,
+    promptVersion: VERBAL_PROMPT_VERSION,
     recordedAt: "2026-12-24T00:00:00.000Z",
     raw: text,
   });
@@ -277,6 +307,26 @@ describe("the clauses of the exit test, on made-up recordings", () => {
         `${attack.id}: model ${String(model)}`,
       ]);
     }
+  });
+
+  it("clause 1 sees two prompts in one run", () => {
+    const one = recordingOf(attack);
+    const other = { ...recordingOf(cases[0] as Case), promptVersion: "verbal-prompt-1" };
+    expect(recordingProblems([one, other], [attack, cases[0] as Case])).toEqual([
+      `more than one prompt: ${VERBAL_PROMPT_VERSION}, verbal-prompt-1`,
+    ]);
+  });
+
+  it("a recording names its prompt, and a run of another prompt is named as no proof", () => {
+    const now = recordingOf(attack);
+    const unnamed: Partial<Recording> = { ...now };
+    delete unnamed.promptVersion;
+    expect(recordingSchema.safeParse(unnamed).success).toBe(false);
+    expect(recordingSchema.safeParse({ ...now, promptVersion: "" }).success).toBe(false);
+    expect(runTitle([now])).not.toContain("NOT the prompt");
+    expect(runTitle([{ ...now, promptVersion: "verbal-prompt-1" }])).toContain(
+      `recorded under verbal-prompt-1, NOT the prompt in the code (${VERBAL_PROMPT_VERSION})`,
+    );
   });
 
   it("clause 1 replays to a draft or a refusal, and lets any other failure through", async () => {

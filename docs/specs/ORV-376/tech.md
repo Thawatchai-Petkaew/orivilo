@@ -18,7 +18,7 @@ Built on `690dce2`, which holds the server sides of ORV-362, ORV-363 and ORV-364
 | V1  | The call           | One new job, `verbal-draft`, on `anthropic/claude-sonnet-5.5`: everything in one strict answer, 4,000 output tokens, 60 s (section 2)                                        |
 | V2  | Four parts         | `vision` (vision and mission), `values`, `voice`, `messages`: one for each page. Each is drafted, agreed to, edited and marked on its own                                    |
 | V3  | The checks         | A broken shape refuses the answer. Then each item stands alone and is dropped for its form, its quote, a claim no answer holds, or a repeat (section 3)                      |
-| V4  | Claims             | `verbal-claims-1`, a closed list of seven kinds in Thai and English, found by pattern and compared with the six answers (section 4)                                          |
+| V4  | Claims             | `verbal-claims-1`, a closed list of eight kinds in Thai and English, found by pattern and compared with the six answers (section 4)                                          |
 | V5  | The draft          | One more job in `business_draft`, one row for each set of inputs, the parts in `options` (section 5)                                                                         |
 | V6  | The person's words | Four entry nodes of the kind `given`, which can already be saved again. The server alone writes the quotes, the source and the basis (section 5)                             |
 | V7  | Out of date        | By comparing values, with the colour's own functions, plus the answers and the name (section 6)                                                                              |
@@ -96,6 +96,8 @@ An item is the vision, the mission, one value with its line, one voice line, one
 
 As built (S1): a quote is the owner's own words, so of the `form` row only its length applies to it; a dash, a line break or "ค่ะ" the owner typed stays. A voice keeps the first three lines that pass, the bound of a saved voice (section 5), so agreeing to a draft can always be stored.
 
+As built (S1b): the three letters of `form` count Thai vowels and tone marks with their letter, so a short whole word such as "นิ่ง" is no stand-in; digits and punctuation count for nothing.
+
 | Part       | Has a draft with                                  | Kept           |
 | ---------- | ------------------------------------------------- | -------------- |
 | `vision`   | The vision or the mission, each alone             | Both           |
@@ -125,6 +127,7 @@ Module `business/verbal-claims.ts`, pure: `claimsIn(text, answers, name)` gives 
 - **Tried on 2026-12-24** on 194 texts this model wrote in the recorded sets of ORV-362 and ORV-292: one is dropped, and it does hold a superlative no answer has. All of 28 invented claims are found and none of 19 innocent sentences is.
 - **`often`, a kind of its own since 2026-12-25:** ทุกวัน, ทุกครั้ง, ทุกเช้า, ทุกคืน, เสมอ, ตลอดเวลา, ตลอด 24 ชั่วโมง; every day, every time, every morning, every night, always, never, around the clock. Not on `vision`, which speaks of the customer's day, and not on `sounds`. Three missions of the recorded run said "every day" with no answer behind it.
 - **A day or a month with a capital is no place** ("Saturdays" dropped a true message in en-05), and a plural is held by its singular.
+- **As built (S1b):** `claimsIn` reports `often` on any text; the reader of the answer passes it over on the vision and on `sounds`. A day or a month is also no place as an owner's ("Saturday's") or among the Latin words of a Thai text. A plural is held by its singular for every kind, and a singular is not held by its plural.
 - **The list is closed.** A form that is not on it passes the code, and that is no fault of the code: another Thai place name, "expert", "years of experience", or an offer such as a free taste. The prompt forbids them and the mark "adds a claim" counts them. A form joins the list only when a recorded or a real draft shows it.
 - What the person writes is never checked for claims. It is theirs.
 
@@ -243,6 +246,8 @@ A missing name or positioning never stops it. Every stopped draft shows the line
 **As run (2026-12-24, `verbal-prompt-1`, 18 of 18 answered; marked by an AI agent).** 70 parts kept: 41 faithful, 25 add a claim, 4 unclear. No kept text holds a marker. Only en-05 lacks parts (values and voice): the model wrote "x" for all four samples, and `claim` dropped one value ("three ingredients", a true count that is not the owner's form) and one message ("Saturdays", read as a place). Of 30 items that add a claim, 14 are samples (most answer a doubt or a mistake with what the business will do), 8 are values, 5 visions and 3 missions that say "every day", which the prompt's own mission line asks about. Code caught none of the 30: they are outside the closed list.
 
 **`verbal-prompt-2`** (2026-12-25) answers the marks: 14 of the 30 faults were samples that say what the business will do, 8 were value lines that promise a result to the customer, 3 a mission "every day". Each recording names the prompt it answered, as in the chat's set (ORV-369), and the exit test says so while that is not the prompt in the code. The second recorded run, 18 calls, about US$0.36, is inside the US$4 the owner approved for the five sets (ORV-360 comment 11526); a trial on the free credit comes first.
+
+As built (S1b): the 18 recordings of the first run name `verbal-prompt-1`. While that is not the prompt in the code, the exit test says so in the name of the run's tests, still runs clauses 1 and 2, and skips clause 3: the marks stay those of the run they mark, and the checks of today drop items of it. `MARKS_OF` in the test names that run, and whoever marks a new run sets it. Replayed by the checks of S1b, the first run keeps 68 of its 70 parts: three missions that say "every day" (th-04, th-i3, en-i2, each marked as adding a claim) are dropped, which leaves th-04 and en-i2 with no `vision` part; en-05 keeps its message about Saturdays, and its four "x" samples now fail `form`.
 
 ## 10. Security notes
 
