@@ -6,7 +6,7 @@ import {
   type NewestByNode,
   type StoredEntry,
 } from "./foundation";
-import type { GateState } from "./positioning";
+import type { GateState, StoredChoice } from "./positioning";
 
 /**
  * The roots, the marks and the node rules of the brand foundation (ORV-291 tech notes section 5;
@@ -18,7 +18,8 @@ import type { GateState } from "./positioning";
  * `expression-roots-1`, `expression-marks-1`), the node `typography` and the node `logo-type`
  * (`logo-type-1`). ORV-321 adds the entry `color` `own` (`own-colour-1`). ORV-339 adds the node
  * `logo-mark` (`logo-node-1`), which takes no entry: its state comes from the frame and the stored
- * round, which `toBusinessView` reads.
+ * round, which `toBusinessView` reads. ORV-362 (ADR 0029) lets a name, a personality and a written
+ * core idea be saved again.
  */
 
 /** Fill order, by ORV-126 node number from `core-idea` on: 11, 13, 14, 15, 16. */
@@ -88,6 +89,20 @@ export function foundationRoots(gate: { state: GateState; skipped: boolean }): F
         ? "skipped"
         : "open";
   return { situation: "done", "competitive-frame": "done", positioning };
+}
+
+/**
+ * The positioning now (ORV-362 tech notes section 6): the agreed statement, else option 1 of the
+ * stored draft of the newest intake, else null. A skip gives null, as `draft-chain-1` sends none.
+ */
+export function positioningNow(
+  gate: { state: GateState; skipped: boolean },
+  choice: StoredChoice | null,
+  draft: { options: ReadonlyArray<{ statement: string }> } | null,
+): string | null {
+  if (gate.state === "given" || gate.state === "confirmed") return choice?.statement ?? null;
+  if (gate.skipped) return null;
+  return draft?.options[0]?.statement ?? null;
 }
 
 /** A node's status from its newest entry, before the rule of `foundation-marks-1` runs. */
@@ -264,21 +279,25 @@ export function entryAllowed(
   const expression = state.expression ?? expressionOf(state.newest);
   const own = ownStatus(state.newest, expression);
   switch (entry.node) {
+    // ADR 0029: an answer already saved can be saved again, whatever the marks; the first one waits
+    // for the block cause, and a skip never replaces an answer.
     case "identity-frame": {
       const newest = state.newest["identity-frame"];
+      if (entry.kind === "given" && newest?.kind === "given") return true;
       if (blockCause("identity-frame", state.roots, own).length > 0) return false;
-      return entry.kind === "given" ? newest?.kind !== "given" : newest === null;
+      return entry.kind === "given" || newest === null;
     }
     // The answer is an input of `situation`, and a name may come first (ORV-126 group B): neither
-    // waits for a block cause, each is allowed once.
+    // waits for a block cause. The answer is given once; a name can be saved again (ADR 0029).
     case "architecture":
       return state.newest.architecture === null;
     case "name":
-      return state.newest.name === null;
+      return true;
     case "core-idea": {
       const newest = state.newest["core-idea"];
+      if (entry.kind === "written" && newest?.kind === "written") return true;
       if (blockCause("core-idea", state.roots, own).length > 0) return false;
-      return entry.kind === "written" ? newest?.kind !== "written" : newest === null;
+      return entry.kind === "written" || newest === null;
     }
     // lineup-change-1, ADR 0023: the lineup is a fact about the business that a person can give
     // again, whatever the marks and whatever the node holds: the first give and every change.
@@ -349,7 +368,10 @@ export function axisPointOf(value: AxisValue): AxisPoint {
   return (value / 25 + 1) as AxisPoint;
 }
 
-/** A row of `core-idea-gate-1`: the gate state, the state line's key, the gate line and the label. */
+/**
+ * A row of `core-idea-gate-1`: the gate state, the state line's key and the gate line. The
+ * statement's label comes from the entry (the view), not from the gate.
+ */
 export type CoreIdeaGate = {
   gate: "blocked" | "open" | "given";
   skipped: boolean;
@@ -359,8 +381,6 @@ export type CoreIdeaGate = {
   gateLine: "business.state.gate" | "business.coreIdea.gatePassed";
   /** True only in `given`: nothing builds on the core idea before then. */
   gatePassed: boolean;
-  /** The label of the statement, shown with a written idea only. */
-  label: "business.positioning.by.own" | null;
 };
 
 /**
@@ -375,10 +395,9 @@ export function coreIdeaGate(result: FoundationResult): CoreIdeaGate {
       state: "agreed",
       gateLine: "business.coreIdea.gatePassed",
       gatePassed: true,
-      label: "business.positioning.by.own",
     };
   }
-  const shut = { gateLine: "business.state.gate", gatePassed: false, label: null } as const;
+  const shut = { gateLine: "business.state.gate", gatePassed: false } as const;
   if (result.status === "blocked") {
     return { gate: "blocked", skipped: false, state: "waiting", ...shut };
   }

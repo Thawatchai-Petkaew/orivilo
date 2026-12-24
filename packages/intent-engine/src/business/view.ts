@@ -2,6 +2,7 @@ import type { CultureFlag, HueFamily } from "../color-audit";
 import type { InputEvidence } from "../evidence";
 import type { ImageMediaType } from "../openrouter-image";
 import { PERSONALITY_AXES, type PersonalityAxis } from "../knowledge";
+import type { StoredBrandDraft } from "./brand-draft";
 import {
   LINEUP_THIN_BELOW,
   type ColorOutcome,
@@ -9,7 +10,12 @@ import {
   type OwnColour,
   type TypographyOutcome,
 } from "./expression";
-import type { AxisValue, StoredEntry, TypographyScripts } from "./foundation";
+import {
+  type AxisValue,
+  type StoredEntry,
+  type TypographyScripts,
+  WORKING_NAME_MAX,
+} from "./foundation";
 import {
   axisPointOf,
   coreIdeaGate,
@@ -86,6 +92,25 @@ const QUOTE_LABEL: Record<BusinessAnswerKey, BusinessFieldLabelKey> = {
   value: "business.field.value",
 };
 
+/** A statement or a draft's idea with the words it rests on, as a screen shows them. */
+type DraftedIdea = {
+  n: 1 | 2 | 3;
+  statement: string;
+  quotes: Array<{ labelKey: BusinessFieldLabelKey; text: string }>;
+};
+
+/**
+ * Whose words an answer is: the person's own, or a draft's that they picked or edited. Only the last
+ * two carry a model id, the draft's; it is null when that draft was not read.
+ */
+export type AnswerBy = {
+  label:
+    | "business.positioning.by.own"
+    | "business.positioning.by.picked"
+    | "business.positioning.by.edited";
+  modelId?: string | null;
+};
+
 export type PositioningView = {
   gate: GateState;
   skipped: boolean;
@@ -108,11 +133,7 @@ export type PositioningView = {
   options: null | {
     draftId: string;
     modelId: string;
-    items: Array<{
-      n: 1 | 2 | 3;
-      statement: string;
-      quotes: Array<{ labelKey: BusinessFieldLabelKey; text: string }>;
-    }>;
+    items: DraftedIdea[];
   };
   controls: Array<"draft" | "writeOwn" | "skip" | "pick" | "edit">;
   /** The value answer is empty and the gate is not passed: no options can be drafted. */
@@ -218,7 +239,21 @@ export type FoundationNode =
       never: string | null;
       /** The five values the person chose, in the order of `PERSONALITY_AXES`; null unless given. */
       axes: null | Array<{ axis: PersonalityAxis; value: AxisValue; point: AxisPoint }>;
-      controls: Array<"describe" | "skip">;
+      /** Whose the given answer is; null unless given. */
+      by: null | AnswerBy;
+      /** The stored draft of the newest intake, a proposal and never a value; null with none. */
+      draft: null | {
+        id: string;
+        modelId: string;
+        words: string[];
+        never: string;
+        points: Array<{ axis: PersonalityAxis; point: AxisPoint }>;
+      };
+      /**
+       * Before an answer: `draft` with no stored draft, `pick` and `edit` with one. With an answer:
+       * `edit` alone (ADR 0029).
+       */
+      controls: Array<"draft" | "describe" | "skip" | "pick" | "edit">;
     })
   | (FoundationBase & {
       id: "architecture";
@@ -232,7 +267,9 @@ export type FoundationNode =
       id: "name";
       /** The person's own text, shown with any entry; null with none. */
       name: string | null;
-      controls: Array<"give">;
+      /** `name-start-1`: the project name when it fits a working name, else null. Not saved. */
+      start: string | null;
+      controls: Array<"give" | "edit">;
     })
   | (FoundationBase & {
       id: "core-idea";
@@ -242,11 +279,13 @@ export type FoundationNode =
       skipped: boolean;
       /** True only in `given`: the gate line is `business.coreIdea.gatePassed`, else `business.state.gate`. */
       gatePassed: boolean;
-      /** The person's own words, shown with a written idea; never labelled as drafted or picked. */
-      statement: null | { text: string; label: "business.positioning.by.own" };
+      /** The statement of a written idea, labelled by whose words it is. */
+      statement: null | ({ text: string } & AnswerBy);
       /** The proxy answer, the person's own words; null with none. */
       remember: string | null;
-      controls: Array<"writeOwn" | "skip">;
+      /** The three ideas of the stored draft of the newest intake, proposals; null with none. */
+      options: null | { id: string; modelId: string; items: DraftedIdea[] };
+      controls: Array<"draft" | "writeOwn" | "skip" | "pick" | "edit">;
     })
   | (FoundationBase & {
       id: "logo-type";
@@ -354,6 +393,10 @@ export type SavedBusiness = {
    * options as proposals and a statement only from a choice. A draft of another intake is ignored.
    */
   positioning?: { intakeId: string; choice: StoredChoice | null; draft?: StoredDraft | null };
+  /** The stored brand draft. Absent or of another intake, none is shown. */
+  brandDraft?: StoredBrandDraft | null;
+  /** The model id of each stored draft a saved answer names, by draft id, whatever its intake. */
+  draftModels?: Readonly<Record<string, string>>;
   /** The project's foundation entries, in any order. Absent, no entry is stored. */
   foundation?: StoredEntry[];
   /** The project's newest logo round and its picked draft. Absent, no round is stored. */
@@ -399,6 +442,18 @@ function statusOf(record: BusinessReading | null | undefined): BusinessView["rea
   return { status: "rule-based", reason: record.reason };
 }
 
+const ideaOf = (
+  option: {
+    statement: string;
+    quotes: ReadonlyArray<{ answer: BusinessAnswerKey; text: string }>;
+  },
+  at: number,
+): DraftedIdea => ({
+  n: (at + 1) as 1 | 2 | 3,
+  statement: option.statement,
+  quotes: option.quotes.map((quote) => ({ labelKey: QUOTE_LABEL[quote.answer], text: quote.text })),
+});
+
 const BY_KIND = {
   picked: "business.positioning.by.picked",
   edited: "business.positioning.by.edited",
@@ -430,14 +485,7 @@ function positioningOf(saved: SavedBusiness): PositioningView {
       ? {
           draftId: draft.id,
           modelId: draft.modelId,
-          items: draft.options.map((option, at) => ({
-            n: (at + 1) as 1 | 2 | 3,
-            statement: option.statement,
-            quotes: option.quotes.map((quote) => ({
-              labelKey: QUOTE_LABEL[quote.answer],
-              text: quote.text,
-            })),
-          })),
+          items: draft.options.map(ideaOf),
         }
       : null;
   const valueGiven = saved.intake.value !== undefined; // as `nodeStates`: a stored answer is never empty
@@ -503,7 +551,36 @@ export function expressionLines(
     : { result, state: "needsAnswer", waitingFor: [], restsOn: [], unchecked: [] };
 }
 
-function personalityOf(state: FoundationState): FoundationNode {
+function byOf(
+  named: { id: string; as: "picked" | "edited" } | undefined,
+  models: Readonly<Record<string, string>>,
+): AnswerBy {
+  if (named === undefined) return { label: BY_KIND.written };
+  return { label: BY_KIND[named.as], modelId: models[named.id] ?? null };
+}
+
+/**
+ * The controls of a step a draft can fill: `edit` alone once it holds an answer; before one, the
+ * person's own writing, with `draft` while none is stored and `pick` and `edit` once one is.
+ */
+function draftControls<W extends "describe" | "writeOwn">(
+  write: W,
+  may: { answered: boolean; write: boolean; skip: boolean; drafted: boolean },
+): Array<"draft" | W | "skip" | "pick" | "edit"> {
+  if (may.answered) return may.write ? ["edit"] : [];
+  return [
+    ...(may.write && !may.drafted ? (["draft"] as const) : []),
+    ...(may.write ? [write] : []),
+    ...(may.skip ? (["skip"] as const) : []),
+    ...(may.write && may.drafted ? (["pick", "edit"] as const) : []),
+  ];
+}
+
+function personalityOf(
+  state: FoundationState,
+  draft: StoredBrandDraft | null,
+  models: Readonly<Record<string, string>>,
+): FoundationNode {
   const result = state.results["identity-frame"];
   const entry = state.newest["identity-frame"];
   const given = entry?.kind === "given" ? entry : null;
@@ -523,10 +600,26 @@ function personalityOf(state: FoundationState): FoundationNode {
             value: given.payload.axes[axis],
             point: axisPointOf(given.payload.axes[axis]),
           })),
-    controls: [
-      ...(allowed("given") ? (["describe"] as const) : []),
-      ...(allowed("skipped") ? (["skip"] as const) : []),
-    ],
+    by: given === null ? null : byOf(given.payload.draft, models),
+    draft:
+      draft === null
+        ? null
+        : {
+            id: draft.id,
+            modelId: draft.modelId,
+            words: [...draft.brand.personality.words],
+            never: draft.brand.personality.never,
+            points: PERSONALITY_AXES.map((axis) => ({
+              axis,
+              point: axisPointOf(draft.brand.personality.axes[axis]),
+            })),
+          },
+    controls: draftControls("describe", {
+      answered: given !== null,
+      write: allowed("given"),
+      skip: allowed("skipped"),
+      drafted: draft !== null,
+    }),
   };
 }
 
@@ -546,17 +639,24 @@ function architectureOf(state: FoundationState): FoundationNode {
   };
 }
 
-function nameOf(state: FoundationState): FoundationNode {
+function nameOf(state: FoundationState, projectName: string): FoundationNode {
+  const saved = state.newest.name?.payload.name ?? null;
+  const allowed = entryAllowed({ node: "name", kind: "given" }, state);
   return {
     id: "name",
     ...foundationLines(state.results.name),
     fields: ["workingName"],
-    name: state.newest.name?.payload.name ?? null,
-    controls: entryAllowed({ node: "name", kind: "given" }, state) ? ["give"] : [],
+    name: saved,
+    start: projectName.length <= WORKING_NAME_MAX ? projectName : null,
+    controls: allowed ? [saved === null ? "give" : "edit"] : [],
   };
 }
 
-function coreIdeaOf(state: FoundationState): FoundationNode {
+function coreIdeaOf(
+  state: FoundationState,
+  draft: StoredBrandDraft | null,
+  models: Readonly<Record<string, string>>,
+): FoundationNode {
   const result = state.results["core-idea"];
   const written = state.newest["core-idea"]?.kind === "written" ? state.newest["core-idea"] : null;
   const gate = coreIdeaGate(result);
@@ -572,12 +672,18 @@ function coreIdeaOf(state: FoundationState): FoundationNode {
     statement:
       written === null
         ? null
-        : { text: written.payload.statement, label: "business.positioning.by.own" },
+        : { text: written.payload.statement, ...byOf(written.payload.draft, models) },
     remember: written?.payload.remember ?? null,
-    controls: [
-      ...(allowed("written") ? (["writeOwn"] as const) : []),
-      ...(allowed("skipped") ? (["skip"] as const) : []),
-    ],
+    options:
+      draft === null
+        ? null
+        : { id: draft.id, modelId: draft.modelId, items: draft.options.map(ideaOf) },
+    controls: draftControls("writeOwn", {
+      answered: written !== null,
+      write: allowed("written"),
+      skip: allowed("skipped"),
+      drafted: draft !== null,
+    }),
   };
 }
 
@@ -758,11 +864,17 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
         : positioning.gate === "awaiting-choice"
           ? "awaitingChoice"
           : own;
+  const brand = saved.brandDraft;
+  const brandDraft = brand && brand.intakeId === saved.positioning?.intakeId ? brand : null;
+  const models = {
+    ...saved.draftModels,
+    ...(brandDraft === null ? {} : { [brandDraft.id]: brandDraft.modelId }),
+  };
   const foundationNodes: FoundationNode[] = [
-    personalityOf(foundation),
+    personalityOf(foundation, brandDraft, models),
     architectureOf(foundation),
-    nameOf(foundation),
-    coreIdeaOf(foundation),
+    nameOf(foundation, saved.project.name),
+    coreIdeaOf(foundation, brandDraft, models),
     logoTypeNodeOf(foundation),
     colorNodeOf(foundation),
     typographyNodeOf(foundation),

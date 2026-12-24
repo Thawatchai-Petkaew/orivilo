@@ -78,4 +78,24 @@ describe("the web catalog", () => {
     expect(webMessages.en.home.openBusiness).toBe("Your businesses");
     expect(webMessages.th.home.openBusiness).toBe("ธุรกิจของคุณ");
   });
+
+  // ORV-365 "Bounds": `home` and `app` hold only the keys something reads. Closed lists.
+  it.each(["th", "en"] as const)("keeps only the read keys of home and app in %s", (locale) => {
+    expect(Object.keys(webMessages[locale].home)).toStrictEqual([
+      "headline",
+      "tagline",
+      "start",
+      "openBrandReport",
+      "openBusiness",
+    ]);
+    expect(Object.keys(webMessages[locale].app)).toStrictEqual([
+      "title",
+      "description",
+      "languageSwitch",
+      "nav",
+      "home",
+      "brands",
+      "account",
+    ]);
+  });
 });
