@@ -7,12 +7,7 @@ import {
   type AiJob,
   type FetchLike,
 } from "../openrouter";
-import {
-  requestImage,
-  type ImageAnswer,
-  type ImageClause,
-  type ImageMediaType,
-} from "../openrouter-image";
+import { requestImages, type ImageClause, type ImageMediaType } from "../openrouter-image";
 import type { Face, SignatureFamily } from "./expression";
 import { CORE_IDEA_MAX, WORKING_NAME_MAX } from "./foundation";
 import { FOUNDATION_NODES, MARK_NUMBERS, ROOT_IDS, type MarkRef } from "./foundation-marks";
@@ -110,7 +105,7 @@ function nodeOf<I extends FoundationNode["id"]>(
 const graphemes = new Intl.Segmenter("th", { granularity: "grapheme" });
 
 /** At most `max` units of `text`, cut between characters as a reader sees them. */
-function cutAt(text: string, max: number): string {
+export function cutAt(text: string, max: number): string {
   let out = "";
   for (const { segment } of graphemes.segment(text)) {
     if (out.length + segment.length > max) break;
@@ -267,8 +262,6 @@ export type LogoRound = {
   failed: Array<{ variation: Variation; clause: ImageClause }>;
 };
 
-const TIMED_OUT: ImageAnswer = { ok: false, clause: "timeout", costMicroUsd: null };
-
 /**
  * `logo-round-1` steps 9 and 10 (the checks): builds the four prompts of the frame itself with
  * `logoPromptsOf`, in variation order, then the four requests start together, none is retried, and
@@ -282,28 +275,21 @@ export async function runLogoRound(frame: LogoFrameReady, deps: LogoRoundDeps): 
   // Throws on anything but a ready frame with no other key, before the first request.
   const prompts = logoPromptsOf(frame);
   const wanted: Variation[] = [0, 1, 2, 3];
-  const sent = await Promise.all(
-    wanted.map(async (variation) => {
-      const prompt = prompts.find((p) => p.variation === variation)?.prompt ?? "";
-      const answer = await Promise.race([
-        requestImage(
-          {
-            apiKey: deps.apiKey,
-            model: AI_MODELS["logo-image"],
-            provider: AI_IMAGE_PROVIDERS["logo-image"],
-            fetch: deps.fetch,
-            signal: deps.deadline.signal,
-          },
-          prompt,
-        ),
-        deps.deadline.reached.then(() => TIMED_OUT),
-      ]);
-      deps.onCall({ variation, costMicroUsd: answer.costMicroUsd });
-      return { variation, answer };
-    }),
+  const answers = await requestImages(
+    {
+      apiKey: deps.apiKey,
+      model: AI_MODELS["logo-image"],
+      provider: AI_IMAGE_PROVIDERS["logo-image"],
+      fetch: deps.fetch,
+    },
+    deps.deadline,
+    wanted.map((variation) => prompts.find((p) => p.variation === variation)?.prompt ?? ""),
+    (variation, answer) =>
+      deps.onCall({ variation: variation as Variation, costMicroUsd: answer.costMicroUsd }),
   );
   const round: LogoRound = { drafts: [], failed: [] };
-  for (const { variation, answer } of sent) {
+  for (const [at, answer] of answers.entries()) {
+    const variation = at as Variation;
     if (answer.ok) {
       round.drafts.push({
         variation,

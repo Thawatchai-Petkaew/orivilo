@@ -23,6 +23,8 @@ export const AI_MODELS = {
   "brand-draft": "anthropic/claude-sonnet-5.5",
   // ORV-363, ADR 0009 addition of 2026-12-24: read only by `business/color-draft.ts`.
   "color-draft": "anthropic/claude-sonnet-5.5",
+  // ORV-370, ADR 0018 addition of 2026-12-25: read only by `business/mood-image.ts`.
+  "mood-image": "google/gemini-nano-banana-2.1",
 } as const;
 export type AiJob = keyof typeof AI_MODELS;
 
@@ -45,6 +47,17 @@ export const AI_IMAGE_PRICES = {
     tokensPerImage: 1_780,
     tokensPerImageIs: "measured",
   },
+  "mood-image": {
+    model: AI_MODELS["mood-image"],
+    outputMicroUsdPerToken: 30,
+    /**
+     * The dearest logo picture of the second logo run (55,893 millionths, ORV-360 comment 11526)
+     * divided by 30 and rounded up. An inference for a photograph until `mood-eval-1` has measured
+     * one (ORV-370 tech notes section 7).
+     */
+    tokensPerImage: 1_864,
+    tokensPerImageIs: "inference",
+  },
 } as const;
 
 /**
@@ -52,7 +65,10 @@ export const AI_IMAGE_PRICES = {
  * the one endpoint `google-vertex/global`, by its full slug (ADR 0018 addition of 2026-12-07
  * (ORV-342), section 2): the account's zero data retention removes the AI Studio endpoint.
  */
-export const AI_IMAGE_PROVIDERS = { "logo-image": "google-vertex/global" } as const;
+export const AI_IMAGE_PROVIDERS = {
+  "logo-image": "google-vertex/global",
+  "mood-image": "google-vertex/global",
+} as const;
 
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 

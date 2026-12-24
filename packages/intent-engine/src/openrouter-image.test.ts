@@ -127,6 +127,20 @@ describe("the request (T5, row 5)", () => {
   });
 });
 
+describe("the ratio (ORV-370 section 4)", () => {
+  it("is the one given, in its place in the body", () => {
+    const body = imageRequestBody("m/x", "hello", "prov", "3:2");
+    expect(body.aspect_ratio).toBe("3:2");
+    expect(Object.keys(body)).toEqual(Object.keys(imageRequestBody("m/x", "hello", "prov")));
+  });
+
+  it("reaches the request from its options", async () => {
+    const { fetch, calls } = fakeFetch([okReply(answerOf(PNG_BYTES))]);
+    await requestImage({ ...options(fetch), ratio: "3:2" }, "p");
+    expect(JSON.parse(calls[0]?.init.body ?? "{}")).toMatchObject({ aspect_ratio: "3:2" });
+  });
+});
+
 describe("the answer (T7, row 7)", () => {
   const cost = (value: unknown) => ({ usage: { cost: value } });
   // The thirteen answers of row 7, in order: accepted, then refused with the clause.

@@ -7,7 +7,7 @@ import * as engine from "./index";
 describe("no image request in the exports", () => {
   const names = Object.keys(engine);
 
-  it.each(["requestImage", "imageRequestBody", "OPENROUTER_IMAGES_URL"])(
+  it.each(["requestImage", "requestImages", "imageRequestBody", "OPENROUTER_IMAGES_URL"])(
     "does not export %s",
     (name) => {
       expect(names).not.toContain(name);
@@ -82,6 +82,24 @@ describe("the run in the exports", () => {
     "stepOffered",
     "runStepHeld",
     "brandDraftRestsOn",
+  ])("exports %s", (name) => {
+    expect(Object.keys(engine)).toContain(name);
+  });
+});
+
+// ORV-370: the mood board's words, job and tone reach the app; a picture only through the round.
+describe("the mood board in the exports", () => {
+  it.each([
+    "LOOK_WORDS",
+    "lookWordsOf",
+    "moodFrameOf",
+    "moodFrameSchema",
+    "moodPromptsOf",
+    "runMoodRound",
+    "moodOutOfDate",
+    "moodStandsOf",
+    "moodToneOf",
+    "paintOneTone",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });

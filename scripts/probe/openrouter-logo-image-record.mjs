@@ -136,7 +136,7 @@ export function cleanErrorMessage(message, apiKey) {
   return cleanProviderText(message, apiKey, ERROR_MESSAGE_MAX_CHARS);
 }
 
-const NO_ERROR_FIELDS = { httpStatus: null, errorCode: null, errorMessage: null };
+export const NO_ERROR_FIELDS = { httpStatus: null, errorCode: null, errorMessage: null };
 
 /**
  * The three fields of a response that was not a 2xx, read from a copy of it, the body bounded
@@ -161,7 +161,7 @@ async function errorFieldsOf(response, apiKey) {
  * every answer that is not a 2xx leaves its three error fields in `state.failures`, keyed by the
  * prompt of its request (each of the four prompts of a round differs by its idea line).
  */
-function tapFetch(fetch, write, state, apiKey) {
+export function tapFetch(fetch, write, state, apiKey) {
   return async (url, init) => {
     // The first request sent is the live check, whichever answers first.
     const isFirst = state.first;
@@ -199,7 +199,7 @@ function tapFetch(fetch, write, state, apiKey) {
 }
 
 /** True when `outPath` is an existing folder whose real path is outside the repo. */
-function outsideRepo(outPath, repoRoot) {
+export function outsideRepo(outPath, repoRoot) {
   try {
     if (!statSync(outPath).isDirectory()) return false;
     const rel = relative(realpathSync(repoRoot), realpathSync(outPath));

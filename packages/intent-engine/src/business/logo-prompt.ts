@@ -7,6 +7,7 @@
 
 import { classifyHex, type ChromaticFamily } from "../color-audit";
 import { contrastRatio } from "../measures/page";
+import { dataLineOf } from "./data-line";
 import type { Face } from "./expression";
 import type { LogoFrameReady } from "./logo-image";
 
@@ -159,20 +160,19 @@ function colourLine(hex: string | undefined): string {
 
 /**
  * The four prompts' text, request i at index i. `frame` has passed `logoFrameSchema`. The person's
- * words go in one JSON line between the markers and nowhere else; `JSON.stringify` leaves U+2028,
- * U+2029 and U+0085 raw, and a reader may break a line at each, so those three are written as their
- * backslash-u escapes too. A skipped core idea with no offer throws: the draft would have no subject.
+ * words go in one JSON line between the markers and nowhere else (`dataLineOf`). A skipped core
+ * idea with no offer throws: the draft would have no subject.
  */
 export function logoPromptTextsOf(frame: LogoFrameReady): string[] {
   const { coreIdea, offer, texts } = frame;
   if (coreIdea.skipped && offer === undefined) {
     throw new Error("A skipped core idea needs the offer.");
   }
-  const data = JSON.stringify({
+  const data = dataLineOf({
     name: frame.name,
     ...(coreIdea.skipped ? { offer } : { coreIdea: coreIdea.statement }),
     ...(texts === undefined ? {} : { texts }),
-  }).replace(/[\u2028\u2029\u0085]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  });
   const letter = logoLetterOf(frame.name);
   return logoIdeasOf(frame).map((idea) =>
     [

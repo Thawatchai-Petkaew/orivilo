@@ -337,12 +337,13 @@ describe("the request openRouterComplete sends (ORV-160 rows 9 to 16, 23, 24)", 
       "positioning-draft": "anthropic/claude-sonnet-5.5",
       "brand-draft": "anthropic/claude-sonnet-5.5",
       "color-draft": "anthropic/claude-sonnet-5.5",
+      "mood-image": "google/gemini-nano-banana-2.1",
     });
-    expect(Object.keys(AI_MODELS)).toHaveLength(10);
+    expect(Object.keys(AI_MODELS)).toHaveLength(11);
   });
 
   it("ORV-284 anthropic-jobs-1: every analysis job is on an Anthropic model, the image job is not", () => {
-    const IMAGE_JOBS: string[] = ["logo-image"];
+    const IMAGE_JOBS: string[] = ["logo-image", "mood-image"];
     const ANTHROPIC_IDS = [
       "anthropic/claude-haiku-5.5",
       "anthropic/claude-sonnet-5.5",
@@ -520,8 +521,8 @@ describe("ORV-160 slice 5 (ORV-176): client hardening, rows 17 and 26", () => {
 });
 
 describe("image prices beside the pin (ORV-339 T10, logo-estimate-1)", () => {
-  it("holds the one job logo-image, with the pinned model, 30 millionths per token and 1,780 tokens", () => {
-    expect(Object.keys(AI_IMAGE_PRICES)).toEqual(["logo-image"]);
+  it("holds logo-image, with the pinned model, 30 millionths per token and 1,780 tokens", () => {
+    expect(Object.keys(AI_IMAGE_PRICES)).toEqual(["logo-image", "mood-image"]);
     expect(AI_IMAGE_PRICES["logo-image"].model).toBe(AI_MODELS["logo-image"]);
     expect(AI_IMAGE_PRICES["logo-image"].outputMicroUsdPerToken).toBe(30);
     expect(AI_IMAGE_PRICES["logo-image"].tokensPerImage).toBe(1_780);
@@ -531,8 +532,21 @@ describe("image prices beside the pin (ORV-339 T10, logo-estimate-1)", () => {
     expect(AI_IMAGE_PRICES["logo-image"].tokensPerImageIs).toBe("measured");
   });
 
-  it("allows the one provider google-vertex/global for logo-image and no other job", () => {
-    expect(AI_IMAGE_PROVIDERS).toEqual({ "logo-image": "google-vertex/global" });
+  it("allows the one provider google-vertex/global for the two picture jobs and no other", () => {
+    expect(AI_IMAGE_PROVIDERS).toEqual({
+      "logo-image": "google-vertex/global",
+      "mood-image": "google-vertex/global",
+    });
+  });
+
+  it("ORV-370: mood-image holds the pinned model, 30 millionths and 1,864 tokens, an inference", () => {
+    expect(AI_MODELS["mood-image"]).toBe(AI_MODELS["logo-image"]);
+    expect(AI_IMAGE_PRICES["mood-image"]).toEqual({
+      model: AI_MODELS["mood-image"],
+      outputMicroUsdPerToken: 30,
+      tokensPerImage: 1_864,
+      tokensPerImageIs: "inference",
+    });
   });
 });
 
