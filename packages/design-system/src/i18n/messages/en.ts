@@ -1017,6 +1017,7 @@ export const en: Messages = {
           "A short name, one brand and no need for a small square mark: the logo puts the name first, because a symbol needs a reason.",
         longName: "A long name is a reason for a symbol as a shorthand.",
         appIcon: "The need for a small square mark is a reason for a symbol as a shorthand.",
+        book: "Chosen for you, because the Brand Book and an app icon need a symbol. You can change it to the name alone.",
       },
       nameLength: "Your working name {name} has {n} characters; more than {max} counts as long.",
       hypothesis: "What counts as a long name is ORIVILO's working rule; no source gives a number.",

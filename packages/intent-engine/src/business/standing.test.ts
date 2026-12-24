@@ -190,7 +190,7 @@ describe("which nodes hold a value after each step (rows 2 and 3)", () => {
     expect(nodeOf(view, "typography")).toMatchObject({ faces: null, scripts: null });
     expect(nodeOf(view, "architecture").drafted?.rule).toBe("architecture-derive-1");
     expect(nodeOf(view, "name").drafted).toBe("คลินิกฟัน");
-    expect(nodeOf(view, "logo-type").drafted?.type).toBe("wordmark");
+    expect(nodeOf(view, "logo-type").drafted?.type).toBe("symbol-plus-name");
     expect(nodeOf(view, "color").drafted?.signature).toBeNull();
     expect(nodeOf(view, "typography").drafted?.pairing).toBe(true);
     const book = guidebookOf(view);
@@ -286,6 +286,62 @@ describe("a stand-in never replaces an answer or a skip", () => {
     expect(scriptsDraftOf(["Shop", "ร้าน"], intake)).toBe("thai-latin");
     expect(scriptsDraftOf(["Shop"], { ...intake, value: "คั่วสด" })).toBe("thai-latin");
     expect(scriptsDraftOf(["Shop ฿ ๑"], intake)).toBe("latin");
+  });
+});
+
+describe("the logo type's stand-in (R6, changed on 2026-12-24)", () => {
+  const logoType = (over: Over) => nodeOf(toBusinessView(saved(over)), "logo-type");
+
+  it("drafts a symbol with the name for a short name, and the question stays open", () => {
+    const node = logoType(DRAFTED);
+    expect(node.drafted).toMatchObject({ type: "symbol-plus-name", reasons: ["book"] });
+    expect(node).toMatchObject({ decision: null, appIcon: null });
+    expect(node.controls).toContain("answer");
+    expect(node.standing).toMatchObject({ is: "draft", by: "rules" });
+    expect(readyFrame(DRAFTED)).toMatchObject({ logoType: "symbol-plus-name" });
+    expect(readyFrame(DRAFTED).drafts).toContain("logo-type");
+  });
+
+  it("keeps a long name's own reason beside it", () => {
+    expect(logoType({ ...DRAFTED, name: "n".repeat(13) }).drafted?.reasons).toEqual([
+      "longName",
+      "book",
+    ]);
+  });
+
+  it("leaves a long name the person gave as the rules decide it, with no book", () => {
+    const node = logoType({
+      choice: agreedOn("A"),
+      entries: [fx.ARCHITECTURE(false), fx.NAME("n".repeat(13))],
+    });
+    expect(node.decision?.reasons).toEqual(["longName"]);
+    expect(node.drafted).toBeNull();
+  });
+
+  it.each([
+    [false, "wordmark", ["wordmark"]],
+    [true, "symbol-plus-name", ["appIcon"]],
+  ])("gives way to the person's answer %s", (answer, type, reasons) => {
+    const entries = [fx.ARCHITECTURE(false), fx.NAME("Other"), fx.LOGO_TYPE(answer)];
+    const node = logoType({ choice: agreedOn("A"), entries });
+    expect(node.decision).toMatchObject({ type, reasons });
+    expect(node.drafted).toBeNull();
+    // Also while the answer waits on a node that is still a draft.
+    const waiting = logoType({ ...DRAFTED, entries: [fx.LOGO_TYPE(answer)] });
+    expect(waiting.drafted).toMatchObject({ type, reasons });
+  });
+
+  it("stands the same way after the person skips the positioning", () => {
+    const view = toBusinessView(
+      saved({ brand: brandDraft({ positioning: null }), intake: { idea: "i" } }),
+    );
+    expect(nodeOf(view, "logo-type").drafted?.reasons).toEqual(["book"]);
+  });
+
+  it("marks a round drawn from the name alone as changed, with a way to draw again", () => {
+    const round = roundOf({ ...readyFrame(DRAFTED), logoType: "wordmark" });
+    const view = toBusinessView(saved({ ...DRAFTED, logo: { newest: round, picked: null } }));
+    expect(standingOf(view, "logo-mark")).toMatchObject({ is: "changed", by: "ai", again: "logo" });
   });
 });
 

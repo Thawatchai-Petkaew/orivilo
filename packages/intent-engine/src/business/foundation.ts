@@ -300,7 +300,8 @@ const storedStatement = z.string().min(1).pipe(within(CORE_IDEA_MAX));
 const storedHex = z.string().regex(/^#[0-9A-F]{6}$/);
 // Where a value came from and what it rested on. A row without them is older than ORV-362.
 const draftedAs = z.enum(["picked", "edited"]);
-const storedPositioning = z.string().min(1).pipe(within(POSITIONING_STATEMENT_MAX)).nullable();
+// Accepted by the choice in code points, so zod's `max` here too: `within` would refuse a saved one.
+const storedPositioning = z.string().min(1).max(POSITIONING_STATEMENT_MAX).nullable();
 /** A personality as a row holds it; a brand draft records the one it rested on in the same form. */
 export const storedPersonality = z
   .object({ axes, person: storedText.optional(), never: storedText.optional() })

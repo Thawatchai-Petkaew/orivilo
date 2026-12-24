@@ -426,6 +426,12 @@ describe("Logo type words", () => {
     expect(logoTypeReason(en, "longName")).toBe(en.business.logoType.because.longName);
     expect(logoTypeReason(en, "appIcon")).toBe(en.business.logoType.because.appIcon);
     expect(logoTypeReason(th, "wordmark")).toBe(th.business.logoType.because.wordmark);
+    expect(logoTypeReason(th, "book")).toBe(
+      "ระบบเลือกแบบนี้ให้ก่อน เพราะ Brand Book และไอคอนแอปต้องใช้สัญลักษณ์ คุณเปลี่ยนเป็นชื่ออย่างเดียวได้",
+    );
+    expect(logoTypeReason(en, "book")).toBe(
+      "Chosen for you, because the Brand Book and an app icon need a symbol. You can change it to the name alone.",
+    );
     expect(
       new Set(["longName", "appIcon", "wordmark"].map((r) => logoTypeReason(en, r as never))),
     ).toHaveProperty("size", 3);

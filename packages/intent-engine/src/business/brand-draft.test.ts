@@ -507,6 +507,15 @@ describe("the stored record", () => {
     expect(await bad((d) => set(d.brand.on, "personality", undefined))).toBe(true);
   });
 
+  // The length of a positioning is counted as the choice counts it, in code points.
+  it("accepts a statement rested on of 300 code points in 310 UTF-16 units, and refuses 301", async () => {
+    const emoji = "\u{1F642}".repeat(10);
+    const longest = "ก".repeat(290) + emoji;
+    expect([[...longest].length, longest.length]).toEqual([300, 310]);
+    expect(await bad((d) => (d.brand.on.positioning = longest))).toBe(true);
+    expect(await bad((d) => (d.brand.on.positioning = `ก${longest}`))).toBe(false);
+  });
+
   it("accepts a record that rested on nothing", async () => {
     expect(await bad((d) => (d.brand.on.positioning = null))).toBe(true);
   });

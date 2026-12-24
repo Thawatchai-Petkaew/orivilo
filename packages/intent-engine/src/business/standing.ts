@@ -17,6 +17,7 @@ import {
   type TypographyScripts,
   WORKING_NAME_MAX,
 } from "./foundation";
+import { logoTypeOf } from "./expression";
 import {
   blockCause,
   foundationState,
@@ -101,12 +102,23 @@ export function draftValuesOf(input: DraftValuesInput): {
   const scripts = scriptsDraftOf([projectName, newest.name?.payload.name ?? ""], intake);
   standIns.push(
     { id, createdAt: at, node: "architecture", kind: "answered", payload: { subBrands: false } },
-    { id, createdAt: at, node: "logo-type", kind: "answered", payload: { appIcon: false } },
+    // The entry makes the node derived; no stored answer says "book", so it is decided below.
+    { id, createdAt: at, node: "logo-type", kind: "answered", payload: { appIcon: true } },
     { id, createdAt: at, node: "typography", kind: "answered", payload: { scripts } },
   );
   // A stand-in is dated at the epoch, so any entry of the person's on its node is the newer one:
   // no answer and no skip is ever replaced.
-  const state = foundationState(second, [...entries, ...standIns]);
+  const read = foundationState(second, [...entries, ...standIns]);
+  const state =
+    newest["logo-type"] === null
+      ? {
+          ...read,
+          expression: {
+            ...read.expression,
+            logoType: logoTypeOf(read.newest.name?.payload.name ?? null, "book"),
+          },
+        }
+      : read;
   // A given name is never blocked, so the arrows are asked here. An answered architecture holds
   // something, whatever its answer.
   const causes = blockCause("name", state.roots, state.own).filter(
