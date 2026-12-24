@@ -203,6 +203,62 @@ export const BOOK_BOXES = {
 
 export type BookBox = keyof typeof BOOK_BOXES;
 
+/** The room of a large text: its steps from the largest down, its box, and the phone's height. */
+export type BookRoom = {
+  steps: readonly number[];
+  width: number;
+  height: number;
+  phoneHeight: number;
+};
+
+/**
+ * The boxes of the large texts on the 1280 by 800 pages (`book-look-2`), in px of that page. Taken
+ * from the page map's shares (side margin 0.040, so 1178 is the full width), since no design table
+ * sets them yet; the screens task may set them again.
+ */
+export const BOOK_PAGE_BOXES = {
+  /** The name as the big thing: cover, the name page, and a logo that is the name alone. */
+  name: {
+    steps: [284, 256, 228, 204, 184, 164, 148, 128, 114, 102, 88, 78, 68, 58, 48],
+    width: 1178,
+    height: 400,
+    phoneHeight: 340,
+  },
+  idea: {
+    steps: [180, 162, 144, 128, 116, 104, 92, 82, 72, 64, 56, 48],
+    width: 1178,
+    height: 400,
+    phoneHeight: 360,
+  },
+  statement: {
+    steps: [68, 60, 54, 50, 46, 42, 38, 36],
+    width: 1178,
+    height: 240,
+    phoneHeight: 360,
+  },
+  /** The block of "what only you give" on the positioning page. */
+  only: { steps: [56, 50, 44, 38, 32], width: 576, height: 260, phoneHeight: 220 },
+  /** The three steps of the audience page. */
+  customers: { steps: [64, 56, 48, 42, 36, 30], width: 330, height: 430, phoneHeight: 260 },
+  problem: { steps: [48, 42, 36, 30, 26], width: 330, height: 320, phoneHeight: 220 },
+  value: { steps: [34, 30, 26], width: 330, height: 220, phoneHeight: 200 },
+  /** The words of the personality on one line. */
+  words: { steps: [82, 72, 64, 56, 48], width: 1178, height: 120, phoneHeight: 220 },
+  /** What customers choose instead. */
+  alternatives: {
+    steps: [78, 68, 60, 52, 44, 36, 28],
+    width: 474,
+    height: 300,
+    phoneHeight: 260,
+  },
+  /** The name and the core idea in the equation of the logo's idea. */
+  equation: { steps: [54, 46, 40, 34, 28], width: 307, height: 220, phoneHeight: 200 },
+  /** The core idea in the scene of the dark grounds page. */
+  darkIdea: { steps: [50, 44, 38, 32, 26], width: 590, height: 200, phoneHeight: 200 },
+  /** The large line of each script. */
+  pairLine: { steps: [78, 68, 60, 52, 44, 38], width: 1178, height: 200, phoneHeight: 160 },
+} as const satisfies Record<string, BookRoom>;
+
 /**
  * `book-fit-1`: the largest step at which every word fits the line, every Thai phrase of 8 em or
  * less and the kept name fit one line, and all lines fit the height; else the smallest step.
@@ -230,9 +286,13 @@ function fit(
   return { size: found ?? Math.min(...steps), fits: found !== undefined };
 }
 
-/** A large text of a page, sized for its box. */
-export function bookSet(text: string, box: BookBox, name?: string): BookText {
-  const { steps, width, height, phoneHeight } = BOOK_BOXES[box];
+/** A large text of a page, sized for one of the sheet's boxes. */
+export const bookSet = (text: string, box: BookBox, name?: string): BookText =>
+  bookSetIn(text, BOOK_BOXES[box], name);
+
+/** `book-fit-1` for a box the caller gives. */
+export function bookSetIn(text: string, room: BookRoom, name?: string): BookText {
+  const { steps, width, height, phoneHeight } = room;
   const kept = keptName(text, name);
   const { size, fits } = fit(text, steps, width, height, kept);
   // A word wider than the line also gives the smallest step, and is not a text that is cut.

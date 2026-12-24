@@ -138,3 +138,141 @@ export function bookPaintOf(colour: BookColour | null, neutral: BookNeutral): Bo
     floodEdge: light !== null && bookNeedsEdge(light, BOOK_WHITE),
   };
 }
+
+/*
+ * `book-look-2` (spec v2 of ORV-361), for the 1280 by 800 pages. It stands beside `book-paint-1`
+ * above, which the screens of today use until they move over. Pure; hex values in and out. A glow
+ * is the only mix made here: every ground and ink is a value the colour or the greys hold.
+ */
+
+export const BOOK_BLACK = "#000000";
+export type BookInk = typeof BOOK_WHITE | typeof BOOK_NEAR_BLACK | typeof BOOK_BLACK;
+const INK_STEPS: readonly BookInk[] = [BOOK_WHITE, BOOK_NEAR_BLACK, BOOK_BLACK];
+
+/**
+ * The ink of running text on any ground: white, else near-black, else black, the first at 4.5 to 1.
+ * Black is over 4.6 wherever white is under 4.5, so one of them always reads. Black is the book's
+ * own ink and never a value of the brand.
+ */
+export const bookInkOf = (ground: string): BookInk =>
+  INK_STEPS.find((ink) => bookContrast(ink, ground) >= BOOK_SMALL_MIN) ?? BOOK_BLACK;
+
+/**
+ * The colour of large type and shapes on a ground: the value for dark grounds where the ground
+ * takes a white ink, else the light value; the other one when the first is under 3 to 1; the ink
+ * when both are, or with no colour.
+ */
+export function bookLargeOn(
+  ground: string,
+  colour: { light: string; dark: string } | null,
+): string {
+  const ink = bookInkOf(ground);
+  if (colour === null) return ink;
+  const order = ink === BOOK_WHITE ? [colour.dark, colour.light] : [colour.light, colour.dark];
+  return order.find((value) => bookContrast(value, ground) >= BOOK_LARGE_MIN) ?? ink;
+}
+
+/**
+ * What a page is dressed in: the look's violet, lilac, ink, deepest ground and paper as the
+ * brand's own values. The text on the two colour grounds is `bookInkOf` of each.
+ */
+export type BookTheme = BookNeutral & {
+  colour: { light: string; dark: string } | null;
+  /** The violet ground; the dark ground with no colour. */
+  signature: string;
+  /** The lilac: the colour's value for dark grounds; the light text of dark grounds with none. */
+  signatureDark: string;
+  /** One step darker than the text colour, for the deepest grounds. */
+  deep: string;
+};
+
+export function bookThemeOf(
+  colour: { light: string; dark: string } | null,
+  neutral: ColorDecisionValue<"neutral"> | null,
+  canvas: ColorDecisionValue<"canvas"> | null,
+): BookTheme {
+  const greys = bookNeutralOf(neutral, canvas);
+  return {
+    ...greys,
+    colour: colour === null ? null : { light: colour.light, dark: colour.dark },
+    signature: colour?.light ?? greys.dark,
+    signatureDark: colour?.dark ?? greys.onDark,
+    deep: COLOR_SWATCHES.neutral[neutral ?? "near"]["surface.sunken"].dark,
+  };
+}
+
+/** Two fields that touch stand this far apart or more, where an order of them allows it. */
+export const BOOK_APART = 2;
+
+function ordersOf(values: readonly string[]): string[][] {
+  if (values.length < 2) return [[...values]];
+  return values.flatMap((value, at) =>
+    ordersOf(values.filter((_, i) => i !== at)).map((rest) => [value, ...rest]),
+  );
+}
+
+/**
+ * The grounds of a row of fields, two to four, and where a thin line parts two of them. The order
+ * given stays while every touching pair is `BOOK_APART` apart; else the first order whose closest
+ * pair is furthest apart. The caller keeps its words in place: only the grounds move.
+ */
+export function bookFieldsOf(grounds: readonly string[]): { grounds: string[]; lines: boolean[] } {
+  const closest = (order: readonly string[]) =>
+    Math.min(...order.slice(1).map((ground, i) => bookContrast(order[i] as string, ground)));
+  let best = [...grounds];
+  if (closest(best) < BOOK_APART) {
+    for (const order of ordersOf(grounds)) if (closest(order) > closest(best)) best = order;
+  }
+  return {
+    grounds: best,
+    lines: best.slice(1).map((ground, i) => bookNeedsEdge(best[i] as string, ground)),
+  };
+}
+
+/** A colour over an opaque ground at a share of 0 to 1, as a screen mixes them. */
+export function bookMixOf(over: string, under: string, share: number): string {
+  const channel = (at: number) => {
+    const from = parseInt(under.slice(at, at + 2), 16);
+    const to = parseInt(over.slice(at, at + 2), 16);
+    return Math.round(from + (to - from) * share)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${channel(1)}${channel(3)}${channel(5)}`.toUpperCase();
+}
+
+/** One layer of a glow: its colour and its share where it is strongest. */
+export type BookGlow = { hex: string; share: number };
+
+/** Each layer is tried from none of it to its whole share in this many steps. */
+const GLOW_STEPS = 16;
+
+/** The ratio of an ink over the worst part of a ground with its glows, later layers on top. */
+export function bookRatioOverGlow(ink: string, flood: string, glows: readonly BookGlow[]): number {
+  let parts = [flood];
+  for (const { hex, share } of glows) {
+    parts = parts.flatMap((under) =>
+      Array.from({ length: GLOW_STEPS + 1 }, (_, i) =>
+        bookMixOf(hex, under, (share * i) / GLOW_STEPS),
+      ),
+    );
+  }
+  return Math.min(...parts.map((part) => bookContrast(ink, part)));
+}
+
+/**
+ * The ink over a glow and the shares it reads at: the page's own shares where one ink reaches
+ * 4.5 to 1 over the lightest and the darkest part, else every share lowered by the same hundredths
+ * until one does. With no glow left it is the flood, where `bookInkOf` always reads.
+ */
+export function bookGlowInkOf(
+  flood: string,
+  glows: readonly BookGlow[],
+): { ink: BookInk; shares: number[] } {
+  for (let left = 100; left > 0; left -= 1) {
+    const layers = glows.map(({ hex, share }) => ({ hex, share: (share * left) / 100 }));
+    const ink = INK_STEPS.find((i) => bookRatioOverGlow(i, flood, layers) >= BOOK_SMALL_MIN);
+    if (ink !== undefined) return { ink, shares: layers.map((layer) => layer.share) };
+  }
+  return { ink: bookInkOf(flood), shares: glows.map(() => 0) };
+}

@@ -11,6 +11,14 @@ import {
   bookPaintOf,
   bookRatioOf,
   bookVerdictOf,
+  BOOK_BLACK,
+  bookFieldsOf,
+  bookGlowInkOf,
+  bookInkOf,
+  bookLargeOn,
+  bookMixOf,
+  bookRatioOverGlow,
+  bookThemeOf,
 } from "./book-paint";
 
 // ORV-361 design section 6, `book-paint-1`. The six colours of the table, with the greys each
@@ -190,5 +198,135 @@ describe("the one place the colour comes from", () => {
       name: "Leaf",
       reason: "Stand-in reason",
     });
+  });
+});
+
+// book-look-2 (spec v2, rows 1, 15 and 18): the ink, the large value, the theme, touching fields and
+// the glow. The measured pairs are those of the look study for five hard colours.
+describe("bookInkOf, the ink in three steps", () => {
+  it.each([
+    ["#BFDDF0", BOOK_NEAR_BLACK, 12.78],
+    ["#FF6A00", BOOK_NEAR_BLACK, 6.31],
+    ["#E53935", BOOK_BLACK, 4.96],
+    ["#5A7D61", BOOK_WHITE, 4.62],
+    ["#1B2A4A", BOOK_WHITE, 14.22],
+  ])("%s takes %s at %s", (ground, ink, ratio) => {
+    expect(bookInkOf(ground)).toBe(ink);
+    expect(bookRatioOf(bookContrast(ink, ground))).toBe(ratio);
+  });
+
+  it("reaches 4.5 to 1 on every ground of a grid of 4,096 colours", () => {
+    const steps = Array.from({ length: 16 }, (_, i) => (i * 17).toString(16).padStart(2, "0"));
+    const under = steps.flatMap((r) =>
+      steps.flatMap((g) =>
+        steps
+          .map((b) => `#${r}${g}${b}`.toUpperCase())
+          .filter((hex) => bookContrast(bookInkOf(hex), hex) < 4.5),
+      ),
+    );
+    expect(under).toEqual([]);
+  });
+});
+
+describe("bookLargeOn, large type and shapes", () => {
+  const navy = { light: "#1B2A4A", dark: "#4063AF" };
+  it("takes the value for dark grounds on a dark ground", () => {
+    expect(bookLargeOn("#16151D", { light: "#FF6A00", dark: "#FF8A33" })).toBe("#FF8A33");
+  });
+  it("takes the light value on a light ground", () => {
+    expect(bookLargeOn("#F4F4F0", navy)).toBe(navy.light);
+  });
+  it("takes the other value when the first does not reach 3 to 1", () => {
+    expect(bookLargeOn("#F4F4F0", { light: "#BFDDF0", dark: "#1B2A4A" })).toBe("#1B2A4A");
+  });
+  it("takes the ink when neither value reaches 3 to 1, and with no colour", () => {
+    expect(bookLargeOn("#F4F4F0", { light: "#BFDDF0", dark: "#BFDDF0" })).toBe(BOOK_NEAR_BLACK);
+    expect(bookLargeOn("#16151D", null)).toBe(BOOK_WHITE);
+  });
+});
+
+describe("bookThemeOf, the colour map of the look", () => {
+  it("maps violet, lilac, ink, deepest and paper to the brand's values", () => {
+    const theme = bookThemeOf({ light: "#1B2A4A", dark: "#4063AF" }, "warm", "soft");
+    expect(theme).toMatchObject({
+      signature: "#1B2A4A",
+      signatureDark: "#4063AF",
+      ink: "#1C1915",
+      deep: "#0A0806",
+      canvas: "#F6F3EE",
+    });
+  });
+  it("with no colour and no greys stands on the middle set, with no colour made up", () => {
+    const theme = bookThemeOf(null, null, null);
+    expect(theme).toMatchObject({
+      signature: theme.dark,
+      signatureDark: theme.onDark,
+      ink: "#16151D",
+      deep: "#060509",
+      canvas: "#F4F4F0",
+      colour: null,
+    });
+  });
+});
+
+describe("bookFieldsOf, fields that touch", () => {
+  const paper = "#F4F4F0";
+  const ink = "#16151D";
+  it("keeps the order given while every pair stands 2 to 1 apart", () => {
+    expect(bookFieldsOf(["#7A22C7", ink, paper])).toEqual({
+      grounds: ["#7A22C7", ink, paper],
+      lines: [false, false],
+    });
+  });
+  it("puts the ground furthest from the other two in the middle of a pale colour's three", () => {
+    expect(bookFieldsOf(["#BFDDF0", paper, ink]).grounds).toEqual(["#BFDDF0", ink, paper]);
+  });
+  it("puts the background between a dark colour and the dark ground", () => {
+    expect(bookFieldsOf(["#1B2A4A", ink, paper]).grounds).toEqual(["#1B2A4A", paper, ink]);
+  });
+  it("asks for 2 to 1: 1.58 to 1 is moved, 2.48 to 1 stays", () => {
+    // #D0D0D0 on white is 1.54 to 1; violet on the dark ground is 2.48 to 1.
+    expect(bookFieldsOf(["#FFFFFF", "#D0D0D0", ink]).grounds).toEqual(["#FFFFFF", ink, "#D0D0D0"]);
+    expect(bookFieldsOf(["#FFFFFF", "#7A22C7", ink]).grounds).toEqual(["#FFFFFF", "#7A22C7", ink]);
+  });
+  it("draws a line between two fields under 1.25 to 1", () => {
+    expect(bookFieldsOf(["#FFFFFF", paper]).lines).toEqual([true]);
+  });
+});
+
+describe("the glow", () => {
+  it("mixes a colour over a ground at a share", () => {
+    expect(bookMixOf("#FFFFFF", "#000000", 0.5)).toBe("#808080");
+    expect(bookMixOf("#7A22C7", "#060509", 0)).toBe("#060509");
+  });
+  it("measures an ink against the worst part of the glow", () => {
+    const glow = [{ hex: "#FFFFFF", share: 0.5 }];
+    expect(bookRatioOverGlow(BOOK_WHITE, "#000000", glow)).toBe(
+      bookContrast(BOOK_WHITE, "#808080"),
+    );
+    expect(bookRatioOverGlow(BOOK_BLACK, "#000000", glow)).toBe(1);
+  });
+  it("keeps the page's share where an ink reads over all of it", () => {
+    expect(bookGlowInkOf("#060509", [{ hex: "#7A22C7", share: 0.75 }])).toEqual({
+      ink: BOOK_WHITE,
+      shares: [0.75],
+    });
+  });
+  it("takes black over a glow where only black reads", () => {
+    expect(bookGlowInkOf("#E53935", [{ hex: "#E53935", share: 0.5 }])).toEqual({
+      ink: BOOK_BLACK,
+      shares: [0.5],
+    });
+  });
+  it("lowers the share until one ink reads over the lightest and darkest part", () => {
+    const glow = [{ hex: "#BFDDF0", share: 0.75 }];
+    const found = bookGlowInkOf("#060509", glow);
+    const [share] = found.shares;
+    expect(share).toBeLessThan(0.75);
+    expect(share).toBeGreaterThan(0);
+    const at = (s: number) =>
+      bookRatioOverGlow(found.ink, "#060509", [{ hex: "#BFDDF0", share: s }]);
+    expect(at(share ?? 0)).toBeGreaterThanOrEqual(4.5);
+    expect(at((share ?? 0) + 0.02)).toBeLessThan(4.5);
   });
 });

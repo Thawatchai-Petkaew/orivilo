@@ -13,6 +13,8 @@ import {
   bookWidthOf,
   bookWordsOf,
   type BookText,
+  BOOK_PAGE_BOXES,
+  bookSetIn,
 } from "./book-fit";
 
 // ORV-361 design section 5: `book-fit-1`, `phrase-first-1`, `thai-keep-1`, `name-keep-1`.
@@ -321,4 +323,42 @@ describe("the specimens of section 12", () => {
     expect(rows).toHaveLength(6);
     expect(BOOK_SPECIMENS.pair).toEqual({ "thai-latin": "Aa กข", thai: "กข", latin: "Aa" });
   });
+});
+
+// book-look-2: each page of the 1280 by 800 book names its own box.
+describe("bookSetIn, a text for a box the caller gives", () => {
+  const room = { steps: [100, 60, 14], width: 600, height: 150, phoneHeight: 200 };
+
+  it("takes the largest step of the list at which the text fits the box", () => {
+    expect(bookSetIn("Tea", room).size).toBe(100);
+    expect(bookSetIn("Tea picked on one hill", room).size).toBe(60);
+  });
+  it("ends at the smallest step, with its lines, when nothing fits", () => {
+    const set = bookSetIn("word ".repeat(600).trim(), room);
+    expect(set).toMatchObject({ size: 14, cut: true, maxLines: 7 });
+  });
+  it("keeps the Thai rules: blocks at spaces and a small word kept with the next", () => {
+    const set = bookSetIn("เช้าที่ไม่ต้องรีบ ชาจากไร่เดียว", { ...room, width: 1178 });
+    expect(set.runs).toHaveLength(2);
+    expect(set.runs.flat().some((run) => run.keep)).toBe(true);
+    expect(set.lang).toBe("th");
+  });
+  it("is what bookSet does for one of the old boxes", () => {
+    expect(bookSet("เช้าที่ไม่ต้องรีบ", "idea")).toEqual(
+      bookSetIn("เช้าที่ไม่ต้องรีบ", BOOK_BOXES.idea),
+    );
+  });
+});
+
+describe("the boxes of the 1280 by 800 pages", () => {
+  it.each(Object.entries(BOOK_PAGE_BOXES))(
+    "%s falls in its steps, stays inside the page and never goes under 14",
+    (_, { steps, width, height }) => {
+      expect([...steps].sort((a, b) => b - a)).toEqual(steps);
+      expect(Math.min(...steps)).toBeGreaterThanOrEqual(14);
+      // The side margin is 0.040 of the width.
+      expect(width).toBeLessThanOrEqual(1280 - 2 * 51);
+      expect(height).toBeLessThan(800);
+    },
+  );
 });

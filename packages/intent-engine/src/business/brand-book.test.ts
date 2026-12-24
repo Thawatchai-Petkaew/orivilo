@@ -4,11 +4,11 @@ import {
   BOOK_PAGE_IDS,
   brandBookOf,
   type BrandBook,
-  type BookNode,
   type BookPage,
   type BookPageId,
   type BookValue,
 } from "./brand-book";
+import type { BookNode } from "./book-pages";
 import {
   CLINIC,
   savedOf,
