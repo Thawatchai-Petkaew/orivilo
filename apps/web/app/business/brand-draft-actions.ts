@@ -16,15 +16,13 @@ import {
 import { MissingEnvError } from "@orivilo/db";
 import {
   brandDraftFits,
+  brandDraftRestsOn,
   type BrandDraftPositioning,
   givenAnswers,
   newestByNode,
-  type PersonalityOn,
   personalityNow,
   positioningGate,
   positioningNow,
-  samePersonality,
-  type StoredBrandDraft,
 } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -73,19 +71,6 @@ const draftRequestSchema = z
   .strict();
 
 type Drafting = Outcome<{ draftId: string }>;
-
-/** Whether a stored draft rested on what a new call would be given now (`brand.on`). */
-function restsOn(
-  draft: StoredBrandDraft,
-  statement: string | null,
-  personality: PersonalityOn | null,
-): boolean {
-  const held = draft.brand.on.personality ?? null;
-  if (draft.brand.on.positioning !== statement) return false;
-  return held === null || personality === null
-    ? held === personality
-    : samePersonality(held, personality);
-}
 
 const answered = (draftId: string): Ended<Drafting> => ({
   value: { ok: true, value: { draftId } },
@@ -170,8 +155,8 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
 
       // 5. Preconditions (`draft-chain-1`, `draft-chain-2`). One brand draft per basis (ORV-368):
       // a stored one that rests on what is now is answered again, and another basis makes a new one.
-      // One that cannot be read is not none: it holds the unique key, so a new draft would be paid
-      // for and never saved. No limit is counted for any of them.
+      // One of this basis that cannot be read is not none: it holds the unique key, so a new draft
+      // would be paid for and never saved. No limit is counted for any of them.
       if (opened.brandDraftUnreadable) {
         return {
           value: fail("failed"),
@@ -194,7 +179,10 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
       // The person's own given personality, never a drafted one; a skip gives none.
       const personality = personalityNow(newestByNode(opened.foundation), null);
       // While the step is open no new draft can be made, so a stored one is answered.
-      if (opened.brandDraft && (stillOpen || restsOn(opened.brandDraft, statement, personality))) {
+      if (
+        opened.brandDraft &&
+        (stillOpen || brandDraftRestsOn(opened.brandDraft, { positioning: statement, personality }))
+      ) {
         return answered(opened.brandDraft.id);
       }
       if (stillOpen) return refused("invalid-input");
@@ -263,7 +251,10 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
         try {
           const again = await service.open(h, workspaceId, request.data.projectId);
           // Only a draft of this basis: the one of an older basis is not what was just paid for.
-          if (again.brandDraft && restsOn(again.brandDraft, statement, personality)) {
+          if (
+            again.brandDraft &&
+            brandDraftRestsOn(again.brandDraft, { positioning: statement, personality })
+          ) {
             line("drafted");
             return answered(again.brandDraft.id);
           }

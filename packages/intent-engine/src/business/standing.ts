@@ -7,7 +7,7 @@
 
 import type { StoredBrandDraft } from "./brand-draft";
 import {
-  draftedPersonality,
+  brandDraftRestsOn,
   newestByNode,
   personalityNow,
   samePersonality,
@@ -27,8 +27,8 @@ import type { IntakeAnswers } from "./intake";
 import type { LogoFrame, LogoFrameReady } from "./logo-image";
 import type { GateState, StoredChoice, StoredDraft } from "./positioning";
 import { BUSINESS_ANSWER_KEYS } from "./reading";
-import type { NodeStanding, RunGate, RunNodeId, RunStepId } from "./run";
-import type { LogoMarkPick, StoredLogoPick, StoredLogoRound } from "./view";
+import { type NodeStanding, RUN_STEPS, type RunGate, type RunNodeId, type RunStepId } from "./run";
+import type { BusinessView, LogoMarkPick, StoredLogoPick, StoredLogoRound } from "./view";
 
 export type Standing = {
   is: NodeStanding;
@@ -189,17 +189,12 @@ function positioningStanding(facts: StandingFacts, chosen: boolean): Held {
 function brandStandings(facts: StandingFacts): { identity: Held; coreIdea: Held } {
   const { newest, brandDraft: draft, positioning } = facts;
   const personality = personalityNow(newest, draft);
-  const skipped = newest["identity-frame"]?.kind === "skipped";
   const same = (on: Parameters<typeof samePersonality>[0] | null) =>
     on === null || personality === null ? on === personality : samePersonality(on, personality);
-  // A draft that was given no personality rests on its own; skipped, it rests on none. A stored
-  // draft is parsed with `on`; a caller that gives a part of one gets a draft, not a throw.
-  const basis =
-    draft === null
-      ? null
-      : (draft.brand.on?.personality ?? (skipped ? null : draftedPersonality(draft)));
   const positioningMoved = draft !== null && draft.brand.on?.positioning !== positioning;
-  const ideasMoved = draft !== null && (positioningMoved || !same(basis));
+  const ideasMoved =
+    draft !== null &&
+    !brandDraftRestsOn(draft, { positioning, personality: personalityNow(newest, null) });
   // A new call is worth offering only when the draft at hand does not already rest on what is now.
   const again = (stale: boolean) => (draft === null || stale ? "brand" : null);
 
@@ -294,7 +289,25 @@ export function logoStandingOf(
   if (shown === null) return { ...NONE, waitsFor };
   const by = logo.picked === null ? "ai" : "person";
   if (frame.status === "ready" && drawnDiffers(shown.frame, frame)) {
-    return { is: "changed", by, waitsFor, again: "logo" };
+    // Drawn again already: the way on is to pick one of those drafts (review R4).
+    const drawn = logo.newest;
+    const redrawn = drawn !== null && drawn.drafts.length > 0 && !drawnDiffers(drawn.frame, frame);
+    return { is: "changed", by, waitsFor, again: redrawn ? null : "logo" };
   }
   return { is: logo.picked === null ? "draft" : "person", by, waitsFor, again: null };
+}
+
+/**
+ * Whether the view offers to pay for the step now: the `draft` or `draw` control of a node it fills,
+ * or its `again`. What a person's press may claim is exactly this (review R1, SEC-1).
+ */
+export function stepOffered(view: BusinessView, step: RunStepId): boolean {
+  const control = step === "logo" ? "draw" : "draft";
+  return RUN_STEPS[step].fills.some((id) => {
+    const node = id === "positioning" ? view.positioning : view.foundation.find((n) => n.id === id);
+    return (
+      node !== undefined &&
+      (node.standing.again === step || (node.controls as readonly string[]).includes(control))
+    );
+  });
 }

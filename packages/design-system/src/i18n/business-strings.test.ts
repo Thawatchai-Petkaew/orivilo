@@ -550,6 +550,9 @@ const RUN_KEYS = [
   "business.next.confirmName",
 ];
 
+/** The mark of a drafted value under "Drawn from" (ORV-368 tech notes section 6, review R2). */
+const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft"];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -561,6 +564,7 @@ describe("business catalog", () => {
           ...SPEC_KEYS,
           ...GUIDEBOOK_KEYS,
           ...LOGO_KEYS,
+          ...DRAFT_MARK_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,

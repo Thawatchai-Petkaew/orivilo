@@ -2,6 +2,7 @@ import {
   BUSINESS_EDGES,
   DONE_STATES,
   FOUNDATION_EDGES,
+  stepOffered,
   type BusinessView,
 } from "@orivilo/intent-engine";
 import { readFileSync } from "node:fs";
@@ -1140,5 +1141,26 @@ describe("centreOn (B2)", () => {
   it("zooms out further only when the card would not fit", () => {
     const out = centreOn(OPENED_CARD, { w: 200, h: 700 }, DOCK_COVER, 1);
     expect(out.zoom).toBeCloseTo((200 - 32) / 320, 5);
+  });
+});
+
+/**
+ * ORV-368 review R1: what a fixture view offers to pay for, its door takes. The preconditions are
+ * those of the three doors: a positioning not agreed, a statement or none needed, a ready frame.
+ */
+describe.each(LOCALES)("what the fixture views offer in %s", (locale) => {
+  it.each(NEXT_STATE_IDS)("%s offers no step its door refuses", (id) => {
+    const view = nextStepView(id, locale);
+    if (stepOffered(view, "positioning")) {
+      expect(view.positioning.gate).not.toMatch(/^(given|confirmed)$/);
+    }
+    if (stepOffered(view, "brand")) {
+      const { skipped, needsValue, statement, options } = view.positioning;
+      expect(statement !== null || options !== null || skipped || needsValue).toBe(true);
+    }
+    if (stepOffered(view, "logo")) {
+      const logo = view.foundation.find((n) => n.id === "logo-mark");
+      expect(logo?.id === "logo-mark" && logo.frame.status).toBe("ready");
+    }
   });
 });

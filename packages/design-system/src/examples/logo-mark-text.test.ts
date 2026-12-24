@@ -1,7 +1,10 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
 import { messagesFor } from "../i18n/messages/index";
-import { readyFrameOf } from "./logo-mark-fixtures";
+import { LocaleProvider } from "../i18n/LocaleProvider";
+import { pickedAfterColourView, readyFrameOf, sourcesOf } from "./logo-mark-fixtures";
 import {
   type LogoDrawOutcome,
   logoDraftAlt,
@@ -11,6 +14,8 @@ import {
   logoPickAnswerOf,
   logoStopLines,
 } from "./logo-mark-text";
+import { LogoMarkView } from "./logo-mark-view";
+import { nextStepView } from "./next-step-fixtures";
 
 /**
  * The words of the logo mark node (ORV-339 rows 20, 22 and 24, worked example W1): the estimate is the
@@ -232,5 +237,51 @@ describe("the pick answer of the action", () => {
       const refusal = { ok: false, error };
       expect(logoPickAnswerOf(refusal), error).toEqual({ kind: "failed" });
     }
+  });
+});
+
+// ORV-368 review R2: a frame may hold drafted values, so what it says about them must hold.
+describe.each(LOCALES)("a drafted value of the frame in %s", (locale) => {
+  const m = messagesFor(locale);
+  const render = (view: ReturnType<typeof pickedAfterColourView>) => {
+    const node = view.foundation.find((n) => n.id === "logo-mark");
+    if (node?.id !== "logo-mark") throw new Error("no logo mark node");
+    const logo = {
+      sources: sourcesOf(view),
+      onDraw: async () => ({ kind: "drawn" as const }),
+      onPick: async () => ({ kind: "picked" as const }),
+    };
+    const element = createElement(LogoMarkView, { node, logo, top: null });
+    return renderToStaticMarkup(createElement(LocaleProvider, { locale, children: element }));
+  };
+
+  it("never says the colour is decided while the frame of now drafts it (fixture N13)", () => {
+    const view = nextStepView("N13", locale);
+    const node = view.foundation.find((n) => n.id === "logo-mark");
+    expect(
+      node?.id === "logo-mark" && node.frame.status === "ready" && node.frame.drafts,
+    ).toContain("color");
+    const markup = render(view);
+    expect(markup).toContain('data-choice="draw"');
+    expect(markup).not.toContain("data-colour-after");
+  });
+
+  it("still says it once the colour is decided", () => {
+    expect(render(pickedAfterColourView(locale))).toContain("data-colour-after");
+  });
+
+  it("marks each drafted value under Drawn from, and no other", () => {
+    const frame = readyFrameOf(locale, "ready");
+    const marked = (drafts: NonNullable<typeof frame.drafts>) =>
+      logoFrameRows(m, { ...frame, drafts })
+        .filter((row) => row.drafted)
+        .map((row) => row.id);
+    expect(logoFrameRows(m, frame).some((row) => row.drafted)).toBe(false);
+    expect(marked(["name"])).toEqual(["workingName"]);
+    expect(marked(["core-idea"])).toEqual(["coreIdea"]);
+    expect(marked(["logo-type"])).toEqual(["logoType"]);
+    expect(marked(["color"])).toEqual(["signature"]);
+    expect(marked(["typography"])).toEqual(["displayFace"]);
+    expect(m.business.logoMark.frame.draft).toBe(locale === "th" ? "ร่าง" : "draft");
   });
 });

@@ -233,7 +233,7 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     };
     const saveOn = async (a: Who, on: PersonalityOn | null) =>
       (await brand.save(a.headers, a.workspaceId, await recordFor(a.intakeId, on))).draftId;
-    const give = (a: Who, { axes, person }: PersonalityOn) =>
+    const give = (a: Who, { axes, person, never }: PersonalityOn) =>
       foundationService({
         db: t.app,
         getSession: (headers: Headers) => auth.api.getSession({ headers }),
@@ -241,7 +241,7 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
         projectId: a.projectId,
         node: "identity-frame",
         kind: "given",
-        payload: { axes, person },
+        payload: { axes, person, ...(never === undefined ? {} : { never }) },
       });
     const shown = async (a: Who) => (await open(a)).brandDraft?.id;
 
@@ -290,6 +290,42 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
         .set({ options: [{}, {}] })
         .where(eq(businessDraft.id, first));
       expect(await open(a)).toMatchObject({ brandDraft: null, brandDraftUnreadable: true });
+    });
+
+    // Review R5: a draft made with no personality rests on its own.
+    it("finds the first draft again on going back to the drafted personality, word for word", async () => {
+      const a = await agreed("br-own@example.com");
+      const first = await saveOn(a, null);
+      const own: PersonalityOn = {
+        axes: { playful: 25, expressive: 50, structured: 75, warm: 100, premium: 0 },
+        person: "warm, plain, steady",
+        never: "rushed",
+      };
+      await give(a, P2);
+      const onP2 = await saveOn(a, P2);
+      expect(await shown(a)).toBe(onP2);
+      await give(a, own);
+      expect(await shown(a)).toBe(first);
+    });
+
+    // Review S3: a row that no longer parses stops the door on its own basis only.
+    it("reads the newest draft that parses, or none, when the bad row rests on another basis", async () => {
+      const a = await agreed("br-other-bad@example.com");
+      const first = await saveOn(a, null);
+      const onP1 = await saveOn(a, P1);
+      await give(a, P2);
+      const spoil = (id: string) =>
+        t.admin
+          .update(businessDraft)
+          .set({ options: [{}, {}] })
+          .where(eq(businessDraft.id, id));
+      await spoil(onP1);
+      expect(await open(a)).toMatchObject({
+        brandDraft: { id: first },
+        brandDraftUnreadable: false,
+      });
+      await spoil(first);
+      expect(await open(a)).toMatchObject({ brandDraft: null, brandDraftUnreadable: false });
     });
   });
 
@@ -365,7 +401,12 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
 
   // A proposal must not close the project: unlike a positioning draft, it reads as none.
   it.each([
-    ["a brand column that no longer parses", "br-t1@example.com", () => ({ brand: {} })],
+    [
+      "a brand column that no longer parses",
+      "br-t1@example.com",
+      // What it rested on still reads, so it is still the draft of the basis now.
+      () => ({ brand: { on: { positioning: STATEMENT, personality: null } } }),
+    ],
     [
       "options that no longer parse",
       "br-t2@example.com",
@@ -385,6 +426,11 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     "opens a project with %s, with no brand draft and one warn line",
     async (_name, email, change) => {
       const a = await create(email);
+      await positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: STATEMENT,
+      });
       await save(a);
       const where = eq(businessDraft.intakeId, a.intakeId);
       const [row] = await rowsOf(a.intakeId);

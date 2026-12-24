@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { StoredBrandDraft } from "./brand-draft";
-import type { StoredEntry } from "./foundation";
+import {
+  brandDraftRestsOn,
+  draftedPersonality,
+  samePersonality,
+  type StoredEntry,
+} from "./foundation";
 import * as fx from "./guidebook-fixtures";
 import { guidebookOf } from "./guidebook";
 import { logoFrameOf, type LogoFrameReady } from "./logo-image";
 import type { StoredChoice, StoredDraft } from "./positioning";
-import type { RunEvent, RunNodeId } from "./run";
-import { scriptsDraftOf } from "./standing";
+import { RUN_STEP_IDS, type RunEvent, type RunNodeId, type RunStepId } from "./run";
+import { scriptsDraftOf, stepOffered } from "./standing";
 import {
   toBusinessView,
   type BusinessView,
@@ -489,5 +494,189 @@ describe("a project saved before this card (row 12)", () => {
       microUsd: 238_600,
       cents: 24,
     });
+  });
+});
+
+const offeredSteps = (over: Over) => {
+  const view = toBusinessView(saved(over));
+  return RUN_STEP_IDS.filter((step) => stepOffered(view, step));
+};
+const stateOfStep = (over: Over, step: RunStepId) =>
+  toBusinessView(saved({ events: [], ...over })).run?.steps.find((s) => s.id === step)?.state;
+const idea = (statement: string, on: object): StoredEntry =>
+  fx.entry({
+    id: "i-own",
+    node: "core-idea",
+    kind: "written",
+    payload: { statement, on },
+    createdAt: fx.at,
+  });
+
+describe("an answer of the person's own holds nothing back (review R1)", () => {
+  const own = idea("Mine", { positioning: "A", personality: null });
+  const moved: Over = { ...DRAFTED, choice: agreedOn("B"), entries: [own], events: [] };
+
+  it("leaves the logo ready over a core idea of the person's that is out of date", () => {
+    expect(standingOf(toBusinessView(saved(moved)), "core-idea")).toMatchObject({
+      is: "changed",
+      by: "person",
+    });
+    expect(stateOfStep(moved, "logo")).toBe("ready");
+    expect(nodeOf(toBusinessView(saved(moved)), "logo-mark").controls).toContain("draw");
+    expect(offeredSteps(moved)).toContain("logo");
+  });
+
+  it("holds the logo on a drafted core idea that is out of date, and offers neither draw nor again", () => {
+    const stale: Over = { ...DRAFTED, choice: agreedOn("B"), events: [] };
+    expect(stateOfStep(stale, "logo")).toBe("waiting");
+    const logo = nodeOf(toBusinessView(saved(stale)), "logo-mark");
+    expect(logo.controls).not.toContain("draw");
+    expect(logo.standing.again).toBeNull();
+    expect(offeredSteps(stale)).toEqual(["brand"]);
+  });
+
+  it("holds the logo there after a round too", () => {
+    const round = roundOf(readyFrame(DRAFTED));
+    const stale: Over = {
+      ...DRAFTED,
+      choice: agreedOn("B"),
+      logo: { newest: round, picked: fx.logoPick(round, 1) },
+    };
+    const logo = nodeOf(toBusinessView(saved(stale)), "logo-mark");
+    expect(logo.standing.again).toBeNull();
+    expect(logo.controls).toEqual(["pick"]);
+  });
+
+  it("offers no draw or draft of a step that is running", () => {
+    const events: RunEvent[] = [
+      { kind: "claimed", id: "c", step: "brand", by: "person", at: NOW - 1 },
+    ];
+    const running: Over = { ...DRAFTED, choice: agreedOn("B"), events };
+    expect(offeredSteps(running)).toEqual([]);
+    const view = toBusinessView(saved(running));
+    expect(standingOf(view, "identity-frame").again).toBeNull();
+    expect(standingOf(view, "core-idea").again).toBeNull();
+  });
+
+  it("offers no draft of the brand over a positioning with no statement", () => {
+    const stale = { ...fx.choice("written", fx.OLDER) };
+    const over: Over = {
+      choice: stale,
+      entries: [idea("Mine", { positioning: "Old", personality: null })],
+    };
+    expect(offeredSteps(over)).toEqual(["positioning"]);
+  });
+
+  it("offers nothing of a settled step", () => {
+    const done: Over = { choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...fx.VISUAL] };
+    expect(offeredSteps(done)).toEqual(["logo"]);
+  });
+});
+
+describe("a personality equals itself (review R3)", () => {
+  const stored = { ...draftedPersonality(brandDraft()), person: "calm\tneighbour", never: "a\tb" };
+
+  it("compares two stored values the same way on both sides", () => {
+    expect(samePersonality(stored, stored)).toBe(true);
+    expect(samePersonality(stored, { ...stored, person: "calm neighbour" })).toBe(false);
+  });
+
+  it("leaves a core idea drafted on it current", () => {
+    const entries = [
+      fx.entry({
+        id: "p",
+        node: "identity-frame",
+        kind: "given",
+        payload: { axes: stored.axes, person: "x", on: { positioning: "A" } },
+        createdAt: fx.at,
+      }),
+    ];
+    const [entry] = entries;
+    if (entry?.node !== "identity-frame" || entry.kind !== "given") throw new Error("fixture");
+    // A row as an older app stored it: the control character is in it.
+    entry.payload.person = stored.person;
+    const draft = brandDraft({ positioning: "A", personality: { ...stored } });
+    delete (draft.brand.on.personality as { never?: string }).never;
+    const view = toBusinessView(saved({ positioning: true, brand: draft, entries }));
+    expect(standingOf(view, "core-idea")).toMatchObject({ is: "draft", again: null });
+  });
+});
+
+describe("whether a brand draft rests on what is now (review R5)", () => {
+  const draft = brandDraft();
+  const drafted = draftedPersonality(draft);
+
+  it.each([
+    ["no personality given", null, true],
+    ["its own personality taken word for word", drafted, true],
+    ["another personality", { ...drafted, person: "bold" }, false],
+  ])("a draft made with no personality: %s", (_name, personality, rests) => {
+    expect(brandDraftRestsOn(draft, { positioning: "A", personality })).toBe(rests);
+  });
+
+  it.each([
+    ["the same", drafted, true],
+    ["none now", null, false],
+    ["another", { ...drafted, person: "bold" }, false],
+  ])("a draft made with one: %s", (_name, personality, rests) => {
+    const made = brandDraft({ positioning: "A", personality: drafted });
+    expect(brandDraftRestsOn(made, { positioning: "A", personality })).toBe(rests);
+  });
+
+  it("never rests on another positioning", () => {
+    expect(brandDraftRestsOn(draft, { positioning: "B", personality: null })).toBe(false);
+  });
+});
+
+describe("a logo already drawn again (review R4)", () => {
+  const DONE: Over = { choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...fx.VISUAL] };
+  const old = roundOf({ ...readyFrame(DONE), name: "Other" });
+  const fresh = fx.logoRound(readyFrame(DONE));
+  const logo = (newest: StoredLogoRound) =>
+    nodeOf(
+      toBusinessView(saved({ ...DONE, logo: { newest, picked: fx.logoPick(old, 1) } })),
+      "logo-mark",
+    );
+
+  it("offers no again while the newest round rests on the frame of now", () => {
+    expect(logo(old).standing).toMatchObject({ is: "changed", again: "logo" });
+    expect(logo(fresh).standing).toMatchObject({ is: "changed", again: null });
+    expect(logo({ ...fresh, drafts: [] }).standing.again).toBe("logo");
+  });
+});
+
+describe("a skip over a drafted positioning reads as skipped (review S5)", () => {
+  it.each([
+    ["identity-frame", fx.PERSONALITY_SKIPPED()],
+    ["core-idea", fx.IDEA("skipped")],
+  ] as const)("on %s", (id, skip) => {
+    const node = nodeOf(toBusinessView(saved({ positioning: true, entries: [skip] })), id);
+    expect(node).toMatchObject({ state: "skipped", waitingFor: [] });
+    expect(node.controls).not.toContain("skip");
+  });
+
+  it("but not before the skip", () => {
+    const view = toBusinessView(saved({ positioning: true }));
+    expect(nodeOf(view, "identity-frame").state).toBe("waiting");
+  });
+});
+
+describe("the offer holds only what can fill (review S2)", () => {
+  const offer = (over: Over) => toBusinessView(saved({ events: [], ...over })).run?.offer;
+  const answered = [fx.PERSONALITY(), fx.IDEA("written")];
+
+  it("leaves out the logo with sub-brands", () => {
+    const entries = [...answered, fx.ARCHITECTURE(true)];
+    expect(offer({ choice: agreedOn("A"), entries })).toBeNull();
+    expect(offer({ entries: [fx.ARCHITECTURE(true)] })?.steps).toEqual(["positioning", "brand"]);
+  });
+
+  it("leaves out the logo with a form name past 60 characters and no working name", () => {
+    expect(offer({ name: "n".repeat(61) })?.steps).toEqual(["positioning", "brand"]);
+    expect(offer({ name: "n".repeat(61), entries: [fx.NAME("Short")] })?.steps).toEqual([
+      "positioning",
+      "brand",
+      "logo",
+    ]);
   });
 });

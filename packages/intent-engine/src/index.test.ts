@@ -48,6 +48,9 @@ describe("the run in the exports", () => {
     "standingsOf",
     "carriedLogoOf",
     "colourCarryOf",
+    "stepOffered",
+    "runStepHeld",
+    "brandDraftRestsOn",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });
