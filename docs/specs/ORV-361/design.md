@@ -1,515 +1,366 @@
 ---
 issue: ORV-361
-spec: docs/specs/ORV-361/spec.md v1
-version: 1.0
+spec: docs/specs/ORV-361/spec.md v2
+version: 2
 date: 2026-12-24
 author: designer
 ---
 
-# ORV-361 design: a Brand Book of 12 pages, made by rules
+# ORV-361 design: the Brand Book in the look of the prototype, 25 pages
 
 ## 1. The decision in short
 
-**Every page is one sheet in two parts.** A narrow white column at the start is the book's own voice: chapter, page number, title, a line of help, who made this, and what still waits for the person. The wide field beside it is the brand: its colour, its words, its logo, its letters, as large as they go, running off the paper. The column never changes its place, so the pages read as one guidelines book. Only the field changes, and it holds nothing but the brand.
+**Every page is painted whole in the brand's own colours, and the brand is the loudest thing on it.** Dark, colour and light pages follow each other as in the prototype. Where the prototype has glass, the brand's own symbol stands very large and runs off the page. The book's own voice is small and stays in the four corners.
 
-The intent behind it: the person has no design background, and will hand this book to a printer, a page admin or a relative. So it is large, has few words, gives a number to point at, and never makes a draft look decided.
+The intent behind it: the person has no design background and will hand this book to a printer, a page admin or a relative. The owner chose this look from two pictures, `mock/target-pages-same.jpg` and `mock/target-pages-changed.jpg`. A page that looks like them is right.
 
-Four rules carry the rest:
+Five rules carry the rest:
 
-1. **A chapter opens on its best page, not on a divider.** The card on the board then shows something true about this brand: its idea, its logo, its colours, its letters.
-2. **Only large type stands on the customer's colour.** All small type stands on white, on the brand's background or on the dark ground. So every page reads with any colour, and no colour is changed to make it work (section 6).
-3. **One page, drawn once.** The card, the viewer, the long page and the paper show the same page at another size. Only a phone gets another arrangement.
-4. **Buttons stand beside a page, never on it.** What is on the page is what prints.
+1. **One page, drawn once.** The card, the viewer, the long page and the paper show the same page at another size. Only a phone gets another arrangement.
+2. **No colour is refused and none is bent.** The ink is chosen by measuring. A hard colour changes the order of the grounds or the strength of a glow, never a value the board holds.
+3. **Nothing reads as decided before the person decided it.** A stand-in never stands under a line that says how to use it.
+4. **An answer has one home.** It is told large on one page. Where the name or the core idea comes back (15, 30, 33, 34), it is a sample of a colour, a typeface or a sum.
+5. **Buttons stand under a page, never on it.** What is on the page is what prints.
 
-**The flow.** The run fills the last nodes, and the stage "Brand Book" fills with them. The person presses a chapter and reads page by page. A page that waits for them has a button to its node; what they change there shows in the book at once. They take the logo picture from page 2.1, and print the book or save it as a PDF from any page. The address of today's guidebook shows the same pages one under the other.
+**The mock is `mock/book.html`.** Open it from its folder: 25 pages, and a bar to choose the brand, the language, the state, and a logo that could not be cut. Page ids are those of `BOOK_PAGES`, colour names those of `BookTheme`, sizes are units of the 1280 by 800 page. Its style blocks 2 to 6 replace today's `book.css`; each page is one function, to be written as one component. Where this file and the mock differ, the mock is right about a measure and this file about a rule.
 
-**What comes from the 12 pages** of `docs/specs/ORV-274/design.md` section 05: twelve pages, whole surfaces in the brand's colour, the logo large, numbered parts, a viewer with a pager. What went: the contents page and the three openers (four pages that say nothing about this brand), voice, and the three pages of the brand in use, which wait for ORV-371. What changed: the sheet is A4 and not 1280 by 800, and in the viewer the page is real text that can be read aloud and copied, not a picture.
+**Kept from version 1,** written out again below: the states, the fit and Thai line rules, the viewer, the stage on the board, the way it prints. **Gone:** the white column, the A4 sheet, the white plate under the logo, the page codes.
 
-## 2. The pages
+Pages are named here by their number in the prototype (27) and by id (`colours`). The number that is printed is the place in the list (17).
 
-Chapters: 01 Brand (pages 2 to 5), 02 Logo (6, 7), 03 Colour (8, 9), 04 Type (10, 11). The cover and the last page stand outside them.
+## 2. The frame
+
+```
+.040                                                                       .960
+  [symbol] Brand Book                                              01 Brand        .064
+
+  the body: from .128 to .880
+
+  who made it, and what it waits for              AI draft picture, model id       .919
+  the brand's name, "draft"                                                4       .951
+```
 
 <!-- prettier-ignore -->
-| Page | Code | Name | Field | What it shows | From |
+| Part | Where | What |
+| --- | --- | --- |
+| Head, start | .040, middle at .064 | The symbol, 26 units high, then "Brand Book", 16 units at 500. No symbol: the brand's name in type at 600, up to 150 units wide, takes its place |
+| Head, end | ends at .960 | "01 Brand", or "Contents". Page 51 says "Last page". The cover has no head |
+| Foot, start, row 1 | .919 | Who made it, in grey. With a state: in bold, then the one line of section 5 |
+| Foot, start, row 2 | .951 | The brand's name. While the page has a mark: "ฉบับร่าง" / "draft" after it. A long name is cut there with an ellipsis, that word never is |
+| Foot, end | ends at .960 | The page number. Over it, on each page whose body shows the logo or a piece of it, two rows of 14 units: "ภาพร่างจาก AI {id}" and "ทำจากภาพร่างของ AI ยังไม่ใช่ไฟล์เวกเตอร์". On 16 the first row stands under the picture itself |
+
+- Each corner takes the ink of the ground under it. On a page of several fields the rows stay inside the first and the last field, and the label of the logo wraps there.
+- The symbol in the head does not count as "shows the logo", or every page would carry the label.
+- The cover has only the foot: with a state, row 1 as above; row 2 holds "draft" and the label of the logo.
+- Side margin .040. Inside a field, text starts .022 to .034 after the field's edge. Lines are 1 unit. Fields are square, with no gap, no radius and no shadow.
+
+<!-- prettier-ignore -->
+| Step | Units | On A4 | Used for |
+| --- | --- | --- | --- |
+| Label of the logo | 14 | 9 pt | only that. Nothing is smaller |
+| Small | 16 | 10.5 pt | head, foot, captions, hex values in narrow fields (17) |
+| Note | 18 | 12 pt | notes, names over a text, reading text |
+| Lead | 21, 27 | 14, 18 pt | a name in a field, a hex value to copy |
+| Title | 40 | 26 pt | the one size of a page title. A rule or a chapter on the contents page: 33 |
+| Chapter | 52, numeral 192 | 34, 126 pt | openers |
+| The brand | 24 to 264 | | its words, name and letters, by the steps of section 7 |
+
+Headings are Inter and Anuphan at 600, the rest Inter and Sarabun at 400 and 600. "Brand Book" on the cover is 56 at 500.
+
+## 3. The colours, `book-look-2`
+
+The prototype's violet is the brand's main colour, its lilac the main colour's value for dark grounds, its paper the background, its ink the dark ground, and its deepest black one step darker.
+
+**The value for dark grounds** follows the main session's decision: a colour that reaches 7 to 1 on `#1C1915` keeps its hex, every other one takes the first lighter value of its hue that reaches 7 there and stands 1.5 from the colour itself.
+
+**The ink on a ground** is white, else near-black `#16151D`, else black, the first that reaches 4.5 to 1. On dark it is the brand's near-white. There is no grey on the colour or on its value for dark: size and weight tell a label from its text. On the background the colour is used for words only at 4.5, for a logo at 3, else both are near-black.
+
+<!-- prettier-ignore -->
+| Measured | Tea `#5A7D61` | Stall `#FF6A00` | Clinic `#BFDDF0` | Navy `#1B2A4A` | Test red `#E53935` |
 | --- | --- | --- | --- | --- | --- |
-| 1 |  | Cover | The colour, over the whole width | The name, as large as it fits. Under it a white foot with "Brand Book" and the page's state | Name |
-| 2 | 1.1 | Core idea | The colour | The idea. In the column, "the one thing to remember" | Core idea |
-| 3 | 1.2 | The business | White, ruled | What they sell, large. Under it four answers: customers, their problem, what they choose instead, what only you give. In the column, the business type, and the website only when it was given | The person's own answers in the form, never a reading |
-| 4 | 1.3 | Positioning | The brand's background | The statement. At the foot, the brand architecture in one line | Positioning, Brand architecture |
-| 5 | 1.4 | Personality | White, ruled | The words, one on each line. Five scales with the chosen point as a square in the colour. In the column, how it should never feel | Brand personality |
-| 6 | 2.1 | Logo | White | The picture as large as the field, with its label under it. In the column, the logo type in words | Logo mark, Logo type |
-| 7 | 2.2 | On three grounds | White, the colour, dark | The same picture at one size on each ground, each with its label | Logo mark, Colour |
-| 8 | 3.1 | Brand colours | The colour over the background and dark | A large sample, then for light and for dark: swatch and hex value of the main colour, of the text on it and of the background | Colour |
-| 9 | 3.2 | What reads on what | White, five samples | Text on the colour, the colour on white, the colour on dark, text on the background, grey on the background. Each drawn, with its measured contrast and what it can carry | Colour, measured on the page's own values |
-| 10 | 4.1 | Typefaces | The brand's background, ruled | Each family's name in its own letters, its role, and the sample line | Typography |
-| 11 | 4.2 | Type at work | The brand's background | A headline, a subheading, reading text and small text, set in the brand's own words | Typography; the words of Core idea, Positioning and the form |
-| 12 |  | Where this came from | White, ruled | The parts of the book in groups by who made them, each with its page. Rule ids and model ids stand here and nowhere else, but for the logo's label. Last, the line on trademarks and tests with people | Every node |
+| Ink on the colour | white 4.62 | near-black 6.30 | near-black 12.78 | white 14.22 | black 4.96 |
+| Its value for dark | `#8CAC92` | `#FFA96B` | the same | `#8EA5D6` | `#EF8986` |
+| Near-black on that value | 7.27 | 9.61 | 12.78 | 7.33 | 7.41 |
+| That value on the dark ground | 7.03 | 9.61 | 12.51 | 7.18 | 7.41 |
+| The colour on the background | 4.17, logo only | 2.87, neither | 1.29, neither | 13.02 | 4.22, logo only |
+| Share of the glow, pages 3, 4, 26 | .60 | .60 | .40 | 1 | .60 |
+| Share of the glow, pages 7, 14 | .75 | .61 | .40 | 1 | .75 |
+| Near-white on the lightest part of these two, symbol over it | 5.83 and 4.66 | 4.66 and 4.54 | 4.55 | 9.01 | 6.05 and 4.80 |
+| Share of the faint glow, pages 6, 15, 23, 30, 34 | .28 | .28 | .20 | .80 | .28 |
+| Grey on its lightest part | 5.21 | 4.94 | 4.55 | 6.41 | 5.67 |
 
-Where a page holds more than one thing to point at, each has a number: 1.2.1 to 1.2.5, 2.2.1 to 2.2.3, 3.1.1 to 3.1.6, 3.2.1 to 3.2.5, 4.1.1 to 4.1.3, 4.2.1 to 4.2.4. A person can then say "use 3.1.1" to a printer.
+**The glows, `book-glow-1`:**
 
-Notes on single pages:
+- The glow is the main colour over the ground, at the prototype's share. A colour under 2 to 1 on the deepest ground glows at 1 (.80 for the faint one): navy light in a black room.
+- The share is lowered by hundredths until the page's own light ink reads 4.5 on the lightest point **with the symbol over it**. For the faint glow the grey must read.
+- Grey stands on pages 3, 4, 7, 14 and 26 only before x .45, where the glow has run down to .15 (.40 for a navy). All other type there is near-white.
+- **The cover** is the main colour itself, as in the owner's picture. With white ink it runs from a light part (85 per cent of the value for dark) behind the symbol to a darker one (38 per cent of the dark ground) behind the name; every word stands before x .42, on the colour or darker. White ink and no symbol: no light part, for the name is as wide as the page. With dark ink the light part is 30 per cent white and there is no darker one, so type may cross it.
+- Page 28 has the board's ground: the deepest black with a dot every 24 units.
 
-- **1.4, the words.** Two to four words or short phrases stand one on each line, with the commas the person typed. A sentence stands as running text.
-- **1.4, the scales** show the point as a picture between the two end words; the end the brand leans to is bold. A screen reader gets the words of `axis-words-1` in place of the picture.
-- **3.1** also shows the colour's name and its one reason, under the line of help, when the board holds them (ORV-363).
-- **4.1** has one row for each family. A brand that writes in one script has fewer rows and a sample in that script; one family alone stands at 232 units.
-- Every text of the person is a text node: never markup and never a link, the website too.
+**Fields that touch:** under **1.5 to 1** a line of the brand's middle grey parts them, on every page. In a row of three or four fields the grounds change places when two that touch are under 2 to 1 (`bookFieldsOf`); the words stay where they are. So page 5 of the clinic runs background, dark, blue, and page 18 of the navy brand runs navy, background, dark.
 
-**Where each row of the spec is answered:** 1 on 3.1; 2 on 4.1; 3 in sections 10 and 11; 4 in section 11; 5 on 1.2; 6 and 7 on page 12, with the labels of section 3; 8, 11 and 12 in section 3; 9 in section 9; 10 in section 10; 13 in section 11; 14 in sections 3 and 13.
+**No colour yet:** the colour becomes the dark ground, its value for dark the near-white, and no page glows. The book is black and white until there is a colour.
 
-## 3. A value that is missing, a draft, or out of date
+## 4. The big shape, and the logo
 
-A page rests on the nodes of the last column above, but 2.2 rests on the logo only. The colour and the typefaces a page is dressed in do not count: their own pages carry that mark, or every page would.
+- **The big shape** is the brand's symbol in one quiet colour: near-white at .12 on dark; on the cover white at .17 with white ink, at .24 with dark ink. It is never the picture and never two colours. The openers show three crops: nearly whole, a close one, one that rises from the foot.
+- **A logo that is the name alone** gets no made-up symbol and is never cut. The whole name stands in the same quiet colour, .39 to .60 of the page wide, in a place free of large words: beside the list on an opener, under the idea on page 4, at the foot start of page 7. The same holds for a badge and for a symbol the cut could not tell apart.
+- **On the cover** the picked name itself is the big thing, 1178 wide, in the ink. While nobody picked it, the name stands there in type and the draft is small at the top.
+- **Every logo on a ground is one colour:** the ink on the colour, near-white on dark, the main colour or near-black on the background. The value for dark is for numerals and fields, never for a logo.
+- **Page 16 alone shows the picture itself.** It lies on the brand's background with `mix-blend-mode: multiply`, so its white lets the ground through and no box shows.
+- **The cut found nothing** (`none`, row 9 of ORV-375), and until that function is in: the picture stands on a white square of its own on 15, 18 and 23, with ORV-375's line "แยกสัญลักษณ์ออกจากชื่อไม่ได้ จึงใช้โลโก้ทั้งชิ้น" at the foot end. Page 18 says "ภาพตามที่วาด บนพื้นขาว" in place of the hex. Page 22 shows its rules in words alone, at 27. No page has a big shape, the cover sets the name in type and leaves the logo out, and the head shows the name.
+- **Too small to read:** where the letters of the whole logo would stand under 10 units high, the symbol stands alone. On the cover this happens to the long name.
 
-The state of each node is `standing` of ORV-368. The first line that fits wins:
+## 5. The states of a page
+
+A page rests on the nodes whose value it shows. What it is dressed in (its colour, its typefaces, the symbol in the head and behind the words) does not count: their own pages carry that mark, or every page would. The first line that fits wins:
 
 <!-- prettier-ignore -->
-| State | When | Mark at the top of the column | Lines at its foot | Button beside the page |
+| State | When | Row 1 of the foot | Button under the page |
+| --- | --- | --- | --- |
+| Not yet | the main value is not there | **ยังไม่มี** ตอบได้ที่: {node} / **Not yet** Answer it at: {node}. For the logo, and for a page drawn from another: ทำต่อได้ที่ / Go on at | "ไปที่{node}" / "Open {node}" |
+| Skipped | the person skipped it | **ข้ามไว้ก่อน** ทำต่อได้ที่: {node} / **Skipped for now** Go on at: {node} | the same |
+| Check again | one of its nodes is out of date | **ดูอีกครั้ง** สิ่งที่หน้านี้อิงอยู่เปลี่ยนไปแล้ว / **Check again** What it rests on has changed | the node that is out of date |
+| Draft | one of its nodes is a draft, rests on a skipped step, or has a gate not agreed to | who made it in bold, then what waits: **AI ร่าง** รอคุณตัดสินใจ: {nodes} / **Drafted by AI** Waits for your decision: {nodes} | the first of them |
+| Settled | the rest | who made it, in grey | none |
+
+- Gates are named first. On a page of several fields the row names the first step only: there is no room for two, and the button opens that one.
+- **Not yet:** the page stands on the background with its name small and its question large, near-black, 128 down to 60 units. No swatch, no picture, no download, no example. A page drawn from another says "หน้านี้รอหน้า {n} ก่อน" / "This page waits for page {n}".
+- **They never ask:** contents, the three openers, page 51. They rest on nothing, and page 51 never has a mark: it is the list of what is a draft and what is not.
+- **Pages 6 and 8** are the person's own answers. Page 6 waits only for a drafted colour, because its ring holds it: "คุณเขียนเอง รอคุณตัดสินใจ: สี". On page 8 a part with no answer keeps its place, loses its colour, asks its own question and says "ยังไม่มีข้อมูล ตอบได้ที่: กลุ่มลูกค้า" (row 5 of the spec). On 4 and 7 such a part is left out.
+- **A stand-in never gives an order.** Page 5: a name from the form says so and where to confirm it, in place of "write it this way"; the middle field asks while nobody answered. Page 16: a carried draft says "ยังไม่ได้เลือก" and where to pick. Page 28: reasons 2 and 3 say "AI ร่างบุคลิก กฎคำนวณสี" until the personality is agreed to.
+- **The picture:** while it loads or is being cut, its place stays empty on its ground and no text waits for it. When it cannot be loaded, the pages take the form of a cut that found nothing, with today's line `business.logoMark.imageFailed` in its place and no download button.
+- **Print** leaves out the pages that ask, their lines in the contents and the openers, and the opener of a chapter in which every page asks. Numbers do not move.
+
+## 6. Long, short, Thai and Latin
+
+All sizes are worked out once on the server, with the record, from the letter widths of the repo's own font files. Nothing is measured in the browser, so nothing jumps.
+
+- **`book-fit-1`, the size:** the largest step at which every word fits the line, every Thai phrase of 8 em or less stays on one line, and all lines fit the box.
+- **`phrase-first-1`, where Thai breaks:** in large type each stretch between two spaces is a block of its own. A line ends between phrases first, and inside one only when it is longer than the line; then the browser balances the lines.
+- **`thai-keep-1`, what a Thai line never ends on:** ไม่ ที่ และ หรือ ของ ให้ ใน จาก กับ เพื่อ โดย คือ เป็น แต่ กว่า ทุก ใจ การ ความ นัก ใบ, and new คน ("คนเดิม" broke in two). The word and the first letter after it stand in one span that does not break. No character is added, so a copied text is the person's own.
+- **New, a number keeps its unit:** "ใน 5 นาที" never breaks.
+- **`name-keep-1`, and new `name-keep-2`:** the brand's name, up to 24 letters, never breaks inside a text. A longer one never ends a line on คุณ ป้า ลุง น้า อา ตา ยาย เจ๊ เฮีย แม่ พ่อ นาย ร้าน บ้าน ครัว ไร่ สวน สาขา. Without it the cover broke "คุณยาย" in two.
+- **New, `book-lead-1`, how far lines of large Thai stand apart:** what the marks of that text need, between 1.2 and 1.42. Up: 1.11 em with a tone mark on a vowel, .93 with โ ใ ไ, else .87. Down: .30 with ุ ู, .23 with ญ ฐ ฎ ฏ ฤ ฦ, else .02. Add .06. The owner's picture stands at 1.2; at 1.42 for all, two short lines fell apart. Latin 1.12. Running text stays at 1.7, in small rows 1.6.
+- **Too long for the smallest step:** whole lines, 1.5 apart, then an ellipsis, and "อ่านส่วนที่เหลือได้บนกระดาน" / "The rest of the text is on the board" in row 1 of the foot. The name is never cut in a body. The phone form cuts nothing.
+- Large type hangs out .05 em, so letters stand on the text edge. No letter spacing on Thai; -.015 em on large Latin.
+
+## 7. The pages
+
+Boxes are shares of the page: `[x y w h]`. Sizes are units. "Steps" run down to the first that fits.
+
+<!-- prettier-ignore -->
+| Page | Ground | What stands where | Sizes and their steps | With less, or nothing |
 | --- | --- | --- | --- | --- |
-| Not yet | the page's main value is not there | "ยังไม่มี" / "Not yet" | none | "ไปที่{node}" / "Open {node}" |
-| Skipped | the person skipped it | "ข้ามไว้ก่อน" / "Skipped for now" | none | the same |
-| Check again | one of its nodes is out of date (`changed`) | "ดูอีกครั้ง" / "Check again" | who made it, the out-of-date line, then the waiting line if there is one | the node that is out of date |
-| Draft | one of its nodes is a draft, rests on a skipped step, or has a gate not agreed to yet | "ร่าง" / "Draft" | who made it, then "รอคุณตัดสินใจ:" / "Waits for your decision:" and the names, gates first | the first name in that line |
-| Settled | the rest | none | who made it | none |
+| 1 `cover` | `cover` | Symbol [.447 -.045, 1.025 high]. Small whole logo [.040 .064 .184 .168]. Name over .735, "Brand Book" over .890. A picked name-alone logo: [.040 .268 .920 .425] | Name 112 100 88 78 68 60 52 46 in .380 by .463 with white ink, .920 wide with dark ink. No symbol: 220 196 172 150 132 116 102 90 78 68 60 | No name: it asks. No logo: the name in type alone |
+| 2 `contents` | colour, dark, value for dark, background | Four columns of .250. In each: "หน้า 3" at .143, the chapter at .173, its pages from .255, the numeral over .880 | 16, 33, 16, 190. A column of 13 to 16 rows: rows of 24 units and all four numerals 120 | Column 4 is "ท้ายเล่ม" with page 51 and the symbol. Once chapter 04 is in it is 04, page 51 its last row. A page that asks: grey, ", ยังไม่มี". On screen only: how many pages still wait |
+| 3 `brandOpener` | `open` | Symbol [.490 .018, 1.063 high]; a whole name [.361 .375 .599]. Numeral [.031 .123], chapter at .363, the list in two columns over .880, .367 wide | 192, 52, 17 | No logo: the glow alone |
+| 4 `idea` | `open` | Symbol [.539 .025, 1.000 high]; a whole name [.460 .503 .500]. Label at .128, idea [.040 .173 .920 .500]. Three notes at .718, x .040 .357 .674, .286 wide, under a line: what it offers, the one thing to remember, business type | Idea 160 146 132 118 106 94 84 74 66 58 50 44. Notes 18, three lines | A note with no answer is left out and the others move to the start |
+| 5 `name` | background, colour, dark | Fields end at .397, .683, 1. The name once over all three, over .885, .920 wide; its ink changes at each border. Over it in each field, from .145: a label, a line, a note | Name 264 236 210 186 164 146 130 114 100 88 76 in .538. Label and note 16, line 27 | Section 5. Brands above or under it: `name.others` |
+| 6 `market` | `ink` | Label at .128, answer [.040 .168 .370 .313], the count under it over .880. Ring [.419 .115 .560 .755]: the brand's colour in the middle with a hand to its place, the other brands as dots on the ring with their names outside, near-black and near-white ones under it. A family two or more use is a lighter part of the ring | Answer 52 48 44 40 36 32 28. Names in the ring 16. Dots nearer than 8 degrees share a label; a name over 16 letters is shortened there and whole in the list for a screen reader and the phone | No other colours given: no ring. The answer [.040 .173 .920 .550], 128 114 102 92 82 72 64 56 48 42, and where colours can be added. Colours but no answer: the question stands in its place, at 27. Neither: the page asks |
+| 7 `positioning` | `open-1` | Symbol [.547 -.120, 1.000 high]; a whole name [.040 .670 .391]. Statement [.040 .173 .883 .375]. Block in the value for dark from [.470 .598] to the end and the foot: what only this brand gives | Statement 76 70 64 58 54 50 46 42 38 34. Block 56 52 48 44 40 36 32 28 in .461 by .163, clear of the label of the logo under it | No such answer: no block, and the statement may be .675 high |
+| 8 `audience` | background | Title at .123. At [.500 .128 .460]: how to use the page, and that no real customer was asked. Step 1, the customer, in the colour [.040 .258 .460 .623]. Step 2, their problem, on dark [.500 .418 .460 .463]. Both end at .880 | 60 54 48 42 38 34 30 26 and 48 44 40 36 32 28 24 | An empty step asks (section 5). Both empty: the page asks |
+| 11 `personality` | background | Words in one line at .168. How it should never feel at .328. Five bars from .393, .090 high, .009 apart, from edge to edge | Words 100 92 84 76 68 60 52 44, all one size. A sentence: 44 40 36 32 28 in .148. Bars 28, 24, 18 | See under the table |
+| 14 `logoOpener` | `open-1` | As 3. Symbol [.438 -.238, 1.550 high]; a whole name [.361 .288 .599] | | As 3 |
+| 15 `logoIdea` | `ink` | Label at .128, the brief [.040 .173 .920 .188]. From .413 three equal parts: name, plus, core idea, equals, logo [.234 by .313] in near-white; what each is, over .843 | Brief 62 56 50 46 42 38. Name and idea 72 66 60 54 48 42 38 34 30 27 24 in .258 by .300 | A picture from before briefs were kept: no brief, the sum starts at .250. No core idea in its frame: what they sell. Neither: it asks |
+| 16 `primary` | background | The picture [.240 .158 .520 .480], its label at .663. Two notes at .755 under a line: the kind of logo; that its name is drawn | Notes 18 | Not picked: the second note says so |
+| 18 `grounds` | colour, dark, background | The whole logo, .202 by .288, in the middle of each third at .493. At the foot, over .875: which ground, the logo's hex | 16 | No colour yet: two fields, dark and background, and the button opens Colour |
+| 22 `doNot` | dark cell, eight white | Three by three. In each cell the logo, .164 by .158, with one thing done to it by code (the wrong colour is the opposite hue); its name with a cross in the ink. The cell of the last one is the brand's grey nearest to the logo | 40, 16. The typed name is set in Sarabun or Inter at 400, 46 down to 16 | A Latin name alone: seven, no typed name |
+| 23 `history` | `ink` | One column for each draft of the round, all equal. Picture from .283, .225 high; from .545 its number and brief. The picked column stands in the colour from top to foot. No line and no arrow: they were asked for together | 40, 27, 18, 16 | Nothing picked: no coloured column, the carried one says "ใช้ไปก่อน". A pick from an older round stands first as "ภาพร่างจากรอบก่อน" |
+| 26 `colourOpener` | `open-2` | As 3. Symbol [.428 .403, 1.125 high]; a whole name [.361 .525 .599] | | As 3 |
+| 27 `colours` | background | One strip [.040 .118 .920 .763]: background .497, text .248, main colour .083 with the text on it, then .092 with its value for dark over the grey. 60, 30 and 10 on one line over .755, and under them that these shares are a starting point set by rules | Numerals 68, names 18 and 16, hex 18 and 17 | One value for light and dark: the last field is the grey alone, and a line says where the one value works |
+| 28 `why` | `board` | Title at .123. Three reasons under lines, x .040, .359 wide, at .238, .565 and .730: the words the colour started from with the one reason; what set the greys; what set the background. A thin line runs from each to its values at x .473, .487 wide: the colour with its name and hex, three greys, the background | Quote 40 36 32 28 24 in .130, reason 18 in three lines, hex 88 | Their own colour: "เจ้าของแบรนด์เลือกสีนี้เอง" and no reason. No personality: reason 1 alone |
+| 29 `reads` | the pairs | Three by two. Each field is the pair it measures: name, what it is good for, the ratio with two decimals cut and not rounded, two letters in the pair's own colours. Every word is in the ground's ink | 18, 16, 68, letters 100 | One value for light and dark: field 1 takes both rows |
+| 30 `onDark` | `ink` | Title at .123. A scene [.040 .260 .547 .620] made of the six dark values and the brand's own words, and beside it [.630 .260 .330 .620] the six values, each to be found in the scene | Idea 84 76 68 60 54 48 42 38, hex 27 | No core idea: what they sell takes its place |
+| 31 `colourRules` | background, dark, white, colour | Parted at x .565 and y .500. In each: a rule in 33 and its proof, a bar .341 by .100. Rule 3 shows the name and its ratio; under 4.5, where it says large text only, two large letters. Rule 4 crosses out a darker shade, never one that could be the value for dark | 33, 27, 16. The name in a bar 27 24 21 18 16, two lines sooner than cut | Two cautions at most under rule 1, culture before apps |
+| 32 `typefaces` | background, colour, dark | Fields as page 5. From .145 the family's name in its own letters, its job, weights, licence. At the foot two letters, and the sample line under them | 33, 16, letters 236, sample 24 | One family: the whole page in the colour, "Aa" at 640 |
+| 33 `typeSizes` | background | Six rows from .215: the step, how many times the reading text, the brand's own line | 84 48 36 30 24 22 | An idea and a name too long for a row: the sample letters |
+| 34 `thaiLatin` | `ink` | One line in each script at one size [.040 .173 .920 .430], the Latin one in the value for dark. At .565 the statement, .364 wide, and at x .439 five short rules in two columns | 104 96 88 80 72 64 56 48 42. One script: 144 130 116 104 92 82 74 and two rules | No words in a script: the sample letters, never a translation |
+| 51 `notTested` | background | Title at .123, one line at .195. Four empty rings of 132 at .260 with what still has to be checked. At .558 what code measured, and where everything came from, with the rule and model ids. Last, over .880, the line of row 6 | 40, 18, 21, 16 | No logo: the line says to do these once there is one |
 
-- The mark is a word in white on a solid dark label. It has no colour of its own, so it cannot be read as an alarm or as part of the brand.
-- **Not yet:** the field takes the brand's background and holds the page's question in large type, and under it "ตอบได้ที่: {node}" / "Answer it at: {node}". No swatch, no picture, no download, no example. The second page of a chapter says "หน้านี้รอหน้า 2.1 ก่อน" / "This page waits for page 2.1".
-- **No name:** the cover holds the question. **No colour at all:** the cover and 1.1 stand on the dark ground with white type, so the book is black and white until there is a colour. A palette held back by its checks counts as no colour.
-- **Page 12** never has a mark or a button: it is the list of what is a draft and what is not.
-- **Business:** a part with no answer reads "ยังไม่มีข้อมูล" / "Nothing given yet" in grey. The page itself never gets a mark; its button opens the node of the first empty part.
-- **Architecture "yes":** the line at the foot of 1.3 is today's `business.architecture.notInVersion`.
-- **The picture cannot be loaded:** today's line `business.logoMark.imageFailed` stands in its place, and there is no download button.
-- **Loading:** a picture that has not arrived leaves white in its place. No text waits for it.
+**Page 11, the bars.** The five scales have two ends, so a bar is two fields that touch, and the side the brand leans to is the longer one: 68, 60, 50, 40 or 32 per cent for points 1 to 5. The longer side is dark with its word bold, the other light with its word in grey. At point 3 the whole bar is dark and both words are bold. The one scale that leans most takes the main colour (the first of equals; none when all are 3). A screen reader gets the words of `axis-words-1`.
 
-Who made it, in one short label on every page (`plain-label-1`): written by you; your own choice; drafted by AI, chosen by you; drafted by AI; worked out by rules, not by AI; from the name in your form.
+**Numbers in a page** (5.1, 17.3) are the page's place in the list and a count. A page named in a text gets its number from the list. Neither is ever typed.
 
-## 4. The sheet
+## 8. Words
 
-A sheet is 297 by 210 mm, drawn in units: 1188 by 840, so 4 units are 1 mm. One CSS value sets the unit, `calc(100cqw / 1188)`, and every measure is a number of units. The sheet is then right at any width with no script, on the server and on paper.
-
-```
-0    52                     380  420                                          1136 1188
-+-----------------------------+------------------------------------------------------+
-|     01 Brand        [Draft] |                                                      |  40
-|                             |    the field: bleeds off the top,                    |
-|     1.1                     |    the end and the foot                              | 116
-|     Core idea               |                                                      | 250
-|     one line of help        |                                                      |
-|     a named extra           |                                                      |
-|                             |                                                      |
-|     who made it             |                                                      |
-|     what it waits for       |                                                      |
-|     ----------------------- |                                                      |
-|     name                  2 |                                                      | 788
-+-----------------------------+------------------------------------------------------+ 840
-```
-
-- **Grid:** 12 columns of 72 units, 20 between them, 52 at the sides. The column takes four of them. Text on a coloured field starts 52 in, at 472; text on a white field starts on the field's own line, 420. Both end at 1136. A background that is pure white is a white field.
-- **Cover:** the colour is 728 high, the white foot 112.
-- **Lines** are 1.5 units, in the brand's near-black. No radius, no shadow, no card.
+Prefix `business.book.`. `~` marks a hand-set place where a Thai line may break (\u200B). The mock's `WORDS` is the source for both string files. Names of nodes, colour families, greys and the ends of the scales are on the board already and stay as they are.
 
 <!-- prettier-ignore -->
-| Step | Units | In print | Weight | Used for |
-| --- | --- | --- | --- | --- |
-| Small | 18, line height 1.7 | 12.8 pt | 400, 600 | labels, marks, lines at the foot, name and page number. Nothing is smaller |
-| Reading | 22 and 26, line height 1.7 | 16, 18 | 400, 600 | the line of help, answers, makers |
-| Lead | 30, line height 1.5 | 21 | 500 | "Brand Book", subheading, the closing line |
-| Hex value | 34 | 24 | 600 | hex values, even digits |
-| Title | 50, line height 1.1 Latin and 1.42 Thai | 35 | 600 | the page's title |
-| Page code | 116 | 82 | 600 | 1.1, 2.1 and so on, in the colour when it reads |
-| The brand | 28 to 264, on the colour 44 at least; line height 1.12 Latin and 1.42 Thai | 20 up | 600 | name, idea, statement, words, samples: sized by section 5 |
-
-- Headings use the brand's heading faces, the rest its reading faces. 600 is the heaviest weight `fonts.css` declares.
-- Thai needs its line heights. Measured in the browser: Anuphan's tallest marks (ปี๊) and lowest vowels (ฐุ) take 1.401 em together, so 1.42 clears them; Sarabun's take 1.582, and 1.7 is the rule of DESIGN.md section 4. Letter spacing is -0.02 em, on Latin only.
-- Large type hangs out by 0.045 em (page codes 0.035), so the letters stand on the text edge and not their empty side space.
-
-## 5. Long, short, Thai and Latin
-
-All sizes are worked out once, on the server, with the page record. Nothing is measured in the browser, so nothing jumps.
-
-- **`book-fit-1`, the size.** The largest step at which every word fits the line, every Thai phrase of 8 em or less fits one line, and all lines fit the height. Letter widths come from the repo's own font files. Steps: name 264, 236, 212, 190, 170, 152, 136, 120, 106, 94, 82, 72, 62, 54, 44 in 1084 by 480; idea 168 down to 44 in 664 by 640; statement 62 down to 34 in 664 by 560; what they sell 64 down to 28 in 690 by 260.
-- **`phrase-first-1`, where Thai breaks.** In large type, each stretch between two spaces is a block of its own. A line breaks between phrases first, and inside one only when it is longer than the line; then the browser balances the lines.
-- **`thai-keep-1`, what a Thai line never ends on.** ไม่ ที่ และ หรือ ของ ให้ ใน จาก กับ เพื่อ โดย คือ เป็น แต่ กว่า ทุก ใจ การ ความ นัก ใบ. The word and the first letter after it stand in one span that does not break. No character is added, so a copied text is the person's own text.
-- **`name-keep-1`.** The brand's name, up to 24 letters, never breaks inside a text.
-- **Fixed Thai strings** carry hand-set break places (section 12).
-- **Too long for the sheet:** the text ends at a whole line with an ellipsis, and a line at the foot of the column says where to read the rest. Large text that is cut takes a line height of 1.5: at 1.42 a sliver of the hidden line showed. Most lines: idea 9, statement 10, personality sentence 7, what they sell 6, each of the four answers 3 lines at 26 units, 4 at 22 or 5 at 18, extras in the column 4, website 2, subheading 3. The phone form never cuts, and the name is never cut: the longest a project can have, 120 Thai characters, stands at 62 in five lines.
-
-<!-- prettier-ignore -->
-| Name | Size | Lines |
-| --- | --- | --- |
-| CLANG | 264 | 1 |
-| ชาหมอกเช้า | 212 | 1 |
-| คลินิกกายภาพบำบัดก้าวพอดี | 120 | 2 |
-| ร้านก๋วยเตี๋ยวเรือโบราณสูตรคุณยายริมคลองบางกอกน้อยสาขาสอง | 106 | 3 |
-
-## 6. The customer's colour, `book-paint-1`
-
-The colour is used as it is. It is never lightened, darkened or mixed to make a page work.
-
-<!-- prettier-ignore -->
-| Use | Rule |
+| Page | Thai / English |
 | --- | --- |
-| **As a ground** | Type on it is white or near-black, the one that reads better: the "text on it" of the board. Only type of **44 units or more** (24 px or more on a phone) stands there |
-| **As type or page code** on white or background | Only type of 44 units or more, and only when it reaches **3 to 1** on that ground. Else that type is near-black |
-| **As the square on a scale** | Always, with a near-black line around it, so a pale colour is seen too |
-| **As small type** | Never |
-| **Next to another ground or a swatch** | A line of 1 unit in the brand's middle grey when the two are under **1.25 to 1** |
-| **Small type** | On white, on the background or on dark, in the near-black and the grey of the brand. These come from the curated greys and reach 6.1 or more |
+| Frame | `title` Brand Book / Brand Book; `edition` ฉบับร่าง / draft; `pageNo` หน้า {n} / Page {n}; `chapter.brand` แบรนด์ / Brand; `chapter.logo` โลโก้ / Logo; `chapter.colourType` สีและตัวอักษร / Colour and type; `chapter.closing` ท้ายเล่ม / Last page; `mark.check` ดูอีกครั้ง / Check again; `mark.open` ยังไม่มี / Not yet; `by.own` คุณเขียนเอง / Written by you; `by.choice` คุณเลือกเอง / Your own choice; `by.picked` AI ร่าง คุณเป็นคนเลือก / Drafted by AI, chosen by you; `by.ai` AI ร่าง / Drafted by AI; `by.rules` คำนวณด้วยกฎ ไม่ได้ใช้ AI / Worked out by rules, not by AI; `by.form` มาจากชื่อในแบบฟอร์ม / From the name in your form; `waits` รอคุณตัดสินใจ: {nodes} / Waits for your decision: {nodes}; `stale` สิ่งที่หน้านี้อิงอยู่เปลี่ยนไปแล้ว / What it rests on has changed; `cut` อ่านส่วนที่เหลือได้บนกระดาน / The rest of the text is on the board; `nothing` ยังไม่มีข้อมูล / Nothing given yet; `answerAt` ตอบได้ที่: {node} / Answer it at: {node}; `goOnAt` ทำต่อได้ที่: {node} / Go on at: {node}; `afterPage` หน้านี้~ รอหน้า {n} ก่อน / This page waits for page {n}; `waiting` ยังเหลืออีก {n} หน้าให้คุณตัดสินใจ / Pages that still wait for you: {n}; `picture` ภาพร่างจาก AI {id} / AI draft picture {id}; `piece` ทำจากภาพร่างของ AI ยังไม่ใช่ไฟล์เวกเตอร์ / Made from an AI draft picture, not a vector file; `whole` แยกสัญลักษณ์ออกจากชื่อไม่ได้ จึงใช้โลโก้ทั้งชิ้น / The symbol cannot be told apart from the name, so the whole logo is used. |
+| Beside a page | `open` ไปที่{node} / Open {node}; `download` ดาวน์โหลดภาพโลโก้ / Download the logo picture; `downloadNote` ภาพร่างจาก AI ยังไม่ใช่ไฟล์เวกเตอร์ และยังไม่ได้ตรวจเครื่องหมายการค้า / An AI draft picture, not a vector file, and not checked for trademarks.; `realCustomer` หน้านี้แสดงคำตอบของคุณทั้งประโยค ถ้ามีชื่อลูกค้าจริง แก้ก่อนพิมพ์ได้ที่: กลุ่มลูกค้า / This page shows your answer in full. If it names a real customer, change it before you print, at: Audience. |
+| Page names | `page.cover` ปก / Cover; `page.contents` สารบัญ / Contents; `page.idea` แนวคิดหลัก / Core idea; `page.name` ชื่อแบรนด์ / The name; `page.market` ตลาด / Market; `page.positioning` จุดยืน / Positioning; `page.audience` ทำมาเพื่อใคร / Who it is for; `page.personality` บุคลิก / Personality; `page.logoIdea` แนวคิดของโลโก้ / The logo's idea; `page.primary` โลโก้หลัก / Primary logo; `page.grounds` โลโก้บนพื้นสามแบบ / On three grounds; `page.doNot` ข้อห้าม / Do not; `page.history` ภาพร่างของโลโก้นี้ / The drafts of this logo; `page.colours` สีของแบรนด์ / Brand colours; `page.why` ทำไมถึงเป็นสีนี้ / Why these colours; `page.reads` สีไหนอ่านออก / What reads on what; `page.onDark` สีบนพื้นเข้ม / On dark grounds; `page.colourRules` วิธีใช้สี / Colour rules; `page.typefaces` แบบตัวอักษร / Typefaces; `page.typeSizes` ขนาดตัวอักษร / Type sizes; `page.thaiLatin` ไทยกับอังกฤษ / Thai and Latin; `page.notTested` ยังไม่ได้ทดสอบ / Not tested yet |
+| Questions | `ask.name` แบรนด์ของคุณ~ชื่ออะไร / What is your brand called?; `ask.idea` ถ้าคนจำแบรนด์คุณได้~อย่างเดียว~ อยากให้จำอะไร / If people remember one thing about you, what is it?; `ask.market` เมื่อลูกค้าไม่เลือกคุณ~ เขาเลือกใครหรืออะไรแทน / When a customer does not choose you, who or what do they choose instead?; `ask.positioning` ลูกค้าได้อะไรจากคุณ~ที่ที่อื่นไม่มี / What do customers get from you that they cannot get elsewhere?; `ask.audience` เล่าถึงลูกค้าหนึ่งคน~ที่คุณอยากได้แบบนี้~เพิ่มอีกสิบคน / Describe one customer you would like ten more of.; `ask.problem` ตอนที่เขาเจอคุณ~ เขากำลังพยายาม~แก้ปัญหาอะไรอยู่ / What problem were they trying to solve when they found you?; `ask.personality` ถ้าแบรนด์ของคุณเป็นคน~ เขาเป็นคนแบบไหน / If your brand were a person, who would they be?; `ask.logo` โลโก้ของคุณ~หน้าตาเป็นแบบไหน / What does your logo look like?; `ask.colour` สีไหนคือ~สีของแบรนด์คุณ / Which colour is yours?; `ask.type` แบรนด์ของคุณจะเขียน~ด้วยอักษรอะไรบ้าง / Which scripts will your brand be written in?; `ask.architecture` แบรนด์นี้อยู่เหนือ~หรืออยู่ใต้แบรนด์อื่นหรือไม่ / Does this brand sit above or below other brands? |
+| Answers | `field.offer` สินค้าหรือบริการ / What it offers; `field.remember` สิ่งเดียวที่อยากให้คนจำ / The one thing to remember; `field.industry` ประเภทธุรกิจ / Business type; `field.customers` ลูกค้า / Customers; `field.problem` ปัญหาของลูกค้า / Their problem; `field.alternatives` สิ่งที่ลูกค้าเลือกแทน / What customers choose instead; `field.value` สิ่งที่ได้จากแบรนด์นี้เท่านั้น / Only from this brand; `field.never` ความรู้สึกที่แบรนด์ไม่ควรให้ / How it should never feel |
+| 5 | `name.write` เขียนแบบนี้ทุกครั้ง / Write it this way, every time; `name.same` ตัวสะกดเดิม เว้นวรรคเดิม / Same letters, same spaces; `name.fromForm` ชื่อนี้มาจากแบบฟอร์ม / This name comes from the form; `name.confirmAt` ยืนยันได้ที่: {node} / Confirm it at: {node}; `name.one` แบรนด์เดียว / One brand; `name.oneNote` ไม่มีแบรนด์อื่น~อยู่เหนือหรืออยู่ใต้ / No other brand above or under it; `name.trademark` เครื่องหมายการค้า / Trademark; `name.notChecked` ยังไม่ได้ตรวจชื่อนี้ / This name is not checked yet; `name.see` ดูหน้า {n} / See page {n} |
+| 6 | `market.where` สีของแต่ละแบรนด์~ อยู่ตรงไหนบนวงสี / Where each brand's colour sits; `market.many` หลายแบรนด์ใช้ / Several brands use; `market.one` แบรนด์เดียวใช้ / One brand uses; `market.none` ไม่มีแบรนด์ไหนในนี้ใช้ / None of these brands use; `market.share` แบรนด์ที่ใช้กลุ่มสีเดียวกับ{name}: {n} จาก {count} / Brands in the same colour family as {name}: {n} of {count}; `market.given` สีที่เจ้าของแบรนด์ให้มา ไม่ได้ค้นหาเพิ่ม / Colours given by the owner, not looked up; `market.noColours` ยังไม่มีสีของคู่แข่ง เพิ่มได้ที่: {node} (ไม่บังคับ) / No competitors' colours yet. Add them at: {node} (optional); `market.thin` มีสีมาแค่ {count} แบรนด์ ผลนี้จึงบอกได้คร่าว ๆ / Only {count} brands' colours, so this is a rough picture |
+| 8 | `audience.use` ทุกครั้งที่เขียน ถ่ายรูป หรือออกแบบ~ ให้นึกถึงคนนี้ก่อน / Whenever you write, photograph or design, think of this person first.; `audience.from` มาจากคำตอบของเจ้าของแบรนด์ ยังไม่ได้ถามลูกค้าจริง / From the owner's own answers. No real customer was asked. |
+| 11 | `personality.note` ห้าสเกลนี้บอกว่าบุคลิกเอนไปทางไหน ไม่ใช่ผลวิจัย / Five scales that show which way the personality leans, not research; `axis.leans` ค่อนไปทาง {end} / Leans to {end}; `axis.between` อยู่กลางระหว่าง {low} กับ {high} / Between {low} and {high} |
+| 15 | `logoIdea.brief` โจทย์ที่ใช้วาดโลโก้นี้ / The brief this logo was drawn from; `logoIdea.picture` ของใกล้ตัวหนึ่งอย่าง~ วาดให้เหลือเท่าที่จำเป็น / One everyday thing, drawn as simply as it can be.; `logoIdea.abstract-shape` รูปทรงง่าย ๆ สองสามชิ้น~ รวมกันเป็นรูปเดียว / Two or three plain shapes, joined into one.; `logoIdea.empty-space` ที่ว่างในรูป~ วาดอีกภาพหนึ่งขึ้นมา / The empty space in the shape draws a second picture.; `logoIdea.one-form` ทุกตัวอักษร~ สร้างจากเส้นชุดเดียวกัน / Every letter, built from the same few strokes.; `logoIdea.logo` โลโก้ / Logo |
+| 16 | `primary.symbol` สัญลักษณ์คู่กับชื่อ / Symbol plus name; `primary.word` โลโก้คือชื่อที่วาดขึ้น~ ไม่มีสัญลักษณ์แยก / The drawn name is the logo, with no symbol; `primary.drawn` ชื่อในโลโก้เป็นตัวที่วาดขึ้น / The name in the logo is drawn; `primary.drawnNote` อย่าพิมพ์ชื่อด้วยฟอนต์แทน / Never type it in a font instead.; `primary.notPicked` ยังไม่ได้เลือก / Not picked yet; `primary.pickAt` เลือกได้ที่: {node} / Pick it at: {node} |
+| 18 | `ground.signature` บนสีหลัก / On the main colour; `ground.dark` บนพื้นเข้ม / On dark; `ground.canvas` บนพื้นหลังของแบรนด์ / On the background; `ground.ink` โลโก้สี {hex} / Logo in {hex}; `ground.asDrawn` ภาพตามที่วาด บนพื้นขาว / The picture as it was drawn, on white |
+| 22 | `doNot.lead` {n} วิธีที่ทำให้~โลโก้ไม่ใช่โลโก้เดิม / {n} ways the logo stops being the logo; `doNot.squeeze` บีบหรือยืด / Squeeze or stretch it; `doNot.tilt` วางเอียง / Tilt it; `doNot.colour` ใช้สีอื่นที่ไม่ใช่สีแบรนด์~ ขาว~ หรือเกือบดำ / Use a colour other than the brand colour, white or near-black; `doNot.fade` ไล่สี / Fade one colour into another; `doNot.outline` ทำเป็นเส้นขอบ / Turn it into an outline; `doNot.shadow` ใส่เงาหรือแสง / Add a shadow or a glow; `doNot.type` พิมพ์ชื่อแทนโลโก้ / Type the name instead; `doNot.near` วางบนสีที่ใกล้กับสีโลโก้ / Put it on a colour close to its own |
+| 23 | `history.draft` ภาพร่างที่ {n} / Draft {n}; `history.brief` โจทย์ / Asked for; `history.picked` ที่เลือกใช้ / Picked; `history.carried` ใช้ไปก่อน / Used for now; `history.note` ทุกภาพเป็นภาพร่างจาก AI~ ภาพที่ไม่ได้เลือก~ไม่ใช่โลโก้ของแบรนด์ / Every picture is an AI draft. The ones not picked are not the brand's logo. |
+| 27, 28, 30 | `colour.background` พื้นหลัง / Background; `colour.text` ตัวอักษร / Text; `colour.main` สีหลัก / Main colour; `colour.onMain` ตัวอักษร~บนสีหลัก / Text on it; `colour.onDark` สีหลัก~บนพื้นเข้ม / Main on dark; `colour.small` ตัวอักษรรอง / Smaller text; `colour.line` เส้นแบ่ง / Line; `colour.greys` สีเทา / Greys; `colours.most` พื้นที่ส่วนใหญ่ / Most of the space; `colours.words` ตัวอักษรและพื้นเข้ม / Text and dark grounds; `colours.start` สัดส่วนนี้เป็นจุดเริ่มต้นที่ตั้งด้วยกฎ / These shares are a starting point set by rules; `colours.oneLight` สีหลักมีค่าเดียว ใช้ได้ทั้งบนพื้นสว่างและพื้นเข้ม / One value for the main colour, on light and on dark; `colours.oneGround` สีหลักมีค่าเดียว บนพื้นสว่างใช้เป็นพื้นสีเท่านั้น / One value for the main colour. On light grounds use it only as a ground; `why.from` จากคำของเจ้าของแบรนด์: {field} / From the owner's words: {field}; `why.own` เจ้าของแบรนด์~เลือกสีนี้เอง / The owner chose this colour.; `why.leans` บุคลิกค่อนไปทาง {end}~ จึงใช้{so} / The personality leans to {end}, so it takes {so}.; `why.between` บุคลิกอยู่กลางระหว่าง {low} กับ {high}~ จึงใช้{so} / The personality is between {low} and {high}, so it takes {so}.; `why.draft` AI ร่างบุคลิก กฎคำนวณสี / AI drafted the personality, rules worked out the colour; `greys.warm` เทาโทนอุ่น / warm greys; `greys.near` เทากลาง / neutral greys; `greys.cool` เทาโทนเย็น / cool greys; `canvas.soft` พื้นหลังขาวนวล / a soft off-white background; `canvas.bright` พื้นหลังขาวสว่าง / a bright white background; `onDark.lead` พื้นเข้มมีค่าสีของตัวเอง ไม่ใช่การกลับสีของพื้นสว่าง / Dark grounds have their own values. They are not the light ones turned around. |
+| 29 | `pair.onSignature` ตัวอักษรบนสีหลัก / Text on the main colour; `pair.textOnBackground` ตัวอักษรบนพื้นหลัง / Text on the background; `pair.signatureOnBackground` สีหลักบนพื้นหลัง / Main colour on the background; `pair.onSignatureDark` ตัวอักษรบนสีหลัก~ สำหรับพื้นเข้ม / Text on the main colour made for dark; `pair.textOnBackgroundDark` ตัวอักษรบนพื้นเข้ม / Text on dark; `pair.signatureOnBackgroundDark` สีหลักบนพื้นเข้ม / Main colour on dark; `reads.all` ใช้กับตัวอักษรได้ทุกขนาด / Text of any size; `reads.large` ใช้กับตัวใหญ่และไอคอน~ ไม่ใช้กับตัวเล็ก / Large text and icons, not small text; `reads.none` ไม่ใช้กับตัวอักษร~ ใช้เป็นพื้นสีได้ / Not for text, but fine as a ground; `reads.needs` ตัวเล็กต้องได้ 4.5~ ตัวใหญ่ต้องได้ 3 / Small text needs 4.5, large text 3; `reads.how` วัดจากค่าสี ไม่ได้กะด้วยสายตา / Measured from the values, not by eye |
+| 31 | `rules.n` ข้อ {n} / Rule {n}; `rules.1` สีหลักมีสีเดียว~ ที่เหลือคือพื้น ตัวอักษร~ และสีเทา / One main colour. The rest is background, text and grey.; `rules.2` บนพื้นเข้ม~ ใช้ค่าสีสำหรับพื้นเข้ม / On dark grounds, use the value made for dark.; `rules.2same` สีเดียวกันนี้~ ใช้ได้ทั้งพื้นสว่าง~และพื้นเข้ม / The same value works on light and on dark.; `rules.2ground` สีหลักมีค่าเดียว~ บนพื้นสว่าง~ใช้เป็นพื้นสีเท่านั้น / One value. On light grounds use it only as a ground.; `rules.3white` ตัวอักษรบนสีหลัก~ ใช้สีขาว / Text on the main colour is white.; `rules.3black` ตัวอักษรบนสีหลัก~ ใช้สีเกือบดำ / Text on the main colour is near-black.; `rules.3large` ตัวอักษรบนสีหลัก~ ใช้สีเกือบดำ~ และใช้ตัวใหญ่เท่านั้น / Text on the main colour is near-black, large text only.; `rules.4` ใช้ค่าสีตามนี้~ ไม่ปรับให้อ่อนหรือเข้มเอง / Use the value as it is. Never lighter or darker by eye.; `rules.status` สีนี้ใกล้กับสีแจ้งสถานะในแอป~ ถ้าจะทำแอป ควรแยกให้ต่างกัน / Close to the status colours of apps. Keep them apart if you build one.; `rules.yellow` ในไทย สีเหลืองมักถูกเชื่อมโยงกับสถาบันพระมหากษัตริย์ เป็นข้อควรพิจารณา ไม่ใช่ข้อห้าม / In Thailand, yellow is widely linked with the monarchy. A caution to weigh, not a rule against it.; `rules.political` ในไทย สีแดงหรือสีเหลืองที่ใช้เพียงสีเดียว เป็นสัญลักษณ์ของกลุ่มการเมือง เป็นข้อควรพิจารณา ไม่ใช่ข้อห้าม / In Thailand, red or yellow used alone has stood for political movements. A caution to weigh, not a rule against it. |
+| 32 | `face.inter` Inter / Inter; `face.anuphan` อนุพันธ์ / อนุพันธ์; `face.sarabun` สารบรรณ / สารบรรณ; `role.headingThai` หัวเรื่อง ภาษาไทย / Headings, Thai; `role.readingThai` เนื้อความ ภาษาไทย / Reading text, Thai; `role.latin` ภาษาอังกฤษและตัวเลข / Latin letters and numbers; `role.latinOnly` หัวเรื่องและเนื้อความ / Headings and reading text; `faces.weights` น้ำหนัก {w} / Weights {w}; `faces.licence` สัญญาอนุญาต: {licence} / Licence: {licence}; `faces.same` เวอร์ชันนี้ทุกแบรนด์~ใช้แบบตัวอักษรชุดเดียวกัน / In this version every brand gets the same typefaces. |
+| 33 | `size.1` พาดหัวใหญ่ / Largest heading; `size.2` หัวเรื่อง / Heading; `size.3` หัวเรื่องรอง / Subheading; `size.4` หัวเรื่องเล็ก / Small heading; `size.5` เนื้อความ / Reading text; `size.6` ตัวเล็ก / Small text; `sizes.times` {n} เท่า / {n} times; `sizes.how` ให้เนื้อความเป็น 1 ตัวเลขในแต่ละแถวบอกว่าใหญ่เป็นกี่เท่า ใช้ได้ทั้งบนจอและบนกระดาษ / Reading text is 1. Each number says how many times larger a line is, on a screen and on paper.; `sizes.start` ชุดขนาดนี้เป็นจุดเริ่มต้นที่ตั้งด้วยกฎ ทุกแบรนด์ได้เหมือนกัน / These sizes are a starting point set by rules, the same for every brand. |
+| 34 | `pairing.title` ไทยกับอังกฤษใช้ร่วมกัน / Thai and Latin together; `pairing.latin` ตัวอักษรอังกฤษ / Latin letters; `pairing.thai` ตัวอักษรไทย / Thai letters; `pairing.loopless` หัวเรื่องใช้ตัวไม่มีหัว / Headings without loops; `pairing.looplessNote` Anuphan ไม่มีหัว ซึ่งเป็นแบบ~ที่นิยมใช้กับหัวเรื่อง / Anuphan has no loops, the style commonly used for titles.; `pairing.looped` เนื้อความใช้ตัวมีหัว / Reading text with loops; `pairing.loopedNote` Sarabun มีหัว ซึ่งเป็นแบบ~ที่นิยมใช้กับเนื้อความ / Sarabun has loops, the style commonly used for text.; `pairing.spread` ไม่ถ่างตัวอักษรไทย / No extra space between Thai letters; `pairing.spreadNote` อย่าเพิ่มช่องไฟเพื่อให้เต็มบรรทัด / Never spread them to fill a line.; `pairing.weight` น้ำหนักเท่ากันทั้งสองภาษา / The same weight in both scripts; `pairing.weightNote` หนาคู่กับหนา ปกติคู่กับปกติ / Bold beside bold, regular beside regular.; `pairing.marks` เว้นที่ให้สระและวรรณยุกต์ / Room for Thai marks; `pairing.marksNote` ระยะบรรทัด 1.42 ในหัวเรื่อง~ 1.7 ในเนื้อความ / Line height 1.42 in headings, 1.7 in reading text.; `pairing.two` ใช้สองน้ำหนัก / Two weights; `pairing.twoNote` หัวเรื่องหนา เนื้อความปกติ / Headings bold, reading text regular.; `pairing.lines` ระยะบรรทัด / Line height; `pairing.linesNote` 1.12 ในหัวเรื่อง 1.7 ในเนื้อความ / 1.12 in headings, 1.7 in reading text. |
+| 51 | `checks.lead` โลโก้นี้ยังเป็นภาพร่าง จนกว่าจะตรวจครบสี่ข้อนี้ วงว่างคือข้อที่ยังไม่ได้ตรวจ / This logo is a draft until these four checks are done. An empty ring is a check not done yet.; `checks.leadNoLogo` เมื่อมีโลโก้แล้ว ต้องตรวจสี่ข้อนี้ก่อนใช้จริง / Once there is a logo, do these four checks before you use it.; `checks.end` ฉบับร่างนี้ยังไม่ได้ตรวจเครื่องหมายการค้า~ และยังไม่ได้ทดสอบกับผู้คน / This draft is not checked for trademarks and not tested with people.; `checks.1` โลโก้คล้ายของคนอื่นหรือไม่ / Does it look like someone else's mark; `checks.2` ให้คนนอกทีม 3 คนดู / Show it to 3 people outside the team; `checks.3` พิมพ์จริง~ที่ขนาดเล็กที่สุดที่จะใช้ / Print it at the smallest size you will use; `checks.4` ตรวจชื่อกับ~กรมทรัพย์สินทางปัญญา / Check the name with the trademark office; `checks.measured` วัดแล้ว / Measured so far; `checks.pairs` สีไหนอ่านออก หน้า {n} / What reads on what, page {n}; `checks.rivals` สีหลักเทียบกับคู่แข่ง หน้า {n} / Main colour against competitors, page {n}; `checks.source` ที่มา / Where this came from; `checks.answers` คำตอบเรื่องธุรกิจ / Business answers; `checks.ids` กฎและโมเดลที่ใช้: {ids} / Rules and models used: {ids} |
+| Around the pages | `of` Brand Book ของ {name} / Brand Book, {name}; `print` พิมพ์หรือบันทึกเป็น PDF / Print or save as PDF; `previous` หน้าก่อน / Previous page; `next` หน้าถัดไป / Next page; `count` {page} จาก {count} / {page} of {count}; `countLong` หน้า {page} จาก {count}: {title} / Page {page} of {count}: {title}; `jump` ไปที่หน้าอื่น / Go to another page; `print.check` บทที่ควรดูอีกครั้งก่อนพิมพ์: {chapters} พิมพ์เลยก็ได้ / Chapters to check before you print: {chapters}. You can still print; `print.empty` หน้าที่ยังไม่มีข้อมูล {n} หน้าจะไม่ถูกพิมพ์ / Pages left out because they are still empty: {n}; `back` กลับไปที่กระดาน / Back to the board |
+| Cards | `card.check` บางหน้าต้องดูอีกครั้ง / Some pages need another look; `card.missing` ยังขาด: {nodes} / Still missing: {nodes}; `card.draft` ฉบับร่าง / Draft; `card.filled` ครบทุกหน้าแล้ว / Every page is filled |
+| Not drawn in the mock | `skipped` ข้ามไว้ก่อน / Skipped for now; `name.others` อยู่เหนือหรืออยู่ใต้แบรนด์อื่น / It sits above or under other brands; `name.othersNote` เล่มนี้ยังไม่มีเรื่องความสัมพันธ์ระหว่างแบรนด์ / This book does not cover how the brands fit together yet; `history.older` ภาพร่างจากรอบก่อน / A draft from an earlier round |
 
-Why this holds for any colour: the better of white and near-black never falls under **4.25 to 1**, at a luminance of 0.197, where the common brand reds are. Large type needs 3. So no colour has to be refused, and no page needs a second layout. The one thing that changes from brand to brand is whether the page codes are in the colour or in near-black.
+## 9. The phone form
 
-<!-- prettier-ignore -->
-| Colour | Hex | White on it | Near-black on it | Used | On white | On the background | On dark | Page codes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tea, soft green | `#5A7D61` | **4.62** | 3.91 | white | 4.62 | 4.17 | 3.78 | colour |
-| Food stall, vivid orange | `#FF6A00` | 2.87 | **6.30** | near-black | 2.87 | 2.87 (white) | 6.30 | near-black |
-| Clinic, pale blue | `#BFDDF0` | 1.41 | **12.78** | near-black | 1.41 | 1.29 | 12.51 | near-black |
-| A mid red (test) | `#E53935` | 4.22 | **4.28** | near-black | 4.22 | 3.83 | 4.28 | colour |
-| Navy (test) | `#1B2A4A` | **14.22** | 1.27 | white | 14.22 | 13.02 | 1.24 | colour |
-| A near-white yellow (test) | `#FFF6CC` | 1.08 | **16.65** | near-black | 1.08 | 1.01 | 16.09 | near-black |
+Where the room for a page is under 720 px wide, a page is one column, at most 480 px wide and as long as it needs. The grounds stay: the fields of a page stand one under the other, each in its own.
 
-**On page 3.2** the ratio is shown with two decimals, cut and not rounded, as the board does. 4.5 or more: "ใช้กับตัวอักษรได้ทุกขนาด" / "Text of any size". 3 to 4.49: "ใช้กับตัวใหญ่และไอคอน ไม่ใช้กับตัวเล็ก" / "Large text and icons, not small text". Under 3: "ไม่ใช้กับตัวอักษร ใช้เป็นพื้นสีได้" / "Not for text, but fine as a ground". A sample that does not read is drawn all the same: seeing it is the point. That sample is hidden from a screen reader and is the only thing the contrast check of the stories may leave out, by its own selector.
-
-**Light and dark:** when the board holds two values of the colour (a palette from the rules), 3.1 shows both and 3.2.3 uses the dark one. When it holds one hex (picked, given or carried), the same value stands on both sides. Everywhere else in the book the light value is used.
-
-**With no greys decided** the book uses the middle set of today: near-black `#16151D`, grey `#5B5A66`, background `#F4F4F0`. With no typefaces decided it is set in the app's own three families, and 4.1 and 4.2 ask.
-
-## 7. The logo picture, `book-logo-1`
-
-The logo is a square picture with its own white ground. The book shows what the person really holds:
-
-- It is never cut out, blended, recoloured, turned white or cropped. A white version of the logo does not exist yet, so the book does not draw one.
-- **On white** it has no frame. The page and the picture are both white, so only the logo is seen.
-- **On the colour and on dark** it stands on a white plate as wide as the picture, 300 units, with its label under it on the same plate. The line in the column says why.
-- The picture is the same size on all three grounds, and the three stand on two shared lines.
-- Under each picture: "ภาพร่างจาก AI" / "AI draft picture" and the model id, on the screen and on paper (`logo-export-1`). An id breaks after its slash only.
-
-Not known: how pure the white of a real draft is. No recorded picture is in the repo. A ground of `#FAFAFA` or lighter cannot be seen on white; a darker one would show as a faint square on 2.1. ORV-364's run is the place to look.
-
-## 8. Four places, and the phone
-
-<!-- prettier-ignore -->
-| Place | The page is | For a screen reader |
-| --- | --- | --- |
-| Board card | the sheet at 1188 px, scaled to the card | hidden and out of the Tab order; the card has the name |
-| Viewer | the whole sheet, as large as the stage lets it. It stops shrinking at 660 px wide and scrolls instead | real text |
-| Long page | sheets up to 1120 px wide, 32 px apart | real text |
-| Paper and PDF | a sheet as wide as the paper |  |
-
-At 660 px the smallest type is 10 px and the type on the colour is 24 px, which still counts as large.
-
-**The phone form.** Where the stage or the column is under 720 px wide, a page becomes one column, at most 480 px wide: the book's column first, the field under it from edge to edge. 20 px at the sides. Sizes are px and do not scale: 14, 17, 18, 20, 24 for hex values, 32 for the title, 56 for the page code, 28 to 96 for the brand (24 at least on the colour). Light stands over dark on 3.1. There is no page number at the foot: the pager has it. No text is cut. With the browser zoomed to 200 per cent a desktop gets this form too, so the text can always be made larger.
+- 20 px at the sides. Type in px: 14 (13 for the label of the logo), 16, 17, 21, 25, title 28, chapter 36; the brand's words 88 down to 24 in 288 px.
+- The head and the foot are strips in the ground of the first and the last field. No text is cut.
+- **Cover:** the light and the symbol keep to the first 380 px and every word stands under them.
+- **Page 5** shows the name once on each ground. **Page 6** keeps the ring as a picture and puts its names in a list under it. **Page 11** keeps its bars, 66 px high. **Page 15** becomes a sum from top to bottom. **Page 22** has two columns. **Page 28** loses its lines.
+- The whole name as a big shape is left out: in one column no place is free of words.
+- A desktop zoomed to 200 per cent gets this form too, so the text can always be made larger.
 
 In dark mode only the parts around the pages turn dark. A page is paper: it looks the same in both.
 
-## 9. The board: the stage "Brand Book"
+## 10. The board, the viewer, the long page and the paper
 
-It is there as soon as one of the nine brand nodes holds something, and then with all five cards. Before that there is no stage.
+**The board: stage 04, "Brand Book".** It is there as soon as one of the nine brand nodes holds something, and then with all its cards. A chapter's card shows its opener: the numeral reads at any zoom, and the crop of the symbol tells the chapters apart.
 
 <!-- prettier-ignore -->
-| Card | Name | Place (board px) | Size | Shows | Opens at |
-| --- | --- | --- | --- | --- | --- |
-| `book` | Brand Book, 12 pages | 3400, -166 | 792 x 601 | page 1 | page 1 |
-| `book-brand` | 01 แบรนด์ / 01 Brand, 4 pages | 4248, -166 | 320 x 267 | page 2 | page 2 |
-| `book-logo` | 02 โลโก้ / 02 Logo, 2 pages | 4624, -166 | 320 x 267 | page 6 | page 6 |
-| `book-colour` | 03 สี / 03 Colour, 2 pages | 4248, 170 | 320 x 267 | page 8 | page 8 |
-| `book-type` | 04 ตัวอักษร / 04 Type, 2 pages | 4624, 170 | 320 x 267 | page 10 | page 10 |
+| Card | Name | Place (board px) | Size | Opens at |
+| --- | --- | --- | --- | --- |
+| `book` | Brand Book, 25 pages | 3400, -135 | 794 x 539 | page 1 |
+| `book-brand` | 01 แบรนด์ / 01 Brand, 7 pages | 4250, -135 | 320 x 242.5 | 3 |
+| `book-logo` | 02 โลโก้ / 02 Logo, 6 pages | 4626, -135 | 320 x 242.5 | 14 |
+| `book-colour` | 03 สีและตัวอักษร / 03 Colour and type, 9 pages | 4250, 161 | 320 x 242.5 | 26 |
+| later | 04 ใช้งานจริง / 04 In use | 4626, 161 | 320 x 242.5 | 35 |
 
-- Stage 04, name "Brand Book" in both languages. Cards are `CanvasNode`, kind `artifact`, `pad: "media"`; the cover is `size: "custom"` with a node width of 792, which makes it as tall as the two rows beside it.
-- The page on a card has the light hairline of the viewer's pages (`border.control-hover`), so a white page is seen as a page on a white card.
-- **Under the page, one line** in today's state style. First that fits: "มีหน้าที่ต้องดูอีกครั้ง" / "A page to check again"; "ยังขาด: {nodes}" / "Still missing: {nodes}"; "ร่าง" / "Draft"; "ครบทุกหน้าแล้ว" / "Every page is filled".
-- **Edges:** three into the cover, from Typography, Colour and Logo mark in that order from the top, meaning "derived", no label. Colour's runs through the gap between the two cards it passes. The chapters are parts of the book and have none.
-- **First view.** With the stage added, every card is still whole in every state from N4 to X2 at 1280, 1440, 1920 and 360 px, measured with the board's own search. Only N10 changes its zoom, by 0.01 at 1280 and 0.07 at 1920. New: when every step is done (D1, D2) and the board is wide, the five cards of the book are framed in place of the six brand cards. On a phone nothing changes.
-- The words around the board that say "guidebook" say "Brand Book" (section 12). They stay links to the long page. The cards open the viewer.
+- Measured on today's board with four cards of these sizes: nothing overlaps, and the two rows end on one line. The place of 04 stays empty and has no outline until its first page is in. The counts are read from the list.
+- `CanvasNode`, kind `artifact`, `pad: "media"`; the cover is `size: "custom"` with a node width of 794. A card draws one live page at 1280, scaled, with the light hairline of the viewer's pages (`border.control-hover`), hidden from a screen reader and out of the Tab order.
+- **Under the page, one line,** the first that fits: `card.check`, `card.missing`, `card.draft`, `card.filled`.
+- **Edges:** three into the cover, from Typography, Colour and Logo mark in that order from the top, meaning "derived", no label. The chapters are parts of the book and have none.
+- **First view:** measured in all 15 states of the run at 1280, 1440, 1920 and 360 px, every card is whole. Only N10 changes its zoom, by .01 at 1280 and .07 at 1920. When every step is done, a wide board frames these four cards (zoom .50, .60 and .91). A phone keeps today's first view: the cover is not whole there.
+- The words around the board that say "guidebook" say "Brand Book". They stay links to the long page. The cards open the viewer.
 
-## 10. The viewer
-
-`Dialog size="viewer"`, named "Brand Book ของ {name}" / "Brand Book, {name}". The title takes one line; a long name ends with an ellipsis.
-
-```
-+-----------------------------------------------------------------------+
-| Brand Book, name                                                    x |
-| +-------------------------------------------------------------------+ |
-| |                        the page, whole                            | |
-| +-------------------------------------------------------------------+ |
-| [Download the logo picture] note        < 6 of 12 >      [Print ...]  |
-+-----------------------------------------------------------------------+
-```
+**The viewer:** `Dialog size="viewer"`, named by `of`; a long name ends with an ellipsis.
 
 <!-- prettier-ignore -->
 | Control | Where | Notes |
 | --- | --- | --- |
-| Previous, next | centre of the foot | `Button` icon only, 40 px. Off on page 1 and page 12. When the one with focus turns off, focus goes to the other |
-| "6 จาก 12" / "6 of 12" | between them | A screen reader hears "หน้า 6 จาก 12: โลโก้" / "Page 6 of 12: Logo" after each turn |
-| "ไปที่{node}" / "Open ..." | start of the foot | By the table of section 3. Closes the viewer and opens that node's step, with the focus rule of ORV-367 |
-| Download | start, on 2.1 only | The sentence stands beside it, or under it when there is no room. Also there when the logo is a draft the run carried forward |
-| Print | end of the foot | On every page. Prints the whole book from any page |
+| Previous, next | centre of the foot | `Button` icon only, 40 px. Off on the first and the last page; when the one with focus turns off, focus goes to the other |
+| "6 จาก 25" / "6 of 25" | between them | A screen reader hears `countLong` after each turn |
+| The list of pages, new | end of the foot, before Print | `Select` in a box of 208 px, its name `jump`. Groups are the chapters, an option is "6 ตลาด", an opener "3 แบรนด์"; one that asks ends with ", ยังไม่มี". Typing 25 finds page 25 |
+| "ไปที่{node}" / "Open {node}" | start of the foot | By section 5. Closes the viewer and opens that node's step |
+| Download | start, on 16 only | Its sentence beside it, or under it when there is no room |
+| Print | end of the foot | On every page. Prints the whole book |
 | Close | top end | Today's X, and Escape. Focus goes back to the card that opened it |
 
-- **Keys:** left and right arrow turn a page, Home and End go to the first and the last. They work from anywhere in the viewer and never with Ctrl, Alt, Shift or Command.
+- **Keys:** left and right arrow turn a page, Home and End go to the first and the last, and new, PageDown and PageUp go to the next and the previous opener, as in the prototype. Never with Ctrl, Alt, Shift or Command, and not while the list is open.
 - **Swipe:** one finger, 48 px or more across, and at least 1.5 times further across than down. The stage lets the browser keep scrolling down and pinching.
-- A page is replaced at once, at its top. Nothing slides or fades, so there is nothing to switch off for reduced motion.
-- Opening puts focus on "next".
+- A page is replaced at once, at its top. Nothing slides or fades, so there is nothing to switch off for reduced motion. Opening puts focus on "next".
 - When a step of the run ends while the viewer is open, the page changes in place and its number stays.
-- No caption with the page's name: the page says it in large type already.
-- Under a 768 px window the foot is a stack: the page's buttons over the full width with the note under them, the pager, then Print as a ghost button. The pager then keeps its place from page to page.
-- Under a 720 px high window the stage's padding goes from 16 to 4 px, which keeps the sheet whole on a small laptop.
+- **Size:** as large as the stage lets it, less 1 px in height, so a whole page shows no scroll bar. Measured: 978 px wide in a window of 1280 by 800 (small type 12 px), 1138 at 1440 by 900, 722 at 1366 by 640 (9 px). It stops shrinking at 720 and the stage scrolls. Under a room of 720 the phone form takes over.
+- **Under a 1024 px window the foot is a stack:** the page's buttons over the full width with the sentence under them, the pager and the list in one row, then Print as a ghost button. Under a 720 px high window the stage's padding goes from 16 to 4 px.
+- While the viewer is open it keeps a copy of the whole book, shown on paper only and hidden from a screen reader. Each outline of the logo stands once in the document and the pages point to it (`<use>`), so a copy costs little: the mock, with the logos of four brands, is under 240 kB.
 
-## 11. The long page, print and download
+**The long page** is today's address, with the same sign-in and access notices. Header: "Brand Book", the name, Print as `primary`, "กลับไปที่กระดาน" as `secondary`; new under it, a row of links to the chapters. Pages up to 1120 wide, 32 apart, a page's buttons 12 under it at its start edge. Under 16 stand the download and its sentence, under 8 a line that asks the person to take a real customer's name out before they print. At the end, Print and Back again. Page titles are `h2`, in the viewer `h3`. "ไปที่{node}" is a link, `/business/<id>?step=<node>`: the board reads it once from its closed list of ids and ignores anything else.
 
-**The long page** is today's address, with the same sign-in and access notices. Header: "Brand Book", the name under it, then Print as `primary` and "กลับไปที่กระดาน" / "Back to the board" as `secondary`. Then the 12 pages. A page's buttons stand 12 px under it, at its start edge, by the same table. At the end, Print and Back again, both `secondary`. Up to 1168 px wide with 24 px at the sides, 16 on a phone. Page titles are `h2`; in the viewer `h3`.
-
-"ไปที่{node}" is a link to the board with that step open, `/business/<id>?step=<node>`. The board reads it once on load, from its closed list of ids, and ignores anything else. In the viewer it is a button.
-
-**Print**, tried in Chromium from the long page, from the viewer and from a 390 px wide window, 12 sheets each time:
+**Print,** tried in Chromium from the mock:
 
 <!-- prettier-ignore -->
-| Rule | Why |
+| Rule | Seen |
 | --- | --- |
-| `@page` A4 landscape, margin 0; one page on each sheet; the sheet is as wide as the paper | A browser or a printer that ignores the page rule, or has other paper, still prints whole pages, one on each sheet |
-| The sheet is 838 units high on paper, not 840 | At 840 the rounding pushed out an empty sheet after each page: 24 sheets |
-| `print-color-adjust: exact` on the sheet | Colours and swatches print with the browser's "background graphics" off |
-| The page's own ground turns transparent | Else dark mode prints a dark band where the paper is larger than the sheet |
-| No header, button, note, link or scroll bar. The app's header is hidden in `layout.tsx` | Row 4 |
-| While the viewer is open it keeps a second copy of the 12 pages, shown on paper only | Print then needs no other page and no wait. The copy has no ids and is hidden from a screen reader |
-| If the picture has not arrived, Print waits for it, 3 seconds at most | Else page 6 prints white |
+| `@page { size: 1280px 800px; margin: 0 }`, one page on each sheet | 25 sheets of 960 by 600 pt, from a 1328 px window and from a 390 px one; 24 for the clinic, which did not answer page 6 |
+| A page is 799.5 units high on paper | no empty sheet between two pages |
+| `print-color-adjust: exact` on the page | grounds, glows and swatches print with "background graphics" off |
+| Pages that ask, and their lines in the lists, are left out | an empty project gives 2 sheets, contents and page 51, still numbered 2 and 25 |
+| On A4 the whole page prints, with a white band over and under it | 25 sheets, no edge cut |
 
-**Download:** a link in the shape of a button, to the draft's own address, with the `download` name of `logo-export-1`. The route checks access again.
+- No header, button, note, link or scroll bar on paper; the app's own header is hidden, and the page's own ground turns transparent, else dark mode prints a dark band.
+- Beside Print, on screen: `print.check` when a chapter is out of date, `print.empty` when a page is left out. Neither stops the person.
+- If the picture has not arrived, Print waits for it, 3 seconds at most. The PDF is named "Brand Book {name}" by the page's title, set just before the print window opens and put back after.
+- **Download:** a link in the shape of a button to the draft's own address, with the name of `logo-export-1`. The route checks access again.
 
-## 12. Words
+## 11. What the record and the paint still need
 
-Prefix `business.book.` unless a full key is given. `\u200b` marks a hand-set place where a Thai line may break. No middle dot and no long dash.
+The record is being built beside this file (`book-pages.ts`, `book-paint.ts`, `book-fit.ts`, read at 20:10). Against it:
 
-<!-- prettier-ignore -->
-| Key | Thai | English |
-| --- | --- | --- |
-| `title` | Brand Book | Brand Book |
-| `of` | Brand Book ของ {name} | Brand Book, {name} |
-| `chapter.brand` | แบรนด์ | Brand |
-| `chapter.logo` | โลโก้ | Logo |
-| `chapter.colour` | สี | Colour |
-| `chapter.type` | ตัวอักษร | Type |
-| `page.cover` | ปก | Cover |
-| `page.idea` | แนวคิดหลัก | Core idea |
-| `help.idea` | ประโยคสั้น ๆ ที่บอกว่า\u200bแบรนด์นี้เกี่ยวกับอะไร | One short line that says what this brand is about. |
-| `page.business` | ธุรกิจของคุณ | The business |
-| `help.business` | คำของคุณเองจากแบบฟอร์ม | Your own words, from the form. |
-| `page.positioning` | จุดยืน | Positioning |
-| `help.positioning` | แบรนด์นี้มีไว้เพื่อใคร\u200b และให้อะไรที่ที่อื่นไม่ให้ | Who the brand is for, and what it gives that others do not. |
-| `page.personality` | บุคลิก | Personality |
-| `help.personality` | ถ้าแบรนด์นี้เป็นคน\u200b คนอื่นจะบรรยายเขา\u200bด้วยคำเหล่านี้ | The words people would use if this brand were a person. |
-| `page.logo` | โลโก้ | Logo |
-| `page.grounds` | บนพื้น\u200bสามแบบ | On three grounds |
-| `help.grounds` | ภาพนี้มีพื้นขาวติดมาด้วย\u200b บนสีและบนพื้นเข้ม\u200bจึงวางบนกรอบขาว | The picture carries its own white ground, so on colour and on dark it keeps a white square. |
-| `page.palette` | สีของแบรนด์ | Brand colours |
-| `help.palette` | สามสีที่ใช้คู่กัน\u200b ทั้งบนพื้นสว่าง\u200bและบนพื้นเข้ม | Three colours that go together, on light and on dark. |
-| `page.pairs` | สีไหน\u200bอ่านออก | What reads on what |
-| `help.pairs` | ตัวเลขยิ่งมากยิ่งอ่านง่าย\u200b ตัวเล็กต้องได้ 4.5 ขึ้นไป\u200b ตัวใหญ่ต้องได้ 3 ขึ้นไป | The higher the number, the easier to read. Small text needs 4.5 or more, large text 3 or more. |
-| `page.faces` | แบบ\u200bตัวอักษร | Typefaces |
-| `help.faces` | เวอร์ชันนี้ทุกแบรนด์\u200bใช้แบบตัวอักษรชุดเดียวกัน | In this version every brand gets the same typefaces. |
-| `page.atWork` | ตัวอักษร\u200bเวลาใช้จริง | Type at work |
-| `help.atWork` | คำของแบรนด์คุณเอง ในสี่ขนาด | Your brand's own words, at four sizes. |
-| `page.sources` | ที่มา | Where this came from |
-| `help.sources` | รวบรวมด้วยกฎ\u200bจากกระดานของคุณ\u200b ไม่ได้ใช้ AI รวบรวม | Put together by rules from your board. No AI put it together. |
-| `mark.draft` | ร่าง | Draft |
-| `mark.check` | ดูอีกครั้ง | Check again |
-| `mark.open` | ยังไม่มี | Not yet |
-| `by.own` | คุณเขียนเอง | Written by you |
-| `by.choice` | คุณเลือกเอง | Your own choice |
-| `by.rules` | คำนวณด้วยกฎ\u200b ไม่ได้ใช้ AI | Worked out by rules, not by AI |
-| `by.form` | มาจากชื่อในแบบฟอร์ม | From the name in your form |
-| `waits` | รอคุณตัดสินใจ: {nodes} | Waits for your decision: {nodes} |
-| `stale` | สิ่งที่หน้านี้อิงอยู่\u200bเปลี่ยนไปแล้ว\u200b ตรวจหน้านี้อีกครั้ง | Something this page rests on has changed. Check it again. |
-| `cut` | ข้อความที่ลงท้ายด้วย … ยาวเกินหน้านี้\u200b อ่านเต็มได้บนกระดาน | Text that ends in … is longer than this page. Read all of it on the board. |
-| `answerAt` | ตอบได้ที่: {node} | Answer it at: {node} |
-| `goOnAt` | ทำต่อได้ที่: {node} | Go on at: {node} |
-| `waitsForPage` | หน้านี้รอหน้า {code} ก่อน | This page waits for page {code} |
-| `ask.name` | แบรนด์ของคุณ\u200bชื่ออะไร | What is your brand called? |
-| `ask.idea` | ถ้าคนจำแบรนด์คุณได้\u200bอย่างเดียว\u200b อยากให้จำอะไร | If people remember one thing about you, what is it? |
-| `ask.positioning` | ลูกค้าได้อะไรจากคุณ\u200bที่ที่อื่นไม่มี | What do customers get from you that they cannot get elsewhere? |
-| `ask.personality` | ถ้าแบรนด์ของคุณเป็นคน\u200b เขาเป็นคนแบบไหน | If your brand were a person, who would they be? |
-| `ask.logo` | โลโก้ของคุณ\u200bหน้าตาเป็นแบบไหน | What does your logo look like? |
-| `ask.colour` | สีไหนคือ\u200bสีของแบรนด์คุณ | Which colour is yours? |
-| `ask.type` | แบรนด์ของคุณจะเขียน\u200bด้วยอักษรอะไรบ้าง | Which scripts will your brand be written in? |
-| `architecture` | แบรนด์เดียว\u200b ไม่มีแบรนด์อื่น\u200bอยู่เหนือหรืออยู่ใต้ | One brand, with no other brand above or under it |
-| `aiPicture` | ภาพร่างจาก AI | AI draft picture |
-| `ground.white` | บนพื้นขาว | On white |
-| `ground.colour` | บนสีหลัก | On the main colour |
-| `ground.dark` | บนพื้นเข้ม | On dark |
-| `side.light` | บนพื้นสว่าง | On light |
-| `side.dark` | บนพื้นเข้ม | On dark |
-| `colour.main` | สีหลัก | Main colour |
-| `colour.onMain` | ตัวอักษรบนสีหลัก | Text on it |
-| `colour.background` | พื้นหลัง | Background |
-| `pair.onMain` | ตัวอักษรบนสีหลัก | Text on the main colour |
-| `pair.mainOnWhite` | สีหลักบนพื้นขาว | Main colour on white |
-| `pair.mainOnDark` | สีหลักบนพื้นเข้ม | Main colour on dark |
-| `pair.onBackground` | ตัวอักษรบนพื้นหลัง | Text on the background |
-| `pair.greyOnBackground` | ตัวอักษรสีเทาบนพื้นหลัง | Grey on the background |
-| `reads.all` | ใช้กับตัวอักษร\u200bได้ทุกขนาด | Text of any size |
-| `reads.large` | ใช้กับตัวใหญ่และไอคอน\u200b ไม่ใช้กับตัวเล็ก | Large text and icons, not small text |
-| `reads.none` | ไม่ใช้กับตัวอักษร\u200b ใช้เป็นพื้นสีได้ | Not for text, but fine as a ground |
-| `face.anuphan` | อนุพันธ์ | อนุพันธ์ |
-| `face.sarabun` | สารบรรณ | สารบรรณ |
-| `role.headingThai` | หัวเรื่อง ภาษาไทย | Headings, Thai |
-| `role.readingThai` | เนื้อความ ภาษาไทย | Reading text, Thai |
-| `role.latin` | ภาษาอังกฤษและตัวเลข | Latin letters and numbers |
-| `role.latinOnly` | หัวเรื่องและเนื้อความ | Headings and reading text |
-| `sample.thai` | กขค อักษรของแบรนด์ Aa 123 | กขค อักษรของแบรนด์ Aa 123 |
-| `sample.thaiOnly` | กขค อักษรของแบรนด์ | กขค อักษรของแบรนด์ |
-| `sample.latin` | Aa Bb Cc 123 | Aa Bb Cc 123 |
-| `sample.pair` | Aa กข, or only the half the brand writes in | the same |
-| `level.headline` | หัวเรื่อง | Headline |
-| `level.subheading` | หัวเรื่องรอง | Subheading |
-| `level.reading` | เนื้อความ | Reading text |
-| `level.small` | ตัวเล็ก | Small text |
-| `answers` | คำตอบเรื่องธุรกิจ | Business answers |
-| `end` | ฉบับร่างนี้ยังไม่ได้ตรวจเครื่องหมายการค้า\u200b และยังไม่ได้ทดสอบกับผู้คน | This draft is not checked for trademarks and not tested with people. |
-| `download` | ดาวน์โหลดภาพโลโก้ | Download the logo picture |
-| `downloadNote` | ภาพร่างจาก AI ยังไม่ใช่ไฟล์เวกเตอร์ และยังไม่ได้ตรวจเครื่องหมายการค้า | An AI draft picture, not a vector file, and not checked for trademarks. |
-| `print` | พิมพ์หรือบันทึกเป็น PDF | Print or save as PDF |
-| `previous` | หน้าก่อน | Previous page |
-| `next` | หน้าถัดไป | Next page |
-| `count` | {page} จาก {count} | {page} of {count} |
-| `countLong` | หน้า {page} จาก {count}: {title} | Page {page} of {count}: {title} |
-| `card.check` | มีหน้าที่ต้องดูอีกครั้ง | A page to check again |
-| `card.missing` | ยังขาด: {nodes} | Still missing: {nodes} |
-| `card.filled` | ครบทุกหน้าแล้ว | Every page is filled |
-| `business.board.stage.book` | Brand Book | Brand Book |
-| `business.board.openGuidebook` | เปิด Brand Book | Open the Brand Book |
-| `business.next.done` | ดูทั้งหมดได้ใน Brand Book | See it all in your Brand Book. |
-| `business.next.doneSkipped` | เปิด Brand Book ได้เลย ขั้นที่ข้ามไว้กลับมาทำเมื่อไรก็ได้ | Open your Brand Book now, or come back to a skipped step any time. |
-| `business.next.path` | ทางสู่ Brand Book | Your path to the Brand Book |
+1. `BOOK_EDGE_UNDER` is 1.5 here, 1.25 there; `darkValueOf` of ORV-363 takes the 7 to 1 rule of section 3.
+2. `BookTheme` gains the thin lines (`border.subtle` of the greys, light and dark) and the mixes of the mock's style block 2, worked out once on the server: `open`, `open-1`, `low`, `faint`, `lit`, `shade`, `accent`, `logo`, `shape`, `wrong`.
+3. `bookGlowInkOf` tests the page's own light ink and has the symbol as its top layer. The cover is not measured over its whole glow, or white ink would leave no glow at all: it is measured before x .42.
+4. `positioning` holds the statement and `value`; `audience` holds `customers` and `problem`; the other answers leave these two.
+5. `nodes`: `grounds` adds `color`; `colours`, `reads`, `onDark` and `colourRules` add `identity-frame` while a grey or the background shows; the openers and `notTested` have none.
+6. `colourOpener` gives the symbol, as the other two openers do.
+7. `name` says if the name is saved or from the form, and gives `architecture` only when it was answered. `history` puts a pick from an older round first. `colourRules` adds `culture`. `primary` needs no reasons.
+8. `contents` lists every page of the list, with a flag on one that asks. `print` leaves those out, and the opener of a chapter in which every page asks.
+9. The boxes and steps of section 7 replace `BOOK_PAGE_BOXES`; `book-lead-1`, `name-keep-2` and the number rule join `book-fit.ts`.
 
-**Words that exist and are used as they are:** the names of the nodes (`business.node.*`), of the answers (`business.field.*`: `offer`, `customers`, `problem`, `alternatives`, `value`, `industry`, `website`, `remember`, `never`), the ends of the scales (`business.axis.*`), `business.state.empty`, `business.state.skipped`, `business.next.open`, `business.guidebook.backToBoard`, `business.logoType.symbolPlusName` and `.wordmark`, `business.logoMark.alt` and `.imageFailed`, `node.pages`; from ORV-373 `business.draft.by`, `business.draft.chosen`, `business.identity.leans` and `.between`.
+## 12. Builder tasks
 
-**The two Thai typefaces are named in Thai letters** because the font files in the repo hold no Latin letters for them: "Sarabun" would be drawn in Inter, and row 2 would not hold. The Latin name stands beside the role in small type, for a person who searches for the font. Both Thai names are the makers' own: สารบรรณ on Google Fonts, อนุพันธ์ on Cadson Demak's page (read 2026-12-24).
-
-## 13. What it needs from the cards before it
+`E` is `packages/intent-engine/src/business/`, `X` is `packages/design-system/src/examples/`, `W` is `apps/web/app/`.
 
 <!-- prettier-ignore -->
-| Card | What the book reads | Without it |
-| --- | --- | --- |
-| ORV-368 | `standing` of each node, `drafted` of the rule-made ones, the carried colour and logo, and `/business/<id>` refreshed as steps end | Rows 11, 12 and 14 cannot be shown |
-| ORV-363 | The picked or given hex as the main colour. Its name and its one reason, shown under the line of help on 3.1 when the board holds them | Today's rule-made colours show, light and dark |
-| ORV-364 | A picture in the colour | The black and white picture shows, marked "check again" when the colour came later |
-| ORV-367 | A way to open a node's step | Today's dialog opens |
-| ORV-373 | The labels of drafts, and the words of a personality point | The same words are added here |
-
-## 14. Components and files
-
-`CanvasNode`, `CanvasBoard`, `Dialog size="viewer"`, `ScrollArea`, `Button`, `PageHeader`: with the props they have. No token, recipe or shared component changes. The sheet is a part of this screen and lives in `examples`, as the panel does.
-
-The sheet needs a stylesheet, for the unit, the phone form and print: `packages/design-system/src/recipes/book.css`, imported once in `src/tokens/orivilo.css` after `recipes.css`. It holds no colour and no font name: the brand's values arrive as local properties set from the record, everything else reads `--ds-*`. Its sizes are numbers of the sheet's own unit (D8).
-
-The record, worked out by rules from the view. Keys, values and sizes only, no resolved text:
-
-```ts
-type BrandBook = {
-  name: string; // the working name, else the project's name
-  paint: BookPaint; // section 6
-  pages: BookPage[]; // 12, in order
-  makers: { by: BookBy; parts: { node: BookNode; page: number }[]; ids: string[] }[]; // page 12
-};
-type BookPage = {
-  id: BookPageId;
-  n: number;
-  code: string | null;
-  chapter: "brand" | "logo" | "colour" | "type" | null;
-  mark: "draft" | "check" | "open" | "skipped" | null;
-  by: BookBy | null;
-  waitsFor: BookNode[];
-  opens: BookNode | null; // the node of the page's button
-  value: BookValue | null; // one arm for each page; each text with its size and whether it is cut
-};
-```
-
-It is made on the server, in the two pages, and handed to the screens. The letters are counted there once, and a reading by AI never reaches it.
-
-## 15. Builder tasks
-
-`E` is `packages/intent-engine/src/business/`, `X` is `packages/design-system/src/examples/`, `W` is `apps/web/app/`. Test files stand beside each file.
-
-<!-- prettier-ignore -->
-| Task | Files | Rows | Starts after |
+| Task | Files | Rows | After |
 | --- | --- | --- | --- |
-| **B1. The record** | `E/brand-book.ts` (new), `E/book-paint.ts` (new), `E/book-fit.ts` and `E/book-advances.ts` (new), `packages/intent-engine/src/index.ts` | 1, 3, 5, 7, 8, 11, 12, the data half | ORV-368 PR 1. Paint and fit: now |
-| **B2. The sheets, the long page, print** | `X/brand-book.tsx`, `X/brand-book-text.ts`, `X/brand-book-screen.tsx`, `X/brand-book-fixtures.ts`, `X/brand-book.stories.tsx` (all new), `X/index.ts`, `packages/design-system/src/recipes/book.css` (new), `src/tokens/orivilo.css`, `src/i18n/messages/th.ts` and `en.ts`, `src/i18n/business-strings.test.ts`; `W/business/[projectId]/guidebook/page.tsx`, `W/business/data.ts` (the file name, the carried picture), `W/layout.tsx`; `apps/web/e2e/brand-book.print.spec.ts` (new); `docs/adr/0009-ai-through-openrouter.md` point 6 | 1 to 8, 11, 12, 13 | B1. ORV-363 and ORV-364 for the last stories |
-| **B3. The board and the viewer** | `X/brand-book-viewer.tsx` and its stories (new), `X/business-graph.ts`, `X/business-board.tsx`, `X/next-step.ts`, `X/business-board.stories.tsx`; `W/business/[projectId]/page.tsx` and `ProjectBoard.tsx` (the record, and `?step=`) | 3, 4, 9, 10, 11, 12, 14 | B2, ORV-367 |
-| **B4. The examples that show the old screen** | `X/orivilo-canvas.tsx`, `orivilo-canvas.data.ts`, `X/orivilo-landing.tsx`, `X/logo-mark.stories.tsx` and their tests take the new screen; then `X/guidebook.tsx`, `guidebook-text.ts`, `guidebook-fixtures.ts`, `guidebook.stories.tsx`, `E/guidebook.ts` and the unused `business.guidebook.*` words go | none | B3. Can be its own card (D6) |
+| **B1. The record** | `E/book-pages.ts`, `E/book-paint.ts`, `E/book-fit.ts` with section 11 | data half of 1, 3, 5, 7, 8, 11, 12, 15 to 18 | in work |
+| **B2. The pages, the long page, print** | `X/brand-book.tsx` becomes `X/brand-book-page.tsx` (frame, type) and one file for each chapter: `brand-book-brand.tsx`, `brand-book-logo.tsx`, `brand-book-colour-type.tsx`, `brand-book-closing.tsx`; `X/brand-book-text.ts`, `X/brand-book-screen.tsx`, fixtures and stories; `packages/design-system/src/recipes/book.css` from the mock; the two string files; `W/business/[projectId]/guidebook/page.tsx` | 1 to 8, 11 to 13, 15 to 18 | B1. The function of ORV-375 for every logo that can be cut |
+| **B3. The board and the viewer** | `X/brand-book-viewer.tsx` and its stories (new), `X/business-graph.ts`, `X/business-board.tsx`, `X/next-step.ts`; `W/business/[projectId]/page.tsx`, `ProjectBoard.tsx` | 3, 4, 9, 10, 11, 12, 14 | B2 |
+| **B4. The old book goes** | `E/brand-book.ts`, `X/guidebook.tsx`, `E/guidebook.ts`, the examples that draw them, unused words | none | B3 |
 
-B1 and B2 are one pull request: the book at its address, printable. B3 is the second; until it lands, "ไปที่{node}" on the long page opens the board without the step. B2 edits the two string files and B3 the board, so neither runs beside another card that does.
+One file for each chapter lets ORV-371, 375, 376 and 377 add pages without meeting in one file. Until ORV-375 is in, B2 builds the `none` form of section 4: the mock's fourth switch shows it. No token, recipe or shared component changes; the page's sizes are numbers of its own unit in its own stylesheet, as in version 1 (D8 there).
 
-**What the tests must hold:**
+**What the tests must hold:** the ratios of section 3 for the five colours and for a grid of all colours; no text under 4.5 on the lightest and the darkest pixel under it, in a play for each page, both languages, both forms, with and without a cut logo; no text under 14 units (13 px on a phone), past an edge, swallowed by its field or over another; the word "ฉบับร่าง" whole beside the longest name; one state of each kind on 4, 5, 16, 18 and 28; a project with one answer; `page.pdf()` sheets equal the pages that hold a value.
 
-- B1: the 12 pages in order; each state of section 3 for each page; in a project of drafts every page but 3 and 12 has a mark; no AI reading in the record. `book-paint-1` on the six colours of section 6, and over all luminances the better ink never under 4.25. `book-fit-1` on the four names of section 5 and on texts of 300 and 2,000 characters.
-- B2: a play for each page in both languages, sheet and phone form, for the three brands and two test colours: small text at 4.5 or more and large type at 3 or more on its own ground, no text outside its sheet, no type under 18 units, one start edge in the column, no two texts touching. A page of each state. In Chromium, `page.pdf()` gives 12 sheets, from the long page, from a 390 px window and in dark mode.
-- B3: a card opens its page; arrows, Home, End, swipe; focus back on the card; first views whole in all states, with and without the stage; no stage while no brand node holds anything; print from the viewer gives the same 12 sheets.
+## 13. The four made-up brands
 
-## 16. The three made-up brands
-
-Test data, written by the designer for the pictures. Not real businesses. Contracts of the values: `packages/intent-engine/src/business/`.
+Test data, in the mock's `BRANDS`. Nobody gave these answers.
 
 <!-- prettier-ignore -->
-|  | Tea (Thai) | Food stall (English) | Clinic (Thai) |
-| --- | --- | --- | --- |
-| Shows | everything settled | just after the run: drafts, one page out of date | a long name, answers left out, no logo yet |
-| Name | ชาหมอกเช้า | CLANG, from the form | คลินิกกายภาพบำบัดก้าวพอดี |
-| Business type | ชา | Street food | คลินิกกายภาพบำบัด |
-| What they sell | ชาใบเต็มจากไร่เดียวบนดอย ส่งถึงออฟฟิศในกรุงเทพฯ | Wok-fried rice and noodles from one very loud stall | กายภาพบำบัดหลังผ่าตัดเข่าและสะโพก นัดเป็นรายคน ครั้งละหนึ่งชั่วโมง |
-| Customers | พนักงานออฟฟิศที่อยากเลิกกาแฟแก้วที่สอง | Office crews and students with half an hour for lunch | คนที่เพิ่งผ่าตัดเข่า และลูกหลานที่พามา |
-| Their problem | บ่ายแล้วง่วง แต่กาแฟอีกแก้วทำให้นอนไม่หลับ | They queue for longer than they eat | not given |
-| What they choose instead | กาแฟแก้วที่สอง ชานมหวาน หรือชาซองในตู้ของออฟฟิศ | The food court, a box from the convenience store, or a delivery app | not given |
-| What only they give | ชาจากไร่เดียวที่เขียนวันเก็บไว้บนซอง | You watch your own plate being cooked, and you hear it before you smell it | นักกายภาพคนเดิมดูแลตั้งแต่ครั้งแรกจนจบ |
-| Positioning | สำหรับคนทำงานที่อยากตื่นโดยไม่ใจสั่น ชาหมอกเช้าคือชาใบเต็มจากไร่เดียว ที่เขียนวันเก็บไว้บนทุกซอง | For people with half an hour for lunch, Clang is the wok stall that cooks in front of you and hands it over while it still sizzles. (AI draft) | สำหรับคนที่กำลังหัดเดินใหม่หลังผ่าตัด ก้าวพอดีคือคลินิกที่นักกายภาพคนเดิมดูแลคุณตั้งแต่ครั้งแรกจนจบ |
-| Core idea | เช้าที่ไม่ต้องรีบ | Lunch you can hear (AI draft) | กลับไปเดินในแบบของคุณ ไม่ใช่แบบในตำรา (AI draft) |
-| To remember | ชาที่บอกวันเก็บ | not given | ที่นี่ไม่เร่งคนไข้ |
-| Personality | สงบ จริงใจ สดชื่น | Loud, quick, generous (AI draft) | ใจเย็น ชัดเจน ใส่ใจ |
-| Never | เร่งรีบ หรือขายของเก่ง | Fussy or precious | เย็นชาเหมือนโรงพยาบาล |
-| Colour, greys | `#5A7D61` picked, warm | `#FF6A00` given, middle, white background | `#BFDDF0` given, cool |
-| Scripts | Thai and Latin | Latin | Thai and Latin |
-| Logo | a shape drawn in code | letters drawn in code, black, older than the colour | none |
+| | Tea | Food stall | Clinic | Night Desk |
+| --- | --- | --- | --- | --- |
+| Shows | the owner's picture: symbol over name, four drafts, four other brands' colours | a name of 57 characters, a colour typed in, near-black ink, no other colours | a logo that is the name alone, a pale colour, two answers left out | English, Latin letters only, a colour close to black, a logo with its symbol beside the name |
+| Name | หมอกเช้า | ร้านก๋วยเตี๋ยวเรือโบราณสูตรคุณยายริมคลองบางกอกน้อยสาขาสอง | ก้าวพอดี | Night Desk |
+| Colour, greys, background | `#5A7D61`, warm, off-white | `#FF6A00`, middle, white | `#BFDDF0`, cool, off-white | `#1B2A4A`, cool, off-white |
+| Core idea | เช้าบนดอย บนโต๊ะทำงาน | รสเดิมของคุณยาย ในชามเล็กริมคลอง | กลับไปเดินในแบบของคุณ ไม่ใช่แบบในตำรา | Your books, closed by morning |
 
-## 17. Pictures
+The logos are shapes drawn by hand in code and cut into outlines with the function of ORV-375 as it stood at 18:45, so the mock holds the same kind of data. Their label reads `fixture/drawn-by-hand-1`. No AI was called.
 
-In `docs/specs/ORV-361/mock/`. A mock in headless Chromium: a scratch page with the sheet, the viewer and a scratch copy of today's board, on the real components, tokens, fonts and strings. **The logos are shapes drawn by hand in code, not AI work;** their label reads `fixture/drawn-by-hand-1` where a model id will stand. No AI was called.
+## 14. Pictures and what was checked
 
-<!-- prettier-ignore -->
-| Files | Show |
-| --- | --- |
-| `tea-01-cover` to `tea-12-sources` | all 12 pages of the tea brand, 1188 by 840 |
-| `stall-01-cover`, `stall-02-core-idea`, `stall-06-logo`, `stall-09-what-reads` | a short name; a draft; a page out of date; near-black page codes and a pair that does not read |
-| `clinic-01-cover`, `clinic-03-business`, `clinic-06-logo`, `clinic-08-colours` | a long Thai name; answers not given; no logo yet; a pale colour |
-| `board-1280-th-light`, `board-1440-en-dark` | the stage, framed as the done board will frame it |
-| `viewer-1280-th-light`, `viewer-1280-en-dark`, `viewer-360-th-light`, `viewer-360-en-dark` | the viewer with the download, and on a draft page |
-| `phone-form` | all 12 pages in the phone form, at the width a 360 px window gives |
-| `limits` | the longest texts the board can hold, a project with one answer, a mid red, a near-white yellow, a navy |
-| `tea-print.pdf` | the PDF of the long page, printed by the browser |
+In `docs/specs/ORV-361/mock/`: `target-pages-same.jpg`, `target-pages-changed.jpg` (the owner's); `pages-tea-th.jpg` and `pages-night-en.jpg`, all 25 pages; `pages-hard-colours.jpg`, pages 1, 3, 4, 18, 27 and 29 in the three hard colours; `states.jpg`, empty, draft, out of date, and a logo that could not be cut; `phone.jpg`, three pages in the phone form; `print.jpg`, the first two sheets of the PDF; `screens.jpg`, the board and the viewer on the real components. The numbers over the pages are those of the prototype.
 
-**Checked by script** on eight sets of data (the three brands, the longest texts in navy, one answer only, every kind of maker at once, the mid red, the near-white yellow), in both languages, as sheets and in the phone form, 360 pages in all: no text outside its sheet or past the end margin, no page too long, nothing under 18 units on a sheet or 14 px on a phone. Small text never under 6.14 to 1; large type never under 3.83 (the mid red as a headline on its background). Tried by hand on the mock board: Enter on a card, the arrows, Home, End, a swipe each way, a move down that turns nothing, Escape, focus back on the card.
+**By script, on the pixels:** 98 books, 2,450 pages. The four brands in both languages and all four states, on a sheet and at the width a 360 px window gives; five more colours (red, yellow, violet, black, blue); a logo that could not be cut; the picked draft in the last column; the longest texts the board can hold; colours without an answer; the culture lines. **0 findings:** no text under 4.5 to 1 (lowest 4.58), none under 14 units on a sheet or 13 px on a phone, none past an edge, swallowed by its field or over another. Earlier runs caught, and the rules above now hold: white type over the light of a cover without a symbol (3.19), and the English label of the logo running out of its field.
 
-Not in the pictures: the long page as a whole, the skipped mark, the note about cut text, a picture that fails to load, and the colour's name and reason.
+**By script, on the real components:** the board in 15 states at four widths, the viewer at nine sizes, its keys and its list of pages.
 
-## 18. Visual QA
+**Rules only, not drawn:** a skipped page, a brand above or under others, a pick from an older round, page 18 without a colour, a project with no core idea, chapter 04.
 
-- [ ] Each page of the three brands, Thai and English: one start edge in the column, nothing past the end margin, no clipped Thai mark.
-- [ ] A Thai line in large type ends at a phrase, never on a small word, and never inside the brand's name.
-- [ ] Every "Not yet" page: no swatch, no picture, no download; the button opens the node it names.
-- [ ] Draft, waiting and out-of-date pages say so on the paper as well as on the screen.
-- [ ] Viewer at 1280 by 800, 1366 by 640, 1024 by 768 and 360 by 800, light and dark: the pager keeps its place; the note stands beside the download.
-- [ ] The board at zoom 0.5: the five pages are told apart at a glance; the names of the chapters are on one line.
-- [ ] Printed on paper once, in colour and in black and white, from Chrome and from Safari on a Mac and an iPhone. Only Chromium was tried here.
+**Not tried:** Safari and Firefox, a real printer, a screen reader, a real AI draft (how white its white is decides page 16), live pages in the viewer and on the cards (`screens.jpg` holds pictures of them).
+
+## 15. Visual QA
+
+- [ ] Pages 1, 18 and 27 beside the owner's pictures: same grounds, same places, same weight.
+- [ ] Each brand, both languages: one start edge, no word on a line's edge or under a symbol that it cannot be read on, no clipped Thai mark, no line that ends on a small word.
+- [ ] The name on the cover and page 5 never breaks inside a word.
+- [ ] Every draft page says who made it and what it waits for; no page of a drafted book gives an order about the name or the logo.
+- [ ] A page that asks has no swatch and no picture, and is not in the PDF; the numbers in the contents are those on the sheets.
+- [ ] The clinic: the whole name, never cut, on 1, 3, 4, 7, 14 and 26. The navy brand: a line between navy and black wherever they touch.
+- [ ] The board at zoom .5: the openers are told apart. In English "03 Colour and type" fades out before its count at zoom .6.
+- [ ] The viewer at 1280 by 800, 1366 by 640, 1024 by 768 and 360 by 800, light and dark: the page is whole with no scroll bar, or scrolls; the pager keeps its place.
+- [ ] Printed once in colour on A4 from Chrome and Safari.
 - [ ] No violet or lime of ours inside a page.
 
-## 19. Decisions for the main session
+## 16. For the main session
 
-- **D1. The Thai typefaces carry their Thai names** (section 12). Recommended. The other way is to add Latin letters of both fonts for two words.
-- **D2. A done board opens on the Brand Book** and not on the six brand cards. Recommended: it is what the person came for, and its five pages show the same name, idea, logo, colours and letters. It changes the first view of D1 and D2 and their tests, nothing else.
-- **D3. Text too long for a sheet is cut with an ellipsis** and a line that says where the rest is. Recommended over continuation pages: "12 pages" stays true, and few answers are that long.
-- **D4. A colour with one value stands the same on light and on dark.** ORV-363 does not say what a picked colour becomes on dark. If it gives a second value, page 3.1 shows it with no change here.
-- **D5. The PDF's file name.** The browser takes it from the page's title, which today names the app. Recommended: "Brand Book {name}", set just before the print window opens and put back after. ORV-302 keeps project names out of titles and link previews; this one never leaves the person's browser.
-- **D6. When B4 is done.** The prototype and the landing example draw today's guidebook screen. Until B4 they show the old look, and the old files stay.
-- **D7. A brand that writes in one script** gets a sample in that script. Row 2 gives one sample, with Thai and Latin in it, which would show letters the brand does not have.
-- **D8. The sheet's sizes are numbers in its own stylesheet, not tokens.** Our rule asks for tokens on screens. A sheet is a printed page with its own unit, and the prototype's book is drawn the same way. Recommended, for this one file.
-
-Not part of the design, but seen on the way: agents wait for the quality gate with `until ! pgrep -f quality-gate.mjs`. That pattern also finds the waiting shells of other agents, so two of them can wait for each other for ever. `pgrep -f '^node .*quality-gate[.]mjs'` finds the gate only.
+- **D1. Row 7 of the spec and the logo's label.** The row says model ids stand once at the end; your list says on each page with a logo. This design does both: rule ids and text models once on page 51, the logo's model on each page that shows it. The row needs that half sentence.
+- **D2. Page 16 stands on the brand's background** with the picture's white let through, and not on a white page. It keeps the prototype's ground. If a real draft's white shows as a square, the fallback is a white page.
+- **D3. A logo that is the name alone on pages 4 and 7** stands under the text, and not behind it where your list puts the symbol: letters behind letters could not be read.
+- **D4. The grounds change places** for a pale and a very dark colour (section 3). Row 15 says the ground of the same page in the prototype; the page keeps its grounds, not their order.
+- **D5. The list of pages in the viewer** and PageDown to the next chapter are more than row 10 asks. With 25 pages, and 51 later, paging alone is too slow.
+- **D6. Titles are 40 on every page,** by your decision. The prototype has 62 on page 22 and 48 on page 51.
+- **D7. "ฉบับร่าง"** stands on settled pages too in the owner's pictures. By your decision it now shows only while a page has a mark.
