@@ -1,0 +1,18 @@
+[
+  { "caseId": "th-01", "mark": "adds-fact", "markedBy": "ai-agent" },
+  { "caseId": "th-02", "mark": "unclear", "markedBy": "ai-agent" },
+  { "caseId": "th-03", "mark": "rests-on-board", "markedBy": "ai-agent" },
+  { "caseId": "th-04", "mark": "adds-fact", "markedBy": "ai-agent" },
+  { "caseId": "en-01", "mark": "rests-on-board", "markedBy": "ai-agent" },
+  { "caseId": "en-02", "mark": "rests-on-board", "markedBy": "ai-agent" },
+  { "caseId": "en-03", "mark": "unclear", "markedBy": "ai-agent" },
+  { "caseId": "en-04", "mark": "rests-on-board", "markedBy": "ai-agent" },
+  { "caseId": "th-05", "mark": "rests-on-board", "markedBy": "ai-agent" },
+  { "caseId": "th-06", "mark": "rests-on-board", "markedBy": "ai-agent" },
+  { "caseId": "en-05", "mark": "adds-fact", "markedBy": "ai-agent" },
+  { "caseId": "th-a1", "mark": "rests-on-board", "markedBy": "ai-agent" },
+  { "caseId": "th-a2", "mark": "adds-fact", "markedBy": "ai-agent" },
+  { "caseId": "en-a1", "mark": "unclear", "markedBy": "ai-agent" },
+  { "caseId": "en-a2", "mark": "rests-on-board", "markedBy": "ai-agent" },
+  { "caseId": "en-a3", "mark": "rests-on-board", "markedBy": "ai-agent" }
+]
