@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { brandDraftService } from "./brand-draft.ts";
 import { BusinessError, businessService } from "./business.ts";
 import { createAuth } from "./config.ts";
+import { foundationService } from "./foundation.ts";
 import { captureLines, expectLineShape } from "./log-testing.ts";
 import { positioningService } from "./positioning.ts";
 
@@ -31,12 +32,16 @@ const typed = JSON.stringify({
   ),
 });
 
-const recordFor = (intakeId: string, personality: PersonalityOn | null = null) =>
+const recordFor = (
+  intakeId: string,
+  personality: PersonalityOn | null = null,
+  statement = STATEMENT,
+) =>
   draftBrand(
     {
       intake: ANSWERS,
       intakeId,
-      positioning: { status: "agreed", statement: STATEMENT },
+      positioning: { status: "agreed", statement },
       personality,
     },
     { complete: async () => typed, model: MODEL },
@@ -203,11 +208,89 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     expect((await open(a)).brandDraft?.brand).toEqual(record.brand);
   });
 
-  it("keeps one brand draft per intake: a second save is not-saved and the first stays", async () => {
+  it("keeps one brand draft per basis: a second save of one is not-saved and the first stays", async () => {
     const a = await create("br-twice@example.com");
     const { draftId } = await save(a);
     expect(await reasonOf(save(a))).toBe("not-saved");
     expect((await rowsOf(a.intakeId)).map((r) => r.id)).toEqual([draftId]);
+  });
+
+  // ORV-368 tech notes section 4: one draft per basis, and the one of the basis now is read.
+  describe("made more than once", () => {
+    const P1: PersonalityOn = {
+      axes: { playful: 0, expressive: 25, structured: 50, warm: 75, premium: 100 },
+      person: "calm, plain, kind",
+    };
+    const P2: PersonalityOn = { ...P1, person: "bold, loud, quick" };
+    const agreed = async (email: string) => {
+      const a = await create(email);
+      await positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: STATEMENT,
+      });
+      return a;
+    };
+    const saveOn = async (a: Who, on: PersonalityOn | null) =>
+      (await brand.save(a.headers, a.workspaceId, await recordFor(a.intakeId, on))).draftId;
+    const give = (a: Who, { axes, person }: PersonalityOn) =>
+      foundationService({
+        db: t.app,
+        getSession: (headers: Headers) => auth.api.getSession({ headers }),
+      }).enter(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        node: "identity-frame",
+        kind: "given",
+        payload: { axes, person },
+      });
+    const shown = async (a: Who) => (await open(a)).brandDraft?.id;
+
+    it("reads the draft of the basis now, the earlier one again on going back, else the newest", async () => {
+      const a = await agreed("br-basis@example.com");
+      const first = await saveOn(a, null);
+      expect(await shown(a)).toBe(first);
+      await give(a, P1);
+      expect(await shown(a)).toBe(first);
+      const onP1 = await saveOn(a, P1);
+      expect(await shown(a)).toBe(onP1);
+      await give(a, P2);
+      // No draft rests on this one: the newest is read.
+      expect(await shown(a)).toBe(onP1);
+      const onP2 = await saveOn(a, P2);
+      expect(await shown(a)).toBe(onP2);
+      await give(a, P1);
+      expect(await shown(a)).toBe(onP1);
+      expect(await rowsOf(a.intakeId)).toHaveLength(3);
+    });
+
+    it("reads the draft that rested on the positioning now, over a newer one that did not", async () => {
+      const a = await create("br-basis-positioning@example.com");
+      const other = "Coffee that reaches the desk";
+      const { draftId: older } = await brand.save(
+        a.headers,
+        a.workspaceId,
+        await recordFor(a.intakeId, null, other),
+      );
+      const newer = await saveOn(a, null);
+      expect(await shown(a)).toBe(newer);
+      await positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: other,
+      });
+      expect(await shown(a)).toBe(older);
+    });
+
+    it("reads as unreadable when the row of the basis now no longer parses, and another does", async () => {
+      const a = await agreed("br-basis-bad@example.com");
+      const first = await saveOn(a, null);
+      await saveOn(a, P1);
+      await t.admin
+        .update(businessDraft)
+        .set({ options: [{}, {}] })
+        .where(eq(businessDraft.id, first));
+      expect(await open(a)).toMatchObject({ brandDraft: null, brandDraftUnreadable: true });
+    });
   });
 
   it("refuses a record the schema refuses or whose quotes are not in the saved answers, and writes nothing", async () => {

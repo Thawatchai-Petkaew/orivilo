@@ -279,12 +279,18 @@ const ENV = {
 } as const;
 
 const entry = (e: Record<string, unknown>) => engine.storedEntrySchema.parse(e);
+// With no lineup a given personality still carries a candidate colour (`colour-carry-1` line 3), so
+// the project that draws in one colour skips the personality.
 const ENTRIES = (lineup: boolean) => [
   entry({
     id: "p",
     node: "identity-frame",
-    kind: "given",
-    payload: { axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 } },
+    ...(lineup
+      ? {
+          kind: "given",
+          payload: { axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 } },
+        }
+      : { kind: "skipped", payload: {} }),
     createdAt: "2026-11-19T04:00:00.000Z",
   }),
   entry({

@@ -19,9 +19,12 @@ import {
   type BrandDraftPositioning,
   givenAnswers,
   newestByNode,
+  type PersonalityOn,
   personalityNow,
   positioningGate,
   positioningNow,
+  samePersonality,
+  type StoredBrandDraft,
 } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -70,6 +73,24 @@ const draftRequestSchema = z
   .strict();
 
 type Drafting = Outcome<{ draftId: string }>;
+
+/** Whether a stored draft rested on what a new call would be given now (`brand.on`). */
+function restsOn(
+  draft: StoredBrandDraft,
+  statement: string | null,
+  personality: PersonalityOn | null,
+): boolean {
+  const held = draft.brand.on.personality ?? null;
+  if (draft.brand.on.positioning !== statement) return false;
+  return held === null || personality === null
+    ? held === personality
+    : samePersonality(held, personality);
+}
+
+const answered = (draftId: string): Ended<Drafting> => ({
+  value: { ok: true, value: { draftId } },
+  ending: { level: "info", outcome: "ok" },
+});
 
 export async function draftBrand(input: unknown): Promise<Drafting> {
   const h = await headers();
@@ -147,19 +168,14 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
         throw error;
       }
 
-      // 5. Preconditions (`draft-chain-1`, `draft-chain-2`). A stored brand draft is answered again, whatever the
-      // positioning is now. One that cannot be read is not none: it holds the unique key, so a new
-      // draft would be paid for and never saved. No limit is counted for any of them.
+      // 5. Preconditions (`draft-chain-1`, `draft-chain-2`). One brand draft per basis (ORV-368):
+      // a stored one that rests on what is now is answered again, and another basis makes a new one.
+      // One that cannot be read is not none: it holds the unique key, so a new draft would be paid
+      // for and never saved. No limit is counted for any of them.
       if (opened.brandDraftUnreadable) {
         return {
           value: fail("failed"),
           ending: { level: "error", outcome: "failed", reason: "failed" },
-        };
-      }
-      if (opened.brandDraft) {
-        return {
-          value: { ok: true, value: { draftId: opened.brandDraft.id } },
-          ending: { level: "info", outcome: "ok" },
         };
       }
       // What is sent is read from the database and never taken from the caller: the agreed statement,
@@ -174,12 +190,17 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
       });
       const statement = positioningNow(gate, choice, draft);
       const hasValue = givenAnswers(opened.intake).value !== undefined;
-      if (statement === null && !gate.skipped && hasValue) return refused("invalid-input");
+      const stillOpen = statement === null && !gate.skipped && hasValue;
+      // The person's own given personality, never a drafted one; a skip gives none.
+      const personality = personalityNow(newestByNode(opened.foundation), null);
+      // While the step is open no new draft can be made, so a stored one is answered.
+      if (opened.brandDraft && (stillOpen || restsOn(opened.brandDraft, statement, personality))) {
+        return answered(opened.brandDraft.id);
+      }
+      if (stillOpen) return refused("invalid-input");
       const agreed = gate.state === "given" || gate.state === "confirmed";
       const sent: BrandDraftPositioning | null =
         statement === null ? null : { status: agreed ? "agreed" : "draft", statement };
-      // The person's own given personality, never a drafted one; a skip gives none.
-      const personality = personalityNow(newestByNode(opened.foundation), null);
       // What the record would hold is measured before the call, so none is paid for and then refused.
       if (!brandDraftFits(sent, personality)) return refused("invalid-input");
 
@@ -237,19 +258,14 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
           drafted.record,
         );
         line("drafted");
-        return {
-          value: { ok: true, value: { draftId } },
-          ending: { level: "info", outcome: "ok" },
-        };
+        return answered(draftId);
       } catch {
         try {
           const again = await service.open(h, workspaceId, request.data.projectId);
-          if (again.brandDraft) {
+          // Only a draft of this basis: the one of an older basis is not what was just paid for.
+          if (again.brandDraft && restsOn(again.brandDraft, statement, personality)) {
             line("drafted");
-            return {
-              value: { ok: true, value: { draftId: again.brandDraft.id } },
-              ending: { level: "info", outcome: "ok" },
-            };
+            return answered(again.brandDraft.id);
           }
         } catch {
           // Reading it again failed too: the save failed.

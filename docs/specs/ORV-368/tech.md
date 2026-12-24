@@ -39,17 +39,19 @@ New pure module `packages/intent-engine/src/business/run.ts`. The list, in run o
 
 Each entry also has `holdFor`, the gates a person must agree before the run may start it. It is empty on all three. That is the "stop per node" of the spec's bounds: a later choice by the owner is one word in this list.
 
-**State of a step**, worked out, first match wins:
+**State of a step**, worked out, first match wins (order changed on 2026-12-24, ORV-374 comment 11514: a live claim comes first):
 
 | State     | When                                                                                                                                                                      |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `running` | A claim younger than 120 s with no end, also while a filled step is made again                                                                                            |
 | `filled`  | Every node it fills holds a draft or an answer, or was skipped. For the logo: a pick, or a round with at least one picture. A step the person did first is never paid for |
-| `running` | A claim younger than 120 s with no end                                                                                                                                    |
 | `failed`  | Its newest claim ended with a reason, or is older than 120 s with no end                                                                                                  |
 | `waiting` | A node it rests on has no value or is out of date, a gate in `holdFor` is not agreed, or it is `positioning` and the "value" answer is missing                            |
 | `ready`   | None of the above                                                                                                                                                         |
 
+- A `filled` step also carries the reason and the retry time of its newest claim, when that claim failed and at least one node it fills is a draft or out of date. So a failed "draw again" says why on a node that still shows its old picture. When every node it fills is the person's own, there is no reason to show.
 - The run takes the first `ready` step, and none while another step of the run is `running`.
+- A person's press claims nothing on a `waiting` step whose `holdFor` is empty: its door would refuse it, and the failed claim would keep the run from that step for good.
 - A failed step does not stop the others. If `brand` fails, architecture, name and logo type still show; personality, core idea, colour, typography and logo wait and name the cause.
 - **No "value" answer.** The form requires only the name and the idea, and a positioning cannot be drafted without the value answer. The run then goes on as after a skip: `brand` is drafted from the answers alone (`draft-chain-2`, one more line in the door of ORV-362), and Positioning shows its open question. Without this rule a short form would stop the run at its first node.
 - The logo is not drawn on a core idea that is already out of date; the person drafts again first. The run then never pays for a picture that is wrong when it arrives.
@@ -64,14 +66,17 @@ Each entry also has `holdFor`, the gates a person must agree before the run may 
 **The client.** One hook, `useBrandRun`, in the board's wrapper. It keeps no list of its own and reads `view.run`:
 
 1. The run is on and a step is `ready`: call `runStep({ projectId, step, by: "run" })`, then refresh the page's data.
-2. A step is `running`, here or in another tab: refresh every 3 s until it ends.
+2. A step is `running`, here or in another tab: ask `readRun` every 3 s, and refresh the page's data only when the number of events has changed.
 3. Otherwise: do nothing.
 
 Closing, reloading and a second tab need no code of their own: each page reads the same state and applies the same three lines. If a call gets no answer three times in a row, the hook stops and the line says the server cannot be reached, with a button to go on.
 
+**Why it asks before it refreshes** (added 2026-12-24, from the report of ORV-374's first task). `router.refresh()` on a server that gives no answer becomes a full navigation: `next/dist/client/components/router-reducer/fetch-server-response.js`, version 16.4.6, "Falling back to browser navigation". A refresh every 3 s would then turn a short loss of connection into the browser's error page, and what the person typed would be gone. A rejected `readRun` is one more call with no answer, and three in a row stop the hook.
+
 **The actions**, in `apps/web/app/business/run-actions.ts`:
 
-- `runStep({ projectId, step, by })`: session, approved list, `write` limit, strict input, open the project, step state, claim, then `after(...)` from `next/server`, and the answer `started` or `not-now`. The work inside `after` calls the step's door and writes the end with a closed word.
+- `runStep({ projectId, step, by })`: session, approved list, `write` limit, strict input, for the run the number of events, open the project, step state, claim, then `after(...)` from `next/server`, and the answer `started` or `not-now`. The work inside `after` calls the step's door and writes the end with a closed word.
+- `readRun({ projectId })`: session, approved list, the project, then `{ ok: true, events: n }`, the number of the run's events on the newest answers. One small read, no limit counted and nothing written. `view.run.events` holds the same number, so the two can be compared.
 - `setRun({ projectId, to: "on" | "stopped" })`: the same checks, then one event. `on` is "go on" and the offer of row 12.
 
 **Why the work goes on after the answer.** Next.js sends a page's server actions one at a time (its own guide, `node_modules/next/dist/docs/01-app/02-guides/server-actions.md`, "Sequential dispatch on the client", version 16.4.6). A logo round takes up to 65 s. If the run awaited it, a person's save in the panel would wait behind it and row 6 would fail. With `after`, the action answers in the time of a few queries, and a step under way finishes even when the page closes. It is not a queue or a worker: nothing starts a next step without an open page.
@@ -97,7 +102,7 @@ Closing, reloading and a second tab need no code of their own: each page reads t
 | `claim_id`, `outcome`, `retry_at`                             | On `ended` only. Outcome: `done`, `ai-failed`, `ai-not-configured`, `ai-rate-limited`, `ai-spend-cap`, `failed`. `retry_at` only with `ai-rate-limited` |
 
 - Unique: `(intake_id, step)` where `kind = 'claimed' and by = 'run'`; and `claim_id` where `kind = 'ended'`. A shape check holds which columns go with which kind.
-- `packages/auth/src/run.ts`: `readRun(tx, ...)`, and `runService` with `claim`, `end` and `set`. `claim` locks the project row and reads the events again. For the run it needs: the newest of `started` and `stopped` is `started`, the step is in its `steps`, and no claim of the run is live. For anyone it needs that no claim of this step is live. Anything else answers `not-now`.
+- `packages/auth/src/run.ts`: `readRun(tx, ...)`, and `runService` with `claim`, `end` and `set`. `claim` locks the project row and reads the events again. The run's claim also carries the number of events read before the project was opened, and another number is `not-now`: a step a person made between the view and the claim is never paid for again. For the run it needs: the newest of `started` and `stopped` is `started`, the step is in its `steps`, and no claim of the run is live. For anyone it needs that no claim of this step is live. Anything else answers `not-now`.
 - The run belongs to one set of answers. New answers from the board make a new intake, which has no `started`, so nothing runs; the board offers a run with its cost.
 - **Consent.** `createProject` gains a second argument, `{ run: true }`, sent by the form only when it shows the cost line. The `started` event is written in the transaction that saves the project. A project without it never starts by itself (row 12), and `steps` keeps that true for steps added later.
 - Not chosen: the stop in the browser's storage. Another device would go on and spend after a stop.
@@ -199,7 +204,7 @@ Added to that table for the rule-made nodes: `draft` while any value they were w
 - The page sends a project id, a step id from the closed list and `by`. Workspace and person come from the session; drafts, claims and consent from the database. Another workspace's project answers `not-found`.
 - Opening a link starts a paid call only on a project whose form showed the cost. The run pays for each step at most once per set of answers, so a loop in the page cannot spend more.
 - A teammate who opens the board also drives the run, under their own limits and the one workspace cap.
-- The door reads the session again inside `after`. A person who signs out before that ends the step with `failed`.
+- The door reads the session again inside `after`. A person who signs out before that leaves the claim with no end, because writing one needs the session too; after 120 s the step reads as failed.
 - Events hold ids and closed words only; `created_by` is tagged `personal`, the rest `internal`. New log words: `business/runStep`, `business/setRun` and the step `brand-run`.
 - `security` reviews the server PR.
 

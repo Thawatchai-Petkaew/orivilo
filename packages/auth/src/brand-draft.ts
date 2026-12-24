@@ -1,12 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { and, businessDraft, businessIntake, eq, sql } from "@orivilo/db";
+import { and, businessDraft, businessIntake, desc, eq, sql } from "@orivilo/db";
 import type { Tx } from "@orivilo/db/client";
 import {
   BRAND_DRAFT_JOB,
   type BrandDraft,
   brandDraftSchema,
   checkBrandDraftAgainst,
+  newestByNode,
+  type PersonalityOn,
+  personalityNow,
+  positioningGate,
+  positioningNow,
+  samePersonality,
   type StoredBrandDraft,
+  type StoredChoice,
+  type StoredDraft,
   type StoredEntry,
   type StoredIntake,
 } from "@orivilo/intent-engine";
@@ -16,23 +24,62 @@ import { logStep } from "./log.ts";
 
 /**
  * The brand draft of a business project (ORV-362 tech notes section 4.1), every call through the one
- * door (ADR 0002): one inserted `business_draft` row per intake, the three core ideas in `options`
- * and the personality in `brand`. It is a proposal and never a value. A row is parsed again on every
- * read; one that no longer parses is never shown, and a proposal never closes the whole project.
+ * door (ADR 0002): one inserted `business_draft` row per intake and basis (ORV-368: what the draft
+ * rested on, `brand.on`), the three core ideas in `options` and the personality in `brand`. It is a
+ * proposal and never a value. A row is parsed again on every read; one that no longer parses is never
+ * shown, and a proposal never closes the whole project.
  */
 
+/** What a brand draft of an intake would rest on now. */
+export type BrandBasis = { positioning: string | null; personality: PersonalityOn | null };
+
 /**
- * The brand draft of an intake of the workspace, or null when it has none. A stored draft that no
- * longer parses, or whose quotes are no longer in the saved answers, is `unreadable` with one
- * `stored-invalid` line that holds closed words only; the row is left as it is, and it still holds
- * the unique key, so no other draft of the intake can be saved.
+ * The basis now: the positioning now (`positioningNow`) and the personality the person has given,
+ * never a drafted one, as the door of the draft records them in `brand.on`.
+ */
+export function brandBasisOf(
+  intakeId: string,
+  positioning: { choice: StoredChoice | null; draft: StoredDraft | null },
+  entries: readonly StoredEntry[],
+): BrandBasis {
+  const { choice, draft } = positioning;
+  const gate = positioningGate({
+    newestIntakeId: intakeId,
+    choice,
+    draftOfNewest: draft !== null,
+  });
+  return {
+    positioning: positioningNow(gate, choice, draft),
+    personality: personalityNow(newestByNode(entries), null),
+  };
+}
+
+/** Whether a stored `brand` rests on the basis. Asked of the raw column, so a bad row still counts. */
+function restsOn(brand: unknown, basis: BrandBasis): boolean {
+  const on = brandDraftSchema.shape.brand.shape.on.safeParse(
+    (brand as { on?: unknown } | null)?.on,
+  );
+  if (!on.success || on.data.positioning !== basis.positioning) return false;
+  const held = on.data.personality ?? null;
+  return held === null || basis.personality === null
+    ? held === basis.personality
+    : samePersonality(held, basis.personality);
+}
+
+/**
+ * The brand draft of an intake of the workspace, or null when it has none: the one that rests on the
+ * basis, else the newest, so going back to an earlier choice finds its draft with no call. A chosen
+ * draft that no longer parses, or whose quotes are no longer in the saved answers, is `unreadable`
+ * with one `stored-invalid` line that holds closed words only; the row is left as it is, and it still
+ * holds the unique key, so no other draft of its basis can be saved.
  */
 export async function readBrandDraft(
   tx: Tx,
   workspaceId: string,
   intake: { id: string; answers: StoredIntake },
+  basis: BrandBasis,
 ): Promise<StoredBrandDraft | "unreadable" | null> {
-  const [row] = await tx
+  const rows = await tx
     .select()
     .from(businessDraft)
     .where(
@@ -42,7 +89,8 @@ export async function readBrandDraft(
         eq(businessDraft.job, BRAND_DRAFT_JOB),
       ),
     )
-    .limit(1);
+    .orderBy(desc(businessDraft.createdAt), desc(businessDraft.id));
+  const row = rows.find((r) => restsOn(r.brand, basis)) ?? rows[0];
   if (!row) return null;
   const parsed = brandDraftSchema.safeParse({
     job: row.job,
@@ -90,8 +138,8 @@ export async function readDraftModels(
 export function brandDraftService(deps: AccessDeps) {
   return {
     /**
-     * Saves the record of a `brand-draft` for an intake of the workspace: one row per intake, never
-     * changed. The record is parsed by the engine's `brandDraftSchema` and its quotes are checked
+     * Saves the record of a `brand-draft` for an intake of the workspace: one row per intake and
+     * basis, never changed. The record is parsed by the engine's `brandDraftSchema` and its quotes are checked
      * against the saved answers first, so this door holds the record's shape whatever the caller did
      * before it. An intake that is not in the workspace is `not-found`. Any insert failure is
      * `not-saved`, a closed word, so no driver text, which holds the draft, reaches a caller's log.

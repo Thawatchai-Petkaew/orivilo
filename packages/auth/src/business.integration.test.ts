@@ -103,6 +103,8 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       .from(businessIntake)
       .where(eq(businessIntake.projectId, projectId));
     expect(rows).toHaveLength(1);
+    // ORV-368: with no second argument the run has no event.
+    expect((await service.open(a.headers, a.workspaceId, projectId)).run.events).toEqual([]);
     expect(rows[0]).toMatchObject({
       workspaceId: a.workspaceId,
       createdBy: a.user.id,

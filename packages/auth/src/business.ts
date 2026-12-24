@@ -6,6 +6,7 @@ import {
   businessReadingSchema,
   checkIntake,
   INTAKE_VERSION,
+  type RunEvent,
   type StoredBrandDraft,
   type StoredChoice,
   type StoredDraft,
@@ -14,11 +15,12 @@ import {
   storedIntakeSchema,
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
-import { readBrandDraft, readDraftModels } from "./brand-draft.ts";
+import { brandBasisOf, readBrandDraft, readDraftModels } from "./brand-draft.ts";
 import { readFoundation } from "./foundation.ts";
 import { logStep } from "./log.ts";
 import { readLogo, type StoredLogo } from "./logo.ts";
 import { readPositioning } from "./positioning.ts";
+import { insertStarted, readRun } from "./run.ts";
 
 /**
  * Business projects (ORV-281), every call through the one door (ADR 0002). A project and its
@@ -97,8 +99,9 @@ export interface OpenedProject {
    */
   positioning: { intakeId: string; choice: StoredChoice | null; draft: StoredDraft | null };
   /**
-   * The brand draft of the newest intake (ORV-362), with its row id, or null when there is none or
-   * the stored one no longer parses. A proposal, as the positioning draft is.
+   * The brand draft of the newest intake (ORV-362), with its row id: the one that rests on what is
+   * now, else the newest (ORV-368). Null when there is none or that one no longer parses. A
+   * proposal, as the positioning draft is.
    */
   brandDraft: StoredBrandDraft | null;
   /** A brand draft of the newest intake is stored and can no longer be read; `brandDraft` is null. */
@@ -115,6 +118,11 @@ export interface OpenedProject {
    * null for each when there is none. It holds no storage key and no URL.
    */
   logo: StoredLogo;
+  /**
+   * The events of the run after the form for the newest intake (ORV-368), oldest first, and the
+   * database's time when they were read: the `run` input of the engine's view.
+   */
+  run: { events: RunEvent[]; now: number };
 }
 
 export function businessService(deps: AccessDeps) {
@@ -122,11 +130,14 @@ export function businessService(deps: AccessDeps) {
     /**
      * Saves a project and its first intake in the workspace. `raw` goes through the engine's
      * `checkIntake` again, so this door holds the bounds whatever the caller did before it.
+     * `run: true`, which the form sends only when it showed the cost, writes the run's `started`
+     * event in the same transaction (ORV-368); without it the run never starts by itself.
      */
     async create(
       headers: Headers,
       workspaceId: string,
       raw: unknown,
+      options: { run?: boolean } = {},
     ): Promise<{ projectId: string }> {
       const checked = checkIntake(raw);
       if (!checked.ok) throw new BusinessError("invalid-input");
@@ -139,8 +150,9 @@ export function businessService(deps: AccessDeps) {
         await tx
           .insert(project)
           .values({ id: projectId, workspaceId, name: projectName, createdBy: userId });
+        const intakeId = randomUUID();
         await tx.insert(businessIntake).values({
-          id: randomUUID(),
+          id: intakeId,
           workspaceId,
           projectId,
           version: intake.version,
@@ -153,6 +165,7 @@ export function businessService(deps: AccessDeps) {
           website: intake.website,
           createdBy: userId,
         });
+        if (options.run === true) await insertStarted(tx, { workspaceId, intakeId, userId });
         return { projectId };
       });
     },
@@ -282,8 +295,13 @@ export function businessService(deps: AccessDeps) {
           id: row.id,
           answers: intake,
         });
-        const brandDraft = await readBrandDraft(tx, workspaceId, { id: row.id, answers: intake });
         const foundation = await readFoundation(tx, workspaceId, found.id);
+        const brandDraft = await readBrandDraft(
+          tx,
+          workspaceId,
+          { id: row.id, answers: intake },
+          brandBasisOf(row.id, positioning, foundation),
+        );
         const logo = await readLogo(tx, workspaceId, found.id);
         return {
           project: found,
@@ -297,6 +315,7 @@ export function businessService(deps: AccessDeps) {
           draftModels: await readDraftModels(tx, workspaceId, foundation),
           foundation,
           logo,
+          run: await readRun(tx, workspaceId, row.id),
         };
       });
     },
