@@ -66,13 +66,13 @@ A symbol that is itself a row of like shapes over a name whose letters join is t
 
 - `smallest.logo`: the width of the whole logo at which its letters are `letterMm` 2 in print and `letterPx` 10 on a screen, rounded up (0.1 mm, 1 px).
 - `smallest.symbol`: `symbolMm` 5 and `symbolPx` 16, the symbol's longer side. Null unless `split`.
-- With no line of letters (`not-clear` only), `letters`, `clearSpace` and `smallest.logo` are null. Nothing is guessed.
+- With no line of letters (`not-clear`, or a logo asked for as the name alone whose letters give no line), `letters`, `clearSpace` and `smallest.logo` are null. Nothing is guessed: the band of rule 4 is not used for a name alone.
 
-`proportions` (`split`): `symbolShare { value, top, bottom }` of the whole height; `gap { value, share, axis, from, to }` between the facing edges, the upper or left one first, with the name's edge the letters' line when stacked, and `share` of the height (`y`) or width (`x`); `nameToSymbolWidth`; `centred` (centres across within 2% of the width); `symbolCentreX`, `nameCentreX`.
+`proportions` (`split`): `symbolShare { value, top, bottom }` of the whole height; `gap { value, share, axis, from, to }` between the facing edges, the upper or left one first, with the name's edge, when stacked, that of its line of letters nearest the symbol, and `share` of the height (`y`) or width (`x`); `nameToSymbolWidth`; `centred` (centres across within 2% of the width); `symbolCentreX`, `nameCentreX`.
 
 ## The other lockup (`LOCKUP_RULE`, in letter heights)
 
-- From stacked, side by side: symbol 2 high, gap 0.75, the middle of the letters' line on the symbol's middle. Symbol first.
+- From stacked, side by side: symbol 2 high, gap 0.75, the middle of the letters' line on the symbol's middle. Symbol first. Beside two lines, a symbol as high as the name's box stands level with it.
 - From side by side, stacked: symbol 3 high but no wider than the name, gap 0.75 to the name's box (marks included), both centred. Symbol on top.
 
 ## Bounds and fallbacks
@@ -94,4 +94,7 @@ Work: fixed passes over the pixels, then over the bounded parts and points; curv
 - A colour shape that touches another loses half a gap on that side, so one narrower than that is lost. A thin outline of a second colour around a shape can be lost the same way.
 - An accent painted across a whole stroke separates the two ends of the stroke from it, as the colours do.
 - A symbol part with the letters' height and foot reads as a letter, as in the trial.
+- The letters of a line are counted as its parts of like height and foot, so a letter drawn in two strokes counts twice and two joined letters once.
+- A second line is not looked for when the first already holds 0.8 of the written name's letters, and a line of one part is never taken.
+- The height of a line is the middle height of its letters, so a mixed-case Latin line measures as its small letters. A large Thai line over it can pass 2.5 times that and is then left with the symbol (one of the 16 real drafts).
 - The tests draw their pictures in code. The trial's 13 and the 16 real drafts of ORV-364 are not in this repository; a run over them is noted in the PR.

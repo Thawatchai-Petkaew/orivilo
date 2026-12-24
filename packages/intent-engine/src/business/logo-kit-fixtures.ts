@@ -73,7 +73,7 @@ export function paint(picture: Picture, colour: Colour, ...shapes: Shape[]): Pic
 const W = 18;
 type Glyph = { advance: number; shapes: (x: number, base: number) => Shape[] };
 
-/** Letters of 100 px on the baseline; strokes of 18 px. */
+/** Letters of 70 to 100 px on the baseline; strokes of 18 px. */
 const GLYPHS: Record<string, Glyph> = {
   L: {
     advance: 90,
@@ -126,7 +126,8 @@ export function advanceOf(text: string): number {
   return [...text].reduce((sum, c) => sum + (GLYPHS[c]?.advance ?? 0), 0);
 }
 
-export function word(text: string, x: number, base: number): Shape[] {
+/** `scale` 1 gives letters of 70 px on the baseline, with an `L` of 100. */
+export function word(text: string, x: number, base: number, scale = 1): Shape[] {
   const shapes: Shape[] = [];
   let at = x;
   for (const c of text) {
@@ -135,7 +136,13 @@ export function word(text: string, x: number, base: number): Shape[] {
     shapes.push(...glyph.shapes(at, base));
     at += glyph.advance;
   }
-  return shapes;
+  if (scale === 1) return shapes;
+  // Shrunk or grown about the start of the baseline.
+  return shapes.map(
+    (shape): Shape =>
+      (px, py) =>
+        shape(x + (px - x) / scale, base + (py - base) / scale) * scale,
+  );
 }
 
 /** A symbol of two parts: a ring with a disc at its heart, 2r + 30 px wide. */
