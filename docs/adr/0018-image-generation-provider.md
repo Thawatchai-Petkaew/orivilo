@@ -669,3 +669,19 @@ Confirmation: not confirmed yet; follow-up: PR 1 of ORV-368, where `packages/int
 - A colour the person changes later marks the logo out of date and offers a new round with its cost. A pick drawn in black and white gets one offer to be drawn in colour. Nothing is drawn by itself, and a pick is never replaced by itself.
 
 Confirmation: not confirmed yet; follow-up: PR 1 of ORV-364, where `packages/intent-engine/src/business/logo-prompt.test.ts` fails when two of the four ideas are the same, when a colour word or a letter differs from its rule, or when a skipped core idea leaves a line empty; `logo-image.test.ts` fails when an order in any value reaches a line outside the data block, when a frame of the first run no longer parses, or when the hex is missing from a prompt; `logo-eval.test.ts` fails when the stored prompts differ from the code or a score is missing; then the `security` review of that PR, and the result of `logo-eval-2` recorded as a further addition before it merges.
+
+## Addition, 2026-12-24 (ORV-375): the picked draft cut into one-colour pieces by code
+
+- Status: accepted on 2026-12-24, G2 passed by Claude under the owner's POC delegation (ADR 0012 decision 4). The owner decided the 51 pages of the Brand Book and their look on the same day (ORV-361 comment 11516).
+- Design: `docs/specs/ORV-375/spec.md`.
+
+The Brand Book shows the logo on the brand's colour, on dark and very large. The picked draft is a square picture on white, so it cannot stand there as it is.
+
+- **Code cuts it, no model does.** A pure function takes the white ground away, tells the symbol from the name by connected parts, and traces each piece as an outline. The same picture always gives the same pieces. Nothing new is stored and nothing is sent anywhere.
+- **What changes in the picture:** its colour and its ground, never its form. A piece is one flat colour. The draft in its own colours stays the picked logo, the one the person downloads and the one page 16 shows.
+- **It is still an AI draft.** A traced outline is not the vector logo that ADR 0009 point 6 asks for as the deliverable: it follows a picture's edge, with whatever the picture got wrong. The page says "Made from an AI draft picture, not a vector file", and the book keeps its line on trademarks.
+- **When the split is not clear, nothing is guessed.** The whole logo stands in every place, and the page says so.
+
+**Not chosen.** An image model that draws a white version: it would draw another logo. A library that traces pictures: the need is one flat colour, and a few hundred lines without a dependency do it. A cut-out as a picture: it shows its pixels when it is large or printed.
+
+Confirmation: `packages/intent-engine/src/business/logo-kit.test.ts` fails when the pieces of the same picture differ, when a Thai mark falls into the symbol, when a badge is split, or when a traced circle leaves its true edge by more than the bound the tests name (0.5 px of the picture). The test pictures are drawn in code; no model draft was tried.

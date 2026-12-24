@@ -63,6 +63,15 @@ A sentence of ours is sized by the screen with `bookSetIn(text, BOOK_PAGE_BOXES.
 - Text: `bookSetIn` is `book-fit-1` with `book-lead-1` and the phone steps 88 to 24. `thai-keep-1` holds "คน" too, a number keeps its unit, and `name-keep-2` never ends a line of the name on a title. Two `keep` runs side by side may break between them: the screen puts a break opportunity there.
 - AI readings of the answers never reach a value.
 
+## The pieces of the logo on a page (decided 2026-12-25)
+
+- **The browser cuts, once for each picture.** One hook, `useLogoKit(src)`, reads the picture through today's same-origin draft route, draws it on a canvas of its own, scaled down to `LOGO_BOUNDS.longSidePx` when it is larger, and calls `cutLogo`. The answer is kept for the life of the page in a map by `src`, so 31 pages, the cards on the board and the viewer share one reading. Nothing is stored and no new route or package is needed.
+- **While it works** the page leaves the logo's place empty with the words around it standing, never the picture on white first: a white field that vanishes would read as a fault. After 4 s, or when the picture cannot be read, the `none` form of design section 4 stands.
+- **The same kit everywhere on a page:** the big shape, the header's small symbol, the fields. Ink per piece comes from the record (`logo`, `lit`, `ink`), never from the picture.
+- **`kit` can be handed in,** so stories and tests draw from `logo-kit-fixtures.ts` with no picture and no canvas.
+- **Print and download wait** until the reading has ended, and the button says so when that takes more than half a second.
+- A picture that a person may not read any more (404) reads as `none`; no error of the route reaches the page.
+
 ## Impact
 
 - Engine index: new `book-ring.ts`. Changed: `BookTheme` (more fields), `BOOK_PAGE_BOXES` (new keys), `bookSetIn` (new line heights and phone steps), `bookGlowInkOf` (takes the ink and the symbol), `BOOK_EDGE_UNDER` 1.5, `BookPages.contents` (was per chapter, with `closing` beside it), the values of `positioning`, `audience`, `primary`, `name` and `colourOpener`. No screen reads any of these yet.

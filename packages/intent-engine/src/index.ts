@@ -73,3 +73,4 @@ export * from "./business/book-pages";
 export * from "./business/brand-book";
 export { logoIdeasOf, type LogoIdea } from "./business/logo-prompt";
 export { linkedTextsSchema, type LinkedText } from "./business/linked-texts";
+export * from "./business/logo-kit";
