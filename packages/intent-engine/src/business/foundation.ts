@@ -455,9 +455,23 @@ export type PersonalityOn = {
 };
 
 /** A draft's personality as an entry holds it: the three words are the person field. */
-function draftedPersonality(draft: StoredBrandDraft) {
+export function draftedPersonality(draft: StoredBrandDraft) {
   const { axes: drafted, words, never } = draft.brand.personality;
   return { axes: drafted, person: words.join(", "), never };
+}
+
+/**
+ * The entry a stored draft's personality stands in for while the person has not answered
+ * (`draft-values-1`, ORV-368). It is never stored and never read as an answer.
+ */
+export function standInPersonality(draft: StoredBrandDraft): StoredEntry {
+  return {
+    id: "stand-in",
+    createdAt: new Date(0).toISOString(),
+    node: "identity-frame",
+    kind: "given",
+    payload: draftedPersonality(draft),
+  };
 }
 
 /**
@@ -502,7 +516,7 @@ type Compared = {
   never?: string | undefined;
 };
 
-const samePersonality = (sent: Compared, held: Compared) =>
+export const samePersonality = (sent: Compared, held: Compared) =>
   PERSONALITY_AXES.every((axis) => sent.axes[axis] === held.axes[axis]) &&
   sameWords(sent.person, held.person) &&
   sameWords(sent.never, held.never);
@@ -511,10 +525,10 @@ const samePersonality = (sent: Compared, held: Compared) =>
  * The payload to store for a checked entry (tech notes sections 4.2 and 5). A personality or a core
  * idea gains `on`. One that came from a draft gains `draft`: `picked` when it equals the draft, and
  * then the draft's own values are the ones stored; `edited` otherwise, with the person's. It came
- * from the draft the client names, else from the one the saved answer names, else from the newest
- * intake's when the words are equal. A draft that cannot be read is compared by the words of the
- * saved answer that names it. Every other entry is stored as sent. Null when the named draft is
- * neither the one at hand nor the saved answer's.
+ * from the draft the client names, else from the newest intake's when the words are equal to one of
+ * its own (ORV-362 comment 11502), else from the one the saved answer names. A draft that cannot be
+ * read is compared by the words of the saved answer that names it. Every other entry is stored as
+ * sent. Null when the named draft is neither the one at hand nor the saved answer's.
  */
 export function storedPayloadOf(
   entry: EntryInput,
@@ -528,10 +542,9 @@ export function storedPayloadOf(
     const last = saved?.kind === "given" ? saved.payload : null;
     const from =
       named ??
-      last?.draft ??
       (draft !== null && samePersonality(own, draftedPersonality(draft))
         ? { id: draft.id }
-        : undefined);
+        : last?.draft);
     if (from === undefined) return { ...own, on };
     if (draft?.id === from.id) {
       const drafted = draftedPersonality(draft);
@@ -551,9 +564,8 @@ export function storedPayloadOf(
     const at = draft?.options.findIndex((idea) => sameWords(own.statement, idea.statement)) ?? -1;
     const from =
       named ??
-      last?.draft ??
       // `at` is 0, 1 or 2: a draft holds exactly three ideas.
-      (draft !== null && at >= 0 ? { id: draft.id, option: (at + 1) as 1 | 2 | 3 } : undefined);
+      (draft !== null && at >= 0 ? { id: draft.id, option: (at + 1) as 1 | 2 | 3 } : last?.draft);
     if (from === undefined) return { ...own, on };
     const ref = { id: from.id, option: from.option };
     const idea = draft?.id === from.id ? draft.options[from.option - 1] : undefined;

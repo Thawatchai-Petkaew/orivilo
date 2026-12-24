@@ -4,7 +4,9 @@ import type { ImageMediaType } from "../openrouter-image";
 import { PERSONALITY_AXES, type PersonalityAxis } from "../knowledge";
 import type { StoredBrandDraft } from "./brand-draft";
 import {
+  colourCarryOf,
   LINEUP_THIN_BELOW,
+  type CarriedColour,
   type ColorOutcome,
   type LogoTypeOutcome,
   type OwnColour,
@@ -27,6 +29,7 @@ import {
   foundationState,
   type FoundationState,
   type MarkRef,
+  positioningNow,
 } from "./foundation-marks";
 import type { StoredIntake } from "./intake";
 import { logoFrameOf, type LogoFrame, type LogoFrameReady } from "./logo-image";
@@ -47,6 +50,15 @@ import {
 } from "./positioning";
 import type { ProxyQuestionId } from "./questions";
 import type { BusinessAnswerKey, BusinessReadReason, BusinessReading } from "./reading";
+import { type RunEvent, type RunNodeId, type RunView, runViewOf } from "./run";
+import {
+  carriedLogoOf,
+  draftValuesOf,
+  logoStandingOf,
+  type NodeValue,
+  type Standing,
+  standingsOf,
+} from "./standing";
 
 /**
  * What a business project shows (ORV-281 tech notes section 4). The view holds keys and values,
@@ -138,6 +150,8 @@ export type PositioningView = {
   controls: Array<"draft" | "writeOwn" | "skip" | "pick" | "edit">;
   /** The value answer is empty and the gate is not passed: no options can be drafted. */
   needsValue: boolean;
+  /** What the node holds, by `node-standing-1`. */
+  standing: Standing;
 };
 
 /** Which of a round's four requests a draft answers (`logo-prompt-1`: variation line i). */
@@ -230,9 +244,13 @@ type FoundationBase = {
 
 /**
  * The foundation nodes in fill order: ORV-291's four, then ORV-298's logo type, colour and
- * typography.
+ * typography. A rule-made node holds `drafted`, its value worked out from stand-ins
+ * (`draft-values-1`); it is null once the value comes from answers alone, and no field a person's
+ * answer lives in ever takes it.
  */
-export type FoundationNode =
+export type FoundationNode = FoundationArm & { standing: Standing };
+
+type FoundationArm =
   | (FoundationBase & {
       id: "identity-frame";
       person: string | null;
@@ -261,6 +279,7 @@ export type FoundationNode =
       subBrands: boolean | null;
       /** The value of `architecture-derive-1`, only while the result is `derived`. */
       value: DerivedArchitecture | null;
+      drafted: DerivedArchitecture | null;
       controls: Array<"answer">;
     })
   | (FoundationBase & {
@@ -269,6 +288,8 @@ export type FoundationNode =
       name: string | null;
       /** `name-start-1`: the project name when it fits a working name, else null. Not saved. */
       start: string | null;
+      /** The form's name standing in while none is saved. */
+      drafted: string | null;
       controls: Array<"give" | "edit">;
     })
   | (FoundationBase & {
@@ -293,6 +314,7 @@ export type FoundationNode =
       appIcon: boolean | null;
       /** The decision of `logo-type-1`, only while the result is `derived`; null in every other. */
       decision: LogoTypeOutcome | null;
+      drafted: LogoTypeOutcome | null;
       controls: Array<"answer">;
     })
   | (FoundationBase & {
@@ -306,6 +328,8 @@ export type FoundationNode =
       round: LogoMarkRound | null;
       /** The picked draft, from any round; null with none. */
       pick: LogoMarkPick | null;
+      /** `logo-carry-1`: the picture that goes on with no pick; null with a pick or no picture. */
+      drafted: LogoMarkPick | null;
       /** `draw`: the frame is ready. `pick`: the newest round holds a draft to pick. */
       controls: Array<"draw" | "pick">;
     })
@@ -317,6 +341,9 @@ export type FoundationNode =
       crowded: null | HueFamily[];
       /** Null while the result is blocked; each decision null when `decideColor` left it open. */
       decisions: null | Pick<ColorOutcome, "signature" | "neutral" | "canvas">;
+      drafted: null | Pick<ColorOutcome, "signature" | "neutral" | "canvas">;
+      /** `colour-carry-1`: the colour that goes on; null while it has none to give. */
+      carried: CarriedColour | null;
       /** Why the signature is open; null while blocked. */
       signatureOpen: ColorOutcome["signatureOpen"];
       /** `business.color.needsPersonality`: the rules ask for the personality and the result is not blocked. */
@@ -351,6 +378,7 @@ export type FoundationNode =
       scripts: TypographyScripts | null;
       /** The families of the answer, only while the result is `derived`; null in every other. */
       faces: TypographyOutcome | null;
+      drafted: TypographyOutcome | null;
       controls: Array<"answer">;
     });
 
@@ -379,6 +407,8 @@ export type BusinessView = {
       readings: BusinessFieldReading[];
     }>;
   }>;
+  /** The run after the form (`run-steps-1`); absent when the caller gave no events and time. */
+  run?: RunView;
 };
 
 export type SavedBusiness = {
@@ -401,6 +431,8 @@ export type SavedBusiness = {
   foundation?: StoredEntry[];
   /** The project's newest logo round and its picked draft. Absent, no round is stored. */
   logo?: { newest: StoredLogoRound | null; picked: StoredLogoPick | null };
+  /** The newest intake's run events, oldest first, and the time in milliseconds since the epoch. */
+  run?: { events: readonly RunEvent[]; now: number };
 };
 
 /** The notes of `honest-business-1` that belong to a node, by rule. */
@@ -460,7 +492,7 @@ const BY_KIND = {
   written: "business.positioning.by.own",
 } as const;
 
-function positioningOf(saved: SavedBusiness): PositioningView {
+function positioningOf(saved: SavedBusiness): Omit<PositioningView, "standing"> {
   const choice = saved.positioning?.choice ?? null;
   const stored = saved.positioning?.draft;
   const draft = stored && stored.intakeId === saved.positioning?.intakeId ? stored : null;
@@ -580,7 +612,7 @@ function personalityOf(
   state: FoundationState,
   draft: StoredBrandDraft | null,
   models: Readonly<Record<string, string>>,
-): FoundationNode {
+): FoundationArm {
   const result = state.results["identity-frame"];
   const entry = state.newest["identity-frame"];
   const given = entry?.kind === "given" ? entry : null;
@@ -623,7 +655,7 @@ function personalityOf(
   };
 }
 
-function architectureOf(state: FoundationState): FoundationNode {
+function architectureOf(state: FoundationState): FoundationArm {
   const result = state.results.architecture;
   const answer = state.newest.architecture?.payload.subBrands ?? null;
   const lines = foundationLines(result);
@@ -635,11 +667,12 @@ function architectureOf(state: FoundationState): FoundationNode {
     fields: ["subBrands", "architecture"],
     subBrands: answer,
     value: derivedArchitecture(result),
+    drafted: null,
     controls: entryAllowed({ node: "architecture", kind: "answered" }, state) ? ["answer"] : [],
   };
 }
 
-function nameOf(state: FoundationState, projectName: string): FoundationNode {
+function nameOf(state: FoundationState, projectName: string): FoundationArm {
   const saved = state.newest.name?.payload.name ?? null;
   const allowed = entryAllowed({ node: "name", kind: "given" }, state);
   return {
@@ -648,6 +681,7 @@ function nameOf(state: FoundationState, projectName: string): FoundationNode {
     fields: ["workingName"],
     name: saved,
     start: projectName.length <= WORKING_NAME_MAX ? projectName : null,
+    drafted: null,
     controls: allowed ? [saved === null ? "give" : "edit"] : [],
   };
 }
@@ -656,7 +690,7 @@ function coreIdeaOf(
   state: FoundationState,
   draft: StoredBrandDraft | null,
   models: Readonly<Record<string, string>>,
-): FoundationNode {
+): FoundationArm {
   const result = state.results["core-idea"];
   const written = state.newest["core-idea"]?.kind === "written" ? state.newest["core-idea"] : null;
   const gate = coreIdeaGate(result);
@@ -687,7 +721,7 @@ function coreIdeaOf(
   };
 }
 
-function logoTypeNodeOf(state: FoundationState): FoundationNode {
+function logoTypeNodeOf(state: FoundationState): FoundationArm {
   const result = state.results["logo-type"];
   const outcome = state.expression.logoType;
   return {
@@ -698,17 +732,24 @@ function logoTypeNodeOf(state: FoundationState): FoundationNode {
     appIcon: state.newest["logo-type"]?.payload.appIcon ?? null,
     // A blocked result shows no decision; the saved answer shows in every result.
     decision: result.status === "derived" ? outcome : null,
+    drafted: null,
     controls: entryAllowed({ node: "logo-type", kind: "answered" }, state) ? ["answer"] : [],
   };
 }
 
 /**
  * `logo-node-1`: the logo mark node. Its state is `picked` with a pick, else `awaitingChoice` with a
- * round, else `waiting` while the frame waits (naming what `logo-frame-1` names), else `empty`. It
- * takes no entry, so nothing propagates into it: what it waits for is the frame's, and the marks it
- * rests on are those of the frame its shown drafts were drawn from.
+ * round, else `waiting` while the answers lack a core idea or a logo type, else `empty`. It takes no
+ * entry, so nothing propagates into it: the marks it rests on are those of the frame its shown
+ * drafts were drawn from. Its `frame` and `draw` follow the drafted values too (`draft-values-1`),
+ * so both can be ready while the state still waits.
  */
-function logoMarkOf(frame: LogoFrame, logo: SavedBusiness["logo"]): FoundationNode {
+function logoMarkOf(
+  frame: LogoFrame,
+  /** What the answers alone still lack: the state line reads them, as every node's does. */
+  unanswered: ReadonlyArray<"core-idea" | "logo-type">,
+  logo: SavedBusiness["logo"],
+): FoundationArm {
   const newest = logo?.newest ?? null;
   const pick = logo?.picked ?? null;
   const round: LogoMarkRound | null =
@@ -740,13 +781,13 @@ function logoMarkOf(frame: LogoFrame, logo: SavedBusiness["logo"]): FoundationNo
       ? "picked"
       : round !== null
         ? "awaitingChoice"
-        : frame.status === "waiting"
+        : unanswered.length > 0
           ? "waiting"
           : "empty";
-  const waitingFor: MarkRef[] =
-    state === "waiting" && frame.status === "waiting" ? [...frame.waitingFor] : [];
+  const waitingFor: MarkRef[] = state === "waiting" ? [...unanswered] : [];
   // The marks the shown drafts rest on: those of the frame they were drawn from.
-  const drawnFrom = picked?.frame ?? round?.frame ?? (frame.status === "ready" ? frame : null);
+  const drawnFrom =
+    picked?.frame ?? round?.frame ?? (state === "empty" && frame.status === "ready" ? frame : null);
   const restsOn: MarkRef[] = drawnFrom === null ? [] : [...drawnFrom.provisionalOn];
   return {
     id: "logo-mark",
@@ -774,6 +815,7 @@ function logoMarkOf(frame: LogoFrame, logo: SavedBusiness["logo"]): FoundationNo
     frame,
     round,
     pick: picked,
+    drafted: carriedLogoOf(newest, pick),
     controls: [
       ...(frame.status === "ready" ? (["draw"] as const) : []),
       ...(round !== null && round.drafts.length > 0 ? (["pick"] as const) : []),
@@ -781,7 +823,7 @@ function logoMarkOf(frame: LogoFrame, logo: SavedBusiness["logo"]): FoundationNo
   };
 }
 
-function colorNodeOf(state: FoundationState): FoundationNode {
+function colorNodeOf(state: FoundationState): FoundationArm {
   const result = state.results.color;
   const outcome = state.expression.color;
   // A blocked result shows no decision; the lineup, its audit and the question show in every result.
@@ -799,6 +841,8 @@ function colorNodeOf(state: FoundationState): FoundationNode {
     decisions: blocked
       ? null
       : { signature: outcome.signature, neutral: outcome.neutral, canvas: outcome.canvas },
+    drafted: null,
+    carried: blocked ? null : colourCarryOf(outcome),
     signatureOpen: blocked ? null : outcome.signatureOpen,
     needsPersonality: !blocked && outcome.asks.includes("identity-frame"),
     notDecided: outcome.notDecided,
@@ -831,7 +875,7 @@ function colorNodeOf(state: FoundationState): FoundationNode {
   };
 }
 
-function typographyNodeOf(state: FoundationState): FoundationNode {
+function typographyNodeOf(state: FoundationState): FoundationArm {
   const result = state.results.typography;
   const outcome = state.expression.typography;
   return {
@@ -841,8 +885,27 @@ function typographyNodeOf(state: FoundationState): FoundationNode {
     fields: ["scripts", "readingFace", "displayFace"],
     scripts: state.newest.typography?.payload.scripts ?? null,
     faces: result.status === "derived" ? outcome : null,
+    drafted: null,
     controls: entryAllowed({ node: "typography", kind: "answered" }, state) ? ["answer"] : [],
   };
+}
+
+/** A node's value from the answers alone, and the stand-ins' one only when the answers give none. */
+function valueOf<N, V>(first: N, second: N, value: (node: N) => V | null) {
+  const own = value(first);
+  return { own, drafted: own === null ? value(second) : null };
+}
+
+const ruleValue = (
+  { own, drafted }: { own: unknown; drafted: unknown },
+  answered = false,
+): NodeValue => ({ fromAnswers: own !== null, fromStandIns: drafted !== null, answered });
+
+/** A colour node holds a value once one decision or an own colour does. */
+function colourValue(node: FoundationArm) {
+  if (node.id !== "color" || node.decisions === null) return null;
+  const { signature, neutral, canvas } = node.decisions;
+  return signature ?? neutral ?? canvas ?? node.own;
 }
 
 export function toBusinessView(saved: SavedBusiness): BusinessView {
@@ -851,10 +914,25 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   const readings = readingsOf(saved.reading);
   const positioning = positioningOf(saved);
   const agreed = positioning.gate === "given" || positioning.gate === "confirmed";
-  const foundation = foundationState(
-    { state: positioning.gate, skipped: positioning.skipped },
-    saved.foundation ?? [],
-  );
+  const gate = { state: positioning.gate, skipped: positioning.skipped, stale: positioning.stale };
+  const intakeId = saved.positioning?.intakeId;
+  const choice = saved.positioning?.choice ?? null;
+  const stored = saved.positioning?.draft;
+  const positioningDraft = stored && stored.intakeId === intakeId ? stored : null;
+  const brand = saved.brandDraft;
+  const brandDraft = brand && brand.intakeId === intakeId ? brand : null;
+  const entries = saved.foundation ?? [];
+  const foundation = foundationState(gate, entries, brandDraft);
+  // The same rules once more with a stand-in in every empty slot (`draft-values-1`).
+  const values = draftValuesOf({
+    gate,
+    choice,
+    positioningDraft,
+    brandDraft,
+    intake: saved.intake,
+    projectName: saved.project.name,
+    entries,
+  });
   /** `positioning-gate-1`'s state; `open` without a skip keeps `node-state-1`'s own. */
   const stateOfPositioning = (own: NodeState): BusinessNodeState =>
     agreed
@@ -864,26 +942,84 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
         : positioning.gate === "awaiting-choice"
           ? "awaitingChoice"
           : own;
-  const brand = saved.brandDraft;
-  const brandDraft = brand && brand.intakeId === saved.positioning?.intakeId ? brand : null;
   const models = {
     ...saved.draftModels,
     ...(brandDraft === null ? {} : { [brandDraft.id]: brandDraft.modelId }),
   };
-  const foundationNodes: FoundationNode[] = [
+  const second = values.state;
+  const architecture = architectureOf(foundation);
+  const logoType = logoTypeNodeOf(foundation);
+  const color = colorNodeOf(foundation);
+  const typography = typographyNodeOf(foundation);
+  const colorSecond = colorNodeOf(second);
+  const architectureValue = valueOf(architecture, architectureOf(second), (n) =>
+    n.id === "architecture" ? n.value : null,
+  );
+  const logoTypeValue = valueOf(logoType, logoTypeNodeOf(second), (n) =>
+    n.id === "logo-type" ? n.decision : null,
+  );
+  const typographyValue = valueOf(typography, typographyNodeOf(second), (n) =>
+    n.id === "typography" ? n.faces : null,
+  );
+  const colorValue = valueOf(color, colorSecond, colourValue);
+  const carried = colorSecond.id === "color" ? colorSecond.carried : null;
+
+  const standings = standingsOf(
+    {
+      gate,
+      positioning: positioningNow(gate, choice, positioningDraft),
+      positioningDrafted: positioningDraft !== null,
+      newest: foundation.newest,
+      brandDraft,
+      nameSaved: foundation.newest.name !== null,
+      nameDrafted: values.name !== null,
+      architecture: ruleValue(
+        architectureValue,
+        foundation.newest.architecture?.payload.subBrands === true,
+      ),
+      logoType: ruleValue(logoTypeValue),
+      color: ruleValue(colorValue),
+      typography: ruleValue(typographyValue),
+      colorNotCompared: carried?.from === "candidate",
+    },
+    choice !== null && choice.intakeId === intakeId,
+  );
+
+  const withDrafts = (node: FoundationArm): FoundationNode => {
+    // The logo mark is not one of these: it is added below, after its frame.
+    const standing = standings[node.id as Exclude<FoundationArm["id"], "logo-mark">];
+    switch (node.id) {
+      case "architecture":
+        return { ...node, standing, drafted: architectureValue.drafted };
+      case "name":
+        return { ...node, standing, drafted: values.name };
+      case "logo-type":
+        return { ...node, standing, drafted: logoTypeValue.drafted };
+      case "color": {
+        const drafted =
+          colorValue.drafted !== null && colorSecond.id === "color" ? colorSecond.decisions : null;
+        return { ...node, standing, drafted, carried };
+      }
+      case "typography":
+        return { ...node, standing, drafted: typographyValue.drafted };
+      default:
+        return { ...node, standing };
+    }
+  };
+  const foundationNodes = [
     personalityOf(foundation, brandDraft, models),
-    architectureOf(foundation),
+    architecture,
     nameOf(foundation, saved.project.name),
     coreIdeaOf(foundation, brandDraft, models),
-    logoTypeNodeOf(foundation),
-    colorNodeOf(foundation),
-    typographyNodeOf(foundation),
-  ];
+    logoType,
+    color,
+    typography,
+  ].map(withDrafts);
   const view: BusinessView = {
     projectName: saved.project.name,
     savedAt: saved.project.createdAt,
     reading: statusOf(saved.reading),
-    positioning,
+    positioning: { ...positioning, standing: standings.positioning },
     foundation: foundationNodes,
     nodes: states.map((s) => ({
       id: s.id,
@@ -901,9 +1037,32 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   };
   // The frame reads the other nodes of the view, so the logo mark node is added after it, in fill
   // order (after the logo type).
-  const logoMark = logoMarkOf(logoFrameOf(view), saved.logo);
+  const frame = logoFrameOf(view);
+  const logo = saved.logo ?? { newest: null, picked: null };
+  const unanswered = view.foundation.flatMap((n): Array<"core-idea" | "logo-type"> => {
+    if (n.id === "core-idea") return n.statement === null && !n.skipped ? ["core-idea"] : [];
+    if (n.id === "logo-type") return n.decision === null ? ["logo-type"] : [];
+    return [];
+  });
+  const logoMark: FoundationNode = {
+    ...logoMarkOf(frame, unanswered, saved.logo),
+    standing: logoStandingOf(frame, logo, gate, foundation.newest),
+  };
+  const all = foundationNodes.flatMap((n) => (n.id === "logo-type" ? [n, logoMark] : [n]));
+  const withNodes = { ...view, foundation: all };
+  if (saved.run === undefined) return withNodes;
+  const standingIds = Object.fromEntries(all.map((n) => [n.id, n.standing.is]));
   return {
-    ...view,
-    foundation: foundationNodes.flatMap((n) => (n.id === "logo-type" ? [n, logoMark] : [n])),
+    ...withNodes,
+    run: runViewOf({
+      events: saved.run.events,
+      now: saved.run.now,
+      hasValueAnswer: saved.intake.value !== undefined,
+      standings: {
+        // `fromEntries` widens the keys; the eight foundation nodes are every node but positioning.
+        ...(standingIds as Record<Exclude<RunNodeId, "positioning">, Standing["is"]>),
+        positioning: standings.positioning.is,
+      },
+    }),
   };
 }

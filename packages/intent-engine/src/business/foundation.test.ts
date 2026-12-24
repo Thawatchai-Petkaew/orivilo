@@ -1949,12 +1949,28 @@ describe("an entry from a draft (ORV-362)", () => {
       ["a newer intake has its own draft", newerDraft],
     ];
 
+    // ORV-362 comment 11502: words that are exactly the readable draft's are that draft's, before
+    // the saved answer's source is kept.
     it.each(HELD)("unchanged stays picked when %s", (_name, held) => {
+      const id = held?.id ?? DID;
       expect(
         sourceOf(idea({ statement: IDEAS[1] }), after("core-idea", PICKED_IDEA, held)),
-      ).toEqual({ id: DID, option: 2, as: "picked" });
+      ).toEqual({ id, option: 2, as: "picked" });
       expect(sourceOf(given(PICKED), after("identity-frame", PICKED_PERSON, held))).toEqual({
-        id: DID,
+        id,
+        as: "picked",
+      });
+    });
+
+    it("words that are the readable draft's are picked over an edited source", () => {
+      const own = { statement: IDEAS[0], draft: { id: DID, option: 2, as: "edited" } };
+      expect(sourceOf(idea({ statement: IDEAS[0] }), after("core-idea", own))).toEqual({
+        id: draft.id,
+        option: 1,
+        as: "picked",
+      });
+      expect(sourceOf(given(PICKED), after("identity-frame", EDITED_PERSON, newerDraft))).toEqual({
+        id: newerDraft.id,
         as: "picked",
       });
     });

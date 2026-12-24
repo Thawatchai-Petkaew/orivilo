@@ -39,7 +39,16 @@ describe("the brand-draft exports", () => {
 
 // ORV-368 (`run-steps-1`): the app reads the run through the index.
 describe("the run in the exports", () => {
-  it.each(["RUN_STEPS", "runStepStateOf", "runViewOf", "runEstimate"])("exports %s", (name) => {
+  it.each([
+    "RUN_STEPS",
+    "runStepStateOf",
+    "runViewOf",
+    "runEstimate",
+    "draftValuesOf",
+    "standingsOf",
+    "carriedLogoOf",
+    "colourCarryOf",
+  ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });
 });

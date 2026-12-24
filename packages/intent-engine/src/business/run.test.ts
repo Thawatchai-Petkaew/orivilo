@@ -399,11 +399,7 @@ describe("runEstimate", () => {
   });
 
   // Row 1: a text number whose model is not the pin fails here.
-  // FOLLOW-UP ORV-368 brand-draft pin: `AI_MODELS["brand-draft"]` arrives with ORV-362 on another
-  // branch. Until then the brand row has no pin to compare with; once the key exists it is checked
-  // by the same line. After that merge, drop the fallback and type the model as that pin.
-  it.each(Object.entries(RUN_TEXT_ESTIMATES))("the %s number names the pin", (name, estimate) => {
-    const pin = (AI_MODELS as Readonly<Record<string, string>>)[estimate.job];
-    expect(name === "brand" ? (pin ?? estimate.model) : pin).toBe(estimate.model);
+  it.each(Object.entries(RUN_TEXT_ESTIMATES))("the %s number names the pin", (_name, estimate) => {
+    expect(AI_MODELS[estimate.job]).toBe(estimate.model);
   });
 });
