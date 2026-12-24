@@ -1,7 +1,7 @@
 ---
 issue: ORV-374
 lane: M
-version: 3
+version: 4
 ---
 
 # ORV-374: the run on the board, with stop, progress and cost
@@ -18,7 +18,7 @@ The screens of ORV-368. Its server side (rules, storage, doors) is ORV-368's own
 | 4   | The run is going                                         | The person presses "หยุดก่อน" / "Stop"        | The step under way finishes, the run stops, and one button goes on from there                                              | Nothing done is lost                                  |
 | 5   | The page was closed or loaded again before the run ended | The board opens                               | The run goes on from the first node with no draft, unless the person had stopped it                                        | No step runs twice                                    |
 | 6   | The run is going                                         | The person opens a node and works on it       | The panel works as always; the run goes on for the other nodes and never writes over what the person saved                 | A saved answer wins over a draft that comes later     |
-| 7   | A step fails, or meets a limit or the spend cap          | The run reaches it                            | The node says why and offers to try again. Nodes that do not rest on it still fill                                         | No second model tried                                 |
+| 7   | A step fails, or meets a limit or the spend cap          | The run reaches it                            | The node says why, and offers to try again where that can work. Nodes that do not rest on it still fill                    | No second model tried                                 |
 | 8   | The run reached positioning or the core idea             | The run goes on                               | These gates do not stop it. The nodes after them stay drafts, and say what they wait for the person to agree               | None                                                  |
 | 9   | A draft on a node                                        | The person agrees, picks another, or edits it | The node becomes the person's. No other node changes its words by itself                                                   | One entry, as in ORV-362                              |
 | 10  | A value that other nodes rest on has changed             | The person looks at the board                 | Those nodes are marked out of date, and each offers to be drafted or drawn again. Nothing is drawn again by itself         | None until the press                                  |
@@ -53,6 +53,10 @@ The owner's direction of 2026-12-24: every result after the form comes out as a 
 - **D11. A person's press the server does not take** says why in the open step's slot and under the run's region.
 - **D12. In the list, after the run hands over,** the next row keeps its own glyph and word over a draft's.
 
+- **D13. After the sign-off** (`ORV-374-signoff-1`, F1 to F5 and S1 to S8): the design's sections 4 to 9 hold the changes, section 13 lists them. "Try again" comes at a limit once the time has passed, and not when the month's budget is used up (row 7).
+- **D14. The board page may run 110 seconds**, as in ORV-364: the logo step's own bounds add up to 95.5 seconds.
+- **D15. A press the server refuses before a step is claimed** never says that the round counts toward the limit.
+
 ## Rows per PR
 
 - PR 325: rows 1-13
@@ -67,6 +71,7 @@ Any rule, table, action or prompt; the three colours, the logo in the brand's co
 
 ## Changelog
 
+- v4 (2026-12-25): what the visual sign-off changed, D13 to D15. Row 7 says when the offer to try again comes.
 - v3 (2026-12-24): D9 to D12, taken while building the board. No row changed.
 - v2 (2026-12-24): the decisions taken while building. No row changed.
 - v1 (2026-12-24): the screens split off from ORV-368, rows unchanged.
