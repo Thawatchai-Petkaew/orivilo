@@ -242,6 +242,6 @@ Each is a choice made for the owner while the owner is away. They stand in secti
 
 ## 6. What was tried
 
-The trial drew the seven pages in Chromium with seven made-up brands: Thai and English, a green, a deep red and a light yellow, lines of 21 to 38 letters, core ideas of 51 to 300, voice samples up to 164, look words up to 37, two and three pictures, none at all, a name of 60 letters. Every text found a step in its box, except the longest a person can type, which `cut-1` ended. The pairs of words and ground on the three palettes give 4.62:1 or more, and icons 6.88:1 or more. `text-on-picture-1` was tried on nine pictures, a checker board of black and white among them, and took under 10 ms each.
+The trial drew the seven pages in Chromium with seven made-up brands: Thai and English, a green, a deep red and a light yellow, lines of 21 to 38 letters, core ideas of 51 to 300, voice samples up to 164, look words up to 36, two and three pictures, none at all, a name of 60 letters. Every text found a step in its box, except the longest a person can type, which `cut-1` ended. The pairs of words and ground on the three palettes give 4.62:1 or more, and icons 6.88:1 or more. `text-on-picture-1` was tried on nine pictures, a checker board of black and white among them, and took under 10 ms each.
 
 Not tried: the phone forms, paper, and pictures that the mood board really drew. The designer's sign-off looks at those on the built pages.
