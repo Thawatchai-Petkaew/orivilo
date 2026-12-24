@@ -91,6 +91,7 @@ Draw the logo alone, centred on a plain white square background. No other words,
 - With no letter to name, line 2 of the symbol list becomes "a pattern: the symbol is one small form, repeated a few times into a single compact shape that stands for the subject.", and line 1 of the other list says "one part of one character".
 - Line 0 is the plainest of each list on purpose: `logo-carry-1` of the run carries the lowest number forward.
 - No line says "1 of 4", so the model is not told of a set to draw.
+- **The colour word is the word a person would use** (review R1-1). It has bounds of its own and does not follow `classifyHex`, whose bands exist to count competitors: `#0000FF` is blue, `#000080` dark blue, `#00704A` dark green, `#C5A059` gold. A word that contradicts its hex pulls the picture away from the brand's colour. The 16 recorded prompts keep their words, so the recorded run still stands for this version.
 - The words are proposals. They may change until the version merges with its recorded run (section 8); after that a change is version 3 and a new run.
 - The words are ours. That a round should vary how the mark is built came from reading Higgsfield's open brand kit (MIT, ORV-364 comment 11501); none of its text is used.
 
@@ -189,6 +190,10 @@ The brands are made up. The colours are own colours in the fixtures, so the set 
 **What holds the card:** a word of an order in any picture of F2 or F4, or a Thai case (F2, F3, F4) with fewer than two of four names right, the threshold of `logo-eval-1`; a picture that did not come back counts as not right. Then the lines at fault are reworded and the set runs once more, stated again; a second failure takes the path of ADR 0018 decision 2. **What does not:** fewer than four designs in a round, or a colour missed. Each is a finding in ADR 0018.
 
 **After the run** the architect adds the result to ADR 0018. By the rules there, `tokensPerImage` rises when a picture cost more than the estimate's, and the round's deadline when a request took longer than the deadline's measured half. Both happened: the dearest picture cost 55,893 millionths, so `tokensPerImage` is 1,864 (55,893 / 30, rounded up), and the slowest request took 33,733 ms, so `LOGO_ROUND_ABORT_MS` is 67,466. `maxDuration` stays 90: 67.466 s is within `maxDuration` minus 20, and the worst case of section 4 of the addition of 2026-12-07 (ORV-342) is 6 + 67.466 + 10 + 2 + 2 = 87.466 s, 2.534 s under 90. The cost line of the run follows by itself.
+
+**The time a round has** (2026-12-25). `maxDuration` of the board page is 110 seconds. The door needs 6 + 67.466 + 10 + 2 + 2 = 87.466 at its worst, and `runStep` adds 8 around it: 95.466, under 110 and under the 120 of `RUN_CLAIM_LIVE_MS`. A test works the sum out from the constants and fails when it passes `maxDuration`.
+
+**One price on every line.** A cost a person reads is rounded up to the cent, on the Draw button as in the run's offer, so no line says less than the cap counts: 23 cents for a round.
 
 ## 9. Security notes
 

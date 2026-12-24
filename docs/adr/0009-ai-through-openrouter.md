@@ -303,3 +303,10 @@ Points 1 to 9 and the additions stay as written, but for the lines named here. N
 - **Not chosen.** Asking before every step: it is the stop the owner decided against. Trying a failed step again by itself: a fault could spend without anyone looking. Consent kept in the browser: another device could not see a stop.
 
 Confirmation: not confirmed yet; follow-up: PR 1 of ORV-368, where `run.integration.test.ts` fails when a run without stored consent, or for a second time, claims a step, `brand-draft-actions.test.ts` fails when the same basis makes a second call, `logo-image.test.ts` fails when any draft text but the core idea enters a prompt, and `actions.test.ts` fails when a run is started without the form's consent; then the `security` review of that PR, and the evaluation set that holds `brand-prompt-2`.
+
+## Addition, 2026-12-25 (ORV-364): one more pair on the closed list of drafts that may feed a prompt
+
+- **`color-draft` into `logo-image`.** What goes in is the six hex digits of the offer that stands as a draft, and a plain colour word that code works out from them. The offer's name, its reason and its quote never go in. The conditions of the list hold: the draft is stored, read and checked on the server, and the round's frame records that its colour was a draft.
+- ADR 0018, addition of 2026-12-24 (ORV-364), asks for this line. The job `color-draft` itself comes with ORV-363.
+
+Confirmation: `packages/intent-engine/src/business/logo-image.test.ts` fails when any other text of an offer reaches a prompt.

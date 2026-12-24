@@ -1,7 +1,7 @@
 ---
 issue: ORV-364
 lane: L
-version: 2
+version: 3
 ---
 
 # ORV-364: colour before logo, four different logo ideas in the brand's colour, and a black and white pick can be drawn again
@@ -48,9 +48,9 @@ PR 327 is the prompt, its recorded run and the frame. Rows 1 and 4, the order of
 
 ## Rows that render nothing
 
-- Rows: 2, 3, 5-9
+- Rows: 3, 5, 7-9
 
-They are held by tests, by the recorded run and by its scores. The board shows the drafts as it does today.
+They are held by tests, by the recorded run and by its scores. Rows 2 and 6 are seen in the list "วาดจาก" / "Drawn from", on the logo's step and in the guidebook: the hex under "สีของแบรนด์" / "Brand colour", and the line with what the business sells.
 
 ## Out of scope
 
@@ -58,5 +58,6 @@ A vector file, the download (ORV-361), better drawing craft (ORV-343), and filli
 
 ## Changelog
 
+- v3 (2026-12-25): rows 2 and 6 are seen in "Drawn from" (review R1-6).
 - v2 (2026-12-25): row 5 says what the recorded run gave, the rows of the first PR.
 - v1 (2026-12-24): first version, from slice D of ORV-360 and ORV-364 comments 11499 and 11501.
