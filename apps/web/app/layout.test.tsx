@@ -54,12 +54,12 @@ describe.each([
     expect(link).not.toMatch(/class="[^"]*(gap-2|text-text-primary|hover:text-text-link-hover)/);
   });
 
-  it("places the lockup before the Studio and Account links", async () => {
+  it("places the lockup before the brands and account links", async () => {
     const header = await headerMarkup(locale);
     const at = (s: string) => header.indexOf(s);
     expect(at("<svg")).toBeGreaterThan(-1);
-    expect(at("<svg")).toBeLessThan(at(m.studio));
-    expect(at(m.studio)).toBeLessThan(at(m.account));
+    expect(at("<svg")).toBeLessThan(at(m.brands));
+    expect(at(m.brands)).toBeLessThan(at(m.account));
   });
 });
 
@@ -76,12 +76,12 @@ describe("the page shell", () => {
   });
 });
 
-// ORV-347 row 24 (tech notes 11.3): the header's markup is the one `develop`'s layout renders, byte
-// for byte, in both locales. Each string was captured from the layout as it stood before the
-// header moved into `ShellHeader` (the language switch is mocked to nothing, as above).
+// ORV-347 row 24 (tech notes 11.3): the header's markup, byte for byte, in both locales. Each string
+// was captured from the layout as it stood before the header moved into `ShellHeader` (the language
+// switch is mocked to nothing, as above); ORV-365 row 3 changed the link after the logo.
 const CAPTURED = {
-  th: '<header class="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 pt-4"><nav aria-label="เมนูหลัก" class="flex items-center gap-4 text-label-md"><a aria-label="ORIVILO หน้าแรก" class="-m-1 flex items-center p-1" href="/"><svg xmlns="http://www.w3.org/2000/svg" class="ds-logo" data-kind="horizontal" data-form="24" data-tone="full" viewBox="0 0 663 150" width="106.08" height="24" aria-hidden="true"><path class="ds-logo__ring" d="M 57.04 28.17 A 52.5 52.5 0 1 0 127.5 77.5" fill="none" stroke-width="32" stroke-linecap="round"></path><circle class="ds-logo__dot" cx="105.11" cy="34.49" r="19"></circle><g transform="translate(190 45)"><g class="ds-logo__strokes" fill="none" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"><circle cx="52" cy="50" r="40"></circle><path d="M 125 100 L 125 42 A 30 30 0 0 1 155 12 L 164 12"></path><path d="M 182 100 L 182 0"></path><path d="M 310 100 L 310 0"></path><path d="M 344 100 L 344 -37"></path><circle cx="420.5" cy="50" r="40"></circle></g><g class="ds-logo__fills"><polygon points="198,0 224,0 246,58 268,0 294,0 256,100 236,100"></polygon><circle cx="182" cy="-25" r="15"></circle><circle cx="310" cy="-25" r="15"></circle></g></g></svg></a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/directions">สตูดิโอ</a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/account">บัญชี</a></nav></header>',
-  en: '<header class="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 pt-4"><nav aria-label="Main" class="flex items-center gap-4 text-label-md"><a aria-label="ORIVILO home" class="-m-1 flex items-center p-1" href="/"><svg xmlns="http://www.w3.org/2000/svg" class="ds-logo" data-kind="horizontal" data-form="24" data-tone="full" viewBox="0 0 663 150" width="106.08" height="24" aria-hidden="true"><path class="ds-logo__ring" d="M 57.04 28.17 A 52.5 52.5 0 1 0 127.5 77.5" fill="none" stroke-width="32" stroke-linecap="round"></path><circle class="ds-logo__dot" cx="105.11" cy="34.49" r="19"></circle><g transform="translate(190 45)"><g class="ds-logo__strokes" fill="none" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"><circle cx="52" cy="50" r="40"></circle><path d="M 125 100 L 125 42 A 30 30 0 0 1 155 12 L 164 12"></path><path d="M 182 100 L 182 0"></path><path d="M 310 100 L 310 0"></path><path d="M 344 100 L 344 -37"></path><circle cx="420.5" cy="50" r="40"></circle></g><g class="ds-logo__fills"><polygon points="198,0 224,0 246,58 268,0 294,0 256,100 236,100"></polygon><circle cx="182" cy="-25" r="15"></circle><circle cx="310" cy="-25" r="15"></circle></g></g></svg></a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/directions">Studio</a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/account">Account</a></nav></header>',
+  th: '<header class="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 pt-4"><nav aria-label="เมนูหลัก" class="flex items-center gap-4 text-label-md"><a aria-label="ORIVILO หน้าแรก" class="-m-1 flex items-center p-1" href="/"><svg xmlns="http://www.w3.org/2000/svg" class="ds-logo" data-kind="horizontal" data-form="24" data-tone="full" viewBox="0 0 663 150" width="106.08" height="24" aria-hidden="true"><path class="ds-logo__ring" d="M 57.04 28.17 A 52.5 52.5 0 1 0 127.5 77.5" fill="none" stroke-width="32" stroke-linecap="round"></path><circle class="ds-logo__dot" cx="105.11" cy="34.49" r="19"></circle><g transform="translate(190 45)"><g class="ds-logo__strokes" fill="none" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"><circle cx="52" cy="50" r="40"></circle><path d="M 125 100 L 125 42 A 30 30 0 0 1 155 12 L 164 12"></path><path d="M 182 100 L 182 0"></path><path d="M 310 100 L 310 0"></path><path d="M 344 100 L 344 -37"></path><circle cx="420.5" cy="50" r="40"></circle></g><g class="ds-logo__fills"><polygon points="198,0 224,0 246,58 268,0 294,0 256,100 236,100"></polygon><circle cx="182" cy="-25" r="15"></circle><circle cx="310" cy="-25" r="15"></circle></g></g></svg></a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/business">แบรนด์ของคุณ</a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/account">บัญชี</a></nav></header>',
+  en: '<header class="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 pt-4"><nav aria-label="Main" class="flex items-center gap-4 text-label-md"><a aria-label="ORIVILO home" class="-m-1 flex items-center p-1" href="/"><svg xmlns="http://www.w3.org/2000/svg" class="ds-logo" data-kind="horizontal" data-form="24" data-tone="full" viewBox="0 0 663 150" width="106.08" height="24" aria-hidden="true"><path class="ds-logo__ring" d="M 57.04 28.17 A 52.5 52.5 0 1 0 127.5 77.5" fill="none" stroke-width="32" stroke-linecap="round"></path><circle class="ds-logo__dot" cx="105.11" cy="34.49" r="19"></circle><g transform="translate(190 45)"><g class="ds-logo__strokes" fill="none" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"><circle cx="52" cy="50" r="40"></circle><path d="M 125 100 L 125 42 A 30 30 0 0 1 155 12 L 164 12"></path><path d="M 182 100 L 182 0"></path><path d="M 310 100 L 310 0"></path><path d="M 344 100 L 344 -37"></path><circle cx="420.5" cy="50" r="40"></circle></g><g class="ds-logo__fills"><polygon points="198,0 224,0 246,58 268,0 294,0 256,100 236,100"></polygon><circle cx="182" cy="-25" r="15"></circle><circle cx="310" cy="-25" r="15"></circle></g></g></svg></a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/business">Your brands</a><a class="text-text-link underline-offset-4 hover:text-text-link-hover hover:underline" href="/account">Account</a></nav></header>',
 };
 
 describe("the shell header, row 24", () => {
@@ -102,7 +102,7 @@ describe("the shell header, row 24", () => {
         expect(header).toBe(CAPTURED[locale]);
         expect(header).toContain(`<nav aria-label="${m.nav}"`);
         const hrefs = [...header.matchAll(/<a [^>]*href="([^"]*)"/g)].map((a) => a[1]);
-        expect(hrefs).toEqual(["/", "/directions", "/account"]);
+        expect(hrefs).toEqual(["/", "/business", "/account"]);
         const html = renderToStaticMarkup(await RootLayout({ children: null }));
         expect(html).toMatch(/data-mode="system"/);
       }
@@ -121,7 +121,7 @@ describe("no shell header on /account, row 2", () => {
       const html = renderToStaticMarkup(await RootLayout({ children: <main /> }));
       expect(html).not.toContain("<header");
       expect(html).not.toContain("<nav");
-      for (const href of ["/", "/directions", "/account"]) {
+      for (const href of ["/", "/business", "/account"]) {
         expect(html).not.toContain(`href="${href}"`);
       }
       expect(html).toContain("<main");

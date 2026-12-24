@@ -175,6 +175,7 @@ export async function drawLogoDrafts(input: unknown): Promise<LogoDrawn> {
           intake: opened.intake,
           reading: opened.reading,
           positioning: opened.positioning,
+          brandDraft: opened.brandDraft,
           foundation: opened.foundation,
         }),
       );

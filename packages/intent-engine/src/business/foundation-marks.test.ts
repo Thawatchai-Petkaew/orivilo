@@ -14,6 +14,7 @@ import {
   foundationState,
   MARK_NUMBERS,
   ownStatus,
+  positioningNow,
   propagateMarks,
   ROOT_IDS,
   type FoundationResult,
@@ -709,25 +710,26 @@ describe("allowed", () => {
   const POSITIONING: RootStatus[] = ["done", "skipped", "open"];
 
   // The "Allowed when" column of `foundation-entry-1`: given while no block cause and the newest
-  // entry is not given; skipped while no block cause and no entry.
+  // entry is not given; skipped while no block cause and no entry. ADR 0029: a given entry can be
+  // saved again, whatever the block cause.
   const EXPECTED: Record<string, boolean> = {
     "done none given": true,
     "done none skipped": true,
     "done skipped given": true,
     "done skipped skipped": false,
-    "done given given": false,
+    "done given given": true,
     "done given skipped": false,
     "skipped none given": true,
     "skipped none skipped": true,
     "skipped skipped given": true,
     "skipped skipped skipped": false,
-    "skipped given given": false,
+    "skipped given given": true,
     "skipped given skipped": false,
     "open none given": false,
     "open none skipped": false,
     "open skipped given": false,
     "open skipped skipped": false,
-    "open given given": false,
+    "open given given": true,
     "open given skipped": false,
   };
 
@@ -746,9 +748,10 @@ describe("allowed", () => {
     expect(got).toEqual(EXPECTED);
   });
 
-  // The "Allowed when" column for the two new kinds: no entry on the node, and nothing else. The
+  // The "Allowed when" column for the two kinds: no entry on the node for the answer (a name can be
+  // saved again, ADR 0029), and nothing else. The
   // block cause is not consulted (a name may come first, the answer is an input of `situation`).
-  it("architecture answered and name given are allowed exactly while the node has no entry, whatever the marks", () => {
+  it("architecture answered is allowed while the node has no entry and name given always, whatever the marks", () => {
     const got: Record<string, boolean> = {};
     for (const p of POSITIONING) {
       for (const [label, newest] of Object.entries({
@@ -778,7 +781,7 @@ describe("allowed", () => {
       expected[`${p} / answer yes / architecture`] = false;
       expected[`${p} / answer yes / name`] = true;
       expected[`${p} / name given / architecture`] = true;
-      expected[`${p} / name given / name`] = false;
+      expected[`${p} / name given / name`] = true;
       expected[`${p} / personality skipped / architecture`] = true;
       expected[`${p} / personality skipped / name`] = true;
       expected[`${p} / personality given / architecture`] = true;
@@ -806,7 +809,7 @@ describe("allowed", () => {
   const WHEN_FREE = {
     none: { written: true, skipped: true },
     skipped: { written: true, skipped: false },
-    written: { written: false, skipped: false },
+    written: { written: true, skipped: false },
   } as const;
 
   it("holds the core idea matrix: every kind against no entry, a skip and a written entry, with and without a block cause", () => {
@@ -823,7 +826,10 @@ describe("allowed", () => {
               newest: newestOf({ "identity-frame": PERSONALITY[personality], "core-idea": newest }),
             },
           );
-          expected[key] = free && WHEN_FREE[name as keyof typeof WHEN_FREE][kind];
+          // ADR 0029: a written idea is saved again, block cause or not.
+          expected[key] =
+            (name === "written" && kind === "written") ||
+            (free && WHEN_FREE[name as keyof typeof WHEN_FREE][kind]);
         }
       }
     }
@@ -831,7 +837,7 @@ describe("allowed", () => {
     expect(got).toEqual(expected);
   });
 
-  it("a skip is refused after a skip and after a written idea; a written one after a written one only", () => {
+  it("a skip is refused after a skip and after a written idea; a written one after either", () => {
     const ready = {
       roots: roots("done"),
       newest: (c: StoredEntry | null) =>
@@ -845,7 +851,7 @@ describe("allowed", () => {
     expect(ok("skipped", idea("skipped"))).toBe(false);
     expect(ok("written", idea("skipped"))).toBe(true);
     expect(ok("skipped", idea("written"))).toBe(false);
-    expect(ok("written", idea("written"))).toBe(false);
+    expect(ok("written", idea("written"))).toBe(true);
   });
 
   it("the core idea is the one node whose entries wait on a block cause besides the personality's", () => {
@@ -1114,7 +1120,7 @@ describe("allowed logo type", () => {
   it("the logo type answer does not change what another node allows", () => {
     const newest = newestOf({ name: nameEntry(), "logo-type": logoTypeEntry(false) });
     expect(entryAllowed({ node: "name", kind: "given" }, { roots: roots("done"), newest })).toBe(
-      false,
+      true,
     );
     expect(
       entryAllowed({ node: "typography", kind: "answered" }, { roots: roots("done"), newest }),
@@ -1292,7 +1298,6 @@ describe("core idea gate", () => {
       state: "waiting",
       gateLine: "business.state.gate",
       gatePassed: false,
-      label: null,
     });
     expect(coreIdeaGate(resultOf("done", {})).gate).toBe("blocked");
   });
@@ -1309,7 +1314,6 @@ describe("core idea gate", () => {
       state: "empty",
       gateLine: "business.state.gate",
       gatePassed: false,
-      label: null,
     });
   });
 
@@ -1322,11 +1326,10 @@ describe("core idea gate", () => {
       state: "skipped",
       gateLine: "business.state.gate",
       gatePassed: false,
-      label: null,
     });
   });
 
-  it("row 4, agreed: a written entry passes the gate, with its own label and gate line", () => {
+  it("row 4, agreed: a written entry passes the gate, with its gate line", () => {
     expect(
       coreIdeaGate(resultOf("done", { "identity-frame": "given", "core-idea": "given" })),
     ).toEqual({
@@ -1335,7 +1338,6 @@ describe("core idea gate", () => {
       state: "agreed",
       gateLine: "business.coreIdea.gatePassed",
       gatePassed: true,
-      label: "business.positioning.by.own",
     });
   });
 
@@ -1770,5 +1772,66 @@ describe("W8", () => {
     const r = foundationMarks(roots("open"), ownOf());
     expect(r["identity-frame"].blockedBy).toEqual(["positioning"]);
     expect(r.color.blockedBy).toEqual(["positioning"]);
+  });
+});
+
+// ORV-362 tech notes sections 5 and 6 (ADR 0029): three answers can be saved again.
+describe("a second entry (ORV-362)", () => {
+  const AXES = { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 };
+  const at = (node: string, kind: string, payload: unknown): StoredEntry =>
+    storedEntrySchema.parse({
+      id: `${node}-${kind}`,
+      node,
+      kind,
+      payload,
+      createdAt: "2026-12-24T00:00:00.000Z",
+    });
+  const given = at("identity-frame", "given", { axes: AXES });
+  const written = at("core-idea", "written", { statement: "s" });
+  const name = at("name", "given", { name: "n" });
+  const stateOf = (positioning: RootStatus, entries: StoredEntry[]) => ({
+    roots: { situation: "done", "competitive-frame": "done", positioning } as const,
+    newest: newestByNode(entries),
+  });
+
+  it("allows a given personality, a written idea and a name again, whatever the marks", () => {
+    for (const positioning of ["done", "skipped", "open"] as const) {
+      const state = stateOf(positioning, [given, written, name]);
+      expect(entryAllowed({ node: "identity-frame", kind: "given" }, state)).toBe(true);
+      expect(entryAllowed({ node: "core-idea", kind: "written" }, state)).toBe(true);
+      expect(entryAllowed({ node: "name", kind: "given" }, state)).toBe(true);
+    }
+  });
+
+  it("still refuses a skip over an answer, and a first answer behind a block cause", () => {
+    const answered = stateOf("done", [given, written]);
+    expect(entryAllowed({ node: "identity-frame", kind: "skipped" }, answered)).toBe(false);
+    expect(entryAllowed({ node: "core-idea", kind: "skipped" }, answered)).toBe(false);
+    const open = stateOf("open", []);
+    expect(entryAllowed({ node: "identity-frame", kind: "given" }, open)).toBe(false);
+    expect(entryAllowed({ node: "core-idea", kind: "written" }, open)).toBe(false);
+  });
+
+  it("the positioning now is the agreed statement, else option 1 of the draft, else null", () => {
+    const choice = {
+      id: "c",
+      intakeId: "i",
+      createdAt: "2026-12-24T00:00:00.000Z",
+      kind: "written",
+      statement: "agreed",
+      draftId: null,
+      option: null,
+    } as const;
+    const draft = { options: [{ statement: "first" }, { statement: "second" }] };
+    const gate = (state: "open" | "awaiting-choice" | "given" | "confirmed", skipped = false) => ({
+      state,
+      skipped,
+    });
+    expect(positioningNow(gate("given"), choice, draft)).toBe("agreed");
+    expect(positioningNow(gate("confirmed"), choice, null)).toBe("agreed");
+    // A stale choice leaves the gate open: its words are not the positioning now.
+    expect(positioningNow(gate("awaiting-choice"), choice, draft)).toBe("first");
+    expect(positioningNow(gate("open"), choice, null)).toBeNull();
+    expect(positioningNow(gate("open", true), null, draft)).toBeNull();
   });
 });

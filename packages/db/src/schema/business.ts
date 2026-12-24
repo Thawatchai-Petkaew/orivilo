@@ -160,14 +160,15 @@ export const businessReading = pgTable(
 );
 
 /**
- * What the `positioning-draft` job proposed for one intake (ORV-285 tech notes section 4.2, ORV-292):
- * two or three options with the words of the owner each rests on, as checked JSON. One row per
- * intake and job, so a second request for the same answers is a replay, never a second call. A stopped
- * request stores nothing. A draft is never a value: only a choice row holds a statement the gate
- * counts. Written and read only through `positioningService` in @orivilo/auth, inside
- * `withWorkspace`; the engine's `positioningDraftSchema` parses the record before every insert and
- * after every read. A row is never changed: the app role may insert and select, never update or
- * delete (migration 0015).
+ * What a text job proposed for one intake. `positioning-draft` (ORV-285 tech notes section 4.2,
+ * ORV-292) gives two or three options with the words of the owner each rests on, as checked JSON.
+ * `brand-draft` (ORV-362 tech notes section 4.1) gives three core ideas in the same form and the
+ * personality in `brand`. One row per intake and job, so a second request for the same answers is a
+ * replay, never a second call. A stopped request stores nothing. A draft is never a value: only what
+ * a person chose or saved counts. Written and read only through `positioningService` and
+ * `brandDraftService` in @orivilo/auth, inside `withWorkspace`; the job's engine schema parses the
+ * record before every insert and after every read. A row is never changed: the app role may insert
+ * and select, never update or delete (migration 0021).
  */
 export const businessDraft = pgTable(
   "business_draft",
@@ -177,7 +178,7 @@ export const businessDraft = pgTable(
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
     intakeId: text("intake_id").notNull(),
-    /** The app schema closes it to `positioning-draft`; the database keeps a short name. */
+    /** The app schemas close it to `positioning-draft` and `brand-draft`; the database keeps a short name. */
     job: text("job").notNull(),
     modelId: text("model_id").notNull(),
     adapterId: text("adapter_id").notNull(),
@@ -185,6 +186,8 @@ export const businessDraft = pgTable(
     promptVersion: text("prompt_version").notNull(),
     /** `[{ statement, quotes: [{ answer, start, end, text }] }]`, two or three, in the model's order. */
     options: jsonb("options").notNull(),
+    /** A brand draft's `{ personality: { words, never, axes }, on: { positioning, personality } }`; else null. */
+    brand: jsonb("brand"),
     // A plain id, not a foreign key: a record keeps who wrote it after they leave (as business_intake).
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow().notNull(),
@@ -214,6 +217,11 @@ export const businessDraft = pgTable(
     check(
       "business_draft_options_check",
       sql`jsonb_typeof(${t.options}) = 'array' and jsonb_array_length(${t.options}) between 2 and 3`,
+    ),
+    // A brand draft holds `brand` and no other job does: an object of at most 12,000 characters.
+    check(
+      "business_draft_brand_shape",
+      sql`(${t.job} = 'brand-draft') = (${t.brand} is not null) and (${t.brand} is null or (jsonb_typeof(${t.brand}) = 'object' and char_length(${t.brand}::text) <= 12000))`,
     ),
   ],
 );
@@ -289,7 +297,8 @@ export const businessPositioningChoice = pgTable(
  * per act, insert only, keyed to the project and not the intake (an entry outlives a new intake).
  * The newest row of a node is its current entry, and the node's state is computed from the rows each
  * time, never stored. The payload is checked JSON: the app schema (`storedEntrySchema`) holds its
- * shape and the axes, and this table holds the pairs, the text bounds and one entry per kind, so no
+ * shape and the axes, and this table holds the pairs, the text bounds and one entry per kind for
+ * every kind but the three ADR 0029 names, so no
  * direct call passes a missed app check. No model, adapter or prompt column exists: no entry can
  * hold a model id. Written and read only through `foundationService` in @orivilo/auth, inside
  * `withWorkspace`; the app role may insert and select, never update or delete (the access migration).
@@ -303,6 +312,8 @@ export const businessPositioningChoice = pgTable(
  * it and the hex check holds its form; the unique key keeps it at one per project.
  * ORV-321 (ADR 0023) lets the lineup be saved again: the unique key is a partial index that leaves
  * the kind `lineup` out, a change is a new row, and every read returns the newest row per pair.
+ * ORV-362 (ADR 0029) leaves out `given` and `written` too: a name, a personality and a written core
+ * idea can be saved again the same way.
  */
 export const businessFoundationEntry = pgTable(
   "business_foundation_entry",
@@ -331,11 +342,12 @@ export const businessFoundationEntry = pgTable(
     }).onDelete("cascade"),
     index("business_foundation_entry_workspaceId_idx").on(t.workspaceId),
     index("business_foundation_entry_project_created_idx").on(t.projectId, t.createdAt),
-    // One row per kind for every kind but the lineup, which a person can save again (ADR 0023): given
-    // stays given, a skip may come before a given entry but never twice, and the owner's colour is one.
+    // One row per kind for every kind but `lineup` (ADR 0023), `given` and `written` (ADR 0029),
+    // which a person can save again: a skip may come before a given entry but never twice, and the
+    // owner's colour and each answered node are one.
     uniqueIndex("business_foundation_entry_one_per_kind")
       .on(t.projectId, t.node, t.kind)
-      .where(sql`${t.kind} <> 'lineup'`),
+      .where(sql`${t.kind} not in ('lineup', 'given', 'written')`),
     check(
       "business_foundation_entry_pair",
       sql`(${t.node}, ${t.kind}) in (('identity-frame', 'given'), ('identity-frame', 'skipped'), ('architecture', 'answered'), ('name', 'given'), ('core-idea', 'written'), ('core-idea', 'skipped'), ('competitive-frame', 'lineup'), ('typography', 'answered'), ('logo-type', 'answered'), ('color', 'own'))`,

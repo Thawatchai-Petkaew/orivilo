@@ -1,0 +1,4 @@
+DROP INDEX "business_foundation_entry_one_per_kind";--> statement-breakpoint
+ALTER TABLE "business_draft" ADD COLUMN "brand" jsonb;--> statement-breakpoint
+CREATE UNIQUE INDEX "business_foundation_entry_one_per_kind" ON "business_foundation_entry" USING btree ("project_id","node","kind") WHERE "business_foundation_entry"."kind" not in ('lineup', 'given', 'written');--> statement-breakpoint
+ALTER TABLE "business_draft" ADD CONSTRAINT "business_draft_brand_shape" CHECK (("business_draft"."job" = 'brand-draft') = ("business_draft"."brand" is not null) and ("business_draft"."brand" is null or (jsonb_typeof("business_draft"."brand") = 'object' and char_length("business_draft"."brand"::text) <= 12000)));
