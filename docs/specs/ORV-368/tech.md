@@ -146,6 +146,7 @@ The other family waits in the panel. ORV-363 replaces lines 2 to 4 with option 1
 `entryAllowed` drops a block cause when the node itself, or the node named as the cause, holds a stored draft for the newest intake. The service passes the stored drafts into the state it already works out (today it passes `draftOfNewest: false`). For the person's own colour, "at least one colour decision" is read from the values of section 5. Every other line of `foundation-entry-1` stays.
 
 - The entry records what it rested on (`on`, ORV-362): the drafted statement. If the person later agrees to another one, the answer is marked out of date and never changed.
+- **No "value" answer.** No positioning can be drafted then, and the run goes on as after a skip (section 2). So a stored brand draft also lifts Positioning as a block cause: a person who filled only the name and the idea can still give an own colour (decided 2026-12-24 on the report of task T1b).
 - The mark `unchecked` stays as today: an answer over a positioning not yet agreed says so.
 
 ## 8. What the view gives the screens
