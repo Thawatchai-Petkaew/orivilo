@@ -58,6 +58,7 @@ The walk of 2026-12-23 ended on a text page: colour as a word, no type sample, n
 ### The list of pages
 
 - One list of records. Nothing is built that fixes the number of pages. A page whose card is not in yet is not in the list: no empty page and no invented words. A page's number is its place in the list.
+- **A logo that is the name alone** gets no invented symbol. Where a page has the big symbol, the name itself stands there, very large. The app icon page (24, ORV-375) leaves the list, so that book has one page less. By default the run drafts a symbol with the name (ORV-368), so most books have one.
 - Four chapters, as in the prototype: 01 Brand, 02 Logo, 03 Colour and type, 04 In use. The cover and the contents stand before them. Chapter 04 is in the list from its first page on.
 
 ## Bounds
