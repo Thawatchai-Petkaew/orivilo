@@ -13,6 +13,7 @@ import {
   personalityNow,
   storedEntrySchema,
   storedPayloadOf,
+  verbalOnSchema,
   WORKING_NAME_MAX,
   type EntryInput,
   type EntryProblem,
@@ -2256,5 +2257,54 @@ describe("the colour entry, picked or own (ORV-363)", () => {
     expect(coreIdeaNow(idea("skipped"), brand)).toBeNull();
     expect(coreIdeaNow(newestByNode([]), brand)).toBe("drafted");
     expect(coreIdeaNow(newestByNode([]), null)).toBeNull();
+  });
+});
+
+// ORV-376 tech notes section 6: the form of `on` of the brand words, which the draft and, from S2,
+// each entry hold.
+describe("what the brand words rest on (ORV-376)", () => {
+  const PERSONALITY = { axes: AXES, person: "calm, honest, fresh", never: "rushed" };
+  const ON = {
+    answers: "0123abcf",
+    name: "Morning Mist",
+    positioning: "Tea for the second cup",
+    personality: PERSONALITY,
+    coreIdea: "Slow leaves",
+  };
+  const ok = (value: unknown) => verbalOnSchema.safeParse(value).success;
+  const without = (key: string) =>
+    Object.fromEntries(Object.entries(ON).filter(([k]) => k !== key));
+
+  it("takes all five, any but the answers as null", () => {
+    expect(verbalOnSchema.parse(ON)).toEqual(ON);
+    expect(ok({ ...ON, name: null, positioning: null, personality: null, coreIdea: null })).toBe(
+      true,
+    );
+  });
+
+  it.each(["answers", "name", "positioning", "personality", "coreIdea"])("needs %s", (key) => {
+    expect(ok(without(key))).toBe(false);
+  });
+
+  it.each([
+    ["answers of 7 signs", { answers: "0123abc" }],
+    ["answers of 9 signs", { answers: "0123abcf0" }],
+    ["answers that are no hex", { answers: "0123abcg" }],
+    ["answers in upper case", { answers: "0123ABCF" }],
+    ["answers as null", { answers: null }],
+    ["an empty name", { name: "" }],
+    ["a name of 61", { name: "n".repeat(61) }],
+    ["a long positioning", { positioning: "p".repeat(301) }],
+    ["a long core idea", { coreIdea: "c".repeat(301) }],
+    ["a status in the personality", { personality: { ...PERSONALITY, status: "draft" } }],
+    // A draft records the texts beside this form, as a draft of colours does.
+    ["texts", { texts: [{ from: "look-feel", text: "Mist and clay" }] }],
+    ["a key more", { status: "agreed" }],
+  ])("refuses %s", (_name, change) => {
+    expect(ok({ ...ON, ...change })).toBe(false);
+  });
+
+  it("takes a name of 60", () => {
+    expect(ok({ ...ON, name: "n".repeat(60) })).toBe(true);
   });
 });

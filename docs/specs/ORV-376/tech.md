@@ -94,6 +94,8 @@ Asked for: two to four values, two to five messages, at most three lines. The pa
 
 An item is the vision, the mission, one value with its line, one voice line, one sample, or one message. An empty text is no item and no fault.
 
+As built (S1): a quote is the owner's own words, so of the `form` row only its length applies to it; a dash, a line break or "ค่ะ" the owner typed stays. A voice keeps the first three lines that pass, the bound of a saved voice (section 5), so agreeing to a draft can always be stored.
+
 | Part       | Has a draft with                                  | Kept           |
 | ---------- | ------------------------------------------------- | -------------- |
 | `vision`   | The vision or the mission, each alone             | Both           |
@@ -155,7 +157,7 @@ An app rolled back past this card cannot open a project that holds such an entry
 
 ## 6. Out of date
 
-`on` is `{ answers, name, positioning, personality, coreIdea, texts? }`, the values without their status. The draft and each entry hold the same form. It stands beside `colorOnSchema` in `foundation.ts`: that file reads the entries and may not import a draft's module.
+`on` is `{ answers, name, positioning, personality, coreIdea, texts? }`, the values without their status. The draft and each entry hold the same form. It stands beside `colorOnSchema` in `foundation.ts`: that file reads the entries and may not import a draft's module. As built (S1), the form there has no `texts`, and the draft's record adds it, as the colour's does: `foundation.ts` cannot import `linked-texts.ts`, which would close an import cycle. The server sends no texts in this card, so S2's entries need none.
 
 - `answers` is `fingerprintOf(givenAnswers(intake))`, eight characters: enough to see a change, and no second copy of what the person told us.
 - The last three are the colour's basis, read by `colourBasisNow` and compared by `colourMoved`, as they are.

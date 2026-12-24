@@ -337,8 +337,9 @@ describe("the request openRouterComplete sends (ORV-160 rows 9 to 16, 23, 24)", 
       "positioning-draft": "anthropic/claude-sonnet-5.5",
       "brand-draft": "anthropic/claude-sonnet-5.5",
       "color-draft": "anthropic/claude-sonnet-5.5",
+      "verbal-draft": "anthropic/claude-sonnet-5.5",
     });
-    expect(Object.keys(AI_MODELS)).toHaveLength(10);
+    expect(Object.keys(AI_MODELS)).toHaveLength(11);
   });
 
   it("ORV-284 anthropic-jobs-1: every analysis job is on an Anthropic model, the image job is not", () => {
@@ -410,6 +411,11 @@ describe("the request openRouterComplete sends (ORV-160 rows 9 to 16, 23, 24)", 
   it("ORV-363: the color-draft job is pinned to the interpret model (ADR 0009 addition of 2026-12-24)", () => {
     expect(AI_MODELS["color-draft"]).toBe("anthropic/claude-sonnet-5.5");
     expect(AI_MODELS["color-draft"]).toBe(AI_MODELS.interpret);
+  });
+
+  it("ORV-376: the verbal-draft job is pinned to the interpret model (ADR 0009 addition of 2026-12-24)", () => {
+    expect(AI_MODELS["verbal-draft"]).toBe("anthropic/claude-sonnet-5.5");
+    expect(AI_MODELS["verbal-draft"]).toBe(AI_MODELS.interpret);
   });
 
   it("row 13: fetch gets the one pinned URL (orv160-url)", async () => {

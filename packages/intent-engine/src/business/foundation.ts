@@ -325,6 +325,20 @@ export const colorOnSchema = z
   })
   .strict();
 
+/**
+ * What a draft of the brand words rested on, and from S2 what each of their entries did (ORV-376
+ * tech notes section 6): the values without their status. `answers` is the fingerprint of the given
+ * answers, enough to see a change and no second copy of what the person wrote. A draft records the
+ * texts from other nodes beside it, as a draft of colours does: `linked-texts` cannot be imported
+ * here, because it reads the node list of `foundation-marks`, which reads this file.
+ */
+export const verbalOnSchema = colorOnSchema.extend({
+  answers: z.string().regex(/^[0-9a-f]{8}$/),
+  name: storedName.nullable(),
+});
+
+export type VerbalOn = z.infer<typeof verbalOnSchema>;
+
 // The person's colour, typed or picked. A pick holds `name`, `draft` and `on`, all three or none.
 const storedColour = z.union([
   z.object({ hex: storedHex }).strict(),
