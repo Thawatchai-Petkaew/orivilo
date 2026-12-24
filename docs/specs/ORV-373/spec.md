@@ -1,7 +1,7 @@
 ---
 issue: ORV-373
 lane: M
-version: 3
+version: 4
 ---
 
 # ORV-373: pick, edit and change the drafts on their nodes
@@ -27,7 +27,7 @@ Rows 1 to 7 and 9 are rows of `docs/specs/ORV-362/spec.md` with their numbers. R
 ## Bounds
 
 - **The pattern exists:** the drafted positioning options (ORV-292) are picked, edited or passed over for one's own words. The core idea takes the same shape and the same words where they fit; no second way to pick a draft.
-- **Labels** follow `plain-label-1` of `docs/specs/ORV-360/spec.md`: "AI ร่าง" before a choice, "AI ร่าง คุณเป็นคนเลือก" after one. "Your words" never stands under words that AI drafted; the view's `by` says which line to show.
+- **Labels** follow `plain-label-1` of `docs/specs/ORV-360/spec.md`: "AI ร่าง" before a choice, "AI ร่าง คุณเป็นคนเลือก" after one (three labels since the first review, below). "Your words" never stands under words that AI drafted; the view's `by` says which line to show.
 - **A pick always sends the draft key** (id, and the option for a core idea), so the right draft and option are recorded (ORV-362 comment 11502).
 - The Edit button follows design section 9.1 of ORV-367. It fills the button row that is empty today once an answer is saved.
 - A tab in pasted text becomes a space (ORV-362 comment 11502).
@@ -35,6 +35,12 @@ Rows 1 to 7 and 9 are rows of `docs/specs/ORV-362/spec.md` with their numbers. R
 - **`axis-words-1`:** point 3 reads "อยู่ตรงกลาง" / "In the middle", because the question above it names both ends already. An end's word starts with a small letter inside a sentence. The name of a scale's point starts with the digit that shows on it, so a person who works by voice can say it.
 - No token, recipe or shared component change.
 - **From the first sign-off** (`ORV-373-signoff-1`, 2026-12-24): the line of row 7 is a quiet note in the page's header, beside the saved date, and takes no height of its own. Opened from the next step, a drafted personality puts focus on the scroll region and not on its save button, so no key press agrees to a draft nobody has read. On a card, who made it stands in the state line's place and adds no line. After Cancel the button that brings the draft back says "ดูที่ AI ร่างไว้" / "See the AI draft".
+
+- **From the first review** (`ORV-373-review-1`, 2026-12-25):
+  - **A draft that lands never takes the caret from a person who is typing,** nor the focus from a card they are on. It moves focus only when no editor of their own is open and the focus was on the pressed Draft button or nowhere. With an own editor open, the draft waits behind "ดูที่ AI ร่างไว้" / "See the AI draft".
+  - **A key that is held never presses a second button.** On the whole board screen, panel and dialog, an Enter that repeats is ignored on buttons, once for every step: a pick, a save, a skip and the logo's paid draw.
+  - **A draft that stops is kept by its step,** as a failed save is. Who closes the step and comes back reads the line of row 6.
+  - **Three labels, not two.** "AI ร่าง" before a choice, "AI ร่าง คุณเป็นคนเลือก" / "Drafted by AI, chosen by you" for a draft taken as it was, "AI ร่าง คุณเป็นคนแก้ไข" / "Drafted by AI, edited by you" once a word or a scale of it was changed. The card, the step and the guidebook read `by`, never the words.
 
 ## Rows per PR
 
@@ -54,6 +60,7 @@ PR 320 (the panel, ORV-367) and PR 321 (the server side, ORV-362). This branch i
 
 ## Changelog
 
+- v4 (2026-12-25): what the first review settled. A third label for a draft the person changed.
 - v3 (2026-12-25): what the first sign-off settled. No row changed.
 - v2 (2026-12-24): the English words of a middle point, from the report of the second build task.
 - v1 (2026-12-24): first version, from ORV-362 and ORV-367.
