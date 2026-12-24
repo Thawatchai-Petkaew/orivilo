@@ -27,7 +27,7 @@ Built on `f00ca62`, on the code of ORV-362 at `bdf202a`, and on the engine part 
 
 ## 2. The call
 
-Module `packages/intent-engine/src/business/color-draft.ts`, pure, on the pattern of `brand-draft.ts`: `draftColors({ intake, intakeId, sources }, { complete, model })` returns the record to save or throws `ColorDraftRefused` with a closed `clause`. Constants: `COLOR_DRAFT_JOB = "color-draft"`, prompt `color-prompt-2` (since 2026-12-25, after the marks of section 9), adapter `{ id: "color-draft", version: "1" }`, 3,000 output tokens.
+Module `packages/intent-engine/src/business/color-draft.ts`, pure, on the pattern of `brand-draft.ts`: `draftColors({ intake, intakeId, sources }, { complete, model })` returns the record to save or throws `ColorDraftRefused` with a closed `clause`. Constants: `COLOR_DRAFT_JOB = "color-draft"`, prompt `color-prompt-3` (since 2026-12-25, section 9), adapter `{ id: "color-draft", version: "1" }`, 4,500 output tokens (3,000 until then: the model's thinking counts, and one trial answer of 16 was cut at 3,000).
 
 **User message**, one `JSON.stringify`:
 
@@ -57,7 +57,10 @@ Module `packages/intent-engine/src/business/color-draft.ts`, pure, on the patter
 - **How vivid and how deep a colour is follows the personality.** Playful or bold: clear and full. Quiet, serious or exclusive: calmer and deeper. With no personality, both kinds. The five differ in more than hue: at least one is clearly brighter than the rest and one clearly deeper.
 - Brown, clay or mustard only when the owner wrote of such a thing, and once at most.
 - Each starts from something the owner wrote: a thing, a place, a material or a way of being. `quote` copies those words exactly, only from `answers`.
-- `reason` is one short sentence about the brand and never to its owner. It names the quoted thing and the colour that thing has, and nothing else: no other object, place, feeling or meaning, and nothing about text or reading.
+- `reason` is one short sentence that stands right after the quoted words on the screen, about the brand and never to its owner. It is one of two kinds, and there is no third:
+  - the quoted thing has a colour everybody has seen on it, such as tea leaves, embers or a lotus: then this is the colour of that thing;
+  - it has none, such as a service, a person, a time, a promise or a way of working: then how the colour looks, in one or two plain words such as clear, calm, deep or bright, and in a few words what in the quote this look goes with. Never "these words", and never the thing left unnamed.
+- No person, thing, place or service gets a colour it does not have, and nothing says that the brand uses or has a colour unless the owner wrote it. No other object, place, feeling or meaning, and nothing about text or reading.
 - When the owner names a colour, one offer is that colour, as deep as the rule above needs.
 - `name` is what a customer would call the colour on seeing it, with the everyday colour word in it: a deep orange is no amber and a dark olive no gold. Never another brand's name, a paint name or an ink code.
 - Never say what a colour does to people, what it means in a culture, or that it sells. Add no claim the answers do not make.
@@ -233,6 +236,8 @@ The state line is `given` with an entry, `awaitingChoice` with a draft and none,
 **The word, and the first run measured with it.** `L` and `C` are the lowest and highest OKLCH lightness and chroma of the kept offers (`oklchOf`). A brown, clay or mustard is counted as an orange or yellow by `classifyHex` with a chroma under 0.13; lightness is not asked, since no offer that stands on a white page is light enough for it to matter. The line is the recorder's own, a way to compare two runs, and no check. The 54 kept offers of `color-prompt-1`, measured on 2026-12-25: **L 0.41 to 0.56, C 0.05 to 0.19, 14 browns in 13 of 18 brands**, at most two in one brand. Within one brand the median range is 0.05 of lightness (at most 0.15) and 0.045 of chroma.
 
 **As built, the recordings.** Each names the prompt it answered; the 18 of the first run were given `color-prompt-1` by a script, their text unchanged. While that is not the prompt in the code, the exit test says so in the name of the run's tests. All five clauses still run, since no check changed. Clause 5 also asks that the recordings are of the run the marks are of (`MARKS_OF`), so a new run fails it until it is marked and the test names it.
+
+**The second recorded run, and `color-prompt-3` (2026-12-25).** With `color-prompt-2` all 18 cases kept three offers: L 0.35 to 0.65, C 0.06 to 0.22, no brown. The colours are as wide as asked and stay. The reasons are not: told to name "the colour that thing has", the model gave a colour to things that have none ("เด็กประถมในคลาสนี้มีสีม่วงเข้มเป็นสีประจำกลุ่ม"), which a person reads as a made-up fact about the own business. The third prompt changes the reason alone, into the two kinds of section 2. Tried twice on the free credit, with 45 s and 4,500 tokens: the second wording kept three offers in 18 of 18 cases, took at most 22.5 s and 2,726 output tokens, and no reason gave a colour to a thing without one on the main session's reading. The marks are made on the recorded run of this prompt, not on that of the second, which nobody marked. At 4,500 tokens a run costs US$1.03 at most, about US$0.27 as measured.
 
 ## 10. Security notes
 
