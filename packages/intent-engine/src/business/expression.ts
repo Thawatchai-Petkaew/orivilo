@@ -370,15 +370,11 @@ export function colorOf(newest: NewestByNode): ColorOutcome {
 
 /** The colour a brand goes on with before the person settles one (`colour-carry-1`). */
 export type CarriedColour = {
-  from: "own" | "rules" | "candidate";
-  family: HueFamily;
   /** The light value; null when a failed palette check keeps every value back. */
   hex: string | null;
   /** False only for a candidate, which no competitor's colour was compared with. */
   compared: boolean;
-  /** The family a logo is drawn in until ORV-364: never an own colour. Null draws black on white. */
-  picture: SignatureFamily | null;
-};
+} & ({ from: "own"; family: HueFamily } | { from: "rules" | "candidate"; family: SignatureFamily });
 
 /**
  * `colour-carry-1` (ORV-368 tech notes section 6), first match: the person's own colour, for the
@@ -393,18 +389,16 @@ export function colourCarryOf(
     signature === null && audit === null && axes !== null
       ? (colorCandidates(axes)?.[0] ?? null)
       : null;
+  if (own !== null) return { from: "own", family: own.family, hex: own.hex, compared: true };
   // The candidates are the families the signature rules name, which are the signature's own list.
-  const picture = (signature?.value ?? candidate) as SignatureFamily | null;
-  if (own !== null) {
-    return { from: "own", family: own.family, hex: own.hex, compared: true, picture };
-  }
-  if (picture === null) return null;
+  const family = (signature?.value ?? candidate) as SignatureFamily | null;
+  if (family === null) return null;
   if (signature !== null) {
     const hex = roles["brand.signature"]?.light ?? null;
-    return { from: "rules", family: picture, hex, compared: true, picture };
+    return { from: "rules", family, hex, compared: true };
   }
-  const hex = COLOR_SWATCHES.signature[picture]["brand.signature"]?.light ?? null;
-  return { from: "candidate", family: picture, hex, compared: false, picture };
+  const hex = COLOR_SWATCHES.signature[family]["brand.signature"]?.light ?? null;
+  return { from: "candidate", family, hex, compared: false };
 }
 
 /** One row of the lineup editor, as the person typed it. */

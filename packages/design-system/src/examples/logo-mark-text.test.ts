@@ -132,6 +132,42 @@ describe("the frame rows", () => {
     expect(plain.map((r) => r.id)).toEqual(["logoType", "workingName", "coreIdea", "signature"]);
   });
 
+  it("shows the hex under the brand colour's label, and not the one-colour sentence", () => {
+    const frame = readyFrameOf("en", "ready");
+    for (const [locale, label] of [
+      ["en", "Brand colour"],
+      ["th", "สีของแบรนด์"],
+    ] as const) {
+      const rows = logoFrameRows(messagesFor(locale), frame);
+      expect(rows.find((r) => r.id === "signature")).toEqual({
+        id: "signature",
+        label,
+        text: frame.colour,
+        own: false,
+      });
+    }
+    expect(frame.colour).toMatch(/^#[0-9A-F]{6}$/);
+  });
+
+  it("keeps the family word for a picture drawn before the frame held a hex", () => {
+    const { colour, ...older } = readyFrameOf("en", "ready");
+    expect(colour).toBeDefined();
+    const row = logoFrameRows(messagesFor("en"), older).find((r) => r.id === "signature");
+    expect(row).toMatchObject({ label: "Signature colour family" });
+  });
+
+  it("lists what the business sells after a skipped core idea, as the person's own", () => {
+    const m = messagesFor("en");
+    const frame = readyFrameOf("en", "skipped");
+    expect(logoFrameRows(m, frame).find((r) => r.id === "offer")).toEqual({
+      id: "offer",
+      label: "What you offer",
+      text: frame.offer,
+      own: true,
+    });
+    expect(logoFrameRows(m, readyFrameOf("en", "ready")).map((r) => r.id)).not.toContain("offer");
+  });
+
   it("says Skipped for now in place of a skipped core idea, and not as the person's own", () => {
     const rows = logoFrameRows(messagesFor("en"), readyFrameOf("en", "skipped"));
     expect(rows.find((r) => r.id === "coreIdea")).toMatchObject({

@@ -266,6 +266,17 @@ export function standingsOf(
   ) as Record<Exclude<RunNodeId, "logo-mark">, Standing>;
 }
 
+/**
+ * A picture with a hex is compared by it, an older one by its signature family. The person's own
+ * colour has no family, so an older picture is not marked for that alone (ORV-364).
+ */
+function colourDiffers(drawn: LogoFrameReady, now: LogoFrameReady): boolean {
+  if (drawn.colour !== undefined) return drawn.colour !== now.colour;
+  if (drawn.signature === null || (now.signature === null && now.colour !== undefined))
+    return false;
+  return drawn.signature !== now.signature;
+}
+
 /** Colour and letter style count only where the picture was drawn with one. */
 function drawnDiffers(drawn: LogoFrameReady, now: LogoFrameReady): boolean {
   const idea = (frame: LogoFrameReady) =>
@@ -274,7 +285,7 @@ function drawnDiffers(drawn: LogoFrameReady, now: LogoFrameReady): boolean {
     drawn.logoType !== now.logoType ||
     drawn.name !== now.name ||
     idea(drawn) !== idea(now) ||
-    (drawn.signature !== null && drawn.signature !== now.signature) ||
+    colourDiffers(drawn, now) ||
     (drawn.displayStyle !== null && drawn.displayStyle !== now.displayStyle)
   );
 }

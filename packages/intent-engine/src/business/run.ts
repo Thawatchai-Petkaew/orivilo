@@ -5,7 +5,7 @@
  */
 
 import { AI_IMAGE_PRICES } from "../openrouter";
-import { estimateRound, LOGO_VARIATION_LINES } from "./logo-image";
+import { estimateRound, LOGO_ROUND_REQUESTS } from "./logo-image";
 
 /** The nine nodes the progress line counts. `identity-frame` is Personality. */
 export const RUN_NODES = [
@@ -53,7 +53,8 @@ export const RUN_STEPS = {
   logo: {
     id: "logo",
     fills: ["logo-mark"],
-    restsOn: ["core-idea", "name", "logo-type"],
+    // Colour too, so the first round is drawn in the brand's colour (ORV-364).
+    restsOn: ["core-idea", "name", "logo-type", "color"],
     holdFor: [],
   },
 } as const satisfies Record<RunStepId, RunStep>;
@@ -176,7 +177,7 @@ export function runEstimate(
   let microUsd: number = formRead ? RUN_TEXT_ESTIMATES.formRead.microUsd : 0;
   for (const step of new Set(steps)) {
     if (step === "logo") {
-      const round = estimateRound("logo-image", LOGO_VARIATION_LINES.length, prices);
+      const round = estimateRound("logo-image", LOGO_ROUND_REQUESTS, prices);
       if (!round.ok) return round;
       microUsd += round.microUsd;
     } else {

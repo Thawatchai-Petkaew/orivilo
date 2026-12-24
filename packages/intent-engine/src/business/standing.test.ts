@@ -427,7 +427,7 @@ describe("out of date, and again (row 10)", () => {
     ["the core idea", { coreIdea: { skipped: false, statement: "other" } }],
     ["a core idea now skipped", { coreIdea: { skipped: true } }],
     ["the logo type", { logoType: "symbol-plus-name" }],
-    ["the colour", { signature: "magenta" }],
+    ["the colour", { colour: "#000000" }],
     ["the letter style", { displayStyle: "looped" }],
   ] satisfies Array<[string, Partial<LogoFrameReady>]>)(
     "marks the pick and the carried picture drawn with another of %s",
@@ -441,6 +441,30 @@ describe("out of date, and again (row 10)", () => {
     expect(logoOf(DONE, {}, true)).toBe("person person null");
     expect(logoOf(DONE, { signature: null }, true)).toBe("person person null");
     expect(logoOf(DONE, { displayStyle: null }, false)).toBe("draft ai null");
+  });
+
+  it("compares the hex when the picture has one, else the family", () => {
+    // A picture with a hex is compared by it alone.
+    expect(logoOf(DONE, { signature: "magenta" }, true)).toBe("person person null");
+    // A picture drawn before the frame held a hex is compared by its family.
+    const older: Partial<LogoFrameReady> = { colour: undefined as unknown as string };
+    expect(logoOf(DONE, older, true)).toBe("person person null");
+    expect(logoOf(DONE, { ...older, signature: "magenta" }, true)).toBe("changed person logo");
+    expect(logoOf(DONE, { ...older, signature: null }, true)).toBe("person person null");
+  });
+
+  it("does not mark an older lime logo once the person's own colour leaves no family", () => {
+    const own = {
+      node: "color",
+      kind: "own",
+      payload: { hex: "#1F3A5F" },
+      id: "own",
+      createdAt: "2026-11-19T09:30:00.000Z",
+    } as const;
+    const over = { ...DONE, entries: [...(DONE.entries ?? []), fx.entry(own)] };
+    const older = { colour: undefined as unknown as string, signature: "lime" as const };
+    expect(readyFrame(over).signature).toBeNull();
+    expect(logoOf(over, older, true)).toBe("person person null");
   });
 
   it("keeps a logo already drawn while the frame waits", () => {

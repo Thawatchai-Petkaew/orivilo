@@ -133,7 +133,7 @@ export function logoDraftAlt(m: Messages, n: number, name: string): string {
 
 /** One line of the frame: its field name and its value; `own` marks the person's own text. */
 export type FrameRow = {
-  id: "logoType" | "workingName" | "coreIdea" | "signature" | "displayFace";
+  id: "logoType" | "workingName" | "coreIdea" | "offer" | "signature" | "displayFace";
   label: string;
   text: string;
   own: boolean;
@@ -141,7 +141,8 @@ export type FrameRow = {
 
 /**
  * The rows of "Drawn from:" in design F3's order: the logo type, the working name, the core idea
- * (or `business.state.skipped`), the signature colour family (or the one-colour sentence), and the
+ * (or `business.state.skipped`, then what the person sells when the frame holds it), the brand
+ * colour's hex (an older frame's signature colour family, or the one-colour sentence), and the
  * headlines' style only when the frame holds one.
  */
 export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
@@ -171,16 +172,23 @@ export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
           text: frame.coreIdea.statement,
           own: true,
         },
-    {
-      id: "signature",
-      label: foundationFieldLabel(m, "signature"),
-      text:
-        frame.signature === null
-          ? m.business.logoMark.frame.oneColour
-          : familyWord(m, frame.signature),
-      own: false,
-    },
   ];
+  if (frame.offer !== undefined) {
+    rows.push({ id: "offer", label: m.business.field.offer, text: frame.offer, own: true });
+  }
+  rows.push(
+    frame.colour !== undefined
+      ? { id: "signature", label: m.business.logoMark.frame.colour, text: frame.colour, own: false }
+      : {
+          id: "signature",
+          label: foundationFieldLabel(m, "signature"),
+          text:
+            frame.signature === null
+              ? m.business.logoMark.frame.oneColour
+              : familyWord(m, frame.signature),
+          own: false,
+        },
+  );
   if (frame.displayStyle !== null) {
     rows.push({
       id: "displayFace",

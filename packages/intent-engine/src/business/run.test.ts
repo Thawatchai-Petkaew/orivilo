@@ -96,7 +96,7 @@ describe("run-steps-1", () => {
       {
         id: "logo",
         fills: ["logo-mark"],
-        restsOn: ["core-idea", "name", "logo-type"],
+        restsOn: ["core-idea", "name", "logo-type", "color"],
         holdFor: [],
       },
     ]);
@@ -206,6 +206,7 @@ describe("step states", () => {
     ["logo", "core-idea"],
     ["logo", "name"],
     ["logo", "logo-type"],
+    ["logo", "color"],
   ] as const)("waiting: %s with %s empty or out of date", (step, node) => {
     for (const is of ["none", "changed"] as const) {
       const nodes: Standings = { ...AFTER_BRAND, [node]: is };
@@ -262,7 +263,12 @@ describe("the run", () => {
   });
 
   it("row 2: no step while a step of the run is running", () => {
-    const nodes = { "core-idea": "person", name: "person", "logo-type": "person" } as const;
+    const nodes = {
+      "core-idea": "person",
+      name: "person",
+      "logo-type": "person",
+      color: "person",
+    } as const;
     const view = runViewOf(input({ events: [started(), claimed("positioning")], nodes }));
     expect(view.next).toBeNull();
     expect(view.state).toBe("on");
@@ -270,7 +276,12 @@ describe("the run", () => {
 
   it("a person's own press on one step does not hold back another", () => {
     const events = [started(), claimed("positioning", { by: "person" })];
-    const nodes = { "core-idea": "person", name: "person", "logo-type": "person" } as const;
+    const nodes = {
+      "core-idea": "person",
+      name: "person",
+      "logo-type": "person",
+      color: "person",
+    } as const;
     expect(runViewOf(input({ events, nodes })).next).toBe("logo");
   });
 
@@ -287,7 +298,7 @@ describe("the run", () => {
     expect(alone.steps.map((s) => s.state)).toEqual(["filled", "failed", "waiting"]);
     expect(alone.filled).toBe(4);
     expect(alone.state).toBe("ended");
-    const nodes: Standings = { ...AFTER_POSITIONING, "core-idea": "person" };
+    const nodes: Standings = { ...AFTER_POSITIONING, "core-idea": "person", color: "person" };
     expect(runViewOf(input({ events, nodes })).next).toBe("logo");
   });
 

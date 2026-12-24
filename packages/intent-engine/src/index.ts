@@ -63,3 +63,5 @@ export {
   mediaTypeOf,
 } from "./openrouter-image";
 export * from "./business/logo-image";
+export { logoIdeasOf, type LogoIdea } from "./business/logo-prompt";
+export { linkedTextsSchema, type LinkedText } from "./business/linked-texts";

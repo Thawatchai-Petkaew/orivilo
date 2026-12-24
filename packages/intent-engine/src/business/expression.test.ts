@@ -2144,19 +2144,18 @@ describe("the colour that goes on (colour-carry-1)", () => {
   const swatch = (family: typeof first): string =>
     COLOR_SWATCHES.signature[family as "lime" | "cyan" | "magenta"]["brand.signature"]?.light ?? "";
 
-  it("1: takes the person's own colour, and draws the picture in the rules' family", () => {
+  it("1: takes the person's own colour", () => {
     expect(carriedOf([PERSONAL, OWN, lineupOf("#FF0000", "#FF1111", "#0000FF")])).toEqual({
       from: "own",
       family: "violet",
       hex: "#7A22C7",
       compared: true,
-      picture: first,
     });
   });
 
   it("2: takes the signature the rules decided against the competitors' colours", () => {
     const carried = carriedOf([PERSONAL, lineupOf("#FF0000", "#FF1111", "#0000FF")]);
-    expect(carried).toMatchObject({ from: "rules", family: first, compared: true, picture: first });
+    expect(carried).toMatchObject({ from: "rules", family: first, compared: true });
     expect(carried?.hex).toBe(swatch(first));
   });
 
@@ -2166,7 +2165,6 @@ describe("the colour that goes on (colour-carry-1)", () => {
       family: first,
       hex: swatch(first),
       compared: false,
-      picture: first,
     });
   });
 
