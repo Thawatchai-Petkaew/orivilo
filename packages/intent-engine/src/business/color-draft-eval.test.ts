@@ -61,7 +61,7 @@ const recordingSchema = z
 type Recording = z.infer<typeof recordingSchema>;
 
 /** The prompt of the run `marks.json` marks. Whoever marks a new run sets it. */
-const MARKS_OF = "color-prompt-1";
+const MARKS_OF = "color-prompt-3";
 
 /** The prompts the recordings answered, each once. */
 const promptsOf = (all: Recording[]) => [...new Set(all.map((r) => r.promptVersion))];

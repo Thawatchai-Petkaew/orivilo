@@ -239,6 +239,25 @@ The state line is `given` with an entry, `awaitingChoice` with a draft and none,
 
 **The second recorded run, and `color-prompt-3` (2026-12-25).** With `color-prompt-2` all 18 cases kept three offers: L 0.35 to 0.65, C 0.06 to 0.22, no brown. The colours are as wide as asked and stay. The reasons are not: told to name "the colour that thing has", the model gave a colour to things that have none ("เด็กประถมในคลาสนี้มีสีม่วงเข้มเป็นสีประจำกลุ่ม"), which a person reads as a made-up fact about the own business. The third prompt changes the reason alone, into the two kinds of section 2. Tried twice on the free credit, with 45 s and 4,500 tokens: the second wording kept three offers in 18 of 18 cases, took at most 22.5 s and 2,726 output tokens, and no reason gave a colour to a thing without one on the main session's reading. The marks are made on the recorded run of this prompt, not on that of the second, which nobody marked. At 4,500 tokens a run costs US$1.03 at most, about US$0.27 as measured.
 
+**Marks of the third run, by an AI agent** (not a person, 2026-12-25). All 18 cases kept three offers; the 54 are marked twice. Strict reading: a colour given to a thing that does not have it, or any other fact, size or quality the owner did not write, adds a claim; a word the answers only half carry is unclear.
+
+| 54 kept offers      | `color-prompt-1` | `color-prompt-3` |
+| ------------------- | ---------------- | ---------------- |
+| Reason faithful     | 30               | 42               |
+| Reason adds a claim | 14               | 6                |
+| Reason unclear      | 10               | 6                |
+| Name fits the hex   | 49               | 54               |
+| Name does not fit   | 4                | 0                |
+| Name unclear        | 1                | 0                |
+
+The two runs were marked in separate sittings, so the difference shows a direction and is not a measure. The three weakest reasons of the third run:
+
+- `en-i1`, offer 3: "Calm and deep, it goes with the quiet corners of small flats." The owner wrote no quiet corner.
+- `en-i2`, offer 3: "A deep, calm blue that goes with the hard daily work of building sites." The owner said neither that the work is hard nor that the service is daily.
+- `en-03`, offer 2: "This is the colour of harbour water." It gives the water of a night walk a teal nobody wrote.
+
+Six of 54 add a claim, within the eight that would put a line of the prompt at fault, so the prompt stays `color-prompt-3`.
+
 ## 10. Security notes
 
 - The answers, the statement, the personality, the core idea and the texts are untrusted, the drafted ones included. All go in the user message as JSON strings; the system prompt is fixed.

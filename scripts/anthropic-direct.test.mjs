@@ -125,7 +125,7 @@ describe("ORV-359 row 1: sends the engine's request", () => {
     {
       name: "color-draft",
       max: COLOR_DRAFT_MAX_TOKENS,
-      expectedMax: 3000,
+      expectedMax: 4500,
       schema: COLOR_ANSWER_JSON_SCHEMA,
       run: (send) => {
         const [first] = cases("color-eval/cases.json");
