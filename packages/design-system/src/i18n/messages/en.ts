@@ -1098,6 +1098,7 @@ export const en: Messages = {
       unsavedRail: "Not saved",
       enlarge: "See draft {n} large",
       sourceChanged: "An earlier step changed",
+      draftChanged: "Drafted by AI, but an earlier step has changed.",
       keeps: "What you chose stays",
       draftAgain: "Draft again, about {amount}",
       drawAgain: "Draw again, about {amount}",
@@ -1159,6 +1160,9 @@ export const en: Messages = {
       limit: "AI limit reached. Try again after {time}.",
       budget: "This month's AI budget is used up. What is drafted stays.",
       notSetUp: "AI is not set up here.",
+      changedTitle: "{count} steps are out of date",
+      changedTitleOne: "{count} step is out of date",
+      changedLine: "An earlier step changed. Start with {node}.",
       retry: "Try again",
       offerTitle: "Let AI draft the empty steps",
       offerPictures: "Four logo pictures included.",
@@ -1186,6 +1190,8 @@ export const en: Messages = {
       notCompared: "Not compared with competitors yet",
       carried: "Used for now",
       assumed: "Set for now. Answer the question to settle it.",
+      assumedColor:
+        "Set for now. Check the personality and give competitors' colours to settle it.",
     },
     guidebook: {
       title: "Brand guidebook, draft",

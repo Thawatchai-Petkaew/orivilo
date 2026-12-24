@@ -989,7 +989,7 @@ describe("the logo controls", () => {
     {
       name: "a failed claim",
       outcome: refusal("failed"),
-      answer: { kind: "failed" },
+      answer: { kind: "unavailable" },
       refreshes: 0,
     },
     {

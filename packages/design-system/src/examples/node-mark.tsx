@@ -12,7 +12,7 @@ import {
   type RunStepId,
   type Standing,
 } from "@orivilo/intent-engine";
-import type { ComponentType } from "react";
+import { type ComponentType, useEffect, useState } from "react";
 import { Badge, Button, Panel, Skeleton, Spinner } from "../components/index";
 import { CheckIcon, DraftStepIcon, StaleIcon, WarningIcon } from "../components/icons";
 import { formatBangkokClock, formatUsd } from "../i18n/format";
@@ -176,7 +176,11 @@ export function firstLineOf(
   const words = m.business.mark;
   switch (mark.kind) {
     case "making":
-      return id === "logo-mark" ? m.business.run.drawing : words.making;
+      if (id !== "logo-mark") return words.making;
+      // The panel has room for the usual time as well.
+      return full
+        ? `${m.business.run.drawing} ${m.business.run.usual.logo}`
+        : m.business.run.drawing;
     case "draft":
       return waitsLine(m, locale, view, id, full);
     case "changed":
@@ -459,7 +463,8 @@ export function NodeDraft({
   );
 }
 
-const MakingGlyph = () => <Spinner decorative />;
+// As wide as the other glyphs, so a row's title never moves.
+const MakingGlyph = () => <Spinner decorative size="lg" />;
 
 export interface RailMark {
   Glyph: ComponentType;
@@ -510,6 +515,25 @@ export function failureReason(
   }
 }
 
+/**
+ * Whether "try again" can work (ORV-368 design section 5): never with AI not set up or the month's
+ * budget used up, and at a limit only once its time has passed. `times` are the retry times on the
+ * screen: the answer changes when the next of them comes.
+ */
+export function useMayRetry(times: readonly (number | null)[]) {
+  const [now, setNow] = useState(() => Date.now());
+  const next = Math.min(...times.map((t) => (t !== null && t > now ? t : Infinity)), Infinity);
+  useEffect(() => {
+    if (next === Infinity) return;
+    const timer = setTimeout(() => setNow(Date.now()), next - Date.now());
+    return () => clearTimeout(timer);
+  }, [next]);
+  return (reason: RunReason, retryAt: number | null): boolean =>
+    reason !== "ai-not-configured" &&
+    reason !== "ai-spend-cap" &&
+    (retryAt === null || retryAt <= now);
+}
+
 /** The price of a step as its button names it, or null with no price: then nothing is offered. */
 function priceOf(step: RunStepId, locale: Locale): string | null {
   const cost = runEstimate([step]);
@@ -541,10 +565,12 @@ export function NodeSlot({
   const m = useMessages();
   const locale = useLocale();
   const mark = nodeMarkOf(view, id, held);
+  const mayRetry = useMayRetry([mark.kind === "failed" ? mark.retryAt : null]);
   const lines: string[] = [];
   let action: { step: RunStepId; label: string } | null = null;
   if (mark.kind === "changed") {
-    lines.push(m.business.panel.sourceChanged);
+    // Where AI wrote what stands there, the line says who.
+    lines.push(mark.by === "ai" ? m.business.panel.draftChanged : m.business.panel.sourceChanged);
     if (mark.by === "person") lines.push(m.business.panel.keeps);
     if (mark.again !== null) {
       const amount = priceOf(mark.again, locale);
@@ -554,7 +580,7 @@ export function NodeSlot({
     }
   } else if (mark.kind === "failed") {
     lines.push(failureReason(m, locale, mark.reason, mark.retryAt));
-    if (mark.reason !== "ai-not-configured")
+    if (mayRetry(mark.reason, mark.retryAt))
       action = { step: mark.step, label: m.business.run.retry };
   }
   // A try that gave nothing over a node that holds something leaves its reason (spec row 7).

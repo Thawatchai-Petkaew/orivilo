@@ -62,7 +62,8 @@ export function CoreIdeaView({
 }) {
   const m = useMessages();
   const ids = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
+  // The statement's heading; with no statement box, the line over the drafts.
+  const heading = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
   const optionsBox = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const editorBox = useRef<HTMLDivElement>(null);
@@ -145,6 +146,8 @@ export function CoreIdeaView({
     if (stale) onEditor?.(null);
   }, [stale, onEditor]);
 
+  // The drafts come first: no box for an idea there is none of (ORV-368 design section 7).
+  const bare = node.statement === null && !node.skipped && options !== null;
   const busy = controls?.pending != null;
   const inert = busy || undefined;
   const fallback = node.skipped ? m.business.state.skipped : m.business.state.empty;
@@ -339,37 +342,44 @@ export function CoreIdeaView({
 
   return (
     <>
-      <div className={FIELD_GRID} data-fields>
-        <AnswerField
-          field="remember"
-          title={m.business.field.remember}
-          text={node.remember}
-          fallback={fallback}
-          m={m}
-        />
-        {node.statement === null ? (
-          <Panel className={FIELD_WIDE} data-field="coreIdea">
-            <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
-              {m.business.field.coreIdea}
-            </h3>
-            <p className={FIELD_NOTE}>{fallback}</p>
-          </Panel>
-        ) : (
-          <Card variant="emphasis" className={FIELD_WIDE} data-field="coreIdea">
-            <h3 ref={heading} tabIndex={-1} className="text-label-md">
-              {m.business.field.coreIdea}
-            </h3>
-            <p className="whitespace-pre-wrap text-heading-md">
-              <bdi>{node.statement.text}</bdi>
-            </p>
-            <p className="text-body-sm">{chosen ?? m.business.positioning.by.own}</p>
-          </Card>
-        )}
-      </div>
+      {bare && node.remember === null ? null : (
+        <div className={FIELD_GRID} data-fields>
+          <AnswerField
+            field="remember"
+            title={m.business.field.remember}
+            text={node.remember}
+            fallback={fallback}
+            m={m}
+          />
+          {bare ? null : node.statement === null ? (
+            <Panel className={FIELD_WIDE} data-field="coreIdea">
+              <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
+                {m.business.field.coreIdea}
+              </h3>
+              <p className={FIELD_NOTE}>{fallback}</p>
+            </Panel>
+          ) : (
+            <Card variant="emphasis" className={FIELD_WIDE} data-field="coreIdea">
+              <h3 ref={heading} tabIndex={-1} className="text-label-md">
+                {m.business.field.coreIdea}
+              </h3>
+              <p className="whitespace-pre-wrap text-heading-md">
+                <bdi>{node.statement.text}</bdi>
+              </p>
+              <p className="text-body-sm">{chosen ?? m.business.positioning.by.own}</p>
+            </Card>
+          )}
+        </div>
+      )}
       {options === null ? null : (
         <div ref={optionsBox} className="min-w-0">
           <Panel role="group" aria-labelledby={`${ids}-intro`} data-drafted-options="">
-            <p id={`${ids}-intro`} className={FIELD_NOTE}>
+            <p
+              id={`${ids}-intro`}
+              ref={bare ? heading : undefined}
+              tabIndex={bare ? -1 : undefined}
+              className={FIELD_NOTE}
+            >
               {m.strategy.draftedOptions}
             </p>
             <RowList as="ul">

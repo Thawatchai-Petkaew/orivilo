@@ -211,7 +211,8 @@ function PositioningSection({
   const m = useMessages();
   const ids = useId();
   const root = useRef<HTMLDivElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  // The statement's heading; with no statement box, the line over the drafts.
+  const heading = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
   const [pressed, setPressed] = useState<Pressed | null>(null);
   const [shown, setShown] = useState<"required" | "too-long" | null>(controls?.problem ?? null);
   const [seen, setSeen] = useState(controls?.problem);
@@ -406,6 +407,8 @@ function PositioningSection({
   // An agreed statement is the view's one plane; a stale one, or none, is a field like the others.
   const agreed = statement !== null && statement.label !== "business.positioning.stale";
   const note = agreed ? "text-body-sm" : FIELD_NOTE;
+  // The drafts come first: no box for a statement there is none of (ORV-368 design section 7).
+  const bare = statement === null && options !== null && !gate.needsValue;
   const statementLines = (
     <>
       <h3 ref={heading} tabIndex={-1} className={agreed ? "text-label-md" : FIELD_NOTE}>
@@ -432,10 +435,19 @@ function PositioningSection({
       className={`${FIELD_WIDE} flex min-w-0 flex-col gap-3`}
       data-field="positioning.statement"
     >
-      {agreed ? <Card variant="emphasis">{statementLines}</Card> : <Panel>{statementLines}</Panel>}
+      {agreed ? (
+        <Card variant="emphasis">{statementLines}</Card>
+      ) : bare ? null : (
+        <Panel>{statementLines}</Panel>
+      )}
       {options === null ? null : (
         <Panel role="group" aria-labelledby={`${ids}-intro`} data-drafted-options="">
-          <p id={`${ids}-intro`} className={FIELD_NOTE}>
+          <p
+            id={`${ids}-intro`}
+            ref={bare ? heading : undefined}
+            tabIndex={bare ? -1 : undefined}
+            className={FIELD_NOTE}
+          >
             {m.strategy.draftedOptions}
           </p>
           <RowList as="ul">

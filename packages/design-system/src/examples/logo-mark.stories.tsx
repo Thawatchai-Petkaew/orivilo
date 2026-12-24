@@ -668,7 +668,8 @@ const STOPS = (m: Messages) => {
     description,
   });
   return [
-    stop({ ok: false, error: "failed" }, errors.aiFailed, m.business.logoMark.counted),
+    stop({ ok: true, value: { status: "failed" } }, errors.aiFailed, m.business.logoMark.counted),
+    stop({ ok: false, error: "failed" }, errors.unavailable),
     stop({ ok: false, error: "unavailable" }, errors.unavailable),
     stop({ ok: false, error: "rate-limited" }, errors.unavailable),
   ];
@@ -696,7 +697,7 @@ async function stoppedPlay(canvasElement: HTMLElement, m: Messages) {
   const v = rootOf(canvasElement);
   const locale = localeOf(m);
   const stops = STOPS(m);
-  await expect(stops).toHaveLength(3);
+  await expect(stops).toHaveLength(4);
   for (const { outcome, title, description } of stops) {
     draw.mockReset();
     draw.mockResolvedValue(logoDrawAnswerOf(outcome));

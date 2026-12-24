@@ -7,6 +7,7 @@ import {
   type SavedBusiness,
   type StoredChoice,
   type StoredEntry,
+  type StoredLogoRound,
   toBusinessView,
 } from "@orivilo/intent-engine";
 import type { Locale } from "../i18n/locale";
@@ -28,7 +29,7 @@ import {
   scriptsEntry,
 } from "./foundation-fixtures";
 import { STAND_IN } from "./expression-fixtures";
-import { roundOf } from "./logo-mark-fixtures";
+import { pickOf, roundOf } from "./logo-mark-fixtures";
 
 /**
  * Sample data for the run on the board (ORV-374). Nobody gave these answers, no model wrote a draft
@@ -111,7 +112,14 @@ export type RunMoment =
   | "subBrands"
   | "nameLeft"
   | "coreIdeaLeft"
-  | "answeredAhead";
+  | "answeredAhead"
+  | "offerAgreed"
+  | "agreedBrand"
+  | "agreedLogo"
+  | "limitAhead"
+  | "settled"
+  | "logoStale"
+  | "repicked";
 
 type Spec = {
   events: RunEvent[];
@@ -119,9 +127,14 @@ type Spec = {
   brand?: boolean;
   logo?: boolean;
   noValue?: boolean;
-  choice?: "own";
+  choice?: "own" | "another";
   entries?: (locale: Locale) => StoredEntry[];
+  /** The person picked a logo: from the run's own round, or from one drawn on what is agreed now. */
+  picked?: "drafts" | "agreed";
 };
+
+/** 2099: a limit whose time has not passed. */
+const FAR_AHEAD = Date.parse("2099-01-01T07:40:00.000Z");
 
 const afterPositioning = [started, ...done("positioning")];
 const afterBrand = [...afterPositioning, ...done("brand")];
@@ -140,6 +153,32 @@ const upToName = (locale: Locale): StoredEntry[] => [
   givenEntry(PERSONALITY_ANSWERS[locale]),
   answeredEntry(false),
 ];
+
+/**
+ * Every step the person can settle, settled while the first positioning option was picked: the
+ * personality and the core idea say what they were written on, as the service records it.
+ */
+const agreedAll = (locale: Locale): StoredEntry[] => {
+  const positioning = POSITIONING_DRAFTS[locale].options[0]?.statement ?? "";
+  const given = givenEntry(PERSONALITY_ANSWERS[locale]);
+  if (given.node !== "identity-frame" || given.kind !== "given")
+    throw new Error("runFixture: no given personality");
+  const written = coreIdeaEntry(INTAKES[locale].ownIdea);
+  if (written.node !== "core-idea" || written.kind !== "written")
+    throw new Error("runFixture: no written core idea");
+  return [
+    { ...given, payload: { ...given.payload, on: { positioning } } },
+    answeredEntry(false),
+    nameEntry(INTAKES[locale].name),
+    {
+      ...written,
+      payload: { ...written.payload, on: { positioning, personality: given.payload } },
+    },
+    logoTypeEntry(false),
+    lineupEntry(STAND_IN),
+    scriptsEntry("thai-latin"),
+  ];
+};
 
 const MOMENTS: Record<RunMoment, Spec> = {
   offer: { events: [] },
@@ -198,6 +237,26 @@ const MOMENTS: Record<RunMoment, Spec> = {
       scriptsEntry("thai-latin"),
     ],
   },
+  // An older board whose positioning the person agreed to, and the run on it.
+  offerAgreed: { events: [], positioning: true, choice: "own" },
+  agreedBrand: {
+    events: [...afterPositioning, claimed("brand")],
+    positioning: true,
+    choice: "own",
+  },
+  agreedLogo: {
+    events: [...afterBrand, claimed("logo")],
+    positioning: true,
+    brand: true,
+    choice: "own",
+  },
+  limitAhead: brandEndedWith("ai-rate-limited", FAR_AHEAD),
+  // Every step settled, with a picture picked that was drawn on what is agreed.
+  settled: { ...finished, choice: "own", entries: agreedAll, picked: "agreed" },
+  // The ordinary path: every step settled, then a picture of the run's own round picked.
+  logoStale: { ...finished, choice: "own", entries: agreedAll, picked: "drafts" },
+  // Every step settled, then another positioning picked.
+  repicked: { ...finished, choice: "another", entries: agreedAll, picked: "drafts" },
   // Stopped with nothing left to make: only positioning waits, for an answer the form did not get.
   stoppedNoValue: {
     events: [started, ...done("brand"), ...done("logo"), stopped],
@@ -224,18 +283,19 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
         },
       }
     : null;
+  const option = spec.choice === "another" ? 2 : 1;
   const choice: StoredChoice | null =
-    spec.choice === "own"
-      ? {
+    spec.choice === undefined
+      ? null
+      : {
           id: "choice-picked",
           intakeId: INTAKE_ID,
           kind: "picked",
-          statement: POSITIONING_DRAFTS[locale].options[0]?.statement ?? "",
+          statement: POSITIONING_DRAFTS[locale].options[option - 1]?.statement ?? "",
           draftId: POSITIONING_DRAFTS[locale].id,
-          option: 1,
+          option,
           createdAt: SAVED_AT,
-        }
-      : null;
+        };
   const saved: SavedBusiness = {
     project: { id: "fixture", name: intake.name, createdAt: SAVED_AT },
     intake: { version: INTAKE_VERSION, ...answers },
@@ -247,7 +307,28 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
   };
   if (!spec.logo) return toBusinessView(saved);
   // The pictures were drawn from the frame of the drafts, before any later answer.
-  const frame = logoFrameOf(toBusinessView({ ...saved, foundation: [] }));
-  if (frame.status !== "ready") throw new Error(`runFixture: ${moment} has no ready logo frame`);
-  return toBusinessView({ ...saved, logo: { newest: roundOf(frame), picked: null } });
+  const roundFrom = (from: SavedBusiness): StoredLogoRound => {
+    const frame = logoFrameOf(toBusinessView(from));
+    if (frame.status !== "ready") throw new Error(`runFixture: ${moment} has no ready logo frame`);
+    return roundOf(frame);
+  };
+  // `agreed`: drawn once the first option and every answer stood, before any later change.
+  const newest = roundFrom(
+    spec.picked === "agreed"
+      ? {
+          ...saved,
+          positioning: {
+            intakeId: INTAKE_ID,
+            draft: positioningDraft,
+            choice: choice && {
+              ...choice,
+              statement: POSITIONING_DRAFTS[locale].options[0]?.statement ?? "",
+              option: 1,
+            },
+          },
+        }
+      : { ...saved, foundation: [] },
+  );
+  const picked = spec.picked === undefined ? null : pickOf(newest, 1);
+  return toBusinessView({ ...saved, logo: { newest, picked } });
 }

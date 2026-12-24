@@ -33,12 +33,13 @@ export type LogoDrawOutcome =
 
 /**
  * The view's answer for what a draw call answered (`logo-round-1`, spec row 24). A round that came
- * back with drafts, whole or partial, is `drawn`; a stored round with no draft and a failed save are
- * `failed`; every other refusal is `unavailable`. It never throws.
+ * back with drafts, whole or partial, is `drawn`; a stored round with no draft is `failed`; every
+ * refusal is `unavailable`, since a press refused before the step was claimed made no round to count
+ * (ORV-374 D15). It never throws.
  */
 export function logoDrawAnswerOf(outcome: LogoDrawOutcome): LogoDrawAnswer {
   if (outcome.ok) return { kind: outcome.value.status === "failed" ? "failed" : "drawn" };
-  return { kind: outcome.error === "failed" ? "failed" : "unavailable" };
+  return { kind: "unavailable" };
 }
 
 /** `ok` is `picked`; every other answer is `failed` (`logo-pick-1`). */

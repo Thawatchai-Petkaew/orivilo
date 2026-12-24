@@ -202,14 +202,15 @@ describe("NodeSlot: the panel's state line (rows 7, 10)", () => {
   });
   it("offers to draw again with the price on the button", () => {
     const out = slotHtml("logoChanged", "logo-mark");
-    expect(out).toContain(th.business.panel.sourceChanged);
+    // AI drew what stands there, so the line says who.
+    expect(out).toContain(th.business.panel.draftChanged);
     expect(out).not.toContain(th.business.panel.keeps);
     expect(out).toContain("วาดใหม่ ราว US$0.22");
     expect(slotHtml("logoChanged", "logo-mark", "th", false)).not.toContain("<button");
   });
   it.each([
     ["failed", th.business.run.failed, true],
-    ["budget", th.business.run.budget, true],
+    ["budget", th.business.run.budget, false],
     ["notSetUp", th.business.run.notSetUp, false],
   ] as const)("says why %s was not made", (moment, reason, retry) => {
     const out = slotHtml(moment, "core-idea");

@@ -130,9 +130,12 @@ describe("the draw answer of the action", () => {
     expect(logoDrawAnswerOf(ok("partial"))).toEqual({ kind: "drawn" });
   });
 
-  it("is failed for a stored round with no draft, and for a failed save, both counted", () => {
+  it("is failed for a stored round with no draft, which is counted", () => {
     expect(logoDrawAnswerOf(ok("failed"))).toEqual({ kind: "failed" });
-    expect(logoDrawAnswerOf(refused("failed"))).toEqual({ kind: "failed" });
+  });
+
+  it("never says a counted round for a press refused before the step was claimed", () => {
+    expect(logoDrawAnswerOf(refused("failed"))).toEqual({ kind: "unavailable" });
   });
 
   it("is unavailable for every other refusal and for an error it does not name", () => {

@@ -659,6 +659,37 @@ export const FormRunSaving: Story = {
   },
 };
 
+/** The page as it is used: the press starts the saving. */
+function PressedForm() {
+  const [pending, setPending] = useState(false);
+  return (
+    <BusinessIntakeScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      runCents={RUN_CENTS}
+      pending={pending}
+      onSubmit={() => setPending(true)}
+    />
+  );
+}
+
+/** On a phone the saving words are shorter: the line keeps the height it had, so nothing moves. */
+export const FormRunPressed: Story = {
+  render: () => <>{narrow(<PressedForm />)}</>,
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const canvas = within(canvasElement);
+    for (const key of ["projectName", "idea"] as const)
+      await userEvent.type(control(canvas, th, key), "x");
+    const before = sendRow(canvasElement).says.height;
+    await userEvent.click(submitButton(canvasElement));
+    const { line, says } = sendRow(canvasElement);
+    await expect(textOf(line)).toBe(th.business.intake.pendingRun);
+    await expect(Math.abs(says.height - before)).toBeLessThan(0.5);
+  },
+};
+
 /** With no cost the form is as it was: its own button, no line, and its own saving words. */
 export const FormSaving: Story = {
   args: { pending: true },

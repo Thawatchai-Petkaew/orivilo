@@ -923,7 +923,9 @@ async function pickPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     "skip",
   ]);
   await expect(choiceOf(v, "writeOwn").dataset["variant"]).toBe("secondary");
-  await focusedIs(within(fieldOf(v, "coreIdea")).getByRole("heading"));
+  // No idea yet, so no box for one: focus is on the line over the drafts.
+  await expect(fieldOf(v, "coreIdea")).toBeNull();
+  await focusedIs(within(v).getByText(m.strategy.draftedOptions));
   await expect(enter).toHaveBeenCalledTimes(0);
   const statement = BRAND_DRAFTS[locale].options[1]?.statement ?? "";
   await userEvent.click(optionChoice(v, "pick", 2));

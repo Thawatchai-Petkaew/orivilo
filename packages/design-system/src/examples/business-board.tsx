@@ -63,6 +63,7 @@ import {
   type FrameGraph,
   frameIdsOf,
   nextStepOf,
+  outOfDateOf,
   PATH_NODES,
   type PathNodeId,
   type PathState,
@@ -294,9 +295,15 @@ function ReadyBoard({
   const [open, setOpen] = useState<StepAim | null>(null);
   const openId = open?.id;
   const step = useMemo(() => nextStepOf(view, { drafts: true }), [view]);
+  // With every step settled and some out of date, the guidebook is not yet the next thing (design 5).
+  const allDone = step.kind === "done" && outOfDateOf(view).length === 0;
   // While the run works there is no next step anywhere: the run speaks in its place.
   const line = run === undefined ? null : runLineOf(view, step, run.held);
   const quiet = line?.kind === "on" || line?.kind === "stopping";
+  // Once the run has had the say on this page, its last frame stays (design 4).
+  const [runPhase, setRunPhase] = useState<RunStepId | null>(null);
+  const phaseNow = line === null ? null : runPhaseOf(view, heldNow);
+  if (phaseNow !== null && phaseNow !== runPhase) setRunPhase(phaseNow);
   /** The person moved the board: the run's frames leave it where it is. */
   const moved = useRef(false);
   const frameGraph = useMemo<FrameGraph>(
@@ -536,6 +543,9 @@ function ReadyBoard({
   const body =
     openedId === undefined ? null : (
       <StepBody key={openedId} label={title}>
+        {openedId === "logo-mark" && openMark?.kind === "making" ? (
+          <NodeDraft view={view} id={openedId} mark={openMark} />
+        ) : null}
         {opened === undefined ? null : (
           <BusinessNodeView
             node={opened}
@@ -596,7 +606,8 @@ function ReadyBoard({
         }
         actions={
           <>
-            {guidebookHref === undefined || step.kind !== "next" ? null : (
+            {guidebookHref === undefined ||
+            !(step.kind === "next" || (step.kind === "done" && !allDone)) ? null : (
               <Button asChild variant="secondary">
                 <a href={guidebookHref}>{m.business.board.openGuidebook}</a>
               </Button>
@@ -706,9 +717,9 @@ function ReadyBoard({
             <StageLayer />
             {/* The first view runs until a step is first opened; after that the view is the person's.
                 While the run has the say, its own frames stand in for it. */}
-            {line !== null ? (
+            {runPhase !== null ? (
               <RunFrame
-                phase={runPhaseOf(view, heldNow)}
+                phase={runPhase}
                 marks={marks}
                 stages={frameGraph.stages}
                 theirs={moved}
@@ -873,7 +884,22 @@ function NextStepRegion({
   const m = useMessages();
   const locale = useLocale();
   const id = useId();
-  const lines = nextPlaneLines(m, locale, step, view);
+  // Done, but not all of it stands: the plane leads to the first step out of date (design 5).
+  const old = step.kind === "done" ? outOfDateOf(view) : [];
+  const first = old[0];
+  const lines =
+    first === undefined
+      ? nextPlaneLines(m, locale, step, view)
+      : {
+          eyebrow: null,
+          headline: fill(
+            old.length === 1 ? m.business.run.changedTitleOne : m.business.run.changedTitle,
+            { count: String(old.length) },
+          ),
+          line: fill(m.business.run.changedLine, { node: nodeTitle(m, first) }),
+          reason: null,
+        };
+  const target = step.kind === "next" ? step.node : first;
   const chevron = <ChevronRightIcon />;
   return (
     <section
@@ -907,16 +933,16 @@ function NextStepRegion({
         </div>
       </Card>
       <div className="flex flex-col gap-2">
-        {step.kind === "next" ? (
+        {target !== undefined ? (
           <Button
             variant="primary"
             size="lg"
             className="w-full"
             iconTrailing={chevron}
             data-next-step-open=""
-            onClick={() => onOpen(step.node)}
+            onClick={() => onOpen(target)}
           >
-            {fill(m.business.next.open, { node: nodeTitle(m, step.node) })}
+            {fill(m.business.next.open, { node: nodeTitle(m, target) })}
           </Button>
         ) : guidebookHref === undefined ? null : (
           <Button variant="primary" size="lg" className="w-full" iconTrailing={chevron} asChild>
@@ -1018,7 +1044,15 @@ function PathRail({
                 next ? <span className="text-label-md">{nodeTitle(m, id)}</span> : nodeTitle(m, id)
               }
               end={
-                <span className={next ? "text-label-md" : "text-body-sm text-text-secondary"}>
+                <span
+                  className={
+                    next
+                      ? "text-label-md"
+                      : own?.ink === "primary"
+                        ? "text-body-sm text-text-primary"
+                        : "text-body-sm text-text-secondary"
+                  }
+                >
                   {unsaved(id) ? m.business.panel.unsavedRail : (own?.word ?? railWord(m, state))}
                 </span>
               }
