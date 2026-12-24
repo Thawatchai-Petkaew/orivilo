@@ -22,7 +22,7 @@ Built on the code at `6b3989e`. "Panel spec" and "panel design" mean `spec.md` a
 | T5  | State of a node           | Never stored. Worked out on each read: nothing, a draft, a person's value, or a value whose source has changed (section 6)                                                                       |
 | T6  | A second entry for a step | A name, a personality and a written core idea may be saved again. Each save is a new row, the newest wins. The unique index must be relaxed, or the database refuses the second save (section 5) |
 | T7  | Out of date               | By comparing values, not times: agreeing to the same words changes nothing, changing an answer back clears the mark (section 6)                                                                  |
-| T8  | Evaluation                | 18 cases. Trial runs may use the owner's Anthropic credit; the committed recordings come from OpenRouter (section 8)                                                                             |
+| T8  | Evaluation                | 20 cases. Trial runs may use the owner's Anthropic credit; the committed recordings come from OpenRouter (section 8)                                                                             |
 | T9  | Order                     | Server side first in one PR, which touches no screen file. The screens follow once the panel is merged (section 10)                                                                              |
 
 ## 2. The call
@@ -74,7 +74,8 @@ Module `packages/intent-engine/src/business/brand-draft.ts`, pure, on the patter
 - One draft per intake holds by the existing unique key (`intake_id`, `job`) in this card; ORV-368 widens it to one per intake and basis (its tech notes, section 4). Grants and row security are on the table, so the access migration does not change.
 - New check `business_draft_brand_shape`: `(job = 'brand-draft') = (brand is not null)`, and where present an object of at most 12,000 characters as text (ORV-368 tech notes, section 4).
 - `packages/auth/src/brand-draft.ts`: `readBrandDraft(tx, ...)` for the newest intake and `brandDraftService.save`, both parsing with `brandDraftSchema` and checking the quotes against the saved answers. `businessService.open` returns `brandDraft: StoredBrandDraft | null`.
-- A stored draft that no longer parses reads as `null` with one `stored-invalid` line, as a reading does. It must not close the whole project over a proposal.
+- A stored draft that no longer parses reads as `null` with one `stored-invalid` line, as a reading does. It must not close the whole project over a proposal. The door tells it apart from none: it stops with the line of row 6 before the limit and the call, because the unique key would refuse the new row after it was paid (review F4, SEC-2).
+- The size of `brand` is checked before the paid call, on the personality it will record, and control characters other than a line break are removed from the person's words (SEC-1).
 - New answers from the board (panel spec row 5) make a new intake. The old draft is then not read, and a new one can be asked for.
 
 ### 4.2 The entry
@@ -96,7 +97,7 @@ No model id goes into an entry: the draft row holds it.
 
 - equal to the draft: `as: "picked"`, and the text stored is the draft's own, copied on the server (row 3);
 - different: `as: "edited"`, with the person's text;
-- no `draft` key: the person's own.
+- no `draft` key: the server looks at the newest entry of the node. If it came from a draft, the new one keeps that `draft` id and option: `as: "picked"` when the text is still the draft's, `"edited"` when it differs. This holds when that draft is not the newest intake's any more: the id already on the entry is accepted for its own node, and the comparison uses the entry's own text when the draft cannot be read. If the newest entry had no draft, a text equal to one of the stored draft's is stored as `picked` with its id and option; else it is the person's own (review F1 of PR 321).
 
 For the personality, equal means the same five values, `person` equal to the three words joined with ", ", and `never` equal.
 

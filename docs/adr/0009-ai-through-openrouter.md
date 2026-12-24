@@ -267,7 +267,7 @@ Confirmation: not confirmed yet; follow-up: the ORV-359 PR, where `scripts/anthr
 
 ## Addition, 2026-12-24 (ORV-362): the `brand-draft` job, and the one draft that may feed another prompt
 
-- Status: proposed by the architect on `docs/specs/ORV-362/spec.md` v1, pending G2 under the owner's POC delegation (ADR 0012 decision 4). The owner's direction it serves: after the form the AI runs on to the Brand Book, and every node is a draft that can be edited (ORV-360 comment 11489).
+- Status: proposed by the architect on `docs/specs/ORV-362/spec.md` v1, accepted at G2 by Claude on 2026-12-24 under the owner's POC delegation (ADR 0012 decision 4). The owner's direction it serves: after the form the AI runs on to the Brand Book, and every node is a draft that can be edited (ORV-360 comment 11489).
 - Design: `docs/specs/ORV-362/tech.md`.
 
 Points 1 to 9 and the additions above stay as written, but for two lines that read differently from here on: "A draft feeds no other prompt" (addition of 2026-11-19, ORV-292) and "Only the three evaluation recorders" (addition of 2026-12-23, ORV-359). The decided table of point 2 is not rewritten; the new job's row is this one:
