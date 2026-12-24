@@ -51,6 +51,7 @@ Each entry also has `holdFor`, the gates a person must agree before the run may 
 
 - A `filled` step also carries the reason and the retry time of its newest claim, when that claim failed and at least one node it fills is a draft or out of date. So a failed "draw again" says why on a node that still shows its old picture. When every node it fills is the person's own, there is no reason to show.
 - The run takes the first `ready` step, and none while another step of the run is `running`.
+- A positioning that is out of date and has no statement to send (no draft of the newest intake) still holds `brand`: its door would refuse. A node that is running or waits, whatever its own nodes hold, offers no `draft`, `draw` or `again`.
 - A person's press claims nothing on a `waiting` step whose `holdFor` is empty: its door would refuse it, and the failed claim would keep the run from that step for good.
 - **What the view offers and what a press may claim are one rule** (review R1, SEC-1). A press claims a step only when the view offers that act now: the `draft` or `draw` control of a node it fills, or `again`. Every control and every `again` that is offered is taken, and anything else answers `not-now`. So a settled step cannot be claimed again and again.
 - **`again` for the logo** is null while the newest round with a picture already rests on the frame of now: the pick stays marked out of date, and the way on is to pick one of those drafts (review R4).

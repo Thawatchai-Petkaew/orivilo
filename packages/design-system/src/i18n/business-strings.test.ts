@@ -463,6 +463,9 @@ const STAGE_KEYS = ["told", "strategy", "identity"].map((key) => `business.board
 /** The pointer panel's label and the lead nodes' word (ORV-346 PR 2, ORV-355 rows 6 and 7): the Strings table, PR column 2. */
 const POINTER_KEYS = ["business.next.inView", "business.state.fromAnswers"];
 
+/** The mark of a drafted value under "Drawn from" (ORV-368 tech notes section 6, review R2). */
+const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft"];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -474,6 +477,7 @@ describe("business catalog", () => {
           ...SPEC_KEYS,
           ...GUIDEBOOK_KEYS,
           ...LOGO_KEYS,
+          ...DRAFT_MARK_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,
