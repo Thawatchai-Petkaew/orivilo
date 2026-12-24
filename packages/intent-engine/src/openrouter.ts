@@ -21,6 +21,8 @@ export const AI_MODELS = {
   "positioning-draft": "anthropic/claude-sonnet-5.5",
   // ORV-362, ADR 0009 addition of 2026-12-24: read only by `business/brand-draft.ts`.
   "brand-draft": "anthropic/claude-sonnet-5.5",
+  // ORV-363, ADR 0009 addition of 2026-12-24: read only by `business/color-draft.ts`.
+  "color-draft": "anthropic/claude-sonnet-5.5",
 } as const;
 export type AiJob = keyof typeof AI_MODELS;
 

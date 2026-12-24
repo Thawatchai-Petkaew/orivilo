@@ -1,0 +1,232 @@
+import { describe, expect, it } from "vitest";
+import { auditLineup, classifyHex, type HueFamily } from "../color-audit";
+import { COLOR_SWATCHES } from "../color-palette";
+import { contrastRatio } from "../measures/page";
+import { brandPaletteOf, cautionsOf, keptOffers, STATUS_FAMILIES } from "./brand-color";
+import { ownColourOf } from "./expression";
+
+// ORV-363 tech notes sections 3 and 4: `colour-offer-1`, the cautions and `brand-palette-1`.
+
+const offers = (...hexes: string[]) => hexes.map((hex, at) => ({ hex, at }));
+const hexesOf = (list: { hex: string }[]) => list.map((o) => o.hex);
+const none = { text: 0, page: 0, family: 0 };
+const ratio = (a: string, b: string) => contrastRatio(a.slice(1), b.slice(1));
+
+/** The darkest light canvas and the lightest dark one (the tech notes' `#F6F3EE` and `#1C1915`). */
+const LIGHT = "#F6F3EE";
+const DARK = "#1C1915";
+
+const RED = "#B3261E";
+const GREEN = "#2F6B4F";
+const BLUE = "#2E3A87";
+const BROWN = "#A65A3A";
+
+/** For a test that walks the whole grid: sized for the CI runner under the parallel full suite. */
+const HEAVY_TIMEOUT = 30_000;
+
+/** A coarse grid over every channel. */
+const STEPS = Array.from({ length: 16 }, (_, i) => (i * 17).toString(16).padStart(2, "0"));
+const GRID = STEPS.flatMap((r) =>
+  STEPS.flatMap((g) => STEPS.map((b) => `#${r}${g}${b}`.toUpperCase())),
+);
+
+describe("colour-offer-1", () => {
+  it("keeps the first three that pass, in the model's order", () => {
+    const result = keptOffers(offers(BLUE, GREEN, RED, BROWN, "#6A1B9A"));
+    expect(hexesOf(result.kept)).toEqual([BLUE, GREEN, RED]);
+    expect(result.dropped).toEqual(none);
+  });
+
+  it("drops an offer no ink can be read on", () => {
+    // 4.23 on white and 4.3 on near black; it stands out on the light canvas.
+    const result = keptOffers(offers("#E53935", GREEN));
+    expect(hexesOf(result.kept)).toEqual([GREEN]);
+    expect(result.dropped).toEqual({ ...none, text: 1 });
+  });
+
+  it("drops an offer that does not stand out on the darkest light background", () => {
+    const result = keptOffers(offers("#FF6F61", GREEN));
+    expect(hexesOf(result.kept)).toEqual([GREEN]);
+    expect(result.dropped).toEqual({ ...none, page: 1 });
+  });
+
+  it("judges the page on the darkest light background, not on white", () => {
+    // Over 3 to 1 on white, under it on the warm canvas.
+    const between = GRID.find((hex) => ratio(hex, "#FFFFFF") >= 3 && ratio(hex, LIGHT) < 3);
+    expect(between).toBeDefined();
+    expect(keptOffers(offers(between as string)).kept).toEqual([]);
+  });
+
+  it("keeps the first of two offers of one family", () => {
+    expect(classifyHex("#8A1C1C")).toBe(classifyHex(RED));
+    const result = keptOffers(offers(RED, "#8A1C1C", GREEN));
+    expect(hexesOf(result.kept)).toEqual([RED, GREEN]);
+    expect(result.dropped).toEqual({ ...none, family: 1 });
+  });
+
+  it("does not let a dropped offer hold its family", () => {
+    expect(classifyHex("#FF6F61")).toBe(classifyHex(RED));
+    expect(hexesOf(keptOffers(offers("#FF6F61", RED)).kept)).toEqual([RED]);
+  });
+
+  it("counts the faults of the offers after the third too, and drops no passing one as a fault", () => {
+    const result = keptOffers(offers(BLUE, GREEN, RED, "#FF6F61", "#1B4F9C", BROWN));
+    expect(hexesOf(result.kept)).toEqual([BLUE, GREEN, RED]);
+    expect(result.dropped).toEqual({ ...none, page: 1, family: 1 });
+  });
+});
+
+describe("the cautions", () => {
+  const BY_FAMILY: [HueFamily, string, boolean][] = [
+    ["red", "#B3261E", true],
+    ["orange", "#A65A3A", true],
+    ["yellow", "#8A6D00", true],
+    ["lime", "#5E7A0C", false],
+    ["green", "#2E7D32", true],
+    ["teal", "#2F6B4F", true],
+    ["cyan", "#0A627F", false],
+    ["blue", "#2E3A87", true],
+    ["violet", "#6A1B9A", false],
+    ["magenta", "#B0247E", false],
+    ["ink", "#222222", false],
+    ["paper", "#EEEEEE", false],
+  ];
+
+  it("name the families of the status colours", () => {
+    expect([...STATUS_FAMILIES]).toEqual(["red", "orange", "yellow", "green", "blue", "teal"]);
+  });
+
+  it.each(BY_FAMILY)("for %s (%s): close to status colours is %s", (family, hex, status) => {
+    expect(classifyHex(hex)).toBe(family);
+    expect(cautionsOf(hex, null).status).toBe(status);
+  });
+
+  it("carry the Thai culture lines of yellow and red", () => {
+    expect(cautionsOf("#8A6D00", null).culture).toEqual(["culture.yellow", "culture.political"]);
+    expect(cautionsOf(RED, null).culture).toEqual(["culture.political"]);
+    expect(cautionsOf(GREEN, null).culture).toEqual([]);
+  });
+
+  it("read the crowd among the competitors, not run with none given", () => {
+    expect(cautionsOf(RED, null).crowd).toEqual({
+      id: "crowd",
+      result: "not-run",
+      why: "noLineup",
+    });
+    const audit = auditLineup([
+      { name: "a", hex: "#CC0000" },
+      { name: "b", hex: "#DD1111" },
+    ]);
+    expect(cautionsOf(RED, audit).crowd).toMatchObject({ result: "fail", entries: 2 });
+    expect(cautionsOf(GREEN, audit).crowd).toMatchObject({ result: "pass", entries: 0 });
+  });
+
+  it("drop nothing: a cautioned offer is kept", () => {
+    expect(cautionsOf(RED, null).status).toBe(true);
+    expect(hexesOf(keptOffers(offers(RED, "#8A6D00")).kept)).toEqual([RED, "#8A6D00"]);
+  });
+});
+
+describe("brand-palette-1", () => {
+  const white = { light: "#FFFFFF", dark: "#FFFFFF" };
+
+  it("holds the six parts of a green: its own dark value and the greys of the personality", () => {
+    expect(brandPaletteOf(GREEN, "warm", "soft")).toEqual({
+      signature: { light: GREEN, dark: "#327254" },
+      onSignature: white,
+      greys: {
+        primary: { light: "#1C1915", dark: "#F4F0EA" },
+        secondary: { light: "#5E5850", dark: "#ADA59A" },
+        border: { light: "#E5DED3", dark: "#332E27" },
+      },
+      background: { light: "#F6F3EE", dark: "#1C1915" },
+    });
+  });
+
+  it("lifts a deep blue for dark and leaves a brown as it is", () => {
+    expect(brandPaletteOf(BLUE, "warm", "soft").signature).toEqual({
+      light: BLUE,
+      dark: "#4E5EC3",
+    });
+    expect(brandPaletteOf(BROWN, "warm", "soft").signature).toEqual({ light: BROWN, dark: BROWN });
+  });
+
+  it("takes the background of the canvas decision", () => {
+    expect(brandPaletteOf(GREEN, "cool", "bright").background).toEqual({
+      light: "#FFFFFF",
+      dark: "#111827",
+    });
+  });
+
+  it("holds no grey and no background without the two decisions, and fills no default", () => {
+    for (const [neutral, canvas] of [
+      [null, null],
+      [null, "soft"],
+      ["warm", null],
+    ] as const) {
+      const palette = brandPaletteOf(GREEN, neutral, canvas);
+      expect(palette.background, `${neutral} ${canvas}`).toBeNull();
+      expect(palette.greys === null).toBe(neutral === null);
+      expect(palette.signature.light).toBe(GREEN);
+    }
+  });
+
+  it("gives the same answer twice", () => {
+    const run = () => {
+      const { kept } = keptOffers(offers(BLUE, "#FF6F61", GREEN, BROWN));
+      return { kept, palettes: kept.map((o) => brandPaletteOf(o.hex, "near", "soft")) };
+    };
+    expect(run()).toEqual(run());
+  });
+
+  it("measures on the least favourable backgrounds of the curated sets", () => {
+    const canvases = Object.values(COLOR_SWATCHES.neutral).map((set) => set["surface.canvas"]);
+    const lights = [
+      ...canvases.map((c) => c.light),
+      COLOR_SWATCHES.canvas.bright["surface.canvas"].light,
+    ];
+    const lum = (hex: string) => ratio(hex, "#000000");
+    expect(Math.min(...lights.map(lum))).toBe(lum(LIGHT));
+    expect(Math.max(...canvases.map((c) => lum(c.dark)))).toBe(lum(DARK));
+  });
+
+  it(
+    "on a grid: keeps the chosen hex in light, passes in dark, and an offer's text passes too",
+    () => {
+      const failures: string[] = [];
+      let passing = 0;
+      for (const hex of GRID) {
+        const palette = brandPaletteOf(hex, "warm", "soft");
+        if (palette.signature.light !== hex) failures.push(`${hex}: light`);
+        if (ratio(palette.signature.dark, DARK) < 3) failures.push(`${hex}: dark`);
+        if (keptOffers(offers(hex)).kept.length === 0) continue;
+        passing += 1;
+        for (const mode of ["light", "dark"] as const) {
+          if (ratio(palette.onSignature[mode], palette.signature[mode]) < 4.5) {
+            failures.push(`${hex}: text ${mode}`);
+          }
+        }
+      }
+      expect(passing).toBeGreaterThan(0);
+      expect(failures).toEqual([]);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it.each([
+    ["#E53935", "text"],
+    ["#FF6F61", "page"],
+  ])("keeps an own colour %s that fails %s as given, with its caution", (hex, failed) => {
+    expect(brandPaletteOf(hex, "warm", "soft").signature.light).toBe(hex);
+    const checks = ownColourOf(hex, {
+      audit: null,
+      neutral: { value: "warm", rule: "" },
+      canvas: { value: "soft", rule: "" },
+    })?.checks;
+    expect(
+      checks?.some(
+        (c) => c.id === failed && c.result === "fail" && (!("mode" in c) || c.mode === "light"),
+      ),
+    ).toBe(true);
+  });
+});

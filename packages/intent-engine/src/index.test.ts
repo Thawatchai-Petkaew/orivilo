@@ -27,6 +27,24 @@ describe("no image request in the exports", () => {
   });
 });
 
+// ORV-363: the colour job, its rules and the texts from other nodes.
+describe("the color-draft exports", () => {
+  it.each([
+    "draftColors",
+    "readColorAnswer",
+    "colorDraftSchema",
+    "checkColorDraftAgainst",
+    "colorDraftFits",
+    "ColorDraftRefused",
+    "keptOffers",
+    "cautionsOf",
+    "brandPaletteOf",
+    "linkedTextsSchema",
+  ])("exports %s", (name) => {
+    expect(Object.keys(engine)).toContain(name);
+  });
+});
+
 // ORV-362: the app's door calls the job through the engine's index.
 describe("the brand-draft exports", () => {
   it.each(["draftBrand", "brandDraftSchema", "checkBrandDraftAgainst", "BrandDraftRefused"])(
