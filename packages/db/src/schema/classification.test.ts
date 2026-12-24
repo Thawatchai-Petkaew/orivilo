@@ -136,6 +136,7 @@ describe("the field classification map (ORV-158, orv158-walk)", () => {
         "businessPositioningChoice.statement",
         "businessReading.createdBy",
         "businessReading.evidence",
+        "businessRunEvent.createdBy",
         "direction.createdBy",
         "directionVersion.approvedBy",
         "directionVersion.createdBy",

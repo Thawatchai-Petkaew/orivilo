@@ -66,6 +66,8 @@ describe("the closed lists", () => {
       "business/enterFoundation",
       "business/drawLogoDrafts",
       "business/pickLogoDraft",
+      "business/runStep",
+      "business/setRun",
       "api/logo-drafts",
       "account/signInWithGoogle",
       "account/signOut",
@@ -113,6 +115,16 @@ describe("the closed lists", () => {
         "save-failed",
       ],
       // ORV-362 tech notes section 9: the eight of a drafted positioning and `stored-invalid`.
+      // ORV-368 tech notes section 10: how a claimed step ended, and an end that could not be saved.
+      "brand-run": [
+        "done",
+        "ai-failed",
+        "ai-not-configured",
+        "ai-rate-limited",
+        "ai-spend-cap",
+        "failed",
+        "save-failed",
+      ],
       "brand-draft": [
         "drafted",
         "refused",

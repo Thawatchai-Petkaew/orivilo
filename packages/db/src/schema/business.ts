@@ -163,8 +163,8 @@ export const businessReading = pgTable(
  * What a text job proposed for one intake. `positioning-draft` (ORV-285 tech notes section 4.2,
  * ORV-292) gives two or three options with the words of the owner each rests on, as checked JSON.
  * `brand-draft` (ORV-362 tech notes section 4.1) gives three core ideas in the same form and the
- * personality in `brand`. One row per intake and job, so a second request for the same answers is a
- * replay, never a second call. A stopped request stores nothing. A draft is never a value: only what
+ * personality in `brand`. One row per intake, job and basis (ORV-368), so a second request for the
+ * same answers and the same basis is a replay, never a second call. A stopped request stores nothing. A draft is never a value: only what
  * a person chose or saved counts. Written and read only through `positioningService` and
  * `brandDraftService` in @orivilo/auth, inside `withWorkspace`; the job's engine schema parses the
  * record before every insert and after every read. A row is never changed: the app role may insert
@@ -200,7 +200,14 @@ export const businessDraft = pgTable(
       name: "business_draft_intake_fk",
     }).onDelete("cascade"),
     index("business_draft_workspaceId_idx").on(t.workspaceId),
-    unique("business_draft_one_per_job").on(t.intakeId, t.job),
+    // One positioning draft per intake, and one brand draft per basis it rested on (`brand.on`,
+    // ORV-368 tech notes section 4). A positioning draft has no basis: `coalesce` keeps its key from
+    // holding a null, which would let a second one in.
+    uniqueIndex("business_draft_one_per_basis").on(
+      t.intakeId,
+      t.job,
+      sql`md5(coalesce((${t.brand} -> 'on')::text, ''))`,
+    ),
     // Lets a choice's foreign key prove its draft is of the same intake and workspace.
     unique("business_draft_id_intake_workspace_unique").on(t.id, t.intakeId, t.workspaceId),
     check("business_draft_job_check", sql`char_length(${t.job}) between 1 and 40`),
@@ -382,6 +389,79 @@ export const businessFoundationEntry = pgTable(
     check(
       "business_foundation_entry_own_hex",
       sql`${t.kind} <> 'own' or (jsonb_typeof(${t.payload}->'hex') = 'string' and (${t.payload}->>'hex') ~ '^#[0-9A-F]{6}$' and (${t.payload} - 'hex') = '{}'::jsonb) is true`,
+    ),
+  ],
+);
+
+/**
+ * What happened to the run after the form (ORV-368 tech notes section 4): the run started or stopped,
+ * a paid step claimed, a claimed step ended. Insert only, and the run's state is worked out from the
+ * rows of the newest intake by `run-steps-1`. Ids and closed words only, no text of a person or a
+ * model. Written and read only through `runService` and `businessService` in @orivilo/auth, inside
+ * `withWorkspace`; the app role may insert and select, never update or delete (migration 0028).
+ */
+export const businessRunEvent = pgTable(
+  "business_run_event",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    intakeId: text("intake_id").notNull(),
+    kind: text("kind").notNull(),
+    /** On `started` only: the ids of the steps whose cost was shown. */
+    steps: jsonb("steps"),
+    /** On `claimed` only. A short name the app schema closes, so a later step needs no migration. */
+    step: text("step"),
+    by: text("by"),
+    /** On `ended` only: the id of the `claimed` row that ended. */
+    claimId: text("claim_id"),
+    outcome: text("outcome"),
+    /** Only with `ai-rate-limited`. */
+    retryAt: timestamp("retry_at", { withTimezone: true, mode: "date" }),
+    // A plain id, not a foreign key: a record keeps who wrote it after they leave (as business_intake).
+    createdBy: text("created_by").notNull(),
+    // The time of the insert after the project row lock, not the transaction's start.
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`clock_timestamp()`)
+      .notNull(),
+  },
+  (t) => [
+    // The pair proves the event sits in its intake's workspace.
+    foreignKey({
+      columns: [t.intakeId, t.workspaceId],
+      foreignColumns: [businessIntake.id, businessIntake.workspaceId],
+      name: "business_run_event_intake_fk",
+    }).onDelete("cascade"),
+    index("business_run_event_workspaceId_idx").on(t.workspaceId),
+    index("business_run_event_intake_created_idx").on(t.intakeId, t.createdAt),
+    // The run claims a step once per set of answers; a person may claim it again.
+    uniqueIndex("business_run_event_one_run_claim")
+      .on(t.intakeId, t.step)
+      .where(sql`${t.kind} = 'claimed' and ${t.by} = 'run'`),
+    uniqueIndex("business_run_event_one_end")
+      .on(t.claimId)
+      .where(sql`${t.kind} = 'ended'`),
+    check(
+      "business_run_event_kind_check",
+      sql`${t.kind} in ('started', 'stopped', 'claimed', 'ended')`,
+    ),
+    // The `case` keeps jsonb_array_length from running on an object or a scalar.
+    check(
+      "business_run_event_steps_check",
+      sql`${t.steps} is null or (case when jsonb_typeof(${t.steps}) = 'array' then jsonb_array_length(${t.steps}) between 1 and 20 else false end)`,
+    ),
+    check("business_run_event_step_check", sql`char_length(${t.step}) between 1 and 40`),
+    check("business_run_event_by_check", sql`${t.by} in ('run', 'person')`),
+    check("business_run_event_claim_id_check", sql`char_length(${t.claimId}) between 1 and 100`),
+    check(
+      "business_run_event_outcome_check",
+      sql`${t.outcome} in ('done', 'ai-failed', 'ai-not-configured', 'ai-rate-limited', 'ai-spend-cap', 'failed')`,
+    ),
+    // Which columns go with which kind. `is not distinct from` keeps a null outcome from passing.
+    check(
+      "business_run_event_shape",
+      sql`(${t.kind} = 'started') = (${t.steps} is not null) and (${t.kind} = 'claimed') = (${t.step} is not null) and (${t.step} is null) = (${t.by} is null) and (${t.kind} = 'ended') = (${t.claimId} is not null) and (${t.claimId} is null) = (${t.outcome} is null) and (${t.retryAt} is null or ${t.outcome} is not distinct from 'ai-rate-limited')`,
     ),
   ],
 );
