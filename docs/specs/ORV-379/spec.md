@@ -1,7 +1,7 @@
 ---
 issue: ORV-379
 lane: L
-version: 1
+version: 2
 ---
 
 # ORV-379: the board fills the whole screen, and every panel floats over it
@@ -23,10 +23,11 @@ Today the board sits inside a reading page: the site header, a large heading, a 
 | 7   | Thai or English, dark or light                            | The page opens                    | The same frame in all four, nothing cut, contrast as everywhere                                                                                                                                     | None                                     |
 | 8   | A device that opened no brand before                      | The board opens                   | The dark theme (the owner's choice, 2026-12-25 04:44). A button at the top right changes to light and back, and the device remembers it. No flash of the other theme, also on the way from the form | One value on the device, no account data |
 | 9   | The brand's name at the top left                          | The person presses it             | A menu: their other brands, the list of brands, the form's answers. The Brand Book opens from the top right                                                                                         | None                                     |
+| 10  | The business form, before the canvas                      | It opens                          | The same theme as the canvas on this device, dark at first. Home, the list of brands and the member pages keep following the device                                                                 | None                                     |
 
 ## Rules
 
-- **Only the board's route changes.** Home, the list of brands, the form and the member pages keep their header. The large heading and the words "ดูอย่างเดียว" / "View only" leave the board.
+- **Only the board's route changes its frame.** Home, the list of brands, the form and the member pages keep their header; the form takes the canvas's theme (row 10, a team default the owner can change). The large heading and the words "ดูอย่างเดียว" / "View only" leave the board.
 - **What the panels hold does not change;** where they stand does. The prototype is the design for place, size, distance, layers and feel. Where it differs from a card, the card holds (ORV-110 comment 11527): the words of a state are those of `docs/specs/ORV-368/design.md` section 6, and at 1280 x 800 nothing covers anything, also where the prototype's chat box touches the small map.
 - **Small chrome, large work.** The frame of the prototype becomes a section of its own in `DESIGN.md`; the airy bento stays for reading pages. Colours, radii and shadows come from tokens; what the prototype has and our tokens lack is named, not typed into a view.
 - **The chat's box has its place from this card on,** at the bottom centre. ORV-385 puts the chat into it; until then the place is empty and nothing announces it.
@@ -38,7 +39,7 @@ Acting on the node, dragging, notes, undo and search (ORV-381, ORV-382), the nod
 
 ## Rows per PR
 
-One PR: rows 1 to 9.
+One PR: rows 1 to 10.
 
 ## Rows that render nothing
 
@@ -50,4 +51,5 @@ ORV-374 (the board that fills itself), which this branch stands on. Beside it: O
 
 ## Changelog
 
+- v2 (2026-12-25): row 10, the form opens in the canvas's theme (ORV-110 comment 11540).
 - v1 (2026-12-25): first version, from the card and the approved prototype.
