@@ -41,7 +41,13 @@ const eventSchema = z.discriminatedUnion("kind", [
 
 const id = z.string().min(1).max(100);
 const claimInput = z
-  .object({ projectId: id, step: z.enum(RUN_STEP_IDS), by: z.enum(["run", "person"]) })
+  .object({
+    projectId: id,
+    step: z.enum(RUN_STEP_IDS),
+    by: z.enum(["run", "person"]),
+    /** How many events the view the caller claims on had; another number now is `not-now`. */
+    seen: z.number().int().nonnegative().optional(),
+  })
   .strict();
 const endInput = z
   .object({
@@ -54,6 +60,7 @@ const endInput = z
   .strict()
   .refine((end) => end.retryAt === null || end.outcome === "ai-rate-limited");
 const setInput = z.object({ projectId: id, to: z.enum(["on", "stopped"]) }).strict();
+const readInput = z.object({ projectId: id }).strict();
 
 const parsed = <T extends z.ZodType>(schema: T, raw: unknown): z.output<T> => {
   const checked = schema.safeParse(raw);
@@ -113,9 +120,25 @@ export async function insertStarted(
 }
 
 /**
+ * The id of the project's newest intake. One `not-found` for another workspace's project, an unknown
+ * id and a project with no intake.
+ */
+async function newestIntake(tx: Tx, workspaceId: string, projectId: string): Promise<string> {
+  const [intake] = await tx
+    .select({ id: businessIntake.id })
+    .from(businessIntake)
+    .where(
+      and(eq(businessIntake.projectId, projectId), eq(businessIntake.workspaceId, workspaceId)),
+    )
+    .orderBy(desc(businessIntake.createdAt), desc(businessIntake.id))
+    .limit(1);
+  if (!intake) throw new BusinessError("not-found");
+  return intake.id;
+}
+
+/**
  * Locks the project row, so two requests for one project run one after the other, and gives the id
- * of its newest intake. One `not-found` for another workspace's project, an unknown id and a project
- * with no intake.
+ * of its newest intake.
  */
 async function lockNewestIntake(tx: Tx, workspaceId: string, projectId: string): Promise<string> {
   const [found] = await tx
@@ -124,14 +147,7 @@ async function lockNewestIntake(tx: Tx, workspaceId: string, projectId: string):
     .where(and(eq(project.id, projectId), eq(project.workspaceId, workspaceId)))
     .for("update");
   if (!found) throw new BusinessError("not-found");
-  const [intake] = await tx
-    .select({ id: businessIntake.id })
-    .from(businessIntake)
-    .where(and(eq(businessIntake.projectId, found.id), eq(businessIntake.workspaceId, workspaceId)))
-    .orderBy(desc(businessIntake.createdAt), desc(businessIntake.id))
-    .limit(1);
-  if (!intake) throw new BusinessError("not-found");
-  return intake.id;
+  return newestIntake(tx, workspaceId, found.id);
 }
 
 export type RunClaim = { status: "claimed"; claimId: string } | { status: "not-now" };
@@ -141,13 +157,14 @@ export function runService(deps: AccessDeps) {
     /**
      * Claims a step on the project's newest answers. No claim while one of the step is live. The run
      * also needs the newest switch to be `started` and to hold the step, no claim of its own that is
-     * live, and none of its own on this step ever.
+     * live, and none of its own on this step ever. With `seen`, the events must number that many.
      */
     async claim(headers: Headers, workspaceId: string, raw: unknown): Promise<RunClaim> {
-      const { projectId, step, by } = parsed(claimInput, raw);
+      const { projectId, step, by, seen } = parsed(claimInput, raw);
       return withWorkspace(deps, headers, workspaceId, "member", async ({ tx, userId }) => {
         const intakeId = await lockNewestIntake(tx, workspaceId, projectId);
         const { events, now } = await readRun(tx, workspaceId, intakeId);
+        if (seen !== undefined && seen !== events.length) return { status: "not-now" };
         const claims = events.filter((e) => e.kind === "claimed");
         const ended = new Set(events.flatMap((e) => (e.kind === "ended" ? [e.claimId] : [])));
         const live = claims.filter((c) => !ended.has(c.id) && now - c.at < RUN_CLAIM_LIVE_MS);
@@ -217,6 +234,27 @@ export function runService(deps: AccessDeps) {
         } catch {
           throw new BusinessError("not-saved");
         }
+      });
+    },
+
+    /**
+     * The number of the run's events on the project's newest answers, the one thing a page polls
+     * for. It takes no lock and writes nothing.
+     */
+    async read(headers: Headers, workspaceId: string, raw: unknown): Promise<{ events: number }> {
+      const { projectId } = parsed(readInput, raw);
+      return withWorkspace(deps, headers, workspaceId, "member", async ({ tx }) => {
+        const intakeId = await newestIntake(tx, workspaceId, projectId);
+        const [row] = await tx
+          .select({ events: sql<number>`count(*)::int` })
+          .from(businessRunEvent)
+          .where(
+            and(
+              eq(businessRunEvent.intakeId, intakeId),
+              eq(businessRunEvent.workspaceId, workspaceId),
+            ),
+          );
+        return { events: row?.events ?? 0 };
       });
     },
 

@@ -137,7 +137,7 @@ describe.runIf(HAS_TEST_DATABASE)("the run after the form", () => {
   });
 
   it("opens with the events oldest first: claimed and ended", async () => {
-    const a = await create("run-read@example.com");
+    const a = await create("run-count@example.com");
     const id = await claimed(a, "positioning");
     const retryAt = Date.now() + 60_000;
     await end(a, id, "ai-rate-limited", retryAt);
@@ -199,6 +199,21 @@ describe.runIf(HAS_TEST_DATABASE)("the run after the form", () => {
     expect((await claim(a, "logo", "person")).status).toBe("claimed");
   });
 
+  it("refuses a claim whose view saw another number of events", async () => {
+    const a = await create("run-seen@example.com");
+    const at = (seen: number) =>
+      run.claim(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        step: "logo",
+        by: "run",
+        seen,
+      });
+    // Between the view (the start alone) and the claim, a person drew the logo and it ended.
+    await end(a, await claimed(a, "logo", "person"));
+    expect(await at(1)).toEqual(NOT_NOW);
+    expect((await at(3)).status).toBe("claimed");
+  });
+
   it("takes a claim again once the old one is past 120 s", async () => {
     const a = await create("run-old@example.com");
     await claimed(a, "positioning");
@@ -244,6 +259,9 @@ describe.runIf(HAS_TEST_DATABASE)("the run after the form", () => {
       createdAt: new Date(Date.now() + 60_000),
     });
     expect(await eventsOf(a)).toEqual([]);
+    expect(await run.read(a.headers, a.workspaceId, { projectId: a.projectId })).toEqual({
+      events: 0,
+    });
     // A step claimed on the older answers still ends, on those answers.
     await end(a, id);
     // The older answers' run could take `brand` now; the newest answers have none.
@@ -300,6 +318,25 @@ describe.runIf(HAS_TEST_DATABASE)("the run after the form", () => {
   });
 
   // The table bounds the list and not its members: the read parses each row again.
+  it("reads the number of events of the newest answers, and writes nothing", async () => {
+    const a = await create("run-polled@example.com");
+    const read = () => run.read(a.headers, a.workspaceId, { projectId: a.projectId });
+    expect(await read()).toEqual({ events: 1 });
+    await claimed(a);
+    expect(await read()).toEqual({ events: 2 });
+    expect(await rowsOf(a)).toHaveLength(2);
+    const other = await create("run-polled-other@example.com");
+    expect(
+      await reasonOf(run.read(other.headers, other.workspaceId, { projectId: a.projectId })),
+    ).toBe("not-found");
+    expect(await reasonOf(run.read(a.headers, a.workspaceId, { projectId: "" }))).toBe(
+      "invalid-input",
+    );
+    await expect(
+      run.read(new Headers(), a.workspaceId, { projectId: a.projectId }),
+    ).rejects.toThrow();
+  });
+
   it("opens no project whose stored event was changed outside the app", async () => {
     const a = await create("run-stored@example.com");
     await t.admin
