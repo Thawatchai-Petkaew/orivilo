@@ -15,6 +15,11 @@ import {
   type BookText,
   BOOK_PAGE_BOXES,
   bookSetIn,
+  BOOK_NAME_TITLES,
+  BOOK_PHONE_STEPS,
+  bookLeadOf,
+  bookNote,
+  bookWordRow,
 } from "./book-fit";
 
 // ORV-361 design section 5: `book-fit-1`, `phrase-first-1`, `thai-keep-1`, `name-keep-1`.
@@ -217,7 +222,7 @@ describe("phrase-first-1", () => {
 describe("thai-keep-1", () => {
   it("has the closed list of section 5, in its order", () => {
     expect(BOOK_SMALL_WORDS).toEqual(
-      "ไม่ ที่ และ หรือ ของ ให้ ใน จาก กับ เพื่อ โดย คือ เป็น แต่ กว่า ทุก ใจ การ ความ นัก ใบ".split(
+      "ไม่ ที่ และ หรือ ของ ให้ ใน จาก กับ เพื่อ โดย คือ เป็น แต่ กว่า ทุก ใจ การ ความ นัก ใบ คน".split(
         " ",
       ),
     );
@@ -307,20 +312,24 @@ describe("the personality words of page 1.4", () => {
   });
 });
 
-describe("the specimens of section 12", () => {
-  it("are the design's words, the same in both languages", () => {
-    const design = readFileSync(
-      new URL("../../../../docs/specs/ORV-361/design.md", import.meta.url),
-      "utf8",
-    );
-    const rows = [...design.matchAll(/^\| `((?:face|sample)\.\w+)` \| ([^|]+?) \|/gm)];
-    const held: Record<string, string> = {};
-    for (const [key, value] of Object.entries(BOOK_SPECIMENS.face)) held[`face.${key}`] = value;
-    for (const [key, value] of Object.entries(BOOK_SPECIMENS.sample)) held[`sample.${key}`] = value;
-    for (const [, key, value] of rows.filter((row) => row[1] !== "sample.pair")) {
-      expect(held[key ?? ""], key).toBe(value);
+describe("the specimens", () => {
+  const read = (path: string) =>
+    readFileSync(new URL(`../../../../docs/specs/ORV-361/${path}`, import.meta.url), "utf8");
+
+  it("name each typeface as design section 8 does, the same in both languages", () => {
+    const rows = [...read("design.md").matchAll(/`face\.(\w+)` ([^ ]+) \/ ([^ ;]+)/g)];
+    expect(rows.map((row) => row[1])).toEqual(["inter", "anuphan", "sarabun"]);
+    for (const [, face, thai, english] of rows) {
+      expect(BOOK_SPECIMENS.face[face as keyof typeof BOOK_SPECIMENS.face]).toBe(thai);
+      expect(english).toBe(thai);
     }
-    expect(rows).toHaveLength(6);
+  });
+
+  it("hold the sample lines of the mock", () => {
+    const mock = read("mock/book.html");
+    for (const sample of Object.values(BOOK_SPECIMENS.sample)) {
+      expect(mock, sample).toContain(sample);
+    }
     expect(BOOK_SPECIMENS.pair).toEqual({ "thai-latin": "Aa กข", thai: "กข", latin: "Aa" });
   });
 });
@@ -343,9 +352,15 @@ describe("bookSetIn, a text for a box the caller gives", () => {
     expect(set.runs.flat().some((run) => run.keep)).toBe(true);
     expect(set.lang).toBe("th");
   });
-  it("is what bookSet does for one of the old boxes", () => {
-    expect(bookSet("เช้าที่ไม่ต้องรีบ", "idea")).toEqual(
-      bookSetIn("เช้าที่ไม่ต้องรีบ", BOOK_BOXES.idea),
+  it("takes the lead and the phone steps of the new book, where bookSet keeps the old", () => {
+    const text = "เช้าบนดอย";
+    expect(bookSetIn(text, BOOK_BOXES.idea).leading).toBe(1.2);
+    expect(bookSet(text, "idea").leading).toBe(1.42);
+    expect(bookSetIn("ชา", BOOK_BOXES.idea).phoneSize).toBe(BOOK_PHONE_STEPS[0]);
+    expect(BOOK_PHONE_STEPS).toEqual([88, 76, 66, 58, 50, 44, 38, 34, 30, 27, 24]);
+    const narrow = { ...BOOK_PAGE_BOXES.quote, phoneWidth: 100 };
+    expect(bookSetIn("Tea picked on one hill", narrow).phoneSize).toBeLessThan(
+      must(bookSetIn("Tea picked on one hill", BOOK_PAGE_BOXES.quote).phoneSize),
     );
   });
 });
@@ -361,4 +376,103 @@ describe("the boxes of the 1280 by 800 pages", () => {
       expect(height).toBeLessThan(800);
     },
   );
+});
+
+describe("book-lead-1", () => {
+  it.each([
+    ["Lunch you can hear", 1.12],
+    // Plain Thai, and a vowel under the letter: the least.
+    ["เช้าบนดอย", 1.2],
+    // ใ ไ โ: 0.93 up.
+    ["ใจเราอยู่", 1.29],
+    ["ใจเรา", 1.2],
+    ["ญาติใคร", 1.22],
+    // A tone mark on a vowel: 1.11 up.
+    ["ที่นี่", 1.2],
+    ["ที่บ้านคุณ", 1.42],
+    ["น้ำ", 1.2],
+    ["น้ำพุ", 1.42],
+  ])("sets %s at %s", (text, lead) => {
+    expect(bookLeadOf(text)).toBe(lead);
+  });
+});
+
+describe("a number keeps its unit", () => {
+  const keptOf = (text: string) => kept(bookSetIn(text, BOOK_PAGE_BOXES.statement));
+
+  it("holds the small word, the number and the unit in one run and one block", () => {
+    const set = bookSetIn("ชงเย็นได้ ใน 5 นาที โดยไม่ขม", BOOK_PAGE_BOXES.statement);
+    expect(set.runs.map(textOf)).toContain("ใน 5 นาที");
+    expect(set.runs.flat()).toContainEqual({ text: "ใน 5 นาที", keep: true });
+  });
+
+  it("adds and drops no character", () => {
+    const text = "ลด 10% ใน 2.5 ชั่วโมง for 3 days";
+    expect(
+      bookNote(text, 900, [[18, 3]])
+        .runs.map(textOf)
+        .join(""),
+    ).toBe(text);
+    expect(keptOf("ครบ 3 ปี")).toContain("3 ปี");
+  });
+});
+
+describe("name-keep-2", () => {
+  const long = "ร้านก๋วยเตี๋ยวเรือโบราณสูตรคุณยายริมคลองบางกอกน้อยสาขาสอง";
+  const endsOnTitle = (text: string) =>
+    BOOK_NAME_TITLES.some((title) => text.trimEnd().endsWith(title));
+
+  it("never ends a part of the name on a title, in a heading and inside a text", () => {
+    for (const text of [long, `เราคือ${long}`]) {
+      const runs = bookSetIn(text, BOOK_PAGE_BOXES.nameRun, long).runs.flat();
+      expect(runs.map((r) => r.text).join("")).toBe(text);
+      expect(runs.filter((r) => r.keep && endsOnTitle(r.text))).toEqual([]);
+      expect(runs.some((r) => r.keep && r.text.startsWith("คุณยาย"))).toBe(true);
+    }
+  });
+
+  it("keeps คุณยาย together in a short name's own heading", () => {
+    const set = bookSetIn("ครัวคุณยาย", BOOK_PAGE_BOXES.cover, "ครัวคุณยาย");
+    expect(set.runs.flat()).toEqual([{ text: "ครัวคุณยาย", keep: true }]);
+  });
+
+  it("holds a space after a title in one block", () => {
+    const name = "ร้านป้า แมว";
+    expect(bookSetIn(name, BOOK_PAGE_BOXES.cover, name).runs).toHaveLength(1);
+  });
+
+  it("never cuts the name", () => {
+    expect(bookSetIn(long.repeat(8), BOOK_PAGE_BOXES.nameBar, long.repeat(8))).toMatchObject({
+      cut: false,
+      maxLines: null,
+    });
+  });
+});
+
+describe("a small text in its lines", () => {
+  it("takes the first size that holds it, else the last and cut", () => {
+    const steps = [
+      [21, 2],
+      [18, 3],
+    ] as const;
+    expect(bookNote("Tea", 610, steps)).toMatchObject({ size: 21, maxLines: 2, cut: false });
+    expect(bookNote("word ".repeat(300).trim(), 610, steps)).toMatchObject({
+      size: 18,
+      maxLines: 3,
+      cut: true,
+    });
+  });
+});
+
+describe("the words of the personality on one line", () => {
+  it("sets them at one size that fits the line", () => {
+    const row = must(bookWordRow("สงบ จริงใจ สดชื่น"));
+    expect(new Set(row.map((w) => w.size))).toEqual(new Set([100]));
+    expect(row.map((w) => w.text)).toEqual(["สงบ", "จริงใจ", "สดชื่น"]);
+  });
+
+  it("is null for a sentence, and for words too long for the line", () => {
+    expect(bookWordRow("สงบ")).toBeNull();
+    expect(bookWordRow("WWWWWWWW, WWWWWWWW, WWWWWWWW, WWWWWWWW")).toBeNull();
+  });
 });

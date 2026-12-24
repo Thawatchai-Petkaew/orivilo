@@ -101,6 +101,13 @@ describe("the Brand Book in the exports", () => {
     "bookGlowInkOf",
     "bookLargeOn",
     "bookInkOf",
+    "bookFieldsIn",
+    "bookRingOf",
+    "bookLeadOf",
+    "bookNote",
+    "bookWordRow",
+    "BOOK_PAGE_SHAPES",
+    "BOOK_PAGE_FOOT",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });

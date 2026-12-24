@@ -12,15 +12,39 @@ import type { ImageMediaType } from "../openrouter-image";
 import type { PersonalityAxis } from "../knowledge";
 import type { BrandPalette } from "./brand-color";
 import {
+  BOOK_PAGE_BOXES,
+  BOOK_SPECIMENS,
+  bookLeadOf,
+  bookNote,
+  bookRunsOf,
+  bookSetIn,
+  bookWidthOf,
+  bookWordRow,
+  type BookRun,
+  type BookText,
+} from "./book-fit";
+import {
+  BOOK_BLACK,
+  BOOK_NEAR_BLACK,
+  BOOK_SMALL_MIN,
+  BOOK_LARGE_MIN,
+  BOOK_WHITE,
   bookColourOf,
   bookContrast,
+  bookFieldsIn,
+  bookInkOf,
+  bookMixOf,
+  bookNeedsEdge,
   bookRatioOf,
   bookThemeOf,
   bookVerdictOf,
   type BookCarried,
+  type BookField,
+  type BookGroundName,
   type BookTheme,
   type BookVerdict,
 } from "./book-paint";
+import { bookRingOf, type BookRing } from "./book-ring";
 import type { LogoTypeOutcome } from "./expression";
 import { type AxisPoint, MARK_NUMBERS, type MarkRef } from "./foundation-marks";
 import { TYPOGRAPHY_RULE } from "./guidebook";
@@ -371,25 +395,96 @@ export type BookReadPair = {
   verdict: BookVerdict;
 };
 
+/** A field of the page of what reads on what: the pair, its ground and the line at its start. */
+export type BookReadField = BookReadPair & {
+  ground: BookGroundName;
+  /** A hairline beside the same ground, the brand's line beside one that is alike. */
+  line: "hairline" | "edge" | null;
+  /** Takes both rows: one value for light and dark. */
+  tall: boolean;
+};
+
 type Lineup = Array<{ name: string; hex: string; family: HueFamily }>;
 
 /** A logo that is the name alone gets no invented symbol: the name stands where it would. */
 type BookSymbol = { symbol: BookLogo | null; nameAlone: boolean };
 
-/** One arm for each page. Every string is a value of the board or a key, never a sentence of ours. */
+/** A value of a ground with the ink on it, and whether a line must draw its edge. */
+export type BookSwatch = { hex: string; ink: string; boxed: boolean };
+
+export type BookBar = {
+  axis: PersonalityAxis;
+  point: AxisPoint;
+  /** The share of the first field in per cent; the second takes the rest. */
+  share: number;
+  /** The end the brand leans to; null in the middle, where the whole bar is one. */
+  leans: "low" | "high" | null;
+  /** The ground of the longer side; the other is the thin lines' ground. */
+  ground: BookGroundName;
+  boxed: boolean;
+};
+
+export type BookColourFieldId = "background" | "text" | "main" | "onDark" | "small";
+
+export type BookWhyReason = {
+  kind: "leans" | "between";
+  axis: "warm" | "premium";
+  /** Null between the two ends. */
+  end: "low" | "high" | null;
+  /** The key of what it takes: `greys.warm`, `canvas.soft`. */
+  so: string;
+};
+
+export type BookTypeSize = {
+  step: 1 | 2 | 3 | 4 | 5 | 6;
+  times: number;
+  px: number;
+  face: "heading" | "reading";
+  text: string;
+  lang: "th" | "en";
+  leading: number;
+  runs: BookRun[][];
+};
+
+/**
+ * One arm for each page. Every string is a value of the board or a key, never a sentence of ours.
+ * `set` holds the sized texts; a sentence of ours is sized by the screen with `BOOK_PAGE_BOXES`.
+ */
 export type BookSheetValue =
-  | { page: "cover"; name: string; logo: BookLogo | null; nameAlone: boolean }
-  | { page: "contents" }
+  | {
+      page: "cover";
+      name: string;
+      logo: BookLogo | null;
+      nameAlone: boolean;
+      /** A picked logo that is the name alone takes the big place itself. */
+      hero: boolean;
+      /** The name beside the symbol, and alone where no symbol stands. */
+      set: { name: BookText; nameAlone: BookText };
+    }
+  | { page: "contents"; fields: BookField[] }
   | ({ page: "brandOpener" } & BookSymbol)
   | ({ page: "logoOpener" } & BookSymbol)
+  | ({ page: "colourOpener" } & BookSymbol)
   | {
       page: "idea";
       idea: string;
       remember: string | null;
       offer: string | null;
       industry: string | null;
+      set: { idea: BookText };
+      /** The notes that hold an answer, from the start; `x` is in units. */
+      notes: Array<{ id: "offer" | "remember" | "industry"; x: number; set: BookText }>;
     }
-  | { page: "name"; name: string; architecture: "single" | "notInVersion" | null }
+  | {
+      page: "name";
+      name: string;
+      /** The name is not saved yet: it is the one from the form. */
+      fromForm: boolean;
+      /** Null until it is answered. */
+      architecture: "single" | "notInVersion" | null;
+      fields: BookField[];
+      set: { name: BookText };
+    }
   | {
       page: "market";
       alternatives: string | null;
@@ -400,59 +495,113 @@ export type BookSheetValue =
       lineupThin: boolean;
       /** The brand's own dot, with how many of the lineup share its family. */
       own: { hex: string; family: HueFamily; sharing: number | null } | null;
+      /** Null with no colour of theirs, or none of the brand's. */
+      ring: BookRing | null;
+      set: { alternatives: BookText | null };
     }
   | {
       page: "positioning";
       statement: string;
+      value: string | null;
+      set: { statement: BookText; value: BookText | null };
+    }
+  | {
+      page: "audience";
       customers: string | null;
       problem: string | null;
-      alternatives: string | null;
-      value: string | null;
+      /** A line draws the first step where it is alike the background, and parts the two. */
+      boxed: boolean;
+      edge: boolean;
+      set: { customers: BookText | null; problem: BookText | null };
     }
-  | { page: "audience"; customers: string | null; problem: string | null; value: string | null }
   | {
       page: "personality";
       words: string | null;
       never: string | null;
       points: Array<{ axis: PersonalityAxis; point: AxisPoint }>;
+      /** The words on one line, or else the sentence. */
+      set: { words: BookText[] | null; sentence: BookText | null };
+      /** True when the line of how it should never feel is too long for one line. */
+      neverCut: boolean;
+      bars: BookBar[];
     }
   | {
       page: "logoIdea";
       logo: BookLogo;
-      /** Null for a picture drawn before its brief was kept. */
+      /** Null for a picture drawn before its brief was kept: then no brief stands. */
       idea: LogoIdea | null;
       letter: string | null;
       /** The words of the frame the picture was drawn from, not of today's board. */
       name: string;
       coreIdea: string | null;
       offer: string | null;
+      /** Where the sum starts, in units. */
+      sumTop: number;
+      /** The name, and the core idea or else what they sell. */
+      set: { name: BookText; second: BookText };
     }
   | {
       page: "primary";
       logo: BookLogo;
-      reasons: LogoTypeOutcome["reasons"];
+      kind: "symbol" | "word";
+      note: "drawn" | "notPicked";
     }
   | {
       page: "grounds";
       logo: BookLogo;
       /** The colour the picture was drawn with; null for black on white. */
       drawnColour: string | null;
+      grounds: Array<BookField & { ink: string }>;
     }
-  | { page: "doNot"; logo: BookLogo; name: string }
+  | {
+      page: "doNot";
+      logo: BookLogo;
+      name: string;
+      /** What is done to the logo, one for each cell after the first. */
+      cases: string[];
+      /** The logo's one colour on the white cells. */
+      ink: string;
+      /** The last cell: the grey nearest to the logo, with the ink on it. */
+      close: { hex: string; ink: string };
+      wrong: string;
+      set: { typed: BookText };
+    }
   | {
       page: "history";
+      /** The drafts of the round, a pick of an older round first. */
       drafts: Array<{
         id: string;
         mediaType: ImageMediaType;
         idea: LogoIdea | null;
+        /** The number in the round; null for a pick of an older one. */
+        n: number | null;
+        mark: "picked" | "carried" | null;
+        ground: BookGroundName;
+        line: boolean;
       }>;
       pickedId: string | null;
       carriedId: string | null;
-      /** The picked picture, which may be of an older round than `drafts`. */
-      logo: BookLogo | null;
+      /** The room of one column, and of its picture. */
+      column: number;
+      picture: number;
     }
-  | { page: "colourOpener"; name: string; script: BookScript }
-  | { page: "colours"; palette: BookPalette; name: string | null }
+  | {
+      page: "colours";
+      palette: BookPalette;
+      name: string | null;
+      /** The fields of the strip in order; one the board holds no value for is left out. */
+      fields: Array<{
+        id: BookColourFieldId;
+        hex: string;
+        ink: string;
+        share: 60 | 30 | 10 | null;
+      }>;
+      /** The hex of the text on the main colour. */
+      onMain: string | null;
+      /** Said when light and dark take one value. */
+      one: "oneLight" | "oneGround" | null;
+      edge: boolean;
+    }
   | {
       page: "why";
       from: BookCarried["from"];
@@ -464,30 +613,69 @@ export type BookSheetValue =
       neutral: string | null;
       canvas: string | null;
       points: { warm: AxisPoint; premium: AxisPoint } | null;
+      /** Reason 1 is the person's words, or that they chose the colour; rules say none. */
+      first: "quote" | "own" | null;
+      second: BookWhyReason | null;
+      third: BookWhyReason | null;
+      /** `draft` while the personality is not agreed to. */
+      by: "rules" | "draft";
+      swatches: { main: BookSwatch; greys: BookSwatch[]; background: BookSwatch | null };
+      set: { quote: BookText | null; reason: BookText | null };
     }
-  | { page: "reads"; pairs: BookReadPair[] }
+  | { page: "reads"; pairs: BookReadField[]; sample: string }
   | {
       page: "onDark";
       palette: BookPalette;
       name: string;
       idea: string | null;
       offer: string | null;
+      values: Array<{
+        id: "background" | "line" | "text" | "small" | "main" | "onMain";
+        hex: string;
+        boxed: boolean;
+      }>;
+      /** With no core idea, what they sell takes its place. */
+      set: { idea: BookText | null; offer: BookText | null; name: BookText };
     }
   | {
       page: "colourRules";
       palette: BookPalette;
-      /** Text on the signature, measured; null with no value of it. */
-      ratio: number | null;
+      /** Text on the main colour, white or near-black, measured. */
+      ratio: number;
+      ink: string;
       /** Close to the status colours of an app. */
       status: boolean;
+      /** At most two, culture before apps. */
+      cautions: Array<"yellow" | "political" | "status">;
+      two: "rules.2" | "rules.2same" | "rules.2ground";
+      three: "rules.3white" | "rules.3black" | "rules.3large";
+      proof: "name" | "large";
+      /** The shade that rule 4 crosses out. */
+      wrong: string;
+      lines: {
+        box1: boolean;
+        box3: boolean;
+        top3: boolean;
+        top4: boolean;
+        start4: boolean;
+      };
+      sample: string;
+      set: { name: BookText };
     }
-  | { page: "typefaces"; rows: BookTypeface[]; script: BookScript }
+  | {
+      page: "typefaces";
+      rows: BookTypeface[];
+      script: BookScript;
+      /** One field for each family, in the order of the page; one family takes the page. */
+      fields: Array<BookField & { face: BookTypeface["face"]; weight: 500 | 600; drop: number }>;
+    }
   | {
       page: "typeSizes";
       rows: BookTypeface[];
       name: string;
       idea: string | null;
       offer: string | null;
+      sizes: BookTypeSize[];
     }
   | {
       page: "thaiLatin";
@@ -497,6 +685,11 @@ export type BookSheetValue =
       idea: string | null;
       statement: string | null;
       offer: string | null;
+      /** One line in each script, both at one size. */
+      lines: BookText[];
+      para: BookText | null;
+      /** The keys of the short rules. */
+      rules: string[];
     }
   | {
       page: "notTested";
@@ -505,11 +698,18 @@ export type BookSheetValue =
       ratios: BookReadPair[];
       /** Null when the competitors' colours were not compared. */
       compared: "pass" | "fail" | null;
+      /** The numbers of the pages that hold what was measured. */
+      measured: { reads: number | null; rivals: number | null };
+      /** The rules of the book itself, beside the ids of `sources`. */
+      ids: readonly string[];
     };
+
+export const BOOK_RULE_IDS = ["book-fit-1", "book-look-2"] as const;
 
 type Context = {
   view: BusinessView;
   values: BookValues;
+  theme: BookTheme;
   /** The working name, else the project's name. */
   name: string;
 };
@@ -537,6 +737,10 @@ export type BookPageRecord = {
   after?: BookSheetId;
   /** The main value is the person's answers in the form. */
   own?: true;
+  /** What of the logo stands on the page: the logo itself, or a piece of it. */
+  art?: "logo" | "piece";
+  /** Several fields: the row at the foot names the first step only. */
+  split?: true;
   /** Null while the board holds nothing for the page. */
   read: (context: Context) => Read | null;
 };
@@ -562,15 +766,13 @@ function logoOf({ view, values }: Context) {
 const nameAloneOf = (context: Context): boolean =>
   (logoOf(context)?.art.logoType ?? context.values["logo-type"]?.type) === "wordmark";
 
+/** An opener is dressed in the symbol and rests on nothing: the logo's own pages carry the mark. */
 const symbolOf =
-  (page: "brandOpener" | "logoOpener") =>
+  (page: "brandOpener" | "logoOpener" | "colourOpener") =>
   (context: Context): Read => {
     const nameAlone = nameAloneOf(context);
     const symbol = nameAlone ? null : (logoOf(context)?.art ?? null);
-    return {
-      value: { page, symbol, nameAlone },
-      shows: symbol === null ? [] : ["logo-mark"],
-    };
+    return { value: { page, symbol, nameAlone } };
   };
 
 const ideaOf = (frame: LogoMarkPick["frame"], version: string, variation: number) =>
@@ -593,15 +795,23 @@ function paletteOf({ view, values }: Context): BookPalette | null {
 const opensPersonality = (palette: BookPalette): BookNode | null =>
   palette.background === null ? "identity-frame" : null;
 
+/** A colour page rests on the personality too while a grey or the background of it shows. */
+const coloursOf = (palette: BookPalette, ...more: BookPageNode[]): readonly BookPageNode[] => [
+  "color",
+  ...more,
+  ...(palette.greys === null && palette.background === null ? [] : (["identity-frame"] as const)),
+];
+
 /** The pairs of `reads`, only those whose two values the board holds. */
 function readPairsOf(palette: BookPalette): BookReadPair[] {
   const { signature, onSignature, greys, background } = palette;
+  const same = signature.light === signature.dark;
   return (
     [
       ["onSignature", onSignature?.light, signature.light],
       ["textOnBackground", greys?.primary.light, background?.light],
       ["signatureOnBackground", signature.light, background?.light],
-      ["onSignatureDark", onSignature?.dark, signature.dark],
+      ["onSignatureDark", same ? undefined : onSignature?.dark, signature.dark],
       ["textOnBackgroundDark", greys?.primary.dark, background?.dark],
       ["signatureOnBackgroundDark", signature.dark, background?.dark],
     ] as const
@@ -609,6 +819,33 @@ function readPairsOf(palette: BookPalette): BookReadPair[] {
     if (fg === undefined || bg === undefined) return [];
     const ratio = bookRatioOf(bookContrast(fg, bg));
     return [{ id, fg, bg, ratio, verdict: bookVerdictOf(ratio) }];
+  });
+}
+
+const PAIR_GROUNDS: Record<BookReadId, BookGroundName> = {
+  onSignature: "signature",
+  textOnBackground: "canvas",
+  signatureOnBackground: "canvas",
+  onSignatureDark: "signatureDark",
+  textOnBackgroundDark: "dark",
+  signatureOnBackgroundDark: "dark",
+};
+
+/** The pairs in their fields, three in a row, with the line each takes from its neighbour. */
+function readFieldsOf(pairs: readonly BookReadPair[], same: boolean): BookReadField[] {
+  return pairs.map((pair, i) => {
+    const tall = same && i === 0;
+    // Beside the tall field stands the first of the second row.
+    const beside = i === 0 ? null : same && i === 3 ? pairs[0] : i % 3 === 0 ? null : pairs[i - 1];
+    const line =
+      beside === null || beside === undefined
+        ? null
+        : beside.bg === pair.bg
+          ? "hairline"
+          : bookNeedsEdge(beside.bg, pair.bg)
+            ? "edge"
+            : null;
+    return { ...pair, ground: PAIR_GROUNDS[pair.id], line, tall };
   });
 }
 
@@ -630,6 +867,64 @@ const typePage =
     return { value: make(bookFacesOf(faces, script), script, context) };
   };
 
+/** The sizes and places of the mock that are no rule of the record's own. */
+const NOTE_X = [51, 457, 863] as const;
+const NOTE_WIDTH = 366;
+const SUM_TOP = { brief: 330, bare: 200 } as const;
+const BAR_SHARE: Record<AxisPoint, number> = { 1: 68, 2: 60, 3: 50, 4: 40, 5: 32 };
+const NEVER = { size: 18, width: 1150 } as const;
+const DRAFT_COLUMN = { picture: 460, pad: 92 } as const;
+const SIZE_TIMES = [3.5, 2, 1.5, 1.25, 1, 0.9] as const;
+const SIZE_BASE = 24;
+const SIZE_WIDTH = 900;
+const THAI = /[\u0E00-\u0E7F]/;
+const langOf = (text: string): "th" | "en" => (THAI.test(text) ? "th" : "en");
+const sampleOf = (script: BookScript) => (script === "latin" ? "Aa" : "กข");
+
+/** The brand's grey nearest to the logo, for the cell that shows it laid there. */
+function closeOf(theme: BookTheme): { hex: string; ink: string } {
+  const [hex = theme.dark] = [theme.dark, theme.grey, theme.line, theme.hair].sort(
+    (a, b) => bookContrast(a, theme.logo) - bookContrast(b, theme.logo),
+  );
+  return {
+    hex,
+    ink: bookContrast(BOOK_WHITE, hex) >= BOOK_SMALL_MIN ? BOOK_WHITE : BOOK_BLACK,
+  };
+}
+
+/** The ink of a swatch: the brand's own on its background and its dark ground. */
+const swatchInkOf = (theme: BookTheme, hex: string): string =>
+  hex === theme.dark || hex === theme.deep
+    ? theme.onDark
+    : hex === theme.canvas
+      ? theme.ink
+      : bookInkOf(hex);
+
+function typeSizesOf(script: BookScript, name: string, idea: string | null, offer: string | null) {
+  const { sample } = BOOK_SPECIMENS;
+  const specimen =
+    script === "latin" ? sample.latin : script === "thai" ? sample.thaiOnly : sample.thai;
+  return SIZE_TIMES.map((times, i): BookTypeSize => {
+    const px = Math.round(times * SIZE_BASE);
+    const heading = i < 4;
+    const held = [idea, name].find(
+      (text): text is string => text !== null && bookWidthOf(text, "heading") * px <= SIZE_WIDTH,
+    );
+    const text = heading ? (held ?? specimen) : (offer ?? specimen);
+    return {
+      step: (i + 1) as BookTypeSize["step"],
+      times,
+      px,
+      face: heading ? "heading" : "reading",
+      text,
+      lang: langOf(text),
+      // Large lines stand in their row with room over and under.
+      leading: heading ? Math.round((bookLeadOf(text) + 0.28) * 100) / 100 : 1.8,
+      runs: bookRunsOf(text, name, heading),
+    };
+  });
+}
+
 /** The pages of this card, in the order of the book. */
 export const BOOK_PAGES: readonly BookPageRecord[] = [
   {
@@ -639,11 +934,27 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "cover",
     nodes: ["name", "logo-mark"],
     asks: "name",
+    art: "piece",
     read: (context) => {
       const { name } = context.values;
       if (name === null) return null;
       const logo = logoOf(context)?.art ?? null;
-      return { value: { page: "cover", name, logo, nameAlone: nameAloneOf(context) } };
+      const nameAlone = nameAloneOf(context);
+      const inkWhite = context.theme.onSignature === BOOK_WHITE;
+      const box = inkWhite ? BOOK_PAGE_BOXES.cover : BOOK_PAGE_BOXES.coverDarkInk;
+      return {
+        value: {
+          page: "cover",
+          name,
+          logo,
+          nameAlone,
+          hero: nameAlone && logo?.picked === true,
+          set: {
+            name: bookSetIn(name, box, name),
+            nameAlone: bookSetIn(name, BOOK_PAGE_BOXES.coverNoSymbol, name),
+          },
+        },
+      };
     },
   },
   {
@@ -653,7 +964,13 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "panels",
     nodes: [],
     asks: null,
-    read: () => ({ value: { page: "contents" } }),
+    art: "piece",
+    read: ({ theme }) => ({
+      value: {
+        page: "contents",
+        fields: bookFieldsIn(theme, ["signature", "dark", "signatureDark", "canvas"]),
+      },
+    }),
   },
   {
     id: "brandOpener",
@@ -661,8 +978,9 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     section: "brand",
     opener: true,
     ground: "open",
-    nodes: ["logo-mark"],
+    nodes: [],
     asks: null,
+    art: "piece",
     read: symbolOf("brandOpener"),
   },
   {
@@ -672,11 +990,33 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "open",
     nodes: ["core-idea"],
     asks: "core-idea",
-    read: ({ view, values }) => {
+    art: "piece",
+    read: ({ view, values, name }) => {
       const idea = values["core-idea"];
       if (idea === null) return null;
       const { remember } = bookNodeOf(view, "core-idea");
-      return { value: { page: "idea", idea, remember, ...answersOf(view, "offer", "industry") } };
+      const answers = answersOf(view, "offer", "industry");
+      const notes = (
+        [
+          ["offer", answers.offer],
+          ["remember", remember],
+          ["industry", answers.industry],
+        ] as const
+      ).flatMap(([id, text]) => (text ? [{ id, text }] : []));
+      return {
+        value: {
+          page: "idea",
+          idea,
+          remember,
+          ...answers,
+          set: { idea: bookSetIn(idea, BOOK_PAGE_BOXES.idea, name) },
+          notes: notes.map(({ id, text }, i) => ({
+            id,
+            x: NOTE_X[i] as number,
+            set: bookNote(text, NOTE_WIDTH, [[18, 3]], name),
+          })),
+        },
+      };
     },
   },
   {
@@ -686,10 +1026,27 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "panels",
     nodes: ["name", "architecture"],
     asks: "name",
-    read: ({ values }) =>
-      values.name === null
-        ? null
-        : { value: { page: "name", name: values.name, architecture: values.architecture } },
+    split: true,
+    read: ({ view, values, theme }) => {
+      const { name } = values;
+      if (name === null) return null;
+      const held = bookNodeOf(view, "architecture");
+      // Only an answer is told; a drafted one asks in its place.
+      const architecture =
+        held.subBrands === true || held.value !== null ? values.architecture : null;
+      return {
+        value: {
+          page: "name",
+          name,
+          fromForm: bookNodeOf(view, "name").name === null,
+          architecture,
+          fields: bookFieldsIn(theme, ["canvas", "signature", "dark"]),
+          set: { name: bookSetIn(name, BOOK_PAGE_BOXES.nameRun, name) },
+        },
+        shows: architecture === null ? ["name"] : ["name", "architecture"],
+        opens: architecture === null ? "architecture" : null,
+      };
+    },
   },
   {
     id: "market",
@@ -699,7 +1056,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     nodes: ["color"],
     asks: "competitive-frame",
     own: true,
-    read: ({ view, values }) => {
+    read: ({ view, values, name }) => {
       const color = bookNodeOf(view, "color");
       const { alternatives, industry } = answersOf(view, "alternatives", "industry");
       if (alternatives === null && color.lineup === null) return null;
@@ -713,16 +1070,25 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
               sharing:
                 carried.crowd?.result === "not-run" ? null : (carried.crowd?.entries ?? null),
             };
+      const lineup = color.lineup === null ? [] : auditLineup(color.lineup).entries;
+      const ring = own === null || lineup.length === 0 ? null : bookRingOf(name, own.hex, lineup);
+      const box = lineup.length === 0 ? BOOK_PAGE_BOXES.marketAlone : BOOK_PAGE_BOXES.market;
       return {
         value: {
           page: "market",
           alternatives,
           industry,
-          lineup: color.lineup === null ? [] : auditLineup(color.lineup).entries,
+          lineup,
           crowded: color.crowded ?? [],
           lineupThin: color.lineupThin !== null,
           own,
+          ring,
+          set: {
+            alternatives: alternatives === null ? null : bookSetIn(alternatives, box, name),
+          },
         },
+        // The ring holds the brand's colour, so only then does the page wait for it.
+        shows: ring === null ? [] : ["color"],
         opens: alternatives === null ? "competitive-frame" : own === null ? "color" : null,
       };
     },
@@ -734,16 +1100,24 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "open-1",
     nodes: ["positioning"],
     asks: "positioning",
-    read: ({ view, values }) =>
-      values.positioning === null
-        ? null
-        : {
-            value: {
-              page: "positioning",
-              statement: values.positioning,
-              ...answersOf(view, "customers", "problem", "alternatives", "value"),
-            },
+    art: "piece",
+    read: ({ view, values, name }) => {
+      const statement = values.positioning;
+      if (statement === null) return null;
+      const value = bookAnswerOf(view, "value");
+      const box = value === null ? BOOK_PAGE_BOXES.statementAlone : BOOK_PAGE_BOXES.statement;
+      return {
+        value: {
+          page: "positioning",
+          statement,
+          value,
+          set: {
+            statement: bookSetIn(statement, box, name),
+            value: value === null ? null : bookSetIn(value, BOOK_PAGE_BOXES.only, name),
           },
+        },
+      };
+    },
   },
   {
     id: "audience",
@@ -753,14 +1127,24 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     nodes: [],
     asks: "audience",
     own: true,
-    read: ({ view }) => {
-      const said = answersOf(view, "customers", "problem", "value");
-      const empty = (["customers", "problem", "value"] as const).filter((k) => said[k] === null);
-      const [first] = empty;
-      if (empty.length === 3) return null;
+    read: ({ view, theme, name }) => {
+      const said = answersOf(view, "customers", "problem");
+      const { customers, problem } = said;
+      if (customers === null && problem === null) return null;
+      const set = (text: string | null, box: "customers" | "problem") =>
+        text === null ? null : bookSetIn(text, BOOK_PAGE_BOXES[box], name);
       return {
-        value: { page: "audience", ...said },
-        opens: first === undefined ? null : BOOK_ANSWERS[first][0],
+        value: {
+          page: "audience",
+          ...said,
+          boxed: bookNeedsEdge(theme.signature, theme.canvas),
+          edge: bookNeedsEdge(theme.signature, theme.dark),
+          set: {
+            customers: set(customers, "customers"),
+            problem: set(problem, "problem"),
+          },
+        },
+        opens: customers === null || problem === null ? "audience" : null,
       };
     },
   },
@@ -771,16 +1155,40 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "paper",
     nodes: ["identity-frame"],
     asks: "identity-frame",
-    read: ({ values }) => {
+    read: ({ values, theme, name }) => {
       const held = values["identity-frame"];
       if (held === null) return null;
-      const { person: words, never, points } = held;
+      const { person: words, never } = held;
+      const points = held.points.map(({ axis, point }) => ({ axis, point }));
+      const row = words === null ? null : bookWordRow(words);
+      const far = Math.max(0, ...points.map(({ point }) => Math.abs(point - 3)));
+      const most = far === 0 ? null : points.find(({ point }) => Math.abs(point - 3) === far);
+      const bars = points.map(({ axis, point }): BookBar => {
+        const main = most?.axis === axis;
+        return {
+          axis,
+          point,
+          share: BAR_SHARE[point],
+          leans: point < 3 ? "low" : point > 3 ? "high" : null,
+          ground: main ? "signature" : "dark",
+          boxed: main && bookNeedsEdge(theme.signature, theme.canvas),
+        };
+      });
       return {
         value: {
           page: "personality",
           words,
           never,
-          points: points.map(({ axis, point }) => ({ axis, point })),
+          points,
+          set: {
+            words: row,
+            sentence:
+              row !== null || words === null
+                ? null
+                : bookSetIn(words, BOOK_PAGE_BOXES.sentence, name),
+          },
+          neverCut: never !== null && bookWidthOf(never, "reading") * NEVER.size > NEVER.width,
+          bars,
         },
       };
     },
@@ -791,8 +1199,9 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     section: "logo",
     opener: true,
     ground: "open-1",
-    nodes: ["logo-mark"],
+    nodes: [],
     asks: null,
+    art: "piece",
     read: symbolOf("logoOpener"),
   },
   {
@@ -802,19 +1211,31 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "ink",
     nodes: ["logo-mark"],
     asks: "logo-mark",
+    art: "logo",
     read: (context) => {
       const logo = logoOf(context);
       if (logo === null) return null;
       const { frame, promptVersion, variation } = logo.held;
+      const coreIdea = frame.coreIdea.skipped ? null : frame.coreIdea.statement;
+      const offer = frame.offer ?? null;
+      const second = coreIdea ?? offer;
+      // With neither there is no sum to show.
+      if (second === null) return null;
+      const idea = ideaOf(frame, promptVersion, variation);
       return {
         value: {
           page: "logoIdea",
           logo: logo.art,
-          idea: ideaOf(frame, promptVersion, variation),
+          idea,
           letter: logoLetterOf(frame.name),
           name: frame.name,
-          coreIdea: frame.coreIdea.skipped ? null : frame.coreIdea.statement,
-          offer: frame.offer ?? null,
+          coreIdea,
+          offer,
+          sumTop: idea === null ? SUM_TOP.bare : SUM_TOP.brief,
+          set: {
+            name: bookSetIn(frame.name, BOOK_PAGE_BOXES.equation, frame.name),
+            second: bookSetIn(second, BOOK_PAGE_BOXES.equation, frame.name),
+          },
         },
       };
     },
@@ -826,11 +1247,18 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "paper",
     nodes: ["logo-mark", "logo-type"],
     asks: "logo-mark",
+    art: "logo",
     read: (context) => {
       const logo = logoOf(context);
       if (logo === null) return null;
-      const reasons = [...(context.values["logo-type"]?.reasons ?? [])];
-      return { value: { page: "primary", logo: logo.art, reasons } };
+      return {
+        value: {
+          page: "primary",
+          logo: logo.art,
+          kind: logo.art.logoType === "wordmark" ? "word" : "symbol",
+          note: logo.art.picked ? "drawn" : "notPicked",
+        },
+      };
     },
   },
   {
@@ -838,16 +1266,31 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     proto: 18,
     section: "logo",
     ground: "panels",
-    nodes: ["logo-mark"],
+    nodes: ["logo-mark", "color"],
     asks: "logo-mark",
     after: "primary",
+    art: "logo",
+    split: true,
     read: (context) => {
       const logo = logoOf(context);
       if (logo === null) return null;
-      const drawnColour = logo.held.frame.colour ?? null;
+      const { theme, values } = context;
+      const inks = { signature: theme.onSignature, dark: theme.onDark, canvas: theme.logo };
+      const names =
+        values.color === null
+          ? (["dark", "canvas"] as const)
+          : (["signature", "dark", "canvas"] as const);
       return {
-        value: { page: "grounds", logo: logo.art, drawnColour },
-        opens: context.values.color === null ? "color" : null,
+        value: {
+          page: "grounds",
+          logo: logo.art,
+          drawnColour: logo.held.frame.colour ?? null,
+          grounds: bookFieldsIn(theme, names).map((field) => ({
+            ...field,
+            ink: inks[field.ground as keyof typeof inks],
+          })),
+        },
+        opens: values.color === null ? "color" : null,
       };
     },
   },
@@ -859,10 +1302,36 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     nodes: ["logo-mark"],
     asks: "logo-mark",
     after: "primary",
+    art: "piece",
+    split: true,
     read: (context) => {
       const logo = logoOf(context);
       if (logo === null) return null;
-      return { value: { page: "doNot", logo: logo.art, name: logo.held.frame.name } };
+      const { theme } = context;
+      const { name } = logo.held.frame;
+      // A Latin name that is the logo has no typed name to set beside it.
+      const typed = logo.art.logoType !== "wordmark" || THAI.test(name);
+      return {
+        value: {
+          page: "doNot",
+          logo: logo.art,
+          name,
+          cases: [
+            "squeeze",
+            "tilt",
+            "colour",
+            "fade",
+            "outline",
+            "shadow",
+            ...(typed ? ["type"] : []),
+            "near",
+          ],
+          ink: theme.logo,
+          close: closeOf(theme),
+          wrong: theme.wrong,
+          set: { typed: bookSetIn(name, BOOK_PAGE_BOXES.typed, name) },
+        },
+      };
     },
   },
   {
@@ -872,20 +1341,58 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "ink",
     nodes: ["logo-mark"],
     asks: "logo-mark",
+    after: "primary",
+    art: "logo",
     read: (context) => {
       const { round, pick, drafted } = bookNodeOf(context.view, "logo-mark");
       if (round === null || round.drafts.length === 0) return null;
+      const { theme } = context;
+      const pickedId = pick?.draftId ?? null;
+      const carriedId = drafted?.draftId ?? null;
+      const older =
+        pick !== null && !round.drafts.some((d) => d.id === pick.draftId)
+          ? [
+              {
+                id: pick.draftId,
+                mediaType: pick.mediaType,
+                idea: ideaOf(pick.frame, pick.promptVersion, pick.variation),
+                n: null,
+              },
+            ]
+          : [];
+      const all = [
+        ...older,
+        ...round.drafts.map(({ id, mediaType, variation }, i) => ({
+          id,
+          mediaType,
+          idea: ideaOf(round.frame, round.promptVersion, variation),
+          n: i + 1,
+        })),
+      ];
+      const groundOf = (id: string): BookGroundName => (id === pickedId ? "signature" : "dark");
+      const column = 1280 / all.length;
       return {
         value: {
           page: "history",
-          drafts: round.drafts.map(({ id, mediaType, variation }) => ({
-            id,
-            mediaType,
-            idea: ideaOf(round.frame, round.promptVersion, variation),
-          })),
-          pickedId: pick?.draftId ?? null,
-          carriedId: drafted?.draftId ?? null,
-          logo: pick === null ? null : artOf(pick, true),
+          drafts: all.map((draft, i) => {
+            const ground = groundOf(draft.id);
+            const before = all[i - 1];
+            const mark =
+              draft.id === pickedId
+                ? ("picked" as const)
+                : pickedId === null && draft.id === carriedId
+                  ? ("carried" as const)
+                  : null;
+            const line =
+              before !== undefined &&
+              groundOf(before.id) !== ground &&
+              bookNeedsEdge(theme.signature, theme.dark);
+            return { ...draft, mark, ground, line };
+          }),
+          pickedId,
+          carriedId,
+          column,
+          picture: Math.round(Math.min(DRAFT_COLUMN.picture, column - DRAFT_COLUMN.pad)),
         },
       };
     },
@@ -898,21 +1405,45 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "open-2",
     nodes: [],
     asks: null,
-    read: ({ name, values }) => ({
-      value: { page: "colourOpener", name, script: bookScriptOf(values.typography) },
-    }),
+    art: "piece",
+    read: symbolOf("colourOpener"),
   },
   {
     id: "colours",
     proto: 27,
     section: "colourType",
     ground: "paper",
-    nodes: ["color"],
+    nodes: ["color", "identity-frame"],
     asks: "color",
-    read: colourPage((palette, { values }) => ({
-      value: { page: "colours", palette, name: values.color?.name ?? null },
-      opens: opensPersonality(palette),
-    })),
+    read: colourPage((palette, { values, theme }) => {
+      const { signature, greys, background, onSignature } = palette;
+      const same = signature.light === signature.dark;
+      const field = (id: BookColourFieldId, hex: string | undefined, share: 60 | 30 | 10 | null) =>
+        hex === undefined ? [] : [{ id, hex, ink: swatchInkOf(theme, hex), share }];
+      return {
+        value: {
+          page: "colours",
+          palette,
+          name: values.color?.name ?? null,
+          fields: [
+            ...field("background", background?.light, 60),
+            ...field("text", greys?.primary.light, 30),
+            ...field("main", signature.light, 10),
+            ...field("onDark", same ? undefined : signature.dark, null),
+            ...field("small", greys?.secondary.light, null),
+          ],
+          onMain: onSignature?.light ?? null,
+          one: !same
+            ? null
+            : bookContrast(signature.light, theme.canvas) >= BOOK_LARGE_MIN
+              ? "oneLight"
+              : "oneGround",
+          edge: bookNeedsEdge(signature.light, theme.dark),
+        },
+        shows: coloursOf(palette),
+        opens: opensPersonality(palette),
+      };
+    }),
   },
   {
     id: "why",
@@ -922,7 +1453,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     nodes: ["color", "identity-frame"],
     asks: "color",
     after: "colours",
-    read: colourPage((palette, { view, values }) => {
+    read: colourPage((palette, { view, values, theme, name }) => {
       const color = bookNodeOf(view, "color");
       const offer = color.offers?.items.find((item) => item.hex === palette.signature.light);
       const drafted = values["identity-frame"]?.points;
@@ -931,20 +1462,60 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
         (drafted === undefined
           ? null
           : Object.fromEntries(drafted.map(({ axis, point }) => [axis, point])));
+      const held =
+        points?.warm === undefined || points.premium === undefined
+          ? null
+          : { warm: points.warm, premium: points.premium };
+      const neutral = (color.decisions?.neutral ?? color.drafted?.neutral)?.value ?? null;
+      const canvas = (color.decisions?.canvas ?? color.drafted?.canvas)?.value ?? null;
+      const from = color.carried?.from ?? "own";
+      const quote = offer?.quote ?? null;
+      const reason = values.color?.reason ?? null;
+      const because = (
+        axis: "warm" | "premium",
+        so: string | null,
+        group: string,
+      ): BookWhyReason | null => {
+        const point = held?.[axis];
+        if (point === undefined || so === null) return null;
+        const end = point < 3 ? "low" : point > 3 ? "high" : null;
+        return { kind: end === null ? "between" : "leans", axis, end, so: `${group}.${so}` };
+      };
+      const swatch = (hex: string): BookSwatch => ({
+        hex,
+        ink: swatchInkOf(theme, hex),
+        boxed: bookNeedsEdge(hex, theme.deep),
+      });
+      const { greys, background, signature } = palette;
+      const standing = bookHeldOf(view, "identity-frame").standing.is;
       return {
         value: {
           page: "why",
-          from: color.carried?.from ?? "own",
+          from,
           palette,
           name: values.color?.name ?? null,
-          reason: values.color?.reason ?? null,
-          quote: offer?.quote ?? null,
-          neutral: (color.decisions?.neutral ?? color.drafted?.neutral)?.value ?? null,
-          canvas: (color.decisions?.canvas ?? color.drafted?.canvas)?.value ?? null,
-          points:
-            points?.warm === undefined || points.premium === undefined
-              ? null
-              : { warm: points.warm, premium: points.premium },
+          reason,
+          quote,
+          neutral,
+          canvas,
+          points: held,
+          first: quote !== null ? "quote" : from === "own" || from === "picked" ? "own" : null,
+          second: because("warm", neutral, "greys"),
+          third: because("premium", canvas, "canvas"),
+          by: standing === "draft" || standing === "changed" ? "draft" : "rules",
+          swatches: {
+            main: swatch(signature.light),
+            greys:
+              greys === null
+                ? []
+                : [greys.primary, greys.secondary, greys.border].map((g) => swatch(g.light)),
+            background: background === null ? null : swatch(background.light),
+          },
+          set: {
+            quote:
+              quote === null ? null : bookSetIn(`“${quote.text}”`, BOOK_PAGE_BOXES.quote, name),
+            reason: reason === null ? null : bookNote(reason, 412, [[18, 3]], name),
+          },
         },
         opens: opensPersonality(palette),
       };
@@ -955,14 +1526,24 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     proto: 29,
     section: "colourType",
     ground: "panels",
-    nodes: ["color"],
+    nodes: ["color", "identity-frame"],
     asks: "color",
     after: "colours",
-    read: colourPage((palette) => {
+    split: true,
+    read: colourPage((palette, { values }) => {
       const pairs = readPairsOf(palette);
+      const same = palette.signature.light === palette.signature.dark;
       return pairs.length === 0
         ? null
-        : { value: { page: "reads", pairs }, opens: opensPersonality(palette) };
+        : {
+            value: {
+              page: "reads",
+              pairs: readFieldsOf(pairs, same),
+              sample: sampleOf(bookScriptOf(values.typography)),
+            },
+            shows: coloursOf(palette),
+            opens: opensPersonality(palette),
+          };
     }),
   },
   {
@@ -970,40 +1551,111 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     proto: 30,
     section: "colourType",
     ground: "ink",
-    nodes: ["color", "core-idea", "name"],
+    nodes: ["color", "core-idea", "name", "identity-frame"],
     asks: "color",
     after: "colours",
-    read: colourPage((palette, { view, values, name }) => ({
-      value: {
-        page: "onDark",
-        palette,
-        name,
-        idea: values["core-idea"],
-        offer: bookAnswerOf(view, "offer"),
-      },
-      opens: opensPersonality(palette),
-    })),
+    read: colourPage((palette, { view, values, theme, name }) => {
+      const idea = values["core-idea"];
+      const offer = bookAnswerOf(view, "offer");
+      const { background, greys, signature, onSignature } = palette;
+      const main = idea ?? offer;
+      const values30 = (
+        [
+          ["background", background?.dark],
+          ["line", greys?.border.dark],
+          ["text", greys?.primary.dark],
+          ["small", greys?.secondary.dark],
+          ["main", signature.dark],
+          ["onMain", onSignature?.dark],
+        ] as const
+      ).flatMap(([id, hex]) =>
+        hex === undefined ? [] : [{ id, hex, boxed: bookNeedsEdge(hex, theme.dark) }],
+      );
+      return {
+        value: {
+          page: "onDark",
+          palette,
+          name,
+          idea,
+          offer,
+          values: values30,
+          set: {
+            idea: main === null ? null : bookSetIn(main, BOOK_PAGE_BOXES.darkIdea, name),
+            offer:
+              idea === null || offer === null
+                ? null
+                : bookNote(
+                    offer,
+                    BOOK_PAGE_BOXES.darkIdea.width,
+                    [
+                      [21, 2],
+                      [18, 3],
+                    ],
+                    name,
+                  ),
+            name: bookSetIn(name, BOOK_PAGE_BOXES.namePlate, name),
+          },
+        },
+        shows: coloursOf(palette, ...(idea === null ? [] : (["core-idea"] as const)), "name"),
+        opens: opensPersonality(palette),
+      };
+    }),
   },
   {
     id: "colourRules",
     proto: 31,
     section: "colourType",
     ground: "panels",
-    nodes: ["color"],
+    nodes: ["color", "identity-frame"],
     asks: "color",
     after: "colours",
-    read: colourPage((palette, { view }) => {
-      const { onSignature, signature } = palette;
+    read: colourPage((palette, { view, values, theme, name }) => {
+      const { signature } = palette;
+      const main = signature.light;
+      const carried: BookCarried | null = bookNodeOf(view, "color").carried;
+      const white = theme.onSignature === BOOK_WHITE;
+      // Rules 3 speaks of the two inks a person can use: white, else near-black.
+      const ink = white ? BOOK_WHITE : BOOK_NEAR_BLACK;
+      const ratio = bookRatioOf(bookContrast(ink, main));
+      const status = carried?.status ?? false;
+      const cautions = [
+        ...(carried?.culture ?? []).map((flag) =>
+          flag === "culture.yellow" ? ("yellow" as const) : ("political" as const),
+        ),
+        ...(status ? (["status"] as const) : []),
+      ].slice(0, 2);
       return {
         value: {
           page: "colourRules",
           palette,
-          ratio:
-            onSignature === null
-              ? null
-              : bookRatioOf(bookContrast(onSignature.light, signature.light)),
-          status: bookNodeOf(view, "color").carried?.status ?? false,
+          ratio,
+          ink,
+          status,
+          cautions,
+          two:
+            signature.dark !== main
+              ? "rules.2"
+              : bookContrast(main, theme.canvas) >= BOOK_LARGE_MIN
+                ? "rules.2same"
+                : "rules.2ground",
+          three: white ? "rules.3white" : ratio >= BOOK_SMALL_MIN ? "rules.3black" : "rules.3large",
+          proof: ratio >= BOOK_SMALL_MIN ? "name" : "large",
+          // A shade that can be seen on the colour: a darker one, lighter for a near-black colour.
+          wrong:
+            bookContrast(main, theme.dark) < 2
+              ? bookMixOf(main, BOOK_WHITE, 0.8)
+              : bookMixOf(main, BOOK_BLACK, 0.62),
+          lines: {
+            box1: bookNeedsEdge(main, theme.canvas),
+            box3: bookNeedsEdge(main, BOOK_WHITE),
+            top3: bookNeedsEdge(theme.canvas, BOOK_WHITE),
+            top4: bookNeedsEdge(main, theme.dark),
+            start4: bookNeedsEdge(main, BOOK_WHITE),
+          },
+          sample: bookScriptOf(values.typography) === "latin" ? "Aa" : "กข Aa",
+          set: { name: bookSetIn(name, BOOK_PAGE_BOXES.nameBar, name) },
         },
+        shows: coloursOf(palette),
         opens: opensPersonality(palette),
       };
     }),
@@ -1015,7 +1667,30 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "panels",
     nodes: ["typography"],
     asks: "typography",
-    read: typePage((rows, script) => ({ page: "typefaces", rows, script })),
+    split: true,
+    read: (context) =>
+      typePage((rows, script) => {
+        // The order of the page: the Latin family, then the two Thai ones.
+        const faces = (["inter", "anuphan", "sarabun"] as const).filter((face) =>
+          rows.some((row) => row.face === face),
+        );
+        const grounds: BookGroundName[] =
+          faces.length === 1
+            ? ["signature"]
+            : (["canvas", "signature", "dark"] as const).slice(0, faces.length);
+        return {
+          page: "typefaces",
+          rows,
+          script,
+          fields: bookFieldsIn(context.theme, grounds).map((field, i) => {
+            const face = faces[i] as BookTypeface["face"];
+            // Sarabun is drawn one weight lighter, and its letters sit 10 units higher.
+            return face === "sarabun"
+              ? { ...field, face, weight: 500 as const, drop: 10 }
+              : { ...field, face, weight: 600 as const, drop: 0 };
+          }),
+        };
+      })(context),
   },
   {
     id: "typeSizes",
@@ -1025,13 +1700,18 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     nodes: ["typography", "core-idea"],
     asks: "typography",
     after: "typefaces",
-    read: typePage((rows, _, { view, values, name }) => ({
-      page: "typeSizes",
-      rows,
-      name,
-      idea: values["core-idea"],
-      offer: bookAnswerOf(view, "offer"),
-    })),
+    read: typePage((rows, script, { view, values, name }) => {
+      const idea = values["core-idea"];
+      const offer = bookAnswerOf(view, "offer");
+      return {
+        page: "typeSizes",
+        rows,
+        name,
+        idea,
+        offer,
+        sizes: typeSizesOf(script, name, idea, offer),
+      };
+    }),
   },
   {
     id: "thaiLatin",
@@ -1041,37 +1721,115 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     nodes: ["typography", "core-idea", "positioning"],
     asks: "typography",
     after: "typefaces",
-    read: typePage((rows, script, { view, values, name }) => ({
-      page: "thaiLatin",
-      rows,
-      script,
-      name,
-      idea: values["core-idea"],
-      statement: values.positioning,
-      offer: bookAnswerOf(view, "offer"),
-    })),
+    read: typePage((rows, script, { view, values, name }) => {
+      const idea = values["core-idea"];
+      const statement = values.positioning;
+      const both = script !== "latin";
+      const held = [idea, name, statement].filter((text): text is string => text !== null);
+      // The sample letters where the person has no words in a script, never a translation.
+      const latin = held.find((text) => !THAI.test(text)) ?? BOOK_SPECIMENS.sample.latin;
+      const lines = both
+        ? [held.find((text) => THAI.test(text)) ?? BOOK_SPECIMENS.sample.thaiOnly, latin]
+        : [latin];
+      const box = both ? BOOK_PAGE_BOXES.pairLine : BOOK_PAGE_BOXES.pairLineOne;
+      const size = Math.min(...lines.map((text) => bookSetIn(text, box, name).size));
+      return {
+        page: "thaiLatin",
+        rows,
+        script,
+        name,
+        idea,
+        statement,
+        offer: bookAnswerOf(view, "offer"),
+        lines: lines.map((text) => bookSetIn(text, { ...box, steps: [size] }, name)),
+        para:
+          statement === null
+            ? null
+            : bookNote(
+                statement,
+                466,
+                [
+                  [21, 6],
+                  [18, 7],
+                ],
+                name,
+              ),
+        rules: both ? ["loopless", "looped", "spread", "weight", "marks"] : ["two", "lines"],
+      };
+    }),
   },
   {
     id: "notTested",
     proto: 51,
     section: null,
     ground: "paper",
-    nodes: ["color"],
+    nodes: [],
     asks: null,
     read: (context) => {
       const palette = paletteOf(context);
-      const crowd = bookNodeOf(context.view, "color").carried?.crowd?.result;
+      const color = bookNodeOf(context.view, "color");
+      const crowd = color.carried?.crowd?.result;
+      const ratios = palette === null ? [] : readPairsOf(palette);
+      const numberOf = (id: BookSheetId) => BOOK_PAGES.findIndex((p) => p.id === id) + 1;
       return {
         value: {
           page: "notTested",
           hasLogo: context.values["logo-mark"] !== null,
-          ratios: palette === null ? [] : readPairsOf(palette),
+          ratios,
           compared: crowd === undefined || crowd === "not-run" ? null : crowd,
+          measured: {
+            reads: ratios.length === 0 ? null : numberOf("reads"),
+            rivals: color.lineup === null ? null : numberOf("market"),
+          },
+          ids: BOOK_RULE_IDS,
         },
       };
     },
   },
 ];
+
+/**
+ * The big shape of a page, from the mock: `symbol` is `[x, y, height]` of the symbol run off the
+ * page, `name` is `[x, y, width]` of a name that is the whole logo; units of the page.
+ */
+export const BOOK_PAGE_SHAPES: Partial<
+  Record<
+    BookSheetId,
+    { symbol: readonly [number, number, number]; name: readonly [number, number, number] | null }
+  >
+> = {
+  cover: { symbol: [572, -36, 820], name: null },
+  brandOpener: { symbol: [627, 14, 850], name: [462, 300, 767] },
+  idea: { symbol: [690, 20, 800], name: [589, 402, 640] },
+  positioning: { symbol: [700, -96, 800], name: [51, 536, 500] },
+  logoOpener: { symbol: [560, -190, 1240], name: [462, 230, 767] },
+  colourOpener: { symbol: [548, 322, 900], name: [462, 420, 767] },
+};
+
+/** How wide the two ends of the foot may be where they must stay in a field, in units. */
+export const BOOK_FOOT = { room: 900, last: 560 } as const;
+export const BOOK_PAGE_FOOT: Partial<Record<BookSheetId, { room: number; last: number }>> = {
+  contents: { room: 262, last: 560 },
+  name: { room: 436, last: 560 },
+  positioning: { room: 520, last: 590 },
+  grounds: { room: 356, last: 356 },
+  doNot: { room: 356, last: 356 },
+  reads: { room: 356, last: 560 },
+  colourRules: { room: 650, last: 560 },
+  typefaces: { room: 436, last: 560 },
+};
+
+/**
+ * The row at the foot: who made the page, the one line that says why, and the steps that line
+ * names. `opens` of the page is the step its button opens.
+ */
+export type BookRow = {
+  who: BookBy | "notYet" | "skipped" | "check" | null;
+  /** `cut` stands after it when a text of the page is cut. */
+  line: "answerAt" | "goOnAt" | "waits" | "stale" | null;
+  nodes: BookNode[];
+  cut: boolean;
+};
 
 export type BookSheet = Pick<BookPageRecord, "id" | "proto" | "section" | "ground"> & {
   n: number;
@@ -1083,8 +1841,29 @@ export type BookSheet = Pick<BookPageRecord, "id" | "proto" | "section" | "groun
   opens: BookNode | null;
   /** The page an empty one waits for; null on a page that holds its value. */
   after: BookSheetId | null;
-  /** Null while the board holds nothing for the page: it stays on screen and is not printed. */
+  /** Null on a page that rests on nothing: the contents, the openers and the last page. */
+  row: BookRow | null;
+  /** The ground under each corner: head start, head end, foot start, foot end. */
+  corners: [BookGroundName, BookGroundName, BookGroundName, BookGroundName];
+  /** "ฉบับร่าง" stands beside the name: the page has a mark, or the contents lists one that has. */
+  edition: boolean;
+  /** The label of the logo, on a page whose body shows it or a piece of it. */
+  logoArt: { modelId: string; art: "logo" | "piece" } | null;
+  /** Null while the board holds nothing for the page: it asks, and is not printed. */
   value: BookSheetValue | null;
+};
+
+export type BookColumn = {
+  /** Null for the column of the pages after the chapters. */
+  section: BookSection | null;
+  /** The number at the head of the column. */
+  from: number;
+  /** The chapter's numeral; null for the last column. */
+  numeral: string | null;
+  /** True when every page of the chapter asks. */
+  bare: boolean;
+  /** Every page of the column, with a flag on one that asks. */
+  pages: Array<{ id: BookSheetId; n: number; asks: boolean }>;
 };
 
 export type BookPages = {
@@ -1092,15 +1871,11 @@ export type BookPages = {
   name: string;
   theme: BookTheme;
   pages: BookSheet[];
-  /** The pages that are there, by chapter. The opener is the chapter's first page. */
-  contents: Array<{
-    section: BookSection;
-    opener: number;
-    pages: Array<{ id: BookSheetId; n: number }>;
-  }>;
-  /** The pages that are there after the chapters. */
-  closing: Array<{ id: BookSheetId; n: number }>;
-  /** The pages that hold their value, in order: what print and the PDF hold. */
+  /** The columns of the contents page: the chapters, then the pages after them. */
+  contents: BookColumn[];
+  /** The pages with a mark, which the contents says on screen only. */
+  waiting: number;
+  /** What print and the PDF hold, in order. */
   print: BookSheetId[];
   /** The chapters that rest on something out of date, each with the node to open. */
   outOfDate: Array<{ section: BookSection; opens: BookNode }>;
@@ -1122,63 +1897,185 @@ const SHOWN_ON: ReadonlyArray<readonly [BookPart["node"], BookSheetId]> = [
   ["typography", "typefaces"],
 ];
 
+const four = (ground: BookGroundName): BookSheet["corners"] => [ground, ground, ground, ground];
+/** The corners of a row of fields: the first field at the start, the last at the end. */
+const sides = (fields: ReadonlyArray<{ ground: BookGroundName }>): BookSheet["corners"] => {
+  const a = fields[0]?.ground ?? "canvas";
+  const z = fields.at(-1)?.ground ?? a;
+  return [a, z, a, z];
+};
+
+function cornersOf(value: BookSheetValue | null): BookSheet["corners"] {
+  if (value === null) return four("canvas");
+  switch (value.page) {
+    case "cover":
+      return four("signature");
+    case "brandOpener":
+    case "logoOpener":
+    case "colourOpener":
+    case "idea":
+    case "why":
+      return four("deep");
+    case "contents":
+    case "name":
+    case "typefaces":
+      return sides(value.fields);
+    case "grounds":
+      return sides(value.grounds);
+    case "history":
+      return sides(value.drafts);
+    case "market":
+    case "logoIdea":
+    case "onDark":
+    case "thaiLatin":
+      return four("dark");
+    case "positioning":
+      return ["deep", "deep", "deep", value.value === null ? "deep" : "signatureDark"];
+    case "doNot":
+      return ["dark", "white", "white", "white"];
+    case "colourRules":
+      return ["canvas", "dark", "white", "signature"];
+    case "reads": {
+      const of = (i: number) => value.pairs[i]?.ground ?? value.pairs[0]?.ground ?? "canvas";
+      const last = value.pairs.length - 1;
+      const low = value.pairs[0]?.tall ? 0 : 3;
+      return [of(0), of(Math.min(2, last)), of(low), of(last)];
+    }
+    case "audience":
+    case "personality":
+    case "primary":
+    case "colours":
+    case "typeSizes":
+    case "notTested":
+      return four("canvas");
+  }
+}
+
+const hasCut = (held: unknown): boolean =>
+  typeof held === "object" &&
+  held !== null &&
+  ((held as { cut?: unknown }).cut === true || Object.values(held).some(hasCut));
+
+/** The waits a row names: three at most, and on a page of several fields the first alone. */
+const ROW_NODES = 3;
+
+function rowOf(
+  record: BookPageRecord,
+  state: Pick<BookSheet, "mark" | "by" | "waitsFor" | "opens">,
+  value: BookSheetValue | null,
+): BookRow | null {
+  const { mark, by, waitsFor, opens } = state;
+  const cut = hasCut(value);
+  if (mark === "open" || mark === "skipped") {
+    const goOn = mark === "skipped" || record.after !== undefined || record.asks === "logo-mark";
+    return {
+      who: mark === "open" ? "notYet" : "skipped",
+      line: goOn ? "goOnAt" : "answerAt",
+      nodes: opens === null ? [] : [opens],
+      cut,
+    };
+  }
+  if (mark === "check") return { who: "check", line: "stale", nodes: [], cut };
+  if (mark === "draft") {
+    // The kind of logo is decided with the logo, so it is named only when it is all that waits.
+    const named = waitsFor.filter((node) => node !== "logo-type");
+    const nodes = (named.length === 0 ? waitsFor : named).slice(0, record.split ? 1 : ROW_NODES);
+    return { who: by, line: "waits", nodes, cut };
+  }
+  return by === null ? null : { who: by, line: null, nodes: [], cut };
+}
+
 /** The state of a page: an empty one asks its step, else the rules of `bookStateOf`. */
 function sheetOf(context: Context, record: BookPageRecord, n: number): BookSheet {
   const { view, values } = context;
   const { id, proto, section, ground, nodes, asks } = record;
   const head = { id, n, proto, section, ground };
   const read = record.read(context);
+  const art = logoOf(context)?.art;
+  let state: Pick<BookSheet, "mark" | "by" | "waitsFor" | "opens" | "after">;
   if (read === null) {
     const skipped =
       asks !== null && asks in values && bookHeldOf(view, asks as BookPageNode).skipped;
-    return {
-      ...head,
+    state = {
       mark: skipped ? "skipped" : "open",
       by: null,
       waitsFor: [],
       opens: asks,
       after: record.after ?? null,
-      value: null,
+    };
+  } else {
+    const shows = read.shows ?? nodes.filter((node) => values[node] !== null);
+    const found = bookStateOf(view, values, shows);
+    state = {
+      ...found,
+      by: record.own ? "own" : found.by,
+      opens: found.opens ?? read.opens ?? null,
+      after: null,
     };
   }
-  const shows = read.shows ?? nodes.filter((node) => values[node] !== null);
-  const state = bookStateOf(view, values, shows);
+  const value = read?.value ?? null;
   return {
     ...head,
     ...state,
-    by: record.own ? "own" : state.by,
-    opens: state.opens ?? read.opens ?? null,
-    after: null,
-    value: read.value,
+    row: rowOf(record, state, value),
+    corners: cornersOf(value),
+    edition: state.mark !== null,
+    logoArt:
+      value === null || record.art === undefined || art === undefined
+        ? null
+        : { modelId: art.modelId, art: record.art },
+    value,
   };
+}
+
+/** The columns of the contents: every page of the list, the ones that ask flagged. */
+function contentsOf(pages: readonly BookSheet[]): BookColumn[] {
+  const openers = new Set(BOOK_PAGES.filter((r) => r.opener).map((r) => r.id));
+  // The cover and the contents stand before the chapters and are not listed.
+  const after = pages.filter((p) => p.section === null && p.id !== "cover" && p.id !== "contents");
+  const rowsOf = (list: readonly BookSheet[]) =>
+    list.map(({ id, n, value }) => ({ id, n, asks: value === null }));
+  return [
+    ...BOOK_SECTIONS.map((section, i) => {
+      const all = pages.filter((p) => p.section === section);
+      const listed = rowsOf(all.filter((p) => !openers.has(p.id)));
+      return {
+        section,
+        from: all[0]?.n ?? 0,
+        numeral: `0${i + 1}`,
+        bare: listed.every((p) => p.asks),
+        pages: listed,
+      };
+    }),
+    { section: null, from: after[0]?.n ?? 0, numeral: null, bare: false, pages: rowsOf(after) },
+  ];
 }
 
 export function bookPagesOf(view: BusinessView): BookPages {
   const values = bookValuesOf(view);
-  const context: Context = { view, values, name: values.name ?? view.projectName };
-  const pages = BOOK_PAGES.map((record, i) => sheetOf(context, record, i + 1));
-  const there = pages.filter((p) => p.value !== null);
-  const listed = (section: BookSection | null) =>
-    there.filter((p) => p.section === section).map(({ id, n }) => ({ id, n }));
-  const openers = new Set(BOOK_PAGES.filter((r) => r.opener).map((r) => r.id));
   const color = bookNodeOf(view, "color");
+  const theme = bookThemeOf(
+    values.color,
+    (color.decisions?.neutral ?? color.drafted?.neutral)?.value ?? null,
+    (color.decisions?.canvas ?? color.drafted?.canvas)?.value ?? null,
+  );
+  const context: Context = { view, values, theme, name: values.name ?? view.projectName };
+  const sheets = BOOK_PAGES.map((record, i) => sheetOf(context, record, i + 1));
+  const waiting = sheets.filter((p) => p.mark !== null).length;
+  const pages = sheets.map((p) => (p.id === "contents" ? { ...p, edition: waiting > 0 } : p));
+  const contents = contentsOf(pages);
+  // The opener of a chapter in which every page asks is not printed either.
+  const bare = new Set(contents.filter((c) => c.bare).map((c) => c.section));
+  const openers = new Set(BOOK_PAGES.filter((r) => r.opener).map((r) => r.id));
   return {
     name: context.name,
-    theme: bookThemeOf(
-      values.color,
-      (color.decisions?.neutral ?? color.drafted?.neutral)?.value ?? null,
-      (color.decisions?.canvas ?? color.drafted?.canvas)?.value ?? null,
-    ),
+    theme,
     pages,
-    contents: BOOK_SECTIONS.flatMap((section) => {
-      const all = listed(section);
-      const opener = all.find((p) => openers.has(p.id));
-      if (opener === undefined) return [];
-      return [{ section, opener: opener.n, pages: all.filter((p) => p !== opener) }];
-    }),
-    // The cover and the contents stand before the chapters and are not listed.
-    closing: listed(null).filter((p) => p.id !== "cover" && p.id !== "contents"),
-    print: there.map((p) => p.id),
+    contents,
+    waiting,
+    print: pages
+      .filter((p) => p.value !== null && !(openers.has(p.id) && bare.has(p.section)))
+      .map((p) => p.id),
     outOfDate: BOOK_SECTIONS.flatMap((section) => {
       const found = pages.find((p) => p.section === section && p.mark === "check");
       return found?.opens ? [{ section, opens: found.opens }] : [];

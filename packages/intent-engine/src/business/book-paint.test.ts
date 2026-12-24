@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COLOR_SWATCHES } from "../color-palette";
 import {
@@ -13,6 +14,7 @@ import {
   bookVerdictOf,
   BOOK_BLACK,
   bookFieldsOf,
+  bookFieldsIn,
   bookGlowInkOf,
   bookInkOf,
   bookLargeOn,
@@ -20,6 +22,8 @@ import {
   bookRatioOverGlow,
   bookThemeOf,
 } from "./book-paint";
+
+const HEAVY_TIMEOUT = 60_000;
 
 // ORV-361 design section 6, `book-paint-1`. The six colours of the table, with the greys each
 // stands in there, read from its numbers.
@@ -79,10 +83,11 @@ describe("book-paint-1, the six colours of section 6", () => {
     expect(paint.accentOnCanvas).toBe(paint.ink);
   });
 
-  it("asks for a line under 1.25 to 1 and not from 1.25", () => {
-    expect(bookContrast("#E5E5E5", BOOK_WHITE)).toBeGreaterThanOrEqual(1.25);
-    expect(bookNeedsEdge("#E5E5E5", BOOK_WHITE)).toBe(false);
-    expect(bookNeedsEdge("#E8E8E8", BOOK_WHITE)).toBe(true);
+  it("asks for a line under 1.5 to 1 and not from 1.5", () => {
+    expect(bookContrast("#D0D0D0", BOOK_WHITE)).toBeGreaterThanOrEqual(1.5);
+    expect(bookNeedsEdge("#D0D0D0", BOOK_WHITE)).toBe(false);
+    expect(bookContrast("#D4D4D4", BOOK_WHITE)).toBeLessThan(1.5);
+    expect(bookNeedsEdge("#D4D4D4", BOOK_WHITE)).toBe(true);
     expect(bookPaintOf(same("#FFF6CC"), bookNeutralOf(null, null)).floodEdge).toBe(true);
     expect(bookPaintOf(same("#5A7D61"), bookNeutralOf(null, null)).floodEdge).toBe(false);
   });
@@ -289,7 +294,7 @@ describe("bookFieldsOf, fields that touch", () => {
     expect(bookFieldsOf(["#FFFFFF", "#D0D0D0", ink]).grounds).toEqual(["#FFFFFF", ink, "#D0D0D0"]);
     expect(bookFieldsOf(["#FFFFFF", "#7A22C7", ink]).grounds).toEqual(["#FFFFFF", "#7A22C7", ink]);
   });
-  it("draws a line between two fields under 1.25 to 1", () => {
+  it("draws a line between two fields under 1.5 to 1", () => {
     expect(bookFieldsOf(["#FFFFFF", paper]).lines).toEqual([true]);
   });
 });
@@ -306,27 +311,184 @@ describe("the glow", () => {
     );
     expect(bookRatioOverGlow(BOOK_BLACK, "#000000", glow)).toBe(1);
   });
-  it("keeps the page's share where an ink reads over all of it", () => {
-    expect(bookGlowInkOf("#060509", [{ hex: "#7A22C7", share: 0.75 }])).toEqual({
+  it("keeps the page's share where the ink reads over all of it", () => {
+    expect(bookGlowInkOf("#060509", [{ hex: "#7A22C7", share: 0.75 }], BOOK_WHITE)).toEqual({
       ink: BOOK_WHITE,
       shares: [0.75],
     });
   });
-  it("takes black over a glow where only black reads", () => {
-    expect(bookGlowInkOf("#E53935", [{ hex: "#E53935", share: 0.5 }])).toEqual({
-      ink: BOOK_BLACK,
-      shares: [0.5],
+
+  it("lowers the share by hundredths until the ink reads, with the symbol on top", () => {
+    const glow = [{ hex: "#FF6A00", share: 0.75 }];
+    const symbol = { hex: "#F2F1EC", share: 0.12 };
+    const at = (share: number) =>
+      bookRatioOverGlow("#F2F1EC", "#060509", [{ hex: "#FF6A00", share }, symbol]);
+    const [share = 0] = bookGlowInkOf("#060509", glow, "#F2F1EC", symbol).shares;
+    expect(share).toBe(0.61);
+    expect(at(share)).toBeGreaterThanOrEqual(4.5);
+    expect(at(0.62)).toBeLessThan(4.5);
+    // Without the symbol the same ink reads over more of the colour.
+    expect(bookGlowInkOf("#060509", glow, "#F2F1EC").shares[0]).toBeGreaterThan(share);
+  });
+
+  it("keeps no glow where the ink cannot read even on the flood", () => {
+    expect(bookGlowInkOf("#777777", [{ hex: "#FFFFFF", share: 0.5 }], BOOK_WHITE).shares).toEqual([
+      0,
+    ]);
+  });
+});
+
+// ORV-361 design section 3 and the mock's style block 2: the mixes of the four made-up brands.
+describe("the mixes of the theme, against the mock", () => {
+  const mock = readFileSync(
+    new URL("../../../../docs/specs/ORV-361/mock/book.html", import.meta.url),
+    "utf8",
+  );
+  const BRANDS = {
+    tea: ["warm", "soft"],
+    stall: ["near", "bright"],
+    clinic: ["cool", "soft"],
+    night: ["cool", "soft"],
+  } as const;
+  const NAMES = {
+    signature: "signature",
+    onSignature: "on-signature",
+    signatureRule: "signature-rule",
+    signatureDark: "signature-dark",
+    onSignatureDark: "on-signature-dark",
+    signatureDarkRule: "signature-dark-rule",
+    canvas: "canvas",
+    ink: "ink",
+    grey: "grey",
+    line: "line",
+    hair: "hair",
+    dark: "dark",
+    onDark: "on-dark",
+    greyOnDark: "grey-on-dark",
+    hairOnDark: "hair-on-dark",
+    deep: "deep",
+    accent: "accent",
+    logo: "logo",
+    open: "open",
+    open1: "open-1",
+    low: "low",
+    faint: "faint",
+    lit: "lit",
+    shade: "shade",
+    wrong: "wrong",
+  } as const;
+
+  const cssOf = (brand: string): Record<string, string> => {
+    const block = mock.split(`[data-brand="${brand}"] {`)[1]?.split("}")[0] ?? "";
+    return Object.fromEntries(
+      [...block.matchAll(/--bk-([\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]?.toUpperCase()]),
+    );
+  };
+  /** A mix may round the other way by one step of one channel. */
+  const apart = (a: string, b: string) =>
+    Math.max(
+      ...[1, 3, 5].map((i) =>
+        Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)),
+      ),
+    );
+
+  it.each(Object.entries(BRANDS))("%s", (brand, [neutral, canvas]) => {
+    const css = cssOf(brand);
+    const theme = bookThemeOf(
+      { light: css.signature ?? "", dark: css["signature-dark"] ?? "" },
+      neutral,
+      canvas,
+    );
+    for (const [field, name] of Object.entries(NAMES)) {
+      const held = theme[field as keyof typeof NAMES];
+      expect(apart(held, css[name] ?? ""), `${name} ${held} ${css[name]}`).toBeLessThanOrEqual(1);
+    }
+    expect(theme.shape.share).toBe(0.12);
+    expect(theme.shapeOnSignature.share).toBe(brand === "tea" || brand === "night" ? 0.17 : 0.24);
+  });
+
+  const cut = (n: number) => Math.floor(n * 100) / 100;
+  // The table of section 3: the two lightest points under near-white with the symbol, and grey on
+  // the faint glow.
+  it.each([
+    ["#5A7D61", "#8CAC92", "warm", "soft", 5.83, 4.66, 5.21],
+    ["#FF6A00", "#FFA96B", "near", "bright", 4.66, 4.54, 4.94],
+    ["#BFDDF0", "#BFDDF0", "cool", "soft", 4.55, 4.55, 4.55],
+    ["#1B2A4A", "#8EA5D6", "cool", "soft", 9.01, 9.01, 6.41],
+    ["#E53935", "#EF8986", "near", "soft", 6.05, 4.8, 5.67],
+  ] as const)("%s reads over its glows", (light, dark, neutral, canvas, open, open1, faint) => {
+    const theme = bookThemeOf({ light, dark }, neutral, canvas);
+    const lit = (ground: string) =>
+      cut(bookContrast(theme.onDark, bookMixOf(theme.onDark, ground, 0.12)));
+    expect([lit(theme.open), lit(theme.open1)]).toEqual([open, open1]);
+    expect(cut(bookContrast(theme.greyOnDark, theme.faint))).toBe(faint);
+  });
+
+  it(
+    "reads on every glow and on the cover, over a grid of colours",
+    () => {
+      const steps = ["00", "40", "80", "BF", "FF"];
+      const failures: string[] = [];
+      for (const r of steps)
+        for (const g of steps)
+          for (const b of steps) {
+            const light = `#${r}${g}${b}`;
+            const theme = bookThemeOf({ light, dark: light }, "warm", "soft");
+            const over = (ground: string) => bookMixOf(theme.onDark, ground, 0.12);
+            for (const [ink, ground] of [
+              [theme.onDark, over(theme.open)],
+              [theme.onDark, over(theme.open1)],
+              [theme.greyOnDark, over(theme.low)],
+              [theme.greyOnDark, theme.faint],
+              [theme.onSignature, theme.signature],
+              [theme.onSignature, theme.shade],
+              [theme.onSignatureDark, theme.signatureDark],
+            ] as const) {
+              if (bookContrast(ink, ground) < 4.5) failures.push(`${light}: ${ink} on ${ground}`);
+            }
+          }
+      expect(failures).toEqual([]);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it("is black and white with no colour, and no page glows", () => {
+    const theme = bookThemeOf(null, "warm", "soft");
+    expect(theme).toMatchObject({
+      signature: theme.dark,
+      signatureDark: theme.onDark,
+      onSignature: BOOK_WHITE,
+      onSignatureDark: theme.ink,
+      open: theme.deep,
+      open1: theme.deep,
+      low: theme.deep,
+      faint: theme.dark,
+      lit: theme.dark,
+      shade: theme.dark,
+      accent: theme.ink,
+      logo: theme.ink,
     });
   });
-  it("lowers the share until one ink reads over the lightest and darkest part", () => {
-    const glow = [{ hex: "#BFDDF0", share: 0.75 }];
-    const found = bookGlowInkOf("#060509", glow);
-    const [share] = found.shares;
-    expect(share).toBeLessThan(0.75);
-    expect(share).toBeGreaterThan(0);
-    const at = (s: number) =>
-      bookRatioOverGlow(found.ink, "#060509", [{ hex: "#BFDDF0", share: s }]);
-    expect(at(share ?? 0)).toBeGreaterThanOrEqual(4.5);
-    expect(at((share ?? 0) + 0.02)).toBeLessThan(4.5);
+});
+
+describe("fields by name", () => {
+  it("keeps names apart when two grounds hold one value", () => {
+    const theme = bookThemeOf({ light: "#BFDDF0", dark: "#BFDDF0" }, "cool", "soft");
+    const fields = bookFieldsIn(theme, ["canvas", "signature", "dark"]);
+    // The clinic's page 5: background, dark, blue.
+    expect(fields.map((f) => f.ground)).toEqual(["canvas", "dark", "signature"]);
+    expect(fields.map((f) => f.line)).toEqual([false, false, false]);
+    const four = bookFieldsIn(theme, ["signature", "dark", "signatureDark", "canvas"]);
+    expect(four.map((f) => f.ground).sort()).toEqual(
+      ["canvas", "dark", "signature", "signatureDark"].sort(),
+    );
+  });
+
+  it("parts the navy and the near-black wherever they touch", () => {
+    const theme = bookThemeOf({ light: "#1B2A4A", dark: "#8EA5D6" }, "cool", "soft");
+    const fields = bookFieldsIn(theme, ["signature", "dark", "canvas"]);
+    expect(fields.map((f) => f.ground)).toEqual(["signature", "canvas", "dark"]);
+    const side = bookFieldsIn(theme, ["signature", "dark"]);
+    expect(side.map((f) => f.line)).toEqual([false, true]);
   });
 });

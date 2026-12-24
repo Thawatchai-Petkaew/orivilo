@@ -13,6 +13,7 @@ import {
   type HueFamily,
   type LineupAudit,
 } from "../color-audit";
+import { contrastRatio } from "../measures/page";
 import { COLOR_SWATCHES, FEEDBACK_FAMILIES, surfaceCanvasOf } from "../color-palette";
 import type { SwatchValue } from "../color-palette";
 import type { ColorDecisionValue } from "../rules";
@@ -138,11 +139,26 @@ function lighter(hex: string, points: number): string {
   return `#${channel(0)}${channel(8)}${channel(4)}`.toUpperCase();
 }
 
-/** The hex itself when it stands out on the dark canvas, else the first lighter one of its hue. */
+/** The lightest of the dark canvases, `HARDEST`: what reads on it reads on every one. */
+const DARK_CANVAS = surfaceCanvasOf("warm", "soft").dark;
+const DARK_VALUE_MIN = 7;
+const DARK_VALUE_APART = 1.5;
+
+/**
+ * The value for dark grounds (ORV-361 design section 3): a colour that reaches 7 to 1 on the dark
+ * canvas keeps its hex, every other one takes the first lighter value of its hue that reaches 7
+ * there and stands 1.5 from the colour itself.
+ */
 function darkValueOf(hex: string): string {
+  const ratio = (a: string, b: string) => contrastRatio(a.slice(1), b.slice(1));
+  if (ratio(hex, DARK_CANVAS) >= DARK_VALUE_MIN) return hex;
   let value = hex;
-  // Ends at white at the latest, which stands out on every dark canvas.
-  for (let points = 1; checkOf(judged(value), "page", "dark").result !== "pass"; points += 1) {
+  // Ends at white at the latest, which reads on the dark canvas and stands apart from such a colour.
+  for (
+    let points = 1;
+    ratio(value, DARK_CANVAS) < DARK_VALUE_MIN || ratio(value, hex) < DARK_VALUE_APART;
+    points += 1
+  ) {
     value = lighter(hex, points);
   }
   return value;

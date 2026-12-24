@@ -68,6 +68,7 @@ export {
 export * from "./business/logo-image";
 export * from "./business/book-paint";
 export * from "./business/book-fit";
+export * from "./business/book-ring";
 export * from "./business/book-pages";
 export * from "./business/brand-book";
 export { logoIdeasOf, type LogoIdea } from "./business/logo-prompt";

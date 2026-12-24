@@ -135,12 +135,10 @@ describe("the cautions", () => {
 });
 
 describe("brand-palette-1", () => {
-  const white = { light: "#FFFFFF", dark: "#FFFFFF" };
-
   it("holds the six parts of a green: its own dark value and the greys of the personality", () => {
     expect(brandPaletteOf(GREEN, "warm", "soft")).toEqual({
-      signature: { light: GREEN, dark: "#327254" },
-      onSignature: white,
+      signature: { light: GREEN, dark: "#59B68B" },
+      onSignature: { light: "#FFFFFF", dark: "#16151D" },
       greys: {
         primary: { light: "#1C1915", dark: "#F4F0EA" },
         secondary: { light: "#5E5850", dark: "#ADA59A" },
@@ -150,12 +148,18 @@ describe("brand-palette-1", () => {
     });
   });
 
-  it("lifts a deep blue for dark and leaves a brown as it is", () => {
-    expect(brandPaletteOf(BLUE, "warm", "soft").signature).toEqual({
-      light: BLUE,
-      dark: "#4E5EC3",
-    });
-    expect(brandPaletteOf(BROWN, "warm", "soft").signature).toEqual({ light: BROWN, dark: BROWN });
+  // ORV-361 design section 3, the value for dark grounds: its table.
+  it.each([
+    ["#5A7D61", "#8CAC92", "#1C1915", 7.03],
+    ["#FF6A00", "#FFA96B", "#16151D", 9.61],
+    ["#BFDDF0", "#BFDDF0", "#111827", 12.51],
+    ["#1B2A4A", "#8EA5D6", "#111827", 7.18],
+    ["#E53935", "#EF8986", "#16151D", 7.41],
+  ])("gives %s the value %s for dark grounds", (hex, dark, ground, onGround) => {
+    expect(brandPaletteOf(hex, "warm", "soft").signature).toEqual({ light: hex, dark });
+    // The table's ratio is on the brand's own dark ground; the rule's is on the lightest one.
+    expect(Math.floor(ratio(dark, ground) * 100) / 100).toBe(onGround);
+    expect(ratio(dark, DARK)).toBeGreaterThanOrEqual(7);
   });
 
   it("takes the background of the canvas decision", () => {
@@ -205,7 +209,12 @@ describe("brand-palette-1", () => {
       for (const hex of GRID) {
         const palette = brandPaletteOf(hex, "warm", "soft");
         if (palette.signature.light !== hex) failures.push(`${hex}: light`);
-        if (ratio(palette.signature.dark, DARK) < 3) failures.push(`${hex}: dark`);
+        const { dark } = palette.signature;
+        if (ratio(dark, DARK) < 7) failures.push(`${hex}: dark`);
+        // A colour under 7 to 1 is lifted until it stands apart from itself too.
+        if (ratio(hex, DARK) >= 7 ? dark !== hex : ratio(dark, hex) < 1.5) {
+          failures.push(`${hex}: beside`);
+        }
         if (keptOffers(offers(hex)).kept.length === 0) continue;
         passing += 1;
         for (const mode of ["light", "dark"] as const) {

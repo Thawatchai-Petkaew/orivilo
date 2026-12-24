@@ -8,7 +8,7 @@ import { z } from "zod";
  */
 
 /** Hue bands in HSL degrees: a band starts at `from` (inclusive) and ends at the next one. */
-const HUE_BANDS = [
+export const HUE_BANDS = [
   { family: "red", from: 345 },
   { family: "orange", from: 10 },
   { family: "yellow", from: 45 },
@@ -75,7 +75,8 @@ export type Lineup = z.infer<typeof lineupSchema>;
 /** `null` means the lineup was not given, which is a question and not an empty category. */
 export const lineupInputSchema = z.object({ lineup: lineupSchema.nullable() }).strict();
 
-export function classifyHex(hex: string): HueFamily {
+/** The hue of a colour in degrees; null for one with no hue worth naming. */
+export function hueOfHex(hex: string): number | null {
   const value = hexSchema.parse(hex);
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16)) as [
     number,
@@ -83,17 +84,24 @@ export function classifyHex(hex: string): HueFamily {
     number,
   ];
   const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const delta = max - min;
-  if (delta / 255 < ACHROMATIC_CHROMA) {
-    return (max + min) / 510 < INK_LIGHTNESS ? "ink" : "paper";
-  }
+  const delta = max - Math.min(r, g, b);
+  if (delta / 255 < ACHROMATIC_CHROMA) return null;
   let hue =
     max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
   hue *= 60;
   if (hue < 0) hue += 360;
   // Rounding keeps a hue that is exactly on a band edge from slipping under it in floating point.
-  hue = Math.round(hue * 1e6) / 1e6;
+  return Math.round(hue * 1e6) / 1e6;
+}
+
+export function classifyHex(hex: string): HueFamily {
+  const hue = hueOfHex(hex);
+  if (hue === null) {
+    const value = hexSchema.parse(hex);
+    const channels = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
+    const lightness = (Math.max(...channels) + Math.min(...channels)) / 510;
+    return lightness < INK_LIGHTNESS ? "ink" : "paper";
+  }
   if (hue >= 345 || hue < 10) return "red";
   let family: ChromaticFamily = "orange";
   for (const band of HUE_BANDS) if (band.family !== "red" && hue >= band.from) family = band.family;

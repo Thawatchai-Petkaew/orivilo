@@ -364,8 +364,9 @@ describe("the colour pages (row 1)", () => {
       ["3.1.3", "background", palette.light.ground],
     ]);
     expect(tones(palette.dark)).toEqual([
-      ["3.1.4", "main", "#5A7D61"],
-      ["3.1.5", "onMain", "#FFFFFF"],
+      // The value for dark grounds (ORV-361 design section 3), with near-black on it.
+      ["3.1.4", "main", "#8CAC92"],
+      ["3.1.5", "onMain", "#16151D"],
       ["3.1.6", "background", palette.dark.ground],
     ]);
     expect(palette.light.ground).not.toBe(palette.dark.ground);
@@ -379,13 +380,13 @@ describe("the colour pages (row 1)", () => {
     expect(rows.map((r) => [r.code, r.id, r.fg, r.bg])).toEqual([
       ["3.2.1", "onMain", paint.onFlood, "#5A7D61"],
       ["3.2.2", "mainOnWhite", "#5A7D61", "#FFFFFF"],
-      ["3.2.3", "mainOnDark", "#5A7D61", paint.dark],
+      ["3.2.3", "mainOnDark", "#8CAC92", paint.dark],
       ["3.2.4", "onBackground", paint.ink, paint.canvas],
       ["3.2.5", "greyOnBackground", paint.grey, paint.canvas],
     ]);
     expect(rows[0]).toMatchObject({ ratio: 4.62, verdict: "all", edge: false });
     expect(rows[1]).toMatchObject({ ratio: 4.62, verdict: "all" });
-    expect(rows[2]?.verdict).toBe("large");
+    expect(rows[2]?.verdict).toBe("all");
   });
 
   it("use the dark value on dark when the board holds two, and the light one elsewhere", () => {

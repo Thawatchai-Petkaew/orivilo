@@ -1,78 +1,70 @@
 ---
 issue: ORV-361
-spec: docs/specs/ORV-361/spec.md v2
-version: 1
+spec: docs/specs/ORV-361/spec.md v3
+design: docs/specs/ORV-361/design.md v2
+version: 2
 author: builder
-date: 2026-12-24
+date: 2026-12-25
 ---
 
-# ORV-361 tech notes: the record of the 51 page book, in the engine
+# ORV-361 tech notes: the record of the 25 pages, in the engine
 
-Contract of `packages/intent-engine/src/business/book-pages.ts`, `book-paint.ts` and `book-fit.ts`. Pure TypeScript: no model, clock or random source; keys and values only, never a sentence. `brand-book.ts` (the 12 pages of v1) stays for today's screens and now reads its state and maker rules from `book-pages.ts`; it goes when the screens move over.
+Contract of `packages/intent-engine/src/business/` `book-pages.ts`, `book-paint.ts`, `book-fit.ts` and `book-ring.ts`. Pure TypeScript: no model, clock or random source; keys and values only, never a sentence. `brand-book.ts` (the 12 pages of v1) stays for today's screens and reads its state and maker rules from `book-pages.ts`; it goes when the screens move over.
 
-## Entry and record
+## What the record holds
 
-`bookPagesOf(view: BusinessView): BookPages`, worked out on each read, nothing stored.
+`bookPagesOf(view): BookPages`, worked out on each read, nothing stored. A page draws from this record and from `mock/book.html`: it measures no text of the person's and chooses no colour.
 
-`BOOK_PAGES: BookPageRecord[]` is the list: `id`, `proto`, `section` (`brand`, `logo`, `colourType` or null), `opener`, `ground` (the prototype page's ground, ORV-323 design 2.4; 26 takes `open-2`, 28 `board`, the other later slices `panels`, `paper` or `ink`), `nodes`, `asks`, `after`, `own`, `read`. A later page is one more record. A page number is its place in the list.
+| Field of `BookPages` | Holds                                                                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`, `theme`      | The working name, else the project's; `BookTheme`                                                                                                          |
+| `pages`              | `BookSheet[]`, below                                                                                                                                       |
+| `contents`           | `BookColumn[]`: the three chapters, then the pages after them. Every page is listed, with `asks` on one with nothing to show; `from`, `numeral` and `bare` |
+| `waiting`            | The number of pages with a mark (the contents says it on screen only)                                                                                      |
+| `print`              | The pages with a value, without the opener of a chapter in which every page asks                                                                           |
+| `outOfDate`          | Per chapter with a `check` page: the node to open                                                                                                          |
+| `sources`            | Who made each part, with rule and model ids and page numbers. Drawn once, on page 51                                                                       |
 
-| Field of `BookPages` | Holds                                                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `name`               | The working name, else the project's name                                                                   |
-| `theme`              | `BookTheme` of the brand's colour and greys                                                                 |
-| `pages`              | `BookSheet[]`: `id`, `n`, `proto`, `section`, `ground`, `mark`, `by`, `waitsFor`, `opens`, `after`, `value` |
-| `contents`           | Per chapter: the opener's number and the pages that are there                                               |
-| `closing`            | The pages that are there after the chapters (`notTested`)                                                   |
-| `print`              | Ids of the pages that hold a value                                                                          |
-| `outOfDate`          | Per chapter with a `check` page: the node to open (the first such page's)                                   |
-| `sources`            | Who made each part, with its rule and model ids and page numbers. Drawn once at the end                     |
+A `BookSheet` holds `id`, `n`, `proto`, `section`, `ground` (the prototype's name of the ground), `mark`, `by`, `waitsFor`, `opens` (the node of the button), `after`, and:
 
-`value` is null while the board holds nothing: the page stays on screen with `mark` `open` or `skipped` and `opens`; `after` names the page it waits for (`primary`, `colours`, `typefaces`).
+- `row`: the line at the foot, `{ who, line, nodes, cut }`. `line` is `answerAt`, `goOnAt`, `waits` or `stale`; `nodes` are what it names: three at most, one on a page of several fields, never the kind of logo beside another. Null on the contents, the openers and page 51. A page with `after` also says "waits for page n" in its body.
+- `corners`: the ground under each corner of the frame.
+- `edition`: "ฉบับร่าง" stands beside the name.
+- `logoArt`: the model id of the logo's label, on a page whose body shows the logo (`logo`) or a piece of it (`piece`). Whether there is a piece is what the cut finds (ORV-375), so for `piece` the screen decides.
+- `value`: one arm for each page, `BookSheetValue`; null while the page asks. Its `set` holds the sized texts of the person (`BookText`: size, line height, lines, cut, phone size, runs).
 
-## Pages
+A sentence of ours is sized by the screen with `bookSetIn(text, BOOK_PAGE_BOXES.<box>)` (`ask`, `brief`), or has the fixed size of the mock. The record holds no sentence.
 
-| Proto, id         | Rests on                            | Empty while             | Value                                                               |
-| ----------------- | ----------------------------------- | ----------------------- | ------------------------------------------------------------------- |
-| 1 `cover`         | name, logo-mark                     | no name                 | name, logo, nameAlone                                               |
-| 2 `contents`      | none                                | never                   | none: read `contents`                                               |
-| 3, 14 openers     | logo-mark, only when a symbol shows | never                   | symbol, nameAlone                                                   |
-| 4 `idea`          | core-idea                           | no idea                 | idea, remember, offer, industry                                     |
-| 5 `name`          | name, architecture                  | no name                 | name, architecture                                                  |
-| 6 `market`        | color, only for the own dot         | no answer and no lineup | alternatives, industry, lineup, crowded, lineupThin, own            |
-| 7 `positioning`   | positioning                         | no statement            | statement, customers, problem, alternatives, value                  |
-| 8 `audience`      | none                                | no answer of the three  | customers, problem, value                                           |
-| 11 `personality`  | identity-frame                      | none held               | words, never, points                                                |
-| 15 `logoIdea`     | logo-mark                           | no picture              | logo, idea, letter, name, coreIdea, offer (the picture's own frame) |
-| 16 `primary`      | logo-mark, logo-type                | no picture              | logo, reasons                                                       |
-| 18 `grounds`      | logo-mark                           | no picture              | logo, drawnColour                                                   |
-| 22 `doNot`        | logo-mark                           | no picture              | logo, name                                                          |
-| 23 `history`      | logo-mark                           | no drafts               | drafts, pickedId, carriedId, logo (the pick)                        |
-| 26 `colourOpener` | none                                | never                   | name, script                                                        |
-| 27 `colours`      | color                               | no colour               | palette, name                                                       |
-| 28 `why`          | color, identity-frame               | no colour               | from, palette, name, reason, quote, neutral, canvas, points         |
-| 29 `reads`        | color                               | no pair                 | pairs: fg, bg, ratio, verdict                                       |
-| 30 `onDark`       | color, core-idea, name              | no colour               | palette, name, idea, offer                                          |
-| 31 `colourRules`  | color                               | no colour               | palette, ratio, status                                              |
-| 32 `typefaces`    | typography                          | none                    | rows, script                                                        |
-| 33 `typeSizes`    | typography, core-idea               | no typeface             | rows, name, idea, offer                                             |
-| 34 `thaiLatin`    | typography, core-idea, positioning  | no typeface             | rows, script, name, idea, statement, offer                          |
-| 51 `notTested`    | color                               | never                   | hasLogo, ratios, compared                                           |
+`BOOK_PAGE_SHAPES` (the big shape of a page), `BOOK_FOOT` and `BOOK_PAGE_FOOT` (how wide the two ends of the foot may be) are the mock's measures.
+
+## Parts of single pages
+
+| Page               | What is worked out                                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 cover            | `hero` (a picked name-alone logo), the name sized beside the symbol (`name`) and with none (`nameAlone`)                                       |
+| openers            | `symbol`, `nameAlone`                                                                                                                          |
+| 4                  | The notes that hold an answer, from the start, with their `x`                                                                                  |
+| 5                  | `fromForm`; `architecture` only when answered; the three fields in their order                                                                 |
+| 6                  | `ring` (`bookRingOf`, in a 640 by 539 box) only with colours of theirs and one of the brand's; the page rests on the colour only then          |
+| 11                 | The words on one line or the sentence; the five bars; `neverCut`                                                                               |
+| 15                 | `sumTop`; the name, and the core idea or else what they sell. With neither the page asks                                                       |
+| 18                 | The fields with the logo's ink on each; two while there is no colour                                                                           |
+| 22                 | The cases, the last cell's grey and ink, the typed name                                                                                        |
+| 23                 | A pick of an older round first; `mark`, ground and line of each column; `column` and `picture` widths                                          |
+| 27, 28, 29, 30, 31 | The strip; the reasons and swatches; the pairs with ground, line and `tall`; the six dark values; the rule keys, cautions, proof, shade, lines |
+| 32, 33, 34         | One field for each family; six sizes; one line for each script at one size                                                                     |
+| 51                 | The pages that hold what was measured, the book's own rule ids                                                                                 |
 
 ## Rules
 
-- State and maker: the rules of design v1 section 3 (`bookStateOf`), over the nodes whose value the page shows. `market` and `audience` are `by: own`. An empty part sends `opens` to its step when no mark does.
-- `palette` is `brand-palette-1` as the board holds it: a part it lacks is null and no default is listed. `theme` dresses a page and may use the middle greys; it is never listed as a value.
-- `nameAlone` is true for a wordmark: no symbol is made up, the name stands there.
+- State and maker: design section 5 over the nodes whose value the page shows. The openers, the contents and page 51 rest on nothing. `colours`, `reads`, `onDark` and `colourRules` rest on the personality too while a grey or the background shows; `grounds` on the colour.
+- Colour: `bookThemeOf` gives the grounds, inks and mixes of design section 3 and of the mock's style block 2. `bookGlowInkOf(flood, glows, ink, symbol)` lowers a glow by hundredths until that ink reads 4.5 with the symbol on top. The cover is not measured: its words stand before x .42, on the colour or darker. `bookFieldsIn` orders touching fields and draws a line under 1.5 to 1.
+- Value for dark grounds (`brand-color.ts`): a colour at 7 to 1 on `#1C1915` keeps its hex, else the first lighter value of its hue that is at 7 there and 1.5 from the colour.
+- Text: `bookSetIn` is `book-fit-1` with `book-lead-1` and the phone steps 88 to 24. `thai-keep-1` holds "คน" too, a number keeps its unit, and `name-keep-2` never ends a line of the name on a title. Two `keep` runs side by side may break between them: the screen puts a break opportunity there.
 - AI readings of the answers never reach a value.
-
-## Paint (`book-look-2`)
-
-`bookThemeOf` maps violet to `signature`, lilac to `signatureDark`, ink to the grey set's `text.primary` (`ink`), the deepest ground to its dark `surface.sunken` (`deep`), paper to the background (`canvas`). `bookInkOf(ground)`: white, else `#16151D`, else black, the first at 4.5. `bookLargeOn(ground, colour)`: large type and shapes, 3 to 1. `bookFieldsOf(grounds)`: the order of a row of two to four fields (kept while every pair is 2 to 1) and the thin lines (under 1.25). `bookRatioOverGlow` and `bookGlowInkOf`: the ink over the whole run of a glow; where no ink reads at the page's share, the share is lowered until one does.
-
-## Fit
-
-`bookSetIn(text, room, name)` with `room = { steps, width, height, phoneHeight }`, the Thai rules as before. `BOOK_PAGE_BOXES` holds the boxes of the 1280 by 800 pages, from the page map's shares; a design table may replace the numbers. Smallest step 14 or more. The screens size a value's string; the record holds it unsized.
 
 ## Impact
 
-New exports of the engine index; nothing removed or renamed there. No schema, database, route or screen changes. Left for the screens task: the words, the hue bands of page 6, the logo cut-out (ORV-375), and page 24.
+- Engine index: new `book-ring.ts`. Changed: `BookTheme` (more fields), `BOOK_PAGE_BOXES` (new keys), `bookSetIn` (new line heights and phone steps), `bookGlowInkOf` (takes the ink and the symbol), `BOOK_EDGE_UNDER` 1.5, `BookPages.contents` (was per chapter, with `closing` beside it), the values of `positioning`, `audience`, `primary`, `name` and `colourOpener`. No screen reads any of these yet.
+- Seen on today's screens: the value for dark grounds of a person's or a drafted colour is lighter (ORV-363 takes the same rule), the old book draws its line between grounds from 1.5, and "คน" and numbers no longer break.
+- No schema, database, route or token changes. Left for the screens task: the words, the pieces of the logo (ORV-375), page 24.
