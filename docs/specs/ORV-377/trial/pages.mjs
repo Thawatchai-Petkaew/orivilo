@@ -233,7 +233,7 @@ export const PAGES = {
     }[shown.length];
     return `<div class="pg" style="background:${c.paper};color:${c.ink}">${frame(b, 38, all(c.muted), { logo: false })}
 <div class="a" style="${box(51.2, 150, 352)}"><h2>${t.lookTitle}</h2><p class="b" style="margin-top:14px;color:${c.muted}">${phrases(t.lookLead)}</p>
-<div class="chips" data-steps="27,24,21,18" style="width:352px">${b.look.map((w) => `<b class="chip" style="background:${c.sig};color:${c.onSig}">${esc(w)}</b>`).join("")}</div></div>
+<div class="chips" data-steps="27,24,21,18" style="width:352px">${b.look.map((w) => `<b class="chip" style="background:${c.sig};color:${c.onSig}"><span>${esc(w)}</span></b>`).join("")}</div></div>
 ${shown.map((src, i) => picture(src, `${box(...at[i])}border-radius:22px`)).join("")}</div>`;
   },
 
