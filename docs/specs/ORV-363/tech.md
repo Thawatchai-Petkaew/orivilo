@@ -74,6 +74,7 @@ New module `business/brand-color.ts`, pure. `keptOffers(offers)` walks the offer
 | `crowd`                                     | Caution; `not-run` with no competitors' colours | The same                   |
 | Culture (`color-culture-1`), yellow and red | Caution                                         | The same                   |
 
+- **An own colour that fails `text` or the light `page` check says so in `carried`** (from the early review of 2026-12-24): two more cautions beside status, crowd and culture, judged on the hardest light background, whether the personality is given, drafted or skipped.
 - The cautions read the light hex of each offer and of the colour that stands, whatever its source. None of them drops, changes or reorders a colour.
 - **The caution of row 5 also covers `teal`.** The product's own success colour is `teal` by `classifyHex` (ADR 0022, Context), and so is a tea green such as `#2F6B4F`. Without it, some greens would get no caution. The list is `FEEDBACK_FAMILIES` and `teal`; a test in the design system fails when the family of a real status colour is not in it.
 
@@ -81,15 +82,16 @@ New module `business/brand-color.ts`, pure. `keptOffers(offers)` walks the offer
 
 `brandPaletteOf(hex, neutral, canvas)` in the same module:
 
-| Part        | Light                                                                                         | Dark                                                                                                                                                              |
-| ----------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Signature   | The chosen hex. Code never changes it                                                         | The same hex when it reaches 3 to 1 on `#1C1915`, the lightest dark background; else the first lighter value of its hue that does (HSL lightness, 1 point a step) |
-| Text on it  | The better of `#FFFFFF` and `#16151D`, as the `text` check picks                              | The same, on the dark value                                                                                                                                       |
-| Three greys | `text.primary`, `text.secondary`, `border.subtle` of the grey set the personality gives today | Their dark values                                                                                                                                                 |
-| Background  | `surfaceCanvasOf(neutral, canvas)`                                                            | Its dark value                                                                                                                                                    |
+| Part        | Light                                                                                         | Dark                                                                                                                                                                                                                 |
+| ----------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Signature   | The chosen hex. Code never changes it                                                         | The same hex when it reaches 7 to 1 on `#1C1915`, the lightest dark background; else the first lighter value of its hue that reaches 7 to 1 there and 1.5 to 1 beside the chosen hex (HSL lightness, 1 point a step) |
+| Text on it  | The better of `#FFFFFF` and `#16151D`, as the `text` check picks                              | The same, on the dark value                                                                                                                                                                                          |
+| Three greys | `text.primary`, `text.secondary`, `border.subtle` of the grey set the personality gives today | Their dark values                                                                                                                                                                                                    |
+| Background  | `surfaceCanvasOf(neutral, canvas)`                                                            | Its dark value                                                                                                                                                                                                       |
 
 - Signature and text depend on the hex alone. A changed personality can move the greys, never the colour.
-- Measured on a scratch grid of 79,507 colours: no dark value is under 3 to 1 on any of the three dark backgrounds, and no offer that passes has text under 4.5 to 1 in either mode. Examples: `#2F6B4F` gives `#327254`, `#2E3A87` gives `#4E5EC3`, `#A65A3A` stays.
+- **Why 7 to 1 since 2026-12-24.** The Brand Book of 51 pages (ORV-361) puts this value where the prototype has its lilac: panels beside the colour, numerals and icons on dark. At 3 to 1 most colours kept their own hex, so the panels were one and the same colour, and small type could not stand in it. The owner's pictures show a lighter value (`#9FC2A6` for `#5A7D61`), and the prototype's own pair stands 5.9 to 1 on dark and 2.5 to 1 beside its violet.
+- Tried on 2026-12-24 with a scratch line: `#5A7D61` gives `#8CAC92`, `#FF6A00` gives `#FFA96B`, `#E53935` gives `#EF8986`, `#1B2A4A` gives `#8EA5D6`, `#2F6B4F` gives `#59B68B`, `#2E3A87` gives `#9AA3DD`, `#A65A3A` gives `#D2977E`; `#BFDDF0` and `#FFF6CC` stay. The test measures the whole grid again: no value under 7 to 1 on any dark background, and no text on it under 4.5 to 1.
 - With a skipped personality the greys and the background are `null` and the node asks for the personality. No default is filled in (ADR 0017 decision 5).
 - For the rules' signature the same six parts are read from the roles that exist: `brand.signature`, `brand.ink`, the three greys, `surface.canvas`.
 - These are values of the customer's brand, shown as data swatches (`colour-swatch-1`). They are no token, profile or recipe, and they never colour the Studio.
@@ -136,6 +138,8 @@ So line 1 of `colour-carry-1` stays, line 2 is new, its line 2 becomes line 3, a
 - A typed hex equal to an offer of the draft at hand is stored as picked, by the rule of ORV-362 comment 11502.
 - `on` holds the positioning, the personality and the core idea at the moment of the press, and the texts once a card fills them. `coreIdeaNow` joins `positioningNow` and `personalityNow`: the written idea, else idea 1 of the brand draft, else `null`. `readDraftModels` takes the ids of colour drafts too, so the label of a pick outlives a new intake.
 - **Changing it.** `entryAllowed` for `color` `own` becomes "always", as for the name: a colour is a fact the person may hold before any other answer. Each save is a new row and the newest counts. Nothing is deleted.
+
+**Lengths count as the choice counts them.** A stored positioning is accepted up to 300 code points, so `on.positioning` and the brand draft's basis use the same measure; a tighter one would store a pick that closes the project, and pay for a draft that cannot be saved.
 
 **Out of date** (row 9). A picked colour is `changed` when its `on` differs from what holds now, a draft when its basis does. Changing an answer back clears the mark, and pressing "Use this colour" again says "still right". An own colour rested on nothing, so it is never marked.
 
@@ -190,6 +194,7 @@ The state line is `given` with an entry, `awaitingChoice` with a draft and none,
 **The view's Colour node** gains:
 
 - `carried`, extended: `{ from: "picked" | "own" | "draft" | "rules", hex, name, reason, modelId, family, palette, crowd, status, culture }` or null. `name`, `reason` and `modelId` are null unless an offer gave the colour; the Brand Book shows the reason on page 3.1 and the model id on its last page (ORV-361, task B1). `crowd` replaces `compared`.
+- `carried` also holds `quote`, the person's words an offer rests on, so page 28 of the Brand Book can show them when the pick came from an older draft.
 - `offers`: the kept ones of the draft, with the quoted words under the label of their answer and the three cautions.
 - `by`, and the controls `draft`, `pick` and `own`.
 
