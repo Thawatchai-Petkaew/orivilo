@@ -1,7 +1,7 @@
 ---
 issue: ORV-369
 lane: L
-version: 1
+version: 2
 ---
 
 # ORV-369: chat on the canvas, about one node or the whole brand
@@ -40,6 +40,12 @@ The owner's direction of 2026-12-24 (ORV-360 comment 11487): "มันยัง
 - An evaluation set of made-up brands in Thai and English. Its cost is stated to the owner and approved before a paid run: the US$3 of ORV-360 comment 11489 covers ORV-362 to ORV-364 only. The free Anthropic credit can carry trial runs until 30 December 2026, 09:28 (+07).
 - Thai and English together, from the string files. No middle dot and no long dash.
 
+## Rows per PR
+
+- PR 322: rows 3-5, 7-9
+
+PR 322 is the server side and the chat's component in Storybook: the route, the prompt with its evaluation set, the limit, and the panel form of `CanvasChat`. It shows these rows in stories and proves their data effect at the route. The board shows every row of slice a in the next PR.
+
 ## Rows that render nothing
 
 None: every row is seen on screen.
@@ -50,4 +56,5 @@ Keeping the conversation after the page closes, the form at the cursor with `/`,
 
 ## Changelog
 
+- v2 (2026-12-24): which rows PR 322 holds. No row changed.
 - v1 (2026-12-24): first version, from the card and the owner's direction.
