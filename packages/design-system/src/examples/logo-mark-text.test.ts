@@ -293,15 +293,29 @@ describe.each(LOCALES)("a drafted value of the frame in %s", (locale) => {
     return renderToStaticMarkup(createElement(LocaleProvider, { locale, children: element }));
   };
 
-  it("never says the colour is decided while the frame of now drafts it (fixture N13)", () => {
+  it("never says the colour is decided while the frame of now drafts it", () => {
+    const view = pickedAfterColourView(locale);
+    const drafted = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "logo-mark" && n.frame.status === "ready"
+          ? { ...n, frame: { ...n.frame, drafts: ["color" as const] } }
+          : n,
+      ),
+    };
+    const markup = render(drafted);
+    expect(markup).toContain('data-choice="draw"');
+    expect(markup).not.toContain("data-colour-after");
+  });
+
+  // No family is guessed from the personality alone (ORV-363, colour-carry-2).
+  it("says nothing of a colour with no competitors' colours yet (fixture N13)", () => {
     const view = nextStepView("N13", locale);
     const node = view.foundation.find((n) => n.id === "logo-mark");
     expect(
-      node?.id === "logo-mark" && node.frame.status === "ready" && node.frame.drafts,
+      node?.id === "logo-mark" && node.frame.status === "ready" && node.frame.madeWithout,
     ).toContain("color");
-    const markup = render(view);
-    expect(markup).toContain('data-choice="draw"');
-    expect(markup).not.toContain("data-colour-after");
+    expect(render(view)).not.toContain("data-colour-after");
   });
 
   it("still says it once the colour is decided", () => {

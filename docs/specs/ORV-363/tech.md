@@ -170,6 +170,7 @@ A missing positioning or core idea never stops it: it is sent as `null`. The but
 | ------- | ------ | ---------------------- | ------------------------ | ------------- |
 | `color` | Colour | Personality, core idea | `color-draft`, `ai-read` | `draftColors` |
 
+- The `color` step rests on the core idea for the run alone (`runOnly`): a person with a personality and no core idea can still press "Suggest colours", as the door takes it (row 1 of the spec).
 - **`logo` also rests on Colour from here on**, so the run never pays for pictures before the brand has a colour (finding W7). When `color` fails, the logo waits and names Colour. A retry or an own colour lets the run go on. A person's own press on "Draw" is not held: with no colour it draws black on white, as row 3 of the ORV-364 spec has it.
 - `colourValue` in `view.ts` counts greys alone as a held colour today. It has to read `carried`, or the step would count as filled before it ran.
 - **Cost.** 15,000 millionths join `RUN_TEXT_ESTIMATES`: 249,600 becomes 264,600, shown as US$0.27. Inferred, not measured.
@@ -190,6 +191,8 @@ The colour row of `node-standing-1`:
 | None                                | `none`                                        | None     | None                                                 |
 
 The state line is `given` with an entry, `awaitingChoice` with a draft and none, else as today. Once the person has given a colour, `ownStatus` is `given`, so the node lists what is not agreed yet under `unchecked` like any other answer.
+
+**Words of today's screen that stop being true** (task U1, until the screens of U2): `business.color.own.label` no longer says the rules' result stands beside the own colour (th "สีนี้คุณเลือกเอง ใช้เป็นสีของแบรนด์ ไม่ได้มาจากกฎ", en "Your own choice, and your brand's colour. The rules did not pick it."; it takes the place of the ORV-314 row). The Colour step and the guidebook show no empty signature field for a brand with another colour.
 
 **The view's Colour node** gains:
 

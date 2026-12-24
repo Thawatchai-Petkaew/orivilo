@@ -157,12 +157,12 @@ describe("the frame (T1, row 1)", () => {
     expect(FRAME_A.logoType).toBe("wordmark");
   });
 
-  it("with no typography or lineup answer takes the drafted style and the candidate colour", () => {
+  it("with no typography or lineup answer takes the drafted style and no colour", () => {
     const noType = project("agreed", [...FOUNDATION_A, LINEUP(), LOGO_TYPE(false)]);
     expect(ready(noType)).toEqual({ ...FRAME_A, drafts: ["typography"] });
     const neither = ready(project("agreed", [...FOUNDATION_A, LOGO_TYPE(false)]));
-    expect(neither.signature).not.toBeNull();
-    expect(neither).toMatchObject({ madeWithout: [], drafts: ["color", "typography"] });
+    expect(neither.signature).toBeNull();
+    expect(neither).toMatchObject({ madeWithout: ["color"], drafts: ["typography"] });
   });
 
   it("lists the provisional marks of the logo type and of a skipped core idea in node number order", () => {
@@ -233,8 +233,12 @@ describe("the colour of the frame (row 2)", () => {
     reason: null,
     modelId: null,
     palette: null,
+    quote: null,
+    draft: null,
     crowd: null,
     status: false,
+    hardToRead: false,
+    faint: false,
     culture: [],
   };
   const withColour = (entries: Parameters<typeof project>[1]) =>
@@ -258,21 +262,18 @@ describe("the colour of the frame (row 2)", () => {
     expect(frame.drafts ?? []).not.toContain("color");
   });
 
-  it("takes a candidate as a draft, with its family", () => {
+  it("takes no colour from the personality alone", () => {
     const frame = withColour([]);
-    expect(frame.signature).not.toBeNull();
-    expect(frame.colour).toMatch(/^#[0-9A-F]{6}$/);
-    expect(frame.drafts).toContain("color");
+    expect(frame.signature).toBeNull();
+    expect(frame).not.toHaveProperty("colour");
+    expect(frame.madeWithout).toContain("color");
   });
 
   it.each([
-    ["a colour node that is a draft", "draft", { from: "own", family: "violet", compared: true }],
-    [
-      "a colour compared with none",
-      "person",
-      { from: "candidate", family: "lime", compared: false },
-    ],
-  ] as const)("names color in drafts for %s", (_name, is, part) => {
+    ["the rules' colour that is a draft", "draft", { from: "rules", family: "lime" }, ["color"]],
+    ["an offer nobody picked", "changed", { from: "draft", family: "violet" }, ["color"]],
+    ["a colour of the person's", "draft", { from: "own", family: "violet" }, []],
+  ] as const)("names color in drafts for %s", (_name, is, part, drafts) => {
     const view = toBusinessView(DONE);
     const given = {
       ...view,
@@ -286,7 +287,8 @@ describe("the colour of the frame (row 2)", () => {
           : node,
       ),
     };
-    expect(logoFrameOf(given)).toMatchObject({ drafts: ["color"] });
+    const frame = logoFrameOf(given);
+    expect(frame.status === "ready" ? (frame.drafts ?? []) : null).toEqual(drafts);
   });
 
   it.each(["lime", "cyan", "magenta"] as const)(
@@ -305,7 +307,6 @@ describe("the colour of the frame (row 2)", () => {
                   from: "rules" as const,
                   family,
                   hex: hex.toLowerCase(),
-                  compared: true,
                 },
               }
             : node,
@@ -328,7 +329,6 @@ describe("the colour of the frame (row 2)", () => {
                 from: "rules" as const,
                 family: "lime" as const,
                 hex: null,
-                compared: true,
               },
             }
           : node,

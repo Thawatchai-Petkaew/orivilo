@@ -13,11 +13,12 @@ import {
   type HueFamily,
   type LineupAudit,
 } from "../color-audit";
+import { contrastRatio } from "../measures/page";
 import { COLOR_SWATCHES, FEEDBACK_FAMILIES, surfaceCanvasOf } from "../color-palette";
 import type { SwatchValue } from "../color-palette";
 import type { ColorDecisionValue } from "../rules";
+import type { BusinessFieldLabelKey } from "./view";
 import {
-  colorCandidates,
   ownColourOf,
   type ColorOutcome,
   type OwnCheck,
@@ -91,6 +92,10 @@ export const STATUS_FAMILIES: readonly string[] = Object.freeze([...FEEDBACK_FAM
 export type ColourCautions = {
   /** Close to the status colours of an app. */
   status: boolean;
+  /** No ink reads on it at 4.5 to 1 (the `text` check). Never true for a kept offer. */
+  hardToRead: boolean;
+  /** Under 3 to 1 on the darkest light background (the `page` check). Never true for a kept offer. */
+  faint: boolean;
   /** Among the competitors' colours; not run with none given. */
   crowd: Extract<OwnCheck, { id: "crowd" }>;
   /** `color-culture-1`. */
@@ -102,6 +107,8 @@ export function cautionsOf(hex: string, audit: LineupAudit | null): ColourCautio
   const colour = judged(hex, audit);
   return {
     status: STATUS_FAMILIES.includes(colour.family),
+    hardToRead: checkOf(colour, "text").result === "fail",
+    faint: checkOf(colour, "page", "light").result === "fail",
     crowd: checkOf(colour, "crowd"),
     culture: cultureFlagsOf(hex),
   };
@@ -138,14 +145,35 @@ function lighter(hex: string, points: number): string {
   return `#${channel(0)}${channel(8)}${channel(4)}`.toUpperCase();
 }
 
-/** The hex itself when it stands out on the dark canvas, else the first lighter one of its hue. */
+/** The lightest of the dark canvases, `HARDEST`: what reads on it reads on every one. */
+const DARK_CANVAS = surfaceCanvasOf("warm", "soft").dark;
+const DARK_VALUE_MIN = 7;
+const DARK_VALUE_APART = 1.5;
+
+/**
+ * The value for dark grounds (ORV-361 design section 3): a colour that reaches 7 to 1 on the dark
+ * canvas keeps its hex, every other one takes the first lighter value of its hue that reaches 7
+ * there and stands 1.5 from the colour itself.
+ */
 function darkValueOf(hex: string): string {
+  const ratio = (a: string, b: string) => contrastRatio(a.slice(1), b.slice(1));
+  if (ratio(hex, DARK_CANVAS) >= DARK_VALUE_MIN) return hex;
   let value = hex;
-  // Ends at white at the latest, which stands out on every dark canvas.
-  for (let points = 1; checkOf(judged(value), "page", "dark").result !== "pass"; points += 1) {
+  // Ends at white at the latest, which reads on the dark canvas and stands apart from such a colour.
+  for (
+    let points = 1;
+    ratio(value, DARK_CANVAS) < DARK_VALUE_MIN || ratio(value, hex) < DARK_VALUE_APART;
+    points += 1
+  ) {
     value = lighter(hex, points);
   }
   return value;
+}
+
+/** Black or white for small text on a colour: the one that reads better, never under 4.58 to 1. */
+export function swatchInkOf(hex: string): "#000000" | "#FFFFFF" {
+  const ratio = (ink: string) => contrastRatio(ink, hex.slice(1));
+  return ratio("000000") >= ratio("FFFFFF") ? "#000000" : "#FFFFFF";
 }
 
 export type BrandPalette = {
@@ -208,53 +236,64 @@ function rulesPaletteOf(roles: ColorOutcome["roles"]): BrandPalette | null {
   };
 }
 
+/** The words of the person's an offer rests on, under the label of their answer. */
+export type ColourQuote = { labelKey: BusinessFieldLabelKey; text: string };
+
 export type CarriedColour = {
   /** The light value; null when a failed palette check keeps every value back. */
   hex: string | null;
-  /** False only for a candidate, which no competitor's colour was compared with. `crowd` follows it. */
-  compared: boolean;
-  /** `name` and `reason` are of the offer that gave the colour, else null; so is `modelId`. */
+  /** `name`, `reason` and `quote` are of the offer that gave the colour, else null; so is `modelId`. */
   name: string | null;
   reason: string | null;
   modelId: string | null;
+  quote: ColourQuote | null;
+  /**
+   * The draft and option a picked colour came from, to keep it again. Null for every other source,
+   * and for a pick whose draft the server would refuse (one of an earlier intake).
+   */
+  draft: { id: string; option: 1 | 2 | 3 } | null;
   /** `brand-palette-1`; null with no value to read it from. */
   palette: BrandPalette | null;
   /** The cautions; with no `hex`, none. */
   crowd: ColourCautions["crowd"] | null;
   status: boolean;
+  hardToRead: boolean;
+  faint: boolean;
   culture: CultureFlag[];
 } & (
   | { from: "picked" | "own" | "draft"; family: HueFamily }
-  | { from: "rules" | "candidate"; family: SignatureFamily }
+  | { from: "rules"; family: SignatureFamily }
 );
 
 /** The offer a picked colour came from, as far as it is known. */
-export type PickedOffer = { name: string; reason: string | null; modelId: string | null };
+export type PickedOffer = {
+  name: string;
+  reason: string | null;
+  modelId: string | null;
+  quote: ColourQuote | null;
+  draft: { id: string; option: 1 | 2 | 3 } | null;
+};
 
 /**
  * `colour-carry-2` (tech notes section 5), first match: the person's colour, picked or their own;
  * offer 1 of the stored draft; the signature the rules decided against the competitors' colours;
- * with no competitors' colours, the first of the personality's two candidates; none.
+ * none. No family is guessed from the personality alone.
  *
  * `picked` is the offer the person's colour came from, null when they typed their own. `draft` is
  * the draft at hand.
  */
 export function colourCarryOf(
-  outcome: Pick<
-    ColorOutcome,
-    "own" | "signature" | "neutral" | "canvas" | "roles" | "audit" | "axes"
-  >,
+  outcome: Pick<ColorOutcome, "own" | "signature" | "neutral" | "canvas" | "roles" | "audit">,
   picked: PickedOffer | null = null,
   draft: {
     modelId: string;
-    options: ReadonlyArray<{ hex: string; name: string; reason: string }>;
+    options: ReadonlyArray<{ hex: string; name: string; reason: string; quote?: ColourQuote }>;
   } | null = null,
 ): CarriedColour | null {
-  const { own, signature, neutral, canvas, roles, audit, axes } = outcome;
-  const noOffer = { name: null, reason: null, modelId: null };
+  const { own, signature, neutral, canvas, roles, audit } = outcome;
+  const noOffer = { name: null, reason: null, modelId: null, quote: null, draft: null };
   const shown = (hex: string) => ({
     hex,
-    compared: true,
     palette: brandPaletteOf(hex, neutral?.value ?? null, canvas?.value ?? null),
     ...cautionsOf(hex, audit),
   });
@@ -268,36 +307,31 @@ export function colourCarryOf(
   }
   const first = draft?.options[0];
   if (draft !== null && first !== undefined) {
-    const { hex, name, reason } = first;
+    const { hex, name, reason, quote = null } = first;
     return {
       from: "draft",
       family: classifyHex(hex),
       name,
       reason,
       modelId: draft.modelId,
+      quote,
+      draft: null,
       ...shown(hex),
     };
   }
 
-  const candidate =
-    signature === null && audit === null && axes !== null
-      ? (colorCandidates(axes)?.[0] ?? null)
-      : null;
-  // The candidates are the families the signature rules name, which are the signature's own list.
-  const family = (signature?.value ?? candidate) as SignatureFamily | null;
-  if (family === null) return null;
-  const from = signature === null ? ("candidate" as const) : ("rules" as const);
-  const hex =
-    (signature === null
-      ? COLOR_SWATCHES.signature[family]["brand.signature"]?.light
-      : roles["brand.signature"]?.light) ?? null;
+  if (signature === null) return null;
+  // The families the signature rules name are the signature's own list.
+  const family = signature.value as SignatureFamily;
+  const hex = roles["brand.signature"]?.light ?? null;
   return {
-    from,
+    from: "rules",
     family,
-    hex,
-    compared: signature !== null,
     ...noOffer,
-    palette: signature === null ? null : rulesPaletteOf(roles),
-    ...(hex === null ? { crowd: null, status: false, culture: [] } : cautionsOf(hex, audit)),
+    hex,
+    palette: rulesPaletteOf(roles),
+    ...(hex === null
+      ? { crowd: null, status: false, hardToRead: false, faint: false, culture: [] }
+      : cautionsOf(hex, audit)),
   };
 }

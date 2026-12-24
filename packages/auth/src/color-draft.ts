@@ -92,9 +92,10 @@ const draftsOfIntake = (tx: Tx, workspaceId: string, intakeId: string) =>
     .orderBy(desc(businessDraft.createdAt), desc(businessDraft.id));
 
 /**
- * The colour draft of an intake of the workspace, or null when it has none: the one that rests on the
- * basis, else the newest. A chosen one that cannot be read is `unreadable`; the row stays and holds
- * the unique key of its basis.
+ * The colour draft of an intake of the workspace, or null when it has none: the newest that rests on
+ * the basis, else the newest that parses, as the brand draft is read. It is `unreadable` only when
+ * it rests on the basis: the row then holds the unique key, so no other draft of that basis can be
+ * saved. On any other basis a new one can.
  */
 export async function readColorDraft(
   tx: Tx,
@@ -103,9 +104,13 @@ export async function readColorDraft(
   basis: ColorDraftBasis,
 ): Promise<StoredColorDraft | "unreadable" | null> {
   const rows = await draftsOfIntake(tx, workspaceId, intake.id);
-  const row = rows.find((r) => restsOn(r.brand, basis)) ?? rows[0];
-  if (!row) return null;
-  return parsedDraft(row, intake.answers) ?? "unreadable";
+  const onBasis = rows.find((row) => restsOn(row.brand, basis));
+  if (onBasis) return parsedDraft(onBasis, intake.answers) ?? "unreadable";
+  for (const row of rows) {
+    const draft = parsedDraft(row, intake.answers);
+    if (draft) return draft;
+  }
+  return null;
 }
 
 /**

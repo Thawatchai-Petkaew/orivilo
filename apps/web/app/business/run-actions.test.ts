@@ -67,6 +67,7 @@ const door = (name: string) => async (input: unknown) => {
 };
 vi.mock("./positioning-actions", () => ({ draftPositioning: door("positioning") }));
 vi.mock("./brand-draft-actions", () => ({ draftBrand: door("brand") }));
+vi.mock("./color-draft-actions", () => ({ draftColors: door("color") }));
 vi.mock("./logo-actions", () => ({ drawLogoDrafts: door("logo") }));
 vi.mock("@orivilo/auth", async (importOriginal) => {
   const real = await importOriginal<typeof import("@orivilo/auth")>();
@@ -402,6 +403,32 @@ describe("runStep: which step may be claimed", () => {
     expect(await press("logo")).toEqual(STARTED);
   });
 
+  // ORV-363 tech notes section 7.
+  it("claims the colour step for a person with a personality and no core idea, not for the run", async () => {
+    const over = {
+      choice: written("Ours"),
+      foundation: [entry("identity-frame", "skipped", {})],
+    };
+    state.opened = opened({ events: [{ ...started, steps: ["color"] }], ...over });
+    await refusedState(auto("color"));
+    state.order = [];
+    expect(await press("color")).toEqual(STARTED);
+  });
+
+  it("claims the colour step for the run once the personality and core idea are there", async () => {
+    state.opened = opened({
+      events: [{ ...started, steps: ["color"] }],
+      choice: written("Ours"),
+      brandDraft: draftOn("Ours"),
+    });
+    expect(await auto("color")).toEqual(STARTED);
+  });
+
+  it("claims no colour step with no personality at all", async () => {
+    state.opened = opened({ events: [started], choice: written("Ours") });
+    await refusedState(press("color"));
+  });
+
   it("claims the brand for the run with no value answer, and never the positioning", async () => {
     state.opened = opened({ events: [started], noValue: true });
     await refusedState(auto("positioning"));
@@ -565,7 +592,7 @@ describe("setRun and readRun", () => {
   // Review SEC-2: the offer's steps are consent only while the view still offers the same ones.
   it("adds the offered steps when the view offers the same now, in any order", async () => {
     state.opened = opened();
-    const offered = ["logo", "brand", "positioning"];
+    const offered = ["logo", "color", "brand", "positioning"];
     await setRun({ projectId: PROJECT_ID, to: "on", offered });
     expect(state.sets).toEqual([
       { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on", add: offered } },

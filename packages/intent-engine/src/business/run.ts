@@ -31,7 +31,7 @@ export type NodeStanding = "none" | "draft" | "person" | "changed";
 /** The nodes a person agrees to, which a step can be held for. */
 export type RunGate = "positioning" | "core-idea";
 
-export const RUN_STEP_IDS = ["positioning", "brand", "logo"] as const;
+export const RUN_STEP_IDS = ["positioning", "brand", "color", "logo"] as const;
 export type RunStepId = (typeof RUN_STEP_IDS)[number];
 
 export interface RunStep {
@@ -50,6 +50,15 @@ export const RUN_STEPS = {
     id: "brand",
     fills: ["identity-frame", "core-idea"],
     restsOn: ["positioning"],
+    holdFor: [],
+  },
+  color: {
+    id: "color",
+    fills: ["color"],
+    // A personality is what a colour draft needs; with no core idea the person may still ask
+    // (ORV-363 spec row 1).
+    restsOn: ["identity-frame", "core-idea"],
+    runOnly: ["core-idea"],
     holdFor: [],
   },
   logo: {
@@ -199,6 +208,8 @@ export const RUN_TEXT_ESTIMATES = {
   positioning: { job: "positioning-draft", model: "anthropic/claude-sonnet-5.5", microUsd: 10_000 },
   /** ADR 0009, addition of 2026-12-24 (ORV-362), inferred. */
   brand: { job: "brand-draft", model: "anthropic/claude-sonnet-5.5", microUsd: 15_000 },
+  /** ADR 0009, addition of 2026-12-24 (ORV-363), inferred. */
+  color: { job: "color-draft", model: "anthropic/claude-sonnet-5.5", microUsd: 15_000 },
 } as const;
 
 type ImagePrices = Parameters<typeof estimateRound>[2];

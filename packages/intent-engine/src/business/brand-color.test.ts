@@ -8,12 +8,12 @@ import {
   colourCarryOf,
   keptOffers,
   STATUS_FAMILIES,
+  swatchInkOf,
 } from "./brand-color";
 import { ownColourOf } from "./expression";
 
 // ORV-363 tech notes sections 3 and 4: `colour-offer-1`, the cautions and `brand-palette-1`.
 
-const AXES_HIGH = { expressive: 75, warm: 75, premium: 75 } as const;
 const offers = (...hexes: string[]) => hexes.map((hex, at) => ({ hex, at }));
 const hexesOf = (list: { hex: string }[]) => list.map((o) => o.hex);
 const none = { text: 0, page: 0, family: 0 };
@@ -135,12 +135,10 @@ describe("the cautions", () => {
 });
 
 describe("brand-palette-1", () => {
-  const white = { light: "#FFFFFF", dark: "#FFFFFF" };
-
   it("holds the six parts of a green: its own dark value and the greys of the personality", () => {
     expect(brandPaletteOf(GREEN, "warm", "soft")).toEqual({
-      signature: { light: GREEN, dark: "#327254" },
-      onSignature: white,
+      signature: { light: GREEN, dark: "#59B68B" },
+      onSignature: { light: "#FFFFFF", dark: "#16151D" },
       greys: {
         primary: { light: "#1C1915", dark: "#F4F0EA" },
         secondary: { light: "#5E5850", dark: "#ADA59A" },
@@ -150,12 +148,18 @@ describe("brand-palette-1", () => {
     });
   });
 
-  it("lifts a deep blue for dark and leaves a brown as it is", () => {
-    expect(brandPaletteOf(BLUE, "warm", "soft").signature).toEqual({
-      light: BLUE,
-      dark: "#4E5EC3",
-    });
-    expect(brandPaletteOf(BROWN, "warm", "soft").signature).toEqual({ light: BROWN, dark: BROWN });
+  // ORV-361 design section 3, the value for dark grounds: its table.
+  it.each([
+    ["#5A7D61", "#8CAC92", "#1C1915", 7.03],
+    ["#FF6A00", "#FFA96B", "#16151D", 9.61],
+    ["#BFDDF0", "#BFDDF0", "#111827", 12.51],
+    ["#1B2A4A", "#8EA5D6", "#111827", 7.18],
+    ["#E53935", "#EF8986", "#16151D", 7.41],
+  ])("gives %s the value %s for dark grounds", (hex, dark, ground, onGround) => {
+    expect(brandPaletteOf(hex, "warm", "soft").signature).toEqual({ light: hex, dark });
+    // The table's ratio is on the brand's own dark ground; the rule's is on the lightest one.
+    expect(Math.floor(ratio(dark, ground) * 100) / 100).toBe(onGround);
+    expect(ratio(dark, DARK)).toBeGreaterThanOrEqual(7);
   });
 
   it("takes the background of the canvas decision", () => {
@@ -205,7 +209,12 @@ describe("brand-palette-1", () => {
       for (const hex of GRID) {
         const palette = brandPaletteOf(hex, "warm", "soft");
         if (palette.signature.light !== hex) failures.push(`${hex}: light`);
-        if (ratio(palette.signature.dark, DARK) < 3) failures.push(`${hex}: dark`);
+        const { dark } = palette.signature;
+        if (ratio(dark, DARK) < 7) failures.push(`${hex}: dark`);
+        // A colour under 7 to 1 is lifted until it stands apart from itself too.
+        if (ratio(hex, DARK) >= 7 ? dark !== hex : ratio(dark, hex) < 1.5) {
+          failures.push(`${hex}: beside`);
+        }
         if (keptOffers(offers(hex)).kept.length === 0) continue;
         passing += 1;
         for (const mode of ["light", "dark"] as const) {
@@ -248,7 +257,6 @@ const outcomeOf = (over: Partial<Parameters<typeof colourCarryOf>[0]> = {}) => (
   signature: null,
   roles: {},
   audit: null,
-  axes: null,
   ...DECIDED,
   ...over,
 });
@@ -263,7 +271,13 @@ const ownOf = (hex: string) =>
   ownColourOf(hex, { ...DECIDED, audit: null }) as NonNullable<ReturnType<typeof ownColourOf>>;
 
 describe("colour-carry-2", () => {
-  const PICK = { name: "Indigo", reason: "From the night.", modelId: "stand-in/model" };
+  const PICK = {
+    name: "Indigo",
+    reason: "From the night.",
+    modelId: "stand-in/model",
+    quote: null,
+    draft: null,
+  };
 
   it("1: the person's own colour comes before the draft, with no name and no model", () => {
     expect(colourCarryOf(outcomeOf({ own: ownOf("#7A22C7") }), null, DRAFT)).toMatchObject({
@@ -273,7 +287,8 @@ describe("colour-carry-2", () => {
       name: null,
       reason: null,
       modelId: null,
-      compared: true,
+      draft: null,
+      quote: null,
       palette: brandPaletteOf("#7A22C7", "warm", "soft"),
     });
   });
@@ -287,7 +302,7 @@ describe("colour-carry-2", () => {
   });
 
   it("2: offer 1 of the draft comes before the rules' colour", () => {
-    expect(colourCarryOf(outcomeOf({ axes: AXES_HIGH }), null, DRAFT)).toMatchObject({
+    expect(colourCarryOf(outcomeOf(), null, DRAFT)).toMatchObject({
       from: "draft",
       hex: "#2F6B4F",
       name: "Tea green",
@@ -302,6 +317,23 @@ describe("colour-carry-2", () => {
   it("2: with a skipped personality the draft's greys and background are null", () => {
     const carried = colourCarryOf(outcomeOf({ neutral: null, canvas: null }), null, DRAFT);
     expect(carried?.palette).toMatchObject({ greys: null, background: null });
+  });
+
+  it("3: the signature the rules decided, and none with no competitors' colours", () => {
+    const signature = { value: "lime", rule: "r", because: "signature" } as never;
+    expect(colourCarryOf(outcomeOf({ signature }))).toMatchObject({ from: "rules" });
+    expect(colourCarryOf(outcomeOf())).toBeNull();
+  });
+
+  it("holds the words an offer rests on, from the draft and from a pick", () => {
+    const quote = { labelKey: "business.field.offer" as const, text: "from the hills" };
+    const draft = { ...DRAFT, options: DRAFT.options.map((o) => ({ ...o, quote })) };
+    expect(colourCarryOf(outcomeOf(), null, draft)).toMatchObject({ quote, draft: null });
+    const pick = { ...PICK, quote, draft: { id: "d", option: 2 as const } };
+    expect(colourCarryOf(outcomeOf({ own: ownOf("#2E3A87") }), pick, null)).toMatchObject({
+      quote,
+      draft: { id: "d", option: 2 },
+    });
   });
 
   it("4: none", () => {
@@ -329,4 +361,52 @@ describe("colour-carry-2", () => {
     expect(carried?.hex).toBe(hex);
     expect(carried?.palette?.signature.light).toBe(hex);
   });
+});
+
+// Early review C4: a typed colour that fails a check says so, whatever the personality is.
+describe("hardToRead and faint", () => {
+  it.each([
+    ["#E53935", { hardToRead: true, faint: false }],
+    ["#FF6F61", { hardToRead: false, faint: true }],
+    ["#FFFFFF", { hardToRead: false, faint: true }],
+    ["#2F6B4F", { hardToRead: false, faint: false }],
+  ])("cautions %s", (hex, expected) => {
+    expect(cautionsOf(hex, null)).toMatchObject(expected);
+    const carried = colourCarryOf(
+      outcomeOf({ own: ownOf(hex), neutral: null, canvas: null }),
+      null,
+      null,
+    );
+    expect(carried).toMatchObject(expected);
+  });
+
+  it(
+    "is false for every offer that is kept",
+    () => {
+      for (const hex of GRID.filter((hex) => keptOffers(offers(hex)).kept.length > 0)) {
+        expect(cautionsOf(hex, null), hex).toMatchObject({ hardToRead: false, faint: false });
+      }
+    },
+    HEAVY_TIMEOUT,
+  );
+});
+
+// ORV-363 design N7: small text on a brand colour, black or white.
+describe("swatchInkOf", () => {
+  it(
+    "is black or white, whichever reads better, never under 4.5 to 1 on the grid",
+    () => {
+      const failures = GRID.filter((hex) => {
+        const ink = swatchInkOf(hex);
+        const other = ink === "#000000" ? "#FFFFFF" : "#000000";
+        return (
+          !["#000000", "#FFFFFF"].includes(ink) ||
+          ratio(ink, hex) < 4.5 ||
+          ratio(ink, hex) < ratio(other, hex)
+        );
+      });
+      expect(failures).toEqual([]);
+    },
+    HEAVY_TIMEOUT,
+  );
 });

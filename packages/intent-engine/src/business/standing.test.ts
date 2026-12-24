@@ -12,7 +12,7 @@ import { guidebookOf } from "./guidebook";
 import { logoFrameOf, type LogoFrameReady } from "./logo-image";
 import type { StoredChoice, StoredDraft } from "./positioning";
 import { RUN_STEP_IDS, type RunEvent, type RunNodeId, type RunStepId } from "./run";
-import { scriptsDraftOf, stepOffered } from "./standing";
+import { colourMoved, scriptsDraftOf, stepOffered } from "./standing";
 import {
   toBusinessView,
   type BusinessView,
@@ -137,7 +137,6 @@ const AFTER_BRAND = {
   ...AFTER_POSITIONING,
   "identity-frame": "draft ai",
   "core-idea": "draft ai",
-  color: "draft rules",
   typography: "draft rules",
 };
 
@@ -157,9 +156,9 @@ describe("which nodes hold a value after each step (rows 2 and 3)", () => {
     const filled = (over: Over) => toBusinessView(saved({ ...over, events: [] })).run?.filled;
     expect(filled({})).toBe(0);
     expect(filled({ positioning: true })).toBe(4);
-    expect(filled(DRAFTED)).toBe(8);
+    expect(filled(DRAFTED)).toBe(7);
     const logo = { newest: roundOf(readyFrame(DRAFTED)), picked: null };
-    expect(filled({ ...DRAFTED, logo })).toBe(9);
+    expect(filled({ ...DRAFTED, logo })).toBe(8);
   });
 
   it("says person for what the person answered, and rules for what follows from it", () => {
@@ -215,7 +214,7 @@ describe("which nodes hold a value after each step (rows 2 and 3)", () => {
   });
 });
 
-describe("the colour not yet compared with competitors (colour-carry-1 line 3)", () => {
+describe("greys alone are no colour (colour-carry-2)", () => {
   const color = (entries: StoredEntry[]) =>
     standingOf(toBusinessView(saved({ choice: agreedOn("A"), entries })), "color");
   const OWN = fx.entry({
@@ -226,10 +225,10 @@ describe("the colour not yet compared with competitors (colour-carry-1 line 3)",
     createdAt: fx.at,
   });
 
-  it("stays a draft until competitors' colours or an own colour are given", () => {
-    expect(color([fx.PERSONALITY()])).toMatchObject({ is: "draft", by: "rules" });
+  it("holds nothing until competitors' colours or an own colour are given", () => {
+    expect(color([fx.PERSONALITY()])).toMatchObject({ is: "none", by: null });
     expect(color([fx.PERSONALITY(), fx.LINEUP()])).toMatchObject({ is: "person", by: "rules" });
-    expect(color([fx.PERSONALITY(), OWN])).toMatchObject({ is: "person", by: "rules" });
+    expect(color([fx.PERSONALITY(), OWN])).toMatchObject({ is: "person", by: "person" });
   });
 });
 
@@ -357,6 +356,7 @@ describe("a failed step (row 7)", () => {
     expect(view.run?.steps.map((s) => `${s.id} ${s.state}`)).toEqual([
       "positioning filled",
       "brand failed",
+      "color waiting",
       "logo waiting",
     ]);
     expect(nodeOf(view, "architecture").drafted).not.toBeNull();
@@ -574,9 +574,9 @@ describe("a project saved before this card (row 12)", () => {
     const run = toBusinessView(saved({ events: [] })).run;
     expect(run).toMatchObject({ state: "none", next: null });
     expect(run?.offer).toEqual({
-      steps: ["positioning", "brand", "logo"],
-      microUsd: 238_600,
-      cents: 24,
+      steps: ["positioning", "brand", "color", "logo"],
+      microUsd: 253_600,
+      cents: 26,
     });
   });
 });
@@ -667,7 +667,7 @@ describe("the colour's standing (ORV-363)", () => {
     const moved = colourDraft({ ...basis, positioning: "B" });
     const entries = [...NOW_ENTRIES, own];
     expect(standing(entries, moved)).toBe(standing(entries, null));
-    expect(standing(entries, moved)).toBe("person rules null");
+    expect(standing(entries, moved)).toBe("person person null");
   });
 
   it("ignores a draft of another intake", () => {
@@ -693,7 +693,15 @@ const idea = (statement: string, on: object): StoredEntry =>
 
 describe("an answer of the person's own holds nothing back (review R1)", () => {
   const own = idea("Mine", { positioning: "A", personality: null });
-  const moved: Over = { ...DRAFTED, choice: agreedOn("B"), entries: [own], events: [] };
+  // With a colour of the person's too, so the colour holds back nothing.
+  const colour = fx.entry({
+    id: "o",
+    node: "color",
+    kind: "own",
+    payload: { hex: "#7A22C7" },
+    createdAt: fx.at,
+  });
+  const moved: Over = { ...DRAFTED, choice: agreedOn("B"), entries: [own, colour], events: [] };
 
   it("leaves the logo ready over a core idea of the person's that is out of date", () => {
     expect(standingOf(toBusinessView(saved(moved)), "core-idea")).toMatchObject({
@@ -748,7 +756,8 @@ describe("an answer of the person's own holds nothing back (review R1)", () => {
 
   it("offers nothing of a settled step", () => {
     const done: Over = { choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...fx.VISUAL] };
-    expect(offeredSteps(done)).toEqual(["logo"]);
+    // "Suggest colours" stands beside the rules' colour (tech notes section 5).
+    expect(offeredSteps(done)).toEqual(["color", "logo"]);
   });
 });
 
@@ -846,15 +855,20 @@ describe("the offer holds only what can fill (review S2)", () => {
 
   it("leaves out the logo with sub-brands", () => {
     const entries = [...answered, fx.ARCHITECTURE(true)];
-    expect(offer({ choice: agreedOn("A"), entries })).toBeNull();
-    expect(offer({ entries: [fx.ARCHITECTURE(true)] })?.steps).toEqual(["positioning", "brand"]);
+    expect(offer({ choice: agreedOn("A"), entries })?.steps).toEqual(["color"]);
+    expect(offer({ entries: [fx.ARCHITECTURE(true)] })?.steps).toEqual([
+      "positioning",
+      "brand",
+      "color",
+    ]);
   });
 
   it("leaves out the logo with a form name past 60 characters and no working name", () => {
-    expect(offer({ name: "n".repeat(61) })?.steps).toEqual(["positioning", "brand"]);
+    expect(offer({ name: "n".repeat(61) })?.steps).toEqual(["positioning", "brand", "color"]);
     expect(offer({ name: "n".repeat(61), entries: [fx.NAME("Short")] })?.steps).toEqual([
       "positioning",
       "brand",
+      "color",
       "logo",
     ]);
   });
@@ -878,4 +892,163 @@ describe("Draw for a brand with no colour", () => {
     expect(frame).toMatchObject({ status: "ready", signature: null, madeWithout: ["color"] });
     expect(frame).not.toHaveProperty("colour");
   });
+});
+
+// ORV-363 U1, tech notes sections 5 and 8, and the findings of the early review of 2026-12-24.
+describe("the colour node after the switch (ORV-363 U1)", () => {
+  const personality = fx.PERSONALITY();
+  const settled =
+    personality.node === "identity-frame" && personality.kind === "given"
+      ? personality.payload
+      : (undefined as never);
+  const basis = { positioning: "A", personality: settled, coreIdea: fx.IDEA_TEXT };
+  const offers: StoredColorDraft = {
+    ...made,
+    id: "0c000000-0000-4000-8000-000000000001",
+    job: "color-draft",
+    options: ["#2F6B4F", "#2E3A87"].map((hex) => ({
+      hex,
+      name: "n",
+      reason: "r",
+      quote: { answer: "idea", start: 0, end: 1, text: "i" },
+    })),
+    brand: { on: basis },
+  };
+  const own = fx.entry({
+    id: "o",
+    node: "color",
+    kind: "own",
+    createdAt: fx.at,
+    payload: { hex: "#1F3A5F" },
+  });
+  const ENTRIES = [fx.PERSONALITY(), fx.IDEA("written")];
+  const viewOf = (over: Over, colorDraft: StoredColorDraft | null = null) =>
+    toBusinessView({ ...saved(over), colorDraft });
+  const colourOf = (over: Over, colorDraft: StoredColorDraft | null = null) =>
+    nodeOf(viewOf(over, colorDraft), "color");
+
+  // C1, W4, L3: a typed colour is the person's, also while the run's answers are drafts.
+  it.each([
+    ["before any other answer", {}],
+    ["over a drafted personality", DRAFTED],
+    ["over a given one", { choice: agreedOn("A"), entries: ENTRIES }],
+  ] as Array<[string, Over]>)("reads a typed colour as the person's %s", (_name, over) => {
+    const entries = [...(over.entries ?? []), own];
+    const node = colourOf({ ...over, entries });
+    expect(node.standing).toMatchObject({ is: "person", by: "person", again: null });
+    expect(node.state).toBe("given");
+  });
+
+  it("puts no colour of the person's in the frame's drafts over a drafted personality", () => {
+    const frame = readyFrame({ ...DRAFTED, entries: [own] });
+    expect(frame.colour).toBe("#1F3A5F");
+    expect(frame.drafts).not.toContain("color");
+  });
+
+  it("lists what is not agreed under a colour the person gave", () => {
+    expect(colourOf({ entries: [own] }).unchecked).toContain("positioning");
+  });
+
+  it("holds nothing with greys alone", () => {
+    const node = colourOf(DRAFTED);
+    expect(node.carried).toBeNull();
+    expect(node.standing).toMatchObject({ is: "none", by: null });
+    expect(node.drafted?.neutral).not.toBeNull();
+  });
+
+  it("awaits a choice with offers and no entry, whatever the marks", () => {
+    expect(colourOf(DRAFTED, offers)).toMatchObject({ state: "awaitingChoice", waitingFor: [] });
+    expect(colourOf({ choice: agreedOn("A"), entries: ENTRIES }, offers).state).toBe(
+      "awaitingChoice",
+    );
+  });
+
+  it.each([
+    ["an own colour", [own], null],
+    ["offers", [], offers],
+  ] as Array<[string, StoredEntry[], StoredColorDraft | null]>)(
+    "takes the rules' signature away from a brand with %s and competitors' colours",
+    (_name, more, draft) => {
+      const entries = [...ENTRIES, fx.LINEUP(), ...more];
+      const node = colourOf({ choice: agreedOn("A"), entries }, draft);
+      expect(node.decisions).toMatchObject({ signature: null, neutral: { value: "warm" } });
+      expect(node.decisions?.canvas).not.toBeNull();
+      expect(node).toMatchObject({
+        roles: {},
+        checks: [],
+        failedChecks: [],
+        gated: false,
+        signatureOpen: null,
+        signatureCulture: [],
+      });
+      expect(node.carried?.from).not.toBe("rules");
+    },
+  );
+
+  it("keeps the rules' signature, roles and checks of a brand with competitors' colours alone", () => {
+    const node = colourOf({ choice: agreedOn("A"), entries: [...ENTRIES, fx.LINEUP()] });
+    expect(node.carried?.from).toBe("rules");
+    expect(node.decisions?.signature).not.toBeNull();
+    expect(Object.keys(node.roles).length).toBeGreaterThan(0);
+    expect(node.checks).toHaveLength(7);
+  });
+
+  // C5, STORE-3: a stored basis equals itself, whatever characters it holds.
+  it("keeps a draft made on a personality that holds a tab current", () => {
+    const tabbed = { ...settled, person: "calm\tplain" };
+    expect(colourMoved({ ...basis, personality: tabbed }, { ...basis, personality: tabbed })).toBe(
+      false,
+    );
+  });
+
+  // W6: a personality changed back clears the mark, with a second brand draft in between.
+  it("clears a pick's mark once the personality is back", () => {
+    const first = brandDraft();
+    const drafted = draftedPersonality(first);
+    const pick = fx.entry({
+      id: "pick",
+      node: "color",
+      kind: "own",
+      createdAt: fx.at,
+      payload: {
+        hex: "#2E3A87",
+        name: "n",
+        draft: { id: offers.id, option: 2, as: "picked" },
+        on: { positioning: "A", personality: drafted, coreIdea: "one" },
+      },
+    });
+    const back = fx.entry({
+      id: "back",
+      node: "identity-frame",
+      kind: "given",
+      createdAt: fx.at,
+      payload: { ...drafted, on: { positioning: "A" } },
+    });
+    expect(brandDraftRestsOn(first, { positioning: "A", personality: drafted })).toBe(true);
+    const node = colourOf({ choice: agreedOn("A"), brand: first, entries: [back, pick] });
+    expect(node.standing).toMatchObject({ is: "person", again: null });
+  });
+
+  // W5: the switch alone offers nobody a paid round.
+  it.each([
+    ["offers", [], offers],
+    ["an own colour", [own], null],
+  ] as Array<[string, StoredEntry[], StoredColorDraft | null]>)(
+    "marks no logo drawn before the frame held a hex, once there are %s",
+    (_name, more, draft) => {
+      const DONE: Over = { choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...fx.VISUAL] };
+      const frame = { ...readyFrame(DONE), signature: "lime" as const };
+      delete frame.colour;
+      const round = roundOf(frame);
+      const view = viewOf(
+        {
+          ...DONE,
+          entries: [...(DONE.entries ?? []), ...more],
+          logo: { newest: round, picked: fx.logoPick(round, 1) },
+        },
+        draft,
+      );
+      expect(standingOf(view, "logo-mark")).toMatchObject({ is: "person", again: null });
+    },
+  );
 });

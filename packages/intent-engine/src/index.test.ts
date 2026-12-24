@@ -46,6 +46,7 @@ describe("the color-draft exports", () => {
     "colourBasisNow",
     "giveOwnOffered",
     "colorOnSchema",
+    "swatchInkOf",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });

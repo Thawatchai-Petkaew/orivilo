@@ -59,6 +59,8 @@ const state = vi.hoisted(() => ({
   frames: [] as unknown[],
   /** The `brandDraft` each build of the view was given (ORV-362). */
   viewDrafts: [] as unknown[],
+  /** The stored colour draft the project opens with (ORV-363). */
+  colorDraft: null as unknown,
 }));
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
@@ -351,6 +353,7 @@ function openedProject(id: string, known: { lineup: boolean; waiting: boolean })
     savedAt: SAVED_AT,
     reading: null,
     brandDraft: null,
+    colorDraft: state.colorDraft as import("@orivilo/intent-engine").StoredColorDraft | null,
     positioning: {
       intakeId: NEWEST,
       choice: {
@@ -467,6 +470,7 @@ beforeEach(() => {
   state.openThrows = null;
   state.sessionThrows = false;
   state.noPrice = false;
+  state.colorDraft = null;
   state.objects = new Map();
   state.failPut = new Set();
   state.puts = 0;
@@ -1312,6 +1316,33 @@ describe("ids that are not UUIDs", () => {
     expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
     expect(state.order).toEqual(["session", "allow-list", "consume"]);
     stoppedBeforeAnyWork();
+  });
+});
+
+// ORV-363 (early review STORE-1): the door draws in the colour the board shows.
+describe("a round of a brand whose colour is an offer", () => {
+  it("is drawn in offer 1 of the stored colour draft, in the frame and in every prompt", async () => {
+    network(four());
+    state.projects.set(PROJECT, { workspaceId: "ws-1", lineup: false, waiting: false });
+    state.colorDraft = {
+      id: "0c000000-0000-4000-8000-000000000001",
+      intakeId: NEWEST,
+      job: "color-draft",
+      modelId: "stand-in/model",
+      adapter: { id: "color-draft", version: "1" },
+      promptVersion: "color-prompt-1",
+      options: ["#2F6B4F", "#2E3A87"].map((hex) => ({
+        hex,
+        name: "n",
+        reason: "r",
+        quote: { answer: "idea", start: 0, end: 1, text: "i" },
+      })),
+      brand: { on: { positioning: null, personality: null, coreIdea: null } },
+    };
+    await draw();
+    expect(state.rounds[0]?.round.frame).toMatchObject({ colour: "#2F6B4F" });
+    expect(sentPrompts()).toHaveLength(4);
+    for (const prompt of sentPrompts()) expect(prompt).toContain("#2F6B4F");
   });
 });
 

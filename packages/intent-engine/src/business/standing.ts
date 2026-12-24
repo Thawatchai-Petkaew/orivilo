@@ -38,11 +38,8 @@ export type Standing = {
   by: "ai" | "rules" | "form" | "person" | null;
   /** The gates before the node that are not agreed. A skipped gate is not listed. */
   waitsFor: RunGate[];
-  /**
-   * The step that makes the node again, when what it rests on has changed. `color` is no run step
-   * yet (ORV-363 tech notes section 7).
-   */
-  again: Extract<RunStepId, "brand" | "logo"> | "color" | null;
+  /** The step that makes the node again, when what it rests on has changed. */
+  again: Extract<RunStepId, "brand" | "color" | "logo"> | null;
 };
 
 type Gate = { state: GateState; skipped: boolean; stale: boolean };
@@ -177,8 +174,6 @@ export type StandingFacts = {
   logoType: NodeValue;
   color: NodeValue;
   typography: NodeValue;
-  /** True when the colour that goes on was compared with no competitor (`colour-carry-1` line 3). */
-  colorNotCompared: boolean;
 };
 
 /** The gates still to agree before a node: Positioning is before every one, Core idea before the logo. */
@@ -273,9 +268,9 @@ export function colourBasisNow(
 }
 
 /**
- * The colour node where an offer is at play (ORV-363 tech notes section 8): a pick, or a draft with
- * no colour of the person's. Null otherwise: an own colour and the rules' one stand as rule-made
- * nodes do, and an own colour is never out of date.
+ * The colour node where an offer or the person's colour is at play (ORV-363 tech notes section 8).
+ * Null otherwise: the rules' one stands as a rule-made node does. An own colour rested on nothing,
+ * so it is never out of date.
  */
 function offeredStanding(facts: StandingFacts): Held | null {
   const entry = facts.newest.color;
@@ -283,7 +278,7 @@ function offeredStanding(facts: StandingFacts): Held | null {
   const now = colourBasisNow(facts.positioning, facts.newest, facts.brandDraft);
   const current = draft !== null && !colourMoved(draft.brand.on, now);
   if (entry !== null) {
-    if (!("on" in entry.payload)) return null;
+    if (!("on" in entry.payload)) return held("person", "person");
     if (!colourMoved(entry.payload.on, now)) return held("person", "person");
     return held("changed", "person", current ? null : "color");
   }
@@ -315,7 +310,7 @@ export function standingsOf(
         : NONE,
     "core-idea": coreIdea,
     "logo-type": ruleStanding(facts.logoType, false),
-    color: offeredStanding(facts) ?? ruleStanding(facts.color, facts.colorNotCompared),
+    color: offeredStanding(facts) ?? ruleStanding(facts.color, false),
     typography: ruleStanding(facts.typography, false),
   };
   return Object.fromEntries(
