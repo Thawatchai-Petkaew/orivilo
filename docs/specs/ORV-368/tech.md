@@ -59,6 +59,9 @@ Each entry also has `holdFor`, the gates a person must agree before the run may 
 - **No "value" answer.** The form requires only the name and the idea, and a positioning cannot be drafted without the value answer. The run then goes on as after a skip: `brand` is drafted from the answers alone (`draft-chain-2`, one more line in the door of ORV-362), and Positioning shows its open question. Without this rule a short form would stop the run at its first node.
 - The logo is not drawn on a drafted core idea that is out of date; the person drafts again first. The run then never pays for a picture that is wrong when it arrives. **An answer of the person's own holds nothing back,** also when it is marked out of date: it is their decision, the mark stays, and the logo may be drawn on it (review R1).
 - 120 s is longer than the page's `maxDuration` of 90 s, so an older claim can no longer be working.
+- **A failed step can always be tried again** (review R6). When nothing it rests on holds it, the view offers its `draft`, `draw` or `again` and `runStep` takes the press. That includes the short form: with no "value" answer and no positioning chosen, a failed `brand` offers `draft` on personality and core idea, although Positioning still shows its open question. A limit and the spend cap count as a failure here, after their time has passed.
+- **A signature the rules have not decided is a draft in the frame** (review R2): the logo's frame names `color` in `drafts` whenever `decisions.signature` is null, with an own colour beside it or not, and no line says the colour is decided. ORV-363 replaces this: there an own colour is the brand's signature.
+- **Accepted until ORV-363** (review S9): the run may draw the logo while the drafted personality that gives it its colour family is out of date. From ORV-363 on the logo rests on the colour, and an outdated colour draft holds the run.
 
 **Left to right.** Rule-made nodes follow the arrows on the board: each shows a value once the nodes its arrows come from hold one. Positioning fills first; architecture, name and logo type follow; then personality, core idea, colour and typography; then the logo.
 
@@ -94,6 +97,8 @@ Closing, reloading and a second tab need no code of their own: each page reads t
 
 ## 4. Storage
 
+**Settled in the second review (2026-12-25).** A press with `offered` that does not match the offer of now writes nothing and answers `not-now`, and a stopped run has no offer: go on comes first (SEC-3). The count of events and the events are read in one statement, or the count first (S6). For each step the newest two claims are read, so a person's second try does not hide that the run's claim failed (S7). Migration 0028 gains two partial indexes, on the started and stopped rows and on the claims, so the newest rows are found without reading the rest (SEC-4).
+
 `business_run_event`, insert only, workspace data, on the pattern of `business_positioning_choice`:
 
 | Column                                                        | Note                                                                                                                                                    |
@@ -119,16 +124,16 @@ One migration, the next free number after ORV-362's, holds the table, its access
 
 New pure module `business/standing.ts`. It fills what is missing and runs `foundationState` a second time over the result. No rule is written twice.
 
-| Node         | Stand-in when the person has not answered                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Positioning  | `positioningNow` of ORV-362. With no "value" answer: as a skip                                                                                      |
-| Personality  | The stored draft's words, feeling and five points                                                                                                   |
-| Core idea    | Option 1 of the stored draft                                                                                                                        |
-| Name         | The form's name when it fits 60 characters; else none, and the logo waits for a name                                                                |
-| Architecture | `subBrands: false`, so "single brand"                                                                                                               |
-| Logo type    | A symbol with the name, for every name. Its reason is a new one, `book`: the Brand Book and an app icon use a symbol. The question stays unanswered |
-| Typography   | `scripts-draft-1`: Thai and Latin when the name or any answer holds a Thai letter, else Latin                                                       |
-| Colour       | Worked out by today's rules from the personality above; then `colour-carry-1`                                                                       |
+| Node         | Stand-in when the person has not answered                                                                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Positioning  | `positioningNow` of ORV-362. With no "value" answer: as a skip                                                                                                                                                                                      |
+| Personality  | The stored draft's words, feeling and five points                                                                                                                                                                                                   |
+| Core idea    | Option 1 of the stored draft                                                                                                                                                                                                                        |
+| Name         | The form's name when it fits 60 characters; else none, and the logo waits for a name                                                                                                                                                                |
+| Architecture | `subBrands: false`, so "single brand"                                                                                                                                                                                                               |
+| Logo type    | A symbol with the name, for every name. Its reason is a new one, `book`: the Brand Book and an app icon use a symbol. The question stays unanswered. For a long name the reason is `longName` alone, because there the answer no gives a symbol too |
+| Typography   | `scripts-draft-1`: Thai and Latin when the name or any answer holds a Thai letter, else Latin                                                                                                                                                       |
+| Colour       | Worked out by today's rules from the personality above; then `colour-carry-1`                                                                                                                                                                       |
 
 - A stand-in never replaces an answer, nor a skip by the person.
 - **Architecture** has no draft to store and no words by AI: the common case is assumed, and the node says so and still asks. "Yes, sub-brands" gives today's "not in this version"; the logo type and an undrawn logo then wait on it. A logo already drawn stays.
