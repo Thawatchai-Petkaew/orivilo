@@ -4,7 +4,7 @@ The main copy of this plan is the artifact [ORIVILO Master Plan](https://claude.
 
 Update the artifact and this file together when a round or a horizon ends, when the order changes, when the owner rules on an open decision, and when the counts move after a release batch. The owner retired the daily progress doc (ORIVILO Project Set Up) on 2026-12-22; do not update it. Daily detail is on the Jira cards.
 
-Last updated on 2026-12-24 (ORV-360), with the Jira counts of 00:30 (+07) that day.
+Last updated on 2026-12-24 (ORV-372), with the Jira counts of 11:02 (+07) that day.
 
 ## 1. The way to the MVP: from the form to the Brand Book, on the canvas
 
@@ -16,17 +16,18 @@ An invited person fills in the business form once. Then their own brand appears 
 | 2 Strategy             | Positioning, personality, name and core idea appear by themselves, as drafts to edit                                                                       | 1          | ORV-362, 368 |
 | 3 Mood board           | Pictures and words that show the mood of the brand; a new node                                                                                             | 3          | ORV-370      |
 | 4 Colour and typefaces | Three colours that fit the brand to choose from, with the codes on the node                                                                                | 2          | ORV-363      |
-| 5 Logo                 | Draft pictures in the brand's colour, each opens large                                                                                                     | 2          | ORV-364      |
+| 5 Logo                 | Draft pictures in the brand's colour; each opens large and can be downloaded, labelled as a draft                                                          | 2          | ORV-364      |
 | 6 In use               | The logo and colour on a card, a sign, a phone and a poster; a new node                                                                                    | 3          | ORV-371      |
 | 7 Brand Book           | About 12 pages from the customer's own data, one node per chapter, read page by page on the canvas, saved as a PDF                                         | 2          | ORV-361      |
 | Panel beside the board | Work on a node with the board still in view, in place of today's full-screen dialogs                                                                       | 1          | ORV-367      |
 | Chat                   | With a node selected it is about that node; with none selected it is about the whole brand. Slice a answers questions, slice b changes the work on request | 1 and 3    | ORV-369      |
+| Hand-drawn links       | Drag from one node into the mood board, the colour or the logo to tell the AI to use it in the next draft, for example from the audience into the logo     | 3          | ORV-372      |
 
 Three rounds. Each one ends on staging for the owner to try. The dates are estimates (section 6).
 
 1. **About 27 December: the strategy appears by itself.** Start from the home page, fill in the form, and the strategy nodes appear as drafts one after another; edit them in the panel and ask the AI. ORV-365, 367, 362, 368, 369 slice a.
 2. **About 29 December: up to the Brand Book.** Three colours to choose from, the logo in the brand's colour, then the Brand Book on the canvas, saved as a PDF. ORV-363, 364, 361.
-3. **About 31 December: the full picture, and changes by chat.** The mood board and the in-use node, changes through the chat, and plain words on every step. ORV-370, 371, 369 slice b, 366.
+3. **About 1 January: the full picture, hand-drawn links, and changes by chat.** The mood board and the in-use node, links between nodes drawn by hand, changes through the chat, and plain words on every step. ORV-370, 371, 372, 369 slice b, 366.
 
 ### Where the finished MVP still differs from the prototype
 
@@ -54,34 +55,34 @@ Three rounds. Each one ends on staging for the owner to try. The dates are estim
 
 ## 3. Status on 2026-12-24
 
-These figures are as of 00:30 (+07) on 2026-12-24. Cards in Jira project ORV, the 7 epics not counted:
+These figures are as of 11:02 (+07) on 2026-12-24. Cards in Jira project ORV, the 7 epics not counted:
 
 | Status       | Cards |
 | ------------ | ----- |
-| Done         | 26    |
-| Staging      | 191   |
-| G3 PR review | 1     |
+| Done         | 28    |
+| Staging      | 189   |
+| G3 PR review | 3     |
 | Build        | 10    |
 | Design       | 3     |
-| Backlog      | 129   |
-| In all       | 360   |
+| Backlog      | 128   |
+| In all       | 361   |
 
 - **Done** holds the cards the owner signed, or that the team's review accepted under the owner's delegation.
 - **Staging** is built, checked and waiting for the owner's acceptance (decision 3 in section 9).
-- **In work, 11 cards:** four product cards (ORV-280, 314, 317, 359) and seven foundation leftovers (below).
+- **In work, 13 cards:** six product cards (ORV-280, 314, 317, 359, 360, 365) and seven foundation leftovers (below).
 - **Design, 3 cards:** the project screen (ORV-117), the brand guide phase 1 (ORV-126), the colour lineups by business category (ORV-127).
-- **Backlog** includes the 11 MVP cards, ORV-361 to 371. The rest is mostly follow-ups and parked components.
+- **Backlog** includes 11 MVP cards: ORV-361 to 364 and ORV-366 to 372. Four of them, ORV-362 and 367 to 369, are being built; their cards had not moved yet. The rest is mostly follow-ups and parked components.
 
 Read the four layers from the bottom: a layer stands only on the one below it.
 
 - **0 Foundation**: done. E0 delivery loop: 6 of 6 on staging. 7 leftover cards in Build block nothing: ORV-161, 159, 45 with 105, 135, 114, 81.
 - **1 Structure**: done. 13 component cards are parked (ORV-253 to 265) until a screen needs them. E1 knowledge base: 3 of 7 on staging; backlog ORV-18, 19, 21, 22.
 - **2 First product**: E2 Intent Studio MVP: 17 of 17 on staging; E2-13 (ORV-36) is superseded by E4. E4 canvas: 5 of 10 on staging, ORV-45 in Build, ORV-46, 47, 48 and the MVP chat (ORV-369) in backlog.
-- **3 Expansion**: the Brand module started early, on the owner's product-first decision of 2026-11-07 (14 of 22 nodes on staging). The canvas MVP cards ORV-367, 368, 370 and 371 sit under ORV-110. E3 ORIVILO brand: 1 of 5; backlog ORV-49, 50, 51, 53. The other modules have not started.
+- **3 Expansion**: the Brand module started early, on the owner's product-first decision of 2026-11-07 (14 of 22 nodes on staging). The canvas MVP cards ORV-367, 368, 370, 371 and 372 sit under ORV-110. E3 ORIVILO brand: 1 of 5; backlog ORV-49, 50, 51, 53. The other modules have not started.
 
 ## 4. The brand path: 6 stages, 22 nodes, 3 gates
 
-The person starts from business data and walks node by node to a guidebook. At each of the three gates (node 6 positioning, node 11 core idea, node 18 IP screening) the person agrees before the next node counts. The graph's source is the ORV-126 spec (`docs/specs/ORV-126/spec.md`).
+The person starts from business data and walks node by node to a guidebook. At each of the three gates (node 6 positioning, node 11 core idea, node 18 IP screening) the person agrees before the next node counts. The graph's source is the ORV-126 spec (`docs/specs/ORV-126/spec.md`). When the AI runs on after the form, a gate does not stop the run: every node after it stays a draft until the person agrees at that gate (ORV-368 comment 11491).
 
 | Stage                | Node | Name                       | State on 2026-12-24                   |
 | -------------------- | ---- | -------------------------- | ------------------------------------- |
@@ -120,7 +121,7 @@ The person starts from business data and walks node by node to a guidebook. At e
 
 ## 5. Direction, and the principles that set the order
 
-**The canvas is where the work happens from start to end.** The form is used at the start only. Every result comes out as a node that shows the real thing, and the person can talk to the AI about one node or about the whole brand. This is the direction of the brief of 2026-10-21, and the owner confirmed it on 2026-12-24.
+**The canvas is where the work happens from start to end.** The form is used at the start only. Every result comes out as a node that shows the real thing, the person can talk to the AI about one node or about the whole brand, and can link nodes by hand. This is the direction of the brief of 2026-10-21, and the owner confirmed it on 2026-12-24.
 
 When new work goes against the direction or a principle, ask the owner first.
 
@@ -154,7 +155,7 @@ Day 64 on 2026-12-24.
 - 2026-12-12 to 21: no new work merged.
 - 2026-12-22: the second acceptance, 6 cards; the business board's new look on staging (ORV-355).
 - 2026-12-23: 6 more cards accepted; the AI spend count on staging (ORV-284); the staging walk with 23 points to fix (ORV-360).
-- 2026-12-24: the owner confirmed the picture of the MVP; round 1 began.
+- 2026-12-24: the owner confirmed the picture of the MVP; round 1 began; the owner brought hand-drawn links into the MVP (ORV-372).
 
 ### Milestones ahead
 
@@ -162,22 +163,22 @@ Day 64 on 2026-12-24.
 | -------------------------- | ------------------------------------------------------------------------------------------------------------ | --------- |
 | About 27 December 2026     | Round 1: the strategy appears by itself                                                                      | A         |
 | About 29 December 2026     | Round 2: up to the Brand Book. The free credit for AI tests expires the next day, 30 December 09:28 (+07)    | A         |
-| About 31 December 2026     | Round 3: the MVP complete                                                                                    | A         |
+| About 1 January 2027       | Round 3: the MVP complete                                                                                    | A         |
 | First week of January 2027 | **End of A:** the owner walks from the form to the Brand Book alone and accepts the waiting cards in batches | A         |
 | Mid January 2027           | Production ready, apart from staging, with the security controls customers need (ORV-63, 113, 114)           | B         |
 | End of January 2027        | **End of B:** the first customer walks the path to its end on production                                     | B         |
 | Not estimated              | The brand joined to the design system, then the Product, Build and Review modules                            | C, then D |
 
-The dates are estimates. The three rounds rest on the pace of 18 to 21 November, when seven large PRs merged in about 67 hours, and assume the work runs without a break. The dates of B are the earlier targets with the new year holiday taken out.
+The dates are estimates. The three rounds rest on the pace of 18 to 21 November, when seven large PRs merged in about 67 hours, and assume the work runs without a break. Round 3 moved one day, from 31 December, when hand-drawn links joined it. The dates of B are the earlier targets with the new year holiday taken out.
 
 The owner approved the order A to D on 2026-12-07, and the content of A changed on 2026-12-24. Each horizon has an exit criterion; a later horizon starts when the earlier one passes it.
 
 ### A. The MVP on the canvas (now, to the first week of January 2027)
 
-- **Product:** round 1: the home page that starts a brand, work in the panel beside the board, nodes that fill themselves after the form (ORV-365, 367, 368). Round 2: three colours to choose from, the logo in the brand's colour, the Brand Book on the canvas with colour bars and real type samples (ORV-363, 364, 361, 311). Round 3: the mood board, the in-use node, plain words on every step (ORV-370, 371, 366).
+- **Product:** round 1: the home page that starts a brand, work in the panel beside the board, nodes that fill themselves after the form (ORV-365, 367, 368). Round 2: three colours to choose from, the logo in the brand's colour, the Brand Book on the canvas with colour bars and real type samples (ORV-363, 364, 361, 311). Round 3: the mood board, the in-use node, hand-drawn links, plain words on every step (ORV-370, 371, 372, 366).
 - **Knowledge and AI:** round 1: the AI drafts the core idea and the personality, and the chat answers questions (ORV-362, 369 slice a). Round 3: changes through the chat (ORV-369 slice b). Prompts are tested on the free credit before 30 December 09:28 (+07), with made-up data only; the first model comparison ran on 2026-12-23 (ORV-359).
 - **System and look, done in this horizon:** the logo mark, a competitor's colour from an image, the knowledge pages, the grey with no hue, the sign-in screen, the board that says the next step, the AI spend count (ORV-341, 338, 317, 348, 347, 352, 346, 355, 284).
-- **The owner decides:** the owner's own walk after round 3, then the 191 cards in batches. Decisions 1 and 2 were made on 2026-12-24.
+- **The owner decides:** the owner's own walk after round 3, then the 189 cards in batches. Decisions 1 and 2 were made on 2026-12-24.
 - **Exit:** one person fills in the form once and gets, on the canvas, a Brand Book with logo, colour, typefaces and in-use pictures, can edit and talk at each node, and can save it as a PDF, with no help.
 
 ### B. Usable by a real customer (next, about two to three weeks)
@@ -224,19 +225,21 @@ The AI team loop has been complete since 2026-10-24. The main session runs it th
 
 ## 9. The owner's decisions
 
-Six open, six decided; items 1 and 2 were decided on 2026-12-24 and keep their numbers. An open decision with no answer follows its default, except where money is spent: there the work waits for the owner. An open decision stays here; silence does not close it (principle 6).
+Six open, seven decided; items 1 and 2 were decided on 2026-12-24 and keep their numbers. An open decision with no answer follows its default, except where money is spent: there the work waits for the owner. An open decision stays here; silence does not close it (principle 6).
 
 Open:
 
 1. **After the form, the AI runs on to the Brand Book.** Decided by the owner on 2026-12-24 (ORV-360 comment 11489): every node comes out as a draft that can be edited. The form shows the estimated cost of the whole run, the four logo pictures included, beside its send button, as ADR 0018 decision 4 asks. ORV-368 builds it.
 2. **Logo, colour and test money.** Decided by the owner on 2026-12-24 (ORV-360 comment 11489). Logo: people can download the AI draft, labelled as a draft. Colour: the AI proposes three colours from the person's words and the system checks that they read well. Money: AI tests for the drafts, the colours and the logo (ORV-362 to ORV-364), at most 3 US dollars in all; each run states its calls and cost first.
-3. **How to accept the 191 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
+3. **How to accept the 189 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
 4. **The POC's end.** Default: horizon A's exit criterion.
 5. **The first customer.** Default: founders and small teams in Thailand, as recorded in ORIVILO's own brand work.
 6. **Production (second database, domain, keys).** Waits for the owner; the list is prepared before B.
 7. **Defaults the team chose for the owner, and that a customer sees.**
    - The MVP changes these four: the AI does not draft the core idea and the personality, and drafts positioning only on request (ORV-291, 285); a saved name, personality or core idea cannot be changed (ORV-291); a competitor's colour is needed before a brand colour (ORV-298); the guidebook is a text page apart from the board (ORV-302).
-   - The MVP keeps these three: the same typefaces for every brand, and two logo kinds, the name alone or a symbol with the name (ORV-298); the guidebook always says "draft" (ORV-302); personality is five scales of 1 to 5 (ORV-291). Default: keep them, and rule on them after the owner's own walk.
+   - The MVP keeps these three: the same typefaces for every brand, and two logo kinds, the name alone or a symbol with the name (ORV-298); the guidebook always says "draft" (ORV-302); personality is five scales of 1 to 5 (ORV-291).
+   - One new default comes with the MVP: a hand-drawn link goes only into the mood board, the colour and the logo, at most three into each, and the links the system draws cannot be removed (ORV-372).
+   - Default: keep the three and the new one, and rule on them after the owner's own walk.
 8. **Smaller answers open since November.** Lessons L-0050 to L-0052; three points where the orivilo profile differs from the brand spec in ORV-216; old cards ORV-191, 157, 143, 152; the approval files for five guard cards ORV-196, 193, 163, 147, 166; who scores the AI reading evaluation; the size of the sample pieces on the sign-in screen at 1024 to 1199 wide (ORV-352 comment 11273); the designs of ORV-126 and ORV-127. Default: none blocks A; they are asked as one list.
 
 Decided:
@@ -245,6 +248,7 @@ Decided:
 10. **The order A to D.** The owner, 2026-12-07. The order of B to D stands; the content of A changed with decision 9.
 11. **AI image generation for the logo.** The owner, 2026-12-07: approved, and the image count and the estimated cost are stated before each real run.
 12. **How AI is paid for.** The owner, 2026-12-23: the app pays from OpenRouter credits and keeps zero data retention. Tests on made-up data only may use the free Anthropic credit through a separate set-up, never on staging, which holds the owner's real projects. Logo images cannot use that credit, because their models are Google's (ORV-284).
+13. **Hand-drawn links in the MVP.** The owner, 2026-12-24: a link drawn by hand means "use this node too when you draft that one", for example from the audience into the logo. Nothing is drafted again until the person asks, and the cost shows first (ORV-372). The MVP moved from about 31 December to about 1 January for it.
 
 ## 10. Not in the Intent Studio MVP (handoff section 19)
 

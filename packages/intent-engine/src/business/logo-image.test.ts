@@ -12,12 +12,15 @@ import {
 } from "../openrouter-image.fixtures";
 import {
   ARCHITECTURE,
+  AXES,
   DONE,
   FOUNDATION_A,
   IDEA,
+  IDEA_TEXT,
   LINEUP,
   LOGO_TYPE,
   NAME,
+  NO_COLOUR,
   PERSONALITY,
   project,
   SKIPPED,
@@ -54,7 +57,7 @@ const ready = (saved: SavedBusiness): LogoFrameReady => {
 
 // Row 1's six views: (a) DONE, then DONE without each of LINEUP, LOGO_TYPE, the name, the idea.
 const VIEW_A = DONE;
-const VIEW_B = project("agreed", [...FOUNDATION_A, TYPOGRAPHY(), LOGO_TYPE(false)]);
+const VIEW_B = NO_COLOUR;
 const VIEW_C = project("agreed", [
   PERSONALITY(),
   ARCHITECTURE(false),
@@ -63,6 +66,15 @@ const VIEW_C = project("agreed", [
   ...VISUAL,
 ]);
 const VIEW_D = project("agreed", [...FOUNDATION_A, LINEUP(), TYPOGRAPHY()]);
+// Sub-brands: no logo type, a drafted one included.
+const SUB_BRANDS = project("agreed", [
+  PERSONALITY(),
+  ARCHITECTURE(true),
+  NAME(),
+  IDEA("written"),
+  LINEUP(),
+  TYPOGRAPHY(),
+]);
 const VIEW_E = project("agreed", [
   PERSONALITY(),
   ARCHITECTURE(false),
@@ -101,9 +113,17 @@ describe("the frame (T1, row 1)", () => {
     });
   });
 
-  it("(d) without the logo type answer and (e) without the name and the answer wait for logo-type", () => {
-    expect(frameOf(VIEW_D)).toEqual({ status: "waiting", waitingFor: ["logo-type"] });
-    expect(frameOf(VIEW_E)).toEqual({ status: "waiting", waitingFor: ["logo-type"] });
+  it("(d) without the logo type answer and (e) without the name and the answer take drafts", () => {
+    expect(frameOf(VIEW_D)).toEqual({ ...FRAME_A, drafts: ["logo-type"] });
+    expect(frameOf(VIEW_E)).toEqual({
+      ...FRAME_A,
+      name: "คลินิกฟัน",
+      drafts: ["name", "logo-type"],
+    });
+  });
+
+  it("waits for the logo type with sub-brands, which no draft stands in for", () => {
+    expect(frameOf(SUB_BRANDS)).toEqual({ status: "waiting", waitingFor: ["logo-type"] });
   });
 
   it("(f) without the core idea waits for core-idea", () => {
@@ -111,7 +131,7 @@ describe("the frame (T1, row 1)", () => {
   });
 
   it("names both in node number order, core-idea first, when neither is ready", () => {
-    const neither = project("agreed", [PERSONALITY(), ARCHITECTURE(false), LINEUP(), TYPOGRAPHY()]);
+    const neither = project("agreed", [PERSONALITY(), ARCHITECTURE(true), LINEUP(), TYPOGRAPHY()]);
     expect(frameOf(neither)).toEqual({ status: "waiting", waitingFor: ["core-idea", "logo-type"] });
   });
 
@@ -127,15 +147,12 @@ describe("the frame (T1, row 1)", () => {
     expect(FRAME_A.logoType).toBe("wordmark");
   });
 
-  it("with no typography answer is made without typography, and without both in that order", () => {
+  it("with no typography or lineup answer takes the drafted style and the candidate colour", () => {
     const noType = project("agreed", [...FOUNDATION_A, LINEUP(), LOGO_TYPE(false)]);
-    expect(ready(noType)).toMatchObject({ displayStyle: null, madeWithout: ["typography"] });
-    const neither = project("agreed", [...FOUNDATION_A, LOGO_TYPE(false)]);
-    expect(ready(neither)).toMatchObject({
-      signature: null,
-      displayStyle: null,
-      madeWithout: ["color", "typography"],
-    });
+    expect(ready(noType)).toEqual({ ...FRAME_A, drafts: ["typography"] });
+    const neither = ready(project("agreed", [...FOUNDATION_A, LOGO_TYPE(false)]));
+    expect(neither.signature).not.toBeNull();
+    expect(neither).toMatchObject({ madeWithout: [], drafts: ["color", "typography"] });
   });
 
   it("lists the provisional marks of the logo type and of a skipped core idea in node number order", () => {
@@ -362,7 +379,7 @@ describe("the prompt (T2, row 2)", () => {
   });
 
   it("throws on a waiting frame and builds nothing", () => {
-    expect(() => logoPromptsOf(frameOf(VIEW_D))).toThrow("A waiting frame has no prompt.");
+    expect(() => logoPromptsOf(frameOf(SUB_BRANDS))).toThrow("A waiting frame has no prompt.");
     expect(() => logoPromptsOf({ status: "waiting", waitingFor: ["core-idea"] })).toThrow();
   });
 
@@ -670,7 +687,7 @@ describe("one round (T6, row 6)", () => {
     // The refusals of row 32: a waiting frame (row 1 (d)), a prompt list and an object literal
     // that is not a frame. Each rejects before any fetch and any onCall.
     it.each([
-      ["the waiting frame of row 1 (d)", frameOf(VIEW_D)],
+      ["the waiting frame of row 1 (d)", frameOf(SUB_BRANDS)],
       [
         'the prompt list [{ variation: 0, prompt: "a logo" }]',
         [{ variation: 0, prompt: "a logo" }],
@@ -691,5 +708,64 @@ describe("one round (T6, row 6)", () => {
     expect(LOGO_ROUND_REQUESTS).toBe(4);
     expect(LOGO_ROUND_ABORT_MS).toBe(65_320);
     expect(LOGO_IMAGE_ADAPTER).toEqual({ id: "openrouter-image", version: "1" });
+  });
+});
+
+// ORV-368 row 11, tech notes section 6: the frame of a round from drafted values.
+describe("the frame of drafts", () => {
+  const made = {
+    intakeId: "intake-b",
+    modelId: "stand-in/model",
+    adapter: { id: "a", version: "1" },
+    promptVersion: "p",
+  };
+  const axes = AXES as NonNullable<SavedBusiness["brandDraft"]>["brand"]["personality"]["axes"];
+  const drafted: SavedBusiness = {
+    ...project("open", [LINEUP()]),
+    positioning: {
+      intakeId: "intake-b",
+      choice: null,
+      draft: {
+        ...made,
+        id: "pd",
+        job: "positioning-draft",
+        options: [{ statement: "A", quotes: [] }],
+      },
+    },
+    brandDraft: {
+      ...made,
+      id: "bd",
+      job: "brand-draft",
+      options: [IDEA_TEXT, "two", "three"].map((statement) => ({ statement, quotes: [] })),
+      brand: {
+        personality: { words: ["calm", "clear", "warm"], never: "loud", axes },
+        on: { positioning: "A" },
+      },
+    },
+  };
+
+  it("is ready before any answer, and names every node still a draft in node number order", () => {
+    expect(ready(drafted)).toEqual({
+      ...FRAME_A,
+      name: "คลินิกฟัน",
+      drafts: ["name", "core-idea", "logo-type", "color", "typography"],
+    });
+  });
+
+  it("gives the prompts of the same values agreed", () => {
+    const agreed = { ...FRAME_A, name: "คลินิกฟัน" };
+    expect(logoPromptsOf(ready(drafted))).toEqual(logoPromptsOf(agreed));
+  });
+
+  it("takes the person's core idea over the drafted one", () => {
+    const frame = ready({ ...drafted, foundation: [LINEUP(), IDEA("written")] });
+    expect(frame.coreIdea).toEqual({ skipped: false, statement: IDEA_TEXT });
+    expect(frame.drafts).toEqual(["name", "logo-type", "color", "typography"]);
+  });
+
+  it("accepts the five node names in `drafts` and no other", () => {
+    const all = ["name", "core-idea", "logo-type", "color", "typography"] as const;
+    expect(logoFrameSchema.parse({ ...FRAME_A, drafts: all }).drafts).toEqual(all);
+    expect(() => logoFrameSchema.parse({ ...FRAME_A, drafts: ["positioning"] })).toThrow();
   });
 });

@@ -8,9 +8,16 @@ import {
   sql,
 } from "@orivilo/db";
 import { createTestDatabase, HAS_TEST_DATABASE, type TestDatabase } from "@orivilo/db/testing";
-import { PERSONALITY_AXES, STAND_IN_LINEUP } from "@orivilo/intent-engine";
+import {
+  type BrandDraft,
+  draftBrand,
+  draftPositioning,
+  PERSONALITY_AXES,
+  STAND_IN_LINEUP,
+} from "@orivilo/intent-engine";
 import { testUtils } from "better-auth/plugins";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { brandDraftService } from "./brand-draft.ts";
 import { BusinessError, businessService } from "./business.ts";
 import { createAuth } from "./config.ts";
 import { foundationService, readFoundation } from "./foundation.ts";
@@ -130,10 +137,14 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
         projectId: a.projectId,
         node: "identity-frame",
         kind: "given",
-        payload: { axes, person: PERSON },
+        payload: { axes, person: PERSON, on: { positioning: STATEMENT } },
         createdBy: a.user.id,
       });
-      expect(Object.keys((rows[0]?.payload ?? {}) as object).sort()).toEqual(["axes", "person"]);
+      expect(Object.keys((rows[0]?.payload ?? {}) as object).sort()).toEqual([
+        "axes",
+        "on",
+        "person",
+      ]);
     });
 
     it("saves a skip with an empty payload", async () => {
@@ -301,7 +312,7 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
     it("refuses both when the agreed positioning belongs to an older intake (stale)", async () => {
       const a = await create("fe-wait-stale@example.com", "Fws");
       await t.admin.insert(businessIntake).values({
-        id: "bi-fe-stale",
+        id: `bi-${a.projectId}`,
         workspaceId: a.workspaceId,
         projectId: a.projectId,
         version: "intake-1",
@@ -327,14 +338,12 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
 
   // Row 7, "given stays given".
   describe("given stays given", () => {
-    it("refuses a second given, a skip after a given and a second skip, and keeps what was saved", async () => {
+    it("refuses a skip after a given and a second skip, and keeps what was saved", async () => {
       const a = await create("fe-stays@example.com", "Fst");
       await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
-      for (const entry of [given(a.projectId), skip(a.projectId)]) {
-        expect((await refusal(foundation.enter(a.headers, a.workspaceId, entry))).reason).toBe(
-          "out-of-order",
-        );
-      }
+      expect(
+        (await refusal(foundation.enter(a.headers, a.workspaceId, skip(a.projectId)))).reason,
+      ).toBe("out-of-order");
       const b = await create("fe-stays-skip@example.com", "Fsk");
       await foundation.enter(b.headers, b.workspaceId, skip(b.projectId));
       expect(
@@ -547,15 +556,11 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       ]);
     });
 
-    it("refuses a second answer and a second name, and keeps what was saved", async () => {
+    it("refuses a second answer, and keeps what was saved", async () => {
       const a = await create("fe-arch-twice@example.com", "Fat");
       await foundation.enter(a.headers, a.workspaceId, answer(a.projectId, true));
       await foundation.enter(a.headers, a.workspaceId, named(a.projectId, "First"));
-      for (const entry of [
-        answer(a.projectId, true),
-        answer(a.projectId, false),
-        named(a.projectId, "Second"),
-      ]) {
+      for (const entry of [answer(a.projectId, true), answer(a.projectId, false)]) {
         expect((await refusal(foundation.enter(a.headers, a.workspaceId, entry))).reason).toBe(
           "out-of-order",
         );
@@ -1244,7 +1249,9 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       const a = await create("fe-idea-bare@example.com", "Fib");
       await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
       await foundation.enter(a.headers, a.workspaceId, idea(a.projectId, STATEMENT, "   "));
-      expect((await rowsOfIdea(a.projectId))[0]?.payload).toEqual({ statement: STATEMENT });
+      // `on` is what the idea rested on (ORV-362), not an answer.
+      const on = { positioning: STATEMENT, personality: { axes, person: PERSON } };
+      expect((await rowsOfIdea(a.projectId))[0]?.payload).toEqual({ statement: STATEMENT, on });
       const b = await create("fe-idea-skip@example.com", "Fik");
       await foundation.enter(b.headers, b.workspaceId, given(b.projectId));
       await foundation.enter(b.headers, b.workspaceId, ideaSkip(b.projectId));
@@ -1305,18 +1312,23 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       expect((await rowsOfIdea(b.projectId)).map((r) => r.kind)).toEqual(["written"]);
     });
 
-    it("row 32: after a written idea, a written and a skipped entry are refused and the first stays", async () => {
+    it("row 32: after a written idea, a skipped entry is refused and the idea stays", async () => {
       const a = await create("fe-idea-stays@example.com", "Fiy");
       await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
       await foundation.enter(a.headers, a.workspaceId, idea(a.projectId, STATEMENT, REMEMBER));
-      for (const entry of [idea(a.projectId, "another idea"), ideaSkip(a.projectId)]) {
-        expect((await refusal(foundation.enter(a.headers, a.workspaceId, entry))).reason).toBe(
-          "out-of-order",
-        );
-      }
+      expect(
+        (await refusal(foundation.enter(a.headers, a.workspaceId, ideaSkip(a.projectId)))).reason,
+      ).toBe("out-of-order");
       const rows = await rowsOfIdea(a.projectId);
       expect(rows.map((r) => [r.kind, r.payload])).toEqual([
-        ["written", { statement: STATEMENT, remember: REMEMBER }],
+        [
+          "written",
+          {
+            statement: STATEMENT,
+            remember: REMEMBER,
+            on: { positioning: STATEMENT, personality: { axes, person: PERSON } },
+          },
+        ],
       ]);
       const b = await create("fe-idea-stays2@example.com", "Fy2");
       await foundation.enter(b.headers, b.workspaceId, given(b.projectId));
@@ -1384,6 +1396,427 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
         );
       const error = await refusal(business.open(a.headers, a.workspaceId, a.projectId));
       expect(error.reason).toBe("invalid-stored");
+    });
+  });
+
+  // ORV-368 tech notes section 7, `foundation-entry-2` at the door (spec rows 6 and 9).
+  describe("answering while a source is still a draft", () => {
+    const MODEL = "anthropic/claude-sonnet-5.5";
+    const IDEA = "Roasted coffee for office workers";
+    const FIRST = "Fresh beans for the office";
+    const DRAFTED = [FIRST, "Coffee at work, every week"];
+    const deps = () => ({
+      db: t.app,
+      getSession: (headers: Headers) => auth.api.getSession({ headers }),
+    });
+    const project_ = async (email: string, value?: string) => {
+      const a = await signIn(email, "Draft");
+      const { projectId } = await business.create(a.headers, a.workspaceId, {
+        projectName: "Drafted",
+        idea: IDEA,
+        ...(value === undefined ? {} : { value }),
+      });
+      const [intake] = await t.admin
+        .select({ id: businessIntake.id })
+        .from(businessIntake)
+        .where(eq(businessIntake.projectId, projectId));
+      return { ...a, projectId, intakeId: intake?.id ?? "" };
+    };
+    type Who = Awaited<ReturnType<typeof project_>>;
+    const draftedPositioningOf = async (a: Who) => {
+      const record = await draftPositioning(
+        { intake: { idea: IDEA, value: "Fresh beans" }, intakeId: a.intakeId },
+        {
+          complete: async () =>
+            JSON.stringify({
+              options: DRAFTED.map((statement) => ({
+                statement,
+                quotes: [
+                  { answer: "value", text: "Fresh beans" },
+                  { answer: "idea", text: "office workers" },
+                ],
+              })),
+            }),
+          model: MODEL,
+        },
+      );
+      await positioning.saveDraft(a.headers, a.workspaceId, record);
+    };
+    const brandDraftOf = async (a: Who, value?: string) => {
+      const record = await draftBrand(
+        {
+          intake: { idea: IDEA, ...(value === undefined ? {} : { value }) },
+          intakeId: a.intakeId,
+          positioning: value === undefined ? null : { status: "draft", statement: FIRST },
+        },
+        {
+          complete: async () =>
+            JSON.stringify({
+              personality: {
+                words: ["warm", "plain", "steady"],
+                never: "rushed",
+                scales: { playful: 2, expressive: 3, structured: 4, warm: 5, premium: 1 },
+              },
+              ideas: ["One", "Two", "Three"].map((statement) => ({
+                statement,
+                quotes: [{ answer: "idea", text: "Roasted coffee" }],
+              })),
+            }),
+          model: MODEL,
+        },
+      );
+      await brandDraftService(deps()).save(a.headers, a.workspaceId, record);
+    };
+    const own = (projectId: string) => ({
+      projectId,
+      node: "color",
+      kind: "own",
+      payload: { hex: "#336699" },
+    });
+
+    it("takes a personality over a drafted positioning, and records what it rested on", async () => {
+      const a = await project_("fe2-drafted@example.com", "Fresh beans");
+      expect(
+        (await refusal(foundation.enter(a.headers, a.workspaceId, given(a.projectId)))).reason,
+      ).toBe("out-of-order");
+      expect(await rowsOf(a.projectId)).toEqual([]);
+      await draftedPositioningOf(a);
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      expect((await rowsOf(a.projectId)).map((r) => r.payload)).toEqual([
+        { axes, person: PERSON, on: { positioning: FIRST } },
+      ]);
+    });
+
+    it("adds one entry over a draft and leaves every other row as it was", async () => {
+      const a = await project_("fe2-one@example.com", "Fresh beans");
+      await draftedPositioningOf(a);
+      await brandDraftOf(a, "Fresh beans");
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      const before = await rowsOf(a.projectId);
+      await foundation.enter(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        node: "core-idea",
+        kind: "written",
+        payload: { statement: "Fresh every morning" },
+      });
+      const after = await rowsOf(a.projectId);
+      expect(after).toHaveLength(before.length + 1);
+      expect(after).toEqual(expect.arrayContaining(before));
+    });
+
+    it("takes an own colour from the drafted personality over a drafted positioning", async () => {
+      const a = await project_("fe2-colour@example.com", "Fresh beans");
+      await draftedPositioningOf(a);
+      await brandDraftOf(a, "Fresh beans");
+      await foundation.enter(a.headers, a.workspaceId, own(a.projectId));
+      expect((await rowsOf(a.projectId)).map((r) => r.kind)).toEqual(["own"]);
+    });
+
+    it("with no value answer takes an own colour once a brand draft is stored", async () => {
+      const a = await project_("fe2-novalue@example.com");
+      expect(
+        (await refusal(foundation.enter(a.headers, a.workspaceId, own(a.projectId)))).reason,
+      ).toBe("out-of-order");
+      await brandDraftOf(a);
+      await foundation.enter(a.headers, a.workspaceId, own(a.projectId));
+      expect((await rowsOf(a.projectId)).map((r) => r.kind)).toEqual(["own"]);
+    });
+  });
+
+  // ORV-362 tech notes sections 4.2 and 5, T "3, 5" and "Again" (spec rows 3 and 5, ADR 0029).
+  describe("answers from a draft, saved again", () => {
+    const IDEAS = ["Fresh every week", "Good mornings at work", "The office tastes better"];
+    const WORDS = "warm, plain, steady";
+    const NEVER = "rushed";
+    const DRAFTED = { playful: 25, expressive: 50, structured: 75, warm: 100, premium: 0 };
+    const typed = JSON.stringify({
+      personality: {
+        words: WORDS.split(", "),
+        never: NEVER,
+        scales: { playful: 2, expressive: 3, structured: 4, warm: 5, premium: 1 },
+      },
+      ideas: IDEAS.map((statement) => ({
+        statement,
+        quotes: [{ answer: "idea", text: "Roasted coffee" }],
+      })),
+    });
+
+    /** Saves the brand draft of the project's one intake and gives its id. */
+    const drafted = async (a: Awaited<ReturnType<typeof create>>) => {
+      const deps = {
+        db: t.app,
+        getSession: (headers: Headers) => auth.api.getSession({ headers }),
+      };
+      const [intake] = await t.admin
+        .select({ id: businessIntake.id })
+        .from(businessIntake)
+        .where(eq(businessIntake.projectId, a.projectId));
+      const record: BrandDraft = await draftBrand(
+        {
+          intake: { idea: "Roasted coffee for office workers" },
+          intakeId: intake?.id ?? "",
+          positioning: { status: "agreed", statement: STATEMENT },
+        },
+        { complete: async () => typed, model: "anthropic/claude-sonnet-5.5" },
+      );
+      const { draftId } = await brandDraftService(deps).save(a.headers, a.workspaceId, record);
+      return draftId;
+    };
+    const person = (projectId: string, draftId: string, over: Record<string, unknown> = {}) =>
+      given(projectId, {
+        payload: {
+          axes: DRAFTED,
+          person: WORDS,
+          never: NEVER,
+          draft: { id: draftId },
+          ...over,
+        },
+      });
+    const written = (projectId: string, payload: Record<string, unknown>) => ({
+      projectId,
+      node: "core-idea",
+      kind: "written",
+      payload,
+    });
+    const payloads = async (projectId: string, node: string) =>
+      (
+        await t.admin
+          .select()
+          .from(businessFoundationEntry)
+          .where(eq(businessFoundationEntry.projectId, projectId))
+          .orderBy(businessFoundationEntry.createdAt)
+      )
+        .filter((r) => r.node === node)
+        .map((r) => r.payload);
+
+    it("stores a picked personality and idea as the draft's own, with what each rested on", async () => {
+      const a = await create("fe-pick@example.com", "Pick");
+      const id = await drafted(a);
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        person(a.projectId, id, { person: `  ${WORDS} `, never: ` ${NEVER}` }),
+      );
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        written(a.projectId, { statement: ` ${IDEAS[1]} `, draft: { id, option: 2 } }),
+      );
+      const personality = { axes: DRAFTED, person: WORDS, never: NEVER };
+      expect(await payloads(a.projectId, "identity-frame")).toEqual([
+        { ...personality, draft: { id, as: "picked" }, on: { positioning: STATEMENT } },
+      ]);
+      expect(await payloads(a.projectId, "core-idea")).toEqual([
+        {
+          statement: IDEAS[1],
+          draft: { id, option: 2, as: "picked" },
+          on: { positioning: STATEMENT, personality },
+        },
+      ]);
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.foundation).toHaveLength(2);
+    });
+
+    it("keeps the person's own text of an edited one", async () => {
+      const a = await create("fe-edit@example.com", "Edit");
+      const id = await drafted(a);
+      await foundation.enter(a.headers, a.workspaceId, person(a.projectId, id, { never: "loud" }));
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        written(a.projectId, { statement: "My own turn of it", draft: { id, option: 1 } }),
+      );
+      const personality = { axes: DRAFTED, person: WORDS, never: "loud" };
+      expect(await payloads(a.projectId, "identity-frame")).toEqual([
+        { ...personality, draft: { id, as: "edited" }, on: { positioning: STATEMENT } },
+      ]);
+      expect(await payloads(a.projectId, "core-idea")).toEqual([
+        {
+          statement: "My own turn of it",
+          draft: { id, option: 1, as: "edited" },
+          on: { positioning: STATEMENT, personality },
+        },
+      ]);
+    });
+
+    it("records a null positioning after a skip", async () => {
+      const a = await create("fe-draft-skip@example.com", "Skipped", "skipped");
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      expect(await payloads(a.projectId, "identity-frame")).toEqual([
+        { axes, person: PERSON, on: { positioning: null } },
+      ]);
+    });
+
+    it("refuses `as` or `on` from a client, and writes nothing", async () => {
+      const a = await create("fe-as-on@example.com", "Forger");
+      const id = await drafted(a);
+      for (const entry of [
+        person(a.projectId, id, { draft: { id, as: "picked" } }),
+        person(a.projectId, id, { on: { positioning: "forged" } }),
+        written(a.projectId, { statement: "s", draft: { id, option: 1, as: "picked" } }),
+        written(a.projectId, { statement: "s", on: { positioning: null, personality: null } }),
+      ]) {
+        expect((await refusal(foundation.enter(a.headers, a.workspaceId, entry))).reason).toBe(
+          "invalid-input",
+        );
+      }
+      expect(await rowsOf(a.projectId)).toEqual([]);
+    });
+
+    // Review F1 of PR 321, F2: a second save keeps the source, after a new intake too.
+    it("keeps the source of a picked answer saved again, after a new intake too, and its model's name", async () => {
+      const a = await create("fe-resave@example.com", "Resave");
+      const id = await drafted(a);
+      const picked = person(a.projectId, id);
+      const personality = { axes: DRAFTED, person: WORDS, never: NEVER };
+      const again = () =>
+        foundation.enter(a.headers, a.workspaceId, given(a.projectId, { payload: personality }));
+      const idea = (statement: string) =>
+        foundation.enter(a.headers, a.workspaceId, written(a.projectId, { statement }));
+      const sources = async (node: string) =>
+        (await payloads(a.projectId, node)).map((p) => (p as { draft?: unknown }).draft);
+
+      await foundation.enter(a.headers, a.workspaceId, picked);
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        written(a.projectId, { statement: IDEAS[1], draft: { id, option: 2 } }),
+      );
+      // Unchanged.
+      await again();
+      await idea(IDEAS[1] ?? "");
+
+      await t.admin.insert(businessIntake).values({
+        id: `bi-${a.projectId}`,
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        version: "intake-1",
+        idea: "Roasted coffee for office workers",
+        createdBy: a.user.id,
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      await positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: STATEMENT,
+      });
+      // Unchanged after the new intake, by no key and by the key the answer holds; then changed.
+      await again();
+      await idea(IDEAS[1] ?? "");
+      await foundation.enter(a.headers, a.workspaceId, picked);
+      await idea("My own turn of it");
+
+      const kept = { id, as: "picked" };
+      expect(await sources("identity-frame")).toEqual([kept, kept, kept, kept]);
+      expect(await sources("core-idea")).toEqual([
+        { ...kept, option: 2 },
+        { ...kept, option: 2 },
+        { ...kept, option: 2 },
+        { id, option: 2, as: "edited" },
+      ]);
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.brandDraft).toBeNull();
+      expect(opened.draftModels).toEqual({ [id]: "anthropic/claude-sonnet-5.5" });
+      // Another workspace reads none of it.
+      const other = await create("fe-resave-other@example.com", "Resave other");
+      expect(
+        (await business.open(other.headers, other.workspaceId, other.projectId)).draftModels,
+      ).toEqual({});
+    });
+
+    it("answers not-found for no such draft and for a draft of another project, workspace or intake", async () => {
+      const a = await create("fe-nf@example.com", "Nf");
+      const id = await drafted(a);
+      const other = await create("fe-nf-ws@example.com", "Nfw");
+      const otherId = await drafted(other);
+      const second = await business.create(a.headers, a.workspaceId, {
+        projectName: "Second",
+        idea: "Roasted coffee for office workers",
+      });
+      await positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: second.projectId,
+        statement: STATEMENT,
+      });
+      const refused = async (entry: unknown) =>
+        expect((await refusal(foundation.enter(a.headers, a.workspaceId, entry))).reason).toBe(
+          "not-found",
+        );
+      await refused(person(a.projectId, "0a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d"));
+      await refused(person(a.projectId, otherId));
+      await refused(person(second.projectId, id));
+      // A new intake: the draft of the older one is no longer this project's draft.
+      await t.admin.insert(businessIntake).values({
+        id: `bi-${a.projectId}`,
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        version: "intake-1",
+        idea: "Roasted coffee for office workers",
+        createdBy: a.user.id,
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      await positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: STATEMENT,
+      });
+      await refused(person(a.projectId, id));
+      expect(await rowsOf(a.projectId)).toEqual([]);
+      expect(await rowsOf(second.projectId)).toEqual([]);
+    });
+
+    it("saves a name, a personality and a core idea again: the newest is read, the first stays", async () => {
+      const a = await create("fe-again@example.com", "Again");
+      const named = (name: string) => ({
+        projectId: a.projectId,
+        node: "name",
+        kind: "given",
+        payload: { name },
+      });
+      for (const [first, second] of [
+        [named("First"), named("Second")],
+        [given(a.projectId), given(a.projectId, { payload: { axes, person: "calm" } })],
+        [
+          written(a.projectId, { statement: "first idea" }),
+          written(a.projectId, { statement: "second idea" }),
+        ],
+      ]) {
+        await foundation.enter(a.headers, a.workspaceId, first);
+        await foundation.enter(a.headers, a.workspaceId, second);
+      }
+      expect(await payloads(a.projectId, "name")).toEqual([{ name: "First" }, { name: "Second" }]);
+      expect(await payloads(a.projectId, "identity-frame")).toHaveLength(2);
+      expect(await payloads(a.projectId, "core-idea")).toHaveLength(2);
+      const read = (await business.open(a.headers, a.workspaceId, a.projectId)).foundation;
+      expect(read.map((e) => [e.node, e.payload])).toEqual(
+        expect.arrayContaining([
+          ["name", { name: "Second" }],
+          ["identity-frame", expect.objectContaining({ person: "calm" })],
+          ["core-idea", expect.objectContaining({ statement: "second idea" })],
+        ]),
+      );
+      expect(read).toHaveLength(3);
+    });
+
+    it("saves a given answer again while the positioning is out of date", async () => {
+      const a = await create("fe-again-stale@example.com", "Stale");
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      await t.admin.insert(businessIntake).values({
+        id: `bi-${a.projectId}`,
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        version: "intake-1",
+        idea: "Roasted coffee for office workers",
+        createdBy: a.user.id,
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      expect((await payloads(a.projectId, "identity-frame")).at(-1)).toEqual({
+        axes,
+        person: PERSON,
+        // The agreed words are of the older intake, and no draft of the newer one is stored.
+        on: { positioning: null },
+      });
     });
   });
 });

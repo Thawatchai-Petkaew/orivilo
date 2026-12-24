@@ -103,6 +103,8 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       .from(businessIntake)
       .where(eq(businessIntake.projectId, projectId));
     expect(rows).toHaveLength(1);
+    // ORV-368: with no second argument the run has no event.
+    expect((await service.open(a.headers, a.workspaceId, projectId)).run.events).toEqual([]);
     expect(rows[0]).toMatchObject({
       workspaceId: a.workspaceId,
       createdBy: a.user.id,
@@ -357,6 +359,8 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       const opened = await service.open(a.headers, a.workspaceId, a.projectId);
       expect(opened.reading).toBeNull();
       expect(opened.intakeId).toBe(a.intakeId);
+      // ORV-362: a new project has no brand draft either.
+      expect(opened.brandDraft).toBeNull();
     });
 
     it("saves a model reading once and replays it on every open (T40)", async () => {

@@ -1,0 +1,241 @@
+import { randomUUID } from "node:crypto";
+import { and, asc, businessIntake, businessRunEvent, desc, eq, project, sql } from "@orivilo/db";
+import type { Tx } from "@orivilo/db/client";
+import {
+  RUN_CLAIM_LIVE_MS,
+  RUN_OUTCOMES,
+  RUN_STEP_IDS,
+  type RunEvent,
+} from "@orivilo/intent-engine";
+import { z } from "zod";
+import { type AccessDeps, withWorkspace } from "./access.ts";
+import { BusinessError } from "./business.ts";
+
+/**
+ * The events of the run after the form (ORV-368 tech notes section 4), every call through the one
+ * door (ADR 0002). An event is one inserted `business_run_event` row of an intake; a row is never
+ * changed, and the run's state is worked out from the rows by `run-steps-1`. A run belongs to one
+ * set of answers, so a claim and a switch read the project's newest intake only. A claim guards
+ * against paying twice and nothing else: the door of a step checks session, limit, cap and
+ * preconditions again. Ids and closed words only; nothing here reaches a log line.
+ */
+
+const eventSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("started"), steps: z.array(z.string()), at: z.number() }),
+  z.object({ kind: z.literal("stopped"), at: z.number() }),
+  z.object({
+    kind: z.literal("claimed"),
+    id: z.string(),
+    step: z.string(),
+    by: z.enum(["run", "person"]),
+    at: z.number(),
+  }),
+  z.object({
+    kind: z.literal("ended"),
+    claimId: z.string(),
+    outcome: z.enum(RUN_OUTCOMES),
+    retryAt: z.number().nullable(),
+    at: z.number(),
+  }),
+]);
+
+const id = z.string().min(1).max(100);
+const claimInput = z
+  .object({ projectId: id, step: z.enum(RUN_STEP_IDS), by: z.enum(["run", "person"]) })
+  .strict();
+const endInput = z
+  .object({
+    projectId: id,
+    claimId: id,
+    outcome: z.enum(RUN_OUTCOMES),
+    /** Milliseconds since the epoch. */
+    retryAt: z.number().int().positive().nullable(),
+  })
+  .strict()
+  .refine((end) => end.retryAt === null || end.outcome === "ai-rate-limited");
+const setInput = z.object({ projectId: id, to: z.enum(["on", "stopped"]) }).strict();
+
+const parsed = <T extends z.ZodType>(schema: T, raw: unknown): z.output<T> => {
+  const checked = schema.safeParse(raw);
+  if (!checked.success) throw new BusinessError("invalid-input");
+  return checked.data;
+};
+
+/**
+ * The events of an intake of the workspace, oldest first, and the database's time: the clock that
+ * stamped them, so a claim's age holds whatever the server's clock says. Must run inside
+ * `withWorkspace`. A row changed outside the app fails as `invalid-stored`.
+ */
+export async function readRun(
+  tx: Tx,
+  workspaceId: string,
+  intakeId: string,
+): Promise<{ events: RunEvent[]; now: number }> {
+  const rows = await tx
+    .select()
+    .from(businessRunEvent)
+    .where(
+      and(eq(businessRunEvent.intakeId, intakeId), eq(businessRunEvent.workspaceId, workspaceId)),
+    )
+    .orderBy(asc(businessRunEvent.createdAt), asc(businessRunEvent.id));
+  const events = rows.map((row) => {
+    const event = eventSchema.safeParse({
+      ...row,
+      retryAt: row.retryAt?.getTime() ?? null,
+      at: row.createdAt.getTime(),
+    });
+    if (!event.success) throw new BusinessError("invalid-stored");
+    return event.data;
+  });
+  const [clock] = await tx.execute<{ now: number }>(
+    sql`select (extract(epoch from clock_timestamp()) * 1000)::float8 as now`,
+  );
+  if (!clock) throw new BusinessError("invalid-stored");
+  return { events, now: Math.floor(clock.now) };
+}
+
+/**
+ * The run's `started` event with every step, the ones whose cost the person was shown. It is written
+ * in the caller's transaction, so `create` saves it with the project.
+ */
+export async function insertStarted(
+  tx: Tx,
+  at: { workspaceId: string; intakeId: string; userId: string },
+): Promise<void> {
+  await tx.insert(businessRunEvent).values({
+    id: randomUUID(),
+    workspaceId: at.workspaceId,
+    intakeId: at.intakeId,
+    kind: "started",
+    steps: [...RUN_STEP_IDS],
+    createdBy: at.userId,
+  });
+}
+
+/**
+ * Locks the project row, so two requests for one project run one after the other, and gives the id
+ * of its newest intake. One `not-found` for another workspace's project, an unknown id and a project
+ * with no intake.
+ */
+async function lockNewestIntake(tx: Tx, workspaceId: string, projectId: string): Promise<string> {
+  const [found] = await tx
+    .select({ id: project.id })
+    .from(project)
+    .where(and(eq(project.id, projectId), eq(project.workspaceId, workspaceId)))
+    .for("update");
+  if (!found) throw new BusinessError("not-found");
+  const [intake] = await tx
+    .select({ id: businessIntake.id })
+    .from(businessIntake)
+    .where(and(eq(businessIntake.projectId, found.id), eq(businessIntake.workspaceId, workspaceId)))
+    .orderBy(desc(businessIntake.createdAt), desc(businessIntake.id))
+    .limit(1);
+  if (!intake) throw new BusinessError("not-found");
+  return intake.id;
+}
+
+export type RunClaim = { status: "claimed"; claimId: string } | { status: "not-now" };
+
+export function runService(deps: AccessDeps) {
+  return {
+    /**
+     * Claims a step on the project's newest answers. No claim while one of the step is live. The run
+     * also needs the newest switch to be `started` and to hold the step, no claim of its own that is
+     * live, and none of its own on this step ever.
+     */
+    async claim(headers: Headers, workspaceId: string, raw: unknown): Promise<RunClaim> {
+      const { projectId, step, by } = parsed(claimInput, raw);
+      return withWorkspace(deps, headers, workspaceId, "member", async ({ tx, userId }) => {
+        const intakeId = await lockNewestIntake(tx, workspaceId, projectId);
+        const { events, now } = await readRun(tx, workspaceId, intakeId);
+        const claims = events.filter((e) => e.kind === "claimed");
+        const ended = new Set(events.flatMap((e) => (e.kind === "ended" ? [e.claimId] : [])));
+        const live = claims.filter((c) => !ended.has(c.id) && now - c.at < RUN_CLAIM_LIVE_MS);
+        if (live.some((c) => c.step === step)) return { status: "not-now" };
+        if (by === "run") {
+          const switched = events
+            .filter((e) => e.kind === "started" || e.kind === "stopped")
+            .at(-1);
+          const allowed =
+            switched?.kind === "started" &&
+            switched.steps.includes(step) &&
+            !live.some((c) => c.by === "run") &&
+            !claims.some((c) => c.by === "run" && c.step === step);
+          if (!allowed) return { status: "not-now" };
+        }
+        const claimId = randomUUID();
+        await tx.insert(businessRunEvent).values({
+          id: claimId,
+          workspaceId,
+          intakeId,
+          kind: "claimed",
+          step,
+          by,
+          createdBy: userId,
+        });
+        return { status: "claimed", claimId };
+      });
+    },
+
+    /**
+     * Ends a claim of the project, on the intake it was claimed on, which may no longer be the
+     * newest. A claim not of this project is `not-found`; a second end is `not-saved`.
+     */
+    async end(headers: Headers, workspaceId: string, raw: unknown): Promise<void> {
+      const { projectId, claimId, outcome, retryAt } = parsed(endInput, raw);
+      await withWorkspace(deps, headers, workspaceId, "member", async ({ tx, userId }) => {
+        const [claim] = await tx
+          .select({ intakeId: businessRunEvent.intakeId })
+          .from(businessRunEvent)
+          .innerJoin(
+            businessIntake,
+            and(
+              eq(businessIntake.id, businessRunEvent.intakeId),
+              eq(businessIntake.workspaceId, businessRunEvent.workspaceId),
+            ),
+          )
+          .where(
+            and(
+              eq(businessRunEvent.id, claimId),
+              eq(businessRunEvent.kind, "claimed"),
+              eq(businessRunEvent.workspaceId, workspaceId),
+              eq(businessIntake.projectId, projectId),
+            ),
+          );
+        if (!claim) throw new BusinessError("not-found");
+        try {
+          await tx.insert(businessRunEvent).values({
+            id: randomUUID(),
+            workspaceId,
+            intakeId: claim.intakeId,
+            kind: "ended",
+            claimId,
+            outcome,
+            retryAt: retryAt === null ? null : new Date(retryAt),
+            createdBy: userId,
+          });
+        } catch {
+          throw new BusinessError("not-saved");
+        }
+      });
+    },
+
+    /** Stops the run of the project's newest answers, or starts it (again) with every step. */
+    async set(headers: Headers, workspaceId: string, raw: unknown): Promise<void> {
+      const { projectId, to } = parsed(setInput, raw);
+      await withWorkspace(deps, headers, workspaceId, "member", async ({ tx, userId }) => {
+        const intakeId = await lockNewestIntake(tx, workspaceId, projectId);
+        if (to === "on") return insertStarted(tx, { workspaceId, intakeId, userId });
+        await tx.insert(businessRunEvent).values({
+          id: randomUUID(),
+          workspaceId,
+          intakeId,
+          kind: "stopped",
+          createdBy: userId,
+        });
+      });
+    },
+  };
+}
+
+export type RunService = ReturnType<typeof runService>;
