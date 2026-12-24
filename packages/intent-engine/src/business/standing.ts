@@ -268,13 +268,11 @@ export function standingsOf(
 
 /**
  * A picture with a hex is compared by it, an older one by its signature family. The person's own
- * colour has no family, so an older picture is not marked for that alone (ORV-364).
+ * colour has no family, so it too puts an older picture drawn in a family out of date (ORV-364).
  */
 function colourDiffers(drawn: LogoFrameReady, now: LogoFrameReady): boolean {
   if (drawn.colour !== undefined) return drawn.colour !== now.colour;
-  if (drawn.signature === null || (now.signature === null && now.colour !== undefined))
-    return false;
-  return drawn.signature !== now.signature;
+  return drawn.signature !== null && drawn.signature !== now.signature;
 }
 
 /** Colour and letter style count only where the picture was drawn with one. */

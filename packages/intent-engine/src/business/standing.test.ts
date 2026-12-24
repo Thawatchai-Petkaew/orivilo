@@ -453,7 +453,7 @@ describe("out of date, and again (row 10)", () => {
     expect(logoOf(DONE, { ...older, signature: null }, true)).toBe("person person null");
   });
 
-  it("does not mark an older lime logo once the person's own colour leaves no family", () => {
+  it("marks an older picture drawn in a family once the brand has a colour of its own", () => {
     const own = {
       node: "color",
       kind: "own",
@@ -464,7 +464,8 @@ describe("out of date, and again (row 10)", () => {
     const over = { ...DONE, entries: [...(DONE.entries ?? []), fx.entry(own)] };
     const older = { colour: undefined as unknown as string, signature: "lime" as const };
     expect(readyFrame(over).signature).toBeNull();
-    expect(logoOf(over, older, true)).toBe("person person null");
+    expect(logoOf(over, older, true)).toBe("changed person logo");
+    expect(logoOf(over, older, false)).toBe("changed ai logo");
   });
 
   it("keeps a logo already drawn while the frame waits", () => {
