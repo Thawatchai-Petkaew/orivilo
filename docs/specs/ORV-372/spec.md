@@ -1,7 +1,7 @@
 ---
 issue: ORV-372
 lane: L
-version: 1
+version: 2
 ---
 
 # ORV-372: a person links nodes by hand, and the node it goes into uses it in its next draft
@@ -19,7 +19,7 @@ The numbers of the rows are the card's. Words in quotes are proposals until the 
 | 5   | A node has links                                           | It is drafted next                                                                                                                    | The panel names the linked nodes among the sources                                                                                                                                                                     | The draft uses the text each linked node holds at that moment, and the result records the nodes and the texts |
 | 6   | A result rests on a linked text                            | The link is removed, or the source's text changes                                                                                     | The same mark as row 4. When the value goes back to what it was, the mark clears                                                                                                                                       | As row 4                                                                                                      |
 | 7   | The mood board feeds the logo mark                         | They try to link the logo mark into the mood board                                                                                    | Refused while dragging, because it would go in a circle                                                                                                                                                                | Refused again on the server, and nothing is stored                                                            |
-| 8   | A node has nothing yet                                     | They try to link it                                                                                                                   | "{source}ยังไม่มีข้อมูลให้ใช้" / "{source} has nothing to use yet."                                                                                                                                                    | None                                                                                                          |
+| 8   | A node has nothing yet                                     | They try to link it                                                                                                                   | "{source} ยังไม่มีข้อมูลให้ใช้" / "{source} has nothing to use yet."                                                                                                                                                   | None                                                                                                          |
 | 9   | A node has three links                                     | They try a fourth                                                                                                                     | "เชื่อมเพิ่มได้ไม่เกินสามโนด เอาเส้นหนึ่งออกก่อน" / "You can link up to three nodes. Remove one first."                                                                                                                | None, also when two tabs try at the same moment                                                               |
 | 10  | A keyboard, a screen reader, or a pointer that cannot drag | They link nodes                                                                                                                       | The panel offers "ใช้ข้อมูลจากโนดอื่นด้วย" / "Also use another node" and lists only the nodes that would change something. The board's own keyboard connect works too, and every refusal is read out (WCAG 2.2, 2.5.7) | As rows 2 and 6                                                                                               |
 | 11  | A linked text holds an order to the model                  | The node it goes into is drafted                                                                                                      | A normal draft. The order is not carried out                                                                                                                                                                           | The text is recorded as data                                                                                  |
@@ -33,10 +33,11 @@ The owner decided on 2026-12-24 that people can draw links between nodes by hand
 ## Bounds
 
 - **One rule holds the card together:** a link means "use this node too when you draft that one". A link that would change nothing is refused.
-- **What takes a link:** the mood board (ORV-370), the colour (ORV-363) and the logo mark (ORV-364), up to three links each. What each of them can take, and the words of every refusal: `tech.md` section 2.
-- **Defaults the owner has not decided,** in section 09 of the Master Plan (item 7) until they answer: these three nodes, the number three, and that the brand's own links cannot be removed.
-- Competitive frame never goes into a picture, because its text names other brands (ADR 0009 point 6).
-- No AI call, price, limit or model is added. The evaluation sets of ORV-363, ORV-364 and ORV-370 hold the cases with a linked text. If one of them does not, the count and the cost of a run go to the owner before it starts.
+- **What takes a link:** the mood board (ORV-370) and the logo mark (ORV-364), up to three links each. What each of them can take, and the words of every refusal: `tech.md` section 2.
+- **The colour takes none.** Its request already reads all the person's answers and what the strategy nodes hold, so a link would change nothing. Someone who tries is told so.
+- **Defaults the owner has not decided,** in section 09 of the Master Plan until they answer: these two nodes, the number three, and that the brand's own links cannot be removed.
+- Competitive frame never goes into a picture, because its text names other brands (ADR 0009 point 6). In any other linked text a name from the person's own list of competitors is taken out, and the panel says so.
+- No AI call, price, limit or model is added, and no paid run of this card's own. The set of ORV-364 holds an ordinary linked text and one that holds an order. The set of ORV-370 holds only the order so far; its second run, which waits for the owner's yes in any case, takes ordinary linked texts into brands it draws anyway.
 - The board mode, the undo history and the door are those of ORV-382. The look rule of ORV-110 comment 11542 holds.
 - A linked text is untrusted. Security reviews round 0 of both server PRs: `tech.md` section 9.
 - Thai and English together. No middle dot and no long dash.
@@ -45,13 +46,13 @@ The owner decided on 2026-12-24 that people can draw links between nodes by hand
 
 Three PRs, one more than the card says, so that the first can be built before rounds 3 and 4 are merged. The builder writes each PR's number here before the qa walk.
 
-- PR of the rules and the storage: rows 7, 9 and 12, and the data effect of rows 2 and 3
-- PR of the drafts: rows 5 and 11, and the data effect of rows 4 and 6
+- PR of the rules and the storage: rows 9 and 12, and the data effect of rows 2 and 3. It holds the logo mark's pairs, because the mood board is no node before ORV-370
+- PR of the drafts: rows 5, 7 and 11, and the data effect of rows 4 and 6
 - PR of the board and the panel: rows 1-10, 13
 
 ## Rows that render nothing
 
-In the first two PRs: every row they hold. They are proven in the engine's tests, at the doors and in the database tests.
+In the first two PRs: every row they hold. They are proven in the engine's tests, at the doors and in the database tests. qa walks the rows of the third signed in on staging (`docs/specs/ORV-382/tech.md` section 0).
 
 ## Out of scope
 
@@ -59,4 +60,5 @@ A link that takes the place of another one, dropping a link on the empty board t
 
 ## Changelog
 
+- v2 (2026-12-25): after the review of operations: the colour takes no link, a competitor's name is taken out instead of the link being refused, row 7 moves to the second PR, and what the evaluation sets really hold.
 - v1 (2026-12-25): first version, from the card.
