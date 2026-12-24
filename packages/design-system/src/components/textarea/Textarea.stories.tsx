@@ -107,6 +107,33 @@ export const AutoGrow: Story = {
   },
 };
 
+/** A narrower container wraps more lines: the box fits itself again, so no typed line is hidden. */
+export const FitsAgainWhenNarrower: Story = {
+  decorators: [inField],
+  args: {
+    rows: 1,
+    defaultValue: [
+      "How is this different from a chain cafe?",
+      "จุดยืนนี้ต่างจากร้านแฟรนไชส์ตรงไหน",
+      "And who is our main customer, really?",
+    ].join("\n"),
+  },
+  play: async ({ canvasElement }) => {
+    const textarea = within(canvasElement).getByLabelText("บรีฟ") as HTMLTextAreaElement;
+    const holder = textarea.closest<HTMLElement>(".max-w-md") as HTMLElement;
+    holder.style.width = "446px";
+    // `scrollHeight` leaves out the border, `offsetHeight` holds it: no line lies below the box.
+    const hidden = () => textarea.scrollHeight - textarea.offsetHeight;
+    await waitFor(() => expect(hidden()).toBeLessThanOrEqual(0));
+    const wide = textarea.getBoundingClientRect().height;
+    holder.style.width = "220px";
+    await waitFor(() => expect(textarea.getBoundingClientRect().height).toBeGreaterThan(wide));
+    await expect(hidden()).toBeLessThanOrEqual(0);
+    holder.style.width = "446px";
+    await waitFor(() => expect(textarea.getBoundingClientRect().height).toBe(wide));
+  },
+};
+
 /** The counter counts graphemes, not UTF-16 units (ORV-72, AC 4): `น้ำใจ` is 3, not 5. */
 export const Counter: Story = {
   decorators: [inField],

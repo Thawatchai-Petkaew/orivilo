@@ -133,6 +133,7 @@ export const th = {
     announce: "{name}: {state}",
     basisRules: "ตามกฎ",
     basisMock: "ข้อมูลจำลอง",
+    basisAi: "โดย AI",
     list: "รายการงาน",
   },
   chat: {

@@ -102,6 +102,26 @@ export function Textarea({
     document.fonts.ready.then(fit, () => undefined);
   }, [fit, value]);
 
+  // A narrower or wider box wraps the same words onto other lines. The frame between keeps the new
+  // height out of the observer's own pass.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.offsetWidth;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return;
+      width = el.offsetWidth;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [fit]);
+
   const handleInput = (event: InputEvent<HTMLTextAreaElement>) => {
     fit();
     if (counted && value === undefined) setOwnText(event.currentTarget.value);

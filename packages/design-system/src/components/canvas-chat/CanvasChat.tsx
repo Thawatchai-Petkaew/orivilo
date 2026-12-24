@@ -226,6 +226,11 @@ export function CanvasChat({
   // have changed size again, and must not read as the reader leaving the end.
   const pinnedAt = useRef<number | null>(null);
   const composing = useRef(false);
+  // The panel's log stands where a send put it, not at its end. `toQuestion`: a send waits for its
+  // question to be drawn. `atQuestion`: the newest question still stands at the top, so a change of
+  // size keeps it there.
+  const toQuestion = useRef(false);
+  const atQuestion = useRef(false);
   const listId = useId();
   const [ownMentions, setOwnMentions] = useState<readonly string[]>(defaultMentions ?? []);
   const ids = panel ? NO_MENTIONS : (mentions ?? ownMentions);
@@ -324,30 +329,53 @@ export function CanvasChat({
     pinnedAt.current = el.scrollTop;
   };
 
-  // The transcript follows the newest reply while it is at or near the end, and instantly.
+  /** How far the newest question is from its place, 8 px under the log's top (the log's padding). */
+  const fromQuestion = (el: HTMLElement) => {
+    const last = el.querySelector<HTMLElement>(".ds-chat__exchange:last-child");
+    if (!last?.parentElement) return null;
+    const under = parseFloat(getComputedStyle(last.parentElement).paddingTop) || 0;
+    return last.getBoundingClientRect().top - el.getBoundingClientRect().top - under;
+  };
+
+  const standAtQuestion = (el: HTMLElement) => {
+    const off = el.clientHeight === 0 ? null : fromQuestion(el);
+    if (off === null) return;
+    el.scrollTop += off;
+    atQuestion.current = true;
+  };
+
+  // The sidebar follows the newest reply while it is at or near the end, and instantly. The panel
+  // never follows: the words stay where they are read.
   useEffect(() => {
     const el = viewport();
     if (!el) return;
     const onScroll = () => {
+      if (panel) atQuestion.current = Math.abs(fromQuestion(el) ?? Infinity) <= 1;
       const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_SLACK;
-      if (!atEnd && el.scrollTop === pinnedAt.current) return;
+      if (!atEnd && (panel ? atQuestion.current : el.scrollTop === pinnedAt.current)) return;
       follow.current = atEnd;
       if (follow.current) setUnseen(false);
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [panel]);
   useLayoutEffect(() => {
     const el = viewport();
-    if (el && follow.current) pin(el);
+    if (!el) return;
+    if (!panel) {
+      if (follow.current) pin(el);
+    } else if (toQuestion.current) {
+      toQuestion.current = false;
+      standAtQuestion(el);
+    }
   }, [exchanges]);
-  // The panel's log also changes height with no new words: the field grows, the column is resized,
-  // the chat comes back into view. A reader at the end stays there.
+  // The panel's log also changes size with no new words: the field grows, the column is resized, the
+  // chat comes back into view. A question that stood at the top stays there.
   useEffect(() => {
     const el = viewport();
     if (!panel || !el) return;
     const observer = new ResizeObserver(() => {
-      if (follow.current) pin(el);
+      if (atQuestion.current) standAtQuestion(el);
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -471,6 +499,7 @@ export function CanvasChat({
       reply: undefined,
     };
     follow.current = true;
+    toQuestion.current = panel;
     setUnseen(false);
     if (retryId !== undefined && copyStatus?.exchangeId === retryId) {
       copyPress.current += 1;
@@ -923,6 +952,7 @@ export function CanvasChat({
             placeholder={ai ? m.chat.placeholderAi : m.chat.placeholder}
             maxLength={MAX_LENGTH}
             rows={1}
+            maxRows={panel ? 5 : undefined}
             value={draft}
             onChange={onDraftChange}
             onSelect={(event) => setCaret(event.currentTarget.selectionStart)}

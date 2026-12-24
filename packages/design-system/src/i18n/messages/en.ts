@@ -132,6 +132,7 @@ export const en: Messages = {
     announce: "{name}: {state}",
     basisRules: "By rules",
     basisMock: "Mock data",
+    basisAi: "By AI",
     list: "Job list",
   },
   chat: {

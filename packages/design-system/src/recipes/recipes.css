@@ -6708,8 +6708,34 @@ button.ds-tag__main {
 .ds-chat[data-variant="panel"] .ds-chat__log {
   padding-inline: var(--cmp-chat-line-gap) var(--ds-space-inline-lg);
 }
+/* A send puts the question at the top of the log: the last exchange is at least as tall as the log
+ * less the log's own padding, so a short answer can stand there too, with no scroll bar. */
+.ds-chat[data-variant="panel"] .ds-chat__scroll {
+  container-type: size;
+}
+.ds-chat[data-variant="panel"] .ds-chat__exchange:last-child {
+  min-block-size: calc(100cqb - var(--cmp-chat-padding-y) - var(--cmp-chat-padding-x));
+}
 .ds-chat[data-variant="panel"] .ds-chat__composer {
   padding: var(--cmp-chat-padding-y) 0 0;
+}
+/* More room over the scope line, so it never reads as the answer's next line. */
+.ds-chat[data-variant="panel"] .ds-chat__composer:has(> .ds-chat__scope) {
+  padding-block-start: var(--cmp-chat-padding-x);
+}
+/* Send stands on the middle of the field's last line: it takes that line's type to measure it. */
+.ds-chat[data-variant="panel"] .ds-chat__send {
+  margin-block-end: calc((1lh + 2 * var(--cmp-chat-line-gap) - var(--cmp-button-height-sm)) / 2);
+  font-size: var(--cmp-input-type-md-font-size);
+  line-height: var(--cmp-input-type-md-line-height);
+}
+.ds-chat[data-variant="panel"] .ds-chat__named {
+  margin-block-start: calc(var(--cmp-chat-turn-gap) - var(--cmp-chat-line-gap));
+}
+.ds-chat[data-variant="panel"] .ds-chat__cut,
+.ds-chat[data-variant="panel"] .ds-chat__failure p,
+.ds-chat[data-variant="panel"] .ds-chat__empty p {
+  text-wrap: balance;
 }
 /* One row at rest: the text and the round button, the button at the bottom end as the text grows.
  * From 1,800 characters the counter takes a row under them. */

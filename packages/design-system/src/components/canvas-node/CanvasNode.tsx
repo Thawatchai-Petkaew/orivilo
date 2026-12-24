@@ -144,7 +144,7 @@ export function CanvasNode({ id, data, selected, dragging }: CanvasNodeProps) {
   const basisWords: Record<ChatBasis, string> = {
     rules: m.taskBar.basisRules,
     mock: m.taskBar.basisMock,
-    ai: m.chat.basisAi,
+    ai: m.taskBar.basisAi,
   };
   const basis = data.basis ? basisWords[data.basis] : undefined;
   const status = data.status ? word(CANVAS_WORDS.status[data.status]) : undefined;

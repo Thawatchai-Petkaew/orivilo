@@ -721,7 +721,7 @@ export const Basis: Story = {
   },
 };
 
-/** Basis `ai` (ORV-369): a node made by AI says "AI", never "mock data" or "by rules". */
+/** Basis `ai` (ORV-369): a node made by AI says "By AI", the form "By rules" has, never "mock data" or "by rules". */
 export const BasisAi: Story = {
   render: () => (
     <NodeBoard
@@ -735,7 +735,7 @@ export const BasisAi: Story = {
       .getByText("เอไอ node")
       .closest(".ds-node")
       ?.querySelector(".ds-node__basis");
-    await expect(word).toHaveTextContent(/^AI$/);
+    await expect(word).toHaveTextContent(/^โดย AI$/);
     await expect(word).toBeVisible();
   },
 };
