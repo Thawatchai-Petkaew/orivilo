@@ -466,6 +466,9 @@ const POINTER_KEYS = ["business.next.inView", "business.state.fromAnswers"];
 /** The mark of a drafted value under "Drawn from" (ORV-368 tech notes section 6, review R2). */
 const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft"];
 
+/** The reason of the logo type's stand-in (ORV-368 tech notes section 5, R6). */
+const STAND_IN_KEYS = ["business.logoType.because.book"];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -478,6 +481,7 @@ describe("business catalog", () => {
           ...GUIDEBOOK_KEYS,
           ...LOGO_KEYS,
           ...DRAFT_MARK_KEYS,
+          ...STAND_IN_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,
