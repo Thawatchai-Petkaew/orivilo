@@ -1,6 +1,6 @@
 ---
 name: quality-gate
-description: Run the full automated gate with one command and quote its report. Use before raising G3 and before any handoff that claims work is complete.
+description: Run the full automated gate with one command and quote its report. Use before raising G3, before any handoff that claims work is complete, and when GitHub Actions cannot run the checks.
 ---
 
 # Quality gate
@@ -15,7 +15,7 @@ When the run needs variables (the test database URL), export them first:
 `export TEST_DATABASE_URL=<url> REQUIRE_DB_TESTS=1; pnpm quality-gate`. The gate record hook does not
 count `VAR=... pnpm quality-gate` (L-0047).
 
-It runs, in the order CI runs them: `format`, `scripts` (`pnpm test:scripts`), `lint`, `typecheck`, `contrast`, `test` (forced past the turbo cache and `--continue` so every package reports, with `REQUIRE_DB_TESTS=1` so a missing test database fails instead of skipping), `build`, `audit`. A failure does not stop the run; every step reports.
+It runs what CI runs, all but `pnpm check:knowledge`: `format`, `commits`, `scripts` (`pnpm test:scripts`), `lint`, `secrets`, `codescan`, `typecheck`, `contrast`, `test` (forced past the turbo cache and `--continue` so every package reports, with `REQUIRE_DB_TESTS=1` so a missing test database fails instead of skipping), `build`, `audit`. A failure does not stop the run; every step reports.
 
 Quote the report, never a summary of it:
 
@@ -35,3 +35,16 @@ As new checks land (resolver determinism, export/import round-trip, portal scope
 A check you could not run is "not run" with the reason. Never summarize a failure as a pass.
 
 Tests only: `QUALITY_GATE_STEPS_FILE` (a JSON list of steps) replaces the gate so the script's own tests can run it. A stub run reports `stepsSource: "stub"` and is always `ok: false` (exit 1), so it can never pass as evidence.
+
+## When GitHub cannot run the checks
+
+The owner's rule of 2026-12-25. GitHub Actions runs this set on every PR, and its `check` is the one that decides a merge. The repo is public (ORV-97 comment 10179), so these runs are free: they use none of the account's monthly minutes and go on when a private repo of the same account has spent them. If this repo goes private, it shares that quota and, on the free plan, loses its rulesets.
+
+Read the failed run before you blame the quota. A job that worked for minutes and failed in a step is a real failure: fix it. A job GitHub refused to start has no steps, and its annotation names the payment or the spending limit; in an outage the job stays queued.
+
+Only when GitHub cannot run them:
+
+1. Run the whole set once, on the PR's final head, in a Claude cloud session: `cloud-run.md`, beside this file, has the script and what differs there. Never buy minutes, and never give the owner's Mac this run as well.
+2. Post the result as a comment on the PR: `.quality-gate/report.md`, the `check:knowledge` line, the full head SHA and why GitHub did not run.
+3. The merge waits. Both rulesets accept only GitHub Actions' `check`, and `merge-check` reads the same, so the cloud report is evidence, not a pass. Only the owner may change that.
+4. When GitHub is back, let it run `check` on the PR, then merge. Do not run the cloud set again after the merge. Nothing reaches `main` before GitHub's own `check` is green, and a release with a migration needs GitHub as well (`migrate.yml`).
