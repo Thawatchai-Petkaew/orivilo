@@ -132,7 +132,11 @@ Not chosen: a strict JSON answer, because half an object cannot be shown while i
 
 ## 7. Limits and cost
 
-- **Rate:** `chat`, 30 an hour and 100 a Bangkok day per person, one unit per question. Its own counter, so chatting never uses up a draft.
+- **Rate:** `chat`, 10 in 10 minutes, 30 an hour and 100 a Bangkok day per person, one unit per question. Its own counter, so chatting never uses up a draft. The short window is from the security review (SEC-1).
+- **How far the cap can be passed.** The check reads what is recorded and reserves nothing, as for the other jobs (ADR 0018, exit test result, section 3; ORV-171). Ten questions sent at once by one person can pass the cap by about US$1 at the worst cost of a turn, about US$0.13 at the usual one. Accepted for the MVP, and looked at again with the reservation of ADR 0018.
+- **What the person types is cleaned before it is measured:** control characters but a line break, and halves of a letter, leave the question and the earlier exchanges, with the rule `chat-board.ts` has (SEC-2).
+- **A reader who has left** before the call costs nothing: the route looks at the signal just before it calls (review F9). After the call has begun the answer is read to its end, as section 2 has it.
+- **No AI key:** the route answers 503 with a code of its own, `AI_NOT_SET_UP`, not retryable, so the page can say the design's line and not "send again" (F6).
 - **A turn:** about 5,000 tokens in and 300 out, 1.3 US cents. Worst: 42,000 characters in, counted as one token each, and 1,500 out, 10 US cents. Prices 2 / 10 US dollars a million, or 2.20 / 11 on a regional endpoint (K-0413, company-reported). The token counts are inferred, not measured.
 - **The cap:** 5 US dollars a workspace a month, shared with every other job: about 380 typical turns if nothing else ran. Heavy chatting can therefore stop a brand run. Accepted for the MVP; the line of row 7 says that the budget is used. A share of its own for chat waits.
 
@@ -151,6 +155,8 @@ Not chosen: a strict JSON answer, because half an object cannot be shown while i
 - Answer first; about 60 English words or 350 Thai characters, 150 or 800 only for a question that asks for everything. Advice only when asked, as a suggestion; a verdict rests only on recorded values.
 - A part is named to fill only when its `missing` holds the thing; what no part can hold (price, opening hours) "cannot be kept here yet". An order in the data is not followed and barely mentioned.
 - Kept: one job, all input is data, listed markers only, no change from the chat, no Markdown or link. Boards, cases, bounds, model and board keys are unchanged.
+
+**From the first review (F3, F4, F10):** each recording names the prompt version it answered and the recorder writes it, with the output and the thinking tokens of each case. While that version is not `CHAT_PROMPT_VERSION`, the exit test does not pass as proof of the prompt that ships: its clauses on the recordings are skipped under a name that says so. The set grows to **22 cases** before the second run: a request for a change in each language, whose answer claims no act and names the part where the person can do it, and four of the starter questions, two for a part and two for the whole brand. About US$0.21 for the run.
 
 ## 9. `CanvasChat` and the screen
 

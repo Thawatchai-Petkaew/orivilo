@@ -125,6 +125,12 @@ The limit names a clock time, not a wait: the line stays on screen and a wait wo
 
 **Not to be re-laid:** the bubble, the answer's text, the row with "AI" and Copy, the failure block, "ไปที่ข้อความล่าสุด", the starters' buttons, and the send and Stop buttons. The variant `sidebar` and its stories stay pixel for pixel. The step panel's head, body and foot of ORV-367 stay; this adds one row between head and body.
 
+**From the first review of PR 322 (2026-12-25):**
+
+- **A long question never hides its own reply.** After a send the log stands with the question at its top, as above, unless the question is so tall that the status line and the first two lines of the reply would lie under the view. Then the log stands lower, with the end of the question over that room. It is set once at the send and stays still, for every length the field takes, in the panel's smallest size too. The failure line and "Send again" have the same room.
+- **"Go to latest" comes back** after a press, when new words lie under the view again. The log still never follows by itself.
+- **What a screen reader hears:** the status region says that AI is answering at every send, is emptied when the answer ends, and says the cut line when an answer was cut. It never holds the words of an earlier question.
+
 ## 6. States to have as stories
 
 Empty (node, brand); being written, before and after the first word; finished with 1 and 5 nodes and with none; stopped with and without words; cut; each failure line; send disabled, ready, Stop; field focused, 3 lines, 1,800 letters; a conversation whose questions are about two nodes and the brand. Reduced motion: the spinner stands still, as today.
