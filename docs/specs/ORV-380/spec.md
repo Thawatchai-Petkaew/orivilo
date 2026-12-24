@@ -1,7 +1,7 @@
 ---
 issue: ORV-380
 lane: L
-version: 1
+version: 2
 ---
 
 # ORV-380: one frame for every node, links coloured by what flows through them, and the first three typed bodies
@@ -58,4 +58,5 @@ ORV-374 (the board that fills itself), which this branch stands on. Beside it: O
 
 ## Changelog
 
+- v2 (2026-12-25): the design is in (`design.md`), its open points are settled there. The rule that lays the board out is built as ORV-387. No row changed.
 - v1 (2026-12-25): first version, from the card and the approved prototype.
