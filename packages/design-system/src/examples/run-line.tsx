@@ -24,11 +24,13 @@ import { failureReason, type RunHeld, standingOf, stepsUnderWay } from "./node-m
  * beside the board, and the offer on an old board. Where each stands is the board's.
  */
 
-export type RunLineState = { filled: number; total: number } & (
-  | { kind: "on" | "stopping" | "stopped" | "offline" }
-  /** The run ended with nothing agreed; `node` is where the person starts. */
-  | { kind: "done" | "part"; node: PathNodeId }
-);
+export type RunLineState = { filled: number; total: number } &
+  /** `offline`: no answer from the server. `refused`: it answered no. */
+  (
+    | { kind: "on" | "stopping" | "stopped" | "offline" | "refused" }
+    /** The run ended with nothing agreed; `node` is where the person starts. */
+    | { kind: "done" | "part"; node: PathNodeId }
+  );
 
 /** The state of the run's table, or null where the board shows today's next step. */
 export function runLineOf(
@@ -56,11 +58,12 @@ export function runLineOf(
   };
   if (run.state === "ended") return ended();
   if (held.halted === "unreachable") return { ...at, kind: "offline" };
+  if (held.halted === "refused") return { ...at, kind: "refused" };
   if (held.pending === "stop" || run.state === "stopped") {
     if (running) return { ...at, kind: "stopping" };
     return left ? { ...at, kind: "stopped" } : ended();
   }
-  return { ...at, kind: held.halted === "refused" ? "stopped" : "on" };
+  return { ...at, kind: "on" };
 }
 
 /** The titles of the step's nodes that the person has not settled, as one line. */
@@ -268,21 +271,21 @@ function Region({
           </>
         ) : null}
       </div>
-      {state.kind === "offline" ? <Offline /> : <RunFailures view={view} onRetry={onRetry} />}
+      {held.halted !== null && (state.kind === "offline" || state.kind === "refused") ? (
+        <Halted why={held.halted} />
+      ) : (
+        <RunFailures view={view} onRetry={onRetry} />
+      )}
     </section>
   );
 }
 
-function Offline() {
-  const m = useMessages();
-  return (
-    <Alert
-      variant="danger"
-      live="off"
-      title={m.business.run.offline}
-      description={m.business.run.offlineLine}
-    />
-  );
+/** Why the hook gave up until a press: no answer from the server, or a refusal. */
+function Halted({ why }: { why: NonNullable<RunHeld["halted"]> }) {
+  const run = useMessages().business.run;
+  const [title, description] =
+    why === "refused" ? [run.refused, run.refusedLine] : [run.offline, run.offlineLine];
+  return <Alert variant="danger" live="off" title={title} description={description} />;
 }
 
 export interface RunLineProps extends Omit<RunRegionProps, "onOpen"> {
@@ -326,6 +329,7 @@ export function RunLine({
       stopping: { text: words.stopping, working: true, button: go },
       stopped: { text: fill(words.lineStopped, counts), working: false, button: go },
       offline: { text: words.offline, working: false, button: go },
+      refused: { text: words.refused, working: false, button: go },
     }[state.kind];
   } else if (view.run !== undefined && view.run.state !== "none") {
     const failed = view.run.steps.find(
@@ -392,7 +396,7 @@ export function RunOffer({
           {words.offer}
         </Button>
       </Card>
-      {held.halted === "unreachable" ? <Offline /> : null}
+      {held.halted === null ? null : <Halted why={held.halted} />}
     </div>
   );
 }

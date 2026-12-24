@@ -137,6 +137,26 @@ export const NoAnswer: Story = {
     await expect(canvas.getAllByRole("status")).toHaveLength(1);
   },
 };
+export const Refused: Story = {
+  args: { held: { halted: "refused", pending: null } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(th.business.run.refused)).toBeVisible();
+    await expect(canvas.getByText(th.business.run.refusedLine)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: th.business.run.go })).toBeVisible();
+    await expect(canvas.getAllByRole("status")).toHaveLength(1);
+  },
+};
+export const RefusedEnglish: Story = {
+  args: { held: { halted: "refused", pending: null } },
+  decorators: [inEnglish],
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement).toHaveTextContent("Could not go on");
+    await expect(canvasElement).toHaveTextContent(
+      "What is drafted stays. Load this page again, then go on.",
+    );
+  },
+};
 export const Done: Story = { args: { moment: "done" } };
 export const DoneEnglish: Story = { args: { moment: "done" }, decorators: [inEnglish] };
 export const PartDone: Story = { args: { moment: "part" } };
@@ -168,6 +188,13 @@ export const OfferEnglish: Story = {
   decorators: [inEnglish],
 };
 
+export const OfferRefused: Story = {
+  args: { moment: "offer", part: "offer", held: { halted: "refused", pending: null } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(th.business.run.refusedLine)).toBeVisible();
+  },
+};
+
 /** The floating line is 50 px high, with 8 px of padding and the overlay shadow. */
 const expectFloating = async (canvasElement: HTMLElement) => {
   const card = canvasElement.querySelector("[data-run-float]") as HTMLElement;
@@ -187,6 +214,13 @@ export const LineStopping: Story = { args: { part: "line", moment: "stopping" } 
 export const LineStopped: Story = { args: { part: "line", moment: "stopped" } };
 export const LineNoAnswer: Story = {
   args: { part: "line", held: { halted: "unreachable", pending: null } },
+};
+export const LineRefused: Story = {
+  args: { part: "line", held: { halted: "refused", pending: null } },
+  play: async ({ canvasElement }) => {
+    await expectFloating(canvasElement);
+    await expect(canvasElement).toHaveTextContent(th.business.run.refused);
+  },
 };
 export const LineFailedEnglish: Story = {
   args: { part: "line", moment: "failed" },

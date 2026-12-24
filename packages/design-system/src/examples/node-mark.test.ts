@@ -125,6 +125,9 @@ describe("firstLineOf: the card's first line (rows 3, 7, 8, 10)", () => {
     ["logoChanged", "logo-mark", "เปิดเพื่อวาดใหม่"],
     ["failed", "core-idea", "เปิดเพื่อลองอีกครั้ง"],
     ["limit", "core-idea", "ลองได้หลังเวลา 14:40 น."],
+    // D2: no retry is offered in the panel, so the card does not send the person to try again.
+    ["notSetUp", "core-idea", th.business.mark.look],
+    ["notSetUp", "identity-frame", "เปิดเพื่อตรวจ"],
   ] as const)("%s, %s", (moment, id, line) => {
     expect(lineOf(moment, id)).toBe(line);
   });

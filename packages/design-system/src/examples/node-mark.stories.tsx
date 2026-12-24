@@ -142,6 +142,15 @@ export const BeingMadeLogo: Story = { args: { moment: "logo" } };
 export const Settled: Story = { args: { moment: "chosen" } };
 export const OutOfDate: Story = { args: { moment: "logoChanged" } };
 export const NotMade: Story = { args: { moment: "limit" } };
+/** AI not set up: the card says to open and check, since no retry is offered (D2). */
+export const NotSetUpCards: Story = {
+  args: { moment: "notSetUp" },
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector('[data-card="core-idea"]') as HTMLElement;
+    await expect(card).toHaveTextContent(th.business.mark.look);
+    await expect(card).not.toHaveTextContent(th.business.mark.tryAgain);
+  },
+};
 
 export const List: Story = {
   args: { moment: "brand", part: "rail" },

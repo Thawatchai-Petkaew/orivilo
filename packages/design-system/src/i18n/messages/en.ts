@@ -1151,6 +1151,8 @@ export const en: Messages = {
       lineStopped: "Stopped at {filled} of {total}",
       offline: "Could not connect",
       offlineLine: "What is drafted stays. Check your internet, then go on.",
+      refused: "Could not go on",
+      refusedLine: "What is drafted stays. Load this page again, then go on.",
       notDrafted: "Could not draft {nodes}",
       notDrawn: "Could not draw the logos",
       failed: "What is drafted stays. You can try again.",

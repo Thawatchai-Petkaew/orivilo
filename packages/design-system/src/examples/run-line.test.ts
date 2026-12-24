@@ -13,6 +13,7 @@ import { RunFailures, RunLine, runLineOf, RunOffer, RunRegion } from "./run-line
 const th = messagesFor("th");
 const free: RunHeld = { halted: null, pending: null };
 const lost: RunHeld = { halted: "unreachable", pending: null };
+const refused: RunHeld = { halted: "refused", pending: null };
 const stopPressed: RunHeld = { halted: null, pending: "stop" };
 const NOOP = () => {};
 
@@ -69,7 +70,11 @@ describe("runLineOf: which state of the table the run is in", () => {
     ["start", stopPressed, "stopped"],
     ["stopped", free, "stopped"],
     ["brand", lost, "offline"],
-    ["brand", { halted: "refused", pending: null }, "stopped"],
+    // D1: a refused call has the say over stop, running or not, as no answer does.
+    ["brand", refused, "refused"],
+    ["stopped", refused, "refused"],
+    ["stopping", refused, "refused"],
+    ["done", refused, "done"],
     ["done", free, "done"],
     ["part", free, "part"],
     ["failed", free, "part"],
@@ -119,6 +124,18 @@ describe("RunRegion", () => {
     expect(out).toContain(th.business.run.offlineLine);
     expect(out.match(/ds-alert"/g)).toHaveLength(1);
   });
+  it("says a refused call could not go on, not that the server is away (D1)", () => {
+    const out = region("brand", refused);
+    expect(out).toContain(th.business.run.refused);
+    expect(out).toContain(th.business.run.refusedLine);
+    expect(out).not.toContain(th.business.run.offline);
+    expect(out).toContain('data-variant="danger"');
+    expect(out.match(/ds-alert"/g)).toHaveLength(1);
+    expect(buttons(out).slice(0, 2)).toEqual([
+      `primary:${th.business.run.go}`,
+      "secondary:ไปที่จุดยืน",
+    ]);
+  });
   it("hands over when the run ends with nothing agreed (row 8)", () => {
     const out = region("done");
     expect(out).toContain(th.business.run.doneTitle);
@@ -165,6 +182,7 @@ describe("RunLine: the floating line", () => {
     ["stopped", free, "หยุดไว้ที่ 4 จาก 9", th.business.run.go],
     ["brand", lost, th.business.run.offline, th.business.run.go],
     ["failed", free, "ยังร่างบุคลิกของแบรนด์และแนวคิดหลักไม่ได้", th.business.run.retry],
+    ["brand", refused, th.business.run.refused, th.business.run.go],
   ] as const)("%s says it in one line", (moment, held, words, button) => {
     const out = line(moment, held);
     expect(out).toContain(words);
@@ -175,6 +193,7 @@ describe("RunLine: the floating line", () => {
     expect(line("brand")).toContain("ds-spin");
     expect(line("brand", lost)).not.toContain("ds-spin");
     expect(line("stopped")).not.toContain("ds-spin");
+    expect(line("brand", refused)).not.toContain("ds-spin");
   });
   it("leaves out a failure the open step's slot shows, and goes when the run ends well", () => {
     expect(line("failed", free, "core-idea")).toBe("");
@@ -196,6 +215,12 @@ describe("RunOffer: the old board (row 12)", () => {
   });
   it("says so when the press got no answer", () => {
     expect(offer("offer", lost)).toContain(th.business.run.offline);
+  });
+  it("says so when the press was refused (D1)", () => {
+    const out = offer("offer", refused);
+    expect(out).toContain(th.business.run.refused);
+    expect(out).toContain(th.business.run.refusedLine);
+    expect(out).not.toContain(th.business.run.offline);
   });
   it("is gone once the run is the region's", () => {
     expect(offer("brand")).toBe("");

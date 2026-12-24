@@ -1,7 +1,12 @@
 "use client";
 
-import type { RunStepId, RunView } from "@orivilo/intent-engine";
+import { RUN_CLAIM_LIVE_MS, type RunStepId, type RunView } from "@orivilo/intent-engine";
 import { useEffect, useReducer, useRef, useState } from "react";
+import type {
+  readRun as readRunAction,
+  runStep as runStepAction,
+  setRun as setRunAction,
+} from "../run-actions";
 
 const READ_EVERY_MS = 3_000;
 const MAX_UNANSWERED = 3;
@@ -10,20 +15,18 @@ const MAX_UNANSWERED = 3;
  * second hook and a second run of an effect start nothing from them. */
 const spent = new WeakSet<RunView>();
 
-/** An answer of `runStep` or `setRun`; a rejected promise is no answer. */
-type Answer = { ok: boolean };
-/** An answer of `readRun`: how many events the run of the newest answers holds. */
-type ReadAnswer = { ok: true; events: number } | { ok: false };
+/** What `runStep` and `setRun` answer; a rejected promise is no answer. */
+type StepAnswer = Awaited<ReturnType<typeof runStepAction>>;
+type SetAnswer = Awaited<ReturnType<typeof setRunAction>>;
+/** What `readRun` answers: how many events the run of the newest answers holds. */
+type ReadAnswer = Awaited<ReturnType<typeof readRunAction>>;
 
 export interface UseBrandRunArgs {
   projectId: string;
-  /**
-   * `view.run`: a new object on every read of the page's data. `events` is the number `readRun`
-   * answers with; the engine's `RunView` gains it in ORV-368.
-   */
-  run: RunView & { events: number };
-  runStep: (input: { projectId: string; step: RunStepId; by: "run" }) => Promise<Answer>;
-  setRun: (input: { projectId: string; to: "on" | "stopped" }) => Promise<Answer>;
+  /** `view.run`: a new object on every read of the page's data. */
+  run: RunView;
+  runStep: (input: { projectId: string; step: RunStepId; by: "run" }) => Promise<StepAnswer>;
+  setRun: (input: { projectId: string; to: "on" | "stopped" }) => Promise<SetAnswer>;
   readRun: (input: { projectId: string }) => Promise<ReadAnswer>;
   /** Reads the page's data again. Never called with no answer from the server: it would navigate. */
   refresh: () => void;
@@ -44,7 +47,8 @@ type Call = { step: RunStepId; status: "flying" | "answered" | "wait" | "retry" 
 /**
  * Drives the run from the open board (ORV-368 tech notes section 3): the run is on and names a next
  * step, it calls it; a step is running, it asks `readRun` every 3 s and reads the page again only
- * when the number of events has changed; otherwise it does nothing.
+ * when the number of events has changed; otherwise it does nothing. A step that has read as running
+ * for as long as a claim lives reads the page once more, so a claim nobody will end reads as failed.
  *
  * Money is behind the call, so one view starts one call. The only repeat is a call with no answer,
  * tried again after 3 s; three calls or asks in a row with no answer end it. An answered step the
@@ -64,6 +68,8 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
   const call = useRef<Call | null>(null);
   const unanswered = useRef(0);
   const reading = useRef(false);
+  /** The steps that read as running, since when, and whether their silence has been read. */
+  const silent = useRef<{ steps: string; since: number; read: boolean } | null>(null);
   const press = useRef({ count: 0, flying: null as "on" | "stopped" | null });
   const alive = useRef(false);
   const latest = useRef(args);
@@ -102,7 +108,7 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
       call.current = mine;
       spent.add(run);
       const { projectId, runStep } = latest.current;
-      const settle = (answer: Answer | null) => {
+      const settle = (answer: StepAnswer | null) => {
         if (!alive.current) return;
         spent.add(latest.current.run);
         unanswered.current = answer === null ? unanswered.current + 1 : 0;
@@ -124,7 +130,11 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
       }, READ_EVERY_MS);
       return () => clearTimeout(timer);
     }
-    const running = run.steps.some((s) => s.state === "running");
+    const under = run.steps.filter((s) => s.state === "running").map((s) => s.id);
+    const running = under.length > 0;
+    if (silent.current?.steps !== under.join()) {
+      silent.current = running ? { steps: under.join(), since: Date.now(), read: false } : null;
+    }
     // A step the view names that this hook may not call: only a newer view can move it.
     const unmoved = step !== null && current?.status !== "flying";
     // Given up: nothing more is asked until a press.
@@ -139,8 +149,14 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
         if (unanswered.current >= MAX_UNANSWERED)
           setHalted({ why: "unreachable", from: "read", step: null });
         else if (answer?.ok === false) setHalted({ why: "refused", from: "read", step: null });
-        else if (answer !== null && answer.events !== latest.current.run.events)
-          latest.current.refresh();
+        else if (answer !== null) {
+          // Only on an answer: a read of the page with no server would leave it.
+          const quiet = silent.current;
+          const overdue =
+            quiet !== null && !quiet.read && Date.now() - quiet.since >= RUN_CLAIM_LIVE_MS;
+          if (overdue) quiet.read = true;
+          if (overdue || answer.events !== latest.current.run.events) latest.current.refresh();
+        }
         again();
       };
       const timer = setTimeout(() => {
@@ -157,7 +173,7 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
     press.current.flying = to;
     setHalted(null);
     setHold({ press: to === "on" ? "go" : "stop", on: run });
-    const settle = (answer: Answer | null) => {
+    const settle = (answer: SetAnswer | null) => {
       // A later press has the say.
       if (!alive.current || mine !== press.current.count) return;
       press.current.flying = null;

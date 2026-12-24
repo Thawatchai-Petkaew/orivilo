@@ -480,7 +480,9 @@ export function ColorView({
   // the colour that goes on: a candidate when the rules decided none.
   const draft = node.drafted;
   const candidate = node.carried?.from === "candidate" ? node.carried : null;
-  const draftedSignature = draft === null ? null : (draft.signature?.value ?? candidate?.family);
+  // A candidate goes on also over the person's own personality, where nothing else is drafted.
+  const goesOn = draft !== null || node.standing.is === "draft" ? candidate?.family : undefined;
+  const draftedSignature = draft?.signature?.value ?? goesOn;
   const drafted = {
     signature: signature === null ? (draftedSignature ?? null) : null,
     neutral: neutral === null ? (draft?.neutral?.value ?? null) : null,
@@ -489,6 +491,17 @@ export function ColorView({
   const answered = node.lineup !== null;
   const byRule = [signature, neutral, canvas, ...Object.values(drafted)].some((v) => v !== null);
   const openLine = signatureOpenLine(m, node.signatureOpen);
+  // The roles that follow the signature colour stay open until the lineup is given.
+  const rolesOpen =
+    node.signatureOpen?.why === "waitsForLineup" && hasRoles ? (
+      <p className={`${FIELD_NOTE} text-pretty`} data-roles-open>
+        <Phrases
+          text={fill(colour.palette.signatureRolesOpen, {
+            count: formatNumber(rolesOpenCount(roles), locale),
+          })}
+        />
+      </p>
+    ) : null;
   const bothCrowded = node.signatureOpen?.why === "bothCrowded";
 
   // The owner's colour (design B1, B3): stored, its block; not stored, the control that gives it
@@ -624,6 +637,7 @@ export function ColorView({
             {node.carried?.compared === false ? (
               <p className={FIELD_NOTE}>{m.business.mark.notCompared}</p>
             ) : null}
+            {rolesOpen}
             {ownPart}
           </DraftedLine>
         ) : (
@@ -637,15 +651,7 @@ export function ColorView({
                 <Phrases text={colour.bothCrowdedNext} />
               </p>
             ) : null}
-            {node.signatureOpen?.why === "waitsForLineup" && hasRoles ? (
-              <p className={`${FIELD_NOTE} text-pretty`} data-roles-open>
-                <Phrases
-                  text={fill(colour.palette.signatureRolesOpen, {
-                    count: formatNumber(rolesOpenCount(roles), locale),
-                  })}
-                />
-              </p>
-            ) : null}
+            {rolesOpen}
             {ownPart}
           </Panel>
         )}

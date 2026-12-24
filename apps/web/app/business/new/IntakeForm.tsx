@@ -2,7 +2,7 @@
 
 import { useMessages } from "@orivilo/design-system";
 import { BusinessIntakeScreen } from "@orivilo/design-system/examples";
-import type { Intake } from "@orivilo/intent-engine";
+import { type Intake, RUN_STEP_IDS, runEstimate } from "@orivilo/intent-engine";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { WebMessages } from "../../../i18n/messages";
@@ -69,6 +69,9 @@ function failureOf(
  * server call, and it owns the field text, so it stays after any outcome. On a saved project it
  * goes to the board and stays disabled until the page changes, so a second press never saves a
  * second project. Its `errors`, `wait` and `failure` come from the page.
+ *
+ * The cost of the run after the form stands beside the button (ORV-374 row 1), and the save says it
+ * was shown, which starts the run. With no price there is no line, no consent and no run.
  */
 export function IntakeForm({ errors, wait, failure }: Labels) {
   const m = useMessages();
@@ -76,9 +79,14 @@ export function IntakeForm({ errors, wait, failure }: Labels) {
   const [last, setLast] = useState<Last | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const estimate = runEstimate(RUN_STEP_IDS, { formRead: true });
+  const runCents = estimate.ok ? estimate.cents : undefined;
+
   const save = (intake: Intake) =>
     startTransition(async () => {
-      const next = await settle(() => createProject(intake));
+      const next = await settle(() =>
+        runCents === undefined ? createProject(intake) : createProject(intake, { run: true }),
+      );
       setLast(next);
       if (next.kind === "answer" && next.outcome.ok) {
         router.push(`/business/${next.outcome.value.projectId}`);
@@ -94,6 +102,7 @@ export function IntakeForm({ errors, wait, failure }: Labels) {
       listHref="/business"
       pending={pending || saved}
       problems={refusal?.problems}
+      runCents={runCents}
       failure={failureOf(last, { errors, wait, failure }, m)}
       onSubmit={save}
     />

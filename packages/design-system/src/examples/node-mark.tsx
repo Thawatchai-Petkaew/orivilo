@@ -183,6 +183,8 @@ export function firstLineOf(
       if (id === "logo-mark") return words.drawAgain;
       return mark.again === null ? words.look : words.draftAgain;
     case "failed":
+      // The panel offers no retry where AI is not set up.
+      if (mark.reason === "ai-not-configured") return words.look;
       return mark.retryAt === null
         ? words.tryAgain
         : fill(words.tryAfter, { time: clock(mark.retryAt, locale) });

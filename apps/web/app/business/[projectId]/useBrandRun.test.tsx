@@ -1,7 +1,8 @@
-import type { RunStepId, RunStepView, RunView as EngineRunView } from "@orivilo/intent-engine";
+import type { RunStepId, RunStepView, RunView } from "@orivilo/intent-engine";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { runStep as runStepAction, setRun as setRunAction } from "../run-actions";
 import { type BrandRun, useBrandRun } from "./useBrandRun";
 
 /**
@@ -11,9 +12,6 @@ import { type BrandRun, useBrandRun } from "./useBrandRun";
  */
 
 type StepState = RunStepView["state"];
-/** The engine's view gains `events` with ORV-368's next task. */
-type RunView = EngineRunView & { events: number };
-
 /** A view as the server sends it: every call builds a new object, as every page read does. */
 function view(
   state: RunView["state"],
@@ -41,8 +39,19 @@ const running = (step: RunStepId = "positioning", state: RunView["state"] = "on"
   view(state, null, { [step]: "running" });
 const stopped = (steps: Partial<Record<RunStepId, StepState>> = {}) => view("stopped", null, steps);
 
-type Answer = { ok: boolean };
-function deferred() {
+/** What the two actions answer: the step or the switch taken, or a refusal. */
+type StepAnswer = Awaited<ReturnType<typeof runStepAction>>;
+type SetAnswer = Awaited<ReturnType<typeof setRunAction>>;
+const STARTED: StepAnswer = { ok: true, value: { status: "started" } };
+const SWITCHED: SetAnswer = { ok: true, value: { to: "on" } };
+const REFUSED = {
+  ok: false,
+  error: "forbidden",
+  code: "FORBIDDEN",
+  requestId: "r1",
+  retryable: false,
+} as const satisfies StepAnswer & SetAnswer;
+function deferred<Answer>() {
   let resolve!: (answer: Answer) => void;
   let reject!: (error: Error) => void;
   const promise = new Promise<Answer>((yes, no) => {
@@ -55,16 +64,16 @@ function deferred() {
 const roots: Root[] = [];
 
 function mount(first: RunView, { strict = false } = {}) {
-  const calls: Array<ReturnType<typeof deferred>> = [];
-  const presses: Array<ReturnType<typeof deferred>> = [];
+  const calls: Array<ReturnType<typeof deferred<StepAnswer>>> = [];
+  const presses: Array<ReturnType<typeof deferred<SetAnswer>>> = [];
   const runStep = vi.fn((input: { projectId: string; step: RunStepId; by: "run" }) => {
     void input;
-    calls.push(deferred());
+    calls.push(deferred<StepAnswer>());
     return calls.at(-1)!.promise;
   });
   const setRun = vi.fn((input: { projectId: string; to: "on" | "stopped" }) => {
     void input;
-    presses.push(deferred());
+    presses.push(deferred<SetAnswer>());
     return presses.at(-1)!.promise;
   });
   const refresh = vi.fn();
@@ -73,9 +82,7 @@ function mount(first: RunView, { strict = false } = {}) {
   const readRun = vi.fn(async (input: { projectId: string }) => {
     void input;
     if (server.answers === "no") throw new Error("no answer");
-    return server.answers === "refuses"
-      ? ({ ok: false } as const)
-      : ({ ok: true, events: server.events } as const);
+    return server.answers === "refuses" ? REFUSED : ({ ok: true, events: server.events } as const);
   });
   let hook!: BrandRun;
   let current = first;
@@ -115,13 +122,13 @@ function mount(first: RunView, { strict = false } = {}) {
       current = next;
       draw();
     },
-    async answer(i: number, answer: Answer = { ok: true }) {
+    async answer(i: number, answer: StepAnswer = STARTED) {
       await act(async () => calls[i]!.resolve(answer));
     },
     async lose(i: number) {
       await act(async () => calls[i]!.reject(new Error("no answer")));
     },
-    async answerPress(i: number, answer: Answer = { ok: true }) {
+    async answerPress(i: number, answer: SetAnswer = SWITCHED) {
       await act(async () => presses[i]!.resolve(answer));
     },
     async losePress(i: number) {
@@ -211,7 +218,7 @@ describe("useBrandRun starts the ready step", () => {
 
   it("stops at a refused call, says so, and calls again only on go on", async () => {
     const page = mount(ready());
-    await page.answer(0, { ok: false });
+    await page.answer(0, REFUSED);
     page.show(ready());
     await wait(60_000);
     expect(page.runStep).toHaveBeenCalledTimes(1);
@@ -227,7 +234,7 @@ describe("useBrandRun starts the ready step", () => {
 
   it("drops a refusal once the view names another step", async () => {
     const page = mount(ready("positioning"));
-    await page.answer(0, { ok: false });
+    await page.answer(0, REFUSED);
     page.show(ready("brand"));
     expect(page.hook().halted).toBeNull();
     await wait(3_000);
@@ -465,7 +472,7 @@ describe("stop and go on (row 4)", () => {
     const page = mount(running());
     page.stop();
     if (kind === "no answer") await page.losePress(0);
-    else await page.answerPress(0, { ok: false });
+    else await page.answerPress(0, REFUSED);
     expect(page.hook().halted).toBe(why);
     expect(page.hook().pending).toBeNull();
     // With no answer the page is not read: that would leave it on the browser's error page.
@@ -585,5 +592,52 @@ describe("a call with no answer", () => {
     await wait(30_000);
     expect(page.refresh).not.toHaveBeenCalled();
     expect(page.runStep).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a step that goes silent (D7)", () => {
+  it("reads the page once after 120 s of running with no new event, and not again", async () => {
+    const page = mount(running());
+    await turns(39);
+    expect(page.refresh).not.toHaveBeenCalled();
+    await turns(1);
+    expect(page.refresh).toHaveBeenCalledTimes(1);
+    page.show(running());
+    await turns(60);
+    expect(page.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes on once the page reads the claim as failed", async () => {
+    const page = mount(running("brand"));
+    await turns(40);
+    page.show(view("on", "logo", { brand: "failed" }));
+    expect(page.steps()).toEqual(["logo"]);
+  });
+
+  it("counts anew for another step, and after the step has ended", async () => {
+    const page = mount(running("positioning"));
+    await turns(30);
+    page.show(running("brand"));
+    await turns(39);
+    expect(page.refresh).not.toHaveBeenCalled();
+    await turns(1);
+    expect(page.refresh).toHaveBeenCalledTimes(1);
+    page.show(view("ended", null));
+    page.show(running("brand"));
+    await turns(39);
+    expect(page.refresh).toHaveBeenCalledTimes(1);
+    await turns(1);
+    expect(page.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits for an answer from the server, so a lost connection never reads the page", async () => {
+    const page = mount(running());
+    await turns(38);
+    page.server.answers = "no";
+    await turns(2);
+    expect(page.refresh).not.toHaveBeenCalled();
+    page.server.answers = "yes";
+    await turns(1);
+    expect(page.refresh).toHaveBeenCalledTimes(1);
   });
 });

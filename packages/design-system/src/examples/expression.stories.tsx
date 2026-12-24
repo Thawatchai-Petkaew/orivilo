@@ -520,12 +520,15 @@ async function partlyPlay(canvasElement: HTMLElement, m: Messages) {
   const node = dataOf(partly("th"));
   await expectState(v, "partly", m.business.state.partly);
   await expect(fieldKeys(v)).toEqual(["signature", "neutral", "canvas", "lineup"]);
-  // The signature waits for the lineup, and says how many colours wait with it (design A14): the
+  // The colour that goes on is a candidate of the personality, marked as not compared (ORV-374 D5).
+  // The signature's own roles wait for the lineup, and the line says how many (design A14): the
   // roles the palette lacks, 35 less the 20 of the greys and the background.
   // The owner's colour control closes the signature field, a secondary button (design B3).
   await expect(linesOf(fieldOf(v, "signature"))).toEqual([
     m.business.field.signature,
-    m.business.color.waitsForLineup,
+    familyWord(m, node.carried?.family ?? "lime"),
+    m.business.mark.assumed,
+    m.business.mark.notCompared,
     fill(m.business.color.palette.signatureRolesOpen, { count: "15" }),
     m.business.color.own.give,
   ]);
@@ -1921,7 +1924,9 @@ async function paletteWaitsPlay(canvasElement: HTMLElement, m: Messages) {
   const sig = fieldOf(v, "signature");
   await expect(linesOf(sig)).toEqual([
     m.business.field.signature,
-    c.waitsForLineup,
+    familyWord(m, node.carried?.family ?? "lime"),
+    m.business.mark.assumed,
+    m.business.mark.notCompared,
     fill(c.palette.signatureRolesOpen, { count: "15" }),
     c.own.give,
   ]);
@@ -6101,6 +6106,48 @@ async function draftedTypographyPlay(canvasElement: HTMLElement, m: Messages, lo
   await expect(v.querySelectorAll('[role="radio"]')).toHaveLength(TYPOGRAPHY_SCRIPTS.length);
   await expect(v.querySelectorAll('[aria-checked="true"]')).toHaveLength(0);
 }
+
+/**
+ * D5: the personality is the person's own and no competitors' colours are given. The colour that
+ * goes on, the one the card shows, stands in the panel too.
+ */
+function CarriedHost({ locale }: { locale: Lang }) {
+  return (
+    <LocaleProvider locale={locale}>
+      <Host locale={locale} nodeId="color" initial={runFixture(locale, "nameLeft")} />
+    </LocaleProvider>
+  );
+}
+
+async function carriedColorPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  const v = viewOf(canvasElement, "color");
+  const node = runFixture(locale, "nameLeft").foundation.find((n) => n.id === "color");
+  if (node?.id !== "color" || node.drafted !== null || node.carried?.from !== "candidate") {
+    throw new Error("fixture: not the person's personality with a candidate colour");
+  }
+  await expect(linesOf(fieldOf(v, "signature")).slice(0, 4)).toEqual([
+    foundationFieldLabel(m, "signature"),
+    familyWord(m, node.carried.family),
+    m.business.mark.assumed,
+    m.business.mark.notCompared,
+  ]);
+  await expect(giveOf(v)).not.toBeNull();
+}
+
+export const ColorCarriedOwnPersonality: Story = {
+  name: "Colour, carried on from the person's own personality",
+  render: () => <CarriedHost locale="th" />,
+  play: async ({ canvasElement }) => {
+    await carriedColorPlay(canvasElement, th, "th");
+  },
+};
+export const ColorCarriedOwnPersonalityEnglish: Story = {
+  name: "Colour, carried on from the person's own personality, English",
+  render: () => <CarriedHost locale="en" />,
+  play: async ({ canvasElement }) => {
+    await carriedColorPlay(canvasElement, en, "en");
+  },
+};
 
 export const LogoTypeDrafted: Story = {
   name: "Logo type, drafted by the rules",

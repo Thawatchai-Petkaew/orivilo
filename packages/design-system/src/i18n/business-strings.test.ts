@@ -505,6 +505,8 @@ const RUN_KEYS = [
   "business.run.lineStopped",
   "business.run.offline",
   "business.run.offlineLine",
+  "business.run.refused",
+  "business.run.refusedLine",
   "business.run.notDrafted",
   "business.run.notDrawn",
   "business.run.failed",
