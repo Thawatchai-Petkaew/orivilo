@@ -85,14 +85,14 @@ describe("the recorder refuses to start", () => {
     assert.equal(calls.length, 0);
     assert.deepEqual(readdirSync(evalDir), []);
     assert.match(lines[0], /makes 3 requests/);
-    assert.match(lines[0], /about 0\.17 US dollars before input and OpenRouter's fee/);
+    assert.match(lines[0], /about 0\.16 US dollars before input and OpenRouter's fee/);
   });
 
-  it("states 15 requests and 0.84 for all five cases", async () => {
+  it("states 15 requests and 0.78 for all five cases", async () => {
     const { out, evalDir } = folders();
     const { fetch } = fakeFetch();
     const { lines } = await run([OUT_FLAG, out, CASES_FLAG, "M1,M2,M3,M4,M5"], { fetch, evalDir });
-    assert.match(lines[0], /makes 15 requests .* about 0\.84 US dollars/);
+    assert.match(lines[0], /makes 15 requests .* about 0\.78 US dollars/);
   });
 
   for (const [name, argvOf] of [

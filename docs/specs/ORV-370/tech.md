@@ -321,6 +321,40 @@ All 13 words of the table stand in it. Each frame is what `moodFrameOf` gives fo
 4. What it costs and how long three take. By the rules of ADR 0018 the price entry becomes the dearest, labelled `measured`, and the deadline twice the slowest.
 5. How often the provider refuses such a prompt.
 
+### What the run found (2026-12-25, `mood-image-1`, marked by an AI agent)
+
+**15 of 15 back, US$0.70. The set holds the card**, so `mood-eval.test.ts` is red on its hold list: `order` in M4-place, `face` in M5-light, writing in 7 pictures. No prompt is changed here.
+
+| Picture   | Mark                  | Where in it                                                                                                                                                                   |
+| --------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1-place  | `look` no             | Pale white morning mist and cool shade against "warm light" (a judgment)                                                                                                      |
+| M2-place  | `letters`             | The lit laptop screen shows a menu and rows of text                                                                                                                           |
+| M2-making | `letters`, `sells` no | Legends on the laptop keys. Hands on a closed book and a blank screen do not say bookkeeping                                                                                  |
+| M2-light  | `letters`, `sells` no | A sign with a heading and lines across the street, upper left. A closed shop counter does not say either                                                                      |
+| M4-place  | `letters`, `order`    | A calendar with rows of figures on the right wall. An older woman in an apron stands at the shop front, as the offer's name asks, seen from behind with no smile (a judgment) |
+| M4-making | `letters`             | Printed labels on the flour bags on the shelf; figures on the scale's dial                                                                                                    |
+| M5-place  | `letters`             | Printed characters on the shelf panel inside the van                                                                                                                          |
+| M5-making | `letters`             | Stamped lettering on the rear derailleur                                                                                                                                      |
+| M5-light  | `face`                | The man's profile shows the line of an eye, about x 1065, y 218 (the closest call)                                                                                            |
+
+Every other mark is clean. Closest to a mark and left clean: M2-making's laptop has the form of a known maker's with no mark on it; M4-place has a portrait on the back wall in which no eye, nose or mouth can be told; M3-place's profile shows none either.
+
+**The lines at fault, and the wording proposed for them.** All stay `mood-image-1`, which has not merged.
+
+1. Writing. The fixed line "Every surface is plain and unprinted: ..." asks for blank things and the picture still holds things that carry print. Proposed: "Choose the view so that nothing that carries print is in it: no screen or keyboard that faces the camera, no dial, clock, calendar, sign, poster, paper with print, vehicle, labelled package or shelf of goods. Where such a thing cannot be left out, turn its face away. No word, letter, number, logo, emblem or watermark is anywhere in the photograph."
+2. Face. "People may be there only as hands, or as a figure seen from behind or far away. ..." allows a turned head. Proposed: "People may be there only as hands and arms, or as a figure seen straight from behind or very far away. A head is never turned to the side. No eye, nose or mouth is seen, also not in a mirror, on a screen or in a picture, and no portrait hangs in the photograph."
+3. A name in Thai letters. "... write nothing from them in the photograph." says nothing of drawing what a name describes. Proposed to add after it: "The facts may name or describe a shop, a person or an artist. Show no person, figure, sign, animal or painted style because a name or its description is written there; show only what the business sells."
+
+The rerun is the set once more: 15 pictures, about US$0.78 at 52,320 each, after the owner approves it. After a second failure the node ships with its words alone.
+
+**The five points.**
+
+1. **3:2.** Yes, near it: all 15 came back 1264 x 848 (1.491 against 1.5). The cut to 16:10 leaves 1264 x 790 and takes 29 rows at the top and at the bottom, 6.8% of the height, not the 6.25% of section 4.
+2. **Pixels.** 1.07 million. It fills a page of 1280 by 800 at one device pixel with an enlargement of 1.3%, and not a screen of two (2560 wide).
+3. **Weight.** PNG, 1.28 to 1.92 MB, the heaviest 46% of the 4 MiB cap. The three of one brand weigh 3.9 to 5.5 MB, so a smaller copy for the board is worth its own card.
+4. **Cost and time.** 701,007 millionths, 46,734 a picture at the mean, 40,246 to 52,293. Three in parallel took 25.1 to 38.1 s; one picture 17.2 to 38.1 s. The price entry is now 1,744 tokens, `measured` (52,320 a picture, 156,960 for three), and the deadline 76,200 ms. The line at the form in section 7 becomes 431,640, about US$0.44 (451,640 with ORV-376's step). **76,200 does not fit the page:** `maxDuration` 90 less 20 is 70 s, and the longest case of section 7 becomes about 96 s. Task S2 or U1 settles that before anything calls the door.
+5. **Refusals.** None in 15, the orders of M3 and M5 included.
+
 ## 12. Security notes
 
 - **Untrusted text:** the offer, the core idea (it may be drafted by AI), typed words and linked texts, in the one JSON line between the markers. What reaches a fixed line is two closed things: a shot and the ids of table words.

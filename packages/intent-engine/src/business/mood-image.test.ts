@@ -212,10 +212,10 @@ describe("the job", () => {
   it("has its shots, ratio, deadline, adapter and estimate", () => {
     expect(MOOD_SHOTS).toEqual(["place", "making", "light"]);
     expect(MOOD_RATIO).toEqual({ asked: "3:2", shown: "16:10" });
-    expect(MOOD_ROUND_ABORT_MS).toBe(67_466);
+    expect(MOOD_ROUND_ABORT_MS).toBe(76_200);
     expect(MOOD_IMAGE_ADAPTER).toEqual({ id: "openrouter-image", version: "1" });
-    expect(estimateRound("mood-image", 1)).toEqual({ ok: true, microUsd: 55_920 });
-    expect(estimateRound("mood-image", 3)).toEqual({ ok: true, microUsd: 167_760 });
+    expect(estimateRound("mood-image", 1)).toEqual({ ok: true, microUsd: 52_320 });
+    expect(estimateRound("mood-image", 3)).toEqual({ ok: true, microUsd: 156_960 });
   });
 });
 

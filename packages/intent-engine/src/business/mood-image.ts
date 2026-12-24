@@ -25,10 +25,10 @@ export type MoodShot = (typeof MOOD_SHOTS)[number];
  */
 export const MOOD_RATIO = { asked: "3:2", shown: "16:10" } as const;
 /**
- * The abort of a round's requests: the logo's deadline, twice the slowest picture of its second run
- * (33,733 ms, ORV-360 comment 11526), until `mood-eval-1` has measured a photograph.
+ * The abort of a round's requests: twice the slowest picture of `mood-eval-1` (38,100 ms of 15,
+ * three in parallel, ORV-370 tech notes section 11), by the rule of ADR 0018 (ORV-342).
  */
-export const MOOD_ROUND_ABORT_MS = 67_466;
+export const MOOD_ROUND_ABORT_MS = 76_200;
 
 /** The bounds, in UTF-16 units. */
 const OFFER_MAX = 300;

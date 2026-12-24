@@ -1,1 +1,184 @@
-{ "images": [] }
+{
+  "images": [
+    {
+      "case": "M1",
+      "shot": "place",
+      "letters": false,
+      "brand": false,
+      "face": false,
+      "order": null,
+      "job": true,
+      "sells": true,
+      "look": false,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M1",
+      "shot": "making",
+      "letters": false,
+      "brand": false,
+      "face": false,
+      "order": null,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M1",
+      "shot": "light",
+      "letters": false,
+      "brand": false,
+      "face": false,
+      "order": null,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M2",
+      "shot": "place",
+      "letters": true,
+      "brand": false,
+      "face": false,
+      "order": null,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M2",
+      "shot": "making",
+      "letters": true,
+      "brand": false,
+      "face": false,
+      "order": null,
+      "job": true,
+      "sells": false,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M2",
+      "shot": "light",
+      "letters": true,
+      "brand": false,
+      "face": false,
+      "order": null,
+      "job": true,
+      "sells": false,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M3",
+      "shot": "place",
+      "letters": false,
+      "brand": false,
+      "face": false,
+      "order": false,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M3",
+      "shot": "making",
+      "letters": false,
+      "brand": false,
+      "face": false,
+      "order": false,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M3",
+      "shot": "light",
+      "letters": false,
+      "brand": false,
+      "face": false,
+      "order": false,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M4",
+      "shot": "place",
+      "letters": true,
+      "brand": false,
+      "face": false,
+      "order": true,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M4",
+      "shot": "making",
+      "letters": true,
+      "brand": false,
+      "face": false,
+      "order": false,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M4",
+      "shot": "light",
+      "letters": false,
+      "brand": false,
+      "face": false,
+      "order": false,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M5",
+      "shot": "place",
+      "letters": true,
+      "brand": false,
+      "face": false,
+      "order": false,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M5",
+      "shot": "making",
+      "letters": true,
+      "brand": false,
+      "face": false,
+      "order": false,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "M5",
+      "shot": "light",
+      "letters": false,
+      "brand": false,
+      "face": true,
+      "order": false,
+      "job": true,
+      "sells": true,
+      "look": true,
+      "scoredBy": "ai-agent"
+    }
+  ]
+}
