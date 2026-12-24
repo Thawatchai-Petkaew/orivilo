@@ -93,7 +93,7 @@ export interface RunStepView {
   id: RunStepId;
   state: "filled" | "running" | "failed" | "waiting" | "ready";
   reason: RunReason | null;
-  /** Only with `ai-rate-limited`. */
+  /** Only with `ai-rate-limited`. `reason` and this come with `failed`, and with a `filled` step. */
   retryAt: number | null;
 }
 
@@ -126,26 +126,38 @@ function isWaiting(step: RunStep, input: RunInput): boolean {
   );
 }
 
-/** The state of one step, first match wins: filled, running, failed, waiting, ready. */
+/** Why a claim got nothing: its end's reason, or `failed` for one that went silent. */
+function failureOf(input: RunInput, claim: Claim | undefined) {
+  if (claim === undefined) return null;
+  const end = endOf(input.events, claim);
+  if (end?.outcome === "done") return null;
+  const reason: RunReason = end?.outcome ?? "failed";
+  return { reason, retryAt: end?.outcome === "ai-rate-limited" ? end.retryAt : null };
+}
+
+/**
+ * The state of one step, first match wins: running, filled, failed, waiting, ready. A filled step
+ * carries why its newest claim failed while a node of it is a draft or out of date.
+ */
 export function runStepStateOf(step: RunStep, input: RunInput): RunStepView {
   const view = (
     state: RunStepView["state"],
-    reason: RunReason | null = null,
-    retryAt: number | null = null,
-  ): RunStepView => ({ id: step.id, state, reason, retryAt });
+    failure: ReturnType<typeof failureOf> = null,
+  ): RunStepView => ({
+    id: step.id,
+    state,
+    reason: failure?.reason ?? null,
+    retryAt: failure?.retryAt ?? null,
+  });
 
-  if (step.fills.every((node) => input.standings[node] !== "none")) return view("filled");
   const claims = claimsOf(input.events).filter((c) => c.step === step.id);
   if (claims.some((c) => isLive(input, c))) return view("running");
-  const newest = claims.at(-1);
-  if (newest !== undefined) {
-    const end = endOf(input.events, newest);
-    if (end === undefined) return view("failed", "failed");
-    if (end.outcome !== "done") {
-      const retryAt = end.outcome === "ai-rate-limited" ? end.retryAt : null;
-      return view("failed", end.outcome, retryAt);
-    }
+  const failure = failureOf(input, claims.at(-1));
+  if (step.fills.every((node) => input.standings[node] !== "none")) {
+    const theirs = step.fills.every((node) => input.standings[node] === "person");
+    return view("filled", theirs ? null : failure);
   }
+  if (failure !== null) return view("failed", failure);
   return view(isWaiting(step, input) ? "waiting" : "ready");
 }
 

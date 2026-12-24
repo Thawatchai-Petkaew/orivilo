@@ -51,6 +51,7 @@ Each entry also has `holdFor`, the gates a person must agree before the run may 
 
 - A `filled` step also carries the reason and the retry time of its newest claim, when that claim failed and at least one node it fills is a draft or out of date. So a failed "draw again" says why on a node that still shows its old picture. When every node it fills is the person's own, there is no reason to show.
 - The run takes the first `ready` step, and none while another step of the run is `running`.
+- A person's press claims nothing on a `waiting` step whose `holdFor` is empty: its door would refuse it, and the failed claim would keep the run from that step for good.
 - A failed step does not stop the others. If `brand` fails, architecture, name and logo type still show; personality, core idea, colour, typography and logo wait and name the cause.
 - **No "value" answer.** The form requires only the name and the idea, and a positioning cannot be drafted without the value answer. The run then goes on as after a skip: `brand` is drafted from the answers alone (`draft-chain-2`, one more line in the door of ORV-362), and Positioning shows its open question. Without this rule a short form would stop the run at its first node.
 - The logo is not drawn on a core idea that is already out of date; the person drafts again first. The run then never pays for a picture that is wrong when it arrives.
@@ -74,7 +75,7 @@ Closing, reloading and a second tab need no code of their own: each page reads t
 
 **The actions**, in `apps/web/app/business/run-actions.ts`:
 
-- `runStep({ projectId, step, by })`: session, approved list, `write` limit, strict input, open the project, step state, claim, then `after(...)` from `next/server`, and the answer `started` or `not-now`. The work inside `after` calls the step's door and writes the end with a closed word.
+- `runStep({ projectId, step, by })`: session, approved list, `write` limit, strict input, for the run the number of events, open the project, step state, claim, then `after(...)` from `next/server`, and the answer `started` or `not-now`. The work inside `after` calls the step's door and writes the end with a closed word.
 - `readRun({ projectId })`: session, approved list, the project, then `{ ok: true, events: n }`, the number of the run's events on the newest answers. One small read, no limit counted and nothing written. `view.run.events` holds the same number, so the two can be compared.
 - `setRun({ projectId, to: "on" | "stopped" })`: the same checks, then one event. `on` is "go on" and the offer of row 12.
 
@@ -101,7 +102,7 @@ Closing, reloading and a second tab need no code of their own: each page reads t
 | `claim_id`, `outcome`, `retry_at`                             | On `ended` only. Outcome: `done`, `ai-failed`, `ai-not-configured`, `ai-rate-limited`, `ai-spend-cap`, `failed`. `retry_at` only with `ai-rate-limited` |
 
 - Unique: `(intake_id, step)` where `kind = 'claimed' and by = 'run'`; and `claim_id` where `kind = 'ended'`. A shape check holds which columns go with which kind.
-- `packages/auth/src/run.ts`: `readRun(tx, ...)`, and `runService` with `claim`, `end` and `set`. `claim` locks the project row and reads the events again. For the run it needs: the newest of `started` and `stopped` is `started`, the step is in its `steps`, and no claim of the run is live. For anyone it needs that no claim of this step is live. Anything else answers `not-now`.
+- `packages/auth/src/run.ts`: `readRun(tx, ...)`, and `runService` with `claim`, `end` and `set`. `claim` locks the project row and reads the events again. The run's claim also carries the number of events read before the project was opened, and another number is `not-now`: a step a person made between the view and the claim is never paid for again. For the run it needs: the newest of `started` and `stopped` is `started`, the step is in its `steps`, and no claim of the run is live. For anyone it needs that no claim of this step is live. Anything else answers `not-now`.
 - The run belongs to one set of answers. New answers from the board make a new intake, which has no `started`, so nothing runs; the board offers a run with its cost.
 - **Consent.** `createProject` gains a second argument, `{ run: true }`, sent by the form only when it shows the cost line. The `started` event is written in the transaction that saves the project. A project without it never starts by itself (row 12), and `steps` keeps that true for steps added later.
 - Not chosen: the stop in the browser's storage. Another device would go on and spend after a stop.

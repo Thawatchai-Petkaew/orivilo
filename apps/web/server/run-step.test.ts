@@ -1,3 +1,4 @@
+import { LIMITS } from "@orivilo/auth";
 import { captureLines, expectLineShape } from "@orivilo/auth/log-testing";
 import { RUN_STEP_IDS, type RunStepId } from "@orivilo/intent-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -126,5 +127,24 @@ describe("row 7: how the end reads", () => {
     await expect(work()).resolves.toBeUndefined();
     expect(lines()).toMatchObject([{ step: "brand-run", outcome: "save-failed", level: "warn" }]);
     expect(JSON.stringify(capture.lines.map((l) => l.args))).not.toContain("secret text");
+  });
+});
+
+// Tech notes section 9: one run never takes more than half of an hourly window, so a person can
+// finish a brand and still try again. A new step fails to typecheck until it names its limit.
+describe("one run and the hourly limits", () => {
+  const UNITS = {
+    positioning: "ai-read",
+    brand: "ai-read",
+    logo: "logo-image",
+  } satisfies Record<RunStepId, keyof typeof LIMITS>;
+
+  it.each(["ai-read", "logo-image"] as const)("takes at most half of an hour of %s", (name) => {
+    // The form's own reading counts one `ai-read` unit before the run starts.
+    const units =
+      RUN_STEP_IDS.filter((step) => UNITS[step] === name).length + (name === "ai-read" ? 1 : 0);
+    const hour = LIMITS[name].windows.find((w) => w.seconds === 3600);
+    expect(units).toBeGreaterThan(0);
+    expect(units * 2).toBeLessThanOrEqual(hour!.max);
   });
 });

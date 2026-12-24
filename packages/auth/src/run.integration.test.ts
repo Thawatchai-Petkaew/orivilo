@@ -199,6 +199,21 @@ describe.runIf(HAS_TEST_DATABASE)("the run after the form", () => {
     expect((await claim(a, "logo", "person")).status).toBe("claimed");
   });
 
+  it("refuses a claim whose view saw another number of events", async () => {
+    const a = await create("run-seen@example.com");
+    const at = (seen: number) =>
+      run.claim(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        step: "logo",
+        by: "run",
+        seen,
+      });
+    // Between the view (the start alone) and the claim, a person drew the logo and it ended.
+    await end(a, await claimed(a, "logo", "person"));
+    expect(await at(1)).toEqual(NOT_NOW);
+    expect((await at(3)).status).toBe("claimed");
+  });
+
   it("takes a claim again once the old one is past 120 s", async () => {
     const a = await create("run-old@example.com");
     await claimed(a, "positioning");

@@ -151,7 +151,9 @@ const OK = { level: "info", outcome: "ok" } as const;
 /**
  * Whether the step may be claimed on what the board shows (`run-steps-1`). The run takes the step
  * the view names as next and no other. A person may also draft or draw again, and try again, but
- * pays for nothing that is running, nor on a node that is out of date.
+ * pays for nothing that is running, nor on a node that is out of date. Nor is a step that waits
+ * claimed: its door would refuse, and the failed claim would keep the run from it for good. A step a
+ * person holds the run from (`holdFor`) is the person's to press.
  */
 function mayClaim(view: BusinessView, step: RunStepId, by: "run" | "person"): boolean {
   if (by === "run") return view.run?.next === step;
@@ -159,7 +161,9 @@ function mayClaim(view: BusinessView, step: RunStepId, by: "run" | "person"): bo
     const node = id === "positioning" ? view.positioning : view.foundation.find((n) => n.id === id);
     return node?.standing.is === "changed";
   });
-  return !outOfDate && view.run?.steps.find((s) => s.id === step)?.state !== "running";
+  const state = view.run?.steps.find((s) => s.id === step)?.state;
+  const waits = state === "waiting" && RUN_STEPS[step].holdFor.length === 0;
+  return !outOfDate && state !== "running" && !waits;
 }
 
 type Stepped = Outcome<{ status: "started" | "not-now" }>;
@@ -170,13 +174,21 @@ export async function runStep(input: unknown): Promise<Stepped> {
     const request = stepInput.safeParse(input);
     if (!request.success) return refused("invalid-input");
     const { projectId, step, by } = request.data;
+    const runs = runService(accessDeps());
+    // Read before the project: an event that lands after this refuses the run's claim, so the run
+    // never claims on a view that missed a step someone else has just made.
+    const seen = by === "run" ? (await runs.read(h, workspaceId, { projectId })).events : undefined;
     const opened = await businessService(accessDeps()).open(h, workspaceId, projectId);
     const notNow: Ended<Stepped> = {
       value: { ok: true, value: { status: "not-now" } },
       ending: OK,
     };
     if (!mayClaim(viewOfOpened(opened), step, by)) return notNow;
-    const claim = await runService(accessDeps()).claim(h, workspaceId, request.data);
+    const claim = await runs.claim(
+      h,
+      workspaceId,
+      seen === undefined ? request.data : { ...request.data, seen },
+    );
     if (claim.status !== "claimed") return notNow;
     // Within the page's `maxDuration`, past the answer (Next.js `after`).
     after(() => runClaimedStep(h, workspaceId, { projectId, step, claimId: claim.claimId }));

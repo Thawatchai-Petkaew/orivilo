@@ -210,12 +210,15 @@ afterEach(() => {
 describe("runStep: the order, and a claim before a door", () => {
   it("checks, claims and answers, then calls the door and writes the end", async () => {
     expect(await auto("positioning")).toEqual(STARTED);
-    expect(state.order).toEqual(["session", "consume write:u", "open", "claim", "after"]);
+    expect(state.order).toEqual(["session", "consume write:u", "read", "open", "claim", "after"]);
     expect(state.claims).toEqual([
-      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, step: "positioning", by: "run" } },
+      {
+        workspaceId: "ws-1",
+        input: { projectId: PROJECT_ID, step: "positioning", by: "run", seen: 0 },
+      },
     ]);
     await runLater();
-    expect(state.order.slice(5)).toEqual(["door positioning", "end"]);
+    expect(state.order.slice(6)).toEqual(["door positioning", "end"]);
     expect(state.ends).toEqual([
       {
         workspaceId: "ws-1",
@@ -279,8 +282,37 @@ describe("runStep: the order, and a claim before a door", () => {
 describe("runStep: which step may be claimed", () => {
   const refusedState = async (answer: Promise<unknown>) => {
     expect(await answer).toEqual(NOT_NOW);
-    expect(state.order).toEqual(["session", "consume write:u", "open"]);
+    // The run also reads the event count, before it opens the project.
+    expect(state.order.filter((o) => o !== "read")).toEqual(["session", "consume write:u", "open"]);
   };
+
+  // The count is read before the project, so whatever happens between them refuses the claim.
+  it("gives the run's claim the event count read before the project, and a press none", async () => {
+    state.events = 3;
+    expect(await auto("positioning")).toEqual(STARTED);
+    expect(await press("positioning")).toEqual(STARTED);
+    expect(state.claims).toMatchObject([{ input: { by: "run", seen: 3 } }, { input: {} }]);
+    expect(state.order.filter((o) => o === "read")).toHaveLength(1);
+    expect((state.claims[1] as { input: object }).input).not.toHaveProperty("seen");
+  });
+
+  it("claims nothing for a second press while a filled step is made again", async () => {
+    state.opened = opened({
+      choice: written("Ours"),
+      events: [{ kind: "claimed", id: "x", step: "positioning", by: "person", at: NOW - 900 }],
+    });
+    await refusedState(press("positioning"));
+  });
+
+  // A claim on a step that waits would end `failed`, and the run would then never take the step.
+  it.each([
+    ["brand, with the positioning not yet drafted", "brand", {}],
+    ["logo, with no core idea", "logo", { choice: written("Ours") }],
+    ["positioning, with no value answer", "positioning", { noValue: true }],
+  ])("claims nothing for a press on a step that waits: %s", async (_name, step, over) => {
+    state.opened = opened({ events: [started], ...over });
+    await refusedState(press(step));
+  });
 
   it("lets the run claim the next step only", async () => {
     // Positioning is first, so the run takes no other step, though `logo` would draw.

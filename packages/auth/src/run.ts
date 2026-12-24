@@ -41,7 +41,13 @@ const eventSchema = z.discriminatedUnion("kind", [
 
 const id = z.string().min(1).max(100);
 const claimInput = z
-  .object({ projectId: id, step: z.enum(RUN_STEP_IDS), by: z.enum(["run", "person"]) })
+  .object({
+    projectId: id,
+    step: z.enum(RUN_STEP_IDS),
+    by: z.enum(["run", "person"]),
+    /** How many events the view the caller claims on had; another number now is `not-now`. */
+    seen: z.number().int().nonnegative().optional(),
+  })
   .strict();
 const endInput = z
   .object({
@@ -151,13 +157,14 @@ export function runService(deps: AccessDeps) {
     /**
      * Claims a step on the project's newest answers. No claim while one of the step is live. The run
      * also needs the newest switch to be `started` and to hold the step, no claim of its own that is
-     * live, and none of its own on this step ever.
+     * live, and none of its own on this step ever. With `seen`, the events must number that many.
      */
     async claim(headers: Headers, workspaceId: string, raw: unknown): Promise<RunClaim> {
-      const { projectId, step, by } = parsed(claimInput, raw);
+      const { projectId, step, by, seen } = parsed(claimInput, raw);
       return withWorkspace(deps, headers, workspaceId, "member", async ({ tx, userId }) => {
         const intakeId = await lockNewestIntake(tx, workspaceId, projectId);
         const { events, now } = await readRun(tx, workspaceId, intakeId);
+        if (seen !== undefined && seen !== events.length) return { status: "not-now" };
         const claims = events.filter((e) => e.kind === "claimed");
         const ended = new Set(events.flatMap((e) => (e.kind === "ended" ? [e.claimId] : [])));
         const live = claims.filter((c) => !ended.has(c.id) && now - c.at < RUN_CLAIM_LIVE_MS);
