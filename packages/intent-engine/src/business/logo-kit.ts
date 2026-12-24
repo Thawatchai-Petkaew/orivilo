@@ -69,7 +69,10 @@ const DEEP_PIXELS = 500;
 export type LogoBox = { x: number; y: number; width: number; height: number };
 /** One piece: its path data and its own box, both in the units of the whole logo. */
 export type LogoPiece = { path: string; box: LogoBox };
-/** The line the name's letters stand on: `top` to `baseline`, `share` of the whole height. */
+/**
+ * The line the name's letters stand on, the one with the most letters: `top` to `baseline`, `share`
+ * of the whole height.
+ */
 export type LogoLetters = { height: number; top: number; baseline: number; share: number };
 export type LogoSize = { mm: number; px: number };
 export type LogoPlace = { x: number; y: number; scale: number };
@@ -88,7 +91,7 @@ export type LogoProportions = {
   symbolShare: { value: number; top: number; bottom: number };
   /**
    * Between the two edges that face each other, the upper or left one first (`from`). Stacked, the
-   * name's edge is its letters' line, marks not counted.
+   * name's edge is its line of letters nearest the symbol, marks not counted.
    */
   gap: { value: number; share: number; axis: "x" | "y"; from: number; to: number };
   nameToSymbolWidth: number;
@@ -139,38 +142,41 @@ function inkOf(rgba: Uint8Array | Uint8ClampedArray, size: number): Float32Array
   return ink;
 }
 
-/** The smallest or largest value within `EDGE_REACH`, one axis after the other. */
-function spread(
-  values: Float32Array,
-  width: number,
-  height: number,
-  pick: (a: number, b: number) => number,
-): Float32Array {
+/**
+ * The smallest of `low` and the largest of `high` within `EDGE_REACH`, one axis after the other.
+ * Both in one walk and with the comparisons in line: this is where the cut's time goes.
+ */
+function spread(low: Float32Array, high: Float32Array, width: number, height: number) {
   const pass = (
-    from: Float32Array,
+    low: Float32Array,
+    high: Float32Array,
     stride: number,
     along: number,
     across: number,
     jump: number,
   ) => {
-    const out = new Float32Array(from.length);
+    const least = new Float32Array(low.length);
+    const most = new Float32Array(high.length);
     for (let line = 0; line < across; line += 1) {
       for (let i = 0; i < along; i += 1) {
         const p = line * jump + i * stride;
-        let best = from[p] as number;
-        for (
-          let k = Math.max(0, i - EDGE_REACH);
-          k <= Math.min(along - 1, i + EDGE_REACH);
-          k += 1
-        ) {
-          best = pick(best, from[line * jump + k * stride] as number);
+        const end = p + Math.min(EDGE_REACH, along - 1 - i) * stride;
+        let a = low[p] as number;
+        let b = high[p] as number;
+        for (let q = p - Math.min(EDGE_REACH, i) * stride; q <= end; q += stride) {
+          const u = low[q] as number;
+          const v = high[q] as number;
+          if (u < a) a = u;
+          if (v > b) b = v;
         }
-        out[p] = best;
+        least[p] = a;
+        most[p] = b;
       }
     }
-    return out;
+    return [least, most] as const;
   };
-  return pass(pass(values, 1, width, height, width), width, height, width, 1);
+  const [least, most] = pass(low, high, 1, width, height, width);
+  return pass(least, most, width, height, width, 1);
 }
 
 /**
@@ -199,8 +205,7 @@ function fieldOf(ink: Float32Array, width: number, height: number) {
       }
     }
   }
-  const paled = spread(core, width, height, Math.min);
-  const strongest = spread(ink, width, height, Math.max);
+  const [paled, strongest] = spread(core, ink, width, height);
   const field = new Float32Array(ink.length);
   for (let p = 0; p < ink.length; p += 1) {
     const level = paled[p] === Infinity ? (strongest[p] as number) : (paled[p] as number);
@@ -408,22 +413,20 @@ function boundsOf(parts: Part[]) {
 }
 
 /** The line of the given letters in pixels: the median top and foot of the tall ones. */
-function lineOfLetters(parts: Part[]): { top: number; base: number } {
+function lineOfLetters(parts: Part[]) {
   const tallest = Math.max(...parts.map((p) => p.y1 - p.y0));
   const line = parts.filter((p) => p.y1 - p.y0 >= tallest * 0.6);
   return { top: middle(line.map((p) => p.y0)), base: middle(line.map((p) => p.y1)) + 1 };
 }
 
-type Reading =
-  | { symbol: Part[]; name: Part[]; line: { top: number; base: number } }
-  | { reason: LogoWholeReason; line: { top: number; base: number } | null };
+type Line = { top: number; base: number };
 
-/**
- * Letters stand on one line and have about one height. Thai marks and vowels, the dot of an i and
- * the tail of a j stand over, under or through that line and are no wider than a letter. What is
- * left is the symbol; none is left for a name alone. Null when no line is found. The trial's rule.
- */
-function byLetters(parts: Part[]): Reading | null {
+type Reading =
+  | { symbol: Part[]; name: Part[]; line: Line; lines: Line[] }
+  | { reason: LogoWholeReason; line: Line | null; lines: Line[] };
+
+/** The longest line of parts of like height and foot (the trial's test). */
+function longestLine(parts: Part[]): Part[] {
   let best: Part[] = [];
   for (const seed of parts) {
     const h = seed.y1 - seed.y0;
@@ -433,24 +436,88 @@ function byLetters(parts: Part[]): Reading | null {
     });
     if (line.length > best.length) best = line;
   }
-  if (best.length < 2) return null;
-  const letterHeight = middle(best.map((p) => p.y1 - p.y0));
-  const letterWidth = middle(best.map((p) => p.x1 - p.x0));
-  const base = middle(best.map((p) => p.y1));
-  const top = base - letterHeight;
-  const named = new Set(best);
-  let x0 = Math.min(...best.map((p) => p.x0));
-  let x1 = Math.max(...best.map((p) => p.x1));
+  return best;
+}
+
+/** Where the letters of a line stand, by the middle height and foot of its parts. */
+function measureOf(line: Part[]) {
+  const height = middle(line.map((p) => p.y1 - p.y0));
+  const base = middle(line.map((p) => p.y1));
+  return {
+    height,
+    width: middle(line.map((p) => p.x1 - p.x0)),
+    top: base - height,
+    base,
+    x0: Math.min(...line.map((p) => p.x0)),
+    x1: Math.max(...line.map((p) => p.x1)),
+  };
+}
+
+/** How many letters a written name shows on its lines: no marks over or under, no sign, no space. */
+const lettersIn = (name: string) => name.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+
+/**
+ * The other lines of a name, when its longest line holds under 0.8 of the written name's letters:
+ * the nearest line that fits, one at a time, until enough letters are found or none fits.
+ */
+function otherLines(parts: Part[], first: Part[], expected: number): Part[][] {
+  const enough = expected * 0.8;
+  if (first.length >= enough) return [];
+  const main = measureOf(first);
+  // Not the middle height: in a mixed-case line that is a small letter.
+  const tallest = Math.max(...first.map((p) => p.y1 - p.y0));
+  const candidates: Part[][] = [];
+  let rest = parts.filter((p) => !first.includes(p));
+  for (;;) {
+    const line = longestLine(rest);
+    if (line.length < 2) break;
+    candidates.push(line);
+    rest = rest.filter((p) => !line.includes(p));
+  }
+  const lines: Part[][] = [];
+  const found = [main];
+  let letters = first.length;
+  while (letters < enough) {
+    let nearest = -1;
+    let least = Infinity;
+    candidates.forEach((line, i) => {
+      const m = measureOf(line);
+      if (m.height < tallest * 0.4 || m.height > tallest * 2.5) return;
+      if (m.x0 > main.x1 || m.x1 < main.x0) return;
+      const centre = (m.top + m.base) / 2;
+      for (const f of found) {
+        // Another line: its middle stands over or under the line it is near.
+        const gap = Math.max(m.top - f.base, f.top - m.base);
+        const apart = centre < f.top || centre > f.base;
+        if (apart && gap < Math.max(m.height, f.height) && gap < least) {
+          nearest = i;
+          least = gap;
+        }
+      }
+    });
+    if (nearest < 0) break;
+    const [line] = candidates.splice(nearest, 1) as [Part[]];
+    lines.push(line);
+    found.push(measureOf(line));
+    letters += line.length;
+  }
+  return lines;
+}
+
+/** Adds to `named` the marks, vowels, dots and tails near one line of letters. */
+function joinMarks(named: Set<Part>, line: Part[], parts: Part[]): void {
+  const { height, width, top, base, ...across } = measureOf(line);
+  let { x0, x1 } = across;
   for (let grown = true; grown;) {
     grown = false;
     for (const p of parts) {
-      if (named.has(p) || p.x1 - p.x0 > letterWidth * 1.35) continue;
+      if (named.has(p) || p.x1 - p.x0 > width * 1.35) continue;
       const h = p.y1 - p.y0;
-      const over = p.x0 > x0 - letterWidth * 0.3 && p.x1 < x1 + letterWidth * 0.3;
-      const next = p.x1 > x0 - letterWidth && p.x0 < x1 + letterWidth;
-      const mark = p.y1 > top - letterHeight * 0.9 && p.y0 < base + letterHeight * 0.7;
+      const over = p.x0 > x0 - width * 0.3 && p.x1 < x1 + width * 0.3;
+      const next = p.x1 > x0 - width && p.x0 < x1 + width;
+      const mark = p.y1 > top - height * 0.9 && p.y0 < base + height * 0.7;
       const inBand = Math.min(p.y1, base) - Math.max(p.y0, top) > h * 0.5;
-      if ((over && mark && h < letterHeight * 1.1) || (next && inBand && h < letterHeight * 1.7)) {
+      if ((over && mark && h < height * 1.1) || (next && inBand && h < height * 1.7)) {
         named.add(p);
         x0 = Math.min(x0, p.x0);
         x1 = Math.max(x1, p.x1);
@@ -458,16 +525,31 @@ function byLetters(parts: Part[]): Reading | null {
       }
     }
   }
-  const line = lineOfLetters(best);
+}
+
+/**
+ * Letters stand on one line and have about one height. Thai marks and vowels, the dot of an i and
+ * the tail of a j stand over, under or through that line and are no wider than a letter. What is
+ * left is the symbol; none is left for a name alone. Null when no line is found. The trial's rule,
+ * with more lines when the written name (`expected` letters) asks for them.
+ */
+function byLetters(parts: Part[], expected: number): Reading | null {
+  const best = longestLine(parts);
+  if (best.length < 2) return null;
+  const all = [best, ...otherLines(parts, best, expected)];
+  const named = new Set(all.flat());
+  for (const one of all) joinMarks(named, one, parts);
+  const lines = all.map(lineOfLetters);
+  const line = lines[0] as Line;
   const symbol = parts.filter((p) => !named.has(p));
-  if (symbol.length === 0) return { reason: "name-alone", line };
+  if (symbol.length === 0) return { reason: "name-alone", line, lines };
   // A name inside its symbol is one badge: the empty frame alone is not a symbol.
   const s = boundsOf(symbol);
   const n = boundsOf([...named]);
   if (n.x0 >= s.x0 && n.x1 <= s.x1 && n.y0 >= s.y0 && n.y1 <= s.y1) {
-    return { reason: "badge", line };
+    return { reason: "badge", line, lines };
   }
-  return { symbol, name: [...named], line };
+  return { symbol, name: [...named], line, lines };
 }
 
 /** For letters that touch: one empty band between a symbol and a wide name, under or after it. */
@@ -492,7 +574,8 @@ function bySpace(parts: Part[]): Reading | null {
     const name = sorted.slice(cut);
     const box = boundsOf(name);
     if ((box.x1 - box.x0) / (box.y1 - box.y0) < 1.6) continue;
-    return { symbol: sorted.slice(0, cut), name, line: lineOfLetters(name) };
+    const line = lineOfLetters(name);
+    return { symbol: sorted.slice(0, cut), name, line, lines: [line] };
   }
   return null;
 }
@@ -555,6 +638,7 @@ function lockupOf(
   symbol: LogoBox,
   name: LogoBox,
   letters: LogoLetters,
+  twoLines: boolean,
 ): LogoLockup {
   const gap = LOCKUP_RULE.gapLetters * letters.height;
   let width: number;
@@ -562,9 +646,12 @@ function lockupOf(
   let symbolAt: LogoPlace;
   let nameAt: LogoPlace;
   if (layout === "beside") {
-    const scale = (LOCKUP_RULE.besideSymbolLetters * letters.height) / symbol.height;
-    // The middle of the letters' line, marks not counted, on the middle of the symbol.
-    const lineInName = letters.top + letters.height / 2 - name.y;
+    const low = LOCKUP_RULE.besideSymbolLetters * letters.height;
+    // Beside two lines the symbol is as high as the name's box, and level with it.
+    const tall = twoLines && name.height > low;
+    const scale = (tall ? name.height : low) / symbol.height;
+    // Beside one line: the middle of the letters, marks not counted, on the middle of the symbol.
+    const lineInName = tall ? name.height / 2 : letters.top + letters.height / 2 - name.y;
     const symbolMiddle = (symbol.height * scale) / 2;
     const top = Math.min(0, symbolMiddle - lineInName);
     symbolAt = { x: 0, y: -top, scale };
@@ -600,6 +687,8 @@ export function cutLogo(
   rgba: Uint8Array | Uint8ClampedArray,
   width: number,
   height: number,
+  /** What the board knows of the picked draft: its logo type and the written name. */
+  about?: { nameAlone?: boolean; name?: string },
 ): LogoKit {
   const none = (reason: LogoNoneReason): LogoKit => ({ status: "none", reason });
   const whole = (v: number) => Number.isInteger(v) && v > 0;
@@ -625,8 +714,11 @@ export function cutLogo(
   const contours: Contour[] | null = contoursOf(field, width, height, LOGO_BOUNDS.outlinePoints);
   if (contours === null) return none("too-detailed");
 
-  const reading: Reading = byLetters(parts) ??
-    bySpace(parts) ?? { reason: "not-clear", line: null };
+  const lettersRead = byLetters(parts, lettersIn(about?.name ?? ""));
+  // Asked for as the name alone: never split, whatever drawing stands in its letters.
+  const reading: Reading = about?.nameAlone
+    ? { reason: "name-alone", line: lettersRead?.line ?? null, lines: lettersRead?.lines ?? [] }
+    : (lettersRead ?? bySpace(parts) ?? { reason: "not-clear", line: null, lines: [] });
   const shapes = contours.map((c) => ({
     part: label[c.pixel] as number,
     shape: fitContour(c.points),
@@ -644,6 +736,8 @@ export function cutLogo(
   };
   const all = piece(shapes);
 
+  /** The height of the lowest letters of all lines of the name, in units: they are lost first. */
+  const lowest = Math.min(...reading.lines.map((l) => two((l.base - l.top) * scale)));
   let letters: LogoLetters | null = null;
   if (reading.line !== null) {
     const top = (reading.line.top - frame.y) * scale;
@@ -662,7 +756,7 @@ export function cutLogo(
     colourGap,
     letters,
     clearSpace: letters && two(letters.height * LOGO_CLEAR_SPACE_LETTERS),
-    smallest: { logo: letters && smallestLogo(all.box.width, letters.height), symbol: null },
+    smallest: { logo: letters && smallestLogo(all.box.width, lowest), symbol: null },
   };
   if ("reason" in reading) return { ...measured, status: "whole", reason: reading.reason };
 
@@ -680,12 +774,15 @@ export function cutLogo(
     Math.abs(s[at] + s[size] / 2 - n[at] - n[size] / 2) / (s[size] + n[size]);
   const layout = apart("y", "height") > apart("x", "width") ? "stacked" : "beside";
   const axis = layout === "stacked" ? "y" : "x";
-  // The two edges that face each other, the upper or left one first.
+  // The two edges that face each other, the upper or left one first. Stacked, the name's edge is
+  // that of its line of letters nearest the symbol.
+  const lineEdge = (pick: (...v: number[]) => number, at: "top" | "base") =>
+    two((pick(...reading.lines.map((l) => l[at])) - frame.y) * scale);
   const [from, to] =
     layout === "stacked"
       ? s.y < n.y
-        ? [s.y + s.height, lettersFound.top]
-        : [lettersFound.baseline, s.y]
+        ? [s.y + s.height, lineEdge(Math.min, "top")]
+        : [lineEdge(Math.max, "base"), s.y]
       : s.x < n.x
         ? [s.x + s.width, n.x]
         : [n.x + n.width, s.x];
@@ -702,7 +799,13 @@ export function cutLogo(
     },
     symbol,
     name,
-    lockup: lockupOf(layout === "stacked" ? "beside" : "stacked", s, n, lettersFound),
+    lockup: lockupOf(
+      layout === "stacked" ? "beside" : "stacked",
+      s,
+      n,
+      lettersFound,
+      reading.lines.length > 1,
+    ),
     proportions: {
       symbolShare: { value: two(s.height / all.box.height), top: s.y, bottom: two(s.y + s.height) },
       gap: {
