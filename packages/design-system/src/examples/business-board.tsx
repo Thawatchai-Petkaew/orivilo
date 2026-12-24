@@ -79,6 +79,7 @@ import {
 } from "./next-step";
 import {
   revealFailure,
+  standsInView,
   revealSubject,
   SIDE_FROM,
   StepBody,
@@ -327,7 +328,8 @@ function ReadyBoard({
   };
   // Opened from a card, arrow keys read the step, so focus goes to its scroll region; from the list
   // or the next step it goes to the step's action, with what that acts on in view. A line of failure
-  // left in the step is read first, and one inside a drafted option takes the focus to its button.
+  // left in the step is read first, one inside a drafted option takes the focus to its button, and
+  // the focus is then never left on a control out of view, where Enter or Space would press it.
   const focusStep = () => {
     if (open === null) return;
     const region = shell.current?.querySelector<HTMLElement>('[role="region"]');
@@ -344,6 +346,7 @@ function ReadyBoard({
     if (!region) return;
     if (failed) revealFailure(region, failed);
     else if (subject) revealSubject(region, subject);
+    if (failed && action && !standsInView(region, action)) region.focus({ preventScroll: true });
   };
   useEffect(() => {
     if (open === null) {
