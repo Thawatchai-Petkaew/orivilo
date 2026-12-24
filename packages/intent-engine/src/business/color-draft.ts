@@ -4,11 +4,10 @@ import { strictJsonSchema, type Complete } from "../llm-interpreter";
 import { AI_MODELS } from "../openrouter";
 import { keptOffers, type OfferFault } from "./brand-color";
 import { BRAND_MAX_CHARS } from "./brand-draft";
-import { CORE_IDEA_MAX, type PersonalityOn, storedPersonality } from "./foundation";
+import { COLOR_NAME_MAX, colorOnSchema, type PersonalityOn } from "./foundation";
 import { axisPointOf } from "./foundation-marks";
 import type { IntakeAnswers } from "./intake";
 import { linkedTextsSchema, type LinkedText } from "./linked-texts";
-import { POSITIONING_STATEMENT_MAX } from "./positioning";
 import { BUSINESS_ANSWER_KEYS, givenAnswers, type BusinessAnswers } from "./reading";
 
 /**
@@ -30,7 +29,6 @@ export const COLOR_PROMPT_VERSION = "color-prompt-1";
 export const COLOR_DRAFT_ADAPTER = { id: "color-draft", version: "1" } as const;
 export const COLOR_DRAFT_MAX_TOKENS = 3000;
 
-const NAME_MAX = 40;
 const REASON_MAX = 160;
 const QUOTE_MAX = 120;
 /** The prompt asks for five; the parse reads up to this many. */
@@ -125,7 +123,7 @@ const offerForm = z.object({
     .string()
     .regex(/^#[0-9A-Fa-f]{6}$/)
     .transform((hex) => hex.toUpperCase()),
-  name: modelText(NAME_MAX),
+  name: modelText(COLOR_NAME_MAX),
   reason: modelText(REASON_MAX),
   quote: z.object({ answer: z.enum(BUSINESS_ANSWER_KEYS), text: modelText(QUOTE_MAX) }),
 });
@@ -135,7 +133,7 @@ const storedText = (max: number) => z.string().min(1).pipe(within(max));
 const optionRecord = z
   .object({
     hex: z.string().regex(/^#[0-9A-F]{6}$/),
-    name: storedText(NAME_MAX),
+    name: storedText(COLOR_NAME_MAX),
     reason: storedText(REASON_MAX),
     quote: z
       .object({
@@ -153,14 +151,7 @@ const optionRecord = z
 export type ColorOffer = z.infer<typeof optionRecord>;
 
 /** What a draft rested on: the values alone, without their status. */
-const basisRecord = z
-  .object({
-    positioning: storedText(POSITIONING_STATEMENT_MAX).nullable(),
-    personality: storedPersonality.nullable(),
-    coreIdea: storedText(CORE_IDEA_MAX).nullable(),
-    texts: linkedTextsSchema.optional(),
-  })
-  .strict();
+const basisRecord = colorOnSchema.extend({ texts: linkedTextsSchema.optional() });
 
 export type ColorBasis = z.infer<typeof basisRecord>;
 

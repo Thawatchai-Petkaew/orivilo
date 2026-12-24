@@ -40,6 +40,12 @@ describe("the color-draft exports", () => {
     "cautionsOf",
     "brandPaletteOf",
     "linkedTextsSchema",
+    "colourCarryOf",
+    "coreIdeaNow",
+    "colourMoved",
+    "colourBasisNow",
+    "giveOwnOffered",
+    "colorOnSchema",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });

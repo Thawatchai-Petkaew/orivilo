@@ -161,9 +161,11 @@ export function logoFrameOf(view: BusinessView): LogoFrame {
   const carried = color?.carried ?? null;
   // Null while a failed palette check keeps the value back: the logo is drawn with no colour.
   const colour = carried?.hex?.toUpperCase() ?? null;
-  // The person's own colour belongs to none of the three families.
+  // Only the rules' colour is one of the three families: the person's and an offered one are not.
   const signature =
-    colour !== null && carried !== null && carried.from !== "own" ? carried.family : null;
+    colour !== null && (carried?.from === "rules" || carried?.from === "candidate")
+      ? carried.family
+      : null;
   const faces = typography?.faces ?? typography?.drafted ?? null;
   const displayStyle = faces?.display[0]?.style ?? null;
   const provisional = new Set<MarkRef>(logoType?.restsOn ?? []);
@@ -176,7 +178,10 @@ export function logoFrameOf(view: BusinessView): LogoFrame {
     name: nodeOf(view, "name")?.standing.is === "draft",
     "core-idea": written === null && drafted !== null,
     "logo-type": logoType?.standing.is === "draft",
-    color: colour !== null && (color?.standing.is === "draft" || carried?.compared === false),
+    // An offer nobody picked stays a draft, also once it is out of date.
+    color:
+      colour !== null &&
+      (color?.standing.is === "draft" || carried?.from === "draft" || carried?.compared === false),
     typography: displayStyle !== null && typography?.standing.is === "draft",
   };
   const drafts = LOGO_FRAME_DRAFTS.filter((node) => isDraft[node]);

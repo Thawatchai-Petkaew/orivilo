@@ -1,3 +1,4 @@
+import { colourCarryOf } from "./brand-color";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,7 +25,6 @@ import {
   checkOwnHex,
   colorCandidates,
   colorOf,
-  colourCarryOf,
   colorOutcome,
   expressionOf,
   isLongName,
@@ -1722,16 +1722,18 @@ describe("a lineup saved again", () => {
     });
 
     it("puts give or change first and giveOwn after it", () => {
-      expect(controlsOf(viewOf([personality(4)]))).toEqual(["give", "giveOwn"]);
+      expect(controlsOf(viewOf([personality(4)]))).toEqual(["give", "giveOwn", "draft", "own"]);
       expect(controlsOf(viewOf([personality(4), lineupAt("l", STAND_IN_LINEUP, at)]))).toEqual([
         "change",
         "giveOwn",
+        "draft",
+        "own",
       ]);
       expect(
         controlsOf(
           viewOf([personality(4), lineupAt("l", STAND_IN_LINEUP, at), ownEntry("#7A22C7")]),
         ),
-      ).toEqual(["change"]);
+      ).toEqual(["change", "draft", "own"]);
     });
   });
 });
@@ -2145,7 +2147,7 @@ describe("the colour that goes on (colour-carry-1)", () => {
     COLOR_SWATCHES.signature[family as "lime" | "cyan" | "magenta"]["brand.signature"]?.light ?? "";
 
   it("1: takes the person's own colour", () => {
-    expect(carriedOf([PERSONAL, OWN, lineupOf("#FF0000", "#FF1111", "#0000FF")])).toEqual({
+    expect(carriedOf([PERSONAL, OWN, lineupOf("#FF0000", "#FF1111", "#0000FF")])).toMatchObject({
       from: "own",
       family: "violet",
       hex: "#7A22C7",
@@ -2160,7 +2162,7 @@ describe("the colour that goes on (colour-carry-1)", () => {
   });
 
   it("3: with no competitors' colours takes the first candidate, marked not compared", () => {
-    expect(carriedOf([PERSONAL])).toEqual({
+    expect(carriedOf([PERSONAL])).toMatchObject({
       from: "candidate",
       family: first,
       hex: swatch(first),

@@ -222,6 +222,16 @@ describe("the frame (T1, row 1)", () => {
 });
 
 describe("the colour of the frame (row 2)", () => {
+  // The parts of a carried colour the frame does not read.
+  const NO_OFFER = {
+    name: null,
+    reason: null,
+    modelId: null,
+    palette: null,
+    crowd: null,
+    status: false,
+    culture: [],
+  };
   const withColour = (entries: Parameters<typeof project>[1]) =>
     ready(project("agreed", [...FOUNDATION_A, ...entries, LOGO_TYPE(false)]));
   const own = (hex: string) =>
@@ -263,7 +273,11 @@ describe("the colour of the frame (row 2)", () => {
       ...view,
       foundation: view.foundation.map((node) =>
         node.id === "color"
-          ? { ...node, standing: { ...node.standing, is }, carried: { ...part, hex: "#7A22C7" } }
+          ? {
+              ...node,
+              standing: { ...node.standing, is },
+              carried: { ...NO_OFFER, ...part, hex: "#7A22C7" },
+            }
           : node,
       ),
     };
@@ -281,7 +295,13 @@ describe("the colour of the frame (row 2)", () => {
           node.id === "color"
             ? {
                 ...node,
-                carried: { from: "rules" as const, family, hex: hex.toLowerCase(), compared: true },
+                carried: {
+                  ...NO_OFFER,
+                  from: "rules" as const,
+                  family,
+                  hex: hex.toLowerCase(),
+                  compared: true,
+                },
               }
             : node,
         ),
@@ -299,6 +319,7 @@ describe("the colour of the frame (row 2)", () => {
           ? {
               ...node,
               carried: {
+                ...NO_OFFER,
                 from: "rules" as const,
                 family: "lime" as const,
                 hex: null,

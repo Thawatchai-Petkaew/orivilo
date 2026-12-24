@@ -2,11 +2,18 @@ import { describe, expect, it } from "vitest";
 import { auditLineup, classifyHex, type HueFamily } from "../color-audit";
 import { COLOR_SWATCHES } from "../color-palette";
 import { contrastRatio } from "../measures/page";
-import { brandPaletteOf, cautionsOf, keptOffers, STATUS_FAMILIES } from "./brand-color";
+import {
+  brandPaletteOf,
+  cautionsOf,
+  colourCarryOf,
+  keptOffers,
+  STATUS_FAMILIES,
+} from "./brand-color";
 import { ownColourOf } from "./expression";
 
 // ORV-363 tech notes sections 3 and 4: `colour-offer-1`, the cautions and `brand-palette-1`.
 
+const AXES_HIGH = { expressive: 75, warm: 75, premium: 75 } as const;
 const offers = (...hexes: string[]) => hexes.map((hex, at) => ({ hex, at }));
 const hexesOf = (list: { hex: string }[]) => list.map((o) => o.hex);
 const none = { text: 0, page: 0, family: 0 };
@@ -228,5 +235,98 @@ describe("brand-palette-1", () => {
         (c) => c.id === failed && c.result === "fail" && (!("mode" in c) || c.mode === "light"),
       ),
     ).toBe(true);
+  });
+});
+
+// ORV-363 S2: `colour-carry-2`, what stands on the node and the palette beside it.
+const DECIDED = {
+  neutral: { value: "warm" as const, rule: "n" },
+  canvas: { value: "soft" as const, rule: "c" },
+};
+const outcomeOf = (over: Partial<Parameters<typeof colourCarryOf>[0]> = {}) => ({
+  own: null,
+  signature: null,
+  roles: {},
+  audit: null,
+  axes: null,
+  ...DECIDED,
+  ...over,
+});
+const DRAFT = {
+  modelId: "stand-in/model",
+  options: [
+    { hex: "#2F6B4F", name: "Tea green", reason: "From the hills." },
+    { hex: "#2E3A87", name: "Indigo", reason: "From the night." },
+  ],
+};
+const ownOf = (hex: string) =>
+  ownColourOf(hex, { ...DECIDED, audit: null }) as NonNullable<ReturnType<typeof ownColourOf>>;
+
+describe("colour-carry-2", () => {
+  const PICK = { name: "Indigo", reason: "From the night.", modelId: "stand-in/model" };
+
+  it("1: the person's own colour comes before the draft, with no name and no model", () => {
+    expect(colourCarryOf(outcomeOf({ own: ownOf("#7A22C7") }), null, DRAFT)).toMatchObject({
+      from: "own",
+      hex: "#7A22C7",
+      family: "violet",
+      name: null,
+      reason: null,
+      modelId: null,
+      compared: true,
+      palette: brandPaletteOf("#7A22C7", "warm", "soft"),
+    });
+  });
+
+  it("1: a picked offer carries its name, reason and model", () => {
+    expect(colourCarryOf(outcomeOf({ own: ownOf("#2E3A87") }), PICK, DRAFT)).toMatchObject({
+      from: "picked",
+      hex: "#2E3A87",
+      ...PICK,
+    });
+  });
+
+  it("2: offer 1 of the draft comes before the rules' colour", () => {
+    expect(colourCarryOf(outcomeOf({ axes: AXES_HIGH }), null, DRAFT)).toMatchObject({
+      from: "draft",
+      hex: "#2F6B4F",
+      name: "Tea green",
+      reason: "From the hills.",
+      modelId: "stand-in/model",
+      family: classifyHex("#2F6B4F"),
+      status: true,
+      crowd: { id: "crowd", result: "not-run", why: "noLineup" },
+    });
+  });
+
+  it("2: with a skipped personality the draft's greys and background are null", () => {
+    const carried = colourCarryOf(outcomeOf({ neutral: null, canvas: null }), null, DRAFT);
+    expect(carried?.palette).toMatchObject({ greys: null, background: null });
+  });
+
+  it("4: none", () => {
+    expect(colourCarryOf(outcomeOf())).toBeNull();
+  });
+
+  // Determinism: the same answer gives the same kept offers and palette twice.
+  it("gives the same offers, palette and carried colour twice", () => {
+    const offers = DRAFT.options;
+    expect(keptOffers(offers)).toEqual(keptOffers(offers));
+    expect(brandPaletteOf("#2F6B4F", "cool", "bright")).toEqual(
+      brandPaletteOf("#2F6B4F", "cool", "bright"),
+    );
+    expect(colourCarryOf(outcomeOf(), null, DRAFT)).toEqual(
+      colourCarryOf(outcomeOf(), null, DRAFT),
+    );
+  });
+
+  // Conflicts: a colour of the person's that fails a check stays as given, with its caution.
+  it.each([
+    ["#E53935", "text"],
+    ["#FF6F61", "page"],
+  ])("keeps the person's %s, which fails %s", (hex) => {
+    const carried = colourCarryOf(outcomeOf({ own: ownOf(hex) }), null, null);
+    expect(carried?.hex).toBe(hex);
+    expect(carried?.palette?.signature.light).toBe(hex);
   });
 });

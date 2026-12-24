@@ -21,7 +21,7 @@ import type { GateState, StoredChoice } from "./positioning";
  * (`logo-type-1`). ORV-321 adds the entry `color` `own` (`own-colour-1`). ORV-339 adds the node
  * `logo-mark` (`logo-node-1`), which takes no entry: its state comes from the frame and the stored
  * round, which `toBusinessView` reads. ORV-362 (ADR 0029) lets a name, a personality and a written
- * core idea be saved again.
+ * core idea be saved again. ORV-363 lets the colour be given at any time and saved again.
  */
 
 /** Fill order, by ORV-126 node number from `core-idea` on: 11, 13, 14, 15, 16. */
@@ -352,15 +352,11 @@ export function entryAllowed(
     // again, whatever the marks and whatever the node holds: the first give and every change.
     case "competitive-frame":
       return true;
-    // own-colour-1, ORV-321 decision F5: the owner's colour is given once, in a decided or partly
-    // state: at least one colour decision is made and the node is not blocked. The block clause is
-    // defence in depth, since a given personality never blocks the node and none makes no decision.
+    // ORV-363 tech notes section 6: a colour is a fact the person may hold before any other
+    // answer, so it waits for nothing and can be saved again. Today's one-time give is
+    // `giveOwnOffered`.
     case "color":
-      return (
-        state.newest.color === null &&
-        causes("color").length === 0 &&
-        (state.drafts?.colorDecided ?? expression.color.decided) > 0
-      );
+      return true;
     // The scripts are a fact about the brand, given once while the node waits (typography-node-1).
     case "typography":
       return state.newest.typography === null;
@@ -373,6 +369,29 @@ export function entryAllowed(
       );
     }
   }
+}
+
+/**
+ * When a screen of today asks for the person's own colour (`own-colour-1`): none saved, the node not
+ * blocked and at least one colour decision made. The block clause is defence in depth, since a given
+ * personality never blocks the node and none makes no decision.
+ */
+export function giveOwnOffered(state: {
+  roots: FoundationRoots;
+  newest: NewestByNode;
+  expression?: ExpressionOutcomes;
+  drafts?: StoredDrafts;
+}): boolean {
+  if (state.newest.color !== null) return false;
+  const expression = state.expression ?? expressionOf(state.newest);
+  const own = ownStatus(state.newest, expression);
+  const roots: FoundationRoots = state.drafts?.nodes.has("positioning")
+    ? { ...state.roots, positioning: "done" }
+    : state.roots;
+  const causes = state.drafts?.nodes.has("color")
+    ? []
+    : blockCause("color", roots, own).filter((cause) => !state.drafts?.nodes.has(cause));
+  return causes.length === 0 && (state.drafts?.colorDecided ?? expression.color.decided) > 0;
 }
 
 /**

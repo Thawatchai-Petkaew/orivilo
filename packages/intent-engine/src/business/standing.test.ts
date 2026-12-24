@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { StoredColorDraft } from "./color-draft";
 import type { StoredBrandDraft } from "./brand-draft";
 import type { StoredEntry } from "./foundation";
 import * as fx from "./guidebook-fixtures";
@@ -514,5 +515,100 @@ describe("a project saved before this card (row 12)", () => {
       microUsd: 238_600,
       cents: 24,
     });
+  });
+});
+
+// ORV-363 rows 7 and 9: when a colour is out of date.
+describe("the colour's standing (ORV-363)", () => {
+  const AT = fx.at;
+  const personality = fx.PERSONALITY();
+  const settled =
+    personality.node === "identity-frame" && personality.kind === "given"
+      ? personality.payload
+      : (undefined as never);
+  const basis = {
+    positioning: "A",
+    personality: settled,
+    coreIdea: fx.IDEA_TEXT,
+  };
+  const colourDraft = (on: StoredColorDraft["brand"]["on"] = basis): StoredColorDraft => ({
+    ...made,
+    id: "0c000000-0000-4000-8000-000000000001",
+    job: "color-draft",
+    options: ["#2F6B4F", "#2E3A87"].map((hex) => ({
+      hex,
+      name: "n",
+      reason: "r",
+      quote: { answer: "idea", start: 0, end: 1, text: "i" },
+    })),
+    brand: { on },
+  });
+  const pick = (on: StoredColorDraft["brand"]["on"] = basis) =>
+    fx.entry({
+      id: "pick",
+      node: "color",
+      kind: "own",
+      createdAt: AT,
+      payload: {
+        hex: "#2E3A87",
+        name: "n",
+        draft: { id: colourDraft().id, option: 2, as: "picked" },
+        on,
+      },
+    });
+  const NOW_ENTRIES = [personality, fx.IDEA("written")];
+  const standing = (entries: StoredEntry[], draft: StoredColorDraft | null) => {
+    const view = toBusinessView({
+      ...saved({ choice: agreedOn("A"), entries }),
+      colorDraft: draft,
+    });
+    const { is, by, again } = standingOf(view, "color");
+    return `${is} ${by} ${again}`;
+  };
+  const CHANGES = [
+    ["the positioning", { positioning: "B" }],
+    ["the personality", { personality: { ...settled, axes: { ...settled.axes, warm: 0 } } }],
+    ["the core idea", { coreIdea: "another" }],
+  ] as const;
+
+  it("a pick up to date is the person's", () => {
+    expect(standing([...NOW_ENTRIES, pick()], null)).toBe("person person null");
+  });
+
+  it.each(CHANGES)("marks a pick when %s changed, and not once it is back", (_name, moved) => {
+    const entries = [...NOW_ENTRIES, pick({ ...basis, ...moved })];
+    expect(standing(entries, null)).toBe("changed person color");
+    expect(standing([...NOW_ENTRIES, pick()], null)).toBe("person person null");
+    // A stored draft for what holds now is offered already, so no new call.
+    expect(standing(entries, colourDraft())).toBe("changed person null");
+    expect(standing(entries, colourDraft({ ...basis, ...moved }))).toBe("changed person color");
+  });
+
+  it("a draft for what holds now is a draft", () => {
+    expect(standing(NOW_ENTRIES, colourDraft())).toBe("draft ai null");
+  });
+
+  it.each(CHANGES)("marks a draft when %s changed, and not once it is back", (_name, moved) => {
+    expect(standing(NOW_ENTRIES, colourDraft({ ...basis, ...moved }))).toBe("changed ai color");
+    expect(standing(NOW_ENTRIES, colourDraft())).toBe("draft ai null");
+  });
+
+  it("never marks an own colour, which rested on nothing", () => {
+    const own = fx.entry({
+      id: "o",
+      node: "color",
+      kind: "own",
+      createdAt: AT,
+      payload: { hex: "#7A22C7" },
+    });
+    const moved = colourDraft({ ...basis, positioning: "B" });
+    const entries = [...NOW_ENTRIES, own];
+    expect(standing(entries, moved)).toBe(standing(entries, null));
+    expect(standing(entries, moved)).toBe("person rules null");
+  });
+
+  it("ignores a draft of another intake", () => {
+    const other = { ...colourDraft(), intakeId: fx.OLDER };
+    expect(standing(NOW_ENTRIES, other)).toBe(standing(NOW_ENTRIES, null));
   });
 });

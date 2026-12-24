@@ -6,7 +6,9 @@
  */
 
 import type { StoredBrandDraft } from "./brand-draft";
+import type { ColorBasis, StoredColorDraft } from "./color-draft";
 import {
+  coreIdeaNow,
   draftedPersonality,
   newestByNode,
   personalityNow,
@@ -35,8 +37,11 @@ export type Standing = {
   by: "ai" | "rules" | "form" | "person" | null;
   /** The gates before the node that are not agreed. A skipped gate is not listed. */
   waitsFor: RunGate[];
-  /** The step that makes the node again, when what it rests on has changed. */
-  again: Extract<RunStepId, "brand" | "logo"> | null;
+  /**
+   * The step that makes the node again, when what it rests on has changed. `color` is no run step
+   * yet (ORV-363 tech notes section 7).
+   */
+  again: Extract<RunStepId, "brand" | "logo"> | "color" | null;
 };
 
 type Gate = { state: GateState; skipped: boolean; stale: boolean };
@@ -152,6 +157,8 @@ export type StandingFacts = {
   positioningDrafted: boolean;
   newest: NewestByNode;
   brandDraft: StoredBrandDraft | null;
+  /** The colour draft at hand of the newest intake. */
+  colorDraft: StoredColorDraft | null;
   nameSaved: boolean;
   nameDrafted: boolean;
   architecture: NodeValue;
@@ -230,6 +237,53 @@ function brandStandings(facts: StandingFacts): { identity: Held; coreIdea: Held 
   return { identity, coreIdea };
 }
 
+/**
+ * Whether what a draft or a pick of colours rested on differs from what holds now (ORV-363 tech notes
+ * section 6). The texts from other nodes are left out: nothing fills them yet.
+ */
+export function colourMoved(
+  on: Omit<ColorBasis, "texts">,
+  now: Omit<ColorBasis, "texts">,
+): boolean {
+  const personality =
+    on.personality === null || now.personality === null
+      ? on.personality === now.personality
+      : samePersonality(on.personality, now.personality);
+  return !personality || on.positioning !== now.positioning || on.coreIdea !== now.coreIdea;
+}
+
+/** The colour now, as a draft and a pick record what they rest on. */
+export function colourBasisNow(
+  positioning: string | null,
+  newest: NewestByNode,
+  brandDraft: StoredBrandDraft | null,
+): Omit<ColorBasis, "texts"> {
+  return {
+    positioning,
+    personality: personalityNow(newest, brandDraft),
+    coreIdea: coreIdeaNow(newest, brandDraft),
+  };
+}
+
+/**
+ * The colour node where an offer is at play (ORV-363 tech notes section 8): a pick, or a draft with
+ * no colour of the person's. Null otherwise: an own colour and the rules' one stand as rule-made
+ * nodes do, and an own colour is never out of date.
+ */
+function offeredStanding(facts: StandingFacts): Held | null {
+  const entry = facts.newest.color;
+  const draft = facts.colorDraft;
+  const now = colourBasisNow(facts.positioning, facts.newest, facts.brandDraft);
+  const current = draft !== null && !colourMoved(draft.brand.on, now);
+  if (entry !== null) {
+    if (!("on" in entry.payload)) return null;
+    if (!colourMoved(entry.payload.on, now)) return held("person", "person");
+    return held("changed", "person", current ? null : "color");
+  }
+  if (draft === null) return null;
+  return current ? held("draft", "ai") : held("changed", "ai", "color");
+}
+
 /** A rule-made node: a draft while any value it was worked out from is a stand-in. */
 function ruleStanding(value: NodeValue, restsOnDraft: boolean): Held {
   if (value.fromStandIns) return held("draft", "rules");
@@ -254,7 +308,7 @@ export function standingsOf(
         : NONE,
     "core-idea": coreIdea,
     "logo-type": ruleStanding(facts.logoType, false),
-    color: ruleStanding(facts.color, facts.colorNotCompared),
+    color: offeredStanding(facts) ?? ruleStanding(facts.color, facts.colorNotCompared),
     typography: ruleStanding(facts.typography, false),
   };
   return Object.fromEntries(

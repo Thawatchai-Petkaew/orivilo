@@ -2,11 +2,17 @@ import type { CultureFlag, HueFamily } from "../color-audit";
 import type { InputEvidence } from "../evidence";
 import type { ImageMediaType } from "../openrouter-image";
 import { PERSONALITY_AXES, type PersonalityAxis } from "../knowledge";
-import type { StoredBrandDraft } from "./brand-draft";
 import {
+  cautionsOf,
   colourCarryOf,
-  LINEUP_THIN_BELOW,
   type CarriedColour,
+  type ColourCautions,
+  type PickedOffer,
+} from "./brand-color";
+import type { StoredBrandDraft } from "./brand-draft";
+import type { StoredColorDraft } from "./color-draft";
+import {
+  LINEUP_THIN_BELOW,
   type ColorOutcome,
   type LogoTypeOutcome,
   type OwnColour,
@@ -24,6 +30,7 @@ import {
   derivedArchitecture,
   type DerivedArchitecture,
   entryAllowed,
+  giveOwnOffered,
   type AxisPoint,
   type FoundationResult,
   foundationState,
@@ -53,6 +60,8 @@ import type { BusinessAnswerKey, BusinessReadReason, BusinessReading } from "./r
 import { type RunEvent, type RunNodeId, type RunView, runViewOf } from "./run";
 import {
   carriedLogoOf,
+  colourBasisNow,
+  colourMoved,
   draftValuesOf,
   logoStandingOf,
   type NodeValue,
@@ -193,6 +202,15 @@ export type StoredLogoPick = {
 export type LogoMarkRound = Omit<StoredLogoRound, "createdAt" | "estimateMicroUsd">;
 /** What the logo mark node shows of the pick: the stored pick without its time. */
 export type LogoMarkPick = Omit<StoredLogoPick, "createdAt">;
+
+/** An offer of the colour draft at hand, with the words it starts from and its cautions. */
+export type ColourOfferView = {
+  n: 1 | 2 | 3;
+  hex: string;
+  name: string;
+  reason: string;
+  quote: { labelKey: BusinessFieldLabelKey; text: string };
+} & ColourCautions;
 
 /** A foundation node's field names, a key of `business.field.*`. */
 export type FoundationFieldKey =
@@ -342,8 +360,12 @@ type FoundationArm =
       /** Null while the result is blocked; each decision null when `decideColor` left it open. */
       decisions: null | Pick<ColorOutcome, "signature" | "neutral" | "canvas">;
       drafted: null | Pick<ColorOutcome, "signature" | "neutral" | "canvas">;
-      /** `colour-carry-1`: the colour that goes on; null while it has none to give. */
+      /** `colour-carry-2`: the colour that goes on; null while it has none to give. */
       carried: CarriedColour | null;
+      /** The offers of the draft at hand, proposals; null with none. */
+      offers: null | { draftId: string; modelId: string; items: ColourOfferView[] };
+      /** Whose the person's colour is; null while they have none. */
+      by: null | AnswerBy;
       /** Why the signature is open; null while blocked. */
       signatureOpen: ColorOutcome["signatureOpen"];
       /** `business.color.needsPersonality`: the rules ask for the personality and the result is not blocked. */
@@ -369,8 +391,10 @@ type FoundationArm =
       /**
        * `give`: no lineup stored. `change`: a lineup stored (`lineup-change-1`), in every state.
        * `giveOwn`: `own.give`, in a decided or partly state with no own colour.
+       * `draft`: no stored draft holds what holds now, and there is a personality, given, skipped or
+       * drafted. `pick`: a draft is stored. `own`: the person's colour, in every state.
        */
-      controls: Array<"give" | "change" | "giveOwn">;
+      controls: Array<"give" | "change" | "giveOwn" | "draft" | "pick" | "own">;
     })
   | (FoundationBase & {
       id: "typography";
@@ -425,6 +449,13 @@ export type SavedBusiness = {
   positioning?: { intakeId: string; choice: StoredChoice | null; draft?: StoredDraft | null };
   /** The stored brand draft. Absent or of another intake, none is shown. */
   brandDraft?: StoredBrandDraft | null;
+  /**
+   * The stored colour draft of the basis that holds now, else the newest one. Absent or of another
+   * intake, none is shown.
+   */
+  colorDraft?: StoredColorDraft | null;
+  /** The draft the person's picked colour names, when it is another one: its reason and model. */
+  pickedColorDraft?: StoredColorDraft | null;
   /** The model id of each stored draft a saved answer names, by draft id, whatever its intake. */
   draftModels?: Readonly<Record<string, string>>;
   /** The project's foundation entries, in any order. Absent, no entry is stored. */
@@ -823,13 +854,58 @@ function logoMarkOf(
   };
 }
 
-function colorNodeOf(state: FoundationState): FoundationArm {
+type ColourDrafts = {
+  /** The draft at hand, of the newest intake. */
+  atHand: StoredColorDraft | null;
+  /** Every draft read, for the offer a pick names. */
+  read: ReadonlyArray<StoredColorDraft>;
+  models: Readonly<Record<string, string>>;
+  /** Whether the draft at hand rests on what holds now. */
+  current: boolean;
+  /** Whether a personality is given, skipped or drafted, so a draft can be asked for. */
+  askable: boolean;
+};
+
+/** The offer the person's colour was picked from; its reason only while that draft is read. */
+function pickedOf(state: FoundationState, drafts: ColourDrafts): PickedOffer | null {
+  const payload = state.newest.color?.payload;
+  if (payload === undefined || !("draft" in payload)) return null;
+  const { id, option } = payload.draft;
+  const offer = drafts.read.find((draft) => draft.id === id)?.options[option - 1];
+  return {
+    name: payload.name,
+    reason: offer?.hex === payload.hex ? offer.reason : null,
+    modelId: drafts.models[id] ?? null,
+  };
+}
+
+function offersOf(state: FoundationState, draft: StoredColorDraft | null) {
+  if (draft === null) return null;
+  const { audit } = state.expression.color;
+  return {
+    draftId: draft.id,
+    modelId: draft.modelId,
+    items: draft.options.map(({ hex, name, reason, quote }, at): ColourOfferView => ({
+      n: (at + 1) as 1 | 2 | 3,
+      hex,
+      name,
+      reason,
+      quote: { labelKey: QUOTE_LABEL[quote.answer], text: quote.text },
+      ...cautionsOf(hex, audit),
+    })),
+  };
+}
+
+function colorNodeOf(state: FoundationState, drafts: ColourDrafts): FoundationArm {
   const result = state.results.color;
   const outcome = state.expression.color;
   // A blocked result shows no decision; the lineup, its audit and the question show in every result.
   const blocked = result.status === "blocked";
   const { axes } = outcome;
   const lineup = state.newest["competitive-frame"]?.payload.lineup ?? null;
+  const picked = pickedOf(state, drafts);
+  const entry = state.newest.color;
+  const draftId = entry !== null && "draft" in entry.payload ? entry.payload.draft.id : null;
   return {
     id: "color",
     ...expressionLines(result, outcome.decided),
@@ -842,7 +918,14 @@ function colorNodeOf(state: FoundationState): FoundationArm {
       ? null
       : { signature: outcome.signature, neutral: outcome.neutral, canvas: outcome.canvas },
     drafted: null,
-    carried: blocked ? null : colourCarryOf(outcome),
+    // Not held back by a block: the person's colour and an offer stand before the other answers, and
+    // the rules give a blocked node no colour anyway.
+    carried: colourCarryOf(outcome, picked, drafts.atHand),
+    offers: offersOf(state, drafts.atHand),
+    by:
+      entry === null
+        ? null
+        : byOf(draftId === null ? undefined : { id: draftId, as: "picked" }, drafts.models),
     signatureOpen: blocked ? null : outcome.signatureOpen,
     needsPersonality: !blocked && outcome.asks.includes("identity-frame"),
     notDecided: outcome.notDecided,
@@ -870,7 +953,10 @@ function colorNodeOf(state: FoundationState): FoundationArm {
       ...(entryAllowed({ node: "competitive-frame", kind: "lineup" }, state)
         ? [lineup !== null ? ("change" as const) : ("give" as const)]
         : []),
-      ...(entryAllowed({ node: "color", kind: "own" }, state) ? (["giveOwn"] as const) : []),
+      ...(giveOwnOffered(state) ? (["giveOwn"] as const) : []),
+      ...(!drafts.current && drafts.askable ? (["draft"] as const) : []),
+      ...(drafts.atHand !== null ? (["pick"] as const) : []),
+      ...(entryAllowed({ node: "color", kind: "own" }, state) ? (["own"] as const) : []),
     ],
   };
 }
@@ -942,16 +1028,34 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
         : positioning.gate === "awaiting-choice"
           ? "awaitingChoice"
           : own;
+  const colourDraft = saved.colorDraft;
+  const colorDraft = colourDraft && colourDraft.intakeId === intakeId ? colourDraft : null;
+  // A pick keeps its reason and model whatever the intake of the draft it names.
+  const readColorDrafts = [colorDraft, saved.pickedColorDraft ?? null].filter((d) => d !== null);
   const models = {
     ...saved.draftModels,
     ...(brandDraft === null ? {} : { [brandDraft.id]: brandDraft.modelId }),
+    ...Object.fromEntries(readColorDrafts.map((draft) => [draft.id, draft.modelId])),
+  };
+  const positioningText = positioningNow(gate, choice, positioningDraft);
+  const colourDrafts: ColourDrafts = {
+    atHand: colorDraft,
+    read: readColorDrafts,
+    models,
+    current:
+      colorDraft !== null &&
+      !colourMoved(
+        colorDraft.brand.on,
+        colourBasisNow(positioningText, foundation.newest, brandDraft),
+      ),
+    askable: foundation.newest["identity-frame"] !== null || brandDraft !== null,
   };
   const second = values.state;
   const architecture = architectureOf(foundation);
   const logoType = logoTypeNodeOf(foundation);
-  const color = colorNodeOf(foundation);
+  const color = colorNodeOf(foundation, colourDrafts);
   const typography = typographyNodeOf(foundation);
-  const colorSecond = colorNodeOf(second);
+  const colorSecond = colorNodeOf(second, colourDrafts);
   const architectureValue = valueOf(architecture, architectureOf(second), (n) =>
     n.id === "architecture" ? n.value : null,
   );
@@ -967,10 +1071,11 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   const standings = standingsOf(
     {
       gate,
-      positioning: positioningNow(gate, choice, positioningDraft),
+      positioning: positioningText,
       positioningDrafted: positioningDraft !== null,
       newest: foundation.newest,
       brandDraft,
+      colorDraft,
       nameSaved: foundation.newest.name !== null,
       nameDrafted: values.name !== null,
       architecture: ruleValue(

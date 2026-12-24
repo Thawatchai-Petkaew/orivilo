@@ -1,15 +1,29 @@
 /**
  * The brand's colour as code judges and shows it (ORV-363 tech notes sections 3 and 4; spec
- * `colour-offer-1`, ADR 0030): which offers of the model may be shown, the cautions of a colour and
- * the small palette of a brand, `brand-palette-1`. Pure, and no model is called here. These are
- * values of the customer's brand, never a token, profile or recipe of the Studio.
+ * `colour-offer-1`, ADR 0030): which offers of the model may be shown, the cautions of a colour,
+ * the small palette of a brand, `brand-palette-1`, and which colour stands, `colour-carry-2`
+ * (section 5). Pure, and no model is called here. These are values of the customer's brand, never a
+ * token, profile or recipe of the Studio.
  */
 
-import { cultureFlagsOf, type CultureFlag, type LineupAudit } from "../color-audit";
+import {
+  classifyHex,
+  cultureFlagsOf,
+  type CultureFlag,
+  type HueFamily,
+  type LineupAudit,
+} from "../color-audit";
 import { COLOR_SWATCHES, FEEDBACK_FAMILIES, surfaceCanvasOf } from "../color-palette";
 import type { SwatchValue } from "../color-palette";
 import type { ColorDecisionValue } from "../rules";
-import { ownColourOf, type ColorOutcome, type OwnCheck, type OwnColour } from "./expression";
+import {
+  colorCandidates,
+  ownColourOf,
+  type ColorOutcome,
+  type OwnCheck,
+  type OwnColour,
+  type SignatureFamily,
+} from "./expression";
 
 type Neutral = ColorDecisionValue<"neutral">;
 type Canvas = ColorDecisionValue<"canvas">;
@@ -168,5 +182,122 @@ export function brandPaletteOf(
             border: { ...set["border.subtle"] },
           },
     background: neutral === null || canvas === null ? null : surfaceCanvasOf(neutral, canvas),
+  };
+}
+
+/** The six parts of the rules' signature, read from its roles; null when a gate holds them back. */
+function rulesPaletteOf(roles: ColorOutcome["roles"]): BrandPalette | null {
+  const value = (role: string): SwatchValue | null => {
+    const found = roles[role];
+    return found === undefined ? null : { light: found.light, dark: found.dark };
+  };
+  const signature = value("brand.signature");
+  const onSignature = value("brand.ink");
+  if (signature === null || onSignature === null) return null;
+  const primary = value("text.primary");
+  const secondary = value("text.secondary");
+  const border = value("border.subtle");
+  return {
+    signature,
+    onSignature,
+    greys:
+      primary === null || secondary === null || border === null
+        ? null
+        : { primary, secondary, border },
+    background: value("surface.canvas"),
+  };
+}
+
+export type CarriedColour = {
+  /** The light value; null when a failed palette check keeps every value back. */
+  hex: string | null;
+  /** False only for a candidate, which no competitor's colour was compared with. `crowd` follows it. */
+  compared: boolean;
+  /** `name` and `reason` are of the offer that gave the colour, else null; so is `modelId`. */
+  name: string | null;
+  reason: string | null;
+  modelId: string | null;
+  /** `brand-palette-1`; null with no value to read it from. */
+  palette: BrandPalette | null;
+  /** The cautions; with no `hex`, none. */
+  crowd: ColourCautions["crowd"] | null;
+  status: boolean;
+  culture: CultureFlag[];
+} & (
+  | { from: "picked" | "own" | "draft"; family: HueFamily }
+  | { from: "rules" | "candidate"; family: SignatureFamily }
+);
+
+/** The offer a picked colour came from, as far as it is known. */
+export type PickedOffer = { name: string; reason: string | null; modelId: string | null };
+
+/**
+ * `colour-carry-2` (tech notes section 5), first match: the person's colour, picked or their own;
+ * offer 1 of the stored draft; the signature the rules decided against the competitors' colours;
+ * with no competitors' colours, the first of the personality's two candidates; none.
+ *
+ * `picked` is the offer the person's colour came from, null when they typed their own. `draft` is
+ * the draft at hand.
+ */
+export function colourCarryOf(
+  outcome: Pick<
+    ColorOutcome,
+    "own" | "signature" | "neutral" | "canvas" | "roles" | "audit" | "axes"
+  >,
+  picked: PickedOffer | null = null,
+  draft: {
+    modelId: string;
+    options: ReadonlyArray<{ hex: string; name: string; reason: string }>;
+  } | null = null,
+): CarriedColour | null {
+  const { own, signature, neutral, canvas, roles, audit, axes } = outcome;
+  const noOffer = { name: null, reason: null, modelId: null };
+  const shown = (hex: string) => ({
+    hex,
+    compared: true,
+    palette: brandPaletteOf(hex, neutral?.value ?? null, canvas?.value ?? null),
+    ...cautionsOf(hex, audit),
+  });
+
+  if (own !== null) {
+    const source =
+      picked === null
+        ? { from: "own" as const, ...noOffer }
+        : { from: "picked" as const, ...picked };
+    return { ...source, family: own.family, ...shown(own.hex) };
+  }
+  const first = draft?.options[0];
+  if (draft !== null && first !== undefined) {
+    const { hex, name, reason } = first;
+    return {
+      from: "draft",
+      family: classifyHex(hex),
+      name,
+      reason,
+      modelId: draft.modelId,
+      ...shown(hex),
+    };
+  }
+
+  const candidate =
+    signature === null && audit === null && axes !== null
+      ? (colorCandidates(axes)?.[0] ?? null)
+      : null;
+  // The candidates are the families the signature rules name, which are the signature's own list.
+  const family = (signature?.value ?? candidate) as SignatureFamily | null;
+  if (family === null) return null;
+  const from = signature === null ? ("candidate" as const) : ("rules" as const);
+  const hex =
+    (signature === null
+      ? COLOR_SWATCHES.signature[family]["brand.signature"]?.light
+      : roles["brand.signature"]?.light) ?? null;
+  return {
+    from,
+    family,
+    hex,
+    compared: signature !== null,
+    ...noOffer,
+    palette: signature === null ? null : rulesPaletteOf(roles),
+    ...(hex === null ? { crowd: null, status: false, culture: [] } : cautionsOf(hex, audit)),
   };
 }
