@@ -32,12 +32,15 @@ export const BOOK_PHRASE_EM = 8;
 const phrasesOf = (text: string): string[] =>
   isThai(text) ? text.split(/\s+/).filter(Boolean) : [text];
 
-/** The lines a text takes when a line holds `em`: phrases side by side, a longer one word by word. */
-export function bookLinesOf(text: string, em: number, face: BookFace): number {
+/**
+ * The lines a text takes when a line holds `em`: phrases side by side, a longer one word by word.
+ * Running text is not `phrased`: a browser breaks it after any word.
+ */
+export function bookLinesOf(text: string, em: number, face: BookFace, phrased = true): number {
   const space = bookWidthOf(" ", face);
   let lines = 0;
   let used = Infinity;
-  for (const phrase of phrasesOf(text)) {
+  for (const phrase of phrased ? phrasesOf(text) : [text]) {
     const width = bookWidthOf(phrase, face);
     if (width <= em) {
       if (used + space + width <= em) used += space + width;
@@ -154,6 +157,22 @@ const CUT_LEADING = 1.5;
 /** A little less than the line, so a rounding never pushes a word over it. */
 const LINE_SHARE = 0.985;
 
+/**
+ * The specimens of pages 3.1, 3.2 and 4.1 (design section 12): the two Thai typeface names in Thai
+ * letters, since their files hold no Latin ones, and the sample letters and lines. They show a
+ * typeface and are not words to translate, so they are the same in both languages.
+ */
+export const BOOK_SPECIMENS = {
+  face: { anuphan: "อนุพันธ์", sarabun: "สารบรรณ", inter: "Inter" },
+  sample: {
+    thai: "กขค อักษรของแบรนด์ Aa 123",
+    thaiOnly: "กขค อักษรของแบรนด์",
+    latin: "Aa Bb Cc 123",
+  },
+  /** The two or four letters of a colour sample, by the scripts the brand writes in. */
+  pair: { "thai-latin": "Aa กข", thai: "กข", latin: "Aa" },
+} as const;
+
 const PHONE_STEPS = [96, 84, 72, 60, 52, 44, 38, 34, 30, 28];
 const PHONE_WIDTH = 288;
 
@@ -254,7 +273,7 @@ export function bookClamp(
     leading: face === "heading" ? 1.5 : 1.7,
     phoneSize: null,
     maxLines,
-    cut: bookLinesOf(text, (width / size) * LINE_SHARE, face) > maxLines,
+    cut: bookLinesOf(text, (width / size) * LINE_SHARE, face, false) > maxLines,
     runs: bookRunsOf(text, name),
   };
 }

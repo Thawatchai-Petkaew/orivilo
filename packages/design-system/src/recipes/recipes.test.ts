@@ -3035,3 +3035,43 @@ describe("the viewer's focus mark is scoped to its own region (ORV-325 R3-I.5)",
     );
   });
 });
+
+/**
+ * ORV-361 design section 14: `book.css` is the stylesheet of the customer's Brand Book sheet. Its
+ * sizes are numbers of the sheet's own unit (D8), and it holds no colour and no font name. The
+ * forms refused: a hex or `rgb(` / `hsl(` / `oklch(` / `oklab(` literal, a colour property not set
+ * from a property, a `font-family` not read from a property, a `font` shorthand other than
+ * `inherit`, a radius, a shadow, and a `var()` that names neither a declared token nor a property
+ * of the sheet (`--bk-*`, `--u`).
+ */
+describe("book.css (ORV-361)", () => {
+  const bare = readFileSync(path.join(here, "book.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const values = (property: RegExp) => [...bare.matchAll(property)].map((m) => (m[1] ?? "").trim());
+
+  it("reads only declared tokens and the sheet's own properties", () => {
+    const used = values(/var\((--[a-z0-9-]+)/g);
+    const unknown = [...new Set(used)].filter(
+      (name) => name !== "--u" && !name.startsWith("--bk-") && !declared.has(name),
+    );
+    expect(unknown).toEqual([]);
+    expect(used.filter((name) => name.startsWith("--op-"))).toEqual([]);
+  });
+
+  it("holds no colour, font name, radius or shadow", () => {
+    expect(bare).not.toMatch(/#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|oklab)\(/i);
+    expect(bare).not.toMatch(/border-radius|box-shadow|text-shadow/);
+    const colours = values(
+      /(?<![\w-])(?:background|background-color|color|border-color):([^;]+);/g,
+    );
+    expect(colours.length).toBeGreaterThan(5);
+    for (const value of colours) expect(value).toMatch(/^(?:var\(|transparent|currentColor)/);
+    for (const value of values(/(?<![\w-])font-family:([^;]+);/g)) expect(value).toMatch(/^var\(/);
+    for (const value of values(/(?<![\w-])font:([^;]+);/g)) expect(value).toBe("inherit");
+  });
+
+  it("is imported once, after the recipes", () => {
+    const entry = readFileSync(path.join(here, "../tokens/orivilo.css"), "utf8");
+    expect(entry.match(/@import "\.\.\/recipes\/book\.css";/g)).toHaveLength(1);
+    expect(entry.indexOf("recipes/book.css")).toBeGreaterThan(entry.indexOf("recipes/recipes.css"));
+  });
+});

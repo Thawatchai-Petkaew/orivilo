@@ -463,6 +463,57 @@ const STAGE_KEYS = ["told", "strategy", "identity"].map((key) => `business.board
 /** The pointer panel's label and the lead nodes' word (ORV-346 PR 2, ORV-355 rows 6 and 7): the Strings table, PR column 2. */
 const POINTER_KEYS = ["business.next.inView", "business.state.fromAnswers"];
 
+/**
+ * The words of the Brand Book (ORV-361 design section 12): every `business.book.*` row of its table,
+ * read from the design so the catalog is held to it word for word. The rows with a full `business.*`
+ * key are the board's and wait for task B3. The extra keys are words other cards were to bring
+ * (`plain-label-1`, `axis-words-1`), held here until they do.
+ */
+const BOOK_ROWS = (() => {
+  const design = readFileSync(
+    path.join(import.meta.dirname, "../../../../docs/specs/ORV-361/design.md"),
+    "utf8",
+  );
+  const table = design.slice(
+    design.indexOf("\n## 12. Words"),
+    design.indexOf("**Words that exist and are used as they are:**"),
+  );
+  return (
+    table
+      .split("\n")
+      .filter((line) => line.startsWith("| `"))
+      .map((line) => line.slice(2, -2).split(" | "))
+      .map(([key, th, en]) => ({
+        key: (key ?? "").replaceAll("`", ""),
+        th: marked(th ?? ""),
+        en: en === "the same" ? marked(th ?? "") : marked(en ?? ""),
+      }))
+      // The typeface names and sample lines are specimens, the same in both languages: `BOOK_SPECIMENS`
+      // of the engine holds them, since the English catalog takes no Thai (`check-i18n`).
+      .filter((row) => !row.key.startsWith("business.") && !/^(face|sample)\./.test(row.key))
+  );
+})();
+const BOOK_EXTRA = [
+  { key: "by.picked", th: "AI ร่าง คุณเป็นคนเลือก", en: "Drafted by AI, chosen by you" },
+  { key: "by.ai", th: "AI ร่าง", en: "Drafted by AI" },
+  { key: "point.leans", th: "ค่อนไปทาง {end}", en: "Leans towards {end}" },
+  { key: "point.between", th: "อยู่กลางระหว่าง {low} กับ {high}", en: "Between {low} and {high}" },
+];
+const BOOK_KEYS = [...BOOK_ROWS, ...BOOK_EXTRA].map((row) => `business.book.${row.key}`);
+
+describe("Brand Book, strings", () => {
+  it("reads the rows of the design's words table", () => {
+    expect(BOOK_ROWS).toHaveLength(86);
+  });
+
+  it.each(LOCALES)("%s: holds every line word for word", (locale) => {
+    const catalog = messagesFor(locale).business.book;
+    for (const row of [...BOOK_ROWS, ...BOOK_EXTRA]) {
+      expect(at(catalog, row.key), row.key).toBe(row[locale]);
+    }
+  });
+});
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -472,6 +523,7 @@ describe("business catalog", () => {
       expect([...keys].sort()).toEqual(
         [
           ...SPEC_KEYS,
+          ...BOOK_KEYS,
           ...GUIDEBOOK_KEYS,
           ...LOGO_KEYS,
           ...PALETTE_KEYS,

@@ -1,9 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { BOOK_ADVANCES, BOOK_FONT_HASHES } from "./book-advances";
 import {
   BOOK_BOXES,
   BOOK_PHRASE_EM,
   BOOK_SMALL_WORDS,
+  BOOK_SPECIMENS,
   bookAnswer,
   bookLinesOf,
   bookName,
@@ -300,5 +302,23 @@ describe("the personality words of page 1.4", () => {
     expect(size).toBeLessThanOrEqual(112);
     expect(must(size) * 1.42 * words.length).toBeLessThanOrEqual(372);
     expect(must(bookWordsOf("สงบ สดชื่น"))[0]?.size).toBe(112);
+  });
+});
+
+describe("the specimens of section 12", () => {
+  it("are the design's words, the same in both languages", () => {
+    const design = readFileSync(
+      new URL("../../../../docs/specs/ORV-361/design.md", import.meta.url),
+      "utf8",
+    );
+    const rows = [...design.matchAll(/^\| `((?:face|sample)\.\w+)` \| ([^|]+?) \|/gm)];
+    const held: Record<string, string> = {};
+    for (const [key, value] of Object.entries(BOOK_SPECIMENS.face)) held[`face.${key}`] = value;
+    for (const [key, value] of Object.entries(BOOK_SPECIMENS.sample)) held[`sample.${key}`] = value;
+    for (const [, key, value] of rows.filter((row) => row[1] !== "sample.pair")) {
+      expect(held[key ?? ""], key).toBe(value);
+    }
+    expect(rows).toHaveLength(6);
+    expect(BOOK_SPECIMENS.pair).toEqual({ "thai-latin": "Aa กข", thai: "กข", latin: "Aa" });
   });
 });

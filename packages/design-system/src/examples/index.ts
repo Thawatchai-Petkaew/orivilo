@@ -10,6 +10,7 @@ export {
   type AccountScreenView,
 } from "./account";
 export { STAGE_ZOOM, stageLayout, stagePictures } from "./account-stage";
+export { BrandBookScreen, type BrandBookScreenProps } from "./brand-book-screen";
 export { BrandReportScreen, type BrandReportScreenProps } from "./brand-report";
 export type { BusinessAccess } from "./business-access";
 export type { ChoiceRequest } from "./business-node-view";

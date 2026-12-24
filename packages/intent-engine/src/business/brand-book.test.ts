@@ -609,9 +609,26 @@ describe("the lines each text may take on the sheet", () => {
     expect(value(book, "idea").remember).toMatchObject({ size: 22, maxLines: 4 });
     expect(value(book, "personality").never).toMatchObject({ size: 22, maxLines: 4 });
     expect(value(book, "business")).toMatchObject({
-      industry: { size: 22, maxLines: 4 },
+      industry: { size: 22, maxLines: 2 },
       website: { size: 22, maxLines: 2 },
     });
+    // With no website the business type has the column's four lines.
+    expect(value(bookOf(TEA), "business").industry).toMatchObject({ maxLines: 4 });
+  });
+
+  it("counts the lines of page 4.2 beside its labels, in 464 units", () => {
+    // About 100 letters: two or three lines of 664 units at 30, four of 464.
+    const statement =
+      "We bake bread for the street every single morning and we hand it over while it is still warm, friend";
+    const view = structuredClone(toBusinessView(TEA));
+    view.positioning.statement = { ...must(view.positioning.statement), text: statement };
+    expect(value(brandBookOf(view), "atWork").subheading).toMatchObject({ cut: true, maxLines: 3 });
+  });
+
+  it("counts running Thai word by word, so a text that fits says no cut", () => {
+    const found = value(bookOf(TEA), "atWork");
+    expect(found.subheading).toMatchObject({ cut: false });
+    expect(found.reading).toMatchObject({ cut: false });
   });
 
   it("are two for the colour's name and four for its reason", () => {

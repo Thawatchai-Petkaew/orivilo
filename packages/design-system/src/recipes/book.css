@@ -1,0 +1,767 @@
+/*
+ * The customer's Brand Book (ORV-361 design sections 4, 8 and 11): the sheet's own unit, its layout,
+ * its phone form and its print. A sheet is a printed page, not a screen of ours, so its sizes are
+ * numbers of its own unit (design D8): 1188 units are the 297 mm of an A4 sheet, so 4 units are
+ * 1 mm, and `--u` is one unit. It holds no colour and no font name: the brand's values arrive as
+ * `--bk-*` properties the component sets from the record, everything else reads `--ds-*`.
+ */
+
+.bk-room {
+  container: room / inline-size;
+  min-width: 0;
+}
+.bk {
+  container: bk / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+
+.bk-page {
+  --u: calc(100cqw / 1188);
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 420) calc(var(--u) * 768);
+  width: calc(var(--u) * 1188);
+  height: calc(var(--u) * 840);
+  overflow: hidden;
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+  font-family: var(--ds-font-body);
+  font-size: calc(var(--u) * 18);
+  font-weight: 400;
+  line-height: 1.7;
+  letter-spacing: normal;
+  text-align: start;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+:where(.bk-page, .bk-page *) {
+  box-sizing: border-box;
+}
+:where(.bk-page) :where(p, h2, dl, dd, dt, ul, li) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: inherit;
+}
+:where(.bk-page) :where(bdi, .bk-bl) {
+  display: block;
+}
+.bk-nb {
+  white-space: nowrap;
+}
+/* A text longer than its place ends with an ellipsis on the sheet; the phone form shows it whole. */
+.bk-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--bk-n);
+  overflow: hidden;
+  padding-top: 0.2em;
+  margin-top: -0.2em;
+  /* The marks of the first hidden line reach up into the box: its last tenth is not painted. */
+  clip-path: inset(0 0 0.1em 0);
+}
+/* The clamp counts the lines of its own box, so the text inside it stays inline. */
+.bk-page .bk-clamp > bdi {
+  display: inline;
+}
+.bk-ph {
+  display: inline-block;
+  max-width: 100%;
+  text-wrap: balance;
+}
+
+/* type steps */
+.bk-small {
+  font-size: calc(var(--u) * 18);
+  line-height: 1.7;
+}
+.bk-body {
+  font-size: calc(var(--u) * 22);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.bk-mid {
+  font-size: calc(var(--u) * 26);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.bk-lead {
+  font-family: var(--ds-type-display-lg-font-family);
+  font-size: calc(var(--u) * 30);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.bk-title {
+  font-family: var(--ds-type-display-lg-font-family);
+  font-size: calc(var(--u) * 50);
+  font-weight: 600;
+  line-height: 1.1;
+}
+.bk-title:lang(th) {
+  line-height: 1.42;
+}
+.bk-code {
+  font-family: var(--ds-type-display-lg-font-family);
+  font-size: calc(var(--u) * 116);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin-inline-start: -0.035em;
+}
+.bk-hex {
+  font-family: var(--ds-type-display-lg-font-family);
+  font-size: calc(var(--u) * 34);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.bk-big {
+  font-family: var(--ds-type-display-lg-font-family);
+  font-size: calc(var(--u) * var(--bk-s));
+  font-weight: 600;
+  line-height: var(--bk-lh);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  margin-inline-start: -0.045em;
+}
+.bk-big[data-latin] {
+  letter-spacing: -0.02em;
+}
+.bk-strong {
+  font-weight: 600;
+}
+.bk-grey {
+  color: var(--bk-grey);
+}
+.bk-fig {
+  font-variant-numeric: tabular-nums;
+}
+
+/* the left column: the book's own voice, always on white */
+.bk-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: calc(var(--u) * 40) calc(var(--u) * 40) calc(var(--u) * 36) calc(var(--u) * 52);
+}
+.bk-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 12);
+  height: calc(var(--u) * 32);
+}
+.bk-chip {
+  background: var(--bk-ink);
+  color: var(--bk-paper);
+  font-weight: 600;
+  padding: 0 calc(var(--u) * 10);
+  line-height: calc(var(--u) * 30);
+  white-space: nowrap;
+}
+.bk-side .bk-code {
+  margin-top: calc(var(--u) * 44);
+  min-height: calc(var(--u) * 116);
+  color: var(--bk-accent);
+}
+.bk-side .bk-title {
+  margin-top: calc(var(--u) * 18);
+}
+.bk-intro {
+  margin-top: calc(var(--u) * 12);
+  text-wrap: pretty;
+}
+.bk-aside {
+  margin-top: calc(var(--u) * 32);
+}
+.bk-aside dd + dt {
+  margin-top: calc(var(--u) * 16);
+}
+.bk-notes {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+  margin-top: auto;
+}
+.bk-folio {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--u) * 16);
+  margin-top: calc(var(--u) * 20);
+  padding-top: calc(var(--u) * 12);
+  border-top: calc(var(--u) * 1.5) solid var(--bk-ink);
+}
+.bk-folio bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the right field: the brand */
+.bk-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: calc(var(--u) * 840);
+}
+.bk-on-flood {
+  background: var(--bk-flood);
+  color: var(--bk-on-flood);
+}
+.bk-on-canvas {
+  background: var(--bk-canvas);
+}
+.bk-on-paper {
+  background: var(--bk-paper);
+}
+.bk-on-dark {
+  background: var(--bk-dark);
+  color: var(--bk-on-dark);
+}
+.bk-pad {
+  padding: calc(var(--u) * 52);
+}
+.bk-pad.bk-flush,
+.bk-face.bk-flush {
+  padding-left: 0;
+}
+.bk-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: calc(var(--u) * 1) solid var(--bk-line);
+  pointer-events: none;
+}
+
+/* 1 cover */
+.bk-cover {
+  grid-template-columns: 1fr;
+  grid-template-rows: calc(var(--u) * 728) calc(var(--u) * 112);
+}
+.bk-cover-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: calc(var(--u) * 52);
+}
+.bk-foot {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 368) 1fr auto;
+  align-items: center;
+  padding: 0 calc(var(--u) * 52);
+}
+
+/* 1.1 and 1.3 a statement, and a page that asks */
+.bk-say {
+  justify-content: space-between;
+}
+.bk-ask-at {
+  margin-top: auto;
+}
+
+/* 1.2 business */
+.bk-words {
+  padding: 0 calc(var(--u) * 52) 0 0;
+}
+.bk-offer {
+  min-height: calc(var(--u) * 336);
+  padding: calc(var(--u) * 40) 0 calc(var(--u) * 32);
+}
+.bk-offer dd {
+  margin-top: calc(var(--u) * 10);
+}
+.bk-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: calc(var(--u) * 36);
+}
+.bk-cell {
+  min-width: 0;
+  min-height: calc(var(--u) * 224);
+  padding: calc(var(--u) * 12) 0 calc(var(--u) * 16);
+  border-top: calc(var(--u) * 1.5) solid var(--bk-ink);
+  overflow-wrap: anywhere;
+}
+.bk-cell dd {
+  margin-top: calc(var(--u) * 4);
+}
+
+/* 1.4 personality */
+.bk-persona {
+  justify-content: space-between;
+}
+.bk-persona > :first-child {
+  padding-top: calc(var(--u) * 36);
+}
+.bk-scales {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--u) * 36);
+}
+.bk-scale {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 224) calc(var(--u) * 200) 1fr;
+  gap: calc(var(--u) * 24);
+  align-items: center;
+  height: calc(var(--u) * 68);
+  border-top: calc(var(--u) * 1.5) solid var(--bk-ink);
+}
+.bk-dots {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+}
+.bk-dots i {
+  position: relative;
+  display: block;
+  height: calc(var(--u) * 1.5);
+  background: var(--bk-line);
+}
+.bk-dots i::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--u) * 8);
+  height: calc(var(--u) * 8);
+  transform: translate(-50%, -50%);
+  background: var(--bk-line);
+}
+.bk-dots i[data-on]::before {
+  width: calc(var(--u) * 36);
+  height: calc(var(--u) * 36);
+  background: var(--bk-flood);
+  border: calc(var(--u) * 1.5) solid var(--bk-ink);
+}
+
+/* 2 logo */
+.bk-onelogo {
+  padding: calc(var(--u) * 40) calc(var(--u) * 52) 0 0;
+}
+.bk-onelogo-cap {
+  padding-top: calc(var(--u) * 14);
+  overflow-wrap: anywhere;
+}
+.bk-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: var(--bk-paper);
+}
+.bk-picture-failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1;
+  text-align: center;
+  color: var(--bk-grey);
+}
+.bk-grounds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: calc(var(--u) * 384) calc(var(--u) * 456);
+}
+.bk-onwhite {
+  padding: calc(var(--u) * 42);
+}
+.bk-onwhite-cap {
+  align-self: end;
+  padding: 0 calc(var(--u) * 52) calc(var(--u) * 42) calc(var(--u) * 42);
+  overflow-wrap: anywhere;
+}
+.bk-ground {
+  position: relative;
+  min-width: 0;
+  padding: calc(var(--u) * 28) calc(var(--u) * 42);
+}
+.bk-plate {
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+}
+.bk-plate-cap {
+  padding: 0 calc(var(--u) * 14) calc(var(--u) * 12);
+  overflow-wrap: anywhere;
+}
+
+/* 3.1 colours */
+.bk-halves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.bk-half {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.bk-block {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: calc(var(--u) * 420);
+  padding: calc(var(--u) * 32);
+}
+.bk-tones {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 22);
+  padding: calc(var(--u) * 28) calc(var(--u) * 32);
+}
+.bk-tones-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 22);
+}
+.bk-tone {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 56) 1fr;
+  column-gap: calc(var(--u) * 18);
+  align-items: center;
+}
+.bk-swatch {
+  position: relative;
+  display: block;
+  width: calc(var(--u) * 56);
+  height: calc(var(--u) * 56);
+}
+
+/* 3.2 pairs */
+.bk-pairs {
+  padding-right: calc(var(--u) * 52);
+}
+.bk-pair {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 252) calc(var(--u) * 150) 1fr;
+  column-gap: calc(var(--u) * 26);
+  align-items: center;
+  height: calc(var(--u) * 168);
+}
+.bk-sample {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: calc(var(--u) * 168);
+  padding-left: calc(var(--u) * 28);
+}
+.bk-sample.bk-edge::after {
+  inset: 0 0 calc(var(--u) * -1.5) 0;
+  border-width: calc(var(--u) * 1.5);
+}
+.bk-pair:last-child .bk-sample.bk-edge::after {
+  bottom: 0;
+}
+
+/* 4.1 typefaces */
+.bk-face {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 calc(var(--u) * 52);
+}
+.bk-face + .bk-face {
+  border-top: calc(var(--u) * 1.5) solid var(--bk-ink);
+}
+
+/* 4.2 type at work */
+.bk-work {
+  justify-content: space-between;
+  gap: calc(var(--u) * 24);
+}
+.bk-levels {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 24);
+}
+.bk-headline {
+  color: var(--bk-accent-canvas);
+}
+.bk-level {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 176) minmax(0, 1fr);
+  column-gap: calc(var(--u) * 24);
+  align-items: baseline;
+}
+
+/* 12 sources, one group for each maker */
+.bk-from {
+  justify-content: space-between;
+  padding: calc(var(--u) * 40) calc(var(--u) * 52) calc(var(--u) * 36) 0;
+}
+.bk-maker {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 268) 1fr;
+  column-gap: calc(var(--u) * 24);
+  padding: calc(var(--u) * 10) 0 calc(var(--u) * 12);
+  border-top: calc(var(--u) * 1.5) solid var(--bk-ink);
+}
+.bk-made {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 calc(var(--u) * 22);
+}
+.bk-made > * {
+  white-space: nowrap;
+}
+.bk-ids {
+  overflow-wrap: anywhere;
+}
+
+/* The phone form: a column narrower than 720 px. Sizes are px, the page is as long as its content. */
+@container room (width < 720px) {
+  .bk {
+    max-width: 480px;
+    margin-inline: auto;
+  }
+  .bk-page {
+    --u: 1px;
+    display: block;
+    width: 100%;
+    height: auto;
+    font-size: 14px;
+  }
+  .bk-clamp {
+    display: block;
+    overflow: visible;
+    padding-top: 0;
+    margin-top: 0;
+    clip-path: none;
+  }
+  .bk-small {
+    font-size: 14px;
+  }
+  .bk-body {
+    font-size: 17px;
+  }
+  .bk-mid {
+    font-size: 18px;
+  }
+  .bk-lead {
+    font-size: 20px;
+  }
+  .bk-title {
+    font-size: 32px;
+  }
+  .bk-code {
+    font-size: 56px;
+  }
+  .bk-hex {
+    font-size: 24px;
+  }
+  .bk-big {
+    font-size: calc(var(--bk-sc) * 1px);
+  }
+  .bk-side {
+    display: block;
+    padding: 20px;
+  }
+  .bk-top {
+    height: 28px;
+  }
+  .bk-chip {
+    padding: 0 8px;
+    line-height: 26px;
+  }
+  .bk-side .bk-code {
+    margin-top: 24px;
+    min-height: 0;
+  }
+  .bk-side .bk-code:empty {
+    display: none;
+  }
+  .bk-side .bk-title {
+    margin-top: 10px;
+  }
+  .bk-intro {
+    margin-top: 8px;
+  }
+  .bk-aside {
+    margin-top: 20px;
+  }
+  .bk-notes {
+    margin-top: 16px;
+  }
+  /* The phone form cuts nothing, so no line says where the rest is; the pager has the number. */
+  .bk-folio,
+  .bk-page [data-book-cut-note] {
+    display: none;
+  }
+  .bk-field {
+    height: auto;
+  }
+  .bk-pad,
+  .bk-pad.bk-flush {
+    padding: 28px 20px;
+  }
+  .bk-cover {
+    display: grid;
+    grid-template-rows: auto auto;
+  }
+  .bk-cover-field {
+    min-height: 420px;
+    padding: 20px;
+  }
+  .bk-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 16px 20px;
+  }
+  .bk-say {
+    min-height: 320px;
+    gap: 28px;
+  }
+  .bk-words {
+    padding: 0 20px 20px;
+  }
+  .bk-offer {
+    min-height: 0;
+    padding: 8px 0 24px;
+  }
+  .bk-offer dd {
+    margin-top: 10px;
+  }
+  .bk-grid {
+    grid-template-columns: 1fr;
+  }
+  .bk-cell {
+    min-height: 0;
+    padding: 14px 0 18px;
+  }
+  .bk-persona > :first-child {
+    padding: 0 0 20px;
+  }
+  .bk-scales {
+    padding-bottom: 0;
+  }
+  .bk-scale {
+    grid-template-columns: 1fr 1fr;
+    height: auto;
+    padding: 12px 0 14px;
+    gap: 8px;
+  }
+  .bk-scale > .bk-dots {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 32px;
+  }
+  .bk-scale > .bk-high {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: end;
+  }
+  .bk-dots i[data-on]::before {
+    width: 26px;
+    height: 26px;
+  }
+  .bk-onelogo {
+    padding: 0;
+  }
+  .bk-onelogo-cap {
+    padding: 8px 20px 20px;
+  }
+  .bk-grounds {
+    grid-template-rows: auto auto;
+  }
+  .bk-onwhite {
+    padding: 20px 12px 8px 20px;
+  }
+  .bk-onwhite-cap {
+    padding: 0 20px 20px 12px;
+  }
+  .bk-ground {
+    grid-column: 1 / -1;
+    padding: 28px 20px;
+  }
+  .bk-halves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bk-block {
+    height: 180px;
+    padding: 16px 20px;
+  }
+  .bk-tones,
+  .bk-tones-list {
+    gap: 18px;
+    padding: 24px 20px;
+  }
+  .bk-pairs {
+    padding: 0 20px 20px 0;
+  }
+  .bk-pair {
+    grid-template-columns: 128px 1fr;
+    height: auto;
+    min-height: 112px;
+    column-gap: 16px;
+    row-gap: 0;
+    align-content: center;
+  }
+  .bk-sample {
+    grid-row: 1 / 3;
+    height: 100%;
+    min-height: 112px;
+    padding-left: 20px;
+  }
+  .bk-ratio {
+    align-self: end;
+    padding-top: 12px;
+  }
+  .bk-reading {
+    align-self: start;
+    padding-bottom: 14px;
+  }
+  .bk-face,
+  .bk-face.bk-flush {
+    padding: 24px 20px;
+  }
+  .bk-from {
+    gap: 20px;
+    padding: 0 20px 24px;
+  }
+  .bk-level {
+    grid-template-columns: 1fr;
+  }
+  .bk-maker {
+    grid-template-columns: 1fr;
+    row-gap: 6px;
+    padding: 14px 0 18px;
+  }
+  .bk-made {
+    gap: 0 16px;
+  }
+}
+
+/* Print: every page on its own sheet, as wide as the paper. */
+@page orivilo-book {
+  size: A4 landscape;
+  margin: 0;
+}
+@media print {
+  /* The paper is named on the whole document that holds a book, so no other screen of the app
+     prints as a book, and nothing after the last sheet asks for a page of its own. */
+  :root:has([data-book]) {
+    page: orivilo-book;
+  }
+  /* The page's own ground turns transparent, so dark mode prints no band beside a sheet. */
+  [data-page]:has([data-book]) {
+    min-height: 0;
+    background: transparent;
+  }
+  /* 838 of 840 units: a rounded-up half millimetre would push an empty sheet out after each page. */
+  .bk-page {
+    height: calc(var(--u) * 838);
+    break-after: page;
+    break-inside: avoid;
+  }
+  .bk-last .bk-page {
+    break-after: auto;
+  }
+}

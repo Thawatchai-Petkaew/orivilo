@@ -430,6 +430,9 @@ function answerOf(view: BusinessView, key: keyof typeof ANSWERS): string | null 
 const column = (text: string, lines: number, face: "reading" | "readingBold", name?: string) =>
   bookClamp(text, 22, 328, lines, face, name);
 
+/** A level of page 4.2 stands beside its label: 664 units, less 176 for the label and 24 between. */
+const LEVEL_WIDTH = 464;
+
 const maybe = <T, R>(value: T | null | undefined, make: (value: T) => R): R | null =>
   value === null || value === undefined ? null : make(value);
 
@@ -443,7 +446,10 @@ function businessValue(view: BusinessView, name: string): BookValue {
     problem: answer("problem"),
     alternatives: answer("alternatives"),
     value: answer("value"),
-    industry: maybe(answerOf(view, "industry"), (text) => column(text, 4, "reading", name)),
+    // Four lines of the column; two beside a website, or the column runs past the sheet.
+    industry: maybe(answerOf(view, "industry"), (text) =>
+      column(text, answerOf(view, "website") === null ? 4 : 2, "reading", name),
+    ),
     website: maybe(answerOf(view, "website"), (text) => column(text, 2, "reading")),
   };
 }
@@ -610,9 +616,15 @@ function valueOf(
       return maybe(values.typography, () => ({
         page: id,
         headline: maybe(values["core-idea"], (t) => bookSet(t, "headline", name)),
-        subheading: maybe(values.positioning, (t) => bookClamp(t, 30, 664, 3, "heading", name)),
-        reading: maybe(answerOf(view, "offer"), (t) => bookClamp(t, 22, 664, 2, "reading", name)),
-        small: maybe(answerOf(view, "industry"), (t) => bookClamp(t, 18, 664, 1, "reading", name)),
+        subheading: maybe(values.positioning, (t) =>
+          bookClamp(t, 30, LEVEL_WIDTH, 3, "heading", name),
+        ),
+        reading: maybe(answerOf(view, "offer"), (t) =>
+          bookClamp(t, 22, LEVEL_WIDTH, 2, "reading", name),
+        ),
+        small: maybe(answerOf(view, "industry"), (t) =>
+          bookClamp(t, 18, LEVEL_WIDTH, 1, "reading", name),
+        ),
       }));
     case "sources":
       return null;

@@ -2,7 +2,7 @@ import { captureLines, expectLineShape } from "@orivilo/auth/log-testing";
 import { MissingEnvError } from "@orivilo/db";
 import { LocaleProvider, messagesFor } from "@orivilo/design-system";
 import {
-  guidebookOf,
+  brandBookOf,
   STAND_IN_LINEUP,
   type StoredEntry,
   storedEntrySchema,
@@ -11,10 +11,10 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// ORV-302 tech notes T14 to T17 and T38 (spec rows 1, 10, 11, 13 and 23 at the page): the guidebook
-// route, with the real loader and a service that holds two workspaces. The page reads what the
-// board's page reads, hands the screen the guidebook's keys and values and no view, and writes
-// nothing, counts no limit and calls no model.
+// ORV-361 spec row 13, with what ORV-302 held of this address: the Brand Book's long page, with the
+// real loader and a service that holds two workspaces. The page reads what the board's page reads,
+// hands the screen the book's record and no view, and writes nothing, counts no limit and calls no
+// model.
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 const state = vi.hoisted(() => ({
@@ -172,7 +172,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
 });
 
 const page = await import("./page");
-const { GuidebookScreen } = await import("@orivilo/design-system/examples");
+const { BrandBookScreen } = await import("@orivilo/design-system/examples");
 
 let capture: ReturnType<typeof captureLines>;
 beforeEach(() => {
@@ -218,7 +218,7 @@ const written = () => capture.lines.map((line) => expectLineShape(line));
 /** The saved project the service gives, as the board's loader turns it into a view. */
 const expected = (done: boolean) => {
   const o = opened(MINE, "ร้านกาแฟคั่วเอง", done);
-  return guidebookOf(
+  return brandBookOf(
     toBusinessView({
       project: { id: o.project.id, name: o.project.name, createdAt: o.savedAt.toISOString() },
       intake: o.intake,
@@ -238,17 +238,17 @@ describe("the route", () => {
 
 // T14, spec rows 1 and 13: the screen gets the guidebook and the board's address, and no view.
 describe.each(["en", "th"] as const)("/business/[projectId]/guidebook in %s", (locale) => {
-  it("renders the guidebook of the project", async () => {
+  it("renders the Brand Book of the project", async () => {
     const screen = await screenOf(MINE);
-    expect(screen.type).toBe(GuidebookScreen);
+    expect(screen.type).toBe(BrandBookScreen);
     expect(Object.keys(screen.props).sort()).toEqual(
-      ["access", "boardHref", "guidebook", "logo", "signInHref"].sort(),
+      ["access", "boardHref", "book", "picture", "signInHref"].sort(),
     );
-    // No pick is stored, so the screen is handed no logo image.
-    expect(screen.props["logo"]).toBeUndefined();
+    // No round is stored, so the screen is handed no picture.
+    expect(screen.props["picture"]).toBeUndefined();
     expect(screen.props["access"]).toBe("ready");
     expect(screen.props["boardHref"]).toBe(`/business/${MINE}`);
-    expect(screen.props["guidebook"]).toEqual(expected(false));
+    expect(screen.props["book"]).toEqual(expected(false));
     expect(screen.props).not.toHaveProperty("view");
     expect(state.asked).toEqual([["ws-a", MINE]]);
 
@@ -260,7 +260,8 @@ describe.each(["en", "th"] as const)("/business/[projectId]/guidebook in %s", (l
     );
     expect(html.match(/<main[\s>]/g)).toHaveLength(1);
     expect(html.match(/<h1[^>]*>/g)).toHaveLength(1);
-    expect(html).toContain(m.guidebook.title);
+    expect(html).toContain(m.book.title);
+    expect(html.match(/data-book-page=/g)).toHaveLength(12);
     expect(html).toContain(`href="/business/${MINE}"`);
   });
 
@@ -299,11 +300,11 @@ describe("access states", () => {
   ];
 
   it.each(cases)(
-    "%s: the screen with that access, no guidebook, nothing read",
+    "%s: the screen with that access, no book, nothing read",
     async (_name, access, setup) => {
       setup();
       const screen = await screenOf(MINE);
-      expect(screen.type).toBe(GuidebookScreen);
+      expect(screen.type).toBe(BrandBookScreen);
       expect(screen.props).toEqual({ access, signInHref: "/account" });
       expect(state.asked).toEqual([]);
       expect(state.calls).toEqual([]);
@@ -370,18 +371,18 @@ describe("one 404 for a bad, unknown or other-workspace id and an unreadable row
   });
 });
 
-/** Loads the guidebook twice, a day apart on a fake clock. */
+/** Loads the book twice, a day apart on a fake clock. */
 async function loadedTwice() {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-19T00:00:00Z"));
-  const first = (await screenOf(MINE)).props["guidebook"];
+  const first = (await screenOf(MINE)).props["book"];
   vi.setSystemTime(new Date("2026-11-20T00:00:00Z"));
-  const second = (await screenOf(MINE)).props["guidebook"];
+  const second = (await screenOf(MINE)).props["book"];
   return [first, second] as const;
 }
 
-// T17, spec row 10: opening twice gives the same guidebook, writes nothing, counts no limit, calls no model.
-describe("loaded twice gives the same guidebook and writes nothing, counts no limit, calls no model", () => {
+// Opening twice gives the same book, writes nothing, counts no limit, calls no model.
+describe("loaded twice gives the same book and writes nothing, counts no limit, calls no model", () => {
   it("is the same on both loads, with only `open` called on the service", async () => {
     const [first, second] = await loadedTwice();
     expect(second).toEqual(first);
@@ -392,28 +393,16 @@ describe("loaded twice gives the same guidebook and writes nothing, counts no li
   });
 });
 
-// T38, spec row 23: the same over the done project, whose three visual items are derived.
-describe("replay, with the visual items", () => {
-  it("gives the same guidebook, its logo type, colour and typography derived, a day apart", async () => {
+// The same over the done project, whose logo type, colour and typography are derived.
+describe("replay, with the visual nodes", () => {
+  it("gives the same book a day apart, and neither the lineup nor a view reaches the client", async () => {
     state.done = true;
     const [first, second] = await loadedTwice();
     expect(second).toEqual(first);
     expect(first).toEqual(expected(true));
-    const g = first as ReturnType<typeof expected>;
-    expect(g.visual.map((i) => [i.id, i.state])).toEqual([
-      ["logo-type", "derived"],
-      // The frame is ready and no round is stored: the node is empty and its item is open (`logo-node-1`).
-      ["logo-mark", "empty"],
-      ["color", "derived"],
-      ["typography", "derived"],
-    ]);
-    expect(g.visual.filter((i) => i.status === "done").map((i) => i.method)).toEqual([
-      "rule",
-      "rule",
-      "rule",
-    ]);
-    // Neither the lineup nor a colour value reaches the data the client gets.
-    expect(JSON.stringify(g)).not.toMatch(/#[0-9a-fA-F]{3,8}|lineup|crowded/);
+    const book = first as ReturnType<typeof expected>;
+    expect(book.pages).toHaveLength(12);
+    expect(JSON.stringify(book)).not.toMatch(/lineup|crowded|foundation/);
     expect(state.calls).toEqual(["business.open", "business.open"]);
     expect(state.consumed).toBe(0);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -422,7 +411,7 @@ describe("replay, with the visual items", () => {
 
 // ORV-339 tech notes 7.1: the picked draft arrives at the screen as its path and its number, built on
 // the server; with no pick the item is open and the screen is given no image.
-describe("the logo mark item", () => {
+describe("the logo picture", () => {
   const FRAME = {
     status: "ready",
     logoType: "wordmark",
@@ -459,33 +448,30 @@ describe("the logo mark item", () => {
     frame: FRAME,
   };
 
-  it("hands the screen the picked draft's path and number, and the guidebook holds the pick", async () => {
+  const logoPage = (book: unknown) =>
+    (book as ReturnType<typeof expected>).pages.find((p) => p.id === "logo");
+
+  it("hands the screen the picked draft's path, number and file name, and the book holds the pick", async () => {
     state.done = true;
     state.logo = { newest: round, picked: pick };
     const screen = await screenOf(MINE);
-    expect(screen.props["logo"]).toEqual({ src: "/api/logo-drafts/r-1-draft-1", draftNumber: 2 });
-    const g = screen.props["guidebook"] as ReturnType<typeof expected>;
-    const item = g.visual.find((i) => i.id === "logo-mark");
-    expect(item).toMatchObject({
-      status: "done",
-      state: "picked",
-      method: "ai-draft-picked",
-      value: { id: "logo-mark", draftId: "r-1-draft-1", modelId: round.modelId },
+    expect(screen.props["picture"]).toEqual({
+      src: "/api/logo-drafts/r-1-draft-1",
+      draftNumber: 2,
+      fileName: "logo-ai-draft-google-gemini-nano-banana-2.1.png",
     });
-    expect(screen.props["guidebook"]).toEqual(expected(true));
+    expect(logoPage(screen.props["book"])).toMatchObject({
+      value: { draftId: "r-1-draft-1", modelId: round.modelId },
+    });
+    expect(screen.props["book"]).toEqual(expected(true));
   });
 
-  it("hands the screen no image for a round with no pick, and the item is open", async () => {
+  it("shows the carried draft of a round with no pick, as the board does", async () => {
     state.done = true;
     state.logo = { newest: round, picked: null };
     const screen = await screenOf(MINE);
-    expect(screen.props["logo"]).toBeUndefined();
-    const g = screen.props["guidebook"] as ReturnType<typeof expected>;
-    expect(g.visual.find((i) => i.id === "logo-mark")).toMatchObject({
-      status: "open",
-      state: "awaitingChoice",
-      value: null,
-    });
+    expect(screen.props["picture"]).toMatchObject({ src: "/api/logo-drafts/r-1-draft-0" });
+    expect(logoPage(screen.props["book"])).toMatchObject({ value: { draftId: "r-1-draft-0" } });
   });
 
   it("numbers the picked draft of an older round by its variation, as the board does", async () => {
@@ -499,6 +485,9 @@ describe("the logo mark item", () => {
       picked: { ...pick, variation: 3 as const, draftId: "r-1-draft-3" },
     };
     const screen = await screenOf(MINE);
-    expect(screen.props["logo"]).toEqual({ src: "/api/logo-drafts/r-1-draft-3", draftNumber: 4 });
+    expect(screen.props["picture"]).toMatchObject({
+      src: "/api/logo-drafts/r-1-draft-3",
+      draftNumber: 4,
+    });
   });
 });

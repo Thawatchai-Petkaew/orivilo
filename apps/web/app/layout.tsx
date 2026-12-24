@@ -26,7 +26,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <DesignProfileBoundary profile="neutral" mode="system">
             <div
               data-page=""
-              className="min-h-dvh bg-surface-canvas font-body text-body-md text-text-primary"
+              // The app's header is not part of anything a person prints (ORV-361 row 4).
+              className="min-h-dvh bg-surface-canvas font-body text-body-md text-text-primary print:[&>header]:hidden"
             >
               <ShellHeaderGate>
                 <ShellHeader locale={locale} m={m} />
