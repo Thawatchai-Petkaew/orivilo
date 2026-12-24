@@ -47,7 +47,7 @@ The look stays calm: the answer is plain text on the panel, the question is a gr
 | C5  | Stopped       | The words that came stay, with "AI" and "หยุดแล้ว". No node buttons and no Copy                                                                                                                                                                                        |
 | C6  | Failed        | Today's failure: mark, one line in danger ink, "ส่งอีกครั้ง". Words that had come are dropped, the question stays. Sending again keeps the question's own node, also when another one is open now                                                                      |
 | C7  | Scope line    | Above the field, 14 px label type, primary ink. It also describes the field to a screen reader, and changes at once with the node. Text already typed stays                                                                                                            |
-| C8  | Field         | One row at rest: the text and the round button side by side, 53 px in place of 89. It grows with the text and the button stays at the bottom end. This gives the conversation 36 px more, 274 in place of 238 at 1280 by 800                                           |
+| C8  | Field         | One row at rest: the text and the round button side by side, 53 px in place of 89. It grows with the text, to five lines at most, and the button stays at the bottom end. This gives the conversation 36 px more, 274 in place of 238 at 1280 by 800                   |
 | C9  | Line under it | Always there, small, at the start edge (not centred), one or two lines                                                                                                                                                                                                 |
 | C10 | Empty         | One line and three starters at the foot, just over the field. A starter fills the field and never sends. The three change with the scope                                                                                                                               |
 
@@ -117,7 +117,11 @@ The limit names a clock time, not a wait: the line stays on screen and a wait wo
 - The box is two columns, text and button, aligned to the bottom; the counter, from 1,800 letters, takes a row under them.
 - The line under the field at the start edge.
 - New parts for `ai` replies: the scope line (`chat.title-type`), the node row (label in `chat.body-sm-type`, `chat.muted-fg`; gap `chat.inline-gap`), the cut line (same type and ink). No new token.
-- The conversation stays at its end when its own height changes too (the field grows, the panel is resized, the chat comes back into view), if it was at the end before. Today it follows only new words.
+- **Where the conversation stands** (changed 2026-12-24 by the first visual sign-off, F1; panel only, the sidebar keeps today's way). A send puts the new question at the top of the log, 8 px under its edge (`chat.padding-y`), and the answer runs down under it. After that the log does not move by itself: not while words come, not when the answer ends, not when the field grows or the panel is resized. The last exchange is at least as tall as the log less its 8 and 16 px of padding, so a short answer does the same and shows no scroll bar. The reader goes on by scrolling, or with "ไปที่ข้อความล่าสุด" after scrolling up, as today. Reason: a log of 230 to 274 px cannot both stay at its end and leave the words where the person is reading them.
+- **Small distances** (F4): 16 px over the scope line (`chat.padding-x`), 12 px over the label of the node row (`chat.turn-gap`), the send button centred on the field's last line, and `text-wrap: balance` on the cut line, the failure line and the empty line, as the line under the field has.
+- **The field grows to five lines** in the panel (F3), then scrolls inside. At eight, 40 to 83 px of the conversation were left.
+- **The field fits itself again when its own width changes** (F2), so typed words are never cut by a narrower panel. That is the shared `Textarea`, with a play of its own.
+- **The word on a node** of basis `ai` is "โดย AI" / "By AI" (F6), the form "By rules" has. The word on a reply stays "AI".
 
 **Not to be re-laid:** the bubble, the answer's text, the row with "AI" and Copy, the failure block, "ไปที่ข้อความล่าสุด", the starters' buttons, and the send and Stop buttons. The variant `sidebar` and its stories stay pixel for pixel. The step panel's head, body and foot of ORV-367 stay; this adds one row between head and body.
 
@@ -152,6 +156,8 @@ Not in the pictures: the counter, the stopped words, focus on a tab or a node bu
 - [ ] 1280, 1024, 1023 and 360, Thai and English, light and dark: one start edge for title, tabs, answer, scope line, field and the line under it.
 - [ ] Changing tab moves nothing above the tabs and nothing on the board.
 - [ ] When an answer ends, its text does not move and the "AI" word stands where the spinner stood.
+- [ ] In a chat of 446 by 394 px and of 366 by 370 px, the first line of an answer is in view when it ends, for the first question and the next ones, and the log has not moved since the send.
+- [ ] Three typed lines stay whole when the panel goes from 480 to 352 px and from 640 to 400 px.
 - [ ] Names of five nodes wrap with no clipped word at 400 px and 360 px.
 - [ ] At 360 with the phone's keyboard open, the field, its button and the last line of the answer are in view.
 - [ ] Stop is easy to see on the field in dark: it has no ground of its own there (today's look, kept).
