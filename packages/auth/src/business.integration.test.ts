@@ -1599,6 +1599,28 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       expect(rows.find((r) => r.id === first.roundId)?.frame).toEqual(FRAME);
     });
 
+    it("opens the newest round that holds a picture, so a round with none hides no draft (ORV-368)", async () => {
+      const a = await start("logo-empty-after@example.com");
+      const open = async () => (await service.open(a.headers, a.workspaceId, a.projectId)).logo;
+      const none = () =>
+        logo.saveRound(a.headers, a.workspaceId, roundOf(a, [], { reportedMicroUsd: null }));
+      // Rounds with no picture only: the newest of them.
+      await none();
+      const secondEmpty = await none();
+      expect((await open()).newest).toMatchObject({ id: secondEmpty.roundId, drafts: [] });
+      const older = await logo.saveRound(a.headers, a.workspaceId, roundOf(a, [0, 1]));
+      await logo.pick(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        draftId: older.draftIds[1] ?? "",
+      });
+      const later = await logo.saveRound(a.headers, a.workspaceId, roundOf(a, [2]));
+      await none();
+      const opened = await open();
+      expect(opened.newest).toMatchObject({ id: later.roundId, returned: 1 });
+      expect(opened.newest?.drafts.map((d) => d.id)).toEqual(later.draftIds);
+      expect(opened.picked).toMatchObject({ roundId: older.roundId, draftId: older.draftIds[1] });
+    });
+
     // Closed forms of a round the service refuses before any query; none is stored.
     it.each([
       ["a waiting frame", { frame: { status: "waiting", waitingFor: ["core-idea"] } }],
