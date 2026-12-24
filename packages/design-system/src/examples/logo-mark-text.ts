@@ -131,13 +131,26 @@ export function logoDraftAlt(m: Messages, n: number, name: string): string {
   return fill(m.business.logoMark.alt, { n, name });
 }
 
-/** One line of the frame: its field name and its value; `own` marks the person's own text. */
+/**
+ * One line of the frame: its field name and its value; `own` marks the person's own text, `drafted`
+ * a value that was still a draft when the frame was made.
+ */
 export type FrameRow = {
   id: "logoType" | "workingName" | "coreIdea" | "offer" | "signature" | "displayFace";
   label: string;
   text: string;
   own: boolean;
+  drafted: boolean;
 };
+
+/** The node each row's value comes from, as `frame.drafts` names it. */
+const DRAFT_OF = {
+  logoType: "logo-type",
+  workingName: "name",
+  coreIdea: "core-idea",
+  signature: "color",
+  displayFace: "typography",
+} as const satisfies Record<FrameRow["id"], string>;
 
 /**
  * The rows of "Drawn from:" in design F3's order: the logo type, the working name, the core idea
@@ -146,7 +159,7 @@ export type FrameRow = {
  * headlines' style only when the frame holds one.
  */
 export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
-  const rows: FrameRow[] = [
+  const rows: Array<Omit<FrameRow, "drafted">> = [
     {
       id: "logoType",
       label: foundationFieldLabel(m, "logoType"),
@@ -197,5 +210,8 @@ export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
       own: false,
     });
   }
-  return rows;
+  return rows.map((row) => ({
+    ...row,
+    drafted: frame.drafts?.includes(DRAFT_OF[row.id]) === true,
+  }));
 }

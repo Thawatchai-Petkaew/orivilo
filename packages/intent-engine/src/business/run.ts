@@ -85,6 +85,12 @@ export interface RunInput {
   /** The "value" answer of the form, without which no positioning can be drafted. */
   hasValueAnswer: boolean;
   now: number;
+  /** How many events the run has, where `events` holds only the ones that decide (review SEC-1). */
+  count?: number;
+  /** Nodes marked out of date that hold nothing back: the person's own answer stands (review R1). */
+  kept?: ReadonlySet<RunNodeId>;
+  /** Empty nodes that no step and no draft value can fill, as the answers are now (review S2). */
+  never?: ReadonlySet<RunNodeId>;
 }
 
 /** A claim with no end counts as working while it is younger than this, past the page's 90 s. */
@@ -104,33 +110,49 @@ type End = Extract<RunEvent, { kind: "ended" }>;
 const claimsOf = (events: readonly RunEvent[]) =>
   events.filter((e): e is Claim => e.kind === "claimed");
 
-const endOf = (events: readonly RunEvent[], claim: Claim) =>
-  events.find((e): e is End => e.kind === "ended" && e.claimId === claim.id);
+type Ends = ReadonlyMap<string, End>;
 
-const isLive = (input: RunInput, claim: Claim) =>
-  endOf(input.events, claim) === undefined && input.now - claim.at < RUN_CLAIM_LIVE_MS;
+/** Each claim's end by its id, found in one pass: the view never walks the events once per claim. */
+const endsOf = (events: readonly RunEvent[]): Ends => {
+  const ends = new Map<string, End>();
+  for (const event of events) {
+    if (event.kind === "ended" && !ends.has(event.claimId)) ends.set(event.claimId, event);
+  }
+  return ends;
+};
+
+const isLive = (ends: Ends, now: number, claim: Claim) =>
+  !ends.has(claim.id) && now - claim.at < RUN_CLAIM_LIVE_MS;
 
 const needsValueAnswer = (step: RunStep, input: RunInput) =>
   step.id === "positioning" && !input.hasValueAnswer;
 
-function isWaiting(step: RunStep, input: RunInput): boolean {
-  const lacks = (node: RunNodeId) => {
-    const is = input.standings[node];
-    // With no "value" answer no positioning can come, so what rests on it goes on as after a skip.
-    if (is === "none") return !(node === "positioning" && !input.hasValueAnswer);
-    return is === "changed";
-  };
-  return (
-    step.restsOn.some(lacks) ||
-    step.holdFor.some((gate) => input.standings[gate] !== "person") ||
-    needsValueAnswer(step, input)
-  );
+/** Whether a node a step rests on holds nothing it can work with. */
+function lacks(input: RunInput, node: RunNodeId): boolean {
+  const is = input.standings[node];
+  // With no "value" answer no positioning can come, so what rests on it goes on as after a skip.
+  if (is === "none") return !(node === "positioning" && !input.hasValueAnswer);
+  return is === "changed" && input.kept?.has(node) !== true;
+}
+
+const isWaiting = (step: RunStep, input: RunInput): boolean =>
+  step.restsOn.some((node) => lacks(input, node)) ||
+  step.holdFor.some((gate) => input.standings[gate] !== "person") ||
+  needsValueAnswer(step, input);
+
+/**
+ * Whether the step is not offered now: it is running, or what it rests on is missing or out of date,
+ * whatever its own nodes hold. A step the person holds the run from (`holdFor`) is theirs to press.
+ */
+export function runStepHeld(step: RunStep, input: RunInput): boolean {
+  if (runStepStateOf(step, input).state === "running") return true;
+  return step.holdFor.length === 0 && isWaiting(step, input);
 }
 
 /** Why a claim got nothing: its end's reason, or `failed` for one that went silent. */
-function failureOf(input: RunInput, claim: Claim | undefined) {
+function failureOf(ends: Ends, claim: Claim | undefined) {
   if (claim === undefined) return null;
-  const end = endOf(input.events, claim);
+  const end = ends.get(claim.id);
   if (end?.outcome === "done") return null;
   const reason: RunReason = end?.outcome ?? "failed";
   return { reason, retryAt: end?.outcome === "ai-rate-limited" ? end.retryAt : null };
@@ -152,8 +174,9 @@ export function runStepStateOf(step: RunStep, input: RunInput): RunStepView {
   });
 
   const claims = claimsOf(input.events).filter((c) => c.step === step.id);
-  if (claims.some((c) => isLive(input, c))) return view("running");
-  const failure = failureOf(input, claims.at(-1));
+  const ends = endsOf(input.events);
+  if (claims.some((c) => isLive(ends, input.now, c))) return view("running");
+  const failure = failureOf(ends, claims.at(-1));
   if (step.fills.every((node) => input.standings[node] !== "none")) {
     const theirs = step.fills.every((node) => input.standings[node] === "person");
     return view("filled", theirs ? null : failure);
@@ -224,13 +247,16 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
   const byRun = claims.filter((c) => c.by === "run");
   const claimedByRun = (id: RunStepId) => byRun.some((c) => c.step === id);
 
-  const working = byRun.some((c) => isLive(input, c));
+  const ends = endsOf(input.events);
+  const working = byRun.some((c) => isLive(ends, input.now, c));
   const takes = (s: RunStepView) => s.state === "ready" && !claimedByRun(s.id);
   const free = switched?.kind === "started" && !working;
   const next = free ? (agreed.find(takes)?.id ?? null) : null;
   // The run reads on for its own work only: its live claim, or a step it takes once the person's
   // own live claims are set aside. So a person's draft or draw leaves the state as it was.
-  const theirs = new Set<RunEvent>(claims.filter((c) => c.by === "person" && isLive(input, c)));
+  const theirs = new Set<RunEvent>(
+    claims.filter((c) => c.by === "person" && isLive(ends, input.now, c)),
+  );
   const before = { ...input, events: input.events.filter((e) => !theirs.has(e)) };
   const on = working || agreed.some((s) => takes(runStepStateOf(RUN_STEPS[s.id], before)));
 
@@ -238,20 +264,35 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
   if (switched?.kind === "stopped") state = "stopped";
   else if (switched !== undefined) state = on ? "on" : "ended";
 
-  const offered = steps
-    .filter(
-      (s) =>
-        !agreed.includes(s) &&
-        (s.state === "ready" || s.state === "waiting") &&
-        !claimedByRun(s.id) &&
-        !needsValueAnswer(RUN_STEPS[s.id], input),
-    )
-    .map((s) => s.id);
+  // In run order, so a step is in the offer when what it waits for is filled by one before it, or by
+  // a step under way (review S2). A node no step fills is a draft value once the answers allow one.
+  const fills = new Set<RunNodeId>(
+    steps.filter((s) => s.state === "running").flatMap((s) => RUN_STEPS[s.id].fills),
+  );
+  const offered: RunStepId[] = [];
+  for (const s of steps) {
+    const step = RUN_STEPS[s.id];
+    const open =
+      !agreed.includes(s) &&
+      (s.state === "ready" || s.state === "waiting") &&
+      !claimedByRun(s.id) &&
+      !needsValueAnswer(step, input);
+    const reachable = step.restsOn.every(
+      (node) =>
+        !lacks(input, node) ||
+        fills.has(node) ||
+        (!RUN_STEP_IDS.some((id) => (RUN_STEPS[id].fills as readonly RunNodeId[]).includes(node)) &&
+          input.never?.has(node) !== true),
+    );
+    if (!open || !reachable) continue;
+    offered.push(s.id);
+    for (const node of step.fills) fills.add(node);
+  }
   const cost = runEstimate(offered, { prices });
 
   return {
     state,
-    events: input.events.length,
+    events: input.count ?? input.events.length,
     filled: RUN_NODES.filter((node) => input.standings[node] !== "none").length,
     total: RUN_NODES.length,
     steps,

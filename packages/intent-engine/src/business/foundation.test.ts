@@ -2108,6 +2108,16 @@ describe("an entry from a draft (ORV-362)", () => {
       expect(parses(written({ on: { positioning: null, personality: null } }))).toBe(true);
     });
 
+    // The length of a positioning is counted as the choice counts it, in code points.
+    it("holds a positioning of 300 code points in 310 UTF-16 units, and refuses 301", () => {
+      const longest = "ก".repeat(290) + "\u{1F642}".repeat(10);
+      expect([[...longest].length, longest.length]).toEqual([300, 310]);
+      expect(parses(person({ on: { positioning: longest } }))).toBe(true);
+      expect(parses(written({ on: { ...on, positioning: longest } }))).toBe(true);
+      expect(parses(person({ on: { positioning: `ก${longest}` } }))).toBe(false);
+      expect(parses(written({ on: { ...on, positioning: `ก${longest}` } }))).toBe(false);
+    });
+
     it("refuses another `as`, a draft without one, a misplaced option, an unknown key and an `on` short of a key", () => {
       for (const bad of [
         person({ draft: { id: DID, as: "own" } }),

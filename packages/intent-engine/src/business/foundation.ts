@@ -300,7 +300,8 @@ const storedStatement = z.string().min(1).pipe(within(CORE_IDEA_MAX));
 const storedHex = z.string().regex(/^#[0-9A-F]{6}$/);
 // Where a value came from and what it rested on. A row without them is older than ORV-362.
 const draftedAs = z.enum(["picked", "edited"]);
-const storedPositioning = z.string().min(1).pipe(within(POSITIONING_STATEMENT_MAX)).nullable();
+// Accepted by the choice in code points, so zod's `max` here too: `within` would refuse a saved one.
+const storedPositioning = z.string().min(1).max(POSITIONING_STATEMENT_MAX).nullable();
 /** A personality as a row holds it; a brand draft records the one it rested on in the same form. */
 export const storedPersonality = z
   .object({ axes, person: storedText.optional(), never: storedText.optional() })
@@ -505,9 +506,12 @@ export type AnswerSources = {
   newest: NewestByNode;
 };
 
-/** Whether what was sent is the words a draft or a saved answer holds. */
+/**
+ * Whether two texts say the same words. Both sides are cleaned the same way, so a stored value
+ * always equals itself, whatever characters an older app stored in it (ORV-368 review R3).
+ */
 const sameWords = (sent: string | undefined, held: string | undefined) =>
-  sent === (held === undefined ? undefined : clean(held));
+  (sent === undefined ? undefined : clean(sent)) === (held === undefined ? undefined : clean(held));
 
 /** A personality as sent or as held: a key of a checked entry may be there with no value. */
 type Compared = {
@@ -520,6 +524,32 @@ export const samePersonality = (sent: Compared, held: Compared) =>
   PERSONALITY_AXES.every((axis) => sent.axes[axis] === held.axes[axis]) &&
   sameWords(sent.person, held.person) &&
   sameWords(sent.never, held.never);
+
+/**
+ * Whether a brand draft rests on what is now (ORV-368 tech notes section 4): the one answer the
+ * read, the door and the standing share. `personality` is the person's own given one, null with no
+ * answer or a skip. A draft made with no personality rests on its own too, so taking that one word
+ * for word keeps it current. `brand` is read part by part, so a stored row that no longer parses
+ * as a whole can still be asked.
+ */
+export function brandDraftRestsOn(
+  draft: {
+    brand: {
+      personality?: StoredBrandDraft["brand"]["personality"] | undefined;
+      on?: StoredBrandDraft["brand"]["on"] | undefined;
+    };
+  },
+  now: { positioning: string | null; personality: PersonalityOn | null },
+): boolean {
+  const { on, personality: own } = draft.brand;
+  if (on === undefined || on.positioning !== now.positioning) return false;
+  const held = on.personality ?? null;
+  if (held !== null) return now.personality !== null && samePersonality(held, now.personality);
+  if (now.personality === null) return true;
+  if (own === undefined) return false;
+  const drafted = { axes: own.axes, person: own.words.join(", "), never: own.never };
+  return samePersonality(drafted, now.personality);
+}
 
 /**
  * The payload to store for a checked entry (tech notes sections 4.2 and 5). A personality or a core

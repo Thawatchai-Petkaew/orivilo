@@ -119,10 +119,11 @@ export interface OpenedProject {
    */
   logo: StoredLogo;
   /**
-   * The events of the run after the form for the newest intake (ORV-368), oldest first, and the
-   * database's time when they were read: the `run` input of the engine's view.
+   * The events that decide the run after the form of the newest intake (ORV-368), oldest first, how
+   * many it has in all, and the database's time when they were read: the `run` input of the engine's
+   * view.
    */
-  run: { events: RunEvent[]; now: number };
+  run: { events: RunEvent[]; count: number; now: number };
 }
 
 export function businessService(deps: AccessDeps) {

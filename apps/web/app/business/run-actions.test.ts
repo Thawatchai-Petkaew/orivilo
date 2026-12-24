@@ -170,10 +170,13 @@ const opened = (over: Over = {}) => ({
   draftModels: {},
   foundation: over.foundation ?? [],
   logo: { newest: null, picked: null },
-  run: { events: over.events ?? [], now: NOW },
+  run: { events: over.events ?? [], count: (over.events ?? []).length, now: NOW },
 });
 
-const press = (step: string, by = "person") => runStep({ projectId: PROJECT_ID, step, by });
+/** A page that has read the project as it is now: `view.run.events` of the opened fixture. */
+const seenNow = () => (state.opened as { run: { count: number } }).run.count;
+const press = (step: string, by = "person", seen = seenNow()) =>
+  runStep({ projectId: PROJECT_ID, step, by, seen });
 const auto = (step: string) => press(step, "run");
 const STARTED = { ok: true, value: { status: "started" } };
 const NOT_NOW = { ok: true, value: { status: "not-now" } };
@@ -210,15 +213,15 @@ afterEach(() => {
 describe("runStep: the order, and a claim before a door", () => {
   it("checks, claims and answers, then calls the door and writes the end", async () => {
     expect(await auto("positioning")).toEqual(STARTED);
-    expect(state.order).toEqual(["session", "consume write:u", "read", "open", "claim", "after"]);
+    expect(state.order).toEqual(["session", "consume write:u", "open", "claim", "after"]);
     expect(state.claims).toEqual([
       {
         workspaceId: "ws-1",
-        input: { projectId: PROJECT_ID, step: "positioning", by: "run", seen: 0 },
+        input: { projectId: PROJECT_ID, step: "positioning", by: "run", seen: 1 },
       },
     ]);
     await runLater();
-    expect(state.order.slice(6)).toEqual(["door positioning", "end"]);
+    expect(state.order.slice(5)).toEqual(["door positioning", "end"]);
     expect(state.ends).toEqual([
       {
         workspaceId: "ws-1",
@@ -282,18 +285,17 @@ describe("runStep: the order, and a claim before a door", () => {
 describe("runStep: which step may be claimed", () => {
   const refusedState = async (answer: Promise<unknown>) => {
     expect(await answer).toEqual(NOT_NOW);
-    // The run also reads the event count, before it opens the project.
-    expect(state.order.filter((o) => o !== "read")).toEqual(["session", "consume write:u", "open"]);
+    expect(state.order).toEqual(["session", "consume write:u", "open"]);
   };
 
-  // The count is read before the project, so whatever happens between them refuses the claim.
-  it("gives the run's claim the event count read before the project, and a press none", async () => {
-    state.events = 3;
-    expect(await auto("positioning")).toEqual(STARTED);
-    expect(await press("positioning")).toEqual(STARTED);
-    expect(state.claims).toMatchObject([{ input: { by: "run", seen: 3 } }, { input: {} }]);
-    expect(state.order.filter((o) => o === "read")).toHaveLength(1);
-    expect((state.claims[1] as { input: object }).input).not.toHaveProperty("seen");
+  // Review S1: a press on an old view pays for nothing, a person's like the run's.
+  it.each(["run", "person"])("claims nothing for a press of the %s on an old view", async (by) => {
+    await refusedState(press("positioning", by, 0));
+    state.order = [];
+    await refusedState(press("positioning", by, 2));
+    state.order = [];
+    expect(await press("positioning", by)).toEqual(STARTED);
+    expect(state.claims).toMatchObject([{ input: { by, seen: 1 } }]);
   });
 
   it("claims nothing for a second press while a filled step is made again", async () => {
@@ -354,17 +356,18 @@ describe("runStep: which step may be claimed", () => {
     expect(state.sets).toEqual([]);
   });
 
-  it("lets a person claim a filled step, to draw or draft it again", async () => {
+  // Review SEC-1: a press claims only what the view offers, so a settled step takes no claim.
+  it("claims nothing for a settled step, which offers no draft", async () => {
     state.opened = opened({ choice: written("Ours") });
-    expect(await press("positioning")).toEqual(STARTED);
+    await refusedState(press("positioning"));
   });
 
   // Row 10: a logo is not drawn on a core idea that is out of date.
-  it("claims no logo while the core idea is out of date, by a person or the run", async () => {
+  it("claims no logo while the drafted core idea is out of date, by a person or the run", async () => {
     state.opened = opened({
       events: [started],
       choice: written("Ours"),
-      foundation: [staleIdea],
+      brandDraft: draftOn("Old"),
     });
     await refusedState(press("logo"));
     state.order = [];
@@ -374,12 +377,36 @@ describe("runStep: which step may be claimed", () => {
     expect(await press("brand")).toEqual(STARTED);
   });
 
+  // Review R1.
+  it("draws over a core idea of the person's own that is out of date", async () => {
+    state.opened = opened({ events: [started], choice: written("Ours"), foundation: [staleIdea] });
+    expect(await press("logo")).toEqual(STARTED);
+  });
+
   it("claims the brand for the run with no value answer, and never the positioning", async () => {
     state.opened = opened({ events: [started], noValue: true });
     await refusedState(auto("positioning"));
     state.order = [];
     expect(await auto("brand")).toEqual(STARTED);
   });
+});
+
+const draftOn = (positioning: string) => ({
+  id: "bd",
+  intakeId: INTAKE_ID,
+  modelId: "stand-in/model",
+  adapter: { id: "a", version: "1" },
+  promptVersion: "p",
+  job: "brand-draft",
+  options: ["one", "two", "three"].map((statement) => ({ statement, quotes: [] })),
+  brand: {
+    personality: {
+      words: ["calm", "clear", "warm"],
+      never: "loud",
+      axes: { playful: 50, expressive: 50, structured: 50, warm: 50, premium: 50 },
+    },
+    on: { positioning, personality: null },
+  },
 });
 
 // Row 6: the run writes events only, so what the person saved while a step ran stays.
@@ -392,23 +419,7 @@ describe("an answer saved while a step runs", () => {
         events: [started],
         choice: written("Ours"),
         foundation: [mine, entry("competitive-frame", "lineup", { lineup: STAND_IN_LINEUP })],
-        brandDraft: {
-          id: "bd",
-          intakeId: INTAKE_ID,
-          modelId: "stand-in/model",
-          adapter: { id: "a", version: "1" },
-          promptVersion: "p",
-          job: "brand-draft",
-          options: ["one", "two", "three"].map((statement) => ({ statement, quotes: [] })),
-          brand: {
-            personality: {
-              words: ["calm", "clear", "warm"],
-              never: "loud",
-              axes: { playful: 50, expressive: 50, structured: 50, warm: 50, premium: 50 },
-            },
-            on: { positioning: "Ours", personality: null },
-          },
-        },
+        brandDraft: draftOn("Ours"),
       });
       return { ok: true, value: {} };
     };
@@ -456,20 +467,37 @@ describe("who may ask", () => {
     expect(LIMITS.write.name).toBe("write");
   });
 
+  it("runStep refuses a press with no count", async () => {
+    const input = { projectId: PROJECT_ID, step: "brand", by: "person" };
+    expect(await runStep(input)).toMatchObject({ ok: false, error: "invalid-input" });
+    expect(state.order).toEqual(["session", "consume write:u"]);
+  });
+
   it.each([
     ["no project", { step: "brand", by: "run" }],
     ["a project id of another form", { projectId: "p", step: "brand", by: "run" }],
     ["an unknown step", { projectId: PROJECT_ID, step: "colour", by: "run" }],
     ["an unknown by", { projectId: PROJECT_ID, step: "brand", by: "cron" }],
     ["a key too many", { projectId: PROJECT_ID, step: "brand", by: "run", workspaceId: "w" }],
+    [
+      "a count that is no whole number",
+      { projectId: PROJECT_ID, step: "brand", by: "run", seen: 0.5 },
+    ],
+    ["a count below nothing", { projectId: PROJECT_ID, step: "brand", by: "run", seen: -1 }],
   ])("runStep refuses %s, before anything is opened", async (_name, input) => {
-    expect(await runStep(input)).toMatchObject({ ok: false, error: "invalid-input" });
+    expect(await runStep({ seen: 0, ...input })).toMatchObject({
+      ok: false,
+      error: "invalid-input",
+    });
     expect(state.order).toEqual(["session", "consume write:u"]);
   });
 
   it.each([
     ["an unknown way", { projectId: PROJECT_ID, to: "paused" }],
     ["a key too many", { projectId: PROJECT_ID, to: "on", steps: [] }],
+    ["an offer of no step", { projectId: PROJECT_ID, to: "on", offered: [] }],
+    ["an offer of an unknown step", { projectId: PROJECT_ID, to: "on", offered: ["colour"] }],
+    ["an offer with a stop", { projectId: PROJECT_ID, to: "stopped", offered: ["brand"] }],
   ])("setRun refuses %s, and writes nothing", async (_name, input) => {
     expect(await setRun(input)).toMatchObject({ ok: false, error: "invalid-input" });
     expect(state.order).not.toContain("set");
@@ -512,6 +540,44 @@ describe("setRun and readRun", () => {
   it.each(["on", "stopped"])("writes %s as one event", async (to) => {
     expect(await setRun({ projectId: PROJECT_ID, to })).toEqual({ ok: true, value: { to } });
     expect(state.sets).toEqual([{ workspaceId: "ws-1", input: { projectId: PROJECT_ID, to } }]);
+    expect(state.order).toEqual(["session", "consume write:u", "set"]);
+  });
+
+  // Review SEC-2: the offer's steps are consent only while the view still offers the same ones.
+  it("adds the offered steps when the view offers the same now, in any order", async () => {
+    state.opened = opened();
+    const offered = ["logo", "brand", "positioning"];
+    await setRun({ projectId: PROJECT_ID, to: "on", offered });
+    expect(state.sets).toEqual([
+      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on", add: offered } },
+    ]);
+  });
+
+  it.each([
+    ["fewer steps than the view offers", ["positioning", "brand"]],
+    ["a step repeated in place of another", ["positioning", "brand", "brand"]],
+  ])("adds nothing for %s", async (_name, offered) => {
+    state.opened = opened();
+    await setRun({ projectId: PROJECT_ID, to: "on", offered });
+    expect(state.sets).toEqual([
+      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on" } },
+    ]);
+  });
+
+  // With the positioning agreed the view offers `brand` and `logo`.
+  it.each([
+    ["a step more than the view offers", ["positioning", "brand", "logo"]],
+    ["as many steps, but another one", ["positioning", "brand"]],
+  ])("adds nothing for %s", async (_name, offered) => {
+    state.opened = opened({ choice: written("Ours") });
+    await setRun({ projectId: PROJECT_ID, to: "on", offered });
+    expect(state.sets).toEqual([
+      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on" } },
+    ]);
+  });
+
+  it("opens no project for a press with no offer", async () => {
+    await setRun({ projectId: PROJECT_ID, to: "on" });
     expect(state.order).toEqual(["session", "consume write:u", "set"]);
   });
 
