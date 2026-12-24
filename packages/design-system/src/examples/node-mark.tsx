@@ -526,10 +526,13 @@ export function NodeSlot({
   held,
   onRun,
   busy = null,
+  failure,
 }: {
   view: BusinessView;
   id: string;
   held: RunHeld;
+  /** Why the person's own press was not taken, already in words. */
+  failure?: string | undefined;
   /** Draft again, draw again or try again: the step, asked by the person. Absent, no button. */
   onRun?: ((step: RunStepId) => void) | undefined;
   /** The step whose call is under way: its button loads. */
@@ -554,8 +557,12 @@ export function NodeSlot({
     if (mark.reason !== "ai-not-configured")
       action = { step: mark.step, label: m.business.run.retry };
   }
+  // A try that gave nothing over a node that holds something leaves its reason (spec row 7).
+  const tried = view.run?.steps.find((s) => s.id === stepOfNode(id));
+  if (tried?.reason && mark.kind !== "failed" && mark.kind !== "making")
+    lines.push(failureReason(m, locale, tried.reason, tried.retryAt));
   return (
-    <div className="flex min-w-0 flex-wrap items-start gap-3" data-node-slot="">
+    <div className="flex min-w-0 shrink-0 flex-wrap items-start gap-3" data-node-slot="">
       <div role="status" className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 items-center gap-2">
           {mark.kind === "making" ? <Spinner decorative /> : null}
@@ -566,6 +573,11 @@ export function NodeSlot({
             {line}
           </p>
         ))}
+        {failure === undefined ? null : (
+          <p className="text-body-sm text-feedback-danger-fg" data-step-failure="">
+            {failure}
+          </p>
+        )}
       </div>
       {action === null || onRun === undefined ? null : (
         <Button size="sm" loading={busy === action.step} onClick={() => onRun(action.step)}>

@@ -1,7 +1,7 @@
 ---
 issue: ORV-374
 lane: M
-version: 2
+version: 3
 ---
 
 # ORV-374: the run on the board, with stop, progress and cost
@@ -48,6 +48,11 @@ The owner's direction of 2026-12-24: every result after the form comes out as a 
 - **D7. A step that goes silent.** When the page has read a step as running for 120 s, it refreshes once, so a claim nobody will end reads as failed and the run goes on.
 - **D8. Every button that starts an AI call** goes through `runStep` with `by: "person"`, the logo's draw button too.
 
+- **D9. A step answered `not-now`** claimed nothing, because the page was old. The hook asks again once the run has another number of events; without that, such a page would stop driving the run until a reload.
+- **D10. A try that gave nothing over a node that already holds something** (draft again, draw again) leaves its reason in the step's slot, with no second button.
+- **D11. A person's press the server does not take** says why in the open step's slot and under the run's region.
+- **D12. In the list, after the run hands over,** the next row keeps its own glyph and word over a draft's.
+
 ## Rows that render nothing
 
 None: every row is seen on screen.
@@ -58,5 +63,6 @@ Any rule, table, action or prompt; the three colours, the logo in the brand's co
 
 ## Changelog
 
+- v3 (2026-12-24): D9 to D12, taken while building the board. No row changed.
 - v2 (2026-12-24): the decisions taken while building. No row changed.
 - v1 (2026-12-24): the screens split off from ORV-368, rows unchanged.

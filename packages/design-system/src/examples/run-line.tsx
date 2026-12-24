@@ -388,7 +388,8 @@ export function RunOffer({
   return (
     <div className="flex min-w-0 flex-col gap-4" data-run-offer="">
       <Card>
-        <CardTitle>{words.offerTitle}</CardTitle>
+        {/* An `h2`: the offer stands right under the page's own heading. */}
+        <CardTitle as="h2">{words.offerTitle}</CardTitle>
         <p className={FIELD_NOTE}>
           <Phrases text={text} />
         </p>

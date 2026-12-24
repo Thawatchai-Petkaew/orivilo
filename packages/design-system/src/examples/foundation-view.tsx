@@ -100,20 +100,26 @@ export interface FoundationNodeViewProps {
   node: FoundationNode;
   /** Draws the node's own level 2 heading; a surface that titles the node itself passes false. */
   heading?: boolean | undefined;
+  /** False where a slot above the view says how the node stands (the board's step, ORV-374). */
+  stateLine?: boolean | undefined;
   /** Absent, the view shows content and labels with no control. */
   controls?: FoundationControls | undefined;
   /** The Logo mark node's draw and pick, with the image paths of its drafts; absent, it shows no control. */
   logo?: LogoMarkControls | undefined;
   /** The Logo mark node's run, held by a board that outlives the view. Absent, the view holds it. */
   logoRun?: LogoRunState | undefined;
+  /** The slot offers the next round, or one is being made: the logo view draws no button of its own. */
+  slotDraws?: boolean | undefined;
 }
 
 export function FoundationNodeView({
   node,
   heading = true,
+  stateLine = true,
   controls,
   logo,
   logoRun,
+  slotDraws,
 }: FoundationNodeViewProps) {
   const m = useMessages();
   const locale = useLocale();
@@ -132,9 +138,11 @@ export function FoundationNodeView({
     <>
       {heading ? <SectionHeader level={2} title={nodeTitle(m, node.id)} /> : null}
       <div className="flex flex-col gap-2" data-head>
-        <p className={FIELD_NOTE} data-node-state={node.state} role="status">
-          {foundationStateLine(m, locale, node)}
-        </p>
+        {stateLine ? (
+          <p className={FIELD_NOTE} data-node-state={node.state} role="status">
+            {foundationStateLine(m, locale, node)}
+          </p>
+        ) : null}
         {provisional === null ? null : (
           <div className="flex flex-col gap-1" data-marks="provisional">
             <p className="text-body-sm">{provisional.provisional}</p>
@@ -157,18 +165,18 @@ export function FoundationNodeView({
   // The Logo mark view is wider than the others (design V1) and has its own busy state, so it
   // draws its own root around the same heading and head.
   if (node.id === "logo-mark")
-    return <LogoMarkView node={node} logo={logo} run={logoRun} top={top} />;
+    return <LogoMarkView node={node} logo={logo} run={logoRun} top={top} slotDraws={slotDraws} />;
   return (
     <div className="flex min-w-0 max-w-[42rem] flex-col gap-6" data-node={node.id}>
       {top}
       {node.id === "identity-frame" ? (
-        <IdentityFrameView node={node} controls={controls} />
+        <IdentityFrameView node={node} controls={controls} marked={!stateLine} />
       ) : node.id === "architecture" ? (
         <ArchitectureView node={node} controls={controls} />
       ) : node.id === "name" ? (
         <NameView node={node} controls={controls} />
       ) : node.id === "core-idea" ? (
-        <CoreIdeaView node={node} controls={controls} />
+        <CoreIdeaView node={node} controls={controls} marked={!stateLine} />
       ) : node.id === "logo-type" ? (
         <LogoTypeView node={node} controls={controls} />
       ) : node.id === "color" ? (

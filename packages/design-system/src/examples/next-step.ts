@@ -613,9 +613,21 @@ const slide = (start: number, end: number, low: number, high: number) =>
 
 /**
  * B1: the card keeps its place and zoom; only when it or its label is not whole and clear of the
- * dock (`cover`, screen px at the pane's foot) does the view pan, the least it needs.
+ * dock (`cover`, screen px at the pane's foot) does the view pan, the least it needs. `head` is what
+ * covers the pane's top, such as the run's floating line (ORV-374).
  */
-export function leastPanTo(card: CardBox, view: PanZoom, pane: Pane, cover: number): PanZoom {
+export function leastPanTo(
+  card: CardBox,
+  view: PanZoom,
+  pane: Pane,
+  cover: number,
+  head = 0,
+): PanZoom {
+  if (head !== 0) {
+    const free = { ...pane, h: pane.h - head };
+    const under = leastPanTo(card, { ...view, y: view.y - head }, free, cover);
+    return { ...under, y: under.y + head };
+  }
   const left = card.x * view.zoom + view.x;
   const top = card.y * view.zoom + view.y - card.label * Math.max(1, view.zoom);
   const right = left + card.w * view.zoom;
@@ -631,8 +643,14 @@ export function leastPanTo(card: CardBox, view: PanZoom, pane: Pane, cover: numb
  * B2: the card with its label goes to the middle of the part above the dock, at the present zoom
  * held between 0.8 and 1, less only when it would not fit there.
  */
-export function centreOn(card: CardBox, pane: Pane, cover: number, zoomNow: number): PanZoom {
-  const free = pane.h - cover;
+export function centreOn(
+  card: CardBox,
+  pane: Pane,
+  cover: number,
+  zoomNow: number,
+  head = 0,
+): PanZoom {
+  const free = pane.h - cover - head;
   const zoom = Math.min(
     Math.max(OPEN_ZOOM.min, Math.min(OPEN_ZOOM.max, zoomNow)),
     (pane.w - 2 * OPEN_MARGIN) / card.w,
@@ -640,7 +658,7 @@ export function centreOn(card: CardBox, pane: Pane, cover: number, zoomNow: numb
   );
   return {
     x: pane.w / 2 - (card.x + card.w / 2) * zoom,
-    y: (free - card.h * zoom - card.label) / 2 + card.label - card.y * zoom,
+    y: head + (free - card.h * zoom - card.label) / 2 + card.label - card.y * zoom,
     zoom,
   };
 }

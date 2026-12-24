@@ -3,6 +3,7 @@
 import { useMessages } from "@orivilo/design-system";
 import {
   type BoardFoundationControls,
+  type BoardRunControls,
   BusinessBoardScreen,
   type ChoiceRequest,
   type FoundationId,
@@ -18,30 +19,26 @@ import {
   checkEntry,
   type EntryProblem,
   type EntryRequest,
+  type RunStepId,
+  type RunView,
 } from "@orivilo/intent-engine";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { WebMessages } from "../../../i18n/messages";
 import { errorLine, failureLines } from "../../../i18n/wait";
 import { enterFoundation } from "../foundation-actions";
-import { draftBrand } from "../brand-draft-actions";
-import { drawLogoDrafts, pickLogoDraft } from "../logo-actions";
-import { choosePositioning, draftPositioning } from "../positioning-actions";
+import { pickLogoDraft } from "../logo-actions";
+import { choosePositioning } from "../positioning-actions";
+import { readRun, runStep, setRun } from "../run-actions";
+import { useBrandRun } from "./useBrandRun";
 
-/** What either action answers; the one outcome a request leaves in state. */
-type Answered =
-  Awaited<ReturnType<typeof choosePositioning>> | Awaited<ReturnType<typeof draftPositioning>>;
+/** What a person's press of a step answers: the claim, or why none was made. */
+type Asked = Awaited<ReturnType<typeof runStep>>;
 
-/** The four reasons a draft request stops (`positioning-honest-1`): the screen has a line for each. */
-type Stopped = "ai-not-configured" | "ai-failed" | "ai-rate-limited" | "ai-spend-cap";
-const isStop = (error: string): error is Stopped =>
-  error === "ai-not-configured" ||
-  error === "ai-failed" ||
-  error === "ai-rate-limited" ||
-  error === "ai-spend-cap";
+/** What a choice or a step's press answers; the one outcome a request leaves in state. */
+type Answered = Awaited<ReturnType<typeof choosePositioning>> | Asked;
 
-type Entered = Awaited<ReturnType<typeof enterFoundation>>;
-type Drafted = Awaited<ReturnType<typeof draftBrand>>;
+type Entered = Awaited<ReturnType<typeof enterFoundation>> | Asked;
 
 /**
  * What the last request gave: the server's answer, no answer at all, or the wrapper's own check
@@ -50,17 +47,29 @@ type Drafted = Awaited<ReturnType<typeof draftBrand>>;
 type Last =
   | { kind: "answer"; outcome: Answered }
   | { kind: "rejected" }
-  | { kind: "stopped"; reason: Stopped }
   | { kind: "invalid"; problem: "required" | "too-long" }
   | { kind: "running"; request: "saving" | "drafting" };
 
 /** The same for a foundation entry: the server's answer, no answer, or the wrapper's own refusal. */
 type EntryLast =
-  | { kind: "answer"; outcome: Entered | Drafted }
+  | { kind: "answer"; outcome: Entered }
   | { kind: "rejected" }
   | { kind: "drafting" }
-  | { kind: "stopped" }
   | { kind: "invalid"; problems: EntryProblem[] };
+
+/** A press from a step's slot or a run's alert: under way, or why it was not taken. */
+type Pressed = { step: RunStepId; refused?: Extract<Asked, { ok: false }> | "rejected" };
+
+/** A board whose page was read with no run. */
+const NO_RUN: RunView = {
+  state: "none",
+  events: 0,
+  filled: 0,
+  total: 9,
+  steps: [],
+  next: null,
+  offer: null,
+};
 
 type Labels = {
   errors: WebMessages["saved"]["errors"];
@@ -75,14 +84,11 @@ const withoutStep = (all: Entries | null, step: FoundationId): Entries =>
   Object.fromEntries(Object.entries(all ?? {}).filter(([id]) => id !== step));
 
 /** A rejected call has no answer to show. It is never retried: a server action has no idempotency key. */
-async function settle(call: () => Promise<Answered>, rejected: Last): Promise<Last> {
+async function settle(call: () => Promise<Answered>): Promise<Last> {
   try {
-    const outcome = await call();
-    return !outcome.ok && isStop(outcome.error)
-      ? { kind: "stopped", reason: outcome.error }
-      : { kind: "answer", outcome };
+    return { kind: "answer", outcome: await call() };
   } catch {
-    return rejected;
+    return { kind: "rejected" };
   }
 }
 
@@ -94,26 +100,9 @@ async function settleEntry(call: () => Promise<Entered>): Promise<EntryLast> {
   }
 }
 
-/**
- * A brand draft's outcome: null once it is stored. A call, a limit or a cap that gave none is one
- * stop with one line (ORV-362 tech notes section 3); any other refusal keeps its own line. A
- * rejected call is a stop too, and is not tried again.
- */
-async function settleDraft(call: () => Promise<Drafted>): Promise<EntryLast | null> {
-  try {
-    const outcome = await call();
-    if (outcome.ok) return null;
-    return isStop(outcome.error) || outcome.error === "failed"
-      ? { kind: "stopped" }
-      : { kind: "answer", outcome };
-  } catch {
-    return { kind: "stopped" };
-  }
-}
-
 /** The statement's own problem, which the field shows: the wrapper's check or the server's refusal. */
 function problemOf(last: Last | null): "required" | "too-long" | null {
-  if (last === null || last.kind === "rejected" || last.kind === "stopped") return null;
+  if (last === null || last.kind === "rejected") return null;
   if (last.kind === "running") return null;
   if (last.kind === "invalid") return last.problem;
   const { outcome } = last;
@@ -132,7 +121,7 @@ function failureOf(
   labels: Labels,
   m: ReturnType<typeof useMessages>,
 ): string | undefined {
-  if (last === null || last.kind === "invalid" || last.kind === "stopped") return undefined;
+  if (last === null || last.kind === "invalid") return undefined;
   if (last.kind === "running") return undefined;
   if (last.kind === "rejected") return labels.errors.failed;
   const { outcome } = last;
@@ -142,7 +131,7 @@ function failureOf(
 
 /** The line for a refusal that points at no field, in the person's language. */
 function lineOfRefused(
-  outcome: Extract<Answered | Entered | Drafted, { ok: false }>,
+  outcome: Extract<Answered | Entered, { ok: false }>,
   labels: Labels,
   m: ReturnType<typeof useMessages>,
 ): string {
@@ -178,7 +167,7 @@ function entryFailureOf(
   m: ReturnType<typeof useMessages>,
 ): string | undefined {
   if (last === null || last.kind === "invalid") return undefined;
-  if (last.kind === "drafting" || last.kind === "stopped") return undefined;
+  if (last.kind === "drafting") return undefined;
   if (last.kind === "rejected") return labels.errors.failed;
   const { outcome } = last;
   if (outcome.ok || "problems" in outcome) return undefined;
@@ -203,10 +192,14 @@ type LogoCall<T> = { answer: T; refresh: boolean };
  * and `failure` come from the page. ORV-291: the foundation entries run the same way through
  * `enterFoundation`, in a transition of their own with their own outcome; a request of either kind
  * is ignored while the other runs, an unchosen scale and an answer past its bound make no call.
- * ORV-362, ORV-373: `draftBrand` runs in the same transition as an entry, so neither runs beside the
- * other; its step keeps "drafting" until it ends, also while the panel is closed.
- * ORV-339 (`logo-round-1`, `logo-pick-1`): the logo mark's draw and pick run through `drawLogoDrafts`
- * and `pickLogoDraft` in a transition of their own. Each answer is mapped to what the view reads by
+ * ORV-362, ORV-373: the brand draft is asked in the same transition as an entry, so neither runs
+ * beside the other; its step keeps "drafting" until it ends, also while the panel is closed.
+ * ORV-374: `useBrandRun` drives the run from the open board, and every button that starts an AI call
+ * claims its step through `runStep` with `by: "person"` (draft, draft again, draw, try again), so a
+ * press and the run never pay for the same step. The action answers at once: the view then says the
+ * step is being made, or why it gave nothing.
+ * ORV-339 (`logo-round-1`, `logo-pick-1`): the logo mark's draw and pick run through `runStep` and
+ * `pickLogoDraft` in a transition of their own. Each answer is mapped to what the view reads by
  * the design system's own maps, never rejects, and, once it stored something, asks the page to build
  * the view again inside the same transition. The promise the view waits on settles only when that
  * transition has ended, so the view stays busy until the node with the stored round has arrived and
@@ -245,11 +238,41 @@ export function ProjectBoard({
     for (const settle of logoWaiting.current.splice(0)) settle();
   });
 
-  const start = (request: "saving" | "drafting", call: () => Promise<Answered>, rejected: Last) => {
+  const brand = useBrandRun({
+    projectId,
+    run: view.run ?? NO_RUN,
+    runStep,
+    setRun,
+    readRun,
+    refresh: () => router.refresh(),
+  });
+  /** A person's press of a step: every button that starts an AI call goes through here. */
+  const ask = (step: RunStepId) =>
+    runStep({ projectId, step, by: "person", seen: view.run?.events ?? 0 });
+
+  const [pressed, setPressed] = useState<Pressed | null>(null);
+  const asking = useRef(false);
+  const onStep = async (step: RunStepId) => {
+    if (asking.current) return;
+    asking.current = true;
+    setPressed({ step });
+    try {
+      const outcome = await ask(step);
+      setPressed(outcome.ok ? null : { step, refused: outcome });
+      if (outcome.ok) router.refresh();
+    } catch {
+      setPressed({ step, refused: "rejected" });
+    }
+    asking.current = false;
+  };
+  const refusedLine = (refused: NonNullable<Pressed["refused"]>) =>
+    refused === "rejected" ? errors.failed : lineOfRefused(refused, { errors, wait, failure }, m);
+
+  const start = (request: "saving" | "drafting", call: () => Promise<Answered>) => {
     const closedThen = closed.current;
     setLast({ kind: "running", request });
     startTransition(async () => {
-      const next = await settle(call, rejected);
+      const next = await settle(call);
       setLast(closed.current === closedThen ? next : null);
       if (next.kind === "answer" && next.outcome.ok) router.refresh();
     });
@@ -263,15 +286,12 @@ export function ProjectBoard({
       setLast({ kind: "invalid", problem: tooLong ? "too-long" : "required" });
       return;
     }
-    start("saving", () => choosePositioning(checked.choice), { kind: "rejected" });
+    start("saving", () => choosePositioning(checked.choice));
   };
 
   const onDraft = () => {
     if (pending || entering) return;
-    start("drafting", () => draftPositioning({ projectId }), {
-      kind: "stopped",
-      reason: "ai-failed",
-    });
+    start("drafting", () => ask("positioning"));
   };
 
   const onEnter = (request: EntryRequest, from: FoundationId) => {
@@ -295,14 +315,15 @@ export function ProjectBoard({
     const closedThen = closed.current;
     setEntered((all) => ({ ...all, [from]: { kind: "drafting" } }));
     startEntering(async () => {
-      const next = await settleDraft(() => draftBrand({ projectId }));
+      const next = await settleEntry(() => ask("brand"));
+      const started = next.kind === "answer" && next.outcome.ok;
       // An answer that arrives after the viewer closed is dropped.
       setEntered((all) =>
-        next === null || closed.current !== closedThen
+        started || closed.current !== closedThen
           ? withoutStep(all, from)
           : { ...all, [from]: next },
       );
-      if (next === null) router.refresh();
+      if (started) router.refresh();
     });
   };
   const drafting = Object.values(entered ?? {}).some((last) => last.kind === "drafting");
@@ -322,8 +343,11 @@ export function ProjectBoard({
     onDraw: () =>
       inLogoTransition<LogoDrawAnswer>(async () => {
         try {
-          const outcome = await drawLogoDrafts({ projectId });
-          return { answer: logoDrawAnswerOf(outcome, Date.now()), refresh: outcome.ok };
+          // The round runs after the answer: the view then says it is being drawn, or why not.
+          const outcome = await ask("logo");
+          return outcome.ok
+            ? { answer: { kind: "drawn" }, refresh: true }
+            : { answer: logoDrawAnswerOf(outcome, Date.now()), refresh: false };
         } catch {
           return { answer: { kind: "unavailable" }, refresh: false };
         }
@@ -347,15 +371,29 @@ export function ProjectBoard({
       signInHref="/account"
       listHref="/business"
       guidebookHref={guidebookHref}
+      run={
+        {
+          held: { halted: brand.halted, pending: brand.pending },
+          busy: pressed !== null && pressed.refused === undefined ? pressed.step : null,
+          failure:
+            pressed?.refused === undefined
+              ? undefined
+              : { step: pressed.step, line: refusedLine(pressed.refused) },
+          onStop: brand.stop,
+          onGo: brand.goOn,
+          onOffer: brand.offer,
+          onStep: (step) => void onStep(step),
+        } satisfies BoardRunControls
+      }
       positioning={{
         pending: pending ? (last?.kind === "running" ? last.request : "saving") : null,
         problem: problemOf(last),
         failure: failureOf(last, { errors, wait, failure }, m),
-        stopped: last?.kind === "stopped" ? last.reason : undefined,
         onChoose,
         onDraft,
         onDismiss: () => {
           closed.current += 1;
+          setPressed((now) => (now?.refused === undefined ? now : null));
           // A request still running keeps its state, so a reopened viewer shows it busy.
           setLast(last?.kind === "running" ? last : null);
         },
@@ -368,7 +406,6 @@ export function ProjectBoard({
             {
               problems: problemsOf(last),
               failure: entryFailureOf(last, { errors, wait, failure }, m),
-              stopped: last.kind === "stopped" || undefined,
             },
           ]),
         ) as BoardFoundationControls["outcomes"],

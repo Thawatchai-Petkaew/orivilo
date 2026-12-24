@@ -31,7 +31,13 @@ import type { EvidenceItem } from "../components/index";
 import { formatNumber } from "../i18n/format";
 import { DATE_TAGS, type Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
-import type { NextActionKey, NextStep, PathState } from "./next-step";
+import type {
+  DraftActionKey,
+  DraftedNextStep,
+  NextActionKey,
+  NextStep,
+  PathState,
+} from "./next-step";
 
 /**
  * Looks the engine's keys up in the catalog for the three business screens (ORV-281 tech notes
@@ -723,10 +729,12 @@ export function readingQuotes(reading: BusinessFieldReading): EvidenceItem[] {
 // ----- the next step of the board (ORV-346, `next-action-1`, `path-end-1`) -----
 
 /** The words of each action key `nextStepOf` can name: the catalog entry the key is. */
-const ACTION_TEXT: Record<NextActionKey, (m: Messages) => string> = {
+const ACTION_TEXT: Record<NextActionKey | DraftActionKey, (m: Messages) => string> = {
   "business.positioning.draft": (m) => m.business.positioning.draft,
   "business.positioning.writeOwn": (m) => m.business.positioning.writeOwn,
   "business.next.pickOption": (m) => m.business.next.pickOption,
+  "business.next.checkPersonality": (m) => m.business.next.checkPersonality,
+  "business.next.confirmName": (m) => m.business.next.confirmName,
   "business.identity.describe": (m) => m.business.identity.describe,
   "business.question.subBrands": (m) => m.business.question.subBrands,
   "business.name.give": (m) => m.business.name.give,
@@ -739,7 +747,10 @@ const ACTION_TEXT: Record<NextActionKey, (m: Messages) => string> = {
 };
 
 /** The words of the action a step names: the button label, or the question the step asks. */
-export function nextActionLine(m: Messages, step: Extract<NextStep, { kind: "next" }>): string {
+export function nextActionLine(
+  m: Messages,
+  step: Extract<DraftedNextStep, { kind: "next" }>,
+): string {
   return ACTION_TEXT[step.action](m);
 }
 
@@ -761,7 +772,7 @@ export type PlaneLines = {
 export function nextPlaneLines(
   m: Messages,
   locale: Locale,
-  step: NextStep,
+  step: DraftedNextStep,
   view: BusinessView,
 ): PlaneLines {
   const next = m.business.next;

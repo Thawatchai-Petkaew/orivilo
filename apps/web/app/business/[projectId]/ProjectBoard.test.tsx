@@ -19,7 +19,9 @@ import { webMessages } from "../../../i18n/messages";
  * `useState` for its one outcome (the only state that starts as null), `useRef` for the count of
  * viewer closings, `useTransition` that runs the async function and holds `pending` until it
  * settles, `useMessages` for the locale and `useRouter` for a spy. The wrapper is called as a
- * function and its element's props are what it asks the screen for. What the screen draws from
+ * function and its element's props are what it asks the screen for. ORV-374: a press of a paid step
+ * goes through `runStep`, its outcome is a third state, and `useBrandRun` (proven in its own file)
+ * is a stand-in. What the screen draws from
  * those props is the stories' proof (`business-board.stories.tsx`, the `Positioning` plays).
  * ORV-291 T22: the wrapper holds a second outcome and a second transition for the foundation
  * entries; the hooks are given two slots, in the order the wrapper calls them (the positioning
@@ -35,6 +37,8 @@ const seed = vi.hoisted(() => ({
   entered: null as unknown,
   entering: false,
   enteringRun: Promise.resolve() as Promise<unknown>,
+  /** The press of a step from its slot, and why it was not taken. */
+  asked: null as unknown,
   /** Which `useState(null)` and `useTransition` of the current render comes next. */
   states: 0,
   transitions: 0,
@@ -53,7 +57,15 @@ vi.mock("react", async (importOriginal) => {
     ...react,
     useState: (initial: unknown) => {
       if (initial !== null) return react.useState(initial);
-      return seed.states++ === 0
+      const slot = seed.states++;
+      if (slot === 2)
+        return [
+          seed.asked,
+          (next: unknown) => {
+            seed.asked = typeof next === "function" ? next(seed.asked) : next;
+          },
+        ] as const;
+      return slot === 0
         ? ([
             seed.last,
             (next: unknown) => {
@@ -110,15 +122,21 @@ vi.mock("@orivilo/design-system", async (importOriginal) => ({
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 const choosePositioning = vi.hoisted(() => vi.fn());
-const draftPositioning = vi.hoisted(() => vi.fn());
-vi.mock("../positioning-actions", () => ({ choosePositioning, draftPositioning }));
+vi.mock("../positioning-actions", () => ({ choosePositioning }));
 const enterFoundation = vi.hoisted(() => vi.fn());
 vi.mock("../foundation-actions", () => ({ enterFoundation }));
-const draftBrand = vi.hoisted(() => vi.fn());
-vi.mock("../brand-draft-actions", () => ({ draftBrand }));
-const drawLogoDrafts = vi.hoisted(() => vi.fn());
 const pickLogoDraft = vi.hoisted(() => vi.fn());
-vi.mock("../logo-actions", () => ({ drawLogoDrafts, pickLogoDraft }));
+vi.mock("../logo-actions", () => ({ pickLogoDraft }));
+const runStep = vi.hoisted(() => vi.fn());
+vi.mock("../run-actions", () => ({ runStep, readRun: vi.fn(), setRun: vi.fn() }));
+const brandRun = vi.hoisted(() => ({
+  halted: null as "unreachable" | "refused" | null,
+  pending: null as "stop" | "go" | null,
+  stop: vi.fn(),
+  goOn: vi.fn(),
+  offer: vi.fn(),
+}));
+vi.mock("./useBrandRun", () => ({ useBrandRun: () => brandRun }));
 
 const { ProjectBoard } = await import("./ProjectBoard");
 
@@ -130,6 +148,9 @@ const VIEW = toBusinessView({
   intake: { version: INTAKE_VERSION, idea: "ขายกาแฟคั่วสด" },
 });
 const STATEMENT = "กาแฟคั่วสดทุกเช้าสำหรับคนทำงานย่านเมืองเก่า";
+/** What `runStep` answers when it claimed the step. */
+const STARTED = { ok: true, value: { status: "started" } };
+const pressOf = (step: string) => ({ projectId: PROJECT, step, by: "person", seen: 0 });
 const failed = (extra: Record<string, unknown>) => ({
   ok: false,
   requestId: ID,
@@ -147,6 +168,15 @@ const LOGO_SOURCES = {
   "d-1": "/api/logo-drafts/d-1",
   "d-2": "/api/logo-drafts/d-2",
 } as const;
+type RunControls = {
+  held: { halted: string | null; pending: string | null };
+  busy?: string | null;
+  failure?: { step: string; line: string };
+  onStop: () => void;
+  onGo: () => void;
+  onOffer: (steps: string[]) => void;
+  onStep: (step: string) => void;
+};
 type Controls = {
   pending: "saving" | "drafting" | null;
   problem: "required" | "too-long" | null;
@@ -189,6 +219,7 @@ const elementOf = (locale: "en" | "th") => {
     positioning: Controls;
     foundation: BoardFoundation;
     logo: LogoControls;
+    run: RunControls;
   }>;
   expect(element.props.view).toBe(VIEW);
   // ORV-302: the wrapper passes the address of the guidebook to the screen as it is given.
@@ -209,12 +240,16 @@ beforeEach(() => {
   seed.refs = [];
   seed.logoPending = false;
   seed.logoRun = Promise.resolve();
-  drawLogoDrafts.mockReset();
+  seed.asked = null;
+  runStep.mockReset();
+  brandRun.halted = null;
+  brandRun.pending = null;
+  brandRun.stop.mockReset();
+  brandRun.goOn.mockReset();
+  brandRun.offer.mockReset();
   pickLogoDraft.mockReset();
   choosePositioning.mockReset();
-  draftPositioning.mockReset();
   enterFoundation.mockReset();
-  draftBrand.mockReset();
   refresh.mockReset();
 });
 
@@ -431,7 +466,6 @@ describe("late failure after the viewer closed", () => {
         const reopened = controlsOf("th"); // they open Positioning again
         expect(reopened.failure).toBeUndefined();
         expect(reopened.problem).toBeNull();
-        expect(reopened.stopped).toBeUndefined();
         expect(reopened.pending).toBeNull();
         expect(choosePositioning).toHaveBeenCalledTimes(1);
         expect(refresh).not.toHaveBeenCalled();
@@ -440,14 +474,14 @@ describe("late failure after the viewer closed", () => {
   }
 
   it("a draft still running when the viewer closes shows as drafting on the reopened view", async () => {
-    const release = held(draftPositioning);
+    const release = held(runStep);
     controlsOf("th").onDraft();
     controlsOf("th").onDismiss();
     expect(controlsOf("th").pending).toBe("drafting");
-    release({ ok: false, error: "ai-failed" });
+    release(failed({ error: "failed", code: "INTERNAL_ERROR" }));
     await seed.running;
     expect(controlsOf("th").pending).toBeNull();
-    expect(controlsOf("th").stopped).toBeUndefined();
+    expect(controlsOf("th").failure).toBeUndefined();
   });
 
   it("a late refusal of the statement leaves no field problem either", async () => {
@@ -500,96 +534,61 @@ describe("late failure after the viewer closed", () => {
     expect(choosePositioning).toHaveBeenCalledTimes(2);
   });
 
-  it("a late stopped draft shows nothing on the reopened view", async () => {
-    const release = held(draftPositioning);
+  it("a late refused draft shows nothing on the reopened view", async () => {
+    const release = held(runStep);
     controlsOf("th").onDraft();
     expect(controlsOf("th").pending).toBe("drafting");
     controlsOf("th").onDismiss();
-    release(failed({ error: "ai-failed", code: "UPSTREAM_FAILED" }));
+    release(failed({ error: "forbidden", code: "FORBIDDEN" }));
     await seed.running;
     const reopened = controlsOf("th");
-    expect(reopened.stopped).toBeUndefined();
     expect(reopened.failure).toBeUndefined();
     expect(reopened.pending).toBeNull();
   });
 });
 
-// ORV-292 rows 15, 16 and 24 at the wrapper: the draft request runs as the choice does, one action
-// call per press, in a transition, the outcome kept in state; a stopped request names its reason.
+// ORV-374 D8: the Draft button claims the step through `runStep`, by the person, and the AI's own
+// outcome is read from the view, not from this answer.
 describe("a draft request", () => {
-  it("is pending as drafting, calls once with the project id alone, and refreshes once when drafted", async () => {
-    const release = held(draftPositioning);
+  it("is pending as drafting, claims positioning once by the person, and refreshes once", async () => {
+    const release = held(runStep);
     controlsOf("en").onDraft();
     expect(controlsOf("en").pending).toBe("drafting");
     controlsOf("en").onDraft();
     press("en", { kind: "skipped" });
-    expect(draftPositioning).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT });
+    expect(runStep).toHaveBeenCalledExactlyOnceWith(pressOf("positioning"));
     expect(choosePositioning).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
-    release({ ok: true, value: { draftId: ID } });
+    release(STARTED);
     await seed.running;
     expect(refresh).toHaveBeenCalledTimes(1);
     const next = controlsOf("en");
     expect(next.pending).toBeNull();
-    expect(next.stopped).toBeUndefined();
     expect(next.failure).toBeUndefined();
   });
 
-  it.each([
-    ["ai-not-configured", failed({ error: "ai-not-configured", code: "INTERNAL_ERROR" })],
-    ["ai-failed", failed({ error: "ai-failed", code: "UPSTREAM_FAILED" })],
-    [
-      "ai-rate-limited",
-      failed({ error: "ai-rate-limited", code: "RATE_LIMITED", retryAfter: 60, retryable: true }),
-    ],
-    ["ai-spend-cap", failed({ error: "ai-spend-cap", code: "AI_SPEND_CAP" })],
-  ] as const)(
-    "%s is kept as the stopped reason, with no refresh and no line of failure",
-    async (reason, outcome) => {
-      draftPositioning.mockResolvedValue(outcome);
-      controlsOf("th").onDraft();
-      await seed.running;
-      const next = controlsOf("th");
-      expect(next.stopped).toBe(reason);
-      expect(next.failure).toBeUndefined();
-      expect(next.problem).toBeNull();
-      expect(refresh).not.toHaveBeenCalled();
-      expect(draftPositioning).toHaveBeenCalledTimes(1);
-    },
-  );
-
-  it("a rejected call stops as ai-failed and is never retried", async () => {
-    draftPositioning.mockRejectedValue(new Error("network"));
+  it("an answer of not-now reads the page again, since the view was old", async () => {
+    runStep.mockResolvedValue({ ok: true, value: { status: "not-now" } });
     controlsOf("en").onDraft();
     await seed.running;
-    expect(controlsOf("en").stopped).toBe("ai-failed");
-    expect(draftPositioning).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(controlsOf("en").failure).toBeUndefined();
   });
 
-  it("an answer that is not a stopped draft shows as the page's line of failure", async () => {
-    draftPositioning.mockResolvedValue(failed({ error: "signed-out", code: "UNAUTHENTICATED" }));
+  it("a refusal shows as the page's line of failure, with no refresh", async () => {
+    runStep.mockResolvedValue(failed({ error: "signed-out", code: "UNAUTHENTICATED" }));
     controlsOf("en").onDraft();
     await seed.running;
-    const next = controlsOf("en");
-    expect(next.stopped).toBeUndefined();
-    expect(next.failure).toBe(webMessages.en.saved.errors["signed-out"]);
+    expect(controlsOf("en").failure).toBe(webMessages.en.saved.errors["signed-out"]);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
-  it("the stopped request's error does not outlive the viewer (row 24)", async () => {
-    draftPositioning.mockResolvedValue(failed({ error: "ai-failed", code: "UPSTREAM_FAILED" }));
+  it("a rejected call says it did not work and is never retried", async () => {
+    runStep.mockRejectedValue(new Error("network"));
     controlsOf("en").onDraft();
     await seed.running;
-    expect(controlsOf("en").stopped).toBe("ai-failed");
-    controlsOf("en").onDismiss();
-    expect(controlsOf("en").stopped).toBeUndefined();
-  });
-
-  it("a language switch keeps the same stopped reason, so the screen redraws its line with no second call", async () => {
-    draftPositioning.mockResolvedValue(failed({ error: "ai-spend-cap", code: "AI_SPEND_CAP" }));
-    controlsOf("en").onDraft();
-    await seed.running;
-    expect(controlsOf("th").stopped).toBe("ai-spend-cap");
-    expect(draftPositioning).toHaveBeenCalledTimes(1);
+    expect(controlsOf("en").failure).toBe(webMessages.en.saved.errors.failed);
+    expect(runStep).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -958,7 +957,6 @@ const endLogoTransition = () => {
 /** Lets every promise that is ready run. */
 const settleMicrotasks = () => new Promise<void>((done) => setTimeout(done, 0));
 
-const ROUND = { roundId: "r-1", draftIds: ["d-1"], returned: 4 };
 const refusal = (error: string, extra: Record<string, unknown> = {}) =>
   failed({ error, code: "INTERNAL_ERROR", ...extra });
 
@@ -967,8 +965,8 @@ describe("the logo controls", () => {
     expect(logoOf().sources).toBe(LOGO_SOURCES);
   });
 
-  it("calls drawLogoDrafts once with the project id alone, and pickLogoDraft with the draft id", async () => {
-    drawLogoDrafts.mockResolvedValue({ ok: true, value: { ...ROUND, status: "drawn" } });
+  it("claims the logo step by the person, and calls pickLogoDraft with the draft id", async () => {
+    runStep.mockResolvedValue(STARTED);
     pickLogoDraft.mockResolvedValue({ ok: true, value: { pickId: "p-1" } });
     const drawn = logoOf().onDraw();
     await seed.logoRun;
@@ -978,46 +976,22 @@ describe("the logo controls", () => {
     await seed.logoRun;
     endLogoTransition();
     await picked;
-    expect(drawLogoDrafts).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT });
+    expect(runStep).toHaveBeenCalledExactlyOnceWith(pressOf("logo"));
     expect(pickLogoDraft).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT, draftId: "d-2" });
   });
 
   it.each([
+    { name: "started", outcome: STARTED, answer: { kind: "drawn" }, refreshes: 1 },
     {
-      name: "drawn",
-      outcome: { ok: true, value: { ...ROUND, status: "drawn" } },
+      name: "not now",
+      outcome: { ok: true, value: { status: "not-now" } },
       answer: { kind: "drawn" },
       refreshes: 1,
     },
     {
-      name: "partial",
-      outcome: { ok: true, value: { ...ROUND, returned: 2, status: "partial" } },
-      answer: { kind: "drawn" },
-      refreshes: 1,
-    },
-    {
-      name: "a stored round with no draft",
-      outcome: { ok: true, value: { ...ROUND, returned: 0, status: "failed" } },
+      name: "a failed claim",
+      outcome: refusal("failed"),
       answer: { kind: "failed" },
-      refreshes: 1,
-    },
-    { name: "a failed save", outcome: refusal("failed"), answer: { kind: "failed" }, refreshes: 0 },
-    {
-      name: "a model with no price",
-      outcome: refusal("ai-failed"),
-      answer: { kind: "ai-failed" },
-      refreshes: 0,
-    },
-    {
-      name: "no AI set up",
-      outcome: refusal("ai-not-configured"),
-      answer: { kind: "ai-not-configured" },
-      refreshes: 0,
-    },
-    {
-      name: "the budget",
-      outcome: refusal("ai-spend-cap"),
-      answer: { kind: "ai-spend-cap" },
       refreshes: 0,
     },
     {
@@ -1032,10 +1006,16 @@ describe("the logo controls", () => {
       answer: { kind: "unavailable" },
       refreshes: 0,
     },
+    {
+      name: "too many presses",
+      outcome: refusal("rate-limited", { retryAfter: 60 }),
+      answer: { kind: "unavailable" },
+      refreshes: 0,
+    },
   ])(
     "a draw that answers $name gives the view its answer and refreshes $refreshes times",
     async ({ outcome, answer, refreshes }) => {
-      drawLogoDrafts.mockResolvedValue(outcome);
+      runStep.mockResolvedValue(outcome);
       const result = logoOf().onDraw();
       await seed.logoRun;
       endLogoTransition();
@@ -1043,35 +1023,6 @@ describe("the logo controls", () => {
       expect(refresh).toHaveBeenCalledTimes(refreshes);
     },
   );
-
-  // Row 24, `logo-round-1` "The counted line": the action answers `unavailable` for a project that
-  // could not be opened and for a session read that threw, both before any unit was consumed; the
-  // board reads that one answer as `unavailable`, the answer the view words as the unavailable line, and never
-  // as `failed`, the answer the view words with the counted line (`logo-mark-text.test.ts`).
-  it("a failure before the round shows the unavailable line", async () => {
-    drawLogoDrafts.mockResolvedValue(
-      failed({ error: "unavailable", code: "SERVICE_UNAVAILABLE", retryable: true }),
-    );
-    const result = logoOf().onDraw();
-    await seed.logoRun;
-    endLogoTransition();
-    await expect(result).resolves.toEqual({ kind: "unavailable" });
-    expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it("gives the retry time as the ISO time now plus the seconds", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-07T06:00:00Z"));
-    drawLogoDrafts.mockResolvedValue(refusal("ai-rate-limited", { retryAfter: 3600 }));
-    const result = logoOf().onDraw();
-    await seed.logoRun;
-    endLogoTransition();
-    await expect(result).resolves.toEqual({
-      kind: "ai-rate-limited",
-      retryAt: "2026-12-07T07:00:00.000Z",
-    });
-    vi.useRealTimers();
-  });
 
   it("a pick that was stored refreshes once, and every refusal gives failed with no refresh", async () => {
     pickLogoDraft.mockResolvedValue({ ok: true, value: { pickId: "p-1" } });
@@ -1091,7 +1042,7 @@ describe("the logo controls", () => {
   });
 
   it("never rejects when the action throws: unavailable for a draw, failed for a pick, no refresh", async () => {
-    drawLogoDrafts.mockRejectedValue(new Error("network"));
+    runStep.mockRejectedValue(new Error("network"));
     pickLogoDraft.mockRejectedValue(new Error("network"));
     const drawn = logoOf().onDraw();
     await seed.logoRun;
@@ -1105,7 +1056,7 @@ describe("the logo controls", () => {
   });
 
   it("settles the promise of a draw only after the refresh's transition has ended", async () => {
-    drawLogoDrafts.mockResolvedValue({ ok: true, value: { ...ROUND, status: "drawn" } });
+    runStep.mockResolvedValue(STARTED);
     let settled = false;
     const result = logoOf().onDraw();
     void result.then(() => {
@@ -1170,7 +1121,7 @@ describe("ProjectBoard imports no server module", () => {
 
   it("holds no import of server-only, ../data, a server folder, @orivilo/auth or @orivilo/db", () => {
     const found = importedSpecifiers(board);
-    expect(found).toContain("../logo-actions");
+    expect(found).toContain("../run-actions");
     expect(found.filter((specifier) => SERVER_SPECIFIER.test(specifier))).toEqual([]);
   });
 
@@ -1196,50 +1147,36 @@ describe("ProjectBoard imports no server module", () => {
   });
 });
 
-// ORV-373 (rows 1, 6 and 9): the brand draft is asked through `draftBrand`, from the step that asked.
+// ORV-373 (rows 1, 6 and 9), ORV-374 D8: the brand draft is claimed through `runStep` from the step
+// that asked.
 describe("a brand draft", () => {
   const boardOf = (locale: "en" | "th" = "en") => elementOf(locale).foundation;
 
-  it("calls once with the project, is drafting while it runs, and builds the view again", async () => {
+  it("claims brand once by the person, is drafting while it runs, and builds the view again", async () => {
     let finish: (outcome: unknown) => void = () => {};
-    draftBrand.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    runStep.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     boardOf().onDraft("identity-frame");
     expect(boardOf().pending).toBe("drafting");
     expect(controlsOf("en").pending).toBeNull();
     boardOf().onDraft("core-idea");
-    expect(draftBrand).toHaveBeenCalledExactlyOnceWith({ projectId: PROJECT });
-    finish({ ok: true, value: { draftId: "d" } });
+    expect(runStep).toHaveBeenCalledExactlyOnceWith(pressOf("brand"));
+    finish(STARTED);
     await seed.enteringRun;
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(boardOf().pending).toBeNull();
     expect(boardOf().outcomes["identity-frame"]).toBeUndefined();
   });
 
-  it.each(["ai-not-configured", "ai-failed", "ai-rate-limited", "ai-spend-cap", "failed"])(
-    "%s is a stop on the step that asked, with no failure line of its own",
-    async (error) => {
-      draftBrand.mockResolvedValue(failed({ error, code: "UPSTREAM_FAILED" }));
-      boardOf().onDraft("core-idea");
-      await seed.enteringRun;
-      expect(boardOf().outcomes["core-idea"]).toEqual({
-        problems: null,
-        failure: undefined,
-        stopped: true,
-      });
-      expect(refresh).not.toHaveBeenCalled();
-    },
-  );
-
-  it("a rejected call is a stop, and is not tried again", async () => {
-    draftBrand.mockRejectedValue(new Error("network"));
+  it("a rejected call says it did not work, and is not tried again", async () => {
+    runStep.mockRejectedValue(new Error("network"));
     boardOf().onDraft("identity-frame");
     await seed.enteringRun;
-    expect(boardOf().outcomes["identity-frame"]?.stopped).toBe(true);
-    expect(draftBrand).toHaveBeenCalledTimes(1);
+    expect(boardOf().outcomes["identity-frame"]?.failure).toBe(webMessages.en.saved.errors.failed);
+    expect(runStep).toHaveBeenCalledTimes(1);
   });
 
   it("a signed out refusal keeps its own line", async () => {
-    draftBrand.mockResolvedValue(failed({ error: "forbidden", code: "FORBIDDEN" }));
+    runStep.mockResolvedValue(failed({ error: "forbidden", code: "FORBIDDEN" }));
     boardOf().onDraft("identity-frame");
     await seed.enteringRun;
     expect(boardOf().outcomes["identity-frame"]).toEqual({
@@ -1250,7 +1187,7 @@ describe("a brand draft", () => {
 
   it("stays drafting after the panel is closed, and a late stop is dropped", async () => {
     let finish: (outcome: unknown) => void = () => {};
-    draftBrand.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    runStep.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     boardOf().onDraft("identity-frame");
     controlsOf("en").onDismiss();
     boardOf().onDismiss();
@@ -1274,5 +1211,62 @@ describe("a brand draft", () => {
       kind: "written",
       payload: { statement: "a", draft },
     });
+  });
+});
+
+// ORV-374: the run's controls on the board, and a press of a step from its slot or an alert (D8).
+describe("the run on the board", () => {
+  const runOf = (locale: "en" | "th" = "en") => elementOf(locale).run;
+
+  it("hands the board what the hook holds, and calls it for stop, go on and the offer", () => {
+    brandRun.halted = "refused";
+    brandRun.pending = "go";
+    const run = runOf();
+    expect(run.held).toEqual({ halted: "refused", pending: "go" });
+    run.onStop();
+    run.onGo();
+    run.onOffer(["brand", "logo"]);
+    expect(brandRun.stop).toHaveBeenCalledTimes(1);
+    expect(brandRun.goOn).toHaveBeenCalledTimes(1);
+    expect(brandRun.offer).toHaveBeenCalledExactlyOnceWith(["brand", "logo"]);
+  });
+
+  it.each(["positioning", "brand", "logo"])(
+    "a press of %s claims it by the person, once, and reads the page again",
+    async (step) => {
+      const release = held(runStep);
+      runOf().onStep(step);
+      expect(runOf().busy).toBe(step);
+      runOf().onStep(step);
+      expect(runStep).toHaveBeenCalledExactlyOnceWith(pressOf(step));
+      release(STARTED);
+      await settleMicrotasks();
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(runOf().busy).toBeNull();
+      expect(runOf().failure).toBeUndefined();
+    },
+  );
+
+  it.each(["en", "th"] as const)("a refused press says why in %s", async (locale) => {
+    runStep.mockResolvedValue(failed({ error: "forbidden", code: "FORBIDDEN" }));
+    runOf(locale).onStep("logo");
+    await settleMicrotasks();
+    expect(runOf(locale).failure).toEqual({
+      step: "logo",
+      line: messagesFor(locale).business.notAllowed,
+    });
+    expect(runOf(locale).busy).toBeNull();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("a press with no answer says it did not work, and the next one is sent", async () => {
+    runStep.mockRejectedValueOnce(new Error("network")).mockResolvedValue(STARTED);
+    runOf().onStep("brand");
+    await settleMicrotasks();
+    expect(runOf().failure?.line).toBe(webMessages.en.saved.errors.failed);
+    runOf().onStep("brand");
+    await settleMicrotasks();
+    expect(runStep).toHaveBeenCalledTimes(2);
+    expect(runOf().failure).toBeUndefined();
   });
 });

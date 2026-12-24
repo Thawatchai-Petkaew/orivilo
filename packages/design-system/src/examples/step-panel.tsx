@@ -7,7 +7,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "../components/icons";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { nodeTitle } from "./business-text";
-import { type NextStep, PATH_NODES, type PathNodeId, pathStateOf } from "./next-step";
+import { type DraftedNextStep, PATH_NODES, type PathNodeId, pathStateOf } from "./next-step";
 
 /**
  * The step of one node beside the board (ORV-367 design sections 2, 3 and 6): its head, its body
@@ -128,7 +128,7 @@ export function StepFoot({
   guidebookHref,
   onNext,
 }: {
-  step: NextStep;
+  step: DraftedNextStep;
   view: BusinessView;
   shown: string;
   editing: boolean;

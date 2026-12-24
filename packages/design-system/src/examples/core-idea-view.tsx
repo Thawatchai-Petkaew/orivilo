@@ -9,7 +9,7 @@ import {
   type FoundationNode,
 } from "@orivilo/intent-engine";
 import { useEffect, useId, useRef, useState } from "react";
-import { Button, Card, Field, Panel, Row, RowList, Textarea } from "../components/index";
+import { Badge, Button, Card, Field, Panel, Row, RowList, Textarea } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE, labelOfKey } from "./business-text";
@@ -54,9 +54,12 @@ type Focus =
 export function CoreIdeaView({
   node,
   controls,
+  marked = false,
 }: {
   node: CoreIdeaNode;
   controls?: FoundationControls | undefined;
+  /** A slot above already says how the node stands. */
+  marked?: boolean | undefined;
 }) {
   const m = useMessages();
   const ids = useId();
@@ -298,7 +301,7 @@ export function CoreIdeaView({
   if (editor !== null && editing === null && controls !== undefined) {
     return (
       <div ref={editorBox} className="flex min-w-0 flex-col gap-6" data-editor>
-        {chosen === undefined && editor.draft === undefined ? null : (
+        {chosen === undefined && (marked || editor.draft === undefined) ? null : (
           <p className={FIELD_NOTE} data-drafted-by="">
             {chosen ?? m.business.draft.by}
           </p>
@@ -380,9 +383,16 @@ export function CoreIdeaView({
                           statementField(name, editor)
                         ) : (
                           <>
-                            <h4 id={`${ids}-name-${item.n}`} className="text-label-md">
-                              {name}
-                            </h4>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 id={`${ids}-name-${item.n}`} className="text-label-md">
+                                {name}
+                              </h4>
+                              {(node.standing.is === "draft" || node.standing.is === "changed") &&
+                              node.standing.by === "ai" &&
+                              item.n === options.items[0]?.n ? (
+                                <Badge size="sm">{m.business.mark.carried}</Badge>
+                              ) : null}
+                            </div>
                             <p className="whitespace-pre-wrap" data-option-statement="">
                               <bdi>{item.statement}</bdi>
                             </p>

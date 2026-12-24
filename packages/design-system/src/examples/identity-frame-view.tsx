@@ -119,9 +119,12 @@ function LegendPhrases({ m, axis }: { m: Messages; axis: PersonalityAxis }) {
 export function IdentityFrameView({
   node,
   controls,
+  marked = false,
 }: {
   node: IdentityNode;
   controls?: FoundationControls | undefined;
+  /** A slot above already says how the node stands. */
+  marked?: boolean | undefined;
 }) {
   const m = useMessages();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -299,7 +302,9 @@ export function IdentityFrameView({
       : m.business.draft.chosen;
 
   if (editor !== null && controls !== undefined) {
-    const label = answer !== null ? chosen : editor.draft ? m.business.draft.by : undefined;
+    // On the board the slot above already says an AI wrote the draft.
+    const label =
+      answer !== null ? chosen : editor.draft && !marked ? m.business.draft.by : undefined;
     const textField = (key: "person" | "never") => (
       <Field
         label={key === "person" ? m.business.question.person : m.business.question.never}

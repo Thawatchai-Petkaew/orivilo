@@ -373,7 +373,10 @@ function Draft({
   failed,
   onPick,
   onEnlarge,
+  carried,
 }: {
+  /** The picture that goes on until the person picks one (ORV-374). */
+  carried: boolean;
   /** The first draft shown: its pick button is the one the board's next step points at. */
   first: boolean;
   n: number;
@@ -392,9 +395,12 @@ function Draft({
   return (
     <li className="flex min-w-0">
       <Panel className="min-w-0 flex-1" data-draft={n} data-draft-id={draftId} data-next-subject="">
-        <h3 id={nameId} className={FIELD_NOTE}>
-          {fill(m.business.logoMark.draft, { n })}
-        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 id={nameId} className={FIELD_NOTE}>
+            {fill(m.business.logoMark.draft, { n })}
+          </h3>
+          {carried ? <Badge size="sm">{m.business.mark.carried}</Badge> : null}
+        </div>
         <div
           className="grid min-w-0 grid-cols-1 gap-2 @max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)] @max-[34rem]:items-start @max-[34rem]:gap-x-3"
           data-draft-body
@@ -498,12 +504,15 @@ export function LogoMarkView({
   logo,
   run,
   top,
+  slotDraws = false,
 }: {
   node: LogoMarkNode;
   logo?: LogoMarkControls | undefined;
   run?: LogoRunState | undefined;
   /** The heading and the head every node view shares, which sit above this node's own parts. */
   top: ReactNode;
+  /** The slot above offers the next round, or one is being made. */
+  slotDraws?: boolean | undefined;
 }) {
   const m = useMessages();
   const locale = useLocale();
@@ -578,7 +587,7 @@ export function LogoMarkView({
 
   const asked = logo !== undefined;
   const mayPick = asked && node.controls.includes("pick");
-  const mayDraw = asked && node.controls.includes("draw");
+  const mayDraw = asked && !slotDraws && node.controls.includes("draw");
   const partial =
     round !== null && round.returned > 0 && round.returned < round.requested ? round : null;
   // A stored round that returned nothing reads as a failed round after a reload, as the answer does at once.
@@ -648,6 +657,7 @@ export function LogoMarkView({
                   busy={busy}
                   failed={pickFailed === d.id}
                   onPick={mayPick ? choose : undefined}
+                  carried={picked === null && node.drafted?.draftId === d.id}
                   onEnlarge={setEnlarged}
                 />
               ))}

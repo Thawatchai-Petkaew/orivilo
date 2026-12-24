@@ -348,23 +348,41 @@ const stateWord = (
     ? m.business.state.fromAnswers
     : m.business.state[state];
 
+/** The line of a drafted Positioning: the pill's words, then what it waits for (ORV-374). */
+const draftLine = (m: Messages) => `${m.business.draft.by}${m.business.mark.choose}`;
+
 /**
- * Rows D1 and D2: the node's state is a text line carrying `data-node-state`, never a badge. `node`
- * is a card (inside its `.react-flow__node`) or the viewer's dialog (holding the view's `data-node`).
+ * Rows D1 and D2: the node's state is a text line carrying `data-node-state`. `node` is a card
+ * (inside its `.react-flow__node`) or the viewer's dialog, whose line stands in the step's slot. A
+ * draft and an out of date node wear a pill in that line (ORV-374, ORV-368 design section 6), and a
+ * card of an out of date node says to open it.
  */
 async function expectStateLine(
   node: HTMLElement,
   m: Messages,
   state: BusinessView["nodes"][number]["state"],
 ) {
-  await expect(node.querySelector(".ds-badge")).toBeNull();
+  // No badge but the line's own pill and the "used for now" of a drafted option.
+  await expect(
+    [...node.querySelectorAll(".ds-badge")].filter(
+      (badge) => badge.closest("[data-node-mark], [data-option]") === null,
+    ),
+  ).toHaveLength(0);
   const line = node.querySelector<HTMLElement>("[data-node-state]");
   await expect(line).not.toBeNull();
   await expect(line?.getAttribute("data-node-state")).toBe(state);
   const id =
     node.closest<HTMLElement>(".react-flow__node")?.dataset["id"] ??
     node.querySelector<HTMLElement>("[data-node]")?.dataset["node"];
-  await expect(textOf(line as HTMLElement)).toBe(stateWord(m, id, state));
+  const kind = line?.dataset["nodeMark"];
+  const onCard = node.closest(".react-flow__node") !== null;
+  await expect(textOf(line as HTMLElement)).toBe(
+    kind === "draft"
+      ? draftLine(m)
+      : kind === "changed"
+        ? `${m.business.mark.changed}${onCard ? m.business.mark.look : ""}`
+        : stateWord(m, id, state),
+  );
 }
 
 // ----- the board (rows 22, 23, 25) -----
@@ -1600,6 +1618,8 @@ async function readingsPlay(canvasElement: HTMLElement, m: Messages, view: Busin
     n.id === "positioning" ? [] : n.fields.filter((f) => f.answer !== null).slice(0, 1),
   );
   let board = textOf(canvasElement.querySelector(".react-flow") as HTMLElement);
+  // The Name card holds the form's own name as its draft (ORV-374), which a reading may quote.
+  board = board.replace(textOf(nodeEl(canvasElement, "name")), "");
   for (const f of shown) board = board.replace(f.answer?.text ?? "", "");
   for (const r of view.nodes.flatMap((n) => n.fields).flatMap((f) => f.readings)) {
     await expect(board).not.toContain(r.value);
@@ -1773,10 +1793,13 @@ async function aiUnavailablePlay(
     await expect(line.dataset["aiLine"]).toBe(reason);
     await expect(d(dialog).getAllByText(m.business.label.aiUnavailable)).toHaveLength(1);
     // Under the state line, 8 px apart, in one group; 24 px to the first field; one start edge.
-    await expect(state.nextElementSibling).toBe(line);
-    await expect(
-      near(line.getBoundingClientRect().top - state.getBoundingClientRect().bottom, 8),
-    ).toBe(true);
+    // Positioning's state line stands in the step's slot above the body (ORV-374).
+    if (id !== "positioning") {
+      await expect(state.nextElementSibling).toBe(line);
+      await expect(
+        near(line.getBoundingClientRect().top - state.getBoundingClientRect().bottom, 8),
+      ).toBe(true);
+    }
     const first = dialog.querySelector("[data-field]") as HTMLElement;
     await expect(
       near(first.getBoundingClientRect().top - line.getBoundingClientRect().bottom, 24),
@@ -2344,7 +2367,7 @@ async function stalePlay(canvasElement: HTMLElement, m: Messages) {
   await expect(textOf(section)).not.toContain(m.business.positioning.by.own);
   await expect(textOf(dialog)).not.toContain(m.business.state.agreed);
   await expect(textOf(dialog)).not.toContain(m.business.positioning.gatePassed);
-  await expect(textOf(stateLineOf(dialog))).toBe(m.business.state.proposed);
+  await expect(textOf(stateLineOf(dialog))).toBe(m.business.mark.changed);
   await expect(dialog).toHaveAccessibleDescription(m.business.state.gate);
   // The gate is open again: the person can write their own or skip.
   await expect(sectionButtons(section).map((b) => b.dataset["choice"])).toEqual([
@@ -2606,7 +2629,7 @@ async function expectNoAiLabel(text: string, m: Messages) {
 async function expectOptions(dialog: HTMLElement, section: HTMLElement, m: Messages) {
   const lang = langOf(m);
   const fixture = POSITIONING_DRAFTS[lang];
-  await expect(textOf(stateLineOf(dialog))).toBe(m.business.state.awaitingChoice);
+  await expect(textOf(stateLineOf(dialog))).toBe(draftLine(m));
   await expect(dialog).toHaveAccessibleDescription(m.business.state.gate);
   const well = wellOf(section) as HTMLElement;
   await expect(well).not.toBeNull();
@@ -2680,7 +2703,7 @@ async function expectAgreedFromDraft(
   await waitFor(() => expect(statementOf(section)?.textContent).toBe(statement), WAIT);
   const line = (statementOf(section) as HTMLElement).nextElementSibling as HTMLElement;
   await expect(textOf(line)).toBe(fill(m.business.positioning.by[by], { model: DRAFT_MODEL_ID }));
-  await expect(textOf(stateLineOf(dialog))).toBe(m.business.state.agreed);
+  await expect(textOf(stateLineOf(dialog))).toBe(m.business.draft.chosen);
   await expect(dialog).toHaveAccessibleDescription(m.business.positioning.gatePassed);
   await expect(wellOf(section)).toBeNull();
   await expect(optionItems(section)).toHaveLength(0);
@@ -2884,7 +2907,7 @@ async function editCancelPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(optionItems(section)).toHaveLength(3);
   await expect(choiceButton(section, "pick", 1)).not.toBeNull();
   await expect(choose).not.toHaveBeenCalled();
-  await expect(textOf(stateLineOf(dialog))).toBe(m.business.state.awaitingChoice);
+  await expect(textOf(stateLineOf(dialog))).toBe(draftLine(m));
 }
 
 /** Option 2 edited, then Cancel: the saved statement and the focus back on its button (row 19's third fixture). */
@@ -3810,7 +3833,7 @@ export const FitD1EnglishDark: Story = fitStory("D1", "en", "dark");
 
 // ----- the path rail (row 24) -----
 
-type RailState = "next" | "done" | "waiting" | "open" | "skipped" | "stopped";
+type RailState = "next" | "done" | "waiting" | "open" | "skipped" | "stopped" | "drafted";
 const railWordOf = (m: Messages, state: RailState) =>
   ({
     next: m.business.next.title,
@@ -3819,6 +3842,7 @@ const railWordOf = (m: Messages, state: RailState) =>
     open: m.business.next.rail.open,
     skipped: m.business.state.skipped,
     stopped: m.business.next.rail.stopped,
+    drafted: m.business.next.rail.drafted,
   })[state];
 
 /** The nine path nodes in the order of `path-end-1`'s table, typed here. */
@@ -3837,7 +3861,8 @@ const RAIL_NODES = [
 /** Each row's word by state of the walk; `null` is a row the spec does not fix (X1 names only Brand architecture). */
 const RAIL_WORDS: Record<"N1" | "N4" | "D1" | "D2" | "X1", (RailState | null)[]> = {
   N1: ["next", ...Array<RailState>(8).fill("waiting")],
-  N4: ["done", "next", "open", ...Array<RailState>(6).fill("waiting")],
+  // Brand architecture and Logo type hold the rules' drafts, Name the form's own name (ORV-374).
+  N4: ["done", "next", "drafted", "drafted", "waiting", "drafted", "waiting", "waiting", "waiting"],
   D1: Array<RailState>(9).fill("done"),
   D2: ["done", "done", "done", "done", "skipped", "done", "done", "done", "done"],
   X1: [null, null, "stopped", null, null, null, null, null, null],
@@ -4418,8 +4443,11 @@ async function strategyValuesPlay(root: HTMLElement, m: Messages, locale: Locale
     bodyOf(root, "name").querySelector("[data-next-tile]"),
     "the card the walk names is Logo type, not Name",
   ).toBeNull();
-  // Colour is partly decided here: three segments filled, two empty slots (row P4).
-  await expectStripReads(root, 3);
+  // Colour is carried on with no competitors to compare with: one swatch and its family, as a draft.
+  const color = bodyOf(root, "color");
+  await expect(color.querySelector("[data-node-mark]")).toHaveAttribute("data-node-mark", "draft");
+  await expect(color.querySelectorAll("[data-segment]")).toHaveLength(1);
+  await expect(textOf(color)).toContain(m.business.mark.notCompared);
 }
 export const ValuesStrategy: Story = nextStory("N8", "th", (root, m) =>
   strategyValuesPlay(root, m, "th"),
@@ -4524,9 +4552,12 @@ async function draftGridPlay(root: HTMLElement) {
   const grid = bodyOf(root, "logo-mark").querySelector("[data-drafts]") as HTMLElement;
   const cells = [...grid.querySelectorAll<HTMLElement>("[data-draft-image]")];
   await expect(cells).toHaveLength(4);
-  const at = cells.map((c) => c.getBoundingClientRect());
-  await expect(new Set(at.map((r) => Math.round(r.left))).size, "two columns").toBe(2);
-  await expect(new Set(at.map((r) => Math.round(r.top))).size, "two rows").toBe(2);
+  // The picture that goes on large, the other three in a column beside it (ORV-374).
+  const [large, ...others] = cells.map((c) => c.getBoundingClientRect()) as [DOMRect, ...DOMRect[]];
+  await expect(new Set(others.map((r) => Math.round(r.left))).size, "one column").toBe(1);
+  const [beside] = others as [DOMRect];
+  await expect(beside.left, "beside the large one").toBeGreaterThan(large.right);
+  await expect(large.width).toBeGreaterThan(beside.width * 2);
   await expect(bodyOf(root, "logo-mark").querySelectorAll("[data-next-tile]")).toHaveLength(1);
 }
 export const ValuesDrafts: Story = nextStory("N10", "th", (root) => draftGridPlay(root));

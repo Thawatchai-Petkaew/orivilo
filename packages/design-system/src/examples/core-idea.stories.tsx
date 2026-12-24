@@ -202,8 +202,11 @@ async function closeViewer(root: HTMLElement) {
   await waitFor(() => expect(document.activeElement).toBe(nodeEl(root, "core-idea")));
 }
 
+/** The state line stands in the step's slot, over the view (ORV-374, ORV-368 design section 7). */
 const stateLineOf = (v: HTMLElement) =>
-  v.querySelector<HTMLElement>("[data-node-state]") as HTMLElement;
+  (v.closest('[role="dialog"]') ?? v).querySelector<HTMLElement>(
+    "[data-node-state]",
+  ) as HTMLElement;
 const fieldOf = (v: HTMLElement, field: "remember" | "coreIdea") =>
   v.querySelector<HTMLElement>(`[data-field="${field}"]`) as HTMLElement;
 /** The lines of one field, as text, heading first. */
@@ -224,13 +227,16 @@ const waitsFor = (m: Messages, ...ids: Parameters<typeof nodeTitle>[1][]) =>
     ),
   });
 
-/** The state line as a status, with the state it names, in words and no badge. */
+/** The state line in a status, with the state it names, in words; no badge in the view. */
 async function expectState(v: HTMLElement, key: string, line: string) {
   const el = stateLineOf(v);
-  await expect(el).toHaveAttribute("role", "status");
+  await expect(el.closest('[role="status"]')).not.toBeNull();
   await expect(el.dataset["nodeState"]).toBe(key);
   await expect(textOf(el)).toBe(line);
-  await expect(v.querySelector(".ds-badge")).toBeNull();
+  // The one badge of the view marks the drafted idea that goes on.
+  await expect(
+    [...v.querySelectorAll(".ds-badge")].filter((b) => b.closest("[data-option]") === null),
+  ).toHaveLength(0);
 }
 
 /**

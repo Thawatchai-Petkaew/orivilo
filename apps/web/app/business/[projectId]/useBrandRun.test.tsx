@@ -66,16 +66,20 @@ const roots: Root[] = [];
 function mount(first: RunView, { strict = false } = {}) {
   const calls: Array<ReturnType<typeof deferred<StepAnswer>>> = [];
   const presses: Array<ReturnType<typeof deferred<SetAnswer>>> = [];
-  const runStep = vi.fn((input: { projectId: string; step: RunStepId; by: "run" }) => {
-    void input;
-    calls.push(deferred<StepAnswer>());
-    return calls.at(-1)!.promise;
-  });
-  const setRun = vi.fn((input: { projectId: string; to: "on" | "stopped" }) => {
-    void input;
-    presses.push(deferred<SetAnswer>());
-    return presses.at(-1)!.promise;
-  });
+  const runStep = vi.fn(
+    (input: { projectId: string; step: RunStepId; by: "run"; seen: number }) => {
+      void input;
+      calls.push(deferred<StepAnswer>());
+      return calls.at(-1)!.promise;
+    },
+  );
+  const setRun = vi.fn(
+    (input: { projectId: string; to: "on" | "stopped"; offered?: RunStepId[] }) => {
+      void input;
+      presses.push(deferred<SetAnswer>());
+      return presses.at(-1)!.promise;
+    },
+  );
   const refresh = vi.fn();
   /** What `readRun` finds: the number of events, or no answer at all, or a refusal. */
   const server = { events: 0, answers: "yes" as "yes" | "no" | "refuses" };
@@ -136,6 +140,7 @@ function mount(first: RunView, { strict = false } = {}) {
     },
     stop: () => act(() => hook.stop()),
     goOn: () => act(() => hook.goOn()),
+    offer: (steps: RunStepId[]) => act(() => hook.offer(steps)),
     unmount: () => act(() => root.unmount()),
   };
 }
@@ -162,7 +167,9 @@ afterEach(() => {
 describe("useBrandRun starts the ready step", () => {
   it("calls the step the view names as next, once, by the run, then reads the page again", async () => {
     const page = mount(ready("brand"));
-    expect(page.runStep.mock.calls).toEqual([[{ projectId: "p1", step: "brand", by: "run" }]]);
+    expect(page.runStep.mock.calls).toEqual([
+      [{ projectId: "p1", step: "brand", by: "run", seen: 0 }],
+    ]);
     expect(page.refresh).not.toHaveBeenCalled();
     await page.answer(0);
     expect(page.refresh).toHaveBeenCalledTimes(1);
@@ -639,5 +646,53 @@ describe("a step that goes silent (D7)", () => {
     page.server.answers = "yes";
     await turns(1);
     expect(page.refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what the server takes (ORV-368 S1, row 12)", () => {
+  it("sends the number of events of the view it calls on", async () => {
+    const page = mount(view("on", "brand", {}, 7));
+    expect(page.runStep.mock.calls[0]?.[0].seen).toBe(7);
+  });
+
+  it("calls again after not-now once the events have moved, with their new number", async () => {
+    const page = mount(view("on", "brand", {}, 2));
+    await page.answer(0, { ok: true, value: { status: "not-now" } });
+    page.show(view("on", "brand", {}, 3));
+    expect(page.runStep.mock.calls.map(([input]) => input.seen)).toEqual([2, 3]);
+  });
+
+  it("does not call again after not-now while the events stand", async () => {
+    const page = mount(view("on", "brand", {}, 2));
+    await page.answer(0, { ok: true, value: { status: "not-now" } });
+    page.show(view("on", "brand", {}, 2));
+    await turns(2);
+    expect(page.runStep).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not call a started step again, whatever the events say", async () => {
+    const page = mount(view("on", "brand", {}, 2));
+    await page.answer(0);
+    page.show(view("on", "brand", {}, 3));
+    expect(page.runStep).toHaveBeenCalledTimes(1);
+  });
+
+  it("the offer's press sends the steps whose cost was shown, and reads the page after it", async () => {
+    const page = mount(view("none", null));
+    page.offer(["positioning", "logo"]);
+    expect(page.setRun.mock.calls).toEqual([
+      [{ projectId: "p1", to: "on", offered: ["positioning", "logo"] }],
+    ]);
+    expect(page.hook().pending).toBe("go");
+    await page.answerPress(0);
+    expect(page.refresh).toHaveBeenCalledTimes(1);
+    expect(page.hook().pending).toBeNull();
+  });
+
+  it("a second press of the offer while one is under way is ignored", () => {
+    const page = mount(view("none", null));
+    page.offer(["brand"]);
+    page.offer(["brand"]);
+    expect(page.setRun).toHaveBeenCalledTimes(1);
   });
 });

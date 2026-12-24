@@ -30,6 +30,8 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ refresh: () => {} }),
 }));
 vi.mock("../positioning-actions", () => ({ choosePositioning: async () => ({ ok: true }) }));
+// The run actions reach the doors of the paid steps, which this page test does not.
+vi.mock("../run-actions", () => ({ runStep: vi.fn(), readRun: vi.fn(), setRun: vi.fn() }));
 vi.mock("../../../server/auth", () => ({
   accessDeps: () => ({}),
   auth: () => ({

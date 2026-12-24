@@ -16,6 +16,7 @@ export type { ChoiceRequest } from "./business-node-view";
 export {
   type BoardFoundationControls,
   BusinessBoardScreen,
+  type BoardRunControls,
   type BusinessBoardScreenProps,
   type FoundationId,
 } from "./business-board";

@@ -1164,3 +1164,20 @@ describe.each(LOCALES)("what the fixture views offer in %s", (locale) => {
     }
   });
 });
+
+describe("an opened card beside the run's floating line (ORV-374)", () => {
+  const card: CardBox = { id: "name", x: 1000, y: 500, w: 320, h: 200, label: 24 };
+  const pane = { w: 600, h: 700 };
+
+  it("pans a card out from under the line", () => {
+    const under = { x: -900, y: -460, zoom: 1 };
+    expect(leastPanTo(card, under, pane, 80)).toEqual(under);
+    expect(leastPanTo(card, under, pane, 80, 66)).toEqual({ x: -900, y: -394, zoom: 1 });
+  });
+
+  it("centres between the line and the dock", () => {
+    const out = centreOn(card, pane, 80, 1, 66);
+    // The label's top: 66 of line, then the pair centred in the 554 px left.
+    expect(out.y + 500 - 24).toBe(66 + (554 - 224) / 2);
+  });
+});

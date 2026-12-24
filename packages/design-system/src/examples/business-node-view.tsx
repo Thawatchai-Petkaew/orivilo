@@ -14,6 +14,7 @@ import {
 } from "@orivilo/intent-engine";
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  Badge,
   Button,
   Card,
   EvidenceList,
@@ -105,6 +106,8 @@ export interface PositioningControls {
 }
 
 export interface BusinessNodeViewProps {
+  /** False where a slot above the view says how the node stands (the board's step, ORV-374). */
+  stateLine?: boolean | undefined;
   node: BusinessNodeData;
   /** Slice 1 draws the node's own level 2 heading; a surface that titles the node itself passes false. */
   heading?: boolean | undefined;
@@ -477,9 +480,14 @@ function PositioningSection({
                         </Field>
                       ) : (
                         <>
-                          <h4 id={`${ids}-name-${item.n}`} className="text-label-md">
-                            {name}
-                          </h4>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 id={`${ids}-name-${item.n}`} className="text-label-md">
+                              {name}
+                            </h4>
+                            {gate.standing.is === "draft" && item.n === items[0]?.n ? (
+                              <Badge size="sm">{m.business.mark.carried}</Badge>
+                            ) : null}
+                          </div>
                           <p className="whitespace-pre-wrap" data-option-statement="">
                             <bdi>{item.statement}</bdi>
                           </p>
@@ -629,6 +637,7 @@ export function BusinessNodeView({
   reading,
   positioning,
   controls,
+  stateLine = true,
 }: BusinessNodeViewProps) {
   const m = useMessages();
   const read = node.fields.some((f) => f.readings.length > 0);
@@ -659,13 +668,15 @@ export function BusinessNodeView({
         ) : null}
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <p
-              className={FIELD_NOTE}
-              data-node-state={node.state}
-              role={node.id === "positioning" ? "status" : undefined}
-            >
-              {nodeStateLine(m, node.id, node.state)}
-            </p>
+            {stateLine ? (
+              <p
+                className={FIELD_NOTE}
+                data-node-state={node.state}
+                role={node.id === "positioning" ? "status" : undefined}
+              >
+                {nodeStateLine(m, node.id, node.state)}
+              </p>
+            ) : null}
             {reading?.status === "rule-based" ? (
               <p className={FIELD_NOTE} data-ai-line={reading.reason}>
                 {m.business.label.aiUnavailable}
