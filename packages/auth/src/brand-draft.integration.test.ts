@@ -215,6 +215,29 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     expect((await rowsOf(a.intakeId)).map((r) => r.id)).toEqual([draftId]);
   });
 
+  // A positioning is measured in code points everywhere, so no draft is paid for and then refused.
+  it("saves and opens a draft that rests on a positioning of 300 code points in 310 UTF-16 units, not 301", async () => {
+    const a = await create("br-emoji@example.com");
+    const statement = "ก".repeat(290) + "\u{1F642}".repeat(10);
+    const choose = (text: string) =>
+      positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: text,
+      });
+    expect(await reasonOf(choose(`ก${statement}`))).toBe("invalid-input");
+    await choose(statement);
+    expect(brandDraftFits({ status: "agreed", statement }, null)).toBe(true);
+    const record = await recordFor(a.intakeId, null, statement);
+    const tooLong = structuredClone(record);
+    tooLong.brand.on.positioning = `ก${statement}`;
+    expect(await reasonOf(brand.save(a.headers, a.workspaceId, tooLong))).toBe("invalid-input");
+    const { draftId } = await brand.save(a.headers, a.workspaceId, record);
+    const opened = await open(a);
+    expect(opened.brandDraft).toEqual({ ...record, id: draftId });
+    expect(opened.brandDraft?.brand.on.positioning).toBe(statement);
+  });
+
   // ORV-368 tech notes section 4: one draft per basis, and the one of the basis now is read.
   describe("made more than once", () => {
     const P1: PersonalityOn = {
