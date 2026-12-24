@@ -52,6 +52,7 @@ import {
   stale,
   untrusted,
   visualOpen,
+  draftedAnswers,
 } from "./guidebook-fixtures";
 import { guidebookStateLine, itemTitle, notHeldLines, questionLine } from "./guidebook-text";
 import {
@@ -1732,5 +1733,47 @@ export const GuidebookLogoNarrow: Story = {
       );
       await expectLogoHonesty(mark, th, "th");
     });
+  },
+};
+
+// ----- answers from a brand draft (ORV-373 row 5) -----
+
+/** The label of a picked draft stands where "your words" or "written by you" would. */
+async function draftedPlay(canvasElement: HTMLElement, m: Messages) {
+  for (const id of ["identity-frame", "core-idea"]) {
+    const item = itemEl(canvasElement, id);
+    await expect(textOf(item), id).toContain(m.business.draft.chosen);
+    await expect(textOf(item), id).not.toContain(m.business.label.yourWords);
+    await expect(textOf(item), id).not.toContain(m.business.positioning.by.own);
+  }
+}
+
+export const DraftedAnswers: Story = {
+  render: () => (
+    <GuidebookScreen
+      access="ready"
+      guidebook={draftedAnswers("th")}
+      boardHref={BOARD}
+      signInHref="/account"
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await draftedPlay(canvasElement, th);
+  },
+};
+
+export const DraftedAnswersEnglish: Story = {
+  render: () => (
+    <LocaleProvider locale="en">
+      <GuidebookScreen
+        access="ready"
+        guidebook={draftedAnswers("en")}
+        boardHref={BOARD}
+        signInHref="/account"
+      />
+    </LocaleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await draftedPlay(canvasElement, en);
   },
 };

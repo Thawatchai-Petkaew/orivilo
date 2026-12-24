@@ -782,6 +782,13 @@ export const en: Messages = {
       warm: { low: "Cool and reserved", high: "Warm and friendly" },
       premium: { low: "Everyday and easy to reach", high: "Premium and exclusive" },
     },
+    draft: {
+      ask: "Draft it for me",
+      drafting: "Drafting",
+      by: "Drafted by AI",
+      chosen: "Drafted by AI, chosen by you",
+      failed: "We could not draft this now. You can write your own.",
+    },
     identity: {
       axisLegend: "From {low} to {high}",
       point: "{n} of 5",
@@ -1078,6 +1085,7 @@ export const en: Messages = {
       },
     },
     panel: {
+      edit: "Edit",
       label: "Step panel",
       allSteps: "All steps",
       stepOf: "Step {n} of {total}",

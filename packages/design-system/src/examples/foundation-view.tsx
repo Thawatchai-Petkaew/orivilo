@@ -42,9 +42,20 @@ export type FoundationEditor =
       never: string;
       /** The points the person chose; a scale with no key has none, and no scale is ever preset. */
       axes: Partial<Record<PersonalityAxis, AxisPoint>>;
+      /** The stored brand draft that filled the fields (ORV-362), sent with the save. */
+      draft?: string | undefined;
+      /** The saved answer the editor was opened on (`savedAnswerOf`); once it differs, the save landed. */
+      from?: string | undefined;
     }
   | { node: "name"; name: string }
-  | { node: "core-idea"; remember: string; statement: string }
+  | {
+      node: "core-idea";
+      remember: string;
+      statement: string;
+      /** The drafted idea being edited, sent with the save; absent for the person's own words. */
+      draft?: { id: string; option: 1 | 2 | 3 } | undefined;
+      from?: string | undefined;
+    }
   // ORV-298 PR 1: the lineup rows as typed; `key` is a stable React key and is never sent.
   | { node: "color"; part: "lineup"; rows: Array<{ key: number; name: string; hex: string }> }
   // ORV-321: the owner's colour as typed, before the view's own check (`own-colour-1`).
@@ -54,13 +65,17 @@ export type FoundationEditor =
 /** What the caller gives a view so a person can enter a value (`foundation-entry-1`). */
 export interface FoundationControls {
   /** A request is running: its button shows `loading` with `business.positioning.saving`, every other button is inert. */
-  pending: "saving" | null;
+  pending: "saving" | "drafting" | null;
   /** The running request is another step's: the save button here is inert and not loading. */
   elsewhere?: boolean | undefined;
   /** What the server or the wrapper refused, by field path; a new value moves focus to the first field it names. */
   problems?: EntryProblem[] | null | undefined;
   /** A line already resolved by the caller (signed out, rate limited, failed), kept under the controls. */
   failure?: string | undefined;
+  /** The brand draft this step asked for did not come: the view shows its one line. */
+  stopped?: boolean | undefined;
+  /** Asks for the brand draft (ORV-362). Absent, no Draft button is drawn. */
+  onDraft?: (() => void) | undefined;
   /** Called with an entry the view has checked; the caller checks again and calls the action. */
   onEnter: (entry: EntryRequest) => void;
   /** Cancel, or the viewer closing: drop the last outcome, so no failure line outlives its editor. */

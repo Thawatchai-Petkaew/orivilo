@@ -777,6 +777,13 @@ export const th = {
       warm: { low: "สุขุม วางตัว", high: "อบอุ่น เป็นกันเอง" },
       premium: { low: "ใช้ได้ทุกวัน เข้าถึงง่าย", high: "หรูหรา พิเศษเฉพาะ" },
     },
+    draft: {
+      ask: "ให้ AI ช่วยร่าง",
+      drafting: "กำลังร่าง",
+      by: "AI ร่าง",
+      chosen: "AI ร่าง คุณเป็นคนเลือก",
+      failed: "ร่างให้ไม่ได้ในตอนนี้ เขียนเองได้เลย",
+    },
     identity: {
       axisLegend: "จาก {low} ถึง {high}",
       point: "ระดับ {n} จาก 5",
@@ -1065,6 +1072,7 @@ export const th = {
       },
     },
     panel: {
+      edit: "แก้ไข",
       label: "แผงของขั้นตอน",
       allSteps: "ทุกขั้นตอน",
       stepOf: "ขั้นที่ {n} จาก {total}",

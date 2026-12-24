@@ -24,6 +24,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { WebMessages } from "../../../i18n/messages";
 import { errorLine, failureLines } from "../../../i18n/wait";
 import { enterFoundation } from "../foundation-actions";
+import { draftBrand } from "../brand-draft-actions";
 import { drawLogoDrafts, pickLogoDraft } from "../logo-actions";
 import { choosePositioning, draftPositioning } from "../positioning-actions";
 
@@ -40,6 +41,7 @@ const isStop = (error: string): error is Stopped =>
   error === "ai-spend-cap";
 
 type Entered = Awaited<ReturnType<typeof enterFoundation>>;
+type Drafted = Awaited<ReturnType<typeof draftBrand>>;
 
 /**
  * What the last request gave: the server's answer, no answer at all, or the wrapper's own check
@@ -54,8 +56,10 @@ type Last =
 
 /** The same for a foundation entry: the server's answer, no answer, or the wrapper's own refusal. */
 type EntryLast =
-  | { kind: "answer"; outcome: Entered }
+  | { kind: "answer"; outcome: Entered | Drafted }
   | { kind: "rejected" }
+  | { kind: "drafting" }
+  | { kind: "stopped" }
   | { kind: "invalid"; problems: EntryProblem[] };
 
 type Labels = {
@@ -90,6 +94,23 @@ async function settleEntry(call: () => Promise<Entered>): Promise<EntryLast> {
   }
 }
 
+/**
+ * A brand draft's outcome: null once it is stored. A call, a limit or a cap that gave none is one
+ * stop with one line (ORV-362 tech notes section 3); any other refusal keeps its own line. A
+ * rejected call is a stop too, and is not tried again.
+ */
+async function settleDraft(call: () => Promise<Drafted>): Promise<EntryLast | null> {
+  try {
+    const outcome = await call();
+    if (outcome.ok) return null;
+    return isStop(outcome.error) || outcome.error === "failed"
+      ? { kind: "stopped" }
+      : { kind: "answer", outcome };
+  } catch {
+    return { kind: "stopped" };
+  }
+}
+
 /** The statement's own problem, which the field shows: the wrapper's check or the server's refusal. */
 function problemOf(last: Last | null): "required" | "too-long" | null {
   if (last === null || last.kind === "rejected" || last.kind === "stopped") return null;
@@ -121,7 +142,7 @@ function failureOf(
 
 /** The line for a refusal that points at no field, in the person's language. */
 function lineOfRefused(
-  outcome: Extract<Answered | Entered, { ok: false }>,
+  outcome: Extract<Answered | Entered | Drafted, { ok: false }>,
   labels: Labels,
   m: ReturnType<typeof useMessages>,
 ): string {
@@ -144,8 +165,8 @@ function lineOfRefused(
 
 /** The fields an entry's refusal names, or null when nothing was refused by field. */
 function problemsOf(last: EntryLast | null): EntryProblem[] | null {
-  if (last === null || last.kind === "rejected") return null;
-  if (last.kind === "invalid") return last.problems;
+  if (last?.kind === "invalid") return last.problems;
+  if (last?.kind !== "answer") return null;
   const { outcome } = last;
   return !outcome.ok && "problems" in outcome ? outcome.problems : null;
 }
@@ -157,6 +178,7 @@ function entryFailureOf(
   m: ReturnType<typeof useMessages>,
 ): string | undefined {
   if (last === null || last.kind === "invalid") return undefined;
+  if (last.kind === "drafting" || last.kind === "stopped") return undefined;
   if (last.kind === "rejected") return labels.errors.failed;
   const { outcome } = last;
   if (outcome.ok || "problems" in outcome) return undefined;
@@ -181,6 +203,8 @@ type LogoCall<T> = { answer: T; refresh: boolean };
  * and `failure` come from the page. ORV-291: the foundation entries run the same way through
  * `enterFoundation`, in a transition of their own with their own outcome; a request of either kind
  * is ignored while the other runs, an unchosen scale and an answer past its bound make no call.
+ * ORV-362, ORV-373: `draftBrand` runs in the same transition as an entry, so neither runs beside the
+ * other; its step keeps "drafting" until it ends, also while the panel is closed.
  * ORV-339 (`logo-round-1`, `logo-pick-1`): the logo mark's draw and pick run through `drawLogoDrafts`
  * and `pickLogoDraft` in a transition of their own. Each answer is mapped to what the view reads by
  * the design system's own maps, never rejects, and, once it stored something, asks the page to build
@@ -266,6 +290,23 @@ export function ProjectBoard({
     });
   };
 
+  const onDraftBrand = (from: FoundationId) => {
+    if (pending || entering) return;
+    const closedThen = closed.current;
+    setEntered((all) => ({ ...all, [from]: { kind: "drafting" } }));
+    startEntering(async () => {
+      const next = await settleDraft(() => draftBrand({ projectId }));
+      // An answer that arrives after the viewer closed is dropped.
+      setEntered((all) =>
+        next === null || closed.current !== closedThen
+          ? withoutStep(all, from)
+          : { ...all, [from]: next },
+      );
+      if (next === null) router.refresh();
+    });
+  };
+  const drafting = Object.values(entered ?? {}).some((last) => last.kind === "drafting");
+
   /** Runs a logo call in its own transition and answers when the transition has ended. */
   const inLogoTransition = <T,>(call: () => Promise<LogoCall<T>>): Promise<T> =>
     new Promise<T>((resolve) => {
@@ -320,18 +361,28 @@ export function ProjectBoard({
         },
       }}
       foundation={{
-        pending: entering ? "saving" : null,
+        pending: entering ? (drafting ? "drafting" : "saving") : null,
         outcomes: Object.fromEntries(
           Object.entries(entered ?? {}).map(([step, last]) => [
             step,
             {
               problems: problemsOf(last),
               failure: entryFailureOf(last, { errors, wait, failure }, m),
+              stopped: last.kind === "stopped" || undefined,
             },
           ]),
         ) as BoardFoundationControls["outcomes"],
         onEnter,
-        onDismiss: (step) => setEntered((all) => (step ? withoutStep(all, step) : null)),
+        onDraft: onDraftBrand,
+        // A draft still running keeps its state, so a reopened step shows it busy.
+        onDismiss: (step) =>
+          setEntered((all) =>
+            Object.fromEntries(
+              Object.entries(all ?? {}).filter(
+                ([id, last]) => (step !== undefined && id !== step) || last.kind === "drafting",
+              ),
+            ),
+          ),
       }}
     />
   );

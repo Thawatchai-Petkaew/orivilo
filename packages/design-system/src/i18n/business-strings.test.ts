@@ -474,6 +474,12 @@ const PANEL_KEYS = [
   "enlarge",
 ].map((key) => `business.panel.${key}`);
 
+/** The words of the brand draft on its two nodes and of changing a saved answer (ORV-373). */
+const DRAFT_KEYS = [
+  ...["ask", "drafting", "by", "chosen", "failed"].map((key) => `business.draft.${key}`),
+  "business.panel.edit",
+];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -493,6 +499,7 @@ describe("business catalog", () => {
           ...STAGE_KEYS,
           ...POINTER_KEYS,
           ...PANEL_KEYS,
+          ...DRAFT_KEYS,
         ].sort(),
       );
     });

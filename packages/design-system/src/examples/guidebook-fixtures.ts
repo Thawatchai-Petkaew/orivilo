@@ -11,7 +11,7 @@ import {
 } from "@orivilo/intent-engine";
 import { fixtures } from "../components/fixtures";
 import type { Locale } from "../i18n/locale";
-import { foundationProject, HOSTILE_STATEMENT, LONG_NAME } from "./business-fixtures";
+import { BRAND_DRAFTS, foundationProject, HOSTILE_STATEMENT, LONG_NAME } from "./business-fixtures";
 import { POINT_4, STAND_IN } from "./expression-fixtures";
 import {
   answeredEntry,
@@ -115,6 +115,40 @@ export const visualOpen = (locale: Locale): Guidebook =>
       coreIdeaEntry(CORE_IDEA_TEXT[locale].statement, CORE_IDEA_TEXT[locale].remember),
     ]),
   );
+
+// ----- answers from a brand draft (ORV-373) -----
+
+/** A personality and a core idea that the person picked from a brand draft. */
+export const draftedAnswers = (locale: Locale): Guidebook => {
+  const draft = BRAND_DRAFTS[locale];
+  const axes = draft.brand.personality.axes;
+  return book(
+    foundationProject(
+      locale,
+      "agreed",
+      [
+        {
+          ...givenEntry(),
+          payload: {
+            axes,
+            person: draft.brand.personality.words.join(", "),
+            never: draft.brand.personality.never,
+            draft: { id: draft.id, as: "picked" },
+          },
+        } as StoredEntry,
+        {
+          ...coreIdeaEntry(draft.options[0]?.statement ?? ""),
+          payload: {
+            statement: draft.options[0]?.statement ?? "",
+            draft: { id: draft.id, option: 1, as: "picked" },
+          },
+        } as StoredEntry,
+      ],
+      undefined,
+      draft,
+    ),
+  );
+};
 
 // ----- the drafted positioning (ORV-307, spec row 20) -----
 

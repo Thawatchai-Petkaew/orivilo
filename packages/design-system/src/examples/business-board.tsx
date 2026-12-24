@@ -56,6 +56,7 @@ import {
   type FoundationEditor,
   FoundationNodeView,
 } from "./foundation-view";
+import { savedAnswerOf } from "./foundation-parts";
 import { DraftImage, LOGO_IDLE, type LogoMarkControls } from "./logo-mark-view";
 import {
   type CardBox,
@@ -136,7 +137,10 @@ export interface BoardFoundationControls {
   pending: FoundationControls["pending"];
   /** What the last entry asked from each step got back, when it was not saved. */
   outcomes?:
-    Partial<Record<FoundationId, Pick<FoundationControls, "problems" | "failure">>> | undefined;
+    | Partial<Record<FoundationId, Pick<FoundationControls, "problems" | "failure" | "stopped">>>
+    | undefined;
+  /** Asks for the brand draft from a step (ORV-362). Absent, no Draft button is drawn. */
+  onDraft?: ((from: FoundationId) => void) | undefined;
   /** `from` is the step that asked: the Colour step also enters the competitors' colours. */
   onEnter: (entry: Parameters<FoundationControls["onEnter"]>[0], from: FoundationId) => void;
   /** A node's editor was cancelled, or, with no node, the step closed: drop the outcome or all. */
@@ -158,9 +162,12 @@ function savedOffScreen(
   return view.foundation.flatMap((node) => {
     const editor = editors[node.id];
     if (editor === undefined || node.id === shown) return [];
-    if ((node.id === "identity-frame" || node.id === "name") && node.state === "given")
+    if (node.id === "name" && node.state === "given") return [node.id];
+    if (
+      (editor.node === "identity-frame" || editor.node === "core-idea") &&
+      (editor.from ?? null) !== savedAnswerOf(node)
+    )
       return [node.id];
-    if (node.id === "core-idea" && node.gate === "given") return [node.id];
     if (node.id === "color" && editor.node === "color") {
       if (editor.part === "own") return node.controls.includes("giveOwn") ? [] : [node.id];
       const was = before.foundation.find((n) => n.id === "color");
@@ -387,7 +394,13 @@ function ReadyBoard({
   const positioningControls: PositioningControls | undefined =
     positioning === undefined
       ? undefined
-      : { ...positioning, pending: positioning.pending ?? saving, editor, onEditor: setEditor };
+      : {
+          ...positioning,
+          // A brand draft that runs is not this section's: its buttons are inert, none loads.
+          pending: positioning.pending ?? (saving === null ? null : "saving"),
+          editor,
+          onEditor: setEditor,
+        };
   const controlsFor = (id: FoundationId): FoundationControls | undefined => {
     if (foundation === undefined) return undefined;
     const elsewhere = saving === null ? positioning?.pending != null : asked !== id;
@@ -396,6 +409,15 @@ function ReadyBoard({
       elsewhere,
       problems: foundation.outcomes?.[id]?.problems,
       failure: foundation.outcomes?.[id]?.failure,
+      stopped: foundation.outcomes?.[id]?.stopped,
+      onDraft:
+        foundation.onDraft === undefined
+          ? undefined
+          : () => {
+              if (saving !== null) return;
+              setAsked(id);
+              foundation.onDraft?.(id);
+            },
       onEnter: (entry) => {
         if (saving !== null) return;
         setAsked(id);
@@ -895,6 +917,16 @@ function Own({ text, className }: { text: string; className: string }) {
   );
 }
 
+/** The label of an answer that came from a draft (`plain-label-1`); the person's own words have none. */
+function DraftedLine({ by }: { by: string | undefined }) {
+  const m = useMessages();
+  return by === undefined || by === "business.positioning.by.own" ? null : (
+    <p className={FIELD_NOTE} data-drafted-by="">
+      {m.business.draft.chosen}
+    </p>
+  );
+}
+
 /** A face name over its field name, as the Typography card shows each of its two pairs (design 5.2). */
 function FacePair({
   label,
@@ -930,7 +962,10 @@ function FoundationValue({
   switch (node.id) {
     case "identity-frame":
       return node.state === "given" && node.person !== null ? (
-        <Own text={node.person} className="text-body-md line-clamp-3" />
+        <>
+          <Own text={node.person} className="text-body-md line-clamp-3" />
+          <DraftedLine by={node.by?.label} />
+        </>
       ) : null;
     case "architecture":
       return node.state === "derived" && node.value !== null ? (
@@ -942,7 +977,10 @@ function FoundationValue({
       ) : null;
     case "core-idea":
       return (node.state === "agreed" || node.state === "given") && node.statement !== null ? (
-        <Own text={node.statement.text} className="text-body-lg line-clamp-3" />
+        <>
+          <Own text={node.statement.text} className="text-body-lg line-clamp-3" />
+          <DraftedLine by={node.statement.label} />
+        </>
       ) : null;
     case "logo-type":
       return node.state === "derived" && node.decision !== null ? (
