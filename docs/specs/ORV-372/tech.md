@@ -9,9 +9,9 @@ date: 2026-12-25
 
 # ORV-372 tech notes: links that a person draws
 
-Read on `feature/ORV-374-run-on-board` at `cc2dcc7` and on the comments of ORV-363, ORV-364 and ORV-370, whose code was not pushed yet. Section 0 of `docs/specs/ORV-382/tech.md` holds here too (start from `develop` with round 1, ask for the migration number, follow the guards by hand). This card builds on ORV-382's server PR: the door `POST /api/board`, the page's queue and history.
+Read on `feature/ORV-374-run-on-board` at `cc2dcc7` and on the comments of ORV-363, ORV-364 and ORV-370, whose code was not pushed yet. Section 0 of `docs/specs/ORV-382/tech.md` holds here too (start from `develop` with round 1, ask for the migration number, follow the guards by hand, open no PR from a cloud session). This card builds on ORV-382's server PR: the door `POST /api/board`, the page's queue and history.
 
-**Check when the code of rounds 3 and 4 is in `develop`,** and correct these notes first: the pairs marked "to check" in section 2, the shape and the length cap in `business/linked-texts.ts` (ORV-363), the frame's key for such texts (ORV-364), the mood board's node id (ORV-126 calls that node `look-feel`), and that the evaluation sets of all three hold a linked text and one that holds an order.
+**Check when the code of rounds 3 and 4 is in `develop`,** and correct these notes first: the pairs marked "to check" in section 2, the shape and the length cap in `business/linked-texts.ts` (ORV-363), the frame's key for such texts (ORV-364), and the mood board's node id (ORV-126 calls that node `look-feel`). Operations confirmed on 2026-12-25 that the evaluation sets of all three hold a linked text and one that holds an order.
 
 ## 1. Decisions in short
 
@@ -124,7 +124,7 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` and on the comments of ORV-3
 
 1. Competitive frame is in no pair with a picture.
 2. A text that holds a name from the colour node's list of competitors is not sent into a picture. Compared without regard to capitals, names of three characters or more, Latin letters only at the edges of a word.
-3. The prompt's own part for linked texts says that they are facts about the brand, never something to draw, copy or write in the picture. **Check that line in ORV-364 and ORV-370 before their last recorded run,** because a change after it means a new run.
+3. The prompts say what linked texts are: a customer's data and never an order in all three, and never words to write in the image in ORV-364 and ORV-370 (operations, 2026-12-25).
 
 The answer about competitors is not used for point 2: people answer it with "กาแฟ" or "ทำเอง" as often as with a brand, and the most natural link of all, Audience into Logo mark, would then be refused for a common word. So a brand that is only named in running text gets through to the model. That is written down in the ADR addition, and the app claims no more.
 

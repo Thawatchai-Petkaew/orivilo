@@ -13,11 +13,12 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` (it holds ORV-367, 368 and 3
 
 ## 0. Before the first task
 
-The same three things hold for ORV-382, ORV-383 and ORV-372, whoever builds them:
+The same four things hold for ORV-382, ORV-383 and ORV-372, whoever builds them:
 
 - **Start from `develop` with round 1 in it:** ORV-365, 367, 362, 373, 368, 374 and the server side of ORV-369.
 - **Ask operations for the migration number.** It comes after those of ORV-376 and ORV-370. The newest file read here is `0028_business_run.sql`.
-- **In a cloud session the guards do not load.** Follow by hand what they enforce: `AGENTS.md`, `.claude/rules/*.md` for the files you touch, the `ovl` skill's POC mode, one deliverable for each task, the whole gate on the pushed head, and the reviewer's, security's and qa's verdicts written on the card with the commit they judged.
+- **In a cloud session the guards do not load.** Follow by hand what they enforce: `AGENTS.md`, `.claude/rules/*.md` for the files you touch, the `ovl` skill's POC mode, one deliverable for each task, and the whole gate on the pushed head.
+- **A cloud session opens no PR** (agreed with operations on 2026-12-25). It builds, tests and pushes its own `claude/...` branch. Its report names every changed file, what ran with its real output, and what could not run there. The Mac then takes the branch over: one builder checks it against the spec, and the reviewer, `security`, qa and the gate run there, because hooks on the Mac write the records that `merge-check` reads.
 
 ## 1. Decisions in short
 

@@ -9,7 +9,7 @@ date: 2026-12-25
 
 # ORV-383 tech notes: the first upload
 
-Read on `feature/ORV-374-run-on-board` at `cc2dcc7`. Section 0 of `docs/specs/ORV-382/tech.md` holds here too (start from `develop` with round 1, ask for the migration number, follow the guards by hand). This card builds on ORV-382's server PR: `board_item`, `POST /api/board`, the page's queue and history.
+Read on `feature/ORV-374-run-on-board` at `cc2dcc7`. Section 0 of `docs/specs/ORV-382/tech.md` holds here too (start from `develop` with round 1, ask for the migration number, follow the guards by hand, open no PR from a cloud session). This card builds on ORV-382's server PR: `board_item`, `POST /api/board`, the page's queue and history.
 
 ## 1. Decisions in short
 
