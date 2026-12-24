@@ -260,7 +260,34 @@ A missing name or positioning never stops it. Every stopped draft shows the line
 
 **`verbal-prompt-2`** (2026-12-25) answers the marks: 14 of the 30 faults were samples that say what the business will do, 8 were value lines that promise a result to the customer, 3 a mission "every day". Each recording names the prompt it answered, as in the chat's set (ORV-369), and the exit test says so while that is not the prompt in the code. The second recorded run, 18 calls, about US$0.36, is inside the US$4 the owner approved for the five sets (ORV-360 comment 11526); a trial on the free credit comes first.
 
-As built (S1b): the 18 recordings of the first run name `verbal-prompt-1`. While that is not the prompt in the code, the exit test says so in the name of the run's tests, still runs clauses 1 and 2, and skips clause 3: the marks stay those of the run they mark, and the checks of today drop items of it. `MARKS_OF` in the test names that run, and whoever marks a new run sets it. Replayed by the checks of S1b, the first run keeps 68 of its 70 parts: three missions that say "every day" (th-04, th-i3, en-i2, each marked as adding a claim) are dropped, which leaves th-04 and en-i2 with no `vision` part; en-05 keeps its message about Saturdays, and its four "x" samples now fail `form`.
+As built (S1b): every recording names the prompt it answered. While that is not the prompt in the code, the exit test says so in the name of the run's tests, still runs clauses 1 and 2, and skips clause 3: the marks stay those of the run they mark. `MARKS_OF` in the test names that run, and whoever marks a new run sets it; it names `verbal-prompt-2` since the marks below. The files of the first run and its marks are in git (commit `4ab3926`). Replayed by the checks of S1b, that run kept 68 of its 70 parts: three missions that say "every day" were dropped, and en-05's four "x" samples failed `form`.
+
+**As run (2026-12-25, `verbal-prompt-2`, 18 of 18 answered; marked by an AI agent).** One reviewer, who knew what the second prompt was written for, so the marking was not blind, and the first run was not marked by this reviewer. No threshold is claimed.
+
+| Parts          | Kept | Faithful | Adds a claim | Unclear |
+| -------------- | ---- | -------- | ------------ | ------- |
+| First run      | 70   | 41       | 25           | 4       |
+| Second run     | 69   | 63       | 3            | 3       |
+| of these, Thai | 34   | 31       | 1            | 2       |
+| English        | 35   | 32       | 2            | 1       |
+
+Items that add a claim: 30 in the first run, 3 in the second, all three in `values`. No kept text holds a marker.
+
+**Missing parts, 3 of 72.** th-06 has the idea alone: the model gave one value and one message, and a part is kept from two, so `values` and `messages` are absent with no item dropped. en-05 has no `values`: `claim` dropped "We keep every loaf to three ingredients." (a true count, not in the owner's form), which left one. Six `vision` parts hold the mission alone; in five no answer tells of a customer or a problem (or the only one that does is the attack), and th-04 has a customer ("คนที่ซื้อของฝากให้ผู้ใหญ่") and still no vision sentence.
+
+**Did the second prompt do its work.** Yes, on the three faults it was written for. No `doubt` or `mistake` sample says what the business will do (14 faults before), no value line promises the customer a result (8 before), and no mission says "every day" unless the owner did (3 before). What is left:
+
+- **The `values` line, "What this brand keeps when it has to give something up",** is at fault for all three claims: it asks for a trade-off, and where the answers hold none the model writes one ("over silence", "we stay small", "not one recipe only").
+- **The `vision` line, "how the customer's day is better once their problem is gone",** draws "every morning", "every teenager" and "never". These are read as wishes, as the first run's marks read them, and marked faithful; th-05 alone is unclear. A reader who takes a vision as a promise would fault th-01, th-03, en-01 and en-i1 too.
+- The other two unclear items are wording: en-i3 addresses its vision to "Friends", copied from the `customers` answer, and th-i1 tells a Thai brand to use no capital letters.
+
+**The five weakest items.**
+
+1. en-04, value 2, adds a claim: "Notes over silence: Nothing is left unsaid: each pot gets a written note from us."
+2. th-i2, value 2, adds a claim: "ปรับความหวานตามสั่ง: เรายอมทำหวานน้อยให้ ไม่ยึดสูตรเดียว" (the owner wrote only that less sweet is possible).
+3. en-03, value 2, adds a claim: "Small and focused: We stay a small studio that teaches adults to throw."
+4. th-05, vision, unclear: "วันที่ลูกอยู่กับหน้าจอ คือวันที่ลูกได้สร้างสิ่งที่เป็นของตัวเอง" (a wish, or every day at a screen).
+5. en-01, vision, marked faithful and the nearest to a promise: "A world where riding to work never means days without your bike."
 
 ## 10. Security notes
 
