@@ -28,6 +28,7 @@ import {
 } from "../components/icons";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
+import { Notice } from "./brand-report";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
 import { boardGraphOf, BUSINESS_STAGES } from "./business-graph";
 import {
@@ -162,9 +163,8 @@ function savedOffScreen(
   return view.foundation.flatMap((node) => {
     const editor = editors[node.id];
     if (editor === undefined || node.id === shown) return [];
-    if (node.id === "name" && node.state === "given") return [node.id];
     if (
-      (editor.node === "identity-frame" || editor.node === "core-idea") &&
+      (editor.node === "identity-frame" || editor.node === "name" || editor.node === "core-idea") &&
       (editor.from ?? null) !== savedAnswerOf(node)
     )
       return [node.id];
@@ -495,6 +495,11 @@ function ReadyBoard({
           </>
         }
       />
+      {view.reading.status === "model" ? (
+        <div data-ai-read="">
+          <Notice variant="info" text={m.business.board.aiRead} live="off" />
+        </div>
+      ) : null}
       {view.reading.status === "rule-based" ? (
         <Alert
           variant="info"

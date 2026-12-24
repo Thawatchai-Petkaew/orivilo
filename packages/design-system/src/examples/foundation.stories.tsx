@@ -36,7 +36,7 @@ import {
   textOf,
   th,
 } from "./business-story-helpers";
-import { nodeTitle } from "./business-text";
+import { axisWords, nodeTitle } from "./business-text";
 import { decided, gated, ownCaution, ownColour, STAND_IN } from "./expression-fixtures";
 import {
   afterEntry,
@@ -226,15 +226,14 @@ const checkedIn = (scope: ParentNode) => scope.querySelectorAll('[aria-checked="
 const focusedIs = (el: Element) => waitFor(() => expect(document.activeElement).toBe(el));
 const waitingLine = (m: Messages) =>
   fill(m.business.state.waiting, { nodes: nodeTitle(m, "positioning") });
-const pointLine = (m: Messages, n: number) => fill(m.business.identity.point, { n });
 const legendLine = (m: Messages, axis: PersonalityAxis) =>
   fill(m.business.identity.axisLegend, {
     low: m.business.axis[axis].low,
     high: m.business.axis[axis].high,
   });
-/** The level sentence of a personality tile: its `dd` less the numeral, which is hidden from a reader. */
-const levelOf = (dd: HTMLElement) =>
-  textOf(dd.querySelector<HTMLElement>(":scope > span:not([aria-hidden])") as HTMLElement);
+/** The five scales of the given view as they read, in axis order. */
+const wordsAt = (m: Messages, points: Record<PersonalityAxis, number>) =>
+  PERSONALITY_AXES.map((a) => axisWords(m, a, points[a] as 1 | 2 | 3 | 4 | 5));
 /**
  * The left edge of a field's content: its box, its border and its start padding. A field is a
  * recess with padding since round 3, so its lines start there and not at the state line's edge.
@@ -419,8 +418,9 @@ export const IdentitySkippedEnglish: Story = {
 // ----- the scales in a row (ORV-367 design section 8) -----
 
 /**
- * One row per scale: five points from edge to edge, each showing its digit and named "n of 5", with
- * the low word at the start and the high word at the end under the row, hidden from a screen reader.
+ * One row per scale: five points from edge to edge, each showing its digit and named by its words
+ * (`axis-words-1`), with the low word at the start and the high word at the end under the row, and a
+ * line for the chosen point, both hidden from a screen reader.
  */
 async function expectScaleRows(v: HTMLElement, m: Messages) {
   for (const axis of PERSONALITY_AXES) {
@@ -441,7 +441,7 @@ async function expectScaleRows(v: HTMLElement, m: Messages) {
       0.5,
     );
     for (const [i, radio] of radios.entries()) {
-      await expect(radio).toHaveAccessibleName(pointLine(m, i + 1));
+      await expect(radio).toHaveAccessibleName(axisWords(m, axis, (i + 1) as 1 | 2 | 3 | 4 | 5));
       const shown = (rows[i] as HTMLElement).querySelector("label [aria-hidden]") as HTMLElement;
       await expect(shown).toBeVisible();
       await expect(textOf(shown)).toBe(String(i + 1));
@@ -457,6 +457,8 @@ async function expectScaleRows(v: HTMLElement, m: Messages) {
       Math.max(...radios.map((r) => r.getBoundingClientRect().bottom)),
     );
     await expect(checkedIn(scale)).toBe(0);
+    // No point, no words: the line is held empty.
+    await expect(scale.querySelector("[data-axis-words]")?.textContent?.trim()).toBe("");
   }
 }
 
@@ -720,13 +722,9 @@ async function givenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) 
   const terms = [...personality.querySelectorAll<HTMLElement>("dt")];
   const details = [...personality.querySelectorAll<HTMLElement>("dd")];
   await expect(terms.map(textOf)).toEqual(PERSONALITY_AXES.map((a) => legendLine(m, a)));
-  await expect(details.map(levelOf)).toEqual(
-    PERSONALITY_AXES.map((a) => pointLine(m, FIXTURE_POINTS[a])),
-  );
-  // Each level is a stat tile: the numeral leads and is hidden from a reader, the sentence is read.
-  await expect(details.map((dd) => dd.querySelector("[aria-hidden]")?.textContent)).toEqual(
-    PERSONALITY_AXES.map((a) => String(FIXTURE_POINTS[a])),
-  );
+  // Words from the two ends, and no level number (ORV-362 row 2).
+  await expect(details.map(textOf)).toEqual(wordsAt(m, FIXTURE_POINTS));
+  await expect(textOf(personality)).not.toMatch(/[0-9]/);
   await expect(buttonsOf(v).map((b) => b.dataset["choice"])).toEqual(["change"]);
   await expectPersonalityTiles(v, "pair");
   // No drawn scale: the points are words, never a bar, a dot row or a slider.
@@ -805,8 +803,6 @@ function SwitchHost({ from, initial }: { from: Lang; initial: BusinessView }) {
 
 /**
  * Every text block of the view draws with normal letter spacing, read from the rendered elements.
- * A personality tile's numeral is a digit hidden from a reader, not Thai text, and takes the
- * numeral's own tracking; its sentence beside it is read like every other line.
  */
 async function expectNoLetterSpacing(v: HTMLElement) {
   const blocks = [v, ...v.querySelectorAll<HTMLElement>("*")].filter(
@@ -847,8 +843,8 @@ async function expectGivenIn(
     await expect(textOf(terms[i] as HTMLElement)).toContain(m.business.axis[axis].low);
     await expect(textOf(terms[i] as HTMLElement)).toContain(m.business.axis[axis].high);
   }
-  await expect([...personality.querySelectorAll<HTMLElement>("dd")].map(levelOf)).toEqual(
-    PERSONALITY_AXES.map((a) => pointLine(m, FIXTURE_POINTS[a])),
+  await expect([...personality.querySelectorAll<HTMLElement>("dd")].map(textOf)).toEqual(
+    wordsAt(m, FIXTURE_POINTS),
   );
   await expect(buttonsOf(v).map((b) => b.dataset["choice"])).toEqual(["change"]);
 }
@@ -1063,11 +1059,6 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     // check below and read here for the AI labels and the claims, so setting a block apart never
     // hides an AI claim; the brand expression story `ExpressionNoAi` reads their numbers.
     const clone = project.cloneNode(true) as HTMLElement;
-    // A personality tile's numeral is the figure its sentence says ("level 4 of 5"), hidden from a
-    // reader; the sentence stays and is cut below, so the numeral is not a second number stated.
-    for (const numeral of clone.querySelectorAll('[data-field="personality"] dd > [aria-hidden]')) {
-      numeral.remove();
-    }
     // The open change editor labels its rows "Brand 1" and so on: a number the catalog gives each
     // row, not a figure the view states, so the labels are set apart from the digit check.
     // The head of the open editor ends with the image control's limits sentence (ORV-338 design C6),
@@ -1084,13 +1075,11 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     }
     const cut = (text: string) => {
       let kept = text;
-      for (const line of [
-        ...negations(m),
-        ...[1, 2, 3, 4, 5].map((n) => fill(m.business.identity.point, { n: String(n) })),
-      ]) {
+      for (const line of negations(m)) {
         kept = kept.split(line).join("");
       }
-      return kept;
+      // The Colour view's reasons still cite a point as a number; its wording is its own story's.
+      return kept.replace(/ระดับ [1-5] จาก 5|[1-5] of 5/g, "");
     };
     const said = cut(textOf(clone));
     const apartSaid = cut(
@@ -1101,7 +1090,7 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
       await expect(apartSaid).not.toContain(label);
     }
     await expect(apartSaid).not.toMatch(CLAIMS[locale]);
-    // The one number a view shows is a scale point, "n of 5", and it is gone from `said` by now.
+    // A view states no number: a scale point reads as words.
     await expect(said).not.toMatch(/[0-9\u0E50-\u0E59]/u);
     await expect(said).not.toMatch(CLAIMS[locale]);
   }
@@ -1697,37 +1686,21 @@ const giveOf = (v: HTMLElement) =>
 const nameInput = (v: HTMLElement) =>
   v.querySelector<HTMLInputElement>("input") as HTMLInputElement;
 
-/** The Name view before anything is given: the state, one fallback line, and Give as the one button. */
+/** The name a fixture project starts the field with (`name-start-1`): the project's own name. */
+const startOf = (locale: Lang) => foundationProject(locale, "agreed").projectName;
+const cancelOf = (v: HTMLElement) =>
+  v.querySelector<HTMLElement>('[data-choice="cancel"]') as HTMLElement;
+
+/** The Name view before anything is given: the field is open and holds the project's name. */
 async function expectNameOpen(
   v: HTMLElement,
   key: FoundationNode["state"],
   line: string,
   m: Messages,
+  locale: Lang,
 ) {
   await expectState(v, key, line);
-  await expect(linesOf(nameField(v))).toEqual([
-    m.business.field.workingName,
-    m.business.state.empty,
-  ]);
-  await expect(buttonsOf(v).map(textOf)).toEqual([m.business.name.give]);
-  await expect(giveOf(v).dataset["variant"]).toBe("primary");
-}
-
-/**
- * Spec row 18 and design N1, N3, N7: Give opens the editor with focus on the input; "  ORIVILO  " is
- * saved (the server trims it), and the view shows the name as text with "not screened for
- * trademarks" under it, "Given by you", no mark, no control, focus on the Working name heading.
- */
-async function nameGivenPlay(canvasElement: HTMLElement, m: Messages) {
-  enter.mockReset();
-  enter.mockResolvedValue({ ok: true });
-  const v = nodeViewOf(canvasElement, "name");
-  await expectNameOpen(v, "empty", m.business.state.empty, m);
-  await userEvent.click(giveOf(v));
-  await focusedIs(nameInput(v));
-  await expect(nameInput(v)).toHaveAttribute("aria-required", "true");
-  await expect(within(v).getByRole("textbox", { name: /./ })).toBe(nameInput(v));
-  await expect(nameInput(v).labels?.[0]?.textContent).toContain(m.business.field.workingName);
+  await expect(nameInput(v).value).toBe(startOf(locale));
   await expect(
     [...v.querySelectorAll("[data-row] button")].map((b) => [
       textOf(b),
@@ -1737,6 +1710,34 @@ async function nameGivenPlay(canvasElement: HTMLElement, m: Messages) {
     [m.business.name.save, "primary"],
     [m.business.positioning.cancel, "secondary"],
   ]);
+  await expect(saveOf(v)).toHaveAttribute("data-next-action");
+  await expect(enter).toHaveBeenCalledTimes(0);
+}
+
+/**
+ * Spec row 18 and ORV-362 row 4: the field opens holding the project name and nothing is stored;
+ * Cancel leaves Give, which opens it filled again; "  ORIVILO  " is saved (the server trims it), and
+ * the view shows the name as text with "not screened for trademarks" under it, "Given by you", no
+ * mark, the Edit button alone, focus on the Working name heading.
+ */
+async function nameGivenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  enter.mockReset();
+  enter.mockResolvedValue({ ok: true });
+  const v = nodeViewOf(canvasElement, "name");
+  await expectNameOpen(v, "empty", m.business.state.empty, m, locale);
+  await expect(nameInput(v)).toHaveAttribute("aria-required", "true");
+  await expect(within(v).getByRole("textbox", { name: /./ })).toBe(nameInput(v));
+  await expect(nameInput(v).labels?.[0]?.textContent).toContain(m.business.field.workingName);
+  // Cancel by keyboard: focus on Give, the one button, and nothing is stored.
+  cancelOf(v).focus();
+  await userEvent.keyboard("{Enter}");
+  await focusedIs(giveOf(v));
+  await expect(buttonsOf(v).map(textOf)).toEqual([m.business.name.give]);
+  await expect(giveOf(v).dataset["variant"]).toBe("primary");
+  await userEvent.keyboard("{Enter}");
+  await focusedIs(nameInput(v));
+  await expect(nameInput(v).value).toBe(startOf(locale));
+  await userEvent.clear(nameInput(v));
   await userEvent.type(nameInput(v), `  ${FIXTURE_NAME}  `);
   await userEvent.click(saveOf(v));
   await waitFor(() => expect(stateLineOf(v).dataset["nodeState"]).toBe("given"));
@@ -1755,7 +1756,7 @@ async function nameGivenPlay(canvasElement: HTMLElement, m: Messages) {
   ]);
   await expect(field.querySelector("bdi")?.textContent).toBe(FIXTURE_NAME);
   await expect(v.querySelector("[data-marks]")).toBeNull();
-  await expect(buttonsOf(v)).toHaveLength(0);
+  await expect(choicesIn(v)).toEqual(["change"]);
   await expect(v.querySelector("[data-editor]")).toBeNull();
   const [name, label] = [...field.querySelectorAll<HTMLElement>("p")] as [HTMLElement, HTMLElement];
   // The name sits on the emphasis plane, a gradient with no one ground pixel for the pixel read of
@@ -1797,7 +1798,7 @@ export const NameGiven: Story = {
     nameOn("th", "agreed", [answeredEntry(false)]),
   ),
   play: async ({ canvasElement }) => {
-    await nameGivenPlay(canvasElement, th);
+    await nameGivenPlay(canvasElement, th, "th");
   },
 };
 
@@ -1807,23 +1808,22 @@ export const NameGivenEnglish: Story = {
     nameOn("en", "agreed", [answeredEntry(false)]),
   ),
   play: async ({ canvasElement }) => {
-    await nameGivenPlay(canvasElement, en);
+    await nameGivenPlay(canvasElement, en, "en");
   },
 };
 
 /**
  * Spec row 19 and design N4 to N6: an empty name and a name of 61 characters make no call and keep
  * what was typed, each with its line and focus on the input; Cancel closes the editor with focus on
- * Give and the next editor starts empty; a double press makes one call, the save button inert and
+ * Give and the next editor starts with the project name; a double press makes one call, the save button inert and
  * named, Cancel inert, the two buttons of one height; a rate limited answer keeps the text.
  */
 async function nameInvalidPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   enter.mockReset();
   enter.mockResolvedValue({ ok: true });
   const v = nodeViewOf(canvasElement, "name");
-  const cancel = () => v.querySelector<HTMLElement>('[data-choice="cancel"]') as HTMLElement;
-  await userEvent.click(giveOf(v));
-  await focusedIs(nameInput(v));
+  const cancel = () => cancelOf(v);
+  await userEvent.clear(nameInput(v));
 
   await userEvent.click(saveOf(v));
   await waitFor(() => expect(within(v).getByText(m.business.name.required)).toBeVisible());
@@ -1846,8 +1846,13 @@ async function nameInvalidPlay(canvasElement: HTMLElement, m: Messages, locale: 
   await focusedIs(giveOf(v));
   await expect(enter).toHaveBeenCalledTimes(0);
   await userEvent.click(giveOf(v));
-  await expect(nameInput(v).value).toBe("");
+  await expect(nameInput(v).value).toBe(startOf(locale));
 
+  // A tab in pasted text becomes a space (ORV-362 comment 11502).
+  await userEvent.clear(nameInput(v));
+  await userEvent.paste("a\tb");
+  await expect(nameInput(v).value).toBe("a b");
+  await userEvent.clear(nameInput(v));
   await userEvent.type(nameInput(v), FIXTURE_NAME);
   let release: (result: StubResult) => void = () => {};
   enter.mockImplementation(
@@ -1897,7 +1902,7 @@ export const NameInvalidEnglish: Story = {
  * still be given; once given it shows the name, the label, "Given by you" and one mark line that
  * names Positioning as not yet checked.
  */
-async function nameAheadPlay(canvasElement: HTMLElement, m: Messages) {
+async function nameAheadPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   enter.mockReset();
   enter.mockResolvedValue({ ok: true });
   const v = nodeViewOf(canvasElement, "name");
@@ -1906,9 +1911,9 @@ async function nameAheadPlay(canvasElement: HTMLElement, m: Messages) {
     "waiting",
     fill(m.business.state.waiting, { nodes: nodeTitle(m, "positioning") }),
     m,
+    locale,
   );
-  await userEvent.click(giveOf(v));
-  await focusedIs(nameInput(v));
+  await userEvent.clear(nameInput(v));
   await userEvent.type(nameInput(v), FIXTURE_NAME);
   await userEvent.click(saveOf(v));
   await waitFor(() => expect(stateLineOf(v).dataset["nodeState"]).toBe("given"));
@@ -1929,20 +1934,20 @@ async function nameAheadPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(textOf(marks[0] as HTMLElement)).toBe(
     fill(m.business.marks.unchecked, { nodes: nodeTitle(m, "positioning") }),
   );
-  await expect(buttonsOf(v)).toHaveLength(0);
+  await expect(choicesIn(v)).toEqual(["change"]);
 }
 
 export const NameAhead: Story = {
   render: hosted("th", foundationProject("th", "open"), nameOn("th", "open")),
   play: async ({ canvasElement }) => {
-    await nameAheadPlay(canvasElement, th);
+    await nameAheadPlay(canvasElement, th, "th");
   },
 };
 
 export const NameAheadEnglish: Story = {
   render: hostedEnglish(foundationProject("en", "open"), nameOn("en", "open")),
   play: async ({ canvasElement }) => {
-    await nameAheadPlay(canvasElement, en);
+    await nameAheadPlay(canvasElement, en, "en");
   },
 };
 
@@ -2147,7 +2152,7 @@ async function refusedPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
     failure: RATE_LIMITED[locale],
     problems: [{ path: "payload.name", kind: "too-long" }],
   });
-  await userEvent.click(giveOf(name));
+  await userEvent.clear(nameInput(name));
   await userEvent.type(nameInput(name), FIXTURE_NAME);
   await userEvent.click(saveOf(name));
   await waitFor(() =>
@@ -2224,6 +2229,12 @@ async function expectFilled(v: HTMLElement, m: Messages, locale: Lang) {
     personality.never,
   ]);
   await expect(checkedPoints(v)).toEqual(DRAFT_POINTS);
+  // Each set scale says its point in words under the row (ORV-362 row 2).
+  await expect(
+    PERSONALITY_AXES.map((a) =>
+      textOf(scaleOf(v, a).querySelector("[data-axis-words]") as HTMLElement),
+    ),
+  ).toEqual(PERSONALITY_AXES.map((a, i) => axisWords(m, a, DRAFT_POINTS[i] as 1 | 2 | 3 | 4 | 5)));
   await expect(textOf(v.querySelector("[data-drafted-by]") as HTMLElement)).toBe(
     m.business.draft.by,
   );
@@ -2383,5 +2394,90 @@ export const IdentityChangeEnglish: Story = {
   }),
   play: async ({ canvasElement }) => {
     await changePlay(canvasElement, en, "en");
+  },
+};
+
+/**
+ * ORV-373 row 10 for the name: Edit opens the field filled with the saved name; the same name saved
+ * again makes no call; Cancel returns to Edit; a failed save keeps the text; a new name shows.
+ */
+async function nameChangePlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  enter.mockReset();
+  enter.mockResolvedValue({ ok: false, failure: RATE_LIMITED[locale] });
+  const v = nodeViewOf(canvasElement, "name");
+  const edit = () => choiceIn(v, "change");
+  await expect(choicesIn(v)).toEqual(["change"]);
+  await expect(textOf(edit())).toBe(m.business.panel.edit);
+  edit().focus();
+  await userEvent.keyboard("{Enter}");
+  await focusedIs(nameInput(v));
+  await expect(nameInput(v).value).toBe(LONG_WORKING_NAME);
+  await userEvent.click(saveOf(v));
+  await focusedIs(edit());
+  await expect(enter).toHaveBeenCalledTimes(0);
+
+  await userEvent.click(edit());
+  await userEvent.clear(nameInput(v));
+  await userEvent.type(nameInput(v), FIXTURE_NAME);
+  await userEvent.click(cancelOf(v));
+  await focusedIs(edit());
+  await expect(textOf(nameField(v))).toContain(LONG_WORKING_NAME);
+
+  await userEvent.click(edit());
+  await userEvent.clear(nameInput(v));
+  await userEvent.type(nameInput(v), FIXTURE_NAME);
+  await userEvent.click(saveOf(v));
+  await waitFor(() => expect(textOf(failureRegionOf(v))).toContain(RATE_LIMITED[locale]));
+  await expect(nameInput(v).value).toBe(FIXTURE_NAME);
+
+  enter.mockResolvedValue({ ok: true });
+  await userEvent.click(saveOf(v));
+  await waitFor(() => expect(v.querySelector("[data-editor]")).toBeNull());
+  await expect(enter).toHaveBeenLastCalledWith({
+    node: "name",
+    kind: "given",
+    payload: { name: FIXTURE_NAME },
+  });
+  await expect(v.querySelector("bdi")?.textContent).toBe(FIXTURE_NAME);
+  await focusedIs(within(v).getByRole("heading", { name: m.business.field.workingName }));
+}
+
+const namedHost = (locale: Lang) =>
+  [
+    foundationProject(locale, "agreed", [nameEntry(LONG_WORKING_NAME)]),
+    { ...nameOn(locale, "agreed"), narrow: true },
+  ] as const;
+
+export const NameChange: Story = {
+  render: hosted("th", ...namedHost("th")),
+  play: async ({ canvasElement }) => {
+    await nameChangePlay(canvasElement, th, "th");
+    await expectFitsAt360(canvasElement);
+  },
+};
+
+export const NameChangeEnglish: Story = {
+  render: hostedEnglish(...namedHost("en")),
+  play: async ({ canvasElement }) => {
+    await nameChangePlay(canvasElement, en, "en");
+  },
+};
+
+/** `name-start-1`: a project name over the working name's bound leaves the field empty. */
+const longProject = (): BusinessView => {
+  const view = foundationProject("th", "agreed");
+  return {
+    ...view,
+    foundation: view.foundation.map((n) => (n.id === "name" ? { ...n, start: null } : n)),
+  };
+};
+
+export const NameStartEmpty: Story = {
+  render: hosted("th", longProject(), nameOn("th", "agreed")),
+  play: async ({ canvasElement }) => {
+    const v = nodeViewOf(canvasElement, "name");
+    await expect(nameInput(v).value).toBe("");
+    await expect(nameInput(v)).toHaveAttribute("data-next-action");
+    await expect(saveOf(v)).not.toHaveAttribute("data-next-action");
   },
 };

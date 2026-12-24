@@ -13,18 +13,10 @@ import {
   type PersonalityAxis,
 } from "@orivilo/intent-engine";
 import { useEffect, useRef, useState } from "react";
-import {
-  Button,
-  Field,
-  Panel,
-  RadioGroup,
-  RadioGroupItem,
-  StatTile,
-  Textarea,
-} from "../components/index";
+import { Button, Field, Panel, RadioGroup, RadioGroupItem, Textarea } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
-import { FIELD_NOTE } from "./business-text";
+import { axisWords, FIELD_NOTE } from "./business-text";
 import {
   AnswerField,
   DraftStopped,
@@ -43,8 +35,8 @@ import type { FoundationControls, FoundationEditor } from "./foundation-view";
  * optional answers in the person's own words, then five scales of five points, each named by its two
  * ends. Each scale of the editor is one row, the low word under its start and the high word under its
  * end. No point is chosen when the editor opens: a point is a value only when the person chose it.
- * The given view shows each point as its words ("4 of 5"), never a drawn scale, which would read as a
- * rating. Save checks on the client first (`checkEntry`), so an unchosen scale and an answer past its
+ * A point reads as words from the scale's two ends (`axis-words-1`), in the given view, the radios'
+ * names and under each scale of the editor, never as a level number or a drawn scale. Save checks on the client first (`checkEntry`), so an unchosen scale and an answer past its
  * bound make no call; Cancel saves nothing and returns focus to the control that opened the editor.
  * ORV-362, ORV-373: a brand draft fills the editor, labelled, and nothing is saved until the person
  * presses; a saved answer is changed with "Edit", which opens the same fields filled with it.
@@ -368,13 +360,11 @@ export function IdentityFrameView({
                       <RadioGroupItem
                         key={n}
                         value={String(n)}
-                        // The digit is what shows; the whole "n of 5" stays the radio's name.
+                        // The digit is what shows; the point's words are the radio's name.
                         label={
                           <span className="relative">
                             <span aria-hidden="true">{n}</span>
-                            <span className="sr-only">
-                              {fill(m.business.identity.point, { n })}
-                            </span>
+                            <span className="sr-only">{axisWords(m, axis, n)}</span>
                           </span>
                         }
                       />
@@ -389,6 +379,11 @@ export function IdentityFrameView({
                     <span className="min-w-0">{m.business.axis[axis].low}</span>
                     <span className="min-w-0 text-end">{m.business.axis[axis].high}</span>
                   </div>
+                  {/* The chosen point in words; its line is held while empty, so nothing moves.
+                      The checked radio's name already says it. */}
+                  <p aria-hidden="true" className="text-body-sm" data-axis-words>
+                    {point === undefined ? "\u00a0" : axisWords(m, axis, point)}
+                  </p>
                 </Field>
               </div>
             );
@@ -469,14 +464,12 @@ export function IdentityFrameView({
               </p>
               <dl className={PAIR_GRID}>
                 {node.axes.map(({ axis, point }) => (
-                  <StatTile
-                    key={axis}
-                    as="dl-group"
-                    label={<LegendPhrases m={m} axis={axis} />}
-                    value={point}
-                    numeralDecorative
-                    unit={fill(m.business.identity.point, { n: point })}
-                  />
+                  <div key={axis} className="flex min-w-0 flex-col gap-1">
+                    <dt className={FIELD_NOTE}>
+                      <LegendPhrases m={m} axis={axis} />
+                    </dt>
+                    <dd className="text-heading-sm">{axisWords(m, axis, point)}</dd>
+                  </div>
                 ))}
               </dl>
             </>

@@ -406,6 +406,8 @@ async function expectBoard(
   await boardReady(canvasElement);
   await expectFixtureNote(canvasElement, "answers");
   await expect(canvas.getByRole("heading", { level: 1, name: view.projectName })).toBeVisible();
+  // No saved reading record: no line says AI read anything (ORV-362 row 7).
+  await expect(canvasElement.querySelector("[data-ai-read]")).toBeNull();
   // The lede goes through `Phrases`, which splits it into spans, so it is read as the header's line.
   const lede = ledeOf(canvasElement);
   await expect(textOf(lede)).toBe(m.business.board.lede);
@@ -1583,10 +1585,14 @@ async function expectQuoteCard(dialog: HTMLElement, m: Messages, view: BusinessV
 
 /** Opens each node of a project with readings and reads it; opens the pills on Audience. */
 async function readingsPlay(canvasElement: HTMLElement, m: Messages, view: BusinessView) {
+  // ORV-362 row 7: one line says the AI read of the form worked, for a model reading only.
+  await expect(textOf(canvasElement.querySelector("[data-ai-read]") as HTMLElement)).toContain(
+    m.business.board.aiRead,
+  );
   await boardReady(canvasElement);
   await expectFixtureNote(canvasElement, "readings");
-  // No reading is shown on the board's cards, and no Alert: the record is a model reading.
-  await expect(canvasElement.querySelector(".ds-alert")).toBeNull();
+  // No reading is shown on the board's cards, and the one Alert is the line above.
+  await expect(canvasElement.querySelectorAll(".ds-alert")).toHaveLength(1);
   // The card shows the person's own first answer (row 23), which may hold a reading's words, so the
   // answers each card shows are taken out before the board's text is searched for a reading.
   const shown = view.nodes.flatMap((n) =>
@@ -1725,6 +1731,7 @@ async function aiUnavailablePlay(
   reason: BusinessReadReason,
 ) {
   await boardReady(canvasElement);
+  await expect(canvasElement.querySelector("[data-ai-read]")).toBeNull();
   const alert = canvasElement.querySelector<HTMLElement>(".ds-alert") as HTMLElement;
   await expect(alert).toBeVisible();
   await expect(alert.dataset["variant"]).toBe("info");

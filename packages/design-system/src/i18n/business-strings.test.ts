@@ -142,6 +142,7 @@ const SPEC_KEYS = [
   "business.board.lede",
   "business.board.savedAt",
   "business.board.label",
+  "business.board.aiRead",
   "business.signedOut",
   "business.signInLink",
   "business.notAllowed",
@@ -168,7 +169,8 @@ const SPEC_KEYS = [
   "business.axis.premium.low",
   "business.axis.premium.high",
   "business.identity.axisLegend",
-  "business.identity.point",
+  "business.identity.leans",
+  "business.identity.between",
   "business.identity.hypothesis",
   "business.identity.describe",
   "business.identity.save",
@@ -804,7 +806,8 @@ describe("brand personality, strings", () => {
       "business.axis.premium.low": "Everyday and easy to reach",
       "business.axis.premium.high": "Premium and exclusive",
       "business.identity.axisLegend": "From {low} to {high}",
-      "business.identity.point": "{n} of 5",
+      "business.identity.leans": "Leans towards {end}",
+      "business.identity.between": "Between {low} and {high}",
       "business.identity.hypothesis":
         "These five scales are ORIVILO's working words for a brand's personality, not a tested method.",
       "business.identity.describe": "Describe the personality",
@@ -832,7 +835,8 @@ describe("brand personality, strings", () => {
       "business.axis.premium.low": "ใช้ได้ทุกวัน เข้าถึงง่าย",
       "business.axis.premium.high": "หรูหรา พิเศษเฉพาะ",
       "business.identity.axisLegend": "จาก {low} ถึง {high}",
-      "business.identity.point": "ระดับ {n} จาก 5",
+      "business.identity.leans": "ค่อนไปทาง {end}",
+      "business.identity.between": "อยู่กลางระหว่าง {low} กับ {high}",
       "business.identity.hypothesis":
         "สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ",
       "business.identity.describe": "บอกบุคลิกของแบรนด์",
@@ -848,7 +852,7 @@ describe("brand personality, strings", () => {
     const m = messagesFor(locale);
 
     it(`${locale}: each line is the spec's, word for word`, () => {
-      expect(Object.keys(LINES[locale])).toHaveLength(25);
+      expect(Object.keys(LINES[locale])).toHaveLength(26);
       for (const [key, line] of Object.entries(LINES[locale])) {
         expect(at(m, key), key).toBe(line);
       }
@@ -867,7 +871,9 @@ describe("brand personality, strings", () => {
     it(`${locale}: spells the {low}, {high}, {n} and {nodes} slots`, () => {
       expect(m.business.identity.axisLegend).toContain("{low}");
       expect(m.business.identity.axisLegend).toContain("{high}");
-      expect(m.business.identity.point).toContain("{n}");
+      expect(m.business.identity.leans).toContain("{end}");
+      expect(m.business.identity.between).toContain("{low}");
+      expect(m.business.identity.between).toContain("{high}");
       expect(m.business.state.waiting).toContain("{nodes}");
       expect(m.business.marks.unchecked).toContain("{nodes}");
     });

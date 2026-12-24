@@ -791,7 +791,8 @@ export const en: Messages = {
     },
     identity: {
       axisLegend: "From {low} to {high}",
-      point: "{n} of 5",
+      leans: "Leans towards {end}",
+      between: "Between {low} and {high}",
       hypothesis:
         "These five scales are ORIVILO's working words for a brand's personality, not a tested method.",
       describe: "Describe the personality",
@@ -1077,6 +1078,7 @@ export const en: Messages = {
       lede: "Built from what you told us. Each step builds on the ones before it.",
       savedAt: "Saved {date}",
       label: "Business board",
+      aiRead: "AI has read your answers. Open a card to see what it read.",
       openGuidebook: "Open the brand guidebook",
       stage: {
         told: "What you told us",

@@ -68,10 +68,11 @@ export function DraftStopped({ stopped }: { stopped: boolean | undefined }) {
 }
 
 /**
- * The saved answer of a step a brand draft can fill, as one string; null before an answer. An editor
+ * The saved answer of a step that can be changed again, as one string; null before an answer. An editor
  * remembers the one it opened on, so a save that landed is told apart from a save that is allowed.
  */
 export function savedAnswerOf(node: FoundationNode): string | null {
+  if (node.id === "name") return node.name;
   if (node.id === "identity-frame")
     return node.axes === null
       ? null

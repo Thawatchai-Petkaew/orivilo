@@ -14,6 +14,7 @@ import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
 import {
+  axisWords,
   canvasWord,
   colorReason,
   decisionRule,
@@ -467,7 +468,7 @@ function IdentityValue({
             {value.axes.map(({ axis, point }) => (
               <div key={axis} className="flex flex-col">
                 <dt className={FIELD_NOTE}>{axisLegendLine(m, axis)}</dt>
-                <dd className="text-body-md">{fill(m.business.identity.point, { n: point })}</dd>
+                <dd className="text-body-md">{axisWords(m, axis, point)}</dd>
               </div>
             ))}
           </dl>

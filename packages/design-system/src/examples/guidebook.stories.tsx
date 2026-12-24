@@ -3,6 +3,7 @@ import {
   type Guidebook,
   guidebookOf,
   type GuidebookItem,
+  PERSONALITY_AXES,
 } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -34,6 +35,7 @@ import {
   licenceLine,
   provisionalLines,
   uncheckedLine,
+  axisWords,
 } from "./business-text";
 import { GuidebookScreen } from "./guidebook";
 import {
@@ -507,7 +509,7 @@ async function expectDoneFoundation(root: HTMLElement, m: Messages, g: Guidebook
   ).toEqual([gb.field.never, gb.state.empty]);
   await expect(textOf(identity)).toContain(gb.label.yourWords);
   const points = [...identity.querySelectorAll("[data-field=personality] dl dd")].map(textOf);
-  await expect(points).toEqual(Array.from({ length: 5 }, () => fill(gb.identity.point, { n: 4 })));
+  await expect(points).toEqual(PERSONALITY_AXES.map((axis) => axisWords(m, axis, 4)));
   await expect(textOf(itemEl(root, "identity-frame")).split(gb.identity.hypothesis)).toHaveLength(
     2,
   );

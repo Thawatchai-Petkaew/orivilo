@@ -15,6 +15,7 @@ import { fill, messagesFor } from "../i18n/messages/index";
 import { ENGLISH_READ_VIEW, THAI_READ_VIEW, THAI_VIEW } from "./business-fixtures";
 import {
   appIconWord,
+  axisWords,
   canvasWord,
   colorReason,
   crowdedLine,
@@ -1628,5 +1629,30 @@ describe.each(LOCALES)("nodeStateLine, %s (ORV-355 row 7)", (locale) => {
 
   it("Positioning keeps Not confirmed yet", () => {
     expect(nodeStateLine(m, "positioning", "proposed")).toBe(m.business.state.proposed);
+  });
+});
+
+describe("axis-words-1 (ORV-362 row 2)", () => {
+  const words = (locale: "th" | "en") =>
+    ([1, 2, 3, 4, 5] as const).map((n) => axisWords(messagesFor(locale), "expressive", n));
+
+  it("reads the five points in Thai", () => {
+    expect(words("th")).toEqual([
+      "เรียบนิ่ง",
+      "ค่อนไปทาง เรียบนิ่ง",
+      "อยู่กลางระหว่าง เรียบนิ่ง กับ โดดเด่น",
+      "ค่อนไปทาง โดดเด่น",
+      "โดดเด่น",
+    ]);
+  });
+
+  it("reads the five points in English", () => {
+    expect(words("en")).toEqual([
+      "Quiet",
+      "Leans towards Quiet",
+      "Between Quiet and Bold",
+      "Leans towards Bold",
+      "Bold",
+    ]);
   });
 });

@@ -47,7 +47,12 @@ export type FoundationEditor =
       /** The saved answer the editor was opened on (`savedAnswerOf`); once it differs, the save landed. */
       from?: string | undefined;
     }
-  | { node: "name"; name: string }
+  | {
+      node: "name";
+      name: string;
+      /** The saved name the editor was opened on; absent before one. */
+      from?: string | undefined;
+    }
   | {
       node: "core-idea";
       remember: string;

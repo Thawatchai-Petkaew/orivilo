@@ -268,15 +268,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -290,15 +290,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > all decided logo-mark controls > en: all decided logo-mark controls 1`] = `
@@ -352,7 +352,8 @@ exports[`the words of the node views, en > all decided name controls > en: all d
 Given by you
 Working name
 ORIVILO
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > all decided name read > en: all decided name read 1`] = `
@@ -542,8 +543,8 @@ exports[`the words of the node views, en > architecture no name controls > en: a
 "Name
 Nothing given yet
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > architecture no name read > en: architecture no name read 1`] = `
@@ -699,8 +700,8 @@ exports[`the words of the node views, en > architecture yes name controls > en: 
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > architecture yes name read > en: architecture yes name read 1`] = `
@@ -861,8 +862,8 @@ exports[`the words of the node views, en > colour asks name controls > en: colou
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour asks name read > en: colour asks name read 1`] = `
@@ -1331,15 +1332,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -1353,15 +1354,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour crowded logo-mark controls > en: colour crowded logo-mark controls 1`] = `
@@ -1398,8 +1399,8 @@ exports[`the words of the node views, en > colour crowded name controls > en: co
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour crowded name read > en: colour crowded name read 1`] = `
@@ -1702,15 +1703,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -1724,15 +1725,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour decided logo-mark controls > en: colour decided logo-mark controls 1`] = `
@@ -1769,8 +1770,8 @@ exports[`the words of the node views, en > colour decided name controls > en: co
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour decided name read > en: colour decided name read 1`] = `
@@ -2081,15 +2082,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -2103,15 +2104,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour fallback logo-mark controls > en: colour fallback logo-mark controls 1`] = `
@@ -2148,8 +2149,8 @@ exports[`the words of the node views, en > colour fallback name controls > en: c
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour fallback name read > en: colour fallback name read 1`] = `
@@ -2534,15 +2535,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-3 of 5
+Between Cool and reserved and Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -2556,15 +2557,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-3 of 5
+Between Cool and reserved and Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour gated logo-mark controls > en: colour gated logo-mark controls 1`] = `
@@ -2601,8 +2602,8 @@ exports[`the words of the node views, en > colour gated name controls > en: colo
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour gated name read > en: colour gated name read 1`] = `
@@ -3288,15 +3289,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -3310,15 +3311,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour own caution logo-mark controls > en: colour own caution logo-mark controls 1`] = `
@@ -3355,8 +3356,8 @@ exports[`the words of the node views, en > colour own caution name controls > en
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour own caution name read > en: colour own caution name read 1`] = `
@@ -3814,15 +3815,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-3 of 5
+Between Cool and reserved and Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -3836,15 +3837,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-3 of 5
+Between Cool and reserved and Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour own logo-mark controls > en: colour own logo-mark controls 1`] = `
@@ -3881,8 +3882,8 @@ exports[`the words of the node views, en > colour own name controls > en: colour
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour own name read > en: colour own name read 1`] = `
@@ -4261,15 +4262,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -4283,15 +4284,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour partly logo-mark controls > en: colour partly logo-mark controls 1`] = `
@@ -4328,8 +4329,8 @@ exports[`the words of the node views, en > colour partly name controls > en: col
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour partly name read > en: colour partly name read 1`] = `
@@ -4637,15 +4638,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -4660,15 +4661,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour provisional logo-mark controls > en: colour provisional logo-mark controls 1`] = `
@@ -4705,8 +4706,8 @@ exports[`the words of the node views, en > colour provisional name controls > en
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour provisional name read > en: colour provisional name read 1`] = `
@@ -5010,15 +5011,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -5033,15 +5034,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour unchecked logo-mark controls > en: colour unchecked logo-mark controls 1`] = `
@@ -5078,8 +5079,8 @@ exports[`the words of the node views, en > colour unchecked name controls > en: 
 "Name
 Waits for Positioning
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour unchecked name read > en: colour unchecked name read 1`] = `
@@ -5237,8 +5238,8 @@ exports[`the words of the node views, en > colour waits name controls > en: colo
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour waits name read > en: colour waits name read 1`] = `
@@ -5401,8 +5402,8 @@ exports[`the words of the node views, en > core idea alone name controls > en: c
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > core idea alone name read > en: core idea alone name read 1`] = `
@@ -5567,8 +5568,8 @@ exports[`the words of the node views, en > core idea name controls > en: core id
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > core idea name read > en: core idea name read 1`] = `
@@ -5782,35 +5783,35 @@ If your brand were a person, which three words would people use to describe them
 How should your brand never feel?
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-1 of 5
-2 of 5
-3 of 5
-4 of 5
-5 of 5
+Serious
+Leans towards Serious
+Between Serious and Playful
+Leans towards Playful
+Playful
 From Quiet to Bold
-1 of 5
-2 of 5
-3 of 5
-4 of 5
-5 of 5
+Quiet
+Leans towards Quiet
+Between Quiet and Bold
+Leans towards Bold
+Bold
 From Free and loose to Orderly and precise
-1 of 5
-2 of 5
-3 of 5
-4 of 5
-5 of 5
+Free and loose
+Leans towards Free and loose
+Between Free and loose and Orderly and precise
+Leans towards Orderly and precise
+Orderly and precise
 From Cool and reserved to Warm and friendly
-1 of 5
-2 of 5
-3 of 5
-4 of 5
-5 of 5
+Cool and reserved
+Leans towards Cool and reserved
+Between Cool and reserved and Warm and friendly
+Leans towards Warm and friendly
+Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-1 of 5
-2 of 5
-3 of 5
-4 of 5
-5 of 5
+Everyday and easy to reach
+Leans towards Everyday and easy to reach
+Between Everyday and easy to reach and Premium and exclusive
+Leans towards Premium and exclusive
+Premium and exclusive
 Save this personality
 Cancel"
 `;
@@ -6169,15 +6170,15 @@ Your words, placed here by fixed rules. Not read by AI.
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-2 of 5
+Leans towards Quiet
 From Free and loose to Orderly and precise
-3 of 5
+Between Free and loose and Orderly and precise
 From Cool and reserved to Warm and friendly
-5 of 5
+Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-1 of 5
+Everyday and easy to reach
 Edit"
 `;
 
@@ -6193,15 +6194,15 @@ Your words, placed here by fixed rules. Not read by AI.
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-2 of 5
+Leans towards Quiet
 From Free and loose to Orderly and precise
-3 of 5
+Between Free and loose and Orderly and precise
 From Cool and reserved to Warm and friendly
-5 of 5
+Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-1 of 5"
+Everyday and easy to reach"
 `;
 
 exports[`the words of the node views, en > given logo-mark controls > en: given logo-mark controls 1`] = `
@@ -6238,8 +6239,8 @@ exports[`the words of the node views, en > given name controls > en: given name 
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > given name read > en: given name read 1`] = `
@@ -6621,15 +6622,15 @@ Your words, placed here by fixed rules. Not read by AI.
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-2 of 5
+Leans towards Quiet
 From Free and loose to Orderly and precise
-3 of 5
+Between Free and loose and Orderly and precise
 From Cool and reserved to Warm and friendly
-5 of 5
+Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-1 of 5
+Everyday and easy to reach
 Edit"
 `;
 
@@ -6646,15 +6647,15 @@ Your words, placed here by fixed rules. Not read by AI.
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-2 of 5
+Leans towards Quiet
 From Free and loose to Orderly and precise
-3 of 5
+Between Free and loose and Orderly and precise
 From Cool and reserved to Warm and friendly
-5 of 5
+Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-1 of 5"
+Everyday and easy to reach"
 `;
 
 exports[`the words of the node views, en > given unchecked logo-mark controls > en: given unchecked logo-mark controls 1`] = `
@@ -6691,8 +6692,8 @@ exports[`the words of the node views, en > given unchecked name controls > en: g
 "Name
 Waits for Positioning
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > given unchecked name read > en: given unchecked name read 1`] = `
@@ -6851,7 +6852,8 @@ exports[`the words of the node views, en > logo asks name controls > en: logo as
 Given by you
 Working name
 ORIVILO
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > logo asks name read > en: logo asks name read 1`] = `
@@ -7287,7 +7289,8 @@ exports[`the words of the node views, en > logo long yes name controls > en: log
 Given by you
 Working name
 Chase Manhattan Bank
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > logo long yes name read > en: logo long yes name read 1`] = `
@@ -7463,7 +7466,8 @@ exports[`the words of the node views, en > logo no name controls > en: logo no n
 Given by you
 Working name
 ORIVILO
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > logo no name read > en: logo no name read 1`] = `
@@ -8746,8 +8750,8 @@ exports[`the words of the node views, en > logo waits name controls > en: logo w
 "Name
 Nothing given yet
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > logo waits name read > en: logo waits name read 1`] = `
@@ -8922,7 +8926,8 @@ exports[`the words of the node views, en > logo yes name controls > en: logo yes
 Given by you
 Working name
 ORIVILO
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > logo yes name read > en: logo yes name read 1`] = `
@@ -9083,7 +9088,8 @@ Given by you
 Not yet checked against: Brand architecture
 Working name
 ORIVILO
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > name name read > en: name name read 1`] = `
@@ -9243,8 +9249,8 @@ exports[`the words of the node views, en > open name controls > en: open name co
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > open name read > en: open name read 1`] = `
@@ -11085,8 +11091,8 @@ exports[`the words of the node views, en > skipped name controls > en: skipped n
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > skipped name read > en: skipped name read 1`] = `
@@ -11465,15 +11471,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -11487,15 +11493,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > typography asks logo-mark controls > en: typography asks logo-mark controls 1`] = `
@@ -11532,8 +11538,8 @@ exports[`the words of the node views, en > typography asks name controls > en: t
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > typography asks name read > en: typography asks name read 1`] = `
@@ -11912,15 +11918,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5
+Leans towards Premium and exclusive
 Edit"
 `;
 
@@ -11934,15 +11940,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards Playful
 From Quiet to Bold
-4 of 5
+Leans towards Bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards Orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards Premium and exclusive"
 `;
 
 exports[`the words of the node views, en > typography decided logo-mark controls > en: typography decided logo-mark controls 1`] = `
@@ -11979,8 +11985,8 @@ exports[`the words of the node views, en > typography decided name controls > en
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > typography decided name read > en: typography decided name read 1`] = `
@@ -12172,8 +12178,8 @@ exports[`the words of the node views, en > typography provisional name controls 
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > typography provisional name read > en: typography provisional name read 1`] = `
@@ -12366,8 +12372,8 @@ exports[`the words of the node views, en > typography waits name controls > en: 
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > typography waits name read > en: typography waits name read 1`] = `
@@ -12523,8 +12529,8 @@ exports[`the words of the node views, en > waiting name controls > en: waiting n
 "Name
 Waits for Positioning
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > waiting name read > en: waiting name read 1`] = `
@@ -12731,15 +12737,15 @@ exports[`the words of the node views, th > all decided identity-frame controls >
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -12753,15 +12759,15 @@ exports[`the words of the node views, th > all decided identity-frame read > th:
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > all decided logo-mark controls > th: all decided logo-mark controls 1`] = `
@@ -12815,7 +12821,8 @@ exports[`the words of the node views, th > all decided name controls > th: all d
 คุณกำหนดเอง
 ชื่อใช้งาน
 ORIVILO
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > all decided name read > th: all decided name read 1`] = `
@@ -13005,8 +13012,8 @@ exports[`the words of the node views, th > architecture no name controls > th: a
 "ชื่อแบรนด์
 ยังไม่มีข้อมูล
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > architecture no name read > th: architecture no name read 1`] = `
@@ -13162,8 +13169,8 @@ exports[`the words of the node views, th > architecture yes name controls > th: 
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > architecture yes name read > th: architecture yes name read 1`] = `
@@ -13324,8 +13331,8 @@ exports[`the words of the node views, th > colour asks name controls > th: colou
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour asks name read > th: colour asks name read 1`] = `
@@ -13566,15 +13573,15 @@ exports[`the words of the node views, th > colour crowded identity-frame control
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -13588,15 +13595,15 @@ exports[`the words of the node views, th > colour crowded identity-frame read > 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour crowded logo-mark controls > th: colour crowded logo-mark controls 1`] = `
@@ -13633,8 +13640,8 @@ exports[`the words of the node views, th > colour crowded name controls > th: co
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour crowded name read > th: colour crowded name read 1`] = `
@@ -13841,15 +13848,15 @@ exports[`the words of the node views, th > colour decided identity-frame control
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -13863,15 +13870,15 @@ exports[`the words of the node views, th > colour decided identity-frame read > 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour decided logo-mark controls > th: colour decided logo-mark controls 1`] = `
@@ -13908,8 +13915,8 @@ exports[`the words of the node views, th > colour decided name controls > th: co
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour decided name read > th: colour decided name read 1`] = `
@@ -14124,15 +14131,15 @@ exports[`the words of the node views, th > colour fallback identity-frame contro
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -14146,15 +14153,15 @@ exports[`the words of the node views, th > colour fallback identity-frame read >
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour fallback logo-mark controls > th: colour fallback logo-mark controls 1`] = `
@@ -14191,8 +14198,8 @@ exports[`the words of the node views, th > colour fallback name controls > th: c
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour fallback name read > th: colour fallback name read 1`] = `
@@ -14425,15 +14432,15 @@ exports[`the words of the node views, th > colour gated identity-frame controls 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 3 จาก 5
+อยู่กลางระหว่าง สุขุม วางตัว กับ อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -14447,15 +14454,15 @@ exports[`the words of the node views, th > colour gated identity-frame read > th
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 3 จาก 5
+อยู่กลางระหว่าง สุขุม วางตัว กับ อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour gated logo-mark controls > th: colour gated logo-mark controls 1`] = `
@@ -14492,8 +14499,8 @@ exports[`the words of the node views, th > colour gated name controls > th: colo
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour gated name read > th: colour gated name read 1`] = `
@@ -14847,15 +14854,15 @@ exports[`the words of the node views, th > colour own caution identity-frame con
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -14869,15 +14876,15 @@ exports[`the words of the node views, th > colour own caution identity-frame rea
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour own caution logo-mark controls > th: colour own caution logo-mark controls 1`] = `
@@ -14914,8 +14921,8 @@ exports[`the words of the node views, th > colour own caution name controls > th
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour own caution name read > th: colour own caution name read 1`] = `
@@ -15167,15 +15174,15 @@ exports[`the words of the node views, th > colour own identity-frame controls > 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 3 จาก 5
+อยู่กลางระหว่าง สุขุม วางตัว กับ อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -15189,15 +15196,15 @@ exports[`the words of the node views, th > colour own identity-frame read > th: 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 3 จาก 5
+อยู่กลางระหว่าง สุขุม วางตัว กับ อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour own logo-mark controls > th: colour own logo-mark controls 1`] = `
@@ -15234,8 +15241,8 @@ exports[`the words of the node views, th > colour own name controls > th: colour
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour own name read > th: colour own name read 1`] = `
@@ -15428,15 +15435,15 @@ exports[`the words of the node views, th > colour partly identity-frame controls
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -15450,15 +15457,15 @@ exports[`the words of the node views, th > colour partly identity-frame read > t
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour partly logo-mark controls > th: colour partly logo-mark controls 1`] = `
@@ -15495,8 +15502,8 @@ exports[`the words of the node views, th > colour partly name controls > th: col
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour partly name read > th: colour partly name read 1`] = `
@@ -15708,15 +15715,15 @@ exports[`the words of the node views, th > colour provisional identity-frame con
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -15731,15 +15738,15 @@ exports[`the words of the node views, th > colour provisional identity-frame rea
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour provisional logo-mark controls > th: colour provisional logo-mark controls 1`] = `
@@ -15776,8 +15783,8 @@ exports[`the words of the node views, th > colour provisional name controls > th
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour provisional name read > th: colour provisional name read 1`] = `
@@ -15985,15 +15992,15 @@ exports[`the words of the node views, th > colour unchecked identity-frame contr
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -16008,15 +16015,15 @@ exports[`the words of the node views, th > colour unchecked identity-frame read 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour unchecked logo-mark controls > th: colour unchecked logo-mark controls 1`] = `
@@ -16053,8 +16060,8 @@ exports[`the words of the node views, th > colour unchecked name controls > th: 
 "ชื่อแบรนด์
 รอ จุดยืน ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour unchecked name read > th: colour unchecked name read 1`] = `
@@ -16212,8 +16219,8 @@ exports[`the words of the node views, th > colour waits name controls > th: colo
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour waits name read > th: colour waits name read 1`] = `
@@ -16376,8 +16383,8 @@ exports[`the words of the node views, th > core idea alone name controls > th: c
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > core idea alone name read > th: core idea alone name read 1`] = `
@@ -16542,8 +16549,8 @@ exports[`the words of the node views, th > core idea name controls > th: core id
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > core idea name read > th: core idea name read 1`] = `
@@ -16687,35 +16694,35 @@ exports[`the words of the node views, th > editor identity-frame > th: editor id
 แบรนด์ของคุณไม่ควรให้ความรู้สึกแบบไหน
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 1 จาก 5
-ระดับ 2 จาก 5
-ระดับ 3 จาก 5
-ระดับ 4 จาก 5
-ระดับ 5 จาก 5
+จริงจัง
+ค่อนไปทาง จริงจัง
+อยู่กลางระหว่าง จริงจัง กับ ขี้เล่น
+ค่อนไปทาง ขี้เล่น
+ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 1 จาก 5
-ระดับ 2 จาก 5
-ระดับ 3 จาก 5
-ระดับ 4 จาก 5
-ระดับ 5 จาก 5
+เรียบนิ่ง
+ค่อนไปทาง เรียบนิ่ง
+อยู่กลางระหว่าง เรียบนิ่ง กับ โดดเด่น
+ค่อนไปทาง โดดเด่น
+โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 1 จาก 5
-ระดับ 2 จาก 5
-ระดับ 3 จาก 5
-ระดับ 4 จาก 5
-ระดับ 5 จาก 5
+อิสระ ยืดหยุ่น
+ค่อนไปทาง อิสระ ยืดหยุ่น
+อยู่กลางระหว่าง อิสระ ยืดหยุ่น กับ เป็นระเบียบ แม่นยำ
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
+เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 1 จาก 5
-ระดับ 2 จาก 5
-ระดับ 3 จาก 5
-ระดับ 4 จาก 5
-ระดับ 5 จาก 5
+สุขุม วางตัว
+ค่อนไปทาง สุขุม วางตัว
+อยู่กลางระหว่าง สุขุม วางตัว กับ อบอุ่น เป็นกันเอง
+ค่อนไปทาง อบอุ่น เป็นกันเอง
+อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 1 จาก 5
-ระดับ 2 จาก 5
-ระดับ 3 จาก 5
-ระดับ 4 จาก 5
-ระดับ 5 จาก 5
+ใช้ได้ทุกวัน เข้าถึงง่าย
+ค่อนไปทาง ใช้ได้ทุกวัน เข้าถึงง่าย
+อยู่กลางระหว่าง ใช้ได้ทุกวัน เข้าถึงง่าย กับ หรูหรา พิเศษเฉพาะ
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+หรูหรา พิเศษเฉพาะ
 บันทึกบุคลิกนี้
 ยกเลิก"
 `;
@@ -16888,15 +16895,15 @@ exports[`the words of the node views, th > given identity-frame controls > th: g
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 2 จาก 5
+ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 3 จาก 5
+อยู่กลางระหว่าง อิสระ ยืดหยุ่น กับ เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 5 จาก 5
+อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 1 จาก 5
+ใช้ได้ทุกวัน เข้าถึงง่าย
 แก้ไข"
 `;
 
@@ -16912,15 +16919,15 @@ exports[`the words of the node views, th > given identity-frame read > th: given
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 2 จาก 5
+ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 3 จาก 5
+อยู่กลางระหว่าง อิสระ ยืดหยุ่น กับ เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 5 จาก 5
+อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 1 จาก 5"
+ใช้ได้ทุกวัน เข้าถึงง่าย"
 `;
 
 exports[`the words of the node views, th > given logo-mark controls > th: given logo-mark controls 1`] = `
@@ -16957,8 +16964,8 @@ exports[`the words of the node views, th > given name controls > th: given name 
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > given name read > th: given name read 1`] = `
@@ -17154,15 +17161,15 @@ exports[`the words of the node views, th > given unchecked identity-frame contro
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 2 จาก 5
+ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 3 จาก 5
+อยู่กลางระหว่าง อิสระ ยืดหยุ่น กับ เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 5 จาก 5
+อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 1 จาก 5
+ใช้ได้ทุกวัน เข้าถึงง่าย
 แก้ไข"
 `;
 
@@ -17179,15 +17186,15 @@ exports[`the words of the node views, th > given unchecked identity-frame read >
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 2 จาก 5
+ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 3 จาก 5
+อยู่กลางระหว่าง อิสระ ยืดหยุ่น กับ เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 5 จาก 5
+อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 1 จาก 5"
+ใช้ได้ทุกวัน เข้าถึงง่าย"
 `;
 
 exports[`the words of the node views, th > given unchecked logo-mark controls > th: given unchecked logo-mark controls 1`] = `
@@ -17224,8 +17231,8 @@ exports[`the words of the node views, th > given unchecked name controls > th: g
 "ชื่อแบรนด์
 รอ จุดยืน ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > given unchecked name read > th: given unchecked name read 1`] = `
@@ -17384,7 +17391,8 @@ exports[`the words of the node views, th > logo asks name controls > th: logo as
 คุณกำหนดเอง
 ชื่อใช้งาน
 ORIVILO
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > logo asks name read > th: logo asks name read 1`] = `
@@ -17688,7 +17696,8 @@ exports[`the words of the node views, th > logo long yes name controls > th: log
 คุณกำหนดเอง
 ชื่อใช้งาน
 Chase Manhattan Bank
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > logo long yes name read > th: logo long yes name read 1`] = `
@@ -17864,7 +17873,8 @@ exports[`the words of the node views, th > logo no name controls > th: logo no n
 คุณกำหนดเอง
 ชื่อใช้งาน
 ORIVILO
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > logo no name read > th: logo no name read 1`] = `
@@ -18595,8 +18605,8 @@ exports[`the words of the node views, th > logo waits name controls > th: logo w
 "ชื่อแบรนด์
 ยังไม่มีข้อมูล
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > logo waits name read > th: logo waits name read 1`] = `
@@ -18771,7 +18781,8 @@ exports[`the words of the node views, th > logo yes name controls > th: logo yes
 คุณกำหนดเอง
 ชื่อใช้งาน
 ORIVILO
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > logo yes name read > th: logo yes name read 1`] = `
@@ -18932,7 +18943,8 @@ exports[`the words of the node views, th > name name controls > th: name name co
 ยังไม่ได้ตรวจทานกับ: โครงสร้างแบรนด์
 ชื่อใช้งาน
 ORIVILO
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > name name read > th: name name read 1`] = `
@@ -19092,8 +19104,8 @@ exports[`the words of the node views, th > open name controls > th: open name co
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > open name read > th: open name read 1`] = `
@@ -20934,8 +20946,8 @@ exports[`the words of the node views, th > skipped name controls > th: skipped n
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > skipped name read > th: skipped name read 1`] = `
@@ -21128,15 +21140,15 @@ exports[`the words of the node views, th > typography asks identity-frame contro
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -21150,15 +21162,15 @@ exports[`the words of the node views, th > typography asks identity-frame read >
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > typography asks logo-mark controls > th: typography asks logo-mark controls 1`] = `
@@ -21195,8 +21207,8 @@ exports[`the words of the node views, th > typography asks name controls > th: t
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > typography asks name read > th: typography asks name read 1`] = `
@@ -21389,15 +21401,15 @@ exports[`the words of the node views, th > typography decided identity-frame con
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
 `;
 
@@ -21411,15 +21423,15 @@ exports[`the words of the node views, th > typography decided identity-frame rea
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > typography decided logo-mark controls > th: typography decided logo-mark controls 1`] = `
@@ -21456,8 +21468,8 @@ exports[`the words of the node views, th > typography decided name controls > th
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > typography decided name read > th: typography decided name read 1`] = `
@@ -21649,8 +21661,8 @@ exports[`the words of the node views, th > typography provisional name controls 
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > typography provisional name read > th: typography provisional name read 1`] = `
@@ -21843,8 +21855,8 @@ exports[`the words of the node views, th > typography waits name controls > th: 
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > typography waits name read > th: typography waits name read 1`] = `
@@ -22000,8 +22012,8 @@ exports[`the words of the node views, th > waiting name controls > th: waiting n
 "ชื่อแบรนด์
 รอ จุดยืน ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > waiting name read > th: waiting name read 1`] = `

@@ -1,4 +1,5 @@
 import {
+  type AxisPoint,
   BUSINESS_FIELDS,
   type BusinessFieldId,
   type BusinessFieldLabelKey,
@@ -21,6 +22,7 @@ import {
   PALETTE_ROLES,
   type PaletteCheck,
   type PaletteFailure,
+  type PersonalityAxis,
   PROXY_QUESTIONS,
   type ProxyQuestionId,
   type TypographyScripts,
@@ -646,6 +648,17 @@ export function formatSavedAt(iso: string, locale: Locale): string {
     timeStyle: "short",
     timeZone: "Asia/Bangkok",
   }).format(date);
+}
+
+/**
+ * A personality point as words from the scale's two ends (`axis-words-1`, ORV-362): the end's own
+ * word at 1 and 5, "leans towards" it at 2 and 4, between the two at 3. Never a level number.
+ */
+export function axisWords(m: Messages, axis: PersonalityAxis, point: AxisPoint): string {
+  const { low, high } = m.business.axis[axis];
+  if (point === 3) return fill(m.business.identity.between, { low, high });
+  const end = point < 3 ? low : high;
+  return point === 1 || point === 5 ? end : fill(m.business.identity.leans, { end });
 }
 
 /** Notes, meta: the `FIELD_NOTE` of the brand report. */
