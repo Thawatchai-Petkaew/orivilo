@@ -199,7 +199,8 @@ const fetchSpy =
   >();
 vi.stubGlobal("fetch", fetchSpy);
 
-const { choosePositioning, draftPositioning } = await import("./positioning-actions");
+const { choosePositioning } = await import("./positioning-actions");
+const { draftPositioning } = await import("../../server/positioning-door");
 const { BusinessError, Denied } = await import("@orivilo/auth");
 const { MissingEnvError } = await import("@orivilo/db");
 

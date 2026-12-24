@@ -82,7 +82,7 @@ The number on the plane and the words in the list change with the data, with no 
 - Stop and go are one button in one place, so focus stays and a double press does no harm. If the run ends while it has focus, focus goes to the next step's button; from the floating line, to the step's scroll region.
 - The plane is the page's one live status. Cards and list do not speak.
 - The floating line says the same in one line: On, Stopping, Stopped, no answer, failed. It leaves out a failure that the open step's own slot shows. It goes when the run ends well.
-- "AI has read your answers" (ORV-373 row 7) is not drawn while the run is on, so the board does not start lower.
+- "AI has read your answers" (ORV-373 row 7) is a note of the page's header, beside the saved date. It takes no height of its own, so it stands while the run is on too.
 
 ## 6. A node on the board and in the list
 

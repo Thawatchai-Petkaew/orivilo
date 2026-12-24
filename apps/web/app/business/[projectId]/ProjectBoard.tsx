@@ -347,7 +347,7 @@ export function ProjectBoard({
           const outcome = await ask("logo");
           return outcome.ok
             ? { answer: { kind: "drawn" }, refresh: true }
-            : { answer: logoDrawAnswerOf(outcome, Date.now()), refresh: false };
+            : { answer: logoDrawAnswerOf(outcome), refresh: false };
         } catch {
           return { answer: { kind: "unavailable" }, refresh: false };
         }

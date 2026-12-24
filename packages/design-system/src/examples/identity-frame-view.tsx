@@ -16,10 +16,9 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Field, Panel, RadioGroup, RadioGroupItem, Textarea } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
-import { axisWords, FIELD_NOTE } from "./business-text";
+import { axisPointName, axisWords, FIELD_NOTE } from "./business-text";
 import {
   AnswerField,
-  DraftStopped,
   editorDone,
   FailureRegion,
   FIELD_GRID,
@@ -370,11 +369,11 @@ export function IdentityFrameView({
                       <RadioGroupItem
                         key={n}
                         value={String(n)}
-                        // The digit is what shows; the point's words are the radio's name.
+                        // The digit is what shows; the radio's name starts with it, then the words.
                         label={
                           <span className="relative">
                             <span aria-hidden="true">{n}</span>
-                            <span className="sr-only">{axisWords(m, axis, n)}</span>
+                            <span className="sr-only">{axisPointName(m, axis, n)}</span>
                           </span>
                         }
                       />
@@ -389,11 +388,14 @@ export function IdentityFrameView({
                     <span className="min-w-0">{m.business.axis[axis].low}</span>
                     <span className="min-w-0 text-end">{m.business.axis[axis].high}</span>
                   </div>
-                  {/* The chosen point in words; its line is held while empty, so nothing moves.
-                      The checked radio's name already says it. */}
-                  <p aria-hidden="true" className="text-body-sm" data-axis-words>
-                    {point === undefined ? "\u00a0" : axisWords(m, axis, point)}
-                  </p>
+                  {/* The chosen point in words; its line is held while empty, so nothing moves,
+                      but not under an error, which stands next to its own scale. The checked
+                      radio's name already says it. */}
+                  {problemAt(axisPath(axis)) ? null : (
+                    <p aria-hidden="true" className="text-body-sm" data-axis-words>
+                      {point === undefined ? "\u00a0" : axisWords(m, axis, point)}
+                    </p>
+                  )}
                 </Field>
               </div>
             );
@@ -404,7 +406,6 @@ export function IdentityFrameView({
             <Button
               variant="primary"
               data-choice="save"
-              data-next-action={answer === null && editor.draft ? "" : undefined}
               aria-disabled={inert}
               loading={busy && pressed === "save"}
               loadingLabel={m.business.positioning.saving}
@@ -523,7 +524,7 @@ export function IdentityFrameView({
                   aria-disabled={inert}
                   onClick={() => node.draft && open(draftEditorOf(node.draft))}
                 >
-                  {m.business.positioning.edit}
+                  {m.business.draft.see}
                 </Button>
               ) : null}
               {offers("describe") ? describeButton : null}
@@ -542,7 +543,6 @@ export function IdentityFrameView({
             </div>
           </div>
           <FailureRegion line={controls.failure} />
-          {controls.onDraft === undefined ? null : <DraftStopped stopped={controls.stopped} />}
         </div>
       )}
     </>

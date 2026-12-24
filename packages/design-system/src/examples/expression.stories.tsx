@@ -4611,7 +4611,7 @@ async function logoDecidePlay(canvasElement: HTMLElement, m: Messages, yes: bool
   // Before the answer the rules' type stands as a draft (ORV-374): no reason and no rule line.
   await expect(linesOf(fieldOf(v, "logoType"))).toEqual([
     m.business.field.logoType,
-    m.business.logoType.wordmark,
+    m.business.logoType.symbolPlusName,
     m.business.mark.assumed,
   ]);
   await expect(v.querySelector("[data-name-length], [data-marks], [data-ask]")).toBeNull();
@@ -4852,8 +4852,8 @@ async function logoWaitsPlay(canvasElement: HTMLElement, m: Messages) {
       m.business.field.logoType,
       ...(name === "waits-name"
         ? [
-            // The English project's name is past a wordmark's length, the Thai one is not.
-            m === th ? m.business.logoType.wordmark : m.business.logoType.symbolPlusName,
+            // The run drafts a symbol with the name for every brand, a short name too.
+            m.business.logoType.symbolPlusName,
             m.business.mark.assumed,
           ]
         : [m.business.state.empty]),
@@ -4886,7 +4886,7 @@ async function logoWaitsPlay(canvasElement: HTMLElement, m: Messages) {
   ]);
   await expect(linesOf(fieldOf(unanswered, "logoType"))).toEqual([
     m.business.field.logoType,
-    m.business.logoType.wordmark,
+    m.business.logoType.symbolPlusName,
     m.business.mark.assumed,
   ]);
   const decided = logoAt(canvasElement, "decided-readonly");

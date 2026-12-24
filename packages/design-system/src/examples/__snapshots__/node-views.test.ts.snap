@@ -2619,7 +2619,7 @@ Leans towards bold
 From Free and loose to Orderly and precise
 Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-Halfway from cool and reserved to warm and friendly
+In the middle
 From Everyday and easy to reach to Premium and exclusive
 Leans towards premium and exclusive
 Edit"
@@ -2641,7 +2641,7 @@ Leans towards bold
 From Free and loose to Orderly and precise
 Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-Halfway from cool and reserved to warm and friendly
+In the middle
 From Everyday and easy to reach to Premium and exclusive
 Leans towards premium and exclusive"
 `;
@@ -3935,7 +3935,7 @@ Leans towards bold
 From Free and loose to Orderly and precise
 Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-Halfway from cool and reserved to warm and friendly
+In the middle
 From Everyday and easy to reach to Premium and exclusive
 Leans towards premium and exclusive
 Edit"
@@ -3957,7 +3957,7 @@ Leans towards bold
 From Free and loose to Orderly and precise
 Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-Halfway from cool and reserved to warm and friendly
+In the middle
 From Everyday and easy to reach to Premium and exclusive
 Leans towards premium and exclusive"
 `;
@@ -5983,35 +5983,35 @@ If your brand were a person, which three words would people use to describe them
 How should your brand never feel?
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-Serious
-Leans towards serious
-Halfway from serious to playful
-Leans towards playful
-Playful
+1, serious
+2, leans towards serious
+3, in the middle
+4, leans towards playful
+5, playful
 From Quiet to Bold
-Quiet
-Leans towards quiet
-Halfway from quiet to bold
-Leans towards bold
-Bold
+1, quiet
+2, leans towards quiet
+3, in the middle
+4, leans towards bold
+5, bold
 From Free and loose to Orderly and precise
-Free and loose
-Leans towards free and loose
-Halfway from free and loose to orderly and precise
-Leans towards orderly and precise
-Orderly and precise
+1, free and loose
+2, leans towards free and loose
+3, in the middle
+4, leans towards orderly and precise
+5, orderly and precise
 From Cool and reserved to Warm and friendly
-Cool and reserved
-Leans towards cool and reserved
-Halfway from cool and reserved to warm and friendly
-Leans towards warm and friendly
-Warm and friendly
+1, cool and reserved
+2, leans towards cool and reserved
+3, in the middle
+4, leans towards warm and friendly
+5, warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-Everyday and easy to reach
-Leans towards everyday and easy to reach
-Halfway from everyday and easy to reach to premium and exclusive
-Leans towards premium and exclusive
-Premium and exclusive
+1, everyday and easy to reach
+2, leans towards everyday and easy to reach
+3, in the middle
+4, leans towards premium and exclusive
+5, premium and exclusive
 Save this personality
 Cancel"
 `;
@@ -6380,7 +6380,7 @@ Leans towards playful
 From Quiet to Bold
 Leans towards quiet
 From Free and loose to Orderly and precise
-Halfway from free and loose to orderly and precise
+In the middle
 From Cool and reserved to Warm and friendly
 Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
@@ -6404,7 +6404,7 @@ Leans towards playful
 From Quiet to Bold
 Leans towards quiet
 From Free and loose to Orderly and precise
-Halfway from free and loose to orderly and precise
+In the middle
 From Cool and reserved to Warm and friendly
 Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
@@ -6852,7 +6852,7 @@ Leans towards playful
 From Quiet to Bold
 Leans towards quiet
 From Free and loose to Orderly and precise
-Halfway from free and loose to orderly and precise
+In the middle
 From Cool and reserved to Warm and friendly
 Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
@@ -6877,7 +6877,7 @@ Leans towards playful
 From Quiet to Bold
 Leans towards quiet
 From Free and loose to Orderly and precise
-Halfway from free and loose to orderly and precise
+In the middle
 From Cool and reserved to Warm and friendly
 Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
@@ -7073,7 +7073,7 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Wordmark: the name itself is the logo
+Symbol plus name
 Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
@@ -7084,7 +7084,7 @@ Waits for your answer
 Small square mark
 Nothing given yet
 Logo type
-Wordmark: the name itself is the logo
+Symbol plus name
 Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
@@ -9320,7 +9320,7 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Wordmark: the name itself is the logo
+Symbol plus name
 Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
@@ -9331,7 +9331,7 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Wordmark: the name itself is the logo
+Symbol plus name
 Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
@@ -13321,7 +13321,7 @@ exports[`the words of the node views, th > architecture no logo-type controls > 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -13332,7 +13332,7 @@ exports[`the words of the node views, th > architecture no logo-type read > th: 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -13646,7 +13646,7 @@ exports[`the words of the node views, th > colour asks logo-type controls > th: 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -13657,7 +13657,7 @@ exports[`the words of the node views, th > colour asks logo-type read > th: colo
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -13985,7 +13985,7 @@ exports[`the words of the node views, th > colour crowded logo-type controls > t
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -13996,7 +13996,7 @@ exports[`the words of the node views, th > colour crowded logo-type read > th: c
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -14290,7 +14290,7 @@ exports[`the words of the node views, th > colour decided logo-type controls > t
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -14301,7 +14301,7 @@ exports[`the words of the node views, th > colour decided logo-type read > th: c
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -14603,7 +14603,7 @@ exports[`the words of the node views, th > colour fallback logo-type controls > 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -14614,7 +14614,7 @@ exports[`the words of the node views, th > colour fallback logo-type read > th: 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -14889,7 +14889,7 @@ exports[`the words of the node views, th > colour gated identity-frame controls 
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
 ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-อยู่กลางระหว่าง สุขุม วางตัว กับ อบอุ่น เป็นกันเอง
+อยู่ตรงกลาง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
 ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
@@ -14911,7 +14911,7 @@ exports[`the words of the node views, th > colour gated identity-frame read > th
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
 ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-อยู่กลางระหว่าง สุขุม วางตัว กับ อบอุ่น เป็นกันเอง
+อยู่ตรงกลาง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
 ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
@@ -14934,7 +14934,7 @@ exports[`the words of the node views, th > colour gated logo-type controls > th:
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -14945,7 +14945,7 @@ exports[`the words of the node views, th > colour gated logo-type read > th: col
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -15388,7 +15388,7 @@ exports[`the words of the node views, th > colour own caution logo-type controls
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -15399,7 +15399,7 @@ exports[`the words of the node views, th > colour own caution logo-type read > t
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -15691,7 +15691,7 @@ exports[`the words of the node views, th > colour own identity-frame controls > 
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
 ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-อยู่กลางระหว่าง สุขุม วางตัว กับ อบอุ่น เป็นกันเอง
+อยู่ตรงกลาง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
 ค่อนไปทาง หรูหรา พิเศษเฉพาะ
 แก้ไข"
@@ -15713,7 +15713,7 @@ exports[`the words of the node views, th > colour own identity-frame read > th: 
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
 ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-อยู่กลางระหว่าง สุขุม วางตัว กับ อบอุ่น เป็นกันเอง
+อยู่ตรงกลาง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
 ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
@@ -15736,7 +15736,7 @@ exports[`the words of the node views, th > colour own logo-type controls > th: c
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -15747,7 +15747,7 @@ exports[`the words of the node views, th > colour own logo-type read > th: colou
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -16031,7 +16031,7 @@ exports[`the words of the node views, th > colour partly logo-type controls > th
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -16042,7 +16042,7 @@ exports[`the words of the node views, th > colour partly logo-type read > th: co
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -16342,7 +16342,7 @@ exports[`the words of the node views, th > colour provisional logo-type controls
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -16353,7 +16353,7 @@ exports[`the words of the node views, th > colour provisional logo-type read > t
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -16832,7 +16832,7 @@ exports[`the words of the node views, th > colour waits logo-type controls > th:
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -16843,7 +16843,7 @@ exports[`the words of the node views, th > colour waits logo-type read > th: col
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -17002,7 +17002,7 @@ exports[`the words of the node views, th > core idea alone logo-type controls > 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -17013,7 +17013,7 @@ exports[`the words of the node views, th > core idea alone logo-type read > th: 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -17174,7 +17174,7 @@ exports[`the words of the node views, th > core idea logo-type controls > th: co
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -17185,7 +17185,7 @@ exports[`the words of the node views, th > core idea logo-type read > th: core i
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -17339,35 +17339,35 @@ exports[`the words of the node views, th > editor identity-frame > th: editor id
 แบรนด์ของคุณไม่ควรให้ความรู้สึกแบบไหน
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-จริงจัง
-ค่อนไปทาง จริงจัง
-อยู่กลางระหว่าง จริงจัง กับ ขี้เล่น
-ค่อนไปทาง ขี้เล่น
-ขี้เล่น
+1, จริงจัง
+2, ค่อนไปทาง จริงจัง
+3, อยู่ตรงกลาง
+4, ค่อนไปทาง ขี้เล่น
+5, ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-เรียบนิ่ง
-ค่อนไปทาง เรียบนิ่ง
-อยู่กลางระหว่าง เรียบนิ่ง กับ โดดเด่น
-ค่อนไปทาง โดดเด่น
-โดดเด่น
+1, เรียบนิ่ง
+2, ค่อนไปทาง เรียบนิ่ง
+3, อยู่ตรงกลาง
+4, ค่อนไปทาง โดดเด่น
+5, โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-อิสระ ยืดหยุ่น
-ค่อนไปทาง อิสระ ยืดหยุ่น
-อยู่กลางระหว่าง อิสระ ยืดหยุ่น กับ เป็นระเบียบ แม่นยำ
-ค่อนไปทาง เป็นระเบียบ แม่นยำ
-เป็นระเบียบ แม่นยำ
+1, อิสระ ยืดหยุ่น
+2, ค่อนไปทาง อิสระ ยืดหยุ่น
+3, อยู่ตรงกลาง
+4, ค่อนไปทาง เป็นระเบียบ แม่นยำ
+5, เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-สุขุม วางตัว
-ค่อนไปทาง สุขุม วางตัว
-อยู่กลางระหว่าง สุขุม วางตัว กับ อบอุ่น เป็นกันเอง
-ค่อนไปทาง อบอุ่น เป็นกันเอง
-อบอุ่น เป็นกันเอง
+1, สุขุม วางตัว
+2, ค่อนไปทาง สุขุม วางตัว
+3, อยู่ตรงกลาง
+4, ค่อนไปทาง อบอุ่น เป็นกันเอง
+5, อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ใช้ได้ทุกวัน เข้าถึงง่าย
-ค่อนไปทาง ใช้ได้ทุกวัน เข้าถึงง่าย
-อยู่กลางระหว่าง ใช้ได้ทุกวัน เข้าถึงง่าย กับ หรูหรา พิเศษเฉพาะ
-ค่อนไปทาง หรูหรา พิเศษเฉพาะ
-หรูหรา พิเศษเฉพาะ
+1, ใช้ได้ทุกวัน เข้าถึงง่าย
+2, ค่อนไปทาง ใช้ได้ทุกวัน เข้าถึงง่าย
+3, อยู่ตรงกลาง
+4, ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+5, หรูหรา พิเศษเฉพาะ
 บันทึกบุคลิกนี้
 ยกเลิก"
 `;
@@ -17550,7 +17550,7 @@ exports[`the words of the node views, th > given identity-frame controls > th: g
 จาก เรียบนิ่ง ถึง โดดเด่น
 ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-อยู่กลางระหว่าง อิสระ ยืดหยุ่น กับ เป็นระเบียบ แม่นยำ
+อยู่ตรงกลาง
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
 อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
@@ -17574,7 +17574,7 @@ exports[`the words of the node views, th > given identity-frame read > th: given
 จาก เรียบนิ่ง ถึง โดดเด่น
 ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-อยู่กลางระหว่าง อิสระ ยืดหยุ่น กับ เป็นระเบียบ แม่นยำ
+อยู่ตรงกลาง
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
 อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
@@ -17599,7 +17599,7 @@ exports[`the words of the node views, th > given logo-type controls > th: given 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -17610,7 +17610,7 @@ exports[`the words of the node views, th > given logo-type read > th: given logo
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -17848,7 +17848,7 @@ exports[`the words of the node views, th > given unchecked identity-frame contro
 จาก เรียบนิ่ง ถึง โดดเด่น
 ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-อยู่กลางระหว่าง อิสระ ยืดหยุ่น กับ เป็นระเบียบ แม่นยำ
+อยู่ตรงกลาง
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
 อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
@@ -17873,7 +17873,7 @@ exports[`the words of the node views, th > given unchecked identity-frame read >
 จาก เรียบนิ่ง ถึง โดดเด่น
 ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-อยู่กลางระหว่าง อิสระ ยืดหยุ่น กับ เป็นระเบียบ แม่นยำ
+อยู่ตรงกลาง
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
 อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
@@ -18081,7 +18081,7 @@ exports[`the words of the node views, th > logo asks logo-type controls > th: lo
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -18092,7 +18092,7 @@ exports[`the words of the node views, th > logo asks logo-type read > th: logo a
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -19302,7 +19302,7 @@ exports[`the words of the node views, th > logo waits logo-type controls > th: l
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -19313,7 +19313,7 @@ exports[`the words of the node views, th > logo waits logo-type read > th: logo 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -19644,7 +19644,7 @@ exports[`the words of the node views, th > name logo-type controls > th: name lo
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -19655,7 +19655,7 @@ exports[`the words of the node views, th > name logo-type read > th: name logo-t
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -19813,7 +19813,7 @@ exports[`the words of the node views, th > open logo-type controls > th: open lo
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -19824,7 +19824,7 @@ exports[`the words of the node views, th > open logo-type read > th: open logo-t
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -21664,7 +21664,7 @@ exports[`the words of the node views, th > skipped logo-type controls > th: skip
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -21675,7 +21675,7 @@ exports[`the words of the node views, th > skipped logo-type read > th: skipped 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -21959,7 +21959,7 @@ exports[`the words of the node views, th > typography asks logo-type controls > 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -21970,7 +21970,7 @@ exports[`the words of the node views, th > typography asks logo-type read > th: 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -22254,7 +22254,7 @@ exports[`the words of the node views, th > typography decided logo-type controls
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -22265,7 +22265,7 @@ exports[`the words of the node views, th > typography decided logo-type read > t
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -22453,7 +22453,7 @@ exports[`the words of the node views, th > typography provisional logo-type cont
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -22464,7 +22464,7 @@ exports[`the words of the node views, th > typography provisional logo-type read
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -22653,7 +22653,7 @@ exports[`the words of the node views, th > typography waits logo-type controls >
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
@@ -22664,7 +22664,7 @@ exports[`the words of the node views, th > typography waits logo-type read > th:
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-โลโก้ตัวอักษร: ใช้ชื่อแบรนด์เป็นโลโก้
+สัญลักษณ์คู่กับชื่อ
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;

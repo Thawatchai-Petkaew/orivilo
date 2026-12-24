@@ -28,7 +28,6 @@ import {
 } from "../components/icons";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
-import { Notice } from "./brand-report";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
 import { boardGraphOf, BUSINESS_STAGES } from "./business-graph";
 import {
@@ -168,8 +167,7 @@ export interface BoardFoundationControls {
   pending: FoundationControls["pending"];
   /** What the last entry asked from each step got back, when it was not saved. */
   outcomes?:
-    | Partial<Record<FoundationId, Pick<FoundationControls, "problems" | "failure" | "stopped">>>
-    | undefined;
+    Partial<Record<FoundationId, Pick<FoundationControls, "problems" | "failure">>> | undefined;
   /** Asks for the brand draft from a step (ORV-362). Absent, no Draft button is drawn. */
   onDraft?: ((from: FoundationId) => void) | undefined;
   /** `from` is the step that asked: the Colour step also enters the competitors' colours. */
@@ -493,7 +491,6 @@ function ReadyBoard({
       elsewhere: own ? false : elsewhere,
       problems: foundation.outcomes?.[id]?.problems,
       failure: foundation.outcomes?.[id]?.failure,
-      stopped: foundation.outcomes?.[id]?.stopped,
       onDraft:
         foundation.onDraft === undefined
           ? undefined
@@ -584,8 +581,17 @@ function ReadyBoard({
         title={<bdi>{view.projectName}</bdi>}
         description={<Phrases text={m.business.board.lede} />}
         meta={
-          <span className={FIELD_NOTE}>
-            {fill(m.business.board.savedAt, { date: formatSavedAt(view.savedAt, locale) })}
+          // The note stands beside the date, so it takes no height from the board and the step
+          // (ORV-373). Wrapped, it starts on the date's own edge.
+          <span className="flex min-w-0 flex-wrap gap-x-4">
+            <span className={FIELD_NOTE}>
+              {fill(m.business.board.savedAt, { date: formatSavedAt(view.savedAt, locale) })}
+            </span>
+            {view.reading.status === "model" ? (
+              <span className={FIELD_NOTE} data-ai-read="">
+                {m.business.board.aiRead}
+              </span>
+            ) : null}
           </span>
         }
         actions={
@@ -601,11 +607,6 @@ function ReadyBoard({
           </>
         }
       />
-      {view.reading.status === "model" && !quiet ? (
-        <div data-ai-read="">
-          <Notice variant="info" text={m.business.board.aiRead} live="off" />
-        </div>
-      ) : null}
       {view.reading.status === "rule-based" ? (
         <Alert
           variant="info"

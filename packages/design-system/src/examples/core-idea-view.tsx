@@ -16,7 +16,6 @@ import { FIELD_NOTE, labelOfKey } from "./business-text";
 import { Phrases } from "./color-view";
 import {
   AnswerField,
-  DraftStopped,
   editorDone,
   FailureRegion,
   FIELD_GRID,
@@ -301,11 +300,6 @@ export function CoreIdeaView({
   if (editor !== null && editing === null && controls !== undefined) {
     return (
       <div ref={editorBox} className="flex min-w-0 flex-col gap-6" data-editor>
-        {chosen === undefined && (marked || editor.draft === undefined) ? null : (
-          <p className={FIELD_NOTE} data-drafted-by="">
-            {chosen ?? m.business.draft.by}
-          </p>
-        )}
         <Field
           label={m.business.question.remember}
           error={errorOf(PATHS.remember, undefined, ANSWER_MAX_CHARS)}
@@ -321,7 +315,16 @@ export function CoreIdeaView({
             }}
           />
         </Field>
-        {statementField(m.business.field.coreIdea, editor)}
+        {/* Who made the idea is said under its own field, as on a drafted option. */}
+        <div className="flex min-w-0 flex-col gap-1">
+          {statementField(m.business.field.coreIdea, editor)}
+          {/* On the board the slot above already says an AI wrote the draft. */}
+          {chosen === undefined && (marked || editor.draft === undefined) ? null : (
+            <p className={FIELD_NOTE} data-drafted-by="">
+              {chosen ?? m.business.draft.by}
+            </p>
+          )}
+        </div>
         <div className="flex min-w-0 flex-col">
           {saveAndCancel}
           <FailureRegion line={controls.failure} />
@@ -393,7 +396,10 @@ export function CoreIdeaView({
                                 <Badge size="sm">{m.business.mark.carried}</Badge>
                               ) : null}
                             </div>
-                            <p className="whitespace-pre-wrap" data-option-statement="">
+                            <p
+                              className="whitespace-pre-wrap text-body-md"
+                              data-option-statement=""
+                            >
                               <bdi>{item.statement}</bdi>
                             </p>
                           </>
@@ -530,7 +536,6 @@ export function CoreIdeaView({
             )}
           </div>
           <FailureRegion line={failedOption === undefined ? controls.failure : undefined} />
-          {controls.onDraft === undefined ? null : <DraftStopped stopped={controls.stopped} />}
         </div>
       )}
     </>

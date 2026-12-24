@@ -181,7 +181,6 @@ type Controls = {
   pending: "saving" | "drafting" | null;
   problem: "required" | "too-long" | null;
   failure: string | undefined;
-  stopped: string | undefined;
   onChoose: (request: unknown) => void;
   onDraft: () => void;
   onDismiss: () => void;
@@ -189,7 +188,6 @@ type Controls = {
 type Outcome = {
   problems: { path: string; kind: string }[] | null;
   failure: string | undefined;
-  stopped?: boolean;
 };
 type BoardFoundation = {
   pending: "saving" | "drafting" | null;

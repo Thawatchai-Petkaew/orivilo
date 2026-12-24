@@ -81,8 +81,6 @@ export interface FoundationControls {
   problems?: EntryProblem[] | null | undefined;
   /** A line already resolved by the caller (signed out, rate limited, failed), kept under the controls. */
   failure?: string | undefined;
-  /** The brand draft this step asked for did not come: the view shows its one line. */
-  stopped?: boolean | undefined;
   /** Asks for the brand draft (ORV-362). Absent, no Draft button is drawn. */
   onDraft?: (() => void) | undefined;
   /** Called with an entry the view has checked; the caller checks again and calls the action. */

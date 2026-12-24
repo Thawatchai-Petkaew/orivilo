@@ -102,8 +102,8 @@ function Host({
 }: {
   /** The view this tab reads after the same answer was saved in another tab; a button brings it. */
   elsewhere?: BusinessView;
-  /** What a Draft press gives: the view with the stored draft, or "stopped". Absent, no Draft button. */
-  drafted?: BusinessView | "stopped";
+  /** What a Draft press gives: the view with the stored draft. Absent, no Draft button. */
+  drafted?: BusinessView;
   locale: Lang;
   initial: BusinessView;
   readOnly?: boolean;
@@ -120,7 +120,6 @@ function Host({
 }) {
   const [view, setView] = useState(initial);
   const [pending, setPending] = useState<"saving" | "drafting" | null>(null);
-  const [stopped, setStopped] = useState(false);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [problems, setProblems] = useState<EntryProblem[] | undefined>(undefined);
   const [editor, setEditor] = useState<FoundationEditor>(null);
@@ -151,16 +150,13 @@ function Host({
                 problems,
                 failure,
                 onEnter,
-                stopped,
                 onDraft:
                   drafted === undefined
                     ? undefined
                     : () => {
-                        setStopped(false);
                         setPending("drafting");
                         void asked().then(() => {
-                          if (drafted === "stopped") setStopped(true);
-                          else setView(drafted);
+                          setView(drafted);
                           setPending(null);
                         });
                       },
@@ -453,7 +449,11 @@ async function expectScaleRows(v: HTMLElement, m: Messages) {
       0.5,
     );
     for (const [i, radio] of radios.entries()) {
-      await expect(radio).toHaveAccessibleName(axisWords(m, axis, (i + 1) as 1 | 2 | 3 | 4 | 5));
+      // ORV-373 sign-off F9: the name starts with the digit that shows.
+      const words = axisWords(m, axis, (i + 1) as 1 | 2 | 3 | 4 | 5);
+      await expect(radio).toHaveAccessibleName(
+        `${i + 1}, ${words.charAt(0).toLowerCase()}${words.slice(1)}`,
+      );
       const shown = (rows[i] as HTMLElement).querySelector("label [aria-hidden]") as HTMLElement;
       await expect(shown).toBeVisible();
       await expect(textOf(shown)).toBe(String(i + 1));
@@ -555,6 +555,14 @@ async function invalidPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   );
   await expect(warm.querySelector('[role="radiogroup"]')).toHaveAttribute("aria-invalid", "true");
   await focusedIs(radiosOf(warm)[0] as HTMLElement);
+  // ORV-373 sign-off F6: no empty line is held, so the error stands under its own scale.
+  await expect(warm.querySelector("[data-axis-words]")).toBeNull();
+  const error = within(warm).getByText(m.business.identity.axesRequired);
+  const ends = warm.querySelector("[data-ends]") as HTMLElement;
+  await expect(error.getBoundingClientRect().top - ends.getBoundingClientRect().bottom).toBeCloseTo(
+    8,
+    0,
+  );
   await expect(checkedIn(warm)).toBe(0);
   for (const axis of PERSONALITY_AXES.filter((a) => a !== "warm")) {
     await expect(scaleOf(v, axis).querySelector("[aria-invalid]")).toBeNull();
@@ -2341,7 +2349,7 @@ export const IdentityDraftEnglish: Story = draftStory("en");
 
 /** A stored draft fills the fields on arrival; Cancel saves nothing and keeps a way back to it. */
 export const IdentityDraftCancelled: Story = {
-  render: () => <Host locale="th" initial={draftedView("th")} drafted="stopped" />,
+  render: () => <Host locale="th" initial={draftedView("th")} drafted={draftedView("th")} />,
   play: async ({ canvasElement }) => {
     enter.mockReset();
     const v = viewOf(canvasElement);
@@ -2349,6 +2357,8 @@ export const IdentityDraftCancelled: Story = {
     await userEvent.click(choiceIn(v, "cancel"));
     await expect(v.querySelector("[data-editor]")).toBeNull();
     await expect(choicesIn(v)).toEqual(["editDraft", "describe", "skip"]);
+    // ORV-373 sign-off F4: the button says what comes back.
+    await expect(textOf(choiceIn(v, "editDraft"))).toBe(th.business.draft.see);
     await focusedIs(choiceIn(v, "editDraft"));
     await userEvent.click(choiceIn(v, "editDraft"));
     await expectFilled(v, th, "th");
@@ -2357,29 +2367,6 @@ export const IdentityDraftCancelled: Story = {
     await userEvent.click(choiceIn(v, "describe"));
     await expect(textareasOf(v).map((t) => t.value)).toEqual(["", ""]);
     await expect(v.querySelector("[data-drafted-by]")).toBeNull();
-  },
-};
-
-/** Row 6: the one line, and the fields still save. */
-async function stoppedPlay(canvasElement: HTMLElement, m: Messages) {
-  asked.mockReset();
-  asked.mockResolvedValue();
-  const v = viewOf(canvasElement);
-  await userEvent.click(choiceIn(v, "draft"));
-  await waitFor(() => expect(within(v).getByText(m.business.draft.failed)).toBeVisible());
-  await userEvent.click(choiceIn(v, "describe"));
-  await expect(textareasOf(v)).toHaveLength(2);
-}
-export const IdentityDraftStopped: Story = {
-  render: hosted("th", open("th"), { drafted: "stopped" }),
-  play: async ({ canvasElement }) => {
-    await stoppedPlay(canvasElement, th);
-  },
-};
-export const IdentityDraftStoppedEnglish: Story = {
-  render: hostedEnglish(open("en"), { drafted: "stopped" }),
-  play: async ({ canvasElement }) => {
-    await stoppedPlay(canvasElement, en);
   },
 };
 

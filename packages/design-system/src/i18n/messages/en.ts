@@ -788,15 +788,16 @@ export const en: Messages = {
     },
     draft: {
       ask: "Draft it for me",
+      see: "See the AI draft",
       drafting: "Drafting",
       by: "Drafted by AI",
       chosen: "Drafted by AI, chosen by you",
-      failed: "We could not draft this now. You can write your own.",
     },
     identity: {
       axisLegend: "From {low} to {high}",
       leans: "Leans towards {end}",
-      between: "Halfway from {low} to {high}",
+      between: "In the middle",
+      pointName: "{point}, {words}",
       hypothesis:
         "These five scales are ORIVILO's working words for a brand's personality, not a tested method.",
       describe: "Describe the personality",
@@ -1052,11 +1053,6 @@ export const en: Messages = {
       counted: "This round counts toward your limit.",
       errors: {
         aiFailed: "AI could not draw logo drafts this time. Try again later.",
-        aiNotConfigured: "AI is not set up in this environment, so no logo drafts were drawn.",
-        aiRateLimited:
-          "You have used your logo rounds for now, so nothing was drawn. You can draw again after {time}.",
-        aiSpendCap:
-          "This round would go past this workspace's AI budget for this month, so nothing was drawn.",
         unavailable: "Logo drafts cannot be drawn right now. Try again later.",
         pickFailed: "This draft could not be picked. Try again.",
       },
@@ -1280,15 +1276,6 @@ export const en: Messages = {
       edit: "Edit this one",
       needsValue:
         "AI can draft options only after you say what customers get from you alone. Write your own, or skip for now.",
-      errors: {
-        aiNotConfigured:
-          "AI is not set up in this environment, so no options were drafted. Write your own, or skip for now.",
-        aiFailed: "AI could not draft options from your answers. Write your own, or skip for now.",
-        aiRateLimited:
-          "You have reached the limit for AI requests, so no options were drafted. Write your own, or skip for now.",
-        aiSpendCap:
-          "This workspace has used its AI budget for this month, so no options were drafted. Write your own, or skip for now.",
-      },
     },
     errors: {
       aiNotConfigured: "AI is not set up in this environment, so only your own words are shown.",

@@ -1,5 +1,5 @@
 import { estimateRound, LOGO_ROUND_REQUESTS, type LogoFrameReady } from "@orivilo/intent-engine";
-import { formatBangkokClock, formatUsd } from "../i18n/format";
+import { formatUsd } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
 import { familyWord, foundationFieldLabel, logoTypeWord, styleWord } from "./business-text";
@@ -13,17 +13,10 @@ import { familyWord, foundationFieldLabel, logoTypeWord, styleWord } from "./bus
 
 /**
  * What a draw call answers, as the view reads it (spec row 24). `drawn` says a round came back with
- * one or more drafts (the node it is shown on is rebuilt by the caller); the other kinds stop the
- * round or end it with no draft. `retryAt` is the ISO time the limit lets the next round start.
+ * one or more drafts (the node it is shown on is rebuilt by the caller); the other kinds end it with
+ * none. Why the run's own round did not come is said from the view's run, not by this answer.
  */
-export type LogoDrawAnswer =
-  | { kind: "drawn" }
-  | { kind: "failed" }
-  | { kind: "ai-not-configured" }
-  | { kind: "ai-rate-limited"; retryAt: string }
-  | { kind: "ai-spend-cap" }
-  | { kind: "unavailable" }
-  | { kind: "ai-failed" };
+export type LogoDrawAnswer = { kind: "drawn" } | { kind: "failed" } | { kind: "unavailable" };
 
 export type LogoStop = Exclude<LogoDrawAnswer, { kind: "drawn" }>;
 
@@ -34,39 +27,18 @@ export type LogoStop = Exclude<LogoDrawAnswer, { kind: "drawn" }>;
  */
 export type LogoPickAnswer = { kind: "picked" } | { kind: "failed" };
 
-/** The shape of `drawLogoDrafts`'s answer the map reads; `LogoDrawn` of `apps/web` is assignable to it. */
+/** The shape of a draw call's answer the map reads; a refusal of `runStep` is assignable to it. */
 export type LogoDrawOutcome =
-  | { ok: true; value: { status: "drawn" | "partial" | "failed" } }
-  | { ok: false; error: string; retryAfter?: number };
+  { ok: true; value: { status: "drawn" | "partial" | "failed" } } | { ok: false; error: string };
 
 /**
- * The view's answer for what `drawLogoDrafts` answered (`logo-round-1`, spec row 24). A round that
- * came back with drafts, whole or partial, is `drawn`; a stored round with no draft and a failed
- * save are `failed`, since both rounds counted; `ai-failed` (no price for the model, nothing counted)
- * is `ai-failed`, never `failed`; an error this map does not name is `unavailable`. It never throws.
- * `now` is the time in milliseconds.
+ * The view's answer for what a draw call answered (`logo-round-1`, spec row 24). A round that came
+ * back with drafts, whole or partial, is `drawn`; a stored round with no draft and a failed save are
+ * `failed`; every other refusal is `unavailable`. It never throws.
  */
-export function logoDrawAnswerOf(outcome: LogoDrawOutcome, now: number): LogoDrawAnswer {
+export function logoDrawAnswerOf(outcome: LogoDrawOutcome): LogoDrawAnswer {
   if (outcome.ok) return { kind: outcome.value.status === "failed" ? "failed" : "drawn" };
-  switch (outcome.error) {
-    case "failed":
-      return { kind: "failed" };
-    case "ai-failed":
-      return { kind: "ai-failed" };
-    case "ai-not-configured":
-      return { kind: "ai-not-configured" };
-    case "ai-spend-cap":
-      return { kind: "ai-spend-cap" };
-    case "ai-rate-limited": {
-      // A time `Date` cannot hold is no time to wait for, and `toISOString` would throw on it.
-      const at = new Date(now + (outcome.retryAfter ?? 0) * 1000);
-      return Number.isNaN(at.getTime())
-        ? { kind: "unavailable" }
-        : { kind: "ai-rate-limited", retryAt: at.toISOString() };
-    }
-    default:
-      return { kind: "unavailable" };
-  }
+  return { kind: outcome.error === "failed" ? "failed" : "unavailable" };
 }
 
 /** `ok` is `picked`; every other answer is `failed` (`logo-pick-1`). */
@@ -92,38 +64,14 @@ export function logoEstimateLines(m: Messages, locale: Locale): { line: string; 
 }
 
 /**
- * The outcome of a stopped round (design R5): danger when something broke, info when a rule stopped
- * the round before it ran. A description of `""` is a title-only alert.
+ * The outcome of a stopped round (design R5): the alert of a round that broke. A description of `""`
+ * is a title-only alert.
  */
-export function logoStopLines(
-  m: Messages,
-  locale: Locale,
-  stop: LogoStop,
-): { variant: "danger" | "info"; title: string; description: string } {
+export function logoStopLines(m: Messages, stop: LogoStop): { title: string; description: string } {
   const errors = m.business.logoMark.errors;
-  switch (stop.kind) {
-    case "failed":
-      return {
-        variant: "danger",
-        title: errors.aiFailed,
-        description: m.business.logoMark.counted,
-      };
-    case "unavailable":
-    case "ai-failed":
-      // A model with no price is not something the person can act on: the unavailable line, and never
-      // the counted line, since the round did not run (`logo-round-1` step 6).
-      return { variant: "danger", title: errors.unavailable, description: "" };
-    case "ai-not-configured":
-      return { variant: "info", title: errors.aiNotConfigured, description: "" };
-    case "ai-rate-limited":
-      return {
-        variant: "info",
-        title: fill(errors.aiRateLimited, { time: formatBangkokClock(stop.retryAt, locale) }),
-        description: "",
-      };
-    case "ai-spend-cap":
-      return { variant: "info", title: errors.aiSpendCap, description: "" };
-  }
+  return stop.kind === "failed"
+    ? { title: errors.aiFailed, description: m.business.logoMark.counted }
+    : { title: errors.unavailable, description: "" };
 }
 
 /** "Logo draft 2 for ORIVILO, drawn by AI": the name is the person's text, set in an attribute. */

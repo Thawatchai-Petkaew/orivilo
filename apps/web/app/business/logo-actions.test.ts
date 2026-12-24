@@ -253,7 +253,8 @@ const fetchSpy =
   >();
 vi.stubGlobal("fetch", fetchSpy);
 
-const { drawLogoDrafts, pickLogoDraft } = await import("./logo-actions");
+const { pickLogoDraft } = await import("./logo-actions");
+const { drawLogoDrafts } = await import("../../server/logo-door");
 const engine = await import("@orivilo/intent-engine");
 const { BusinessError, Denied } = await import("@orivilo/auth");
 const { MissingEnvError } = await import("@orivilo/db");
@@ -607,8 +608,8 @@ describe("a round, in order", () => {
     timeout.mockRestore();
   });
 
-  it("keeps the two server modules server-only", () => {
-    for (const file of ["logo-round.ts", "logo-storage.ts"]) {
+  it("keeps the server modules server-only", () => {
+    for (const file of ["logo-round.ts", "logo-storage.ts", "logo-door.ts", "logo-answers.ts"]) {
       expect(readFileSync(path.join(here, "../../server", file), "utf8")).toMatch(
         /^import "server-only";$/m,
       );

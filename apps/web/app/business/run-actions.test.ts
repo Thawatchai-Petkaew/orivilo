@@ -65,9 +65,9 @@ const door = (name: string) => async (input: unknown) => {
   state.order.push(`door ${name}`);
   return state.door(input);
 };
-vi.mock("./positioning-actions", () => ({ draftPositioning: door("positioning") }));
-vi.mock("./brand-draft-actions", () => ({ draftBrand: door("brand") }));
-vi.mock("./logo-actions", () => ({ drawLogoDrafts: door("logo") }));
+vi.mock("../../server/positioning-door", () => ({ draftPositioning: door("positioning") }));
+vi.mock("../../server/brand-door", () => ({ draftBrand: door("brand") }));
+vi.mock("../../server/logo-door", () => ({ drawLogoDrafts: door("logo") }));
 vi.mock("@orivilo/auth", async (importOriginal) => {
   const real = await importOriginal<typeof import("@orivilo/auth")>();
   return {

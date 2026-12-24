@@ -1,7 +1,7 @@
 ---
 issue: ORV-373
 lane: M
-version: 2
+version: 3
 ---
 
 # ORV-373: pick, edit and change the drafts on their nodes
@@ -32,8 +32,9 @@ Rows 1 to 7 and 9 are rows of `docs/specs/ORV-362/spec.md` with their numbers. R
 - The Edit button follows design section 9.1 of ORV-367. It fills the button row that is empty today once an answer is saved.
 - A tab in pasted text becomes a space (ORV-362 comment 11502).
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
-- **`axis-words-1` in English:** point 3 reads "Halfway from {low} to {high}", and an end's word starts with a small letter inside a sentence. Thai stays as the rule has it. Reason: an end may hold "and" itself ("Free and loose").
+- **`axis-words-1`:** point 3 reads "อยู่ตรงกลาง" / "In the middle", because the question above it names both ends already. An end's word starts with a small letter inside a sentence. The name of a scale's point starts with the digit that shows on it, so a person who works by voice can say it.
 - No token, recipe or shared component change.
+- **From the first sign-off** (`ORV-373-signoff-1`, 2026-12-24): the line of row 7 is a quiet note in the page's header, beside the saved date, and takes no height of its own. Opened from the next step, a drafted personality puts focus on the scroll region and not on its save button, so no key press agrees to a draft nobody has read. On a card, who made it stands in the state line's place and adds no line. After Cancel the button that brings the draft back says "ดูที่ AI ร่างไว้" / "See the AI draft".
 
 ## Rows per PR
 
@@ -53,5 +54,6 @@ PR 320 (the panel, ORV-367) and PR 321 (the server side, ORV-362). This branch i
 
 ## Changelog
 
+- v3 (2026-12-25): what the first sign-off settled. No row changed.
 - v2 (2026-12-24): the English words of a middle point, from the report of the second build task.
 - v1 (2026-12-24): first version, from ORV-362 and ORV-367.

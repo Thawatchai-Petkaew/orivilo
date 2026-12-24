@@ -36,8 +36,8 @@ type Project = {
   entries: StoredEntry[];
   /** The stored brand draft. */
   draft?: StoredBrandDraft;
-  /** What a Draft press gives: a stored draft, or "stopped". Absent, no Draft button. */
-  drafts?: StoredBrandDraft | "stopped";
+  /** What a Draft press gives: a stored draft. Absent, no Draft button. */
+  drafts?: StoredBrandDraft;
   /** The entry saved in another tab; a button outside the board brings it. */
   elsewhere?: StoredEntry;
 };
@@ -74,7 +74,6 @@ function BoardHost({ locale, projects }: { locale: Lang; projects: Project[] }) 
   const project = projects[index] as Project;
   const held = entries[index] as StoredEntry[];
   const [arrived, setArrived] = useState<StoredBrandDraft | undefined>(undefined);
-  const [stopped, setStopped] = useState(false);
   const draft = arrived ?? project.draft;
   const view: BusinessView = useMemo(
     () => foundationProject(locale, project.gate, held, undefined, draft),
@@ -122,14 +121,8 @@ function BoardHost({ locale, projects }: { locale: Lang; projects: Project[] }) 
         listHref="/business"
         foundation={{
           pending,
-          outcomes: { "core-idea": { problems, failure, stopped } },
-          onDraft:
-            project.drafts === undefined
-              ? undefined
-              : () => {
-                  if (project.drafts === "stopped") setStopped(true);
-                  else setArrived(project.drafts);
-                },
+          outcomes: { "core-idea": { problems, failure } },
+          onDraft: project.drafts === undefined ? undefined : () => setArrived(project.drafts),
           onEnter,
           onDismiss: () => setFailure(undefined),
         }}
@@ -902,6 +895,9 @@ async function expectIdeas(v: HTMLElement, m: Messages, locale: Lang) {
   for (const [i, option] of options.entries()) {
     const row = optionEl(v, i + 1);
     await expect(textOf(row)).toContain(option.statement);
+    // ORV-373 sign-off F10: the idea is read at 16 px, not at the size of its footnotes.
+    const idea = row.querySelector("[data-option-statement]") as HTMLElement;
+    await expect(getComputedStyle(idea).fontSize).toBe("16px");
     await expect(textOf(row)).toContain(m.business.draft.by);
     await expect(textOf(row)).toContain(option.quotes[0]?.text ?? "");
     await expect(textOf(row)).not.toContain(m.business.label.yourWords);
@@ -944,6 +940,16 @@ async function pickPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     m.business.draft.chosen,
   ]);
   await expect(choicesOf(v)).toEqual(["change"]);
+  // ORV-373 sign-off F7: in the editor the label stands under the idea it speaks of.
+  await userEvent.click(choiceOf(v, "change"));
+  const label = v.querySelector<HTMLElement>("[data-drafted-by]") as HTMLElement;
+  const fields = v.querySelectorAll<HTMLElement>("textarea");
+  await expect(fields).toHaveLength(2);
+  const under =
+    label.getBoundingClientRect().top - (fields[1] as HTMLElement).getBoundingClientRect().bottom;
+  await expect(under, "under the idea's field").toBeGreaterThanOrEqual(0);
+  await expect(under).toBeLessThanOrEqual(8);
+  await userEvent.click(choiceOf(v, "cancel"));
   await closeViewer(canvasElement);
   await expect(textOf(cardOf(canvasElement))).toContain(m.business.draft.chosen);
 }
@@ -1004,18 +1010,6 @@ export const CoreIdeaDraftEditedEnglish: Story = {
   render: hostedEnglish([draftable("en", { draft: BRAND_DRAFTS.en })]),
   play: async ({ canvasElement }) => {
     await editPlay(canvasElement, en, "en");
-  },
-};
-
-/** Row 6: the one line under the controls, and writing one's own still works. */
-export const CoreIdeaDraftStopped: Story = {
-  render: hosted("th", [draftable("th", { drafts: "stopped" })]),
-  play: async ({ canvasElement }) => {
-    const { v } = await openCore(canvasElement, th);
-    await userEvent.click(choiceOf(v, "draft"));
-    await waitFor(() => expect(within(v).getByText(th.business.draft.failed)).toBeVisible());
-    await userEvent.click(choiceOf(v, "writeOwn"));
-    await expect(textareasOf(v)).toHaveLength(2);
   },
 };
 

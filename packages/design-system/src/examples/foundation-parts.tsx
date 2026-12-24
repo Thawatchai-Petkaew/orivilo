@@ -2,7 +2,6 @@
 
 import type { FoundationNode } from "@orivilo/intent-engine";
 import { Panel } from "../components/index";
-import { useMessages } from "../i18n/LocaleProvider";
 import type { Messages } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
 import { Notice } from "./brand-report";
@@ -49,20 +48,6 @@ export function FailureRegion({ line }: { line: string | undefined }) {
           <Notice variant="danger" text={line} live="off" />
         </div>
       )}
-    </div>
-  );
-}
-
-/** The line for a brand draft that did not come, under the failure region; the fields still work. */
-export function DraftStopped({ stopped }: { stopped: boolean | undefined }) {
-  const m = useMessages();
-  return (
-    <div role="status">
-      {stopped ? (
-        <div className="mt-3" data-step-failure="">
-          <Notice variant="info" text={m.business.draft.failed} live="off" />
-        </div>
-      ) : null}
     </div>
   );
 }

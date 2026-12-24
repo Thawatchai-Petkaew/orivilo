@@ -5,7 +5,6 @@ import {
   type BusinessFieldId,
   type BusinessFieldReading,
   type BusinessNote,
-  type BusinessReadReason,
   type BusinessView,
   checkChoice,
   type ChoiceInput,
@@ -84,8 +83,6 @@ export interface PositioningControls {
   problem?: "required" | "too-long" | null | undefined;
   /** A line already resolved by the caller (signed out, rate limited, failed), kept under the controls. */
   failure?: string | undefined;
-  /** Why the last draft request stopped; shown as a line of its own, never as a failure of the save. */
-  stopped?: BusinessReadReason | undefined;
   /** Asks for drafted options. Absent, no Draft button is drawn. */
   onDraft?: (() => void) | undefined;
   /** Called with a choice the screen has checked; the caller checks again and calls the action. */
@@ -192,20 +189,6 @@ type FocusTarget =
 
 /** What was pressed while a request runs: the one button that shows `loading`. */
 type Pressed = "save" | "skip" | `pick:${1 | 2 | 3}`;
-
-/** The line for each reason a draft request stopped (`positioning-honest-1`). */
-function stoppedLine(m: Messages, reason: BusinessReadReason): string {
-  switch (reason) {
-    case "ai-not-configured":
-      return m.business.positioning.errors.aiNotConfigured;
-    case "ai-failed":
-      return m.business.positioning.errors.aiFailed;
-    case "ai-rate-limited":
-      return m.business.positioning.errors.aiRateLimited;
-    case "ai-spend-cap":
-      return m.business.positioning.errors.aiSpendCap;
-  }
-}
 
 /**
  * The statement section of the Positioning view (ORV-285 design sections 3 and 5): the heading, the
@@ -488,7 +471,7 @@ function PositioningSection({
                               <Badge size="sm">{m.business.mark.carried}</Badge>
                             ) : null}
                           </div>
-                          <p className="whitespace-pre-wrap" data-option-statement="">
+                          <p className="whitespace-pre-wrap text-body-md" data-option-statement="">
                             <bdi>{item.statement}</bdi>
                           </p>
                         </>
@@ -611,13 +594,6 @@ function PositioningSection({
               {agreeAndCancel}
             </div>
           )}
-          <div role="status">
-            {controls.stopped === undefined ? null : (
-              <div className="mt-3" data-step-failure="">
-                <Notice variant="info" text={stoppedLine(m, controls.stopped)} live="off" />
-              </div>
-            )}
-          </div>
           <div role="alert">
             {controls.failure === undefined || failedOption !== undefined ? null : (
               <div className="mt-3" data-step-failure="">
