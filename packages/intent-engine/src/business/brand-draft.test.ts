@@ -12,6 +12,8 @@ import {
   BRAND_SYSTEM_PROMPT,
   BrandDraftRefused,
   brandAnswerSchema,
+  BRAND_MAX_CHARS,
+  brandDraftFits,
   brandDraftSchema,
   checkBrandDraftAgainst,
   draftBrand,
@@ -391,6 +393,51 @@ describe("the system prompt", () => {
 
   it("holds no middle dot and no long dash", () => {
     expect(BRAND_SYSTEM_PROMPT).not.toMatch(/[·—]/);
+  });
+});
+
+// Security SEC-1 of PR 321: the database takes `brand` up to 12,000 characters, known before the call.
+describe("the size of `brand`", () => {
+  const axes = {
+    playful: 100,
+    expressive: 100,
+    structured: 100,
+    warm: 100,
+    premium: 100,
+  } as const;
+  /** The largest `brand` a model answer can give for these inputs: every character escaped. */
+  const worst = (positioning: BrandDraftPositioning | null, personality: PersonalityOn | null) => ({
+    personality: {
+      words: ["\u0001".repeat(40), "\u0001".repeat(40), "\u0001".repeat(40)],
+      never: "\u0001".repeat(80),
+      axes,
+    },
+    on: { positioning: positioning?.statement ?? null, personality },
+  });
+  // Indented by one, so it holds at least the spaces jsonb writes after a colon and a comma.
+  const sizeOf = (value: unknown) => JSON.stringify(value, null, 1).length;
+  const settled = (person: string): PersonalityOn => ({ axes, person, never: person });
+
+  it("fits up to 12,000 characters of the worst answer, and not one more", () => {
+    expect(BRAND_MAX_CHARS).toBe(12_000);
+    const room = BRAND_MAX_CHARS - sizeOf(worst(AGREED, settled("")));
+    const at = (extra: number): PersonalityOn => ({
+      axes,
+      person: "x".repeat(extra),
+      never: "",
+    });
+    expect(brandDraftFits(AGREED, at(room))).toBe(true);
+    expect(brandDraftFits(AGREED, at(room + 1))).toBe(false);
+  });
+
+  it("fits the longest words a person can save, with no positioning or personality too", () => {
+    const longest = settled('"'.repeat(2000));
+    expect(brandDraftFits({ status: "agreed", statement: '"'.repeat(300) }, longest)).toBe(true);
+    expect(brandDraftFits(null, null)).toBe(true);
+  });
+
+  it("does not fit words that are escaped as six characters each", () => {
+    expect(brandDraftFits(AGREED, settled("\u0001".repeat(2000)))).toBe(false);
   });
 });
 

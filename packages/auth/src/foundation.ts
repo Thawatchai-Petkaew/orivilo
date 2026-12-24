@@ -94,8 +94,9 @@ export function foundationService(deps: AccessDeps) {
      * `not-found`; an entry its node's state does not allow is `out-of-order`; an insert the
      * database refused is `not-saved`, with a closed message that holds no driver text.
      * A personality or a core idea is stored with what it rested on, and one that names a draft with
-     * whether it was picked or edited; the server alone writes both (`storedPayloadOf`). A draft that
-     * is not the newest intake's, of this project and workspace, is `not-found`.
+     * whether it was picked or edited; the server alone writes both (`storedPayloadOf`). A save with
+     * no draft key keeps the draft the saved answer names. A named draft that is neither the newest
+     * intake's, of this project and workspace, nor the saved answer's is `not-found`.
      */
     async enter(
       headers: Headers,
@@ -145,11 +146,13 @@ export function foundationService(deps: AccessDeps) {
         ) {
           return { node: entry.node, kind: entry.kind };
         }
-        const brandDraft = await readBrandDraft(tx, workspaceId, intake);
+        const read = await readBrandDraft(tx, workspaceId, intake);
+        const brandDraft = read === "unreadable" ? null : read;
         const payload = storedPayloadOf(entry, {
           draft: brandDraft,
           positioning: positioningNow(gate, choice, draft),
           personality: personalityNow(state.newest, brandDraft),
+          newest: state.newest,
         });
         if (payload === null) throw new BusinessError("not-found");
         const row = {

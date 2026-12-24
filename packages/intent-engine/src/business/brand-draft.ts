@@ -259,6 +259,39 @@ function asSent({ axes, person, never }: PersonalityOn) {
   };
 }
 
+/** The most characters `brand` may hold as text (the check `business_draft_brand_shape`). */
+export const BRAND_MAX_CHARS = 12_000;
+
+/**
+ * Whether the record of a draft that rests on these can be stored, whatever the model answers: its
+ * texts are taken at their bounds, each character one that JSON escapes in six. Asked before the call,
+ * so no answer is paid for and then refused by the database.
+ */
+export function brandDraftFits(
+  positioning: BrandDraftPositioning | null,
+  personality: PersonalityOn | null,
+): boolean {
+  const longest = (max: number) => "\u0001".repeat(max);
+  const word = longest(WORD_MAX);
+  const brand: BrandDraft["brand"] = {
+    personality: {
+      words: [word, word, word],
+      never: longest(NEVER_MAX),
+      // The longest of the stored values.
+      axes: Object.fromEntries(
+        PERSONALITY_AXES.map((axis) => [axis, 100]),
+        // `fromEntries` widens the keys; the five axes are exactly the ones listed.
+      ) as BrandDraft["brand"]["personality"]["axes"],
+    },
+    on: {
+      positioning: positioning?.statement ?? null,
+      personality: personality && settledPersonality(personality),
+    },
+  };
+  // Indented by one, so it holds at least the spaces the database writes after a colon and a comma.
+  return JSON.stringify(brand, null, 1).length <= BRAND_MAX_CHARS;
+}
+
 /**
  * Drafts the personality and three core ideas with one model call (spec `brand-draft-1`). Returns the
  * record to save. Throws `BrandDraftRefused` when the answer breaks a check; the call's own failure

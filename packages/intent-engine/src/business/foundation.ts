@@ -29,8 +29,9 @@ export type AxisValue = (typeof AXIS_VALUES)[number];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const projectId = z.string().regex(UUID);
-// U+0000 is dropped, then the text is trimmed, as checkIntake does; the raw cap keeps a padded payload cheap.
-const clean = (s: string) => s.replaceAll("\u0000", "").trim();
+// Every control character but a line break is dropped, then the text is trimmed; the raw cap keeps a
+// padded payload cheap. In stored JSON one of them takes six characters, past what `brand` may hold.
+const clean = (s: string) => s.replace(/(?![\n\r])\p{Cc}/gu, "").trim();
 // Length is counted in UTF-16 units as `checkIntake` counts it; zod's own `max` counts code points.
 const within = (max: number) => z.string().refine((s) => s.length <= max);
 const required = (max: number) =>
@@ -486,46 +487,85 @@ export type AnswerSources = {
   positioning: string | null;
   /** The personality now (`personalityNow`). */
   personality: PersonalityOn | null;
+  /** The saved answers: the one being replaced may hold a draft's id and option. */
+  newest: NewestByNode;
 };
+
+/** Whether what was sent is the words a draft or a saved answer holds. */
+const sameWords = (sent: string | undefined, held: string | undefined) =>
+  sent === (held === undefined ? undefined : clean(held));
+
+/** A personality as sent or as held: a key of a checked entry may be there with no value. */
+type Compared = {
+  axes: PersonalityOn["axes"];
+  person?: string | undefined;
+  never?: string | undefined;
+};
+
+const samePersonality = (sent: Compared, held: Compared) =>
+  PERSONALITY_AXES.every((axis) => sent.axes[axis] === held.axes[axis]) &&
+  sameWords(sent.person, held.person) &&
+  sameWords(sent.never, held.never);
 
 /**
  * The payload to store for a checked entry (tech notes sections 4.2 and 5). A personality or a core
- * idea gains `on`. One that names a draft gains `as`: `picked` when it equals the draft, and then
- * the draft's own values are the ones stored; `edited` otherwise, with the person's. Every other
- * entry is stored as sent. Null when the named draft is not the one at hand.
+ * idea gains `on`. One that came from a draft gains `draft`: `picked` when it equals the draft, and
+ * then the draft's own values are the ones stored; `edited` otherwise, with the person's. It came
+ * from the draft the client names, else from the one the saved answer names, else from the newest
+ * intake's when the words are equal. A draft that cannot be read is compared by the words of the
+ * saved answer that names it. Every other entry is stored as sent. Null when the named draft is
+ * neither the one at hand nor the saved answer's.
  */
 export function storedPayloadOf(
   entry: EntryInput,
   sources: AnswerSources,
 ): StoredEntry["payload"] | null {
-  const { draft, positioning, personality } = sources;
+  const { draft, positioning, personality, newest } = sources;
   if (entry.node === "identity-frame" && entry.kind === "given") {
     const { draft: named, ...own } = entry.payload;
     const on = { positioning };
-    if (named === undefined) return { ...own, on };
-    if (draft === null || draft.id !== named.id) return null;
-    const drafted = draftedPersonality(draft);
-    const picked =
-      PERSONALITY_AXES.every((axis) => own.axes[axis] === drafted.axes[axis]) &&
-      own.person === drafted.person &&
-      own.never === drafted.never;
-    return picked
-      ? { ...drafted, draft: { id: named.id, as: "picked" }, on }
-      : { ...own, draft: { id: named.id, as: "edited" }, on };
+    const saved = newest["identity-frame"];
+    const last = saved?.kind === "given" ? saved.payload : null;
+    const from =
+      named ??
+      last?.draft ??
+      (draft !== null && samePersonality(own, draftedPersonality(draft))
+        ? { id: draft.id }
+        : undefined);
+    if (from === undefined) return { ...own, on };
+    if (draft?.id === from.id) {
+      const drafted = draftedPersonality(draft);
+      return samePersonality(own, drafted)
+        ? { ...drafted, draft: { id: from.id, as: "picked" }, on }
+        : { ...own, draft: { id: from.id, as: "edited" }, on };
+    }
+    if (last?.draft?.id !== from.id) return null;
+    const as = samePersonality(own, last) ? last.draft.as : "edited";
+    return { ...own, draft: { id: from.id, as }, on };
   }
   if (entry.node === "core-idea" && entry.kind === "written") {
     const { draft: named, ...own } = entry.payload;
     const on = { positioning, personality };
-    const payload = { ...own, on };
-    if (named === undefined) return payload;
-    const idea = draft?.id === named.id ? draft.options[named.option - 1] : undefined;
-    if (idea === undefined) return null;
-    const as = own.statement === idea.statement ? "picked" : "edited";
-    return {
-      ...payload,
-      statement: as === "picked" ? idea.statement : own.statement,
-      draft: { ...named, as },
-    };
+    const saved = newest["core-idea"];
+    const last = saved?.kind === "written" ? saved.payload : null;
+    const at = draft?.options.findIndex((idea) => sameWords(own.statement, idea.statement)) ?? -1;
+    const from =
+      named ??
+      last?.draft ??
+      // `at` is 0, 1 or 2: a draft holds exactly three ideas.
+      (draft !== null && at >= 0 ? { id: draft.id, option: (at + 1) as 1 | 2 | 3 } : undefined);
+    if (from === undefined) return { ...own, on };
+    const ref = { id: from.id, option: from.option };
+    const idea = draft?.id === from.id ? draft.options[from.option - 1] : undefined;
+    if (idea !== undefined) {
+      return sameWords(own.statement, idea.statement)
+        ? { ...own, statement: idea.statement, draft: { ...ref, as: "picked" }, on }
+        : { ...own, draft: { ...ref, as: "edited" }, on };
+    }
+    // Only the option the saved answer holds has words left to compare with.
+    if (last?.draft?.id !== from.id || last.draft.option !== from.option) return null;
+    const as = sameWords(own.statement, last.statement) ? last.draft.as : "edited";
+    return { ...own, draft: { ...ref, as }, on };
   }
   return entry.payload;
 }

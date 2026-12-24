@@ -2,6 +2,7 @@ import { businessDraft, businessIntake, eq, member } from "@orivilo/db";
 import { createTestDatabase, HAS_TEST_DATABASE, type TestDatabase } from "@orivilo/db/testing";
 import {
   type BrandDraft,
+  brandDraftFits,
   draftBrand,
   draftPositioning,
   type PersonalityOn,
@@ -113,7 +114,11 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
 
   it("opens with no brand draft before one is saved", async () => {
     const a = await create("br-none@example.com");
-    expect((await open(a)).brandDraft).toBeNull();
+    expect(await open(a)).toMatchObject({
+      brandDraft: null,
+      brandDraftUnreadable: false,
+      draftModels: {},
+    });
   });
 
   it("saves one row and opens it again with its row id, every value as saved", async () => {
@@ -175,6 +180,27 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     const record = await recordFor(a.intakeId, personality);
     await brand.save(a.headers, a.workspaceId, record);
     expect((await open(a)).brandDraft?.brand.on.personality).toEqual(personality);
+  });
+
+  // Security SEC-1 of PR 321: what `brandDraftFits` allows, the database takes.
+  it("stores the largest brand the size check allows", async () => {
+    const a = await create("br-worst@example.com");
+    const control = (code: number, length: number) => String.fromCharCode(code).repeat(length);
+    const axes = {
+      playful: 100,
+      expressive: 100,
+      structured: 100,
+      warm: 100,
+      premium: 100,
+    } as const;
+    let length = 0;
+    while (brandDraftFits(null, { axes, person: control(1, length + 1) })) length += 1;
+    const record = await recordFor(a.intakeId, { axes, person: control(1, length) });
+    record.brand.personality.words = [1, 2, 3].map((code) => control(code, 40));
+    record.brand.personality.never = control(1, 80);
+    record.brand.on.positioning = null;
+    await brand.save(a.headers, a.workspaceId, record);
+    expect((await open(a)).brandDraft?.brand).toEqual(record.brand);
   });
 
   it("keeps one brand draft per intake: a second save is not-saved and the first stays", async () => {
@@ -292,6 +318,7 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
         capture.restore();
       }
       expect(opened.brandDraft).toBeNull();
+      expect(opened.brandDraftUnreadable).toBe(true);
       expect(opened.intake.idea).toBe(ANSWERS.idea);
       expect(capture.lines.map((line) => expectLineShape(line))).toMatchObject([
         { step: "brand-draft", outcome: "stored-invalid", level: "warn" },

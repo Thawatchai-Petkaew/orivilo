@@ -15,6 +15,8 @@ import {
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
 import {
+  brandDraftFits,
+  type BrandDraftPositioning,
   givenAnswers,
   newestByNode,
   personalityNow,
@@ -146,7 +148,14 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
       }
 
       // 5. Preconditions (`draft-chain-1`, `draft-chain-2`). A stored brand draft is answered again, whatever the
-      // positioning is now. No limit is counted for any of them.
+      // positioning is now. One that cannot be read is not none: it holds the unique key, so a new
+      // draft would be paid for and never saved. No limit is counted for any of them.
+      if (opened.brandDraftUnreadable) {
+        return {
+          value: fail("failed"),
+          ending: { level: "error", outcome: "failed", reason: "failed" },
+        };
+      }
       if (opened.brandDraft) {
         return {
           value: { ok: true, value: { draftId: opened.brandDraft.id } },
@@ -167,6 +176,12 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
       const hasValue = givenAnswers(opened.intake).value !== undefined;
       if (statement === null && !gate.skipped && hasValue) return refused("invalid-input");
       const agreed = gate.state === "given" || gate.state === "confirmed";
+      const sent: BrandDraftPositioning | null =
+        statement === null ? null : { status: agreed ? "agreed" : "draft", statement };
+      // The person's own given personality, never a drafted one; a skip gives none.
+      const personality = personalityNow(newestByNode(opened.foundation), null);
+      // What the record would hold is measured before the call, so none is paid for and then refused.
+      if (!brandDraftFits(sent, personality)) return refused("invalid-input");
 
       // 6 to 8. The `ai-read` limit, the spend cap and the one model call.
       const drafted = await draftBrandFromAnswers(
@@ -174,9 +189,8 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
         workspaceId,
         session.user.id,
         opened,
-        statement === null ? null : { status: agreed ? "agreed" : "draft", statement },
-        // The person's own given personality, never a drafted one; a skip gives none.
-        personalityNow(newestByNode(opened.foundation), null),
+        sent,
+        personality,
       );
       if (!("record" in drafted)) {
         line(drafted.outcome);

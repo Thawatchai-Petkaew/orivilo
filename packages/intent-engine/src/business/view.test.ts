@@ -2954,6 +2954,38 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
     expect(nodeOf(viewOf("written", [], brandDraft), "identity-frame").by).toBeNull();
   });
 
+  it("names the model of an older draft the answer holds, when the server read it", () => {
+    const OLD = "0a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
+    const person = row("identity-frame", "given", {
+      axes: AXES,
+      draft: { id: OLD, as: "edited" },
+    });
+    const written = row("core-idea", "written", {
+      statement: "s",
+      draft: { id: OLD, option: 1, as: "picked" },
+    });
+    const view = toBusinessView(
+      saved(
+        { idea: "i", value: "v" },
+        {
+          positioning: { intakeId: NEWEST, choice: choiceOf("written") },
+          foundation: [person, written],
+          brandDraft,
+          draftModels: { [OLD]: "old/model" },
+        },
+      ),
+    );
+    expect(nodeOf(view, "identity-frame").by).toEqual({
+      label: "business.positioning.by.edited",
+      modelId: "old/model",
+    });
+    expect(nodeOf(view, "core-idea").statement).toEqual({
+      text: "s",
+      label: "business.positioning.by.picked",
+      modelId: "old/model",
+    });
+  });
+
   it("row 4, name-start-1: the name starts as the project name at 60 characters and empty at 61", () => {
     const startOf = (name: string) =>
       nodeOf(

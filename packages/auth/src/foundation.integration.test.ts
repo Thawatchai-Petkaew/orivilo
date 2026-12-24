@@ -1538,6 +1538,67 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       expect(await rowsOf(a.projectId)).toEqual([]);
     });
 
+    // Review F1 of PR 321, F2: a second save keeps the source, after a new intake too.
+    it("keeps the source of a picked answer saved again, after a new intake too, and its model's name", async () => {
+      const a = await create("fe-resave@example.com", "Resave");
+      const id = await drafted(a);
+      const picked = person(a.projectId, id);
+      const personality = { axes: DRAFTED, person: WORDS, never: NEVER };
+      const again = () =>
+        foundation.enter(a.headers, a.workspaceId, given(a.projectId, { payload: personality }));
+      const idea = (statement: string) =>
+        foundation.enter(a.headers, a.workspaceId, written(a.projectId, { statement }));
+      const sources = async (node: string) =>
+        (await payloads(a.projectId, node)).map((p) => (p as { draft?: unknown }).draft);
+
+      await foundation.enter(a.headers, a.workspaceId, picked);
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        written(a.projectId, { statement: IDEAS[1], draft: { id, option: 2 } }),
+      );
+      // Unchanged.
+      await again();
+      await idea(IDEAS[1] ?? "");
+
+      await t.admin.insert(businessIntake).values({
+        id: `bi-${a.projectId}`,
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        version: "intake-1",
+        idea: "Roasted coffee for office workers",
+        createdBy: a.user.id,
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      await positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: STATEMENT,
+      });
+      // Unchanged after the new intake, by no key and by the key the answer holds; then changed.
+      await again();
+      await idea(IDEAS[1] ?? "");
+      await foundation.enter(a.headers, a.workspaceId, picked);
+      await idea("My own turn of it");
+
+      const kept = { id, as: "picked" };
+      expect(await sources("identity-frame")).toEqual([kept, kept, kept, kept]);
+      expect(await sources("core-idea")).toEqual([
+        { ...kept, option: 2 },
+        { ...kept, option: 2 },
+        { ...kept, option: 2 },
+        { id, option: 2, as: "edited" },
+      ]);
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.brandDraft).toBeNull();
+      expect(opened.draftModels).toEqual({ [id]: "anthropic/claude-sonnet-5.5" });
+      // Another workspace reads none of it.
+      const other = await create("fe-resave-other@example.com", "Resave other");
+      expect(
+        (await business.open(other.headers, other.workspaceId, other.projectId)).draftModels,
+      ).toEqual({});
+    });
+
     it("answers not-found for no such draft and for a draft of another project, workspace or intake", async () => {
       const a = await create("fe-nf@example.com", "Nf");
       const id = await drafted(a);

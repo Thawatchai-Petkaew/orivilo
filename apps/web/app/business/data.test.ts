@@ -28,6 +28,7 @@ const state = vi.hoisted(() => ({
   value: undefined as string | undefined,
   /** The stored brand draft of the newest intake (ORV-362). */
   brandDraft: null as unknown,
+  draftModels: {} as Record<string, string>,
   /** Every call that reads or writes beside `open`: a limit, the cap, a save of a choice or a draft. */
   beside: [] as string[],
   foundation: [] as unknown[],
@@ -95,6 +96,8 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
           reading: state.reading,
           positioning: { intakeId: INTAKE, choice: state.choice, draft: state.draft },
           brandDraft: state.brandDraft,
+          brandDraftUnreadable: false,
+          draftModels: state.draftModels,
           foundation: state.foundation,
           logo: state.logo,
         };
@@ -445,6 +448,26 @@ describe("foundation replay", () => {
       waitingFor: ["positioning"],
       controls: [],
     });
+  });
+
+  // ORV-362 F2 of PR 321: an answer from an older intake's draft keeps its model's name.
+  it("gives the model of a draft an answer holds to the page", async () => {
+    state.choice = agreed;
+    state.foundation = [
+      {
+        id: "e-1",
+        createdAt: "2026-11-18T05:00:00.000Z",
+        node: "identity-frame",
+        kind: "given",
+        payload: { axes: AXES, draft: { id: "old", as: "picked" } },
+      },
+    ];
+    state.draftModels = { old: "old/model" };
+    const loaded = await loadProject(PROJECT);
+    state.foundation = [];
+    state.draftModels = {};
+    if (loaded.access !== "ready") throw new Error("not ready");
+    expect(loaded.view.foundation[0]).toMatchObject({ by: { modelId: "old/model" } });
   });
 
   // ORV-362 row 1: the stored brand draft reaches the page as a proposal.

@@ -101,7 +101,7 @@ type DraftedIdea = {
 
 /**
  * Whose words an answer is: the person's own, or a draft's that they picked or edited. Only the last
- * two carry a model id, the draft's; it is null when that draft is not the newest intake's.
+ * two carry a model id, the draft's; it is null when that draft was not read.
  */
 export type AnswerBy = {
   label:
@@ -395,6 +395,8 @@ export type SavedBusiness = {
   positioning?: { intakeId: string; choice: StoredChoice | null; draft?: StoredDraft | null };
   /** The stored brand draft. Absent or of another intake, none is shown. */
   brandDraft?: StoredBrandDraft | null;
+  /** The model id of each stored draft a saved answer names, by draft id, whatever its intake. */
+  draftModels?: Readonly<Record<string, string>>;
   /** The project's foundation entries, in any order. Absent, no entry is stored. */
   foundation?: StoredEntry[];
   /** The project's newest logo round and its picked draft. Absent, no round is stored. */
@@ -551,10 +553,10 @@ export function expressionLines(
 
 function byOf(
   named: { id: string; as: "picked" | "edited" } | undefined,
-  draft: StoredBrandDraft | null,
+  models: Readonly<Record<string, string>>,
 ): AnswerBy {
   if (named === undefined) return { label: BY_KIND.written };
-  return { label: BY_KIND[named.as], modelId: draft?.id === named.id ? draft.modelId : null };
+  return { label: BY_KIND[named.as], modelId: models[named.id] ?? null };
 }
 
 /**
@@ -574,7 +576,11 @@ function draftControls<W extends "describe" | "writeOwn">(
   ];
 }
 
-function personalityOf(state: FoundationState, draft: StoredBrandDraft | null): FoundationNode {
+function personalityOf(
+  state: FoundationState,
+  draft: StoredBrandDraft | null,
+  models: Readonly<Record<string, string>>,
+): FoundationNode {
   const result = state.results["identity-frame"];
   const entry = state.newest["identity-frame"];
   const given = entry?.kind === "given" ? entry : null;
@@ -594,7 +600,7 @@ function personalityOf(state: FoundationState, draft: StoredBrandDraft | null): 
             value: given.payload.axes[axis],
             point: axisPointOf(given.payload.axes[axis]),
           })),
-    by: given === null ? null : byOf(given.payload.draft, draft),
+    by: given === null ? null : byOf(given.payload.draft, models),
     draft:
       draft === null
         ? null
@@ -646,7 +652,11 @@ function nameOf(state: FoundationState, projectName: string): FoundationNode {
   };
 }
 
-function coreIdeaOf(state: FoundationState, draft: StoredBrandDraft | null): FoundationNode {
+function coreIdeaOf(
+  state: FoundationState,
+  draft: StoredBrandDraft | null,
+  models: Readonly<Record<string, string>>,
+): FoundationNode {
   const result = state.results["core-idea"];
   const written = state.newest["core-idea"]?.kind === "written" ? state.newest["core-idea"] : null;
   const gate = coreIdeaGate(result);
@@ -662,7 +672,7 @@ function coreIdeaOf(state: FoundationState, draft: StoredBrandDraft | null): Fou
     statement:
       written === null
         ? null
-        : { text: written.payload.statement, ...byOf(written.payload.draft, draft) },
+        : { text: written.payload.statement, ...byOf(written.payload.draft, models) },
     remember: written?.payload.remember ?? null,
     options:
       draft === null
@@ -856,11 +866,15 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
           : own;
   const brand = saved.brandDraft;
   const brandDraft = brand && brand.intakeId === saved.positioning?.intakeId ? brand : null;
+  const models = {
+    ...saved.draftModels,
+    ...(brandDraft === null ? {} : { [brandDraft.id]: brandDraft.modelId }),
+  };
   const foundationNodes: FoundationNode[] = [
-    personalityOf(foundation, brandDraft),
+    personalityOf(foundation, brandDraft, models),
     architectureOf(foundation),
     nameOf(foundation, saved.project.name),
-    coreIdeaOf(foundation, brandDraft),
+    coreIdeaOf(foundation, brandDraft, models),
     logoTypeNodeOf(foundation),
     colorNodeOf(foundation),
     typographyNodeOf(foundation),

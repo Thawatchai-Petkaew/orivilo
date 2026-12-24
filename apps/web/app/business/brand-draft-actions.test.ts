@@ -197,6 +197,7 @@ function openedProject(
     choice?: unknown;
     draft?: unknown;
     brandDraft?: unknown;
+    brandDraftUnreadable?: boolean;
     foundation?: unknown[];
     noValue?: boolean;
   } = { choice: written },
@@ -215,6 +216,8 @@ function openedProject(
     reading: null,
     positioning: { intakeId: INTAKE_ID, choice, draft },
     brandDraft,
+    brandDraftUnreadable: over.brandDraftUnreadable ?? false,
+    draftModels: {},
     foundation,
   };
 }
@@ -309,6 +312,33 @@ describe("row 1: a draft", () => {
     state.opened = openedProject({ brandDraft: { id: STORED_DRAFT_ID } });
     expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("what stops before the limit and the call", () => {
+  const stoppedEarly = async () => {
+    const outcome = await draft();
+    expect(state.consumed).toEqual([]);
+    expect(state.order).toEqual(["session", "allow-list", "open"]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(state.saved).toEqual([]);
+    return outcome;
+  };
+
+  // Review F4 and security SEC-2 of PR 321: the unique key would refuse a second row after it is paid.
+  it("a stored draft that cannot be read is `failed`, not none", async () => {
+    state.opened = openedProject({ choice: written, brandDraftUnreadable: true });
+    expect(await stoppedEarly()).toMatchObject({ ok: false, error: "failed" });
+  });
+
+  // Security SEC-1: `brand` would be past what the database takes.
+  it("a settled personality that cannot be stored is `invalid-input`", async () => {
+    const long = "\u0001".repeat(2000);
+    state.opened = openedProject({
+      choice: written,
+      foundation: [identity("given", { axes, person: long, never: long })],
+    });
+    expect(await stoppedEarly()).toMatchObject({ ok: false, error: "invalid-input" });
   });
 });
 

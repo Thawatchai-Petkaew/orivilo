@@ -14,7 +14,7 @@ import {
   storedIntakeSchema,
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
-import { readBrandDraft } from "./brand-draft.ts";
+import { readBrandDraft, readDraftModels } from "./brand-draft.ts";
 import { readFoundation } from "./foundation.ts";
 import { logStep } from "./log.ts";
 import { readLogo, type StoredLogo } from "./logo.ts";
@@ -101,6 +101,10 @@ export interface OpenedProject {
    * the stored one no longer parses. A proposal, as the positioning draft is.
    */
   brandDraft: StoredBrandDraft | null;
+  /** A brand draft of the newest intake is stored and can no longer be read; `brandDraft` is null. */
+  brandDraftUnreadable: boolean;
+  /** The model id of each brand draft a saved answer names, by draft id. */
+  draftModels: Record<string, string>;
   /**
    * The project's brand foundation entries (ORV-291), newest first, parsed again. Marks and states
    * are computed from them and the positioning gate; none is stored.
@@ -288,7 +292,9 @@ export function businessService(deps: AccessDeps) {
           savedAt: row.createdAt,
           reading,
           positioning,
-          brandDraft,
+          brandDraft: brandDraft === "unreadable" ? null : brandDraft,
+          brandDraftUnreadable: brandDraft === "unreadable",
+          draftModels: await readDraftModels(tx, workspaceId, foundation),
           foundation,
           logo,
         };
