@@ -1,6 +1,6 @@
 ---
 issue: ORV-375
-version: 3
+version: 4
 ---
 
 # ORV-375 tech: the contract of `cutLogo`
@@ -16,7 +16,7 @@ Constants: `LOGO_UNITS`, `LOGO_FILL_RULE`, `LOGO_BOUNDS`, `LOGO_CLEAR_SPACE_LETT
 `LogoKit` by `status`:
 
 - `none` and `reason`: no pieces. The page shows the picture on white (row 9).
-- `whole` and `reason` (`name-alone`, `badge`, `not-clear`): `whole` only, with the measures.
+- `whole` and `reason` (`name-alone`, `badge`, `not-clear`): `whole` only, with the measures. `name-alone` is said only of a logo asked for so, or when the caller gave no `about`; the same reading of a logo asked for with a symbol is `not-clear`.
 - `whole` and `split` carry `colourGap`: true when a gap parts two colours somewhere in the pieces.
 - `split`: also `layout` (`stacked` or `beside`, as the picture is), `symbol`, `name`, `lockup`, `proportions`.
 
@@ -50,6 +50,20 @@ A symbol that is itself a row of like shapes over a name whose letters join is t
 
 **Time.** The 16 took 490 to 1,380 ms each on a busy machine, in one piece. The book reads the picture on the page's own thread, so the work is cut to half of that at least, with the same path data byte for byte where rules 1 to 3 above change nothing.
 
+## When a split is given (2026-12-25, after `ORV-375-review-1`)
+
+The 16 real drafts split right, and of 1,246 logos drawn with real fonts 269 split wrong and were given as sure. A wrong piece is worse than none: the person sees a house with a letter beside it as the own app icon. So a split has to agree with itself and with what is written, and whatever does not is `whole`, `not-clear`, the safe answer of row 3.
+
+1. **The two do not overlap** on the axis that parts them: `proportions.gap.value` is 0 or more.
+2. **The letters are the written ones.** With a name given, the parts found in its lines match its letters, counted as parts (ะ is two, a letter of two strokes two), and no more small marks join the lines than the name has: tone marks, vowels over and under a letter, dots and signs. The bounds are named constants, held by a test on each side.
+3. **No letter is left in the symbol.** A part that stands on the foot of a line, beside or between its letters, is a letter of the name: up to 1.9 letters high (ใ ไ โ stand 1.58 to 1.76 high in 13 ordinary Thai fonts), and a capital or a letter with a tail whatever its width.
+4. **One row only can be the name.** When two rows match about as well, none is taken.
+5. **The written name makes an answer surer or safer, never bolder.** It finds a further line or turns a split into `whole`. It never turns a `whole` into a split.
+
+`letters` is the height and the foot of the name's own letters without their tails, and null when the row that was read is not the name's: a badge read by its symbol, the holes of white letters, far too few or too many parts.
+
+**No picture gives a broken kit.** Every number is finite and every piece has an outline and a box with a width and a height; what cannot be given so falls back to `whole` or `none`. `source` and `place.scale` are rounded to six decimals, so a browser and a server give the same kit to the last digit. `proportions.gap.value` is therefore never below 0. The other lockup has a cap on both sides: a symbol is never wider than the name, side by side too.
+
 ## Two colours that touch (spec v3)
 
 `LOGO_COLOUR_GAP = { share: 1/80, leastPx: 3, apart: 96, reachPx: 4 }`.
@@ -57,6 +71,8 @@ A symbol that is itself a row of like shapes over a name whose letters join is t
 - A flat colour: an inked pixel (rule 1, `PALE_INK` or more, laid on white) whose 3 by 3 neighbours each differ from it by `FLAT` at most in red, green and blue. Each inked pixel within `reachPx` of one takes its colour.
 - Two neighbours whose colours are `apart` or more (distance in RGB) are a meeting. So orange beside a darker orange, or black beside dark navy, is one shape. The white is no colour, so an edge to the ground is never a meeting.
 - The ink within half a gap of a meeting is taken out, the same from both colours. The gap is `share` of the longer side of the ink, `leastPx` picture pixels at least: 0.75 px when a square logo stands 60 px high, more when it is wider than high.
+- **A gap never costs a shape.** The narrower of the two keeps its width, and the gap is taken from the wider one: the black strokes between the petals of draft F4-0 are 7 px wide, as wide as its gap, and they stay. Where neither has the room, no gap is opened there.
+- **The edges of a gap keep the bound of all other edges,** half a pixel from an even line, on a slope and on a circle too. Whatever is under `DIRT` after the gap is dropped.
 - A soft edge is a meeting, a gradient is not: between orange and black a blend of 8 px gets a gap and one of 10 px does not. Colours closer together may blend over fewer pixels and still count as a gradient.
 - It comes after rule 3: the parts, and so the split and the letters, are read without the gap. A letter in two colours stays one part, with each colour's shape whole up to the gap.
 
@@ -91,10 +107,13 @@ Work: fixed passes over the pixels, then over the bounded parts and points; curv
 ## Limits
 
 - A pale stroke under 3 px that touches a dark colour may be lost there.
-- A colour shape that touches another loses half a gap on that side, so one narrower than that is lost. A thin outline of a second colour around a shape can be lost the same way.
 - An accent painted across a whole stroke separates the two ends of the stroke from it, as the colours do.
-- A symbol part with the letters' height and foot reads as a letter, as in the trial.
+- A symbol part with the letters' height and foot reads as a letter, as in the trial; with the written name given it is one letter too many, so the answer is `not-clear`.
 - The letters of a line are counted as its parts of like height and foot, so a letter drawn in two strokes counts twice and two joined letters once.
 - A second line is not looked for when the first already holds 0.8 of the written name's letters, and a line of one part is never taken.
 - The height of a line is the middle height of its letters, so a mixed-case Latin line measures as its small letters; rule 2 of "What the board knows" holds a further line against the first line's tallest letter instead.
 - The tests draw their pictures in code. The trial's 13 and the 16 real drafts of ORV-364 are not in this repository; a run over them is noted in the PR.
+
+## The time it may take
+
+The page's own thread waits for the cut. In Chromium an ordinary picture takes about 0.1 s and the costliest found inside the bounds 0.5 to 0.6 s; four times slower 0.4 and 1.4 to 1.8 s (`ORV-375-security-1`, SEC-5). So the pages of the book run it in a Worker, where it can hold nothing up: it is pure and takes a typed array. The time test holds two pictures just inside the bounds, one for the outline points and one for the meeting places, and goes red on a fit that is no longer n log n.
