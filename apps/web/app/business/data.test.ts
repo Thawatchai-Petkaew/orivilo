@@ -932,6 +932,15 @@ describe("the logo images", () => {
   const logoOf = (newest: unknown, picked: unknown) =>
     ({ newest, picked }) as Parameters<typeof logoImagesOf>[0];
 
+  it("opens a stored logo-image-1 round with its family and no key added", async () => {
+    const old = { ...round("r-old"), frame: { ...FRAME, signature: "lime", madeWithout: [] } };
+    state.logo = { newest: old, picked: null };
+    const loaded = await loadProject(PROJECT);
+    if (loaded.access !== "ready") throw new Error("not ready");
+    const node = loaded.view.foundation.find((n) => n.id === "logo-mark");
+    expect(node).toMatchObject({ round: { promptVersion: "logo-image-1", frame: old.frame } });
+  });
+
   it("builds the path of a draft from its id, encoded, in the one function", () => {
     expect(logoDraftSrc("round-1-draft-0")).toBe("/api/logo-drafts/round-1-draft-0");
     expect(logoDraftSrc("a/b c?d")).toBe("/api/logo-drafts/a%2Fb%20c%3Fd");

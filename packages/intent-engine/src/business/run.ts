@@ -5,7 +5,7 @@
  */
 
 import { AI_IMAGE_PRICES } from "../openrouter";
-import { estimateRound, LOGO_VARIATION_LINES } from "./logo-image";
+import { estimateRound, LOGO_ROUND_REQUESTS } from "./logo-image";
 
 /** The nine nodes the progress line counts. `identity-frame` is Personality. */
 export const RUN_NODES = [
@@ -53,7 +53,8 @@ export const RUN_STEPS = {
   logo: {
     id: "logo",
     fills: ["logo-mark"],
-    restsOn: ["core-idea", "name", "logo-type"],
+    // Colour too, so the first round is drawn in the brand's colour (ORV-364).
+    restsOn: ["core-idea", "name", "logo-type", "color"],
     holdFor: [],
   },
 } as const satisfies Record<RunStepId, RunStep>;
@@ -93,7 +94,7 @@ export interface RunStepView {
   id: RunStepId;
   state: "filled" | "running" | "failed" | "waiting" | "ready";
   reason: RunReason | null;
-  /** Only with `ai-rate-limited`. */
+  /** Only with `ai-rate-limited`. `reason` and this come with `failed`, and with a `filled` step. */
   retryAt: number | null;
 }
 
@@ -126,26 +127,38 @@ function isWaiting(step: RunStep, input: RunInput): boolean {
   );
 }
 
-/** The state of one step, first match wins: filled, running, failed, waiting, ready. */
+/** Why a claim got nothing: its end's reason, or `failed` for one that went silent. */
+function failureOf(input: RunInput, claim: Claim | undefined) {
+  if (claim === undefined) return null;
+  const end = endOf(input.events, claim);
+  if (end?.outcome === "done") return null;
+  const reason: RunReason = end?.outcome ?? "failed";
+  return { reason, retryAt: end?.outcome === "ai-rate-limited" ? end.retryAt : null };
+}
+
+/**
+ * The state of one step, first match wins: running, filled, failed, waiting, ready. A filled step
+ * carries why its newest claim failed while a node of it is a draft or out of date.
+ */
 export function runStepStateOf(step: RunStep, input: RunInput): RunStepView {
   const view = (
     state: RunStepView["state"],
-    reason: RunReason | null = null,
-    retryAt: number | null = null,
-  ): RunStepView => ({ id: step.id, state, reason, retryAt });
+    failure: ReturnType<typeof failureOf> = null,
+  ): RunStepView => ({
+    id: step.id,
+    state,
+    reason: failure?.reason ?? null,
+    retryAt: failure?.retryAt ?? null,
+  });
 
-  if (step.fills.every((node) => input.standings[node] !== "none")) return view("filled");
   const claims = claimsOf(input.events).filter((c) => c.step === step.id);
   if (claims.some((c) => isLive(input, c))) return view("running");
-  const newest = claims.at(-1);
-  if (newest !== undefined) {
-    const end = endOf(input.events, newest);
-    if (end === undefined) return view("failed", "failed");
-    if (end.outcome !== "done") {
-      const retryAt = end.outcome === "ai-rate-limited" ? end.retryAt : null;
-      return view("failed", end.outcome, retryAt);
-    }
+  const failure = failureOf(input, claims.at(-1));
+  if (step.fills.every((node) => input.standings[node] !== "none")) {
+    const theirs = step.fills.every((node) => input.standings[node] === "person");
+    return view("filled", theirs ? null : failure);
   }
+  if (failure !== null) return view("failed", failure);
   return view(isWaiting(step, input) ? "waiting" : "ready");
 }
 
@@ -176,7 +189,7 @@ export function runEstimate(
   let microUsd: number = formRead ? RUN_TEXT_ESTIMATES.formRead.microUsd : 0;
   for (const step of new Set(steps)) {
     if (step === "logo") {
-      const round = estimateRound("logo-image", LOGO_VARIATION_LINES.length, prices);
+      const round = estimateRound("logo-image", LOGO_ROUND_REQUESTS, prices);
       if (!round.ok) return round;
       microUsd += round.microUsd;
     } else {
@@ -188,6 +201,8 @@ export function runEstimate(
 
 export interface RunView {
   state: "none" | "on" | "stopped" | "ended";
+  /** How many events of the run the view was worked out from: the number `readRun` answers. */
+  events: number;
   /** `filled` of `total` counts the nodes that hold something. */
   filled: number;
   total: number;
@@ -205,19 +220,23 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
   // What the person agreed to: the steps of the newest `started`, also while the run is stopped.
   const consent = switches.filter((e) => e.kind === "started").at(-1);
   const agreed = steps.filter((s) => consent?.steps.includes(s.id));
-  const byRun = claimsOf(input.events).filter((c) => c.by === "run");
+  const claims = claimsOf(input.events);
+  const byRun = claims.filter((c) => c.by === "run");
   const claimedByRun = (id: RunStepId) => byRun.some((c) => c.step === id);
 
-  const free = switched?.kind === "started" && !byRun.some((c) => isLive(input, c));
-  const next = free
-    ? (agreed.find((s) => s.state === "ready" && !claimedByRun(s.id))?.id ?? null)
-    : null;
+  const working = byRun.some((c) => isLive(input, c));
+  const takes = (s: RunStepView) => s.state === "ready" && !claimedByRun(s.id);
+  const free = switched?.kind === "started" && !working;
+  const next = free ? (agreed.find(takes)?.id ?? null) : null;
+  // The run reads on for its own work only: its live claim, or a step it takes once the person's
+  // own live claims are set aside. So a person's draft or draw leaves the state as it was.
+  const theirs = new Set<RunEvent>(claims.filter((c) => c.by === "person" && isLive(input, c)));
+  const before = { ...input, events: input.events.filter((e) => !theirs.has(e)) };
+  const on = working || agreed.some((s) => takes(runStepStateOf(RUN_STEPS[s.id], before)));
 
   let state: RunView["state"] = "none";
   if (switched?.kind === "stopped") state = "stopped";
-  else if (switched !== undefined) {
-    state = next !== null || agreed.some((s) => s.state === "running") ? "on" : "ended";
-  }
+  else if (switched !== undefined) state = on ? "on" : "ended";
 
   const offered = steps
     .filter(
@@ -232,6 +251,7 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
 
   return {
     state,
+    events: input.events.length,
     filled: RUN_NODES.filter((node) => input.standings[node] !== "none").length,
     total: RUN_NODES.length,
     steps,

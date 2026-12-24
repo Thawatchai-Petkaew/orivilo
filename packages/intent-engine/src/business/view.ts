@@ -158,8 +158,8 @@ export type PositioningView = {
 export type LogoDraftVariation = 0 | 1 | 2 | 3;
 
 /**
- * The newest round of a project's logo drafts, as the logo service stores it (ORV-339 tech notes
- * section 7). Ids, media types and counts only: no storage key, no URL and no bytes.
+ * The newest round of a project's logo drafts that holds a picture, else its newest round, as the
+ * logo service reads it (ORV-339 tech notes section 7, ORV-368 section 6). Ids, media types and counts only: no storage key, no URL and no bytes.
  */
 export type StoredLogoRound = {
   id: string;
@@ -324,7 +324,7 @@ type FoundationArm =
        * this node holds the same names). The text of a ready frame is the person's, plain data.
        */
       frame: LogoFrame;
-      /** The newest round, whatever its drafts or pick; null with none. */
+      /** The newest round with a picture, else the newest, whatever its pick; null with none. */
       round: LogoMarkRound | null;
       /** The picked draft, from any round; null with none. */
       pick: LogoMarkPick | null;

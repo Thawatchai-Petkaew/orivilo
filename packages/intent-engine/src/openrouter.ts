@@ -37,9 +37,8 @@ export const AI_IMAGE_PRICES = {
     /** 30 millionths of a US dollar per output image token. K-0074, fact, read 2026-10-26. */
     outputMicroUsdPerToken: 30,
     /**
-     * 1,780 tokens per 1K image, measured on one run of 14 images on 2026-12-07
-     * (`business/logo-eval/results.json`, ADR 0018 addition of 2026-12-07 (ORV-342), decision 2,
-     * section 2): the highest reported cost of one image, 53,378, divided by 30 and rounded up. An
+     * 1,780 tokens per 1K image, measured on one run of 14 images on 2026-12-07 (`logo-eval-1`,
+     * recorded in ADR 0018 addition of 2026-12-07 (ORV-342), decision 2, section 2): the highest reported cost of one image, 53,378, divided by 30 and rounded up. An
      * effective count that folds in whatever the reported cost holds beyond output image tokens, not
      * a token count read from an answer.
      */

@@ -186,6 +186,20 @@ export const CLASSIFICATION = {
     createdBy: "personal", // user-ref
     createdAt: "internal", // record
   },
+  businessRunEvent: {
+    id: "internal", // row-key
+    workspaceId: "internal", // workspace-key
+    intakeId: "internal", // row-key
+    kind: "internal", // record
+    steps: "internal", // record
+    step: "internal", // record
+    by: "internal", // record
+    claimId: "internal", // row-key
+    outcome: "internal", // record
+    retryAt: "internal", // record
+    createdBy: "personal", // user-ref
+    createdAt: "internal", // record
+  },
   businessFoundationEntry: {
     id: "internal", // row-key
     workspaceId: "internal", // workspace-key

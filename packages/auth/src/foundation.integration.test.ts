@@ -11,6 +11,7 @@ import { createTestDatabase, HAS_TEST_DATABASE, type TestDatabase } from "@orivi
 import {
   type BrandDraft,
   draftBrand,
+  draftPositioning,
   PERSONALITY_AXES,
   STAND_IN_LINEUP,
 } from "@orivilo/intent-engine";
@@ -1395,6 +1396,130 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
         );
       const error = await refusal(business.open(a.headers, a.workspaceId, a.projectId));
       expect(error.reason).toBe("invalid-stored");
+    });
+  });
+
+  // ORV-368 tech notes section 7, `foundation-entry-2` at the door (spec rows 6 and 9).
+  describe("answering while a source is still a draft", () => {
+    const MODEL = "anthropic/claude-sonnet-5.5";
+    const IDEA = "Roasted coffee for office workers";
+    const FIRST = "Fresh beans for the office";
+    const DRAFTED = [FIRST, "Coffee at work, every week"];
+    const deps = () => ({
+      db: t.app,
+      getSession: (headers: Headers) => auth.api.getSession({ headers }),
+    });
+    const project_ = async (email: string, value?: string) => {
+      const a = await signIn(email, "Draft");
+      const { projectId } = await business.create(a.headers, a.workspaceId, {
+        projectName: "Drafted",
+        idea: IDEA,
+        ...(value === undefined ? {} : { value }),
+      });
+      const [intake] = await t.admin
+        .select({ id: businessIntake.id })
+        .from(businessIntake)
+        .where(eq(businessIntake.projectId, projectId));
+      return { ...a, projectId, intakeId: intake?.id ?? "" };
+    };
+    type Who = Awaited<ReturnType<typeof project_>>;
+    const draftedPositioningOf = async (a: Who) => {
+      const record = await draftPositioning(
+        { intake: { idea: IDEA, value: "Fresh beans" }, intakeId: a.intakeId },
+        {
+          complete: async () =>
+            JSON.stringify({
+              options: DRAFTED.map((statement) => ({
+                statement,
+                quotes: [
+                  { answer: "value", text: "Fresh beans" },
+                  { answer: "idea", text: "office workers" },
+                ],
+              })),
+            }),
+          model: MODEL,
+        },
+      );
+      await positioning.saveDraft(a.headers, a.workspaceId, record);
+    };
+    const brandDraftOf = async (a: Who, value?: string) => {
+      const record = await draftBrand(
+        {
+          intake: { idea: IDEA, ...(value === undefined ? {} : { value }) },
+          intakeId: a.intakeId,
+          positioning: value === undefined ? null : { status: "draft", statement: FIRST },
+        },
+        {
+          complete: async () =>
+            JSON.stringify({
+              personality: {
+                words: ["warm", "plain", "steady"],
+                never: "rushed",
+                scales: { playful: 2, expressive: 3, structured: 4, warm: 5, premium: 1 },
+              },
+              ideas: ["One", "Two", "Three"].map((statement) => ({
+                statement,
+                quotes: [{ answer: "idea", text: "Roasted coffee" }],
+              })),
+            }),
+          model: MODEL,
+        },
+      );
+      await brandDraftService(deps()).save(a.headers, a.workspaceId, record);
+    };
+    const own = (projectId: string) => ({
+      projectId,
+      node: "color",
+      kind: "own",
+      payload: { hex: "#336699" },
+    });
+
+    it("takes a personality over a drafted positioning, and records what it rested on", async () => {
+      const a = await project_("fe2-drafted@example.com", "Fresh beans");
+      expect(
+        (await refusal(foundation.enter(a.headers, a.workspaceId, given(a.projectId)))).reason,
+      ).toBe("out-of-order");
+      expect(await rowsOf(a.projectId)).toEqual([]);
+      await draftedPositioningOf(a);
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      expect((await rowsOf(a.projectId)).map((r) => r.payload)).toEqual([
+        { axes, person: PERSON, on: { positioning: FIRST } },
+      ]);
+    });
+
+    it("adds one entry over a draft and leaves every other row as it was", async () => {
+      const a = await project_("fe2-one@example.com", "Fresh beans");
+      await draftedPositioningOf(a);
+      await brandDraftOf(a, "Fresh beans");
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      const before = await rowsOf(a.projectId);
+      await foundation.enter(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        node: "core-idea",
+        kind: "written",
+        payload: { statement: "Fresh every morning" },
+      });
+      const after = await rowsOf(a.projectId);
+      expect(after).toHaveLength(before.length + 1);
+      expect(after).toEqual(expect.arrayContaining(before));
+    });
+
+    it("takes an own colour from the drafted personality over a drafted positioning", async () => {
+      const a = await project_("fe2-colour@example.com", "Fresh beans");
+      await draftedPositioningOf(a);
+      await brandDraftOf(a, "Fresh beans");
+      await foundation.enter(a.headers, a.workspaceId, own(a.projectId));
+      expect((await rowsOf(a.projectId)).map((r) => r.kind)).toEqual(["own"]);
+    });
+
+    it("with no value answer takes an own colour once a brand draft is stored", async () => {
+      const a = await project_("fe2-novalue@example.com");
+      expect(
+        (await refusal(foundation.enter(a.headers, a.workspaceId, own(a.projectId)))).reason,
+      ).toBe("out-of-order");
+      await brandDraftOf(a);
+      await foundation.enter(a.headers, a.workspaceId, own(a.projectId));
+      expect((await rowsOf(a.projectId)).map((r) => r.kind)).toEqual(["own"]);
     });
   });
 
