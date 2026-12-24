@@ -1,7 +1,7 @@
 ---
 issue: ORV-379
 lane: L
-version: 2
+version: 3
 ---
 
 # ORV-379: the board fills the whole screen, and every panel floats over it
@@ -51,5 +51,6 @@ ORV-374 (the board that fills itself), which this branch stands on. Beside it: O
 
 ## Changelog
 
+- v3 (2026-12-25): the design is in (`design.md`), its open points are settled there. No row changed.
 - v2 (2026-12-25): row 10, the form opens in the canvas's theme (ORV-110 comment 11540).
 - v1 (2026-12-25): first version, from the card and the approved prototype.
