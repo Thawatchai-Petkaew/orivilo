@@ -387,7 +387,7 @@ function Draft({
   const nameId = useId();
   return (
     <li className="flex min-w-0">
-      <Panel className="min-w-0 flex-1" data-draft={n} data-draft-id={draftId}>
+      <Panel className="min-w-0 flex-1" data-draft={n} data-draft-id={draftId} data-next-subject="">
         <h3 id={nameId} className={FIELD_NOTE}>
           {fill(m.business.logoMark.draft, { n })}
         </h3>
@@ -404,7 +404,10 @@ function Draft({
             {/* Mounted with the tile and empty, so the line is spoken once when it arrives (P4). */}
             <div role="alert" data-pick-failure>
               {failed ? (
-                <p className="mt-2 text-body-sm text-pretty break-words text-feedback-danger-fg">
+                <p
+                  className="mt-2 text-body-sm text-pretty break-words text-feedback-danger-fg"
+                  data-step-failure=""
+                >
                   <Phrases text={m.business.logoMark.errors.pickFailed} />
                 </p>
               ) : null}
@@ -625,7 +628,7 @@ export function LogoMarkView({
               {grid.map((d, i) => (
                 <Draft
                   key={d.id}
-                  first={i === 0}
+                  first={i === 0 && picked === null}
                   n={placeOf(round, d.id) ?? d.variation + 1}
                   draftId={d.id}
                   modelId={round.modelId}
@@ -665,7 +668,9 @@ export function LogoMarkView({
                 <Button
                   variant="intent"
                   data-choice="draw"
-                  data-next-action={node.controls.includes("pick") ? undefined : ""}
+                  data-next-action={
+                    picked !== null || node.controls.includes("pick") ? undefined : ""
+                  }
                   loading={drawing}
                   loadingLabel={m.business.logoMark.drawing}
                   // Inert while a pick is in flight, as every pick is inert while a draw is
@@ -679,7 +684,7 @@ export function LogoMarkView({
               </div>
               <div role="status">
                 {stopLines === null || stopLines.variant !== "info" ? null : (
-                  <div className="mt-1">
+                  <div className="mt-1" data-step-failure="">
                     <Alert
                       variant="info"
                       live="off"
@@ -691,7 +696,7 @@ export function LogoMarkView({
               </div>
               <div role="alert">
                 {stopLines === null || stopLines.variant !== "danger" ? null : (
-                  <div className="mt-1">
+                  <div className="mt-1" data-step-failure="">
                     <Alert
                       variant="danger"
                       live="off"

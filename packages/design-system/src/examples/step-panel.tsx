@@ -1,7 +1,7 @@
 "use client";
 
 import type { BusinessView } from "@orivilo/intent-engine";
-import type { ReactNode, RefObject } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { Button, Card, Resizable, ScrollArea } from "../components/index";
 import { ChevronLeftIcon, ChevronRightIcon } from "../components/icons";
 import { useMessages } from "../i18n/LocaleProvider";
@@ -25,14 +25,80 @@ const PANEL = { first: 480, min: 400, max: 640 } as const;
 /** The most the panel may take, so the board keeps its least width (design L3 and L4). */
 const panelMax = (content: number) => Math.min(PANEL.max, content - GAP - BOARD_MIN);
 
+/** An element's edges in the body's own px from the top of the part in view. */
+function inBody(region: HTMLElement, el: Element) {
+  const box = region.getBoundingClientRect();
+  // The viewer opens with a scale, so screen px are read back into the body's own.
+  const scale = region.offsetHeight === 0 ? 1 : box.height / region.offsetHeight || 1;
+  const at = el.getBoundingClientRect();
+  return { top: (at.top - box.top) / scale, bottom: (at.bottom - box.top) / scale };
+}
+
+/**
+ * The scroll rule of every step: it moves the body and never the window. What an action acts on
+ * stands at the body's top, so it is read from its first line.
+ */
+export function revealSubject(region: HTMLElement, subject: Element) {
+  region.scrollTop += Math.floor(inBody(region, subject).top);
+}
+
+/**
+ * A failure or stop line and the button it answers: the least scroll that shows both, and where the
+ * two are taller than the body, the whole line. The button is the pressed one while it has focus,
+ * else the last one before the line.
+ */
+export function revealFailure(region: HTMLElement, line: Element) {
+  const active = document.activeElement;
+  const button =
+    active instanceof HTMLButtonElement && region.contains(active)
+      ? active
+      : [...region.querySelectorAll("button")]
+          .filter((b) => line.compareDocumentPosition(b) === Node.DOCUMENT_POSITION_PRECEDING)
+          .at(-1);
+  const said = inBody(region, line);
+  const height = region.clientHeight;
+  let { top, bottom } = said;
+  if (button !== undefined) {
+    const pressed = inBody(region, button);
+    const from = Math.min(top, pressed.top);
+    const to = Math.max(bottom, pressed.bottom);
+    if (to - from <= height) [top, bottom] = [from, to];
+  }
+  if (top < 0 || bottom - top > height) region.scrollTop += Math.floor(top);
+  else if (bottom > height) region.scrollTop += Math.ceil(bottom - height);
+}
+
+/** Marks a failure or stop line, drawn only while there is one, for `revealFailure`. */
+const FAILURE = "[data-step-failure]";
+
 /**
  * The scrolling part, named by the node. The 4 px at the start keep a field's focus halo whole, and
  * the end gutter leaves the bar its room.
  */
 export function StepBody({ label, children }: { label: string; children: ReactNode }) {
+  const content = useRef<HTMLDivElement>(null);
+  // A line that arrives is brought into view; one already there on opening is the opener's to show.
+  useEffect(() => {
+    const root = content.current;
+    const region = root?.closest<HTMLElement>('[role="region"]');
+    if (!root || !region) return;
+    const watch = new MutationObserver((changes) => {
+      const added = changes
+        .flatMap((change) => [...change.addedNodes])
+        .filter((node) => node instanceof Element);
+      const line = added
+        .map((node) => (node.matches(FAILURE) ? node : node.querySelector(FAILURE)))
+        .find((found) => found !== null);
+      if (line) revealFailure(region, line);
+    });
+    watch.observe(root, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
   return (
     <ScrollArea label={label} className="-ms-1 min-h-0 flex-1">
-      <div className="ps-1 pe-3">{children}</div>
+      <div ref={content} className="ps-1 pe-3">
+        {children}
+      </div>
     </ScrollArea>
   );
 }

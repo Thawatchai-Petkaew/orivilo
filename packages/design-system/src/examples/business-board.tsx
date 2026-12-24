@@ -77,7 +77,14 @@ import {
   wholePadding,
   withStageNames,
 } from "./next-step";
-import { SIDE_FROM, StepBody, StepFoot, StepSide } from "./step-panel";
+import {
+  revealFailure,
+  revealSubject,
+  SIDE_FROM,
+  StepBody,
+  StepFoot,
+  StepSide,
+} from "./step-panel";
 import { TrueHandles } from "./true-handles";
 
 /**
@@ -317,13 +324,19 @@ function ReadyBoard({
     if (box.bottom < 0 || box.top > window.innerHeight) card.scrollIntoView({ block: "nearest" });
   };
   // Opened from a card, arrow keys read the step, so focus goes to its scroll region; from the list
-  // or the next step it goes to the step's action.
+  // or the next step it goes to the step's action, with what that acts on in view. A line of failure
+  // left in the step is read first.
   const focusStep = () => {
     if (open === null) return;
     const region = shell.current?.querySelector<HTMLElement>('[role="region"]');
     const action =
       open.from === "list" ? shell.current?.querySelector<HTMLElement>("[data-next-action]") : null;
-    (action ?? region)?.focus();
+    const subject = action?.closest("[data-next-subject]");
+    const failed = region?.querySelector("[data-step-failure]");
+    (action ?? region)?.focus({ preventScroll: Boolean(subject || failed) });
+    if (!region) return;
+    if (failed) revealFailure(region, failed);
+    else if (subject) revealSubject(region, subject);
   };
   useEffect(() => {
     if (open === null) {

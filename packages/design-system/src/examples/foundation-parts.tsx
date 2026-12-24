@@ -43,7 +43,7 @@ export function FailureRegion({ line }: { line: string | undefined }) {
   return (
     <div role="alert">
       {line === undefined ? null : (
-        <div className="mt-3">
+        <div className="mt-3" data-step-failure="">
           <Notice variant="danger" text={line} live="off" />
         </div>
       )}

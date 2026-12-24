@@ -911,6 +911,7 @@ function LineupImage({
         <p
           id={errorId}
           data-image-error
+          data-step-failure=""
           role="alert"
           className="text-body-sm text-pretty break-words text-feedback-danger-fg"
         >
