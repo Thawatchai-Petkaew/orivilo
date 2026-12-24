@@ -687,6 +687,10 @@ export const en: Messages = {
       optional: "Optional",
       submit: "Save and show the board",
       pending: "Saving your answers",
+      submitRun: "Save and let AI draft the brand",
+      runCost:
+        "AI then drafts your whole brand, four logo pictures included. It uses about {amount} of this month's AI budget.",
+      pendingRun: "Saving, and AI is reading your answers",
       offerRequired: "Tell us what you sell or offer.",
       nameRequired: "Give the project a name.",
       tooLong: "Use {max} characters or fewer.",

@@ -23,7 +23,11 @@ import {
   givenEntry,
   nameEntry,
   PERSONALITY_ANSWERS,
+  lineupEntry,
+  logoTypeEntry,
+  scriptsEntry,
 } from "./foundation-fixtures";
+import { STAND_IN } from "./expression-fixtures";
 import { roundOf } from "./logo-mark-fixtures";
 
 /**
@@ -104,7 +108,10 @@ export type RunMoment =
   | "logoChanged"
   | "brandAnswered"
   | "stoppedNoValue"
-  | "subBrands";
+  | "subBrands"
+  | "nameLeft"
+  | "coreIdeaLeft"
+  | "answeredAhead";
 
 type Spec = {
   events: RunEvent[];
@@ -128,6 +135,11 @@ const brandEndedWith = (outcome: RunOutcome, retryAt: number | null = null): Spe
   events: [...afterPositioning, claimed("brand"), ended("brand", outcome, retryAt)],
   positioning: true,
 });
+
+const upToName = (locale: Locale): StoredEntry[] => [
+  givenEntry(PERSONALITY_ANSWERS[locale]),
+  answeredEntry(false),
+];
 
 const MOMENTS: Record<RunMoment, Spec> = {
   offer: { events: [] },
@@ -167,6 +179,24 @@ const MOMENTS: Record<RunMoment, Spec> = {
     events: [...afterPositioning, claimed("brand")],
     positioning: true,
     entries: (locale) => [givenEntry(PERSONALITY_ANSWERS[locale])],
+  },
+  // Positioning picked and the personality given: the name from the form waits for a yes.
+  nameLeft: { ...finished, choice: "own", entries: (locale) => upToName(locale) },
+  // The name confirmed as well: the three drafted core ideas wait for a pick.
+  coreIdeaLeft: {
+    ...finished,
+    choice: "own",
+    entries: (locale) => [...upToName(locale), nameEntry(INTAKES[locale].name)],
+  },
+  // The four rule-made questions answered while the steps before them are still drafts.
+  answeredAhead: {
+    ...finished,
+    entries: () => [
+      answeredEntry(false),
+      logoTypeEntry(false),
+      lineupEntry(STAND_IN),
+      scriptsEntry("thai-latin"),
+    ],
   },
   // Stopped with nothing left to make: only positioning waits, for an answer the form did not get.
   stoppedNoValue: {

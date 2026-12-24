@@ -62,6 +62,7 @@ import {
   skippedEntry,
   waiting,
 } from "./foundation-fixtures";
+import { runFixture } from "./run-fixtures";
 import { type FoundationEditor, FoundationNodeView } from "./foundation-view";
 
 type Lang = "th" | "en";
@@ -1058,6 +1059,7 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     await expect(project.querySelectorAll("[data-ai-line]")).toHaveLength(0);
     // ORV-298 PR 3: the Logo type length line holds the name's length and its bound, two numbers
     // that are not scale points; the brand expression story `ExpressionNoAi` reads that line.
+    // ORV-374: a drafted Typography lists its families, whose licence names carry a version number.
     // ORV-320: the Colour view's checks, roles, signature lead and open-roles line carry numbers and
     // hexes by design (counts, contrast ratios, colour values). They are set apart from the digit
     // check below and read here for the AI labels and the claims, so setting a block apart never
@@ -1075,7 +1077,7 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     // reports, so that one sentence is cut from the head's text and the rest of the line stays read.
     // A proposal's numbers are not set apart (none shows here).
     for (const line of clone.querySelectorAll(
-      `[data-name-length], ${APART}${editing ? ", [data-row-head]" : ""}`,
+      `[data-name-length], [data-licence], ${APART}${editing ? ", [data-row-head]" : ""}`,
     )) {
       line.remove();
     }
@@ -1457,9 +1459,11 @@ async function derivedPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   await expect(saveOf(v).dataset["variant"]).toBe("primary");
   // The question is the group's name: the field's own heading would say it twice.
   await expect(within(choiceOf(v)).queryByRole("heading")).toBeNull();
+  // The rules' value stands as a draft until the question is answered (ORV-374).
   await expect(linesOf(answerField(v))).toEqual([
     m.business.field.architecture,
-    m.business.state.empty,
+    m.business.architecture.single,
+    m.business.mark.assumed,
   ]);
 
   await userEvent.click(choiceRadio(v, m, "no"));
@@ -2383,5 +2387,54 @@ export const IdentityChangeEnglish: Story = {
   }),
   play: async ({ canvasElement }) => {
     await changePlay(canvasElement, en, "en");
+  },
+};
+
+// ----- the drafted value of a rule-made node (ORV-374, ORV-368 design section 7) -----
+
+/** The run has ended and nobody answered: the rules' value is a draft and the question stays open. */
+async function draftedArchitecturePlay(canvasElement: HTMLElement, m: Messages) {
+  const v = nodeViewOf(canvasElement, "architecture");
+  await expect(linesOf(answerField(v))).toEqual([
+    m.business.field.architecture,
+    m.business.architecture.single,
+    m.business.mark.assumed,
+  ]);
+  await expect(within(groupOf(v, m)).getAllByRole("radio")).toHaveLength(2);
+  await expect(checkedIn(v)).toBe(0);
+}
+
+export const ArchitectureDrafted: Story = {
+  name: "Architecture, drafted by the rules",
+  render: () => <Host locale="th" node="architecture" initial={runFixture("th", "done")} />,
+  play: async ({ canvasElement }) => {
+    await draftedArchitecturePlay(canvasElement, th);
+  },
+};
+
+export const ArchitectureDraftedEnglish: Story = {
+  name: "Architecture, drafted by the rules, English",
+  render: () => (
+    <LocaleProvider locale="en">
+      <Host locale="en" node="architecture" initial={runFixture("en", "done")} />
+    </LocaleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await draftedArchitecturePlay(canvasElement, en);
+  },
+};
+
+export const ArchitectureAnsweredAhead: Story = {
+  name: "Architecture, answered before Positioning is agreed",
+  render: () => (
+    <Host locale="th" node="architecture" initial={runFixture("th", "answeredAhead")} />
+  ),
+  play: async ({ canvasElement }) => {
+    const v = nodeViewOf(canvasElement, "architecture");
+    await expect(linesOf(answerField(v))).toEqual([
+      th.business.field.architecture,
+      th.business.architecture.single,
+      th.business.mark.before,
+    ]);
   },
 };

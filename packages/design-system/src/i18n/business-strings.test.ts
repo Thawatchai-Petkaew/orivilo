@@ -480,8 +480,11 @@ const DRAFT_KEYS = [
   "business.panel.edit",
 ];
 
-/** The words of the run on the board (ORV-374; ORV-368 design section 9), the form's apart. */
+/** The words of the run on the board and on its form (ORV-374; ORV-368 design section 9). */
 const RUN_KEYS = [
+  "business.intake.submitRun",
+  "business.intake.runCost",
+  "business.intake.pendingRun",
   "business.run.title",
   "business.run.count",
   "business.run.drafting",

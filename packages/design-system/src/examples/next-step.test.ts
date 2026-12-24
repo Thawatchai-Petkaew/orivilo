@@ -30,6 +30,7 @@ import {
   wholePadding,
   withStageNames,
 } from "./next-step";
+import { runFixture } from "./run-fixtures";
 import { NEXT_STATE_IDS, nextStepView, type NextFixtureId } from "./next-step-fixtures";
 
 /**
@@ -125,6 +126,60 @@ const STEP_STATES = NEXT_STATE_IDS.filter((id) => id.startsWith("N"));
 describe.each(LOCALES)("nextStepOf, %s fixtures (spec row 2)", (locale) => {
   it.each(NEXT_STATE_IDS)("%s gives its row of next-action-1 or path-end-1", (id) => {
     expect(nextStepOf(nextStepView(id, locale))).toEqual(EXPECTED[id]);
+  });
+});
+
+describe("the drafted steps (ORV-374, ORV-368 design section 9)", () => {
+  const view = (moment: Parameters<typeof runFixture>[1]) => runFixture("en", moment);
+  const drafted = (moment: Parameters<typeof runFixture>[1]) =>
+    nextStepOf(view(moment), { drafts: true });
+
+  it("names the check of a drafted personality once Positioning is settled", () => {
+    expect(drafted("chosen")).toEqual({
+      kind: "next",
+      state: "N4",
+      node: "identity-frame",
+      action: "business.next.checkPersonality",
+    });
+  });
+
+  it("asks to keep or replace the name the form stands in for", () => {
+    expect(drafted("nameLeft")).toEqual({
+      kind: "next",
+      state: "N6",
+      node: "name",
+      action: "business.next.confirmName",
+    });
+  });
+
+  it("asks for a name, not a yes, where the form's name cannot stand in", () => {
+    const left = view("nameLeft");
+    const foundation = left.foundation.map((n) => (n.id === "name" ? { ...n, drafted: null } : n));
+    expect(nextStepOf({ ...left, foundation }, { drafts: true })).toMatchObject({
+      action: "business.name.give",
+    });
+  });
+
+  it("asks for a pick on a core idea that holds drafts", () => {
+    expect(drafted("coreIdeaLeft")).toEqual({
+      kind: "next",
+      state: "N7",
+      node: "core-idea",
+      action: "business.next.pickOption",
+    });
+  });
+
+  it("keeps the action of a node with no draft", () => {
+    expect(nextStepOf(nextStepView("N4", "en"), { drafts: true })).toEqual(EXPECTED.N4);
+    expect(nextStepOf(nextStepView("N7", "en"), { drafts: true })).toEqual(EXPECTED.N7);
+  });
+
+  it("without the drafts option is today's walk, so no caller meets a key it has no words for", () => {
+    expect(nextStepOf(view("chosen"))).toMatchObject({ action: "business.identity.describe" });
+    expect(nextStepOf(view("nameLeft"))).toMatchObject({ action: "business.name.give" });
+    expect(nextStepOf(view("coreIdeaLeft"))).toMatchObject({
+      action: "business.positioning.writeOwn",
+    });
   });
 });
 

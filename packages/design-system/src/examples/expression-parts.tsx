@@ -63,6 +63,47 @@ export function DecisionLine({
 }
 
 /**
+ * What stands in the place of the reason under a value the rules drafted (ORV-374, ORV-368 design
+ * section 7). With the node's question open it is set for now, and the answer settles it; with the
+ * question answered the value still waits for an earlier step.
+ */
+export function AssumedNote({ answered }: { answered: boolean }) {
+  const m = useMessages();
+  return (
+    <p className={`${FIELD_NOTE} text-pretty`} data-assumed>
+      {answered ? m.business.mark.before : m.business.mark.assumed}
+    </p>
+  );
+}
+
+/** A drafted value where the settled one stands: the field name, the value word and `AssumedNote`. */
+export function DraftedLine({
+  field,
+  value,
+  answered,
+  children,
+  className,
+}: {
+  field: FoundationFieldKey;
+  value: string;
+  answered: boolean;
+  /** Further lines of the field, after the note. */
+  children?: ReactNode;
+  /** Layout only, as `DecisionLine`'s. */
+  className?: string;
+}) {
+  const m = useMessages();
+  return (
+    <Panel className={className} data-field={field} data-drafted="">
+      <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, field)}</h3>
+      <p data-value>{value}</p>
+      <AssumedNote answered={answered} />
+      {children}
+    </Panel>
+  );
+}
+
+/**
  * `business.label.byRule`: the decisions above were worked out by fixed rules, not by AI. Once per
  * view with a decision (`expression-honest-1`); the caller places it first in the labels block.
  */

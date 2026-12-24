@@ -40,7 +40,7 @@ function Sample({
   const locale = useLocale();
   const [now, setNow] = useState(moment);
   const view = runFixture(locale, now);
-  const step = nextStepOf(view);
+  const step = nextStepOf(view, { drafts: true });
   const stop = () => {
     onStop();
     if (drive) setNow("stopped");

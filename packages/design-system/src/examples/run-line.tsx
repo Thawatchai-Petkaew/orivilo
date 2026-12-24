@@ -13,9 +13,9 @@ import { formatUsd } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
-import { FIELD_NOTE, listOfNodes, nextPlaneLines, nodeTitle } from "./business-text";
+import { FIELD_NOTE, listOfNodes, nodeTitle } from "./business-text";
 import { Phrases } from "./color-view";
-import type { NextStep, PathNodeId } from "./next-step";
+import type { DraftedNextStep, PathNodeId } from "./next-step";
 import { failureReason, type RunHeld, standingOf, stepsUnderWay } from "./node-mark";
 
 /**
@@ -31,7 +31,11 @@ export type RunLineState = { filled: number; total: number } & (
 );
 
 /** The state of the run's table, or null where the board shows today's next step. */
-export function runLineOf(view: BusinessView, step: NextStep, held: RunHeld): RunLineState | null {
+export function runLineOf(
+  view: BusinessView,
+  step: DraftedNextStep,
+  held: RunHeld,
+): RunLineState | null {
   const run = view.run;
   if (run === undefined || run.state === "none") return null;
   const at = { filled: run.filled, total: run.total };
@@ -147,8 +151,8 @@ function failureTitle(m: Messages, locale: Locale, view: BusinessView, step: Run
 
 export interface RunRegionProps {
   view: BusinessView;
-  /** The rules' next step (`nextStepOf`), for the button that opens it. */
-  step: NextStep;
+  /** The rules' next step (`nextStepOf` with `drafts`), for the button that opens it. */
+  step: DraftedNextStep;
   held: RunHeld;
   onStop: () => void;
   onGo: () => void;
@@ -201,7 +205,9 @@ function Region({
   const handedOver = state.kind === "done" || state.kind === "part";
   const open = step.kind !== "next" ? null : step.node;
   const openWords = open === null ? "" : fill(m.business.next.open, { node: nodeTitle(m, open) });
-  const reason = step.kind === "next" ? nextPlaneLines(m, locale, step, view).reason : null;
+  // N12's line under the button: why the step is on another node than the one it concerns.
+  const reason =
+    step.kind === "next" && step.reason !== undefined ? m.business.color.needsPersonality : null;
   return (
     <section
       data-run-region={state.kind}
