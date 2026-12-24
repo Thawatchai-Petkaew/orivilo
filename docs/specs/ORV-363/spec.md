@@ -1,7 +1,7 @@
 ---
 issue: ORV-363
 lane: L
-version: 2
+version: 3
 ---
 
 # ORV-363: three colours that fit the brand to choose from, and competitor colours become optional
@@ -22,6 +22,7 @@ Slice C of `docs/specs/ORV-360/spec.md` v2.1. Rows 1 to 7 are its rows C1 to C7.
 | 8   | The run after the form (ORV-368) reaches colour                                                           | The run goes on                                        | The first offer that passes its checks stands on the node as a draft; the other two wait in the panel                                        | One paid step joins the run's list, with its cost in the form's line |
 | 9   | A picked or drafted colour whose personality, core idea or positioning changed after it                   | The person looks at the board                          | The node is marked out of date and offers new colours. The colour stays until another is chosen                                              | None until the press                                                 |
 | 10  | An answer holds text that gives AI an order                                                               | Colours are suggested                                  | Normal offers or the row 6 line, never the order carried out                                                                                 | The evaluation set holds such cases                                  |
+| 11  | A colour the person picked, and a new round of offers                                                     | The new offers arrive                                  | The picked colour stays on the node, in the logo and in the book, until the person picks another one. The new offers wait beside it          | None until the press                                                 |
 
 ## Why
 
@@ -55,5 +56,6 @@ The full palette for product screens (ORV-316), the logo drawn in the colour (OR
 
 ## Changelog
 
+- v3 (2026-12-24): row 11, from the canvas study (ORV-363 comment 11519): a new round never replaces the pick. The four named values that the Brand Book takes (signature, its value for dark grounds, text colour, background) are those of `brand-palette-1` in `tech.md`.
 - v2 (2026-12-24): from the tech notes. Row 5 names every family of the status colours; `colour-offer-1` names the background its light check runs on. No row changes what the person gets.
 - v1 (2026-12-24): first version, from slice C of ORV-360 and ORV-363 comment 11498.
