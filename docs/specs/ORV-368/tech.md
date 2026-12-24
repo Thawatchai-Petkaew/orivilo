@@ -20,7 +20,7 @@ Built on `4e3f5d4` and on the code of ORV-362 tasks S1 to S4, read on its own br
 | R3  | What is stored          | One new insert-only table, `business_run_event`: the run started or stopped, a step claimed, a step ended. The run's state is worked out from it (section 4)                                   |
 | R4  | Never twice             | The run may claim a step once per set of answers, by a unique index. A failed step waits for a press, also after a reload                                                                      |
 | R5  | Values from drafts      | A second reading of the same rules with stand-ins for what is not answered. It never changes the fields that hold a person's answers, so the guidebook and the gates read as today (section 5) |
-| R6  | Architecture, logo type | Stand-in "no sub-brands", and "no separate square mark", which gives the name alone unless the name is long. Both are marked as drafts and the questions stay open                             |
+| R6  | Architecture, logo type | Stand-in "no sub-brands", and "a symbol with the name" for every name, long or short. Both are marked as drafts and the questions stay open (changed on 2026-12-24, section 5)                 |
 | R7  | Colour and logo         | `colour-carry-1` and `logo-carry-1`, fixed rules in code (section 6). A carried logo is never saved as a pick                                                                                  |
 | R8  | Answering early         | A step takes an answer when it holds a draft, or when all that blocks it is a stored draft (section 7)                                                                                         |
 | R9  | Out of date             | `node-standing-1` of the draft notes, built here. A brand draft can be made again when what it rests on has changed (section 8)                                                                |
@@ -119,20 +119,20 @@ One migration, the next free number after ORV-362's, holds the table, its access
 
 New pure module `business/standing.ts`. It fills what is missing and runs `foundationState` a second time over the result. No rule is written twice.
 
-| Node         | Stand-in when the person has not answered                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------- |
-| Positioning  | `positioningNow` of ORV-362. With no "value" answer: as a skip                                             |
-| Personality  | The stored draft's words, feeling and five points                                                          |
-| Core idea    | Option 1 of the stored draft                                                                               |
-| Name         | The form's name when it fits 60 characters; else none, and the logo waits for a name                       |
-| Architecture | `subBrands: false`, so "single brand"                                                                      |
-| Logo type    | `appIcon: false`. `logo-type-1` then gives the name alone, or a symbol with the name when the name is long |
-| Typography   | `scripts-draft-1`: Thai and Latin when the name or any answer holds a Thai letter, else Latin              |
-| Colour       | Worked out by today's rules from the personality above; then `colour-carry-1`                              |
+| Node         | Stand-in when the person has not answered                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Positioning  | `positioningNow` of ORV-362. With no "value" answer: as a skip                                                                                      |
+| Personality  | The stored draft's words, feeling and five points                                                                                                   |
+| Core idea    | Option 1 of the stored draft                                                                                                                        |
+| Name         | The form's name when it fits 60 characters; else none, and the logo waits for a name                                                                |
+| Architecture | `subBrands: false`, so "single brand"                                                                                                               |
+| Logo type    | A symbol with the name, for every name. Its reason is a new one, `book`: the Brand Book and an app icon use a symbol. The question stays unanswered |
+| Typography   | `scripts-draft-1`: Thai and Latin when the name or any answer holds a Thai letter, else Latin                                                       |
+| Colour       | Worked out by today's rules from the personality above; then `colour-carry-1`                                                                       |
 
 - A stand-in never replaces an answer, nor a skip by the person.
 - **Architecture** has no draft to store and no words by AI: the common case is assumed, and the node says so and still asks. "Yes, sub-brands" gives today's "not in this version"; the logo type and an undrawn logo then wait on it. A logo already drawn stays.
-- Both stand-ins agree with today's rules: `logo-type-1` already names the name-alone logo as the default, and `architecture-derive-1` gives a value only for "no".
+- `architecture-derive-1` gives a value only for "no", so its stand-in agrees with today's rule. The logo type's goes past `logo-type-1`, which names the name alone as the default: since 2026-12-24 the Brand Book has 51 pages (ORV-361), and its cover, its chapter pages, the versions and the app icon stand on a symbol. The reason never reads as if the person had asked for a small square mark. A person who answers "no, the name is enough" gets the name alone, and no symbol is made for them.
 - **Where the results go.** Each rule-made node gains one field, `drafted`, of the same value type as its own field; it is null once the value comes from answers alone. `value`, `decision`, `faces` and `decisions` keep their meaning. So nothing that reads them today, the guidebook first, can show a draft as decided.
 
 ## 6. Colour and logo carried forward
