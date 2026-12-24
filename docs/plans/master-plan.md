@@ -4,7 +4,7 @@ The main copy of this plan is the artifact [ORIVILO Master Plan](https://claude.
 
 Update the artifact and this file together when a round or a horizon ends, when the order changes, when the owner rules on an open decision, and when the counts move after a release batch. The owner retired the daily progress doc (ORIVILO Project Set Up) on 2026-12-22; do not update it. Daily detail is on the Jira cards.
 
-Last updated on 2026-12-25 (ORV-110), with the Jira counts of 03:19 (+07) that day.
+Last updated on 2026-12-25 (ORV-110), with the Jira counts of 04:39 (+07) that day.
 
 ## 1. The way to the MVP: from the form to the Brand Book, on the canvas
 
@@ -29,18 +29,18 @@ An invited person fills in the business form once. Then their own brand appears 
 | Full-screen canvas             | A brand opens as a board on the whole screen. The list of steps, the panels and the chat float over it and never cover each other. Today the board gets about 41% of a laptop screen while a panel is open                                                     | 2       | ORV-379           |
 | Nodes that show the real thing | Every node has the same frame and says its state in the same words. It shows the colour codes, the typefaces, the logo or the pictures themselves. Links are coloured by the kind of data. Today 11 of 13 nodes hold text only                                 | 2 to 4  | ORV-380           |
 | Panel of a node                | Edit the text or pick a draft in a panel beside the board, with the board still in view, in place of today's full-screen dialogs                                                                                                                               | 1       | ORV-367, 373      |
-| Chat                           | One box at the bottom centre. With a node selected it is about that node; with none selected it is about the whole brand. Slice a answers questions. Slice b (round 4) changes the work on request, and shows which nodes it touches before the person accepts | 2 and 4 | ORV-369           |
+| Chat                           | One box at the bottom centre. With a node selected it is about that node; with none selected it is about the whole brand. Slice a answers questions. Slice b (round 4) changes the work on request, and shows which nodes it touches before the person accepts | 2 and 4 | ORV-385, 369      |
 | Act on the node                | Pick a draft, ask for a new one, open it large or download it on the node itself, by a right click or a command search too, with the cost shown first                                                                                                          | 5       | ORV-381           |
 | Arrange the board              | Drag nodes to a new place, write notes, add reference pictures, draw a link by hand to tell the AI to use that data too, and undo. The board opens the way it was left                                                                                         | 5       | ORV-382, 383, 372 |
 
-The second table comes from the comparison with Higgsfield and ComfyUI, which found 28 gaps ([the analysis](https://claude.ai/artifact/1p81oaxhNf24AcSF6NQfU5), in Thai). On 2026-12-25 the owner asked for an HTML prototype that can be clicked from start to end, with every key feature. It is being made; its link goes here when it is ready.
+The second table comes from the comparison with Higgsfield and ComfyUI, which found 28 gaps ([the analysis](https://claude.ai/artifact/1p81oaxhNf24AcSF6NQfU5), in Thai). On 2026-12-25 the owner asked for an HTML prototype that can be clicked from start to end, with every key feature. It was ready at 04:23: [the clickable prototype](https://claude.ai/artifact/1ihWHQon7dipY5TsMe5dNy). Its switch "ป้าย MVP" shows the round and the card of every part; all AI and pictures in it are scripted. It is the design that decision 18 asks about. It shows more than the MVP holds, and differs from a card in a few places: both lists are in ORV-110 comment 11527, and the card holds. How the team builds it, round by round, is in [the build plan](https://claude.ai/artifact/LJWrLPsajFqxzw9Mwr5aQy), in Thai, which the owner asked for the same morning.
 
 ### Five rounds
 
 Each one ends on staging for the owner to try. The dates are estimates (section 6).
 
 1. **25 to 26 December: the strategy appears by itself on the canvas.** Start from the home page, fill in the form, and the strategy nodes appear as drafts one after another; edit or pick them in the panel beside the board. ORV-365, 367, 362, 373, 368, 374, and the server side of 369.
-2. **About 29 to 30 December: the full-screen canvas and the new nodes.** The new working screen, one frame for every node, and questions to the AI from the box at the bottom centre. It starts when the owner approves the design (decision 18). ORV-379 and 380 side by side, then 369 slice a.
+2. **About 29 to 30 December: the full-screen canvas and the new nodes.** The new working screen, one frame for every node, and questions to the AI from the box at the bottom centre. It starts when the owner approves the design (decision 18). ORV-379 and 380 side by side, then the chat box (ORV-385, split from ORV-369).
 3. **First part about 28 December, complete about 2 January: the first 31 pages of the Brand Book.** The first part does not need the new screen, so it comes earlier: three colours, the logo in the brand's colour, and a Brand Book that opens as a page of its own and saves as a PDF. Then all of it moves onto the canvas as nodes. ORV-375, 363, 364, 361.
 4. **About 6 to 7 January: all 51 pages, and changes by chat.** The in-use pictures, the mood board and the brand words complete the Brand Book, and the chat changes the work on request. ORV-371, 370, 376, 377, 369 slice b.
 5. **12 to 13 January: full work on the board, the end of the MVP.** Act on the node, arrange, write notes, draw links, add reference pictures, undo, and plain words on every step. ORV-381, 382, 372, 383, then 366 last.
@@ -98,20 +98,20 @@ These figures are as of 03:19 (+07) on 2026-12-25. Cards in Jira project ORV, th
 | G3 PR review | 4     |
 | Build        | 19    |
 | Design       | 3     |
-| Backlog      | 130   |
-| In all       | 373   |
+| Backlog      | 131   |
+| In all       | 374   |
 
 - **Done** holds the cards the owner signed, or that the team's review accepted under the owner's delegation.
 - **Staging** is built, checked and waiting for the owner's acceptance (decision 3 in section 9).
 - **In work, 23 cards:** 16 product cards (ORV-280, 314, 317, 359 to 362, 365, 367 to 369, 371, 373 to 376) and seven foundation leftovers (below).
 - **Design, 3 cards:** the project screen (ORV-117), the brand guide phase 1 (ORV-126), the colour lineups by business category (ORV-127).
-- **Backlog** includes 11 MVP cards: ORV-363, 364, 366, 370, 372, 377 and 379 to 383. The rest is mostly follow-ups and parked components.
+- **Backlog** includes 12 MVP cards: ORV-363, 364, 366, 370, 372, 377, 379 to 383 and 385. The rest is mostly follow-ups and parked components.
 
 Read the four layers from the bottom: a layer stands only on the one below it.
 
 - **0 Foundation**: done. E0 delivery loop: 6 of 6 on staging. 7 leftover cards in Build block nothing: ORV-161, 159, 45 with 105, 135, 114, 81.
 - **1 Structure**: done. 13 component cards are parked (ORV-253 to 265) until a screen needs them. E1 knowledge base: 3 of 7 on staging; backlog ORV-18, 19, 21, 22.
-- **2 First product**: E2 Intent Studio MVP: 17 of 17 on staging; E2-13 (ORV-36) is superseded by E4. E4 canvas: 5 of 10 on staging, ORV-45 and the MVP chat (ORV-369) in Build, ORV-46, 47 and 48 in backlog. With the MVP's own canvas cards under ORV-110 (367, 372, 379 to 383) it is 5 of 17.
+- **2 First product**: E2 Intent Studio MVP: 17 of 17 on staging; E2-13 (ORV-36) is superseded by E4. E4 canvas: 5 of 11 on staging, ORV-45 and the MVP chat (ORV-369) in Build, ORV-46, 47, 48 and the chat box (ORV-385) in backlog. With the MVP's own canvas cards under ORV-110 (367, 372, 379 to 383) it is 5 of 18.
 - **3 Expansion**: the Brand module started early, on the owner's product-first decision of 2026-11-07 (14 of 22 nodes on staging). The canvas MVP cards ORV-367, 368, 370 to 372, 374 to 377 and 379 to 383 sit under ORV-110, which is in Design since 2026-12-25. E3 ORIVILO brand: 1 of 5; backlog ORV-49, 50, 51, 53. The other modules have not started.
 
 ## 4. The brand path: 6 stages, 22 nodes, 3 gates
@@ -186,9 +186,10 @@ The first four groups come from the study of ComfyUI, Higgsfield and Dreamina, w
   - No link may close a loop (ORV-372).
 - **UX**
   - While a link is dragged, the nodes that can take it stand out, and one that cannot says why (ORV-372).
-  - The chat offers sample questions, and a node's name in an answer leads to that node (ORV-369).
+  - The chat offers sample questions, and a node's name in an answer leads to that node (ORV-369, 385).
   - Before the person accepts a change from the chat, they see which nodes change, which go out of date, and what it costs (ORV-369 slice b).
   - The Brand Book says which chapter uses out-of-date data (ORV-361).
+  - A redraw offers two choices, each with its cost: this node alone, or this node and the out-of-date nodes after it (ORV-381).
 - **Look (new)**
   - The work stands out and the tools stay quiet: the canvas fills the screen, every panel floats over it, and no panel covers another (ORV-379).
   - A node shows the real thing: the colour codes, the typefaces in use, the logo and the pictures at a large size (ORV-380, 361, 363, 364).
@@ -196,11 +197,11 @@ The first four groups come from the study of ComfyUI, Higgsfield and Dreamina, w
   - A node has seven states: empty, drafting, waiting for a pick, done, out of date, failed, locked. Each has the same words and mark everywhere, never colour alone (ORV-380).
 - **Working rhythm (new)**
   - Work on a node happens with the canvas still full screen (ORV-379, 381).
-  - There is one AI box, always in the same place, and it always says which node it is about (ORV-369, 379).
+  - There is one AI box, always in the same place, and it always says which node it is about (ORV-385, 379).
   - The board remembers positions, notes and the customer's pictures, for each brand (ORV-382, 383).
   - Undo covers what the person did to the board. It never removes an AI draft or a pick (ORV-382).
 
-After the MVP: the logo as an SVG file from the first draft (ORV-378), dropping a link on empty space to choose the node (ORV-372), the history of the chat (ORV-369), and versions to compare, a second direction, a task bar and a shelf of results (ORV-384).
+After the MVP: the logo as an SVG file from the first draft (ORV-378), dropping a link on empty space to choose the node (ORV-372), the history of the chat (ORV-369), and versions to compare, a second direction, a task bar, a shelf of results, a lock on a node, a spending limit for one run, names from the AI and the form as a card over the canvas (ORV-384).
 
 ## 6. Order from here: horizons A to D
 
@@ -226,14 +227,14 @@ Day 65 on 2026-12-25.
 - 2026-12-22: the second acceptance, 6 cards; the business board's new look on staging (ORV-355).
 - 2026-12-23: 6 more cards accepted; the AI spend count on staging (ORV-284); the staging walk with 23 points to fix (ORV-360).
 - 2026-12-24: the owner confirmed the picture of the MVP; round 1 began; the owner brought hand-drawn links into the MVP (ORV-372), set the customer's Brand Book at 51 pages (ORV-361), and asked for the canvas study to go into the project.
-- 2026-12-25: after the comparison with Higgsfield and ComfyUI, the owner put the whole look and work of the canvas into the MVP (ORV-110), so the plan went from three rounds to five. The owner also approved five sets of AI tests and asked for a prototype that can be clicked from start to end.
+- 2026-12-25: after the comparison with Higgsfield and ComfyUI, the owner put the whole look and work of the canvas into the MVP (ORV-110), so the plan went from three rounds to five. The owner also approved five sets of AI tests and asked for a prototype that can be clicked from start to end, which [was ready at 04:23](https://claude.ai/artifact/1ihWHQon7dipY5TsMe5dNy).
 
 ### Milestones ahead
 
 | When                    | Milestone                                                                                                                                                         | Horizon   |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | 25 to 26 December 2026  | Round 1: the strategy appears by itself. Most of the code is in review; the team sends it up together on the afternoon of 25 December                             | A         |
-| Evening of 26 December  | **The owner approves the design of the canvas** (screen frame and node frame), from the prototype. A day later moves rounds 2 to 5 a day                          | A         |
+| Evening of 26 December  | **The owner approves the design of the canvas** (screen frame and node frame), from the clickable prototype. A day later moves rounds 2 to 5 a day                | A         |
 | About 28 December       | The first Brand Book to try: the part of round 3 that can come early, with three colours, the logo in the brand's colour, and 25 to 31 pages as a page of its own | A         |
 | About 29 to 30 December | Round 2: the full-screen canvas, the new nodes and the chat box. The free credit for AI tests expires on 30 December, 09:28 (+07)                                 | A         |
 | About 2 January 2027    | Round 3: colour, logo and the first 31 pages as nodes on the canvas                                                                                               | A         |
@@ -251,7 +252,7 @@ The owner approved the order A to D on 2026-12-07, and the content of A changed 
 ### A. The MVP on the canvas (now, to mid January 2027)
 
 - **Product:** round 1: the home page that starts a brand, work in the panel beside the board, nodes that fill themselves after the form (ORV-365, 367, 373, 368, 374). Round 2: the full-screen canvas and the new nodes (ORV-379, 380). Round 3: three colours to choose from, a logo in the brand's colour that can be cut into pieces, the first 31 pages of the Brand Book (ORV-375, 363, 364, 361, 311). Round 4: the in-use node, the mood board, the remaining pages up to 51 (ORV-371, 370, 377). Round 5: act on the node, arrange the board, hand-drawn links, reference pictures, plain words on every step (ORV-381, 382, 372, 383, 366).
-- **Knowledge and AI:** round 1: the AI drafts the core idea and the personality (ORV-362). Round 2: the chat answers questions (ORV-369 slice a). Round 4: changes through the chat, and the AI drafts the brand words (ORV-369 slice b, 376). Prompts are tested on the free credit before 30 December 09:28 (+07), with made-up data only; the first model comparison ran on 2026-12-23 (ORV-359).
+- **Knowledge and AI:** round 1: the AI drafts the core idea and the personality (ORV-362). Round 2: the chat answers questions (ORV-385). Round 4: changes through the chat, and the AI drafts the brand words (ORV-369 slice b, 376). Prompts are tested on the free credit before 30 December 09:28 (+07), with made-up data only; the first model comparison ran on 2026-12-23 (ORV-359).
 - **System and look, done in this horizon:** the logo mark, a competitor's colour from an image, the knowledge pages, the grey with no hue, the sign-in screen, the board that says the next step, the AI spend count (ORV-341, 338, 317, 348, 347, 352, 346, 355, 284).
 - **The owner decides:** the design of the canvas by the evening of 26 December (decision 18); then, after round 5, the owner's own walk and the 189 cards in batches.
 - **Exit:** one person fills in the form once and gets, on the canvas, a Brand Book of 51 pages with logo, colour, typefaces and in-use pictures, can edit, talk and arrange the board, and can save it as a PDF, with no help.
@@ -294,7 +295,7 @@ Set-up was phase 1 of the project and stopped on 2026-11-07 for the product. 8 o
 - **Partly:** security. The baseline and rate limits work; the missing controls, blocking scans, a 404 for people outside a workspace and the accessibility scan are in B (ORV-113, 114, 159, 161).
 - **Not started:** production (ORV-63, in B, waits for decision 6); the AI team automation (in D).
 
-The component plan of `docs/specs/ORV-64/audit.md` section D: D.2 is on staging, 9 of 9 rows; D.1 is on staging, 8 of 8 rows, its chat still answers by rules until ORV-369; D.3 has 5 of 11 rows complete, and its 13 remaining pieces are parked (ORV-253 to 265) until a real screen needs them. The file upload piece is there; the first real upload comes with round 5 (ORV-383).
+The component plan of `docs/specs/ORV-64/audit.md` section D: D.2 is on staging, 9 of 9 rows; D.1 is on staging, 8 of 8 rows, its chat still answers by rules until ORV-369 and 385; D.3 has 5 of 11 rows complete, and its 13 remaining pieces are parked (ORV-253 to 265) until a real screen needs them. The file upload piece is there; the first real upload comes with round 5 (ORV-383).
 
 The AI team loop has been complete since 2026-10-24. The main session runs it through the `ovl` skill (`.claude/skills/ovl/SKILL.md`): one envelope per task to a role agent in `.claude/agents/`, one JSON report back, and hooks that guard dispatches, writes and merges (ADR 0013). Gates and Jira statuses follow ADR 0012. During the POC the skill's "POC mode" section sets the lean rules. The guards load on the owner's Mac only, so building and merging run there; cloud sessions plan.
 
@@ -304,7 +305,7 @@ Eight open, eleven decided. A decision keeps its number for good, open or decide
 
 Open, the most urgent first:
 
-- **18. The design of the canvas: the screen frame and the node frame.** Waits for the owner, who answers in the design thread. The prototype that can be clicked from start to end is being made, as the owner asked. Round 2 starts when these two parts are approved; each day after the evening of 26 December moves rounds 2 to 5 a day. Two questions come with it: the default theme of the canvas, dark or light; and the React Flow name in the corner of the board, whose makers ask commercial users to take a paid plan before they hide it. Until the owner answers, the name stays, small. Meanwhile the team builds the server side and the pages of the Brand Book (ORV-110, 379, 380).
+- **18. The design of the canvas: the screen frame and the node frame.** Waits for the owner, who was asked in the design thread at 04:26 on 25 December. [The clickable prototype](https://claude.ai/artifact/1ihWHQon7dipY5TsMe5dNy) is ready. Round 2 starts when the owner approves; each day after the evening of 26 December moves rounds 2 to 5 a day. Three questions: the screen frame and the node frame as in the prototype; the default theme of the canvas, dark (proposed, with a switch at the top right), light, or the device's; and the React Flow name in the corner of the board, whose makers ask commercial users to take a paid plan before they hide it. Until the owner answers, the name stays, small. A yes is a yes to the look and the way of working, and adds nothing to the MVP: six things in the prototype are in no MVP card, namely typefaces by personality, a second hue, names from the AI, a spending limit for one run, a lock on a node, and the form as a card over the canvas. The proposal is after the MVP; the owner can pull any of them in (ORV-384). Meanwhile the team builds the server side and the pages of the Brand Book (ORV-110, 379, 380).
 - **19. The AI test of the mood board, about 0.67 US dollars.** Waits for the owner, by 31 December; the operations thread asks at 13:00 (+07) on 25 December. 12 pictures for four made-up brands, at most 1.35 US dollars with one repeat. The number may change when the server design is done. The free credit does not cover pictures (ORV-370).
 - **3. How to accept the 189 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
 - **4. The POC's end.** Default: horizon A's exit criterion.
