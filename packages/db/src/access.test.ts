@@ -1792,7 +1792,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       ["a list in place of the object", "brand-draft", []],
       ["a string in place of the object", "brand-draft", "brand"],
       ["a JSON null", "brand-draft", sql`'null'::jsonb`],
-      ["a brand of 4,001 characters", "brand-draft", sized(4001)],
+      ["a brand of 12,001 characters", "brand-draft", sized(12001)],
     ])("refuses %s (ORV-362)", async (_, job, brand) => {
       await failsWithCode(
         t.admin.insert(businessDraft).values({ ...brandDraft("bd-br-bad", brand), job }),
@@ -1800,12 +1800,12 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       );
     });
 
-    it("keeps a brand draft of 4,000 characters, read by its own workspace only (ORV-362)", async () => {
+    it("keeps a brand draft of 12,000 characters, read by its own workspace only (ORV-362)", async () => {
       await inWorkspace(t.app, "ws-a", (tx) =>
-        tx.insert(businessDraft).values(brandDraft("bd-br", sized(4000))),
+        tx.insert(businessDraft).values(brandDraft("bd-br", sized(12000))),
       );
       const [row] = await t.admin.select().from(businessDraft).where(eq(businessDraft.id, "bd-br"));
-      expect(row?.brand).toEqual(sized(4000));
+      expect(row?.brand).toEqual(sized(12000));
       const other = await inWorkspace(t.app, "ws-b", (tx) =>
         tx.select().from(businessDraft).where(eq(businessDraft.id, "bd-br")),
       );

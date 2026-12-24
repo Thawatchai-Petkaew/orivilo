@@ -182,23 +182,40 @@ const positioningDraft = {
   options: [{ statement: OPTION_1 }, { statement: OPTION_2 }],
 };
 
+const axes = { playful: 0, expressive: 25, structured: 50, warm: 75, premium: 100 };
+const scales = { playful: 1, expressive: 2, structured: 3, warm: 4, premium: 5 };
+const identity = (kind: "given" | "skipped", payload: object) => ({
+  id: "e-1",
+  createdAt: "2026-11-18T05:00:00.000Z",
+  node: "identity-frame",
+  kind,
+  payload,
+});
+
 function openedProject(
-  over: { choice?: unknown; draft?: unknown; brandDraft?: unknown } = { choice: written },
+  over: {
+    choice?: unknown;
+    draft?: unknown;
+    brandDraft?: unknown;
+    foundation?: unknown[];
+    noValue?: boolean;
+  } = { choice: written },
 ) {
-  const { choice = null, draft = null, brandDraft = null } = over;
+  const { choice = null, draft = null, brandDraft = null, foundation = [] } = over;
   return {
     project: { id: PROJECT_ID, name: "Shop Name Not Sent", createdAt: SAVED_AT },
     intakeId: INTAKE_ID,
     intake: {
       version: "intake-1",
       idea: IDEA,
-      value: VALUE,
+      ...(over.noValue ? {} : { value: VALUE }),
       website: "https://not-sent.example.com",
     },
     savedAt: SAVED_AT,
     reading: null,
     positioning: { intakeId: INTAKE_ID, choice, draft },
     brandDraft,
+    foundation,
   };
 }
 
@@ -207,8 +224,10 @@ const draft = () => draftBrand({ projectId: PROJECT_ID });
 const sent = () =>
   (JSON.parse(fetchSpy.mock.calls[0]![1].body) as { messages: { content: string }[] }).messages[1]!
     .content;
-const userMessage = (positioning: { status: string; statement: string } | null) =>
-  JSON.stringify({ answers: { idea: IDEA, value: VALUE }, positioning });
+const userMessage = (
+  positioning: { status: string; statement: string } | null,
+  personality: object | null = null,
+) => JSON.stringify({ answers: { idea: IDEA, value: VALUE }, positioning, personality });
 
 let capture: ReturnType<typeof captureLines>;
 const lines = () => capture.lines.map((line) => expectLineShape(line));
@@ -331,6 +350,51 @@ describe("draft-chain-1: what is sent", () => {
     expect(state.consumed).toEqual([]);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(state.saved).toEqual([]);
+  });
+
+  /** A reply that quotes `idea` alone, for a project with no `value` answer. */
+  const quotingIdea = async () =>
+    modelReply(
+      JSON.stringify({
+        ...TYPED,
+        ideas: TYPED.ideas.map((i) => ({ ...i, quotes: [{ answer: "idea", text: "กาแฟ" }] })),
+      }),
+    );
+
+  it.each([
+    ["no draft and no choice", {}],
+    ["a choice on an older intake", { choice: older }],
+  ])("draft-chain-2: with no value answer and %s, sends null and drafts", async (_name, over) => {
+    state.opened = openedProject({ ...over, noValue: true });
+    fetchSpy.mockImplementation(quotingIdea);
+    expect(await draft()).toMatchObject({ ok: true });
+    expect(sent()).toBe(
+      JSON.stringify({ answers: { idea: IDEA }, positioning: null, personality: null }),
+    );
+  });
+
+  it("sends an agreed statement even with no value answer", async () => {
+    state.opened = openedProject({ choice: written, noValue: true });
+    fetchSpy.mockImplementation(quotingIdea);
+    expect(await draft()).toMatchObject({ ok: true });
+    expect(JSON.parse(sent())).toMatchObject({
+      positioning: { status: "agreed", statement: AGREED },
+    });
+  });
+
+  it.each([
+    [
+      "a given answer",
+      identity("given", { axes, person: "calm, plain", never: "rushed" }),
+      { words: "calm, plain", never: "rushed", scales },
+      { axes, person: "calm, plain", never: "rushed" },
+    ],
+    ["a skip", identity("skipped", {}), null, null],
+  ])("sends and records the settled personality of %s", async (_name, entry, message, on) => {
+    state.opened = openedProject({ choice: written, foundation: [entry] });
+    expect(await draft()).toMatchObject({ ok: true });
+    expect(sent()).toBe(userMessage({ status: "agreed", statement: AGREED }, message));
+    expect(state.saved).toMatchObject([{ brand: { on: { personality: on } } }]);
   });
 
   it("never takes a statement from the client", async () => {

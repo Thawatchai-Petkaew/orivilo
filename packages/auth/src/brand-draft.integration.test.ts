@@ -1,6 +1,11 @@
 import { businessDraft, businessIntake, eq, member } from "@orivilo/db";
 import { createTestDatabase, HAS_TEST_DATABASE, type TestDatabase } from "@orivilo/db/testing";
-import { type BrandDraft, draftBrand, draftPositioning } from "@orivilo/intent-engine";
+import {
+  type BrandDraft,
+  draftBrand,
+  draftPositioning,
+  type PersonalityOn,
+} from "@orivilo/intent-engine";
 import { testUtils } from "better-auth/plugins";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { brandDraftService } from "./brand-draft.ts";
@@ -25,9 +30,14 @@ const typed = JSON.stringify({
   ),
 });
 
-const recordFor = (intakeId: string): Promise<BrandDraft> =>
+const recordFor = (intakeId: string, personality: PersonalityOn | null = null) =>
   draftBrand(
-    { intake: ANSWERS, intakeId, positioning: { status: "agreed", statement: STATEMENT } },
+    {
+      intake: ANSWERS,
+      intakeId,
+      positioning: { status: "agreed", statement: STATEMENT },
+      personality,
+    },
     { complete: async () => typed, model: MODEL },
   );
 
@@ -119,7 +129,7 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
       modelId: MODEL,
       adapterId: "brand-draft",
       adapterVersion: "1",
-      promptVersion: "brand-prompt-1",
+      promptVersion: "brand-prompt-2",
       createdBy: a.user.id,
     });
     expect(rows[0]?.options).toEqual(record.options);
@@ -153,6 +163,18 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     const opened = await open(a);
     expect(opened.positioning.draft?.id).toBe(first.draftId);
     expect(opened.brandDraft?.id).toBe(second.draftId);
+  });
+
+  it("keeps the longest settled personality a draft can rest on", async () => {
+    const a = await create("br-long@example.com");
+    const personality: PersonalityOn = {
+      axes: { playful: 0, expressive: 25, structured: 50, warm: 75, premium: 100 },
+      person: "ก".repeat(2000),
+      never: "ข".repeat(2000),
+    };
+    const record = await recordFor(a.intakeId, personality);
+    await brand.save(a.headers, a.workspaceId, record);
+    expect((await open(a)).brandDraft?.brand.on.personality).toEqual(personality);
   });
 
   it("keeps one brand draft per intake: a second save is not-saved and the first stays", async () => {

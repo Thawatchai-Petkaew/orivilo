@@ -1268,7 +1268,7 @@
         },
         "business_draft_brand_shape": {
           "name": "business_draft_brand_shape",
-          "value": "(\"business_draft\".\"job\" = 'brand-draft') = (\"business_draft\".\"brand\" is not null) and (\"business_draft\".\"brand\" is null or (jsonb_typeof(\"business_draft\".\"brand\") = 'object' and char_length(\"business_draft\".\"brand\"::text) <= 4000))"
+          "value": "(\"business_draft\".\"job\" = 'brand-draft') = (\"business_draft\".\"brand\" is not null) and (\"business_draft\".\"brand\" is null or (jsonb_typeof(\"business_draft\".\"brand\") = 'object' and char_length(\"business_draft\".\"brand\"::text) <= 12000))"
         }
       },
       "isRLSEnabled": false

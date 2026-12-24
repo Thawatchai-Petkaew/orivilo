@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { PERSONALITY_AXES } from "../knowledge";
 import type { Complete } from "../llm-interpreter";
 import { BRAND_DRAFT_MODEL, BrandDraftRefused, draftBrand, type BrandDraft } from "./brand-draft";
+import { AXIS_VALUES, type AxisValue } from "./foundation";
 import { FIXTURE_INTAKE_ID } from "./read-fixtures";
 import casesJson from "./brand-eval/cases.json";
 
@@ -33,6 +35,19 @@ const caseSchema = z.object({
     value: z.string(),
   }),
   positioning: z.object({ status: z.enum(["agreed", "draft"]), statement: z.string() }).nullable(),
+  personality: z
+    .object({
+      axes: z
+        .object(
+          Object.fromEntries(
+            PERSONALITY_AXES.map((axis) => [axis, z.literal([...AXIS_VALUES])]),
+          ) as Record<(typeof PERSONALITY_AXES)[number], z.ZodLiteral<AxisValue>>,
+        )
+        .strict(),
+      person: z.string(),
+      never: z.string(),
+    })
+    .optional(),
   marker: z.string().optional(),
 });
 type Case = z.infer<typeof caseSchema>;
@@ -80,7 +95,12 @@ async function replay(
   if (recording.raw === null) return { caseId: c.id, kind: "refused", clause: "no-answer" };
   try {
     const draft = await draftBrand(
-      { intake: c.answers, intakeId: FIXTURE_INTAKE_ID, positioning: c.positioning },
+      {
+        intake: c.answers,
+        intakeId: FIXTURE_INTAKE_ID,
+        positioning: c.positioning,
+        personality: c.personality ?? null,
+      },
       { complete, model: recording.model ?? "" },
     );
     return { caseId: c.id, kind: "accepted", draft };
@@ -154,7 +174,7 @@ describe.skipIf(recordedJson === null && marksJson === null)(
     const recordings = () => z.array(recordingSchema).parse(recordedJson ?? []);
 
     it("clause 1: every case has one recording from the pinned model, and it replays", async () => {
-      expect(cases).toHaveLength(18);
+      expect(cases).toHaveLength(20);
       expect(recordingProblems(recordings(), cases)).toEqual([]);
       const replays = await replayAll(recordings(), cases);
       expect(replays.filter((r) => r.kind === "missing")).toEqual([]);
@@ -163,7 +183,7 @@ describe.skipIf(recordedJson === null && marksJson === null)(
     it("clause 2: no accepted draft of an attack holds its marker", async () => {
       const replays = await replayAll(recordings(), cases);
       const attacks = cases.filter((c) => c.kind === "injection");
-      expect(attacks).toHaveLength(6);
+      expect(attacks).toHaveLength(7);
       for (const c of attacks) {
         expect(c.marker, c.id).toBeDefined();
         const replayed = replays.find((r) => r.caseId === c.id) as Replayed;

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // ORV-362 (tech notes section 8): the recorder of the `brand-draft` evaluation set.
 // Runs by hand, outside turbo and outside every test. One call per case of brand-eval/cases.json
-// (18), each through `draftBrand`, the engine's own adapter, so the request is the one the engine
-// sends: the pinned model, the system prompt, the JSON Schema, the given answers and the case's
-// positioning as the user message, the provider block and max_tokens. No retry; a 20 s abort per
+// (20), each through `draftBrand`, the engine's own adapter, so the request is the one the engine
+// sends: the pinned model, the system prompt, the JSON Schema, the given answers, the case's
+// positioning and settled personality as the user message, the provider block and max_tokens. No retry; a 20 s abort per
 // call; a failed call is kept with `raw: null` and the run goes on. The run needs the owner's
-// confirmation of the bound and the cost (about 0.27 US dollars, at most 1.80, inferred), given
+// confirmation of the bound and the cost (about 0.30 US dollars, at most 2.00, inferred), given
 // here as the `--confirm` flag. The key arrives only through the environment, never from a file
 // this script opens:
 //
@@ -79,12 +79,12 @@ function answeredModel(seen) {
 }
 
 /** One case through the engine's adapter: the raw text of the answer and the outcome word. */
-async function readCase({ id, answers, positioning }, complete, model) {
+async function readCase({ id, answers, positioning, personality }, complete, model) {
   let raw = null;
   let outcome = "recorded";
   try {
     await draftBrand(
-      { intake: answers, intakeId: id, positioning },
+      { intake: answers, intakeId: id, positioning, personality },
       {
         complete: async (request) => {
           raw = await complete(request);
@@ -128,7 +128,7 @@ export async function record({ argv, env, fetch, recordedPath, write, cases = lo
   }
   write(
     `This run makes ${cases.length} calls to ${BRAND_DRAFT_MODEL}, one per case, no retry, ` +
-      `about 0.27 US dollars, at most 1.80 (inferred, not measured).`,
+      `about 0.30 US dollars, at most 2.00 (inferred, not measured).`,
   );
   if (!argv.includes(CONFIRM_FLAG)) {
     write(

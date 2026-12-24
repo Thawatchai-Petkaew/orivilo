@@ -186,7 +186,7 @@ export const businessDraft = pgTable(
     promptVersion: text("prompt_version").notNull(),
     /** `[{ statement, quotes: [{ answer, start, end, text }] }]`, two or three, in the model's order. */
     options: jsonb("options").notNull(),
-    /** A brand draft's `{ personality: { words, never, axes }, on: { positioning } }`; else null. */
+    /** A brand draft's `{ personality: { words, never, axes }, on: { positioning, personality } }`; else null. */
     brand: jsonb("brand"),
     // A plain id, not a foreign key: a record keeps who wrote it after they leave (as business_intake).
     createdBy: text("created_by").notNull(),
@@ -218,10 +218,10 @@ export const businessDraft = pgTable(
       "business_draft_options_check",
       sql`jsonb_typeof(${t.options}) = 'array' and jsonb_array_length(${t.options}) between 2 and 3`,
     ),
-    // A brand draft holds `brand` and no other job does: an object of at most 4,000 characters.
+    // A brand draft holds `brand` and no other job does: an object of at most 12,000 characters.
     check(
       "business_draft_brand_shape",
-      sql`(${t.job} = 'brand-draft') = (${t.brand} is not null) and (${t.brand} is null or (jsonb_typeof(${t.brand}) = 'object' and char_length(${t.brand}::text) <= 4000))`,
+      sql`(${t.job} = 'brand-draft') = (${t.brand} is not null) and (${t.brand} is null or (jsonb_typeof(${t.brand}) = 'object' and char_length(${t.brand}::text) <= 12000))`,
     ),
   ],
 );

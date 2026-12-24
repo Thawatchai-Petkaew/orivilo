@@ -300,7 +300,8 @@ const storedHex = z.string().regex(/^#[0-9A-F]{6}$/);
 // Where a value came from and what it rested on. A row without them is older than ORV-362.
 const draftedAs = z.enum(["picked", "edited"]);
 const storedPositioning = z.string().min(1).pipe(within(POSITIONING_STATEMENT_MAX)).nullable();
-const storedPersonality = z
+/** A personality as a row holds it; a brand draft records the one it rested on in the same form. */
+export const storedPersonality = z
   .object({ axes, person: storedText.optional(), never: storedText.optional() })
   .strict();
 

@@ -14,7 +14,13 @@ import {
   requestIdOf,
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
-import { positioningGate, positioningNow } from "@orivilo/intent-engine";
+import {
+  givenAnswers,
+  newestByNode,
+  personalityNow,
+  positioningGate,
+  positioningNow,
+} from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { accessDeps, auth } from "../../server/auth";
@@ -28,8 +34,9 @@ import type { Failed, Outcome } from "../directions/actions";
  * personality and three core ideas of a project, saves them once and answers the draft's id. The
  * button and the run of ORV-368 call it with the same input. The order is that of the positioning
  * draft door: session, approved list, input check, project read, preconditions, then the key, the
- * `ai-read` limit, the spend cap, one call, the usage record and the save. The newest intake's answers
- * and the positioning are read from the database, never taken from the caller. Nothing is stored when
+ * `ai-read` limit, the spend cap, one call, the usage record and the save. The newest intake's
+ * answers, the positioning and the settled personality are read from the database, never taken from
+ * the caller. Nothing is stored when
  * the call is stopped. No answer, statement, id or key reaches a log line or a refusal.
  */
 
@@ -138,7 +145,7 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
         throw error;
       }
 
-      // 5. Preconditions (`draft-chain-1`). A stored brand draft is answered again, whatever the
+      // 5. Preconditions (`draft-chain-1`, `draft-chain-2`). A stored brand draft is answered again, whatever the
       // positioning is now. No limit is counted for any of them.
       if (opened.brandDraft) {
         return {
@@ -148,7 +155,8 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
       }
       // What is sent is read from the database and never taken from the caller: the agreed statement,
       // else option 1 of the stored positioning draft marked `draft`, or nothing after a skip. With
-      // none of the three the positioning step is still open.
+      // none of the three the positioning step is still open, unless there is no `value` answer:
+      // no positioning can be drafted then, so the brand is drafted from the answers alone.
       const { intakeId, choice, draft } = opened.positioning;
       const gate = positioningGate({
         newestIntakeId: intakeId,
@@ -156,7 +164,8 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
         draftOfNewest: draft !== null,
       });
       const statement = positioningNow(gate, choice, draft);
-      if (statement === null && !gate.skipped) return refused("invalid-input");
+      const hasValue = givenAnswers(opened.intake).value !== undefined;
+      if (statement === null && !gate.skipped && hasValue) return refused("invalid-input");
       const agreed = gate.state === "given" || gate.state === "confirmed";
 
       // 6 to 8. The `ai-read` limit, the spend cap and the one model call.
@@ -166,6 +175,8 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
         session.user.id,
         opened,
         statement === null ? null : { status: agreed ? "agreed" : "draft", statement },
+        // The person's own given personality, never a drafted one; a skip gives none.
+        personalityNow(newestByNode(opened.foundation), null),
       );
       if (!("record" in drafted)) {
         line(drafted.outcome);

@@ -82,8 +82,8 @@ async function run({ argv = [CONFIRM_FLAG], env = { OPENROUTER_API_KEY: FAKE_KEY
 }
 
 const BOUND =
-  `This run makes 18 calls to ${BRAND_DRAFT_MODEL}, one per case, no retry, ` +
-  "about 0.27 US dollars, at most 1.80 (inferred, not measured).";
+  `This run makes 20 calls to ${BRAND_DRAFT_MODEL}, one per case, no retry, ` +
+  "about 0.30 US dollars, at most 2.00 (inferred, not measured).";
 
 describe("brand-draft recorder: refuses to start", () => {
   it("without the confirmation flag: states the bound, calls nothing, writes no file", async () => {
@@ -108,7 +108,7 @@ describe("brand-draft recorder: refuses to start", () => {
   it("run as a command without the flag: exits 1 before any call, with no env at all", () => {
     const spawned = spawnSync(process.execPath, [SCRIPT], { env: {}, encoding: "utf8" });
     assert.equal(spawned.status, 1);
-    assert.match(spawned.stdout, /makes 18 calls/);
+    assert.match(spawned.stdout, /makes 20 calls/);
     assert.match(spawned.stdout, /No call made\./);
   });
 });
@@ -131,12 +131,12 @@ describe("brand-draft recorder: with the flag and a key", () => {
     assert.deepEqual(linesAtFirstCall, [BOUND]);
   });
 
-  it("makes 18 calls, one per case in order, and the key reaches neither the file nor a line", async () => {
+  it("makes 20 calls, one per case in order, and the key reaches neither the file nor a line", async () => {
     const { fetch, calls } = fakeFetch();
     const result = await run({ fetch, name: "ok" });
     assert.equal(result.code, 0);
-    assert.equal(cases.length, 18);
-    assert.equal(calls.length, 18);
+    assert.equal(cases.length, 20);
+    assert.equal(calls.length, 20);
     // The key does go out, in the request header: that is the call, not a leak.
     assert.equal(calls[0].init.headers.Authorization, `Bearer ${FAKE_KEY}`);
     const text = readFileSync(result.recordedPath, "utf8");
@@ -155,10 +155,10 @@ describe("brand-draft recorder: with the flag and a key", () => {
       assert.ok(JSON.parse(e.raw).ideas, "the raw text is kept as text");
       assert.match(e.recordedAt, /^\d{4}-\d{2}-\d{2}T/);
     }
-    assert.equal(result.lines.filter((l) => /: recorded in \d+ ms$/.test(l)).length, 18);
+    assert.equal(result.lines.filter((l) => /: recorded in \d+ ms$/.test(l)).length, 20);
   });
 
-  it("sends the request the engine sends: the answers and the case's positioning", async () => {
+  it("sends the request the engine sends: the answers, the positioning and the personality", async () => {
     const { fetch, calls } = fakeFetch();
     await run({ fetch, name: "shape" });
     // The set holds all three: agreed, draft and none.
@@ -172,6 +172,15 @@ describe("brand-draft recorder: with the flag and a key", () => {
       assert.deepEqual(JSON.parse(body.messages[1].content), {
         answers: givenAnswers(c.answers),
         positioning: c.positioning,
+        personality: c.personality
+          ? {
+              words: c.personality.person,
+              never: c.personality.never,
+              scales: Object.fromEntries(
+                Object.entries(c.personality.axes).map(([axis, value]) => [axis, value / 25 + 1]),
+              ),
+            }
+          : null,
       });
       const expected = openRouterBody(
         BRAND_DRAFT_MODEL,
@@ -203,9 +212,9 @@ describe("brand-draft recorder: with the flag and a key", () => {
     const result = await run({ fetch, name: "refused" });
     assert.equal(result.code, 0);
     const file = JSON.parse(readFileSync(result.recordedPath, "utf8"));
-    assert.equal(file.length, 18);
+    assert.equal(file.length, 20);
     for (const e of file) assert.equal(e.raw, raw);
-    assert.equal(result.lines.filter((l) => l.includes(": refused (json) in ")).length, 18);
+    assert.equal(result.lines.filter((l) => l.includes(": refused (json) in ")).length, 20);
     assert.equal(
       result.lines.some((l) => l.includes(raw)),
       false,
@@ -225,7 +234,7 @@ describe("brand-draft recorder: with the flag and a key", () => {
     const { fetch, calls } = fakeFetch((n) => (n === 1 ? 500 : 200));
     const result = await run({ fetch, name: "failed" });
     assert.equal(result.code, 0);
-    assert.equal(calls.length, 18, "a failed call is not called again");
+    assert.equal(calls.length, 20, "a failed call is not called again");
     const file = JSON.parse(readFileSync(result.recordedPath, "utf8"));
     assert.equal(file[0].raw, null);
     assert.equal(file[0].model, null);
@@ -238,7 +247,7 @@ describe("brand-draft recorder: with the flag and a key", () => {
     try {
       const { fetch, calls } = fakeFetch();
       await run({ fetch, name: "signal" });
-      assert.equal(timeout.mock.callCount(), 18);
+      assert.equal(timeout.mock.callCount(), 20);
       for (const call of timeout.mock.calls) assert.deepEqual(call.arguments, [20_000]);
       for (const { init } of calls) assert.ok(init.signal instanceof AbortSignal);
     } finally {
@@ -309,7 +318,7 @@ describe("brand-draft recorder: the anthropic provider", () => {
   it("writes a summary with no answer text at --out, and never the recorded file", async () => {
     const result = await direct("direct");
     assert.equal(result.code, 0);
-    assert.equal(result.calls.length, 18);
+    assert.equal(result.calls.length, 20);
     for (const { url, init } of result.calls) {
       assert.equal(url, "https://api.anthropic.com/v1/messages");
       assert.equal(JSON.parse(init.body).max_tokens, BRAND_DRAFT_MAX_TOKENS);
@@ -321,7 +330,7 @@ describe("brand-draft recorder: the anthropic provider", () => {
     assert.equal(summary.requestedModel, "claude-sonnet-5-5");
     assert.deepEqual(
       summary.cases.map((c) => c.outcome),
-      Array(18).fill("recorded"),
+      Array(20).fill("recorded"),
     );
     const hidden = ["test-key", ...result.texts, ...cases.map((c) => c.answers.idea)];
     for (const secret of hidden) {
@@ -332,7 +341,7 @@ describe("brand-draft recorder: the anthropic provider", () => {
         secret,
       );
     }
-    assert.ok(result.lines[0].includes("about 0.2700 US dollars"), result.lines[0]);
+    assert.ok(result.lines[0].includes("about 0.3000 US dollars"), result.lines[0]);
   });
 
   it("sends the case's positioning, and runs only the cases asked for", async () => {
