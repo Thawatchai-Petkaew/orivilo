@@ -121,7 +121,8 @@ export interface BusinessBoardScreenProps {
    * The Positioning gate's decision: the request that is running, what the server refused or failed
    * with, and what to call. Absent, the view shows the statement and its labels with no control.
    */
-  positioning?: Omit<PositioningControls, "editor" | "onEditor"> | undefined;
+  positioning?:
+    Omit<PositioningControls, "editor" | "onEditor" | "chosen" | "onChosen"> | undefined;
   /** The foundation nodes' entries, as `positioning` is for the gate. Absent, their views show no control. */
   foundation?: BoardFoundationControls | undefined;
   /** The Logo mark node's draw and pick and the image paths of its drafts (ORV-341). Absent, it shows no control. */
@@ -264,6 +265,7 @@ function ReadyBoard({
   const side = contentWidth >= SIDE_FROM;
 
   const [editor, setEditor] = useState<PositioningEditor>(null);
+  const [chosen, setChosen] = useState<PositioningControls["chosen"]>(null);
   const [editors, setEditors] = useState<FoundationEditors>({});
   const [logoRun, setLogoRun] = useState(LOGO_IDLE);
   // Whose entry is running: every other step's save button is inert, not loading.
@@ -325,14 +327,19 @@ function ReadyBoard({
   };
   // Opened from a card, arrow keys read the step, so focus goes to its scroll region; from the list
   // or the next step it goes to the step's action, with what that acts on in view. A line of failure
-  // left in the step is read first.
+  // left in the step is read first, and one inside a drafted option takes the focus to its button.
   const focusStep = () => {
     if (open === null) return;
     const region = shell.current?.querySelector<HTMLElement>('[role="region"]');
-    const action =
-      open.from === "list" ? shell.current?.querySelector<HTMLElement>("[data-next-action]") : null;
-    const subject = action?.closest("[data-next-subject]");
     const failed = region?.querySelector("[data-step-failure]");
+    const answered = failed?.closest("[data-next-subject]")
+      ? failed.parentElement?.previousElementSibling?.querySelector<HTMLElement>("button")
+      : null;
+    const action =
+      open.from === "list"
+        ? (answered ?? shell.current?.querySelector<HTMLElement>("[data-next-action]"))
+        : null;
+    const subject = action?.closest("[data-next-subject]");
     (action ?? region)?.focus({ preventScroll: Boolean(subject || failed) });
     if (!region) return;
     if (failed) revealFailure(region, failed);
@@ -344,7 +351,14 @@ function ReadyBoard({
       if (side) focusCard();
       return;
     }
-    focusStep();
+    if (!side) {
+      focusStep();
+      return;
+    }
+    // The column draws at its first width and takes its own before the next frame: focus and the
+    // scroll wait for it, or they end in the wrong place.
+    const frame = requestAnimationFrame(focusStep);
+    return () => cancelAnimationFrame(frame);
     // The step and its container: a window that crosses the width keeps the step and its focus.
   }, [open?.seq, open === null, side]);
 
@@ -387,7 +401,14 @@ function ReadyBoard({
   const positioningControls: PositioningControls | undefined =
     positioning === undefined
       ? undefined
-      : { ...positioning, pending: positioning.pending ?? saving, editor, onEditor: setEditor };
+      : {
+          ...positioning,
+          pending: positioning.pending ?? saving,
+          editor,
+          onEditor: setEditor,
+          chosen,
+          onChosen: setChosen,
+        };
   const controlsFor = (id: FoundationId): FoundationControls | undefined => {
     if (foundation === undefined) return undefined;
     const elsewhere = saving === null ? positioning?.pending != null : asked !== id;

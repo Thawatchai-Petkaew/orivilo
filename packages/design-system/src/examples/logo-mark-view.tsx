@@ -581,6 +581,9 @@ export function LogoMarkView({
         ? ({ kind: "failed" } as const)
         : null;
   const stopLines = stop === null ? null : logoStopLines(m, locale, stop);
+  // Over a picked logo only this visit's answer is scrolled to; a stored line stays where it is.
+  const scrollToStop = picked === null || (answer !== null && answer.kind !== "drawn");
+  const stopMark = scrollToStop ? "" : undefined;
   const estimate = mayDraw ? logoEstimateLines(m, locale) : null;
   const grid = round === null ? [] : round.drafts.filter((d) => d.id !== picked?.draftId);
 
@@ -684,7 +687,7 @@ export function LogoMarkView({
               </div>
               <div role="status">
                 {stopLines === null || stopLines.variant !== "info" ? null : (
-                  <div className="mt-1" data-step-failure="">
+                  <div className="mt-1" data-step-failure={stopMark}>
                     <Alert
                       variant="info"
                       live="off"
@@ -696,7 +699,7 @@ export function LogoMarkView({
               </div>
               <div role="alert">
                 {stopLines === null || stopLines.variant !== "danger" ? null : (
-                  <div className="mt-1" data-step-failure="">
+                  <div className="mt-1" data-step-failure={stopMark}>
                     <Alert
                       variant="danger"
                       live="off"

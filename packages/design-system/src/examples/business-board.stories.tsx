@@ -1914,7 +1914,11 @@ const stateLineOf = (dialog: HTMLElement) =>
 const statementOf = (section: HTMLElement) =>
   section.querySelector<HTMLElement>("p.whitespace-pre-wrap");
 /** The line of failure under the controls, empty when nothing failed. */
-const alertOf = (section: HTMLElement) => section.querySelector('[role="alert"]') as HTMLElement;
+const alertOf = (section: HTMLElement) => {
+  // One is mounted in each drafted option too; the one that speaks, else the one at the foot.
+  const all = [...section.querySelectorAll<HTMLElement>('[role="alert"]')];
+  return (all.find((el) => textOf(el) !== "") ?? all.at(-1)) as HTMLElement;
+};
 const buttonOf = (section: HTMLElement, name: string) =>
   within(section).getByRole("button", { name });
 /** A control by the `data-choice` the section marks it with (a button's name changes while it is busy). */
@@ -5368,7 +5372,7 @@ export const PanelFailedElsewhere: Story = {
 const openDialog = (m: Messages, id: BusinessNodeId | FoundationNodeId) =>
   dialogNamed(nodeTitle(m, id));
 const regionIn = (dialog: ParentNode) => dialog.querySelector('[role="region"]') as HTMLElement;
-/** The whole box of `el` stands inside the body's scroll region and the window is not moved. */
+/** The whole box of `el` stands inside the body's scroll region and above the window's lower edge. */
 async function expectInBody(dialog: ParentNode, el: () => Element, what: string) {
   await waitFor(() => {
     const box = regionIn(dialog).getBoundingClientRect();
@@ -5376,6 +5380,7 @@ async function expectInBody(dialog: ParentNode, el: () => Element, what: string)
     expect(at.height, `${what}: drawn`).toBeGreaterThan(0);
     expect(at.top, `${what}: top`).toBeGreaterThanOrEqual(box.top - 1);
     expect(at.bottom, `${what}: foot`).toBeLessThanOrEqual(box.bottom + 1);
+    expect(at.bottom, `${what}: window`).toBeLessThanOrEqual(window.innerHeight + 1);
   });
 }
 /** The alert that says something: the empty ones are mounted all the time. */
@@ -5418,7 +5423,10 @@ async function subjectPlay(root: HTMLElement, m: Messages) {
 // window is one another file's play waits for.
 export const NextStepShowsOptionEnglish: Story = nextStory("N3", "en", subjectPlay);
 
-/** F2: a failed save or pick of Positioning is read where it happens, focus left on the button. */
+/**
+ * F2 and F5: a failed save, pick or agree of Positioning is read where it happens, with the pressed
+ * button, focus left on it. A drafted option's line stands in that option's own tile.
+ */
 export const PositioningFailureInView: Story = {
   parameters: { fixtureDrafts: true },
   render: hosted("th", POSITIONING_VIEWS.th.drafted),
@@ -5427,33 +5435,58 @@ export const PositioningFailureInView: Story = {
     choose.mockImplementation(async () => ({ ok: false, failure: RATE_LIMITED.th }));
     forgetWidth();
     await boardReady(canvasElement);
-    for (const [width, height] of [
-      [1024, 768],
-      [360, 640],
+    for (const [width, height, cases] of [
+      [1280, 800, ["pick", "edit"]],
+      [1024, 768, ["own", "pick", "edit"]],
+      // Too short for the column's least height: the body's foot is under the window's edge.
+      [1024, 700, ["pick"]],
+      [360, 640, ["own", "pick", "edit"]],
     ] as const) {
       await atWindow(width, height, async () => {
-        for (const own of [true, false]) {
+        for (const kind of cases) {
           await userEvent.click(controlOf(canvasElement));
           const dialog = await openDialog(th, "positioning");
           let button: HTMLElement;
-          if (own) {
-            await userEvent.click(choiceButton(dialog, "writeOwn"));
-            await userEvent.paste(TYPED);
+          if (kind === "pick") button = choiceButton(dialog, "pick", 1);
+          else {
+            await userEvent.click(
+              kind === "own" ? choiceButton(dialog, "writeOwn") : choiceButton(dialog, "edit", 1),
+            );
+            if (kind === "own") await userEvent.paste(TYPED);
             button = choiceButton(dialog, "save");
-          } else button = choiceButton(dialog, "pick", 1);
+          }
           await userEvent.click(button);
           await waitFor(() => saidAlert(dialog)());
-          await expectInBody(dialog, saidAlert(dialog), `failure ${width} own ${String(own)}`);
-          // The pressed button too, where both fit; under the drafted options the message wins.
-          if (own) await expectInBody(dialog, () => button, `button ${width}`);
+          const what = `${kind} ${width}`;
+          await expectInBody(dialog, saidAlert(dialog), `failure ${what}`);
+          await expectInBody(dialog, () => button, `button ${what}`);
           await expect(document.activeElement).toBe(button);
           await expect(window.scrollX).toBe(0);
+          await expect(dialog.querySelectorAll("[data-step-failure]")).toHaveLength(1);
+          await expect(saidAlert(dialog)().closest('li[data-option="1"]') === null).toBe(
+            kind === "own",
+          );
           // An open editor keeps its text past a close, so it is cancelled first.
-          if (own) await userEvent.click(choiceButton(dialog, "cancel"));
+          if (kind !== "pick") await userEvent.click(choiceButton(dialog, "cancel"));
           await closeStep();
         }
       });
     }
+    // Left for another step and come back to: the focused button is the one that failed.
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(controlOf(canvasElement));
+      const dialog = await openDialog(th, "positioning");
+      await userEvent.click(choiceButton(dialog, "pick", 2));
+      await waitFor(() => saidAlert(dialog)());
+      await userEvent.click(nodeEl(canvasElement, "situation"));
+      const other = await openDialog(th, "situation");
+      await userEvent.click(other.querySelector("[data-next-pointer-open]") as HTMLElement);
+      const again = await openDialog(th, "positioning");
+      await focusedIs(choiceButton(again, "pick", 2));
+      await expectInBody(again, saidAlert(again), "come back: failure");
+      await expectInBody(again, () => choiceButton(again, "pick", 2), "come back: button");
+      await closeStep();
+    });
   },
 };
 
@@ -5527,7 +5560,7 @@ export const LogoFailureInView: Story = nextStory("N10", "th", async (root, m) =
   ] as const) {
     await atWindow(width, height, async () => {
       await userEvent.click(controlOf(root));
-      const dialog = await openDialog(m, "logo-mark");
+      let dialog = await openDialog(m, "logo-mark");
       const pickOfDraft = dialog.querySelector(
         '[data-draft="2"] button[aria-labelledby]',
       ) as HTMLElement;
@@ -5535,6 +5568,20 @@ export const LogoFailureInView: Story = nextStory("N10", "th", async (root, m) =
       await waitFor(() => saidAlert(dialog)());
       await expectInBody(dialog, saidAlert(dialog), `pick ${width}`);
       await expectInBody(dialog, () => pickOfDraft, `pick button ${width}`);
+      if (width === 1024) {
+        await userEvent.click(nodeEl(root, "situation"));
+        const other = await openDialog(m, "situation");
+        await userEvent.click(other.querySelector("[data-next-pointer-open]") as HTMLElement);
+        const again = await openDialog(m, "logo-mark");
+        const answered = () =>
+          again.querySelector('[data-draft="2"] button[aria-labelledby]') as HTMLElement;
+        await focusedIs(answered());
+        await expectInBody(again, saidAlert(again), "come back: failure");
+        await expectInBody(again, answered, "come back: button");
+        await closeStep();
+        await userEvent.click(controlOf(root));
+        dialog = await openDialog(m, "logo-mark");
+      }
       const draw = choiceButton(dialog, "draw");
       await userEvent.click(draw);
       await waitFor(() => expect(dialog.querySelectorAll("[data-pick-failure] p")).toHaveLength(0));
@@ -5560,3 +5607,124 @@ export const PickedLogoOpensAtTop: Story = nextStory("D1", "th", (root, m) =>
     await expectInBody(dialog, () => picked, "picked");
   }),
 );
+
+/** F6: the panel has its final width before the scroll, so the only action is whole. */
+export const DrawOpensWhole: Story = nextStory("N9", "th", async (root, m) => {
+  forgetWidth();
+  await boardReady(root);
+  await atWindow(1024, 768, async () => {
+    await userEvent.click(controlOf(root));
+    const dialog = await openDialog(m, "logo-mark");
+    const draw = () => choiceButton(dialog, "draw");
+    await focusedIs(draw());
+    await expectInBody(dialog, draw, "draw");
+    await closeStep();
+  });
+});
+
+/** F6: a failure waiting in a step is read whole once the panel has its width (English is longer). */
+const failingEnglish = fn<() => Promise<void>>();
+function FailingEnglishHost() {
+  const [view] = useState(() => nextStepView("N4", "en"));
+  const [outcomes, setOutcomes] = useState<BoardFoundationControls["outcomes"]>({});
+  return (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={view}
+      foundation={{
+        pending: null,
+        outcomes,
+        onEnter: (_entry, from) => {
+          void failingEnglish().then(() => setOutcomes({ [from]: { failure: RATE_LIMITED.en } }));
+        },
+        onDismiss: () => setOutcomes({}),
+      }}
+    />
+  );
+}
+export const WaitingFailureWhole: Story = {
+  decorators: [inEnglish],
+  render: () => <FailingEnglishHost />,
+  play: async ({ canvasElement }) => {
+    let finish: () => void = () => {};
+    failingEnglish.mockImplementation(() => new Promise<void>((done) => (finish = done)));
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(1024, 768, async () => {
+      await userEvent.click(controlOf(canvasElement));
+      const dialog = await openDialog(en, "identity-frame");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: en.business.identity.describe }),
+      );
+      for (const axis of PERSONALITY_AXES) {
+        const scale = dialog.querySelector(`[data-scale="${axis}"]`) as HTMLElement;
+        await userEvent.click(scale.querySelectorAll<HTMLElement>('[role="radio"]')[2] as Element);
+      }
+      await userEvent.click(choiceButton(dialog, "save"));
+      await closeStep();
+      finish();
+      await waitFor(() =>
+        expect(
+          nodeEl(canvasElement, "identity-frame").querySelector("[data-unsaved]"),
+        ).not.toBeNull(),
+      );
+      await userEvent.click(controlOf(canvasElement));
+      const again = await openDialog(en, "identity-frame");
+      await waitFor(() => saidAlert(again)());
+      await expectInBody(again, saidAlert(again), "waiting");
+      await expectInBody(again, () => choiceButton(again, "save"), "waiting button");
+      await userEvent.click(choiceButton(again, "cancel"));
+      await closeStep();
+    });
+  },
+};
+
+/** D1 whose newest round came back empty, as the engine views it. */
+function emptiedRound(): BusinessView {
+  const view = nextStepView("D1", "th");
+  return {
+    ...view,
+    foundation: view.foundation.map((n) =>
+      n.id !== "logo-mark" || n.round === null
+        ? n
+        : {
+            ...n,
+            round: { ...n.round, id: "round-2", returned: 0, drafts: [] },
+            controls: ["draw" as const],
+          },
+    ),
+  };
+}
+
+/** F7: the stored line of an empty newer round does not take a finished logo off its top. */
+export const PickedLogoEmptyRoundOpensAtTop: Story = {
+  render: () => (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={emptiedRound()}
+      logo={{ sources: {}, onDraw: nextSpies.onDraw, onPick: nextSpies.onPick }}
+    />
+  ),
+  play: ({ canvasElement }) =>
+    atSide(async () => {
+      await boardReady(canvasElement);
+      await userEvent.click(
+        canvasElement.querySelector('[data-path-node="logo-mark"]') as HTMLElement,
+      );
+      const dialog = await openDialog(th, "logo-mark");
+      const region = regionIn(dialog);
+      await focusedIs(region);
+      await expect(textOf(saidAlert(dialog)())).not.toBe("");
+      await expect(region.scrollTop).toBe(0);
+      await expectInBody(dialog, () => dialog.querySelector("[data-picked] h3") as Element, "pick");
+      // The answer of a draw made now is read where it lands.
+      await userEvent.click(choiceButton(dialog, "draw"));
+      await waitFor(() => expect(region.scrollTop).toBeGreaterThan(0));
+      await expectInBody(dialog, saidAlert(dialog), "this visit");
+      await closeStep();
+    }),
+};
