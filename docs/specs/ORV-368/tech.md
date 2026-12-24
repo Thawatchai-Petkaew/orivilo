@@ -39,16 +39,17 @@ New pure module `packages/intent-engine/src/business/run.ts`. The list, in run o
 
 Each entry also has `holdFor`, the gates a person must agree before the run may start it. It is empty on all three. That is the "stop per node" of the spec's bounds: a later choice by the owner is one word in this list.
 
-**State of a step**, worked out, first match wins:
+**State of a step**, worked out, first match wins (order changed on 2026-12-24, ORV-374 comment 11514: a live claim comes first):
 
 | State     | When                                                                                                                                                                      |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `running` | A claim younger than 120 s with no end, also while a filled step is made again                                                                                            |
 | `filled`  | Every node it fills holds a draft or an answer, or was skipped. For the logo: a pick, or a round with at least one picture. A step the person did first is never paid for |
-| `running` | A claim younger than 120 s with no end                                                                                                                                    |
 | `failed`  | Its newest claim ended with a reason, or is older than 120 s with no end                                                                                                  |
 | `waiting` | A node it rests on has no value or is out of date, a gate in `holdFor` is not agreed, or it is `positioning` and the "value" answer is missing                            |
 | `ready`   | None of the above                                                                                                                                                         |
 
+- A `filled` step also carries the reason and the retry time of its newest claim, when that claim failed and at least one node it fills is a draft or out of date. So a failed "draw again" says why on a node that still shows its old picture. When every node it fills is the person's own, there is no reason to show.
 - The run takes the first `ready` step, and none while another step of the run is `running`.
 - A failed step does not stop the others. If `brand` fails, architecture, name and logo type still show; personality, core idea, colour, typography and logo wait and name the cause.
 - **No "value" answer.** The form requires only the name and the idea, and a positioning cannot be drafted without the value answer. The run then goes on as after a skip: `brand` is drafted from the answers alone (`draft-chain-2`, one more line in the door of ORV-362), and Positioning shows its open question. Without this rule a short form would stop the run at its first node.
@@ -202,7 +203,7 @@ Added to that table for the rule-made nodes: `draft` while any value they were w
 - The page sends a project id, a step id from the closed list and `by`. Workspace and person come from the session; drafts, claims and consent from the database. Another workspace's project answers `not-found`.
 - Opening a link starts a paid call only on a project whose form showed the cost. The run pays for each step at most once per set of answers, so a loop in the page cannot spend more.
 - A teammate who opens the board also drives the run, under their own limits and the one workspace cap.
-- The door reads the session again inside `after`. A person who signs out before that ends the step with `failed`.
+- The door reads the session again inside `after`. A person who signs out before that leaves the claim with no end, because writing one needs the session too; after 120 s the step reads as failed.
 - Events hold ids and closed words only; `created_by` is tagged `personal`, the rest `internal`. New log words: `business/runStep`, `business/setRun` and the step `brand-run`.
 - `security` reviews the server PR.
 
