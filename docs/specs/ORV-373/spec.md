@@ -1,7 +1,7 @@
 ---
 issue: ORV-373
 lane: M
-version: 1
+version: 2
 ---
 
 # ORV-373: pick, edit and change the drafts on their nodes
@@ -32,7 +32,12 @@ Rows 1 to 7 and 9 are rows of `docs/specs/ORV-362/spec.md` with their numbers. R
 - The Edit button follows design section 9.1 of ORV-367. It fills the button row that is empty today once an answer is saved.
 - A tab in pasted text becomes a space (ORV-362 comment 11502).
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
+- **`axis-words-1` in English:** point 3 reads "Halfway from {low} to {high}", and an end's word starts with a small letter inside a sentence. Thai stays as the rule has it. Reason: an end may hold "and" itself ("Free and loose").
 - No token, recipe or shared component change.
+
+## Rows per PR
+
+- PR 324: rows 1-7, 9, 10
 
 ## Rows that render nothing
 
@@ -48,4 +53,5 @@ PR 320 (the panel, ORV-367) and PR 321 (the server side, ORV-362). This branch i
 
 ## Changelog
 
+- v2 (2026-12-24): the English words of a middle point, from the report of the second build task.
 - v1 (2026-12-24): first version, from ORV-362 and ORV-367.

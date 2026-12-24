@@ -1,4 +1,5 @@
 import {
+  type AxisPoint,
   BUSINESS_FIELDS,
   type BusinessFieldId,
   type BusinessFieldLabelKey,
@@ -21,6 +22,7 @@ import {
   PALETTE_ROLES,
   type PaletteCheck,
   type PaletteFailure,
+  type PersonalityAxis,
   PROXY_QUESTIONS,
   type ProxyQuestionId,
   type TypographyScripts,
@@ -646,6 +648,21 @@ export function formatSavedAt(iso: string, locale: Locale): string {
     timeStyle: "short",
     timeZone: "Asia/Bangkok",
   }).format(date);
+}
+
+/**
+ * A personality point as words from the scale's two ends (`axis-words-1`, ORV-362): the end's own
+ * word at 1 and 5, "leans towards" it at 2 and 4, between the two at 3. Never a level number.
+ */
+export function axisWords(m: Messages, axis: PersonalityAxis, point: AxisPoint): string {
+  const { low, high } = m.business.axis[axis];
+  const end = point < 3 ? low : high;
+  if (point === 1 || point === 5) return end;
+  // Inside a sentence an end's word starts small. Thai has no case, so it reads unchanged.
+  const inside = (word: string) => word.charAt(0).toLowerCase() + word.slice(1);
+  return point === 3
+    ? fill(m.business.identity.between, { low: inside(low), high: inside(high) })
+    : fill(m.business.identity.leans, { end: inside(end) });
 }
 
 /** Notes, meta: the `FIELD_NOTE` of the brand report. */

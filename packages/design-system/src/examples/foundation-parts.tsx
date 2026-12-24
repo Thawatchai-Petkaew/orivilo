@@ -68,10 +68,11 @@ export function DraftStopped({ stopped }: { stopped: boolean | undefined }) {
 }
 
 /**
- * The saved answer of a step a brand draft can fill, as one string; null before an answer. An editor
+ * The saved answer of a step that can be changed again, as one string; null before an answer. An editor
  * remembers the one it opened on, so a save that landed is told apart from a save that is allowed.
  */
 export function savedAnswerOf(node: FoundationNode): string | null {
+  if (node.id === "name") return node.name;
   if (node.id === "identity-frame")
     return node.axes === null
       ? null
@@ -82,6 +83,17 @@ export function savedAnswerOf(node: FoundationNode): string | null {
       : JSON.stringify([node.statement.text, node.statement.label, node.remember]);
   return null;
 }
+
+/**
+ * Whether an open editor has nothing left to do: its text was sent and the saved answer is another one
+ * now, with no refusal. An answer that arrives any other way, as from another tab, leaves what was
+ * typed on screen.
+ */
+export const editorDone = (
+  editor: { from?: string | undefined; sent?: boolean | undefined },
+  answer: string | null,
+  failed: boolean,
+) => editor.sent === true && !failed && (editor.from ?? null) !== answer;
 
 /** A tab in pasted text becomes a space (ORV-362 comment 11502). */
 export const untabbed = (text: string) => text.replaceAll("\t", " ");

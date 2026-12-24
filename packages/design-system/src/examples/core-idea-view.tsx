@@ -13,9 +13,11 @@ import { Button, Card, Field, Panel, Row, RowList, Textarea } from "../component
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE, labelOfKey } from "./business-text";
+import { Phrases } from "./color-view";
 import {
   AnswerField,
   DraftStopped,
+  editorDone,
   FailureRegion,
   FIELD_GRID,
   FIELD_WIDE,
@@ -121,14 +123,20 @@ export function CoreIdeaView({
   }, [focus]);
 
   const options = answer === null ? node.options : null;
-  // An editor opened on another answer, or on an idea the view no longer holds, is no editor.
+  // An editor whose save landed is no editor.
   const editor =
     controls?.editor?.node === "core-idea" &&
-    (controls.editor.from ?? null) === answer &&
-    (controls.editor.draft === undefined || options?.id === controls.editor.draft.id)
+    !editorDone(controls.editor, answer, controls.failure !== undefined)
       ? controls.editor
       : null;
-  const editing = editor?.draft?.option ?? null;
+  // A drafted idea's row the view no longer holds: its text moves to the two fields.
+  const editing =
+    editor?.draft !== undefined && options?.id === editor.draft.id ? editor.draft.option : null;
+  // A failed pick, or a failed save of an edited idea, is said in that idea's tile (ORV-367 5.1).
+  const failedOption =
+    controls?.failure === undefined
+      ? undefined
+      : options?.items.find((i) => i.n === controls.chosen)?.n;
   const stale = controls?.editor?.node === "core-idea" && editor === null;
   const onEditor = controls?.onEditor;
   useEffect(() => {
@@ -188,6 +196,7 @@ export function CoreIdeaView({
     const item = options?.items.find((i) => i.n === n);
     if (busy || controls === undefined || options === null || item === undefined) return;
     setPressed(`pick:${n}`);
+    controls.onChosen?.(n);
     controls.onEnter({
       node: "core-idea",
       kind: "written",
@@ -197,6 +206,7 @@ export function CoreIdeaView({
   const skip = () => {
     if (busy || controls === undefined) return;
     setPressed("skip");
+    controls.onChosen?.(null);
     controls.onEnter({ node: "core-idea", kind: "skipped", payload: {} });
   };
   const save = () => {
@@ -231,6 +241,8 @@ export function CoreIdeaView({
       },
     };
     setPressed("save");
+    controls.onChosen?.(editing);
+    controls.onEditor({ ...editor, from: answer ?? undefined, sent: true });
     controls.onEnter(request);
   };
 
@@ -260,7 +272,7 @@ export function CoreIdeaView({
         value={held.statement}
         onChange={(event) => {
           without(PATHS.statement);
-          controls?.onEditor({ ...held, statement: untabbed(event.target.value) });
+          controls?.onEditor({ ...held, statement: untabbed(event.target.value), sent: false });
         }}
       />
     </Field>
@@ -286,9 +298,9 @@ export function CoreIdeaView({
   if (editor !== null && editing === null && controls !== undefined) {
     return (
       <div ref={editorBox} className="flex min-w-0 flex-col gap-6" data-editor>
-        {chosen === undefined ? null : (
+        {chosen === undefined && editor.draft === undefined ? null : (
           <p className={FIELD_NOTE} data-drafted-by="">
-            {chosen}
+            {chosen ?? m.business.draft.by}
           </p>
         )}
         <Field
@@ -302,7 +314,7 @@ export function CoreIdeaView({
             value={editor.remember}
             onChange={(event) => {
               without(PATHS.remember);
-              controls.onEditor({ ...editor, remember: untabbed(event.target.value) });
+              controls.onEditor({ ...editor, remember: untabbed(event.target.value), sent: false });
             }}
           />
         </Field>
@@ -427,6 +439,19 @@ export function CoreIdeaView({
                             ) : null}
                           </div>
                         ) : null}
+                        {/* Mounted with the tile and empty, so the line is spoken once. */}
+                        {controls === undefined ? null : (
+                          <div role="alert">
+                            {failedOption !== item.n || controls.failure === undefined ? null : (
+                              <p
+                                className="mt-2 text-body-sm text-pretty break-words text-feedback-danger-fg"
+                                data-step-failure=""
+                              >
+                                <Phrases text={controls.failure} />
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </div>
                     }
                   />
@@ -494,7 +519,7 @@ export function CoreIdeaView({
               </>
             )}
           </div>
-          <FailureRegion line={controls.failure} />
+          <FailureRegion line={failedOption === undefined ? controls.failure : undefined} />
           {controls.onDraft === undefined ? null : <DraftStopped stopped={controls.stopped} />}
         </div>
       )}

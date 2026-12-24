@@ -28,6 +28,7 @@ import {
 } from "../components/icons";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
+import { Notice } from "./brand-report";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
 import { boardGraphOf, BUSINESS_STAGES } from "./business-graph";
 import {
@@ -56,7 +57,7 @@ import {
   type FoundationEditor,
   FoundationNodeView,
 } from "./foundation-view";
-import { savedAnswerOf } from "./foundation-parts";
+import { editorDone, savedAnswerOf } from "./foundation-parts";
 import { DraftImage, LOGO_IDLE, type LogoMarkControls } from "./logo-mark-view";
 import {
   type CardBox,
@@ -122,7 +123,8 @@ export interface BusinessBoardScreenProps {
    * The Positioning gate's decision: the request that is running, what the server refused or failed
    * with, and what to call. Absent, the view shows the statement and its labels with no control.
    */
-  positioning?: Omit<PositioningControls, "editor" | "onEditor"> | undefined;
+  positioning?:
+    Omit<PositioningControls, "editor" | "onEditor" | "chosen" | "onChosen"> | undefined;
   /** The foundation nodes' entries, as `positioning` is for the gate. Absent, their views show no control. */
   foundation?: BoardFoundationControls | undefined;
   /** The Logo mark node's draw and pick and the image paths of its drafts (ORV-341). Absent, it shows no control. */
@@ -158,14 +160,14 @@ function savedOffScreen(
   view: BusinessView,
   editors: FoundationEditors,
   shown: string | undefined,
+  outcomes: NonNullable<BusinessBoardScreenProps["foundation"]>["outcomes"],
 ): FoundationId[] {
   return view.foundation.flatMap((node) => {
     const editor = editors[node.id];
     if (editor === undefined || node.id === shown) return [];
-    if (node.id === "name" && node.state === "given") return [node.id];
     if (
-      (editor.node === "identity-frame" || editor.node === "core-idea") &&
-      (editor.from ?? null) !== savedAnswerOf(node)
+      (editor.node === "identity-frame" || editor.node === "name" || editor.node === "core-idea") &&
+      editorDone(editor, savedAnswerOf(node), outcomes?.[node.id]?.failure !== undefined)
     )
       return [node.id];
     if (node.id === "color" && editor.node === "color") {
@@ -271,8 +273,10 @@ function ReadyBoard({
   const side = contentWidth >= SIDE_FROM;
 
   const [editor, setEditor] = useState<PositioningEditor>(null);
+  const [chosen, setChosen] = useState<PositioningControls["chosen"]>(null);
   const [editors, setEditors] = useState<FoundationEditors>({});
   const [logoRun, setLogoRun] = useState(LOGO_IDLE);
+  const [chosenIdea, setChosenIdea] = useState<FoundationControls["chosen"]>(null);
   // Whose entry is running: every other step's save button is inert, not loading.
   const [asked, setAsked] = useState<FoundationId | null>(null);
   const opened = view.nodes.find((n) => n.id === openId);
@@ -283,7 +287,7 @@ function ReadyBoard({
   const [seenView, setSeenView] = useState(view);
   if (seenView !== view) {
     setSeenView(view);
-    const saved = savedOffScreen(seenView, view, editors, openedId);
+    const saved = savedOffScreen(seenView, view, editors, openedId, foundation?.outcomes);
     if (saved.length > 0) setEditors(without(editors, saved));
     const gate = view.positioning.gate;
     if (openedId !== "positioning" && (gate === "given" || gate === "confirmed")) setEditor(null);
@@ -332,14 +336,19 @@ function ReadyBoard({
   };
   // Opened from a card, arrow keys read the step, so focus goes to its scroll region; from the list
   // or the next step it goes to the step's action, with what that acts on in view. A line of failure
-  // left in the step is read first.
+  // left in the step is read first, and one inside a drafted option takes the focus to its button.
   const focusStep = () => {
     if (open === null) return;
     const region = shell.current?.querySelector<HTMLElement>('[role="region"]');
-    const action =
-      open.from === "list" ? shell.current?.querySelector<HTMLElement>("[data-next-action]") : null;
-    const subject = action?.closest("[data-next-subject]");
     const failed = region?.querySelector("[data-step-failure]");
+    const answered = failed?.closest("[data-next-subject]")
+      ? failed.parentElement?.previousElementSibling?.querySelector<HTMLElement>("button")
+      : null;
+    const action =
+      open.from === "list"
+        ? (answered ?? shell.current?.querySelector<HTMLElement>("[data-next-action]"))
+        : null;
+    const subject = action?.closest("[data-next-subject]");
     (action ?? region)?.focus({ preventScroll: Boolean(subject || failed) });
     if (!region) return;
     if (failed) revealFailure(region, failed);
@@ -351,7 +360,14 @@ function ReadyBoard({
       if (side) focusCard();
       return;
     }
-    focusStep();
+    if (!side) {
+      focusStep();
+      return;
+    }
+    // The column draws at its first width and takes its own before the next frame: focus and the
+    // scroll wait for it, or they end in the wrong place.
+    const frame = requestAnimationFrame(focusStep);
+    return () => cancelAnimationFrame(frame);
     // The step and its container: a window that crosses the width keeps the step and its focus.
   }, [open?.seq, open === null, side]);
 
@@ -400,6 +416,8 @@ function ReadyBoard({
           pending: positioning.pending ?? (saving === null ? null : "saving"),
           editor,
           onEditor: setEditor,
+          chosen,
+          onChosen: setChosen,
         };
   const controlsFor = (id: FoundationId): FoundationControls | undefined => {
     if (foundation === undefined) return undefined;
@@ -427,6 +445,8 @@ function ReadyBoard({
       editor: editors[id] ?? null,
       onEditor: (next) =>
         setEditors((all) => (next === null ? without(all, [id]) : { ...all, [id]: next })),
+      chosen: chosenIdea,
+      onChosen: setChosenIdea,
     };
   };
 
@@ -495,6 +515,11 @@ function ReadyBoard({
           </>
         }
       />
+      {view.reading.status === "model" ? (
+        <div data-ai-read="">
+          <Notice variant="info" text={m.business.board.aiRead} live="off" />
+        </div>
+      ) : null}
       {view.reading.status === "rule-based" ? (
         <Alert
           variant="info"
