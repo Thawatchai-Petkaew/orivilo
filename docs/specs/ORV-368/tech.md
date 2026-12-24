@@ -64,14 +64,17 @@ Each entry also has `holdFor`, the gates a person must agree before the run may 
 **The client.** One hook, `useBrandRun`, in the board's wrapper. It keeps no list of its own and reads `view.run`:
 
 1. The run is on and a step is `ready`: call `runStep({ projectId, step, by: "run" })`, then refresh the page's data.
-2. A step is `running`, here or in another tab: refresh every 3 s until it ends.
+2. A step is `running`, here or in another tab: ask `readRun` every 3 s, and refresh the page's data only when the number of events has changed.
 3. Otherwise: do nothing.
 
 Closing, reloading and a second tab need no code of their own: each page reads the same state and applies the same three lines. If a call gets no answer three times in a row, the hook stops and the line says the server cannot be reached, with a button to go on.
 
+**Why it asks before it refreshes** (added 2026-12-24, from the report of ORV-374's first task). `router.refresh()` on a server that gives no answer becomes a full navigation: `next/dist/client/components/router-reducer/fetch-server-response.js`, version 16.4.6, "Falling back to browser navigation". A refresh every 3 s would then turn a short loss of connection into the browser's error page, and what the person typed would be gone. A rejected `readRun` is one more call with no answer, and three in a row stop the hook.
+
 **The actions**, in `apps/web/app/business/run-actions.ts`:
 
 - `runStep({ projectId, step, by })`: session, approved list, `write` limit, strict input, open the project, step state, claim, then `after(...)` from `next/server`, and the answer `started` or `not-now`. The work inside `after` calls the step's door and writes the end with a closed word.
+- `readRun({ projectId })`: session, approved list, the project, then `{ ok: true, events: n }`, the number of the run's events on the newest answers. One small read, no limit counted and nothing written. `view.run.events` holds the same number, so the two can be compared.
 - `setRun({ projectId, to: "on" | "stopped" })`: the same checks, then one event. `on` is "go on" and the offer of row 12.
 
 **Why the work goes on after the answer.** Next.js sends a page's server actions one at a time (its own guide, `node_modules/next/dist/docs/01-app/02-guides/server-actions.md`, "Sequential dispatch on the client", version 16.4.6). A logo round takes up to 65 s. If the run awaited it, a person's save in the panel would wait behind it and row 6 would fail. With `after`, the action answers in the time of a few queries, and a step under way finishes even when the page closes. It is not a queue or a worker: nothing starts a next step without an open page.
