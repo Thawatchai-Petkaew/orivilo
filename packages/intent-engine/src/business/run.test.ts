@@ -431,8 +431,8 @@ describe("the offer", () => {
   it("row 12: a project with no run is offered every step, with the cost and no form reading", () => {
     expect(runViewOf(input()).offer).toEqual({
       steps: ["positioning", "brand", "logo"],
-      microUsd: 238_600,
-      cents: 24,
+      microUsd: 248_680,
+      cents: 25,
     });
   });
 
@@ -462,7 +462,7 @@ describe("the offer", () => {
   it("row 12: a step added after `started` is offered and never taken by itself", () => {
     const events = [started(["positioning", "brand"])];
     const view = runViewOf(input({ events, nodes: AFTER_BRAND }));
-    expect(view.offer).toEqual({ steps: ["logo"], microUsd: 213_600, cents: 22 });
+    expect(view.offer).toEqual({ steps: ["logo"], microUsd: 223_680, cents: 23 });
     expect(view.next).toBeNull();
   });
 
@@ -473,15 +473,15 @@ describe("the offer", () => {
 });
 
 describe("runEstimate", () => {
-  it("row 1: the four parts give 249,600 and about US$0.25", () => {
+  it("row 1: the four parts give 259,680 and about US$0.26", () => {
     expect(RUN_TEXT_ESTIMATES.formRead.microUsd).toBe(11_000);
     expect(RUN_TEXT_ESTIMATES.positioning.microUsd).toBe(10_000);
     expect(RUN_TEXT_ESTIMATES.brand.microUsd).toBe(15_000);
-    expect(runEstimate(["logo"])).toEqual({ ok: true, microUsd: 213_600, cents: 22 });
+    expect(runEstimate(["logo"])).toEqual({ ok: true, microUsd: 223_680, cents: 23 });
     expect(runEstimate(RUN_STEP_IDS, { formRead: true })).toEqual({
       ok: true,
-      microUsd: 249_600,
-      cents: 25,
+      microUsd: 259_680,
+      cents: 26,
     });
   });
 

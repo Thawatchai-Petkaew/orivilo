@@ -509,10 +509,10 @@ describe("a round, in order", () => {
     });
     expect(round?.draftIds).toHaveLength(4);
 
-    // One unit of `logo-image` before the first `fetch`, and the spend check given 213,600.
+    // One unit of `logo-image` before the first `fetch`, and the spend check given 223,680.
     expect(state.consumed).toEqual(["logo-image:u:P"]);
     expect(state.order.indexOf("consume")).toBeLessThan(state.order.indexOf("fetch"));
-    expect(state.estimates).toEqual([213_600]);
+    expect(state.estimates).toEqual([223_680]);
     expect(state.checkedIn).toEqual(["ws-1"]);
 
     // The round row: requested 4, returned 4, the estimate, the reported sum, the frame, the model,
@@ -523,7 +523,7 @@ describe("a round, in order", () => {
       adapter: { id: "openrouter-image", version: "1" },
       promptVersion: "logo-image-2",
       requested: 4,
-      estimateMicroUsd: 213_600,
+      estimateMicroUsd: 223_680,
       reportedMicroUsd: 4 * COST_MICRO,
     });
     expect(round?.returned).toBe(4);
@@ -604,11 +604,11 @@ describe("a round, in order", () => {
     vi.restoreAllMocks();
   }, 2_000);
 
-  it("gives the round one deadline of 65.32 seconds", async () => {
+  it("gives the round one deadline of 67.466 seconds", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     await draw();
-    expect(timeout.mock.calls).toEqual([[65_320]]);
-    expect(engine.LOGO_ROUND_ABORT_MS).toBe(65_320);
+    expect(timeout.mock.calls).toEqual([[67_466]]);
+    expect(engine.LOGO_ROUND_ABORT_MS).toBe(67_466);
     timeout.mockRestore();
   });
 

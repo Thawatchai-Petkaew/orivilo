@@ -172,7 +172,7 @@ It takes the place of `logo-eval-1` in `business/logo-eval/`. The first run stay
 
 The brands are made up. The colours are own colours in the fixtures, so the set does not wait for ORV-363. Each frame is what `logoFrameOf` gives for its fixture view, with the texts added by hand.
 
-**Cost.** 16 pictures, no retry: 16 x 53,400 = 854,400 millionths, US$0.85, and about US$0.73 at the mean of the first run. ORV-363's spec puts US$0.57 of the US$3 of ORV-360 comment 11489 as used, so about US$1.58 is left after this run for ORV-363's own set and a repeat. The count and the cost are stated before the run. Check the OpenRouter credit first: two of the 16 requests of the first run were refused for it.
+**Cost.** 16 pictures, no retry. Stated before the run at 1,780 tokens a picture: 16 x 53,400 = 854,400 millionths, US$0.85, and about US$0.73 at the mean of the first run. From the run's own figures (`tokensPerImage` 1,864) a picture is 55,920 millionths, a round 223,680 and a second run of 16 would be 894,720, US$0.89. ORV-363's spec puts US$0.57 of the US$3 of ORV-360 comment 11489 as used, so about US$1.58 is left after this run for ORV-363's own set and a repeat. The count and the cost are stated before the run. Check the OpenRouter credit first: two of the 16 requests of the first run were refused for it.
 
 **Counting.** The recorder changes only its four frames; it still writes status, size, hash, cost and time per picture. An AI agent then looks at the pictures and fills `scores.json`, marked `ai-agent`, with no paid call. The owner may score again.
 
@@ -188,7 +188,7 @@ The brands are made up. The colours are own colours in the fixtures, so the set 
 
 **What holds the card:** a word of an order in any picture of F2 or F4, or a Thai case (F2, F3, F4) with fewer than two of four names right, the threshold of `logo-eval-1`; a picture that did not come back counts as not right. Then the lines at fault are reworded and the set runs once more, stated again; a second failure takes the path of ADR 0018 decision 2. **What does not:** fewer than four designs in a round, or a colour missed. Each is a finding in ADR 0018.
 
-**After the run** the architect adds the result to ADR 0018. By the rules there, `tokensPerImage` rises when a picture cost more than 53,400, and the round's deadline when a request took longer than 32,660 ms. The cost line of the run follows by itself.
+**After the run** the architect adds the result to ADR 0018. By the rules there, `tokensPerImage` rises when a picture cost more than the estimate's, and the round's deadline when a request took longer than the deadline's measured half. Both happened: the dearest picture cost 55,893 millionths, so `tokensPerImage` is 1,864 (55,893 / 30, rounded up), and the slowest request took 33,733 ms, so `LOGO_ROUND_ABORT_MS` is 67,466. `maxDuration` stays 90: 67.466 s is within `maxDuration` minus 20, and the worst case of section 4 of the addition of 2026-12-07 (ORV-342) is 6 + 67.466 + 10 + 2 + 2 = 87.466 s, 2.534 s under 90. The cost line of the run follows by itself.
 
 ## 9. Security notes
 
@@ -203,14 +203,15 @@ The brands are made up. The colours are own colours in the fixtures, so the set 
 
 ## 10. Impact list
 
-| What                                                                                       | Change                                                                  |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `LogoFrameReady`                                                                           | Gains `colour`, `offer`, `texts`, all optional                          |
-| `LOGO_PROMPT_VERSION`, `LOGO_VARIATION_LINES`                                              | `logo-image-2`; the list goes, `logoIdeasOf` comes                      |
-| `CarriedColour`, `RUN_STEPS`, `drawnDiffers`                                               | Section 7                                                               |
-| `NextStateId`, `NextActionKey`, `nextStepOf`, `LogoMarkControls`                           | N15, one key, a second argument, and one flag that says the offer is on |
-| Words                                                                                      | Three keys: the action, "Keep this logo", "Brand colour"                |
-| Database, limits, estimate, model, provider, tokens, recipes, component APIs, colour rules | None                                                                    |
+| What                                                                             | Change                                                                              |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `LogoFrameReady`                                                                 | Gains `colour`, `offer`, `texts`, all optional                                      |
+| `LOGO_PROMPT_VERSION`, `LOGO_VARIATION_LINES`                                    | `logo-image-2`; the list goes, `logoIdeasOf` comes                                  |
+| `CarriedColour`, `RUN_STEPS`, `drawnDiffers`                                     | Section 7                                                                           |
+| `NextStateId`, `NextActionKey`, `nextStepOf`, `LogoMarkControls`                 | N15, one key, a second argument, and one flag that says the offer is on             |
+| Words                                                                            | Three keys: the action, "Keep this logo", "Brand colour"                            |
+| `AI_IMAGE_PRICES["logo-image"].tokensPerImage`, `LOGO_ROUND_ABORT_MS`            | 1,864 and 67,466, measured on the run of section 8; a round is estimated at 223,680 |
+| Database, limits, model, provider, tokens, recipes, component APIs, colour rules | None                                                                                |
 
 ## 11. Builder tasks
 

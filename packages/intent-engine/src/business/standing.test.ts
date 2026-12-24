@@ -574,8 +574,8 @@ describe("a project saved before this card (row 12)", () => {
     expect(run).toMatchObject({ state: "none", next: null });
     expect(run?.offer).toEqual({
       steps: ["positioning", "brand", "logo"],
-      microUsd: 238_600,
-      cents: 24,
+      microUsd: 248_680,
+      cents: 25,
     });
   });
 });
