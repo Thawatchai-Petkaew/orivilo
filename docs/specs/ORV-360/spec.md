@@ -1,7 +1,7 @@
 ---
 issue: ORV-360
 lane: M
-version: 2.1
+version: 2.2
 ---
 
 # ORV-360: the shortest MVP and the ranked fix list
@@ -306,8 +306,6 @@ AI proposes; code decides what may be shown. An offer shows only when it passes 
 | The full palette for product screens | W5   | Serves an app, not a first brand; ORV-316                                                                                 |
 | Better logo drawing                  | none | The walk found a usable draft already; ORV-343                                                                            |
 | The mood answer in Thai              | none | It is not on the path that was walked; ORV-310                                                                            |
-| Brand voice                          | none | No code exists, and a first brand is usable without it                                                                    |
-| The long Brand Book (51 pages)       | none | Made by hand for the sample brand; about 12 pages from the customer's own data come first                                 |
 | Chat history after the page closes   | none | The first chat works without it                                                                                           |
 
 ## Open questions for the owner
@@ -394,5 +392,6 @@ Code, Jira cards, any AI call, English and phone-width walks, the brand evidence
 ## Changelog
 
 - v2.1 (2026-12-24): the owner's answers (comment 11489): the run goes on to the Brand Book with its cost shown at the form, and questions 1 to 3 take their defaults (review F8, F9); X6 run (F7).
+- v2.2 (2026-12-24): the customer's Brand Book has the prototype's 51 pages, inside the MVP (the owner at 17:49 and 18:11, ORV-361 comment 11516). "The long Brand Book" and "Brand voice" leave the list of what waits; ORV-375, 376 and 377 join, and ORV-371 holds nine pages.
 - v2 (2026-12-24): the MVP moves onto the canvas (ORV-360 comment 11487). New slices G to K (ORV-367 to ORV-371), three rounds in place of one ranked order, W17 and the mood board move into the MVP, A comes after C and D. Review findings: `logo-export-1` and X6 (F1), ADR 0009 point 6 named as the home of the raster rule (F2), files per slice (F3), the W10 claim limited to the business path (F4), where print hides the header (F5), row B9 (F6), X1 to X5 run (F7). To review downstream: the cards ORV-361 to ORV-366 against the rows here, and ADR 0009 before A and H.
 - v1 (2026-12-23): first version, from the walk of the same day.
