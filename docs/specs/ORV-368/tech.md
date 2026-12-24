@@ -46,15 +46,17 @@ Each entry also has `holdFor`, the gates a person must agree before the run may 
 | `running` | A claim younger than 120 s with no end, also while a filled step is made again                                                                                            |
 | `filled`  | Every node it fills holds a draft or an answer, or was skipped. For the logo: a pick, or a round with at least one picture. A step the person did first is never paid for |
 | `failed`  | Its newest claim ended with a reason, or is older than 120 s with no end                                                                                                  |
-| `waiting` | A node it rests on has no value or is out of date, a gate in `holdFor` is not agreed, or it is `positioning` and the "value" answer is missing                            |
+| `waiting` | A node it rests on has no value, or holds an AI draft that is out of date; a gate in `holdFor` is not agreed; or it is `positioning` and the "value" answer is missing    |
 | `ready`   | None of the above                                                                                                                                                         |
 
 - A `filled` step also carries the reason and the retry time of its newest claim, when that claim failed and at least one node it fills is a draft or out of date. So a failed "draw again" says why on a node that still shows its old picture. When every node it fills is the person's own, there is no reason to show.
 - The run takes the first `ready` step, and none while another step of the run is `running`.
 - A person's press claims nothing on a `waiting` step whose `holdFor` is empty: its door would refuse it, and the failed claim would keep the run from that step for good.
+- **What the view offers and what a press may claim are one rule** (review R1, SEC-1). A press claims a step only when the view offers that act now: the `draft` or `draw` control of a node it fills, or `again`. Every control and every `again` that is offered is taken, and anything else answers `not-now`. So a settled step cannot be claimed again and again.
+- **`again` for the logo** is null while the newest round with a picture already rests on the frame of now: the pick stays marked out of date, and the way on is to pick one of those drafts (review R4).
 - A failed step does not stop the others. If `brand` fails, architecture, name and logo type still show; personality, core idea, colour, typography and logo wait and name the cause.
 - **No "value" answer.** The form requires only the name and the idea, and a positioning cannot be drafted without the value answer. The run then goes on as after a skip: `brand` is drafted from the answers alone (`draft-chain-2`, one more line in the door of ORV-362), and Positioning shows its open question. Without this rule a short form would stop the run at its first node.
-- The logo is not drawn on a core idea that is already out of date; the person drafts again first. The run then never pays for a picture that is wrong when it arrives.
+- The logo is not drawn on a drafted core idea that is out of date; the person drafts again first. The run then never pays for a picture that is wrong when it arrives. **An answer of the person's own holds nothing back,** also when it is marked out of date: it is their decision, the mark stays, and the logo may be drawn on it (review R1).
 - 120 s is longer than the page's `maxDuration` of 90 s, so an older claim can no longer be working.
 
 **Left to right.** Rule-made nodes follow the arrows on the board: each shows a value once the nodes its arrows come from hold one. Positioning fills first; architecture, name and logo type follow; then personality, core idea, colour and typography; then the logo.
@@ -75,9 +77,9 @@ Closing, reloading and a second tab need no code of their own: each page reads t
 
 **The actions**, in `apps/web/app/business/run-actions.ts`:
 
-- `runStep({ projectId, step, by })`: session, approved list, `write` limit, strict input, for the run the number of events, open the project, step state, claim, then `after(...)` from `next/server`, and the answer `started` or `not-now`. The work inside `after` calls the step's door and writes the end with a closed word.
+- `runStep({ projectId, step, by, seen })`, where `seen` is `view.run.events` of the page that asks, for a press too: another number answers `not-now`, so a press on an old view never pays for a second round (review S1): session, approved list, `write` limit, strict input, for the run the number of events, open the project, step state, claim, then `after(...)` from `next/server`, and the answer `started` or `not-now`. The work inside `after` calls the step's door and writes the end with a closed word.
 - `readRun({ projectId })`: session, approved list, the project, then `{ ok: true, events: n }`, the number of the run's events on the newest answers. One small read, no limit counted and nothing written. `view.run.events` holds the same number, so the two can be compared.
-- `setRun({ projectId, to: "on" | "stopped" })`: the same checks, then one event. `on` is "go on" and the offer of row 12.
+- `setRun({ projectId, to: "on" | "stopped", offered? })`: the same checks, then one event. **Going on keeps the steps of the newest `started`.** `offered` is sent by the offer only, with the steps whose cost it showed; the server takes them when its own view offers the same steps now, and adds them to the consent. `on` with no earlier start and no `offered`, a stop with no start, and a press that changes nothing write nothing (review SEC-1, SEC-2).
 
 **Why the work goes on after the answer.** Next.js sends a page's server actions one at a time (its own guide, `node_modules/next/dist/docs/01-app/02-guides/server-actions.md`, "Sequential dispatch on the client", version 16.4.6). A logo round takes up to 65 s. If the run awaited it, a person's save in the panel would wait behind it and row 6 would fail. With `after`, the action answers in the time of a few queries, and a step under way finishes even when the page closes. It is not a queue or a worker: nothing starts a next step without an open page.
 
@@ -108,7 +110,7 @@ Closing, reloading and a second tab need no code of their own: each page reads t
 - **Consent.** `createProject` gains a second argument, `{ run: true }`, sent by the form only when it shows the cost line. The `started` event is written in the transaction that saves the project. A project without it never starts by itself (row 12), and `steps` keeps that true for steps added later.
 - Not chosen: the stop in the browser's storage. Another device would go on and spend after a stop.
 
-**The brand draft can be made more than once.** `business_draft_one_per_job` becomes a unique index on `(intake_id, job, md5 of brand.on)`; `on` is what a brand draft rested on, and a positioning draft has none. So a brand draft is one per basis, and a positioning draft stays one per intake. `readBrandDraft` and the door take the draft whose basis is the one now, else the newest. Going back to an earlier choice finds the earlier draft with no call. ORV-369 slice b (a draft changed by an instruction) needs a wider key again: the instruction then joins `on`.
+**The brand draft can be made more than once.** `business_draft_one_per_job` becomes a unique index on `(intake_id, job, md5 of brand.on)`; `on` is what a brand draft rested on, and a positioning draft has none. So a brand draft is one per basis, and a positioning draft stays one per intake. `readBrandDraft` and the door take the draft whose basis is the one now, else the newest. Going back to an earlier choice finds the earlier draft with no call. **One function of the engine says whether a brand draft rests on what is now,** and the read, the door and the standing all use it: a draft made with no personality rests on its own, so taking that personality word for word keeps it current; two stored personalities are compared the same way on both sides, so a value always equals itself, whatever characters an older app stored (review R3, R5). A stored draft that no longer parses stops the door only when it rests on the basis of now (review S3). ORV-369 slice b (a draft changed by an instruction) needs a wider key again: the instruction then joins `on`.
 
 One migration, the next free number after ORV-362's, holds the table, its access rules, that index, and the size check of `brand` raised from 4,000 to 12,000 characters (section 8). It only widens what is allowed, so every stored row passes. An app rolled back past this card cannot read a logo frame that holds the new key of section 6.
 
@@ -147,7 +149,7 @@ The other family waits in the panel. ORV-363 replaces lines 2 to 4 with option 1
 
 **The round the board shows** (2026-12-24). `readLogo` gives the newest round that holds a picture, and the newest round only when none does. So a later round that came back with no picture never hides drafts the person already has: the carried picture, the pick control and the marks stay with the older round, and why the later one failed is said by the logo step's reason (section 2). The round's stored failure line shows only where no round has a picture.
 
-**The frame of a round.** `logoFrameOf` takes a person's value first, and a value of section 5 where there is none. It gains one optional key, `drafts`: the nodes whose value was still a draft. The four prompts, the prompt version and the pinned model do not change, so there is no new evaluation run: the image job receives the same kinds of values, only sooner. The only AI text that may enter is one core idea, checked by the draft's own schema and at most 300 characters. ADR 0018's addition records it.
+**The frame of a round.** `logoFrameOf` takes a person's value first, and a value of section 5 where there is none. It gains one optional key, `drafts`: the nodes whose value was still a draft. **What the screens say about a drafted value** (review R2): `signature` and `madeWithout` no longer mean "decided", so today's Logo screen and the guidebook read `drafts` beside them. "Colour is decided now" shows only when the frame of now does not name `color` in `drafts`, and a value under "Drawn from" that was a draft is marked "ร่าง" / "draft". The four prompts, the prompt version and the pinned model do not change, so there is no new evaluation run: the image job receives the same kinds of values, only sooner. The only AI text that may enter is one core idea, checked by the draft's own schema and at most 300 characters. ADR 0018's addition records it.
 
 ## 7. Answering while a source is still a draft, `foundation-entry-2`
 
@@ -161,12 +163,12 @@ The other family waits in the panel. ORV-363 replaces lines 2 to 4 with option 1
 
 **Each of the nine nodes:** `standing: { is, by, waitsFor, again }`.
 
-| Key        | Values                                                                                                                                                      |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `is`       | `none`, `draft`, `person`, `changed`, by the table of the draft notes, section 6                                                                            |
-| `by`       | `ai`, `rules`, `form` (the name as typed in the form), `person`, or null                                                                                    |
-| `waitsFor` | The gates before it, Positioning or Core idea, that are not agreed. A draft shows them as "waits for you to agree". A gate the person skipped is not listed |
-| `again`    | `brand` or `logo`, the step that makes it again; null when there is none                                                                                    |
+| Key        | Values                                                                                                                                                                                                                                                           |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `is`       | `none`, `draft`, `person`, `changed`, by the table of the draft notes, section 6                                                                                                                                                                                 |
+| `by`       | `ai`, `rules`, `form` (the name as typed in the form), `person`, or null                                                                                                                                                                                         |
+| `waitsFor` | The gates before it, Positioning or Core idea, that are not agreed. A draft shows them as "waits for you to agree". A gate the person skipped is not listed. A node the person skipped reads as skipped while the gate before it still holds a draft (review S5) |
+| `again`    | `brand` or `logo`, the step that makes it again; null when there is none                                                                                                                                                                                         |
 
 Added to that table for the rule-made nodes: `draft` while any value they were worked out from is a stand-in, else `person` with `by: "rules"`. Colour under line 3 of `colour-carry-1` is a `draft` too, until competitors' colours or an own colour are given.
 
@@ -181,7 +183,7 @@ Added to that table for the rule-made nodes: `draft` while any value they were w
 
 **The personality as an input.** Today the brand job makes a personality and ideas together and cannot take a personality the person has settled. Its ideas would then rest on one nobody chose. That happens when the person works ahead of the run (row 6), on an old project (row 12), and after every changed personality (row 10). So the user message gains `personality`: the person's words, feeling and points, or null, with one prompt line that says it is data, that it is settled, and that the ideas rest on it. The draft records it in `on`. This is `brand-prompt-2`, and the evaluation set gains two cases, one of them an attack inside the personality. **It is cheapest inside ORV-362, before its one paid run.** After that run the set must be recorded again: 20 calls, about US$0.30, inferred.
 
-**The board:** `run: { state, filled, total, steps, next, offer }`. `state` is `none`, `on`, `stopped` or `ended`; `on` is for the run's own work only (section 4), so a step a person makes reads `running` under any state. `filled` of `total` counts the nine nodes, for "4 of 9". `steps` holds each step's state, reason and retry time. `offer` is null, or the steps not yet agreed that would fill something, with their cost.
+**The board:** `run: { state, filled, total, steps, next, offer }`. `state` is `none`, `on`, `stopped` or `ended`; `on` is for the run's own work only (section 4), so a step a person makes reads `running` under any state. `filled` of `total` counts the nine nodes, for "4 of 9". `steps` holds each step's state, reason and retry time. `offer` is null, or the steps not yet agreed that would fill something, with their cost. A step that waits for something no offered step fills is not in it (review S2).
 
 `toBusinessView` takes the events and the time from the server, so the engine stays pure. ORV-369 reads `standing` to tell the chat what is a draft; ORV-361 reads it to label the Brand Book's pages.
 
@@ -208,20 +210,21 @@ Added to that table for the rule-made nodes: `draft` while any value they were w
 - Opening a link starts a paid call only on a project whose form showed the cost. The run pays for each step at most once per set of answers, so a loop in the page cannot spend more.
 - A teammate who opens the board also drives the run, under their own limits and the one workspace cap.
 - The door reads the session again inside `after`. A person who signs out before that leaves the claim with no end, because writing one needs the session too; after 120 s the step reads as failed.
+- **The work of one open does not grow with the number of events** (review SEC-1, which lists the routes of this class): `readRun` reads the newest switch and the newest `started`, for each step the run's own claim and the newest claim with their ends, and the count; `runViewOf` finds an end by an index and never by a walk; `set` writes no row when nothing changes; a settled step takes no claim (section 2). `readBrandDraft` reads the drafts of one intake, each of which was paid for. A test opens a project with 10,000 events and fails when the work per event grows.
 - Events hold ids and closed words only; `created_by` is tagged `personal`, the rest `internal`. New log words: `business/runStep`, `business/setRun` and the step `brand-run`.
 - `security` reviews the server PR.
 
 ## 11. Impact list
 
-| What                                              | Change                                                                                                                      |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `BusinessView`                                    | Gains `run`, and on nodes `standing` and `drafted`. No field changes its meaning                                            |
-| `LogoFrameReady`                                  | Gains optional `drafts`; a frame can be ready before the answers are                                                        |
-| `foundation-entry-1`                              | Reads as section 7. `draft-chain-1` gains the line for a missing "value" answer                                             |
-| Draft notes                                       | One draft per intake becomes one per basis; `brand.on` gains `personality`; "draft again" no longer waits for after the MVP |
-| `createProject`                                   | A second argument                                                                                                           |
-| ORV-285, 291, 292, 339                            | "Opening the page never calls a model" and "a draft waits for a press" end for a run the person agreed to                   |
-| Tokens, recipes, component APIs, palette resolver | None                                                                                                                        |
+| What                                              | Change                                                                                                                                                                                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BusinessView`                                    | Gains `run`, and on nodes `standing` and `drafted`. The logo frame's `signature` and `madeWithout` may come from a draft, `round` is the newest that holds a picture, and `controls` offer more; the rest keeps its meaning |
+| `LogoFrameReady`                                  | Gains optional `drafts`; a frame can be ready before the answers are                                                                                                                                                        |
+| `foundation-entry-1`                              | Reads as section 7. `draft-chain-1` gains the line for a missing "value" answer                                                                                                                                             |
+| Draft notes                                       | One draft per intake becomes one per basis; `brand.on` gains `personality`; "draft again" no longer waits for after the MVP                                                                                                 |
+| `createProject`                                   | A second argument                                                                                                                                                                                                           |
+| ORV-285, 291, 292, 339                            | "Opening the page never calls a model" and "a draft waits for a press" end for a run the person agreed to                                                                                                                   |
+| Tokens, recipes, component APIs, palette resolver | None                                                                                                                                                                                                                        |
 
 ## 12. Builder tasks
 
