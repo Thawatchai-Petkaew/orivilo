@@ -102,6 +102,7 @@ Closing, reloading and a second tab need no code of their own: each page reads t
 | `claim_id`, `outcome`, `retry_at`                             | On `ended` only. Outcome: `done`, `ai-failed`, `ai-not-configured`, `ai-rate-limited`, `ai-spend-cap`, `failed`. `retry_at` only with `ai-rate-limited` |
 
 - Unique: `(intake_id, step)` where `kind = 'claimed' and by = 'run'`; and `claim_id` where `kind = 'ended'`. A shape check holds which columns go with which kind.
+- **The run reads on for its own work only** (2026-12-24). `on` is a live claim of the run, or a step the run would take once the person's own live claims are set aside. So a person's own draft or draw, while the run is not under way, leaves the run's state as it was (`ended`, `stopped` or `none`), and the step still reads `running`. A person drafting the very step the run was about to take leaves it `on`.
 - `packages/auth/src/run.ts`: `readRun(tx, ...)`, and `runService` with `claim`, `end` and `set`. `claim` locks the project row and reads the events again. The run's claim also carries the number of events read before the project was opened, and another number is `not-now`: a step a person made between the view and the claim is never paid for again. For the run it needs: the newest of `started` and `stopped` is `started`, the step is in its `steps`, and no claim of the run is live. For anyone it needs that no claim of this step is live. Anything else answers `not-now`.
 - The run belongs to one set of answers. New answers from the board make a new intake, which has no `started`, so nothing runs; the board offers a run with its cost.
 - **Consent.** `createProject` gains a second argument, `{ run: true }`, sent by the form only when it shows the cost line. The `started` event is written in the transaction that saves the project. A project without it never starts by itself (row 12), and `steps` keeps that true for steps added later.
@@ -144,6 +145,8 @@ The other family waits in the panel. ORV-363 replaces lines 2 to 4 with option 1
 
 **`logo-carry-1`:** the pick; else the picture with the lowest variation number in the newest round that has one. It is worked out on read and not saved in `logo_pick`: a pick is the person's act.
 
+**The round the board shows** (2026-12-24). `readLogo` gives the newest round that holds a picture, and the newest round only when none does. So a later round that came back with no picture never hides drafts the person already has: the carried picture, the pick control and the marks stay with the older round, and why the later one failed is said by the logo step's reason (section 2). The round's stored failure line shows only where no round has a picture.
+
 **The frame of a round.** `logoFrameOf` takes a person's value first, and a value of section 5 where there is none. It gains one optional key, `drafts`: the nodes whose value was still a draft. The four prompts, the prompt version and the pinned model do not change, so there is no new evaluation run: the image job receives the same kinds of values, only sooner. The only AI text that may enter is one core idea, checked by the draft's own schema and at most 300 characters. ADR 0018's addition records it.
 
 ## 7. Answering while a source is still a draft, `foundation-entry-2`
@@ -178,7 +181,7 @@ Added to that table for the rule-made nodes: `draft` while any value they were w
 
 **The personality as an input.** Today the brand job makes a personality and ideas together and cannot take a personality the person has settled. Its ideas would then rest on one nobody chose. That happens when the person works ahead of the run (row 6), on an old project (row 12), and after every changed personality (row 10). So the user message gains `personality`: the person's words, feeling and points, or null, with one prompt line that says it is data, that it is settled, and that the ideas rest on it. The draft records it in `on`. This is `brand-prompt-2`, and the evaluation set gains two cases, one of them an attack inside the personality. **It is cheapest inside ORV-362, before its one paid run.** After that run the set must be recorded again: 20 calls, about US$0.30, inferred.
 
-**The board:** `run: { state, filled, total, steps, next, offer }`. `state` is `none`, `on`, `stopped` or `ended`. `filled` of `total` counts the nine nodes, for "4 of 9". `steps` holds each step's state, reason and retry time. `offer` is null, or the steps not yet agreed that would fill something, with their cost.
+**The board:** `run: { state, filled, total, steps, next, offer }`. `state` is `none`, `on`, `stopped` or `ended`; `on` is for the run's own work only (section 4), so a step a person makes reads `running` under any state. `filled` of `total` counts the nine nodes, for "4 of 9". `steps` holds each step's state, reason and retry time. `offer` is null, or the steps not yet agreed that would fill something, with their cost.
 
 `toBusinessView` takes the events and the time from the server, so the engine stays pure. ORV-369 reads `standing` to tell the chat what is a draft; ORV-361 reads it to label the Brand Book's pages.
 
