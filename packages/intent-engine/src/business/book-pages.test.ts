@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BOOK_BRIEF_IDEAS,
   BOOK_PAGES,
   bookPagesOf,
   type BookPages,
@@ -24,6 +25,7 @@ import {
   withRound,
 } from "./brand-book-fixtures";
 import { at, entry, SKIPPED_STEPS, STALE } from "./guidebook-fixtures";
+import { LOGO_PROMPT_VERSION } from "./logo-image";
 import { toBusinessView, type BusinessView, type SavedBusiness } from "./view";
 
 // ORV-361 spec v2: the list of pages, and rows 1, 2, 5 to 8, 11, 12 and 15 to 18 as data.
@@ -857,5 +859,34 @@ describe("the parts of the pages", () => {
     expect(last.ids).toEqual(["book-fit-1", "book-look-2"]);
     expect(last.measured).toEqual({ reads: 19, rivals: null });
     expect(value(bookOf(lined(TEA)), "notTested").measured.rivals).toBe(6);
+  });
+});
+
+describe("the book's own logo, for the symbol at the head of every page", () => {
+  it("is the picked draft, else the carried one, else none", () => {
+    const picked = bookOf(TEA);
+    expect(picked.logo?.picked).toBe(true);
+    expect(picked.logo?.draftId).toBe(value(picked, "primary").logo.draftId);
+    expect(bookOf(BARE).logo).toBeNull();
+  });
+});
+
+describe("the brief of a logo draft", () => {
+  it("names only an idea the book has a sentence for", () => {
+    const book = bookOf(TEA);
+    const ideas = value(book, "history").drafts.map((d) => d.idea);
+    for (const idea of ideas) expect([null, ...BOOK_BRIEF_IDEAS]).toContain(idea);
+    // The third idea of a symbol beside a name is a letter or a pattern: no words, so no brief.
+    const third = structuredClone(toBusinessView(TEA)) as BusinessView;
+    const logo = must(third.foundation.find((n) => n.id === "logo-mark")) as unknown as {
+      pick: { variation: number; promptVersion: string };
+    };
+    logo.pick.promptVersion = LOGO_PROMPT_VERSION;
+    logo.pick.variation = 2;
+    const made = bookPagesOf(third);
+    expect(value(made, "logoIdea").idea).toBeNull();
+    expect(value(made, "logoIdea").sumTop).toBe(200);
+    logo.pick.variation = 1;
+    expect(value(bookPagesOf(third), "logoIdea").idea).toBe("abstract-shape");
   });
 });

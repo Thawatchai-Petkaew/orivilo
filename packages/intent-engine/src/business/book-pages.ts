@@ -49,7 +49,7 @@ import type { LogoTypeOutcome } from "./expression";
 import { type AxisPoint, MARK_NUMBERS, type MarkRef } from "./foundation-marks";
 import { TYPOGRAPHY_RULE } from "./guidebook";
 import { LOGO_PROMPT_VERSION } from "./logo-image";
-import { logoIdeasOf, logoLetterOf, type LogoIdea } from "./logo-prompt";
+import { logoIdeasOf, logoLetterOf } from "./logo-prompt";
 import type { BusinessFieldId, BusinessNodeId } from "./place";
 import type { RunGate } from "./run";
 import type { Standing } from "./standing";
@@ -529,7 +529,7 @@ export type BookSheetValue =
       page: "logoIdea";
       logo: BookLogo;
       /** Null for a picture drawn before its brief was kept: then no brief stands. */
-      idea: LogoIdea | null;
+      idea: BookBriefIdea | null;
       letter: string | null;
       /** The words of the frame the picture was drawn from, not of today's board. */
       name: string;
@@ -572,7 +572,7 @@ export type BookSheetValue =
       drafts: Array<{
         id: string;
         mediaType: ImageMediaType;
-        idea: LogoIdea | null;
+        idea: BookBriefIdea | null;
         /** The number in the round; null for a pick of an older one. */
         n: number | null;
         mark: "picked" | "carried" | null;
@@ -775,8 +775,19 @@ const symbolOf =
     return { value: { page, symbol, nameAlone } };
   };
 
-const ideaOf = (frame: LogoMarkPick["frame"], version: string, variation: number) =>
-  version === LOGO_PROMPT_VERSION ? (logoIdeasOf(frame)[variation] ?? null) : null;
+/** The ideas the book has a sentence for (design section 8); another says no brief. */
+export const BOOK_BRIEF_IDEAS = ["picture", "abstract-shape", "empty-space", "one-form"] as const;
+export type BookBriefIdea = (typeof BOOK_BRIEF_IDEAS)[number];
+
+function ideaOf(
+  frame: LogoMarkPick["frame"],
+  version: string,
+  variation: number,
+): BookBriefIdea | null {
+  if (version !== LOGO_PROMPT_VERSION) return null;
+  const idea = logoIdeasOf(frame)[variation];
+  return BOOK_BRIEF_IDEAS.find((worded) => worded === idea) ?? null;
+}
 
 /** The colour the pages list, from the carried colour of the view. */
 function paletteOf({ view, values }: Context): BookPalette | null {
@@ -1809,7 +1820,7 @@ export const BOOK_PAGE_SHAPES: Partial<
 /** How wide the two ends of the foot may be where they must stay in a field, in units. */
 export const BOOK_FOOT = { room: 900, last: 560 } as const;
 export const BOOK_PAGE_FOOT: Partial<Record<BookSheetId, { room: number; last: number }>> = {
-  contents: { room: 262, last: 560 },
+  contents: { room: 262, last: 262 },
   name: { room: 436, last: 560 },
   positioning: { room: 520, last: 590 },
   grounds: { room: 356, last: 356 },
@@ -1870,6 +1881,8 @@ export type BookPages = {
   /** The working name, else the project's name. */
   name: string;
   theme: BookTheme;
+  /** The picked draft, else the carried one: its pieces stand at the head of every page. */
+  logo: BookLogo | null;
   pages: BookSheet[];
   /** The columns of the contents page: the chapters, then the pages after them. */
   contents: BookColumn[];
@@ -2070,6 +2083,7 @@ export function bookPagesOf(view: BusinessView): BookPages {
   return {
     name: context.name,
     theme,
+    logo: logoOf(context)?.art ?? null,
     pages,
     contents,
     waiting,

@@ -18,6 +18,7 @@ Contract of `packages/intent-engine/src/business/` `book-pages.ts`, `book-paint.
 | Field of `BookPages` | Holds                                                                                                                                                      |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`, `theme`      | The working name, else the project's; `BookTheme`                                                                                                          |
+| `logo`               | The picked draft, else the carried one; null with none. Its pieces stand at the head of every page                                                         |
 | `pages`              | `BookSheet[]`, below                                                                                                                                       |
 | `contents`           | `BookColumn[]`: the three chapters, then the pages after them. Every page is listed, with `asks` on one with nothing to show; `from`, `numeral` and `bare` |
 | `waiting`            | The number of pages with a mark (the contents says it on screen only)                                                                                      |
@@ -71,6 +72,18 @@ A sentence of ours is sized by the screen with `bookSetIn(text, BOOK_PAGE_BOXES.
 - **`kit` can be handed in,** so stories and tests draw from `logo-kit-fixtures.ts` with no picture and no canvas.
 - **Print and download wait** until the reading has ended, and the button says so when that takes more than half a second.
 - A picture that a person may not read any more (404) reads as `none`; no error of the route reaches the page.
+
+## The screens of the pages (task B2)
+
+`BrandBookPage` (`packages/design-system/src/examples/brand-book-page.tsx`) draws one page at whatever width it is given, so the long page, a card and the viewer share it. Props: `book` (`BookPages`), `sheet` (one of `book.pages`), `sources` (a draft's id to its same-origin address), `kits` (kits handed in, for stories and tests) and `heading` (`h2`, or `h3` in the viewer). One file for each chapter (`brand-book-brand`, `-logo`, `-colour-type`, `-closing`); `book.css` holds the mock's rules scoped to `.bk-page`.
+
+`BrandBookScreen` takes `book` and `pictures` (`LogoImages` of `apps/web`: `sources` and the downloadable `picture`).
+
+Values the record gained for the screens:
+
+- `BookPages.logo`, above.
+- `BOOK_BRIEF_IDEAS`: the ideas of a logo draft the design has a sentence for (picture, abstract shape, empty space, one form). Another idea (letter, pattern, picture in letter, long line) gives `idea: null`, so no brief is drawn and the sum starts at 200, as for a picture from before briefs were kept.
+- `BOOK_PAGE_FOOT.contents.last` is 262, one column: the label of the logo stands on the contents too, which show a piece of it.
 
 ## Impact
 

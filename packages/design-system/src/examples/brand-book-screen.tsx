@@ -1,34 +1,50 @@
 "use client";
 
-import type { BookPage, BrandBook } from "@orivilo/intent-engine";
-import { useState } from "react";
+import {
+  BOOK_SECTIONS,
+  type BookPages,
+  type BookSheet,
+  type LogoKit,
+} from "@orivilo/intent-engine";
+import { useEffect, useState } from "react";
 import { Button, PageHeader } from "../components/index";
-import { useMessages } from "../i18n/LocaleProvider";
+import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
-import { type BookPicture, BookSheet } from "./brand-book";
-import { actionsOf, nodeWord, printTitle } from "./brand-book-text";
+import { listOfWords } from "./business-text";
+import { BrandBookPage } from "./brand-book-page";
+import { type LogoRead, logosRead, useLogoKit } from "./brand-book-logo-kit";
+import { nodeWord, printTitle, sectionName } from "./brand-book-text";
 
 /**
- * The Brand Book of one project on one page (ORV-361 design section 11), at the address of the old
- * guidebook: the 12 sheets one under the other, a page's buttons under it, and the browser's own
- * print for paper or a PDF. Buttons stand beside a page, never on it, and none of them prints. It
- * holds the record of `brandBookOf`, which the server makes; it decides no state.
+ * The Brand Book of one project on one page (ORV-361 design section 10), at the address of the old
+ * guidebook: its pages one under the other, a page's buttons under it, and the browser's own print
+ * for paper or a PDF. Buttons stand under a page, never on it, and none of them prints. It holds the
+ * record of `bookPagesOf`, which the server makes; it decides no state.
  */
 export interface BrandBookScreenProps {
   access: BusinessAccess;
   /** Where the sign-in link of the signed-out notice goes. */
   signInHref: string;
-  /** `brandBookOf`'s result. Required when `access` is `ready`, ignored otherwise. */
-  book?: BrandBook | undefined;
+  /** `bookPagesOf`'s result. Required when `access` is `ready`, ignored otherwise. */
+  book?: BookPages | undefined;
   /** The project's board. Required when `access` is `ready`. */
   boardHref?: string | undefined;
-  /** The logo picture the book shows, the picked draft or the carried one. */
-  picture?: BookPicture | undefined;
+  /** The logo pictures: a draft's id to its address, and the one that can be downloaded. */
+  pictures?: BookPictures | undefined;
+  /** Kits handed in by a draft's id, so a story draws with no picture to read. */
+  kits?: Readonly<Record<string, LogoKit>> | undefined;
 }
+
+export type BookPictures = {
+  sources: Readonly<Record<string, string>>;
+  picture: { src: string; fileName: string } | null;
+};
 
 /** How long Print waits for a picture that has not arrived. */
 export const PICTURE_WAIT_MS = 3000;
+/** A wait longer than this says that it is working. */
+const SAY_AFTER_MS = 500;
 
 /** Waits until every picture has arrived, or for `wait`: else a page prints white. */
 export async function picturesArrived(
@@ -59,25 +75,67 @@ export function BrandBookScreen(props: BrandBookScreenProps) {
   if (props.book === undefined || props.boardHref === undefined) {
     throw new Error("BrandBookScreen: access ready needs a book and a boardHref");
   }
-  return <ReadyBook book={props.book} boardHref={props.boardHref} picture={props.picture} />;
+  return (
+    <ReadyBook
+      book={props.book}
+      boardHref={props.boardHref}
+      pictures={props.pictures ?? { sources: {}, picture: null }}
+      kits={props.kits ?? {}}
+    />
+  );
+}
+
+/** True once a wait has lasted long enough to be said. */
+function useLate(waiting: boolean): boolean {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setLate(true), SAY_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+      setLate(false);
+    };
+  }, [waiting]);
+  return waiting && late;
 }
 
 function ReadyBook({
   book,
   boardHref,
-  picture,
+  pictures,
+  kits,
 }: {
-  book: BrandBook;
+  book: BookPages;
   boardHref: string;
-  picture: BookPicture | undefined;
+  pictures: BookPictures;
+  kits: Readonly<Record<string, LogoKit>>;
 }) {
   const m = useMessages();
+  const locale = useLocale();
   const words = m.business.book;
-  const [failed, setFailed] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const saysWait = useLate(printing);
+  const logoId = book.logo?.draftId;
+  const read = useLogoKit(
+    logoId === undefined ? undefined : pictures.sources[logoId],
+    logoId === undefined ? undefined : kits[logoId],
+  );
 
   async function print() {
-    await picturesArrived([...document.querySelectorAll<HTMLImageElement>("[data-book] img")]);
-    // The browser names a saved PDF by the page's title (design D5); it never leaves this browser.
+    setPrinting(true);
+    const started = Date.now();
+    await logosRead(
+      Object.entries(pictures.sources)
+        .filter(([id]) => kits[id] === undefined)
+        .map(([, src]) => src),
+      PICTURE_WAIT_MS,
+    );
+    await picturesArrived(
+      [...document.querySelectorAll<HTMLImageElement>("[data-book] img")],
+      Math.max(0, PICTURE_WAIT_MS - (Date.now() - started)),
+    );
+    setPrinting(false);
+    // The browser names a saved PDF by the page's title; it never leaves this browser.
     const before = document.title;
     document.title = printTitle(m, book.name);
     window.addEventListener("afterprint", () => (document.title = before), { once: true });
@@ -88,6 +146,7 @@ function ReadyBook({
     <>
       <Button
         variant={primary ? "primary" : "secondary"}
+        loading={saysWait}
         onClick={() => void print()}
         data-book-print=""
       >
@@ -95,66 +154,121 @@ function ReadyBook({
       </Button>
       <Button asChild variant="secondary">
         <a href={boardHref} data-back="">
-          {m.business.guidebook.backToBoard}
+          {words.back}
         </a>
       </Button>
     </>
   );
 
-  const buttons = (page: BookPage) => {
-    const actions = actionsOf(page, failed ? undefined : picture);
-    if (actions.open === null && !actions.picture) return null;
-    return (
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 print:hidden">
-        {actions.open === null ? null : (
-          <Button asChild variant="secondary">
-            <a href={`${boardHref}?step=${actions.open}`} data-book-open={actions.open}>
-              {fill(m.business.next.open, { node: nodeWord(m, actions.open) })}
-            </a>
-          </Button>
-        )}
-        {actions.picture && picture !== undefined ? (
-          <>
-            <Button asChild variant="secondary">
-              <a href={picture.src} download={picture.fileName} data-book-download="">
-                {words.download}
-              </a>
-            </Button>
-            <p className="m-0 min-w-0 flex-[1_1_13rem] text-body-sm text-text-secondary text-pretty">
-              {words.downloadNote}
-            </p>
-          </>
-        ) : null}
-      </div>
-    );
-  };
+  const left = book.pages.length - book.print.length;
+  const last = book.print.at(-1);
+  const chapters = BOOK_SECTIONS.flatMap((section) => {
+    const opener = book.pages.find((page) => page.section === section);
+    return opener ? [{ section, id: opener.id }] : [];
+  });
 
   return (
     <div className={FRAME} data-book="">
-      <div className="print:hidden">
+      <div className="flex min-w-0 flex-col gap-3 print:hidden">
         <PageHeader
           title={words.title}
           description={<bdi>{book.name}</bdi>}
           actions={whole(true)}
         />
+        {book.outOfDate.length === 0 ? null : (
+          <p className="m-0 text-body-sm text-text-secondary text-pretty" data-book-check="">
+            {fill(words.printCheck, {
+              chapters: listOfWords(
+                locale,
+                book.outOfDate.map(({ section }) => sectionName(m, section)),
+              ),
+            })}
+          </p>
+        )}
+        {left === 0 ? null : (
+          <p className="m-0 text-body-sm text-text-secondary text-pretty" data-book-left="">
+            {fill(words.printEmpty, { n: left })}
+          </p>
+        )}
+        <nav aria-label={words.page.contents} className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
+          {chapters.map(({ section, id }) => (
+            <Button key={section} asChild variant="link">
+              <a href={`#book-${id}`}>{sectionName(m, section)}</a>
+            </Button>
+          ))}
+        </nav>
       </div>
-      {book.pages.map((page, i) => (
+      {book.pages.map((page) => (
         <div
           key={page.id}
-          className={`flex min-w-0 flex-col gap-3 print:block${i === book.pages.length - 1 ? " bk-last" : ""}`}
+          id={`book-${page.id}`}
+          className={`flex min-w-0 flex-col gap-3 print:block${page.id === last ? " bk-last" : ""}`}
           data-book-item={page.id}
+          data-book-unprinted={book.print.includes(page.id) ? undefined : ""}
         >
-          <BookSheet
-            book={book}
-            page={page}
-            picture={picture}
-            pictureFailed={failed}
-            onPictureError={() => setFailed(true)}
-          />
-          {buttons(page)}
+          <BrandBookPage book={book} sheet={page} sources={pictures.sources} kits={kits} />
+          <Under page={page} boardHref={boardHref} download={pictures.picture} read={read} />
         </div>
       ))}
       <div className="flex flex-wrap gap-2 print:hidden">{whole(false)}</div>
+    </div>
+  );
+}
+
+/** A page's buttons, under it at its start edge: the step it opens, the picture and its sentence. */
+function Under({
+  page,
+  boardHref,
+  download,
+  read,
+}: {
+  page: BookSheet;
+  boardHref: string;
+  download: BookPictures["picture"];
+  read: LogoRead;
+}) {
+  const m = useMessages();
+  const words = m.business.book;
+  const picture = page.id === "primary" && page.value !== null && read.state !== "failed";
+  const reading = picture && read.state === "loading";
+  const late = useLate(reading);
+  const real = page.id === "audience" && page.value !== null;
+  if (page.opens === null && !(picture && download !== null) && !real) return null;
+  return (
+    <div
+      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 print:hidden"
+      data-book-under=""
+    >
+      {page.opens === null ? null : (
+        <Button asChild variant="secondary">
+          <a href={`${boardHref}?step=${page.opens}`} data-book-open={page.opens}>
+            {fill(words.open, { node: nodeWord(m, page.opens) })}
+          </a>
+        </Button>
+      )}
+      {picture && download !== null ? (
+        <>
+          {reading ? (
+            <Button variant="secondary" disabled={!late} loading={late}>
+              {words.download}
+            </Button>
+          ) : (
+            <Button asChild variant="secondary">
+              <a href={download.src} download={download.fileName} data-book-download="">
+                {words.download}
+              </a>
+            </Button>
+          )}
+          <p className="m-0 min-w-0 flex-[1_1_13rem] text-body-sm text-text-secondary text-pretty">
+            {words.downloadNote}
+          </p>
+        </>
+      ) : null}
+      {real ? (
+        <p className="m-0 min-w-0 flex-[1_1_13rem] text-body-sm text-text-secondary text-pretty">
+          {words.realCustomer}
+        </p>
+      ) : null}
     </div>
   );
 }
