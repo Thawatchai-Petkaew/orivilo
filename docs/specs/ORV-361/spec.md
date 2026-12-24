@@ -1,7 +1,7 @@
 ---
 issue: ORV-361
 lane: L
-version: 3
+version: 4
 ---
 
 # ORV-361: the customer's Brand Book on the canvas, 51 pages, that the person can take away
@@ -72,6 +72,12 @@ The design is `design.md` version 2 with its mock `mock/book.html`; its section 
 - Asset licensing: a logo picture leaves the product, labelled as an AI draft. It needs an addition to ADR 0009 point 6.
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
 
+## Rows per PR
+
+- PR 329: rows 1-8, 11-13, 15-18
+
+PR 329 is the pages, the long page at today's address, print and the download. Rows 9, 10 and 14, the Brand Book on the board and its viewer, come in the next PR, in the node frame of ORV-380 and over the full-screen canvas of ORV-379 (ORV-110 comment 11527).
+
 ## Rows that render nothing
 
 None: every row is seen on screen.
@@ -82,6 +88,7 @@ The 26 pages of the other cards, a vector logo, a share link, typefaces per bran
 
 ## Changelog
 
+- v4 (2026-12-25): two PRs; the pages do not wait for the new canvas.
 - v3 (2026-12-25): rows 7 and 15 follow the design (D1, D4). No other row changed.
 - v2 (2026-12-24): 51 pages and the look of the prototype, from the owner's words of 17:49 and 18:11 and ORV-361 comment 11516. Rows 15 to 18 are new; rows 4, 9, 10 and 12 follow. The white column, the A4 sheet and the white plate under the logo of v1 go away.
 - v1 (2026-12-24): first version, from slice A of ORV-360 and the owner's direction.
