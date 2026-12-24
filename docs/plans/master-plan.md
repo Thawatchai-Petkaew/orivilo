@@ -4,7 +4,7 @@ The main copy of this plan is the artifact [ORIVILO Master Plan](https://claude.
 
 Update the artifact and this file together when a round or a horizon ends, when the order changes, when the owner rules on an open decision, and when the counts move after a release batch. The owner retired the daily progress doc (ORIVILO Project Set Up) on 2026-12-22; do not update it. Daily detail is on the Jira cards.
 
-Last updated on 2026-12-25 (ORV-110), with the Jira counts of 04:50 (+07) that day.
+Last updated on 2026-12-25 (ORV-110), with the Jira counts of 05:53 (+07) that day.
 
 ## 1. The way to the MVP: from the form to the Brand Book, on the canvas
 
@@ -41,9 +41,9 @@ Each one ends on staging for the owner to try. The dates are estimates (section 
 
 1. **25 to 26 December: the strategy appears by itself on the canvas.** Start from the home page, fill in the form, and the strategy nodes appear as drafts one after another; edit or pick them in the panel beside the board. ORV-365, 367, 362, 373, 368, 374, and the server side of 369.
 2. **About 29 to 30 December: the full-screen canvas and the new nodes.** The new working screen, one frame for every node, and questions to the AI from the box at the bottom centre. The design is approved, and the build is being prepared. ORV-379 and 380 side by side, then the chat box (ORV-385, split from ORV-369).
-3. **First part about 28 December, complete about 2 January: the first 31 pages of the Brand Book.** The first part does not need the new screen, so it comes earlier: three colours, the logo in the brand's colour, and a Brand Book that opens as a page of its own and saves as a PDF. Then all of it moves onto the canvas as nodes. ORV-375, 363, 364, 361.
-4. **About 6 to 7 January: all 51 pages, and changes by chat.** The in-use pictures, the mood board and the brand words complete the Brand Book, and the chat changes the work on request. ORV-371, 370, 376, 377, 369 slice b.
-5. **12 to 13 January: full work on the board, the end of the MVP.** Act on the node, arrange, write notes, draw links, add reference pictures, undo, and plain words on every step. ORV-381, 382, 372, 383, then 366 last.
+3. **First part about 28 December, complete about 2 January: the first 31 pages of the Brand Book.** The first part does not need the new screen, so it comes earlier: three colours, the logo in the brand's colour, and a Brand Book that opens as a page of its own and saves as a PDF. Then all of it moves onto the canvas as nodes. All four cards have started. ORV-375, 363, 364, 361.
+4. **About 6 to 7 January: all 51 pages, and changes by chat.** The in-use pictures, the mood board and the brand words complete the Brand Book, and the chat changes the work on request. Four of the five cards have started, all but ORV-377. ORV-371, 370, 376, 377, 369 slice b.
+5. **12 to 13 January: full work on the board, the end of the MVP.** Act on the node, arrange, write notes, draw links, add reference pictures, undo, and plain words on every step. The specs of ORV-382, 372 and 383 are ready (`docs/specs/`), and their server sides are built ahead (decision 21). ORV-381, 382, 372, 383, then 366 last.
 
 ### The 51 pages: what fills them, and when
 
@@ -89,23 +89,23 @@ The look follows the prototype, by the nine rules of ORV-361 comment 11516: each
 
 ## 3. Status on 2026-12-25
 
-These figures are as of 04:50 (+07) on 2026-12-25. Cards in Jira project ORV, the 7 epics not counted:
+These figures are as of 05:53 (+07) on 2026-12-25. Cards in Jira project ORV, the 7 epics not counted:
 
 | Status       | Cards |
 | ------------ | ----- |
 | Done         | 28    |
 | Staging      | 189   |
 | G3 PR review | 4     |
-| Build        | 19    |
+| Build        | 22    |
 | Design       | 5     |
-| Backlog      | 129   |
-| In all       | 374   |
+| Backlog      | 127   |
+| In all       | 375   |
 
 - **Done** holds the cards the owner signed, or that the team's review accepted under the owner's delegation.
 - **Staging** is built, checked and waiting for the owner's acceptance (decision 3 in section 9).
-- **In work, 23 cards:** 16 product cards (ORV-280, 314, 317, 359 to 362, 365, 367 to 369, 371, 373 to 376) and seven foundation leftovers (below).
+- **In work, 26 cards:** 19 product cards (ORV-280, 314, 317, 359 to 365, 367 to 371, 373 to 376) and seven foundation leftovers (below).
 - **Design, 5 cards:** the full-screen canvas and the new nodes of the MVP (ORV-379, 380), and three that wait: the project screen (ORV-117), the brand guide phase 1 (ORV-126), the colour lineups by business category (ORV-127).
-- **Backlog** includes 10 MVP cards: ORV-363, 364, 366, 370, 372, 377, 381 to 383 and 385. The rest is mostly follow-ups and parked components.
+- **Backlog** includes 7 MVP cards: ORV-366, 372, 377, 381 to 383 and 385. The rest is mostly follow-ups and parked components.
 
 Read the four layers from the bottom: a layer stands only on the one below it.
 
@@ -299,7 +299,7 @@ Set-up was phase 1 of the project and stopped on 2026-11-07 for the product. 8 o
 
 The component plan of `docs/specs/ORV-64/audit.md` section D: D.2 is on staging, 9 of 9 rows; D.1 is on staging, 8 of 8 rows, its chat still answers by rules until ORV-369 and 385; D.3 has 5 of 11 rows complete, and its 13 remaining pieces are parked (ORV-253 to 265) until a real screen needs them. The file upload piece is there; the first real upload comes with round 5 (ORV-383).
 
-The AI team loop has been complete since 2026-10-24. The main session runs it through the `ovl` skill (`.claude/skills/ovl/SKILL.md`): one envelope per task to a role agent in `.claude/agents/`, one JSON report back, and hooks that guard dispatches, writes and merges (ADR 0013). Gates and Jira statuses follow ADR 0012. During the POC the skill's "POC mode" section sets the lean rules. The guards load on the owner's Mac only, so building and merging run there; cloud sessions plan.
+The AI team loop has been complete since 2026-10-24. The main session runs it through the `ovl` skill (`.claude/skills/ovl/SKILL.md`): one envelope per task to a role agent in `.claude/agents/`, one JSON report back, and hooks that guard dispatches, writes and merges (ADR 0013). Gates and Jira statuses follow ADR 0012. During the POC the skill's "POC mode" section sets the lean rules. The guards load on the owner's Mac only, so building and merging run there; cloud sessions plan. One exception was agreed on 2026-12-25: a cloud session may build the server sides of ORV-382, 372 and 383 on a branch of its own, with no PR, and the Mac checks and merges it (decision 21).
 
 ## 9. The owner's decisions
 
@@ -308,8 +308,11 @@ Eight open, thirteen decided. A decision keeps its number for good, open or deci
 Open, the most urgent first:
 
 - **21. What the team decided for the owner while the owner was away.** From 2026-12-25, 04:53 (+07), until the owner is back (ORV-110 comment 11542). All of it can be changed, and new choices are added here.
-  - A customer sees these. One-line labels, buttons, badges and node titles on the canvas are set in Inter with Anuphan, as in the prototype; text that people read stays in Sarabun (ORV-379, 380). A node's title moves inside the card, as in the prototype, and the label above the card goes (ORV-380). No text is under 12 px, the controls on the bars are 32 px high, and Thai lines stand a little further apart than in the prototype, so they read well (ORV-379).
-  - Money and way of working. Three more sets of AI tests, about 1.5 US dollars, inside the 4 US dollars of decision 16: the brand words and the three colours a second time, and the mood board, 15 pictures, three of one brand first (ORV-376, 363, 370). This takes the place of decision 19. Rounds 2 to 5 follow each other without a stop: the team passes design, plan, code and staging itself, with the same evidence as before.
+  - Look at this one first, because it cannot be taken back once customers use it: the original file of a reference picture is not kept.
+  - What the customer adds to the board. **Reference pictures** are kept at no more than 2,048 px; at most 20 pictures or 40 MB a brand, 5 at a time, 4 MB each; a picture taken off the board is deleted for good after 24 hours (ORV-383). **Notes** hold 500 letters, 50 notes a brand, and "Tidy up" moves the nodes only, not the notes or the pictures (ORV-382). **A hand-drawn link** sends the text of its source to the AI that drafts the target, the one that draws pictures too; a text with a name from the customer's own list of competitors does not go into a picture (ORV-372).
+  - The look and use of the canvas. One-line labels, buttons, badges and node titles are set in Inter with Anuphan, as in the prototype; text that people read stays in Sarabun (ORV-379, 380). A node's title moves inside the card, as in the prototype, and the label above the card goes (ORV-380). No text is under 12 px, the controls on the bars are 32 px high, and Thai lines stand a little further apart than in the prototype, so they read well (ORV-379). Under 1520 px of width the mini map steps aside for the chat box while a node panel is open; under 1280 px the step list and the panel show one at a time (ORV-379). Motion is a little quicker than in the prototype, at the pace of `DESIGN.md` (ORV-379). With nothing selected, an arrow key selects the first node, and the next press moves it (ORV-382). The chat's line that says the AI can be wrong has a ground of its own, so it reads over a node (ORV-385). The mood board shows one large picture beside two small ones, with the look words under them (ORV-370).
+  - The Brand Book. The designs of the six logo pages and the nine in-use pages are accepted as drawn, with one app icon in the whole book, on the brand's main colour (ORV-375, 371). The in-use pictures may show the name of the website the person gave, on the share card and the papers (ORV-371). The book comes in two parts: its pages first, its nodes after the new canvas (ORV-361).
+  - Money and way of working. Three more sets of AI tests, about 1.5 US dollars: the brand words, the three colours, and the mood board with 18 pictures (ORV-376, 363, 370). With the earlier sets they stay inside the 4 US dollars of decision 16; 2.71 were used by 05:14 (+07) on 2026-12-25. This takes the place of decision 19. Rounds 2 to 5 follow each other without a stop: the team passes design, plan, code and staging itself, with the same evidence as before. The server sides of round 5 start ahead of their round, in the cloud, once round 1 is in `develop`, and are checked on the Mac like all other work; no date changes yet (ORV-382, 372, 383).
   - Always the owner's: production, money above a limit, deleting data, permission settings, anything outside the MVP's scope, and accepting cards.
 - **20. Six things in the prototype that the MVP does not do.** The approved prototype shows them, and no MVP card holds them, so they are not there when the MVP ends: typefaces picked by the brand's personality (in the MVP every brand has the same ones); a second hue in a colour set (one main colour in each offer); three more names from the AI (the person's own name); a spending limit the person sets for one run (the cost before every press, and a monthly limit); a lock that keeps the AI away from a node (none); and the form as a card over the canvas (the form keeps its own page). Default: all six after the MVP. The owner can pull any of them in; the team then estimates the days before it starts (ORV-298, 316, 384; table in ORV-110 comment 11527).
 - **3. How to accept the 189 cards on staging.** Default: by topic batch from staging pictures, at most 30 minutes a session, as on 2026-12-06.
