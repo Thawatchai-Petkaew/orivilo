@@ -27,6 +27,23 @@ describe("no image request in the exports", () => {
   });
 });
 
+// ORV-369: the app's chat route and its browser client read these through the engine's index.
+describe("the chat exports", () => {
+  it.each([
+    "chatBoardOf",
+    "chatRequestOf",
+    "chatEvents",
+    "chatInputSchema",
+    "chatEventSchema",
+    "CHAT_NODE_IDS",
+    "CHAT_MODEL",
+    "CHAT_MAX_TOKENS",
+    "CHAT_TIMEOUT_MS",
+  ])("exports %s", (name) => {
+    expect(Object.keys(engine)).toContain(name);
+  });
+});
+
 // ORV-362: the app's door calls the job through the engine's index.
 describe("the brand-draft exports", () => {
   it.each(["draftBrand", "brandDraftSchema", "checkBrandDraftAgainst", "BrandDraftRefused"])(
