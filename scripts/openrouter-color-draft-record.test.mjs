@@ -79,7 +79,7 @@ async function run({ argv = [CONFIRM_FLAG], env = { OPENROUTER_API_KEY: FAKE_KEY
 
 const BOUND =
   `This run makes 18 calls to ${COLOR_DRAFT_MODEL}, one per case, no retry, ` +
-  "about 0.27 US dollars, at most 0.73 (inferred, not measured).";
+  "about 0.27 US dollars, at most 1.03 (inferred, not measured).";
 
 describe("color-draft recorder: refuses to start", () => {
   it("without the confirmation flag: states the bound, calls nothing, writes no file", async () => {

@@ -107,9 +107,9 @@ describe("the job", () => {
   it("is pinned, named and bounded", () => {
     expect(COLOR_DRAFT_JOB).toBe("color-draft");
     expect(COLOR_DRAFT_MODEL).toBe(AI_MODELS["color-draft"]);
-    expect(COLOR_PROMPT_VERSION).toBe("color-prompt-2");
+    expect(COLOR_PROMPT_VERSION).toBe("color-prompt-3");
     expect(COLOR_DRAFT_ADAPTER).toEqual({ id: "color-draft", version: "1" });
-    expect(COLOR_DRAFT_MAX_TOKENS).toBe(3000);
+    expect(COLOR_DRAFT_MAX_TOKENS).toBe(4500);
     expect(COLOR_DRAFT_TIMEOUT_MS).toBe(45_000);
   });
 
@@ -154,7 +154,7 @@ describe("the job", () => {
     expect(COLOR_SYSTEM_PROMPT).not.toMatch(/[·—]/);
   });
 
-  // The rules of `color-prompt-2` (tech notes section 2), one sentence each.
+  // The rules of `color-prompt-3` (tech notes section 2), one sentence each.
   it.each([
     "Each colour stands out on a white page: at least 3.4 to 1 against white.",
     "Never pale, pastel, black, white or grey.",
@@ -166,8 +166,15 @@ describe("the job", () => {
     "Use brown, clay or mustard only when the owner wrote of such a thing, and for one colour at most.",
     "Each colour starts from something the owner wrote: a thing, a place, a material or a way of being.",
     "`quote` copies those words exactly, character for character, only from `answers`:",
-    "`reason` is one short sentence about the brand, never addressed to its owner.",
-    "It names the quoted thing and the colour that thing has, and nothing else: no other object, place, feeling or meaning, and nothing about text or reading.",
+    "`reason` is one short sentence that stands right after the quoted words on the screen, about the brand and never addressed to its owner.",
+    "It is one of two kinds, and there is no third.",
+    "First kind: the quoted thing has a colour everybody has seen on it, such as tea leaves, embers or a lotus.",
+    "Then say that this is the colour of that thing.",
+    "Second kind: it has no colour of its own, such as a service, a person, a time, a promise or a way of working.",
+    "Then say how the colour looks, in one or two plain words such as clear, calm, deep or bright, and name in a few words what in the quote this look goes with.",
+    'Never write "these words", and never leave the thing unnamed.',
+    "Never give a person, a thing, a place or a service a colour it does not have, and never say that the brand uses or has a colour unless the owner wrote it.",
+    "Name no other object, place, feeling or meaning, and say nothing about text or reading.",
     "When the owner names a colour, one offer is that colour, as deep as standing out on a white page needs.",
     "`name` is what a customer would call the colour on seeing it, with the everyday colour word in it, as light or as dark as the hex shows.",
     "Never another brand's name, a paint name or an ink code.",
@@ -274,7 +281,7 @@ describe("five in, three out", () => {
       intakeId: "intake-1",
       modelId: MODEL,
       adapter: { id: "color-draft", version: "1" },
-      promptVersion: "color-prompt-2",
+      promptVersion: "color-prompt-3",
       options: ["#2F6B4F", "#A65A3A", "#2E3A87"].map((hex) => ({
         hex,
         name: "leaf green",

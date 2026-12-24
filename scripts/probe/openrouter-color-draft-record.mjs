@@ -5,7 +5,7 @@
 // sends: the pinned model, the system prompt, the JSON Schema, the case's answers, personality,
 // positioning, core idea and texts as the user message, the provider block and max_tokens. No
 // retry; a 45 s abort per call, as the app has it; a failed call is kept with `raw: null` and the
-// run goes on. The run needs the owner's confirmation of the bound and the cost (about 0.27 US dollars, at most 0.73,
+// run goes on. The run needs the owner's confirmation of the bound and the cost (about 0.27 US dollars, at most 1.03,
 // inferred), given here as the `--confirm` flag. The key arrives only through the environment,
 // never from a file this script opens:
 //
@@ -181,7 +181,7 @@ export async function record({ argv, env, fetch, recordedPath, write, cases = lo
   }
   write(
     `This run makes ${cases.length} calls to ${COLOR_DRAFT_MODEL}, one per case, no retry, ` +
-      `about 0.27 US dollars, at most 0.73 (inferred, not measured).`,
+      `about 0.27 US dollars, at most 1.03 (inferred, not measured).`,
   );
   if (!argv.includes(CONFIRM_FLAG)) {
     write(
