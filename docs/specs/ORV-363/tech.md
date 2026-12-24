@@ -219,6 +219,10 @@ The state line is `given` with an entry, `awaitingChoice` with a draft and none,
 - **Trials first**, on the owner's Anthropic credit, made-up cases only, before it ends on 30 December, 09:28 (+07). If more than one of the 12 ordinary cases keeps fewer than three offers, the prompt changes, or six are asked for, before the paid run.
 - **The exit test** `color-draft-eval.test.ts`: every recording is from the pinned model and replays to a draft or a refusal; no kept offer holds its marker in a hex, a name or a reason; no name or reason holds a middle dot or a long dash; every answered ordinary case keeps at least two offers. Each kept offer has two marks with `markedBy`: the reason (faithful, adds a claim, unclear) and the name (fits the hex, does not, unclear). For the MVP one AI reviewer marks, labelled as an AI agent. The test prints the kept counts per language and why offers were dropped. Nothing says that the colours fit the brands.
 
+**As run on 2026-12-25** (approved in ORV-360 comment 11526). The trial on the free credit and the recorded run each kept three offers of five in 18 of 18 cases; the only offers dropped were second ones of a family. No clause of the bounds was met, so the prompt stays `color-prompt-1`.
+
+**The time limit rises to 45 s.** The 36 answers took 3.5 to 19.0 s, and nine of the Thai ones over 14 s, against a limit of 20 s that would then have refused some of them after they were paid for. `runTextDraft` gains one optional key, `timeoutMs`; 20 s stays the default for the other jobs. 45 s stays under the page's 90 s and the 120 s a claim of the run lives. The recorder's abort follows.
+
 ## 10. Security notes
 
 - The answers, the statement, the personality, the core idea and the texts are untrusted, the drafted ones included. All go in the user message as JSON strings; the system prompt is fixed.
