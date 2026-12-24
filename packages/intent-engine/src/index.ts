@@ -49,6 +49,9 @@ export * from "./business/reading";
 export * from "./business/read";
 export * from "./business/positioning-draft";
 export * from "./business/brand-draft";
+export * from "./business/linked-texts";
+export * from "./business/brand-color";
+export * from "./business/color-draft";
 export * from "./business/guidebook";
 // Not `export *`: the image request (`requestImage`, `imageRequestBody`, `OPENROUTER_IMAGES_URL`)
 // stays inside the engine, so the app reaches the model only through `runLogoRound` (`logo-round-1`).
@@ -65,4 +68,7 @@ export {
 export * from "./business/logo-image";
 export * from "./business/book-paint";
 export * from "./business/book-fit";
+export * from "./business/book-pages";
 export * from "./business/brand-book";
+export { logoIdeasOf, type LogoIdea } from "./business/logo-prompt";
+export { linkedTextsSchema, type LinkedText } from "./business/linked-texts";

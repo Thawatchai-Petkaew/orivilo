@@ -1143,6 +1143,7 @@ export const en: Messages = {
       model: "Drawn by AI ({model}).",
       frame: {
         title: "Drawn from:",
+        colour: "Brand colour",
         oneColour: "One colour, black on white, because the brand colour is not decided yet.",
         colourAfter:
           "Colour is decided now. Draw four more drafts to see them in the brand colour.",

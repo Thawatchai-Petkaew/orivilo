@@ -521,13 +521,18 @@ describe("a round, in order", () => {
       projectId: PROJECT,
       modelId: engine.AI_MODELS["logo-image"],
       adapter: { id: "openrouter-image", version: "1" },
-      promptVersion: "logo-image-1",
+      promptVersion: "logo-image-2",
       requested: 4,
       estimateMicroUsd: 213_600,
       reportedMicroUsd: 4 * COST_MICRO,
     });
     expect(round?.returned).toBe(4);
     expect(round?.round.frame).toEqual(engine.logoFrameOf(engine.toBusinessView(savedOf(true))));
+    // ORV-364 rows 2 and 5: the frame holds the hex, and each draft's number names its idea.
+    const frame = engine.logoFrameSchema.parse(round?.round.frame);
+    expect(frame.colour).toMatch(/^#[0-9A-F]{6}$/);
+    const ideas = engine.logoIdeasOf(frame);
+    expect(new Set(round?.round.drafts.map((d) => ideas[d.variation])).size).toBe(4);
 
     // Four objects under `<workspaceId>/<random id>`, each with its row, hash, size and type.
     const keys = round?.round.drafts.map((d) => d.storageKey) ?? [];

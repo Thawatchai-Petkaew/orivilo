@@ -513,6 +513,8 @@ describe("Brand Book, strings", () => {
     }
   });
 });
+/** The label of the brand's colour in a logo's "Drawn from" (ORV-364 tech notes section 2). */
+const LOGO_COLOUR_KEYS = ["business.logoMark.frame.colour"];
 
 describe("business catalog", () => {
   for (const locale of LOCALES) {
@@ -533,6 +535,7 @@ describe("business catalog", () => {
           ...NEXT_KEYS,
           ...STAGE_KEYS,
           ...POINTER_KEYS,
+          ...LOGO_COLOUR_KEYS,
         ].sort(),
       );
     });

@@ -1,6 +1,8 @@
 export { authRoute } from "./auth-route.ts";
 export { brandDraftService } from "./brand-draft.ts";
 export type { BrandDraftService } from "./brand-draft.ts";
+export { colorDraftService } from "./color-draft.ts";
+export type { ColorDraftService } from "./color-draft.ts";
 export { clientIp } from "./client-ip.ts";
 export { Denied, ROLES, withWorkspace } from "./access.ts";
 export type { Access, AccessDeps, Role, Session } from "./access.ts";

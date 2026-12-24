@@ -5,7 +5,7 @@
  */
 
 import { AI_IMAGE_PRICES } from "../openrouter";
-import { estimateRound, LOGO_VARIATION_LINES } from "./logo-image";
+import { estimateRound, LOGO_ROUND_REQUESTS } from "./logo-image";
 
 /** The nine nodes the progress line counts. `identity-frame` is Personality. */
 export const RUN_NODES = [
@@ -53,7 +53,8 @@ export const RUN_STEPS = {
   logo: {
     id: "logo",
     fills: ["logo-mark"],
-    restsOn: ["core-idea", "name", "logo-type"],
+    // Colour too, so the first round is drawn in the brand's colour (ORV-364).
+    restsOn: ["core-idea", "name", "logo-type", "color"],
     holdFor: [],
   },
 } as const satisfies Record<RunStepId, RunStep>;
@@ -188,7 +189,7 @@ export function runEstimate(
   let microUsd: number = formRead ? RUN_TEXT_ESTIMATES.formRead.microUsd : 0;
   for (const step of new Set(steps)) {
     if (step === "logo") {
-      const round = estimateRound("logo-image", LOGO_VARIATION_LINES.length, prices);
+      const round = estimateRound("logo-image", LOGO_ROUND_REQUESTS, prices);
       if (!round.ok) return round;
       microUsd += round.microUsd;
     } else {
@@ -219,19 +220,23 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
   // What the person agreed to: the steps of the newest `started`, also while the run is stopped.
   const consent = switches.filter((e) => e.kind === "started").at(-1);
   const agreed = steps.filter((s) => consent?.steps.includes(s.id));
-  const byRun = claimsOf(input.events).filter((c) => c.by === "run");
+  const claims = claimsOf(input.events);
+  const byRun = claims.filter((c) => c.by === "run");
   const claimedByRun = (id: RunStepId) => byRun.some((c) => c.step === id);
 
-  const free = switched?.kind === "started" && !byRun.some((c) => isLive(input, c));
-  const next = free
-    ? (agreed.find((s) => s.state === "ready" && !claimedByRun(s.id))?.id ?? null)
-    : null;
+  const working = byRun.some((c) => isLive(input, c));
+  const takes = (s: RunStepView) => s.state === "ready" && !claimedByRun(s.id);
+  const free = switched?.kind === "started" && !working;
+  const next = free ? (agreed.find(takes)?.id ?? null) : null;
+  // The run reads on for its own work only: its live claim, or a step it takes once the person's
+  // own live claims are set aside. So a person's draft or draw leaves the state as it was.
+  const theirs = new Set<RunEvent>(claims.filter((c) => c.by === "person" && isLive(input, c)));
+  const before = { ...input, events: input.events.filter((e) => !theirs.has(e)) };
+  const on = working || agreed.some((s) => takes(runStepStateOf(RUN_STEPS[s.id], before)));
 
   let state: RunView["state"] = "none";
   if (switched?.kind === "stopped") state = "stopped";
-  else if (switched !== undefined) {
-    state = next !== null || agreed.some((s) => s.state === "running") ? "on" : "ended";
-  }
+  else if (switched !== undefined) state = on ? "on" : "ended";
 
   const offered = steps
     .filter(
