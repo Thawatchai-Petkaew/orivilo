@@ -2312,12 +2312,10 @@ async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
   const sig = fieldOf(v, "signature");
   const own = ownOf(v);
   await expect(own.parentElement).toBe(sig);
-  await expectBefore(
-    sig.querySelector("[data-signature-set]") as Element,
-    own,
-    "the owner's colour follows the rules' whole answer",
-  );
-  await expectBefore(sig.querySelector("[data-rule]") as Element, own, "and the rule line");
+  // The rules' signature leaves a brand that has a colour (ORV-363): the heading, then the block.
+  await expect([...sig.children].map((el) => el.tagName)).toEqual(["H3", "DIV"]);
+  await expect(v.querySelector("[data-signature-lead], [data-signature-set]")).toBeNull();
+  await expect(v.querySelector("[data-checks]")).toBeNull();
   // Design R3-F: the divider above the block is gone and the block keeps its top space, 16 under the
   // line before it (the floor has a margin of 0.5 for a fractional line height).
   await expect(getComputedStyle(own).borderTopWidth, "no divider above it").toBe("0px");
@@ -2337,7 +2335,7 @@ async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
   await expect(textOf(noPalette as HTMLElement)).toBe(c.own.noPalette);
   await expect(own.querySelector("[data-culture], .ds-alert")).toBeNull();
 
-  // The colour: a data swatch from hexFill beside its hex as text; the lead tile's size and edge.
+  // The colour: a data swatch from hexFill beside its hex as text.
   const sample = own.querySelector("[data-own-sample]") as HTMLElement;
   const swatch = sample.children[0] as HTMLElement;
   const hex = sample.children[1] as HTMLElement;
@@ -2346,15 +2344,6 @@ async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
   await expect(bgOf(swatch)).toBe(rgbOf("#7A22C7"));
   await expect(hex.matches("[data-own-hex]")).toBe(true);
   await expect(textOf(hex)).toBe("#7A22C7");
-  const lead = sig.querySelector("[data-swatch=lead]") as HTMLElement;
-  const own4 = swatch.getBoundingClientRect();
-  const lead4 = lead.getBoundingClientRect();
-  await expect(Math.abs(own4.width - lead4.width), "the lead tile's width").toBeLessThanOrEqual(
-    0.5,
-  );
-  await expect(Math.abs(own4.height - lead4.height), "and height").toBeLessThanOrEqual(0.5);
-  await expect(Math.abs(own4.left - lead4.left), "on the same start edge").toBeLessThanOrEqual(0.5);
-  await expect(getComputedStyle(swatch).borderTopColor).toBe(getComputedStyle(lead).borderTopColor);
   // Nothing else of the block is a colour: the swatch is its one inline fill.
   await expect(own.querySelectorAll('[style*="background"]')).toHaveLength(1);
 
@@ -2412,25 +2401,14 @@ async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
   await expect(buttonsOf(v).map(textOf)).toEqual([m.business.color.lineupChange.open]);
   await expectChangeControl(v, m, "lineup");
   await expect(fieldOf(v, "lineup").querySelectorAll("[style]")).toHaveLength(0);
-  await expectLabels(v, m, true);
+  await expectLabels(v, m, false);
 }
 
-/** The signature field's rules' answer, read from a view: the same project must read the same with or without the owner's colour. */
-async function readRules(v: HTMLElement) {
-  const sig = fieldOf(v, "signature");
-  const leadTiles = [
-    ...sig.querySelectorAll<HTMLElement>("[data-signature-lead] [data-swatch=lead]"),
-  ];
+/** The greys and the background, read from a view: the same with or without the owner's colour. */
+async function readGreys(v: HTMLElement) {
   return {
-    blocks: decisionBlocks(sig).map(textOf),
-    lead: textOf(sig.querySelector("[data-signature-lead]") as HTMLElement),
-    leadFills: leadTiles.map(bgOf),
-    set: textOf(sig.querySelector("[data-signature-set]") as HTMLElement),
-    groups: sig.querySelectorAll("[data-group]").length,
     neutral: decisionBlocks(fieldOf(v, "neutral")).map(textOf),
     canvas: decisionBlocks(fieldOf(v, "canvas")).map(textOf),
-    checks: textOf(panelOf(v, "checks")),
-    labels: textOf(v.querySelector("[data-labels]") as HTMLElement),
   };
 }
 
@@ -2440,11 +2418,12 @@ async function ownPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     viewOf(canvasElement.querySelector(`[data-case="${name}"]`) as HTMLElement);
   const v = at("own-colour");
   const plainView = at("without-own-colour");
-  await expectState(v, "derived", m.business.state.derived);
+  await expectState(v, "given", m.business.state.given);
   await expectOwnColour(v, m, locale);
-  // The rules' result is the same as without it (`own-colour-1`), and the other view holds no block.
+  // The greys and the background are the same as without it, and the other view holds no block.
   await expect(plainView.querySelector("[data-own]")).toBeNull();
-  await expect(await readRules(v)).toEqual(await readRules(plainView));
+  await expect(plainView.querySelector("[data-signature-set]")).not.toBeNull();
+  await expect(await readGreys(v)).toEqual(await readGreys(plainView));
   // Its own control is the other view's: the secondary opener at the end of the signature field.
   await expect(textOf(ownGiveOf(plainView))).toBe(m.business.color.own.give);
   if (locale === "th") {
@@ -2548,7 +2527,7 @@ async function ownGivePlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   const c = m.business.color;
   const v = viewOf(canvasElement);
   const sig = fieldOf(v, "signature");
-  const rulesBefore = await readRules(v);
+  const greysBefore = await readGreys(v);
   const refusal = RATE_LIMITED[locale];
   const give = ownGiveOf(v);
   await expect(textOf(give)).toBe(c.own.give);
@@ -2616,8 +2595,9 @@ async function ownGivePlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   const region = regionOf(canvasElement);
   await focusedIs(region);
   await waitFor(() => expect(region.scrollTop).toBe(0));
-  // The rules' answer is the one it was before the colour was given (`own-colour-1`).
-  await expect(await readRules(v)).toEqual(rulesBefore);
+  // The greys and the background stay; the rules' signature has left (ORV-363).
+  await expect(await readGreys(v)).toEqual(greysBefore);
+  await expect(v.querySelector("[data-signature-lead], [data-signature-set]")).toBeNull();
 }
 
 export const ColorOwnGive: Story = {
@@ -2717,7 +2697,7 @@ async function cautionPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   await expect(v.querySelectorAll(":disabled, [aria-disabled=true]")).toHaveLength(0);
   // The caution changed no check: the colour is not crowded among the stand-ins and is no feedback family... of its own kind.
   await expect(badgesOf(ownChecksOf(v)[0] as HTMLElement)).toHaveLength(0);
-  await expectLabels(v, m, true);
+  await expectLabels(v, m, false);
   expectCautionLines(culture);
   if (locale === "th") {
     for (const alert of alerts) expectNoGlyphClip(alert, canvasElement);
@@ -2844,17 +2824,17 @@ export const ColorSignatureCautionEnglish: Story = {
 
 // ----- both candidates crowded, and the owner's colour with no competitors yet -----
 
-/** The both-crowded state after the owner gave a colour: the next step stays, then the block, and no control. */
+/** The both-crowded state after the owner gave a colour: the block alone, and no control. */
 async function bothCrowdedKeptPlay(canvasElement: HTMLElement, m: Messages) {
   const c = m.business.color;
   const v = viewOf(canvasElement);
   const sig = fieldOf(v, "signature");
-  // The next step is the control that gives an own colour; with one kept, neither it nor its line
-  // shows (the designer's sign-off of PR 264, S2), and the block follows the two families' line.
-  await expect(linesOf(sig).slice(0, 2)).toEqual([
-    m.business.field.signature,
+  // The rules' line about the two families leaves with their signature (ORV-363), and so does the
+  // next step that gives an own colour (the designer's sign-off of PR 264, S2).
+  await expect([...sig.children].map((el) => el.tagName)).toEqual(["H3", "DIV"]);
+  await expect(textOf(sig)).not.toContain(
     fill(c.bothCrowded, { first: familyOf(m, "lime"), second: familyOf(m, "cyan") }),
-  ]);
+  );
   await expect(sig.querySelector("[data-both-crowded-next]")).toBeNull();
   await expect(textOf(sig)).not.toContain(c.bothCrowdedNext);
   await expect(sig.lastElementChild).toBe(ownOf(v));

@@ -364,6 +364,32 @@ describe("row 10: draft again", () => {
     expect(state.saved).toHaveLength(1);
   });
 
+  // Review R5: a draft made with no personality rests on its own.
+  it("answers the draft made with no personality once its own is given word for word", async () => {
+    const personality = { words: ["warm", "plain", "steady"], never: "rushed", axes };
+    const own = { axes, person: "warm, plain, steady", never: "rushed" };
+    const brand = { on: { positioning: AGREED, personality: null }, personality };
+    state.opened = openedProject({
+      choice: written,
+      foundation: [identity("given", own)],
+      brandDraft: { ...storedOn(AGREED), brand },
+    });
+    expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
+    expect(state.order).toEqual(["session", "allow-list", "open"]);
+  });
+
+  // Review R3: an older app stored a tab from a paste, in the entry and in what the draft rested on.
+  it("makes no second call for a stored personality that holds a tab", async () => {
+    const tabbed = { axes, person: "calm\tplain", never: "ru\tshed" };
+    state.opened = openedProject({
+      choice: written,
+      foundation: [identity("given", tabbed)],
+      brandDraft: storedOn(AGREED, tabbed),
+    });
+    expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
+    expect(state.order).toEqual(["session", "allow-list", "open"]);
+  });
+
   it("that could not be saved is `failed`, not the draft of the older basis", async () => {
     state.opened = openedProject({ choice: written, brandDraft: storedOn("Old") });
     state.saveThrows = new BusinessError("not-saved");

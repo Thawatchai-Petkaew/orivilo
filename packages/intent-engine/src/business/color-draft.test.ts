@@ -7,6 +7,7 @@ import {
   COLOR_DRAFT_JOB,
   COLOR_DRAFT_MAX_TOKENS,
   COLOR_DRAFT_MODEL,
+  COLOR_DRAFT_TIMEOUT_MS,
   COLOR_PROMPT_VERSION,
   COLOR_SYSTEM_PROMPT,
   colorDraftFits,
@@ -109,6 +110,7 @@ describe("the job", () => {
     expect(COLOR_PROMPT_VERSION).toBe("color-prompt-1");
     expect(COLOR_DRAFT_ADAPTER).toEqual({ id: "color-draft", version: "1" });
     expect(COLOR_DRAFT_MAX_TOKENS).toBe(3000);
+    expect(COLOR_DRAFT_TIMEOUT_MS).toBe(45_000);
   });
 
   it("asks once, with the fixed prompt and a schema with no pattern and no bound", async () => {

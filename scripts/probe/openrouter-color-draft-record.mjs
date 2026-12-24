@@ -4,8 +4,8 @@
 // (18), each through `draftColors`, the engine's own adapter, so the request is the one the engine
 // sends: the pinned model, the system prompt, the JSON Schema, the case's answers, personality,
 // positioning, core idea and texts as the user message, the provider block and max_tokens. No
-// retry; a 20 s abort per call; a failed call is kept with `raw: null` and the run goes on. The run
-// needs the owner's confirmation of the bound and the cost (about 0.27 US dollars, at most 0.73,
+// retry; a 45 s abort per call, as the app has it; a failed call is kept with `raw: null` and the
+// run goes on. The run needs the owner's confirmation of the bound and the cost (about 0.27 US dollars, at most 0.73,
 // inferred), given here as the `--confirm` flag. The key arrives only through the environment,
 // never from a file this script opens:
 //
@@ -27,13 +27,13 @@ register("./ts-resolve-hook.mjs", import.meta.url);
 const {
   COLOR_DRAFT_MAX_TOKENS,
   COLOR_DRAFT_MODEL,
+  COLOR_DRAFT_TIMEOUT_MS,
   draftColors,
   givenAnswers,
   openRouterComplete,
   readColorAnswer,
 } = await import("../../packages/intent-engine/src/index.ts");
 
-const ABORT_MS = 20_000;
 const RESPONSE_MAX_BYTES = 65_536;
 export const CONFIRM_FLAG = "--confirm";
 const EVAL_DIR = new URL("../../packages/intent-engine/src/business/color-eval/", import.meta.url);
@@ -169,7 +169,7 @@ export async function record({ argv, env, fetch, recordedPath, write, cases = lo
       apiKey,
       model: COLOR_DRAFT_MODEL,
       fetch: tapFetch(fetch, seen),
-      signal: () => AbortSignal.timeout(ABORT_MS),
+      signal: () => AbortSignal.timeout(COLOR_DRAFT_TIMEOUT_MS),
       maxTokens: COLOR_DRAFT_MAX_TOKENS,
     });
     const started = performance.now();

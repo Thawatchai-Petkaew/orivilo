@@ -28,6 +28,8 @@ export const COLOR_PROMPT_VERSION = "color-prompt-1";
 /** Bump when the code that turns an answer into a record changes. */
 export const COLOR_DRAFT_ADAPTER = { id: "color-draft", version: "1" } as const;
 export const COLOR_DRAFT_MAX_TOKENS = 3000;
+/** Longer than the other text jobs: the recorded answers took up to 19 s (tech notes section 9). */
+export const COLOR_DRAFT_TIMEOUT_MS = 45_000;
 
 const REASON_MAX = 160;
 const QUOTE_MAX = 120;

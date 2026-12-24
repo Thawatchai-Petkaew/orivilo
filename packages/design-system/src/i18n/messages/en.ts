@@ -943,7 +943,7 @@ export const en: Messages = {
         give: "Give your own colour",
         field: "Your colour, as # and six characters",
         save: "Save my colour",
-        label: "Your own choice. The rules did not pick it, and it does not replace their result.",
+        label: "Your own choice, and your brand's colour. The rules did not pick it.",
         family: "Colour family: {family}",
         noPalette:
           "ORIVILO cannot build a full set of colours from your colour yet, so it shows the checks for this one colour.",
@@ -1005,6 +1005,7 @@ export const en: Messages = {
           "A short name, one brand and no need for a small square mark: the logo puts the name first, because a symbol needs a reason.",
         longName: "A long name is a reason for a symbol as a shorthand.",
         appIcon: "The need for a small square mark is a reason for a symbol as a shorthand.",
+        book: "Chosen for you, because the Brand Book and an app icon need a symbol. You can change it to the name alone.",
       },
       nameLength: "Your working name {name} has {n} characters; more than {max} counts as long.",
       hypothesis: "What counts as a long name is ORIVILO's working rule; no source gives a number.",
@@ -1019,6 +1020,7 @@ export const en: Messages = {
       frame: {
         title: "Drawn from:",
         colour: "Brand colour",
+        draft: "draft",
         oneColour: "One colour, black on white, because the brand colour is not decided yet.",
         colourAfter:
           "Colour is decided now. Draw four more drafts to see them in the brand colour.",

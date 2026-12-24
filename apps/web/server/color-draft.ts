@@ -3,6 +3,7 @@ import type { OpenedProject } from "@orivilo/auth";
 import {
   COLOR_DRAFT_MAX_TOKENS,
   COLOR_DRAFT_MODEL,
+  COLOR_DRAFT_TIMEOUT_MS,
   type ColorDraft,
   ColorDraftRefused,
   type ColorSources,
@@ -25,6 +26,7 @@ export function draftColorsFromAnswers(
     job: "color-draft",
     model: COLOR_DRAFT_MODEL,
     maxTokens: COLOR_DRAFT_MAX_TOKENS,
+    timeoutMs: COLOR_DRAFT_TIMEOUT_MS,
     draft: (complete) =>
       draftColors(
         { intake: opened.intake, intakeId: opened.intakeId, sources },
