@@ -1,7 +1,7 @@
 ---
 issue: ORV-377 (https://tpetkaew.atlassian.net/browse/ORV-377)
 spec: docs/specs/ORV-377/spec.md
-version: 1
+version: 1.1
 ---
 
 # ORV-377 design: seven pages of the Brand Book, ready to build
@@ -74,11 +74,11 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 // value: pictures (1 to 3), look (3 to 5 words). Null without a mood board.
 ```
 
-| Part           | Box                                                                           | Type                                                                               |
-| -------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Title, lead    | `[51.2 150 352]`, 14 between them                                             | Heading 40, lead 21 in `grey`                                                      |
-| The look words | Under the lead, 34 below it, one under another, 12 between them               | Heading 27 in chips of the signature, padding 9 24 11. All take one step: 27 24 21 |
-| Pictures       | `[440 102.4 480 601.6]`, `[940 102.4 288.8 290.8]`, `[940 413.2 288.8 290.8]` |                                                                                    |
+| Part           | Box                                                                           | Type                                                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title, lead    | `[51.2 150 352]`, 14 between them                                             | Heading 40, lead 21 in `grey`                                                                                                                                           |
+| The look words | Under the lead, 34 below it, one under another, 12 between them               | Heading 27 in chips of the signature, padding 9 24 11, radius 28. All take one step: 27 24 21 18. At 18 a word may take two lines, which holds five words of 40 letters |
+| Pictures       | `[440 102.4 480 601.6]`, `[940 102.4 288.8 290.8]`, `[940 413.2 288.8 290.8]` |                                                                                                                                                                         |
 
 - **No mood board:** the page has nothing to show, pictures or words. It keeps its place in the list, asks for the mood board, and is not printed (ORV-361 row 2).
 - **Two pictures:** the second box is 601.6 high. **One:** `[440 102.4 788.8 601.6]`.
@@ -90,17 +90,17 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 { id: "customer-messages", proto: 39, section: "use", ground: "dark",
   nodes: ["verbal", "core-idea", "positioning", "name", "look-feel", "logo-mark", "color"],
   asks: "core-idea", art: "piece" }
-// value: notice, reply, picture | null
+// value: notice, reply { from: "doubt" | "hello" | "positioning" | "idea", text }, picture | null
 ```
 
-`notice` is the first key message, else the core idea. `reply` is the first sample of the brand's voice, else the positioning, else the core idea.
+`notice` is the first key message, else the core idea. `reply` is what the brand says to a customer who hesitates (`doubt` of the four voice samples of ORV-376), else its first words to a customer (`hello`), else the positioning, else the core idea. It is never the sample `offer`. The customer's line before it is ours and fits what follows: section 4.
 
-| Tile         | Box                         | What is in it                                                                                                                                                                                                                                                                                                                                       |
-| ------------ | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Notification | `[51.2 102.4 660 290.8]`    | Picture 1 with black at 20 % over it. A white card 484 wide, 88 from the start, centred in height, radius 26, padding 20 22, gap 18: the symbol on the signature in a tile of 66 (radius 17), the name in 21, `notice` in 18 on at most three lines                                                                                                 |
-| Browser tab  | `[731.2 102.4 497.6 290.8]` | On the signature. A page on `canvas` that starts 48 in and 84 down and runs off the end and the foot, radius 18 at its first corner: symbol 26 and the name in 18, under them the address bar with "ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง"                                                                                                               |
-| App icon     | `[51.2 413.2 330 290.8]`    | On `signatureDark`. The symbol on `dark` in a tile of 168, radius 40                                                                                                                                                                                                                                                                                |
-| Chat         | `[401.2 413.2 827.6 290.8]` | On the card colour. At `[40 26]` in it "ตัวอย่างข้อความ ไม่ใช่บทสนทนาจริง" in 18. The customer's question at the end, on the signature, in 21. 20 under it the reply on `canvas`, at most 588 wide, body steps 27 24 21 in 540 x 108, with the symbol on the signature in a circle of 52 before it. Bubbles: radius 24, the corner at the speaker 6 |
+| Tile         | Box                         | What is in it                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Notification | `[51.2 102.4 660 290.8]`    | Picture 1 with black at 20 % over it. A white card 484 wide, 88 from the start, centred in height, radius 26, padding 20 22, gap 18: the symbol on the signature in a tile of 66 (radius 17), the name in 21, `notice` in 18 on at most three lines                                                                                                                                            |
+| Browser tab  | `[731.2 102.4 497.6 290.8]` | On the signature. A page on `canvas` that starts 48 in and 84 down and runs off the end and the foot, radius 18 at its first corner: symbol 26 and the name in 18, under them the address bar with "ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง"                                                                                                                                                          |
+| App icon     | `[51.2 413.2 330 290.8]`    | On `signatureDark`. The symbol on `dark` in a tile of 168, radius 40                                                                                                                                                                                                                                                                                                                           |
+| Chat         | `[401.2 413.2 827.6 290.8]` | On the card colour. At `[40 26]` in it "ตัวอย่างข้อความ ไม่ใช่บทสนทนาจริง" in 18. The customer's line at the end, on the signature, in 21. 20 under it the reply on `canvas`, at most 668 wide, body steps 27 24 21 in 620 x 108, which holds the 160 letters a sample may have, with the symbol on the signature in a circle of 52 before it. Bubbles: radius 24, the corner at the speaker 6 |
 
 - **No mood board:** the notification stands on a deep field with the symbol 520 wide at `[70 -60]`.
 - **A name alone:** no tile in the notification, no app icon, the chat takes the whole row, and the circle before the reply is plain.
@@ -204,28 +204,30 @@ Page 39 needs no such rule, because its words stand on their own card. On page 4
 
 From the string files, Thai and English together. The words of the four corners are ORV-361's.
 
-| Key          | Thai                                                           | English                                                                       |
-| ------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| lookTitle    | แนวภาพ                                                         | Picture style                                                                 |
-| lookLead     | ภาพทุกภาพของแบรนด์อยู่ในชุดเดียวกัน                            | Every picture of the brand belongs to one set                                 |
-| sampleSite   | ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง                               | Sample, this website does not exist yet                                       |
-| sampleTalk   | ตัวอย่างข้อความ ไม่ใช่บทสนทนาจริง                              | Sample messages, not a real conversation                                      |
-| customerAsks | สนใจ ขอรายละเอียดหน่อย                                         | Hi, can you tell me more?                                                     |
-| menu         | หน้าแรก, เกี่ยวกับเรา, ติดต่อ                                  | Home, About us, Contact                                                       |
-| more         | ดูเพิ่มเติม                                                    | See more                                                                      |
-| postsTitle   | โพสต์โซเชียล                                                   | Social posts                                                                  |
-| postsLead    | ตัวอย่าง ยังไม่ได้โพสต์จริง                                    | Samples, not posted anywhere                                                  |
-| iconsTitle   | ไอคอนในสีของแบรนด์                                             | Icons in the brand's colour                                                   |
-| iconsLead    | ชุดเดียว เส้นหนาเท่ากันทุกตัว ใช้กับเมนู ป้าย และเว็บไซต์      | One set, one line weight, for menus, signs and the website                    |
-| iconsNote    | ไอคอนฟรีชุด Lucide ชุดเดียวกันทุกแบรนด์                        | The free Lucide set, the same for every brand                                 |
-| oneTitle     | แบรนด์ในหน้าเดียว                                              | The brand on one page                                                         |
-| oneLead      | สรุปทั้งแบรนด์ ไว้คุยกับร้านป้ายและโรงพิมพ์                    | The whole brand in short, to talk with a sign maker or a printer              |
-| oneNote      | เป็นค่าสีของหน้าจอ สีบนงานพิมพ์จะต่างไป ให้ดูตัวอย่างพิมพ์ก่อน | These are screen values. Print will differ, so look at a printed proof first. |
-| colours      | สีหลัก, ตัวอักษร, บนพื้นเข้ม, พื้นหลัง                         | Main colour, Text, On dark, Background                                        |
-| faces        | หัวข้อ, เนื้อความ                                              | Headings, Body text                                                           |
-| keyLine      | ประโยคหลัก                                                     | Key line                                                                      |
-| keyIdea      | ไอเดียหลัก                                                     | Core idea                                                                     |
-| character    | บุคลิก                                                         | Personality                                                                   |
+| Key        | Thai                                                           | English                                                                       |
+| ---------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| lookTitle  | แนวภาพ                                                         | Picture style                                                                 |
+| lookLead   | ภาพทุกภาพของแบรนด์อยู่ในชุดเดียวกัน                            | Every picture of the brand belongs to one set                                 |
+| sampleSite | ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง                               | Sample, this website does not exist yet                                       |
+| sampleTalk | ตัวอย่างข้อความ ไม่ใช่บทสนทนาจริง                              | Sample messages, not a real conversation                                      |
+| asksDoubt  | ยังลังเลอยู่เลย                                                | I am not sure yet                                                             |
+| asksHello  | สวัสดี ขอสอบถามหน่อย                                           | Hi, I have a question                                                         |
+| asksElse   | สนใจ ขอรายละเอียดหน่อย                                         | Hi, can you tell me more?                                                     |
+| menu       | หน้าแรก, เกี่ยวกับเรา, ติดต่อ                                  | Home, About us, Contact                                                       |
+| more       | ดูเพิ่มเติม                                                    | See more                                                                      |
+| postsTitle | โพสต์โซเชียล                                                   | Social posts                                                                  |
+| postsLead  | ตัวอย่าง ยังไม่ได้โพสต์จริง                                    | Samples, not posted anywhere                                                  |
+| iconsTitle | ไอคอนในสีของแบรนด์                                             | Icons in the brand's colour                                                   |
+| iconsLead  | ชุดเดียว เส้นหนาเท่ากันทุกตัว ใช้กับเมนู ป้าย และเว็บไซต์      | One set, one line weight, for menus, signs and the website                    |
+| iconsNote  | ไอคอนฟรีชุด Lucide ชุดเดียวกันทุกแบรนด์                        | The free Lucide set, the same for every brand                                 |
+| oneTitle   | แบรนด์ในหน้าเดียว                                              | The brand on one page                                                         |
+| oneLead    | สรุปทั้งแบรนด์ ไว้คุยกับร้านป้ายและโรงพิมพ์                    | The whole brand in short, to talk with a sign maker or a printer              |
+| oneNote    | เป็นค่าสีของหน้าจอ สีบนงานพิมพ์จะต่างไป ให้ดูตัวอย่างพิมพ์ก่อน | These are screen values. Print will differ, so look at a printed proof first. |
+| colours    | สีหลัก, ตัวอักษร, บนพื้นเข้ม, พื้นหลัง                         | Main colour, Text, On dark, Background                                        |
+| faces      | หัวข้อ, เนื้อความ                                              | Headings, Body text                                                           |
+| keyLine    | ประโยคหลัก                                                     | Key line                                                                      |
+| keyIdea    | ไอเดียหลัก                                                     | Core idea                                                                     |
+| character  | บุคลิก                                                         | Personality                                                                   |
 
 ## 5. What differs from the pictures the owner chose
 
@@ -233,13 +235,13 @@ Each is a choice made for the owner while the owner is away. They stand in secti
 
 - **Page 49:** the leaf, the cup and the sun are gone. The set is the same for every brand, so it holds what any shop needs: a home, a mail and a globe.
 - **Page 50:** "ส่งหน้านี้ให้ร้านป้ายหรือโรงพิมพ์ได้เลย" is now "สรุปทั้งแบรนด์ ไว้คุยกับร้านป้ายและโรงพิมพ์", with a line about print colour. The logo is an AI draft picture and not a vector file, so the page alone is not enough for a sign maker.
-- **Pages 39 and 40:** the customer's question, the menu and the button are neutral words. The pictures had words about tea, which no brand's answers hold.
+- **Pages 39 and 40:** the customer's line, the menu and the button are neutral words. The pictures had words about tea, which no brand's answers hold.
 - **Pages 39, 40 and 42** say that they are samples, in the address bar, in the chat and under the title (the card's row 3).
 - **The four corners** are ORV-361's: who made the page, and the label of the AI logo.
 - **Page 38 without a mood board** leaves the book, where the card had it stand on the brand's colour. There would be no picture and no word on it.
 
 ## 6. What was tried
 
-The trial drew the seven pages in Chromium with seven made-up brands: Thai and English, a green, a deep red and a light yellow, lines of 21 to 38 letters, core ideas of 51 to 300, two and three pictures, none at all, a name of 60 letters. Every text found a step in its box, except the longest a person can type, which `cut-1` ended. The pairs of words and ground on the three palettes give 4.62:1 or more, and icons 6.88:1 or more. `text-on-picture-1` was tried on nine pictures, a checker board of black and white among them, and took under 10 ms each.
+The trial drew the seven pages in Chromium with seven made-up brands: Thai and English, a green, a deep red and a light yellow, lines of 21 to 38 letters, core ideas of 51 to 300, voice samples up to 164, look words up to 37, two and three pictures, none at all, a name of 60 letters. Every text found a step in its box, except the longest a person can type, which `cut-1` ended. The pairs of words and ground on the three palettes give 4.62:1 or more, and icons 6.88:1 or more. `text-on-picture-1` was tried on nine pictures, a checker board of black and white among them, and took under 10 ms each.
 
 Not tried: the phone forms, paper, and pictures that the mood board really drew. The designer's sign-off looks at those on the built pages.

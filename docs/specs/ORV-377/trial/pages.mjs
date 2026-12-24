@@ -90,7 +90,11 @@ const T = {
     lookLead: "ภาพทุกภาพของแบรนด์อยู่ในชุดเดียวกัน",
     sampleSite: "ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง",
     sampleTalk: "ตัวอย่างข้อความ ไม่ใช่บทสนทนาจริง",
-    ask: "สนใจ ขอรายละเอียดหน่อย",
+    asks: {
+      doubt: "ยังลังเลอยู่เลย",
+      hello: "สวัสดี ขอสอบถามหน่อย",
+      else: "สนใจ ขอรายละเอียดหน่อย",
+    },
     nav: ["หน้าแรก", "เกี่ยวกับเรา", "ติดต่อ"],
     more: "ดูเพิ่มเติม",
     postsTitle: "โพสต์โซเชียล",
@@ -122,7 +126,11 @@ const T = {
     lookLead: "Every picture of the brand belongs to one set",
     sampleSite: "Sample, this website does not exist yet",
     sampleTalk: "Sample messages, not a real conversation",
-    ask: "Hi, can you tell me more?",
+    asks: {
+      doubt: "I am not sure yet",
+      hello: "Hi, I have a question",
+      else: "Hi, can you tell me more?",
+    },
     nav: ["Home", "About us", "Contact"],
     more: "See more",
     postsTitle: "Social posts",
@@ -225,7 +233,7 @@ export const PAGES = {
     }[shown.length];
     return `<div class="pg" style="background:${c.paper};color:${c.ink}">${frame(b, 38, all(c.muted), { logo: false })}
 <div class="a" style="${box(51.2, 150, 352)}"><h2>${t.lookTitle}</h2><p class="b" style="margin-top:14px;color:${c.muted}">${phrases(t.lookLead)}</p>
-<div class="chips" data-steps="27,24,21" style="width:352px">${b.look.map((w) => `<b class="chip" style="background:${c.sig};color:${c.onSig}">${esc(w)}</b>`).join("")}</div></div>
+<div class="chips" data-steps="27,24,21,18" style="width:352px">${b.look.map((w) => `<b class="chip" style="background:${c.sig};color:${c.onSig}">${esc(w)}</b>`).join("")}</div></div>
 ${shown.map((src, i) => picture(src, `${box(...at[i])}border-radius:22px`)).join("")}</div>`;
   },
 
@@ -233,6 +241,10 @@ ${shown.map((src, i) => picture(src, `${box(...at[i])}border-radius:22px`)).join
   39(b) {
     const c = paints(b.paint);
     const t = T[b.lang];
+    // The brand's voice answers a customer who hesitates, else one who says hello (ORV-376). Without
+    // either the positioning answers. The customer's line fits the answer and is ours, never the brand's.
+    const said = ["doubt", "hello"].find((k) => b.say?.[k]);
+    const reply = said ? b.say[said] : b.positioning;
     const sym = b.logo.symbol;
     const back = b.pictures
       ? `${picture(b.pictures[0], "inset:0", "50% 70%")}<div class="a" style="inset:0;background:#0003"></div>`
@@ -241,7 +253,7 @@ ${shown.map((src, i) => picture(src, `${box(...at[i])}border-radius:22px`)).join
 <div class="a r" style="${box(51.2, 102.4, 660, 290.8)}">${back}<div class="a card" style="left:88px;top:50%;transform:translateY(-50%);width:484px;background:${c.white};color:${c.ink}">${sym ? tile(b, 66, 17, c.sig, c.onSig) : ""}<div style="min-width:0"><b class="t21 nm">${esc(b.name)}</b><p class="s clamp3">${phrases(b.messages?.[0] ?? b.idea)}</p></div></div></div>
 <div class="a r" style="${box(731.2, 102.4, 497.6, 290.8)}background:${c.sig}"><div class="a" style="left:48px;right:-30px;top:84px;height:260px;background:${c.paper};border-radius:18px 0 0 0;color:${c.ink}"><div class="row" style="gap:12px;padding:16px 22px;font:500 18px var(--body)">${mark(b, "symbol", `width:26px;color:${c.logoOnPaper}`)}<span class="nm">${esc(b.name)}</span></div><div style="margin:0 20px;padding:12px 22px;border-radius:99px;background:${c.bar};font:400 18px var(--body);color:${c.muted}">${t.sampleSite}</div></div></div>
 ${sym ? `<div class="a r mid" style="${box(51.2, 413.2, 330, 290.8)}background:${c.sigDark}">${tile(b, 168, 40, c.ink, c.paper)}</div>` : ""}
-<div class="a r" style="${sym ? box(401.2, 413.2, 827.6, 290.8) : box(51.2, 413.2, 1177.6, 290.8)}background:${c.card}"><p class="a s" style="left:40px;top:26px;color:${c.mutedDark}">${t.sampleTalk}</p><div class="a chat"><div class="say end" style="background:${c.sig};color:${c.onSig}">${phrases(t.ask)}</div><div class="row" style="gap:16px;align-items:flex-end;margin-top:20px">${sym ? tile(b, 52, 26, c.sig, c.onSig) : `<span class="ico" style="width:52px;height:52px;border-radius:26px;background:${c.sig}"></span>`}<div class="say start" style="background:${c.paper};color:${c.ink}">${fit(b.say?.[0] ?? b.positioning, [27, 24, 21], "max-width:540px;max-height:108px;line-height:1.5", "t")}</div></div></div></div></div>`;
+<div class="a r" style="${sym ? box(401.2, 413.2, 827.6, 290.8) : box(51.2, 413.2, 1177.6, 290.8)}background:${c.card}"><p class="a s" style="left:40px;top:26px;color:${c.mutedDark}">${t.sampleTalk}</p><div class="a chat"><div class="say end" style="background:${c.sig};color:${c.onSig}">${phrases(t.asks[said ?? "else"])}</div><div class="row" style="gap:16px;align-items:flex-end;margin-top:20px">${sym ? tile(b, 52, 26, c.sig, c.onSig) : `<span class="ico" style="width:52px;height:52px;border-radius:26px;background:${c.sig}"></span>`}<div class="say start" style="background:${c.paper};color:${c.ink}">${fit(reply, [27, 24, 21], "max-width:620px;max-height:108px;line-height:1.5", "t")}</div></div></div></div></div>`;
   },
 
   /** 40, a sample website: the first screen of a home page. */
