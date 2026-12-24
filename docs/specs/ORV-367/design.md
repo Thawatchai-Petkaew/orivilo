@@ -105,6 +105,16 @@ At zoom 0.8 the words on a card are 11 to 13 px. In the first mock the board kep
 
 **On close** the last failure line is dropped, as today. The text stays.
 
+### 5.1 A failure stands beside what failed (added 2026-12-24, second visual sign-off, F5 to F8)
+
+- **A drafted option of Positioning.** A failed "ใช้อันนี้" / "Use this one", and a failed agree in that option's editor, show in the option's own tile, right under its row of buttons: a `role="alert"` box that is mounted with the tile and empty, then today's words as `p.mt-2.text-body-sm.text-pretty.break-words.text-feedback-danger-fg` with `data-step-failure`. A logo draft shows its failed pick the same way (ORV-339 P1). At the foot of the section the line would pull another option's button into view, and trying again there agrees to the wrong statement.
+- Own statement and Skip keep the line at the foot of the section. At most one line stands in a step.
+- **Scroll once the panel has its final width,** for the action, the option and the failure alike. The column first draws at 480 px, so a scroll before that ends in the wrong place at 1024 px and with a narrowed panel.
+- **A finished logo** whose newer round came back empty opens at its top. Only a failure of this visit is scrolled to; the stored line stays where it is.
+- The body has 4 px of room at its foot, as at its start edge (`pb-1` beside `ps-1`), so the message box keeps its lower line and stays clear of the focus halo.
+
+Pictures, with the line moved by a script and nothing built: `failed-pick-*.png` and `failed-edit-*.png` in `mock/`.
+
 ## 6. Narrow windows (row 7)
 
 Under a 1024 px window, the step opens in the same `Dialog size="viewer"` as today, over the board, with the same body.

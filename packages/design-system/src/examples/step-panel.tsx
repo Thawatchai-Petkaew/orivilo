@@ -31,12 +31,19 @@ function inBody(region: HTMLElement, el: Element) {
   // The viewer opens with a scale, so screen px are read back into the body's own.
   const scale = region.offsetHeight === 0 ? 1 : box.height / region.offsetHeight || 1;
   const at = el.getBoundingClientRect();
-  return { top: (at.top - box.top) / scale, bottom: (at.bottom - box.top) / scale };
+  // In a short window the body's foot can stand under the window's edge: that part is not in view.
+  const under = Math.max(0, box.bottom - window.innerHeight);
+  return {
+    top: (at.top - box.top) / scale,
+    bottom: (at.bottom - box.top) / scale,
+    height: region.clientHeight - under / scale,
+  };
 }
 
 /**
- * The scroll rule of every step: it moves the body and never the window. What an action acts on
- * stands at the body's top, so it is read from its first line.
+ * The scroll rule of every step: it moves the body and never the window, and it is applied once the
+ * body has its final width. What an action acts on stands at the body's top, so it is read from its
+ * first line.
  */
 export function revealSubject(region: HTMLElement, subject: Element) {
   region.scrollTop += Math.floor(inBody(region, subject).top);
@@ -45,18 +52,19 @@ export function revealSubject(region: HTMLElement, subject: Element) {
 /**
  * A failure or stop line and the button it answers: the least scroll that shows both, and where the
  * two are taller than the body, the whole line. The button is the pressed one while it has focus,
- * else the last one before the line.
+ * else the last one before the line; a line inside a drafted option answers that option's buttons.
  */
 export function revealFailure(region: HTMLElement, line: Element) {
+  const scope = line.closest("[data-next-subject]") ?? region;
   const active = document.activeElement;
   const button =
-    active instanceof HTMLButtonElement && region.contains(active)
+    active instanceof HTMLButtonElement && scope.contains(active)
       ? active
-      : [...region.querySelectorAll("button")]
+      : [...scope.querySelectorAll("button")]
           .filter((b) => line.compareDocumentPosition(b) === Node.DOCUMENT_POSITION_PRECEDING)
           .at(-1);
   const said = inBody(region, line);
-  const height = region.clientHeight;
+  const { height } = said;
   let { top, bottom } = said;
   if (button !== undefined) {
     const pressed = inBody(region, button);
@@ -68,12 +76,13 @@ export function revealFailure(region: HTMLElement, line: Element) {
   else if (bottom > height) region.scrollTop += Math.ceil(bottom - height);
 }
 
-/** Marks a failure or stop line, drawn only while there is one, for `revealFailure`. */
-const FAILURE = "[data-step-failure]";
+/** Marks a failure or stop line that is to be brought into view, for `revealFailure`. */
+const FAILURE_ATTRIBUTE = "data-step-failure";
+const FAILURE = `[${FAILURE_ATTRIBUTE}]`;
 
 /**
- * The scrolling part, named by the node. The 4 px at the start keep a field's focus halo whole, and
- * the end gutter leaves the bar its room.
+ * The scrolling part, named by the node. The 4 px at the start and the foot keep a field's focus
+ * halo and a message box's edge whole, and the end gutter leaves the bar its room.
  */
 export function StepBody({ label, children }: { label: string; children: ReactNode }) {
   const content = useRef<HTMLDivElement>(null);
@@ -84,19 +93,22 @@ export function StepBody({ label, children }: { label: string; children: ReactNo
     if (!root || !region) return;
     const watch = new MutationObserver((changes) => {
       const added = changes
-        .flatMap((change) => [...change.addedNodes])
+        .flatMap((change) =>
+          change.type === "attributes" ? [change.target] : [...change.addedNodes],
+        )
         .filter((node) => node instanceof Element);
       const line = added
         .map((node) => (node.matches(FAILURE) ? node : node.querySelector(FAILURE)))
         .find((found) => found !== null);
       if (line) revealFailure(region, line);
     });
-    watch.observe(root, { childList: true, subtree: true });
+    // A stored line becomes this visit's by gaining the mark, with no new element.
+    watch.observe(root, { childList: true, subtree: true, attributeFilter: [FAILURE_ATTRIBUTE] });
     return () => watch.disconnect();
   }, []);
   return (
     <ScrollArea label={label} className="-ms-1 min-h-0 flex-1">
-      <div ref={content} className="ps-1 pe-3">
+      <div ref={content} className="ps-1 pe-3 pb-1">
         {children}
       </div>
     </ScrollArea>

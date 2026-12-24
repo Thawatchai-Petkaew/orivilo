@@ -91,6 +91,9 @@ export interface FoundationControls {
   onDismiss?: (() => void) | undefined;
   editor: FoundationEditor;
   onEditor: (next: FoundationEditor) => void;
+  /** The drafted core idea last chosen, held by a board that outlives the view: its tile says a failure. */
+  chosen?: 1 | 2 | 3 | null | undefined;
+  onChosen?: ((option: 1 | 2 | 3 | null) => void) | undefined;
 }
 
 export interface FoundationNodeViewProps {
