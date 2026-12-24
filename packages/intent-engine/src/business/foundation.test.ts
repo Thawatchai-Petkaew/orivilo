@@ -8,7 +8,9 @@ import {
   checkEntry,
   CORE_IDEA_MAX,
   newestByNode,
+  personalityNow,
   storedEntrySchema,
+  storedPayloadOf,
   WORKING_NAME_MAX,
   type EntryInput,
   type EntryProblem,
@@ -18,6 +20,7 @@ import {
 import marksSource from "./foundation-marks.ts?raw";
 import foundationSource from "./foundation.ts?raw";
 import { axisPointOf, axisValueOf } from "./foundation-marks";
+import type { StoredBrandDraft } from "./brand-draft";
 
 // ORV-291 tech notes section 13, T1 to T3 and T26; spec rows 1, 2 and 13 (the engine half).
 
@@ -670,6 +673,34 @@ describe("text rules", () => {
     expect(payloadOf(given({ axes: AXES, person: padded(7999) })).person).toBe("x");
     expect(problemsOf(given({ axes: AXES, person: padded(8000) }))).toEqual([
       { path: "payload.person", kind: "too-long" },
+    ]);
+  });
+});
+
+// Security SEC-1 of PR 321: a control character takes six characters in stored JSON.
+describe("control characters in the person's words", () => {
+  const CONTROLS = "\u0001\u0008\t\u000b\u001f\u007f\u009f";
+  const DIRTY = `a${CONTROLS}b\nc\r\nd`;
+
+  it("are dropped from every text of an entry, and a line break is kept", () => {
+    const payloadOf = (input: unknown) => {
+      const checked = checkEntry(input);
+      return checked.ok ? checked.entry.payload : checked.problems;
+    };
+    expect(payloadOf(given({ axes: AXES, person: DIRTY, never: DIRTY }))).toMatchObject({
+      person: "ab\nc\r\nd",
+      never: "ab\nc\r\nd",
+    });
+    expect(payloadOf(written(DIRTY, { remember: DIRTY }))).toMatchObject({
+      statement: "ab\nc\r\nd",
+      remember: "ab\nc\r\nd",
+    });
+    expect(payloadOf(named(`a${CONTROLS}b`))).toEqual({ name: "ab" });
+  });
+
+  it("leave nothing to give when a text holds no other character", () => {
+    expect(problemsOf(written(CONTROLS))).toEqual([
+      { path: "payload.statement", kind: "required" },
     ]);
   });
 });
@@ -1670,5 +1701,429 @@ describe("no model import", () => {
     expect(importedModules(marksSource).length).toBeGreaterThan(0);
     expect(modelImports(foundationSource)).toEqual([]);
     expect(modelImports(marksSource)).toEqual([]);
+  });
+});
+
+// ORV-362 tech notes sections 4.2 and 5: an entry that names a draft.
+describe("an entry from a draft (ORV-362)", () => {
+  const DID = "9a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
+  const DRAFT_AXES = {
+    playful: 25,
+    expressive: 50,
+    structured: 75,
+    warm: 100,
+    premium: 0,
+  } as const;
+  const WORDS = ["warm", "plain", "steady"];
+  const IDEAS = ["Fresh every week", "Good mornings at work", "The office tastes better"];
+  const draft: StoredBrandDraft = {
+    id: DID,
+    job: "brand-draft",
+    intakeId: "intake-b",
+    modelId: "anthropic/claude-sonnet-5.5",
+    adapter: { id: "brand-draft", version: "1" },
+    promptVersion: "brand-prompt-1",
+    options: IDEAS.map((statement) => ({ statement, quotes: [] })),
+    brand: {
+      personality: { words: WORDS, never: "rushed", axes: DRAFT_AXES },
+      on: { positioning: null },
+    },
+  };
+  const PICKED = { axes: DRAFT_AXES, person: "warm, plain, steady", never: "rushed" };
+  const idea = (payload: unknown, kind = "written") => ({
+    projectId: PID,
+    node: "core-idea",
+    kind,
+    payload,
+  });
+  const entryOf = (input: unknown): EntryInput => {
+    const checked = checkEntry(input);
+    if (!checked.ok) throw new Error(JSON.stringify(checked.problems));
+    return checked.entry;
+  };
+  const sources = {
+    draft,
+    positioning: "Fresh beans for the office",
+    personality: { axes: AXES_STORED(), person: "calm" },
+    newest: newestByNode([]),
+  };
+  function AXES_STORED() {
+    return { playful: 0, expressive: 25, structured: 50, warm: 75, premium: 100 } as const;
+  }
+
+  describe("what the client may send", () => {
+    it("takes the draft's id for a personality, and the id and option 1, 2 or 3 for a core idea", () => {
+      expect(entryOf(given({ axes: AXES, draft: { id: DID } })).payload).toEqual({
+        axes: AXES,
+        draft: { id: DID },
+      });
+      for (const option of [1, 2, 3]) {
+        expect(entryOf(idea({ statement: "s", draft: { id: DID, option } })).payload).toEqual({
+          statement: "s",
+          draft: { id: DID, option },
+        });
+      }
+    });
+
+    it("refuses `as` and `on` as unknown-key", () => {
+      for (const [input, path] of [
+        [given({ axes: AXES, draft: { id: DID, as: "picked" } }), "payload.draft.as"],
+        [given({ axes: AXES, on: { positioning: null } }), "payload.on"],
+        [idea({ statement: "s", draft: { id: DID, option: 1, as: "edited" } }), "payload.draft.as"],
+        [idea({ statement: "s", on: { positioning: null, personality: null } }), "payload.on"],
+      ] as const) {
+        expect(problemsOf(input)).toEqual([{ path, kind: "unknown-key" }]);
+      }
+    });
+
+    it("refuses an option on a personality, a core idea draft with none or out of 1 to 3, an id that is no uuid, and a draft on a skip or a name", () => {
+      for (const input of [
+        given({ axes: AXES, draft: { id: DID, option: 1 } }),
+        idea({ statement: "s", draft: { id: DID } }),
+        idea({ statement: "s", draft: { id: DID, option: 0 } }),
+        idea({ statement: "s", draft: { id: DID, option: 4 } }),
+        given({ axes: AXES, draft: { id: "d1" } }),
+        skipped({ draft: { id: DID } }),
+        idea({ draft: { id: DID, option: 1 } }, "skipped"),
+        { projectId: PID, node: "name", kind: "given", payload: { name: "n", draft: { id: DID } } },
+      ]) {
+        expect(problemsOf(input).length, JSON.stringify(input)).toBeGreaterThan(0);
+      }
+    });
+  });
+
+  describe("what is stored", () => {
+    it("copies the draft's own personality when the five values, the joined words and never are equal", () => {
+      const sent = entryOf(
+        given({
+          axes: DRAFT_AXES,
+          person: "  warm, plain, steady  ",
+          never: " rushed ",
+          draft: { id: DID },
+        }),
+      );
+      expect(storedPayloadOf(sent, sources)).toEqual({
+        ...PICKED,
+        draft: { id: DID, as: "picked" },
+        on: { positioning: "Fresh beans for the office" },
+      });
+    });
+
+    it("keeps the person's personality as edited when one value, a word or never differs or is missing", () => {
+      for (const over of [
+        { axes: { ...DRAFT_AXES, premium: 25 as const } },
+        { person: "warm, plain" },
+        { never: "loud" },
+        { person: undefined },
+        { never: undefined },
+      ]) {
+        const payload = Object.fromEntries(
+          Object.entries({ ...PICKED, ...over }).filter(([, v]) => v !== undefined),
+        );
+        const sent = entryOf(given({ ...payload, draft: { id: DID } }));
+        expect(storedPayloadOf(sent, sources), JSON.stringify(over)).toEqual({
+          ...payload,
+          draft: { id: DID, as: "edited" },
+          on: { positioning: "Fresh beans for the office" },
+        });
+      }
+    });
+
+    it("copies the picked option's statement, keeps an edited one, and records both sources", () => {
+      const on = { positioning: sources.positioning, personality: sources.personality };
+      expect(
+        storedPayloadOf(
+          entryOf(
+            idea({ statement: ` ${IDEAS[1]} `, remember: "mine", draft: { id: DID, option: 2 } }),
+          ),
+          sources,
+        ),
+      ).toEqual({
+        statement: IDEAS[1],
+        remember: "mine",
+        draft: { id: DID, option: 2, as: "picked" },
+        on,
+      });
+      // The text of another option is an edit of the one named.
+      expect(
+        storedPayloadOf(
+          entryOf(idea({ statement: IDEAS[0], draft: { id: DID, option: 2 } })),
+          sources,
+        ),
+      ).toEqual({ statement: IDEAS[0], draft: { id: DID, option: 2, as: "edited" }, on });
+    });
+
+    it("records `on` and no `draft` for the person's own answer", () => {
+      expect(storedPayloadOf(entryOf(given({ axes: AXES })), sources)).toEqual({
+        axes: AXES,
+        on: { positioning: sources.positioning },
+      });
+      expect(storedPayloadOf(entryOf(idea({ statement: "mine" })), sources)).toEqual({
+        statement: "mine",
+        on: { positioning: sources.positioning, personality: sources.personality },
+      });
+    });
+
+    it("leaves every other entry's payload as sent", () => {
+      for (const input of [
+        skipped(),
+        idea({}, "skipped"),
+        { projectId: PID, node: "name", kind: "given", payload: { name: "n" } },
+      ]) {
+        const sent = entryOf(input);
+        expect(storedPayloadOf(sent, sources)).toEqual(sent.payload);
+      }
+    });
+
+    it("is null when the named draft is not the one at hand", () => {
+      const other = "0a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
+      for (const sent of [
+        entryOf(given({ axes: AXES, draft: { id: other } })),
+        entryOf(idea({ statement: "s", draft: { id: other, option: 1 } })),
+      ]) {
+        expect(storedPayloadOf(sent, sources)).toBeNull();
+        expect(storedPayloadOf(sent, { ...sources, draft: null })).toBeNull();
+      }
+    });
+
+    it("the personality now is the given answer, else the draft's, else null; a skip gives null", () => {
+      const row = (kind: "given" | "skipped") =>
+        storedEntrySchema.parse({
+          id: kind,
+          node: "identity-frame",
+          kind,
+          payload:
+            kind === "given"
+              ? {
+                  axes: AXES,
+                  never: "cold",
+                  draft: { id: DID, as: "edited" },
+                  on: { positioning: "p" },
+                }
+              : {},
+          createdAt: "2026-12-24T00:00:00.000Z",
+        });
+      expect(personalityNow(newestByNode([row("given")]), draft)).toEqual({
+        axes: AXES,
+        never: "cold",
+      });
+      expect(personalityNow(newestByNode([row("skipped")]), draft)).toBeNull();
+      expect(personalityNow(newestByNode([]), draft)).toEqual(PICKED);
+      expect(personalityNow(newestByNode([]), null)).toBeNull();
+    });
+  });
+
+  // Review F1 of PR 321: a save with no draft key keeps the source of a saved answer.
+  describe("saved again with no draft key", () => {
+    const OTHER = "0a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
+    const newerDraft: StoredBrandDraft = { ...draft, id: OTHER, intakeId: "intake-c" };
+    /** The sources once `payload` is the saved answer of `node`. */
+    const after = (
+      node: "identity-frame" | "core-idea",
+      payload: unknown,
+      held: StoredBrandDraft | null = draft,
+    ) => ({
+      ...sources,
+      draft: held,
+      newest: newestByNode([
+        storedEntrySchema.parse({
+          id: "e",
+          node,
+          kind: node === "core-idea" ? "written" : "given",
+          payload,
+          createdAt: "2026-12-24T00:00:00.000Z",
+        }),
+      ]),
+    });
+    const sourceOf = (input: unknown, from: ReturnType<typeof after>) =>
+      (storedPayloadOf(entryOf(input), from) as { draft?: unknown } | null)?.draft;
+    const PICKED_IDEA = { statement: IDEAS[1], draft: { id: DID, option: 2, as: "picked" } };
+    const EDITED_IDEA = { statement: "my turn", draft: { id: DID, option: 2, as: "edited" } };
+    const PICKED_PERSON = { ...PICKED, draft: { id: DID, as: "picked" } };
+    const EDITED_PERSON = { ...PICKED, never: "loud", draft: { id: DID, as: "edited" } };
+
+    // The newest intake's draft, none readable, and the draft of a newer intake.
+    const HELD: Array<[string, StoredBrandDraft | null]> = [
+      ["the draft is the newest intake's", draft],
+      ["no draft can be read", null],
+      ["a newer intake has its own draft", newerDraft],
+    ];
+
+    // ORV-362 comment 11502: words that are exactly the readable draft's are that draft's, before
+    // the saved answer's source is kept.
+    it.each(HELD)("unchanged stays picked when %s", (_name, held) => {
+      const id = held?.id ?? DID;
+      expect(
+        sourceOf(idea({ statement: IDEAS[1] }), after("core-idea", PICKED_IDEA, held)),
+      ).toEqual({ id, option: 2, as: "picked" });
+      expect(sourceOf(given(PICKED), after("identity-frame", PICKED_PERSON, held))).toEqual({
+        id,
+        as: "picked",
+      });
+    });
+
+    it("words that are the readable draft's are picked over an edited source", () => {
+      const own = { statement: IDEAS[0], draft: { id: DID, option: 2, as: "edited" } };
+      expect(sourceOf(idea({ statement: IDEAS[0] }), after("core-idea", own))).toEqual({
+        id: draft.id,
+        option: 1,
+        as: "picked",
+      });
+      expect(sourceOf(given(PICKED), after("identity-frame", EDITED_PERSON, newerDraft))).toEqual({
+        id: newerDraft.id,
+        as: "picked",
+      });
+    });
+
+    it.each(HELD)("changed is edited, with the person's text, when %s", (_name, held) => {
+      expect(
+        storedPayloadOf(
+          entryOf(idea({ statement: "changed" })),
+          after("core-idea", PICKED_IDEA, held),
+        ),
+      ).toMatchObject({ statement: "changed", draft: { id: DID, option: 2, as: "edited" } });
+      expect(
+        storedPayloadOf(
+          entryOf(given({ ...PICKED, never: "loud" })),
+          after("identity-frame", PICKED_PERSON, held),
+        ),
+      ).toMatchObject({ never: "loud", draft: { id: DID, as: "edited" } });
+    });
+
+    it.each(HELD)("an edited one saved unchanged stays edited when %s", (_name, held) => {
+      expect(
+        sourceOf(idea({ statement: "my turn" }), after("core-idea", EDITED_IDEA, held)),
+      ).toEqual({ id: DID, option: 2, as: "edited" });
+      expect(
+        sourceOf(given({ ...PICKED, never: "loud" }), after("identity-frame", EDITED_PERSON, held)),
+      ).toEqual({ id: DID, as: "edited" });
+    });
+
+    it("an edited one changed back to the draft's text is picked while the draft is read", () => {
+      expect(
+        sourceOf(idea({ statement: IDEAS[1] }), after("core-idea", EDITED_IDEA)),
+      ).toMatchObject({ as: "picked" });
+      expect(sourceOf(given(PICKED), after("identity-frame", EDITED_PERSON))).toMatchObject({
+        as: "picked",
+      });
+    });
+
+    it("takes the id already on the saved answer when the client names it, and no other", () => {
+      const named = (option: number, id = DID) =>
+        idea({ statement: IDEAS[1], draft: { id, option } });
+      const from = after("core-idea", PICKED_IDEA, newerDraft);
+      expect(sourceOf(named(2), from)).toEqual({ id: DID, option: 2, as: "picked" });
+      // The text of another option cannot be read any more, nor an id the answer does not hold.
+      expect(storedPayloadOf(entryOf(named(1)), from)).toBeNull();
+      expect(
+        storedPayloadOf(entryOf(named(2, "1a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d")), from),
+      ).toBeNull();
+      const person = after("identity-frame", PICKED_PERSON, null);
+      expect(sourceOf(given({ ...PICKED, draft: { id: DID } }), person)).toEqual({
+        id: DID,
+        as: "picked",
+      });
+      expect(
+        storedPayloadOf(entryOf(given({ ...PICKED, draft: { id: OTHER } })), person),
+      ).toBeNull();
+      // For its own node only.
+      expect(storedPayloadOf(entryOf(named(2)), person)).toBeNull();
+      expect(
+        storedPayloadOf(entryOf(given({ ...PICKED, draft: { id: DID } })), {
+          ...from,
+          draft: null,
+        }),
+      ).toBeNull();
+    });
+
+    it("a new draft named by the client replaces the source", () => {
+      expect(
+        sourceOf(
+          idea({ statement: IDEAS[0], draft: { id: OTHER, option: 1 } }),
+          after("core-idea", PICKED_IDEA, newerDraft),
+        ),
+      ).toEqual({ id: OTHER, option: 1, as: "picked" });
+    });
+
+    it("with no draft on the saved answer, a text equal to the draft's is picked, else own", () => {
+      expect(
+        sourceOf(idea({ statement: IDEAS[2] }), after("core-idea", { statement: "mine" })),
+      ).toEqual({ id: DID, option: 3, as: "picked" });
+      expect(sourceOf(given(PICKED), after("identity-frame", { axes: AXES }))).toEqual({
+        id: DID,
+        as: "picked",
+      });
+      expect(sourceOf(idea({ statement: IDEAS[2] }), sources)).toEqual({
+        id: DID,
+        option: 3,
+        as: "picked",
+      });
+      expect(
+        sourceOf(idea({ statement: "new" }), after("core-idea", { statement: "mine" })),
+      ).toBeUndefined();
+      expect(
+        sourceOf(given({ axes: AXES }), after("identity-frame", { axes: AXES })),
+      ).toBeUndefined();
+    });
+
+    it("takes a draft text with a control character as equal to the same words without it", () => {
+      const tabbed = {
+        ...draft,
+        options: [{ statement: "Fresh\tbeans", quotes: [] }, ...draft.options.slice(1)],
+      };
+      expect(
+        storedPayloadOf(
+          entryOf(idea({ statement: "Fresh\tbeans", draft: { id: DID, option: 1 } })),
+          {
+            ...sources,
+            draft: tabbed,
+          },
+        ),
+      ).toMatchObject({ statement: "Fresh\tbeans", draft: { id: DID, option: 1, as: "picked" } });
+    });
+  });
+
+  describe("a stored row", () => {
+    const row = (node: string, kind: string, payload: unknown) => ({
+      id: "e",
+      node,
+      kind,
+      payload,
+      createdAt: "2026-12-24T00:00:00.000Z",
+    });
+    const parses = (r: unknown) => storedEntrySchema.safeParse(r).success;
+    const person = (payload: Record<string, unknown>) =>
+      row("identity-frame", "given", { axes: AXES, ...payload });
+    const written = (payload: Record<string, unknown>) =>
+      row("core-idea", "written", { statement: "s", ...payload });
+    const on = { positioning: "p", personality: { axes: AXES, person: "a", never: "b" } };
+
+    it("holds `draft` and `on`, each `on` value maybe null, and still reads a row without them", () => {
+      expect(parses(person({}))).toBe(true);
+      expect(parses(person({ draft: { id: DID, as: "picked" }, on: { positioning: null } }))).toBe(
+        true,
+      );
+      expect(parses(written({}))).toBe(true);
+      expect(parses(written({ draft: { id: DID, option: 3, as: "edited" }, on }))).toBe(true);
+      expect(parses(written({ on: { positioning: null, personality: null } }))).toBe(true);
+    });
+
+    it("refuses another `as`, a draft without one, a misplaced option, an unknown key and an `on` short of a key", () => {
+      for (const bad of [
+        person({ draft: { id: DID, as: "own" } }),
+        person({ draft: { id: DID } }),
+        person({ draft: { id: DID, option: 1, as: "picked" } }),
+        person({ on }),
+        person({ on: {} }),
+        written({ draft: { id: DID, as: "picked" } }),
+        written({ draft: { id: DID, option: 4, as: "picked" } }),
+        written({ on: { positioning: "p" } }),
+        written({ on: { ...on, positioning: "x".repeat(301) } }),
+        written({ on: { ...on, personality: { axes: AXES, model: "m" } } }),
+        row("name", "given", { name: "n", draft: { id: DID, as: "picked" } }),
+      ]) {
+        expect(parses(bad), JSON.stringify(bad)).toBe(false);
+      }
+    });
   });
 });

@@ -18,11 +18,14 @@ import {
 // The engine is TypeScript; the adapter import above has registered the hook that lets node load it.
 const {
   AI_MODELS,
+  BRAND_ANSWER_JSON_SCHEMA,
+  BRAND_DRAFT_MAX_TOKENS,
   BUSINESS_ANSWER_JSON_SCHEMA,
   BUSINESS_READ_MAX_TOKENS,
   LLM_ANSWER_JSON_SCHEMA,
   POSITIONING_ANSWER_JSON_SCHEMA,
   POSITIONING_DRAFT_MAX_TOKENS,
+  draftBrand,
   draftPositioning,
   interpretBrief,
   llmInterpreter,
@@ -102,6 +105,19 @@ describe("ORV-359 row 1: sends the engine's request", () => {
           { intake: cases("positioning-eval/cases.json")[0].answers, intakeId: "a" },
           { complete: send, model: MODEL },
         ),
+    },
+    {
+      name: "brand-draft",
+      max: BRAND_DRAFT_MAX_TOKENS,
+      expectedMax: 3000,
+      schema: BRAND_ANSWER_JSON_SCHEMA,
+      run: (send) => {
+        const [first] = cases("brand-eval/cases.json");
+        return draftBrand(
+          { intake: first.answers, intakeId: "a", positioning: first.positioning },
+          { complete: send, model: MODEL },
+        );
+      },
     },
   ];
 
@@ -423,6 +439,7 @@ describe("ORV-359: the schemas fit the 5.5 limits", () => {
       LLM_ANSWER_JSON_SCHEMA,
       BUSINESS_ANSWER_JSON_SCHEMA,
       POSITIONING_ANSWER_JSON_SCHEMA,
+      BRAND_ANSWER_JSON_SCHEMA,
     ]) {
       let unions = 0;
       walk(schema, (node) => {
