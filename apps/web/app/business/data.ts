@@ -187,6 +187,8 @@ export async function loadProject(id: string): Promise<ProjectLoad> {
           intake: opened.intake,
           reading: opened.reading,
           positioning: opened.positioning,
+          brandDraft: opened.brandDraft,
+          draftModels: opened.draftModels,
           foundation: opened.foundation,
           logo: opened.logo,
         });

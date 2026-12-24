@@ -6,6 +6,7 @@ import {
   businessReadingSchema,
   checkIntake,
   INTAKE_VERSION,
+  type StoredBrandDraft,
   type StoredChoice,
   type StoredDraft,
   type StoredEntry,
@@ -13,6 +14,7 @@ import {
   storedIntakeSchema,
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
+import { readBrandDraft, readDraftModels } from "./brand-draft.ts";
 import { readFoundation } from "./foundation.ts";
 import { logStep } from "./log.ts";
 import { readLogo, type StoredLogo } from "./logo.ts";
@@ -25,7 +27,7 @@ import { readPositioning } from "./positioning.ts";
  * and replayed on every open, never made again. The stored form of an intake and of a reading is
  * parsed again on every read, so a row changed outside the app never shows as unchecked text: an
  * intake that does not parse fails as `invalid-stored`, a reading that does not parse is shown as no
- * reading. Nothing here reaches a log line but the one closed word of a reading that
+ * reading. Nothing here reaches a log line but the one closed word of a reading or a brand draft that
  * no longer parses (`stored-invalid`): the callers log closed words only.
  */
 
@@ -94,6 +96,15 @@ export interface OpenedProject {
    * person acts.
    */
   positioning: { intakeId: string; choice: StoredChoice | null; draft: StoredDraft | null };
+  /**
+   * The brand draft of the newest intake (ORV-362), with its row id, or null when there is none or
+   * the stored one no longer parses. A proposal, as the positioning draft is.
+   */
+  brandDraft: StoredBrandDraft | null;
+  /** A brand draft of the newest intake is stored and can no longer be read; `brandDraft` is null. */
+  brandDraftUnreadable: boolean;
+  /** The model id of each brand draft a saved answer names, by draft id. */
+  draftModels: Record<string, string>;
   /**
    * The project's brand foundation entries (ORV-291), newest first, parsed again. Marks and states
    * are computed from them and the positioning gate; none is stored.
@@ -196,7 +207,7 @@ export function businessService(deps: AccessDeps) {
 
     /**
      * One project with its newest intake, that intake's saved reading, the project's newest
-     * positioning choice, the draft of the newest intake and its foundation entries. Never calls a
+     * positioning choice, the drafts of the newest intake and its foundation entries. Never calls a
      * model: a project with no saved reading opens with `reading: null`, and one with no draft with
      * `draft: null`. A saved reading that no longer parses opens the same way as no reading, with
      * one `warn` step line (`orv287-unparsed-reading-1`); the row is left as it is. An intake that
@@ -271,6 +282,7 @@ export function businessService(deps: AccessDeps) {
           id: row.id,
           answers: intake,
         });
+        const brandDraft = await readBrandDraft(tx, workspaceId, { id: row.id, answers: intake });
         const foundation = await readFoundation(tx, workspaceId, found.id);
         const logo = await readLogo(tx, workspaceId, found.id);
         return {
@@ -280,6 +292,9 @@ export function businessService(deps: AccessDeps) {
           savedAt: row.createdAt,
           reading,
           positioning,
+          brandDraft: brandDraft === "unreadable" ? null : brandDraft,
+          brandDraftUnreadable: brandDraft === "unreadable",
+          draftModels: await readDraftModels(tx, workspaceId, foundation),
           foundation,
           logo,
         };

@@ -26,3 +26,13 @@ describe("no image request in the exports", () => {
     expect(names).toContain(name);
   });
 });
+
+// ORV-362: the app's door calls the job through the engine's index.
+describe("the brand-draft exports", () => {
+  it.each(["draftBrand", "brandDraftSchema", "checkBrandDraftAgainst", "BrandDraftRefused"])(
+    "exports %s",
+    (name) => {
+      expect(Object.keys(engine)).toContain(name);
+    },
+  );
+});

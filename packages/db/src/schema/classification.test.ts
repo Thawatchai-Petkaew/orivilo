@@ -120,6 +120,7 @@ describe("the field classification map (ORV-158, orv158-walk)", () => {
         "account.accountId",
         "account.userId",
         "aiUsage.userId",
+        "businessDraft.brand",
         "businessDraft.createdBy",
         "businessDraft.options",
         "businessFoundationEntry.createdBy",
