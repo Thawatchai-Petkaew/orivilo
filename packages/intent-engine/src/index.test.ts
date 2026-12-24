@@ -52,3 +52,13 @@ describe("the run in the exports", () => {
     expect(Object.keys(engine)).toContain(name);
   });
 });
+
+// ORV-361: the two pages make the record on the server, and the screens size a fixed question.
+describe("the Brand Book in the exports", () => {
+  it.each(["brandBookOf", "bookPaintOf", "bookSet", "bookName", "BOOK_PAGE_IDS"])(
+    "exports %s",
+    (name) => {
+      expect(Object.keys(engine)).toContain(name);
+    },
+  );
+});
