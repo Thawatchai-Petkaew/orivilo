@@ -1,7 +1,7 @@
 ---
 issue: ORV-375
 lane: L
-version: 1
+version: 3
 ---
 
 # ORV-375: the logo in pieces, cut from the picked draft by code
@@ -14,7 +14,7 @@ The picked logo is one square picture on white. The Brand Book of 51 pages (ORV-
 | --- | --------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
 | 1   | A picked draft on white, or the one the run carried | Any page of the book opens      | The logo on the brand's colour, on dark and on light, in one colour that reads there, with no white box around it                                                                                | None; the same picture always gives the same pieces |
 | 2   | A symbol with a name                                | Page 17, versions               | The whole logo, symbol and name side by side, the symbol alone, the name alone. The app icon on page 24 holds the symbol                                                                         | None                                                |
-| 3   | A name alone, or a name inside a badge              | Pages 17, 24 and 25             | The whole logo in every place, and one line: "แยกสัญลักษณ์ออกจากชื่อไม่ได้ จึงใช้โลโก้ทั้งชิ้น" / "The symbol cannot be told apart from the name, so the whole logo is used." Nothing is guessed | None                                                |
+| 3   | A name alone, or a name inside a badge              | Pages 17 and 25                 | The whole logo in every place, and one line: "แยกสัญลักษณ์ออกจากชื่อไม่ได้ จึงใช้โลโก้ทั้งชิ้น" / "The symbol cannot be told apart from the name, so the whole logo is used." Nothing is guessed | None                                                |
 | 4   | Page 19, "สัดส่วนของโลโก้" / "Proportions"          | The person reads it             | Width to height, the symbol's share, the gap, the letters' height, name to symbol, whether the two are centred, each beside its guide line, and that code measured them from the picture         | None                                                |
 | 5   | Pages 20 and 21                                     | The person reads them           | Clear space of one letter's height on all sides. The smallest size by one fixed rule that the page names, and that it was not tested                                                             | None                                                |
 | 6   | A very large crop, on pages 1 and 25 and in print   | The person looks close          | Smooth edges, no steps from the picture's pixels                                                                                                                                                 | None                                                |
@@ -29,9 +29,13 @@ The owner decided on 2026-12-24 that the customer's Brand Book has the 51 pages 
 ## Rules
 
 - **One pure function** in the engine, from the picture's RGBA bytes to the pieces. No AI call, no library, no random, no date. It runs in the browser when the page opens, or on the server; both give the same.
-- **The ink:** how far a pixel is from white, with the light colour of a part measured against its own strongest pixel, as the trial does (`docs/specs/ORV-375/trial/logo-kit.mjs` on branch `claude/project-thread-8zg9vo`, 13 of 13 test pictures right).
+- **The ink:** how far a pixel is from white, measured against the flat colour its edge belongs to, so a light colour keeps its form also where it touches a dark one. The split is the trial's (`docs/specs/ORV-375/trial/logo-kit.mjs` on branch `claude/project-thread-8zg9vo`, 13 of 13 test pictures right there).
 - **The pieces are outlines, not pictures.** Each piece comes out as path data traced along the edge of the ink between the pixels, so it takes any colour as a fill, stays smooth at any size and prints sharp (row 6). Path data holds numbers and the letters M, L, Q, C and Z only.
+- **Two colours that touch keep their form.** A colour too pale for white comes as one accent on a black logo (ORV-364), and in one colour the two would melt into one shape. Where two flat colours of the picture meet, the one-colour piece has a thin even gap along the line between them.
+- **No letters to measure** (a logo that is not clear): pages 20 and 21 show the whole logo and say that this picture has no letters to measure by, so they give no number.
 - **Split by connected parts,** never by rows, because a Thai tone mark can stand as high as the symbol's foot. When the split is not clear the function says so and the page uses the whole logo.
+- **Clear space and smallest size (row 5):** clear space is one letter's height; the smallest size is the width of the whole logo at which its letters are 2 mm high in print and 10 px on a screen, and for the symbol alone 5 mm and 16 px (its longer side). For a name alone the same rules hold with its letters. The contract is `tech.md`.
+- **A logo that is the name alone gets no invented symbol** (strategy thread, 2026-12-24). The app icon page (24) leaves the list, and wherever a page has the big symbol the name itself stands, whole and very large.
 - **One colour.** A piece is drawn in one colour. The picture in its own colours stays what page 16 shows and what the person downloads.
 - **A bound on the work:** a picture is read at 1024 px on its long side at most, and a picture with more parts or points than a fixed number falls back to row 9, so no picture can hold the page up.
 
@@ -41,9 +45,15 @@ The owner decided on 2026-12-24 that the customer's Brand Book has the 51 pages 
 - Two PRs: the function with its tests and the ADR addition (rows 1, 3, 6, 7 and 9 as pieces), then the six pages, on the page frame of ORV-361.
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
 
+## Rows per PR
+
+- PR 325: rows 1, 3, 6, 7, 9
+
+PR 325 is the function: it proves these rows as pieces, in tests. The pages show them, with every other row, in the next PR.
+
 ## Rows that render nothing
 
-None: every row is seen on screen.
+- Rows: 1, 3, 6, 7, 9
 
 ## Out of scope
 
@@ -52,3 +62,5 @@ A real vector file to download (ORV-378), better drawing (ORV-343), a logo in mo
 ## Changelog
 
 - v1 (2026-12-24): first version, from the card.
+- v3 (2026-12-25): a gap where two colours touch, pages 20 and 21 with no letters, the name alone has no app icon page, the rows of PR 325.
+- v2 (2026-12-24): the rule of row 5 is written out; the ink is measured against the flat colour near each edge, not one peak per part; `tech.md` added.

@@ -623,4 +623,4 @@ The Brand Book shows the logo on the brand's colour, on dark and very large. The
 
 **Not chosen.** An image model that draws a white version: it would draw another logo. A library that traces pictures: the need is one flat colour, and a few hundred lines without a dependency do it. A cut-out as a picture: it shows its pixels when it is large or printed.
 
-Confirmation: not confirmed yet; follow-up: PR 1 of ORV-375, where the tests fail when the pieces of the same picture differ, when a Thai mark falls into the symbol, when a badge is split, or when a traced circle leaves its true edge by more than the bound the tests name.
+Confirmation: `packages/intent-engine/src/business/logo-kit.test.ts` fails when the pieces of the same picture differ, when a Thai mark falls into the symbol, when a badge is split, or when a traced circle leaves its true edge by more than the bound the tests name (0.5 px of the picture). The test pictures are drawn in code; no model draft was tried.
