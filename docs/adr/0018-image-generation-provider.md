@@ -648,7 +648,7 @@ Confirmation: not confirmed yet; follow-up: PR 1 of ORV-368, where `packages/int
 
 - **Colour:** any hex, not only the three families. The line holds the hex and a plain word that code works out from it. Its source is the one colour the board carries forward: the person's own, their pick, a drafted offer, or the family the rules decided. A colour with a contrast under 3 against white becomes the one accent of a black logo. No colour gives black on white, as before.
 - **A skipped core idea:** the person's own answer about what they sell takes its place, cut to 300 characters, as one more quoted value.
-- **Texts from other nodes:** one optional value, up to three texts of 300 characters, left out when there is none. Nothing fills it yet. It is not the concept note of decision 3, since nobody writes it for the picture. The node that names competitors is never a source, and the card that fills it decides how a text that names another brand is refused.
+- **Texts from other nodes:** one optional value, up to four texts of 300 characters, left out when there is none. Nothing fills it yet. It is not the concept note of decision 3, since nobody writes it for the picture. The node that names competitors is never a source, and the card that fills it decides how a text that names another brand is refused.
 - One more fixed line says that nothing in the picture copies the mark of an existing brand, a real person or a known character. It lowers a risk and proves nothing; decision 5's label stays.
 
 **ADR 0009's closed list** of drafts that may feed a prompt needs one more pair, `color-draft` into `logo-image`. What goes in is the six hex digits of the offer, never its name or its reason.

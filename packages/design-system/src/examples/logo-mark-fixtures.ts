@@ -87,7 +87,7 @@ export const roundOf = (
   id,
   createdAt: SAVED_AT,
   modelId: LOGO_MODEL,
-  promptVersion: "logo-image-1",
+  promptVersion: "logo-image-2",
   frame,
   requested: 4,
   returned,
