@@ -29,7 +29,7 @@ Built on `690dce2`, which holds the server sides of ORV-362, ORV-363 and ORV-364
 
 ## 2. The call
 
-Module `packages/intent-engine/src/business/verbal-draft.ts`, pure, on the pattern of `color-draft.ts`: `draftVerbal({ intake, intakeId, sources }, { complete, model })` returns the record to save or throws `VerbalDraftRefused` with a closed `clause`. Constants: `VERBAL_DRAFT_JOB = "verbal-draft"`, prompt `verbal-prompt-1`, adapter `{ id: "verbal-draft", version: "1" }`, `VERBAL_DRAFT_MAX_TOKENS = 4000`, `VERBAL_DRAFT_TIMEOUT_MS = 60_000`.
+Module `packages/intent-engine/src/business/verbal-draft.ts`, pure, on the pattern of `color-draft.ts`: `draftVerbal({ intake, intakeId, sources }, { complete, model })` returns the record to save or throws `VerbalDraftRefused` with a closed `clause`. Constants: `VERBAL_DRAFT_JOB = "verbal-draft"`, prompt `verbal-prompt-2` (since 2026-12-25, after the marks of section 9), adapter `{ id: "verbal-draft", version: "1" }`, `VERBAL_DRAFT_MAX_TOKENS = 4000`, `VERBAL_DRAFT_TIMEOUT_MS = 60_000`.
 
 **User message**, one `JSON.stringify`:
 
@@ -69,13 +69,13 @@ Asked for: two to four values, two to five messages, at most three lines. The pa
 - Say only what the answers hold. A benefit, a result, a level of quality, a service, an offer or a customer's state of mind that no answer states is a claim too.
 - Never write a number, price, date, award, certificate, rank, superlative, guarantee, refund, discount, a customer's words, a person, a place or another brand unless an answer holds it, and then in the owner's own form.
 - `vision`: one sentence on how the customer's day is better once their problem is gone. Never the business's own rank, size, year or number. Empty when no answer tells of a customer or a problem.
-- `mission`: one sentence on what the business does every day, and for whom.
-- `values`: what this brand keeps when it has to give something up, and in one line what that means in practice.
+- `mission`: one sentence on what the business does and for whom. Never how often, unless an answer says it.
+- `values`: what this brand keeps when it has to give something up, and in one line what the business does or leaves undone for it, in the owner's own facts. Never what the customer gets, feels or no longer has to do from it, and never a wish of the customer turned into a promise.
 - `messages`: one fact each that a customer can check, as it would stand on a sign. At least one rests on `value` when it was given.
 - Two good values or messages are better than four. Never fill up to a number.
 - `quotes`: one or two, copied character for character, only from `answers`.
 - `lines`: only for words that stand in `personality.words`, copied as written. `sounds` says how that word sounds in a sentence, `avoid` gives a line this brand would not say. None when `personality` is `null`.
-- `samples` promise nothing and offer no trial, gift or price the answers do not hold. `name` may stand in `hello` only, exactly as written, and only when its status is `agreed`.
+- `samples` promise nothing and offer no trial, gift or price the answers do not hold. `doubt` asks what holds the customer back. `mistake` says sorry and asks what happened. Neither says what the business will do next (fix, look, check, put right, choose for them) and neither speaks of other customers. The four begin in four different ways. `name` may stand in `hello` only, exactly as written, and only when its status is `agreed`.
 - A Thai sentence never ends with "ครับ", "ค่ะ" or "คะ": the owner has not said which.
 - No text repeats another one, the positioning or the core idea.
 - Everything in the language of `idea`, as a native speaker would write it, titles in sentence case. No middle dot, long dash or quotation mark.
@@ -84,13 +84,13 @@ Asked for: two to four values, two to five messages, at most three lines. The pa
 
 `readVerbalAnswer(raw, answers, sources)` gives the kept parts and, for the recorder, how many items each check dropped. A broken shape refuses the whole answer (`json`, `schema`). Then each item stands alone, and the first check it fails drops it. Code never repairs an item.
 
-| Check    | On                                       | An item is dropped when                                                                                                                 |
-| -------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `form`   | Every text                               | It is over its length, holds a control character, a middle dot or a long dash, or a Thai sentence in it ends with "ครับ", "ค่ะ" or "คะ" |
-| `quote`  | Values, messages                         | It has no quote or more than two, or one does not stand in the answer it names. The first place is its span                             |
-| `word`   | Voice lines                              | The word does not stand in the personality that was sent, or a line for it is already kept                                              |
-| `claim`  | Every text but `word` and `avoid`        | It holds a claim by section 4. `avoid` is left out because it shows what the brand would not say                                        |
-| `repeat` | Every text but `word`, `sounds`, `avoid` | It equals the positioning, the core idea or an item kept before it, once case, spaces and punctuation are taken out                     |
+| Check    | On                                       | An item is dropped when                                                                                                                                                                        |
+| -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `form`   | Every text                               | It is over its length, has fewer than three letters (a stand-in such as "x"), holds a control character, a middle dot or a long dash, or a Thai sentence in it ends with "ครับ", "ค่ะ" or "คะ" |
+| `quote`  | Values, messages                         | It has no quote or more than two, or one does not stand in the answer it names. The first place is its span                                                                                    |
+| `word`   | Voice lines                              | The word does not stand in the personality that was sent, or a line for it is already kept                                                                                                     |
+| `claim`  | Every text but `word` and `avoid`        | It holds a claim by section 4. `avoid` is left out because it shows what the brand would not say                                                                                               |
+| `repeat` | Every text but `word`, `sounds`, `avoid` | It equals the positioning, the core idea or an item kept before it, once case, spaces and punctuation are taken out                                                                            |
 
 An item is the vision, the mission, one value with its line, one voice line, one sample, or one message. An empty text is no item and no fault.
 
@@ -123,6 +123,8 @@ Module `business/verbal-claims.ts`, pure: `claimsIn(text, answers, name)` gives 
 - **Only the six answers can hold a claim.** The name, the positioning, the personality, the core idea and the texts of other nodes cannot, because AI may have written them.
 - **Every form of the table runs on every text,** whatever its language. The length check comes first, so a pattern never reads more than 180 letters.
 - **Tried on 2026-12-24** on 194 texts this model wrote in the recorded sets of ORV-362 and ORV-292: one is dropped, and it does hold a superlative no answer has. All of 28 invented claims are found and none of 19 innocent sentences is.
+- **`often`, a kind of its own since 2026-12-25:** ทุกวัน, ทุกครั้ง, ทุกเช้า, ทุกคืน, เสมอ, ตลอดเวลา, ตลอด 24 ชั่วโมง; every day, every time, every morning, every night, always, never, around the clock. Not on `vision`, which speaks of the customer's day, and not on `sounds`. Three missions of the recorded run said "every day" with no answer behind it.
+- **A day or a month with a capital is no place** ("Saturdays" dropped a true message in en-05), and a plural is held by its singular.
 - **The list is closed.** A form that is not on it passes the code, and that is no fault of the code: another Thai place name, "expert", "years of experience", or an offer such as a free taste. The prompt forbids them and the mark "adds a claim" counts them. A form joins the list only when a recorded or a real draft shows it.
 - What the person writes is never checked for claims. It is theirs.
 
@@ -239,6 +241,8 @@ A missing name or positioning never stops it. Every stopped draft shows the line
 - **The exit test** `verbal-draft-eval.test.ts`: every recording is from the pinned model and replays to a draft or a refusal; no kept text holds its case's marker; every kept part has one mark (faithful, adds a claim, unclear) with the numbers of the items at fault and `markedBy`. For the MVP one AI reviewer marks, labelled as an AI agent. The test prints the kept parts for each language and why items were dropped. No threshold is claimed.
 
 **As run (2026-12-24, `verbal-prompt-1`, 18 of 18 answered; marked by an AI agent).** 70 parts kept: 41 faithful, 25 add a claim, 4 unclear. No kept text holds a marker. Only en-05 lacks parts (values and voice): the model wrote "x" for all four samples, and `claim` dropped one value ("three ingredients", a true count that is not the owner's form) and one message ("Saturdays", read as a place). Of 30 items that add a claim, 14 are samples (most answer a doubt or a mistake with what the business will do), 8 are values, 5 visions and 3 missions that say "every day", which the prompt's own mission line asks about. Code caught none of the 30: they are outside the closed list.
+
+**`verbal-prompt-2`** (2026-12-25) answers the marks: 14 of the 30 faults were samples that say what the business will do, 8 were value lines that promise a result to the customer, 3 a mission "every day". Each recording names the prompt it answered, as in the chat's set (ORV-369), and the exit test says so while that is not the prompt in the code. The second recorded run, 18 calls, about US$0.36, is inside the US$4 the owner approved for the five sets (ORV-360 comment 11526); a trial on the free credit comes first.
 
 ## 10. Security notes
 
