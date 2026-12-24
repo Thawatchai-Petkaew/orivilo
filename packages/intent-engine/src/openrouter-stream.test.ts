@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   AI_MODELS,
@@ -13,7 +14,7 @@ import {
 
 /**
  * ORV-369 S1: the streaming client, on the form of K-0458. Every stream here is made up, not a
- * recording, and no row calls a model or the network.
+ * recording, except the last block's (S4), and no row calls a model or the network.
  */
 
 const MODEL = AI_MODELS.chat;
@@ -427,4 +428,25 @@ describe("an abort", () => {
     expect(seen.cancels).toBe(1);
     expect(calls).toEqual([{ costMicroUsd: null }]);
   });
+});
+
+// S4: the raw stream of the chat's first case, kept by the recorder. Until the paid run there is no
+// file and this block is SKIPPED, so only the made-up streams above prove the parser. The stream is
+// model output, so it is data: parsed and compared, never followed.
+const KEPT = new URL("./business/chat-eval/stream.txt", import.meta.url);
+
+describe.skipIf(!existsSync(KEPT))("the kept stream of a real answer", () => {
+  it.each([1, 7, 1_048_576])(
+    "parses to the recorded answer, its end and its cost, %i bytes at a time",
+    async (size) => {
+      const [first] = JSON.parse(
+        readFileSync(new URL("./business/chat-eval/recorded.json", import.meta.url), "utf8"),
+      ) as { raw: string; cut: boolean }[];
+      const { text, pieces, error, calls } = await read(readFileSync(KEPT, "utf8"), { size });
+      expect(error).toBeUndefined();
+      expect(text).toBe(first?.raw);
+      expect(pieces.at(-1)).toEqual({ type: "end", cut: first?.cut });
+      expect(typeof calls[0]?.costMicroUsd).toBe("number");
+    },
+  );
 });
