@@ -1,7 +1,7 @@
 ---
 issue: ORV-374
 lane: M
-version: 1
+version: 2
 ---
 
 # ORV-374: the run on the board, with stop, progress and cost
@@ -37,6 +37,17 @@ The owner's direction of 2026-12-24: every result after the form comes out as a 
 - The run is turned on by the last task only, when the form sends that the cost was shown.
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
 
+## Decisions taken while building
+
+- **D1. A call the server refuses** (signed out, not allowed, too many saves), the hook's `halted: "refused"`. The run line and the floating line show it in the place of "no answer from the server", as an `Alert` of tone `danger` with the go on button. Title `business.run.refused`: "ไปต่อไม่ได้ในตอนนี้" / "Could not go on". Line `business.run.refusedLine`: "ที่ร่างไว้ยังอยู่ครบ โหลดหน้านี้ใหม่แล้วลองอีกครั้ง" / "What is drafted stays. Load this page again, then go on." The offer card shows the same when its press is refused.
+- **D2. AI not set up.** On the card the words after the pill are `business.mark.look`, "เปิดเพื่อตรวจ" / "Open to check", because the panel offers no retry then.
+- **D3. A picked AI logo** keeps today's line "Direction picked" with a check.
+- **D4. An answered step that still waits** says `business.mark.before`, "รอขั้นก่อนหน้า" / "Waits for an earlier step".
+- **D5. The colour that goes on** shows in the panel wherever it shows on the card, also when the personality is the person's own and no competitors' colours are given, with "ยังไม่ได้เทียบกับสีคู่แข่ง" / "Not compared with competitors yet".
+- **D6. A board with no run** shows the values that rules work out, marked as drafts. They cost nothing and nothing starts by itself.
+- **D7. A step that goes silent.** When the page has read a step as running for 120 s, it refreshes once, so a claim nobody will end reads as failed and the run goes on.
+- **D8. Every button that starts an AI call** goes through `runStep` with `by: "person"`, the logo's draw button too.
+
 ## Rows that render nothing
 
 None: every row is seen on screen.
@@ -47,4 +58,5 @@ Any rule, table, action or prompt; the three colours, the logo in the brand's co
 
 ## Changelog
 
+- v2 (2026-12-24): the decisions taken while building. No row changed.
 - v1 (2026-12-24): the screens split off from ORV-368, rows unchanged.
