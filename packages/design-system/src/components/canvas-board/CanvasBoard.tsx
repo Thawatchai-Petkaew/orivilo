@@ -236,7 +236,7 @@ const MAX_ZOOM = 2;
 /** The least a board zooms out, for the `minZoom` of the flow and for the jump's free band. */
 const MIN_ZOOM = 0.25;
 /** Under this zoom a framed node is seen from far (ORV-380): 14 px of its name is under 9.1. */
-const FAR_ZOOM = 0.65;
+export const FAR_ZOOM = 0.65;
 /** The screen px the far name takes over its card: the 20 px mark and the 4 px under it. */
 const FAR_NAME_REACH = 24;
 /** The most a fit into a named free part zooms in. */

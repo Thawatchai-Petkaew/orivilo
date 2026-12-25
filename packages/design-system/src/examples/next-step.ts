@@ -329,6 +329,8 @@ export interface CardBox {
   label: number;
 }
 
+/** The screen px a card's name takes over it from far (ORV-380): the label of every box. */
+export const FAR_NAME = 24;
 /** A stage's ground reaches this far past its cards, labels included, on each side (design 5A.3). */
 export const STAGE_PAD = 24;
 /** The band over a stage's ground that its name stands in, in board px (design 5A.3). */

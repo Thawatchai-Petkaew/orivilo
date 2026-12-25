@@ -9,8 +9,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
-import { BUSINESS_POSITIONS, BUSINESS_STAGES } from "./business-graph";
+import { BUSINESS_POSITIONS, BUSINESS_STAGES, NODE_BOXES } from "./business-graph";
 import {
+  FAR_NAME,
   centreOn,
   leastPanTo,
   type CardBox,
@@ -1006,10 +1007,11 @@ describe("wholeCardView (design 3.4, how the view is found)", () => {
 });
 
 describe("wholeCardView on the board's own positions", () => {
-  // A card is 320 by about 160 with a label 20 high over it; the dock stands in the pane's foot.
-  const boxes: CardBox[] = Object.entries(BUSINESS_POSITIONS).map(([id, at]) =>
-    box(id, at.x, at.y, 320, 160, 20),
-  );
+  // A card at its room, with its far name over it (ORV-380); the dock stands in the pane's foot.
+  const boxes: CardBox[] = Object.entries(BUSINESS_POSITIONS).map(([id, at]) => {
+    const { width, room } = NODE_BOXES[id as keyof typeof NODE_BOXES];
+    return box(id, at.x, at.y, width, room, FAR_NAME);
+  });
   const dock: PaneRect = { left: 420, top: 636, right: 596, bottom: 684 };
   const pane = { w: 1016, h: 684 };
 
@@ -1030,9 +1032,9 @@ describe("wholeCardView on the board's own positions", () => {
       );
       expect(view.whole).toBe(true);
       expect(breaks(boxes, view, pane, dock)).toEqual([]);
-      // Colour's step frames Competitive frame and Brand personality too, 2080 board px across, so
-      // it reads at 0.45; the four states of row 21 read at 0.6 or more.
-      expect(view.zoom).toBeGreaterThanOrEqual(id === "N13" ? 0.4 : 0.6);
+      // The cards hold the work now and are taller (ORV-380 design section 11): a framed set
+      // reads from 0.4 up.
+      expect(view.zoom).toBeGreaterThanOrEqual(0.4);
       expect(view.zoom).toBeLessThanOrEqual(1);
     },
   );
@@ -1044,7 +1046,7 @@ describe("wholeCardView on the board's own positions", () => {
   // 45 ms) and well under the uncapped 1643 ms, so a CI runner at the ratio of 8 still passes and
   // the uncapped search is red at the larger pane.
   describe("a board no zoom can frame (R-S2)", () => {
-    const wall = box("wall", 1274, -5000, 50000, 10000, 23.5);
+    const wall = box("wall", BUSINESS_POSITIONS.positioning.x + 330, -5000, 50000, 10000, 23.5);
     const withWall = [...boxes.map((b) => ({ ...b, label: 23.5 })), wall];
     const BOUND_MS = 600;
 

@@ -4,6 +4,7 @@ import { useStoreApi } from "@xyflow/react";
 import { useEffect, useState } from "react";
 import {
   type CardBox,
+  FAR_NAME,
   type FrameGraph,
   stageNameBoxes,
   stageNameId,
@@ -72,17 +73,14 @@ export function findView({
   stages: FrameGraph["stages"];
   zmin?: number | undefined;
 }): WholeView {
-  const { nodeLookup, transform, width, height } = store.getState();
-  // A label keeps its size on screen at any zoom under 1, and grows with the zoom above it.
-  const label = dom.querySelector<HTMLElement>(".react-flow__node .ds-node__label");
-  const labelHeight = label ? label.getBoundingClientRect().height / Math.max(1, transform[2]) : 0;
+  const { nodeLookup, width, height } = store.getState();
   const cards: CardBox[] = [...nodeLookup.values()].map((n) => ({
     id: n.id,
     x: n.internals.positionAbsolute.x,
     y: n.internals.positionAbsolute.y,
     w: n.measured.width ?? 0,
     h: n.measured.height ?? 0,
-    label: labelHeight,
+    label: FAR_NAME,
   }));
   // Every stage name is one more box that must be whole or outside the board (design 3.4).
   const boxes = [...cards, ...stageNameBoxes(cards, stages)];

@@ -9,6 +9,7 @@ import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessBoardScreen } from "./business-board";
 import { en, expectFitsAt360, FixtureNote, inEnglish, textOf, th } from "./business-story-helpers";
 import { nodeTitle } from "./business-text";
+import { GLIDE_AFTER_MS, GLIDE_MS } from "./run-frame";
 import { sourcesOf } from "./logo-mark-fixtures";
 import type { RunHeld } from "./node-mark";
 import { runFixture, type RunMoment } from "./run-fixtures";
@@ -103,7 +104,7 @@ type Story = StoryObj<typeof meta>;
 const card = (root: ParentNode, id: string) =>
   root.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`) as HTMLElement;
 const markOf = (root: ParentNode, id: string) =>
-  card(root, id).querySelector<HTMLElement>("[data-node-mark]") as HTMLElement;
+  card(root, id).querySelector<HTMLElement>(".ds-node") as HTMLElement;
 const row = (root: ParentNode, id: string) =>
   root.querySelector<HTMLElement>(`[data-path-node="${id}"]`) as HTMLElement;
 const region = (root: ParentNode) => root.querySelector<HTMLElement>("[data-run-region]");
@@ -167,8 +168,8 @@ async function startPlay(root: HTMLElement, m: Messages, onStop: unknown) {
   );
   // Positioning looks started from the first paint, and no next step stands anywhere.
   await expect(ringed(root)).toEqual(["positioning"]);
-  await expect(textOf(markOf(root, "positioning"))).toContain(m.business.mark.making);
-  await expect(card(root, "positioning").querySelector("[data-making]")).not.toBeNull();
+  await expect(textOf(markOf(root, "positioning"))).toContain(m.business.next.rail.drafting);
+  await expect(card(root, "positioning").querySelector("[data-shape]")).not.toBeNull();
   await expect(textOf(row(root, "positioning"))).toContain(m.business.next.rail.drafting);
   await expect(row(root, "positioning")).not.toHaveAttribute("aria-current");
   await expect(root.querySelector("[data-next-step]")).toBeNull();
@@ -201,10 +202,14 @@ async function brandPlay(root: HTMLElement, m: Messages) {
   await expect(textOf(markOf(root, "name"))).toContain(m.business.mark.form);
   await expect(ringed(root).sort()).toEqual(["core-idea", "identity-frame"]);
   for (const id of ["positioning", "architecture", "name"]) {
-    await expect(markOf(root, id)).toHaveAttribute("data-node-mark", "draft");
+    await expect(markOf(root, id)).toHaveAttribute("data-state", "waiting");
+  }
+  // The list reads the card's own word: a drafted node is quiet, the person's turn is not.
+  for (const id of ["architecture", "name"]) {
     await expect(row(root, id).querySelector("[data-faint]")).not.toBeNull();
     await expect(textOf(row(root, id))).toContain(m.business.next.rail.drafted);
   }
+  await expect(textOf(row(root, "positioning"))).toContain(m.business.mark.choose);
   await noCutTitles(root);
 }
 
@@ -228,7 +233,9 @@ export const Logo: Story = {
   play: async ({ canvasElement }) => {
     await ready(canvasElement);
     await expect(ringed(canvasElement)).toEqual(["logo-mark"]);
-    await expect(textOf(markOf(canvasElement, "logo-mark"))).toContain(th.business.run.drawing);
+    await expect(textOf(markOf(canvasElement, "logo-mark"))).toContain(
+      th.business.next.rail.drawing,
+    );
     await expect(textOf(row(canvasElement, "logo-mark"))).toContain(th.business.next.rail.drawing);
     // Row 8: the gates do not stop the run; what follows says what it waits for.
     await expect(textOf(markOf(canvasElement, "core-idea"))).toContain(
@@ -246,7 +253,7 @@ async function donePlay(root: HTMLElement, m: Messages) {
   await expect(ringed(root)).toEqual([]);
   await expect(card(root, "logo-mark").querySelector("[data-carried]")).not.toBeNull();
   await expect(card(root, "logo-mark").querySelectorAll("[data-draft-image]")).toHaveLength(4);
-  await expect(markOf(root, "color")).toHaveAttribute("data-node-mark", "draft");
+  await expect(markOf(root, "color")).toHaveAttribute("data-state", "waiting");
   await framed(root);
   await noCutTitles(root);
   const open = within(region(root) as HTMLElement).getByRole("button", {
@@ -387,15 +394,12 @@ export const Limit: Story = {
   play: async ({ canvasElement, args }) => {
     await atWindow(1440, 900, async () => {
       await ready(canvasElement);
-      await expect(markOf(canvasElement, "core-idea")).toHaveAttribute("data-node-mark", "failed");
+      await expect(markOf(canvasElement, "core-idea")).toHaveAttribute("data-state", "failed");
       await expect(textOf(markOf(canvasElement, "core-idea"))).toContain(
         th.business.mark.notDrafted,
       );
       // Nodes that do not rest on the step still hold a value.
-      await expect(markOf(canvasElement, "architecture")).toHaveAttribute(
-        "data-node-mark",
-        "draft",
-      );
+      await expect(markOf(canvasElement, "architecture")).toHaveAttribute("data-state", "waiting");
       const panel = await openStep(canvasElement, "core-idea");
       const slot = panel.querySelector<HTMLElement>("[data-node-slot]") as HTMLElement;
       await expect(textOf(slot)).toContain("14:40");
@@ -410,7 +414,7 @@ export const NotSetUp: Story = {
   play: async ({ canvasElement }) => {
     await atWindow(1440, 900, async () => {
       await ready(canvasElement);
-      await expect(textOf(markOf(canvasElement, "core-idea"))).toContain(th.business.mark.look);
+      await expect(textOf(markOf(canvasElement, "core-idea"))).toContain(th.business.mark.open);
       const panel = await openStep(canvasElement, "core-idea");
       const slot = panel.querySelector<HTMLElement>("[data-node-slot]") as HTMLElement;
       await expect(textOf(slot)).toContain(th.business.run.notSetUp);
@@ -425,7 +429,7 @@ export const LogoOutOfDate: Story = {
   play: async ({ canvasElement, args }) => {
     await atWindow(1440, 900, async () => {
       await ready(canvasElement);
-      await expect(markOf(canvasElement, "logo-mark")).toHaveAttribute("data-node-mark", "changed");
+      await expect(markOf(canvasElement, "logo-mark")).toHaveAttribute("data-state", "changed");
       await expect(textOf(markOf(canvasElement, "logo-mark"))).toContain(
         th.business.mark.drawAgain,
       );
@@ -541,7 +545,7 @@ async function typingPlay(
   // Pressed by script: the run moves on its own, so nothing may take the focus from the box.
   const next = root.querySelector<HTMLElement>("[data-advance]") as HTMLElement;
   next.click();
-  await waitFor(() => expect(textOf(markOf(root, id))).toContain(m.business.mark.making));
+  await waitFor(() => expect(textOf(markOf(root, id))).toContain(m.business.next.rail.drafting));
   await expect(document.activeElement).toBe(box);
   next.click();
   await waitFor(() =>
@@ -817,4 +821,29 @@ export const NarrowEnglish: Story = {
 /** The run step by step, for looking at by eye: press the hidden button, or drive it from outside. */
 export const StepByStep: Story = {
   args: { moment: "start", then: ["brand", "logo", "done"] },
+};
+
+/** A jump from a node's menu is the person's move: the run's frames leave the view there. */
+export const JumpedFromTheMenu: Story = {
+  args: { moment: "start", then: ["brand"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1440, 900, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      const first = viewport(canvasElement);
+      card(canvasElement, "positioning").focus({ preventScroll: true });
+      await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+      await userEvent.click(
+        await within(document.body).findByRole("menuitem", { name: nodeTitle(th, "name") }),
+      );
+      await waitFor(() => expect(document.activeElement).toBe(card(canvasElement, "name")));
+      await framed(canvasElement);
+      const jumped = viewport(canvasElement);
+      await expect(jumped).not.toBe(first);
+      await advance(canvasElement);
+      // Longer than the wait before a glide and the glide itself (design section 4 of ORV-368).
+      await new Promise((done) => setTimeout(done, GLIDE_AFTER_MS + GLIDE_MS + 400));
+      await expect(viewport(canvasElement)).toBe(jumped);
+    });
+  },
 };

@@ -1,31 +1,33 @@
 "use client";
 
-import type { BusinessView } from "@orivilo/intent-engine";
-import { Card, Panel } from "../components/index";
-import { RadioDotIcon } from "../components/icons";
-import { useMessages } from "../i18n/LocaleProvider";
+import { type AxisPoint, type BusinessView, PERSONALITY_AXES } from "@orivilo/intent-engine";
+import type { ReactNode } from "react";
+import { NodeQuotes, NodeScales, NodeStatement, Panel } from "../components/index";
+import { useLocale, useMessages } from "../i18n/LocaleProvider";
+import { fill } from "../i18n/messages/index";
 import {
-  FIELD_NOTE,
+  axisPointName,
   fieldLabel,
   foundationFieldLabel,
+  listOfNodes,
+  listOfWords,
   logoTypeWord,
-  nextActionLine,
-  nodeStateLine,
 } from "./business-text";
 import { Strip } from "./color-view";
 import { DraftImage, type LogoMarkControls } from "./logo-mark-view";
-import { type DraftedNextStep } from "./next-step";
 import {
   draftReplacesValue,
-  nextTileReplacesDraft,
   NodeDraft,
-  NodeFirstLine,
+  type NodeMark,
   nodeMarkOf,
   type RunHeld,
-  standingOf,
 } from "./node-mark";
+import { ownWordsOf, tagsOf } from "./own-words";
 
-// ----- the card at rest (design 5) -----
+/**
+ * The thing itself in a node's tray (ORV-380 design sections 6 and 7), from the engine's view. A
+ * node says its state, maker and action in its frame, so none of that is here.
+ */
 
 /** The roles the Colour card's strip draws, in the order of the palette's own strips (design 5.2). */
 const STRIP_PATHS = [
@@ -37,203 +39,317 @@ const STRIP_PATHS = [
 ] as const;
 
 type Foundation = BusinessView["foundation"][number];
+type Told = BusinessView["nodes"][number];
+type Identity = Extract<Foundation, { id: "identity-frame" }>;
 
-/** The person's own text, clamped, with its own direction (design 5.1). */
-function Own({ text, className }: { text: string; className: string }) {
+/** The fields a told node quotes. What only AI's reading fills is no quote and is never missing. */
+const QUOTED: Record<string, readonly Told["fields"][number]["field"][]> = {
+  situation: ["situation.industry", "situation.website"],
+  "business-core": ["business-core.offer"],
+  audience: ["audience.customers", "audience.problem"],
+  "competitive-frame": ["competitive-frame.alternatives"],
+};
+
+/** Every answer the person gave, which their marked words are read from. */
+function answersOf(view: BusinessView): string[] {
+  const texts = view.nodes.flatMap((n) => n.fields.map((f) => f.answer?.text));
+  for (const node of view.foundation) {
+    if (node.id === "identity-frame") texts.push(node.person ?? undefined, node.never ?? undefined);
+    if (node.id === "core-idea") texts.push(node.remember ?? undefined);
+  }
+  return texts.filter((text) => text !== undefined);
+}
+
+function Quotes({ node }: { node: Told }) {
+  const m = useMessages();
+  const fields = (QUOTED[node.id] ?? []).flatMap((id) => {
+    const answer = node.fields.find((f) => f.field === id)?.answer ?? null;
+    // The website is asked for nowhere, so it shows only when given; the type of business always.
+    if (answer === null && id === "situation.website") return [];
+    return [{ id, label: fieldLabel(m, id), text: answer?.text ?? null }];
+  });
+  return <NodeQuotes fields={fields} missing={m.business.state.empty} />;
+}
+
+/** What an empty tray asks for, or names that it waits for. It never asks what was answered. */
+function Ask({ view, id }: { view: BusinessView; id: string }) {
+  const m = useMessages();
+  const locale = useLocale();
+  const node = view.foundation.find((n) => n.id === id);
+  const question = m.business.question;
+  const asks = (): string => {
+    if (node?.state === "waiting")
+      return fill(m.business.state.waiting, { nodes: listOfNodes(m, locale, node.waitingFor) });
+    switch (id) {
+      case "positioning":
+        if (view.positioning.needsValue) return question.only;
+        return view.positioning.controls.includes("draft")
+          ? m.business.positioning.draft
+          : m.business.positioning.writeOwn;
+      case "identity-frame":
+        return question.person;
+      case "architecture":
+        return question.subBrands;
+      case "name":
+        return m.business.name.give;
+      case "core-idea":
+        return question.remember;
+      case "logo-type":
+        return question.appIcon;
+      case "logo-mark":
+        return m.business.logoMark.draw;
+      case "color":
+        return question.lineup;
+      default:
+        return question.scripts;
+    }
+  };
+  return <p className="text-body-sm text-text-secondary">{asks()}</p>;
+}
+
+function Scales({ view, node, loading }: { view: BusinessView; node: Identity; loading: boolean }) {
+  const m = useMessages();
+  const locale = useLocale();
+  const identity = m.business.identity;
+  const given = node.person !== null || node.never !== null || node.axes !== null;
+  const draft = given ? null : node.draft;
+  if (!loading && !given && draft === null) return <Ask view={view} id={node.id} />;
+  // The person's words where they gave them, else the draft's: as tags, or quoted whole.
+  const words = draft?.words ?? [];
+  const tags = given ? (node.person === null ? [] : tagsOf(node.person)) : tagsOf(words.join(", "));
+  const whole = given ? node.person : words.length > 0 ? listOfWords(locale, words) : null;
+  const points: readonly { axis: (typeof PERSONALITY_AXES)[number]; point: AxisPoint }[] | null =
+    given ? node.axes : (draft?.points ?? null);
   return (
-    <p className={`${className} whitespace-pre-wrap`}>
-      <bdi>{text}</bdi>
-    </p>
+    <NodeScales
+      traits={tags ?? []}
+      said={tags === null && whole !== null ? { text: whole, own: given } : null}
+      wordsLabel={m.business.field.personality}
+      avoid={{ label: m.business.field.never, text: given ? node.never : (draft?.never ?? null) }}
+      missing={m.business.state.empty}
+      scales={
+        points?.map(({ axis, point }) => ({
+          id: axis,
+          low: identity.end[axis].low,
+          high: identity.end[axis].high,
+          point,
+          label: `${fill(identity.axisLegend, m.business.axis[axis])}, ${axisPointName(m, axis, point)}`,
+        })) ?? null
+      }
+      loading={loading}
+    />
   );
 }
 
-/** A face name over its field name, as the Typography card shows each of its two pairs (design 5.2). */
-function FacePair({
-  label,
-  family,
-  className,
-}: {
-  label: string;
-  family: string;
-  className: string;
-}) {
+/** A drawing of a box, a dot and a bar over one word: the two nodes that hold a kind. */
+function Picture({ kind, word }: { kind: "brand" | "symbol" | "name"; word: string }) {
+  return (
+    <div className="flex min-w-0 flex-col items-center gap-2 text-center" data-picture={kind}>
+      <svg
+        viewBox="0 0 120 56"
+        width="120"
+        height="56"
+        aria-hidden="true"
+        className="text-text-secondary"
+      >
+        {kind === "brand" ? (
+          <rect
+            x="1"
+            y="1"
+            width="118"
+            height="54"
+            rx="12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+        ) : null}
+        {kind === "name" ? (
+          <rect x="28" y="23" width="64" height="10" rx="5" fill="currentColor" />
+        ) : (
+          <>
+            <circle cx="36" cy="28" r="9" fill="currentColor" />
+            <rect x="52" y="23" width="40" height="10" rx="5" fill="currentColor" />
+          </>
+        )}
+      </svg>
+      <p className="text-body-md font-medium">{word}</p>
+    </div>
+  );
+}
+
+/** A face name under its field name, as the Typography card shows each of its two (design 5.2). */
+function Face({ label, family, className }: { label: string; family: string; className: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <p className={FIELD_NOTE}>{label}</p>
-      <p className={className}>
+      <p className="text-body-sm text-text-secondary">{label}</p>
+      <p className={`${className} wrap-anywhere`}>
         <bdi>{family}</bdi>
       </p>
     </div>
   );
 }
 
-/**
- * What a foundation card holds beside its state line (design 5.2), or null when the state line alone
- * says it: a node that waits, was skipped, has no entry or no result shows no value.
- */
-function FoundationValue({
+function Worked({
+  view,
   node,
+  mark,
   sources,
-  unsaved,
 }: {
+  view: BusinessView;
   node: Foundation;
+  mark: NodeMark;
   sources: LogoMarkControls["sources"] | undefined;
-  /** The card also says "text not saved": the longest answers give it that line. */
-  unsaved: boolean;
-}) {
+}): ReactNode {
   const m = useMessages();
-  const long = unsaved ? "line-clamp-2" : "line-clamp-3";
+  const locale = useLocale();
+  const loading = mark.kind === "making";
+  // A draft, and what AI drew that is out of date, is what stands on the node.
+  const drafted = draftReplacesValue(mark);
+  const ask = <Ask view={view} id={node.id} />;
+  const lines = <NodeQuotes fields={[]} missing="" loading />;
   switch (node.id) {
     case "identity-frame":
-      return node.state === "given" && node.person !== null ? (
-        <Own text={node.person} className={`text-body-md ${long}`} />
-      ) : null;
-    case "architecture":
-      return node.state === "derived" && node.value !== null ? (
-        <p className="text-body-md">{m.business.architecture.single}</p>
-      ) : null;
-    case "name":
-      return node.state === "given" && node.name !== null ? (
-        <Own text={node.name} className="text-display-md wrap-anywhere line-clamp-2" />
-      ) : null;
-    case "core-idea":
-      return (node.state === "agreed" || node.state === "given") && node.statement !== null ? (
-        <Own text={node.statement.text} className={`text-body-lg ${long}`} />
-      ) : null;
-    case "logo-type":
-      return node.state === "derived" && node.decision !== null ? (
-        <p className="text-heading-sm">{logoTypeWord(m, node.decision.type)}</p>
-      ) : null;
-    case "logo-mark": {
-      if (node.state === "picked" && node.pick !== null) {
-        return <DraftImage src={sources?.[node.pick.draftId]} alt="" />;
-      }
-      if (node.state === "awaitingChoice" && node.round !== null && node.round.drafts.length > 0) {
-        return (
-          <div className="grid grid-cols-2 gap-2" data-drafts="">
-            {node.round.drafts.map((draft) => (
-              <DraftImage key={draft.id} src={sources?.[draft.id]} alt="" />
-            ))}
-          </div>
-        );
-      }
-      return null;
+      return <Scales view={view} node={node} loading={loading} />;
+    case "name": {
+      if (loading) return <NodeStatement text="" loading />;
+      const text = node.name ?? node.drafted;
+      return text === null ? ask : <NodeStatement text={text} />;
     }
-    case "color":
-      return (node.state === "derived" || node.state === "partly") &&
-        STRIP_PATHS.some((path) => node.roles[path] !== undefined) ? (
-        <Panel aria-hidden="true">
-          <Strip roles={node.roles} paths={STRIP_PATHS} mode="light" className="h-10" markFilled />
-        </Panel>
-      ) : null;
+    case "core-idea": {
+      if (loading) return <NodeStatement text="" loading />;
+      const option = node.options?.items[0]?.statement;
+      const written = node.statement?.text;
+      const text = drafted ? (option ?? written) : (written ?? option);
+      return text === undefined ? (
+        ask
+      ) : (
+        <NodeStatement
+          text={text}
+          lines={5}
+          own={ownWordsOf(text, answersOf(view), locale)}
+          ownLabel={m.business.state.fromAnswers}
+        />
+      );
+    }
+    case "architecture":
+      if (loading) return lines;
+      return (node.value ?? node.drafted) === null ? (
+        ask
+      ) : (
+        <Picture kind="brand" word={m.business.architecture.single} />
+      );
+    case "logo-type": {
+      if (loading) return lines;
+      const decision = node.decision ?? node.drafted;
+      if (decision === null) return ask;
+      return decision.type === "wordmark" ? (
+        <Picture kind="name" word={m.business.logoType.nameAlone} />
+      ) : (
+        <Picture kind="symbol" word={logoTypeWord(m, decision.type)} />
+      );
+    }
     case "typography": {
-      const display = node.faces?.display[0];
-      const reading = node.faces?.reading[0];
-      return node.state === "derived" && display !== undefined && reading !== undefined ? (
-        <div className="flex min-w-0 flex-col gap-2" data-faces="">
-          <FacePair
+      if (loading) return lines;
+      const faces = node.faces ?? node.drafted;
+      const display = faces?.display[0];
+      const reading = faces?.reading[0];
+      return display === undefined || reading === undefined ? (
+        ask
+      ) : (
+        <div className="flex min-w-0 flex-col gap-3" data-faces="">
+          <Face
             label={foundationFieldLabel(m, "displayFace")}
             family={display.family}
             className="text-heading-md"
           />
-          <FacePair
+          <Face
             label={foundationFieldLabel(m, "readingFace")}
             family={reading.family}
             className="text-heading-sm"
           />
         </div>
-      ) : null;
+      );
+    }
+    case "color":
+      if (loading || (drafted && node.carried !== null))
+        return <NodeDraft view={view} id="color" mark={mark} />;
+      return STRIP_PATHS.some((path) => node.roles[path] !== undefined) ? (
+        <Panel aria-hidden="true">
+          <Strip roles={node.roles} paths={STRIP_PATHS} mode="light" className="h-20" markFilled />
+        </Panel>
+      ) : (
+        ask
+      );
+    case "logo-mark": {
+      if (node.pick !== null && !loading)
+        return (
+          // As large as the picture that goes on among four, so the card stays in its room.
+          <div className="mx-auto w-full max-w-52">
+            <DraftImage src={sources?.[node.pick.draftId]} alt="" />
+          </div>
+        );
+      if (loading || (drafted && node.drafted !== null))
+        return <NodeDraft view={view} id="logo-mark" mark={mark} sources={sources} />;
+      const round = node.round?.drafts ?? [];
+      return round.length === 0 ? (
+        ask
+      ) : (
+        <div className="grid grid-cols-2 gap-2" data-drafts="">
+          {round.map((draft) => (
+            <DraftImage key={draft.id} src={sources?.[draft.id]} alt="" />
+          ))}
+        </div>
+      );
     }
   }
 }
 
-/**
- * The next tile (design 5.3): the card of the node the region names carries "Next step" over the
- * action's words, on the inverse plane, so the region's button and this tile share one ground. It is
- * static: the card around it is the control (row 14), so the tile holds no button and no Tab stop.
- */
-function NextTile({ step }: { step: Extract<DraftedNextStep, { kind: "next" }> }) {
+function Positioning({ view, mark }: { view: BusinessView; mark: NodeMark }) {
   const m = useMessages();
-  return (
-    <Card variant="inverse" data-next-tile="">
-      <p className="flex items-center gap-1 text-label-md">
-        <RadioDotIcon />
-        {m.business.next.title}
-      </p>
-      <p className="text-body-md font-medium">{nextActionLine(m, step)}</p>
-    </Card>
+  const locale = useLocale();
+  if (mark.kind === "making") return <NodeStatement text="" loading />;
+  const option = view.positioning.options?.items[0]?.statement;
+  const agreed = view.positioning.statement?.text;
+  const text = draftReplacesValue(mark) ? (option ?? agreed) : (agreed ?? option);
+  return text === undefined ? (
+    <Ask view={view} id="positioning" />
+  ) : (
+    <NodeStatement
+      text={text}
+      own={ownWordsOf(text, answersOf(view), locale)}
+      ownLabel={m.business.state.fromAnswers}
+    />
   );
 }
 
 /**
- * What a card shows at rest (design 5.1 and 5.2, ORV-368 design section 6): how the node stands
- * first, then the draft or what the node holds, then the next tile when the region names this node.
- * A node that waits or was skipped shows its state line only. The full text stays in the view.
+ * The body of a node. Its root carries `data-card-rest`, which `RunFrame` fades in when the node
+ * fills. A failed node shows its reason in this place, which the frame draws itself.
  */
-export function CardRest({
+export function CardBody({
   id,
   view,
-  step,
-  quiet,
   held,
   sources,
-  unsaved,
 }: {
   id: string;
   view: BusinessView;
-  step: DraftedNextStep;
-  quiet: boolean;
   held: RunHeld;
-  sources: LogoMarkControls["sources"] | undefined;
-  unsaved: boolean;
+  sources?: LogoMarkControls["sources"] | undefined;
 }) {
-  const m = useMessages();
-  const tile = !quiet && step.kind === "next" && step.node === id ? <NextTile step={step} /> : null;
-  const note = unsaved ? (
-    <p className="text-body-sm text-text-primary" data-unsaved="">
-      {m.business.panel.unsavedCard}
-    </p>
-  ) : null;
-  const found = view.foundation.find((n) => n.id === id);
-  const node = view.nodes.find((n) => n.id === id);
-  if (node !== undefined && standingOf(view, id) === undefined) {
-    const given = node.fields.find((f) => f.answer !== null);
-    return (
-      <div className="flex min-w-0 flex-col gap-2" data-card-rest="">
-        <p className={FIELD_NOTE} data-node-state={node.state}>
-          {nodeStateLine(m, node.id, node.state)}
-        </p>
-        {given?.answer == null ? null : (
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className={FIELD_NOTE}>{fieldLabel(m, given.field)}</p>
-            <Own text={given.answer.text} className="text-body-md line-clamp-3" />
-          </div>
-        )}
-        {tile}
-        {note}
-      </div>
-    );
-  }
-  if (found === undefined && node === undefined) return null;
   const mark = nodeMarkOf(view, id, held);
-  // A colour the rules could not carry on keeps the strip of what they did work out.
-  const stripOnly = mark.kind === "draft" && found?.id === "color" && found.carried === null;
-  const drafted = draftReplacesValue(mark) && !stripOnly;
-  // A card stands below three of the nodes: there the tile takes the draft's place.
-  const tiled = tile !== null && mark.kind === "draft" && nextTileReplacesDraft(id);
-  const statement = view.positioning.statement;
+  const found = view.foundation.find((n) => n.id === id);
+  const told = id === "positioning" ? undefined : view.nodes.find((n) => n.id === id);
   return (
-    <div className="flex min-w-0 flex-col gap-2" data-card-rest="">
-      <NodeFirstLine view={view} id={id} mark={mark} />
-      {tiled ? null : drafted ? (
-        <NodeDraft view={view} id={id} mark={mark} sources={sources} />
+    <div className="flex min-w-0 flex-col" data-card-rest="">
+      {told !== undefined ? (
+        <Quotes node={told} />
       ) : found !== undefined ? (
-        <FoundationValue node={found} sources={sources} unsaved={unsaved} />
-      ) : (node?.gatePassed || mark.kind === "changed") && statement !== null ? (
-        <Own text={statement.text} className="text-body-md line-clamp-4" />
-      ) : null}
-      {tile}
-      {note}
+        <Worked view={view} node={found} mark={mark} sources={sources} />
+      ) : (
+        <Positioning view={view} mark={mark} />
+      )}
     </div>
   );
 }

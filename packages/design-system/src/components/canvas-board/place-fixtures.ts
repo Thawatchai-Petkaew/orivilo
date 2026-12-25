@@ -1,7 +1,7 @@
 /**
  * Test data for `place.ts` (ORV-387), not exported from the package: today's 13 nodes with their
  * links, and the 20 the board has when the seven to come stand on it. The rooms are those of
- * `docs/specs/ORV-387/tech.md`. The links are typed here as the nodes are, so a node the engine gains
+ * `docs/specs/ORV-387/tech.md`, measured on the built bodies. The links are typed here as the nodes are, so a node the engine gains
  * later changes nothing here.
  */
 import type { PlaceInput, PlaceNode } from "./place";
@@ -17,15 +17,15 @@ const node = (id: string, stage: string, width: number, room: number): PlaceNode
 
 /** In path order. */
 const NODES_13: PlaceNode[] = [
-  node("situation", "told", 320, 352),
-  node("business-core", "told", 320, 352),
-  node("audience", "told", 320, 352),
+  node("situation", "told", 320, 360),
+  node("business-core", "told", 320, 360),
+  node("audience", "told", 320, 360),
   node("competitive-frame", "told", 320, 248),
-  node("positioning", "strategy", 320, 392),
-  node("identity-frame", "strategy", 320, 464),
+  node("positioning", "strategy", 320, 416),
+  node("identity-frame", "strategy", 320, 496),
   node("architecture", "strategy", 240, 296),
-  node("name", "strategy", 320, 280),
-  node("core-idea", "strategy", 320, 344),
+  node("name", "strategy", 320, 304),
+  node("core-idea", "strategy", 320, 368),
   node("logo-type", "identity", 240, 296),
   node("logo-mark", "identity", 320, 376),
   node("color", "identity", 320, 296),

@@ -1,20 +1,22 @@
 "use client";
 
 import {
+  type BusinessNodeId,
   type BusinessView,
+  type FoundationNodeId,
   type FoundationNode,
   type NodeStanding,
   RUN_STEP_IDS,
   RUN_STEPS,
   runEstimate,
-  type RunNodeId,
   type RunReason,
   type RunStepId,
   type Standing,
 } from "@orivilo/intent-engine";
 import { type ComponentType, useEffect, useState } from "react";
-import { Badge, Button, Panel, Skeleton, Spinner } from "../components/index";
-import { CheckIcon, DraftStepIcon, StaleIcon, WarningIcon } from "../components/icons";
+import type { NodeFrame, NodeFrameState, NodeGlyph } from "../components/canvas-board/graph";
+import { MARKS, NodeStateMark } from "../components/canvas-node/NodeStateMark";
+import { Button, Panel, Skeleton, Spinner } from "../components/index";
 import { formatBangkokClock, formatUsd } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
@@ -23,11 +25,8 @@ import {
   draftedLine,
   familyWord,
   FIELD_NOTE,
-  foundationFieldLabel,
   foundationStateLine,
   listOfNodes,
-  listOfWords,
-  logoTypeWord,
   nodeStateLine,
 } from "./business-text";
 import { Strip } from "./color-view";
@@ -35,9 +34,10 @@ import { nextColourLine } from "./logo-mark-text";
 import { DraftImage } from "./logo-mark-view";
 
 /**
- * How a node stands while the run is on and after it (ORV-374, ORV-368 design sections 6 and 7):
- * the card's first line, the draft a card holds, the glyph and word of the list, and the slot of the
- * step's panel. Every state is read from the engine's view; nothing here works a standing out.
+ * How a node stands (ORV-374; ORV-380 design section 4): one function, `nodeFrameFor`, gives the
+ * state, its word, who made the node and its main action to the card, to the list of steps and to
+ * the slot of the step's panel. Every state is read from the engine's view; nothing here works a
+ * standing out.
  */
 
 /** What the hook that drives the run holds back (`useBrandRun`'s `halted` and `pending`). */
@@ -167,124 +167,259 @@ function waitsLine(
   return questionOpen(foundationOf(view, id)) ? m.business.state.needsAnswer : words.before;
 }
 
-/** The words of the first line, the pill apart. */
-export function firstLineOf(
+const clock = (at: number, locale: Locale) =>
+  formatBangkokClock(new Date(at).toISOString(), locale);
+
+/** The line under the slot's pill: the gate spelled out, who wrote it, or today's state line. */
+export function slotLineOf(
   m: Messages,
   locale: Locale,
   view: BusinessView,
   id: string,
   mark: NodeMark,
-  full = false,
-): string {
-  const words = m.business.mark;
+): string | null {
   switch (mark.kind) {
     case "making":
-      if (id !== "logo-mark") return words.making;
       // The panel has room for the usual time as well.
-      return full
-        ? `${m.business.run.drawing} ${m.business.run.usual.logo}`
-        : m.business.run.drawing;
+      return id === "logo-mark" ? `${m.business.run.drawing} ${m.business.run.usual.logo}` : null;
     case "draft":
-      return waitsLine(m, locale, view, id, full);
-    case "changed":
-      if (id === "logo-mark") return words.drawAgain;
-      return mark.again === null ? words.look : words.draftAgain;
-    case "failed":
-      // The panel offers no retry where AI is not set up or the month's budget is used up.
-      if (mark.reason === "ai-not-configured" || mark.reason === "ai-spend-cap") return words.look;
-      return mark.retryAt === null
-        ? words.tryAgain
-        : fill(words.tryAfter, { time: clock(mark.retryAt, locale) });
+      return waitsLine(m, locale, view, id, true);
     case "settled":
       return draftedLine(m, answerLabel(view, id)) ?? todayLine(m, locale, view, id);
     case "plain":
       return todayLine(m, locale, view, id);
+    default:
+      return null;
   }
 }
 
-const clock = (at: number, locale: Locale) =>
-  formatBangkokClock(new Date(at).toISOString(), locale);
+/** The kind of each node as a picture (design section 2). */
+export const NODE_GLYPHS: Record<BusinessNodeId | FoundationNodeId, NodeGlyph> = {
+  situation: "flag",
+  "business-core": "gem",
+  audience: "users",
+  "competitive-frame": "compass",
+  positioning: "target",
+  "identity-frame": "smile",
+  architecture: "network",
+  name: "tag",
+  "core-idea": "lightbulb",
+  "logo-type": "shapes",
+  "logo-mark": "hexagon",
+  color: "droplet",
+  typography: "type",
+};
 
-function MarkPill({ id, mark }: { id: string; mark: NodeMark }) {
-  const m = useMessages();
+export interface NodeFrameOptions {
+  held?: RunHeld | undefined;
+  /** The node the next step names: its action is the one in ink. */
+  turn?: boolean | undefined;
+  /** Typed text of this node is not saved. */
+  unsaved?: boolean | undefined;
+}
+
+type Made = NonNullable<NodeFrame["made"]>;
+/** A state and its word, and what goes with them. */
+type Stands = {
+  state: NodeFrameState;
+  word: string;
+  action?: string;
+  made?: Made | undefined;
+  reason?: string;
+  note?: string;
+};
+
+/** Who a draft or an out of date node is by. */
+function madeBy(m: Messages, view: BusinessView, id: string, by: Standing["by"]): Made | undefined {
   const words = m.business.mark;
-  if (mark.kind === "draft") {
-    const who = { ai: m.business.draft.by, rules: words.rules, form: words.form }[mark.by];
-    return (
-      <Badge size="sm" variant="neutral" icon={<DraftStepIcon />}>
-        {who}
-      </Badge>
-    );
+  switch (by) {
+    case "ai":
+      return { by: "ai", word: m.business.draft.by };
+    case "rules":
+      return { by: "rules", word: words.rules };
+    case "form":
+      return { by: "person", word: words.form };
+    case "person": {
+      const drafted = draftedLine(m, answerLabel(view, id));
+      return drafted === undefined
+        ? { by: "person", word: m.business.state.given }
+        : { by: "ai", word: drafted };
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** Who made a node that is done. */
+function doneBy(m: Messages, view: BusinessView, id: string): Made {
+  const state = nodeState(view, id);
+  if (id === "logo-mark") return { by: "ai", word: m.business.draft.chosen };
+  const drafted = draftedLine(m, answerLabel(view, id));
+  if (drafted !== undefined) return { by: "ai", word: drafted };
+  return state === "derived"
+    ? { by: "rules", word: m.business.state.derived }
+    : { by: "person", word: m.business.state.given };
+}
+
+/** A node the person told: it has an answer, was skipped, or holds nothing yet. */
+function toldStands(m: Messages, view: BusinessView, id: string): Stands {
+  const words = m.business.mark;
+  const node = view.nodes.find((n) => n.id === id);
+  if (node?.state === "skipped")
+    return { state: "empty", word: m.business.state.skipped, action: words.open };
+  if (node?.fields.some((f) => f.answer !== null))
+    return {
+      state: "done",
+      word: m.business.next.rail.done,
+      action: words.open,
+      made: { by: "answers", word: m.business.state.fromAnswers },
+    };
+  return {
+    state: "empty",
+    word: m.business.state.empty,
+    action: node !== undefined && node.stillToAsk.length > 0 ? words.openAnswer : words.open,
+  };
+}
+
+/** A node with a standing, first match (design section 4, "Which word when"). */
+function workedStands(
+  m: Messages,
+  locale: Locale,
+  view: BusinessView,
+  id: string,
+  mark: NodeMark,
+): Stands {
+  const words = m.business.mark;
+  const rail = m.business.next.rail;
+  if (mark.kind === "making")
+    return { state: "drafting", word: id === "logo-mark" ? rail.drawing : rail.drafting };
+  if (mark.kind === "failed") {
+    // No "try again" where AI is not set up, the budget is used up or a time must pass first.
+    const retry =
+      mark.reason !== "ai-not-configured" &&
+      mark.reason !== "ai-spend-cap" &&
+      mark.retryAt === null;
+    return {
+      state: "failed",
+      word: id === "logo-mark" ? words.notDrawn : words.notDrafted,
+      reason: failureReason(m, locale, mark.reason, mark.retryAt),
+      action: retry ? words.tryAgain : words.open,
+    };
   }
   if (mark.kind === "changed") {
-    return (
-      <Badge size="sm" variant="warning" icon={<StaleIcon />}>
-        {words.changed}
-      </Badge>
-    );
+    const again = id === "logo-mark" ? words.drawAgain : words.draftAgain;
+    return {
+      state: "changed",
+      word: words.changed,
+      reason: m.business.panel.sourceChanged,
+      made: madeBy(m, view, id, mark.by),
+      action: mark.again === null ? words.look : again,
+    };
   }
-  if (mark.kind === "failed") {
-    return (
-      <Badge size="sm" variant="danger" icon={<WarningIcon />}>
-        {id === "logo-mark" ? words.notDrawn : words.notDrafted}
-      </Badge>
-    );
+  const found = foundationOf(view, id);
+  const answer = (word: string, made?: Made): Stands => ({
+    state: "waiting",
+    word,
+    action: words.openAnswer,
+    made,
+  });
+  // A colour the rules could work out in part only is never done.
+  if (found?.id === "color" && found.state === "partly") {
+    const made: Made = { by: "rules", word: words.rules };
+    return found.lineup === null
+      ? answer(m.business.state.needsAnswer, made)
+      : { state: "waiting", word: m.business.state.partly, action: words.open, made };
   }
-  return null;
+  if (mark.kind === "draft") {
+    const made = madeBy(m, view, id, mark.by);
+    const waiting = (word: string, action: string, note?: string): Stands => ({
+      state: "waiting",
+      word,
+      action,
+      made,
+      ...(note === undefined ? {} : { note }),
+    });
+    const gates = standingOf(view, id)?.waitsFor ?? [];
+    if (gates.length > 0)
+      return waiting(rail.drafted, words.open, waitsLine(m, locale, view, id, false));
+    if (id === "positioning" || id === "core-idea" || id === "logo-mark")
+      return waiting(words.choose, words.openPick);
+    if (id === "identity-frame") return waiting(words.check, words.look);
+    if (id === "name") return waiting(words.confirm, words.openConfirm);
+    if (questionOpen(found)) return answer(m.business.state.needsAnswer, made);
+    return waiting(rail.drafted, words.open, words.before);
+  }
+  const state = nodeState(view, id);
+  const empty = (word: string): Stands => ({
+    state: "empty",
+    word,
+    action: questionOpen(found) ? words.openAnswer : words.open,
+  });
+  if (state === "skipped") return empty(m.business.state.skipped);
+  if (mark.kind === "settled" || ["given", "agreed", "derived", "picked"].includes(state))
+    return {
+      state: "done",
+      word: rail.done,
+      action: words.open,
+      made: doneBy(m, view, id),
+    };
+  if (id === "positioning" && view.positioning.needsValue)
+    return answer(m.business.state.needsAnswer);
+  if (id === "positioning" && state === "proposed")
+    return { state: "empty", word: rail.open, action: words.open };
+  switch (state) {
+    case "waiting":
+      return empty(words.before);
+    case "needsAnswer":
+      return answer(m.business.state.needsAnswer);
+    case "awaitingChoice":
+      return { state: "waiting", word: words.choose, action: words.openPick };
+    case "notInVersion":
+      return empty(m.business.state.notInVersion);
+    default:
+      return empty(m.business.state.empty);
+  }
 }
 
 /**
- * The first line of a card. `inPanel` is the slot's: the gate is spelled out, and "Open to ..." is
- * left out, because the step is open already.
+ * The frame of a node (design sections 4 and 6): its picture, state, word, maker, reason and main
+ * action, from the engine's view. The card, the list and the slot all read this one answer.
  */
-export function NodeFirstLine({
-  view,
-  id,
-  mark,
-  inPanel = false,
-}: {
-  view: BusinessView;
-  id: string;
-  mark: NodeMark;
-  inPanel?: boolean | undefined;
-}) {
-  const m = useMessages();
-  const locale = useLocale();
-  const settled = mark.kind === "settled";
-  const pillOnly = inPanel && (mark.kind === "changed" || mark.kind === "failed");
-  return (
-    <div
-      className="flex min-w-0 flex-wrap items-center gap-2"
-      data-node-mark={mark.kind}
-      data-node-state={nodeState(view, id)}
-    >
-      <MarkPill id={id} mark={mark} />
-      {pillOnly ? null : (
-        <p
-          className={
-            settled ? "flex min-w-0 items-center gap-1 text-body-sm text-text-primary" : FIELD_NOTE
-          }
-        >
-          {settled ? <CheckIcon className="size-4 shrink-0" /> : null}
-          {firstLineOf(m, locale, view, id, mark, inPanel)}
-        </p>
-      )}
-    </div>
-  );
+export function nodeFrameFor(
+  m: Messages,
+  locale: Locale,
+  view: BusinessView,
+  id: BusinessNodeId | FoundationNodeId,
+  { held = { halted: null, pending: null }, turn = false, unsaved = false }: NodeFrameOptions = {},
+): NodeFrame {
+  const stands =
+    standingOf(view, id) === undefined
+      ? toldStands(m, view, id)
+      : workedStands(m, locale, view, id, nodeMarkOf(view, id, held));
+  const note = unsaved
+    ? { word: m.business.panel.unsavedCard, strong: true }
+    : stands.note === undefined
+      ? undefined
+      : { word: stands.note };
+  return {
+    glyph: NODE_GLYPHS[id],
+    state: stands.state,
+    word: stands.word,
+    ...(stands.reason === undefined ? {} : { reason: stands.reason }),
+    ...(stands.made === undefined ? {} : { made: stands.made }),
+    ...(note === undefined ? {} : { note }),
+    ...(stands.action === undefined ? {} : { action: { label: stands.action, turn } }),
+  };
 }
 
-/** Whether the card holds `NodeDraft` in the place of the value it shows today. */
+/** Whether a card holds `NodeDraft` in the place of the value it shows when it is settled. */
 export function draftReplacesValue(mark: NodeMark): boolean {
   return (
     mark.kind === "making" || mark.kind === "draft" || (mark.kind === "changed" && mark.by === "ai")
   );
 }
 
-/** A card stands below these three, so the "Next step" tile takes the draft's place on them. */
-export const nextTileReplacesDraft = (id: string): boolean =>
-  id === "core-idea" || id === "color" || id === "typography";
-
-/** The grey lines that keep the room of the words, and the four tiles of the logo. */
+/** The four tiles of the logo, and the grey lines of any other picture, while it is made. */
 function Making({ id }: { id: string }) {
   if (id === "logo-mark") {
     return (
@@ -298,22 +433,11 @@ function Making({ id }: { id: string }) {
       </div>
     );
   }
-  const widths = id === "positioning" ? ["w-full", "w-full", "w-3/5"] : ["w-full", "w-3/5"];
   return (
     <div className="flex min-w-0 flex-col gap-2" data-making="">
-      {widths.map((width, n) => (
-        <Skeleton key={n} className={width} />
-      ))}
+      <Skeleton shape="block" className="h-20 w-full" />
+      <Skeleton className="w-3/5" />
     </div>
-  );
-}
-
-/** The person's or the model's words as text of their own direction. */
-function Words({ text, className }: { text: string; className: string }) {
-  return (
-    <p className={`${className} whitespace-pre-wrap wrap-anywhere`}>
-      <bdi>{text}</bdi>
-    </p>
   );
 }
 
@@ -333,7 +457,7 @@ function ColorDraft({ node }: { node: Extract<FoundationNode, { id: "color" }> }
             roles={roles}
             paths={["brand.signature"]}
             mode="light"
-            className="h-10"
+            className="h-20"
             markFilled
           />
         </Panel>
@@ -377,75 +501,7 @@ function LogoDraft({
   );
 }
 
-function Draft({
-  view,
-  id,
-  sources,
-}: {
-  view: BusinessView;
-  id: string;
-  sources: Readonly<Record<string, string>> | undefined;
-}) {
-  const m = useMessages();
-  const locale = useLocale();
-  if (id === "positioning") {
-    const text = view.positioning.options?.items[0]?.statement;
-    return text === undefined ? null : <Words text={text} className="text-body-md line-clamp-4" />;
-  }
-  const node = foundationOf(view, id);
-  switch (node?.id) {
-    case "identity-frame":
-      return node.draft === null ? null : (
-        <Words text={listOfWords(locale, node.draft.words)} className="text-body-md line-clamp-3" />
-      );
-    case "core-idea": {
-      const text = node.options?.items[0]?.statement;
-      return text === undefined ? null : (
-        <Words text={text} className="text-body-lg line-clamp-3" />
-      );
-    }
-    case "name":
-      return node.drafted === null ? null : (
-        <Words text={node.drafted} className="text-display-md line-clamp-2" />
-      );
-    case "architecture":
-      return node.drafted === null ? null : (
-        <p className="text-body-md">{m.business.architecture.single}</p>
-      );
-    case "logo-type":
-      return node.drafted === null ? null : (
-        <p className="text-heading-sm">{logoTypeWord(m, node.drafted.type)}</p>
-      );
-    case "typography": {
-      const faces = [
-        ["displayFace", node.drafted?.display[0], "text-heading-md"],
-        ["readingFace", node.drafted?.reading[0], "text-heading-sm"],
-      ] as const;
-      return node.drafted === null ? null : (
-        <div className="flex min-w-0 flex-col gap-2" data-faces="">
-          {faces.map(([field, face, size]) =>
-            face === undefined ? null : (
-              <div key={field} className="flex min-w-0 flex-col gap-1">
-                <p className={FIELD_NOTE}>{foundationFieldLabel(m, field)}</p>
-                <p className={size}>
-                  <bdi>{face.family}</bdi>
-                </p>
-              </div>
-            ),
-          )}
-        </div>
-      );
-    }
-    case "color":
-      return <ColorDraft node={node} />;
-    case "logo-mark":
-      return <LogoDraft node={node} sources={sources} />;
-    default:
-      return null;
-  }
-}
-
-/** What a card holds under its first line while the node is made or is a draft; else nothing. */
+/** The picture that goes on, on the colour and the logo mark node: made, drafted, or nothing. */
 export function NodeDraft({
   view,
   id,
@@ -453,17 +509,16 @@ export function NodeDraft({
   sources,
 }: {
   view: BusinessView;
-  id: string;
+  id: "color" | "logo-mark";
   mark: NodeMark;
   /** The image path of each logo draft, by draft id. */
   sources?: Readonly<Record<string, string>> | undefined;
 }) {
   if (!draftReplacesValue(mark)) return null;
-  return mark.kind === "making" ? (
-    <Making id={id} />
-  ) : (
-    <Draft view={view} id={id} sources={sources} />
-  );
+  if (mark.kind === "making") return <Making id={id} />;
+  const node = foundationOf(view, id);
+  if (node?.id === "color") return <ColorDraft node={node} />;
+  return node?.id === "logo-mark" ? <LogoDraft node={node} sources={sources} /> : null;
 }
 
 // As wide as the other glyphs, so a row's title never moves.
@@ -475,25 +530,19 @@ export interface RailMark {
   ink: "primary" | "secondary";
 }
 
-/** The glyph and word of the list's row; null leaves the row as it is today. */
-export function railMarkOf(m: Messages, mark: NodeMark, id: RunNodeId | string): RailMark | null {
-  const rail = m.business.next.rail;
-  switch (mark.kind) {
-    case "making":
-      return {
-        Glyph: MakingGlyph,
-        word: id === "logo-mark" ? rail.drawing : rail.drafting,
-        ink: "primary",
-      };
-    case "draft":
-      return { Glyph: DraftStepIcon, word: rail.drafted, ink: "secondary" };
-    case "changed":
-      return { Glyph: StaleIcon, word: m.business.mark.changed, ink: "primary" };
-    case "failed":
-      return { Glyph: WarningIcon, word: rail.notDrafted, ink: "primary" };
-    default:
-      return null;
-  }
+/** The states that ask for the person, or say that something is wrong. */
+const LOUD: readonly NodeFrameState[] = ["drafting", "changed", "failed"];
+
+/** The mark and word of the list's row: the card's own, from the same function. */
+export function railMarkOf(m: Messages, frame: NodeFrame): RailMark {
+  const loud =
+    LOUD.includes(frame.state) ||
+    (frame.state === "waiting" && frame.word !== m.business.next.rail.drafted);
+  return {
+    Glyph: frame.state === "drafting" ? MakingGlyph : MARKS[frame.state].Mark,
+    word: frame.word,
+    ink: loud ? "primary" : "secondary",
+  };
 }
 
 /** The line that says why a step did not make its nodes. */
@@ -568,6 +617,9 @@ export function NodeSlot({
   const m = useMessages();
   const locale = useLocale();
   const mark = nodeMarkOf(view, id, held);
+  // Only the nine nodes the run works on have a slot, and every one of them is a node of the board.
+  const frame = nodeFrameFor(m, locale, view, id as FoundationNodeId, { held });
+  const line = slotLineOf(m, locale, view, id, mark);
   const mayRetry = useMayRetry([mark.kind === "failed" ? mark.retryAt : null]);
   const lines: string[] = [];
   let action: { step: RunStepId; label: string } | null = null;
@@ -600,7 +652,17 @@ export function NodeSlot({
       <div role="status" className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 items-center gap-2">
           {mark.kind === "making" ? <Spinner decorative /> : null}
-          <NodeFirstLine view={view} id={id} mark={mark} inPanel />
+          <div
+            className="flex min-w-0 flex-wrap items-center gap-2"
+            data-node-mark={mark.kind}
+            data-node-state={nodeState(view, id)}
+          >
+            <NodeStateMark state={frame.state} word={frame.word} />
+            {line === null || line === frame.word ? null : <p className={FIELD_NOTE}>{line}</p>}
+            {mark.kind === "draft" && frame.made ? (
+              <p className={FIELD_NOTE}>{frame.made.word}</p>
+            ) : null}
+          </div>
         </div>
         {lines.map((line) => (
           <p key={line} className={FIELD_NOTE}>

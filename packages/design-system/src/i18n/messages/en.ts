@@ -804,6 +804,13 @@ export const en: Messages = {
       edited: "Drafted by AI, edited by you",
     },
     identity: {
+      end: {
+        playful: { low: "Serious", high: "Playful" },
+        expressive: { low: "Quiet", high: "Bold" },
+        structured: { low: "Loose", high: "Orderly" },
+        warm: { low: "Reserved", high: "Warm" },
+        premium: { low: "Everyday", high: "Premium" },
+      },
       axisLegend: "From {low} to {high}",
       leans: "Leans towards {end}",
       between: "In the middle",
@@ -1017,6 +1024,7 @@ export const en: Messages = {
         "Your brand's personality does not choose these families. A link from personality to a typeface would be a working guess, not a tested method.",
     },
     logoType: {
+      nameAlone: "Name alone",
       appIcon: {
         yes: "Yes, it needs one",
         no: "No, the name is enough",
@@ -1181,7 +1189,10 @@ export const en: Messages = {
       offer: "Let AI draft",
     },
     mark: {
-      making: "Drafting from your answers",
+      open: "Open",
+      openPick: "Open to pick",
+      openConfirm: "Open to confirm",
+      openAnswer: "Open to answer",
       rules: "Drafted by rules",
       form: "From your form",
       changed: "Out of date",

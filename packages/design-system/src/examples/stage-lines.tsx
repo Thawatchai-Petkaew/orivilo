@@ -1,11 +1,12 @@
 "use client";
 
 import { useStore } from "@xyflow/react";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useMessages } from "../i18n/LocaleProvider";
 import { BUSINESS_STAGES } from "./business-graph";
-import { STAGE_NAME_BAND, STAGE_PAD } from "./next-step";
+import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
+import { FAR_NAME, STAGE_NAME_BAND, STAGE_PAD } from "./next-step";
 
 // ----- the three stages (design 5A.3) -----
 
@@ -17,16 +18,15 @@ const ownPortal = (domNode: HTMLDivElement | null) =>
 
 /**
  * The stage grounds and names (design 5A.3). Each stage is a recessed ground behind its cards, their
- * labels included, grown by `STAGE_PAD` board px, with its number and name in the band over its
+ * names included, grown by `STAGE_PAD` board px, with its number and name in the band over its
  * top start corner. They draw into the board's own viewport portal, so they pan and zoom with the
  * cards; they sit under the edges and the cards (`-z-1`), take no pointer and are hidden from
- * assistive technology: a stage is a place on the board, not a control. A label keeps its size on
- * screen at any zoom under 1, so its height in board px is read from the first label on the board.
+ * assistive technology: a stage is a place on the board, not a control. From far a card's name takes
+ * `FAR_NAME` screen px over it.
  */
 export function StageLayer() {
   const m = useMessages();
   const portal = useStore((s) => ownPortal(s.domNode));
-  const dom = useStore((s) => s.domNode);
   const zoom = useStore((s) => s.transform[2]);
   const placed = useStore((s) =>
     [...s.nodeLookup.values()]
@@ -36,11 +36,8 @@ export function StageLayer() {
       )
       .join(),
   );
-  const [label, setLabel] = useState(0);
-  useLayoutEffect(() => {
-    const first = dom?.querySelector<HTMLElement>(".react-flow__node .ds-node__label");
-    if (first) setLabel(first.getBoundingClientRect().height / zoom);
-  }, [dom, zoom, placed]);
+  // Under this zoom each card's name stands over it, at one size on screen.
+  const label = zoom < FAR_ZOOM ? FAR_NAME / zoom : 0;
   const boxes = useMemo(
     () =>
       placed.split(",").map((entry) => {

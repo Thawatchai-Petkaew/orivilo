@@ -135,22 +135,49 @@ const card = (id: string, stage: string): PlaceNode => ({ id, stage, width: 320,
 describe("placeBoard on today's 13 nodes", () => {
   const placed = placeBoard(BOARD_13);
 
-  it("puts each node where the tried rule put it", () => {
+  // With the rooms measured on the built bodies (2026-12-25).
+  it("puts each node where the rule puts it", () => {
     expect(placed.at).toEqual({
-      situation: { x: 0, y: 864 },
-      "business-core": { x: 416, y: 1072 },
-      audience: { x: 416, y: 648 },
-      "competitive-frame": { x: 416, y: 328 },
-      positioning: { x: 832, y: 696 },
-      "identity-frame": { x: 1248, y: 312 },
-      architecture: { x: 1248, y: 1016 },
-      name: { x: 1664, y: 880 },
+      situation: { x: 0, y: 880 },
+      "business-core": { x: 416, y: 1088 },
+      audience: { x: 416, y: 656 },
+      "competitive-frame": { x: 416, y: 336 },
+      positioning: { x: 832, y: 712 },
+      "identity-frame": { x: 1248, y: 296 },
+      architecture: { x: 1248, y: 1048 },
+      name: { x: 1664, y: 904 },
       "core-idea": { x: 1664, y: 464 },
-      "logo-type": { x: 2080, y: 936 },
-      "logo-mark": { x: 2496, y: 792 },
+      "logo-type": { x: 2080, y: 960 },
+      "logo-mark": { x: 2496, y: 808 },
       color: { x: 2080, y: 0 },
       typography: { x: 2080, y: 368 },
     });
+  });
+
+  it("puts each of the 20 where the rule puts it", () => {
+    const at = placeBoard(BOARD_20).at;
+    expect(Object.entries(at).map(([id, p]) => `${id} ${p.x} ${p.y}`)).toEqual([
+      "situation 0 1120",
+      "business-core 416 1328",
+      "audience 416 896",
+      "competitive-frame 416 576",
+      "positioning 832 968",
+      "identity-frame 1248 536",
+      "architecture 1248 1296",
+      "name 1664 1152",
+      "core-idea 1664 648",
+      "wording 2080 912",
+      "mood-board 2496 768",
+      "logo-type 2496 1224",
+      "logo-mark 2912 664",
+      "color 2496 376",
+      "typography 2496 0",
+      "in-use 3328 552",
+      "book 3984 864",
+      "book-brand 3984 1352",
+      "book-logo 3984 1688",
+      "book-colour 3984 2024",
+    ]);
   });
 
   it("says where each column stands and which linked cards are in it, top to bottom", () => {
@@ -182,16 +209,16 @@ describe("placeBoard on today's 13 nodes", () => {
     const heights = Object.entries(placed.ways).map(([link, ways]) => [link, ways.map((w) => w.y)]);
     // A card of 240 in a column of 320 has a first stretch of its own, at its port's height.
     expect(Object.fromEntries(heights)).toEqual({
-      "situation>architecture": [1448, 1448],
-      "positioning>name": [912],
-      "architecture>name": [1048],
-      "positioning>core-idea": [800],
-      "architecture>logo-type": [1048, 1184],
-      "core-idea>logo-mark": [824],
-      "logo-type>logo-mark": [968],
+      "situation>architecture": [1472, 1472],
+      "positioning>name": [936],
+      "architecture>name": [1080],
+      "positioning>core-idea": [816],
+      "architecture>logo-type": [1080, 1232],
+      "core-idea>logo-mark": [840],
+      "logo-type>logo-mark": [992],
       "competitive-frame>color": [32, 32, 32],
-      "identity-frame>color": [176],
-      "identity-frame>typography": [344],
+      "identity-frame>color": [328],
+      "identity-frame>typography": [360],
     });
   });
 
@@ -409,6 +436,8 @@ describe("placeBoard holds its ceiling whatever the links are", () => {
       28,
     ],
     // The ceiling falls while the order is being bettered.
+    // An earlier start was better than the one in hand when the ceiling falls: it stands.
+    ["10 nodes with every pair linked", packed(10, () => true), 45, 62],
     ["13 nodes with every pair linked", packed(13, () => true), 78, 395],
     // The ceiling falls while the long links are laid for the first time.
     ["25 nodes with every pair linked", packed(25, () => true), 300, 14_674],
@@ -418,7 +447,8 @@ describe("placeBoard holds its ceiling whatever the links are", () => {
     "places %s, without a fault",
     (_, board, links, kept) => {
       const placed = placeBoard(board);
-      expect(placed.work.comparisons).toBeLessThanOrEqual(MOST_COMPARISONS);
+      expect(placed.work.comparisons).toBeLessThanOrEqual(17_000_000);
+      expect(MOST_COMPARISONS).toBe(17_000_000);
       expect(Object.values(placed.inputs).flat()).toHaveLength(links);
       expect(placed.columns.flatMap((c) => c.ids)).toHaveLength(board.nodes.length);
       const { crossings, ...faults } = read(board, placed);

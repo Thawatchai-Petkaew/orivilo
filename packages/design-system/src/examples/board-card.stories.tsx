@@ -18,6 +18,7 @@ import { nextStepView } from "./next-step-fixtures";
 import { ENGLISH_VIEW, THAI_VIEW, foundationProject } from "./business-fixtures";
 import { atWindow, en, FixtureNote, inEnglish, textOf, th } from "./business-story-helpers";
 import { fieldLabel, nodeTitle } from "./business-text";
+import { NODE_BOXES } from "./business-graph";
 import {
   nodeEl,
   viewNode,
@@ -79,13 +80,27 @@ const viewStory = (
 });
 
 const bodyOf = (root: HTMLElement, id: string) =>
-  nodeEl(root, id).querySelector(".ds-node__body") as HTMLElement;
+  nodeEl(root, id).querySelector(".ds-node__tray") as HTMLElement;
 
-/** The lines of a card's body, one per child element: the state line first, then the value, then the tile. */
-const bodyLines = (root: HTMLElement, id: string) =>
-  [...(bodyOf(root, id).firstElementChild as HTMLElement).children].map(textOf);
+/** The state's word in a node's header. */
+const headerWord = (root: HTMLElement, id: string) =>
+  textOf(nodeEl(root, id).querySelector(".ds-node__bar .ds-node__state") as Element);
 
-/** One lead node's value at rest: its state line, then its first answer under its field label, or the state line only. */
+/** Who made the node, in its footer; empty where the footer names nobody. */
+const madeWord = (root: HTMLElement, id: string) => {
+  const by = nodeEl(root, id).querySelector(".ds-node__by > span");
+  return by === null ? "" : textOf(by);
+};
+
+/** A node's place reads its room (design section 11): no body makes a card taller than that. */
+async function expectRooms(root: HTMLElement) {
+  for (const [id, { room }] of Object.entries(NODE_BOXES)) {
+    const card = nodeEl(root, id).querySelector(".ds-node") as HTMLElement;
+    await expect(card.offsetHeight, `${id} stays in its room`).toBeLessThanOrEqual(room);
+  }
+}
+
+/** One told node: each answer under its field's name, and what is still to ask as missing. */
 async function expectLeadRest(
   root: HTMLElement,
   m: Messages,
@@ -93,31 +108,37 @@ async function expectLeadRest(
   id: BusinessNodeId,
 ) {
   const node = viewNode(view, id);
-  const first = node.fields.find((f) => f.answer !== null);
-  const lines = bodyLines(root, id);
-  await expect(lines[0]).toBe(stateWord(m, id, node.state));
-  if (first?.answer == null) {
-    await expect(lines, `${id} holds its state line only`).toHaveLength(1);
-    return;
+  const tray = bodyOf(root, id);
+  const answered = node.fields.filter((f) => f.answer !== null);
+  await expect(headerWord(root, id)).toBe(
+    node.state === "skipped"
+      ? m.business.state.skipped
+      : answered.length > 0
+        ? m.business.next.rail.done
+        : m.business.state.empty,
+  );
+  for (const { field, answer } of answered) {
+    // What only AI's reading fills is no quote.
+    if (["situation.name", "business-core.why", "competitive-frame.category"].includes(field))
+      continue;
+    const label = within(tray).getByText(fieldLabel(m, field));
+    const value = label.nextElementSibling as HTMLElement;
+    await expect(textOf(value)).toBe(answer?.text.replace(/\s+/g, " ").trim());
   }
-  const value = bodyOf(root, id).querySelector("bdi") as HTMLElement;
-  await expect(textOf(value)).toBe(first.answer.text.replace(/\s+/g, " ").trim());
-  // The label stands over the answer, and the answer is clamped to three lines.
-  const label = within(bodyOf(root, id)).getByText(fieldLabel(m, first.field));
-  await expect(
-    label.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
-  await expect(getComputedStyle(value.parentElement as HTMLElement).webkitLineClamp).toBe("3");
+  if (answered.length === 0) await expect(textOf(tray)).toContain(m.business.state.empty);
+  await expect(madeWord(root, id)).toBe(
+    node.state !== "skipped" && answered.length > 0 ? m.business.state.fromAnswers : "",
+  );
 }
 
-/** Row 23, the lead nodes: each shows its first answer under its field label; a card with none shows its state line. */
+/** Row 23, the told nodes: each quotes the person's answers; Positioning asks or waits. */
 async function leadValuesPlay(root: HTMLElement, m: Messages, view: BusinessView) {
   await boardReady(root);
   for (const id of BUSINESS_NODES.filter((n) => n !== "positioning")) {
     await expectLeadRest(root, m, view, id);
   }
-  // Positioning before an agreed statement: its state line and the next tile only.
-  await expect(bodyOf(root, "positioning").querySelectorAll("bdi")).toHaveLength(0);
+  await expect(headerWord(root, "positioning")).not.toBe(m.business.next.rail.done);
+  await expectRooms(root);
 }
 
 export const ValuesLead: Story = nextStory("N1", "th", (root, m) =>
@@ -128,35 +149,29 @@ export const ValuesLeadEnglish: Story = nextStory("N1", "en", (root, m) =>
   leadValuesPlay(root, m, nextStepView("N1", "en")),
 );
 
-/** The text of a foundation value, in its `bdi`, equal to what the view holds. */
-async function expectOwn(root: HTMLElement, id: string, text: string, clamp: string) {
-  const own = bodyOf(root, id).querySelector("bdi") as HTMLElement;
-  await expect(textOf(own)).toBe(text.replace(/\s+/g, " ").trim());
-  await expect(getComputedStyle(own.parentElement as HTMLElement).webkitLineClamp).toBe(clamp);
-}
-
 const foundationNode = <Id extends FoundationNodeId>(view: BusinessView, id: Id) =>
   view.foundation.find((n) => n.id === id) as Extract<
     BusinessView["foundation"][number],
     { id: Id }
   >;
 
+/** The sentence a statement draws, without the legend under it. */
+const sentenceOf = (root: HTMLElement, id: string) =>
+  textOf(bodyOf(root, id).querySelector(".ds-node-statement__text") as Element);
+const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+
 /**
- * Row 23, design 5.2 row P4: the Colour card's strip stands 40 board px high in a 72 px Panel
- * hidden from assistive technology, the card stays 137.8 board px, and every filled segment reads
- * against the Panel's ground through its fill or its swatch edge, at 1.2 or more. A segment with
- * no fill carries no swatch mark, so it shows as an empty slot.
+ * Row 23, design section 7: the Colour card's strip stands 80 board px high in a Panel hidden from
+ * assistive technology, and every filled segment reads against the Panel's ground through its fill
+ * or its swatch edge, at 1.2 or more. A segment with no fill carries no swatch mark, so it shows as
+ * an empty slot.
  */
 async function expectStripReads(root: HTMLElement, filled: number) {
   const strip = bodyOf(root, "color").querySelector('[data-strip="light"]') as HTMLElement;
   const panel = strip.closest(".ds-panel") as HTMLElement;
   await expect(panel, "the strip sits in a Panel").not.toBeNull();
   await expect(panel.getAttribute("aria-hidden")).toBe("true");
-  const zoom = zoomOf(root);
-  await expect(panel.getBoundingClientRect().height / zoom).toBeCloseTo(72, 0);
-  await expect(strip.getBoundingClientRect().height / zoom).toBeCloseTo(40, 0);
-  const card = nodeEl(root, "color").getBoundingClientRect().height / zoom;
-  await expect(Math.abs(card - 137.8), `the Colour card is ${card} px high`).toBeLessThanOrEqual(1);
+  await expect(strip.getBoundingClientRect().height / zoomOf(root)).toBeCloseTo(80, 0);
 
   const ground = parseCssColor(getComputedStyle(panel).backgroundColor);
   await expect(ground[3], "the Panel's ground is opaque").toBe(1);
@@ -183,32 +198,31 @@ async function expectStripReads(root: HTMLElement, filled: number) {
   }
 }
 
-/** Row 23, the strategy values: the positioning statement, the personality, the architecture word, the name, the core idea. */
+/** Row 23, the strategy values: the positioning sentence, the personality, the drawing, the name, the core idea. */
 async function strategyValuesPlay(root: HTMLElement, m: Messages, locale: Locale) {
   await boardReady(root);
   const view = nextStepView("N8", locale);
   // N8: Positioning agreed, personality given, architecture derived, the name, the core idea.
-  await expectOwn(root, "positioning", view.positioning.statement?.text ?? "", "4");
-  await expectOwn(root, "identity-frame", foundationNode(view, "identity-frame").person ?? "", "3");
-  await expect(bodyLines(root, "architecture")).toEqual([
-    m.business.state.derived,
-    m.business.architecture.single,
-  ]);
-  await expectOwn(root, "name", foundationNode(view, "name").name ?? "", "2");
-  await expectOwn(root, "core-idea", foundationNode(view, "core-idea").statement?.text ?? "", "3");
+  await expect(sentenceOf(root, "positioning")).toBe(flat(view.positioning.statement?.text ?? ""));
+  const person = foundationNode(view, "identity-frame").person ?? "";
+  const said = [...bodyOf(root, "identity-frame").querySelectorAll("bdi")].map(textOf).join(" ");
+  await expect(said).toContain(person.split(/[ ,]/)[0]);
+  await expect(bodyOf(root, "identity-frame").querySelectorAll("li")).toHaveLength(5);
+  await expect(textOf(bodyOf(root, "architecture"))).toBe(m.business.architecture.single);
+  await expect(sentenceOf(root, "name")).toBe(flat(foundationNode(view, "name").name ?? ""));
+  await expect(sentenceOf(root, "core-idea")).toBe(
+    flat(foundationNode(view, "core-idea").statement?.text ?? ""),
+  );
   // The Core idea card at rest holds no gate line; the viewer's description keeps it.
   const idea = textOf(nodeEl(root, "core-idea").querySelector(".ds-node") as HTMLElement);
   await expect(idea.includes(m.business.coreIdea.gatePassed)).toBe(false);
   await expect(idea.includes(m.business.state.gate)).toBe(false);
-  await expect(
-    bodyOf(root, "name").querySelector("[data-next-tile]"),
-    "the card the walk names is Logo type, not Name",
-  ).toBeNull();
   // Colour is carried on with no competitors to compare with: one swatch and its family, as a draft.
   const color = bodyOf(root, "color");
-  await expect(color.querySelector("[data-node-mark]")).toHaveAttribute("data-node-mark", "draft");
+  await expect(headerWord(root, "color")).not.toBe(m.business.next.rail.done);
   await expect(color.querySelectorAll("[data-segment]")).toHaveLength(1);
   await expect(textOf(color)).toContain(m.business.mark.notCompared);
+  await expectRooms(root);
 }
 
 export const ValuesStrategy: Story = nextStory("N8", "th", (root, m) =>
@@ -232,20 +246,9 @@ const LONG_WORKING_NAME =
 
 async function nameClampPlay(root: HTMLElement) {
   await boardReady(root);
-  const own = bodyOf(root, "name").querySelector("bdi") as HTMLElement;
-  await expect(own.textContent).toHaveLength(LONG_WORKING_NAME.length);
-  await expect(getComputedStyle(own.parentElement as HTMLElement).webkitLineClamp).toBe("2");
-  // The drawn text is two lines: the clamp ends the third.
-  const paragraph = own.parentElement as HTMLElement;
-  const range = document.createRange();
-  range.selectNodeContents(own);
-  const tops = [...new Set([...range.getClientRects()].map((r) => Math.round(r.top)))].sort(
-    (a, b) => a - b,
-  );
-  await expect(tops.length, "the text runs over more than the two lines shown").toBeGreaterThan(2);
-  // The box ends where the third line would start: two lines are drawn, the rest is cut.
-  await expect(paragraph.getBoundingClientRect().bottom).toBeLessThanOrEqual((tops[2] ?? 0) + 1);
-  await expect(paragraph.getBoundingClientRect().bottom).toBeGreaterThan(tops[1] ?? 0);
+  const text = bodyOf(root, "name").querySelector(".ds-node-statement__text bdi") as HTMLElement;
+  await expect(text.textContent).toHaveLength(LONG_WORKING_NAME.length);
+  await expectRooms(root);
 }
 
 const longNameView = (locale: Locale) =>
@@ -259,17 +262,16 @@ export const ValuesLongName: Story = viewStory(longNameView("th"), "th", (root) 
   nameClampPlay(root),
 );
 
-/** Row 23, the identity values: the logo type word, the picked draft, the colour strip and the two faces, and the drafts of a round. */
+/** Row 23, the identity values: the drawing of the logo type, the picked draft, the strip and the faces. */
 async function identityValuesPlay(root: HTMLElement, m: Messages, locale: Locale) {
   await boardReady(root);
   const view = nextStepView("D1", locale);
   const logoType = foundationNode(view, "logo-type").decision;
-  await expect(bodyLines(root, "logo-type")).toEqual([
-    m.business.state.derived,
+  await expect(textOf(bodyOf(root, "logo-type"))).toBe(
     logoType?.type === "wordmark"
-      ? m.business.logoType.wordmark
+      ? m.business.logoType.nameAlone
       : m.business.logoType.symbolPlusName,
-  ]);
+  );
   // The picked draft: one image through the image path the page gives, with no alt of its own.
   const pick = foundationNode(view, "logo-mark").pick;
   const images = [...bodyOf(root, "logo-mark").querySelectorAll<HTMLElement>("[data-draft-image]")];
@@ -299,6 +301,7 @@ async function identityValuesPlay(root: HTMLElement, m: Messages, locale: Locale
     [m.business.field.displayFace, faces?.display[0]?.family],
     [m.business.field.readingFace, faces?.reading[0]?.family],
   ]);
+  await expectRooms(root);
 }
 
 export const ValuesIdentity: Story = nextStory("D1", "th", (root, m) =>
@@ -316,38 +319,39 @@ export const ValuesIdentityDark: Story = nextStory(
   { mode: "dark" },
 );
 
-/** Row 23, the drafts of a round: four images in a two by two grid. */
+/** Row 23, the drafts of a round: the one that goes on large, the other three in a column beside it. */
 async function draftGridPlay(root: HTMLElement) {
   await boardReady(root);
   const grid = bodyOf(root, "logo-mark").querySelector("[data-drafts]") as HTMLElement;
   const cells = [...grid.querySelectorAll<HTMLElement>("[data-draft-image]")];
   await expect(cells).toHaveLength(4);
-  // The picture that goes on large, the other three in a column beside it (ORV-374).
   const [large, ...others] = cells.map((c) => c.getBoundingClientRect()) as [DOMRect, ...DOMRect[]];
   await expect(new Set(others.map((r) => Math.round(r.left))).size, "one column").toBe(1);
   const [beside] = others as [DOMRect];
   await expect(beside.left, "beside the large one").toBeGreaterThan(large.right);
   await expect(large.width).toBeGreaterThan(beside.width * 2);
-  await expect(bodyOf(root, "logo-mark").querySelectorAll("[data-next-tile]")).toHaveLength(1);
+  await expectRooms(root);
 }
 
 export const ValuesDrafts: Story = nextStory("N10", "th", (root) => draftGridPlay(root));
 
 export const ValuesDraftsEnglish: Story = nextStory("N10", "en", (root) => draftGridPlay(root));
 
-/** Row 23: a waiting card and a skipped card hold their state line only. */
+/** Row 23: a node that waits and a skipped one say so in the header, and their tray asks. */
 async function quietCardsPlay(root: HTMLElement, m: Messages, kind: "waiting" | "skipped") {
   await boardReady(root);
   const id = kind === "waiting" ? "identity-frame" : "core-idea";
-  const lines = bodyLines(root, id);
-  await expect(lines, `${id} holds one line`).toHaveLength(1);
-  await expect(lines[0]).toBe(
-    kind === "waiting"
-      ? fill(m.business.state.waiting, { nodes: nodeTitle(m, "positioning") })
-      : m.business.state.skipped,
+  await expect(headerWord(root, id)).toBe(
+    kind === "waiting" ? m.business.mark.before : m.business.state.skipped,
   );
+  await expect(nodeEl(root, id).querySelector(".ds-node")).toHaveAttribute("data-state", "empty");
+  if (kind === "waiting") {
+    await expect(textOf(bodyOf(root, id))).toBe(
+      fill(m.business.state.waiting, { nodes: nodeTitle(m, "positioning") }),
+    );
+  }
   await expect(
-    bodyOf(root, id).querySelectorAll("bdi, img, [data-strip], [data-next-tile]"),
+    bodyOf(root, id).querySelectorAll("bdi, img, [data-strip], .ds-node-scales"),
   ).toHaveLength(0);
 }
 
@@ -363,90 +367,56 @@ export const ValuesSkippedEnglish: Story = nextStory("D2", "en", (root, m) =>
   quietCardsPlay(root, m, "skipped"),
 );
 
-/** Row 25: the card the region names carries the next tile, and no other card does. */
-async function tilePlay(
-  root: HTMLElement,
-  m: Messages,
-  id: keyof typeof NEXT_NAMED | null,
-  none: readonly string[] = [],
-) {
+/** Row 25: the main action of the node the next step names is the one in ink, and no other is. */
+async function inkPlay(root: HTMLElement, id: keyof typeof NEXT_NAMED | null) {
   await boardReady(root);
-  const tiles = [...root.querySelectorAll<HTMLElement>("[data-next-tile]")];
-  if (id === null) {
-    await expect(tiles, "a done or stopped state names no card").toHaveLength(0);
-  } else {
-    const want = NEXT_NAMED[id];
-    await expect(tiles).toHaveLength(1);
-    const tile = tiles[0] as HTMLElement;
-    await expect(tile.closest(".react-flow__node")).toBe(nodeEl(root, want.node));
-    await expect([...tile.children].map(textOf)).toEqual([m.business.next.title, want.action(m)]);
-    // Static: a tile holds no control and no Tab stop; the card around it is the control.
-    await expect(tile.querySelectorAll("a, button, input, [tabindex]")).toHaveLength(0);
-    await expect(tile.getAttribute("tabindex")).toBeNull();
-    await expect(tile.getAttribute("data-variant")).toBe("inverse");
-    for (const other of none) {
-      await expect(nodeEl(root, other).querySelector("[data-next-tile]")).toBeNull();
-    }
+  const inked = [...root.querySelectorAll<HTMLElement>('.ds-node__act[data-variant="primary"]')];
+  await expect(inked.map((b) => b.closest(".react-flow__node")?.getAttribute("data-id"))).toEqual(
+    id === null ? [] : [NEXT_NAMED[id].node],
+  );
+  // The button takes no Tab stop of its own: thirteen cards stay thirteen stops.
+  for (const button of root.querySelectorAll(".ds-node__act")) {
+    await expect(button).toHaveAttribute("tabindex", "-1");
   }
-  // The view holds at most one inverse card (the project `afterEach` checks it as well).
-  await expect(
-    root.querySelectorAll('.ds-card[data-variant="inverse"]').length,
-  ).toBeLessThanOrEqual(1);
+  await expect(root.querySelector("[data-next-tile]")).toBeNull();
 }
 
-export const TileN1: Story = nextStory("N1", "th", (root, m) => tilePlay(root, m, "N1"));
+export const TileN1: Story = nextStory("N1", "th", (root) => inkPlay(root, "N1"));
 
-export const TileN1English: Story = nextStory("N1", "en", (root, m) => tilePlay(root, m, "N1"));
+export const TileN1English: Story = nextStory("N1", "en", (root) => inkPlay(root, "N1"));
 
-export const TileN9: Story = nextStory("N9", "th", (root, m) => tilePlay(root, m, "N9"));
+export const TileN9: Story = nextStory("N9", "th", (root) => inkPlay(root, "N9"));
 
-export const TileN9English: Story = nextStory("N9", "en", (root, m) => tilePlay(root, m, "N9"));
+export const TileN9English: Story = nextStory("N9", "en", (root) => inkPlay(root, "N9"));
 
-export const TileN12: Story = nextStory("N12", "th", (root, m) =>
-  tilePlay(root, m, "N12", ["color"]),
-);
+export const TileN12: Story = nextStory("N12", "th", (root) => inkPlay(root, "N12"));
 
-export const TileN12English: Story = nextStory("N12", "en", (root, m) =>
-  tilePlay(root, m, "N12", ["color"]),
-);
+export const TileN12English: Story = nextStory("N12", "en", (root) => inkPlay(root, "N12"));
 
-export const TileD1: Story = nextStory("D1", "th", (root, m) => tilePlay(root, m, null));
+export const TileD1: Story = nextStory("D1", "th", (root) => inkPlay(root, null));
 
-export const TileD1English: Story = nextStory("D1", "en", (root, m) => tilePlay(root, m, null));
+export const TileD1English: Story = nextStory("D1", "en", (root) => inkPlay(root, null));
 
-export const TileX1: Story = nextStory("X1", "th", (root, m) => tilePlay(root, m, null));
+export const TileX1: Story = nextStory("X1", "th", (root) => inkPlay(root, null));
 
-export const TileD2: Story = nextStory("D2", "th", (root, m) => tilePlay(root, m, null));
+export const TileD2: Story = nextStory("D2", "th", (root) => inkPlay(root, null));
 
-export const TileX2: Story = nextStory("X2", "th", (root, m) => tilePlay(root, m, null));
+export const TileX2: Story = nextStory("X2", "th", (root) => inkPlay(root, null));
 
-/** Row 7: the lead nodes' `proposed` line reads "From your answers", on the card and in the view. */
+/** Row 7: a told node's card is done and says it is from the answers; its view reads "From your answers". */
 async function leadWordPlay(root: HTMLElement, m: Messages, view: BusinessView) {
   await boardReady(root);
-  const proposedLead = view.nodes.filter(
-    (n) => LEAD_NODES.includes(n.id) && n.state === "proposed",
-  );
-  await expect(proposedLead.length, "the fixture holds a proposed lead node").toBeGreaterThan(0);
-  for (const node of view.nodes) {
-    const want = stateWord(m, node.id, node.state);
-    const line = nodeEl(root, node.id).querySelector("[data-node-state]") as HTMLElement;
-    await expect(textOf(line), `${node.id}: card`).toBe(want);
+  const proposed = view.nodes.filter((n) => LEAD_NODES.includes(n.id) && n.state === "proposed");
+  await expect(proposed.length, "the fixture holds a proposed lead node").toBeGreaterThan(0);
+  for (const node of view.nodes.filter((n) => LEAD_NODES.includes(n.id))) {
+    if (node.state === "proposed") {
+      await expect(madeWord(root, node.id)).toBe(m.business.state.fromAnswers);
+    }
     await userEvent.click(nodeEl(root, node.id));
     const dialog = await dialogNamed(nodeTitle(m, node.id));
     const inView = dialog.querySelector("[data-node-state]") as HTMLElement;
-    await expect(textOf(inView), `${node.id}: view`).toBe(want);
-    if (LEAD_NODES.includes(node.id) && node.state === "proposed") {
-      await expect(want).toBe(m.business.state.fromAnswers);
-      await expect(want).not.toBe(m.business.state.proposed);
-    }
+    await expect(textOf(inView), `${node.id}: view`).toBe(stateWord(m, node.id, node.state));
     await closeViewer(root, node.id);
-  }
-  // Positioning keeps "Not confirmed yet" while it is proposed.
-  const positioning = viewNode(view, "positioning");
-  if (positioning.state === "proposed") {
-    await expect(
-      textOf(nodeEl(root, "positioning").querySelector("[data-node-state]") as Element),
-    ).toBe(m.business.state.proposed);
   }
 }
 
@@ -550,44 +520,28 @@ async function gesturesPlay(
   await waitFor(() => expect(viewportOf(root)).toBe(before));
 }
 
-/** A point in the card's own padding: its inner box shrunk by 6 px at the foot. */
+/** A point in the card's own padding, at its foot. */
 const paddingPoint = (card: HTMLElement): Element => {
   const surface = card.querySelector(".ds-node") as HTMLElement;
-  const body = surface.querySelector(".ds-node__body") as HTMLElement;
-  // The element at the card's foot padding, found by the pointer: the card's own box, below its body.
   const r = surface.getBoundingClientRect();
   const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4);
-  return hit !== null && surface.contains(hit) ? hit : body;
+  return hit !== null && surface.contains(hit) ? hit : surface;
 };
 
+const targetsOf = (card: HTMLElement): [string, Element][] => [
+  ["name", card.querySelector(".ds-node__name") as Element],
+  ["state", card.querySelector(".ds-node__bar .ds-node__state") as Element],
+  ["tray", card.querySelector(".ds-node__tray") as Element],
+  ["main action", card.querySelector(".ds-node__act") as Element],
+  ["empty padding", paddingPoint(card)],
+];
+
 export const PressAnywhereSituation: Story = nextStory("N1", "th", (root, m) =>
-  gesturesPlay(root, m, "situation", (card) => [
-    ["title", card.querySelector(".ds-node__title") as Element],
-    ["state line", card.querySelector("[data-node-state]") as Element],
-    [
-      "field name",
-      within(card.querySelector(".ds-node__body") as HTMLElement).getByText(
-        fieldLabel(
-          m,
-          viewNode(nextStepView("N1", "th"), "situation").fields.find((f) => f.answer !== null)
-            ?.field as Parameters<typeof fieldLabel>[1],
-        ),
-      ),
-    ],
-    ["answer", card.querySelector(".ds-node__body bdi") as Element],
-    ["empty padding", paddingPoint(card)],
-    ["open glyph", card.querySelector(".ds-node__open") as Element],
-  ]),
+  gesturesPlay(root, m, "situation", targetsOf),
 );
 
 export const PressAnywhereBrandPersonality: Story = nextStory("N4", "th", (root, m) =>
-  gesturesPlay(root, m, "identity-frame", (card) => [
-    ["title", card.querySelector(".ds-node__title") as Element],
-    ["state line", card.querySelector("[data-node-state]") as Element],
-    ["next tile", card.querySelector("[data-next-tile]") as Element],
-    ["empty padding", paddingPoint(card)],
-    ["open glyph", card.querySelector(".ds-node__open") as Element],
-  ]),
+  gesturesPlay(root, m, "identity-frame", targetsOf),
 );
 
 async function draftedCardsPlay(root: HTMLElement, m: Messages) {
@@ -600,12 +554,10 @@ async function draftedCardsPlay(root: HTMLElement, m: Messages) {
     await atWindow(width, height, async () => {
       await settled(root);
       for (const id of ["identity-frame", "core-idea"]) {
-        const card = nodeEl(root, id);
-        const line = card.querySelector("[data-node-state]") as HTMLElement;
-        await expect(textOf(line), `${id}: the state line`).toBe(m.business.draft.chosen);
-        await expect(textOf(card).split(m.business.draft.chosen)).toHaveLength(2);
-        await expect(card.offsetHeight, `${id}: card height`).toBeLessThanOrEqual(169);
+        await expect(headerWord(root, id)).toBe(m.business.next.rail.done);
+        await expect(madeWord(root, id)).toBe(m.business.draft.chosen);
       }
+      await expectRooms(root);
       await expectCardsApart(root);
     });
   }

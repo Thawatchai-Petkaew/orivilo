@@ -66,6 +66,7 @@ import {
 import { useOnePress } from "./one-press";
 import {
   NodeDraft,
+  nodeFrameFor,
   nodeMarkOf,
   NodeSlot,
   railMarkOf,
@@ -85,7 +86,7 @@ import {
   StepSide,
 } from "./step-panel";
 import { TrueHandles } from "./true-handles";
-import { CardRest } from "./board-card";
+import { CardBody } from "./board-card";
 import { StageLayer } from "./stage-lines";
 
 /**
@@ -290,17 +291,6 @@ function ReadyBoard({
     () => new Set(Object.keys(marks).filter((id) => marks[id] === "making")),
     [marks],
   );
-  const built = useMemo(() => boardGraphOf(view, m, making), [view, m, making]);
-  // The board writes selection and size back; the graph it was built from wins again when the view
-  // or the language changes.
-  const [held, setHeld] = useState<{ source: Graph; graph: Graph }>({
-    source: built,
-    graph: built,
-  });
-  const graph = useMemo(
-    () => (held.source === built ? held.graph : withSizesOf(held.graph, built)),
-    [held, built],
-  );
   // The step on screen: which node, and whether it was opened from its card or from the list.
   const [open, setOpen] = useState<StepAim | null>(null);
   const openId = open?.id;
@@ -316,13 +306,6 @@ function ReadyBoard({
   if (phaseNow !== null && phaseNow !== runPhase) setRunPhase(phaseNow);
   /** The person moved the board: the run's frames leave it where it is. */
   const moved = useRef(false);
-  const frameGraph = useMemo<FrameGraph>(
-    () => ({
-      edges: built.edges.map((edge) => [edge.source, edge.target] as const),
-      stages: BUSINESS_STAGES,
-    }),
-    [built],
-  );
   const grid = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const shell = useRef<HTMLDivElement>(null);
@@ -363,7 +346,38 @@ function ReadyBoard({
   const unsaved = (id: string) =>
     id !== openedId &&
     (id === "positioning" ? editor !== null : editors[id as FoundationId] !== undefined);
+  // While the run works there is no next step on any card either.
+  const turn = !quiet && step.kind === "next" ? step.node : undefined;
+  // The whole graph is worked out from the view on each render: thirteen nodes, their places fixed.
+  const unsavedKey = PATH_NODES.filter(unsaved).join();
+  const built = useMemo(
+    () =>
+      boardGraphOf(view, m, {
+        locale,
+        held: { halted: heldNow.halted, pending: heldNow.pending },
+        turn,
+        unsaved: (id) => unsavedKey.split(",").includes(id),
+      }),
+    [view, m, locale, heldNow.halted, heldNow.pending, turn, unsavedKey],
+  );
+  // The board writes selection and size back; the graph it was built from wins again when the view
+  // or the language changes.
+  const [held, setHeld] = useState<{ source: Graph; graph: Graph }>({
+    source: built,
+    graph: built,
+  });
+  const graph = useMemo(
+    () => (held.source === built ? held.graph : withSizesOf(held.graph, built)),
+    [held, built],
+  );
 
+  const frameGraph = useMemo<FrameGraph>(
+    () => ({
+      edges: built.edges.map((edge) => [edge.source, edge.target] as const),
+      stages: BUSINESS_STAGES,
+    }),
+    [built],
+  );
   // The graph is rebuilt by every save, so the selection is worked out from the open node.
   const selected = useMemo(
     () =>
@@ -475,15 +489,7 @@ function ReadyBoard({
     });
 
   const renderBody = (boardNode: BoardNode) => (
-    <CardRest
-      id={boardNode.id}
-      view={view}
-      step={step}
-      quiet={quiet}
-      held={heldNow}
-      sources={logo?.sources}
-      unsaved={unsaved(boardNode.id)}
-    />
+    <CardBody id={boardNode.id} view={view} held={heldNow} sources={logo?.sources} />
   );
 
   const saving = foundation?.pending ?? null;
@@ -558,7 +564,7 @@ function ReadyBoard({
     openedId === undefined ? null : (
       <StepBody key={openedId} label={title}>
         {openedId === "logo-mark" && openMark?.kind === "making" ? (
-          <NodeDraft view={view} id={openedId} mark={openMark} />
+          <NodeDraft view={view} id="logo-mark" mark={openMark} />
         ) : null}
         {opened === undefined ? null : (
           <BusinessNodeView
@@ -728,6 +734,11 @@ function ReadyBoard({
             label={m.business.board.label}
             renderBody={renderBody}
             onNodeOpen={openStep("node")}
+            // A jump from a node's menu is the person's move: no frame takes the view back.
+            onNodeJump={() => {
+              moved.current = true;
+              setFraming(false);
+            }}
           >
             <CanvasControls position="center" />
             <TrueHandles />
@@ -1028,6 +1039,7 @@ function PathRail({
   onOpen: (id: string) => void;
 }) {
   const m = useMessages();
+  const locale = useLocale();
   return (
     <div className="hidden @4xl:block">
       <RowList as="ol" density="compact" aria-label={m.business.next.path}>
@@ -1036,9 +1048,9 @@ function PathRail({
           // The next row is a rest row (design row R1): its glyph, its weight and its word mark it, on
           // the ground of the others, so the view holds one primary bar, the control's.
           const next = state === "next";
-          const marked = nodeMarkOf(view, id, held);
-          // The next row keeps its own glyph and word over a draft's.
-          const own = next && marked.kind !== "making" ? null : railMarkOf(m, marked, id);
+          const frame = nodeFrameFor(m, locale, view, id, { held });
+          // The next row keeps its own glyph and word over any state but a draft under way.
+          const own = next && frame.state !== "drafting" ? null : railMarkOf(m, frame);
           const Glyph = own?.Glyph ?? RAIL_GLYPH[state];
           const faint = own === null ? state === "waiting" : own.ink === "secondary";
           return (
