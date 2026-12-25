@@ -85,6 +85,9 @@ describe("the change exports", () => {
     "changeKindOf",
     "pictureHoldOf",
     "pictureWishOf",
+    "shownOf",
+    "boardDiff",
+    "previewOf",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });
