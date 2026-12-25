@@ -263,7 +263,7 @@ describe.each(["en", "th"] as const)("/business/[projectId]/guidebook in %s", (l
     expect(html.match(/<main[\s>]/g)).toHaveLength(1);
     expect(html.match(/<h1[^>]*>/g)).toHaveLength(1);
     expect(html).toContain(m.book.title);
-    expect(html.match(/data-book-page=/g)).toHaveLength(25);
+    expect(html.match(/data-book-page=/g)).toHaveLength(31);
     expect(html).toContain(`href="/business/${MINE}"`);
   });
 
@@ -403,7 +403,7 @@ describe("replay, with the visual nodes", () => {
     expect(second).toEqual(first);
     expect(first).toEqual(expected(true));
     const book = first as ReturnType<typeof expected>;
-    expect(book.pages).toHaveLength(25);
+    expect(book.pages).toHaveLength(31);
     // The competitors' colours are on page 6 by design; the view they were read from is not.
     expect(JSON.stringify(book)).not.toMatch(/"(?:foundation|restsOn|drafted|offers|reading)":/);
     expect(state.calls).toEqual(["business.open", "business.open"]);

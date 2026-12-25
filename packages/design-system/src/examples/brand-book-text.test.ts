@@ -27,6 +27,7 @@ describe("titles", () => {
   it("numbers the chapters and calls the pages after them the last page", () => {
     expect(sectionName(th, "brand")).toBe("01 แบรนด์");
     expect(sectionName(en, "colourType")).toBe("03 Colour and type");
+    expect(sectionName(th, "inUse")).toBe("04 ใช้งานจริง");
     expect(sectionName(en, null)).toBe("Last page");
   });
 

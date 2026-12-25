@@ -73,7 +73,7 @@ const standing = (patch: Record<string, unknown>) => (held: Record<string, unkno
 const BARE = savedOf({ name: TEA_NAME, intake: TEA_INTAKE });
 
 describe("the list of pages", () => {
-  it("holds the 25 pages of this card, each with its number in the prototype and its ground", () => {
+  it("holds the 31 pages with code of their own, each with its number in the prototype and its ground", () => {
     expect(BOOK_PAGES.map((p) => [p.proto, p.id, p.section, p.ground])).toEqual([
       [1, "cover", null, "cover"],
       [2, "contents", null, "panels"],
@@ -99,6 +99,12 @@ describe("the list of pages", () => {
       [32, "typefaces", "colourType", "panels"],
       [33, "typeSizes", "colourType", "paper"],
       [34, "thaiLatin", "colourType", "ink"],
+      [37, "mainPicture", "inUse", "photo"],
+      [39, "customerMessages", "inUse", "ink"],
+      [40, "sampleSite", "inUse", "violet"],
+      [42, "socialPosts", "inUse", "paper"],
+      [49, "icons", "inUse", "ink"],
+      [50, "onePage", "inUse", "panels"],
       [51, "notTested", null, "paper"],
     ]);
   });
@@ -150,7 +156,8 @@ describe("the settled brand", () => {
       ["brand", 3, "01", [4, 5, 6, 7, 8, 9]],
       ["logo", 10, "02", [11, 12, 13, 14, 15]],
       ["colourType", 16, "03", [17, 18, 19, 20, 21, 22, 23, 24]],
-      [null, 25, null, [25]],
+      // The page that closes the book is the last row of its last chapter.
+      ["inUse", 25, "04", [25, 26, 27, 28, 29, 30, 31]],
     ]);
     expect(book.contents.flatMap((c) => c.pages).filter((p) => p.asks)).toEqual([]);
     expect(book.waiting).toBe(0);
@@ -282,10 +289,11 @@ describe("rows 8 and 16: a page whose node is still empty", () => {
     expect(colour.bare).toBe(false);
   });
 
-  it("an empty project prints the contents and the last page, still numbered 2 and 25", () => {
+  it("an empty project prints the contents and the last page, still numbered 2 and 31", () => {
     const book = bookOf(savedOf({ name: "", intake: TEA_INTAKE }));
     const view = structuredClone(toBusinessView(BARE)) as BusinessView;
-    expect(book.pages.map((p) => p.n)).toHaveLength(25);
+    expect(sheet(book, "contents").n).toBe(2);
+    expect(sheet(book, "notTested").n).toBe(31);
     for (const node of view.foundation) {
       const held = node as unknown as Record<string, unknown>;
       if (held.id === "name") Object.assign(held, { name: null, drafted: null });
@@ -410,6 +418,7 @@ describe("row 12: a page resting on a node out of date", () => {
     expect(book.outOfDate).toEqual([
       { section: "brand", opens: "core-idea" },
       { section: "colourType", opens: "core-idea" },
+      { section: "inUse", opens: "core-idea" },
     ]);
     expect(book.print).toContain("idea");
   });
@@ -1471,5 +1480,87 @@ describe("row 5: the book is made of the person's words alone", () => {
     });
     expect(view.nodes.some((n) => n.fields.some((f) => f.readings.length > 0))).toBe(true);
     expect(bookPagesOf(view)).toEqual(bookOf(without));
+  });
+});
+
+// ORV-377 rows 2, 4, 5, 6 and 10: what the pages of chapter 04 take from the board.
+describe("the pages in use", () => {
+  const book = bookOf(TEA);
+  const USED = ["mainPicture", "customerMessages", "sampleSite", "socialPosts"] as const;
+
+  it("stand on the core idea, with no picture, while there is no mood board and no brand words", () => {
+    for (const id of USED) expect(value(book, id), id).toMatchObject({ picture: null });
+    const idea = value(book, "mainPicture").line.whole.text;
+    expect(value(book, "sampleSite").line.whole.text).toBe(idea);
+    expect(value(book, "customerMessages").notice.whole.text).toBe(idea);
+    expect(value(book, "onePage").key).toMatchObject({
+      kind: "idea",
+      text: { whole: { text: idea } },
+    });
+    expect(value(book, "customerMessages").reply).toMatchObject({
+      from: "positioning",
+      text: { whole: { text: TEA_STATEMENT } },
+    });
+    expect(must(value(book, "socialPosts").second).whole.text).not.toBe("");
+    expect(value(book, "socialPosts").third).toBeNull();
+  });
+
+  it("say who made them, and that rules worked the icons out", () => {
+    for (const id of USED) expect(sheet(book, id).by, id).toBe("own");
+    expect(sheet(book, "icons")).toMatchObject({ by: "rules", mark: null, logoArt: null });
+  });
+
+  it("name the logo where it stands, and never on the icons or the contents", () => {
+    for (const id of [...USED, "onePage"] as const) {
+      expect(sheet(book, id).logoArt, id).not.toBeNull();
+    }
+    expect(sheet(book, "contents").logoArt).toBeNull();
+  });
+
+  it("ask for the core idea, and the icons for the colour, and are not printed", () => {
+    const bare = bookOf(BARE);
+    for (const id of [...USED, "onePage"] as const) {
+      expect(sheet(bare, id), id).toMatchObject({ value: null, opens: "core-idea" });
+    }
+    expect(sheet(bare, "icons")).toMatchObject({ value: null, opens: "color" });
+    const inUse = BOOK_PAGES.filter((p) => p.section === "inUse").map((p) => p.id);
+    expect(inUse).toHaveLength(6);
+    expect(bare.print.filter((id) => inUse.includes(id))).toEqual([]);
+  });
+
+  it("have a symbol only with a picked logo that has one", () => {
+    for (const id of USED) expect(value(book, id).symbolic, id).toBe(true);
+    const noLogo = changed("logo-mark", (held) =>
+      Object.assign(held, { round: null, pick: null, drafted: null }),
+    );
+    for (const id of USED) expect(value(noLogo, id).symbolic, id).toBe(false);
+    expect(sheet(noLogo, "mainPicture").logoArt).toBeNull();
+    const nameAlone = structuredClone(TEA);
+    must(nameAlone.logo?.picked).frame.logoType = "wordmark";
+    for (const id of USED) expect(value(bookOf(nameAlone), id).symbolic, id).toBe(false);
+  });
+
+  it("give the brand's own values and typefaces on one page", () => {
+    const page = value(book, "onePage");
+    expect(must(page.colours[0])).toMatchObject({ hex: "#5A7D61", roles: ["main"] });
+    expect(page.colours.flatMap((colour) => colour.roles)).toEqual([
+      "main",
+      "text",
+      "onDark",
+      "background",
+    ]);
+    expect(must(page.faces).map((f) => f.role)).toEqual(["heading", "body"]);
+    expect(page.sample).toBe("กขค Aa 123");
+  });
+
+  it("give the grounds of their corners", () => {
+    const { theme } = book;
+    expect(sheet(book, "mainPicture").corners).toEqual(sheet(book, "sampleSite").corners);
+    expect(theme.signature).toBe("#5A7D61");
+    expect(sheet(book, "onePage").corners).toEqual(["signature", "canvas", "signature", "canvas"]);
+    expect(new Set(sheet(book, "socialPosts").corners)).toEqual(new Set(["canvas"]));
+    expect(new Set(sheet(book, "icons").corners)).toEqual(new Set(["dark"]));
+    expect(new Set(sheet(book, "customerMessages").corners)).toEqual(new Set(["dark"]));
+    expect(new Set(sheet(book, "mainPicture").corners)).toEqual(new Set(["signature"]));
   });
 });

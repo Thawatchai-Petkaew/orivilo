@@ -59,6 +59,20 @@ import {
   Upload,
   UserRound,
   X,
+  Calendar,
+  CreditCard,
+  Gift,
+  Globe,
+  Heart,
+  House,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Package,
+  Phone,
+  ShoppingBag,
+  Truck,
+  User,
   type LucideIcon,
 } from "lucide-react";
 
@@ -69,7 +83,7 @@ import {
  * icons from this file only, never from `lucide-react` directly (lint), so the defaults below
  * hold everywhere and only the named glyphs reach the bundle.
  *
- * All 60 glyphs are Lucide today. A glyph Lucide lacks is drawn here as inline SVG on a 20 grid,
+ * All 74 glyphs are Lucide today. A glyph Lucide lacks is drawn here as inline SVG on a 20 grid,
  * stroke 2, round caps and joins, `currentColor`, `aria-hidden`.
  */
 export type IconProps = Omit<SVGProps<SVGSVGElement>, "children">;
@@ -177,3 +191,26 @@ export const FillEmptyIcon = lucide(CircleDashed, "FillEmptyIcon");
 export const FillPartialIcon = lucide(CircleDotDashed, "FillPartialIcon");
 export const FillSummarizedIcon = lucide(CircleCheck, "FillSummarizedIcon");
 export const FillUnlinkedIcon = lucide(Unlink, "FillUnlinkedIcon");
+
+/**
+ * The sixteen a customer's Brand Book shows in the brand's colour (ORV-377, page 49): what any shop
+ * needs, the same for every brand. They are pictures on that page and never a control of ours.
+ */
+export const BRAND_ICONS = [
+  lucide(House, "BrandHouseIcon"),
+  lucide(ShoppingBag, "BrandShoppingBagIcon"),
+  lucide(Package, "BrandPackageIcon"),
+  lucide(Truck, "BrandTruckIcon"),
+  lucide(Clock, "BrandClockIcon"),
+  lucide(Calendar, "BrandCalendarIcon"),
+  lucide(MapPin, "BrandMapPinIcon"),
+  lucide(Phone, "BrandPhoneIcon"),
+  lucide(MessageCircle, "BrandMessageCircleIcon"),
+  lucide(Mail, "BrandMailIcon"),
+  lucide(Heart, "BrandHeartIcon"),
+  lucide(Gift, "BrandGiftIcon"),
+  lucide(CreditCard, "BrandCreditCardIcon"),
+  lucide(Search, "BrandSearchIcon"),
+  lucide(User, "BrandUserIcon"),
+  lucide(Globe, "BrandGlobeIcon"),
+] as const;

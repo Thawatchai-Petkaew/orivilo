@@ -1,4 +1,4 @@
-import { BOOK_SPECIMENS } from "@orivilo/intent-engine";
+import { BOOK_PAGES, BOOK_SPECIMENS } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n/LocaleProvider";
@@ -47,7 +47,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The Brand Book of one project (ORV-361): 25 pages put together by fixed rules from what is on the board, with no AI, one under the other with print and download. Every brand here is a made-up fixture, and the logos are shapes drawn by hand in code.",
+          "The Brand Book of one project (ORV-361): 31 pages put together by fixed rules from what is on the board, with no AI, one under the other with print and download. Every brand here is a made-up fixture, and the logos are shapes drawn by hand in code.",
       },
     },
   },
@@ -72,7 +72,9 @@ export const LongPage: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { level: 1, name: words.title })).toBeVisible();
-    await expect(canvasElement.querySelectorAll("[data-book-page]")).toHaveLength(25);
+    await expect(canvasElement.querySelectorAll("[data-book-page]")).toHaveLength(
+      BOOK_PAGES.length,
+    );
     // Row 1: the signature, the text colour on it and the background, light and dark.
     const colours = textOf(sheet(canvasElement, "colours"));
     for (const hex of ["#5A7D61", "#FFFFFF", "#8CAC92", TEA.book.theme.canvas]) {
@@ -209,7 +211,7 @@ export const PrintLeavesOut: Story = {
     await expect(printed.map((el) => el.dataset["bookItem"])).toEqual(BARE.book.print);
     await expect(printed.at(-1)?.classList.contains("bk-last")).toBe(true);
     await expect(textOf(canvasElement)).toContain(
-      fill(words.printEmpty, { n: 25 - BARE.book.print.length }),
+      fill(words.printEmpty, { n: BOOK_PAGES.length - BARE.book.print.length }),
     );
     // A page that asks stays on screen and says what fills it, with a press that opens that step.
     const idea = sheet(canvasElement, "idea");

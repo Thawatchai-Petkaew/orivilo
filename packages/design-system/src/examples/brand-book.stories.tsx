@@ -1,4 +1,4 @@
-import type { BookSheetId } from "@orivilo/intent-engine";
+import { BOOK_PAGES, type BookSheetId } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { LocaleProvider } from "../i18n/LocaleProvider";
@@ -21,7 +21,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The pages of the Brand Book (ORV-361): 25 pages painted in the brand's own colours, put together by fixed rules from what is on the board, with no AI. Every brand here is a made-up fixture, and the logos are shapes drawn by hand in code.",
+          "The pages of the Brand Book (ORV-361): 31 pages painted in the brand's own colours, put together by fixed rules from what is on the board, with no AI. Every brand here is a made-up fixture, and the logos are shapes drawn by hand in code.",
       },
     },
   },
@@ -128,13 +128,14 @@ export const NightEnglishLogo = audit(NIGHT, "en", "sheet", "logo");
 export const NightEnglishColour = audit(NIGHT, "en", "sheet", "colour");
 export const NightPhoneColour = audit(NIGHT, "en", "phone", "colour");
 
-const ALL = Object.values(GROUPS).flat();
+/** The pages of chapter 04 are checked in `brand-book-in-use.stories.tsx`. */
+const ALL = BOOK_PAGES.map((page) => page.id);
 
-/** All 25 pages of a brand, one under the other, for looking at. */
+/** All 31 pages of a brand, one under the other, for looking at. */
 const all = (fixture: BookFixture, locale: Locale, form: Form = "sheet"): Story => ({
   render: () => <Pages fixture={fixture} locale={locale} form={form} ids={ALL} />,
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelectorAll("[data-book-page]")).toHaveLength(25);
+    await expect(canvasElement.querySelectorAll("[data-book-page]")).toHaveLength(31);
   },
 });
 

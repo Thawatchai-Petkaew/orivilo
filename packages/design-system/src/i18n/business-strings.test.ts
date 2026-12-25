@@ -498,6 +498,70 @@ const BOOK_KEYS = [
   "business.book.market.more",
 ];
 
+/**
+ * Chapter 04 of the Brand Book (ORV-377 design section 4), English then Thai. The titles of pages 37,
+ * 39 and 40 stand in the contents only, and are not in the design's table.
+ */
+const IN_USE: ReadonlyArray<readonly [key: string, en: string, th: string]> = [
+  ["chapter.inUse", "In use", "ใช้งานจริง"],
+  ["page.mainPicture", "The brand's main picture", "ภาพหลักของแบรนด์"],
+  ["page.customerMessages", "Messages to customers", "ข้อความถึงลูกค้า"],
+  ["page.sampleSite", "A sample website", "ตัวอย่างเว็บไซต์"],
+  ["page.socialPosts", "Social posts", "โพสต์โซเชียล"],
+  ["page.icons", "Icons in the brand's colour", "ไอคอนในสีของแบรนด์"],
+  ["page.onePage", "The brand on one page", "แบรนด์ในหน้าเดียว"],
+  ["use.site", "Sample, this website does not exist yet", "ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง"],
+  ["use.talk", "Sample messages, not a real conversation", "ตัวอย่างข้อความ ไม่ใช่บทสนทนาจริง"],
+  ["use.asks.doubt", "I am not sure yet", "ยังลังเลอยู่เลย"],
+  ["use.asks.hello", "Hi, I have a question", "สวัสดี ขอสอบถามหน่อย"],
+  ["use.asks.else", "Hi, can you tell me more?", "สนใจ ขอรายละเอียดหน่อย"],
+  ["use.menu.home", "Home", "หน้าแรก"],
+  ["use.menu.about", "About us", "เกี่ยวกับเรา"],
+  ["use.menu.contact", "Contact", "ติดต่อ"],
+  ["use.more", "See more", "ดูเพิ่มเติม"],
+  ["use.posts", "Samples, not posted anywhere", "ตัวอย่าง ยังไม่ได้โพสต์จริง"],
+  [
+    "use.icons",
+    "One set, one line weight, for menus, signs and the website",
+    "ชุดเดียว เส้นหนาเท่ากันทุกตัว ใช้กับเมนู ป้าย และเว็บไซต์",
+  ],
+  [
+    "use.iconsNote",
+    "The free Lucide set, the same for every brand",
+    "ไอคอนฟรีชุด Lucide ชุดเดียวกันทุกแบรนด์",
+  ],
+  [
+    "use.one",
+    "The whole brand in short, to talk with a sign maker or a printer",
+    "สรุปทั้งแบรนด์ ไว้คุยกับร้านป้ายและโรงพิมพ์",
+  ],
+  [
+    "use.oneNote",
+    "These are screen values. Print will differ, so look at a printed proof first.",
+    "เป็นค่าสีของหน้าจอ สีบนงานพิมพ์จะต่างไป ให้ดูตัวอย่างพิมพ์ก่อน",
+  ],
+  ["use.colour.main", "Main colour", "สีหลัก"],
+  ["use.colour.text", "Text", "ตัวอักษร"],
+  ["use.colour.onDark", "On dark", "บนพื้นเข้ม"],
+  ["use.colour.background", "Background", "พื้นหลัง"],
+  ["use.face.heading", "Headings", "หัวข้อ"],
+  ["use.face.body", "Body text", "เนื้อความ"],
+  ["use.line", "Key line", "ประโยคหลัก"],
+  ["use.idea", "Core idea", "ไอเดียหลัก"],
+  ["use.character", "Personality", "บุคลิก"],
+];
+const IN_USE_KEYS = IN_USE.map(([key]) => `business.book.${key}`);
+
+describe("Brand Book in use, strings", () => {
+  it.each(LOCALES)("%s: holds every line word for word", (locale) => {
+    const catalog = messagesFor(locale).business.book;
+    for (const [key, english, thai] of IN_USE) {
+      const words = String(at(catalog, key)).replaceAll("\u200B", "");
+      expect(words, key).toBe(locale === "en" ? english : thai);
+    }
+  });
+});
+
 describe("Brand Book, strings", () => {
   it("reads the entries of the design's words table", () => {
     expect(BOOK_ROWS.length).toBeGreaterThan(220);
@@ -530,6 +594,7 @@ describe("business catalog", () => {
         [
           ...SPEC_KEYS,
           ...BOOK_KEYS,
+          ...IN_USE_KEYS,
           ...GUIDEBOOK_KEYS,
           ...LOGO_KEYS,
           ...DRAFT_MARK_KEYS,

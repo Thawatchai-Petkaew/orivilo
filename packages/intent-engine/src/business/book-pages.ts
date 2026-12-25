@@ -47,6 +47,21 @@ import {
   type BookTheme,
   type BookVerdict,
 } from "./book-paint";
+import {
+  type BookCustomerMessages,
+  type BookIcons,
+  type BookMainPicture,
+  type BookOnePage,
+  type BookSampleSite,
+  type BookSocialPosts,
+  type BookUse,
+  bookCustomerMessagesOf,
+  bookMainPictureOf,
+  bookOnePageOf,
+  bookSampleSiteOf,
+  bookSocialPostsOf,
+  bookUsePaintOf,
+} from "./book-in-use";
 import { bookRingOf, type BookRing } from "./book-ring";
 import type { LogoTypeOutcome } from "./expression";
 import { type AxisPoint, MARK_NUMBERS, type MarkRef } from "./foundation-marks";
@@ -330,13 +345,22 @@ export function bookMakersOf(
   });
 }
 
-export type BookSection = "brand" | "logo" | "colourType";
-/** The chapters that hold a page, in the order of the book. In use joins with its first page. */
-export const BOOK_SECTIONS: readonly BookSection[] = ["brand", "logo", "colourType"];
+export type BookSection = "brand" | "logo" | "colourType" | "inUse";
+/** The chapters that hold a page, in the order of the book. */
+export const BOOK_SECTIONS: readonly BookSection[] = ["brand", "logo", "colourType", "inUse"];
 
 /** The name of a page's ground in the prototype (ORV-323 design section 2.4). */
 export type BookGround =
-  "cover" | "panels" | "open" | "open-1" | "open-2" | "ink" | "paper" | "violet" | "board";
+  | "cover"
+  | "panels"
+  | "open"
+  | "open-1"
+  | "open-2"
+  | "ink"
+  | "paper"
+  | "violet"
+  | "board"
+  | "photo";
 
 export type BookSheetId =
   | "cover"
@@ -363,6 +387,12 @@ export type BookSheetId =
   | "typefaces"
   | "typeSizes"
   | "thaiLatin"
+  | "mainPicture"
+  | "customerMessages"
+  | "sampleSite"
+  | "socialPosts"
+  | "icons"
+  | "onePage"
   | "notTested";
 
 /** A logo picture, read through the draft route by its id. */
@@ -701,6 +731,12 @@ export type BookSheetValue =
       /** The keys of the short rules. */
       rules: string[];
     }
+  | BookMainPicture
+  | BookCustomerMessages
+  | BookSampleSite
+  | BookSocialPosts
+  | BookIcons
+  | BookOnePage
   | {
       page: "notTested";
       hasLogo: boolean;
@@ -728,6 +764,8 @@ type Read = {
   value: BookSheetValue;
   /** The nodes whose value the page shows now; else those of the record that hold one. */
   shows?: readonly BookPageNode[];
+  /** Who made the page, where it is not who made its main value. */
+  by?: BookBy;
   /** The step that fills an empty part, when no mark opens another. */
   opens?: BookNode | null;
 };
@@ -749,6 +787,8 @@ export type BookPageRecord = {
   own?: true;
   /** What of the logo stands on the page: the logo itself, or a piece of it. */
   art?: "logo" | "piece";
+  /** A photograph from AI may stand on the page: then its label does too (ORV-377, row 11). */
+  photos?: true;
   /** Several fields: the row at the foot names the first step only. */
   split?: true;
   /** Null while the board holds nothing for the page. */
@@ -1018,6 +1058,29 @@ function pairLinesOf(texts: readonly string[], box: BookRoom, name: string): Boo
   return setAt(found ?? Math.min(...box.steps));
 }
 
+/** What the pages of chapter 04 are made from. The mood board and the brand words are not there yet. */
+const useOf = (context: Context): BookUse => {
+  const { values, theme, name } = context;
+  return {
+    name,
+    theme,
+    symbolic: logoOf(context) !== null && !nameAloneOf(context),
+    idea: values["core-idea"],
+    positioning: values.positioning,
+    personality: values["identity-frame"]?.person ?? null,
+    pictures: null,
+    words: null,
+  };
+};
+
+/** A page of chapter 04: empty without its value. */
+const usePage =
+  (make: (use: BookUse) => BookSheetValue | null) =>
+  (context: Context): Read | null => {
+    const value = make(useOf(context));
+    return value === null ? null : { value };
+  };
+
 /** The pages of this card, in the order of the book. */
 export const BOOK_PAGES: readonly BookPageRecord[] = [
   {
@@ -1057,7 +1120,6 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     ground: "panels",
     nodes: [],
     asks: null,
-    art: "piece",
     read: ({ theme }) => ({
       value: {
         page: "contents",
@@ -1881,6 +1943,80 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     }),
   },
   {
+    id: "mainPicture",
+    proto: 37,
+    section: "inUse",
+    ground: "photo",
+    nodes: ["core-idea", "logo-mark", "color"],
+    asks: "core-idea",
+    art: "logo",
+    photos: true,
+    read: usePage(bookMainPictureOf),
+  },
+  {
+    id: "customerMessages",
+    proto: 39,
+    section: "inUse",
+    ground: "ink",
+    nodes: ["core-idea", "positioning", "name", "logo-mark", "color"],
+    asks: "core-idea",
+    art: "piece",
+    photos: true,
+    read: usePage(bookCustomerMessagesOf),
+  },
+  {
+    id: "sampleSite",
+    proto: 40,
+    section: "inUse",
+    ground: "violet",
+    nodes: ["core-idea", "positioning", "logo-mark", "color"],
+    asks: "core-idea",
+    art: "piece",
+    photos: true,
+    read: usePage(bookSampleSiteOf),
+  },
+  {
+    id: "socialPosts",
+    proto: 42,
+    section: "inUse",
+    ground: "paper",
+    nodes: ["core-idea", "identity-frame", "logo-mark", "color"],
+    asks: "core-idea",
+    art: "logo",
+    photos: true,
+    read: usePage(bookSocialPostsOf),
+  },
+  {
+    id: "icons",
+    proto: 49,
+    section: "inUse",
+    ground: "ink",
+    nodes: ["color"],
+    asks: "color",
+    // The set is the same for every brand, and only its colour is the brand's: no person drew it.
+    read: colourPage((_, { theme }) => ({
+      value: { page: "icons", paint: bookUsePaintOf(theme) },
+      by: "rules",
+    })),
+  },
+  {
+    id: "onePage",
+    proto: 50,
+    section: "inUse",
+    ground: "panels",
+    nodes: ["logo-mark", "color", "typography", "core-idea", "identity-frame"],
+    asks: "core-idea",
+    art: "logo",
+    split: true,
+    read: (context) => {
+      const faces = context.values.typography;
+      const script = bookScriptOf(faces);
+      const rows = faces === null ? null : bookFacesOf(faces, script);
+      const value = bookOnePageOf(useOf(context), paletteOf(context), rows, script);
+      return value === null ? null : { value };
+    },
+  },
+  {
     id: "notTested",
     proto: 51,
     section: null,
@@ -1939,6 +2075,7 @@ export const BOOK_PAGE_FOOT: Partial<Record<BookSheetId, { room: number; last: n
   reads: { room: 356, last: 560 },
   colourRules: { room: 650, last: 560 },
   typefaces: { room: 436, last: 560 },
+  onePage: { room: 380, last: 702 },
 };
 
 /**
@@ -2054,7 +2191,14 @@ function cornersOf(value: BookSheetValue | null): BookSheet["corners"] {
     case "logoIdea":
     case "onDark":
     case "thaiLatin":
+    case "customerMessages":
+    case "icons":
       return four("dark");
+    case "mainPicture":
+    case "sampleSite":
+      return four("signature");
+    case "onePage":
+      return ["signature", "canvas", "signature", "canvas"];
     case "positioning":
       return ["deep", "deep", "deep", value.value === null ? "deep" : "signatureDark"];
     case "doNot":
@@ -2073,6 +2217,7 @@ function cornersOf(value: BookSheetValue | null): BookSheet["corners"] {
     case "primary":
     case "colours":
     case "typeSizes":
+    case "socialPosts":
     case "notTested":
       return four("canvas");
   }
@@ -2137,7 +2282,7 @@ function sheetOf(context: Context, record: BookPageRecord, n: number): BookSheet
     const found = bookStateOf(view, values, shows);
     state = {
       ...found,
-      by: record.own ? "own" : found.by,
+      by: read.by ?? (record.own ? "own" : found.by),
       opens: found.opens ?? read.opens ?? null,
       after: null,
     };
@@ -2157,27 +2302,30 @@ function sheetOf(context: Context, record: BookPageRecord, n: number): BookSheet
   };
 }
 
-/** The columns of the contents: every page of the list, the ones that ask flagged. */
+/**
+ * The columns of the contents: every page of the list, the ones that ask flagged. The pages after
+ * the chapters are the last rows of the last chapter, whose column is then never bare.
+ */
 function contentsOf(pages: readonly BookSheet[]): BookColumn[] {
   const openers = new Set(BOOK_PAGES.filter((r) => r.opener).map((r) => r.id));
   // The cover and the contents stand before the chapters and are not listed.
   const after = pages.filter((p) => p.section === null && p.id !== "cover" && p.id !== "contents");
-  const rowsOf = (list: readonly BookSheet[]) =>
-    list.map(({ id, n, value }) => ({ id, n, asks: value === null }));
-  return [
-    ...BOOK_SECTIONS.map((section, i) => {
-      const all = pages.filter((p) => p.section === section);
-      const listed = rowsOf(all.filter((p) => !openers.has(p.id)));
-      return {
-        section,
-        from: all[0]?.n ?? 0,
-        numeral: `0${i + 1}`,
-        bare: listed.every((p) => p.asks),
-        pages: listed,
-      };
-    }),
-    { section: null, from: after[0]?.n ?? 0, numeral: null, bare: false, pages: rowsOf(after) },
-  ];
+  return BOOK_SECTIONS.map((section, i) => {
+    const all = pages.filter((p) => p.section === section);
+    const last = i === BOOK_SECTIONS.length - 1 ? after : [];
+    const listed = [...all.filter((p) => !openers.has(p.id)), ...last].map(({ id, n, value }) => ({
+      id,
+      n,
+      asks: value === null,
+    }));
+    return {
+      section,
+      from: all[0]?.n ?? 0,
+      numeral: `0${i + 1}`,
+      bare: listed.every((p) => p.asks),
+      pages: listed,
+    };
+  });
 }
 
 const cutOf = ({ logoType, name }: LogoMarkPick["frame"]): BookCut => ({

@@ -20,6 +20,7 @@ export const SECTION_NO: Record<BookSection, string> = {
   brand: "01",
   logo: "02",
   colourType: "03",
+  inUse: "04",
 };
 
 export const chapterName = (m: Messages, section: BookSection | null): string =>

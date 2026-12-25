@@ -1,0 +1,668 @@
+/*
+ * Chapter 04 of the customer's Brand Book (ORV-377 design section 2), on the unit, the grounds and
+ * the type of `book.css`. A thing on a page (a card, a window, a post, a tile) has rounded corners
+ * and the window alone a shadow; the book's own fields stay square and touch. Every size is a number
+ * of the page's own unit, and every colour a `--bk-*` property set from the record.
+ */
+
+/* ----- what the pages share ----- */
+:where(.bk-page) .use-thing {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(var(--u) * 22);
+}
+/* An edge line stands over what fills the thing. */
+:where(.bk-page) :is(.use-thing, .use-field).box {
+  box-shadow: none;
+}
+:where(.bk-page) :is(.use-thing, .use-field).box::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 calc(var(--u) * 1) var(--bk-line);
+}
+/* Where a picture would stand: the colour, running to its edges away from the light of its ink. */
+:where(.bk-page) .use-field {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bk-signature);
+  background-image: radial-gradient(
+    88% 116% at var(--bk-at, 50% 46%),
+    var(--bk-signature) 22%,
+    var(--bk-far) 100%
+  );
+  color: var(--bk-on-signature);
+}
+:where(.bk-page) .use-giant {
+  position: absolute;
+  left: calc(var(--u) * var(--bk-x));
+  top: calc(var(--u) * var(--bk-y));
+  width: calc(var(--u) * var(--bk-w));
+  height: auto;
+  fill: currentcolor;
+  fill-opacity: var(--bk-giant, 0.17);
+}
+:where(.bk-page) .use-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--u) * 66);
+  height: calc(var(--u) * 66);
+  border-radius: calc(var(--u) * 17);
+}
+:where(.bk-page) .use-tile > .logo {
+  width: 66%;
+  height: 66%;
+}
+:where(.bk-page) .use-tile.round {
+  width: calc(var(--u) * 52);
+  height: calc(var(--u) * 52);
+  border-radius: 50%;
+}
+:where(.bk-page) .use-tile.app {
+  width: calc(var(--u) * 168);
+  height: calc(var(--u) * 168);
+  border-radius: calc(var(--u) * 40);
+}
+:where(.bk-page) .use-tile.bare {
+  width: calc(var(--u) * 54);
+  height: calc(var(--u) * 54);
+  border-radius: 0;
+}
+:where(.bk-page) .use-tile.bare > .logo {
+  width: 100%;
+  height: 100%;
+}
+:where(.bk-page) .use-logo {
+  width: calc(var(--u) * var(--bk-w));
+  height: calc(var(--u) * var(--bk-h));
+}
+/* A picture that could not be cut keeps its white square, as large as the place holds. */
+:where(.bk-page) .use-logo > .own-white {
+  width: min(100%, calc(var(--u) * var(--bk-h)));
+  height: auto;
+}
+:where(.bk-page) .use-logo:has(> .own-white) {
+  height: auto;
+}
+:where(.bk-page) .use-logo.named {
+  width: auto;
+  height: auto;
+}
+:where(.bk-page) .use-mark {
+  flex: none;
+  width: auto;
+  fill: currentcolor;
+}
+:where(.bk-page) .big.use-reading {
+  font-family: var(--ds-font-body);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+/* 37 the main picture */
+:where(.bk-page) .use-cover {
+  --bk-at: 72% 46%;
+  position: absolute;
+  inset: 0;
+}
+/* The symbol fades under the rows at the head and the foot, so no word of theirs stands on it. */
+:where(.bk-page) .use-cover > .use-field > .use-giant {
+  mask-image: linear-gradient(
+    transparent calc(var(--u) * 296),
+    var(--bk-black) calc(var(--u) * 376) calc(var(--u) * 840),
+    transparent calc(var(--u) * 900)
+  );
+}
+:where(.bk-page) .use-end {
+  position: absolute;
+  right: calc(var(--u) * 64);
+  bottom: calc(var(--u) * 104);
+}
+:where(.bk-page) .use-end.named {
+  width: calc(var(--u) * 307);
+  text-align: end;
+}
+/* 39 messages to customers */
+:where(.bk-page) .use-tiles {
+  position: absolute;
+  inset: calc(var(--u) * 102) calc(var(--u) * 51) calc(var(--u) * 96);
+}
+:where(.bk-page) .use-tiles > .use-thing {
+  position: absolute;
+  height: calc(var(--u) * 291);
+}
+:where(.bk-page) .use-notice {
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 660);
+}
+:where(.bk-page) .use-tab {
+  right: 0;
+  top: 0;
+  width: calc(var(--u) * 498);
+}
+:where(.bk-page) .use-app {
+  left: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 330);
+}
+:where(.bk-page) .use-chat {
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--u) * 828);
+  padding: calc(var(--u) * 24) calc(var(--u) * 40) calc(var(--u) * 26);
+  background: var(--bk-card);
+}
+:where(.bk-page) .use-tiles[data-alone] > .use-chat {
+  width: 100%;
+}
+:where(.bk-page) .use-chat-says {
+  color: var(--bk-grey-on-card);
+}
+:where(.bk-page) .use-bubble {
+  max-width: calc(var(--u) * 668);
+  padding: calc(var(--u) * 10) calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 24);
+}
+:where(.bk-page) .use-bubble.asks {
+  align-self: flex-end;
+  margin-block: auto;
+  border-end-end-radius: calc(var(--u) * 6);
+}
+:where(.bk-page) .use-bubble.answers {
+  border-end-start-radius: calc(var(--u) * 6);
+}
+:where(.bk-page) .use-answer {
+  display: flex;
+  gap: calc(var(--u) * 16);
+  align-items: flex-end;
+}
+:where(.bk-page) .use-card {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--u) * 88);
+  top: 50%;
+  display: flex;
+  gap: calc(var(--u) * 18);
+  align-items: center;
+  width: calc(var(--u) * 484);
+  padding: calc(var(--u) * 20) calc(var(--u) * 22);
+  border-radius: calc(var(--u) * 26);
+  transform: translateY(-50%);
+}
+:where(.bk-page) .use-card-words {
+  min-width: 0;
+}
+:where(.bk-page) .use-sheet {
+  position: absolute;
+  inset: calc(var(--u) * 84) 0 0 calc(var(--u) * 48);
+  padding: calc(var(--u) * 16) 0 0 calc(var(--u) * 20);
+  border-start-start-radius: calc(var(--u) * 18);
+}
+:where(.bk-page) .use-tab-name {
+  display: flex;
+  gap: calc(var(--u) * 12);
+  align-items: center;
+  font-weight: 500;
+}
+:where(.bk-page) .use-tab-name > .use-mark {
+  height: calc(var(--u) * 26);
+  color: var(--bk-logo);
+}
+/* The bar runs off the end of the page, as the page does. */
+:where(.bk-page) .use-address {
+  margin-top: calc(var(--u) * 14);
+  padding: calc(var(--u) * 10) calc(var(--u) * 22);
+  border-start-start-radius: calc(var(--u) * 26);
+  border-end-start-radius: calc(var(--u) * 26);
+  background: var(--bk-bar);
+  color: var(--bk-grey-on-bar);
+}
+/* 40 a sample website */
+:where(.bk-page) .use-window {
+  position: absolute;
+  left: calc(var(--u) * 130);
+  top: calc(var(--u) * 92);
+  width: calc(var(--u) * 1020);
+  height: calc(var(--u) * 602);
+  overflow: hidden;
+  border-radius: calc(var(--u) * 20);
+  /* Thrown in the ground's own far shade: the row at the foot stands on it, and reads no worse. */
+  box-shadow: 0 calc(var(--u) * 30) calc(var(--u) * 70) var(--bk-far);
+}
+:where(.bk-page) .use-bar {
+  display: flex;
+  gap: calc(var(--u) * 9);
+  align-items: center;
+  height: calc(var(--u) * 46);
+  padding: 0 calc(var(--u) * 20);
+  background: var(--bk-bar);
+}
+:where(.bk-page) .use-bar > i {
+  flex: none;
+  width: calc(var(--u) * 13);
+  height: calc(var(--u) * 13);
+  border-radius: 50%;
+  background: var(--bk-dot);
+}
+:where(.bk-page) .use-bar > p {
+  width: calc(var(--u) * 460);
+  margin-inline-start: calc(var(--u) * 18);
+  padding: calc(var(--u) * 3) calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 16);
+  color: var(--bk-m);
+}
+:where(.bk-page) .use-site-head {
+  display: flex;
+  gap: calc(var(--u) * 32);
+  align-items: center;
+  justify-content: space-between;
+  height: calc(var(--u) * 76);
+  padding: 0 calc(var(--u) * 40);
+}
+:where(.bk-page) .use-site-logo {
+  display: flex;
+  gap: calc(var(--u) * 12);
+  align-items: center;
+  min-width: 0;
+}
+:where(.bk-page) .use-site-logo > :not(.hd) {
+  color: var(--bk-logo);
+}
+:where(.bk-page) .use-site-logo > .use-mark {
+  height: calc(var(--u) * 36);
+}
+:where(.bk-page) .use-word {
+  width: auto;
+  max-width: calc(var(--u) * 480);
+  height: calc(var(--u) * 24);
+  fill: currentcolor;
+}
+:where(.bk-page) .use-menu {
+  display: flex;
+  flex: none;
+  gap: calc(var(--u) * 32);
+  font-weight: 500;
+}
+:where(.bk-page) .use-site-words {
+  position: absolute;
+  left: calc(var(--u) * 40);
+  top: calc(var(--u) * 122);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: calc(var(--u) * 16);
+  width: calc(var(--u) * 440);
+  height: calc(var(--u) * 480);
+  padding-bottom: calc(var(--u) * 20);
+}
+:where(.bk-page) .use-button {
+  margin-top: calc(var(--u) * 6);
+  padding: calc(var(--u) * 11) calc(var(--u) * 32) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 30);
+}
+:where(.bk-page) .use-site-side {
+  --bk-giant: 0.22;
+  inset: calc(var(--u) * 122) 0 0 calc(var(--u) * 504);
+  border-start-start-radius: calc(var(--u) * 20);
+  border-end-end-radius: calc(var(--u) * 20);
+}
+/* 42 social posts */
+:where(.bk-page) .use-posts {
+  position: absolute;
+  left: calc(var(--u) * 51);
+  top: calc(var(--u) * 222);
+  display: grid;
+  grid-template-columns: repeat(3, calc(var(--u) * 379));
+  gap: calc(var(--u) * 20);
+}
+:where(.bk-page) .use-post {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(var(--u) * 472);
+  padding: calc(var(--u) * 34) calc(var(--u) * 36);
+}
+:where(.bk-page) .use-post.two {
+  justify-content: flex-end;
+  padding: 0;
+}
+:where(.bk-page) .use-post.two > .use-field {
+  --bk-giant: 0.24;
+  bottom: calc(var(--u) * 144);
+}
+:where(.bk-page) .use-said {
+  display: flex;
+  gap: calc(var(--u) * 18);
+  align-items: center;
+  justify-content: space-between;
+  height: calc(var(--u) * 144);
+  padding: 0 calc(var(--u) * 30);
+}
+:where(.bk-page) .use-middle {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+/* 49 icons */
+:where(.bk-page) .use-icons {
+  display: grid;
+  grid-template-columns: repeat(4, calc(var(--u) * 132));
+  gap: calc(var(--u) * 16);
+}
+:where(.bk-page) .use-icons > span {
+  display: grid;
+  place-items: center;
+  height: calc(var(--u) * 132);
+  border-radius: calc(var(--u) * 20);
+  background: var(--bk-card);
+}
+:where(.bk-page) .use-icons svg {
+  width: calc(var(--u) * 46);
+  height: calc(var(--u) * 46);
+}
+:where(.bk-page) .use-icons-words > .t21 {
+  margin-top: calc(var(--u) * 16);
+}
+:where(.bk-page) .use-icons-words > .t18 {
+  margin-top: calc(var(--u) * 26);
+}
+/* 50 the brand on one page */
+:where(.bk-page) .use-brand {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 470);
+}
+:where(.bk-page) .use-brand.use-edge {
+  box-shadow: inset calc(var(--u) * -1) 0 0 var(--bk-line);
+}
+:where(.bk-page) .use-one > .t21 {
+  margin-top: calc(var(--u) * 4);
+}
+:where(.bk-page) .use-swatches {
+  display: grid;
+  grid-template-columns: repeat(var(--bk-n), 1fr);
+  gap: calc(var(--u) * 14);
+  margin-top: calc(var(--u) * 24);
+}
+:where(.bk-page) .use-swatches > li {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(var(--u) * 132);
+  padding: calc(var(--u) * 14) calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 16);
+}
+:where(.bk-page) .use-proof {
+  margin-top: calc(var(--u) * 10);
+}
+:where(.bk-page) .use-faces,
+:where(.bk-page) .use-halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 14);
+  margin-top: calc(var(--u) * 18);
+}
+:where(.bk-page) .use-faces > li {
+  padding: calc(var(--u) * 12) calc(var(--u) * 20);
+  border-radius: calc(var(--u) * 16);
+}
+:where(.bk-page) .use-sample {
+  font-size: calc(var(--u) * 38);
+  line-height: 1.42;
+}
+/* The phone form: the parts of a page one under another, at the full width. */
+@media screen {
+  @container room (width < 720px) {
+    :where(.bk-page) .use-whole {
+      display: block;
+    }
+    :where(.bk-page) .p-mainPicture,
+    .p-mainPicture:where(.bk-page) {
+      /* Four by five, as a poster on a phone. */
+      min-height: max(480px, 125cqw);
+    }
+    :where(.bk-page) .p-mainPicture > :is(.head, .foot),
+    .p-mainPicture:where(.bk-page) > :is(.head, .foot) {
+      background: transparent;
+    }
+    /* In one column no place is free of words, so the large symbol is left to the logo. */
+    :where(.bk-page) .use-cover .use-giant {
+      display: none;
+    }
+    :where(.bk-page) .use-end,
+    :where(.bk-page) .use-end.named {
+      position: relative;
+      inset: auto;
+      align-self: flex-end;
+      width: 150px;
+      height: 130px;
+      margin: 56px 20px 0;
+    }
+    :where(.bk-page) .use-end.named {
+      width: auto;
+      height: auto;
+    }
+    :where(.bk-page) .use-tiles,
+    :where(.bk-page) .use-posts {
+      position: relative;
+      inset: auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin: 0 20px;
+    }
+    :where(.bk-page) .use-tiles > .use-thing {
+      position: relative;
+      inset: auto;
+      width: auto;
+      height: 200px;
+    }
+    :where(.bk-page) .use-tiles > .use-thing:is(.use-notice, .use-chat) {
+      height: auto;
+      min-height: 240px;
+    }
+    /* The notification first, as on the sheet; the two samples still come first to a screen reader. */
+    :where(.bk-page) .use-tiles > .use-notice {
+      display: grid;
+      align-items: center;
+      order: -1;
+      padding: 20px;
+    }
+    :where(.bk-page) .use-tiles > .use-chat {
+      order: 1;
+      padding: 18px 16px 20px;
+    }
+    :where(.bk-page) .use-card {
+      position: relative;
+      inset: auto;
+      gap: 12px;
+      width: auto;
+      padding: 16px;
+      transform: none;
+    }
+    :where(.bk-page) .use-card-words > .b {
+      margin-bottom: 4px;
+    }
+    :where(.bk-page) .use-card .use-tile {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+    }
+    :where(.bk-page) .use-sheet {
+      inset: 48px 0 0 28px;
+    }
+    :where(.bk-page) .use-bubble {
+      padding: 10px 18px;
+    }
+    :where(.bk-page) .use-bubble .big {
+      line-height: 1.65;
+    }
+    :where(.bk-page) .use-bubble.asks {
+      margin-block: 20px;
+    }
+    :where(.bk-page) .use-answer {
+      flex-direction: column-reverse;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    :where(.bk-page) .use-tile.round {
+      width: 36px;
+      height: 36px;
+    }
+    :where(.bk-page) .use-tile.app {
+      width: 112px;
+      height: 112px;
+      border-radius: 27px;
+    }
+    /* The window takes the width: its words, then what stands beside them. */
+    :where(.bk-page) .use-window {
+      position: relative;
+      inset: auto;
+      display: flex;
+      flex-direction: column;
+      width: auto;
+      height: auto;
+      margin: 0 20px;
+    }
+    :where(.bk-page) .use-bar {
+      gap: 6px;
+      height: auto;
+      padding: 8px 12px;
+    }
+    :where(.bk-page) .use-bar > i {
+      width: 8px;
+      height: 8px;
+    }
+    :where(.bk-page) .use-bar > p {
+      flex: 1;
+      width: auto;
+      margin-inline-start: 4px;
+      padding: 3px 12px;
+    }
+    :where(.bk-page) .use-site-head {
+      height: auto;
+      padding: 16px 20px 0;
+    }
+    :where(.bk-page) .use-word {
+      max-width: 180px;
+    }
+    :where(.bk-page) .use-menu {
+      display: none;
+    }
+    :where(.bk-page) .use-site-words {
+      position: relative;
+      inset: auto;
+      gap: 12px;
+      width: auto;
+      height: auto;
+      padding: 20px 20px 28px;
+    }
+    :where(.bk-page) .use-site-side {
+      position: relative;
+      inset: auto;
+      aspect-ratio: 4 / 3;
+      border-radius: 0 0 20px 20px;
+    }
+    :where(.bk-page) .use-field > .use-logo:not(.named) {
+      width: 76%;
+    }
+    :where(.bk-page) .use-site-side > .use-giant {
+      top: -10px;
+      left: 30px;
+      width: 330px;
+    }
+    :where(.bk-page) .use-posts {
+      margin-top: 24px;
+    }
+    /* Four by five, and taller where the whole text asks for it. */
+    :where(.bk-page) .use-post {
+      gap: 24px;
+      height: auto;
+      min-height: 360px;
+      padding: 24px;
+    }
+    :where(.bk-page) .use-post.two {
+      padding: 0;
+    }
+    :where(.bk-page) .use-post.two > .use-field {
+      position: relative;
+      inset: auto;
+      flex: 1;
+      min-height: 230px;
+    }
+    :where(.bk-page) .use-post.two .use-giant {
+      top: -30px;
+      left: -30px;
+      width: 350px;
+    }
+    :where(.bk-page) .use-said {
+      gap: 14px;
+      height: auto;
+      min-height: 120px;
+      padding: 16px 24px;
+    }
+    :where(.bk-page) .use-tile.bare {
+      width: 48px;
+      height: 48px;
+    }
+    /* The words first, then the icons four in a row. */
+    :where(.bk-page) .use-icons {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 28px !important;
+    }
+    :where(.bk-page) .use-icons > span {
+      height: auto;
+      aspect-ratio: 1;
+      border-radius: 14px;
+    }
+    :where(.bk-page) .use-icons svg {
+      width: 28px;
+      height: 28px;
+    }
+    /* The logo's field on top at four by three, then the column. */
+    :where(.bk-page) .use-brand {
+      position: relative;
+      inset: auto;
+      width: auto;
+      min-height: 246px;
+      padding: 0 20px 24px;
+    }
+    :where(.bk-page) .use-brand > .use-logo:not(.named) {
+      width: 200px;
+      height: 200px;
+    }
+    :where(.bk-page) .use-brand.use-edge {
+      box-shadow: inset 0 -1px 0 var(--bk-line);
+    }
+    :where(.bk-page) .use-one {
+      margin-top: 28px !important;
+    }
+    :where(.bk-page) .use-swatches {
+      grid-template-columns: 1fr 1fr;
+    }
+    :where(.bk-page) .use-swatches > li {
+      height: 116px;
+    }
+    :where(.bk-page) .use-faces,
+    :where(.bk-page) .use-halves {
+      grid-template-columns: 1fr;
+    }
+    :where(.bk-page) .use-sample {
+      font-size: 30px;
+    }
+  }
+}

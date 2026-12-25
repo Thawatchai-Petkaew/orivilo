@@ -24,6 +24,7 @@ import { langOf, type MeasuredKit, Ours, Piece, piecesOf, symbolPieceOf } from "
 import { BrandPage } from "./brand-book-brand";
 import { ClosingPage } from "./brand-book-closing";
 import { ColourTypePage } from "./brand-book-colour-type";
+import { InUsePage } from "./brand-book-in-use";
 import { type LogoRead, useLogoKit } from "./brand-book-logo-kit";
 import { LogoPage } from "./brand-book-logo";
 import type { BookSays } from "./brand-book-says";
@@ -366,6 +367,8 @@ const UNTITLED: readonly BookSheetId[] = [
   "reads",
   "colourRules",
   "typefaces",
+  "customerMessages",
+  "sampleSite",
 ];
 
 /**
@@ -510,6 +513,13 @@ function Body({ c }: { c: PageContext }) {
     case "doNot":
     case "history":
       return <LogoPage c={c} value={value} />;
+    case "mainPicture":
+    case "customerMessages":
+    case "sampleSite":
+    case "socialPosts":
+    case "icons":
+    case "onePage":
+      return <InUsePage c={c} value={value} />;
     default:
       return <ColourTypePage c={c} value={value} />;
   }

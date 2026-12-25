@@ -3132,3 +3132,87 @@ describe("book.css (ORV-361)", () => {
     expect(entry.indexOf("recipes/book.css")).toBeGreaterThan(entry.indexOf("recipes/recipes.css"));
   });
 });
+
+/**
+ * ORV-377: `book-in-use.css` holds chapter 04, whose things have rounded corners and whose window
+ * has a shadow, which `book.css` refuses. Everything else is refused here too: a colour of its own,
+ * a font name, a radius or a shadow that is not in the page's own unit on a sheet, a size in `px`
+ * outside the phone form, and a `var()` that names neither a declared token nor a page's property.
+ */
+describe("book-in-use.css (ORV-377)", () => {
+  const bare = readFileSync(path.join(here, "book-in-use.css"), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  const PHONE = "@media screen {";
+
+  const offences = (css: string): string[] => {
+    const of = (property: string) =>
+      [...css.matchAll(new RegExp(`(?<![\\w-])(?:${property}):([^;]+);`, "g"))].map((m) =>
+        (m[1] ?? "").trim(),
+      );
+    const sheet = css.split(PHONE)[0] ?? "";
+    const radius = /^(?:0|50%|inherit|calc\(var\(--u\) \* \d+\))$/;
+    const found: Array<[string, boolean]> = [
+      ["hex colour", /#[0-9a-f]{3,8}\b/i.test(css)],
+      ["colour function", /\b(?:rgba?|hsla?|oklch|oklab)\(/i.test(css)],
+      [
+        "colour property",
+        of("background|background-color|color|border-color|fill|stroke").some(
+          (value) => !/^(?:var\(|transparent|currentcolor|inherit|none)/i.test(value),
+        ),
+      ],
+      ["border", of("border|border-top|border-bottom|outline").length > 0],
+      ["font family", of("font-family").some((v) => !v.startsWith("var("))],
+      ["font shorthand", of("font").length > 0],
+      ["text shadow", /text-shadow/.test(css)],
+      [
+        "shadow colour",
+        of("box-shadow").some((v) => v !== "none" && !/ var\(--bk-[a-z-]+\)$/.test(v)),
+      ],
+      [
+        "radius off the unit",
+        [...sheet.matchAll(/border-(?:[a-z]+-[a-z]+-)?radius:([^;]+);/g)].some(
+          (m) => !radius.test((m[1] ?? "").trim()),
+        ),
+      ],
+      ["px on a sheet", /[\d.]px\b/.test(sheet)],
+      [
+        "unknown property",
+        [...css.matchAll(/var\((--[a-z0-9-]+)/g)].some(
+          ([, name = ""]) => name !== "--u" && !name.startsWith("--bk-") && !declared.has(name),
+        ),
+      ],
+    ];
+    return found.flatMap(([name, held]) => (held ? [name] : []));
+  };
+
+  it("holds no colour, font name or size of its own on a sheet", () => {
+    expect(bare.split(PHONE)).toHaveLength(2);
+    expect(offences(bare)).toEqual([]);
+  });
+
+  it.each([
+    ["hex colour", ".a { --bk-x: #fff; }"],
+    ["colour function", ".a { --bk-x: rgb(0 0 0 / 0.1); }"],
+    ["colour property", ".a { fill: red; }"],
+    ["border", ".a { border-top: calc(var(--u) * 1) solid var(--bk-line); }"],
+    ["font family", ".a { font-family: Inter; }"],
+    ["font shorthand", ".a { font: inherit; }"],
+    ["text shadow", ".a { text-shadow: 0 0 1em; }"],
+    ["shadow colour", ".a { box-shadow: inset 0 0 0 calc(var(--u) * 1) black; }"],
+    ["radius off the unit", ".a { border-start-start-radius: 1em; }"],
+    ["px on a sheet", ".a { width: 12px; }"],
+    ["unknown property", ".a { width: var(--nowhere); }"],
+  ])("refuses: %s", (name, sample) => {
+    expect(offences(sample)).toEqual([name]);
+  });
+
+  it("is imported once, after the rest of the book", () => {
+    const entry = readFileSync(path.join(here, "../tokens/orivilo.css"), "utf8");
+    expect(entry.match(/@import "\.\.\/recipes\/book-in-use\.css";/g)).toHaveLength(1);
+    expect(entry.indexOf("recipes/book-in-use.css")).toBeGreaterThan(
+      entry.indexOf("recipes/book.css"),
+    );
+  });
+});
