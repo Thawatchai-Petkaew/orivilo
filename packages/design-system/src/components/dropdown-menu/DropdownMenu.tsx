@@ -38,12 +38,15 @@ export interface DropdownMenuContentProps extends ComponentPropsWithoutRef<
 > {
   /** Names the menu when its trigger's text is not the name. */
   "aria-label"?: string | undefined;
+  /** `panel`: `size.panel.default` wide, item labels cut with an ellipsis; a label wraps. */
+  width?: "panel" | undefined;
 }
 
 export function DropdownMenuContent({
   className,
   sideOffset = 6,
   align = "start",
+  width,
   ...rest
 }: DropdownMenuContentProps) {
   return (
@@ -55,6 +58,7 @@ export function DropdownMenuContent({
           align={align}
           className={cx("ds-menu", className)}
           data-menu="dropdown"
+          data-width={width}
         />
       </PortalScope>
     </Primitive.Portal>
@@ -72,20 +76,29 @@ export interface MenuItemProps {
   children: ReactNode;
 }
 
+export interface DropdownMenuItemProps extends MenuItemProps {
+  /** Makes the item a real link to this address. A disabled item stays a plain item. */
+  href?: string | undefined;
+}
+
 export function DropdownMenuItem({
   shortcut,
   destructive,
   className,
   children,
+  href,
   ...rest
-}: MenuItemProps) {
+}: DropdownMenuItemProps) {
+  const body = <MenuItemBody shortcut={shortcut}>{children}</MenuItemBody>;
+  const link = href !== undefined && !rest.disabled;
   return (
     <Primitive.Item
       {...rest}
+      asChild={link}
       className={cx("ds-menu__item", className)}
       data-destructive={destructive ? "" : undefined}
     >
-      <MenuItemBody shortcut={shortcut}>{children}</MenuItemBody>
+      {link ? <a href={href}>{body}</a> : body}
     </Primitive.Item>
   );
 }

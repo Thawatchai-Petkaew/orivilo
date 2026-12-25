@@ -20,6 +20,7 @@ rules:
   - "The track is a filled `surface.sunken` bar with no outline; the running fill is `text.brand`, done and failed the feedback ink, each 3.0 or more against the track"
   - 'Shows the value as text ("40%") or the word Working; done and failed say so in words with an icon, never by colour alone'
   - "On a tile the track takes the step opposite the tile (the scoped fill rule), so it keeps its step on a sunken or a white tile"
+  - "`labelHidden` (ORV-379) draws the bar alone, for a meter beside words that already say the number; the label, the value and the status stay for assistive technology"
 a11y:
   - "role progressbar with aria-valuenow, aria-valuemin and aria-valuemax, or aria-busy and no aria-valuenow when the length is unknown"
   - "The visible label names the bar; done and failed are announced in a status region"

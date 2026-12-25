@@ -7904,7 +7904,8 @@ button.ds-tag__main {
   --_tile-g: var(--cmp-row-bg-on-card);
   --_tile-fill: var(--cmp-row-control-fill-on-card);
 }
-.ds-panel {
+.ds-panel,
+.ds-card[data-variant="float"] {
   --_tile-g: var(--cmp-row-bg);
   --_tile-fill: var(--cmp-row-control-fill);
 }
@@ -7960,6 +7961,229 @@ button.ds-tag__main {
   border: 1px solid var(--cmp-row-border);
   border-radius: var(--cmp-row-radius);
   color: var(--cmp-row-fg);
+}
+
+/* The canvas screen's library parts (ORV-379), in one block: the float card and its bar, the board as
+ * the window's own ground with its zoom bar, small map and name, the small map's colours by status,
+ * the menu at panel width and the floating panel's handle. ------------------------------------- */
+
+/* Card variant float: a solid part over a canvas, with the float rim. A row tile straight on it
+ * takes the card's own value, so a list on it stays quiet. */
+.ds-card[data-variant="float"] {
+  --_g: var(--cmp-card-float-bg);
+  --_rim-start: var(--cmp-card-float-rim-start);
+  --_rim-start-opacity: var(--cmp-card-float-rim-start-opacity);
+  --_rim-end: var(--cmp-card-float-rim-end);
+  --_rim-end-opacity: var(--cmp-card-float-rim-end-opacity);
+  gap: var(--cmp-card-float-gap);
+  padding: var(--cmp-card-float-padding);
+  box-shadow: var(--cmp-card-float-shadow);
+}
+.ds-card[data-variant="float"] .ds-row {
+  --cmp-row-type-font-family: var(--cmp-card-float-font);
+}
+/* The bar: a row at least `size.touch` high, its corner half of that also when the words take more
+ * rows. --_pad is the room round a 32 px control, or round a taller one below: with the 1 px border
+ * either way makes the bar 44. Labels are one line in the chrome face; size, weight and line height
+ * stay the control's own, and text to read takes the body face from its caller. */
+.ds-card[data-variant="float"][data-shape="bar"] {
+  --_pad: calc((var(--cmp-card-float-bar-height) - var(--cmp-button-height-sm)) / 2 - 1px);
+  --cmp-button-type-sm-font-family: var(--cmp-card-float-font);
+  --cmp-button-type-md-font-family: var(--cmp-card-float-font);
+  --cmp-button-type-lg-font-family: var(--cmp-card-float-font);
+  --cmp-badge-type-sm-font-family: var(--cmp-card-float-font);
+  --cmp-badge-type-md-font-family: var(--cmp-card-float-font);
+  flex-direction: row;
+  align-items: center;
+  gap: var(--cmp-card-float-bar-gap);
+  min-block-size: var(--cmp-card-float-bar-height);
+  padding: var(--_pad);
+  --_radius: calc(var(--cmp-card-float-bar-height) / 2);
+  border-radius: var(--_radius);
+  box-shadow: var(--cmp-card-float-bar-shadow);
+  font-family: var(--cmp-card-float-font);
+}
+.ds-card[data-variant="float"][data-shape="bar"]:has(.ds-button:not([data-size="sm"])) {
+  --_pad: calc((var(--cmp-card-float-bar-height) - var(--cmp-button-height-md)) / 2 - 1px);
+}
+/* While AI works: the edge runs through the gradient and stands still. --_rim is the rim rule's own
+ * local, so this replaces the rim and sets no ground. */
+.ds-card[data-variant="float"][data-live] {
+  --_rim:
+    linear-gradient(var(--_g), var(--_g)) padding-box,
+    linear-gradient(120deg, var(--cmp-card-float-live-start), var(--cmp-card-float-live-end))
+      border-box;
+  border-color: transparent;
+}
+.ds-card[data-variant="float"][data-live] .ds-spinner__ring {
+  color: var(--cmp-card-float-live-start);
+}
+/* A finger: a control's hit area reaches the outer edge of its bar and the middle of the gap to its
+ * neighbour, so it is 44 high. The look stays. The box is measured from the control's padding box,
+ * inside its 1 px border. */
+@media (pointer: coarse) {
+  .ds-card[data-shape="bar"] .ds-button {
+    position: relative;
+  }
+  .ds-card[data-shape="bar"] .ds-button::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--cmp-button-height-md) - var(--cmp-card-float-bar-height)) / 2 - 1px)
+      calc(var(--cmp-card-float-bar-gap) / -2 - 1px);
+  }
+  .ds-card[data-shape="bar"] .ds-button[data-size="sm"]::after {
+    inset-block: calc((var(--cmp-button-height-sm) - var(--cmp-card-float-bar-height)) / 2 - 1px);
+  }
+}
+
+/* The board as the window's own ground: `surface.board`, no line and no radius. --_corner-* place
+ * the small map and the library's name; the board sets them from its `corner` prop. */
+.ds-board[data-ground="window"] {
+  --_corner-end: var(--cmp-board-window-edge);
+  --_corner-bottom: var(--cmp-board-window-edge);
+  --_credit-line: calc(var(--ds-type-body-xs-font-size) * var(--ds-type-body-xs-line-height));
+  background: var(--cmp-board-bg);
+  border: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  --xy-background-color: var(--cmp-board-bg);
+  --_ground: var(--cmp-board-bg);
+  --xy-background-pattern-color: var(--cmp-board-grid);
+  --xy-attribution-background-color: var(--cmp-board-bg);
+}
+.ds-board[data-ground="window"] .react-flow__pane {
+  cursor: grab;
+}
+.ds-board[data-ground="window"] .react-flow__pane.dragging {
+  cursor: grabbing;
+}
+/* For a screen reader only: the list lies where the line would stand. */
+.ds-board[data-ground="window"] .ds-board__status {
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+/* The zoom bar, solid at the start of the foot. */
+.ds-board[data-ground="window"] .react-flow__panel.ds-controls {
+  --_g: var(--cmp-toolbar-bg);
+  margin: var(--cmp-board-window-edge);
+  flex-wrap: nowrap;
+  max-width: none;
+  backdrop-filter: none;
+  box-shadow: var(--cmp-board-window-controls-shadow);
+}
+.ds-board[data-ground="window"] .ds-controls__zoom {
+  font-family: var(--cmp-board-window-font);
+}
+.ds-board[data-ground="window"] .ds-controls .ds-button[aria-pressed="true"] {
+  background: var(--ds-selection-bg);
+  color: var(--ds-selection-fg);
+}
+/* A finger: the zoom bar's buttons are 44 themselves, without padding. */
+@media (pointer: coarse) {
+  .ds-board[data-ground="window"] .react-flow__panel.ds-controls {
+    padding: 0;
+    gap: 0;
+  }
+  .ds-board[data-ground="window"] .ds-controls .ds-button,
+  .ds-board[data-ground="window"] .ds-controls__zoom {
+    min-block-size: var(--ds-size-touch);
+  }
+  .ds-board[data-ground="window"] .ds-controls .ds-button[data-icon-only] {
+    inline-size: var(--ds-size-touch);
+  }
+}
+/* The small map, solid, 4 over the name and on the same end edge. */
+.ds-board[data-ground="window"] .react-flow__minimap.ds-minimap {
+  --_g: var(--cmp-minimap-bg);
+  margin: 0;
+  right: var(--_corner-end);
+  bottom: calc(var(--_corner-bottom) + var(--_credit-line) + var(--ds-space-inline-sm));
+  backdrop-filter: none;
+  box-shadow: var(--cmp-minimap-float-shadow);
+}
+/* The library's name on a patch of the board's ground, so no card under it can make it unreadable. */
+.ds-board[data-ground="window"] .react-flow__attribution {
+  margin: 0;
+  right: var(--_corner-end);
+  bottom: var(--_corner-bottom);
+  padding: 0 calc(var(--ds-space-inline-sm) * 1.5);
+  border-radius: var(--cmp-board-window-credit-radius);
+  background: var(--cmp-board-bg);
+  font-family: var(--ds-type-body-xs-font-family);
+  font-size: var(--ds-type-body-xs-font-size);
+  line-height: var(--ds-type-body-xs-line-height);
+}
+.ds-board[data-ground="window"] .react-flow__attribution a {
+  color: var(--ds-text-secondary);
+}
+.ds-board[data-ground="window"] .react-flow__attribution a:hover {
+  color: var(--ds-text-primary);
+  text-decoration: underline;
+}
+
+/* The small map's cards by status; the open one keeps the selection fill above. */
+/* A group is a line round its cards: a fill in the cards' own ink would hide them. */
+.ds-minimap .ds-minimap__group {
+  fill: transparent;
+  stroke: var(--cmp-minimap-group);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.ds-minimap .ds-minimap__node-running {
+  fill: var(--cmp-minimap-node-running);
+}
+.ds-minimap .ds-minimap__node-stale {
+  fill: var(--cmp-minimap-node-stale);
+}
+.ds-minimap .ds-minimap__node-failed {
+  fill: var(--cmp-minimap-node-failed);
+}
+
+/* DropdownMenu width panel: a long name no longer widens the menu; an item's label is cut (the item
+ * rule above), a group's label wraps. */
+.ds-menu[data-width="panel"] {
+  --cmp-menu-option-type-font-family: var(--cmp-menu-font-panel);
+  inline-size: var(--cmp-menu-width-panel);
+  min-inline-size: 0;
+  max-inline-size: var(--radix-dropdown-menu-content-available-width);
+  font-family: var(--cmp-menu-font-panel);
+}
+.ds-menu[data-width="panel"] .ds-menu__label {
+  overflow-wrap: anywhere;
+}
+a.ds-menu__item {
+  text-decoration: none;
+}
+
+/* Resizable floating: the handle stands in the space beside the panel and takes none of its width.
+ * Its line shows on hover, focus and drag only, short of both ends, clear of the round corners. */
+.ds-resizable[data-floating] .ds-resizable__handle {
+  position: absolute;
+  inset-block: var(--ds-shape-container-radius);
+  box-sizing: content-box;
+  margin-inline: 0;
+  padding-inline: calc((var(--ds-space-inline-lg) - 1px) / 2);
+  background-color: transparent;
+}
+.ds-resizable[data-floating][data-side="end"] .ds-resizable__handle {
+  inset-inline-end: 100%;
+}
+.ds-resizable[data-floating][data-side="start"] .ds-resizable__handle {
+  inset-inline-start: 100%;
+}
+.ds-resizable[data-floating] .ds-resizable__handle:hover {
+  background-color: var(--cmp-resizable-handle-hover);
+}
+.ds-resizable[data-floating][data-dragging] .ds-resizable__handle,
+.ds-resizable[data-floating] .ds-resizable__handle:focus-visible {
+  background-color: var(--cmp-resizable-handle-active);
 }
 
 /* The rim (ORV-322 rounds 2 and 3, uil-rim-1, design R2-A.2 and R2-A.2a): one 1 px edge of light drawn

@@ -178,6 +178,8 @@
   --op-shadow-none: none;
   --op-shadow-overlay: 0 12px 32px rgba(22, 22, 22, 0.16);
   --op-shadow-overlay-dark: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --op-shadow-float: 0 1px 2px rgba(22, 22, 22, 0.05), 0 10px 28px rgba(22, 22, 22, 0.07);
+  --op-shadow-float-dark: 0 4px 16px rgba(0, 0, 0, 0.5);
   --op-blur-glass: 20px;
   --op-blur-panel: 24px;
   --op-saturate-glass: 1.4;
@@ -416,6 +418,7 @@
   --ds-type-numeral-md-letter-spacing: var(--op-font-letter-spacing-tight);
   --ds-elevation-shell: var(--op-shadow-none);
   --ds-elevation-overlay: var(--op-shadow-overlay);
+  --ds-elevation-float: var(--op-shadow-float);
   --ds-elevation-glass-blur: var(--op-blur-glass);
   --ds-elevation-glass-opacity: var(--op-opacity-glass);
   --ds-elevation-glass-saturate: var(--op-saturate-glass);
@@ -457,6 +460,7 @@
   --ds-motion-overlay-duration: var(--op-duration-200);
   --ds-motion-page-duration: var(--op-duration-320);
   --ds-motion-easing: var(--op-easing-out);
+  --ds-opacity-clear: var(--op-opacity-0);
   --ds-opacity-disabled: var(--op-opacity-disabled);
   --ds-opacity-scrim: var(--op-opacity-scrim);
   --ds-opacity-selection: var(--op-opacity-selection);
@@ -466,9 +470,11 @@
   --ds-opacity-swatch-edge: var(--op-opacity-16);
   --ds-opacity-stage-layer-start: var(--op-opacity-0);
   --ds-opacity-stage-layer-end: var(--op-opacity-0);
+  --ds-font-chrome: var(--op-font-family-inter-anuphan);
   --ds-font-display: var(--op-font-family-inter-anuphan);
   --ds-font-body: var(--op-font-family-inter-sarabun);
   --ds-font-mono: var(--op-font-family-plex-mono);
+  --ds-layer-float: var(--op-z-raised);
   --ds-layer-overlay: var(--op-z-overlay);
   --ds-layer-tooltip: var(--op-z-toast);
   --ds-canvas-grid: var(--op-color-gray-300);
@@ -687,6 +693,7 @@
   --ds-type-numeral-md-letter-spacing: var(--op-font-letter-spacing-tight);
   --ds-elevation-shell: var(--op-shadow-none);
   --ds-elevation-overlay: var(--op-shadow-overlay-dark);
+  --ds-elevation-float: var(--op-shadow-float-dark);
   --ds-elevation-glass-blur: var(--op-blur-glass);
   --ds-elevation-glass-opacity: var(--op-opacity-glass-dark);
   --ds-elevation-glass-saturate: var(--op-saturate-glass);
@@ -728,6 +735,7 @@
   --ds-motion-overlay-duration: var(--op-duration-200);
   --ds-motion-page-duration: var(--op-duration-320);
   --ds-motion-easing: var(--op-easing-out);
+  --ds-opacity-clear: var(--op-opacity-0);
   --ds-opacity-disabled: var(--op-opacity-disabled);
   --ds-opacity-scrim: var(--op-opacity-scrim);
   --ds-opacity-selection: var(--op-opacity-selection);
@@ -737,9 +745,11 @@
   --ds-opacity-swatch-edge: var(--op-opacity-16);
   --ds-opacity-stage-layer-start: var(--op-opacity-8);
   --ds-opacity-stage-layer-end: var(--op-opacity-3);
+  --ds-font-chrome: var(--op-font-family-inter-anuphan);
   --ds-font-display: var(--op-font-family-inter-anuphan);
   --ds-font-body: var(--op-font-family-inter-sarabun);
   --ds-font-mono: var(--op-font-family-plex-mono);
+  --ds-layer-float: var(--op-z-raised);
   --ds-layer-overlay: var(--op-z-overlay);
   --ds-layer-tooltip: var(--op-z-toast);
   --ds-canvas-grid: var(--op-color-gray-700);
@@ -959,6 +969,7 @@
     --ds-type-numeral-md-letter-spacing: var(--op-font-letter-spacing-tight);
     --ds-elevation-shell: var(--op-shadow-none);
     --ds-elevation-overlay: var(--op-shadow-overlay-dark);
+    --ds-elevation-float: var(--op-shadow-float-dark);
     --ds-elevation-glass-blur: var(--op-blur-glass);
     --ds-elevation-glass-opacity: var(--op-opacity-glass-dark);
     --ds-elevation-glass-saturate: var(--op-saturate-glass);
@@ -1000,6 +1011,7 @@
     --ds-motion-overlay-duration: var(--op-duration-200);
     --ds-motion-page-duration: var(--op-duration-320);
     --ds-motion-easing: var(--op-easing-out);
+    --ds-opacity-clear: var(--op-opacity-0);
     --ds-opacity-disabled: var(--op-opacity-disabled);
     --ds-opacity-scrim: var(--op-opacity-scrim);
     --ds-opacity-selection: var(--op-opacity-selection);
@@ -1009,9 +1021,11 @@
     --ds-opacity-swatch-edge: var(--op-opacity-16);
     --ds-opacity-stage-layer-start: var(--op-opacity-8);
     --ds-opacity-stage-layer-end: var(--op-opacity-3);
+    --ds-font-chrome: var(--op-font-family-inter-anuphan);
     --ds-font-display: var(--op-font-family-inter-anuphan);
     --ds-font-body: var(--op-font-family-inter-sarabun);
     --ds-font-mono: var(--op-font-family-plex-mono);
+    --ds-layer-float: var(--op-z-raised);
     --ds-layer-overlay: var(--op-z-overlay);
     --ds-layer-tooltip: var(--op-z-toast);
     --ds-canvas-grid: var(--op-color-gray-700);
@@ -1196,6 +1210,20 @@
   --cmp-card-panel-stage-rim-start-opacity: var(--ds-rim-stage-start-opacity);
   --cmp-card-panel-stage-rim-end: var(--ds-rim-stage-end);
   --cmp-card-panel-stage-rim-end-opacity: var(--ds-rim-stage-end-opacity);
+  --cmp-card-float-bg: var(--ds-surface-card);
+  --cmp-card-float-padding: var(--ds-space-inset-md);
+  --cmp-card-float-gap: var(--ds-space-inline-lg);
+  --cmp-card-float-shadow: var(--ds-elevation-overlay);
+  --cmp-card-float-rim-start: var(--ds-rim-float-start);
+  --cmp-card-float-rim-start-opacity: var(--ds-rim-float-start-opacity);
+  --cmp-card-float-rim-end: var(--ds-rim-float-end);
+  --cmp-card-float-rim-end-opacity: var(--ds-rim-float-end-opacity);
+  --cmp-card-float-bar-height: var(--ds-size-touch);
+  --cmp-card-float-bar-gap: var(--ds-space-inline-sm);
+  --cmp-card-float-bar-shadow: var(--ds-elevation-float);
+  --cmp-card-float-live-start: var(--ds-ai-gradient-start);
+  --cmp-card-float-live-end: var(--ds-ai-gradient-end);
+  --cmp-card-float-font: var(--ds-font-chrome);
   --cmp-tile-bg: var(--ds-surface-card);
   --cmp-tile-radius: var(--ds-shape-container-radius);
   --cmp-tile-padding: var(--ds-space-inset-lg);
@@ -1501,6 +1529,8 @@
   --cmp-menu-rim-start-opacity: var(--ds-rim-float-start-opacity);
   --cmp-menu-rim-end: var(--ds-rim-float-end);
   --cmp-menu-rim-end-opacity: var(--ds-rim-float-end-opacity);
+  --cmp-menu-width-panel: var(--ds-size-panel-default);
+  --cmp-menu-font-panel: var(--ds-font-chrome);
   --cmp-popover-bg: var(--ds-surface-raised);
   --cmp-popover-fg: var(--ds-text-primary);
   --cmp-popover-border: var(--ds-border-subtle);
@@ -1569,6 +1599,10 @@
   --cmp-board-grid-gap: var(--ds-space-grid-gap);
   --cmp-board-selection: var(--ds-canvas-selection);
   --cmp-board-selection-opacity: var(--ds-opacity-selection);
+  --cmp-board-window-controls-shadow: var(--ds-elevation-float);
+  --cmp-board-window-font: var(--ds-font-chrome);
+  --cmp-board-window-edge: var(--ds-space-inline-lg);
+  --cmp-board-window-credit-radius: var(--ds-shape-check-radius);
   --cmp-node-bg: var(--ds-surface-card);
   --cmp-node-fg: var(--ds-text-primary);
   --cmp-node-border: var(--ds-border-card);
@@ -1732,12 +1766,12 @@
   --cmp-command-rim-end-opacity: var(--ds-rim-float-end-opacity);
   --cmp-minimap-bg: var(--ds-surface-card);
   --cmp-minimap-border: var(--ds-border-subtle);
-  --cmp-minimap-node: var(--ds-border-strong);
+  --cmp-minimap-node: var(--ds-text-tertiary);
   --cmp-minimap-node-selected: var(--ds-canvas-selection);
   --cmp-minimap-group: var(--ds-text-tertiary);
   --cmp-minimap-mask: var(--ds-surface-scrim);
-  --cmp-minimap-mask-opacity: var(--ds-opacity-selection);
-  --cmp-minimap-viewport: var(--ds-canvas-selection);
+  --cmp-minimap-mask-opacity: var(--ds-opacity-clear);
+  --cmp-minimap-viewport: var(--ds-text-primary);
   --cmp-minimap-radius: var(--ds-shape-media-radius);
   --cmp-minimap-rim-start: var(--ds-rim-float-start);
   --cmp-minimap-rim-start-opacity: var(--ds-rim-float-start-opacity);
@@ -1746,6 +1780,10 @@
   --cmp-minimap-saturate: var(--ds-elevation-glass-saturate);
   --cmp-minimap-opacity: var(--ds-elevation-glass-dock-opacity);
   --cmp-minimap-blur: var(--ds-elevation-glass-blur);
+  --cmp-minimap-node-running: var(--ds-status-running);
+  --cmp-minimap-node-stale: var(--ds-status-stale);
+  --cmp-minimap-node-failed: var(--ds-feedback-danger-fg);
+  --cmp-minimap-float-shadow: var(--ds-elevation-float);
   --cmp-scroll-area-thumb: var(--ds-border-strong);
   --cmp-scroll-area-thumb-hover: var(--ds-text-tertiary);
   --cmp-scroll-area-size: var(--ds-space-inline-sm);
@@ -2389,6 +2427,7 @@
   --shadow-overlay: var(--ds-elevation-overlay);
   --blur-glass: var(--ds-elevation-glass-blur);
   --ease-ds: var(--ds-motion-easing);
+  --font-chrome: var(--ds-font-chrome);
   --font-display: var(--ds-font-display);
   --font-body: var(--ds-font-body);
   --font-mono: var(--ds-font-mono);

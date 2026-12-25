@@ -82,11 +82,18 @@ export interface CanvasControlsProps {
    */
   position?: "start" | "center" | undefined;
   /**
+   * `view`: the four view commands and the minimap's, without the read-only word (ORV-379). The
+   * minimap's is drawn only where the board offers it.
+   */
+  set?: "view" | undefined;
+  /**
    * After the read-only word and its divider on a read-only board, then a divider, then the
    * commands: a chapter strip, for one.
    */
   children?: ReactNode;
 }
+
+const VIEW_SET = new Set<CommandId>([...VIEWPORT, "board.toggle-minimap"]);
 
 /**
  * Zoom, fit, pan or select, minimap, undo, redo, add, find and the shortcut sheet (catalog
@@ -95,7 +102,12 @@ export interface CanvasControlsProps {
  * the viewport. At `center` it is a dock with only those commands, the read-only word and the
  * page's children (ORV-274).
  */
-export function CanvasControls({ className, position = "start", children }: CanvasControlsProps) {
+export function CanvasControls({
+  className,
+  position = "start",
+  set,
+  children,
+}: CanvasControlsProps) {
   const board = useBoard();
   const m = useMessages();
   const word = useWord();
@@ -108,7 +120,10 @@ export function CanvasControls({ className, position = "start", children }: Canv
   ];
   const centre = position === "center";
   const shown = ids.filter(
-    (id) => (board.enabled(id) || !board.readOnly) && (!centre || VIEWPORT.has(id)),
+    (id) =>
+      (board.enabled(id) || !board.readOnly) &&
+      (!centre || VIEWPORT.has(id)) &&
+      (set !== "view" || VIEW_SET.has(id)),
   );
   const percent = formatPercent(zoom, locale);
   const modeIds: CommandId[] = ["board.select-mode", "board.pan-mode"];
@@ -121,6 +136,7 @@ export function CanvasControls({ className, position = "start", children }: Canv
       role="toolbar"
       aria-label={m.controls.label}
       data-position={position}
+      data-set={set}
     >
       {centre && board.readOnly ? (
         <>
@@ -135,7 +151,11 @@ export function CanvasControls({ className, position = "start", children }: Canv
         </>
       ) : null}
       {shown.map((id) => {
-        const divider = DIVIDE_BEFORE.has(id) ? <span className="ds-controls__divider" /> : null;
+        // The view set is one group of five: no divider before the map's button.
+        const divider =
+          set !== "view" && DIVIDE_BEFORE.has(id) ? (
+            <span className="ds-controls__divider" />
+          ) : null;
         if (id === "board.zoom-100") {
           const command = commandById(id);
           const key = shortcutsOf(id)[0];

@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { useDesignProfile } from "../../boundary/DesignProfileBoundary";
+import { resolvedColor } from "../../testing/visual-asserts";
+import { Card } from "../card/Card";
 import { Matrix } from "../matrix";
 import { RESIZE_STEP, Resizable } from "./Resizable";
 
@@ -145,6 +147,88 @@ export const RecipesAndModes: Story = {
   render: () => (
     <Matrix>
       <Cell />
+    </Matrix>
+  ),
+};
+
+/* Floating (ORV-379 design 8): the panel beside a canvas, its handle in the 12 px beside it. ----- */
+
+function Floating({ side, label, body }: { side: "start" | "end"; label: string; body: string }) {
+  return (
+    <div
+      className="flex h-80 bg-surface-board p-3"
+      style={{ justifyContent: side === "end" ? "flex-end" : "flex-start" }}
+    >
+      <Resizable side={side} label={label} floating collapsible={false} defaultSize={420}>
+        <Card variant="float" className="h-full">
+          <p className="m-0">{body}</p>
+        </Card>
+      </Resizable>
+    </div>
+  );
+}
+
+async function playFloating(root: HTMLElement) {
+  const handle = handleOf(root);
+  const panel = root.querySelector(".ds-resizable__panel") as HTMLElement;
+  const resizable = root.querySelector(".ds-resizable") as HTMLElement;
+  await expect(resizable).toHaveAttribute("data-floating", "");
+  // The handle takes none of the panel's width and stands in the 12 px beside it.
+  await waitFor(() => expect(panel.getBoundingClientRect().width).toBeCloseTo(420, 0));
+  const box = panel.getBoundingClientRect();
+  const grip = handle.getBoundingClientRect();
+  await expect(grip.width).toBeCloseTo(12, 0);
+  const atEnd = resizable.getAttribute("data-side") === "end";
+  if (atEnd) await expect(grip.right).toBeCloseTo(box.left, 0);
+  else await expect(grip.left).toBeCloseTo(box.right, 0);
+  // Its line stops 24 px short of both ends, clear of the round corners.
+  await expect(grip.top - box.top).toBeCloseTo(24, 0);
+  await expect(box.bottom - grip.bottom).toBeCloseTo(24, 0);
+  // No line at rest; a line on keyboard focus; the keys still resize.
+  await expect(getComputedStyle(handle).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  await userEvent.tab();
+  if (document.activeElement !== handle) handle.focus();
+  // Read once, outside `waitFor`: the helper adds a probe element, which would call the wait again.
+  const active = resolvedColor(handle, "--cmp-resizable-handle-active");
+  await waitFor(() => expect(getComputedStyle(handle).backgroundColor).toBe(active));
+  await userEvent.keyboard(atEnd ? "{ArrowLeft}" : "{ArrowRight}");
+  await waitFor(() =>
+    expect(panel.getBoundingClientRect().width).toBeCloseTo(420 + RESIZE_STEP, 0),
+  );
+}
+
+/** The floating panel at the end side, Thai, dark. */
+export const FloatingAtEnd: Story = {
+  globals: { mode: "dark" },
+  render: () => <Floating side="end" label="แผงของขั้นตอน" body="ขั้นที่ 7 จาก 9" />,
+  play: async ({ canvasElement }) => playFloating(canvasElement),
+};
+
+/** The floating panel at the start side, English, light. */
+export const FloatingAtStartInEnglish: Story = {
+  globals: { locale: "en", mode: "light" },
+  render: () => <Floating side="start" label="The step's panel" body="Step 7 of 9" />,
+  play: async ({ canvasElement }) => playFloating(canvasElement),
+};
+
+/** One panel per matrix cell, each named by its cell so the six regions stay distinct. */
+function FloatingCell() {
+  const scope = useDesignProfile();
+  const id = typeof scope?.profile === "string" ? scope.profile : scope?.profile.id;
+  return (
+    <Floating
+      side="end"
+      label={`แผงของขั้นตอน, ${id ?? "neutral"} ${scope?.mode ?? ""}`}
+      body="ขั้นที่ 7 จาก 9"
+    />
+  );
+}
+
+/** The floating panel under every profile in both modes. */
+export const FloatingRecipesAndModes: Story = {
+  render: () => (
+    <Matrix>
+      <FloatingCell />
     </Matrix>
   ),
 };

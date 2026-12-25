@@ -580,7 +580,7 @@ describe("the contrast script (ORV-322 row 5)", () => {
   it("prints the two lines of tech notes 55.7, with 0 under floor and the no-claim", () => {
     const lines = output().trimEnd().split("\n");
     expect(lines.slice(-2)).toEqual([
-      "117 semantic pairs x 4 sets x 2 modes = 936 checks; 391 recipe pairs x 4 x 2 = 3128 checks; 47 translucent pairs = 236 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
+      "117 semantic pairs x 4 sets x 2 modes = 936 checks; 398 recipe pairs x 4 x 2 = 3184 checks; 47 translucent pairs = 236 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
       "4 semantic, 29 recipe boundary and 32 rim pairs x 4 x 2 = 520 reported with no floor (ADR 0024); no claim of WCAG 2.2 SC 1.4.11",
     ]);
     // 65 report lines (the stage rim adds two), one blank line and the two closing lines: 68 in all

@@ -174,6 +174,9 @@ export { Textarea, type TextareaProps } from "./textarea/Textarea";
 export { Tooltip, type TooltipProps, TooltipProvider } from "./tooltip/Tooltip";
 export {
   type BoardVariant,
+  type BoardCorner,
+  type BoardFree,
+  type BoardGround,
   CanvasBoard,
   type CanvasBoardProps,
   type CommandContext,
@@ -255,6 +258,7 @@ export {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   type MenuItemProps,
+  type DropdownMenuItemProps,
 } from "./dropdown-menu/DropdownMenu";
 export {
   ContextMenu,

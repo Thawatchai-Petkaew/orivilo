@@ -38,6 +38,11 @@ export interface ResizableProps {
   collapsible?: boolean | undefined;
   /** Start collapsed when nothing is saved. */
   defaultCollapsed?: boolean | undefined;
+  /**
+   * The panel floats (ORV-379): the handle stands in the space beside it, takes none of its width
+   * and draws its line on hover, focus and drag only, short of both ends.
+   */
+  floating?: boolean | undefined;
   className?: string | undefined;
   children: ReactNode;
 }
@@ -94,6 +99,7 @@ export function Resizable({
   maxSize,
   collapsible = true,
   defaultCollapsed = false,
+  floating = false,
   className,
   children,
 }: ResizableProps) {
@@ -231,6 +237,7 @@ export function Resizable({
       className={cx("ds-resizable", className)}
       data-side={side}
       data-dragging={dragging ? "" : undefined}
+      data-floating={floating ? "" : undefined}
       style={{ inlineSize: state.size }}
     >
       <section id={panelId} className="ds-resizable__panel" aria-label={label}>

@@ -879,10 +879,10 @@ describe("recipe contrast pairs", () => {
     }
   }
 
-  it("counts 391 floored pairs: 261 at the text floor and 130 at 3 (tech notes 55.2, and ORV-347 3.6 adds three)", () => {
-    expect(RECIPE_PAIRS).toHaveLength(391);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(261);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(130);
+  it("counts 398 floored pairs: 265 at the text floor and 133 at 3 (tech notes 55.2, ORV-347 3.6 adds three, ORV-379 seven)", () => {
+    expect(RECIPE_PAIRS).toHaveLength(398);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(265);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(133);
   });
 
   /**
@@ -2444,7 +2444,12 @@ const CHILD_GROUND: readonly (readonly [string[], string, string])[] = [
     "var(--cmp-row-bg-on-card)",
     "var(--cmp-row-control-fill-on-card)",
   ],
-  [[".ds-panel"], "var(--cmp-row-bg)", "var(--cmp-row-control-fill)"],
+  // ORV-379: a row straight on a float card takes the card's own value.
+  [
+    [".ds-panel", '.ds-card[data-variant="float"]'],
+    "var(--cmp-row-bg)",
+    "var(--cmp-row-control-fill)",
+  ],
   [
     ['.ds-card[data-variant="panel"]', '.ds-table__frame[data-surface="panel"]'],
     "var(--cmp-row-bg-on-panel)",
