@@ -1528,6 +1528,20 @@ describe("the pages in use", () => {
     expect(bare.print.filter((id) => inUse.includes(id))).toEqual([]);
   });
 
+  it("rest on the positioning only while it stands on them whole", () => {
+    const waiting = (positioning: string) =>
+      changed("positioning", (held) => {
+        standing({ is: "changed" })(held);
+        held.statement = { ...(held.statement as object), text: positioning };
+      });
+    for (const id of ["customerMessages", "sampleSite"] as const) {
+      expect(sheet(waiting(TEA_STATEMENT), id), id).toMatchObject({ mark: "check" });
+      const long = waiting(TEA_STATEMENT.repeat(3));
+      expect(sheet(long, id), id).toMatchObject({ mark: null, waitsFor: [] });
+      expect(must(sheet(long, id).row).cut, id).toBe(false);
+    }
+  });
+
   it("have a symbol only with a picked logo that has one", () => {
     for (const id of USED) expect(value(book, id).symbolic, id).toBe(true);
     const noLogo = changed("logo-mark", (held) =>

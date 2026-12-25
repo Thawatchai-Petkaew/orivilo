@@ -314,8 +314,9 @@ describe("40, a sample website", () => {
     const page = must(bookSampleSiteOf(USE));
     expect(textOf(page.line)).toBe(IDEA);
     expect(textOf(page.text)).toBe(POSITIONING);
-    const long = must(must(bookSampleSiteOf(use({ positioning: LONG }))).text);
-    expect(must(long.short)).toMatchObject({ size: 21, maxLines: 4 });
+    expect(must(page.text).whole).toMatchObject({ size: 21, maxLines: 4 });
+    const long = must(bookSampleSiteOf(use({ words: words(["ชาใบเต็ม", LONG]) }))).text;
+    expect(must(must(long).short)).toMatchObject({ size: 21, maxLines: 4 });
     expect(must(bookSampleSiteOf(use({ positioning: null }))).text).toBeNull();
     expect(bookSampleSiteOf(use({ idea: null }))).toBeNull();
   });
@@ -494,5 +495,56 @@ describe("the recorded drafts", () => {
         }
       }
     }
+  });
+});
+
+/** Spec 1.5, row 9: a page made for a customer has the positioning whole, or does not have it. */
+describe("the recorded positionings", () => {
+  const recorded = JSON.parse(
+    readFileSync(new URL("./positioning-eval/recorded.json", import.meta.url), "utf8"),
+  ) as Array<{ caseId: string; raw: string }>;
+  const drafts = recorded.map(({ caseId, raw }) => ({
+    caseId,
+    options: (JSON.parse(raw) as { options: Array<{ statement: string }> }).options,
+  }));
+  const found = () =>
+    drafts.flatMap(({ caseId, options }) =>
+      options.map(({ statement: positioning }) => {
+        const reply = must(bookCustomerMessagesOf(use({ positioning }))).reply;
+        return {
+          caseId,
+          positioning,
+          reply,
+          text: must(bookSampleSiteOf(use({ positioning }))).text,
+        };
+      }),
+    );
+
+  it("stand whole on both pages, or the core idea answers and the site has no text", () => {
+    expect(found()).toHaveLength(54);
+    for (const { positioning, reply, text } of found()) {
+      expect(reply.text.whole.cut, positioning).toBe(false);
+      expect(reply.text.whole.text).toBe(reply.from === "positioning" ? positioning : IDEA);
+      expect(["positioning", "idea"]).toContain(reply.from);
+      if (text !== null) expect(text).toMatchObject({ short: null, whole: { text: positioning } });
+    }
+  });
+
+  it("are left out in seven cases, the longest ones, in Thai and in English", () => {
+    const out = found().filter(({ reply, text }) => reply.from === "idea" || text === null);
+    const cases = [...new Set(out.map(({ caseId }) => caseId))];
+    expect(cases).toEqual(["th-01", "th-04", "en-01", "en-02", "en-04", "en-05", "en-06"]);
+    for (const { positioning } of out) expect(positioning.length).toBeGreaterThanOrEqual(165);
+    // Every shorter one is there, on both pages.
+    const short = found().filter(({ positioning }) => positioning.length < 165);
+    expect(short.every(({ reply, text }) => reply.from === "positioning" && text !== null)).toBe(
+      true,
+    );
+  });
+
+  it("leaves the end of anything else that is too long as it was", () => {
+    const { reply } = must(bookCustomerMessagesOf(use({ positioning: LONG_EN, idea: LONG })));
+    expect(reply).toMatchObject({ from: "idea", text: { whole: { cut: true } } });
+    expect(must(reply.text.short).text).toMatch(/…$/);
   });
 });

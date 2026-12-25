@@ -764,6 +764,8 @@ type Read = {
   value: BookSheetValue;
   /** The nodes whose value the page shows now; else those of the record that hold one. */
   shows?: readonly BookPageNode[];
+  /** A node of the record whose value did not fit the page and is not on it. */
+  unused?: BookPageNode;
   /** Who made the page, where it is not who made its main value. */
   by?: BookBy;
   /** The step that fills an empty part, when no mark opens another. */
@@ -1077,8 +1079,15 @@ const useOf = (context: Context): BookUse => {
 const usePage =
   (make: (use: BookUse) => BookSheetValue | null) =>
   (context: Context): Read | null => {
-    const value = make(useOf(context));
-    return value === null ? null : { value };
+    const use = useOf(context);
+    const value = make(use);
+    if (value === null) return null;
+    // A positioning that does not fit whole is not on the page, so the page does not rest on it.
+    const told =
+      value.page === "customerMessages"
+        ? value.reply.text.whole.text === use.positioning
+        : value.page !== "sampleSite" || value.text?.whole.text === use.positioning;
+    return told ? { value } : { value, unused: "positioning" };
   };
 
 /** The pages of this card, in the order of the book. */
@@ -2278,7 +2287,8 @@ function sheetOf(context: Context, record: BookPageRecord, n: number): BookSheet
       after: record.after ?? null,
     };
   } else {
-    const shows = read.shows ?? nodes.filter((node) => values[node] !== null);
+    const shows =
+      read.shows ?? nodes.filter((node) => values[node] !== null && node !== read.unused);
     const found = bookStateOf(view, values, shows);
     state = {
       ...found,

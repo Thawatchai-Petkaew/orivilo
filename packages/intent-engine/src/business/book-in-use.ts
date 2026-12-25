@@ -251,6 +251,12 @@ export function bookPersonalityIn(words: string, room: BookRoom, name: string): 
   };
 }
 
+/** The positioning on a page made for a customer: whole, or not there. It never ends in "…". */
+const wholeOf = (positioning: string | null, set: (text: string) => BookHeld): BookHeld | null => {
+  const held = positioning === null ? null : set(positioning);
+  return held?.whole.cut ? null : held;
+};
+
 // ----- paints -----
 
 /** The paints these pages add to the brand's (design section 1), each from the brand's own. */
@@ -345,14 +351,16 @@ export type BookCustomerMessages = {
 export function bookCustomerMessagesOf(use: BookUse): BookCustomerMessages | null {
   const { name, symbolic, theme, words, idea, positioning, pictures } = use;
   const notice = words?.messages[0] ?? idea;
+  const setReply = (text: string) => inBox(text, BOOK_USE_BOXES.reply, name);
+  const said = (text: string | null | undefined) => (text ? setReply(text) : null);
   const [reply] = (
     [
-      ["doubt", words?.samples.doubt],
-      ["hello", words?.samples.hello],
-      ["positioning", positioning],
-      ["idea", idea],
+      ["doubt", said(words?.samples.doubt)],
+      ["hello", said(words?.samples.hello)],
+      ["positioning", wholeOf(positioning, setReply)],
+      ["idea", said(idea)],
     ] as const
-  ).flatMap(([from, text]) => (text ? [{ from, text }] : []));
+  ).flatMap(([from, text]) => (text === null ? [] : [{ from, text }]));
   if (notice === null || reply === undefined) return null;
   const paint = bookUsePaintOf(theme);
   const { signature, signatureDark, dark } = theme;
@@ -361,7 +369,7 @@ export function bookCustomerMessagesOf(use: BookUse): BookCustomerMessages | nul
   return {
     page: "customerMessages",
     notice: inLines(notice, { ...NOTICE, width }, name),
-    reply: { from: reply.from, text: inBox(reply.text, BOOK_USE_BOXES.reply, name) },
+    reply,
     picture: pictureAt(pictures, 0),
     symbolic,
     names: {
@@ -395,12 +403,13 @@ export function bookSampleSiteOf(use: BookUse): BookSampleSite | null {
   const { name, symbolic, theme, words, idea, positioning, pictures } = use;
   const line = bookLineOf(words, idea);
   if (line === null) return null;
-  const text = words?.messages.find((message) => message !== line) ?? positioning;
+  const setText = (text: string) => inLines(text, SITE_TEXT, name);
+  const message = words?.messages.find((other) => other !== line);
   const { size, width, face } = NAME_LINES.site;
   return {
     page: "sampleSite",
     line: inBox(line, BOOK_USE_BOXES.site, name),
-    text: text === null ? null : inLines(text, SITE_TEXT, name),
+    text: message === undefined ? wholeOf(positioning, setText) : setText(message),
     picture: pictureAt(pictures, 2),
     symbolic,
     names: {

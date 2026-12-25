@@ -218,6 +218,40 @@ export const RecordedThaiPhone = story(RECORDED_THAI, { ids: WORDED, form: "phon
 export const Hyphens = story(HANDS_ON, { ids: WORDED, locale: "en" });
 export const HyphensPhone = story(HANDS_ON, { ids: WORDED, locale: "en", form: "phone" });
 
+/** Spec 1.5: a positioning AI really gave that does not fit whole is on neither page. */
+const LONG_POSITIONING = brandFixture("night", {
+  with: {
+    statement:
+      "Greenline Laundry gives busy families eco friendly pickup and delivery laundry, with every load folded by the same person each week and returned in reusable bags, which neighbourhood laundromats, dry cleaners and doing it at home do not offer.",
+  },
+});
+const LONG_POSITIONING_THAI = brandFixture("tea", {
+  with: {
+    statement:
+      "Brew Lab คาเฟ่คั่วกาแฟที่สอนคนรักกาแฟซึ่งอยากชง pour over เองที่บ้านให้อร่อยเท่าร้าน โดยมีครูบาริสต้านั่งชงด้วยกันทีละขั้นและจดสูตรให้เอากลับบ้าน ต่างจากยูทูบ คอร์สออนไลน์ และร้านกาแฟทั่วไป",
+  },
+});
+const noEllipsis = async (root: HTMLElement) => {
+  await expect(root.textContent).not.toContain("…");
+  await expect(root.querySelectorAll("[data-cut-said]")).toHaveLength(0);
+  await expect(sheetIn(root, "sampleSite").querySelectorAll(".use-site-words > *")).toHaveLength(2);
+};
+const CUSTOMER: BookSheetId[] = ["customerMessages", "sampleSite"];
+export const LongPositioning = story(LONG_POSITIONING, {
+  ids: CUSTOMER,
+  locale: "en",
+  also: noEllipsis,
+});
+export const LongPositioningThai = story(LONG_POSITIONING_THAI, {
+  ids: CUSTOMER,
+  also: noEllipsis,
+});
+export const LongPositioningPhone = story(LONG_POSITIONING_THAI, {
+  ids: CUSTOMER,
+  form: "phone",
+  also: noEllipsis,
+});
+
 export const PaleYellow = story(YELLOW);
 export const PaleYellowPhone = story(YELLOW, { form: "phone" });
 export const MidRed = story(RED);
