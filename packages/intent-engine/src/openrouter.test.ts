@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AI_IMAGE_PRICES,
   AI_IMAGE_PROVIDERS,
+  AI_MODEL_NAMES,
   AI_MODELS,
   BodyTooLargeError,
   openRouterBody,
@@ -338,6 +339,18 @@ describe("the request openRouterComplete sends (ORV-160 rows 9 to 16, 23, 24)", 
       "brand-draft": "anthropic/claude-sonnet-5.5",
     });
     expect(Object.keys(AI_MODELS)).toHaveLength(9);
+  });
+
+  it("ORV-385: each pinned model has the one name a person reads", () => {
+    expect(AI_MODEL_NAMES).toEqual({
+      "anthropic/claude-sonnet-5.5": "Claude Sonnet 5.5",
+      "anthropic/claude-haiku-5.5": "Claude Haiku 5.5",
+      "anthropic/claude-opus-5.5": "Claude Opus 5.5",
+      "google/gemini-nano-banana-2.1": "Gemini Nano Banana 2.1",
+    });
+    expect(Object.keys(AI_MODEL_NAMES).sort()).toEqual(
+      [...new Set(Object.values(AI_MODELS))].sort(),
+    );
   });
 
   it("ORV-284 anthropic-jobs-1: every analysis job is on an Anthropic model, the image job is not", () => {
