@@ -4,7 +4,7 @@
  * `logo-kit-fixtures`: `n`, `o` and `ก` stand 70 px high, `L` 100, and `y` has a tail of 42.
  */
 import { describe, expect, it } from "vitest";
-import { cutLogo, type LogoKit, type LogoPiece } from "./logo-kit";
+import { cutLogo, type LogoKit, type LogoLetters, type LogoPiece } from "./logo-kit";
 import * as draw from "./logo-kit-fixtures";
 
 /** A test that draws and cuts 1024 px pictures. */
@@ -28,7 +28,8 @@ const loops = (piece: LogoPiece) => piece.path.match(/M/g)?.length ?? 0;
 
 function split(kit: LogoKit) {
   if (kit.status !== "split") throw new Error(JSON.stringify(kit).slice(0, 80));
-  return kit;
+  // A split read letter by letter has letters; only one by the empty band has none.
+  return kit as typeof kit & { letters: LogoLetters };
 }
 function whole(kit: LogoKit) {
   if (kit.status !== "whole") throw new Error(JSON.stringify(kit).slice(0, 80));
@@ -219,8 +220,12 @@ describe("cutLogo: one row only can be the name (point 4)", () => {
     "counts a row 0.25 to 4 times as high as a rival",
     () => {
       // Under the name, so that the letters' row is read first.
-      const under = (d: number) =>
-        black(draw.disc(250, 700, d / 2), draw.disc(750, 700, d / 2), ...draw.word("nn", 400, 300));
+      const under = (d: number) => {
+        // Close beside each other, so that each disc is nearer the other than the name.
+        const from = d / 2 + 30;
+        const discs = [-from, from].map((x) => draw.disc(512 + x, 700, d / 2));
+        return black(...discs, ...draw.word("nn", 400, 300));
+      };
       notClear(cut(under(0.3 * X)));
       split(cut(under(0.2 * X)));
       notClear(cut(under(3.8 * X)));
@@ -249,7 +254,12 @@ describe("cutLogo: one row only can be the name (point 4)", () => {
 describe("cutLogo: a mark that strayed", () => {
   /** A part of the symbol `away` over the letters, `tall` high, its left edge at `x`. */
   const stray = (away: number, tall: number, x = 380) =>
-    logo("กกก", draw.rect(x, BASE - X - away - tall, 24, tall));
+    black(
+      // Low enough that the part is nearer the symbol than the name.
+      ...draw.symbolAt(512, 330, 130),
+      ...draw.word("กกก", 300, BASE),
+      draw.rect(x, BASE - X - away - tall, 24, tall),
+    );
 
   it(
     "gives no split when the name is short of a mark and a mark-sized part is near",

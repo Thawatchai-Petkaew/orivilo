@@ -36,7 +36,8 @@ function cut(name: string, make: () => draw.Picture): LogoKit {
 function splitOf(name: string, make: () => draw.Picture) {
   const kit = cut(name, make);
   if (kit.status !== "split") throw new Error(`${name}: ${JSON.stringify(kit).slice(0, 80)}`);
-  return kit;
+  // A split read letter by letter has letters; only one by the empty band has none.
+  return kit as typeof kit & { letters: LogoLetters };
 }
 function wholeOf(name: string, make: () => draw.Picture) {
   const kit = cut(name, make);
@@ -232,13 +233,21 @@ describe("cutLogo: two colours that touch (spec v3)", () => {
   );
 
   it(
-    "keeps a dot apart from the ring that holds it",
+    "leaves a colour that lies wholly inside another open, with no gap",
     () => {
       const kit = inkedOf("dotInRing", draw.dotInRing);
-      expect(kit.colourGap).toBe(true);
-      expectGap(kit, [512, 512], [700, 512], 160);
-      expectGap(kit, [512, 512], [512 - 141, 512 - 141], 160);
-      expect(loops(kit.whole)).toBe(3); // the dot, the ring outside and inside
+      expect(kit.colourGap).toBe(false);
+      // The ring alone, its inner edge where the drawing has it.
+      expect(loops(kit.whole)).toBe(2);
+      for (const to of [
+        [700, 512],
+        [512 - 141, 512 - 141],
+      ] as const) {
+        const runs = emptyRuns(kit, [512, 512], [...to]);
+        expect(runs).toHaveLength(1);
+        const [at, wide] = runs[0] as [number, number];
+        expect(at + wide / 2).toBeCloseTo(160, -0.5);
+      }
     },
     HEAVY_TIMEOUT,
   );

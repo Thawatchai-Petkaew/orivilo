@@ -1,6 +1,6 @@
 /**
  * The gap where two colours touch never costs a shape, and no picture gives a broken kit (tech.md
- * version 4). Edges are read from the path data, in picture pixels.
+ * version 7). Edges are read from the path data, in picture pixels.
  */
 import { describe, expect, it } from "vitest";
 import { cutLogo, LOGO_COLOUR_GAP, type LogoKit } from "./logo-kit";
@@ -94,12 +94,17 @@ describe("cutLogo: a gap never costs a shape", () => {
   );
 
   it(
-    "opens none where neither colour is two gaps wide",
+    "runs out where neither colour is wider than a gap, and gives the room there is above that",
     () => {
+      const narrow = 0.9 * GAP;
+      const none = cut(columns([draw.BLACK, narrow], [draw.ORANGE, narrow]));
+      expect(none.colourGap).toBe(false);
+      expectEdges(none, [200, 200 + 2 * narrow]);
+      // Each gives half of what it has over one gap.
       const w = 1.7 * GAP;
-      const kit = cut(columns([draw.BLACK, w], [draw.ORANGE, w]));
-      expect(kit.colourGap).toBe(false);
-      expectEdges(kit, [200, 200 + 2 * w]);
+      const some = cut(columns([draw.BLACK, w], [draw.ORANGE, w]));
+      const give = (w - GAP) / 2;
+      expectEdges(some, [200, 200 + w - give, 200 + w + give, 200 + 2 * w]);
     },
     HEAVY_TIMEOUT,
   );
@@ -149,10 +154,14 @@ describe("cutLogo: a gap never costs a shape", () => {
   it(
     "keeps the edges of a gap even round a circle",
     () => {
-      const kit = cut(draw.dotInRing());
+      // A disc of two colours in a ring of a third, so that none lies inside another.
+      const right: draw.Shape = (x, y) => Math.max(draw.disc(512, 512, 160)(x, y), 512 - x);
+      const kit = cut(draw.paint(draw.dotInRing(), draw.BLUE, right));
       const half = (480 * LOGO_COLOUR_GAP.share) / 2;
       const offs = loopsOf(kit)
         .flat()
+        // Away from where the two halves meet the ring.
+        .filter(([x]) => Math.abs(x - 512) > 30)
         .map(([x, y]) => Math.hypot(x - 512, y - 512) - 160)
         .filter((d) => Math.abs(d) < 20);
       // Each side of the gap is an even circle, half a gap from the drawn line.
@@ -179,8 +188,8 @@ describe("cutLogo: the edges of a gap where the room changes", () => {
         edgesAt(kit, y).filter((x) => x > 470 && x < 500 + 1)[0] as number;
       expect(500 - edge(350)).toBeCloseTo(GAP, 0);
       expect(500 - edge(700)).toBeCloseTo(GAP / 2, 0);
-      for (let y = 480; y < 520; y += 1) {
-        expect(Math.abs(edge(y + 1) - edge(y))).toBeLessThan(2);
+      for (let y = 450; y < 550; y += 1) {
+        expect(Math.abs(edge(y + 1) - edge(y))).toBeLessThan(EDGE_BOUND_PX);
       }
     },
     HEAVY_TIMEOUT,
@@ -203,6 +212,54 @@ describe("cutLogo: the edges of a gap where the room changes", () => {
           (_, i) => edgesAt(kit, 330 + i).filter((x) => x > from && x < to)[0] as number,
         );
         expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(2 * EDGE_BOUND_PX);
+      }
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // Review R1-5: the edges jumped where one colour crossed half a gap of room.
+  it.each([
+    ["a shape that comes to a point", 0, 45],
+    ["a stroke that widens", 2, 23],
+  ])(
+    "keeps both edges of a gap even beside %s",
+    (_, top, foot) => {
+      // Black on an orange square, its foot under the square's edge, so it lies inside nothing.
+      const picture = columns([draw.ORANGE, 600]);
+      // A tip has one corner: an edge of no length would be no edge.
+      const corners: Array<[number, number]> = [
+        ...(top > 0 ? ([[500 - top, 200]] as Array<[number, number]>) : []),
+        [500 + top, 200],
+        [500 + foot, 850],
+        [500 - foot, 850],
+      ];
+      draw.paint(picture, draw.BLACK, draw.polygon(...corners));
+      const kit = cut(picture);
+      // An eightieth of the 650 px the ink is high.
+      const gap = 650 * LOGO_COLOUR_GAP.share;
+      const half = (y: number) => top + ((foot - top) * (y - 200)) / 650;
+      // How far each side stands from where it belongs.
+      const offs: number[][] = [[], []];
+      for (let y = 250; y < 780; y += 1) {
+        // Where the black is well over a gap wide, so that this side's two edges stand alone.
+        if (2 * half(y) < gap + 3) continue;
+        // The even line: black gives half of what it has over one gap, half a gap at most, and
+        // orange gives the rest of the gap.
+        const give = Math.min(gap / 2, (2 * half(y + 0.5) - gap) / 2);
+        const line = 500 + half(y + 0.5);
+        const near = edgesAt(kit, y + 0.5)
+          .map((x) => x - line)
+          .filter((d) => d > -gap / 2 - 1.5 && d < gap + 1.5);
+        expect(near).toHaveLength(2);
+        offs[0]?.push((near[0] as number) + give);
+        offs[1]?.push((near[1] as number) - (gap - give));
+      }
+      // As round the circle: each side is one even line, within the bound of where it belongs.
+      for (const side of offs) {
+        expect(side.length).toBeGreaterThan(300);
+        const mean = side.reduce((sum, d) => sum + d, 0) / side.length;
+        expect(Math.abs(mean)).toBeLessThan(EDGE_BOUND_PX / 2);
+        for (const d of side) expect(Math.abs(d - mean)).toBeLessThan(EDGE_BOUND_PX);
       }
     },
     HEAVY_TIMEOUT,
@@ -403,6 +460,72 @@ describe("cutLogo: no picture gives a broken kit", () => {
       expect(kit.symbol.box.width * symbol.scale).toBeLessThanOrEqual(
         kit.name.box.width * name.scale + 0.1,
       );
+    },
+    HEAVY_TIMEOUT,
+  );
+});
+
+describe("cutLogo: a colour wholly inside another is left open", () => {
+  /** A square of `colour` 240 px wide inside a black frame. */
+  const framed = (colour: draw.Colour, slit = 0) => {
+    const picture = draw.paint(draw.blank(), draw.BLACK, draw.rect(352, 352, 320, 320));
+    draw.paint(picture, colour, draw.rect(392, 392, 240, 240));
+    // A way out to the ground through the frame's foot.
+    if (slit > 0) draw.paint(picture, colour, draw.rect(512 - slit / 2, 632, slit, 40));
+    return picture;
+  };
+
+  it(
+    "makes the filling of an outline ground, with the drawing's own edge",
+    () => {
+      const kit = cut(framed(draw.YELLOW));
+      expect(kit.colourGap).toBe(false);
+      expectEdges(kit, [352, 392, 632, 672]);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "keeps what lies inside the opened colour as ink",
+    () => {
+      const picture = draw.paint(framed(draw.YELLOW), draw.BLACK, draw.rect(452, 452, 120, 120));
+      const kit = cut(picture);
+      expect(kit.colourGap).toBe(false);
+      expectEdges(kit, [352, 392, 452, 572, 632, 672]);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "counts a colour as inside when 95% of its edge meets the other",
+    () => {
+      // The slit is about 3% of the filling's edge, then about 8%.
+      expect(cut(framed(draw.YELLOW, 30)).colourGap).toBe(false);
+      expect(cut(framed(draw.YELLOW, 90)).colourGap).toBe(true);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "keeps a gap between two colours that meet each other inside a third",
+    () => {
+      const picture = draw.paint(framed(draw.ORANGE), draw.BLUE, draw.rect(512, 392, 120, 240));
+      const kit = cut(picture);
+      expect(kit.colourGap).toBe(true);
+      expect(edgesAt(kit, 500).length).toBeGreaterThan(2);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "keeps a hairline of another colour that crosses the filling",
+    () => {
+      // Two pixels wide: it has no flat pixel of its own.
+      const picture = draw.paint(framed(draw.YELLOW), draw.BLACK, draw.rect(392, 499, 240, 2));
+      const kit = cut(picture);
+      const across = edgesAt(kit, 500);
+      // The line joins the frame's two sides.
+      expect(across).toEqual([expect.closeTo(352, 0), expect.closeTo(672, 0)]);
     },
     HEAVY_TIMEOUT,
   );

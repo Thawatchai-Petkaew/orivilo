@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutLogo, type LogoBox, type LogoKit, type LogoPiece } from "./logo-kit";
+import { cutLogo, type LogoBox, type LogoKit, type LogoLetters, type LogoPiece } from "./logo-kit";
 import * as draw from "./logo-kit-fixtures";
 
 /** A test that draws and cuts 1024 px pictures. */
@@ -15,7 +15,8 @@ function cut(name: string, make: () => draw.Picture, about?: About): LogoKit {
 }
 function split(kit: LogoKit) {
   if (kit.status !== "split") throw new Error(JSON.stringify(kit).slice(0, 80));
-  return kit;
+  // A split read letter by letter has letters; only one by the empty band has none.
+  return kit as typeof kit & { letters: LogoLetters };
 }
 function whole(kit: LogoKit) {
   if (kit.status !== "whole") throw new Error(kit.status);
@@ -315,7 +316,9 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
     () => {
       for (const make of [draw.stacked, draw.beside, draw.thai]) {
         const plain = cut(make.name, make);
-        for (const about of [{}, { name: "" }, { name: "Lijyn" }, { nameAlone: false }]) {
+        // A name of the letters and marks each picture draws.
+        const name = make === draw.thai ? "กก่กุ" : "Lijyn";
+        for (const about of [{}, { name: "" }, { name }, { nameAlone: false }]) {
           expect(cut(make.name, make, about)).toEqual(plain);
         }
       }

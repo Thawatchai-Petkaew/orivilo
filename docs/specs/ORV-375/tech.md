@@ -1,6 +1,6 @@
 ---
 issue: ORV-375
-version: 6
+version: 7
 ---
 
 # ORV-375 tech: the contract of `cutLogo`
@@ -18,7 +18,7 @@ Constants: `LOGO_UNITS`, `LOGO_FILL_RULE`, `LOGO_BOUNDS`, `LOGO_CLEAR_SPACE_LETT
 - `none` and `reason`: no pieces. The page shows the picture on white (row 9).
 - `whole` and `reason` (`name-alone`, `badge`, `not-clear`): `whole` only, with the measures. `name-alone` is said only of a logo asked for so, or when the caller gave no `about`; the same reading of a logo asked for with a symbol is `not-clear`.
 - `whole` and `split` carry `colourGap`: true when a gap parts two colours somewhere in the pieces.
-- `split`: also `layout` (`stacked` or `beside`, as the picture is), `symbol`, `name`, `lockup`, `proportions`.
+- `split`: also `layout` (`stacked` or `beside`, as the picture is), `symbol`, `name`, `lockup`, `proportions`. `letters` is null in a split by the empty band.
 
 ## Units
 
@@ -65,20 +65,52 @@ The 16 real drafts split right, and of 1,246 logos drawn with real fonts 269 spl
 
 Rules 6 and 7 may do the same work twice. The numbers below decide which forms stay: as few wrong ones as the spec's rate allows, and no more than one in twenty of the right splits of today lost.
 
-| Constant                | Value      | What it bounds                                                                       |
-| ----------------------- | ---------- | ------------------------------------------------------------------------------------ |
-| `SMALL_PART`            | 0.65       | under this many letter heights a part is a mark                                      |
-| `LETTER_TALLEST`        | 1.9        | a part on the foot is a letter up to this height                                     |
-| `ON_FOOT`               | 0.22       | how far from the foot a part may stand and still stand on it                         |
-| `LETTERS_JOINED`        | 0.25       | the share of the written letters that may be drawn joined                            |
-| `MARKS_OVER`            | 0          | marks more than the name has                                                         |
-| `FAR_UNDER`, `FAR_OVER` | 0.4, 1.5   | a name alone is measured only when its row holds this share of the written letters   |
-| `LINE_HEIGHTS`          | 0.4 to 2.5 | a further line's letters, against the first line's                                   |
-| `LINE_APART`            | 2.5        | letter heights between two lines                                                     |
-| `RIVAL_HEIGHTS`         | 0.25 to 4  | a row this high against the name's counts as a second row                            |
-| `MARK_AWAY`             | 1.5        | a name short of a mark, with a part of that size in the symbol this near, is `whole` |
+| Constant                | Value      | What it bounds                                                                          |
+| ----------------------- | ---------- | --------------------------------------------------------------------------------------- |
+| `SMALL_PART`            | 0.65       | under this many letter heights a part is a mark                                         |
+| `IN_LINE`               | 0.5        | a letter has at least this share of a letter's height inside the line                   |
+| `MARK_TALLEST`          | 1.1        | a part over or under the line joins the name as a mark up to this height                |
+| `LETTER_TALLEST`        | 1.9        | a part on the foot is a letter up to this height                                        |
+| `ON_FOOT`               | 0.22       | how far from the foot a part may stand and still stand on it                            |
+| `LOST_NEAR`             | 0.6        | a name short of a letter, with a part covering its line this many letter heights away   |
+| `LOST_TALLEST`          | 3          | and no higher than this, is `whole`: a Q or a J                                         |
+| `LETTERS_JOINED`        | 0.25       | the share of the written letters that may be drawn joined                               |
+| `MARKS_OVER`            | 0          | marks more than the name has                                                            |
+| `NEARER`                | 1.3        | a part stands on the wrong side when the other side is this much nearer than its own    |
+| `EDGE_POINTS`           | 96         | the pixels of its outline a part is measured by                                         |
+| `GAP_WIDE`              | 0.55       | a gap as wide as a space: over this many letter heights                                 |
+| `GAP_OUTSTANDING`       | 2.5        | and over this many times the line's middle gap                                          |
+| `BAND_RIVAL`            | 0.6        | a second empty band this wide against the widest leaves a doubt                         |
+| `FAR_UNDER`, `FAR_OVER` | 0.4, 1.5   | a name alone is measured only when its row holds this share of the written letters      |
+| `LINE_HEIGHTS`          | 0.4 to 2.5 | a further line's letters, against the first line's                                      |
+| `LINE_APART`            | 2.5        | letter heights between two lines                                                        |
+| `RIVAL_HEIGHTS`         | 0.25 to 4  | a row this high against the name's counts as a second row, by the line test or by count |
+| `MARK_AWAY`             | 1.5        | a name short of a mark, with a part of that size in the symbol this near, is `whole`    |
 
-**What it gives, on the same 1,246 drawn logos:** 852 split right, 386 whole, 7 none, 1 wrong as sure (269 before). The wrong one is a house over มะลิ in Charmonman: the vowel over the last letter is drawn far up and higher than a letter. Letters that touch, hairline serifs and script fonts now give the whole logo: that is the price of the safe answer. Of the 16 real drafts 15 are as before and F4-0 keeps its flower.
+As built: point 3 refuses the split and does not move the letter into the name. Point 4's count holds from three written letters. In point 6 a part drawn inside another of its side (a dot in its ring) belongs to it, and a side of one part has nothing to measure against. In point 8 a written name is needed for the two doubts (the other side wide too, a second band); without one the band is read as before. Point 7 stays beside point 6 although, on the fitted lot and Q and J sets, it changed no result either way: it is what holds a part in the row of the letters that stands far from the symbol, as its tests draw it.
+
+**What it gives** (2026-12-25, after `ORV-375-review-2`). Each set was drawn with real fonts; symbol and name are drawn apart first, so the truth is known. Logos whose two drawings touch are left out.
+
+Fitted sets: the logos of both reviews, which the rules were tuned on. "Before" is the head `ORV-375-review-2` read. Script type was cut by the whole engine; the other rows count the reading of each logo's parts, with the overlap check of the two pieces repeated on the parts' boxes, which agrees with the whole engine to within a few logos.
+
+| Fitted set                        | Logos | Right before | Right now | Wrong before | Wrong now |
+| --------------------------------- | ----- | ------------ | --------- | ------------ | --------- |
+| Drawn by lot, three seeds         | 4,444 | 3,164        | 3,040     | 30           | 1         |
+| Q and J names beside a house      | 500   | 384          | 384       | 30           | 0         |
+| Script type                       | 1,657 | 390          | 361       | 22           | 1         |
+| Names in two lines                | 432   | 303          | 276       | 0            | 0         |
+| The first review's plain matrices | 1,141 | 772          | 761       | 1            | 1         |
+
+Fresh sets: new seeds, and names, fonts and symbols that no set above holds, not looked at while tuning. Cut by the whole engine in Chromium.
+
+| Fresh set                                                  | Logos | Right before | Right now | Wrong before | Wrong now |
+| ---------------------------------------------------------- | ----- | ------------ | --------- | ------------ | --------- |
+| Drawn by lot, two seeds (ordinary Thai and Latin fonts)    | 2,804 | 1,947        | 1,944     | 8            | 2         |
+| Script and other joining type (Zapfino, Party LET and co.) | 677   | 171          | 167       | 11           | 0         |
+
+On the fresh sets 2 of 1,946 splits are wrong on ordinary type (about 1 in 1,000, the spec allows 2) and 0 of 167 in type that joins (the spec allows 10 in 1,000; 167 splits are too few to tell 10 from 0 closely). Of the 2,118 right splits of the head before, 64 are lost (3.0%). On the fitted sets 209 of 5,013 are lost (4.2%), most of them a symbol of several parts close over its name.
+
+The wrong ones left, fitted: a wifi sign over `Tiffin` (Times New Roman), where the dot takes the place of one drawn into the ligature; a house over มะลิ in Charmonman, whose vowel is drawn far up and higher than a letter; and one in script type, a lotus over `Aroma`. Fresh: a target over บัวหลวง (Charm) and stairs over ส้มตำ (Sathu). Of the 16 real drafts 15 give the same kit byte for byte, all 8 with a symbol are split right, and F4-0 has its flower as the drawing's own line drawing with no gap. Node and Safari's engine give the same 27 kits.
 
 `letters` is the height and the foot of the name's own letters without their tails, and null when the row that was read is not the name's: a badge read by its symbol, the holes of white letters, far too few or too many parts.
 
@@ -90,10 +122,10 @@ Rules 6 and 7 may do the same work twice. The numbers below decide which forms s
 
 - A flat colour: an inked pixel (rule 1, `PALE_INK` or more, laid on white) whose 3 by 3 neighbours each differ from it by `FLAT` at most in red, green and blue. Each inked pixel within `reachPx` of one takes its colour.
 - Two neighbours whose colours are `apart` or more (distance in RGB) are a meeting. So orange beside a darker orange, or black beside dark navy, is one shape. The white is no colour, so an edge to the ground is never a meeting.
-- **A colour wholly inside another is left open.** A region of one flat colour whose edge meets one other region and nothing else (for 95% of its length at least) becomes the ground, and what lies wholly inside it in turn is ink again. So a flower drawn in black lines with yellow petals is that line drawing, a star on a disc is a star-shaped opening, and no gap is cut there: the edge is the drawing's own. In draft F4-0, the only one of the 16 with two colours that touch, no gap is left at all. Two colours that meet each other inside a third keep a gap between them.
+- **A colour wholly inside another is left open.** A region of one flat colour whose edge meets one other region and nothing else (for 95% of its length at least, `INSIDE`; what already lies inside the region is not counted, and a region under `DIRT` has no say) becomes the ground, and what lies wholly inside it in turn is ink again. The new edge is half way between the two colours, so it is the drawing's own. A thin line of another colour with no flat pixel of its own stays. So a flower drawn in black lines with yellow petals is that line drawing, a star on a disc is a star-shaped opening, and no gap is cut there: the edge is the drawing's own. In draft F4-0, the only one of the 16 with two colours that touch, no gap is left at all. Two colours that meet each other inside a third keep a gap between them.
 - **Where both reach the ground, a gap.** The ink within half a gap of a meeting is taken out, the same from both colours. The gap is `share` of the longer side of the ink, `leastPx` picture pixels at least: 0.75 px when a square logo stands 60 px high, more when it is wider than high.
-- **A gap never costs a shape.** The narrower of the two keeps its width, and the gap is taken from the wider one. What each colour gives follows from the room both have, without a switch at one width: each gives up to half a gap, as far as it has the room, and the other gives what is then missing, as far as it has it. Where neither has room the gap runs out.
-- **The edges of a gap keep the bound of all other edges,** half a pixel from an even line, on a slope and on a circle, on a shape that comes to a point and on a stroke that widens. So what a colour gives changes only slowly along the line, also where a stroke meets another and the room jumps. Whatever is under `DIRT` after the gap is dropped.
+- **A gap never costs a shape.** The narrower of the two keeps its width, and the gap is taken from the wider one. What each colour gives follows from the room both have, without a switch at one width: a colour's room is half of what it has over one gap; each gives up to half a gap, as far as it has the room, and the other gives what is then missing, as far as it has it. Where neither has room the gap runs out.
+- **The edges of a gap keep the bound of all other edges,** half a pixel from an even line, on a slope and on a circle, on a shape that comes to a point and on a stroke that widens. So what a colour gives changes only slowly along the line (`GAP_SLOPE` 0.2 px per px at most), also where a stroke meets another and the room jumps, and it is the mean of the meetings of the same line within a gap. The tests hold each side of a gap within half a pixel of one even line, which itself stands within a quarter of a pixel of where it belongs. Whatever is under `DIRT` after the gap is dropped.
 - A soft edge is a meeting, a gradient is not: between orange and black a blend of 8 px gets a gap and one of 10 px does not. Colours closer together may blend over fewer pixels and still count as a gradient.
 - Both come after rule 3: the parts, and so the split and the letters, are read without them. A letter in two colours stays one part, with each colour's shape whole up to the gap.
 
@@ -129,14 +161,21 @@ Work: fixed passes over the pixels, then over the bounded parts and points; curv
 
 - A pale stroke under 3 px that touches a dark colour may be lost there.
 - A picture in two colours with many narrow strokes (bars of 7 px, a waved spiral) has more outline now that its strokes are kept, and can be `too-detailed`.
-- The flower of draft F4-0 still loses 2% of its black (33% before).
+- A colour is opened only when it is flat: a filling with a gradient, or one that reaches the ground for over 5% of its edge, keeps its ink and gets a gap.
 - An accent painted across a whole stroke separates the two ends of the stroke from it, as the colours do.
+- The safe answer has a price: a symbol whose parts stand nearer the name than each other (a fork and a knife, a sun far over its hill, drops side by side) gives the whole logo, and so does a Q or a J beside its symbol.
+- A part of the symbol can still take the place of a letter or a dot drawn joined, when it stands about as near the name as the rest of the symbol (`NEARER`): the dot of a wifi sign over `Tiffin` in Times New Roman.
+- A row of like shapes over a name whose letters all join is read as the name, and the word as the symbol.
+- Script type mostly gives the whole logo. A split by the empty band has no letter measures, so pages 20 and 21 give no number for it.
 - A symbol part with the letters' height and foot reads as a letter, as in the trial; with the written name given it is one letter too many, so the answer is `not-clear`.
 - The letters of a line are counted as its parts of like height and foot, so a letter drawn in two strokes counts twice and two joined letters once.
 - A second line is not looked for when the first already holds 0.8 of the written name's letters, and a line of one part is never taken.
 - The height of a line is the middle height of its letters, so a mixed-case Latin line measures as its small letters; rule 2 of "What the board knows" holds a further line against the first line's tallest letter instead.
+- The rates above are of logos drawn by code with one Mac's fonts. They say nothing about handwriting, or about pictures a model draws.
 - The tests draw their pictures in code. The trial's 13 and the 16 real drafts of ORV-364 are not in this repository; a run over them is noted in the PR.
 
 ## The time it may take
 
 The page's own thread waits for the cut. In Chromium an ordinary picture takes about 0.1 s and the costliest found inside the bounds 0.5 to 0.6 s; four times slower 0.4 and 1.4 to 1.8 s (`ORV-375-security-1`, SEC-5). So the pages of the book run it in a Worker, where it can hold nothing up: it is pure and takes a typed array. The time test holds two pictures just inside the bounds, one for the outline points and one for the meeting places, and goes red on a fit that is no longer n log n.
+
+The opening of a colour, the taper of a gap and the measuring of parts against each other add work, all of it bounded by the pixels, the meeting places and `EDGE_POINTS_ALL` 3000 outline points over all parts. In node, old and new run in turns on one busy machine, the costliest picture found took 509 ms against 552 ms before; pictures of many narrow stripes or rings in two colours take up to 1.2 times their own earlier time, and stay under the costliest.

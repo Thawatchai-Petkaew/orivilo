@@ -93,6 +93,30 @@ const RIVAL_HEIGHTS = { least: 0.25, most: 4 } as const;
  * heights over or under it: that part may be the mark.
  */
 const MARK_AWAY = 1.5;
+/** A part joins a line as a mark, over or under its letters, up to this many letter heights. */
+const MARK_TALLEST = 1.1;
+/** A part counts as a letter only when this share of the line's letter height lies within the line. */
+const IN_LINE = 0.5;
+/**
+ * A name short of a letter, with a part of the symbol that covers its line this near: that part is
+ * the letter (a Q or a J reaches over the line and past its foot). Both in letter heights.
+ */
+const LOST_NEAR = 0.6;
+const LOST_TALLEST = 3;
+/** A part stands on the wrong side when the other side is this much nearer than its own. */
+const NEARER = 1.3;
+/**
+ * A gap between two letters of a line is wide, the gap of a space, past `GAP_WIDE` letter heights
+ * and `GAP_OUTSTANDING` times the line's middle gap.
+ */
+const GAP_WIDE = 0.55;
+const GAP_OUTSTANDING = 2.5;
+/** A second empty band this wide against the widest leaves a doubt. */
+const BAND_RIVAL = 0.6;
+/** A colour lies inside another when this share of its edge meets that one. */
+const INSIDE = 0.95;
+/** What a colour gives to a gap changes by this much at most per pixel along the line. */
+const GAP_SLOPE = 0.2;
 /** More ink than this share on the outer two pixels: the ground is not white. */
 const BORDER_INK_SHARE = 0.02;
 /** A picture is a photo when this share of its deep ink is not flat, given enough deep ink. */
@@ -158,7 +182,6 @@ export type LogoKit =
   | (Measured & {
       status: "split";
       layout: "stacked" | "beside";
-      letters: LogoLetters;
       symbol: LogoPiece;
       name: LogoPiece;
       lockup: LogoLockup;
@@ -415,6 +438,8 @@ function evened(
           const o = meets[j] as Meet;
           if (j === i || (o.x - m.x) ** 2 + (o.y - m.y) ** 2 > near * near) continue;
           const turned = m.nx * o.nx + m.ny * o.ny < 0 ? 1 : 0;
+          // A mean is of one line only: what stands off across it is the far edge of a narrow shape.
+          if (!pick && Math.abs((o.x - m.x) * m.nx + (o.y - m.y) * m.ny) > 2) continue;
           const u = values[j * 2 + turned] as number;
           const v = values[j * 2 + 1 - turned] as number;
           a = pick ? pick(a, u) : a + u;
@@ -430,9 +455,219 @@ function evened(
 }
 
 /**
- * Takes a gap out of the field at each meeting. A colour has room when it has a gap's width to
- * spare over the gap itself, half at each of its edges. Both have it: half a gap from each. One has:
- * the other keeps its width and this one gives it all, as far as it can. Neither: no gap.
+ * The regions of one flat colour: neighbouring inked pixels whose colours are less than `apart`
+ * from each other. `of` holds each pixel's region, -1 for none.
+ */
+function regionsOf(colours: Uint8ClampedArray, from: Int32Array, width: number) {
+  const parent = new Int32Array(from.length).map((_, p) => p);
+  const root = (p: number) => {
+    while (parent[p] !== p) p = parent[p] = parent[parent[p] as number] as number;
+    return p;
+  };
+  const join = (p: number, own: number, n: number) => {
+    const other = from[n] as number;
+    if (other === -1) return;
+    if (other !== own && colourDistance(colours, own, other) >= LOGO_COLOUR_GAP.apart ** 2) return;
+    const a = root(p);
+    const b = root(n);
+    if (a !== b) parent[a] = b;
+  };
+  // Each pixel with the four neighbours already walked.
+  for (let p = 0; p < from.length; p += 1) {
+    const own = from[p] as number;
+    if (own === -1) continue;
+    const x = p % width;
+    if (x > 0) join(p, own, p - 1);
+    if (p < width) continue;
+    join(p, own, p - width);
+    if (x > 0) join(p, own, p - width - 1);
+    if (x + 1 < width) join(p, own, p - width + 1);
+  }
+  const ids = new Map<number, number>();
+  const sizes: number[] = [];
+  const of = new Int32Array(from.length).fill(-1);
+  for (let p = 0; p < from.length; p += 1) {
+    if (from[p] === -1) continue;
+    const at = root(p);
+    let id = ids.get(at);
+    if (id === undefined) {
+      id = sizes.length;
+      ids.set(at, id);
+      sizes.push(0);
+    }
+    of[p] = id;
+    sizes[id] = (sizes[id] as number) + 1;
+  }
+  return { of, sizes };
+}
+
+/**
+ * Which regions lie wholly inside another an odd number of times, and so are left open. A region is
+ * inside another when `INSIDE` of its edge meets it, what already lies inside the region not
+ * counted: a flower's petals inside its black lines, a star on a disc. What lies inside an opened
+ * region is ink again. A region under the dirt size has no say.
+ */
+function openRegions(of: Int32Array, sizes: number[], width: number): boolean[] {
+  const least = of.length * DIRT;
+  /** For each region, how much of its edge meets each other region; -1 is the ground. */
+  const edges = sizes.map(() => new Map<number, number>());
+  const touch = (a: number, b: number) => {
+    if (a < 0 || (sizes[a] as number) < least) return;
+    if (b >= 0 && (sizes[b] as number) < least) return;
+    const list = edges[a] as Map<number, number>;
+    list.set(b, (list.get(b) ?? 0) + 1);
+  };
+  const border = (a: number, b: number) => {
+    if (a === b) return;
+    touch(a, b);
+    touch(b, a);
+  };
+  for (let p = 0; p < of.length; p += 1) {
+    if ((p + 1) % width !== 0) border(of[p] as number, of[p + 1] as number);
+    if (p + width < of.length) border(of[p] as number, of[p + width] as number);
+  }
+  const holder = sizes.map(() => -1);
+  const order = sizes
+    .map((_, id) => id)
+    .sort((a, b) => (sizes[a] as number) - (sizes[b] as number));
+  const within = (id: number, other: number) => {
+    for (let at = holder[id] as number; at !== -1; at = holder[at] as number) {
+      if (at === other) return true;
+    }
+    return false;
+  };
+  for (let found = true; found;) {
+    found = false;
+    for (const id of order) {
+      if (holder[id] !== -1) continue;
+      let total = 0;
+      let most = 0;
+      let other = -1;
+      for (const [n, length] of edges[id] as Map<number, number>) {
+        if (n >= 0 && within(n, id)) continue;
+        total += length;
+        if (n >= 0 && length > most) {
+          most = length;
+          other = n;
+        }
+      }
+      if (other === -1 || most < total * INSIDE || within(other, id)) continue;
+      holder[id] = other;
+      found = true;
+    }
+  }
+  return sizes.map((_, id) => {
+    let depth = 0;
+    for (let at = holder[id] as number; at !== -1; at = holder[at] as number) depth += 1;
+    return depth % 2 === 1;
+  });
+}
+
+/**
+ * Makes ground of the colours that lie inside another, with the edge where the drawing's own is:
+ * half way between the two colours. Gives back the meetings that are left for a gap, those of two
+ * inked colours, and whether anything was opened.
+ */
+function openInside(
+  field: Float32Array,
+  width: number,
+  height: number,
+  colours: Uint8ClampedArray,
+  { meets, from }: { meets: Meet[]; from: Int32Array },
+) {
+  // One colour, or colours that never touch: nothing lies inside another.
+  if (meets.length === 0) return { meets, opened: false };
+  const { of, sizes } = regionsOf(colours, from, width);
+  const open = openRegions(of, sizes, width);
+  if (!open.includes(true)) return { meets, opened: false };
+  const isOpen = (p: number) => open[of[p] as number] === true;
+  const nearest = new Float32Array(field.length).fill(Infinity);
+  const mine = new Int32Array(field.length).fill(-1);
+  const gapped: Meet[] = [];
+  meets.forEach((m, i) => {
+    if (!isOpen(m.a) && !isOpen(m.b)) gapped.push(m);
+    if (isOpen(m.a) === isOpen(m.b)) return;
+    for (let y = Math.max(0, Math.ceil(m.y - 3)); y <= Math.min(height - 1, m.y + 3); y += 1) {
+      for (let x = Math.max(0, Math.ceil(m.x - 3)); x <= Math.min(width - 1, m.x + 3); x += 1) {
+        const p = y * width + x;
+        const d = (x - m.x) ** 2 + (y - m.y) ** 2;
+        if (d >= (nearest[p] as number)) continue;
+        nearest[p] = d;
+        mine[p] = i;
+      }
+    }
+  });
+  for (let p = 0; p < field.length; p += 1) {
+    const i = mine[p] as number;
+    if (i !== -1) {
+      const m = meets[i] as Meet;
+      const [hole, ink] = isOpen(m.a) ? [m.a, m.b] : [m.b, m.a];
+      // How far the pixel's colour is from the opened one towards the ink's, 0 to 1.
+      let dot = 0;
+      for (let c = 0; c < 3; c += 1) {
+        const at = colours[hole * 3 + c] as number;
+        dot += ((colours[p * 3 + c] as number) - at) * ((colours[ink * 3 + c] as number) - at);
+      }
+      const mix = Math.max(0, dot / colourDistance(colours, hole, ink));
+      if (mix < (field[p] as number)) field[p] = mix;
+    } else if (of[p] !== -1 && isOpen(p)) {
+      // Not a thin line of another colour that has no flat pixel of its own.
+      if (colourDistance(colours, p, from[p] as number) < LOGO_COLOUR_GAP.apart ** 2) field[p] = 0;
+    }
+  }
+  return { meets: gapped, opened: true };
+}
+
+/**
+ * Lowers each meeting's two numbers until none is more than `GAP_SLOPE` per pixel above that of a
+ * meeting beside it, so a number changes only slowly along the line, also where the room jumps.
+ */
+function tapered(meets: Meet[], values: Float32Array): Float32Array {
+  const near = 2;
+  const cellOf = (x: number, y: number) => Math.floor(y / near) * 4096 + Math.floor(x / near);
+  const cells = new Map<number, number[]>();
+  meets.forEach((m, i) => {
+    const cell = cellOf(m.x, m.y);
+    const list = cells.get(cell);
+    if (list) list.push(i);
+    else cells.set(cell, [i]);
+  });
+  const out = values.slice();
+  // Lowest first, in steps of a tenth of a pixel, so that a number is passed on once or twice.
+  const steps: number[][] = [];
+  const queue = (at: number) => (steps[Math.floor((out[at] as number) * 10)] ??= []).push(at);
+  for (let at = 0; at < out.length; at += 1) queue(at);
+  for (let step = 0; step < steps.length; step += 1) {
+    const list = steps[step] ?? [];
+    for (let k = 0; k < list.length; k += 1) {
+      const at = list[k] as number;
+      const value = out[at] as number;
+      if (Math.floor(value * 10) !== step) continue;
+      const m = meets[at >> 1] as Meet;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          for (const j of cells.get(cellOf(m.x + dx * near, m.y + dy * near)) ?? []) {
+            const o = meets[j] as Meet;
+            const distance = (o.x - m.x) ** 2 + (o.y - m.y) ** 2;
+            if (distance > near * near) continue;
+            const turned = m.nx * o.nx + m.ny * o.ny < 0 ? 1 : 0;
+            const next = j * 2 + ((at & 1) ^ turned);
+            const bound = value + GAP_SLOPE * Math.sqrt(distance);
+            if ((out[next] as number) <= bound + 1e-3) continue;
+            out[next] = bound;
+            queue(next);
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Takes a gap out of the field at each meeting. A colour's room is half of what it has over one gap.
+ * Each gives up to half a gap, as far as it has the room, and the other gives what is then missing,
+ * as far as it has it, so a narrow colour keeps its width; where neither has room the gap runs out.
  */
 function openGaps(
   field: Float32Array,
@@ -445,35 +680,34 @@ function openGaps(
   /** How far the colour of `own` goes from the meeting, one way, up to three gaps. */
   const reach = (m: Meet, way: 1 | -1, own: number) => {
     let d = 2;
-    for (; d < 3 * gap; d += 1) {
+    // In quarters of a pixel, so that a room that grows slowly does not grow in steps.
+    for (; d < 3 * gap; d += 0.25) {
       const x = Math.round(m.x + way * m.nx * d);
       const y = Math.round(m.y + way * m.ny * d);
       if (x < 0 || y < 0 || x >= width || y >= height) break;
       const flat = from[y * width + x] as number;
       if (flat === -1 || colourDistance(colours, flat, own) >= LOGO_COLOUR_GAP.apart ** 2) break;
     }
-    return d - 0.5;
+    return d - 0.125;
   };
   const spares = new Float32Array(meets.length * 2);
   meets.forEach((m, i) => {
-    spares[i * 2] = Math.max(0, (reach(m, -1, m.a) - gap) / 2);
-    spares[i * 2 + 1] = Math.max(0, (reach(m, 1, m.b) - gap) / 2);
+    spares[i * 2] = Math.min(gap, Math.max(0, (reach(m, -1, m.a) - gap) / 2));
+    spares[i * 2 + 1] = Math.min(gap, Math.max(0, (reach(m, 1, m.b) - gap) / 2));
   });
-  // Evened over the meetings within a gap: first the least, so no narrow place is cut, then the
-  // mean of those, so an edge does not step from one meeting to the next.
-  const even = evened(meets, evened(meets, spares, 2, Math.min), gap / 2);
+  // Evened over the meetings within a gap: first the least, so no narrow place is cut, then held to
+  // a slope along the line and taken as a mean, so an edge neither steps nor jumps.
+  const held = tapered(meets, evened(meets, spares, 2, Math.min));
+  const even = evened(meets, held, gap);
   const nearest = new Float32Array(field.length).fill(Infinity);
   const mine = new Int32Array(field.length).fill(-1);
   const gives = new Float32Array(meets.length * 2);
   meets.forEach((m, i) => {
     const spareA = even[i * 2] as number;
     const spareB = even[i * 2 + 1] as number;
-    // A side has room when it can give half a gap: half from each, or all from the one that can.
-    const roomA = spareA >= gap / 2;
-    const roomB = spareB >= gap / 2;
-    const a = !roomA ? 0 : roomB ? gap / 2 : Math.min(spareA, gap);
-    const b = !roomB ? 0 : roomA ? gap / 2 : Math.min(spareB, gap);
-    if (!roomA && !roomB) return;
+    const a = Math.min(spareA, gap - Math.min(spareB, gap / 2));
+    const b = Math.min(spareB, gap - Math.min(spareA, gap / 2));
+    if (a <= 0 && b <= 0) return;
     gives[i * 2] = a;
     gives[i * 2 + 1] = b;
     const far = Math.max(a, b) + 1.5;
@@ -510,14 +744,32 @@ function openGaps(
   return opened;
 }
 
-/** A connected part of the ink: its box in pixels, both ends inside it. */
-type Part = { id: number; x0: number; y0: number; x1: number; y1: number; area: number };
+/**
+ * A connected part of the ink: its box in pixels, both ends inside it, and `edge`, some pixels of
+ * its outline as x, y, x, y, to measure how far parts stand from each other.
+ */
+type Part = {
+  id: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  area: number;
+  edge: number[];
+};
+/**
+ * How many pixels of its outline a part is measured by, at most, and about how many all parts have
+ * together: a picture of many parts is measured by fewer each, so the work stays bounded.
+ */
+const EDGE_POINTS = 96;
+const EDGE_POINTS_ALL = 3000;
 
 /** The connected parts (8 neighbours); dirt is taken out of the field. Null past the bound. */
 function partsOf(field: Float32Array, width: number, height: number) {
   const label = new Int32Array(field.length);
   const stack = new Int32Array(field.length);
   const parts: Part[] = [];
+  const outlines: number[][] = [];
   let id = 0;
   for (let start = 0; start < field.length; start += 1) {
     if (label[start] !== 0 || (field[start] as number) < 0.5) continue;
@@ -525,7 +777,8 @@ function partsOf(field: Float32Array, width: number, height: number) {
     let top = 0;
     stack[top++] = start;
     label[start] = id;
-    const part = { id, x0: width, y0: height, x1: 0, y1: 0, area: 0 };
+    const part = { id, x0: width, y0: height, x1: 0, y1: 0, area: 0, edge: [] as number[] };
+    const edge: number[] = [];
     while (top > 0) {
       const p = stack[--top] as number;
       const x = p % width;
@@ -535,6 +788,16 @@ function partsOf(field: Float32Array, width: number, height: number) {
       if (x > part.x1) part.x1 = x;
       if (y < part.y0) part.y0 = y;
       if (y > part.y1) part.y1 = y;
+      const inner =
+        x > 0 &&
+        x < width - 1 &&
+        y > 0 &&
+        y < height - 1 &&
+        (field[p - 1] as number) >= 0.5 &&
+        (field[p + 1] as number) >= 0.5 &&
+        (field[p - width] as number) >= 0.5 &&
+        (field[p + width] as number) >= 0.5;
+      if (!inner) edge.push(p);
       for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny += 1) {
         for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx += 1) {
           const n = ny * width + nx;
@@ -546,9 +809,19 @@ function partsOf(field: Float32Array, width: number, height: number) {
     }
     if (part.area >= field.length * DIRT) {
       parts.push(part);
+      outlines.push(edge);
       if (parts.length > LOGO_BOUNDS.parts) return null;
     }
   }
+  const points = Math.min(EDGE_POINTS, Math.ceil(EDGE_POINTS_ALL / parts.length));
+  parts.forEach((part, i) => {
+    const edge = outlines[i] as number[];
+    const step = Math.max(1, edge.length / points);
+    for (let k = 0; k < edge.length; k += step) {
+      const q = edge[Math.floor(k)] as number;
+      part.edge.push(q % width, Math.floor(q / width));
+    }
+  });
   const kept = new Set(parts.map((p) => p.id));
   for (let p = 0; p < field.length; p += 1) {
     if (label[p] !== 0 && !kept.has(label[p] as number)) field[p] = 0;
@@ -601,9 +874,12 @@ type Line = { top: number; base: number };
  * The split, or why there is none. `name` is the parts read as the name (none for a whole), `line`
  * the line of letters the measures come from, `lines` every line of the name.
  */
-type Reading = { line: Line | null; lines: Line[] } & (
-  { symbol: Part[]; name: Part[]; reason?: undefined } | { reason: LogoWholeReason }
-);
+type Reading = { line: Line | null; lines: Line[] } &
+  /** `joined`: all letters touch, so the line is the whole word's and measures no letter. */
+  (
+    | { symbol: Part[]; name: Part[]; rows: Part[][]; joined?: boolean; reason?: undefined }
+    | { reason: LogoWholeReason }
+  );
 
 const notClear: Reading = { reason: "not-clear", line: null, lines: [] };
 
@@ -722,7 +998,7 @@ function joinMarks(named: Set<Part>, line: Part[], parts: Part[]): void {
       const onFoot = Math.abs(p.y1 - base) < height * ON_FOOT;
       const tail = Math.abs(p.y0 - top) < height * ON_FOOT && p.y1 > base;
       const letter = next && h < height * LETTER_TALLEST && (onFoot || tail || (narrow && inBand));
-      if (letter || (narrow && over && mark && h < height * 1.1)) {
+      if (letter || (narrow && over && mark && h < height * MARK_TALLEST)) {
         named.add(p);
         x0 = Math.min(x0, p.x0);
         x1 = Math.max(x1, p.x1);
@@ -778,19 +1054,34 @@ function isWritten(
     const centre = (p.y0 + p.y1) / 2;
     const from = ({ top, base }: (typeof measured)[number]) => Math.abs(centre - (top + base) / 2);
     const own = measured.reduce((best, line) => (from(line) < from(best) ? line : best));
-    const h = own.height;
-    if (p.y1 - p.y0 < h * SMALL_PART) marks += 1;
+    // A letter stands in its line: what stands over or under it is a mark, whatever its size.
+    const within = Math.min(p.y1, own.base) - Math.max(p.y0, own.top);
+    if (p.y1 - p.y0 < own.height * SMALL_PART || within < own.height * IN_LINE) marks += 1;
     else letters += 1;
   }
   if (marks < written.marks) {
     const n = boundsOf(named);
     const strayed = rest.some((p) => {
       const away = (line: (typeof measured)[number]) =>
-        p.y1 - p.y0 < line.height * 1.1 &&
+        p.y1 - p.y0 < line.height * MARK_TALLEST &&
         Math.max(line.top - p.y1, p.y0 - line.base) < line.height * MARK_AWAY;
       return p.x1 > n.x0 && p.x0 < n.x1 && measured.some(away);
     });
     if (strayed) return false;
+  }
+  if (joined && letters < written.letters) {
+    const n = boundsOf(named);
+    const lost = rest.some((p) =>
+      measured.some(
+        ({ top, base, height }) =>
+          p.y0 <= top + height * ON_FOOT &&
+          p.y1 >= base - height * ON_FOOT &&
+          p.y1 - p.y0 < height * LOST_TALLEST &&
+          p.x1 > n.x0 - height * LOST_NEAR &&
+          p.x0 < n.x1 + height * LOST_NEAR,
+      ),
+    );
+    if (lost) return false;
   }
   const least = joined ? written.letters * (1 - LETTERS_JOINED) : 0;
   return letters >= least && letters <= written.letters && marks <= written.marks + MARKS_OVER;
@@ -802,6 +1093,89 @@ function otherRow(rest: Part[], row: Part[], least: number): boolean {
   if (second.length < least) return false;
   const ratio = measureOf(second).height / measureOf(row).height;
   return ratio >= RIVAL_HEIGHTS.least && ratio <= RIVAL_HEIGHTS.most;
+}
+
+/** Whether `count` parts of the symbol stand side by side, as the letters of a second row would. */
+function sideBySide(rest: Part[], count: number, height: number): boolean {
+  const sized = rest.filter((p) => {
+    const ratio = (p.y1 - p.y0) / height;
+    return ratio >= RIVAL_HEIGHTS.least && ratio <= RIVAL_HEIGHTS.most;
+  });
+  return sized.some((seed) => {
+    const middleY = (seed.y0 + seed.y1) / 2;
+    let end = -Infinity;
+    let found = 0;
+    for (const p of sized.filter((q) => q.y0 <= middleY && q.y1 >= middleY).sort(byLeft)) {
+      if (p.x0 <= end) continue;
+      found += 1;
+      end = p.x1;
+    }
+    return found >= count;
+  });
+}
+const byLeft = (a: Part, b: Part) => a.x0 - b.x0;
+
+/** Whether the nearest part to `p`, ink to ink, is one of `other` and not one of `one`. */
+function nearerAcross(p: Part, one: Part[], other: Part[]): boolean {
+  // A part drawn inside another of its side, a dot in its ring, belongs to it however far it is.
+  const inside = (a: Part, b: Part) => a.x0 >= b.x0 && a.x1 <= b.x1 && a.y0 >= b.y0 && a.y1 <= b.y1;
+  if (one.some((q) => q !== p && (inside(p, q) || inside(q, p)))) return false;
+  let best = Infinity;
+  let across = false;
+  /** The empty distance between two boxes, squared: no two pixels of the parts are nearer. */
+  const least = (q: Part) =>
+    Math.max(0, q.x0 - p.x1, p.x0 - q.x1) ** 2 + Math.max(0, q.y0 - p.y1, p.y0 - q.y1) ** 2;
+  for (const [side, isAcross] of [
+    [one, false],
+    [other, true],
+  ] as const) {
+    for (const q of side) {
+      if (q === p || least(q) * (isAcross ? NEARER * NEARER : 1) >= best) continue;
+      for (let i = 0; i < p.edge.length; i += 2) {
+        for (let j = 0; j < q.edge.length; j += 2) {
+          const dx = (p.edge[i] as number) - (q.edge[j] as number);
+          const dy = (p.edge[i + 1] as number) - (q.edge[j + 1] as number);
+          const d = (dx * dx + dy * dy) * (isAcross ? NEARER * NEARER : 1);
+          if (d < best) {
+            best = d;
+            across = isAcross;
+          }
+        }
+      }
+    }
+  }
+  return across;
+}
+
+/**
+ * Whether some part stands nearer the other side than the rest of its own: then counting has filled
+ * a place with a part that does not belong there. A side of one part has no rest to measure.
+ */
+function strays(one: Part[], other: Part[]): boolean {
+  return one.length > 1 && one.some((p) => nearerAcross(p, one, other));
+}
+
+/** How many gaps of a line are as wide as a space between words. */
+function wideGaps(line: Part[]): number {
+  const { height } = measureOf(line);
+  const gaps: number[] = [];
+  let end = -Infinity;
+  for (const p of [...line].sort(byLeft)) {
+    if (end > -Infinity && p.x0 > end) gaps.push(p.x0 - end);
+    end = Math.max(end, p.x1);
+  }
+  if (gaps.length < 2) return 0;
+  const usual = middle(gaps);
+  return gaps.filter((g) => g > height * GAP_WIDE && g > usual * GAP_OUTSTANDING).length;
+}
+
+/** A split that the parts themselves or the written name speak against (tech.md, points 6 and 7). */
+function doubtful(read: Reading, name: string): boolean {
+  if (read.reason !== undefined) return false;
+  if (strays(read.name, read.symbol) || strays(read.symbol, read.name)) return true;
+  if (name.trim() === "") return false;
+  const spaces = name.trim().split(/\s+/).length - 1;
+  return read.rows.reduce((sum, row) => sum + wideGaps(row), 0) > spaces;
 }
 
 /**
@@ -851,34 +1225,64 @@ function byLetters(parts: Part[], name: string, alone = false): Reading | null {
   // Two rows that match as well: either could be the name.
   if (otherRow(symbol, best, best.length)) return notClear;
   if (written && !isWritten([...named], symbol, groups, written, true)) return notClear;
-  return { symbol, name: [...named], line, lines };
+  if (
+    written &&
+    written.letters >= 3 &&
+    sideBySide(symbol, written.letters, measureOf(best).height)
+  )
+    return notClear;
+  return { symbol, name: [...named], line, lines, rows: groups };
 }
 
-/** For letters that touch: one empty band between a symbol and a wide name, under or after it. */
-function bySpace(parts: Part[], written: Written | null = null): Reading | null {
+/**
+ * The widest empty band across one axis: the parts before and after it, and how wide the next
+ * widest is against it. Null when no band is wider than 3% of the drawing.
+ */
+function bandOf(parts: Part[], from: "x0" | "y0", to: "x1" | "y1") {
   const whole = boundsOf(parts);
+  const sorted = [...parts].sort((a, b) => a[from] - b[from]);
+  let cut = 0;
+  let widest = (whole[to] - whole[from]) * 0.03;
+  let next = 0;
+  let end = (sorted[0] as Part)[to];
+  for (let i = 1; i < sorted.length; i += 1) {
+    const band = (sorted[i] as Part)[from] - end;
+    if (band > widest) {
+      if (cut > 0) next = widest;
+      widest = band;
+      cut = i;
+    } else if (band > next) next = band;
+    end = Math.max(end, (sorted[i] as Part)[to]);
+  }
+  if (cut === 0) return null;
+  return { before: sorted.slice(0, cut), after: sorted.slice(cut), rival: next / widest };
+}
+
+/** A name is a wide thing: at least 1.6 times as wide as high. */
+const isWide = (parts: Part[]) => {
+  const box = boundsOf(parts);
+  return (box.x1 - box.x0) / (box.y1 - box.y0) >= 1.6;
+};
+
+/**
+ * For letters that touch: one empty band between a symbol and a wide name, under or after it. No
+ * letter can be counted here, so it is taken only without doubt (tech.md, point 8): the other side
+ * cannot be the name, and no second band is about as wide.
+ */
+function bySpace(parts: Part[], written: Written | null = null): Reading | null {
   for (const [from, to] of [
     ["y0", "y1"],
     ["x0", "x1"],
   ] as const) {
-    const sorted = [...parts].sort((a, b) => a[from] - b[from]);
-    let cut = 0;
-    let widest = (whole[to] - whole[from]) * 0.03;
-    let end = (sorted[0] as Part)[to];
-    for (let i = 1; i < sorted.length; i += 1) {
-      if ((sorted[i] as Part)[from] - end > widest) {
-        widest = (sorted[i] as Part)[from] - end;
-        cut = i;
-      }
-      end = Math.max(end, (sorted[i] as Part)[to]);
+    const band = bandOf(parts, from, to);
+    if (band === null || !isWide(band.after)) continue;
+    const { before: symbol, after: name, rival } = band;
+    if (written) {
+      if (isWide(symbol) || rival >= BAND_RIVAL) return notClear;
+      if (!isWritten(name, symbol, [name], written, false)) return notClear;
     }
-    if (cut === 0) continue;
-    const name = sorted.slice(cut);
-    const box = boundsOf(name);
-    if ((box.x1 - box.x0) / (box.y1 - box.y0) < 1.6) continue;
     const line = lineOfLetters(name);
-    if (written && !isWritten(name, sorted.slice(0, cut), [name], written, false)) return notClear;
-    return { symbol: sorted.slice(0, cut), name, line, lines: [line] };
+    return { symbol, name, line, lines: [line], rows: [name], joined: true };
   }
   return null;
 }
@@ -1037,11 +1441,13 @@ export function cutLogo(
   const inked = boundsOf(parts);
   const longSide = Math.max(inked.x1 - inked.x0, inked.y1 - inked.y0) + 1;
   const gapPx = Math.max(LOGO_COLOUR_GAP.leastPx, longSide * LOGO_COLOUR_GAP.share);
-  const colourGap = openGaps(field, width, height, colours, meeting, gapPx);
+  const inside = openInside(field, width, height, colours, meeting);
+  const left = { meets: inside.meets, from: meeting.from };
+  const colourGap = openGaps(field, width, height, colours, left, gapPx);
   const contours: Contour[] | null = contoursOf(field, width, height, LOGO_BOUNDS.outlinePoints);
   if (contours === null) return none("too-detailed");
-  // A loop with no area draws nothing, and what a gap leaves under the dirt size is dirt.
-  const smallest = colourGap ? width * height * DIRT : AREA_NONE;
+  // A loop with no area draws nothing, and what a gap or an opening leaves under the dirt size is dirt.
+  const smallest = colourGap || inside.opened ? width * height * DIRT : AREA_NONE;
   const shapes = contours
     .map((c) => ({ part: label[c.pixel] as number, shape: fitContour(c.points) }))
     .filter((s) => areaOf(samplesOf(s.shape)) >= smallest);
@@ -1060,6 +1466,7 @@ export function cutLogo(
   } else {
     plain = byLetters(parts, "") ?? bySpace(parts) ?? notClear;
     reading = written ? (byLetters(parts, name) ?? bySpace(parts, written) ?? notClear) : plain;
+    if (doubtful(reading, name)) reading = notClear;
   }
   const frame = boxOfShapes(shapes.map((s) => s.shape));
   const scale = LOGO_UNITS / Math.max(frame.width, frame.height);
@@ -1135,11 +1542,12 @@ export function cutLogo(
     if (to - from < 0) return null;
     return {
       ...measured,
+      // No letter of a joined word can be seen: what was read is the word, only the lockup's measure.
+      ...(read.joined && { letters: null, clearSpace: null }),
       status: "split",
       layout,
-      letters,
       smallest: {
-        logo: measured.smallest.logo,
+        logo: read.joined ? null : measured.smallest.logo,
         symbol: { mm: LOGO_SMALLEST.symbolMm, px: LOGO_SMALLEST.symbolPx },
       },
       symbol,
