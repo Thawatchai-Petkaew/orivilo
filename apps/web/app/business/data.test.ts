@@ -53,6 +53,11 @@ vi.mock("../../server/rate-limit", () => ({
     },
   }),
 }));
+// The sweep of the workspace's pictures (ORV-383), proven beside itself.
+const swept = vi.hoisted(() => [] as string[]);
+vi.mock("../../server/picture-sweep", () => ({
+  sweepAfterAnswer: (workspaceId: string) => void swept.push(workspaceId),
+}));
 const fetchSpy = vi.fn();
 vi.stubGlobal("fetch", fetchSpy);
 vi.mock("../../server/spend-cap", () => ({
@@ -176,6 +181,14 @@ afterEach(() => {
 });
 
 describe("loadProject and the saved reading", () => {
+  it("starts the sweep of the workspace once the project is open (ORV-383)", async () => {
+    swept.length = 0;
+    expect(await loadProject(PROJECT)).toMatchObject({ access: "ready" });
+    expect(swept).toEqual(["ws-a"]);
+    await loadProject("not-a-uuid");
+    expect(swept).toEqual(["ws-a"]);
+  });
+
   it("gives a view with no reading when none was saved", async () => {
     const loaded = await loadProject(PROJECT);
     expect(loaded).toMatchObject({ access: "ready", view: { reading: { status: "none" } } });
@@ -223,7 +236,9 @@ describe("loadProject and the saved reading", () => {
   it("answers the page's one 404 for an intake row that no longer parses, with an error line", async () => {
     const { BusinessError } = await import("@orivilo/auth");
     state.throws = new BusinessError("invalid-stored");
+    swept.length = 0;
     expect(await loadProject(PROJECT)).toEqual({ access: "not-found" });
+    expect(swept).toEqual([]);
     const lines = capture.lines.map((line) => expectLineShape(line));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ level: "error", outcome: "failed", reason: "failed" });

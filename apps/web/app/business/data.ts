@@ -20,6 +20,7 @@ import {
 } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { accessDeps, auth } from "../../server/auth";
+import { sweepAfterAnswer } from "../../server/picture-sweep";
 import { mayRead } from "../../server/read-access";
 
 /**
@@ -214,6 +215,7 @@ export async function loadProject(id: string): Promise<ProjectLoad> {
         const opened = await businessService(accessDeps()).open(h, workspaceId, id, {
           board: true,
         });
+        sweepAfterAnswer(workspaceId);
         const view = viewOfOpened(opened);
         return {
           value: {

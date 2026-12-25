@@ -201,6 +201,10 @@ Decision 6 left the server's route into Storage to the story's tech notes and ad
 - **The bucket in each environment** comes from a migration that inserts it as private, with its size cap and its three media types, only where the `storage` schema exists, so no one edits the staging database by hand and the test databases without Supabase run it as a no-op. That route rests on two facts no knowledge entry holds yet (the columns of `storage.buckets`, and the migration role's right to insert there on hosted Supabase); a `research` entry records them before the S2 builder starts, and if it refutes either, the owner creates the bucket in the dashboard as one more of the steps in the tech notes, section 2.
 - **The owner acts once per Supabase project** (staging now, production with ORV-63): enable the S3 connection in Storage's settings, generate one S3 access key pair for the app, and set the four variables in Vercel. The steps, naming variables and never values, are in the tech notes, section 2.
 
+Addition, 2026-12-25 (ORV-383). The storage module has a second private bucket, `board-pictures`, for pictures that customers bring themselves. The same key pair reaches it, so a leaked key now exposes those pictures too. For this bucket the module also offers a delete; for `logo-drafts` it still offers none, so code cannot delete an AI draft by mistake. That no image library was added stays true for AI drafts: `sharp` opens only what a person sent.
+
+Confirmation: `apps/web/server/logo-storage.test.ts` fails when the drafts' store offers a delete ("offers a write and a read of one object and nothing else: no delete, no list"), when the pictures' store offers more than its three ("has its own bucket, and a write, a read and a delete of one object: no list") and when another file reaches Storage ("one module"); `apps/web/server/picture.test.ts` "one module" fails when any file but `picture.ts` imports `sharp`.
+
 ### 4. The label key (decision 5)
 
 Decision 5's `logo-mark.draftLabel` and the Impact list's `logo-mark.draftLabel` read as `business.logoMark.draftLabel`, the catalog key ORV-339 places, with the words of ORV-126 D8 (G1 ruling 14).

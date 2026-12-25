@@ -1,4 +1,5 @@
 import {
+  type BoardHooks,
   BusinessError,
   Denied,
   type ErrorCode,
@@ -24,6 +25,7 @@ const state = vi.hoisted(() => ({
   consumed: [] as [string, unknown][],
   saved: [] as { workspaceId: unknown; input: unknown }[],
   saveThrows: null as unknown,
+  swept: [] as string[],
 }));
 
 vi.mock("server-only", () => ({}));
@@ -62,13 +64,18 @@ vi.mock("../../../server/rate-limit", () => ({
     },
   }),
 }));
+vi.mock("../../../server/picture-sweep", () => ({
+  sweepAfterAnswer: (workspaceId: string) => void state.swept.push(workspaceId),
+}));
 vi.mock("@orivilo/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@orivilo/auth")>()),
-  boardService: () => ({
+  boardService: (_deps: unknown, hooks: BoardHooks) => ({
     async save(_h: Headers, workspaceId: unknown, input: unknown) {
       state.order.push("save");
       state.saved.push({ workspaceId, input });
       if (state.saveThrows !== null) throw state.saveThrows;
+      // The service calls it only for a save that names a picture (`board-picture.integration.test.ts`).
+      hooks.picture?.("ws-checked");
       return { refused: [{ id: "not-a-node", why: "unknown" }] };
     },
   }),
@@ -136,6 +143,7 @@ beforeEach(() => {
     consumed: [],
     saved: [],
     saveThrows: null,
+    swept: [],
   });
 });
 afterEach(() => {
@@ -154,6 +162,11 @@ describe("POST /api/board", () => {
     expect(state.consumed).toEqual([["board-save", { user: "P" }]]);
     expect(state.order).toEqual(["session", "allow-list", "board-save", "save"]);
     expect(lines()).toMatchObject([{ route: "api/board", level: "info", outcome: "ok" }]);
+  });
+
+  it("a save that names a picture starts the sweep of the workspace it checked (ORV-383)", async () => {
+    await send();
+    expect(state.swept).toEqual(["ws-checked"]);
   });
 
   it("has 15 seconds", () => {

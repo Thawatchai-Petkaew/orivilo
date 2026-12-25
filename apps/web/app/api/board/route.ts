@@ -21,6 +21,7 @@ import {
   readBounded,
 } from "@orivilo/intent-engine";
 import { accessDeps, auth } from "../../../server/auth";
+import { sweepAfterAnswer } from "../../../server/picture-sweep";
 import { limiter, subjectFromHeaders } from "../../../server/rate-limit";
 import { mayRead } from "../../../server/read-access";
 
@@ -30,7 +31,7 @@ import { mayRead } from "../../../server/read-access";
  * page that closes. The order is fixed: session, approved list, request, the list's form,
  * `board-save` limit, then the save in the session's active workspace. An unknown project, another
  * workspace's and no active workspace are the one 404 body (security rule 9). No id, place or text
- * reaches a log line. It calls no model.
+ * reaches a log line. It calls no model. A save that names a picture starts the sweep (ORV-383).
  */
 
 export const maxDuration = 15;
@@ -107,11 +108,9 @@ export async function POST(request: Request): Promise<Response> {
       if (limited) return limited;
 
       // 6. The save.
-      const answer: BoardAnswer = await boardService(accessDeps()).save(
-        h,
-        session.session.activeOrganizationId,
-        list.data,
-      );
+      const answer: BoardAnswer = await boardService(accessDeps(), {
+        picture: sweepAfterAnswer,
+      }).save(h, session.session.activeOrganizationId, list.data);
       return {
         value: Response.json(answer, {
           headers: { "cache-control": "no-store", [REQUEST_ID_HEADER]: requestId },
