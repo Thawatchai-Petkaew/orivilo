@@ -1,6 +1,7 @@
 import { businessDraft, businessIntake, eq, member } from "@orivilo/db";
 import { createTestDatabase, HAS_TEST_DATABASE, type TestDatabase } from "@orivilo/db/testing";
 import {
+  COLOR_PROMPT_VERSION,
   type ColorDraft,
   type ColorSources,
   draftBrand,
@@ -144,7 +145,7 @@ describe.runIf(HAS_TEST_DATABASE)("the colour draft", () => {
       modelId: MODEL,
       adapterId: "color-draft",
       adapterVersion: "1",
-      promptVersion: "color-prompt-3",
+      promptVersion: COLOR_PROMPT_VERSION,
       createdBy: a.user.id,
     });
     expect(rows[0]?.options).toEqual(record.options);

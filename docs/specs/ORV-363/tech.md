@@ -160,6 +160,8 @@ So line 1 of `colour-carry-1` stays, line 2 is new, its line 2 becomes line 3, a
 
 An app rolled back past this card cannot open a project that holds a picked colour, because the stored schemas are strict. Going back to one colour per project needs a data step first.
 
+This card brings the first migration of its round, so it also brings the check of ORV-382 tech notes section 2: after `migrate`, `runMigrations` throws with the tags of the journal that have no row, so a skipped migration turns red.
+
 ## 7. The door and the run step
 
 `draftColors(input: { projectId })` in the new `apps/web/server/color-door.ts`, with the order of `draftBrand`. It is `server-only` and no server action, since it pays without the run's claim (ORV-368 SEC-5; moved from `app/business/color-draft-actions.ts` on 2026-12-25). The order: session, approved list, input check, `businessService.open`, preconditions, key, `ai-read` limit, spend cap, one call, usage record, save. The steps from the key on are `runTextDraft`, as they are. Preconditions, `color-chain-1`:
