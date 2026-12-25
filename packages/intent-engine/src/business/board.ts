@@ -159,9 +159,11 @@ export type BoardItem = z.infer<typeof boardItemSchema>;
 
 /**
  * The answer to a save: the changes that were not applied; everything else in the list is stored.
- * Read again by the page, which may be older than the server, so an answer may hold more.
+ * Read again by the page, which may be older than the server: an answer may hold more, and a reason
+ * that the page does not know is read as `invalid`, so the list of reasons may grow. The server sends
+ * only reasons of its own list.
  */
 export const boardAnswerSchema = z.object({
-  refused: z.array(z.object({ id: z.string(), why: z.enum(BOARD_REFUSALS) })),
+  refused: z.array(z.object({ id: z.string(), why: z.enum(BOARD_REFUSALS).catch("invalid") })),
 });
 export type BoardAnswer = z.infer<typeof boardAnswerSchema>;

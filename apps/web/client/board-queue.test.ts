@@ -1144,6 +1144,26 @@ describe("a change that the server refuses alone", () => {
   });
 });
 
+describe("a reason that only a later release knows", () => {
+  it("marks that one thing, stores the rest, and does not fail", async () => {
+    const later: Meets = (save) => {
+      save();
+      return Response.json({ refused: [{ id: X, why: "a-made-up-reason" }] });
+    };
+    const tab = openTab({ board: [note(X, "a"), note(Y, "b")], meets: [later] });
+    tab.queue.apply([
+      { do: "set", id: X, text: "c" },
+      { do: "set", id: Y, text: "d" },
+    ]);
+    await tab.clock.pass(10_000);
+
+    expect(tab.sent).toHaveLength(1);
+    expect(tab.status()).toBe("saved");
+    expect(tab.held(X)).toMatchObject({ text: "c", unsaved: "invalid" });
+    expect(tab.held(Y)).toMatchObject({ text: "d", unsaved: null });
+  });
+});
+
 describe("two tabs on one board (row 8)", () => {
   it("leaves the last place, and no tab brings a removed note back by itself", async () => {
     const board = [node("audience", at(0)), note(X, "a"), note(Y, "a")];
@@ -1412,5 +1432,28 @@ describe("with nothing passed in", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(500);
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["the gap between two saves", 200, {}, 2_000],
+    ["the block after too many saves", 429, { "retry-after": "30" }, 30_000],
+  ])("keeps %s when the computer's clock is set back", async (_, code, headers, wait) => {
+    vi.useFakeTimers();
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ refused: [] }));
+    fetch.mockImplementationOnce(async () =>
+      code === 200 ? Response.json({ refused: [] }) : new Response(null, { status: code, headers }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const queue = createBoardQueue(PROJECT, [note(X, "a")]);
+    queue.apply([{ do: "set", id: X, at: at(1) }]);
+    // A 429 is sent again by `fetchWithRetry` first, which pauses between its tries.
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.waitFor(() => expect(queue.snapshot().status).not.toBe("saving"));
+    const before = fetch.mock.calls.length;
+
+    vi.setSystemTime(Date.now() - 60 * 60 * 1_000);
+    queue.apply([{ do: "set", id: X, at: at(2) }]);
+    await vi.advanceTimersByTimeAsync(wait);
+    expect(fetch.mock.calls.length).toBe(before + 1);
   });
 });

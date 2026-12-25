@@ -364,10 +364,12 @@ describe("boardItemSchema: a row read back", () => {
 });
 
 describe("boardAnswerSchema: what the page reads back", () => {
-  it("takes the four reasons and no fifth", () => {
-    const answer = (why: string) => boardAnswerSchema.safeParse({ refused: [{ id: NOTE, why }] });
-    expect(["gone", "full", "unknown", "invalid"].every((why) => answer(why).success)).toBe(true);
-    expect(answer("late").success).toBe(false);
+  it("takes the four reasons as they are, and reads one it does not know as `invalid`", () => {
+    const read = (why: string) =>
+      boardAnswerSchema.parse({ refused: [{ id: NOTE, why }] }).refused[0]?.why;
+    const known = ["gone", "full", "unknown", "invalid"];
+    expect(known.map(read)).toEqual(known);
+    expect(read("late")).toBe("invalid");
     expect(boardAnswerSchema.safeParse({}).success).toBe(false);
     expect(boardAnswerSchema.safeParse({ refused: [{ why: "gone" }] }).success).toBe(false);
   });
