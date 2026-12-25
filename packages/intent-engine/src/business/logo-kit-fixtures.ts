@@ -392,3 +392,31 @@ export function checkers(): Picture {
   }
   return picture;
 }
+
+/**
+ * One stroke wound into a spiral inside a white frame: a single smooth outline of nearly as many
+ * points as the bound holds, for the curve fit.
+ */
+export function spiral(period = 20): Picture {
+  const picture = blank();
+  for (let y = 16; y < 1008; y += 1) {
+    for (let x = 16; x < 1008; x += 1) {
+      const r = Math.hypot(x - 511.5, y - 511.5);
+      const turn = r / period - (Math.atan2(y - 511.5, x - 511.5) / (2 * Math.PI) + 0.5);
+      if (r < 490 && turn - Math.floor(turn) < 0.5) picture.data.set(BLACK, (y * 1024 + x) * 4);
+    }
+  }
+  return picture;
+}
+
+/** Squares of 30 px in two colours: nearly as many meeting places as the bound holds, each a gap. */
+export function squares(side = 30): Picture {
+  const picture = blank();
+  for (let y = 16; y < 16 + 33 * side; y += 1) {
+    for (let x = 16; x < 16 + 33 * side; x += 1) {
+      const odd = (Math.floor((x - 16) / side) + Math.floor((y - 16) / side)) % 2;
+      picture.data.set(odd ? RED : BLUE, (y * 1024 + x) * 4);
+    }
+  }
+  return picture;
+}

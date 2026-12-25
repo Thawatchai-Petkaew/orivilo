@@ -60,6 +60,39 @@ const FLAT = 0.08;
 const EDGE_REACH = 3;
 /** A part smaller than this share of the picture is dirt. */
 const DIRT = 0.00002;
+/**
+ * What a letter is, in heights of the line's letters (the middle one). A part under `SMALL_PART` high
+ * is a mark, a dot or a sign. A part that stands on the line's foot, beside or between its letters,
+ * is a letter up to `LETTER_TALLEST` high: the Thai ใ ไ โ stand 1.58 to 1.76 high in ordinary fonts.
+ * `ON_FOOT` is how far a foot or a top may stand off and still be the line's.
+ */
+const SMALL_PART = 0.65;
+const LETTER_TALLEST = 1.9;
+const ON_FOOT = 0.22;
+/**
+ * The written name against the parts found. Of its letters this share may be joined to a neighbour,
+ * and none may be too many, nor may a mark, a dot or a sign (`MARKS_OVER`). A row read as the name
+ * alone, which is not split, is still measured when it holds between `FAR_UNDER` and `FAR_OVER` of
+ * the letters.
+ */
+const LETTERS_JOINED = 0.25;
+const MARKS_OVER = 0;
+const FAR_UNDER = 0.4;
+const FAR_OVER = 1.5;
+/** A further line of a name, or a second row that could be it: its letters against the first's. */
+const LINE_HEIGHTS = { least: 0.4, most: 2.5 } as const;
+/** Two lines of one name stand less than this many letter heights apart. */
+const LINE_APART = 2.5;
+/**
+ * A row left in the symbol could be the name while its letters are this high against the name's row:
+ * further apart than two lines of one name, since here either row may be the wrong one.
+ */
+const RIVAL_HEIGHTS = { least: 0.25, most: 4 } as const;
+/**
+ * A name short of its marks, with a part of the symbol no higher than a mark within this many letter
+ * heights over or under it: that part may be the mark.
+ */
+const MARK_AWAY = 1.5;
 /** More ink than this share on the outer two pixels: the ground is not white. */
 const BORDER_INK_SHARE = 0.02;
 /** A picture is a photo when this share of its deep ink is not flat, given enough deep ink. */
@@ -227,9 +260,24 @@ function coloursOf(rgba: Uint8Array | Uint8ClampedArray, size: number): Uint8Cla
 }
 
 /**
- * Where two flat colours meet, as places between pixels (x, y, x, y ...). Each inked pixel takes the
- * colour of the nearest flat one within `reachPx`; two neighbours of two colours are a meeting. The
- * white is no colour here, so an edge to the ground never is one. Null past the bound of points.
+ * A meeting of two flat colours: a place on the line between them, the direction across the line
+ * from the first colour to the second, and one flat pixel of each.
+ */
+type Meet = { x: number; y: number; nx: number; ny: number; a: number; b: number };
+
+function colourDistance(colours: Uint8ClampedArray, a: number, b: number): number {
+  let sum = 0;
+  for (let c = 0; c < 3; c += 1) {
+    sum += ((colours[a * 3 + c] as number) - (colours[b * 3 + c] as number)) ** 2;
+  }
+  return sum;
+}
+
+/**
+ * Where two flat colours meet. Each inked pixel takes the colour of the nearest flat one within
+ * `reachPx`; two neighbours of two colours are a meeting. The line itself is placed between the
+ * pixels where the blend is half of each, so it is as smooth as the outlines. The white is no colour
+ * here, so an edge to the ground never is one. Null past the bound of points.
  */
 function meetsOf(colours: Uint8ClampedArray, ink: Float32Array, width: number, height: number) {
   const inked = (p: number) => (ink[p] as number) >= PALE_INK;
@@ -270,14 +318,60 @@ function meetsOf(colours: Uint8ClampedArray, ink: Float32Array, width: number, h
     }
     edge = next;
   }
-  const two = (a: number, b: number) => {
-    let sum = 0;
-    for (let c = 0; c < 3; c += 1) {
-      sum += ((colours[a * 3 + c] as number) - (colours[b * 3 + c] as number)) ** 2;
+  const meets: Meet[] = [];
+  /** The meeting of the colours `a` and `b` found between pixel `p` and `p + step`. */
+  const meet = (p: number, step: number, a: number, b: number) => {
+    const across = colourDistance(colours, a, b);
+    /** 0 at the first colour, 1 at the second. */
+    const mix = (q: number) => {
+      let dot = 0;
+      for (let c = 0; c < 3; c += 1) {
+        const at = colours[a * 3 + c] as number;
+        dot += ((colours[q * 3 + c] as number) - at) * ((colours[b * 3 + c] as number) - at);
+      }
+      return Math.max(0, Math.min(1, dot / across));
+    };
+    const x = p % width;
+    const y = (p - x) / width;
+    const along = step === 1 ? x : y;
+    const length = step === 1 ? width : height;
+    let at = 0.5;
+    let first = p;
+    for (let k = 0; k <= 2 * LOGO_COLOUR_GAP.reachPx; k += 1) {
+      // Outwards from the pair: 0, -1, 1, -2, 2 ...
+      const off = k % 2 === 0 ? k / 2 : -(k + 1) / 2;
+      if (along + off < 0 || along + off + 1 >= length) continue;
+      const q = p + off * step;
+      if (!inked(q) || !inked(q + step)) continue;
+      const low = mix(q);
+      const high = mix(q + step);
+      if (low < 0.5 && high >= 0.5) {
+        first = q;
+        at = (0.5 - low) / (high - low);
+        break;
+      }
     }
-    return sum >= LOGO_COLOUR_GAP.apart ** 2;
+    const slope = (q: number, by: number, has: boolean, hasNot: boolean) =>
+      mix(has && inked(q + by) ? q + by : q) - mix(hasNot && inked(q - by) ? q - by : q);
+    let nx = 0;
+    let ny = 0;
+    for (const q of [first, first + step]) {
+      const qx = q % width;
+      const qy = (q - qx) / width;
+      nx += slope(q, 1, qx + 1 < width, qx > 0);
+      ny += slope(q, width, qy + 1 < height, qy > 0);
+    }
+    const size = Math.hypot(nx, ny);
+    meets.push({
+      x: (first % width) + (step === 1 ? at : 0),
+      y: Math.floor(first / width) + (step === 1 ? 0 : at),
+      nx: size === 0 ? (step === 1 ? 1 : 0) : nx / size,
+      ny: size === 0 ? (step === 1 ? 0 : 1) : ny / size,
+      a,
+      b,
+    });
   };
-  const meets: number[] = [];
+  const two = (a: number, b: number) => colourDistance(colours, a, b) >= LOGO_COLOUR_GAP.apart ** 2;
   for (let p = 0; p < ink.length; p += 1) {
     const own = from[p] as number;
     if (own === -1) continue;
@@ -285,44 +379,133 @@ function meetsOf(colours: Uint8ClampedArray, ink: Float32Array, width: number, h
     const y = (p - x) / width;
     const right = x + 1 < width ? (from[p + 1] as number) : -1;
     const under = y + 1 < height ? (from[p + width] as number) : -1;
-    if (right !== -1 && two(own, right)) meets.push(x + 0.5, y);
-    if (under !== -1 && two(own, under)) meets.push(x, y + 0.5);
-    if (meets.length > LOGO_BOUNDS.outlinePoints * 2) return null;
+    if (right !== -1 && two(own, right)) meet(p, 1, own, right);
+    if (under !== -1 && two(own, under)) meet(p, width, own, under);
+    if (meets.length > LOGO_BOUNDS.outlinePoints) return null;
   }
-  return meets;
+  return { meets, from };
 }
 
-/** Takes the ink within half a gap of each meeting place out of the field. True when it did. */
+/**
+ * Each meeting's two numbers taken together with those of the meetings within `near`, by `pick` or
+ * else by their mean. A meeting that looks the other way has its two sides the other way round.
+ */
+function evened(
+  meets: Meet[],
+  values: Float32Array,
+  near: number,
+  pick?: (a: number, b: number) => number,
+): Float32Array {
+  const cellOf = (x: number, y: number) => Math.floor(y / near) * 4096 + Math.floor(x / near);
+  const cells = new Map<number, number[]>();
+  meets.forEach((m, i) => {
+    const cell = cellOf(m.x, m.y);
+    const list = cells.get(cell);
+    if (list) list.push(i);
+    else cells.set(cell, [i]);
+  });
+  const out = new Float32Array(values.length);
+  meets.forEach((m, i) => {
+    let a = values[i * 2] as number;
+    let b = values[i * 2 + 1] as number;
+    let count = 1;
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        for (const j of cells.get(cellOf(m.x + dx * near, m.y + dy * near)) ?? []) {
+          const o = meets[j] as Meet;
+          if (j === i || (o.x - m.x) ** 2 + (o.y - m.y) ** 2 > near * near) continue;
+          const turned = m.nx * o.nx + m.ny * o.ny < 0 ? 1 : 0;
+          const u = values[j * 2 + turned] as number;
+          const v = values[j * 2 + 1 - turned] as number;
+          a = pick ? pick(a, u) : a + u;
+          b = pick ? pick(b, v) : b + v;
+          count += 1;
+        }
+      }
+    }
+    out[i * 2] = pick ? a : a / count;
+    out[i * 2 + 1] = pick ? b : b / count;
+  });
+  return out;
+}
+
+/**
+ * Takes a gap out of the field at each meeting. A colour has room when it has a gap's width to
+ * spare over the gap itself, half at each of its edges. Both have it: half a gap from each. One has:
+ * the other keeps its width and this one gives it all, as far as it can. Neither: no gap.
+ */
 function openGaps(
   field: Float32Array,
   width: number,
   height: number,
-  meets: number[],
+  colours: Uint8ClampedArray,
+  { meets, from }: { meets: Meet[]; from: Int32Array },
   gap: number,
 ): boolean {
-  const half = gap / 2;
-  let opened = false;
-  for (let i = 0; i < meets.length; i += 2) {
-    const mx = meets[i] as number;
-    const my = meets[i + 1] as number;
-    for (
-      let y = Math.max(0, Math.ceil(my - half - 1));
-      y <= Math.min(height - 1, my + half + 1);
-      y += 1
-    ) {
-      for (
-        let x = Math.max(0, Math.ceil(mx - half - 1));
-        x <= Math.min(width - 1, mx + half + 1);
-        x += 1
-      ) {
+  /** How far the colour of `own` goes from the meeting, one way, up to three gaps. */
+  const reach = (m: Meet, way: 1 | -1, own: number) => {
+    let d = 2;
+    for (; d < 3 * gap; d += 1) {
+      const x = Math.round(m.x + way * m.nx * d);
+      const y = Math.round(m.y + way * m.ny * d);
+      if (x < 0 || y < 0 || x >= width || y >= height) break;
+      const flat = from[y * width + x] as number;
+      if (flat === -1 || colourDistance(colours, flat, own) >= LOGO_COLOUR_GAP.apart ** 2) break;
+    }
+    return d - 0.5;
+  };
+  const spares = new Float32Array(meets.length * 2);
+  meets.forEach((m, i) => {
+    spares[i * 2] = Math.max(0, (reach(m, -1, m.a) - gap) / 2);
+    spares[i * 2 + 1] = Math.max(0, (reach(m, 1, m.b) - gap) / 2);
+  });
+  // Evened over the meetings within a gap: first the least, so no narrow place is cut, then the
+  // mean of those, so an edge does not step from one meeting to the next.
+  const even = evened(meets, evened(meets, spares, 2, Math.min), gap / 2);
+  const nearest = new Float32Array(field.length).fill(Infinity);
+  const mine = new Int32Array(field.length).fill(-1);
+  const gives = new Float32Array(meets.length * 2);
+  meets.forEach((m, i) => {
+    const spareA = even[i * 2] as number;
+    const spareB = even[i * 2 + 1] as number;
+    // A side has room when it can give half a gap: half from each, or all from the one that can.
+    const roomA = spareA >= gap / 2;
+    const roomB = spareB >= gap / 2;
+    const a = !roomA ? 0 : roomB ? gap / 2 : Math.min(spareA, gap);
+    const b = !roomB ? 0 : roomA ? gap / 2 : Math.min(spareB, gap);
+    if (!roomA && !roomB) return;
+    gives[i * 2] = a;
+    gives[i * 2 + 1] = b;
+    const far = Math.max(a, b) + 1.5;
+    for (let y = Math.max(0, Math.ceil(m.y - far)); y <= Math.min(height - 1, m.y + far); y += 1) {
+      for (let x = Math.max(0, Math.ceil(m.x - far)); x <= Math.min(width - 1, m.x + far); x += 1) {
         const p = y * width + x;
-        // The outline is drawn where the field is `ISO`: half a gap from the meeting line.
-        const most = Math.max(0, ISO + Math.hypot(x - mx, y - my) - half);
-        if ((field[p] as number) <= most) continue;
-        if ((field[p] as number) >= ISO && most < ISO) opened = true;
-        field[p] = most;
+        const d = (x - m.x) ** 2 + (y - m.y) ** 2;
+        if (d >= (nearest[p] as number)) continue;
+        nearest[p] = d;
+        mine[p] = i;
       }
     }
+  });
+  let opened = false;
+  for (let p = 0; p < field.length; p += 1) {
+    const i = mine[p] as number;
+    if (i === -1) continue;
+    const m = meets[i] as Meet;
+    const x = (p % width) - m.x;
+    const y = Math.floor(p / width) - m.y;
+    // How far the pixel stands across the line: below 0 on the first colour's side.
+    const across = x * m.nx + y * m.ny;
+    const past = Math.max(0, (nearest[p] as number) - across * across - 0.25);
+    const s = (across < 0 ? -1 : 1) * Math.sqrt(across * across + past);
+    // The outline is drawn where the field is `ISO`: at `a` before the line and `b` past it.
+    const most = Math.max(
+      0,
+      ISO + Math.max(-(gives[i * 2] as number) - s, s - (gives[i * 2 + 1] as number)),
+    );
+    if ((field[p] as number) <= most) continue;
+    if ((field[p] as number) >= ISO && most < ISO) opened = true;
+    field[p] = most;
   }
   return opened;
 }
@@ -412,18 +595,17 @@ function boundsOf(parts: Part[]) {
   };
 }
 
-/** The line of the given letters in pixels: the median top and foot of the tall ones. */
-function lineOfLetters(parts: Part[]) {
-  const tallest = Math.max(...parts.map((p) => p.y1 - p.y0));
-  const line = parts.filter((p) => p.y1 - p.y0 >= tallest * 0.6);
-  return { top: middle(line.map((p) => p.y0)), base: middle(line.map((p) => p.y1)) + 1 };
-}
-
 type Line = { top: number; base: number };
 
-type Reading =
-  | { symbol: Part[]; name: Part[]; line: Line; lines: Line[] }
-  | { reason: LogoWholeReason; line: Line | null; lines: Line[] };
+/**
+ * The split, or why there is none. `name` is the parts read as the name (none for a whole), `line`
+ * the line of letters the measures come from, `lines` every line of the name.
+ */
+type Reading = { line: Line | null; lines: Line[] } & (
+  { symbol: Part[]; name: Part[]; reason?: undefined } | { reason: LogoWholeReason }
+);
+
+const notClear: Reading = { reason: "not-clear", line: null, lines: [] };
 
 /** The longest line of parts of like height and foot (the trial's test). */
 function longestLine(parts: Part[]): Part[] {
@@ -432,7 +614,7 @@ function longestLine(parts: Part[]): Part[] {
     const h = seed.y1 - seed.y0;
     const line = parts.filter((p) => {
       const ph = p.y1 - p.y0;
-      return ph > h * 0.65 && ph < h * 1.5 && Math.abs(p.y1 - seed.y1) < h * 0.22;
+      return ph > h * SMALL_PART && ph < h * 1.5 && Math.abs(p.y1 - seed.y1) < h * ON_FOOT;
     });
     if (line.length > best.length) best = line;
   }
@@ -455,6 +637,21 @@ function measureOf(line: Part[]) {
 
 /** How many letters a written name shows on its lines: no marks over or under, no sign, no space. */
 const lettersIn = (name: string) => name.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+
+/**
+ * The parts a written name is drawn with: `letters` as high as a letter, `marks` smaller ones. ะ is
+ * two small parts and แ two letters; ำ ญ ฐ and the dots of i and j bring a small one each, as every
+ * tone mark, vowel over or under a letter and sign does.
+ */
+function writtenOf(name: string) {
+  const text = name.normalize("NFD");
+  const count = (form: RegExp) => text.match(form)?.length ?? 0;
+  const letters = count(/[\p{L}\p{N}&]/gu) - count(/ะ/g) + count(/แ/g);
+  const marks =
+    count(/\p{M}/gu) + count(/[ijำญฐ]/g) + count(/[^\p{L}\p{M}\p{N}\s&]/gu) + 2 * count(/ะ/g);
+  return letters > 0 ? { letters, marks } : null;
+}
+type Written = NonNullable<ReturnType<typeof writtenOf>>;
 
 /**
  * The other lines of a name, when its longest line holds under 0.8 of the written name's letters:
@@ -482,14 +679,15 @@ function otherLines(parts: Part[], first: Part[], expected: number): Part[][] {
     let least = Infinity;
     candidates.forEach((line, i) => {
       const m = measureOf(line);
-      if (m.height < tallest * 0.4 || m.height > tallest * 2.5) return;
+      const { least: low, most: high } = LINE_HEIGHTS;
+      if (m.height < tallest * low || m.height > tallest * high) return;
       if (m.x0 > main.x1 || m.x1 < main.x0) return;
       const centre = (m.top + m.base) / 2;
       for (const f of found) {
         // Another line: its middle stands over or under the line it is near.
         const gap = Math.max(m.top - f.base, f.top - m.base);
         const apart = centre < f.top || centre > f.base;
-        if (apart && gap < Math.max(m.height, f.height) && gap < least) {
+        if (apart && gap < LINE_APART * Math.max(m.height, f.height) && gap < least) {
           nearest = i;
           least = gap;
         }
@@ -504,20 +702,27 @@ function otherLines(parts: Part[], first: Part[], expected: number): Part[][] {
   return lines;
 }
 
-/** Adds to `named` the marks, vowels, dots and tails near one line of letters. */
+/**
+ * Adds to `named` the marks, vowels, dots and tails near one line of letters, and the letters that
+ * stand on its foot but are no part of the line: a tall one, a wide one, one with a tail.
+ */
 function joinMarks(named: Set<Part>, line: Part[], parts: Part[]): void {
   const { height, width, top, base, ...across } = measureOf(line);
   let { x0, x1 } = across;
   for (let grown = true; grown;) {
     grown = false;
     for (const p of parts) {
-      if (named.has(p) || p.x1 - p.x0 > width * 1.35) continue;
+      if (named.has(p)) continue;
       const h = p.y1 - p.y0;
+      const narrow = p.x1 - p.x0 <= width * 1.35;
       const over = p.x0 > x0 - width * 0.3 && p.x1 < x1 + width * 0.3;
       const next = p.x1 > x0 - width && p.x0 < x1 + width;
       const mark = p.y1 > top - height * 0.9 && p.y0 < base + height * 0.7;
       const inBand = Math.min(p.y1, base) - Math.max(p.y0, top) > h * 0.5;
-      if ((over && mark && h < height * 1.1) || (next && inBand && h < height * 1.7)) {
+      const onFoot = Math.abs(p.y1 - base) < height * ON_FOOT;
+      const tail = Math.abs(p.y0 - top) < height * ON_FOOT && p.y1 > base;
+      const letter = next && h < height * LETTER_TALLEST && (onFoot || tail || (narrow && inBand));
+      if (letter || (narrow && over && mark && h < height * 1.1)) {
         named.add(p);
         x0 = Math.min(x0, p.x0);
         x1 = Math.max(x1, p.x1);
@@ -528,32 +733,129 @@ function joinMarks(named: Set<Part>, line: Part[], parts: Part[]): void {
 }
 
 /**
+ * The line of a name's letters in pixels: the median top and foot of the tall ones. Where tails are
+ * the most, the foot is that of the letters without them: the highest foot that two letters share,
+ * or one letter whose top the letters with tails share.
+ */
+function lineOfLetters(parts: Part[]): Line {
+  const tallest = Math.max(...parts.map((p) => p.y1 - p.y0));
+  // A letter far over the others, such as ใ, must not leave them out.
+  const usual = middle(parts.map((p) => p.y1 - p.y0).filter((h) => h >= tallest * 0.4));
+  const tall = parts.filter((p) => p.y1 - p.y0 >= Math.min(tallest, usual * 1.5) * 0.6);
+  const top = middle(tall.map((p) => p.y0));
+  const base = middle(tall.map((p) => p.y1));
+  const near = (base - top) * ON_FOOT;
+  // A drawing inside a letter stands on no foot of its own.
+  const own = tall.filter((p) => tall.every((q) => q === p || q.x1 < p.x0 || q.x0 > p.x1));
+  for (const p of own.sort((a, b) => a.y1 - b.y1)) {
+    if (p.y1 >= base - near) break;
+    const stand = tall.filter((q) => Math.abs(q.y1 - p.y1) < near / 2);
+    const tails = tall.filter((q) => q.y1 > p.y1 + near && Math.abs(q.y0 - p.y0) < near);
+    if (stand.length > 1 || tails.length > 0)
+      return { top, base: middle(stand.map((q) => q.y1)) + 1 };
+  }
+  return { top, base: base + 1 };
+}
+
+/**
+ * Whether the parts read as the name are those the written name is drawn with. `joined` allows
+ * letters that touch: false for the trial's band, which is there for them.
+ */
+function isWritten(
+  named: Part[],
+  rest: Part[],
+  lines: Part[][],
+  written: Written,
+  joined: boolean,
+): boolean {
+  const measured = lines.map((line) => {
+    const { top, base } = lineOfLetters(line);
+    return { top, base, height: base - top };
+  });
+  let letters = 0;
+  let marks = 0;
+  for (const p of named) {
+    const centre = (p.y0 + p.y1) / 2;
+    const from = ({ top, base }: (typeof measured)[number]) => Math.abs(centre - (top + base) / 2);
+    const own = measured.reduce((best, line) => (from(line) < from(best) ? line : best));
+    const h = own.height;
+    if (p.y1 - p.y0 < h * SMALL_PART) marks += 1;
+    else letters += 1;
+  }
+  if (marks < written.marks) {
+    const n = boundsOf(named);
+    const strayed = rest.some((p) => {
+      const away = (line: (typeof measured)[number]) =>
+        p.y1 - p.y0 < line.height * 1.1 &&
+        Math.max(line.top - p.y1, p.y0 - line.base) < line.height * MARK_AWAY;
+      return p.x1 > n.x0 && p.x0 < n.x1 && measured.some(away);
+    });
+    if (strayed) return false;
+  }
+  const least = joined ? written.letters * (1 - LETTERS_JOINED) : 0;
+  return letters >= least && letters <= written.letters && marks <= written.marks + MARKS_OVER;
+}
+
+/** Whether another row of the parts could be a line of letters, at least `least` long. */
+function otherRow(rest: Part[], row: Part[], least: number): boolean {
+  const second = longestLine(rest);
+  if (second.length < least) return false;
+  const ratio = measureOf(second).height / measureOf(row).height;
+  return ratio >= RIVAL_HEIGHTS.least && ratio <= RIVAL_HEIGHTS.most;
+}
+
+/**
  * Letters stand on one line and have about one height. Thai marks and vowels, the dot of an i and
  * the tail of a j stand over, under or through that line and are no wider than a letter. What is
  * left is the symbol; none is left for a name alone. Null when no line is found. The trial's rule,
- * with more lines when the written name (`expected` letters) asks for them.
+ * with more lines when the written name asks for them, and no split where the reading does not agree
+ * with itself or with that name.
  */
-function byLetters(parts: Part[], expected: number): Reading | null {
+function byLetters(parts: Part[], name: string, alone = false): Reading | null {
   const best = longestLine(parts);
   if (best.length < 2) return null;
-  const all = [best, ...otherLines(parts, best, expected)];
+  const all = [best, ...otherLines(parts, best, lettersIn(name))];
   const named = new Set(all.flat());
-  for (const one of all) joinMarks(named, one, parts);
-  const lines = all.map(lineOfLetters);
+  // Each line with the marks and letters that join it.
+  const groups = all.map((line) => {
+    const before = named.size;
+    joinMarks(named, line, parts);
+    return [...line, ...[...named].slice(before)];
+  });
+  const lines = groups.map(lineOfLetters);
   const line = lines[0] as Line;
   const symbol = parts.filter((p) => !named.has(p));
-  if (symbol.length === 0) return { reason: "name-alone", line, lines };
+  const written = writtenOf(name);
   // A name inside its symbol is one badge: the empty frame alone is not a symbol.
-  const s = boundsOf(symbol);
-  const n = boundsOf([...named]);
-  if (n.x0 >= s.x0 && n.x1 <= s.x1 && n.y0 >= s.y0 && n.y1 <= s.y1) {
-    return { reason: "badge", line, lines };
+  const inside = () => {
+    const s = boundsOf(symbol);
+    const n = boundsOf([...named]);
+    return n.x0 >= s.x0 && n.x1 <= s.x1 && n.y0 >= s.y0 && n.y1 <= s.y1;
+  };
+  if (symbol.length === 0 || (alone && !inside())) {
+    const count = named.size;
+    const far =
+      written !== null &&
+      (count < written.letters * FAR_UNDER || count > (written.letters + written.marks) * FAR_OVER);
+    return far
+      ? { reason: "name-alone", line: null, lines: [] }
+      : { reason: "name-alone", line, lines };
   }
+  if (inside()) {
+    // The row may be the symbol's own, or the holes of white letters: then it measures no letters.
+    const own = written
+      ? isWritten([...named], symbol, groups, written, true)
+      : !otherRow(symbol, best, 2);
+    return own ? { reason: "badge", line, lines } : { reason: "badge", line: null, lines: [] };
+  }
+  // Two rows that match as well: either could be the name.
+  if (otherRow(symbol, best, best.length)) return notClear;
+  if (written && !isWritten([...named], symbol, groups, written, true)) return notClear;
   return { symbol, name: [...named], line, lines };
 }
 
 /** For letters that touch: one empty band between a symbol and a wide name, under or after it. */
-function bySpace(parts: Part[]): Reading | null {
+function bySpace(parts: Part[], written: Written | null = null): Reading | null {
   const whole = boundsOf(parts);
   for (const [from, to] of [
     ["y0", "y1"],
@@ -575,9 +877,33 @@ function bySpace(parts: Part[]): Reading | null {
     const box = boundsOf(name);
     if ((box.x1 - box.x0) / (box.y1 - box.y0) < 1.6) continue;
     const line = lineOfLetters(name);
+    if (written && !isWritten(name, sorted.slice(0, cut), [name], written, false)) return notClear;
     return { symbol: sorted.slice(0, cut), name, line, lines: [line] };
   }
   return null;
+}
+
+/** Points along the drawn lines and curves of one loop, in pixels. */
+function samplesOf({ start, segments }: Fitted): Point[] {
+  const out: Point[] = [start];
+  let from = start;
+  for (const s of segments) {
+    if (s.type === "C") {
+      for (let k = 1; k < 16; k += 1) {
+        const t = k / 16;
+        const u = 1 - t;
+        const on = (i: 0 | 1) =>
+          u * u * u * from[i] +
+          3 * u * u * t * s.c1[i] +
+          3 * u * t * t * s.c2[i] +
+          t * t * t * s.to[i];
+        out.push([on(0), on(1)]);
+      }
+    }
+    out.push(s.to);
+    from = s.to;
+  }
+  return out;
 }
 
 /** The box of the drawn lines and curves, in pixels. */
@@ -586,42 +912,41 @@ function boxOfShapes(shapes: Fitted[]): LogoBox {
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
-  const take = ([x, y]: Point) => {
-    x0 = Math.min(x0, x);
-    y0 = Math.min(y0, y);
-    x1 = Math.max(x1, x);
-    y1 = Math.max(y1, y);
-  };
-  for (const { start, segments } of shapes) {
-    let from = start;
-    take(from);
-    for (const s of segments) {
-      if (s.type === "C") {
-        for (let k = 1; k < 16; k += 1) {
-          const t = k / 16;
-          const u = 1 - t;
-          const on = (i: 0 | 1) =>
-            u * u * u * from[i] +
-            3 * u * u * t * s.c1[i] +
-            3 * u * t * t * s.c2[i] +
-            t * t * t * s.to[i];
-          take([on(0), on(1)]);
-        }
-      }
-      take(s.to);
-      from = s.to;
+  for (const shape of shapes) {
+    for (const [x, y] of samplesOf(shape)) {
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
     }
   }
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
 const two = (v: number) => Math.round(v * 100) / 100;
+/** A browser and a server differ in the last digits of a sum; six decimals are the same in both. */
+const six = (v: number) => Math.round(v * 1e6) / 1e6;
 const rounded = (b: LogoBox): LogoBox => ({
   x: two(b.x),
   y: two(b.y),
   width: two(b.width),
   height: two(b.height),
 });
+/** Under this a loop of the outline has no area. */
+const AREA_NONE = 1e-6;
+/** The area inside a closed line of points. */
+function areaOf(points: Point[]): number {
+  let sum = 0;
+  points.forEach(([x, y], i) => {
+    const [u, v] = points[(i + 1) % points.length] as Point;
+    sum += x * v - u * y;
+  });
+  return Math.abs(sum) / 2;
+}
+/** A piece that draws something: a path, and a box with a width and a height. */
+const isDrawn = ({ path, box }: LogoPiece) =>
+  path !== "" && Object.values(box).every(Number.isFinite) && box.width > 0 && box.height > 0;
+
 /** Rounded up, so a printed size is never under the rule. */
 const up = (v: number, step: number) => Math.ceil(v / step - 1e-9) * step;
 
@@ -649,7 +974,8 @@ function lockupOf(
     const low = LOCKUP_RULE.besideSymbolLetters * letters.height;
     // Beside two lines the symbol is as high as the name's box, and level with it.
     const tall = twoLines && name.height > low;
-    const scale = (tall ? name.height : low) / symbol.height;
+    // Never wider than the name: a flat symbol would be all there is to see.
+    const scale = Math.min((tall ? name.height : low) / symbol.height, name.width / symbol.width);
     // Beside one line: the middle of the letters, marks not counted, on the middle of the symbol.
     const lineInName = tall ? name.height / 2 : letters.top + letters.height / 2 - name.y;
     const symbolMiddle = (symbol.height * scale) / 2;
@@ -672,7 +998,7 @@ function lockupOf(
   const place = (p: LogoPlace): LogoPlace => ({
     x: two(p.x * fit),
     y: two(p.y * fit),
-    scale: p.scale * fit,
+    scale: six(p.scale * fit),
   });
   return {
     layout,
@@ -705,24 +1031,36 @@ export function cutLogo(
   const { parts, label } = found;
   if (parts.length === 0) return none("no-ink");
   // After the parts are read, so the gap makes no second part for the split.
-  const meets = meetsOf(coloursOf(rgba, width * height), ink, width, height);
-  if (meets === null) return none("too-detailed");
+  const colours = coloursOf(rgba, width * height);
+  const meeting = meetsOf(colours, ink, width, height);
+  if (meeting === null) return none("too-detailed");
   const inked = boundsOf(parts);
   const longSide = Math.max(inked.x1 - inked.x0, inked.y1 - inked.y0) + 1;
   const gapPx = Math.max(LOGO_COLOUR_GAP.leastPx, longSide * LOGO_COLOUR_GAP.share);
-  const colourGap = openGaps(field, width, height, meets, gapPx);
+  const colourGap = openGaps(field, width, height, colours, meeting, gapPx);
   const contours: Contour[] | null = contoursOf(field, width, height, LOGO_BOUNDS.outlinePoints);
   if (contours === null) return none("too-detailed");
+  // A loop with no area draws nothing, and what a gap leaves under the dirt size is dirt.
+  const smallest = colourGap ? width * height * DIRT : AREA_NONE;
+  const shapes = contours
+    .map((c) => ({ part: label[c.pixel] as number, shape: fitContour(c.points) }))
+    .filter((s) => areaOf(samplesOf(s.shape)) >= smallest);
+  if (shapes.length === 0) return none("no-ink");
 
-  const lettersRead = byLetters(parts, lettersIn(about?.name ?? ""));
-  // Asked for as the name alone: never split, whatever drawing stands in its letters.
-  const reading: Reading = about?.nameAlone
-    ? { reason: "name-alone", line: lettersRead?.line ?? null, lines: lettersRead?.lines ?? [] }
-    : (lettersRead ?? bySpace(parts) ?? { reason: "not-clear", line: null, lines: [] });
-  const shapes = contours.map((c) => ({
-    part: label[c.pixel] as number,
-    shape: fitContour(c.points),
-  }));
+  const name = about?.name ?? "";
+  const written = writtenOf(name);
+  // What the picture alone says, then what the written name adds: it never turns a whole into a split.
+  let plain: Reading;
+  let reading: Reading;
+  if (about?.nameAlone) {
+    // Never split: the name's lines are only measured.
+    const read = byLetters(parts, name, true);
+    reading = { reason: "name-alone", line: read?.line ?? null, lines: read?.lines ?? [] };
+    plain = reading;
+  } else {
+    plain = byLetters(parts, "") ?? bySpace(parts) ?? notClear;
+    reading = written ? (byLetters(parts, name) ?? bySpace(parts, written) ?? notClear) : plain;
+  }
   const frame = boxOfShapes(shapes.map((s) => s.shape));
   const scale = LOGO_UNITS / Math.max(frame.width, frame.height);
   const toUnits = ([x, y]: Point): Point => [(x - frame.x) * scale, (y - frame.y) * scale];
@@ -736,89 +1074,115 @@ export function cutLogo(
   };
   const all = piece(shapes);
 
-  /** The height of the lowest letters of all lines of the name, in units: they are lost first. */
-  const lowest = Math.min(...reading.lines.map((l) => two((l.base - l.top) * scale)));
-  let letters: LogoLetters | null = null;
-  if (reading.line !== null) {
-    const top = (reading.line.top - frame.y) * scale;
-    const baseline = (reading.line.base - frame.y) * scale;
-    letters = {
-      height: two(baseline - top),
-      top: two(top),
-      baseline: two(baseline),
-      share: two((baseline - top) / all.box.height),
+  const measure = (line: Line | null, lines: Line[]): Measured => {
+    /** The height of the lowest letters of all lines of the name, in units: they are lost first. */
+    const lowest = Math.min(...lines.map((l) => two((l.base - l.top) * scale)));
+    let letters: LogoLetters | null = null;
+    if (line !== null && lowest > 0) {
+      const top = (line.top - frame.y) * scale;
+      const baseline = (line.base - frame.y) * scale;
+      letters = {
+        height: two(baseline - top),
+        top: two(top),
+        baseline: two(baseline),
+        share: two((baseline - top) / all.box.height),
+      };
+    }
+    return {
+      whole: all,
+      source: { x: six(frame.x), y: six(frame.y), unitsPerPixel: six(scale) },
+      widthToHeight: two(all.box.width / all.box.height),
+      colourGap,
+      letters,
+      clearSpace: letters && two(letters.height * LOGO_CLEAR_SPACE_LETTERS),
+      smallest: { logo: letters && smallestLogo(all.box.width, lowest), symbol: null },
     };
-  }
-  const measured: Measured = {
-    whole: all,
-    source: { x: frame.x, y: frame.y, unitsPerPixel: scale },
-    widthToHeight: two(all.box.width / all.box.height),
-    colourGap,
-    letters,
-    clearSpace: letters && two(letters.height * LOGO_CLEAR_SPACE_LETTERS),
-    smallest: { logo: letters && smallestLogo(all.box.width, lowest), symbol: null },
   };
-  if ("reason" in reading) return { ...measured, status: "whole", reason: reading.reason };
 
-  const of = (group: Part[]) => {
-    const ids = new Set(group.map((p) => p.id));
-    return piece(shapes.filter((s) => ids.has(s.part)));
-  };
-  const symbol = of(reading.symbol);
-  const name = of(reading.name);
-  const lettersFound = letters as LogoLetters;
-  const s = symbol.box;
-  const n = name.box;
-  // Stacked when the two centres are further apart down than across, each against the two sizes.
-  const apart = (at: "x" | "y", size: "width" | "height") =>
-    Math.abs(s[at] + s[size] / 2 - n[at] - n[size] / 2) / (s[size] + n[size]);
-  const layout = apart("y", "height") > apart("x", "width") ? "stacked" : "beside";
-  const axis = layout === "stacked" ? "y" : "x";
-  // The two edges that face each other, the upper or left one first. Stacked, the name's edge is
-  // that of its line of letters nearest the symbol.
-  const lineEdge = (pick: (...v: number[]) => number, at: "top" | "base") =>
-    two((pick(...reading.lines.map((l) => l[at])) - frame.y) * scale);
-  const [from, to] =
-    layout === "stacked"
-      ? s.y < n.y
-        ? [s.y + s.height, lineEdge(Math.min, "top")]
-        : [lineEdge(Math.max, "base"), s.y]
-      : s.x < n.x
-        ? [s.x + s.width, n.x]
-        : [n.x + n.width, s.x];
-  const symbolCentreX = two(s.x + s.width / 2);
-  const nameCentreX = two(n.x + n.width / 2);
-  return {
-    ...measured,
-    status: "split",
-    layout,
-    letters: lettersFound,
-    smallest: {
-      logo: measured.smallest.logo,
-      symbol: { mm: LOGO_SMALLEST.symbolMm, px: LOGO_SMALLEST.symbolPx },
-    },
-    symbol,
-    name,
-    lockup: lockupOf(
-      layout === "stacked" ? "beside" : "stacked",
-      s,
-      n,
-      lettersFound,
-      reading.lines.length > 1,
-    ),
-    proportions: {
-      symbolShare: { value: two(s.height / all.box.height), top: s.y, bottom: two(s.y + s.height) },
-      gap: {
-        value: two(to - from),
-        share: two((to - from) / (axis === "y" ? all.box.height : all.box.width)),
-        axis,
-        from: two(from),
-        to: two(to),
+  /** The kit of a reading's two pieces, or null: no pieces to give, or they overlap. */
+  const splitOf = (read: Reading): LogoKit | null => {
+    if (read.reason !== undefined) return null;
+    const of = (group: Part[]) => {
+      const ids = new Set(group.map((p) => p.id));
+      return piece(shapes.filter((s) => ids.has(s.part)));
+    };
+    const symbol = of(read.symbol);
+    const name = of(read.name);
+    const measured = measure(read.line, read.lines);
+    const { letters } = measured;
+    if (!isDrawn(symbol) || !isDrawn(name) || letters === null) return null;
+    const s = symbol.box;
+    const n = name.box;
+    // Stacked when the two centres are further apart down than across, each against the two sizes.
+    const apart = (at: "x" | "y", size: "width" | "height") =>
+      Math.abs(s[at] + s[size] / 2 - n[at] - n[size] / 2) / (s[size] + n[size]);
+    const layout = apart("y", "height") > apart("x", "width") ? "stacked" : "beside";
+    const axis = layout === "stacked" ? "y" : "x";
+    // The two edges that face each other, the upper or left one first. Stacked, the name's edge is
+    // that of its line of letters nearest the symbol.
+    const lineEdge = (pick: (...v: number[]) => number, at: "top" | "base") =>
+      two((pick(...read.lines.map((l) => l[at])) - frame.y) * scale);
+    const [from, to] =
+      layout === "stacked"
+        ? s.y < n.y
+          ? [s.y + s.height, lineEdge(Math.min, "top")]
+          : [lineEdge(Math.max, "base"), s.y]
+        : s.x < n.x
+          ? [s.x + s.width, n.x]
+          : [n.x + n.width, s.x];
+    const symbolCentreX = two(s.x + s.width / 2);
+    const nameCentreX = two(n.x + n.width / 2);
+    if (to - from < 0) return null;
+    return {
+      ...measured,
+      status: "split",
+      layout,
+      letters,
+      smallest: {
+        logo: measured.smallest.logo,
+        symbol: { mm: LOGO_SMALLEST.symbolMm, px: LOGO_SMALLEST.symbolPx },
       },
-      nameToSymbolWidth: two(n.width / s.width),
-      centred: Math.abs(symbolCentreX - nameCentreX) < all.box.width * 0.02,
-      symbolCentreX,
-      nameCentreX,
-    },
+      symbol,
+      name,
+      lockup: lockupOf(
+        layout === "stacked" ? "beside" : "stacked",
+        s,
+        n,
+        letters,
+        read.lines.length > 1,
+      ),
+      proportions: {
+        symbolShare: {
+          value: two(s.height / all.box.height),
+          top: s.y,
+          bottom: two(s.y + s.height),
+        },
+        gap: {
+          value: two(to - from),
+          share: two((to - from) / (axis === "y" ? all.box.height : all.box.width)),
+          axis,
+          from: two(from),
+          to: two(to),
+        },
+        nameToSymbolWidth: two(n.width / s.width),
+        centred: Math.abs(symbolCentreX - nameCentreX) < all.box.width * 0.02,
+        symbolCentreX,
+        nameCentreX,
+      },
+    };
+  };
+
+  // A reading that is whole by the picture alone stays whole. Pieces that cannot be given may still
+  // be found with the further line the name asks for.
+  const answer = plain.reason === undefined ? splitOf(reading) : null;
+  if (answer !== null) return answer;
+  let told = reading.reason !== undefined ? reading : plain;
+  if (told.reason === undefined) told = notClear;
+  // `name-alone` is said of a logo asked for so, or of one the caller knows nothing about.
+  if (told.reason === "name-alone" && about && !about.nameAlone) told = notClear;
+  return {
+    ...measure(told.line, told.lines),
+    status: "whole",
+    reason: told.reason as LogoWholeReason,
   };
 }
