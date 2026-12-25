@@ -16,14 +16,15 @@ export const EVERYDAY_WORDS: readonly string[] = [
   ...`accessories apparel art bag bags bakeware balm basket bathroom bed bedding belt bike bicycle
 blanket board book books bottle bouquet box bracelet brush camera candle candles cap car card
 cards case ceramic ceramics chair charm cloth clothes clothing coat cosmetics cotton craft crafts
-cup cushion decor denim desk device dress earring earrings electronics fabric fashion fertilizer
-figure flower flowers footwear frame furniture gadget gift gifts glass goods hat helmet herb herbs
-hoodie instrument jacket jeans jewellery jewelry kit knit lamp lantern leather lens linen lipstick
-lotion machine mask mat material mattress mirror mug necklace notebook ornament package packaging
-pants paper part parts perfume phone pillow plant plants plate pot pottery print product products
-ring rug sandals scarf seed seeds serum set shampoo shirt shoe shoes silk skincare skirt soap sock
-socks sofa stationery sticker suit sunglasses supplies table tile tool tools towel toy toys tray
-uniform vase wallet watch wear wood wool yarn`.split(/\s+/),
+crochet cup cushion decor denim desk device dress earring earrings electronics fabric fashion
+fertilizer figure flower flowers footwear frame furniture gadget gift gifts glass goods hat helmet
+herb herbs hoodie instrument jacket jeans jewellery jewelry kit knit lamp lantern leather lens
+linen lipstick lotion machine mask mat material mattress mirror mug necklace notebook ornament
+package packaging pants paper part parts perfume phone pillow plant plants plate pot pottery print
+product products ring rug sandals scarf seed seeds serum set shampoo shirt shoe shoes sneaker
+sneakers silk skincare skirt soap sock socks sofa souvenir stationery sticker suit sunglasses
+sunscreen supplement supplements supplies table tile tool tools towel toy toys tray uniform vase
+wallet watch wear wood wool yarn`.split(/\s+/),
   // Food and drink.
   ...`almond americano avocado bacon bagel banana barbecue basil bbq bean beans beef beer berry beverage
 bingsu biscuit boba bowl bread breakfast brew broth brownie bubble buffet bun burger butter cake
@@ -39,15 +40,15 @@ skewer smoked smoothie snack snacks soda soft sorbet soup sourdough soy spice sp
 steak strawberry sugar sushi sweet sweets syrup taco taro tart tea toast tofu tomato topping tuna
 vanilla vegetable vegetables vinegar waffle water wine wrap yakiniku yogurt`.split(/\s+/),
   // Services.
-  ...`accounting advertising agency analytics app application booking branding care cleaning clinic
-coaching consultant consulting content course courses creative dating delivery dental design
-development digital editing education engineering event events exchange finance fitness freelance
-grooming hosting installation insurance interior laundry lesson lessons logistics loan maintenance
+  ...`accounting advertising agency analytics app application booking bookkeeping branding care
+cleaning clinic coaching consultant consulting content course courses creative dating delivery
+dental design detailing development digital editing education engineering event events exchange
+eyelash facial finance fitness freelance graphic grooming hosting installation insurance interior laundry lesson lessons logistics loan maintenance
 makeover management marketing massage media moving nursing online painting photo photographer
 photography planner planning platform plumbing printing production program recruitment rental
 repair repairs research retail review security seo service services shipping software solution
 solutions spa storage streaming studio styling subscription support system tailor tailoring tattoo
-tech technology therapy tour tours trading training translation transport travel tutoring video
+tech technology therapy tour tours trading training translation transport travel tutoring video waxing
 web website wedding wholesale workshop writing`.split(/\s+/),
   // Trades and places.
   ...`academy apartment arcade bakery bar barber barbershop barn beach beauty bistro boutique brewery

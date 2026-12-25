@@ -80,6 +80,7 @@ describe("rule 2: a word in Latin letters that holds a capital", () => {
     ],
     ["the first word of a line, after a quote", 'one\n"Kanom" bread', 'one\n"Kanom" bread'],
     ["an everyday word that opens a sentence", "Bicycle repair", "bicycle repair"],
+    ["what is sold, in a Thai answer", "รับทำ Bookkeeping", "รับทำ bookkeeping"],
     [
       "the product words of a Thai answer",
       "ร้านขาย Matcha Latte และ Skincare",
@@ -167,14 +168,15 @@ describe("the everyday words", () => {
       `accessories apparel art bag bags bakeware balm basket bathroom bed bedding belt bike bicycle
 blanket board book books bottle bouquet box bracelet brush camera candle candles cap car card
 cards case ceramic ceramics chair charm cloth clothes clothing coat cosmetics cotton craft crafts
-cup cushion decor denim desk device dress earring earrings electronics fabric fashion fertilizer
-figure flower flowers footwear frame furniture gadget gift gifts glass goods hat helmet herb herbs
-hoodie instrument jacket jeans jewellery jewelry kit knit lamp lantern leather lens linen lipstick
-lotion machine mask mat material mattress mirror mug necklace notebook ornament package packaging
-pants paper part parts perfume phone pillow plant plants plate pot pottery print product products
-ring rug sandals scarf seed seeds serum set shampoo shirt shoe shoes silk skincare skirt soap sock
-socks sofa stationery sticker suit sunglasses supplies table tile tool tools towel toy toys tray
-uniform vase wallet watch wear wood wool yarn almond americano avocado bacon bagel banana barbecue
+crochet cup cushion decor denim desk device dress earring earrings electronics fabric fashion
+fertilizer figure flower flowers footwear frame furniture gadget gift gifts glass goods hat helmet
+herb herbs hoodie instrument jacket jeans jewellery jewelry kit knit lamp lantern leather lens
+linen lipstick lotion machine mask mat material mattress mirror mug necklace notebook ornament
+package packaging pants paper part parts perfume phone pillow plant plants plate pot pottery print
+product products ring rug sandals scarf seed seeds serum set shampoo shirt shoe shoes sneaker
+sneakers silk skincare skirt soap sock socks sofa souvenir stationery sticker suit sunglasses
+sunscreen supplement supplements supplies table tile tool tools towel toy toys tray uniform vase
+wallet watch wear wood wool yarn almond americano avocado bacon bagel banana barbecue
 basil bbq bean beans beef beer berry beverage bingsu biscuit boba bowl bread breakfast brew broth
 brownie bubble buffet bun burger butter cake candy cappuccino caramel catering cheese chef chicken
 chili chips chocolate cider cocktail cocoa coconut coffee cold cookie cookies crab cream crepe
@@ -188,15 +190,15 @@ sashimi sauce sausage seafood sesame shabu shake shrimp skewer smoked smoothie s
 soft sorbet soup sourdough soy spice spices spicy squid steak strawberry sugar sushi sweet sweets
 syrup taco taro tart tea toast tofu tomato topping tuna vanilla vegetable vegetables vinegar
 waffle water wine wrap yakiniku yogurt accounting advertising agency analytics app application
-booking branding care cleaning clinic coaching consultant consulting content course courses
-creative dating delivery dental design development digital editing education engineering event
-events exchange finance fitness freelance grooming hosting installation insurance interior laundry
-lesson lessons logistics loan maintenance makeover management marketing massage media moving
+booking bookkeeping branding care cleaning clinic coaching consultant consulting content course
+courses creative dating delivery dental design detailing development digital editing education
+engineering event events exchange eyelash facial finance fitness freelance graphic grooming hosting
+installation insurance interior laundry lesson lessons logistics loan maintenance makeover management marketing massage media moving
 nursing online painting photo photographer photography planner planning platform plumbing printing
 production program recruitment rental repair repairs research retail review security seo service
 services shipping software solution solutions spa storage streaming studio styling subscription
 support system tailor tailoring tattoo tech technology therapy tour tours trading training
-translation transport travel tutoring video web website wedding wholesale workshop writing academy
+translation transport travel tutoring video waxing web website wedding wholesale workshop writing academy
 apartment arcade bakery bar barber barbershop barn beach beauty bistro boutique brewery cabin cafe
 café camp camping campus canteen center centre club cottage counter court coworking creamery
 dentist diner district doctor factory farm farmers farming florist forest fund gallery garage
@@ -229,7 +231,7 @@ pr solar spf sme smes tv ui uv ux vip vr wifi y2k`.split(/\s+/),
   });
 
   it.each(
-    "ice cream burger matcha latte skincare website application denim jacket grooming home golden hour old money wedding solar led seo cctv 3d y2k shirt".split(
+    "ice cream burger matcha latte skincare website application denim jacket grooming home golden hour old money wedding solar led seo cctv 3d y2k shirt bookkeeping graphic eyelash facial waxing supplement supplements sunscreen souvenir sneaker sneakers crochet detailing".split(
       " ",
     ),
   )("holds %s", (word) => {

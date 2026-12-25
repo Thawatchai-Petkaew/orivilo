@@ -287,7 +287,8 @@ describe("the evaluation files at the head", () => {
     expect(frames.map((f) => [f.offer, f.coreIdea])).toEqual([
       ["ชาอู่หลงจากไร่บนดอย ชงให้ดื่มในบ้านไม้ริมลำธาร", "เวลาเงียบสิบนาทีของคนทำงาน"],
       [
-        "Bookkeeping software for people who run a small shop alone and do the accounts at night",
+        // "Bookkeeping" is an everyday word too.
+        "bookkeeping software for people who run a small shop alone and do the accounts at night",
         "Your books, closed before you sleep",
       ],
       [
