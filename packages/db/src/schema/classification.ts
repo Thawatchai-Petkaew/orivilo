@@ -107,6 +107,14 @@ export const CLASSIFICATION = {
     createdAt: "internal", // record
     updatedAt: "internal", // record
   },
+  boardLink: {
+    workspaceId: "internal", // workspace-key
+    projectId: "internal", // row-key
+    fromNode: "internal", // row-key
+    toNode: "internal", // row-key
+    createdBy: "personal", // user-ref
+    createdAt: "internal", // record
+  },
   direction: {
     id: "internal", // row-key
     workspaceId: "internal", // workspace-key

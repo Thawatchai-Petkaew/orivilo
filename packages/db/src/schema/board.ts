@@ -73,3 +73,41 @@ export const boardItem = pgTable(
     ),
   ],
 );
+
+/**
+ * A link that a person drew from one node of the board into another (ORV-372 tech notes section 3): a
+ * row for each link that stands. Linking inserts it and removing deletes it, so no row is ever
+ * changed. It is only how the board stands, like a place: a result records the texts it used itself.
+ * Which pairs may be linked stands in the engine (`LINK_PAIRS`), so a new one needs no migration.
+ */
+export const boardLink = pgTable(
+  "board_link",
+  {
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    projectId: text("project_id").notNull(),
+    fromNode: text("from_node").notNull(),
+    toNode: text("to_node").notNull(),
+    // A plain id, as in board_item.
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .default(sql`clock_timestamp()`)
+      .notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.projectId, t.fromNode, t.toNode] }),
+    // The pair proves the row sits in its project's workspace.
+    foreignKey({
+      columns: [t.projectId, t.workspaceId],
+      foreignColumns: [project.id, project.workspaceId],
+      name: "board_link_project_fk",
+    }).onDelete("cascade"),
+    index("board_link_workspaceId_idx").on(t.workspaceId),
+    check(
+      "board_link_node_check",
+      sql`${t.fromNode} ~ '^[a-z][a-z-]{0,39}$' and ${t.toNode} ~ '^[a-z][a-z-]{0,39}$'`,
+    ),
+    check("board_link_self_check", sql`${t.fromNode} <> ${t.toNode}`),
+  ],
+);

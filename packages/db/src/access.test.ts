@@ -4,6 +4,7 @@ import { inWorkspace, type Tx } from "./client.ts";
 import {
   aiUsage,
   boardItem,
+  boardLink,
   businessDraft,
   businessFoundationEntry,
   businessIntake,
@@ -220,6 +221,114 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       await t.admin.insert(boardItem).values(node("audience", "ws-a", "p-e"));
       await t.admin.delete(project).where(eq(project.id, "p-e"));
       expect(await t.admin.select().from(boardItem).where(eq(boardItem.projectId, "p-e"))).toEqual(
+        [],
+      );
+    });
+  });
+  // ORV-372 tech notes section 3: a link is a row that stands or does not, so the app role may add and
+  // delete one and change none.
+  describe("board_link", () => {
+    const link = (fromNode: string, toNode = "logo-mark", ws = "ws-a", projectId = "p-a") => ({
+      workspaceId: ws,
+      projectId,
+      fromNode,
+      toNode,
+      createdBy: "u-1",
+    });
+    const inA = <T>(run: (tx: Tx) => Promise<T>) => inWorkspace(t.app, "ws-a", run);
+    const failsWith = async (run: Promise<unknown>, code: string, constraint?: string) => {
+      const error = await run.then(
+        () => null,
+        (e: unknown) => e,
+      );
+      const cause = (error as { cause?: { code?: string; constraint_name?: string } } | null)
+        ?.cause;
+      expect(cause?.code).toBe(code);
+      if (constraint) expect(cause?.constraint_name).toBe(constraint);
+    };
+
+    beforeAll(async () => {
+      await t.admin
+        .insert(boardLink)
+        .values([link("audience"), link("audience", "logo-mark", "ws-b", "p-b")]);
+    });
+
+    it("lets the app role read, add and delete the rows of its own workspace only", async () => {
+      await inA((tx) => tx.insert(boardLink).values(link("positioning")));
+      const rows = await inA((tx) => tx.select().from(boardLink));
+      expect(rows.map((r) => [r.workspaceId, r.fromNode]).sort()).toEqual([
+        ["ws-a", "audience"],
+        ["ws-a", "positioning"],
+      ]);
+      await inA((tx) => tx.delete(boardLink));
+      expect(await t.admin.select().from(boardLink)).toMatchObject([{ workspaceId: "ws-b" }]);
+      expect(await t.app.select().from(boardLink)).toEqual([]);
+      await t.admin.insert(boardLink).values(link("audience"));
+      await failsWith(
+        inA((tx) => tx.insert(boardLink).values(link("color", "logo-mark", "ws-b", "p-b"))),
+        "42501",
+      );
+    });
+
+    it("lets it change no row", async () => {
+      await failsWith(
+        inA((tx) => tx.update(boardLink).set({ toNode: "color" })),
+        "42501",
+      );
+    });
+
+    it("holds SELECT, INSERT and DELETE for the app role, and nothing for any other", async () => {
+      const grants = await t.admin.execute<{ grantee: string; privilege_type: string }>(
+        sql`select grantee, privilege_type from information_schema.role_table_grants
+            where table_name = 'board_link' and grantee <> current_user`,
+      );
+      expect([...grants].map((r) => `${r.grantee} ${r.privilege_type}`).sort()).toEqual([
+        "orivilo_app DELETE",
+        "orivilo_app INSERT",
+        "orivilo_app SELECT",
+      ]);
+    });
+
+    it("refuses a row whose project sits in another workspace", async () => {
+      await failsWith(
+        t.admin.insert(boardLink).values(link("color", "logo-mark", "ws-a", "p-b")),
+        "23503",
+        "board_link_project_fk",
+      );
+    });
+
+    it("holds a pair once in a project, and its other ends freely", async () => {
+      await failsWith(t.admin.insert(boardLink).values(link("audience")), "23505");
+      await t.admin
+        .insert(boardLink)
+        .values([link("audience", "look-feel"), link("logo-mark", "audience")]);
+    });
+
+    it.each<[string, string, ReturnType<typeof link>]>([
+      ["a node linked to itself", "board_link_self_check", link("audience", "audience")],
+      ["a source with a capital", "board_link_node_check", link("Color")],
+      ["a target with a capital", "board_link_node_check", link("color", "Logo")],
+      ["a source of 41 letters", "board_link_node_check", link("a".repeat(41))],
+      ["a target of 41 letters", "board_link_node_check", link("color", "a".repeat(41))],
+      [
+        "a note as the source",
+        "board_link_node_check",
+        link("0f8fad5b-d9cb-469f-a165-70867728950e"),
+      ],
+      ["a line break behind the target", "board_link_node_check", link("color", "logo-mark\n")],
+    ])("refuses %s", async (_name, constraint, row) => {
+      await failsWith(t.admin.insert(boardLink).values(row), "23514", constraint);
+    });
+
+    it("keeps two nodes of 40 letters that this app does not know", async () => {
+      await t.admin.insert(boardLink).values(link("a".repeat(40), "b".repeat(40)));
+    });
+
+    it("goes with its project, by the cascade", async () => {
+      await t.admin.insert(project).values({ id: "p-l", workspaceId: "ws-a", name: "L project" });
+      await t.admin.insert(boardLink).values(link("audience", "logo-mark", "ws-a", "p-l"));
+      await t.admin.delete(project).where(eq(project.id, "p-l"));
+      expect(await t.admin.select().from(boardLink).where(eq(boardLink.projectId, "p-l"))).toEqual(
         [],
       );
     });

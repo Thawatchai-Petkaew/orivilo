@@ -30,6 +30,7 @@ export const project = pgTable(
 export const TENANT_TABLES = [
   "project",
   "board_item",
+  "board_link",
   "direction",
   "direction_version",
   "ai_usage",
