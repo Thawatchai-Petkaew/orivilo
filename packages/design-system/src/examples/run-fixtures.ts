@@ -471,10 +471,16 @@ const MOMENTS: Record<RunMoment, Spec> = {
     entries: agreedAll,
     picked: "drafts",
   },
-  // The brand step failed, the person then answered both, the run drew, and another positioning
-  // was picked.
+  // The brand step failed, the person then answered both, the run made the colour and drew, and
+  // another positioning was picked.
   answeredAfterFailure: {
-    events: [...afterPositioning, claimed("brand"), ended("brand", "ai-failed"), ...done("logo")],
+    events: [
+      ...afterPositioning,
+      claimed("brand"),
+      ended("brand", "ai-failed"),
+      ...done("color"),
+      ...done("logo"),
+    ],
     positioning: true,
     logo: true,
     choice: "another",

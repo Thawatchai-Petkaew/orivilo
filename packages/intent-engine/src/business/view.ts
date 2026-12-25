@@ -1278,7 +1278,8 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
  * A try the person has answered since is over (ORV-374 R1): a filled step says no reason where its
  * newest claim is older than their answer on a node the step would draft, so it does not come back
  * when that answer is later out of date. A personality of theirs is never drafted (D28), and the
- * engine already says no reason over a positioning they settled.
+ * engine already says no reason over a positioning they settled. The colour step's try is over too
+ * once they answer a node it rests on, or give or pick the colour itself.
  */
 function withAnsweredRounds(run: RunView, input: RunInput, newest: NewestByNode): RunView {
   const answeredAt = (node: RunNodeId): number => {
@@ -1288,11 +1289,20 @@ function withAnsweredRounds(run: RunView, input: RunInput, newest: NewestByNode)
     const entry = newest[node];
     return is === "person" || own || entry === null ? -Infinity : Date.parse(entry.createdAt);
   };
+  const colourAnsweredAt = Math.max(
+    ...(["identity-frame", "core-idea", "color"] as const).map((node) => {
+      const entry = newest[node];
+      return entry === null ? -Infinity : Date.parse(entry.createdAt);
+    }),
+  );
   return {
     ...run,
     steps: run.steps.map((step) => {
       const claim = input.events.filter((e) => e.kind === "claimed" && e.step === step.id).at(-1);
-      const answered = Math.max(...RUN_STEPS[step.id].fills.map(answeredAt));
+      const answered =
+        step.id === "color"
+          ? colourAnsweredAt
+          : Math.max(...RUN_STEPS[step.id].fills.map(answeredAt));
       return step.state === "filled" && claim !== undefined && claim.at <= answered
         ? { ...step, reason: null, retryAt: null }
         : step;

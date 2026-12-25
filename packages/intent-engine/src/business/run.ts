@@ -371,9 +371,11 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
   const theirs = new Set<Claim>(
     claims.filter((c) => c.by === "person" && isLive(ends, input.now, c)),
   );
-  const before = {
+  const before: RunInput = {
     ...input,
     events: input.events.filter((e) => !theirs.has(e as Claim)),
+    // A rules' colour under the person's own try is not the run's to draft, however the try ends.
+    ...([...theirs].some((c) => c.step === "color") ? { byRules: new Set<RunNodeId>() } : {}),
   };
   const couldTake = (world: RunInput) =>
     agreed.some((s) => takes(runStepStateOf(RUN_STEPS[s.id], world)));

@@ -613,12 +613,34 @@ describe("a filled step made again", () => {
 
   it("is ended while the person tries a step with no agreed step left after it", () => {
     const byRun = [claimed("brand"), ended("brand", "ai-failed")];
+    // The run has tried the colour and the logo: it claims the logo only once the colour is over.
+    const rest = [
+      claimed("color"),
+      ended("color", "ai-failed"),
+      claimed("logo"),
+      ended("logo", "ai-failed"),
+    ];
     for (const events of [
       [started(["positioning", "brand"]), ...byRun, person],
-      [started(), ...byRun, claimed("logo"), ended("logo", "ai-failed"), person],
+      [started(), ...byRun, ...rest, person],
     ]) {
       expect(runViewOf(input({ events, nodes: AFTER_POSITIONING })).state).toBe("ended");
     }
+  });
+
+  it("is on while the person tries the brand step, when the colour is still to draft", () => {
+    const events = [started(), claimed("brand"), ended("brand", "ai-failed"), person];
+    expect(runViewOf(input({ events, nodes: AFTER_POSITIONING })).state).toBe("on");
+    const landed = [...events, ended("brand", "done", { claimId: "again" })];
+    const nodes: Standings = {
+      ...AFTER_POSITIONING,
+      "identity-frame": "draft",
+      "core-idea": "draft",
+    };
+    expect(runViewOf(input({ events: landed, nodes }))).toMatchObject({
+      state: "on",
+      next: "color",
+    });
   });
 
   it("stays on while the person makes the step the run would have taken", () => {
@@ -972,6 +994,67 @@ describe("a failed press on a brand that has a colour", () => {
   it("says nothing of a done press, or of the run's own claim over the person's colour", () => {
     expect(after("person", "done")).toMatchObject({ reason: null });
     expect(after("run", "ai-failed")).toMatchObject({ reason: null });
+  });
+});
+
+// ORV-374 F1 for the colour step: Stop stands while the run has a step to take after the person's
+// colour, and only then.
+describe("a colour the person tries again", () => {
+  const BRANDED: Standings = {
+    ...AFTER_POSITIONING,
+    "identity-frame": "draft",
+    "core-idea": "draft",
+  };
+  const RULED: Standings = { ...BRANDED, color: "draft" };
+  const tried = [started(), claimed("brand"), ended("brand", "done")];
+  const byRun = [claimed("color"), ended("color", "ai-failed")];
+  const retry = claimed("color", { id: "again", by: "person" });
+  const view = (events: RunEvent[], nodes: Standings, byRules: RunNodeId[] = []) =>
+    runViewOf(input({ events, nodes, byRules }));
+
+  it.each([
+    ["no colour", BRANDED, []],
+    ["the rules' colour", RULED, ["color"]],
+  ] as const)("is on, over %s, with the logo still to come", (_name, nodes, byRules) => {
+    // With no stop at all, after a stop and "go on", and where the run never tried the colour.
+    for (const events of [
+      [...tried, ...byRun, retry],
+      [...tried, ...byRun, stopped, retry, started()],
+      [...tried, stopped, retry, started()],
+    ]) {
+      expect(view(events, nodes, [...byRules])).toMatchObject({
+        state: "on",
+        next: null,
+        asked: "color",
+      });
+    }
+    // What the press said Stop would hold: the run draws once the colour is over.
+    const after = [...tried, ...byRun, retry, ended("color", "done", { claimId: "again" })];
+    expect(view(after, RULED)).toMatchObject({ state: "on", next: "logo" });
+  });
+
+  it.each([
+    ["no colour", BRANDED, []],
+    ["the rules' colour", RULED, ["color"]],
+  ] as const)("is ended, over %s, once the run has tried the logo", (_name, nodes, byRules) => {
+    const logo = [claimed("logo"), ended("logo", "ai-failed")];
+    const events = [...tried, ...byRun, ...logo, retry];
+    expect(view(events, nodes, [...byRules]).state).toBe("ended");
+  });
+
+  it("is ended over the rules' colour the run never tried, with the logo already drawn", () => {
+    // The person drew the logo while the run was stopped: after their colour nothing is left.
+    const drawn: Standings = { ...RULED, "logo-mark": "draft" };
+    const events = [...tried, stopped, retry, started()];
+    expect(view(events, drawn, ["color"]).state).toBe("ended");
+    const after = [...events, ended("color", "done", { claimId: "again" })];
+    expect(view(after, drawn, ["color"])).toMatchObject({ state: "ended", next: null });
+  });
+
+  it("is on over the rules' colour while the person makes another step and it is untried", () => {
+    // The colour is not theirs here, so the run still has it to take, and to pay for.
+    const events = [...tried, claimed("logo", { id: "draw", by: "person" })];
+    expect(view(events, RULED, ["color"])).toMatchObject({ state: "on", next: "color" });
   });
 });
 
