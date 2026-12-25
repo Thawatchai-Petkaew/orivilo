@@ -13,8 +13,11 @@ import { LadderProvider } from "../panel/PanelLadder";
 
 export type CardStaticTag = "div" | "article" | "section" | "li";
 
-/** `default` is a card on the page; `panel` is a top panel on a `Backdrop`; the planes are `CardPlaneProps`. */
-export type CardSurface = "default" | "panel";
+/**
+ * `default` is a card on the page; `panel` is a top panel on a `Backdrop`; `float` is a solid part
+ * over a canvas; the planes are `CardPlaneProps`.
+ */
+export type CardSurface = "default" | "panel" | "float";
 export type CardPlane = "emphasis" | "inverse";
 
 export interface CardStaticProps extends ComponentPropsWithoutRef<"div"> {
@@ -26,6 +29,13 @@ export interface CardStaticProps extends ComponentPropsWithoutRef<"div"> {
   href?: undefined;
   /** Shows `surface.selected` and a `selection.fg` edge; the consumer labels what it means. */
   selected?: boolean | undefined;
+  /**
+   * With `variant="float"`: a bar, a row at least `size.touch` high whose labels are one line in
+   * `font.chrome`. Text to read inside it takes `font-body` (ORV-379 D8).
+   */
+  shape?: "bar" | undefined;
+  /** With `shape="bar"`: the edge runs from `ai.gradient-start` to `ai.gradient-end`, standing still. */
+  live?: boolean | undefined;
 }
 
 /**
@@ -66,7 +76,15 @@ export type CardProps = CardStaticProps | CardPlaneProps | CardButtonProps | Car
 
 const CardContext = createContext<{ interactive: boolean }>({ interactive: false });
 
-const OWN_KEYS = ["as", "interactive", "selected", "className", "variant"] as const;
+const OWN_KEYS = [
+  "as",
+  "interactive",
+  "selected",
+  "className",
+  "variant",
+  "shape",
+  "live",
+] as const;
 
 const NO_BACKDROP = "Card: a top panel sits on the Backdrop (uil-glass-1)";
 
@@ -81,7 +99,8 @@ function elementProps(props: CardProps, drop: readonly string[] = OWN_KEYS) {
  * is one step of the surface ladder, 1.10 in light and 1.09 in dark. Hover on an interactive card
  * shows the light hairline, never a tint alone; selected shows `surface.selected` and a
  * `selection.fg` edge, distinct from the focus ring. `variant` adds the emphasis and inverse planes
- * and the top panel on a `Backdrop` (ORV-325); no `variant` is today's card.
+ * and the top panel on a `Backdrop` (ORV-325); no `variant` is today's card. `float` (ORV-379) is a
+ * solid card with the float rim and shadow; `shape="bar"` lays it out as a bar.
  */
 export function Card(props: CardProps) {
   const selected = props.selected ?? false;
@@ -90,6 +109,8 @@ export function Card(props: CardProps) {
   if (variant === "panel" && !inBackdrop) throw new Error(NO_BACKDROP);
   const className = cx("ds-card", props.className);
   const dataVariant = variant === "default" ? undefined : variant;
+  const shape = !props.interactive && "shape" in props ? props.shape : undefined;
+  const live = !props.interactive && "live" in props && props.live;
   // A top panel holds tiles and row tiles, never a nested `Panel`: its children read this level.
   const level = (node: ReactNode) =>
     variant === "panel" ? <LadderProvider value="top-panel">{node}</LadderProvider> : node;
@@ -131,6 +152,8 @@ export function Card(props: CardProps) {
         className,
         ...(dataVariant ? { "data-variant": dataVariant } : {}),
         ...(selected ? { "data-selected": "" } : {}),
+        ...(shape ? { "data-shape": shape } : {}),
+        ...(live ? { "data-live": "" } : {}),
       })}
     </CardContext.Provider>,
   );

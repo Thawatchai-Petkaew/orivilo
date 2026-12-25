@@ -21,6 +21,7 @@ import {
   useStoreApi,
 } from "@xyflow/react";
 import {
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
@@ -49,6 +50,7 @@ import { CanvasContextMenu, type ContextTarget } from "../canvas-context-menu/Ca
 import { CanvasControls } from "../canvas-controls/CanvasControls";
 import { CanvasConnectionLine, CanvasEdge } from "../canvas-edge/CanvasEdge";
 import { CanvasNode } from "../canvas-node/CanvasNode";
+import { NODE_MENU_EVENT } from "../canvas-node/FramedNode";
 import { CommandMenu, type CommandMenuMode } from "../command-menu/CommandMenu";
 import { openContextMenuAt } from "../context-menu/ContextMenu";
 import { cx } from "../cx";
@@ -111,7 +113,21 @@ import { usePillLayout } from "./pill-layout";
 export type { CommandContext, JumpOptions } from "./context";
 
 export type BoardVariant = "edit" | "present";
-export type BoardGround = "board" | "none";
+export type BoardGround = "board" | "none" | "window";
+
+/** Where the small map and the library's name stand, in px from the board's end and foot. */
+export interface BoardCorner {
+  end: number;
+  bottom: number;
+}
+
+/** The part of the board nothing covers, as the room on each side of it in px. */
+export interface BoardFree {
+  top: number;
+  end: number;
+  bottom: number;
+  start: number;
+}
 
 export interface CanvasBoardProps {
   graph: Graph;
@@ -133,8 +149,21 @@ export interface CanvasBoardProps {
    * read-only words, the status line nor React Flow's credit; the dots stay. A present board only
    * (it throws on an edit board, whose status line is its live region). A board inside one of its
    * nodes is its own CanvasBoard and keeps its own ground and credit. The host makes the board inert.
+   *
+   * `window` (ORV-379) is the board as the window's own ground, a present board only: `surface.board`
+   * with dots 24 px apart on screen, no line, radius or read-only words, the status line for a screen
+   * reader only. A drag or a two-finger scroll moves it, a press with a slip of up to 3 px opens a
+   * card, a pinch, Ctrl or Cmd with a scroll and a mouse wheel zoom round the pointer. Its chrome's
+   * controls are the view set, and `minimap={false}` draws neither the map nor its button.
    */
   ground?: BoardGround | undefined;
+  /** With `ground="window"`: where the small map and the library's name stand. */
+  corner?: BoardCorner | undefined;
+  /**
+   * The part of the board nothing covers. Fits frame into it, a fit zooms 100 percent at most, and
+   * the zoom buttons zoom round its middle. Without it the board's own panels are measured.
+   */
+  free?: BoardFree | undefined;
   loading?: boolean | undefined;
   /** The region's accessible name. */
   label: string;
@@ -162,6 +191,11 @@ export interface CanvasBoardProps {
    * the node toolbar and the context menu.
    */
   onNodeOpen?: ((id: string) => void) | undefined;
+  /**
+   * The person chose another node in a framed node's menu and the view moved to it (ORV-380): a
+   * host that frames the board itself leaves the view alone from then on.
+   */
+  onNodeJump?: ((id: string) => void) | undefined;
 }
 
 /**
@@ -172,6 +206,26 @@ export interface CanvasBoardProps {
 const HIDE_ATTRIBUTION: ProOptions = { hideAttribution: true };
 const NO_GROUND_ON_EDIT =
   "CanvasBoard: ground none is for a present board; an edit board's status line is its live region (ORV-347 D5)";
+const NO_WINDOW_ON_EDIT = "CanvasBoard: ground window is for a present board (ORV-379)";
+/**
+ * How far a press may slip and still be a press, in screen pixels (ORV-379 design 5). React Flow
+ * reads a press as a drag past this distance, so 3 lets 3 px open a card and 4 move the board.
+ */
+const PRESS_SLIP = 3;
+/** React Flow's own step of one zoom button. */
+const ZOOM_STEP = 1.2;
+/** The keys that turn a scroll into a zoom. */
+const ZOOM_KEYS = ["Meta", "Control"];
+/** A scroll of this many pixels straight up or down is a turn of a mouse wheel, not two fingers. */
+const WHEEL_NOTCH = 100;
+/** How the window board takes the hand (ORV-379 design 5). */
+const WINDOW_FEEL = {
+  panOnScroll: true,
+  zoomActivationKeyCode: ZOOM_KEYS,
+  paneClickDistance: PRESS_SLIP,
+  nodeClickDistance: PRESS_SLIP,
+  autoPanOnNodeFocus: false,
+};
 
 const NODE_TYPES: NodeTypes = { orivilo: CanvasNode, group: NodeGroup };
 const EDGE_TYPES: EdgeTypes = { orivilo: CanvasEdge };
@@ -185,6 +239,8 @@ const MIN_ZOOM = 0.25;
 const FAR_ZOOM = 0.65;
 /** The screen px the far name takes over its card: the 20 px mark and the 4 px under it. */
 const FAR_NAME_REACH = 24;
+/** The most a fit into a named free part zooms in. */
+const FREE_MAX_ZOOM = 1;
 
 /**
  * The bottom padding of a jump to one node, in screen pixels. `bottom` is the padding that keeps the
@@ -377,9 +433,9 @@ const MEANING_OF: Partial<Record<CommandId, EdgeMeaning>> = {
  * are divided by the zoom, so React Flow's own multiplication by the zoom cancels. Only this
  * child renders again when the zoom changes. An edit board keeps the plain Background.
  */
-function PresentGround() {
+function PresentGround({ dot }: { dot: number }) {
   const zoom = useStore((s) => s.transform[2]);
-  return <Background variant={BackgroundVariant.Dots} gap={GRID_UNIT / zoom} size={1 / zoom} />;
+  return <Background variant={BackgroundVariant.Dots} gap={GRID_UNIT / zoom} size={dot / zoom} />;
 }
 
 /**
@@ -404,6 +460,8 @@ function Board({
   canRedo = false,
   variant = "edit",
   ground = "board",
+  corner,
+  free,
   loading = false,
   label,
   status,
@@ -416,10 +474,13 @@ function Board({
   className,
   children,
   onNodeOpen,
+  onNodeJump,
 }: CanvasBoardProps) {
   if (ground === "none" && variant !== "present") throw new Error(NO_GROUND_ON_EDIT);
+  if (ground === "window" && variant !== "present") throw new Error(NO_WINDOW_ON_EDIT);
   const readOnly = variant === "present";
   const bare = ground === "none";
+  const windowed = ground === "window";
   const locale = useLocale();
   const m = useMessages();
   const aria = useMemo(() => ariaFor(m, locale), [m, locale]);
@@ -495,13 +556,16 @@ function Board({
     setMessage("");
   }, [status]);
 
-  // The override is for this board state; a new document starts from the rule again.
+  // The override is for this board state; a new document starts from the rule again. On the window
+  // ground `false` says there is no room for the map, and the person's choice outlasts it.
   useEffect(() => {
-    setMinimapOverride(null);
-  }, [minimap]);
+    if (!windowed) setMinimapOverride(null);
+  }, [minimap, windowed]);
 
-  const minimapShown =
-    minimapOverride ?? (minimap === "auto" ? graph.nodes.length >= MINIMAP_FROM : minimap);
+  const noMap = windowed && minimap === false;
+  const minimapShown = noMap
+    ? false
+    : (minimapOverride ?? (minimap === "auto" ? graph.nodes.length >= MINIMAP_FROM : minimap));
 
   const emit = useCallback(
     (next: Graph) => {
@@ -786,6 +850,23 @@ function Board({
     const el = wrapper.current;
     if (!el) return base;
     const rect = el.getBoundingClientRect();
+    if (free) {
+      const px = (n: number): `${number}px` => `${n}px`;
+      const reach = labelReach(
+        rect,
+        (free.start + free.end) / 2,
+        free.top,
+        free.bottom,
+        nodes,
+        Math.min(maxZoom, FREE_MAX_ZOOM),
+      );
+      return {
+        top: px(free.top + reach),
+        right: px(free.end),
+        bottom: px(free.bottom),
+        left: px(free.start),
+      };
+    }
     const cover = boardCover(el, rect);
     const y = xyflowSide(rect.height, base);
     const x = xyflowSide(rect.width, base);
@@ -810,11 +891,74 @@ function Board({
    * that shows them, so no frame shows the graph unfitted. `padding` is read at that moment, so it
    * sees the panels as laid out then (ORV-194 row 10).
    */
+  /** A fit into a named free part zooms 100 percent at most. */
+  const capped = free ? { maxZoom: FREE_MAX_ZOOM } : {};
   const firstFit = {
     get padding() {
       return freePadding(0.15);
     },
+    ...capped,
   };
+
+  /** How long a move takes: 200 ms on a window board and none with reduced motion. */
+  const moveMs = (ms: number) => {
+    if (!windowed) return ms;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 200;
+  };
+
+  /** Sets the zoom and keeps the board's point under `at`, in px from the board's corner, there. */
+  const zoomAround = (at: { x: number; y: number }, zoom: number, duration: number) => {
+    const view = flow.getViewport();
+    const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+    const by = next / view.zoom;
+    void flow.setViewport(
+      { x: at.x - (at.x - view.x) * by, y: at.y - (at.y - view.y) * by, zoom: next },
+      { duration },
+    );
+  };
+
+  /** A zoom button: round the middle of the free part when the host named one, else `own`. */
+  const zoomStep = (zoom: number, own: (duration: number) => void) => {
+    const duration = moveMs(150);
+    const rect = wrapper.current?.getBoundingClientRect();
+    if (!free || !rect) return own(duration);
+    zoomAround(
+      {
+        x: free.start + (rect.width - free.start - free.end) / 2,
+        y: free.top + (rect.height - free.top - free.bottom) / 2,
+      },
+      zoom,
+      duration,
+    );
+  };
+
+  // A turn of a mouse wheel zooms round the pointer. React Flow cannot tell it from two fingers that
+  // scroll, so this one case is taken before React Flow sees the event.
+  const wheel = useRef<(event: WheelEvent) => void>(() => undefined);
+  wheel.current = (event) => {
+    if (event.ctrlKey || event.metaKey) return;
+    const lines = event.deltaMode === 1;
+    const notch = lines || (event.deltaX === 0 && Math.abs(event.deltaY) >= WHEEL_NOTCH);
+    const target = event.target as Element;
+    if (!notch || !target.closest(".react-flow__renderer") || target.closest(".nowheel")) return;
+    const rect = wrapper.current?.getBoundingClientRect();
+    if (!rect) return;
+    event.preventDefault();
+    event.stopPropagation();
+    zoomAround(
+      { x: event.clientX - rect.left, y: event.clientY - rect.top },
+      flow.getViewport().zoom * 2 ** (-event.deltaY * (lines ? 0.05 : 0.002)),
+      0,
+    );
+  };
+  useEffect(() => {
+    const root = wrapper.current;
+    if (!windowed || !root) return;
+    const onWheel = (event: WheelEvent) => wheel.current(event);
+    const stop = new AbortController();
+    root.addEventListener("wheel", onWheel, { capture: true, passive: false, signal: stop.signal });
+    return () => stop.abort();
+  }, [windowed]);
 
   const jumpToNode = (id: string, options?: JumpOptions) => {
     const g = graphRef.current;
@@ -879,6 +1023,8 @@ function Board({
         return canUndo;
       case "board.redo":
         return canRedo;
+      case "board.toggle-minimap":
+        return !noMap;
       case "board.paste":
         return clipboard !== null && clipboard.nodes.length > 0;
       case "board.zoom-to-selection":
@@ -936,19 +1082,22 @@ function Board({
     const count = (next: Graph) => next.nodes.filter((n) => n.selected).length;
     switch (id) {
       case "board.zoom-in":
-        void flow.zoomIn({ duration: 150 });
+        zoomStep(flow.getViewport().zoom * ZOOM_STEP, (duration) => void flow.zoomIn({ duration }));
         setMessage(m.board.zoomIn);
         return true;
       case "board.zoom-out":
-        void flow.zoomOut({ duration: 150 });
+        zoomStep(
+          flow.getViewport().zoom / ZOOM_STEP,
+          (duration) => void flow.zoomOut({ duration }),
+        );
         setMessage(m.board.zoomOut);
         return true;
       case "board.zoom-100":
-        void flow.zoomTo(1, { duration: 150 });
+        zoomStep(1, (duration) => void flow.zoomTo(1, { duration }));
         setMessage(m.board.zoom100);
         return true;
       case "board.zoom-to-fit":
-        void flow.fitView({ padding: freePadding(0.15), duration: 200 });
+        void flow.fitView({ padding: freePadding(0.15), duration: moveMs(200), ...capped });
         setMessage(
           g.nodes.length === 1
             ? m.board.fitAllOne
@@ -962,7 +1111,8 @@ function Board({
             0.3,
             picked.map((n) => ({ id: n.id })),
           ),
-          duration: 200,
+          duration: moveMs(200),
+          ...capped,
         });
         setMessage(
           picked.length === 1
@@ -996,6 +1146,15 @@ function Board({
         setSheetOpen(true);
         return true;
       case "app.open-context-menu": {
+        // A framed card on a present board has its own menu, and this is its key.
+        const framedCard =
+          readOnly && ctx.nodeId
+            ? nodeElement(ctx.nodeId)?.querySelector<HTMLElement>(".ds-node[data-frame]")
+            : null;
+        if (framedCard) {
+          framedCard.dispatchEvent(new CustomEvent(NODE_MENU_EVENT));
+          return true;
+        }
         const el =
           (ctx.nodeId ? nodeElement(ctx.nodeId) : null) ??
           (document.activeElement instanceof HTMLElement &&
@@ -1208,6 +1367,9 @@ function Board({
   const openRef = useRef(onNodeOpen);
   openRef.current = onNodeOpen;
   const open = useCallback((id: string) => openRef.current?.(id), []);
+  const jumpedRef = useRef(onNodeJump);
+  jumpedRef.current = onNodeJump;
+  const jumped = useCallback((id: string) => jumpedRef.current?.(id), []);
   const jumpRef = useRef(jumpToNode);
   jumpRef.current = jumpToNode;
   const run = useCallback((id: CommandId, ctx?: CommandContext) => {
@@ -1238,6 +1400,7 @@ function Board({
       enabled: can,
       jumpToNode: jump,
       openNode: open,
+      jumped,
       tool,
       snap,
       minimapShown,
@@ -1256,6 +1419,7 @@ function Board({
       can,
       jump,
       open,
+      jumped,
       tool,
       snap,
       minimapShown,
@@ -1399,8 +1563,9 @@ function Board({
       maxZoom={MAX_ZOOM}
       snapToGrid={snap}
       snapGrid={[GRID_UNIT, GRID_UNIT]}
-      selectionOnDrag={tool === "select"}
-      panOnDrag={tool === "pan" ? true : [1]}
+      selectionOnDrag={!windowed && tool === "select"}
+      panOnDrag={windowed || tool === "pan" ? true : [1]}
+      {...(windowed ? WINDOW_FEEL : {})}
       panActivationKeyCode="Space"
       selectionMode={SelectionMode.Partial}
       zoomOnDoubleClick={false}
@@ -1416,11 +1581,11 @@ function Board({
       data-tool={tool}
     >
       {readOnly ? (
-        <PresentGround />
+        <PresentGround dot={windowed ? 2 : 1} />
       ) : (
         <Background variant={BackgroundVariant.Dots} gap={GRID_UNIT} size={1} />
       )}
-      {chrome ? <CanvasControls /> : null}
+      {chrome ? <CanvasControls {...(windowed ? { set: "view" as const } : {})} /> : null}
       {children}
       {/* After the children, so a shelf among them comes first in tree order: the mini map anchors
           to the shelf's top edge (G4), and an anchor must precede its box. The mini map has no tab
@@ -1437,8 +1602,16 @@ function Board({
       aria-busy={loading ? true : undefined}
       className={cx("ds-board", className)}
       data-variant={variant}
-      data-ground={bare ? "none" : undefined}
       data-framed={framed ? "" : undefined}
+      data-ground={ground === "board" ? undefined : ground}
+      style={
+        windowed && corner
+          ? ({
+              "--_corner-end": `${corner.end}px`,
+              "--_corner-bottom": `${corner.bottom}px`,
+            } as CSSProperties)
+          : undefined
+      }
       data-has-selection={selectedNodeIds.length > 0 ? "" : undefined}
       data-loading={loading ? "" : undefined}
       data-empty={empty ? "" : undefined}
@@ -1485,7 +1658,9 @@ function Board({
           </>
         ) : null}
       </BoardContext.Provider>
-      {readOnly && !bare ? <span className="ds-board__mode">{m.board.readOnly}</span> : null}
+      {readOnly && !bare && !windowed ? (
+        <span className="ds-board__mode">{m.board.readOnly}</span>
+      ) : null}
       {loading ? (
         <div className="ds-board__overlay">
           <LoadingState live="off" label={m.board.loading} />

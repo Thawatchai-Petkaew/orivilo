@@ -10,3 +10,16 @@ export function statementFit(text: string): StatementFit {
   const count = graphemes(text);
   return count <= 24 ? "short" : count <= 90 ? "mid" : "long";
 }
+
+/** Runs in order of their start, those that share words joined: no word is printed twice. */
+export function mergeRuns(
+  runs: readonly { start: number; end: number }[],
+): { start: number; end: number }[] {
+  const merged: { start: number; end: number }[] = [];
+  for (const { start, end } of runs) {
+    const last = merged.at(-1);
+    if (last && start < last.end) last.end = Math.max(last.end, end);
+    else merged.push({ start, end });
+  }
+  return merged;
+}

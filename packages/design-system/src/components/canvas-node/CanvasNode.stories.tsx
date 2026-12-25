@@ -1839,6 +1839,7 @@ const FRAMED = {
 } as const;
 
 const framedOpen = fn();
+const framedJump = fn();
 const flowIn = { id: "in", kind: "text", label: "ข้อความ" } as const;
 const flowOut = { id: "out", kind: "text", label: "ข้อความ" } as const;
 
@@ -1951,6 +1952,7 @@ function FramedBoard({
       fitView={false}
       renderBody={framedBody(words)}
       onNodeOpen={framedOpen}
+      onNodeJump={framedJump}
       {...rest}
     >
       <FlowHandle />
@@ -2018,7 +2020,7 @@ export const FramedStates: Story = {
 
 /** The seven states in English. */
 export const FramedStatesEnglish: Story = {
-  globals: { locale: "en" },
+  globals: { locale: "en", mode: "dark" },
   render: () => <FramedBoard graph={stateBoard("en")} words="en" />,
   play: async ({ canvasElement }) => expectStates(canvasElement, "en"),
 };
@@ -2107,7 +2109,7 @@ export const FramedSizes: Story = {
 };
 
 export const FramedSizesEnglish: Story = {
-  globals: { locale: "en" },
+  globals: { locale: "en", mode: "dark" },
   render: () => <FramedBoard graph={sizeBoard("en")} words="en" height={700} />,
   play: async ({ canvasElement }) => expectSizes(canvasElement, "en"),
 };
@@ -2121,12 +2123,28 @@ const zoomFramed = async (root: HTMLElement, zoom: number) => {
   });
 };
 
+/** The seven states with a long name on the waiting node, its columns 416 apart. */
+const farBoard = (): Graph => ({
+  nodes: stateBoard("th").nodes.map((node, i) => ({
+    ...node,
+    position: { x: 40 + (i % 4) * 416, y: node.position.y },
+    data: node.id === "waiting" ? { ...node.data, title: FRAMED.th.long.repeat(2) } : node.data,
+  })),
+  edges: [],
+});
+
+/** The middle of an element on screen. */
+const middle = (el: Element) => {
+  const box = el.getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+};
+
 /**
  * From 0.65 up the header is read; under it the name and the state's mark stand over the card at
  * one size on screen, and the card is one press target.
  */
 export const FramedFar: Story = {
-  render: () => <FramedBoard graph={stateBoard("th")} />,
+  render: () => <FramedBoard graph={farBoard()} />,
   play: async ({ canvasElement }) => {
     await framedReady(canvasElement, 7);
     const board = canvasElement.querySelector<HTMLElement>(".ds-board") as HTMLElement;
@@ -2158,15 +2176,66 @@ export const FramedFar: Story = {
       const over = label.getBoundingClientRect();
       const box = card(canvasElement, "waiting").getBoundingClientRect();
       await expect(over.bottom).toBeLessThanOrEqual(box.top);
-      // It ends before the column at its side.
+      // The long name ends with an ellipsis before the column at its side.
       await expect(over.right).toBeLessThanOrEqual(
         card(canvasElement, "done").getBoundingClientRect().left,
       );
+      const name = part(canvasElement, "waiting", ".ds-node__far-name");
+      await expect(getComputedStyle(name).textOverflow).toBe("ellipsis");
+      await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
     }
     const mark = part(canvasElement, "waiting", ".ds-node__far .ds-node__state");
     await expect(mark).toHaveAttribute("data-turn", "");
     await expect(mark.getBoundingClientRect().width).toBeCloseTo(20, 0);
     await expect(mark.getBoundingClientRect().height).toBeCloseTo(20, 0);
+
+    // Where the menu's button stands from near belongs to the card: a press there opens the step.
+    framedOpen.mockClear();
+    const spot = middle(menu());
+    const hit = canvasElement.ownerDocument.elementFromPoint(spot.x, spot.y) as HTMLElement;
+    await expect(hit.closest(".ds-node__more")).toBeNull();
+    await expect(card(canvasElement, "waiting")).toContainElement(hit);
+    await userEvent.click(hit);
+    await expect(framedOpen.mock.calls).toEqual([["waiting"]]);
+
+    // The focus line of a card keeps its width on screen.
+    const wrapper = card(canvasElement, "done").closest<HTMLElement>(
+      ".react-flow__node",
+    ) as HTMLElement;
+    wrapper.focus({ focusVisible: true } as FocusOptions);
+    await expect(parseFloat(getComputedStyle(wrapper).outlineWidth) * 0.35).toBeCloseTo(1, 0);
+    await expect(getComputedStyle(wrapper).boxShadow).toMatch(/ 11\.4\d*px$/);
+    wrapper.blur();
+  },
+};
+
+/** A fit under 0.65 leaves the room of the far name over the top card. */
+export const FramedFarFit: Story = {
+  render: () => (
+    <FramedBoard
+      graph={{
+        nodes: stateBoard("th").nodes.map((node, i) => ({
+          ...node,
+          position: { x: (i % 2) * 400, y: Math.floor(i / 2) * 400 },
+        })),
+        edges: [],
+      }}
+      height={520}
+      // A free part with no margin, so the only room over the top card is the far name's own.
+      ground="window"
+      free={{ top: 0, end: 0, bottom: 0, start: 0 }}
+      fitView
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await framedReady(canvasElement, 7);
+    const board = canvasElement.querySelector<HTMLElement>(".ds-board") as HTMLElement;
+    await waitFor(() => expect(board).toHaveAttribute("data-far", ""));
+    await waitFor(() =>
+      expect(
+        part(canvasElement, "empty", ".ds-node__far").getBoundingClientRect().top,
+      ).toBeGreaterThanOrEqual(board.getBoundingClientRect().top - 0.5),
+    );
   },
 };
 
@@ -2239,6 +2308,30 @@ async function expectPorts(root: HTMLElement, words: FramedLang) {
   // The node reached by key stands in front of its neighbours.
   await expect(getComputedStyle(wrapper).zIndex).toBe("1001");
   wrapper.blur();
+  // No link starts at a port of a board that only shows.
+  for (const dot of dots) await expect(dot).not.toHaveClass("connectablestart");
+
+  // From far a name stands at its size on screen: under the pointer and by key, none touching.
+  await zoomFramed(root, 0.4);
+  const onScreen = (label: HTMLElement) =>
+    parseFloat(getComputedStyle(label).fontSize) * parseFloat(getComputedStyle(label).scale) * 0.4;
+  wrapper.focus({ focusVisible: true } as FocusOptions);
+  await waitFor(() => expect(labels[2]).toBeVisible());
+  for (const label of labels) await expect(onScreen(label)).toBeCloseTo(13, 1);
+  const boxes = labels.map((label) => label.getBoundingClientRect());
+  await expect(boxes[0]?.bottom).toBeLessThanOrEqual((boxes[1]?.top ?? 0) + 0.5);
+  await expect(boxes[1]?.bottom).toBeLessThanOrEqual((boxes[2]?.top ?? 0) + 0.5);
+  await expect(boxes[0]?.right).toBeLessThanOrEqual(target.getBoundingClientRect().left);
+  wrapper.blur();
+  if (inVitest) {
+    const { userEvent: pointer } = await import("vitest/browser");
+    await pointer.hover(dots[1] as HTMLElement);
+    await waitFor(() => expect(labels[1]).toBeVisible());
+    await expect(onScreen(labels[1] as HTMLElement)).toBeCloseTo(13, 1);
+    const dot = middle(dots[1] as HTMLElement);
+    await expect(middle(labels[1] as HTMLElement).y).toBeCloseTo(dot.y, 0);
+    await parkPointer();
+  }
 }
 
 /** Ports say nothing until asked: the name comes under the pointer and on key focus. */
@@ -2248,7 +2341,7 @@ export const FramedPorts: Story = {
 };
 
 export const FramedPortsEnglish: Story = {
-  globals: { locale: "en" },
+  globals: { locale: "en", mode: "dark" },
   render: () => <FramedBoard graph={portBoard("en")} words="en" height={640} />,
   play: async ({ canvasElement }) => expectPorts(canvasElement, "en"),
 };
@@ -2313,6 +2406,92 @@ export const FramedMenu: Story = {
     wrapper.focus();
     await userEvent.keyboard("{Enter}");
     await expect(framedOpen.mock.calls).toHaveLength(4);
+
+    // Shift+F10 on the card opens its menu; Escape gives the card the focus back.
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+    const byKey = await body.findByRole("menu");
+    await waitFor(() => expect(byKey).toContainElement(document.activeElement as HTMLElement));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(wrapper));
+    await expect(framedOpen.mock.calls).toHaveLength(4);
+  },
+};
+
+/** A jump from the menu is the person's move: the board tells its host. */
+export const FramedJump: Story = {
+  render: () => <FramedBoard graph={portBoard("th")} height={640} />,
+  play: async ({ canvasElement }) => {
+    await framedReady(canvasElement, 3);
+    framedJump.mockClear();
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      within(card(canvasElement, "positioning")).getByRole("button", {
+        name: `เมนูของ ${FRAMED.th.titles.positioning}`,
+      }),
+    );
+    await userEvent.click(
+      within(await body.findByRole("menu")).getByRole("menuitem", { name: FRAMED.th.titles.core }),
+    );
+    await waitFor(() => expect(framedJump.mock.calls).toEqual([["core"]]));
+  },
+};
+
+/**
+ * The press that closes a menu does no more: on another card, on its main action or on a port it
+ * opens nothing. Only a real pointer is blocked by the menu as a person's is, so this runs in the
+ * runner.
+ */
+export const FramedMenuPressOutside: Story = {
+  render: () => <FramedBoard graph={portBoard("th")} height={640} />,
+  play: async ({ canvasElement }) => {
+    await framedReady(canvasElement, 3);
+    if (!inVitest) return;
+    const { userEvent: pointer } = await import("vitest/browser");
+    const body = within(canvasElement.ownerDocument.body);
+    const targets = [
+      () => part(canvasElement, "core", ".ds-node__tray"),
+      () => part(canvasElement, "positioning", ".ds-node__act"),
+      () => part(canvasElement, "kind", ".ds-port__handle"),
+      // Another card's three dots: the first menu closes and no second one opens.
+      () => part(canvasElement, "core", ".ds-node__menu"),
+    ];
+    for (const target of targets) {
+      framedOpen.mockClear();
+      await userEvent.click(
+        within(card(canvasElement, "positioning")).getByRole("button", {
+          name: `เมนูของ ${FRAMED.th.titles.positioning}`,
+        }),
+      );
+      await body.findByRole("menu");
+      await pointer.click(target(), { force: true });
+      await waitFor(() => expect(body.queryByRole("menu")).toBeNull());
+      await expect(framedOpen).not.toHaveBeenCalled();
+    }
+    // The next press is an ordinary one again.
+    await pointer.click(part(canvasElement, "core", ".ds-node__tray"));
+    await waitFor(() => expect(framedOpen.mock.calls).toEqual([["core"]]));
+    await parkPointer();
+  },
+};
+
+/** The menu's button takes a press 12 px from its middle on screen, over the port beside it. */
+export const FramedMenuTarget: Story = {
+  render: () => <FramedBoard graph={portBoard("th")} height={640} />,
+  play: async ({ canvasElement }) => {
+    await framedReady(canvasElement, 3);
+    await zoomFramed(canvasElement, 0.7);
+    const button = part(canvasElement, "core", ".ds-node__menu");
+    const { x, y } = middle(button);
+    for (const [dx, dy] of [
+      [11.5, 0],
+      [-11.5, 0],
+      [0, 11.5],
+      [0, -11.5],
+    ] as const) {
+      const hit = canvasElement.ownerDocument.elementFromPoint(x + dx, y + dy);
+      await expect(hit, `${dx}, ${dy}`).toBe(button);
+    }
   },
 };
 
@@ -2327,7 +2506,12 @@ const draftingGraph = (words: FramedLang, drafting: boolean): Graph => {
             ...n,
             data: {
               ...n.data,
-              frame: { glyph: "target", state: "drafting", word: t.words.drafting } as const,
+              frame: {
+                glyph: "target",
+                state: "drafting",
+                word: t.words.drafting,
+                note: { word: t.unsaved, strong: true },
+              } as const,
             },
           }
         : n,
@@ -2362,15 +2546,17 @@ function Arrives() {
           graph={graph}
           onChange={setGraph}
           renderBody={framedBody("th")}
-        />
+        >
+          <FlowHandle />
+        </CanvasBoard>
       </div>
     </>
   );
 }
 
 /**
- * While a node is drafted its ring turns and the links into it carry the AI light; the body that
- * arrives fades in. Under reduced motion all of them stand still.
+ * While a node is drafted its ring turns and the links into it carry the AI light, and words that
+ * are not saved are still said. The frame has no arrival of its own for the body that follows.
  */
 export const FramedDrafting: Story = {
   render: () => <Arrives />,
@@ -2382,19 +2568,17 @@ export const FramedDrafting: Story = {
     await expect(canvasElement.querySelectorAll(".ds-edge__light")).toHaveLength(2);
     const d = canvasElement.querySelector(".ds-edge__path")?.getAttribute("d") ?? "";
     await expect(d).toMatch(/^M[-\d. ]+ C[-\d. ]+ 470 40 L520 40 C/);
-    const tray = () => part(canvasElement, "positioning", ".ds-node__tray");
-    await expect(tray()).not.toHaveAttribute("data-arrived");
+    const note = part(canvasElement, "positioning", ".ds-node__foot .ds-node__note");
+    await expect(note).toBeVisible();
+    await expect(note).toHaveTextContent(FRAMED.th.unsaved);
+    await expect(part(canvasElement, "positioning", ".ds-node__foot").offsetHeight).toBe(32);
+    await zoomFramed(canvasElement, 0.4);
+    const light = canvasElement.querySelector(".ds-edge__light") as SVGElement;
+    await expect(parseFloat(getComputedStyle(light).strokeWidth) * 0.4).toBeCloseTo(3, 1);
     await userEvent.click(canvasElement.querySelector("[data-arrive]") as HTMLElement);
-    await waitFor(() => expect(tray()).toHaveAttribute("data-arrived", ""));
-    await expect(getComputedStyle(tray().firstElementChild as Element).animationName).toBe(
-      "ds-node-arrive",
-    );
     await waitFor(() => expect(flowing()).toHaveLength(0));
-    await withMedia("prefers-reduced-motion", "reduce", async () => {
-      await expect(getComputedStyle(tray().firstElementChild as Element).animationName).toBe(
-        "none",
-      );
-    });
+    const tray = part(canvasElement, "positioning", ".ds-node__tray");
+    await expect(getComputedStyle(tray.firstElementChild as Element).animationName).toBe("none");
   },
 };
 
@@ -2501,6 +2685,8 @@ const typedBody = (node: BoardNode) => {
     return (
       <NodeScales
         traits={t.traits}
+        wordsLabel={t.wordsLabel}
+        missing={t.missing}
         avoid={{ label: t.avoidLabel, text: t.avoid }}
         scales={nodeScaleRows("th")}
       />
@@ -2526,37 +2712,65 @@ export const FramedKinds: Story = {
 
 /**
  * Each body at its longest inside its node, against the room the board's rule keeps for it
- * (design section 11): a body that fills moves nothing.
+ * (design section 11): a body that fills moves nothing. Each node carries its own longest name,
+ * state, maker and action of the business board, and the unsaved line where it can have one.
  */
 const ROOMS = {
   market: 248,
-  core: 352,
-  seven: 392,
-  five: 344,
-  name: 280,
-  scales: 464,
+  two: 360,
+  seven: 416,
+  five: 368,
+  name: 304,
+  scales: 496,
+  drafted: 496,
 } as const;
 type Room = keyof typeof ROOMS;
 
-/** The told nodes are the person's own and never go out of date, so they carry no reason strip. */
-const TOLD: readonly Room[] = ["market", "core"];
+const ROOM_WORDS = {
+  th: {
+    market: "ตลาดและคู่แข่ง",
+    two: "สถานการณ์ตั้งต้น",
+    seven: "จุดยืน",
+    five: "แนวคิดหลัก",
+    name: "ชื่อ",
+    scales: "บุคลิกของแบรนด์",
+    drafted: "บุคลิกของแบรนด์",
+    maker: "AI ร่าง คุณเป็นคนแก้ไข",
+    action: "เปิดเพื่อร่างใหม่",
+    unsaved: "มีข้อความที่ยังไม่ได้บันทึก",
+  },
+  en: {
+    market: "Competitive frame",
+    two: "Business core",
+    seven: "Positioning",
+    five: "Core idea",
+    name: "Name",
+    scales: "Brand personality",
+    drafted: "Brand personality",
+    maker: "Drafted by AI, edited by you",
+    action: "Open to draft again",
+    unsaved: "Text not saved",
+  },
+} as const;
 
 const roomBoard = (words: FramedLang): Graph => {
   const t = FRAMED[words];
+  const r = ROOM_WORDS[words];
+  const note = { word: r.unsaved, strong: true };
   return {
     nodes: (Object.keys(ROOMS) as Room[]).map((id, i) =>
       framedNode(
         id,
         26 + (i % 3) * 360,
-        24 + Math.floor(i / 3) * 500,
-        t.titles.positioning,
-        TOLD.includes(id)
+        24 + Math.floor(i / 3) * 520,
+        r[id],
+        id === "market" || id === "two"
           ? {
               glyph: "gem",
               state: "waiting",
               word: t.words.answer,
               made: { by: "answers", word: t.fromAnswers },
-              note: { word: t.unsaved, strong: true },
+              note,
               action: { label: t.reply },
             }
           : {
@@ -2564,8 +2778,9 @@ const roomBoard = (words: FramedLang): Graph => {
               state: "changed",
               word: t.words.changed,
               reason: t.changed,
-              made: { by: "ai", word: t.ai },
-              action: { label: t.look },
+              made: { by: "ai", word: r.maker },
+              note,
+              action: { label: r.action },
             },
       ),
     ),
@@ -2577,12 +2792,19 @@ const roomBody = (words: FramedLang) => (node: BoardNode) => {
   const t = nodeBodyFixtures[words];
   const long = `${t.long} `.repeat(4).trim();
   const answer = t.longAnswer.repeat(3);
+  const personality = {
+    traits: t.longTraits,
+    wordsLabel: t.wordsLabel,
+    missing: t.missing,
+    avoid: { label: t.avoidLabel, text: t.longAvoid.repeat(2) },
+    scales: nodeScaleRows(words),
+  };
   switch (node.id as Room) {
     case "market":
       return (
         <NodeQuotes fields={[{ id: "a", label: t.offer, text: answer }]} missing={t.missing} />
       );
-    case "core":
+    case "two":
       return (
         <NodeQuotes
           fields={[
@@ -2605,59 +2827,108 @@ const roomBody = (words: FramedLang) => (node: BoardNode) => {
     case "name":
       return <NodeStatement text={fixtures.longThai} />;
     case "scales":
-      return (
-        <NodeScales
-          traits={t.longTraits}
-          avoid={{ label: t.avoidLabel, text: t.longAvoid.repeat(2) }}
-          scales={nodeScaleRows(words)}
-        />
-      );
+      return <NodeScales {...personality} />;
+    case "drafted":
+      return <NodeScales {...personality} said={{ text: t.said, own: false }} />;
   }
 };
 
-/**
- * Where a room is short today, by how much. One: the business core in English, with a header of two
- * lines ("Waits for your answer") over a footer of two (the unsaved line), 353 against 352.
- */
-const SHORT: Record<FramedLang, Partial<Record<Room, number>>> = { th: {}, en: { core: 1 } };
-
-async function expectRooms(root: HTMLElement, words: FramedLang) {
-  await framedReady(root, 6);
+async function expectRooms(root: HTMLElement) {
+  await framedReady(root, 7);
   const heights = Object.fromEntries(
     (Object.keys(ROOMS) as Room[]).map((id) => [id, card(root, id).offsetHeight]),
   );
   for (const [id, room] of Object.entries(ROOMS)) {
-    await expect(heights[id], `${id} in ${JSON.stringify(heights)}`).toBeLessThanOrEqual(
-      room + (SHORT[words][id as Room] ?? 0),
-    );
+    await expect(heights[id], `${id} in ${JSON.stringify(heights)}`).toBeLessThanOrEqual(room);
   }
 }
 
 export const FramedRooms: Story = {
-  render: () => <FramedBoard graph={roomBoard("th")} height={1040} renderBody={roomBody("th")} />,
-  play: async ({ canvasElement }) => expectRooms(canvasElement, "th"),
+  render: () => <FramedBoard graph={roomBoard("th")} height={1560} renderBody={roomBody("th")} />,
+  play: async ({ canvasElement }) => expectRooms(canvasElement),
 };
 
 export const FramedRoomsEnglish: Story = {
-  globals: { locale: "en" },
+  globals: { locale: "en", mode: "dark" },
   render: () => (
-    <FramedBoard graph={roomBoard("en")} words="en" height={1040} renderBody={roomBody("en")} />
+    <FramedBoard graph={roomBoard("en")} words="en" height={1560} renderBody={roomBody("en")} />
   ),
-  play: async ({ canvasElement }) => expectRooms(canvasElement, "en"),
+  play: async ({ canvasElement }) => expectRooms(canvasElement),
 };
+
+/** A hovered card, a hovered failed card, an open one and one reached by key, near. */
+const touchBoard = (words: FramedLang): Graph => {
+  const frames = stateFrames(words);
+  const at = (state: string) => frames.find((f) => f.state === state) as NodeFrame;
+  const title = FRAMED[words].titles.positioning;
+  return {
+    nodes: [
+      framedNode("rest", 40, 60, title, at("done")),
+      framedNode("failed", 440, 60, title, at("failed")),
+      framedNode("open", 40, 400, title, at("waiting"), { open: {} }),
+      framedNode("key", 440, 400, title, at("changed")),
+    ].map((node) => (node.id === "open" ? { ...node, selected: true } : node)),
+    edges: [],
+  };
+};
+
+function touched(words: FramedLang): Story {
+  return {
+    render: () => <FramedBoard graph={touchBoard(words)} words={words} />,
+    play: async ({ canvasElement }) => {
+      await framedReady(canvasElement, 4);
+      const edge = (id: string) => getComputedStyle(card(canvasElement, id)).borderTopColor;
+      const rest = { rest: edge("rest"), failed: edge("failed"), changed: edge("key") };
+      await expect(card(canvasElement, "open")).toHaveAttribute("data-selected", "");
+      await expect(edge("open")).not.toBe(rest.rest);
+      const wrapper = card(canvasElement, "key").closest<HTMLElement>(
+        ".react-flow__node",
+      ) as HTMLElement;
+      if (!inVitest) return;
+      const { userEvent: pointer } = await import("vitest/browser");
+      // Reached by key: a real Tab away and back, so the browser shows the focus.
+      wrapper.focus();
+      await pointer.tab({ shift: true });
+      await pointer.tab();
+      await expect(document.activeElement).toBe(wrapper);
+      await expect(getComputedStyle(wrapper).outlineStyle).toBe("solid");
+      await pointer.hover(card(canvasElement, "rest"));
+      await waitFor(() => expect(edge("rest")).not.toBe(rest.rest));
+      // A failed or out of date card keeps its edge under the pointer.
+      await pointer.hover(card(canvasElement, "failed"));
+      await new Promise((done) => setTimeout(done, 200));
+      await expect(edge("failed")).toBe(rest.failed);
+      await pointer.hover(card(canvasElement, "key"));
+      await new Promise((done) => setTimeout(done, 200));
+      await expect(edge("key")).toBe(rest.changed);
+      await parkPointer();
+    },
+  };
+}
+
+export const FramedTouch: Story = touched("th");
+export const FramedTouchEnglish: Story = {
+  ...touched("en"),
+  globals: { locale: "en", mode: "dark" },
+};
+
+/** Three states in one column, near: the header, the pill, the reason strip and the menu. */
+const matrixGraph = (): Graph => ({
+  nodes: stateBoard("th")
+    .nodes.slice(2, 5)
+    .map((node, i) => ({ ...node, position: { x: 40, y: 40 + i * 360 } })),
+  edges: [],
+});
 
 export const FramedRecipesAndModes: Story = {
   render: () => (
     <Matrix>
-      <FramedBoard
-        graph={{ nodes: stateBoard("th").nodes.slice(2, 5), edges: [] }}
-        height={760}
-        fitView
-      />
+      <FramedBoard graph={matrixGraph()} height={1140} />
     </Matrix>
   ),
   play: async ({ canvasElement }) => {
     await framedReady(canvasElement, 18);
     await expect(canvasElement.querySelectorAll(".ds-board[data-framed]")).toHaveLength(6);
+    await expect(canvasElement.querySelectorAll(".ds-board[data-far]")).toHaveLength(0);
   },
 };

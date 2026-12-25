@@ -1103,12 +1103,34 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
   {
     recipe: "node-scales",
     slot: "three words",
-    fg: "node.fg",
+    fg: "tag.fg",
     bg: "node-scales.tag-bg",
     floor: TEXT,
   },
   { recipe: "node-scales", slot: "stop", fg: "node-scales.stop", bg: "node.tray-bg", floor: UI },
   { recipe: "node-scales", slot: "point", fg: "node-scales.point", bg: "node.tray-bg", floor: UI },
+  {
+    recipe: "node-scales",
+    slot: "end words and avoid label",
+    fg: "node.kind-fg",
+    bg: "node.tray-bg",
+    floor: TEXT,
+  },
+  // From far the spinner stands alone on the neutral pill, with no word.
+  {
+    recipe: "node",
+    slot: "spinner start on the neutral pill",
+    fg: "node.ring-start",
+    bg: "badge.neutral.bg",
+    floor: UI,
+  },
+  {
+    recipe: "node",
+    slot: "spinner end on the neutral pill",
+    fg: "node.ring-end",
+    bg: "badge.neutral.bg",
+    floor: UI,
+  },
   { recipe: "port", slot: "text", fg: "port.text", bg: "node.bg", floor: UI },
   { recipe: "port", slot: "image", fg: "port.image", bg: "node.bg", floor: UI },
   { recipe: "port", slot: "palette", fg: "port.palette", bg: "node.bg", floor: UI },
@@ -2058,6 +2080,52 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     slot: "focus on selected",
     fg: "ds:focus.ring",
     bg: "calendar.day-selected-bg",
+    floor: UI,
+  },
+  // ORV-379: the canvas screen. A floating part is the card value; the line's words and the list's
+  // rows sit on it (the selected row's word and a settled count are the row's and the badge's own
+  // pairs), and the library's name on a patch of the board's ground.
+  {
+    recipe: "card float",
+    slot: "words",
+    fg: "card.fg",
+    bg: "card.float-bg",
+    floor: TEXT,
+  },
+  {
+    recipe: "card float",
+    slot: "quiet words",
+    fg: "ds:text.secondary",
+    bg: "card.float-bg",
+    floor: TEXT,
+  },
+  {
+    recipe: "card float",
+    slot: "current part",
+    fg: "ds:selection.fg",
+    bg: "ds:selection.bg",
+    floor: TEXT,
+  },
+  {
+    recipe: "board window",
+    slot: "library name",
+    fg: "ds:text.secondary",
+    bg: "board.bg",
+    floor: TEXT,
+  },
+  {
+    recipe: "minimap",
+    slot: "node running",
+    fg: "minimap.node-running",
+    bg: "minimap.bg",
+    floor: UI,
+  },
+  { recipe: "minimap", slot: "node stale", fg: "minimap.node-stale", bg: "minimap.bg", floor: UI },
+  {
+    recipe: "minimap",
+    slot: "node failed",
+    fg: "minimap.node-failed",
+    bg: "minimap.bg",
     floor: UI,
   },
 ];

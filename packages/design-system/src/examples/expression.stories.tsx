@@ -527,7 +527,7 @@ async function partlyPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(linesOf(fieldOf(v, "signature"))).toEqual([
     m.business.field.signature,
     familyWord(m, node.carried?.family ?? "lime"),
-    m.business.mark.assumed,
+    m.business.mark.assumedColorOwn,
     m.business.mark.notCompared,
     fill(m.business.color.palette.signatureRolesOpen, { count: "15" }),
     m.business.color.own.give,
@@ -1925,7 +1925,7 @@ async function paletteWaitsPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(linesOf(sig)).toEqual([
     m.business.field.signature,
     familyWord(m, node.carried?.family ?? "lime"),
-    m.business.mark.assumed,
+    m.business.mark.assumedColorOwn,
     m.business.mark.notCompared,
     fill(c.palette.signatureRolesOpen, { count: "15" }),
     c.own.give,
@@ -6068,18 +6068,16 @@ async function draftedColorPlay(canvasElement: HTMLElement, m: Messages, locale:
   await expect(linesOf(fieldOf(v, "signature")).slice(0, 4)).toEqual([
     foundationFieldLabel(m, "signature"),
     familyWord(m, carried.family),
-    m.business.mark.assumed,
+    m.business.mark.assumedColor,
     m.business.mark.notCompared,
   ]);
   await expect(linesOf(fieldOf(v, "neutral"))).toEqual([
     foundationFieldLabel(m, "neutral"),
     neutralWord(m, drafted.neutral.value),
-    m.business.mark.assumed,
   ]);
   await expect(linesOf(fieldOf(v, "canvas"))).toEqual([
     foundationFieldLabel(m, "canvas"),
     canvasWord(m, drafted.canvas.value),
-    m.business.mark.assumed,
   ]);
   await expect(textOf(v.querySelector("[data-labels]") as Element)).toContain(
     m.business.label.byRule,
@@ -6128,7 +6126,7 @@ async function carriedColorPlay(canvasElement: HTMLElement, m: Messages, locale:
   await expect(linesOf(fieldOf(v, "signature")).slice(0, 4)).toEqual([
     foundationFieldLabel(m, "signature"),
     familyWord(m, node.carried.family),
-    m.business.mark.assumed,
+    m.business.mark.assumedColorOwn,
     m.business.mark.notCompared,
   ]);
   await expect(giveOf(v)).not.toBeNull();

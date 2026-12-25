@@ -1,7 +1,7 @@
 "use client";
 
 import { FillEmptyIcon } from "../icons";
-import { Skeleton, SkeletonGroup } from "../skeleton/Skeleton";
+import { Skeleton } from "../skeleton/Skeleton";
 
 export interface NodeQuote {
   id: string;
@@ -24,13 +24,14 @@ export interface NodeQuotesProps {
  * lines with an ellipsis; the whole of it is in the panel.
  */
 export function NodeQuotes({ fields, missing, loading = false }: NodeQuotesProps) {
+  // A node being drafted says so itself, so the grey lines are silent.
   if (loading) {
     return (
-      <SkeletonGroup className="ds-node-quotes">
+      <div className="ds-node-quotes">
         <Skeleton className="w-full" />
         <Skeleton className="w-full" />
         <Skeleton className="w-3/5" />
-      </SkeletonGroup>
+      </div>
     );
   }
   return (

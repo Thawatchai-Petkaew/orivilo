@@ -20,6 +20,8 @@ function args(lang: Lang, extra: Partial<NodeScalesProps> = {}): NodeScalesProps
   const t = nodeBodyFixtures[lang];
   return {
     traits: t.traits,
+    wordsLabel: t.wordsLabel,
+    missing: t.missing,
     avoid: { label: t.avoidLabel, text: t.avoid },
     scales: nodeScaleRows(lang),
     ...extra,
@@ -38,7 +40,13 @@ const meta = {
       },
     },
   },
-  args: { traits: [], scales: null },
+  args: {
+    traits: [],
+    scales: null,
+    wordsLabel: nodeBodyFixtures.th.wordsLabel,
+    missing: nodeBodyFixtures.th.missing,
+    avoid: { label: nodeBodyFixtures.th.avoidLabel, text: null },
+  },
 } satisfies Meta<typeof NodeScales>;
 
 export default meta;
@@ -75,6 +83,11 @@ function full(lang: Lang): Story {
       );
       const rows = all(canvasElement, "li");
       await expect(rows).toHaveLength(5);
+      // The label over the feeling is in the same face as the scales' ends.
+      const lead = canvasElement.querySelector(".ds-node-scales__avoid-label") as Element;
+      await expect(getComputedStyle(lead).fontFamily).toBe(
+        getComputedStyle(rows[0] as Element).fontFamily,
+      );
       // The point stands at its stop, and the side it leans to is the heavier one.
       const points = rows.map((row) =>
         all(row, "b").findIndex((stop) => stop.hasAttribute("data-on")),
@@ -103,23 +116,77 @@ function full(lang: Lang): Story {
 export const Default: Story = full("th");
 export const DefaultEnglish: Story = { ...full("en"), decorators: inEnglish };
 
-/** A whole answer is quoted in the place of the words. */
-function quoted(lang: Lang): Story {
+/** A whole answer is quoted in the place of the words, behind a bar when the person wrote it. */
+function quoted(lang: Lang, own: boolean): Story {
   const t = nodeBodyFixtures[lang];
   return {
-    render: () => <Tray {...args(lang, { traits: [], said: t.said })} />,
+    render: () => <Tray {...args(lang, { traits: [], said: { text: t.said, own } })} />,
     play: async ({ canvasElement }) => {
       const said = canvasElement.querySelector(".ds-node-scales__said") as HTMLElement;
       await expect(said).toHaveTextContent(t.said);
-      await expect(getComputedStyle(said).borderInlineStartStyle).toBe("solid");
-      await expect(getComputedStyle(said).webkitLineClamp).toBe("3");
+      await expect(getComputedStyle(said).borderInlineStartWidth).toBe(own ? "2px" : "0px");
+      const text = said.firstElementChild as HTMLElement;
+      await expect(getComputedStyle(text).webkitLineClamp).toBe("3");
       await expect(canvasElement.querySelector(".ds-tag")).toBeNull();
     },
   };
 }
 
-export const Said: Story = quoted("th");
-export const SaidEnglish: Story = { ...quoted("en"), decorators: inEnglish };
+export const Said: Story = quoted("th", true);
+export const SaidEnglish: Story = { ...quoted("en", true), decorators: inEnglish };
+/** A draft quoted whole is nobody's own words: it has no bar. */
+export const SaidDraft: Story = quoted("th", false);
+export const SaidDraftEnglish: Story = { ...quoted("en", false), decorators: inEnglish };
+
+/** The person's line breaks stay, in their sentence and in the feeling to avoid. */
+export const LineBreaks: Story = {
+  render: () => {
+    const t = nodeBodyFixtures.th;
+    return (
+      <Tray
+        {...args("th", {
+          traits: [],
+          said: { text: t.lines, own: true },
+          avoid: { label: t.avoidLabel, text: "เร่งรีบ\nวุ่นวาย" },
+        })}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const lines = (selector: string) => {
+      const el = canvasElement.querySelector(selector) as HTMLElement;
+      const style = getComputedStyle(el);
+      return Math.round(
+        (el.clientHeight - parseFloat(style.paddingTop)) / parseFloat(style.lineHeight),
+      );
+    };
+    await expect(lines(".ds-node-scales__said-text")).toBe(3);
+    await expect(lines(".ds-node-scales__feel")).toBe(2);
+  },
+};
+
+/** Words and a feeling not given keep their field's name, with the dashed circle and words. */
+function missingBoth(lang: Lang): Story {
+  const t = nodeBodyFixtures[lang];
+  return {
+    render: () => (
+      <Tray {...args(lang, { traits: [], avoid: { label: t.avoidLabel, text: null } })} />
+    ),
+    play: async ({ canvasElement }) => {
+      const gaps = all(canvasElement, ".ds-node-scales__none");
+      await expect(gaps.map((gap) => gap.textContent)).toEqual([
+        t.wordsLabel + t.missing,
+        t.avoidLabel + t.missing,
+      ]);
+      for (const gap of gaps) await expect(gap.querySelector("svg")).not.toBeNull();
+      await expect(canvasElement.querySelector(".ds-tag")).toBeNull();
+      await expect(all(canvasElement, "li")).toHaveLength(5);
+    },
+  };
+}
+
+export const Missing: Story = missingBoth("th");
+export const MissingEnglish: Story = { ...missingBoth("en"), decorators: inEnglish };
 
 /** With no scales the words and the feeling stand alone: no empty track. */
 function noScales(lang: Lang): Story {
@@ -137,11 +204,21 @@ export const NoScalesEnglish: Story = { ...noScales("en"), decorators: inEnglish
 
 /** The least a personality draws: one word, no feeling, no scales. */
 function shortest(lang: Lang): Story {
+  const t = nodeBodyFixtures[lang];
   return {
-    render: () => <Tray traits={[nodeBodyFixtures[lang].traits[0]]} scales={null} />,
+    render: () => (
+      <Tray
+        {...args(lang, {
+          traits: [t.traits[0]],
+          avoid: { label: t.avoidLabel, text: null },
+          scales: null,
+        })}
+      />
+    ),
     play: async ({ canvasElement }) => {
       await expect(all(canvasElement, ".ds-tag")).toHaveLength(1);
       await expect(canvasElement.querySelector(".ds-node-scales__avoid")).toBeNull();
+      await expect(all(canvasElement, ".ds-node-scales__none")).toHaveLength(1);
     },
   };
 }
@@ -182,15 +259,17 @@ export const LongestEnglish: Story = { ...longest("en"), decorators: inEnglish }
 const loadingPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(all(canvasElement, '.ds-skeleton[data-shape="block"]')).toHaveLength(3);
   await expect(all(canvasElement, '.ds-skeleton[data-shape="text"]')).toHaveLength(5);
+  // The node says it is being drafted; the body adds no second status.
+  await expect(canvasElement.querySelector('[role="status"]')).toBeNull();
 };
 
 export const Loading: Story = {
-  render: () => <Tray traits={[]} scales={null} loading />,
+  render: () => <Tray {...args("th", { loading: true })} />,
   play: loadingPlay,
 };
 export const LoadingEnglish: Story = {
   decorators: inEnglish,
-  render: () => <Tray traits={[]} scales={null} loading />,
+  render: () => <Tray {...args("en", { loading: true })} />,
   play: loadingPlay,
 };
 

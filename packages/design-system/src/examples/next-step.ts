@@ -269,6 +269,17 @@ export function nextStepOf(view: BusinessView, options?: { drafts: true }): Draf
   return { kind: "stopped", state: "X3", node, reason: "stateLine" };
 }
 
+/** The settled steps an earlier change left behind, in the path's order (ORV-368 design section 5). */
+export function outOfDateOf(view: BusinessView): PathNodeId[] {
+  return PATH_NODES.filter((id) => {
+    const standing =
+      id === "positioning"
+        ? view.positioning.standing
+        : view.foundation.find((n) => n.id === id)?.standing;
+    return standing?.is === "changed" && !isSkipped(view, id);
+  });
+}
+
 /** What the rail says of `id` under `step` (design 3.3): the node the walk names is `next`, whatever its own state. */
 export function pathStateOf(view: BusinessView, step: DraftedNextStep, id: PathNodeId): PathState {
   if (step.kind === "next" && step.node === id) return "next";

@@ -989,7 +989,7 @@ describe("the logo controls", () => {
     {
       name: "a failed claim",
       outcome: refusal("failed"),
-      answer: { kind: "failed" },
+      answer: { kind: "unavailable" },
       refreshes: 0,
     },
     {
@@ -1183,15 +1183,44 @@ describe("a brand draft", () => {
     });
   });
 
-  it("stays drafting after the panel is closed, and a late stop is dropped", async () => {
+  // ORV-373 first review R3: a refusal is kept by its step, as a failed save is.
+  it("stays drafting after the panel is closed, and keeps a refusal that arrives then", async () => {
     let finish: (outcome: unknown) => void = () => {};
     runStep.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     boardOf().onDraft("identity-frame");
     controlsOf("en").onDismiss();
     boardOf().onDismiss();
     expect(boardOf().pending).toBe("drafting");
-    finish(failed({ error: "ai-failed", code: "UPSTREAM_FAILED" }));
+    finish(failed({ error: "forbidden", code: "FORBIDDEN" }));
     await seed.enteringRun;
+    expect(boardOf().outcomes["identity-frame"]?.failure).toBe(
+      messagesFor("en").business.notAllowed,
+    );
+  });
+
+  it("says a refusal that arrives after the step was closed and opened again, until it is closed", async () => {
+    let finish: (outcome: unknown) => void = () => {};
+    runStep.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    boardOf().onDraft("core-idea");
+    // Closed, as the screen closes, and opened again: opening asks nothing of the wrapper.
+    controlsOf("en").onDismiss();
+    boardOf().onDismiss();
+    finish(failed({ error: "forbidden", code: "FORBIDDEN" }));
+    await seed.enteringRun;
+    expect(boardOf().outcomes["core-idea"]?.failure).toBe(messagesFor("en").business.notAllowed);
+    boardOf().onDismiss();
+    expect(boardOf().outcomes["core-idea"]).toBeUndefined();
+  });
+
+  // R11: the step is drafting until the page has the view of the claimed step.
+  it("is still drafting at the moment the page is asked for the new view", async () => {
+    runStep.mockResolvedValue(STARTED);
+    const seen: Array<string | null> = [];
+    refresh.mockImplementation(() => seen.push(boardOf().pending));
+    boardOf().onDraft("identity-frame");
+    await seed.enteringRun;
+    expect(seen).toEqual(["drafting"]);
+    expect(boardOf().pending).toBeNull();
     expect(boardOf().outcomes["identity-frame"]).toBeUndefined();
   });
 

@@ -489,6 +489,14 @@ export function ColorView({
     canvas: canvas === null ? (draft?.canvas?.value ?? null) : null,
   };
   const answered = node.lineup !== null;
+  // Set for now, said once, under the first drafted box: Colour has no question (design 7).
+  const firstDrafted = (["signature", "neutral", "canvas"] as const).find(
+    (f) => drafted[f] !== null,
+  );
+  // Points are quoted from a given personality only: then the line does not ask to check it.
+  const colourNote = node.points === null ? ("colour" as const) : ("colourOwn" as const);
+  const noteOf = (field: keyof typeof drafted) =>
+    answered ? undefined : field === firstDrafted ? colourNote : ("none" as const);
   const byRule = [signature, neutral, canvas, ...Object.values(drafted)].some((v) => v !== null);
   const openLine = signatureOpenLine(m, node.signatureOpen);
   // The roles that follow the signature colour stay open until the lineup is given.
@@ -633,6 +641,7 @@ export function ColorView({
             field="signature"
             value={familyWord(m, drafted.signature)}
             answered={answered}
+            note={noteOf("signature")}
           >
             {node.carried?.compared === false ? (
               <p className={FIELD_NOTE}>{m.business.mark.notCompared}</p>
@@ -668,6 +677,7 @@ export function ColorView({
             field="neutral"
             value={neutralWord(m, drafted.neutral)}
             answered={answered}
+            note={noteOf("neutral")}
           />
         ) : (
           <Panel data-field="neutral">
@@ -684,7 +694,12 @@ export function ColorView({
             sample={strips("canvas")}
           />
         ) : drafted.canvas !== null ? (
-          <DraftedLine field="canvas" value={canvasWord(m, drafted.canvas)} answered={answered} />
+          <DraftedLine
+            field="canvas"
+            value={canvasWord(m, drafted.canvas)}
+            answered={answered}
+            note={noteOf("canvas")}
+          />
         ) : (
           <Panel data-field="canvas">
             {heading("canvas")}

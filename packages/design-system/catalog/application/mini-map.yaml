@@ -11,11 +11,12 @@ avoidWhen:
 contract: MiniMapProps
 variants: []
 sizes: []
-states: [shown, hidden, selected-and-group]
+states: [shown, hidden, selected-and-group, statuses]
 recipes: [neutral, professional, friendly]
 examples: []
 rules:
-  - "Fills come from the minimap tokens through the recipe (node, selected node, group); the viewport mask in canvas.selection"
+  - "Fills come from the minimap tokens through the recipe, by status (ORV-379): the open card canvas.selection, then being made status.running, failed (it has an error) feedback.danger.fg, out of date status.stale, else text.tertiary; a framed node (ORV-380) says these through its frame's state (drafting, failed, changed); groups their own. The map repeats what cards say in words, so a colour carries nothing alone"
+  - "200 by 124, cards with a 40 board-unit corner; the view is a 1.25 px line in text.primary with no shade round it"
   - "The board shows it from ten nodes (MINIMAP_FROM); Shift+M and the control toggle it; `minimap` on the board forces it"
 a11y:
   - "Named for screen readers (an image) but decorative: no keyboard path, the same navigation exists in CanvasControls"

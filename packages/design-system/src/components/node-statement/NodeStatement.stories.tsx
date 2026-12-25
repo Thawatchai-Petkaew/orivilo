@@ -50,7 +50,30 @@ const sentence = (root: HTMLElement) =>
 const marks = (root: HTMLElement) =>
   [...sentence(root).querySelectorAll("mark")].map((mark) => mark.textContent);
 const lineCount = (el: HTMLElement) =>
-  Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight));
+  Math.round(
+    (el.clientHeight - parseFloat(getComputedStyle(el).paddingTop)) /
+      parseFloat(getComputedStyle(el).lineHeight),
+  );
+
+/** Where the clip of the sentence ends, and the foot of the underline on its last line. */
+function underlineFoot(el: HTMLElement) {
+  const style = getComputedStyle(el);
+  const inset = /inset\([^ ]+ [^ ]+ ([\d.]+)px/.exec(style.clipPath)?.[1];
+  const mark = [...el.querySelectorAll("mark")].at(-1) as HTMLElement;
+  // An empty inline block stands with its foot on the baseline.
+  const probe = el.ownerDocument.createElement("span");
+  probe.style.display = "inline-block";
+  mark.append(probe);
+  const baseline = probe.getBoundingClientRect().bottom;
+  probe.remove();
+  return {
+    clip: el.getBoundingClientRect().bottom - Number(inset ?? 0),
+    underline:
+      baseline +
+      0.36 * parseFloat(style.fontSize) +
+      parseFloat(getComputedStyle(mark).textDecorationThickness),
+  };
+}
 
 function sized(lang: Lang, key: "mid" | "short" | "long" | "idea", fit: string): Story {
   const t = nodeBodyFixtures[lang];
@@ -66,6 +89,8 @@ function sized(lang: Lang, key: "mid" | "short" | "long" | "idea", fit: string):
     play: async ({ canvasElement }) => {
       await expect(body(canvasElement)).toHaveAttribute("data-fit", fit);
       await expect(sentence(canvasElement)).toHaveTextContent(text);
+      // Room over the first line for a stacked Thai mark, which the box would cut.
+      await expect(getComputedStyle(sentence(canvasElement)).paddingTop).toBe("4px");
       await expect(marks(canvasElement)).toEqual([...words]);
       const legend = canvasElement.querySelector(".ds-node-statement__legend");
       if (words.length === 0) {
@@ -138,16 +163,59 @@ export const WholeRuns: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
-    const whole = [...sentence(canvasElement).querySelectorAll("mark")].map((mark) =>
-      mark.hasAttribute("data-whole"),
-    );
-    await expect(whole).toEqual([true, true, false]);
+    const all = [...sentence(canvasElement).querySelectorAll("mark")];
+    await expect(all.map((mark) => mark.hasAttribute("data-whole"))).toEqual([true, true, false]);
+    for (const mark of all.slice(0, 2)) await expect(mark.getClientRects()).toHaveLength(1);
+    await expect(getComputedStyle(all[0] as Element).whiteSpace).toBe("pre");
+  },
+};
+
+/** The dotted line under the person's words is whole on the last line too. */
+function lastLine(lang: Lang, key: "mid" | "long"): Story {
+  const text = nodeBodyFixtures[lang][key];
+  const tail = text.slice(-12);
+  return {
+    render: () => <Tray {...marked(lang, text, [tail])} />,
+    play: async ({ canvasElement }) => {
+      await document.fonts.ready;
+      const { clip, underline } = underlineFoot(sentence(canvasElement));
+      await expect(clip).toBeGreaterThanOrEqual(underline - 0.05);
+    },
+  };
+}
+
+export const LastLineMarked: Story = lastLine("th", "long");
+export const LastLineMarkedEnglish: Story = { ...lastLine("en", "long"), decorators: inEnglish };
+export const LastLineMarkedMid: Story = lastLine("th", "mid");
+export const LastLineMarkedMidEnglish: Story = {
+  ...lastLine("en", "mid"),
+  decorators: inEnglish,
+};
+
+/** The lines a person broke their sentence into stay. */
+export const LineBreaks: Story = {
+  render: () => <Tray text={nodeBodyFixtures.th.lines} />,
+  play: async ({ canvasElement }) => {
+    await expect(lineCount(sentence(canvasElement))).toBe(3);
+  },
+};
+
+/** Two runs that share words are one mark: no word is printed twice. */
+export const SharedWords: Story = {
+  render: () => (
+    <Tray {...marked("en", "a quiet seat by the canal", ["quiet seat by", "seat by the"])} />
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(sentence(canvasElement).textContent).toBe("a quiet seat by the canal");
+    await expect(marks(canvasElement)).toEqual(["quiet seat by the"]);
   },
 };
 
 const loadingPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(canvasElement.querySelectorAll(".ds-skeleton")).toHaveLength(3);
   await expect(canvasElement.querySelector("p")).toBeNull();
+  // The node says it is being drafted; the body adds no second status.
+  await expect(canvasElement.querySelector('[role="status"]')).toBeNull();
 };
 
 export const Loading: Story = {

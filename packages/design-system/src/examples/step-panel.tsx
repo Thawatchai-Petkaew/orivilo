@@ -7,7 +7,13 @@ import { ChevronLeftIcon, ChevronRightIcon } from "../components/icons";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { nodeTitle } from "./business-text";
-import { type DraftedNextStep, PATH_NODES, type PathNodeId, pathStateOf } from "./next-step";
+import {
+  type DraftedNextStep,
+  PATH_NODES,
+  type PathNodeId,
+  pathStateOf,
+  outOfDateOf,
+} from "./next-step";
 
 /**
  * The step of one node beside the board (ORV-367 design sections 2, 3 and 6): its head, its body
@@ -76,6 +82,12 @@ export function revealFailure(region: HTMLElement, line: Element) {
   else if (bottom > height) region.scrollTop += Math.ceil(bottom - height);
 }
 
+/** The whole of `el` stands in the part of the body that is in view. */
+export function standsInView(region: HTMLElement, el: Element) {
+  const at = inBody(region, el);
+  return at.top >= -1 && at.bottom <= at.height + 1;
+}
+
 /** Marks a failure or stop line that is to be brought into view, for `revealFailure`. */
 const FAILURE_ATTRIBUTE = "data-step-failure";
 const FAILURE = `[${FAILURE_ATTRIBUTE}]`;
@@ -141,7 +153,9 @@ export function StepFoot({
   const done =
     (PATH_NODES as readonly string[]).includes(shown) &&
     pathStateOf(view, step, shown as PathNodeId) === "done";
-  const variant = done && !editing ? "primary" : "secondary";
+  // A step that is out of date does not hand on as settled work does (ORV-368 design section 5).
+  const variant =
+    done && !editing && !outOfDateOf(view).some((id) => id === shown) ? "primary" : "secondary";
   const chevron = <ChevronRightIcon />;
   return (
     <div className="shrink-0" data-next-step-pointer="">

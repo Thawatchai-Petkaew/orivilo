@@ -9,6 +9,7 @@ import {
   expectRimAtRest,
   glassShare,
   groundOf,
+  resolvedColor,
   type Rgba,
 } from "../../testing/visual-asserts";
 import { withMedia } from "../../testing/window";
@@ -99,6 +100,9 @@ export const SelectedAndGroup: Story = {
     const selected = mini.querySelector(".ds-minimap__node-selected") as SVGElement;
     const plain = mini.querySelector(".ds-minimap__node") as SVGElement;
     await expect(getComputedStyle(group).fill).not.toBe(getComputedStyle(plain).fill);
+    // A line round its cards, so the cards in it still show.
+    await expect(getComputedStyle(group).stroke).toBe(resolvedColor(mini, "--cmp-minimap-group"));
+    await expect(getComputedStyle(plain).strokeWidth).toBe("0px");
     await expect(getComputedStyle(selected).fill).not.toBe(getComputedStyle(plain).fill);
   },
 };
@@ -146,4 +150,78 @@ export const RecipesAndModes: Story = {
       }
     });
   },
+};
+
+/* The colours by status, the size and the view's line (ORV-379 design 11). ----------------------- */
+
+/** One card of each kind: open, being made, failed, out of date, at rest. */
+const STATUS_BOARD = {
+  ...BIG_BOARD,
+  nodes: BIG_BOARD.nodes.map((n, i) => {
+    if (i === 0) return { ...n, selected: true };
+    if (i === 1) return { ...n, data: { ...n.data, status: "running" as const } };
+    if (i === 2) return { ...n, data: { ...n.data, error: "ร่างไม่สำเร็จ ลองอีกครั้ง" } };
+    if (i === 3) return { ...n, data: { ...n.data, status: "stale" as const } };
+    return n;
+  }),
+};
+
+async function playStatuses(root: HTMLElement) {
+  const region = within(root).getByRole("region");
+  const mini = await waitFor(() => map(region) as HTMLElement);
+  await waitFor(() => expect(mini.querySelectorAll(".react-flow__minimap-node")).toHaveLength(12));
+  const box = mini.getBoundingClientRect();
+  await expect(box.width).toBeCloseTo(200, 0);
+  await expect(box.height).toBeCloseTo(124, 0);
+  const fills: Array<[string, string]> = [
+    [".ds-minimap__node-selected", "--ds-canvas-selection"],
+    [".ds-minimap__node-running", "--ds-status-running"],
+    [".ds-minimap__node-failed", "--ds-feedback-danger-fg"],
+    [".ds-minimap__node-stale", "--ds-status-stale"],
+    [".ds-minimap__node", "--ds-text-tertiary"],
+  ];
+  for (const [selector, token] of fills) {
+    const node = mini.querySelector(selector) as SVGElement;
+    await expect(getComputedStyle(node).fill, selector).toBe(resolvedColor(mini, token));
+    await expect(node.getAttribute("rx"), selector).toBe("40");
+  }
+  // The view is a 1.25 px line of ink on the screen, with no shade round it.
+  const svg = mini.querySelector("svg") as SVGSVGElement;
+  const mask = mini.querySelector(".react-flow__minimap-mask") as SVGPathElement;
+  await expect(svg.width.baseVal.value).toBe(200);
+  const onScreen = parseFloat(getComputedStyle(mask).strokeWidth) * (mask.getScreenCTM()?.a ?? NaN);
+  await expect(onScreen).toBeCloseTo(1.25, 1);
+  await expect(getComputedStyle(mask).stroke).toBe(resolvedColor(mini, "--ds-text-primary"));
+  const alpha = /(?:\/ |rgba\([^)]*, )([\d.]+)\)$/.exec(getComputedStyle(mask).fill)?.[1];
+  await expect(Number(alpha)).toBe(0);
+}
+
+/** The colours by status, Thai words, dark. */
+export const Statuses: Story = {
+  globals: { mode: "dark" },
+  args: { initial: STATUS_BOARD },
+  play: async ({ canvasElement }) => playStatuses(canvasElement),
+};
+
+/** The colours by status in English, light. */
+export const StatusesInEnglish: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { initial: STATUS_BOARD, label: "Large board (sample data)" },
+  play: async ({ canvasElement }) => playStatuses(canvasElement),
+};
+
+/** The same colours where each card is framed and says its state in its frame (ORV-380). */
+const FRAMED_STATUS_BOARD = {
+  ...BIG_BOARD,
+  nodes: BIG_BOARD.nodes.map((n, i) => {
+    const state = (["done", "drafting", "failed", "changed"] as const)[i] ?? "done";
+    const frame = { glyph: "gem" as const, state, word: "สถานะตัวอย่าง" };
+    return { ...n, selected: i === 0, data: { ...n.data, frame } };
+  }),
+};
+
+export const StatusesOfFramedCards: Story = {
+  globals: { mode: "dark" },
+  args: { initial: FRAMED_STATUS_BOARD },
+  play: async ({ canvasElement }) => playStatuses(canvasElement),
 };

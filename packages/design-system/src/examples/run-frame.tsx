@@ -20,6 +20,8 @@ export const GLIDE_MS = 600;
 export const FILL_STEP_MS = 200;
 /** From this zoom on, a board that shows every card stays for the whole run. */
 const ALL_ZOOM = 0.6;
+/** In a pane under 640 px no frame goes under this zoom: the words stay readable (design 4). */
+const NARROW_ZOOM = 0.6;
 
 /** The frames of design section 4, per step: from 640 px wide, and narrower. */
 const FRAMES: Record<RunStepId, { wide: readonly string[]; narrow: string }> = {
@@ -162,7 +164,10 @@ export function RunFrame({
           zmin,
         });
       const every = find([...store.getState().nodeLookup.keys()], ALL_ZOOM);
-      const placed = every.whole ? every : find(runFrameIds(now.phase, now.narrow));
+      // A narrow frame never goes under the floor: its one card then stands alone (design 4).
+      const placed = every.whole
+        ? every
+        : find(runFrameIds(now.phase, now.narrow), now.narrow ? NARROW_ZOOM : undefined);
       framed.current = { size, phase: now.phase, all: every.whole };
       void instance.current.setViewport(
         { x: placed.x, y: placed.y, zoom: placed.zoom },

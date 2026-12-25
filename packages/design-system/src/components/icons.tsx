@@ -37,6 +37,7 @@ import {
   Menu,
   MessageSquare,
   Minus,
+  Moon,
   PenLine,
   MousePointer2,
   OctagonX,
@@ -51,6 +52,7 @@ import {
   Sparkles,
   Square,
   StickyNote,
+  Sun,
   TextCursorInput,
   Trash,
   TriangleAlert,
@@ -212,3 +214,9 @@ export const QuoteIcon = lucide(Quote, "QuoteIcon");
 export const GridIcon = lucide(LayoutGrid, "GridIcon");
 export const DevicesIcon = lucide(MonitorSmartphone, "DevicesIcon");
 export const RulerIcon = lucide(Ruler, "RulerIcon");
+
+/* The canvas screen (ORV-379): the theme button, the list of steps, the Brand Book. */
+export const LightModeIcon = lucide(Sun, "LightModeIcon");
+export const DarkModeIcon = lucide(Moon, "DarkModeIcon");
+export const StepsIcon = lucide(ListTodo, "StepsIcon");
+export const BrandBookIcon = lucide(BookOpen, "BrandBookIcon");

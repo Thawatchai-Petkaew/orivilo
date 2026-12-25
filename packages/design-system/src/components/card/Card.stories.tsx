@@ -10,6 +10,7 @@ import {
   expectFocusBorderForm,
   expectGlass,
   expectGround,
+  expectNoGlyphClip,
   expectRimAtRest,
   glassClips,
   groundOf,
@@ -24,6 +25,18 @@ import { atWindow } from "../../testing/window";
 import { Backdrop } from "../backdrop/Backdrop";
 import { Matrix, Narrow } from "../matrix";
 import { Card, CardFooter, CardTitle, CardValue } from "./Card";
+import {
+  BrandBookIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  DarkModeIcon,
+  LightModeIcon,
+  StepsIcon,
+} from "../icons";
+import { Logo } from "../logo/Logo";
+import { Progress } from "../progress/Progress";
+import { Row, RowList } from "../row-list/RowList";
+import { Spinner } from "../spinner/Spinner";
 
 /** The unit every story shows: a title and a line of secondary text. */
 const content = (
@@ -515,5 +528,354 @@ export const RecipesAndModes: Story = {
         cell.getAttribute("data-matrix-mode") === "light";
       await expect(share).toBeCloseTo(neutralLight && glassClips() ? 0.6 : 1, 2);
     }
+  },
+};
+
+/* The float card and its bar (ORV-379 design 14): the parts that float over a canvas. Fixture
+ * words; nothing here is a screen. ------------------------------------------------------------- */
+
+const FLOAT = {
+  th: {
+    brand: "คาเฟ่ริมคลอง",
+    longBrand: "บริษัทพัฒนาซอฟต์แวร์เพื่อธุรกิจขนาดเล็กและกลาง",
+    all: "ทุกขั้นตอน",
+    parts: ["สิ่งที่คุณเล่า", "กลยุทธ์แบรนด์", "หน้าตาแบรนด์"],
+    theme: "เปลี่ยนเป็นธีมสว่าง",
+    working: "AI กำลังร่าง เติมแล้ว 4 จาก 9",
+    what: "กำลังร่างบุคลิกของแบรนด์และแนวคิดหลัก",
+    meter: "เติมแล้ว",
+    stop: "หยุดก่อน",
+    steps: ["จุดยืน", "บุคลิกของแบรนด์", "ชื่อแบรนด์"],
+    state: "รอให้คุณเลือก",
+    note: "เลือกขั้นนี้ตามกฎที่ตั้งไว้จากสิ่งที่อยู่บนกระดาน",
+    close: "ปิดรายการขั้นตอน",
+  },
+  en: {
+    brand: "Canal Cafe",
+    longBrand: "The Canalside Coffee Roasting and Pastry Company of Thonburi",
+    all: "All steps",
+    parts: ["What you told", "Brand strategy", "Brand look"],
+    theme: "Switch to the dark theme",
+    working: "AI is drafting, 4 of 9 filled",
+    what: "Drafting the brand's personality and its big idea.",
+    meter: "Filled",
+    stop: "Stop",
+    steps: ["Positioning", "Brand personality", "Brand name"],
+    state: "Waiting for you",
+    note: "This step was picked by a rule, from what is on the board.",
+    close: "Close the list of steps",
+  },
+} as const;
+
+type FloatLang = keyof typeof FLOAT;
+
+/** The top row: the brand's bar, the parts of the board, the theme's and the Brand Book. */
+function FloatTopRow({ lang, long = false }: { lang: FloatLang; long?: boolean }) {
+  const words = FLOAT[lang];
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Card variant="float" shape="bar" data-testid="brand">
+        <Button variant="ghost" className="max-w-[232px] min-w-0">
+          <Logo kind="mark" decorative />
+          <span className="min-w-0 truncate" data-testid="brand-name">
+            {long ? words.longBrand : words.brand}
+          </span>
+          <ChevronDownIcon className="size-4 shrink-0" />
+        </Button>
+      </Card>
+      <Card variant="float" shape="bar" data-testid="parts">
+        <Button variant="ghost" iconOnly aria-label={words.all}>
+          <StepsIcon className="size-5" />
+        </Button>
+        {words.parts.map((part, index) => (
+          <Button
+            key={part}
+            variant="ghost"
+            size="sm"
+            {...(index === 1 ? { "aria-current": "true" as const } : {})}
+          >
+            <span>0{index + 1}</span>
+            <span className="truncate" data-testid="part-name">
+              {part}
+            </span>
+            <Badge size="sm" variant={index === 0 ? "success" : "neutral"}>
+              {index === 0 ? "4/4" : "3/5"}
+            </Badge>
+          </Button>
+        ))}
+      </Card>
+      <Card variant="float" shape="bar" data-testid="theme">
+        <Button variant="ghost" iconOnly aria-label={words.theme}>
+          {lang === "th" ? (
+            <LightModeIcon className="size-4" />
+          ) : (
+            <DarkModeIcon className="size-4" />
+          )}
+        </Button>
+      </Card>
+      <Card variant="float" shape="bar" data-testid="book">
+        <Button variant="primary" iconLeading={<BrandBookIcon />}>
+          Brand Book
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
+/** The line while AI works: the live edge, the strong words, the quiet words, the meter, stop. */
+function FloatLine({ lang }: { lang: FloatLang }) {
+  const words = FLOAT[lang];
+  return (
+    <div className="flex">
+      <Card variant="float" shape="bar" live data-testid="line">
+        <span className="ps-2">
+          <Spinner label={words.working} labelHidden />
+        </span>
+        <span className="min-w-0 px-1 text-label-md" data-testid="strong">
+          {words.working}
+        </span>
+        <span
+          className="min-w-0 pe-1 font-body text-body-xs text-text-secondary"
+          data-testid="quiet"
+        >
+          {words.what}
+        </span>
+        <span className="me-1 w-18 shrink-0">
+          <Progress label={words.meter} labelHidden value={4} max={9} size="sm" />
+        </span>
+        <Button variant="secondary" size="sm">
+          {words.stop}
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
+/** A side card with a list on it: a head, a note and rows that take the card's own value. */
+function FloatList({ lang }: { lang: FloatLang }) {
+  const words = FLOAT[lang];
+  return (
+    <div className="max-w-[332px]">
+      <Card variant="float" data-testid="list">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="font-display">{words.all}</CardTitle>
+          <Button variant="ghost" size="sm" iconOnly aria-label={words.close}>
+            <CloseIcon className="size-4" />
+          </Button>
+        </div>
+        <p className="m-0 text-body-xs text-text-secondary">{words.note}</p>
+        <RowList density="compact">
+          {words.steps.map((step, index) => (
+            <Row
+              key={step}
+              title={step}
+              selected={index === 0}
+              onClick={() => undefined}
+              end={<span className="text-body-xs text-text-secondary">{words.state}</span>}
+            />
+          ))}
+        </RowList>
+      </Card>
+    </div>
+  );
+}
+
+const CHROME_STACK = /^Inter, Anuphan,/;
+const BODY_STACK = /^Inter, Sarabun,/;
+const family = (el: Element) => getComputedStyle(el).fontFamily;
+const heightOf = (el: Element) => el.getBoundingClientRect().height;
+
+async function playTopRow(root: HTMLElement, lang: FloatLang) {
+  const canvas = within(root);
+  const words = FLOAT[lang];
+  await document.fonts.ready;
+  for (const id of ["brand", "parts", "theme", "book"]) {
+    const bar = canvas.getByTestId(id);
+    await expect(heightOf(bar), id).toBeCloseTo(44, 0);
+    await expect(getComputedStyle(bar).borderTopLeftRadius).toBe("22px");
+    expectGround(bar, "--cmp-card-float-bg");
+    expectRimAtRest(bar, "--cmp-card-border");
+    await expect(getComputedStyle(bar).boxShadow).not.toBe("none");
+    // Every control is 2 px (a 40 px one) or 6 px (a 32 px one) inside its bar, all round.
+    for (const button of bar.querySelectorAll("button")) {
+      const inner = button.getBoundingClientRect();
+      const outer = bar.getBoundingClientRect();
+      const room = (44 - inner.height) / 2;
+      await expect(inner.top - outer.top).toBeCloseTo(room, 0);
+      await expect(outer.bottom - inner.bottom).toBeCloseTo(room, 0);
+    }
+  }
+  // The theme's bar is a circle: 40 px of control, 2 px of bar on each side.
+  await expect(canvas.getByTestId("theme").getBoundingClientRect().width).toBeCloseTo(44, 0);
+  // One-line labels are the chrome face; size and weight stay the control's.
+  const name = canvas.getByTestId("brand-name");
+  await expect(family(name)).toMatch(CHROME_STACK);
+  await expect(family(canvas.getAllByTestId("part-name")[0] as Element)).toMatch(CHROME_STACK);
+  for (const badge of root.querySelectorAll(".ds-badge")) {
+    await expect(family(badge)).toMatch(CHROME_STACK);
+  }
+  await expect(getComputedStyle(name).fontSize).toBe("14px");
+  // No Thai mark is cut, in the brand's name (which is cut with an ellipsis) or in the parts.
+  expectNoGlyphClip(name);
+  for (const part of canvas.getAllByTestId("part-name")) expectNoGlyphClip(part);
+  // The focus halo of one control stops before its neighbour: 4 px between them.
+  const [first, second] = [...canvas.getByTestId("parts").querySelectorAll("button")];
+  await expect(
+    (second as Element).getBoundingClientRect().left -
+      (first as Element).getBoundingClientRect().right,
+  ).toBeCloseTo(4, 0);
+  await expect(canvas.getByRole("button", { name: words.all })).toBeVisible();
+}
+
+/** The top row in Thai, dark: four bars of 44 px, each label one line in the chrome face. */
+export const FloatBar: Story = {
+  globals: { mode: "dark" },
+  render: () => <FloatTopRow lang="th" />,
+  play: async ({ canvasElement }) => playTopRow(canvasElement, "th"),
+};
+
+/** The top row in English, light. */
+export const FloatBarInEnglish: Story = {
+  globals: { locale: "en", mode: "light" },
+  render: () => <FloatTopRow lang="en" />,
+  play: async ({ canvasElement }) => playTopRow(canvasElement, "en"),
+};
+
+/** A long Thai name without spaces is cut with an ellipsis, no mark cut. */
+export const FloatBarLongName: Story = {
+  render: () => <FloatTopRow lang="th" long />,
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const name = within(canvasElement).getByTestId("brand-name");
+    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+    await expect(getComputedStyle(name).textOverflow).toBe("ellipsis");
+    expectNoGlyphClip(name);
+    const bar = within(canvasElement).getByTestId("brand");
+    await expect(bar.getBoundingClientRect().width).toBeLessThanOrEqual(236);
+  },
+};
+
+async function playLine(root: HTMLElement) {
+  const canvas = within(root);
+  await document.fonts.ready;
+  const line = canvas.getByTestId("line");
+  await expect(line).toHaveAttribute("data-live", "");
+  // The edge runs from the one gradient colour to the other and stands still.
+  const image = getComputedStyle(line).backgroundImage;
+  await expect(image).toContain("120deg");
+  await expect(image).toContain(resolvedColor(line, "--ds-ai-gradient-start"));
+  await expect(image).toContain(resolvedColor(line, "--ds-ai-gradient-end"));
+  await expect(getComputedStyle(line).animationName).toBe("none");
+  await expect(getComputedStyle(line.querySelector(".ds-spinner__ring") as Element).color).toBe(
+    resolvedColor(line, "--ds-ai-gradient-start"),
+  );
+  // Strong words in the chrome face, text to read in the body face.
+  await expect(family(canvas.getByTestId("strong"))).toMatch(CHROME_STACK);
+  await expect(family(canvas.getByTestId("quiet"))).toMatch(BODY_STACK);
+}
+
+/** The line while AI works, Thai, dark: the live edge, one row. */
+export const FloatLiveLine: Story = {
+  globals: { mode: "dark" },
+  render: () => <FloatLine lang="th" />,
+  play: async ({ canvasElement }) => playLine(canvasElement),
+};
+
+/** The live line in English, light. */
+export const FloatLiveLineInEnglish: Story = {
+  globals: { locale: "en", mode: "light" },
+  render: () => <FloatLine lang="en" />,
+  play: async ({ canvasElement }) => playLine(canvasElement),
+};
+
+async function playList(root: HTMLElement) {
+  const canvas = within(root);
+  const list = canvas.getByTestId("list");
+  const style = getComputedStyle(list);
+  await expect(style.paddingTop).toBe("16px");
+  await expect(style.rowGap).toBe("12px");
+  await expect(style.borderTopLeftRadius).toBe("24px");
+  await expect(style.boxShadow).not.toBe("none");
+  expectGround(list, "--cmp-card-float-bg");
+  expectRimAtRest(list, "--cmp-card-border");
+  const rows = [...list.querySelectorAll<HTMLElement>(".ds-row")];
+  // A row straight on it takes the card's own value: its rim alone sets it off.
+  expectGround(rows[1] as HTMLElement, "--cmp-row-bg");
+  for (const row of rows) await expect(family(row)).toMatch(CHROME_STACK);
+  // The note is text to read.
+  await expect(family(list.querySelector("p") as Element)).toMatch(BODY_STACK);
+}
+
+/** The side card with a list, Thai, dark. */
+export const FloatSideCard: Story = {
+  globals: { mode: "dark" },
+  render: () => <FloatList lang="th" />,
+  play: async ({ canvasElement }) => playList(canvasElement),
+};
+
+/** The side card in English, light. */
+export const FloatSideCardInEnglish: Story = {
+  globals: { locale: "en", mode: "light" },
+  render: () => <FloatList lang="en" />,
+  play: async ({ canvasElement }) => playList(canvasElement),
+};
+
+/** The float card, its bar and the live edge under every profile in both modes. */
+export const FloatRecipesAndModes: Story = {
+  render: () => (
+    <Matrix>
+      <FloatTopRow lang="th" />
+      <FloatLine lang="th" />
+      <FloatList lang="th" />
+    </Matrix>
+  ),
+  play: async ({ canvasElement }) => {
+    const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
+    await expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      for (const card of cell.querySelectorAll<HTMLElement>('.ds-card[data-variant="float"]')) {
+        expectGround(card, "--cmp-card-float-bg");
+        await expect(rimOf(card)).not.toBeNull();
+      }
+    }
+  },
+};
+
+/** Runs `check` with a finger for a pointer. Vitest's Chromium only; the static Storybook skips it. */
+async function withFinger(check: () => Promise<void>) {
+  if (!inVitest) return;
+  const { cdp } = await import("vitest/browser");
+  const session = cdp();
+  const touch = (enabled: boolean) =>
+    session.send("Emulation.setTouchEmulationEnabled", { enabled, maxTouchPoints: 1 });
+  await touch(true);
+  try {
+    expect(matchMedia("(pointer: coarse)").matches).toBe(true);
+    await check();
+  } finally {
+    await touch(false);
+  }
+}
+
+/** For a finger the look stays and each control's hit area is 44 high, out to its bar's edges. */
+export const FloatBarForAFinger: Story = {
+  render: () => <FloatTopRow lang="th" />,
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    await withFinger(async () => {
+      for (const id of ["brand", "parts", "theme", "book"]) {
+        const bar = within(canvasElement).getByTestId(id);
+        await expect(heightOf(bar), id).toBeCloseTo(44, 0);
+        const outer = bar.getBoundingClientRect();
+        for (const button of bar.querySelectorAll("button")) {
+          const box = button.getBoundingClientRect();
+          const x = box.left + box.width / 2;
+          for (const y of [outer.top + 0.5, outer.bottom - 0.5]) {
+            const hit = document.elementFromPoint(x, y);
+            await expect(button.contains(hit), `${id} at ${y - outer.top}`).toBe(true);
+          }
+        }
+      }
+    });
   },
 };

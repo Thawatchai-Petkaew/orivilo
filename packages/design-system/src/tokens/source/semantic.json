@@ -1595,6 +1595,11 @@
     }
   },
   "opacity": {
+    "clear": {
+      "$type": "number",
+      "$value": "{opacity.0}",
+      "$description": "No share at all: the small map draws no shade round the view (ORV-379)"
+    },
     "disabled": {
       "$type": "number",
       "$value": "{opacity.disabled}"
@@ -1677,6 +1682,11 @@
     }
   },
   "layer": {
+    "float": {
+      "$type": "number",
+      "$value": "{z.raised}",
+      "$description": "The parts that float over the canvas (ORV-379)"
+    },
     "overlay": {
       "$type": "number",
       "$value": "{z.overlay}",

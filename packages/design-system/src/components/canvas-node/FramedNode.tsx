@@ -5,6 +5,7 @@ import {
   type ComponentType,
   type CSSProperties,
   type SyntheticEvent,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -89,6 +90,26 @@ export const MADE_BY: Record<NonNullable<NodeFrame["made"]>["by"], ComponentType
   ai: GenerateStepIcon,
 };
 
+/** The board asks a focused card for its menu with this event: Shift+F10 (ORV-380). */
+export const NODE_MENU_EVENT = "ds-node-menu";
+
+/**
+ * A press outside an open menu closes it and does no more: the click that follows the press is
+ * stopped before it reaches a card, a port or a button. A press with no click, or a key, ends it.
+ */
+function swallowClick() {
+  const stops = new AbortController();
+  const options = { capture: true, signal: stops.signal };
+  const halt = (event: Event) => {
+    event.stopPropagation();
+    event.preventDefault();
+    stops.abort();
+  };
+  document.addEventListener("click", halt, options);
+  document.addEventListener("pointerdown", () => stops.abort(), options);
+  document.addEventListener("keydown", () => stops.abort(), options);
+}
+
 /** The menu is portalled, and React sends its events up to the node; they stop here. */
 const stop = (event: SyntheticEvent) => event.stopPropagation();
 
@@ -96,8 +117,9 @@ const stop = (event: SyntheticEvent) => event.stopPropagation();
  * The framed node (ORV-380): a header with the kind as a picture, the name, the state and a menu; a
  * tray that holds the thing itself (`renderBody`, else `summary`); a footer with who made it and
  * one main action. From far (`data-far` on the board) the name and the state's mark stand over the
- * card. The card stays one Tab stop: its two buttons do nothing its keys cannot. The main action's
- * click goes up to the card, so there is one path to the step and one call.
+ * card. The card stays one Tab stop: its two buttons take no stop of their own, and Shift+F10 opens
+ * the menu. The main action's click goes up to the card, so there is one path to the step and one
+ * call.
  */
 export function FramedNode({
   id,
@@ -119,19 +141,34 @@ export function FramedNode({
   const body =
     board.renderBody?.({ id, type: "orivilo", position: { x: 0, y: 0 }, data }) ?? data.summary;
 
-  // A body that follows a draft fades in; one that was there from the start does not.
-  const before = useRef(state);
-  const [arrived, setArrived] = useState(false);
-  useLayoutEffect(() => {
-    if (before.current === state) return;
-    setArrived(before.current === "drafting");
-    before.current = state;
-  }, [state]);
+  // Opened by a key from the card: when it closes, the card takes the focus back.
+  const root = useRef<HTMLDivElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const byKey = useRef(false);
+  useEffect(() => {
+    const stops = new AbortController();
+    root.current?.addEventListener(
+      NODE_MENU_EVENT,
+      () => {
+        byKey.current = true;
+        setMenuOpen(true);
+      },
+      { signal: stops.signal },
+    );
+    return () => stops.abort();
+  }, []);
 
   // A port that appears or goes without the card changing size is still told to React Flow.
+  // Not on the first pass: React Flow measures a new node itself, and a node told on its own lets
+  // the first fit of the board run on that one node.
   const updateInternals = useUpdateNodeInternals();
   const portKey = [...data.inputs, ...data.outputs].map((p) => p.id).join("|");
-  useLayoutEffect(() => updateInternals(id), [portKey, id, updateInternals]);
+  const toldPorts = useRef(portKey);
+  useLayoutEffect(() => {
+    if (toldPorts.current === portKey) return;
+    toldPorts.current = portKey;
+    updateInternals(id);
+  }, [portKey, id, updateInternals]);
 
   const titleOf = (node: string) => graph.nodes.find((n) => n.id === node)?.data.title ?? node;
   const inputName = (port: PortSpec) => {
@@ -160,6 +197,7 @@ export function FramedNode({
 
   return (
     <div
+      ref={root}
       className="ds-node"
       data-frame=""
       data-kind={data.kind}
@@ -198,8 +236,14 @@ export function FramedNode({
           onKeyDown={stop}
           onContextMenu={stop}
         >
-          <DropdownMenu>
-            <DropdownMenuTrigger>
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+            <DropdownMenuTrigger
+              // While another card's menu is open, this press closes that one and opens nothing.
+              onPointerDown={(event) => {
+                const other = !menuOpen && document.querySelector("[data-node-menu]");
+                if (other) event.preventDefault();
+              }}
+            >
               <Button
                 variant="ghost"
                 size="sm"
@@ -214,12 +258,16 @@ export function FramedNode({
             <DropdownMenuContent
               align="end"
               data-node-menu=""
+              onPointerDownOutside={swallowClick}
               onCloseAutoFocus={(event) => {
                 const run = chosen.current;
-                if (!run) return;
+                const back = byKey.current;
                 chosen.current = null;
+                byKey.current = false;
+                if (!run && !back) return;
                 event.preventDefault();
-                run();
+                if (run) run();
+                else root.current?.closest<HTMLElement>(".react-flow__node")?.focus();
               }}
             >
               {board.canOpen ? (
@@ -240,7 +288,10 @@ export function FramedNode({
                       <DropdownMenuItem
                         key={other}
                         onSelect={() => {
-                          chosen.current = () => board.jumpToNode(other);
+                          chosen.current = () => {
+                            board.jumpToNode(other);
+                            board.jumped(other);
+                          };
                         }}
                       >
                         <bdi>{titleOf(other)}</bdi>
@@ -259,7 +310,7 @@ export function FramedNode({
           <span>{frame.reason}</span>
         </p>
       ) : null}
-      <div className="ds-node__tray" data-arrived={arrived ? "" : undefined}>
+      <div className="ds-node__tray">
         {state === "failed" && frame.reason ? (
           <p className="ds-node__lost">
             <WarningIcon />
@@ -276,9 +327,17 @@ export function FramedNode({
           ) : null))
         )}
       </div>
-      {/* A node being drafted keeps the footer's room and shows nothing in it. */}
+      {/* A node being drafted keeps the footer's room, for words that are not saved and no more. */}
       <div className="ds-node__foot">
-        {state === "drafting" ? null : (
+        {state === "drafting" ? (
+          note?.strong ? (
+            <span className="ds-node__made">
+              <span className="ds-node__note" data-strong="">
+                {note.word}
+              </span>
+            </span>
+          ) : null
+        ) : (
           <>
             {made || note ? (
               <span className="ds-node__made" data-by={made?.by}>
@@ -298,7 +357,8 @@ export function FramedNode({
                 size="sm"
                 variant={action.turn ? "primary" : "secondary"}
                 tabIndex={-1}
-                className="ds-node__act nodrag nopan"
+                // No `nopan`: a drag that starts here moves the board.
+                className="ds-node__act nodrag"
                 // A present board opens on the card's own click; an edit board does not.
                 onClick={
                   board.readOnly
@@ -325,9 +385,10 @@ export function FramedNode({
             data-direction={direction}
             aria-label={direction === "input" ? m.node.inputs : m.node.outputs}
           >
-            {list.map((port) => (
+            {list.map((port, index) => (
               <NodePort
                 key={port.id}
+                index={index}
                 port={port}
                 direction={direction}
                 disabled={state === "locked"}

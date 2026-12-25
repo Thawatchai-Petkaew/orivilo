@@ -332,10 +332,10 @@ const openStep = async (root: HTMLElement, id: string) => {
   });
 };
 
-/** Row 6: the panel works as always, the run says its line at the board's top, the slot the state. */
+/** Row 6: the panel works as always while the run goes on; the slot says the state. */
 export const StepBesideTheRun: Story = {
   args: { moment: "brand" },
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     await atWindow(1440, 900, async () => {
       await ready(canvasElement);
       await framed(canvasElement);
@@ -346,6 +346,18 @@ export const StepBesideTheRun: Story = {
       await expect(panel.querySelectorAll("[data-node-state]")).toHaveLength(1);
       const first = panel.querySelector<HTMLElement>('[data-option="1"]') as HTMLElement;
       await expect(textOf(first)).toContain(th.business.mark.carried);
+    });
+  },
+};
+
+/** Row 6: the run says its line at the board's top, and the opened card stands clear of it. */
+export const LineOverTheBoard: Story = {
+  args: { moment: "brand" },
+  play: async ({ canvasElement, args }) => {
+    await atWindow(1440, 900, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      await openStep(canvasElement, "positioning");
       const float = await waitFor(() => {
         const line = canvasElement.querySelector<HTMLElement>("[data-run-float]");
         expect(line).not.toBeNull();
@@ -358,7 +370,6 @@ export const StepBesideTheRun: Story = {
       await expect(Math.round(box.top - board.top)).toBe(16);
       await expect(box.left).toBeGreaterThanOrEqual(board.left);
       await expect(box.right).toBeLessThanOrEqual(board.right);
-      // The opened card stands clear of the line.
       await waitFor(() =>
         expect(
           card(canvasElement, "positioning").getBoundingClientRect().top,
@@ -421,7 +432,8 @@ export const LogoOutOfDate: Story = {
       await expect(args.onStep).not.toHaveBeenCalled();
       const panel = await openStep(canvasElement, "logo-mark");
       const slot = panel.querySelector<HTMLElement>("[data-node-slot]") as HTMLElement;
-      await expect(textOf(slot)).toContain(th.business.panel.sourceChanged);
+      // AI wrote what stands there, so the line says who.
+      await expect(textOf(slot)).toContain(th.business.panel.draftChanged);
       const again = within(slot).getByRole("button");
       await expect(textOf(again)).toContain("US$");
       // One button for one act: the logo view draws none of its own.
@@ -497,6 +509,280 @@ export const ThePersonsView: Story = {
       await advance(canvasElement);
       await new Promise((done) => setTimeout(done, 3_200));
       await expect(viewport(canvasElement)).toBe(theirs);
+    });
+  },
+};
+
+// ----- a draft the run lands takes nothing from a person who types (ORV-373 R1) -----
+
+/**
+ * The person opens their own editor on a node while the run is stopped before its step, the run goes
+ * on, and they are still typing when the run's draft lands, with no press of theirs: text, caret and focus stay where they are.
+ */
+async function typingPlay(
+  root: HTMLElement,
+  m: Messages,
+  id: "identity-frame" | "core-idea",
+  opener: string,
+) {
+  await ready(root);
+  await userEvent.click(row(root, id));
+  const panel = await waitFor(() => {
+    const found = document.querySelector<HTMLElement>('[data-step-panel], [role="dialog"]');
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  });
+  await userEvent.click(within(panel).getByRole("button", { name: opener }));
+  const box = [...panel.querySelectorAll("textarea")].at(-1) as HTMLTextAreaElement;
+  await userEvent.click(box);
+  await userEvent.paste("Never loud");
+  box.setSelectionRange(5, 5);
+  // The run claims the step, then its draft lands.
+  // Pressed by script: the run moves on its own, so nothing may take the focus from the box.
+  const next = root.querySelector<HTMLElement>("[data-advance]") as HTMLElement;
+  next.click();
+  await waitFor(() => expect(textOf(markOf(root, id))).toContain(m.business.mark.making));
+  await expect(document.activeElement).toBe(box);
+  next.click();
+  await waitFor(() =>
+    expect(textOf(markOf(root, "architecture"))).toContain(m.business.mark.rules),
+  );
+  await waitFor(() => expect(textOf(markOf(root, id))).toContain(m.business.draft.by));
+  await settle();
+  await expect(box.isConnected).toBe(true);
+  await expect(document.activeElement).toBe(box);
+  await expect([box.value, box.selectionStart]).toEqual(["Never loud", 5]);
+  await userEvent.keyboard("ly");
+  await expect(box.value).toBe("Neverly loud");
+}
+export const TypingWhileThePersonalityLands: Story = {
+  args: { moment: "stopped", then: ["brand", "logo"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1440, 900, () =>
+      typingPlay(canvasElement, th, "identity-frame", th.business.identity.describe),
+    );
+  },
+};
+export const TypingWhileTheCoreIdeaLands: Story = {
+  // The core idea can be written before its draft only once the personality is given.
+  args: { moment: "stoppedAnswered", then: ["brandAnswered", "logoAnswered"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1440, 900, () =>
+      typingPlay(canvasElement, th, "core-idea", th.business.positioning.writeOwn),
+    );
+  },
+};
+export const TypingInTheDialogWhileTheDraftLands: Story = {
+  args: { moment: "stopped", then: ["brand", "logo"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(360, 640, () =>
+      typingPlay(canvasElement, th, "identity-frame", th.business.identity.describe),
+    );
+  },
+};
+
+// ----- the last frame stays (design 4) -----
+
+/** Long enough for a jump of the view to show: it came within 124 ms of the pictures. */
+const settle = () => new Promise((done) => setTimeout(done, 800));
+
+async function logosLandInView(root: HTMLElement) {
+  await waitFor(() => expect(seen(root, "logo-mark")).toBe(true), { timeout: 5_000 });
+  await framed(root);
+  const last = viewport(root);
+  await advance(root);
+  await settle();
+  await expect(card(root, "logo-mark").querySelectorAll("[data-draft-image]")).toHaveLength(4);
+  await expect(seen(root, "logo-mark")).toBe(true);
+  await expect(viewport(root)).toBe(last);
+}
+
+/** An older board with an agreed step: the offer is pressed, and the four pictures land in view. */
+export const OfferedRunEndsInView: Story = {
+  args: { moment: "offerAgreed", then: ["agreedBrand", "agreedLogo", "chosen"] },
+  play: async ({ canvasElement, args }) => {
+    await atWindow(1280, 800, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      await userEvent.click(
+        within(canvasElement).getByRole("button", { name: th.business.run.offer }),
+      );
+      await expect(args.onOffer).toHaveBeenCalledTimes(1);
+      await advance(canvasElement);
+      await advance(canvasElement);
+      await logosLandInView(canvasElement);
+    });
+  },
+};
+
+/** A run that goes on after the page was loaded again, over a board with an agreed step. */
+export const ReloadedRunEndsInView: Story = {
+  args: { moment: "agreedLogo", then: ["chosen"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1280, 800, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      await logosLandInView(canvasElement);
+    });
+  },
+};
+
+// ----- every step settled, some out of date (design 5) -----
+
+async function outOfDatePlay(
+  root: HTMLElement,
+  m: Messages,
+  count: number,
+  first: "logo-mark" | "identity-frame",
+) {
+  await atWindow(1440, 900, async () => {
+    await ready(root);
+    const plane = root.querySelector<HTMLElement>("[data-next-step]") as HTMLElement;
+    const node = nodeTitle(m, first);
+    const title = count === 1 ? m.business.run.changedTitleOne : m.business.run.changedTitle;
+    await expect(textOf(plane)).toContain(fill(title, { count: String(count) }));
+    await expect(textOf(plane)).toContain(fill(m.business.run.changedLine, { node }));
+    await expect(textOf(plane)).not.toContain(m.business.next.doneTitle);
+    // The guidebook is the quiet button of the header, and the plane's button leads to the step.
+    const guidebook = within(root).getByRole("link", { name: m.business.board.openGuidebook });
+    await expect(guidebook).toHaveAttribute("data-variant", "secondary");
+    await userEvent.click(
+      within(plane).getByRole("button", { name: fill(m.business.next.open, { node }) }),
+    );
+    const panel = await waitFor(() => {
+      const found = root.querySelector<HTMLElement>("[data-step-panel]");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    await expect(panel).toHaveTextContent(node);
+    await expect(panel.querySelector("[data-next-pointer-open]")).toHaveAttribute(
+      "data-variant",
+      "secondary",
+    );
+  });
+}
+
+export const LogoOutOfDateAtTheEnd: Story = {
+  args: { moment: "logoStale" },
+  play: async ({ canvasElement }) => {
+    await outOfDatePlay(canvasElement, th, 1, "logo-mark");
+  },
+};
+
+export const ThreeStepsOutOfDate: Story = {
+  args: { moment: "repicked" },
+  play: async ({ canvasElement }) => {
+    await outOfDatePlay(canvasElement, th, 3, "identity-frame");
+  },
+};
+
+export const ThreeStepsOutOfDateEnglish: Story = {
+  args: { moment: "repicked" },
+  decorators: [inEnglish],
+  play: async ({ canvasElement }) => {
+    await outOfDatePlay(canvasElement, en, 3, "identity-frame");
+  },
+};
+
+// ----- the drafts come first (design 7) -----
+
+async function draftsFirstPlay(root: HTMLElement, id: "positioning" | "core-idea") {
+  await atWindow(1440, 900, async () => {
+    await ready(root);
+    await framed(root);
+    for (const from of ["card", "list"] as const) {
+      await userEvent.click(from === "card" ? card(root, id) : row(root, id));
+      const panel = await waitFor(() => {
+        const found = root.querySelector<HTMLElement>("[data-step-panel]");
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      // No box for a statement there is none of, and no "nothing given yet" over the drafts.
+      await expect(textOf(panel), from).not.toContain(th.business.state.empty);
+      await expect(panel.querySelector('[data-field="coreIdea"]'), from).toBeNull();
+      await expect(panel.querySelector('[data-field="remember"]'), from).toBeNull();
+      const headings = [...panel.querySelectorAll("h3")].map((el) => textOf(el));
+      await expect(headings, from).not.toContain(th.business.field.statement);
+      const region = panel.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+      const first = panel.querySelector<HTMLElement>("[data-option-statement]") as HTMLElement;
+      await waitFor(() => {
+        const box = region.getBoundingClientRect();
+        const idea = first.getBoundingClientRect();
+        expect(idea.top, from).toBeGreaterThanOrEqual(box.top - 0.5);
+        expect(idea.bottom, from).toBeLessThanOrEqual(box.bottom + 0.5);
+      });
+      await userEvent.click(panel.querySelector("[data-step-close]") as HTMLElement);
+      await waitFor(() => expect(root.querySelector("[data-step-panel]")).toBeNull());
+    }
+  });
+}
+
+export const PositioningOpensOnDrafts: Story = {
+  args: { moment: "done" },
+  play: async ({ canvasElement }) => {
+    await draftsFirstPlay(canvasElement, "positioning");
+  },
+};
+
+export const CoreIdeaOpensOnDrafts: Story = {
+  args: { moment: "done" },
+  play: async ({ canvasElement }) => {
+    await draftsFirstPlay(canvasElement, "core-idea");
+  },
+};
+
+/** The logo being drawn: the card's four grey tiles in the step, and the usual time in the slot. */
+export const LogoBeingDrawnInTheStep: Story = {
+  args: { moment: "logo" },
+  play: async ({ canvasElement }) => {
+    await atWindow(1440, 900, async () => {
+      await ready(canvasElement);
+      const panel = await openStep(canvasElement, "logo-mark");
+      const slot = panel.querySelector<HTMLElement>("[data-node-slot]") as HTMLElement;
+      await expect(textOf(slot)).toContain(
+        `${th.business.run.drawing} ${th.business.run.usual.logo}`,
+      );
+      const tiles = panel.querySelector<HTMLElement>('[role="region"] [data-making]');
+      await expect(tiles).not.toBeNull();
+      await expect(tiles?.querySelectorAll('[data-shape="block"]')).toHaveLength(4);
+      await expect((tiles as HTMLElement).getBoundingClientRect().height).toBeGreaterThan(100);
+    });
+  },
+};
+
+/** The row under way starts where the others do, and its word speaks in the strong ink. */
+export const TheRunningRow: Story = {
+  args: { moment: "brand" },
+  play: async ({ canvasElement }) => {
+    await atWindow(1440, 900, async () => {
+      await ready(canvasElement);
+      const titleOf = (id: "positioning" | "identity-frame") =>
+        within(row(canvasElement, id)).getByText(nodeTitle(th, id));
+      await expect(Math.round(titleOf("identity-frame").getBoundingClientRect().left)).toBe(
+        Math.round(titleOf("positioning").getBoundingClientRect().left),
+      );
+      const word = within(row(canvasElement, "identity-frame")).getByText(
+        th.business.next.rail.drafting,
+      );
+      await expect(getComputedStyle(word).color).toBe(
+        getComputedStyle(titleOf("identity-frame")).color,
+      );
+    });
+  },
+};
+
+/** A board beside the list is under 640 px wide at this window: its words stay readable. */
+export const NarrowBoardAtLaptopWidth: Story = {
+  args: { moment: "brand" },
+  play: async ({ canvasElement }) => {
+    await atWindow(1024, 768, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      const pane = canvasElement.querySelector(".react-flow") as HTMLElement;
+      await expect(pane.getBoundingClientRect().width).toBeLessThan(640);
+      const zoom = Number(/scale\(([\d.]+)\)/.exec(viewport(canvasElement))?.[1]);
+      await expect(zoom).toBeGreaterThanOrEqual(0.6);
+      await expect(seen(canvasElement, "identity-frame")).toBe(true);
     });
   },
 };

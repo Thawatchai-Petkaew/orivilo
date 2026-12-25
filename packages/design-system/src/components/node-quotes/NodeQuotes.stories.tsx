@@ -60,6 +60,9 @@ function answered(lang: Lang): Story {
       await expect(terms.map((dt) => dt.textContent)).toEqual([t.offer, t.why]);
       for (const dd of answers(canvasElement)) await expect(bar(dd)).toBe("solid");
       await expect(answers(canvasElement)[0]).toHaveTextContent(t.offerAnswer);
+      // Room over the first line for a stacked Thai mark, which the box would cut.
+      const text = canvasElement.querySelector(".ds-node-quotes__text") as HTMLElement;
+      await expect(getComputedStyle(text).paddingTop).toBe("4px");
     },
   };
 }
@@ -88,6 +91,8 @@ export const MissingEnglish: Story = { ...missingOne("en"), decorators: inEnglis
 const loadingPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(canvasElement.querySelectorAll(".ds-skeleton")).toHaveLength(3);
   await expect(canvasElement.querySelector("dl")).toBeNull();
+  // The node says it is being drafted; the body adds no second status.
+  await expect(canvasElement.querySelector('[role="status"]')).toBeNull();
 };
 
 export const Loading: Story = {
@@ -100,6 +105,26 @@ export const LoadingEnglish: Story = {
   play: loadingPlay,
 };
 
+/** The lines a person broke their answer into stay. */
+function lineBreaks(lang: Lang): Story {
+  const t = nodeBodyFixtures[lang];
+  return {
+    render: () => <Tray lang={lang} fields={fieldsOf(lang, t.lines, null)} />,
+    play: async ({ canvasElement }) => {
+      const text = canvasElement.querySelector(".ds-node-quotes__text") as HTMLElement;
+      const style = getComputedStyle(text);
+      await expect(
+        Math.round(
+          (text.clientHeight - parseFloat(style.paddingTop)) / parseFloat(style.lineHeight),
+        ),
+      ).toBe(3);
+    },
+  };
+}
+
+export const LineBreaks: Story = lineBreaks("th");
+export const LineBreaksEnglish: Story = { ...lineBreaks("en"), decorators: inEnglish };
+
 /** Three lines an answer, then an ellipsis; a name with no space wraps and stays inside. */
 function longest(lang: Lang): Story {
   const t = nodeBodyFixtures[lang];
@@ -111,7 +136,8 @@ function longest(lang: Lang): Story {
       await expect(texts).toHaveLength(2);
       for (const text of texts) {
         const line = parseFloat(getComputedStyle(text).lineHeight);
-        await expect(text.clientHeight).toBeLessThanOrEqual(Math.ceil(3 * line));
+        const room = parseFloat(getComputedStyle(text).paddingTop);
+        await expect(text.clientHeight - room).toBeLessThanOrEqual(Math.ceil(3 * line));
         await expect(text.scrollHeight).toBeGreaterThan(text.clientHeight);
         await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
         await expect(getComputedStyle(text).webkitLineClamp).toBe("3");
@@ -130,8 +156,9 @@ function shortest(lang: Lang): Story {
     render: () => <Tray lang={lang} fields={[{ id: "offer", label: t.offer, text: t.short }]} />,
     play: async ({ canvasElement }) => {
       const text = canvasElement.querySelector(".ds-node-quotes__text") as HTMLElement;
-      await expect(text.clientHeight).toBeLessThanOrEqual(
-        Math.ceil(parseFloat(getComputedStyle(text).lineHeight)),
+      const style = getComputedStyle(text);
+      await expect(text.clientHeight - parseFloat(style.paddingTop)).toBeLessThanOrEqual(
+        Math.ceil(parseFloat(style.lineHeight)),
       );
     },
   };

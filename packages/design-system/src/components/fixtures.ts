@@ -945,7 +945,9 @@ export const nodeBodyFixtures = {
     offer: "สิ่งที่คุณขายหรือให้บริการ",
     offerAnswer: "ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า",
     why: "เหตุผลที่เริ่มทำ",
+    wordsLabel: "สามคำที่เป็นตัวตน",
     missing: "ยังไม่มีข้อมูล",
+    lines: "พนักงานออฟฟิศ\nนักศึกษา\nนักท่องเที่ยว",
     longAnswer:
       "เราคั่วเมล็ดเองทุกเช้าตั้งแต่ตีห้า เพราะอยากให้ลูกค้าได้ดื่มกาแฟที่ยังหอมอยู่จริง ๆ และอยากให้ร้านเป็นที่ที่คนทำงานแถวนี้แวะมานั่งพักก่อนเริ่มวันได้โดยไม่ต้องรีบ ทั้งยังรับขนมอบจากบ้านของเพื่อนบ้านมาวางขายด้วย",
     mid: "ร้านกาแฟริมคลองที่คั่วเมล็ดสดทุกเช้า สำหรับคนทำงานในย่านเมืองเก่าที่อยากได้ที่นั่งเงียบ",
@@ -977,13 +979,15 @@ export const nodeBodyFixtures = {
       warm: ["สุขุม", "อบอุ่น"],
       premium: ["เข้าถึงง่าย", "หรูหรา"],
     },
-    rowLabel: "{low} ถึง {high}: {point} จาก 5",
+    rowLabel: "จาก {low} ถึง {high}: {point} จาก 5",
   },
   en: {
     offer: "What you sell or provide",
     offerAnswer: "A cafe that roasts its own beans, with bakes, for people working in the old town",
     why: "Why you started",
+    wordsLabel: "Three words for it",
     missing: "Nothing given yet",
+    lines: "Office workers\nStudents\nTourists",
     longAnswer:
       "We roast our own beans from five every morning, because we want people to drink coffee that still smells of the roast, and we want the shop to be a place where people who work nearby can sit before the day starts without being hurried, with bakes from our neighbours on the counter too.",
     mid: "The canal-side cafe that roasts every morning, for the old town's quiet hour",
@@ -1008,7 +1012,7 @@ export const nodeBodyFixtures = {
       warm: ["Reserved", "Warm"],
       premium: ["Everyday", "Premium"],
     },
-    rowLabel: "{low} to {high}: {point} of 5",
+    rowLabel: "From {low} to {high}: {point} of 5",
   },
 } as const;
 

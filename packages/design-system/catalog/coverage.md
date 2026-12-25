@@ -87,6 +87,7 @@ Legend: `none` not started, `planned` entry exists, no code, `draft` code and st
 | NodeQuotes          | draft   | application-node-quotes           |
 | NodeStatement       | draft   | application-node-statement        |
 | NodeScales          | draft   | application-node-scales           |
+| NodeStateMark       | draft   | application-node-state-mark       |
 | MiniMap             | stable  | application-mini-map              |
 | CanvasControls      | stable  | application-canvas-controls       |
 | CanvasContextMenu   | stable  | application-canvas-context-menu   |

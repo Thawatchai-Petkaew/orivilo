@@ -841,3 +841,14 @@ export function railWord(m: Messages, state: PathState): string {
   };
   return words[state];
 }
+
+/**
+ * Who made a saved answer that came from a draft (`plain-label-1`): taken as it was, or changed by
+ * the person. Undefined for the person's own words. Read from `by`, never from the words.
+ */
+export const draftedLine = (m: Messages, label: string | undefined): string | undefined =>
+  label === "business.positioning.by.picked"
+    ? m.business.draft.chosen
+    : label === "business.positioning.by.edited"
+      ? m.business.draft.edited
+      : undefined;

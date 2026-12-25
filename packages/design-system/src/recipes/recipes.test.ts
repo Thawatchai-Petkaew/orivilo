@@ -879,10 +879,10 @@ describe("recipe contrast pairs", () => {
     }
   }
 
-  it("counts 407 floored pairs: 269 at the text floor and 138 at 3 (tech notes 55.2, ORV-347 3.6 adds three, ORV-380 sixteen)", () => {
-    expect(RECIPE_PAIRS).toHaveLength(407);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(269);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(138);
+  it("counts 417 floored pairs: 274 at the text floor and 143 at 3 (tech notes 55.2, ORV-347 3.6 adds three, ORV-379 seven, ORV-380 nineteen)", () => {
+    expect(RECIPE_PAIRS).toHaveLength(417);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(274);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(143);
   });
 
   /**
@@ -1435,7 +1435,7 @@ const EDGE_EXCEPTIONS: readonly EdgeException[] = [
   {
     exception: 9,
     selector:
-      '.ds-board .react-flow__node:hover .ds-node[data-frame]:not([data-status="running"], [data-selected])',
+      '.ds-board .react-flow__node:hover .ds-node[data-frame]:not([data-status="running"], [data-selected], [data-state="changed"], [data-state="failed"])',
     name: "node.border-hover",
   },
   {
@@ -1444,7 +1444,7 @@ const EDGE_EXCEPTIONS: readonly EdgeException[] = [
     name: "node.border-empty",
   },
   { exception: 20, selector: ".ds-node-quotes dd", name: "node-quotes.bar" },
-  { exception: 20, selector: ".ds-node-scales__said", name: "node-quotes.bar" },
+  { exception: 20, selector: ".ds-node-scales__said[data-own]", name: "node-quotes.bar" },
   { exception: 16, selector: ".ds-direction__preview", name: "direction.preview-border" },
   { exception: "none", selector: ".ds-node__source", name: "--ds-border-subtle" },
   {
@@ -2461,7 +2461,12 @@ const CHILD_GROUND: readonly (readonly [string[], string, string])[] = [
     "var(--cmp-row-bg-on-card)",
     "var(--cmp-row-control-fill-on-card)",
   ],
-  [[".ds-panel"], "var(--cmp-row-bg)", "var(--cmp-row-control-fill)"],
+  // ORV-379: a row straight on a float card takes the card's own value.
+  [
+    [".ds-panel", '.ds-card[data-variant="float"]'],
+    "var(--cmp-row-bg)",
+    "var(--cmp-row-control-fill)",
+  ],
   [
     ['.ds-card[data-variant="panel"]', '.ds-table__frame[data-surface="panel"]'],
     "var(--cmp-row-bg-on-panel)",

@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactFlowInstance, useReactFlow } from "@xyflow/react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, waitFor, within } from "storybook/test";
 import { DesignProfileBoundary } from "../../boundary/DesignProfileBoundary";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import {
   expectCoversInk,
   expectEdgeColour,
   expectFrameCutsNoInk,
+  expectGround,
   expectLabelInkWhole,
   expectPillsClear,
   groundOf,
@@ -26,7 +27,7 @@ import { TaskBar } from "../task-bar/TaskBar";
 import { CanvasBoard, GRID_UNIT } from "./CanvasBoard";
 import { layoutPills } from "./pill-layout";
 import type { BoardNode, Graph } from "./graph";
-import { BOARD, BOARD_NODES, LONG_NODE } from "./fixtures";
+import { BIG_BOARD, BOARD, BOARD_NODES, LONG_NODE } from "./fixtures";
 import { MatrixBoard, Stateful } from "./story-shell";
 import { MOD } from "../story-keys";
 
@@ -2403,4 +2404,338 @@ export const PresentNoGroundInEnglish: Story = {
   globals: { locale: "en" },
   render: () => <NoGroundBoard nested="Nested board (sample data)" />,
   play: async ({ canvasElement }) => playNoGround(canvasElement),
+};
+
+/* The board as the window's own ground (ORV-379 design 5 and 14). ------------------------------ */
+
+const WINDOW_GRAPH: Graph = {
+  ...BIG_BOARD,
+  nodes: BIG_BOARD.nodes.map((n, i) =>
+    i < 4 ? { ...n, data: { ...n.data, open: {}, title: `แก่นธุรกิจ ${i + 1}` } } : n,
+  ),
+};
+/** A host's own numbers: a top row and a line above, a chat place below, 12 px at the sides. */
+const FREE = { top: 68, end: 12, bottom: 122, start: 12 };
+const CORNER = { end: 12, bottom: 12 };
+const HEIGHT = 640;
+
+const windowArgs = {
+  initial: WINDOW_GRAPH,
+  variant: "present",
+  ground: "window",
+  free: FREE,
+  corner: CORNER,
+  height: HEIGHT,
+  fill: false,
+  label: "กระดานธุรกิจ (ข้อมูลตัวอย่าง)",
+} as const;
+
+/** The viewport's move and zoom, read from the style React Flow writes. */
+function viewOf(region: HTMLElement) {
+  const style = region.querySelector<HTMLElement>(".react-flow__viewport")?.style.transform ?? "";
+  const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(style);
+  if (!match) throw new Error(`no viewport transform: ${style}`);
+  return { x: Number(match[1]), y: Number(match[2]), zoom: Number(match[3]) };
+}
+
+/** The board, once every card is drawn and the first fit has landed. */
+async function windowBoard(root: HTMLElement) {
+  const region = within(root).getByRole("region");
+  await waitFor(() => {
+    expect(nodeEls(region)).toHaveLength(WINDOW_GRAPH.nodes.length);
+    for (const n of nodeEls(region)) expect(n.style.visibility).not.toBe("hidden");
+  });
+  await document.fonts.ready;
+  let last = "";
+  await waitFor(async () => {
+    const before = last;
+    last = JSON.stringify(viewOf(region));
+    expect(last).toBe(before);
+  });
+  return region;
+}
+
+const rectOf = (root: Element, selector: string) =>
+  (root.querySelector(selector) as Element).getBoundingClientRect();
+
+async function playWindow(root: HTMLElement) {
+  const region = await windowBoard(root);
+  const style = getComputedStyle(region);
+  await expect(region).toHaveAttribute("data-ground", "window");
+  await expect(style.backgroundColor).toBe(resolvedColor(region, "--ds-surface-board"));
+  await expect(style.borderTopWidth).toBe("0px");
+  await expect(style.borderTopLeftRadius).toBe("0px");
+  // No read-only word; the status line is there for a screen reader and is not drawn.
+  await expect(region.querySelector(".ds-board__mode")).toBeNull();
+  await expect(rectOf(region, ".ds-board__status").width).toBeLessThanOrEqual(1);
+
+  // Dots 2 px across, 24 px apart on the screen at this zoom.
+  const { zoom } = viewOf(region);
+  const pattern = region.querySelector(".react-flow__background pattern") as SVGPatternElement;
+  const dot = pattern.querySelector("circle") as SVGCircleElement;
+  await expect(Number(pattern.getAttribute("width"))).toBeCloseTo(24, 1);
+  await expect(2 * Number(dot.getAttribute("r"))).toBeCloseTo(2, 1);
+
+  // The first view: every card whole inside the free part, at 100 percent at most.
+  const board = region.getBoundingClientRect();
+  await expect(zoom).toBeLessThanOrEqual(1);
+  for (const node of nodeEls(region)) {
+    const box = node.getBoundingClientRect();
+    await expect(box.top - board.top, "top").toBeGreaterThanOrEqual(FREE.top - 1);
+    await expect(board.bottom - box.bottom, "bottom").toBeGreaterThanOrEqual(FREE.bottom - 1);
+    await expect(box.left - board.left, "start").toBeGreaterThanOrEqual(FREE.start - 1);
+    await expect(board.right - box.right, "end").toBeGreaterThanOrEqual(FREE.end - 1);
+  }
+
+  // The zoom bar at the start of the foot, 12 from both edges, the view set and the map's button.
+  const bar = region.querySelector<HTMLElement>(".ds-controls") as HTMLElement;
+  const barBox = bar.getBoundingClientRect();
+  await expect(barBox.left - board.left).toBeCloseTo(12, 0);
+  await expect(board.bottom - barBox.bottom).toBeCloseTo(12, 0);
+  await expect(barBox.height).toBeCloseTo(50, 0);
+  await expect(barBox.width).toBeGreaterThanOrEqual(214);
+  await expect(barBox.width).toBeLessThanOrEqual(218);
+  await expect(
+    [...bar.querySelectorAll("[data-command]")].map((c) => c.getAttribute("data-command")),
+  ).toEqual([
+    "board.zoom-out",
+    "board.zoom-100",
+    "board.zoom-in",
+    "board.zoom-to-fit",
+    "board.toggle-minimap",
+  ]);
+  await expect(getComputedStyle(bar).backdropFilter).toBe("none");
+  await expect(getComputedStyle(bar).boxShadow).not.toBe("none");
+  expectGround(bar, "--cmp-toolbar-bg");
+  await expect(
+    getComputedStyle(bar.querySelector(".ds-controls__zoom") as Element).fontFamily,
+  ).toMatch(/^Inter, Anuphan,/);
+  const toggle = bar.querySelector('[data-command="board.toggle-minimap"]') as HTMLElement;
+  await expect(getComputedStyle(toggle).backgroundColor).toBe(
+    resolvedColor(toggle, "--ds-selection-bg"),
+  );
+
+  // The library's name on a patch of the board's ground, 80 by 22, in the corner.
+  const credit = region.querySelector<HTMLElement>(".react-flow__attribution") as HTMLElement;
+  const creditBox = credit.getBoundingClientRect();
+  await expect(board.right - creditBox.right).toBeCloseTo(CORNER.end, 0);
+  await expect(board.bottom - creditBox.bottom).toBeCloseTo(CORNER.bottom, 0);
+  await expect(creditBox.height).toBeCloseTo(22, 0);
+  await expect(Math.abs(creditBox.width - 80)).toBeLessThanOrEqual(3);
+  await expect(getComputedStyle(credit).fontSize).toBe("13px");
+  await expect(getComputedStyle(credit).backgroundColor).toBe(
+    resolvedColor(region, "--ds-surface-board"),
+  );
+
+  // The small map: 200 by 124, on the name's end edge, 4 over it.
+  const map = rectOf(region, ".ds-minimap");
+  await expect(map.width).toBeCloseTo(200, 0);
+  await expect(map.height).toBeCloseTo(124, 0);
+  await expect(board.right - map.right).toBeCloseTo(CORNER.end, 0);
+  await expect(creditBox.top - map.bottom).toBeCloseTo(4, 0);
+}
+
+/** The window ground, Thai words, dark: no line or radius, map and name in their corner. */
+export const WindowGround: Story = {
+  globals: { mode: "dark" },
+  args: windowArgs,
+  play: async ({ canvasElement }) => playWindow(canvasElement),
+};
+
+/** The window ground, English, light. */
+export const WindowGroundInEnglish: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { ...windowArgs, label: "Business board (sample data)" },
+  play: async ({ canvasElement }) => playWindow(canvasElement),
+};
+
+/** A real pointer's drag from a point of an element by `slip` px. Vitest only. */
+async function drag(target: Element, at: { x: number; y: number }, slip: number) {
+  const { userEvent: real } = await import("vitest/browser");
+  await real.dragAndDrop(target, target, {
+    sourcePosition: at,
+    targetPosition: { x: at.x + slip, y: at.y },
+    force: true,
+  });
+}
+
+/**
+ * The hand on the window board: a drag of the empty board or of a card by 4 px or more moves it and
+ * opens nothing, a slip of 3 px still opens the card, a two-finger scroll moves, a mouse wheel and
+ * Ctrl with a scroll zoom round the pointer.
+ */
+export const WindowFeel: Story = {
+  args: { ...windowArgs, onNodeOpen: fn() },
+  play: async ({ canvasElement, args }) => {
+    const region = await windowBoard(canvasElement);
+    const node = nodeEls(region)[0] as HTMLElement;
+    const pane = region.querySelector(".react-flow__pane") as HTMLElement;
+    const moved = async (from: { x: number }, by: number) =>
+      waitFor(() => expect(viewOf(region).x - from.x).toBeCloseTo(by, 0));
+    if (inVitest) {
+      const opened = args.onNodeOpen as ReturnType<typeof fn>;
+      let from = viewOf(region);
+      await drag(pane, { x: 30, y: 30 }, 60);
+      await moved(from, 60);
+      await expect(region.querySelector(".react-flow__selection")).toBeNull();
+
+      from = viewOf(region);
+      await drag(node, { x: 20, y: 20 }, 40);
+      await moved(from, 40);
+      await expect(opened).not.toHaveBeenCalled();
+
+      await drag(node, { x: 20, y: 20 }, 4);
+      await expect(opened).not.toHaveBeenCalled();
+
+      await drag(node, { x: 20, y: 20 }, 3);
+      await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+    }
+
+    // Two fingers: both ways, or a small step straight down, move the board at the same zoom.
+    let from = viewOf(region);
+    await fireEvent.wheel(pane, { deltaX: 20, deltaY: 30 });
+    await waitFor(() => expect(viewOf(region).x).toBeLessThan(from.x));
+    await expect(viewOf(region).y).toBeLessThan(from.y);
+    await expect(viewOf(region).zoom).toBeCloseTo(from.zoom, 5);
+    from = viewOf(region);
+    await fireEvent.wheel(pane, { deltaY: 40 });
+    await waitFor(() => expect(viewOf(region).y).toBeLessThan(from.y));
+    await expect(viewOf(region).zoom).toBeCloseTo(from.zoom, 5);
+
+    // A notch of a mouse wheel zooms, and the point under the pointer stays.
+    from = viewOf(region);
+    const board = region.getBoundingClientRect();
+    const at = { x: 300, y: 200 };
+    const under = (view: { x: number; y: number; zoom: number }) => ({
+      x: (at.x - view.x) / view.zoom,
+      y: (at.y - view.y) / view.zoom,
+    });
+    await fireEvent.wheel(pane, {
+      deltaY: -120,
+      clientX: board.left + at.x,
+      clientY: board.top + at.y,
+    });
+    await waitFor(() => expect(viewOf(region).zoom).toBeGreaterThan(from.zoom));
+    await expect(under(viewOf(region)).x).toBeCloseTo(under(from).x, 0);
+    await expect(under(viewOf(region)).y).toBeCloseTo(under(from).y, 0);
+
+    // A pinch reaches the page as a scroll with Ctrl.
+    from = viewOf(region);
+    await fireEvent.wheel(pane, { deltaY: 10, ctrlKey: true });
+    await waitFor(() => expect(viewOf(region).zoom).toBeLessThan(from.zoom));
+  },
+};
+
+/** The first card of the window board framed, with its main action. */
+const WINDOW_FRAMED: Graph = {
+  ...WINDOW_GRAPH,
+  nodes: WINDOW_GRAPH.nodes.map((node, index) =>
+    index === 0
+      ? {
+          ...node,
+          data: {
+            ...node.data,
+            frame: {
+              glyph: "gem",
+              state: "done",
+              word: "เสร็จแล้ว",
+              action: { label: "เปิดดู" },
+            },
+          },
+        }
+      : node,
+  ),
+};
+
+/** A drag that starts on a framed card's main action moves the board and opens nothing. */
+export const WindowDragFromAction: Story = {
+  args: { ...windowArgs, initial: WINDOW_FRAMED, onNodeOpen: fn() },
+  play: async ({ canvasElement, args }) => {
+    const region = await windowBoard(canvasElement);
+    const action = await waitFor(() => part(region, ".ds-node__act"));
+    await expect(action).not.toHaveClass("nopan");
+    if (!inVitest) return;
+    const from = viewOf(region);
+    await drag(action, { x: 10, y: 10 }, 40);
+    await waitFor(() => expect(viewOf(region).x - from.x).toBeCloseTo(40, 0));
+    await expect(args.onNodeOpen).not.toHaveBeenCalled();
+  },
+};
+
+/** The zoom buttons work round the middle of the free part; fit frames every card into it. */
+export const WindowZoomInFreePart: Story = {
+  args: { ...windowArgs, free: { top: 68, end: 420, bottom: 122, start: 12 } },
+  play: async ({ canvasElement }) => {
+    const region = await windowBoard(canvasElement);
+    const board = region.getBoundingClientRect();
+    const middle = { x: 12 + (board.width - 432) / 2, y: 68 + (board.height - 190) / 2 };
+    const under = () => {
+      const view = viewOf(region);
+      return { x: (middle.x - view.x) / view.zoom, y: (middle.y - view.y) / view.zoom };
+    };
+    const press = async (name: string, grows: boolean) => {
+      const before = viewOf(region).zoom;
+      const point = under();
+      await userEvent.click(region.querySelector(`[data-command="${name}"]`) as HTMLElement);
+      await waitFor(() => {
+        const after = viewOf(region).zoom;
+        expect(after / before).toBeCloseTo(grows ? 1.2 : 1 / 1.2, 2);
+      });
+      await expect(under().x).toBeCloseTo(point.x, 0);
+      await expect(under().y).toBeCloseTo(point.y, 0);
+    };
+    await press("board.zoom-in", true);
+    await press("board.zoom-out", false);
+    const point = under();
+    await userEvent.click(region.querySelector('[data-command="board.zoom-100"]') as HTMLElement);
+    await waitFor(() => expect(viewOf(region).zoom).toBeCloseTo(1, 3));
+    await expect(under().x).toBeCloseTo(point.x, 0);
+
+    await userEvent.click(
+      region.querySelector('[data-command="board.zoom-to-fit"]') as HTMLElement,
+    );
+    await waitFor(() => {
+      for (const node of nodeEls(region)) {
+        expect(board.right - node.getBoundingClientRect().right).toBeGreaterThanOrEqual(419);
+      }
+    });
+  },
+};
+
+/** `minimap={false}` on the window ground: no map, and no button for it, on the key either. */
+export const WindowWithoutMap: Story = {
+  args: { ...windowArgs, minimap: false },
+  play: async ({ canvasElement }) => {
+    const region = await windowBoard(canvasElement);
+    await expect(region.querySelector(".ds-minimap")).toBeNull();
+    await expect(region.querySelector('[data-command="board.toggle-minimap"]')).toBeNull();
+    region.focus();
+    await userEvent.keyboard("{Shift>}m{/Shift}");
+    await expect(region.querySelector(".ds-minimap")).toBeNull();
+    // Without the button the bar is 180 wide.
+    const bar = rectOf(region, ".ds-controls");
+    await expect(bar.width).toBeGreaterThanOrEqual(178);
+    await expect(bar.width).toBeLessThanOrEqual(182);
+  },
+};
+
+/** The window ground under every profile in both modes. */
+export const WindowRecipesAndModes: Story = {
+  args: { ...windowArgs, height: 420 },
+  render: (args) => (
+    <Matrix>
+      <MatrixBoard {...args} />
+    </Matrix>
+  ),
+  play: async ({ canvasElement }) => {
+    const cells = canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]");
+    await expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      await waitFor(() => expect(nodeEls(cell)).toHaveLength(WINDOW_GRAPH.nodes.length));
+      const region = cell.querySelector<HTMLElement>(".ds-board") as HTMLElement;
+      await expect(getComputedStyle(region).backgroundColor).toBe(
+        resolvedColor(region, "--ds-surface-board"),
+      );
+    }
+  },
 };

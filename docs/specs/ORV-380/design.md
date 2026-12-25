@@ -178,7 +178,7 @@ Checked: with reduced motion on, the only running animation on a board that draf
 
 None of them is a control: they take no focus, have no hover, no disabled and no success state. Their states are default, loading, empty or missing, longest and shortest, each a story in Thai and English. The node says error and success.
 
-Every text of a person or a model stands in `bdi`, wraps anywhere and is never read as markup. A text that is cut ends with an ellipsis on its last line, 2 px above the box, so no top mark of the next Thai line shows (`clip-path: inset(-4px 0 2px)`). The whole text is in the panel, one press away.
+Every text of a person or a model stands in `bdi`, wraps anywhere and is never read as markup. A text that is cut ends with an ellipsis on its last line, 2 px above the box, so no top mark of the next Thai line shows (`clip-path: inset(-4px 0 2px)`). The sentence of `NodeStatement` ends 0.5 px above its box instead: 2 px there cuts the dotted line under the person's words on the last line. The whole text is in the panel, one press away.
 
 ### 6.1 `NodeQuotes`: situation, market, business core, audience
 
@@ -314,6 +314,11 @@ frame?: NodeFrame | undefined;
 way?: readonly { x1: number; x2: number; y: number }[] | undefined;
 // BoardContextValue gains
 openNode: (id: string) => void;
+jumped: (id: string) => void;
+// CanvasBoardProps gains: a jump chosen in a node's menu
+onNodeJump?: ((id: string) => void) | undefined;
+// NodePortProps gains: the port's place in its side's list
+index?: number | undefined;
 ```
 
 ```ts
@@ -334,9 +339,10 @@ interface NodeStatementProps {
 }
 interface NodeScalesProps {
   traits: readonly string[];
-  /** The person's own sentence in place of the words. */
-  said?: string | null;
-  avoid?: { label: string; text: string } | null;
+  said?: { text: string; own: boolean } | null; // a whole sentence in place of the words
+  wordsLabel: string; // the field name shown where there are no words
+  avoid: { label: string; text: string | null }; // text null: not given
+  missing: string;
   scales: readonly ScaleRow[] | null; // { id, low, high, point: 1 to 5, label }
   loading?: boolean;
 }
@@ -382,9 +388,9 @@ The right half of `mock/frame.png`.
 <!-- prettier-ignore -->
 | Body | Tallest measured | Room |
 | --- | --- | --- |
-| Quotes, one field (market) and two | 239, 353 | 248, 360 |
-| Sentence of seven lines, of five, a name | 389, 335, 274 | 392, 344, 280 |
-| Scales | 458 | 464 |
+| Quotes, one field (market) and two | 246, 353 | 248, 360 |
+| Sentence of seven lines, of five, a name | 416, 361, 300 | 416, 368, 304 |
+| Scales, the words or a draft quoted whole | 496 | 496 |
 | Picture of a kind | 290 | 296 |
 | Logo mark, colour, type | 367, 263, 296 | 376, 296, 304 |
 | Later, set by their own cards. Used here to try the rule | | wording 336, mood board 360, brand in use 560 wide and 360, book 480 wide and 416, a chapter 264 |
@@ -523,7 +529,7 @@ New stories: `CanvasNode` with a frame in seven states, three sizes, near and fa
 - **13. The menu has a key:** Shift+F10 on a focused card, until ORV-381 settles the way into a card. Its button takes 44 px under a coarse pointer and never less than 24 on screen.
 - **14. A jump from the menu is the person's move:** the board tells its host, and B1 leaves the camera alone from then on.
 - **15. Words a person has typed and not saved** are said in the footer also while the node is drafted.
-- **16. The rooms are measured again** on each node's own longest name, state, maker and action, in both languages, with the quoted personality and the unsaved line where a node can have them. Two quoted fields have 360 everywhere.
+- **16. The rooms are measured again** on each node's own longest name, state, maker and action, in both languages, with the quoted personality and the unsaved line where a node can have them. Two quoted fields have 360 everywhere. Measured so (2026-12-25): market 248, two fields 360, a sentence of seven lines 416, of five 368, a name 304, scales 496; section 11 holds them. The longest case of each is Out of date in English with words not saved. This replaces the 464 of the note above, and the zoom sums of section 11 were worked out on the older rooms.
 - **17. A failed or out of date card keeps its edge under the pointer.**
 - **18. The small map of ORV-379 reads a framed node's state too:** drafted, failed and out of date in their colours.
 

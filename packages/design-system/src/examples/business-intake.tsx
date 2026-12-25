@@ -104,6 +104,9 @@ export function BusinessIntakeScreen({
   const locale = useLocale();
   const costId = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  const costRef = useRef<HTMLParagraphElement>(null);
+  // The cost line's height at the press: the shorter saving words keep it, so nothing below moves.
+  const [costHeight, setCostHeight] = useState<number>();
   const [values, setValues] = useState<Values>(EMPTY);
   const [shown, setShown] = useState<readonly IntakeProblem[]>(problems ?? []);
   const [seen, setSeen] = useState(problems);
@@ -132,6 +135,7 @@ export function BusinessIntakeScreen({
       return;
     }
     setShown([]);
+    if (runCents !== undefined) setCostHeight(costRef.current?.offsetHeight);
     onSubmit?.(check.intake);
   };
 
@@ -208,7 +212,13 @@ export function BusinessIntakeScreen({
               >
                 {runCents === undefined ? m.business.intake.submit : m.business.intake.submitRun}
               </Button>
-              <p id={costId} role="status" className={FIELD_NOTE}>
+              <p
+                id={costId}
+                ref={costRef}
+                role="status"
+                className={FIELD_NOTE}
+                style={pending && costHeight !== undefined ? { minHeight: costHeight } : undefined}
+              >
                 {runCents === undefined ? (
                   pending ? (
                     m.business.intake.pending

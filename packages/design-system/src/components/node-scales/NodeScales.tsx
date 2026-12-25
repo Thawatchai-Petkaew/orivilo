@@ -1,6 +1,7 @@
 "use client";
 
-import { Skeleton, SkeletonGroup } from "../skeleton/Skeleton";
+import { FillEmptyIcon } from "../icons";
+import { Skeleton } from "../skeleton/Skeleton";
 import { Tag } from "../tag/Tag";
 
 export interface ScaleRow {
@@ -10,17 +11,24 @@ export interface ScaleRow {
   high: string;
   /** The place between them; 3 is the middle, where neither end is heavier. */
   point: 1 | 2 | 3 | 4 | 5;
-  /** What a screen reader hears for the whole row, "3 of 5, in the middle" with its axis. */
+  /**
+   * What a screen reader hears for the whole row: its axis first, then the point, so that a point
+   * in the middle still says which scale it is ("From Serious to Playful: 3, in the middle").
+   */
   label: string;
 }
 
 export interface NodeScalesProps {
   /** Up to five short words; texts of a person or a model. */
   traits: readonly string[];
-  /** The person's own sentence, quoted in place of the words. */
-  said?: string | null | undefined;
-  /** The feeling to avoid under its name. */
-  avoid?: { label: string; text: string } | null | undefined;
+  /** A whole sentence quoted in place of the words; `own` when the person wrote it. */
+  said?: { text: string; own: boolean } | null | undefined;
+  /** The name of the three words, shown where there are none. */
+  wordsLabel: string;
+  /** The feeling to avoid under its name; `text` is `null` where it was not given. */
+  avoid: { label: string; text: string | null };
+  /** What the three words or the feeling say where they were not given. */
+  missing: string;
   /** `null` where there are no scales: no empty track is drawn. */
   scales: readonly ScaleRow[] | null;
   loading?: boolean | undefined;
@@ -32,10 +40,19 @@ const STOPS = [1, 2, 3, 4, 5] as const;
  * A personality as words, the feeling to avoid and scales one reads and does not move (ORV-380
  * design 6.3). Not a control. A row is its `label` to a screen reader and its picture to the eye.
  */
-export function NodeScales({ traits, said, avoid, scales, loading = false }: NodeScalesProps) {
+export function NodeScales({
+  traits,
+  said,
+  wordsLabel,
+  avoid,
+  missing,
+  scales,
+  loading = false,
+}: NodeScalesProps) {
+  // A node being drafted says so itself, so the grey shapes are silent.
   if (loading) {
     return (
-      <SkeletonGroup className="ds-node-scales">
+      <div className="ds-node-scales">
         <div className="ds-node-scales__traits">
           <Skeleton shape="block" className="h-8 w-20" />
           <Skeleton shape="block" className="h-8 w-20" />
@@ -44,15 +61,26 @@ export function NodeScales({ traits, said, avoid, scales, loading = false }: Nod
         {STOPS.map((line) => (
           <Skeleton key={line} className="w-full" />
         ))}
-      </SkeletonGroup>
+      </div>
     );
   }
+  const gap = (label: string) => (
+    <p className="ds-node-scales__none">
+      <span className="ds-node-scales__avoid-label">{label}</span>
+      <span className="ds-node-scales__gap">
+        <FillEmptyIcon />
+        {missing}
+      </span>
+    </p>
+  );
   return (
     <div className="ds-node-scales">
       {said ? (
-        <p className="ds-node-scales__said">
-          <bdi>{said}</bdi>
-        </p>
+        <div className="ds-node-scales__said" data-own={said.own ? "" : undefined}>
+          <p className="ds-node-scales__said-text">
+            <bdi>{said.text}</bdi>
+          </p>
+        </div>
       ) : traits.length > 0 ? (
         <div className="ds-node-scales__traits">
           {traits.map((trait, index) => (
@@ -61,13 +89,17 @@ export function NodeScales({ traits, said, avoid, scales, loading = false }: Nod
             </bdi>
           ))}
         </div>
-      ) : null}
-      {avoid ? (
+      ) : (
+        gap(wordsLabel)
+      )}
+      {avoid.text === null ? (
+        gap(avoid.label)
+      ) : (
         <p className="ds-node-scales__avoid">
           <span className="ds-node-scales__avoid-label">{avoid.label}</span>
           <bdi className="ds-node-scales__feel">{avoid.text}</bdi>
         </p>
-      ) : null}
+      )}
       {scales ? (
         <ul className="ds-node-scales__rows">
           {scales.map(({ id, low, high, point, label }) => (

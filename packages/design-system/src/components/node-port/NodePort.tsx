@@ -26,6 +26,8 @@ export interface NodePortProps {
    * and the accessible name are both this text, in place of the kind and `port.label`.
    */
   name?: string | undefined;
+  /** Its place in its side's list, from 0: a framed node spreads the names it shows from far. */
+  index?: number | undefined;
 }
 
 const PATHS: Record<PortShape, string> = {
@@ -57,6 +59,7 @@ export function NodePort({
   disabled = false,
   rowY,
   name: ownName,
+  index,
 }: NodePortProps) {
   const nodeId = useNodeId() ?? "";
   const board = useBoard();
@@ -108,13 +111,21 @@ export function NodePort({
       data-direction={direction}
       data-state={state}
       data-row={port.row}
-      style={rowY === undefined ? undefined : ({ "--_port-y": `${rowY}px` } as CSSProperties)}
+      style={
+        rowY === undefined && index === undefined
+          ? undefined
+          : ({
+              "--_port-y": rowY === undefined ? undefined : `${rowY}px`,
+              "--_i": index,
+            } as CSSProperties)
+      }
     >
       <Handle
         type={direction === "input" ? "target" : "source"}
         position={direction === "input" ? Position.Left : Position.Right}
         id={port.id}
         isConnectable={state !== "disabled"}
+        isConnectableStart={state !== "disabled"}
         role="img"
         aria-label={name}
         className="ds-port__handle"

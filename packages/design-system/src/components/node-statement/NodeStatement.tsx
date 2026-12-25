@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Skeleton, SkeletonGroup } from "../skeleton/Skeleton";
-import { graphemes, statementFit } from "./fit";
+import { Skeleton } from "../skeleton/Skeleton";
+import { graphemes, mergeRuns, statementFit } from "./fit";
 
 /** A run that stays on one line is this long at most, in graphemes. */
 const WHOLE_RUN = 14;
@@ -18,7 +18,10 @@ interface NodeStatementText {
 export type NodeStatementProps = NodeStatementText &
   (
     | {
-        /** Runs of the text that are the person's own, in order, as UTF-16 offsets. */
+        /**
+         * Runs of the text that are the person's own, in order of their start, as UTF-16 offsets.
+         * Two that share words are one mark.
+         */
         own: readonly { start: number; end: number }[];
         /** The legend and the lead of the hidden line, "From your answers". */
         ownLabel: string;
@@ -39,19 +42,20 @@ export function NodeStatement({
   lines = 7,
   loading = false,
 }: NodeStatementProps) {
+  // A node being drafted says so itself, so the grey lines are silent.
   if (loading) {
     return (
-      <SkeletonGroup className="ds-node-statement">
+      <div className="ds-node-statement">
         <Skeleton className="w-full" />
         <Skeleton className="w-full" />
         <Skeleton className="w-3/5" />
-      </SkeletonGroup>
+      </div>
     );
   }
   const parts: ReactNode[] = [];
   const runs: string[] = [];
   let at = 0;
-  for (const { start, end } of own ?? []) {
+  for (const { start, end } of mergeRuns(own ?? [])) {
     const run = text.slice(start, end);
     runs.push(run);
     parts.push(
