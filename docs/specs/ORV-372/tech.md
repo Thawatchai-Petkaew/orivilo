@@ -1,9 +1,9 @@
 ---
 issue: ORV-372
-spec: docs/specs/ORV-372/spec.md v2.1
+spec: docs/specs/ORV-372/spec.md v2.2
 design: docs/specs/ORV-372/design.md
 adr: docs/adr/0009-ai-through-openrouter.md and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 7
-version: 2.1
+version: 2.2
 author: architect
 date: 2026-12-25
 ---
@@ -136,7 +136,7 @@ The last column is the PR that brings the logo mark's cell. The whole column of 
 | Brand words   | The values by name, then how the brand speaks. Never the messages, slogans or samples: a picture model would draw them | The stored draft (check: ORV-376)     |
 
 - **One text is either the person's or a draft.** What the person gave is never mixed with what AI read: if they answered only one of the two questions on the audience, the text is that answer.
-- **An entry is `{ from, text }` and nothing else,** as `linked-texts.ts` has it. No status goes into the request or the record: the form is strict, no prompt explains such a key, and an app from before this card could not open the result.
+- **An entry is `{ from, text }` and nothing else,** as `linked-texts.ts` has it. No status goes into the request or the record: the form is strict, no prompt explains such a key, and an app from before this card could not open the result. ADR 0009 (ORV-362) asks for a draft to be marked as one when it feeds another job; the addition in section 7 says why this one goes in without.
 - **No text** for a Positioning or a Personality that the person skipped, also when a stored draft holds one, and none from a reading under the floor (`belowFloor`), which the board itself calls too uncertain to use. An Audience that was left empty in the form also has the state `skipped` in the view (`place.ts`), but nobody skipped it: there AI's reading is the text.
 - **The words of a personality are the same string before and after the person agrees,** joined by ", " as `foundation.ts` stores an agreed draft. Otherwise agreeing would mark the logo out of date though nothing changed.
 - **Scales only.** The scales reach the logo already, by the look words of ORV-370. So a personality without words answers `used`. With all five scales in the middle it answers `empty`. (Check: if the look words can be empty while a scale is set, that is `empty` too.)
@@ -150,7 +150,7 @@ The last column is the PR that brings the logo mark's cell. The whole column of 
 1. `open` (`packages/auth/src/business.ts`) reads the links first, in the same transaction, and hands them to what finds the pictures (`mood.ts`, and the logo's rounds). `OpenedProject` gains `links: BoardLink[]`. Unlike the board of ORV-382 they are read for every caller, because every door that draws needs them.
 2. The doors draw from the frame of that same read. `apps/web/server/logo-door.ts` builds the logo's frame with `logoFrameOf(viewOfOpened(opened))`, the line ORV-363 brings. **Whoever merges ORV-363 onto round 1 carries that line over into this file:** it was written in `logo-actions.ts`, from which the door has moved, and taking round 1's side of the conflict loses it without a sound.
 3. `viewOfOpened` (`apps/web/app/business/data.ts`) passes the links. In `SavedBusiness` the key is optional like its neighbours (some 240 calls, almost all in tests, pass none), so no type check finds a caller that forgets it. A test does: of the files of `apps/web` that are not tests, only `data.ts` imports `toBusinessView`.
-4. The caller of a door names a project and nothing else.
+4. The caller of a door names the project, and since ORV-388 it may hand over the person's wish for one round (section 10 of its tech notes). It never hands over a linked text: the door reads those from the store.
 
 **Other brands' names.** ADR 0009 point 6 wants no other brand's name in a request for a picture, and ADR 0018 decides for the mood board that a name is taken out and the rest is drawn. A linked text follows that in both targets:
 
@@ -227,7 +227,7 @@ The builder of the second PR adds these, dated on the day, with the names of the
 
 > Addition (ORV-372): a person may add a node's text to a request for pictures by drawing a link. Until now code alone chose what a draft reads. From here on a person may add a source to the mood board or the logo mark, when all of these hold: the pair of nodes is in the closed list of `business/links.ts`; at most three such links go into one node, and none in a circle; the link is stored, and the server reads it, judges it again and makes the text itself from the stored rows; the text goes in as one entry, the node and the text, under a length cap, as JSON in the data part of the prompt and never in the system prompt; the result records the entry, and is marked when it changes.
 >
-> **Pairs of jobs,** opened by such a link and by nothing else: `business-read` (the audience as AI read it, when the person answered neither question) and `positioning-draft` (option 1, while the person has picked none), each into `logo-image` and `mood-image`; `brand-draft` (now also the words of the personality) into `logo-image`; and `verbal-draft` (the values by name and how the brand speaks) into `mood-image`. A stored draft goes in only when it was parsed again on read and belongs to the newest intake. Any other pair needs its own addition.
+> **Pairs of jobs,** opened by such a link and by nothing else: `business-read` (the audience as AI read it, when the person answered neither question) and `positioning-draft` (option 1, while the person has picked none), each into `logo-image` and `mood-image`; `brand-draft` (now also the words of the personality) into `logo-image`; and `verbal-draft` (the values by name and how the brand speaks) into `mood-image`. A stored draft goes in only when it was parsed again on read and belongs to the newest intake. It goes in without the mark "draft" that the addition of 2026-12-24 (ORV-362) asks for: that mark keeps a job that writes words from taking a draft for a fact, and a picture states none. What a person sees stays marked: every picture is labelled as AI's, and its round keeps each linked text. Any other pair needs its own addition.
 >
 > **Two earlier lines hold from here on for a request without a link:** for the logo "The drafted personality reaches the picture only as a colour family that fixed rules choose, never as text", and for the mood board "No positioning draft and no colour draft goes in". The tests that hold them, `logo-image.test.ts` and `mood-image.test.ts`, say so and gain the case with a link.
 >

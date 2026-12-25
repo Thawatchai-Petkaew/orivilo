@@ -113,6 +113,7 @@ const T = {
     madeBy: "AI ร่าง คุณเป็นคนเลือก",
     byRule: "ได้จากกฎ",
     logoLabel: "โลโก้เป็นภาพร่างจาก AI ยังไม่ใช่ไฟล์เวกเตอร์",
+    photoLabel: "ภาพจาก AI ไม่ใช่ภาพถ่ายสถานที่หรือคนจริง",
     lookTitle: "แนวภาพ",
     lookLead: "ภาพทุกภาพของแบรนด์อยู่ในชุดเดียวกัน",
     sampleSite: "ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง",
@@ -149,6 +150,7 @@ const T = {
     madeBy: "Drafted by AI, chosen by you",
     byRule: "Worked out by rules",
     logoLabel: "The logo is an AI draft picture, not a vector file",
+    photoLabel: "AI pictures, not photos of a real place or person",
     lookTitle: "Picture style",
     lookLead: "Every picture of the brand belongs to one set",
     sampleSite: "Sample, this website does not exist yet",
@@ -180,11 +182,15 @@ const T = {
   },
 };
 
-/** The four corners of ORV-361. `c` holds the paint of each: hs, he, fs, fe. */
-function frame(b, n, c, { rule = false, logo = true, name } = {}) {
+/**
+ * The four corners of ORV-361. `c` holds the paint of each: hs, he, fs, fe. `photo` puts the label of
+ * the AI pictures in the row of the logo's label, before it, so that one keeps its place.
+ */
+function frame(b, n, c, { rule = false, logo = true, photo = false, name } = {}) {
   const t = T[b.lang];
+  const labels = [photo && t.photoLabel, logo && t.logoLabel].filter(Boolean);
   return `<div class="hd"><span class="row" style="gap:10px;color:${c.hs}">${mark(b, "symbol", "height:26px")}${t.book}</span><span style="color:${c.he}">${t.part}</span></div>
-<div class="ft one"><span style="color:${c.fs}">${rule ? t.byRule : t.madeBy}</span>${logo ? `<span class="t14" style="color:${c.fe}">${t.logoLabel}</span>` : ""}</div>
+<div class="ft one"><span style="color:${c.fs}">${rule ? t.byRule : t.madeBy}</span>${labels.length ? `<span class="row t14" style="gap:28px;color:${c.fe}">${labels.map((l) => `<span>${l}</span>`).join("")}</span>` : ""}</div>
 <div class="ft two"><span class="nm" style="color:${c.fs}${name ? `;max-width:${name}px` : ""}">${esc(b.name)} ${t.draft}</span><span style="color:${c.fe}">${n}</span></div>`;
 }
 const all = (paint) => ({ hs: paint, he: paint, fs: paint, fe: paint });
@@ -229,7 +235,7 @@ export const PAGES = {
       return `<div class="pg" style="background:${flood(c)};color:${c.onSig}">${giant(b, "width:800px;right:-210px;top:-225px", c.onSig)}${line}${logo(alone)}${frame(b, 37, all(c.onSig))}</div>`;
     }
     const corner = { hs: "var(--top)", he: "var(--top)", fs: "var(--foot)", fe: "var(--foot)" };
-    return `<div class="pg onpic" data-src="${b.pictures[0]}" data-dark="${c.ink}" data-light="${c.white}" style="color:var(--top)">${picture(b.pictures[0], "inset:0")}<div class="a veil" style="inset:0"></div>${line}${logo("color:var(--foot)")}${frame(b, 37, corner)}</div>`;
+    return `<div class="pg onpic" data-src="${b.pictures[0]}" data-dark="${c.ink}" data-light="${c.white}" style="color:var(--top)">${picture(b.pictures[0], "inset:0")}<div class="a veil" style="inset:0"></div>${line}${logo("color:var(--foot)")}${frame(b, 37, corner, { photo: true })}</div>`;
   },
 
   /** 38, the picture style. It needs a mood board; without one the page asks for it. */
@@ -252,7 +258,7 @@ export const PAGES = {
         [940, 413.2, 288.8, 290.8],
       ],
     }[shown.length];
-    return `<div class="pg" style="background:${c.paper};color:${c.ink}">${frame(b, 38, all(c.muted), { logo: false })}
+    return `<div class="pg" style="background:${c.paper};color:${c.ink}">${frame(b, 38, all(c.muted), { logo: false, photo: true })}
 <div class="a" style="${box(51.2, 150, 352)}"><h2>${t.lookTitle}</h2><p class="b" style="margin-top:14px;color:${c.muted}">${phrases(t.lookLead)}</p>
 <div class="chips" data-steps="27,24,21,18" style="width:352px">${b.look.map((w) => `<b class="chip" style="background:${c.sig};color:${c.onSig}"><span>${esc(w)}</span></b>`).join("")}</div></div>
 ${shown.map((src, i) => picture(src, `${box(...at[i])}border-radius:22px`)).join("")}</div>`;
@@ -270,7 +276,7 @@ ${shown.map((src, i) => picture(src, `${box(...at[i])}border-radius:22px`)).join
     const back = b.pictures
       ? `${picture(b.pictures[0], "inset:0", "50% 70%")}<div class="a" style="inset:0;background:#0003"></div>`
       : stand(b, c, "50% 46%", "width:520px;left:70px;top:-60px");
-    return `<div class="pg" style="background:${c.ink};color:${c.paper}">${frame(b, 39, all(c.mutedDark))}
+    return `<div class="pg" style="background:${c.ink};color:${c.paper}">${frame(b, 39, all(c.mutedDark), { photo: !!b.pictures })}
 <div class="a r" style="${box(51.2, 102.4, 660, 290.8)}">${back}<div class="a card" style="left:88px;top:50%;transform:translateY(-50%);width:484px;background:${c.white};color:${c.ink}">${sym ? tile(b, 66, 17, c.sig, c.onSig) : ""}<div style="min-width:0"><b class="t21 nm">${esc(b.name)}</b><p class="s clamp3">${phrases(b.messages?.[0] ?? b.idea)}</p></div></div></div>
 <div class="a r" style="${box(731.2, 102.4, 497.6, 290.8)}background:${c.sig}"><div class="a" style="left:48px;right:-30px;top:84px;height:260px;background:${c.paper};border-radius:18px 0 0 0;color:${c.ink}"><div class="row" style="gap:12px;padding:16px 22px;font:500 18px var(--body)">${mark(b, "symbol", `width:26px;color:${c.logoOnPaper}`)}<span class="nm">${esc(b.name)}</span></div><div style="margin:0 20px;padding:12px 22px;border-radius:99px;background:${c.bar};font:400 18px var(--body);color:${c.muted}">${t.sampleSite}</div></div></div>
 ${sym ? `<div class="a r mid" style="${box(51.2, 413.2, 330, 290.8)}background:${c.sigDark}">${tile(b, 168, 40, c.ink, c.paper)}</div>` : ""}
@@ -287,7 +293,7 @@ ${sym ? `<div class="a r mid" style="${box(51.2, 413.2, 330, 290.8)}background:$
       : `<div class="a" style="${at};overflow:hidden">${stand(b, c, "60% 50%", "width:620px;left:60px;top:-20px", 0.22)}${b.logo.symbol ? "" : `<div class="a mid" style="inset:0">${mark(b, "whole", `width:300px;color:${c.onSig}`)}</div>`}</div>`;
     const line = bookLine(b);
     const text = b.messages?.find((m) => m !== line) ?? b.positioning;
-    return `<div class="pg" style="background:${c.sig};color:${c.onSig}">${frame(b, 40, all(c.onSig))}
+    return `<div class="pg" style="background:${c.sig};color:${c.onSig}">${frame(b, 40, all(c.onSig), { photo: !!b.pictures })}
 <div class="a win" style="${box(130, 102.4, 1020, 601.6)}background:${c.paper};color:${c.ink}"><div class="row bar" style="background:${c.bar}">${`<i style="background:${c.dot}"></i>`.repeat(3)}<span style="background:${c.white};color:${c.muted}">${t.sampleSite}</span></div>
 <div class="row" style="justify-content:space-between;height:76px;padding:0 40px;font:500 18px var(--body)">${beside(b, 36, `color:${c.logoOnPaper}`)}<span class="row" style="gap:32px">${t.nav.map((w) => `<span>${w}</span>`).join("")}</span></div>
 ${side}<div class="a col" style="${box(40, 122, 440, 480)}">${fit(line, [58, 48, 40, 34, 28, 24], `width:440px;max-height:232px;${apart(b, 1.25)}`, "h")}<p class="b clamp4" style="color:${c.muted};margin:16px 0 26px">${phrases(text)}</p><b class="btn" style="background:${c.sig};color:${c.onSig}">${t.more}</b></div></div></div>`;
@@ -305,7 +311,7 @@ ${side}<div class="a col" style="${box(40, 122, 440, 480)}">${fit(line, [58, 48,
     const top = b.pictures
       ? picture(b.pictures[1] ?? b.pictures[0], "left:0;right:0;top:0;height:328px")
       : `<div class="a" style="left:0;right:0;top:0;height:328px;overflow:hidden">${stand(b, c, "50% 50%", "width:470px;left:-46px;top:-50px", 0.24)}${b.logo.symbol ? "" : `<div class="a mid" style="inset:0">${mark(b, "whole", `width:250px;color:${c.onSig}`)}</div>`}</div>`;
-    return `<div class="pg" style="background:${c.paper};color:${c.ink}">${frame(b, 42, all(c.muted))}<div class="a" style="${box(51.2, 104)}"><h2>${t.postsTitle}</h2><p class="b" style="margin-top:6px;color:${c.muted}">${t.postsLead}</p></div>
+    return `<div class="pg" style="background:${c.paper};color:${c.ink}">${frame(b, 42, all(c.muted), { photo: !!b.pictures })}<div class="a" style="${box(51.2, 104)}"><h2>${t.postsTitle}</h2><p class="b" style="margin-top:6px;color:${c.muted}">${t.postsLead}</p></div>
 <div class="a r" style="${box(51.2, y, 379.2, h)}background:${c.sig};color:${c.onSig}">${fit(said, [50, 42, 36, 30, 26, 22], `${box(36, 36, 307, 250)}${apart(b, 1.28)}`, "h a")}${small(b, wide(b) ? 180 : 112, 64, "position:absolute;left:36px;bottom:34px")}</div>
 <div class="a r" style="${box(450.4, y, 379.2, h)}background:${c.sigDark};color:${c.onSigDark}">${top}<div class="a row" style="left:32px;right:30px;top:328px;height:144px;gap:18px;justify-content:space-between">${fit(second, [33, 28, 24, 21], `width:${b.logo.symbol ? 246 : 317}px;max-height:110px;${apart(b, 1.34)}`, "h")}${mark(b, "symbol", "width:54px")}</div></div>
 <div class="a r" style="${box(849.6, y, 379.2, h)}background:${c.ink};color:${c.sigDark}">${third ? `${fit(third, [36, 32, 28, 24], `${box(36, 36, 307, 300)}${apart(b, 1.34)}`, "h a")}${mark(b, b.logo.name ? "name" : "whole", `position:absolute;left:36px;bottom:42px;width:160px;color:${c.paper}`)}` : `<div class="a mid" style="inset:0">${small(b, 236, 150, "")}</div>`}</div></div>`;
