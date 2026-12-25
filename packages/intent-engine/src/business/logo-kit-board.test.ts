@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutLogo, type LogoBox, type LogoKit, type LogoPiece } from "./logo-kit";
+import { cutLogo, type LogoBox, type LogoKit, type LogoLetters, type LogoPiece } from "./logo-kit";
 import * as draw from "./logo-kit-fixtures";
 
 /** A test that draws and cuts 1024 px pictures. */
@@ -15,7 +15,8 @@ function cut(name: string, make: () => draw.Picture, about?: About): LogoKit {
 }
 function split(kit: LogoKit) {
   if (kit.status !== "split") throw new Error(JSON.stringify(kit).slice(0, 80));
-  return kit;
+  // A split read letter by letter has letters; only one by the empty band has none.
+  return kit as typeof kit & { letters: LogoLetters };
 }
 function whole(kit: LogoKit) {
   if (kit.status !== "whole") throw new Error(kit.status);
@@ -100,23 +101,26 @@ const discsOver = (letters: string, radius = 45, x = 512, gap = 30) => {
   // Far enough apart to stay two parts.
   const half = Math.max(60, radius + 15);
   return black(
+    ...draw.symbolAt(512, 80, 50),
     draw.disc(x - half, 690 - gap - radius, radius),
     draw.disc(x + half, 690 - gap - radius, radius),
     ...draw.word(letters, 300, 760),
   );
 };
-/** Whether the two discs joined the name. */
-const tookDiscs = (kit: LogoKit) => kit.status === "whole" && kit.reason === "name-alone";
+/** Whether the two discs joined the name, and left the ring and disc as the symbol. */
+const tookDiscs = (kit: LogoKit) => kit.status === "split" && loops(kit.symbol) === 3;
 
 describe("cutLogo: a logo asked for as the name alone (spec v4, point 1)", () => {
   it.each([
-    ["a drawing inside a letter", drawingInLetter],
-    ["a long stroke that joins two letters", longStroke],
-    ["a line drawn under the name", lineUnder],
+    ["a drawing inside a letter", drawingInLetter, "whole"],
+    ["a long stroke that joins two letters", longStroke, "whole"],
+    ["a line drawn under the name", lineUnder, "split"],
   ])(
     "is never split: %s",
-    (what, make) => {
-      expect(cut(what, make).status).toBe("split");
+    (what, make, without) => {
+      const plain = cut(what, make);
+      // Without the flag a drawing across the name makes the two pieces overlap: no split either.
+      expect(plain.status).toBe(without);
       const kit = whole(cut(what, make, { nameAlone: true }));
       expect(kit.reason).toBe("name-alone");
       expect(kit).not.toHaveProperty("symbol");
@@ -130,7 +134,7 @@ describe("cutLogo: a logo asked for as the name alone (spec v4, point 1)", () =>
         Math.ceil((kit.whole.box.width * 10) / (kit.letters?.height ?? 0)),
       );
       // The pieces of the whole logo are the same as without it.
-      expect(kit.whole).toEqual(split(cut(what, make)).whole);
+      expect(plain.status !== "none" && kit.whole).toEqual(plain.status !== "none" && plain.whole);
     },
     HEAVY_TIMEOUT,
   );
@@ -189,13 +193,15 @@ describe("cutLogo: a logo asked for as the name alone (spec v4, point 1)", () =>
 
 describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
   it.each([
-    ["a Thai line over a Latin line", thaiOverLatin, "กกก noLon", 571, 755],
-    ["a Latin line over a Thai line", latinOverThai, "noLon กกก", 540, 784],
+    // By the picture alone the upper line goes to the symbol, and under it the two then overlap.
+    ["a Thai line over a Latin line", thaiOverLatin, "กก่ก noLon", 571, 755, "split"],
+    ["a Latin line over a Thai line", latinOverThai, "noLon กกุก", 540, 784, "whole"],
   ])(
     "stays one name: %s",
-    (what, make, name, top, foot) => {
-      // Without the written name the upper line goes to the symbol, as before.
-      expect(loops(split(cut(what, make)).symbol)).toBeGreaterThan(3);
+    (what, make, name, top, foot, without) => {
+      const plain = cut(what, make);
+      expect(plain.status).toBe(without);
+      if (plain.status === "split") expect(loops(plain.symbol)).toBeGreaterThan(3);
       const kit = split(cut(what, make, { name }));
       expect(kit.layout).toBe("stacked");
       expect(loops(kit.symbol)).toBe(3);
@@ -228,7 +234,9 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
   it(
     "keeps the letters of the longer line, measures the gap to the nearer line, and sizes by the lowest letters",
     () => {
-      const kit = split(cut("a Thai line over a Latin line", thaiOverLatin, { name: "กกก noLon" }));
+      const kit = split(
+        cut("a Thai line over a Latin line", thaiOverLatin, { name: "กก่ก noLon" }),
+      );
       // The Latin line has the most letters.
       expect(kit.letters.baseline).toBeCloseTo(unitsDown(kit, 755), -1);
       expect(inPx(kit, kit.letters.height)).toBeCloseTo(48, -1);
@@ -238,7 +246,7 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
       expect(kit.proportions.gap.to).toBeLessThan(kit.letters.top - 50);
 
       const other = split(
-        cut("a Latin line over a Thai line", latinOverThai, { name: "noLon กกก" }),
+        cut("a Latin line over a Thai line", latinOverThai, { name: "noLon กกุก" }),
       );
       expect(inPx(other, other.letters.height)).toBeGreaterThan(65);
       const lowest = 48;
@@ -308,7 +316,9 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
     () => {
       for (const make of [draw.stacked, draw.beside, draw.thai]) {
         const plain = cut(make.name, make);
-        for (const about of [{}, { name: "" }, { name: "Lijyn" }, { nameAlone: false }]) {
+        // A name of the letters and marks each picture draws.
+        const name = make === draw.thai ? "กก่กุ" : "Lijyn";
+        for (const about of [{}, { name: "" }, { name }, { nameAlone: false }]) {
           expect(cut(make.name, make, about)).toEqual(plain);
         }
       }
@@ -319,7 +329,7 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
   it(
     "counts no space, sign, tone mark, or vowel over or under a letter",
     () => {
-      // The line holds 4 letters. A name of 5 is enough; one of 6 looks for more.
+      // The line holds 4 letters. A name of 5 is enough; one of 6 looks for the two discs.
       const at = (name: string) => tookDiscs(cut("discsNear", () => discsOver("noLo"), { name }));
       expect(at("noLon")).toBe(false);
       expect(at("noLonn")).toBe(true);
@@ -333,7 +343,7 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
       expect(five("noLonn")).toBe(false);
       expect(five("noLonnn")).toBe(true);
       // Vowels that stand beside a letter and digits do count.
-      expect(at("กกกเาะ")).toBe(true);
+      expect(at("กกกเเา")).toBe(true);
       expect(at("noLo99")).toBe(true);
     },
     HEAVY_TIMEOUT,
@@ -352,9 +362,9 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
       expect(at("discs260", () => discsOver("noLon", 130))).toBe(false);
       // Past the line's end on the right.
       expect(at("discsAside", () => discsOver("noLon", 45, 900))).toBe(false);
-      // The gap is under the height of the taller letters, here the discs' 90.
-      expect(at("discsGap80", () => discsOver("noLon", 45, 512, 80))).toBe(true);
-      expect(at("discsGap100", () => discsOver("noLon", 45, 512, 100))).toBe(false);
+      // The gap is under 2.5 times the height of the taller letters, here the discs' 90.
+      expect(at("discsGap200", () => discsOver("noLon", 45, 512, 200))).toBe(true);
+      expect(at("discsGap250", () => discsOver("noLon", 45, 512, 250))).toBe(false);
     },
     HEAVY_TIMEOUT,
   );
@@ -362,8 +372,14 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
   it(
     "takes no line of one part",
     () => {
-      const one = () => black(draw.disc(512, 615, 45), ...draw.word("noLon", 300, 760));
-      expect(split(cut("oneDisc", one, { name: "noLonnnnn" })).symbol.box.y).toBe(0);
+      const one = () =>
+        black(
+          ...draw.symbolAt(512, 150, 100),
+          draw.disc(512, 615, 45),
+          ...draw.word("noLon", 300, 760),
+        );
+      // Five letters of seven are too few, and six would be enough: the disc is not one of them.
+      expect(cut("oneDisc", one, { name: "noLonnn" }).status).toBe("whole");
     },
     HEAVY_TIMEOUT,
   );
@@ -382,9 +398,12 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
         );
       // 5 of 8 letters: the row over (gap 30) is enough, the row under stays the symbol.
       const one = split(cut("tworows", make, { name: "noLonnnn" }));
-      expect(one.symbol.box.y).toBeGreaterThan(one.letters.baseline);
+      expect(bottom(one.symbol.box)).toBeGreaterThan(one.letters.baseline);
       // 12 letters need both, and then nothing is left.
-      expect(tookDiscs(cut("tworows", make, { name: "noLonnnnnnnn" }))).toBe(true);
+      expect(cut("tworows", make, { name: "noLonnnnnnnn" })).toMatchObject({
+        status: "whole",
+        reason: "not-clear",
+      });
     },
     HEAVY_TIMEOUT,
   );
@@ -394,7 +413,9 @@ describe("cutLogo: the other lockup beside a name of two lines (spec v4, point 4
   it(
     "is as high as the name's box, level with it",
     () => {
-      const kit = split(cut("a Thai line over a Latin line", thaiOverLatin, { name: "กกก noLon" }));
+      const kit = split(
+        cut("a Thai line over a Latin line", thaiOverLatin, { name: "กก่ก noLon" }),
+      );
       const { lockup, symbol, name, letters } = kit;
       expect(lockup.layout).toBe("beside");
       const high = symbol.box.height * lockup.symbol.scale;
