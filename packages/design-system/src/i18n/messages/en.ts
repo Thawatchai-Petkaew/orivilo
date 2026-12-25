@@ -1078,6 +1078,20 @@ export const en: Messages = {
     competitors: {
       coloursNotRead: "Competitors' colours are not part of this step.",
     },
+    frame: {
+      otherBrands: "Your other brands",
+      allBrands: "All brands",
+      answers: "Your answers from the form",
+      language: "Language",
+      top: "Brand and parts of the board",
+      part: "Go to {part}, {filled} of {total} filled",
+      tools: "Theme and Brand Book",
+      toLight: "Switch to the light theme",
+      toDark: "Switch to the dark theme",
+      book: "Brand Book",
+      line: "Where the work stands",
+      closeSteps: "Close the list of steps",
+    },
     board: {
       lede: "Built from what you told us. Each step builds on the ones before it.",
       savedAt: "Saved {date}",
@@ -1129,6 +1143,7 @@ export const en: Messages = {
         drafting: "Drafting",
         drawing: "Drawing",
         notDrafted: "Not drafted",
+        answered: "Answered",
       },
     },
     run: {
