@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { inWorkspace, type Tx } from "./client.ts";
 import {
   aiUsage,
+  boardItem,
   businessDraft,
   businessFoundationEntry,
   businessIntake,
@@ -99,6 +100,129 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
             and qual = '(workspace_id = current_setting(''app.workspace_id''::text, true))'`,
     );
     expect([...rows].map((r) => r.tablename).sort()).toEqual([...TENANT_TABLES].sort());
+  });
+  // ORV-382 tech notes section 2: the places and notes of a board are workspace data that the app role
+  // may change and delete. The database holds the form of each row, whatever the app lets through.
+  describe("board_item", () => {
+    const NOTE = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    const node = (id: string, workspaceId = "ws-a", projectId = "p-a") => ({
+      workspaceId,
+      projectId,
+      id,
+      kind: "node",
+      x: 0,
+      y: 0,
+      createdBy: "u-1",
+    });
+    const note = (id = NOTE, text: string | null = "ถามลูกค้าเรื่องราคา") => ({
+      ...node(id),
+      kind: "note",
+      text,
+    });
+
+    const failsWith = async (run: Promise<unknown>, code: string, constraint?: string) => {
+      const error = await run.then(
+        () => null,
+        (e: unknown) => e,
+      );
+      const cause = (error as { cause?: { code?: string; constraint_name?: string } } | null)
+        ?.cause;
+      expect(cause?.code).toBe(code);
+      if (constraint) expect(cause?.constraint_name).toBe(constraint);
+    };
+
+    beforeAll(async () => {
+      await t.admin
+        .insert(boardItem)
+        .values([node("audience"), node("audience", "ws-b", "p-b"), note()]);
+    });
+
+    it("lets the app role read, add, change and delete the rows of its own workspace only", async () => {
+      const inA = <T>(run: (tx: Tx) => Promise<T>) => inWorkspace(t.app, "ws-a", run);
+      await inA((tx) => tx.insert(boardItem).values(node("color")));
+      await inA((tx) => tx.update(boardItem).set({ x: 24 }));
+      const rows = await inA((tx) => tx.select().from(boardItem));
+      expect(rows.map((r) => [r.workspaceId, r.id, r.x]).sort()).toEqual([
+        ["ws-a", NOTE, 24],
+        ["ws-a", "audience", 24],
+        ["ws-a", "color", 24],
+      ]);
+      await inA((tx) => tx.delete(boardItem).where(eq(boardItem.id, "color")));
+      expect(await inA((tx) => tx.select().from(boardItem))).toHaveLength(2);
+      expect(await t.app.select().from(boardItem)).toEqual([]);
+      const [other] = await t.admin
+        .select()
+        .from(boardItem)
+        .where(eq(boardItem.workspaceId, "ws-b"));
+      expect(other?.x).toBe(0);
+      await failsWith(
+        inA((tx) => tx.insert(boardItem).values(node("color", "ws-b", "p-b"))),
+        "42501",
+      );
+    });
+
+    it("refuses a row whose project sits in another workspace", async () => {
+      await failsWith(
+        t.admin.insert(boardItem).values(node("color", "ws-a", "p-b")),
+        "23503",
+        "board_item_project_fk",
+      );
+    });
+
+    it("holds an id once in a project, and again in another", async () => {
+      await failsWith(t.admin.insert(boardItem).values(node("audience")), "23505");
+      await t.admin.insert(boardItem).values({ ...note(), workspaceId: "ws-b", projectId: "p-b" });
+    });
+
+    it.each<[string, string, Partial<typeof boardItem.$inferInsert>]>([
+      ["a kind outside the list", "board_item_kind_check", { ...note(), kind: "picture" }],
+      ["a node with a note's id", "board_item_id_check", node(NOTE)],
+      ["a note with a node's id", "board_item_id_check", note("color")],
+      ["an id with a capital", "board_item_id_check", node("Color")],
+      ["an id of 41 letters", "board_item_id_check", node("a".repeat(41))],
+      ["an id with a line break behind it", "board_item_id_check", node("color\n")],
+      ["a UUID of another version", "board_item_id_check", note(NOTE.replace("-469f", "-169f"))],
+      ["x past the range", "board_item_place_check", { ...node("color"), x: 20_001 }],
+      ["x before the range", "board_item_place_check", { ...node("color"), x: -20_001 }],
+      ["y past the range", "board_item_place_check", { ...node("color"), y: 20_001 }],
+      ["y before the range", "board_item_place_check", { ...node("color"), y: -20_001 }],
+      ["a text of 1,501 characters", "board_item_text_check", note(NOTE, "ก".repeat(1_501))],
+      ["a node with a text", "board_item_shape", { ...node("color"), text: "a" }],
+      ["a note without one", "board_item_shape", note(NOTE, null)],
+      [
+        "a removed note that keeps its words",
+        "board_item_shape",
+        { ...note(), removedAt: new Date() },
+      ],
+      ["a removed node", "board_item_shape", { ...node("color"), removedAt: new Date() }],
+    ])("refuses %s", async (_name, constraint, row) => {
+      await failsWith(
+        t.admin.insert(boardItem).values({ ...node("color"), ...row }),
+        "23514",
+        constraint,
+      );
+    });
+
+    it("keeps what stands on every bound", async () => {
+      const other = (n: number) => `${NOTE.slice(0, -1)}${n}`;
+      await t.admin
+        .insert(boardItem)
+        .values([
+          { ...node("a".repeat(40)), x: 20_000, y: -20_000 },
+          { ...note(other(1), "ก".repeat(1_500)), x: -20_000, y: 20_000 },
+          note(other(2), ""),
+          { ...note(other(3), ""), removedAt: new Date() },
+        ]);
+    });
+
+    it("goes with its project, by the cascade", async () => {
+      await t.admin.insert(project).values({ id: "p-e", workspaceId: "ws-a", name: "E project" });
+      await t.admin.insert(boardItem).values(node("audience", "ws-a", "p-e"));
+      await t.admin.delete(project).where(eq(project.id, "p-e"));
+      expect(await t.admin.select().from(boardItem).where(eq(boardItem.projectId, "p-e"))).toEqual(
+        [],
+      );
+    });
   });
   // ORV-121 row 13: AI usage records are workspace data. The app role adds and reads the rows of
   // the workspace it is scoped to, and can neither change nor delete one.
@@ -2801,6 +2925,7 @@ describe.runIf(HAS_TEST_DATABASE)("business tables under the host's default priv
   });
 
   it.each([
+    "board_item",
     "business_intake",
     "business_reading",
     "business_positioning_choice",

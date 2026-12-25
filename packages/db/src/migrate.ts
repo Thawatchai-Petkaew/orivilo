@@ -1,5 +1,6 @@
+import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createDb } from "./client.ts";
@@ -7,11 +8,28 @@ import { requireEnv } from "./env.ts";
 
 export const MIGRATIONS = fileURLToPath(new URL("../migrations", import.meta.url));
 
-/** Applies every migration as the owner role. Never run with the app's `DATABASE_URL`. */
+/** The entries of the migrations' journal, in their order. */
+export function readJournal(): readonly { idx: number; when: number; tag: string }[] {
+  return JSON.parse(readFileSync(path.join(MIGRATIONS, "meta/_journal.json"), "utf8")).entries;
+}
+
+/**
+ * Applies every migration as the owner role. Never run with the app's `DATABASE_URL`. The migrator
+ * skips an entry that is older than the newest one applied and says nothing, so a migration made
+ * early and merged late would never run: here that fails the run (ORV-382).
+ */
 export async function runMigrations(url: string) {
   const db = createDb(url);
   try {
     await migrate(db, { migrationsFolder: MIGRATIONS });
+    const rows = await db.execute<{ created_at: string }>(
+      sql`select created_at from drizzle.__drizzle_migrations`,
+    );
+    const applied = new Set(rows.map((row) => Number(row.created_at)));
+    const skipped = readJournal().filter((entry) => !applied.has(entry.when));
+    if (skipped.length > 0) {
+      throw new Error(`migrations were skipped: ${skipped.map((entry) => entry.tag).join(", ")}`);
+    }
   } finally {
     await db.$client.end();
   }

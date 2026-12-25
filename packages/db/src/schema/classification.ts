@@ -94,6 +94,19 @@ export const CLASSIFICATION = {
     createdBy: "personal", // user-ref
     createdAt: "internal", // record
   },
+  boardItem: {
+    workspaceId: "internal", // workspace-key
+    projectId: "internal", // row-key
+    id: "internal", // row-key
+    kind: "internal", // record
+    x: "internal", // record
+    y: "internal", // record
+    text: "personal", // free-text
+    removedAt: "internal", // record
+    createdBy: "personal", // user-ref
+    createdAt: "internal", // record
+    updatedAt: "internal", // record
+  },
   direction: {
     id: "internal", // row-key
     workspaceId: "internal", // workspace-key
