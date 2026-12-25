@@ -72,3 +72,20 @@ describe("the run in the exports", () => {
     expect(Object.keys(engine)).toContain(name);
   });
 });
+
+// ORV-388: the app's doors and its page ask the same rules of what the chat can change.
+describe("the change exports", () => {
+  it.each([
+    "CHANGE_NODES",
+    "CHANGE_TEXT_NODES",
+    "CHANGE_ESTIMATE",
+    "changeInputSchema",
+    "changeValueSchema",
+    "changeValueOf",
+    "changeKindOf",
+    "pictureHoldOf",
+    "pictureWishOf",
+  ])("exports %s", (name) => {
+    expect(Object.keys(engine)).toContain(name);
+  });
+});
