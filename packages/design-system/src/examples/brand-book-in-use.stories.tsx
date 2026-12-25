@@ -1,11 +1,13 @@
 import { type BookSheetId, SCENE_VIOLET } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
+import { th } from "../i18n/messages/th";
 import { expectPagesRead, type Form } from "./brand-book-audit";
 import { BARE, type BookFixture } from "./brand-book-fixtures";
 import { BrandBookPage } from "./brand-book-page";
+import { BrandBookScreen } from "./brand-book-screen";
 import { held } from "./brand-book-text";
 import { FixtureNote } from "./business-story-helpers";
 import {
@@ -22,6 +24,7 @@ import {
   IN_USE_UNCUT,
   IN_USE_WHITE,
   IN_USE_YELLOW,
+  inUseFixture,
   SCENES_AT,
 } from "./in-use-fixtures";
 import { scenesPainted } from "./in-use-scenes";
@@ -234,3 +237,42 @@ export const BrightBlue = story(IN_USE_BLUE, ALL, "en");
 export const White = story(IN_USE_WHITE, ALL, "en");
 /** No logo and no colour: each page says which page it waits for. */
 export const Asking = story(BARE, ALL, "th", "sheet", { flat: true });
+
+/** A colour no other story paints, so nothing is there before Print asks for it. */
+const PRINTED = inUseFixture("tea", { hex: "#2F6B4F" });
+
+/** Print waits for the photographs of every page, also of those far from the screen. */
+export const PrintWaitsForTheScenes: Story = {
+  render: () => (
+    <LocaleProvider locale="th">
+      <BrandBookScreen
+        access="ready"
+        boardHref="/business/fixture"
+        signInHref="/account"
+        book={PRINTED.book}
+        says={PRINTED.says}
+        pictures={{ sources: PRINTED.sources, picture: PRINTED.picture }}
+        kits={PRINTED.kits}
+        scenes={SCENES_AT}
+      />
+    </LocaleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const flat = () =>
+      canvasElement.querySelectorAll('[data-book-picture]:not([data-scene="painted"])').length;
+    await expect(flat()).toBeGreaterThan(0);
+    const real = window.print;
+    const left: number[] = [];
+    window.print = fn(() => void left.push(flat()));
+    try {
+      const [press] = within(canvasElement).getAllByRole("button", {
+        name: th.business.book.print,
+      });
+      await userEvent.click(press as HTMLElement);
+      await waitFor(() => expect(left).toEqual([0]), { timeout: PAINT_MS });
+      window.dispatchEvent(new Event("afterprint"));
+    } finally {
+      window.print = real;
+    }
+  },
+};
