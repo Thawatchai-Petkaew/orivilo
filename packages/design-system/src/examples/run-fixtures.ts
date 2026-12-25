@@ -149,6 +149,8 @@ export type RunMoment =
   | "start"
   | "positioning"
   | "brand"
+  | "colorMakingRuled"
+  | "colorFailed"
   | "logo"
   | "done"
   | "stopping"
@@ -259,6 +261,20 @@ const MOMENTS: Record<RunMoment, Spec> = {
   start: { events: [started] },
   positioning: { events: [started, claimed("positioning")] },
   brand: { events: [...afterPositioning, claimed("brand")], positioning: true },
+  // Competitors' colours, a personality and a core idea given before the run reaches colour: the
+  // rules' colour stands while AI's is made (ORV-363 row 8).
+  colorMakingRuled: {
+    events: [...afterPositioning, ...done("brand"), claimed("color")],
+    positioning: true,
+    brand: true,
+    choice: "own",
+    entries: agreedAll,
+  },
+  colorFailed: {
+    events: [...afterPositioning, ...done("brand"), claimed("color"), ended("color", "ai-failed")],
+    positioning: true,
+    brand: true,
+  },
   logo: { events: [...afterBrand, claimed("logo")], positioning: true, brand: true },
   done: finished,
   stopping: {
@@ -503,7 +519,11 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
   const hasColor =
     spec.brand === true &&
     spec.entries !== agreedAll &&
-    spec.events.some((e) => e.kind === "claimed" && (e.step === "color" || e.step === "logo"));
+    spec.events.some(
+      (e) =>
+        (e.kind === "claimed" && e.step === "logo") ||
+        (e.kind === "ended" && e.claimId === "claim-color" && e.outcome === "done"),
+    );
   const onColor = () => {
     const newest = newestByNode([]);
     const personalityThen = personality ?? personalityNow(newest, brandDraft);

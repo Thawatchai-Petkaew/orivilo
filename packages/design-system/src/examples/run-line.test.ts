@@ -2,11 +2,13 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n/LocaleProvider";
-import { messagesFor } from "../i18n/messages/index";
+import type { Locale } from "../i18n/locale";
+import { fill, messagesFor } from "../i18n/messages/index";
+import { nodeTitle } from "./business-text";
 import { nextStepOf } from "./next-step";
-import { NodeSlot, type RunHeld } from "./node-mark";
+import { draftedFor, failureTitle, nodeMarkOf, NodeSlot, type RunHeld } from "./node-mark";
 import { runFixture, type RunMoment } from "./run-fixtures";
-import { runLineOf } from "./run-line";
+import { boardLineOf, runLineOf } from "./run-line";
 import { RunLines } from "./run-lines.test-support";
 
 /** ORV-374 rows 4, 7, 8, 12 as pieces (ORV-368 design sections 5 and 8). Sample data. */
@@ -43,6 +45,35 @@ const buttons = (markup: string) =>
   [...markup.matchAll(/<(?:button|a)\b[^>]*data-variant="(\w+)"[^>]*>(.*?)<\/(?:button|a)>/g)].map(
     ([, variant, inner]) => `${variant}:${(inner ?? "").replace(/<[^>]*>/g, "")}`,
   );
+
+describe("while the colour is made (ORV-363 review R6, R7)", () => {
+  const made = (locale: Locale, moment: RunMoment) => {
+    const view = runFixture(locale, moment);
+    const step = nextStepOf(view);
+    return { view, line: boardLineOf(messagesFor(locale), locale, { view, step, held: free }) };
+  };
+  it("names the Colour node and marks its card, over the rules' colour", () => {
+    for (const locale of ["th", "en"] as const) {
+      const m = messagesFor(locale);
+      const { view, line } = made(locale, "colorMakingRuled");
+      expect(line?.quiet).toBe(fill(m.business.run.drafting, { nodes: nodeTitle(m, "color") }));
+      expect(nodeMarkOf(view, "color", free)).toEqual({ kind: "making" });
+    }
+  });
+  it("over the rules' colour, the rules' colour is what stands", () => {
+    expect(
+      runFixture("th", "colorMakingRuled").foundation.find((n) => n.id === "color"),
+    ).toMatchObject({ standing: { is: "person", by: "rules" } });
+  });
+  it("leaves the rules' colour as it is once the step is over", () => {
+    expect(draftedFor(runFixture("th", "settled"), "color")).toBe(false);
+  });
+  it("says a colour that failed, with its price on the button", () => {
+    const view = runFixture("th", "colorFailed");
+    expect(nodeMarkOf(view, "color", free)).toMatchObject({ kind: "failed", step: "color" });
+    expect(failureTitle(th, "th", view, "color")).toContain(nodeTitle(th, "color"));
+  });
+});
 
 describe("runLineOf: which state of the table the run is in", () => {
   it.each([

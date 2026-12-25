@@ -28,6 +28,7 @@ import {
 } from "@orivilo/intent-engine";
 import { blackRoundOf } from "./logo-mark-fixtures";
 import { runFixture, type RunMoment } from "./run-fixtures";
+import { ColorView } from "./color-view";
 import type { NodeFrame } from "../components/canvas-board/graph";
 import { heldForMarks } from "./run-frame";
 
@@ -635,5 +636,37 @@ describe("what the run holds back, on the board's cards", () => {
       word: th.business.run.offline,
       ink: "primary",
     });
+  });
+});
+
+// ORV-363 review R2: a colour the rules carry has no words of its own in the signature field.
+describe("the signature field of a colour carried from the rules", () => {
+  const field = (change: object) => {
+    const base = runFixture("th", "done");
+    const node = base.foundation.find((n) => n.id === "color");
+    if (node?.id !== "color") throw new Error("no colour node");
+    const bare = {
+      ...node,
+      points: null,
+      drafted: null,
+      signatureOpen: null,
+      own: null,
+      offers: null,
+      carried: { from: "rules", hex: null, family: "cyan" },
+      ...change,
+    } as typeof node;
+    const markup = html(createElement(ColorView, { node: bare }));
+    const found = /data-field="signature"[^>]*>(.*?)data-field="neutral"/s.exec(markup)?.[1] ?? "";
+    return found.replace(/<h3[^>]*>.*?<\/h3>/s, "").replace(/<[^>]*>/g, "");
+  };
+
+  it.each([
+    ["no offers", {}],
+    [
+      "offers and no control to give a colour",
+      { offers: { draftId: "d", modelId: "m", items: [] } },
+    ],
+  ])("says it is empty, never a heading alone: %s", (_, change) => {
+    expect(field(change)).toContain(th.business.state.empty);
   });
 });

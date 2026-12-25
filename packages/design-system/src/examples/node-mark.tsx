@@ -93,13 +93,20 @@ export function standingOf(view: BusinessView, id: string): Standing | undefined
   return id === "positioning" ? view.positioning.standing : foundationOf(view, id)?.standing;
 }
 
+/** Whether the step is running, or is the one a run that is on calls now. */
+const isMade = (view: BusinessView, step: RunStepId): boolean =>
+  view.run?.steps.some((s) => s.id === step && s.state === "running") === true ||
+  (view.run?.state === "on" && view.run.next === step);
+
 /**
  * Whether a press or the run drafts the node: not one the person has settled, and not a personality
- * they answered, also when it is out of date: the job takes it as settled (D28).
+ * they answered, also when it is out of date: the job takes it as settled (D28). A colour the rules
+ * worked out is drafted over while the colour step is under way (ORV-363 row 8).
  */
 export function draftedFor(view: BusinessView, id: string): boolean {
   const standing = standingOf(view, id);
-  if (standing?.is === "person") return false;
+  if (standing?.is === "person")
+    return id === "color" && standing.by === "rules" && isMade(view, "color");
   return !(id === "identity-frame" && standing?.is === "changed" && standing.by === "person");
 }
 
@@ -137,10 +144,7 @@ export function nodeMarkOf(view: BusinessView, id: string, held: RunHeld): NodeM
   if (step !== undefined && draftedFor(view, id)) {
     if (stepsUnderWay(view, held).includes(step))
       return own ? { kind: "making", keeps: true } : { kind: "making" };
-    const made =
-      view.run?.steps.some((s) => s.id === step && s.state === "running") === true ||
-      (view.run?.state === "on" && view.run.next === step);
-    if (held.halted === "unreachable" && !held.refused && made)
+    if (held.halted === "unreachable" && !held.refused && isMade(view, step))
       return is === "changed" ? { kind: "offline", stale: true } : { kind: "offline" };
   }
   const state = nodeState(view, id);

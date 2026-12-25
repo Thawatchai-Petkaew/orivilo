@@ -20,7 +20,7 @@ import { NODE_BOXES } from "./business-graph";
 import { nodeTitle } from "./business-text";
 import { GLIDE_AFTER_MS, GLIDE_MS } from "./run-frame";
 import { sourcesOf } from "./logo-mark-fixtures";
-import type { RunHeld } from "./node-mark";
+import { retryLabel, type RunHeld } from "./node-mark";
 import { runFixture, type RunMoment } from "./run-fixtures";
 
 interface HostProps {
@@ -850,6 +850,58 @@ const stepStory = (hand: Hand): Story => ({
 export const AStepOpenedByMouseLeavesTheView: Story = stepStory("mouse");
 export const AStepOpenedByTouchLeavesTheView: Story = stepStory("touch");
 export const AStepOpenedByKeyLeavesTheView: Story = stepStory("key");
+
+// ----- the colour being made, and failed: its card stands whole (ORV-363 review R6, R7) -----
+
+/** The words of every line over the board. */
+const lines = (root: ParentNode) =>
+  [...root.querySelectorAll("[data-board-line]")].map(textOf).join(" ");
+
+const colourStory = (
+  moment: "colorMakingRuled" | "colorFailed",
+  width: 1280 | 360,
+  english = false,
+): Story => ({
+  args: { moment, narrow: width === 360 },
+  ...(english ? { decorators: [inEnglish] } : {}),
+  play: async ({ canvasElement }) => {
+    const m = english ? en : th;
+    const node = nodeTitle(m, "color");
+    await atWindow(width, width === 360 ? 640 : 800, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      // The step's frame: its own card on a phone, the three of `FRAMES.color` wide.
+      const framedIds = width === 360 ? ["color"] : ["color", "identity-frame", "core-idea"];
+      await waitFor(async () => {
+        for (const id of framedIds)
+          await expect(seen(canvasElement, id), `${id} is whole`).toBe(true);
+      });
+      if (moment === "colorMakingRuled") {
+        await expect(ringed(canvasElement)).toEqual(["color"]);
+        await expect(lines(canvasElement)).toContain(
+          fill(m.business.run.drafting, { nodes: node }),
+        );
+      } else {
+        await expect(ringed(canvasElement)).toEqual([]);
+        await expect(textOf(card(canvasElement, "color"))).toContain(m.business.mark.notDrafted);
+        await expect(lines(canvasElement)).toContain(
+          fill(m.business.run.notDrafted, { nodes: node }),
+        );
+        const price = retryLabel(m, english ? "en" : "th", "color") as string;
+        await expect(lines(canvasElement)).toContain(price);
+      }
+    });
+  },
+});
+
+export const ColourBeingMade: Story = colourStory("colorMakingRuled", 1280);
+export const ColourBeingMadeEnglish: Story = colourStory("colorMakingRuled", 1280, true);
+export const ColourBeingMadeOnAPhone: Story = colourStory("colorMakingRuled", 360);
+export const ColourBeingMadeOnAPhoneEnglish: Story = colourStory("colorMakingRuled", 360, true);
+export const ColourFailed: Story = colourStory("colorFailed", 1280);
+export const ColourFailedEnglish: Story = colourStory("colorFailed", 1280, true);
+export const ColourFailedOnAPhone: Story = colourStory("colorFailed", 360);
+export const ColourFailedOnAPhoneEnglish: Story = colourStory("colorFailed", 360, true);
 
 // ----- a run that ended shows the card the page speaks of (ORV-380 N2) -----
 
