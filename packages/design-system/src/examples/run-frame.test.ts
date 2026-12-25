@@ -3,10 +3,11 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type RunHeld, stepsUnderWay } from "./node-mark";
 import { runFixture, type RunMoment } from "./run-fixtures";
-import { fillOrder, heldForMarks, RunFrame, runFrameIds, runPhaseOf } from "./run-frame";
+import { fillOrder, GLIDE_MS, heldForMarks, RunFrame, runFrameIds, runPhaseOf } from "./run-frame";
 
 /** The board as far as `RunFrame` asks it: a view it can read and set. */
 const board = vi.hoisted(() => ({
+  width: 1000,
   view: { x: 0, y: 0, zoom: 1 },
   set: [] as Array<{ x: number; y: number; zoom: number }>,
 }));
@@ -24,7 +25,7 @@ vi.mock("@xyflow/react", async (importOriginal) => ({
   }),
   useStore: (pick: (state: unknown) => unknown) =>
     pick({
-      width: 1000,
+      width: board.width,
       height: 700,
       domNode: { addEventListener: () => {}, querySelector: () => null },
     }),
@@ -169,6 +170,7 @@ describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     board.view = { x: 0, y: 0, zoom: 1 };
     board.set = [];
+    board.width = 1000;
     theirs.current = false;
     root = createRoot(container as unknown as Element);
     frame("positioning");
@@ -188,6 +190,20 @@ describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
     await wait(2_000);
     expect(board.set.map((v) => v.x)).toEqual([500, 300, 600]);
     expect(theirs.current).toBe(false);
+  });
+
+  it("compares nothing while its own glide is still on the way", async () => {
+    frame("brand");
+    await wait(2_000);
+    await wait(GLIDE_MS / 2);
+    // Partway there: not where the glide will end, and not the person's doing.
+    board.view = { x: 400, y: 0, zoom: 1 };
+    // A pane of another size takes its place at once, inside the glide.
+    board.width = 900;
+    frame("brand");
+    await wait(20);
+    expect(theirs.current).toBe(false);
+    expect(board.set.map((v) => v.x)).toEqual([500, 300, 300]);
   });
 
   it.each([

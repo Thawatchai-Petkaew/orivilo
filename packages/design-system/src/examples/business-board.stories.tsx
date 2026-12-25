@@ -5710,8 +5710,15 @@ const refusedStepPlay =
         await userEvent.click(nodeEl(canvasElement, id));
         const dialog = await openDialog(th, id);
         const button = choiceButton(dialog, "draft");
-        await userEvent.click(button);
+        // Pressed with the page not scrolled, where the body's foot can stand under the window. A
+        // click by the test would first scroll the page, by more or less from run to run. The
+        // panel's own focus on opening comes first.
+        await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+        window.scrollTo(0, 0);
+        button.focus({ preventScroll: true });
+        button.click();
         await expectBeside(dialog, button, `${id} draft ${width}`);
+        await expect(window.scrollY, "the window stays").toBe(0);
         await closeStep();
       });
     }

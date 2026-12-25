@@ -78,8 +78,26 @@ export function revealFailure(region: HTMLElement, line: Element) {
     const to = Math.max(bottom, pressed.bottom);
     if (to - from <= height) [top, bottom] = [from, to];
   }
-  if (top < 0 || bottom - top > height) region.scrollTop += Math.floor(top);
-  else if (bottom > height) region.scrollTop += Math.ceil(bottom - height);
+  if (top < 0 || bottom - top > height) scrollBody(region, Math.floor(top));
+  else if (bottom > height) scrollBody(region, Math.ceil(bottom - height));
+}
+
+/**
+ * Moves the body by `by`. Where its foot stands under the window, the content can end too soon for a
+ * last line to be scrolled up into view, so the content gets the missing room under it first.
+ */
+function scrollBody(region: HTMLElement, by: number) {
+  const to = region.scrollTop + by;
+  const content = region.querySelector<HTMLElement>("[data-step-content]");
+  if (content) {
+    content.style.paddingBottom = "";
+    const short = to + region.clientHeight - content.offsetHeight;
+    if (by > 0 && short > 0) {
+      const own = parseFloat(getComputedStyle(content).paddingBottom) || 0;
+      content.style.paddingBottom = `${Math.ceil(own + short)}px`;
+    }
+  }
+  region.scrollTop = to;
 }
 
 /** The whole of `el` stands in the part of the body that is in view. */
@@ -129,7 +147,7 @@ export function StepBody({ label, children }: { label: string; children: ReactNo
   }, []);
   return (
     <ScrollArea label={label} className="-ms-1 min-h-0 flex-1">
-      <div ref={content} className="ps-1 pe-3 pb-1">
+      <div ref={content} className="ps-1 pe-3 pb-1" data-step-content="">
         {children}
       </div>
     </ScrollArea>
