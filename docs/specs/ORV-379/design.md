@@ -565,7 +565,7 @@ Four readers looked at T1 and T2 at `90d4f48`. Each point below is decided; the 
 
 **The theme.**
 
-1. **Safari keeps a script's cookie for 7 days only** (first-paint-1). So the press writes the cookie in the page, as now, and then calls a small server action that sets the same cookie for a year: `dark` or `light` and nothing else is taken, it is not `httpOnly`, and when the call fails the look stays and nobody is told. It needs no session, reads no data and logs nothing.
+1. **Safari keeps a script's cookie for 7 days only** (first-paint-1). So the press writes the cookie in the page, as now, and then calls a small server action that sets the same cookie for a year: `dark` or `light` and nothing else is taken, it is not `httpOnly`, and when the call fails the look stays and nobody is told. It needs no session and reads no data. It runs inside the request boundary as `setLocale` does (ADR 0015, decision 6), with the route `canvas/keepCanvasTheme`: one line, `ok`, `refused` for any other value, `failed` when the cookie cannot be set.
 2. **The browser's own bar** (first-paint-2). A cookie set in an action renders the page again in the answer, and with it `theme-color`. No `router.refresh()`.
 3. **A second tab** (first-paint-3). `ShellTheme` reads the cookie when the route changes (`useSyncExternalStore`, the layout's value as the server's snapshot, the press as the event), not once at the load.
 4. **An address with no board** (first-paint-4) is dark from its first byte: `[projectId]/not-found.tsx` exports the board's `generateViewport`. The guidebook, which follows the device, gets a `not-found.tsx` of one line, and `BoardOnly` goes.
@@ -609,7 +609,7 @@ Four readers looked at T1 and T2 at `90d4f48`. Each point below is decided; the 
 
 **After the second read and the sign-off (2026-12-25).**
 
-- **V4 and V8 move the open card only when room is lost:** at a side (the list opens, the panel gets wider, the window gets narrower) or in the window's height. Room that comes back moves nothing. The person's wheel or press ends a move to a card that it cuts.
+- **V4 and V8 move the open card only when room is lost:** at a side (the list opens, the panel gets wider, the window gets narrower) or in the window's height. Room that comes back moves nothing. **The list closing moves nothing (V3), also when a panel the person made wide grows back because of it**; this holds until their next key or press, or another window size. The person's wheel or press ends a move to a card that it cuts.
 - **Out of sight also means wholly under a floating part:** closing that card's node puts focus on the canvas.
 - **The second line has two places.** A failure stands over the first line, on screen and in the page, also over the next step's and also the offer's own failed press. The offer stands under it, outside the box that interrupts, and keeps its button's focus when it moves.
 - **The live status is always in the page.** With nothing to say its card takes no place.
@@ -618,4 +618,6 @@ Four readers looked at T1 and T2 at `90d4f48`. Each point below is decided; the 
 - **A part's name** keeps 12 px from every floating part or is not drawn, and is read again when a part is added or leaves. Its number stands 0.4em before it. The room over a part's cards is 84 board px, and 48 px on the screen at least.
 - **The sums take the finger's zoom bar** (232 or 188 by 46) where the pointer is coarse.
 - **The last press of the theme button wins** over the late answer to an older one. A change from another tab is still taken at the next route once no call is open.
+- **On a phone a step that fails while the page is open** is framed again, under the lines, after the same 2 s as any step: the failed card is a new aim.
+- **The brand's menu** keeps 12 px from the window's edges and scrolls inside.
 - **The offer's cost in English:** "About {amount} of this month's AI budget. What you saved stays."

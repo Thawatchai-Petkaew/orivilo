@@ -132,7 +132,8 @@ export function RunFrame({
   // board holds the failed cards in its frame of the whole brand.
   const stuck = narrow && !working ? failed : undefined;
   const brand = working || stuck ? null : brandFrameIds(step, narrow, end);
-  const aim = brand === null ? (stuck ?? phase) : "whole";
+  // The step that fails is the one that was under way, under a line that has grown: a new aim.
+  const aim = brand === null ? (stuck ? `failed:${stuck}` : phase) : "whole";
   const fonts = useFontCount();
   const instance = useRef(flow);
   /** What the view on screen was framed for. */

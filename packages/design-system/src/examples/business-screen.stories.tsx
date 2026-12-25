@@ -22,6 +22,12 @@ const LONG_BRAND = "บริษัทพัฒนาซอฟต์แวร์
   .repeat(2)
   .slice(0, 120);
 
+const OTHER_BRANDS = [1, 2, 3, 4, 5].map((n) => ({
+  id: `other-${n}`,
+  name: `แบรนด์ตัวอย่าง ${n}`,
+  href: `/business/other-${n}`,
+}));
+
 /** A play sends this to make the server stop taking the run's calls. */
 const REFUSE = "orv-story-refuse";
 
@@ -50,6 +56,8 @@ function Host({
           view={long ? { ...THAI_VIEW, projectName: LONG_BRAND } : view}
           signInHref="/account"
           listHref="/business"
+          brands={long ? OTHER_BRANDS : undefined}
+          onLanguage={long ? () => {} : undefined}
           guidebookHref="/business/fixture/guidebook"
           theme={{ mode, onToggle: () => setMode(mode === "dark" ? "light" : "dark") }}
           foundation={{ pending: null, onEnter: () => {} }}
@@ -372,6 +380,24 @@ export const ALongThaiNameInTheMenu: Story = {
   },
 };
 
+/** The brand's menu keeps 12 px from a phone's foot, like every floating part, and scrolls. */
+export const ALongMenuStaysInTheWindow: Story = {
+  args: { long: true },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(360, 640, async () => {
+      const heading = within(canvasElement).getByRole("heading", { level: 1 });
+      await userEvent.click(within(heading).getByRole("button"));
+      const menu = await within(document.body).findByRole("menu");
+      await waitFor(() => {
+        expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight - 12);
+        expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight);
+      });
+      await userEvent.keyboard("{Escape}");
+    });
+  },
+};
+
 const zoomOf = (root: ParentNode) => Number(/scale\(([\d.]+)\)/.exec(view(root))?.[1]);
 
 /** V2: from far, a row brings its card to a size it is read at, and nothing cuts that move short. */
@@ -505,6 +531,45 @@ export const ClosingAndNarrowingMoveNothing: Story = {
   },
 };
 
+/** V3 with a wide panel: the panel that grows back as the list closes moves nothing either. */
+export const ClosingTheListOverAWidePanelMovesNothing: Story = {
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await openFromCard(canvasElement, "positioning");
+      const handle = one(canvasElement, '[role="separator"]');
+      const width = () => panel(canvasElement)?.offsetWidth ?? 0;
+      handle.focus();
+      await userEvent.keyboard("{End}");
+      await rest(canvasElement);
+      const wide = width();
+      await userEvent.click(listButton(canvasElement));
+      await waitFor(() => expect(width()).toBeLessThan(wide));
+      await rest(canvasElement);
+      const at = view(canvasElement);
+      scroll(canvasElement, -600, 0);
+      await waitFor(() => expect(view(canvasElement)).not.toBe(at));
+      await rest(canvasElement);
+      const away = view(canvasElement);
+      await userEvent.click(
+        within(one(canvasElement, "[data-board-list]")).getByRole("button", {
+          name: th.business.frame.closeSteps,
+        }),
+      );
+      await waitFor(() => expect(width()).toBe(wide));
+      await rest(canvasElement);
+      await expect(view(canvasElement)).toBe(away);
+      // The person's own next move of the handle is answered again.
+      handle.focus();
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+      await waitFor(() => expect(width()).toBeLessThan(wide));
+      await rest(canvasElement);
+      await userEvent.keyboard("{End}");
+      await waitFor(() => expect(view(canvasElement)).not.toBe(away));
+    });
+  },
+};
+
 /** Section 12: the live status is one element, in the page before it has words. */
 export const TheStatusIsThereBeforeItsWords: Story = {
   args: { moment: "done" },
@@ -590,6 +655,33 @@ export const ALowerWindowKeepsTheOpenCard: Story = {
       // With a little sideways, as two fingers scroll: a long straight turn is a mouse wheel's, and
       // that zooms.
       scroll(canvasElement, 1, foot() - 12 - node.getBoundingClientRect().bottom);
+      await rest(canvasElement);
+      if (!inVitest) return;
+      const { page } = await import("vitest/browser");
+      await page.viewport(1280, 640);
+      await waitFor(() =>
+        expect(node.getBoundingClientRect().bottom).toBeLessThanOrEqual(foot() - 11),
+      );
+    });
+  },
+};
+
+/** V8 after the list closed, with no press in between: a lower window is answered all the same. */
+export const ALowerWindowAfterTheListClosed: Story = {
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(1280, 900, async () => {
+      await userEvent.click(listButton(canvasElement));
+      await openFromCard(canvasElement, "positioning");
+      await userEvent.click(
+        within(one(canvasElement, "[data-board-list]")).getByRole("button", {
+          name: th.business.frame.closeSteps,
+        }),
+      );
+      await rest(canvasElement);
+      const node = card(canvasElement, "positioning");
+      const foot = () => one(canvasElement, '[data-board-place="chat"]').getBoundingClientRect().y;
+      scroll(canvasElement, 0, foot() - 12 - node.getBoundingClientRect().bottom);
       await rest(canvasElement);
       if (!inVitest) return;
       const { page } = await import("vitest/browser");

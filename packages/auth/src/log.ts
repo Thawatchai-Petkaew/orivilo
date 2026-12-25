@@ -39,6 +39,7 @@ export const ROUTES = [
   "account/signInWithGoogle",
   "account/signOut",
   "i18n/setLocale",
+  "canvas/keepCanvasTheme",
   "api/auth",
 ] as const;
 export type Route = (typeof ROUTES)[number];
