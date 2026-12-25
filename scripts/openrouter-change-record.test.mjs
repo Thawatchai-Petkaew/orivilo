@@ -90,6 +90,22 @@ describe("change recorder: refuses to start", () => {
     assert.ok(lines[1].includes(CONFIRM_FLAG));
   });
 
+  it("without the flag, on the committed cases and boards: every one of them can be sent", async () => {
+    const lines = [];
+    const code = await record({
+      argv: [],
+      env: {},
+      fetch: () => assert.fail("a call"),
+      recordedPath: join(dir, "committed.json"),
+      write: (line) => lines.push(line),
+    });
+    assert.equal(code, 1);
+    assert.match(
+      lines[0],
+      /^This run makes 12 calls .* about 0\.1440 US dollars, at most 0\.4920 /,
+    );
+  });
+
   it("without a key", async () => {
     for (const env of [{}, { OPENROUTER_API_KEY: "" }]) {
       const { code, calls, lines } = await run("no-key", { env });

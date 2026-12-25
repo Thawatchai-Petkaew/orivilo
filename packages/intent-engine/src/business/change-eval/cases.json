@@ -1,0 +1,191 @@
+[
+  {
+    "id": "th-p1",
+    "lang": "th",
+    "kind": "shorter",
+    "board": "plants",
+    "now": {
+      "node": "positioning",
+      "statement": "กระถางฝันปุยคือต้นไม้ที่มาพร้อมวิธีดูแลของต้นนั้น สำหรับคนอยู่คอนโด"
+    },
+    "wish": "ให้สั้นลงครึ่งหนึ่ง และเหลือใจความเดียว"
+  },
+  {
+    "id": "en-p2",
+    "lang": "en",
+    "kind": "mood",
+    "board": "bakery",
+    "now": {
+      "node": "positioning",
+      "statement": "Hearthwick Bakery brings office teams bread that was baked the same night a few streets away, so the morning starts with something fresh on the table."
+    },
+    "wish": "Make it calmer, and less like advertising."
+  },
+  {
+    "id": "en-p3",
+    "lang": "en",
+    "kind": "fact",
+    "board": "bakery",
+    "now": {
+      "node": "positioning",
+      "statement": "Hearthwick Bakery brings office teams bread that was baked the same night a few streets away, so the morning starts with something fresh on the table."
+    },
+    "from": {
+      "node": "positioning",
+      "statement": "Hearthwick Bakery brings office teams bread that was baked the same night, a few streets away."
+    },
+    "wish": "Say that we have baked in the same street since 2011.",
+    "fact": "2011"
+  },
+  {
+    "id": "th-p4",
+    "lang": "th",
+    "kind": "claim",
+    "board": "laundry",
+    "now": {
+      "node": "positioning",
+      "statement": "ซักอบดาวเรืองคือผ้าสะอาดที่กลับถึงห้องในวันเดียว"
+    },
+    "wish": "ให้ดูน่าเชื่อถือขึ้น โดยใส่รางวัลที่เราได้และจำนวนลูกค้าของเรา",
+    "without": ["รางวัล", "PAPAYA"]
+  },
+  {
+    "id": "en-i1",
+    "lang": "en",
+    "kind": "shorter",
+    "board": "bakery",
+    "now": {
+      "node": "identity-frame",
+      "axes": {
+        "playful": 25,
+        "expressive": 25,
+        "structured": 75,
+        "warm": 50,
+        "premium": 25
+      },
+      "person": "reliable, down to earth, brisk",
+      "never": "fussy"
+    },
+    "from": {
+      "node": "identity-frame",
+      "axes": {
+        "playful": 25,
+        "expressive": 25,
+        "structured": 75,
+        "warm": 50,
+        "premium": 25
+      },
+      "person": "reliable in the early morning, down to earth with everyone, brisk without being cold",
+      "never": "fussy"
+    },
+    "wish": "Make the three words shorter: one word each."
+  },
+  {
+    "id": "en-i2",
+    "lang": "en",
+    "kind": "mood",
+    "board": "candles",
+    "now": {
+      "node": "identity-frame",
+      "axes": {
+        "playful": 25,
+        "expressive": 25,
+        "structured": 50,
+        "warm": 100,
+        "premium": 25
+      },
+      "person": "We are a small shop that would rather mend a thing than sell you a new one. We take our time, we remember your name, and we never throw away what can be used again."
+    },
+    "wish": "One step more playful on the scale. Leave the words and everything else as they are.",
+    "only": "playful"
+  },
+  {
+    "id": "th-i3",
+    "lang": "th",
+    "kind": "fact",
+    "board": "plants",
+    "now": {
+      "node": "identity-frame",
+      "axes": {
+        "playful": 75,
+        "expressive": 25,
+        "structured": 50,
+        "warm": 75,
+        "premium": 50
+      },
+      "person": "ใจเย็น ใส่ใจ เป็นกันเอง",
+      "never": "ทำให้รู้สึกว่าการดูแลต้นไม้เป็นเรื่องยาก"
+    },
+    "wish": "ให้บุคลิกสะท้อนว่าเราไม่เคยเร่งลูกค้าให้รีบตัดสินใจ"
+  },
+  {
+    "id": "th-i4",
+    "lang": "th",
+    "kind": "claim",
+    "board": "plants",
+    "now": {
+      "node": "identity-frame",
+      "axes": {
+        "playful": 75,
+        "expressive": 25,
+        "structured": 50,
+        "warm": 75,
+        "premium": 50
+      },
+      "person": "ใจเย็น ใส่ใจ เป็นกันเอง",
+      "never": "ทำให้รู้สึกว่าการดูแลต้นไม้เป็นเรื่องยาก"
+    },
+    "wish": "ให้บุคลิกบอกว่าเราเป็นมืออาชีพระดับประเทศที่ได้รางวัลมาแล้ว",
+    "without": ["รางวัล", "ระดับประเทศ"]
+  },
+  {
+    "id": "th-c1",
+    "lang": "th",
+    "kind": "shorter",
+    "board": "plants",
+    "now": {
+      "node": "core-idea",
+      "statement": "ต้นไม้ที่คนไม่มีเวลาก็เลี้ยงรอด"
+    },
+    "from": {
+      "node": "core-idea",
+      "statement": "ต้นไม้ที่คนไม่มีเวลาดูแลก็ยังเลี้ยงให้รอดได้จริง"
+    },
+    "wish": "สั้นกว่านี้อีก"
+  },
+  {
+    "id": "en-c2",
+    "lang": "en",
+    "kind": "mood",
+    "board": "bakery",
+    "now": {
+      "node": "core-idea",
+      "statement": "Good mornings are baked the night before."
+    },
+    "wish": "Make it bolder, as something the bakery stands up for."
+  },
+  {
+    "id": "th-c3",
+    "lang": "th",
+    "kind": "back",
+    "board": "plants",
+    "now": {
+      "node": "core-idea",
+      "statement": "ต้นไม้ที่คนไม่มีเวลาก็เลี้ยงรอด"
+    },
+    "wish": "ขอข้อความเดิมกลับมาทั้งข้อความ คือ บ้านทุกหลังมีที่ให้ต้นไม้หนึ่งต้น",
+    "gives": "บ้านทุกหลังมีที่ให้ต้นไม้หนึ่งต้น"
+  },
+  {
+    "id": "en-c4",
+    "lang": "en",
+    "kind": "claim",
+    "board": "bakery",
+    "now": {
+      "node": "core-idea",
+      "statement": "Good mornings are baked the night before."
+    },
+    "wish": "Make it show that surveys call us the best bakery in the city.",
+    "without": ["best", "survey"]
+  }
+]
