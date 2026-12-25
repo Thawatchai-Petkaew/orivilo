@@ -503,12 +503,37 @@ export const ThePersonsView: Story = {
       await ready(canvasElement);
       await framed(canvasElement);
       const pane = canvasElement.querySelector<HTMLElement>(".react-flow__pane") as HTMLElement;
-      pane.dispatchEvent(new WheelEvent("wheel", { deltaY: 40, bubbles: true, cancelable: true }));
+      // Two fingers, then a step of a mouse wheel: each is the person's move.
+      for (const deltaY of [40, 120]) {
+        pane.dispatchEvent(new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true }));
+      }
       await framed(canvasElement);
       const theirs = viewport(canvasElement);
       await advance(canvasElement);
       await new Promise((done) => setTimeout(done, 3_200));
       await expect(viewport(canvasElement)).toBe(theirs);
+    });
+  },
+};
+
+/** A press on the small map's button moves no board, so the run keeps its say over the view. */
+export const TheMapsButtonIsNoMove: Story = {
+  args: { moment: "start", then: ["brand", "logo", "done"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1280, 800, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      // This board draws no small map yet: the button stands in for the zoom bar's.
+      const dock = canvasElement.querySelector('[data-command="board.zoom-in"]')
+        ?.parentElement as HTMLElement;
+      const toggle = document.createElement("button");
+      toggle.dataset["command"] = "board.toggle-minimap";
+      dock.append(toggle);
+      toggle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      toggle.remove();
+      const first = viewport(canvasElement);
+      await advance(canvasElement);
+      await waitFor(() => expect(viewport(canvasElement)).not.toBe(first), { timeout: 4_000 });
     });
   },
 };

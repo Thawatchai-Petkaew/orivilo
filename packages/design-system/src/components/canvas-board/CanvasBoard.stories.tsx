@@ -17,7 +17,7 @@ import {
   parseCssColor,
   resolvedColor,
 } from "../../testing/visual-asserts";
-import { atWindow } from "../../testing/window";
+import { atWindow, parkPointer } from "../../testing/window";
 import { Backdrop } from "../backdrop/Backdrop";
 import { BlockLibrary } from "../block-library/BlockLibrary";
 import { Button } from "../button/Button";
@@ -2521,7 +2521,8 @@ async function playWindow(root: HTMLElement) {
   await expect(board.right - creditBox.right).toBeCloseTo(CORNER.end, 0);
   await expect(board.bottom - creditBox.bottom).toBeCloseTo(CORNER.bottom, 0);
   await expect(creditBox.height).toBeCloseTo(22, 0);
-  await expect(Math.abs(creditBox.width - 80)).toBeLessThanOrEqual(3);
+  // 80 wide on this machine; room for another machine's wider letters (12 of 67 px of text).
+  await expect(Math.abs(creditBox.width - 80)).toBeLessThanOrEqual(8);
   await expect(getComputedStyle(credit).fontSize).toBe("13px");
   await expect(getComputedStyle(credit).backgroundColor).toBe(
     resolvedColor(region, "--ds-surface-board"),
@@ -2533,6 +2534,18 @@ async function playWindow(root: HTMLElement) {
   await expect(map.height).toBeCloseTo(124, 0);
   await expect(board.right - map.right).toBeCloseTo(CORNER.end, 0);
   await expect(creditBox.top - map.bottom).toBeCloseTo(4, 0);
+
+  // One width at every zoom, and the status line stays undrawn once it holds words.
+  for (const press of ["board.zoom-100", "board.zoom-in"]) {
+    await userEvent.click(bar.querySelector(`[data-command="${press}"]`) as HTMLElement);
+    const status = region.querySelector<HTMLElement>(".ds-board__status") as HTMLElement;
+    await waitFor(() => expect(status.textContent).not.toBe(""));
+    await waitFor(() =>
+      expect(bar.querySelector(".ds-controls__zoom")?.textContent).toMatch(/1[0-9]{2}/),
+    );
+    await expect(status.getBoundingClientRect().width, press).toBeLessThanOrEqual(1);
+    await expect(bar.getBoundingClientRect().width, press).toBeCloseTo(barBox.width, 1);
+  }
 }
 
 /** The window ground, Thai words, dark: no line or radius, map and name in their corner. */
@@ -2548,6 +2561,33 @@ export const WindowGroundInEnglish: Story = {
   args: { ...windowArgs, label: "Business board (sample data)" },
   play: async ({ canvasElement }) => playWindow(canvasElement),
 };
+
+/** Longer than the gap that ends a scroll, so the next wheel event is read anew. */
+const gestureEnds = () => new Promise((done) => setTimeout(done, 200));
+
+/** A wheel event as an engine sends a mouse's step: `wheelDeltaY` is not in the constructor. */
+function wheelStep(target: Element, deltaY: number, wheelDeltaY: number) {
+  const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
+  Object.defineProperty(event, "wheelDeltaY", { value: wheelDeltaY });
+  target.dispatchEvent(event);
+}
+
+/** A point on a link where no card lies, in px from the pane's corner. */
+function onALink(region: HTMLElement) {
+  const pane = (region.querySelector(".react-flow__pane") as Element).getBoundingClientRect();
+  for (const path of region.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction")) {
+    const length = path.getTotalLength();
+    const matrix = path.getScreenCTM() as DOMMatrix;
+    for (let at = 0.2; at <= 0.8; at += 0.1) {
+      const point = path.getPointAtLength(length * at).matrixTransform(matrix);
+      const hit = document.elementFromPoint(point.x, point.y);
+      if (hit && !hit.closest(".react-flow__node, .react-flow__panel, .ds-edge__label")) {
+        return { at: { x: point.x - pane.left, y: point.y - pane.top }, hit };
+      }
+    }
+  }
+  throw new Error("no link lies clear of the cards");
+}
 
 /** A real pointer's drag from a point of an element by `slip` px. Vitest only. */
 async function drag(target: Element, at: { x: number; y: number }, slip: number) {
@@ -2589,9 +2629,47 @@ export const WindowFeel: Story = {
 
       await drag(node, { x: 20, y: 20 }, 3);
       await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+
+      // A drag that starts on a link moves the board: the pane takes the press.
+      const link = onALink(region);
+      await expect(link.hit.closest(".react-flow__edge")).toBeNull();
+      from = viewOf(region);
+      await drag(pane, link.at, 30);
+      await moved(from, 30);
+
+      // So does one on a port's dot.
+      const dot = region.querySelector<HTMLElement>(".ds-port__handle") as HTMLElement;
+      await expect(getComputedStyle(dot).pointerEvents).toBe("none");
+      const spot = dot.getBoundingClientRect();
+      const under = document.elementFromPoint(spot.x + spot.width / 2, spot.y + spot.height / 2);
+      await expect(under?.closest(".react-flow__handle") ?? null).toBeNull();
+
+      // With Shift held a drag moves the board as without it, and selects nothing.
+      const { userEvent: real } = await import("vitest/browser");
+      const picked = () => region.querySelectorAll(".react-flow__node.selected").length;
+      const before = picked();
+      from = viewOf(region);
+      await real.keyboard("{Shift>}");
+      await drag(pane, { x: 30, y: 30 }, 200);
+      await real.keyboard("{/Shift}");
+      await moved(from, 200);
+      await expect(region.querySelector(".react-flow__nodesselection-rect")).toBeNull();
+      await expect(picked()).toBe(before);
     }
+    // A link still takes the focus from the keyboard.
+    const edge = region.querySelector<SVGGElement>(".react-flow__edge") as SVGGElement;
+    edge.focus();
+    await expect(document.activeElement).toBe(edge);
+
+    // What listens on `.react-flow` hears every wheel first, the zooming one too.
+    const heard = fn();
+    const listening = new AbortController();
+    region
+      .querySelector(".react-flow")
+      ?.addEventListener("wheel", heard, { capture: true, signal: listening.signal });
 
     // Two fingers: both ways, or a small step straight down, move the board at the same zoom.
+    await gestureEnds();
     let from = viewOf(region);
     await fireEvent.wheel(pane, { deltaX: 20, deltaY: 30 });
     await waitFor(() => expect(viewOf(region).x).toBeLessThan(from.x));
@@ -2602,7 +2680,15 @@ export const WindowFeel: Story = {
     await waitFor(() => expect(viewOf(region).y).toBeLessThan(from.y));
     await expect(viewOf(region).zoom).toBeCloseTo(from.zoom, 5);
 
+    // One flick keeps its first answer, however fast its middle runs.
+    await gestureEnds();
+    from = viewOf(region);
+    for (const deltaY of [5, 40, 150, 150, 60]) await fireEvent.wheel(pane, { deltaY });
+    await waitFor(() => expect(viewOf(region).y).toBeLessThan(from.y - 190));
+    await expect(viewOf(region).zoom).toBeCloseTo(from.zoom, 5);
+
     // A notch of a mouse wheel zooms, and the point under the pointer stays.
+    await gestureEnds();
     from = viewOf(region);
     const board = region.getBoundingClientRect();
     const at = { x: 300, y: 200 };
@@ -2619,10 +2705,74 @@ export const WindowFeel: Story = {
     await expect(under(viewOf(region)).x).toBeCloseTo(under(from).x, 0);
     await expect(under(viewOf(region)).y).toBeCloseTo(under(from).y, 0);
 
+    await expect(heard).toHaveBeenCalledTimes(8);
+    listening.abort();
+
+    // A step an engine reports small (a zoomed page) is told by its `wheelDeltaY`.
+    await gestureEnds();
+    from = viewOf(region);
+    wheelStep(pane, 50, -120);
+    await waitFor(() => expect(viewOf(region).zoom).toBeCloseTo(from.zoom * 2 ** -0.24, 2));
+    // Two fingers send three times `deltaY`, also when that is a multiple of 120.
+    await gestureEnds();
+    from = viewOf(region);
+    wheelStep(pane, 40, -120);
+    await waitFor(() => expect(viewOf(region).y).toBeLessThan(from.y));
+    await expect(viewOf(region).zoom).toBeCloseTo(from.zoom, 5);
+
     // A pinch reaches the page as a scroll with Ctrl.
     from = viewOf(region);
     await fireEvent.wheel(pane, { deltaY: 10, ctrlKey: true });
     await waitFor(() => expect(viewOf(region).zoom).toBeLessThan(from.zoom));
+    // The real pointer is left nowhere for the next file (rule orv353-window-1).
+    await parkPointer();
+  },
+};
+
+/**
+ * The window board from the keyboard: its focus mark is inside it, Escape on a card or a link does
+ * nothing, and no menu, search or sheet of shortcuts is offered.
+ */
+export const WindowKeyboard: Story = {
+  args: { ...windowArgs, onNodeOpen: fn() },
+  play: async ({ canvasElement }) => {
+    const region = await windowBoard(canvasElement);
+    await userEvent.tab();
+    await expect(document.activeElement).toBe(region);
+    if (region.matches(":focus-visible")) {
+      const own = getComputedStyle(region);
+      await expect(own.outlineStyle).toBe("none");
+      await expect(own.boxShadow).toBe("none");
+      const mark = getComputedStyle(region, "::after");
+      await expect(mark.borderTopWidth).toBe("1px");
+      await expect(mark.borderTopColor).toBe(resolvedColor(region, "--ds-focus-ring"));
+      await expect(mark.boxShadow).toContain("inset");
+      await expect(mark.pointerEvents).toBe("none");
+      await expect([mark.top, mark.right, mark.bottom, mark.left]).toEqual(Array(4).fill("0px"));
+    } else {
+      throw new Error("the Tab key left the region without :focus-visible");
+    }
+
+    for (const selector of [".react-flow__node", ".react-flow__edge"]) {
+      const one = region.querySelector(selector) as HTMLElement;
+      one.focus();
+      await userEvent.keyboard("{Escape}{Escape}");
+      await expect(document.activeElement, selector).toBe(one);
+      await expect(
+        region.querySelector(".react-flow__node.selected, .react-flow__edge.selected"),
+      ).toBeNull();
+    }
+
+    region.focus();
+    await userEvent.keyboard("{Control>}k{/Control}{Meta>}k{/Meta}{Control>}f{/Control}");
+    await userEvent.keyboard("{Shift>}?{/Shift}v");
+    await expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await expect(region.querySelector(".ds-board__status")?.textContent).toBe("");
+    // The browser's own menu is left alone.
+    const card = region.querySelector(".react-flow__node") as Element;
+    await expect(await fireEvent.contextMenu(card)).toBe(true);
+    await expect(document.querySelector('[role="menu"]')).toBeNull();
+    await expect(region.querySelector(".react-flow__node.selected")).toBeNull();
   },
 };
 

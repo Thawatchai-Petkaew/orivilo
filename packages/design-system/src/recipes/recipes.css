@@ -7979,7 +7979,9 @@ button.ds-tag__main {
   padding: var(--cmp-card-float-padding);
   box-shadow: var(--cmp-card-float-shadow);
 }
-.ds-card[data-variant="float"] .ds-row {
+/* A row on the card, not one inside a `Panel` on it: what a panel holds is text to read. The list in
+ * a dialog asks for the same face with `data-chrome-rows`. */
+:is(.ds-card[data-variant="float"], [data-chrome-rows]) .ds-row:not(.ds-panel .ds-row) {
   --cmp-row-type-font-family: var(--cmp-card-float-font);
 }
 /* The bar: a row at least `size.touch` high, its corner half of that also when the words take more
@@ -8015,8 +8017,15 @@ button.ds-tag__main {
       border-box;
   border-color: transparent;
 }
-.ds-card[data-variant="float"][data-live] .ds-spinner__ring {
+/* The line's own ring; the ring inside its button keeps the button's ink. */
+.ds-card[data-variant="float"][data-live] .ds-spinner__ring:not(.ds-button *) {
   color: var(--cmp-card-float-live-start);
+}
+/* The open list button, not a menu's trigger, which is `aria-expanded` too. */
+.ds-card[data-variant="float"][data-shape="bar"]
+  .ds-button[data-variant="ghost"][aria-expanded="true"]:not([aria-haspopup]) {
+  background: var(--ds-selection-bg);
+  color: var(--ds-selection-fg);
 }
 /* A finger: a control's hit area reaches the outer edge of its bar and the middle of the gap to its
  * neighbour, so it is 44 high. The look stays. The box is measured from the control's padding box,
@@ -8033,6 +8042,17 @@ button.ds-tag__main {
   }
   .ds-card[data-shape="bar"] .ds-button[data-size="sm"]::after {
     inset-block: calc((var(--cmp-button-height-sm) - var(--cmp-card-float-bar-height)) / 2 - 1px);
+  }
+  /* The X at the head of a side card, a small icon button: 44 both ways. */
+  .ds-card[data-variant="float"]:not([data-shape]) > :first-child > .ds-button[data-icon-only] {
+    position: relative;
+  }
+  .ds-card[data-variant="float"]:not([data-shape])
+    > :first-child
+    > .ds-button[data-icon-only]::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--cmp-button-height-sm) - var(--ds-size-touch)) / 2 - 1px);
   }
 }
 
@@ -8052,6 +8072,25 @@ button.ds-tag__main {
   --_ground: var(--cmp-board-bg);
   --xy-background-pattern-color: var(--cmp-board-grid);
   --xy-attribution-background-color: var(--cmp-board-bg);
+}
+/* The board fills the window, where a line outside its box is off the screen: the line and the halo
+ * go inside, on a layer over the flow that takes no pointer. */
+.ds-board[data-ground="window"]:focus-visible {
+  outline: none;
+  box-shadow: var(--_focus-shadow-none);
+}
+.ds-board[data-ground="window"]:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid var(--ds-focus-ring);
+  box-shadow: var(--_focus-shadow-inset-border);
+}
+/* A drag that starts on a link or a port moves the board; a link still takes the keyboard. */
+.ds-board[data-ground="window"] .react-flow__edge,
+.ds-board[data-ground="window"] .ds-port__handle {
+  pointer-events: none;
 }
 .ds-board[data-ground="window"] .react-flow__pane {
   cursor: grab;
@@ -8078,7 +8117,10 @@ button.ds-tag__main {
   backdrop-filter: none;
   box-shadow: var(--cmp-board-window-controls-shadow);
 }
+/* One width at every zoom: 200% fits, and the buttons beside it never move. */
 .ds-board[data-ground="window"] .ds-controls__zoom {
+  inline-size: 4.15em;
+  padding-inline: 0;
   font-family: var(--cmp-board-window-font);
 }
 .ds-board[data-ground="window"] .ds-controls .ds-button[aria-pressed="true"] {

@@ -548,6 +548,13 @@ export const ViewSetForAFinger: Story = {
       await expect(matchMedia("(pointer: coarse)").matches).toBe(true);
       const bar = region.querySelector<HTMLElement>(".ds-controls") as HTMLElement;
       await expect(bar.getBoundingClientRect().height).toBeCloseTo(46, 0);
+      // One width at every zoom: the figure's 4.15em, four buttons of 44 and a 1 px line.
+      await expect(bar.getBoundingClientRect().width).toBeCloseTo(232, 0);
+      await userEvent.click(bar.querySelector('[data-command="board.zoom-100"]') as HTMLElement);
+      await waitFor(() =>
+        expect(bar.querySelector(".ds-controls__zoom")?.textContent).toContain("100"),
+      );
+      await expect(bar.getBoundingClientRect().width).toBeCloseTo(232, 0);
       for (const control of bar.querySelectorAll<HTMLElement>("button")) {
         const box = control.getBoundingClientRect();
         await expect(box.height).toBeGreaterThanOrEqual(44);

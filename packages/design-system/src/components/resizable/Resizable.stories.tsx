@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { useDesignProfile } from "../../boundary/DesignProfileBoundary";
 import { resolvedColor } from "../../testing/visual-asserts";
+import { Button } from "../button/Button";
 import { Card } from "../card/Card";
 import { Matrix } from "../matrix";
 import { RESIZE_STEP, Resizable } from "./Resizable";
@@ -134,6 +136,51 @@ export const Persisted: Story = {
     const saved = JSON.parse(window.localStorage.getItem("ds-resizable:story-persisted") ?? "{}");
     await expect(saved).toEqual({ size: 480, collapsed: false });
     window.localStorage.removeItem("ds-resizable:story-persisted");
+  },
+};
+
+const SQUEEZED_KEY = "ds-resizable:story-squeezed";
+
+/** A host that lowers the most the panel may take, as the screen does when the list opens. */
+function Squeezed() {
+  const [max, setMax] = useState(640);
+  return (
+    <div className="flex h-64 items-start gap-2">
+      <Resizable side="start" label="แผงบล็อก" storageKey="story-squeezed" maxSize={max}>
+        {content}
+      </Resizable>
+      <Button onClick={() => setMax(max === 640 ? 500 : 640)}>เปิดหรือปิดรายการ</Button>
+    </div>
+  );
+}
+
+/** A small window cuts what is drawn and never what was saved. */
+export const KeepsThePersonsWidth: Story = {
+  render: () => <Squeezed />,
+  loaders: [
+    () => {
+      window.localStorage.setItem(SQUEEZED_KEY, JSON.stringify({ size: 600, collapsed: false }));
+      return {};
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const handle = canvas.getByRole("separator");
+    const saved = () =>
+      (JSON.parse(window.localStorage.getItem(SQUEEZED_KEY) ?? "{}") as { size?: number }).size;
+    const toggle = canvas.getByRole("button", { name: "เปิดหรือปิดรายการ" });
+    await waitFor(() => expect(handle).toHaveAttribute("aria-valuenow", "600"));
+    await userEvent.click(toggle);
+    await waitFor(() => expect(handle).toHaveAttribute("aria-valuenow", "500"));
+    await expect(saved()).toBe(600);
+    await userEvent.click(toggle);
+    await waitFor(() => expect(handle).toHaveAttribute("aria-valuenow", "600"));
+    // What the person sets is saved, from the width on screen.
+    await userEvent.click(toggle);
+    handle.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await waitFor(() => expect(saved()).toBe(500 - RESIZE_STEP));
+    window.localStorage.removeItem(SQUEEZED_KEY);
   },
 };
 

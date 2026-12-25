@@ -1990,6 +1990,13 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     floor: TEXT,
   },
   {
+    recipe: "card float",
+    slot: "live ring",
+    fg: "card.float-live-start",
+    bg: "card.float-bg",
+    floor: UI,
+  },
+  {
     recipe: "board window",
     slot: "library name",
     fg: "ds:text.secondary",
