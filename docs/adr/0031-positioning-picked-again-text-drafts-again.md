@@ -14,7 +14,7 @@ The approved canvas lets a person change a pick and ask for a new set of drafts 
 - The index `business_positioning_choice_one_agreed` refuses a second agreed positioning on the same answers. ORV-285 put it there because changing an agreed positioning was out of its scope.
 - The index `business_draft_one_per_basis` refuses a second text draft on the same answers and the same basis. It is there so that a request sent twice is answered from the store and never paid for twice.
 
-ADR 0029 already lets the name, the personality and the core idea be saved again. The chat of ORV-369, in its second slice, stores a new draft of a node that has one, and meets the second index too.
+ADR 0029 already lets the name, the personality and the core idea be saved again. The chat, when somebody asks it for a change (ORV-388), stores a new draft of a node that has one, and meets the second index too.
 
 ## Decision
 
@@ -29,7 +29,7 @@ Decisions 3 and 4 hold for every text job that stores its drafts in `business_dr
 ## Consequences
 
 - The guard against paying twice moves from the database to the claim: one live claim per step under the project's lock, the number of events the page had seen, the `ai-read` limit (10 an hour and 50 a Bangkok day for each person) and the workspace's spend cap. The cost stands on the button before the press.
-- One migration. It only widens what is allowed, so every stored row passes. Going back to one row needs a data step first.
+- One migration. It only widens what is allowed, so every stored row passes. It also lets a row of `business_draft` hold a single option, which a change from the chat is (ORV-388). Going back to one row needs a data step first.
 - The number of draft rows on one set of answers is held by the `ai-read` limit and no longer by the database, so the read takes the 20 newest at most.
 - An older set of drafts stays in the database and is not shown. Comparing sets comes after the MVP.
 

@@ -1,7 +1,7 @@
 ---
 issue: ORV-381
 lane: L
-version: 1.1
+version: 1.2
 ---
 
 # ORV-381: act on the node itself: pick a draft, change one's mind, ask for a new set, and find anything
@@ -88,7 +88,7 @@ Rows 1 to 10 are the card's. Rows 11 and 12 joined on 2026-12-25 (see Why). Word
 
 The owner chose on 2026-12-25 that all of the canvas look and working experience enters the MVP (ORV-110 comment 11527). After round 1 every pick and every redraw still happens in the panel. In the tools the owner compared us with, the work is done on the node.
 
-**Rows 11 and 12.** The approved prototype has "เปลี่ยน" on a picked node and "ร่างใหม่" on every node that AI drafts. The code of round 1 allows neither: an agreed positioning is closed for good, and the same answers never get a second set of text drafts. The buttons of this card would have had nothing behind them. ORV-369 slice b (a change asked for in the chat) meets the second wall too, so the rule is built first, on its own (PR S).
+**Rows 11 and 12.** The approved prototype has "เปลี่ยน" on a picked node and "ร่างใหม่" on every node that AI drafts. The code of round 1 allows neither: an agreed positioning is closed for good, and the same answers never get a second set of text drafts. The buttons of this card would have had nothing behind them. ORV-388 (a change asked for in the chat) meets the second wall too, so the rule is built first, on its own (PR S).
 
 ## Bounds
 
@@ -123,5 +123,6 @@ Dragging, notes and undo (ORV-382); links by hand (ORV-372); comparing two sets 
 
 ## Changelog
 
+- v1.2 (2026-12-25): the chat's changes are a card of their own, ORV-388. Tech notes: a row of `business_draft` may hold one option (section 5), the draft an answer names is read by its job (section 2), and the list of nodes that go out of date is `previewOf` of ORV-388 (sections 13 and 14). No row changed.
 - v1.1 (2026-12-25): tech notes, section 11: PR A brings the tool rail, for which ORV-379 keeps the place. No row changed.
 - v1 (2026-12-25): first version, from the card; rows 11 and 12 added.

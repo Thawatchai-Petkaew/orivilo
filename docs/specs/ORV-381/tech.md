@@ -1,8 +1,8 @@
 ---
 issue: ORV-381
-spec: docs/specs/ORV-381/spec.md v1.1
+spec: docs/specs/ORV-381/spec.md v1.2
 adr: docs/adr/0031-positioning-picked-again-text-drafts-again.md
-version: 1.1
+version: 1.2
 author: strategy thread
 date: 2026-12-25
 ---
@@ -13,14 +13,14 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` (it holds ORV-367, 368 and 3
 
 ## 0. Three PRs, and when each can start
 
-| PR  | Holds                                                                                              | Starts when `develop` has                                                                                             | Sections |
-| --- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------- |
-| S   | Pick again, ask again: the engine, the doors, one migration and the panel's part                   | Round 1. Best after the server sides of ORV-363 and ORV-376, so that one rule covers them, and before ORV-369 slice b | 1 to 7   |
-| A   | The board's actions, the four parts, search, the tool rail, the picks on positioning and core idea | Round 2 (ORV-379, 380, 387, 385) and PR S                                                                             | 8 to 13  |
-| B   | Colour, logo and the mood board, and "this node and the nodes after it"                            | Rounds 3 and 4 and PR A                                                                                               | 14       |
+| PR  | Holds                                                                                              | Starts when `develop` has                                                                                                   | Sections |
+| --- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------- |
+| S   | Pick again, ask again: the engine, the doors, one migration and the panel's part                   | Round 1. Best after the server sides of ORV-363 and ORV-376, so that one rule covers them, and before the server of ORV-388 | 1 to 7   |
+| A   | The board's actions, the four parts, search, the tool rail, the picks on positioning and core idea | Round 2 (ORV-379, 380, 387, 385) and PR S                                                                                   | 8 to 13  |
+| B   | Colour, logo and the mood board, and "this node and the nodes after it"                            | Rounds 3 and 4 and PR A                                                                                                     | 14       |
 
 - **PR S can be built in the cloud.** Section 0 of `docs/specs/ORV-382/tech.md` holds here too: the migration is made again at its merge, a cloud session opens no PR and names every changed file, the guards are followed by hand, words stand in a group of their own.
-- **PR S comes before ORV-369 slice b.** Section 12 of that card's tech notes says that a second draft of a node needs the key of `business_draft` widened by a migration in slice b. PR S does it, and slice b finds it done.
+- **PR S comes before the server of ORV-388** (a change asked for in the chat; slice b of ORV-369 until 2026-12-25). Each such change is one more draft of a node, and that card brings no migration: PR S takes the key away and lets a row hold a single option (section 5).
 - PR S puts the panel's part beside the server's because the view changes with it: options that used to go away now stay, and a panel that is not told would show them with no pick on them.
 
 ## 1. What the code does today
@@ -39,7 +39,7 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` (it holds ORV-367, 368 and 3
   - `skipped` after an agreement on the newest answers is still `gate-passed`;
   - the same choice sent again (the same kind, draft, option and statement as the newest row, after `settleEdit`) writes no row and answers as saved, as the lineup does (ADR 0023);
   - a pick may name any draft of the newest answers, also one of an older set. The query does that today, by id.
-- **`foundationService.enter`** must allow the same for the core idea and the personality. Today it compares the draft that an entry names with the one the board shows, so a pick from an older set on a page that was not read again is `not-found`. It reads the draft that the entry names by its id, in the same answers and workspace. `AnswerSources` gains `named: StoredBrandDraft | null` beside `draft`, and `storedPayloadOf` looks for the id in both.
+- **`foundationService.enter`** must allow the same for the core idea and the personality. Today it compares the draft that an entry names with the one the board shows, so a pick from an older set on a page that was not read again is `not-found`. It reads the draft that the entry names by its id, in the same answers and workspace. `AnswerSources` gains `named: NamedDraft | null` beside `draft`, and `storedPayloadOf` looks for the id in both. `NamedDraft` is what that function needs and no more: `{ id: string; ideas: readonly string[]; personality: PersonalityOn | null }`. `namedDraftOf(row)` makes it from the row by its `job`, and answers null for a job it does not know. PR S knows `brand-draft`; ORV-388 adds its own job there.
 - **What rested on the old pick** is marked by `brandStandings` and `logoStandingOf` as they are. Nothing is written for it.
 
 ## 3. `draft-again-1`: a person's press makes a new set, the run never pays twice
@@ -71,7 +71,7 @@ One rule for the door of every text step:
 
 **What holds the spending** (nothing here is new, and each stays where it is): one live claim for each step under the project's lock; `seen`, the number of events the page had read, so a press on an old page pays for nothing; `ai-read`, 10 an hour and 50 a Bangkok day for each person; the workspace's spend cap, checked before the call; the cost on the button before the press.
 
-**The words of a second set.** No temperature is set, so a second call differs by itself. How much was not measured. Check on the Mac, on the free Anthropic credit and made-up brands only (it ends 2026-12-30 09:28 +07): two calls for each of three brands. If two sets share a statement word for word, the statements of the shown set go into the prompt as "do not repeat these", with the new prompt version that ORV-369 slice b brings anyway.
+**The words of a second set.** No temperature is set, so a second call differs by itself. How much was not measured. Check on the Mac, on the free Anthropic credit and made-up brands only (it ends 2026-12-30 09:28 +07): two calls for each of three brands. If two sets share a statement word for word, the statements of the shown set go into the prompt as "do not repeat these". That is a new prompt version and a recorded run for each of the two jobs, so money to ask for: ORV-388 leaves both prompts as they are.
 
 **ORV-363 and ORV-376** (answered by operations, 2026-12-25 07:26). Both keep their drafts as rows of `business_draft`, and both answer the stored draft on unchanged inputs: `draftColors` in `apps/web/server/color-door.ts` (`color-chain-1`) and `draftVerbal` in `apps/web/server/verbal-door.ts` (`verbal-chain-1`). They stay as they are until PR S. PR S puts `paysAgain` where each answers from the store, and takes out a second read after a failed save if one has it. A node of theirs gets `draftAgain` in PR S when its view is in `develop` by then, else with its own panel.
 
@@ -114,7 +114,12 @@ DROP INDEX "business_positioning_choice_one_agreed";
 DROP INDEX "business_draft_one_per_basis";
 CREATE INDEX "business_draft_intake_job_created_idx"
   ON "business_draft" USING btree ("intake_id", "job", "created_at");
+ALTER TABLE "business_draft" DROP CONSTRAINT "business_draft_options_check";
+ALTER TABLE "business_draft" ADD CONSTRAINT "business_draft_options_check"
+  CHECK (jsonb_typeof("options") = 'array' and jsonb_array_length("options") between 1 and 3);
 ```
+
+- **One option in a row** is for ORV-388: a proposal from the chat holds a single text. The schema of each job still says how many it takes, so a positioning draft with one option is refused by the engine as today. If ORV-363 or ORV-376 has changed this check by then, keep theirs and lower its floor to 1.
 
 - If ORV-363 or ORV-376 has put another unique index on `business_draft` by then, that one goes instead.
 - Grants, row security and policies stay: the app role may insert and select in both tables, and nothing else.
@@ -292,7 +297,7 @@ export interface OptionPagerProps {
   - what it marks: "อีก {n} โนดจะต้องดูใหม่ และยังไม่ถูกร่างใหม่" / "{n} more nodes will be out of date. They are not drafted again." The number is 0 when the node is answered, and the line is left out then;
   - one button with the cost: "ร่างเฉพาะ {node} ราว {amount}" / "Draft {node} only, about {amount}". `runEstimate([step])` gives it, or `estimateRound` for the logo. With no price there is no button.
 - The press is `ask(step)` and the dialog closes when the claim is taken. A refusal (the cap, a limit, "not now") stands in the dialog, with the button again where it makes sense.
-- **The number of nodes** comes from the shared list of ORV-369 slice b when that is in `develop`. Until then a small rule in the engine: the steps whose `restsOn` holds a node of this step, and of those the nodes that hold something, when this node's value is a draft.
+- **The number of nodes** is `previewOf(saved, step.fills with null).outOfDate.length`, from `business/board-diff.ts` of ORV-388 (section 8 of its tech notes): `null` stands for a draft nobody has seen yet. Its engine can be built before this PR. If it is not in `develop`, this PR builds that file as it stands there: there is one list, not two. The page asks for it when the dialog opens, or finds it in the view: the builder chooses, and no model is called.
 
 ## 14. PR B: colour, pictures and the nodes after
 
@@ -301,7 +306,7 @@ export interface OptionPagerProps {
 - **Mood board:** "วาดใหม่" and "ดูภาพใหญ่". There is nothing to pick on it.
 - **The Brand Book in the search:** a page is found by its title or by "หน้า 12" / "page 12", from `BOOK_PAGES` with only the pages the brand has. Its chapter stands on the right. Choosing it opens the reader at that page.
 
-**Row 9.** The list and its costs are the shared piece of ORV-369 slice b: a node goes in, the nodes that go out of date come out, in the order they would be drafted, each with its cost. The dialog shows it under the second choice, "ร่างโนดนี้ และโนดถัดไปที่ใช้ผลของมัน" / "Draft this node and the nodes that use it", with one button that carries the sum. It is offered only when the list is not empty.
+**Row 9.** The list and its costs come from the same `previewOf` of ORV-388, called in a loop: `null` for the nodes of this step, then for the nodes of every step in `again.steps` as well, until no new node turns up. The nodes come out in the order they would be drafted, each step with its cost. The dialog shows it under the second choice, "ร่างโนดนี้ และโนดถัดไปที่ใช้ผลของมัน" / "Draft this node and the nodes that use it", with one button that carries the sum. It is offered only when the list is not empty.
 
 What stands in the way today: the run claims each step once for a set of answers (`business_run_event_one_run_claim`, `claimedByRun` in `run.ts`), and only a step whose nodes hold nothing. A second run over filled nodes is refused twice.
 
@@ -329,7 +334,7 @@ What stands in the way today: the run claims each step once for a set of answers
 | A4   | A   | `option-pager/`, its catalog entry and stories; the pick on the text body                                                                                                   | ORV-380               |
 | A5   | A   | `src/examples/board-actions.ts`, `business-graph.ts` (`lines`), `business-board.tsx`, `RedrawDialog`; `ProjectBoard.tsx`                                                    | A2 to A4, ORV-385     |
 | B1   | B   | The picks on `NodeSwatches` and `NodeImages`, view large, download                                                                                                          | ORV-363, 364, 370     |
-| B2   | B   | `run.ts` (`run-again-1`), the migration, `packages/auth/src/run.ts`, `run-actions.ts`, the second choice of the dialog                                                      | ORV-369 slice b       |
+| B2   | B   | `run.ts` (`run-again-1`), the migration, `packages/auth/src/run.ts`, `run-actions.ts`, the second choice of the dialog                                                      | ORV-388               |
 | B3   | B   | The pages of the Brand Book in the search                                                                                                                                   | ORV-361, ORV-366      |
 
 | Row | Proof                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -372,6 +377,6 @@ For the review of PR B: point 1 widens to a claim of the run in a round the pers
 - After an edit of a text that AI drafted, the label stays "AI ร่าง คุณเป็นคนเลือก" also when the person has replaced every word. The core idea does the same since ORV-368.
 - Two doors called at the same moment with no claim can both pay, as today. The cap counts both.
 - An older set cannot be seen again on the board.
-- **Read again before the work starts:** ORV-363 and ORV-376, their two doors and whether `RUN_STEPS` has more steps; ORV-380, the body "text" and its places for a footer; ORV-379 and 387, the board page and `placeBoard`; ORV-385, the box and its scope; ORV-369 slice b, the shared list; round 1's own last files.
+- **Read again before the work starts:** ORV-363 and ORV-376, their two doors and whether `RUN_STEPS` has more steps; ORV-380, the body "text" and its places for a footer; ORV-379 and 387, the board page and `placeBoard`; ORV-385, the box and its scope; ORV-388, `board-diff.ts`; round 1's own last files.
 
 Confirmation: not confirmed yet; follow-up: the tests of section 15, the `security` review of PR S and PR B, the check of the words of a second set (section 3), and the pairs of pictures of row 10.
