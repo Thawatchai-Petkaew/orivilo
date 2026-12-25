@@ -300,13 +300,16 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
   );
 
   it(
-    "still reads a row of like shapes over a joined name wrongly (a known limit)",
+    "gives no split for a row of like shapes over a joined name, once the name is written",
     () => {
-      const kit = split(cut("row", rowOverJoined, { name: "nnnn" }));
-      // The three discs are taken for the name and the joined letters for the symbol.
+      expect(cut("row", rowOverJoined, { name: "nnnn" })).toMatchObject({
+        status: "whole",
+        reason: "not-clear",
+      });
+      // With no name there is nothing to count: the discs are still read as the name.
+      const kit = split(cut("row", rowOverJoined));
       expect(loops(kit.name)).toBe(3);
       expect(kit.name.box.y).toBe(0);
-      expect(kit).toEqual(cut("row", rowOverJoined));
     },
     HEAVY_TIMEOUT,
   );
@@ -329,22 +332,23 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
   it(
     "counts no space, sign, tone mark, or vowel over or under a letter",
     () => {
-      // The line holds 4 letters. A name of 5 is enough; one of 6 looks for the two discs.
+      // The line holds 4 letters. A name of 5 is enough; one of 6 looks for the two discs. Each
+      // name has two words: one word is never read in two lines.
       const at = (name: string) => tookDiscs(cut("discsNear", () => discsOver("noLo"), { name }));
-      expect(at("noLon")).toBe(false);
-      expect(at("noLonn")).toBe(true);
+      expect(at("noL on")).toBe(false);
+      expect(at("noL onn")).toBe(true);
       expect(at("n o L o n")).toBe(false);
-      expect(at("n.o-L,o'n!&+")).toBe(false);
-      expect(at("กกกกก่้๊๋์")).toBe(false);
-      expect(at("กิกีกุกูกั")).toBe(false);
+      expect(at("n.o-L ,o'n!&+")).toBe(false);
+      expect(at("กกก กก่้๊๋์")).toBe(false);
+      expect(at("กิกีกุ กูกั")).toBe(false);
       // Under 0.8 is the line: 5 letters are enough for a name of 6, not for one of 7.
       const five = (name: string) =>
         tookDiscs(cut("discsFive", () => discsOver("noLon"), { name }));
-      expect(five("noLonn")).toBe(false);
-      expect(five("noLonnn")).toBe(true);
+      expect(five("noL onn")).toBe(false);
+      expect(five("noLon nn")).toBe(true);
       // Vowels that stand beside a letter and digits do count.
-      expect(at("กกกเเา")).toBe(true);
-      expect(at("noLo99")).toBe(true);
+      expect(at("กกก เเา")).toBe(true);
+      expect(at("noLo 99")).toBe(true);
     },
     HEAVY_TIMEOUT,
   );
@@ -352,7 +356,7 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
   it(
     "takes a line only when its letters are 0.4 to 2.5 times as high, across it and near",
     () => {
-      const name = "noLonnnnn";
+      const name = "noLon nnnn";
       const at = (key: string, make: () => draw.Picture) => tookDiscs(cut(key, make, { name }));
       // The line's tallest letter, the L, is 100 px high; its middle letter 70.
       // Far enough that the rule of marks does not take them: 44 px is 0.44, 36 px is 0.36.
@@ -397,10 +401,10 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
           draw.disc(572, 865, 45),
         );
       // 5 of 8 letters: the row over (gap 30) is enough, the row under stays the symbol.
-      const one = split(cut("tworows", make, { name: "noLonnnn" }));
+      const one = split(cut("tworows", make, { name: "noLo nnn" }));
       expect(bottom(one.symbol.box)).toBeGreaterThan(one.letters.baseline);
       // 12 letters need both, and then nothing is left.
-      expect(cut("tworows", make, { name: "noLonnnnnnnn" })).toMatchObject({
+      expect(cut("tworows", make, { name: "noLon nnnn nnn" })).toMatchObject({
         status: "whole",
         reason: "not-clear",
       });

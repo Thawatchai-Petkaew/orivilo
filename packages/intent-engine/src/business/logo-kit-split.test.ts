@@ -211,7 +211,8 @@ describe("cutLogo: one row only can be the name (point 4)", () => {
     () => {
       notClear(cut(rows("nn")));
       notClear(cut(rows("nn"), { name: "nn" }));
-      split(cut(rows("nnn"), { name: "nnn" }));
+      // Not three letters alike: such a row, beside two like discs, may be the drawing's (point 9).
+      split(cut(rows("nno"), { name: "nno" }));
     },
     HEAVY_TIMEOUT,
   );

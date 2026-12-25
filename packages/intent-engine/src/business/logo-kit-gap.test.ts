@@ -507,6 +507,18 @@ describe("cutLogo: a colour wholly inside another is left open", () => {
   );
 
   it(
+    "counts white inside a filling as ground the filling reaches",
+    () => {
+      // A highlight: under 5% of the filling's edge at 5 px radius, over it at 30.
+      const lit = (radius: number) =>
+        draw.paint(framed(draw.YELLOW), WHITE, draw.disc(470, 470, radius));
+      expect(cut(lit(5)).colourGap).toBe(false);
+      expect(cut(lit(30)).colourGap).toBe(true);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
     "keeps a gap between two colours that meet each other inside a third",
     () => {
       const picture = draw.paint(framed(draw.ORANGE), draw.BLUE, draw.rect(512, 392, 120, 240));

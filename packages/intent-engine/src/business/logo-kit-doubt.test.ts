@@ -36,6 +36,11 @@ const symbol = draw.symbolAt(512, 250, 130);
 /** `count` letters as blocks, `space` apart, from `x`. */
 const blocks = (count: number, x = 300, space = 14) =>
   Array.from({ length: count }, (_, i) => draw.rect(x + i * (40 + space), BASE - X, 40, X));
+/** `count` letters, the last one wider: a row that does not read the same from both ends. */
+const unlike = (count: number, x = 300) => [
+  ...blocks(count - 1, x),
+  draw.rect(x + (count - 1) * 54, BASE - X, 56, X),
+];
 /** Joins the first two letters of `nnnnn` at (300, `base`), so that one place in the count is free. */
 const touch = (base: number) => draw.stroke(352, base - 9, 400, base - 9, 18);
 
@@ -143,9 +148,10 @@ describe("cutLogo: no letter is left in the symbol (point 3)", () => {
     () => {
       // Five letters written, four drawn: a bar over the line's top and past its foot.
       const bar = (away: number, tall: number) => [
-        // Beside the bar, so that the bar is nearer the symbol than the rest of it could be.
-        ...draw.symbolAt(217, 600, 80),
-        ...blocks(4, 400),
+        // Beside the bar, so that the bar is nearer the symbol than the rest of it could be, and
+        // higher than it: on one foot the two would be a row.
+        ...draw.symbolAt(217, 545, 80),
+        ...unlike(4, 400),
         draw.rect(400 - away * X - 24, BASE + 20 - tall * X, 24, tall * X),
       ];
       notClear(cut(bar(0.45, 2.2), "nnnnn"));
@@ -154,6 +160,10 @@ describe("cutLogo: no letter is left in the symbol (point 3)", () => {
       split(cut(bar(0.45, 3.2), "nnnnn"));
       // With every letter found, the same bar is the symbol's.
       split(cut(bar(0.45, 2.2), "nnnn"));
+      // A word of one letter stands a space away from the rest of the name.
+      notClear(cut(bar(0.8, 2.2), "n nnnn"));
+      notClear(cut(bar(0.8, 2.2), "nnnn n"));
+      split(cut(bar(1.3, 2.2), "n nnnn"));
     },
     HEAVY_TIMEOUT,
   );
@@ -168,7 +178,7 @@ describe("cutLogo: a row told by its count (point 4)", () => {
     "gives no split for as many parts side by side as the name has letters, three or more",
     () => {
       notClear(cut([...drops(60, 110, 200), ...blocks(3)], "nnn"));
-      split(cut([...drops(60, 110, 200), ...blocks(4)], "nnnn"));
+      split(cut([...drops(60, 110, 200), ...unlike(4)], "nnnn"));
       split(cut([...drops(60, 200), ...blocks(2)], "nn"));
     },
     HEAVY_TIMEOUT,
@@ -262,6 +272,221 @@ describe("cutLogo: an empty band only without doubt (point 8)", () => {
       expect(kit.lockup.layout).toBe("beside");
       expect(kit.lockup.width).toBeGreaterThan(0);
       expect(kit.lockup.symbol.scale).toBeGreaterThan(0);
+    },
+    HEAVY_TIMEOUT,
+  );
+});
+
+// Review R3: a split was given as sure while the symbol still held a line of the name, or the name.
+describe("cutLogo: the last question, what may still be the name (point 9)", () => {
+  /** The ring and disc far over two lines. */
+  const top = draw.symbolAt(512, 240, 120);
+
+  // R3-1: a short first line of three letters over a longer one.
+  it.each([
+    [3, 12],
+    [3, 16],
+    [2, 16],
+  ])(
+    "leaves no short first line in the symbol: %i letters over %i",
+    (letters, count) => {
+      const first = "ก".repeat(letters);
+      // The tall L at its end: the line does not read the same from both ends.
+      const second = `${"n".repeat(count - 1)}L`;
+      const shapes = [
+        ...top,
+        ...draw.word(first, 370, 520, 1.2),
+        ...draw.word(second, 512 - count * 24, 640, 0.55),
+      ];
+      notClear(cut(shapes, `${first} ${second}`));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  /** `nnn` over `กกกกก`, with `count` marks 32 px high under the second line. */
+  const marked = (count: number) => [
+    ...draw.symbolAt(512, 240, 110),
+    ...draw.word("nnn", 350, 560, 1.3),
+    ...draw.word("กกกกก", 290, 720),
+    ...Array.from({ length: count }, (_, i) => draw.rect(330 + i * 95, 732, 14, 32)),
+  ];
+
+  // R3-2: like marks under the second line made a line of their own, and the first went out.
+  it.each([
+    [2, "nnn กุกุกกก"],
+    [3, "nnn กุกุกุกก"],
+  ])(
+    "takes %i like marks under a line for no line of the name",
+    (count, name) => {
+      expect(loops(split(cut(marked(count), name)).symbol)).toBe(3);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // R3-2: dots of the symbol filled the count, and the second line stayed in it.
+  it(
+    "takes a symbol of three dots for no line of a name",
+    () => {
+      const dots = [412, 512, 612].map((x) => draw.disc(x, 340, 26));
+      const shapes = [
+        draw.ring(512, 140, 80, 30),
+        ...dots,
+        ...draw.word("nnnnnn", 250, 460),
+        ...draw.word("กกกก", 320, 590),
+      ];
+      const kit = cut(shapes, "nnnnnn กกกก");
+      if (kit.status === "split") expect(loops(split(kit).symbol)).toBe(5);
+      else notClear(kit);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // The dots fill the count to the letter; the second line is what is left, a longer row than theirs.
+  it(
+    "takes no row of dots for a line while a row as long is left in the symbol",
+    () => {
+      const dots = [412, 512, 612].map((x) => draw.disc(x, 340, 26));
+      const shapes = [
+        ...dots,
+        ...draw.word("nnnnnn", 250, 460),
+        ...draw.word("กกก", 370, 590),
+        // Close under the second line, so that the line stands nearer the ring than the name.
+        draw.ring(512, 705, 80, 30),
+      ];
+      notClear(cut(shapes, "nnnnnn กกก"));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  /** `nnnn...` joined by one stroke along its foot: a name in one part. */
+  const joinedWord = (count: number) => [
+    ...draw.word("n".repeat(count), 512 - count * 45, 720),
+    draw.stroke(521 - count * 45, 711, 512 + count * 45 - 38, 711, 18),
+  ];
+
+  // R3-3: a symbol of like parts was read as the name, and the word as the symbol.
+  it.each([
+    ["three dots over 4 letters", [392, 512, 632].map((x) => draw.disc(x, 460, 40)), 4],
+    [
+      "five petals over 6 letters",
+      [272, 392, 512, 632, 752].map((x) => draw.stroke(x, 420, x, 490, 60)),
+      6,
+    ],
+  ])(
+    "gives no split for %s",
+    (_, parts, count) => {
+      notClear(cut([...parts, ...joinedWord(count)], "n".repeat(count)));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // A word of joined letters in two parts, beside as many like parts as it has letters.
+  it(
+    "takes no row that reads the same from both ends beside what could be a word",
+    () => {
+      const dots = [392, 512, 632].map((x) => draw.disc(x, 420, 40));
+      const word = [draw.rect(440, 600, 56, 150), draw.rect(512, 650, 80, 100)];
+      notClear(cut([...dots, ...word], "nnn"));
+      // Letters differ from end to end; and a ring with its heart is no word.
+      split(cut([...dots.slice(0, 2), draw.disc(632, 420, 33), ...word], "nnn"));
+      // As wide as each other, on one foot, and of two heights.
+      const bars = [392, 512, 632].map((x, i) => {
+        const tall = i === 2 ? 84 : 70;
+        return draw.rect(x - 30, 460 - tall, 60, tall);
+      });
+      split(cut([...bars, ...word], "nnn"));
+      split(cut([...draw.symbolAt(512, 250, 130), ...draw.word("nnn", 380, BASE)], "nnn"));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // Dots of two sizes, so that the row does not read the same from both ends.
+  it(
+    "gives no split for a wide thing left in the symbol while a letter is not found",
+    () => {
+      const dots = [draw.disc(392, 460, 40), draw.disc(512, 460, 40), draw.disc(632, 460, 30)];
+      notClear(cut([...dots, ...joinedWord(4)], "nnnn"));
+      split(cut([...dots, ...joinedWord(4)], "nnn"));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // A far larger drawing is no rival row, and must not hide the small line beside it.
+  it(
+    "finds the line in the symbol beside a far larger drawing",
+    () => {
+      const bars = [430, 550].map((x) => draw.rect(x, 90, 50, 330));
+      const second = `${"n".repeat(9)}L`;
+      const shapes = [
+        ...bars,
+        ...draw.word("กก", 420, 540, 1.2),
+        ...draw.word(second, 290, 660, 0.55),
+      ];
+      notClear(cut(shapes, `กก ${second}`));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  /** Two letters far apart, `tall` high, from `y` under a line of five (x 290 to 730). */
+  const under = (tall: number, y = 585, right = 640) => [
+    ...draw.symbolAt(512, 250, 130),
+    ...draw.word("nnnnn", 290, 560),
+    draw.rect(330, y, 34, tall),
+    draw.rect(right, y, 34, tall),
+  ];
+
+  it(
+    "takes letters set far apart for a line: more of them than the name has marks, or as high",
+    () => {
+      // Two small parts, and a name with no mark: its second line.
+      expect(loops(split(cut(under(40), "nnnnn nn")).symbol)).toBe(3);
+      // Two marks written, and parts too high to be marks.
+      expect(loops(split(cut(under(60), "nnnnn n่n่")).symbol)).toBe(3);
+      // Small enough, but further under the line than a mark stands, or past its end.
+      expect(loops(split(cut(under(40, 640), "nnnnn n่n่")).symbol)).toBe(3);
+      expect(loops(split(cut(under(40, 585, 760), "nnnnn n่n่")).symbol)).toBe(3);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // A split by the empty band: the first word of the name stood with the drawing under it.
+  it(
+    "gives no split by the band while a joined word is left in the symbol",
+    () => {
+      const first = [
+        ...draw.word("nnnn", 120, 420),
+        draw.stroke(129, 411, 448, 411, 18),
+        ...draw.symbolAt(290, 560, 60),
+      ];
+      const second = [...draw.word("nn", 620, 420, 1.7), draw.stroke(635, 405, 800, 405, 30)];
+      notClear(cut([...first, ...second], "nnnn nn"));
+      // A part under two letter heights wide is no word.
+      const bar = draw.rect(215, 340, 150, 60);
+      split(cut([bar, ...draw.symbolAt(290, 560, 60), ...second], "nnnn nn"));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // Read letter by letter, one wide part far from a row is the drawing's own.
+  it(
+    "asks for a wide part only of a split by the band",
+    () => {
+      const shapes = [
+        draw.rect(142, 340, 150, 50),
+        ...draw.symbolAt(217, 500, 80),
+        ...unlike(5, 400),
+      ];
+      split(cut(shapes, "nnnn nn"));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
+    "reads a name of one word in one line only",
+    () => {
+      const shapes = [...top, ...draw.word("nnn", 380, 520), ...draw.word("nnn", 380, 630)];
+      split(cut(shapes, "nnn nnn"));
+      notClear(cut(shapes, "nnnnnn"));
     },
     HEAVY_TIMEOUT,
   );

@@ -102,7 +102,13 @@ const IN_LINE = 0.5;
  * the letter (a Q or a J reaches over the line and past its foot). Both in letter heights.
  */
 const LOST_NEAR = 0.6;
+/** The same when the name begins or ends with a word of one letter: a space stands between. */
+const LOST_NEAR_WORD = 1.2;
 const LOST_TALLEST = 3;
+/** Two parts have one size when their widths and their heights differ by this share at most. */
+const SAME_SIZE = 0.08;
+/** A part this many letter heights wide, and wide as a name is, may be a word of joined letters. */
+const WORD_WIDE = 2;
 /** A part stands on the wrong side when the other side is this much nearer than its own. */
 const NEARER = 1.3;
 /**
@@ -925,15 +931,42 @@ function writtenOf(name: string) {
   const letters = count(/[\p{L}\p{N}&]/gu) - count(/ะ/g) + count(/แ/g);
   const marks =
     count(/\p{M}/gu) + count(/[ijำญฐ]/g) + count(/[^\p{L}\p{M}\p{N}\s&]/gu) + 2 * count(/ะ/g);
-  return letters > 0 ? { letters, marks } : null;
+  const words = name.trim().split(/\s+/);
+  const loneWord =
+    words.length > 1 && [words[0], words.at(-1)].some((w) => lettersIn(w as string) === 1);
+  return letters > 0 ? { letters, marks, loneWord } : null;
 }
 type Written = NonNullable<ReturnType<typeof writtenOf>>;
 
 /**
- * The other lines of a name, when its longest line holds under 0.8 of the written name's letters:
- * the nearest line that fits, one at a time, until enough letters are found or none fits.
+ * Whether the parts of a row are marks of a line: each small enough, and so placed, that it can be
+ * one over or under its letters, and no two as close as letters stand, within their own height.
  */
-function otherLines(parts: Part[], first: Part[], expected: number): Part[][] {
+function areMarksOf(row: Part[], { height, top, base, x0, x1 }: ReturnType<typeof measureOf>) {
+  const own = measureOf(row).height;
+  const apart = [...row].sort(byLeft).every((p, i, all) => {
+    const before = all[i - 1];
+    return !before || p.x0 - before.x1 > own;
+  });
+  return (
+    apart &&
+    row.every(
+      (p) =>
+        p.y1 - p.y0 < height * SMALL_PART &&
+        p.x1 > x0 &&
+        p.x0 < x1 &&
+        p.y1 > top - height * 0.9 &&
+        p.y0 < base + height * 0.7,
+    )
+  );
+}
+
+/**
+ * The other lines of a name, when its longest line holds under 0.8 of the written name's letters:
+ * the nearest line that fits, one at a time, until enough letters are found or none fits. What can
+ * all be the marks of a line already found, no more of them than the name has `marks`, is no line.
+ */
+function otherLines(parts: Part[], first: Part[], expected: number, marks: number): Part[][] {
   const enough = expected * 0.8;
   if (first.length >= enough) return [];
   const main = measureOf(first);
@@ -958,6 +991,7 @@ function otherLines(parts: Part[], first: Part[], expected: number): Part[][] {
       const { least: low, most: high } = LINE_HEIGHTS;
       if (m.height < tallest * low || m.height > tallest * high) return;
       if (m.x0 > main.x1 || m.x1 < main.x0) return;
+      if (line.length <= marks && found.some((f) => areMarksOf(line, f))) return;
       const centre = (m.top + m.base) / 2;
       for (const f of found) {
         // Another line: its middle stands over or under the line it is near.
@@ -1033,6 +1067,19 @@ function lineOfLetters(parts: Part[]): Line {
   return { top, base: base + 1 };
 }
 
+/** How many of a name's parts are letters; the others are its marks, dots and signs. */
+function lettersAmong(named: Part[], lines: Line[]): number {
+  return named.filter((p) => {
+    const centre = (p.y0 + p.y1) / 2;
+    const from = ({ top, base }: Line) => Math.abs(centre - (top + base) / 2);
+    const own = lines.reduce((best, line) => (from(line) < from(best) ? line : best));
+    const height = own.base - own.top;
+    // A letter stands in its line: what stands over or under it is a mark, whatever its size.
+    const within = Math.min(p.y1, own.base) - Math.max(p.y0, own.top);
+    return p.y1 - p.y0 >= height * SMALL_PART && within >= height * IN_LINE;
+  }).length;
+}
+
 /**
  * Whether the parts read as the name are those the written name is drawn with. `joined` allows
  * letters that touch: false for the trial's band, which is there for them.
@@ -1048,17 +1095,8 @@ function isWritten(
     const { top, base } = lineOfLetters(line);
     return { top, base, height: base - top };
   });
-  let letters = 0;
-  let marks = 0;
-  for (const p of named) {
-    const centre = (p.y0 + p.y1) / 2;
-    const from = ({ top, base }: (typeof measured)[number]) => Math.abs(centre - (top + base) / 2);
-    const own = measured.reduce((best, line) => (from(line) < from(best) ? line : best));
-    // A letter stands in its line: what stands over or under it is a mark, whatever its size.
-    const within = Math.min(p.y1, own.base) - Math.max(p.y0, own.top);
-    if (p.y1 - p.y0 < own.height * SMALL_PART || within < own.height * IN_LINE) marks += 1;
-    else letters += 1;
-  }
+  const letters = lettersAmong(named, measured);
+  const marks = named.length - letters;
   if (marks < written.marks) {
     const n = boundsOf(named);
     const strayed = rest.some((p) => {
@@ -1071,14 +1109,15 @@ function isWritten(
   }
   if (joined && letters < written.letters) {
     const n = boundsOf(named);
+    const near = written.loneWord ? LOST_NEAR_WORD : LOST_NEAR;
     const lost = rest.some((p) =>
       measured.some(
         ({ top, base, height }) =>
           p.y0 <= top + height * ON_FOOT &&
           p.y1 >= base - height * ON_FOOT &&
           p.y1 - p.y0 < height * LOST_TALLEST &&
-          p.x1 > n.x0 - height * LOST_NEAR &&
-          p.x0 < n.x1 + height * LOST_NEAR,
+          p.x1 > n.x0 - height * near &&
+          p.x0 < n.x1 + height * near,
       ),
     );
     if (lost) return false;
@@ -1169,10 +1208,68 @@ function wideGaps(line: Part[]): number {
   return gaps.filter((g) => g > height * GAP_WIDE && g > usual * GAP_OUTSTANDING).length;
 }
 
-/** A split that the parts themselves or the written name speak against (tech.md, points 6 and 7). */
+/**
+ * Whether a row of three parts or more reads the same from both ends, in the sizes of its parts:
+ * dots, drops, petals and the pieces of a croissant do, the letters of a name seldom.
+ */
+function mirrored(row: Part[]): boolean {
+  const sorted = [...row].sort(byLeft);
+  const same = (a: number, b: number) => Math.abs(a - b) <= SAME_SIZE * Math.max(a, b) + 2;
+  return (
+    sorted.length >= 3 &&
+    sorted.every((p, i) => {
+      const q = sorted[sorted.length - 1 - i] as Part;
+      return same(p.x1 - p.x0, q.x1 - q.x0) && same(p.y1 - p.y0, q.y1 - q.y0);
+    })
+  );
+}
+
+/** Whether two parts stand beside each other, as the parts of a word do. */
+const hasNeighbours = (parts: Part[]) =>
+  parts.some((p) => parts.some((q) => q.x0 > p.x1 && q.y0 <= p.y1 && q.y1 >= p.y0));
+
+/**
+ * The last question before a split is sure: may what is left in the symbol, or what is taken as
+ * letters, be the name or a line of it? A name is read in no more lines than it has words. While
+ * letters of it are not found (a joined word is one part), the symbol must hold no row of parts
+ * and be no wide thing, as a name is. And where parts fill the count of a name read in
+ * several lines, the symbol must hold no row as long as the shortest of them: that row may be the
+ * line, and the parts in its place the drawing's. Last, a line that reads the same from both ends,
+ * beside a symbol that could be a word, may be the drawing's and the symbol the name.
+ */
+function mayHoldName(read: Extract<Reading, { symbol: Part[] }>, name: string): boolean {
+  const written = writtenOf(name);
+  if (written === null) return false;
+  const words = name.trim().split(/\s+/).length;
+  if (read.rows.length > words) return true;
+  const couldBeWord = isWide(read.symbol) || hasNeighbours(read.symbol);
+  if (read.rows.length === 1 && couldBeWord && mirrored(read.name)) return true;
+  // A far larger drawing beside the line must not hide it: only what is sized like it is looked at.
+  const row = read.rows[0] as Part[];
+  const { height } = measureOf(row);
+  const sized = read.symbol.filter((p) => {
+    const ratio = (p.y1 - p.y0) / height;
+    return ratio >= RIVAL_HEIGHTS.least && ratio <= RIVAL_HEIGHTS.most;
+  });
+  if (lettersAmong(read.name, read.lines) < written.letters) {
+    // A split by the empty band has no rows to go by: for a name of several words, one part as
+    // wide as a word is enough.
+    const word = (p: Part) => isWide([p]) && p.x1 - p.x0 >= height * WORD_WIDE;
+    const left = !!read.joined && words > 1 && sized.some(word);
+    return isWide(read.symbol) || otherRow(sized, row, 2) || left;
+  }
+  const shortest = Math.min(...read.rows.map((r) => r.length));
+  return read.rows.length > 1 && otherRow(sized, row, Math.max(3, shortest));
+}
+
+/**
+ * A split that the parts themselves or the written name speak against (tech.md, points 6, 7 and 9).
+ * Every split the cut gives passes here.
+ */
 function doubtful(read: Reading, name: string): boolean {
   if (read.reason !== undefined) return false;
   if (strays(read.name, read.symbol) || strays(read.symbol, read.name)) return true;
+  if (mayHoldName(read, name)) return true;
   if (name.trim() === "") return false;
   const spaces = name.trim().split(/\s+/).length - 1;
   return read.rows.reduce((sum, row) => sum + wideGaps(row), 0) > spaces;
@@ -1188,7 +1285,8 @@ function doubtful(read: Reading, name: string): boolean {
 function byLetters(parts: Part[], name: string, alone = false): Reading | null {
   const best = longestLine(parts);
   if (best.length < 2) return null;
-  const all = [best, ...otherLines(parts, best, lettersIn(name))];
+  const marks = writtenOf(name)?.marks ?? 0;
+  const all = [best, ...otherLines(parts, best, lettersIn(name), marks)];
   const named = new Set(all.flat());
   // Each line with the marks and letters that join it.
   const groups = all.map((line) => {
