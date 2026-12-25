@@ -40,7 +40,7 @@ const NOTES: GuidebookNote[] = [
   { key: "business.architecture.notInVersion" },
   { key: "business.guidebook.logoMarkOpen" },
   { key: "business.positioning.stale" },
-  { key: "business.color.needsPersonality" },
+  { key: "business.color.restWaits" },
 ];
 
 describe.each(LOCALES)("the guidebook's text helpers in %s", (locale) => {
@@ -210,6 +210,6 @@ describe.each(LOCALES)("the colour item in %s", (locale) => {
     };
     const own = item(render(noDecision));
     expect(own).not.toContain('data-field="signature"');
-    expect(own).not.toContain(messagesFor(locale).business.color.needsPersonality);
+    expect(own).not.toContain(messagesFor(locale).business.color.restWaits);
   });
 });

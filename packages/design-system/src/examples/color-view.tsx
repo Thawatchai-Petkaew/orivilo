@@ -110,8 +110,35 @@ function placeOf(problem: LineupRowProblem): { row: number; field: RowField } {
   }
 }
 
-/** The presses that save a colour: the one pressed loads and keeps its own failure line. */
-type Press = "keep" | "own" | `offer-${1 | 2 | 3}`;
+/**
+ * A press of this step that can be refused: the one pressed loads, and a failure line stands under
+ * it and nowhere else. An offer is named with its draft, so a later round is another press.
+ */
+export type ColourPress = "keep" | "own" | "ask" | "lineup" | `offer-${1 | 2 | 3}:${string}`;
+
+/** The last press, held by a board that outlives the view; without one the view holds its own. */
+export interface ColourPressHeld {
+  press?: ColourPress | null | undefined;
+  onPress?: ((press: ColourPress | null) => void) | undefined;
+}
+
+export const savesColour = (press: ColourPress | null) =>
+  press !== null && press !== "ask" && press !== "lineup";
+
+const chosenHex = ({ carried }: ColorNode) =>
+  carried !== null && (carried.from === "picked" || carried.from === "own") ? carried.hex : null;
+
+/**
+ * Whether the person's own save stands between two views: the only thing that closes the field they
+ * type in. The chosen colour is another one, or their press saved the same one again and its mark
+ * cleared. Offers, the rules' colour and a mark alone are not that (ORV-389 review F1).
+ */
+export function ownColourSaved(was: ColorNode, now: ColorNode, pressed: boolean): boolean {
+  const hex = chosenHex(now);
+  if (hex === null) return false;
+  if (hex !== chosenHex(was)) return true;
+  return pressed && was.standing.is === "changed" && now.standing.is !== "changed";
+}
 
 /** A typed value as the check takes it: a missing # is added and small letters are fine. */
 const typedHex = (text: string): string => {
@@ -141,33 +168,17 @@ export function ColorView({
   const editorBox = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState<LineupRowProblem | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
-  const [hadLineup, setHadLineup] = useState(node.lineup !== null);
   const [compareOpen, setCompareOpen] = useState(false);
   // The owner's colour field shows `business.color.hexInvalid` after a save the view refused.
   const [ownProblem, setOwnProblem] = useState(false);
-  const [sent, setSent] = useState<Press | null>(null);
+  const [ownPress, setOwnPress] = useState<ColourPress | null>(null);
+  const held = controls as (FoundationControls & ColourPressHeld) | undefined;
+  const sent = held?.onPress === undefined ? ownPress : (held.press ?? null);
+  const setSent = held?.onPress ?? setOwnPress;
+  const [othersOpen, setOthersOpen] = useState(false);
 
   const { carried, offers } = node;
   const chosen = carried !== null && (carried.from === "picked" || carried.from === "own");
-  // What a save of a colour changes: the person's hex, and whether it is marked out of date.
-  const savedKey = `${chosen ? carried.hex : ""}|${node.standing.is}`;
-  const [seenKey, setSeenKey] = useState(savedKey);
-  if (seenKey !== savedKey) {
-    setSeenKey(savedKey);
-    // A save of this view landed: focus goes to the scroll region at its top.
-    if (sent !== null) {
-      setSent(null);
-      setFocus({ on: "region" });
-    }
-  }
-
-  // The lineup landed: focus goes to the view's scroll region, scrolled to its top, so the new
-  // state line (a polite status) is read first. No heading takes focus (design 4.4).
-  if (node.lineup !== null && !hadLineup) {
-    setHadLineup(true);
-    setFocus({ on: "region" });
-  }
-
   const asked = controls !== undefined && node.controls.includes("give");
   // `lineup-change-1`: with a lineup stored the control is `change` and it opens the same editor,
   // filled with the stored entries. The editor is a change editor exactly when a lineup is stored.
@@ -204,13 +215,26 @@ export function ColorView({
       setFocus({ on: "region" });
     }
   }, [lineupKey, lineupOpen, onEditor]);
-  // A saved own colour closes its field.
-  const seenSaved = useRef(savedKey);
+  // The person's own save landed: their field closes and focus goes to the scroll region's top.
+  const seenNode = useRef(node);
+  const refused = controls?.failure !== undefined;
   useEffect(() => {
-    if (seenSaved.current === savedKey) return;
-    seenSaved.current = savedKey;
+    const was = seenNode.current;
+    seenNode.current = node;
+    const pressed = savesColour(sent) && !refused;
+    if (was === node || !ownColourSaved(was, node, pressed)) return;
+    if (savesColour(sent)) {
+      setSent(null);
+      setFocus({ on: "region" });
+    }
     if (ownOpen !== null) onEditor?.(null);
-  }, [savedKey, ownOpen, onEditor]);
+  }, [node, sent, refused, ownOpen, onEditor, setSent]);
+
+  // A refused pick among the other offers is read where they are.
+  const pickRefused = refused && sent !== null && sent.startsWith("offer-");
+  useEffect(() => {
+    if (pickRefused) setOthersOpen(true);
+  }, [pickRefused]);
 
   useEffect(() => {
     if (focus === null) return;
@@ -266,23 +290,24 @@ export function ColorView({
   };
   const cancel = () => {
     setProblem(null);
+    setSent(null);
     controls?.onEditor(null);
     controls?.onDismiss?.();
     setCompareOpen(changing);
     setFocus({ on: changing ? "change" : "opener" });
   };
 
-  const press = (id: Press, request: EntryRequest) => {
+  const press = (id: ColourPress, request: EntryRequest) => {
     if (controls === undefined || busy) return;
     setSent(id);
     controls.onEnter(request);
   };
-  const pressProps = (id: Press) => ({
+  const pressProps = (id: ColourPress) => ({
     loading: sent === id && controls?.pending === "saving" && !controls.elsewhere,
     loadingLabel: m.business.positioning.saving,
     "aria-disabled": inert,
   });
-  const failureOf = (id: Press) =>
+  const failureOf = (id: ColourPress) =>
     sent === id ? <FailureRegion line={controls?.failure} /> : null;
 
   const openOwn = () => {
@@ -291,6 +316,7 @@ export function ColorView({
     setFocus({ on: "ownInput" });
   };
   const cancelOwn = () => {
+    setSent(null);
     setOwnProblem(false);
     controls?.onEditor(null);
     controls?.onDismiss?.();
@@ -354,6 +380,7 @@ export function ColorView({
         cancel();
         return;
       }
+      if (!busy) setSent("lineup");
       controls.onEnter(checked.request);
     };
     const lineFor = (index: number, field: RowField): string | undefined => {
@@ -508,7 +535,7 @@ export function ColorView({
               {m.business.positioning.cancel}
             </Button>
           </div>
-          <FailureRegion line={controls.failure} />
+          {failureOf("lineup")}
         </div>
       </div>
     );
@@ -537,7 +564,7 @@ export function ColorView({
 
   const footOf = (offer: ColourOfferView) => {
     if (!pickable || offers === null) return { press: null };
-    const id = `offer-${offer.n}` as const;
+    const id = `offer-${offer.n}:${offers.draftId}` as const;
     // The first press of a draft with no colour yet is the step's action.
     const first = carried?.from === "draft" && offer.n === 1;
     return {
@@ -652,7 +679,7 @@ export function ColorView({
   const others =
     !chosen || round || rest.length === 0 ? null : (
       <Panel data-others="">
-        <Collapsible>
+        <Collapsible open={othersOpen} onOpenChange={setOthersOpen}>
           <CollapsibleTrigger>{colour.others}</CollapsibleTrigger>
           <div className="flex gap-2 pb-2 ps-[calc(var(--cmp-button-padding-x-md)+1px)]">
             {rest.map((offer) => (
@@ -691,12 +718,16 @@ export function ColorView({
             loading={controls?.pending === "drafting" && !controls.elsewhere}
             loadingLabel={colour.asking}
             aria-disabled={inert}
-            onClick={() => (busy ? undefined : controls?.onDraft?.())}
+            onClick={() => {
+              if (busy) return;
+              setSent("ask");
+              controls?.onDraft?.();
+            }}
           >
             {colour.ask}
           </Button>
         </div>
-        <FailureRegion line={sent === null && ownEditor === null ? controls?.failure : undefined} />
+        {failureOf("ask")}
       </div>
     );
 
@@ -750,7 +781,7 @@ export function ColorView({
               {m.business.positioning.cancel}
             </Button>
           </div>
-          <FailureRegion line={controls.failure} />
+          {failureOf("own")}
         </div>
       </div>
     ) : (

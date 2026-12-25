@@ -95,8 +95,8 @@ export function noteLine(m: Messages, note: GuidebookNote): string {
       return m.business.guidebook.logoMarkOpen;
     case "business.positioning.stale":
       return m.business.positioning.stale;
-    case "business.color.needsPersonality":
-      return m.business.color.needsPersonality;
+    case "business.color.restWaits":
+      return m.business.color.restWaits;
   }
 }
 

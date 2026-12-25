@@ -1018,7 +1018,7 @@ describe("visual items that wait", () => {
         notDecided: true,
         signatureOpen: { why: "bothCrowded", first: "lime", second: "cyan" },
       }).notes,
-    ).toEqual([{ key: "business.color.needsPersonality" }]);
+    ).toEqual([{ key: "business.color.restWaits" }]);
     expect(
       noted({
         needsPersonality: true,

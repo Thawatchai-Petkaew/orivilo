@@ -119,7 +119,7 @@ export type GuidebookNote =
   | { key: "business.architecture.notInVersion" }
   | { key: "business.guidebook.logoMarkOpen" }
   | { key: "business.positioning.stale" }
-  | { key: "business.color.needsPersonality" };
+  | { key: "business.color.restWaits" };
 
 /** A done item's value, one arm per item, copied from its view node (sections 4.2 and 4.3). */
 export type GuidebookValue =
@@ -444,7 +444,7 @@ function colorItem(view: BusinessView): GuidebookItem {
   // A waiting item shows its state line only, so a blocked colour shows no note (section 16).
   const notes: GuidebookNote[] =
     node.state !== "waiting" && node.needsPersonality && node.by === null
-      ? [{ key: "business.color.needsPersonality" }]
+      ? [{ key: "business.color.restWaits" }]
       : [];
   const lines: ItemLines = { ...linesOf(node), notes, questions: [] };
   // A drafted colour waits for the person's choice, so the item holds no value of it.

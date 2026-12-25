@@ -8,6 +8,7 @@ import type { Locale } from "../i18n/locale";
 import { en } from "../i18n/messages/en";
 import { th } from "../i18n/messages/th";
 import { fill } from "../i18n/messages/index";
+import { BusinessBoardScreen } from "./business-board";
 import { colourFixture, type ColourState } from "./color-fixtures";
 import { type FoundationEditor, FoundationNodeView } from "./foundation-view";
 
@@ -494,5 +495,269 @@ export const Copy: Story = {
       Reflect.deleteProperty(navigator, "clipboard");
       if (was !== undefined) Object.defineProperty(Navigator.prototype, "clipboard", was);
     }
+  },
+};
+
+// ----- a new view and what the person typed (ORV-389 review F1) -----
+
+/** What a play sends the screen next: a new view, a refusal, a request under way. */
+interface Sent {
+  state: ColourState;
+  failure?: string | undefined;
+  pending?: "saving" | "drafting" | null | undefined;
+}
+let send: (next: Partial<Sent>) => void = () => undefined;
+
+function useSent(from: ColourState) {
+  const [sent, setSent] = useState<Sent>({ state: from });
+  send = (next) => setSent((now) => ({ ...now, ...next }));
+  // One view per state, so a refusal alone is not a new view.
+  const [views] = useState(() => new Map<ColourState, BusinessView>());
+  const view = views.get(sent.state) ?? colourFixture("th", sent.state);
+  views.set(sent.state, view);
+  return { ...sent, view, setSent };
+}
+
+/** The step alone, fed as the wrapper feeds it. */
+function Fed({ from }: { from: ColourState }) {
+  const { view, failure, pending } = useSent(from);
+  return (
+    <div style={{ width: WIDTHS.panel }}>
+      <Step view={view} failure={failure} pending={pending} />
+    </div>
+  );
+}
+
+/** The whole board, so the step can be closed and opened again. */
+function FedBoard({ from }: { from: ColourState }) {
+  const { view, failure, pending, setSent } = useSent(from);
+  return (
+    <BusinessBoardScreen
+      access="ready"
+      view={view}
+      signInHref="/account"
+      listHref="/business"
+      foundation={{
+        pending: pending ?? null,
+        outcomes: failure === undefined ? {} : { color: { failure } },
+        onEnter: (entry) => {
+          enter(entry);
+          setSent((now) => ({ ...now, failure: undefined, pending: "saving" }));
+        },
+        onDraft: () => {
+          ask();
+          setSent((now) => ({ ...now, failure: undefined }));
+        },
+        onDismiss: () => setSent((now) => ({ ...now, failure: undefined })),
+      }}
+    />
+  );
+}
+
+const fed = (from: ColourState) => () => <Fed from={from} />;
+const ownInput = (root: HTMLElement) =>
+  root.querySelector<HTMLInputElement>("[data-own-editor] input");
+const colourBody = () => document.body.querySelector<HTMLElement>("[data-colour-body]");
+
+/** Sends the next thing and waits for the screen to take it. */
+async function arrive(next: Partial<Sent>) {
+  send(next);
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+}
+
+async function typeOwn(root: HTMLElement, text: string) {
+  await userEvent.click(button(root, "giveOwn"));
+  await waitFor(() => expect(ownInput(root)).toHaveFocus());
+  await userEvent.type(ownInput(root) as HTMLInputElement, text);
+}
+
+/** What was typed stays, with focus, when offers, a rules' colour or a mark arrive. */
+export const TypedStaysThroughNewViews: Story = {
+  render: fed("none"),
+  play: async ({ canvasElement }) => {
+    await typeOwn(canvasElement, "#7A2");
+    for (const state of ["offers", "rules", "none", "failedOverOffers", "offers"] as const) {
+      await arrive({ state });
+      await expect(ownInput(canvasElement), state).toHaveValue("#7A2");
+      await expect(ownInput(canvasElement), state).toHaveFocus();
+    }
+  },
+};
+
+/** Also after a save that was refused: the offers land and neither text nor focus moves. */
+export const TypedStaysAfterRefusedSave: Story = {
+  render: fed("none"),
+  play: async ({ canvasElement }) => {
+    await typeOwn(canvasElement, "7A22C7");
+    await userEvent.keyboard("{Tab}{Enter}");
+    await arrive({ failure: th.business.notAllowed });
+    await userEvent.click(ownInput(canvasElement) as HTMLInputElement);
+    await arrive({ state: "offers" });
+    await expect(ownInput(canvasElement)).toHaveValue("7A22C7");
+    await expect(ownInput(canvasElement)).toHaveFocus();
+  },
+};
+
+/** A mark that clears alone keeps the field; the person's own "keep" closes it. */
+export const TypedStaysThroughAMark: Story = {
+  render: fed("outOfDate"),
+  play: async ({ canvasElement }) => {
+    await typeOwn(canvasElement, "#7A2");
+    await arrive({ state: "picked" });
+    await expect(ownInput(canvasElement)).toHaveValue("#7A2");
+    await arrive({ state: "outOfDate" });
+    await userEvent.click(button(canvasElement, "keep"));
+    await arrive({ state: "picked" });
+    await waitFor(() => expect(ownInput(canvasElement)).toBeNull());
+  },
+};
+
+/** The person's own save that landed closes the field. */
+export const OwnSaveClosesTheField: Story = {
+  render: fed("none"),
+  play: async ({ canvasElement }) => {
+    await typeOwn(canvasElement, "#2E3A87");
+    await userEvent.keyboard("{Tab}{Enter}");
+    await arrive({ state: "given" });
+    await waitFor(() => expect(ownInput(canvasElement)).toBeNull());
+  },
+};
+
+async function openColour(canvasElement: HTMLElement) {
+  const card = await waitFor(() => {
+    const found = canvasElement.querySelector<HTMLElement>('.react-flow__node[data-id="color"]');
+    if (found === null || found.style.visibility === "hidden") throw new Error("no card yet");
+    return found;
+  });
+  await userEvent.click(card);
+  await waitFor(() => expect(colourBody()).not.toBeNull());
+  return colourBody() as HTMLElement;
+}
+
+async function closeColour() {
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(colourBody()).toBeNull());
+}
+
+/** A closed step keeps the text through the offers, and loses its field to the person's save only. */
+export const TypedStaysWhileClosed: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => <FedBoard from="none" />,
+  play: async ({ canvasElement }) => {
+    let body = await openColour(canvasElement);
+    await typeOwn(body, "#7A2");
+    await closeColour();
+    for (const state of ["offers", "rules", "offers"] as const) await arrive({ state });
+    body = await openColour(canvasElement);
+    await expect(ownInput(body)).toHaveValue("#7A2");
+    await userEvent.clear(ownInput(body) as HTMLInputElement);
+    await userEvent.type(ownInput(body) as HTMLInputElement, "#2E3A87");
+    await userEvent.click(button(body, "saveOwn"));
+    await closeColour();
+    await arrive({ state: "given", pending: null });
+    body = await openColour(canvasElement);
+    await expect(ownInput(body)).toBeNull();
+    await closeColour();
+  },
+};
+
+// ----- each refusal under its own press (ORV-389 review F2) -----
+
+const REFUSED = th.business.notAllowed;
+/** How many times the refusal is on the screen, and whether it stands inside `selector`. */
+async function expectRefusal(root: HTMLElement, selector: string | null) {
+  const lines = [...root.querySelectorAll("[data-step-failure]")].filter((el) =>
+    el.textContent?.includes(REFUSED),
+  );
+  await expect(lines, selector ?? "nowhere").toHaveLength(selector === null ? 0 : 1);
+  if (selector !== null)
+    await expect(lines[0]?.closest(selector), `inside ${selector}`).not.toBeNull();
+}
+
+export const RefusalFollowsThePress: Story = {
+  render: fed("rules"),
+  play: async ({ canvasElement }) => {
+    await typeOwn(canvasElement, "#7A22C7");
+    await userEvent.click(button(canvasElement, "saveOwn"));
+    await arrive({ failure: REFUSED });
+    await expectRefusal(canvasElement, "[data-own-editor]");
+    await userEvent.click(button(canvasElement, "cancelOwn"));
+    await arrive({ failure: undefined });
+    // Saved and refused, cancelled, then asked and refused: the reason is under the ask.
+    await userEvent.click(button(canvasElement, "ask"));
+    await arrive({ failure: REFUSED });
+    await expectRefusal(canvasElement, "[data-ask-colours]");
+    // The own field opened after it says nothing of its own.
+    await userEvent.click(button(canvasElement, "giveOwn"));
+    await expectRefusal(canvasElement, "[data-ask-colours]");
+    // A save refused and then an ask: the line moves to the ask, and leaves the field.
+    await userEvent.type(ownInput(canvasElement) as HTMLInputElement, "#7A22C7");
+    await userEvent.click(button(canvasElement, "saveOwn"));
+    await arrive({ failure: REFUSED });
+    await expectRefusal(canvasElement, "[data-own-editor]");
+    await userEvent.click(button(canvasElement, "ask"));
+    await arrive({ failure: REFUSED });
+    await expectRefusal(canvasElement, "[data-ask-colours]");
+  },
+};
+
+export const RefusalStaysOutOfTheLineupEditor: Story = {
+  render: fed("none"),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(button(canvasElement, "ask"));
+    await arrive({ failure: REFUSED });
+    await userEvent.click(button(canvasElement, "give"));
+    await expectRefusal(canvasElement, null);
+    const [name, hex] = canvasElement.querySelectorAll<HTMLInputElement>(
+      "[data-rows] input:not([type=file])",
+    );
+    await userEvent.type(name as HTMLInputElement, "ชาดอย");
+    await userEvent.type(hex as HTMLInputElement, "#112233");
+    await userEvent.click(button(canvasElement, "save"));
+    await arrive({ failure: REFUSED });
+    await expectRefusal(canvasElement, '[data-editor="lineup"]');
+    await userEvent.click(button(canvasElement, "cancel"));
+    await expectRefusal(canvasElement, null);
+  },
+};
+
+/** A refused pick is said under that offer, never under an offer of a later round. */
+export const RefusalLeavesWithItsOffer: Story = {
+  render: fed("round"),
+  play: async ({ canvasElement }) => {
+    const first = canvasElement.querySelector('[data-offer="1"]') as HTMLElement;
+    await userEvent.click(button(first, "use"));
+    await arrive({ failure: REFUSED });
+    await expectRefusal(canvasElement, '[data-offer="1"]');
+    // Another draft, with no colour chosen: the same place holds another offer.
+    await arrive({ state: "offers" });
+    await expectRefusal(canvasElement, null);
+  },
+};
+
+/** Closed while the press was under way: the reason is still under that press. */
+export const RefusalAfterReopening: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => <FedBoard from="rules" />,
+  play: async ({ canvasElement }) => {
+    let body = await openColour(canvasElement);
+    await typeOwn(body, "#7A22C7");
+    await userEvent.click(button(body, "saveOwn"));
+    await closeColour();
+    await arrive({ failure: REFUSED, pending: null });
+    body = await openColour(canvasElement);
+    await expectRefusal(body, "[data-own-editor]");
+    await userEvent.click(button(body, "cancelOwn"));
+    await closeColour();
+    // A pick among the other offers, which sit closed: they are open where the reason is.
+    await arrive({ state: "picked" });
+    body = await openColour(canvasElement);
+    await userEvent.click(within(body).getByRole("button", { name: th.business.color.others }));
+    await userEvent.click(button(body.querySelector("[data-others]") as HTMLElement, "use"));
+    await closeColour();
+    await arrive({ failure: REFUSED, pending: null });
+    body = await openColour(canvasElement);
+    await expectRefusal(body, "[data-others]");
+    await closeColour();
   },
 };
