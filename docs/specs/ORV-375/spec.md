@@ -1,7 +1,7 @@
 ---
 issue: ORV-375
 lane: L
-version: 6
+version: 7
 ---
 
 # ORV-375: the logo in pieces, cut from the picked draft by code
@@ -31,9 +31,10 @@ The owner decided on 2026-12-24 that the customer's Brand Book has the 51 pages 
 - **One pure function** in the engine, from the picture's RGBA bytes to the pieces. No AI call, no library, no random, no date. It runs in the browser when the page opens, or on the server; both give the same.
 - **The ink:** how far a pixel is from white, measured against the flat colour its edge belongs to, so a light colour keeps its form also where it touches a dark one. The split is the trial's (`docs/specs/ORV-375/trial/logo-kit.mjs` on branch `claude/project-thread-8zg9vo`, 13 of 13 test pictures right there).
 - **The pieces are outlines, not pictures.** Each piece comes out as path data traced along the edge of the ink between the pixels, so it takes any colour as a fill, stays smooth at any size and prints sharp (row 6). Path data holds numbers and the letters M, L, Q, C and Z only.
-- **Two colours that touch keep their form.** A colour too pale for white comes as one accent on a black logo (ORV-364), and in one colour the two would melt into one shape. Where two flat colours of the picture meet, the one-colour piece has a thin even gap along the line between them. The gap never costs a shape: a thin stroke keeps its width.
-- **No letters to measure** (a logo that is not clear): pages 20 and 21 show the whole logo and say that this picture has no letters to measure by, so they give no number.
+- **Two colours keep their form in one colour.** A colour too pale for white comes as one accent on a black logo (ORV-364), and in one colour the two would melt into one shape. A colour that lies wholly inside another is left open, like the filling of a drawn outline: the outline says the form. Where two colours meet and both reach the ground, the one-colour piece has a thin even gap along the line between them. The gap never costs a shape: a thin stroke keeps its width, and the edges of the gap are as even as the drawing's own.
+- **No letters to measure** (a logo that is not clear, or a name whose letters all join): pages 20 and 21 show the whole logo and say that this picture has no letters to measure by, so they give no number.
 - **Split by connected parts,** never by rows, because a Thai tone mark can stand as high as the symbol's foot. When the split is not clear the function says so and the page uses the whole logo. A split is given only when it agrees with itself and with the written name (`tech.md`, "When a split is given"): a wrong piece is worse than none.
+- **How sure a split is.** Of the splits given, at most 2 in 1,000 are wrong on ordinary type and at most 10 in 1,000 on type whose letters join, measured on logos drawn by lot with names, fonts and symbols the rules were not fitted to. A shape that falls inside that rate stands under Limits in `tech.md`. It is measured again whenever a rule of the split changes.
 - **What the board knows helps the cut** (from the first 16 real drafts, 2026-12-25). When the logo was asked for as the name alone, it is never split, whatever drawing stands in its letters. The written name says how many letters to look for, so a name in two lines ("มะลิ" over "Mali Home") stays one name and its first line never counts as part of the symbol.
 - **Clear space and smallest size (row 5):** clear space is one letter's height; the smallest size is the width of the whole logo at which its letters are 2 mm high in print and 10 px on a screen, and for the symbol alone 5 mm and 16 px (its longer side). For a name alone the same rules hold with its letters. The contract is `tech.md`.
 - **A logo that is the name alone gets no invented symbol** (strategy thread, 2026-12-24). The app icon page (24) leaves the list, and wherever a page has the big symbol the name itself stands, whole and very large.
@@ -62,6 +63,7 @@ A real vector file to download (ORV-378), better drawing (ORV-343), a logo in mo
 
 ## Changelog
 
+- v7 (2026-12-25): after the second review and a look at a real draft whose filled flower came out torn. A colour inside another is left open; a rate says how sure a split has to be; no number of letters is given for a name whose letters all join. No row changed.
 - v6 (2026-12-25): from the first review. A split that contradicts itself or the written name is not given; Thai names that begin with ใ ไ โ; a gap that costs no shape. No row changed.
 - v5 (2026-12-25): the design of the six pages, a truer line for a name alone, more room between the lines of a Thai name.
 - v4 (2026-12-25): the cut takes what the board knows, the kind of logo and the written name, after 5 of the first 16 real drafts were split wrongly without it.

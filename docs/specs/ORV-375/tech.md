@@ -1,6 +1,6 @@
 ---
 issue: ORV-375
-version: 5
+version: 6
 ---
 
 # ORV-375 tech: the contract of `cutLogo`
@@ -55,10 +55,15 @@ A symbol that is itself a row of like shapes over a name whose letters join is t
 The 16 real drafts split right, and of 1,246 logos drawn with real fonts 269 split wrong and were given as sure. A wrong piece is worse than none: the person sees a house with a letter beside it as the own app icon. So a split has to agree with itself and with what is written, and whatever does not is `whole`, `not-clear`, the safe answer of row 3.
 
 1. **The two do not overlap** on the axis that parts them: `proportions.gap.value` is 0 or more.
-2. **The letters are the written ones.** With a name given, the parts found in its lines match its letters, counted as parts (ะ is two, a letter of two strokes two), and no more small marks join the lines than the name has: tone marks, vowels over and under a letter, dots and signs. The bounds are named constants, held by a test on each side.
-3. **No letter is left in the symbol.** A part that stands on the foot of a line, beside or between its letters, is a letter of the name: up to 1.9 letters high (ใ ไ โ stand 1.58 to 1.76 high in 13 ordinary Thai fonts), and a capital or a letter with a tail whatever its width.
-4. **One row only can be the name.** When two rows match about as well, none is taken.
+2. **The letters are the written ones.** With a name given, the parts found in its lines match its letters, counted as parts (ะ is two, a letter of two strokes two), and no more small marks join the lines than the name has: tone marks, vowels over and under a letter, dots and signs. A part counts as a letter only when it stands in its line; one that stands over or under the line is a mark, whatever its size. The bounds are named constants, held by a test on each side.
+3. **No letter is left in the symbol.** A part that stands on the foot of a line, beside or between its letters, is a letter of the name: up to 1.9 letters high (ใ ไ โ stand 1.58 to 1.76 high in 13 ordinary Thai fonts), and a capital or a letter with a tail whatever its width: a Q or a J covers the line from its top to its foot and goes past it.
+4. **One row only can be the name.** When two rows match about as well, none is taken. A row is also told by its count: parts left in the symbol that stand side by side and are as many as the written letters are a second row, also when their heights differ (three drops over "Joy").
 5. **The written name makes an answer surer or safer.** It turns a split into `whole`, and what the rows call `whole` stays so: the name alone, a badge, two rows that match. One case goes the other way, as built: when the pieces overlap because a line of the name was not seen, the written name may find that further line and give the split. Without it a name in two lines beside its symbol would be lost.
+6. **Each part stands nearer its own side.** This is how a person sees which things belong together, and counting alone does not: two letters that touch leave one place free, and a part of the symbol fills it. A part of the name that is nearer to the symbol than to the rest of the name, or a part of the symbol that is nearer to the name than to the rest of the symbol, makes the split unsure. So the handle of an umbrella, the dot of a wifi sign, the clapper of a bell and the body of a candle stay with their symbol, and a J with its name.
+7. **No more wide gaps in a line than the name has spaces.** A cup in the row of the letters stands a word's gap away from a name of one word. Wide is meant against the other gaps of that line, so a name set with room between its letters keeps its split.
+8. **An empty band only without doubt.** When all letters join, no letter can be counted. The band of rule 4 above is then taken only when one side alone can be the name and no second band is about as wide.
+
+Rules 6 and 7 may do the same work twice. The numbers below decide which forms stay: as few wrong ones as the spec's rate allows, and no more than one in twenty of the right splits of today lost.
 
 | Constant                | Value      | What it bounds                                                                       |
 | ----------------------- | ---------- | ------------------------------------------------------------------------------------ |
@@ -85,11 +90,12 @@ The 16 real drafts split right, and of 1,246 logos drawn with real fonts 269 spl
 
 - A flat colour: an inked pixel (rule 1, `PALE_INK` or more, laid on white) whose 3 by 3 neighbours each differ from it by `FLAT` at most in red, green and blue. Each inked pixel within `reachPx` of one takes its colour.
 - Two neighbours whose colours are `apart` or more (distance in RGB) are a meeting. So orange beside a darker orange, or black beside dark navy, is one shape. The white is no colour, so an edge to the ground is never a meeting.
-- The ink within half a gap of a meeting is taken out, the same from both colours. The gap is `share` of the longer side of the ink, `leastPx` picture pixels at least: 0.75 px when a square logo stands 60 px high, more when it is wider than high.
-- **A gap never costs a shape.** The narrower of the two keeps its width, and the gap is taken from the wider one: the black strokes between the petals of draft F4-0 are 7 px wide, as wide as its gap, and they stay. A colour has the room from two gap widths on, and the shares are evened along the line, so the edge does not jump where the room comes and goes. Where neither has the room, no gap is opened there.
-- **The edges of a gap keep the bound of all other edges,** half a pixel from an even line, on a slope and on a circle too. Whatever is under `DIRT` after the gap is dropped.
+- **A colour wholly inside another is left open.** A region of one flat colour whose edge meets one other region and nothing else (for 95% of its length at least) becomes the ground, and what lies wholly inside it in turn is ink again. So a flower drawn in black lines with yellow petals is that line drawing, a star on a disc is a star-shaped opening, and no gap is cut there: the edge is the drawing's own. In draft F4-0, the only one of the 16 with two colours that touch, no gap is left at all. Two colours that meet each other inside a third keep a gap between them.
+- **Where both reach the ground, a gap.** The ink within half a gap of a meeting is taken out, the same from both colours. The gap is `share` of the longer side of the ink, `leastPx` picture pixels at least: 0.75 px when a square logo stands 60 px high, more when it is wider than high.
+- **A gap never costs a shape.** The narrower of the two keeps its width, and the gap is taken from the wider one. What each colour gives follows from the room both have, without a switch at one width: each gives up to half a gap, as far as it has the room, and the other gives what is then missing, as far as it has it. Where neither has room the gap runs out.
+- **The edges of a gap keep the bound of all other edges,** half a pixel from an even line, on a slope and on a circle, on a shape that comes to a point and on a stroke that widens. So what a colour gives changes only slowly along the line, also where a stroke meets another and the room jumps. Whatever is under `DIRT` after the gap is dropped.
 - A soft edge is a meeting, a gradient is not: between orange and black a blend of 8 px gets a gap and one of 10 px does not. Colours closer together may blend over fewer pixels and still count as a gradient.
-- It comes after rule 3: the parts, and so the split and the letters, are read without the gap. A letter in two colours stays one part, with each colour's shape whole up to the gap.
+- Both come after rule 3: the parts, and so the split and the letters, are read without them. A letter in two colours stays one part, with each colour's shape whole up to the gap.
 
 ## Measures
 
@@ -97,7 +103,7 @@ The 16 real drafts split right, and of 1,246 logos drawn with real fonts 269 spl
 
 - `smallest.logo`: the width of the whole logo at which its letters are `letterMm` 2 in print and `letterPx` 10 on a screen, rounded up (0.1 mm, 1 px).
 - `smallest.symbol`: `symbolMm` 5 and `symbolPx` 16, the symbol's longer side. Null unless `split`.
-- With no line of letters (`not-clear`, or a logo asked for as the name alone whose letters give no line), `letters`, `clearSpace` and `smallest.logo` are null. Nothing is guessed: the band of rule 4 is not used for a name alone.
+- With no line of letters (`not-clear`, a logo asked for as the name alone whose letters give no line, or a split by the empty band, where all letters join), `letters`, `clearSpace` and `smallest.logo` are null. The other lockup of a split by the band takes the height of the joined word to go by. Nothing is guessed: the band of rule 4 is not used for a name alone.
 
 `proportions` (`split`): `symbolShare { value, top, bottom }` of the whole height; `gap { value, share, axis, from, to }` between the facing edges, the upper or left one first, with the name's edge, when stacked, that of its line of letters nearest the symbol, and `share` of the height (`y`) or width (`x`); `nameToSymbolWidth`; `centred` (centres across within 2% of the width); `symbolCentreX`, `nameCentreX`.
 
