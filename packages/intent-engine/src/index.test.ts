@@ -33,6 +33,7 @@ describe("the chat exports", () => {
     "chatBoardOf",
     "chatRequestOf",
     "chatEvents",
+    "chatChangesOf",
     "chatInputSchema",
     "chatEventSchema",
     "CHAT_NODE_IDS",

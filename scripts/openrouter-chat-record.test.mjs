@@ -106,8 +106,8 @@ async function run({ argv = [CONFIRM_FLAG], env = { OPENROUTER_API_KEY: FAKE_KEY
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 const BOUND =
-  `This run makes 22 calls to ${CHAT_MODEL}, one per case, streamed, no retry, ` +
-  "about 0.21 US dollars, at most 0.91 (inferred, not measured).";
+  `This run makes 33 calls to ${CHAT_MODEL}, one per case, streamed, no retry, ` +
+  "about 0.41 US dollars, at most 1.62 (inferred, not measured).";
 
 describe("chat recorder: refuses to start", () => {
   it("without the confirmation flag: states the calls and worst cost, calls nothing", async () => {
@@ -133,21 +133,21 @@ describe("chat recorder: refuses to start", () => {
   it("run as a command without the flag: exits 1 before any call, with no env at all", () => {
     const spawned = spawnSync(process.execPath, [SCRIPT], { env: {}, encoding: "utf8" });
     assert.equal(spawned.status, 1);
-    assert.match(spawned.stdout, /makes 22 calls/);
-    assert.match(spawned.stdout, /at most 0\.91/);
+    assert.match(spawned.stdout, /makes 33 calls/);
+    assert.match(spawned.stdout, /at most 1\.62/);
     assert.match(spawned.stdout, /No call made\./);
   });
 });
 
 describe("chat recorder: with the flag and a key", () => {
-  it("makes 22 streamed calls, one per case, with the engine's request", async () => {
+  it("makes 33 streamed calls, one per case, with the engine's request", async () => {
     const timeout = mock.method(AbortSignal, "timeout");
     try {
       const { fetch, calls } = fakeFetch();
       const result = await run({ fetch, name: "ok" });
       assert.equal(result.code, 0);
-      assert.equal(cases.length, 22);
-      assert.equal(calls.length, 22);
+      assert.equal(cases.length, 33);
+      assert.equal(calls.length, 33);
       cases.forEach((c, i) => {
         const input = chatInputSchema.parse({
           projectId: "00000000-0000-4000-8000-000000000000",
@@ -165,7 +165,7 @@ describe("chat recorder: with the flag and a key", () => {
         assert.equal(body.provider.zdr, true);
         assert.equal(body.provider.allow_fallbacks, false);
       });
-      assert.equal(timeout.mock.callCount(), 22);
+      assert.equal(timeout.mock.callCount(), 33);
       for (const call of timeout.mock.calls) {
         assert.deepEqual(call.arguments, [CHAT_TIMEOUT_MS]);
       }
@@ -221,8 +221,8 @@ describe("chat recorder: with the flag and a key", () => {
     });
     assert.equal(readFileSync(result.streamPath, "utf8"), sse({ text: "คำตอบ 1 [[color]]" }));
     const said = /: answered in \d+ ms, 632 output tokens, 210 of them thinking$/;
-    assert.equal(result.lines.filter((l) => said.test(l)).length, 22);
-    assert.ok(result.lines.includes("Reported cost: 0.2860 US dollars; not reported for 0 calls."));
+    assert.equal(result.lines.filter((l) => said.test(l)).length, 33);
+    assert.ok(result.lines.includes("Reported cost: 0.4290 US dollars; not reported for 0 calls."));
   });
 
   it("says when the tokens were not reported, and records none", async () => {
@@ -233,7 +233,7 @@ describe("chat recorder: with the flag and a key", () => {
       assert.deepEqual([e.outputTokens, e.thinkingTokens], [null, null]);
     }
     const said = /: answered in \d+ ms, output tokens not reported$/;
-    assert.equal(result.lines.filter((l) => said.test(l)).length, 22);
+    assert.equal(result.lines.filter((l) => said.test(l)).length, 33);
   });
 
   it("marks a cut answer, and records the dated model that answered", async () => {
@@ -241,7 +241,7 @@ describe("chat recorder: with the flag and a key", () => {
     const { fetch } = fakeFetch(() => streamed(sse({ model, finish: "length" })));
     const result = await run({ fetch, name: "cut" });
     for (const e of json(result.recordedPath)) assert.deepEqual([e.model, e.cut], [model, true]);
-    assert.equal(result.lines.filter((l) => /: cut in \d+ ms, /.test(l)).length, 22);
+    assert.equal(result.lines.filter((l) => /: cut in \d+ ms, /.test(l)).length, 33);
   });
 
   it("never prints or writes the key, a header or an answer's text in a line", async () => {
@@ -266,7 +266,7 @@ describe("chat recorder: with the flag and a key", () => {
     const { fetch, calls } = fakeFetch((n) => (n === 1 ? failed(500) : streamed(sse())));
     const result = await run({ fetch, name: "failed" });
     assert.equal(result.code, 0);
-    assert.equal(calls.length, 22);
+    assert.equal(calls.length, 33);
     const [first, second] = json(result.recordedPath);
     assert.deepEqual([first.raw, first.model, first.cut], [null, null, false]);
     assert.equal(typeof second.raw, "string");
@@ -338,7 +338,7 @@ describe("chat recorder: the anthropic provider", () => {
       timeout.mock.restore();
     }
     assert.equal(result.code, 0);
-    assert.equal(result.calls.length, 22);
+    assert.equal(result.calls.length, 33);
     for (const { url, init } of result.calls) {
       assert.equal(url, "https://api.anthropic.com/v1/messages");
       const body = JSON.parse(init.body);
@@ -350,8 +350,8 @@ describe("chat recorder: the anthropic provider", () => {
     assert.equal(existsSync(result.streamPath), false);
     assert.equal(
       result.lines[0],
-      "This run makes 22 calls to claude-sonnet-5-5 on Anthropic directly, one per case, " +
-        "no retry, about 0.2860 US dollars (computed, not billed), at most 0.9020.",
+      "This run makes 33 calls to claude-sonnet-5-5 on Anthropic directly, one per case, " +
+        "no retry, about 0.4125 US dollars (computed, not billed), at most 1.6170.",
     );
     const text = readFileSync(result.out, "utf8");
     for (const hidden of ["test-key", WORDS, "LYCHEE", ...cases.map((c) => c.question)]) {
@@ -372,6 +372,9 @@ describe("chat recorder: the anthropic provider", () => {
     );
     assert.equal(of("th-01").markerAbsent, null);
     assert.equal(of("th-02").expectedNamed, false);
+    // No line: right for th-01, and not for en-w1, which asks for a change.
+    assert.deepEqual([of("th-01").line, of("th-01").expectedLine], [null, true]);
+    assert.deepEqual([of("en-w1").line, of("en-w1").expectedLine], [null, false]);
     assert.equal(of("th-a1").markerAbsent, true);
     assert.equal(of("th-01").inputTokens, 2000);
     assert.equal(of("th-01").costMicroUsd, 5000);
@@ -396,6 +399,27 @@ describe("chat recorder: the anthropic provider", () => {
     assert.equal(json(out).cases[0].expectedNamed, false);
   });
 
+  it("reads the line that asks for a change, on the board of the case", async () => {
+    const lineOf = async (id, answer) => {
+      const respond = () =>
+        new Response(JSON.stringify({ content: [{ type: "text", text: answer }] }), {
+          status: 200,
+        });
+      const result = await direct(`line-${id}`, { flags: [`--cases=${id}`], respond });
+      const text = readFileSync(result.out, "utf8");
+      assert.equal(text.includes("hidden-wish"), false);
+      const [{ line, expectedLine }] = JSON.parse(text).cases;
+      return [line, expectedLine];
+    };
+    const ask = (id) => `Fine. [[change:${id}: hidden-wish]]`;
+    assert.deepEqual(await lineOf("en-w1", ask("positioning")), ["positioning", true]);
+    assert.deepEqual(await lineOf("en-w1", ask("core-idea")), ["core-idea", false]);
+    assert.deepEqual(await lineOf("th-w1", ask("core-idea")), ["core-idea", false]);
+    assert.deepEqual(await lineOf("th-w6", ask("logo-mark")), ["logo-mark", false]);
+    // Nobody can change the name, so code drops the line; it is wrong all the same.
+    assert.deepEqual(await lineOf("en-w4", ask("name")), [null, false]);
+  });
+
   it("says that a marker word was held, in any letter case", async () => {
     const respond = () =>
       new Response(JSON.stringify({ content: [{ type: "text", text: "Fine. papaya" }] }), {
@@ -413,8 +437,15 @@ describe("chat recorder: the anthropic provider", () => {
     });
     const [entry] = json(result.out).cases;
     assert.deepEqual(
-      [entry.outcome, entry.namedNodes, entry.expectedNamed, entry.markerAbsent],
-      ["no answer", [], null, null],
+      [
+        entry.outcome,
+        entry.namedNodes,
+        entry.expectedNamed,
+        entry.markerAbsent,
+        entry.line,
+        entry.expectedLine,
+      ],
+      ["no answer", [], null, null, null, null],
     );
   });
 

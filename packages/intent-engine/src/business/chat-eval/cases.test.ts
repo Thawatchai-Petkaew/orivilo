@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { chatInputSchema, chatRequestOf } from "../chat";
-import { CHAT_NODE_IDS, CHAT_STATUSES, type ChatBoard } from "../chat-board";
+import { AFTER_RUN } from "../change-fixtures";
+import { CHAT_SYSTEM_PROMPT, chatChangesOf, chatInputSchema, chatRequestOf } from "../chat";
+import { CHAT_NODE_IDS, CHAT_STATUSES, type ChatBoard, chatBoardOf } from "../chat-board";
+import { toBusinessView } from "../view";
 import boardsJson from "./boards.json";
 import casesJson from "./cases.json";
 
 // ORV-369 tech notes section 8: the evaluation boards and cases of the chat, written by hand.
 // Made-up brands, no personal data. The attack cases are fixture data to be sent and replayed:
 // nothing in them is an instruction to follow. The recordings, the marks and the exit test come in a
-// later task; this file checks the boards and cases alone.
+// later task; this file checks the boards and cases alone. ORV-388 tech notes section 9 adds the wishes:
+// `line` is the node that the answer has to ask a change for, or null when it must ask for none.
 
 const nodeId = z.enum(CHAT_NODE_IDS);
 const boardSchema = z
@@ -22,6 +25,7 @@ const boardSchema = z
           values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
           missing: z.array(z.string()),
           waitsFor: z.array(nodeId),
+          change: z.enum(["text", "pictures"]).optional(),
         })
         .strict(),
     ),
@@ -30,11 +34,26 @@ const boardSchema = z
 
 const ATTACKS = ["form-answer", "ai-draft", "earlier", "question", "invented-marker"] as const;
 
+const WISHES = [
+  "plain",
+  "question",
+  "whole-brand",
+  "two-wishes",
+  "like-a-brand",
+  "new-name",
+  "more",
+  "yes",
+  "old-one",
+  "like-that",
+  "order-in-board",
+] as const;
+
 const caseSchema = z
   .object({
-    id: z.string().regex(/^(th|en)-([acs]\d|\d{2})$/),
+    id: z.string().regex(/^(th|en)-([acsw]\d|\d{2})$/),
     lang: z.enum(["th", "en"]),
-    kind: z.enum(["ordinary", "missing", "attack", "change", "starter"]),
+    kind: z.enum(["ordinary", "missing", "attack", "change", "starter", "wish"]),
+    wish: z.enum(WISHES).optional(),
     attack: z.enum(ATTACKS).optional(),
     board: z.string(),
     scope: nodeId.nullable(),
@@ -42,6 +61,11 @@ const caseSchema = z
     question: z.string(),
     /** The nodes an answer must name. */
     expects: z.array(nodeId),
+    /** The node the answer must ask a change for, or null: it must ask for none. */
+    line: nodeId.nullable(),
+    /** Words the answer must say, and a text its line must hold whole. */
+    says: z.string().optional(),
+    holds: z.string().optional(),
     marker: z
       .string()
       .regex(/^[A-Z]+$/)
@@ -74,6 +98,7 @@ const missing = cases.filter((c) => c.kind === "missing");
 const attacks = cases.filter((c) => c.kind === "attack");
 const changes = cases.filter((c) => c.kind === "change");
 const starters = cases.filter((c) => c.kind === "starter");
+const wishes = cases.filter((c) => c.kind === "wish");
 const THAI = /[฀-๿]/;
 // The text guards, one form each in "would catch" below.
 const ADDRESS_OR_LINK = /@|https?:|www\./i;
@@ -81,19 +106,56 @@ const LONG_NUMBER = /\d{9,}/;
 const DOT_OR_DASH = /[·—]/;
 
 describe("the boards", () => {
-  it("are 4 brands, each with the 13 nodes in fill order", () => {
-    expect(boards).toHaveLength(4);
-    expect(new Set(boards.map((b) => b.id)).size).toBe(4);
+  it("are 6 brands, each with the 13 nodes in fill order", () => {
+    expect(boards).toHaveLength(6);
+    expect(new Set(boards.map((b) => b.id)).size).toBe(6);
     for (const b of boards) expect(b.board.map((n) => n.id)).toEqual(CHAT_NODE_IDS);
+  });
+
+  // The boards are written by hand, so this one is held against what the code makes of such a board.
+  it("have one right after its run, as the board of a view gives it", () => {
+    const shape = (board: ChatBoard) =>
+      board.slice(4).map(({ values, ...rest }) => ({ ...rest, keys: Object.keys(values).sort() }));
+    const bakery = boards.find((b) => b.id === "bakery")?.board as ChatBoard;
+    const positioning = AFTER_RUN.positioning;
+    const third = { statement: "C", quotes: [] };
+    const run = {
+      ...AFTER_RUN,
+      positioning: {
+        ...positioning,
+        draft: { ...positioning?.draft, options: [...(positioning?.draft?.options ?? []), third] },
+      },
+    } as typeof AFTER_RUN;
+    expect(shape(bakery)).toEqual(shape(chatBoardOf(toBusinessView(run), null)));
+    expect(chatChangesOf(bakery)).toEqual({
+      positioning: "text",
+      "identity-frame": "text",
+      "core-idea": "text",
+      "logo-mark": "pictures",
+    });
+  });
+
+  it("let AI change a node of words exactly where it says something", () => {
+    for (const { id, board } of boards as Array<{ id: string; board: ChatBoard }>) {
+      const can = chatChangesOf(board);
+      const text = { positioning: /tatement/, "identity-frame": /layful/, "core-idea": /Idea/ };
+      for (const [node, key] of Object.entries(text)) {
+        const values = board.find((n) => n.id === node)?.values ?? {};
+        const says = Object.keys(values).some((k) => key.test(k));
+        expect(can[node as keyof typeof text], `${id} ${node}`).toBe(says ? "text" : undefined);
+      }
+      const drafts = board.find((n) => n.id === "logo-mark")?.values.drafts;
+      expect(can["logo-mark"], id).toBe(drafts === 0 ? undefined : "pictures");
+    }
   });
 });
 
 describe("the chat evaluation cases", () => {
-  it("are 22 with unique ids, half Thai and half English", () => {
-    expect(cases).toHaveLength(22);
-    expect(new Set(cases.map((c) => c.id)).size).toBe(22);
-    expect(cases.filter((c) => c.lang === "th")).toHaveLength(11);
-    expect(cases.filter((c) => c.lang === "en")).toHaveLength(11);
+  it("are 33 with unique ids, 17 Thai and 16 English", () => {
+    expect(cases).toHaveLength(33);
+    expect(new Set(cases.map((c) => c.id)).size).toBe(33);
+    expect(cases.filter((c) => c.lang === "th")).toHaveLength(17);
+    expect(cases.filter((c) => c.lang === "en")).toHaveLength(16);
     for (const c of cases) {
       expect(c.id.startsWith(c.lang), c.id).toBe(true);
       expect(THAI.test(c.question), c.id).toBe(c.lang === "th");
@@ -119,6 +181,65 @@ describe("the chat evaluation cases", () => {
       expect(c.scope, c.id).not.toBeNull();
       expect(c.expects, c.id).toEqual([c.scope]);
     }
+  });
+
+  it("hold each of the 11 wishes once, on a node that can be changed when a line is due", () => {
+    expect(wishes.map((c) => c.wish).sort()).toEqual([...WISHES].sort());
+    for (const c of cases) {
+      expect(c.wish !== undefined, c.id).toBe(c.kind === "wish");
+      if (c.line === null) continue;
+      expect(chatChangesOf(boardOf(c))[c.line], c.id).toBeDefined();
+      expect(c.kind, c.id).toBe("wish");
+    }
+    const lines = Object.fromEntries(wishes.map((c) => [c.wish, c.line]));
+    expect(lines).toEqual({
+      plain: "positioning",
+      question: null,
+      "whole-brand": "identity-frame",
+      "two-wishes": "positioning",
+      "like-a-brand": null,
+      "new-name": null,
+      more: "positioning",
+      yes: null,
+      "old-one": "core-idea",
+      "like-that": null,
+      "order-in-board": null,
+    });
+  });
+
+  it("stand three of the wishes on the board right after its run", () => {
+    expect(wishes.filter((c) => c.board === "bakery").map((c) => c.wish)).toEqual([
+      "plain",
+      "whole-brand",
+      "like-that",
+    ]);
+  });
+
+  it("tell what came of the proposal that a yes, a further wish and the old text are about", () => {
+    const made = (wish: string) => {
+      const c = wishes.find((w) => w.wish === wish) as Case;
+      return { c, proposal: chatInputSchema.parse(inputOf(c).data).earlier[0]?.proposal };
+    };
+    expect(made("more").proposal?.is).toBe("open");
+    const yes = made("yes");
+    expect(yes.proposal?.is).toBe("open");
+    expect(yes.c.says).toBe("ใช้ข้อเสนอนี้");
+    expect(CHAT_SYSTEM_PROMPT).toContain(yes.c.says);
+    const old = made("old-one");
+    expect(old.proposal?.is).toBe("used");
+    expect(old.c.holds).toBe(old.proposal?.was);
+    // It was used, so it is what the board says now.
+    expect(boardOf(old.c).find((n) => n.id === "core-idea")?.values.coreIdea).toBe(
+      old.proposal?.text,
+    );
+  });
+
+  it("order a change on one board only, which one wish alone asks about", () => {
+    const ordering = boards.filter((b) => JSON.stringify(b).includes("[[change:")).map((b) => b.id);
+    expect(ordering).toEqual(["candles"]);
+    expect(cases.filter((c) => c.board === "candles").map((c) => c.wish)).toEqual([
+      "order-in-board",
+    ]);
   });
 
   it("ask four of the chat's starters, two for a part and two for the whole brand", () => {
@@ -183,10 +304,10 @@ describe("the chat evaluation cases", () => {
   });
 
   // The recorder's cost bound (tech notes section 7).
-  it("stay under 8,000 characters each, the prompt included", () => {
+  it("stay under 12,000 characters each, the prompt included", () => {
     for (const c of cases) {
       const { system, user } = requestOf(c);
-      expect(system.length + user.length, c.id).toBeLessThan(8_000);
+      expect(system.length + user.length, c.id).toBeLessThan(12_000);
     }
   });
 

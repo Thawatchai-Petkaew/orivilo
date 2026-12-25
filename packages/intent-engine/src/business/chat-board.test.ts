@@ -3,12 +3,14 @@ import { STAND_IN_LINEUP } from "../color-fixtures";
 import { BRAND_DRAFT_JOB, type StoredBrandDraft } from "./brand-draft";
 import {
   CHAT_BOARD_MAX_CHARS,
+  CHAT_BOARD_VERSION,
   CHAT_NODE_IDS,
   CHAT_STATUSES,
   chatBoardOf,
   type ChatBoard,
   type ChatNodeId,
 } from "./chat-board";
+import { AFTER_RUN, ALL_ANSWERED, chosen, withIdea, withPersonality } from "./change-fixtures";
 import { CHAT_SYSTEM_PROMPT } from "./chat";
 import * as fx from "./guidebook-fixtures";
 import { storedIntakeSchema } from "./intake";
@@ -16,7 +18,7 @@ import type { StoredChoice, StoredDraft } from "./positioning";
 import { BUSINESS_ANSWER_KEYS, type BusinessReading } from "./reading";
 import { toBusinessView, type SavedBusiness } from "./view";
 
-// ORV-369 tech notes section 3, `chat-board-1`; section 11 rows 5 and "Bound".
+// ORV-369 tech notes section 3 and ORV-388 section 3, `chat-board-2`; section 11 rows 5 and "Bound".
 
 const boardOf = (saved: SavedBusiness, scope: ChatNodeId | null = null): ChatBoard =>
   chatBoardOf(toBusinessView(saved), scope);
@@ -185,6 +187,50 @@ describe("the board", () => {
     const text = JSON.stringify(logo);
     for (const d of ROUND.drafts) expect(text).not.toContain(d.id);
     expect(text).not.toContain(ROUND.id);
+  });
+});
+
+// ORV-388: what AI can change now, and what is out of date.
+describe("the changes on the board", () => {
+  const marks = (saved: SavedBusiness) => {
+    const board = boardOf(saved);
+    return {
+      change: Object.fromEntries(board.flatMap((n) => (n.change ? [[n.id, n.change]] : []))),
+      outOfDate: board.filter((n) => n.outOfDate).map((n) => n.id),
+    };
+  };
+  const all = {
+    positioning: "text",
+    "identity-frame": "text",
+    "core-idea": "text",
+    "logo-mark": "pictures",
+  };
+
+  it("names the four nodes that AI can change, drafted or answered", () => {
+    expect(CHAT_BOARD_VERSION).toBe("chat-board-2");
+    expect(marks(AFTER_RUN)).toEqual({ change: all, outOfDate: [] });
+    expect(marks(ALL_ANSWERED)).toEqual({ change: all, outOfDate: [] });
+  });
+
+  it("leaves both keys out where they say nothing", () => {
+    expect(marks(bare)).toEqual({ change: {}, outOfDate: [] });
+    for (const n of boardOf(bare)) {
+      expect(Object.keys(n)).toEqual(["id", "status", "values", "missing", "waitsFor"]);
+    }
+  });
+
+  it("says what is out of date, a draft and an answer", () => {
+    const axes = { playful: 100, expressive: 25, structured: 75, warm: 75, premium: 50 } as const;
+    expect(marks(withPersonality(AFTER_RUN, { axes })).outOfDate).toEqual(["core-idea"]);
+    expect(marks(withIdea(ALL_ANSWERED, "two")).outOfDate).toEqual(["logo-mark"]);
+    // A positioning of older answers.
+    expect(marks(chosen(AFTER_RUN, "A", fx.OLDER)).outOfDate).toContain("positioning");
+  });
+
+  it("keeps both keys on a node whose long answers are cut", () => {
+    const cut = boardOf(largest()).filter((n) => n.cut);
+    expect(cut.map((n) => n.id)).toContain("identity-frame");
+    expect(cut.find((n) => n.id === "identity-frame")?.change).toBe("text");
   });
 });
 
@@ -385,6 +431,7 @@ describe("the drafts of a run", () => {
         status: "person",
         values: { value: "v", statement: fx.STATEMENT },
         missing: [],
+        change: "text",
         ...nothing,
       },
       {
@@ -399,6 +446,7 @@ describe("the drafts of a run", () => {
           premium: 4,
         },
         missing: ["never"],
+        change: "text",
         ...nothing,
       },
       {
@@ -420,6 +468,7 @@ describe("the drafts of a run", () => {
         status: "person",
         values: { remember: fx.REMEMBER, coreIdea: fx.IDEA_TEXT },
         missing: [],
+        change: "text",
         ...nothing,
       },
       {
@@ -442,6 +491,7 @@ describe("the drafts of a run", () => {
           displayStyle: "loopless",
         },
         missing: [],
+        change: "pictures",
         ...nothing,
       },
       {

@@ -1,14 +1,16 @@
+import { changeKindOf } from "./change";
 import { FOUNDATION_NODES, type MarkRef } from "./foundation-marks";
 import { BUSINESS_FIELDS, BUSINESS_NODES } from "./place";
 import type { BusinessView, FoundationNode } from "./view";
 
 /**
- * `chat-board-1` (ORV-369 tech notes section 3): what the chat knows of one project, read from the
- * view the screen shows. One entry per node in fill order. It holds the node's values, and no id,
+ * `chat-board-2` (ORV-369 and ORV-388 tech notes, section 3 of both): what the chat knows of one
+ * project, read from the view the screen shows. One entry per node in fill order, with what AI can
+ * change of it now. It holds the node's values, and no id,
  * person, date, quote, confidence, model id or rule id. Pure code, no AI.
  */
 
-export const CHAT_BOARD_VERSION = "chat-board-1";
+export const CHAT_BOARD_VERSION = "chat-board-2";
 /** The most characters the board may take as JSON. */
 export const CHAT_BOARD_MAX_CHARS = 24_000;
 
@@ -29,6 +31,10 @@ export type ChatBoardNode = {
   /** The fields with no answer. */
   missing: string[];
   waitsFor: MarkRef[];
+  /** How AI can change the node now: its words, or a new set of pictures. Left out when it cannot. */
+  change?: "text" | "pictures";
+  /** Something the node rests on has changed since. */
+  outOfDate?: true;
   /** A long answer of this node was shortened to fit the bound. */
   cut?: boolean;
 };
@@ -243,10 +249,21 @@ function shortened(node: ChatBoardNode): ChatBoardNode {
  * the scope's too. The scope is the node the question is about, or null for the whole brand.
  */
 export function chatBoardOf(view: BusinessView, scope: ChatNodeId | null): ChatBoard {
+  const outOfDate = new Set<ChatNodeId>(
+    view.foundation.filter((node) => node.standing.is === "changed").map((node) => node.id),
+  );
+  if (view.positioning.standing.is === "changed") outOfDate.add("positioning");
   let board = [
     ...view.nodes.map((node) => businessNode(view, node)),
     ...view.foundation.map(foundationNode),
-  ];
+  ].map((node): ChatBoardNode => {
+    const change = changeKindOf(view, node.id);
+    return {
+      ...node,
+      ...(change === null ? {} : { change }),
+      ...(outOfDate.has(node.id) ? { outOfDate: true } : {}),
+    };
+  });
   const over = () => JSON.stringify(board).length > CHAT_BOARD_MAX_CHARS;
   if (over()) board = board.map((node) => (node.id === scope ? node : shortened(node)));
   if (over()) board = board.map((node) => (node.id === scope ? shortened(node) : node));
