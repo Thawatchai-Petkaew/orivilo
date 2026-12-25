@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getWebMessages } from "../../../i18n/locale";
 import { canvasViewport } from "../../canvas-viewport";
 import { ShellHeader } from "../../ShellHeader";
-import { loadProject } from "../data";
+import { loadOtherBrands, loadProject } from "../data";
 import { ProjectBoard } from "./ProjectBoard";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +18,10 @@ export function generateViewport(): Promise<Viewport> {
 }
 
 /**
- * One saved business (ORV-281 design section 6, slice 2): the project name, when it was saved and
- * the five business nodes on a read-only board, each opening its view. Opening it reads what was
- * saved and never calls a model. An unknown id, an id of another form and another workspace's
- * project are the same 404. The board takes the full width of the window less the screen's own
- * padding, so the page sets no maximum width. A ready board goes through `ProjectBoard`, the client
+ * One saved business (ORV-281 design section 6, slice 2): its board, which fills the window, with
+ * the person's other brands in the brand's menu (ORV-379). Opening it reads what was saved and never
+ * calls a model. An unknown id, an id of another form and another workspace's
+ * project are the same 404. The board takes the whole window, so the page sets no maximum width. A ready board goes through `ProjectBoard`, the client
  * wrapper that saves the person's choice on the Positioning gate (ORV-285). The app header is not
  * drawn on this route (ORV-379); where there is no board to show, the page draws it itself.
  */
@@ -45,6 +44,7 @@ export default async function BusinessProjectPage({
       </>
     );
   }
+  const others = await loadOtherBrands(projectId);
   return (
     <main className="w-full">
       <ProjectBoard
@@ -52,6 +52,7 @@ export default async function BusinessProjectPage({
         logoSources={loaded.logo.sources}
         projectId={projectId}
         guidebookHref={`/business/${projectId}/guidebook`}
+        brands={others.map((b) => ({ ...b, href: `/business/${b.id}` }))}
         errors={m.saved.errors}
         wait={m.wait}
         failure={m.failure}

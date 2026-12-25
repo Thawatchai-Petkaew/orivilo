@@ -121,6 +121,12 @@ vi.mock("@orivilo/design-system", async (importOriginal) => ({
 }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const canvas = vi.hoisted(() => ({
+  theme: null as null | { theme: "dark" | "light"; setTheme: (theme: string) => void },
+}));
+vi.mock("../../ShellTheme", () => ({ useCanvasTheme: () => canvas.theme }));
+const setLocale = vi.hoisted(() => vi.fn());
+vi.mock("../../../i18n/actions", () => ({ setLocale }));
 const choosePositioning = vi.hoisted(() => vi.fn());
 vi.mock("../positioning-actions", () => ({ choosePositioning }));
 const enterFoundation = vi.hoisted(() => vi.fn());
@@ -213,6 +219,7 @@ type BoardFoundation = {
   onEnter: (request: unknown, from: string) => void;
   onDismiss: (step?: string) => void;
 };
+const BRANDS = [{ id: "b-2", name: "Second brand", href: "/business/b-2" }];
 /** The element `ProjectBoard` returns, with the hooks above: its props are what it asks the screen for. */
 const elementOf = (locale: "en" | "th") => {
   seed.locale = locale;
@@ -226,6 +233,7 @@ const elementOf = (locale: "en" | "th") => {
     logoSources: LOGO_SOURCES,
     projectId: PROJECT,
     guidebookHref: GUIDEBOOK,
+    brands: BRANDS,
     errors: webMessages[locale].saved.errors,
     wait: webMessages[locale].wait,
     failure: webMessages[locale].failure,
@@ -238,6 +246,9 @@ const elementOf = (locale: "en" | "th") => {
     foundation: BoardFoundation;
     logo: LogoControls;
     run: RunControls;
+    brands: unknown;
+    theme?: { mode: string; onToggle: () => void };
+    onLanguage: (locale: "en" | "th") => void;
   }>;
   expect(element.props.view).toBe(VIEW);
   // ORV-302: the wrapper passes the address of the guidebook to the screen as it is given.
@@ -249,6 +260,8 @@ const press = (locale: "en" | "th", request: unknown) => controlsOf(locale).onCh
 
 beforeEach(() => {
   seed.locale = "en";
+  canvas.theme = null;
+  setLocale.mockReset().mockResolvedValue(undefined);
   seed.last = null;
   seed.pending = false;
   seed.running = Promise.resolve();
@@ -1360,5 +1373,41 @@ describe("the wiring of the run", () => {
     expect([brandRun.stop.mock.calls.length, brandRun.goOn.mock.calls.length]).toEqual([1, 1]);
     Object.assign(brandRun, { halted: null, again: "stop", stopLost: true, looking: false });
     expect(elementOf("en").run).toMatchObject({ stopLost: true, again: "stop" });
+  });
+});
+
+// ORV-379 design section 20, T4 (spec rows 8 and 9): the screen's theme button, brand menu and
+// language switch. `ShellTheme.test.tsx` proves that `setTheme` writes the cookie.
+describe("the board's own controls", () => {
+  it("hands the screen the other brands as the page gave them", () => {
+    expect(elementOf("en").brands).toBe(BRANDS);
+  });
+
+  it.each([
+    ["dark", "light"],
+    ["light", "dark"],
+  ] as const)("in the %s theme, the press sets %s", (now, next) => {
+    const setTheme = vi.fn();
+    canvas.theme = { theme: now, setTheme };
+    const { theme } = elementOf("en");
+    expect(theme?.mode).toBe(now);
+    theme?.onToggle();
+    expect(setTheme.mock.calls).toEqual([[next]]);
+  });
+
+  it("has no theme button outside the shell that holds the theme", () => {
+    expect(elementOf("en").theme).toBeUndefined();
+  });
+
+  it("calls the language action with the chosen locale", () => {
+    elementOf("en").onLanguage("th");
+    expect(setLocale).toHaveBeenCalledTimes(1);
+    expect((setLocale.mock.calls[0]?.[0] as FormData).get("locale")).toBe("th");
+  });
+
+  it("keeps the board when the language call fails", async () => {
+    setLocale.mockRejectedValue(new Error("offline"));
+    elementOf("en").onLanguage("th");
+    await expect(setLocale.mock.results[0]?.value).rejects.toThrow("offline");
   });
 });

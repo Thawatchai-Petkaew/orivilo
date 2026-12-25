@@ -34,6 +34,10 @@ const state = vi.hoisted(() => ({
   foundation: [] as unknown[],
   /** The stored logo round and pick `open` answers with (ORV-339). */
   logo: { newest: null, picked: null } as unknown,
+  /** What `list` answers, the workspaces it was asked for, and what it throws (ORV-379). */
+  projects: [] as Array<{ id: string; name: string; createdAt: Date }>,
+  listed: [] as string[],
+  listThrows: null as unknown,
   /** Every write a service was asked for; opening a project asks for none. */
   writes: [] as string[],
   limitsConsumed: 0,
@@ -76,6 +80,11 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
       },
     }),
     businessService: () => ({
+      async list(_h: Headers, workspaceId: string) {
+        state.listed.push(workspaceId);
+        if (state.listThrows !== null) throw state.listThrows;
+        return state.projects;
+      },
       async create() {
         state.writes.push("business.create");
       },
@@ -118,7 +127,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
   };
 });
 
-const { loadProject, logoDraftSrc, logoImagesOf } = await import("./data");
+const { loadOtherBrands, loadProject, logoDraftSrc, logoImagesOf } = await import("./data");
 
 const record = async () => {
   const { items } = await readBusiness(
@@ -157,6 +166,9 @@ beforeEach(() => {
   state.beside = [];
   state.foundation = [];
   state.logo = { newest: null, picked: null };
+  state.projects = [];
+  state.listed = [];
+  state.listThrows = null;
   state.writes = [];
   state.limitsConsumed = 0;
   fetchSpy.mockClear();
@@ -1003,5 +1015,47 @@ describe("the logo images", () => {
     expect(state.beside).toEqual([]);
     expect(state.limitsConsumed).toBe(0);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+// ORV-379 design section 20, T4 (spec row 9): the brand's menu gets the person's other brands through
+// the list page's own service call and access check.
+describe("loadOtherBrands", () => {
+  const brand = (id: string, name: string) => ({ id, name, createdAt: SAVED });
+  const others = Array.from({ length: 7 }, (_, i) =>
+    brand(`0000000${i}-0000-4000-8000-00000000000a`, `Brand ${i}`),
+  );
+
+  it("asks the session's workspace and gives ids and names, newest first, five at most", async () => {
+    state.projects = others;
+    expect(await loadOtherBrands(PROJECT)).toEqual(
+      others.slice(0, 5).map(({ id, name }) => ({ id, name })),
+    );
+    expect(state.listed).toEqual(["ws-a"]);
+  });
+
+  it("leaves this brand out before it counts to five, also with the address in capitals", async () => {
+    const here = "abcdef00-0000-4000-8000-000000000000";
+    state.projects = [brand(here, "Here"), ...others];
+    const found = await loadOtherBrands(here.toUpperCase());
+    expect(found.map((b) => b.name)).toEqual(others.slice(0, 5).map((b) => b.name));
+  });
+
+  it("reads nothing for a person who is not on the approved list", async () => {
+    vi.stubEnv("READ_ALLOWED_EMAILS", "someone@example.com");
+    state.projects = others;
+    expect(await loadOtherBrands(PROJECT)).toEqual([]);
+    expect(state.listed).toEqual([]);
+  });
+
+  it("gives none when the read fails, with one error line that holds no name", async () => {
+    state.projects = others;
+    state.listThrows = new Error("connection lost");
+    expect(await loadOtherBrands(PROJECT)).toEqual([]);
+    const lines = capture.lines.map((line) => expectLineShape(line));
+    expect(lines).toMatchObject([
+      { route: "business/listProjects", level: "error", outcome: "failed" },
+    ]);
+    expect(JSON.stringify(capture.lines.map((l) => l.args))).not.toContain("Brand 0");
   });
 });

@@ -18,7 +18,7 @@ import { accessDeps, auth } from "../../server/auth";
 import { mayRead } from "../../server/read-access";
 
 /**
- * The two page loaders of the business screens (ORV-281 tech notes section 6.2). Each reads the
+ * The page loaders of the business screens (ORV-281 tech notes section 6.2). Each reads the
  * session, then the approved list, then the database through `businessService`, and answers either
  * the data or the one reason the screen shows no content. Neither counts a limit, as
  * `listDirections` does not, and neither calls a model. Each is one boundary line with closed words
@@ -175,6 +175,26 @@ export async function loadList(): Promise<ListLoad> {
       };
     },
   );
+}
+
+/** As many brands as the board's menu shows beside the one that is open (ORV-379). */
+const OTHER_BRANDS = 5;
+
+/**
+ * The person's other brands for the board's brand menu, newest first: the list page's own read, with
+ * its access check and its boundary line, less the open one. Anything that stops the list, a failure
+ * among them, gives none: the menu then holds the list page's link alone and the board stays. The
+ * boundary has written the failure's line by then.
+ */
+export async function loadOtherBrands(
+  currentId: string,
+): Promise<Array<{ id: string; name: string }>> {
+  const loaded = await loadList().catch(() => null);
+  if (loaded?.access !== "ready") return [];
+  return loaded.projects
+    .filter((p) => p.id !== currentId.toLowerCase())
+    .slice(0, OTHER_BRANDS)
+    .map(({ id, name }) => ({ id, name }));
 }
 
 /**

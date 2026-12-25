@@ -1,10 +1,11 @@
 "use client";
 
-import { useMessages } from "@orivilo/design-system";
+import { type Locale, useMessages } from "@orivilo/design-system";
 import {
   type BoardFoundationControls,
   type BoardRunControls,
   BusinessBoardScreen,
+  type BusinessBoardScreenProps,
   type ChoiceRequest,
   type FoundationId,
   type LogoDrawAnswer,
@@ -24,8 +25,10 @@ import {
 } from "@orivilo/intent-engine";
 import { useRouter } from "next/navigation";
 import { startTransition as asTransition, useEffect, useRef, useState, useTransition } from "react";
+import { setLocale } from "../../../i18n/actions";
 import type { WebMessages } from "../../../i18n/messages";
 import { errorLine, failureLines } from "../../../i18n/wait";
+import { useCanvasTheme } from "../../ShellTheme";
 import { enterFoundation } from "../foundation-actions";
 import { pickLogoDraft } from "../logo-actions";
 import { choosePositioning } from "../positioning-actions";
@@ -207,12 +210,16 @@ type LogoCall<T> = { answer: T; refresh: boolean };
  * transition has ended, so the view stays busy until the node with the stored round has arrived and
  * no second round can start in between. The image paths come from the page as they are: nothing here
  * builds one, and nothing here imports a module that is the server's.
+ * ORV-379: the theme button changes the shell's canvas theme, which keeps it on the device, and the
+ * brand's menu switches the language through `setLocale`; a switch that fails leaves the board as it
+ * is. The other brands come from the page.
  */
 export function ProjectBoard({
   view,
   logoSources,
   projectId,
   guidebookHref,
+  brands,
   errors,
   wait,
   failure,
@@ -222,8 +229,11 @@ export function ProjectBoard({
   logoSources: Readonly<Record<string, string>>;
   projectId: string;
   guidebookHref: string;
+  /** The person's other brands, newest first, for the brand's menu. */
+  brands: NonNullable<BusinessBoardScreenProps["brands"]>;
 }) {
   const m = useMessages();
+  const canvas = useCanvasTheme();
   const router = useRouter();
   const [last, setLast] = useState<Last | null>(null);
   const [pending, startTransition] = useTransition();
@@ -372,6 +382,15 @@ export function ProjectBoard({
       }),
   };
 
+  const onLanguage = (locale: Locale) => {
+    const form = new FormData();
+    form.set("locale", locale);
+    // A rejection left in a transition would take the board down with it.
+    asTransition(async () => {
+      await setLocale(form).catch(() => {});
+    });
+  };
+
   return (
     // The board screen fills the box it is given (ORV-379): here the window.
     <div className="h-dvh">
@@ -382,6 +401,16 @@ export function ProjectBoard({
         signInHref="/account"
         listHref="/business"
         guidebookHref={guidebookHref}
+        brands={brands}
+        theme={
+          canvas === null
+            ? undefined
+            : {
+                mode: canvas.theme,
+                onToggle: () => canvas.setTheme(canvas.theme === "dark" ? "light" : "dark"),
+              }
+        }
+        onLanguage={onLanguage}
         run={
           {
             held: { halted: brand.halted, pending: brand.pending },
