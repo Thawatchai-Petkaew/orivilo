@@ -21,6 +21,13 @@ export interface NodePortProps {
    * pixels from the card's top. Written as the private property `--_port-y` (ORV-274).
    */
   rowY?: number | undefined;
+  /**
+   * The port's words on a framed node (ORV-380): where it comes from or what it passes on. The pill
+   * and the accessible name are both this text, in place of the kind and `port.label`.
+   */
+  name?: string | undefined;
+  /** Its place in its side's list, from 0: a framed node spreads the names it shows from far. */
+  index?: number | undefined;
 }
 
 const PATHS: Record<PortShape, string> = {
@@ -46,7 +53,14 @@ export function PortGlyph({ shape }: { shape: PortShape }) {
  * Handle gives it pointer connection; the keyboard path starts from the node (C) and the board
  * marks the picked target through context. Rendered only inside a CanvasNode.
  */
-export function NodePort({ port, direction, disabled = false, rowY }: NodePortProps) {
+export function NodePort({
+  port,
+  direction,
+  disabled = false,
+  rowY,
+  name: ownName,
+  index,
+}: NodePortProps) {
   const nodeId = useNodeId() ?? "";
   const board = useBoard();
   const m = useMessages();
@@ -82,11 +96,13 @@ export function NodePort({ port, direction, disabled = false, rowY }: NodePortPr
     kind: word(CANVAS_WORDS.port[port.kind]),
   });
   const name =
-    state === "connected"
-      ? fill(m.port.connected, { port: portName })
-      : state === "disabled"
-        ? fill(m.port.disabled, { port: portName })
-        : portName;
+    ownName !== undefined
+      ? ownName
+      : state === "connected"
+        ? fill(m.port.connected, { port: portName })
+        : state === "disabled"
+          ? fill(m.port.disabled, { port: portName })
+          : portName;
 
   return (
     <li
@@ -95,13 +111,21 @@ export function NodePort({ port, direction, disabled = false, rowY }: NodePortPr
       data-direction={direction}
       data-state={state}
       data-row={port.row}
-      style={rowY === undefined ? undefined : ({ "--_port-y": `${rowY}px` } as CSSProperties)}
+      style={
+        rowY === undefined && index === undefined
+          ? undefined
+          : ({
+              "--_port-y": rowY === undefined ? undefined : `${rowY}px`,
+              "--_i": index,
+            } as CSSProperties)
+      }
     >
       <Handle
         type={direction === "input" ? "target" : "source"}
         position={direction === "input" ? Position.Left : Position.Right}
         id={port.id}
         isConnectable={state !== "disabled"}
+        isConnectableStart={state !== "disabled"}
         role="img"
         aria-label={name}
         className="ds-port__handle"
@@ -109,7 +133,10 @@ export function NodePort({ port, direction, disabled = false, rowY }: NodePortPr
       >
         <PortGlyph shape={shape} />
       </Handle>
-      <span className="ds-port__label">{port.label}</span>
+      {/* A framed node's pill repeats the handle's name, so it is read once. */}
+      <span className="ds-port__label" aria-hidden={ownName === undefined ? undefined : true}>
+        {ownName === undefined ? port.label : <bdi>{ownName}</bdi>}
+      </span>
     </li>
   );
 }

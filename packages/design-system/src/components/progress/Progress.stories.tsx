@@ -234,3 +234,43 @@ export const RecipesAndModes: Story = {
     }
   },
 };
+
+/* labelHidden (ORV-379): the bar alone, for a meter beside words that already say the number. ---- */
+
+async function playHidden(root: HTMLElement, name: string) {
+  const bar = within(root).getByRole("progressbar", { name });
+  await expect(bar).toHaveAttribute("aria-valuetext", "44%");
+  const header = root.querySelector(".ds-progress__header") as HTMLElement;
+  await expect(header.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+  await expect(header.getBoundingClientRect().height).toBeLessThanOrEqual(1);
+  // The bar is all that takes room, and the label stays in the tree with its status region.
+  const all = root.querySelector(".ds-progress") as HTMLElement;
+  await expect(all.getBoundingClientRect().height).toBe(bar.getBoundingClientRect().height);
+  await expect(within(header).getByText(name)).toBeInTheDocument();
+  await expect(header.querySelector('[role="status"]')).not.toBeNull();
+}
+
+/** The bar alone, Thai, dark. */
+export const LabelHidden: Story = {
+  decorators: [inWidth],
+  globals: { mode: "dark" },
+  render: () => <Progress label="เติมแล้ว" labelHidden value={4} max={9} size="sm" />,
+  play: async ({ canvasElement }) => playHidden(canvasElement, "เติมแล้ว"),
+};
+
+/** The bar alone, English, light. */
+export const LabelHiddenInEnglish: Story = {
+  decorators: [inWidth],
+  globals: { locale: "en", mode: "light" },
+  render: () => <Progress label="Filled" labelHidden value={4} max={9} size="sm" />,
+  play: async ({ canvasElement }) => playHidden(canvasElement, "Filled"),
+};
+
+/** The bar alone under every profile in both modes. */
+export const LabelHiddenRecipesAndModes: Story = {
+  render: () => (
+    <Matrix>
+      <Progress label="เติมแล้ว" labelHidden value={4} max={9} size="sm" />
+    </Matrix>
+  ),
+};

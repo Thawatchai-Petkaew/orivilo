@@ -1,7 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { and, businessFoundationEntry, businessIntake, desc, eq, project } from "@orivilo/db";
+import {
+  and,
+  businessDraft,
+  businessFoundationEntry,
+  businessIntake,
+  desc,
+  eq,
+  project,
+} from "@orivilo/db";
 import type { Tx } from "@orivilo/db/client";
 import {
+  BRAND_DRAFT_JOB,
+  brandDraftSchema,
   checkEntry,
   coreIdeaNow,
   entryAllowed,
@@ -11,6 +21,7 @@ import {
   positioningGate,
   positioningNow,
   sameLineup,
+  type StoredBrandDraft,
   type StoredEntry,
   storedEntrySchema,
   storedPayloadOf,
@@ -39,6 +50,40 @@ import { readNamedVerbalDraft, readVerbalDraft, verbalBasisOf } from "./verbal-d
  * (ADR 0023, ADR 0029): this is a guard against a table changed outside the app, not a page size.
  */
 const READ_LIMIT = 24;
+
+/**
+ * The brand draft an entry names, of the workspace and the newest intake, or null: a row that is not
+ * there or no longer holds is compared by the words of the saved answer, as before (ORV-374 D30).
+ */
+async function readNamedBrandDraft(
+  tx: Tx,
+  workspaceId: string,
+  intakeId: string,
+  draftId: string,
+): Promise<StoredBrandDraft | null> {
+  const [row] = await tx
+    .select()
+    .from(businessDraft)
+    .where(
+      and(
+        eq(businessDraft.id, draftId),
+        eq(businessDraft.intakeId, intakeId),
+        eq(businessDraft.workspaceId, workspaceId),
+        eq(businessDraft.job, BRAND_DRAFT_JOB),
+      ),
+    );
+  if (!row) return null;
+  const parsed = brandDraftSchema.safeParse({
+    job: row.job,
+    intakeId: row.intakeId,
+    modelId: row.modelId,
+    adapter: { id: row.adapterId, version: row.adapterVersion },
+    promptVersion: row.promptVersion,
+    options: row.options,
+    brand: row.brand,
+  });
+  return parsed.success ? { ...parsed.data, id: row.id } : null;
+}
 
 /**
  * The project's entries, the newest row of each (`node`, `kind`) pair (`created_at` desc, then `id`
@@ -164,6 +209,17 @@ export function foundationService(deps: AccessDeps) {
         ) {
           return { node: entry.node, kind: entry.kind };
         }
+        // An entry may name an older draft than the one of now: the words the person typed over it
+        // are compared with that one, so the label stays "edited by you" (ORV-374 D30).
+        const namedId =
+          (entry.node === "identity-frame" && entry.kind === "given") ||
+          (entry.node === "core-idea" && entry.kind === "written")
+            ? entry.payload.draft?.id
+            : undefined;
+        const namedBrand =
+          namedId === undefined || namedId === brandDraft?.id
+            ? null
+            : await readNamedBrandDraft(tx, workspaceId, intake.id, namedId);
         // Only the colour entry reads the colour drafts.
         let color;
         if (entry.node === "color") {
@@ -195,7 +251,7 @@ export function foundationService(deps: AccessDeps) {
           };
         }
         const payload = storedPayloadOf(entry, {
-          draft: brandDraft,
+          draft: namedBrand ?? brandDraft,
           positioning: positioningNow(gate, choice, draft),
           personality: personalityNow(state.newest, brandDraft),
           newest: state.newest,

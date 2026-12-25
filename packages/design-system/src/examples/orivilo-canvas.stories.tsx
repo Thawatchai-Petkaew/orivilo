@@ -2754,7 +2754,10 @@ function expectPhoneThai(scope: Element, name: string, tile = false) {
   for (const text of [board.briefMeta, board.guideTitle]) {
     expect(leaves, `${name} no longer shows "${text}"`).not.toContain(text);
   }
-  const latin = leaves.filter((t) => /[A-Za-z]/.test(t) && t !== BRAND_NAME);
+  // The book has one name in both languages (ORV-379 decision D1).
+  const latin = leaves.filter(
+    (t) => /[A-Za-z]/.test(t) && t !== BRAND_NAME && t !== TH.business.board.openGuidebook,
+  );
   expect(latin, `${name} shows no English label`).toEqual([]);
   expectPhoneLines(scope, name, "th");
   const text = (id: string) =>
@@ -5920,8 +5923,7 @@ export const PreviewDesignSystem: Story = {
 
 /**
  * The nested board of the app frame in its 1280 x 800 box (ORV-346 design 3.4): the board shows its
- * first view, framed on the next step, so every node is whole inside the box or wholly outside it
- * (no cut node), at least one is inside, and the first ones start near the top (no empty top).
+ * first view, at least one card whole inside the box, and the first ones start near the top.
  */
 function expectAppBoardFitted(frameEl: Element, name: string) {
   const board = frameEl.querySelector<HTMLElement>(".ds-board");
@@ -5932,17 +5934,14 @@ function expectAppBoardFitted(frameEl: Element, name: string) {
   const tops: number[] = [];
   for (const node of nodes) {
     const r = node.getBoundingClientRect();
-    const outside =
-      r.right <= box.left + 1 ||
-      r.left >= box.right - 1 ||
-      r.bottom <= box.top + 1 ||
-      r.top >= box.bottom - 1;
-    if (outside) continue;
-    tops.push(r.top);
-    expect(r.left, `${name} node left`).toBeGreaterThanOrEqual(box.left - 1);
-    expect(r.right, `${name} node right`).toBeLessThanOrEqual(box.right + 1);
-    expect(r.top, `${name} node top`).toBeGreaterThanOrEqual(box.top - 1);
-    expect(r.bottom, `${name} node bottom`).toBeLessThanOrEqual(box.bottom + 1);
+    // ORV-379 design section 5: a card that runs under a part or over the window's edge says that the
+    // board goes on, so only the cards that stand whole are read.
+    const whole =
+      r.left >= box.left - 1 &&
+      r.right <= box.right + 1 &&
+      r.top >= box.top - 1 &&
+      r.bottom <= box.bottom + 1;
+    if (whole) tops.push(r.top);
   }
   expect(tops.length, `${name} has a node in view`).toBeGreaterThan(0);
   // A stage's name stands in the band over its first card (ORV-346 design 5A.3): when it is in the

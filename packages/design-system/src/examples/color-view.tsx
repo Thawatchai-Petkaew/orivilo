@@ -58,7 +58,7 @@ import {
   traceLine,
   traceRuns,
 } from "./business-text";
-import { ByRuleLabel, DecisionLine } from "./expression-parts";
+import { ByRuleLabel, DecisionLine, DraftedLine } from "./expression-parts";
 import { FailureRegion, FIELD_GRID, FIELD_WIDE, NO_PROJECT } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
@@ -446,7 +446,8 @@ export function ColorView({
             <Button
               variant="primary"
               data-choice="save"
-              loading={busy}
+              loading={busy && !controls.elsewhere}
+              aria-disabled={controls.elsewhere}
               loadingLabel={m.business.positioning.saving}
               onClick={save}
             >
@@ -475,7 +476,35 @@ export function ColorView({
   const signature = points === null ? null : (decisions?.signature ?? null);
   const neutral = points === null ? null : (decisions?.neutral ?? null);
   const canvas = points === null ? null : (decisions?.canvas ?? null);
+  // What the stand-ins draft, field by field, where the answers give no decision.
+  const draft = node.drafted;
+  const drafted = {
+    signature: signature === null ? (draft?.signature?.value ?? null) : null,
+    neutral: neutral === null ? (draft?.neutral?.value ?? null) : null,
+    canvas: canvas === null ? (draft?.canvas?.value ?? null) : null,
+  };
+  const answered = node.lineup !== null;
+  // Set for now, said once, under the first drafted box: Colour has no question (design 7).
+  const firstDrafted = (["signature", "neutral", "canvas"] as const).find(
+    (f) => drafted[f] !== null,
+  );
+  // Points are quoted from a given personality only: then the line does not ask to check it.
+  const colourNote = node.points === null ? ("colour" as const) : ("colourOwn" as const);
+  const noteOf = (field: keyof typeof drafted) =>
+    answered ? undefined : field === firstDrafted ? colourNote : ("none" as const);
+  const byRule = [signature, neutral, canvas, ...Object.values(drafted)].some((v) => v !== null);
   const openLine = signatureOpenLine(m, node.signatureOpen);
+  // The roles that follow the signature colour stay open until the lineup is given.
+  const rolesOpen =
+    node.signatureOpen?.why === "waitsForLineup" && hasRoles ? (
+      <p className={`${FIELD_NOTE} text-pretty`} data-roles-open>
+        <Phrases
+          text={fill(colour.palette.signatureRolesOpen, {
+            count: formatNumber(rolesOpenCount(roles), locale),
+          })}
+        />
+      </p>
+    ) : null;
   const bothCrowded = node.signatureOpen?.why === "bothCrowded";
 
   // The owner's colour (design B1, B3): stored, its block; not stored, the control that gives it
@@ -503,7 +532,8 @@ export function ColorView({
             <Button
               variant="primary"
               data-choice="saveOwn"
-              loading={busy}
+              loading={busy && !controls.elsewhere}
+              aria-disabled={controls.elsewhere}
               loadingLabel={m.business.positioning.saving}
               onClick={saveOwn}
             >
@@ -600,10 +630,30 @@ export function ColorView({
             {/* color-culture-1 on the rules' signature, after the reasons (design B5); none today. */}
             <Cautions flags={node.signatureCulture} />
           </DecisionLine>
+        ) : drafted.signature !== null ? (
+          <DraftedLine
+            className={FIELD_WIDE}
+            field="signature"
+            value={familyWord(m, drafted.signature)}
+            answered={answered}
+            note={noteOf("signature")}
+          >
+            {rolesOpen}
+            {ownPart}
+          </DraftedLine>
         ) : (
           <Panel className={FIELD_WIDE} data-field="signature">
             {heading("signature")}
-            {openLine !== null ? (
+            {node.carried?.from === "draft" ? (
+              // The offered colour the card shows stands here too (ORV-374 D5), as AI's, never as
+              // the rules'.
+              <>
+                <p className="text-body-md" data-offered>
+                  {familyWord(m, node.carried.family)}
+                </p>
+                <p className={FIELD_NOTE}>{m.business.draft.by}</p>
+              </>
+            ) : openLine !== null ? (
               <p className={FIELD_NOTE}>{openLine}</p>
             ) : node.carried === null ? (
               // A brand with a colour of its own or with offers has no rules' signature, and that is
@@ -617,15 +667,7 @@ export function ColorView({
                 <Phrases text={colour.bothCrowdedNext} />
               </p>
             ) : null}
-            {node.signatureOpen?.why === "waitsForLineup" && hasRoles ? (
-              <p className={`${FIELD_NOTE} text-pretty`} data-roles-open>
-                <Phrases
-                  text={fill(colour.palette.signatureRolesOpen, {
-                    count: formatNumber(rolesOpenCount(roles), locale),
-                  })}
-                />
-              </p>
-            ) : null}
+            {rolesOpen}
             {ownPart}
           </Panel>
         )}
@@ -636,6 +678,13 @@ export function ColorView({
             reasons={[colorReason(m, node, "neutral")]}
             rule={decisionRule(m, neutral.rule)}
             sample={strips("neutral")}
+          />
+        ) : drafted.neutral !== null ? (
+          <DraftedLine
+            field="neutral"
+            value={neutralWord(m, drafted.neutral)}
+            answered={answered}
+            note={noteOf("neutral")}
           />
         ) : (
           <Panel data-field="neutral">
@@ -651,6 +700,13 @@ export function ColorView({
             rule={decisionRule(m, canvas.rule)}
             sample={strips("canvas")}
           />
+        ) : drafted.canvas !== null ? (
+          <DraftedLine
+            field="canvas"
+            value={canvasWord(m, drafted.canvas)}
+            answered={answered}
+            note={noteOf("canvas")}
+          />
         ) : (
           <Panel data-field="canvas">
             {heading("canvas")}
@@ -658,7 +714,7 @@ export function ColorView({
           </Panel>
         )}
         {hasRoles ? <RolesPanel roles={roles} /> : null}
-        {signature === null && neutral === null && canvas === null ? null : (
+        {!byRule ? null : (
           // `business.color.familyOnly` is the guidebook's line; with values on the board it is not shown.
           <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
             <ByRuleLabel />
@@ -667,7 +723,9 @@ export function ColorView({
                 <Phrases text={colour.palette.curated} />
               </p>
             ) : null}
-            <p className={FIELD_NOTE}>{colour.hypothesis}</p>
+            {signature === null && neutral === null && canvas === null ? null : (
+              <p className={FIELD_NOTE}>{colour.hypothesis}</p>
+            )}
           </div>
         )}
         <Panel className={FIELD_WIDE} data-field="lineup">
@@ -915,6 +973,7 @@ function LineupImage({
         <p
           id={errorId}
           data-image-error
+          data-step-failure=""
           role="alert"
           className="text-body-sm text-pretty break-words text-feedback-danger-fg"
         >

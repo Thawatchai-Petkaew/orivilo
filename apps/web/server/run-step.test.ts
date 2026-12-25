@@ -22,10 +22,10 @@ const door = (name: string) => async (input: unknown) => {
   if (state.throws !== null) throw state.throws;
   return state.answer;
 };
-vi.mock("../app/business/positioning-actions", () => ({ draftPositioning: door("positioning") }));
-vi.mock("../app/business/brand-draft-actions", () => ({ draftBrand: door("brand") }));
+vi.mock("./positioning-door", () => ({ draftPositioning: door("positioning") }));
+vi.mock("./brand-door", () => ({ draftBrand: door("brand") }));
 vi.mock("./color-door", () => ({ draftColors: door("color") }));
-vi.mock("../app/business/logo-actions", () => ({ drawLogoDrafts: door("logo") }));
+vi.mock("./logo-door", () => ({ drawLogoDrafts: door("logo") }));
 vi.mock("@orivilo/auth", async (importOriginal) => {
   const real = await importOriginal<typeof import("@orivilo/auth")>();
   return {

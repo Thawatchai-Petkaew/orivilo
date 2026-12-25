@@ -174,6 +174,7 @@ describe("step states", () => {
         state: "running",
         reason: null,
         retryAt: null,
+        held: false,
       });
       const over = [...events, ended(id, "done")];
       expect(stateOf(input({ nodes: FILLED[id], events: over }), id)?.state).toBe("filled");
@@ -193,6 +194,7 @@ describe("step states", () => {
           state: "filled",
           reason: "ai-rate-limited",
           retryAt: NOW + 5,
+          held: false,
         });
       }
     },
@@ -206,6 +208,7 @@ describe("step states", () => {
       state: "filled",
       reason: null,
       retryAt: null,
+      held: true,
     });
   });
 
@@ -241,6 +244,7 @@ describe("step states", () => {
       state: "failed",
       reason: "failed",
       retryAt: null,
+      held: false,
     });
   });
 
@@ -928,5 +932,100 @@ describe("a failed press on a brand that has a colour", () => {
   it("says nothing of a done press, or of the run's own claim over the person's colour", () => {
     expect(after("person", "done")).toMatchObject({ reason: null });
     expect(after("run", "ai-failed")).toMatchObject({ reason: null });
+  });
+});
+
+/** ORV-374 D32: a limit ends with its time, a used-up budget with the month in Bangkok. */
+describe("a failure that ends with time (D32)", () => {
+  // 2026-12-30 20:00 in Bangkok is 13:00 UTC; the next month starts 2026-12-31 17:00 UTC.
+  const AT = Date.UTC(2026, 11, 30, 13);
+  const NEXT = Date.UTC(2026, 11, 31, 17);
+  const failedAt = (outcome: RunOutcome, now: number, retryAt: number | null = null, at = AT) =>
+    stateOf(
+      input({
+        now,
+        events: [
+          claimed("positioning", { at: at - 1_000 }),
+          { kind: "ended", claimId: "claim-positioning", outcome, retryAt, at },
+        ],
+      }),
+      "positioning",
+    );
+
+  it("keeps a used-up budget until the first of the next month in Bangkok, and names the time", () => {
+    expect(failedAt("ai-spend-cap", NEXT - 1)).toMatchObject({
+      state: "failed",
+      reason: "ai-spend-cap",
+      retryAt: NEXT,
+    });
+  });
+
+  it("reads as failed from that moment on", () => {
+    expect(failedAt("ai-spend-cap", NEXT)).toMatchObject({
+      state: "failed",
+      reason: "failed",
+      retryAt: null,
+    });
+  });
+
+  it("takes the month from Bangkok, not from UTC: 17:30 UTC on the last day is already the next", () => {
+    const late = Date.UTC(2026, 11, 31, 17, 30);
+    expect(failedAt("ai-spend-cap", late + 1, null, late)).toMatchObject({
+      reason: "ai-spend-cap",
+      retryAt: Date.UTC(2027, 0, 31, 17),
+    });
+  });
+
+  it("keeps a limit until its time, then reads as failed", () => {
+    expect(failedAt("ai-rate-limited", AT + 4, AT + 5)).toMatchObject({
+      reason: "ai-rate-limited",
+      retryAt: AT + 5,
+    });
+    expect(failedAt("ai-rate-limited", AT + 5, AT + 5)).toMatchObject({
+      reason: "failed",
+      retryAt: null,
+    });
+  });
+
+  it("keeps a limit with no time, and AI not set up, whatever the date", () => {
+    expect(failedAt("ai-rate-limited", NEXT * 2)?.reason).toBe("ai-rate-limited");
+    expect(failedAt("ai-not-configured", NEXT * 2)?.reason).toBe("ai-not-configured");
+  });
+});
+
+/** ORV-374 D31: whether what a step rests on would let a press of it be taken. */
+describe("a step held by an earlier one (D31)", () => {
+  const events = [claimed("logo"), ended("logo", "ai-failed")];
+  const nodes: Standings = { "core-idea": "person", name: "person", "logo-type": "person" };
+
+  it("is held while what it rests on is missing or out of date, also when it failed", () => {
+    expect(stateOf(input({ events, nodes }), "logo")).toMatchObject({ held: false });
+    for (const is of ["none", "changed"] as const) {
+      const now = stateOf(input({ events, nodes: { ...nodes, "core-idea": is } }), "logo");
+      expect(now).toMatchObject({ state: "failed", held: true });
+    }
+  });
+
+  it("is not held while it runs", () => {
+    expect(stateOf(input({ events: [claimed("logo")] }), "logo")).toMatchObject({
+      state: "running",
+      held: false,
+    });
+  });
+});
+
+/** ORV-374 D24: the step the person asked for, while it is being made. */
+describe("the step the person asked for (D24)", () => {
+  const asked = (events: RunEvent[]) => runViewOf(input({ events })).asked;
+
+  it("names a running step the person claimed", () => {
+    expect(asked([claimed("brand", { by: "person" })])).toBe("brand");
+  });
+
+  it("names none for the run's own claim, an ended one, or a silent one", () => {
+    expect(asked([])).toBeNull();
+    expect(asked([claimed("brand")])).toBeNull();
+    expect(asked([claimed("brand", { by: "person" }), ended("brand", "done")])).toBeNull();
+    expect(asked([claimed("brand", { by: "person", at: NOW - RUN_CLAIM_LIVE_MS })])).toBeNull();
   });
 });

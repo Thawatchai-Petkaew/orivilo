@@ -33,6 +33,44 @@ export interface NodeStep {
   state: "done" | "current" | "pending";
 }
 
+/** The kind of a framed node as a picture (ORV-380). */
+export type NodeGlyph =
+  | "flag"
+  | "compass"
+  | "gem"
+  | "users"
+  | "target"
+  | "smile"
+  | "network"
+  | "lightbulb"
+  | "tag"
+  | "droplet"
+  | "type"
+  | "shapes"
+  | "hexagon"
+  | "quote"
+  | "grid"
+  | "devices"
+  | "book";
+
+export type NodeFrameState =
+  "empty" | "drafting" | "waiting" | "done" | "changed" | "failed" | "locked";
+
+/** What a framed node shows round the thing itself (ORV-380). Plain data, words from the caller. */
+export interface NodeFrame {
+  glyph: NodeGlyph;
+  state: NodeFrameState;
+  /** The state in words, from the caller's own list. */
+  word: string;
+  /** Why: the strip of `changed`, the tray of `failed`. */
+  reason?: string | undefined;
+  made?: { by: "answers" | "person" | "rules" | "ai"; word: string } | undefined;
+  /** The line under who made it; `strong` for text that is not saved. */
+  note?: { word: string; strong?: boolean | undefined } | undefined;
+  /** `turn` marks the one node whose turn it is. */
+  action?: { label: string; turn?: boolean | undefined } | undefined;
+}
+
 export interface PortSpec {
   /** Unique within the node; the React Flow handle id. */
   id: string;
@@ -70,8 +108,12 @@ export type NodeContent = {
   /** Where a reply on this node came from; set only on a node a chat reply placed (ORV-106). */
   basis?: ChatBasis;
   collapsed?: boolean;
-  /** A group's frame while expanded, kept so collapse and expand restore it (E4-3). */
-  frame?: { width: number; height: number };
+  /**
+   * On a node with ports, what makes it the framed node (ORV-380); on a group, its size while
+   * expanded, kept so collapse and expand restore it (E4-3). `nodeFrameOf` and `groupSizeOf`
+   * read the two apart.
+   */
+  frame?: NodeFrame | { width: number; height: number } | undefined;
   /**
    * The node opens something, such as a page viewer (ORV-274). `count` is how many pages. The
    * title row then ends with the pages word and the open glyph, the card shows a zoom-in cursor,
@@ -111,6 +153,8 @@ export type EdgeContent = {
    * work); a stale or invalid edge never flows.
    */
   flow?: true;
+  /** The level stretches of the link's way, from left to right (ORV-380). */
+  way?: readonly { x1: number; x2: number; y: number }[] | undefined;
 };
 
 export type BoardEdge = Edge<EdgeContent, "orivilo">;
@@ -125,8 +169,32 @@ export interface PortRef {
   handleId: string;
 }
 
-/** The node's accessible name: title, then kind (catalog CanvasNode a11y). */
+/** The frame of a framed node; nothing for every other node and for a group's saved size. */
+export function nodeFrameOf(content: NodeContent): NodeFrame | undefined {
+  return content.frame && "state" in content.frame ? content.frame : undefined;
+}
+
+/** The size a collapsed group restores to. */
+export function groupSizeOf(content: NodeContent): { width: number; height: number } | undefined {
+  return content.frame && "width" in content.frame ? content.frame : undefined;
+}
+
+/** The engine is working on the node: `aria-busy` and the light of its links read this. */
+export function nodeRuns(content: NodeContent): boolean {
+  return content.status === "running" || nodeFrameOf(content)?.state === "drafting";
+}
+
+/** The node's accessible name: title, kind, and a framed node's state (catalog CanvasNode a11y). */
 export function nodeLabel(content: NodeContent, locale: Locale = DEFAULT_LOCALE): string {
+  const frame = nodeFrameOf(content);
+  if (frame) {
+    const g = messagesFor(locale).graph;
+    return fill(frame.action?.turn ? g.nodeTurnLabel : g.nodeFrameLabel, {
+      title: content.title,
+      kind: pick(CANVAS_WORDS.node[content.kind], locale),
+      state: frame.word,
+    });
+  }
   return fill(messagesFor(locale).graph.nodeLabel, {
     title: content.title,
     kind: pick(CANVAS_WORDS.node[content.kind], locale),
@@ -138,7 +206,7 @@ export function nodeLabel(content: NodeContent, locale: Locale = DEFAULT_LOCALE)
  * one that opens with no page count (ORV-282), keep `nodeLabel` (ORV-274).
  */
 export function nodeOpenLabel(content: NodeContent, locale: Locale = DEFAULT_LOCALE): string {
-  if (content.open?.count === undefined) return nodeLabel(content, locale);
+  if (content.open?.count === undefined || nodeFrameOf(content)) return nodeLabel(content, locale);
   const g = messagesFor(locale).graph;
   if (content.open.count === 1) return fill(g.nodeOpenLabelOne, { title: content.title });
   return fill(g.nodeOpenLabel, { title: content.title, count: String(content.open.count) });
@@ -335,7 +403,8 @@ export function removeFromGraph(
 export function feedsRunning(graph: Graph, edge: BoardEdge): boolean {
   if (edge.data?.stale || edge.data?.invalid) return false;
   if (edge.data?.flow === true) return true;
-  return graph.nodes.find((n) => n.id === edge.target)?.data.status === "running";
+  const target = graph.nodes.find((n) => n.id === edge.target);
+  return target !== undefined && nodeRuns(target.data);
 }
 
 /** Minutes and seconds since `startedAt`, or nothing when there is no start or it is in the future. */

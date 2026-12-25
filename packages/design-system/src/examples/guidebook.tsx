@@ -14,12 +14,14 @@ import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
 import {
+  axisWords,
   canvasWord,
   colorReason,
   decisionRule,
-  FIELD_NOTE,
-  familyWord,
+  draftedLine,
   faceBecause,
+  familyWord,
+  FIELD_NOTE,
   formatSavedAt,
   foundationFieldLabel,
   licenceLine,
@@ -325,6 +327,7 @@ function Value({ item, logo }: { item: Done; logo: GuidebookScreenProps["logo"] 
             statement={value.statement}
             gatePassed={m.business.coreIdea.gatePassed}
             marked={false}
+            label={draftedLine(m, value.statement.label) ?? m.business.positioning.by.own}
           />
           <dl className="flex min-w-0 flex-col gap-4">
             <Answer field="remember" answer={value.remember} />
@@ -386,14 +389,17 @@ function Statement({
   statement,
   gatePassed,
   marked = true,
+  label: given,
 }: {
+  /** The label line where it is not the positioning one (the core idea, `plain-label-1`). */
+  label?: string | undefined;
   statement: { text: string; label: string; modelId?: string | null | undefined };
   gatePassed: string;
   /** False inside a value that already carries `data-value` (the core idea), so the item holds one. */
   marked?: boolean;
 }) {
   const m = useMessages();
-  const label = labelLine(m, statement);
+  const label = given ?? labelLine(m, statement);
   return (
     <div className="flex min-w-0 flex-col gap-1" data-value={marked ? "" : undefined}>
       <p className="text-body-lg whitespace-pre-wrap">
@@ -411,7 +417,10 @@ function Statement({
 function Answer({
   field,
   answer,
+  by,
 }: {
+  /** Replaces "your words" where the answer came from a draft. */
+  by?: string | undefined;
   field: "person" | "never" | "remember";
   answer: string | null;
 }) {
@@ -426,7 +435,7 @@ function Answer({
           <dd className="text-body-md whitespace-pre-wrap">
             <Typed>{answer}</Typed>
           </dd>
-          <dd className={FIELD_NOTE}>{m.business.label.yourWords}</dd>
+          <dd className={FIELD_NOTE}>{by ?? m.business.label.yourWords}</dd>
         </>
       )}
     </div>
@@ -441,19 +450,21 @@ function IdentityValue({
   hypothesis: string | null;
 }) {
   const m = useMessages();
+  const chosen = draftedLine(m, value.by.label);
   return (
     <dl className="flex min-w-0 flex-col gap-4" data-value>
-      <Answer field="person" answer={value.person} />
-      <Answer field="never" answer={value.never} />
+      <Answer field="person" answer={value.person} by={chosen} />
+      <Answer field="never" answer={value.never} by={chosen} />
       <div className="flex min-w-0 flex-col gap-1" data-field="personality">
         <dt className={FIELD_NOTE}>{foundationFieldLabel(m, "personality")}</dt>
+        {chosen === undefined ? null : <dd className={FIELD_NOTE}>{chosen}</dd>}
         {hypothesis === null ? null : <dd className={FIELD_NOTE}>{hypothesis}</dd>}
         <dd>
           <dl className="mt-2 flex flex-col gap-2">
             {value.axes.map(({ axis, point }) => (
               <div key={axis} className="flex flex-col">
                 <dt className={FIELD_NOTE}>{axisLegendLine(m, axis)}</dt>
-                <dd className="text-body-md">{fill(m.business.identity.point, { n: point })}</dd>
+                <dd className="text-body-md">{axisWords(m, axis, point)}</dd>
               </div>
             ))}
           </dl>

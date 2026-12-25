@@ -1,5 +1,6 @@
 /** The E4-3 board rules (spec AC 11 to 14): clipboard, groups, arrange, order, notes. */
 import { describe, expect, it } from "vitest";
+import { groupSizeOf } from "./graph";
 import {
   absolutePosition,
   addNoteNext,
@@ -130,7 +131,7 @@ describe("groups", () => {
     const g = collapsed.nodes[0] as BoardNode;
     expect(g.data.collapsed).toBe(true);
     expect(g.height).toBe(GROUP_HEADER_HEIGHT);
-    expect(g.data.frame?.height).toBe(50 + 48 + GROUP_HEADER_HEIGHT);
+    expect(groupSizeOf(g.data)?.height).toBe(50 + 48 + GROUP_HEADER_HEIGHT);
     expect(collapsed.nodes.filter((n) => n.parentId === "g").every((n) => n.hidden)).toBe(true);
     const expanded = toggleCollapseSelected(collapsed);
     expect(expanded.nodes[0]?.height).toBe(50 + 48 + GROUP_HEADER_HEIGHT);

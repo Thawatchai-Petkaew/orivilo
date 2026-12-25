@@ -1172,6 +1172,16 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
       }
       case "typography":
         return { ...node, standing, drafted: typographyValue.drafted };
+      case "core-idea":
+        // A new idea may replace an out of date answer of the person's own, once the stored draft
+        // rests on what holds now, which is what no `again` says (ORV-374 D28).
+        return standing.is === "changed" &&
+          standing.by === "person" &&
+          standing.again === null &&
+          node.options !== null &&
+          node.controls.includes("edit")
+          ? { ...node, standing, controls: [...node.controls, "pick"] }
+          : { ...node, standing };
       default:
         return { ...node, standing };
     }
@@ -1251,7 +1261,34 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
     ),
   };
   const shown = withOffered(withNodes, input);
-  return saved.run === undefined ? shown : { ...shown, run: runViewOf(input) };
+  return saved.run === undefined
+    ? shown
+    : { ...shown, run: withPickedRound(runViewOf(input), input, logo.picked) };
+}
+
+/**
+ * A round asked for over a picked logo that gave nothing keeps its reason until the next press or
+ * pick (ORV-374 D35). The engine says no reason where every node is the person's, so it is read as
+ * for a draft, and only for a claim made after the pick. An older claim says none.
+ */
+function withPickedRound(run: RunView, input: RunInput, picked: StoredLogoPick | null): RunView {
+  if (picked === null) return run;
+  const last = input.events.filter((e) => e.kind === "claimed" && e.step === "logo").at(-1);
+  if (last?.kind !== "claimed") return run;
+  // A pick settles every round before it, also once that logo is out of date.
+  const { reason, retryAt } =
+    last.at <= Date.parse(picked.createdAt)
+      ? { reason: null, retryAt: null }
+      : runStepStateOf(RUN_STEPS.logo, {
+          ...input,
+          standings: { ...input.standings, "logo-mark": "draft" },
+        });
+  return {
+    ...run,
+    steps: run.steps.map((s) =>
+      s.id === "logo" && s.state === "filled" ? { ...s, reason, retryAt } : s,
+    ),
+  };
 }
 
 /**

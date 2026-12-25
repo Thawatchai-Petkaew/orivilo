@@ -4,6 +4,7 @@ import {
   storedEntrySchema,
   storedIntakeSchema,
   toBusinessView,
+  classifyHex,
 } from "@orivilo/intent-engine";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -11,7 +12,13 @@ import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
 import { messagesFor } from "../i18n/messages/index";
 import { LocaleProvider } from "../i18n/LocaleProvider";
-import { pickedAfterColourView, readyFrameOf, roundOf, sourcesOf } from "./logo-mark-fixtures";
+import {
+  blackRoundOf,
+  pickedAfterColourView,
+  readyFrameOf,
+  roundOf,
+  sourcesOf,
+} from "./logo-mark-fixtures";
 import {
   type LogoDrawOutcome,
   logoDraftAlt,
@@ -20,9 +27,12 @@ import {
   logoFrameRows,
   logoPickAnswerOf,
   logoStopLines,
+  nextColourLine,
 } from "./logo-mark-text";
 import { LogoMarkView } from "./logo-mark-view";
 import { nextStepView } from "./next-step-fixtures";
+import { runFixture } from "./run-fixtures";
+import { familyWord } from "./business-text";
 
 /**
  * The words of the logo mark node (ORV-339 rows 20, 22 and 24, worked example W1): the estimate is the
@@ -30,7 +40,8 @@ import { nextStepView } from "./next-step-fixtures";
  * description; the frame rows come in the design's order; the alt text holds the name as text.
  */
 describe("the estimate of a round", () => {
-  it("is $0.23 in English and US$0.23 in Thai, rounded up, for 4 images, with the caveat under it", () => {
+  // D39: rounded up to whole cents, as the slot, the alert and the offer say it.
+  it("is $0.23 in English and US$0.23 in Thai, for 4 images, with the caveat under it", () => {
     expect(logoEstimateLines(messagesFor("en"), "en")).toEqual({
       line: "Estimated cost: $0.23 for 4 images.",
       note: "This figure was measured on one test run. The real charge can differ.",
@@ -43,77 +54,23 @@ describe("the estimate of a round", () => {
 });
 
 describe("the outcome of a stopped round", () => {
-  const retryAt = "2026-12-07T07:00:00.000Z";
-  const stops = [
-    { kind: "failed" },
-    { kind: "ai-not-configured" },
-    { kind: "ai-rate-limited", retryAt },
-    { kind: "ai-spend-cap" },
-    { kind: "unavailable" },
-    { kind: "ai-failed" },
-  ] as const;
+  const stops = [{ kind: "failed" }, { kind: "unavailable" }] as const;
 
-  it("is danger for a round that broke and info for one a rule stopped, in English", () => {
+  it("says the counted line for a round that broke and never for one that did not run", () => {
     const m = messagesFor("en");
-    expect(stops.map((stop) => logoStopLines(m, "en", stop))).toEqual([
+    expect(stops.map((stop) => logoStopLines(m, stop))).toEqual([
       {
-        variant: "danger",
         title: "AI could not draw logo drafts this time. Try again later.",
         description: "This round counts toward your limit.",
       },
-      {
-        variant: "info",
-        title: "AI is not set up in this environment, so no logo drafts were drawn.",
-        description: "",
-      },
-      {
-        variant: "info",
-        title:
-          "You have used your logo rounds for now, so nothing was drawn. You can draw again after 14:00.",
-        description: "",
-      },
-      {
-        variant: "info",
-        title:
-          "This round would go past this workspace's AI budget for this month, so nothing was drawn.",
-        description: "",
-      },
-      {
-        variant: "danger",
-        title: "Logo drafts cannot be drawn right now. Try again later.",
-        description: "",
-      },
-      // A model with no price: the unavailable line, never the counted line (row 24, step 6).
-      {
-        variant: "danger",
-        title: "Logo drafts cannot be drawn right now. Try again later.",
-        description: "",
-      },
+      { title: "Logo drafts cannot be drawn right now. Try again later.", description: "" },
     ]);
-  });
-
-  it("gives ai-failed the unavailable lines in Thai too, and never the counted line", () => {
-    for (const locale of LOCALES) {
-      const m = messagesFor(locale);
-      const failed = logoStopLines(m, locale, { kind: "ai-failed" });
-      expect(failed).toEqual(logoStopLines(m, locale, { kind: "unavailable" }));
-      expect(failed.description).not.toBe(m.business.logoMark.counted);
-      expect(failed.description).toBe("");
-    }
-  });
-
-  // The time and its unit are joined by U+00A0 on both sides of the time (design C7), so they never part.
-  it("says the rate limit's Bangkok time in Thai, with the unit of time", () => {
-    const lines = logoStopLines(messagesFor("th"), "th", { kind: "ai-rate-limited", retryAt });
-    expect(lines.title).toBe(
-      "คุณใช้รอบวาดโลโก้ครบแล้วในตอนนี้ จึงยังไม่ได้วาด วาดใหม่ได้หลังเวลา\u00a014:00\u00a0น.",
-    );
   });
 
   it.each(LOCALES)("%s: no title or description has a middot or an em dash", (locale) => {
     const m = messagesFor(locale);
     for (const stop of stops) {
-      const { title, description } = logoStopLines(m, locale, stop);
+      const { title, description } = logoStopLines(m, stop);
       expect(`${title}${description}`).not.toMatch(
         new RegExp(`[${String.fromCharCode(0xb7, 0x2014)}]`),
       );
@@ -211,40 +168,23 @@ describe("the alt text of a draft", () => {
  * the table, with the time as a number so no clock is read.
  */
 describe("the draw answer of the action", () => {
-  const now = Date.parse("2026-12-07T06:00:00.000Z");
-  const refused = (error: string, retryAfter?: number): LogoDrawOutcome =>
-    retryAfter === undefined ? { ok: false, error } : { ok: false, error, retryAfter };
+  const refused = (error: string) => ({ ok: false, error }) as const;
   const ok = (status: "drawn" | "partial" | "failed"): LogoDrawOutcome => ({
     ok: true,
     value: { status },
   });
 
   it("is drawn for a round that came back whole or partial", () => {
-    expect(logoDrawAnswerOf(ok("drawn"), now)).toEqual({ kind: "drawn" });
-    expect(logoDrawAnswerOf(ok("partial"), now)).toEqual({ kind: "drawn" });
+    expect(logoDrawAnswerOf(ok("drawn"))).toEqual({ kind: "drawn" });
+    expect(logoDrawAnswerOf(ok("partial"))).toEqual({ kind: "drawn" });
   });
 
-  it("is failed for a stored round with no draft, and for a failed save, both counted", () => {
-    expect(logoDrawAnswerOf(ok("failed"), now)).toEqual({ kind: "failed" });
-    expect(logoDrawAnswerOf(refused("failed"), now)).toEqual({ kind: "failed" });
+  it("is failed for a stored round with no draft, which is counted", () => {
+    expect(logoDrawAnswerOf(ok("failed"))).toEqual({ kind: "failed" });
   });
 
-  it("is ai-failed for a model with no price, never failed, since nothing was counted", () => {
-    const answer = logoDrawAnswerOf(refused("ai-failed"), now);
-    expect(answer).toEqual({ kind: "ai-failed" });
-    expect(answer.kind).not.toBe("failed");
-  });
-
-  it("names the stops that a rule gave, and gives the retry time as the ISO time now plus the seconds", () => {
-    expect(logoDrawAnswerOf(refused("ai-not-configured"), now)).toEqual({
-      kind: "ai-not-configured",
-    });
-    expect(logoDrawAnswerOf(refused("ai-spend-cap"), now)).toEqual({ kind: "ai-spend-cap" });
-    expect(logoDrawAnswerOf(refused("ai-rate-limited", 90), now)).toEqual({
-      kind: "ai-rate-limited",
-      retryAt: "2026-12-07T06:01:30.000Z",
-    });
-    expect(logoDrawAnswerOf(refused("unavailable"), now)).toEqual({ kind: "unavailable" });
+  it("never says a counted round for a press refused before the step was claimed", () => {
+    expect(logoDrawAnswerOf(refused("failed"))).toEqual({ kind: "unavailable" });
   });
 
   it("is unavailable for every other refusal and for an error it does not name", () => {
@@ -256,22 +196,11 @@ describe("the draw answer of the action", () => {
       "workspace-not-found",
       "invalid-input",
       "not-configured",
+      "unavailable",
       "something-new",
     ]) {
-      expect(logoDrawAnswerOf(refused(error), now), error).toEqual({ kind: "unavailable" });
+      expect(logoDrawAnswerOf(refused(error)), error).toEqual({ kind: "unavailable" });
     }
-  });
-
-  it("never throws, and is unavailable for a retry time that is not a time", () => {
-    expect(logoDrawAnswerOf(refused("ai-rate-limited", Number.NaN), now)).toEqual({
-      kind: "unavailable",
-    });
-    expect(logoDrawAnswerOf(refused("ai-rate-limited", Number.POSITIVE_INFINITY), now)).toEqual({
-      kind: "unavailable",
-    });
-    expect(logoDrawAnswerOf(refused("ai-rate-limited", 1e15), now)).toEqual({
-      kind: "unavailable",
-    });
   });
 });
 
@@ -397,3 +326,59 @@ describe.each(LOCALES)("a drafted value of the frame in %s", (locale) => {
     expect(m.business.logoMark.frame.draft).toBe(locale === "th" ? "ร่าง" : "draft");
   });
 });
+
+// ORV-374 D16 (ORV-368 review S14): the next round's colour is named before the paid press.
+describe.each(LOCALES)(
+  "a stored round in black on white, the next in a drafted colour: %s",
+  (locale) => {
+    const m = messagesFor(locale);
+    const logoOf = (view: ReturnType<typeof runFixture>) => {
+      const node = view.foundation.find((n) => n.id === "logo-mark");
+      if (node?.id !== "logo-mark" || node.frame.status !== "ready")
+        throw new Error("no ready frame");
+      return { node, frame: node.frame };
+    };
+    const markup = (view: ReturnType<typeof runFixture>) =>
+      renderToStaticMarkup(
+        createElement(LocaleProvider, {
+          locale,
+          children: createElement(LogoMarkView, {
+            node: logoOf(view).node,
+            logo: {
+              sources: sourcesOf(view),
+              onDraw: async () => ({ kind: "drawn" as const }),
+              onPick: async () => ({ kind: "picked" as const }),
+            },
+            top: null,
+          }),
+        }),
+      );
+
+    it("names the colour beside the draw button", () => {
+      const view = blackRoundOf(runFixture(locale, "done"));
+      const { node, frame } = logoOf(view);
+      expect(frame.drafts).toContain("color");
+      // An offered colour is no family of the rules': the line names the family its hex reads as.
+      if (frame.colour === undefined) throw new Error("fixture: no drafted colour");
+      const line = m.business.logoMark.frame.nextColour.replace(
+        "{family}",
+        familyWord(m, frame.signature ?? classifyHex(frame.colour)),
+      );
+      expect(nextColourLine(m, node)).toBe(line);
+      expect(markup(view)).toContain("data-next-colour");
+    });
+
+    it("says nothing for a round already in colour", () => {
+      const view = runFixture(locale, "done");
+      expect(nextColourLine(m, logoOf(view).node)).toBeUndefined();
+      expect(markup(view)).not.toContain("data-next-colour");
+    });
+
+    it("says nothing where the colour of the next round is decided", () => {
+      const { node, frame } = logoOf(blackRoundOf(runFixture(locale, "done")));
+      const { drafts, ...decided } = frame;
+      expect(drafts).toContain("color");
+      expect(nextColourLine(m, { ...node, frame: decided })).toBeUndefined();
+    });
+  },
+);

@@ -1,0 +1,28 @@
+name: NodeQuotes
+tier: application
+status: draft
+since: ORV-380
+import: "@orivilo/design-system"
+story: application-node-quotes
+useWhen:
+  - "A node's tray shows the person's own answers field by field"
+avoidWhen:
+  - "What a model read or drafted: a reading is a proposal, not a quote"
+  - "Records one can press (use RowList)"
+contract: NodeQuotesProps
+variants: [default]
+sizes: []
+states: [default, loading, missing]
+recipes: [neutral, professional, friendly]
+examples: []
+rules:
+  - "Props: fields ({ id, label, text }, text null where not answered), missing, loading; no size, variant or className"
+  - "Two fields at most in a node; an answer is cut at three lines with an ellipsis, the whole of it is in the panel; the person's line breaks stay"
+  - "A missing answer keeps its field name, with a dashed bar, a dashed circle and the words of `missing`"
+  - "The bar is `node-quotes.bar` (uil-edge-1 exception 20); no italic and no quote marks"
+  - "Answers are text in `bdi`, never markup"
+  - "Room of its node on the board: 248 with one field, 360 with two"
+a11y:
+  - "A `dl`: each field name is the term of its answer"
+  - "Not a control: no focus and no hover"
+  - "Loading is grey lines and no status of its own: the node that holds the body says it is being drafted"

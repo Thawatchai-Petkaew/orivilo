@@ -9,9 +9,15 @@ import { webMessages } from "../../../i18n/messages";
 // real loader and a service that holds two workspaces. Another workspace's id, an unknown id and an
 // id not in UUID form must give one 404, the same in every byte the page can show.
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({
+    get: () => (state.theme === undefined ? undefined : { value: state.theme }),
+  }),
+}));
 const state = vi.hoisted(() => ({
   locale: "en" as "en" | "th",
+  theme: undefined as string | undefined,
   session: null as unknown,
   throws: null as unknown,
   /** Every id the service was asked for: an id not in UUID form must never get here. */
@@ -19,6 +25,9 @@ const state = vi.hoisted(() => ({
   stored: null as unknown,
   /** The stored logo round and pick `open` answers with (ORV-339). */
   logo: { newest: null, picked: null } as unknown,
+  /** Every workspace `list` was asked for, and what it throws. */
+  listed: [] as string[],
+  listThrows: false,
 }));
 vi.mock("../../../i18n/locale", async () => {
   const { webMessages: all } = await import("../../../i18n/messages");
@@ -30,6 +39,8 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ refresh: () => {} }),
 }));
 vi.mock("../positioning-actions", () => ({ choosePositioning: async () => ({ ok: true }) }));
+// The run actions reach the doors of the paid steps, which this page test does not.
+vi.mock("../run-actions", () => ({ runStep: vi.fn(), readRun: vi.fn(), setRun: vi.fn() }));
 vi.mock("../../../server/auth", () => ({
   accessDeps: () => ({}),
   auth: () => ({
@@ -63,6 +74,11 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
   return {
     ...real,
     businessService: () => ({
+      async list(_h: Headers, workspaceId: string) {
+        state.listed.push(workspaceId);
+        if (state.listThrows) throw new Error("connection lost");
+        return Object.values(STORE[workspaceId] ?? {}).map((o) => o.project);
+      },
       async open(_h: Headers, workspaceId: string, id: string) {
         state.asked.push(id);
         if (state.stored !== null) throw new real.BusinessError("invalid-stored");
@@ -74,6 +90,8 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
   };
 });
 
+vi.mock("../../../i18n/LocaleSwitch", () => ({ LocaleSwitch: () => null }));
+
 const page = await import("./page");
 const { ProjectBoard } = await import("./ProjectBoard");
 
@@ -83,6 +101,7 @@ beforeEach(() => {
   vi.stubEnv("READ_ALLOWED_EMAILS", "reader@example.com");
   state.stored = null;
   state.logo = { newest: null, picked: null };
+  state.listThrows = false;
 });
 afterEach(() => {
   capture.restore();
@@ -104,6 +123,7 @@ async function render(
   state.session = session;
   state.throws = throws;
   state.asked = [];
+  state.listed = [];
   return renderToStaticMarkup(
     <LocaleProvider locale={locale}>
       {await page.default({ params: Promise.resolve({ projectId: id }) })}
@@ -135,34 +155,56 @@ describe("the route", () => {
   });
 });
 
-// Rows 14 and 22 at the page (slice 2): the name as the one h1, the lede, the date, then the present
-// board under the lede and no stacked node views. The viewer and the node views are the design
-// system's stories; here the page proves what it hands the screen and where the board sits.
+// The page's part of the board screen (ORV-379): the brand's name as the one h1 in its place at the
+// top left and the Brand Book link. The canvas is drawn in the browser once the screen is measured,
+// and the date stands in the brand's menu, so the server's markup holds neither; the screen's own
+// drawing is the design system's stories.
 describe.each(["en", "th"] as const)("/business/[projectId] in %s", (locale) => {
-  it("shows the saved project: the name, the lede, the date and the board under the lede", async () => {
+  const expectBoard = (html: string) => {
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    const brand = html.indexOf("data-board-brand");
+    expect(brand).toBeGreaterThan(-1);
+    const h1 = html.slice(html.indexOf("<h1", brand), html.indexOf("</h1>", brand));
+    expect(h1).toContain("ร้านกาแฟคั่วเอง");
+    expect(html).toContain(`href="/business/${MINE}/guidebook"`);
+  };
+
+  it("shows the saved project: the name as the one h1 and the Brand Book, no lede", async () => {
     const html = await render(locale, MINE);
-    const m = messagesFor(locale).business;
-    expect(html.match(/<h1[^>]*>/g)).toHaveLength(1);
-    expect(html).toContain("ร้านกาแฟคั่วเอง");
-    expect(text(html)).toContain(m.board.lede);
-    expect(text(html)).toMatch(locale === "th" ? /บันทึกเมื่อ .*2569/ : /Saved .*Nov 18, 2026/);
-    // The board: one present region named by the catalog, after the lede, in the one main.
-    const region = html.match(/<section[^>]*class="ds-board[^"]*"[^>]*>/g) ?? [];
-    expect(region).toHaveLength(1);
-    expect(region[0]).toContain('data-variant="present"');
-    expect(region[0]).toContain(`aria-label="${m.board.label}"`);
-    // The lede goes through `Phrases` (ORV-346), so its words are split in the markup: its place is
-    // the header's description element, whose text is checked above.
-    const lede = html.indexOf('class="ds-page-header__description');
-    expect(lede).toBeGreaterThan(-1);
-    expect(lede).toBeLessThan(html.indexOf('class="ds-board'));
-    expect(html).toContain("ds-board__mode");
-    expect(html).toContain(messagesFor(locale).board.readOnly);
-    // The stacked node views of slice 1 are gone: no view, no answer text, until a node is opened.
+    expectBoard(html);
+    expect(html).not.toContain("ds-page-header");
+    expect(text(html)).not.toContain(messagesFor(locale).board.readOnly);
+    // No view and no answer text until a node is opened.
     expect(html).not.toContain("data-node=");
     expect(html).not.toContain("ขายกาแฟคั่วสด");
     expect(html.match(/<main[\s>]/g)).toHaveLength(1);
     expect(state.asked).toEqual([MINE]);
+  });
+
+  // Spec row 9: the brand's menu gets the other brands of the person's workspace.
+  it("hands the wrapper the other brands of the workspace, this one left out", async () => {
+    state.locale = locale;
+    state.session = person("ws-a");
+    state.throws = null;
+    state.listed = [];
+    const second = "22222222-2222-4222-8222-222222222222";
+    STORE["ws-a"]![second] = opened(second, "Second brand", "Sells tea");
+    try {
+      const main = (await page.default({ params: Promise.resolve({ projectId: MINE }) })) as {
+        props: { children: { props: Record<string, unknown> } };
+      };
+      expect(main.props.children.props["brands"]).toEqual([
+        { id: second, name: "Second brand", href: `/business/${second}` },
+      ]);
+      expect(state.listed).toEqual(["ws-a"]);
+    } finally {
+      delete STORE["ws-a"]![second];
+    }
+  });
+
+  it("still shows the board when the other brands cannot be read", async () => {
+    state.listThrows = true;
+    expectBoard(await render(locale, MINE));
   });
 
   // ORV-285 T19: a ready board goes through the wrapper with the view and the id from the route,
@@ -244,7 +286,10 @@ describe.each(["en", "th"] as const)("/business/[projectId] in %s", (locale) => 
 
   it("writes one line with the route and outcome and no name or answer", async () => {
     await render(locale, MINE);
-    expect(written()).toMatchObject([{ route: "business/openProject", outcome: "ok" }]);
+    expect(written()).toMatchObject([
+      { route: "business/openProject", outcome: "ok" },
+      { route: "business/listProjects", outcome: "ok" },
+    ]);
     const all = JSON.stringify(capture.lines.map((l) => l.args));
     for (const secret of ["ร้านกาแฟ", "ขายกาแฟ", "ws-a", MINE, "reader@example.com"]) {
       expect(all).not.toContain(secret);
@@ -260,10 +305,12 @@ describe("links to the guidebook", () => {
     state.locale = "en";
     state.session = session;
     state.throws = throws;
-    const main = (await page.default({ params: Promise.resolve({ projectId: MINE }) })) as {
-      props: { children: Child };
+    const tree = (await page.default({ params: Promise.resolve({ projectId: MINE }) })) as {
+      props: { children: unknown };
     };
-    return main.props.children;
+    // A withheld page is the app header and then `main` (ORV-379); a ready one is `main` alone.
+    const main = Array.isArray(tree.props.children) ? tree.props.children[1] : tree;
+    return (main as { props: { children: Child } }).props.children;
   };
 
   it("hands ProjectBoard the address of this project's guidebook", async () => {
@@ -356,11 +403,12 @@ describe.each(["en", "th"] as const)("a project with no usable reading in %s", (
   it("opens the board with no AI line, as a project with no reading does", async () => {
     const html = await render(locale, MINE);
     const m = messagesFor(locale);
-    expect(html).toContain('data-variant="present"');
+    expect(html).toContain("data-board-brand");
     expect(text(html)).not.toContain(m.business.label.aiUnavailable);
     expect(text(html)).not.toMatch(/Read by AI|AI อ่านค่านี้/);
     expect(written()).toMatchObject([
       { route: "business/openProject", outcome: "ok", level: "info" },
+      { route: "business/listProjects", outcome: "ok", level: "info" },
     ]);
   });
 });
@@ -395,5 +443,36 @@ describe.each(["en", "th"] as const)("/business/[projectId] without content in %
 
   it("lets any other error through", async () => {
     await expect(render(locale, MINE, null, new Error("boom"))).rejects.toThrow("boom");
+  });
+});
+
+// ORV-379 design section 10: the route draws no shell header, so the page draws it where there is no
+// board, and nowhere else; the viewport follows the device's theme on the board's ground.
+describe.each(["en", "th"] as const)("the board's app header in %s", (locale) => {
+  const header = (html: string) => html.match(/<header[^>]*class="mx-auto flex max-w-2xl/g);
+
+  it.each([
+    ["signed out", null, null],
+    ["not allowed", { ...person("ws-a"), user: { id: "u2", email: "x@example.com" } }, null],
+    ["not set up", null, new MissingEnvError("DATABASE_URL")],
+  ])("is over the screen when %s", async (_state, session, throws) => {
+    const html = await render(locale, MINE, session, throws);
+    expect(header(html)).toHaveLength(1);
+    expect(html.indexOf("<header")).toBeLessThan(html.indexOf("<main"));
+  });
+
+  it("is not on a ready board", async () => {
+    expect(header(await render(locale, MINE))).toBeNull();
+  });
+});
+
+describe("the board's viewport", () => {
+  it.each([
+    [undefined, "dark", "#060606"],
+    ["light", "light", "#F1F1F1"],
+  ] as const)("with the cookie %j is %s on its ground", async (cookie, colorScheme, themeColor) => {
+    state.theme = cookie;
+    expect(await page.generateViewport()).toEqual({ colorScheme, themeColor });
+    state.theme = undefined;
   });
 });

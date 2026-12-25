@@ -268,15 +268,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > all decided identity-frame read > en: all decided identity-frame read 1`] = `
@@ -289,15 +290,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > all decided logo-mark controls > en: all decided logo-mark controls 1`] = `
@@ -351,7 +352,8 @@ exports[`the words of the node views, en > all decided name controls > en: all d
 Given by you
 Working name
 ORIVILO
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > all decided name read > en: all decided name read 1`] = `
@@ -525,7 +527,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > architecture no logo-type read > en: architecture no logo-type read 1`] = `
@@ -534,15 +538,17 @@ Waits for Name
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > architecture no name controls > en: architecture no name controls 1`] = `
 "Name
 Nothing given yet
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > architecture no name read > en: architecture no name read 1`] = `
@@ -698,8 +704,8 @@ exports[`the words of the node views, en > architecture yes name controls > en: 
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > architecture yes name read > en: architecture yes name read 1`] = `
@@ -742,7 +748,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour asks architecture read > en: colour asks architecture read 1`] = `
@@ -751,7 +758,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour asks color controls > en: colour asks color controls 1`] = `
@@ -844,7 +852,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour asks logo-type read > en: colour asks logo-type read 1`] = `
@@ -853,15 +863,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour asks name controls > en: colour asks name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour asks name read > en: colour asks name read 1`] = `
@@ -880,9 +892,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour asks typography read > en: colour asks typography read 1`] = `
@@ -891,9 +909,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour crowded architecture controls > en: colour crowded architecture controls 1`] = `
@@ -904,7 +928,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour crowded architecture read > en: colour crowded architecture read 1`] = `
@@ -913,7 +938,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour crowded color controls > en: colour crowded color controls 1`] = `
@@ -1330,15 +1356,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > colour crowded identity-frame read > en: colour crowded identity-frame read 1`] = `
@@ -1351,15 +1378,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour crowded logo-mark controls > en: colour crowded logo-mark controls 1`] = `
@@ -1380,7 +1407,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour crowded logo-type read > en: colour crowded logo-type read 1`] = `
@@ -1389,15 +1418,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour crowded name controls > en: colour crowded name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour crowded name read > en: colour crowded name read 1`] = `
@@ -1416,9 +1447,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour crowded typography read > en: colour crowded typography read 1`] = `
@@ -1427,9 +1464,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour decided architecture controls > en: colour decided architecture controls 1`] = `
@@ -1440,7 +1483,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour decided architecture read > en: colour decided architecture read 1`] = `
@@ -1449,7 +1493,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour decided color controls > en: colour decided color controls 1`] = `
@@ -1700,15 +1745,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > colour decided identity-frame read > en: colour decided identity-frame read 1`] = `
@@ -1721,15 +1767,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour decided logo-mark controls > en: colour decided logo-mark controls 1`] = `
@@ -1750,7 +1796,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour decided logo-type read > en: colour decided logo-type read 1`] = `
@@ -1759,15 +1807,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour decided name controls > en: colour decided name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour decided name read > en: colour decided name read 1`] = `
@@ -1786,9 +1836,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour decided typography read > en: colour decided typography read 1`] = `
@@ -1797,9 +1853,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour fallback architecture controls > en: colour fallback architecture controls 1`] = `
@@ -1810,7 +1872,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour fallback architecture read > en: colour fallback architecture read 1`] = `
@@ -1819,7 +1882,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour fallback color controls > en: colour fallback color controls 1`] = `
@@ -2078,15 +2142,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > colour fallback identity-frame read > en: colour fallback identity-frame read 1`] = `
@@ -2099,15 +2164,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour fallback logo-mark controls > en: colour fallback logo-mark controls 1`] = `
@@ -2128,7 +2193,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour fallback logo-type read > en: colour fallback logo-type read 1`] = `
@@ -2137,15 +2204,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour fallback name controls > en: colour fallback name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour fallback name read > en: colour fallback name read 1`] = `
@@ -2164,9 +2233,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour fallback typography read > en: colour fallback typography read 1`] = `
@@ -2175,9 +2250,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour gated architecture controls > en: colour gated architecture controls 1`] = `
@@ -2188,7 +2269,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour gated architecture read > en: colour gated architecture read 1`] = `
@@ -2197,7 +2279,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour gated color controls > en: colour gated color controls 1`] = `
@@ -2530,15 +2613,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-3 of 5
+In the middle
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > colour gated identity-frame read > en: colour gated identity-frame read 1`] = `
@@ -2551,15 +2635,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-3 of 5
+In the middle
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour gated logo-mark controls > en: colour gated logo-mark controls 1`] = `
@@ -2580,7 +2664,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour gated logo-type read > en: colour gated logo-type read 1`] = `
@@ -2589,15 +2675,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour gated name controls > en: colour gated name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour gated name read > en: colour gated name read 1`] = `
@@ -2616,9 +2704,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour gated typography read > en: colour gated typography read 1`] = `
@@ -2627,9 +2721,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour own architecture controls > en: colour own architecture controls 1`] = `
@@ -2640,7 +2740,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour own architecture read > en: colour own architecture read 1`] = `
@@ -2649,7 +2750,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour own caution architecture controls > en: colour own caution architecture controls 1`] = `
@@ -2660,7 +2762,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour own caution architecture read > en: colour own caution architecture read 1`] = `
@@ -2669,7 +2772,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour own caution color controls > en: colour own caution color controls 1`] = `
@@ -3163,15 +3267,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > colour own caution identity-frame read > en: colour own caution identity-frame read 1`] = `
@@ -3184,15 +3289,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour own caution logo-mark controls > en: colour own caution logo-mark controls 1`] = `
@@ -3213,7 +3318,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour own caution logo-type read > en: colour own caution logo-type read 1`] = `
@@ -3222,15 +3329,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour own caution name controls > en: colour own caution name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour own caution name read > en: colour own caution name read 1`] = `
@@ -3249,9 +3358,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour own caution typography read > en: colour own caution typography read 1`] = `
@@ -3260,9 +3375,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour own color controls > en: colour own color controls 1`] = `
@@ -3568,15 +3689,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-3 of 5
+In the middle
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > colour own identity-frame read > en: colour own identity-frame read 1`] = `
@@ -3589,15 +3711,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-3 of 5
+In the middle
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour own logo-mark controls > en: colour own logo-mark controls 1`] = `
@@ -3618,7 +3740,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour own logo-type read > en: colour own logo-type read 1`] = `
@@ -3627,15 +3751,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour own name controls > en: colour own name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour own name read > en: colour own name read 1`] = `
@@ -3654,9 +3780,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour own typography read > en: colour own typography read 1`] = `
@@ -3665,9 +3797,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour partly architecture controls > en: colour partly architecture controls 1`] = `
@@ -3678,7 +3816,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour partly architecture read > en: colour partly architecture read 1`] = `
@@ -3687,7 +3826,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour partly color controls > en: colour partly color controls 1`] = `
@@ -4014,15 +4154,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > colour partly identity-frame read > en: colour partly identity-frame read 1`] = `
@@ -4035,15 +4176,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour partly logo-mark controls > en: colour partly logo-mark controls 1`] = `
@@ -4064,7 +4205,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour partly logo-type read > en: colour partly logo-type read 1`] = `
@@ -4073,15 +4216,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour partly name controls > en: colour partly name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour partly name read > en: colour partly name read 1`] = `
@@ -4100,9 +4245,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour partly typography read > en: colour partly typography read 1`] = `
@@ -4111,9 +4262,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour provisional architecture controls > en: colour provisional architecture controls 1`] = `
@@ -4124,7 +4281,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour provisional architecture read > en: colour provisional architecture read 1`] = `
@@ -4133,7 +4291,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour provisional color controls > en: colour provisional color controls 1`] = `
@@ -4389,15 +4548,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > colour provisional identity-frame read > en: colour provisional identity-frame read 1`] = `
@@ -4411,15 +4571,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour provisional logo-mark controls > en: colour provisional logo-mark controls 1`] = `
@@ -4440,7 +4600,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour provisional logo-type read > en: colour provisional logo-type read 1`] = `
@@ -4449,15 +4611,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour provisional name controls > en: colour provisional name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour provisional name read > en: colour provisional name read 1`] = `
@@ -4476,9 +4640,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour provisional typography read > en: colour provisional typography read 1`] = `
@@ -4487,9 +4657,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour unchecked architecture controls > en: colour unchecked architecture controls 1`] = `
@@ -4761,15 +4937,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > colour unchecked identity-frame read > en: colour unchecked identity-frame read 1`] = `
@@ -4783,15 +4960,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > colour unchecked logo-mark controls > en: colour unchecked logo-mark controls 1`] = `
@@ -4828,8 +5005,8 @@ exports[`the words of the node views, en > colour unchecked name controls > en: 
 "Name
 Waits for Positioning
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour unchecked name read > en: colour unchecked name read 1`] = `
@@ -4848,9 +5025,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour unchecked typography read > en: colour unchecked typography read 1`] = `
@@ -4859,9 +5042,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour waits architecture controls > en: colour waits architecture controls 1`] = `
@@ -4872,7 +5061,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour waits architecture read > en: colour waits architecture read 1`] = `
@@ -4881,7 +5071,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > colour waits color controls > en: colour waits color controls 1`] = `
@@ -4971,7 +5162,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour waits logo-type read > en: colour waits logo-type read 1`] = `
@@ -4980,15 +5173,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > colour waits name controls > en: colour waits name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > colour waits name read > en: colour waits name read 1`] = `
@@ -5031,7 +5226,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > core idea alone architecture read > en: core idea alone architecture read 1`] = `
@@ -5040,7 +5236,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > core idea alone color controls > en: core idea alone color controls 1`] = `
@@ -5078,7 +5275,8 @@ The one thing to remember
 Nothing given yet
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
-Written by you."
+Written by you.
+Edit"
 `;
 
 exports[`the words of the node views, en > core idea alone core-idea read > en: core idea alone core-idea read 1`] = `
@@ -5134,7 +5332,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > core idea alone logo-type read > en: core idea alone logo-type read 1`] = `
@@ -5143,15 +5343,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > core idea alone name controls > en: core idea alone name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > core idea alone name read > en: core idea alone name read 1`] = `
@@ -5194,7 +5396,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > core idea architecture read > en: core idea architecture read 1`] = `
@@ -5203,7 +5406,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > core idea color controls > en: core idea color controls 1`] = `
@@ -5242,7 +5446,8 @@ A quiet seat by the canal and the smell of fresh roast.
 Your words, placed here by fixed rules. Not read by AI.
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
-Written by you."
+Written by you.
+Edit"
 `;
 
 exports[`the words of the node views, en > core idea core-idea read > en: core idea core-idea read 1`] = `
@@ -5299,7 +5504,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > core idea logo-type read > en: core idea logo-type read 1`] = `
@@ -5308,15 +5515,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > core idea name controls > en: core idea name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > core idea name read > en: core idea name read 1`] = `
@@ -5530,45 +5739,35 @@ If your brand were a person, which three words would people use to describe them
 How should your brand never feel?
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-1 of 5
-Serious
-2 of 5
-3 of 5
-4 of 5
-5 of 5
-Playful
+1, serious
+2, leans towards serious
+3, in the middle
+4, leans towards playful
+5, playful
 From Quiet to Bold
-1 of 5
-Quiet
-2 of 5
-3 of 5
-4 of 5
-5 of 5
-Bold
+1, quiet
+2, leans towards quiet
+3, in the middle
+4, leans towards bold
+5, bold
 From Free and loose to Orderly and precise
-1 of 5
-Free and loose
-2 of 5
-3 of 5
-4 of 5
-5 of 5
-Orderly and precise
+1, free and loose
+2, leans towards free and loose
+3, in the middle
+4, leans towards orderly and precise
+5, orderly and precise
 From Cool and reserved to Warm and friendly
-1 of 5
-Cool and reserved
-2 of 5
-3 of 5
-4 of 5
-5 of 5
-Warm and friendly
+1, cool and reserved
+2, leans towards cool and reserved
+3, in the middle
+4, leans towards warm and friendly
+5, warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-1 of 5
-Everyday and easy to reach
-2 of 5
-3 of 5
-4 of 5
-5 of 5
-Premium and exclusive
+1, everyday and easy to reach
+2, leans towards everyday and easy to reach
+3, in the middle
+4, leans towards premium and exclusive
+5, premium and exclusive
 Save this personality
 Cancel"
 `;
@@ -5589,7 +5788,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > given architecture read > en: given architecture read 1`] = `
@@ -5598,7 +5798,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > given color controls > en: given color controls 1`] = `
@@ -5927,15 +6128,16 @@ Your words, placed here by fixed rules. Not read by AI.
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-2 of 5
+Leans towards quiet
 From Free and loose to Orderly and precise
-3 of 5
+In the middle
 From Cool and reserved to Warm and friendly
-5 of 5
+Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-1 of 5"
+Everyday and easy to reach
+Edit"
 `;
 
 exports[`the words of the node views, en > given identity-frame read > en: given identity-frame read 1`] = `
@@ -5950,15 +6152,15 @@ Your words, placed here by fixed rules. Not read by AI.
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-2 of 5
+Leans towards quiet
 From Free and loose to Orderly and precise
-3 of 5
+In the middle
 From Cool and reserved to Warm and friendly
-5 of 5
+Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-1 of 5"
+Everyday and easy to reach"
 `;
 
 exports[`the words of the node views, en > given logo-mark controls > en: given logo-mark controls 1`] = `
@@ -5979,7 +6181,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > given logo-type read > en: given logo-type read 1`] = `
@@ -5988,15 +6192,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > given name controls > en: given name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > given name read > en: given name read 1`] = `
@@ -6015,9 +6221,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > given typography read > en: given typography read 1`] = `
@@ -6026,9 +6238,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > given unchecked architecture controls > en: given unchecked architecture controls 1`] = `
@@ -6378,15 +6596,16 @@ Your words, placed here by fixed rules. Not read by AI.
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-2 of 5
+Leans towards quiet
 From Free and loose to Orderly and precise
-3 of 5
+In the middle
 From Cool and reserved to Warm and friendly
-5 of 5
+Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-1 of 5"
+Everyday and easy to reach
+Edit"
 `;
 
 exports[`the words of the node views, en > given unchecked identity-frame read > en: given unchecked identity-frame read 1`] = `
@@ -6402,15 +6621,15 @@ Your words, placed here by fixed rules. Not read by AI.
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-2 of 5
+Leans towards quiet
 From Free and loose to Orderly and precise
-3 of 5
+In the middle
 From Cool and reserved to Warm and friendly
-5 of 5
+Warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-1 of 5"
+Everyday and easy to reach"
 `;
 
 exports[`the words of the node views, en > given unchecked logo-mark controls > en: given unchecked logo-mark controls 1`] = `
@@ -6447,8 +6666,8 @@ exports[`the words of the node views, en > given unchecked name controls > en: g
 "Name
 Waits for Positioning
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > given unchecked name read > en: given unchecked name read 1`] = `
@@ -6467,9 +6686,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > given unchecked typography read > en: given unchecked typography read 1`] = `
@@ -6478,9 +6703,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > logo asks architecture controls > en: logo asks architecture controls 1`] = `
@@ -6590,7 +6821,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > logo asks logo-type read > en: logo asks logo-type read 1`] = `
@@ -6599,7 +6832,9 @@ Waits for your answer
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > logo asks name controls > en: logo asks name controls 1`] = `
@@ -6607,7 +6842,8 @@ exports[`the words of the node views, en > logo asks name controls > en: logo as
 Given by you
 Working name
 ORIVILO
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > logo asks name read > en: logo asks name read 1`] = `
@@ -6703,6 +6939,7 @@ exports[`the words of the node views, en > logo hostile name logo-mark controls 
 Direction picked
 Draft 2
 Loading content
+See draft 2 large
 You
 picked
 this
@@ -6768,6 +7005,7 @@ AI
 gemini-nano-banana-2.1).
 Draft 1
 Loading content
+See draft 1 large
 AI
 draft
 for
@@ -6800,6 +7038,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 3
 Loading content
+See draft 3 large
 AI
 draft
 for
@@ -6832,6 +7071,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 4
 Loading content
+See draft 4 large
 AI
 draft
 for
@@ -7039,7 +7279,8 @@ exports[`the words of the node views, en > logo long yes name controls > en: log
 Given by you
 Working name
 Chase Manhattan Bank
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > logo long yes name read > en: logo long yes name read 1`] = `
@@ -7215,7 +7456,8 @@ exports[`the words of the node views, en > logo no name controls > en: logo no n
 Given by you
 Working name
 ORIVILO
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > logo no name read > en: logo no name read 1`] = `
@@ -7321,7 +7563,9 @@ toward
 your
 limit.
 Draft 1
+Used for now
 Loading content
+See draft 1 large
 AI
 draft
 for
@@ -7354,6 +7598,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 2
 Loading content
+See draft 2 large
 AI
 draft
 for
@@ -7424,6 +7669,7 @@ exports[`the words of the node views, en > logo picked after colour logo-mark co
 Direction picked
 Draft 2
 Loading content
+See draft 2 large
 You
 picked
 this
@@ -7489,6 +7735,7 @@ AI
 gemini-nano-banana-2.1).
 Draft 1
 Loading content
+See draft 1 large
 AI
 draft
 for
@@ -7521,6 +7768,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 3
 Loading content
+See draft 3 large
 AI
 draft
 for
@@ -7553,6 +7801,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 4
 Loading content
+See draft 4 large
 AI
 draft
 for
@@ -7650,6 +7899,7 @@ exports[`the words of the node views, en > logo picked logo-mark controls > en: 
 Direction picked
 Draft 2
 Loading content
+See draft 2 large
 You
 picked
 this
@@ -7715,6 +7965,7 @@ AI
 gemini-nano-banana-2.1).
 Draft 1
 Loading content
+See draft 1 large
 AI
 draft
 for
@@ -7747,6 +7998,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 3
 Loading content
+See draft 3 large
 AI
 draft
 for
@@ -7779,6 +8031,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 4
 Loading content
+See draft 4 large
 AI
 draft
 for
@@ -7849,6 +8102,7 @@ exports[`the words of the node views, en > logo picked older round logo-mark con
 Direction picked
 Draft 2
 Loading content
+See draft 2 large
 You
 picked
 this
@@ -7944,6 +8198,7 @@ Thai,
 loopless
 Draft 1
 Loading content
+See draft 1 large
 AI
 draft
 for
@@ -7976,6 +8231,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 2
 Loading content
+See draft 2 large
 AI
 draft
 for
@@ -8008,6 +8264,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 3
 Loading content
+See draft 3 large
 AI
 draft
 for
@@ -8040,6 +8297,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 4
 Loading content
+See draft 4 large
 AI
 draft
 for
@@ -8147,7 +8405,9 @@ exports[`the words of the node views, en > logo round logo-mark controls > en: l
 "Logo mark
 Waiting for your choice
 Draft 1
+Used for now
 Loading content
+See draft 1 large
 AI
 draft
 for
@@ -8180,6 +8440,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 2
 Loading content
+See draft 2 large
 AI
 draft
 for
@@ -8212,6 +8473,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 3
 Loading content
+See draft 3 large
 AI
 draft
 for
@@ -8244,6 +8506,7 @@ gemini-nano-banana-2.1).
 Use this draft
 Draft 4
 Loading content
+See draft 4 large
 AI
 draft
 for
@@ -8465,7 +8728,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > logo waits logo-type read > en: logo waits logo-type read 1`] = `
@@ -8474,15 +8739,17 @@ Waits for Name
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > logo waits name controls > en: logo waits name controls 1`] = `
 "Name
 Nothing given yet
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > logo waits name read > en: logo waits name read 1`] = `
@@ -8657,7 +8924,8 @@ exports[`the words of the node views, en > logo yes name controls > en: logo yes
 Given by you
 Working name
 ORIVILO
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > logo yes name read > en: logo yes name read 1`] = `
@@ -8701,7 +8969,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > name architecture read > en: name architecture read 1`] = `
@@ -8710,7 +8979,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > name color controls > en: name color controls 1`] = `
@@ -8800,7 +9070,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > name logo-type read > en: name logo-type read 1`] = `
@@ -8809,7 +9081,9 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > name name controls > en: name name controls 1`] = `
@@ -8818,7 +9092,8 @@ Given by you
 Not yet checked against: Brand architecture
 Working name
 ORIVILO
-Working name, not screened for trademarks."
+Working name, not screened for trademarks.
+Edit"
 `;
 
 exports[`the words of the node views, en > name name read > en: name name read 1`] = `
@@ -8863,7 +9138,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > open architecture read > en: open architecture read 1`] = `
@@ -8872,7 +9148,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > open color controls > en: open color controls 1`] = `
@@ -8962,7 +9239,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > open logo-type read > en: open logo-type read 1`] = `
@@ -8971,15 +9250,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > open name controls > en: open name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > open name read > en: open name read 1`] = `
@@ -9211,9 +9492,9 @@ Waiting for your choice
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
 Your words, placed here by fixed rules. Not read by AI.
-Positioning statement
 Drafted by AI from your answers. Pick one, edit it, or write your own.
 Option 1
+Used for now
 A canalside roastery that roasts its beans fresh each morning for the old town's workers.
 Drafted by AI (anthropic/claude-sonnet-5.5). Check it before you use it.
 Rests on your words:
@@ -9371,9 +9652,9 @@ Waiting for your choice
 What only you give
 Beans <script>alert(1)</script> roasted fresh
 Your words, placed here by fixed rules. Not read by AI.
-Positioning statement
 Drafted by AI from your answers. Pick one, edit it, or write your own.
 Option 1
+Used for now
 <img src=x onerror=alert(1)>
 Drafted by AI (anthropic/claude-sonnet-5.5). Check it before you use it.
 Rests on your words:
@@ -9435,7 +9716,6 @@ Waiting for your choice
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
 Your words, placed here by fixed rules. Not read by AI.
-Positioning statement
 Drafted by AI from your answers. Pick one, edit it, or write your own.
 Option 1
 A drafted line
@@ -9478,9 +9758,9 @@ Waiting for your choice
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
 Your words, placed here by fixed rules. Not read by AI.
-Positioning statement
 Drafted by AI from your answers. Pick one, edit it, or write your own.
 Option 1
+Used for now
 A canalside roastery that roasts its beans fresh each morning for the old town's workers.
 Drafted by AI (anthropic/claude-sonnet-5.5). Check it before you use it.
 Rests on your words:
@@ -10585,7 +10865,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > skipped architecture read > en: skipped architecture read 1`] = `
@@ -10594,7 +10875,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > skipped color controls > en: skipped color controls 1`] = `
@@ -10804,7 +11086,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > skipped logo-type read > en: skipped logo-type read 1`] = `
@@ -10813,15 +11097,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > skipped name controls > en: skipped name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > skipped name read > en: skipped name read 1`] = `
@@ -10840,9 +11126,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > skipped typography read > en: skipped typography read 1`] = `
@@ -10851,9 +11143,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography asks architecture controls > en: typography asks architecture controls 1`] = `
@@ -10864,7 +11162,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > typography asks architecture read > en: typography asks architecture read 1`] = `
@@ -10873,7 +11172,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > typography asks color controls > en: typography asks color controls 1`] = `
@@ -11200,15 +11500,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > typography asks identity-frame read > en: typography asks identity-frame read 1`] = `
@@ -11221,15 +11522,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > typography asks logo-mark controls > en: typography asks logo-mark controls 1`] = `
@@ -11250,7 +11551,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography asks logo-type read > en: typography asks logo-type read 1`] = `
@@ -11259,15 +11562,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography asks name controls > en: typography asks name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > typography asks name read > en: typography asks name read 1`] = `
@@ -11286,9 +11591,15 @@ Thai only
 Latin only
 Save this answer
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography asks typography read > en: typography asks typography read 1`] = `
@@ -11297,9 +11608,15 @@ Waits for your answer
 Scripts
 Nothing given yet
 Reading text
-Nothing given yet
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
 Headlines
-Nothing given yet"
+Inter
+Latin, sans serif
+Licence: SIL Open Font License 1.1
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography decided architecture controls > en: typography decided architecture controls 1`] = `
@@ -11310,7 +11627,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > typography decided architecture read > en: typography decided architecture read 1`] = `
@@ -11319,7 +11637,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > typography decided color controls > en: typography decided color controls 1`] = `
@@ -11646,15 +11965,16 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive
+Edit"
 `;
 
 exports[`the words of the node views, en > typography decided identity-frame read > en: typography decided identity-frame read 1`] = `
@@ -11667,15 +11987,15 @@ Nothing given yet
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
-4 of 5
+Leans towards playful
 From Quiet to Bold
-4 of 5
+Leans towards bold
 From Free and loose to Orderly and precise
-4 of 5
+Leans towards orderly and precise
 From Cool and reserved to Warm and friendly
-4 of 5
+Leans towards warm and friendly
 From Everyday and easy to reach to Premium and exclusive
-4 of 5"
+Leans towards premium and exclusive"
 `;
 
 exports[`the words of the node views, en > typography decided logo-mark controls > en: typography decided logo-mark controls 1`] = `
@@ -11696,7 +12016,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography decided logo-type read > en: typography decided logo-type read 1`] = `
@@ -11705,15 +12027,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography decided name controls > en: typography decided name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > typography decided name read > en: typography decided name read 1`] = `
@@ -11787,7 +12111,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > typography provisional architecture read > en: typography provisional architecture read 1`] = `
@@ -11796,7 +12121,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > typography provisional color controls > en: typography provisional color controls 1`] = `
@@ -11889,7 +12215,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography provisional logo-type read > en: typography provisional logo-type read 1`] = `
@@ -11898,15 +12226,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography provisional name controls > en: typography provisional name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > typography provisional name read > en: typography provisional name read 1`] = `
@@ -11984,7 +12314,8 @@ No, it stands on its own
 Yes, it sits above or below other brands
 Save this answer
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > typography waits architecture read > en: typography waits architecture read 1`] = `
@@ -11993,7 +12324,8 @@ Nothing given yet
 Other brands above or below
 Nothing given yet
 Architecture
-Nothing given yet"
+Single brand, one unit
+Set for now. Answer the question to settle it."
 `;
 
 exports[`the words of the node views, en > typography waits color controls > en: typography waits color controls 1`] = `
@@ -12083,7 +12415,9 @@ Yes, it needs one
 No, the name is enough
 Save this answer
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography waits logo-type read > en: typography waits logo-type read 1`] = `
@@ -12092,15 +12426,17 @@ Waits for Brand architecture
 Small square mark
 Nothing given yet
 Logo type
-Nothing given yet"
+Symbol plus name
+Set for now. Answer the question to settle it.
+Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
 exports[`the words of the node views, en > typography waits name controls > en: typography waits name controls 1`] = `
 "Name
 Waits for Brand architecture
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > typography waits name read > en: typography waits name read 1`] = `
@@ -12256,8 +12592,8 @@ exports[`the words of the node views, en > waiting name controls > en: waiting n
 "Name
 Waits for Positioning
 Working name
-Nothing given yet
-Give a working name"
+Use this working name
+Cancel"
 `;
 
 exports[`the words of the node views, en > waiting name read > en: waiting name read 1`] = `
@@ -12464,15 +12800,16 @@ exports[`the words of the node views, th > all decided identity-frame controls >
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > all decided identity-frame read > th: all decided identity-frame read 1`] = `
@@ -12485,15 +12822,15 @@ exports[`the words of the node views, th > all decided identity-frame read > th:
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > all decided logo-mark controls > th: all decided logo-mark controls 1`] = `
@@ -12547,7 +12884,8 @@ exports[`the words of the node views, th > all decided name controls > th: all d
 คุณกำหนดเอง
 ชื่อใช้งาน
 ORIVILO
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > all decided name read > th: all decided name read 1`] = `
@@ -12721,7 +13059,9 @@ exports[`the words of the node views, th > architecture no logo-type controls > 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > architecture no logo-type read > th: architecture no logo-type read 1`] = `
@@ -12730,15 +13070,17 @@ exports[`the words of the node views, th > architecture no logo-type read > th: 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > architecture no name controls > th: architecture no name controls 1`] = `
 "ชื่อแบรนด์
 ยังไม่มีข้อมูล
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > architecture no name read > th: architecture no name read 1`] = `
@@ -12894,8 +13236,8 @@ exports[`the words of the node views, th > architecture yes name controls > th: 
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > architecture yes name read > th: architecture yes name read 1`] = `
@@ -12938,7 +13280,8 @@ exports[`the words of the node views, th > colour asks architecture controls > t
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour asks architecture read > th: colour asks architecture read 1`] = `
@@ -12947,7 +13290,8 @@ exports[`the words of the node views, th > colour asks architecture read > th: c
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour asks color controls > th: colour asks color controls 1`] = `
@@ -13040,7 +13384,9 @@ exports[`the words of the node views, th > colour asks logo-type controls > th: 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour asks logo-type read > th: colour asks logo-type read 1`] = `
@@ -13049,15 +13395,17 @@ exports[`the words of the node views, th > colour asks logo-type read > th: colo
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour asks name controls > th: colour asks name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour asks name read > th: colour asks name read 1`] = `
@@ -13076,9 +13424,21 @@ exports[`the words of the node views, th > colour asks typography controls > th:
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour asks typography read > th: colour asks typography read 1`] = `
@@ -13087,9 +13447,21 @@ exports[`the words of the node views, th > colour asks typography read > th: col
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour crowded architecture controls > th: colour crowded architecture controls 1`] = `
@@ -13100,7 +13472,8 @@ exports[`the words of the node views, th > colour crowded architecture controls 
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour crowded architecture read > th: colour crowded architecture read 1`] = `
@@ -13109,7 +13482,8 @@ exports[`the words of the node views, th > colour crowded architecture read > th
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour crowded color controls > th: colour crowded color controls 1`] = `
@@ -13298,15 +13672,16 @@ exports[`the words of the node views, th > colour crowded identity-frame control
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > colour crowded identity-frame read > th: colour crowded identity-frame read 1`] = `
@@ -13319,15 +13694,15 @@ exports[`the words of the node views, th > colour crowded identity-frame read > 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour crowded logo-mark controls > th: colour crowded logo-mark controls 1`] = `
@@ -13348,7 +13723,9 @@ exports[`the words of the node views, th > colour crowded logo-type controls > t
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour crowded logo-type read > th: colour crowded logo-type read 1`] = `
@@ -13357,15 +13734,17 @@ exports[`the words of the node views, th > colour crowded logo-type read > th: c
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour crowded name controls > th: colour crowded name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour crowded name read > th: colour crowded name read 1`] = `
@@ -13384,9 +13763,21 @@ exports[`the words of the node views, th > colour crowded typography controls > 
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour crowded typography read > th: colour crowded typography read 1`] = `
@@ -13395,9 +13786,21 @@ exports[`the words of the node views, th > colour crowded typography read > th: 
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour decided architecture controls > th: colour decided architecture controls 1`] = `
@@ -13408,7 +13811,8 @@ exports[`the words of the node views, th > colour decided architecture controls 
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour decided architecture read > th: colour decided architecture read 1`] = `
@@ -13417,7 +13821,8 @@ exports[`the words of the node views, th > colour decided architecture read > th
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour decided color controls > th: colour decided color controls 1`] = `
@@ -13572,15 +13977,16 @@ exports[`the words of the node views, th > colour decided identity-frame control
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > colour decided identity-frame read > th: colour decided identity-frame read 1`] = `
@@ -13593,15 +13999,15 @@ exports[`the words of the node views, th > colour decided identity-frame read > 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour decided logo-mark controls > th: colour decided logo-mark controls 1`] = `
@@ -13622,7 +14028,9 @@ exports[`the words of the node views, th > colour decided logo-type controls > t
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour decided logo-type read > th: colour decided logo-type read 1`] = `
@@ -13631,15 +14039,17 @@ exports[`the words of the node views, th > colour decided logo-type read > th: c
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour decided name controls > th: colour decided name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour decided name read > th: colour decided name read 1`] = `
@@ -13658,9 +14068,21 @@ exports[`the words of the node views, th > colour decided typography controls > 
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour decided typography read > th: colour decided typography read 1`] = `
@@ -13669,9 +14091,21 @@ exports[`the words of the node views, th > colour decided typography read > th: 
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour fallback architecture controls > th: colour fallback architecture controls 1`] = `
@@ -13682,7 +14116,8 @@ exports[`the words of the node views, th > colour fallback architecture controls
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour fallback architecture read > th: colour fallback architecture read 1`] = `
@@ -13691,7 +14126,8 @@ exports[`the words of the node views, th > colour fallback architecture read > t
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour fallback color controls > th: colour fallback color controls 1`] = `
@@ -13854,15 +14290,16 @@ exports[`the words of the node views, th > colour fallback identity-frame contro
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > colour fallback identity-frame read > th: colour fallback identity-frame read 1`] = `
@@ -13875,15 +14312,15 @@ exports[`the words of the node views, th > colour fallback identity-frame read >
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour fallback logo-mark controls > th: colour fallback logo-mark controls 1`] = `
@@ -13904,7 +14341,9 @@ exports[`the words of the node views, th > colour fallback logo-type controls > 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour fallback logo-type read > th: colour fallback logo-type read 1`] = `
@@ -13913,15 +14352,17 @@ exports[`the words of the node views, th > colour fallback logo-type read > th: 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour fallback name controls > th: colour fallback name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour fallback name read > th: colour fallback name read 1`] = `
@@ -13940,9 +14381,21 @@ exports[`the words of the node views, th > colour fallback typography controls >
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour fallback typography read > th: colour fallback typography read 1`] = `
@@ -13951,9 +14404,21 @@ exports[`the words of the node views, th > colour fallback typography read > th:
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour gated architecture controls > th: colour gated architecture controls 1`] = `
@@ -13964,7 +14429,8 @@ exports[`the words of the node views, th > colour gated architecture controls > 
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour gated architecture read > th: colour gated architecture read 1`] = `
@@ -13973,7 +14439,8 @@ exports[`the words of the node views, th > colour gated architecture read > th: 
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour gated color controls > th: colour gated color controls 1`] = `
@@ -14154,15 +14621,16 @@ exports[`the words of the node views, th > colour gated identity-frame controls 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 3 จาก 5
+อยู่ตรงกลาง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > colour gated identity-frame read > th: colour gated identity-frame read 1`] = `
@@ -14175,15 +14643,15 @@ exports[`the words of the node views, th > colour gated identity-frame read > th
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 3 จาก 5
+อยู่ตรงกลาง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour gated logo-mark controls > th: colour gated logo-mark controls 1`] = `
@@ -14204,7 +14672,9 @@ exports[`the words of the node views, th > colour gated logo-type controls > th:
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour gated logo-type read > th: colour gated logo-type read 1`] = `
@@ -14213,15 +14683,17 @@ exports[`the words of the node views, th > colour gated logo-type read > th: col
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour gated name controls > th: colour gated name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour gated name read > th: colour gated name read 1`] = `
@@ -14240,9 +14712,21 @@ exports[`the words of the node views, th > colour gated typography controls > th
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour gated typography read > th: colour gated typography read 1`] = `
@@ -14251,9 +14735,21 @@ exports[`the words of the node views, th > colour gated typography read > th: co
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour own architecture controls > th: colour own architecture controls 1`] = `
@@ -14264,7 +14760,8 @@ exports[`the words of the node views, th > colour own architecture controls > th
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour own architecture read > th: colour own architecture read 1`] = `
@@ -14273,7 +14770,8 @@ exports[`the words of the node views, th > colour own architecture read > th: co
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour own caution architecture controls > th: colour own caution architecture controls 1`] = `
@@ -14284,7 +14782,8 @@ exports[`the words of the node views, th > colour own caution architecture contr
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour own caution architecture read > th: colour own caution architecture read 1`] = `
@@ -14293,7 +14792,8 @@ exports[`the words of the node views, th > colour own caution architecture read 
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour own caution color controls > th: colour own caution color controls 1`] = `
@@ -14531,15 +15031,16 @@ exports[`the words of the node views, th > colour own caution identity-frame con
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > colour own caution identity-frame read > th: colour own caution identity-frame read 1`] = `
@@ -14552,15 +15053,15 @@ exports[`the words of the node views, th > colour own caution identity-frame rea
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour own caution logo-mark controls > th: colour own caution logo-mark controls 1`] = `
@@ -14581,7 +15082,9 @@ exports[`the words of the node views, th > colour own caution logo-type controls
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour own caution logo-type read > th: colour own caution logo-type read 1`] = `
@@ -14590,15 +15093,17 @@ exports[`the words of the node views, th > colour own caution logo-type read > t
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour own caution name controls > th: colour own caution name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour own caution name read > th: colour own caution name read 1`] = `
@@ -14617,9 +15122,21 @@ exports[`the words of the node views, th > colour own caution typography control
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour own caution typography read > th: colour own caution typography read 1`] = `
@@ -14628,9 +15145,21 @@ exports[`the words of the node views, th > colour own caution typography read > 
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour own color controls > th: colour own color controls 1`] = `
@@ -14806,15 +15335,16 @@ exports[`the words of the node views, th > colour own identity-frame controls > 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 3 จาก 5
+อยู่ตรงกลาง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > colour own identity-frame read > th: colour own identity-frame read 1`] = `
@@ -14827,15 +15357,15 @@ exports[`the words of the node views, th > colour own identity-frame read > th: 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 3 จาก 5
+อยู่ตรงกลาง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour own logo-mark controls > th: colour own logo-mark controls 1`] = `
@@ -14856,7 +15386,9 @@ exports[`the words of the node views, th > colour own logo-type controls > th: c
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour own logo-type read > th: colour own logo-type read 1`] = `
@@ -14865,15 +15397,17 @@ exports[`the words of the node views, th > colour own logo-type read > th: colou
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour own name controls > th: colour own name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour own name read > th: colour own name read 1`] = `
@@ -14892,9 +15426,21 @@ exports[`the words of the node views, th > colour own typography controls > th: 
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour own typography read > th: colour own typography read 1`] = `
@@ -14903,9 +15449,21 @@ exports[`the words of the node views, th > colour own typography read > th: colo
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour partly architecture controls > th: colour partly architecture controls 1`] = `
@@ -14916,7 +15474,8 @@ exports[`the words of the node views, th > colour partly architecture controls >
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour partly architecture read > th: colour partly architecture read 1`] = `
@@ -14925,7 +15484,8 @@ exports[`the words of the node views, th > colour partly architecture read > th:
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour partly color controls > th: colour partly color controls 1`] = `
@@ -15066,15 +15626,16 @@ exports[`the words of the node views, th > colour partly identity-frame controls
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > colour partly identity-frame read > th: colour partly identity-frame read 1`] = `
@@ -15087,15 +15648,15 @@ exports[`the words of the node views, th > colour partly identity-frame read > t
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour partly logo-mark controls > th: colour partly logo-mark controls 1`] = `
@@ -15116,7 +15677,9 @@ exports[`the words of the node views, th > colour partly logo-type controls > th
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour partly logo-type read > th: colour partly logo-type read 1`] = `
@@ -15125,15 +15688,17 @@ exports[`the words of the node views, th > colour partly logo-type read > th: co
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour partly name controls > th: colour partly name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour partly name read > th: colour partly name read 1`] = `
@@ -15152,9 +15717,21 @@ exports[`the words of the node views, th > colour partly typography controls > t
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour partly typography read > th: colour partly typography read 1`] = `
@@ -15163,9 +15740,21 @@ exports[`the words of the node views, th > colour partly typography read > th: c
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour provisional architecture controls > th: colour provisional architecture controls 1`] = `
@@ -15176,7 +15765,8 @@ exports[`the words of the node views, th > colour provisional architecture contr
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour provisional architecture read > th: colour provisional architecture read 1`] = `
@@ -15185,7 +15775,8 @@ exports[`the words of the node views, th > colour provisional architecture read 
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour provisional color controls > th: colour provisional color controls 1`] = `
@@ -15345,15 +15936,16 @@ exports[`the words of the node views, th > colour provisional identity-frame con
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > colour provisional identity-frame read > th: colour provisional identity-frame read 1`] = `
@@ -15367,15 +15959,15 @@ exports[`the words of the node views, th > colour provisional identity-frame rea
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour provisional logo-mark controls > th: colour provisional logo-mark controls 1`] = `
@@ -15396,7 +15988,9 @@ exports[`the words of the node views, th > colour provisional logo-type controls
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour provisional logo-type read > th: colour provisional logo-type read 1`] = `
@@ -15405,15 +15999,17 @@ exports[`the words of the node views, th > colour provisional logo-type read > t
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour provisional name controls > th: colour provisional name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour provisional name read > th: colour provisional name read 1`] = `
@@ -15432,9 +16028,21 @@ exports[`the words of the node views, th > colour provisional typography control
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour provisional typography read > th: colour provisional typography read 1`] = `
@@ -15443,9 +16051,21 @@ exports[`the words of the node views, th > colour provisional typography read > 
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour unchecked architecture controls > th: colour unchecked architecture controls 1`] = `
@@ -15621,15 +16241,16 @@ exports[`the words of the node views, th > colour unchecked identity-frame contr
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > colour unchecked identity-frame read > th: colour unchecked identity-frame read 1`] = `
@@ -15643,15 +16264,15 @@ exports[`the words of the node views, th > colour unchecked identity-frame read 
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > colour unchecked logo-mark controls > th: colour unchecked logo-mark controls 1`] = `
@@ -15688,8 +16309,8 @@ exports[`the words of the node views, th > colour unchecked name controls > th: 
 "ชื่อแบรนด์
 รอ จุดยืน ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour unchecked name read > th: colour unchecked name read 1`] = `
@@ -15708,9 +16329,21 @@ exports[`the words of the node views, th > colour unchecked typography controls 
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour unchecked typography read > th: colour unchecked typography read 1`] = `
@@ -15719,9 +16352,21 @@ exports[`the words of the node views, th > colour unchecked typography read > th
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour waits architecture controls > th: colour waits architecture controls 1`] = `
@@ -15732,7 +16377,8 @@ exports[`the words of the node views, th > colour waits architecture controls > 
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour waits architecture read > th: colour waits architecture read 1`] = `
@@ -15741,7 +16387,8 @@ exports[`the words of the node views, th > colour waits architecture read > th: 
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > colour waits color controls > th: colour waits color controls 1`] = `
@@ -15831,7 +16478,9 @@ exports[`the words of the node views, th > colour waits logo-type controls > th:
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour waits logo-type read > th: colour waits logo-type read 1`] = `
@@ -15840,15 +16489,17 @@ exports[`the words of the node views, th > colour waits logo-type read > th: col
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > colour waits name controls > th: colour waits name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > colour waits name read > th: colour waits name read 1`] = `
@@ -15891,7 +16542,8 @@ exports[`the words of the node views, th > core idea alone architecture controls
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > core idea alone architecture read > th: core idea alone architecture read 1`] = `
@@ -15900,7 +16552,8 @@ exports[`the words of the node views, th > core idea alone architecture read > t
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > core idea alone color controls > th: core idea alone color controls 1`] = `
@@ -15938,7 +16591,8 @@ exports[`the words of the node views, th > core idea alone core-idea controls > 
 ยังไม่มีข้อมูล
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
-คุณเขียนเอง"
+คุณเขียนเอง
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > core idea alone core-idea read > th: core idea alone core-idea read 1`] = `
@@ -15994,7 +16648,9 @@ exports[`the words of the node views, th > core idea alone logo-type controls > 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > core idea alone logo-type read > th: core idea alone logo-type read 1`] = `
@@ -16003,15 +16659,17 @@ exports[`the words of the node views, th > core idea alone logo-type read > th: 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > core idea alone name controls > th: core idea alone name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > core idea alone name read > th: core idea alone name read 1`] = `
@@ -16054,7 +16712,8 @@ exports[`the words of the node views, th > core idea architecture controls > th:
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > core idea architecture read > th: core idea architecture read 1`] = `
@@ -16063,7 +16722,8 @@ exports[`the words of the node views, th > core idea architecture read > th: cor
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > core idea color controls > th: core idea color controls 1`] = `
@@ -16102,7 +16762,8 @@ exports[`the words of the node views, th > core idea core-idea controls > th: co
 คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
-คุณเขียนเอง"
+คุณเขียนเอง
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > core idea core-idea read > th: core idea core-idea read 1`] = `
@@ -16159,7 +16820,9 @@ exports[`the words of the node views, th > core idea logo-type controls > th: co
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > core idea logo-type read > th: core idea logo-type read 1`] = `
@@ -16168,15 +16831,17 @@ exports[`the words of the node views, th > core idea logo-type read > th: core i
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > core idea name controls > th: core idea name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > core idea name read > th: core idea name read 1`] = `
@@ -16320,45 +16985,35 @@ exports[`the words of the node views, th > editor identity-frame > th: editor id
 แบรนด์ของคุณไม่ควรให้ความรู้สึกแบบไหน
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 1 จาก 5
-จริงจัง
-ระดับ 2 จาก 5
-ระดับ 3 จาก 5
-ระดับ 4 จาก 5
-ระดับ 5 จาก 5
-ขี้เล่น
+1, จริงจัง
+2, ค่อนไปทาง จริงจัง
+3, อยู่ตรงกลาง
+4, ค่อนไปทาง ขี้เล่น
+5, ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 1 จาก 5
-เรียบนิ่ง
-ระดับ 2 จาก 5
-ระดับ 3 จาก 5
-ระดับ 4 จาก 5
-ระดับ 5 จาก 5
-โดดเด่น
+1, เรียบนิ่ง
+2, ค่อนไปทาง เรียบนิ่ง
+3, อยู่ตรงกลาง
+4, ค่อนไปทาง โดดเด่น
+5, โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 1 จาก 5
-อิสระ ยืดหยุ่น
-ระดับ 2 จาก 5
-ระดับ 3 จาก 5
-ระดับ 4 จาก 5
-ระดับ 5 จาก 5
-เป็นระเบียบ แม่นยำ
+1, อิสระ ยืดหยุ่น
+2, ค่อนไปทาง อิสระ ยืดหยุ่น
+3, อยู่ตรงกลาง
+4, ค่อนไปทาง เป็นระเบียบ แม่นยำ
+5, เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 1 จาก 5
-สุขุม วางตัว
-ระดับ 2 จาก 5
-ระดับ 3 จาก 5
-ระดับ 4 จาก 5
-ระดับ 5 จาก 5
-อบอุ่น เป็นกันเอง
+1, สุขุม วางตัว
+2, ค่อนไปทาง สุขุม วางตัว
+3, อยู่ตรงกลาง
+4, ค่อนไปทาง อบอุ่น เป็นกันเอง
+5, อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 1 จาก 5
-ใช้ได้ทุกวัน เข้าถึงง่าย
-ระดับ 2 จาก 5
-ระดับ 3 จาก 5
-ระดับ 4 จาก 5
-ระดับ 5 จาก 5
-หรูหรา พิเศษเฉพาะ
+1, ใช้ได้ทุกวัน เข้าถึงง่าย
+2, ค่อนไปทาง ใช้ได้ทุกวัน เข้าถึงง่าย
+3, อยู่ตรงกลาง
+4, ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+5, หรูหรา พิเศษเฉพาะ
 บันทึกบุคลิกนี้
 ยกเลิก"
 `;
@@ -16379,7 +17034,8 @@ exports[`the words of the node views, th > given architecture controls > th: giv
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > given architecture read > th: given architecture read 1`] = `
@@ -16388,7 +17044,8 @@ exports[`the words of the node views, th > given architecture read > th: given a
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > given color controls > th: given color controls 1`] = `
@@ -16531,15 +17188,16 @@ exports[`the words of the node views, th > given identity-frame controls > th: g
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 2 จาก 5
+ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 3 จาก 5
+อยู่ตรงกลาง
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 5 จาก 5
+อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 1 จาก 5"
+ใช้ได้ทุกวัน เข้าถึงง่าย
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > given identity-frame read > th: given identity-frame read 1`] = `
@@ -16554,15 +17212,15 @@ exports[`the words of the node views, th > given identity-frame read > th: given
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 2 จาก 5
+ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 3 จาก 5
+อยู่ตรงกลาง
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 5 จาก 5
+อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 1 จาก 5"
+ใช้ได้ทุกวัน เข้าถึงง่าย"
 `;
 
 exports[`the words of the node views, th > given logo-mark controls > th: given logo-mark controls 1`] = `
@@ -16583,7 +17241,9 @@ exports[`the words of the node views, th > given logo-type controls > th: given 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > given logo-type read > th: given logo-type read 1`] = `
@@ -16592,15 +17252,17 @@ exports[`the words of the node views, th > given logo-type read > th: given logo
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > given name controls > th: given name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > given name read > th: given name read 1`] = `
@@ -16619,9 +17281,21 @@ exports[`the words of the node views, th > given typography controls > th: given
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > given typography read > th: given typography read 1`] = `
@@ -16630,9 +17304,21 @@ exports[`the words of the node views, th > given typography read > th: given typ
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > given unchecked architecture controls > th: given unchecked architecture controls 1`] = `
@@ -16796,15 +17482,16 @@ exports[`the words of the node views, th > given unchecked identity-frame contro
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 2 จาก 5
+ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 3 จาก 5
+อยู่ตรงกลาง
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 5 จาก 5
+อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 1 จาก 5"
+ใช้ได้ทุกวัน เข้าถึงง่าย
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > given unchecked identity-frame read > th: given unchecked identity-frame read 1`] = `
@@ -16820,15 +17507,15 @@ exports[`the words of the node views, th > given unchecked identity-frame read >
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 2 จาก 5
+ค่อนไปทาง เรียบนิ่ง
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 3 จาก 5
+อยู่ตรงกลาง
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 5 จาก 5
+อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 1 จาก 5"
+ใช้ได้ทุกวัน เข้าถึงง่าย"
 `;
 
 exports[`the words of the node views, th > given unchecked logo-mark controls > th: given unchecked logo-mark controls 1`] = `
@@ -16865,8 +17552,8 @@ exports[`the words of the node views, th > given unchecked name controls > th: g
 "ชื่อแบรนด์
 รอ จุดยืน ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > given unchecked name read > th: given unchecked name read 1`] = `
@@ -16885,9 +17572,21 @@ exports[`the words of the node views, th > given unchecked typography controls >
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > given unchecked typography read > th: given unchecked typography read 1`] = `
@@ -16896,9 +17595,21 @@ exports[`the words of the node views, th > given unchecked typography read > th:
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > logo asks architecture controls > th: logo asks architecture controls 1`] = `
@@ -17008,7 +17719,9 @@ exports[`the words of the node views, th > logo asks logo-type controls > th: lo
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > logo asks logo-type read > th: logo asks logo-type read 1`] = `
@@ -17017,7 +17730,9 @@ exports[`the words of the node views, th > logo asks logo-type read > th: logo a
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > logo asks name controls > th: logo asks name controls 1`] = `
@@ -17025,7 +17740,8 @@ exports[`the words of the node views, th > logo asks name controls > th: logo as
 คุณกำหนดเอง
 ชื่อใช้งาน
 ORIVILO
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > logo asks name read > th: logo asks name read 1`] = `
@@ -17091,6 +17807,7 @@ exports[`the words of the node views, th > logo hostile name logo-mark controls 
 เลือกแนวทางแล้ว
 ภาพร่างที่ 2
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 2 แบบใหญ่
 คุณเลือกภาพร่างนี้เป็นแนวทางของโลโก้
 นี่คือแนวทางของสัญลักษณ์
 ยังไม่ใช่ไฟล์โลโก้
@@ -17113,6 +17830,7 @@ gemini-nano-banana-2.1)
 วาดภาพนี้
 ภาพร่างที่ 1
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 1 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17131,6 +17849,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 3
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 3 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17149,6 +17868,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 4
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 4 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17325,7 +18045,8 @@ exports[`the words of the node views, th > logo long yes name controls > th: log
 คุณกำหนดเอง
 ชื่อใช้งาน
 Chase Manhattan Bank
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > logo long yes name read > th: logo long yes name read 1`] = `
@@ -17501,7 +18222,8 @@ exports[`the words of the node views, th > logo no name controls > th: logo no n
 คุณกำหนดเอง
 ชื่อใช้งาน
 ORIVILO
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > logo no name read > th: logo no name read 1`] = `
@@ -17568,7 +18290,9 @@ exports[`the words of the node views, th > logo partial logo-mark controls > th:
 ภาพที่เหลือวาดไม่สำเร็จ
 รอบนี้นับรวมในจำนวนรอบที่ใช้ได้
 ภาพร่างที่ 1
+ใช้ไปก่อน
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 1 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17587,6 +18311,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 2
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 2 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17626,6 +18351,7 @@ exports[`the words of the node views, th > logo picked after colour logo-mark co
 เลือกแนวทางแล้ว
 ภาพร่างที่ 2
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 2 แบบใหญ่
 คุณเลือกภาพร่างนี้เป็นแนวทางของโลโก้
 นี่คือแนวทางของสัญลักษณ์
 ยังไม่ใช่ไฟล์โลโก้
@@ -17648,6 +18374,7 @@ gemini-nano-banana-2.1)
 วาดภาพนี้
 ภาพร่างที่ 1
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 1 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17666,6 +18393,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 3
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 3 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17684,6 +18412,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 4
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 4 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17727,6 +18456,7 @@ exports[`the words of the node views, th > logo picked logo-mark controls > th: 
 เลือกแนวทางแล้ว
 ภาพร่างที่ 2
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 2 แบบใหญ่
 คุณเลือกภาพร่างนี้เป็นแนวทางของโลโก้
 นี่คือแนวทางของสัญลักษณ์
 ยังไม่ใช่ไฟล์โลโก้
@@ -17749,6 +18479,7 @@ gemini-nano-banana-2.1)
 วาดภาพนี้
 ภาพร่างที่ 1
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 1 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17767,6 +18498,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 3
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 3 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17785,6 +18517,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 4
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 4 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17824,6 +18557,7 @@ exports[`the words of the node views, th > logo picked older round logo-mark con
 เลือกแนวทางแล้ว
 ภาพร่างที่ 2
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 2 แบบใหญ่
 คุณเลือกภาพร่างนี้เป็นแนวทางของโลโก้
 นี่คือแนวทางของสัญลักษณ์
 ยังไม่ใช่ไฟล์โลโก้
@@ -17860,6 +18594,7 @@ ORIVILO
 อักษรไทยแบบไม่มีหัว
 ภาพร่างที่ 1
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 1 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17878,6 +18613,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 2
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 2 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17896,6 +18632,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 3
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 3 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17914,6 +18651,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 4
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 4 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17973,7 +18711,9 @@ exports[`the words of the node views, th > logo round logo-mark controls > th: l
 "สัญลักษณ์โลโก้
 รอให้คุณเลือก
 ภาพร่างที่ 1
+ใช้ไปก่อน
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 1 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -17992,6 +18732,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 2
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 2 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -18010,6 +18751,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 3
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 3 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -18028,6 +18770,7 @@ gemini-nano-banana-2.1)
 ใช้ภาพร่างนี้
 ภาพร่างที่ 4
 กำลังโหลดเนื้อหา
+ดูภาพร่างที่ 4 แบบใหญ่
 ภาพร่างจาก
 AI
 สำหรับสำรวจแนวทาง
@@ -18199,7 +18942,9 @@ exports[`the words of the node views, th > logo waits logo-type controls > th: l
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > logo waits logo-type read > th: logo waits logo-type read 1`] = `
@@ -18208,15 +18953,17 @@ exports[`the words of the node views, th > logo waits logo-type read > th: logo 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > logo waits name controls > th: logo waits name controls 1`] = `
 "ชื่อแบรนด์
 ยังไม่มีข้อมูล
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > logo waits name read > th: logo waits name read 1`] = `
@@ -18391,7 +19138,8 @@ exports[`the words of the node views, th > logo yes name controls > th: logo yes
 คุณกำหนดเอง
 ชื่อใช้งาน
 ORIVILO
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > logo yes name read > th: logo yes name read 1`] = `
@@ -18435,7 +19183,8 @@ exports[`the words of the node views, th > name architecture controls > th: name
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > name architecture read > th: name architecture read 1`] = `
@@ -18444,7 +19193,8 @@ exports[`the words of the node views, th > name architecture read > th: name arc
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > name color controls > th: name color controls 1`] = `
@@ -18534,7 +19284,9 @@ exports[`the words of the node views, th > name logo-type controls > th: name lo
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > name logo-type read > th: name logo-type read 1`] = `
@@ -18543,7 +19295,9 @@ exports[`the words of the node views, th > name logo-type read > th: name logo-t
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > name name controls > th: name name controls 1`] = `
@@ -18552,7 +19306,8 @@ exports[`the words of the node views, th > name name controls > th: name name co
 ยังไม่ได้ตรวจทานกับ: โครงสร้างแบรนด์
 ชื่อใช้งาน
 ORIVILO
-ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า"
+ชื่อใช้งานชั่วคราว ยังไม่ได้ตรวจสอบเครื่องหมายการค้า
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > name name read > th: name name read 1`] = `
@@ -18597,7 +19352,8 @@ exports[`the words of the node views, th > open architecture controls > th: open
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > open architecture read > th: open architecture read 1`] = `
@@ -18606,7 +19362,8 @@ exports[`the words of the node views, th > open architecture read > th: open arc
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > open color controls > th: open color controls 1`] = `
@@ -18696,7 +19453,9 @@ exports[`the words of the node views, th > open logo-type controls > th: open lo
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > open logo-type read > th: open logo-type read 1`] = `
@@ -18705,15 +19464,17 @@ exports[`the words of the node views, th > open logo-type read > th: open logo-t
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > open name controls > th: open name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > open name read > th: open name read 1`] = `
@@ -18945,9 +19706,9 @@ exports[`the words of the node views, th > positioning drafted positioning contr
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
 คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
-ข้อความจุดยืน
 AI ร่างจากคำตอบของคุณ เลือกหนึ่งข้อ แก้ไข หรือเขียนเอง
 ตัวเลือกที่ 1
+ใช้ไปก่อน
 ร้านกาแฟริมคลองที่คั่วเมล็ดสดทุกเช้า สำหรับคนทำงานในย่านเมืองเก่าที่อยากได้ที่นั่งเงียบ
 AI ร่างข้อความนี้ (anthropic/claude-sonnet-5.5) โปรดตรวจสอบก่อนนำไปใช้
 อิงจากคำของคุณ:
@@ -19105,9 +19866,9 @@ exports[`the words of the node views, th > positioning draftedHostile positionin
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 Beans <script>alert(1)</script> roasted fresh
 คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
-ข้อความจุดยืน
 AI ร่างจากคำตอบของคุณ เลือกหนึ่งข้อ แก้ไข หรือเขียนเอง
 ตัวเลือกที่ 1
+ใช้ไปก่อน
 <img src=x onerror=alert(1)>
 AI ร่างข้อความนี้ (anthropic/claude-sonnet-5.5) โปรดตรวจสอบก่อนนำไปใช้
 อิงจากคำของคุณ:
@@ -19169,7 +19930,6 @@ exports[`the words of the node views, th > positioning editor option > th: posit
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
 คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
-ข้อความจุดยืน
 AI ร่างจากคำตอบของคุณ เลือกหนึ่งข้อ แก้ไข หรือเขียนเอง
 ตัวเลือกที่ 1
 A drafted line
@@ -19212,9 +19972,9 @@ exports[`the words of the node views, th > positioning editor write > th: positi
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
 คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
-ข้อความจุดยืน
 AI ร่างจากคำตอบของคุณ เลือกหนึ่งข้อ แก้ไข หรือเขียนเอง
 ตัวเลือกที่ 1
+ใช้ไปก่อน
 ร้านกาแฟริมคลองที่คั่วเมล็ดสดทุกเช้า สำหรับคนทำงานในย่านเมืองเก่าที่อยากได้ที่นั่งเงียบ
 AI ร่างข้อความนี้ (anthropic/claude-sonnet-5.5) โปรดตรวจสอบก่อนนำไปใช้
 อิงจากคำของคุณ:
@@ -20319,7 +21079,8 @@ exports[`the words of the node views, th > skipped architecture controls > th: s
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > skipped architecture read > th: skipped architecture read 1`] = `
@@ -20328,7 +21089,8 @@ exports[`the words of the node views, th > skipped architecture read > th: skipp
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > skipped color controls > th: skipped color controls 1`] = `
@@ -20538,7 +21300,9 @@ exports[`the words of the node views, th > skipped logo-type controls > th: skip
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > skipped logo-type read > th: skipped logo-type read 1`] = `
@@ -20547,15 +21311,17 @@ exports[`the words of the node views, th > skipped logo-type read > th: skipped 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > skipped name controls > th: skipped name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > skipped name read > th: skipped name read 1`] = `
@@ -20574,9 +21340,21 @@ exports[`the words of the node views, th > skipped typography controls > th: ski
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > skipped typography read > th: skipped typography read 1`] = `
@@ -20585,9 +21363,21 @@ exports[`the words of the node views, th > skipped typography read > th: skipped
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography asks architecture controls > th: typography asks architecture controls 1`] = `
@@ -20598,7 +21388,8 @@ exports[`the words of the node views, th > typography asks architecture controls
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > typography asks architecture read > th: typography asks architecture read 1`] = `
@@ -20607,7 +21398,8 @@ exports[`the words of the node views, th > typography asks architecture read > t
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > typography asks color controls > th: typography asks color controls 1`] = `
@@ -20748,15 +21540,16 @@ exports[`the words of the node views, th > typography asks identity-frame contro
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > typography asks identity-frame read > th: typography asks identity-frame read 1`] = `
@@ -20769,15 +21562,15 @@ exports[`the words of the node views, th > typography asks identity-frame read >
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > typography asks logo-mark controls > th: typography asks logo-mark controls 1`] = `
@@ -20798,7 +21591,9 @@ exports[`the words of the node views, th > typography asks logo-type controls > 
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography asks logo-type read > th: typography asks logo-type read 1`] = `
@@ -20807,15 +21602,17 @@ exports[`the words of the node views, th > typography asks logo-type read > th: 
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography asks name controls > th: typography asks name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > typography asks name read > th: typography asks name read 1`] = `
@@ -20834,9 +21631,21 @@ exports[`the words of the node views, th > typography asks typography controls >
 อักษรละตินอย่างเดียว
 บันทึกคำตอบนี้
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography asks typography read > th: typography asks typography read 1`] = `
@@ -20845,9 +21654,21 @@ exports[`the words of the node views, th > typography asks typography read > th:
 อักษรที่ใช้
 ยังไม่มีข้อมูล
 ตัวอักษรเนื้อความ
-ยังไม่มีข้อมูล
+Sarabun
+อักษรไทยแบบมีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
 ตัวอักษรหัวเรื่อง
-ยังไม่มีข้อมูล"
+Anuphan
+อักษรไทยแบบไม่มีหัว
+สัญญาอนุญาต: SIL Open Font License 1.1
+Inter
+อักษรละตินแบบไม่มีเชิง
+สัญญาอนุญาต: SIL Open Font License 1.1
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography decided architecture controls > th: typography decided architecture controls 1`] = `
@@ -20858,7 +21679,8 @@ exports[`the words of the node views, th > typography decided architecture contr
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > typography decided architecture read > th: typography decided architecture read 1`] = `
@@ -20867,7 +21689,8 @@ exports[`the words of the node views, th > typography decided architecture read 
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > typography decided color controls > th: typography decided color controls 1`] = `
@@ -21008,15 +21831,16 @@ exports[`the words of the node views, th > typography decided identity-frame con
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > typography decided identity-frame read > th: typography decided identity-frame read 1`] = `
@@ -21029,15 +21853,15 @@ exports[`the words of the node views, th > typography decided identity-frame rea
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
-ระดับ 4 จาก 5
+ค่อนไปทาง ขี้เล่น
 จาก เรียบนิ่ง ถึง โดดเด่น
-ระดับ 4 จาก 5
+ค่อนไปทาง โดดเด่น
 จาก อิสระ ยืดหยุ่น ถึง เป็นระเบียบ แม่นยำ
-ระดับ 4 จาก 5
+ค่อนไปทาง เป็นระเบียบ แม่นยำ
 จาก สุขุม วางตัว ถึง อบอุ่น เป็นกันเอง
-ระดับ 4 จาก 5
+ค่อนไปทาง อบอุ่น เป็นกันเอง
 จาก ใช้ได้ทุกวัน เข้าถึงง่าย ถึง หรูหรา พิเศษเฉพาะ
-ระดับ 4 จาก 5"
+ค่อนไปทาง หรูหรา พิเศษเฉพาะ"
 `;
 
 exports[`the words of the node views, th > typography decided logo-mark controls > th: typography decided logo-mark controls 1`] = `
@@ -21058,7 +21882,9 @@ exports[`the words of the node views, th > typography decided logo-type controls
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography decided logo-type read > th: typography decided logo-type read 1`] = `
@@ -21067,15 +21893,17 @@ exports[`the words of the node views, th > typography decided logo-type read > t
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography decided name controls > th: typography decided name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > typography decided name read > th: typography decided name read 1`] = `
@@ -21149,7 +21977,8 @@ exports[`the words of the node views, th > typography provisional architecture c
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > typography provisional architecture read > th: typography provisional architecture read 1`] = `
@@ -21158,7 +21987,8 @@ exports[`the words of the node views, th > typography provisional architecture r
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > typography provisional color controls > th: typography provisional color controls 1`] = `
@@ -21251,7 +22081,9 @@ exports[`the words of the node views, th > typography provisional logo-type cont
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography provisional logo-type read > th: typography provisional logo-type read 1`] = `
@@ -21260,15 +22092,17 @@ exports[`the words of the node views, th > typography provisional logo-type read
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography provisional name controls > th: typography provisional name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > typography provisional name read > th: typography provisional name read 1`] = `
@@ -21346,7 +22180,8 @@ exports[`the words of the node views, th > typography waits architecture control
 ใช่ แบรนด์นี้อยู่เหนือหรือใต้แบรนด์อื่น
 บันทึกคำตอบนี้
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > typography waits architecture read > th: typography waits architecture read 1`] = `
@@ -21355,7 +22190,8 @@ exports[`the words of the node views, th > typography waits architecture read > 
 แบรนด์อื่นที่อยู่เหนือหรือใต้
 ยังไม่มีข้อมูล
 โครงสร้าง
-ยังไม่มีข้อมูล"
+แบรนด์เดียว หน่วยเดียว
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน"
 `;
 
 exports[`the words of the node views, th > typography waits color controls > th: typography waits color controls 1`] = `
@@ -21445,7 +22281,9 @@ exports[`the words of the node views, th > typography waits logo-type controls >
 ไม่ต้อง ใช้ชื่ออย่างเดียวพอ
 บันทึกคำตอบนี้
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography waits logo-type read > th: typography waits logo-type read 1`] = `
@@ -21454,15 +22292,17 @@ exports[`the words of the node views, th > typography waits logo-type read > th:
 สัญลักษณ์สี่เหลี่ยมเล็ก
 ยังไม่มีข้อมูล
 ประเภทโลโก้
-ยังไม่มีข้อมูล"
+สัญลักษณ์คู่กับชื่อ
+ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
 exports[`the words of the node views, th > typography waits name controls > th: typography waits name controls 1`] = `
 "ชื่อแบรนด์
 รอ โครงสร้างแบรนด์ ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > typography waits name read > th: typography waits name read 1`] = `
@@ -21618,8 +22458,8 @@ exports[`the words of the node views, th > waiting name controls > th: waiting n
 "ชื่อแบรนด์
 รอ จุดยืน ก่อน
 ชื่อใช้งาน
-ยังไม่มีข้อมูล
-ตั้งชื่อใช้งาน"
+ใช้ชื่อนี้
+ยกเลิก"
 `;
 
 exports[`the words of the node views, th > waiting name read > th: waiting name read 1`] = `

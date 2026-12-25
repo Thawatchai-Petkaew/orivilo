@@ -934,3 +934,108 @@ export const rowFixtures = {
     field: "Shop name",
   },
 } as const;
+
+/**
+ * Story copy of the three node bodies (ORV-380): a person's answers and a draft's words, all mock.
+ * `midOwn` and the like list the runs of a sentence that stand in the person's answers, as a
+ * caller's rule would find them. `ends` are the short words of the five scales.
+ */
+export const nodeBodyFixtures = {
+  th: {
+    offer: "สิ่งที่คุณขายหรือให้บริการ",
+    offerAnswer: "ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า",
+    why: "เหตุผลที่เริ่มทำ",
+    wordsLabel: "สามคำที่เป็นตัวตน",
+    missing: "ยังไม่มีข้อมูล",
+    lines: "พนักงานออฟฟิศ\nนักศึกษา\nนักท่องเที่ยว",
+    longAnswer:
+      "เราคั่วเมล็ดเองทุกเช้าตั้งแต่ตีห้า เพราะอยากให้ลูกค้าได้ดื่มกาแฟที่ยังหอมอยู่จริง ๆ และอยากให้ร้านเป็นที่ที่คนทำงานแถวนี้แวะมานั่งพักก่อนเริ่มวันได้โดยไม่ต้องรีบ ทั้งยังรับขนมอบจากบ้านของเพื่อนบ้านมาวางขายด้วย",
+    mid: "ร้านกาแฟริมคลองที่คั่วเมล็ดสดทุกเช้า สำหรับคนทำงานในย่านเมืองเก่าที่อยากได้ที่นั่งเงียบ",
+    midOwn: [
+      "ร้านกาแฟริมคลองที่",
+      "คั่วเมล็ด",
+      "สดทุกเช้า",
+      "สำหรับคนทำงานใน",
+      "ย่านเมืองเก่า",
+      "อยากได้ที่นั่งเงียบ",
+    ],
+    short: "คาเฟ่ริมคลอง",
+    idea: "เช้าที่ได้นั่งพักจริง ๆ ริมคลอง",
+    ideaOwn: ["ริมคลอง"],
+    long: "ร้านกาแฟริมคลองที่คั่วเมล็ดสดทุกเช้า สำหรับคนทำงานในย่านเมืองเก่าที่อยากได้ที่นั่งเงียบ ก่อนเริ่มงาน โดยไม่ต้องต่อคิวยาวหรือจ่ายแพงเกินไป",
+    longOwn: ["ร้านกาแฟริมคลองที่", "ย่านเมืองเก่า"],
+    fromAnswers: "จากคำตอบของคุณ",
+    traits: ["อบอุ่น", "เรียบง่าย", "ใส่ใจ"],
+    longTraits: ["ใส่ใจรายละเอียด", "โปร่งใส", "อบอุ่นแบบเป็นกันเอง"],
+    said: "อยากให้รู้สึกเหมือนแวะบ้านเพื่อนที่ชงกาแฟเก่ง คุยกันได้สบาย ๆ ไม่ต้องแต่งตัว ไม่ต้องรีบ และไม่มีใครมาเร่งให้ลุกจากที่นั่ง จะนั่งอ่านหนังสือหรือทำงานต่อก็ได้ตามสบาย",
+    avoidLabel: "ความรู้สึกที่แบรนด์ไม่ควรให้",
+    avoid: "เร่งรีบและวุ่นวาย",
+    longAvoid:
+      "เร่งรีบ วุ่นวาย หรูหราจนเกร็ง และเย็นชาเหมือนร้านในห้างที่ไม่มีใครจำหน้าลูกค้าได้เลยสักคน",
+    ends: {
+      playful: ["จริงจัง", "ขี้เล่น"],
+      expressive: ["เรียบนิ่ง", "โดดเด่น"],
+      structured: ["อิสระ", "เป็นระเบียบ"],
+      warm: ["สุขุม", "อบอุ่น"],
+      premium: ["เข้าถึงง่าย", "หรูหรา"],
+    },
+    rowLabel: "จาก {low} ถึง {high}: {point} จาก 5",
+  },
+  en: {
+    offer: "What you sell or provide",
+    offerAnswer: "A cafe that roasts its own beans, with bakes, for people working in the old town",
+    why: "Why you started",
+    wordsLabel: "Three words for it",
+    missing: "Nothing given yet",
+    lines: "Office workers\nStudents\nTourists",
+    longAnswer:
+      "We roast our own beans from five every morning, because we want people to drink coffee that still smells of the roast, and we want the shop to be a place where people who work nearby can sit before the day starts without being hurried, with bakes from our neighbours on the counter too.",
+    mid: "The canal-side cafe that roasts every morning, for the old town's quiet hour",
+    midOwn: ["canal-side cafe", "roasts every morning", "old town"],
+    short: "Canalside",
+    idea: "A real pause by the canal",
+    ideaOwn: ["by the canal"],
+    long: "The canal-side cafe that roasts every morning, for people working in the old town who want a quiet seat before the day starts, without a long queue or a high price",
+    longOwn: ["canal-side cafe", "old town"],
+    fromAnswers: "From your answers",
+    traits: ["Warm", "Simple", "Attentive"],
+    longTraits: ["Straightforward", "Reliable", "Considerate"],
+    said: "It should feel like dropping in on a friend who makes good coffee, where you can talk as long as you like, nobody dresses up and nobody waits for your chair.",
+    avoidLabel: "The feeling the brand should never give",
+    avoid: "Rushed and noisy",
+    longAvoid:
+      "Rushed, noisy, so polished that people stiffen, or cold like a shop in a mall where nobody remembers a single face",
+    ends: {
+      playful: ["Serious", "Playful"],
+      expressive: ["Quiet", "Bold"],
+      structured: ["Loose", "Orderly"],
+      warm: ["Reserved", "Warm"],
+      premium: ["Everyday", "Premium"],
+    },
+    rowLabel: "From {low} to {high}: {point} of 5",
+  },
+} as const;
+
+/** The runs of a sentence as offsets, from the words a fixture lists. */
+export function runsOf(text: string, words: readonly string[]) {
+  return words.map((word) => {
+    const start = text.indexOf(word);
+    return { start, end: start + word.length };
+  });
+}
+
+/** The five scale rows of a node, at the points given in axis order. */
+export function nodeScaleRows(
+  language: keyof typeof nodeBodyFixtures,
+  points: readonly (1 | 2 | 3 | 4 | 5)[] = [4, 2, 3, 5, 1],
+) {
+  const { ends, rowLabel } = nodeBodyFixtures[language];
+  return Object.entries(ends).map(([id, [low, high]], index) => {
+    const point = points[index] ?? 3;
+    const label = rowLabel
+      .replace("{low}", low)
+      .replace("{high}", high)
+      .replace("{point}", String(point));
+    return { id, low, high, point, label };
+  });
+}

@@ -495,6 +495,67 @@
     "panel-stage-rim-end-opacity": {
       "$type": "number",
       "$value": "{rim.stage.end-opacity}"
+    },
+    "float-bg": {
+      "$type": "color",
+      "$value": "{surface.card}",
+      "$description": "A solid part that floats over the canvas"
+    },
+    "float-padding": {
+      "$type": "dimension",
+      "$value": "{space.inset.md}"
+    },
+    "float-gap": {
+      "$type": "dimension",
+      "$value": "{space.inline.lg}"
+    },
+    "float-shadow": {
+      "$type": "shadow",
+      "$value": "{elevation.overlay}",
+      "$description": "A side card"
+    },
+    "float-rim-start": {
+      "$type": "color",
+      "$value": "{rim.float.start}"
+    },
+    "float-rim-start-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.start-opacity}"
+    },
+    "float-rim-end": {
+      "$type": "color",
+      "$value": "{rim.float.end}"
+    },
+    "float-rim-end-opacity": {
+      "$type": "number",
+      "$value": "{rim.float.end-opacity}"
+    },
+    "float-bar-height": {
+      "$type": "dimension",
+      "$value": "{size.touch}",
+      "$description": "A bar is at least this high, and its corner is half of it"
+    },
+    "float-bar-gap": {
+      "$type": "dimension",
+      "$value": "{space.inline.sm}",
+      "$description": "So a focus halo clears its neighbour"
+    },
+    "float-bar-shadow": {
+      "$type": "shadow",
+      "$value": "{elevation.float}"
+    },
+    "float-live-start": {
+      "$type": "color",
+      "$value": "{ai.gradient-start}"
+    },
+    "float-live-end": {
+      "$type": "color",
+      "$value": "{ai.gradient-end}"
+    },
+    "float-font": {
+      "$type": "fontFamily",
+      "$value": "{font.chrome}",
+      "$description": "One-line labels inside a floating part (D8)"
     }
   },
   "tile": {
@@ -1508,6 +1569,15 @@
     "rim-end-opacity": {
       "$type": "number",
       "$value": "{rim.float.end-opacity}"
+    },
+    "width-panel": {
+      "$type": "dimension",
+      "$value": "{size.panel.default}",
+      "$description": "DropdownMenu width panel"
+    },
+    "font-panel": {
+      "$type": "fontFamily",
+      "$value": "{font.chrome}"
     }
   },
   "popover": {
@@ -1723,6 +1793,26 @@
       "$type": "number",
       "$value": "{opacity.selection}",
       "$description": "Box-select fill, selection at this opacity"
+    },
+    "window-controls-shadow": {
+      "$type": "shadow",
+      "$value": "{elevation.float}",
+      "$description": "The zoom bar on the canvas screen, solid"
+    },
+    "window-font": {
+      "$type": "fontFamily",
+      "$value": "{font.chrome}",
+      "$description": "The zoom figure"
+    },
+    "window-edge": {
+      "$type": "dimension",
+      "$value": "{space.inline.lg}",
+      "$description": "Between a floating part and the window's edge"
+    },
+    "window-credit-radius": {
+      "$type": "dimension",
+      "$value": "{shape.check.radius}",
+      "$description": "The patch under the library's name"
     }
   },
   "node": {
@@ -1986,6 +2076,91 @@
       "$type": "color",
       "$value": "{surface.sunken}",
       "$description": "The strip's ground under reduced transparency and where the browser cannot blur or clip to the border area"
+    },
+    "framed-padding": {
+      "$type": "dimension",
+      "$value": "{space.inset.sm}",
+      "$description": "A framed node (ORV-380): inside the card"
+    },
+    "framed-shadow": {
+      "$type": "shadow",
+      "$value": "{elevation.float}"
+    },
+    "tile-bg": {
+      "$type": "color",
+      "$value": "{surface.sunken}",
+      "$description": "The tile of the kind in the header"
+    },
+    "tile-fg": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "tile-radius": {
+      "$type": "dimension",
+      "$value": "{shape.tile.radius}"
+    },
+    "tray-bg": {
+      "$type": "color",
+      "$value": "{surface.canvas}",
+      "$description": "The tray that holds the thing itself"
+    },
+    "tray-radius": {
+      "$type": "dimension",
+      "$value": "{shape.media.radius}"
+    },
+    "tray-padding": {
+      "$type": "dimension",
+      "$value": "{space.inset.md}"
+    },
+    "turn-bg": {
+      "$type": "color",
+      "$value": "{action.primary}",
+      "$description": "The far mark of the one node whose turn it is"
+    },
+    "turn-fg": {
+      "$type": "color",
+      "$value": "{text.on-action}"
+    }
+  },
+  "node-quotes": {
+    "$description": "A node body of quoted answers (ORV-380)",
+    "bar": {
+      "$type": "color",
+      "$value": "{border.control-hover}"
+    },
+    "label": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    }
+  },
+  "node-statement": {
+    "$description": "A node body of one large sentence (ORV-380)",
+    "underline": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "label": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    }
+  },
+  "node-scales": {
+    "$description": "A node body of traits and scales (ORV-380)",
+    "tag-bg": {
+      "$type": "color",
+      "$value": "{surface.hover}"
+    },
+    "track": {
+      "$type": "color",
+      "$value": "{border.control-hover}"
+    },
+    "stop": {
+      "$type": "color",
+      "$value": "{text.disabled}"
+    },
+    "point": {
+      "$type": "color",
+      "$value": "{text.primary}"
     }
   },
   "port": {
@@ -2314,7 +2489,7 @@
     },
     "node": {
       "$type": "color",
-      "$value": "{border.strong}"
+      "$value": "{text.tertiary}"
     },
     "node-selected": {
       "$type": "color",
@@ -2330,11 +2505,11 @@
     },
     "mask-opacity": {
       "$type": "number",
-      "$value": "{opacity.selection}"
+      "$value": "{opacity.clear}"
     },
     "viewport": {
       "$type": "color",
-      "$value": "{canvas.selection}"
+      "$value": "{text.primary}"
     },
     "radius": {
       "$type": "dimension",
@@ -2367,6 +2542,26 @@
     "blur": {
       "$type": "dimension",
       "$value": "{elevation.glass.blur}"
+    },
+    "node-running": {
+      "$type": "color",
+      "$value": "{status.running}",
+      "$description": "A card being made"
+    },
+    "node-stale": {
+      "$type": "color",
+      "$value": "{status.stale}",
+      "$description": "A card out of date"
+    },
+    "node-failed": {
+      "$type": "color",
+      "$value": "{feedback.danger.fg}",
+      "$description": "A card that failed"
+    },
+    "float-shadow": {
+      "$type": "shadow",
+      "$value": "{elevation.float}",
+      "$description": "On the canvas screen, where the map is solid"
     }
   },
   "scroll-area": {

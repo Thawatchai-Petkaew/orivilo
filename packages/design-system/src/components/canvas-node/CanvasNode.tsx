@@ -14,7 +14,13 @@ import {
 import { type FillState, blockById, fillState, missingInputs, summarize } from "../../blocks/index";
 import { pick } from "../../i18n/locale";
 import { useBoard } from "../canvas-board/context";
-import { type BoardNode, elapsedSince, type NodeStep, type StepTask } from "../canvas-board/graph";
+import {
+  type BoardNode,
+  elapsedSince,
+  nodeFrameOf,
+  type NodeStep,
+  type StepTask,
+} from "../canvas-board/graph";
 import {
   ArtifactIcon,
   CompareStepIcon,
@@ -39,6 +45,7 @@ import {
   WarningIcon,
 } from "../icons";
 import type { NodeKind } from "../../tokens/canvas";
+import { FramedNode } from "./FramedNode";
 import { NodePort } from "../node-port/NodePort";
 import { useLocale, useMessages, useWord } from "../../i18n/LocaleProvider";
 import { fill } from "../../i18n/messages/index";
@@ -111,6 +118,15 @@ function useElapsed(startedAt: string | undefined, running: boolean): string | u
 }
 
 /**
+ * A node that carries `frame` is the framed node (ORV-380, `FramedNode`); every other node is the
+ * card described below.
+ */
+export function CanvasNode(props: CanvasNodeProps) {
+  const frame = nodeFrameOf(props.data);
+  return frame ? <FramedNode {...props} frame={frame} /> : <PlainNode {...props} />;
+}
+
+/**
  * Anything placed on the board (ADR 0004 item 2). One surface, no header band (ORV-57): a top row
  * with the kind's icon and word, the status and the run time; the title; a body per variant; the
  * run's steps while it runs; a missing-inputs row, an error row, and the ports in the footer.
@@ -130,7 +146,7 @@ function useElapsed(startedAt: string | undefined, running: boolean): string | u
  * and, when the board has `onNodeOpen` (ORV-280 S3), the open glyph; with no `open.count` (ORV-282)
  * it ends with the glyph only. Ports with a `row` sit at the middle of their body row.
  */
-export function CanvasNode({ id, data, selected, dragging }: CanvasNodeProps) {
+function PlainNode({ id, data, selected, dragging }: CanvasNodeProps) {
   const board = useBoard();
   const m = useMessages();
   const word = useWord();

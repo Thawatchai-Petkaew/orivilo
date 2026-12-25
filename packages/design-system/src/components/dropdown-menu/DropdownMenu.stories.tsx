@@ -4,7 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { commandById, isApplePlatform, shortcutsOf } from "../../commands/index";
 import { Button } from "../button/Button";
 import { fixtures } from "../fixtures";
-import { expectGround, rimOf } from "../../testing/visual-asserts";
+import { expectGround, expectNoGlyphClip, rimOf } from "../../testing/visual-asserts";
 import { Matrix } from "../matrix";
 import {
   DropdownMenu,
@@ -353,4 +353,113 @@ export const CheckableRecipesAndModes: Story = {
     </Matrix>
   ),
   play: expectMenusInTheirCells,
+};
+
+/* Links and width panel (ORV-379 design 9): a menu that names places. Fixture words and addresses. */
+
+const PANEL_WORDS = {
+  th: {
+    open: "คาเฟ่ริมคลอง",
+    name: "บริษัทพัฒนาซอฟต์แวร์เพื่อธุรกิจขนาดเล็กและกลางแห่งประเทศไทยจำกัดมหาชน",
+    group: "แบรนด์อื่นของคุณ",
+    other: "ร้านกาแฟคั่วบดหอมกรุ่นริมคลองบางกอกน้อยสาขาใหญ่ที่สุดในย่าน",
+    all: "แบรนด์ทั้งหมด",
+    language: "ภาษา",
+  },
+  en: {
+    open: "Canal Cafe",
+    name: "The Canalside Coffee Roasting and Pastry Company of Thonburi Public Company Limited",
+    group: "Your other brands",
+    other: "Morning Mist Highland Tea and Ceramic Studio of Chiang Rai Province",
+    all: "All brands",
+    language: "Language",
+  },
+} as const;
+
+type PanelLang = keyof typeof PANEL_WORDS;
+
+function PanelMenu({
+  lang,
+  open,
+  pinned = false,
+}: {
+  lang: PanelLang;
+  open?: boolean;
+  pinned?: boolean;
+}) {
+  const words = PANEL_WORDS[lang];
+  return (
+    <DropdownMenu open={open} modal={false}>
+      <DropdownMenuTrigger>
+        <Button variant="ghost">{words.open}</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        width="panel"
+        aria-label={words.open}
+        avoidCollisions={!pinned}
+        style={pinned ? { maxHeight: "none" } : undefined}
+      >
+        <DropdownMenuLabel>{words.name}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{words.group}</DropdownMenuLabel>
+        <DropdownMenuItem href="#brand-2">{words.other}</DropdownMenuItem>
+        <DropdownMenuItem href="#brands">{words.all}</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{words.language}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={lang}>
+          <DropdownMenuRadioItem value="th">ไทย</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="en">English</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+async function playPanel(root: HTMLElement, lang: PanelLang) {
+  const words = PANEL_WORDS[lang];
+  await document.fonts.ready;
+  await userEvent.click(within(root).getByRole("button", { name: words.open }));
+  const menu = await within(document.body).findByRole("menu");
+  await expect(menu).toHaveAttribute("data-width", "panel");
+  // `size.panel.default`, whatever the names are.
+  await waitFor(() => expect(menu.offsetWidth).toBe(320));
+  const link = within(menu).getByRole("menuitem", { name: words.other });
+  await expect(link.tagName).toBe("A");
+  await expect(link).toHaveAttribute("href", "#brand-2");
+  await expect(getComputedStyle(link).textDecorationLine).toBe("none");
+  // A link's long name is cut with an ellipsis; the menu's own long name wraps whole.
+  const cut = link.querySelector("span") as HTMLElement;
+  await expect(cut.scrollWidth).toBeGreaterThan(cut.clientWidth);
+  await expect(getComputedStyle(cut).textOverflow).toBe("ellipsis");
+  expectNoGlyphClip(cut, menu);
+  const whole = within(menu).getByText(words.name);
+  await expect(whole.scrollWidth).toBeLessThanOrEqual(whole.clientWidth);
+  await expect(whole.getBoundingClientRect().height).toBeGreaterThan(30);
+  // One-line labels of the menu are the chrome face.
+  await expect(getComputedStyle(link).fontFamily).toMatch(/^Inter, Anuphan,/);
+}
+
+/** Links at panel width, Thai, dark. */
+export const PanelWidthLinks: Story = {
+  globals: { mode: "dark" },
+  render: () => <PanelMenu lang="th" />,
+  play: async ({ canvasElement }) => playPanel(canvasElement, "th"),
+};
+
+/** Links at panel width, English, light. */
+export const PanelWidthLinksInEnglish: Story = {
+  globals: { locale: "en", mode: "light" },
+  render: () => <PanelMenu lang="en" />,
+  play: async ({ canvasElement }) => playPanel(canvasElement, "en"),
+};
+
+/** The panel menu open under every profile in both modes. */
+export const PanelWidthRecipesAndModes: Story = {
+  render: () => (
+    <Matrix>
+      <div className="h-96">
+        <PanelMenu lang="th" open pinned />
+      </div>
+    </Matrix>
+  ),
 };

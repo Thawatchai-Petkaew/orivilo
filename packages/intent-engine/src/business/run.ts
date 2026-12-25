@@ -118,8 +118,17 @@ export interface RunStepView {
   id: RunStepId;
   state: "filled" | "running" | "failed" | "waiting" | "ready";
   reason: RunReason | null;
-  /** Only with `ai-rate-limited`. `reason` and this come with `failed`, and with a `filled` step. */
+  /**
+   * When a new try can work again, with `ai-rate-limited` and `ai-spend-cap` only and only while that
+   * time is ahead (ORV-374 D32): from then on the reason reads `failed`. `reason` and this come with
+   * `failed`, and with a `filled` step.
+   */
   retryAt: number | null;
+  /**
+   * What the step rests on is missing or out of date, so no press of it is taken now, also where it
+   * failed (ORV-374 D31): the screen says it waits for an earlier step instead of offering a try.
+   */
+  held: boolean;
 }
 
 type Claim = Extract<RunEvent, { kind: "claimed" }>;
@@ -179,23 +188,48 @@ const isWaiting = (step: RunStep, input: RunInput): boolean =>
   needsValueAnswer(step, input);
 
 /**
- * Whether the step is not offered now: it is running, or what it rests on is missing or out of date,
- * whatever its own nodes hold. A step the person holds the run from (`holdFor`) is theirs to press,
- * and what the run alone waits for (`runOnly`) holds nothing here.
+ * Whether what the step rests on keeps a person's press from being taken. A step the person holds
+ * the run from (`holdFor`) is theirs to press, and what the run alone waits for (`runOnly`) holds
+ * nothing here.
  */
-export function runStepHeld(step: RunStep, input: RunInput): boolean {
-  if (runStepStateOf(step, input).state === "running") return true;
+const holdsPress = (step: RunStep, input: RunInput): boolean => {
   const restsOn = step.restsOn.filter((node) => step.runOnly?.includes(node) !== true);
   return step.holdFor.length === 0 && isWaiting({ ...step, restsOn }, input);
+};
+
+/**
+ * Whether the step is not offered now: it is running, or what it rests on is missing or out of date
+ * (`holdsPress`), whatever its own nodes hold.
+ */
+export function runStepHeld(step: RunStep, input: RunInput): boolean {
+  const { state, held } = runStepStateOf(step, input);
+  return state === "running" || held;
 }
 
-/** Why a claim got nothing: its end's reason, or `failed` for one that went silent. */
-function failureOf(ends: Ends, claim: Claim | undefined) {
+/** Bangkok has no summer time: seven hours ahead of UTC all year. */
+const BANGKOK_AHEAD_MS = 7 * 60 * 60 * 1000;
+
+/** 00:00 in Bangkok on the first of the month after `at`: when the spend cap counts anew. */
+function nextBangkokMonth(at: number): number {
+  const there = new Date(at + BANGKOK_AHEAD_MS);
+  return Date.UTC(there.getUTCFullYear(), there.getUTCMonth() + 1, 1) - BANGKOK_AHEAD_MS;
+}
+
+/**
+ * Why a claim got nothing: its end's reason, or `failed` for one that went silent. A limit and a
+ * used-up budget carry the time they end, worked out on each read; once it has passed they are a
+ * plain `failed`.
+ */
+function failureOf(ends: Ends, claim: Claim | undefined, now: number) {
   if (claim === undefined) return null;
   const end = ends.get(claim.id);
   if (end?.outcome === "done") return null;
   const reason: RunReason = end?.outcome ?? "failed";
-  return { reason, retryAt: end?.outcome === "ai-rate-limited" ? end.retryAt : null };
+  let retryAt: number | null = null;
+  if (end?.outcome === "ai-rate-limited") retryAt = end.retryAt;
+  if (end?.outcome === "ai-spend-cap") retryAt = nextBangkokMonth(end.at);
+  if (retryAt !== null && retryAt <= now) return { reason: "failed" as const, retryAt: null };
+  return { reason, retryAt };
 }
 
 /**
@@ -212,12 +246,13 @@ export function runStepStateOf(step: RunStep, input: RunInput): RunStepView {
     state,
     reason: failure?.reason ?? null,
     retryAt: failure?.retryAt ?? null,
+    held: state !== "running" && holdsPress(step, input),
   });
 
   const claims = claimsOf(input.events).filter((c) => c.step === step.id);
   const ends = endsOf(input.events);
   if (claims.some((c) => isLive(ends, input.now, c))) return view("running");
-  const failure = failureOf(ends, claims.at(-1));
+  const failure = failureOf(ends, claims.at(-1), input.now);
   if (step.fills.every((node) => standingForRun(input, node) !== "none")) {
     const theirs =
       claims.at(-1)?.by !== "person" &&
@@ -286,6 +321,11 @@ export interface RunView {
   /** The step the run claims now, if any. */
   next: RunStepId | null;
   /**
+   * The step the person asked for that is being made now, else null (ORV-374 D24): where the run
+   * has ended or never began, the board says what is being made in place of the next step.
+   */
+  asked: RunStepId | null;
+  /**
    * The steps not yet agreed that would fill something, and each agreed step one of them sets free,
    * with their cost. None while the run is stopped: go on comes first, so a press on an offer never
    * lifts a stop.
@@ -353,6 +393,9 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
     }
   }
   const cost = runEstimate(offered, { prices });
+  const asked = RUN_STEP_IDS.find((id) =>
+    claims.some((c) => c.step === id && c.by === "person" && isLive(ends, input.now, c)),
+  );
 
   return {
     state,
@@ -361,6 +404,7 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
     total: RUN_NODES.length,
     steps,
     next,
+    asked: asked ?? null,
     offer:
       offered.length > 0 && cost.ok
         ? { steps: offered, microUsd: cost.microUsd, cents: cost.cents }

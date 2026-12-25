@@ -1,4 +1,10 @@
-import type { BusinessView, EntryProblem, EntryRequest, StoredEntry } from "@orivilo/intent-engine";
+import type {
+  BusinessView,
+  EntryProblem,
+  EntryRequest,
+  StoredBrandDraft,
+  StoredEntry,
+} from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useMemo, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -7,8 +13,16 @@ import { LocaleProvider } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { expectNoGlyphClip, expectSameHeight, resolvedColor } from "../testing/visual-asserts";
 import { BusinessBoardScreen } from "./business-board";
-import { foundationProject } from "./business-fixtures";
-import { atWindow, en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
+import { BRAND_DRAFTS, foundationProject } from "./business-fixtures";
+import {
+  atWindow,
+  en,
+  expectFitsAt360,
+  FixtureNote,
+  ScreenBox,
+  textOf,
+  th,
+} from "./business-story-helpers";
 import { nodeTitle } from "./business-text";
 import {
   CORE_IDEA_TEXT,
@@ -25,10 +39,24 @@ type Lang = "th" | "en";
 type Gate = "open" | "skipped" | "agreed" | "stale";
 
 /** One saved project of a story: where Positioning stands and the foundation entries it holds. */
-type Project = { gate: Gate; entries: StoredEntry[] };
+type Project = {
+  gate: Gate;
+  entries: StoredEntry[];
+  /** The stored brand draft. */
+  draft?: StoredBrandDraft;
+  /** What a Draft press gives: a stored draft. Absent, no Draft button. */
+  drafts?: StoredBrandDraft;
+  /** The entry saved in another tab; a button outside the board brings it. */
+  elsewhere?: StoredEntry;
+};
 
 /** What the stub action answers: saved, or a line the page would have resolved from `saved.errors.*`. */
 type StubResult = { ok: true } | { ok: false; failure: string; problems?: EntryProblem[] };
+/** The entries after a save: the newest of a node stands alone, as the read takes it. */
+const replaced = (entries: StoredEntry[], next: StoredEntry) => [
+  ...entries.filter((entry) => entry.node !== next.node),
+  next,
+];
 /** Shared by every story below; each play resets it first. */
 const enter = fn<(request: EntryRequest) => Promise<StubResult>>();
 
@@ -53,16 +81,18 @@ function BoardHost({ locale, projects }: { locale: Lang; projects: Project[] }) 
   const [problems, setProblems] = useState<EntryProblem[] | undefined>(undefined);
   const project = projects[index] as Project;
   const held = entries[index] as StoredEntry[];
+  const [arrived, setArrived] = useState<StoredBrandDraft | undefined>(undefined);
+  const draft = arrived ?? project.draft;
   const view: BusinessView = useMemo(
-    () => foundationProject(locale, project.gate, held),
-    [locale, project.gate, held],
+    () => foundationProject(locale, project.gate, held, undefined, draft),
+    [locale, project.gate, held, draft],
   );
   const onEnter = (request: EntryRequest) => {
     setPending("saving");
     setFailure(undefined);
     void enter(request).then((result) => {
       if (result.ok) {
-        setEntries((now) => now.map((e, i) => (i === index ? [...e, entryOf(request)] : e)));
+        setEntries((now) => now.map((e, i) => (i === index ? replaced(e, entryOf(request)) : e)));
       } else {
         setFailure(result.failure);
         setProblems(result.problems);
@@ -81,6 +111,17 @@ function BoardHost({ locale, projects }: { locale: Lang; projects: Project[] }) 
           ))}
         </div>
       ) : null}
+      {project.elsewhere === undefined ? null : (
+        <button
+          type="button"
+          data-elsewhere=""
+          onClick={() =>
+            setEntries((now) => now.map((e) => replaced(e, project.elsewhere as StoredEntry)))
+          }
+        >
+          {"Saved in another tab"}
+        </button>
+      )}
       <BusinessBoardScreen
         access="ready"
         view={view}
@@ -88,8 +129,8 @@ function BoardHost({ locale, projects }: { locale: Lang; projects: Project[] }) 
         listHref="/business"
         foundation={{
           pending,
-          problems,
-          failure,
+          outcomes: { "core-idea": { problems, failure } },
+          onDraft: project.drafts === undefined ? undefined : () => setArrived(project.drafts),
           onEnter,
           onDismiss: () => setFailure(undefined),
         }}
@@ -102,17 +143,16 @@ const meta = {
   title: "Examples/Application: Core idea",
   decorators: [
     (Story) => (
-      <>
-        <FixtureNote />
+      <ScreenBox note={<FixtureNote />}>
         <Story />
-      </>
+      </ScreenBox>
     ),
   ],
   parameters: {
     docs: {
       description: {
         component:
-          "The Core idea node of the business board (ORV-291 PR 3, ORV-296): the second gate. The card shows its state and, once agreed, the core idea (the gate line is the view's description); its view holds the one thing to remember and the core idea, both in the person's own words, and the controls to write one's own and agree, or to skip for now. Nothing builds on the core idea until the person agrees to it. Everything here is rule-based: no model drafts, picks or edits these words and nothing is sent anywhere. Every project is a labelled fixture; nobody wrote these words.",
+          "The Core idea node of the business board (ORV-291 PR 3, ORV-296): the second gate. The card shows its state and, once agreed, the core idea (the gate line is the view's description); its view holds the one thing to remember and the core idea, both in the person's own words, and the controls to write one's own and agree, or to skip for now. Nothing builds on the core idea until the person agrees to it. In the app, AI can draft three ideas for this step from the person's answers, and nothing is saved until the person presses. The drafts in these stories are written by hand, so no model runs here and nothing is sent anywhere. Every project is a labelled fixture; nobody wrote these words.",
       },
     },
   },
@@ -162,8 +202,11 @@ async function closeViewer(root: HTMLElement) {
   await waitFor(() => expect(document.activeElement).toBe(nodeEl(root, "core-idea")));
 }
 
+/** The state line stands in the step's slot, over the view (ORV-374, ORV-368 design section 7). */
 const stateLineOf = (v: HTMLElement) =>
-  v.querySelector<HTMLElement>("[data-node-state]") as HTMLElement;
+  (v.closest('[role="dialog"]') ?? v).querySelector<HTMLElement>(
+    "[data-node-state]",
+  ) as HTMLElement;
 const fieldOf = (v: HTMLElement, field: "remember" | "coreIdea") =>
   v.querySelector<HTMLElement>(`[data-field="${field}"]`) as HTMLElement;
 /** The lines of one field, as text, heading first. */
@@ -184,34 +227,51 @@ const waitsFor = (m: Messages, ...ids: Parameters<typeof nodeTitle>[1][]) =>
     ),
   });
 
-/** The state line as a status, with the state it names, in words and no badge. */
+/** The state line in a status, with the state it names, in words; no badge in the view. */
 async function expectState(v: HTMLElement, key: string, line: string) {
   const el = stateLineOf(v);
-  await expect(el).toHaveAttribute("role", "status");
+  await expect(el.closest('[role="status"]')).not.toBeNull();
   await expect(el.dataset["nodeState"]).toBe(key);
-  await expect(textOf(el)).toBe(line);
-  await expect(v.querySelector(".ds-badge")).toBeNull();
+  await expect(textOf(el)).toContain(line);
+  // The one badge of the view marks the drafted idea that goes on.
+  await expect(
+    [...v.querySelectorAll(".ds-badge")].filter((b) => b.closest("[data-option]") === null),
+  ).toHaveLength(0);
 }
 
+/** The word in the card's header, by the state the view names. */
+const headerFor = (m: Messages, key: string) =>
+  ({
+    agreed: m.business.next.rail.done,
+    given: m.business.next.rail.done,
+    empty: m.business.state.empty,
+    skipped: m.business.state.skipped,
+    waiting: m.business.mark.before,
+    awaitingChoice: m.business.mark.choose,
+  })[key];
+const headerOf = (card: Element) =>
+  textOf(card.querySelector(".ds-node__bar .ds-node__state") as Element);
+
 /**
- * The card at rest (ORV-346 design 5.1 and 5.2, row 23): its state line, then the core idea when one
- * is agreed, and no gate line: the view's description keeps it. A card that waits or holds none is
- * its state line only.
+ * The card at rest (ORV-380 design sections 4 and 6): its state's word in the header, then in the
+ * tray the core idea when one is agreed, or what it waits for, and no gate line: the view's
+ * description keeps it.
  */
 async function expectCard(root: HTMLElement, key: string, line: string, statement?: string) {
   const card = cardOf(root);
-  await expect(card.querySelector<HTMLElement>("[data-node-state]")?.dataset["nodeState"]).toBe(
-    key,
-  );
-  await expect([...card.querySelectorAll<HTMLElement>(".ds-node__body p")].map(textOf)).toEqual(
-    statement === undefined ? [line] : [line, statement.replace(/\s+/g, " ").trim()],
-  );
-  await expect([...card.querySelectorAll("bdi")].map(textOf)).toEqual(
-    statement === undefined ? [] : [statement.replace(/\s+/g, " ").trim()],
-  );
-  for (const gate of [th, en].flatMap((m) => [
-    m.business.state.gate,
-    m.business.coreIdea.gatePassed,
+  const m = [th, en].find((each) => headerFor(each, key) === headerOf(card));
+  await expect(m, `the header reads the word of ${key}: ${headerOf(card)}`).toBeDefined();
+  const tray = card.querySelector(".ds-node__tray") as HTMLElement;
+  if (statement !== undefined) {
+    const own = tray.querySelector(".ds-node-statement__text bdi") as HTMLElement;
+    await expect(textOf(own)).toBe(statement.replace(/\s+/g, " ").trim());
+  } else {
+    await expect(tray.querySelector("bdi")).toBeNull();
+    if (key === "waiting") await expect(textOf(tray)).toBe(line);
+  }
+  for (const gate of [th, en].flatMap((each) => [
+    each.business.state.gate,
+    each.business.coreIdea.gatePassed,
   ])) {
     await expect(textOf(card).includes(gate), `the card holds no gate line: ${gate}`).toBe(false);
   }
@@ -267,7 +327,7 @@ const STATES = (m: Messages): Record<StateKind, [string, string, string, string[
   waiting: ["waiting", waitsFor(m, "positioning"), m.business.state.gate, []],
   open: ["empty", m.business.state.empty, m.business.state.gate, ["writeOwn", "skip"]],
   skipped: ["skipped", m.business.state.skipped, m.business.state.gate, ["writeOwn"]],
-  agreed: ["agreed", m.business.state.agreed, m.business.coreIdea.gatePassed, []],
+  agreed: ["agreed", m.business.state.agreed, m.business.coreIdea.gatePassed, ["change"]],
 });
 
 /**
@@ -389,7 +449,7 @@ async function writtenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
     m.business.positioning.by.own,
   ]);
   await expect(field.querySelector("bdi")?.textContent).toBe(text.statement);
-  await expect(buttonsOf(v)).toHaveLength(0);
+  await expect(choicesOf(v)).toEqual(["change"]);
   await expect(v.querySelector("[data-editor]")).toBeNull();
   await expect(v.querySelector("[data-marks]")).toBeNull();
   await focusedIs(within(field).getByRole("heading", { name: m.business.field.coreIdea }));
@@ -574,7 +634,7 @@ async function skippedPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
     text.statement,
     m.business.positioning.by.own,
   ]);
-  await expect(buttonsOf(v)).toHaveLength(0);
+  await expect(choicesOf(v)).toEqual(["change"]);
 }
 
 export const CoreIdeaSkipped: Story = {
@@ -665,7 +725,7 @@ async function marksPlay(canvasElement: HTMLElement, m: Messages) {
     await expect(textOf(marks[0] as HTMLElement)).toBe(
       fill(m.business.marks.unchecked, { nodes: nodeTitle(m, node) }),
     );
-    await expect(buttonsOf(v)).toHaveLength(0);
+    await expect(choicesOf(v)).toEqual(["change"]);
     await closeViewer(canvasElement);
   }
 }
@@ -709,11 +769,11 @@ function SwitchHost({
   return (
     <Under profile="neutral" mode={mode}>
       <LocaleProvider locale={locale}>
-        <div data-narrow="" className="w-[360px] max-w-full">
+        <div data-narrow="" className="flex h-full w-[360px] max-w-full flex-col">
           <button type="button" data-switch-locale={next} onClick={() => setLocale(next)}>
             {next.toUpperCase()}
           </button>
-          {children(locale)}
+          <div className="min-h-0 flex-1">{children(locale)}</div>
         </div>
       </LocaleProvider>
     </Under>
@@ -791,11 +851,7 @@ async function narrowPlay(canvasElement: HTMLElement, from: Lang) {
     await expectNarrowView(canvasElement, first);
   });
   await userEvent.click(canvasElement.querySelector("[data-switch-locale]") as HTMLElement);
-  await waitFor(() =>
-    expect(
-      textOf(nodeEl(canvasElement, "core-idea").querySelector("[data-node-state]") as Element),
-    ).toBe(second.business.state.agreed),
-  );
+  await waitFor(() => expect(headerOf(cardOf(canvasElement))).toBe(second.business.next.rail.done));
   await expectCard(canvasElement, "agreed", second.business.state.agreed, LONG_CORE_IDEA);
   // 1200 high: the 300 character statement on its plane and the field above it are taller than the
   // viewer of a 760 window, and the glyph clip check reads text inside the scroll viewport.
@@ -832,5 +888,227 @@ export const CoreIdeaNarrowEnglish: Story = {
   play: async ({ canvasElement }) => {
     enter.mockReset();
     await narrowPlay(canvasElement, "en");
+  },
+};
+
+// ----- the brand draft and changing a saved idea (ORV-373 rows 3, 5, 6, 9 and 10) -----
+
+const personalityOnly = (locale: Lang) => [givenEntry(PERSONALITY_ANSWERS[locale])];
+const draftable = (locale: Lang, extra: Partial<Project> = {}): Project => ({
+  gate: "agreed",
+  entries: personalityOnly(locale),
+  drafts: BRAND_DRAFTS[locale],
+  ...extra,
+});
+const optionEl = (v: HTMLElement, n: number) =>
+  v.querySelector<HTMLElement>(`li[data-option="${n}"], [data-option="${n}"]`) as HTMLElement;
+const optionChoice = (v: HTMLElement, choice: "pick" | "edit", n: number) =>
+  v.querySelector<HTMLElement>(`[data-choice="${choice}"][data-option="${n}"]`) as HTMLElement;
+
+/** The three ideas of a draft, each labelled, with the words it rests on and no model id. */
+async function expectIdeas(v: HTMLElement, m: Messages, locale: Lang) {
+  const { options, modelId } = BRAND_DRAFTS[locale];
+  await waitFor(() => expect(v.querySelectorAll("[data-option-statement]")).toHaveLength(3));
+  for (const [i, option] of options.entries()) {
+    const row = optionEl(v, i + 1);
+    await expect(textOf(row)).toContain(option.statement);
+    // ORV-373 sign-off F10: the idea is read at 16 px, not at the size of its footnotes.
+    const idea = row.querySelector("[data-option-statement]") as HTMLElement;
+    await expect(getComputedStyle(idea).fontSize).toBe("16px");
+    await expect(textOf(row)).toContain(m.business.draft.by);
+    await expect(textOf(row)).toContain(option.quotes[0]?.text ?? "");
+    await expect(textOf(row)).not.toContain(m.business.label.yourWords);
+  }
+  await expect(textOf(v)).not.toContain(modelId);
+}
+
+async function pickPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  enter.mockReset();
+  enter.mockResolvedValue({ ok: true });
+  const { v } = await openCore(canvasElement, m);
+  await expect(choicesOf(v)).toEqual(["draft", "writeOwn", "skip"]);
+  await userEvent.click(choiceOf(v, "draft"));
+  await expectIdeas(v, m, locale);
+  await expect(choicesOf(v)).toEqual([
+    "pick",
+    "edit",
+    "pick",
+    "edit",
+    "pick",
+    "edit",
+    "writeOwn",
+    "skip",
+  ]);
+  await expect(choiceOf(v, "writeOwn").dataset["variant"]).toBe("secondary");
+  // No idea yet, so no box for one: focus is on the line over the drafts.
+  await expect(fieldOf(v, "coreIdea")).toBeNull();
+  await focusedIs(within(v).getByText(m.strategy.draftedOptions));
+  await expect(enter).toHaveBeenCalledTimes(0);
+  const statement = BRAND_DRAFTS[locale].options[1]?.statement ?? "";
+  await userEvent.click(optionChoice(v, "pick", 2));
+  await waitFor(() => expect(stateLineOf(v).dataset["nodeState"]).toBe("agreed"));
+  await expect(enter).toHaveBeenCalledTimes(1);
+  await expect(enter).toHaveBeenCalledWith({
+    node: "core-idea",
+    kind: "written",
+    payload: { statement, draft: { id: BRAND_DRAFTS[locale].id, option: 2 } },
+  });
+  await expect(linesOf(fieldOf(v, "coreIdea"))).toEqual([
+    m.business.field.coreIdea,
+    statement,
+    m.business.draft.chosen,
+  ]);
+  await expect(choicesOf(v)).toEqual(["change"]);
+  // ORV-373 sign-off F7: in the editor the label stands under the idea it speaks of.
+  await userEvent.click(choiceOf(v, "change"));
+  const label = v.querySelector<HTMLElement>("[data-drafted-by]") as HTMLElement;
+  const fields = v.querySelectorAll<HTMLElement>("textarea");
+  await expect(fields).toHaveLength(2);
+  const under =
+    label.getBoundingClientRect().top - (fields[1] as HTMLElement).getBoundingClientRect().bottom;
+  await expect(under, "under the idea's field").toBeGreaterThanOrEqual(0);
+  await expect(under).toBeLessThanOrEqual(8);
+  await userEvent.click(choiceOf(v, "cancel"));
+  await closeViewer(canvasElement);
+  await expect(textOf(cardOf(canvasElement))).toContain(m.business.draft.chosen);
+}
+
+export const CoreIdeaDraftPicked: Story = {
+  render: hosted("th", [draftable("th")]),
+  play: async ({ canvasElement }) => {
+    await pickPlay(canvasElement, th, "th");
+  },
+};
+export const CoreIdeaDraftPickedEnglish: Story = {
+  render: hostedEnglish([draftable("en")]),
+  play: async ({ canvasElement }) => {
+    await pickPlay(canvasElement, en, "en");
+  },
+};
+
+async function editPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  enter.mockReset();
+  enter.mockResolvedValue({ ok: true });
+  const { v } = await openCore(canvasElement, m);
+  await expectIdeas(v, m, locale);
+  const statement = BRAND_DRAFTS[locale].options[0]?.statement ?? "";
+  await userEvent.click(optionChoice(v, "edit", 1));
+  const field = () => textareasOf(v)[0] as HTMLTextAreaElement;
+  await focusedIs(field());
+  await expect(textareasOf(v)).toHaveLength(1);
+  await expect(field().value).toBe(statement);
+  await userEvent.click(choiceOf(v, "cancel"));
+  await focusedIs(optionChoice(v, "edit", 1));
+  await userEvent.click(optionChoice(v, "edit", 1));
+  await userEvent.clear(field());
+  await userEvent.click(choiceOf(v, "save"));
+  await waitFor(() =>
+    expect(within(v).getByText(m.business.coreIdea.statementRequired)).toBeVisible(),
+  );
+  await focusedIs(field());
+  await expect(enter).toHaveBeenCalledTimes(0);
+  await userEvent.paste(`${statement}!`);
+  await userEvent.click(choiceOf(v, "save"));
+  await waitFor(() => expect(stateLineOf(v).dataset["nodeState"]).toBe("agreed"));
+  await expect(enter).toHaveBeenCalledTimes(1);
+  await expect(enter).toHaveBeenCalledWith({
+    node: "core-idea",
+    kind: "written",
+    payload: { statement: `${statement}!`, draft: { id: BRAND_DRAFTS[locale].id, option: 1 } },
+  });
+  await expect(textOf(fieldOf(v, "coreIdea"))).toContain(m.business.draft.chosen);
+}
+
+export const CoreIdeaDraftEdited: Story = {
+  render: hosted("th", [draftable("th", { draft: BRAND_DRAFTS.th })]),
+  play: async ({ canvasElement }) => {
+    await editPlay(canvasElement, th, "th");
+  },
+};
+export const CoreIdeaDraftEditedEnglish: Story = {
+  render: hostedEnglish([draftable("en", { draft: BRAND_DRAFTS.en })]),
+  play: async ({ canvasElement }) => {
+    await editPlay(canvasElement, en, "en");
+  },
+};
+
+/** Row 10: Edit opens the two fields filled; an unchanged save makes no call. */
+async function changePlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  enter.mockReset();
+  enter.mockResolvedValue({ ok: true });
+  const text = CORE_IDEA_TEXT[locale];
+  const { v } = await openCore(canvasElement, m);
+  await expect(choicesOf(v)).toEqual(["change"]);
+  await userEvent.click(choiceOf(v, "change"));
+  const fields = () => textareasOf(v) as [HTMLTextAreaElement, HTMLTextAreaElement];
+  await focusedIs(fields()[0]);
+  await expect(fields().map((t) => t.value)).toEqual([text.remember, text.statement]);
+  await userEvent.click(choiceOf(v, "save"));
+  await expect(v.querySelector("[data-editor]")).toBeNull();
+  await expect(enter).toHaveBeenCalledTimes(0);
+  await focusedIs(choiceOf(v, "change"));
+  await userEvent.click(choiceOf(v, "change"));
+  await userEvent.clear(fields()[1]);
+  await userEvent.paste("a\tb");
+  await expect(fields()[1].value).toBe("a b");
+  await userEvent.click(choiceOf(v, "save"));
+  await waitFor(() => expect(v.querySelector("[data-editor]")).toBeNull());
+  await expect(enter).toHaveBeenCalledTimes(1);
+  await expect(enter).toHaveBeenCalledWith({
+    node: "core-idea",
+    kind: "written",
+    payload: { statement: "a b", remember: text.remember },
+  });
+  await expect(textOf(fieldOf(v, "coreIdea").querySelector("bdi") as HTMLElement)).toBe("a b");
+}
+
+const agreedIdea = (locale: Lang): Project => ({
+  gate: "agreed",
+  entries: [
+    ...personalityOnly(locale),
+    coreIdeaEntry(CORE_IDEA_TEXT[locale].statement, CORE_IDEA_TEXT[locale].remember),
+  ],
+});
+export const CoreIdeaChange: Story = {
+  render: hosted("th", [agreedIdea("th")]),
+  play: async ({ canvasElement }) => {
+    await changePlay(canvasElement, th, "th");
+  },
+};
+export const CoreIdeaChangeEnglish: Story = {
+  render: hostedEnglish([agreedIdea("en")]),
+  play: async ({ canvasElement }) => {
+    await changePlay(canvasElement, en, "en");
+  },
+};
+
+/**
+ * ORV-373: a drafted idea is being edited, the step is closed, and a core idea arrives from another
+ * tab. The typed text is still there when the step opens again, in the two fields, and this tab's
+ * save closes them.
+ */
+export const CoreIdeaArrivedElsewhere: Story = {
+  render: hosted("th", [
+    draftable("th", {
+      draft: BRAND_DRAFTS.th,
+      elsewhere: coreIdeaEntry(CORE_IDEA_TEXT.th.statement, CORE_IDEA_TEXT.th.remember),
+    }),
+  ]),
+  play: async ({ canvasElement }) => {
+    enter.mockReset();
+    enter.mockResolvedValue({ ok: true });
+    const { v } = await openCore(canvasElement, th);
+    await userEvent.click(optionChoice(v, "edit", 1));
+    await userEvent.clear(textareasOf(v)[0] as HTMLTextAreaElement);
+    await userEvent.paste("ข้อความที่พิมพ์ไว้");
+    await closeViewer(canvasElement);
+    await userEvent.click(canvasElement.querySelector("[data-elsewhere]") as HTMLElement);
+    const { v: again } = await openCore(canvasElement, th);
+    await expect(stateLineOf(again).dataset["nodeState"]).toBe("agreed");
+    await expect(textareasOf(again).map((t) => t.value)).toEqual(["", "ข้อความที่พิมพ์ไว้"]);
+    await userEvent.click(choiceOf(again, "save"));
+    await waitFor(() => expect(again.querySelector("[data-editor]")).toBeNull());
+    await expect(enter).toHaveBeenCalledTimes(1);
+    await expect(textOf(fieldOf(again, "coreIdea"))).toContain("ข้อความที่พิมพ์ไว้");
   },
 };

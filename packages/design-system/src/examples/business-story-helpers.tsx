@@ -152,3 +152,25 @@ export async function atWindow(width: number, height: number, check: () => Promi
     }
   });
 }
+
+/**
+ * The board screen fills the box it is given (ORV-379): here the whole window, so that its sizes are
+ * the app's. What the story says of its sample stands after it.
+ */
+export function ScreenBox({ note, children }: { note: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      {/* The last child takes the height, also where a story puts its own boundary round it. */}
+      <div className="flex h-dvh flex-col *:last:min-h-0 *:last:flex-1 [&_[data-page]]:h-full">
+        {children}
+      </div>
+      {note}
+    </>
+  );
+}
+
+/** The person's kept choice of an open list (ORV-379 design section 7), for the time of a story. */
+export function openTheList() {
+  window.localStorage.setItem("orv-board-steps", "open");
+  return () => window.localStorage.removeItem("orv-board-steps");
+}

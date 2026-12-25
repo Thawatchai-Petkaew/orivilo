@@ -5,8 +5,10 @@ import {
   FOUNDATION_NODES,
 } from "@orivilo/intent-engine";
 import { describe, expect, it } from "vitest";
+import type { Graph } from "../components/canvas-board/graph";
+import { placeBoard } from "../components/canvas-board/place";
 import { messagesFor } from "../i18n/messages/index";
-import { boardGraphOf, BUSINESS_POSITIONS, BUSINESS_STAGES } from "./business-graph";
+import { boardGraphOf, BUSINESS_POSITIONS, BUSINESS_STAGES, NODE_BOXES } from "./business-graph";
 import { SKIPPED_VIEW, THAI_VIEW } from "./business-fixtures";
 import { nodeTitle } from "./business-text";
 
@@ -81,8 +83,10 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     for (const node of graph.nodes) {
       expect(node.data.open).toEqual({});
       expect(node.data.open).not.toHaveProperty("count");
-      expect(node.data.size).toBe("md");
-      expect(node.data.pad).toBe("text");
+      const small = node.id === "architecture" || node.id === "logo-type";
+      expect(node.data.size).toBe(small ? "sm" : "md");
+      expect(node.data.pad).toBe(node.id === "color" || node.id === "logo-mark" ? "media" : "text");
+      expect(node.data.frame).toHaveProperty("word");
       expect(node.data.status).toBeUndefined();
       expect(node.data.basis).toBeUndefined();
       expect(node.data.source).toBeUndefined();
@@ -100,10 +104,9 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     ]);
     expect([...BUSINESS_EDGES].map(([a, b]) => `${a}>${b}`)).toEqual(W2);
     expect(FOUNDATION_EDGES.map(([a, b]) => `${a}>${b}`)).toEqual(W2_PR3_LOGO.slice(6));
-    // The edges into the three nodes that fixed rules work out are derived (design B9); the rest solid.
+    // Every link is solid: the node's footer says what rules drafted (ORV-380 design section 5).
     for (const edge of graph.edges) {
-      const derived = ["logo-type", "color", "typography"].includes(edge.target);
-      expect(edge.data).toEqual({ meaning: derived ? "derived" : "input", label: false });
+      expect(edge.data).toMatchObject({ meaning: "input", label: false });
     }
     expect(new Set(graph.edges.map((e) => e.id)).size).toBe(20);
   });
@@ -172,7 +175,7 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     ]);
   });
 
-  it("adds Colour with its two edges, one input each, Brand personality above Competitive frame", () => {
+  it("adds Colour with its two edges, one input each, Competitive frame above Brand personality", () => {
     // One node and two edges more than the base board of ORV-295 (T20, spec row 12), Typography
     // (PR 2, T31) and Logo type (PR 3, T39) apart.
     const withoutLater = graph.nodes.filter(
@@ -186,11 +189,10 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     ).toBe(W2_PR3.length + 2);
     const colour = graph.nodes.find((n) => n.id === "color");
     expect(colour?.data.title).toBe(nodeTitle(m, "color"));
-    // The engine lists Competitive frame first (ORV-126 order); the design puts Brand personality in
-    // the upper port, so neither edge crosses at the card (design 2.2).
+    // The rule gives the order the lines arrive in (ORV-380 design section 11).
     expect(colour?.data.inputs.map((p) => [p.id, p.label])).toEqual([
-      ["from-identity-frame", nodeTitle(m, "identity-frame")],
       ["from-competitive-frame", nodeTitle(m, "competitive-frame")],
+      ["from-identity-frame", nodeTitle(m, "identity-frame")],
     ]);
     expect(colour?.data.outputs).toEqual([]);
     expect(
@@ -219,12 +221,12 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     }
   });
 
-  it("gives a node with several sources one input per source, named by it, in column order", () => {
+  it("gives a node with several sources one input per source, named by it, in the order the lines arrive", () => {
     const positioning = graph.nodes.find((n) => n.id === "positioning");
     expect(positioning?.data.inputs.map((p) => [p.id, p.label])).toEqual([
-      ["from-business-core", nodeTitle(m, "business-core")],
-      ["from-audience", nodeTitle(m, "audience")],
       ["from-competitive-frame", nodeTitle(m, "competitive-frame")],
+      ["from-audience", nodeTitle(m, "audience")],
+      ["from-business-core", nodeTitle(m, "business-core")],
     ]);
     // Positioning feeds the three foundation nodes, from the one output (ORV-291, design 2.2).
     expect(positioning?.data.outputs.map((p) => [p.id, p.label])).toEqual([
@@ -351,70 +353,81 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
     ]);
   });
 
-  it("sets the nodes where the design table puts them (ORV-346 design 5A.3)", () => {
-    // Columns of 472 (card 320, edge lane 152), and 500 before Logo type (v1.4: the English pill "Brand
-    // architecture" clears Name's handle on CI's fonts too); Typography sits above Logo mark so no
-    // edge runs behind a card and comes out as if that card fed it. v1.3 (row P1): Name 450, Logo
-    // mark 200 and Brand architecture 620, so a card under another keeps its label plus 8 world px;
-    // v1.7 (row P3): Brand architecture 720, so N12's first view holds its four cards and the stage name.
-    expect(graph.nodes.map((n) => [n.id, n.position.x, n.position.y])).toEqual([
-      ["situation", 0, 236],
-      ["business-core", 472, 236],
-      ["audience", 472, 472],
-      ["competitive-frame", 472, 0],
-      ["positioning", 944, 236],
-      ["identity-frame", 1416, -200],
-      ["architecture", 1416, 720],
-      ["name", 1896, 450],
-      ["core-idea", 1896, 220],
-      ["logo-type", 2396, 400],
-      ["logo-mark", 2868, 200],
-      ["color", 2396, 40],
-      ["typography", 2868, -120],
-    ]);
+  it("sets the nodes where the rule puts them, and gives each link its way", () => {
+    const placed = placeBoard({
+      stages: BUSINESS_STAGES.map((stage) => stage.id),
+      nodes: [...BUSINESS_NODES, ...FOUNDATION_NODES].map((id) => ({
+        id,
+        stage: BUSINESS_STAGES.find((stage) => stage.nodes.includes(id))?.id ?? "",
+        ...NODE_BOXES[id],
+      })),
+      links: [...BUSINESS_EDGES, ...FOUNDATION_EDGES],
+    });
+    expect(Object.fromEntries(graph.nodes.map((n) => [n.id, n.position]))).toEqual(placed.at);
     expect(Object.keys(BUSINESS_POSITIONS)).toEqual([...BUSINESS_NODES, ...FOUNDATION_NODES]);
-  });
-
-  it("leaves 180 world px between Name and Logo type, so the English pill 'Brand architecture' clears Name's handle on CI's fonts (v1.4)", () => {
-    // 6.0 world px on CI's fonts and 10.4 on the Mac's with the lane at 160; 20 more in each.
-    const at = BUSINESS_POSITIONS as Record<string, { x: number }>;
-    expect((at["logo-type"]?.x ?? NaN) - ((at.name?.x ?? NaN) + 320)).toBe(180);
-    expect((at.name?.x ?? NaN) - ((at.architecture?.x ?? NaN) + 320)).toBe(160);
-  });
-
-  it("keeps a card under another at its label plus 8 world px at the board's least first-view zoom (row P1)", () => {
-    // A label keeps 23.5 screen px at any zoom under 1: 23.5 / 0.62 = 38 world px at the least zoom of
-    // N1 at 1280 by 800, so the bound is 46. The tallest card each upper node reaches (design 5A.3).
-    const tallest = {
-      "competitive-frame": 175,
-      "business-core": 175,
-      "identity-frame": 175,
-      "core-idea": 175,
-      color: 201,
-      typography: 218,
-    } as const;
-    const pairs = [
-      ["competitive-frame", "business-core"],
-      ["business-core", "audience"],
-      ["identity-frame", "architecture"],
-      ["core-idea", "name"],
-      ["color", "logo-type"],
-      ["typography", "logo-mark"],
-    ] as const;
-    for (const [upper, lower] of pairs) {
-      const at = BUSINESS_POSITIONS as Record<string, { x: number; y: number }>;
-      const gap = (at[lower]?.y ?? NaN) - ((at[upper]?.y ?? NaN) + tallest[upper]);
-      expect(gap, `${lower} under ${upper}`).toBeGreaterThanOrEqual(46);
+    expect(placed.crossings).toBe(0);
+    for (const edge of graph.edges) {
+      expect(edge.data?.way).toEqual(placed.ways[`${edge.source}>${edge.target}`]);
+    }
+    // Ports from top to bottom as the lines arrive.
+    for (const node of graph.nodes) {
+      const sources = node.data.inputs.map((p) =>
+        p.id === "in"
+          ? graph.edges.find((e) => e.target === node.id)?.source
+          : p.id.slice("from-".length),
+      );
+      expect(sources).toEqual(placed.inputs[node.id] ?? []);
     }
   });
 
-  it("is the same graph for a project that skipped answers, and is deterministic", () => {
-    expect(boardGraphOf(SKIPPED_VIEW, m)).toEqual(graph);
+  it("gives each node the width and the room of design sections 7, 11 and 16", () => {
+    const rooms = Object.entries(NODE_BOXES).map(([id, box]) => `${id} ${box.width} ${box.room}`);
+    expect(rooms).toEqual([
+      "situation 320 360",
+      "business-core 320 360",
+      "audience 320 360",
+      "competitive-frame 320 248",
+      "positioning 320 416",
+      "identity-frame 320 496",
+      "architecture 240 296",
+      "name 320 304",
+      "core-idea 320 368",
+      "logo-type 240 296",
+      "logo-mark 320 376",
+      "color 320 320",
+      "typography 320 304",
+    ]);
+  });
+
+  it("stands the 13 where design section 11 says", () => {
+    expect(graph.nodes.map((n) => `${n.id} ${n.position.x} ${n.position.y}`)).toEqual([
+      "situation 0 896",
+      "business-core 416 1104",
+      "audience 416 672",
+      "competitive-frame 416 352",
+      "positioning 832 728",
+      "identity-frame 1248 312",
+      "architecture 1248 1064",
+      "name 1664 920",
+      "core-idea 1664 480",
+      "logo-type 2080 984",
+      "logo-mark 2496 832",
+      "color 2080 0",
+      "typography 2080 392",
+    ]);
+  });
+
+  it("is the same board for a project that skipped answers, and is deterministic", () => {
+    const shape = (g: Graph) => ({
+      edges: g.edges,
+      nodes: g.nodes.map(({ id, position, data }) => [id, position, data.inputs, data.outputs]),
+    });
+    expect(shape(boardGraphOf(SKIPPED_VIEW, m))).toEqual(shape(graph));
     expect(boardGraphOf(THAI_VIEW, m)).toEqual(graph);
   });
 });
 
-describe("node kinds and edge meanings by stage (design 5A.1, B9)", () => {
+describe("node kinds by stage (design 5A.1)", () => {
   const graph = boardGraphOf(THAI_VIEW, messagesFor("en"));
 
   it("gives each node the kind of its stage: knowledge, direction, artifact", () => {
@@ -426,20 +439,6 @@ describe("node kinds and edge meanings by stage (design 5A.1, B9)", () => {
         );
       }
     }
-  });
-
-  it("derives exactly the edges into Logo type, Colour and Typography", () => {
-    expect(
-      graph.edges
-        .filter((e) => e.data?.meaning === "derived")
-        .map((e) => `${e.source}>${e.target}`),
-    ).toEqual([
-      "architecture>logo-type",
-      "name>logo-type",
-      "competitive-frame>color",
-      "identity-frame>color",
-      "identity-frame>typography",
-    ]);
   });
 });
 

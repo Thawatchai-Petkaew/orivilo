@@ -174,12 +174,22 @@ export { Textarea, type TextareaProps } from "./textarea/Textarea";
 export { Tooltip, type TooltipProps, TooltipProvider } from "./tooltip/Tooltip";
 export {
   type BoardVariant,
+  type BoardCorner,
+  type BoardFree,
+  type BoardGround,
   CanvasBoard,
   type CanvasBoardProps,
   type CommandContext,
   GRID_UNIT,
   MINIMAP_FROM,
 } from "./canvas-board/CanvasBoard";
+export {
+  placeBoard,
+  type Placed,
+  type PlaceInput,
+  type PlaceNode,
+  type Way,
+} from "./canvas-board/place";
 export {
   type BoardContextValue,
   type BoardTool,
@@ -226,6 +236,9 @@ export {
   feedsRunning,
   type Graph,
   type NodeContent,
+  type NodeFrame,
+  type NodeFrameState,
+  type NodeGlyph,
   type NodeSize,
   type NodeStep,
   nodeLabel,
@@ -236,6 +249,10 @@ export {
 } from "./canvas-board/graph";
 export { CanvasEdge, type CanvasEdgeProps } from "./canvas-edge/CanvasEdge";
 export { CanvasNode, type CanvasNodeProps } from "./canvas-node/CanvasNode";
+export { NodeStateMark, type NodeStateMarkProps } from "./canvas-node/NodeStateMark";
+export { NodeQuotes, type NodeQuote, type NodeQuotesProps } from "./node-quotes/NodeQuotes";
+export { NodeStatement, type NodeStatementProps } from "./node-statement/NodeStatement";
+export { NodeScales, type NodeScalesProps, type ScaleRow } from "./node-scales/NodeScales";
 export { NodePort, type NodePortProps, type PortState } from "./node-port/NodePort";
 export { Kbd, type KbdProps, keyWord, shortcutWords } from "./kbd/Kbd";
 export {
@@ -255,6 +272,7 @@ export {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   type MenuItemProps,
+  type DropdownMenuItemProps,
 } from "./dropdown-menu/DropdownMenu";
 export {
   ContextMenu,
