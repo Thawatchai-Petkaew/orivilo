@@ -1,7 +1,7 @@
 ---
 issue: ORV-388
 spec: docs/specs/ORV-388/spec.md v1
-version: 1
+version: 1.1
 author: strategy thread
 date: 2026-12-25
 ---
@@ -254,7 +254,7 @@ export function previewOf(
 - **One card that can be used for each node.** A new one closes the older one, also one that is still being drafted; its answer is dropped when it comes.
 - **`from`** is the id of the node's open proposal, else null.
 - **Row 11.** The page keeps the view it had when the proposal came. At every new view it asks `boardDiff(then, now)`: the node itself or an answer of the form among `changed` closes the card, except while the card's own save is running; anything else changes the second fact to the line "the board has changed since". When the server's `now` is not what the page shows, the page reads the board again before the card opens.
-- **After "use":** the same save and the same refresh as a pick on the node. `ok` turns the card to "used", and the counts join when the new view is there. "Show on the board" picks the node and brings it and the marked nodes into view.
+- **After "use":** the same save and the same refresh as a pick on the node. `ok` turns the card to "used", and the counts join when the new view is there. "Show on the board" folds the conversation, picks the node and brings it and the marked nodes into view (`design.md` section 5).
 - `earlier[]` of the next question gains an optional `proposal: { node, text, used }`, so that the chat can answer "why this word?". `text` is the proposal in words, at most 600 characters, counted in the same 12,000.
 
 ## 12. Prompt 3 of the chat
@@ -336,4 +336,5 @@ Also: `docs/specs/ORV-369/spec.md` and `tech.md` section 12 (slice b lives here 
 
 ## Changelog
 
+- v1.1 (2026-12-25): "show on the board" folds the conversation first (section 11, `design.md` v1.1).
 - v1 (2026-12-25): first version.
