@@ -536,8 +536,9 @@ const targetsOf = (card: HTMLElement): [string, Element][] => [
   ["empty padding", paddingPoint(card)],
 ];
 
+// At the size of a desk, where the first view holds the told card beside Positioning.
 export const PressAnywhereSituation: Story = nextStory("N1", "th", (root, m) =>
-  gesturesPlay(root, m, "situation", targetsOf),
+  atWindow(1440, 900, () => gesturesPlay(root, m, "situation", targetsOf)),
 );
 
 export const PressAnywhereBrandPersonality: Story = nextStory("N4", "th", (root, m) =>

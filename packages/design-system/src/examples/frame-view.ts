@@ -2,22 +2,13 @@
 
 import { useStoreApi } from "@xyflow/react";
 import { useEffect, useState } from "react";
-import {
-  type CardBox,
-  FAR_NAME,
-  type FrameGraph,
-  stageNameBoxes,
-  stageNameId,
-  WHOLE_ZOOM,
-  wholeCardView,
-  wholePadding,
-  type WholeView,
-  withStageNames,
-} from "./next-step";
+import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
+import { firstView, type View } from "./board-view";
+import { FAR_NAME, wholePadding } from "./next-step";
 
 /**
  * What the two framers of the board read from the drawn board (ORV-346 design 3.4, ORV-368 design
- * section 4): the view that shows a set of cards whole, the fonts and the height the dock covers.
+ * section 4): the first view of the board, the fonts and the height the dock covers.
  */
 
 /** A count that grows when a font arrives: it changes a card's lines and the dock's buttons. */
@@ -52,72 +43,55 @@ export function useDockCover(dom: HTMLElement | null, ready: boolean): number {
   return cover;
 }
 
-/** The view of `wholeCardView` for `ids`, from the boxes as they are measured now. */
+/**
+ * The first view (`firstView` of `board-view.ts`, ORV-379 design section 5), from the boxes as they
+ * are measured now, in the pane less its padding and the dock. `all` says that it shows every card.
+ */
 export function findView({
   store,
-  dom,
   narrow,
   cover,
   ids,
-  named,
-  stages,
-  zmin = WHOLE_ZOOM.min,
+  end = false,
 }: {
   store: ReturnType<typeof useStoreApi>;
-  dom: HTMLElement;
   narrow: boolean;
   cover: number;
+  /** The framed set, the named card first. */
   ids: readonly string[];
-  /** The node whose stage name comes too when that costs little. */
-  named: string | null;
-  stages: FrameGraph["stages"];
-  zmin?: number | undefined;
-}): WholeView {
+  /** The run is over: the brand is seen as a whole. */
+  end?: boolean | undefined;
+}): { view: View; all: boolean } | null {
   const { nodeLookup, width, height } = store.getState();
-  const cards: CardBox[] = [...nodeLookup.values()].map((n) => ({
+  const cards = [...nodeLookup.values()].map((n) => ({
     id: n.id,
     x: n.internals.positionAbsolute.x,
     y: n.internals.positionAbsolute.y,
     w: n.measured.width ?? 0,
     h: n.measured.height ?? 0,
-    label: FAR_NAME,
   }));
-  // Every stage name is one more box that must be whole or outside the board (design 3.4).
-  const boxes = [...cards, ...stageNameBoxes(cards, stages)];
-  const paneBox = dom.getBoundingClientRect();
-  // The board's own border stands around the pane: a card there still shows (row 21 reads the board box).
-  const boardBox = dom.parentElement?.getBoundingClientRect();
-  const edge = boardBox === undefined ? 0 : Math.max(0, paneBox.left - boardBox.left);
-  const dockBox = dom
-    .querySelector<HTMLElement>(".react-flow__panel.bottom")
-    ?.getBoundingClientRect();
-  const find = (framed: readonly string[]) =>
-    wholeCardView(
-      boxes,
-      framed,
-      { w: width, h: height },
-      wholePadding(narrow, cover),
-      dockBox
-        ? {
-            left: dockBox.left - paneBox.left,
-            top: dockBox.top - paneBox.top,
-            right: dockBox.right - paneBox.left,
-            bottom: dockBox.bottom - paneBox.top,
-          }
-        : null,
-      narrow ? WHOLE_ZOOM.narrow : WHOLE_ZOOM.wide,
-      zmin,
-      narrow ? "top" : "centre",
-      edge,
-    );
-  // A stage framed whole brings its name. The named node's own stage name comes too when that
-  // costs at most 0.02 of zoom (design 3.4); narrower, the card alone keeps the top.
-  const base = withStageNames(ids, stages);
-  const placed = find(base);
-  const own = stages.find((stage) => named !== null && stage.nodes.includes(named));
-  if (!narrow && own !== undefined && !base.includes(stageNameId(own.id))) {
-    const withOwn = find([...base, stageNameId(own.id)]);
-    if (withOwn.whole && (!placed.whole || placed.zoom - withOwn.zoom <= 0.02)) return withOwn;
-  }
-  return placed;
+  const pad = wholePadding(narrow, cover);
+  const free = {
+    x: pad.left,
+    y: pad.top,
+    w: width - pad.left - pad.right,
+    h: height - pad.top - pad.bottom,
+  };
+  const view = firstView({
+    cards,
+    framed: ids,
+    free,
+    // From far a card keeps its name over it, at one size on screen.
+    name: (zoom) => (zoom < FAR_ZOOM ? FAR_NAME : 0),
+    end,
+  });
+  if (view === null) return null;
+  const all = cards.every(
+    (c) =>
+      c.x * view.zoom + view.x >= free.x - 0.5 &&
+      (c.x + c.w) * view.zoom + view.x <= free.x + free.w + 0.5 &&
+      c.y * view.zoom + view.y >= free.y - 0.5 &&
+      (c.y + c.h) * view.zoom + view.y <= free.y + free.h + 0.5,
+  );
+  return { view, all };
 }

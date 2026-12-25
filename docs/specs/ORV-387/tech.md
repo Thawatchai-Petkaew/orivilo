@@ -38,14 +38,14 @@ A level line that takes a port's height (step 5) moves 8 without looking at its 
 | Sentence of seven lines, of five, a name | 416, 361, 300 | 416, 368, 304 |
 | Scales, the words or a draft quoted whole | 496 | 496 |
 | Picture of a kind | 290 | 296 |
-| Logo mark, colour, type | 367, 263, 296 | 376, 296, 304 |
+| Logo mark, colour, type | 367, 302, 296 | 376, 320, 304 |
 | Later, set by their own cards. Used here to try the rule | | wording 336, mood board 360, brand in use 560 wide and 360, book 480 wide and 416, a chapter 264 |
 
 ### Tried on 13 and on 20 nodes
 
 `mock/board-13-th-dark.png`, `mock/board-13-en-light.png`, `mock/board-20-th-dark.png`, `mock/board-20-th-light.png`. The 20 are today's 13 and seven to come: brand words (ORV-376), mood board (ORV-370), brand in use (ORV-371), the Brand Book and three chapters (ORV-361), with ORV-364's link from colour to logo mark.
 
-The pictures, the sizes and the zooms below are the tried rule's, on the rooms before they were measured on the built bodies. With the measured rooms the built rule keeps 0 and 5 crossings; the 13 take 2816 x 1448 board px of cards and the 20 take 4464 x 2288. `place.test.ts` holds both sets of places.
+The pictures, the sizes and the zooms below are the tried rule's, on the rooms before they were measured on the built bodies. With the measured rooms the built rule keeps 0 and 5 crossings; the 13 take 2816 x 1464 board px of cards and the 20 take 4464 x 2304. `place.test.ts` holds both sets of places.
 
 <!-- prettier-ignore -->
 | | 13 nodes, 20 links | 20 nodes, 32 links |
@@ -59,7 +59,7 @@ The pictures, the sizes and the zooms below are the tried rule's, on the rooms b
 
 - Drawn and measured on 40 boards (the 13 in four moments of the run and the 20 in one, in Thai and English, in windows of 1280 x 800 to 2560 x 1318): no label, card or stage name lies on another, and no line runs under a card.
 - 500 made-up boards of 5 to 25 nodes, seeded: none with a fault.
-- **13 nodes, the places the built rule gives:** situation 0, 880; market 416, 336; audience 416, 656; business core 416, 1088; Positioning 832, 712; personality 1248, 296; architecture 1248, 1048; core idea 1664, 464; name 1664, 904; colour 2080, 0; typography 2080, 368; logo type 2080, 960; logo mark 2496, 808.
+- **13 nodes, the places the built rule gives:** situation 0, 896; market 416, 352; audience 416, 672; business core 416, 1104; Positioning 832, 728; personality 1248, 312; architecture 1248, 1064; core idea 1664, 480; name 1664, 920; colour 2080, 0; typography 2080, 392; logo type 2080, 984; logo mark 2496, 832.
 - **What a new node needs:** a stage, a width, its body's room, and its links in the engine. No coordinates, no port order. `BUSINESS_POSITIONS` keeps its name and its keys in path order and is worked out once when the module loads; `INPUT_ORDER` and `DERIVED_TARGETS` go.
 - **The lines round the parts of the board** are ORV-379's (`stage-lines.tsx`, dashed, 40 px round the cards, the name inside). Two of them fit in a lane of 96 with 16 to spare. This layout asks two things of them: the line of a link that passes a part lies inside it, and under zoom 0.65 the top edge stands high enough for the far name of the first card (24 px on screen) and the part's own name over it. The pictures here draw them closer, with the name outside.
 - **The frames of the run get smaller, because the cards now hold the work.** Positioning with the four told nodes is 1152 x 1006 with the sample's answers; today it is about 1264 x 640. In ORV-379's free part, with the line and the small map there:

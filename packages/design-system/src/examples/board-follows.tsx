@@ -2,7 +2,8 @@
 
 import { useReactFlow, useStore, useStoreApi } from "@xyflow/react";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { centreOn, leastPanTo, type PanZoom } from "./next-step";
+import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
+import { centreOn, FAR_NAME, leastPanTo, type PanZoom } from "./next-step";
 
 /** How long a pan to an opened node takes (design 4). */
 const PAN_MS = 200;
@@ -68,7 +69,6 @@ export function BoardFollows({ aim }: { aim: StepAim | null }) {
         const paneBox = dom.getBoundingClientRect();
         const dock = dom.querySelector<HTMLElement>(".react-flow__panel.bottom");
         const cover = dock ? Math.max(0, paneBox.bottom - dock.getBoundingClientRect().top) : 0;
-        const label = dom.querySelector<HTMLElement>(".react-flow__node .ds-node__label");
         // The run's floating line covers the pane's head: an opened card stays clear of it.
         const float = dom.closest("[data-board-box]")?.querySelector("[data-run-float]");
         const head = float ? Math.max(0, float.getBoundingClientRect().bottom - paneBox.top) : 0;
@@ -78,7 +78,8 @@ export function BoardFollows({ aim }: { aim: StepAim | null }) {
           y: node.internals.positionAbsolute.y,
           w: node.measured.width ?? 0,
           h: node.measured.height ?? 0,
-          label: label ? label.getBoundingClientRect().height / Math.max(1, zoom) : 0,
+          // From far a card opened from the board keeps its name over it; the list zooms in.
+          label: from === "node" && zoom < FAR_ZOOM ? FAR_NAME : 0,
         };
         const pane = { w: paneBox.width, h: paneBox.height };
         const next =

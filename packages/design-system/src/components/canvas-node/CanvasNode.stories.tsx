@@ -1988,9 +1988,12 @@ async function expectStates(root: HTMLElement, words: FramedLang) {
   await expect(shapes.size).toBe(7);
   await expect(card(root, "drafting")).toHaveAttribute("aria-busy", "true");
   await expect(card(root, "done")).not.toHaveAttribute("aria-busy");
-  // The footer of a draft keeps its room and shows nothing; a failed node has its action only.
+  // The footer of a node being drafted keeps its room and says who made what stands, when the
+  // caller passes it, with no button (ORV-370 design 6.4); a failed node has its action only.
   const foot = part(root, "drafting", ".ds-node__foot");
-  await expect(foot.childElementCount).toBe(0);
+  await expect(foot.childElementCount).toBe(1);
+  await expect(foot.querySelector(".ds-node__made")).toHaveTextContent(FRAMED[words].ai);
+  await expect(foot.querySelector("button")).toBeNull();
   await expect(foot.offsetHeight).toBe(32);
   await expect(part(root, "drafting", ".ds-node__tray .ds-skeleton")).toBeInTheDocument();
   await expect(card(root, "failed").querySelector(".ds-node__made")).toBeNull();

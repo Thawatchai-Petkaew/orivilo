@@ -8,6 +8,7 @@ import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessBoardScreen } from "./business-board";
 import { en, expectFitsAt360, FixtureNote, inEnglish, textOf, th } from "./business-story-helpers";
+import { NODE_BOXES } from "./business-graph";
 import { nodeTitle } from "./business-text";
 import { GLIDE_AFTER_MS, GLIDE_MS } from "./run-frame";
 import { sourcesOf } from "./logo-mark-fixtures";
@@ -151,11 +152,35 @@ const seen = (root: ParentNode, id: string) => {
   );
 };
 
-/** No card's title is cut while the run is on (design D1). */
+/**
+ * No card's title is cut while the run is on (design D1): near, the header's name is no wider than
+ * its box; from far, the name over the card shows.
+ */
 async function noCutTitles(root: HTMLElement) {
+  const far = root.querySelector(".ds-board")?.hasAttribute("data-far") ?? false;
+  const names = [
+    ...root.querySelectorAll<HTMLElement>(
+      far ? ".react-flow__node .ds-node__far-name" : ".react-flow__node .ds-node__name",
+    ),
+  ];
+  await expect(names).toHaveLength(Object.keys(NODE_BOXES).length);
   await expect(
-    [...root.querySelectorAll(".react-flow__node [data-cut]")].map((el) => textOf(el)),
+    names
+      .filter((el) =>
+        far ? el.getBoundingClientRect().width === 0 : el.scrollWidth > el.clientWidth,
+      )
+      .map((el) => textOf(el)),
   ).toEqual([]);
+}
+
+/** A body never takes a card over its room (design section 11). */
+async function expectRooms(root: HTMLElement) {
+  for (const [id, { room }] of Object.entries(NODE_BOXES)) {
+    const node = card(root, id).querySelector(".ds-node") ?? card(root, id);
+    await expect((node as HTMLElement).offsetHeight, `${id} stays in its room`).toBeLessThanOrEqual(
+      room,
+    );
+  }
 }
 
 async function startPlay(root: HTMLElement, m: Messages, onStop: unknown) {
@@ -256,6 +281,7 @@ async function donePlay(root: HTMLElement, m: Messages) {
   await expect(markOf(root, "color")).toHaveAttribute("data-state", "waiting");
   await framed(root);
   await noCutTitles(root);
+  await expectRooms(root);
   const open = within(region(root) as HTMLElement).getByRole("button", {
     name: fill(m.business.next.open, { node: nodeTitle(m, "positioning") }),
   });
@@ -484,8 +510,9 @@ export const FillsLeftToRight: Story = {
     await atWindow(1280, 800, async () => {
       await ready(canvasElement);
       await framed(canvasElement);
-      await expect(seen(canvasElement, "positioning")).toBe(true);
-      await expect(seen(canvasElement, "situation")).toBe(true);
+      await expect(seen(canvasElement, "positioning"), "positioning is framed").toBe(true);
+      // What feeds Positioning, as far as it fits at a size to read.
+      await expect(seen(canvasElement, "business-core"), "business-core is framed").toBe(true);
       const first = viewport(canvasElement);
       await advance(canvasElement);
       if (!still()) await expect(fadesOf(canvasElement, "positioning")).toEqual([0]);
@@ -493,8 +520,9 @@ export const FillsLeftToRight: Story = {
       await expect(viewport(canvasElement)).toBe(first);
       await waitFor(() => expect(viewport(canvasElement)).not.toBe(first), { timeout: 4_000 });
       await framed(canvasElement);
-      for (const id of ["positioning", "identity-frame", "core-idea"])
-        await expect(seen(canvasElement, id)).toBe(true);
+      // The card being made and what feeds it: Core idea comes too where the board is wide enough.
+      for (const id of ["identity-frame", "positioning"])
+        await expect(seen(canvasElement, id), `${id} is framed`).toBe(true);
     });
   },
 };
@@ -810,7 +838,7 @@ export const NarrowBoardAtLaptopWidth: Story = {
       const pane = canvasElement.querySelector(".react-flow") as HTMLElement;
       await expect(pane.getBoundingClientRect().width).toBeLessThan(640);
       const zoom = Number(/scale\(([\d.]+)\)/.exec(viewport(canvasElement))?.[1]);
-      await expect(zoom).toBeGreaterThanOrEqual(0.6);
+      await expect(zoom).toBeGreaterThanOrEqual(0.7 - 1e-6);
       await expect(seen(canvasElement, "identity-frame")).toBe(true);
     });
   },

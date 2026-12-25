@@ -3057,3 +3057,13 @@ describe("the viewer's focus mark is scoped to its own region (ORV-325 R3-I.5)",
     );
   });
 });
+
+// ORV-380 row 4 on the window ground (ORV-379 design 21.5): a port's dot takes no pointer there, so
+// the card under the pointer tells the names of its ports.
+describe("a port's name on the window ground", () => {
+  it("shows by the card's own hover", () => {
+    expect(css).toContain(
+      '.ds-board[data-ground="window"] .react-flow__node:hover .ds-node[data-frame] .ds-port__label {\n  visibility: visible;\n}',
+    );
+  });
+});

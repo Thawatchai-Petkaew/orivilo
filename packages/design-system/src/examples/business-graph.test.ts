@@ -394,26 +394,26 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
       "core-idea 320 368",
       "logo-type 240 296",
       "logo-mark 320 376",
-      "color 320 296",
+      "color 320 320",
       "typography 320 304",
     ]);
   });
 
   it("stands the 13 where design section 11 says", () => {
     expect(graph.nodes.map((n) => `${n.id} ${n.position.x} ${n.position.y}`)).toEqual([
-      "situation 0 880",
-      "business-core 416 1088",
-      "audience 416 656",
-      "competitive-frame 416 336",
-      "positioning 832 712",
-      "identity-frame 1248 296",
-      "architecture 1248 1048",
-      "name 1664 904",
-      "core-idea 1664 464",
-      "logo-type 2080 960",
-      "logo-mark 2496 808",
+      "situation 0 896",
+      "business-core 416 1104",
+      "audience 416 672",
+      "competitive-frame 416 352",
+      "positioning 832 728",
+      "identity-frame 1248 312",
+      "architecture 1248 1064",
+      "name 1664 920",
+      "core-idea 1664 480",
+      "logo-type 2080 984",
+      "logo-mark 2496 832",
       "color 2080 0",
-      "typography 2080 368",
+      "typography 2080 392",
     ]);
   });
 

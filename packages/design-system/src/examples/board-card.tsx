@@ -50,11 +50,15 @@ const QUOTED: Record<string, readonly Told["fields"][number]["field"][]> = {
   "competitive-frame": ["competitive-frame.alternatives"],
 };
 
+/** Whether the saved personality is in the person's own words, not a draft of AI's they took. */
+const ownWords = (node: Identity): boolean => node.by?.label === "business.positioning.by.own";
+
 /** Every answer the person gave, which their marked words are read from. */
 function answersOf(view: BusinessView): string[] {
   const texts = view.nodes.flatMap((n) => n.fields.map((f) => f.answer?.text));
   for (const node of view.foundation) {
-    if (node.id === "identity-frame") texts.push(node.person ?? undefined, node.never ?? undefined);
+    if (node.id === "identity-frame" && ownWords(node))
+      texts.push(node.person ?? undefined, node.never ?? undefined);
     if (node.id === "core-idea") texts.push(node.remember ?? undefined);
   }
   return texts.filter((text) => text !== undefined);
@@ -89,17 +93,25 @@ function Ask({ view, id }: { view: BusinessView; id: string }) {
       case "identity-frame":
         return question.person;
       case "architecture":
-        return question.subBrands;
+        // Answered "yes": the answer is kept, and this version goes no further.
+        return node?.id === "architecture" && node.subBrands !== null
+          ? m.business.architecture.notInVersion
+          : question.subBrands;
       case "name":
         return m.business.name.give;
       case "core-idea":
-        return question.remember;
+        return node?.id === "core-idea" && node.remember !== null
+          ? m.business.positioning.writeOwn
+          : question.remember;
       case "logo-type":
         return question.appIcon;
       case "logo-mark":
         return m.business.logoMark.draw;
       case "color":
-        return question.lineup;
+        if (node?.id !== "color" || node.lineup === null) return question.lineup;
+        return node.needsPersonality
+          ? m.business.color.needsPersonality
+          : m.business.color.notDecided;
       default:
         return question.scripts;
     }
@@ -107,12 +119,13 @@ function Ask({ view, id }: { view: BusinessView; id: string }) {
   return <p className="text-body-sm text-text-secondary">{asks()}</p>;
 }
 
-function Scales({ view, node, loading }: { view: BusinessView; node: Identity; loading: boolean }) {
+function Scales({ view, node, mark }: { view: BusinessView; node: Identity; mark: NodeMark }) {
   const m = useMessages();
   const locale = useLocale();
   const identity = m.business.identity;
+  const loading = mark.kind === "making";
   const given = node.person !== null || node.never !== null || node.axes !== null;
-  const draft = given ? null : node.draft;
+  const draft = given || !draftReplacesValue(mark) ? null : node.draft;
   if (!loading && !given && draft === null) return <Ask view={view} id={node.id} />;
   // The person's words where they gave them, else the draft's: as tags, or quoted whole.
   const words = draft?.words ?? [];
@@ -123,8 +136,8 @@ function Scales({ view, node, loading }: { view: BusinessView; node: Identity; l
   return (
     <NodeScales
       traits={tags ?? []}
-      said={tags === null && whole !== null ? { text: whole, own: given } : null}
-      wordsLabel={m.business.field.personality}
+      said={tags === null && whole !== null ? { text: whole, own: given && ownWords(node) } : null}
+      wordsLabel={m.business.field.person}
       avoid={{ label: m.business.field.never, text: given ? node.never : (draft?.never ?? null) }}
       missing={m.business.state.empty}
       scales={
@@ -210,7 +223,7 @@ function Worked({
   const lines = <NodeQuotes fields={[]} missing="" loading />;
   switch (node.id) {
     case "identity-frame":
-      return <Scales view={view} node={node} loading={loading} />;
+      return <Scales view={view} node={node} mark={mark} />;
     case "name": {
       if (loading) return <NodeStatement text="" loading />;
       const text = node.name ?? node.drafted;
@@ -220,7 +233,7 @@ function Worked({
       if (loading) return <NodeStatement text="" loading />;
       const option = node.options?.items[0]?.statement;
       const written = node.statement?.text;
-      const text = drafted ? (option ?? written) : (written ?? option);
+      const text = drafted ? (option ?? written) : written;
       return text === undefined ? (
         ask
       ) : (
@@ -311,7 +324,7 @@ function Positioning({ view, mark }: { view: BusinessView; mark: NodeMark }) {
   if (mark.kind === "making") return <NodeStatement text="" loading />;
   const option = view.positioning.options?.items[0]?.statement;
   const agreed = view.positioning.statement?.text;
-  const text = draftReplacesValue(mark) ? (option ?? agreed) : (agreed ?? option);
+  const text = draftReplacesValue(mark) ? (option ?? agreed) : agreed;
   return text === undefined ? (
     <Ask view={view} id="positioning" />
   ) : (

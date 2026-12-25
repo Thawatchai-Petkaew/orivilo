@@ -157,7 +157,7 @@ Checked: with reduced motion on, the only running animation on a board that draf
 `mock/touch-th-light.png` and `mock/touch-en-dark.png`: a port under the pointer, the node reached by key, the node open, its menu.
 
 - **Port.** `NodePort` with its glyph, 16 px, ringed in the board's ground. The first centre is 32 px under the card's top, on the header; the pitch is 24 (`space.grid-gap`). An output port stands only where a link leaves.
-- **Its name:** "จาก {title}: {kind}" / "From {title}: {kind}" for an input, "ส่งต่อ: {kind}" / "Passes on: {kind}" for the output, `kind` from `CANVAS_WORDS.port`. The pill shows for the one dot under the pointer, and for every dot of a node reached by key. It has no block padding, so two at a pitch of 24 do not touch. The accessible name is the same text.
+- **Its name:** "จาก {title}: {kind}" / "From {title}: {kind}" for an input, "ส่งต่อ: {kind}" / "Passes on: {kind}" for the output, `kind` from `CANVAS_WORDS.port`. The pill shows for the one dot under the pointer, and for every dot of a node reached by key. On a board that is the window's own ground a dot takes no pointer (ORV-379 design 21.5), so there a card under the pointer shows the names of all its dots. It has no block padding, so two at a pitch of 24 do not touch. The accessible name is the same text.
 - `layoutPills` leaves these names alone: today it hides a pill that meets a card, and a name the person asks for must come.
 
 <!-- prettier-ignore -->
@@ -392,7 +392,7 @@ The right half of `mock/frame.png`.
 | Sentence of seven lines, of five, a name | 416, 361, 300 | 416, 368, 304 |
 | Scales, the words or a draft quoted whole | 496 | 496 |
 | Picture of a kind | 290 | 296 |
-| Logo mark, colour, type | 367, 263, 296 | 376, 296, 304 |
+| Logo mark, colour, type | 367, 302, 296 | 376, 320, 304 |
 | Later, set by their own cards. Used here to try the rule | | wording 336, mood board 360, brand in use 560 wide and 360, book 480 wide and 416, a chapter 264 |
 
 ### Tried on 13 and on 20 nodes
@@ -411,7 +411,7 @@ The right half of `mock/frame.png`.
 
 - Drawn and measured on 40 boards (the 13 in four moments of the run and the 20 in one, in Thai and English, in windows of 1280 x 800 to 2560 x 1318): no label, card or stage name lies on another, and no line runs under a card.
 - 500 made-up boards of 5 to 25 nodes, seeded: none with a fault.
-- **13 nodes, the places the built rule gives** (2026-12-25, on the measured rooms): situation 0, 880; market 416, 336; audience 416, 656; business core 416, 1088; Positioning 832, 712; personality 1248, 296; architecture 1248, 1048; core idea 1664, 464; name 1664, 904; colour 2080, 0; typography 2080, 368; logo type 2080, 960; logo mark 2496, 808. No crossing, no line behind a card and 72 between two cards; the cards take 2816 x 1448 board px. The pictures in `mock/` and the zooms in the table above are of the tried places.
+- **13 nodes, the places the built rule gives** (2026-12-25, on the measured rooms): situation 0, 896; market 416, 352; audience 416, 672; business core 416, 1104; Positioning 832, 728; personality 1248, 312; architecture 1248, 1064; core idea 1664, 480; name 1664, 920; colour 2080, 0; typography 2080, 392; logo type 2080, 984; logo mark 2496, 832. No crossing, no line behind a card and 72 between two cards; the cards take 2816 x 1464 board px. The pictures in `mock/` and the zooms in the table above are of the tried places.
 - **What a new node needs:** a stage, a width, its body's room, and its links in the engine. No coordinates, no port order. `BUSINESS_POSITIONS` keeps its name and its keys in path order and is worked out once when the module loads; `INPUT_ORDER` and `DERIVED_TARGETS` go.
 - **The lines round the parts of the board** are ORV-379's (`stage-lines.tsx`, dashed, 40 px round the cards, the name inside). Two of them fit in a lane of 96 with 16 to spare. This layout asks two things of them: the line of a link that passes a part lies inside it, and under zoom 0.65 the top edge stands high enough for the far name of the first card (24 px on screen) and the part's own name over it. The pictures here draw them closer, with the name outside.
 - **The frames of the run get smaller, because the cards now hold the work.** Positioning with the four told nodes is 1152 x 1006 with the sample's answers; today it is about 1264 x 640. In ORV-379's free part, with the line and the small map there:
@@ -529,6 +529,7 @@ New stories: `CanvasNode` with a frame in seven states, three sizes, near and fa
 - **13. The menu has a key:** Shift+F10 on a focused card, until ORV-381 settles the way into a card. Its button takes 44 px under a coarse pointer and never less than 24 on screen.
 - **14. A jump from the menu is the person's move:** the board tells its host, and B1 leaves the camera alone from then on.
 - **15. Words a person has typed and not saved** are said in the footer also while the node is drafted.
+- **While drafted the footer also draws who made what still stands,** when the caller passes it, with no button (ORV-370 design 6.4, for the mood board).
 - **16. The rooms are measured again** on each node's own longest name, state, maker and action, in both languages, with the quoted personality and the unsaved line where a node can have them. Two quoted fields have 360 everywhere. Measured so (2026-12-25): market 248, two fields 360, a sentence of seven lines 416, of five 368, a name 304, scales 496; section 11 holds them. The longest case of each is Out of date in English with words not saved. This replaces the 464 of the note above, and the zoom sums of section 11 were worked out on the older rooms.
 - **17. A failed or out of date card keeps its edge under the pointer.**
 - **18. The small map of ORV-379 reads a framed node's state too:** drafted, failed and out of date in their colours.
@@ -602,3 +603,14 @@ Read against its design of 2026-12-25, 06:16.
 - **The list's word for the four told nodes.** Its section 13 adds "ตอบแล้ว" / "Answered"; the card here says "เสร็จแล้ว" / "Done". Spec row 2 wants one (decision 4).
 - **Two buttons in ink for one step:** the line's "ไปที่จุดยืน" and the node's "เปิดเพื่อเลือก" (decision 6).
 - **The other branches.** ORV-363 moves four places by hand, and ORV-361 and ORV-371 give their nodes places by hand. With this card they drop them and give a stage, a width and a room.
+
+## 20. What an early read of the built board changed (2026-12-25)
+
+- **A draft only while the mark says so.** A skipped step shows no draft AI still holds; its tray names the step's action.
+- **The person's words** are those they wrote. A personality they picked or edited from a draft is neither marked as theirs nor given their bar.
+- **Positioning with its question open** is the person's turn: "Waits for your answer", not "Skipped for now".
+- **A tray never asks what was answered.** An answered architecture question says "not in this version". Colour with its lineup given names what it still needs.
+- **A logo round with no picture** is open to draw again. An empty personality or core idea is open to answer.
+- **Who made it:** a picked logo stays AI's when it is out of date; a stale Positioning names nobody; a colour the person gave is theirs.
+- **Colour's room is 320**, and the board is laid out again (section 11).
+- **First views** come from `firstView` (ORV-379 design section 5): 0.7 or more, 0.6 for all cards at the end of a run. The whole-or-outside search and its check (`cutCards`) are gone.

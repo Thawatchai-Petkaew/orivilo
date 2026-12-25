@@ -563,6 +563,8 @@ Four readers looked at T1 and T2 at `90d4f48`. Each point below is decided; the 
 
 **What the sums of T3 leave to the screen.** `firstView` takes the framed ids with the one it is about first; `runFrameIds` is not in that order for the brand's and the logo's step, so the screen orders them. The room for Brand Book is measured, not assumed (139 or 140 px).
 
+**Wired early** (ORV-380, 2026-12-25): `FrameWhole` and `RunFrame` already call `firstView` on the present screen, the run's frames name the card they are about first, and `wholeCardView` is gone. T3 keeps the free part, the top row and the list.
+
 **The order of the work.** First these points, as one task. Then T3 in two parts: the new files (top row, list, their places) with stories of their own, which meet no other card; and the present screen put together from them, once the fixes of ORV-374 are in this branch, because both change `run-frame.tsx`, `run-line.tsx` and `step-panel.tsx`. T4 last.
 
 **The name of a part's button** (decided after T3's first half): it holds what the button shows, then what it does: "01 สิ่งที่คุณเล่า 4/4, ไปที่ส่วนนี้" / "01 What you told us 4/4, go to this part". So a person who speaks to the screen can say what they see, and the rule of axe stays on. This replaces the wording of `part` in section 13.

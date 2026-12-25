@@ -749,9 +749,9 @@ function ReadyBoard({
               <RunFrame
                 phase={runPhase}
                 marks={marks}
-                stages={frameGraph.stages}
                 theirs={moved}
                 mayMove={framing}
+                end={view.run?.state === "ended"}
               />
             ) : framing ? (
               <FrameWhole step={step} graph={frameGraph} />
@@ -809,9 +809,9 @@ function ReadyBoard({
 }
 
 /**
- * The first view of the board (design 3.4): every card whole in the board box or wholly outside it,
- * the node the step names with what builds it in frame. The view is found by `wholeCardView` from the
- * measured boxes and the pane's size and set with `setViewport` and no animation, never with `fitView`:
+ * The first view of the board (design 3.4, ORV-379 design section 5): every card where they all fit
+ * at a size to read, else the node the step names with what builds it. The view is found by
+ * `firstView` from the measured boxes and the pane's size and set with `setViewport` and no animation, never with `fitView`:
  * xyflow queues a fit and runs it on the next node update with the options the store holds then, so
  * a fit by id lost to the board's own in some opens (`ChapterFit` in `orivilo-canvas.tsx` found the
  * same). It runs again whenever what the view depends on settles: the measured size of the nodes, the
@@ -837,9 +837,9 @@ function FrameWhole({ step, graph }: { step: DraftedNextStep; graph: FrameGraph 
   // leave the person's own pan and zoom alone (ORV-355 R-S3).
   const idsKey = ids.join();
   const stepKey = `${step.kind}:${step.state}:${step.kind === "done" ? "" : step.node}`;
-  const latest = useRef({ ids, step, stages: graph.stages });
+  const latest = useRef(ids);
   useEffect(() => {
-    latest.current = { ids, step, stages: graph.stages };
+    latest.current = ids;
   });
   const fonts = useFontCount();
   const cover = useDockCover(dom, ready);
@@ -859,20 +859,8 @@ function FrameWhole({ step, graph }: { step: DraftedNextStep; graph: FrameGraph 
     if (framedFor.current === key) return;
     const frame = requestAnimationFrame(() => {
       framedFor.current = key;
-      const { ids: framedIds, step: named, stages } = latest.current;
-      const placed = findView({
-        store,
-        dom,
-        narrow,
-        cover,
-        ids: framedIds,
-        named: named.kind === "next" ? named.node : null,
-        stages,
-      });
-      void instance.current.setViewport(
-        { x: placed.x, y: placed.y, zoom: placed.zoom },
-        { duration: 0 },
-      );
+      const found = findView({ store, narrow, cover, ids: latest.current });
+      if (found !== null) void instance.current.setViewport(found.view, { duration: 0 });
     });
     return () => cancelAnimationFrame(frame);
   }, [

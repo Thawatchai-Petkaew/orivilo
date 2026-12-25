@@ -1,10 +1,12 @@
 import {
   BUSINESS_FIELDS,
+  BUSINESS_EDGES,
   BUSINESS_NODES,
   type BusinessAnswerKey,
   type BusinessNodeId,
   type BusinessReadReason,
   type BusinessView,
+  FOUNDATION_EDGES,
   FOUNDATION_NODES,
   type FoundationNodeId,
   PERSONALITY_AXES,
@@ -62,7 +64,8 @@ import {
   foundationProject,
   BRAND_DRAFTS,
 } from "./business-fixtures";
-import { BUSINESS_POSITIONS, NODE_BOXES } from "./business-graph";
+import { BUSINESS_POSITIONS, BUSINESS_STAGES, NODE_BOXES } from "./business-graph";
+import { frameIdsOf, nextStepOf } from "./next-step";
 import {
   atWindow,
   en,
@@ -242,7 +245,7 @@ async function expectViewer(
   await expect(d.getAllByRole("heading", { level: 2 })).toHaveLength(1);
   await expect(d.getByRole("region", { name: nodeTitle(m, id) })).toBeVisible();
   // Row D1: the state is a text line, and with no heading of its own it is the only line under the dialog title.
-  await expectStateLine(dialog, m, node.state);
+  await expectStateLine(dialog, m, shownState(view, id));
   // A project with no reading record (slice 1 and 2) says nothing of AI.
   await expect(dialog.querySelector("[data-ai-line]")).toBeNull();
   await expect(d.queryByText(m.business.label.aiUnavailable)).toBeNull();
@@ -386,6 +389,12 @@ const cardWord = (
   return m.business.state[state];
 };
 
+/** The state a told node or Positioning shows: with its question open, Positioning waits for it. */
+const shownState = (view: BusinessView, id: BusinessNodeId) =>
+  id === "positioning" && view.positioning.needsValue && !view.positioning.skipped
+    ? ("needsAnswer" as const)
+    : viewNode(view, id).state;
+
 /** The state's word in a node's header. */
 const headerWord = (node: Element) =>
   textOf(node.querySelector(".ds-node__bar .ds-node__state") as Element);
@@ -409,7 +418,8 @@ const QUOTED_FIELDS: readonly string[] = [
 async function expectStateLine(
   node: HTMLElement,
   m: Messages,
-  state: BusinessView["nodes"][number]["state"],
+  /** `needsAnswer` is Positioning with its question open: the engine still calls it skipped. */
+  state: BusinessView["nodes"][number]["state"] | "needsAnswer",
 ) {
   // No badge but the state's own and the "used for now" of a drafted option.
   await expect(
@@ -425,7 +435,9 @@ async function expectStateLine(
   }
   const line = node.querySelector<HTMLElement>("[data-node-state]") as HTMLElement;
   await expect(line).not.toBeNull();
-  await expect(line.getAttribute("data-node-state")).toBe(state);
+  await expect(line.getAttribute("data-node-state")).toBe(
+    state === "needsAnswer" ? "skipped" : state,
+  );
   const id = node.querySelector<HTMLElement>("[data-node]")?.dataset["node"];
   if (line.dataset["nodeMark"] === "draft") await expect(textOf(line)).toBe(draftLine(m));
   else await expect(textOf(line)).toContain(stateWord(m, id, state));
@@ -580,6 +592,10 @@ async function expectPortNames(root: HTMLElement) {
       const names = [...el.querySelectorAll<HTMLElement>(".ds-port__label")];
       expect(names.length, `${id} has ports`).toBeGreaterThan(0);
       for (const name of names) expect(getComputedStyle(name).visibility).toBe("visible");
+      const others = [...root.querySelectorAll<HTMLElement>(".react-flow__node .ds-port__label")]
+        .filter((name) => !el.contains(name) && !name.closest(".ds-port:hover"))
+        .filter((name) => getComputedStyle(name).visibility === "visible");
+      expect(others, `only ${id} shows its names`).toHaveLength(0);
     });
     el.blur();
   }
@@ -1101,7 +1117,7 @@ async function skippedPlay(canvasElement: HTMLElement, m: Messages) {
   const canvas = within(canvasElement);
   const state = (id: BusinessNodeId) => headerWord(nodeEl(canvasElement, id));
   for (const [i, id] of BUSINESS_NODES.entries()) {
-    const shown = ["empty", "proposed", "skipped", "skipped", "skipped"] as const;
+    const shown = ["empty", "proposed", "skipped", "skipped", "needsAnswer"] as const;
     await expectStateLine(
       nodeEl(canvasElement, id).querySelector(".ds-node") as HTMLElement,
       m,
@@ -1113,7 +1129,7 @@ async function skippedPlay(canvasElement: HTMLElement, m: Messages) {
     m.business.next.rail.done,
     m.business.state.skipped,
     m.business.state.skipped,
-    m.business.state.skipped,
+    m.business.state.needsAnswer,
   ]);
   // No card carries the gate line at rest (design 5.1; Core idea's leaves in PR 2, row 23): the
   // viewer's description keeps it.
@@ -1215,12 +1231,10 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
   const region = within(canvasElement).getByRole("region", { name: m.business.board.label });
   await expect(region.getBoundingClientRect().width).toBeLessThanOrEqual(312.5);
   await expect(region.getBoundingClientRect().height).toBeGreaterThanOrEqual(480);
-  // B3 (ORV-291): the map does not fit whole at 360. ORV-346 design 3.4: the first view frames the
-  // next node alone at a zoom of 0.9 or less, with every card whole or outside the board; the rest
-  // of the map lies outside and each card still takes focus and opens its view.
-  await expect(zoomOf(canvasElement)).toBeLessThanOrEqual(0.9);
-  await expect(zoomOf(canvasElement)).toBeGreaterThanOrEqual(0.3);
-  await expect(cutCards(canvasElement, m)).toEqual([]);
+  // B3 (ORV-291): the map does not fit whole at 360. The first view frames the next node alone at a
+  // size it is read at (ORV-379 design section 5); each card still takes focus and opens its view.
+  await expect(zoomOf(canvasElement)).toBeLessThanOrEqual(1);
+  await expect(zoomOf(canvasElement)).toBeGreaterThanOrEqual(0.7 - 1e-6);
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
     Math.max(360, window.innerWidth),
   );
@@ -1273,7 +1287,7 @@ export const NarrowEnglish: Story = {
   },
 };
 
-/** The skipped project at 360 px: three skipped nodes still fit the map. */
+/** The skipped project at 360 px: two skipped nodes, and Positioning waiting for its answer. */
 export const NarrowSkipped: Story = {
   render: () => narrow(SKIPPED_VIEW),
   play: async ({ canvasElement }) => {
@@ -1283,7 +1297,7 @@ export const NarrowSkipped: Story = {
       [...canvasElement.querySelectorAll(".react-flow__node")].filter(
         (node) => headerWord(node) === th.business.state.skipped,
       ),
-    ).toHaveLength(3);
+    ).toHaveLength(2);
     // No card carries a gate line at rest (design 5.1).
     await expect(within(canvasElement).queryAllByText(th.business.state.gate)).toHaveLength(0);
   },
@@ -1558,7 +1572,7 @@ async function readingsPlay(canvasElement: HTMLElement, m: Messages, view: Busin
   for (const id of BUSINESS_NODES) {
     await userEvent.click(nodeEl(canvasElement, id));
     const dialog = await dialogNamed(nodeTitle(m, id));
-    await expectStateLine(dialog, m, viewNode(view, id).state);
+    await expectStateLine(dialog, m, shownState(view, id));
     await expectReadings(dialog, m, view, id);
     if (id === "audience") await expectQuoteCard(dialog, m, view);
     await closeViewer(canvasElement, id);
@@ -1903,13 +1917,13 @@ type StateKind = "open" | "valueEmpty" | "skipped" | "agreed";
 const STATES: Record<
   StateKind,
   {
-    state: "proposed" | "skipped" | "agreed";
+    state: "proposed" | "skipped" | "agreed" | "needsAnswer";
     line: "gate" | "gatePassed";
     buttons: string[];
   }
 > = {
   open: { state: "proposed", line: "gate", buttons: ["draft", "writeOwn", "skip"] },
-  valueEmpty: { state: "skipped", line: "gate", buttons: ["writeOwn", "skip"] },
+  valueEmpty: { state: "needsAnswer", line: "gate", buttons: ["writeOwn", "skip"] },
   skipped: { state: "skipped", line: "gate", buttons: ["draft", "writeOwn"] },
   agreed: { state: "agreed", line: "gatePassed", buttons: [] },
 };
@@ -2864,7 +2878,9 @@ async function needsValuePlay(canvasElement: HTMLElement, m: Messages) {
   await expect(choiceButton(section, "draft")).toBeNull();
   const line = within(section).getByText(m.business.positioning.needsValue);
   await expect(line).toBeVisible();
-  await expect(textOf(stateLineOf(dialog))).toContain(m.business.state.skipped);
+  // The value question is open and nobody skipped it: the node is the person's turn.
+  await expect(textOf(stateLineOf(dialog))).toContain(m.business.state.needsAnswer);
+  await expect(textOf(stateLineOf(dialog))).not.toContain(m.business.state.skipped);
   // No engine action is offered, so Write my own is the one lit button (design 5, S3).
   await expect(choiceButton(section, "writeOwn")).toHaveAttribute("data-variant", "primary");
   await expect(choiceButton(section, "skip")).not.toBeNull();
@@ -3296,56 +3312,12 @@ export const NextN10English: Story = regionStory("N10", "en");
  */
 async function n12FirstViewPlay(root: HTMLElement, m: Messages, locale: Locale) {
   await nextPlay(root, m, locale, "N12");
-  const wholeInBoard = async () => {
-    const board = edgesOf(
-      within(root).getByRole("region", { name: m.business.board.label }).getBoundingClientRect(),
-    );
-    const boxes = [
-      ...["identity-frame", "positioning", "core-idea", "name"].map((id) => ({
-        id,
-        b: cardWithLabel(nodeEl(root, id)),
-      })),
-      {
-        id: "stage strategy",
-        b: edgesOf(
-          (
-            root.querySelector('[data-stage="strategy"] [data-stage-name]') as HTMLElement
-          ).getBoundingClientRect(),
-        ),
-      },
-    ];
-    for (const { id, b } of boxes) {
-      await expect(
-        b.left >= board.left - 0.5 &&
-          b.right <= board.right + 0.5 &&
-          b.top >= board.top - 0.5 &&
-          b.bottom <= board.bottom + 0.5,
-        `${id} is whole in the board box`,
-      ).toBe(true);
-    }
-  };
+  const named = namedIn(nextStepView("N12", locale), false);
   await atWindow(1440, 900, async () => {
-    await waitFor(() => expect(cutCards(root, m)).toEqual([]));
-    await settled(root);
-    await expect(cutCards(root, m)).toEqual([]);
-    await wholeInBoard();
+    await expectReadView(root, m, named);
     await expectCardsApart(root);
-    const zoom = zoomOf(root);
-    await expect(zoom, `the board is at zoom ${zoom.toFixed(2)}`).toBeGreaterThanOrEqual(0.7);
-    await expect(zoom, `the board is at zoom ${zoom.toFixed(2)}`).toBeLessThanOrEqual(0.8);
-    const text = smallestTextOnScreen(root, m);
-    await expect(
-      Math.round(text.size),
-      `the smallest text on the board is ${text.size.toFixed(2)} px (${text.of})`,
-    ).toBeGreaterThanOrEqual(8);
   });
-  await atWindow(1280, 800, async () => {
-    await waitFor(() => expect(cutCards(root, m)).toEqual([]));
-    await settled(root);
-    await expect(cutCards(root, m)).toEqual([]);
-    const zoom = zoomOf(root);
-    await expect(zoom, `the board is at zoom ${zoom.toFixed(2)}`).toBeGreaterThanOrEqual(0.6);
-  });
+  await atWindow(1280, 800, () => expectReadView(root, m, named));
 }
 export const NextN12: Story = nextStory("N12", "th", (root, m) => n12FirstViewPlay(root, m, "th"));
 export const NextN12English: Story = nextStory("N12", "en", (root, m) =>
@@ -3708,6 +3680,15 @@ const RAIL_NODES = [
 /** The states of the walk whose list is read. */
 type RailStateId = "N1" | "N4" | "D1" | "D2" | "X1";
 
+/** One row of each state, typed here, so the list and the card cannot agree on a wrong word. */
+const RAIL_WORDS: Record<RailStateId, readonly [string, (m: Messages) => string]> = {
+  N1: ["identity-frame", (m) => m.business.mark.before],
+  N4: ["positioning", (m) => m.business.next.rail.done],
+  D1: ["positioning", (m) => m.business.next.rail.done],
+  D2: ["core-idea", (m) => m.business.state.skipped],
+  X1: ["architecture", (m) => m.business.state.notInVersion],
+};
+
 async function railPlay(root: HTMLElement, m: Messages, id: RailStateId) {
   await atWindow(1440, 900, async () => {
     await boardReady(root);
@@ -3725,6 +3706,8 @@ async function railPlay(root: HTMLElement, m: Messages, id: RailStateId) {
           : headerWord(nodeEl(root, node)),
       );
     }
+    const [typed, word] = RAIL_WORDS[id];
+    await expect(headerWord(nodeEl(root, typed)), typed).toBe(word(m));
     // Design row R1: no row is drawn as the current row; in N1 and N4 one row reads next, the node the
     // region names, marked `aria-current="step"`, on the ground of a waiting row and heavier by weight.
     await expect(list.querySelectorAll("[data-current]")).toHaveLength(0);
@@ -3822,58 +3805,6 @@ function cardWithLabel(node: HTMLElement): Edges {
 }
 
 /**
- * Row 21: every card of the board, with its label, either lies whole inside the board box inset by
- * 16 px and 8 px clear of the dock's box, or has no point inside the board box. Typed here from the
- * spec, with half a pixel of slack for the browser's rounding. Returns one line per card that breaks it.
- */
-function cutCards(root: HTMLElement, m: Messages): string[] {
-  const board = edgesOf(
-    within(root).getByRole("region", { name: m.business.board.label }).getBoundingClientRect(),
-  );
-  const dockEl = root.querySelector(".react-flow__panel.bottom");
-  const dock = dockEl === null ? null : edgesOf(dockEl.getBoundingClientRect());
-  const slack = 0.5;
-  // Every card with its label, and every stage name (design 3.4: a name is whole or outside, like a card).
-  const boxes = [
-    ...[...root.querySelectorAll<HTMLElement>(".react-flow__node")].map((node) => ({
-      id: node.getAttribute("data-id"),
-      b: cardWithLabel(node),
-    })),
-    ...[...root.querySelectorAll<HTMLElement>("[data-stage-name]")].map((name) => ({
-      id: `stage ${name.closest("[data-stage]")?.getAttribute("data-stage")}`,
-      b: edgesOf(name.getBoundingClientRect()),
-    })),
-  ];
-  return boxes.flatMap(({ id, b }) => {
-    const outside =
-      b.right <= board.left + slack ||
-      b.left >= board.right - slack ||
-      b.bottom <= board.top + slack ||
-      b.top >= board.bottom - slack;
-    if (outside) return [];
-    const inside =
-      b.left >= board.left + 16 - slack &&
-      b.right <= board.right - 16 + slack &&
-      b.top >= board.top + 16 - slack &&
-      b.bottom <= board.bottom - 16 + slack;
-    const clear =
-      dock === null ||
-      b.right <= dock.left - 8 + slack ||
-      b.left >= dock.right + 8 - slack ||
-      b.bottom <= dock.top - 8 + slack ||
-      b.top >= dock.bottom + 8 - slack;
-    return inside && clear
-      ? []
-      : [
-          `${id} (${Math.round(b.left - board.left)}, ${Math.round(b.top - board.top)}) to ` +
-            `(${Math.round(b.right - board.left)}, ${Math.round(b.bottom - board.top)}) in a ` +
-            `${Math.round(board.right - board.left)} by ${Math.round(board.bottom - board.top)} board` +
-            `${dock === null ? "" : `, dock top ${Math.round(dock.top - board.top)}`}`,
-        ];
-  });
-}
-
-/**
  * The smallest text a card shows inside the board box, as drawn: its computed font size times the
  * scale the browser draws it at. The viewport zoom is that scale for the card's text; a label counter-
  * scales (it stays as large on screen as at zoom 1), so its drawn scale is read from its own box.
@@ -3963,105 +3894,79 @@ function cardsTooNear(root: HTMLElement): string[] {
 /** Design row P2: `cardsTooNear` finds no pair. */
 export const expectCardsApart = (root: HTMLElement) => expect(cardsTooNear(root)).toEqual([]);
 
-/**
- * Design row W1 at 360 by 740: the framed card, with its label, starts 16 to 18 px under the board
- * box's top, and with `foot` its foot is at most 740 in the window.
- */
-async function expectHeldAtTop(root: HTMLElement, m: Messages, id: string, foot: boolean) {
-  const board = within(root)
-    .getByRole("region", { name: m.business.board.label })
-    .getBoundingClientRect();
+/** The card a first view is about: the next step's node, else the brand's first piece. */
+const namedIn = (view: BusinessView, narrow: boolean): string =>
+  frameIdsOf(
+    nextStepOf(view, { drafts: true }),
+    { edges: [...BUSINESS_EDGES, ...FOUNDATION_EDGES], stages: BUSINESS_STAGES },
+    narrow,
+  )[0] as string;
+
+/** What of the named card is out of the board box; a side longer than the box may run past its end. */
+function namedCut(root: HTMLElement, m: Messages, id: string): string[] {
+  const board = edgesOf(
+    within(root).getByRole("region", { name: m.business.board.label }).getBoundingClientRect(),
+  );
   const card = cardWithLabel(nodeEl(root, id));
-  const under = card.top - board.top;
-  await expect(
-    under,
-    `${id} starts ${under.toFixed(1)} px under the board's top`,
-  ).toBeGreaterThanOrEqual(16 - 0.5);
-  await expect(
-    under,
-    `${id} starts ${under.toFixed(1)} px under the board's top`,
-  ).toBeLessThanOrEqual(18 + 0.5);
-  if (foot) {
-    // The fixture note is the story's own line above the screen (the app has none): measure without it.
-    const notes = [...root.querySelectorAll<HTMLElement>("[data-fixture-note]")];
-    for (const note of notes) note.style.display = "none";
-    try {
-      const bottom = cardWithLabel(nodeEl(root, id)).bottom;
-      await expect(
-        bottom,
-        `${id} ends at ${bottom.toFixed(1)} of a 740 px window`,
-      ).toBeLessThanOrEqual(740);
-    } finally {
-      for (const note of notes) note.style.display = "";
-    }
-  }
+  const fitsAcross = card.right - card.left <= board.right - board.left - 64;
+  const fitsDown = card.bottom - card.top <= board.bottom - board.top - 96;
+  return [
+    ...(card.left < board.left - 0.5 ? ["starts left of the board"] : []),
+    ...(card.top < board.top - 0.5 ? ["starts over the board"] : []),
+    ...(fitsAcross && card.right > board.right + 0.5 ? ["ends right of the board"] : []),
+    ...(fitsDown && card.bottom > board.bottom + 0.5 ? ["ends under the board"] : []),
+  ];
 }
 
-/** What a first-view story checks beyond whole cards: the floor, the stacked pairs, the phone's held frame. */
-interface FirstView {
-  /** At 1440 no board text is under 10 px. */
-  floor: boolean;
-  /** `expectCardsApart` (design row P2) at every size. */
-  apart: boolean;
-  /** At 360 by 740 the framed card (D1 and X1: Colour) is held at the board's top; `foot` adds its foot in the window. */
-  held?: { id: string; foot: boolean };
-}
-
-/** Row 21 at one window: the cards are whole or outside, and at 1440 no text is under 10 px. */
-async function firstViewPlay(root: HTMLElement, m: Messages, check: FirstView, phone: boolean) {
+/**
+ * A view that asks to be read (ORV-379 design section 5, D9): 0.7 or more, the card it is about in
+ * the board box, and no text of a card under 8 px on screen (12 px at 0.7).
+ */
+async function expectReadView(root: HTMLElement, m: Messages, named: string) {
   await boardReady(root);
   // The window has just been resized: the board frames itself again, so wait for that.
-  await waitFor(() => expect(cutCards(root, m)).toEqual([]));
+  await waitFor(async () => {
+    await expect(namedCut(root, m, named), named).toEqual([]);
+    await expect(zoomOf(root)).toBeGreaterThanOrEqual(0.7 - 1e-6);
+  });
   await settled(root);
-  await expect(cutCards(root, m)).toEqual([]);
-  if (check.apart) await expectCardsApart(root);
-  if (phone && check.held !== undefined) {
-    await expectHeldAtTop(root, m, check.held.id, check.held.foot);
-  }
-  if (check.floor) {
-    const text = smallestTextOnScreen(root, m);
-    await expect(
-      Math.round(text.size),
-      `the smallest text on the board is ${text.size.toFixed(2)} px (${text.of})`,
-    ).toBeGreaterThanOrEqual(8);
-  }
+  await expect(namedCut(root, m, named), named).toEqual([]);
+  await expect(zoomOf(root), "the board's zoom").toBeGreaterThanOrEqual(0.7 - 1e-6);
+  await expect(zoomOf(root), "the board's zoom").toBeLessThanOrEqual(1 + 1e-6);
+  const text = smallestTextOnScreen(root, m);
+  await expect(
+    text.size,
+    `the smallest text on the board is ${text.size.toFixed(2)} px (${text.of})`,
+  ).toBeGreaterThanOrEqual(8.4 - 0.05);
 }
 
-/** Each state at 1440 by 900, 1280 by 800 and 360 by 740, as the row names them. */
-async function firstViewAtEverySize(root: HTMLElement, m: Messages, check: FirstView) {
-  await atWindow(1440, 900, () => firstViewPlay(root, m, check, false));
-  await atWindow(1280, 800, () => firstViewPlay(root, m, { ...check, floor: false }, false));
-  await atWindow(360, 740, () => firstViewPlay(root, m, { ...check, floor: false }, true));
-}
-const firstViewStory = (id: NextFixtureId, locale: Locale, check: Partial<FirstView> = {}) =>
-  nextStory(id, locale, (root, m) =>
-    firstViewAtEverySize(root, m, { floor: false, apart: false, ...check }),
-  );
-export const FirstViewN1: Story = firstViewStory("N1", "th", { floor: true, apart: true });
-export const FirstViewN1English: Story = firstViewStory("N1", "en", { floor: true });
+/** Each state at 1440 by 900, 1280 by 800 and 360 by 740; `apart` adds `expectCardsApart`. */
+const firstViewStory = (id: NextFixtureId, locale: Locale, apart = false) =>
+  nextStory(id, locale, async (root, m) => {
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 800],
+      [360, 740],
+    ] as const) {
+      await atWindow(width, height, async () => {
+        await expectReadView(root, m, namedIn(nextStepView(id, locale), width === 360));
+        if (apart) await expectCardsApart(root);
+      });
+    }
+  });
+export const FirstViewN1: Story = firstViewStory("N1", "th", true);
+export const FirstViewN1English: Story = firstViewStory("N1", "en");
 export const FirstViewN4: Story = firstViewStory("N4", "th");
-export const FirstViewN9: Story = firstViewStory("N9", "th", { floor: true, apart: true });
-export const FirstViewN9English: Story = firstViewStory("N9", "en", { floor: true, apart: true });
-export const FirstViewD1: Story = firstViewStory("D1", "th", {
-  floor: true,
-  apart: true,
-  held: { id: "color", foot: true },
-});
-export const FirstViewD1English: Story = firstViewStory("D1", "en", {
-  floor: true,
-  apart: true,
-  held: { id: "color", foot: true },
-});
-export const FirstViewD2: Story = firstViewStory("D2", "th", { apart: true });
-export const FirstViewD2English: Story = firstViewStory("D2", "en", { apart: true });
-export const FirstViewX1: Story = firstViewStory("X1", "th", {
-  apart: true,
-  held: { id: "color", foot: false },
-});
-export const FirstViewX1English: Story = firstViewStory("X1", "en", {
-  apart: true,
-  held: { id: "color", foot: false },
-});
+export const FirstViewN9: Story = firstViewStory("N9", "th", true);
+export const FirstViewN9English: Story = firstViewStory("N9", "en", true);
+export const FirstViewD1: Story = firstViewStory("D1", "th", true);
+export const FirstViewD1English: Story = firstViewStory("D1", "en", true);
+export const FirstViewD2: Story = firstViewStory("D2", "th", true);
+export const FirstViewD2English: Story = firstViewStory("D2", "en", true);
+export const FirstViewX1: Story = firstViewStory("X1", "th", true);
+export const FirstViewX1English: Story = firstViewStory("X1", "en", true);
+// A phone's N14: Typography alone, at the size it is read at.
+export const FirstViewN14: Story = firstViewStory("N14", "th");
 
 // ----- ORV-355 (ORV-346 PR 2): the board's look, rows 22, 23 and 25, and the review items -----
 
@@ -4206,7 +4111,9 @@ async function keepsViewPlay(root: HTMLElement, locale: Locale) {
   await waitFor(() => expect(viewportOf(root)).not.toBe(own));
   await settled(root);
   await expect(regionOf(root).getAttribute("data-next-state")).toBe("N5");
-  await expect(cutCards(root, locale === "th" ? th : en)).toEqual([]);
+  await expect(
+    namedCut(root, locale === "th" ? th : en, namedIn(nextStepView("N5", locale), false)),
+  ).toEqual([]);
 }
 const keepsViewStory = (locale: Locale): Story => ({
   decorators: locale === "en" ? [inEnglish] : [],
@@ -4253,16 +4160,16 @@ export const HeadlineShapeX1English: Story = nextStory("X1", "en", (root, m) =>
 );
 
 /**
- * S-S4: with the stage grounds, the tiles and the values in, the wide first view of N4 and N12 at
- * 1440 by 900 stands at 0.8 or less, so the path shows rather than two cards in opposite corners.
- * The grounds' names bring N4 to 0.74 with no cap in code; the play keeps it from drifting back up.
+ * The wide first view of N4 and N12 at 1440 by 900 stands between the size a card is read at and
+ * its own size (ORV-379 design section 5).
  */
 async function wideZoomPlay(root: HTMLElement) {
   await atWindow(1440, 900, async () => {
     await boardReady(root);
-    await waitFor(() => expect(zoomOf(root)).toBeLessThanOrEqual(0.8));
+    await waitFor(() => expect(zoomOf(root)).toBeGreaterThanOrEqual(0.7 - 1e-6));
     await settled(root);
-    await expect(zoomOf(root)).toBeLessThanOrEqual(0.8);
+    await expect(zoomOf(root)).toBeGreaterThanOrEqual(0.7 - 1e-6);
+    await expect(zoomOf(root)).toBeLessThanOrEqual(1 + 1e-6);
   });
 }
 export const WideZoomN4: Story = nextStory("N4", "th", (root) => wideZoomPlay(root));

@@ -7,7 +7,7 @@ import { fill, messagesFor } from "../i18n/messages/index";
 import { CardBody } from "./board-card";
 import { nodeFrameFor, NodeSlot, nodeMarkOf, railMarkOf, type RunHeld } from "./node-mark";
 import type { NodeFrameOptions } from "./node-mark";
-import type { BusinessNodeId, FoundationNodeId } from "@orivilo/intent-engine";
+import type { BusinessNodeId, BusinessView, FoundationNodeId } from "@orivilo/intent-engine";
 import { blackRoundOf } from "./logo-mark-fixtures";
 import { runFixture, type RunMoment } from "./run-fixtures";
 
@@ -265,4 +265,211 @@ describe("NodeSlot: the panel's state line (rows 7, 10)", () => {
   it("shows a spinner while the step is made", () => {
     expect(slotHtml("brand", "core-idea")).toContain("ds-spin");
   });
+});
+
+// ----- the early read of the nodes on the board (ORV-380) -----
+
+const bodyOf = (view: BusinessView, id: NodeId, locale: Locale = "th") =>
+  html(createElement(CardBody, { id, view, held: free }), locale);
+const frameFor = (view: BusinessView, id: NodeId) => nodeFrameFor(th, "th", view, id);
+
+/** The view with one foundation node changed. */
+const withNode = (view: BusinessView, id: string, change: object): BusinessView => ({
+  ...view,
+  foundation: view.foundation.map((n) => (n.id === id ? ({ ...n, ...change } as typeof n) : n)),
+});
+const withPositioning = (view: BusinessView, change: object): BusinessView => ({
+  ...view,
+  positioning: { ...view.positioning, ...change } as BusinessView["positioning"],
+  // The board reads Positioning's state from its node.
+  nodes: view.nodes.map((n) =>
+    n.id === "positioning" && "state" in change ? ({ ...n, state: change.state } as typeof n) : n,
+  ),
+});
+const nodeIn = <Id extends FoundationNodeId>(view: BusinessView, id: Id) =>
+  view.foundation.find((n) => n.id === id) as Extract<
+    BusinessView["foundation"][number],
+    { id: Id }
+  >;
+
+const NOBODY = { is: "none", by: null, waitsFor: [], again: null } as const;
+const skip = { state: "skipped", skipped: true, standing: NOBODY } as const;
+
+describe("a skipped step shows no draft AI still holds", () => {
+  const done = runFixture("th", "done");
+  it("Positioning: the tray names the step's action, not option 1", () => {
+    const view = withPositioning(done, { ...skip, statement: null, controls: ["writeOwn"] });
+    const out = bodyOf(view, "positioning");
+    expect(out).not.toContain("ds-node-statement");
+    expect(out).toContain(th.business.positioning.writeOwn);
+  });
+  it("the core idea: no idea 1, and an answered question is not asked again", () => {
+    const view = withNode(done, "core-idea", { ...skip, statement: null, remember: "กาแฟ" });
+    const out = bodyOf(view, "core-idea");
+    expect(out).not.toContain("ds-node-statement");
+    expect(out).not.toContain(th.business.question.remember);
+    expect(out).toContain(th.business.positioning.writeOwn);
+  });
+  it("the personality: no words, feeling or scales", () => {
+    const view = withNode(done, "identity-frame", {
+      ...skip,
+      person: null,
+      never: null,
+      axes: null,
+    });
+    const out = bodyOf(view, "identity-frame");
+    expect(out).not.toContain("ds-node-scales");
+    expect(out).toContain(th.business.question.person);
+  });
+});
+
+describe("the person's words are only those they wrote", () => {
+  const phrase = "ทำด้วยมืออย่างตั้งใจ";
+  const saved = (label: string) => {
+    let view = withPositioning(runFixture("th", "done"), {});
+    view = withNode(view, "identity-frame", {
+      standing: { ...NOBODY, is: "person", by: "person" },
+      state: "given",
+      person: phrase,
+      never: null,
+      axes: null,
+      by: { label },
+    });
+    const items = [{ ...view.positioning.options?.items[0], statement: phrase }];
+    return withPositioning(view, { options: { ...view.positioning.options, items } });
+  };
+  it("claims none of AI's words the person picked, and draws no bar beside them", () => {
+    const view = saved("business.positioning.by.picked");
+    expect(bodyOf(view, "positioning")).not.toContain(th.business.state.fromAnswers);
+    expect(bodyOf(view, "identity-frame")).not.toContain("data-own");
+  });
+  it("marks and bars words they wrote", () => {
+    const view = saved("business.positioning.by.own");
+    expect(bodyOf(view, "positioning")).toContain(th.business.state.fromAnswers);
+    const quoted = withNode(view, "identity-frame", { person: `${phrase} ${phrase} ${phrase}` });
+    expect(bodyOf(quoted, "identity-frame")).toContain("data-own");
+  });
+  it("names the field of the three words where they were not given", () => {
+    const view = withNode(saved("business.positioning.by.own"), "identity-frame", {
+      person: null,
+      never: "x",
+    });
+    expect(bodyOf(view, "identity-frame")).toContain(th.business.field.person);
+  });
+});
+
+describe("who made it", () => {
+  it("never says the person drew a logo they picked, once it is out of date", () => {
+    for (const moment of ["logoStale", "repicked"] as const) {
+      expect(frameOf(moment, "logo-mark").made).toEqual({
+        by: "ai",
+        word: th.business.draft.chosen,
+      });
+    }
+  });
+  it("names nobody for a stale Positioning", () => {
+    const done = runFixture("th", "done");
+    const view = withPositioning(done, {
+      standing: { is: "changed", by: "person", waitsFor: [], again: null },
+      statement: { text: "x", label: "business.positioning.stale" },
+    });
+    expect(frameFor(view, "positioning").made).toBeUndefined();
+  });
+  it("says a colour they gave is theirs while the personality is still a draft", () => {
+    const color = nodeIn(runFixture("th", "done"), "color");
+    const view = withNode(runFixture("th", "done"), "color", {
+      carried: { ...color.carried, from: "own" },
+    });
+    expect(frameFor(view, "color").made).toEqual({ by: "person", word: th.business.state.given });
+  });
+});
+
+describe("whose turn it is, and what an empty tray says", () => {
+  const rail = th.business.next.rail;
+  const mark = th.business.mark;
+  const done = runFixture("th", "done");
+
+  it("Positioning with its question open waits for the answer, on the card and in the slot", () => {
+    const view = withPositioning(done, {
+      state: "skipped",
+      standing: NOBODY,
+      needsValue: true,
+      skipped: false,
+      statement: null,
+      options: null,
+    });
+    const frame = frameFor(view, "positioning");
+    expect([frame.state, frame.word, frame.action?.label]).toEqual([
+      "waiting",
+      th.business.state.needsAnswer,
+      mark.openAnswer,
+    ]);
+    const slot = html(createElement(NodeSlot, { view, id: "positioning", held: free }));
+    expect(slot).not.toContain(th.business.state.skipped);
+  });
+
+  it.each(["identity-frame", "core-idea"] as const)("an empty %s is open to answer", (id) => {
+    const view = withNode(done, id, { state: "empty", standing: NOBODY });
+    expect(frameFor(view, id).action?.label).toBe(mark.openAnswer);
+  });
+
+  it("a logo round with no picture is open to draw again", () => {
+    const logo = nodeIn(done, "logo-mark");
+    const view = withNode(done, "logo-mark", {
+      state: "awaitingChoice",
+      standing: NOBODY,
+      drafted: null,
+      pick: null,
+      round: { ...logo.round, drafts: [] },
+    });
+    const frame = frameFor(view, "logo-mark");
+    expect([frame.word, frame.action?.label]).toEqual([mark.notDrawn, mark.drawAgain]);
+  });
+
+  it("promises no answer where the question is not asked yet", () => {
+    const view = withNode(done, "logo-type", {
+      state: "waiting",
+      appIcon: null,
+      decision: null,
+      drafted: null,
+      controls: [],
+      standing: NOBODY,
+    });
+    expect(frameFor(view, "logo-type").action?.label).toBe(mark.open);
+  });
+
+  it("an answered architecture question is not asked again", () => {
+    const view = withNode(done, "architecture", {
+      state: "notInVersion",
+      subBrands: true,
+      value: null,
+      drafted: null,
+      standing: NOBODY,
+    });
+    const out = bodyOf(view, "architecture");
+    expect(out).toContain(th.business.architecture.notInVersion);
+    expect(out).not.toContain(th.business.question.subBrands);
+  });
+
+  it.each([
+    ["the personality is missing", true, false, th.business.color.needsPersonality, mark.before],
+    ["the rules gave no result", false, true, th.business.color.notDecided, rail.open],
+  ] as const)(
+    "Colour with its lineup given, where %s",
+    (_, needsPersonality, notDecided, line, word) => {
+      const view = withNode(done, "color", {
+        state: "needsAnswer",
+        standing: NOBODY,
+        roles: {},
+        carried: null,
+        lineup: [],
+        needsPersonality,
+        notDecided,
+      });
+      expect(bodyOf(view, "color")).toContain(line);
+      expect(bodyOf(view, "color")).not.toContain(th.business.question.lineup);
+      const frame = frameFor(view, "color");
+      expect([frame.word, frame.action?.label]).toEqual([word, mark.open]);
+    },
+  );
 });

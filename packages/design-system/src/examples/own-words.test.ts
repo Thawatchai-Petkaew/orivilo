@@ -38,6 +38,13 @@ describe("tagsOf (ORV-380 design 6.3)", () => {
     expect(tagsOf("อบอุ่น เรียบง่าย และใส่ใจ")).toEqual(["อบอุ่น", "เรียบง่าย", "ใส่ใจ"]);
   });
 
+  it("keeps the Thai repetition mark with its word, spaced or listed with commas", () => {
+    const words = ["สบาย ๆ", "จริงใจ", "อบอุ่น"];
+    expect(tagsOf("สบาย ๆ จริงใจ อบอุ่น")).toEqual(words);
+    expect(tagsOf("สบาย ๆ, จริงใจ, อบอุ่น")).toEqual(words);
+    expect(tagsOf("สบาย  ๆ จริงใจ อบอุ่น")).toEqual(["สบาย  ๆ", "จริงใจ", "อบอุ่น"]);
+  });
+
   it("quotes a sentence, a sixth word and words that need a third row", () => {
     expect(tagsOf("Like a neighbour who remembers your name")).toBeNull();
     expect(tagsOf("a, b, c, d, e, f")).toBeNull();

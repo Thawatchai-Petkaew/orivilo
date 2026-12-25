@@ -103,12 +103,13 @@ const LEADING_AND = new RegExp(`^(${EN_AND}\\s+|${TH_AND}\\s*)`, "u");
 
 /**
  * The words of an answer: split at commas, slashes, line breaks and "and", and a Thai list written
- * with spaces alone at its spaces. `null` where it is not a few short words, so it is quoted whole.
+ * with spaces alone at its spaces, never before the repetition mark (U+0E46).
+ * `null` where it is not a few short words, so it is quoted whole.
  */
 export function tagsOf(answer: string): string[] | null {
   const parts = answer
     .split(SPLIT)
-    .flatMap((part) => (/\p{Script=Thai}/u.test(part) ? part.split(/\s+/u) : [part]));
+    .flatMap((part) => (/\p{Script=Thai}/u.test(part) ? part.split(/\s+(?![\s\u0E46])/u) : [part]));
   const words = parts.map((part) => part.trim().replace(LEADING_AND, "")).filter(Boolean);
   return fitsAsTags(words) ? words : null;
 }

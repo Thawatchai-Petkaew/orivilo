@@ -327,13 +327,20 @@ export function FramedNode({
           ) : null))
         )}
       </div>
-      {/* A node being drafted keeps the footer's room, for words that are not saved and no more. */}
+      {/* A node being drafted keeps the footer's room: for who made what still stands, when the
+          caller passes it, and for words that are not saved. No note and no button besides. */}
       <div className="ds-node__foot">
         {state === "drafting" ? (
-          note?.strong ? (
-            <span className="ds-node__made">
-              <span className="ds-node__note" data-strong="">
-                {note.word}
+          made || note?.strong ? (
+            <span className="ds-node__made" data-by={made?.by}>
+              {Made ? <Made /> : null}
+              <span className="ds-node__by">
+                {made ? <span>{made.word}</span> : null}
+                {note?.strong ? (
+                  <span className="ds-node__note" data-strong="">
+                    {note.word}
+                  </span>
+                ) : null}
               </span>
             </span>
           ) : null

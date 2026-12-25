@@ -125,6 +125,10 @@ export function nodeMarkOf(view: BusinessView, id: string, held: RunHeld): NodeM
   return { kind: "plain" };
 }
 
+/** Positioning's question with no answer and no skip of the person's: it is their turn. */
+const positioningAsks = (view: BusinessView): boolean =>
+  view.positioning.needsValue && !view.positioning.skipped;
+
 /** Today's state line of a node, as the card reads it. */
 function todayLine(m: Messages, locale: Locale, view: BusinessView, id: string): string {
   const found = foundationOf(view, id);
@@ -133,17 +137,17 @@ function todayLine(m: Messages, locale: Locale, view: BusinessView, id: string):
   return node === undefined ? "" : nodeStateLine(m, node.id, node.state);
 }
 
-/** Whether the question a rule-made node asks is still unanswered. */
+/** Whether a rule-made node asks a question that is unanswered and can be answered now. */
 function questionOpen(node: FoundationNode | undefined): boolean {
   switch (node?.id) {
     case "architecture":
-      return node.subBrands === null;
+      return node.subBrands === null && node.controls.includes("answer");
     case "logo-type":
-      return node.appIcon === null;
+      return node.appIcon === null && node.controls.includes("answer");
     case "typography":
-      return node.scripts === null;
+      return node.scripts === null && node.controls.includes("answer");
     case "color":
-      return node.lineup === null;
+      return node.lineup === null && node.controls.includes("give");
     default:
       return false;
   }
@@ -187,7 +191,8 @@ export function slotLineOf(
     case "settled":
       return draftedLine(m, answerLabel(view, id)) ?? todayLine(m, locale, view, id);
     case "plain":
-      return todayLine(m, locale, view, id);
+      // The engine calls this skipped; nobody skipped it, and the pill says what it waits for.
+      return id === "positioning" && positioningAsks(view) ? null : todayLine(m, locale, view, id);
     default:
       return null;
   }
@@ -240,6 +245,10 @@ function madeBy(m: Messages, view: BusinessView, id: string, by: Standing["by"])
     case "form":
       return { by: "person", word: words.form };
     case "person": {
+      // A logo is never the person's own drawing: they pick one that AI drew.
+      if (id === "logo-mark") return { by: "ai", word: m.business.draft.chosen };
+      // The view no longer says whose words a stale Positioning is, so it names nobody.
+      if (answerLabel(view, id) === "business.positioning.stale") return undefined;
       const drafted = draftedLine(m, answerLabel(view, id));
       return drafted === undefined
         ? { by: "person", word: m.business.state.given }
@@ -331,7 +340,11 @@ function workedStands(
       : { state: "waiting", word: m.business.state.partly, action: words.open, made };
   }
   if (mark.kind === "draft") {
-    const made = madeBy(m, view, id, mark.by);
+    // A colour the person gave is carried as theirs, whoever the rest of the palette is by.
+    const made: Made | undefined =
+      found?.id === "color" && found.carried?.from === "own"
+        ? { by: "person", word: m.business.state.given }
+        : madeBy(m, view, id, mark.by);
     const waiting = (word: string, action: string, note?: string): Stands => ({
       state: "waiting",
       word,
@@ -350,11 +363,16 @@ function workedStands(
     return waiting(rail.drafted, words.open, words.before);
   }
   const state = nodeState(view, id);
+  // The personality and the core idea, when empty, ask their question in the tray.
+  const asks =
+    questionOpen(found) || (state === "empty" && (id === "identity-frame" || id === "core-idea"));
   const empty = (word: string): Stands => ({
     state: "empty",
     word,
-    action: questionOpen(found) ? words.openAnswer : words.open,
+    action: asks ? words.openAnswer : words.open,
   });
+  if (id === "positioning" && state === "skipped" && positioningAsks(view))
+    return answer(m.business.state.needsAnswer);
   if (state === "skipped") return empty(m.business.state.skipped);
   if (mark.kind === "settled" || ["given", "agreed", "derived", "picked"].includes(state))
     return {
@@ -363,16 +381,24 @@ function workedStands(
       action: words.open,
       made: doneBy(m, view, id),
     };
-  if (id === "positioning" && view.positioning.needsValue)
-    return answer(m.business.state.needsAnswer);
   if (id === "positioning" && state === "proposed")
     return { state: "empty", word: rail.open, action: words.open };
   switch (state) {
     case "waiting":
       return empty(words.before);
     case "needsAnswer":
+      // A colour with its lineup given waits for something else: it never asks for it again.
+      if (found?.id === "color" && found.lineup !== null)
+        return {
+          state: "empty",
+          word: found.needsPersonality ? words.before : rail.open,
+          action: words.open,
+        };
       return answer(m.business.state.needsAnswer);
     case "awaitingChoice":
+      // A round that gave no picture has nothing to pick: it is drawn again.
+      if (found?.id === "logo-mark" && (found.round?.drafts.length ?? 0) === 0)
+        return { state: "empty", word: words.notDrawn, action: words.drawAgain };
       return { state: "waiting", word: words.choose, action: words.openPick };
     case "notInVersion":
       return empty(m.business.state.notInVersion);

@@ -5,7 +5,7 @@ import { useNodesInitialized, useReactFlow, useStore, useStoreApi } from "@xyflo
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { BUSINESS_POSITIONS } from "./business-graph";
 import { findView, useDockCover, useFontCount } from "./frame-view";
-import { type FrameGraph, WHOLE_NARROW_BELOW } from "./next-step";
+import { WHOLE_NARROW_BELOW } from "./next-step";
 import { type RunHeld, stepsUnderWay } from "./node-mark";
 
 /**
@@ -18,20 +18,15 @@ import { type RunHeld, stepsUnderWay } from "./node-mark";
 export const GLIDE_AFTER_MS = 2_000;
 export const GLIDE_MS = 600;
 export const FILL_STEP_MS = 200;
-/** From this zoom on, a board that shows every card stays for the whole run. */
-const ALL_ZOOM = 0.6;
-/** In a pane under 640 px no frame goes under this zoom: the words stay readable (design 4). */
-const NARROW_ZOOM = 0.6;
-
-/** The frames of design section 4, per step: from 640 px wide, and narrower. */
+/** The frames of design section 4, per step, the card it is about first: from 640 px wide, and narrower. */
 const FRAMES: Record<RunStepId, { wide: readonly string[]; narrow: string }> = {
   positioning: {
-    wide: ["positioning", "situation", "business-core", "audience", "competitive-frame"],
+    wide: ["positioning", "business-core", "audience", "competitive-frame", "situation"],
     narrow: "positioning",
   },
-  brand: { wide: ["positioning", "identity-frame", "core-idea"], narrow: "identity-frame" },
+  brand: { wide: ["identity-frame", "positioning", "core-idea"], narrow: "identity-frame" },
   logo: {
-    wide: ["core-idea", "name", "color", "typography", "logo-type", "logo-mark"],
+    wide: ["logo-mark", "core-idea", "logo-type", "name", "color", "typography"],
     narrow: "logo-mark",
   },
 };
@@ -77,18 +72,19 @@ const msOf = (value: string) => parseFloat(value) * (value.trim().endsWith("ms")
 export function RunFrame({
   phase,
   marks,
-  stages,
   theirs,
   mayMove,
+  end,
 }: {
   phase: RunStepId;
   /** How each node stands, by id: `making`, `draft:ai`, `draft:rules`, `plain` and so on. */
   marks: Readonly<Record<string, string>>;
-  stages: FrameGraph["stages"];
   /** True once the person panned or zoomed: the view is theirs until the page is loaded again. */
   theirs: RefObject<boolean>;
   /** False once a step was opened. */
   mayMove: boolean;
+  /** The run is over, so a first view shows the brand as a whole. */
+  end: boolean;
 }) {
   const flow = useReactFlow();
   const store = useStoreApi();
@@ -103,10 +99,10 @@ export function RunFrame({
   /** What the view on screen was framed for. */
   const framed = useRef<{ size: string; phase: RunStepId; all: boolean } | null>(null);
   const waiting = useRef<{ phase: RunStepId; timer: ReturnType<typeof setTimeout> } | null>(null);
-  const latest = useRef({ phase, narrow, cover, mayMove });
+  const latest = useRef({ phase, narrow, cover, mayMove, end });
   useLayoutEffect(() => {
     instance.current = flow;
-    latest.current = { phase, narrow, cover, mayMove };
+    latest.current = { phase, narrow, cover, mayMove, end };
   });
 
   useEffect(() => {
@@ -153,25 +149,17 @@ export function RunFrame({
     const show = (duration: number) => {
       const now = latest.current;
       if (!now.mayMove || theirs.current) return;
-      const find = (ids: readonly string[], zmin?: number) =>
-        findView({
-          store,
-          dom,
-          narrow: now.narrow,
-          cover: now.cover,
-          ids,
-          named: null,
-          stages,
-          zmin,
-        });
-      const every = find([...store.getState().nodeLookup.keys()], ALL_ZOOM);
-      // A narrow frame never goes under the floor: its one card then stands alone (design 4).
-      const placed = every.whole
-        ? every
-        : find(runFrameIds(now.phase, now.narrow), now.narrow ? NARROW_ZOOM : undefined);
-      framed.current = { size, phase: now.phase, all: every.whole };
+      const found = findView({
+        store,
+        narrow: now.narrow,
+        cover: now.cover,
+        ids: runFrameIds(now.phase, now.narrow),
+        end: now.end,
+      });
+      if (found === null) return;
+      framed.current = { size, phase: now.phase, all: found.all };
       void instance.current.setViewport(
-        { x: placed.x, y: placed.y, zoom: placed.zoom },
+        found.view,
         // Linear: the smooth path zooms out on the way.
         { duration, interpolate: "linear" },
       );
@@ -191,7 +179,7 @@ export function RunFrame({
         show(reduced() ? 0 : GLIDE_MS);
       }, GLIDE_AFTER_MS),
     };
-  }, [ready, initialized, dom, width, height, size, phase, mayMove, theirs, stages, store]);
+  }, [ready, initialized, dom, width, height, size, phase, mayMove, theirs, store]);
 
   // A card takes its final size at once; what it holds fades in (design 3, M2 to M6).
   const before = useRef(marks);
