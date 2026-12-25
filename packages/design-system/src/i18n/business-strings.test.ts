@@ -480,7 +480,7 @@ const PANEL_KEYS = [
 
 /** The words of the brand draft on its two nodes and of changing a saved answer (ORV-373). */
 const DRAFT_KEYS = [
-  ...["ask", "see", "drafting", "by", "chosen"].map((key) => `business.draft.${key}`),
+  ...["ask", "see", "drafting", "by", "chosen", "edited"].map((key) => `business.draft.${key}`),
   "business.panel.edit",
 ];
 
@@ -542,6 +542,12 @@ const RUN_KEYS = [
   "business.mark.notCompared",
   "business.mark.carried",
   "business.mark.assumed",
+  "business.mark.assumedColor",
+  "business.mark.assumedColorOwn",
+  "business.run.changedTitle",
+  "business.run.changedTitleOne",
+  "business.run.changedLine",
+  "business.panel.draftChanged",
   "business.panel.sourceChanged",
   "business.panel.keeps",
   "business.panel.draftAgain",
@@ -554,8 +560,8 @@ const RUN_KEYS = [
   "business.next.confirmName",
 ];
 
-/** The mark of a drafted value under "Drawn from" (ORV-368 tech notes section 6, review R2). */
-const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft"];
+/** The mark of a drafted value under "Drawn from" (ORV-368 review R2), and the next colour (D16). */
+const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft", "business.logoMark.frame.nextColour"];
 
 /** The reason of the logo type's stand-in (ORV-368 tech notes section 5, R6). */
 const STAND_IN_KEYS = ["business.logoType.because.book"];

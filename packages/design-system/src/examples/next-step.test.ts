@@ -30,6 +30,7 @@ import {
   WHOLE_ZOOM,
   wholePadding,
   withStageNames,
+  outOfDateOf,
 } from "./next-step";
 import { runFixture } from "./run-fixtures";
 import { NEXT_STATE_IDS, nextStepView, type NextFixtureId } from "./next-step-fixtures";
@@ -1179,5 +1180,17 @@ describe("an opened card beside the run's floating line (ORV-374)", () => {
     const out = centreOn(card, pane, 80, 1, 66);
     // The label's top: 66 of line, then the pair centred in the 554 px left.
     expect(out.y + 500 - 24).toBe(66 + (554 - 224) / 2);
+  });
+});
+
+describe("outOfDateOf: the settled steps an earlier change left behind (ORV-368 design section 5)", () => {
+  it.each([
+    ["settled", []],
+    ["logoStale", ["logo-mark"]],
+    ["repicked", ["identity-frame", "core-idea", "logo-mark"]],
+  ] as const)("%s: %o", (moment, nodes) => {
+    const view = runFixture("th", moment);
+    expect(nextStepOf(view, { drafts: true }).kind).toBe("done");
+    expect(outOfDateOf(view)).toEqual(nodes);
   });
 });

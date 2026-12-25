@@ -12,7 +12,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Badge, Button, Card, Field, Panel, Row, RowList, Textarea } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
-import { FIELD_NOTE, labelOfKey } from "./business-text";
+import { draftedLine, FIELD_NOTE, labelOfKey } from "./business-text";
 import { Phrases } from "./color-view";
 import {
   AnswerField,
@@ -20,6 +20,7 @@ import {
   FailureRegion,
   FIELD_GRID,
   FIELD_WIDE,
+  focusArrived,
   NO_PROJECT,
   savedAnswerOf,
   untabbed,
@@ -46,7 +47,7 @@ type Editor = Extract<NonNullable<FoundationEditor>, { node: "core-idea" }>;
 type Option = 1 | 2 | 3;
 
 type Focus =
-  | { target: "first" | "heading" }
+  | { target: "first" | "heading" | "arrived" }
   | { target: "opener"; choice: "writeOwn" | "change" | "edit"; option?: Option | undefined }
   | { target: "failing"; paths: string[] };
 
@@ -62,7 +63,8 @@ export function CoreIdeaView({
 }) {
   const m = useMessages();
   const ids = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
+  // The statement's heading; with no statement box, the line over the drafts.
+  const heading = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
   const optionsBox = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const editorBox = useRef<HTMLDivElement>(null);
@@ -95,7 +97,7 @@ export function CoreIdeaView({
   // The ideas arrived after a draft request: focus the heading, as the Draft button is gone.
   if ((node.options !== null) !== hadOptions) {
     setHadOptions(node.options !== null);
-    if (node.options !== null && answer === null) setFocus({ target: "heading" });
+    if (node.options !== null && answer === null) setFocus({ target: "arrived" });
   }
 
   useEffect(() => {
@@ -113,6 +115,7 @@ export function CoreIdeaView({
               )
             : row.current?.querySelector<HTMLElement>(`[data-choice="${focus.choice}"]`);
         case "heading":
+        case "arrived":
           return heading.current;
         case "failing": {
           // DOM order: the answer first, then the core idea; a row holds the core idea alone.
@@ -121,7 +124,8 @@ export function CoreIdeaView({
         }
       }
     };
-    target()?.focus();
+    if (focus.target === "arrived") focusArrived(target());
+    else target()?.focus();
   }, [focus]);
 
   const options = answer === null ? node.options : null;
@@ -145,6 +149,8 @@ export function CoreIdeaView({
     if (stale) onEditor?.(null);
   }, [stale, onEditor]);
 
+  // The drafts come first: no box for an idea there is none of (ORV-368 design section 7).
+  const bare = node.statement === null && !node.skipped && options !== null;
   const busy = controls?.pending != null;
   const inert = busy || undefined;
   const fallback = node.skipped ? m.business.state.skipped : m.business.state.empty;
@@ -249,10 +255,9 @@ export function CoreIdeaView({
   };
 
   // Never "your words" under what AI drafted.
-  const chosen =
-    node.statement === null || node.statement.label === "business.positioning.by.own"
-      ? undefined
-      : m.business.draft.chosen;
+  const chosen = draftedLine(m, node.statement?.label);
+  // A save runs, asked from this step: a draft, or a save from another one, spins nothing here.
+  const saving = controls?.pending === "saving" && !controls.elsewhere;
   const errorOf = (path: string, required: string | undefined, max: number) => {
     const problem = problemAt(path);
     if (problem === undefined) return undefined;
@@ -285,7 +290,7 @@ export function CoreIdeaView({
         variant="primary"
         data-choice="save"
         aria-disabled={inert}
-        loading={busy && pressed === "save"}
+        loading={saving && pressed === "save"}
         loadingLabel={m.business.positioning.saving}
         onClick={save}
       >
@@ -327,7 +332,8 @@ export function CoreIdeaView({
         </div>
         <div className="flex min-w-0 flex-col">
           {saveAndCancel}
-          <FailureRegion line={controls.failure} />
+          {/* A drafted idea's failed pick is said in its own tile, not under one's own words. */}
+          <FailureRegion line={failedOption === undefined ? controls.failure : undefined} />
         </div>
       </div>
     );
@@ -339,37 +345,44 @@ export function CoreIdeaView({
 
   return (
     <>
-      <div className={FIELD_GRID} data-fields>
-        <AnswerField
-          field="remember"
-          title={m.business.field.remember}
-          text={node.remember}
-          fallback={fallback}
-          m={m}
-        />
-        {node.statement === null ? (
-          <Panel className={FIELD_WIDE} data-field="coreIdea">
-            <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
-              {m.business.field.coreIdea}
-            </h3>
-            <p className={FIELD_NOTE}>{fallback}</p>
-          </Panel>
-        ) : (
-          <Card variant="emphasis" className={FIELD_WIDE} data-field="coreIdea">
-            <h3 ref={heading} tabIndex={-1} className="text-label-md">
-              {m.business.field.coreIdea}
-            </h3>
-            <p className="whitespace-pre-wrap text-heading-md">
-              <bdi>{node.statement.text}</bdi>
-            </p>
-            <p className="text-body-sm">{chosen ?? m.business.positioning.by.own}</p>
-          </Card>
-        )}
-      </div>
+      {bare && node.remember === null ? null : (
+        <div className={FIELD_GRID} data-fields>
+          <AnswerField
+            field="remember"
+            title={m.business.field.remember}
+            text={node.remember}
+            fallback={fallback}
+            m={m}
+          />
+          {bare ? null : node.statement === null ? (
+            <Panel className={FIELD_WIDE} data-field="coreIdea">
+              <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
+                {m.business.field.coreIdea}
+              </h3>
+              <p className={FIELD_NOTE}>{fallback}</p>
+            </Panel>
+          ) : (
+            <Card variant="emphasis" className={FIELD_WIDE} data-field="coreIdea">
+              <h3 ref={heading} tabIndex={-1} className="text-label-md">
+                {m.business.field.coreIdea}
+              </h3>
+              <p className="whitespace-pre-wrap text-heading-md">
+                <bdi>{node.statement.text}</bdi>
+              </p>
+              <p className="text-body-sm">{chosen ?? m.business.positioning.by.own}</p>
+            </Card>
+          )}
+        </div>
+      )}
       {options === null ? null : (
         <div ref={optionsBox} className="min-w-0">
           <Panel role="group" aria-labelledby={`${ids}-intro`} data-drafted-options="">
-            <p id={`${ids}-intro`} className={FIELD_NOTE}>
+            <p
+              id={`${ids}-intro`}
+              ref={bare ? heading : undefined}
+              tabIndex={bare ? -1 : undefined}
+              className={FIELD_NOTE}
+            >
               {m.strategy.draftedOptions}
             </p>
             <RowList as="ul">
@@ -434,7 +447,7 @@ export function CoreIdeaView({
                               data-next-action={item.n === 1 ? "" : undefined}
                               aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
                               aria-disabled={inert}
-                              loading={busy && pressed === `pick:${item.n}`}
+                              loading={saving && pressed === `pick:${item.n}`}
                               loadingLabel={m.business.positioning.saving}
                               onClick={() => pick(item.n)}
                             >
@@ -524,7 +537,7 @@ export function CoreIdeaView({
                       variant="ghost"
                       data-choice="skip"
                       aria-disabled={inert}
-                      loading={busy && pressed === "skip"}
+                      loading={saving && pressed === "skip"}
                       loadingLabel={m.business.positioning.saving}
                       onClick={skip}
                     >

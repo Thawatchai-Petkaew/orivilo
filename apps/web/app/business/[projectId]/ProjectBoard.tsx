@@ -23,7 +23,7 @@ import {
   type RunView,
 } from "@orivilo/intent-engine";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { startTransition as asTransition, useEffect, useRef, useState, useTransition } from "react";
 import type { WebMessages } from "../../../i18n/messages";
 import { errorLine, failureLines } from "../../../i18n/wait";
 import { enterFoundation } from "../foundation-actions";
@@ -187,13 +187,14 @@ type LogoCall<T> = { answer: T; refresh: boolean };
  * redraws with no second load. Cancel in a step and closing the step call `onDismiss`, which drops
  * the outcome, so a failure never outlives its editor. ORV-367: a foundation outcome is kept by the
  * step that asked, until that step cancels or the panel closes. An answer that arrives after the viewer closed is
- * dropped too (spec row 29), and a stopped draft is never kept past the view it came in (row 24): it
- * is a reason, not text, so the screen draws its line in the language it has. Its `errors`, `wait`
+ * dropped too (spec row 29), and a stopped positioning draft is never kept past the view it came in
+ * (row 24): it is a reason, not text, so the screen draws its line in the language it has. Its `errors`, `wait`
  * and `failure` come from the page. ORV-291: the foundation entries run the same way through
  * `enterFoundation`, in a transition of their own with their own outcome; a request of either kind
  * is ignored while the other runs, an unchosen scale and an answer past its bound make no call.
  * ORV-362, ORV-373: the brand draft is asked in the same transition as an entry, so neither runs
- * beside the other; its step keeps "drafting" until it ends, also while the panel is closed.
+ * beside the other; its step keeps "drafting" until it ends, also while the panel is closed, and a
+ * refusal of it is kept by the step until that step closes.
  * ORV-374: `useBrandRun` drives the run from the open board, and every button that starts an AI call
  * claims its step through `runStep` with `by: "person"` (draft, draft again, draw, try again), so a
  * press and the run never pay for the same step. The action answers at once: the view then says the
@@ -312,18 +313,19 @@ export function ProjectBoard({
 
   const onDraftBrand = (from: FoundationId) => {
     if (pending || entering) return;
-    const closedThen = closed.current;
     setEntered((all) => ({ ...all, [from]: { kind: "drafting" } }));
     startEntering(async () => {
       const next = await settleEntry(() => ask("brand"));
-      const started = next.kind === "answer" && next.outcome.ok;
-      // An answer that arrives after the viewer closed is dropped.
-      setEntered((all) =>
-        started || closed.current !== closedThen
-          ? withoutStep(all, from)
-          : { ...all, [from]: next },
-      );
-      if (started) router.refresh();
+      // A refusal is kept by its step, as a failed save is, also while the viewer is closed.
+      if (next.kind !== "answer" || !next.outcome.ok) {
+        setEntered((all) => ({ ...all, [from]: next }));
+        return;
+      }
+      // The step stays "drafting" until the view of the claimed step has arrived: one update with it.
+      asTransition(() => {
+        router.refresh();
+        setEntered((all) => withoutStep(all, from));
+      });
     });
   };
   const drafting = Object.values(entered ?? {}).some((last) => last.kind === "drafting");

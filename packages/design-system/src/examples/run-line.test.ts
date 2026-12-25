@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import { messagesFor } from "../i18n/messages/index";
 import { nextStepOf } from "./next-step";
-import type { RunHeld } from "./node-mark";
+import { NodeSlot, type RunHeld } from "./node-mark";
 import { runFixture, type RunMoment } from "./run-fixtures";
 import { RunFailures, RunLine, runLineOf, RunOffer, RunRegion } from "./run-line";
 
@@ -108,7 +108,6 @@ describe("RunRegion", () => {
   it.each([
     ["stopping", free, "stopping", "stoppingLine"],
     ["stopped", free, "stopped", "kept"],
-    ["brand", lost, "stopped", "kept"],
   ] as const)("%s offers to go on, then to open the next step (row 4)", (moment, held, a, b) => {
     const out = region(moment, held);
     expect(out).toContain(th.business.run[a]);
@@ -117,6 +116,31 @@ describe("RunRegion", () => {
       `primary:${th.business.run.go}`,
       "secondary:ไปที่จุดยืน",
     ]);
+  });
+  it.each([
+    ["no answer", lost, "offline"],
+    ["a refusal", refused, "refused"],
+  ] as const)(
+    "with %s the plane says the alert's own title, never that the person stopped it",
+    (_, held, key) => {
+      const out = region("brand", held);
+      const plane = text(out.slice(0, out.indexOf("data-run-action")));
+      expect(plane).toContain(th.business.run[key]);
+      expect(plane).toContain("เติมแล้ว 4 จาก 9 ขั้น");
+      expect(plane).not.toContain(th.business.run.stopped);
+      expect(text(out)).not.toContain(th.business.run.kept);
+      expect(buttons(out).slice(0, 2)).toEqual([
+        `primary:${th.business.run.go}`,
+        "secondary:ไปที่จุดยืน",
+      ]);
+    },
+  );
+  it("breaks the alerts between phrases only", () => {
+    const phrase = /<span class="inline-block max-w-full">/g;
+    const alertOf = (out: string) => out.slice(out.indexOf("ds-alert"));
+    // The title and the text are each more than one phrase.
+    expect(alertOf(region("limit")).match(phrase)?.length).toBeGreaterThan(3);
+    expect(alertOf(region("brand", lost)).match(phrase)?.length).toBeGreaterThan(1);
   });
   it("adds the no-connection alert, and no other", () => {
     const out = region("brand", lost);
@@ -156,14 +180,15 @@ describe("RunFailures (row 7)", () => {
   it.each([
     ["failed", "danger", th.business.run.failed, true],
     ["limit", "warning", "14:40", true],
-    ["budget", "warning", th.business.run.budget, true],
+    ["budget", "warning", th.business.run.budget, false],
+    ["limitAhead", "warning", "14:40", false],
     ["notSetUp", "warning", th.business.run.notSetUp, false],
   ] as const)("%s is a %s alert", (moment, variant, words, retry) => {
     const out = failures(moment);
     expect(out).toContain(`data-variant="${variant}"`);
-    expect(out).toContain("ยังร่างบุคลิกของแบรนด์และแนวคิดหลักไม่ได้");
-    expect(out).toContain(words);
-    expect(out.includes(th.business.run.retry)).toBe(retry);
+    expect(text(out)).toContain("ยังร่างไม่ได้: บุคลิกของแบรนด์และแนวคิดหลัก");
+    expect(text(out)).toContain(words);
+    expect(text(out).includes(th.business.run.retry)).toBe(retry);
     expect(out).not.toContain('role="alert"');
   });
   it("names the logo's own title, and shows nothing with no failure", () => {
@@ -171,7 +196,7 @@ describe("RunFailures (row 7)", () => {
     expect(failures("done")).toBe("");
   });
   it("stands in the region under an ended or a running run", () => {
-    expect(region("failed")).toContain("ยังร่างบุคลิกของแบรนด์และแนวคิดหลักไม่ได้");
+    expect(text(region("failed"))).toContain("ยังร่างไม่ได้: บุคลิกของแบรนด์และแนวคิดหลัก");
   });
 });
 
@@ -181,13 +206,28 @@ describe("RunLine: the floating line", () => {
     ["stopping", free, th.business.run.stopping, th.business.run.go],
     ["stopped", free, "หยุดไว้ที่ 4 จาก 9", th.business.run.go],
     ["brand", lost, th.business.run.offline, th.business.run.go],
-    ["failed", free, "ยังร่างบุคลิกของแบรนด์และแนวคิดหลักไม่ได้", th.business.run.retry],
+    ["failed", free, "ยังร่างไม่ได้: บุคลิกของแบรนด์และแนวคิดหลัก", th.business.run.retry],
     ["brand", refused, th.business.run.refused, th.business.run.go],
   ] as const)("%s says it in one line", (moment, held, words, button) => {
     const out = line(moment, held);
     expect(out).toContain(words);
     expect(buttons(out)).toEqual([`secondary:${button}`]);
     expect(out.match(/role="status"/g)).toHaveLength(1);
+  });
+  it.each(["budget", "limitAhead"] as const)(
+    "%s: a sign of failure where the spinner stands, and no button that cannot work",
+    (moment) => {
+      const out = line(moment);
+      expect(out).toContain("data-run-failed");
+      expect(out).not.toContain("ds-spin");
+      expect(buttons(out)).toEqual([]);
+    },
+  );
+  it.each(["budget", "limitAhead"] as const)("%s: no try again in the step's slot", (moment) => {
+    const slot = html(
+      createElement(NodeSlot, { view: at(moment).view, id: "core-idea", held: free, onRun: NOOP }),
+    );
+    expect(buttons(slot)).toEqual([]);
   });
   it("turns a spinner only while something is working", () => {
     expect(line("brand")).toContain("ds-spin");

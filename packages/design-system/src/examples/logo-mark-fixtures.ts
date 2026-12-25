@@ -215,3 +215,28 @@ export const sourcesOf = (view: BusinessView): Record<string, string> => {
 
 /** The name the fixture projects carry, for the plays that read the alt text. */
 export const LOGO_NAME = FIXTURE_NAME;
+
+/**
+ * The view with its stored round drawn black on white, as a round from before the colour rules was,
+ * while the frame of now keeps its drafted colour (ORV-374 D16).
+ */
+export const blackRoundOf = (view: BusinessView): BusinessView => ({
+  ...view,
+  foundation: view.foundation.map((node) => {
+    if (node.id !== "logo-mark" || node.round === null) return node;
+    const { drafts, ...frame } = node.round.frame;
+    const left = (drafts ?? []).filter((id) => id !== "color");
+    return {
+      ...node,
+      round: {
+        ...node.round,
+        frame: {
+          ...frame,
+          signature: null,
+          madeWithout: ["color"],
+          ...(left.length > 0 ? { drafts: left } : {}),
+        },
+      },
+    };
+  }),
+});

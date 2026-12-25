@@ -8,7 +8,7 @@ import {
 } from "@orivilo/intent-engine";
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { Alert, Button, Card, CardTitle, Spinner } from "../components/index";
-import { ChevronRightIcon, StopIcon } from "../components/icons";
+import { ChevronRightIcon, StopIcon, WarningIcon } from "../components/icons";
 import { formatUsd } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
@@ -16,7 +16,7 @@ import { fill, type Messages } from "../i18n/messages/index";
 import { FIELD_NOTE, listOfNodes, nodeTitle } from "./business-text";
 import { Phrases } from "./color-view";
 import type { DraftedNextStep, PathNodeId } from "./next-step";
-import { failureReason, type RunHeld, standingOf, stepsUnderWay } from "./node-mark";
+import { failureReason, type RunHeld, standingOf, stepsUnderWay, useMayRetry } from "./node-mark";
 
 /**
  * What the board says of the run (ORV-374, ORV-368 design sections 5 and 8): the region that takes
@@ -114,6 +114,23 @@ function KeepsFocus({
   );
 }
 
+/** The button takes no press for this long after its meaning changed (design 5). */
+const SETTLE_MS = 600;
+
+/** Runs a press only once the button has meant the same for a while, so a double press is one. */
+function useSettledPress(meaning: string) {
+  const was = useRef(meaning);
+  const changed = useRef(-Infinity);
+  useLayoutEffect(() => {
+    if (was.current === meaning) return;
+    was.current = meaning;
+    changed.current = performance.now();
+  }, [meaning]);
+  return (act: () => void) => {
+    if (performance.now() - changed.current >= SETTLE_MS) act();
+  };
+}
+
 /** An alert for each step that could not make its nodes, with the button that tries it again. */
 export function RunFailures({
   view,
@@ -128,15 +145,18 @@ export function RunFailures({
   const m = useMessages();
   const locale = useLocale();
   const failed = view.run?.steps.filter((s) => s.state === "failed") ?? [];
+  const mayRetry = useMayRetry(failed.map((s) => s.retryAt));
   return failed.map((step) => (
     <Alert
       key={step.id}
       variant={step.reason === "ai-failed" || step.reason === "failed" ? "danger" : "warning"}
       live="off"
-      title={failureTitle(m, locale, view, step)}
-      description={failureReason(m, locale, step.reason ?? "failed", step.retryAt)}
+      title={<Phrases text={failureTitle(m, locale, view, step)} />}
+      description={
+        <Phrases text={failureReason(m, locale, step.reason ?? "failed", step.retryAt)} />
+      }
       action={
-        step.reason === "ai-not-configured" || onRetry === undefined ? undefined : (
+        !mayRetry(step.reason ?? "failed", step.retryAt) || onRetry === undefined ? undefined : (
           <Button size="sm" loading={busy === step.id} onClick={() => onRetry(step.id)}>
             {m.business.run.retry}
           </Button>
@@ -203,7 +223,14 @@ function Region({
         ? { eyebrow: words.title, headline: count, line: makingLine(m, locale, view, held) }
         : state.kind === "stopping"
           ? { eyebrow: words.stopping, headline: count, line: words.stoppingLine }
-          : { eyebrow: words.stopped, headline: count, line: words.kept };
+          : state.kind === "stopped"
+            ? { eyebrow: words.stopped, headline: count, line: words.kept }
+            : // Halted: nobody pressed stop, and the alert under the buttons says why.
+              {
+                eyebrow: state.kind === "refused" ? words.refused : words.offline,
+                headline: count,
+                line: null,
+              };
 
   const handedOver = state.kind === "done" || state.kind === "part";
   const open = step.kind !== "next" ? null : step.node;
@@ -211,6 +238,7 @@ function Region({
   // N12's line under the button: why the step is on another node than the one it concerns.
   const reason =
     step.kind === "next" && step.reason !== undefined ? m.business.color.needsPersonality : null;
+  const press = useSettledPress(handedOver ? "open" : state.kind === "on" ? "stop" : "go");
   return (
     <section
       data-run-region={state.kind}
@@ -224,7 +252,8 @@ function Region({
             <Phrases text={plane.headline} />
           </p>
           {plane.line === null ? null : (
-            <p className="text-body-md text-pretty">
+            // While the run has the say the sentence keeps two lines, so the button never moves.
+            <p className={`text-body-md text-pretty${handedOver ? "" : " min-h-[2lh]"}`}>
               <Phrases text={plane.line} />
             </p>
           )}
@@ -241,11 +270,13 @@ function Region({
           iconLeading={state.kind === "on" ? <StopIcon /> : undefined}
           iconTrailing={handedOver ? <ChevronRightIcon /> : undefined}
           data-run-action={handedOver ? "open" : state.kind === "on" ? "stop" : "go"}
-          onClick={() => {
-            if (handedOver) onOpen(state.node);
-            else if (state.kind === "on") onStop();
-            else onGo();
-          }}
+          onClick={() =>
+            press(() => {
+              if (handedOver) onOpen(state.node);
+              else if (state.kind === "on") onStop();
+              else onGo();
+            })
+          }
         >
           {handedOver ? openWords : state.kind === "on" ? words.stop : words.go}
         </Button>
@@ -285,7 +316,14 @@ function Halted({ why }: { why: NonNullable<RunHeld["halted"]> }) {
   const run = useMessages().business.run;
   const [title, description] =
     why === "refused" ? [run.refused, run.refusedLine] : [run.offline, run.offlineLine];
-  return <Alert variant="danger" live="off" title={title} description={description} />;
+  return (
+    <Alert
+      variant="danger"
+      live="off"
+      title={<Phrases text={title} />}
+      description={<Phrases text={description} />}
+    />
+  );
 }
 
 export interface RunLineProps extends Omit<RunRegionProps, "onOpen"> {
@@ -308,9 +346,11 @@ export function RunLine({
   const locale = useLocale();
   const state = runLineOf(view, step, held);
   const words = m.business.run;
-  let said: { text: string; working: boolean; button: ReactNode } | null = null;
+  const mayRetry = useMayRetry(view.run?.steps.map((s) => s.retryAt) ?? []);
+  const press = useSettledPress(state?.kind === "on" ? "stop" : "go");
+  let said: { text: string; working: boolean; failed?: boolean; button: ReactNode } | null = null;
   const go = (
-    <Button size="sm" loading={held.pending === "go"} onClick={onGo}>
+    <Button size="sm" loading={held.pending === "go"} onClick={() => press(onGo)}>
       {words.go}
     </Button>
   );
@@ -321,7 +361,7 @@ export function RunLine({
         text: fill(words.lineOn, counts),
         working: true,
         button: (
-          <Button size="sm" onClick={onStop}>
+          <Button size="sm" onClick={() => press(onStop)}>
             {words.stop}
           </Button>
         ),
@@ -341,8 +381,9 @@ export function RunLine({
       said = {
         text: failureTitle(m, locale, view, failed),
         working: false,
+        failed: true,
         button:
-          failed.reason === "ai-not-configured" || onRetry === undefined ? null : (
+          !mayRetry(failed.reason ?? "failed", failed.retryAt) || onRetry === undefined ? null : (
             <Button size="sm" onClick={() => onRetry(failed.id)}>
               {words.retry}
             </Button>
@@ -357,6 +398,11 @@ export function RunLine({
       <Card className="w-max max-w-full p-2! shadow-overlay!" data-run-float="">
         <div className="flex min-w-0 items-center gap-2 ps-2">
           {said.working ? <Spinner decorative /> : null}
+          {said.failed ? (
+            <span className="contents text-feedback-danger-fg" data-run-failed="">
+              <WarningIcon className="size-5 shrink-0" />
+            </span>
+          ) : null}
           <p role="status" className="min-w-0 text-body-sm">
             {said.text}
           </p>

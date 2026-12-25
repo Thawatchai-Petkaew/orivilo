@@ -118,3 +118,19 @@ export function AnswerField({
     </Panel>
   );
 }
+
+/**
+ * Gives the focus to what a draft filled, only when nobody is using it (ORV-373): it stands on
+ * nothing, on a frame around the target (the page, the step's body or its dialog), or on the button
+ * that asked. A card, a row or a text box keeps it.
+ */
+export function focusArrived(target: HTMLElement | null | undefined) {
+  if (!target) return;
+  const held = document.activeElement;
+  if (
+    held === null ||
+    held.contains(target) ||
+    held.matches('[data-choice="draft"], [data-choice="draw"]')
+  )
+    target.focus();
+}

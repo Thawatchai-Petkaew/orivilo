@@ -12,7 +12,7 @@ import {
   type RunStepId,
   type Standing,
 } from "@orivilo/intent-engine";
-import type { ComponentType } from "react";
+import { type ComponentType, useEffect, useState } from "react";
 import { Badge, Button, Panel, Skeleton, Spinner } from "../components/index";
 import { CheckIcon, DraftStepIcon, StaleIcon, WarningIcon } from "../components/icons";
 import { formatBangkokClock, formatUsd } from "../i18n/format";
@@ -20,6 +20,7 @@ import type { Locale } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import {
+  draftedLine,
   familyWord,
   FIELD_NOTE,
   foundationFieldLabel,
@@ -30,6 +31,7 @@ import {
   nodeStateLine,
 } from "./business-text";
 import { Strip } from "./color-view";
+import { nextColourLine } from "./logo-mark-text";
 import { DraftImage } from "./logo-mark-view";
 
 /**
@@ -81,18 +83,19 @@ const nodeState = (view: BusinessView, id: string): string =>
 /** States that keep today's line with no glyph, whoever stands on the node. */
 const PLAIN_STATES = ["skipped", "waiting", "empty", "notInVersion", "needsAnswer"];
 
-/** Whether the person's answer on the node is a draft they picked or edited. */
-function chosenDraft(view: BusinessView, id: string): boolean {
-  const own = "business.positioning.by.own";
-  if (id === "positioning") {
-    const label = view.positioning.statement?.label;
-    return label === "business.positioning.by.picked" || label === "business.positioning.by.edited";
-  }
+/** Who the person's answer on the node is by: their own words, or a draft picked or edited. */
+function answerLabel(view: BusinessView, id: string): string | undefined {
+  if (id === "positioning") return view.positioning.statement?.label;
   const node = foundationOf(view, id);
-  if (node?.id === "identity-frame") return node.by !== null && node.by.label !== own;
-  if (node?.id === "core-idea") return node.statement !== null && node.statement.label !== own;
-  return false;
+  if (node?.id === "identity-frame") return node.by?.label;
+  return node?.id === "core-idea" ? node.statement?.label : undefined;
 }
+
+/** Whether the person's answer on the node is a draft they picked or edited. */
+const chosenDraft = (view: BusinessView, id: string): boolean =>
+  ["business.positioning.by.picked", "business.positioning.by.edited"].includes(
+    answerLabel(view, id) ?? "",
+  );
 
 /** First match: made, skipped, failed, out of date, a draft, settled, else today's card. */
 export function nodeMarkOf(view: BusinessView, id: string, held: RunHeld): NodeMark {
@@ -176,20 +179,24 @@ export function firstLineOf(
   const words = m.business.mark;
   switch (mark.kind) {
     case "making":
-      return id === "logo-mark" ? m.business.run.drawing : words.making;
+      if (id !== "logo-mark") return words.making;
+      // The panel has room for the usual time as well.
+      return full
+        ? `${m.business.run.drawing} ${m.business.run.usual.logo}`
+        : m.business.run.drawing;
     case "draft":
       return waitsLine(m, locale, view, id, full);
     case "changed":
       if (id === "logo-mark") return words.drawAgain;
       return mark.again === null ? words.look : words.draftAgain;
     case "failed":
-      // The panel offers no retry where AI is not set up.
-      if (mark.reason === "ai-not-configured") return words.look;
+      // The panel offers no retry where AI is not set up or the month's budget is used up.
+      if (mark.reason === "ai-not-configured" || mark.reason === "ai-spend-cap") return words.look;
       return mark.retryAt === null
         ? words.tryAgain
         : fill(words.tryAfter, { time: clock(mark.retryAt, locale) });
     case "settled":
-      return mark.chosen ? m.business.draft.chosen : todayLine(m, locale, view, id);
+      return draftedLine(m, answerLabel(view, id)) ?? todayLine(m, locale, view, id);
     case "plain":
       return todayLine(m, locale, view, id);
   }
@@ -459,7 +466,8 @@ export function NodeDraft({
   );
 }
 
-const MakingGlyph = () => <Spinner decorative />;
+// As wide as the other glyphs, so a row's title never moves.
+const MakingGlyph = () => <Spinner decorative size="lg" />;
 
 export interface RailMark {
   Glyph: ComponentType;
@@ -510,6 +518,25 @@ export function failureReason(
   }
 }
 
+/**
+ * Whether "try again" can work (ORV-368 design section 5): never with AI not set up or the month's
+ * budget used up, and at a limit only once its time has passed. `times` are the retry times on the
+ * screen: the answer changes when the next of them comes.
+ */
+export function useMayRetry(times: readonly (number | null)[]) {
+  const [now, setNow] = useState(() => Date.now());
+  const next = Math.min(...times.map((t) => (t !== null && t > now ? t : Infinity)), Infinity);
+  useEffect(() => {
+    if (next === Infinity) return;
+    const timer = setTimeout(() => setNow(Date.now()), next - Date.now());
+    return () => clearTimeout(timer);
+  }, [next]);
+  return (reason: RunReason, retryAt: number | null): boolean =>
+    reason !== "ai-not-configured" &&
+    reason !== "ai-spend-cap" &&
+    (retryAt === null || retryAt <= now);
+}
+
 /** The price of a step as its button names it, or null with no price: then nothing is offered. */
 function priceOf(step: RunStepId, locale: Locale): string | null {
   const cost = runEstimate([step]);
@@ -541,10 +568,12 @@ export function NodeSlot({
   const m = useMessages();
   const locale = useLocale();
   const mark = nodeMarkOf(view, id, held);
+  const mayRetry = useMayRetry([mark.kind === "failed" ? mark.retryAt : null]);
   const lines: string[] = [];
   let action: { step: RunStepId; label: string } | null = null;
   if (mark.kind === "changed") {
-    lines.push(m.business.panel.sourceChanged);
+    // Where AI wrote what stands there, the line says who.
+    lines.push(mark.by === "ai" ? m.business.panel.draftChanged : m.business.panel.sourceChanged);
     if (mark.by === "person") lines.push(m.business.panel.keeps);
     if (mark.again !== null) {
       const amount = priceOf(mark.again, locale);
@@ -552,9 +581,14 @@ export function NodeSlot({
         mark.again === "logo" ? m.business.panel.drawAgain : m.business.panel.draftAgain;
       if (amount !== null) action = { step: mark.again, label: fill(words, { amount }) };
     }
+    // The press is paid: where it changes the logo's colour, the slot says so first (D16).
+    const logo = foundationOf(view, "logo-mark");
+    const colour =
+      action?.step === "logo" && logo?.id === "logo-mark" ? nextColourLine(m, logo) : undefined;
+    if (colour !== undefined) lines.push(colour);
   } else if (mark.kind === "failed") {
     lines.push(failureReason(m, locale, mark.reason, mark.retryAt));
-    if (mark.reason !== "ai-not-configured")
+    if (mayRetry(mark.reason, mark.retryAt))
       action = { step: mark.step, label: m.business.run.retry };
   }
   // A try that gave nothing over a node that holds something leaves its reason (spec row 7).

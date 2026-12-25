@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { useLocale } from "../i18n/LocaleProvider";
+import type { Messages } from "../i18n/messages/index";
 import { atWindow } from "../testing/window";
 import { en, expectFitsAt360, FixtureNote, inEnglish, th } from "./business-story-helpers";
 import { nextStepOf } from "./next-step";
@@ -21,6 +22,8 @@ interface SampleProps {
   onOpen?: ((node: string) => void) | undefined;
   onRetry?: ((step: RunStepId) => void) | undefined;
   onFocusLost?: (() => void) | undefined;
+  /** The limit's time is this many ms from the story's start. */
+  soon?: number | undefined;
 }
 
 const FREE: RunHeld = { halted: null, pending: null };
@@ -36,10 +39,22 @@ function Sample({
   onOpen = () => {},
   onRetry = () => {},
   onFocusLost,
+  soon,
 }: SampleProps) {
   const locale = useLocale();
   const [now, setNow] = useState(moment);
-  const view = runFixture(locale, now);
+  const [retryAt] = useState(() => (soon === undefined ? null : Date.now() + soon));
+  const sample = runFixture(locale, now);
+  const view =
+    retryAt === null || sample.run === undefined
+      ? sample
+      : {
+          ...sample,
+          run: {
+            ...sample.run,
+            steps: sample.run.steps.map((s) => (s.state === "failed" ? { ...s, retryAt } : s)),
+          },
+        };
   const step = nextStepOf(view, { drafts: true });
   const stop = () => {
     onStop();
@@ -108,6 +123,66 @@ export const OnEnglish: Story = {
 export const Start: Story = { args: { moment: "start" } };
 export const Drawing: Story = { args: { moment: "logo" } };
 
+/** The button takes no press for 600 ms after its meaning changed. */
+const changedAWhileAgo = () => new Promise((done) => setTimeout(done, 650));
+
+/** A second press right after the first does nothing, and the button stays where it was. */
+async function doublePress(canvasElement: HTMLElement, m: Messages, args: SampleProps) {
+  await document.fonts.ready;
+  const button = within(canvasElement).getByRole("button", { name: m.business.run.stop });
+  const at = button.getBoundingClientRect();
+  await userEvent.click(button);
+  await userEvent.click(button);
+  await expect(args.onStop).toHaveBeenCalledTimes(1);
+  await expect(args.onGo).not.toHaveBeenCalled();
+  await expect(button).toHaveTextContent(m.business.run.go);
+  await expect(Math.abs(button.getBoundingClientRect().top - at.top)).toBeLessThan(0.5);
+  await changedAWhileAgo();
+  await userEvent.click(button);
+  await expect(args.onGo).toHaveBeenCalledTimes(1);
+}
+
+export const DoublePressOnStop: Story = {
+  args: { drive: true },
+  play: async ({ canvasElement, args }) => {
+    await atWindow(360, 800, () => doublePress(canvasElement, th, args));
+  },
+};
+
+export const DoublePressOnStopEnglish: Story = {
+  args: { drive: true },
+  decorators: [inEnglish],
+  play: async ({ canvasElement, args }) => {
+    await doublePress(canvasElement, en, args);
+  },
+};
+
+export const DoublePressOnTheLine: Story = {
+  args: { drive: true, part: "line" },
+  play: async ({ canvasElement, args }) => {
+    const line = within(canvasElement);
+    await userEvent.click(line.getByRole("button", { name: th.business.run.stop }));
+    await userEvent.click(line.getByRole("button", { name: th.business.run.go }));
+    await expect(args.onGo).not.toHaveBeenCalled();
+    await changedAWhileAgo();
+    await userEvent.click(line.getByRole("button", { name: th.business.run.go }));
+    await expect(args.onGo).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** At a limit "try again" comes once the time has passed, with no reload. */
+export const RetryComesAfterTheTime: Story = {
+  args: { moment: "limit", part: "today", soon: 1_500 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("button", { name: th.business.run.retry })).toBeNull();
+    await waitFor(
+      () => expect(canvas.getByRole("button", { name: th.business.run.retry })).toBeVisible(),
+      { timeout: 4_000 },
+    );
+  },
+};
+
 /** Stop and go on are one button in one place: focus stays, also when the run ends. */
 export const StopThenGoKeepsFocus: Story = {
   args: { drive: true },
@@ -118,9 +193,11 @@ export const StopThenGoKeepsFocus: Story = {
     await userEvent.keyboard("{Enter}");
     await expect(button).toHaveTextContent(th.business.run.go);
     await expect(button).toHaveFocus();
+    await changedAWhileAgo();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(button).toHaveTextContent("ไปที่จุดยืน"));
     await expect(button).toHaveFocus();
+    await changedAWhileAgo();
     await userEvent.keyboard("{Enter}");
     await expect(args.onOpen).toHaveBeenCalledWith("positioning");
   },
@@ -133,7 +210,8 @@ export const NoAnswer: Story = {
   args: { held: { halted: "unreachable", pending: null } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(th.business.run.offline)).toBeVisible();
+    // The plane says the alert's own title.
+    await expect(canvas.getAllByText(th.business.run.offline)).toHaveLength(2);
     await expect(canvas.getAllByRole("status")).toHaveLength(1);
   },
 };
@@ -141,8 +219,8 @@ export const Refused: Story = {
   args: { held: { halted: "refused", pending: null } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(th.business.run.refused)).toBeVisible();
-    await expect(canvas.getByText(th.business.run.refusedLine)).toBeVisible();
+    await expect(canvas.getAllByText(th.business.run.refused)).toHaveLength(2);
+    await expect(canvasElement).toHaveTextContent(th.business.run.refusedLine);
     await expect(canvas.getByRole("button", { name: th.business.run.go })).toBeVisible();
     await expect(canvas.getAllByRole("status")).toHaveLength(1);
   },
@@ -191,7 +269,7 @@ export const OfferEnglish: Story = {
 export const OfferRefused: Story = {
   args: { moment: "offer", part: "offer", held: { halted: "refused", pending: null } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(th.business.run.refusedLine)).toBeVisible();
+    await expect(canvasElement).toHaveTextContent(th.business.run.refusedLine);
   },
 };
 

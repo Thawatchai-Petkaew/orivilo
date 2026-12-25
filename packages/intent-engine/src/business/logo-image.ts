@@ -134,8 +134,10 @@ export function logoFrameOf(view: BusinessView): LogoFrame {
     name: nodeOf(view, "name")?.standing.is === "draft",
     "core-idea": written === null && drafted !== null,
     "logo-type": logoType?.standing.is === "draft",
-    color:
-      signature !== null && (color?.standing.is === "draft" || color?.carried?.compared === false),
+    // The rules have not decided the signature, so no line may say the colour is decided, with an
+    // own colour beside it or not: the picture is never drawn in an own colour (review R2).
+    // Black on white holds no family to mark, and `madeWithout` says why.
+    color: signature !== null && (color?.decisions?.signature ?? null) === null,
     typography: displayStyle !== null && typography?.standing.is === "draft",
   };
   const drafts = LOGO_FRAME_DRAFTS.filter((node) => isDraft[node]);

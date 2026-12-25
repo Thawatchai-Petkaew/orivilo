@@ -63,6 +63,7 @@ import {
   type FrameGraph,
   frameIdsOf,
   nextStepOf,
+  outOfDateOf,
   PATH_NODES,
   type PathNodeId,
   type PathState,
@@ -71,6 +72,7 @@ import {
   STAGE_PAD,
   WHOLE_NARROW_BELOW,
 } from "./next-step";
+import { useOnePress } from "./one-press";
 import {
   draftReplacesValue,
   nextTileReplacesDraft,
@@ -87,6 +89,7 @@ import { RunFrame, runPhaseOf } from "./run-frame";
 import { RunFailures, RunLine, runLineOf, RunOffer, RunRegion } from "./run-line";
 import {
   revealFailure,
+  standsInView,
   revealSubject,
   SIDE_FROM,
   StepBody,
@@ -212,6 +215,21 @@ function savedOffScreen(
 const without = (editors: FoundationEditors, ids: readonly FoundationId[]): FoundationEditors =>
   Object.fromEntries(Object.entries(editors).filter(([id]) => !ids.includes(id as FoundationId)));
 
+/**
+ * A graph built again, with each card's measured size carried over: a card with no size is hidden
+ * until the board measures it, and a hidden card drops the focus it holds (ORV-373).
+ */
+function withSizesOf(was: Graph, next: Graph): Graph {
+  const sizes = new Map(was.nodes.map((n) => [n.id, n.measured]));
+  return {
+    ...next,
+    nodes: next.nodes.map((n) => {
+      const measured = sizes.get(n.id);
+      return measured === undefined ? n : { ...n, measured };
+    }),
+  };
+}
+
 /** The line under a step's title where there is a gate on it. */
 function gateLineOf(
   m: ReturnType<typeof useMessages>,
@@ -289,14 +307,23 @@ function ReadyBoard({
     source: built,
     graph: built,
   });
-  const graph = held.source === built ? held.graph : built;
+  const graph = useMemo(
+    () => (held.source === built ? held.graph : withSizesOf(held.graph, built)),
+    [held, built],
+  );
   // The step on screen: which node, and whether it was opened from its card or from the list.
   const [open, setOpen] = useState<StepAim | null>(null);
   const openId = open?.id;
   const step = useMemo(() => nextStepOf(view, { drafts: true }), [view]);
+  // With every step settled and some out of date, the guidebook is not yet the next thing (design 5).
+  const allDone = step.kind === "done" && outOfDateOf(view).length === 0;
   // While the run works there is no next step anywhere: the run speaks in its place.
   const line = run === undefined ? null : runLineOf(view, step, run.held);
   const quiet = line?.kind === "on" || line?.kind === "stopping";
+  // Once the run has had the say on this page, its last frame stays (design 4).
+  const [runPhase, setRunPhase] = useState<RunStepId | null>(null);
+  const phaseNow = line === null ? null : runPhaseOf(view, heldNow);
+  if (phaseNow !== null && phaseNow !== runPhase) setRunPhase(phaseNow);
   /** The person moved the board: the run's frames leave it where it is. */
   const moved = useRef(false);
   const frameGraph = useMemo<FrameGraph>(
@@ -321,6 +348,7 @@ function ReadyBoard({
     return () => observer.disconnect();
   }, []);
   const side = contentWidth >= SIDE_FROM;
+  const onePress = useOnePress();
 
   const [editor, setEditor] = useState<PositioningEditor>(null);
   const [chosen, setChosen] = useState<PositioningControls["chosen"]>(null);
@@ -386,7 +414,8 @@ function ReadyBoard({
   };
   // Opened from a card, arrow keys read the step, so focus goes to its scroll region; from the list
   // or the next step it goes to the step's action, with what that acts on in view. A line of failure
-  // left in the step is read first, and one inside a drafted option takes the focus to its button.
+  // left in the step is read first, one inside a drafted option takes the focus to its button, and
+  // the focus is then never left on a control out of view, where Enter or Space would press it.
   const focusStep = () => {
     if (open === null) return;
     const region = shell.current?.querySelector<HTMLElement>('[role="region"]');
@@ -403,6 +432,7 @@ function ReadyBoard({
     if (!region) return;
     if (failed) revealFailure(region, failed);
     else if (subject) revealSubject(region, subject);
+    if (failed && action && !standsInView(region, action)) region.focus({ preventScroll: true });
   };
   useEffect(() => {
     if (open === null) {
@@ -476,6 +506,7 @@ function ReadyBoard({
           pending: making.has("positioning")
             ? "drafting"
             : (positioning.pending ?? (saving === null ? null : "saving")),
+          elsewhere: !making.has("positioning") && positioning.pending == null && saving !== null,
           editor,
           onEditor: setEditor,
           chosen,
@@ -536,6 +567,9 @@ function ReadyBoard({
   const body =
     openedId === undefined ? null : (
       <StepBody key={openedId} label={title}>
+        {openedId === "logo-mark" && openMark?.kind === "making" ? (
+          <NodeDraft view={view} id={openedId} mark={openMark} />
+        ) : null}
         {opened === undefined ? null : (
           <BusinessNodeView
             node={opened}
@@ -576,7 +610,10 @@ function ReadyBoard({
     );
 
   return (
-    <div className="@container mx-auto flex w-full min-w-0 flex-col gap-6 p-6 wrap-anywhere">
+    <div
+      className="@container mx-auto flex w-full min-w-0 flex-col gap-6 p-6 wrap-anywhere"
+      {...onePress}
+    >
       <PageHeader
         title={<bdi>{view.projectName}</bdi>}
         description={<Phrases text={m.business.board.lede} />}
@@ -596,7 +633,8 @@ function ReadyBoard({
         }
         actions={
           <>
-            {guidebookHref === undefined || step.kind !== "next" ? null : (
+            {guidebookHref === undefined ||
+            !(step.kind === "next" || (step.kind === "done" && !allDone)) ? null : (
               <Button asChild variant="secondary">
                 <a href={guidebookHref}>{m.business.board.openGuidebook}</a>
               </Button>
@@ -706,9 +744,9 @@ function ReadyBoard({
             <StageLayer />
             {/* The first view runs until a step is first opened; after that the view is the person's.
                 While the run has the say, its own frames stand in for it. */}
-            {line !== null ? (
+            {runPhase !== null ? (
               <RunFrame
-                phase={runPhaseOf(view, heldNow)}
+                phase={runPhase}
                 marks={marks}
                 stages={frameGraph.stages}
                 theirs={moved}
@@ -873,7 +911,22 @@ function NextStepRegion({
   const m = useMessages();
   const locale = useLocale();
   const id = useId();
-  const lines = nextPlaneLines(m, locale, step, view);
+  // Done, but not all of it stands: the plane leads to the first step out of date (design 5).
+  const old = step.kind === "done" ? outOfDateOf(view) : [];
+  const first = old[0];
+  const lines =
+    first === undefined
+      ? nextPlaneLines(m, locale, step, view)
+      : {
+          eyebrow: null,
+          headline: fill(
+            old.length === 1 ? m.business.run.changedTitleOne : m.business.run.changedTitle,
+            { count: String(old.length) },
+          ),
+          line: fill(m.business.run.changedLine, { node: nodeTitle(m, first) }),
+          reason: null,
+        };
+  const target = step.kind === "next" ? step.node : first;
   const chevron = <ChevronRightIcon />;
   return (
     <section
@@ -907,16 +960,16 @@ function NextStepRegion({
         </div>
       </Card>
       <div className="flex flex-col gap-2">
-        {step.kind === "next" ? (
+        {target !== undefined ? (
           <Button
             variant="primary"
             size="lg"
             className="w-full"
             iconTrailing={chevron}
             data-next-step-open=""
-            onClick={() => onOpen(step.node)}
+            onClick={() => onOpen(target)}
           >
-            {fill(m.business.next.open, { node: nodeTitle(m, step.node) })}
+            {fill(m.business.next.open, { node: nodeTitle(m, target) })}
           </Button>
         ) : guidebookHref === undefined ? null : (
           <Button variant="primary" size="lg" className="w-full" iconTrailing={chevron} asChild>
@@ -1018,7 +1071,15 @@ function PathRail({
                 next ? <span className="text-label-md">{nodeTitle(m, id)}</span> : nodeTitle(m, id)
               }
               end={
-                <span className={next ? "text-label-md" : "text-body-sm text-text-secondary"}>
+                <span
+                  className={
+                    next
+                      ? "text-label-md"
+                      : own?.ink === "primary"
+                        ? "text-body-sm text-text-primary"
+                        : "text-body-sm text-text-secondary"
+                  }
+                >
                   {unsaved(id) ? m.business.panel.unsavedRail : (own?.word ?? railWord(m, state))}
                 </span>
               }
@@ -1079,15 +1140,19 @@ function FacePair({
 function FoundationValue({
   node,
   sources,
+  unsaved,
 }: {
   node: Foundation;
   sources: LogoMarkControls["sources"] | undefined;
+  /** The card also says "text not saved": the longest answers give it that line. */
+  unsaved: boolean;
 }) {
   const m = useMessages();
+  const long = unsaved ? "line-clamp-2" : "line-clamp-3";
   switch (node.id) {
     case "identity-frame":
       return node.state === "given" && node.person !== null ? (
-        <Own text={node.person} className="text-body-md line-clamp-3" />
+        <Own text={node.person} className={`text-body-md ${long}`} />
       ) : null;
     case "architecture":
       return node.state === "derived" && node.value !== null ? (
@@ -1099,7 +1164,7 @@ function FoundationValue({
       ) : null;
     case "core-idea":
       return (node.state === "agreed" || node.state === "given") && node.statement !== null ? (
-        <Own text={node.statement.text} className="text-body-lg line-clamp-3" />
+        <Own text={node.statement.text} className={`text-body-lg ${long}`} />
       ) : null;
     case "logo-type":
       return node.state === "derived" && node.decision !== null ? (
@@ -1229,7 +1294,7 @@ function CardRest({
       {tiled ? null : drafted ? (
         <NodeDraft view={view} id={id} mark={mark} sources={sources} />
       ) : found !== undefined ? (
-        <FoundationValue node={found} sources={sources} />
+        <FoundationValue node={found} sources={sources} unsaved={unsaved} />
       ) : (node?.gatePassed || mark.kind === "changed") && statement !== null ? (
         <Own text={statement.text} className="text-body-md line-clamp-4" />
       ) : null}

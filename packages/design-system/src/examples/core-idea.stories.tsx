@@ -145,7 +145,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The Core idea node of the business board (ORV-291 PR 3, ORV-296): the second gate. The card shows its state and, once agreed, the core idea (the gate line is the view's description); its view holds the one thing to remember and the core idea, both in the person's own words, and the controls to write one's own and agree, or to skip for now. Nothing builds on the core idea until the person agrees to it. Everything here is rule-based: no model drafts, picks or edits these words and nothing is sent anywhere. Every project is a labelled fixture; nobody wrote these words.",
+          "The Core idea node of the business board (ORV-291 PR 3, ORV-296): the second gate. The card shows its state and, once agreed, the core idea (the gate line is the view's description); its view holds the one thing to remember and the core idea, both in the person's own words, and the controls to write one's own and agree, or to skip for now. Nothing builds on the core idea until the person agrees to it. In the app, AI can draft three ideas for this step from the person's answers, and nothing is saved until the person presses. The drafts in these stories are written by hand, so no model runs here and nothing is sent anywhere. Every project is a labelled fixture; nobody wrote these words.",
       },
     },
   },
@@ -923,7 +923,9 @@ async function pickPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     "skip",
   ]);
   await expect(choiceOf(v, "writeOwn").dataset["variant"]).toBe("secondary");
-  await focusedIs(within(fieldOf(v, "coreIdea")).getByRole("heading"));
+  // No idea yet, so no box for one: focus is on the line over the drafts.
+  await expect(fieldOf(v, "coreIdea")).toBeNull();
+  await focusedIs(within(v).getByText(m.strategy.draftedOptions));
   await expect(enter).toHaveBeenCalledTimes(0);
   const statement = BRAND_DRAFTS[locale].options[1]?.statement ?? "";
   await userEvent.click(optionChoice(v, "pick", 2));
