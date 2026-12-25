@@ -620,62 +620,204 @@ export const TheMapsButtonIsNoMove: Story = {
   },
 };
 
-// ----- the board never moves by itself under a person's hands (ORV-380 R1) -----
+// ----- the board never moves by itself under a person's hands (ORV-380 R1, N1) -----
 
 const glided = () => new Promise((done) => setTimeout(done, GLIDE_AFTER_MS + GLIDE_MS + 200));
 
-/** The person takes hold of a card, the next step lands: the view stays until they let go. */
-async function handsPlay(
-  root: HTMLElement,
-  take: (held: HTMLElement) => Promise<void>,
-  letGo: () => Promise<void>,
-) {
-  await atWindow(1280, 800, async () => {
-    await ready(root);
-    await framed(root);
-    const next = root.querySelector<HTMLElement>("[data-advance]") as HTMLElement;
-    await take(card(root, "positioning"));
-    const theirs = viewport(root);
-    // Pressed by script: the run moves on its own and takes neither the menu nor the focus.
-    next.click();
-    await glided();
-    await expect(viewport(root)).toBe(theirs);
-    await letGo();
-    await waitFor(() => expect(viewport(root)).not.toBe(theirs), { timeout: 4_000 });
-  });
+type Hand = "mouse" | "touch" | "key";
+
+/** A press of the mouse or of a finger; an open menu turns pointer events off under it. */
+async function press(hand: "mouse" | "touch", target: Element) {
+  // A finger made by script is no live pointer of the browser, so React Flow's release of it throws.
+  const release = Element.prototype.releasePointerCapture;
+  Element.prototype.releasePointerCapture = function (id) {
+    if (this.hasPointerCapture(id)) release.call(this, id);
+  };
+  try {
+    await userEvent
+      .setup({ pointerEventsCheck: 0 })
+      .pointer({ keys: hand === "mouse" ? "[MouseLeft]" : "[TouchA]", target });
+  } finally {
+    Element.prototype.releasePointerCapture = release;
+  }
 }
 
-export const AnOpenMenuHoldsTheView: Story = {
-  args: { moment: "start", then: ["brand"] },
-  play: async ({ canvasElement }) => {
-    await handsPlay(
-      canvasElement,
-      async (held) => {
-        await userEvent.click(held.querySelector(".ds-node__menu") as HTMLElement);
-        await waitFor(() => expect(document.querySelector("[data-node-menu]")).not.toBeNull());
-      },
-      async () => {
-        await userEvent.keyboard("{Escape}");
-        await waitFor(() => expect(document.querySelector("[data-node-menu]")).toBeNull());
-        (document.activeElement as HTMLElement).blur();
-      },
-    );
-  },
-};
+const inCard = () => document.activeElement?.closest(".react-flow__node") ?? null;
 
-export const AFocusedCardHoldsTheView: Story = {
+/** Tab, as a person would, until focus is on Positioning's card. */
+async function tabToCard(root: HTMLElement) {
+  for (let i = 0; i < 40 && document.activeElement !== card(root, "positioning"); i++)
+    await userEvent.tab();
+  await expect(document.activeElement).toBe(card(root, "positioning"));
+}
+
+async function tabAway() {
+  for (let i = 0; i < 20 && inCard() !== null; i++) await userEvent.tab({ shift: true });
+  await expect(inCard()).toBeNull();
+}
+
+async function openMenu(root: HTMLElement, hand: Hand) {
+  if (hand === "key") {
+    await tabToCard(root);
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+  } else {
+    await press(hand, card(root, "positioning").querySelector(".ds-node__menu") as Element);
+  }
+  await waitFor(() => expect(document.querySelector("[data-node-menu]")).not.toBeNull());
+}
+
+type Close = "outside" | "button" | "escape";
+
+async function closeMenu(root: HTMLElement, how: Close, hand: "mouse" | "touch" = "mouse") {
+  if (how === "escape") await userEvent.keyboard("{Escape}");
+  else
+    await press(
+      hand,
+      how === "outside"
+        ? (root.querySelector(".react-flow__pane") as Element)
+        : (card(root, "positioning").querySelector(".ds-node__menu") as Element),
+    );
+  await waitFor(() => expect(document.querySelector("[data-node-menu]")).toBeNull());
+}
+
+/** The person takes hold of a card and the next step lands: the view stays while they hold it. */
+async function holds(root: HTMLElement, take: () => Promise<void>) {
+  await ready(root);
+  await framed(root);
+  const next = root.querySelector<HTMLElement>("[data-advance]") as HTMLElement;
+  await take();
+  await framed(root);
+  const theirs = viewport(root);
+  // Pressed by script: the run moves on its own and takes neither the menu nor the focus.
+  next.click();
+  await glided();
+  await expect(viewport(root), "held").toBe(theirs);
+}
+
+/** They let go: the view goes to the run within one look. */
+async function letsGo(root: HTMLElement, letGo: () => Promise<void>) {
+  await letGo();
+  const then = viewport(root);
+  await waitFor(() => expect(viewport(root), "let go").not.toBe(then), { timeout: 3_500 });
+}
+
+const handsStory = (
+  take: (root: HTMLElement) => Promise<void>,
+  letGo: (root: HTMLElement) => Promise<void>,
+): Story => ({
   args: { moment: "start", then: ["brand"] },
   play: async ({ canvasElement }) => {
-    await handsPlay(
-      canvasElement,
-      async (held) => {
-        held.focus({ focusVisible: true } as FocusOptions);
-        await expect(held.matches(":focus-visible")).toBe(true);
-      },
-      async () => (document.activeElement as HTMLElement).blur(),
-    );
+    await atWindow(1280, 800, async () => {
+      await holds(canvasElement, () => take(canvasElement));
+      await letsGo(canvasElement, () => letGo(canvasElement));
+    });
   },
-};
+});
+
+/** A menu opened and closed by a press is let go at once: the view follows the run. */
+const pressedStory = (hand: "mouse" | "touch", how: Close): Story => ({
+  args: { moment: "start", then: ["brand"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1280, 800, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      await openMenu(canvasElement, hand);
+      const first = viewport(canvasElement);
+      (canvasElement.querySelector("[data-advance]") as HTMLElement).click();
+      // Past the wait before a glide: the open menu has held it.
+      await glided();
+      await expect(viewport(canvasElement), "held").toBe(first);
+      await letsGo(canvasElement, () => closeMenu(canvasElement, how, hand));
+    });
+  },
+});
+
+export const MouseMenuClosedOutside: Story = pressedStory("mouse", "outside");
+export const MouseMenuClosedByItsButton: Story = pressedStory("mouse", "button");
+export const MouseMenuClosedByEscape: Story = pressedStory("mouse", "escape");
+export const TouchMenuClosedOutside: Story = pressedStory("touch", "outside");
+export const TouchMenuClosedByItsButton: Story = pressedStory("touch", "button");
+export const TouchMenuClosedByEscape: Story = pressedStory("touch", "escape");
+
+/** A card come to by key is held, and let go when Tab leaves the cards. */
+export const AFocusedCardHoldsTheView: Story = handsStory(tabToCard, tabAway);
+
+export const KeyMenuClosedByEscape: Story = handsStory(async (root) => {
+  await openMenu(root, "key");
+  await closeMenu(root, "escape");
+  await expect(document.activeElement).toBe(card(root, "positioning"));
+}, tabAway);
+
+export const KeyMenuClosedOutside: Story = handsStory(
+  (root) => openMenu(root, "key"),
+  (root) => closeMenu(root, "outside"),
+);
+
+export const KeyMenuClosedByItsButton: Story = handsStory(
+  (root) => openMenu(root, "key"),
+  (root) => closeMenu(root, "button"),
+);
+
+/** Once a step was opened the view is the person's: closing it gives the run no say again. */
+const stepStory = (hand: Hand): Story => ({
+  args: { moment: "start", then: ["brand"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1280, 800, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      if (hand === "key") {
+        await tabToCard(canvasElement);
+        await userEvent.keyboard("{Enter}");
+      } else
+        await press(hand, card(canvasElement, "positioning").querySelector(".ds-node") as Element);
+      const panel = await waitFor(() => {
+        const found = canvasElement.querySelector<HTMLElement>("[data-step-panel]");
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      if (hand === "key") await userEvent.keyboard("{Escape}");
+      else await press(hand, panel.querySelector("[data-step-close]") as Element);
+      await waitFor(() => expect(canvasElement.querySelector("[data-step-panel]")).toBeNull());
+      await framed(canvasElement);
+      const theirs = viewport(canvasElement);
+      (canvasElement.querySelector("[data-advance]") as HTMLElement).click();
+      await glided();
+      await expect(viewport(canvasElement)).toBe(theirs);
+    });
+  },
+});
+
+export const AStepOpenedByMouseLeavesTheView: Story = stepStory("mouse");
+export const AStepOpenedByTouchLeavesTheView: Story = stepStory("touch");
+export const AStepOpenedByKeyLeavesTheView: Story = stepStory("key");
+
+// ----- a run that ended shows the card the page speaks of (ORV-380 N2) -----
+
+const endsOn = (moment: RunMoment, width: 360 | 1280, ids: readonly string[]): Story => ({
+  args: { moment, narrow: width === 360 },
+  play: async ({ canvasElement }) => {
+    await atWindow(width, 800, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      for (const id of ids) await expect(seen(canvasElement, id), `${id} is framed`).toBe(true);
+    });
+  },
+});
+
+export const EndsDoneOnAPhone: Story = endsOn("done", 360, ["logo-mark"]);
+export const EndsDoneWide: Story = endsOn("done", 1280, ["positioning", "logo-mark"]);
+export const EndsBrandFailedOnAPhone: Story = endsOn("failed", 360, ["identity-frame"]);
+export const EndsBrandFailedWide: Story = endsOn("failed", 1280, ["identity-frame", "core-idea"]);
+export const EndsLogoFailedOnAPhone: Story = endsOn("logoFailed", 360, ["logo-mark"]);
+export const EndsLogoFailedWide: Story = endsOn("logoFailed", 1280, ["logo-mark"]);
+export const EndsAtTheLimitOnAPhone: Story = endsOn("limit", 360, ["identity-frame"]);
+export const EndsAtTheLimitWide: Story = endsOn("limit", 1280, ["identity-frame", "core-idea"]);
+export const EndsOutOfBudgetOnAPhone: Story = endsOn("budget", 360, ["identity-frame"]);
+export const EndsOutOfBudgetWide: Story = endsOn("budget", 1280, ["identity-frame", "core-idea"]);
+export const EndsNotSetUpOnAPhone: Story = endsOn("notSetUp", 360, ["identity-frame"]);
+export const EndsNotSetUpWide: Story = endsOn("notSetUp", 1280, ["identity-frame", "core-idea"]);
+export const EndsStoppedOnAPhone: Story = endsOn("stopped", 360, ["identity-frame"]);
+export const EndsStoppedWide: Story = endsOn("stopped", 1280, ["identity-frame"]);
 
 // ----- a draft the run lands takes nothing from a person who types (ORV-373 R1) -----
 

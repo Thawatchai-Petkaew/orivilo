@@ -66,6 +66,7 @@ import {
 } from "./business-fixtures";
 import { BUSINESS_POSITIONS, BUSINESS_STAGES, NODE_BOXES } from "./business-graph";
 import { frameIdsOf, nextStepOf } from "./next-step";
+import { GLIDE_AFTER_MS } from "./run-frame";
 import {
   atWindow,
   en,
@@ -5987,3 +5988,36 @@ const roundLandsOn = (
 });
 export const PositioningOptionsLandOffTheCard: Story = roundLandsOn("N1", "N3", "positioning");
 export const LogoRoundLandsOffTheCard: Story = roundLandsOn("N9", "N10", "logo-mark");
+
+/** ORV-380 N3: a first view waiting for a card in hand is dropped once the person moves the board. */
+export const AMoveOfTheirOwnDropsAWaitingFirstView: Story = nextStory("N1", "th", async (root) => {
+  await atWindow(1280, 800, async () => {
+    await boardReady(root);
+    const node = nodeEl(root, "positioning");
+    for (let i = 0; i < 40 && document.activeElement !== node; i++) await userEvent.tab();
+    await expect(document.activeElement).toBe(node);
+    await settled(root);
+    const first = viewportOf(root);
+    // A font that arrives works the first view out again: it waits for the card to be let go.
+    document.fonts.dispatchEvent(new Event("loadingdone"));
+    await twoFrames();
+    const pane = root.querySelector(".react-flow__pane") as HTMLElement;
+    pane.dispatchEvent(
+      new WheelEvent("wheel", { deltaX: 120, deltaY: 60, bubbles: true, cancelable: true }),
+    );
+    await waitFor(() => expect(viewportOf(root)).not.toBe(first));
+    await settled(root);
+    const zoomed = () => /scale\(([\d.]+)\)/.exec(viewportOf(root))?.[1];
+    const theirs = zoomed();
+    await expect(theirs).not.toBe(/scale\(([\d.]+)\)/.exec(first)?.[1]);
+    for (let i = 0; i < 20 && document.activeElement?.closest(".react-flow__node"); i++)
+      await userEvent.tab({ shift: true });
+    await expect(document.activeElement?.closest(".react-flow__node")).toBeNull();
+    // Read after leaving: a card that takes focus by key pans the board (ORV-379 V5).
+    const left = viewportOf(root);
+    // Longer than one look for free hands.
+    await new Promise((done) => setTimeout(done, GLIDE_AFTER_MS + 300));
+    await expect(viewportOf(root)).toBe(left);
+    await expect(zoomed(), "their zoom stands").toBe(theirs);
+  });
+});

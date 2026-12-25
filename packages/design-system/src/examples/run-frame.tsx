@@ -4,7 +4,14 @@ import { type BusinessView, type RunStepId } from "@orivilo/intent-engine";
 import { useNodesInitialized, useReactFlow, useStore, useStoreApi } from "@xyflow/react";
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { BUSINESS_POSITIONS } from "./business-graph";
-import { findView, useDockCover, useFontCount, whenHandsFree } from "./frame-view";
+import {
+  findView,
+  useDockCover,
+  useFontCount,
+  useHandTrace,
+  usePersonMoves,
+  whenHandsFree,
+} from "./frame-view";
 import { brandFrameIds, type DraftedNextStep, WHOLE_NARROW_BELOW } from "./next-step";
 import { type RunHeld, stepsUnderWay } from "./node-mark";
 
@@ -79,6 +86,7 @@ export function RunFrame({
   theirs,
   mayMove,
   end,
+  failed,
 }: {
   phase: RunStepId;
   step: DraftedNextStep;
@@ -92,6 +100,8 @@ export function RunFrame({
   mayMove: boolean;
   /** The run is over, so a first view shows the brand as a whole. */
   end: boolean;
+  /** The first step of the run that failed. */
+  failed: RunStepId | undefined;
 }) {
   const flow = useReactFlow();
   const store = useStoreApi();
@@ -100,49 +110,28 @@ export function RunFrame({
   const width = useStore((s) => s.width);
   const height = useStore((s) => s.height);
   const narrow = width < WHOLE_NARROW_BELOW;
-  // A failed step is the run's to show, so a run that ended on one is not over for the frame.
-  const brand = working ? null : brandFrameIds(step, narrow, end);
-  const aim = brand === null ? phase : "whole";
+  // A phone shows one card: after a failed step, the one the page says it could not make. A wide
+  // board holds the failed cards in its frame of the whole brand.
+  const stuck = narrow && !working ? failed : undefined;
+  const brand = working || stuck ? null : brandFrameIds(step, narrow, end);
+  const aim = brand === null ? (stuck ?? phase) : "whole";
   const fonts = useFontCount();
   const cover = useDockCover(dom, ready);
   const instance = useRef(flow);
   /** What the view on screen was framed for. */
   const framed = useRef<{ size: string; pane: string; aim: string; all: boolean } | null>(null);
   const waiting = useRef<{ aim: string; stop: () => void } | null>(null);
-  const ids = brand ?? runFrameIds(phase, narrow);
-  const latest = useRef({ aim, ids, narrow, cover, mayMove, whole: end || brand !== null });
+  const ids = brand ?? runFrameIds(stuck ?? phase, narrow);
+  const latest = useRef({ aim, ids, narrow, cover, mayMove, whole: brand !== null });
   useLayoutEffect(() => {
     instance.current = flow;
-    latest.current = { aim, ids, narrow, cover, mayMove, whole: end || brand !== null };
+    latest.current = { aim, ids, narrow, cover, mayMove, whole: brand !== null };
   });
 
-  useEffect(() => {
-    if (!dom) return;
-    const mine = () => {
-      theirs.current = true;
-    };
-    let from: { x: number; y: number } | null = null;
-    const down = (event: PointerEvent) => {
-      // A press on a zoom or fit button of the dock; showing the small map moves nothing.
-      if ((event.target as Element).closest('.react-flow__panel [data-command^="board.zoom"]'))
-        mine();
-      from = { x: event.clientX, y: event.clientY };
-    };
-    const move = (event: PointerEvent) => {
-      if (from === null || event.buttons === 0) return;
-      if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > 4) mine();
-    };
-    const key = (event: KeyboardEvent) => {
-      if (/^(Arrow|\+$|-$|=$|0$)/.test(event.key)) mine();
-    };
-    const listening = new AbortController();
-    const options = { capture: true, signal: listening.signal };
-    dom.addEventListener("wheel", mine, { ...options, passive: true });
-    dom.addEventListener("pointerdown", down, options);
-    dom.addEventListener("pointermove", move, options);
-    dom.addEventListener("keydown", key, options);
-    return () => listening.abort();
-  }, [dom, theirs]);
+  useHandTrace();
+  usePersonMoves(dom, () => {
+    theirs.current = true;
+  });
 
   useEffect(
     () => () => {
