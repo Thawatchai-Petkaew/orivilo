@@ -3,21 +3,30 @@ import { describe, expect, it, vi } from "vitest";
 import { webMessages } from "../i18n/messages";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({
+    get: () => (state.theme === undefined ? undefined : { value: state.theme }),
+  }),
+}));
 vi.mock("./globals.css", () => ({}));
 vi.mock("../i18n/LocaleSwitch", () => ({ LocaleSwitch: () => null }));
 const state = vi.hoisted(() => ({
   locale: "en" as "en" | "th",
   segment: null as string | null,
+  theme: undefined as string | undefined,
 }));
-// The gate reads the first route segment below the root layout; a test sets it here.
-vi.mock("next/navigation", () => ({ useSelectedLayoutSegment: () => state.segment }));
+// The gate and the theme read the route segments below the root layout; a test sets them here.
+vi.mock("next/navigation", () => ({
+  useSelectedLayoutSegments: () => (state.segment === null ? [] : state.segment.split("/")),
+}));
 vi.mock("../i18n/locale", async () => {
   const { webMessages: all } = await import("../i18n/messages");
   return { getWebMessages: async () => ({ locale: state.locale, m: all[state.locale] }) };
 });
 
 const { default: RootLayout } = await import("./layout");
+const { useCanvasTheme } = await import("./ShellTheme");
 
 async function headerMarkup(locale: "th" | "en", segment: string | null = null): Promise<string> {
   state.locale = locale;
@@ -144,5 +153,60 @@ describe("no shell header on /account, row 2", () => {
     for (const segment of ["accounts", "account-x", "", "Account"]) {
       expect(await headerMarkup("en", segment), segment).toBe(CAPTURED.en);
     }
+  });
+});
+
+// ORV-379 design section 10, rows 8 and 10: the form and the board take the device's theme from the
+// first byte; the app header stays on the form and leaves the board's address.
+describe("the canvas's theme by route", () => {
+  const ID = "11111111-1111-4111-8111-111111111111";
+  const shell = async (segment: string | null, theme?: string) => {
+    state.locale = "en";
+    state.segment = segment;
+    state.theme = theme;
+    const html = renderToStaticMarkup(await RootLayout({ children: <main /> }));
+    state.theme = undefined;
+    return {
+      mode: /data-mode="([^"]*)"/.exec(html)?.[1],
+      shell: /data-shell-theme="([^"]*)"/.exec(html)?.[1],
+      header: html.includes("<header"),
+    };
+  };
+
+  it.each(["business/new", `business/${ID}`])("draws %s dark with no cookie", async (segment) => {
+    expect(await shell(segment)).toMatchObject({ mode: "dark", shell: "dark" });
+    expect(await shell(segment, "blue")).toMatchObject({ mode: "dark", shell: "dark" });
+    expect(await shell(segment, "light")).toMatchObject({ mode: "light", shell: "light" });
+  });
+
+  it.each([null, "business", `business/${ID}/guidebook`, "read"])(
+    "keeps %j on the OS scheme, whatever the cookie",
+    async (segment) => {
+      expect(await shell(segment, "dark")).toEqual({
+        mode: "system",
+        shell: undefined,
+        header: true,
+      });
+    },
+  );
+
+  it("keeps the header on the form and leaves it out on the board's address", async () => {
+    expect((await shell("business/new")).header).toBe(true);
+    expect((await shell(`business/${ID}`)).header).toBe(false);
+  });
+});
+
+describe("the value the shell hands down", () => {
+  function Read() {
+    return <i data-read={useCanvasTheme()?.theme ?? "none"} />;
+  }
+
+  it("is the device's theme under the layout and nothing outside it", async () => {
+    state.segment = null;
+    state.theme = "light";
+    const html = renderToStaticMarkup(await RootLayout({ children: <Read /> }));
+    state.theme = undefined;
+    expect(html).toContain('data-read="light"');
+    expect(renderToStaticMarkup(<Read />)).toContain('data-read="none"');
   });
 });

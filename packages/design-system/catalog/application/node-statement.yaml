@@ -1,0 +1,29 @@
+name: NodeStatement
+tier: application
+status: draft
+since: ORV-380
+import: "@orivilo/design-system"
+story: application-node-statement
+useWhen:
+  - "A node whose content is one sentence: positioning, core idea, brand name"
+avoidWhen:
+  - "Several fields of answers (use NodeQuotes)"
+  - "A heading of a page or a section"
+contract: NodeStatementProps
+variants: [default]
+sizes: []
+states: [default, loading]
+recipes: [neutral, professional, friendly]
+examples: []
+rules:
+  - "Props: text, own (runs as UTF-16 offsets, in order of their start; runs that share words are one mark) with ownLabel, lines (7, or 5 for the core idea), loading"
+  - "The person's line breaks stay, and the dotted line under their words is whole on the last line too"
+  - "The size follows the length in graphemes: up to 24 heading.md at two lines, up to 90 heading.sm at four, over 90 body.md at 500 and `lines`"
+  - "The person's own words carry a dotted underline, never a colour or a fill; a run of 14 graphemes or less never breaks"
+  - "No legend where nothing is marked; which words are the person's own is the caller's rule, never the component's"
+  - "Text is in `bdi`, never markup; cut with an ellipsis"
+  - "Room of its node on the board: 416 at seven lines, 368 at five, 304 for a name"
+a11y:
+  - "The marked runs are named in a hidden line after the sentence, because `mark` alone is not announced; the legend is hidden from a screen reader"
+  - "Not a control: no focus and no hover"
+  - "Loading is grey lines and no status of its own: the node that holds the body says it is being drafted"

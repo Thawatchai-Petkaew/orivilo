@@ -121,6 +121,12 @@ vi.mock("@orivilo/design-system", async (importOriginal) => ({
 }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const canvas = vi.hoisted(() => ({
+  theme: null as null | { theme: "dark" | "light"; setTheme: (theme: string) => void },
+}));
+vi.mock("../../ShellTheme", () => ({ useCanvasTheme: () => canvas.theme }));
+const setLocale = vi.hoisted(() => vi.fn());
+vi.mock("../../../i18n/actions", () => ({ setLocale }));
 const choosePositioning = vi.hoisted(() => vi.fn());
 vi.mock("../positioning-actions", () => ({ choosePositioning }));
 const enterFoundation = vi.hoisted(() => vi.fn());
@@ -129,14 +135,26 @@ const pickLogoDraft = vi.hoisted(() => vi.fn());
 vi.mock("../logo-actions", () => ({ pickLogoDraft }));
 const runStep = vi.hoisted(() => vi.fn());
 vi.mock("../run-actions", () => ({ runStep, readRun: vi.fn(), setRun: vi.fn() }));
+/** What the board handed the hook on each render (F7: the wiring). */
+const hookArgs = vi.hoisted(
+  () => [] as Array<{ projectId: string; run: unknown; refresh(): void }>,
+);
 const brandRun = vi.hoisted(() => ({
   halted: null as "unreachable" | "refused" | null,
+  stopLost: false,
+  again: null as "retry" | "go" | "stop" | null,
+  looking: false,
   pending: null as "stop" | "go" | null,
   stop: vi.fn(),
   goOn: vi.fn(),
   offer: vi.fn(),
 }));
-vi.mock("./useBrandRun", () => ({ useBrandRun: () => brandRun }));
+vi.mock("./useBrandRun", () => ({
+  useBrandRun: (args: (typeof hookArgs)[number]) => {
+    hookArgs.push(args);
+    return brandRun;
+  },
+}));
 
 const { ProjectBoard } = await import("./ProjectBoard");
 
@@ -144,6 +162,7 @@ const PROJECT = "9a8b7c6d-1111-4222-8333-444455556666";
 const GUIDEBOOK = `/business/${PROJECT}/guidebook`;
 const ID = "5f0c6f7e-2b1d-4c3a-9e8f-0a1b2c3d4e5f";
 const VIEW = toBusinessView({
+  run: { events: [], now: 0 },
   project: { id: PROJECT, name: "ร้านกาแฟคั่วเอง", createdAt: "2026-11-18T03:15:00.000Z" },
   intake: { version: INTAKE_VERSION, idea: "ขายกาแฟคั่วสด" },
 });
@@ -169,6 +188,9 @@ const LOGO_SOURCES = {
   "d-2": "/api/logo-drafts/d-2",
 } as const;
 type RunControls = {
+  stopLost?: boolean;
+  again?: string | null;
+  looking?: boolean;
   held: { halted: string | null; pending: string | null };
   busy?: string | null;
   failure?: { step: string; line: string };
@@ -176,6 +198,7 @@ type RunControls = {
   onGo: () => void;
   onOffer: (steps: string[]) => void;
   onStep: (step: string) => void;
+  onClosed?: (step: string) => void;
 };
 type Controls = {
   pending: "saving" | "drafting" | null;
@@ -196,6 +219,7 @@ type BoardFoundation = {
   onEnter: (request: unknown, from: string) => void;
   onDismiss: (step?: string) => void;
 };
+const BRANDS = [{ id: "b-2", name: "Second brand", href: "/business/b-2" }];
 /** The element `ProjectBoard` returns, with the hooks above: its props are what it asks the screen for. */
 const elementOf = (locale: "en" | "th") => {
   seed.locale = locale;
@@ -203,21 +227,28 @@ const elementOf = (locale: "en" | "th") => {
   seed.transitions = 0;
   seed.refCalls = 0;
   seed.effects = [];
-  const element = ProjectBoard({
+  // The wrapper gives the screen the window's height (ORV-379): the screen is its one child.
+  const box = ProjectBoard({
     view: VIEW,
     logoSources: LOGO_SOURCES,
     projectId: PROJECT,
     guidebookHref: GUIDEBOOK,
+    brands: BRANDS,
     errors: webMessages[locale].saved.errors,
     wait: webMessages[locale].wait,
     failure: webMessages[locale].failure,
-  }) as ReactElement<{
+  }) as ReactElement<{ className: string; children: ReactElement }>;
+  expect(box.props.className).toBe("h-dvh");
+  const element = box.props.children as ReactElement<{
     view: unknown;
     guidebookHref: string;
     positioning: Controls;
     foundation: BoardFoundation;
     logo: LogoControls;
     run: RunControls;
+    brands: unknown;
+    theme?: { mode: string; onToggle: () => void };
+    onLanguage: (locale: "en" | "th") => void;
   }>;
   expect(element.props.view).toBe(VIEW);
   // ORV-302: the wrapper passes the address of the guidebook to the screen as it is given.
@@ -229,6 +260,8 @@ const press = (locale: "en" | "th", request: unknown) => controlsOf(locale).onCh
 
 beforeEach(() => {
   seed.locale = "en";
+  canvas.theme = null;
+  setLocale.mockReset().mockResolvedValue(undefined);
   seed.last = null;
   seed.pending = false;
   seed.running = Promise.resolve();
@@ -242,6 +275,9 @@ beforeEach(() => {
   runStep.mockReset();
   brandRun.halted = null;
   brandRun.pending = null;
+  brandRun.stopLost = false;
+  brandRun.again = null;
+  brandRun.looking = false;
   brandRun.stop.mockReset();
   brandRun.goOn.mockReset();
   brandRun.offer.mockReset();
@@ -1295,5 +1331,83 @@ describe("the run on the board", () => {
     await settleMicrotasks();
     expect(runStep).toHaveBeenCalledTimes(2);
     expect(runOf().failure).toBeUndefined();
+  });
+});
+
+// ORV-374 D23: a refusal stays until the step it belongs to closes.
+describe("a refusal and the step that closes", () => {
+  it("is dropped only when its own step closes", async () => {
+    runStep.mockResolvedValue(failed({ error: "forbidden", code: "FORBIDDEN" }));
+    elementOf("en").run.onStep("brand");
+    await settleMicrotasks();
+    elementOf("en").run.onClosed?.("positioning");
+    expect(elementOf("en").run.failure?.step).toBe("brand");
+    elementOf("en").run.onClosed?.("brand");
+    expect(elementOf("en").run.failure).toBeUndefined();
+  });
+});
+
+// ORV-374 F7: nothing else fails when the board stops handing the run to the hook that drives it.
+describe("the wiring of the run", () => {
+  it("gives the hook the view's own run, and the router's read of the page", () => {
+    hookArgs.length = 0;
+    elementOf("en");
+    const args = hookArgs.at(-1)!;
+    expect(args.projectId).toBe(PROJECT);
+    expect(args.run).toBe(VIEW.run);
+    args.refresh();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the screen what the hook holds, with what did not get through", () => {
+    Object.assign(brandRun, { halted: "unreachable", again: "retry", looking: true });
+    const told = elementOf("en").run;
+    expect(told).toMatchObject({
+      held: { halted: "unreachable", pending: null },
+      stopLost: false,
+      again: "retry",
+      looking: true,
+    });
+    told.onStop();
+    told.onGo();
+    expect([brandRun.stop.mock.calls.length, brandRun.goOn.mock.calls.length]).toEqual([1, 1]);
+    Object.assign(brandRun, { halted: null, again: "stop", stopLost: true, looking: false });
+    expect(elementOf("en").run).toMatchObject({ stopLost: true, again: "stop" });
+  });
+});
+
+// ORV-379 design section 20, T4 (spec rows 8 and 9): the screen's theme button, brand menu and
+// language switch. `ShellTheme.test.tsx` proves that `setTheme` writes the cookie.
+describe("the board's own controls", () => {
+  it("hands the screen the other brands as the page gave them", () => {
+    expect(elementOf("en").brands).toBe(BRANDS);
+  });
+
+  it.each([
+    ["dark", "light"],
+    ["light", "dark"],
+  ] as const)("in the %s theme, the press sets %s", (now, next) => {
+    const setTheme = vi.fn();
+    canvas.theme = { theme: now, setTheme };
+    const { theme } = elementOf("en");
+    expect(theme?.mode).toBe(now);
+    theme?.onToggle();
+    expect(setTheme.mock.calls).toEqual([[next]]);
+  });
+
+  it("has no theme button outside the shell that holds the theme", () => {
+    expect(elementOf("en").theme).toBeUndefined();
+  });
+
+  it("calls the language action with the chosen locale", () => {
+    elementOf("en").onLanguage("th");
+    expect(setLocale).toHaveBeenCalledTimes(1);
+    expect((setLocale.mock.calls[0]?.[0] as FormData).get("locale")).toBe("th");
+  });
+
+  it("keeps the board when the language call fails", async () => {
+    setLocale.mockRejectedValue(new Error("offline"));
+    elementOf("en").onLanguage("th");
+    await expect(setLocale.mock.results[0]?.value).rejects.toThrow("offline");
   });
 });

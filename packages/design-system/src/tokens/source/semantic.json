@@ -1253,6 +1253,14 @@
       },
       "$description": "Floating layers only"
     },
+    "float": {
+      "$type": "shadow",
+      "$value": {
+        "light": "{shadow.float}",
+        "dark": "{shadow.float-dark}"
+      },
+      "$description": "Bars, the line, the zoom bar and the small map of the canvas screen (ORV-379)"
+    },
     "glass": {
       "blur": {
         "$type": "dimension",
@@ -1587,6 +1595,11 @@
     }
   },
   "opacity": {
+    "clear": {
+      "$type": "number",
+      "$value": "{opacity.0}",
+      "$description": "No share at all: the small map draws no shade round the view (ORV-379)"
+    },
     "disabled": {
       "$type": "number",
       "$value": "{opacity.disabled}"
@@ -1648,6 +1661,11 @@
     }
   },
   "font": {
+    "chrome": {
+      "$type": "fontFamily",
+      "$value": "{font.family.inter-anuphan}",
+      "$description": "One-line labels of the canvas frame and of a card's head and foot (ORV-379 D8): the family of the heading styles"
+    },
     "display": {
       "$type": "fontFamily",
       "$value": "{font.family.inter-anuphan}",
@@ -1664,6 +1682,11 @@
     }
   },
   "layer": {
+    "float": {
+      "$type": "number",
+      "$value": "{z.raised}",
+      "$description": "The parts that float over the canvas (ORV-379)"
+    },
     "overlay": {
       "$type": "number",
       "$value": "{z.overlay}",

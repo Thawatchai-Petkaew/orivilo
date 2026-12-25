@@ -1546,13 +1546,15 @@ function OnBoard({ locale }: { locale: Lang }) {
     onPick: async (draftId) => pick(draftId),
   };
   return (
-    <BusinessBoardScreen
-      access="ready"
-      signInHref="/account"
-      listHref="/business"
-      view={view}
-      logo={logo}
-    />
+    <div className="h-dvh">
+      <BusinessBoardScreen
+        access="ready"
+        signInHref="/account"
+        listHref="/business"
+        view={view}
+        logo={logo}
+      />
+    </div>
   );
 }
 

@@ -135,7 +135,6 @@ const SPEC_KEYS = [
   "business.industry.awaitingTaxonomy",
   "business.website.notRead",
   "business.competitors.coloursNotRead",
-  "business.board.lede",
   "business.board.savedAt",
   "business.board.label",
   "business.board.aiRead",
@@ -489,8 +488,6 @@ const RUN_KEYS = [
   "business.intake.submitRun",
   "business.intake.runCost",
   "business.intake.pendingRun",
-  "business.run.title",
-  "business.run.count",
   "business.run.drafting",
   "business.run.drawing",
   "business.run.usual.positioning",
@@ -499,7 +496,6 @@ const RUN_KEYS = [
   "business.run.stop",
   "business.run.stopping",
   "business.run.stoppingLine",
-  "business.run.stopped",
   "business.run.kept",
   "business.run.go",
   "business.run.doneTitle",
@@ -522,7 +518,15 @@ const RUN_KEYS = [
   "business.run.offerPictures",
   "business.run.offerCost",
   "business.run.offer",
-  "business.mark.making",
+  "business.mark.open",
+  "business.mark.openPick",
+  "business.mark.openConfirm",
+  "business.mark.openAnswer",
+  "business.logoType.nameAlone",
+  ...["playful", "expressive", "structured", "warm", "premium"].flatMap((axis) => [
+    `business.identity.end.${axis}.low`,
+    `business.identity.end.${axis}.high`,
+  ]),
   "business.mark.rules",
   "business.mark.form",
   "business.mark.changed",
@@ -552,10 +556,44 @@ const RUN_KEYS = [
   "business.panel.keeps",
   "business.panel.draftAgain",
   "business.panel.drawAgain",
+  // ORV-374 D19 to D39 (design.md section 7), and the lines of D26 without their last clause.
+  "business.panel.keep",
+  "business.panel.newIdeas",
+  "business.coreIdea.newIdeas",
+  "business.run.notStopped",
+  "business.run.notStoppedLine",
+  "business.run.lineNotStopped",
+  "business.run.notStoppedIdleLine",
+  "business.run.lineNotStoppedIdle",
+  "business.run.retryCost",
+  "business.intake.lostTitle",
+  "business.intake.lostLine",
+  "business.intake.lostList",
+  "business.intake.sendAgain",
+  "business.label.aiUnavailableRun",
+  "business.errors.aiNotConfiguredRun",
+  "business.errors.aiFailedRun",
+  "business.errors.aiRateLimitedRun",
+  "business.errors.aiSpendCapRun",
   "business.next.rail.drafted",
   "business.next.rail.drafting",
   "business.next.rail.drawing",
   "business.next.rail.notDrafted",
+  "business.next.rail.answered",
+  ...[
+    "otherBrands",
+    "allBrands",
+    "answers",
+    "language",
+    "top",
+    "part",
+    "tools",
+    "toLight",
+    "toDark",
+    "book",
+    "line",
+    "closeSteps",
+  ].map((key) => `business.frame.${key}`),
   "business.next.checkPersonality",
   "business.next.confirmName",
 ];
@@ -565,6 +603,9 @@ const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft", "business.logoMark.fra
 
 /** The reason of the logo type's stand-in (ORV-368 tech notes section 5, R6). */
 const STAND_IN_KEYS = ["business.logoType.because.book"];
+
+/** The Colour card with a draft and both families crowded (ORV-380 R3). */
+const NODE_CARD_KEYS = ["business.color.noSignature"];
 
 describe("business catalog", () => {
   for (const locale of LOCALES) {
@@ -579,6 +620,7 @@ describe("business catalog", () => {
           ...LOGO_LINES.map((row) => row.key),
           ...DRAFT_MARK_KEYS,
           ...STAND_IN_KEYS,
+          ...NODE_CARD_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,
@@ -1351,7 +1393,13 @@ describe("guidebook, strings", () => {
       th: th ?? "",
     }));
   // ORV-339 slice S3 took one of these keys out; the table of ORV-302 still lists it.
-  const rows = specRows.filter((row) => row.key !== GONE_IN_S3);
+  // ORV-379 decision D1 gave the book one name.
+  const renamed: Record<string, { en: string; th: string }> = {
+    "business.board.openGuidebook": { en: "Open the Brand Book", th: "เปิด Brand Book" },
+  };
+  const rows = specRows
+    .filter((row) => row.key !== GONE_IN_S3)
+    .map((row) => ({ ...row, ...renamed[row.key] }));
   // ORV-126 "Missing strategy": the line `- guidebook section `unconfirmed`: en "..."; th "..."`.
   const pinned = /- guidebook section `unconfirmed`: en "([^"]+)"; th "([^"]+)"/.exec(
     read("ORV-126"),

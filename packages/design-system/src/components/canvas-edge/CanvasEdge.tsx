@@ -7,7 +7,7 @@ import {
   getBezierPath,
 } from "@xyflow/react";
 import { useBoard } from "../canvas-board/context";
-import type { BoardEdge, BoardNode } from "../canvas-board/graph";
+import type { BoardEdge, BoardNode, EdgeContent } from "../canvas-board/graph";
 import { edgeStateWord, feedsRunning, portOf } from "../canvas-board/graph";
 import { useLocale, useWord } from "../../i18n/LocaleProvider";
 import { CANVAS_WORDS } from "../../tokens/canvas";
@@ -52,6 +52,32 @@ function Flow({
   );
 }
 
+/**
+ * The path of a link with a way (ORV-380): a curve with both handles at half the gap to each level
+ * stretch, the stretch itself, and a curve into the target. A gap with no rise is a straight line.
+ */
+export function wayPath(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  way: NonNullable<EdgeContent["way"]>,
+): string {
+  let { x, y } = from;
+  let d = `M${x} ${y}`;
+  const curve = (x2: number, y2: number) => {
+    const half = (x2 - x) / 2;
+    d += y === y2 ? ` L${x2} ${y2}` : ` C${x + half} ${y} ${x2 - half} ${y2} ${x2} ${y2}`;
+    x = x2;
+    y = y2;
+  };
+  for (const stretch of way) {
+    curve(stretch.x1, stretch.y);
+    d += ` L${stretch.x2} ${stretch.y}`;
+    x = stretch.x2;
+  }
+  curve(to.x, to.y);
+  return d;
+}
+
 const FOCUS_PARTS = ["halo", "line", "fill"] as const;
 
 /**
@@ -75,7 +101,7 @@ export function CanvasEdge({
   selected,
   markerEnd,
 }: CanvasEdgeProps) {
-  const [path, labelX, labelY] = getBezierPath({
+  const [curve, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
     sourcePosition,
@@ -83,6 +109,9 @@ export function CanvasEdge({
     targetY,
     targetPosition,
   });
+  const path = data?.way
+    ? wayPath({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, data.way)
+    : curve;
   const word = useWord();
   const meaning = data?.meaning ?? "input";
   const state = edgeStateWord({ id, source: "", target: "", data } as BoardEdge, useLocale());

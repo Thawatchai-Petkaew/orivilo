@@ -37,6 +37,7 @@ import {
   Menu,
   MessageSquare,
   Minus,
+  Moon,
   PenLine,
   MousePointer2,
   OctagonX,
@@ -51,6 +52,7 @@ import {
   Sparkles,
   Square,
   StickyNote,
+  Sun,
   TextCursorInput,
   Trash,
   TriangleAlert,
@@ -61,6 +63,24 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+// The kinds of a framed node and who made its content (ORV-380).
+import {
+  Flag,
+  Gem,
+  Users,
+  Target,
+  Smile,
+  Network,
+  Lightbulb,
+  Tag,
+  Droplet,
+  Type,
+  Hexagon,
+  Quote,
+  LayoutGrid,
+  MonitorSmartphone,
+  Ruler,
+} from "lucide-react";
 
 /**
  * Icons, in the order DESIGN.md §6 sets (ORV-55): Lucide first, a glyph drawn here second,
@@ -69,7 +89,7 @@ import {
  * icons from this file only, never from `lucide-react` directly (lint), so the defaults below
  * hold everywhere and only the named glyphs reach the bundle.
  *
- * All 60 glyphs are Lucide today. A glyph Lucide lacks is drawn here as inline SVG on a 20 grid,
+ * Every glyph is Lucide today. A glyph Lucide lacks is drawn here as inline SVG on a 20 grid,
  * stroke 2, round caps and joins, `currentColor`, `aria-hidden`.
  */
 export type IconProps = Omit<SVGProps<SVGSVGElement>, "children">;
@@ -177,3 +197,26 @@ export const FillEmptyIcon = lucide(CircleDashed, "FillEmptyIcon");
 export const FillPartialIcon = lucide(CircleDotDashed, "FillPartialIcon");
 export const FillSummarizedIcon = lucide(CircleCheck, "FillSummarizedIcon");
 export const FillUnlinkedIcon = lucide(Unlink, "FillUnlinkedIcon");
+
+// The kinds of a framed node and who made its content (ORV-380).
+export const FlagIcon = lucide(Flag, "FlagIcon");
+export const GemIcon = lucide(Gem, "GemIcon");
+export const UsersIcon = lucide(Users, "UsersIcon");
+export const TargetIcon = lucide(Target, "TargetIcon");
+export const SmileIcon = lucide(Smile, "SmileIcon");
+export const NetworkIcon = lucide(Network, "NetworkIcon");
+export const LightbulbIcon = lucide(Lightbulb, "LightbulbIcon");
+export const TagIcon = lucide(Tag, "TagIcon");
+export const DropletIcon = lucide(Droplet, "DropletIcon");
+export const TypeIcon = lucide(Type, "TypeIcon");
+export const HexagonIcon = lucide(Hexagon, "HexagonIcon");
+export const QuoteIcon = lucide(Quote, "QuoteIcon");
+export const GridIcon = lucide(LayoutGrid, "GridIcon");
+export const DevicesIcon = lucide(MonitorSmartphone, "DevicesIcon");
+export const RulerIcon = lucide(Ruler, "RulerIcon");
+
+/* The canvas screen (ORV-379): the theme button, the list of steps, the Brand Book. */
+export const LightModeIcon = lucide(Sun, "LightModeIcon");
+export const DarkModeIcon = lucide(Moon, "DarkModeIcon");
+export const StepsIcon = lucide(ListTodo, "StepsIcon");
+export const BrandBookIcon = lucide(BookOpen, "BrandBookIcon");

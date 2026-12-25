@@ -1,66 +1,37 @@
 import {
   BUSINESS_EDGES,
+  BUSINESS_NODES,
   type BusinessNodeId,
   type BusinessView,
   FOUNDATION_EDGES,
+  FOUNDATION_NODES,
   type FoundationNodeId,
 } from "@orivilo/intent-engine";
 import type { BoardEdge, BoardNode, Graph, PortSpec } from "../components/canvas-board/graph";
+import { placeBoard } from "../components/canvas-board/place";
+import { DEFAULT_LOCALE, type Locale } from "../i18n/locale";
 import type { Messages } from "../i18n/messages/index";
 import { nodeTitle } from "./business-text";
+import { nodeFrameFor, type RunHeld } from "./node-mark";
 
 /**
- * The business nodes as a present board (ORV-281 design section 6.3, ORV-282 slice 2). A pure
- * function of the view and the catalog: five `CanvasNode`s in ORV-126's fill order, which is the
- * Tab order, and the six edges the engine's `BUSINESS_EDGES` names. Positions are a fixed table
- * (`BUSINESS_POSITIONS`), so a card's label and the next card never meet at any zoom the board
- * allows. Nothing is saved on the board and nothing moves.
+ * The business nodes as a present board (ORV-281, ORV-282, ORV-291; ORV-380 design sections 6, 7
+ * and 11). A pure function of the view and the catalog: thirteen framed nodes in fill order, which
+ * is the Tab order, and one link per require of the engine. A node names its stage, its width and
+ * the room of its body; `placeBoard` gives every place, the order of the input ports and the way of
+ * every link, from those and the brand's own links alone, never from a line a person draws
+ * (ORV-372). Nothing is saved on the board and nothing moves.
  *
- * ORV-291: the foundation nodes of the view follow the business nodes, with one edge per require
- * (`FOUNDATION_EDGES`) whose target the view holds. A node with more than one source gets one input
- * handle per source, named `from-<source>`; a node with one source keeps the single `in`.
+ * A node with more than one source gets one input handle per source, named `from-<source>`; a node
+ * with one source keeps the single `in`.
  */
 
-/**
- * Where each node sits, in board pixels (ORV-346 design 5A.3): the columns are 472 apart (a card is
- * 320, the edge lane 152, wide enough for the port name pills to clear the next card), 480 before
- * Name (a lane of 160) and 500 before Logo type (180), whose pill "Brand architecture" in English
- * needs the room (the lane before Logo type was 160 until that pill stood 6 world px from Name's
- * handle on CI's fonts, 10.4 on the Mac's).
- * The stages read left to right, told, strategy, identity. Typography sits above Logo mark so no edge
- * runs behind a card and comes out as if that card fed it. A card under another keeps its neighbour's
- * label plus 8 world px (46 at the least first-view zoom, 0.6) below the upper card's tallest foot,
- * the tallest each node reaches in design 5A.3's table: Name 450, Logo mark 200, Brand architecture 720.
- * Brand architecture was 620 until design row P3 moved it: N12's first view frames Brand personality, Positioning,
- * Core idea, Name and the name of stage 02 whole, and at 620 its label started 16 board
- * px under Name's foot, too near for any pan to leave it wholly outside the board box.
- */
-export const BUSINESS_POSITIONS: Record<
-  BusinessNodeId | FoundationNodeId,
-  { x: number; y: number }
-> = {
-  // Stage 01, what the person told.
-  situation: { x: 0, y: 236 },
-  "business-core": { x: 472, y: 236 },
-  audience: { x: 472, y: 472 },
-  "competitive-frame": { x: 472, y: 0 },
-  // Stage 02, brand strategy.
-  positioning: { x: 944, y: 236 },
-  "identity-frame": { x: 1416, y: -200 },
-  architecture: { x: 1416, y: 720 },
-  name: { x: 1896, y: 450 },
-  "core-idea": { x: 1896, y: 220 },
-  // Stage 03, visual identity.
-  "logo-type": { x: 2396, y: 400 },
-  "logo-mark": { x: 2868, y: 200 },
-  color: { x: 2396, y: 40 },
-  typography: { x: 2868, y: -120 },
-};
+type NodeRef = BusinessNodeId | FoundationNodeId;
 
 /** The three stages of the board (design 5A.2) with the nodes each holds: told, strategy, identity. */
 export const BUSINESS_STAGES: readonly {
   id: "told" | "strategy" | "identity";
-  nodes: readonly (BusinessNodeId | FoundationNodeId)[];
+  nodes: readonly NodeRef[];
 }[] = [
   { id: "told", nodes: ["situation", "competitive-frame", "business-core", "audience"] },
   {
@@ -72,55 +43,69 @@ export const BUSINESS_STAGES: readonly {
 
 /** The kind each stage's nodes carry (design 5A.1): what the person told, directions, made things. */
 const STAGE_KIND = { told: "knowledge", strategy: "direction", identity: "artifact" } as const;
-const kindOf = (id: NodeRef) =>
-  STAGE_KIND[BUSINESS_STAGES.find((stage) => stage.nodes.includes(id))?.id ?? "told"];
+const stageOf = (id: NodeRef) =>
+  BUSINESS_STAGES.find((stage) => stage.nodes.includes(id))?.id ?? "told";
 
 /**
- * The nodes whose value fixed rules work out from their sources (design 5A.1): the edges into them
- * read "derived from". Logo mark is drawn by a model from its sources, so its edges stay input.
+ * The most each node's body takes, in board px (design sections 11 and 16, measured on the longest
+ * case of each), so that nothing moves when a body fills. A node is 320 wide but for the two that
+ * hold one drawing and one word.
  */
-const DERIVED_TARGETS: readonly NodeRef[] = ["logo-type", "color", "typography"];
+export const NODE_BOXES: Record<NodeRef, { width: 240 | 320; room: number }> = {
+  situation: { width: 320, room: 360 },
+  "business-core": { width: 320, room: 360 },
+  audience: { width: 320, room: 360 },
+  "competitive-frame": { width: 320, room: 248 },
+  positioning: { width: 320, room: 416 },
+  "identity-frame": { width: 320, room: 496 },
+  architecture: { width: 240, room: 296 },
+  name: { width: 320, room: 304 },
+  "core-idea": { width: 320, room: 368 },
+  "logo-type": { width: 240, room: 296 },
+  "logo-mark": { width: 320, room: 376 },
+  color: { width: 320, room: 320 },
+  typography: { width: 320, room: 304 },
+};
+
+const ALL_EDGES: ReadonlyArray<readonly [NodeRef, NodeRef]> = [
+  ...BUSINESS_EDGES,
+  ...FOUNDATION_EDGES,
+];
+const PATH: readonly NodeRef[] = [...BUSINESS_NODES, ...FOUNDATION_NODES];
+
+/** The board laid out, once: it depends on no view. */
+const LAYOUT = placeBoard({
+  stages: BUSINESS_STAGES.map((stage) => stage.id),
+  nodes: PATH.map((id) => ({ id, stage: stageOf(id), ...NODE_BOXES[id] })),
+  links: ALL_EDGES,
+});
+
+/** Where each node sits, in board pixels, keyed in path order. */
+export const BUSINESS_POSITIONS = LAYOUT.at as Record<NodeRef, { x: number; y: number }>;
 
 const OUT = "out";
 const IN = "in";
-type NodeRef = BusinessNodeId | FoundationNodeId;
 const from = (id: NodeRef) => `from-${id}`;
 
 /** The edges of the board: ORV-281's six, then the foundation requires whose target the view holds. */
-const edgesOf = (view: BusinessView): ReadonlyArray<readonly [NodeRef, NodeRef]> => [
-  ...BUSINESS_EDGES,
-  ...FOUNDATION_EDGES.filter(([, to]) => view.foundation.some((node) => node.id === to)),
-];
+const edgesOf = (view: BusinessView) =>
+  ALL_EDGES.filter(
+    ([, to]) =>
+      (BUSINESS_NODES as readonly string[]).includes(to) ||
+      view.foundation.some((node) => node.id === to),
+  );
 
 const port = (id: string, label: string): PortSpec => ({ id, kind: "text", label });
 
-/**
- * The top-to-bottom order of a node's input ports where it is not the order of the edge list
- * (design 2.2): the upper source enters the upper port, so no two edges cross at the card. The
- * engine lists Brand architecture's requires in ORV-126's order, Situation first; Situation sits
- * below Positioning on the board. Core idea lists Positioning first, and Brand personality sits
- * above it. Colour lists Competitive frame first; Brand personality sits above it. Logo type lists
- * Brand architecture first; Name sits above it. Logo mark lists Core idea first, and Core idea
- * sits above Logo type (ORV-339 design B2).
- */
-const INPUT_ORDER: Partial<Record<NodeRef, readonly NodeRef[]>> = {
-  architecture: ["positioning", "situation"],
-  "core-idea": ["identity-frame", "positioning"],
-  "logo-type": ["name", "architecture"],
-  "logo-mark": ["core-idea", "logo-type"],
-  color: ["identity-frame", "competitive-frame"],
-};
-
-/** The ports of one node: what it takes in from the nodes before it, and what it gives on. */
+/** The ports of one node: its inputs from top to bottom as the lines arrive, and what it gives on. */
 function portsOf(
   id: NodeRef,
   edges: ReturnType<typeof edgesOf>,
   m: Messages,
 ): { inputs: PortSpec[]; outputs: PortSpec[] } {
   const listed = edges.filter(([, to]) => to === id).map(([source]) => source);
-  const order = INPUT_ORDER[id];
-  const sources =
-    order === undefined ? listed : [...listed].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const order = LAYOUT.inputs[id] ?? [];
+  const sources = [...listed].sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const feeds = edges.some(([source]) => source === id);
   return {
     // A node with several sources has one input per source, each labelled by the node it comes from.
@@ -132,30 +117,47 @@ function portsOf(
   };
 }
 
+export interface BoardGraphOptions {
+  /** The language of the lists and times inside a node's words. */
+  locale?: Locale | undefined;
+  held?: RunHeld | undefined;
+  /** The node the next step names. */
+  turn?: string | undefined;
+  /** That node's action in words, where its step does not hold the usual act (ORV-374 D33). */
+  turnWords?: string | undefined;
+  unsaved?: ((id: string) => boolean) | undefined;
+}
+
 export function boardGraphOf(
   view: BusinessView,
   m: Messages,
-  /** The nodes being made now: their card takes the ring and the lines into it the light. */
-  making: ReadonlySet<string> = new Set(),
+  { locale = DEFAULT_LOCALE, held, turn, turnWords, unsaved }: BoardGraphOptions = {},
 ): Graph {
   const edgeList = edgesOf(view);
-  const nodes: BoardNode[] = [...view.nodes, ...view.foundation].map((node) => ({
-    id: node.id,
+  const nodes: BoardNode[] = [...view.nodes, ...view.foundation].map(({ id }) => ({
+    id,
     type: "orivilo",
-    position: BUSINESS_POSITIONS[node.id],
+    position: BUSINESS_POSITIONS[id],
     data: {
-      title: nodeTitle(m, node.id),
-      kind: kindOf(node.id),
-      size: "md",
-      pad: "text",
+      title: nodeTitle(m, id),
+      kind: STAGE_KIND[stageOf(id)],
+      size: NODE_BOXES[id].width === 240 ? "sm" : "md",
+      // Pictures sit nearer the tray's edge than words.
+      pad: id === "color" || id === "logo-mark" ? "media" : "text",
       // A business node opens one view, not pages, so it has no count (decision N1, option a).
       open: {},
-      ...(making.has(node.id) ? { status: "running" as const } : {}),
-      ...portsOf(node.id, edgeList, m),
+      frame: nodeFrameFor(m, locale, view, id, {
+        held,
+        turn: turn === id,
+        turnWords,
+        unsaved: unsaved?.(id) ?? false,
+      }),
+      ...portsOf(id, edgeList, m),
     },
   }));
   const edges: BoardEdge[] = edgeList.map(([source, target]) => {
     const targetHandle = edgeList.filter(([, to]) => to === target).length > 1 ? from(source) : IN;
+    const way = LAYOUT.ways[`${source}>${target}`];
     return {
       id: `e:${source}:${OUT}:${target}:${targetHandle}`,
       type: "orivilo",
@@ -164,7 +166,7 @@ export function boardGraphOf(
       target,
       targetHandle,
       // The stroke and the port glyphs carry the meaning; pills would crowd Positioning.
-      data: { meaning: DERIVED_TARGETS.includes(target) ? "derived" : "input", label: false },
+      data: { meaning: "input", label: false, ...(way === undefined ? {} : { way }) },
     };
   });
   return { nodes, edges };

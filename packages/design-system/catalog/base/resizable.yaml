@@ -11,13 +11,14 @@ avoidWhen:
 contract: ResizableProps
 variants: [start, end]
 sizes: []
-states: [default, handle-hover, handle-focus-visible, dragging, collapsed]
+states: [default, handle-hover, handle-focus-visible, dragging, collapsed, floating]
 recipes: [neutral, professional, friendly]
 examples: []
 rules:
-  - "Width and collapsed state persist in this browser under `storageKey`; a collapsed panel keeps a reopen control visible"
+  - "Width and collapsed state persist in this browser under `storageKey`; a collapsed panel keeps a reopen control visible. Only what the person sets is saved: a smaller `maxSize` cuts the drawn width and leaves the saved one"
   - "Bounds come from the resizable tokens (240, 320, 480 px) unless the props set them"
   - "Built in house (a window splitter for one side panel), no dependency"
+  - "`floating` (ORV-379): the handle stands in the 12 px beside the panel and takes none of its width; its line shows on hover, focus and drag only, 24 px short of both ends"
 a11y:
   - "The handle is a focusable separator: arrows resize by 16 px, Page keys by 160 px, Home and End jump to the bounds, Enter hides the panel"
   - "Reopening moves focus back to the handle"

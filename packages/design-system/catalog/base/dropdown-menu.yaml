@@ -21,6 +21,7 @@ rules:
   - "Items share the ds-menu recipe with Select, so a menu reads the same everywhere; the content re-opens the trigger's profile through PortalScope"
   - "Checkbox and radio items (ORV-78): checked shows a glyph plus the selected fill, never fill alone; checkable items keep a glyph column when unchecked; no switch indicator in a menu"
   - "A checkbox item keeps the menu open (closeOnSelect to change it); a radio choice closes it"
+  - 'An item with `href` is a real link (ORV-379). `DropdownMenuContent width="panel"` is `size.panel.default` wide with labels in `font.chrome`: an item''s long label is cut with an ellipsis, a `DropdownMenuLabel` wraps'
 a11y:
   - "Arrow keys move, typeahead selects, Escape closes, focus returns to trigger; the menu is named by its trigger"
   - "Checkable items are menuitemcheckbox or menuitemradio with aria-checked; Space toggles a checkbox item"

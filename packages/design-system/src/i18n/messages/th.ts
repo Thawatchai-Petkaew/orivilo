@@ -294,6 +294,13 @@ export const th = {
       summarized: "สรุปแล้ว",
       unlinked: "ยังไม่เชื่อม",
     },
+    actionName: "{action}: {title}",
+    menu: {
+      label: "เมนูของ {title}",
+      open: "เปิดโนดนี้",
+      from: "มาจาก",
+      to: "ส่งต่อไปที่",
+    },
   },
   block: {
     line: "{label}: {value}",
@@ -460,6 +467,8 @@ export const th = {
     handleName: "{direction}{kind}",
     connected: "{port}, เชื่อมอยู่",
     disabled: "{port}, แก้ไขไม่ได้",
+    from: "จาก {title}: {kind}",
+    passesOn: "ส่งต่อ: {kind}",
   },
   group: {
     summary: "{children} node, {edges} สายเข้าออก",
@@ -479,6 +488,8 @@ export const th = {
     direction: "สายเริ่มจากพอร์ตส่งและจบที่พอร์ตรับ",
     kindMismatch: "พอร์ต{want}รับได้เฉพาะ{want} แต่สายนี้ส่ง{got}",
     exists: "มีสายนี้อยู่แล้ว",
+    nodeFrameLabel: "{title}, {kind}, {state}",
+    nodeTurnLabel: "{title}, {kind}, {state}, ถึงตาคุณ",
   },
   board: {
     empty: "กระดานยังว่าง",
@@ -699,6 +710,11 @@ export const th = {
       runCost:
         "จากนั้น AI จะร่างแบรนด์ให้ทั้งชุด รวมภาพโลโก้สี่แบบ ใช้งบ AI ของเดือนนี้ราว {amount}",
       pendingRun: "กำลังบันทึก และให้ AI อ่านคำตอบ",
+      lostTitle: "อาจบันทึกไปแล้ว",
+      lostLine:
+        "การเชื่อมต่อหลุดไปก่อนได้คำตอบ ดูที่หน้าธุรกิจของคุณก่อน ถ้ายังไม่มีค่อยส่งอีกครั้ง",
+      lostList: "เปิดธุรกิจของคุณในแท็บใหม่",
+      sendAgain: "ส่งอีกครั้ง",
       offerRequired: "บอกเราว่าคุณขายหรือให้บริการอะไร",
       nameRequired: "ตั้งชื่อโปรเจกต์",
       tooLong: "ใช้ไม่เกิน {max} ตัวอักษร",
@@ -803,6 +819,13 @@ export const th = {
       edited: "AI ร่าง คุณเป็นคนแก้ไข",
     },
     identity: {
+      end: {
+        playful: { low: "จริงจัง", high: "ขี้เล่น" },
+        expressive: { low: "เรียบนิ่ง", high: "โดดเด่น" },
+        structured: { low: "อิสระ", high: "เป็นระเบียบ" },
+        warm: { low: "สุขุม", high: "อบอุ่น" },
+        premium: { low: "เข้าถึงง่าย", high: "หรูหรา" },
+      },
       axisLegend: "จาก {low} ถึง {high}",
       leans: "ค่อนไปทาง {end}",
       between: "อยู่ตรงกลาง",
@@ -833,6 +856,7 @@ export const th = {
       save: "เห็นชอบแนวคิดหลักนี้",
       statementRequired: "เขียนแนวคิดหลักของคุณก่อนกดเห็นชอบ หรือกดยกเลิก",
       gatePassed: "คุณเห็นชอบแนวคิดหลักนี้แล้ว",
+      newIdeas: "AI ร่างใหม่ตามขั้นก่อนหน้าที่เปลี่ยนไป ข้อที่เลือกจะแทนของเดิม",
     },
     decision: {
       rule: "กฎ: {rule}",
@@ -888,6 +912,8 @@ export const th = {
       waitsForLineup: "สีประจำแบรนด์รอสีของคู่แข่งจากคุณ",
       bothCrowded:
         "กลุ่มสีตัวเลือกทั้งสองของบุคลิกนี้ คือ {first} และ {second} ซ้ำกับสีที่คุณระบุ จึงยังไม่เลือกสีประจำแบรนด์",
+      noSignature:
+        "กลุ่มสีตัวเลือกทั้งสองของบุคลิกนี้ซ้ำกับสีที่คุณระบุ จึงยังไม่เลือกสีประจำแบรนด์",
       needsPersonality: "บอกบุคลิกของแบรนด์ก่อน เพราะกฎสีอ่านค่าจากบุคลิก",
       notDecided: "กฎสีไม่ได้ให้ผลสำหรับข้อมูลนี้",
       hypothesis: "เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ",
@@ -1010,6 +1036,7 @@ export const th = {
         "ชุดตัวอักษรเหล่านี้ ไม่ได้เลือกตามบุคลิกของแบรนด์คุณ หากจะโยงบุคลิกเข้ากับแบบตัวอักษร ก็เป็นได้แค่การคาดเดา ไม่ใช่วิธีที่ผ่านการทดสอบ",
     },
     logoType: {
+      nameAlone: "ชื่ออย่างเดียว",
       appIcon: {
         yes: "ต้องมี",
         no: "ไม่ต้อง ใช้ชื่ออย่างเดียวพอ",
@@ -1065,6 +1092,7 @@ export const th = {
       byRule: "คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย\u00a0AI",
       yourWords: "คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน",
       aiUnavailable: "AI ไม่ได้อ่านคำตอบเหล่านี้ จึงแสดงเฉพาะคำของคุณเอง",
+      aiUnavailableRun: "AI ไม่ได้อ่านคำตอบเหล่านี้",
       confidence: "ตัวเลขความมั่นใจมาจากกฎที่กำหนดไว้ ไม่ได้มาจากการทดสอบความแม่นยำ",
     },
     reading: {
@@ -1079,12 +1107,25 @@ export const th = {
     competitors: {
       coloursNotRead: "ขั้นนี้ยังไม่รวมสีของคู่แข่ง",
     },
+    frame: {
+      otherBrands: "แบรนด์อื่นของคุณ",
+      allBrands: "แบรนด์ทั้งหมด",
+      answers: "คำตอบจากแบบฟอร์ม",
+      language: "ภาษา",
+      top: "แบรนด์และส่วนของกระดาน",
+      part: "{number} {part} {filled}/{total}, ไปที่ส่วนนี้",
+      tools: "ธีมและ Brand Book",
+      toLight: "เปลี่ยนเป็นธีมสว่าง",
+      toDark: "เปลี่ยนเป็นธีมมืด",
+      book: "Brand Book",
+      line: "สถานะของงาน",
+      closeSteps: "ปิดรายการขั้นตอน",
+    },
     board: {
-      lede: "สร้างจากสิ่งที่คุณเล่า แต่ละขั้นต่อยอดจากขั้นก่อนหน้า",
       savedAt: "บันทึกเมื่อ {date}",
       label: "กระดานธุรกิจ",
       aiRead: "AI อ่านคำตอบของคุณแล้ว ดูสิ่งที่อ่านได้ในแต่ละการ์ด",
-      openGuidebook: "เปิดคู่มือแบรนด์",
+      openGuidebook: "เปิด Brand Book",
       stage: {
         told: "สิ่งที่คุณเล่า",
         strategy: "กลยุทธ์แบรนด์",
@@ -1105,6 +1146,8 @@ export const th = {
       keeps: "ที่คุณเลือกไว้ยังอยู่",
       draftAgain: "ร่างใหม่ ราว {amount}",
       drawAgain: "วาดใหม่ ราว {amount}",
+      keep: "ใช้ตามเดิม",
+      newIdeas: "AI ร่างแนวคิดใหม่ไว้ใต้คำตอบของคุณแล้ว",
     },
     next: {
       title: "ขั้นต่อไป",
@@ -1114,11 +1157,11 @@ export const th = {
       pickDraft: "เลือกภาพร่างโลโก้หนึ่งแบบ",
       byRule: "เลือกขั้นนี้ตามกฎที่ตั้งไว้จากสิ่งที่อยู่บนกระดาน ไม่ได้ใช้ AI",
       doneTitle: "ครบทุกขั้นแล้ว",
-      done: "ดูทั้งหมดได้ในคู่มือแบรนด์",
+      done: "ดูทั้งหมดได้ใน Brand Book",
       doneSkippedTitle: "ครบทุกขั้นแล้ว ข้ามไว้ {count} ขั้น",
-      doneSkipped: "เปิดคู่มือแบรนด์ได้เลย ขั้นที่ข้ามไว้กลับมาทำเมื่อไรก็ได้",
+      doneSkipped: "เปิด Brand Book ได้เลย ขั้นที่ข้ามไว้กลับมาทำเมื่อไรก็ได้",
       stopped: "เวอร์ชันนี้ไปต่อจาก{node}ไม่ได้",
-      path: "ทางสู่คู่มือแบรนด์",
+      path: "ทางสู่ Brand Book",
       checkPersonality: "ตรวจบุคลิกที่ร่างไว้",
       confirmName: "ใช้ชื่อจากแบบฟอร์ม หรือตั้งใหม่",
       rail: {
@@ -1130,11 +1173,10 @@ export const th = {
         drafting: "กำลังร่าง",
         drawing: "กำลังวาด",
         notDrafted: "ไม่สำเร็จ",
+        answered: "ตอบแล้ว",
       },
     },
     run: {
-      title: "AI กำลังร่างแบรนด์ของคุณ",
-      count: "เติมแล้ว {filled} จาก {total} ขั้น",
       drafting: "กำลังร่าง{nodes}",
       drawing: "กำลังวาดโลโก้สี่แบบ",
       usual: {
@@ -1145,7 +1187,6 @@ export const th = {
       stop: "หยุดก่อน",
       stopping: "กำลังจะหยุด",
       stoppingLine: "ขั้นที่ทำอยู่จะทำจนเสร็จก่อน",
-      stopped: "หยุดไว้ก่อน",
       kept: "ที่ร่างไว้ยังอยู่ครบ ให้ AI ร่างต่อเมื่อไรก็ได้",
       go: "ร่างต่อ",
       doneTitle: "ร่างแบรนด์ครบแล้ว",
@@ -1154,7 +1195,14 @@ export const th = {
       lineOn: "AI กำลังร่าง เติมแล้ว {filled} จาก {total}",
       lineStopped: "หยุดไว้ที่ {filled} จาก {total}",
       offline: "เชื่อมต่อไม่ได้",
-      offlineLine: "ที่ร่างไว้ยังอยู่ครบ ตรวจอินเทอร์เน็ตแล้วกดร่างต่อ",
+      offlineLine: "ที่ร่างไว้ยังอยู่ครบ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง",
+      notStopped: "ยังหยุดไม่ได้",
+      notStoppedLine: "AI ยังร่างอยู่ แต่หน้านี้จะไม่เริ่มขั้นใหม่ ลองกดหยุดอีกครั้ง",
+      lineNotStopped: "ยังหยุดไม่ได้ AI ยังร่างอยู่",
+      notStoppedIdleLine:
+        "หน้านี้ไม่ได้เริ่มขั้นใหม่ และคำสั่งหยุดยังไม่ถูกบันทึก ลองกดหยุดอีกครั้ง",
+      lineNotStoppedIdle: "ยังหยุดไม่ได้ หน้านี้ไม่เริ่มขั้นใหม่",
+      retryCost: "ลองอีกครั้ง ราว {amount}",
       refused: "ไปต่อไม่ได้ในตอนนี้",
       refusedLine: "ที่ร่างไว้ยังอยู่ครบ โหลดหน้านี้ใหม่แล้วลองอีกครั้ง",
       notDrafted: "ยังร่างไม่ได้: {nodes}",
@@ -1173,7 +1221,10 @@ export const th = {
       offer: "ให้ AI ร่าง",
     },
     mark: {
-      making: "กำลังร่างจากคำตอบของคุณ",
+      open: "เปิดดู",
+      openPick: "เปิดเพื่อเลือก",
+      openConfirm: "เปิดเพื่อยืนยัน",
+      openAnswer: "เปิดเพื่อตอบ",
       rules: "ร่างด้วยกฎ",
       form: "จากแบบฟอร์ม",
       changed: "ต้องดูใหม่",
@@ -1287,6 +1338,10 @@ export const th = {
       aiFailed: "AI อ่านคำตอบของคุณไม่สำเร็จ จึงแสดงเฉพาะคำของคุณเอง",
       aiRateLimited: "ใช้ AI อ่านครบจำนวนที่กำหนดแล้ว จึงแสดงเฉพาะคำของคุณเอง",
       aiSpendCap: "เวิร์กสเปซนี้ใช้งบ AI ของเดือนนี้ครบแล้ว จึงแสดงเฉพาะคำของคุณเอง",
+      aiNotConfiguredRun: "สภาพแวดล้อมนี้ยังไม่ได้ตั้งค่า AI",
+      aiFailedRun: "AI อ่านคำตอบของคุณไม่สำเร็จ",
+      aiRateLimitedRun: "ใช้ AI อ่านครบจำนวนที่กำหนดแล้ว",
+      aiSpendCapRun: "เวิร์กสเปซนี้ใช้งบ AI ของเดือนนี้ครบแล้ว",
     },
   },
   /** Strategy steps shared by the nodes that ask for a decision (ORV-126, "Missing strategy"). */

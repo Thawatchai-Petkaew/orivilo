@@ -1,8 +1,8 @@
 import {
-  estimateRound,
   type FoundationNode,
   LOGO_ROUND_REQUESTS,
   type LogoFrameReady,
+  runEstimate,
 } from "@orivilo/intent-engine";
 import { formatUsd } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
@@ -75,11 +75,12 @@ export function nextColourLine(
  * the page's locale with the dollar as its currency.
  */
 export function logoEstimateLines(m: Messages, locale: Locale): { line: string; note: string } {
-  const estimate = estimateRound("logo-image", LOGO_ROUND_REQUESTS);
+  // One round has one price everywhere: rounded up to whole cents, as the slot says it (D39).
+  const estimate = runEstimate(["logo"]);
   if (!estimate.ok) throw new Error("logoEstimateLines: the pinned logo model has no price");
   return {
     line: fill(m.business.logoMark.estimate, {
-      amount: formatUsd(estimate.microUsd / 1_000_000, locale),
+      amount: formatUsd(estimate.cents / 100, locale),
       count: LOGO_ROUND_REQUESTS,
     }),
     note: m.business.logoMark.estimateNote,

@@ -77,6 +77,8 @@ export interface FoundationControls {
   pending: "saving" | "drafting" | null;
   /** The running request is another step's: the save button here is inert and not loading. */
   elsewhere?: boolean | undefined;
+  /** AI is making this node: only its Draft button waits, loading; the person's own work (D27). */
+  making?: boolean | undefined;
   /** What the server or the wrapper refused, by field path; a new value moves focus to the first field it names. */
   problems?: EntryProblem[] | null | undefined;
   /** A line already resolved by the caller (signed out, rate limited, failed), kept under the controls. */
@@ -108,6 +110,8 @@ export interface FoundationNodeViewProps {
   logoRun?: LogoRunState | undefined;
   /** The slot offers the next round, or one is being made: the logo view draws no button of its own. */
   slotDraws?: boolean | undefined;
+  /** A round over a picked logo is being drawn: its button stays and loads (D35). */
+  drawingNow?: boolean | undefined;
 }
 
 export function FoundationNodeView({
@@ -118,6 +122,7 @@ export function FoundationNodeView({
   logo,
   logoRun,
   slotDraws,
+  drawingNow,
 }: FoundationNodeViewProps) {
   const m = useMessages();
   const locale = useLocale();
@@ -163,7 +168,16 @@ export function FoundationNodeView({
   // The Logo mark view is wider than the others (design V1) and has its own busy state, so it
   // draws its own root around the same heading and head.
   if (node.id === "logo-mark")
-    return <LogoMarkView node={node} logo={logo} run={logoRun} top={top} slotDraws={slotDraws} />;
+    return (
+      <LogoMarkView
+        node={node}
+        logo={logo}
+        run={logoRun}
+        top={top}
+        slotDraws={slotDraws}
+        drawingNow={drawingNow}
+      />
+    );
   return (
     <div className="flex min-w-0 max-w-[42rem] flex-col gap-6" data-node={node.id}>
       {top}

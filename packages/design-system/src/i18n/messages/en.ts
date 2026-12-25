@@ -287,6 +287,13 @@ export const en: Messages = {
     elapsed: "{time} elapsed",
     byRules: "By rules",
     moreLines: "{count} more lines",
+    actionName: "{action}: {title}",
+    menu: {
+      label: "Menu of {title}",
+      open: "Open this node",
+      from: "Comes from",
+      to: "Goes on to",
+    },
     pages: "{count} pages",
     pagesOne: "1 page",
     fill: {
@@ -463,6 +470,8 @@ export const en: Messages = {
     handleName: "{kind} {direction}",
     connected: "{port}, connected",
     disabled: "{port}, read only",
+    from: "From {title}: {kind}",
+    passesOn: "Passes on: {kind}",
   },
   group: {
     summary: "{children} nodes, {edges} edges in and out",
@@ -472,6 +481,8 @@ export const en: Messages = {
   },
   graph: {
     nodeLabel: "{title}, {kind}",
+    nodeFrameLabel: "{title}, {kind}, {state}",
+    nodeTurnLabel: "{title}, {kind}, {state}, your turn",
     nodeOpenLabel: "{title}, {count} pages",
     nodeOpenLabelOne: "{title}, 1 page",
     edgeLabel: "{meaning} from {source} to {target}",
@@ -705,6 +716,11 @@ export const en: Messages = {
       runCost:
         "AI then drafts your whole brand, four logo pictures included. It uses about {amount} of this month's AI budget.",
       pendingRun: "Saving, and AI is reading your answers",
+      lostTitle: "This may already be saved",
+      lostLine:
+        "The connection dropped before an answer came. Look in your businesses first, and send again only if it is not there.",
+      lostList: "Open the list in a new tab",
+      sendAgain: "Send again",
       offerRequired: "Tell us what you sell or offer.",
       nameRequired: "Give the project a name.",
       tooLong: "Use {max} characters or fewer.",
@@ -809,6 +825,13 @@ export const en: Messages = {
       edited: "Drafted by AI, edited by you",
     },
     identity: {
+      end: {
+        playful: { low: "Serious", high: "Playful" },
+        expressive: { low: "Quiet", high: "Bold" },
+        structured: { low: "Loose", high: "Orderly" },
+        warm: { low: "Reserved", high: "Warm" },
+        premium: { low: "Everyday", high: "Premium" },
+      },
       axisLegend: "From {low} to {high}",
       leans: "Leans towards {end}",
       between: "In the middle",
@@ -839,6 +862,8 @@ export const en: Messages = {
       save: "Agree to this core idea",
       statementRequired: "Write your core idea before you agree to it, or cancel.",
       gatePassed: "You agreed to this core idea.",
+      newIdeas:
+        "Drafted again by AI to fit the step that changed. The one you pick replaces yours.",
     },
     decision: {
       rule: "Rule: {rule}",
@@ -896,6 +921,8 @@ export const en: Messages = {
       waitsForLineup: "The signature colour waits for your competitors' colours.",
       bothCrowded:
         "Both candidate families for this personality, {first} and {second}, are crowded among the colours you gave, so no signature colour is chosen.",
+      noSignature:
+        "Both candidate families for this personality are crowded among the colours you gave, so no signature colour is chosen.",
       needsPersonality:
         "Describe the brand's personality to work out the colours: the colour rules read it.",
       notDecided: "The colour rules gave no result for this input.",
@@ -1022,6 +1049,7 @@ export const en: Messages = {
         "Your brand's personality does not choose these families. A link from personality to a typeface would be a working guess, not a tested method.",
     },
     logoType: {
+      nameAlone: "Name alone",
       appIcon: {
         yes: "Yes, it needs one",
         no: "No, the name is enough",
@@ -1077,6 +1105,7 @@ export const en: Messages = {
       byRule: "Worked out by fixed rules from what you gave. Not decided by\u00a0AI.",
       yourWords: "Your words, placed here by fixed rules. Not read by AI.",
       aiUnavailable: "AI did not read these answers, so only your own words are shown.",
+      aiUnavailableRun: "AI did not read these answers.",
       confidence: "Confidence numbers come from fixed rules, not from a test of accuracy.",
     },
     reading: {
@@ -1092,12 +1121,25 @@ export const en: Messages = {
     competitors: {
       coloursNotRead: "Competitors' colours are not part of this step.",
     },
+    frame: {
+      otherBrands: "Your other brands",
+      allBrands: "All brands",
+      answers: "Your answers from the form",
+      language: "Language",
+      top: "Brand and parts of the board",
+      part: "{number} {part} {filled}/{total}, go to this part",
+      tools: "Theme and Brand Book",
+      toLight: "Switch to the light theme",
+      toDark: "Switch to the dark theme",
+      book: "Brand Book",
+      line: "Where the work stands",
+      closeSteps: "Close the list of steps",
+    },
     board: {
-      lede: "Built from what you told us. Each step builds on the ones before it.",
       savedAt: "Saved {date}",
       label: "Business board",
       aiRead: "AI read your answers. Open a card to see what it read.",
-      openGuidebook: "Open the brand guidebook",
+      openGuidebook: "Open the Brand Book",
       stage: {
         told: "What you told us",
         strategy: "Brand strategy",
@@ -1118,6 +1160,8 @@ export const en: Messages = {
       keeps: "What you chose stays",
       draftAgain: "Draft again, about {amount}",
       drawAgain: "Draw again, about {amount}",
+      keep: "Keep it as it is",
+      newIdeas: "New ideas from AI are under your answer",
     },
     next: {
       title: "Next step",
@@ -1127,11 +1171,11 @@ export const en: Messages = {
       pickDraft: "Pick one of the logo drafts",
       byRule: "Picked by fixed rules from your board, not by AI.",
       doneTitle: "Every step is done",
-      done: "See it all in your brand guidebook.",
+      done: "See it all in your Brand Book.",
       doneSkippedTitle: "Every step is done or skipped ({count} skipped)",
-      doneSkipped: "Open your brand guidebook now, or come back to a skipped step any time.",
+      doneSkipped: "Open your Brand Book now, or come back to a skipped step any time.",
       stopped: "This version cannot go on from {node}.",
-      path: "Your path to the guidebook",
+      path: "Your path to the Brand Book",
       checkPersonality: "Check the drafted personality",
       confirmName: "Keep the name from your form, or give another",
       rail: {
@@ -1143,11 +1187,10 @@ export const en: Messages = {
         drafting: "Drafting",
         drawing: "Drawing",
         notDrafted: "Not drafted",
+        answered: "Answered",
       },
     },
     run: {
-      title: "AI is drafting your brand",
-      count: "{filled} of {total} steps filled",
       drafting: "Drafting {nodes}.",
       drawing: "Drawing four logos.",
       usual: {
@@ -1158,7 +1201,6 @@ export const en: Messages = {
       stop: "Stop",
       stopping: "Stopping",
       stoppingLine: "The step under way finishes first.",
-      stopped: "Stopped for now",
       kept: "What is drafted stays. AI can go on any time.",
       go: "Go on drafting",
       doneTitle: "Your brand is drafted",
@@ -1167,9 +1209,16 @@ export const en: Messages = {
       lineOn: "AI is drafting, {filled} of {total} filled",
       lineStopped: "Stopped at {filled} of {total}",
       offline: "Could not connect",
-      offlineLine: "What is drafted stays. Check your internet, then go on.",
+      offlineLine: "What is drafted stays. Check your internet, then try again.",
       refused: "Could not go on",
-      refusedLine: "What is drafted stays. Load this page again, then go on.",
+      refusedLine: "What is drafted stays. Load this page again, then try again.",
+      notStopped: "Could not stop",
+      notStoppedLine: "AI is still drafting, but this page starts no new step. Press Stop again.",
+      lineNotStopped: "Could not stop, AI is still drafting",
+      notStoppedIdleLine:
+        "This page has started nothing more, and your stop is not saved. Press Stop again.",
+      lineNotStoppedIdle: "Could not stop, this page starts no new step",
+      retryCost: "Try again, about {amount}",
       notDrafted: "Could not draft {nodes}",
       notDrawn: "Could not draw the logos",
       failed: "What is drafted stays. You can try again.",
@@ -1182,11 +1231,14 @@ export const en: Messages = {
       retry: "Try again",
       offerTitle: "Let AI draft the empty steps",
       offerPictures: "Four logo pictures included.",
-      offerCost: "It uses about {amount} of this month's AI budget. What you saved stays.",
+      offerCost: "About {amount} of this month's AI budget. What you saved stays.",
       offer: "Let AI draft",
     },
     mark: {
-      making: "Drafting from your answers",
+      open: "Open",
+      openPick: "Open to pick",
+      openConfirm: "Open to confirm",
+      openAnswer: "Open to answer",
       rules: "Drafted by rules",
       form: "From your form",
       changed: "Out of date",
@@ -1307,6 +1359,10 @@ export const en: Messages = {
         "You have reached the limit for AI readings, so only your own words are shown.",
       aiSpendCap:
         "This workspace has used its AI budget for this month, so only your own words are shown.",
+      aiNotConfiguredRun: "AI is not set up in this environment.",
+      aiFailedRun: "AI could not read your answers.",
+      aiRateLimitedRun: "You have reached the limit for AI readings.",
+      aiSpendCapRun: "This workspace has used its AI budget for this month.",
     },
   },
   /** Strategy steps shared by the nodes that ask for a decision (ORV-126, "Missing strategy"). */

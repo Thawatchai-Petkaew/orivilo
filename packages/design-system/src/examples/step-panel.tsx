@@ -3,7 +3,7 @@
 import type { BusinessView } from "@orivilo/intent-engine";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { Button, Card, Resizable, ScrollArea } from "../components/index";
-import { ChevronLeftIcon, ChevronRightIcon } from "../components/icons";
+import { ChevronRightIcon, CloseIcon } from "../components/icons";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { nodeTitle } from "./business-text";
@@ -16,20 +16,15 @@ import {
 } from "./next-step";
 
 /**
- * The step of one node beside the board (ORV-367 design sections 2, 3 and 6): its head, its body
- * that scrolls and its foot that stays. From `SIDE_FROM` px of the page's content the three stand in
- * a resizable column at the board's start side; under it the body and the foot stand in the viewer
+ * The step of one node beside the board (ORV-367 design sections 2, 3 and 6, ORV-379 design section
+ * 8): its head, its body that scrolls and its foot that stays. From `SIDE_FROM` px of the screen the
+ * three stand in a floating card at the end side; under it the body and the foot stand in the viewer
  * dialog. Parts of the board screen, not components of the library.
  */
 
-/** Content width, in px, from which the step stands beside the board (design L1). */
-export const SIDE_FROM = 976;
-const GAP = 24;
-const BOARD_MIN = 552;
-const PANEL = { first: 480, min: 400, max: 640 } as const;
-
-/** The most the panel may take, so the board keeps its least width (design L3 and L4). */
-const panelMax = (content: number) => Math.min(PANEL.max, content - GAP - BOARD_MIN);
+/** Screen width, in px, from which the step stands beside the board (design section 3). */
+export const SIDE_FROM = 1024;
+const PANEL = { first: 420, min: 400 } as const;
 
 /** An element's edges in the body's own px from the top of the part in view. */
 function inBody(region: HTMLElement, el: Element) {
@@ -78,8 +73,26 @@ export function revealFailure(region: HTMLElement, line: Element) {
     const to = Math.max(bottom, pressed.bottom);
     if (to - from <= height) [top, bottom] = [from, to];
   }
-  if (top < 0 || bottom - top > height) region.scrollTop += Math.floor(top);
-  else if (bottom > height) region.scrollTop += Math.ceil(bottom - height);
+  if (top < 0 || bottom - top > height) scrollBody(region, Math.floor(top));
+  else if (bottom > height) scrollBody(region, Math.ceil(bottom - height));
+}
+
+/**
+ * Moves the body by `by`. Where its foot stands under the window, the content can end too soon for a
+ * last line to be scrolled up into view, so the content gets the missing room under it first.
+ */
+function scrollBody(region: HTMLElement, by: number) {
+  const to = region.scrollTop + by;
+  const content = region.querySelector<HTMLElement>("[data-step-content]");
+  if (content) {
+    content.style.paddingBottom = "";
+    const short = to + region.clientHeight - content.offsetHeight;
+    if (by > 0 && short > 0) {
+      const own = parseFloat(getComputedStyle(content).paddingBottom) || 0;
+      content.style.paddingBottom = `${Math.ceil(own + short)}px`;
+    }
+  }
+  region.scrollTop = to;
 }
 
 /** The whole of `el` stands in the part of the body that is in view. */
@@ -112,15 +125,50 @@ export function StepBody({ label, children }: { label: string; children: ReactNo
       const line = added
         .map((node) => (node.matches(FAILURE) ? node : node.querySelector(FAILURE)))
         .find((found) => found !== null);
-      if (line) revealFailure(region, line);
+      if (!line) return;
+      revealFailure(region, line);
+      // A button the scroll took out of view gives up the focus, so no Enter presses it unseen.
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLButtonElement &&
+        region.contains(active) &&
+        !standsInView(region, active)
+      )
+        region.focus({ preventScroll: true });
     });
     // A stored line becomes this visit's by gaining the mark, with no new element.
     watch.observe(root, { childList: true, subtree: true, attributeFilter: [FAILURE_ATTRIBUTE] });
     return () => watch.disconnect();
   }, []);
+  // A body read to its end stays there when what is over or under it takes some of its room, so the
+  // button at its end does not leave the view (design section 11).
+  useEffect(() => {
+    const root = content.current;
+    const region = root?.closest<HTMLElement>('[role="region"]');
+    if (!root || !region) return;
+    let height = region.clientHeight;
+    let atEnd = false;
+    const read = () => {
+      atEnd =
+        region.scrollTop > 0 && region.scrollHeight - region.scrollTop - region.clientHeight <= 1;
+    };
+    const resized = new ResizeObserver(() => {
+      if (atEnd && region.clientHeight < height) region.scrollTop = region.scrollHeight;
+      height = region.clientHeight;
+      read();
+    });
+    resized.observe(region);
+    resized.observe(root);
+    const scrolled = new AbortController();
+    region.addEventListener("scroll", read, { passive: true, signal: scrolled.signal });
+    return () => {
+      resized.disconnect();
+      scrolled.abort();
+    };
+  }, []);
   return (
     <ScrollArea label={label} className="-ms-1 min-h-0 flex-1">
-      <div ref={content} className="ps-1 pe-3 pb-1">
+      <div ref={content} className="ps-1 pe-3 pb-1" data-step-content="">
         {children}
       </div>
     </ScrollArea>
@@ -128,8 +176,9 @@ export function StepBody({ label, children }: { label: string; children: ReactNo
 }
 
 /**
- * The one control under the body (design section 3): the way to the next step, or to the guidebook
- * when there is no next one. None while the shown step is the next one: its action is in the body.
+ * The one control under the body (design section 3): the way to the next step, to the first other
+ * step that is out of date where there is no next one, or to the guidebook. None while the shown
+ * step is the next one: its action is in the body.
  * `primary` only when the shown step is done and no editor is open in it.
  */
 export function StepFoot({
@@ -149,7 +198,11 @@ export function StepFoot({
 }) {
   const m = useMessages();
   if (step.kind === "next" && step.node === shown) return null;
-  if (step.kind !== "next" && guidebookHref === undefined) return null;
+  // Settled, but not all of it stands: the guidebook is not yet the next thing.
+  const old = step.kind === "next" ? undefined : outOfDateOf(view).find((id) => id !== shown);
+  const to = step.kind === "next" ? step.node : old;
+  if (to === undefined && guidebookHref === undefined) return null;
+  if (editing) return null;
   const done =
     (PATH_NODES as readonly string[]).includes(shown) &&
     pathStateOf(view, step, shown as PathNodeId) === "done";
@@ -159,16 +212,16 @@ export function StepFoot({
   const chevron = <ChevronRightIcon />;
   return (
     <div className="shrink-0" data-next-step-pointer="">
-      {step.kind === "next" ? (
+      {to !== undefined ? (
         <Button
           variant={variant}
           size="lg"
           className="w-full"
           iconTrailing={chevron}
           data-next-pointer-open=""
-          onClick={() => onNext(step.node)}
+          onClick={() => onNext(to)}
         >
-          {fill(m.business.next.inView, { node: nodeTitle(m, step.node) })}
+          {fill(m.business.next.inView, { node: nodeTitle(m, to) })}
         </Button>
       ) : (
         <Button variant={variant} size="lg" className="w-full" iconTrailing={chevron} asChild>
@@ -182,8 +235,8 @@ export function StepFoot({
 }
 
 /**
- * The side container: the column with its handle and the card in it, a dialog that is not modal and
- * is named by its title. The head has one control that closes the step.
+ * The side container: the card with its handle, a dialog that is not modal and is named by its
+ * title. The head has one control that closes the step.
  */
 export function StepSide({
   shellRef,
@@ -191,7 +244,7 @@ export function StepSide({
   title,
   gateLine,
   stepNumber,
-  contentWidth,
+  max,
   onClose,
   children,
 }: {
@@ -201,7 +254,8 @@ export function StepSide({
   gateLine: string | undefined;
   /** The step's place in the path of nine; a node outside the path has none. */
   stepNumber: number | undefined;
-  contentWidth: number;
+  /** The most the panel may take, so the middle keeps its least width (design section 2). */
+  max: number;
   onClose: () => void;
   /** The body and the foot. */
   children: ReactNode;
@@ -209,36 +263,42 @@ export function StepSide({
   const m = useMessages();
   return (
     <Resizable
-      side="start"
+      side="end"
+      floating
       collapsible={false}
       label={m.business.panel.label}
       storageKey="business-step-panel"
       defaultSize={PANEL.first}
       minSize={PANEL.min}
-      maxSize={panelMax(contentWidth)}
-      className="h-[max(560px,calc(100dvh-216px))]"
+      maxSize={max}
+      className="h-full"
     >
-      <div ref={shellRef} className="flex min-h-0 flex-1 flex-col">
+      <div ref={shellRef} className="flex h-full min-h-0 flex-col wrap-anywhere">
         <Card
+          variant="float"
           role="dialog"
           aria-labelledby={titleId}
           aria-describedby={gateLine === undefined ? undefined : `${titleId}-gate`}
           data-step-panel=""
-          // The card's own recipe wins over a plain utility; the panel's 16 and 12 are its layout.
-          className="min-h-0 flex-1 gap-3! p-4!"
+          className="min-h-0 flex-1"
         >
-          <div className="flex shrink-0 flex-col gap-2" data-step-head="">
-            <div className="flex items-center justify-between gap-3">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="-ms-3"
-                iconLeading={<ChevronLeftIcon />}
-                data-step-close=""
-                onClick={onClose}
-              >
-                {m.business.panel.allSteps}
-              </Button>
+          <div className="flex shrink-0 items-start gap-2" data-step-head="">
+            <h2 id={titleId} className="min-w-0 flex-1 text-heading-sm">
+              {title}
+            </h2>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={m.business.panel.back}
+              data-step-close=""
+              onClick={onClose}
+            >
+              <CloseIcon className="size-4" />
+            </Button>
+          </div>
+          {stepNumber === undefined && gateLine === undefined ? null : (
+            <div className="flex shrink-0 flex-col gap-1">
               {stepNumber === undefined ? null : (
                 <p className="text-body-sm text-text-secondary" data-step-count="">
                   {fill(m.business.panel.stepOf, {
@@ -247,18 +307,13 @@ export function StepSide({
                   })}
                 </p>
               )}
-            </div>
-            <div className="flex min-w-0 flex-col gap-1">
-              <h2 id={titleId} className="text-heading-md">
-                {title}
-              </h2>
               {gateLine === undefined ? null : (
                 <p id={`${titleId}-gate`} className="text-body-sm text-text-secondary">
                   {gateLine}
                 </p>
               )}
             </div>
-          </div>
+          )}
           {children}
         </Card>
       </div>

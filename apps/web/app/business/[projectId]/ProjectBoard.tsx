@@ -1,10 +1,11 @@
 "use client";
 
-import { useMessages } from "@orivilo/design-system";
+import { type Locale, useMessages } from "@orivilo/design-system";
 import {
   type BoardFoundationControls,
   type BoardRunControls,
   BusinessBoardScreen,
+  type BusinessBoardScreenProps,
   type ChoiceRequest,
   type FoundationId,
   type LogoDrawAnswer,
@@ -24,8 +25,10 @@ import {
 } from "@orivilo/intent-engine";
 import { useRouter } from "next/navigation";
 import { startTransition as asTransition, useEffect, useRef, useState, useTransition } from "react";
+import { setLocale } from "../../../i18n/actions";
 import type { WebMessages } from "../../../i18n/messages";
 import { errorLine, failureLines } from "../../../i18n/wait";
+import { useCanvasTheme } from "../../ShellTheme";
 import { enterFoundation } from "../foundation-actions";
 import { pickLogoDraft } from "../logo-actions";
 import { choosePositioning } from "../positioning-actions";
@@ -68,6 +71,7 @@ const NO_RUN: RunView = {
   total: 9,
   steps: [],
   next: null,
+  asked: null,
   offer: null,
 };
 
@@ -206,12 +210,16 @@ type LogoCall<T> = { answer: T; refresh: boolean };
  * transition has ended, so the view stays busy until the node with the stored round has arrived and
  * no second round can start in between. The image paths come from the page as they are: nothing here
  * builds one, and nothing here imports a module that is the server's.
+ * ORV-379: the theme button changes the shell's canvas theme, which keeps it on the device, and the
+ * brand's menu switches the language through `setLocale`; a switch that fails leaves the board as it
+ * is. The other brands come from the page.
  */
 export function ProjectBoard({
   view,
   logoSources,
   projectId,
   guidebookHref,
+  brands,
   errors,
   wait,
   failure,
@@ -223,8 +231,11 @@ export function ProjectBoard({
   /** The name of the model that answers the chat, for the line under its field (ORV-385). */
   chatModel?: string;
   guidebookHref: string;
+  /** The person's other brands, newest first, for the brand's menu. */
+  brands: NonNullable<BusinessBoardScreenProps["brands"]>;
 }) {
   const m = useMessages();
+  const canvas = useCanvasTheme();
   const router = useRouter();
   const [last, setLast] = useState<Last | null>(null);
   const [pending, startTransition] = useTransition();
@@ -261,8 +272,13 @@ export function ProjectBoard({
     setPressed({ step });
     try {
       const outcome = await ask(step);
-      setPressed(outcome.ok ? null : { step, refused: outcome });
-      if (outcome.ok) router.refresh();
+      // One update with the view of the claimed step, so the pressed button never goes idle between.
+      if (outcome.ok) {
+        asTransition(() => {
+          router.refresh();
+          setPressed(null);
+        });
+      } else setPressed({ step, refused: outcome });
     } catch {
       setPressed({ step, refused: "rejected" });
     }
@@ -324,6 +340,7 @@ export function ProjectBoard({
         return;
       }
       // The step stays "drafting" until the view of the claimed step has arrived: one update with it.
+      // What a brand draft stops at is the run's, one record for both steps, so the view ends it.
       asTransition(() => {
         router.refresh();
         setEntered((all) => withoutStep(all, from));
@@ -367,64 +384,91 @@ export function ProjectBoard({
       }),
   };
 
+  const onLanguage = (locale: Locale) => {
+    const form = new FormData();
+    form.set("locale", locale);
+    // A rejection left in a transition would take the board down with it.
+    asTransition(async () => {
+      await setLocale(form).catch(() => {});
+    });
+  };
+
   return (
-    <BusinessBoardScreen
-      access="ready"
-      view={view}
-      logo={logo}
-      signInHref="/account"
-      listHref="/business"
-      guidebookHref={guidebookHref}
-      run={
-        {
-          held: { halted: brand.halted, pending: brand.pending },
-          busy: pressed !== null && pressed.refused === undefined ? pressed.step : null,
-          failure:
-            pressed?.refused === undefined
-              ? undefined
-              : { step: pressed.step, line: refusedLine(pressed.refused) },
-          onStop: brand.stop,
-          onGo: brand.goOn,
-          onOffer: brand.offer,
-          onStep: (step) => void onStep(step),
-        } satisfies BoardRunControls
-      }
-      positioning={{
-        pending: pending ? (last?.kind === "running" ? last.request : "saving") : null,
-        problem: problemOf(last),
-        failure: failureOf(last, { errors, wait, failure }, m),
-        onChoose,
-        onDraft,
-        onDismiss: () => {
-          closed.current += 1;
-          setPressed((now) => (now?.refused === undefined ? now : null));
-          // A request still running keeps its state, so a reopened viewer shows it busy.
-          setLast(last?.kind === "running" ? last : null);
-        },
-      }}
-      foundation={{
-        pending: entering ? (drafting ? "drafting" : "saving") : null,
-        outcomes: Object.fromEntries(
-          Object.entries(entered ?? {}).map(([step, last]) => [
-            step,
-            {
-              problems: problemsOf(last),
-              failure: entryFailureOf(last, { errors, wait, failure }, m),
-            },
-          ]),
-        ) as BoardFoundationControls["outcomes"],
-        onEnter,
-        onDraft: onDraftBrand,
-        // A draft still running keeps its state, so a reopened step shows it busy.
-        onDismiss: (step) =>
-          setEntered((all) =>
-            Object.fromEntries(
-              Object.entries(all ?? {}).filter(
-                ([id, last]) => (step !== undefined && id !== step) || last.kind === "drafting",
+    // The board screen fills the box it is given (ORV-379): here the window.
+    <div className="h-dvh">
+      <BusinessBoardScreen
+        access="ready"
+        view={view}
+        logo={logo}
+        signInHref="/account"
+        listHref="/business"
+        guidebookHref={guidebookHref}
+        brands={brands}
+        theme={
+          canvas === null
+            ? undefined
+            : {
+                mode: canvas.theme,
+                onToggle: () => canvas.setTheme(canvas.theme === "dark" ? "light" : "dark"),
+              }
+        }
+        onLanguage={onLanguage}
+        run={
+          {
+            held: { halted: brand.halted, pending: brand.pending },
+            stopLost: brand.stopLost,
+            again: brand.again,
+            looking: brand.looking,
+            busy: pressed !== null && pressed.refused === undefined ? pressed.step : null,
+            failure:
+              pressed?.refused === undefined
+                ? undefined
+                : { step: pressed.step, line: refusedLine(pressed.refused) },
+            // A refusal is over only when the step it is for closes (D23).
+            onClosed: (step) =>
+              setPressed((now) => (now?.refused !== undefined && now.step === step ? null : now)),
+            onStop: brand.stop,
+            onGo: brand.goOn,
+            onOffer: brand.offer,
+            onStep: (step) => void onStep(step),
+          } satisfies BoardRunControls
+        }
+        positioning={{
+          pending: pending ? (last?.kind === "running" ? last.request : "saving") : null,
+          problem: problemOf(last),
+          failure: failureOf(last, { errors, wait, failure }, m),
+          onChoose,
+          onDraft,
+          onDismiss: () => {
+            closed.current += 1;
+            // A request still running keeps its state, so a reopened viewer shows it busy.
+            setLast(last?.kind === "running" ? last : null);
+          },
+        }}
+        foundation={{
+          pending: entering ? (drafting ? "drafting" : "saving") : null,
+          outcomes: Object.fromEntries(
+            Object.entries(entered ?? {}).map(([step, last]) => [
+              step,
+              {
+                problems: problemsOf(last),
+                failure: entryFailureOf(last, { errors, wait, failure }, m),
+              },
+            ]),
+          ) as BoardFoundationControls["outcomes"],
+          onEnter,
+          onDraft: onDraftBrand,
+          // A draft still running keeps its state, so a reopened step shows it busy.
+          onDismiss: (step) =>
+            setEntered((all) =>
+              Object.fromEntries(
+                Object.entries(all ?? {}).filter(
+                  ([id, last]) => (step !== undefined && id !== step) || last.kind === "drafting",
+                ),
               ),
             ),
-          ),
-      }}
-    />
+        }}
+      />
+    </div>
   );
 }

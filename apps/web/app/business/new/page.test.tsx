@@ -7,9 +7,15 @@ import { webMessages } from "../../../i18n/messages";
 // ORV-281 tech notes T21 (spec rows 5, 6, 7): the intake page. The form calls the real action,
 // which reaches the database; the page only needs its labels.
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({
+    get: () => (state.theme === undefined ? undefined : { value: state.theme }),
+  }),
+}));
 const state = vi.hoisted(() => ({
   locale: "en" as "en" | "th",
+  theme: undefined as string | undefined,
   session: null as unknown,
   throws: null as unknown,
 }));
@@ -134,5 +140,17 @@ describe("/business/new signed in and approved", () => {
       wait: webMessages.th.wait,
       failure: webMessages.th.failure,
     });
+  });
+});
+
+// ORV-379 design section 10, T5: the browser's scheme and bar colour follow the device's theme.
+describe("the form's viewport", () => {
+  it.each([
+    [undefined, "dark", "#161616"],
+    ["light", "light", "#F4F4F4"],
+  ] as const)("with the cookie %j is %s on its ground", async (cookie, colorScheme, themeColor) => {
+    state.theme = cookie;
+    expect(await page.generateViewport()).toEqual({ colorScheme, themeColor });
+    state.theme = undefined;
   });
 });

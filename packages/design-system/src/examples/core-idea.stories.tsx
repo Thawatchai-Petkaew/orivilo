@@ -14,7 +14,15 @@ import { fill, type Messages } from "../i18n/messages/index";
 import { expectNoGlyphClip, expectSameHeight, resolvedColor } from "../testing/visual-asserts";
 import { BusinessBoardScreen } from "./business-board";
 import { BRAND_DRAFTS, foundationProject } from "./business-fixtures";
-import { atWindow, en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
+import {
+  atWindow,
+  en,
+  expectFitsAt360,
+  FixtureNote,
+  ScreenBox,
+  textOf,
+  th,
+} from "./business-story-helpers";
 import { nodeTitle } from "./business-text";
 import {
   CORE_IDEA_TEXT,
@@ -135,10 +143,9 @@ const meta = {
   title: "Examples/Application: Core idea",
   decorators: [
     (Story) => (
-      <>
-        <FixtureNote />
+      <ScreenBox note={<FixtureNote />}>
         <Story />
-      </>
+      </ScreenBox>
     ),
   ],
   parameters: {
@@ -225,32 +232,46 @@ async function expectState(v: HTMLElement, key: string, line: string) {
   const el = stateLineOf(v);
   await expect(el.closest('[role="status"]')).not.toBeNull();
   await expect(el.dataset["nodeState"]).toBe(key);
-  await expect(textOf(el)).toBe(line);
+  await expect(textOf(el)).toContain(line);
   // The one badge of the view marks the drafted idea that goes on.
   await expect(
     [...v.querySelectorAll(".ds-badge")].filter((b) => b.closest("[data-option]") === null),
   ).toHaveLength(0);
 }
 
+/** The word in the card's header, by the state the view names. */
+const headerFor = (m: Messages, key: string) =>
+  ({
+    agreed: m.business.next.rail.done,
+    given: m.business.next.rail.done,
+    empty: m.business.state.empty,
+    skipped: m.business.state.skipped,
+    waiting: m.business.mark.before,
+    awaitingChoice: m.business.mark.choose,
+  })[key];
+const headerOf = (card: Element) =>
+  textOf(card.querySelector(".ds-node__bar .ds-node__state") as Element);
+
 /**
- * The card at rest (ORV-346 design 5.1 and 5.2, row 23): its state line, then the core idea when one
- * is agreed, and no gate line: the view's description keeps it. A card that waits or holds none is
- * its state line only.
+ * The card at rest (ORV-380 design sections 4 and 6): its state's word in the header, then in the
+ * tray the core idea when one is agreed, or what it waits for, and no gate line: the view's
+ * description keeps it.
  */
 async function expectCard(root: HTMLElement, key: string, line: string, statement?: string) {
   const card = cardOf(root);
-  await expect(card.querySelector<HTMLElement>("[data-node-state]")?.dataset["nodeState"]).toBe(
-    key,
-  );
-  await expect([...card.querySelectorAll<HTMLElement>(".ds-node__body p")].map(textOf)).toEqual(
-    statement === undefined ? [line] : [line, statement.replace(/\s+/g, " ").trim()],
-  );
-  await expect([...card.querySelectorAll("bdi")].map(textOf)).toEqual(
-    statement === undefined ? [] : [statement.replace(/\s+/g, " ").trim()],
-  );
-  for (const gate of [th, en].flatMap((m) => [
-    m.business.state.gate,
-    m.business.coreIdea.gatePassed,
+  const m = [th, en].find((each) => headerFor(each, key) === headerOf(card));
+  await expect(m, `the header reads the word of ${key}: ${headerOf(card)}`).toBeDefined();
+  const tray = card.querySelector(".ds-node__tray") as HTMLElement;
+  if (statement !== undefined) {
+    const own = tray.querySelector(".ds-node-statement__text bdi") as HTMLElement;
+    await expect(textOf(own)).toBe(statement.replace(/\s+/g, " ").trim());
+  } else {
+    await expect(tray.querySelector("bdi")).toBeNull();
+    if (key === "waiting") await expect(textOf(tray)).toBe(line);
+  }
+  for (const gate of [th, en].flatMap((each) => [
+    each.business.state.gate,
+    each.business.coreIdea.gatePassed,
   ])) {
     await expect(textOf(card).includes(gate), `the card holds no gate line: ${gate}`).toBe(false);
   }
@@ -748,11 +769,11 @@ function SwitchHost({
   return (
     <Under profile="neutral" mode={mode}>
       <LocaleProvider locale={locale}>
-        <div data-narrow="" className="w-[360px] max-w-full">
+        <div data-narrow="" className="flex h-full w-[360px] max-w-full flex-col">
           <button type="button" data-switch-locale={next} onClick={() => setLocale(next)}>
             {next.toUpperCase()}
           </button>
-          {children(locale)}
+          <div className="min-h-0 flex-1">{children(locale)}</div>
         </div>
       </LocaleProvider>
     </Under>
@@ -830,11 +851,7 @@ async function narrowPlay(canvasElement: HTMLElement, from: Lang) {
     await expectNarrowView(canvasElement, first);
   });
   await userEvent.click(canvasElement.querySelector("[data-switch-locale]") as HTMLElement);
-  await waitFor(() =>
-    expect(
-      textOf(nodeEl(canvasElement, "core-idea").querySelector("[data-node-state]") as Element),
-    ).toBe(second.business.state.agreed),
-  );
+  await waitFor(() => expect(headerOf(cardOf(canvasElement))).toBe(second.business.next.rail.done));
   await expectCard(canvasElement, "agreed", second.business.state.agreed, LONG_CORE_IDEA);
   // 1200 high: the 300 character statement on its plane and the field above it are taller than the
   // viewer of a 760 window, and the glyph clip check reads text inside the scroll viewport.

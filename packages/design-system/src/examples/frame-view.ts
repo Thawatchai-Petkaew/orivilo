@@ -1,22 +1,15 @@
 "use client";
 
 import { useStoreApi } from "@xyflow/react";
-import { useEffect, useState } from "react";
-import {
-  type CardBox,
-  type FrameGraph,
-  stageNameBoxes,
-  stageNameId,
-  WHOLE_ZOOM,
-  wholeCardView,
-  wholePadding,
-  type WholeView,
-  withStageNames,
-} from "./next-step";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
+import type { Box } from "./board-places";
+import { type Card, firstView, type View } from "./board-view";
+import { FAR_NAME } from "./next-step";
 
 /**
  * What the two framers of the board read from the drawn board (ORV-346 design 3.4, ORV-368 design
- * section 4): the view that shows a set of cards whole, the fonts and the height the dock covers.
+ * section 4): the first view of the board, the fonts, and whether a card is in a person's hand.
  */
 
 /** A count that grows when a font arrives: it changes a card's lines and the dock's buttons. */
@@ -31,95 +24,160 @@ export function useFontCount(): number {
   return fonts;
 }
 
-/**
- * How much of the pane's foot the dock covers. Only its height is kept as state: its width follows
- * the zoom's own figure, which must not frame the board again.
- */
-export function useDockCover(dom: HTMLElement | null, ready: boolean): number {
-  const [cover, setCover] = useState(0);
-  useEffect(() => {
-    if (!dom || !ready) return;
-    const dock = dom.querySelector<HTMLElement>(".react-flow__panel.bottom");
-    if (!dock) return;
-    const read = () =>
-      setCover(Math.max(0, dom.getBoundingClientRect().bottom - dock.getBoundingClientRect().top));
-    read();
-    const observer = new ResizeObserver(read);
-    observer.observe(dock);
-    return () => observer.disconnect();
-  }, [dom, ready]);
-  return cover;
+/** A key or a press, as far as it says how a person gets about. */
+export interface Press {
+  type: string;
+  key?: string;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  /** It was used inside a card's open menu. */
+  inMenu?: boolean;
 }
 
-/** The view of `wholeCardView` for `ids`, from the boxes as they are measured now. */
-export function findView({
-  store,
-  dom,
-  narrow,
-  cover,
-  ids,
-  named,
-  stages,
-  zmin = WHOLE_ZOOM.min,
-}: {
-  store: ReturnType<typeof useStoreApi>;
-  dom: HTMLElement;
-  narrow: boolean;
-  cover: number;
-  ids: readonly string[];
-  /** The node whose stage name comes too when that costs little. */
-  named: string | null;
-  stages: FrameGraph["stages"];
-  zmin?: number | undefined;
-}): WholeView {
-  const { nodeLookup, transform, width, height } = store.getState();
-  // A label keeps its size on screen at any zoom under 1, and grows with the zoom above it.
-  const label = dom.querySelector<HTMLElement>(".react-flow__node .ds-node__label");
-  const labelHeight = label ? label.getBoundingClientRect().height / Math.max(1, transform[2]) : 0;
-  const cards: CardBox[] = [...nodeLookup.values()].map((n) => ({
+/** Keys that take nobody to a card: Escape only leaves, the others change another key. */
+const NO_TRAVEL = /^(Escape|Shift|Control|Alt|Meta|CapsLock)$/;
+
+/**
+ * Whether the person gets about by key after this event, given how it was before (ORV-380, ORV-379
+ * design section 5). A press of a mouse, a finger or a pen says no. A key says yes, but for Escape,
+ * a modifier, a shortcut and a key used inside an open menu, which leave it as it was.
+ */
+export function cameByKey(was: boolean, event: Press): boolean {
+  if (event.type === "pointerdown") return false;
+  if (event.inMenu || event.ctrlKey || event.metaKey || NO_TRAVEL.test(event.key ?? "")) return was;
+  return true;
+}
+
+// One person, one page. True until a press: focus that moves with no key and no press is not a
+// mouse's or a finger's.
+let byKey = true;
+
+/** Listens from the first framer on, so that a press is known when a card is looked at. */
+export function useHandTrace() {
+  useEffect(() => {
+    const listening = new AbortController();
+    const trace = (event: Event) => {
+      const { type, key, ctrlKey, metaKey } = event as KeyboardEvent;
+      const inMenu =
+        event.target instanceof Element && event.target.closest("[data-node-menu]") !== null;
+      byKey = cameByKey(byKey, { type, key, ctrlKey, metaKey, inMenu });
+    };
+    const options = { capture: true, signal: listening.signal };
+    document.addEventListener("keydown", trace, options);
+    document.addEventListener("pointerdown", trace, options);
+    return () => listening.abort();
+  }, []);
+}
+
+/**
+ * A card is in hand: a card's menu is open, or a card or a control of one holds focus the person
+ * came to by key. The board never moves by itself then (ORV-380).
+ */
+export function cardInHand(dom: HTMLElement): boolean {
+  if (document.querySelector("[data-node-menu]") !== null) return true;
+  const held = document.activeElement;
+  return (
+    byKey &&
+    held !== null &&
+    dom.contains(held) &&
+    held.closest(".react-flow__node") !== null &&
+    held.matches(":focus-visible")
+  );
+}
+
+/**
+ * Calls `moved` when the person moves the board: a wheel, a drag, a key that pans or zooms, or a
+ * zoom button.
+ */
+export function usePersonMoves(dom: HTMLElement | null, moved: () => void) {
+  const latest = useRef(moved);
+  useLayoutEffect(() => {
+    latest.current = moved;
+  });
+  useEffect(() => {
+    if (!dom) return;
+    const mine = () => latest.current();
+    let from: { x: number; y: number } | null = null;
+    const down = (event: PointerEvent) => {
+      // A press on a zoom or fit button of the dock; showing the small map moves nothing.
+      if ((event.target as Element).closest('.react-flow__panel [data-command^="board.zoom"]'))
+        mine();
+      from = { x: event.clientX, y: event.clientY };
+    };
+    const move = (event: PointerEvent) => {
+      if (from === null || event.buttons === 0) return;
+      if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > 4) mine();
+    };
+    const key = (event: KeyboardEvent) => {
+      if (/^(Arrow|\+$|-$|=$|0$)/.test(event.key)) mine();
+    };
+    const listening = new AbortController();
+    const options = { capture: true, signal: listening.signal };
+    dom.addEventListener("wheel", mine, { ...options, passive: true });
+    dom.addEventListener("pointerdown", down, options);
+    dom.addEventListener("pointermove", move, options);
+    dom.addEventListener("keydown", key, options);
+    return () => listening.abort();
+  }, [dom]);
+}
+
+/** Runs `move` once no card is in hand, looking again every `wait` ms; the stop is returned. */
+export function whenHandsFree(dom: HTMLElement, wait: number, move: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const look = () => {
+    if (cardInHand(dom)) timer = setTimeout(look, wait);
+    else move();
+  };
+  look();
+  return () => clearTimeout(timer);
+}
+
+/** The cards of the board as they are measured now, in board px. */
+export function cardsOf(store: ReturnType<typeof useStoreApi>): Card[] {
+  return [...store.getState().nodeLookup.values()].map((n) => ({
     id: n.id,
     x: n.internals.positionAbsolute.x,
     y: n.internals.positionAbsolute.y,
     w: n.measured.width ?? 0,
     h: n.measured.height ?? 0,
-    label: labelHeight,
   }));
-  // Every stage name is one more box that must be whole or outside the board (design 3.4).
-  const boxes = [...cards, ...stageNameBoxes(cards, stages)];
-  const paneBox = dom.getBoundingClientRect();
-  // The board's own border stands around the pane: a card there still shows (row 21 reads the board box).
-  const boardBox = dom.parentElement?.getBoundingClientRect();
-  const edge = boardBox === undefined ? 0 : Math.max(0, paneBox.left - boardBox.left);
-  const dockBox = dom
-    .querySelector<HTMLElement>(".react-flow__panel.bottom")
-    ?.getBoundingClientRect();
-  const find = (framed: readonly string[]) =>
-    wholeCardView(
-      boxes,
-      framed,
-      { w: width, h: height },
-      wholePadding(narrow, cover),
-      dockBox
-        ? {
-            left: dockBox.left - paneBox.left,
-            top: dockBox.top - paneBox.top,
-            right: dockBox.right - paneBox.left,
-            bottom: dockBox.bottom - paneBox.top,
-          }
-        : null,
-      narrow ? WHOLE_ZOOM.narrow : WHOLE_ZOOM.wide,
-      zmin,
-      narrow ? "top" : "centre",
-      edge,
-    );
-  // A stage framed whole brings its name. The named node's own stage name comes too when that
-  // costs at most 0.02 of zoom (design 3.4); narrower, the card alone keeps the top.
-  const base = withStageNames(ids, stages);
-  const placed = find(base);
-  const own = stages.find((stage) => named !== null && stage.nodes.includes(named));
-  if (!narrow && own !== undefined && !base.includes(stageNameId(own.id))) {
-    const withOwn = find([...base, stageNameId(own.id)]);
-    if (withOwn.whole && (!placed.whole || placed.zoom - withOwn.zoom <= 0.02)) return withOwn;
-  }
-  return placed;
+}
+
+/**
+ * The first view (`firstView` of `board-view.ts`, ORV-379 design section 5), from the boxes as they
+ * are measured now, in the part of the board that no floating part covers. `all` says that it shows
+ * every card.
+ */
+export function findView({
+  store,
+  free,
+  ids,
+  end = false,
+}: {
+  store: ReturnType<typeof useStoreApi>;
+  /** What no part covers, in px of the board (`placesOf`). */
+  free: Box;
+  /** The framed set, the named card first. */
+  ids: readonly string[];
+  /** The run is over: the brand is seen as a whole. */
+  end?: boolean | undefined;
+}): { view: View; all: boolean } | null {
+  const cards = cardsOf(store);
+  const view = firstView({
+    cards,
+    framed: ids,
+    free,
+    // From far a card keeps its name over it, at one size on screen.
+    name: (zoom) => (zoom < FAR_ZOOM ? FAR_NAME : 0),
+    end,
+  });
+  if (view === null) return null;
+  const all = cards.every(
+    (c) =>
+      c.x * view.zoom + view.x >= free.x - 0.5 &&
+      (c.x + c.w) * view.zoom + view.x <= free.x + free.w + 0.5 &&
+      c.y * view.zoom + view.y >= free.y - 0.5 &&
+      (c.y + c.h) * view.zoom + view.y <= free.y + free.h + 0.5,
+  );
+  return { view, all };
 }
