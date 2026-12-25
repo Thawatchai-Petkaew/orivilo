@@ -35,6 +35,9 @@ export type ChatBoardNode = {
 
 export type ChatBoard = ChatBoardNode[];
 
+/** The words prompt 2 explains for the two types of logo. */
+const LOGO_TYPE_WORD = { wordmark: "wordmark", "symbol-plus-name": "symbolPlusName" } as const;
+
 const AI_READING_MAX = 300;
 const CUT_MAX = 500;
 
@@ -108,6 +111,14 @@ function businessNode(view: BusinessView, node: BusinessView["nodes"][number]): 
   return { id: node.id, status, values: given(raw), missing, waitsFor: [] };
 }
 
+/** `node-standing-1` in the words prompt 2 knows. Null: the node holds nothing, and its state says why. */
+function statusOf(node: FoundationNode): ChatStatus | null {
+  const { is, by } = node.standing;
+  if (is === "none" || node.state === "skipped") return null;
+  if (by === "ai") return "ai-draft";
+  return by === "rules" ? "rule" : "person";
+}
+
 const STATUS_OF: Record<FoundationNode["state"], ChatStatus> = {
   given: "person",
   agreed: "person",
@@ -122,8 +133,8 @@ const STATUS_OF: Record<FoundationNode["state"], ChatStatus> = {
   needsAnswer: "empty",
 };
 
-/** A foundation node's values, the fields it is missing, and whether an AI draft waits on it. */
-function partsOf(node: FoundationNode): { raw: Raw; missing: string[]; drafted?: boolean } {
+/** A foundation node's values, a draft's where nobody answered, and the fields it is missing. */
+function partsOf(node: FoundationNode): { raw: Raw; missing: string[] } {
   switch (node.id) {
     case "identity-frame": {
       const points = Object.fromEntries((node.axes ?? []).map((a) => [a.axis, a.point]));
@@ -136,12 +147,12 @@ function partsOf(node: FoundationNode): { raw: Raw; missing: string[]; drafted?:
         raw.aiDraftNever = draft.never;
         for (const { axis, point } of draft.points) raw[aiKey(axis)] = point;
       }
-      return { raw, missing, drafted: draft !== null };
+      return { raw, missing };
     }
     case "architecture": {
       const raw: Raw = {
         subBrands: node.subBrands,
-        architecture: node.value === null ? null : "single",
+        architecture: (node.value ?? node.drafted) === null ? null : "single",
       };
       return { raw, missing: without(raw, ["subBrands"]) };
     }
@@ -156,30 +167,35 @@ function partsOf(node: FoundationNode): { raw: Raw; missing: string[]; drafted?:
       const missing = without(raw, ["remember", "coreIdea"]);
       const options = node.statement === null ? node.options : null;
       options?.items.forEach((item) => (raw[`aiDraftIdea${item.n}`] = item.statement));
-      return { raw, missing, drafted: options !== null };
+      return { raw, missing };
     }
     case "logo-type": {
-      const raw: Raw = { appIcon: node.appIcon, logoType: node.decision?.type };
+      const type = (node.decision ?? node.drafted)?.type;
+      const raw: Raw = { appIcon: node.appIcon, logoType: type && LOGO_TYPE_WORD[type] };
       return { raw, missing: without(raw, ["appIcon", "logoType"]) };
     }
     case "logo-mark": {
       const raw: Raw = { drafts: node.round?.drafts.length ?? 0, picked: node.pick !== null };
       const frame = node.frame;
       if (frame.status === "ready") {
-        raw.logoType = frame.logoType;
-        raw.workingName = frame.name;
+        // Words that nobody agreed to stand on their own nodes, as drafts.
+        const agreed = (part: string) =>
+          !(frame.drafts as readonly string[] | undefined)?.includes(part);
+        if (agreed("logo-type")) raw.logoType = LOGO_TYPE_WORD[frame.logoType];
+        if (agreed("name")) raw.workingName = frame.name;
         if (frame.coreIdea.skipped) raw.coreIdeaSkipped = true;
-        else raw.coreIdea = frame.coreIdea.statement;
-        raw.signature = frame.signature;
-        raw.displayStyle = frame.displayStyle;
+        else if (agreed("core-idea")) raw.coreIdea = frame.coreIdea.statement;
+        if (agreed("color")) raw.signature = frame.signature;
+        if (agreed("typography")) raw.displayStyle = frame.displayStyle;
       }
       return { raw, missing: node.pick === null ? ["pick"] : [] };
     }
     case "color": {
+      const shown = node.decisions ?? node.drafted;
       const raw: Raw = {
-        signature: node.decisions?.signature?.value,
-        neutral: node.decisions?.neutral?.value,
-        canvas: node.decisions?.canvas?.value,
+        signature: shown?.signature?.value ?? node.carried?.family,
+        neutral: shown?.neutral?.value,
+        canvas: shown?.canvas?.value,
         ownColour: node.own?.hex,
         lineup: node.lineup?.map((c) => `${c.name} ${c.hex}`).join("; "),
         crowded: node.crowded?.join(", "),
@@ -187,10 +203,11 @@ function partsOf(node: FoundationNode): { raw: Raw; missing: string[]; drafted?:
       return { raw, missing: without(raw, ["signature", "neutral", "canvas", "lineup"]) };
     }
     case "typography": {
+      const faces = node.faces ?? node.drafted;
       const raw: Raw = {
         scripts: node.scripts,
-        readingFace: node.faces?.reading.map((f) => f.family).join(", "),
-        displayFace: node.faces?.display.map((f) => f.family).join(", "),
+        readingFace: faces?.reading.map((f) => f.family).join(", "),
+        displayFace: faces?.display.map((f) => f.family).join(", "),
       };
       return { raw, missing: without(raw, ["scripts", "readingFace", "displayFace"]) };
     }
@@ -198,14 +215,13 @@ function partsOf(node: FoundationNode): { raw: Raw; missing: string[]; drafted?:
 }
 
 function foundationNode(node: FoundationNode): ChatBoardNode {
-  const { raw, missing, drafted } = partsOf(node);
-  const status = STATUS_OF[node.state];
+  const { raw, missing } = partsOf(node);
   return {
     id: node.id,
-    status: status === "empty" && drafted ? "ai-draft" : status,
+    status: statusOf(node) ?? STATUS_OF[node.state],
     values: given(raw),
     missing,
-    waitsFor: [...node.waitingFor],
+    waitsFor: node.standing.is === "none" ? [...node.waitingFor] : [...node.standing.waitsFor],
   };
 }
 
