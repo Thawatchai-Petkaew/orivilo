@@ -104,16 +104,18 @@ One single photograph, wider than it is tall, as a person standing there would t
 | `look`     | The typed words alone. A word of the table stands in its own fixed line instead                     | 5 of 40        |
 | `texts`    | Links drawn by hand (ORV-372), none yet: `linkedTextsSchema`, at most three, never from `look-feel` | 3 of 300       |
 
-Each value is cleaned in this order: names out, control characters and runs of spaces to one space, cut to its bound at a whole character. A value with nothing left is left out; without an offer the frame waits for `business-core`.
+Each value is cleaned in this order: unseen characters evened out, names out, control characters and runs of spaces to one space, cut to its bound at a whole character. A value with nothing left is left out; without an offer the frame waits for `business-core`.
 
 **Names, `without-names-1`,** new module `business/without-names.ts`. Taken out, one space left in the place:
 
-1. A name of three characters or more on the list of competitors the person gave (the `lineup` entry), letter case and spaces ignored; in Latin letters as whole words only.
-2. A word in Latin letters that holds a capital. Three kinds stay: an everyday word, in small letters; "I"; and, in a text with no Thai letter, the first word of a sentence when only its first letter is a capital.
+1. A name of three characters or more on the list of competitors the person gave (the `lineup` entry), letter case, spaces and unseen characters ignored; in Latin letters as whole words only. Control and format characters are evened out first, in the text and in the listed name.
+2. A word in Latin letters that holds a capital. What stays, in small letters: a word of the everyday list; a single letter; and, in a text with no Thai letter, the first word of a sentence when only its first letter is a capital. A stop after a short form such as Dr. or St. ends no sentence.
+3. **In the offer and the core idea capitals can be a way of writing.** A text with no Thai letter and two longer words or more, all of them with a capital ("Ice Cream Shop", "WEDDING PHOTOGRAPHY"), goes on whole in small letters, less the listed names. This never holds for a typed look, where "Wes Anderson" would pass.
+4. **An offer or a core idea never comes out empty.** When nothing would be left, it goes on after rule 1 alone, in small letters ("CCTV").
 
-The everyday words are a closed list in the module, about a hundred in three groups: trades and what they sell (bakery, clinic, yoga, handmade), styles (loft, minimal, vintage) and kitchens (thai, japanese). One joins it only when a real answer shows the need.
+**The everyday words** are a closed list in the module, some hundreds of single words, since the pattern splits at spaces and hyphens: goods, foods, services, trades, places, looks and their short forms (ice, cream, burger, matcha, skincare, website, denim, golden, 3d, cctv). A word that is also a well-known brand's name (apple, target, shell) stays off.
 
-This is a tripwire and no proof. **What passes:** a name in Thai letters that nobody listed, a name in small letters, the first word of an English sentence, and the brand's own name inside the offer, which is often an everyday word. The fixed lines hold these back, and section 11 measures whether they do.
+This is a tripwire and no proof. **What passes:** a name in Thai letters that nobody listed, a name in small letters, the first word of an English sentence, a name in a text written all in capitals, and the brand's own name inside the offer, which is often an everyday word. The fixed lines hold these back, and section 11 measures whether they do. **What is lost:** a product word with a capital that is not on the list, in a Thai answer or a typed look ("ขาย Kombucha" goes on as "ขาย"). So where the offer as it was sent differs from the answer by more than letter case and spaces, the step shows what was sent, before the press (U1 and U2). A run has no press; there the list is the only help. Settled on 2026-12-25 after an early read; before it "Ice Cream Shop" went on as "Ice shop".
 
 **What never enters:** the brand's name as a value, the competitors' answer, a colour, the positioning, any other answer the person did not link by hand, the words and the feeling of the personality, a person, a project, a workspace, and a line written by a model.
 
@@ -130,7 +132,7 @@ This is a tripwire and no proof. **What passes:** a name in Thai letters that no
 
 **What stands in the place of each shot, `mood-carry-1`,** first match:
 
-1. The picture the person put back last, while they have not drawn that shot again by itself since.
+1. The picture the person put back last, while they have not drawn that shot again by itself since. A picture drawn again counts from its press and not from its arrival: when the person puts another one back meanwhile, that one stays and the new one joins the list.
 2. The newest picture drawn from what holds now.
 3. The newest picture.
 
@@ -159,7 +161,7 @@ So a new round replaces everything but what was put back, drawing one again repl
 | The limit `logo-image`                                                               | **Not reused.** One brand would use both of its two units an hour (section 7)                                                                                                                                                             |
 | The pick                                                                             | **Not reused.** A logo has one pick, which only another ends. Here each shot has its own, and drawing it again ends it                                                                                                                    |
 
-- **The read,** `readMood(tx, workspaceId, projectId, frame)` in the new `packages/auth/src/mood.ts`: for each shot the last put back, the newest with an equal frame, and the newest six. At most 24 rows, however many are stored.
+- **The read,** `readMood(tx, workspaceId, projectId, frame)` in the new `packages/auth/src/mood.ts`: for each shot the picture that was put back last (always, also when a later drawing has ended its place), the two newest with an equal frame, and the newest five. At most 24 rows, however many are stored, and the picture that stood before a press is always among them. The nine queries start together. **A row that no longer parses is left out** with one log line, `stored-invalid`, as the stored drafts of ORV-362 are: it never closes the project.
 - **One migration,** the next free number: both tables with their access rules, the pair `('look-feel', 'given')`, and a check `business_foundation_entry_look` (a row of that pair holds `words`, a list of one to five, no other key, at most 2,000 characters as text). Every stored row passes. ORV-376 changes the same pair check: whoever merges second writes its migration again from the schema.
 - An older app ignores the two tables and opens the project. It cannot open one with a `look-feel` entry, or with a colour picked after PR 2 (section 9), because the stored forms are strict.
 
@@ -183,22 +185,24 @@ type MoodFrame =
 - `moodFrameOf(facts)` is pure and takes plain values. `moodFactsOf(intake, newest, brandDraft)` works them out from the stored rows, once for the door, the read and the view.
 - It waits while the personality or the core idea is not known: neither given, skipped nor drafted. A skip goes on, with no `words` or a `coreIdea` of `null`.
 - The frame holds the texts as they were sent, so "Drawn from" shows what really went out.
+- `own` stands in one fixed order: the same typed words in another order are the same look, and nothing is paid for them again. A typed word is matched to the table with both Thai spellings of แ and ำ read as one (section 2).
 
 **Out of date** is a picture that stands and whose `offer`, `coreIdea`, `words`, `own` or `texts` differ from the frame now. `drafts` does not count, so agreeing to the same words marks nothing. A colour, a name, a logo type, the model and the prompt version never do. Changing a value back clears the mark.
 
 ## 7. The door, the run step and the cost
 
-**The door,** `drawMoodPictures({ projectId, shot? })` in the new `apps/web/server/mood-round.ts`, is no server action: a page reaches it through `runStep` alone. Its order is `logo-round-1`: session, approved list, input, project, the table below, then `picture-round.ts`. It answers `{ status, pictureIds }`, or the refusals of the logo's door. Preconditions, `mood-chain-1`:
+**The door,** `drawMoodPictures({ projectId, shots })` or `({ projectId, again })` in the new `apps/web/server/mood-round.ts`, is no server action: a page reaches it through `runStep` alone. Its order is `logo-round-1`: session, approved list, input, project, the table below, then `picture-round.ts`. It answers `{ status, pictureIds }`, or the refusals of the logo's door. Preconditions, `mood-chain-1`:
 
-| What holds                                                              | Result                                                                  |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| No `shot` named, and every shot has a picture drawn from what holds now | `held`, with their ids: no unit, no request, no row                     |
-| The frame is ready, no `shot` named                                     | One request for each shot that has none: `drawn`, `partial` or `failed` |
-| The frame is ready, a `shot` is named by a person                       | One request for that shot, stored with `alone`                          |
-| The frame waits                                                         | `invalid-input`, no unit counted. In a run the step then reads `failed` |
+| What holds                                                             | Result                                                                   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Every one of the named `shots` has a picture drawn from what holds now | `held`, with their ids: no unit, no request, no row                      |
+| The frame is ready, `shots` named                                      | One request for each of them that has none: `drawn`, `partial`, `failed` |
+| The frame is ready, `again` names one shot, by a person                | One request for that shot, stored with `alone`                           |
+| The frame waits                                                        | `invalid-input`, no unit counted. In a run the step then reads `failed`  |
 
+- **A press names the shots whose price it showed,** and never pays for another: on a page that is older than a change, the door would else draw three where the button said one. A run names all three.
 - The requests start together and none is retried. The deadline is `MOOD_ROUND_ABORT_MS`, 76,200 ms, twice the slowest picture of the first run (section 11). The longest press, one or three pictures alike, then takes 96.2 s at the door (the limiter, the cap, the project read, the save and the usage rows at 2 s each, the writes at 10 s) and 104.2 s when the run starts it (four more steps of 2 s), of the 110 s the board page has since ORV-364: 5.8 s are left. `time-budget.test.ts` holds the sum.
-- `runStep` gains `shot`, a closed word that is refused with another step and with `by: "run"`. A press claims it only when the view offers `redraw` and that shot has a picture.
+- `runStep` gains `shots` and `again`, closed words that are refused with another step; `again` is refused with `by: "run"` too. A press claims it only when the view offers `redraw` and that shot has a picture.
 - `putBackMoodPicture({ projectId, pictureId })` in the new `apps/web/app/business/mood-actions.ts` follows `pickLogoDraft`: a `write` unit, one row, no model. A picture of another project or workspace and an unknown id are one `not-found`.
 
 **The step** in `run-steps-1`, after `brand` (and ORV-376's `verbal`) and before `color`:
@@ -306,7 +310,9 @@ All three of M2's texts now stand in `cases.json`: `linkedTextsSchema` takes `ve
 
 **Count and cost.** 15 pictures, no retry: 15 x 55,920 = 838,800 millionths, about US$0.84, and about US$0.70 at the mean of the last logo run. No approval covers it yet: the count and the cost go to the owner first. **M1 runs alone first,** three pictures for about US$0.17. The main session looks at them and shows them before the other twelve; they count in the set.
 
-**The recorder,** `scripts/probe/openrouter-mood-image-record.mjs`, runs by hand with `--confirm`, `--out` and `--cases`, and writes only the rows of the cases it ran. It takes the cleaning, the fetch wrapper and the folder check from the logo's recorder, which exports them. It also keeps each picture's width and height, read from the file's header, and stops when a whole case came back with no picture.
+**The recorder,** `scripts/probe/openrouter-mood-image-record.mjs`, runs by hand with `--confirm`, `--out` and `--cases`, and writes only the rows of the cases it ran. It takes the cleaning, the fetch wrapper and the folder check from the logo's recorder, which exports them. It also keeps each picture's width and height, read from the file's header, and stops when a whole case came back with no picture. It saves its rows after each case, so a run that is cut off keeps what was paid for. It pays for no case that has a row already and writes over no picture, unless `--again` is given.
+
+**What ties a row to its prompt:** each row holds the SHA-256 of the prompt it was drawn with, and each mark that of its picture. The exit test refuses a row of another prompt than today's and a mark of another picture, so a reworded line is red until the set is run again. A part of the set, such as M1 alone, is named as that and proves nothing. Once the set is whole, the test holds the price entry and the deadline against its rows.
 
 **Marks,** for each picture, by an AI agent that looks at it at full size and then at each quarter enlarged; `scoredBy` says `ai-agent`:
 
