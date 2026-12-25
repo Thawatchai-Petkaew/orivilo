@@ -2,7 +2,7 @@
 issue: ORV-361
 spec: docs/specs/ORV-361/spec.md v3
 design: docs/specs/ORV-361/design.md v2
-version: 2
+version: 3
 author: builder
 date: 2026-12-25
 ---
@@ -62,8 +62,29 @@ A sentence of ours is sized by the screen with `bookSetIn(text, BOOK_PAGE_BOXES.
 - Colour: `bookThemeOf` gives the grounds, inks and mixes of design section 3 and of the mock's style block 2. `bookGlowInkOf(flood, glows, ink, symbol)` lowers a glow by hundredths until that ink reads 4.5 with the symbol on top. The cover is not measured: its words stand before x .42, on the colour or darker. `bookFieldsIn` orders touching fields and draws a line under 1.5 to 1.
 - Value for dark grounds (`brand-color.ts`): a colour at 7 to 1 on `#1C1915` keeps its hex, else the first lighter value of its hue that is at 7 there and 1.5 from the colour.
 - Text: `bookSetIn` is `book-fit-1` with `book-lead-1` and the phone steps 88 to 24. `thai-keep-1` holds "คน" too, a number keeps its unit, and `name-keep-2` never ends a line of the name on a title. Two `keep` runs side by side may break between them: the screen puts a break opportunity there.
-- A number written in Thai words keeps the word after it, as a number in digits keeps its unit. In a name of two scripts the Latin words stay together, up to 24 letters.
+- A number written in Thai words keeps the word after it, as a number in digits keeps its unit. In a name of two scripts the Latin words stay together while they are 8 em or less (`BOOK_PHRASE_EM`).
+- In a large text (`bookSetIn`, `bookSet`) a name of 24 letters or less is one run only while it also fits the phone's line at the smallest phone step: `phoneWidth` (288, or the box's own) divided by 24 (28 on the older sheet) em. A wider one breaks at its groups or spaces. Small texts (`bookNote`, `bookAnswer`, `bookClamp`) keep the limit of 24 letters alone.
+- `book-fit-1` counts its lines over the runs the page draws: a line may end at a space, between Thai words and between two `keep` runs, never inside a `keep` run. A Latin name is measured by its words.
+- A Latin or two-script name of 120 characters fits `cover`, `coverDarkInk`, `coverNoSymbol` and `nameRun`; their last steps are 36 (cover) and 50 (name run).
 - AI readings of the answers never reach a value.
+
+## What the screens read after the early read of the book
+
+Names as in `BookPages`. The record is done; the screens task takes these in.
+
+| Finding     | Value                                                  | Meaning, and what the page does with it                                                                                                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S2          | `set.words[i].phoneSize` (page `personality`)          | The phone size of the whole row, one for every word: the first of `BOOK_PHONE_STEPS` at which the widest word fits 288 px. It was always 44. The page sets `--bk-sp` from it, not by hand. `set.words` is null when the row, with 44 units after each word and 9 between, does not fit 1178 |
+| S6          | `runs` of a `BookText` from `bookSetIn`                | A name too wide for the phone's line comes as several runs, or as plain text. The page draws the runs as given and adds no `nowrap` of its own around the name                                                                                                                              |
+| S9          | `value.sumTop`, `value.idea` (page `logoIdea`)         | `sumTop` is where the sum starts, in units: 330 with a brief, 200 without. The stylesheet reads `--bk-top`. `idea` null means there is no brief, so no label of the brief stands either                                                                                                     |
+| P8          | `sheet.corners` (page `reads`)                         | With fewer than three pairs both end corners are `signature`, the page's own ground, since no field stands there. The page takes the ink of each corner from this list, as before                                                                                                           |
+| P9          | `value.script`, `lines`, `rules` (page `thaiLatin`)    | `thai` gives one Thai line in the `pairLineOne` sizes and the rules `two` and `marks`. The page takes the title `pairing.thai` and counts two scripts only for `thai-latin`                                                                                                                 |
+| P10, S5, T2 | `neverCut`, `sizes[i].cut` (new), `row.cut`            | `neverCut`: how it should never feel, set bold, is wider than 960 units. `sizes[i].cut`: a reading row of page `typeSizes` is wider than 914 units. Both make `row.cut` true. The phone form shows these texts whole, so the screens task hides that sentence there                         |
+| S3, S4, S7  | `size`, `phoneSize`                                    | Some sizes change: a Latin name of several words is larger, a text with kept runs may be one step smaller, a very long name has smaller steps                                                                                                                                               |
+| P1          | `theme`, `value.neutral`, `value.canvas` (page `why`)  | With a colour of the person's and a drafted personality, the grounds and reasons 2 and 3 come from the drafted values (`color.drafted` of the view)                                                                                                                                         |
+| P3          | `value.architecture` (page `name`)                     | `single` as soon as "stands alone" is answered, also before positioning is agreed                                                                                                                                                                                                           |
+| P4          | `value.by` (page `why`)                                | `draft` only for an AI draft of the personality, current or out of date                                                                                                                                                                                                                     |
+| P6          | `value` of page `market`, `measured.rivals`, `sources` | Page 6 asks with no answer and no ring. `rivals` is null when nothing was compared. The sources name no page that holds nothing                                                                                                                                                             |
 
 ## The pieces of the logo on a page (decided 2026-12-25)
 

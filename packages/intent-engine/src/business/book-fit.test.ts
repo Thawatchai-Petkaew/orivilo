@@ -21,6 +21,7 @@ import {
   bookLeadOf,
   bookNote,
   bookWordRow,
+  type BookRoom,
 } from "./book-fit";
 
 // ORV-361 design section 5: `book-fit-1`, `phrase-first-1`, `thai-keep-1`, `name-keep-1`.
@@ -501,5 +502,278 @@ describe("what the real drafts showed", () => {
     expect(set.size * bookWidthOf("Mali Home", "heading")).toBeLessThanOrEqual(
       BOOK_PAGE_BOXES.equation.width,
     );
+  });
+});
+
+// The findings of the early read of the book, each by its id.
+
+const segmenter = new Intl.Segmenter("th", { granularity: "word" });
+const THAI = /[\u0E00-\u0E7F]/;
+
+/**
+ * The pieces a browser may not break in a block of runs, read from the runs alone: a line may end
+ * after a space, between Thai words and between two kept runs, and never inside a kept run.
+ */
+function piecesOf(block: BookText["runs"][number]): string[] {
+  const text = block.map((r) => r.text).join("");
+  const kept: Array<[number, number]> = [];
+  const seams = new Set<number>();
+  let at = 0;
+  block.forEach((run, i) => {
+    if (run.keep) kept.push([at, at + run.text.length]);
+    at += run.text.length;
+    if (run.keep && block[i + 1]?.keep) seams.add(at);
+  });
+  const words = [...segmenter.segment(text)];
+  const breaks = words
+    .slice(1)
+    .filter((word, i) => {
+      const before = words[i] as Intl.SegmentData;
+      return (
+        /^\s+$/.test(before.segment) ||
+        (before.isWordLike === true &&
+          word.isWordLike === true &&
+          (THAI.test(before.segment) || THAI.test(word.segment)))
+      );
+    })
+    .map((word) => word.index)
+    .filter((i) => !kept.some(([from, to]) => from < i && i < to));
+  const ends = [...new Set([...breaks, ...seams])].sort((a, b) => a - b);
+  return [0, ...ends].map((from, i) => text.slice(from, ends[i] ?? text.length));
+}
+
+/** The lines a browser draws of a set text in a box this wide. */
+function drawnLines(set: BookText, width: number): number {
+  let lines = 0;
+  for (const block of set.runs) {
+    let used = Infinity;
+    for (const piece of piecesOf(block)) {
+      const solid = piece.replace(/\s+$/, "");
+      if (used + bookWidthOf(solid, "heading") * set.size > width) {
+        lines += 1;
+        used = 0;
+      }
+      used += bookWidthOf(piece, "heading") * set.size;
+    }
+  }
+  return lines;
+}
+
+const widest = (set: BookText) =>
+  Math.max(...set.runs.flatMap(piecesOf).map((p) => bookWidthOf(p.trim(), "heading")));
+
+/** Holds the set text to its box: no piece wider, and no more lines than the height takes. */
+function expectFits(set: BookText, box: { width: number; height: number }, label: string) {
+  if (set.cut) return;
+  expect(widest(set) * set.size, `${label}: a piece in ${box.width}`).toBeLessThanOrEqual(
+    box.width,
+  );
+  expect(
+    drawnLines(set, box.width) * set.size * set.leading,
+    `${label}: lines in ${box.height}`,
+  ).toBeLessThanOrEqual(box.height);
+}
+
+const BOXES = [
+  "cover",
+  "nameRun",
+  "idea",
+  "quote",
+  "darkIdea",
+  "equation",
+  "statement",
+  "marketAlone",
+  "customers",
+] as const;
+
+const TWO_SCRIPTS = [
+  "หมอกเช้า Morning Mist Tea House",
+  "บ้านขนม Sweet Home Bakery",
+  "ร้านกาแฟ Harbour Coffee Roasters",
+  "ร้านกาแฟ Harbour Coffee",
+  "มะลิ Mali Home",
+  "ครัว Siam Harbour Coffee",
+  "สวนลุง Green Orchard Company",
+  "ชา Morning Mist",
+];
+
+/** The kept runs of a set text, in units at its size and in pixels at its phone size. */
+const keptWidths = (set: BookText) =>
+  set.runs
+    .flat()
+    .filter((r) => r.keep)
+    .map((r) => bookWidthOf(r.text.trim(), "heading"));
+
+describe("S1: a name in two scripts is drawn as it is measured", () => {
+  it("keeps no run wider than its box or the phone column", () => {
+    for (const name of TWO_SCRIPTS) {
+      for (const id of BOXES) {
+        const box = BOOK_PAGE_BOXES[id] as BookRoom;
+        for (const text of [name, `เราคือ ${name} ครับ`]) {
+          const set = bookSetIn(text, box, name);
+          for (const width of keptWidths(set)) {
+            expect(width * set.size, `${text} ${id}`).toBeLessThanOrEqual(box.width);
+            expect(width * must(set.phoneSize), `${text} ${id} phone`).toBeLessThanOrEqual(
+              box.phoneWidth ?? 288,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it("still holds a short Latin part together", () => {
+    expect(kept(bookSetIn("มะลิ Mali Home", BOOK_PAGE_BOXES.cover, "มะลิ Mali Home"))).toContain(
+      "Mali Home",
+    );
+  });
+});
+
+describe("S3: a Latin name of several words is measured by its words", () => {
+  it("takes the largest step its words allow", () => {
+    for (const [name, size] of [
+      ["Night Desk", 112],
+      ["Siam Harbour Coffee", 100],
+      ["Bread&Butter", 68],
+    ] as const) {
+      const set = bookSetIn(name, BOOK_PAGE_BOXES.cover, name);
+      expect(set.size, name).toBe(size);
+      expectFits(set, BOOK_PAGE_BOXES.cover, name);
+    }
+  });
+});
+
+describe("S4: lines are counted over the runs the page draws", () => {
+  const texts = [
+    "การเดินทางของเจ้าของไม่ควรทำให้ใครต้องเกรงใจหรือแมวต้องเครียด",
+    "อิ่มทั้งวันในหนึ่งร้อยห้าสิบบาท",
+    "คาเฟ่คั่วกาแฟที่เปิดคอร์สสอนทำ",
+    "ชาจากไร่เดียวที่เขียนวันเก็บไว้บนซอง ส่งถึงที่ทำงานของคุณทุกเช้าวันจันทร์",
+    "สำหรับคนที่กำลังหัดเดินใหม่หลังผ่าตัด ก้าวพอดีคือคลินิกที่นักกายภาพคนเดิมดูแลคุณ",
+  ];
+
+  it("fits every text it does not report as cut", () => {
+    for (const text of texts) {
+      for (const id of BOXES) {
+        const box = BOOK_PAGE_BOXES[id] as BookRoom;
+        const set = bookSetIn(text, box);
+        const last = set.size === Math.min(...box.steps);
+        // At the smallest step a piece wider than the line is the browser's to break.
+        if (!last) expectFits(set, box, `${text} ${id}`);
+        expect(drawnLines(set, box.width) * set.size * set.leading <= box.height || set.cut).toBe(
+          true,
+        );
+      }
+    }
+  });
+});
+
+describe("S6: a name too wide for the phone is not one run", () => {
+  it.each(["ร้านก๋วยเตี๋ยวเรือคุณยายริมคลอง", "SIAM HARBOUR COFFEE CLUB"])("%s", (name) => {
+    for (const id of BOXES) {
+      const box = BOOK_PAGE_BOXES[id] as BookRoom;
+      const set = bookSetIn(`เราคือ ${name} ครับ`, box, name);
+      const room = box.phoneWidth ?? 288;
+      for (const width of keptWidths(set)) {
+        expect(width * must(set.phoneSize), id).toBeLessThanOrEqual(room);
+      }
+    }
+  });
+
+  it("stays one run in a small text, where the phone sets it at 16", () => {
+    const name = "SIAM HARBOUR COFFEE CLUB";
+    expect(bookNote(`เราคือ ${name}`, 610, [[18, 3]], name).runs.flat()).toContainEqual({
+      text: name,
+      keep: true,
+    });
+  });
+});
+
+describe("S2: the words of the personality as the page draws them", () => {
+  const drawn = (row: BookText[]) =>
+    row.reduce((sum, word) => sum + bookWidthOf(word.text, "heading") * word.size, 0) +
+    44 * row.length +
+    9 * (row.length - 1);
+
+  it("counts 44 after each word and 9 between two", () => {
+    for (const text of [
+      "ตรงเวลา, เรียบง่าย, พึ่งพาได้",
+      "สงบ จริงใจ สดชื่น",
+      "Straightforward, generous, loud",
+      "Unhurried, attentive, plainspoken, warm",
+    ]) {
+      expect(drawn(must(bookWordRow(text))), text).toBeLessThanOrEqual(1178);
+    }
+  });
+
+  it("sizes a phone word so the widest one fits 288 px, all at one size", () => {
+    const row = must(bookWordRow("Straightforward, generous, loud"));
+    const phone = new Set(row.map((w) => w.phoneSize));
+    expect(phone.size).toBe(1);
+    for (const word of row) {
+      expect(bookWidthOf(word.text, "heading") * must(word.phoneSize)).toBeLessThanOrEqual(288);
+    }
+  });
+});
+
+describe("S7: the longest project name the form takes", () => {
+  const thai = long("ร้านขนมไทยของครอบครัวเราที่ริมคลอง ", 120);
+  const latin = long("The family sweet shop by the river ", 120);
+
+  it.each(["cover", "coverDarkInk", "coverNoSymbol", "nameRun"] as const)("fits %s", (id) => {
+    const box = BOOK_PAGE_BOXES[id];
+    for (const name of [thai, latin]) {
+      expectFits(bookSetIn(name, box, name), box, `${id} ${name.slice(0, 12)}`);
+    }
+  });
+});
+
+describe("the pieces a line may end between", () => {
+  /** The width that holds `em` of text at 100 units, with the share a line may take. */
+  const widthOf = (em: number) => (em * 100) / 0.985;
+  const room = (width: number): BookRoom => ({
+    steps: [100, 50],
+    width,
+    height: 100 * 1.42 * 9,
+    phoneHeight: 900,
+  });
+
+  it("may end between two kept runs with no word boundary that opens", () => {
+    const number = "1,000,000,000,000,";
+    const text = `${number}ที่ร้านกาแฟคั่วบดทุกเช้า`;
+    expect(
+      bookRunsOf(text)[0]
+        ?.slice(0, 2)
+        .map((r) => r.keep),
+    ).toEqual([true, true]);
+    const set = bookSetIn(text, room(widthOf(bookWidthOf(number, "heading") + 0.1)));
+    expect(set.size).toBe(100);
+  });
+
+  it("does not count the space after the last word of a line", () => {
+    const set = bookSetIn("aaaa aaaa aaaa aaaa", {
+      ...room(widthOf(bookWidthOf("aaaa aaaa", "heading") + 0.05)),
+      height: 2.5 * 100 * 1.12,
+    });
+    expect(set.size).toBe(100);
+  });
+});
+
+describe("S2: the size of a row of words", () => {
+  const STEPS = [100, 92, 84, 76, 68, 60, 52, 44];
+
+  it("is the largest step at which the row, as drawn, takes one line", () => {
+    for (let a = 2; a <= 11; a += 1) {
+      for (let b = 2; b <= 11; b += 1) {
+        for (let c = 2; c <= 11; c += 1) {
+          // The commas typed stay on their words.
+          const typed = [a, b, c, 9].map((n, i) => "i".repeat(n * 2) + (i < 3 ? "," : ""));
+          const total = typed.reduce((sum, p) => sum + bookWidthOf(p, "heading"), 0);
+          const drawn = (size: number) => total * size + 44 * 4 + 9 * 3;
+          const size = STEPS.find((step) => drawn(step) <= 1178);
+          expect(bookWordRow(typed.join(" "))?.[0]?.size).toBe(size);
+        }
+      }
+    }
   });
 });

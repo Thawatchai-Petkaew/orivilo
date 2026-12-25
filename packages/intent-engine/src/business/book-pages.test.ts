@@ -8,7 +8,7 @@ import {
   type BookSheetId,
   type BookSheetValue,
 } from "./book-pages";
-import { bookWidthOf } from "./book-fit";
+import { BOOK_PAGE_BOXES, bookSetIn, bookWidthOf } from "./book-fit";
 import {
   CLINIC,
   own,
@@ -25,7 +25,7 @@ import {
   TEA_STATEMENT,
   withRound,
 } from "./brand-book-fixtures";
-import { at, entry, SKIPPED_STEPS, STALE } from "./guidebook-fixtures";
+import { at, AXES, entry, SKIPPED_STEPS, STALE } from "./guidebook-fixtures";
 import { LOGO_PROMPT_VERSION } from "./logo-image";
 import { logoIdeasOf } from "./logo-prompt";
 import { toBusinessView, type BusinessView, type SavedBusiness } from "./view";
@@ -999,5 +999,267 @@ describe("page 4 over a logo that is the name alone", () => {
     const long = made("รสเดิมของคุณยายในชามเล็กริมคลองบางกอกน้อย ".repeat(7).trim(), "wordmark");
     expect(long.set.idea.cut).toBe(false);
     expect(long.nameRoom).toBe(false);
+  });
+});
+
+// The findings of the early read of the book, each by its id.
+
+/** STALL_DRAFTS with entries of the person's on top. */
+const stallWith = (...entries: NonNullable<SavedBusiness["foundation"]>): SavedBusiness => ({
+  ...STALL_DRAFTS,
+  foundation: entries,
+});
+
+describe("P1: a colour of the person's while the personality is still a draft", () => {
+  const before = bookOf(STALL_DRAFTS);
+  const book = bookOf(stallWith(own("#B3421B")));
+
+  it("paints the greys and the background it prints", () => {
+    const { palette, fields } = value(book, "colours");
+    expect(palette.background?.light).toBeDefined();
+    expect(book.theme.canvas).toBe(palette.background?.light);
+    expect(book.theme.dark).toBe(palette.background?.dark);
+    expect(fields.find((f) => f.id === "background")?.hex).toBe(book.theme.canvas);
+  });
+
+  it("keeps reasons 2 and 3 of page 18", () => {
+    const why = value(book, "why");
+    expect(why.neutral).toBe(value(before, "why").neutral);
+    expect(why.canvas).toBe(value(before, "why").canvas);
+    expect(why.second).not.toBeNull();
+    expect(why.third).not.toBeNull();
+  });
+});
+
+describe("P3: the answer that the brand stands alone, before positioning is agreed", () => {
+  const answered = entry({
+    id: "bk-architecture",
+    node: "architecture",
+    kind: "answered",
+    payload: { subBrands: false },
+    createdAt: at,
+  });
+
+  it("is told on page 5, which asks nothing about it and keeps its draft mark", () => {
+    const book = bookOf(stallWith(answered));
+    expect(value(book, "name").architecture).toBe("single");
+    expect(sheet(book, "name").mark).toBe("draft");
+    expect(sheet(book, "name").opens).not.toBe("architecture");
+  });
+
+  it("is still asked while nobody answered", () => {
+    expect(value(bookOf(STALL_DRAFTS), "name").architecture).toBeNull();
+  });
+});
+
+describe("P4: who drafted the personality under page 18", () => {
+  const stalePersonality = entry({
+    id: "bk-person",
+    node: "identity-frame",
+    kind: "given",
+    payload: {
+      axes: AXES,
+      person: "quiet",
+      on: { positioning: "an older statement" },
+    },
+    createdAt: at,
+  });
+
+  it("is rules for the person's own words, out of date", () => {
+    const book = bookOf(
+      savedOf({
+        name: TEA_NAME,
+        intake: TEA_INTAKE,
+        statement: TEA_STATEMENT,
+        entries: [stalePersonality, own("#5A7D61")],
+      }),
+    );
+    expect(sheet(book, "personality").mark).toBe("check");
+    expect(value(book, "why").by).toBe("rules");
+  });
+
+  it("is the AI draft's while that stands", () => {
+    expect(value(bookOf(STALL_DRAFTS), "why").by).toBe("draft");
+  });
+});
+
+describe("P6: what the last page says was measured, and the pages it names", () => {
+  /** Competitors' colours given, and no colour of the brand's. */
+  const noColour = lined(savedOf({ name: TEA_NAME, intake: TEA_INTAKE, statement: TEA_STATEMENT }));
+  const { competitors, ...noAlternatives } = TEA_INTAKE;
+  void competitors;
+
+  it("says nothing about rivals that were not compared", () => {
+    expect(value(bookOf(noColour), "notTested").measured.rivals).toBeNull();
+    expect(value(bookOf(lined(TEA)), "notTested").measured.rivals).toBe(6);
+  });
+
+  it("row 16: page 6 asks, and is not printed, with neither an answer nor a ring", () => {
+    const book = bookOf(
+      lined(savedOf({ name: TEA_NAME, intake: noAlternatives, statement: TEA_STATEMENT })),
+    );
+    expect(sheet(book, "market")).toMatchObject({ value: null, opens: "competitive-frame" });
+    expect(book.print).not.toContain("market");
+  });
+
+  it("names no page that is not printed", () => {
+    const { customers, problem, ...noAudience } = TEA_INTAKE;
+    void customers;
+    void problem;
+    for (const saved of [
+      CLINIC,
+      savedOf({
+        name: TEA_NAME,
+        intake: noAudience,
+        statement: TEA_STATEMENT,
+        entries: [
+          entry({
+            id: "bk-logo-type",
+            node: "logo-type",
+            kind: "answered",
+            payload: { appIcon: true },
+            createdAt: at,
+          }),
+        ],
+      }),
+    ]) {
+      const book = bookOf(saved);
+      const asking = empty(book).map((id) => sheet(book, id).n);
+      const named = book.sources.flatMap((g) => g.parts.map((p) => p.page));
+      expect(named.filter((n) => asking.includes(n))).toEqual([]);
+    }
+  });
+});
+
+describe("P8: the corners of page 19 with a colour and no personality", () => {
+  it("takes the ink of the page's own ground at both ends", () => {
+    for (const hex of ["#1B2A4A", "#5A7D61"]) {
+      const book = bookOf(
+        savedOf({
+          name: TEA_NAME,
+          intake: TEA_INTAKE,
+          statement: TEA_STATEMENT,
+          entries: [own(hex)],
+        }),
+      );
+      expect(value(book, "reads").pairs).toHaveLength(2);
+      const [, headEnd, , footEnd] = sheet(book, "reads").corners;
+      expect([headEnd, footEnd]).toEqual(["signature", "signature"]);
+    }
+  });
+});
+
+describe("P9: a brand in Thai only", () => {
+  const thai = (script: string): SavedBusiness => ({
+    ...TEA,
+    foundation: entriesOf(TEA).map((e) =>
+      e.node === "typography"
+        ? entry({
+            id: "bk-typography",
+            node: "typography",
+            kind: "answered",
+            payload: { scripts: script },
+            createdAt: at,
+          })
+        : e,
+    ),
+  });
+
+  it("sets the Thai line alone at the size of one script, with its two rules", () => {
+    const page = value(bookOf(thai("thai")), "thaiLatin");
+    expect(page.script).toBe("thai");
+    expect(page.lines.map((l) => l.lang)).toEqual(["th"]);
+    expect(page.lines[0]?.size).toBeGreaterThan(
+      value(bookOf(thai("thai-latin")), "thaiLatin").lines[0]?.size ?? 0,
+    );
+    expect(page.rules).toEqual(["two", "marks"]);
+  });
+
+  it("leaves one script in Latin as it was", () => {
+    expect(value(bookOf(thai("latin")), "thaiLatin").rules).toEqual(["two", "lines"]);
+  });
+});
+
+describe("P10, S5 and T2: a text that is cut says so at the foot", () => {
+  /** The tea shop with this answer to how it should never feel. */
+  const never = (text: string) => {
+    const saved = structuredClone(TEA);
+    saved.foundation = entriesOf(saved).map((e) =>
+      e.node === "identity-frame" && e.kind === "given"
+        ? entry({ ...e, payload: { ...e.payload, never: text } })
+        : e,
+    );
+    return bookOf(saved);
+  };
+
+  it("cuts the line of how it should never feel by the room beside its label, in bold", () => {
+    for (const [text, cut] of [
+      ["เร่งรีบ หรือขายของเก่ง", false],
+      ["ข".repeat(80), false],
+      ["ข".repeat(134), true],
+      ["ข".repeat(300), true],
+    ] as const) {
+      const book = never(text);
+      const fits = bookWidthOf(text, "readingBold") * 18 <= 960;
+      expect(fits, `${text.length}`).toBe(!cut);
+      expect(value(book, "personality").neverCut, `${text.length}`).toBe(cut);
+      expect(sheet(book, "personality").row?.cut, `${text.length}`).toBe(cut);
+    }
+  });
+
+  it("measures that line in bold, to the last letter that fits", () => {
+    const fits = (n: number) => bookWidthOf("o".repeat(n), "readingBold") * 18 <= 960;
+    const most = must(Array.from({ length: 200 }, (_, n) => n + 1).find((n) => !fits(n + 1)));
+    expect(value(never("o".repeat(most)), "personality").neverCut).toBe(false);
+    expect(value(never("o".repeat(most + 1)), "personality").neverCut).toBe(true);
+  });
+
+  it("flags an offer that is wider than its row on page 23", () => {
+    const offer = (idea: string) =>
+      bookOf({ ...TEA, intake: { ...TEA.intake, idea } as typeof TEA.intake });
+    const short = offer("ชาจากไร่เดียว");
+    expect(value(short, "typeSizes").sizes.map((s) => s.cut)).toEqual(
+      Array.from({ length: 6 }, () => false),
+    );
+    expect(sheet(short, "typeSizes").row?.cut).toBe(false);
+    const long = offer("ก".repeat(128));
+    expect(value(long, "typeSizes").sizes.map((s) => s.cut)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(sheet(long, "typeSizes").row?.cut).toBe(true);
+  });
+});
+
+describe("S8: the core idea over what they sell on the dark grounds page", () => {
+  const box = BOOK_PAGE_BOXES.darkIdea;
+  const under = { ...box, height: 180 };
+  /** The first idea that stands larger in the whole scene than over a note. */
+  const statement = must(
+    Array.from({ length: 30 }, (_, n) => "ชาจากไร่เดียว ".repeat(n + 1).trim()).find(
+      (text) => bookSetIn(text, box).size !== bookSetIn(text, under).size,
+    ),
+  );
+
+  it("leaves the note its room under the idea", () => {
+    const saved = structuredClone(TEA);
+    saved.foundation = entriesOf(saved).map((e) =>
+      e.node === "core-idea"
+        ? entry({
+            id: "bk-idea",
+            node: "core-idea",
+            kind: "written",
+            payload: { statement, remember: "x" },
+            createdAt: at,
+          })
+        : e,
+    );
+    expect(value(bookOf(saved), "onDark").set.idea?.size).toBe(
+      bookSetIn(statement, under, TEA_NAME).size,
+    );
   });
 });

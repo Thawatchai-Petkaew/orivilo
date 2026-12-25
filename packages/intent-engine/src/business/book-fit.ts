@@ -78,13 +78,17 @@ export function bookLinesOf(
   return lines;
 }
 
-/** `name-keep-1`: a name of this many letters or less never breaks inside a text. */
+/**
+ * `name-keep-1`: a name of this many letters or less never breaks inside a text. A large text also
+ * asks that it fits the phone's line at the smallest phone step (`maxEm`).
+ */
 export const BOOK_NAME_KEEP_MAX = 24;
-const keptName = (text: string, name: string | undefined): string | null =>
+const keptName = (text: string, name: string | undefined, maxEm = Infinity): string | null =>
   name !== undefined &&
   name !== "" &&
   name !== text &&
   [...letters.segment(name)].length <= BOOK_NAME_KEEP_MAX &&
+  bookWidthOf(name, "heading") <= maxEm &&
   text.includes(name)
     ? name
     : null;
@@ -176,7 +180,10 @@ function nameGroupsOf(name: string): string[] {
   return latinJoined(held === "" ? groups : [...groups, held]);
 }
 
-/** In a name of two scripts the Latin words stay together: the line breaks between the scripts. */
+/**
+ * In a name of two scripts the Latin words stay together while they are a phrase of
+ * `BOOK_PHRASE_EM` or less: the line breaks between the scripts.
+ */
 function latinJoined(groups: readonly string[]): string[] {
   const latin = (group: string | undefined) =>
     group !== undefined && group.trim() !== "" && !isThai(group);
@@ -189,7 +196,7 @@ function latinJoined(groups: readonly string[]): string[] {
       latin(group) &&
       space?.trim() === "" &&
       latin(before) &&
-      joined.length <= BOOK_NAME_KEEP_MAX
+      bookWidthOf(joined, "heading") <= BOOK_PHRASE_EM
     ) {
       out.splice(-2, 2, joined);
     } else out.push(group);
@@ -226,11 +233,16 @@ const groupRunsOf = (name: string): BookRun[] =>
  * The runs of one block of `whole`. The name alone breaks between its groups; inside another text a
  * short name is one run, and a longer Thai one breaks between its groups.
  */
-function runsOf(block: string, name: string | undefined, whole: string): BookRun[] {
+function runsOf(
+  block: string,
+  name: string | undefined,
+  whole: string,
+  maxEm = Infinity,
+): BookRun[] {
   if (name === undefined || name === "" || !whole.includes(name)) return ownRunsOf(block);
   // A Latin name breaks at its spaces, so it has no groups of its own.
   if (whole === name) return isThai(name) ? groupRunsOf(block) : ownRunsOf(block);
-  const held = keptName(whole, name);
+  const held = keptName(whole, name, maxEm);
   if (!block.includes(name)) {
     return isThai(block) && name.includes(block) ? groupRunsOf(block) : ownRunsOf(block);
   }
@@ -244,9 +256,9 @@ function runsOf(block: string, name: string | undefined, whole: string): BookRun
 }
 
 /** The text with every space no block may be cut at held. */
-function holdSpaces(text: string, name: string | undefined): string {
+function holdSpaces(text: string, name: string | undefined, maxEm = Infinity): string {
   const spans = numbersOf(text);
-  const kept = keptName(text, name);
+  const kept = keptName(text, name, maxEm);
   for (let at = kept === null ? -1 : text.indexOf(kept); at >= 0;) {
     spans.push([at, at + (kept as string).length]);
     at = text.indexOf(kept as string, at + 1);
@@ -274,11 +286,53 @@ function holdSpaces(text: string, name: string | undefined): string {
  * other text is one block, exactly as typed. A kept name is never cut in two by a block.
  */
 export function bookRunsOf(text: string, name?: string, large = false): BookRun[][] {
-  if (!large || !isThai(text)) return [runsOf(text, name, text)];
-  return holdSpaces(text, name)
+  return blocksOf(text, name, large);
+}
+
+function blocksOf(
+  text: string,
+  name: string | undefined,
+  large: boolean,
+  maxEm = Infinity,
+): BookRun[][] {
+  if (!large || !isThai(text)) return [runsOf(text, name, text, maxEm)];
+  return holdSpaces(text, name, maxEm)
     .split(/\s+/)
     .filter(Boolean)
-    .map((phrase) => runsOf(phrase.replaceAll(HELD_SPACE, " "), name, text));
+    .map((phrase) => runsOf(phrase.replaceAll(HELD_SPACE, " "), name, text, maxEm));
+}
+
+/**
+ * The pieces of a phrase that no line may end inside, read from the runs the page draws of it
+ * (S3, S4): a line may end at a space, between Thai words and between two kept runs, and never
+ * inside a kept run. A space outside a kept run is a piece of its own.
+ */
+function piecesOf(phrase: string, runs: readonly BookRun[]): string[] {
+  const kept: Array<[number, number]> = [];
+  const seams = new Set<number>();
+  let at = 0;
+  runs.forEach((run, i) => {
+    if (run.keep) kept.push([at, at + run.text.length]);
+    at += run.text.length;
+    if (run.keep && runs[i + 1]?.keep) seams.add(at);
+  });
+  const found = [...words.segment(phrase.replaceAll(HELD_SPACE, " "))];
+  const pieces: string[] = [];
+  let from = 0;
+  found.slice(1).forEach((next, i) => {
+    const before = found[i] as Intl.SegmentData;
+    const open =
+      before.segment.trim() === "" ||
+      next.segment.trim() === "" ||
+      (before.isWordLike === true &&
+        next.isWordLike === true &&
+        (isThai(before.segment) || isThai(next.segment)));
+    const inside = kept.some(([start, end]) => start < next.index && next.index < end);
+    if (!seams.has(next.index) && (!open || inside)) return;
+    pieces.push(phrase.slice(from, next.index));
+    from = next.index;
+  });
+  return [...pieces, phrase.slice(from)];
 }
 
 export type BookText = {
@@ -362,8 +416,9 @@ export type BookRoom = {
   phoneWidth?: number;
 };
 
-const COVER_STEPS = [112, 100, 88, 78, 68, 60, 52, 46] as const;
-const DRAFT_NAME_STEPS = [264, 236, 210, 186, 164, 146, 130, 114, 100, 88, 76] as const;
+/** The last steps of both hold the 120 characters a project name may have. */
+const COVER_STEPS = [112, 100, 88, 78, 68, 60, 52, 46, 40, 36] as const;
+const DRAFT_NAME_STEPS = [264, 236, 210, 186, 164, 146, 130, 114, 100, 88, 76, 66, 58, 50] as const;
 
 /**
  * The boxes of the large texts of the 25 pages (design section 7, with the mock's measures), in
@@ -486,8 +541,8 @@ export function bookLeadOf(text: string): number {
 }
 
 /**
- * `book-fit-1`: the largest step at which every word fits the line, every Thai phrase of 8 em or
- * less and the kept name fit one line, and all lines fit the height; else the smallest step.
+ * `book-fit-1`: the largest step at which every piece the page may not break fits the line, every
+ * Thai phrase of 8 em or less fits one line, and all lines fit the height; else the smallest step.
  */
 function fit(
   text: string,
@@ -496,19 +551,27 @@ function fit(
   height: number,
   name: string | undefined,
   lead: number,
+  maxEm = Infinity,
 ): { size: number; fits: boolean; linesAt: (size: number) => number } {
-  const held = holdSpaces(text, name);
-  const kept = keptName(text, name);
-  // The name alone is measured in its groups, which are what a line of it may break between.
-  const unitsOf = text === name ? nameGroupsOf : wordsOf;
+  const held = holdSpaces(text, name, maxEm);
+  // Worked out once for each phrase: every step counts its lines over the same pieces.
+  const cache = new Map<string, string[]>();
+  const unitsOf = (phrase: string): string[] => {
+    const found =
+      cache.get(phrase) ??
+      piecesOf(phrase, runsOf(phrase.replaceAll(HELD_SPACE, " "), name, text, maxEm));
+    cache.set(phrase, found);
+    return found;
+  };
   const whole = Math.max(
-    ...unitsOf(held).map((unit) => bookWidthOf(unit, "heading")),
+    ...phrasesOf(held)
+      .flatMap(unitsOf)
+      .map((piece) => bookWidthOf(piece.trim(), "heading")),
     ...(isThai(text)
       ? phrasesOf(held)
           .map((phrase) => bookWidthOf(phrase, "heading"))
           .filter((w) => w <= BOOK_PHRASE_EM)
       : []),
-    kept === null ? 0 : bookWidthOf(kept, "heading"),
   );
   const linesAt = (size: number) =>
     bookLinesOf(held, (width / size) * LINE_SHARE, "heading", true, unitsOf);
@@ -526,7 +589,9 @@ type BookRules = {
 function setOf(text: string, room: BookRoom, name: string | undefined, rules: BookRules): BookText {
   const { steps, width, height, phoneHeight, phoneWidth = PHONE_WIDTH } = room;
   const leading = rules.leadOf(text);
-  const { size, fits, linesAt } = fit(text, steps, width, height, name, leading);
+  // A name wider than the phone's line at the smallest step is no single run.
+  const maxEm = phoneWidth / Math.min(...rules.phoneSteps);
+  const { size, fits, linesAt } = fit(text, steps, width, height, name, leading, maxEm);
   // A word wider than the line also gives the smallest step, and is not a text that is cut. The
   // name is never cut in a body.
   const cut = !fits && text !== name && linesAt(size) * leading * size > height;
@@ -535,10 +600,10 @@ function setOf(text: string, room: BookRoom, name: string | undefined, rules: Bo
     lang: isThai(text) ? "th" : "en",
     size,
     leading: cut ? CUT_LEADING : leading,
-    phoneSize: fit(text, rules.phoneSteps, phoneWidth, phoneHeight, name, leading).size,
+    phoneSize: fit(text, rules.phoneSteps, phoneWidth, phoneHeight, name, leading, maxEm).size,
     maxLines: cut ? Math.floor(height / (size * CUT_LEADING)) : null,
     cut,
-    runs: bookRunsOf(text, name, true),
+    runs: blocksOf(text, name, true, maxEm),
   };
 }
 
@@ -582,23 +647,29 @@ export function bookNote(
 }
 
 const ROW_STEPS = [100, 92, 84, 76, 68, 60, 52, 44] as const;
-const ROW_GAP_EM = 0.5;
+/** What the page draws beside the words, in units: after each word, and between two. */
+const ROW_AFTER = 44;
+const ROW_GAP = 9;
 
 /** The words of the personality on one line, all at one size; null when it is a sentence. */
 export function bookWordRow(text: string): BookText[] | null {
   const parts = bookWordPartsOf(text);
   if (parts === null) return null;
-  const total =
-    parts.reduce((sum, part) => sum + bookWidthOf(part, "heading"), 0) +
-    ROW_GAP_EM * (parts.length - 1);
-  const size = ROW_STEPS.find((step) => total * step <= BOOK_PAGE_BOXES.sentence.width);
+  const widths = parts.map((part) => bookWidthOf(part, "heading"));
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  const beside = ROW_AFTER * parts.length + ROW_GAP * (parts.length - 1);
+  const size = ROW_STEPS.find((step) => total * step + beside <= BOOK_PAGE_BOXES.sentence.width);
   if (size === undefined) return null;
+  // One size on the phone too: the first at which the widest word fits its column.
+  const widest = Math.max(...widths);
+  const phoneSize =
+    BOOK_PHONE_STEPS.find((step) => widest * step <= PHONE_WIDTH) ?? Math.min(...BOOK_PHONE_STEPS);
   return parts.map((part) => ({
     text: part,
     lang: isThai(part) ? "th" : "en",
     size,
     leading: bookLeadOf(part),
-    phoneSize: WORD_PHONE_SIZE,
+    phoneSize,
     maxLines: null,
     cut: false,
     runs: bookRunsOf(part),

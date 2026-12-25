@@ -1042,11 +1042,14 @@ const ruleValue = (
   answered = false,
 ): NodeValue => ({ fromAnswers: own !== null, fromStandIns: drafted !== null, answered });
 
-/** The decisions a stand-in can draft once one of them, or an own colour, is there. */
+/**
+ * The decisions a stand-in can draft once one of them is there. A colour of the person's is none:
+ * the greys and the background of a drafted personality stay in `drafted` beside it.
+ */
 function colourDecisions(node: FoundationArm) {
   if (node.id !== "color" || node.decisions === null) return null;
   const { signature, neutral, canvas } = node.decisions;
-  return signature ?? neutral ?? canvas ?? node.own;
+  return signature ?? neutral ?? canvas;
 }
 
 export function toBusinessView(saved: SavedBusiness): BusinessView {

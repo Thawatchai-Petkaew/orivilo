@@ -25,6 +25,7 @@ import { PALETTE_CHECK_IDS, PALETTE_ROLES } from "../color-palette";
 import type { Lineup } from "../color-audit";
 import { colorOf, expressionOf, TYPOGRAPHY_FAMILIES, typographyOf } from "./expression";
 import * as fx from "./guidebook-fixtures";
+import * as book from "./brand-book-fixtures";
 import {
   expressionLines,
   foundationLines,
@@ -3253,5 +3254,33 @@ describe("the colour node with offers (ORV-363)", () => {
     const pick = frame(withEntry(picked("#2E3A87", 2)));
     expect(pick).toMatchObject({ colour: "#2E3A87", signature: null });
     expect(pick).not.toHaveProperty("drafts");
+  });
+});
+
+describe("P1: the greys and background a draft holds beside a colour of the person's", () => {
+  const colorOfView = (saved: Parameters<typeof toBusinessView>[0]) => {
+    const node = toBusinessView(saved).foundation.find((n) => n.id === "color");
+    if (node?.id !== "color") throw new Error("no colour node");
+    return node;
+  };
+
+  it("stay in `drafted`, the ones drawn before the colour was given", () => {
+    const before = colorOfView(book.STALL_DRAFTS);
+    const after = colorOfView({ ...book.STALL_DRAFTS, foundation: [book.own("#B3421B")] });
+    expect(after.drafted?.neutral).toEqual(before.drafted?.neutral);
+    expect(after.drafted?.canvas).toEqual(before.drafted?.canvas);
+    expect(after.drafted?.neutral).not.toBeNull();
+  });
+
+  it("read as before for a brand that gave its personality, or has no draft", () => {
+    expect(colorOfView(book.TEA).drafted).toBeNull();
+    expect(colorOfView(book.CLINIC).drafted).toBeNull();
+    const plain = book.savedOf({
+      name: book.TEA_NAME,
+      intake: book.TEA_INTAKE,
+      entries: [book.own("#5A7D61")],
+    });
+    expect(colorOfView(plain).drafted).toBeNull();
+    expect(colorOfView(plain).carried?.hex).toBe("#5A7D61");
   });
 });

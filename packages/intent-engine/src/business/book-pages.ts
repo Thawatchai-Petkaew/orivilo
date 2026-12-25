@@ -446,6 +446,8 @@ export type BookTypeSize = {
   text: string;
   lang: "th" | "en";
   leading: number;
+  /** True when the sheet ends a reading row with an ellipsis. */
+  cut: boolean;
   runs: BookRun[][];
 };
 
@@ -526,7 +528,7 @@ export type BookSheetValue =
       points: Array<{ axis: PersonalityAxis; point: AxisPoint }>;
       /** The words on one line, or else the sentence. */
       set: { words: BookText[] | null; sentence: BookText | null };
-      /** True when the line of how it should never feel is too long for one line. */
+      /** True when how it should never feel, set bold beside its label, is cut on the sheet. */
       neverCut: boolean;
       bars: BookBar[];
     }
@@ -622,7 +624,7 @@ export type BookSheetValue =
       first: "quote" | "own" | null;
       second: BookWhyReason | null;
       third: BookWhyReason | null;
-      /** `draft` while the personality is not agreed to. */
+      /** `draft` when the personality is an AI draft, current or out of date. */
       by: "rules" | "draft";
       swatches: { main: BookSwatch; greys: BookSwatch[]; background: BookSwatch | null };
       set: { quote: BookText | null; reason: BookText | null };
@@ -690,7 +692,7 @@ export type BookSheetValue =
       idea: string | null;
       statement: string | null;
       offer: string | null;
-      /** One line in each script, both at one size. */
+      /** One line in each script the brand writes, all at one size. */
       lines: BookText[];
       para: BookText | null;
       /** The keys of the short rules. */
@@ -897,9 +899,14 @@ const NOTE_X = [51, 457, 863] as const;
 const NOTE_WIDTH = 366;
 /** The idea's box where the name stands under it: from 138 to the name's place at 402. */
 const IDEA_OVER_NAME = { ...BOOK_PAGE_BOXES.idea, height: 250 } as const;
+/** The core idea of the dark scene with what they sell under it. */
+const IDEA_OVER_NOTE = { ...BOOK_PAGE_BOXES.darkIdea, height: 180 } as const;
 const SUM_TOP = { brief: 330, bare: 200 } as const;
 const BAR_SHARE: Record<AxisPoint, number> = { 1: 68, 2: 60, 3: 50, 4: 40, 5: 32 };
-const NEVER = { size: 18, width: 1150 } as const;
+/** The line of page 9, and the room beside the longer of its two labels. */
+const NEVER = { size: 18, width: 960 } as const;
+/** The room of a reading row of page 23, which is one line. */
+const SIZE_ROW = 914;
 const DRAFT_COLUMN = { picture: 460, pad: 92 } as const;
 const SIZE_TIMES = [3.5, 2, 1.5, 1.25, 1, 0.9] as const;
 const SIZE_BASE = 24;
@@ -945,6 +952,7 @@ function typeSizesOf(script: BookScript, name: string, idea: string | null, offe
       face: heading ? "heading" : "reading",
       text,
       lang: langOf(text),
+      cut: !heading && bookWidthOf(text, "reading") * px > SIZE_ROW,
       // Large lines stand in their row with room over and under.
       leading: heading ? Math.round((bookLeadOf(text) + 0.28) * 100) / 100 : 1.8,
       runs: bookRunsOf(text, name, heading),
@@ -1065,9 +1073,9 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
       const { name } = values;
       if (name === null) return null;
       const held = bookNodeOf(view, "architecture");
-      // Only an answer is told; a drafted one asks in its place.
+      // An answer is told, also before the rules may read it; a drafted one asks in its place.
       const architecture =
-        held.subBrands === true || held.value !== null ? values.architecture : null;
+        held.subBrands === null ? null : held.subBrands ? "notInVersion" : "single";
       return {
         value: {
           page: "name",
@@ -1106,6 +1114,8 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
             };
       const lineup = color.lineup === null ? [] : auditLineup(color.lineup).entries;
       const ring = own === null || lineup.length === 0 ? null : bookRingOf(name, own.hex, lineup);
+      // Competitors' colours with no colour of the brand's draw nothing, so the page asks.
+      if (alternatives === null && ring === null) return null;
       const box = lineup.length === 0 ? BOOK_PAGE_BOXES.marketAlone : BOOK_PAGE_BOXES.market;
       return {
         value: {
@@ -1221,7 +1231,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
                 ? null
                 : bookSetIn(words, BOOK_PAGE_BOXES.sentence, name),
           },
-          neverCut: never !== null && bookWidthOf(never, "reading") * NEVER.size > NEVER.width,
+          neverCut: never !== null && bookWidthOf(never, "readingBold") * NEVER.size > NEVER.width,
           bars,
         },
       };
@@ -1520,7 +1530,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
         boxed: bookNeedsEdge(hex, theme.deep),
       });
       const { greys, background, signature } = palette;
-      const standing = bookHeldOf(view, "identity-frame").standing.is;
+      const personalityBy = bookHeldOf(view, "identity-frame").standing.by;
       return {
         value: {
           page: "why",
@@ -1535,7 +1545,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
           first: quote !== null ? "quote" : from === "own" || from === "picked" ? "own" : null,
           second: because("warm", neutral, "greys"),
           third: because("premium", canvas, "canvas"),
-          by: standing === "draft" || standing === "changed" ? "draft" : "rules",
+          by: personalityBy === "ai" ? "draft" : "rules",
           swatches: {
             main: swatch(signature.light),
             greys:
@@ -1613,7 +1623,14 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
           offer,
           values: values30,
           set: {
-            idea: main === null ? null : bookSetIn(main, BOOK_PAGE_BOXES.darkIdea, name),
+            idea:
+              main === null
+                ? null
+                : bookSetIn(
+                    main,
+                    idea !== null && offer !== null ? IDEA_OVER_NOTE : BOOK_PAGE_BOXES.darkIdea,
+                    name,
+                  ),
             offer:
               idea === null || offer === null
                 ? null
@@ -1757,13 +1774,12 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     read: typePage((rows, script, { view, values, name }) => {
       const idea = values["core-idea"];
       const statement = values.positioning;
-      const both = script !== "latin";
+      const both = script === "thai-latin";
       const held = [idea, name, statement].filter((text): text is string => text !== null);
       // The sample letters where the person has no words in a script, never a translation.
       const latin = held.find((text) => !THAI.test(text)) ?? BOOK_SPECIMENS.sample.latin;
-      const lines = both
-        ? [held.find((text) => THAI.test(text)) ?? BOOK_SPECIMENS.sample.thaiOnly, latin]
-        : [latin];
+      const thai = held.find((text) => THAI.test(text)) ?? BOOK_SPECIMENS.sample.thaiOnly;
+      const lines = both ? [thai, latin] : [script === "thai" ? thai : latin];
       const box = both ? BOOK_PAGE_BOXES.pairLine : BOOK_PAGE_BOXES.pairLineOne;
       const size = Math.min(...lines.map((text) => bookSetIn(text, box, name).size));
       return {
@@ -1787,7 +1803,9 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
                 ],
                 name,
               ),
-        rules: both ? ["loopless", "looped", "spread", "weight", "marks"] : ["two", "lines"],
+        rules: both
+          ? ["loopless", "looped", "spread", "weight", "marks"]
+          : ["two", script === "thai" ? "marks" : "lines"],
       };
     }),
   },
@@ -1812,7 +1830,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
           compared: crowd === undefined || crowd === "not-run" ? null : crowd,
           measured: {
             reads: ratios.length === 0 ? null : numberOf("reads"),
-            rivals: color.lineup === null ? null : numberOf("market"),
+            rivals: crowd === undefined || crowd === "not-run" ? null : numberOf("market"),
           },
           ids: BOOK_RULE_IDS,
         },
@@ -1976,7 +1994,12 @@ function cornersOf(value: BookSheetValue | null): BookSheet["corners"] {
       const of = (i: number) => value.pairs[i]?.ground ?? value.pairs[0]?.ground ?? "canvas";
       const last = value.pairs.length - 1;
       const low = value.pairs[0]?.tall ? 0 : 3;
-      return [of(0), of(Math.min(2, last)), of(low), of(last)];
+      // With no third column the page's own ground shows at both ends.
+      const [headEnd, footEnd] =
+        value.pairs.length < 3
+          ? (["signature", "signature"] as const)
+          : [of(Math.min(2, last)), of(last)];
+      return [of(0), headEnd, of(low), footEnd];
     }
     case "audience":
     case "personality":
@@ -1991,7 +2014,9 @@ function cornersOf(value: BookSheetValue | null): BookSheet["corners"] {
 const hasCut = (held: unknown): boolean =>
   typeof held === "object" &&
   held !== null &&
-  ((held as { cut?: unknown }).cut === true || Object.values(held).some(hasCut));
+  ((held as { cut?: unknown }).cut === true ||
+    (held as { neverCut?: unknown }).neverCut === true ||
+    Object.values(held).some(hasCut));
 
 /** The waits a row names: three at most, and on a page of several fields the first alone. */
 const ROW_NODES = 3;
@@ -2138,7 +2163,11 @@ export function bookPagesOf(view: BusinessView): BookPages {
     sources: bookMakersOf(
       view,
       values,
-      SHOWN_ON.map(([node, id]) => ({ node, page: pages.findIndex((p) => p.id === id) + 1 })),
+      // A page that holds nothing is not printed, so the sources do not name it.
+      SHOWN_ON.flatMap(([node, id]) => {
+        const at = pages.findIndex((p) => p.id === id);
+        return pages[at]?.value ? [{ node, page: at + 1 }] : [];
+      }),
     ),
   };
 }
