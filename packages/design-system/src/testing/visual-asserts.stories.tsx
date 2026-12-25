@@ -24,7 +24,7 @@ import {
   measureInkCentre,
   resolvedColor,
 } from "./visual-asserts";
-import { SCREENSHOT_LOCK, storyDeadline } from "./screenshot-lock";
+import { currentStory, SCREENSHOT_LOCK } from "./screenshot-lock";
 
 const meta = {
   title: "Foundations/Visual asserts",
@@ -1029,19 +1029,16 @@ export const BoardChromeClear: Story = {
 };
 
 /**
- * The real Vitest deadline and the real lock (ORV-391): a turn is held for half a second while this
- * story queues behind it, and the story's end moves by at least that. An upgrade of Vitest that
- * changes its private deadline, or a lock request that no longer goes through `screenshot-lock.ts`,
- * turns this red.
+ * The real lock and the running story as Vitest names it (ORV-391): a request made while another
+ * story's turn is still open fails at once. An upgrade of Vitest that changes where the running
+ * story is kept, or a lock request that no longer goes through `screenshot-lock.ts`, turns this red.
  */
-export const ScreenshotLockWait: Story = {
+export const ScreenshotLockHeld: Story = {
   render: () => <p>Screenshot lock</p>,
   play: async () => {
-    if (!inVitest) return; // the deadline is Vitest's
-    const deadline = storyDeadline();
-    if (!deadline)
-      throw new Error("Vitest's task deadline is not where screenshot-lock.ts reads it");
-    await expect(typeof deadline.settle).toBe("function");
+    if (!inVitest) return; // the running story is Vitest's
+    const story = currentStory();
+    await expect(story?.name).toBe("Screenshot Lock Held");
     let free = () => {};
     let held: Promise<unknown> = Promise.resolve();
     await new Promise<void>((granted) => {
@@ -1050,11 +1047,14 @@ export const ScreenshotLockWait: Story = {
         return new Promise<void>((done) => (free = done));
       });
     });
-    const end = deadline.endTime;
-    const queued = navigator.locks.request(SCREENSHOT_LOCK, () => "granted");
-    setTimeout(() => free(), 500);
-    await expect(await queued).toBe("granted");
+    // The same turn, asked for as a later story: the worker names another one for this one call.
+    const state = (window as unknown as { __vitest_worker__: { current: unknown } })
+      .__vitest_worker__;
+    state.current = { name: "A later story" };
+    const later = navigator.locks.request(SCREENSHOT_LOCK, () => "granted");
+    state.current = story;
+    await expect(later).rejects.toThrow('still held by the story "Screenshot Lock Held"');
+    free();
     await held;
-    await expect(deadline.endTime - end).toBeGreaterThanOrEqual(450);
   },
 };
