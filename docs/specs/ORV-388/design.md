@@ -1,7 +1,7 @@
 ---
 issue: ORV-388
-spec: docs/specs/ORV-388/spec.md v1
-version: 1.2
+spec: docs/specs/ORV-388/spec.md v1.1
+version: 1.3
 date: 2026-12-25
 ---
 
@@ -29,24 +29,25 @@ Under the answer it belongs to, over the row with "AI", so that this word covers
 | #   | Part           | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | --- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P1  | Title          | "ข้อเสนอสำหรับ {node}". Names the group for a screen reader                                                                                                                                                                                                                                                                                                                                                                             |
-| P2  | What was asked | One quiet line in the chat's own words for the request: "AI เข้าใจว่า: {wish}". It says "AI" because the chat worded it. At most 300 characters, whole                                                                                                                                                                                                                                                                                  |
+| P2  | What was asked | One quiet line in the chat's own words for the request: "AI เข้าใจว่า: {wish}". It says "AI" because the chat worded it. A part named in it stands there by its title. At most 400 characters, whole                                                                                                                                                                                                                                    |
 | P3  | Now            | Label "ตอนนี้", then what the node says now, quiet ink, reading size, on a line height of 1.7. Never cut                                                                                                                                                                                                                                                                                                                                |
 | P4  | Proposal       | Label "ข้อเสนอ", then the new text in primary ink, one step larger and heavier (600, 16 px in the prototype). Never cut                                                                                                                                                                                                                                                                                                                 |
 | P5  | Facts          | Three rows, quiet label at the start, value at the end: "โนดที่จะเปลี่ยน", "โนดที่จะต้องดูใหม่", "ค่าใช้จ่าย". The first names this node and any that follows it by a rule at once. The second names the nodes by their titles, or says "ไม่มี". The third says that using it costs nothing, and under it what drafting the nodes of the second row again would cost, when AI makes them. A node's title is never broken over two lines |
 | P6  | Buttons        | At the end edge: "ไม่ใช้" (secondary, sm: an outline), then "ใช้ข้อเสนอนี้" (primary ink, sm, with a check). 32 px high. Lime stays on Send alone                                                                                                                                                                                                                                                                                       |
 | P7  | One line       | In place of P5 and P6 once the card is done with, or over P6 when a save failed                                                                                                                                                                                                                                                                                                                                                         |
 
-**P3 and P4 by node.** One sentence (positioning, core idea): under each other. Personality: the three words as tags, "never" in words, and only the scales that move. **An outline is now, a filled shape is the proposal,** for the tags and on the scales: a scale is one line between its two ends with an empty dot where it stands, a full dot where it goes, and the line between them drawn heavier. Colour: two strips of swatches side by side with an arrow between them, each strip with its name and the result of its own reading check, from the parts of ORV-363. Brand words: only the items that change, each with its own "now" and "proposal". Side by side needs 420 px of card; under that they stand under each other and the arrow goes.
+**P3 and P4 by node.** One sentence (positioning, core idea): under each other. Personality: only the parts that change, so the words, what it must never feel like, and the scales that move. Three words stand as tags, a person's own sentences as text. When nothing but scales move, a row names the two dots, "ตอนนี้" and "ข้อเสนอ", in the place of the two columns. **An outline is now, a filled shape is the proposal,** for the tags and on the scales: a scale is one line between its two ends with an empty dot where it stands, a full dot where it goes, and the line between them drawn heavier. Colour: two strips of swatches side by side with an arrow between them, each strip with its name and the result of its own reading check, from the parts of ORV-363. Brand words: only the items that change, each with its own "now" and "proposal". Side by side needs 420 px of card; under that they stand under each other and the arrow goes.
 
 ## 3. The card for pictures
 
-| Part    | Decision                                                                                                         |
-| ------- | ---------------------------------------------------------------------------------------------------------------- |
-| Title   | "ชุดภาพใหม่สำหรับ {node}"                                                                                        |
-| Words   | Label "คำขอของคุณ", then the person's own words, as they will be sent                                            |
-| Note    | "AI วาดใหม่จากข้อมูลของแบรนด์และคำขอนี้ โดยไม่เห็นภาพเดิม"                                                       |
-| Facts   | "โนดที่จะวาดใหม่"; "สิ่งที่ยังอยู่": the picked logo, or that the old set is replaced. The cost is in the button |
-| Buttons | "ไม่วาด", then "วาดชุดใหม่ ราว {cost}", the amount as the node's own button words it                             |
+| Part    | Decision                                                                                                                                                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title   | "ชุดภาพใหม่สำหรับ {node}"                                                                                                                                                                                                       |
+| Words   | Label "คำขอของคุณ", then the person's own words, as they will be sent                                                                                                                                                           |
+| Note    | "AI วาดใหม่จากข้อมูลของแบรนด์และคำขอนี้ โดยไม่เห็นภาพเดิม"                                                                                                                                                                      |
+| Facts   | "โนดที่จะวาดใหม่"; "สิ่งที่ยังอยู่": the picked logo, or that the old set is replaced. The cost is in the button                                                                                                                |
+| Buttons | "ไม่วาด", then "วาดชุดใหม่ ราว {cost}", the amount as the node's own button words it                                                                                                                                            |
+| Not now | While another set is being drawn, or a node the pictures are drawn from has to be looked at first (`tech.md`, `pictureHoldOf`): one line that says so, and "ไม่วาด" alone. The words stay, and the other button comes by itself |
 
 ## 4. States and words
 
@@ -82,6 +83,8 @@ Keys in a group of their own, `chat.proposal.*` for the component and `business.
 | Closed, a newer one       | มีข้อเสนอที่ใหม่กว่าแล้ว                                       | There is a newer proposal                                                                         |
 | Closed, the node changed  | {node} เปลี่ยนไปแล้วตั้งแต่ร่างข้อเสนอนี้ ขอใหม่ในแชตได้       | {node} has changed since this was drafted. You can ask again in the chat.                         |
 | Pictures, started         | เริ่มวาดแล้ว ดูความคืบหน้าได้ที่โนด                            | Drawing has started. The node shows how far it is.                                                |
+| Pictures, one under way   | กำลังวาดอยู่อีกชุด วาดชุดนี้ได้เมื่อชุดนั้นเสร็จ               | Another set is being drawn. This one can be drawn when it is done.                                |
+| Pictures, a node first    | ดู {node} ก่อน แล้วจึงวาดชุดนี้ได้                             | Look at {node} first. Then this set can be drawn.                                                 |
 | Pictures, too long        | คำขอนี้ยาวเกิน {max} ตัวอักษร ย่อแล้วส่งใหม่ได้เลย             | This request is longer than {max} characters. Shorten it and send it again.                       |
 | Pictures, a name less     | ตัดชื่อแบรนด์อื่นออกแล้ว                                       | Other brands' names were taken out.                                                               |
 | Pictures, nothing left    | คำขอนี้เหลือแต่ชื่อแบรนด์ ลองบอกลักษณะที่อยากได้               | Only a brand's name was left. Say what it should look like instead.                               |
@@ -135,6 +138,7 @@ Keys in a group of their own, `chat.proposal.*` for the component and `business.
 
 ## Changelog
 
+- v1.3 (2026-12-25): a personality shows only the parts that change, with a row for the two dots when only scales move. A card for pictures says why nothing can be drawn at the moment. `values-*` and `pictures-*` are drawn again with one cell more each.
 - v1.2 (2026-12-25): the five pictures with a personality are drawn again. They named the typefaces as a node that changes with it, which no rule of the MVP does.
 - v1.1 (2026-12-25): fourteen pictures. Drawing it changed: "ไม่ใช้" is an outline as in the prototype, a scale is a line with two dots, a card nobody used is shorter, "ดูบนกระดาน" folds the conversation, a tall card is read from its title, the quiet button is narrow at 360 px, and the English facts are shorter.
 - v1 (2026-12-25): first version.
