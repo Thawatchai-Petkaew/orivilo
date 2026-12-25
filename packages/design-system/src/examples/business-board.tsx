@@ -3,7 +3,6 @@
 import type { BusinessView, RunStepId } from "@orivilo/intent-engine";
 import { useNodesInitialized, useReactFlow, useStore, useStoreApi } from "@xyflow/react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   Alert,
   type BoardNode,
@@ -15,7 +14,6 @@ import {
   DialogContent,
   type Graph,
   PageHeader,
-  Panel,
   Row,
   RowList,
 } from "../components/index";
@@ -38,18 +36,13 @@ import {
 import { BoardFollows, type StepAim } from "./board-follows";
 import {
   FIELD_NOTE,
-  fieldLabel,
   formatSavedAt,
-  foundationFieldLabel,
-  logoTypeWord,
-  nextActionLine,
   nextPlaneLines,
-  nodeStateLine,
   nodeTitle,
   railWord,
   readReasonLine,
 } from "./business-text";
-import { Phrases, Strip } from "./color-view";
+import { Phrases } from "./color-view";
 import {
   type FoundationControls,
   type FoundationEditor,
@@ -57,7 +50,7 @@ import {
 } from "./foundation-view";
 import { findView, useDockCover, useFontCount } from "./frame-view";
 import { editorDone, savedAnswerOf } from "./foundation-parts";
-import { DraftImage, LOGO_IDLE, type LogoMarkControls } from "./logo-mark-view";
+import { LOGO_IDLE, type LogoMarkControls } from "./logo-mark-view";
 import {
   type DraftedNextStep,
   type FrameGraph,
@@ -68,16 +61,11 @@ import {
   type PathNodeId,
   type PathState,
   pathStateOf,
-  STAGE_NAME_BAND,
-  STAGE_PAD,
   WHOLE_NARROW_BELOW,
 } from "./next-step";
 import { useOnePress } from "./one-press";
 import {
-  draftReplacesValue,
-  nextTileReplacesDraft,
   NodeDraft,
-  NodeFirstLine,
   nodeMarkOf,
   NodeSlot,
   railMarkOf,
@@ -97,6 +85,8 @@ import {
   StepSide,
 } from "./step-panel";
 import { TrueHandles } from "./true-handles";
+import { CardRest } from "./board-card";
+import { StageLayer } from "./stage-lines";
 
 /**
  * The project board screen, slice 2 (ORV-281 design sections 6.1 and 6.3, ORV-282): the project
@@ -1088,296 +1078,5 @@ function PathRail({
         })}
       </RowList>
     </div>
-  );
-}
-
-// ----- the card at rest (design 5) -----
-
-/** The roles the Colour card's strip draws, in the order of the palette's own strips (design 5.2). */
-const STRIP_PATHS = [
-  "brand.signature",
-  "surface.canvas",
-  "surface.card",
-  "text.primary",
-  "action.primary",
-] as const;
-
-type Foundation = BusinessView["foundation"][number];
-
-/** The person's own text, clamped, with its own direction (design 5.1). */
-function Own({ text, className }: { text: string; className: string }) {
-  return (
-    <p className={`${className} whitespace-pre-wrap`}>
-      <bdi>{text}</bdi>
-    </p>
-  );
-}
-
-/** A face name over its field name, as the Typography card shows each of its two pairs (design 5.2). */
-function FacePair({
-  label,
-  family,
-  className,
-}: {
-  label: string;
-  family: string;
-  className: string;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <p className={FIELD_NOTE}>{label}</p>
-      <p className={className}>
-        <bdi>{family}</bdi>
-      </p>
-    </div>
-  );
-}
-
-/**
- * What a foundation card holds beside its state line (design 5.2), or null when the state line alone
- * says it: a node that waits, was skipped, has no entry or no result shows no value.
- */
-function FoundationValue({
-  node,
-  sources,
-  unsaved,
-}: {
-  node: Foundation;
-  sources: LogoMarkControls["sources"] | undefined;
-  /** The card also says "text not saved": the longest answers give it that line. */
-  unsaved: boolean;
-}) {
-  const m = useMessages();
-  const long = unsaved ? "line-clamp-2" : "line-clamp-3";
-  switch (node.id) {
-    case "identity-frame":
-      return node.state === "given" && node.person !== null ? (
-        <Own text={node.person} className={`text-body-md ${long}`} />
-      ) : null;
-    case "architecture":
-      return node.state === "derived" && node.value !== null ? (
-        <p className="text-body-md">{m.business.architecture.single}</p>
-      ) : null;
-    case "name":
-      return node.state === "given" && node.name !== null ? (
-        <Own text={node.name} className="text-display-md wrap-anywhere line-clamp-2" />
-      ) : null;
-    case "core-idea":
-      return (node.state === "agreed" || node.state === "given") && node.statement !== null ? (
-        <Own text={node.statement.text} className={`text-body-lg ${long}`} />
-      ) : null;
-    case "logo-type":
-      return node.state === "derived" && node.decision !== null ? (
-        <p className="text-heading-sm">{logoTypeWord(m, node.decision.type)}</p>
-      ) : null;
-    case "logo-mark": {
-      if (node.state === "picked" && node.pick !== null) {
-        return <DraftImage src={sources?.[node.pick.draftId]} alt="" />;
-      }
-      if (node.state === "awaitingChoice" && node.round !== null && node.round.drafts.length > 0) {
-        return (
-          <div className="grid grid-cols-2 gap-2" data-drafts="">
-            {node.round.drafts.map((draft) => (
-              <DraftImage key={draft.id} src={sources?.[draft.id]} alt="" />
-            ))}
-          </div>
-        );
-      }
-      return null;
-    }
-    case "color":
-      return (node.state === "derived" || node.state === "partly") &&
-        STRIP_PATHS.some((path) => node.roles[path] !== undefined) ? (
-        <Panel aria-hidden="true">
-          <Strip roles={node.roles} paths={STRIP_PATHS} mode="light" className="h-10" markFilled />
-        </Panel>
-      ) : null;
-    case "typography": {
-      const display = node.faces?.display[0];
-      const reading = node.faces?.reading[0];
-      return node.state === "derived" && display !== undefined && reading !== undefined ? (
-        <div className="flex min-w-0 flex-col gap-2" data-faces="">
-          <FacePair
-            label={foundationFieldLabel(m, "displayFace")}
-            family={display.family}
-            className="text-heading-md"
-          />
-          <FacePair
-            label={foundationFieldLabel(m, "readingFace")}
-            family={reading.family}
-            className="text-heading-sm"
-          />
-        </div>
-      ) : null;
-    }
-  }
-}
-
-/**
- * The next tile (design 5.3): the card of the node the region names carries "Next step" over the
- * action's words, on the inverse plane, so the region's button and this tile share one ground. It is
- * static: the card around it is the control (row 14), so the tile holds no button and no Tab stop.
- */
-function NextTile({ step }: { step: Extract<DraftedNextStep, { kind: "next" }> }) {
-  const m = useMessages();
-  return (
-    <Card variant="inverse" data-next-tile="">
-      <p className="flex items-center gap-1 text-label-md">
-        <RadioDotIcon />
-        {m.business.next.title}
-      </p>
-      <p className="text-body-md font-medium">{nextActionLine(m, step)}</p>
-    </Card>
-  );
-}
-
-/**
- * What a card shows at rest (design 5.1 and 5.2, ORV-368 design section 6): how the node stands
- * first, then the draft or what the node holds, then the next tile when the region names this node.
- * A node that waits or was skipped shows its state line only. The full text stays in the view.
- */
-function CardRest({
-  id,
-  view,
-  step,
-  quiet,
-  held,
-  sources,
-  unsaved,
-}: {
-  id: string;
-  view: BusinessView;
-  step: DraftedNextStep;
-  quiet: boolean;
-  held: RunHeld;
-  sources: LogoMarkControls["sources"] | undefined;
-  unsaved: boolean;
-}) {
-  const m = useMessages();
-  const tile = !quiet && step.kind === "next" && step.node === id ? <NextTile step={step} /> : null;
-  const note = unsaved ? (
-    <p className="text-body-sm text-text-primary" data-unsaved="">
-      {m.business.panel.unsavedCard}
-    </p>
-  ) : null;
-  const found = view.foundation.find((n) => n.id === id);
-  const node = view.nodes.find((n) => n.id === id);
-  if (node !== undefined && standingOf(view, id) === undefined) {
-    const given = node.fields.find((f) => f.answer !== null);
-    return (
-      <div className="flex min-w-0 flex-col gap-2" data-card-rest="">
-        <p className={FIELD_NOTE} data-node-state={node.state}>
-          {nodeStateLine(m, node.id, node.state)}
-        </p>
-        {given?.answer == null ? null : (
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className={FIELD_NOTE}>{fieldLabel(m, given.field)}</p>
-            <Own text={given.answer.text} className="text-body-md line-clamp-3" />
-          </div>
-        )}
-        {tile}
-        {note}
-      </div>
-    );
-  }
-  if (found === undefined && node === undefined) return null;
-  const mark = nodeMarkOf(view, id, held);
-  // A colour the rules could not carry on keeps the strip of what they did work out.
-  const stripOnly = mark.kind === "draft" && found?.id === "color" && found.carried === null;
-  const drafted = draftReplacesValue(mark) && !stripOnly;
-  // A card stands below three of the nodes: there the tile takes the draft's place.
-  const tiled = tile !== null && mark.kind === "draft" && nextTileReplacesDraft(id);
-  const statement = view.positioning.statement;
-  return (
-    <div className="flex min-w-0 flex-col gap-2" data-card-rest="">
-      <NodeFirstLine view={view} id={id} mark={mark} />
-      {tiled ? null : drafted ? (
-        <NodeDraft view={view} id={id} mark={mark} sources={sources} />
-      ) : found !== undefined ? (
-        <FoundationValue node={found} sources={sources} unsaved={unsaved} />
-      ) : (node?.gatePassed || mark.kind === "changed") && statement !== null ? (
-        <Own text={statement.text} className="text-body-md line-clamp-4" />
-      ) : null}
-      {tile}
-      {note}
-    </div>
-  );
-}
-
-// ----- the three stages (design 5A.3) -----
-
-/** The portal of the board whose store this is, as `orivilo-canvas.tsx` takes it: a nested live board has its own. */
-const ownPortal = (domNode: HTMLDivElement | null) =>
-  [...(domNode?.querySelectorAll<HTMLElement>(".react-flow__viewport-portal") ?? [])].find(
-    (portal) => portal.closest(".react-flow") === domNode,
-  ) ?? null;
-
-/**
- * The stage grounds and names (design 5A.3). Each stage is a recessed ground behind its cards, their
- * labels included, grown by `STAGE_PAD` board px, with its number and name in the band over its
- * top start corner. They draw into the board's own viewport portal, so they pan and zoom with the
- * cards; they sit under the edges and the cards (`-z-1`), take no pointer and are hidden from
- * assistive technology: a stage is a place on the board, not a control. A label keeps its size on
- * screen at any zoom under 1, so its height in board px is read from the first label on the board.
- */
-function StageLayer() {
-  const m = useMessages();
-  const portal = useStore((s) => ownPortal(s.domNode));
-  const dom = useStore((s) => s.domNode);
-  const zoom = useStore((s) => s.transform[2]);
-  const placed = useStore((s) =>
-    [...s.nodeLookup.values()]
-      .map(
-        (n) =>
-          `${n.id}:${n.internals.positionAbsolute.x}:${n.internals.positionAbsolute.y}:${n.measured.width ?? 0}:${n.measured.height ?? 0}`,
-      )
-      .join(),
-  );
-  const [label, setLabel] = useState(0);
-  useLayoutEffect(() => {
-    const first = dom?.querySelector<HTMLElement>(".react-flow__node .ds-node__label");
-    if (first) setLabel(first.getBoundingClientRect().height / zoom);
-  }, [dom, zoom, placed]);
-  const boxes = useMemo(
-    () =>
-      placed.split(",").map((entry) => {
-        const [id = "", x = 0, y = 0, w = 0, h = 0] = entry.split(":");
-        return { id, x: Number(x), y: Number(y), w: Number(w), h: Number(h) };
-      }),
-    [placed],
-  );
-  if (!portal) return null;
-  return createPortal(
-    BUSINESS_STAGES.map((stage, index) => {
-      const own = boxes.filter((b) => stage.nodes.includes(b.id as never) && b.w > 0);
-      if (own.length === 0) return null;
-      const left = Math.min(...own.map((b) => b.x)) - STAGE_PAD;
-      const top = Math.min(...own.map((b) => b.y)) - label - STAGE_PAD;
-      const right = Math.max(...own.map((b) => b.x + b.w)) + STAGE_PAD;
-      const bottom = Math.max(...own.map((b) => b.y + b.h)) + STAGE_PAD;
-      return (
-        <div
-          key={stage.id}
-          aria-hidden="true"
-          data-stage={stage.id}
-          className="pointer-events-none"
-        >
-          <div
-            data-stage-ground=""
-            className="pointer-events-none absolute -z-1 rounded-container bg-surface-board"
-            style={{ left, top, width: right - left, height: bottom - top }}
-          />
-          <p
-            data-stage-name=""
-            className="pointer-events-none absolute -z-1 flex items-center gap-2 whitespace-nowrap text-heading-md text-text-primary"
-            style={{ left, top: top - STAGE_NAME_BAND, height: STAGE_NAME_BAND }}
-          >
-            <span className="text-text-tertiary">{String(index + 1).padStart(2, "0")}</span>
-            {m.business.board.stage[stage.id]}
-          </p>
-        </div>
-      );
-    }),
-    portal,
   );
 }
