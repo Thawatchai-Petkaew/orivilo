@@ -37,10 +37,14 @@ export const isBoardNode = (id: string): id is BoardNodeId =>
 const NODE_ID = /^[a-z][a-z-]{0,39}$/;
 /** The form of a note's id: a UUID v4 that the page makes, in the lower case `randomUUID` gives. */
 const NOTE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+/** The form of a link's id: the node it comes from and the node it goes into (ORV-372). */
+const LINK_ID = /^[a-z][a-z-]{0,39}>[a-z][a-z-]{0,39}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const nodeId = z.enum(BOARD_NODES);
 const noteId = z.string().regex(NOTE_ID);
+const linkId = z.templateLiteral([nodeId, ">", nodeId]);
+export type BoardLinkId = z.infer<typeof linkId>;
 const coordinate = z.number().int().min(-BOARD_PLACE_MAX).max(BOARD_PLACE_MAX);
 const at = z.object({ x: coordinate, y: coordinate }).strict();
 export type BoardPlace = z.infer<typeof at>;
@@ -73,7 +77,12 @@ export const boardSaveSchema = z
   .object({
     projectId: z.string().regex(UUID),
     changes: z
-      .array(z.looseObject({ do: z.string(), id: z.union([z.string().regex(NODE_ID), noteId]) }))
+      .array(
+        z.looseObject({
+          do: z.string(),
+          id: z.union([z.string().regex(NODE_ID), noteId, z.string().regex(LINK_ID)]),
+        }),
+      )
       .min(1)
       .max(BOARD_CHANGES_MAX)
       .refine((changes) => new Set(changes.map((c) => c.id)).size === changes.length),
@@ -81,7 +90,7 @@ export const boardSaveSchema = z
   .strict();
 export type BoardSave = z.infer<typeof boardSaveSchema>;
 
-/** Step 2: one change against its row of the table in section 3 of the tech notes. */
+/** Step 2: one change against its row of the tables in section 3 of the tech notes, ORV-372's too. */
 export const boardChangeSchema = z.union([
   z.object({ do: z.literal("set"), id: nodeId, at }).strict(),
   z
@@ -93,14 +102,21 @@ export const boardChangeSchema = z.union([
   z.object({ do: z.literal("add"), id: noteId, at, text }).strict(),
   z.object({ do: z.literal("remove"), id: noteId }).strict(),
   z.object({ do: z.literal("restore"), id: noteId, at, text }).strict(),
+  z.object({ do: z.literal("link"), id: linkId }).strict(),
+  z.object({ do: z.literal("unlink"), id: linkId }).strict(),
 ]);
 export type BoardChange = z.infer<typeof boardChangeSchema>;
 
+/** Why a link is refused on both sides, in words of its own (ORV-372): `linkProblem`. */
+export const LINK_REFUSALS = ["self", "used", "circle", "not-taken", "brands", "no-use"] as const;
+export type LinkRefusal = (typeof LINK_REFUSALS)[number];
+
 /**
  * Why a change is refused alone while the rest of its save is stored: the note was removed, the brand
- * has its most notes, this app does not know the node, or the change breaks its own bounds.
+ * has its most notes or the node its most links, this app does not know the node, the change breaks
+ * its own bounds, or it is a link that would not be used.
  */
-export const BOARD_REFUSALS = ["gone", "full", "unknown", "invalid"] as const;
+export const BOARD_REFUSALS = ["gone", "full", "unknown", "invalid", ...LINK_REFUSALS] as const;
 export type BoardRefusal = (typeof BOARD_REFUSALS)[number];
 
 /** One change of a list by itself: what to store, or why it is refused alone. */
@@ -109,7 +125,7 @@ export function checkBoardChange(
 ): { ok: true; change: BoardChange } | { ok: false; why: "unknown" | "invalid" } {
   const parsed = boardChangeSchema.safeParse(change);
   if (parsed.success) return { ok: true, change: parsed.data };
-  const unknown = NODE_ID.test(change.id) && !isBoardNode(change.id);
+  const unknown = change.id.split(">").some((id) => NODE_ID.test(id) && !isBoardNode(id));
   return { ok: false, why: unknown ? "unknown" : "invalid" };
 }
 

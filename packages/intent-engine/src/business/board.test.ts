@@ -4,6 +4,7 @@ import {
   BOARD_NODES,
   BOARD_NOTES_MAX,
   BOARD_PLACE_MAX,
+  BOARD_REFUSALS,
   boardAnswerSchema,
   boardChangeSchema,
   boardItemSchema,
@@ -152,8 +153,20 @@ describe("boardSaveSchema, step 1: the list", () => {
     ["a UUID of another variant", "0f8fad5b-d9cb-469f-c165-70867728950e", false],
     ["a line break after a note", `${NOTE}\n`, false],
     ["something before a note", `x${NOTE}`, false],
-    ["two ids in one", `audience>${NOTE}`, false],
-  ])("an id in one of two forms: %s", (_name, id, expected) => {
+    ["a link", "audience>logo-mark", true],
+    ["a link with a node this app does not know", "guidebook>logo-mark", true],
+    ["a link of two nodes of 40 letters", `${"a".repeat(40)}>${"b".repeat(40)}`, true],
+    ["a link from 41 letters", `${"a".repeat(41)}>b`, false],
+    ["a link into 41 letters", `a>${"b".repeat(41)}`, false],
+    ["a link with no source", ">logo-mark", false],
+    ["a link with no target", "audience>", false],
+    ["a link of three", "audience>color>logo-mark", false],
+    ["a link from a note", `${NOTE}>logo-mark`, false],
+    ["a link into a note", `audience>${NOTE}`, false],
+    ["a link with a capital", "audience>Logo", false],
+    ["a line break after a link", "audience>logo-mark\n", false],
+    ["something before a link", " audience>logo-mark", false],
+  ])("an id in one of three forms: %s", (_name, id, expected) => {
     expect(save([{ do: "remove", id }])).toBe(expected);
   });
 
@@ -185,6 +198,8 @@ describe("boardChangeSchema, step 2: one change against its row of the table", (
     ["add", { do: "add", id: NOTE, at, text: "" }],
     ["remove", { do: "remove", id: NOTE }],
     ["restore", { do: "restore", id: NOTE, at, text: "a" }],
+    ["link", { do: "link", id: "audience>logo-mark" }],
+    ["unlink", { do: "unlink", id: "audience>logo-mark" }],
   ])("takes %s, and no other field with it", (_name, change) => {
     expect(boardChangeSchema.parse(change)).toEqual(change);
     expect(takes({ ...change, more: 1 })).toBe(false);
@@ -208,7 +223,14 @@ describe("boardChangeSchema, step 2: one change against its row of the table", (
     ["a `do` that is not in the table", { do: "move", id: NOTE, at }],
     ["a node this app does not know, set", { do: "set", id: "guidebook", at }],
     ["a node this app does not know, kept", { do: "keep", id: "guidebook", at }],
-    ["an id in neither form", { do: "remove", id: "A" }],
+    ["an id in no form", { do: "remove", id: "A" }],
+    ["link of a node", { do: "link", id: "audience" }],
+    ["unlink of a note", { do: "unlink", id: NOTE }],
+    ["a link from a node this app does not know", { do: "link", id: "guidebook>logo-mark" }],
+    ["an unlink into a node this app does not know", { do: "unlink", id: "audience>guidebook" }],
+    ["a link of three", { do: "link", id: "audience>color>logo-mark" }],
+    ["a place for a link", { do: "set", id: "audience>logo-mark", at }],
+    ["remove of a link", { do: "remove", id: "audience>logo-mark" }],
   ])("refuses %s", (_name, change) => {
     expect(takes(change)).toBe(false);
   });
@@ -261,6 +283,8 @@ describe("checkBoardChange: why a change is refused alone", () => {
     expect(why({ do: "set", id: "guidebook", at })).toBe("unknown");
     expect(why({ do: "keep", id: "guidebook", at: { x: 1e9, y: 0 } })).toBe("unknown");
     expect(why({ do: "remove", id: "guidebook" })).toBe("unknown");
+    expect(why({ do: "link", id: "guidebook>logo-mark" })).toBe("unknown");
+    expect(why({ do: "unlink", id: "audience>guidebook" })).toBe("unknown");
   });
 
   it("calls everything else `invalid`", () => {
@@ -268,6 +292,8 @@ describe("checkBoardChange: why a change is refused alone", () => {
     expect(why({ do: "remove", id: "audience" })).toBe("invalid");
     expect(why({ do: "set", id: NOTE, text: "a".repeat(501) })).toBe("invalid");
     expect(why({ do: "fly", id: NOTE })).toBe("invalid");
+    expect(why({ do: "link", id: "audience" })).toBe("invalid");
+    expect(why({ do: "remove", id: "audience>logo-mark" })).toBe("invalid");
   });
 });
 
@@ -301,9 +327,16 @@ describe("boardItemSchema: a row read back", () => {
 });
 
 describe("boardAnswerSchema: what the page reads back", () => {
-  it("takes the four reasons and no fifth", () => {
+  it("takes the four reasons, the six of a link, and no other", () => {
     const answer = (why: string) => boardAnswerSchema.safeParse({ refused: [{ id: NOTE, why }] });
-    expect(["gone", "full", "unknown", "invalid"].every((why) => answer(why).success)).toBe(true);
+    expect(BOARD_REFUSALS).toEqual([
+      ...["gone", "full", "unknown", "invalid"],
+      ...["self", "used", "circle", "not-taken", "brands", "no-use"],
+    ]);
+    expect(BOARD_REFUSALS.every((why) => answer(why).success)).toBe(true);
+    // For the server a link that stands is a repeat, and it does not say that a source is empty.
+    expect(answer("exists").success).toBe(false);
+    expect(answer("empty").success).toBe(false);
     expect(answer("late").success).toBe(false);
     expect(boardAnswerSchema.safeParse({}).success).toBe(false);
     expect(boardAnswerSchema.safeParse({ refused: [{ why: "gone" }] }).success).toBe(false);
