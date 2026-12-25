@@ -178,6 +178,33 @@ export const inVitest = Boolean(
 );
 
 /**
+ * The browser's own pointer and keys (Playwright), under Vitest only (see `inVitest`). A press made
+ * by script does not go through the browser's steps for a press, so it cannot show what a button
+ * that changes under the press does (ORV-369 Q1).
+ */
+export async function realUser() {
+  const { userEvent } = await import("vitest/browser");
+  return userEvent;
+}
+
+/**
+ * A real finger: `times` taps on the middle of `el`, through the browser's own touch input. The
+ * point is worked out in the top page, where the test frame may stand moved and scaled. Vitest only.
+ */
+export async function realTap(el: Element, times = 1) {
+  const { cdp } = await import("vitest/browser");
+  const rect = el.getBoundingClientRect();
+  const frame = window.frameElement?.getBoundingClientRect();
+  const scale = frame ? frame.width / window.innerWidth : 1;
+  await cdp().send("Input.synthesizeTapGesture", {
+    x: (frame?.left ?? 0) + (rect.left + rect.width / 2) * scale,
+    y: (frame?.top ?? 0) + (rect.top + rect.height / 2) * scale,
+    tapCount: times,
+    gestureSourceType: "touch",
+  });
+}
+
+/**
  * The screenshot clips to one element, so this returns the nearest ancestor (or `el` itself) whose
  * box holds the box of `el` and `reach` CSS px of margin on every side.
  */

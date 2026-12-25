@@ -31,8 +31,11 @@ import {
   expectSameHeight,
   expectScrollMarkClear,
   inVitest,
+  realTap,
+  realUser,
   tabToRegion,
 } from "../../testing/visual-asserts";
+import { parkPointer } from "../../testing/window";
 
 const meta = {
   title: "Application/Canvas chat",
@@ -97,6 +100,9 @@ function Frame({
 const chatOf = (root: HTMLElement) => root.querySelector<HTMLElement>(".ds-chat") as HTMLElement;
 const viewportOf = (root: HTMLElement) =>
   root.querySelector<HTMLElement>(".ds-scroll__viewport") as HTMLElement;
+const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+/** Send or Stop takes no press for 500 ms after it has come; a play that means to press waits. */
+const pressable = () => sleep(600);
 /** The chat's own status region; Button keeps a status of its own while loading. */
 const statusOf = (root: HTMLElement) =>
   chatOf(root).querySelector<HTMLElement>(":scope > [role='status']") as HTMLElement;
@@ -462,6 +468,7 @@ export const Send: Story = {
 
     // The first reply must end before a second message can go.
     await waitFor(() => expect(action(canvas, c.send)).toBeVisible());
+    await pressable();
     await userEvent.type(field, "คำถามที่สอง");
     await userEvent.click(action(canvas, c.send));
     await expect(args.onAsk).toHaveBeenCalledTimes(2);
@@ -698,6 +705,7 @@ export const Stopped: Story = {
     const reply = canvasElement.querySelector(".ds-chat__reply .ds-chat__text") as HTMLElement;
     await waitFor(() => expect(reply.textContent).not.toBe(""));
     const partial = reply.textContent;
+    await pressable();
     await userEvent.click(stop);
     await expect(signalOf(args.onAsk as never).aborted).toBe(true);
     await expect(reply).toHaveTextContent(partial ?? "");
@@ -831,7 +839,9 @@ async function converse(
   for (const [i, question] of questions.entries()) {
     await ask(canvas, question, c.input);
     if (question.startsWith("4")) {
-      await userEvent.click(await canvas.findByRole("button", { name: c.stop }));
+      const stop = await canvas.findByRole("button", { name: c.stop });
+      await pressable();
+      await userEvent.click(stop);
     }
     await waitFor(() => expect(canvas.queryByRole("button", { name: c.stop })).toBeNull());
     await waitFor(() => expect(canvas.getAllByText(c.you)).toHaveLength(i + 1));
@@ -1755,7 +1765,9 @@ export const CopyStates: Story = {
     const c = m.chat;
     const canvas = within(canvasElement);
     await ask(canvas, "1 หยุดกลางคัน", c.input);
-    await userEvent.click(await canvas.findByRole("button", { name: c.stop }));
+    const stop = await canvas.findByRole("button", { name: c.stop });
+    await pressable();
+    await userEvent.click(stop);
     await waitFor(() => expect(canvas.queryByRole("button", { name: c.stop })).toBeNull());
     await ask(canvas, "2 ล้มเหลว", c.input);
     await waitFor(() =>
@@ -2863,6 +2875,7 @@ const stopped = (lang: PanelLang, silent: boolean): Story =>
         );
       }
       const words = q(chat, ".ds-chat__reply .ds-chat__text").textContent;
+      await pressable();
       await userEvent.click(canvas.getByRole("button", { name: m.chat.stop }));
       await expect(q(chat, ".ds-chat__stopped")).toHaveTextContent(m.chat.stopped);
       await expect(q(chat, ".ds-chat__reply .ds-chat__text").textContent).toBe(words);
@@ -3217,6 +3230,7 @@ const longQuestions = (lang: PanelLang, size: PanelSize): Story => {
         await painted();
         await userEvent.click(canvas.getByRole("button", { name: m.chat.retry }));
         await whole(".ds-chat__progress", `${when}, sent again`);
+        await pressable();
         await userEvent.click(canvas.getByRole("button", { name: m.chat.stop }));
         await whole(".ds-chat__stopped", `${when}, stopped`);
       }
@@ -3440,3 +3454,187 @@ export const PanelRecipesAndModes: Story = {
     );
   },
 };
+
+/* Send and Stop with real presses (design "Send and Stop", ORV-385 section 6). ------------------ */
+
+const WORDS = "half a sen";
+
+interface PressContext {
+  canvas: ReturnType<typeof within>;
+  real: Awaited<ReturnType<typeof realUser>>;
+  c: ReturnType<typeof messagesFor>["chat"];
+  root: HTMLElement;
+  field: () => HTMLTextAreaElement;
+  send: () => HTMLElement;
+  stop: () => HTMLElement;
+  /** How many questions went out, and whether the answer to the nth of them was aborted. */
+  asked: () => number;
+  aborted: (n: number) => boolean;
+  /** Sends a question with Enter and waits until Stop takes a press. */
+  ask: () => Promise<void>;
+  /** Ends the latched answer. */
+  release: () => void;
+  /** The answer stopped, the words stayed, nothing was sent. */
+  expectStopped: (n: number) => Promise<void>;
+}
+
+/** Plays that need the browser's own pointer and keys; on the static Storybook they only render. */
+function pressStory(
+  lang: PanelLang,
+  variant: "panel" | "sidebar",
+  play: (context: PressContext) => Promise<void>,
+): Story {
+  let release = () => {};
+  const host: ChatHost = (request, signal) => {
+    const latch = chatFixtures.hostLatch(chatFixtures.reply);
+    release = latch.release;
+    return latch.host(request, signal);
+  };
+  return {
+    args: { variant, onAsk: fn(host) },
+    decorators: [(Story) => <LocaleProvider locale={lang}>{Story()}</LocaleProvider>],
+    play: async ({ canvasElement, args }) => {
+      if (!inVitest) return;
+      const c = messagesFor(lang).chat;
+      const canvas = within(chatOf(canvasElement));
+      const onAsk = args.onAsk as ReturnType<typeof fn>;
+      const field = () => input(canvas, c.input) as HTMLTextAreaElement;
+      const stop = () => canvas.getByRole("button", { name: c.stop });
+      const real = await realUser();
+      await play({
+        canvas,
+        real,
+        c,
+        root: canvasElement,
+        field,
+        send: () => canvas.getByRole("button", { name: c.send }),
+        stop,
+        asked: () => onAsk.mock.calls.length,
+        aborted: (n) => signalOf(onAsk as never, n).aborted,
+        ask: async () => {
+          await userEvent.clear(field());
+          await userEvent.type(field(), `${chatFixtures.question}{Enter}`);
+          await waitFor(() => expect(stop()).toBeVisible());
+          await pressable();
+        },
+        release: () => release(),
+        expectStopped: async (n) => {
+          await sleep(100);
+          await expect(onAsk).toHaveBeenCalledTimes(n);
+          await expect(signalOf(onAsk as never, n - 1).aborted).toBe(true);
+          await expect(chatOf(canvasElement)).toHaveAttribute("data-state", "stopped");
+          await expect(field().value.trimEnd()).toBe(WORDS);
+        },
+      });
+      // A real mouse move first: after a tap the browser keeps its hover until the mouse moves, and
+      // the next story file must not find one (rule orv353-window-1).
+      await real.hover(q(canvasElement, ".ds-chat__notice"));
+      await parkPointer();
+    },
+  };
+}
+
+/** A double click, then a double tap, on Send: the question goes and the answer is not stopped. */
+const doubleSend = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
+  pressStory(lang, variant, async (t) => {
+    const twice = [() => t.real.dblClick(t.send()), () => realTap(t.send(), 2)];
+    for (const [i, press] of twice.entries()) {
+      await userEvent.type(t.field(), chatFixtures.question);
+      await pressable();
+      await expect(t.send()).toHaveAttribute("type", "submit");
+      await press();
+      await sleep(100);
+      await expect(t.asked()).toBe(i + 1);
+      await expect(t.aborted(i)).toBe(false);
+      await expect(chatOf(t.root)).toHaveAttribute("data-state", "streaming");
+      // A press there takes no focus: the field keeps it.
+      await expect(t.field()).toHaveFocus();
+      await pressable();
+      await t.real.click(t.stop());
+      await expect(t.aborted(i)).toBe(true);
+    }
+  });
+
+/** Stop with words in the field, once or twice, by mouse and by finger. */
+const stopByPointer = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
+  pressStory(lang, variant, async (t) => {
+    const presses = [
+      () => t.real.click(t.stop()),
+      () => t.real.dblClick(t.stop()),
+      () => realTap(t.stop()),
+      () => realTap(t.stop(), 2),
+    ];
+    for (const [i, press] of presses.entries()) {
+      await t.ask();
+      await userEvent.type(t.field(), WORDS);
+      // Never a submit button, so no press on it can send the form.
+      await expect(t.stop()).toHaveAttribute("type", "button");
+      await press();
+      await t.expectStopped(i + 1);
+      await expect(t.field()).toHaveFocus();
+    }
+  });
+
+/** Stop with words in the field by Enter and by Space, also held down, and Space twice. */
+const stopByKey = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
+  pressStory(lang, variant, async (t) => {
+    const presses = ["{Enter}", "{Enter>4/}", " ", "{ >4/}", "  "];
+    for (const [i, keys] of presses.entries()) {
+      await t.ask();
+      await userEvent.type(t.field(), WORDS);
+      t.stop().focus();
+      await t.real.keyboard(keys);
+      await t.expectStopped(i + 1);
+    }
+    // Enter in the field is no press on the button's place: it sends at once, also right after Stop.
+    await t.ask();
+    await userEvent.type(t.field(), WORDS);
+    t.stop().focus();
+    await t.real.keyboard("{Enter}");
+    await t.real.keyboard("{Enter}");
+    await waitFor(() => expect(t.asked()).toBe(presses.length + 2));
+    await expect(t.field().value).toBe("");
+  });
+
+/**
+ * The answer ends under the press: Stop has become Send, and nothing is sent, however often it is
+ * pressed with less than 500 ms between. Half a second after the last press the words go.
+ */
+const pressAsItEnds = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
+  pressStory(lang, variant, async (t) => {
+    await t.ask();
+    await userEvent.type(t.field(), WORDS);
+    t.release();
+    await waitFor(() => expect(t.send()).toBeVisible(), { interval: 10 });
+    await t.real.click(t.send());
+    await sleep(250);
+    await realTap(t.send());
+    // More than 500 ms after the button came, less than 500 ms after the last press.
+    await sleep(250);
+    await t.real.click(t.send());
+    await sleep(100);
+    await expect(t.asked()).toBe(1);
+    await expect(t.field().value).toBe(WORDS);
+    await expect(t.field()).toHaveFocus();
+    await pressable();
+    await t.real.click(t.send());
+    await waitFor(() => expect(t.asked()).toBe(2));
+    await expect(t.field().value).toBe("");
+  });
+
+export const PanelDoubleSend: Story = doubleSend("th", "panel");
+export const PanelDoubleSendEnglish: Story = doubleSend("en", "panel");
+export const SidebarDoubleSend: Story = doubleSend("th", "sidebar");
+export const SidebarDoubleSendEnglish: Story = doubleSend("en", "sidebar");
+export const PanelStopByPointer: Story = stopByPointer("th", "panel");
+export const PanelStopByPointerEnglish: Story = stopByPointer("en", "panel");
+export const SidebarStopByPointer: Story = stopByPointer("th", "sidebar");
+export const SidebarStopByPointerEnglish: Story = stopByPointer("en", "sidebar");
+export const PanelStopByKey: Story = stopByKey("th", "panel");
+export const PanelStopByKeyEnglish: Story = stopByKey("en", "panel");
+export const SidebarStopByKey: Story = stopByKey("th", "sidebar");
+export const SidebarStopByKeyEnglish: Story = stopByKey("en", "sidebar");
+export const PanelPressAsItEnds: Story = pressAsItEnds("th", "panel");
+export const PanelPressAsItEndsEnglish: Story = pressAsItEnds("en", "panel");
+export const SidebarPressAsItEnds: Story = pressAsItEnds("th", "sidebar");
+export const SidebarPressAsItEndsEnglish: Story = pressAsItEnds("en", "sidebar");
