@@ -58,6 +58,8 @@ All sizes are layout px of the screen's own box, read with `offsetWidth` and a `
 | P10 | The chat's place                   | at the foot, by the rule below   | 400 to 640 wide (336 on a phone), 86 high                                                          |
 | P11 | **The free part**                  | what is left, 12 from every part | It ends 12 over the highest of map, chat's place and a lifted name                                 |
 
+**Newer in ORV-385 (its sections 2 and 5).** P10 is 86 px high at rest and measured up to 213 while one types, not 86 always. With the conversation open P11 ends 12 px over it, or is the larger room beside the map and the name that ride on it.
+
 **The foot.** `from` is the end of the zoom bar or of the list, whichever is further, plus 12. `room` is E less `from`. The first that holds wins:
 
 1. **Beside:** `room` is 612 or more with the map, 492 or more without it. Zoom bar, chat's place (centred, at most 640), then map and name, all on the foot.
@@ -155,6 +157,8 @@ In React Flow: `panOnDrag`, no `selectionOnDrag`, `paneClickDistance` and `nodeC
 | V6  | A part of the board is pressed, or "คำตอบจากแบบฟอร์ม" in the menu                    | Its cards are framed as a first view                                                                                                          |
 | V7  | A save, a draft that lands, a line that comes or goes, a change of theme or language | Nothing moves, but for the run's own frames                                                                                                   |
 | V8  | The window changes size                                                              | A first view is framed again. A view that is the person's stays, and an open card is moved by V1                                              |
+
+**Newer in ORV-385 (its section 2).** V1, V2, V4 and V5 read the free part with the conversation, a view of many cards reads it as folded, and V9 (a send, the conversation opens or folds, the field grows) moves nothing.
 
 The pane no longer changes size when a panel opens, so the part of `BoardFollows` that held the cards in place goes.
 
