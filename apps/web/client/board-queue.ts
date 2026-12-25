@@ -88,7 +88,8 @@ export interface BoardQueueDeps extends RetryDeps {
 }
 
 const defaults: Omit<BoardQueueDeps, keyof RetryDeps> = {
-  now: () => Date.now(),
+  // Never goes back: a computer's clock that is set back would hold the gap and the block open.
+  now: () => performance.now(),
   after: (ms, run) => {
     const timer = setTimeout(run, ms);
     return () => clearTimeout(timer);
