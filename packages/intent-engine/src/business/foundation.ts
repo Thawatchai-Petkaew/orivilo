@@ -300,7 +300,8 @@ const storedStatement = z.string().min(1).pipe(within(CORE_IDEA_MAX));
 const storedHex = z.string().regex(/^#[0-9A-F]{6}$/);
 // Where a value came from and what it rested on. A row without them is older than ORV-362.
 const draftedAs = z.enum(["picked", "edited"]);
-const storedPositioning = z.string().min(1).pipe(within(POSITIONING_STATEMENT_MAX)).nullable();
+// Accepted by the choice in code points, so zod's `max` here too: `within` would refuse a saved one.
+const storedPositioning = z.string().min(1).max(POSITIONING_STATEMENT_MAX).nullable();
 /** A personality as a row holds it; a brand draft records the one it rested on in the same form. */
 export const storedPersonality = z
   .object({ axes, person: storedText.optional(), never: storedText.optional() })
@@ -455,9 +456,23 @@ export type PersonalityOn = {
 };
 
 /** A draft's personality as an entry holds it: the three words are the person field. */
-function draftedPersonality(draft: StoredBrandDraft) {
+export function draftedPersonality(draft: StoredBrandDraft) {
   const { axes: drafted, words, never } = draft.brand.personality;
   return { axes: drafted, person: words.join(", "), never };
+}
+
+/**
+ * The entry a stored draft's personality stands in for while the person has not answered
+ * (`draft-values-1`, ORV-368). It is never stored and never read as an answer.
+ */
+export function standInPersonality(draft: StoredBrandDraft): StoredEntry {
+  return {
+    id: "stand-in",
+    createdAt: new Date(0).toISOString(),
+    node: "identity-frame",
+    kind: "given",
+    payload: draftedPersonality(draft),
+  };
 }
 
 /**
@@ -491,9 +506,12 @@ export type AnswerSources = {
   newest: NewestByNode;
 };
 
-/** Whether what was sent is the words a draft or a saved answer holds. */
+/**
+ * Whether two texts say the same words. Both sides are cleaned the same way, so a stored value
+ * always equals itself, whatever characters an older app stored in it (ORV-368 review R3).
+ */
 const sameWords = (sent: string | undefined, held: string | undefined) =>
-  sent === (held === undefined ? undefined : clean(held));
+  (sent === undefined ? undefined : clean(sent)) === (held === undefined ? undefined : clean(held));
 
 /** A personality as sent or as held: a key of a checked entry may be there with no value. */
 type Compared = {
@@ -502,19 +520,45 @@ type Compared = {
   never?: string | undefined;
 };
 
-const samePersonality = (sent: Compared, held: Compared) =>
+export const samePersonality = (sent: Compared, held: Compared) =>
   PERSONALITY_AXES.every((axis) => sent.axes[axis] === held.axes[axis]) &&
   sameWords(sent.person, held.person) &&
   sameWords(sent.never, held.never);
 
 /**
+ * Whether a brand draft rests on what is now (ORV-368 tech notes section 4): the one answer the
+ * read, the door and the standing share. `personality` is the person's own given one, null with no
+ * answer or a skip. A draft made with no personality rests on its own too, so taking that one word
+ * for word keeps it current. `brand` is read part by part, so a stored row that no longer parses
+ * as a whole can still be asked.
+ */
+export function brandDraftRestsOn(
+  draft: {
+    brand: {
+      personality?: StoredBrandDraft["brand"]["personality"] | undefined;
+      on?: StoredBrandDraft["brand"]["on"] | undefined;
+    };
+  },
+  now: { positioning: string | null; personality: PersonalityOn | null },
+): boolean {
+  const { on, personality: own } = draft.brand;
+  if (on === undefined || on.positioning !== now.positioning) return false;
+  const held = on.personality ?? null;
+  if (held !== null) return now.personality !== null && samePersonality(held, now.personality);
+  if (now.personality === null) return true;
+  if (own === undefined) return false;
+  const drafted = { axes: own.axes, person: own.words.join(", "), never: own.never };
+  return samePersonality(drafted, now.personality);
+}
+
+/**
  * The payload to store for a checked entry (tech notes sections 4.2 and 5). A personality or a core
  * idea gains `on`. One that came from a draft gains `draft`: `picked` when it equals the draft, and
  * then the draft's own values are the ones stored; `edited` otherwise, with the person's. It came
- * from the draft the client names, else from the one the saved answer names, else from the newest
- * intake's when the words are equal. A draft that cannot be read is compared by the words of the
- * saved answer that names it. Every other entry is stored as sent. Null when the named draft is
- * neither the one at hand nor the saved answer's.
+ * from the draft the client names, else from the newest intake's when the words are equal to one of
+ * its own (ORV-362 comment 11502), else from the one the saved answer names. A draft that cannot be
+ * read is compared by the words of the saved answer that names it. Every other entry is stored as
+ * sent. Null when the named draft is neither the one at hand nor the saved answer's.
  */
 export function storedPayloadOf(
   entry: EntryInput,
@@ -528,10 +572,9 @@ export function storedPayloadOf(
     const last = saved?.kind === "given" ? saved.payload : null;
     const from =
       named ??
-      last?.draft ??
       (draft !== null && samePersonality(own, draftedPersonality(draft))
         ? { id: draft.id }
-        : undefined);
+        : last?.draft);
     if (from === undefined) return { ...own, on };
     if (draft?.id === from.id) {
       const drafted = draftedPersonality(draft);
@@ -551,9 +594,8 @@ export function storedPayloadOf(
     const at = draft?.options.findIndex((idea) => sameWords(own.statement, idea.statement)) ?? -1;
     const from =
       named ??
-      last?.draft ??
       // `at` is 0, 1 or 2: a draft holds exactly three ideas.
-      (draft !== null && at >= 0 ? { id: draft.id, option: (at + 1) as 1 | 2 | 3 } : undefined);
+      (draft !== null && at >= 0 ? { id: draft.id, option: (at + 1) as 1 | 2 | 3 } : last?.draft);
     if (from === undefined) return { ...own, on };
     const ref = { id: from.id, option: from.option };
     const idea = draft?.id === from.id ? draft.options[from.option - 1] : undefined;

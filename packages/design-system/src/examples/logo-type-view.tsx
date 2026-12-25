@@ -13,7 +13,7 @@ import {
   logoTypeWord,
   nameLengthLine,
 } from "./business-text";
-import { ByRuleLabel, DecisionLine } from "./expression-parts";
+import { ByRuleLabel, DecisionLine, DraftedLine } from "./expression-parts";
 import { FailureRegion, FIELD_GRID, FIELD_WIDE, markFirstRadio } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
@@ -91,7 +91,7 @@ export function LogoTypeView({
     controls.onEnter({ node: "logo-type", kind: "answered", payload: { appIcon: choice } });
   };
 
-  const { decision } = node;
+  const { decision, drafted } = node;
   const empty = <p className={FIELD_NOTE}>{m.business.state.empty}</p>;
   // A long name needs no answer, so with none stored the question is not asked and the field is not shown (row L8).
   const notAsked = !asked && node.appIcon === null && decision?.reasons.includes("longName");
@@ -130,7 +130,8 @@ export function LogoTypeView({
               <Button
                 variant="primary"
                 data-choice="save"
-                loading={busy}
+                loading={busy && !controls.elsewhere}
+                aria-disabled={controls.elsewhere}
                 loadingLabel={m.business.positioning.saving}
                 onClick={save}
               >
@@ -146,7 +147,18 @@ export function LogoTypeView({
           {node.appIcon === null ? empty : <p data-value>{appIconWord(m, node.appIcon)}</p>}
         </Panel>
       )}
-      {decision === null || length === null ? (
+      {decision === null && drafted !== null ? (
+        <>
+          <DraftedLine
+            field="logoType"
+            value={logoTypeWord(m, drafted.type)}
+            answered={node.appIcon !== null}
+          />
+          <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
+            <ByRuleLabel />
+          </div>
+        </>
+      ) : decision === null || length === null ? (
         <Panel data-field="logoType">
           <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, "logoType")}</h3>
           {empty}

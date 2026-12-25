@@ -1,6 +1,6 @@
 "use client";
 
-import type { BusinessView } from "@orivilo/intent-engine";
+import type { BusinessView, RunStepId } from "@orivilo/intent-engine";
 import { useNodesInitialized, useReactFlow, useStore, useStoreApi } from "@xyflow/react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -18,7 +18,6 @@ import {
   Panel,
   Row,
   RowList,
-  ScrollArea,
 } from "../components/index";
 import {
   CheckIcon,
@@ -36,12 +35,12 @@ import {
   type PositioningControls,
   type PositioningEditor,
 } from "./business-node-view";
+import { BoardFollows, type StepAim } from "./board-follows";
 import {
   FIELD_NOTE,
   fieldLabel,
   formatSavedAt,
   foundationFieldLabel,
-  foundationStateLine,
   logoTypeWord,
   nextActionLine,
   nextPlaneLines,
@@ -56,27 +55,47 @@ import {
   type FoundationEditor,
   FoundationNodeView,
 } from "./foundation-view";
-import { DraftImage, type LogoMarkControls } from "./logo-mark-view";
+import { findView, useDockCover, useFontCount } from "./frame-view";
+import { editorDone, savedAnswerOf } from "./foundation-parts";
+import { DraftImage, LOGO_IDLE, type LogoMarkControls } from "./logo-mark-view";
 import {
-  type CardBox,
+  type DraftedNextStep,
   type FrameGraph,
   frameIdsOf,
-  type NextStep,
   nextStepOf,
+  outOfDateOf,
   PATH_NODES,
   type PathNodeId,
   type PathState,
   pathStateOf,
   STAGE_NAME_BAND,
   STAGE_PAD,
-  stageNameBoxes,
-  stageNameId,
   WHOLE_NARROW_BELOW,
-  WHOLE_ZOOM,
-  wholeCardView,
-  wholePadding,
-  withStageNames,
 } from "./next-step";
+import { useOnePress } from "./one-press";
+import {
+  draftReplacesValue,
+  nextTileReplacesDraft,
+  NodeDraft,
+  NodeFirstLine,
+  nodeMarkOf,
+  NodeSlot,
+  railMarkOf,
+  type RunHeld,
+  standingOf,
+  stepOfNode,
+} from "./node-mark";
+import { RunFrame, runPhaseOf } from "./run-frame";
+import { RunFailures, RunLine, runLineOf, RunOffer, RunRegion } from "./run-line";
+import {
+  revealFailure,
+  standsInView,
+  revealSubject,
+  SIDE_FROM,
+  StepBody,
+  StepFoot,
+  StepSide,
+} from "./step-panel";
 import { TrueHandles } from "./true-handles";
 
 /**
@@ -84,13 +103,14 @@ import { TrueHandles } from "./true-handles";
  * name, what the page holds, when it was saved, then the five business nodes on a read-only present
  * board. A node at rest is a card with its state and the names of its fields, never an answer: each
  * answer must carry its label, which belongs in the view. Opening a node (click, Enter or Space)
- * shows that node's view in a viewer dialog. It takes a `BusinessView`, which holds keys and values
+ * shows that node's step (ORV-367): beside the board from a 976 px content box, and under it in a
+ * viewer dialog. The opened node is the selected one. It takes a `BusinessView`, which holds keys and values
  * and no resolved text, so a language switch redraws it with no second load. Slice 3 (ORV-283): when
  * the saved record has no model reading, an info Alert under the header says AI did not read and
  * why, and the viewer's view carries the readings or the same line. Slice 4 (ORV-285): the Positioning
  * node shows the state of its gate on the card and holds the controls to draft options, pick or edit one,
- * write one's own statement or skip in its view. The text of an open editor is held here, so it stays while the viewer closes and
- * opens. It knows no route and no action: the page's wrapper gives it `positioning`. ORV-291: the
+ * write one's own statement or skip in its view. The text of each open editor is held here by node,
+ * so it stays while the person moves between steps, and a logo round keeps running. It knows no route and no action: the page's wrapper gives it `positioning`. ORV-291: the
  * foundation nodes of the view follow the business nodes on the same board; a card shows its state
  * line and the names of its fields, never an answer, and opening it shows `FoundationNodeView`.
  * ORV-346: beside the board the screen says the one thing to do next (`nextStepOf`, fixed rules, no
@@ -112,11 +132,114 @@ export interface BusinessBoardScreenProps {
    * The Positioning gate's decision: the request that is running, what the server refused or failed
    * with, and what to call. Absent, the view shows the statement and its labels with no control.
    */
-  positioning?: Omit<PositioningControls, "editor" | "onEditor"> | undefined;
+  positioning?:
+    Omit<PositioningControls, "editor" | "onEditor" | "chosen" | "onChosen"> | undefined;
   /** The foundation nodes' entries, as `positioning` is for the gate. Absent, their views show no control. */
-  foundation?: Omit<FoundationControls, "editor" | "onEditor"> | undefined;
+  foundation?: BoardFoundationControls | undefined;
   /** The Logo mark node's draw and pick and the image paths of its drafts (ORV-341). Absent, it shows no control. */
   logo?: LogoMarkControls | undefined;
+  /**
+   * The run after the form (ORV-374): what drives it holds back, and what to call. Absent, the board
+   * shows the next step and no run line, offer or button of the run.
+   */
+  run?: BoardRunControls | undefined;
+}
+
+/** What the board's buttons of the run call. */
+export interface BoardRunControls {
+  held: RunHeld;
+  /** The step the person's own press is being sent for. */
+  busy?: RunStepId | null | undefined;
+  /** Why the person's own press was not taken, in words. */
+  failure?: { step: RunStepId; line: string } | undefined;
+  onStop: () => void;
+  onGo: () => void;
+  /** The offer's press, with the steps whose cost it showed. */
+  onOffer: (steps: RunStepId[]) => void;
+  /** Draft again, draw again or try again, asked by the person. */
+  onStep: (step: RunStepId) => void;
+}
+
+const NOTHING_HELD: RunHeld = { halted: null, pending: null };
+
+/** A step of the foundation: the node whose view is on screen, which an entry is asked from. */
+export type FoundationId = BusinessView["foundation"][number]["id"];
+
+/** The foundation entries of the whole board: one request at a time, an outcome kept per node. */
+export interface BoardFoundationControls {
+  pending: FoundationControls["pending"];
+  /** What the last entry asked from each step got back, when it was not saved. */
+  outcomes?:
+    Partial<Record<FoundationId, Pick<FoundationControls, "problems" | "failure">>> | undefined;
+  /** Asks for the brand draft from a step (ORV-362). Absent, no Draft button is drawn. */
+  onDraft?: ((from: FoundationId) => void) | undefined;
+  /** `from` is the step that asked: the Colour step also enters the competitors' colours. */
+  onEnter: (entry: Parameters<FoundationControls["onEnter"]>[0], from: FoundationId) => void;
+  /** A node's editor was cancelled, or, with no node, the step closed: drop the outcome or all. */
+  onDismiss?: ((node?: FoundationId) => void) | undefined;
+}
+
+type FoundationEditors = Partial<Record<FoundationId, NonNullable<FoundationEditor>>>;
+
+/**
+ * The editors of the steps that are off screen and were saved since `before`: a view clears its own
+ * editor only while it is drawn (design 5).
+ */
+function savedOffScreen(
+  before: BusinessView,
+  view: BusinessView,
+  editors: FoundationEditors,
+  shown: string | undefined,
+  outcomes: NonNullable<BusinessBoardScreenProps["foundation"]>["outcomes"],
+): FoundationId[] {
+  return view.foundation.flatMap((node) => {
+    const editor = editors[node.id];
+    if (editor === undefined || node.id === shown) return [];
+    if (
+      (editor.node === "identity-frame" || editor.node === "name" || editor.node === "core-idea") &&
+      editorDone(editor, savedAnswerOf(node), outcomes?.[node.id]?.failure !== undefined)
+    )
+      return [node.id];
+    if (node.id === "color" && editor.node === "color") {
+      if (editor.part === "own") return node.controls.includes("giveOwn") ? [] : [node.id];
+      const was = before.foundation.find((n) => n.id === "color");
+      const changed =
+        JSON.stringify(was?.id === "color" && was.lineup) !== JSON.stringify(node.lineup);
+      const offered = node.controls.includes("give") || node.controls.includes("change");
+      return changed || !offered ? [node.id] : [];
+    }
+    return [];
+  });
+}
+
+const without = (editors: FoundationEditors, ids: readonly FoundationId[]): FoundationEditors =>
+  Object.fromEntries(Object.entries(editors).filter(([id]) => !ids.includes(id as FoundationId)));
+
+/**
+ * A graph built again, with each card's measured size carried over: a card with no size is hidden
+ * until the board measures it, and a hidden card drops the focus it holds (ORV-373).
+ */
+function withSizesOf(was: Graph, next: Graph): Graph {
+  const sizes = new Map(was.nodes.map((n) => [n.id, n.measured]));
+  return {
+    ...next,
+    nodes: next.nodes.map((n) => {
+      const measured = sizes.get(n.id);
+      return measured === undefined ? n : { ...n, measured };
+    }),
+  };
+}
+
+/** The line under a step's title where there is a gate on it. */
+function gateLineOf(
+  m: ReturnType<typeof useMessages>,
+  node: BusinessView["nodes"][number] | undefined,
+  foundation: BusinessView["foundation"][number] | undefined,
+): string | undefined {
+  if (node?.gatePassed) return m.business.positioning.gatePassed;
+  if (node?.gate) return m.business.state.gate;
+  if (foundation?.id !== "core-idea") return undefined;
+  return foundation.gatePassed ? m.business.coreIdea.gatePassed : m.business.state.gate;
 }
 
 export function BusinessBoardScreen(props: BusinessBoardScreenProps) {
@@ -138,6 +261,7 @@ export function BusinessBoardScreen(props: BusinessBoardScreenProps) {
       positioning={props.positioning}
       foundation={props.foundation}
       logo={props.logo}
+      run={props.run}
     />
   );
 }
@@ -149,6 +273,7 @@ function ReadyBoard({
   positioning,
   foundation,
   logo,
+  run,
 }: {
   view: BusinessView;
   listHref: string;
@@ -156,26 +281,51 @@ function ReadyBoard({
   positioning: BusinessBoardScreenProps["positioning"];
   foundation: BusinessBoardScreenProps["foundation"];
   logo: BusinessBoardScreenProps["logo"];
+  run: BusinessBoardScreenProps["run"];
 }) {
   const m = useMessages();
   const locale = useLocale();
-  const built = useMemo(() => boardGraphOf(view, m), [view, m]);
+  const heldNow = run?.held ?? NOTHING_HELD;
+  // How each of the nine stands, as one string: a read with the same answers changes nothing here.
+  const marksKey = PATH_NODES.map((id) => {
+    const mark = nodeMarkOf(view, id, heldNow);
+    return `${id}=${mark.kind === "draft" ? `draft:${mark.by}` : mark.kind}`;
+  }).join();
+  const marks = useMemo(
+    () =>
+      Object.fromEntries(marksKey.split(",").map((pair) => pair.split("=") as [string, string])),
+    [marksKey],
+  );
+  const making = useMemo(
+    () => new Set(Object.keys(marks).filter((id) => marks[id] === "making")),
+    [marks],
+  );
+  const built = useMemo(() => boardGraphOf(view, m, making), [view, m, making]);
   // The board writes selection and size back; the graph it was built from wins again when the view
   // or the language changes.
   const [held, setHeld] = useState<{ source: Graph; graph: Graph }>({
     source: built,
     graph: built,
   });
-  const graph = held.source === built ? held.graph : built;
-  const [openId, setOpenId] = useState<string | null>(null);
-  // Where the viewer was first opened from, and which card, decides where focus goes in and back out
-  // (design 8). The pointer's button swaps the view inside the same dialog and leaves this alone, so
-  // Escape still returns to the card that opened the dialog (ORV-355 row 26).
-  const [origin, setOrigin] = useState<{ from: "region" | "node"; id: string }>({
-    from: "node",
-    id: "",
-  });
-  const step = useMemo(() => nextStepOf(view), [view]);
+  const graph = useMemo(
+    () => (held.source === built ? held.graph : withSizesOf(held.graph, built)),
+    [held, built],
+  );
+  // The step on screen: which node, and whether it was opened from its card or from the list.
+  const [open, setOpen] = useState<StepAim | null>(null);
+  const openId = open?.id;
+  const step = useMemo(() => nextStepOf(view, { drafts: true }), [view]);
+  // With every step settled and some out of date, the guidebook is not yet the next thing (design 5).
+  const allDone = step.kind === "done" && outOfDateOf(view).length === 0;
+  // While the run works there is no next step anywhere: the run speaks in its place.
+  const line = run === undefined ? null : runLineOf(view, step, run.held);
+  const quiet = line?.kind === "on" || line?.kind === "stopping";
+  // Once the run has had the say on this page, its last frame stays (design 4).
+  const [runPhase, setRunPhase] = useState<RunStepId | null>(null);
+  const phaseNow = line === null ? null : runPhaseOf(view, heldNow);
+  if (phaseNow !== null && phaseNow !== runPhase) setRunPhase(phaseNow);
+  /** The person moved the board: the run's frames leave it where it is. */
+  const moved = useRef(false);
   const frameGraph = useMemo<FrameGraph>(
     () => ({
       edges: built.edges.map((edge) => [edge.source, edge.target] as const),
@@ -183,63 +333,308 @@ function ReadyBoard({
     }),
     [built],
   );
-  const root = useRef<HTMLDivElement>(null);
-  const [editor, setEditor] = useState<PositioningEditor>(null);
-  const [foundationEditor, setFoundationEditor] = useState<FoundationEditor>(null);
+  const grid = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
-  const viewer = useRef<HTMLDivElement>(null);
-  const opened = openId === null ? undefined : view.nodes.find((n) => n.id === openId);
-  const openedFoundation =
-    openId === null ? undefined : view.foundation.find((n) => n.id === openId);
+  const shell = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const [contentWidth, setContentWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = grid.current;
+    if (!element) return;
+    const read = () => setContentWidth(element.getBoundingClientRect().width);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const side = contentWidth >= SIDE_FROM;
+  const onePress = useOnePress();
+
+  const [editor, setEditor] = useState<PositioningEditor>(null);
+  const [chosen, setChosen] = useState<PositioningControls["chosen"]>(null);
+  const [editors, setEditors] = useState<FoundationEditors>({});
+  const [logoRun, setLogoRun] = useState(LOGO_IDLE);
+  const [chosenIdea, setChosenIdea] = useState<FoundationControls["chosen"]>(null);
+  // Whose entry is running: every other step's save button is inert, not loading.
+  const [asked, setAsked] = useState<FoundationId | null>(null);
+  const opened = view.nodes.find((n) => n.id === openId);
+  const openedFoundation = view.foundation.find((n) => n.id === openId);
   const openedId = (opened ?? openedFoundation)?.id;
-  const openFrom = (from: "region" | "node") => (id: string) => {
-    setOrigin({ from, id });
-    setOpenId(id);
+
+  // A save that landed for a step off screen leaves no editor behind.
+  const [seenView, setSeenView] = useState(view);
+  if (seenView !== view) {
+    setSeenView(view);
+    const saved = savedOffScreen(seenView, view, editors, openedId, foundation?.outcomes);
+    if (saved.length > 0) setEditors(without(editors, saved));
+    const gate = view.positioning.gate;
+    if (openedId !== "positioning" && (gate === "given" || gate === "confirmed")) setEditor(null);
+  }
+  const unsaved = (id: string) =>
+    id !== openedId &&
+    (id === "positioning" ? editor !== null : editors[id as FoundationId] !== undefined);
+
+  // The graph is rebuilt by every save, so the selection is worked out from the open node.
+  const selected = useMemo(
+    () =>
+      openId === undefined
+        ? graph
+        : {
+            ...graph,
+            nodes: graph.nodes.map((n) =>
+              (n.selected ?? false) === (n.id === openId) ? n : { ...n, selected: n.id === openId },
+            ),
+          },
+    [graph, openId],
+  );
+
+  const [framing, setFraming] = useState(true);
+  const openStep = (from: StepAim["from"]) => (id: string) => {
+    setFraming(false);
+    setOpen((now) => ({ id, from, seq: (now?.seq ?? 0) + 1 }));
   };
-  // Closing the viewer leaves the gate undecided: the caller drops the last failure.
-  const closeViewer = () => {
-    setOpenId(null);
+  // Closing drops the last failure lines; typed text stays.
+  const returnTo = useRef<string | null>(null);
+  const close = () => {
+    returnTo.current = openId ?? null;
+    setOpen(null);
     positioning?.onDismiss?.();
     foundation?.onDismiss?.();
+    setLogoRun((run) => ({ ...run, answer: null, pickFailed: null }));
   };
-  // The pointer's button: the next step's view takes the place of this one in the same dialog, and
-  // focus goes to that view's action once it is drawn (design 6 and 8). Leaving a view leaves its
-  // gate undecided, as closing does.
-  const focusAction = useRef(false);
-  const swapTo = (id: string) => {
-    positioning?.onDismiss?.();
-    foundation?.onDismiss?.();
-    focusAction.current = true;
-    setOpenId(id);
+  // Back to the card of the step that was shown.
+  const focusCard = () => {
+    const id = returnTo.current;
+    returnTo.current = null;
+    const card = board.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`);
+    if (!card) return;
+    card.focus({ preventScroll: true });
+    const box = card.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > window.innerHeight) card.scrollIntoView({ block: "nearest" });
+  };
+  // Opened from a card, arrow keys read the step, so focus goes to its scroll region; from the list
+  // or the next step it goes to the step's action, with what that acts on in view. A line of failure
+  // left in the step is read first, one inside a drafted option takes the focus to its button, and
+  // the focus is then never left on a control out of view, where Enter or Space would press it.
+  const focusStep = () => {
+    if (open === null) return;
+    const region = shell.current?.querySelector<HTMLElement>('[role="region"]');
+    const failed = region?.querySelector("[data-step-failure]");
+    const answered = failed?.closest("[data-next-subject]")
+      ? failed.parentElement?.previousElementSibling?.querySelector<HTMLElement>("button")
+      : null;
+    const action =
+      open.from === "list"
+        ? (answered ?? shell.current?.querySelector<HTMLElement>("[data-next-action]"))
+        : null;
+    const subject = action?.closest("[data-next-subject]");
+    (action ?? region)?.focus({ preventScroll: Boolean(subject || failed) });
+    if (!region) return;
+    if (failed) revealFailure(region, failed);
+    else if (subject) revealSubject(region, subject);
+    if (failed && action && !standsInView(region, action)) region.focus({ preventScroll: true });
   };
   useEffect(() => {
-    if (!focusAction.current || openedId === undefined) return;
-    focusAction.current = false;
-    const region = viewer.current?.querySelector<HTMLElement>('[role="region"]');
-    if (region) region.scrollTop = 0;
-    viewer.current?.querySelector<HTMLElement>("[data-next-action]")?.focus();
-  }, [openedId]);
+    if (open === null) {
+      // The dialog puts focus back itself, after it has let go of it.
+      if (side) focusCard();
+      return;
+    }
+    if (!side) {
+      focusStep();
+      return;
+    }
+    // The column draws at its first width and takes its own before the next frame: focus and the
+    // scroll wait for it, or they end in the wrong place.
+    const frame = requestAnimationFrame(focusStep);
+    return () => cancelAnimationFrame(frame);
+    // The step and its container: a window that crosses the width keeps the step and its focus.
+  }, [open?.seq, open === null, side]);
+
+  // Escape closes the step from the panel, the board and the page's body, unless an input method is
+  // composing or something above them used the key. It is heard before the board's own handlers.
+  const onEscape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (event.isComposing || event.keyCode === 229) return;
+    const target = event.target as Element;
+    if (target !== document.body && !grid.current?.contains(target)) return;
+    if (target.closest('[role="menu"],[role="listbox"],[role="dialog"]:not([data-step-panel])'))
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  };
+  const escape = useRef(onEscape);
+  useEffect(() => {
+    escape.current = onEscape;
+  });
+  const beside = side && openId !== undefined;
+  useEffect(() => {
+    if (!beside) return;
+    const listen = (event: KeyboardEvent) => escape.current(event);
+    document.addEventListener("keydown", listen, true);
+    return () => document.removeEventListener("keydown", listen, true);
+  }, [beside]);
+
+  // The run's region or line left with focus in it: to the step's text, or to the next step's button.
+  const handOver = () =>
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const region = shell.current?.querySelector<HTMLElement>('[role="region"]');
+      (region ?? grid.current?.querySelector<HTMLElement>("[data-next-step-open]"))?.focus();
+    });
 
   const renderBody = (boardNode: BoardNode) => (
-    <CardRest id={boardNode.id} view={view} step={step} sources={logo?.sources} />
+    <CardRest
+      id={boardNode.id}
+      view={view}
+      step={step}
+      quiet={quiet}
+      held={heldNow}
+      sources={logo?.sources}
+      unsaved={unsaved(boardNode.id)}
+    />
   );
+
+  const saving = foundation?.pending ?? null;
+  const positioningControls: PositioningControls | undefined =
+    positioning === undefined
+      ? undefined
+      : {
+          ...positioning,
+          // A brand draft that runs is not this section's: its buttons are inert, none loads.
+          pending: making.has("positioning")
+            ? "drafting"
+            : (positioning.pending ?? (saving === null ? null : "saving")),
+          elsewhere: !making.has("positioning") && positioning.pending == null && saving !== null,
+          editor,
+          onEditor: setEditor,
+          chosen,
+          onChosen: setChosen,
+        };
+  const controlsFor = (id: FoundationId): FoundationControls | undefined => {
+    if (foundation === undefined) return undefined;
+    // A node being made shows its own button loading.
+    const own = making.has(id);
+    const elsewhere = saving === null ? positioning?.pending != null : asked !== id;
+    return {
+      pending: own ? "drafting" : (saving ?? (positioning?.pending != null ? "saving" : null)),
+      elsewhere: own ? false : elsewhere,
+      problems: foundation.outcomes?.[id]?.problems,
+      failure: foundation.outcomes?.[id]?.failure,
+      onDraft:
+        foundation.onDraft === undefined
+          ? undefined
+          : () => {
+              if (saving !== null) return;
+              setAsked(id);
+              foundation.onDraft?.(id);
+            },
+      onEnter: (entry) => {
+        if (saving !== null) return;
+        setAsked(id);
+        foundation.onEnter(entry, id);
+      },
+      onDismiss: () => foundation.onDismiss?.(id),
+      editor: editors[id] ?? null,
+      onEditor: (next) =>
+        setEditors((all) => (next === null ? without(all, [id]) : { ...all, [id]: next })),
+      chosen: chosenIdea,
+      onChosen: setChosenIdea,
+    };
+  };
+
+  const title = openedId === undefined ? "" : nodeTitle(m, openedId);
+  const gateLine = gateLineOf(m, opened, openedFoundation);
+  const pathAt = (PATH_NODES as readonly string[]).indexOf(openedId ?? "");
+  const openStepId = openedId === undefined ? undefined : stepOfNode(openedId);
+  const slot =
+    openedId === undefined || standingOf(view, openedId) === undefined ? null : (
+      <NodeSlot
+        view={view}
+        id={openedId}
+        held={heldNow}
+        onRun={run?.onStep}
+        busy={run?.busy}
+        failure={run?.failure?.step === openStepId ? run?.failure?.line : undefined}
+      />
+    );
+  // While the slot offers the next round, or one is being made, the logo view draws no button.
+  const openMark = openedId === undefined ? null : nodeMarkOf(view, openedId, heldNow);
+  const slotDraws =
+    run !== undefined &&
+    (openMark?.kind === "making" || (openMark?.kind === "changed" && openMark.again === "logo"));
+  const body =
+    openedId === undefined ? null : (
+      <StepBody key={openedId} label={title}>
+        {openedId === "logo-mark" && openMark?.kind === "making" ? (
+          <NodeDraft view={view} id={openedId} mark={openMark} />
+        ) : null}
+        {opened === undefined ? null : (
+          <BusinessNodeView
+            node={opened}
+            heading={false}
+            reading={view.reading}
+            positioning={view.positioning}
+            controls={positioningControls}
+            stateLine={slot === null}
+          />
+        )}
+        {openedFoundation === undefined ? null : (
+          <FoundationNodeView
+            node={openedFoundation}
+            heading={false}
+            stateLine={false}
+            slotDraws={slotDraws}
+            logo={logo}
+            logoRun={[logoRun, setLogoRun]}
+            controls={controlsFor(openedFoundation.id)}
+          />
+        )}
+      </StepBody>
+    );
+  const foot =
+    openedId === undefined || quiet ? null : (
+      <StepFoot
+        step={step}
+        view={view}
+        shown={openedId}
+        editing={
+          openedId === "positioning"
+            ? editor !== null
+            : openedFoundation !== undefined && editors[openedFoundation.id] !== undefined
+        }
+        guidebookHref={guidebookHref}
+        onNext={openStep("list")}
+      />
+    );
 
   return (
     <div
-      ref={root}
       className="@container mx-auto flex w-full min-w-0 flex-col gap-6 p-6 wrap-anywhere"
+      {...onePress}
     >
       <PageHeader
         title={<bdi>{view.projectName}</bdi>}
         description={<Phrases text={m.business.board.lede} />}
         meta={
-          <span className={FIELD_NOTE}>
-            {fill(m.business.board.savedAt, { date: formatSavedAt(view.savedAt, locale) })}
+          // The note stands beside the date, so it takes no height from the board and the step
+          // (ORV-373). Wrapped, it starts on the date's own edge.
+          <span className="flex min-w-0 flex-wrap gap-x-4">
+            <span className={FIELD_NOTE}>
+              {fill(m.business.board.savedAt, { date: formatSavedAt(view.savedAt, locale) })}
+            </span>
+            {view.reading.status === "model" ? (
+              <span className={FIELD_NOTE} data-ai-read="">
+                {m.business.board.aiRead}
+              </span>
+            ) : null}
           </span>
         }
         actions={
           <>
-            {guidebookHref === undefined || step.kind !== "next" ? null : (
+            {guidebookHref === undefined ||
+            !(step.kind === "next" || (step.kind === "done" && !allDone)) ? null : (
               <Button asChild variant="secondary">
                 <a href={guidebookHref}>{m.business.board.openGuidebook}</a>
               </Button>
@@ -258,124 +653,152 @@ function ReadyBoard({
           description={readReasonLine(m, view.reading.reason)}
         />
       ) : null}
-      <div className="grid min-w-0 grid-cols-1 gap-4 @4xl:grid-cols-[22rem_minmax(0,1fr)] @4xl:gap-6">
-        <div className="flex min-w-0 flex-col gap-4">
-          <NextStepRegion
-            step={step}
-            view={view}
-            guidebookHref={guidebookHref}
-            onOpen={openFrom("region")}
-          />
-          <PathRail step={step} view={view} />
-        </div>
+      <div
+        ref={grid}
+        data-board-row=""
+        className={
+          side && openedId !== undefined
+            ? "flex min-w-0 gap-6"
+            : "grid min-w-0 grid-cols-1 gap-4 @4xl:grid-cols-[22rem_minmax(0,1fr)] @4xl:gap-6"
+        }
+      >
+        {side && openedId !== undefined ? (
+          <StepSide
+            shellRef={shell}
+            titleId={titleId}
+            title={title}
+            gateLine={gateLine}
+            stepNumber={pathAt < 0 ? undefined : pathAt + 1}
+            contentWidth={contentWidth}
+            onClose={close}
+          >
+            {slot}
+            {body}
+            {foot}
+          </StepSide>
+        ) : (
+          <div className="flex min-w-0 flex-col gap-4">
+            {line === null || run === undefined ? (
+              <>
+                <NextStepRegion
+                  step={step}
+                  view={view}
+                  guidebookHref={guidebookHref}
+                  onOpen={openStep("list")}
+                />
+                {run === undefined || view.run?.state === "none" ? null : (
+                  <RunFailures view={view} onRetry={run.onStep} busy={run.busy} />
+                )}
+              </>
+            ) : (
+              <RunRegion
+                view={view}
+                step={step}
+                held={run.held}
+                onStop={run.onStop}
+                onGo={run.onGo}
+                onOpen={openStep("list")}
+                onRetry={run.onStep}
+                onFocusLost={handOver}
+              />
+            )}
+            {run === undefined ? null : (
+              <RunOffer
+                view={view}
+                held={run.held}
+                onGo={() => run.onOffer(view.run?.offer?.steps ?? [])}
+              />
+            )}
+            {run?.failure === undefined ? null : (
+              <Alert variant="danger" title={run.failure.line} description="" />
+            )}
+            <PathRail
+              step={step}
+              quiet={quiet}
+              held={heldNow}
+              view={view}
+              unsaved={unsaved}
+              onOpen={openStep("list")}
+            />
+          </div>
+        )}
         {/* The board's height is layout: 70 percent of the window, never under 480 px; beside the aside it is the window less 216 px, never under 560 px. */}
         <div
           ref={board}
-          className="h-[max(480px,70dvh)] min-w-0 @4xl:h-[max(560px,calc(100dvh-216px))]"
+          data-board-box=""
+          className="relative h-[max(480px,70dvh)] min-w-0 flex-1 @4xl:h-[max(560px,calc(100dvh-216px))]"
         >
           <CanvasBoard
             variant="present"
             chrome={false}
             minimap={false}
             fitView={false}
-            graph={graph}
+            graph={selected}
             onChange={(next) => setHeld({ source: built, graph: next })}
             label={m.business.board.label}
             renderBody={renderBody}
-            onNodeOpen={openFrom("node")}
+            onNodeOpen={openStep("node")}
           >
             <CanvasControls position="center" />
             <TrueHandles />
             <StageLayer />
-            <FrameWhole step={step} graph={frameGraph} />
+            {/* The first view runs until a step is first opened; after that the view is the person's.
+                While the run has the say, its own frames stand in for it. */}
+            {runPhase !== null ? (
+              <RunFrame
+                phase={runPhase}
+                marks={marks}
+                stages={frameGraph.stages}
+                theirs={moved}
+                mayMove={framing}
+              />
+            ) : framing ? (
+              <FrameWhole step={step} graph={frameGraph} />
+            ) : null}
+            <BoardFollows aim={open} />
           </CanvasBoard>
+          {/* A step stands beside the board in the list's place: the run says its line here. */}
+          {run === undefined || !side || openedId === undefined ? null : (
+            <div className="pointer-events-none absolute inset-x-0 top-4 z-10 flex justify-center px-4">
+              <div className="pointer-events-auto flex min-w-0 max-w-full">
+                <RunLine
+                  view={view}
+                  step={step}
+                  held={run.held}
+                  openNode={openedId}
+                  onStop={run.onStop}
+                  onGo={run.onGo}
+                  onRetry={run.onStep}
+                  onFocusLost={handOver}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
-      {openedId === undefined ? null : (
-        <Dialog open onOpenChange={(next) => (next ? undefined : closeViewer())}>
+      {side || openedId === undefined ? null : (
+        <Dialog open onOpenChange={(next) => (next ? undefined : close())}>
           <DialogContent
             size="viewer"
-            title={nodeTitle(m, openedId)}
-            description={
-              opened?.gatePassed
-                ? m.business.positioning.gatePassed
-                : opened?.gate
-                  ? m.business.state.gate
-                  : openedFoundation?.id === "core-idea"
-                    ? openedFoundation.gatePassed
-                      ? m.business.coreIdea.gatePassed
-                      : m.business.state.gate
-                    : undefined
-            }
+            title={title}
+            description={gateLine}
             onOpenAutoFocus={(event) => {
               event.preventDefault();
-              // From the next step's control, focus goes to the view's action; from a card, arrow
-              // keys scroll the view, so focus goes to its scroll region.
-              const action =
-                origin.from === "region"
-                  ? viewer.current?.querySelector<HTMLElement>("[data-next-action]")
-                  : null;
-              (action ?? viewer.current?.querySelector<HTMLElement>('[role="region"]'))?.focus();
+              focusStep();
             }}
             onCloseAutoFocus={(event) => {
-              // Back to the control or the node that opened it, and the viewport stays where it was.
+              // Also runs when a wide window moves the step to the side: then nothing was closed.
               event.preventDefault();
-              const control =
-                origin.from === "region"
-                  ? root.current?.querySelector<HTMLElement>("[data-next-step-open]")
-                  : null;
-              (
-                control ??
-                board.current?.querySelector<HTMLElement>(
-                  `.react-flow__node[data-id="${origin.id}"]`,
-                )
-              )?.focus({ preventScroll: true });
+              focusCard();
             }}
           >
-            <div ref={viewer} className="flex min-h-0 flex-1 flex-col">
-              <ScrollArea label={nodeTitle(m, openedId)} className="min-h-0 flex-1">
-                {/* Radix draws the bar over the viewport: leave it room, bar 4 plus 8 (row D3). */}
-                <div className="pe-3">
-                  {opened === undefined ? null : (
-                    <BusinessNodeView
-                      key={opened.id}
-                      node={opened}
-                      heading={false}
-                      reading={view.reading}
-                      positioning={view.positioning}
-                      controls={
-                        positioning === undefined
-                          ? undefined
-                          : { ...positioning, editor, onEditor: setEditor }
-                      }
-                    />
-                  )}
-                  {openedFoundation === undefined ? null : (
-                    <FoundationNodeView
-                      key={openedFoundation.id}
-                      node={openedFoundation}
-                      heading={false}
-                      logo={logo}
-                      controls={
-                        foundation === undefined
-                          ? undefined
-                          : {
-                              ...foundation,
-                              editor: foundationEditor,
-                              onEditor: setFoundationEditor,
-                            }
-                      }
-                    />
-                  )}
-                </div>
-              </ScrollArea>
-              <ViewerPointer
-                step={step}
-                view={view}
-                shown={openedId}
-                guidebookHref={guidebookHref}
-                onOpen={swapTo}
-              />
+            <div ref={shell} className="flex min-h-0 flex-1 flex-col gap-3">
+              {slot}
+              {body}
+              {foot}
+              <Button variant="ghost" className="w-full shrink-0" data-step-back="" onClick={close}>
+                {m.business.panel.back}
+              </Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -394,7 +817,7 @@ function ReadyBoard({
  * size of the pane, the fonts and the height the dock covers. Nothing runs on a timer. The board's
  * fit control stays, so the whole board is one press away.
  */
-function FrameWhole({ step, graph }: { step: NextStep; graph: FrameGraph }) {
+function FrameWhole({ step, graph }: { step: DraftedNextStep; graph: FrameGraph }) {
   const flow = useReactFlow();
   const store = useStoreApi();
   const ready = useNodesInitialized();
@@ -417,28 +840,8 @@ function FrameWhole({ step, graph }: { step: NextStep; graph: FrameGraph }) {
   useEffect(() => {
     latest.current = { ids, step, stages: graph.stages };
   });
-  // A font that swaps in changes a card's lines and the dock's buttons: frame again once it has.
-  const [fonts, setFonts] = useState(0);
-  useEffect(() => {
-    const again = () => setFonts((n) => n + 1);
-    void document.fonts.ready.then(again);
-    document.fonts.addEventListener("loadingdone", again);
-    return () => document.fonts.removeEventListener("loadingdone", again);
-  }, []);
-  // The dock sets how much of the pane's foot the framed cards must clear. Only its height is kept
-  // as state: its width follows the zoom's own figure, which must not frame the board again.
-  const [cover, setCover] = useState(0);
-  useEffect(() => {
-    if (!dom || !ready) return;
-    const dock = dom.querySelector<HTMLElement>(".react-flow__panel.bottom");
-    if (!dock) return;
-    const read = () =>
-      setCover(Math.max(0, dom.getBoundingClientRect().bottom - dock.getBoundingClientRect().top));
-    read();
-    const observer = new ResizeObserver(read);
-    observer.observe(dock);
-    return () => observer.disconnect();
-  }, [dom, ready]);
+  const fonts = useFontCount();
+  const cover = useDockCover(dom, ready);
   // `setViewport` does nothing before the pane's zoom handler exists.
   const initialized = flow.viewportInitialized;
   const instance = useRef(flow);
@@ -455,59 +858,16 @@ function FrameWhole({ step, graph }: { step: NextStep; graph: FrameGraph }) {
     if (framedFor.current === key) return;
     const frame = requestAnimationFrame(() => {
       framedFor.current = key;
-      const { nodeLookup, transform } = store.getState();
-      // A label keeps its size on screen at any zoom under 1, and grows with the zoom above it.
-      const label = dom.querySelector<HTMLElement>(".react-flow__node .ds-node__label");
-      const labelHeight = label
-        ? label.getBoundingClientRect().height / Math.max(1, transform[2])
-        : 0;
-      const cards: CardBox[] = [...nodeLookup.values()].map((n) => ({
-        id: n.id,
-        x: n.internals.positionAbsolute.x,
-        y: n.internals.positionAbsolute.y,
-        w: n.measured.width ?? 0,
-        h: n.measured.height ?? 0,
-        label: labelHeight,
-      }));
       const { ids: framedIds, step: named, stages } = latest.current;
-      // Every stage name is one more box that must be whole or outside the board (design 3.4).
-      const boxes = [...cards, ...stageNameBoxes(cards, stages)];
-      const paneBox = dom.getBoundingClientRect();
-      // The board's own border stands around the pane: a card there still shows (row 21 reads the board box).
-      const boardBox = dom.parentElement?.getBoundingClientRect();
-      const edge = boardBox === undefined ? 0 : Math.max(0, paneBox.left - boardBox.left);
-      const dockBox = dom
-        .querySelector<HTMLElement>(".react-flow__panel.bottom")
-        ?.getBoundingClientRect();
-      const find = (framed: readonly string[]) =>
-        wholeCardView(
-          boxes,
-          framed,
-          { w: width, h: height },
-          wholePadding(narrow, cover),
-          dockBox
-            ? {
-                left: dockBox.left - paneBox.left,
-                top: dockBox.top - paneBox.top,
-                right: dockBox.right - paneBox.left,
-                bottom: dockBox.bottom - paneBox.top,
-              }
-            : null,
-          narrow ? WHOLE_ZOOM.narrow : WHOLE_ZOOM.wide,
-          WHOLE_ZOOM.min,
-          narrow ? "top" : "centre",
-          edge,
-        );
-      // A stage framed whole brings its name. The named node's own stage name comes too when that
-      // costs at most 0.02 of zoom (design 3.4); narrower, the card alone keeps the top.
-      const base = withStageNames(framedIds, stages);
-      let placed = find(base);
-      const own = stages.find((stage) => named.kind === "next" && stage.nodes.includes(named.node));
-      if (!narrow && own !== undefined && !base.includes(stageNameId(own.id))) {
-        const withOwn = find([...base, stageNameId(own.id)]);
-        if (withOwn.whole && (!placed.whole || placed.zoom - withOwn.zoom <= 0.02))
-          placed = withOwn;
-      }
+      const placed = findView({
+        store,
+        dom,
+        narrow,
+        cover,
+        ids: framedIds,
+        named: named.kind === "next" ? named.node : null,
+        stages,
+      });
       void instance.current.setViewport(
         { x: placed.x, y: placed.y, zoom: placed.zoom },
         { duration: 0 },
@@ -543,7 +903,7 @@ function NextStepRegion({
   guidebookHref,
   onOpen,
 }: {
-  step: NextStep;
+  step: DraftedNextStep;
   view: BusinessView;
   guidebookHref: string | undefined;
   onOpen: (id: string) => void;
@@ -551,7 +911,22 @@ function NextStepRegion({
   const m = useMessages();
   const locale = useLocale();
   const id = useId();
-  const lines = nextPlaneLines(m, locale, step, view);
+  // Done, but not all of it stands: the plane leads to the first step out of date (design 5).
+  const old = step.kind === "done" ? outOfDateOf(view) : [];
+  const first = old[0];
+  const lines =
+    first === undefined
+      ? nextPlaneLines(m, locale, step, view)
+      : {
+          eyebrow: null,
+          headline: fill(
+            old.length === 1 ? m.business.run.changedTitleOne : m.business.run.changedTitle,
+            { count: String(old.length) },
+          ),
+          line: fill(m.business.run.changedLine, { node: nodeTitle(m, first) }),
+          reason: null,
+        };
+  const target = step.kind === "next" ? step.node : first;
   const chevron = <ChevronRightIcon />;
   return (
     <section
@@ -585,16 +960,16 @@ function NextStepRegion({
         </div>
       </Card>
       <div className="flex flex-col gap-2">
-        {step.kind === "next" ? (
+        {target !== undefined ? (
           <Button
             variant="primary"
             size="lg"
             className="w-full"
             iconTrailing={chevron}
             data-next-step-open=""
-            onClick={() => onOpen(step.node)}
+            onClick={() => onOpen(target)}
           >
-            {fill(m.business.next.open, { node: nodeTitle(m, step.node) })}
+            {fill(m.business.next.open, { node: nodeTitle(m, target) })}
           </Button>
         ) : guidebookHref === undefined ? null : (
           <Button variant="primary" size="lg" className="w-full" iconTrailing={chevron} asChild>
@@ -616,63 +991,6 @@ function NextStepRegion({
   );
 }
 
-/**
- * The pointer under the viewer's scroll region (design 6): in an N state, when the view shown is not
- * the one the walk names, the next step's node and action with the one control that shows that node's
- * view in its place; when the view is that node's own, nothing (its action is in the view). In a D or
- * X state, the guidebook link in every view. It stays in view because it sits outside the scroll.
- */
-function ViewerPointer({
-  step,
-  view,
-  shown,
-  guidebookHref,
-  onOpen,
-}: {
-  step: NextStep;
-  view: BusinessView;
-  shown: string;
-  guidebookHref: string | undefined;
-  onOpen: (id: string) => void;
-}) {
-  const m = useMessages();
-  const locale = useLocale();
-  const id = useId();
-  if (step.kind === "next" && step.node === shown) return null;
-  if (step.kind !== "next" && guidebookHref === undefined) return null;
-  const lines = nextPlaneLines(m, locale, step, view);
-  return (
-    <Panel data-next-step-pointer="" role="group" aria-labelledby={id} className="mt-4 shrink-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {step.kind === "next" ? (
-          <>
-            <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-1">
-              <p id={id} className="text-body-sm font-medium text-text-secondary">
-                {fill(m.business.next.inView, { node: nodeTitle(m, step.node) })}
-              </p>
-              <p className="text-body-md">{lines.line}</p>
-            </div>
-            <Button variant="secondary" data-next-pointer-open="" onClick={() => onOpen(step.node)}>
-              {fill(m.business.next.open, { node: nodeTitle(m, step.node) })}
-            </Button>
-          </>
-        ) : (
-          <>
-            <p id={id} className="min-w-0 flex-[1_1_14rem] text-body-md">
-              {lines.headline}
-            </p>
-            <Button variant="secondary" asChild>
-              <a href={guidebookHref} data-next-pointer-open="">
-                {m.business.board.openGuidebook}
-              </a>
-            </Button>
-          </>
-        )}
-      </div>
-    </Panel>
-  );
-}
-
 /** A headline with the node's name kept whole: an inline block, so a line never breaks inside it. */
 function WholeNode({ text, node }: { text: string; node: string }) {
   const at = text.indexOf(node);
@@ -686,6 +1004,9 @@ function WholeNode({ text, node }: { text: string; node: string }) {
   );
 }
 
+/** A walk with no next step, for the list while the run works. */
+const NO_NEXT: DraftedNextStep = { kind: "done", state: "D1", skipped: 0 };
+
 const RAIL_GLYPH: Record<PathState, typeof CheckIcon> = {
   next: RadioDotIcon,
   done: CheckIcon,
@@ -697,33 +1018,69 @@ const RAIL_GLYPH: Record<PathState, typeof CheckIcon> = {
 
 /**
  * The path of nine steps (design 3.3), from 56 rem of the page: each node with a glyph, its title and
- * the word of its state, never a tint alone. Static rows, no Tab stop. The wrapper hides it under
+ * the word of its state, never a tint alone. A row opens its step (ORV-367). The wrapper hides it under
  * 56 rem because the list's own recipe sets its display.
  */
-function PathRail({ step, view }: { step: NextStep; view: BusinessView }) {
+function PathRail({
+  step,
+  view,
+  unsaved,
+  onOpen,
+  quiet,
+  held,
+}: {
+  /** The run is working: no row is the next one. */
+  quiet: boolean;
+  held: RunHeld;
+  step: DraftedNextStep;
+  view: BusinessView;
+  unsaved: (id: string) => boolean;
+  onOpen: (id: string) => void;
+}) {
   const m = useMessages();
   return (
     <div className="hidden @4xl:block">
       <RowList as="ol" density="compact" aria-label={m.business.next.path}>
         {PATH_NODES.map((id: PathNodeId) => {
-          const state = pathStateOf(view, step, id);
-          const Glyph = RAIL_GLYPH[state];
+          const state = pathStateOf(view, quiet ? NO_NEXT : step, id);
           // The next row is a rest row (design row R1): its glyph, its weight and its word mark it, on
           // the ground of the others, so the view holds one primary bar, the control's.
           const next = state === "next";
+          const marked = nodeMarkOf(view, id, held);
+          // The next row keeps its own glyph and word over a draft's.
+          const own = next && marked.kind !== "making" ? null : railMarkOf(m, marked, id);
+          const Glyph = own?.Glyph ?? RAIL_GLYPH[state];
+          const faint = own === null ? state === "waiting" : own.ink === "secondary";
           return (
             <Row
               key={id}
               data-path-node={id}
               data-path-state={state}
+              onClick={() => onOpen(id)}
               {...(next ? { "aria-current": "step" as const } : {})}
-              lead={<Glyph />}
+              lead={
+                faint ? (
+                  <span className="contents text-text-secondary" data-faint="">
+                    <Glyph />
+                  </span>
+                ) : (
+                  <Glyph />
+                )
+              }
               title={
                 next ? <span className="text-label-md">{nodeTitle(m, id)}</span> : nodeTitle(m, id)
               }
               end={
-                <span className={next ? "text-label-md" : "text-body-sm text-text-secondary"}>
-                  {railWord(m, state)}
+                <span
+                  className={
+                    next
+                      ? "text-label-md"
+                      : own?.ink === "primary"
+                        ? "text-body-sm text-text-primary"
+                        : "text-body-sm text-text-secondary"
+                  }
+                >
+                  {unsaved(id) ? m.business.panel.unsavedRail : (own?.word ?? railWord(m, state))}
                 </span>
               }
             />
@@ -783,15 +1140,19 @@ function FacePair({
 function FoundationValue({
   node,
   sources,
+  unsaved,
 }: {
   node: Foundation;
   sources: LogoMarkControls["sources"] | undefined;
+  /** The card also says "text not saved": the longest answers give it that line. */
+  unsaved: boolean;
 }) {
   const m = useMessages();
+  const long = unsaved ? "line-clamp-2" : "line-clamp-3";
   switch (node.id) {
     case "identity-frame":
       return node.state === "given" && node.person !== null ? (
-        <Own text={node.person} className="text-body-md line-clamp-3" />
+        <Own text={node.person} className={`text-body-md ${long}`} />
       ) : null;
     case "architecture":
       return node.state === "derived" && node.value !== null ? (
@@ -803,7 +1164,7 @@ function FoundationValue({
       ) : null;
     case "core-idea":
       return (node.state === "agreed" || node.state === "given") && node.statement !== null ? (
-        <Own text={node.statement.text} className="text-body-lg line-clamp-3" />
+        <Own text={node.statement.text} className={`text-body-lg ${long}`} />
       ) : null;
     case "logo-type":
       return node.state === "derived" && node.decision !== null ? (
@@ -857,7 +1218,7 @@ function FoundationValue({
  * action's words, on the inverse plane, so the region's button and this tile share one ground. It is
  * static: the card around it is the control (row 14), so the tile holds no button and no Tab stop.
  */
-function NextTile({ step }: { step: Extract<NextStep, { kind: "next" }> }) {
+function NextTile({ step }: { step: Extract<DraftedNextStep, { kind: "next" }> }) {
   const m = useMessages();
   return (
     <Card variant="inverse" data-next-tile="">
@@ -871,55 +1232,74 @@ function NextTile({ step }: { step: Extract<NextStep, { kind: "next" }> }) {
 }
 
 /**
- * What a card shows at rest (design 5.1 and 5.2): the state line first, then what the node holds,
- * then the next tile when the region names this node. A node that waits or was skipped shows its
- * state line only. The full text and the readings stay in the view.
+ * What a card shows at rest (design 5.1 and 5.2, ORV-368 design section 6): how the node stands
+ * first, then the draft or what the node holds, then the next tile when the region names this node.
+ * A node that waits or was skipped shows its state line only. The full text stays in the view.
  */
 function CardRest({
   id,
   view,
   step,
+  quiet,
+  held,
   sources,
+  unsaved,
 }: {
   id: string;
   view: BusinessView;
-  step: NextStep;
+  step: DraftedNextStep;
+  quiet: boolean;
+  held: RunHeld;
   sources: LogoMarkControls["sources"] | undefined;
+  unsaved: boolean;
 }) {
   const m = useMessages();
-  const locale = useLocale();
-  const tile = step.kind === "next" && step.node === id ? <NextTile step={step} /> : null;
+  const tile = !quiet && step.kind === "next" && step.node === id ? <NextTile step={step} /> : null;
+  const note = unsaved ? (
+    <p className="text-body-sm text-text-primary" data-unsaved="">
+      {m.business.panel.unsavedCard}
+    </p>
+  ) : null;
   const found = view.foundation.find((n) => n.id === id);
-  if (found !== undefined) {
+  const node = view.nodes.find((n) => n.id === id);
+  if (node !== undefined && standingOf(view, id) === undefined) {
+    const given = node.fields.find((f) => f.answer !== null);
     return (
-      <div className="flex min-w-0 flex-col gap-2">
-        <p className={FIELD_NOTE} data-node-state={found.state}>
-          {foundationStateLine(m, locale, found)}
+      <div className="flex min-w-0 flex-col gap-2" data-card-rest="">
+        <p className={FIELD_NOTE} data-node-state={node.state}>
+          {nodeStateLine(m, node.id, node.state)}
         </p>
-        <FoundationValue node={found} sources={sources} />
+        {given?.answer == null ? null : (
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className={FIELD_NOTE}>{fieldLabel(m, given.field)}</p>
+            <Own text={given.answer.text} className="text-body-md line-clamp-3" />
+          </div>
+        )}
         {tile}
+        {note}
       </div>
     );
   }
-  const node = view.nodes.find((n) => n.id === id);
-  if (node === undefined) return null;
-  const given = node.fields.find((f) => f.answer !== null);
+  if (found === undefined && node === undefined) return null;
+  const mark = nodeMarkOf(view, id, held);
+  // A colour the rules could not carry on keeps the strip of what they did work out.
+  const stripOnly = mark.kind === "draft" && found?.id === "color" && found.carried === null;
+  const drafted = draftReplacesValue(mark) && !stripOnly;
+  // A card stands below three of the nodes: there the tile takes the draft's place.
+  const tiled = tile !== null && mark.kind === "draft" && nextTileReplacesDraft(id);
+  const statement = view.positioning.statement;
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <p className={FIELD_NOTE} data-node-state={node.state}>
-        {nodeStateLine(m, node.id, node.state)}
-      </p>
-      {node.id === "positioning" ? (
-        node.gatePassed && view.positioning.statement !== null ? (
-          <Own text={view.positioning.statement.text} className="text-body-md line-clamp-4" />
-        ) : null
-      ) : given?.answer == null ? null : (
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className={FIELD_NOTE}>{fieldLabel(m, given.field)}</p>
-          <Own text={given.answer.text} className="text-body-md line-clamp-3" />
-        </div>
-      )}
+    <div className="flex min-w-0 flex-col gap-2" data-card-rest="">
+      <NodeFirstLine view={view} id={id} mark={mark} />
+      {tiled ? null : drafted ? (
+        <NodeDraft view={view} id={id} mark={mark} sources={sources} />
+      ) : found !== undefined ? (
+        <FoundationValue node={found} sources={sources} unsaved={unsaved} />
+      ) : (node?.gatePassed || mark.kind === "changed") && statement !== null ? (
+        <Own text={statement.text} className="text-body-md line-clamp-4" />
+      ) : null}
       {tile}
+      {note}
     </div>
   );
 }

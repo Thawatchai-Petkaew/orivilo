@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Matrix, Under } from "../components/matrix";
 import { LocaleProvider } from "../i18n/LocaleProvider";
-import type { Messages } from "../i18n/messages/index";
+import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessIntakeScreen } from "./business-intake";
 import { LONG_ANSWER, LONG_NAME, LONG_WEBSITE } from "./business-fixtures";
 import {
@@ -577,6 +577,127 @@ export const NarrowEnglish: Story = {
   ),
   play: async ({ canvasElement }) => {
     await narrowPlay(canvasElement, en);
+  },
+};
+
+// ----- the send row of a form that starts the run (ORV-374, ORV-368 design section 8) -----
+
+/** A sample estimate in US cents: the story's own, not a price anyone was quoted. */
+const RUN_CENTS = 24;
+
+const sendRow = (canvasElement: HTMLElement) => {
+  const button = submitButton(canvasElement);
+  const line = button.parentElement?.querySelector<HTMLElement>(
+    ':scope > [role="status"]',
+  ) as HTMLElement;
+  return { button, line, at: button.getBoundingClientRect(), says: line.getBoundingClientRect() };
+};
+
+/** The button says what it now does, and the cost line stands at its end, 16 px away. */
+async function runFormPlay(canvasElement: HTMLElement, m: Messages, under: boolean) {
+  await document.fonts.ready;
+  const { button, line, at, says } = sendRow(canvasElement);
+  await expect(textOf(button)).toBe(m.business.intake.submitRun);
+  // Each language writes the dollar its own way.
+  const amount = m === th ? "US$0.24" : "$0.24";
+  await expect(textOf(line)).toBe(fill(m.business.intake.runCost, { amount }));
+  await expect(button).toHaveAccessibleDescription(textOf(line));
+  if (under) {
+    await expect(says.top).toBeGreaterThanOrEqual(at.bottom);
+    await expect(Math.abs(says.left - at.left)).toBeLessThanOrEqual(0.5);
+    await expectFitsAt360(canvasElement);
+  } else {
+    await expect(Math.abs(says.left - at.right - 16)).toBeLessThanOrEqual(0.5);
+    await expect(Math.abs(says.top + says.height / 2 - (at.top + at.height / 2))).toBeLessThan(1);
+    await expect(says.right).toBeLessThanOrEqual(
+      (button.closest("form") as HTMLElement).getBoundingClientRect().right + 0.5,
+    );
+  }
+}
+
+export const FormRun: Story = {
+  args: { runCents: RUN_CENTS },
+  play: async ({ canvasElement }) => {
+    await runFormPlay(canvasElement, th, false);
+  },
+};
+
+export const FormRunEnglish: Story = {
+  args: { runCents: RUN_CENTS },
+  decorators: [inEnglish],
+  play: async ({ canvasElement }) => {
+    await runFormPlay(canvasElement, en, false);
+  },
+};
+
+export const FormRunNarrow: Story = {
+  render: () => (
+    <>
+      {narrow(
+        <BusinessIntakeScreen
+          access="ready"
+          signInHref="/account"
+          listHref="/business"
+          runCents={RUN_CENTS}
+        />,
+      )}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await runFormPlay(canvasElement, th, true);
+  },
+};
+
+/** While saving, the line changes its words in place; the button keeps its name. */
+export const FormRunSaving: Story = {
+  args: { runCents: RUN_CENTS, pending: true },
+  play: async ({ canvasElement }) => {
+    const { button, line } = sendRow(canvasElement);
+    await expect(textOf(line)).toBe(th.business.intake.pendingRun);
+    await expect(button).toBeDisabled();
+    await expect(textOf(button)).toContain(th.business.intake.submitRun);
+  },
+};
+
+/** The page as it is used: the press starts the saving. */
+function PressedForm() {
+  const [pending, setPending] = useState(false);
+  return (
+    <BusinessIntakeScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      runCents={RUN_CENTS}
+      pending={pending}
+      onSubmit={() => setPending(true)}
+    />
+  );
+}
+
+/** On a phone the saving words are shorter: the line keeps the height it had, so nothing moves. */
+export const FormRunPressed: Story = {
+  render: () => <>{narrow(<PressedForm />)}</>,
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const canvas = within(canvasElement);
+    for (const key of ["projectName", "idea"] as const)
+      await userEvent.type(control(canvas, th, key), "x");
+    const before = sendRow(canvasElement).says.height;
+    await userEvent.click(submitButton(canvasElement));
+    const { line, says } = sendRow(canvasElement);
+    await expect(textOf(line)).toBe(th.business.intake.pendingRun);
+    await expect(Math.abs(says.height - before)).toBeLessThan(0.5);
+  },
+};
+
+/** With no cost the form is as it was: its own button, no line, and its own saving words. */
+export const FormSaving: Story = {
+  args: { pending: true },
+  play: async ({ canvasElement }) => {
+    const { button, line } = sendRow(canvasElement);
+    await expect(textOf(line)).toBe(th.business.intake.pending);
+    await expect(textOf(button)).toContain(th.business.intake.submit);
+    await expect(button).not.toHaveAttribute("aria-describedby");
   },
 };
 

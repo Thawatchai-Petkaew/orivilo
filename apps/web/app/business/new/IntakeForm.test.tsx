@@ -52,6 +52,16 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const createProject = vi.hoisted(() => vi.fn());
 vi.mock("../actions", () => ({ createProject }));
+/** True makes the estimate fail closed, as it does with no price for the logo's model. */
+const price = vi.hoisted(() => ({ missing: false }));
+vi.mock("@orivilo/intent-engine", async (importOriginal) => {
+  const engine = await importOriginal<typeof import("@orivilo/intent-engine")>();
+  return {
+    ...engine,
+    runEstimate: (...args: Parameters<typeof engine.runEstimate>) =>
+      price.missing ? { ok: false, reason: "no-price" } : engine.runEstimate(...args),
+  };
+});
 
 const { IntakeForm } = await import("./IntakeForm");
 
@@ -94,6 +104,7 @@ beforeEach(() => {
   seed.last = null;
   seed.pending = false;
   seed.running = Promise.resolve();
+  price.missing = false;
   createProject.mockReset();
   push.mockReset();
 });
@@ -108,14 +119,48 @@ describe("a save that is running", () => {
       submit(locale);
       const html = markupOf(locale);
       expect(submitButton(html)).toContain("disabled");
-      expect(text(html)).toContain(messagesFor(locale).business.intake.pending);
-      expect(createProject).toHaveBeenCalledExactlyOnceWith(INTAKE);
+      expect(text(html)).toContain(messagesFor(locale).business.intake.pendingRun);
+      expect(createProject).toHaveBeenCalledExactlyOnceWith(INTAKE, { run: true });
       expect(push).not.toHaveBeenCalled();
       finish(failed({ error: "failed", code: "INTERNAL_ERROR" }));
       await seed.running;
       expect(submitButton(markupOf(locale))).not.toContain("disabled");
     },
   );
+});
+
+// ORV-374 row 1 and the start of row 2: the cost stands beside the button, and only then does the
+// save say it was shown.
+describe("the run's cost", () => {
+  it.each([
+    ["en", "$0.25"],
+    ["th", "US$0.25"],
+  ] as const)("shows it beside the send button in %s", (locale, amount) => {
+    const html = markupOf(locale);
+    const m = messagesFor(locale).business.intake;
+    expect(elementOf(locale).props["runCents"]).toBe(25);
+    expect(text(html)).toContain(amount);
+    expect(text(html)).toContain(m.submitRun);
+  });
+
+  it("sends that the cost was shown with the intake", async () => {
+    createProject.mockResolvedValue({ ok: true, value: { projectId: PROJECT } });
+    submit("th");
+    await seed.running;
+    expect(createProject).toHaveBeenCalledExactlyOnceWith(INTAKE, { run: true });
+  });
+
+  it("with no price, shows today's form and saves with no consent", async () => {
+    price.missing = true;
+    createProject.mockResolvedValue({ ok: true, value: { projectId: PROJECT } });
+    const html = markupOf("en");
+    expect(elementOf("en").props["runCents"]).toBeUndefined();
+    expect(text(html)).not.toContain("US$");
+    expect(text(html)).not.toContain(messagesFor("en").business.intake.submitRun);
+    submit("en");
+    await seed.running;
+    expect(createProject).toHaveBeenCalledExactlyOnceWith(INTAKE);
+  });
 });
 
 // Row 9: a saved project goes to its board once, and the button stays off until the page changes.

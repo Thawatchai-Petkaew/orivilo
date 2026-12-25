@@ -120,7 +120,9 @@ const frameOf = (value: unknown): LogoFrameReady => {
 };
 
 /**
- * The project's newest round with its drafts, and its newest pick, each parsed again. The newest is
+ * The project's newest round that holds a picture, with its drafts (the newest round when none
+ * does), and its newest pick, each parsed again. A round that came back with no picture so never
+ * hides the drafts the person has; why it failed is the run's step reason (ORV-368). The newest is
  * by `created_at`, then `id`. Must run inside `withWorkspace`; the workspace condition is the
  * helper's row security's second wall (security rule 2). The view holds no key and no URL.
  */
@@ -133,7 +135,7 @@ export async function readLogo(
     .select()
     .from(logoRound)
     .where(and(eq(logoRound.projectId, projectId), eq(logoRound.workspaceId, workspaceId)))
-    .orderBy(desc(logoRound.createdAt), desc(logoRound.id))
+    .orderBy(desc(sql`${logoRound.returned} > 0`), desc(logoRound.createdAt), desc(logoRound.id))
     .limit(1);
   let newest: StoredLogoRound | null = null;
   if (round) {

@@ -22,7 +22,7 @@ import { STAND_IN_LINEUP } from "../color-fixtures";
 import { COLOR_KNOWLEDGE_IDS } from "../color-knowledge";
 import { PALETTE_CHECK_IDS, PALETTE_ROLES } from "../color-palette";
 import type { Lineup } from "../color-audit";
-import { colorOf, expressionOf, typographyOf } from "./expression";
+import { colorOf, expressionOf, TYPOGRAPHY_FAMILIES, typographyOf } from "./expression";
 import * as fx from "./guidebook-fixtures";
 import {
   expressionLines,
@@ -364,6 +364,7 @@ describe("positioning in the view", () => {
       gate: "open",
       skipped: false,
       stale: false,
+      standing: { is: "none", by: null, waitsFor: [], again: null },
       statement: null,
       options: null,
       controls: ["draft", "writeOwn", "skip"],
@@ -1479,7 +1480,13 @@ describe("foundation in the view", () => {
       expect(without.own).toBeNull();
       expect(withOwn.own?.culture).toEqual(["culture.yellow", "culture.political"]);
       // Only the own colour and the controls differ: giveOwn goes once a colour is stored.
-      expect({ ...withOwn, own: null, controls: without.controls }).toEqual(without);
+      expect(withOwn.carried?.from).toBe("own");
+      expect({
+        ...withOwn,
+        own: null,
+        controls: without.controls,
+        carried: without.carried,
+      }).toEqual(without);
     });
 
     it("carries the cautions of the rules' signature, none on any state the rules reach", () => {
@@ -1845,7 +1852,7 @@ describe("foundation in the view", () => {
         expect(found.keys).not.toContain("modelId");
         for (const id of ids) expect(json).not.toContain(id);
         expect(json).not.toMatch(/anthropic|openrouter|gemini/i);
-        expect(json).not.toMatch(/"(picked|edited|drafted)"/);
+        expect(json).not.toMatch(/"(picked|edited|drafted)"(?!:)/);
         if (logoTypeNode(view).decision !== null) decisions += 1;
       }
       // The fixtures include decisions of the new node.
@@ -2147,7 +2154,7 @@ describe("foundation in the view", () => {
 
     it("no entry kind of the four nodes is picked or edited", () => {
       for (const view of everyView()) {
-        expect(JSON.stringify(view.foundation)).not.toMatch(/"(picked|edited|drafted)"/);
+        expect(JSON.stringify(view.foundation)).not.toMatch(/"(picked|edited|drafted)"(?!:)/);
       }
     });
   });
@@ -2235,6 +2242,20 @@ describe("foundation in the view", () => {
         "draft",
         "edit",
         project.name,
+        // ORV-368: the standing of a node, and the drafted and carried values the rules give.
+        "rules",
+        "form",
+        "none",
+        "business.architecture.single",
+        "architecture-derive-1",
+        "symbol-plus-name",
+        "book",
+        "logo-type-1",
+        "candidate",
+        "lime",
+        "reading",
+        "display",
+        ...TYPOGRAPHY_FAMILIES.flatMap((f) => [f.id, f.family, f.style, f.licenceName]),
       ]);
       // The palette (ORV-320): curated values, the corpus ids of each trace, and the checks' ids and results.
       const palette = new Set<string>([
@@ -2599,11 +2620,6 @@ describe("the logo mark node", () => {
     fx.IDEA("skipped"),
     ...fx.VISUAL,
   ]);
-  const NO_COLOUR = fx.project("agreed", [
-    ...fx.FOUNDATION_A,
-    fx.TYPOGRAPHY(),
-    fx.LOGO_TYPE(false),
-  ]);
 
   it("sits after the logo type and before the colour, with the fields the card lists", () => {
     const view: BusinessView = toBusinessView(fx.DONE);
@@ -2625,7 +2641,8 @@ describe("the logo mark node", () => {
     expect(markOf(both)).toMatchObject({
       state: "waiting",
       waitingFor: ["core-idea", "logo-type"],
-      frame: { status: "waiting", waitingFor: ["core-idea", "logo-type"] },
+      // The logo type is drafted, so the frame waits for the core idea alone.
+      frame: { status: "waiting", waitingFor: ["core-idea"] },
       result: { status: "blocked", blockedBy: ["core-idea", "logo-type"] },
       restsOn: [],
       round: null,
@@ -2669,7 +2686,7 @@ describe("the logo mark node", () => {
       restsOn: ["core-idea"],
       result: { provisionalOn: ["core-idea"] },
     });
-    expect(markOf(NO_COLOUR).frame).toMatchObject({ status: "ready", madeWithout: ["color"] });
+    expect(markOf(fx.NO_COLOUR).frame).toMatchObject({ status: "ready", madeWithout: ["color"] });
   });
 
   it("waits for a choice with a round of four and no pick, offering to draw and to pick", () => {
@@ -2705,7 +2722,7 @@ describe("the logo mark node", () => {
   });
 
   it("is picked with a pick, and the pick may come from an older round than the newest", () => {
-    const older = fx.logoRound(fx.readyFrameOf(NO_COLOUR), 4, "round-0");
+    const older = fx.logoRound(fx.readyFrameOf(fx.NO_COLOUR), 4, "round-0");
     const node = markOf(fx.withLogo(fx.DONE, { newest: ROUND, picked: fx.logoPick(older, 2) }));
     expect(node).toMatchObject({
       state: "picked",
@@ -2724,7 +2741,7 @@ describe("the logo mark node", () => {
   });
 
   it("keeps the one-colour round's frame beside the frame now, once colour is decided", () => {
-    const oneColour = fx.logoRound(fx.readyFrameOf(NO_COLOUR));
+    const oneColour = fx.logoRound(fx.readyFrameOf(fx.NO_COLOUR));
     const decided = fx.withLogo(fx.DONE, { newest: oneColour, picked: fx.logoPick(oneColour, 2) });
     const node = markOf(decided);
     expect(node.state).toBe("picked");
@@ -2900,8 +2917,13 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
     });
   });
 
-  it("offers no control of a draft while the step waits, and ignores a draft of another intake", () => {
-    expect(nodeOf(viewOf("written", [], brandDraft), "core-idea").controls).toEqual([]);
+  it("takes an idea over a drafted personality, and ignores a draft of another intake", () => {
+    expect(nodeOf(viewOf("written", [], brandDraft), "core-idea").controls).toEqual([
+      "writeOwn",
+      "skip",
+      "pick",
+      "edit",
+    ]);
     const other = viewOf("written", [], { ...brandDraft, intakeId: "intake-a" });
     expect(nodeOf(other, "identity-frame").draft).toBeNull();
     expect(nodeOf(other, "core-idea").options).toBeNull();
