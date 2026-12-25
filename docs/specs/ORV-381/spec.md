@@ -96,7 +96,7 @@ The owner chose on 2026-12-25 that all of the canvas look and working experience
   - one click picks a node and shows its toolbar; a double click, Enter or "รายละเอียด" / "Details" opens the panel. Today one click opens it;
   - an agreed positioning can be changed at any time, as the name, the personality and the core idea can since ADR 0029;
   - a new set of drafts takes the place of the old one on the board. The old one is kept in the database and is not shown.
-- **No new AI job, prompt or table.** PR S changes two rules of the data, in ADR 0030. The card said "no new rule" before this was found.
+- **No new AI job, prompt or table.** PR S changes two rules of the data, in ADR 0031. The card said "no new rule" before this was found.
 - One list of commands runs all four parts: `packages/design-system/catalog/commands/canvas.yaml`. No part and no page adds a second list.
 - The look rule of ORV-110 comment 11542: use the components we have; where the look falls short, the component changes and not the look.
 - A cost is an estimate from the prices of ADR 0009 and is worded "ราว" / "about".

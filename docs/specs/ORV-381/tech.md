@@ -1,7 +1,7 @@
 ---
 issue: ORV-381
 spec: docs/specs/ORV-381/spec.md v1
-adr: docs/adr/0030-positioning-picked-again-text-drafts-again.md
+adr: docs/adr/0031-positioning-picked-again-text-drafts-again.md
 version: 1
 author: strategy thread
 date: 2026-12-25
@@ -73,7 +73,7 @@ One rule for the door of every text step:
 
 **The words of a second set.** No temperature is set, so a second call differs by itself. How much was not measured. Check on the Mac, on the free Anthropic credit and made-up brands only (it ends 2026-12-30 09:28 +07): two calls for each of three brands. If two sets share a statement word for word, the statements of the shown set go into the prompt as "do not repeat these", with the new prompt version that ORV-369 slice b brings anyway.
 
-**ORV-363 and ORV-376.** If their drafts are stored in `business_draft`, their doors follow this rule and their nodes get `draftAgain`. If the drafts of one of them have a table of their own, the rule holds there in the same words.
+**ORV-363 and ORV-376** (answered by operations, 2026-12-25 07:26). Both keep their drafts as rows of `business_draft`, and both answer the stored draft on unchanged inputs: `draftColors` in `apps/web/server/color-door.ts` (`color-chain-1`) and `draftVerbal` in `apps/web/server/verbal-door.ts` (`verbal-chain-1`). They stay as they are until PR S. PR S puts `paysAgain` where each answers from the store, and takes out a second read after a failed save if one has it. A node of theirs gets `draftAgain` in PR S when its view is in `develop` by then, else with its own panel.
 
 ## 4. The view
 
@@ -317,7 +317,7 @@ What stands in the way today: the run claims each step once for a set of answers
 | S1   | S   | `packages/intent-engine/src/business/run.ts`, `standing.ts`, `view.ts`, `foundation.ts` (`storedPayloadOf`), `chat-board.ts`, and the fixtures          | ORV-363, ORV-376      |
 | S2   | S   | `packages/db/src/schema/business.ts`, one migration with its snapshot and journal                                                                       | ORV-363, ORV-376, 370 |
 | S3   | S   | `packages/auth/src/positioning.ts`, `brand-draft.ts`, `foundation.ts`, `business.ts`                                                                    | S1, S2                |
-| S4   | S   | `apps/web/app/business/positioning-actions.ts`, `brand-draft-actions.ts`                                                                                | S1, S3                |
+| S4   | S   | `apps/web/app/business/positioning-actions.ts`, `brand-draft-actions.ts`; `apps/web/server/color-door.ts`, `verbal-door.ts`                             | S1, S3                |
 | S5   | S   | `packages/design-system/src/examples/business-node-view.tsx`, `core-idea-view.tsx`, `node-mark.tsx`, the messages of both languages, stories            | S1, ORV-380           |
 | A1   | A   | `catalog/commands/canvas.yaml`, `scripts/build-commands.ts`, its generated module, `src/commands/index.ts`, `src/commands/glyphs.tsx`                   | ORV-382               |
 | A2   | A   | `canvas-board/CanvasBoard.tsx`, `context.ts`, and the seven components that read `readOnly`                                                             | A1, ORV-382, ORV-372  |
@@ -362,13 +362,13 @@ For the review of PR B: point 1 widens to a claim of the run in a round the pers
 - `docs/specs/ORV-368/tech.md:56` and section 15, "drafting positioning again for the same answers".
 - `docs/specs/ORV-369/tech.md`, section 12, its last point.
 - `docs/context/comfyui-canvas-reference.md:37`, on `claude/project-thread-xjnrtr`.
-- A line in each: "Changed by ADR 0030". The old text stays.
+- A line in each: "Changed by ADR 0031". The old text stays.
 
 ## 18. Known limits, and what to read again
 
 - After an edit of a text that AI drafted, the label stays "AI ร่าง คุณเป็นคนเลือก" also when the person has replaced every word. The core idea does the same since ORV-368.
 - Two doors called at the same moment with no claim can both pay, as today. The cap counts both.
 - An older set cannot be seen again on the board.
-- **Read again before the work starts:** ORV-363 and ORV-376, how and where a draft is stored, and whether `RUN_STEPS` has more steps; ORV-380, the body "text" and its places for a footer; ORV-379 and 387, the board page and `placeBoard`; ORV-385, the box and its scope; ORV-369 slice b, the shared list; round 1's own last files.
+- **Read again before the work starts:** ORV-363 and ORV-376, their two doors and whether `RUN_STEPS` has more steps; ORV-380, the body "text" and its places for a footer; ORV-379 and 387, the board page and `placeBoard`; ORV-385, the box and its scope; ORV-369 slice b, the shared list; round 1's own last files.
 
 Confirmation: not confirmed yet; follow-up: the tests of section 15, the `security` review of PR S and PR B, the check of the words of a second set (section 3), and the pairs of pictures of row 10.
