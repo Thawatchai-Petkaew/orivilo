@@ -12,6 +12,10 @@ import {
 } from "../openrouter-image.fixtures";
 import {
   ARCHITECTURE,
+  at,
+  entry,
+  NEWEST,
+  STATEMENT,
   AXES,
   DONE,
   FOUNDATION_A,
@@ -223,6 +227,59 @@ describe("the frame (T1, row 1)", () => {
     expect(text.includes("สุขุม")).toBe(false); // the personality's person
     expect(text.includes('"p1"')).toBe(false); // the project id
     expect(logoFrameSchema.parse(FRAME_A)).toEqual(FRAME_A);
+  });
+});
+
+// ADR 0009, addition of 2026-12-25: of an offer only the hex and a word from code reach a prompt.
+describe("the words of a colour offer", () => {
+  const TEXTS = ["OFFERNAME", "OFFERREASON", "OFFERQUOTE"] as const;
+  const [name, reason, quoted] = TEXTS;
+  const draft = {
+    job: "color-draft" as const,
+    id: "0c000000-0000-4000-8000-000000000009",
+    intakeId: NEWEST,
+    createdAt: at,
+    modelId: "stand-in/model",
+    adapter: { id: "color-draft", version: "1" },
+    promptVersion: "color-prompt-1",
+    options: ["#2F6B4F", "#2E3A87"].map((hex) => ({
+      hex,
+      name,
+      reason,
+      quote: { answer: "value" as const, start: 0, end: quoted.length, text: quoted },
+    })),
+    brand: { on: { positioning: STATEMENT, personality: null, coreIdea: IDEA_TEXT } },
+  };
+  const pick = entry({
+    id: "pick",
+    node: "color",
+    kind: "own",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    payload: {
+      hex: "#2E3A87",
+      name,
+      draft: { id: draft.id, option: 2, as: "picked" },
+      on: draft.brand.on,
+    },
+  });
+
+  it.each([
+    ["the offer that stands as a draft", []],
+    ["the offer the person picked", [pick]],
+  ] as const)("are in none of the four prompts: %s", (_case, entries) => {
+    const saved = {
+      ...project("agreed", [...FOUNDATION_A, ...entries, LOGO_TYPE(false)]),
+      colorDraft: draft,
+    };
+    const view = toBusinessView(saved);
+    const colour = view.foundation.find((n) => n.id === "color");
+    // The offer's words are on the board, so their absence below is the frame's doing.
+    expect(JSON.stringify(colour)).toContain(reason);
+    const prompts = logoPromptsOf(ready(saved));
+    expect(prompts).toHaveLength(4);
+    const sent = JSON.stringify(prompts);
+    expect(sent).toContain(entries.length === 0 ? "#2F6B4F" : "#2E3A87");
+    for (const text of TEXTS) expect(sent).not.toContain(text);
   });
 });
 

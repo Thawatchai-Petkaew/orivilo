@@ -95,6 +95,7 @@ New module `business/brand-color.ts`, pure. `keptOffers(offers)` walks the offer
 | Three greys | `text.primary`, `text.secondary`, `border.subtle` of the grey set the personality gives today | Their dark values                                                                                                                                                                                                    |
 | Background  | `surfaceCanvasOf(neutral, canvas)`                                                            | Its dark value                                                                                                                                                                                                       |
 
+- A colour that `classifyHex` calls ink has no hue worth naming, so its value for dark grounds is a grey, not a lifted hue (since 2026-12-25): a near black would else turn vivid.
 - Signature and text depend on the hex alone. A changed personality can move the greys, never the colour.
 - **Why 7 to 1 since 2026-12-24.** The Brand Book of 51 pages (ORV-361) puts this value where the prototype has its lilac: panels beside the colour, numerals and icons on dark. At 3 to 1 most colours kept their own hex, so the panels were one and the same colour, and small type could not stand in it. The owner's pictures show a lighter value (`#9FC2A6` for `#5A7D61`), and the prototype's own pair stands 5.9 to 1 on dark and 2.5 to 1 beside its violet.
 - Tried on 2026-12-24 with a scratch line: `#5A7D61` gives `#8CAC92`, `#FF6A00` gives `#FFA96B`, `#E53935` gives `#EF8986`, `#1B2A4A` gives `#8EA5D6`, `#2F6B4F` gives `#59B68B`, `#2E3A87` gives `#9AA3DD`, `#A65A3A` gives `#D2977E`; `#BFDDF0` and `#FFF6CC` stay. The test measures the whole grid again: no value under 7 to 1 on any dark background, and no text on it under 4.5 to 1.
@@ -110,6 +111,8 @@ First match:
 2. Offer 1 of the stored draft: the draft made from what holds now, else the newest one, then marked out of date.
 3. The signature the rules decided against the competitors' colours.
 4. None.
+
+With several stored drafts and none made from what holds now, line 2 takes the newest one, which need not be the one that stood before the edit. A drafted colour that nobody picked can so change with no press, and the logo is then marked out of date. Which draft last stood is not recorded, so row 9 does not cover this case. A picked colour never moves.
 
 So line 1 of `colour-carry-1` stays, line 2 is new, its line 2 becomes line 3, and its lines 3 and 4 end: no family is guessed from the personality alone any more. `colourCarryOf` and `CarriedColour` move from `expression.ts` to `brand-color.ts`, since the palette needs `ownColourOf` from there.
 
@@ -181,7 +184,9 @@ A missing positioning or core idea never stops it: it is sent as `null`. The but
 - `colourValue` in `view.ts` counts greys alone as a held colour today. It has to read `carried`, or the step would count as filled before it ran.
 - **Cost.** 15,000 millionths join `RUN_TEXT_ESTIMATES`. Inferred, not measured. With the logo's price of ORV-364 (223,680 a round) the whole run is 274,680, shown as US$0.28; it was 264,600 and US$0.27 before that price.
 - **Limits stay.** One brand uses 4 of 10 `ai-read` units an hour, under the half that the test of the run notes allows.
-- A run agreed before this step never pays for it. Its logo then waits, and the board offers the colour step with its cost.
+- A run agreed before this step never pays for it. Its logo then waits, and the board offers the colour step with its cost. The offer also lists each agreed step the press sets free, here the logo, with its cost: `{ steps: [color, logo] }`, 238,680, 24 cents.
+- **The rules' colour is not the step's result** (row 8). In a run whose consent holds `color`, a colour whose standing is by `rules` reads as `none` for the `color` step and for the logo's wait, until the newest `color` claim, the run's or a person's, has ended or gone silent past its 120 s. Competitors' colours saved early therefore never fill the step, and after a failed try the logo goes on in the rules' colour. A consent without `color` reads as before, and the node's standing and the progress count stay as the board shows them. `view.ts` passes this as `RunInput.byRules`, which holds Colour alone.
+- **A failed press says why** (row 6). A filled step keeps the reason and the retry time of its newest claim when that claim was a person's press, also when every node it fills is theirs.
 
 ## 8. The state of the node, and who reads what
 
@@ -196,9 +201,11 @@ The colour row of `node-standing-1`:
 | The rules' signature                | As the run notes have it for a rule-made node | `rules`  | None                                                 |
 | None                                | `none`                                        | None     | None                                                 |
 
+`again` and the `draft` control are held while what the step rests on is out of date: after a changed positioning, a personality that AI drafted has to be drafted again before new colours are offered (row 9).
+
 The state line is `given` with an entry, `awaitingChoice` with a draft and none, else as today. Once the person has given a colour, `ownStatus` is `given`, so the node lists what is not agreed yet under `unchecked` like any other answer.
 
-**Words of today's screen that stop being true** (task U1, until the screens of U2): `business.color.own.label` no longer says the rules' result stands beside the own colour (th "สีนี้คุณเลือกเอง ใช้เป็นสีของแบรนด์ ไม่ได้มาจากกฎ", en "Your own choice, and your brand's colour. The rules did not pick it."; it takes the place of the ORV-314 row). The Colour step and the guidebook show no empty signature field for a brand with another colour.
+**Words of today's screen that stop being true** (task U1, until the screens of U2): `business.color.own.label` no longer says the rules' result stands beside the own colour (th "สีนี้คุณเลือกเอง ใช้เป็นสีของแบรนด์ ไม่ได้มาจากกฎ", en "Your own choice, and your brand's colour. The rules did not pick it."; it takes the place of the ORV-314 row). The Colour step and the guidebook show no empty signature field for a brand with another colour. `needsPersonality` is true only after a skip of the personality, and the guidebook leaves its note out once a person has given a colour.
 
 **The view's Colour node** gains:
 
@@ -227,7 +234,7 @@ The state line is `given` with an entry, `awaitingChoice` with a draft and none,
 
 **As run on 2026-12-25** (approved in ORV-360 comment 11526). The trial on the free credit and the recorded run each kept three offers of five in 18 of 18 cases; the only offers dropped were second ones of a family. No clause of the bounds was met, so the prompt stays `color-prompt-1`.
 
-**The time limit rises to 45 s.** The 36 answers took 3.5 to 19.0 s, and nine of the Thai ones over 14 s, against a limit of 20 s that would then have refused some of them after they were paid for. `runTextDraft` gains one optional key, `timeoutMs`; 20 s stays the default for the other jobs. 45 s stays under the page's 90 s and the 120 s a claim of the run lives. The recorder's abort follows. The trial on the direct path (`scripts/probe/anthropic-direct.mjs`) keeps its own 20 s.
+**The time limit rises to 45 s.** The 36 answers took 3.5 to 19.0 s, and nine of the Thai ones over 14 s, against a limit of 20 s that would then have refused some of them after they were paid for. `runTextDraft` gains one optional key, `timeoutMs`; 20 s stays the default for the other jobs. 45 s stays under the board page's `maxDuration` and the 120 s a claim of the run lives. The recorder's abort follows. The trial on the direct path (`scripts/probe/anthropic-direct.mjs`) keeps its own 20 s.
 
 **Marks, by an AI agent** (not a person): of 54 kept offers, the reason is faithful in 30, adds a claim in 14 and is unclear in 10; the name fits the hex in 49, does not in 4 and is unclear in 1. Most added claims are an object, a place or a feeling the owner never wrote.
 
@@ -244,8 +251,8 @@ The state line is `given` with an entry, `awaitingChoice` with a draft and none,
 | 54 kept offers      | `color-prompt-1` | `color-prompt-3` |
 | ------------------- | ---------------- | ---------------- |
 | Reason faithful     | 30               | 42               |
-| Reason adds a claim | 14               | 6                |
-| Reason unclear      | 10               | 6                |
+| Reason adds a claim | 14               | 7                |
+| Reason unclear      | 10               | 5                |
 | Name fits the hex   | 49               | 54               |
 | Name does not fit   | 4                | 0                |
 | Name unclear        | 1                | 0                |
@@ -256,7 +263,7 @@ The two runs were marked in separate sittings, so the difference shows a directi
 - `en-i2`, offer 3: "A deep, calm blue that goes with the hard daily work of building sites." The owner said neither that the work is hard nor that the service is daily.
 - `en-03`, offer 2: "This is the colour of harbour water." It gives the water of a night walk a teal nobody wrote.
 
-Six of 54 add a claim, within the eight that would put a line of the prompt at fault, so the marks gave no reason to change it.
+Seven of 54 add a claim (`en-04`, offer 3, which calls the stand small, was first marked unclear and was set right on 2026-12-25), within the eight that would put a line of the prompt at fault, so the marks gave no reason to change it.
 
 **The eight drops of the third run, and `color-prompt-4` (2026-12-25).** "Kept three in 18 of 18" hid that the `text` check had dropped 8 of the 90 offers, in 7 cases. Each stood between the two inks, from 4.08 to 4.37 to 1 against white:
 

@@ -443,7 +443,10 @@ function colorItem(view: BusinessView): GuidebookItem {
   const open = node.signatureOpen;
   const notes: GuidebookNote[] = [];
   if (asks && open?.why === "waitsForLineup") notes.push({ key: "business.color.waitsForLineup" });
-  if (asks && node.needsPersonality) notes.push({ key: "business.color.needsPersonality" });
+  // The note explains the signature field, which a brand with its own colour has none of.
+  if (asks && node.needsPersonality && node.by === null) {
+    notes.push({ key: "business.color.needsPersonality" });
+  }
   if (asks && open?.why === "bothCrowded") {
     notes.push({ key: "business.color.bothCrowded", first: open.first, second: open.second });
   }

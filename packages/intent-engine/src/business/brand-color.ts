@@ -114,8 +114,8 @@ export function cautionsOf(hex: string, audit: LineupAudit | null): ColourCautio
   };
 }
 
-/** The hex with its HSL lightness raised by `points` of 100. */
-function lighter(hex: string, points: number): string {
+/** The hex with its HSL lightness raised by `points` of 100. With `grey`, the hue is dropped. */
+function lighter(hex: string, points: number, grey: boolean): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [
     number,
     number,
@@ -125,7 +125,7 @@ function lighter(hex: string, points: number): string {
   const min = Math.min(r, g, b);
   const delta = max - min;
   const from = (max + min) / 2;
-  const saturation = delta === 0 ? 0 : delta / (1 - Math.abs(2 * from - 1));
+  const saturation = grey || delta === 0 ? 0 : delta / (1 - Math.abs(2 * from - 1));
   // The hue in sixths of the circle.
   let sector = 0;
   if (delta !== 0) {
@@ -153,11 +153,14 @@ const DARK_VALUE_APART = 1.5;
 /**
  * The value for dark grounds (ORV-361 design section 3): a colour that reaches 7 to 1 on the dark
  * canvas keeps its hex, every other one takes the first lighter value of its hue that reaches 7
- * there and stands 1.5 from the colour itself.
+ * there and stands 1.5 from the colour itself. An ink has no hue worth naming (`classifyHex`), so its
+ * value is a grey: a near black's HSL saturation is close to full and would make it vivid.
  */
 function darkValueOf(hex: string): string {
   const ratio = (a: string, b: string) => contrastRatio(a.slice(1), b.slice(1));
   if (ratio(hex, DARK_CANVAS) >= DARK_VALUE_MIN) return hex;
+  const family = classifyHex(hex);
+  const grey = family === "ink" || family === "paper";
   let value = hex;
   // Ends at white at the latest, which reads on the dark canvas and stands apart from such a colour.
   for (
@@ -165,7 +168,7 @@ function darkValueOf(hex: string): string {
     ratio(value, DARK_CANVAS) < DARK_VALUE_MIN || ratio(value, hex) < DARK_VALUE_APART;
     points += 1
   ) {
-    value = lighter(hex, points);
+    value = lighter(hex, points, grey);
   }
   return value;
 }

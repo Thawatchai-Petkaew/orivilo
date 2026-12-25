@@ -17,7 +17,7 @@ import {
   type FoundationResult,
   type MarkRef,
 } from "./foundation-marks";
-import { newestByNode, storedEntrySchema, type StoredEntry } from "./foundation";
+import { newestByNode, personalityNow, storedEntrySchema, type StoredEntry } from "./foundation";
 import { AI_MODELS } from "../openrouter";
 import { STAND_IN_LINEUP } from "../color-fixtures";
 import { COLOR_KNOWLEDGE_IDS } from "../color-knowledge";
@@ -3253,5 +3253,80 @@ describe("the colour node with offers (ORV-363)", () => {
     const pick = frame(withEntry(picked("#2E3A87", 2)));
     expect(pick).toMatchObject({ colour: "#2E3A87", signature: null });
     expect(pick).not.toHaveProperty("drafts");
+  });
+});
+
+// ORV-363: once a colour is given the node is never blocked, and it still asks for the personality
+// only after a skip.
+describe("a given colour over a personality that is not the person's", () => {
+  const own = fx.entry({
+    id: "o",
+    node: "color",
+    kind: "own",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    payload: { hex: "#7A22C7" },
+  });
+  const drafted: StoredBrandDraft = {
+    id: "9a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d",
+    job: "brand-draft",
+    intakeId: fx.NEWEST,
+    modelId: "stand-in/model",
+    adapter: { id: "brand-draft", version: "1" },
+    promptVersion: "brand-prompt-1",
+    options: ["one", "two", "three"].map((statement) => ({ statement, quotes: [] })),
+    brand: {
+      personality: {
+        words: ["warm", "plain", "steady"],
+        never: "rushed",
+        axes: { playful: 50, expressive: 50, structured: 50, warm: 50, premium: 50 },
+      },
+      on: { positioning: fx.STATEMENT },
+    },
+  };
+  const colorOfView = (saved: SavedBusiness) => {
+    const found = toBusinessView(saved).foundation.find((n) => n.id === "color");
+    if (found?.id !== "color") throw new Error("no colour node");
+    return found;
+  };
+
+  it("does not ask with a drafted personality, or with none yet", () => {
+    const base = fx.project("agreed", [own]);
+    expect(colorOfView({ ...base, brandDraft: drafted }).needsPersonality).toBe(false);
+    expect(colorOfView(base).needsPersonality).toBe(false);
+  });
+
+  it("asks after a skip", () => {
+    const skipped = fx.project("agreed", [fx.PERSONALITY_SKIPPED(), own]);
+    expect(colorOfView(skipped).needsPersonality).toBe(true);
+  });
+
+  // Row 9: new colours are offered once the personality they rest on has been drafted again.
+  it("offers no new colours while an AI-drafted personality is out of date, and does after", () => {
+    const personality = personalityNow(newestByNode([]), drafted);
+    const colours: StoredColorDraft = {
+      job: "color-draft",
+      id: "0c000000-0000-4000-8000-000000000001",
+      intakeId: fx.NEWEST,
+      modelId: "stand-in/model",
+      adapter: { id: "color-draft", version: "1" },
+      promptVersion: "color-prompt-1",
+      options: ["#2F6B4F", "#2E3A87"].map((hex) => ({
+        hex,
+        name: "A name",
+        reason: "A reason.",
+        quote: { answer: "value", start: 0, end: 1, text: "v" },
+      })),
+      brand: {
+        on: { positioning: "Before", personality, coreIdea: "one" },
+      },
+    };
+    const before = { ...drafted, brand: { ...drafted.brand, on: { positioning: "Before" } } };
+    const saved = fx.project("agreed", []);
+    const moved = colorOfView({ ...saved, brandDraft: before, colorDraft: colours });
+    expect(moved.standing).toMatchObject({ is: "changed", by: "ai", again: null });
+    expect(moved.controls).not.toContain("draft");
+    const redrafted = colorOfView({ ...saved, brandDraft: drafted, colorDraft: colours });
+    expect(redrafted.standing).toMatchObject({ is: "changed", again: "color" });
+    expect(redrafted.controls).toContain("draft");
   });
 });

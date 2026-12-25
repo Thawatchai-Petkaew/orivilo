@@ -732,3 +732,53 @@ describe("setRun and readRun", () => {
     expect(loaded.view.run).toMatchObject({ events: 1, state: "on", next: "positioning" });
   });
 });
+
+// ORV-363 row 8: competitors' colours may be saved at any time, so the rules may work out a colour
+// before the run reaches the step. That colour is not the step's result, and is never drawn with.
+describe("competitors' colours given before the run reaches colour", () => {
+  const consent = { ...started, steps: ["positioning", "brand", "color", "logo"] };
+  const lineup = entry("competitive-frame", "lineup", { lineup: STAND_IN_LINEUP });
+  const given = [
+    entry("identity-frame", "given", {
+      axes: { playful: 50, expressive: 50, structured: 50, warm: 50, premium: 50 },
+    }),
+    entry("core-idea", "written", { statement: "My own idea" }),
+    lineup,
+  ];
+  const at = (over: Over) => opened({ events: [consent], choice: written("Ours"), ...over });
+  const colorEnded = (by: "run" | "person") => [
+    consent,
+    { kind: "claimed", id: "k", step: "color", by, at: NOW - 900 },
+    { kind: "ended", claimId: "k", outcome: "ai-failed", retryAt: null, at: NOW - 800 },
+  ];
+
+  it.each([
+    ["a drafted personality", { foundation: [lineup], brandDraft: draftOn("Ours") }],
+    ["a personality and core idea the person gave", { foundation: given }],
+  ])("asks AI for colours, and draws no logo yet, with %s", async (_name, over) => {
+    state.opened = at(over);
+    expect(await auto("logo")).toEqual(NOT_NOW);
+    expect(await auto("color")).toEqual(STARTED);
+  });
+
+  it.each(["run", "person"] as const)(
+    "draws in the rules' colour once a claim by the %s has failed",
+    async (by) => {
+      state.opened = at({ events: colorEnded(by), foundation: given });
+      expect(await auto("logo")).toEqual(STARTED);
+    },
+  );
+
+  it("holds the run on an out-of-date drafted personality beside the person's core idea", async () => {
+    const idea = entry("core-idea", "written", { statement: "My own idea" });
+    state.opened = at({ foundation: [lineup, idea], brandDraft: draftOn("Before") });
+    expect(await auto("logo")).toEqual(NOT_NOW);
+    expect(await auto("color")).toEqual(NOT_NOW);
+  });
+
+  it("keeps the colour of a run that did not agree to the step", async () => {
+    state.opened = at({ events: [started], foundation: given });
+    expect(await auto("color")).toEqual(NOT_NOW);
+    expect(await auto("logo")).toEqual(STARTED);
+  });
+});

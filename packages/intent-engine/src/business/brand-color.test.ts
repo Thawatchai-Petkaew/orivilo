@@ -410,3 +410,18 @@ describe("swatchInkOf", () => {
     HEAVY_TIMEOUT,
   );
 });
+
+// The value for dark grounds of a colour with no hue worth naming (`ink`, `paper`) has none either.
+describe("the dark value of an ink and a paper colour", () => {
+  const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+  it.each(["#0D0208", "#001219", "#0A0A0A", "#1A1C22", "#7A8898"])("lifts %s to a grey", (hex) => {
+    const { dark } = brandPaletteOf(hex, "warm", "soft").signature;
+    expect(new Set(channels(dark)).size, dark).toBe(1);
+    expect(contrastRatio(dark.slice(1), "1C1915")).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each(["#F5F6F8", "#FDFCF8"])("keeps the hex of the paper %s", (hex) => {
+    expect(brandPaletteOf(hex, "warm", "soft").signature.dark).toBe(hex);
+  });
+});
