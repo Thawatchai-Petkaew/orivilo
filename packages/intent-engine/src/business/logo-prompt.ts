@@ -31,8 +31,10 @@ function partsOf(hex: string) {
 }
 
 /** The word with no tone in front of it, for the hues that read the same at every chroma. */
-function baseWordOf(hue: number, depth: Depth): string {
-  if (hue >= 345 || hue < 15) return "red";
+function baseWordOf(hue: number, depth: Depth, chroma: number): string {
+  // A deep crimson reads red from further round the wheel: wine, maroon. From a lightness of 0.45
+  // these hues never get here up to 345, since they are pink by then.
+  if (hue >= 338 || hue < 10) return "red";
   if (hue < 39) return "orange";
   if (hue < 48) return "gold";
   if (hue < 70) return "yellow";
@@ -42,8 +44,8 @@ function baseWordOf(hue: number, depth: Depth): string {
   if (hue < { dark: 195, mid: 180, light: 185 }[depth]) return "teal";
   if (hue < 205 && depth !== "light") return "cyan blue";
   if (hue < 255) return "blue";
-  // A dark or light red violet still reads purple; a bright one reads magenta.
-  if (hue < (depth === "mid" ? 290 : 310)) return "purple";
+  // A red violet still reads purple; a vivid one at mid depth reads magenta.
+  if (hue < (depth === "mid" && chroma >= 0.8 ? 290 : 310)) return "purple";
   return "magenta";
 }
 
@@ -69,10 +71,10 @@ export function logoColourNameOf(hex: string): string {
   ) {
     return "pink";
   }
-  const word = baseWordOf(hue, depth);
-  if (word === "orange" && (depth === "dark" || muted || (depth === "mid" && lightness < 0.45))) {
-    return "brown";
-  }
+  const word = baseWordOf(hue, depth, chroma);
+  // A vivid orange stays orange at a lower lightness than a dull one, which reads brown.
+  const deep = depth === "mid" && lightness < 0.45 && chroma < 0.68;
+  if (word === "orange" && (depth === "dark" || muted || deep)) return "brown";
   if ((word === "orange" || word === "gold") && depth === "light" && chroma < 0.35) return "beige";
   if (word === "gold" && muted) return "brown";
   if (word === "yellow" && depth === "dark") return "olive";

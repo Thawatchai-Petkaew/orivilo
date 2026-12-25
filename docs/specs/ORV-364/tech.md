@@ -45,22 +45,22 @@ On `develop` as it stands the same value is `own.hex`, else the light `brand.sig
 
 **The plain name, `colour-name-1`.** The word a person would use for the hex, from a closed list, with bounds of its own (review R1-1). Lightness is (max + min) / 510 and chroma (max - min) / 255. Under a lightness of 0.36 the depth is dark, from 0.66 light, else mid.
 
-| Hue in degrees | Word (dark depth puts `dark` in front, light `light`; mid under a chroma of 0.35 `muted`)    |
-| -------------- | -------------------------------------------------------------------------------------------- |
-| 345 to 15      | red. From a lightness of 0.75: pink                                                          |
-| 15 to 39       | orange. Dark, muted, or mid under a lightness of 0.45: brown. Light under chroma 0.35: beige |
-| 39 to 48       | gold. Muted: brown. Light under chroma 0.35: beige                                           |
-| 48 to 70       | yellow. Dark: olive                                                                          |
-| 70 to 95       | yellow green                                                                                 |
-| 95 to 165      | green                                                                                        |
-| 165 upward     | teal, to 195 when dark, 180 when mid, 185 when light                                         |
-| then to 205    | cyan blue (not when light)                                                                   |
-| to 255         | blue                                                                                         |
-| to 290 or 310  | purple: to 290 when mid, to 310 when dark or light                                           |
-| to 325         | magenta                                                                                      |
-| 325 to 345     | magenta. From a lightness of 0.45: pink                                                      |
+| Hue in degrees | Word (dark depth puts `dark` in front, light `light`; mid under a chroma of 0.35 `muted`)               |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| 345 to 10      | red, from 338 under a lightness of 0.45. From a lightness of 0.75: pink, to hue 15                      |
+| 10 to 39       | orange. Dark, muted, or mid under lightness 0.45 and chroma 0.68: brown. Light under chroma 0.35: beige |
+| 39 to 48       | gold. Muted: brown. Light under chroma 0.35: beige                                                      |
+| 48 to 70       | yellow. Dark: olive                                                                                     |
+| 70 to 95       | yellow green                                                                                            |
+| 95 to 165      | green                                                                                                   |
+| 165 upward     | teal, to 195 when dark, 180 when mid, 185 when light                                                    |
+| then to 205    | cyan blue (not when light)                                                                              |
+| to 255         | blue                                                                                                    |
+| to 290 or 310  | purple: to 290 when mid with a chroma of 0.8 or more, else to 310                                       |
+| to 325         | magenta                                                                                                 |
+| 325 to 345     | magenta. From a lightness of 0.45: pink. Under it, red from 338                                         |
 
-Under a chroma of 0.12 there is no hue to name: `black` under a lightness of 0.2, `dark grey` under 0.5, `light grey` under 0.9, else `white`; a warm one (hue 20 to 70, chroma from 0.02) from a lightness of 0.85 reads `cream`. Examples: `#0000FF` blue, `#000080` dark blue, `#00704A` dark green, `#C5A059` gold, `#5E7A0C` dark yellow green, `#6B4226` brown, `#8A9A5B` muted yellow green, `#D8C3A5` beige. `colour-name.test.ts` holds 151 named colours, the CSS names among them, and walks the hue wheel at three depths.
+Under a chroma of 0.12 there is no hue to name: `black` under a lightness of 0.2, `dark grey` under 0.5, `light grey` under 0.9, else `white`; a warm one (hue 20 to 70, chroma from 0.02) from a lightness of 0.85 reads `cream`. Examples: `#0000FF` blue, `#000080` dark blue, `#00704A` dark green, `#C5A059` gold, `#5E7A0C` dark yellow green, `#6B4226` brown, `#8A9A5B` muted yellow green, `#D8C3A5` beige. `colour-name.test.ts` holds 151 named colours, the CSS names among them, the 17 common brand colours of review 2 and both sides of its bounds, and walks the hue wheel at three depths.
 
 **The colour line.** "Reads on white" means a contrast with white of 3 or more, the floor the `page` check of `own-colour-checks-1` already uses. Every offer of ORV-363 reads, since it passed that floor on a ground no lighter than white. Of today's families magenta reads; lime (1.21) and cyan (2.04) do not. The person's hex is never changed.
 
@@ -257,6 +257,7 @@ PR 1 is T1, T2 and the run: rows 2, 3 and 5 to 9. It does not merge before the r
 
 - **PR 1 stands on ORV-368's engine task**, so it merges after that PR. Should that PR be late, T1 reads `own` and `roles` on `develop` instead (section 2) and leaves section 7 to whichever comes second.
 - **Before ORV-363 merges**, all of PR 1 can be built, run and merged: an own colour and today's families give it a hex. PR 2 can be built but not merged. Without ORV-363 the Colour step still stops at "Give competitors' colours", and with the new order the bar would never reach the logo.
+- **To staging with ORV-363** (review 2, R1-4). This card goes to staging together with ORV-363. At that merge ORV-363's line of `logoFrameOf` is taken, and with it go the three places that pin this card's line: the test "draws in the own colour and names it a draft while the rules decide no signature" in `standing.test.ts`, `drafted: true` in `logo-mark-text.test.ts` with the comment on that case's family, and the third condition of **When `drafts` names `color`** (section 2).
 - T3 needs no design of its own: the offer uses the parts the bar has. The designer looks at it in the visual QA.
 - ORV-369 reads `frame.signature` in `chat-board.ts`. One line lets the chat say `frame.colour`; whichever merges second adds it.
 
