@@ -610,7 +610,11 @@ function ReadyBoard({
       const over = part.getBoundingClientRect();
       return over.left <= left && over.right >= right && over.top <= top && over.bottom >= bottom;
     });
-    const seen = movingToCard.current || (left < right && top < bottom && !under);
+    // A card on its way into the free part counts as seen, but not where the list has come back as
+    // the node closed: that way was worked out without the list, so the card is judged as it stands.
+    const listCameBack = side && width < LIST_OPEN_FROM && listShown;
+    const seen =
+      (movingToCard.current && !listCameBack) || (left < right && top < bottom && !under);
     quietFocus.current = true;
     (seen ? card : canvas).focus({ preventScroll: true });
     quietFocus.current = false;

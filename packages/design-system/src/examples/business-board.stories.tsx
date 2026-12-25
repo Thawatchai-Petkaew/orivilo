@@ -948,6 +948,86 @@ async function viewersPlay(canvasElement: HTMLElement, m: Messages, view: Busine
   for (const id of BUSINESS_NODES) await readNode(canvasElement, m, view, id);
 }
 
+/**
+ * Design section 12, under 1240 px: the list and a node take turns, so the list comes back as the
+ * node closes. A card wholly under it gives its focus to the canvas and the view stays, also when
+ * the node closes while the board still glides to the card. A card partly under it keeps its focus.
+ */
+export const CardUnderReturningList: Story = {
+  play: async ({ canvasElement }) => {
+    await atWindow(1200, 900, async () => {
+      await boardReady(canvasElement);
+      const list = () => canvasElement.querySelector<HTMLElement>("[data-board-list]");
+      const node = () => nodeEl(canvasElement, "situation");
+      const card = () => node().getBoundingClientRect();
+      const listBox = () =>
+        ((list() as HTMLElement).closest(".ds-card") as HTMLElement).getBoundingClientRect();
+      const canvas = () => canvasElement.querySelector(".ds-board");
+      await waitFor(() => expect(list()).not.toBeNull());
+      // Where the list stands, read while it stands: it is put away while a node is open.
+      const stood = listBox();
+      // Pans until the card ends `px` past the list's end. A scroll pans by half its delta.
+      const panTo = async (px: number) => {
+        await settled(canvasElement);
+        const end = stood.right + px;
+        const deltaX = 2 * (card().right - end);
+        const pane = canvasElement.querySelector(".react-flow__pane") as HTMLElement;
+        pane.dispatchEvent(
+          new WheelEvent("wheel", { deltaX, deltaY: 1, bubbles: true, cancelable: true }),
+        );
+        await waitFor(() => expect(Math.abs(card().right - end)).toBeLessThan(2));
+      };
+      const listBack = async () => {
+        await noDialog();
+        await waitFor(() => expect(list()).not.toBeNull());
+        await settled(canvasElement);
+      };
+      const whollyUnder = async () => {
+        const over = listBox();
+        await expect(over.left).toBeLessThanOrEqual(card().left);
+        await expect(over.right).toBeGreaterThanOrEqual(card().right);
+        await expect(over.top).toBeLessThanOrEqual(card().top);
+        await expect(over.bottom).toBeGreaterThanOrEqual(card().bottom);
+      };
+
+      // Closed at once, while the board has not yet come to rest on the card it moves to.
+      await panTo(-8);
+      await settled(canvasElement);
+      await userEvent.click(node());
+      await userEvent.keyboard("{Escape}");
+      await listBack();
+      await whollyUnder();
+      await expect(document.activeElement).toBe(canvas());
+
+      // The board has come to rest before the node closes.
+      await userEvent.click(
+        within(list() as HTMLElement).getByRole("button", {
+          name: new RegExp(th.business.node.situation),
+        }),
+      );
+      await dialogNamed(th.business.node.situation);
+      await expect(list()).toBeNull();
+      await panTo(-8);
+      await settled(canvasElement);
+      const before = viewportOf(canvasElement);
+      await userEvent.keyboard("{Escape}");
+      await listBack();
+      await whollyUnder();
+      await expect(document.activeElement).toBe(canvas());
+      await expect(viewportOf(canvasElement)).toBe(before);
+
+      // Partly under the list, closed at once: the card keeps its focus.
+      await panTo(40);
+      await userEvent.click(node());
+      await userEvent.keyboard("{Escape}");
+      await listBack();
+      await expect(card().left).toBeLessThan(listBox().right);
+      await expect(card().right).toBeGreaterThan(listBox().right);
+      await expect(document.activeElement).toBe(node());
+    });
+  },
+};
+
 /** Every node's view, Thai project. A full intake leaves every node not confirmed. */
 export const Viewers: Story = {
   play: async ({ canvasElement }) => {
