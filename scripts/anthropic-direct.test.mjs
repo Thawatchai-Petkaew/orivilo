@@ -2,8 +2,10 @@
 // calls the network or a model; the only key is the stand-in `test-key`.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { describe, it } from "node:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it, mock } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   ANTHROPIC_MODELS,
@@ -13,6 +15,7 @@ import {
   computedCostMicroUsd,
   costTotals,
   parseDirectArgs,
+  runDirect,
 } from "./probe/anthropic-direct.mjs";
 
 // The engine is TypeScript; the adapter import above has registered the hook that lets node load it.
@@ -27,9 +30,12 @@ const {
   LLM_ANSWER_JSON_SCHEMA,
   POSITIONING_ANSWER_JSON_SCHEMA,
   POSITIONING_DRAFT_MAX_TOKENS,
+  VERBAL_ANSWER_JSON_SCHEMA,
+  VERBAL_DRAFT_MAX_TOKENS,
   draftBrand,
   draftColors,
   draftPositioning,
+  draftVerbal,
   interpretBrief,
   llmInterpreter,
   openRouterBody,
@@ -125,11 +131,24 @@ describe("ORV-359 row 1: sends the engine's request", () => {
     {
       name: "color-draft",
       max: COLOR_DRAFT_MAX_TOKENS,
-      expectedMax: 3000,
+      expectedMax: 4500,
       schema: COLOR_ANSWER_JSON_SCHEMA,
       run: (send) => {
         const [first] = cases("color-eval/cases.json");
         return draftColors(
+          { intake: first.answers, intakeId: "a", sources: first },
+          { complete: send, model: MODEL },
+        );
+      },
+    },
+    {
+      name: "verbal-draft",
+      max: VERBAL_DRAFT_MAX_TOKENS,
+      expectedMax: 4000,
+      schema: VERBAL_ANSWER_JSON_SCHEMA,
+      run: (send) => {
+        const [first] = cases("verbal-eval/cases.json");
+        return draftVerbal(
           { intake: first.answers, intakeId: "a", sources: first },
           { complete: send, model: MODEL },
         );
@@ -193,6 +212,42 @@ describe("ORV-359 row 1: sends the engine's request", () => {
     const signal = AbortSignal.timeout(20_000);
     await complete({ fetch, signal: () => signal })(REQUEST);
     assert.equal(calls[0].init.signal, signal);
+  });
+});
+
+describe("ORV-376: the time of one call of a run", () => {
+  it("aborts after 20 s unless the run gives its own time", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "orv376-direct-"));
+    const timeout = mock.method(AbortSignal, "timeout");
+    try {
+      for (const [name, options] of [
+        ["default", {}],
+        ["own", { abortMs: 60_000 }],
+      ]) {
+        await runDirect({
+          plan: { model: MODEL, ids: ["a", "b"], confirm: true, out: join(dir, `${name}.json`) },
+          env: { ANTHROPIC_API_KEY: KEY },
+          fetch: fakeFetch().fetch,
+          write: () => undefined,
+          job: "test",
+          cases: [{ id: "a" }, { id: "b" }],
+          sonnetEstimate: 13_000,
+          maxTokens: 100,
+          runCase: async (testCase, send) => {
+            await send(REQUEST);
+            return "read";
+          },
+          ...options,
+        });
+      }
+      assert.deepEqual(
+        timeout.mock.calls.map((call) => call.arguments[0]),
+        [20_000, 20_000, 60_000, 60_000],
+      );
+    } finally {
+      timeout.mock.restore();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -456,6 +511,7 @@ describe("ORV-359: the schemas fit the 5.5 limits", () => {
       BUSINESS_ANSWER_JSON_SCHEMA,
       POSITIONING_ANSWER_JSON_SCHEMA,
       BRAND_ANSWER_JSON_SCHEMA,
+      VERBAL_ANSWER_JSON_SCHEMA,
     ]) {
       let unions = 0;
       walk(schema, (node) => {

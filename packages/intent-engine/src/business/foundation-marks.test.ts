@@ -95,6 +95,10 @@ const newestOf = (some: Partial<NewestByNode> = {}): NewestByNode => ({
   typography: null,
   "logo-type": null,
   color: null,
+  "verbal-vision": null,
+  "verbal-values": null,
+  "verbal-voice": null,
+  "verbal-messages": null,
   ...some,
 });
 /** Every node's own status, open unless named. */
@@ -1033,16 +1037,10 @@ describe("entry allowed", () => {
     ] as const) {
       expect(entryAllowed(entryOf, withOwn), entryOf.node).toBe(entryAllowed(entryOf, DECIDED));
     }
+    // A colour the person gave is an answer of theirs (ORV-363 tech notes section 8).
     expect(
       foundationState({ state: "confirmed", skipped: false }, [personality, ownColour]).own.color,
-    ).toBe("open");
-    expect(
-      foundationState({ state: "confirmed", skipped: false }, [
-        personality,
-        lineup(STAND_IN_LINEUP.map((row) => row.hex)),
-        ownColour,
-      ]).own.color,
-    ).toBe("derived");
+    ).toBe("given");
     expect(newestByNode([ownColour]).color).toEqual(ownColour);
   });
 });
@@ -1932,4 +1930,19 @@ describe("the colour can be saved again (ORV-363)", () => {
     expect(giveOwnOffered(foundationState(agreedGate, [given]))).toBe(true);
     expect(giveOwnOffered(foundationState(agreedGate, [given, picked]))).toBe(false);
   });
+});
+
+// ORV-376 tech notes section 5: nothing waits for the brand words, and they wait for nothing.
+describe("allowed brand words", () => {
+  it.each(["verbal-vision", "verbal-values", "verbal-voice", "verbal-messages"] as const)(
+    "%s, on a project with nothing answered",
+    (node) => {
+      expect(
+        entryAllowed(
+          { node, kind: "given" },
+          foundationState({ state: "open", skipped: false }, []),
+        ),
+      ).toBe(true);
+    },
+  );
 });

@@ -1,6 +1,12 @@
 import { type Limit, LIMITS, type Subject } from "@orivilo/auth";
 import { captureLines, expectLineShape } from "@orivilo/auth/log-testing";
-import { STAND_IN_LINEUP, storedEntrySchema, storedIntakeSchema } from "@orivilo/intent-engine";
+import {
+  newestByNode,
+  personalityNow,
+  STAND_IN_LINEUP,
+  storedEntrySchema,
+  storedIntakeSchema,
+} from "@orivilo/intent-engine";
 import { AsyncResource } from "node:async_hooks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,6 +30,7 @@ const state = vi.hoisted(() => ({
   ends: [] as unknown[],
   sets: [] as unknown[],
   setThrows: null as unknown,
+  set: { status: "set" } as unknown,
   events: 0,
   readThrows: null as unknown,
   /** The callbacks `after` was given, bound to the request's context as Next binds them. */
@@ -67,6 +74,7 @@ const door = (name: string) => async (input: unknown) => {
 };
 vi.mock("./positioning-actions", () => ({ draftPositioning: door("positioning") }));
 vi.mock("./brand-draft-actions", () => ({ draftBrand: door("brand") }));
+vi.mock("../../server/color-door", () => ({ draftColors: door("color") }));
 vi.mock("./logo-actions", () => ({ drawLogoDrafts: door("logo") }));
 vi.mock("@orivilo/auth", async (importOriginal) => {
   const real = await importOriginal<typeof import("@orivilo/auth")>();
@@ -94,6 +102,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
         state.order.push("set");
         if (state.setThrows !== null) throw state.setThrows;
         state.sets.push({ workspaceId, input });
+        return state.set;
       },
       async read() {
         state.order.push("read");
@@ -152,6 +161,7 @@ type Over = {
   choice?: unknown;
   foundation?: unknown[];
   brandDraft?: unknown;
+  colorDraft?: unknown;
   noValue?: boolean;
 };
 const opened = (over: Over = {}) => ({
@@ -167,6 +177,7 @@ const opened = (over: Over = {}) => ({
   positioning: { intakeId: INTAKE_ID, choice: over.choice ?? null, draft: null },
   brandDraft: over.brandDraft ?? null,
   brandDraftUnreadable: false,
+  colorDraft: over.colorDraft ?? null,
   draftModels: {},
   foundation: over.foundation ?? [],
   logo: { newest: null, picked: null },
@@ -200,6 +211,7 @@ beforeEach(() => {
   state.ends = [];
   state.sets = [];
   state.setThrows = null;
+  state.set = { status: "set" };
   state.events = 0;
   state.readThrows = null;
   state.later = [];
@@ -402,6 +414,32 @@ describe("runStep: which step may be claimed", () => {
     expect(await press("logo")).toEqual(STARTED);
   });
 
+  // ORV-363 tech notes section 7.
+  it("claims the colour step for a person with a personality and no core idea, not for the run", async () => {
+    const over = {
+      choice: written("Ours"),
+      foundation: [entry("identity-frame", "skipped", {})],
+    };
+    state.opened = opened({ events: [{ ...started, steps: ["color"] }], ...over });
+    await refusedState(auto("color"));
+    state.order = [];
+    expect(await press("color")).toEqual(STARTED);
+  });
+
+  it("claims the colour step for the run once the personality and core idea are there", async () => {
+    state.opened = opened({
+      events: [{ ...started, steps: ["color"] }],
+      choice: written("Ours"),
+      brandDraft: draftOn("Ours"),
+    });
+    expect(await auto("color")).toEqual(STARTED);
+  });
+
+  it("claims no colour step with no personality at all", async () => {
+    state.opened = opened({ events: [started], choice: written("Ours") });
+    await refusedState(press("color"));
+  });
+
   it("claims the brand for the run with no value answer, and never the positioning", async () => {
     state.opened = opened({ events: [started], noValue: true });
     await refusedState(auto("positioning"));
@@ -410,7 +448,77 @@ describe("runStep: which step may be claimed", () => {
   });
 });
 
-const draftOn = (positioning: string) => ({
+// Review R6: the form asks for the name and the idea alone. Without a "value" answer a failed brand
+// step is tried again by a press, and the run goes on to the logo.
+describe("a failed brand step on a short form", () => {
+  const failed = (outcome: string) => [
+    started,
+    { kind: "claimed", id: "x", step: "brand", by: "run", at: NOW - 900 },
+    { kind: "ended", claimId: "x", outcome, retryAt: null, at: NOW - 800 },
+  ];
+
+  it.each(["ai-failed", "ai-rate-limited", "ai-spend-cap", "failed"])(
+    "takes the press after %s",
+    async (outcome) => {
+      state.opened = opened({ noValue: true, events: failed(outcome) });
+      expect(await press("brand")).toEqual(STARTED);
+    },
+  );
+
+  // ORV-363 tech notes section 7: the logo also waits for the brand's colour.
+  it("goes on to the colour, then to the logo, once the press has drafted the brand", async () => {
+    const consent = { ...started, steps: ["positioning", "brand", "color", "logo"] };
+    const events = [
+      consent,
+      ...failed("ai-failed").slice(1),
+      { kind: "claimed", id: "c-1", step: "brand", by: "person", at: NOW - 100 },
+      { kind: "ended", claimId: "c-1", outcome: "done", retryAt: null, at: NOW - 50 },
+    ];
+    state.opened = opened({ noValue: true, events: [consent, ...failed("ai-failed").slice(1)] });
+    state.door = async () => {
+      state.opened = opened({ noValue: true, events, brandDraft: draftOn(null) });
+      return { ok: true, value: {} };
+    };
+    await press("brand");
+    await runLater();
+    expect(await auto("logo")).toEqual(NOT_NOW);
+    expect(await auto("color")).toEqual(STARTED);
+    state.opened = opened({
+      noValue: true,
+      events,
+      brandDraft: draftOn(null),
+      colorDraft: colorDraftOfNow(),
+    });
+    expect(await auto("logo")).toEqual(STARTED);
+  });
+});
+
+/** A stored colour draft, which is all the logo step needs of the Colour node. */
+const colorDraftOfNow = () => ({
+  id: "co",
+  intakeId: INTAKE_ID,
+  createdAt: "2026-11-19T06:00:00.000Z",
+  modelId: "stand-in/model",
+  adapter: { id: "a", version: "1" },
+  promptVersion: "p",
+  job: "color-draft",
+  options: ["#2F6B4F", "#2E3A87"].map((hex) => ({
+    hex,
+    name: "Tea green",
+    reason: "A reason.",
+    quote: { answer: "idea", start: 0, end: 7, text: "Roasted" },
+  })),
+  // Made from what `draftOn(null)` holds, so the draft is up to date.
+  brand: {
+    on: {
+      positioning: null,
+      personality: personalityNow(newestByNode([]), draftOn(null) as never),
+      coreIdea: "one",
+    },
+  },
+});
+
+const draftOn = (positioning: string | null) => ({
   id: "bd",
   intakeId: INTAKE_ID,
   modelId: "stand-in/model",
@@ -565,34 +673,45 @@ describe("setRun and readRun", () => {
   // Review SEC-2: the offer's steps are consent only while the view still offers the same ones.
   it("adds the offered steps when the view offers the same now, in any order", async () => {
     state.opened = opened();
-    const offered = ["logo", "brand", "positioning"];
+    const offered = ["logo", "color", "brand", "positioning"];
     await setRun({ projectId: PROJECT_ID, to: "on", offered });
     expect(state.sets).toEqual([
-      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on", add: offered } },
+      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on", add: offered, seen: 0 } },
     ]);
   });
 
+  // Review SEC-3: an offer that no longer holds writes nothing. With the positioning agreed the view
+  // offers `brand` and `logo`.
   it.each([
-    ["fewer steps than the view offers", ["positioning", "brand"]],
-    ["a step repeated in place of another", ["positioning", "brand", "brand"]],
-  ])("adds nothing for %s", async (_name, offered) => {
+    ["fewer steps than the view offers", {}, ["positioning", "brand"]],
+    ["a step repeated in place of another", {}, ["positioning", "brand", "brand"]],
+    [
+      "a step more than the view offers",
+      { choice: written("Ours") },
+      ["positioning", "brand", "logo"],
+    ],
+    ["as many steps, but another one", { choice: written("Ours") }, ["positioning", "brand"]],
+    [
+      "an offer on a run that has since stopped",
+      {
+        events: [
+          { ...started, steps: ["positioning", "brand"] },
+          { kind: "stopped", at: NOW - 500 },
+        ],
+      },
+      ["logo"],
+    ],
+  ])("answers not-now and writes nothing for %s", async (_name, over, offered) => {
+    state.opened = opened(over);
+    expect(await setRun({ projectId: PROJECT_ID, to: "on", offered })).toEqual(NOT_NOW);
+    expect(state.sets).toEqual([]);
+  });
+
+  it("answers not-now when an event lands between the view and the write", async () => {
     state.opened = opened();
-    await setRun({ projectId: PROJECT_ID, to: "on", offered });
-    expect(state.sets).toEqual([
-      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on" } },
-    ]);
-  });
-
-  // With the positioning agreed the view offers `brand` and `logo`.
-  it.each([
-    ["a step more than the view offers", ["positioning", "brand", "logo"]],
-    ["as many steps, but another one", ["positioning", "brand"]],
-  ])("adds nothing for %s", async (_name, offered) => {
-    state.opened = opened({ choice: written("Ours") });
-    await setRun({ projectId: PROJECT_ID, to: "on", offered });
-    expect(state.sets).toEqual([
-      { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on" } },
-    ]);
+    state.set = { status: "not-now" };
+    const offered = ["positioning", "brand", "logo"];
+    expect(await setRun({ projectId: PROJECT_ID, to: "on", offered })).toEqual(NOT_NOW);
   });
 
   it("opens no project for a press with no offer", async () => {
@@ -611,5 +730,55 @@ describe("setRun and readRun", () => {
     const loaded = await loadProject(PROJECT_ID);
     if (loaded.access !== "ready") throw new Error("not ready");
     expect(loaded.view.run).toMatchObject({ events: 1, state: "on", next: "positioning" });
+  });
+});
+
+// ORV-363 row 8: competitors' colours may be saved at any time, so the rules may work out a colour
+// before the run reaches the step. That colour is not the step's result, and is never drawn with.
+describe("competitors' colours given before the run reaches colour", () => {
+  const consent = { ...started, steps: ["positioning", "brand", "color", "logo"] };
+  const lineup = entry("competitive-frame", "lineup", { lineup: STAND_IN_LINEUP });
+  const given = [
+    entry("identity-frame", "given", {
+      axes: { playful: 50, expressive: 50, structured: 50, warm: 50, premium: 50 },
+    }),
+    entry("core-idea", "written", { statement: "My own idea" }),
+    lineup,
+  ];
+  const at = (over: Over) => opened({ events: [consent], choice: written("Ours"), ...over });
+  const colorEnded = (by: "run" | "person") => [
+    consent,
+    { kind: "claimed", id: "k", step: "color", by, at: NOW - 900 },
+    { kind: "ended", claimId: "k", outcome: "ai-failed", retryAt: null, at: NOW - 800 },
+  ];
+
+  it.each([
+    ["a drafted personality", { foundation: [lineup], brandDraft: draftOn("Ours") }],
+    ["a personality and core idea the person gave", { foundation: given }],
+  ])("asks AI for colours, and draws no logo yet, with %s", async (_name, over) => {
+    state.opened = at(over);
+    expect(await auto("logo")).toEqual(NOT_NOW);
+    expect(await auto("color")).toEqual(STARTED);
+  });
+
+  it.each(["run", "person"] as const)(
+    "draws in the rules' colour once a claim by the %s has failed",
+    async (by) => {
+      state.opened = at({ events: colorEnded(by), foundation: given });
+      expect(await auto("logo")).toEqual(STARTED);
+    },
+  );
+
+  it("holds the run on an out-of-date drafted personality beside the person's core idea", async () => {
+    const idea = entry("core-idea", "written", { statement: "My own idea" });
+    state.opened = at({ foundation: [lineup, idea], brandDraft: draftOn("Before") });
+    expect(await auto("logo")).toEqual(NOT_NOW);
+    expect(await auto("color")).toEqual(NOT_NOW);
+  });
+
+  it("keeps the colour of a run that did not agree to the step", async () => {
+    state.opened = at({ events: [started], foundation: given });
+    expect(await auto("color")).toEqual(NOT_NOW);
+    expect(await auto("logo")).toEqual(STARTED);
   });
 });

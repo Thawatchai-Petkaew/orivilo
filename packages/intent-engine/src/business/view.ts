@@ -64,6 +64,7 @@ import {
   type RunInput,
   type RunNodeId,
   runStepHeld,
+  runStepStateOf,
   type RunView,
   runViewOf,
 } from "./run";
@@ -880,6 +881,8 @@ function logoMarkOf(
 }
 
 type ColourDrafts = {
+  /** The newest intake; a pick of a draft of another is not offered to be kept again. */
+  intakeId: string | undefined;
   /** The draft at hand, of the newest intake. */
   atHand: StoredColorDraft | null;
   /** Every draft read, for the offer a pick names. */
@@ -891,16 +894,29 @@ type ColourDrafts = {
   askable: boolean;
 };
 
-/** The offer the person's colour was picked from; its reason only while that draft is read. */
+const quoteOf = ({ answer, text }: StoredColorDraft["options"][number]["quote"]) => ({
+  labelKey: QUOTE_LABEL[answer],
+  text,
+});
+
+/**
+ * The offer the person's colour was picked from. Its reason and words are there only while that
+ * draft is read, and `draft` only when the server would take it again: a draft of this intake that
+ * holds the hex at that option.
+ */
 function pickedOf(state: FoundationState, drafts: ColourDrafts): PickedOffer | null {
   const payload = state.newest.color?.payload;
   if (payload === undefined || !("draft" in payload)) return null;
   const { id, option } = payload.draft;
-  const offer = drafts.read.find((draft) => draft.id === id)?.options[option - 1];
+  const draft = drafts.read.find((read) => read.id === id);
+  const at = draft?.options[option - 1];
+  const offer = at?.hex === payload.hex ? at : undefined;
   return {
     name: payload.name,
-    reason: offer?.hex === payload.hex ? offer.reason : null,
+    reason: offer?.reason ?? null,
     modelId: drafts.models[id] ?? null,
+    quote: offer === undefined ? null : quoteOf(offer.quote),
+    draft: offer !== undefined && draft?.intakeId === drafts.intakeId ? { id, option } : null,
   };
 }
 
@@ -915,7 +931,7 @@ function offersOf(state: FoundationState, draft: StoredColorDraft | null) {
       hex,
       name,
       reason,
-      quote: { labelKey: QUOTE_LABEL[quote.answer], text: quote.text },
+      quote: quoteOf(quote),
       ...cautionsOf(hex, audit),
     })),
   };
@@ -931,34 +947,54 @@ function colorNodeOf(state: FoundationState, drafts: ColourDrafts): FoundationAr
   const picked = pickedOf(state, drafts);
   const entry = state.newest.color;
   const draftId = entry !== null && "draft" in entry.payload ? entry.payload.draft.id : null;
+  // A brand with a colour of the person's or with offers has no rules' signature (ORV-363 tech notes
+  // section 5): no decision of it, no product role and no check. The greys and the background stay.
+  const another = entry !== null || drafts.atHand !== null;
+  const signature = another ? null : outcome.signature;
+  const atHand = drafts.atHand && {
+    modelId: drafts.atHand.modelId,
+    options: drafts.atHand.options.map((offer) => ({ ...offer, quote: quoteOf(offer.quote) })),
+  };
   return {
     id: "color",
-    ...expressionLines(result, outcome.decided),
+    // Offers that wait for the person's choice say so, whatever the marks.
+    ...(entry === null && drafts.atHand !== null
+      ? {
+          result,
+          state: "awaitingChoice" as const,
+          waitingFor: [],
+          restsOn: result.provisionalOn,
+          unchecked: [],
+        }
+      : expressionLines(result, outcome.decided)),
     fields: ["signature", "neutral", "canvas", "lineup", "crowded"],
     lineup,
     lineupThin:
       lineup !== null && lineup.length < LINEUP_THIN_BELOW ? { count: lineup.length } : null,
     crowded: outcome.audit?.crowded ?? null,
-    decisions: blocked
-      ? null
-      : { signature: outcome.signature, neutral: outcome.neutral, canvas: outcome.canvas },
+    decisions: blocked ? null : { signature, neutral: outcome.neutral, canvas: outcome.canvas },
     drafted: null,
     // Not held back by a block: the person's colour and an offer stand before the other answers, and
     // the rules give a blocked node no colour anyway.
-    carried: colourCarryOf(outcome, picked, drafts.atHand),
+    carried: colourCarryOf(outcome, picked, atHand),
     offers: offersOf(state, drafts.atHand),
     by:
       entry === null
         ? null
         : byOf(draftId === null ? undefined : { id: draftId, as: "picked" }, drafts.models),
-    signatureOpen: blocked ? null : outcome.signatureOpen,
-    needsPersonality: !blocked && outcome.asks.includes("identity-frame"),
+    signatureOpen: blocked || another ? null : outcome.signatureOpen,
+    // Asked only after an entry, which is a skip: a given colour unblocks the node before the
+    // personality is answered, and a drafted one is not to be described again (ORV-363).
+    needsPersonality:
+      !blocked &&
+      state.newest["identity-frame"] !== null &&
+      outcome.asks.includes("identity-frame"),
     notDecided: outcome.notDecided,
     // No given personality gives no role, no failed check and no gate, so a blocked colour holds none; its checks, not run, are left out.
-    gated: outcome.gated,
-    roles: outcome.roles,
-    checks: blocked ? [] : outcome.checks,
-    failedChecks: outcome.failedChecks,
+    gated: !another && outcome.gated,
+    roles: another ? {} : outcome.roles,
+    checks: blocked || another ? [] : outcome.checks,
+    failedChecks: another ? [] : outcome.failedChecks,
     // A blocked colour has no given personality (a given one is never blocked), so no axes.
     points:
       axes === null
@@ -971,7 +1007,7 @@ function colorNodeOf(state: FoundationState, drafts: ColourDrafts): FoundationAr
     // A blocked colour holds none of either: an own colour needs a decision, and a signature needs a
     // given personality, which is never blocked.
     own: outcome.own,
-    signatureCulture: outcome.signatureCulture,
+    signatureCulture: another ? [] : outcome.signatureCulture,
     // The controls read the entries' rule and the stored lineup only, never the rules' result
     // (`lineup-change-1`): `change` in every state that holds a lineup, `give` with none.
     controls: [
@@ -1012,8 +1048,8 @@ const ruleValue = (
   answered = false,
 ): NodeValue => ({ fromAnswers: own !== null, fromStandIns: drafted !== null, answered });
 
-/** A colour node holds a value once one decision or an own colour does. */
-function colourValue(node: FoundationArm) {
+/** The decisions a stand-in can draft once one of them, or an own colour, is there. */
+function colourDecisions(node: FoundationArm) {
   if (node.id !== "color" || node.decisions === null) return null;
   const { signature, neutral, canvas } = node.decisions;
   return signature ?? neutral ?? canvas ?? node.own;
@@ -1064,6 +1100,7 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   };
   const positioningText = positioningNow(gate, choice, positioningDraft);
   const colourDrafts: ColourDrafts = {
+    intakeId,
     atHand: colorDraft,
     read: readColorDrafts,
     models,
@@ -1090,7 +1127,9 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   const typographyValue = valueOf(typography, typographyNodeOf(second), (n) =>
     n.id === "typography" ? n.faces : null,
   );
-  const colorValue = valueOf(color, colorSecond, colourValue);
+  const colorDrafted = valueOf(color, colorSecond, colourDecisions);
+  // The node holds a colour, and counts, by the colour that goes on: greys alone are none.
+  const colorValue = valueOf(color, colorSecond, (n) => (n.id === "color" ? n.carried : null));
   const carried = colorSecond.id === "color" ? colorSecond.carried : null;
 
   const standings = standingsOf(
@@ -1110,7 +1149,6 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
       logoType: ruleValue(logoTypeValue),
       color: ruleValue(colorValue),
       typography: ruleValue(typographyValue),
-      colorNotCompared: carried?.from === "candidate",
     },
     choice !== null && choice.intakeId === intakeId,
   );
@@ -1127,7 +1165,9 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
         return { ...node, standing, drafted: logoTypeValue.drafted };
       case "color": {
         const drafted =
-          colorValue.drafted !== null && colorSecond.id === "color" ? colorSecond.decisions : null;
+          colorDrafted.drafted !== null && colorSecond.id === "color"
+            ? colorSecond.decisions
+            : null;
         return { ...node, standing, drafted, carried };
       }
       case "typography":
@@ -1206,29 +1246,42 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
     },
     kept,
     never,
+    byRules: new Set(
+      all.flatMap((n) => (n.id === "color" && n.standing.by === "rules" ? [n.id] : [])),
+    ),
   };
-  const shown = withoutHeld(withNodes, input);
+  const shown = withOffered(withNodes, input);
   return saved.run === undefined ? shown : { ...shown, run: runViewOf(input) };
 }
 
 /**
- * The view with no `draft`, `draw` or `again` of a step that is held (`runStepHeld`), so that every
- * one it offers is one a press can claim (review R1).
+ * The view's `draft`, `draw` and `again` are exactly the ones a press can claim: none of a step that
+ * is held (`runStepHeld`, review R1), and a `draft` or `draw` on each empty node of a step that
+ * failed and is not held (review R6), also where the marks alone would block the node.
  */
-function withoutHeld(view: BusinessView, input: RunInput): BusinessView {
-  const held = RUN_STEP_IDS.filter((id) => runStepHeld(RUN_STEPS[id], input));
+function withOffered(view: BusinessView, input: RunInput): BusinessView {
+  const stepOf = (id: RunNodeId) =>
+    RUN_STEP_IDS.find((s) => (RUN_STEPS[s].fills as readonly RunNodeId[]).includes(id));
   const offered = <N extends FoundationNode | BusinessView["positioning"]>(
     node: N,
     id: RunNodeId,
   ): N => {
-    const step = held.find((s) => (RUN_STEPS[s].fills as readonly RunNodeId[]).includes(id));
+    const step = stepOf(id);
     if (step === undefined) return node;
     const control = step === "logo" ? "draw" : "draft";
-    return {
-      ...node,
-      controls: (node.controls as readonly string[]).filter((c) => c !== control),
-      standing: { ...node.standing, again: null },
-    };
+    const controls = node.controls as readonly string[];
+    if (runStepHeld(RUN_STEPS[step], input)) {
+      return {
+        ...node,
+        controls: controls.filter((c) => c !== control),
+        standing: { ...node.standing, again: null },
+      };
+    }
+    const retry =
+      node.standing.is === "none" &&
+      !controls.includes(control) &&
+      runStepStateOf(RUN_STEPS[step], input).state === "failed";
+    return retry ? { ...node, controls: [control, ...controls] } : node;
   };
   return {
     ...view,

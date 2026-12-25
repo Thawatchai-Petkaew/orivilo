@@ -13,6 +13,7 @@ import {
   personalityNow,
   storedEntrySchema,
   storedPayloadOf,
+  verbalOnSchema,
   WORKING_NAME_MAX,
   type EntryInput,
   type EntryProblem,
@@ -912,6 +913,10 @@ describe("newest by node", () => {
       typography: null,
       "logo-type": null,
       color: null,
+      "verbal-vision": null,
+      "verbal-values": null,
+      "verbal-voice": null,
+      "verbal-messages": null,
     });
   });
 
@@ -944,6 +949,10 @@ describe("newest by node", () => {
         typography: null,
         "logo-type": null,
         color: null,
+        "verbal-vision": null,
+        "verbal-values": null,
+        "verbal-voice": null,
+        "verbal-messages": null,
       });
     }
   });
@@ -2266,5 +2275,241 @@ describe("the colour entry, picked or own (ORV-363)", () => {
     expect(coreIdeaNow(idea("skipped"), brand)).toBeNull();
     expect(coreIdeaNow(newestByNode([]), brand)).toBe("drafted");
     expect(coreIdeaNow(newestByNode([]), null)).toBeNull();
+  });
+});
+
+// ORV-376 tech notes section 6: the form of `on` of the brand words, which the draft and, from S2,
+// each entry hold.
+describe("what the brand words rest on (ORV-376)", () => {
+  const PERSONALITY = { axes: AXES, person: "calm, honest, fresh", never: "rushed" };
+  const ON = {
+    answers: "0123abcf",
+    name: "Morning Mist",
+    positioning: "Tea for the second cup",
+    personality: PERSONALITY,
+    coreIdea: "Slow leaves",
+  };
+  const ok = (value: unknown) => verbalOnSchema.safeParse(value).success;
+  const without = (key: string) =>
+    Object.fromEntries(Object.entries(ON).filter(([k]) => k !== key));
+
+  it("takes all five, any but the answers as null", () => {
+    expect(verbalOnSchema.parse(ON)).toEqual(ON);
+    expect(ok({ ...ON, name: null, positioning: null, personality: null, coreIdea: null })).toBe(
+      true,
+    );
+  });
+
+  it.each(["answers", "name", "positioning", "personality", "coreIdea"])("needs %s", (key) => {
+    expect(ok(without(key))).toBe(false);
+  });
+
+  it.each([
+    ["answers of 7 signs", { answers: "0123abc" }],
+    ["answers of 9 signs", { answers: "0123abcf0" }],
+    ["answers that are no hex", { answers: "0123abcg" }],
+    ["answers in upper case", { answers: "0123ABCF" }],
+    ["answers as null", { answers: null }],
+    ["an empty name", { name: "" }],
+    ["a name of 61", { name: "n".repeat(61) }],
+    ["a long positioning", { positioning: "p".repeat(301) }],
+    ["a long core idea", { coreIdea: "c".repeat(301) }],
+    ["a status in the personality", { personality: { ...PERSONALITY, status: "draft" } }],
+    // A draft records the texts beside this form, as a draft of colours does.
+    ["texts", { texts: [{ from: "look-feel", text: "Mist and clay" }] }],
+    ["a key more", { status: "agreed" }],
+  ])("refuses %s", (_name, change) => {
+    expect(ok({ ...ON, ...change })).toBe(false);
+  });
+
+  it("takes a name of 60", () => {
+    expect(ok({ ...ON, name: "n".repeat(60) })).toBe(true);
+  });
+});
+
+// ORV-376 tech notes section 5: the four entry nodes of the brand words.
+describe("the brand words entries", () => {
+  const send = (node: string, payload: object) => ({
+    projectId: PID,
+    node,
+    kind: "given",
+    payload,
+  });
+  const item = { title: "Shade", line: "Dried out of the sun" };
+  const items = (n: number) => Array.from({ length: n }, (_, i) => ({ ...item, title: `T${i}` }));
+  const signs = (n: number) => Array.from({ length: n }, (_, i) => ({ text: `Sign ${i}` }));
+  const wordLine = { word: "calm", sounds: "Short sentences", avoid: "Hurry" };
+  const voiceOf = (lines: object[], samples: object) => ({ lines, samples });
+  const PART = {
+    "verbal-vision": { vision: "A calm day" },
+    "verbal-values": { values: items(2) },
+    "verbal-voice": voiceOf([wordLine], { hello: "Hi" }),
+    "verbal-messages": { messages: signs(2) },
+  };
+  const ok = (node: string, payload: object) => checkEntry(send(node, payload)).ok;
+
+  it.each(Object.entries(PART))("takes %s, with and without a draft", (node, payload) => {
+    expect(ok(node, payload)).toBe(true);
+    expect(ok(node, { ...payload, draft: { id: PID } })).toBe(true);
+  });
+
+  it.each([
+    ["verbal-vision", { mission: "We bring tea" }],
+    ["verbal-voice", voiceOf([], { mistake: "Sorry" })],
+    ["verbal-values", { values: items(4) }],
+    ["verbal-messages", { messages: signs(5) }],
+    ["verbal-voice", voiceOf([wordLine, wordLine, wordLine], { hello: "Hi" })],
+  ])("takes the least and the most of %s", (node, payload) => {
+    expect(ok(node, payload)).toBe(true);
+  });
+
+  it.each([
+    ["no vision and no mission", "verbal-vision", {}],
+    ["an empty vision and mission", "verbal-vision", { vision: " ", mission: "" }],
+    ["one value", "verbal-values", { values: items(1) }],
+    ["five values", "verbal-values", { values: items(5) }],
+    ["one message", "verbal-messages", { messages: signs(1) }],
+    ["six messages", "verbal-messages", { messages: signs(6) }],
+    ["four lines", "verbal-voice", voiceOf(Array(4).fill(wordLine), { hello: "Hi" })],
+    ["no sample", "verbal-voice", voiceOf([wordLine], {})],
+    ["only empty samples", "verbal-voice", voiceOf([], { hello: "  " })],
+  ])("refuses %s", (_name, node, payload) => {
+    expect(ok(node, payload)).toBe(false);
+  });
+
+  const BOUNDS: [string, number, string, (text: string) => object][] = [
+    ["payload.vision", 300, "verbal-vision", (t) => ({ vision: t })],
+    ["payload.mission", 300, "verbal-vision", (t) => ({ mission: t })],
+    [
+      "payload.values.0.title",
+      60,
+      "verbal-values",
+      (t) => ({ values: [{ ...item, title: t }, item] }),
+    ],
+    [
+      "payload.values.0.line",
+      160,
+      "verbal-values",
+      (t) => ({ values: [{ ...item, line: t }, item] }),
+    ],
+    [
+      "payload.lines.0.word",
+      40,
+      "verbal-voice",
+      (t) => voiceOf([{ ...wordLine, word: t }], { hello: "Hi" }),
+    ],
+    [
+      "payload.lines.0.sounds",
+      160,
+      "verbal-voice",
+      (t) => voiceOf([{ ...wordLine, sounds: t }], { hello: "Hi" }),
+    ],
+    [
+      "payload.lines.0.avoid",
+      160,
+      "verbal-voice",
+      (t) => voiceOf([{ ...wordLine, avoid: t }], { hello: "Hi" }),
+    ],
+    ["payload.samples.hello", 160, "verbal-voice", (t) => voiceOf([], { hello: t })],
+    ["payload.samples.offer", 160, "verbal-voice", (t) => voiceOf([], { offer: t })],
+    ["payload.samples.doubt", 160, "verbal-voice", (t) => voiceOf([], { doubt: t })],
+    ["payload.samples.mistake", 160, "verbal-voice", (t) => voiceOf([], { mistake: t })],
+    [
+      "payload.messages.1.text",
+      100,
+      "verbal-messages",
+      (t) => ({ messages: [{ text: "One" }, { text: t }] }),
+    ],
+  ];
+
+  it.each(BOUNDS)("bounds %s at %i", (path, max, node, payload) => {
+    expect(ok(node, payload("ก".repeat(max)))).toBe(true);
+    expect(problemsOf(send(node, payload("ก".repeat(max + 1))))).toEqual([
+      { path, kind: "too-long" },
+    ]);
+  });
+
+  it.each([
+    ["payload.values.0.title", "verbal-values", { values: [{ ...item, title: " " }, item] }],
+    ["payload.messages.0.text", "verbal-messages", { messages: [{ text: "" }, { text: "a" }] }],
+  ])("says %s is required", (path, node, payload) => {
+    expect(problemsOf(send(node, payload))).toEqual([{ path, kind: "required" }]);
+  });
+
+  const Q = [{ answer: "value", start: 0, end: 1, text: "a" }];
+  it.each([
+    ["payload.values.0.quotes", "verbal-values", { values: [{ ...item, quotes: Q }, item] }],
+    [
+      "payload.messages.0.quotes",
+      "verbal-messages",
+      { messages: [{ text: "One", quotes: Q }, { text: "Two" }] },
+    ],
+    ["payload.on", "verbal-vision", { vision: "A day", on: {} }],
+    ["payload.as", "verbal-vision", { vision: "A day", as: "picked" }],
+    ["payload.draft.as", "verbal-vision", { vision: "A day", draft: { id: PID, as: "picked" } }],
+  ])("refuses %s from a client as unknown-key", (path, node, payload) => {
+    expect(problemsOf(send(node, payload))).toEqual([{ path, kind: "unknown-key" }]);
+  });
+
+  it("has no skip", () => {
+    for (const node of Object.keys(PART)) {
+      expect(checkEntry({ projectId: PID, node, kind: "skipped", payload: {} }).ok).toBe(false);
+    }
+  });
+
+  const on = {
+    answers: "0123abcd",
+    name: null,
+    positioning: null,
+    personality: null,
+    coreIdea: null,
+  };
+  const stored = (node: string, payload: object) =>
+    storedEntrySchema.safeParse({
+      id: "e",
+      createdAt: "2026-12-25T00:00:00.000Z",
+      node,
+      kind: "given",
+      payload,
+    });
+
+  it.each(Object.entries(PART))("reads a stored %s only with what it rested on", (node, words) => {
+    expect(stored(node, { ...words, on }).success).toBe(true);
+    expect(stored(node, { ...words, draft: { id: PID, as: "edited" }, on }).success).toBe(true);
+    expect(stored(node, words).success).toBe(false);
+    expect(stored(node, { ...words, on, extra: 1 }).success).toBe(false);
+    expect(stored(node, { ...words, on, draft: { id: PID } }).success).toBe(false);
+  });
+
+  it("refuses a stored vision part with neither sentence", () => {
+    expect(stored("verbal-vision", { on }).success).toBe(false);
+  });
+
+  it("reads a stored quote, and refuses one that does not fit its place", () => {
+    const messages = (quotes: object[]) => ({
+      messages: [{ text: "One", quotes }, { text: "Two" }],
+      on,
+    });
+    expect(stored("verbal-messages", messages(Q)).success).toBe(true);
+    expect(stored("verbal-messages", messages([])).success).toBe(false);
+    expect(stored("verbal-messages", messages([...Q, ...Q, ...Q])).success).toBe(false);
+    expect(stored("verbal-messages", messages([{ ...Q[0], end: 2 }])).success).toBe(false);
+  });
+
+  it("is its node's newest", () => {
+    const at = (createdAt: string, vision: string) =>
+      storedEntrySchema.parse({
+        id: createdAt,
+        createdAt,
+        node: "verbal-vision",
+        kind: "given",
+        payload: { vision, on },
+      });
+    const newest = newestByNode([
+      at("2026-12-25T02:00:00.000Z", "Later"),
+      at("2026-12-25T01:00:00.000Z", "Earlier"),
+    ]);
+    expect(newest["verbal-vision"]?.payload.vision).toBe("Later");
+    expect(newest["verbal-values"]).toBeNull();
   });
 });

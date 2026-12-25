@@ -6,6 +6,7 @@ import {
   coreIdeaNow,
   entryAllowed,
   foundationState,
+  isVerbalNode,
   personalityNow,
   positioningGate,
   positioningNow,
@@ -19,6 +20,7 @@ import { brandBasisOf, readBrandDraft } from "./brand-draft.ts";
 import { BusinessError, storedIntakeOfRow } from "./business.ts";
 import { colorBasisOf, readColorDraft, readNamedColorDraft } from "./color-draft.ts";
 import { readPositioning } from "./positioning.ts";
+import { readNamedVerbalDraft, readVerbalDraft, verbalBasisOf } from "./verbal-draft.ts";
 
 /**
  * The brand foundation entries of a business project (ORV-291 tech notes sections 4 and 8), every
@@ -33,7 +35,7 @@ import { readPositioning } from "./positioning.ts";
 
 /**
  * The most rows `readFoundation` returns. It reads one row per pair (`node`, `kind`) and the table
- * holds ten pairs, so a project yields at most ten rows whatever number of rows it holds
+ * holds fourteen pairs, so a project yields at most fourteen rows whatever number of rows it holds
  * (ADR 0023, ADR 0029): this is a guard against a table changed outside the app, not a page size.
  */
 const READ_LIMIT = 24;
@@ -102,6 +104,9 @@ export function foundationService(deps: AccessDeps) {
      * A colour that names a draft of colours is copied from the stored row, read here by its id: a
      * draft of another intake, project or workspace, or a hex that is not that offer's, is
      * `not-found` (ORV-363).
+     * A part of the brand words (ORV-376) is stored with what it rests on, and with the quotes of
+     * the draft it came from, which are read from the stored row and never taken from the client. A
+     * named draft of another intake, project or workspace is `not-found`.
      */
     async enter(
       headers: Headers,
@@ -116,7 +121,7 @@ export function foundationService(deps: AccessDeps) {
         // the later time (`clock_timestamp()`), and a skip and a given entry racing on an empty
         // node cannot both pass the check below.
         const [found] = await tx
-          .select({ id: project.id })
+          .select({ id: project.id, name: project.name })
           .from(project)
           .where(and(eq(project.id, entry.projectId), eq(project.workspaceId, workspaceId)))
           .for("update");
@@ -174,12 +179,28 @@ export function foundationService(deps: AccessDeps) {
             coreIdea: coreIdeaNow(state.newest, brandDraft),
           };
         }
+        // Only an entry of the brand words reads the verbal drafts.
+        let verbal;
+        if (isVerbalNode(entry.node)) {
+          const now = verbalBasisOf(intake, found.name, { choice, draft }, entries, brandDraft);
+          const atHand = await readVerbalDraft(tx, workspaceId, intake, now);
+          const named = "draft" in entry.payload ? entry.payload.draft?.id : undefined;
+          verbal = {
+            now,
+            atHand: atHand === "unreadable" ? null : atHand,
+            named:
+              named === undefined
+                ? null
+                : await readNamedVerbalDraft(tx, workspaceId, intake, named),
+          };
+        }
         const payload = storedPayloadOf(entry, {
           draft: brandDraft,
           positioning: positioningNow(gate, choice, draft),
           personality: personalityNow(state.newest, brandDraft),
           newest: state.newest,
           ...(color === undefined ? {} : { color }),
+          ...(verbal === undefined ? {} : { verbal }),
         });
         if (payload === null) throw new BusinessError("not-found");
         const row = {

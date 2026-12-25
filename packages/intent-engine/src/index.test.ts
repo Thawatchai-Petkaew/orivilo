@@ -46,6 +46,7 @@ describe("the color-draft exports", () => {
     "colourBasisNow",
     "giveOwnOffered",
     "colorOnSchema",
+    "swatchInkOf",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });
@@ -82,6 +83,31 @@ describe("the run in the exports", () => {
     "stepOffered",
     "runStepHeld",
     "brandDraftRestsOn",
+  ])("exports %s", (name) => {
+    expect(Object.keys(engine)).toContain(name);
+  });
+});
+
+// ORV-376: the brand words job and its claims list, read by the app's door and the recorder.
+describe("the verbal-draft exports", () => {
+  it.each([
+    "draftVerbal",
+    "readVerbalAnswer",
+    "verbalDraftSchema",
+    "checkVerbalDraftAgainst",
+    "verbalDraftFits",
+    "VerbalDraftRefused",
+    "claimsIn",
+    "verbalOnSchema",
+    "verbalBasisNow",
+    "verbalNameNow",
+    "verbalMoved",
+    "verbalDraftMoved",
+    "verbalRowRestsOn",
+    "verbalPartsOf",
+    "verbalTextsOf",
+    "VERBAL_NODES",
+    "isVerbalNode",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });

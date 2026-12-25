@@ -130,8 +130,9 @@ export function ownStatus(
     "logo-type": expression.logoType === null ? "open" : "derived",
     // logo-node-1: no entry holds it; the view sets its state from the frame and the stored round.
     "logo-mark": "open",
-    // color-node-1: derived only when the three decisions are made.
-    color: expression.color.decided === 3 ? "derived" : "open",
+    // A colour the person gave is an answer (ORV-363 tech notes section 8); with none, color-node-1:
+    // derived only when the three decisions are made.
+    color: newest.color !== null ? "given" : expression.color.decided === 3 ? "derived" : "open",
     // typography-node-1: derived with an entry, open without one.
     typography: expression.typography === null ? "open" : "derived",
   };
@@ -356,6 +357,13 @@ export function entryAllowed(
     // answer, so it waits for nothing and can be saved again. Today's one-time give is
     // `giveOwnOffered`.
     case "color":
+      return true;
+    // ORV-376 tech notes section 5: the brand words are the person's to write at any time, as a name
+    // is. There is no skip: nothing waits for them.
+    case "verbal-vision":
+    case "verbal-values":
+    case "verbal-voice":
+    case "verbal-messages":
       return true;
     // The scripts are a fact about the brand, given once while the node waits (typography-node-1).
     case "typography":

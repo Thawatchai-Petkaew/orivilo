@@ -1,6 +1,6 @@
 // ORV-359 (docs/specs/ORV-359/tech.md): the direct Anthropic Messages API path of the evaluation
-// recorders (business-read, interpret, positioning-draft and, from ORV-362, brand-draft), and only
-// of them (`direct-scope-1`). Nothing under apps/ or packages/
+// recorders (business-read, interpret, positioning-draft, from ORV-362 brand-draft and, from
+// ORV-376, verbal-draft), and only of them (`direct-scope-1`). Nothing under apps/ or packages/
 // imports this file. It opens no environment file: the recorder hands it the `env` it was given.
 // An answer is untrusted data: its text is handed to the engine's checks, and only ids, the stop
 // reason and token counts go into the summary.
@@ -176,6 +176,7 @@ export async function runDirect({
   sonnetEstimate,
   maxTokens,
   runCase,
+  abortMs = ABORT_MS,
 }) {
   const { model, out } = plan;
   const selected = cases.filter((testCase) => plan.ids.includes(testCase.id));
@@ -214,7 +215,7 @@ export async function runDirect({
       workspaceId,
       model,
       fetch,
-      signal: () => AbortSignal.timeout(ABORT_MS),
+      signal: () => AbortSignal.timeout(abortMs),
       maxTokens,
       onAnswer: (seen) => {
         answer = seen;

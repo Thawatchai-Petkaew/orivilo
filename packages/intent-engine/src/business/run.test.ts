@@ -9,6 +9,7 @@ import {
   RUN_STEPS,
   RUN_TEXT_ESTIMATES,
   type RunEvent,
+  centsRoundedUp,
   runEstimate,
   type RunInput,
   type RunNodeId,
@@ -29,12 +30,19 @@ const standings = (some: Standings = {}): RunInput["standings"] => ({
 });
 
 const input = (
-  over: { events?: RunEvent[]; nodes?: Standings; hasValueAnswer?: boolean; now?: number } = {},
+  over: {
+    events?: RunEvent[];
+    nodes?: Standings;
+    hasValueAnswer?: boolean;
+    now?: number;
+    byRules?: RunNodeId[];
+  } = {},
 ): RunInput => ({
   events: over.events ?? [],
   standings: standings(over.nodes),
   hasValueAnswer: over.hasValueAnswer ?? true,
   now: over.now ?? NOW,
+  ...(over.byRules === undefined ? {} : { byRules: new Set(over.byRules) }),
 });
 
 const started = (steps: string[] = [...RUN_STEP_IDS]): RunEvent => ({
@@ -87,14 +95,21 @@ const stateOf = (i: RunInput, id: RunStepId) => runViewOf(i).steps.find((s) => s
 const HEAVY_TIMEOUT = 60_000;
 
 describe("run-steps-1", () => {
-  it("is the closed list of three paid steps in run order, with no step held", () => {
-    expect(RUN_STEP_IDS).toEqual(["positioning", "brand", "logo"]);
+  it("is the closed list of four paid steps in run order, with no step held", () => {
+    expect(RUN_STEP_IDS).toEqual(["positioning", "brand", "color", "logo"]);
     expect(RUN_STEP_IDS.map((id) => RUN_STEPS[id])).toEqual([
       { id: "positioning", fills: ["positioning"], restsOn: [], holdFor: [] },
       {
         id: "brand",
         fills: ["identity-frame", "core-idea"],
         restsOn: ["positioning"],
+        holdFor: [],
+      },
+      {
+        id: "color",
+        fills: ["color"],
+        restsOn: ["identity-frame", "core-idea"],
+        runOnly: ["core-idea"],
         holdFor: [],
       },
       {
@@ -143,7 +158,12 @@ describe("step states", () => {
     expect(stateOf(input({ nodes: { positioning: is } }), "positioning")?.state).toBe("filled");
   });
 
-  const FILLED = { positioning: AFTER_POSITIONING, brand: AFTER_BRAND, logo: AFTER_LOGO };
+  const FILLED = {
+    positioning: AFTER_POSITIONING,
+    brand: AFTER_BRAND,
+    color: AFTER_BRAND,
+    logo: AFTER_LOGO,
+  };
 
   it.each(RUN_STEP_IDS.flatMap((id) => [[id, "run"] as const, [id, "person"] as const]))(
     "running wins over filled: %s claimed by the %s, until the claim ends",
@@ -319,7 +339,7 @@ describe("what holds a person's press on the logo", () => {
     const i = input({ events: [started()], nodes: { ...AFTER_BRAND, color: is } });
     expect(runStepHeld(RUN_STEPS.logo, i)).toBe(false);
     expect(stateOf(i, "logo")?.state).toBe("waiting");
-    expect(runViewOf(i).next).toBeNull();
+    expect(runViewOf(i).next).not.toBe("logo");
   });
 
   it.each(["core-idea", "name", "logo-type"] as const)("is %s empty or out of date", (node) => {
@@ -338,7 +358,8 @@ describe("the run", () => {
   it.each([
     ["nothing", {}, "positioning"],
     ["positioning", AFTER_POSITIONING, "brand"],
-    ["brand", AFTER_BRAND, "logo"],
+    ["brand", { ...AFTER_BRAND, color: "none" }, "color"],
+    ["colour", AFTER_BRAND, "logo"],
   ] as const)("row 2: after %s the next step is %s", (_after, nodes, next) => {
     const view = runViewOf(input({ events: [started()], nodes }));
     expect(view.next).toBe(next);
@@ -378,7 +399,7 @@ describe("the run", () => {
   it("row 7: a failed step does not stop the others, and the nodes beside it stay filled", () => {
     const events = [started(), claimed("brand"), ended("brand", "ai-spend-cap")];
     const alone = runViewOf(input({ events, nodes: AFTER_POSITIONING }));
-    expect(alone.steps.map((s) => s.state)).toEqual(["filled", "failed", "waiting"]);
+    expect(alone.steps.map((s) => s.state)).toEqual(["filled", "failed", "waiting", "waiting"]);
     expect(alone.filled).toBe(4);
     expect(alone.state).toBe("ended");
     const nodes: Standings = { ...AFTER_POSITIONING, "core-idea": "person", color: "person" };
@@ -430,9 +451,9 @@ describe("the run", () => {
 describe("the offer", () => {
   it("row 12: a project with no run is offered every step, with the cost and no form reading", () => {
     expect(runViewOf(input()).offer).toEqual({
-      steps: ["positioning", "brand", "logo"],
-      microUsd: 238_600,
-      cents: 24,
+      steps: ["positioning", "brand", "color", "logo"],
+      microUsd: 263_680,
+      cents: 27,
     });
   });
 
@@ -441,28 +462,56 @@ describe("the offer", () => {
     expect(runViewOf(input({ events: [started(), stopped] })).offer).toBeNull();
   });
 
+  // Review SEC-3: go on comes first, so a press on an offer never lifts a stop.
+  it("has no offer while the run is stopped, whatever its consent leaves out", () => {
+    const events = [started(["positioning", "brand"]), stopped];
+    expect(runViewOf(input({ events, nodes: AFTER_BRAND }))).toMatchObject({
+      state: "stopped",
+      offer: null,
+    });
+    // Once it goes on, the step the consent leaves out is offered.
+    const on = [...events, started(["positioning", "brand"])];
+    expect(runViewOf(input({ events: on, nodes: AFTER_BRAND })).offer?.steps).toEqual(["logo"]);
+  });
+
   it("row 12: leaves out what is filled, running, failed or already claimed by the run", () => {
-    expect(runViewOf(input({ nodes: AFTER_POSITIONING })).offer?.steps).toEqual(["brand", "logo"]);
+    expect(runViewOf(input({ nodes: AFTER_POSITIONING })).offer?.steps).toEqual([
+      "brand",
+      "color",
+      "logo",
+    ]);
     const by = "person" as const;
     const running = [claimed("positioning", { by })];
-    expect(runViewOf(input({ events: running })).offer?.steps).toEqual(["brand", "logo"]);
+    expect(runViewOf(input({ events: running })).offer?.steps).toEqual(["brand", "color", "logo"]);
     // What waits for a positioning no offered step will fill is not offered (review S2).
     const failed = [...running, ended("positioning", "ai-failed")];
     expect(runViewOf(input({ events: failed })).offer).toBeNull();
     const nodes = AFTER_POSITIONING;
-    expect(runViewOf(input({ events: failed, nodes })).offer?.steps).toEqual(["brand", "logo"]);
+    expect(runViewOf(input({ events: failed, nodes })).offer?.steps).toEqual([
+      "brand",
+      "color",
+      "logo",
+    ]);
     const ran = [claimed("positioning"), ended("positioning", "done")];
-    expect(runViewOf(input({ events: ran, nodes })).offer?.steps).toEqual(["brand", "logo"]);
+    expect(runViewOf(input({ events: ran, nodes })).offer?.steps).toEqual([
+      "brand",
+      "color",
+      "logo",
+    ]);
   });
 
   it("row 12: leaves out a positioning that cannot be drafted", () => {
-    expect(runViewOf(input({ hasValueAnswer: false })).offer?.steps).toEqual(["brand", "logo"]);
+    expect(runViewOf(input({ hasValueAnswer: false })).offer?.steps).toEqual([
+      "brand",
+      "color",
+      "logo",
+    ]);
   });
 
   it("row 12: a step added after `started` is offered and never taken by itself", () => {
     const events = [started(["positioning", "brand"])];
     const view = runViewOf(input({ events, nodes: AFTER_BRAND }));
-    expect(view.offer).toEqual({ steps: ["logo"], microUsd: 213_600, cents: 22 });
+    expect(view.offer).toEqual({ steps: ["logo"], microUsd: 223_680, cents: 23 });
     expect(view.next).toBeNull();
   });
 
@@ -472,16 +521,29 @@ describe("the offer", () => {
   });
 });
 
+describe("centsRoundedUp", () => {
+  // The one rounding of a cost a person reads (review R1-5): no line says less than the cap counts.
+  it.each([
+    [0, 0],
+    [1, 1],
+    [220_000, 22],
+    [220_001, 23],
+    [223_680, 23],
+  ])("counts %i millionths of a dollar as %i cents", (microUsd, cents) => {
+    expect(centsRoundedUp(microUsd)).toBe(cents);
+  });
+});
+
 describe("runEstimate", () => {
-  it("row 1: the four parts give 249,600 and about US$0.25", () => {
+  it("row 1: the five parts give 274,680 and about US$0.28", () => {
     expect(RUN_TEXT_ESTIMATES.formRead.microUsd).toBe(11_000);
     expect(RUN_TEXT_ESTIMATES.positioning.microUsd).toBe(10_000);
     expect(RUN_TEXT_ESTIMATES.brand.microUsd).toBe(15_000);
-    expect(runEstimate(["logo"])).toEqual({ ok: true, microUsd: 213_600, cents: 22 });
+    expect(runEstimate(["logo"])).toEqual({ ok: true, microUsd: 223_680, cents: 23 });
     expect(runEstimate(RUN_STEP_IDS, { formRead: true })).toEqual({
       ok: true,
-      microUsd: 249_600,
-      cents: 25,
+      microUsd: 274_680,
+      cents: 28,
     });
   });
 
@@ -584,6 +646,7 @@ describe("every order of events", () => {
   const FILLS: Record<RunStepId, Standings> = {
     positioning: AFTER_POSITIONING,
     brand: { "identity-frame": "draft", "core-idea": "draft" },
+    color: { color: "draft" },
     logo: { "logo-mark": "draft" },
   };
   type World = { events: RunEvent[]; nodes: Standings; now: number };
@@ -696,5 +759,174 @@ describe("the work of one view (review SEC-1)", () => {
 
   it("counts the events it was given as read, not the ones it holds", () => {
     expect(runViewOf({ ...input({ events: [started()] }), count: 20_000 }).events).toBe(20_000);
+  });
+});
+
+// ORV-363 U1, tech notes section 7: the colour step.
+describe("the colour step (ORV-363 U1)", () => {
+  const WITH_BRAND: Standings = {
+    ...AFTER_POSITIONING,
+    "identity-frame": "draft",
+    "core-idea": "draft",
+  };
+
+  it("comes after brand and before logo, on the personality and the core idea", () => {
+    expect(RUN_STEP_IDS).toEqual(["positioning", "brand", "color", "logo"]);
+    expect(RUN_STEPS.color).toEqual({
+      id: "color",
+      fills: ["color"],
+      restsOn: ["identity-frame", "core-idea"],
+      runOnly: ["core-idea"],
+      holdFor: [],
+    });
+    const run = runViewOf(input({ events: [started()], nodes: WITH_BRAND }));
+    expect(run.next).toBe("color");
+    expect(run.steps.map((s) => s.state)).toEqual(["filled", "filled", "ready", "waiting"]);
+  });
+
+  it("is a person's to press with no core idea, and waits with no personality", () => {
+    const nodes: Standings = { ...AFTER_POSITIONING, "identity-frame": "person" };
+    expect(runStepHeld(RUN_STEPS.color, input({ nodes }))).toBe(false);
+    expect(runStepStateOf(RUN_STEPS.color, input({ nodes })).state).toBe("waiting");
+    expect(runStepHeld(RUN_STEPS.color, input({ nodes: AFTER_POSITIONING }))).toBe(true);
+  });
+
+  it("is never paid by a run agreed before it, whose logo waits, and is offered with its cost", () => {
+    const events = [started(["positioning", "brand", "logo"])];
+    const run = runViewOf(input({ events, nodes: WITH_BRAND }));
+    expect(run.next).toBeNull();
+    // The press sets the waiting logo free, so its cost is in the sum (ORV-363 row 8).
+    expect(run.offer).toEqual({ steps: ["color", "logo"], microUsd: 238_680, cents: 24 });
+  });
+
+  it("does not sell again what a step under way already fills", () => {
+    const events = [started(["positioning", "brand", "logo"]), claimed("color", { by: "person" })];
+    expect(runViewOf(input({ events, nodes: WITH_BRAND })).offer).toBeNull();
+  });
+
+  it("offers a step alone when no step waits for what it fills, or when its wait is over", () => {
+    const events = [started(["positioning", "brand"])];
+    expect(runViewOf(input({ events, nodes: WITH_BRAND })).offer?.steps).toEqual(["color", "logo"]);
+    // Agreed and not waiting for the colour: nothing the press would set free.
+    const drawn = [started(["positioning", "brand", "logo"])];
+    const has: Standings = { ...WITH_BRAND, color: "person" };
+    expect(runViewOf(input({ events: drawn, nodes: has })).offer).toBeNull();
+    // Claimed by the run already: it is never paid twice.
+    const claimedLogo = [...drawn, claimed("logo"), ended("logo", "failed")];
+    expect(runViewOf(input({ events: claimedLogo, nodes: WITH_BRAND })).offer?.steps).toEqual([
+      "color",
+    ]);
+    // Still waiting for something no offered step gives: the core idea is out of date.
+    const stale: Standings = { ...WITH_BRAND, "core-idea": "changed" };
+    expect(runViewOf(input({ events: drawn, nodes: stale })).offer).toBeNull();
+  });
+
+  it("is one text call of the pinned model, 28 cents with the form and the rest", () => {
+    expect(RUN_TEXT_ESTIMATES.color).toEqual({
+      job: "color-draft",
+      model: "anthropic/claude-sonnet-5.5",
+      microUsd: 15_000,
+    });
+    expect(runEstimate(RUN_STEP_IDS, { formRead: true })).toEqual({
+      ok: true,
+      microUsd: 274_680,
+      cents: 28,
+    });
+  });
+});
+
+// ORV-363 row 8: a colour the rules worked out is not the colour step's result, in a run that agreed
+// to the step, until the newest claim of the step is over.
+describe("a colour the rules made, in a run that agreed to the colour step", () => {
+  const nodes: Standings = {
+    ...AFTER_POSITIONING,
+    "identity-frame": "draft",
+    "core-idea": "draft",
+    color: "draft",
+  };
+  const ruled = (events: RunEvent[], some: Standings = {}) =>
+    input({ events, nodes: { ...nodes, ...some }, byRules: ["color"] });
+  const DONE_BRAND = [claimed("brand"), ended("brand", "done")];
+  const colorClaim = (by: "run" | "person", at?: number) =>
+    claimed("color", { by, ...(at === undefined ? {} : { at }) });
+
+  it.each(["draft", "person"] as const)("does not fill the step while it stands as %s", (is) => {
+    const view = runViewOf(ruled([started(), ...DONE_BRAND], { color: is }));
+    expect(view.next).toBe("color");
+    expect(view.steps.map((s) => s.state)).toEqual(["filled", "filled", "ready", "waiting"]);
+    // The progress line counts what the board holds.
+    expect(view.filled).toBe(7);
+  });
+
+  it("holds the logo while a person's own claim of the colour is live", () => {
+    const view = runViewOf(ruled([started(), ...DONE_BRAND, colorClaim("person")]));
+    expect(view.next).toBeNull();
+    expect(view.steps.map((s) => s.state)).toEqual(["filled", "filled", "running", "waiting"]);
+  });
+
+  it("holds the logo while a newer claim is live, after one that failed", () => {
+    const events = [
+      started(),
+      ...DONE_BRAND,
+      colorClaim("run"),
+      ended("color", "ai-failed"),
+      claimed("color", { id: "again", by: "person" }),
+    ];
+    expect(runViewOf(ruled(events)).next).toBeNull();
+  });
+
+  it.each([
+    ["the run's claim failed", [colorClaim("run"), ended("color", "ai-failed")]],
+    ["a person's press failed", [colorClaim("person"), ended("color", "ai-failed")]],
+    ["a claim went silent", [colorClaim("run", NOW - RUN_CLAIM_LIVE_MS)]],
+  ])("lets the logo go on in the rules' colour once %s", (_name, after) => {
+    const view = runViewOf(ruled([started(), ...DONE_BRAND, ...after]));
+    expect(view.next).toBe("logo");
+    expect(view.steps[2]).toMatchObject({ state: "filled" });
+  });
+
+  it("says why the run's claim failed, over a colour made from the person's own answers", () => {
+    const events = [started(), colorClaim("run"), ended("color", "ai-spend-cap")];
+    expect(stateOf(ruled(events, { color: "person" }), "color")).toMatchObject({
+      state: "filled",
+      reason: "ai-spend-cap",
+    });
+  });
+
+  it("stays as it is in a run that did not agree to the step, and with no run", () => {
+    const old = [started(["positioning", "brand", "logo"]), ...DONE_BRAND];
+    expect(runViewOf(ruled(old)).next).toBe("logo");
+    expect(stateOf(ruled(old), "color")?.state).toBe("filled");
+    expect(stateOf(ruled([]), "color")?.state).toBe("filled");
+    expect(runViewOf(ruled([])).offer?.steps).toEqual(["logo"]);
+  });
+});
+
+// ORV-363 row 6: a failed press beside a colour of the person's says why.
+describe("a failed press on a brand that has a colour", () => {
+  const nodes: Standings = { ...AFTER_BRAND, color: "person" };
+  const after = (by: "run" | "person", outcome: RunOutcome, retryAt?: number) =>
+    stateOf(
+      input({
+        events: [
+          claimed("color", { by }),
+          ended("color", outcome, retryAt === undefined ? {} : { retryAt }),
+        ],
+        nodes,
+      }),
+      "color",
+    );
+
+  it("gives the reason and the time to try again", () => {
+    expect(after("person", "ai-failed")).toMatchObject({ state: "filled", reason: "ai-failed" });
+    expect(after("person", "ai-rate-limited", NOW + 5)).toMatchObject({
+      reason: "ai-rate-limited",
+      retryAt: NOW + 5,
+    });
+  });
+
+  it("says nothing of a done press, or of the run's own claim over the person's colour", () => {
+    expect(after("person", "done")).toMatchObject({ reason: null });
+    expect(after("run", "ai-failed")).toMatchObject({ reason: null });
   });
 });

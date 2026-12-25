@@ -36,6 +36,7 @@ ADR 0022 says that a rule set that reads more than the personality needs its own
 - Asked again for changed answers, the model can give other colours. The draft is stored, so every read shows the same ones.
 - Whether the colours fit the brand is not measured. The evaluation set marks the reasons and the names. The fit is the person's to judge.
 - Light brand colours cannot be offered as they are: a coral, a gold or a sky blue fails the page check, so the offer is a deeper one. A person can still give such a colour as their own, with its cautions.
+- Asking for offers replaces the colour of a brand that had the rules' one, before anybody chooses: the first offer stands as a draft, its product roles and seven checks are no longer shown, the guidebook's Colour item goes from done to open, and a logo picked in the old colour is marked out of date. A stored draft stays, so nothing brings the rules' colour back; the person can pick an offer or type a colour. The button that asks has to say so before the screens of the next pull request ship it.
 - The rules' three families stay in the code for the greys, the background and the saved brands. Removing the signature rules is a later decision, once no brand rests on them.
 - ORV-316, the full palette for product screens, starts from the chosen hex.
 

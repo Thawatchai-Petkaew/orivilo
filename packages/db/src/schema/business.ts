@@ -179,17 +179,24 @@ export const businessDraft = pgTable(
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
     intakeId: text("intake_id").notNull(),
-    /** The app schemas close it to `positioning-draft`, `brand-draft` and `color-draft`; the database keeps a short name. */
+    /**
+     * The app schemas close it to `positioning-draft`, `brand-draft`, `color-draft` and
+     * `verbal-draft`; the database keeps a short name.
+     */
     job: text("job").notNull(),
     modelId: text("model_id").notNull(),
     adapterId: text("adapter_id").notNull(),
     adapterVersion: text("adapter_version").notNull(),
     promptVersion: text("prompt_version").notNull(),
-    /** Two or three, in the model's order: statements with their quotes, or colour offers. */
+    /**
+     * Two or three, in the model's order: statements with their quotes, or colour offers. A verbal
+     * draft holds its parts, one to four, in page order (ORV-376).
+     */
     options: jsonb("options").notNull(),
     /**
      * A brand draft's `{ personality: { words, never, axes }, on: { positioning, personality } }`, a
-     * colour draft's `{ on: { positioning, personality, coreIdea } }`; else null.
+     * colour draft's `{ on: { positioning, personality, coreIdea } }`, a verbal draft's
+     * `{ on: { answers, name, positioning, personality, coreIdea } }`; else null.
      */
     brand: jsonb("brand"),
     // A plain id, not a foreign key: a record keeps who wrote it after they leave (as business_intake).
@@ -227,13 +234,13 @@ export const businessDraft = pgTable(
     ),
     check(
       "business_draft_options_check",
-      sql`jsonb_typeof(${t.options}) = 'array' and jsonb_array_length(${t.options}) between 2 and 3`,
+      sql`jsonb_typeof(${t.options}) = 'array' and jsonb_array_length(${t.options}) between (case when ${t.job} = 'verbal-draft' then 1 else 2 end) and (case when ${t.job} = 'verbal-draft' then 4 else 3 end)`,
     ),
-    // A brand draft and a colour draft hold `brand` and no other job does: an object of at most
-    // 12,000 characters.
+    // A brand draft, a colour draft and a verbal draft hold `brand` and no other job does: an object
+    // of at most 12,000 characters.
     check(
       "business_draft_brand_shape",
-      sql`(${t.job} in ('brand-draft', 'color-draft')) = (${t.brand} is not null) and (${t.brand} is null or (jsonb_typeof(${t.brand}) = 'object' and char_length(${t.brand}::text) <= 12000))`,
+      sql`(${t.job} in ('brand-draft', 'color-draft', 'verbal-draft')) = (${t.brand} is not null) and (${t.brand} is null or (jsonb_typeof(${t.brand}) = 'object' and char_length(${t.brand}::text) <= 12000))`,
     ),
   ],
 );
@@ -328,6 +335,9 @@ export const businessPositioningChoice = pgTable(
  * idea can be saved again the same way.
  * ORV-363 leaves out `own`: a colour can be chosen again. A picked colour holds `name`, `draft` and
  * `on` beside `hex`.
+ * ORV-376 adds the four parts of the brand words (`verbal-vision`, `verbal-values`, `verbal-voice`,
+ * `verbal-messages`, kind `given`, so each can be saved again): the pair check holds them and each
+ * row's size is bounded; the shape stays with the app schema.
  */
 export const businessFoundationEntry = pgTable(
   "business_foundation_entry",
@@ -364,11 +374,16 @@ export const businessFoundationEntry = pgTable(
       .where(sql`${t.kind} not in ('lineup', 'given', 'written', 'own')`),
     check(
       "business_foundation_entry_pair",
-      sql`(${t.node}, ${t.kind}) in (('identity-frame', 'given'), ('identity-frame', 'skipped'), ('architecture', 'answered'), ('name', 'given'), ('core-idea', 'written'), ('core-idea', 'skipped'), ('competitive-frame', 'lineup'), ('typography', 'answered'), ('logo-type', 'answered'), ('color', 'own'))`,
+      sql`(${t.node}, ${t.kind}) in (('identity-frame', 'given'), ('identity-frame', 'skipped'), ('architecture', 'answered'), ('name', 'given'), ('core-idea', 'written'), ('core-idea', 'skipped'), ('competitive-frame', 'lineup'), ('typography', 'answered'), ('logo-type', 'answered'), ('color', 'own'), ('verbal-vision', 'given'), ('verbal-values', 'given'), ('verbal-voice', 'given'), ('verbal-messages', 'given'))`,
     ),
     check(
       "business_foundation_entry_payload_shape",
       sql`jsonb_typeof(${t.payload}) = 'object' and (${t.kind} = 'skipped') = (${t.payload} = '{}'::jsonb)`,
+    ),
+    // A part of the brand words (ORV-376): the longest the app makes is under 14,000 characters.
+    check(
+      "business_foundation_entry_verbal",
+      sql`${t.node} not in ('verbal-vision', 'verbal-values', 'verbal-voice', 'verbal-messages') or char_length(${t.payload}::text) <= 16000`,
     ),
     // Each text key, where present, is a JSON string within its bound in code points.
     check(
@@ -443,6 +458,13 @@ export const businessRunEvent = pgTable(
     }).onDelete("cascade"),
     index("business_run_event_workspaceId_idx").on(t.workspaceId),
     index("business_run_event_intake_created_idx").on(t.intakeId, t.createdAt),
+    // The newest switch and the newest claims are found without reading the rest (SEC-4).
+    index("business_run_event_switch_idx")
+      .on(t.intakeId, t.createdAt, t.id)
+      .where(sql`${t.kind} in ('started', 'stopped')`),
+    index("business_run_event_claim_idx")
+      .on(t.intakeId, t.step, t.createdAt, t.id)
+      .where(sql`${t.kind} = 'claimed'`),
     // The run claims a step once per set of answers; a person may claim it again.
     uniqueIndex("business_run_event_one_run_claim")
       .on(t.intakeId, t.step)

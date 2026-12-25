@@ -61,7 +61,8 @@
       "status": "agreed",
       "statement": "ขนมหวานสูตรยายสำหรับเป็นของฝากให้ผู้ใหญ่"
     },
-    "coreIdea": { "status": "agreed", "statement": "ของฝากที่ทำเหมือนทำให้คนในบ้าน" }
+    "coreIdea": { "status": "agreed", "statement": "ของฝากที่ทำเหมือนทำให้คนในบ้าน" },
+    "keeps": ["magenta", "red"]
   },
   {
     "id": "th-04",

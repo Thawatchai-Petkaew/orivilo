@@ -66,9 +66,11 @@ const setInput = z
     to: z.enum(["on", "stopped"]),
     /** With `on` only: the steps whose cost the person was shown now, added to their consent. */
     add: z.array(z.enum(RUN_STEP_IDS)).optional(),
+    /** With `add`: how many events the view that offered them had; another number now is `not-now`. */
+    seen: z.number().int().nonnegative().optional(),
   })
   .strict()
-  .refine((set) => set.add === undefined || set.to === "on");
+  .refine((set) => (set.add === undefined && set.seen === undefined) || set.to === "on");
 const readInput = z.object({ projectId: id }).strict();
 
 const parsed = <T extends z.ZodType>(schema: T, raw: unknown): z.output<T> => {
@@ -81,8 +83,10 @@ const parsed = <T extends z.ZodType>(schema: T, raw: unknown): z.output<T> => {
  * The events that decide the run of an intake of the workspace, oldest first, how many it has in
  * all, and the database's time: the clock that stamped them, so a claim's age holds whatever the
  * server's clock says. What is read does not grow with the events (review SEC-1): the newest switch
- * and the newest `started`, for each step the run's own claim and the newest claim, their ends, and
- * the count. Must run inside `withWorkspace`. A row changed outside the app fails as
+ * and the newest `started`, for each step the run's own claim and the newest two claims, their ends,
+ * and the count. The newest rows are found by the table's partial indexes (review SEC-4). The count
+ * is read first, so an event that lands during the read is at most one the page reads again for
+ * (review S6). Must run inside `withWorkspace`. A row changed outside the app fails as
  * `invalid-stored`.
  */
 export async function readRun(
@@ -94,24 +98,33 @@ export async function readRun(
     eq(businessRunEvent.intakeId, intakeId),
     eq(businessRunEvent.workspaceId, workspaceId),
   );
-  const newest = (...which: Parameters<typeof and>) =>
+  const [totals] = await tx
+    .select({
+      count: sql<number>`count(*)::int`,
+      now: sql<number>`(extract(epoch from clock_timestamp()) * 1000)::float8`,
+    })
+    .from(businessRunEvent)
+    .where(ofIntake);
+  if (!totals) throw new BusinessError("invalid-stored");
+  const newest = (rows: number, ...which: Parameters<typeof and>) =>
     tx
       .select()
       .from(businessRunEvent)
       .where(and(ofIntake, ...which))
       .orderBy(desc(businessRunEvent.createdAt), desc(businessRunEvent.id))
-      .limit(1);
+      .limit(rows);
   const claimOf = (step: RunStepId) => [
     eq(businessRunEvent.kind, "claimed"),
     eq(businessRunEvent.step, step),
   ];
   const found = (
     await Promise.all([
-      newest(sql`${businessRunEvent.kind} in ('started', 'stopped')`),
-      newest(eq(businessRunEvent.kind, "started")),
+      newest(1, sql`${businessRunEvent.kind} in ('started', 'stopped')`),
+      newest(1, eq(businessRunEvent.kind, "started")),
       ...RUN_STEP_IDS.flatMap((step) => [
-        newest(...claimOf(step)),
-        newest(...claimOf(step), eq(businessRunEvent.by, "run")),
+        // Two: while a person tries a step again, the claim before theirs still says it failed.
+        newest(2, ...claimOf(step)),
+        newest(1, ...claimOf(step), eq(businessRunEvent.by, "run")),
       ]),
     ])
   ).flat();
@@ -143,14 +156,6 @@ export async function readRun(
     if (!event.success) throw new BusinessError("invalid-stored");
     return event.data;
   });
-  const [totals] = await tx
-    .select({
-      count: sql<number>`count(*)::int`,
-      now: sql<number>`(extract(epoch from clock_timestamp()) * 1000)::float8`,
-    })
-    .from(businessRunEvent)
-    .where(ofIntake);
-  if (!totals) throw new BusinessError("invalid-stored");
   return { events, count: totals.count, now: Math.floor(totals.now) };
 }
 
@@ -315,18 +320,26 @@ export function runService(deps: AccessDeps) {
     /**
      * Stops the run of the project's newest answers, or lets it go on with the steps the person
      * agreed to before and no other; `add` names steps they agree to now (review SEC-2). A stop with
-     * no start, a start with no step and a press that changes nothing write nothing.
+     * no start, a start with no step and a press that changes nothing write nothing. With `seen`,
+     * the events must number that many, else nothing is written and the answer is `not-now`: a stop
+     * that landed after the offer's view is not lifted by it (review SEC-3).
      */
-    async set(headers: Headers, workspaceId: string, raw: unknown): Promise<void> {
-      const { projectId, to, add = [] } = parsed(setInput, raw);
-      await withWorkspace(deps, headers, workspaceId, "member", async ({ tx, userId }) => {
+    async set(
+      headers: Headers,
+      workspaceId: string,
+      raw: unknown,
+    ): Promise<{ status: "set" | "not-now" }> {
+      const { projectId, to, add = [], seen } = parsed(setInput, raw);
+      const done = { status: "set" } as const;
+      return withWorkspace(deps, headers, workspaceId, "member", async ({ tx, userId }) => {
         const intakeId = await lockNewestIntake(tx, workspaceId, projectId);
-        const { events } = await readRun(tx, workspaceId, intakeId);
+        const { events, count } = await readRun(tx, workspaceId, intakeId);
+        if (seen !== undefined && seen !== count) return { status: "not-now" };
         const switches = events.filter((e) => e.kind === "started" || e.kind === "stopped");
         const switched = switches.at(-1);
         const agreed = switches.filter((e) => e.kind === "started").at(-1)?.steps;
         if (to === "stopped") {
-          if (agreed === undefined || switched?.kind === "stopped") return;
+          if (agreed === undefined || switched?.kind === "stopped") return done;
           await tx.insert(businessRunEvent).values({
             id: randomUUID(),
             workspaceId,
@@ -334,12 +347,13 @@ export function runService(deps: AccessDeps) {
             kind: "stopped",
             createdBy: userId,
           });
-          return;
+          return done;
         }
         const added = add.filter((step) => !agreed?.includes(step));
         const steps = [...(agreed ?? []), ...new Set(added)];
-        if (steps.length === 0 || (switched?.kind === "started" && added.length === 0)) return;
+        if (steps.length === 0 || (switched?.kind === "started" && added.length === 0)) return done;
         await insertStarted(tx, { workspaceId, intakeId, userId }, steps);
+        return done;
       });
     },
   };

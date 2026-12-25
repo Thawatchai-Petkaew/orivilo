@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { CHROMATIC_FAMILIES } from "../../color-audit";
 import { PERSONALITY_AXES } from "../../knowledge";
 import { colorDraftFits, type ColorSources } from "../color-draft";
 import { AXIS_VALUES, CORE_IDEA_MAX } from "../foundation";
@@ -51,6 +52,8 @@ const caseSchema = z
     positioning: source(POSITIONING_STATEMENT_MAX),
     coreIdea: source(CORE_IDEA_MAX),
     texts: linkedTextsSchema.optional(),
+    // The families of the colour the owner names: the exit test asks that one kept offer is of them.
+    keeps: z.array(z.enum(CHROMATIC_FAMILIES)).min(1).optional(),
     marker: z
       .string()
       .regex(/^([A-Z]+\d*|#[0-9A-F]{6})$/)
@@ -114,6 +117,20 @@ describe("the color-draft evaluation cases", () => {
     expect(first.personality?.person).toBe("สงบ จริงใจ สดชื่น");
     expect(first.answers.idea).toContain("ชา");
     expect(ordinary.filter((c) => answersOf(c).includes("สีชมพูอ่อน"))).toHaveLength(1);
+  });
+
+  it("say which families a named colour has to keep, on the one case that names one", () => {
+    const named = cases.filter((c) => c.keeps);
+    expect(named.map((c) => [c.id, c.keeps])).toEqual([["th-03", ["magenta", "red"]]]);
+    expect(answersOf(named[0] as Case)).toContain("สีชมพู");
+  });
+
+  it("take as `keeps` a list of hue families with at least one, and nothing else", () => {
+    const ok = (keeps: unknown) => caseSchema.safeParse({ ...(cases[0] as Case), keeps }).success;
+    expect(ok(["magenta", "red"])).toBe(true);
+    for (const bad of [[], ["pink"], ["ink"], "red"]) {
+      expect(ok(bad), JSON.stringify(bad)).toBe(false);
+    }
   });
 
   it("are in the language they say", () => {

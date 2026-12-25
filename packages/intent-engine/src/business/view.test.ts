@@ -17,7 +17,7 @@ import {
   type FoundationResult,
   type MarkRef,
 } from "./foundation-marks";
-import { newestByNode, storedEntrySchema, type StoredEntry } from "./foundation";
+import { newestByNode, personalityNow, storedEntrySchema, type StoredEntry } from "./foundation";
 import { AI_MODELS } from "../openrouter";
 import { STAND_IN_LINEUP } from "../color-fixtures";
 import { COLOR_KNOWLEDGE_IDS } from "../color-knowledge";
@@ -1475,7 +1475,7 @@ describe("foundation in the view", () => {
       expect(node.controls).toEqual(["change", "draft", "own"]);
       expect(node.own).toMatchObject({ hex: "#7A22C7", family: "violet", label: "own" });
       expect(node.own?.checks).toHaveLength(5);
-      expect(node.state).toBe("derived");
+      expect(node.state).toBe("given");
       expect(colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY, OWN()]))).controls).toEqual([
         "give",
         "draft",
@@ -1483,22 +1483,18 @@ describe("foundation in the view", () => {
       ]);
     });
 
-    it("holds no own colour while none is stored, and the rules' result does not change with one", () => {
+    it("holds no own colour while none is stored, and one takes the rules' signature away", () => {
       const without = colorNode(toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP()])));
       const withOwn = colorNode(
         toBusinessView(project_("agreed", [GIVEN_ENTRY, LINEUP(), OWN("#785A00")])),
       );
       expect(without.own).toBeNull();
       expect(withOwn.own?.culture).toEqual(["culture.yellow", "culture.political"]);
-      // Only the own colour and the controls differ: giveOwn goes once a colour is stored.
+      // The greys and the background stay; the signature, its roles and its checks leave.
       expect(withOwn.carried?.from).toBe("own");
-      expect({
-        ...withOwn,
-        own: null,
-        controls: without.controls,
-        carried: without.carried,
-        by: without.by,
-      }).toEqual(without);
+      expect(withOwn.decisions).toEqual({ ...without.decisions, signature: null });
+      expect(withOwn).toMatchObject({ roles: {}, checks: [], signatureOpen: null });
+      expect(without.decisions?.signature).not.toBeNull();
     });
 
     it("carries the cautions of the rules' signature, none on any state the rules reach", () => {
@@ -1517,6 +1513,39 @@ describe("foundation in the view", () => {
       });
       const node = colorNode(toBusinessView(project_("agreed", entries)));
       expect(node.signatureCulture).toEqual(["culture.yellow", "culture.political"]);
+    });
+
+    // ORV-363 tech notes section 5: nothing of the rules' signature stays beside another colour.
+    it("takes every part of the rules' signature away, a failed check's too", () => {
+      const view = (entries: StoredEntry[]) => {
+        const real = expressionOf(newestByNode(entries));
+        vi.mocked(expressionOf).mockReturnValueOnce({
+          ...real,
+          color: {
+            ...real.color,
+            gated: true,
+            failedChecks: ["E7"],
+            signatureCulture: ["culture.yellow"],
+            signatureOpen: { why: "waitsForLineup" },
+          },
+        });
+        return colorNode(toBusinessView(project_("agreed", entries)));
+      };
+      expect(view([GIVEN_ENTRY, LINEUP()])).toMatchObject({
+        gated: true,
+        failedChecks: ["E7"],
+        signatureCulture: ["culture.yellow"],
+        signatureOpen: { why: "waitsForLineup" },
+      });
+      const another = view([GIVEN_ENTRY, LINEUP(), OWN()]);
+      expect(another).toMatchObject({
+        gated: false,
+        failedChecks: [],
+        signatureCulture: [],
+        signatureOpen: null,
+        checks: [],
+      });
+      expect(another.roles).toEqual({});
     });
 
     it("a blocked colour holds no own colour and no caution", () => {
@@ -3086,6 +3115,28 @@ describe("the colour node with offers (ORV-363)", () => {
     payload: { hex: "#E53935" },
   });
 
+  // ORV-363 design section 10: what "keep" sends again, and only what the server would take.
+  it("holds the draft, option and words of a pick from a draft of this intake", () => {
+    const found = node({ ...withEntry(picked("#2E3A87", 2)), colorDraft: draft });
+    expect(found.carried).toMatchObject({
+      draft: { id: draft.id, option: 2 },
+      quote: { labelKey: "business.field.value", text: "v" },
+      hardToRead: false,
+      faint: false,
+    });
+  });
+
+  it("holds the words and no draft to keep for a pick of an earlier intake", () => {
+    const earlier = { ...draft, intakeId: fx.OLDER };
+    const found = node({ ...withEntry(picked("#2E3A87", 2)), pickedColorDraft: earlier });
+    expect(found.carried).toMatchObject({ draft: null, quote: { text: "v" } });
+  });
+
+  it("holds neither for a pick whose draft holds another hex at that option", () => {
+    const found = node({ ...withEntry(picked("#2E3A87", 1)), colorDraft: draft });
+    expect(found.carried).toMatchObject({ draft: null, quote: null, reason: null });
+  });
+
   // Row 3: with no lineup nothing waits, and the crowding check is not run.
   it("shows offer 1 with no competitors' colours, the crowding check not run", () => {
     const found = node({ ...base, colorDraft: draft });
@@ -3161,9 +3212,9 @@ describe("the colour node with offers (ORV-363)", () => {
   });
 
   // Row 4: an own colour before any other answer is the colour that stands.
-  it("carries the person's colour while the node still waits", () => {
+  it("holds the person's colour as given, whatever is still open", () => {
     const found = node(fx.project("open", [own]));
-    expect(found.result.status).toBe("blocked");
+    expect(found.result.status).toBe("given");
     expect(found.carried).toMatchObject({ from: "own", hex: "#E53935" });
     expect(found.carried?.palette).toMatchObject({ greys: null, background: null });
   });
@@ -3202,5 +3253,80 @@ describe("the colour node with offers (ORV-363)", () => {
     const pick = frame(withEntry(picked("#2E3A87", 2)));
     expect(pick).toMatchObject({ colour: "#2E3A87", signature: null });
     expect(pick).not.toHaveProperty("drafts");
+  });
+});
+
+// ORV-363: once a colour is given the node is never blocked, and it still asks for the personality
+// only after a skip.
+describe("a given colour over a personality that is not the person's", () => {
+  const own = fx.entry({
+    id: "o",
+    node: "color",
+    kind: "own",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    payload: { hex: "#7A22C7" },
+  });
+  const drafted: StoredBrandDraft = {
+    id: "9a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d",
+    job: "brand-draft",
+    intakeId: fx.NEWEST,
+    modelId: "stand-in/model",
+    adapter: { id: "brand-draft", version: "1" },
+    promptVersion: "brand-prompt-1",
+    options: ["one", "two", "three"].map((statement) => ({ statement, quotes: [] })),
+    brand: {
+      personality: {
+        words: ["warm", "plain", "steady"],
+        never: "rushed",
+        axes: { playful: 50, expressive: 50, structured: 50, warm: 50, premium: 50 },
+      },
+      on: { positioning: fx.STATEMENT },
+    },
+  };
+  const colorOfView = (saved: SavedBusiness) => {
+    const found = toBusinessView(saved).foundation.find((n) => n.id === "color");
+    if (found?.id !== "color") throw new Error("no colour node");
+    return found;
+  };
+
+  it("does not ask with a drafted personality, or with none yet", () => {
+    const base = fx.project("agreed", [own]);
+    expect(colorOfView({ ...base, brandDraft: drafted }).needsPersonality).toBe(false);
+    expect(colorOfView(base).needsPersonality).toBe(false);
+  });
+
+  it("asks after a skip", () => {
+    const skipped = fx.project("agreed", [fx.PERSONALITY_SKIPPED(), own]);
+    expect(colorOfView(skipped).needsPersonality).toBe(true);
+  });
+
+  // Row 9: new colours are offered once the personality they rest on has been drafted again.
+  it("offers no new colours while an AI-drafted personality is out of date, and does after", () => {
+    const personality = personalityNow(newestByNode([]), drafted);
+    const colours: StoredColorDraft = {
+      job: "color-draft",
+      id: "0c000000-0000-4000-8000-000000000001",
+      intakeId: fx.NEWEST,
+      modelId: "stand-in/model",
+      adapter: { id: "color-draft", version: "1" },
+      promptVersion: "color-prompt-1",
+      options: ["#2F6B4F", "#2E3A87"].map((hex) => ({
+        hex,
+        name: "A name",
+        reason: "A reason.",
+        quote: { answer: "value", start: 0, end: 1, text: "v" },
+      })),
+      brand: {
+        on: { positioning: "Before", personality, coreIdea: "one" },
+      },
+    };
+    const before = { ...drafted, brand: { ...drafted.brand, on: { positioning: "Before" } } };
+    const saved = fx.project("agreed", []);
+    const moved = colorOfView({ ...saved, brandDraft: before, colorDraft: colours });
+    expect(moved.standing).toMatchObject({ is: "changed", by: "ai", again: null });
+    expect(moved.controls).not.toContain("draft");
+    const redrafted = colorOfView({ ...saved, brandDraft: drafted, colorDraft: colours });
+    expect(redrafted.standing).toMatchObject({ is: "changed", again: "color" });
+    expect(redrafted.controls).toContain("draft");
   });
 });

@@ -629,7 +629,7 @@ export type LogoTypeOutcome = {
  * symbol plus name with each reason that holds; neither, with the answer no, gives a wordmark;
  * neither with no answer gives null and the node asks. Nothing is stored. `"book"` is no answer of a
  * person's: it is the stand-in of `draft-values-1`, a symbol because the Brand Book and an app icon
- * use one.
+ * use one; a long name keeps its own reason alone.
  */
 export function logoTypeOf(
   name: string | null,
@@ -640,7 +640,8 @@ export function logoTypeOf(
   const reasons: LogoTypeOutcome["reasons"] = [];
   if (length > LONG_NAME_OVER) reasons.push("longName");
   if (appIcon === true) reasons.push("appIcon");
-  if (appIcon === "book") reasons.push("book");
+  // Review S10: the answer no gives a long name a symbol too, so `book` would promise what it cannot.
+  if (appIcon === "book" && reasons.length === 0) reasons.push("book");
   const quoted = { rule: "logo-type-1", name, length, max: LONG_NAME_OVER } as const;
   if (reasons.length > 0) return { type: "symbol-plus-name", reasons, ...quoted };
   if (appIcon === false) return { type: "wordmark", reasons: ["wordmark"], ...quoted };

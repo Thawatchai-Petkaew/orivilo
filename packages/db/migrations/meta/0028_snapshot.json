@@ -2097,6 +2097,68 @@
           "method": "btree",
           "with": {}
         },
+        "business_run_event_switch_idx": {
+          "name": "business_run_event_switch_idx",
+          "columns": [
+            {
+              "expression": "intake_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"business_run_event\".\"kind\" in ('started', 'stopped')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "business_run_event_claim_idx": {
+          "name": "business_run_event_claim_idx",
+          "columns": [
+            {
+              "expression": "intake_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "step",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"business_run_event\".\"kind\" = 'claimed'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "business_run_event_one_run_claim": {
           "name": "business_run_event_one_run_claim",
           "columns": [

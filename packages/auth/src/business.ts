@@ -14,6 +14,7 @@ import {
   type StoredEntry,
   type StoredIntake,
   storedIntakeSchema,
+  type StoredVerbalDraft,
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
 import { brandBasisOf, readBrandDraft, readDraftModels } from "./brand-draft.ts";
@@ -23,6 +24,7 @@ import { logStep } from "./log.ts";
 import { readLogo, type StoredLogo } from "./logo.ts";
 import { readPositioning } from "./positioning.ts";
 import { insertStarted, readRun } from "./run.ts";
+import { readVerbalDraft, verbalBasisOf } from "./verbal-draft.ts";
 
 /**
  * Business projects (ORV-281), every call through the one door (ADR 0002). A project and its
@@ -117,7 +119,15 @@ export interface OpenedProject {
   colorDraftUnreadable: boolean;
   /** The draft the saved colour was picked from, when it is not `colorDraft`; else null. */
   pickedColorDraft: StoredColorDraft | null;
-  /** The model id of each brand or colour draft a saved answer names, by draft id. */
+  /**
+   * The draft of the brand words of the newest intake (ORV-376), with its row id: the one that
+   * rests on what is now, else the newest. Null when there is none or that one no longer parses.
+   * No screen shows it yet.
+   */
+  verbalDraft: StoredVerbalDraft | null;
+  /** A verbal draft of the newest intake is stored and can no longer be read; `verbalDraft` is null. */
+  verbalDraftUnreadable: boolean;
+  /** The model id of each brand, colour or verbal draft a saved answer names, by draft id. */
   draftModels: Record<string, string>;
   /**
    * The project's brand foundation entries (ORV-291), newest first, parsed again. Marks and states
@@ -258,6 +268,9 @@ export function businessService(deps: AccessDeps) {
           .limit(1);
         if (!row) throw new BusinessError("not-found");
         const intake = storedIntakeOfRow(row);
+        // Read before what the steps store, so the count never holds the end of a step whose
+        // result the page does not (review S6).
+        const run = await readRun(tx, workspaceId, row.id);
         const [saved] = await tx
           .select()
           .from(businessReading)
@@ -322,6 +335,13 @@ export function businessService(deps: AccessDeps) {
           colorBasisOf(row.id, positioning, foundation, read),
         );
         const colorDraft = colour === "unreadable" ? null : colour;
+        const newestIntake = { id: row.id, answers: intake };
+        const words = await readVerbalDraft(
+          tx,
+          workspaceId,
+          newestIntake,
+          verbalBasisOf(newestIntake, found.name, positioning, foundation, read),
+        );
         const logo = await readLogo(tx, workspaceId, found.id);
         return {
           project: found,
@@ -341,10 +361,12 @@ export function businessService(deps: AccessDeps) {
             foundation,
             colorDraft,
           ),
+          verbalDraft: words === "unreadable" ? null : words,
+          verbalDraftUnreadable: words === "unreadable",
           draftModels: await readDraftModels(tx, workspaceId, foundation),
           foundation,
           logo,
-          run: await readRun(tx, workspaceId, row.id),
+          run,
         };
       });
     },

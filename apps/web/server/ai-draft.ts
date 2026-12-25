@@ -14,7 +14,10 @@ import { spendCap } from "./spend-cap";
  * text, provider message or key reaches a line: the only thing a catch keeps is which step it was.
  */
 
-/** How long the model may take before the person writes their own (ADR 0009 point 3). */
+/**
+ * How long the model may take before the person writes their own (ADR 0009 point 3), for a job that
+ * sets no `timeoutMs` of its own.
+ */
 const AI_TIMEOUT_MS = 20_000;
 
 export type TextDrafted<T> =
@@ -34,6 +37,7 @@ export type TextDraftJob<T> = {
   /** The one pinned model of the job. */
   model: string;
   maxTokens: number;
+  timeoutMs?: number;
   /** The job's one model call with its checks. */
   draft: (complete: Complete) => Promise<T>;
   /** Whether the error says the answer broke a check, and not that the call failed. */
@@ -44,7 +48,7 @@ export async function runTextDraft<T>(
   headers: Headers,
   workspaceId: string,
   userId: string,
-  { job, model, maxTokens, draft, refused }: TextDraftJob<T>,
+  { job, model, maxTokens, timeoutMs = AI_TIMEOUT_MS, draft, refused }: TextDraftJob<T>,
 ): Promise<TextDrafted<T>> {
   // The key is read before the limit: with none, no limit is consumed and no cap is read.
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -88,7 +92,7 @@ export async function runTextDraft<T>(
         apiKey,
         model,
         fetch: (url, init) => fetch(url, init as RequestInit),
-        signal: () => AbortSignal.timeout(AI_TIMEOUT_MS),
+        signal: () => AbortSignal.timeout(timeoutMs),
         maxTokens,
         onCall: (c) => calls.push({ job, model, costMicroUsd: c.costMicroUsd }),
       }),

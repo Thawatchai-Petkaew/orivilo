@@ -144,7 +144,7 @@ describe.runIf(HAS_TEST_DATABASE)("the colour draft", () => {
       modelId: MODEL,
       adapterId: "color-draft",
       adapterVersion: "1",
-      promptVersion: "color-prompt-1",
+      promptVersion: "color-prompt-3",
       createdBy: a.user.id,
     });
     expect(rows[0]?.options).toEqual(record.options);
@@ -356,6 +356,32 @@ describe.runIf(HAS_TEST_DATABASE)("the colour draft", () => {
       expect(capture.lines.map((line) => expectLineShape(line))).toMatchObject([
         { step: "color-draft", outcome: "stored-invalid", level: "warn" },
       ]);
+    } finally {
+      capture.restore();
+    }
+  });
+
+  // ORV-363 early review STORE-5: an unreadable row of an older basis holds no key of this one.
+  it("lets a new draft be made over an unreadable row of another basis", async () => {
+    const a = await create("co-unreadable-older@example.com");
+    await t.admin.insert(businessDraft).values({
+      id: "co-unreadable-older",
+      workspaceId: a.workspaceId,
+      intakeId: a.intakeId,
+      job: "color-draft",
+      modelId: MODEL,
+      adapterId: "color-draft",
+      adapterVersion: "1",
+      promptVersion: "color-prompt-1",
+      options: [{}, {}],
+      brand: { on: { positioning: "An older statement", personality: null, coreIdea: null } },
+      createdBy: a.user.id,
+    });
+    const capture = captureLines();
+    try {
+      expect(await open(a)).toMatchObject({ colorDraft: null, colorDraftUnreadable: false });
+      const draftId = await save(a);
+      expect((await open(a)).colorDraft?.id).toBe(draftId);
     } finally {
       capture.restore();
     }

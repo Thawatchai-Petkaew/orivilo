@@ -5,48 +5,84 @@
  * line is a new version and a new run. Rule-based, not AI. Pure.
  */
 
-import { classifyHex, type ChromaticFamily } from "../color-audit";
 import { contrastRatio } from "../measures/page";
 import { dataLineOf } from "./data-line";
 import type { Face } from "./expression";
 import type { LogoFrameReady } from "./logo-image";
 
-const FAMILY_WORDS: Record<ChromaticFamily, string> = {
-  red: "red",
-  orange: "orange",
-  yellow: "yellow",
-  lime: "yellow green",
-  green: "green",
-  teal: "teal",
-  cyan: "cyan blue",
-  blue: "blue",
-  violet: "purple",
-  magenta: "magenta",
-};
+type Depth = "dark" | "mid" | "light";
+
+/** Lightness is (max + min) / 510, chroma (max - min) / 255, hue in HSL degrees. */
+function partsOf(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  let hue = 0;
+  if (delta > 0) {
+    if (max === r) hue = 60 * (((g - b) / delta + 6) % 6);
+    else if (max === g) hue = 60 * ((b - r) / delta + 2);
+    else hue = 60 * ((r - g) / delta + 4);
+  }
+  return { hue, lightness: (max + min) / 510, chroma: delta / 255 };
+}
 
 /**
- * `colour-name-1`: the plain name of a `#RRGGBB` colour, from a closed list. The bounds are ours.
+ * The word with no tone in front of it. Only between hue 290 and 310 at mid depth does it depend on
+ * the chroma.
+ */
+function baseWordOf(hue: number, depth: Depth, chroma: number): string {
+  // A deep crimson reads red from further round the wheel: wine, maroon. From a lightness of 0.45
+  // these hues never get here up to 345, since they are pink by then.
+  if (hue >= 338 || hue < 10) return "red";
+  if (hue < 39) return "orange";
+  if (hue < 48) return "gold";
+  if (hue < 70) return "yellow";
+  if (hue < 95) return "yellow green";
+  if (hue < 165) return "green";
+  // A dark cyan reads teal, and a light one reads blue.
+  if (hue < { dark: 195, mid: 180, light: 185 }[depth]) return "teal";
+  if (hue < 205 && depth !== "light") return "cyan blue";
+  if (hue < 255) return "blue";
+  // A red violet still reads purple; a vivid one at mid depth reads magenta.
+  if (hue < (depth === "mid" && chroma >= 0.8 ? 290 : 310)) return "purple";
+  return "magenta";
+}
+
+/**
+ * `colour-name-1`: the word a person would use for a `#RRGGBB` colour, from a closed list. The
+ * bounds are its own: the hue families of `classifyHex` exist to count competitors and are not used.
  * The name AI gave a colour never enters a prompt.
  */
 export function logoColourNameOf(hex: string): string {
-  const family = classifyHex(hex);
-  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const max = Math.max(...rgb);
-  const min = Math.min(...rgb);
-  const lightness = (max + min) / 510;
-  const chroma = (max - min) / 255;
-  if (family === "ink" || family === "paper") {
+  const { hue, lightness, chroma } = partsOf(hex);
+  if (chroma < 0.12) {
+    // A warm near white: ivory, linen.
+    if (lightness >= 0.85 && chroma >= 0.02 && hue >= 20 && hue < 70) return "cream";
     if (lightness < 0.2) return "black";
     if (lightness < 0.5) return "dark grey";
     return lightness < 0.9 ? "light grey" : "white";
   }
-  const word = FAMILY_WORDS[family];
-  const tone =
-    lightness < 0.36 ? "dark" : lightness >= 0.66 ? "light" : chroma < 0.35 ? "muted" : null;
-  if (family === "orange") {
-    if (tone === "dark" || tone === "muted") return "brown";
-    if (tone === "light" && chroma < 0.35) return "beige";
+  const depth: Depth = lightness < 0.36 ? "dark" : lightness >= 0.66 ? "light" : "mid";
+  const muted = depth === "mid" && chroma < 0.35;
+  if (
+    (hue >= 325 && hue < 345 && lightness >= 0.45) ||
+    ((hue >= 345 || hue < 15) && lightness >= 0.75)
+  ) {
+    return "pink";
   }
+  const word = baseWordOf(hue, depth, chroma);
+  // A vivid orange stays orange at a lower lightness than a dull one, which reads brown.
+  const deep = depth === "mid" && lightness < 0.45 && chroma < 0.68;
+  if (word === "orange" && (depth === "dark" || muted || deep)) return "brown";
+  if ((word === "orange" || word === "gold") && depth === "light" && chroma < 0.35) return "beige";
+  if (word === "gold" && muted) return "brown";
+  if (word === "yellow" && depth === "dark") return "olive";
+  const tone = depth === "mid" ? (muted ? "muted" : null) : depth;
   return tone === null ? word : `${tone} ${word}`;
 }
 

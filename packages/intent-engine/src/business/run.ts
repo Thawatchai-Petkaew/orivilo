@@ -31,7 +31,7 @@ export type NodeStanding = "none" | "draft" | "person" | "changed";
 /** The nodes a person agrees to, which a step can be held for. */
 export type RunGate = "positioning" | "core-idea";
 
-export const RUN_STEP_IDS = ["positioning", "brand", "logo"] as const;
+export const RUN_STEP_IDS = ["positioning", "brand", "color", "logo"] as const;
 export type RunStepId = (typeof RUN_STEP_IDS)[number];
 
 export interface RunStep {
@@ -50,6 +50,15 @@ export const RUN_STEPS = {
     id: "brand",
     fills: ["identity-frame", "core-idea"],
     restsOn: ["positioning"],
+    holdFor: [],
+  },
+  color: {
+    id: "color",
+    fills: ["color"],
+    // A personality is what a colour draft needs; with no core idea the person may still ask
+    // (ORV-363 spec row 1).
+    restsOn: ["identity-frame", "core-idea"],
+    runOnly: ["core-idea"],
     holdFor: [],
   },
   logo: {
@@ -95,9 +104,14 @@ export interface RunInput {
   kept?: ReadonlySet<RunNodeId>;
   /** Empty nodes that no step and no draft value can fill, as the answers are now (review S2). */
   never?: ReadonlySet<RunNodeId>;
+  /**
+   * Nodes whose value fixed rules made, which is not the result of a step the run agreed to and has
+   * not finished trying (`standingForRun`). Colour alone (ORV-363 row 8).
+   */
+  byRules?: ReadonlySet<RunNodeId>;
 }
 
-/** A claim with no end counts as working while it is younger than this, past the page's 90 s. */
+/** A claim with no end counts as working while it is younger than this, past the page's `maxDuration`. */
 export const RUN_CLAIM_LIVE_MS = 120_000;
 
 export interface RunStepView {
@@ -131,9 +145,29 @@ const isLive = (ends: Ends, now: number, claim: Claim) =>
 const needsValueAnswer = (step: RunStep, input: RunInput) =>
   step.id === "positioning" && !input.hasValueAnswer;
 
+/**
+ * A node's standing as the run reads it. A value fixed rules made reads as `none` while the run's
+ * consent holds the step that fills the node and the newest claim of that step, whoever made it, has
+ * not ended or gone silent. The board and the progress count keep the node's own standing.
+ */
+function standingForRun(input: RunInput, node: RunNodeId): NodeStanding {
+  const own = input.standings[node];
+  if (input.byRules?.has(node) !== true) return own;
+  const step = RUN_STEP_IDS.find((id) =>
+    (RUN_STEPS[id].fills as readonly RunNodeId[]).includes(node),
+  );
+  const consent = input.events.filter((e) => e.kind === "started").at(-1);
+  if (step === undefined || consent?.steps.includes(step) !== true) return own;
+  const claim = claimsOf(input.events)
+    .filter((c) => c.step === step)
+    .at(-1);
+  const over = claim !== undefined && !isLive(endsOf(input.events), input.now, claim);
+  return over ? own : "none";
+}
+
 /** Whether a node a step rests on holds nothing it can work with. */
 function lacks(input: RunInput, node: RunNodeId): boolean {
-  const is = input.standings[node];
+  const is = standingForRun(input, node);
   // With no "value" answer no positioning can come, so what rests on it goes on as after a skip.
   if (is === "none") return !(node === "positioning" && !input.hasValueAnswer);
   return is === "changed" && input.kept?.has(node) !== true;
@@ -166,7 +200,8 @@ function failureOf(ends: Ends, claim: Claim | undefined) {
 
 /**
  * The state of one step, first match wins: running, filled, failed, waiting, ready. A filled step
- * carries why its newest claim failed while a node of it is a draft or out of date.
+ * carries why its newest claim failed while a node of it is a draft, out of date or made by rules,
+ * and always when that claim was the person's own press (ORV-363 row 6).
  */
 export function runStepStateOf(step: RunStep, input: RunInput): RunStepView {
   const view = (
@@ -183,8 +218,12 @@ export function runStepStateOf(step: RunStep, input: RunInput): RunStepView {
   const ends = endsOf(input.events);
   if (claims.some((c) => isLive(ends, input.now, c))) return view("running");
   const failure = failureOf(ends, claims.at(-1));
-  if (step.fills.every((node) => input.standings[node] !== "none")) {
-    const theirs = step.fills.every((node) => input.standings[node] === "person");
+  if (step.fills.every((node) => standingForRun(input, node) !== "none")) {
+    const theirs =
+      claims.at(-1)?.by !== "person" &&
+      step.fills.every(
+        (node) => input.standings[node] === "person" && input.byRules?.has(node) !== true,
+      );
     return view("filled", theirs ? null : failure);
   }
   if (failure !== null) return view("failed", failure);
@@ -199,6 +238,8 @@ export const RUN_TEXT_ESTIMATES = {
   positioning: { job: "positioning-draft", model: "anthropic/claude-sonnet-5.5", microUsd: 10_000 },
   /** ADR 0009, addition of 2026-12-24 (ORV-362), inferred. */
   brand: { job: "brand-draft", model: "anthropic/claude-sonnet-5.5", microUsd: 15_000 },
+  /** ADR 0009, addition of 2026-12-24 (ORV-363), inferred. */
+  color: { job: "color-draft", model: "anthropic/claude-sonnet-5.5", microUsd: 15_000 },
 } as const;
 
 type ImagePrices = Parameters<typeof estimateRound>[2];
@@ -206,6 +247,12 @@ type ImagePrices = Parameters<typeof estimateRound>[2];
 export type RunEstimate =
   /** `cents` is `microUsd` rounded up to whole US cents, the number the cost line shows. */
   { ok: true; microUsd: number; cents: number } | { ok: false; reason: "no-price" };
+
+/**
+ * Millionths of a US dollar as whole US cents, rounded up: the one rounding of a cost a person
+ * reads, so no line says less than the spend cap counts.
+ */
+export const centsRoundedUp = (microUsd: number): number => Math.ceil(microUsd / 10_000);
 
 /**
  * The cost of the steps in millionths of a US dollar, each step counted once. `formRead` adds the
@@ -225,7 +272,7 @@ export function runEstimate(
       microUsd += RUN_TEXT_ESTIMATES[step].microUsd;
     }
   }
-  return { ok: true, microUsd, cents: Math.ceil(microUsd / 10_000) };
+  return { ok: true, microUsd, cents: centsRoundedUp(microUsd) };
 }
 
 export interface RunView {
@@ -238,7 +285,11 @@ export interface RunView {
   steps: RunStepView[];
   /** The step the run claims now, if any. */
   next: RunStepId | null;
-  /** The steps not yet agreed that would fill something, with their cost. */
+  /**
+   * The steps not yet agreed that would fill something, and each agreed step one of them sets free,
+   * with their cost. None while the run is stopped: go on comes first, so a press on an offer never
+   * lifts a stop.
+   */
   offer: null | { steps: RunStepId[]; microUsd: number; cents: number };
 }
 
@@ -276,10 +327,14 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
     steps.filter((s) => s.state === "running").flatMap((s) => RUN_STEPS[s.id].fills),
   );
   const offered: RunStepId[] = [];
-  for (const s of steps) {
+  // What the offered steps fill: an agreed step that waits for one of these is paid by the press too.
+  const bought = new Set<RunNodeId>();
+  for (const s of state === "stopped" ? [] : steps) {
     const step = RUN_STEPS[s.id];
+    const setFree =
+      s.state === "waiting" && step.restsOn.some((node) => lacks(input, node) && bought.has(node));
     const open =
-      !agreed.includes(s) &&
+      (!agreed.includes(s) || setFree) &&
       (s.state === "ready" || s.state === "waiting") &&
       !claimedByRun(s.id) &&
       !needsValueAnswer(step, input);
@@ -292,7 +347,10 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
     );
     if (!open || !reachable) continue;
     offered.push(s.id);
-    for (const node of step.fills) fills.add(node);
+    for (const node of step.fills) {
+      fills.add(node);
+      bought.add(node);
+    }
   }
   const cost = runEstimate(offered, { prices });
 

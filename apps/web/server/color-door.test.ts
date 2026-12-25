@@ -31,7 +31,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("../../server/auth", () => ({
+vi.mock("./auth", () => ({
   accessDeps: () => ({}),
   auth: () => ({
     api: {
@@ -43,8 +43,8 @@ vi.mock("../../server/auth", () => ({
   }),
 }));
 // The real check, wrapped so a test sees when it runs.
-vi.mock("../../server/read-access", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../server/read-access")>();
+vi.mock("./read-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./read-access")>();
   return {
     mayRead: (email: string | null | undefined) => {
       state.order.push("allow-list");
@@ -52,7 +52,7 @@ vi.mock("../../server/read-access", async (importOriginal) => {
     },
   };
 });
-vi.mock("../../server/rate-limit", () => ({
+vi.mock("./rate-limit", () => ({
   subjectFromHeaders: () => "ip-1",
   limiter: () => ({
     async consume(limit: Limit, subject: Subject) {
@@ -74,7 +74,7 @@ vi.mock("../../server/rate-limit", () => ({
     },
   }),
 }));
-vi.mock("../../server/spend-cap", () => ({
+vi.mock("./spend-cap", () => ({
   spendCap: () => ({
     async check() {
       state.order.push("spend-check");
@@ -116,7 +116,7 @@ const fetchSpy =
   vi.fn<(url: string, init: { body: string; signal?: AbortSignal }) => Promise<Response>>();
 vi.stubGlobal("fetch", fetchSpy);
 
-const { draftColors } = await import("./color-draft-actions");
+const { draftColors } = await import("./color-door");
 const { BusinessError, Denied } = await import("@orivilo/auth");
 const { MissingEnvError } = await import("@orivilo/db");
 
@@ -273,7 +273,7 @@ afterEach(() => {
 });
 
 describe("row 1: a draft", () => {
-  it("makes one call and saves one row, in the fixed order, with the 20 second limit", async () => {
+  it("makes one call and saves one row, in the fixed order, with the 45 second limit", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     const outcome = await draft();
     expect(outcome).toEqual({ ok: true, value: { draftId: SAVED_DRAFT_ID } });
@@ -289,7 +289,7 @@ describe("row 1: a draft", () => {
     ]);
     expect(state.consumed).toEqual(["ai-read:u:P"]);
     expect(state.workspaces).toEqual(["ws-1", "ws-1"]);
-    expect(timeout).toHaveBeenCalledWith(20_000);
+    expect(timeout.mock.calls).toEqual([[45_000]]);
     expect(state.saved).toMatchObject([
       {
         job: "color-draft",

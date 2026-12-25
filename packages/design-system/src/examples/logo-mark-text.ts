@@ -1,4 +1,9 @@
-import { estimateRound, LOGO_ROUND_REQUESTS, type LogoFrameReady } from "@orivilo/intent-engine";
+import {
+  centsRoundedUp,
+  estimateRound,
+  LOGO_ROUND_REQUESTS,
+  type LogoFrameReady,
+} from "@orivilo/intent-engine";
 import { formatBangkokClock, formatUsd } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
@@ -76,15 +81,15 @@ export function logoPickAnswerOf(outcome: { ok: boolean }): LogoPickAnswer {
 
 /**
  * The two lines of the estimate (`logo-estimate-1`, design C1): the amount for a round of four
- * images, then the caveat. The amount comes from the engine's own estimate, formatted by `Intl` in
- * the page's locale with the dollar as its currency.
+ * images, then the caveat. The amount comes from the engine's own estimate, rounded up to the cent as
+ * the run's offer is, and formatted by `Intl` in the page's locale with the dollar as its currency.
  */
 export function logoEstimateLines(m: Messages, locale: Locale): { line: string; note: string } {
   const estimate = estimateRound("logo-image", LOGO_ROUND_REQUESTS);
   if (!estimate.ok) throw new Error("logoEstimateLines: the pinned logo model has no price");
   return {
     line: fill(m.business.logoMark.estimate, {
-      amount: formatUsd(estimate.microUsd / 1_000_000, locale),
+      amount: formatUsd(centsRoundedUp(estimate.microUsd) / 100, locale),
       count: LOGO_ROUND_REQUESTS,
     }),
     note: m.business.logoMark.estimateNote,

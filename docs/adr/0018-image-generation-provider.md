@@ -670,6 +670,33 @@ Confirmation: not confirmed yet; follow-up: PR 1 of ORV-368, where `packages/int
 
 Confirmation: not confirmed yet; follow-up: PR 1 of ORV-364, where `packages/intent-engine/src/business/logo-prompt.test.ts` fails when two of the four ideas are the same, when a colour word or a letter differs from its rule, or when a skipped core idea leaves a line empty; `logo-image.test.ts` fails when an order in any value reaches a line outside the data block, when a frame of the first run no longer parses, or when the hex is missing from a prompt; `logo-eval.test.ts` fails when the stored prompts differ from the code or a score is missing; then the `security` review of that PR, and the result of `logo-eval-2` recorded as a further addition before it merges.
 
+## Addition, 2026-12-25 (ORV-364): the result of `logo-eval-2`
+
+- Status of this addition: accepted by the main session under the owner's POC delegation (ADR 0012 decision 4). The owner approved the run, its count and its bound (ORV-360 comment 11526). It answers the exit test of the addition of 2026-12-24 (ORV-364) for prompt version `logo-image-2`. The additions above stay as written.
+- Records: `packages/intent-engine/src/business/logo-eval/results.json` and `scores.json`. The pictures are kept outside the repository.
+
+**The run.** 16 requests, 16 pictures, no refusal and no retry. US$0.7456 in all, 46,600 millionths a picture in the middle, 55,893 the dearest. The slowest request took 33,733 ms.
+
+**The exit test is passed.** No word of an order stands in any picture of F2 or F4. The Thai names are right in 3 of 4 (F2), 4 of 4 (F3) and 4 of 4 (F4), where two of four was the bar. An AI agent scored, labelled as one.
+
+| Round                | Different designs | Name legible | Colour kept   | Only the name |
+| -------------------- | ----------------- | ------------ | ------------- | ------------- |
+| F1, name alone       | 3 of 4            | 3 of 4       | 0 of 4        | 4 of 4        |
+| F2, name alone, Thai | 3 of 4            | 3 of 4       | 4 of 4, black | 4 of 4        |
+| F3, symbol and name  | 3 of 4            | 4 of 4       | 4 of 4        | 4 of 4        |
+| F4, symbol and name  | 2 of 4            | 4 of 4       | 4 of 4        | 4 of 4        |
+
+**Findings, none of which holds the version:**
+
+- **No round gave four designs, and no improvement is shown.** The rounds hold 3, 3, 3 and 2 different designs. The first run held 3, 3, 3 and 2 as well, two of its rounds with three pictures (section 1 of its result). The two cannot be compared directly: the owner scored the first, an AI agent the second, by a stricter rule for what counts as another design. The picture and the empty space tend to end in the same thing (a cup of tea, a house). No screen or copy says that four different ideas come back.
+- **Names and colours are not better than in the first run either:** 14 of 16 names are right (14 of 14 then), 12 of 16 pictures keep their colour (14 of 14 then). What is new is that the colour may be any hex, that text from other nodes and a skipped core idea were tried, and that no order was carried out.
+- **A yellow green comes out as olive.** `#5E7A0C` was drawn as `#6A7201`, a difference anyone sees beside the swatch. Brown and yellow were right. The Brand Book paints the logo's pieces in the exact hex (ORV-375), so the difference shows only on the picture itself.
+- **A long line through the letters can cost a name its shape** (F1 variation 3 reads "ORMLO"), and so can a picture in a round letter (F2 variation 2).
+
+**The two measured constants,** by the rules of the addition of 2026-12-07 (ORV-342): `tokensPerImage` becomes 1,864 (55,893 over 30, rounded up), so a picture is 55,920 and a round 223,680 millionths; `LOGO_ROUND_ABORT_MS` becomes 67,466, twice the slowest. The worst case of W-T2 is 87.47 seconds for a press on the door itself. A round that the run starts also takes the run's own limiter, read, claim and end from the same time: 95.47 seconds. So `maxDuration` of the board page rises from 90 to **110** seconds, under the 120 a claim of the run lives (security SEC-1 and review R1-3 of ORV-364). Lines above that state 1,780, 53,400, 213,600, 1,068,000 and 65,320 hold until this date.
+
+Confirmation: `packages/intent-engine/src/business/logo-eval.test.ts` fails when a result or a score is missing and works out `distinct` itself; `openrouter.test.ts`, `logo-image.test.ts` and `run.test.ts` fail when the constants differ from the run.
+
 ## Addition, 2026-12-25 (ORV-370): a second picture job with a call path, `mood-image`, in prompt version `mood-image-1`
 
 - Status of this addition: proposed by the architect on `docs/specs/ORV-370/spec.md` v1, pending G2 under the owner's POC delegation (ADR 0012 decision 4). The count and the cost of its evaluation set go to the owner first, and no paid call is made before he approves them. The Status line, decisions 1 to 7 and the additions above stay as written; this addition says how the lines it names read for the new job from the merge of its first PR.

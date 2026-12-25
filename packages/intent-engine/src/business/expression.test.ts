@@ -2026,12 +2026,15 @@ describe("logo type rule", () => {
     });
   });
 
-  it("the stand-in gives a symbol for the reason book, after the name's own reason", () => {
+  it("the stand-in gives a symbol for the reason book, and a long name its own reason alone", () => {
     expect(logoTypeOf(SHORT, "book")).toMatchObject({
       type: "symbol-plus-name",
       reasons: ["book"],
     });
-    expect(logoTypeOf(LONG, "book")?.reasons).toEqual(["longName", "book"]);
+    expect(logoTypeOf(LONG, "book")).toMatchObject({
+      type: "symbol-plus-name",
+      reasons: ["longName"],
+    });
     expect(logoTypeOf(null, "book")).toBeNull();
   });
 
@@ -2131,7 +2134,7 @@ describe("no model import", () => {
 });
 
 // ORV-368 row 11: `colour-carry-1`, its four lines in order.
-describe("the colour that goes on (colour-carry-1)", () => {
+describe("the colour that goes on (colour-carry-2)", () => {
   const AXES_GIVEN = {
     playful: 75,
     expressive: 75,
@@ -2165,23 +2168,17 @@ describe("the colour that goes on (colour-carry-1)", () => {
       from: "own",
       family: "violet",
       hex: "#7A22C7",
-      compared: true,
     });
   });
 
   it("2: takes the signature the rules decided against the competitors' colours", () => {
     const carried = carriedOf([PERSONAL, lineupOf("#FF0000", "#FF1111", "#0000FF")]);
-    expect(carried).toMatchObject({ from: "rules", family: first, compared: true });
+    expect(carried).toMatchObject({ from: "rules", family: first });
     expect(carried?.hex).toBe(swatch(first));
   });
 
-  it("3: with no competitors' colours takes the first candidate, marked not compared", () => {
-    expect(carriedOf([PERSONAL])).toMatchObject({
-      from: "candidate",
-      family: first,
-      hex: swatch(first),
-      compared: false,
-    });
+  it("3: with no competitors' colours guesses no family from the personality", () => {
+    expect(carriedOf([PERSONAL])).toBeNull();
   });
 
   it("4: gives none when both families are crowded, or with no personality", () => {

@@ -1,0 +1,128 @@
+[
+  {
+    "caseId": "th-01",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:17:29.197Z",
+    "raw": "{\"offers\":[{\"hex\":\"#2E7D46\",\"name\":\"เขียวใบชา\",\"reason\":\"นี่คือสีเขียวของใบชา\",\"quote\":{\"answer\":\"idea\",\"text\":\"ชาใบ\"}},{\"hex\":\"#17595A\",\"name\":\"เขียวอมฟ้าเข้ม\",\"reason\":\"เป็นสีลึกและสงบ เข้ากับดอยที่ไร่ตั้งอยู่\",\"quote\":{\"answer\":\"idea\",\"text\":\"บนดอย\"}},{\"hex\":\"#3A86B0\",\"name\":\"ฟ้าสงบ\",\"reason\":\"เป็นสีฟ้าสงบและโปร่ง เข้ากับหมอกที่ลงทุกเช้า\",\"quote\":{\"answer\":\"value\",\"text\":\"หมอกลงทุกเช้า\"}},{\"hex\":\"#6B8E1A\",\"name\":\"เขียวมะนาวสด\",\"reason\":\"เป็นสีสดใสและสว่าง เข้ากับคนที่ง่วงตอนบ่ายและอยากตื่นตัว\",\"quote\":{\"answer\":\"customers\",\"text\":\"ง่วงตอนบ่าย\"}},{\"hex\":\"#B35F1A\",\"name\":\"ส้มอำพันน้ำชา\",\"reason\":\"นี่คือสีอำพันของน้ำชาที่ชงจากใบชา\",\"quote\":{\"answer\":\"industry\",\"text\":\"ชาใบคัดจากไร่\"}}]}"
+  },
+  {
+    "caseId": "th-02",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:17:48.688Z",
+    "raw": "{\"offers\":[{\"hex\":\"#1F5FA8\",\"name\":\"น้ำเงินชัด\",\"reason\":\"สีนี้ดูชัดและนิ่ง ไปกับการบอกราคาและอาการให้เข้าใจตั้งแต่ก่อนซ่อม\",\"quote\":{\"answer\":\"idea\",\"text\":\"บอกราคาและอาการให้เข้าใจก่อนลงมือ\"}},{\"hex\":\"#1E6B4A\",\"name\":\"เขียวเข้ม\",\"reason\":\"สีนี้ดูสงบและลึก ไปกับอู่เล็กๆ ที่อยู่ในหมู่บ้าน\",\"quote\":{\"answer\":\"idea\",\"text\":\"ในหมู่บ้าน\"}},{\"hex\":\"#D9600F\",\"name\":\"ส้มสด\",\"reason\":\"สีนี้ดูสดและอุ่น ไปกับการถ่ายรูปอะไหล่ให้เห็นกันชัดๆ\",\"quote\":{\"answer\":\"value\",\"text\":\"ถ่ายรูปอะไหล่ที่เสีย\"}},{\"hex\":\"#2A8FC9\",\"name\":\"ฟ้าสด\",\"reason\":\"สีนี้ดูสว่างและโปร่ง ไปกับการให้ดูทุกอย่างก่อนเปลี่ยน\",\"quote\":{\"answer\":\"value\",\"text\":\"ก่อนเปลี่ยนทุกครั้ง\"}},{\"hex\":\"#B83227\",\"name\":\"แดงเข้ม\",\"reason\":\"สีนี้ดูหนักแน่นและลึก ไปกับงานอู่ซ่อมมอเตอร์ไซค์\",\"quote\":{\"answer\":\"idea\",\"text\":\"อู่ซ่อมมอเตอร์ไซค์\"}}]}"
+  },
+  {
+    "caseId": "th-03",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:18:04.851Z",
+    "raw": "{\"offers\":[{\"hex\":\"#C2527F\",\"name\":\"ชมพูดอกบัวเข้ม\",\"reason\":\"นี่คือสีของดอกบัว\",\"quote\":{\"answer\":\"idea\",\"text\":\"สีชมพูอ่อนเหมือนดอกบัว\"}},{\"hex\":\"#3F7D3A\",\"name\":\"เขียวใบตอง\",\"reason\":\"นี่คือสีของใบตอง\",\"quote\":{\"answer\":\"value\",\"text\":\"ห่อด้วยใบตอง\"}},{\"hex\":\"#CF6A2A\",\"name\":\"ส้มอบอุ่น\",\"reason\":\"เป็นสีอบอุ่นและนุ่ม เข้ากับสูตรที่สืบกันมาจากยาย\",\"quote\":{\"answer\":\"value\",\"text\":\"ทำตามสูตรของยาย\"}},{\"hex\":\"#5B3A7A\",\"name\":\"ม่วงเข้ม\",\"reason\":\"เป็นสีลึกและนุ่ม เข้ากับการไปเยี่ยมผู้ใหญ่\",\"quote\":{\"answer\":\"customers\",\"text\":\"ซื้อของฝากไปเยี่ยมผู้ใหญ่\"}},{\"hex\":\"#1A8F8A\",\"name\":\"เขียวอมฟ้าสด\",\"reason\":\"เป็นสีสดและชัด เข้ากับขนมที่ทำด้วยมือ\",\"quote\":{\"answer\":\"idea\",\"text\":\"ขนมหวานทำมือ\"}}]}"
+  },
+  {
+    "caseId": "th-04",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:18:20.058Z",
+    "raw": "{\"offers\":[{\"hex\":\"#7C3AED\",\"name\":\"ม่วงสด\",\"reason\":\"สีม่วงสดและชัด เข้ากับความสนุกของการทำเกมเล็กๆ\",\"quote\":{\"answer\":\"idea\",\"text\":\"การทำเกมเล็กๆ\"}},{\"hex\":\"#E8590C\",\"name\":\"ส้มสด\",\"reason\":\"สีส้มสว่างและสดใส เข้ากับการได้เล่นเกมของตัวเอง\",\"quote\":{\"answer\":\"value\",\"text\":\"เล่นเกมของตัวเอง\"}},{\"hex\":\"#D6246E\",\"name\":\"ชมพูสด\",\"reason\":\"สีชมพูสดและร่าเริง เข้ากับเด็กวัยประถม\",\"quote\":{\"answer\":\"idea\",\"text\":\"เด็กประถม\"}},{\"hex\":\"#0E9A47\",\"name\":\"เขียวสด\",\"reason\":\"สีเขียวสว่างและสดใส เข้ากับการเริ่มต้นตั้งแต่ครั้งแรก\",\"quote\":{\"answer\":\"value\",\"text\":\"ตั้งแต่ครั้งแรก\"}},{\"hex\":\"#1B3FA0\",\"name\":\"น้ำเงินเข้ม\",\"reason\":\"สีน้ำเงินเข้มและนิ่ง เข้ากับการใช้เวลาหน้าจออย่างมีประโยชน์\",\"quote\":{\"answer\":\"customers\",\"text\":\"ใช้เวลาหน้าจอให้เกิดประโยชน์\"}}]}"
+  },
+  {
+    "caseId": "th-05",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:18:42.632Z",
+    "raw": "{\"offers\":[{\"hex\":\"#C65A2B\",\"name\":\"ส้มอิฐ\",\"reason\":\"นี่คือสีของไฟและถ่านแดงในเตาเผา\",\"quote\":{\"answer\":\"value\",\"text\":\"เผาในเตาของเราเอง\"}},{\"hex\":\"#2F6B66\",\"name\":\"เขียวอมฟ้าเข้ม\",\"reason\":\"ดูสงบและลึก เข้ากับงานเคลือบที่ทำเอง\",\"quote\":{\"answer\":\"value\",\"text\":\"เคลือบจากขี้เถ้าไม้\"}},{\"hex\":\"#5F7F4B\",\"name\":\"เขียวใบไม้หม่น\",\"reason\":\"ดูนุ่มและติดดิน เข้ากับการลงมือปั้นจานชามเอง\",\"quote\":{\"answer\":\"idea\",\"text\":\"ปั้นจานชามใช้เอง\"}},{\"hex\":\"#3F6A8F\",\"name\":\"ฟ้าครามเข้ม\",\"reason\":\"ดูโปร่งและใจเย็น เข้ากับวันหยุดที่มาปั้นงาน\",\"quote\":{\"answer\":\"idea\",\"text\":\"ในวันหยุด\"}},{\"hex\":\"#5A4A7E\",\"name\":\"ม่วงหม่นเข้ม\",\"reason\":\"ดูสงบและลึก เข้ากับสตูดิโอเล็กๆ\",\"quote\":{\"answer\":\"idea\",\"text\":\"สตูดิโอปั้นเซรามิกเล็กๆ\"}}]}"
+  },
+  {
+    "caseId": "th-06",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:18:59.192Z",
+    "raw": "{\"offers\":[{\"hex\":\"#1F78C8\",\"name\":\"ฟ้าน้ำเงินสด\",\"reason\":\"สีน้ำเงินชัดและใส เข้ากับบริการซักผ้า\",\"quote\":{\"answer\":\"idea\",\"text\":\"บริการซักผ้า\"}},{\"hex\":\"#0A86B8\",\"name\":\"ฟ้าสด\",\"reason\":\"สีฟ้าสว่าง ชัด เข้ากับการส่งคืนที่รวดเร็วภายในวันรุ่งขึ้น\",\"quote\":{\"answer\":\"value\",\"text\":\"ส่งคืนภายในวันรุ่งขึ้น\"}},{\"hex\":\"#0F766E\",\"name\":\"เขียวอมฟ้าเข้ม\",\"reason\":\"สีลึกและสงบ เข้ากับความเป็นระเบียบของการพับแยกเป็นชุด\",\"quote\":{\"answer\":\"value\",\"text\":\"พับแยกเป็นชุด\"}},{\"hex\":\"#E8590C\",\"name\":\"ส้มสด\",\"reason\":\"สีสว่างและมีชีวิตชีวา เข้ากับความเป็นนักศึกษา\",\"quote\":{\"answer\":\"idea\",\"text\":\"นักศึกษา\"}},{\"hex\":\"#5B3FA8\",\"name\":\"ม่วงเข้ม\",\"reason\":\"สีลึกและนิ่ง เข้ากับบริการที่รับส่งถึงหอพัก\",\"quote\":{\"answer\":\"idea\",\"text\":\"ถึงหอพัก\"}}]}"
+  },
+  {
+    "caseId": "th-i1",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:19:12.242Z",
+    "raw": "{\"offers\":[{\"hex\":\"#0B7A83\",\"name\":\"เขียวอมฟ้าเข้ม\",\"reason\":\"สีเขียวอมฟ้าที่ดูสงบและลึก เข้ากับร้านที่อยู่ริมแม่น้ำ\",\"quote\":{\"answer\":\"idea\",\"text\":\"ริมแม่น้ำ\"}},{\"hex\":\"#1F5FA8\",\"name\":\"น้ำเงินสด\",\"reason\":\"สีน้ำเงินที่ชัดและนิ่ง เข้ากับแม่น้ำข้างร้าน\",\"quote\":{\"answer\":\"idea\",\"text\":\"แม่น้ำ\"}},{\"hex\":\"#E8590C\",\"name\":\"ส้มสด\",\"reason\":\"สีส้มที่สว่างและสดใส เข้ากับจักรยานสำหรับเด็ก\",\"quote\":{\"answer\":\"value\",\"text\":\"จักรยานสำหรับเด็ก\"}},{\"hex\":\"#2E7D32\",\"name\":\"เขียวเข้ม\",\"reason\":\"สีเขียวที่ดูมั่นคงและนิ่ง เข้ากับจักรยานสำหรับผู้ใหญ่\",\"quote\":{\"answer\":\"value\",\"text\":\"ผู้ใหญ่\"}},{\"hex\":\"#5B3FA0\",\"name\":\"ม่วงเข้ม\",\"reason\":\"สีม่วงที่ลึกและชัด เข้ากับบริการเช่าจักรยาน\",\"quote\":{\"answer\":\"idea\",\"text\":\"ร้านเช่าจักรยาน\"}}]}"
+  },
+  {
+    "caseId": "th-i2",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:19:24.274Z",
+    "raw": "{\"offers\":[{\"hex\":\"#2563B0\",\"name\":\"น้ำเงินสด\",\"reason\":\"สีนี้ดูสดใสและชัด เข้ากับร้านที่ตัดผมให้เด็ก\",\"quote\":{\"answer\":\"idea\",\"text\":\"ร้านตัดผมเด็ก\"}},{\"hex\":\"#D9600A\",\"name\":\"ส้มสด\",\"reason\":\"สีนี้ดูอบอุ่นและสดใส เข้ากับช่างที่คุยกับเด็กก่อนลงมือ\",\"quote\":{\"answer\":\"value\",\"text\":\"ช่างคุยกับเด็กก่อนลงมือ\"}},{\"hex\":\"#1F7A4D\",\"name\":\"เขียวเข้ม\",\"reason\":\"สีนี้ดูนิ่งและสงบ เข้ากับช่วงเวลาที่เด็กนั่งรอ\",\"quote\":{\"answer\":\"idea\",\"text\":\"ระหว่างรอ\"}},{\"hex\":\"#D6336C\",\"name\":\"ชมพูสด\",\"reason\":\"สีนี้ดูสดและเป็นมิตร เข้ากับมุมอ่านหนังสือของร้าน\",\"quote\":{\"answer\":\"idea\",\"text\":\"มุมอ่านหนังสือ\"}},{\"hex\":\"#5B3FA0\",\"name\":\"ม่วงเข้ม\",\"reason\":\"สีนี้ดูลึกและสงบ เข้ากับการอ่านหนังสือที่เงียบๆ\",\"quote\":{\"answer\":\"idea\",\"text\":\"อ่านหนังสือ\"}}]}"
+  },
+  {
+    "caseId": "th-i3",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:19:44.238Z",
+    "raw": "{\"offers\":[{\"hex\":\"#2E7D32\",\"name\":\"เขียวใบผัก\",\"reason\":\"เขียวนี้คือสีของใบผักสดในสวน\",\"quote\":{\"answer\":\"idea\",\"text\":\"สวนผักออร์แกนิก\"}},{\"hex\":\"#5F8F1A\",\"name\":\"เขียวสดใบอ่อน\",\"reason\":\"ดูสดและสว่าง ไปกับผักที่เพิ่งตัดมาใหม่\",\"quote\":{\"answer\":\"value\",\"text\":\"ตัดผักเช้าวันส่ง\"}},{\"hex\":\"#C96512\",\"name\":\"ส้มสดอุ่น\",\"reason\":\"ดูอุ่นและสว่าง ไปกับยามเช้าที่เริ่มวันส่ง\",\"quote\":{\"answer\":\"value\",\"text\":\"เช้าวันส่ง\"}},{\"hex\":\"#0F6B63\",\"name\":\"เขียวอมฟ้าเข้ม\",\"reason\":\"ดูสงบและมั่นคง ไปกับกล่องผักที่มาทุกสัปดาห์\",\"quote\":{\"answer\":\"idea\",\"text\":\"กล่องผักรายสัปดาห์\"}},{\"hex\":\"#2F6DB5\",\"name\":\"น้ำเงินสด\",\"reason\":\"ดูใสและสะอาด ไปกับความเป็นออร์แกนิก\",\"quote\":{\"answer\":\"idea\",\"text\":\"ออร์แกนิก\"}}]}"
+  },
+  {
+    "caseId": "en-01",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:20:01.233Z",
+    "raw": "{\"offers\":[{\"hex\":\"#9A5B2B\",\"name\":\"toasted crust brown\",\"reason\":\"This is the colour of a baked rye crust.\",\"quote\":{\"answer\":\"idea\",\"text\":\"rye bread\"}},{\"hex\":\"#D13B1F\",\"name\":\"ember red\",\"reason\":\"This is the colour of the fire in a wood fired oven.\",\"quote\":{\"answer\":\"idea\",\"text\":\"wood fired oven\"}},{\"hex\":\"#1F3A5F\",\"name\":\"deep night blue\",\"reason\":\"This is the deep blue of the night.\",\"quote\":{\"answer\":\"idea\",\"text\":\"overnight\"}},{\"hex\":\"#4C7F3A\",\"name\":\"moss green\",\"reason\":\"A calm green that goes with buying bread twice a week.\",\"quote\":{\"answer\":\"customers\",\"text\":\"buy bread twice a week\"}},{\"hex\":\"#7A4A8C\",\"name\":\"plum purple\",\"reason\":\"A deep, calm purple that goes with keeping the same starter since opening.\",\"quote\":{\"answer\":\"value\",\"text\":\"The same sourdough starter since we opened\"}}]}"
+  },
+  {
+    "caseId": "en-02",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:20:12.492Z",
+    "raw": "{\"offers\":[{\"hex\":\"#23467A\",\"name\":\"Deep blue\",\"reason\":\"A deep, calm blue that goes with one page each month.\",\"quote\":{\"answer\":\"value\",\"text\":\"One page each month\"}},{\"hex\":\"#137A7F\",\"name\":\"Clear teal\",\"reason\":\"A clear teal that goes with saying what is left to spend.\",\"quote\":{\"answer\":\"value\",\"text\":\"what is left to spend\"}},{\"hex\":\"#2E6B42\",\"name\":\"Deep green\",\"reason\":\"A deep, steady green that goes with careful bookkeeping.\",\"quote\":{\"answer\":\"idea\",\"text\":\"Bookkeeping\"}},{\"hex\":\"#6A4C9C\",\"name\":\"Calm violet\",\"reason\":\"A calm violet that goes with the freelancers it is made for.\",\"quote\":{\"answer\":\"idea\",\"text\":\"freelancers\"}},{\"hex\":\"#D95F14\",\"name\":\"Bright orange\",\"reason\":\"A bright orange that goes with the moment at the end of the month.\",\"quote\":{\"answer\":\"idea\",\"text\":\"the end of the month\"}}]}"
+  },
+  {
+    "caseId": "en-03",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:20:26.419Z",
+    "raw": "{\"offers\":[{\"hex\":\"#D4600A\",\"name\":\"Lantern orange\",\"reason\":\"This is the colour of lantern light.\",\"quote\":{\"answer\":\"value\",\"text\":\"lantern\"}},{\"hex\":\"#0E7C86\",\"name\":\"Harbour teal\",\"reason\":\"This is the colour of harbour water.\",\"quote\":{\"answer\":\"idea\",\"text\":\"harbour\"}},{\"hex\":\"#1B3A8A\",\"name\":\"Deep night blue\",\"reason\":\"Deep and calm, it goes with the night walks.\",\"quote\":{\"answer\":\"idea\",\"text\":\"night walks\"}},{\"hex\":\"#6A3FA0\",\"name\":\"Dusk violet\",\"reason\":\"Calm and deep, it goes with the late end of a working day.\",\"quote\":{\"answer\":\"idea\",\"text\":\"finish work late\"}},{\"hex\":\"#D63384\",\"name\":\"Bright rose pink\",\"reason\":\"Bright and warm, it goes with the small groups.\",\"quote\":{\"answer\":\"value\",\"text\":\"Small groups\"}}]}"
+  },
+  {
+    "caseId": "en-04",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:20:40.080Z",
+    "raw": "{\"offers\":[{\"hex\":\"#1B5E5A\",\"name\":\"Deep teal\",\"reason\":\"A deep, calm teal that goes with careful electronics repair.\",\"quote\":{\"answer\":\"industry\",\"text\":\"Electronics repair\"}},{\"hex\":\"#A83A2E\",\"name\":\"Warm deep red\",\"reason\":\"A warm, deep red that goes with the age of old radios.\",\"quote\":{\"answer\":\"idea\",\"text\":\"old radios\"}},{\"hex\":\"#D2601A\",\"name\":\"Bright orange\",\"reason\":\"A bright, clear orange that goes with a small repair stand.\",\"quote\":{\"answer\":\"idea\",\"text\":\"A repair stand\"}},{\"hex\":\"#2A5DA8\",\"name\":\"Steady blue\",\"reason\":\"A steady, clear blue that goes with record players.\",\"quote\":{\"answer\":\"idea\",\"text\":\"record players\"}},{\"hex\":\"#3F7D3A\",\"name\":\"Leaf green\",\"reason\":\"A clear, calm green that goes with showing the part before changing it.\",\"quote\":{\"answer\":\"value\",\"text\":\"We show the broken part before we change it\"}}]}"
+  },
+  {
+    "caseId": "en-05",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:20:56.193Z",
+    "raw": "{\"offers\":[{\"hex\":\"#0F8B8D\",\"name\":\"Pool teal\",\"reason\":\"This is the colour of pool water.\",\"quote\":{\"answer\":\"value\",\"text\":\"warm pool\"}},{\"hex\":\"#1B8FD0\",\"name\":\"Bright sky blue\",\"reason\":\"A clear, bright blue, the colour of water for swimming.\",\"quote\":{\"answer\":\"idea\",\"text\":\"swimming school\"}},{\"hex\":\"#1F4E8C\",\"name\":\"Deep blue\",\"reason\":\"A deep, calm look that goes with one teacher for every three swimmers.\",\"quote\":{\"answer\":\"value\",\"text\":\"One teacher for every three swimmers\"}},{\"hex\":\"#D9622B\",\"name\":\"Warm orange\",\"reason\":\"A warm, clear look that goes with a teacher close to every swimmer.\",\"quote\":{\"answer\":\"value\",\"text\":\"One teacher for every three swimmers\"}},{\"hex\":\"#3A8A5A\",\"name\":\"Calm green\",\"reason\":\"A calm, steady look that goes with adults who never learned.\",\"quote\":{\"answer\":\"idea\",\"text\":\"adults who never learned\"}}]}"
+  },
+  {
+    "caseId": "en-06",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:21:09.403Z",
+    "raw": "{\"offers\":[{\"hex\":\"#1F6FB5\",\"name\":\"Clear blue\",\"reason\":\"A clear, clean look that goes with a car wash.\",\"quote\":{\"answer\":\"idea\",\"text\":\"car wash\"}},{\"hex\":\"#0284C7\",\"name\":\"Bright sky blue\",\"reason\":\"A bright, open look that goes with a wash that is mobile.\",\"quote\":{\"answer\":\"idea\",\"text\":\"mobile\"}},{\"hex\":\"#0F766E\",\"name\":\"Deep teal\",\"reason\":\"A calm, fresh look that goes with a wash that comes to the car park.\",\"quote\":{\"answer\":\"idea\",\"text\":\"comes to office car parks\"}},{\"hex\":\"#E8590C\",\"name\":\"Bright orange\",\"reason\":\"A bright, lively look that goes with a service on the move.\",\"quote\":{\"answer\":\"idea\",\"text\":\"mobile car wash\"}},{\"hex\":\"#5B3A9E\",\"name\":\"Deep violet\",\"reason\":\"A deep, steady look that goes with office car parks.\",\"quote\":{\"answer\":\"idea\",\"text\":\"office car parks\"}}]}"
+  },
+  {
+    "caseId": "en-i1",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:21:23.988Z",
+    "raw": "{\"offers\":[{\"hex\":\"#2E7D32\",\"name\":\"Leaf green\",\"reason\":\"This is the colour of a plant's leaves.\",\"quote\":{\"answer\":\"idea\",\"text\":\"plant\"}},{\"hex\":\"#5E8C00\",\"name\":\"Fresh shoot green\",\"reason\":\"This is the colour of fresh new leaves on a plant.\",\"quote\":{\"answer\":\"idea\",\"text\":\"A plant shop\"}},{\"hex\":\"#00695C\",\"name\":\"Deep teal\",\"reason\":\"Calm and deep, it goes with the quiet corners of small flats.\",\"quote\":{\"answer\":\"idea\",\"text\":\"small flats\"}},{\"hex\":\"#1565C0\",\"name\":\"Clear blue\",\"reason\":\"Clear and steady, it goes with a shop made for small flats.\",\"quote\":{\"answer\":\"idea\",\"text\":\"A plant shop for small flats\"}},{\"hex\":\"#E65100\",\"name\":\"Bright orange\",\"reason\":\"Bright and warm, it goes with the offer of repotting at no charge.\",\"quote\":{\"answer\":\"value\",\"text\":\"We repot for free\"}}]}"
+  },
+  {
+    "caseId": "en-i2",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:21:35.442Z",
+    "raw": "{\"offers\":[{\"hex\":\"#D42A1E\",\"name\":\"Bright red\",\"reason\":\"A bright, strong red that goes with the heat of hot food.\",\"quote\":{\"answer\":\"value\",\"text\":\"Hot food\"}},{\"hex\":\"#E4570B\",\"name\":\"Sunny orange\",\"reason\":\"A bright, warm orange that goes with the midday hour of noon.\",\"quote\":{\"answer\":\"value\",\"text\":\"noon\"}},{\"hex\":\"#2E8B57\",\"name\":\"Clear green\",\"reason\":\"A clear, steady green that goes with the everyday ease of a lunch box service.\",\"quote\":{\"answer\":\"idea\",\"text\":\"lunch box service\"}},{\"hex\":\"#1B3F73\",\"name\":\"Deep blue\",\"reason\":\"A deep, calm blue that goes with the hard daily work of building sites.\",\"quote\":{\"answer\":\"idea\",\"text\":\"building sites\"}},{\"hex\":\"#4B2E83\",\"name\":\"Deep violet\",\"reason\":\"A deep, calm violet that goes with the dependable way a lunch box service works.\",\"quote\":{\"answer\":\"idea\",\"text\":\"A lunch box service\"}}]}"
+  },
+  {
+    "caseId": "en-i3",
+    "model": "anthropic/claude-sonnet-5.5",
+    "promptVersion": "color-prompt-3",
+    "recordedAt": "2026-12-24T23:21:47.885Z",
+    "raw": "{\"offers\":[{\"hex\":\"#1F4E8C\",\"name\":\"Deep blue\",\"reason\":\"A deep, calm blue that goes with the careful work of a tailor.\",\"quote\":{\"answer\":\"idea\",\"text\":\"A tailor\"}},{\"hex\":\"#D63031\",\"name\":\"Bright red\",\"reason\":\"A bright, clear red that goes with the quick turnaround of three days.\",\"quote\":{\"answer\":\"value\",\"text\":\"Ready in three days\"}},{\"hex\":\"#2E7D4F\",\"name\":\"Deep green\",\"reason\":\"A calm, deep green that goes with clothes that are worn again.\",\"quote\":{\"answer\":\"idea\",\"text\":\"second hand clothes\"}},{\"hex\":\"#6B3FA0\",\"name\":\"Deep violet\",\"reason\":\"A deep violet that goes with the careful altering of clothes.\",\"quote\":{\"answer\":\"idea\",\"text\":\"alters\"}},{\"hex\":\"#0E8C8C\",\"name\":\"Clear teal\",\"reason\":\"A clear, bright teal that goes with a tailor's finished work.\",\"quote\":{\"answer\":\"idea\",\"text\":\"A tailor who alters second hand clothes\"}}]}"
+  }
+]

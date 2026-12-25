@@ -58,7 +58,10 @@ Each entry also has `holdFor`, the gates a person must agree before the run may 
 - A failed step does not stop the others. If `brand` fails, architecture, name and logo type still show; personality, core idea, colour, typography and logo wait and name the cause.
 - **No "value" answer.** The form requires only the name and the idea, and a positioning cannot be drafted without the value answer. The run then goes on as after a skip: `brand` is drafted from the answers alone (`draft-chain-2`, one more line in the door of ORV-362), and Positioning shows its open question. Without this rule a short form would stop the run at its first node.
 - The logo is not drawn on a drafted core idea that is out of date; the person drafts again first. The run then never pays for a picture that is wrong when it arrives. **An answer of the person's own holds nothing back,** also when it is marked out of date: it is their decision, the mark stays, and the logo may be drawn on it (review R1).
-- 120 s is longer than the page's `maxDuration` of 90 s, so an older claim can no longer be working.
+- 120 s is longer than the board page's `maxDuration`, so an older claim can no longer be working.
+- **A failed step can always be tried again** (review R6). When nothing it rests on holds it, the view offers its `draft`, `draw` or `again` and `runStep` takes the press. That includes the short form: with no "value" answer and no positioning chosen, a failed `brand` offers `draft` on personality and core idea, although Positioning still shows its open question. A limit and the spend cap count as a failure here, after their time has passed.
+- **A signature the rules have not decided is a draft in the frame** (review R2): the logo's frame names `color` in `drafts` whenever `decisions.signature` is null, with an own colour beside it or not, and no line says the colour is decided. A frame drawn black on white names no `color`: it holds no family to mark, and `madeWithout` already says so. ORV-363 replaces this: there an own colour is the brand's signature.
+- **Accepted until ORV-363** (review S9): the run may draw the logo while the drafted personality that gives it its colour family is out of date. From ORV-363 on the logo rests on the colour, and an outdated colour draft holds the run.
 
 **Left to right.** Rule-made nodes follow the arrows on the board: each shows a value once the nodes its arrows come from hold one. Positioning fills first; architecture, name and logo type follow; then personality, core idea, colour and typography; then the logo.
 
@@ -80,11 +83,11 @@ Closing, reloading and a second tab need no code of their own: each page reads t
 
 - `runStep({ projectId, step, by, seen })`, where `seen` is `view.run.events` of the page that asks, for a press too: another number answers `not-now`, so a press on an old view never pays for a second round (review S1): session, approved list, `write` limit, strict input, for the run the number of events, open the project, step state, claim, then `after(...)` from `next/server`, and the answer `started` or `not-now`. The work inside `after` calls the step's door and writes the end with a closed word.
 - `readRun({ projectId })`: session, approved list, the project, then `{ ok: true, events: n }`, the number of the run's events on the newest answers. One small read, no limit counted and nothing written. `view.run.events` holds the same number, so the two can be compared.
-- `setRun({ projectId, to: "on" | "stopped", offered? })`: the same checks, then one event. **Going on keeps the steps of the newest `started`.** `offered` is sent by the offer only, with the steps whose cost it showed; the server takes them when its own view offers the same steps now, and adds them to the consent. `on` with no earlier start and no `offered`, a stop with no start, and a press that changes nothing write nothing (review SEC-1, SEC-2).
+- `setRun({ projectId, to: "on" | "stopped", offered? })`: the same checks, then one event. **Going on keeps the steps of the newest `started`.** `offered` is sent by the offer only, with the steps whose cost it showed; the server takes them when its own view offers the same steps now, and adds them to the consent. An `offered` that no longer holds, or an event that landed since the server's view, writes nothing and answers `not-now`. `on` with no earlier start and no `offered`, a stop with no start, and a press that changes nothing write nothing (review SEC-1, SEC-2).
 
 **Why the work goes on after the answer.** Next.js sends a page's server actions one at a time (its own guide, `node_modules/next/dist/docs/01-app/02-guides/server-actions.md`, "Sequential dispatch on the client", version 16.4.6). A logo round takes up to 65 s. If the run awaited it, a person's save in the panel would wait behind it and row 6 would fail. With `after`, the action answers in the time of a few queries, and a step under way finishes even when the page closes. It is not a queue or a worker: nothing starts a next step without an open page.
 
-- `after` runs within the route's `maxDuration` and may read `headers()` in a server action (same docs, `03-api-reference/04-functions/after.md`). The page's 90 s stays.
+- `after` runs within the route's `maxDuration` and may read `headers()` in a server action (same docs, `03-api-reference/04-functions/after.md`). The page's `maxDuration` is not changed by this card.
 - The doors are the functions that exist. They check session, workspace, limit, cap and preconditions again, so the claim alone never guards data or money.
 - Not chosen: awaiting the action (above); a route handler called with `fetch`, which needs its own check of the caller's origin and an error mapping. It is the fallback if the check on the preview (section 13) fails.
 
@@ -93,6 +96,8 @@ Closing, reloading and a second tab need no code of their own: each page reads t
 **Stop.** "Stop" writes `stopped`. The step under way ends as usual, no next one starts, and "go on" writes `started` again. A person's own press works while the run is stopped and does not start it.
 
 ## 4. Storage
+
+**Settled in the second review (2026-12-25).** A press with `offered` that does not match the offer of now writes nothing and answers `not-now`, and a stopped run has no offer: go on comes first (SEC-3). The count of events and the events are read in one statement, or the count first (S6). For each step the newest two claims are read, so a person's second try does not hide that the run's claim failed (S7). Migration 0028 gains two partial indexes, on the started and stopped rows and on the claims, so the newest rows are found without reading the rest (SEC-4).
 
 `business_run_event`, insert only, workspace data, on the pattern of `business_positioning_choice`:
 
@@ -119,16 +124,16 @@ One migration, the next free number after ORV-362's, holds the table, its access
 
 New pure module `business/standing.ts`. It fills what is missing and runs `foundationState` a second time over the result. No rule is written twice.
 
-| Node         | Stand-in when the person has not answered                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Positioning  | `positioningNow` of ORV-362. With no "value" answer: as a skip                                                                                      |
-| Personality  | The stored draft's words, feeling and five points                                                                                                   |
-| Core idea    | Option 1 of the stored draft                                                                                                                        |
-| Name         | The form's name when it fits 60 characters; else none, and the logo waits for a name                                                                |
-| Architecture | `subBrands: false`, so "single brand"                                                                                                               |
-| Logo type    | A symbol with the name, for every name. Its reason is a new one, `book`: the Brand Book and an app icon use a symbol. The question stays unanswered |
-| Typography   | `scripts-draft-1`: Thai and Latin when the name or any answer holds a Thai letter, else Latin                                                       |
-| Colour       | Worked out by today's rules from the personality above; then `colour-carry-1`                                                                       |
+| Node         | Stand-in when the person has not answered                                                                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Positioning  | `positioningNow` of ORV-362. With no "value" answer: as a skip                                                                                                                                                                                      |
+| Personality  | The stored draft's words, feeling and five points                                                                                                                                                                                                   |
+| Core idea    | Option 1 of the stored draft                                                                                                                                                                                                                        |
+| Name         | The form's name when it fits 60 characters; else none, and the logo waits for a name                                                                                                                                                                |
+| Architecture | `subBrands: false`, so "single brand"                                                                                                                                                                                                               |
+| Logo type    | A symbol with the name, for every name. Its reason is a new one, `book`: the Brand Book and an app icon use a symbol. The question stays unanswered. For a long name the reason is `longName` alone, because there the answer no gives a symbol too |
+| Typography   | `scripts-draft-1`: Thai and Latin when the name or any answer holds a Thai letter, else Latin                                                                                                                                                       |
+| Colour       | Worked out by today's rules from the personality above; then `colour-carry-1`                                                                                                                                                                       |
 
 - A stand-in never replaces an answer, nor a skip by the person.
 - **Architecture** has no draft to store and no words by AI: the common case is assumed, and the node says so and still asks. "Yes, sub-brands" gives today's "not in this version"; the logo type and an undrawn logo then wait on it. A logo already drawn stays.
@@ -185,7 +190,7 @@ Added to that table for the rule-made nodes: `draft` while any value they were w
 
 **The personality as an input.** Today the brand job makes a personality and ideas together and cannot take a personality the person has settled. Its ideas would then rest on one nobody chose. That happens when the person works ahead of the run (row 6), on an old project (row 12), and after every changed personality (row 10). So the user message gains `personality`: the person's words, feeling and points, or null, with one prompt line that says it is data, that it is settled, and that the ideas rest on it. The draft records it in `on`. This is `brand-prompt-2`, and the evaluation set gains two cases, one of them an attack inside the personality. **It is cheapest inside ORV-362, before its one paid run.** After that run the set must be recorded again: 20 calls, about US$0.30, inferred.
 
-**The board:** `run: { state, filled, total, steps, next, offer }`. `state` is `none`, `on`, `stopped` or `ended`; `on` is for the run's own work only (section 4), so a step a person makes reads `running` under any state. `filled` of `total` counts the nine nodes, for "4 of 9". `steps` holds each step's state, reason and retry time. `offer` is null, or the steps not yet agreed that would fill something, with their cost. A step that waits for something no offered step fills is not in it (review S2).
+**The board:** `run: { state, filled, total, steps, next, offer }`. `state` is `none`, `on`, `stopped` or `ended`; `on` is for the run's own work only (section 4), so a step a person makes reads `running` under any state. `filled` of `total` counts the nine nodes, for "4 of 9". `steps` holds each step's state, reason and retry time. `offer` is null, always so while the run is stopped, or the steps not yet agreed that would fill something, with their cost. A step that waits for something no offered step fills is not in it (review S2).
 
 `toBusinessView` takes the events and the time from the server, so the engine stays pure. ORV-369 reads `standing` to tell the chat what is a draft; ORV-361 reads it to label the Brand Book's pages.
 
@@ -212,7 +217,7 @@ Added to that table for the rule-made nodes: `draft` while any value they were w
 - Opening a link starts a paid call only on a project whose form showed the cost. The run pays for each step at most once per set of answers, so a loop in the page cannot spend more.
 - A teammate who opens the board also drives the run, under their own limits and the one workspace cap.
 - The door reads the session again inside `after`. A person who signs out before that leaves the claim with no end, because writing one needs the session too; after 120 s the step reads as failed.
-- **The work of one open does not grow with the number of events** (review SEC-1, which lists the routes of this class): `readRun` reads the newest switch and the newest `started`, for each step the run's own claim and the newest claim with their ends, and the count; `runViewOf` finds an end by an index and never by a walk; `set` writes no row when nothing changes; a settled step takes no claim (section 2). `readBrandDraft` reads the drafts of one intake, each of which was paid for. A test opens a project with 10,000 events and fails when the work per event grows.
+- **The work of one open does not grow with the number of events** (review SEC-1, which lists the routes of this class): `readRun` reads the newest switch and the newest `started`, for each step the run's own claim and the newest two claims with their ends, and the count, read first; the newest rows are found by the two partial indexes of section 4, and only the count walks the rows of the intake; `runViewOf` finds an end by an index and never by a walk; `set` writes no row when nothing changes; a settled step takes no claim (section 2). `readBrandDraft` reads the drafts of one intake, each of which was paid for. A test opens a project with 10,000 events and fails when the work per event grows.
 - Events hold ids and closed words only; `created_by` is tagged `personal`, the rest `internal`. New log words: `business/runStep`, `business/setRun` and the step `brand-run`.
 - `security` reviews the server PR.
 

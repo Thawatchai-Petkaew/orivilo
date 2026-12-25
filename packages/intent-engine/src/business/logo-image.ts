@@ -27,10 +27,11 @@ export const LOGO_IMAGE_ADAPTER = { id: "openrouter-image", version: "1" } as co
 export const LOGO_ROUND_REQUESTS = 4;
 /**
  * The abort of a round's four requests: twice the slowest request measured with four in parallel,
- * 2 x 32,660 ms (`logo-round-1` step 9; ADR 0018 addition of 2026-12-07 (ORV-342), decision 2,
- * section 4). Measured once, from a developer machine.
+ * 2 x 33,733 ms (`logo-round-1` step 9; the rule of ADR 0018 addition of 2026-12-07 (ORV-342),
+ * decision 2, section 4, on the run of `logo-eval-2`, `logo-eval/results.json`). Measured once,
+ * from a developer machine.
  */
-export const LOGO_ROUND_ABORT_MS = 65_320;
+export const LOGO_ROUND_ABORT_MS = 67_466;
 
 type Variation = 0 | 1 | 2 | 3;
 
@@ -157,10 +158,7 @@ export function logoFrameOf(view: BusinessView): LogoFrame {
   // Null while a failed palette check keeps the value back: the logo is drawn with no colour.
   const colour = carried?.hex?.toUpperCase() ?? null;
   // Only the rules' colour is one of the three families: the person's and an offered one are not.
-  const signature =
-    colour !== null && (carried?.from === "rules" || carried?.from === "candidate")
-      ? carried.family
-      : null;
+  const signature = colour !== null && carried?.from === "rules" ? carried.family : null;
   const faces = typography?.faces ?? typography?.drafted ?? null;
   const displayStyle = faces?.display[0]?.style ?? null;
   const provisional = new Set<MarkRef>(logoType?.restsOn ?? []);
@@ -173,10 +171,11 @@ export function logoFrameOf(view: BusinessView): LogoFrame {
     name: nodeOf(view, "name")?.standing.is === "draft",
     "core-idea": written === null && drafted !== null,
     "logo-type": logoType?.standing.is === "draft",
-    // An offer nobody picked stays a draft, also once it is out of date.
+    // An offer nobody picked stays a draft, also once it is out of date; the rules' colour is one
+    // while what it was worked out from is. A colour of the person's never is.
     color:
       colour !== null &&
-      (color?.standing.is === "draft" || carried?.from === "draft" || carried?.compared === false),
+      (carried?.from === "draft" || (carried?.from === "rules" && color?.standing.is === "draft")),
     typography: displayStyle !== null && typography?.standing.is === "draft",
   };
   const drafts = LOGO_FRAME_DRAFTS.filter((node) => isDraft[node]);

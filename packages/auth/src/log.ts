@@ -28,6 +28,7 @@ export const ROUTES = [
   "business/draftPositioning",
   "business/draftBrand",
   "business/draftColors",
+  "business/draftVerbal",
   "business/enterFoundation",
   "business/drawLogoDrafts",
   "business/pickLogoDraft",
@@ -100,6 +101,18 @@ export const STEP_OUTCOMES = {
   ],
   // ORV-363: what happened to the draft of three colours, in the same words.
   "color-draft": [
+    "drafted",
+    "refused",
+    "failed",
+    "not-configured",
+    "limited",
+    "spend-cap",
+    "unavailable",
+    "save-failed",
+    "stored-invalid",
+  ],
+  // ORV-376: what happened to the draft of the brand words, in the same words.
+  "verbal-draft": [
     "drafted",
     "refused",
     "failed",
