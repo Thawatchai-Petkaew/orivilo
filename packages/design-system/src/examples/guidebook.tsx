@@ -613,6 +613,11 @@ function ColorValue({
                 </dd>
               </>
             )}
+            {colour.palette === null ? null : (
+              <dd className="pt-2" data-palette>
+                <PartRows palette={colour.palette} copy={false} />
+              </dd>
+            )}
           </div>
         )}
         {!skipped ? null : (
@@ -623,14 +628,6 @@ function ColorValue({
                 {noteLine(m, note)}
               </dd>
             ))}
-          </div>
-        )}
-        {colour?.palette == null ? null : (
-          <div className="flex min-w-0 flex-col gap-1" data-field="palette">
-            <dt className="sr-only">{m.business.color.part.main}</dt>
-            <dd>
-              <PartRows palette={colour.palette} />
-            </dd>
           </div>
         )}
         {neutral === null ? null : (

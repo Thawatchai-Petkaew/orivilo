@@ -415,6 +415,16 @@ async function readyPlay(canvasElement: HTMLElement, m: Messages, project: Proje
     await expect(textOf(must(row("signature").querySelector("dd"), "colour dd"))).toBe(
       readyFrameOf(locale, project).colour ?? "no colour in the frame",
     );
+    // The colour itself, 40 by 24, 8 px in front of its code and not read aloud.
+    const swatch = must(row("signature").querySelector<HTMLElement>("[data-swatch]"), "swatch");
+    await expect(swatch).toHaveAttribute("aria-hidden", "true");
+    const box = swatch.getBoundingClientRect();
+    await expect([box.width, box.height]).toEqual([40, 24]);
+    const hex = must(swatch.nextElementSibling as HTMLElement | null, "hex");
+    await expect(Math.abs(hex.getBoundingClientRect().left - box.right - 8)).toBeLessThanOrEqual(
+      0.5,
+    );
+    await expect(getComputedStyle(swatch).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
     const mark = must(v.querySelector<HTMLElement>("[data-marks=provisional]"), "provisional");
     await expect([...mark.querySelectorAll("p")].map(textOf)).toEqual([
       m.strategy.provisional,

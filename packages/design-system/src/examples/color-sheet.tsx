@@ -16,6 +16,7 @@ import { formatNumber } from "../i18n/format";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { cultureLine, familyWord, FIELD_NOTE, hexFill, labelOfKey } from "./business-text";
+import { Phrases } from "./color-phrases";
 
 /**
  * A brand's colour shown as a colour (ORV-363 design sections 2 and 5, ORV-389): the field with its
@@ -148,7 +149,7 @@ export function CopyButton({ hex }: { hex: string }) {
 }
 
 /** A 24 px sample of a value, and the value as text with its copy button. */
-function Value({ hex, label }: { hex: string; label: string }) {
+function Value({ hex, label, copy }: { hex: string; label: string; copy: boolean }) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2" data-value-mode="">
       <span
@@ -161,7 +162,7 @@ function Value({ hex, label }: { hex: string; label: string }) {
         <span className="sr-only">{label} </span>
         {hex}
       </span>
-      <CopyButton hex={hex} />
+      {copy ? <CopyButton hex={hex} /> : null}
     </span>
   );
 }
@@ -184,7 +185,14 @@ function partsOf(m: Messages, palette: Partial<BrandPalette>) {
 }
 
 /** One row for each part: its name, its value on light and on dark. */
-export function PartRows({ palette }: { palette: Partial<BrandPalette> }) {
+export function PartRows({
+  palette,
+  copy = true,
+}: {
+  palette: Partial<BrandPalette>;
+  /** A read-only document, the guidebook, holds no control: its values are text alone. */
+  copy?: boolean;
+}) {
   const m = useMessages();
   const { on } = m.business.color;
   return (
@@ -208,8 +216,8 @@ export function PartRows({ palette }: { palette: Partial<BrandPalette> }) {
                   <span className="col-span-2 min-w-0 text-label-md @[25rem]:col-span-1">
                     {name}
                   </span>
-                  <Value hex={value.light} label={on.light} />
-                  <Value hex={value.dark} label={on.dark} />
+                  <Value hex={value.light} label={on.light} copy={copy} />
+                  <Value hex={value.dark} label={on.dark} copy={copy} />
                 </div>
               }
             />
@@ -249,7 +257,9 @@ export function CautionLines({ cautions }: { cautions: Cautionable }) {
       {lines.map((line) => (
         <li key={line} className={`flex min-w-0 items-start gap-2 ${FIELD_NOTE} text-pretty`}>
           <InfoIcon className="size-4 shrink-0" />
-          <span className="min-w-0">{line}</span>
+          <span className="min-w-0">
+            <Phrases text={line} />
+          </span>
         </li>
       ))}
     </ul>

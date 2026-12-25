@@ -98,6 +98,8 @@ describe("the frame rows", () => {
     expect(rows.find((r) => r.id === "signature")?.text).toBe(
       "One colour, black on white, because the brand colour is not decided yet.",
     );
+    // One row has one name on a screen: black on white takes the brand colour's label too.
+    expect(rows.find((r) => r.id === "signature")?.label).toBe("Brand colour");
     expect(rows.map((r) => r.id)).toContain("displayFace");
     const plain = logoFrameRows(m, { ...readyFrameOf("en", "one-colour"), displayStyle: null });
     expect(plain.map((r) => r.id)).toEqual(["logoType", "workingName", "coreIdea", "signature"]);

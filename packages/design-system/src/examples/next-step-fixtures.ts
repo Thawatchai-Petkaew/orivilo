@@ -7,7 +7,7 @@ import {
 import type { Locale } from "../i18n/locale";
 import { foundationProject, POSITIONING_VIEWS } from "./business-fixtures";
 import { colourFixture, type ColourState } from "./color-fixtures";
-import { STAND_IN } from "./expression-fixtures";
+import { changeNotDecided, STAND_IN } from "./expression-fixtures";
 import {
   answeredEntry,
   CORE_IDEA_TEXT,
@@ -19,12 +19,15 @@ import {
   nameEntry,
   PERSONALITY_ANSWERS,
   scriptsEntry,
+  skippedEntry,
 } from "./foundation-fixtures";
+import { foundationOf } from "./guidebook-fixtures";
 import {
   logoView,
   pickedSkippedView,
   pickedView,
   pickOf,
+  readyFrameOf,
   roundOf,
   roundView,
 } from "./logo-mark-fixtures";
@@ -103,6 +106,57 @@ const typographyLeft = (locale: Locale): BusinessView => {
   });
 };
 
+/**
+ * Personality skipped, every step before Colour settled and the logo picked, no lineup (the project
+ * of the former state N12: Colour asked for the personality).
+ */
+const personalitySkipped = (locale: Locale): BusinessView => {
+  const entries = [
+    skippedEntry,
+    answeredEntry(false),
+    nameEntry(FIXTURE_NAME),
+    idea(locale),
+    logoTypeEntry(false),
+    scriptsEntry("thai-latin"),
+  ];
+  const round = roundOf(readyFrame(locale, entries));
+  return foundationProject(locale, "agreed", entries, {
+    newest: round,
+    picked: pickOf(round, 1),
+  });
+};
+
+/**
+ * Colour is the only step left: the logo was picked on a one-colour round, the personality is given
+ * and there is no lineup (the project of the former state N13).
+ */
+const colourOnlyLeft = (locale: Locale): BusinessView => {
+  const round = roundOf(readyFrameOf(locale, "one-colour"));
+  const entries = [...foundationOf(locale), scriptsEntry("thai-latin"), logoTypeEntry(false)];
+  return foundationProject(locale, "agreed", entries, { newest: round, picked: pickOf(round, 1) });
+};
+
+/**
+ * Every node settled but Colour, whose lineup is stored and whose rules gave no result (the project
+ * of the former state X2, a labelled fixture: its Colour node is the node of `changeNotDecided`).
+ */
+const colourNotDecided = (locale: Locale): BusinessView => {
+  const color = changeNotDecided(locale).foundation.find((n) => n.id === "color");
+  if (color === undefined) throw new Error("fixture: no colour node");
+  const settled = pickedView(locale, "ready");
+  return {
+    ...settled,
+    foundation: settled.foundation.map((n) => (n.id === "color" ? color : n)),
+  };
+};
+
+/**
+ * Projects of states the walk no longer has (ORV-363 takes out N12, the former N13 and X2). Their
+ * stories stay and show what the walk says of the same project now; they are no state ids.
+ */
+const EARLIER_VIEWS = { N12: personalitySkipped, N13: colourOnlyLeft, X2: colourNotDecided };
+export type EarlierProjectId = keyof typeof EARLIER_VIEWS;
+
 const VIEWS: Record<NextFixtureId, (locale: Locale) => BusinessView> = {
   // Value answer given, no draft stored: Draft, Write my own and Skip.
   N1: (l) => foundationProject(l, "open"),
@@ -141,4 +195,5 @@ const VIEWS: Record<NextFixtureId, (locale: Locale) => BusinessView> = {
 };
 
 /** The fixture view of a state, in a locale. */
-export const nextStepView = (id: NextFixtureId, locale: Locale): BusinessView => VIEWS[id](locale);
+export const nextStepView = (id: NextFixtureId | EarlierProjectId, locale: Locale): BusinessView =>
+  id === "N12" || id === "N13" || id === "X2" ? EARLIER_VIEWS[id](locale) : VIEWS[id](locale);

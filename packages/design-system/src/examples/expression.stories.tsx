@@ -38,12 +38,9 @@ import {
   th,
 } from "./business-story-helpers";
 import {
-  canvasWord,
   crowdedLine,
-  familyWord,
   foundationFieldLabel,
   logoTypeWord,
-  neutralWord,
   nodeTitle,
   scriptsWord,
   styleWord,
@@ -219,6 +216,8 @@ function Host({
               problems,
               failure,
               onEnter,
+              // The page's ask press (ORV-389): nothing is asked in a story.
+              onDraft: () => {},
               onDismiss: () => setFailure(undefined),
               editor,
               onEditor: setEditor,
@@ -281,11 +280,40 @@ const fieldOf = (v: HTMLElement, key: string) =>
 const fieldKeys = (v: HTMLElement) =>
   [...v.querySelectorAll<HTMLElement>("[data-field]")].map((f) => f.dataset["field"]);
 const linesOf = (el: HTMLElement) => [...el.children].map((c) => textOf(c));
-/** The view's own buttons: the two panel triggers of the palette (checks, roles) are not controls of the node. */
+/** The view's own buttons: the panel triggers and the copy buttons of the values are not controls of the node. */
 const buttonsOf = (v: HTMLElement) =>
   [...v.querySelectorAll<HTMLButtonElement>("button")].filter(
-    (b) => !b.matches(".ds-collapsible__trigger"),
+    (b) => !b.matches(".ds-collapsible__trigger, [data-copy]"),
   );
+/** The main field of the values, its name, and the sample of one part in one mode. */
+const mainFieldOf = (v: HTMLElement) =>
+  v.querySelector<HTMLElement>("[data-values] [data-colour-field]") as HTMLElement;
+const mainNameOf = (v: HTMLElement) =>
+  textOf(v.querySelector("[data-values] [data-colour-name]") as HTMLElement);
+const partSamplesOf = (v: HTMLElement, id: string) => [
+  ...v.querySelectorAll<HTMLElement>(`[data-part="${id}"] [data-swatch]`),
+];
+const partIdsOf = (v: HTMLElement) =>
+  [...v.querySelectorAll<HTMLElement>("[data-part]")].map((el) => el.dataset["part"]);
+const cautionsIn = (v: HTMLElement) =>
+  [...v.querySelectorAll<HTMLElement>("[data-values] [data-cautions] > li")].map(textOf);
+/** The six parts of a colour, and the four that stand with no colour (ORV-389). */
+const PARTS = ["main", "onMain", "text", "grey", "lines", "background"];
+const GREY_PARTS = ["text", "grey", "lines", "background"];
+
+/**
+ * No colour yet (ORV-363 design section 4): the ask press with its cost line, the own colour, then
+ * the greys and the background as values worked out by rules, and no heading for a main colour.
+ */
+async function expectNoColour(v: HTMLElement, m: Messages) {
+  await expect(v.querySelector("[data-values], [data-offers], [data-all]")).toBeNull();
+  await expect(fieldOf(v, "signature")).toBeNull();
+  const greys = v.querySelector<HTMLElement>("[data-greys]") as HTMLElement;
+  await expect(partIdsOf(greys)).toEqual(GREY_PARTS);
+  await expect(textOf(greys.querySelector(":scope > p:last-child") as HTMLElement)).toBe(
+    m.business.label.byRule,
+  );
+}
 const giveOf = (v: HTMLElement) =>
   v.querySelector<HTMLElement>('[data-choice="give"]') as HTMLElement;
 const saveOf = (v: HTMLElement) =>
@@ -321,11 +349,21 @@ const lineupHexesOf = (v: HTMLElement) =>
  * control, checks, decisions and labels are inside. Opens every one that is closed.
  */
 async function openClosed(root: ParentNode) {
+  const focused = document.activeElement;
+  const scrolled = [...document.querySelectorAll<HTMLElement>('[role="region"]')].map(
+    (region) => [region, region.scrollTop] as const,
+  );
   for (const trigger of root.querySelectorAll<HTMLElement>(
     '[data-compare="list"] > .ds-collapsible > .ds-collapsible__trigger, [data-all] > .ds-collapsible > .ds-collapsible__trigger',
   )) {
     if (trigger.getAttribute("aria-expanded") === "false") await userEvent.click(trigger);
   }
+  // Opening a panel to read it must not move the person's focus, which plays assert.
+  if (focused instanceof HTMLElement && focused !== document.body && focused.isConnected) {
+    focused.focus({ preventScroll: true });
+  }
+  // Nor the scroll, which a save sets to the top: the press that opens a panel brings it into view.
+  for (const [region, top] of scrolled) region.scrollTop = top;
 }
 
 /** The word of a family or a decision as the catalog gives it. */
@@ -333,13 +371,13 @@ const familyOf = (m: Messages, family: keyof Messages["business"]["color"]["fami
   m.business.color.family[family];
 
 /**
- * The change control of `lineup-change-1` (design D1 to D3) in a view with a stored lineup: one
- * secondary button named `lineupChange.open` and no `business.color.give`, in its one place by D2:
- * under the thin-lineup line when that shows (`thin`, 12 under it and 24 above the fields), else
- * last in the lineup field under `givenByYou` (`lineup`), starting on the field's content edge, and
- * never in the signature field or the owner's colour.
+ * The change control of `lineup-change-1` in a view with a stored lineup: one secondary button named
+ * `lineupChange.open` and no way to give a first list, last in the closed comparison with
+ * competitors' colours (ORV-389): under the thin-lineup line when that shows (`thin`), else under
+ * the list, `givenByYou` and the crowding rule (`lineup`), on their start edge and 8 below.
  */
 async function expectChangeControl(v: HTMLElement, m: Messages, place: "lineup" | "thin") {
+  await openClosed(v);
   const controls = v.querySelectorAll<HTMLElement>('[data-choice="change"]');
   await expect(controls).toHaveLength(1);
   await expect(v.querySelectorAll('[data-choice="give"]')).toHaveLength(0);
@@ -348,32 +386,25 @@ async function expectChangeControl(v: HTMLElement, m: Messages, place: "lineup" 
   await expect(control.dataset["variant"]).toBe("secondary");
   await expect(control).not.toHaveAttribute("aria-disabled");
   await expect(v.querySelectorAll("[data-change]")).toHaveLength(1);
-  const box = v.querySelector<HTMLElement>(`[data-change="${place}"]`) as HTMLElement;
+  const box = v.querySelector<HTMLElement>('[data-change="lineup"]') as HTMLElement;
   await expect(box.contains(control)).toBe(true);
-  await expect(box.closest("[data-field=signature], [data-own]")).toBeNull();
-  // Under the thin line the control is on the state line's edge; in the lineup field it is on the
-  // field's content edge.
-  const edge = startEdgeOf(control, stateLineOf(v).getBoundingClientRect().left);
-  await expect(Math.abs(control.getBoundingClientRect().left - edge)).toBeLessThanOrEqual(0.5);
-  if (place === "thin") {
-    const line = v.querySelector<HTMLElement>("[data-lineup-thin]") as HTMLElement;
-    await expect(box.previousElementSibling).toBe(line);
-    const gap = box.getBoundingClientRect().top - line.getBoundingClientRect().bottom;
-    await expect(Math.abs(gap - 12), "12 under the thin line").toBeLessThanOrEqual(1);
-    const fields = v.querySelector("[data-fields]") as HTMLElement;
-    const below = fields.getBoundingClientRect().top - box.getBoundingClientRect().bottom;
-    await expect(Math.abs(below - 24), "and 24 above the fields").toBeLessThanOrEqual(1);
-  } else {
-    const field = fieldOf(v, "lineup");
-    await expect(box.parentElement).toBe(field);
-    await expect(field.lastElementChild).toBe(box);
-    const givenBy = field.querySelector(":scope > p") as HTMLElement;
-    await expect(textOf(givenBy)).toBe(m.business.color.givenByYou);
-    // The button is 12 under the list's last line: the Panel's row gap (8) and the wrapper's pt-4 (4), as design D2 of ORV-314 says 12.
-    const gap = control.getBoundingClientRect().top - givenBy.getBoundingClientRect().bottom;
-    await expect(Math.abs(gap - 12), "12 under the list").toBeLessThanOrEqual(1);
+  await expect(box.closest('[data-compare="list"]')).not.toBeNull();
+  await expect(box.closest("[data-values], [data-own-row]")).toBeNull();
+  await expect(box.parentElement?.lastElementChild).toBe(box);
+  const above = box.previousElementSibling as HTMLElement;
+  if (place === "thin") await expect(above).toBe(v.querySelector("[data-lineup-thin]"));
+  else {
+    await expect(textOf(above)).toBe(m.business.color.crowdRule);
     await expect(v.querySelector("[data-lineup-thin]")).toBeNull();
   }
+  // The panel opens with a motion: wait for the boxes to settle before they are measured.
+  await waitFor(() => {
+    const gap = control.getBoundingClientRect().top - above.getBoundingClientRect().bottom;
+    expect(Math.abs(gap - 8), "8 under the line above").toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(control.getBoundingClientRect().left - above.getBoundingClientRect().left),
+    ).toBeLessThanOrEqual(0.5);
+  });
 }
 
 /** Row 14's view (no lineup) and the read-only view: no change control, and no wrapper for one. */
@@ -432,7 +463,6 @@ async function put(input: HTMLInputElement, text: string) {
 /**
  * The labels block holds the honesty lines of a colour decision, once each (ORV-320 design A12):
  * `business.label.byRule`, `palette.curated` only while a role value shows, `business.color.hypothesis`.
- * `business.color.familyOnly` stays in the guidebook and is not in the view.
  */
 async function expectLabels(v: HTMLElement, m: Messages, curated: boolean) {
   const labels = v.querySelectorAll("[data-labels]");
@@ -442,8 +472,10 @@ async function expectLabels(v: HTMLElement, m: Messages, curated: boolean) {
     ...(curated ? [m.business.color.palette.curated] : []),
     m.business.color.hypothesis,
   ]);
-  await expect(textOf(v).split(m.business.label.byRule)).toHaveLength(2);
-  await expect(textOf(v)).not.toContain(m.business.color.familyOnly);
+  // Once in the labels block, and once more under the values of a colour the rules chose.
+  const underValues = v.querySelector<HTMLElement>("[data-values] [data-rest]");
+  const said = underValues !== null && textOf(underValues) === m.business.label.byRule ? 3 : 2;
+  await expect(textOf(v).split(m.business.label.byRule)).toHaveLength(said);
 }
 
 /**
@@ -529,56 +561,27 @@ const hosted =
  */
 async function partlyPlay(canvasElement: HTMLElement, m: Messages) {
   const v = viewOf(canvasElement);
-  const node = dataOf(partly("th"));
-  await expectState(v, "partly", m.business.state.partly);
-  await expect(fieldKeys(v)).toEqual(["signature", "neutral", "canvas", "lineup"]);
-  // No family is guessed from the personality (ORV-363 `colour-carry-2`): the signature waits for
-  // the lineup. The signature's own roles wait for the lineup, and the line says how many (design A14): the
-  // roles the palette lacks, 35 less the 20 of the greys and the background.
-  // The owner's colour control closes the signature field, a secondary button (design B3).
-  await expect(linesOf(fieldOf(v, "signature"))).toEqual([
-    m.business.field.signature,
-    m.business.color.waitsForLineup,
-    fill(m.business.color.palette.signatureRolesOpen, { count: "15" }),
-    m.business.color.own.give,
-  ]);
-  await expectDecision(
-    v,
-    m,
-    "neutral",
-    m.business.color.neutral.warm,
-    fill(m.business.color.because.neutral, { warm: "4" }),
-    "color.neutral.warm",
+  await expectState(v, "partly", m.business.color.none);
+  await expect(fieldKeys(v)).toEqual([]);
+  await expectNoColour(v, m);
+  // Said before the press, with the price beside it.
+  const note = v.querySelector<HTMLElement>("[data-ask-note]") as HTMLElement;
+  await expect(textOf(note)).toMatch(/\$/);
+  await expect(v.querySelector("[data-takes-place]")).toBeNull();
+  await expect(textOf(v.querySelector('[data-compare="none"] > p') as HTMLElement)).toBe(
+    m.business.mark.notCompared,
   );
-  await expectDecision(
-    v,
-    m,
-    "canvas",
-    m.business.color.canvas.soft,
-    fill(m.business.color.because.canvas, { premium: "4" }),
-    node.decisions?.canvas?.rule ?? "",
-  );
-  await expectLabels(v, m, true);
-  await expect(linesOf(fieldOf(v, "lineup"))).toEqual([
-    m.business.field.lineup,
-    m.business.state.empty,
-  ]);
   await expect(v.querySelector("[data-marks], [data-ask]")).toBeNull();
   const buttons = buttonsOf(v);
-  await expect(buttons.map(textOf)).toEqual([m.business.color.own.give, m.business.color.give]);
-  await expect(buttons.map((b) => b.dataset["variant"])).toEqual(["secondary", "primary"]);
+  await expect(buttons.map(textOf)).toEqual([
+    m.business.color.ask,
+    m.business.color.own.give,
+    m.business.color.compare,
+  ]);
+  await expect(buttons.map((b) => b.dataset["variant"])).toEqual(["intent", "secondary", "ghost"]);
   // Row 14 of the lineup change: no lineup is stored, so the first give is the control and no change one.
   await expectNoChangeControl(v);
-  const neutral = fieldOf(v, "neutral");
-  const [, , reason] = decisionBlocks(neutral) as [Element, Element, HTMLElement];
-  // The Thai reason's marks rise above its line: they clear the strips of the greys that sit over it.
-  if (inVitest) {
-    // The palette above has pushed the greys toward the fold of the test window: bring them into view.
-    neutral.scrollIntoView({ block: "center" });
-    await expectInkClearsAbove(reason, neutral.querySelector("[data-sample]") as HTMLElement, 2);
-  }
-  // The Thai reason sits whole inside the frame that clips it, through the story's own frame.
-  expectNoGlyphClip(reason, canvasElement);
+  expectNoGlyphClip(note, canvasElement);
   expectNoGlyphClip(stateLineOf(v), canvasElement);
 }
 
@@ -602,9 +605,10 @@ export const ColorPartlyEnglish: Story = {
 /** The read-only arm (C14): the same fields with the same fallbacks, no button row, no failure region. */
 async function readOnlyPlay(canvasElement: HTMLElement, m: Messages) {
   const v = viewOf(canvasElement);
-  await expectState(v, "partly", m.business.state.partly);
-  await expect(fieldKeys(v)).toEqual(["signature", "neutral", "canvas", "lineup"]);
-  await expect(v.querySelector("[data-row]")).toBeNull();
+  await expectState(v, "partly", m.business.color.none);
+  await expect(fieldKeys(v)).toEqual([]);
+  await expectNoColour(v, m);
+  await expect(v.querySelector("[data-row], [data-own-row], [data-ask-colours]")).toBeNull();
   await expect(v.querySelector("[role=alert]")).toBeNull();
   await expect(buttonsOf(v)).toHaveLength(0);
 }
@@ -646,7 +650,11 @@ const CROWDED = {
 /** The decided view of the stand-in lineup, in one language (spec row 3). */
 async function expectDecided(v: HTMLElement, m: Messages, locale: Lang) {
   await expectState(v, "derived", m.business.state.derived);
-  await expect(fieldKeys(v)).toEqual(["signature", "neutral", "canvas", "lineup", "crowded"]);
+  await openClosed(v);
+  await expect(fieldKeys(v)).toEqual(["lineup", "crowded", "signature", "neutral", "canvas"]);
+  // The colour first, as a colour: the family word over it, its six parts and who made them.
+  await expect(mainNameOf(v)).toBe(familyOf(m, "lime"));
+  await expect(partIdsOf(v)).toEqual(PARTS);
   await expectDecision(
     v,
     m,
@@ -679,22 +687,28 @@ async function expectDecided(v: HTMLElement, m: Messages, locale: Lang) {
   await expect([...lineup.querySelectorAll("dd bdi")].map((b) => b.textContent)).toEqual(
     STAND_IN.map((row) => row.hex.toUpperCase()),
   );
-  await expect(textOf(lineup.querySelector(":scope > p") as HTMLElement)).toBe(
+  await expect(textOf(lineup.querySelector("[data-lineup] + p") as HTMLElement)).toBe(
     m.business.color.givenByYou,
   );
-  await expect(linesOf(fieldOf(v, "crowded"))).toEqual([
-    m.business.field.crowded,
-    CROWDED[locale],
-    m.business.color.crowdRule,
-  ]);
+  const crowded = fieldOf(v, "crowded");
+  await expect(linesOf(crowded)).toEqual([m.business.field.crowded, CROWDED[locale]]);
+  await expect(textOf(crowded.nextElementSibling as HTMLElement)).toBe(m.business.color.crowdRule);
   // Once a lineup is stored the first give is gone and the change control stays (`lineup-change-1`,
-  // design D1); the owner's colour is the other control (B3), and both are secondary (D7).
+  // design D1); a colour of the rules can also be asked of AI or given.
   const buttons = buttonsOf(v);
   await expect(buttons.map(textOf)).toEqual([
+    m.business.color.ask,
     m.business.color.own.give,
     m.business.color.lineupChange.open,
   ]);
-  await expect(buttons.map((b) => b.dataset["variant"])).toEqual(["secondary", "secondary"]);
+  await expect(buttons.map((b) => b.dataset["variant"])).toEqual([
+    "intent",
+    "secondary",
+    "secondary",
+  ]);
+  await expect(textOf(v.querySelector("[data-takes-place]") as HTMLElement)).toBe(
+    m.business.color.takesPlace,
+  );
   await expectChangeControl(v, m, "lineup");
 }
 
@@ -746,7 +760,8 @@ async function decidedPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
  */
 async function expectRegionMarkClear(canvasElement: HTMLElement) {
   const region = regionOf(canvasElement);
-  await tabToRegion(region);
+  // The values' copy buttons and the open panels are stops of their own on the way round.
+  await tabToRegion(region, 60);
   region.scrollTop = 0;
   await waitFor(() => expect(region.scrollTop).toBe(0));
   await expect(document.activeElement).toBe(region);
@@ -785,11 +800,13 @@ export const ColorDecided: Story = {
     await openClosed(canvasElement);
     await decidedPlay(canvasElement, th, "th");
     // The top of the view is in the scroll region's window: the state line and the first decision's
-    // name and value (its palette runs on below the fold of the 560 px region, ORV-320).
-    const signature = fieldOf(viewOf(canvasElement), "signature");
-    expectNoGlyphClip(stateLineOf(viewOf(canvasElement)), canvasElement);
-    expectNoGlyphClip(signature.querySelector("h3") as HTMLElement, canvasElement);
-    expectNoGlyphClip(signature.querySelector("[data-value]") as HTMLElement, canvasElement);
+    // name (its values and the rules' set run on below the fold of the 560 px region).
+    const v = viewOf(canvasElement);
+    expectNoGlyphClip(stateLineOf(v), canvasElement);
+    expectNoGlyphClip(
+      v.querySelector("[data-values] [data-colour-name]") as HTMLElement,
+      canvasElement,
+    );
     await expectRegionMarkClear(canvasElement);
   },
 };
@@ -1006,35 +1023,18 @@ export const ColorFallbackEnglish: Story = {
 async function bothCrowdedPlay(canvasElement: HTMLElement, m: Messages) {
   const c = m.business.color;
   const v = viewOf(canvasElement);
-  const sig = fieldOf(v, "signature");
-  await expect(linesOf(sig)).toEqual([
-    m.business.field.signature,
-    fill(c.bothCrowded, { first: familyOf(m, "lime"), second: familyOf(m, "cyan") }),
-    c.bothCrowdedNext,
-    c.own.give,
-  ]);
-  // One primary, `own.give`, in the signature field; the change control is a secondary under the list (D7).
-  const choices = v.querySelectorAll<HTMLElement>("[data-choice]");
-  await expect(choices).toHaveLength(2);
+  await expectState(v, dataOf(bothCrowded("th")).state, c.none);
+  // No candidate is offered and no heading stands over nothing: the two ways on, then the greys.
+  await expectNoColour(v, m);
+  await openClosed(v);
+  await expect(textOf(v.querySelector("[data-compare-result]") as HTMLElement)).toContain(
+    familyOf(m, "lime"),
+  );
   const primaries = buttonsOf(v).filter((b) => b.dataset["variant"] === "primary");
-  await expect(primaries.map(textOf)).toEqual([c.own.give]);
-  await expect(primaries[0]?.closest("[data-field]")).toBe(sig);
-  await expect(buttonsOf(v).map(textOf)).toEqual([c.own.give, c.lineupChange.open]);
+  await expect(primaries).toHaveLength(0);
+  await expect(buttonsOf(v).map(textOf)).toEqual([c.ask, c.own.give, c.lineupChange.open]);
   await expectChangeControl(v, m, "lineup");
   await expect(v.querySelectorAll('input[type="radio"], [role="radio"]')).toHaveLength(0);
-  await expect(sig.querySelector("[data-swatch], [data-strips], [data-signature-lead]")).toBeNull();
-  // The three decisions: signature open, greys and background decided with their strips.
-  for (const key of ["neutral", "canvas"] as const) {
-    await expect(fieldOf(v, key).querySelectorAll("[data-strips]")).toHaveLength(1);
-  }
-  const checks = panelOf(v, "checks");
-  await expect(triggerOf(checks)).toHaveAttribute("aria-expanded", "true");
-  for (const id of ["E1", "E5"]) {
-    await expect(textOf(checkLinesOf(checkOf(v, id))[0] as HTMLElement), id).toBe(
-      fill(c.checks.notRun, { why: c.checks.notRunNoSignature }),
-    );
-  }
-  await expectLabels(v, m, true);
 
   enter.mockReset();
   await userEvent.click(ownGiveOf(v));
@@ -1045,7 +1045,7 @@ async function bothCrowdedPlay(canvasElement: HTMLElement, m: Messages) {
   await waitFor(() => expect(ownEditorOf(v)).toBeNull());
   await focusedIs(ownGiveOf(v));
   await expect(enter).toHaveBeenCalledTimes(0);
-  expectNoGlyphClip(sig, canvasElement);
+  expectNoGlyphClip(v.querySelector("[data-greys] > p:last-child") as HTMLElement, canvasElement);
 }
 
 export const ColorBothCrowded: Story = {
@@ -1087,9 +1087,10 @@ async function expectCaseLabels(canvasElement: HTMLElement, names: readonly stri
 }
 
 /**
- * Spec row 7: with a skipped personality the rules ask for it (the ask line, no labels); with none
- * given Colour waits for Brand personality; with no Positioning choice it waits for Positioning.
- * Each says what it needs in words, decides nothing and keeps one primary button.
+ * Spec row 7 as the step shows it now (ORV-389): with a skipped personality AI can still be asked;
+ * with none given Colour waits for Brand personality and says so; with no Positioning choice it waits
+ * for Positioning. None shows a main colour; the own colour can be given in all three, and it is the
+ * one primary where AI cannot be asked.
  */
 async function waitsPlay(canvasElement: HTMLElement, m: Messages) {
   const at = (name: string) =>
@@ -1100,13 +1101,12 @@ async function waitsPlay(canvasElement: HTMLElement, m: Messages) {
     "waits-positioning",
   ]);
   const asks = at("asks-personality");
-  await expectState(asks, "needsAnswer", m.business.state.needsAnswer);
-  await expect(textOf(asks.querySelector("[data-ask]") as HTMLElement)).toBe(
-    m.business.color.needsPersonality,
-  );
-  await expect(linesOf(fieldOf(asks, "signature"))).toEqual([
-    m.business.field.signature,
-    m.business.color.waitsForLineup,
+  await expectState(asks, "needsAnswer", m.business.color.none);
+  await expect(asks.querySelector("[data-needs-personality]")).toBeNull();
+  await expect(buttonsOf(asks).map(textOf)).toEqual([
+    m.business.color.ask,
+    m.business.color.own.give,
+    m.business.color.compare,
   ]);
   for (const [name, waitsFor] of [
     ["waits-personality", nodeTitle(m, "identity-frame")],
@@ -1114,20 +1114,23 @@ async function waitsPlay(canvasElement: HTMLElement, m: Messages) {
   ] as const) {
     const v = at(name);
     await expectState(v, "waiting", fill(m.business.state.waiting, { nodes: waitsFor }));
-    await expect(v.querySelector("[data-ask]")).toBeNull();
-    for (const key of ["signature", "neutral", "canvas", "lineup"]) {
-      await expect(linesOf(fieldOf(v, key))).toEqual([
-        m.business.field[key as "signature"],
-        m.business.state.empty,
-      ]);
-    }
+    // The line about the personality stands only while the personality is what is waited for.
+    const line = v.querySelector<HTMLElement>("[data-needs-personality]");
+    if (name === "waits-personality") {
+      await expect(textOf(line as HTMLElement)).toBe(m.business.color.needsPersonality);
+    } else await expect(line).toBeNull();
+    await expect(v.querySelector("[data-ask-colours], [data-greys]")).toBeNull();
+    await expect(buttonsOf(v).map(textOf)).toEqual([
+      m.business.color.own.give,
+      m.business.color.compare,
+    ]);
+    await expect(buttonsOf(v).map((b) => b.dataset["variant"])).toEqual(["primary", "ghost"]);
   }
   for (const name of ["asks-personality", "waits-personality", "waits-positioning"]) {
     const v = at(name);
-    await expect(v.querySelector("[data-labels]")).toBeNull();
+    await expect(v.querySelector("[data-labels], [data-values], [data-offers]")).toBeNull();
     await expect(v.querySelector("[data-value]")).toBeNull();
-    await expect(buttonsOf(v).map(textOf)).toEqual([m.business.color.give]);
-    await expect(buttonsOf(v)[0]?.dataset["variant"]).toBe("primary");
+    await expect(fieldOf(v, "signature")).toBeNull();
   }
 }
 
@@ -1176,7 +1179,7 @@ async function marksPlay(canvasElement: HTMLElement, m: Messages) {
     await expectState(
       v,
       name === "skipped-positioning" ? "derived" : "partly",
-      name === "skipped-positioning" ? m.business.state.derived : m.business.state.partly,
+      name === "skipped-positioning" ? m.business.state.derived : m.business.color.none,
     );
     await expect(v.querySelectorAll("[data-marks]")).toHaveLength(1);
     const marks = v.querySelector<HTMLElement>('[data-marks="provisional"]') as HTMLElement;
@@ -1195,17 +1198,21 @@ async function marksPlay(canvasElement: HTMLElement, m: Messages) {
     ).toBeLessThanOrEqual(0.5);
   }
   const first = at("skipped-positioning");
+  await openClosed(first);
+  await expect(mainNameOf(first)).toBe(familyOf(m, "lime"));
   await expect(
     textOf(fieldOf(first, "signature").querySelector("[data-value]") as HTMLElement),
   ).toBe(familyOf(m, "lime"));
   await expect(buttonsOf(first).map(textOf)).toEqual([
+    m.business.color.ask,
     m.business.color.own.give,
     m.business.color.lineupChange.open,
   ]);
   await expectChangeControl(first, m, "lineup");
   await expect(buttonsOf(at("skipped-positioning-partly")).map(textOf)).toEqual([
+    m.business.color.ask,
     m.business.color.own.give,
-    m.business.color.give,
+    m.business.color.compare,
   ]);
 
   const second = at("unchecked");
@@ -1253,7 +1260,11 @@ async function untrustedPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(names[0]?.children).toHaveLength(0);
   // The panels' chevrons are the view's only icons; links, images and scripts there are none.
   await expect(saved.querySelectorAll("a, img, script, b")).toHaveLength(0);
-  await expect(saved.querySelectorAll("svg:not(.ds-collapsible__trigger svg)")).toHaveLength(0);
+  await expect(
+    saved.querySelectorAll(
+      "svg:not(.ds-collapsible__trigger svg, button[data-copy] svg, [data-cautions] svg)",
+    ),
+  ).toHaveLength(0);
   // The only inline style is a curated palette colour on its own swatch or strip segment
   // (`colour-swatch-1`): never on a competitor's name or colour, and never from what the person typed.
   await expect(
@@ -1436,7 +1447,9 @@ const contentEdge = (panel: HTMLElement) => {
  * Row's own content edge. The nearest Panel or Row above the block (not the block itself) is read.
  */
 const startEdgeOf = (block: HTMLElement, left: number) => {
-  const holder = block.parentElement?.closest<HTMLElement>(".ds-panel, .ds-row") ?? null;
+  const holder =
+    block.parentElement?.closest<HTMLElement>(".ds-panel, .ds-row, .ds-collapsible__content") ??
+    null;
   return holder === null ? left : contentEdge(holder);
 };
 
@@ -1444,7 +1457,7 @@ const startEdgeOf = (block: HTMLElement, left: number) => {
 async function expectOneStartEdge(v: HTMLElement) {
   const left = stateLineOf(v).getBoundingClientRect().left;
   for (const block of v.querySelectorAll<HTMLElement>(
-    "[data-head] > p, [data-field] > h3, [data-field] > p, [data-field] dt, [data-field] .ds-row, [data-labels] > p, [data-editor] > div > p, [data-row] > button:first-child, [data-choice=image], [data-lineup-thin], [data-gate], [data-checks], [data-roles], [data-strips], [data-signature-lead] > div:first-child, [data-second-colour], [data-own], [data-own] > p, [data-own-sample] > :first-child, [data-both-crowded-next], [data-change], [data-change-note]",
+    "[data-head] > p, [data-field] > h3, [data-field] > p, [data-field] dt, [data-field] .ds-row, [data-labels] > p, [data-editor] > div > p, [data-row] > button:first-child, [data-choice=image], [data-lineup-thin], [data-gate], [data-checks], [data-roles], [data-strips], [data-signature-lead] > div:first-child, [data-second-colour], [data-own], [data-own] > p, [data-own-sample] > :first-child, [data-change], [data-change-note], [data-values], [data-greys], [data-ask-note], [data-takes-place], [data-own-row] > button:first-child, [data-all] > .ds-collapsible > .ds-collapsible__trigger",
   )) {
     await expect(
       Math.abs(block.getBoundingClientRect().left - startEdgeOf(block, left)),
@@ -1525,13 +1538,15 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
   await userEvent.click(saveOf(v));
   await waitFor(() => expect(stateLineOf(v).dataset["nodeState"]).toBe("derived"));
   await expect(enter).toHaveBeenCalledTimes(1);
+  await openClosed(v);
   await expectFitsAt360(canvasElement);
   await expectOneStartEdge(v);
   const names = [...v.querySelectorAll("dt bdi")];
   await expect(names).toHaveLength(20);
   for (const [i, bdi] of names.entries()) {
     await expect(bdi.textContent).toBe((NARROW_LINEUP[i] as { name: string }).name);
-    await expect(bdi).toBeVisible();
+    // The comparison's panel opens with a motion, so the first read may still be at no opacity.
+    await waitFor(() => expect(bdi).toBeVisible());
   }
   expectNoGlyphClip(fieldOf(v, "lineup"), canvasElement);
 }
@@ -1582,8 +1597,6 @@ export const ColorNarrowEnglish: Story = {
 // ======================================================================================
 // The palette on the view (ORV-320, slice 2 of ORV-314; rows 13 to 16 and 18; design A1 to A19)
 // ======================================================================================
-
-const MODES = ["light", "dark"] as const;
 
 /** A hex as the rendered style gives it: `rgb(r, g, b)`. */
 const rgbOf = (hex: string) => {
@@ -1648,7 +1661,8 @@ const checkNameOf = (m: Messages, id: string, judged: number) => {
  */
 async function expectPaletteFirstLook(v: HTMLElement, m: Messages, node: Color) {
   const c = m.business.color;
-  await expect(fieldKeys(v)).toEqual(["signature", "neutral", "canvas", "lineup", "crowded"]);
+  await openClosed(v);
+  await expect(fieldKeys(v)).toEqual(["lineup", "crowded", "signature", "neutral", "canvas"]);
   const checks = panelOf(v, "checks");
   const rolesPanel = panelOf(v, "roles");
   const sig = fieldOf(v, "signature");
@@ -1671,41 +1685,30 @@ async function expectPaletteFirstLook(v: HTMLElement, m: Messages, node: Color) 
   await expect(triggerOf(rolesPanel)).toHaveAttribute("aria-expanded", "false");
   await expect(rolesPanel.querySelectorAll("[data-role]")).toHaveLength(0);
 
-  // The signature decision: value word, the colour, the reason, the rule, then the rest of its set.
+  // The signature decision: value word, the reason, the rule, then the rest of its set. The colour
+  // itself is the field over the values, first and largest (ORV-363 design section 5).
   const order = [...sig.children].map((el) =>
     el.matches("h3")
       ? "name"
       : el.matches("[data-value]")
         ? "value"
-        : el.matches("[data-sample]")
-          ? "colour"
-          : el.matches("[data-rule]")
-            ? "rule"
-            : el.matches("[data-signature-set]")
-              ? "set"
-              : el.matches("[data-own-row]")
-                ? "giveOwn"
-                : "reason",
+        : el.matches("[data-rule]")
+          ? "rule"
+          : el.matches("[data-signature-set]")
+            ? "set"
+            : "reason",
   );
-  await expect(order).toEqual(["name", "value", "colour", "reason", "rule", "set", "giveOwn"]);
-  const lead = sig.querySelector("[data-signature-lead]") as HTMLElement;
-  const tiles = [...lead.querySelectorAll<HTMLElement>("[data-swatch=lead]")];
-  await expect(tiles).toHaveLength(2);
+  await expect(order).toEqual(["name", "value", "reason", "rule", "set"]);
+  await expect(sig.querySelector("[data-signature-lead]")).toBeNull();
   const signature = roleOf(node, "brand.signature");
-  for (const [i, mode] of MODES.entries()) {
-    const tile = tiles[i] as HTMLElement;
-    await expect(bgOf(tile), `${mode} tile`).toBe(rgbOf(signature[mode]));
-    await expect(tile).toHaveAttribute("aria-hidden", "true");
-    const cell = lead.children[i] as HTMLElement;
-    await expect([...cell.querySelectorAll("p")].map(textOf)).toEqual([
-      m.business.color.palette[mode],
-      signature[mode],
-    ]);
-  }
-  await expectSameHeight(lead.children[0] as HTMLElement, lead.children[1] as HTMLElement);
+  const field = mainFieldOf(v);
+  await expect(bgOf(field)).toBe(rgbOf(signature.light));
+  await expectBefore(field, sig, "the colour comes before its reasons");
+  const samples = partSamplesOf(v, "main");
+  await expect(samples.map(bgOf)).toEqual([rgbOf(signature.light), rgbOf(signature.dark)]);
   const neutral = fieldOf(v, "neutral");
   const strip = neutral.querySelector('[data-strip="light"]') as HTMLElement;
-  await expect(tiles[0]?.getBoundingClientRect().height).toBeGreaterThan(
+  await expect(field.getBoundingClientRect().height).toBeGreaterThan(
     2 * strip.getBoundingClientRect().height,
   );
 
@@ -1750,7 +1753,7 @@ async function expectPaletteFirstLook(v: HTMLElement, m: Messages, node: Color) 
   ) as HTMLElement;
   await expect(cardSegment.hasAttribute("style")).toBe(false);
   // A fill is the longhand `background-color`, never the `background` shorthand (security review).
-  await expect(tiles[0]?.getAttribute("style")).toMatch(
+  await expect(samples[0]?.getAttribute("style")).toMatch(
     /^background-color: rgb\(\d+, \d+, \d+\);?$/,
   );
   const text = roleOf(node, "text.primary");
@@ -1851,7 +1854,10 @@ async function expectPaletteOpened(v: HTMLElement, m: Messages, node: Color, loc
   await expect(ink.closest("[data-trace-run]")).not.toBe(primaryRow.closest("[data-trace-run]"));
 
   // Row 18: the one sentence that names AI is the by-rule label; every value sits under its reason.
-  const rest = textOf(v).replaceAll(m.business.label.byRule, "");
+  // The press that asks AI for colours is named as that, and is left out.
+  const read = v.cloneNode(true) as HTMLElement;
+  for (const part of read.querySelectorAll("[data-ask-colours]")) part.remove();
+  const rest = textOf(read).replaceAll(m.business.label.byRule, "");
   await expect(rest).not.toMatch(locale === "en" ? /\bAI\b/ : /AI/);
   await expect(textOf(v)).toContain(m.business.label.byRule);
   await expect(textOf(v)).toContain(c.hypothesis);
@@ -1892,14 +1898,15 @@ async function paletteLeadModesPlay(canvasElement: HTMLElement, m: Messages) {
   const node = dataOf(signatureTwoValues("th"));
   const signature = roleOf(node, "brand.signature");
   await expect(signature.light).not.toBe(signature.dark);
-  const lead = fieldOf(v, "signature").querySelector("[data-signature-lead]") as HTMLElement;
-  const tiles = [...lead.querySelectorAll<HTMLElement>("[data-swatch=lead]")];
-  await expect(tiles.map(bgOf)).toEqual([rgbOf(signature.light), rgbOf(signature.dark)]);
-  await expect(
-    [...lead.children].map((cell) => [...cell.querySelectorAll("p")].map(textOf)),
-  ).toEqual([
-    [m.business.color.palette.light, signature.light],
-    [m.business.color.palette.dark, signature.dark],
+  // The main colour's row holds light first, then dark, each a sample with its own hex.
+  await expect(partSamplesOf(v, "main").map(bgOf)).toEqual([
+    rgbOf(signature.light),
+    rgbOf(signature.dark),
+  ]);
+  const values = [...v.querySelectorAll<HTMLElement>('[data-part="main"] [data-value-mode]')];
+  await expect(values.map((el) => textOf(el.querySelector(".font-mono") as HTMLElement))).toEqual([
+    `${m.business.color.on.light} ${signature.light}`,
+    `${m.business.color.on.dark} ${signature.dark}`,
   ]);
 }
 
@@ -1928,7 +1935,7 @@ async function paletteCyanPlay(canvasElement: HTMLElement, m: Messages) {
     '[data-group="action"] [data-strip="light"] [data-segment]',
   ) as HTMLElement;
   await expect(bgOf(first)).toBe(rgbOf(roleOf(node, "action.primary").light));
-  const lead = fieldOf(v, "signature").querySelector("[data-swatch=lead]") as HTMLElement;
+  const lead = mainFieldOf(v);
   await expect(bgOf(lead)).toBe(rgbOf(roleOf(node, "brand.signature").light));
   await expect(bgOf(first)).not.toBe(bgOf(lead));
 }
@@ -1960,50 +1967,20 @@ async function paletteWaitsPlay(canvasElement: HTMLElement, m: Messages) {
   const v = viewOf(canvasElement);
   const node = dataOf(partly("th"));
   const c = m.business.color;
-  const sig = fieldOf(v, "signature");
-  await expect(linesOf(sig)).toEqual([
-    m.business.field.signature,
-    c.waitsForLineup,
-    fill(c.palette.signatureRolesOpen, { count: "15" }),
-    c.own.give,
-  ]);
-  await expect(
-    sig.querySelectorAll(
-      "[data-strips], [data-swatch], [data-segment], [data-signature-lead], [data-signature-set]",
-    ),
-  ).toHaveLength(0);
   await expect(Object.keys(node.roles).some((path) => path.startsWith("brand."))).toBe(false);
-  for (const key of ["neutral", "canvas"] as const) {
-    await expect(fieldOf(v, key).querySelectorAll("[data-strips]")).toHaveLength(1);
-  }
-  const checks = panelOf(v, "checks");
-  await expect(triggerOf(checks)).toHaveAttribute("aria-expanded", "true");
-  await expect(checks.querySelector("[data-verdict]")).toBeNull();
-  for (const id of ["E1", "E5"]) {
-    await expect(textOf(checkLinesOf(checkOf(v, id))[0] as HTMLElement), id).toBe(
-      fill(c.checks.notRun, { why: c.checks.notRunNoSignature }),
-    );
-  }
-  for (const id of ["E7", "E8"]) {
-    await expect(textOf(checkLinesOf(checkOf(v, id))[0] as HTMLElement), id).toBe(c.checks.pass);
-    const judged = node.checks.find((check) => check.id === id)?.judged ?? 0;
-    await expect(textOf(nameOf(v, id)), id).toBe(checkNameOf(m, id, judged));
-  }
-  await expect(checks.querySelectorAll(".ds-badge")).toHaveLength(0);
-  await expectLabels(v, m, true);
-  // The roles one press away hold the greys and the background only.
-  const rolesPanel = panelOf(v, "roles");
-  await userEvent.click(triggerOf(rolesPanel));
-  await waitFor(() => expect(rolesPanel.querySelectorAll("[data-role]")).toHaveLength(20));
-  await expect(
-    [...rolesPanel.querySelectorAll<HTMLElement>("[data-roles-group]")].map(
-      (g) => g.dataset["rolesGroup"],
-    ),
-  ).toEqual(["neutral", "canvas"]);
-  // Its controls: the owner's colour in the signature field, secondary, and the primary opener.
+  // Nothing waits for competitors' colours: no signature line, no check table and no role panel; the
+  // greys and the background show with their colours.
+  await expectNoColour(v, m);
+  await expect(v.querySelector("[data-checks], [data-roles], [data-roles-open]")).toBeNull();
+  const greys = v.querySelector<HTMLElement>("[data-greys]") as HTMLElement;
+  await expect(greys.querySelectorAll("[data-swatch]")).toHaveLength(8);
+  await expect(partSamplesOf(v, "text").map(bgOf)).toEqual([
+    rgbOf(roleOf(node, "text.primary").light),
+    rgbOf(roleOf(node, "text.primary").dark),
+  ]);
   const buttons = buttonsOf(v);
-  await expect(buttons.map(textOf)).toEqual([c.own.give, c.give]);
-  await expect(buttons.map((b) => b.dataset["variant"])).toEqual(["secondary", "primary"]);
+  await expect(buttons.map(textOf)).toEqual([c.ask, c.own.give, c.compare]);
+  await expect(buttons.map((b) => b.dataset["variant"])).toEqual(["intent", "secondary", "ghost"]);
 }
 
 export const ColorPaletteWaits: Story = {
@@ -2038,11 +2015,12 @@ async function paletteGatedPlay(canvasElement: HTMLElement, m: Messages, holdsVa
   // The engine gives a gated node no role; the view shows none even if a node still holds them.
   await expect(Object.keys(node.roles).length > 0).toBe(holdsValues);
   const gate = v.querySelector("[data-gate]") as HTMLElement;
-  await expect(v.querySelector("[data-fields]")?.firstElementChild).toBe(gate);
+  await openClosed(v);
+  await expect(v.querySelector("[data-colour-body]")?.firstElementChild).toBe(gate);
   await expect(textOf(gate)).toBe(c.checks.gate);
   await expect(gate.querySelector('.ds-alert[data-variant="danger"]')).not.toBeNull();
-  await expect(textOf(v)).not.toContain(c.notDecided);
-  await expect(v.querySelector("[data-ask]")).toBeNull();
+  // No value of the gated palette stands over the checks either.
+  await expect(v.querySelector("[data-values], [data-greys], [data-needs-personality]")).toBeNull();
   // Design D4: changing the lineup does not cure a failed contrast check, so the control stays with
   // the list, away from the gate notice.
   await expectChangeControl(v, m, "lineup");
@@ -2161,6 +2139,7 @@ async function paletteThinPlay(canvasElement: HTMLElement, m: Messages) {
     viewOf(canvasElement.querySelector(`[data-case="${name}"]`) as HTMLElement);
   await expectCaseLabels(canvasElement, ["thin-two", "thin-three"]);
   const two = at("thin-two");
+  await openClosed(two);
   const line = two.querySelector("[data-lineup-thin]") as HTMLElement;
   await expect(dataOf(thinLineup("th")).lineupThin).toEqual({ count: 2 });
   await expect(textOf(line)).toBe(fill(m.business.color.lineupThin, { count: "2" }));
@@ -2168,20 +2147,22 @@ async function paletteThinPlay(canvasElement: HTMLElement, m: Messages) {
   // Design D2 (a): the change control sits under the warning that asks for more brands.
   await expectChangeControl(two, m, "thin");
   await expectBefore(stateLineOf(two), line, "the line is under the state line");
+  await expect(line.closest('[data-compare="list"]')).not.toBeNull();
   await expectBefore(
     line,
     two.querySelector("[data-fields]") as HTMLElement,
-    "and above the fields",
+    "and above the rules' own set",
   );
   // The decisions and the palette are still shown.
   await expect(two.querySelectorAll("[data-strips]")).toHaveLength(2);
-  await expect(two.querySelector("[data-signature-lead]")).not.toBeNull();
+  await expect(mainFieldOf(two)).not.toBeNull();
   await expect(panelOf(two, "checks")).not.toBeNull();
   await expect(panelOf(two, "roles")).not.toBeNull();
   const three = at("thin-three");
+  await openClosed(three);
   await expect(dataOf(threeLineup("th")).lineupThin).toBeNull();
   await expect(three.querySelector("[data-lineup-thin]")).toBeNull();
-  await expect(three.querySelector("[data-signature-lead]")).not.toBeNull();
+  await expect(mainFieldOf(three)).not.toBeNull();
   await expectChangeControl(three, m, "lineup");
 }
 
@@ -2216,15 +2197,21 @@ async function paletteNarrowPlay(canvasElement: HTMLElement, locale: Lang) {
   await expectOneStartEdge(v);
   const checks = panelOf(v, "checks");
   const rolesPanel = panelOf(v, "roles");
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  await userEvent.tab();
-  await focusedIs(triggerOf(checks));
-  await expectFocusBorderForm(triggerOf(checks));
-  // The owner's colour control sits in the signature field, between the two triggers (design A16).
+  // From the ask press: the owner's colour, then the comparison.
+  const askPress = v.querySelector<HTMLElement>('[data-choice="ask"]') as HTMLElement;
+  askPress.focus();
   await userEvent.tab();
   await focusedIs(ownGiveOf(v));
   await expect(ownGiveOf(v).matches(":focus-visible")).toBe(true);
   await expectFocusBorderForm(ownGiveOf(v));
+  await userEvent.tab();
+  await focusedIs(v.querySelector('[data-compare="list"] .ds-collapsible__trigger') as Element);
+  // The rules' set: its opener, the checks, then the roles.
+  const all = v.querySelector<HTMLElement>("[data-all] .ds-collapsible__trigger") as HTMLElement;
+  all.focus();
+  await userEvent.tab();
+  await focusedIs(triggerOf(checks));
+  await expectFocusBorderForm(triggerOf(checks));
   await userEvent.tab();
   await focusedIs(triggerOf(rolesPanel));
   await userEvent.click(triggerOf(checks));
@@ -2287,7 +2274,6 @@ async function paletteNarrowStatesPlay(canvasElement: HTMLElement) {
   const v = viewOf(canvasElement);
   await expectFitsAt360(canvasElement);
   await expectOneStartEdge(v);
-  expectNoGlyphClip(checkOf(v, "E7"), canvasElement);
 }
 
 export const ColorPaletteNarrowWaitsDark: Story = {
@@ -2297,9 +2283,9 @@ export const ColorPaletteNarrowWaitsDark: Story = {
     await openClosed(canvasElement);
     await paletteNarrowStatesPlay(canvasElement);
     const v = viewOf(canvasElement);
-    expectPhraseLines(v.querySelector("[data-roles-open]") as HTMLElement);
-    expectPhraseLines(nameOf(v, "E7"));
-    expectPhraseLines(nameOf(v, "E8"));
+    await expectNoColour(v, th);
+    expectNoGlyphClip(v.querySelector("[data-greys] > p:last-child") as HTMLElement, canvasElement);
+    expectPhraseLines(v.querySelector("[data-ask-note]") as HTMLElement);
   },
 };
 
@@ -2309,6 +2295,7 @@ export const ColorPaletteNarrowGated: Story = {
   play: async ({ canvasElement }) => {
     await openClosed(canvasElement);
     await paletteNarrowStatesPlay(canvasElement);
+    expectNoGlyphClip(checkOf(viewOf(canvasElement), "E7"), canvasElement);
     expectPhraseLines(nameOf(viewOf(canvasElement), "E7"));
   },
 };
@@ -2322,6 +2309,7 @@ export const ColorThinLineupNarrow: Story = {
     const v = viewOf(canvasElement);
     await expectFitsAt360(canvasElement);
     await expectOneStartEdge(v);
+    await openClosed(v);
     const line = v.querySelector("[data-lineup-thin]") as HTMLElement;
     expectNoGlyphClip(line, canvasElement);
     expectPhraseLines(line);
@@ -2333,8 +2321,6 @@ export const ColorThinLineupNarrow: Story = {
 // (ORV-321, slice 3 of ORV-314; rows 19, 21 and 23; design B1 to B6)
 // ======================================================================================
 
-const ownOf = (v: HTMLElement) => v.querySelector<HTMLElement>("[data-own]") as HTMLElement;
-const ownChecksOf = (v: HTMLElement) => [...ownOf(v).querySelectorAll<HTMLElement>("[data-check]")];
 const ownGiveOf = (v: HTMLElement) =>
   v.querySelector<HTMLElement>('[data-choice="giveOwn"]') as HTMLElement;
 const ownEditorOf = (v: HTMLElement) => v.querySelector<HTMLElement>("[data-own-editor]");
@@ -2344,7 +2330,6 @@ const ownSaveOf = (v: HTMLElement) =>
   v.querySelector<HTMLElement>('[data-choice="saveOwn"]') as HTMLElement;
 const ownCancelOf = (v: HTMLElement) =>
   v.querySelector<HTMLElement>('[data-choice="cancelOwn"]') as HTMLElement;
-const badgesOf = (el: Element) => [...el.querySelectorAll<HTMLElement>(".ds-badge")];
 
 /** Two views of one project in one story, the rules alone and with the owner's colour (design B1). */
 const ownCases = (locale: Lang): ReadonlyArray<[string, BusinessView]> => [
@@ -2352,130 +2337,38 @@ const ownCases = (locale: Lang): ReadonlyArray<[string, BusinessView]> => [
   ["without-own-colour", withoutOwnColour(locale)],
 ];
 
-/** The lines of the owner's block in the order design B2 gives, by what each is. */
-const ownKinds = (own: HTMLElement) =>
-  [...own.children].map((el) =>
-    el.matches("[data-own-sample], .\\@container")
-      ? "colour"
-      : el.matches("[data-culture]")
-        ? "culture"
-        : el.matches("[data-check-list]")
-          ? "checks"
-          : "line",
-  );
-
 /**
- * Spec row 21 (design B1, B2): the owner's colour under 16 of space in the signature field, said to be
- * the person's own choice, as a swatch the lead tile's size beside its hex as text, its family, that
- * no palette is built from it, then its four checks as five lines with their results and numbers: the
- * crowd check fails with 3 entries (violet), the feedback and text checks pass (white text, 7.289),
- * the page check passes in light (6.611) and fails in dark (2.486). The digits are row 20's (W2).
+ * Spec row 21 as the step shows it now (ORV-389): the person's colour as a colour with its hex in
+ * the name's place, its six parts, one grey line for the one thing to say against it (violet is
+ * crowded with 3 entries), who made the rest, the way to correct it and the list's result. No check
+ * table, no signature set and no lineup hex drawn (`colour-swatch-1`).
  */
-async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
+async function expectOwnColour(v: HTMLElement, m: Messages) {
   const c = m.business.color;
-  const node = dataOf(ownColour(locale));
+  const node = dataOf(ownColour("th"));
   await expect(node.own?.hex).toBe("#7A22C7");
-  const sig = fieldOf(v, "signature");
-  const own = ownOf(v);
-  await expect(own.parentElement).toBe(sig);
-  // The rules' signature leaves a brand that has a colour (ORV-363): the heading, then the block.
-  await expect([...sig.children].map((el) => el.tagName)).toEqual(["H3", "DIV"]);
-  await expect(v.querySelector("[data-signature-lead], [data-signature-set]")).toBeNull();
-  await expect(v.querySelector("[data-checks]")).toBeNull();
-  // Design R3-F: the divider above the block is gone and the block keeps its top space, 16 under the
-  // line before it (the floor has a margin of 0.5 for a fractional line height).
-  await expect(getComputedStyle(own).borderTopWidth, "no divider above it").toBe("0px");
-  const before = own.previousElementSibling as HTMLElement;
-  await expect(
-    own.getBoundingClientRect().top - before.getBoundingClientRect().bottom,
-    "and 16 of space above it instead",
-  ).toBeGreaterThanOrEqual(15.5);
-
-  // Its lines: the label first, then the colour, the family, the note, the checks.
-  await expect(ownKinds(own)).toEqual(["line", "colour", "line", "line", "checks"]);
-  const [label, , family, noPalette] = [...own.children] as HTMLElement[];
-  await expect(textOf(label as HTMLElement)).toBe(c.own.label);
-  await expect(textOf(family as HTMLElement)).toBe(
-    fill(c.own.family, { family: familyOf(m, "violet") }),
-  );
-  await expect(textOf(noPalette as HTMLElement)).toBe(c.own.noPalette);
-  await expect(own.querySelector("[data-culture], .ds-alert")).toBeNull();
-
-  // The colour: a data swatch from hexFill beside its hex as text.
-  const sample = own.querySelector("[data-own-sample]") as HTMLElement;
-  const swatch = sample.children[0] as HTMLElement;
-  const hex = sample.children[1] as HTMLElement;
-  await expect(swatch.dataset["swatch"]).toBe("own");
-  await expect(swatch).toHaveAttribute("aria-hidden", "true");
-  await expect(bgOf(swatch)).toBe(rgbOf("#7A22C7"));
-  await expect(hex.matches("[data-own-hex]")).toBe(true);
-  await expect(textOf(hex)).toBe("#7A22C7");
-  // Nothing else of the block is a colour: the swatch is its one inline fill.
-  await expect(own.querySelectorAll('[style*="background"]')).toHaveLength(1);
-
-  // The five check lines.
-  const checks = ownChecksOf(v);
-  await expect(checks.map((el) => el.dataset["check"])).toEqual([
-    "crowd",
-    "feedback",
-    "text",
-    "page",
-    "page",
-  ]);
-  await expect(checks.map((el) => el.dataset["pageMode"])).toEqual([
-    undefined,
-    undefined,
-    undefined,
-    "light",
-    "dark",
-  ]);
-  const [crowd, feedback, text, pageLight, pageDark] = checks as [
-    HTMLElement,
-    HTMLElement,
-    HTMLElement,
-    HTMLElement,
-    HTMLElement,
-  ];
-  const nameIn = (el: HTMLElement) => textOf(el.querySelector("[data-check-name]") as HTMLElement);
-  const resultIn = (el: HTMLElement) => textOf(checkLinesOf(el)[0] as HTMLElement);
-  await expect(nameIn(crowd)).toBe(c.own.check.crowd);
-  await expect(badgesOf(crowd)).toHaveLength(1);
-  await expect(badgesOf(crowd)[0]?.dataset["variant"]).toBe("danger");
-  await expect(resultIn(crowd)).toBe(c.checks.fail);
-  await expect(textOf(checkLinesOf(crowd)[1] as HTMLElement)).toBe(
+  await expect(v.querySelector("[data-all], [data-signature-lead], [data-checks]")).toBeNull();
+  await expect(v.querySelector("[data-values] .ds-alert, [data-values] .ds-badge")).toBeNull();
+  await expect(mainNameOf(v)).toBe("#7A22C7");
+  await expect(bgOf(mainFieldOf(v))).toBe(rgbOf("#7A22C7"));
+  await expect(partIdsOf(v)).toEqual(PARTS);
+  await expect(bgOf(partSamplesOf(v, "main")[0] as Element)).toBe(rgbOf("#7A22C7"));
+  await expect(cautionsIn(v)).toEqual([
     fill(c.fail.crowded, { family: familyOf(m, "violet"), entries: "3" }),
-  );
-  await expect(nameIn(feedback)).toBe(c.own.check.feedback);
-  await expect(resultIn(feedback)).toBe(c.checks.pass);
-  await expect(nameIn(text)).toBe(fill(c.own.check.text, { ink: c.own.ink.light, ratio: "7.289" }));
-  await expect(resultIn(text)).toBe(c.checks.pass);
-  await expect(nameIn(pageLight)).toBe(
-    fill(c.own.check.page, { mode: c.palette.light, ratio: "6.611" }),
-  );
-  await expect(resultIn(pageLight)).toBe(c.checks.pass);
-  await expect(nameIn(pageDark)).toBe(
-    fill(c.own.check.page, { mode: c.palette.dark, ratio: "2.486" }),
-  );
-  await expect(badgesOf(pageDark)).toHaveLength(1);
-  await expect(badgesOf(pageDark)[0]?.dataset["variant"]).toBe("danger");
-  // Only the two exceptions carry a badge; a pass is a word (design A10).
-  await expect(badgesOf(own)).toHaveLength(2);
-  for (const el of [feedback, text, pageLight]) await expect(badgesOf(el)).toHaveLength(0);
-
-  // The owner's colour is the one control it took away, and no lineup hex is drawn (`colour-swatch-1`).
-  await expect(ownGiveOf(v)).toBeNull();
-  await expect(buttonsOf(v).map(textOf)).toEqual([m.business.color.lineupChange.open]);
+  ]);
+  await expect(textOf(v.querySelector("[data-values] [data-rest]") as HTMLElement)).toBe(c.rest);
+  await expect(textOf(ownGiveOf(v))).toBe(c.own.give);
+  await openClosed(v);
+  await expect(buttonsOf(v).map(textOf)).toEqual([c.own.give, c.lineupChange.open]);
   await expectChangeControl(v, m, "lineup");
-  await expect(fieldOf(v, "lineup").querySelectorAll("[style]")).toHaveLength(0);
-  await expectLabels(v, m, false);
+  await expect(
+    fieldOf(v, "lineup").querySelectorAll("[style]:not(.ds-collapsible__content)"),
+  ).toHaveLength(0);
 }
 
 /** The greys and the background, read from a view: the same with or without the owner's colour. */
 async function readGreys(v: HTMLElement) {
-  return {
-    neutral: decisionBlocks(fieldOf(v, "neutral")).map(textOf),
-    canvas: decisionBlocks(fieldOf(v, "canvas")).map(textOf),
-  };
+  return GREY_PARTS.map((id) => textOf(v.querySelector(`[data-part="${id}"]`) as HTMLElement));
 }
 
 async function ownPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
@@ -2485,15 +2378,15 @@ async function ownPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   const v = at("own-colour");
   const plainView = at("without-own-colour");
   await expectState(v, "given", m.business.state.given);
-  await expectOwnColour(v, m, locale);
-  // The greys and the background are the same as without it, and the other view holds no block.
-  await expect(plainView.querySelector("[data-own]")).toBeNull();
+  await expectOwnColour(v, m);
+  // The greys and the background are the same as without it; the other view holds the rules' colour.
+  await expect(mainNameOf(plainView)).toBe(familyOf(m, "lime"));
+  await openClosed(plainView);
   await expect(plainView.querySelector("[data-signature-set]")).not.toBeNull();
   await expect(await readGreys(v)).toEqual(await readGreys(plainView));
-  // Its own control is the other view's: the secondary opener at the end of the signature field.
   await expect(textOf(ownGiveOf(plainView))).toBe(m.business.color.own.give);
   if (locale === "th") {
-    expectNoGlyphClip(ownOf(v).children[0] as HTMLElement, canvasElement);
+    expectNoGlyphClip(mainFieldOf(v), canvasElement);
     await expectNoLetterSpacing(v);
   }
 }
@@ -2529,27 +2422,29 @@ export const ColorOwnDark: Story = {
   render: darkHost("th", ownColour("th")),
   play: async ({ canvasElement }) => {
     await openClosed(canvasElement);
-    await expectOwnColour(viewOf(canvasElement), th, "th");
+    await expectOwnColour(viewOf(canvasElement), th);
   },
 };
 
-/** At 360 (design B2): the owner's block fits the 314 px column, its swatch is the lead tile's size, its Thai lines break between phrases. */
+/** At 360: the values fit the 314 px column and each part's name stands over its two values. */
 async function ownNarrowPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   const v = viewOf(canvasElement);
   await expectFitsAt360(canvasElement);
   await expectOneStartEdge(v);
-  await expectOwnColour(v, m, locale);
-  const own = ownOf(v);
-  // The swatch and the hex share one row at the column's width (two equal columns below 30rem).
-  const sample = own.querySelector("[data-own-sample]") as HTMLElement;
-  const swatchBox = (sample.children[0] as HTMLElement).getBoundingClientRect();
-  const hexBox = (sample.children[1] as HTMLElement).getBoundingClientRect();
-  await expect(hexBox.left).toBeGreaterThan(swatchBox.right);
-  expectPhraseLines(own.children[0] as HTMLElement);
-  expectPhraseLines(own.children[3] as HTMLElement);
+  await expectOwnColour(v, m);
+  for (const row of v.querySelectorAll<HTMLElement>("[data-part]")) {
+    const name = row.querySelector("span.col-span-2") as HTMLElement;
+    const value = row.querySelector("[data-value-mode]") as HTMLElement;
+    await expect(value.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      name.getBoundingClientRect().bottom,
+    );
+  }
   if (locale === "th") {
-    expectNoGlyphClip(own.children[3] as HTMLElement, canvasElement);
-    expectNoGlyphClip(nameOf(own, "page"), canvasElement);
+    expectNoGlyphClip(mainFieldOf(v), canvasElement);
+    expectNoGlyphClip(
+      v.querySelector("[data-values] [data-cautions]") as HTMLElement,
+      canvasElement,
+    );
     await expectNoLetterSpacing(v);
   }
 }
@@ -2598,14 +2493,12 @@ async function ownGivePlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   enter.mockReset();
   const c = m.business.color;
   const v = viewOf(canvasElement);
-  const sig = fieldOf(v, "signature");
   const greysBefore = await readGreys(v);
   const refusal = RATE_LIMITED[locale];
   const give = ownGiveOf(v);
   await expect(textOf(give)).toBe(c.own.give);
   await expect(give.dataset["variant"]).toBe("secondary");
-  await expect(give.closest("[data-field]")).toBe(sig);
-  await expectBefore(sig.querySelector("[data-rule]") as Element, give, "after the rule line");
+  await expectBefore(v.querySelector("[data-values]") as Element, give, "after the values");
   await expect(ownEditorOf(v)).toBeNull();
 
   // Cancel: no call, focus back on the opener, and the next opening is empty.
@@ -2629,16 +2522,19 @@ async function ownGivePlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   await waitFor(() => expect(ownEditorOf(v)).not.toBeNull());
   await expect(ownInputOf(v).value).toBe("");
 
-  // A wrong form: one line under the input, focus on it, no call; typing clears it.
-  await put(ownInputOf(v), "7A22C7");
+  // A wrong form: one line under the input, focus on it, no call; typing clears it. No sample yet.
+  await put(ownInputOf(v), "#7A22");
+  await expect(v.querySelector("[data-own-sample]")).toBeNull();
   await userEvent.click(ownSaveOf(v));
   await waitFor(() => expect(errorsOf(v)).toHaveLength(1));
   await expect(textOf(errorsOf(v)[0] as HTMLElement)).toBe(c.hexInvalid);
   await expect(ownInputOf(v)).toHaveAttribute("aria-invalid", "true");
   await focusedIs(ownInputOf(v));
   await expect(enter).toHaveBeenCalledTimes(0);
-  await put(ownInputOf(v), "#7a22c7");
+  // A missing # is added and small letters are fine; the sample shows once the value is whole.
+  await put(ownInputOf(v), "7a22c7");
   await waitFor(() => expect(errorsOf(v)).toHaveLength(0));
+  await expect(bgOf(v.querySelector("[data-own-sample]") as Element)).toBe(rgbOf("#7A22C7"));
 
   // A refusal of the door: its line under the buttons, the field and its text kept.
   enter.mockResolvedValueOnce({ ok: false, failure: refusal });
@@ -2646,30 +2542,44 @@ async function ownGivePlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   await waitFor(() =>
     expect(textOf(ownEditorOf(v)?.querySelector("[role=alert]") as HTMLElement)).toContain(refusal),
   );
-  await expect(ownInputOf(v).value).toBe("#7a22c7");
-  await expect(v.querySelectorAll("[role=alert]")).toHaveLength(1);
+  await expect(ownInputOf(v).value).toBe("7a22c7");
+  // Said once: no other alert of the view holds a line.
+  await expect(
+    [...v.querySelectorAll("[role=alert]")].filter((alert) => textOf(alert) !== ""),
+  ).toHaveLength(1);
   await expect(enter).toHaveBeenCalledTimes(1);
 
-  // Saved: one more request, the block with the colour in upper case, no control, focus on the region.
+  // Saved: one more request, the colour in upper case, the field closed, focus on the region.
   enter.mockResolvedValue({ ok: true });
   await userEvent.click(ownSaveOf(v));
-  await waitFor(() => expect(v.querySelector("[data-own]")).not.toBeNull());
+  await waitFor(() => expect(mainNameOf(v)).toBe("#7A22C7"));
   await expect(enter).toHaveBeenCalledTimes(2);
   await expect(enter).toHaveBeenLastCalledWith({
     node: "color",
     kind: "own",
     payload: { hex: "#7A22C7" },
   });
-  await expect(textOf(v.querySelector("[data-own-hex]") as HTMLElement)).toBe("#7A22C7");
-  await expect(bgOf(v.querySelector("[data-swatch=own]") as Element)).toBe(rgbOf("#7A22C7"));
-  await expect(ownGiveOf(v)).toBeNull();
+  await expect(bgOf(mainFieldOf(v))).toBe(rgbOf("#7A22C7"));
   await expect(ownEditorOf(v)).toBeNull();
   const region = regionOf(canvasElement);
   await focusedIs(region);
   await waitFor(() => expect(region.scrollTop).toBe(0));
   // The greys and the background stay; the rules' signature has left (ORV-363).
   await expect(await readGreys(v)).toEqual(greysBefore);
-  await expect(v.querySelector("[data-signature-lead], [data-signature-set]")).toBeNull();
+  await expect(v.querySelector("[data-all], [data-signature-set]")).toBeNull();
+
+  // A typed colour can be corrected: the same opener stands under it and a second save replaces it.
+  await userEvent.click(ownGiveOf(v));
+  await waitFor(() => expect(ownEditorOf(v)).not.toBeNull());
+  await put(ownInputOf(v), "#2E3A87");
+  await userEvent.click(ownSaveOf(v));
+  await waitFor(() => expect(mainNameOf(v)).toBe("#2E3A87"));
+  await expect(enter).toHaveBeenLastCalledWith({
+    node: "color",
+    kind: "own",
+    payload: { hex: "#2E3A87" },
+  });
+  await expect(ownEditorOf(v)).toBeNull();
 }
 
 export const ColorOwnGive: Story = {
@@ -2718,11 +2628,9 @@ function expectOneLine(block: HTMLElement, needle: string) {
   throw new Error(`${needle}: not in ${textOf(block)}`);
 }
 
-function expectCautionLines(culture: HTMLElement) {
-  for (const alert of culture.querySelectorAll<HTMLElement>(".ds-alert")) {
-    const title = alert.querySelector(".ds-alert__title") as HTMLElement;
+function expectCautionLines(cautions: HTMLElement) {
+  for (const title of cautions.querySelectorAll<HTMLElement>(":scope > li > span")) {
     expectPhraseLines(title);
-    expectPhraseLines(alert.querySelector(".ds-alert__description") as HTMLElement);
     if (textOf(title).includes("พระมหากษัตริย์")) expectOneLine(title, "พระมหากษัตริย์");
     if (textOf(title).includes("2548")) {
       expectOneLine(title, "ปี 2548");
@@ -2732,49 +2640,29 @@ function expectCautionLines(culture: HTMLElement) {
 }
 
 /**
- * Spec row 23, first case: the owner's colour `#785A00` shows two cautions in the engine's order,
- * `culture.yellow` then `culture.political`, each a warning Alert with `culture.source` as its
- * description; the colour, its swatch, its family and its five checks stay shown, nothing is
- * disabled and no danger Alert appears (a caution to weigh, `color-culture-1`).
+ * Spec row 23, first case, as the step shows it now (ORV-363 design O7): the owner's colour
+ * `#785A00` is close to status colours and has two cultural readings, each a grey line with a glyph
+ * and no box; the colour, its values and its way to be corrected stay, and nothing is disabled.
  */
 async function cautionPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   const c = m.business.color;
   const v = viewOf(canvasElement);
-  const own = ownOf(v);
   await expect(dataOf(ownCaution(locale)).own?.culture).toEqual([
     "culture.yellow",
     "culture.political",
   ]);
-  const culture = own.querySelector("[data-culture]") as HTMLElement;
-  const alerts = [...culture.querySelectorAll<HTMLElement>(".ds-alert")];
-  await expect(alerts).toHaveLength(2);
-  for (const alert of alerts) {
-    await expect(alert.dataset["variant"]).toBe("warning");
-    await expect(alert.getAttribute("role"), "already on the page at first render").toBeNull();
-  }
-  await expect(
-    alerts.map((a) => textOf(a.querySelector(".ds-alert__title") as HTMLElement)),
-  ).toEqual([c.culture.yellow, c.culture.political]);
-  await expect(
-    alerts.map((a) => textOf(a.querySelector(".ds-alert__description") as HTMLElement)),
-  ).toEqual([c.culture.source, c.culture.source]);
-  await expect(own.querySelectorAll('.ds-alert:not([data-variant="warning"])')).toHaveLength(0);
-  // After the family line, before the note that no palette is built from it.
-  await expect(ownKinds(own)).toEqual(["line", "colour", "line", "culture", "line", "checks"]);
-  await expect(textOf(own.children[2] as HTMLElement)).toBe(
-    fill(c.own.family, { family: familyOf(m, "yellow") }),
-  );
-  // The colour and its checks stay, and nothing is blocked.
-  await expect(textOf(own.querySelector("[data-own-hex]") as HTMLElement)).toBe("#785A00");
-  await expect(bgOf(own.querySelector("[data-swatch=own]") as Element)).toBe(rgbOf("#785A00"));
-  await expect(ownChecksOf(v)).toHaveLength(5);
+  await expect(cautionsIn(v)).toEqual([c.status, c.culture.yellow, c.culture.political]);
+  const list = v.querySelector<HTMLElement>("[data-values] [data-cautions]") as HTMLElement;
+  await expect(list.querySelectorAll("svg")).toHaveLength(3);
+  await expect(list.querySelector(".ds-alert, .ds-badge")).toBeNull();
+  await expect(mainNameOf(v)).toBe("#785A00");
+  await expect(bgOf(mainFieldOf(v))).toBe(rgbOf("#785A00"));
+  await expect(partIdsOf(v)).toEqual(PARTS);
+  await expect(textOf(ownGiveOf(v))).toBe(c.own.give);
   await expect(v.querySelectorAll(":disabled, [aria-disabled=true]")).toHaveLength(0);
-  // The caution changed no check: the colour is not crowded among the stand-ins and is no feedback family... of its own kind.
-  await expect(badgesOf(ownChecksOf(v)[0] as HTMLElement)).toHaveLength(0);
-  await expectLabels(v, m, false);
-  expectCautionLines(culture);
+  expectCautionLines(list);
   if (locale === "th") {
-    for (const alert of alerts) expectNoGlyphClip(alert, canvasElement);
+    expectNoGlyphClip(list, canvasElement);
     await expectNoLetterSpacing(v);
   }
 }
@@ -2865,26 +2753,21 @@ export const ColorCautionNarrowEnglish: Story = {
  */
 async function signatureCautionPlay(canvasElement: HTMLElement, m: Messages) {
   const v = viewOf(canvasElement);
-  const sig = fieldOf(v, "signature");
-  await expect(dataOf(decided("th")).signatureCulture).toEqual([]);
-  const culture = sig.querySelector("[data-culture]") as HTMLElement;
-  await expect(culture.parentElement).toBe(sig);
-  const alerts = [...culture.querySelectorAll<HTMLElement>(".ds-alert")];
-  await expect(alerts).toHaveLength(1);
-  await expect(alerts[0]?.dataset["variant"]).toBe("warning");
-  await expect(textOf(alerts[0]?.querySelector(".ds-alert__title") as HTMLElement)).toBe(
+  const own = dataOf(decided("th")).carried;
+  await expect(own?.culture).toEqual([]);
+  // The rules' colour carries the flag: a grey line under the field, before the values.
+  await expect(cautionsIn(v)).toEqual([
+    ...(own?.hardToRead ? [m.business.color.hardToRead] : []),
+    ...(own?.faint ? [m.business.color.faint] : []),
     m.business.color.culture.yellow,
-  );
-  await expect(textOf(alerts[0]?.querySelector(".ds-alert__description") as HTMLElement)).toBe(
-    m.business.color.culture.source,
-  );
-  const reason = decisionBlocks(sig)[2] as HTMLElement;
-  expectCautionLines(culture);
-  await expectBefore(reason, culture, "after the signature's reason");
-  await expectBefore(culture, sig.querySelector("[data-rule]") as Element, "before its rule line");
-  // The palette above it is the rules' own: the caution changes nothing.
-  await expect(sig.querySelector("[data-signature-lead]")).not.toBeNull();
-  await expect(v.querySelector("[data-own]")).toBeNull();
+  ]);
+  const list = v.querySelector<HTMLElement>("[data-values] [data-cautions]") as HTMLElement;
+  expectCautionLines(list);
+  await expectBefore(mainFieldOf(v), list, "after the field");
+  await expectBefore(list, v.querySelector("[data-parts]") as Element, "before the values");
+  // The colour under it is the rules' own: the caution changes nothing.
+  await expect(mainNameOf(v)).toBe(familyOf(m, "lime"));
+  await expect(partIdsOf(v)).toEqual(PARTS);
 }
 
 export const ColorSignatureCaution: Story = {
@@ -2911,43 +2794,34 @@ export const ColorSignatureCautionEnglish: Story = {
 async function bothCrowdedKeptPlay(canvasElement: HTMLElement, m: Messages) {
   const c = m.business.color;
   const v = viewOf(canvasElement);
-  const sig = fieldOf(v, "signature");
-  // The rules' line about the two families leaves with their signature (ORV-363), and so does the
-  // next step that gives an own colour (the designer's sign-off of PR 264, S2).
-  await expect([...sig.children].map((el) => el.tagName)).toEqual(["H3", "DIV"]);
-  await expect(textOf(sig)).not.toContain(
-    fill(c.bothCrowded, { first: familyOf(m, "lime"), second: familyOf(m, "cyan") }),
-  );
-  await expect(sig.querySelector("[data-both-crowded-next]")).toBeNull();
-  await expect(textOf(sig)).not.toContain(c.bothCrowdedNext);
-  await expect(sig.lastElementChild).toBe(ownOf(v));
-  await expect(textOf(v.querySelector("[data-own-hex]") as HTMLElement)).toBe("#7A22C7");
-  await expect(ownGiveOf(v)).toBeNull();
-  await expect(buttonsOf(v).map(textOf)).toEqual([c.lineupChange.open]);
+  // The person's colour alone: the rules' lines about the two families left with their signature.
+  await expect(fieldOf(v, "signature")).toBeNull();
+  await expect(v.querySelector("[data-all], [data-greys], [data-ask-colours]")).toBeNull();
+  await expect(mainNameOf(v)).toBe("#7A22C7");
+  await openClosed(v);
+  // It can still be corrected, and the list changed.
+  await expect(buttonsOf(v).map(textOf)).toEqual([c.own.give, c.lineupChange.open]);
   await expectChangeControl(v, m, "lineup");
-  // No lineup is crowded in violet, so the crowd check passes with no entry of the family.
-  const crowd = ownChecksOf(v)[0] as HTMLElement;
-  await expect(textOf(checkLinesOf(crowd)[0] as HTMLElement)).toBe(c.checks.pass);
-  await expect(badgesOf(crowd)).toHaveLength(0);
+  // No lineup is crowded in violet, so nothing is said against it and the comparison says so.
+  await expect(cautionsIn(v)).toEqual([]);
+  await expect(textOf(v.querySelector("[data-compare-result]") as HTMLElement)).toBe(
+    c.own.check.crowd,
+  );
 }
 
 /** The partly state with an owner's colour and no lineup: the crowd check says it did not run, and why. */
 async function waitsOwnPlay(canvasElement: HTMLElement, m: Messages) {
   const c = m.business.color;
   const v = viewOf(canvasElement);
-  const crowd = ownChecksOf(v)[0] as HTMLElement;
-  await expect(crowd.dataset["check"]).toBe("crowd");
-  await expect(textOf(checkLinesOf(crowd)[0] as HTMLElement)).toBe(
-    fill(c.checks.notRun, { why: c.own.notRunNoLineup }),
+  await expect(mainNameOf(v)).toBe(OWN_HEX);
+  await expect(partIdsOf(v)).toEqual(PARTS);
+  // With no list the comparison did not run: it says so under its way in, and nothing about crowding.
+  await expect(textOf(v.querySelector('[data-compare="none"] > p') as HTMLElement)).toBe(
+    m.business.mark.notCompared,
   );
-  await expect(badgesOf(crowd)).toHaveLength(0);
-  await expect(ownChecksOf(v)).toHaveLength(5);
-  // The page check runs: the greys and the background are decided without a lineup.
-  await expect(
-    textOf(checkLinesOf(ownChecksOf(v)[3] as HTMLElement)[0] as HTMLElement),
-  ).not.toContain(fill(c.checks.notRun, { why: c.own.notRunNoCanvas }));
-  // Only the lineup opener is left: the owner's colour is stored.
-  await expect(buttonsOf(v).map(textOf)).toEqual([c.give]);
+  await expect(cautionsIn(v)).toEqual([]);
+  await expect(buttonsOf(v).map(textOf)).toEqual([c.own.give, c.compare]);
+  await expect(buttonsOf(v).map((b) => b.dataset["variant"])).toEqual(["secondary", "ghost"]);
 }
 
 export const ColorBothCrowdedKept: Story = {
@@ -2977,7 +2851,7 @@ export const ColorBothCrowdedNarrow: Story = {
     await expectFitsAt360(canvasElement);
     await expectOneStartEdge(v);
     await bothCrowdedPlay(canvasElement, th);
-    expectPhraseLines(v.querySelector("[data-both-crowded-next]") as HTMLElement);
+    expectPhraseLines(v.querySelector("[data-ask-note]") as HTMLElement);
   },
 };
 
@@ -3030,7 +2904,9 @@ async function expectNoLineupFill(v: HTMLElement, lineup: ReadonlyArray<{ hex: s
   await expect(
     v.querySelectorAll("[data-editor] [style], [data-editor] [data-swatch]"),
   ).toHaveLength(0);
-  await expect(fieldOf(v, "lineup")?.querySelectorAll("[style]") ?? []).toHaveLength(0);
+  await expect(
+    fieldOf(v, "lineup")?.querySelectorAll("[style]:not(.ds-collapsible__content)") ?? [],
+  ).toHaveLength(0);
   for (const el of v.querySelectorAll<HTMLElement>("[style]")) {
     await expect(fills, `${el.dataset["swatch"] ?? el.tagName}`).not.toContain(bgOf(el));
     for (const hex of hexes) {
@@ -3197,12 +3073,10 @@ async function expectCrowded(
   crowded: ReadonlyArray<keyof Messages["business"]["color"]["family"]>,
   absent: ReadonlyArray<keyof Messages["business"]["color"]["family"]> = [],
 ) {
+  await openClosed(v);
   const field = fieldOf(v, "crowded");
-  await expect(linesOf(field)).toEqual([
-    m.business.field.crowded,
-    crowdedLine(m, locale, crowded),
-    m.business.color.crowdRule,
-  ]);
+  await expect(linesOf(field)).toEqual([m.business.field.crowded, crowdedLine(m, locale, crowded)]);
+  await expect(textOf(field.nextElementSibling as HTMLElement)).toBe(m.business.color.crowdRule);
   for (const family of absent) {
     await expect(textOf(field)).not.toContain(familyOf(m, family));
   }
@@ -3240,18 +3114,16 @@ async function changeSavedPlay(canvasElement: HTMLElement, m: Messages, locale: 
   await expect(lineupNamesOf(v)).toEqual(five.map((row) => row.name));
   await openClosed(v);
   await expect(lineupHexesOf(v)).toEqual(five.map((row) => row.hex));
-  await expect(textOf(fieldOf(v, "lineup").querySelector(":scope > p") as HTMLElement)).toBe(
-    c.givenByYou,
-  );
+  await expect(textOf(v.querySelector("[data-lineup] + p") as HTMLElement)).toBe(c.givenByYou);
   await expectCrowded(v, m, locale, ["ink", "orange"], ["violet"]);
   await expect(v.querySelector("[data-lineup-thin]")).toBeNull();
   await expectChangeControl(v, m, "lineup");
-  // The owner's colour is as row 21 shows it, but its crowd check passes now.
-  await expect(textOf(v.querySelector("[data-own-hex]") as HTMLElement)).toBe("#7A22C7");
-  const crowd = ownChecksOf(v)[0] as HTMLElement;
-  await expect(textOf(checkLinesOf(crowd)[0] as HTMLElement)).toBe(c.checks.pass);
-  await expect(badgesOf(crowd)).toHaveLength(0);
-  await expect(checkLinesOf(crowd), "the result and no failure line").toHaveLength(1);
+  // The owner's colour stays, and nothing is said against it now: the comparison says so.
+  await expect(mainNameOf(v)).toBe("#7A22C7");
+  await expect(cautionsIn(v)).toEqual([]);
+  await expect(textOf(v.querySelector("[data-compare-result]") as HTMLElement)).toBe(
+    c.own.check.crowd,
+  );
   await expect(textOf(v)).not.toContain(
     fill(c.fail.crowded, { family: familyOf(m, "violet"), entries: "3" }),
   );
@@ -3331,6 +3203,7 @@ async function changeSignaturePlay(canvasElement: HTMLElement, m: Messages, loca
   await expect(enter).toHaveBeenCalledTimes(1);
   await expect(enter).toHaveBeenCalledWith(requestOf([...STAND_IN, ...LIME_ADDED]));
 
+  await openClosed(v);
   await expectDecision(
     v,
     m,
@@ -3344,8 +3217,8 @@ async function changeSignaturePlay(canvasElement: HTMLElement, m: Messages, loca
     }),
     "color.signature.cyan-warm-fallback",
   );
-  // The colours, the groups and the checks of that palette.
-  await expect(v.querySelector("[data-signature-lead]")).not.toBeNull();
+  // The colour, the groups and the checks of that palette.
+  await expect(mainNameOf(v)).toBe(familyOf(m, "cyan"));
   await expect(v.querySelectorAll("[data-signature-groups] [data-group]").length).toBeGreaterThan(
     0,
   );
@@ -3389,6 +3262,7 @@ async function changeThinPlay(canvasElement: HTMLElement, m: Messages) {
   const v = viewOf(canvasElement);
   const [a, d] = TWO_BRANDS as [{ name: string; hex: string }, { name: string; hex: string }];
   const f = { name: "stand-in-f", hex: "#D2691E" };
+  await openClosed(v);
   await expect(textOf(v.querySelector("[data-lineup-thin]") as HTMLElement)).toBe(
     fill(c.lineupThin, { count: "2" }),
   );
@@ -3419,6 +3293,7 @@ async function changeThinPlay(canvasElement: HTMLElement, m: Messages) {
   await waitFor(() => expect(editorOf(v)).toBeNull());
   await expect(enter).toHaveBeenLastCalledWith(requestOf([a, d]));
   await expect(enter).toHaveBeenCalledTimes(2);
+  await openClosed(v);
   await waitFor(() => expect(v.querySelector("[data-lineup-thin]")).not.toBeNull());
   await expect(textOf(v.querySelector("[data-lineup-thin]") as HTMLElement)).toBe(
     fill(c.lineupThin, { count: "2" }),
@@ -3586,7 +3461,7 @@ async function changeLimitsPlay(canvasElement: HTMLElement, m: Messages, locale:
   await waitFor(() => expect(editorOf(v)).toBeNull());
   await openClosed(v);
   await expect(lineupNamesOf(v)).toEqual(STAND_IN.map((row) => row.name));
-  await expect(v.querySelector("[role=alert]")).toBeNull();
+  await expect([...v.querySelectorAll("[role=alert]")].map(textOf).join("")).toBe("");
 }
 
 export const ColorChangeLimits: Story = {
@@ -3657,7 +3532,7 @@ async function changeEverywherePlay(canvasElement: HTMLElement, m: Messages) {
       await expect(controls, name).not.toContain("give");
     } else if (name === "change-no-lineup") {
       await expectNoChangeControl(v);
-      await expect(textOf(giveOf(v))).toBe(m.business.color.give);
+      await expect(textOf(giveOf(v))).toBe(m.business.color.compare);
       await expect(controls, name).toContain("give");
       await expect(controls, name).not.toContain("change");
     } else {
@@ -3798,20 +3673,21 @@ function OpenChangeEditor({ locale }: { locale: Lang }) {
 const BAD_OWN_HEXES = ["#7a22c7", "#7A22C7;background:url(x)", "red", "#FFF"] as const;
 
 /**
- * The second guard of the owner's swatch (`colour-swatch-1`, the code review of PR 264, S1): a node
- * built by hand whose own colour is held in a form the engine never gives (lower case, a value that
- * carries a style rule) draws no fill, only the empty dashed frame, and shows the value as text.
- * Replacing `hexFill` with the raw value on the own path turns this red.
+ * The second guard of the customer's swatch (`colour-swatch-1`, the code review of PR 264, S1): a
+ * node built by hand whose colour is held in a form the engine never gives (lower case, a value that
+ * carries a style rule) draws no fill on the field or the main samples, and shows the value as text.
+ * Replacing `hexFill` with the raw value turns this red.
  */
 async function ownBadHexPlay(canvasElement: HTMLElement) {
   const cases = [...canvasElement.querySelectorAll<HTMLElement>("[data-case]")];
   await expect(cases).toHaveLength(BAD_OWN_HEXES.length);
   for (const [i, el] of cases.entries()) {
-    const own = ownOf(viewOf(el));
-    await expect(own.querySelector("[data-swatch=own]")).toBeNull();
-    await expect(own.querySelectorAll("[data-swatch=none]")).toHaveLength(1);
-    await expect(own.querySelectorAll("[style]")).toHaveLength(0);
-    await expect(textOf(own.querySelector("[data-own-hex]") as HTMLElement)).toBe(BAD_OWN_HEXES[i]);
+    const v = viewOf(el);
+    await expect(mainFieldOf(v).hasAttribute("style")).toBe(false);
+    const samples = partSamplesOf(v, "main");
+    await expect(samples).toHaveLength(2);
+    for (const sample of samples) await expect(sample.hasAttribute("style")).toBe(false);
+    await expect(mainNameOf(v)).toBe(BAD_OWN_HEXES[i]);
   }
 }
 
@@ -5483,21 +5359,26 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
       // numbers) and the length line are set apart, and the three denials are cut out.
       const clone = v.cloneNode(true) as HTMLElement;
       for (const part of clone.querySelectorAll(
-        `[data-rule], [data-lineup], [data-face], [data-name-length], [data-checks], [data-roles], [data-signature-lead], [data-roles-open], [data-own]${editing ? ", [data-row-head]" : ""}`,
+        // The press that asks AI for colours is named as that (ORV-363 design section 7).
+        `[data-rule], [data-lineup], [data-face], [data-name-length], [data-checks], [data-roles], [data-values], [data-greys], [data-ask-colours]${editing ? ", [data-row-head]" : ""}`,
       )) {
         part.remove();
       }
       // The palette's own panels are not left unread: no AI wording in them either.
       // ORV-321: the owner's colour block too, with its checks' numbers and its cautions' source.
       for (const panel of v.querySelectorAll<HTMLElement>(
-        "[data-checks], [data-roles], [data-own]",
+        "[data-checks], [data-roles], [data-values], [data-greys]",
       )) {
-        await expect(textOf(panel), `${id}: no AI wording in a panel`).not.toMatch(/\bAI\b/);
+        // The one line that names AI says who did not work the rest out.
+        const said = textOf(panel)
+          .replaceAll(m.business.color.rest, "")
+          .replaceAll(m.business.label.byRule, "");
+        await expect(said, `${id}: no AI wording in a panel`).not.toMatch(/\bAI\b/);
       }
-      await expect(textOf(v), `${id}: familyOnly is the guidebook's`).not.toContain(
-        m.business.color.familyOnly,
-      );
-      let text = textOf(clone).replaceAll(m.business.label.byRule, "");
+      let text = textOf(clone)
+        .replaceAll(m.business.label.byRule, "")
+        // Says what AI can do once the personality is told; it claims nothing AI did.
+        .replaceAll(m.business.color.needsPersonality, "");
       await expect(text, `${id}: no AI wording`).not.toMatch(/\bAI\b/);
       for (const denial of denials) text = text.replaceAll(denial, "");
       if (locale === "en") {
@@ -5511,7 +5392,7 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
       }
       await expect(
         v.querySelectorAll(
-          "[style]:not([data-swatch], [data-segment], .ds-collapsible__content), .ds-badge:not([data-verdict] .ds-badge, [data-own] .ds-badge), svg:not(.ds-collapsible__trigger svg, [data-culture] svg, [data-editor] button svg), img, a",
+          "[style]:not([data-swatch], [data-segment], .ds-collapsible__content), .ds-badge:not([data-verdict] .ds-badge), svg:not(.ds-collapsible__trigger svg, [data-cautions] svg, button[data-copy] svg, [data-editor] button svg), img, a",
         ),
       ).toHaveLength(0);
     }
@@ -5528,11 +5409,9 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   // The projects hold decisions of every node and the length line of the Logo type ones.
   await expect(decisions).toBeGreaterThanOrEqual(12);
   await expect(names).toBeGreaterThanOrEqual(6);
-  await expect(
-    canvasElement.querySelector(".ds-badge:not([data-verdict] .ds-badge, [data-own] .ds-badge)"),
-  ).toBeNull();
-  // The owner's colour block is on screen, with its cautions, so its selector stays guarded.
-  await expect(canvasElement.querySelector("[data-own] [data-culture]")).not.toBeNull();
+  await expect(canvasElement.querySelector(".ds-badge:not([data-verdict] .ds-badge)")).toBeNull();
+  // The owner's colour is on screen with its cautions, so their selector stays guarded.
+  await expect(canvasElement.querySelector("[data-values] [data-cautions]")).not.toBeNull();
 }
 
 export const ExpressionNoAi: Story = {
@@ -6167,33 +6046,34 @@ async function draftedLogoTypePlay(canvasElement: HTMLElement, m: Messages, loca
   );
 }
 
+/**
+ * AI's offers stand in the step and wait for the person's choice (ORV-363 design section 4): no
+ * value of a main colour, no heading of a signature, the first offer used for now, and the person's
+ * own colour one press away.
+ */
+async function expectOffers(v: HTMLElement, m: Messages, node: Color) {
+  const offers = node.offers?.items ?? [];
+  await expect(offers.length).toBeGreaterThan(1);
+  await expect(
+    [...v.querySelectorAll<HTMLElement>("[data-offer] [data-colour-name]")].map(textOf),
+  ).toEqual(offers.map((offer) => offer.name));
+  await expect(v.textContent).toContain(m.business.color.usedForNow);
+  await expect(v.querySelector("[data-values], [data-greys], [data-all]")).toBeNull();
+  await expect(fieldOf(v, "signature")).toBeNull();
+  await expect(v.querySelectorAll('[data-choice="use"]')).toHaveLength(offers.length);
+  await expect(textOf(ownGiveOf(v))).toBe(m.business.color.own.give);
+}
+
 async function draftedColorPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   const v = viewOf(canvasElement, "color");
   const node = draftedNode(locale, "color");
-  const { drafted, carried } = node;
-  if (drafted?.neutral == null || drafted.canvas === null || carried === null) {
-    throw new Error("fixture: no drafted colour");
-  }
-  // The colour that goes on is AI's first offer (ORV-363): compared with nobody, and says so. It is
-  // no rules' draft, so the rules' set-for-now line stands under their first value, the greys.
+  const { carried } = node;
+  if (carried === null) throw new Error("fixture: no drafted colour");
+  // The colour that goes on is AI's first offer (ORV-363): compared with nobody, and says so.
   await expect([carried.from, carried.crowd?.result]).toEqual(["draft", "not-run"]);
-  // The last block of the signature field is the owner's own colour control, as before.
-  await expect(linesOf(fieldOf(v, "signature")).slice(0, 3)).toEqual([
-    foundationFieldLabel(m, "signature"),
-    familyWord(m, carried.family),
+  await expectOffers(v, m, node);
+  await expect(textOf(v.querySelector('[data-compare="none"] > p') as HTMLElement)).toBe(
     m.business.mark.notCompared,
-  ]);
-  await expect(linesOf(fieldOf(v, "neutral"))).toEqual([
-    foundationFieldLabel(m, "neutral"),
-    neutralWord(m, drafted.neutral.value),
-    m.business.mark.assumedColor,
-  ]);
-  await expect(linesOf(fieldOf(v, "canvas"))).toEqual([
-    foundationFieldLabel(m, "canvas"),
-    canvasWord(m, drafted.canvas.value),
-  ]);
-  await expect(textOf(v.querySelector("[data-labels]") as Element)).toContain(
-    m.business.label.byRule,
   );
   await expect(giveOf(v)).not.toBeNull();
 }
@@ -6236,11 +6116,10 @@ async function carriedColorPlay(canvasElement: HTMLElement, m: Messages, locale:
   if (node?.id !== "color" || node.drafted !== null || node.carried?.from !== "draft") {
     throw new Error("fixture: not the person's personality with AI's offered colour");
   }
-  await expect(linesOf(fieldOf(v, "signature")).slice(0, 3)).toEqual([
-    foundationFieldLabel(m, "signature"),
-    familyWord(m, node.carried.family),
+  await expectOffers(v, m, node);
+  await expect(textOf(v.querySelector('[data-compare="none"] > p') as HTMLElement)).toBe(
     m.business.mark.notCompared,
-  ]);
+  );
   await expect(giveOf(v)).not.toBeNull();
 }
 
@@ -6315,9 +6194,6 @@ export const TypographyDraftedEnglish: Story = {
 const answeredAheadPlay = async (canvasElement: HTMLElement, m: Messages) => {
   for (const [id, field] of [
     ["logo-type", "logoType"],
-    ["color", "signature"],
-    ["color", "neutral"],
-    ["color", "canvas"],
     ["typography", "readingFace"],
   ] as const) {
     const v = viewOf(canvasElement, id);
@@ -6326,6 +6202,11 @@ const answeredAheadPlay = async (canvasElement: HTMLElement, m: Messages) => {
     await expect(notes.length, `${id} has a note`).toBeGreaterThan(0);
     await expect(new Set(notes), id).toEqual(new Set([m.business.mark.before]));
   }
+  // Colour holds AI's offers: no rules' value waits there, and no note says one does.
+  const color = viewOf(canvasElement, "color");
+  const node = runFixture("th", "answeredAhead").foundation.find((n) => n.id === "color") as Color;
+  await expectOffers(color, m, node);
+  await expect(color.querySelectorAll("[data-assumed]")).toHaveLength(0);
 };
 
 export const DraftedAnswered: Story = {

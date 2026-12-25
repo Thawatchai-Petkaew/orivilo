@@ -50,12 +50,12 @@ import {
   hexFill,
   neutralWord,
   paletteGroupLabel,
-  phraseParts,
   rolePathsOf,
   signatureGroups,
   traceLine,
   traceRuns,
 } from "./business-text";
+import { Phrases, PhraseSpans } from "./color-phrases";
 import { CautionLines, ColorStepField, Offers, PartRows, Reason } from "./color-sheet";
 import { ByRuleLabel, DecisionLine, DraftedLine } from "./expression-parts";
 import { FailureRegion, FIELD_GRID, FIELD_WIDE, NO_PROJECT } from "./foundation-parts";
@@ -86,6 +86,9 @@ type Focus =
   // The owner's colour (`own-colour-1`): its opener, and its hex field once the editor is open.
   | { on: "giveOwn" }
   | { on: "ownInput" };
+
+// The other views read the two from here.
+export { Phrases, PhraseSpans };
 
 /** The most brands a lineup holds (`lineupSchema`); the editor offers no row past it. */
 const LINEUP_ROWS_MAX = 20;
@@ -613,7 +616,12 @@ export function ColorView({
     );
 
   const values =
-    carried === null || carried.hex === null || carried.from === "draft" || round ? null : (
+    carried === null ||
+    carried.hex === null ||
+    carried.from === "draft" ||
+    // A gated palette shows no value (`palette-status-1`), whatever the node holds.
+    (gated && carried.from === "rules") ||
+    round ? null : (
       <Panel role="group" aria-label={colour.part.main} data-values="">
         <ColorStepField carried={carried} />
         {carried.reason === null ? null : (
@@ -795,7 +803,7 @@ export function ColorView({
       {offersGroup}
       {values}
       {others}
-      {nothing && node.state === "waiting" ? (
+      {nothing && node.waitingFor.includes("identity-frame") ? (
         <p className="text-body-sm text-pretty" data-needs-personality="">
           <Phrases text={colour.needsPersonality} />
         </p>
@@ -1049,45 +1057,6 @@ function RulesSet({ node }: { node: ColorNode }) {
 }
 
 // ----- the palette (ORV-320, design A3 to A19) -----
-
-/**
- * A Thai line breaks between phrases first (design A15, A20): the string splits into the parts
- * `phraseParts` gives (a ratio, a count with its unit and the word before it, a short Thai lead
- * word with the part after it) and each part is an inline block no wider than the line, so a part
- * wider than the line still wraps inside itself. The text is unchanged: the parts are joined with
- * the same single spaces. A part that holds U+200B (ORV-339 design P3 b) is split there into
- * adjacent inline blocks with the character kept between them, so the line breaks at that one
- * place with no visible space and the text content is still the string.
- */
-export function Phrases({ text }: { text: string }) {
-  return (
-    <>
-      {phraseParts(text).map((part, i) => (
-        <Fragment key={i}>
-          {i === 0 ? null : " "}
-          <PhraseSpans part={part} />
-        </Fragment>
-      ))}
-    </>
-  );
-}
-
-/** One part of `Phrases`: an inline block, or adjacent inline blocks split at each U+200B it holds. */
-export function PhraseSpans({ part }: { part: string }) {
-  return (
-    <>
-      {part.split(ZERO_WIDTH_SPACE).map((piece, i) => (
-        <Fragment key={i}>
-          {i === 0 ? null : ZERO_WIDTH_SPACE}
-          <span className="inline-block max-w-full">{piece}</span>
-        </Fragment>
-      ))}
-    </>
-  );
-}
-
-/** U+200B, the zero-width space a catalog string writes as its escape in the message files where one phrase may break (design P3 b). */
-const ZERO_WIDTH_SPACE = String.fromCharCode(0x200b);
 
 /** One image per pick for one row, the types and the size of `IMAGE_UPLOAD_LIMITS` (design C7). */
 const IMAGE_LIMITS = { ...IMAGE_UPLOAD_LIMITS, maxFiles: 1 };

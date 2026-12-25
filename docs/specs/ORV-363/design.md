@@ -267,4 +267,8 @@ Not in the pictures: the copy tick, `culture.source` under a group, `all` opened
 
 - The card holds the colour as one field (N1, N2, N7 and N8). The sheet, the four moved cards, the strips of greys, the solid lines and the tile under the field (N3 to N6, N9) follow with the new nodes; until then the "next step" tile takes the field's place, as it took the draft's.
 - `takesPlace` is the line a brand saved before is told before the press (ORV-389 row 13).
-- The guidebook's colour entry names the colour, its six values and who made each part, so colour values show there (the "no colour value shows" rule of ORV-302 no longer holds for that entry).
+- The guidebook's colour entry names the colour, its six values and who made each part, so colour values show there (the "no colour value shows" rule of ORV-302 no longer holds for that entry). The guidebook is a document with no control, so its values have no copy button.
+- The line about the personality (`needsPersonality`) stands only while the personality is what the step waits for, not while it waits for Positioning.
+- A gated palette of the rules shows no value in the step (`palette-status-1`).
+- The caution lines break between Thai phrases (`Phrases`), as the alerts they replace did.
+- "Drawn from" has the 40 by 24 px swatch in front of the hex, and a black and white picture takes the label "Brand colour" (ORV-364 sign-off S3 and S4). The ellipsis of a cut answer (S1 of the same record) is not built.

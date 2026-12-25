@@ -29,6 +29,7 @@ import {
   lineupEntry,
   logoTypeEntry,
   nameEntry,
+  ownColorEntry,
   scriptsEntry,
   skippedEntry,
 } from "./foundation-fixtures";
@@ -113,6 +114,25 @@ export const visualOpen = (locale: Locale): Guidebook =>
       personality(locale),
       answeredEntry(false),
       coreIdeaEntry(CORE_IDEA_TEXT[locale].statement, CORE_IDEA_TEXT[locale].remember),
+    ]),
+  );
+
+/** ORV-389 row 12: the done project whose person typed a colour of their own, `#7A22C7`. */
+export const ownColourBook = (locale: Locale): Guidebook =>
+  book(foundationProject(locale, "agreed", [...doneEntries(locale), ownColorEntry("#7A22C7")]));
+
+/**
+ * ORV-389 row 12: the personality skipped and a colour typed, so no rule worked out greys or a
+ * background and the colour stands alone.
+ */
+export const ownColourNoPersonality = (locale: Locale): Guidebook =>
+  book(
+    foundationProject(locale, "agreed", [
+      skippedEntry,
+      answeredEntry(false),
+      nameEntry(FIXTURE_NAME),
+      ...visualOf(),
+      ownColorEntry("#7A22C7"),
     ]),
   );
 
