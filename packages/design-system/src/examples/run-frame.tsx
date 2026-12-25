@@ -247,7 +247,9 @@ export function RunFrame({
     screen.h,
   ]);
 
-  // A card takes its final size at once; what it holds fades in (design 3, M2 to M6).
+  // A card takes its final size at once; what it holds fades in (design 3, M2 to M6). Its state word
+  // and foot, which names its maker, wait with it, so no card says "Drafted" over an empty box
+  // (ORV-393).
   const before = useRef(marks);
   useLayoutEffect(() => {
     const was = before.current;
@@ -261,18 +263,21 @@ export function RunFrame({
       !at.all &&
       at.aim !== latest.current.aim;
     for (const { id, delay } of fillOrder(was, marks, glide)) {
-      const held = dom.querySelector<HTMLElement>(
-        `.react-flow__node[data-id="${id}"] [data-card-rest]`,
+      const card = `.react-flow__node[data-id="${id}"]`;
+      const held = dom.querySelectorAll<HTMLElement>(
+        // The foot, not the maker line in it, which may not be drawn yet.
+        `${card} [data-card-rest], ${card} .ds-node__state, ${card} .ds-node__foot`,
       );
-      if (!held) continue;
-      const style = getComputedStyle(held);
-      held.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: msOf(style.getPropertyValue("--ds-motion-overlay-duration")),
-        easing: style.getPropertyValue("--ds-motion-easing").trim() || "ease-out",
-        delay,
-        fill: "backwards",
-        id: "run-fill",
-      });
+      for (const part of held) {
+        const style = getComputedStyle(part);
+        part.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: msOf(style.getPropertyValue("--ds-motion-overlay-duration")),
+          easing: style.getPropertyValue("--ds-motion-easing").trim() || "ease-out",
+          delay,
+          fill: "backwards",
+          id: "run-fill",
+        });
+      }
     }
   }, [dom, marks, aim, theirs]);
   return null;

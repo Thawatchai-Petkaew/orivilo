@@ -214,37 +214,21 @@ const frameWords = (m: Messages, locale: Lang) =>
     .filter((row) => !row.own)
     .map((row) => row.text);
 
-/**
- * Where the model line sits in a grid tile (design P3 e). Under 34 rem of container, at the three
- * phone windows, the label stays beside the image and the model line runs under both on the tile's
- * start edge, at the width of both columns; wider, the model line sits under the label.
- */
-function expectModelLineSeat(v: HTMLElement, width: number) {
-  for (const tile of tilesOf(v)) {
-    const box = imageBoxOf(tile);
-    const body = must(tile.querySelector<HTMLElement>("[data-draft-body]"), "body");
-    const label = must(tile.querySelector<HTMLElement>("[data-draft-label]"), "label");
-    const model = must(tile.querySelector<HTMLElement>("[data-draft-model]"), "model");
-    const at = `draft ${tile.dataset["draft"]} at ${width}`;
-    if (width < 1000) {
-      expect(rect(label).left, `label beside the image, ${at}`).toBeGreaterThanOrEqual(
-        rect(box).right - 0.5,
-      );
-      expect(rect(model).top, `model under the image, ${at}`).toBeGreaterThanOrEqual(
-        rect(box).bottom - 0.5,
-      );
-      expect(rect(model).top, `model under the label, ${at}`).toBeGreaterThanOrEqual(
-        rect(label).bottom - 0.5,
-      );
-      near(rect(model).left, rect(box).left, `model on the start edge, ${at}`);
-      near(rect(model).width, rect(body).width, `model at the width of both columns, ${at}`);
-    } else {
-      expect(rect(model).top, `model under the label, ${at}`).toBeGreaterThanOrEqual(
-        rect(label).bottom - 0.5,
-      );
-      near(rect(model).left, rect(label).left, `model under the label's edge, ${at}`);
-    }
-  }
+const roundNoticeOf = (v: HTMLElement) =>
+  must(v.querySelector<HTMLElement>("[data-round-notice]"), "round notice");
+
+/** Where each tile stands in the list: two by two, and the one notice under them (ORV-393). */
+function expectTwoByTwo(v: HTMLElement, at: string) {
+  const [a, b, c, d] = tilesOf(v).map(rect) as [DOMRect, DOMRect, DOMRect, DOMRect];
+  near(b.top, a.top, `first row, ${at}`);
+  near(d.top, c.top, `second row, ${at}`);
+  near(c.left, a.left, `first column, ${at}`);
+  near(d.left, b.left, `second column, ${at}`);
+  expect(b.left, `two beside each other, ${at}`).toBeGreaterThanOrEqual(a.right);
+  expect(c.top, `the second row under the first, ${at}`).toBeGreaterThanOrEqual(a.bottom);
+  expect(rect(roundNoticeOf(v)).top, `the notice under the four, ${at}`).toBeGreaterThanOrEqual(
+    d.bottom,
+  );
 }
 
 const localeOf = (m: Messages): Lang => (m === th ? "th" : "en");
@@ -525,14 +509,23 @@ async function draftsPlay(canvasElement: HTMLElement, m: Messages) {
     await expect(must(tile.querySelector("img"), "img").getAttribute("alt")).toBe(
       fill(m.business.logoMark.alt, { n, name: LOGO_NAME }),
     );
-    await expect(textOf(must(tile.querySelector("[data-draft-label]"), "label"))).toBe(
-      m.business.logoMark.draftLabel,
+    await expect(textOf(must(tile.querySelector("[data-draft-mark]"), "mark"))).toBe(
+      m.business.logoMark.shortMark,
     );
-    await expect(textOf(must(tile.querySelector("[data-draft-model]"), "model"))).toBe(
-      fill(m.business.logoMark.model, { model: LOGO_MODEL }),
-    );
+    await expect(tile.querySelectorAll("[data-draft-label], [data-draft-model]")).toHaveLength(0);
     await expect(buttonOf(tile, pickName(m, n))).toBeVisible();
+    // A screen reader hears the whole notice before the pick (ORV-393 row 7).
+    for (const control of [buttonOf(tile, pickName(m, n)), buttonOf(tile, largeName(m, n))]) {
+      await expect(control.getAttribute("aria-describedby")).toBe(roundNoticeOf(v).id);
+    }
   }
+  // The whole notice and the model line, once for the round.
+  await expect(v.querySelectorAll("[data-draft-label]")).toHaveLength(1);
+  await expect(textOf(must(v.querySelector("[data-draft-label]"), "label"))).toBe(
+    m.business.logoMark.draftLabel,
+  );
+  await expect(v.querySelectorAll("[data-draft-model]")).toHaveLength(1);
+  await expect(textOf(must(v.querySelector("[data-draft-model]"), "model"))).toBe(modelLine(m));
   // A round of four has nothing to warn about.
   await expect(v.querySelectorAll(".ds-alert")).toHaveLength(0);
   // The frame lines once, then the estimate and the button of a further round.
@@ -545,17 +538,20 @@ async function draftsPlay(canvasElement: HTMLElement, m: Messages) {
     const now = tilesOf(v);
     expectSameHeight(now[0] as Element, ...now.slice(1));
     const buttons = now.map((t) => buttonOf(t, pickName(m, now.indexOf(t) + 1)));
-    for (const b of buttons) near(rect(b).top, rect(buttons[0] as Element).top, "button tops");
-    const boxes = now.map(imageBoxOf);
-    for (const b of boxes) near(rect(b).top, rect(boxes[0] as Element).top, "image tops");
-    // One row of four: the tiles share a top.
-    for (const t of now) near(rect(t).top, rect(now[0] as Element).top, "tile tops");
+    near(rect(buttons[1] as Element).top, rect(buttons[0] as Element).top, "button tops, row 1");
+    near(rect(buttons[3] as Element).top, rect(buttons[2] as Element).top, "button tops, row 2");
+    expectTwoByTwo(v, "1440");
   });
   // P3: every copy line is set in phrases, breaks only between them, and the model id only at its slash.
   await expectPhrasesAtEveryWidth(
     v,
-    [m.business.logoMark.draftLabel, modelLine(m), ...frameWords(m, locale)],
-    async (width) => expectModelLineSeat(v, width),
+    [
+      m.business.logoMark.draftLabel,
+      m.business.logoMark.shortMark,
+      modelLine(m),
+      ...frameWords(m, locale),
+    ],
+    async (width) => expectTwoByTwo(v, String(width)),
   );
   await expectModelIdWhole(v, LOGO_MODEL);
   // Drawing again over a round: the view is busy and every "Use this draft" is inert (design V9).
@@ -611,16 +607,13 @@ async function partialPlay(canvasElement: HTMLElement, m: Messages) {
     draftName(m, 2),
   ]);
   await expect(v.querySelectorAll("img")).toHaveLength(2);
-  for (const t of tiles) {
-    await expect(t.querySelectorAll("[data-draft-label]")).toHaveLength(1);
-    await expect(t.querySelectorAll("[data-draft-model]")).toHaveLength(1);
-  }
-  // A failed draft leaves no empty tile: the two keep the width of a row of four.
+  for (const t of tiles) await expect(t.querySelectorAll("[data-draft-mark]")).toHaveLength(1);
+  // A failed draft leaves no empty tile: the two keep their places in the first row.
   await atWindow(1440, 1000, async () => {
     const grid = must(v.querySelector<HTMLElement>("[data-drafts]"), "grid");
     const gap = parseFloat(getComputedStyle(grid).columnGap);
-    const fourUp = (rect(grid).width - 3 * gap) / 4;
-    for (const t of tilesOf(v)) near(rect(t).width, fourUp, "tile width");
+    const twoUp = (rect(grid).width - gap) / 2;
+    for (const t of tilesOf(v)) near(rect(t).width, twoUp, "tile width");
   });
   // P3 (d, C8): in Thai the count keeps its unit, "2 จาก 4 ภาพ" in one phrase (the English line has no unit).
   if (localeOf(m) === "th") {
@@ -812,9 +805,12 @@ async function pickedPlay(canvasElement: HTMLElement, m: Messages, afterColour: 
   ]);
   for (const [i, t] of rest.entries()) {
     const n = [1, 3, 4][i] as number;
-    await expect(t.querySelectorAll("[data-draft-label]")).toHaveLength(1);
+    await expect(t.querySelectorAll("[data-draft-mark]")).toHaveLength(1);
     await expect(buttonOf(t, pickName(m, n))).toBeVisible();
   }
+  // The pick keeps the whole notice beside it, and the three under it say theirs once.
+  await expect(picked.querySelectorAll("[data-draft-label]")).toHaveLength(1);
+  await expect(roundNoticeOf(v).querySelectorAll("[data-draft-label]")).toHaveLength(1);
   await expect(v.querySelectorAll("[data-frame]")).toHaveLength(1);
   // Colour decided after a one-colour round: one line above the estimate invites another round.
   const after = v.querySelector<HTMLElement>("[data-colour-after]");
@@ -836,19 +832,15 @@ async function pickedPlay(canvasElement: HTMLElement, m: Messages, afterColour: 
     }
   });
   // P3: the pick's lines, the labels and the model lines, whole at four windows.
-  await expectPhrasesAtEveryWidth(
-    v,
-    [
-      m.business.logoMark.picked,
-      m.business.logoMark.direction,
-      m.business.logoMark.draftLabel,
-      modelLine(m),
-      ...(afterColour
-        ? [m.business.logoMark.frame.colourAfter, m.business.logoMark.frame.oneColour]
-        : []),
-    ],
-    async (width) => expectModelLineSeat(v, width),
-  );
+  await expectPhrasesAtEveryWidth(v, [
+    m.business.logoMark.picked,
+    m.business.logoMark.direction,
+    m.business.logoMark.draftLabel,
+    modelLine(m),
+    ...(afterColour
+      ? [m.business.logoMark.frame.colourAfter, m.business.logoMark.frame.oneColour]
+      : []),
+  ]);
   await expectModelIdWhole(v, LOGO_MODEL);
   await expectLogoHonesty(canvasElement, m, locale);
 }
@@ -1006,9 +998,16 @@ async function pickFailedPlay(canvasElement: HTMLElement, m: Messages) {
         await expect(rect(failureOf(other)).height, `other containers empty ${at}`).toBe(0);
       }
       if (width === 1440) {
-        expectSameHeight(now[0] as Element, ...now.slice(1));
+        // Two by two: each row is one height, and its two buttons stand on one line.
         const buttons = now.map((t, i) => buttonOf(t, pickName(m, i + 1)));
-        for (const b of buttons) near(rect(b).top, rect(buttons[0] as Element).top, "button tops");
+        for (const first of [0, 2]) {
+          expectSameHeight(now[first] as Element, now[first + 1] as Element);
+          near(
+            rect(buttons[first + 1] as Element).top,
+            rect(buttons[first] as Element).top,
+            "button tops",
+          );
+        }
       } else {
         await expect(
           document.documentElement.scrollWidth,
@@ -1109,15 +1108,15 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
     await expect(textOf(stateOf(round))).toBe(m.business.state.awaitingChoice);
     // Colour is still not decided on this project, so no line invites a round in the brand colour.
     await expect(round.querySelector("[data-colour-after]")).toBeNull();
-    // Each tile: the image in a 120 px column, the text to its right.
-    for (const tile of tilesOf(round)) {
-      const box = imageBoxOf(tile);
-      await expect(Math.abs(rect(box).width - 120)).toBeLessThanOrEqual(1);
+    // Two by two on a phone too, each button on one line and easy to press (ORV-393 row 6).
+    expectTwoByTwo(round, "360");
+    for (const n of [1, 2, 3, 4]) {
+      const button = buttonOf(round, pickName(m, n));
+      await expect(rect(button).height).toBeGreaterThanOrEqual(32);
+      await expect(rect(button).height).toBeLessThanOrEqual(48);
+      await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
     }
-    // P3 e: the label stays beside the image and the model line runs under both, on the start edge.
-    expectModelLineSeat(round, 360);
-    const first = must(tilesOf(round)[0], "tile 1");
-    const label = must(first.querySelector<HTMLElement>("[data-draft-label]"), "label");
+    const label = must(round.querySelector<HTMLElement>("[data-draft-label]"), "label");
     label.scrollIntoView({ block: "nearest" });
     if (locale === "th") expectNoGlyphClip(label, region);
     // Tab order: each picture and its "Use this draft" in draft order, then Draw again.
@@ -1381,7 +1380,7 @@ function ImageStates({ locale }: { locale: Lang }) {
 
 async function imageStatesPlay(canvasElement: HTMLElement, m: Messages) {
   const v = rootOf(canvasElement);
-  // In the view: the draft whose picture the route refused keeps its draft, its label, its model line and its button.
+  // In the view: the draft whose picture the route refused keeps its draft, its mark and its button.
   await waitFor(() =>
     expect(tilesOf(v).map((t) => imageBoxOf(t).dataset["draftImage"])).toEqual([
       "loaded",
@@ -1393,8 +1392,7 @@ async function imageStatesPlay(canvasElement: HTMLElement, m: Messages) {
   const failed = must(tilesOf(v)[2], "tile 3");
   await expect(textOf(imageBoxOf(failed))).toBe(m.business.logoMark.imageFailed);
   await expect(failed.querySelectorAll("img")).toHaveLength(0);
-  await expect(failed.querySelectorAll("[data-draft-label]")).toHaveLength(1);
-  await expect(failed.querySelectorAll("[data-draft-model]")).toHaveLength(1);
+  await expect(failed.querySelectorAll("[data-draft-mark]")).toHaveLength(1);
   await expect(buttonOf(failed, pickName(m, 3))).toBeVisible();
   await expect(rect(imageBoxOf(failed)).width).toBeGreaterThan(0);
   // P3: the failed line in the view's own tile breaks only between its phrases at four windows (the

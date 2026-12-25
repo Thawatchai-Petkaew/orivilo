@@ -42,8 +42,9 @@ import {
 /**
  * The Logo mark view (ORV-339 design sections 4 to 8, `logo-node-1` and `logo-label-1`): the frame a
  * round is drawn from, the estimate and the one button that draws four drafts, the newest round's
- * drafts side by side and, once one is picked, the pick above the rest. Every draft shown carries
- * its own label and its model line; the drafts are AI directions, never the logo. Which parts show,
+ * drafts two by two and, once one is picked, the pick above the rest. Each draft carries a short
+ * mark and the round says its whole label and model line once under them (ORV-393); the pick keeps
+ * both beside it. The drafts are AI directions, never the logo. Which parts show,
  * and what is decided, comes from the node's own fields, never from a state this view decides. The
  * image of a draft is a plain `src` the server gave: nothing here builds a path. The working name and
  * the core idea are the person's text: text nodes in `bdi`, never HTML.
@@ -88,8 +89,6 @@ export const LOGO_IDLE: LogoRun = {
 };
 export type LogoRunState = [LogoRun, Dispatch<SetStateAction<LogoRun>>];
 
-const LABELS = "flex min-w-0 flex-col gap-2";
-
 /**
  * The model line (`logo-label-1`, design P3 a and c): its parts in phrases, and the model id kept
  * whole. The filled `{model}` is split after each slash into adjacent inline blocks joined by a
@@ -131,27 +130,27 @@ function ModelPhrases({ template, modelId }: { template: string; modelId: string
 }
 
 /**
- * The two lines every draft image carries beside it (`logo-label-1`): the draft label, the model
- * line. Both are set in phrases (design P3). In a grid tile (`tile`) under 34 rem the labels box
- * takes `contents`, so the label stays beside the image and the model line runs under both (P3 e).
+ * The two lines of `logo-label-1`: the draft label and the model line, both set in phrases (design
+ * P3). Beside one picture, or once under the drafts of a round.
  */
 export function DraftLabels({
   modelId,
   lead,
-  tile = false,
+  id,
 }: {
   modelId: string;
   lead?: ReactNode;
-  tile?: boolean;
+  /** So the picture they stand beside can be described by them. */
+  id?: string | undefined;
 }) {
   const m = useMessages();
   return (
-    <div className={tile ? `${LABELS} @max-[34rem]:contents` : LABELS} data-labels>
+    <div id={id} className="flex min-w-0 flex-col gap-2" data-labels>
       {lead}
       <p className={FIELD_NOTE} data-draft-label>
         <Phrases text={m.business.logoMark.draftLabel} />
       </p>
-      <p className={tile ? `${FIELD_NOTE} @max-[34rem]:col-span-2` : FIELD_NOTE} data-draft-model>
+      <p className={FIELD_NOTE} data-draft-model>
         <ModelPhrases template={m.business.logoMark.model} modelId={modelId} />
       </p>
     </div>
@@ -169,6 +168,7 @@ export function DraftImageBox({
   status,
   src,
   alt,
+  describedBy,
   imageRef,
   onLoad,
   onError,
@@ -176,6 +176,7 @@ export function DraftImageBox({
   status: DraftImageStatus;
   src: string | undefined;
   alt: string;
+  describedBy?: string | undefined;
   imageRef?: RefObject<HTMLImageElement | null> | undefined;
   onLoad?: (() => void) | undefined;
   onError?: (() => void) | undefined;
@@ -200,6 +201,7 @@ export function DraftImageBox({
             className="block size-full object-contain"
             src={src}
             alt={alt}
+            aria-describedby={describedBy}
             width={1024}
             height={1024}
             onLoad={onLoad}
@@ -250,24 +252,27 @@ function DraftPicture({
   n,
   src,
   alt,
+  describedBy,
   onEnlarge,
 }: {
   n: number;
   src: string | undefined;
   alt: string;
+  describedBy?: string | undefined;
   onEnlarge: Enlarge;
 }) {
   const m = useMessages();
   const image = useDraftImage(src);
   return (
     <div className="relative min-w-0 self-start">
-      <DraftImageBox {...image} src={src} alt={alt} />
+      <DraftImageBox {...image} src={src} alt={alt} describedBy={describedBy} />
       {image.status === "failed" || src === undefined ? null : (
         <button
           type="button"
           className="absolute inset-0 cursor-zoom-in"
           aria-label={fill(m.business.panel.enlarge, { n })}
           aria-haspopup="dialog"
+          aria-describedby={describedBy}
           data-enlarge=""
           onClick={(event) => onEnlarge({ n, src, alt, from: event.currentTarget })}
         />
@@ -339,8 +344,10 @@ function PickButton({
   busy,
   next,
   onPick,
+  describedBy,
 }: {
   nameId: string;
+  describedBy: string;
   busy: boolean;
   /** The board's next step points at this button (ORV-346). */
   next: boolean;
@@ -349,12 +356,13 @@ function PickButton({
   const m = useMessages();
   const id = useId();
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-2" data-row>
+    <div className="flex flex-wrap items-center gap-2" data-row>
       <Button
         id={id}
         variant="secondary"
         data-next-action={next ? "" : undefined}
         aria-labelledby={`${id} ${nameId}`}
+        aria-describedby={describedBy}
         aria-disabled={busy || undefined}
         onClick={onPick}
       >
@@ -368,7 +376,7 @@ function Draft({
   first,
   n,
   draftId,
-  modelId,
+  noticeId,
   name,
   src,
   busy,
@@ -383,7 +391,8 @@ function Draft({
   first: boolean;
   n: number;
   draftId: string;
-  modelId: string;
+  /** The round's one notice, which describes this picture and its button (ORV-393). */
+  noticeId: string;
   name: string;
   src: string | undefined;
   busy: boolean;
@@ -396,36 +405,62 @@ function Draft({
   const nameId = useId();
   return (
     <li className="flex min-w-0">
-      <Panel className="min-w-0 flex-1" data-draft={n} data-draft-id={draftId} data-next-subject="">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 id={nameId} className={FIELD_NOTE}>
-            {fill(m.business.logoMark.draft, { n })}
-          </h3>
-          {carried ? <Badge size="sm">{m.business.mark.carried}</Badge> : null}
+      {/* Little room around the picture, so two rows of them fit the panel (ORV-393). */}
+      <Panel
+        className="min-w-0 flex-1 gap-y-2 [--cmp-panel-padding:var(--ds-space-inline-sm)]"
+        data-draft={n}
+        data-draft-id={draftId}
+        data-next-subject=""
+      >
+        <div className="relative min-w-0">
+          <DraftPicture
+            n={n}
+            src={src}
+            alt={logoDraftAlt(m, n, name)}
+            describedBy={noticeId}
+            onEnlarge={onEnlarge}
+          />
+          {/* On the picture, so a tile that goes on is no taller than the one beside it. */}
+          {carried ? (
+            <span className="pointer-events-none absolute start-1 top-1">
+              <Badge size="sm">{m.business.mark.carried}</Badge>
+            </span>
+          ) : null}
         </div>
-        <div
-          className="grid min-w-0 grid-cols-1 gap-2 @max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)] @max-[34rem]:items-start @max-[34rem]:gap-x-3"
-          data-draft-body
-        >
-          <DraftPicture n={n} src={src} alt={logoDraftAlt(m, n, name)} onEnlarge={onEnlarge} />
-          <DraftLabels modelId={modelId} tile />
+        {/* One block, so the empty alert below costs the tile no gap. */}
+        <div className="@container flex min-w-0 flex-col">
+          {/* One line where both fit, else two in every tile, so the buttons stay level. */}
+          <div className="flex flex-col @[10.5rem]:flex-row @[10.5rem]:items-baseline @[10.5rem]:gap-x-2">
+            <h3 id={nameId} className="text-body-sm">
+              {fill(m.business.logoMark.draft, { n })}
+            </h3>
+            <p className={FIELD_NOTE} data-draft-mark>
+              <Phrases text={m.business.logoMark.shortMark} />
+            </p>
+          </div>
+          {onPick === undefined ? null : (
+            <>
+              <PickButton
+                nameId={nameId}
+                describedBy={noticeId}
+                busy={busy}
+                next={first}
+                onPick={() => onPick(draftId)}
+              />
+              {/* Mounted with the tile and empty, so the line is spoken once when it arrives (P4). */}
+              <div role="alert" data-pick-failure>
+                {failed ? (
+                  <p
+                    className="mt-2 text-body-sm text-pretty break-words text-feedback-danger-fg"
+                    data-step-failure=""
+                  >
+                    <Phrases text={m.business.logoMark.errors.pickFailed} />
+                  </p>
+                ) : null}
+              </div>
+            </>
+          )}
         </div>
-        {onPick === undefined ? null : (
-          <>
-            <PickButton nameId={nameId} busy={busy} next={first} onPick={() => onPick(draftId)} />
-            {/* Mounted with the tile and empty, so the line is spoken once when it arrives (P4). */}
-            <div role="alert" data-pick-failure>
-              {failed ? (
-                <p
-                  className="mt-2 text-body-sm text-pretty break-words text-feedback-danger-fg"
-                  data-step-failure=""
-                >
-                  <Phrases text={m.business.logoMark.errors.pickFailed} />
-                </p>
-              ) : null}
-            </div>
-          </>
-        )}
       </Panel>
     </li>
   );
@@ -459,18 +494,26 @@ function PickedPanel({
 }) {
   const m = useMessages();
   const n = (round === null ? null : placeOf(round, pick.draftId)) ?? pick.variation + 1;
+  const labelsId = useId();
   // A pick from an older round shows its own frame, since the frame panel describes the newest round.
   const older = round === null || round.id !== pick.roundId;
   return (
     <Panel className="@container min-w-0" data-picked data-draft={n} data-draft-id={pick.draftId}>
       <h3 className={FIELD_NOTE}>{fill(m.business.logoMark.draft, { n })}</h3>
       <div className="grid min-w-0 grid-cols-1 gap-3 @[36rem]:grid-cols-[15rem_minmax(0,1fr)] @[36rem]:gap-x-4">
-        <DraftPicture n={n} src={src} alt={logoDraftAlt(m, n, name)} onEnlarge={onEnlarge} />
+        <DraftPicture
+          n={n}
+          src={src}
+          alt={logoDraftAlt(m, n, name)}
+          describedBy={labelsId}
+          onEnlarge={onEnlarge}
+        />
         <div className="flex min-w-0 flex-col gap-2">
           <p className="text-body-md">
             <Phrases text={m.business.logoMark.picked} />
           </p>
           <DraftLabels
+            id={labelsId}
             modelId={pick.modelId}
             lead={
               <p className={FIELD_NOTE} data-direction>
@@ -523,6 +566,7 @@ export function LogoMarkView({
   const locale = useLocale();
   const root = useRef<HTMLDivElement>(null);
   const estimateId = useId();
+  const noticeId = useId();
   const own = useState(LOGO_IDLE);
   const [{ drawing, picking, answer, pickFailed }, setRun] = run ?? own;
   const patch = useCallback(
@@ -614,7 +658,8 @@ export function LogoMarkView({
   return (
     <div
       ref={root}
-      className="flex min-w-0 max-w-[60rem] flex-col gap-6"
+      // The step panel leaves the head out: its empty box takes no gap above the drafts.
+      className="flex min-w-0 max-w-[60rem] flex-col gap-6 [&>div:empty]:hidden"
       data-node="logo-mark"
       aria-busy={drawing || undefined}
     >
@@ -648,27 +693,32 @@ export function LogoMarkView({
             />
           )}
           {grid.length === 0 || round === null ? null : (
-            <ul
-              className="grid min-w-0 grid-cols-1 gap-3 @[34rem]:grid-cols-2 @[56rem]:grid-cols-4"
-              data-drafts
-            >
-              {grid.map((d, i) => (
-                <Draft
-                  key={d.id}
-                  first={i === 0 && picked === null}
-                  n={placeOf(round, d.id) ?? d.variation + 1}
-                  draftId={d.id}
-                  modelId={round.modelId}
-                  name={name}
-                  src={sources[d.id]}
-                  busy={busy}
-                  failed={pickFailed === d.id}
-                  onPick={mayPick ? choose : undefined}
-                  carried={picked === null && node.drafted?.draftId === d.id}
-                  onEnlarge={setEnlarged}
-                />
-              ))}
-            </ul>
+            <div className="flex min-w-0 flex-col gap-1">
+              <ul
+                className="grid max-w-[31rem] min-w-0 grid-cols-2 gap-2 @max-[18rem]:grid-cols-1"
+                data-drafts
+              >
+                {grid.map((d, i) => (
+                  <Draft
+                    key={d.id}
+                    first={i === 0 && picked === null}
+                    n={placeOf(round, d.id) ?? d.variation + 1}
+                    draftId={d.id}
+                    noticeId={noticeId}
+                    name={name}
+                    src={sources[d.id]}
+                    busy={busy}
+                    failed={pickFailed === d.id}
+                    onPick={mayPick ? choose : undefined}
+                    carried={picked === null && node.drafted?.draftId === d.id}
+                    onEnlarge={setEnlarged}
+                  />
+                ))}
+              </ul>
+              <div id={noticeId} className="max-w-[31rem]" data-round-notice>
+                <DraftLabels modelId={round.modelId} />
+              </div>
+            </div>
           )}
           {shown === null ? null : (
             <Panel

@@ -1073,6 +1073,7 @@ export const en: Messages = {
       drawAgain: "Draw four more drafts",
       drawing: "Drawing four drafts",
       draft: "Draft {n}",
+      shortMark: "AI draft",
       alt: "Logo draft {n} for {name}, drawn by AI",
       imageFailed: "This draft could not be shown. Reload the page to try again.",
       pick: "Use this draft",

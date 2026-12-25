@@ -1,7 +1,7 @@
 ---
 issue: ORV-393
 lane: M
-version: 1
+version: 2
 ---
 
 # ORV-393: the four logo drafts side by side in the open logo step, with their notice said once
@@ -11,6 +11,10 @@ The look check of ORV-379 beside the approved prototype (ORV-379-signoff-3, S2) 
 ## Waits for the owner
 
 Rows 2 and 3 change a written rule that comes from the owner's own decisions: "one label on every image" (`logo-label-1`, ORV-339 spec and row 27; ADR 0018 decision 5; ORV-126 D8). The change is built on this branch so that it can be seen. **It does not merge, and ADR 0018 and the specs of ORV-339 and ORV-341 are not changed, before the owner says yes.** No word of the notice goes away or changes.
+
+If the owner says no: the four drafts stand two by two with the whole notice under each picture, as the rule says today, and row 1 holds for the pictures and their buttons as far as they fit. Row 7 falls away with rows 2 and 3.
+
+Row 8 changes no rule of the owner's and does not wait.
 
 ## Acceptance criteria
 
@@ -38,4 +42,5 @@ Colour in the drafts (ORV-364), a pick on the node itself (ORV-381), the row tha
 
 ## Changelog
 
+- v2: what is built when the owner says no; row 8 does not wait.
 - v1: the rows of the Jira card of 2026-12-26.

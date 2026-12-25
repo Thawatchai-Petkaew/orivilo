@@ -610,6 +610,9 @@ const STAND_IN_KEYS = ["business.logoType.because.book"];
 /** The Colour card with a draft and both families crowded (ORV-380 R3). */
 const NODE_CARD_KEYS = ["business.color.noSignature"];
 
+/** The mark on a logo draft's tile, where the whole notice stands once for the round (ORV-393). */
+const SHORT_MARK_KEYS = ["business.logoMark.shortMark"];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -624,6 +627,7 @@ describe("business catalog", () => {
           ...DRAFT_MARK_KEYS,
           ...STAND_IN_KEYS,
           ...NODE_CARD_KEYS,
+          ...SHORT_MARK_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,

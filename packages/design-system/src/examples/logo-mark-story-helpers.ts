@@ -7,8 +7,11 @@ import { atWindow, textOf } from "./business-story-helpers";
  * The honesty play of ORV-339 spec row 27 (`logo-label-1`), shared by the logo mark stories and the
  * guidebook's: it reads the rendered words of a scope and holds four things.
  *
- * 1. Each `img` has, in its own `[data-draft]`, `[data-picked]` or `[data-item]`, exactly one draft
- *    label and exactly one model line, each the catalog's words.
+ * 1. A picture among the drafts of a round (`ul[data-drafts]`) has, on its own tile, exactly one
+ *    short mark; the round has, once and beside its list, exactly one `[data-round-notice]` with the
+ *    whole draft label and the model line, and the picture is described by it (ORV-393). Every other
+ *    `img` has, in its own `[data-draft]`, `[data-picked]` or `[data-item]`, exactly one draft label
+ *    and exactly one model line. Each is the catalog's words.
  * 2. The words of `logo-label-1` (final, trademark, cleared, screened, unique, original, registrable
  *    and owned; the Thai words that say the same) appear only inside the draft label and the
  *    direction line, which the scan takes out before it reads the rest.
@@ -60,23 +63,56 @@ export function textOutsideLabelLines(scope: Element): string {
   return textOf(clone);
 }
 
+/** Exactly one draft label and one model line in `holder`, each the catalog's words. */
+async function expectWholeLabel(holder: Element, m: Messages) {
+  const labels = holder.querySelectorAll("[data-draft-label]");
+  const models = holder.querySelectorAll("[data-draft-model]");
+  await expect(labels).toHaveLength(1);
+  await expect(models).toHaveLength(1);
+  await expect(textOf(labels[0] as Element)).toBe(m.business.logoMark.draftLabel);
+  await expect(textOf(models[0] as Element)).toMatch(
+    new RegExp(
+      `^${fill(m.business.logoMark.model, { model: "@@" })
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        .replace("@@", "\\S+")}$`,
+    ),
+  );
+}
+
 export async function expectLogoHonesty(scope: Element, m: Messages, locale: "th" | "en") {
-  const images = [...scope.querySelectorAll("img")];
-  for (const img of images) {
+  // A round says the whole notice once, beside its drafts, and each tile carries the short mark.
+  for (const round of scope.querySelectorAll("ul[data-drafts]")) {
+    const notices = round.parentElement?.querySelectorAll(":scope > [data-round-notice]") ?? [];
+    await expect(notices, "a round without its one notice").toHaveLength(1);
+    await expectWholeLabel(notices[0] as Element, m);
+    for (const tile of round.querySelectorAll("[data-draft]")) {
+      const marks = tile.querySelectorAll("[data-draft-mark]");
+      await expect(marks, "a draft without its mark").toHaveLength(1);
+      await expect(textOf(marks[0] as Element)).toBe(m.business.logoMark.shortMark);
+    }
+  }
+  for (const img of scope.querySelectorAll("img")) {
     const holder = img.closest("[data-draft], [data-picked], [data-item]");
     await expect(holder, `an image outside any draft: ${img.getAttribute("alt")}`).not.toBeNull();
-    const labels = holder?.querySelectorAll("[data-draft-label]") ?? [];
-    const models = holder?.querySelectorAll("[data-draft-model]") ?? [];
-    await expect(labels).toHaveLength(1);
-    await expect(models).toHaveLength(1);
-    await expect(textOf(labels[0] as Element)).toBe(m.business.logoMark.draftLabel);
-    await expect(textOf(models[0] as Element)).toMatch(
-      new RegExp(
-        `^${fill(m.business.logoMark.model, { model: "@@" })
-          .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-          .replace("@@", "\\S+")}$`,
-      ),
-    );
+    const round = img.closest("ul[data-drafts]");
+    if (round === null) {
+      await expectWholeLabel(holder as Element, m);
+      // The pick's picture is described by the labels beside it (row 7).
+      if (holder?.matches("[data-picked]")) {
+        const by = document.getElementById(img.getAttribute("aria-describedby") ?? "");
+        await expect(by, "the pick's picture with no description").toBe(
+          holder.querySelector("[data-labels]"),
+        );
+      }
+      continue;
+    }
+    const described = document.getElementById(img.getAttribute("aria-describedby") ?? "");
+    await expect(described, "a picture with no description").not.toBeNull();
+    await expect(
+      described?.closest("[data-round-notice]")?.parentElement,
+      "described by another round's notice",
+    ).toBe(round.parentElement);
+    await expectWholeLabel(described as Element, m);
   }
   const holders = [scope, ...scope.querySelectorAll("*")].filter((el) =>
     el.matches("[data-draft], [data-item=logo-mark]"),

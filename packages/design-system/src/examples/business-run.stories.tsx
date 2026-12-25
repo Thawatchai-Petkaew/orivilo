@@ -597,6 +597,107 @@ export const DraftedPictureGoesOn: Story = {
   },
 };
 
+// ----- the logo step: four drafts in sight (ORV-393 rows 1, 3, 6 and 7) -----
+
+const WIDE_WINDOWS = [
+  [1280, 800],
+  [1440, 900],
+  [1920, 1080],
+] as const;
+
+/** The four tiles of the open step stand two by two, none cut at the side. */
+async function expectFourTwoByTwo(panel: HTMLElement) {
+  const tiles = [...panel.querySelectorAll<HTMLElement>("[data-drafts] [data-draft]")];
+  await expect(tiles).toHaveLength(4);
+  const [a, b, c, d] = tiles.map((t) => t.getBoundingClientRect()) as [
+    DOMRect,
+    DOMRect,
+    DOMRect,
+    DOMRect,
+  ];
+  await expect(Math.abs(a.top - b.top)).toBeLessThanOrEqual(0.5);
+  await expect(Math.abs(c.top - d.top)).toBeLessThanOrEqual(0.5);
+  await expect(Math.abs(a.left - c.left)).toBeLessThanOrEqual(0.5);
+  await expect(b.left).toBeGreaterThanOrEqual(a.right);
+  await expect(c.top).toBeGreaterThanOrEqual(a.bottom);
+  return tiles;
+}
+
+async function fourInSight(canvasElement: HTMLElement, m: Messages) {
+  for (const [width, height] of WIDE_WINDOWS) {
+    await atWindow(width, height, async () => {
+      await ready(canvasElement);
+      const panel =
+        canvasElement.querySelector<HTMLElement>("[data-step-panel]") ??
+        (await openStep(canvasElement, "logo-mark"));
+      const tiles = await expectFourTwoByTwo(panel);
+      const scroll = tiles[0]?.closest<HTMLElement>('[role="region"]') as HTMLElement;
+      scroll.scrollTop = 0;
+      const seen = scroll.getBoundingClientRect();
+      const at = `${width}x${height}`;
+      for (const [i, tile] of tiles.entries()) {
+        const picture = tile.querySelector("[data-draft-image]") as HTMLElement;
+        const box = picture.getBoundingClientRect();
+        await expect(box.top, `picture ${i + 1} top at ${at}`).toBeGreaterThanOrEqual(seen.top);
+        await expect(box.bottom, `picture ${i + 1} whole at ${at}`).toBeLessThanOrEqual(
+          seen.bottom + 0.5,
+        );
+        await expect(textOf(tile)).toContain(m.business.logoMark.shortMark);
+      }
+      const notice = panel.querySelectorAll("[data-round-notice]");
+      await expect(notice).toHaveLength(1);
+      await expect(textOf(notice[0] as Element)).toContain(m.business.logoMark.draftLabel);
+      if (width === 1440)
+        await expect(
+          (notice[0] as Element).getBoundingClientRect().top + 20,
+          "the notice starts in sight",
+        ).toBeLessThanOrEqual(seen.bottom);
+    });
+  }
+}
+
+export const LogoStepFourInSight: Story = {
+  args: { moment: "done" },
+  play: ({ canvasElement }) => fourInSight(canvasElement, th),
+};
+export const LogoStepFourInSightEnglish: Story = {
+  args: { moment: "done" },
+  decorators: [inEnglish],
+  play: ({ canvasElement }) => fourInSight(canvasElement, en),
+};
+
+async function phoneFour(canvasElement: HTMLElement, m: Messages) {
+  await atWindow(390, 844, async () => {
+    await ready(canvasElement);
+    await userEvent.click(card(canvasElement, "logo-mark"));
+    const dialog = await within(document.body).findByRole("dialog", {
+      name: nodeTitle(m, "logo-mark"),
+    });
+    const tiles = await expectFourTwoByTwo(dialog);
+    for (const tile of tiles) {
+      const button = within(tile).getByRole("button", {
+        name: (name) => name.startsWith(m.business.logoMark.pick),
+      });
+      await expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(32);
+      await expect(button.getBoundingClientRect().height).toBeLessThanOrEqual(48);
+      await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+    }
+    await expect(dialog.querySelectorAll("[data-round-notice]")).toHaveLength(1);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull());
+  });
+}
+
+export const LogoStepFourOnAPhone: Story = {
+  args: { moment: "done" },
+  play: ({ canvasElement }) => phoneFour(canvasElement, th),
+};
+export const LogoStepFourOnAPhoneEnglish: Story = {
+  args: { moment: "done" },
+  decorators: [inEnglish],
+  play: ({ canvasElement }) => phoneFour(canvasElement, en),
+};
+
 // ----- the order of a fill and whose the view is -----
 
 const advance = (root: HTMLElement) =>
@@ -628,6 +729,40 @@ export const FillsLeftToRight: Story = {
       // The card being made and what feeds it: Core idea comes too where the board is wide enough.
       for (const id of ["identity-frame", "positioning"])
         await expect(seen(canvasElement, id), `${id} is framed`).toBe(true);
+    });
+  },
+};
+
+/**
+ * ORV-393 row 8: while a card's contents are held back for the glide, its state word and its foot
+ * wait with them, so no card says "Drafted" over an empty box.
+ */
+export const AnEmptyCardDoesNotSayDrafted: Story = {
+  args: { moment: "start", then: ["brand", "logo", "done"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1280, 800, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      await advance(canvasElement);
+      if (still()) return;
+      const delaysOf = (el: Element | null) =>
+        (el?.getAnimations() ?? [])
+          .filter((a) => a.id === "run-fill")
+          .map((a) => a.effect?.getTiming().delay);
+      let waited = 0;
+      for (const node of canvasElement.querySelectorAll<HTMLElement>(".react-flow__node")) {
+        const content = delaysOf(node.querySelector("[data-card-rest]"));
+        if (content.length === 0) continue;
+        if (Number(content[0]) >= GLIDE_AFTER_MS + GLIDE_MS) waited += 1;
+        const id = node.dataset["id"];
+        await expect(delaysOf(node.querySelector(".ds-node__state")), `${id}: word`).toEqual(
+          content,
+        );
+        await expect(delaysOf(node.querySelector(".ds-node__foot")), `${id}: foot`).toEqual(
+          content,
+        );
+      }
+      await expect(waited, "a card that waits for the glide").toBeGreaterThan(0);
     });
   },
 };
