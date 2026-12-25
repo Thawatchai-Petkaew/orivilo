@@ -10,6 +10,7 @@ import {
   changeValueSchema,
 } from "./change";
 import type { ChatBoard } from "./chat-board";
+import { RAW_MAX_CHARS } from "./intake";
 import { CORE_IDEA_MAX, type PersonalityOn } from "./foundation";
 import { axisPointOf, axisValueOf } from "./foundation-marks";
 import { POSITIONING_STATEMENT_MAX } from "./positioning";
@@ -188,7 +189,8 @@ export type NodeChangeResult = { status: "same" } | { status: "changed"; change:
 /** A text on one line, with the owner's two forbidden marks written otherwise, as the chat does. */
 const plain = (text: string) =>
   text
-    .replace(/\s*[\r\n]+\s*/gu, " ")
+    // Each run of spaces is matched once, so the time grows with the length and no faster.
+    .replace(/\s+/gu, (run) => (/[\r\n]/u.test(run) ? " " : run))
     .replaceAll("\u2014", "-")
     .replaceAll("\u00b7", ",")
     .trim();
@@ -197,11 +199,23 @@ const plain = (text: string) =>
 const sameText = (a: string | undefined, b: string | undefined) =>
   plain(a ?? "") === plain(b ?? "");
 
+/** A text of the model far over every bound is refused before any work is done on it. */
+function capped(raw: string): string {
+  if (raw.length > RAW_MAX_CHARS) throw new NodeChangeRefused("length");
+  return raw;
+}
+
+/**
+ * Control characters, half a letter (which jsonb refuses), and what makes a text read otherwise than
+ * it is stored: direction overrides and isolates, and tag characters. The zero width characters that
+ * Thai and emoji need are none of these.
+ */
+const UNSAFE = /[\p{Cc}\p{Cs}\u202a-\u202e\u2066-\u2069\u{e0000}-\u{e007f}]/u;
+
 function checkedText(raw: string, max: number): string {
-  const text = plain(raw);
+  const text = plain(capped(raw));
   if (text === "" || text.length > max) throw new NodeChangeRefused("length");
-  // Any control character, and half a letter, which jsonb refuses.
-  if (/[\p{Cc}\p{Cs}]/u.test(text)) throw new NodeChangeRefused("characters");
+  if (UNSAFE.test(text)) throw new NodeChangeRefused("characters");
   return text;
 }
 
@@ -222,7 +236,7 @@ function valueOf(start: ChangeValue, json: unknown): ChangeValue {
   const { person, never, scales } = parsed(personalityAnswer, json);
   // A part that came back in the same words is left alone too, to the letter.
   const part = (drafted: string | null, held: string | undefined, max: number) => {
-    if (drafted === null || sameText(drafted, held)) return held;
+    if (drafted === null || sameText(capped(drafted), held)) return held;
     return checkedText(drafted, max);
   };
   const texts = {
@@ -276,6 +290,10 @@ export async function draftChange(
   ports: NodeChangePorts,
 ): Promise<NodeChangeResult> {
   const { now, from, wish } = input;
+  // A proposal of another node would be a paid draft of that node.
+  if (from !== null && from.value.node !== now.node) {
+    throw new Error("The proposal is of another node.");
+  }
   const start = from?.value ?? now;
   const { node } = start;
   const raw = await ports.complete({

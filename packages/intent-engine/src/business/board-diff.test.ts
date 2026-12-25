@@ -156,6 +156,24 @@ describe("what a change of words does", () => {
     });
   });
 
+  it("counts the step of a node that holds a marked one, out of date before as well", () => {
+    const moved = cx.chosen(cx.AFTER_RUN, "N");
+    const preview = previewOf(moved, [to(SCALES)]);
+    expect(preview.outOfDate).toEqual(["logo-mark"]);
+    // The core idea was out of date already and holds the logo, so its draft is paid for too.
+    expect(preview.again).toEqual({ steps: ["brand", "logo"], microUsd: BRAND + LOGO });
+    expect(preview.again).toEqual(previewOf(cx.AFTER_RUN, [to(SCALES)]).again);
+  });
+
+  it("does not count the step of the person's own answer, which holds nothing back", () => {
+    const own = cx.drawn(cx.withIdea(cx.TEXTS, "mine"));
+    const moved = cx.chosen(own, "N");
+    expect(isChanged(moved)).toContain("core-idea");
+    const preview = previewOf(moved, [to(SCALES)]);
+    expect(preview.outOfDate).toEqual(["logo-mark"]);
+    expect(preview.again).toEqual({ steps: ["logo"], microUsd: LOGO });
+  });
+
   it("works on a project that holds no positioning and no entry at all", () => {
     const bare: SavedBusiness = { ...fx.OPEN_FIRST };
     delete bare.positioning;
@@ -373,6 +391,17 @@ describe("shownOf", () => {
       const all = Object.values(shows(saved)).join(" ");
       expect(all).not.toMatch(/derive-1|logo-type-1|color\.|rule|reason|because/);
     }
+  });
+
+  it("keeps the statement the board still shows when the form's answers changed", () => {
+    const agreed = cx.chosen(cx.AFTER_RUN, "same words");
+    const older = cx.chosen(cx.AFTER_RUN, "same words", fx.OLDER);
+    const choice = older.positioning?.choice ?? null;
+    const stale = { ...older, positioning: { intakeId: fx.NEWEST, choice, draft: null } };
+    expect(view(stale).positioning.statement?.text).toBe("same words");
+    const diff = boardDiff(view(agreed), view(stale));
+    expect(diff.outOfDate).toContain("positioning");
+    expect(diff.changed).not.toContain("positioning");
   });
 
   it("does not tell a draft from the same value agreed", () => {

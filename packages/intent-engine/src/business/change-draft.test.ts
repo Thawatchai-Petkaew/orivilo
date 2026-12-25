@@ -26,6 +26,7 @@ import {
 import * as cx from "./change-fixtures";
 import { chatBoardOf } from "./chat-board";
 import * as fx from "./guidebook-fixtures";
+import { RAW_MAX_CHARS } from "./intake";
 import { POSITIONING_SYSTEM_PROMPT } from "./positioning-draft";
 import { toBusinessView } from "./view";
 
@@ -130,6 +131,13 @@ describe("the job", () => {
       start: { statement: "two words" },
     });
     expect(done.status === "changed" && done.change.options[0].from).toBe("proposal-1");
+  });
+
+  it("refuses a proposal of another node before the call", async () => {
+    const from = { id: "proposal-1", value: statement("core-idea", "two") };
+    const { requests, result } = run({ statement: "N" }, { now: NOW.positioning, from });
+    await expect(result).rejects.toThrow("The proposal is of another node.");
+    expect(requests).toHaveLength(0);
   });
 
   it("lets a failed call pass through: not a refused answer, and no second call", async () => {
@@ -296,6 +304,40 @@ describe("the answer's form", () => {
       expect(await refusal(parts({ person: text }), { now: PERSONALITY })).toBe("characters");
     }
   });
+
+  it("refuses a direction override, an isolate and a tag character", async () => {
+    // The first and the last of each of the three ranges.
+    for (const code of [0x202a, 0x202e, 0x2066, 0x2069, 0xe0000, 0xe007f]) {
+      const text = `a${String.fromCodePoint(code)}b`;
+      expect(await refusal({ statement: text }), code.toString(16)).toBe("characters");
+      expect(await refusal(parts({ never: text }), { now: PERSONALITY })).toBe("characters");
+    }
+  });
+
+  it("keeps the zero width characters that Thai and emoji need", async () => {
+    for (const text of ["กา\u200bกา", "a\u200cb", "\ud83d\udc69\u200d\ud83d\udcbb"]) {
+      expect(await valueFrom({ statement: text })).toEqual(statement("core-idea", text));
+    }
+  });
+
+  it("refuses a raw text far over the bound, also one that would trim to a good one", async () => {
+    const padded = (text: string) => `${text}${" ".repeat(RAW_MAX_CHARS)}`;
+    expect(await refusal({ statement: padded("four") })).toBe("length");
+    // The same words as held: it is refused all the same, before it is compared.
+    const now = PERSONALITY;
+    expect(await refusal(parts({ never: padded("loud") }), { now })).toBe("length");
+    const atBound = "four".padEnd(RAW_MAX_CHARS, " ");
+    expect(await valueFrom({ statement: atBound })).toEqual(statement("core-idea", "four"));
+    expect(await refusal({ statement: `${atBound} ` })).toBe("length");
+  });
+
+  it("puts a long run of spaces on one line in linear time", async () => {
+    // What the node says is not measured here. A pattern that steps back takes several seconds.
+    const now = statement("core-idea", `a${" ".repeat(64_000)}b`);
+    const began = performance.now();
+    expect(await valueFrom({ statement: "a b" }, { now })).not.toBe("same");
+    expect(performance.now() - began).toBeLessThan(1_500);
+  }, 60_000);
 
   it("holds none of the model's words in the error", async () => {
     const error = await run({ statement: "LYCHEE\u0000" }).result.catch((e: unknown) => e);

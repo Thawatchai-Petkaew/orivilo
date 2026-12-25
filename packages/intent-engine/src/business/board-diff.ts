@@ -86,7 +86,10 @@ function foundationShows(view: BusinessView, node: FoundationNode): unknown {
 export function shownOf(view: BusinessView, node: ChatNodeId): string | null {
   let shows: unknown;
   if (node === "positioning") {
-    shows = [changeValueOf(view, node), ...fieldsOf(view, node)];
+    // A statement agreed on older answers stays on the board until a new draft is there.
+    const { statement } = view.positioning;
+    const kept = statement === null ? null : { node, statement: statement.text };
+    shows = [changeValueOf(view, node) ?? kept, ...fieldsOf(view, node)];
   } else {
     const inFoundation = nodeOf(view, node);
     shows = inFoundation ? foundationShows(view, inFoundation) : fieldsOf(view, node);
@@ -98,6 +101,19 @@ export function shownOf(view: BusinessView, node: ChatNodeId): string | null {
 
 const standingOf = (view: BusinessView, node: RunNodeId) =>
   node === "positioning" ? view.positioning.standing : nodeOf(view, node)?.standing;
+
+/**
+ * The nodes that may hold back the step of this node: what it rests on, but for the person's own
+ * answers, which hold nothing back. A held step is named by no node, so these are asked for theirs;
+ * one that is not out of date names none.
+ */
+function holdersOf(view: BusinessView, node: RunNodeId): RunNodeId[] {
+  const step = RUN_STEP_IDS.find((id) =>
+    (RUN_STEPS[id].fills as readonly RunNodeId[]).includes(node),
+  );
+  if (step === undefined) return [];
+  return RUN_STEPS[step].restsOn.filter((on) => standingOf(view, on)?.by !== "person");
+}
 
 /**
  * The difference between two views of one project: the nodes that show something else, and the nodes
@@ -260,6 +276,7 @@ const withUnseenSteps = (saved: SavedBusiness, steps: readonly RunStepId[]) =>
  *
  * A step that waits for another is held, so its node names no step to press. That is why the marked
  * nodes are read again with the drafts of the steps found in place, until none brings another step.
+ * A node that holds one of them may have been out of date before; its step is paid for all the same.
  * Nodes that only those drafts put out of date are the chain behind the change and do not count.
  */
 export function previewOf(
@@ -285,7 +302,8 @@ export function previewOf(
   const steps = new Set<RunStepId>();
   for (let board = after, more = diff.outOfDate.length > 0; more;) {
     const view = toBusinessView(board);
-    const found = diff.outOfDate.flatMap((node) => {
+    const asked = diff.outOfDate.flatMap((node) => [node, ...holdersOf(view, node)]);
+    const found = asked.flatMap((node) => {
       const step = standingOf(view, node)?.again ?? null;
       return step === null || steps.has(step) ? [] : [step];
     });
