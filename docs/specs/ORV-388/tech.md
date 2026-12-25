@@ -1,7 +1,7 @@
 ---
 issue: ORV-388
 spec: docs/specs/ORV-388/spec.md v1.2
-version: 1.4
+version: 1.5
 author: strategy thread
 date: 2026-12-25
 ---
@@ -102,13 +102,13 @@ export function pictureHoldOf(
 
 `packages/intent-engine/src/business/change-draft.ts`, in the form of `brand-draft.ts`: strict zod schema, `strictJsonSchema`, `Complete`, a refusal with a closed word, a record.
 
-| Part       | Decision                                                                                                                                                                                                                                      |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Model      | `AI_MODELS["node-change"]`: `anthropic/claude-sonnet-5.5`, the model of the other text jobs. One call, no retry, no second model, 20 seconds                                                                                                  |
-| Prompt     | `change-prompt-1`: one constant base and one constant paragraph for each node. No value stands in it                                                                                                                                          |
-| User data  | One JSON object: `board` (`chat-board-2`), `node`, `start` (what is to be changed) and `wish`                                                                                                                                                 |
-| Answer     | Positioning, core idea: `{ statement }`, up to `POSITIONING_STATEMENT_MAX` and `CORE_IDEA_MAX`. Personality: only what changes, see below. Colour: one set in ORV-363's shape. Brand words: only the items that change, in ORV-376's own form |
-| Max tokens | 700 for a sentence, 1,200 for the others. Check against the recorded run                                                                                                                                                                      |
+| Part       | Decision                                                                                                                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Model      | `AI_MODELS["node-change"]`: `anthropic/claude-sonnet-5.5`, the model of the other text jobs. One call, no retry, no second model, 20 seconds                                                                                                                  |
+| Prompt     | `change-prompt-1`: one constant base and one constant paragraph for each node. No value stands in it                                                                                                                                                          |
+| User data  | One JSON object: `board` (`chat-board-2`), `node`, `start` (what is to be changed) and `wish`                                                                                                                                                                 |
+| Answer     | Positioning, core idea: `{ statement }`, up to `POSITIONING_STATEMENT_MAX` and `CORE_IDEA_MAX`. Personality: only what changes, see below. Colour: one set in ORV-363's shape. Brand words: only the items that change, in ORV-376's own form                 |
+| Max tokens | 2,000 for a sentence, 2,500 for the others. The model thinks first, and that counts: up to 854 tokens in the recorded answers of the chat (ORV-369 tech notes). A bound costs nothing by itself; what is written is paid. The recorded run shows what is used |
 
 **One job for all nodes, and not each node's own job** (ORV-369 tech notes section 12 said the latter). Those jobs answer whole sets: two or three positionings, a personality with three ideas, three colour sets. Asked for one change they would write and charge for a set of which one part is used. Their newest draft is also what an unanswered node shows, so a proposal stored as one would change the board before the press. And four changed prompts would need four new paid runs, against one.
 
@@ -116,7 +116,7 @@ export function pictureHoldOf(
 
 - Why: `person` is one field of up to 2,000 characters, and a person may have filled it with their own sentences. The brand draft's shape, three words of at most 40 characters, would turn those into three words when all they asked for was "warmer". What nobody asked to change now stays to the letter, without trusting the model to copy it.
 - `start` and the answer hold the scales as points of 1 to 5, as the brand draft's prompt describes them. `axisPointOf` and `axisValueOf` translate.
-- `person` is at most 200 characters: three words with commas between them, or a sentence or two when `start` has it as sentences. `never` is at most 80.
+- `person` is at most 300 characters in the check: three words with commas between them, or a sentence or two when `start` has it as sentences. The prompt asks for at most 200, and says that an old text that `wish` holds whole comes back whole, so row 15 can bring it back. 300 is the bound of the other two texts too; a longer one is written back on the node. `never` is at most 80.
 - An answer of nothing but `null` is `same` (section 6). The two texts and the scales may move together when the wish touches both.
 
 **The rules of the base prompt**
@@ -276,9 +276,10 @@ export function previewOf(
 
 ## 10. Pictures
 
-- **The words are the person's question,** whole, as the chat model saw it, and not the line the model wrote: ADR 0018 decision 3 lets only code write a picture prompt, and foresees "an optional concept note the person writes". `pictureWishOf(question, target, names)` in `change.ts` gives one of:
+- **The words are the person's question,** whole, as the chat model saw it, and not the line the model wrote: ADR 0018 decision 3 lets only code write a picture prompt, and foresees "an optional concept note the person writes". `pictureWishOf(question, takeNamesOut)` in `change.ts` gives one of:
   - `{ words, namesOut }`: control characters gone, line breaks as spaces, and other brands' names taken out as the target takes them out of a linked text (`without-names-1`; ORV-372 section 4). When something was taken out the card says "ตัดชื่อแบรนด์อื่นออกแล้ว" / "Other brands' names were taken out.";
   - `{ problem: "long" }` over 300 characters, or `{ problem: "empty" }` when nothing is left. The card has no button then.
+- **`takeNamesOut`** is handed in by PR B and returns `{ text, found }`. Today's `withoutNames` (ORV-370) returns the text alone, and that text differs from the question for other reasons too (it makes Latin letters small), so a comparison is no answer: PR B lets the same function also say whether a pattern of the list hit. One matcher, no second one.
 - **The press** is `runStep({ projectId, step, by: "person", seen, wish })`. `wish` is allowed only with `by: "person"` and the step of a picture node, and is checked by the same function before the claim. `runClaimedStep` hands it to the door, and the door checks it once more, because the door is an action of its own. So a caller hands a picture door the project's id and, for one round, this wish. Everything else the door reads from the store, the linked texts of ORV-372 too.
 - **The frame** (`logoFrameSchema`, and the mood board's) gains an optional `wish`. In the prompt it is one more key of the JSON data block and one fixed line, both only when it is there: follow it where it speaks of shape, style, weight, detail or mood; never draw its words; the name, the idea and the number of colours stay. The line says that this is the one exception to the sentence over the block, which forbids following anything written inside it. Without a wish the request is the same, byte for byte, and a test holds that.
 - **A new `promptVersion`** all the same, and the run of section 9: the addition of 2026-12-07 to ADR 0018 asks for both when the note comes back.
@@ -409,6 +410,7 @@ Also: `docs/specs/ORV-369/spec.md` and `tech.md` section 12 (slice b lives here 
 
 ## Changelog
 
+- v1.5 (2026-12-25), after the first part of PR A (head 71a0730): room for thinking in the token bounds, and 300 characters for `person` (section 4); how the wish of a picture has names taken out (section 10).
 - v1.4 (2026-12-25), after the review of the planning documents (ORV-110 comment 11584): the ADR 0009 addition names every pair of jobs, and says that a message counts as the press for a proposal, with its cost told (sections 1, 9, 15; an open default, item 25). "Show on the board" is built here and no longer waits for ORV-381 (sections 0, 11, 13). What a caller hands a picture door (section 10), and how the refusal of ADR 0018 decision 3 reads for the note (section 15).
 - v1.3 (2026-12-25): the rest tried against the pushed code. The line in the answer has its full rules (section 2). The personality is answered in parts, so a person's own sentences stay (section 4). What the page sends with a pick, and what the server compares (section 7). `pictureHoldOf` (sections 3 and 10). A typed yes and the old one back (sections 9, 11 and 12, spec row 15).
 - v1.2 (2026-12-25): tried against the pushed code. `boardDiff` compares what a node shows and not the chat's `values`, and the cost counts the steps that wait for another (section 8). The chat's board has to hold the drafts (section 3), three evaluation cases stand on such a board (section 9), one wrong word of prompt 2 (section 12). No row changed.
