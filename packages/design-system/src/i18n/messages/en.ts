@@ -1320,7 +1320,7 @@ export const en: Messages = {
       aiSpendCap:
         "This workspace has used its AI budget for this month, so only your own words are shown.",
       aiNotConfiguredRun: "AI is not set up in this environment.",
-      aiFailedRun: "AI could not read your answers.",
+      aiFailedRun: "This step failed this time.",
       aiRateLimitedRun: "You have reached the limit for AI readings.",
       aiSpendCapRun: "This workspace has used its AI budget for this month.",
     },

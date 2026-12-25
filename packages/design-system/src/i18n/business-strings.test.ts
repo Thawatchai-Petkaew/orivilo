@@ -769,6 +769,7 @@ describe("the form's words and examples", () => {
       optionalValue: "Optional, but without this answer AI cannot draft the positioning.",
       yourWords: "Your words",
       aiUnavailableRun: "AI could not sum up these answers, so they stand in your own words.",
+      aiFailedRun: "This step failed this time.",
       examples: {
         projectName: undefined,
         idea: "For example: home-roasted coffee, delivered to people who brew their own",
@@ -785,6 +786,7 @@ describe("the form's words and examples", () => {
       optionalValue: "ไม่บังคับ แต่ถ้าไม่ตอบข้อนี้ AI จะร่างจุดยืนไม่ได้",
       yourWords: "คำของคุณ",
       aiUnavailableRun: "AI สรุปคำตอบเหล่านี้ไม่สำเร็จ จึงแสดงตามคำของคุณ",
+      aiFailedRun: "ขั้นนี้ไม่สำเร็จในครั้งนี้",
       examples: {
         projectName: undefined,
         idea: "เช่น กาแฟคั่วเองส่งถึงบ้าน สำหรับคนทำงานที่ชงเอง",
@@ -805,6 +807,7 @@ describe("the form's words and examples", () => {
     expect(m.business.intake.optionalValue).toBe(want.optionalValue);
     expect(m.business.label.yourWords).toBe(want.yourWords);
     expect(m.business.label.aiUnavailableRun).toBe(want.aiUnavailableRun);
+    expect(m.business.errors.aiFailedRun).toBe(want.aiFailedRun);
     expect(Object.fromEntries(INTAKE_FIELDS.map((f) => [f.key, intakeExample(m, f.key)]))).toEqual(
       want.examples,
     );
