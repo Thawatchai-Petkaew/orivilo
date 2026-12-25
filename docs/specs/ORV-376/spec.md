@@ -1,7 +1,7 @@
 ---
 issue: ORV-376
 lane: L
-version: 2
+version: 3
 ---
 
 # ORV-376: a brand words node, drafted by AI, that fills four pages of the Brand Book
@@ -42,9 +42,15 @@ The four pages say what the brand wants to be, what it will not trade away, how 
 - `security` in the review: a model call on untrusted input.
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
 
+## Rows per PR
+
+- PR 335: rows 2, 7
+
+PR 335 is the server side: the job with its two recorded runs, the rules that drop what no answer holds, the stored draft and the door that nothing calls yet. It holds these two rows on stored data. The node, its step, the run's step and the four pages, with every row, come with the next pull request.
+
 ## Rows that render nothing
 
-- Rows: 7
+- Rows: 2, 7
 
 ## Out of scope
 
@@ -52,5 +58,6 @@ A slogan apart from the core idea, a question for "ครับ" or "ค่ะ",
 
 ## Changelog
 
+- v3 (2026-12-25): which rows PR 335 holds. No row changed.
 - v2 (2026-12-24): row 5 in two halves, from the tech notes (section 6): agreed words are marked, words nobody agreed to are offered again.
 - v1 (2026-12-24): first version, from the card and the page map of the prototype.

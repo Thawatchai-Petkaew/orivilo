@@ -588,8 +588,8 @@ export function readVerbalAnswer(
       return {
         kept: { word, sounds, avoid },
         texts: [
-          // Thai has whole words of two letters, and the word is checked against the personality.
-          [word, MAX.word, 0],
+          // Thai has whole words of two letters. One letter stands inside a personality word and is none.
+          [word, MAX.word, 2],
           [sounds, MAX.sounds],
           [avoid, MAX.avoid],
         ] as Item<Line>["texts"],

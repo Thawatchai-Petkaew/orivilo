@@ -987,6 +987,13 @@ describe("a personality word of two letters", () => {
     const answer = read(voice({ lines: [line(word)] }), sources);
     expect(partOf(answer, "voice").lines).toEqual([line(word)]);
   });
+
+  it.each(["ค", "ไ", "a"])("but one letter from inside a word is no word: %s", (word) => {
+    const sources = { ...AGREED, personality: { ...PERSONALITY, person: "ไว คม สด ใส calm" } };
+    const answer = read(voice({ lines: [line(word)] }), sources);
+    expect(partOf(answer, "voice").lines).toEqual([]);
+    expect(faults(answer.items.lines.dropped)).toEqual({ form: 1 });
+  });
 });
 
 describe("a quote of fewer than three letters", () => {

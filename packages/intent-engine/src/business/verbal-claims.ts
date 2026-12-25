@@ -65,7 +65,8 @@ const FORMS: Record<ClaimKind, RegExp[]> = {
   ],
   rank: [
     // ในที่สุด is "at last", อันดับแรก "comes first" and ผู้นำเข้า "importer": none claims a rank.
-    /(?<!ใน)ที่สุด|อันดับ(?!แรก)|เบอร์หนึ่ง|ที่หนึ่ง|หนึ่งเดียว|ชั้นนำ|แถวหน้า|ผู้นำ(?!เข้า)|เหนือกว่า|ไม่มีใครเทียบ|กว่า(?:ใคร|ที่อื่น|เจ้าอื่น|ร้านอื่น)|(?:เจ้า|ราย|แห่ง)(?:แรก|เดียว)/g,
+    // อันดับแรก straight before ของ or ใน is a place in a ranking again ("first in the country").
+    /(?<!ใน)ที่สุด|อันดับ(?!แรก(?!ของ|ใน))|เบอร์หนึ่ง|ที่หนึ่ง|หนึ่งเดียว|ชั้นนำ|แถวหน้า|ผู้นำ(?!เข้า)|เหนือกว่า|ไม่มีใครเทียบ|กว่า(?:ใคร|ที่อื่น|เจ้าอื่น|ร้านอื่น)|(?:เจ้า|ราย|แห่ง)(?:แรก|เดียว)/g,
     /\b(?:best|finest|greatest|fastest|cheapest|freshest|largest|biggest|safest|number one|leading|leaders?|top-rated|world[- ]class|first[- ]class|unrivall?ed|unmatched|the only|better than)\b/gi,
   ],
   guarantee: [

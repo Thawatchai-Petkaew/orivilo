@@ -430,6 +430,8 @@ describe("everyday Thai is no claim", () => {
     ["หนึ่งพันรอบ", "number"],
     ["สิบล้านคน", "number"],
     ["อันดับหนึ่งของซอย", "rank"],
+    ["อันดับแรกของประเทศ", "rank"],
+    ["อันดับแรกในไทย", "rank"],
   ])("still finds %s", (text, kind) => {
     expect(claimsIn(text, PLAIN_TH, null)).toContain(kind);
   });
