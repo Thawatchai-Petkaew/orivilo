@@ -1,5 +1,5 @@
-import type { BoardChange, BoardPlace } from "@orivilo/intent-engine";
-import type { LostNote } from "./board-queue";
+import { linkId, type BoardChange, type BoardLink, type BoardPlace } from "@orivilo/intent-engine";
+import type { LostLink, LostNote } from "./board-queue";
 
 /**
  * Undo and redo on the board (ORV-382 tech notes section 7): pure, and only as long as the page
@@ -9,7 +9,7 @@ import type { LostNote } from "./board-queue";
  */
 
 /** What a step did, for the words of the control: "Undo moving a node" and so on. */
-export type StepWord = "move" | "tidy" | "add" | "write" | "remove";
+export type StepWord = "move" | "tidy" | "add" | "write" | "remove" | "link" | "unlink";
 
 export interface BoardStep {
   word: StepWord;
@@ -70,6 +70,23 @@ export function removed(notes: readonly NoteAt[]): BoardStep | null {
   return { word: "remove", forward: notes.map(remove), back: notes.map(restore) };
 }
 
+/** One link drawn (ORV-372). */
+export function linked(link: BoardLink): BoardStep {
+  const id = linkId(link);
+  return { word: "link", forward: [{ do: "link", id }], back: [{ do: "unlink", id }] };
+}
+
+/** Links removed, one press. */
+export function unlinked(links: readonly BoardLink[]): BoardStep | null {
+  if (links.length === 0) return null;
+  const ids = links.map(linkId);
+  return {
+    word: "unlink",
+    forward: ids.map((id) => ({ do: "unlink", id })),
+    back: ids.map((id) => ({ do: "link", id })),
+  };
+}
+
 const about = (id: string) => (change: BoardChange) => change.id === id;
 const sameThings = (a: BoardStep, b: BoardStep) =>
   a.forward.length === b.forward.length &&
@@ -127,13 +144,13 @@ const only = (steps: readonly BoardStep[], keep: (change: BoardChange) => boolea
     .filter((step) => step.forward.length > 0);
 
 /**
- * The history after the server refused a note that has left the board. A note that is gone leaves the
- * history too. One that a `restore` found no room for keeps its steps: what the undo or redo did for
+ * The history after the server refused a note or a link that has left the board. A note that is gone
+ * leaves the history too, and so does a link, whatever the reason. One that a `restore` found no room for keeps its steps: what the undo or redo did for
  * it, and what came after that, goes back to the side it came from, so that it can be tried again.
  */
 export function afterLoss(
   history: BoardHistory,
-  { id, do: refused, stays }: LostNote,
+  { id, do: refused, stays }: LostNote | LostLink,
 ): BoardHistory {
   if (stays) return history;
   const its = about(id);

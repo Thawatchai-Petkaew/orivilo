@@ -4,18 +4,34 @@ import {
   boardSaveSchema,
   checkBoardChange,
   isBoardNode,
+  linkEnds,
+  linkId,
+  linkProblem,
   type BoardChange,
   type BoardItem,
+  type BoardLink,
   type BoardPlace,
   type BoardRefusal,
 } from "@orivilo/intent-engine";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { added, moved, NO_HISTORY, record, redo, removed, undo, wrote } from "./board-history";
+import {
+  added,
+  linked,
+  moved,
+  NO_HISTORY,
+  record,
+  redo,
+  removed,
+  undo,
+  unlinked,
+  wrote,
+} from "./board-history";
 import {
   boardQueueOf,
   createBoardQueue,
   type HeldBoard,
   LIST_MAX_BYTES,
+  type LostLink,
   type LostNote,
 } from "./board-queue";
 
@@ -76,7 +92,8 @@ function handClock() {
 type Row = { at: BoardPlace; text?: string; removed: boolean };
 
 /** The door and the table of section 3, in memory: what a list does to the rows. */
-function fakeServer(board: readonly BoardItem[] = []) {
+function fakeServer(board: readonly BoardItem[] = [], drawn: readonly BoardLink[] = []) {
+  const links = new Set(drawn.map(linkId));
   const rows = new Map<string, Row>();
   for (const { kind, id, at, ...rest } of board) {
     rows.set(id, { at, ...(kind === "note" ? rest : {}), removed: false });
@@ -85,6 +102,16 @@ function fakeServer(board: readonly BoardItem[] = []) {
     [...rows.values()].filter((row) => row.text !== undefined && !row.removed).length;
 
   function one(change: BoardChange): BoardRefusal | null {
+    if (change.do === "unlink") {
+      links.delete(change.id);
+      return null;
+    }
+    if (change.do === "link") {
+      const { from, to } = linkEnds(change.id);
+      const why = linkProblem([...links].map(linkEnds), from, to);
+      if (why === null) links.add(change.id);
+      return why === "exists" ? null : why;
+    }
     const row = rows.get(change.id);
     switch (change.do) {
       case "remove":
@@ -113,14 +140,16 @@ function fakeServer(board: readonly BoardItem[] = []) {
 
   return {
     rows,
+    links,
     /** What a reload would show. */
     shown: () => Object.fromEntries([...rows].filter(([, row]) => !row.removed)),
     save(body: string): Response {
       const list = boardSaveSchema.safeParse(JSON.parse(body));
       if (!list.success) return new Response(null, { status: 422 });
       const refused: { id: string; why: BoardRefusal }[] = [];
-      const removals = list.data.changes.filter((change) => change.do === "remove");
-      const others = list.data.changes.filter((change) => change.do !== "remove");
+      const takesAway = (change: { do: string }) => ["remove", "unlink"].includes(change.do);
+      const removals = list.data.changes.filter(takesAway);
+      const others = list.data.changes.filter((change) => !takesAway(change));
       for (const change of [...removals, ...others]) {
         const checked = checkBoardChange(change);
         const why = checked.ok ? one(checked.change) : checked.why;
@@ -152,7 +181,8 @@ const everyTry = (meets: Meets) => [meets, meets, meets, meets];
 /** One tab with the board open. `meets` is what the next requests run into, in place of the server. */
 function openTab({
   board = [] as readonly BoardItem[],
-  server = fakeServer(board),
+  links = [] as readonly BoardLink[],
+  server = fakeServer(board, links),
   clock = handClock(),
   places = {} as Record<string, BoardPlace>,
   meets = [] as Meets[],
@@ -160,7 +190,7 @@ function openTab({
   type Sent = { at: number; changes: BoardChange[]; key: string | null; keepalive: boolean };
   const sent: Sent[] = [];
   const bodies: string[] = [];
-  const lost: LostNote[] = [];
+  const lost: (LostNote | LostLink)[] = [];
   /** The board as the page finds it when it is told of a lost note. */
   const toldOn: HeldBoard[] = [];
   const page = { places };
@@ -184,7 +214,7 @@ function openTab({
       Promise.resolve(answer).then(resolve, reject);
     });
   });
-  const queue = createBoardQueue(PROJECT, board, {
+  const queue = createBoardQueue(PROJECT, board, links, {
     fetch,
     sleep: clock.sleep,
     random: () => 0.5,
@@ -1143,6 +1173,179 @@ describe("a change that the server refuses alone", () => {
   });
 });
 
+// ORV-372 tech notes section 3, task L4; spec rows 2, 3 and 9.
+describe("the links a person draws", () => {
+  const LOGO = "logo-mark";
+  const from = (source: BoardLink["from"]): BoardLink => ({ from: source, to: LOGO });
+  const id = (source: BoardLink["from"]) => linkId(from(source));
+  const link = (source: BoardLink["from"]): BoardChange => ({ do: "link", id: id(source) });
+  const unlink = (source: BoardLink["from"]): BoardChange => ({ do: "unlink", id: id(source) });
+  const linksOf = (tab: ReturnType<typeof openTab>) => tab.queue.snapshot().links;
+
+  it("shows the links it opened with, and saves a new one at once (rows 2 and 3)", async () => {
+    const tab = openTab({ links: [from("audience")] });
+    expect(linksOf(tab)).toEqual([from("audience")]);
+    tab.queue.apply([link("positioning")]);
+    expect(linksOf(tab)).toEqual([from("audience"), from("positioning")]);
+    expect(tab.queue.snapshot().items).toEqual([]);
+    expect(tab.status()).toBe("saving");
+    await tab.clock.pass(0);
+    expect(tab.changes()).toEqual([[{ do: "link", id: "positioning>logo-mark" }]]);
+    expect([...tab.server.links]).toEqual([id("audience"), id("positioning")]);
+    expect(tab.status()).toBe("saved");
+    expect(tab.lost).toEqual([]);
+  });
+
+  it("takes a link away, here and on the server", async () => {
+    const tab = openTab({ links: [from("audience"), from("positioning")] });
+    tab.queue.apply([unlink("audience")]);
+    expect(linksOf(tab)).toEqual([from("positioning")]);
+    await tab.clock.pass(0);
+    expect(tab.changes()).toEqual([[{ do: "unlink", id: "audience>logo-mark" }]]);
+    expect([...tab.server.links]).toEqual([id("positioning")]);
+  });
+
+  it("sends nothing for a link that stands already, or one that is not there", async () => {
+    const tab = openTab({ links: [from("audience")] });
+    tab.queue.apply([link("audience"), unlink("positioning")]);
+    await tab.clock.pass(5_000);
+    expect(tab.sent).toEqual([]);
+    expect(linksOf(tab)).toEqual([from("audience")]);
+  });
+
+  it.each<[string, BoardLink[], BoardChange[], BoardChange]>([
+    ["drawn and removed", [], [link("audience"), unlink("audience")], unlink("audience")],
+    [
+      "removed and drawn again",
+      [from("audience")],
+      [unlink("audience"), link("audience")],
+      link("audience"),
+    ],
+    [
+      "drawn, removed and drawn",
+      [],
+      [link("audience"), unlink("audience"), link("audience")],
+      link("audience"),
+    ],
+  ])("the later one takes the place of the one that waits: %s", async (_n, links, all, last) => {
+    const tab = openTab({ board: [node("color", at(0))], links });
+    tab.queue.apply([{ do: "set", id: "color", at: at(1) }]);
+    await tab.clock.pass(0);
+    for (const change of all) tab.queue.apply([change]);
+    await tab.clock.pass(5_000);
+    expect(tab.changes()[1]).toEqual([last]);
+    expect([...tab.server.links]).toEqual(linksOf(tab).map(linkId));
+  });
+
+  it("lays the later one over a list that did not arrive", async () => {
+    const tab = openTab({ meets: everyTry(lostAnswer) });
+    tab.queue.apply([link("audience")]);
+    await tab.clock.pass(100); // on its way, and stored though its answer is lost
+    tab.queue.apply([unlink("audience")]);
+    await tab.clock.pass(20_000);
+    expect(tab.changes()).toEqual([
+      ...everyTry(noAnswer).map(() => [link("audience")]),
+      [unlink("audience")],
+    ]);
+    expect(tab.server.links.size).toBe(0);
+    expect(tab.lost).toEqual([]);
+  });
+
+  it("puts what is taken away first, also between two lists", async () => {
+    const three = [from("audience"), from("positioning"), from("business-core")];
+    const board = Array.from({ length: 40 }, (_, n) => note(noteId(n + 10), "a"));
+    const tab = openTab({ board, links: three });
+    tab.queue.apply([
+      link("identity-frame"),
+      ...board.map(({ id }): BoardChange => ({ do: "set", id, at: at(1) })),
+      unlink("audience"),
+    ]);
+    await tab.clock.pass(10_000);
+    expect(tab.changes().map((list) => list.length)).toEqual([BOARD_CHANGES_MAX, 2]);
+    expect(tab.changes()[0]?.slice(0, 2)).toEqual([unlink("audience"), link("identity-frame")]);
+    expect(tab.lost).toEqual([]);
+    expect([...tab.server.links].sort()).toEqual(linksOf(tab).map(linkId).sort());
+  });
+
+  it("carries the `keep`s of the first save as any other change does (B6)", async () => {
+    const tab = openTab({ places: { color: at(300) } });
+    tab.queue.apply([link("audience")]);
+    await tab.clock.pass(0);
+    expect(tab.changes()).toEqual([[link("audience"), { do: "keep", id: "color", at: at(300) }]]);
+  });
+
+  it("takes a refused link off the board and says why, and the rest is saved (row 9)", async () => {
+    const tab = openTab({ links: [from("audience"), from("positioning")] });
+    tab.server.links.add(id("business-core")); // another tab took the third place
+    tab.queue.apply([link("identity-frame"), { do: "set", id: "audience", at: at(1) }]);
+    expect(linksOf(tab)).toHaveLength(3);
+    await tab.clock.pass(0);
+    expect(tab.lost).toEqual([
+      { id: "identity-frame>logo-mark", do: "link", why: "full", stays: false },
+    ]);
+    expect(tab.toldOn[0]?.links).toEqual([from("audience"), from("positioning")]);
+    expect(tab.server.shown()).toHaveProperty("audience");
+    expect(tab.status()).toBe("saved");
+    // It can be drawn again once there is room.
+    tab.server.links.delete(id("business-core"));
+    tab.queue.apply([link("identity-frame")]);
+    await tab.clock.pass(5_000);
+    expect(tab.server.links.has(id("identity-frame"))).toBe(true);
+    expect(linksOf(tab)).toHaveLength(3);
+  });
+
+  it.each<BoardRefusal>(["unknown", "invalid", "circle", "no-use"])(
+    "a link refused as `%s` leaves too, and is not sent again",
+    async (why) => {
+      const tab = openTab({ meets: [refuses({ id: id("audience"), why })] });
+      tab.queue.apply([link("audience")]);
+      await tab.clock.pass(0);
+      expect(linksOf(tab)).toEqual([]);
+      expect(tab.lost).toEqual([{ id: id("audience"), do: "link", why, stays: false }]);
+      tab.queue.apply([{ do: "set", id: "color", at: at(1) }]);
+      await tab.clock.pass(5_000);
+      expect(tab.changes()[1]).toEqual([{ do: "set", id: "color", at: at(1) }]);
+    },
+  );
+
+  it("says nothing of a link that the person removed while the answer was on its way", async () => {
+    const slow = onHold();
+    const tab = openTab({ meets: [slow.meets] });
+    tab.queue.apply([link("audience")]);
+    await tab.clock.pass(100);
+    tab.queue.apply([unlink("audience")]);
+    slow.release(refuses({ id: id("audience"), why: "full" }));
+    await tab.clock.pass(5_000);
+    expect(tab.lost).toEqual([]);
+    expect(linksOf(tab)).toEqual([]);
+  });
+
+  it("waits for the answer to the newer one when it was drawn again meanwhile", async () => {
+    const slow = onHold();
+    const tab = openTab({ meets: [slow.meets] });
+    tab.queue.apply([link("audience")]);
+    await tab.clock.pass(100);
+    tab.queue.apply([unlink("audience")]);
+    tab.queue.apply([link("audience")]);
+    slow.release(refuses({ id: id("audience"), why: "full" }));
+    await tab.clock.pass(5_000);
+    expect(tab.lost).toEqual([]);
+    expect(linksOf(tab)).toEqual([from("audience")]);
+    expect(tab.server.links.has(id("audience"))).toBe(true);
+  });
+
+  it("leaves a link off the board whose removal was refused, and says nothing", async () => {
+    const tab = openTab({
+      links: [from("audience")],
+      meets: [refuses({ id: id("audience"), why: "unknown" })],
+    });
+    tab.queue.apply([unlink("audience")]);
+    await tab.clock.pass(0);
+    expect(linksOf(tab)).toEqual([]);
+    expect(tab.lost).toEqual([]);
+  });
+});
+
 describe("two tabs on one board (row 8)", () => {
   it("leaves the last place, and no tab brings a removed note back by itself", async () => {
     const board = [node("audience", at(0)), note(X, "a"), note(Y, "a")];
@@ -1186,11 +1389,13 @@ describe("whatever the network does", () => {
 
   const board = [node("audience", at(0)), note(X, "a", at(100)), note(Y, "b", at(200))];
   const places = { audience: at(0), color: at(300), typography: at(400) };
+  const sources = ["audience", "positioning", "business-core", "identity-frame"] as const;
+  const links: BoardLink[] = [{ from: "audience", to: "logo-mark" }];
 
   async function run(seed: number) {
     const roll = dice(seed);
     const pick = <T>(list: readonly T[]) => list[roll(list.length)] as T;
-    const tab = openTab({ board, places });
+    const tab = openTab({ board, links, places });
     const { queue, clock, meets } = tab;
     let history = NO_HISTORY;
     let made = 0;
@@ -1220,6 +1425,7 @@ describe("whatever the network does", () => {
             { at, ...(item.kind === "note" ? { text: item.text } : {}), removed: false },
           ]),
       );
+    const shownLinks = () => queue.snapshot().links.map(linkId).sort();
     const settled = async () => {
       meets.length = 0;
       for (let tries = 0; tries < 5 && tab.status() !== "saved"; tries += 1) {
@@ -1228,13 +1434,14 @@ describe("whatever the network does", () => {
       }
       expect(tab.status(), `seed ${seed}`).toBe("saved");
       expect(tab.server.shown(), `seed ${seed}`).toEqual(shown());
+      expect([...tab.server.links].sort(), `seed ${seed}`).toEqual(shownLinks());
     };
 
     for (let step = 0; step < 30; step += 1) {
       if (roll(3) === 0) meets.push(pick(faults));
       const notes = queue.snapshot().items.filter((item) => item.kind === "note");
       const one = pick(notes);
-      switch (roll(8)) {
+      switch (roll(10)) {
         case 0: {
           const from = queue.snapshot().items.filter(() => roll(2) === 0);
           const step = moved(
@@ -1273,6 +1480,16 @@ describe("whatever the network does", () => {
           break;
         }
         case 6:
+        case 7: {
+          const { links: drawn } = queue.snapshot();
+          const link: BoardLink = { from: pick(sources), to: "logo-mark" };
+          const why = linkProblem(drawn, link.from, link.to);
+          const step = why === null ? linked(link) : unlinked([pick(drawn)]);
+          if (step) queue.apply(step.forward);
+          history = record(history, step);
+          break;
+        }
+        case 8:
           queue.hide();
           break;
         default:
@@ -1294,6 +1511,7 @@ describe("whatever the network does", () => {
     };
     await toTheEnd(redo);
     const last = shown();
+    const lastLinks = shownLinks();
     // Undo to the end gives the board that the page opened with, and redo to the end this one again.
     await toTheEnd(undo);
     expect(shown(), `seed ${seed}`).toMatchObject({
@@ -1302,8 +1520,10 @@ describe("whatever the network does", () => {
       [Y]: { at: at(200), text: "b" },
     });
     expect(Object.keys(shown()).filter((id) => /\d/.test(id))).toEqual([X, Y]);
+    expect(shownLinks(), `seed ${seed}`).toEqual(links.map(linkId));
     await toTheEnd(redo);
     expect(shown(), `seed ${seed}`).toEqual(last);
+    expect(shownLinks(), `seed ${seed}`).toEqual(lastLinks);
     expect(tab.lost).toEqual([]);
     return tab.sent.length;
   }
@@ -1329,6 +1549,7 @@ describe("the page holds the board (B10)", () => {
         { kind: "node", id: "audience", at: at(5), unsaved: null },
         { kind: "note", id: X, at: at(6), text: "a", unsaved: null },
       ],
+      links: [],
       status: "saved",
     });
     expect(tab.queue.snapshot()).toBe(opened);
@@ -1356,17 +1577,21 @@ describe("the page holds the board (B10)", () => {
     vi.stubGlobal("window", {});
     vi.useFakeTimers(); // nothing is sent
     const other = "00000000-0000-4000-8000-000000000000";
-    const first = boardQueueOf(PROJECT, [note(X, "a")]);
+    const links: BoardLink[] = [{ from: "audience", to: "logo-mark" }];
+    const first = boardQueueOf(PROJECT, [note(X, "a")], links);
     first.apply([{ do: "set", id: X, at: at(9) }]);
-    const again = boardQueueOf(PROJECT, [note(X, "older")]);
+    const again = boardQueueOf(PROJECT, [note(X, "older")], []);
     expect(again).toBe(first);
     expect(again.snapshot().items).toMatchObject([{ id: X, at: at(9), text: "a" }]);
-    expect(boardQueueOf(other, [])).not.toBe(first);
+    expect(again.snapshot().links).toEqual(links);
+    expect(boardQueueOf(other, [], [])).not.toBe(first);
   });
 
   it("is never kept on the server, where many people share one process", () => {
-    const first = boardQueueOf(PROJECT, [note(X, "a")]);
-    expect(boardQueueOf(PROJECT, [note(X, "a")])).not.toBe(first);
+    const links: BoardLink[] = [{ from: "audience", to: "logo-mark" }];
+    const first = boardQueueOf(PROJECT, [note(X, "a")], links);
+    expect(first.snapshot().links).toEqual(links);
+    expect(boardQueueOf(PROJECT, [note(X, "a")], links)).not.toBe(first);
   });
 
   it("no longer asks a page that left, and goes on saving", async () => {
@@ -1393,7 +1618,7 @@ describe("with nothing passed in", () => {
     vi.useFakeTimers();
     const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ refused: [] }));
     vi.stubGlobal("fetch", fetch);
-    const queue = createBoardQueue(PROJECT, [note(X, "a")]);
+    const queue = createBoardQueue(PROJECT, [note(X, "a")], []);
     queue.write(X, "ab");
     await vi.advanceTimersByTimeAsync(500);
     queue.write(X, "abc");

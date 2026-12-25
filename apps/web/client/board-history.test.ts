@@ -1,19 +1,21 @@
-import type { BoardChange, BoardItem, BoardPlace } from "@orivilo/intent-engine";
+import type { BoardChange, BoardItem, BoardLink, BoardPlace } from "@orivilo/intent-engine";
 import { describe, expect, it } from "vitest";
 import {
   added,
   afterLoss,
   type BoardHistory,
   type BoardStep,
+  linked,
   moved,
   NO_HISTORY,
   record,
   redo,
   removed,
   undo,
+  unlinked,
   wrote,
 } from "./board-history";
-import { createBoardQueue, type LostNote } from "./board-queue";
+import { createBoardQueue, type LostLink, type LostNote } from "./board-queue";
 
 // ORV-382 tech notes section 7, task T5; section 10 rows 3 and 5. Every text is made up.
 
@@ -21,9 +23,14 @@ const X = "0f8fad5b-d9cb-469f-a165-000000000001";
 const Y = "0f8fad5b-d9cb-469f-a165-000000000002";
 const at = (x: number, y = 0): BoardPlace => ({ x, y });
 
+const LINKS: readonly BoardLink[] = [
+  { from: "audience", to: "logo-mark" },
+  { from: "positioning", to: "logo-mark" },
+];
+
 /** A board that is never saved: what a step does to it is all these tests look at. */
 function openBoard(board: readonly BoardItem[]) {
-  const queue = createBoardQueue("5b7c1a52-0d7e-4f0a-9a57-1f1f6c1f2a10", board, {
+  const queue = createBoardQueue("5b7c1a52-0d7e-4f0a-9a57-1f1f6c1f2a10", board, LINKS, {
     after: () => () => {},
   });
   let history = NO_HISTORY;
@@ -53,6 +60,11 @@ function openBoard(board: readonly BoardItem[]) {
         at,
         ...(item.kind === "note" ? { text: item.text } : {}),
       })),
+    links: () =>
+      queue
+        .snapshot()
+        .links.map(({ from }) => from)
+        .sort(),
   };
 }
 
@@ -120,6 +132,30 @@ describe("each thing a person does is one step, there and back", () => {
     expect(board.shows()).toEqual(before);
   });
 
+  // ORV-372 tech notes section 6, task L4.
+  it.each<[string, string, BoardStep | null, readonly string[]]>([
+    [
+      "a link drawn",
+      "link",
+      linked({ from: "business-core", to: "logo-mark" }),
+      ["audience", "business-core", "positioning"],
+    ],
+    ["a link removed", "unlink", unlinked(LINKS.slice(0, 1)), ["positioning"]],
+    ["links removed, one press", "unlink", unlinked(LINKS), []],
+  ])("%s", (_name, word, step, after) => {
+    const board = openBoard(BOARD);
+    const before = ["audience", "positioning"];
+    expect(board.links()).toEqual(before);
+    board.act(step?.forward ?? [], step);
+    expect(board.links()).toEqual(after);
+    expect(board.words()).toEqual({ undo: word, redo: null });
+    board.undo();
+    expect(board.links()).toEqual(before);
+    expect(board.words()).toEqual({ undo: null, redo: word });
+    board.redo();
+    expect(board.links()).toEqual(after);
+  });
+
   it("does an add again as a `restore`: by then the id is a removed note's", () => {
     const board = openBoard([]);
     board.act([{ do: "add", id: X, at: at(1), text: "" }], added({ id: X, at: at(1), text: "" }));
@@ -169,6 +205,7 @@ describe("what makes a step", () => {
     expect(moved([])).toBeNull();
     expect(wrote(X, "a", "a")).toBeNull();
     expect(removed([])).toBeNull();
+    expect(unlinked([])).toBeNull();
     const history = record(NO_HISTORY, moved([move("audience", 0, 24)]));
     expect(record(history, null)).toBe(history);
   });
@@ -254,6 +291,38 @@ describe("the arrow keys on one selection are one step until 1 second without a 
     expect(history.done).toHaveLength(2);
     expect(history.undone).toEqual([]);
   });
+});
+
+describe("a link that the server refused", () => {
+  const lost = (why: LostLink["why"]): LostLink => ({
+    id: "audience>logo-mark",
+    do: "link",
+    why,
+    stays: false,
+  });
+
+  it.each(["full", "circle"] as const)(
+    "`%s`: leaves the history on both sides, and nothing else does",
+    (why) => {
+      let history = NO_HISTORY;
+      for (const step of [
+        moved([move("audience", 0, 24)]),
+        linked({ from: "audience", to: "logo-mark" }),
+        linked({ from: "positioning", to: "logo-mark" }),
+        unlinked(LINKS),
+      ]) {
+        history = record(history, step);
+      }
+      const after = afterLoss(undo(history)?.history ?? history, lost(why));
+      expect(after.done.map(({ word, forward }) => [word, forward])).toEqual([
+        ["move", [set("audience", 24)]],
+        ["link", [{ do: "link", id: "positioning>logo-mark" }]],
+      ]);
+      expect(after.undone.map(({ word, forward }) => [word, forward])).toEqual([
+        ["unlink", [{ do: "unlink", id: "positioning>logo-mark" }]],
+      ]);
+    },
+  );
 });
 
 describe("a note that the server does not have", () => {

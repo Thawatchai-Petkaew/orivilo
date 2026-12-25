@@ -2,12 +2,17 @@ import {
   BOARD_CHANGES_MAX,
   BOARD_PLACE_MAX,
   boardAnswerSchema,
+  linkEnds,
+  linkId,
   noteFits,
   noteText,
   type BoardAnswer,
   type BoardChange,
   type BoardItem,
+  type BoardLink,
+  type BoardLinkId,
   type BoardPlace,
+  type BoardRefusal,
 } from "@orivilo/intent-engine";
 import { fetchWithRetry, type RetryDeps } from "./retry";
 
@@ -15,7 +20,8 @@ import { fetchWithRetry, type RetryDeps } from "./retry";
  * The board of one project as this tab holds it, and the queue that saves it (ORV-382 tech notes
  * section 6). It takes the stored board once, so nothing that a refresh brings later moves a card or
  * replaces a text. A change stands on the board at once and waits here, one for each id, until
- * `POST /api/board` has stored it. The clock and `fetch` are passed in; it knows no React and no DOM.
+ * `POST /api/board` has stored it. The links a person draws are held and saved the same way (ORV-372
+ * tech notes section 3). The clock and `fetch` are passed in; it knows no React and no DOM.
  */
 
 /** Writing is sent this long after the last key. */
@@ -37,6 +43,8 @@ export type HeldItem =
 export interface HeldBoard {
   /** The brand's nodes that have a place of their own, and the notes. */
   items: readonly HeldItem[];
+  /** The links that the person drew. */
+  links: readonly BoardLink[];
   /**
    * `saving`: something waits or is on its way. `failed`: the last list failed, and everything waits
    * for the next change, "Save again" or `online`; `retrying` while that is on its way. `reload`: a
@@ -49,9 +57,17 @@ export interface HeldBoard {
 export interface LostNote {
   id: string;
   /** The change that was refused. */
-  do: BoardChange["do"];
+  do: Exclude<BoardChange["do"], "link" | "unlink">;
   why: "gone" | "full";
   stays: boolean;
+}
+
+/** A link that the server refused. It has left the board. */
+export interface LostLink {
+  id: BoardLinkId;
+  do: "link";
+  why: BoardRefusal;
+  stays: false;
 }
 
 /** The page that shows the board. */
@@ -59,7 +75,7 @@ export interface BoardPage {
   /** Where each of the brand's nodes stands now; empty until every card has been measured. */
   places: () => Readonly<Record<string, BoardPlace>>;
   /** Told once the board has followed, so that the history can follow too. */
-  lost: (notes: readonly LostNote[]) => void;
+  lost: (things: readonly (LostNote | LostLink)[]) => void;
 }
 
 export interface BoardQueue {
@@ -69,7 +85,7 @@ export interface BoardQueue {
   subscribe: (listener: () => void) => () => void;
   /** The page to ask and to tell, until the function it gives is called. */
   attach: (page: BoardPage) => () => void;
-  /** A drop, a nudge, tidy up, a note added or removed, undo, redo, "Put it back". */
+  /** A drop, a nudge, tidy up, a note or a link added or removed, undo, redo, "Put it back". */
   apply: (changes: readonly BoardChange[]) => void;
   /** Each key in the field of a note. */
   write: (id: string, text: string) => void;
@@ -116,7 +132,7 @@ interface Note {
 }
 
 /** The removals make room for the rest, and the `keep`s, which nobody asked for, come last. */
-const ORDER = { remove: 0, add: 1, restore: 1, set: 1, keep: 2 };
+const ORDER = { remove: 0, unlink: 0, add: 1, restore: 1, set: 1, link: 1, keep: 2 };
 
 const clamp = (n: number) => Math.max(-BOARD_PLACE_MAX, Math.min(BOARD_PLACE_MAX, Math.round(n)));
 const inside = ({ x, y }: BoardPlace): BoardPlace => ({ x: clamp(x), y: clamp(y) });
@@ -125,6 +141,7 @@ const bytesOf = (value: unknown) => new TextEncoder().encode(JSON.stringify(valu
 export function createBoardQueue(
   projectId: string,
   board: readonly BoardItem[],
+  drawn: readonly BoardLink[],
   deps?: Partial<BoardQueueDeps>,
 ): BoardQueue {
   const { now, after, key } = { ...defaults, ...deps };
@@ -138,6 +155,8 @@ export function createBoardQueue(
       notes.set(item.id, { on: true, at, text, fitted: text, stored: text, lost: null });
     }
   }
+
+  const links = new Set(drawn.map(linkId));
 
   let waiting = new Map<string, Waiting>();
   /** The notes whose `add` has gone out: they may have a row although no answer said so. */
@@ -174,9 +193,10 @@ export function createBoardQueue(
       const unsaved = lost ?? (text === fitted ? refused(id) : "too-long");
       items.push({ kind: "note", id, at, text, unsaved });
     }
-    if (malformed) return { items, status: "reload" };
-    if (failed) return { items, status: underWay ? "retrying" : "failed" };
-    return { items, status: underWay || waiting.size > 0 ? "saving" : "saved" };
+    const board = { items, links: [...links].map(linkEnds) };
+    if (malformed) return { ...board, status: "reload" };
+    if (failed) return { ...board, status: underWay ? "retrying" : "failed" };
+    return { ...board, status: underWay || waiting.size > 0 ? "saving" : "saved" };
   }
 
   /** Lays a change over what waits for the same id: one change that does what both do. */
@@ -229,7 +249,17 @@ export function createBoardQueue(
           if (noteFits(note.text)) saved.text = note.fitted = note.text;
         }
         if (!note.lost && (saved.at || saved.text !== undefined)) enqueue(id, saved);
+        return;
       }
+      // Of the two, the later one takes the place of the one that waits.
+      case "link":
+        if (links.has(change.id)) return;
+        links.add(change.id);
+        enqueue(id, { do: "link" });
+        return;
+      case "unlink":
+        if (links.delete(change.id)) enqueue(id, { do: "unlink" });
+        return;
       // `keep` is the queue's own: see `capture`.
     }
   }
@@ -276,14 +306,22 @@ export function createBoardQueue(
     for (const [id, change] of newer) enqueue(id, change);
   }
 
-  /** A list is stored, but for what was refused. Gives the notes that the server does not have. */
+  /** A list is stored, but for what was refused. Gives what the server does not have. */
   function settle(list: Map<string, Waiting>, refused: BoardAnswer["refused"]) {
     const reasons = new Map(refused.map(({ id, why }) => [id, why]));
-    const lost: LostNote[] = [];
+    const lost: (LostNote | LostLink)[] = [];
     for (const [id, change] of list) {
       const why = reasons.get(id);
       const newer = waiting.get(id);
       const note = notes.get(id);
+      if (change.do === "link" || change.do === "unlink") {
+        // Whatever the reason, a refused link is off the board. With a newer change of it, the person
+        // has taken it away meanwhile, or that one brings the answer.
+        if (!why || newer || change.do === "unlink") continue;
+        links.delete(id as BoardLinkId);
+        lost.push({ id: id as BoardLinkId, do: "link", why, stays: false });
+        continue;
+      }
       if (why === "invalid") {
         waiting.delete(id);
         aside.set(id, change);
@@ -291,7 +329,7 @@ export function createBoardQueue(
         continue;
       }
       // A node that this app does not know stays where it is, and has its place on this page.
-      if (!note || why === "unknown") continue;
+      if (!note || (why && why !== "gone" && why !== "full")) continue;
       if (!why) {
         note.stored = change.text ?? note.stored;
         continue;
@@ -341,7 +379,7 @@ export function createBoardQueue(
 
     underWay = null;
     failed = false;
-    let lost: LostNote[] = [];
+    let lost: (LostNote | LostLink)[] = [];
     if (answer?.success) {
       lost = settle(list, answer.data.refused);
     } else if (response?.status === 422) {
@@ -408,9 +446,13 @@ const queues = new Map<string, BoardQueue>();
  * The queue of a project in this tab, for as long as the tab lives: neither a refresh nor the Back
  * button brings in an older board. On the server nothing is kept, as all people share one process.
  */
-export function boardQueueOf(projectId: string, board: readonly BoardItem[]): BoardQueue {
-  if (typeof window === "undefined") return createBoardQueue(projectId, board);
-  const queue = queues.get(projectId) ?? createBoardQueue(projectId, board);
+export function boardQueueOf(
+  projectId: string,
+  board: readonly BoardItem[],
+  links: readonly BoardLink[],
+): BoardQueue {
+  if (typeof window === "undefined") return createBoardQueue(projectId, board, links);
+  const queue = queues.get(projectId) ?? createBoardQueue(projectId, board, links);
   queues.set(projectId, queue);
   return queue;
 }
