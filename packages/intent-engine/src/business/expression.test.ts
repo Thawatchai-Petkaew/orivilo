@@ -2026,12 +2026,15 @@ describe("logo type rule", () => {
     });
   });
 
-  it("the stand-in gives a symbol for the reason book, after the name's own reason", () => {
+  it("the stand-in gives a symbol for the reason book, and a long name its own reason alone", () => {
     expect(logoTypeOf(SHORT, "book")).toMatchObject({
       type: "symbol-plus-name",
       reasons: ["book"],
     });
-    expect(logoTypeOf(LONG, "book")?.reasons).toEqual(["longName", "book"]);
+    expect(logoTypeOf(LONG, "book")).toMatchObject({
+      type: "symbol-plus-name",
+      reasons: ["longName"],
+    });
     expect(logoTypeOf(null, "book")).toBeNull();
   });
 

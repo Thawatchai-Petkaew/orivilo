@@ -9,6 +9,7 @@ import {
   RUN_STEPS,
   RUN_TEXT_ESTIMATES,
   type RunEvent,
+  centsRoundedUp,
   runEstimate,
   type RunInput,
   type RunNodeId,
@@ -444,14 +445,26 @@ describe("the offer", () => {
   it("row 12: a project with no run is offered every step, with the cost and no form reading", () => {
     expect(runViewOf(input()).offer).toEqual({
       steps: ["positioning", "brand", "color", "logo"],
-      microUsd: 253_600,
-      cents: 26,
+      microUsd: 263_680,
+      cents: 27,
     });
   });
 
   it("row 12: offers nothing the person has already agreed to", () => {
     expect(runViewOf(input({ events: [started()] })).offer).toBeNull();
     expect(runViewOf(input({ events: [started(), stopped] })).offer).toBeNull();
+  });
+
+  // Review SEC-3: go on comes first, so a press on an offer never lifts a stop.
+  it("has no offer while the run is stopped, whatever its consent leaves out", () => {
+    const events = [started(["positioning", "brand"]), stopped];
+    expect(runViewOf(input({ events, nodes: AFTER_BRAND }))).toMatchObject({
+      state: "stopped",
+      offer: null,
+    });
+    // Once it goes on, the step the consent leaves out is offered.
+    const on = [...events, started(["positioning", "brand"])];
+    expect(runViewOf(input({ events: on, nodes: AFTER_BRAND })).offer?.steps).toEqual(["logo"]);
   });
 
   it("row 12: leaves out what is filled, running, failed or already claimed by the run", () => {
@@ -491,7 +504,7 @@ describe("the offer", () => {
   it("row 12: a step added after `started` is offered and never taken by itself", () => {
     const events = [started(["positioning", "brand"])];
     const view = runViewOf(input({ events, nodes: AFTER_BRAND }));
-    expect(view.offer).toEqual({ steps: ["logo"], microUsd: 213_600, cents: 22 });
+    expect(view.offer).toEqual({ steps: ["logo"], microUsd: 223_680, cents: 23 });
     expect(view.next).toBeNull();
   });
 
@@ -501,16 +514,29 @@ describe("the offer", () => {
   });
 });
 
+describe("centsRoundedUp", () => {
+  // The one rounding of a cost a person reads (review R1-5): no line says less than the cap counts.
+  it.each([
+    [0, 0],
+    [1, 1],
+    [220_000, 22],
+    [220_001, 23],
+    [223_680, 23],
+  ])("counts %i millionths of a dollar as %i cents", (microUsd, cents) => {
+    expect(centsRoundedUp(microUsd)).toBe(cents);
+  });
+});
+
 describe("runEstimate", () => {
-  it("row 1: the five parts give 264,600 and about US$0.27", () => {
+  it("row 1: the five parts give 274,680 and about US$0.28", () => {
     expect(RUN_TEXT_ESTIMATES.formRead.microUsd).toBe(11_000);
     expect(RUN_TEXT_ESTIMATES.positioning.microUsd).toBe(10_000);
     expect(RUN_TEXT_ESTIMATES.brand.microUsd).toBe(15_000);
-    expect(runEstimate(["logo"])).toEqual({ ok: true, microUsd: 213_600, cents: 22 });
+    expect(runEstimate(["logo"])).toEqual({ ok: true, microUsd: 223_680, cents: 23 });
     expect(runEstimate(RUN_STEP_IDS, { formRead: true })).toEqual({
       ok: true,
-      microUsd: 264_600,
-      cents: 27,
+      microUsd: 274_680,
+      cents: 28,
     });
   });
 
@@ -765,7 +791,7 @@ describe("the colour step (ORV-363 U1)", () => {
     expect(run.offer).toEqual({ steps: ["color"], microUsd: 15_000, cents: 2 });
   });
 
-  it("is one text call of the pinned model, 27 cents with the form and the rest", () => {
+  it("is one text call of the pinned model, 28 cents with the form and the rest", () => {
     expect(RUN_TEXT_ESTIMATES.color).toEqual({
       job: "color-draft",
       model: "anthropic/claude-sonnet-5.5",
@@ -773,8 +799,8 @@ describe("the colour step (ORV-363 U1)", () => {
     });
     expect(runEstimate(RUN_STEP_IDS, { formRead: true })).toEqual({
       ok: true,
-      microUsd: 264_600,
-      cents: 27,
+      microUsd: 274_680,
+      cents: 28,
     });
   });
 });

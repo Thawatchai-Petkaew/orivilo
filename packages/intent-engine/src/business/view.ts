@@ -64,6 +64,7 @@ import {
   type RunInput,
   type RunNodeId,
   runStepHeld,
+  runStepStateOf,
   type RunView,
   runViewOf,
 } from "./run";
@@ -1241,28 +1242,38 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
     kept,
     never,
   };
-  const shown = withoutHeld(withNodes, input);
+  const shown = withOffered(withNodes, input);
   return saved.run === undefined ? shown : { ...shown, run: runViewOf(input) };
 }
 
 /**
- * The view with no `draft`, `draw` or `again` of a step that is held (`runStepHeld`), so that every
- * one it offers is one a press can claim (review R1).
+ * The view's `draft`, `draw` and `again` are exactly the ones a press can claim: none of a step that
+ * is held (`runStepHeld`, review R1), and a `draft` or `draw` on each empty node of a step that
+ * failed and is not held (review R6), also where the marks alone would block the node.
  */
-function withoutHeld(view: BusinessView, input: RunInput): BusinessView {
-  const held = RUN_STEP_IDS.filter((id) => runStepHeld(RUN_STEPS[id], input));
+function withOffered(view: BusinessView, input: RunInput): BusinessView {
+  const stepOf = (id: RunNodeId) =>
+    RUN_STEP_IDS.find((s) => (RUN_STEPS[s].fills as readonly RunNodeId[]).includes(id));
   const offered = <N extends FoundationNode | BusinessView["positioning"]>(
     node: N,
     id: RunNodeId,
   ): N => {
-    const step = held.find((s) => (RUN_STEPS[s].fills as readonly RunNodeId[]).includes(id));
+    const step = stepOf(id);
     if (step === undefined) return node;
     const control = step === "logo" ? "draw" : "draft";
-    return {
-      ...node,
-      controls: (node.controls as readonly string[]).filter((c) => c !== control),
-      standing: { ...node.standing, again: null },
-    };
+    const controls = node.controls as readonly string[];
+    if (runStepHeld(RUN_STEPS[step], input)) {
+      return {
+        ...node,
+        controls: controls.filter((c) => c !== control),
+        standing: { ...node.standing, again: null },
+      };
+    }
+    const retry =
+      node.standing.is === "none" &&
+      !controls.includes(control) &&
+      runStepStateOf(RUN_STEPS[step], input).state === "failed";
+    return retry ? { ...node, controls: [control, ...controls] } : node;
   };
   return {
     ...view,

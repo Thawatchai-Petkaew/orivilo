@@ -1,5 +1,4 @@
-"use server";
-
+import "server-only";
 import {
   atBoundary,
   BusinessError,
@@ -28,11 +27,11 @@ import {
 } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { accessDeps, auth } from "../../server/auth";
-import { draftColorsFromAnswers } from "../../server/color-draft";
-import { limiter, subjectFromHeaders } from "../../server/rate-limit";
-import { mayRead } from "../../server/read-access";
-import type { Failed, Outcome } from "../directions/actions";
+import { accessDeps, auth } from "./auth";
+import { draftColorsFromAnswers } from "./color-draft";
+import { limiter, subjectFromHeaders } from "./rate-limit";
+import { mayRead } from "./read-access";
+import type { Failed, Outcome } from "../app/directions/actions";
 
 /**
  * `draftColors`, the door of the colour draft (ORV-363 tech notes section 7): it drafts two or three
@@ -41,6 +40,9 @@ import type { Failed, Outcome } from "../directions/actions";
  * then the key, the `ai-read` limit, the spend cap, one call, the usage record and the save. What is
  * sent is read from the database and never taken from the caller. Nothing is stored when the call is
  * stopped. No answer, statement, id or key reaches a log line or a refusal.
+ *
+ * No server action (ORV-368 SEC-5): the run calls it after its claim, which stops paying twice, so
+ * no client may reach it (`color-door-reach.test.ts`).
  */
 
 /** The `satisfies` makes a new reason without a code fail `pnpm typecheck`. */

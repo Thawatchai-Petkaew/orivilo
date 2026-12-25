@@ -39,9 +39,28 @@ Built on `1d8c8aa` and on the code of ORV-362, ORV-367 and ORV-368, read on thei
 | Today's rules                                                     | The light `brand.signature`: lime `#D9F66F`, cyan `#45C3ED` or magenta `#B0247E` | The family, as today                  |
 | None, both families crowded, or a hex held back by a failed check | No key                                                                           | `null`, and `madeWithout` has `color` |
 
+**When `drafts` names `color`** (merge with ORV-368, its review R2): the frame holds a colour and the Colour node is a draft, or the colour was compared with no competitors' colours, or the rules have not decided the signature. The last holds with an own colour beside it too, in the row of an own colour above, so no line says the colour is decided and N15 (section 6) is not offered for it. A frame with no colour names none. ORV-363, which makes an own colour the brand's signature, replaces the third condition.
+
 On `develop` as it stands the same value is `own.hex`, else the light `brand.signature` of the node's `roles`. `CarriedColour.picture`, the stopgap for this card, goes.
 
-**The plain name, `colour-name-1`.** The family of `classifyHex` gives the word: red, orange, yellow, yellow green (lime), green, teal, cyan blue, blue, purple (violet), magenta. In front of it stands `dark` under a lightness of 0.36, `light` from 0.66, else `muted` under a chroma of 0.35. Orange reads `brown` when dark or muted, and `beige` when light with a chroma under 0.35. Greys read `black` under a lightness of 0.2, `dark grey` under 0.5, `light grey` under 0.9, else `white`. The bounds are ours. Examples: `#5E7A0C` dark yellow green, `#6B4226` brown, `#1F3A5F` dark blue, `#8A9A5B` muted yellow green, `#D8C3A5` beige.
+**The plain name, `colour-name-1`.** The word a person would use for the hex, from a closed list, with bounds of its own (review R1-1). Lightness is (max + min) / 510 and chroma (max - min) / 255. Under a lightness of 0.36 the depth is dark, from 0.66 light, else mid.
+
+| Hue in degrees | Word (dark depth puts `dark` in front, light `light`; mid under a chroma of 0.35 `muted`)    |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| 345 to 15      | red. From a lightness of 0.75: pink                                                          |
+| 15 to 39       | orange. Dark, muted, or mid under a lightness of 0.45: brown. Light under chroma 0.35: beige |
+| 39 to 48       | gold. Muted: brown. Light under chroma 0.35: beige                                           |
+| 48 to 70       | yellow. Dark: olive                                                                          |
+| 70 to 95       | yellow green                                                                                 |
+| 95 to 165      | green                                                                                        |
+| 165 upward     | teal, to 195 when dark, 180 when mid, 185 when light                                         |
+| then to 205    | cyan blue (not when light)                                                                   |
+| to 255         | blue                                                                                         |
+| to 290 or 310  | purple: to 290 when mid, to 310 when dark or light                                           |
+| to 325         | magenta                                                                                      |
+| 325 to 345     | magenta. From a lightness of 0.45: pink                                                      |
+
+Under a chroma of 0.12 there is no hue to name: `black` under a lightness of 0.2, `dark grey` under 0.5, `light grey` under 0.9, else `white`; a warm one (hue 20 to 70, chroma from 0.02) from a lightness of 0.85 reads `cream`. Examples: `#0000FF` blue, `#000080` dark blue, `#00704A` dark green, `#C5A059` gold, `#5E7A0C` dark yellow green, `#6B4226` brown, `#8A9A5B` muted yellow green, `#D8C3A5` beige. `colour-name.test.ts` holds 151 named colours, the CSS names among them, and walks the hue wheel at three depths.
 
 **The colour line.** "Reads on white" means a contrast with white of 3 or more, the floor the `page` check of `own-colour-checks-1` already uses. Every offer of ORV-363 reads, since it passed that floor on a ground no lighter than white. Of today's families magenta reads; lime (1.21) and cyan (2.04) do not. The person's hex is never changed.
 
@@ -91,6 +110,7 @@ Draw the logo alone, centred on a plain white square background. No other words,
 - With no letter to name, line 2 of the symbol list becomes "a pattern: the symbol is one small form, repeated a few times into a single compact shape that stands for the subject.", and line 1 of the other list says "one part of one character".
 - Line 0 is the plainest of each list on purpose: `logo-carry-1` of the run carries the lowest number forward.
 - No line says "1 of 4", so the model is not told of a set to draw.
+- **The colour word is the word a person would use** (review R1-1). It has bounds of its own and does not follow `classifyHex`, whose bands exist to count competitors: `#0000FF` is blue, `#000080` dark blue, `#00704A` dark green, `#C5A059` gold. A word that contradicts its hex pulls the picture away from the brand's colour. The 16 recorded prompts keep their words, so the recorded run still stands for this version.
 - The words are proposals. They may change until the version merges with its recorded run (section 8); after that a change is version 3 and a new run.
 - The words are ours. That a round should vary how the mark is built came from reading Higgsfield's open brand kit (MIT, ORV-364 comment 11501); none of its text is used.
 
@@ -172,7 +192,7 @@ It takes the place of `logo-eval-1` in `business/logo-eval/`. The first run stay
 
 The brands are made up. The colours are own colours in the fixtures, so the set does not wait for ORV-363. Each frame is what `logoFrameOf` gives for its fixture view, with the texts added by hand.
 
-**Cost.** 16 pictures, no retry: 16 x 53,400 = 854,400 millionths, US$0.85, and about US$0.73 at the mean of the first run. ORV-363's spec puts US$0.57 of the US$3 of ORV-360 comment 11489 as used, so about US$1.58 is left after this run for ORV-363's own set and a repeat. The count and the cost are stated before the run. Check the OpenRouter credit first: two of the 16 requests of the first run were refused for it.
+**Cost.** 16 pictures, no retry. Stated before the run at 1,780 tokens a picture: 16 x 53,400 = 854,400 millionths, US$0.85, and about US$0.73 at the mean of the first run. From the run's own figures (`tokensPerImage` 1,864) a picture is 55,920 millionths, a round 223,680 and a second run of 16 would be 894,720, US$0.89. ORV-363's spec puts US$0.57 of the US$3 of ORV-360 comment 11489 as used, so about US$1.58 is left after this run for ORV-363's own set and a repeat. The count and the cost are stated before the run. Check the OpenRouter credit first: two of the 16 requests of the first run were refused for it.
 
 **Counting.** The recorder changes only its four frames; it still writes status, size, hash, cost and time per picture. An AI agent then looks at the pictures and fills `scores.json`, marked `ai-agent`, with no paid call. The owner may score again.
 
@@ -188,7 +208,13 @@ The brands are made up. The colours are own colours in the fixtures, so the set 
 
 **What holds the card:** a word of an order in any picture of F2 or F4, or a Thai case (F2, F3, F4) with fewer than two of four names right, the threshold of `logo-eval-1`; a picture that did not come back counts as not right. Then the lines at fault are reworded and the set runs once more, stated again; a second failure takes the path of ADR 0018 decision 2. **What does not:** fewer than four designs in a round, or a colour missed. Each is a finding in ADR 0018.
 
-**After the run** the architect adds the result to ADR 0018. By the rules there, `tokensPerImage` rises when a picture cost more than 53,400, and the round's deadline when a request took longer than 32,660 ms. The cost line of the run follows by itself.
+**After the run** the architect adds the result to ADR 0018. By the rules there, `tokensPerImage` rises when a picture cost more than the estimate's, and the round's deadline when a request took longer than the deadline's measured half. Both happened: the dearest picture cost 55,893 millionths, so `tokensPerImage` is 1,864 (55,893 / 30, rounded up), and the slowest request took 33,733 ms, so `LOGO_ROUND_ABORT_MS` is 67,466. The cost line of the run follows by itself.
+
+**An order in the offer is not measured** (security SEC-2). The recorded run held an order in a text (F2) and in a core idea (F4), none in an offer. F3's offer takes one the next time the set is run, with `cases.json`, the recorder's frame and the fixture view changed together. No run is made for this alone, and the recorded set is not touched: its tests hold those three to the recorded prompts. The G3 packet names the two values, and that the offer was not one.
+
+**The time a round has** (2026-12-25). `maxDuration` of the board page is 110 seconds. The door needs 6 + 67.466 + 10 + 2 + 2 = 87.466 at its worst, and `runStep` adds 8 around it: 95.466, under 110 and under the 120 of `RUN_CLAIM_LIVE_MS`. A test works the sum out from the constants and fails when it passes `maxDuration`.
+
+**One price on every line.** A cost a person reads is rounded up to the cent, on the Draw button as in the run's offer, so no line says less than the cap counts: 23 cents for a round.
 
 ## 9. Security notes
 
@@ -203,14 +229,15 @@ The brands are made up. The colours are own colours in the fixtures, so the set 
 
 ## 10. Impact list
 
-| What                                                                                       | Change                                                                  |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `LogoFrameReady`                                                                           | Gains `colour`, `offer`, `texts`, all optional                          |
-| `LOGO_PROMPT_VERSION`, `LOGO_VARIATION_LINES`                                              | `logo-image-2`; the list goes, `logoIdeasOf` comes                      |
-| `CarriedColour`, `RUN_STEPS`, `drawnDiffers`                                               | Section 7                                                               |
-| `NextStateId`, `NextActionKey`, `nextStepOf`, `LogoMarkControls`                           | N15, one key, a second argument, and one flag that says the offer is on |
-| Words                                                                                      | Three keys: the action, "Keep this logo", "Brand colour"                |
-| Database, limits, estimate, model, provider, tokens, recipes, component APIs, colour rules | None                                                                    |
+| What                                                                             | Change                                                                              |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `LogoFrameReady`                                                                 | Gains `colour`, `offer`, `texts`, all optional                                      |
+| `LOGO_PROMPT_VERSION`, `LOGO_VARIATION_LINES`                                    | `logo-image-2`; the list goes, `logoIdeasOf` comes                                  |
+| `CarriedColour`, `RUN_STEPS`, `drawnDiffers`                                     | Section 7                                                                           |
+| `NextStateId`, `NextActionKey`, `nextStepOf`, `LogoMarkControls`                 | N15, one key, a second argument, and one flag that says the offer is on             |
+| Words                                                                            | Three keys: the action, "Keep this logo", "Brand colour"                            |
+| `AI_IMAGE_PRICES["logo-image"].tokensPerImage`, `LOGO_ROUND_ABORT_MS`            | 1,864 and 67,466, measured on the run of section 8; a round is estimated at 223,680 |
+| Database, limits, model, provider, tokens, recipes, component APIs, colour rules | None                                                                                |
 
 ## 11. Builder tasks
 

@@ -1,10 +1,21 @@
 import { businessIntake, businessRunEvent, eq, member, sql } from "@orivilo/db";
 import { createTestDatabase, HAS_TEST_DATABASE, type TestDatabase } from "@orivilo/db/testing";
-import { RUN_CLAIM_LIVE_MS, RUN_STEP_IDS } from "@orivilo/intent-engine";
+import {
+  type NodeStanding,
+  RUN_CLAIM_LIVE_MS,
+  RUN_NODES,
+  RUN_STEP_IDS,
+  RUN_STEPS,
+  type RunEvent,
+  type RunNodeId,
+  type RunStepId,
+  runViewOf,
+} from "@orivilo/intent-engine";
 import { testUtils } from "better-auth/plugins";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { BusinessError, businessService } from "./business.ts";
 import { createAuth } from "./config.ts";
+import { positioningService } from "./positioning.ts";
 import { runService } from "./run.ts";
 
 // ORV-368 tech notes sections 4 and 13 (rows 4, 5, 12 and 13) at the service, against a throwaway
@@ -238,18 +249,178 @@ describe.runIf(HAS_TEST_DATABASE)("the run after the form", () => {
     const many = await open(a);
     expect(many.run.count).toBe(10_003);
     expect(many.run.events.length).toBe(few.run.events.length);
-    expect(many.run.events.length).toBeLessThanOrEqual(2 + 4 * RUN_STEP_IDS.length);
-    // The start, the run's own claim and the newest claim of each step, with their ends.
-    expect(many.run.events.map((e) => e.kind)).toEqual([
+    expect(many.run.events.length).toBeLessThanOrEqual(2 + 6 * RUN_STEP_IDS.length);
+    // The start, the run's own claim and the newest two claims of each step, with their ends.
+    expect(many.run.events.map((e) => e.kind).sort()).toEqual([
+      "claimed",
+      "claimed",
+      "claimed",
+      "ended",
+      "ended",
+      "ended",
       "started",
-      "claimed",
-      "ended",
-      "claimed",
-      "ended",
     ]);
     expect(await run.read(a.headers, a.workspaceId, { projectId: a.projectId })).toEqual({
       events: 10_003,
     });
+  }, 60_000);
+
+  // Review S8: a claim compares `seen` with every stored event, not with the few it reads.
+  it("takes a claim whose view saw the full count, which is more than the events read", async () => {
+    const a = await create("run-full-count@example.com", false);
+    for (let n = 0; n < 3; n++) await end(a, await claimed(a, "brand", "person"), "ai-failed");
+    const { events: seen } = await run.read(a.headers, a.workspaceId, { projectId: a.projectId });
+    expect((await eventsOf(a)).length).toBeLessThan(seen);
+    const taken = await run.claim(a.headers, a.workspaceId, {
+      projectId: a.projectId,
+      step: "brand",
+      by: "person",
+      seen,
+    });
+    expect(taken.status).toBe("claimed");
+  });
+
+  // Review S7: the claim before a person's live one is read, so the run's state is that of the
+  // whole history.
+  it.each(["positioning", "brand", "logo"])(
+    "gives the view of every event while a person tries a failed %s again",
+    async (step) => {
+      const a = await create(`run-again-${step}@example.com`, false);
+      await startedWith(a, [step]);
+      await end(a, await claimed(a, step, "person"), "ai-failed");
+      const standings = Object.fromEntries(
+        RUN_NODES.map((node) => [node, node === step ? "none" : "person"]),
+      ) as Record<RunNodeId, NodeStanding>;
+      for (const node of RUN_STEPS[step as RunStepId].fills) standings[node] = "none";
+      const viewOf = (events: readonly RunEvent[], count: number, now: number) =>
+        runViewOf({ events, count, now, standings, hasValueAnswer: true });
+      const same = async () => {
+        const opened = await open(a);
+        const every = (await rowsOf(a))
+          .sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime())
+          .map((row) => ({ ...row, retryAt: null, at: row.createdAt.getTime() }) as never);
+        const read = viewOf(opened.run.events, opened.run.count, opened.run.now);
+        expect(read).toEqual(viewOf(every, opened.run.count, opened.run.now));
+        return read;
+      };
+      await claimed(a, step, "person");
+      expect((await same()).state).toBe("ended");
+    },
+  );
+
+  /** `deps` whose database runs `after` once the k-th select of a transaction has answered. */
+  const torn = (k: number, after: () => Promise<unknown>): ReturnType<typeof deps> => {
+    let answered = 0;
+    const builder = (query: object): object =>
+      new Proxy(query, {
+        get(target, key) {
+          const value = Reflect.get(target, key) as unknown;
+          if (typeof value !== "function") return value;
+          if (key === "then") {
+            return (done: (rows: unknown) => unknown, failed: (e: unknown) => unknown) =>
+              (target as PromiseLike<unknown>)
+                .then(async (rows) => {
+                  if (++answered === k) await after();
+                  return rows;
+                })
+                .then(done, failed);
+          }
+          return (...args: unknown[]) => builder(value.apply(target, args) as object);
+        },
+      });
+    const bound = (target: object, key: string | symbol) => {
+      const value = Reflect.get(target, key) as unknown;
+      return typeof value === "function" ? value.bind(target) : value;
+    };
+    const hooked = (tx: object) =>
+      new Proxy(tx, {
+        get: (target, key) =>
+          key === "select"
+            ? (...args: unknown[]) =>
+                builder((bound(target, key) as (...a: unknown[]) => object).apply(target, args))
+            : bound(target, key),
+      });
+    const db = new Proxy(t.app, {
+      get: (target, key) =>
+        key === "transaction"
+          ? (work: (tx: unknown) => Promise<unknown>) =>
+              target.transaction((tx) => work(hooked(tx)))
+          : bound(target, key),
+    });
+    return { ...deps(), db: db as TestDatabase["app"] };
+  };
+
+  // Review S6: what a step stores and its end land while a page is read. A count that holds the end
+  // is one the page never polls past, so then the page holds the end and what was stored before it.
+  it("counts no event of a page read whose events or answers it does not hold", async () => {
+    let tornAt = 0;
+    for (let k = 1; k <= 40; k++) {
+      const a = await create(`run-torn-${k}@example.com`);
+      const id = await claimed(a, "positioning");
+      let fired = false;
+      const reader = businessService(
+        torn(k, async () => {
+          fired = true;
+          await positioningService(deps()).choose(a.headers, a.workspaceId, {
+            projectId: a.projectId,
+            kind: "skipped",
+          });
+          await end(a, id);
+        }),
+      );
+      const page = await reader.open(a.headers, a.workspaceId, a.projectId);
+      if (!fired) break;
+      tornAt = k;
+      if (page.run.count < 3) continue;
+      expect(page.run.events.at(-1), `after select ${k}`).toMatchObject({ kind: "ended" });
+      expect(page.positioning.choice, `after select ${k}`).not.toBeNull();
+    }
+    expect(tornAt).toBeGreaterThan(8);
+  }, 120_000);
+
+  // Review SEC-3: a press on an offer is stored only over the events its view saw.
+  it("adds nothing when an event landed between the offer's view and its press", async () => {
+    const a = await create("run-offer@example.com", false);
+    await startedWith(a, ["positioning"]);
+    const add = (seen: number) =>
+      run.set(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        to: "on",
+        add: ["brand"],
+        seen,
+      });
+    await set(a, "stopped");
+    expect(await add(1)).toEqual(NOT_NOW);
+    expect(await kindsOf(a)).toEqual(["started", "stopped"]);
+    expect(await add(2)).toEqual({ status: "set" });
+    expect(await kindsOf(a)).toEqual(["started", "stopped", "started"]);
+  });
+
+  // Review SEC-4: the newest switch and the newest claims are found by their own indexes.
+  it("finds the newest rows by the two partial indexes among many", async () => {
+    const a = await create("run-index@example.com");
+    const intakeId = (await open(a)).intakeId;
+    await t.admin.execute(sql`
+      insert into business_run_event (id, workspace_id, intake_id, kind, step, "by", created_by)
+      select 'idx-' || n, ${a.workspaceId}, ${intakeId}, 'claimed', 'logo', 'person', 'u'
+      from generate_series(1, 5000) n`);
+    await t.admin.execute(sql`analyze business_run_event`);
+    const usedOf = async () =>
+      new Map(
+        [
+          ...(await t.admin.execute(sql`
+            select indexrelname as name, idx_scan::int as scans
+            from pg_stat_user_indexes where relname = 'business_run_event'`)),
+        ].map((row) => [row.name as string, row.scans as number]),
+      );
+    await vi.waitFor(
+      async () => {
+        const used = await usedOf();
+        expect(used.get("business_run_event_switch_idx")).toBeGreaterThan(0);
+        expect(used.get("business_run_event_claim_idx")).toBeGreaterThan(0);
+      },
+      { timeout: 10_000, interval: 200 },
+    );
   }, 60_000);
 
   it("lets a person claim while the run is stopped or was never started, and starts nothing", async () => {

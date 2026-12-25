@@ -219,6 +219,12 @@ export type RunEstimate =
   { ok: true; microUsd: number; cents: number } | { ok: false; reason: "no-price" };
 
 /**
+ * Millionths of a US dollar as whole US cents, rounded up: the one rounding of a cost a person
+ * reads, so no line says less than the spend cap counts.
+ */
+export const centsRoundedUp = (microUsd: number): number => Math.ceil(microUsd / 10_000);
+
+/**
  * The cost of the steps in millionths of a US dollar, each step counted once. `formRead` adds the
  * reading of the form, for the line beside the send button. Fails closed when the logo has no price.
  */
@@ -236,7 +242,7 @@ export function runEstimate(
       microUsd += RUN_TEXT_ESTIMATES[step].microUsd;
     }
   }
-  return { ok: true, microUsd, cents: Math.ceil(microUsd / 10_000) };
+  return { ok: true, microUsd, cents: centsRoundedUp(microUsd) };
 }
 
 export interface RunView {
@@ -249,7 +255,10 @@ export interface RunView {
   steps: RunStepView[];
   /** The step the run claims now, if any. */
   next: RunStepId | null;
-  /** The steps not yet agreed that would fill something, with their cost. */
+  /**
+   * The steps not yet agreed that would fill something, with their cost. None while the run is
+   * stopped: go on comes first, so a press on an offer never lifts a stop.
+   */
   offer: null | { steps: RunStepId[]; microUsd: number; cents: number };
 }
 
@@ -287,7 +296,7 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
     steps.filter((s) => s.state === "running").flatMap((s) => RUN_STEPS[s.id].fills),
   );
   const offered: RunStepId[] = [];
-  for (const s of steps) {
+  for (const s of state === "stopped" ? [] : steps) {
     const step = RUN_STEPS[s.id];
     const open =
       !agreed.includes(s) &&

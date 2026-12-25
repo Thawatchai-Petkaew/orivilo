@@ -513,10 +513,10 @@ describe("a round, in order", () => {
     });
     expect(round?.draftIds).toHaveLength(4);
 
-    // One unit of `logo-image` before the first `fetch`, and the spend check given 213,600.
+    // One unit of `logo-image` before the first `fetch`, and the spend check given 223,680.
     expect(state.consumed).toEqual(["logo-image:u:P"]);
     expect(state.order.indexOf("consume")).toBeLessThan(state.order.indexOf("fetch"));
-    expect(state.estimates).toEqual([213_600]);
+    expect(state.estimates).toEqual([223_680]);
     expect(state.checkedIn).toEqual(["ws-1"]);
 
     // The round row: requested 4, returned 4, the estimate, the reported sum, the frame, the model,
@@ -527,7 +527,7 @@ describe("a round, in order", () => {
       adapter: { id: "openrouter-image", version: "1" },
       promptVersion: "logo-image-2",
       requested: 4,
-      estimateMicroUsd: 213_600,
+      estimateMicroUsd: 223_680,
       reportedMicroUsd: 4 * COST_MICRO,
     });
     expect(round?.returned).toBe(4);
@@ -608,11 +608,11 @@ describe("a round, in order", () => {
     vi.restoreAllMocks();
   }, 2_000);
 
-  it("gives the round one deadline of 65.32 seconds", async () => {
+  it("gives the round one deadline of 67.466 seconds", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     await draw();
-    expect(timeout.mock.calls).toEqual([[65_320]]);
-    expect(engine.LOGO_ROUND_ABORT_MS).toBe(65_320);
+    expect(timeout.mock.calls).toEqual([[67_466]]);
+    expect(engine.LOGO_ROUND_ABORT_MS).toBe(67_466);
     timeout.mockRestore();
   });
 
@@ -753,8 +753,8 @@ describe("round stopped", () => {
       steps: [{ outcome: "spend-cap", level: "warn" }],
     },
     {
-      name: "a total of 4,786,401 (W2)",
-      setup: () => (state.monthTotal = 4_786_401),
+      name: "a total of 4,776,321 (W2)",
+      setup: () => (state.monthTotal = 4_776_321),
       answer: { ok: false, error: "ai-spend-cap", code: "AI_SPEND_CAP", retryable: false },
       order: ROUND_ORDER,
       units: 1,
@@ -1487,9 +1487,9 @@ function filesUnder(dir: string, keep: (name: string) => boolean): string[] {
 // dropped; from here `logo-exposure-1` is held by the G3 raise condition (ADR 0018 accepted), not by
 // a test. The half below stays.
 describe("the board page", () => {
-  it("sets the board page's maxDuration to 90", () => {
+  it("sets the board page's maxDuration to 110", () => {
     const page = readFileSync(path.join(here, "[projectId]/page.tsx"), "utf8");
-    expect(page).toMatch(/^export const maxDuration = 90;$/m);
+    expect(page).toMatch(/^export const maxDuration = 110;$/m);
   });
 });
 

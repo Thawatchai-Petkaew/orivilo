@@ -2,7 +2,7 @@ import "server-only";
 import { logStep, runService } from "@orivilo/auth";
 import type { RunOutcome, RunStepId } from "@orivilo/intent-engine";
 import { draftBrand } from "../app/business/brand-draft-actions";
-import { draftColors } from "../app/business/color-draft-actions";
+import { draftColors } from "./color-door";
 import { drawLogoDrafts } from "../app/business/logo-actions";
 import { draftPositioning } from "../app/business/positioning-actions";
 import { accessDeps } from "./auth";

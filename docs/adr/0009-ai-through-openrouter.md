@@ -329,4 +329,11 @@ Points 1 to 9 and the additions above stay as written. This one builds on the ad
 - **The exit test.** The job ships when `color-draft-eval.test.ts` passes: every recording is from the pinned model and replays to a draft or a refused answer; no kept offer holds its case's marker in a hex, a name or a reason; every answered ordinary case keeps at least two offers; every kept offer has its marks, each naming who made it. For the MVP one AI reviewer marks, labelled "Marked by an AI agent, not a person." No claim that the colours fit.
 - **Not chosen.** The cheaper `anthropic/claude-haiku-5.5`: no recorded set shows its Thai or its exact quotes. Asking for three: one bad colour would then cost the person a choice. Sending the competitors' colours: code measures a crowd, a model never claims one.
 
-Confirmation: not confirmed yet; follow-up: PR 1 of ORV-363, where `openrouter.test.ts` pins `AI_MODELS["color-draft"]`, `color-draft.test.ts` › "untrusted input" asserts the request's contents, `color-draft-actions.test.ts` fails when a draft is sent as agreed, when a stopped call stores a row or when the same basis makes a second call, `anthropic-direct.test.mjs` › "recorder only" still passes, and `color-draft-eval.test.ts` replays the recorded set; then the `security` review of that PR.
+Confirmation: not confirmed yet; follow-up: PR 1 of ORV-363, where `openrouter.test.ts` pins `AI_MODELS["color-draft"]`, `color-draft.test.ts` › "untrusted input" asserts the request's contents, `color-door.test.ts` fails when a draft is sent as agreed, when a stopped call stores a row or when the same basis makes a second call, `anthropic-direct.test.mjs` › "recorder only" still passes, and `color-draft-eval.test.ts` replays the recorded set; then the `security` review of that PR.
+
+## Addition, 2026-12-25 (ORV-364): one more pair on the closed list of drafts that may feed a prompt
+
+- **`color-draft` into `logo-image`.** What goes in is the six hex digits of the offer that stands as a draft, and a plain colour word that code works out from them. The offer's name, its reason and its quote never go in. The conditions of the list hold: the draft is stored, read and checked on the server, and the round's frame records that its colour was a draft.
+- ADR 0018, addition of 2026-12-24 (ORV-364), asks for this line. The job `color-draft` itself comes with ORV-363.
+
+Confirmation: `packages/intent-engine/src/business/logo-image.test.ts` fails when any other text of an offer reaches a prompt.

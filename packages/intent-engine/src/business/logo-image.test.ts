@@ -697,9 +697,9 @@ describe("values are data (T3, row 2)", () => {
 });
 
 describe("the estimate (T4, row 4)", () => {
-  it("is 213,600 millionths of a US dollar for a pinned round of 4, and 854,400 for 16", () => {
-    expect(estimateRound("logo-image", 4)).toEqual({ ok: true, microUsd: 213_600 });
-    expect(estimateRound("logo-image", 16)).toEqual({ ok: true, microUsd: 854_400 });
+  it("is 223,680 millionths of a US dollar for a pinned round of 4, and 894,720 for 16", () => {
+    expect(estimateRound("logo-image", 4)).toEqual({ ok: true, microUsd: 223_680 });
+    expect(estimateRound("logo-image", 16)).toEqual({ ok: true, microUsd: 894_720 });
     expect(estimateRound("logo-image", 0)).toEqual({ ok: true, microUsd: 0 });
   });
 
@@ -926,7 +926,7 @@ describe("one round (T6, row 6)", () => {
 
   it("holds the constants of the round", () => {
     expect(LOGO_ROUND_REQUESTS).toBe(4);
-    expect(LOGO_ROUND_ABORT_MS).toBe(65_320);
+    expect(LOGO_ROUND_ABORT_MS).toBe(67_466);
     expect(LOGO_IMAGE_ADAPTER).toEqual({ id: "openrouter-image", version: "1" });
   });
 });

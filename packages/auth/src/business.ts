@@ -258,6 +258,9 @@ export function businessService(deps: AccessDeps) {
           .limit(1);
         if (!row) throw new BusinessError("not-found");
         const intake = storedIntakeOfRow(row);
+        // Read before what the steps store, so the count never holds the end of a step whose
+        // result the page does not (review S6).
+        const run = await readRun(tx, workspaceId, row.id);
         const [saved] = await tx
           .select()
           .from(businessReading)
@@ -344,7 +347,7 @@ export function businessService(deps: AccessDeps) {
           draftModels: await readDraftModels(tx, workspaceId, foundation),
           foundation,
           logo,
-          run: await readRun(tx, workspaceId, row.id),
+          run,
         };
       });
     },
