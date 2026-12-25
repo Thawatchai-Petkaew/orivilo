@@ -1,12 +1,6 @@
 "use client";
 
-import type {
-  AxisValue,
-  BusinessView,
-  EntryRequest,
-  PersonalityAxis,
-  RunStepId,
-} from "@orivilo/intent-engine";
+import type { BusinessView, RunStepId } from "@orivilo/intent-engine";
 import { useNodesInitialized, useReactFlow, useStore, useStoreApi } from "@xyflow/react";
 import {
   useEffect,
@@ -17,7 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { RUN_STEPS } from "@orivilo/intent-engine";
+import { keepRequestOf, RUN_STEPS } from "@orivilo/intent-engine";
 import {
   type BoardNode,
   Button,
@@ -37,6 +31,7 @@ import {
   BusinessNodeView,
   type PositioningControls,
   type PositioningEditor,
+  positioningAnswerOf,
 } from "./business-node-view";
 import { BoardFollows, type PartAim, type StepAim } from "./board-follows";
 import {
@@ -320,37 +315,6 @@ function gateLineOf(
   return foundation.gatePassed ? m.business.coreIdea.gatePassed : m.business.state.gate;
 }
 
-/** The person's out of date answer as it is, to be stored again (D29); null where there is none. */
-function sameAnswerOf(node: BusinessView["foundation"][number]) {
-  if (node.standing.is !== "changed" || node.standing.by !== "person") return null;
-  if (node.id === "identity-frame" && node.axes !== null) {
-    const axes = Object.fromEntries(node.axes.map((a) => [a.axis, a.value])) as Record<
-      PersonalityAxis,
-      AxisValue
-    >;
-    return {
-      node: node.id,
-      kind: "given",
-      payload: {
-        axes,
-        ...(node.person === null ? {} : { person: node.person }),
-        ...(node.never === null ? {} : { never: node.never }),
-      },
-    } satisfies EntryRequest;
-  }
-  if (node.id === "core-idea" && node.statement !== null) {
-    return {
-      node: node.id,
-      kind: "written",
-      payload: {
-        statement: node.statement.text,
-        ...(node.remember === null ? {} : { remember: node.remember }),
-      },
-    } satisfies EntryRequest;
-  }
-  return null;
-}
-
 export function BusinessBoardScreen(props: BusinessBoardScreenProps) {
   const m = useMessages();
   if (props.access !== "ready") {
@@ -471,8 +435,10 @@ function ReadyBoard({
     stepRecord(slotPress.step)?.state !== "running"
   )
     setSlotPress(null);
-  /** The step whose answer the slot's "keep" is saving. */
-  const [kept, setKept] = useState<FoundationId | null>(null);
+  /** The step whose answer the slot's "keep" was pressed for, until something else is done. */
+  const [kept, setKept] = useState<string | null>(null);
+  /** The kept logo was not stored. */
+  const [keepLost, setKeepLost] = useState(false);
   if (phaseNow !== null && phaseNow !== runPhase) setRunPhase(phaseNow);
   /** The person moved the board: the run's frames leave it where it is. */
   const moved = useRef(false);
@@ -525,8 +491,9 @@ function ReadyBoard({
     setSeenView(view);
     const saved = savedOffScreen(seenView, view, editors, openedId, foundation?.outcomes);
     if (saved.length > 0) setEditors(without(editors, saved));
-    const gate = view.positioning.gate;
-    if (openedId !== "positioning" && (gate === "given" || gate === "confirmed")) setEditor(null);
+    const refused = positioning?.failure !== undefined || positioning?.problem != null;
+    const answer = positioningAnswerOf(view.positioning);
+    if (editor !== null && editorDone(editor, answer, refused)) setEditor(null);
   }
   const unsaved = (id: string) =>
     id !== openedId &&
@@ -591,6 +558,7 @@ function ReadyBoard({
   const [framing, setFraming] = useState(true);
   const openStep = (from: StepAim["from"]) => (id: string) => {
     setFraming(false);
+    setKept(null);
     setOpen((now) => ({ id, from, seq: (now?.seq ?? 0) + 1 }));
   };
   // Closing drops the last failure lines; typed text stays.
@@ -726,11 +694,19 @@ function ReadyBoard({
   }, [beside]);
 
   // A button of the run left with focus in it: to the step's text, or to the button of the region
-  // that stands in its place.
+  // that stands in its place. The keep button hands it to the step's title.
   const handOver = () =>
     requestAnimationFrame(() => {
       const active = document.activeElement;
       if (active !== document.body && !active?.matches('[role="dialog"]')) return;
+      // The dialog holds its title outside the shell, the side panel inside.
+      const frame = shell.current?.closest('[role="dialog"]') ?? shell.current;
+      const heading = frame?.querySelector<HTMLElement>("h2");
+      if (kept !== null && kept === openId && heading) {
+        heading.tabIndex = -1;
+        heading.focus();
+        return;
+      }
       const region = shell.current?.querySelector<HTMLElement>('[role="region"]');
       (
         region ??
@@ -774,7 +750,17 @@ function ReadyBoard({
           elsewhere: positioning.pending == null && saving !== null,
           // While AI makes the options only that button waits (D27).
           making: making.has("positioning") && slotPress?.step !== "positioning",
-          onDraft: noBodyAi("positioning") ? undefined : positioning.onDraft,
+          // Over an out of date statement the slot holds the paid button (ORV-381).
+          onDraft:
+            noBodyAi("positioning") || (run !== undefined && view.positioning.stale)
+              ? undefined
+              : positioning.onDraft,
+          // A refused "keep" is said in the slot, where it was pressed.
+          failure: kept === "positioning" ? undefined : positioning.failure,
+          onChoose: (choice) => {
+            setKept(null);
+            positioning.onChoose(choice);
+          },
           editor,
           onEditor: setEditor,
           chosen,
@@ -818,21 +804,59 @@ function ReadyBoard({
   const gateLine = gateLineOf(m, opened, openedFoundation);
   const pathAt = (PATH_NODES as readonly string[]).indexOf(openedId ?? "");
   const openStepId = openedId === undefined ? undefined : stepOfNode(openedId);
-  // "Keep it as it is" stores the person's own words again, with what they rest on now (D29).
-  const keptEntry = openedFoundation === undefined ? null : sameAnswerOf(openedFoundation);
-  const keep =
-    foundation === undefined || keptEntry === null || editors[keptEntry.node] !== undefined
-      ? undefined
-      : () => {
-          if (saving !== null) return;
-          setAsked(keptEntry.node);
-          setKept(keptEntry.node);
-          foundation.onEnter(keptEntry, keptEntry.node);
-        };
+  // "Keep it as it is" stores the person's own answer again, with what it rests on now (`keep-1`).
+  const keepRequest =
+    openedId === undefined || openStepId === undefined
+      ? null
+      : keepRequestOf(view, openedId as PathNodeId);
+  const editingOpen =
+    openedId === "positioning"
+      ? editor !== null
+      : openedFoundation !== undefined && editors[openedFoundation.id] !== undefined;
+  const mayKeep =
+    keepRequest !== null &&
+    !editingOpen &&
+    (keepRequest.to === "positioning"
+      ? positioning
+      : keepRequest.to === "logo"
+        ? logo
+        : foundation) !== undefined;
+  const keepSaving =
+    openedId === "positioning"
+      ? positioning?.pending === "saving"
+      : openedId === "logo-mark"
+        ? logoRun.picking
+        : saving === "saving";
+  const keep = () => {
+    const busy = saving !== null || positioning?.pending != null || logoRun.picking;
+    if (keepRequest === null || openedId === undefined || busy) return;
+    setKept(openedId);
+    setKeepLost(false);
+    if (keepRequest.to === "positioning") {
+      setChosen(null);
+      positioning?.onChoose(keepRequest.choice);
+    } else if (keepRequest.to === "foundation") {
+      setAsked(keepRequest.entry.node as FoundationId);
+      foundation?.onEnter(keepRequest.entry, keepRequest.entry.node as FoundationId);
+    } else {
+      setLogoRun((run) => ({ ...run, pickFailed: null, picking: true }));
+      void logo
+        ?.onPick(keepRequest.draftId)
+        .catch(() => ({ kind: "failed" }) as const)
+        .then((result) => setKeepLost(result.kind === "failed"))
+        .finally(() => setLogoRun((run) => ({ ...run, picking: false })));
+    }
+  };
   const keptFailure =
-    openedFoundation !== undefined && kept === openedFoundation.id
-      ? foundation?.outcomes?.[openedFoundation.id]?.failure
-      : undefined;
+    kept === null || kept !== openedId
+      ? undefined
+      : kept === "positioning"
+        ? positioning?.failure
+        : kept === "logo-mark"
+          ? keepLost
+            ? m.business.logoMark.errors.pickFailed
+            : undefined
+          : foundation?.outcomes?.[kept as FoundationId]?.failure;
   const slot =
     openedId === undefined || standingOf(view, openedId) === undefined ? null : (
       <NodeSlot
@@ -843,6 +867,7 @@ function ReadyBoard({
           run === undefined
             ? undefined
             : (press) => {
+                setKept(null);
                 setSlotPress({ ...press, id: openedId });
                 run.onStep(press.step);
               }
@@ -850,8 +875,9 @@ function ReadyBoard({
         busy={run?.busy}
         pressed={slotPress?.id === openedId ? slotPress : null}
         failure={run?.failure?.step === openStepId ? run?.failure?.line : keptFailure}
-        onKeep={keep}
-        keeping={kept !== null && kept === openedId && saving === "saving"}
+        onKeep={mayKeep ? keep : undefined}
+        keeping={kept !== null && kept === openedId && keepSaving}
+        kept={kept !== null && kept === openedId}
         onLook={run?.onGo}
       />
     );
@@ -909,11 +935,7 @@ function ReadyBoard({
         step={step}
         view={view}
         shown={openedId}
-        editing={
-          openedId === "positioning"
-            ? editor !== null
-            : openedFoundation !== undefined && editors[openedFoundation.id] !== undefined
-        }
+        editing={editingOpen}
         guidebookHref={guidebookHref}
         onNext={openStep("list")}
       />

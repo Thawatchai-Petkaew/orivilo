@@ -12672,7 +12672,8 @@ Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
 Your words, placed here by fixed rules. Not read by AI.
 Positioning statement
 The only cafe on the canal that roasts its beans fresh each morning for the old town's workers.
-Written by you."
+Written by you.
+Edit"
 `;
 
 exports[`the words of the node views, en > positioning agreed positioning read > en: positioning agreed positioning read 1`] = `
@@ -13178,7 +13179,8 @@ Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
 Your words, placed here by fixed rules. Not read by AI.
 Positioning statement
 <img src=x onerror=alert(1)>
-Written by you."
+Written by you.
+Edit"
 `;
 
 exports[`the words of the node views, en > positioning hostile positioning read > en: positioning hostile positioning read 1`] = `
@@ -13300,7 +13302,8 @@ Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
 Your words, placed here by fixed rules. Not read by AI.
 Positioning statement
 บริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิท
-Written by you."
+Written by you.
+Edit"
 `;
 
 exports[`the words of the node views, en > positioning long positioning read > en: positioning long positioning read 1`] = `
@@ -13663,7 +13666,7 @@ Positioning statement
 Your business answers changed after you agreed to this. Check it again.
 The only cafe on the canal that roasts its beans fresh each morning for the old town's workers.
 Draft options from my answers
-Write my own
+Edit
 Skip for now"
 `;
 
@@ -25128,7 +25131,8 @@ exports[`the words of the node views, th > positioning agreed positioning contro
 คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
 ข้อความจุดยืน
 คาเฟ่ริมคลองเพียงแห่งเดียวที่คั่วเมล็ดกาแฟสดทุกเช้าในร้านให้คนทำงานย่านเมืองเก่า
-คุณเขียนเอง"
+คุณเขียนเอง
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > positioning agreed positioning read > th: positioning agreed positioning read 1`] = `
@@ -25634,7 +25638,8 @@ exports[`the words of the node views, th > positioning hostile positioning contr
 คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
 ข้อความจุดยืน
 <img src=x onerror=alert(1)>
-คุณเขียนเอง"
+คุณเขียนเอง
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > positioning hostile positioning read > th: positioning hostile positioning read 1`] = `
@@ -25756,7 +25761,8 @@ exports[`the words of the node views, th > positioning long positioning controls
 คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
 ข้อความจุดยืน
 บริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิท
-คุณเขียนเอง"
+คุณเขียนเอง
+แก้ไข"
 `;
 
 exports[`the words of the node views, th > positioning long positioning read > th: positioning long positioning read 1`] = `
@@ -26119,7 +26125,7 @@ exports[`the words of the node views, th > positioning stale positioning control
 คำตอบเรื่องธุรกิจของคุณเปลี่ยนไปหลังจากที่คุณเห็นชอบข้อนี้ โปรดตรวจสอบอีกครั้ง
 คาเฟ่ริมคลองเพียงแห่งเดียวที่คั่วเมล็ดกาแฟสดทุกเช้าในร้านให้คนทำงานย่านเมืองเก่า
 ร่างตัวเลือกจากคำตอบของฉัน
-เขียนเอง
+แก้ไข
 ข้ามไปก่อน"
 `;
 

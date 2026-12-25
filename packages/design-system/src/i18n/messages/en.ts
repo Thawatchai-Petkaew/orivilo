@@ -1211,6 +1211,13 @@ export const en: Messages = {
       draftFirst: "Let AI draft, about {amount}",
       keep: "Keep it as it is",
       newIdeas: "New ideas from AI are under your answer",
+      inUse: "In use",
+      replaces: "The new set replaces this one",
+      together: "Personality and Core idea come from one draft",
+      draftingSet: "Drafting a new set",
+      newSet: "A new set is here",
+      kept: "Kept as it is",
+      lookFirst: "Look at {node} first. This one may need nothing then.",
     },
     next: {
       title: "Next step",

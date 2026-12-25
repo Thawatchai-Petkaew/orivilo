@@ -300,7 +300,7 @@ describe("NodeSlot: the panel's state line (rows 7, 10)", () => {
     expect(out).toContain('role="status"');
     expect(out).toContain('data-node-state="awaitingChoice"');
     expect(out).toContain("รอให้คุณเลือก");
-    expect(out).not.toContain("<button");
+    expect(slotHtml("done", "positioning", "th", false)).not.toContain("<button");
   });
   // D16: where the draw button is the slot's, the line about the next colour stands beside it.
   it("names a drafted colour before the paid draw over a black on white round", () => {
@@ -780,5 +780,164 @@ describe("the brand words' node", () => {
       state: "failed",
       reason: m.business.verbal.failed,
     });
+  });
+});
+
+describe("NodeSlot: a new set, and an answer kept as it is (ORV-381 tech notes section 6)", () => {
+  const panel = th.business.panel;
+  const slot = (view: BusinessView, id: string, props: object = {}) =>
+    html(createElement(NodeSlot, { view, id, held: free, onRun: () => {}, ...props }));
+  /** The sentences of the slot, and its buttons as `variant: words`. */
+  const read = (markup: string) => ({
+    lines: [...markup.matchAll(/<p class="text-[^"]*"[^>]*>(.*?)<\/p>/g)]
+      .map((found) => (found[1] ?? "").replace(/<[^>]*>/g, ""))
+      .slice(0),
+    buttons: [...markup.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(
+      ([, attributes = "", words = ""]) =>
+        `${/data-variant="(\w+)"/.exec(attributes)?.[1]}: ${words.replace(/<span role="status".*?<\/span>/, "").replace(/<[^>]*>/g, "")}`,
+    ),
+  });
+  const of = (moment: RunMoment, id: string, props?: object) =>
+    read(slot(runFixture("th", moment), id, props));
+  const AGAIN = "ghost: ร่างใหม่ ราว US$0.01";
+
+  it("offers a new set quietly under an answer, which stays", () => {
+    const said = of("chosen", "positioning");
+    expect(said.buttons).toEqual([AGAIN]);
+    expect(said.lines).toContain(panel.keeps);
+    expect(said.lines).not.toContain(panel.replaces);
+    // Nothing waits for it, so opening the step never lands on it.
+    const markup = slot(runFixture("th", "chosen"), "positioning");
+    expect(markup).toContain("data-slot-quiet");
+    expect(markup).not.toContain("data-slot-action");
+  });
+
+  it("says that a new set replaces one nobody has answered", () => {
+    const said = of("done", "positioning");
+    expect(said.buttons).toEqual([AGAIN]);
+    expect(said.lines).toContain(panel.replaces);
+    expect(said.lines).not.toContain(panel.together);
+  });
+
+  it("says that the personality and the core idea come together, while both are drafts", () => {
+    for (const id of ["identity-frame", "core-idea"])
+      expect(of("chosen", id).lines).toContain(panel.together);
+    // The person gave the personality: the core idea alone is drafted.
+    const given = withNode(runFixture("th", "chosen"), "identity-frame", {
+      standing: { is: "person", by: "person", again: null, waitsFor: [] },
+    });
+    expect(read(slot(given, "core-idea")).lines).not.toContain(panel.together);
+  });
+
+  it("asks for the first draft beside words of the person's own", () => {
+    const said = of("ownWords", "positioning");
+    expect(said.buttons).toEqual(["ghost: ให้ AI ร่าง ราว US$0.01"]);
+    expect(said.lines).toContain(panel.keeps);
+  });
+
+  it("draws none for the colour, whose offers its view does not show", () => {
+    const view = runFixture("th", "done");
+    const colour = view.foundation.find((n) => n.id === "color");
+    expect(colour?.controls).toContain("draftAgain");
+    expect(slot(view, "color")).not.toContain("<button");
+    // Out of date, its "keep" is in its own view too (ORV-389).
+    const moved = withNode(view, "color", {
+      standing: { is: "changed", by: "person", again: null, waitsFor: [] },
+    });
+    expect(slot(moved, "color", { onKeep: () => {} })).not.toContain(panel.keep);
+  });
+
+  it("draws none where a press could not work, and none that no one can take", () => {
+    const view = runFixture("th", "chosen");
+    const run = view.run as NonNullable<BusinessView["run"]>;
+    const steps = (part: object) => ({
+      ...view,
+      run: {
+        ...run,
+        steps: run.steps.map((s) => (s.id === "positioning" ? { ...s, ...part } : s)),
+      },
+    });
+    expect(slot(steps({ held: true }), "positioning")).not.toContain("<button");
+    expect(slot(steps({ reason: "ai-not-configured" }), "positioning")).not.toContain("<button");
+    expect(slot(view, "positioning", { onRun: undefined })).not.toContain(panel.keeps);
+  });
+
+  it("keeps the answer in view with no ring while the set is made", () => {
+    const view = runFixture("th", "againDrafting");
+    expect(nodeMarkOf(view, "positioning", free).kind).toBe("settled");
+    const said = of("againDrafting", "positioning");
+    expect(said.buttons).toEqual([AGAIN]);
+    expect(said.lines).toEqual(expect.arrayContaining([panel.draftingSet, panel.keeps]));
+    expect(slot(view, "positioning")).toContain("data-loading");
+    // With no answer from the server nothing claims to be working.
+    const lost = slot(view, "positioning", { held: { halted: "unreachable", pending: null } });
+    expect(lost).not.toContain(panel.draftingSet);
+  });
+
+  it("says why a set did not come, over the answer that stays", () => {
+    const said = of("againFailed", "positioning");
+    expect(said.lines).toContain(th.business.run.failed);
+    expect(said.buttons).toEqual([AGAIN]);
+    // The job takes a given personality as settled: a set that did not come says nothing there.
+    const brand = withNode(runFixture("th", "redraftFailed"), "identity-frame", {
+      standing: { is: "person", by: "person", again: null, waitsFor: [] },
+    });
+    expect(slot(brand, "identity-frame")).not.toContain(th.business.run.failed);
+  });
+
+  it("puts the free press before the paid one on an answer that is out of date", () => {
+    const keep = { onKeep: () => {} };
+    expect(of("oldAnswers", "positioning", keep).buttons).toEqual([
+      "secondary: ใช้ตามเดิม",
+      "primary: ร่างใหม่ ราว US$0.01",
+    ]);
+    expect(of("repicked", "logo-mark", keep).buttons).toEqual([
+      "secondary: ใช้ตามเดิม",
+      "primary: วาดใหม่ ราว US$0.23",
+    ]);
+    expect(of("repicked", "identity-frame", keep).buttons).toEqual(["secondary: ใช้ตามเดิม"]);
+    // The paid one waits for the save.
+    const saving = slot(runFixture("th", "repicked"), "core-idea", { ...keep, keeping: true });
+    expect(saving.match(/<button[^>]*aria-disabled="true"/g)).toHaveLength(2);
+  });
+
+  it("sends the person to the positioning first while that is out of date too", () => {
+    for (const id of ["identity-frame", "core-idea"]) {
+      const said = of("oldAnswers", id);
+      expect(said.lines).toContain("ดู จุดยืน ก่อน โนดนี้อาจไม่ต้องแก้");
+      expect(said.buttons).toEqual([]);
+    }
+    expect(of("oldAnswers", "positioning").lines.join()).not.toContain("ก่อน โนดนี้");
+    expect(of("repicked", "core-idea").lines.join()).not.toContain("ก่อน โนดนี้");
+  });
+
+  it("sends AI's own draft nowhere first: there is no answer to keep", () => {
+    const drafted = withNode(runFixture("th", "oldAnswers"), "core-idea", {
+      standing: { is: "changed", by: "ai", again: null, waitsFor: [] },
+    });
+    expect(slot(drafted, "core-idea")).not.toContain("ก่อน โนดนี้");
+  });
+
+  it("asks for another set quietly over an out of date answer whose new set is there", () => {
+    const old = runFixture("th", "oldAnswers");
+    const { options } = runFixture("th", "againDrafted").positioning;
+    const view: BusinessView = {
+      ...old,
+      positioning: {
+        ...old.positioning,
+        options,
+        controls: ["keep", "pick", "edit", "draftAgain", "skip"],
+      },
+    };
+    const said = read(slot(view, "positioning", { onKeep: () => {} }));
+    expect(said.buttons).toEqual(["secondary: ใช้ตามเดิม", AGAIN]);
+    expect(said.lines.filter((line) => line === panel.keeps)).toHaveLength(1);
+  });
+
+  it("says once that the answer was kept, and nothing of it while it is still out of date", () => {
+    const kept = of("chosen", "positioning", { kept: true });
+    expect(kept.lines).toContain(panel.kept);
+    expect(kept.lines).not.toContain(panel.keeps);
+    expect(of("oldAnswers", "positioning", { kept: true }).lines).not.toContain(panel.kept);
   });
 });

@@ -78,9 +78,10 @@ export function CoreIdeaView({
   const [wasAnswer, setWasAnswer] = useState(answer);
   const [hadOptions, setHadOptions] = useState(node.options !== null);
   const [wasSkipped, setWasSkipped] = useState(node.skipped);
-  // Drafted again under the person's own out of date answer (D28): the engine offers `pick` there
-  // only once the stored draft rests on what holds now.
-  const again = answer !== null && node.controls.includes("pick");
+  // The drafts stay under an answer (ORV-381). Drafted again under one that is out of date, on what
+  // holds now (D28), they are new ideas and say so.
+  const under = answer !== null && node.options !== null;
+  const again = under && node.newIdeas;
   const [hadAgain, setHadAgain] = useState(again);
   const newIdeasLine = useRef<HTMLParagraphElement>(null);
 
@@ -149,7 +150,7 @@ export function CoreIdeaView({
     if (subject && region) revealSubject(region, subject);
   }, [focus]);
 
-  const options = answer === null || again ? node.options : null;
+  const options = node.options;
   // An editor whose save landed is no editor.
   const editor =
     controls?.editor?.node === "core-idea" &&
@@ -204,7 +205,7 @@ export function CoreIdeaView({
     if (options === null || item === undefined) return;
     open({
       node: "core-idea",
-      remember: "",
+      remember: node.remember ?? "",
       statement: item.statement,
       draft: { id: options.id, option: n },
     });
@@ -218,11 +219,11 @@ export function CoreIdeaView({
   const cancel = () => {
     if (busy) return;
     close(
-      answer !== null
-        ? { target: "opener", choice: "change" }
-        : editing === null
-          ? { target: "opener", choice: "writeOwn" }
-          : { target: "opener", choice: "edit", option: editing },
+      editing !== null
+        ? { target: "opener", choice: "edit", option: editing }
+        : answer !== null
+          ? { target: "opener", choice: "change" }
+          : { target: "opener", choice: "writeOwn" },
     );
   };
   const draft = () => {
@@ -236,7 +237,12 @@ export function CoreIdeaView({
     controls.onEnter({
       node: "core-idea",
       kind: "written",
-      payload: { statement: item.statement, draft: { id: options.id, option: n } },
+      payload: {
+        statement: item.statement,
+        // Their answer to the other question is not what this press is about: it stays.
+        ...(node.remember === null ? {} : { remember: node.remember }),
+        draft: { id: options.id, option: n },
+      },
     });
   };
   const skip = () => {
@@ -254,7 +260,7 @@ export function CoreIdeaView({
       editor.statement.trim() === node.statement.text &&
       editor.remember.trim() === (node.remember ?? "");
     if (same && node.standing.is !== "changed") {
-      close({ target: "opener", choice: "change" });
+      cancel();
       return;
     }
     const checked = checkEntry({
@@ -473,21 +479,27 @@ export function CoreIdeaView({
                           <div className="mt-3">{saveAndCancel}</div>
                         ) : controls !== undefined && editing === null && offers("pick") ? (
                           <div className="mt-3 flex flex-wrap items-center gap-2">
-                            <Button
-                              id={`${ids}-pick-${item.n}`}
-                              variant="secondary"
-                              data-choice="pick"
-                              data-option={item.n}
-                              data-next-action={item.n === 1 && !again ? "" : undefined}
-                              aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
-                              aria-disabled={inert}
-                              loading={saving && pressed === `pick:${item.n}`}
-                              loadingLabel={m.business.positioning.saving}
-                              onClick={() => pick(item.n)}
-                            >
-                              {m.business.positioning.pick}
-                            </Button>
-                            {offers("edit") && !again ? (
+                            {node.inUse === item.n ? (
+                              <Badge size="sm" data-in-use="">
+                                {m.business.panel.inUse}
+                              </Badge>
+                            ) : (
+                              <Button
+                                id={`${ids}-pick-${item.n}`}
+                                variant="secondary"
+                                data-choice="pick"
+                                data-option={item.n}
+                                data-next-action={item.n === 1 && !under ? "" : undefined}
+                                aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
+                                aria-disabled={inert}
+                                loading={saving && pressed === `pick:${item.n}`}
+                                loadingLabel={m.business.positioning.saving}
+                                onClick={() => pick(item.n)}
+                              >
+                                {m.business.positioning.pick}
+                              </Button>
+                            )}
+                            {offers("edit") ? (
                               <Button
                                 id={`${ids}-edit-${item.n}`}
                                 variant="ghost"
@@ -592,11 +604,11 @@ export function CoreIdeaView({
     </>
   );
 
-  // Under an answer the new ideas come after its "Edit" (D28).
+  // Under an answer the ideas come after its "Edit" (D28).
   return (
     <>
       {fieldsBlock}
-      {(again ? ["controls", "options"] : ["options", "controls"]).map((part) => (
+      {(under ? ["controls", "options"] : ["options", "controls"]).map((part) => (
         <Fragment key={part}>{part === "options" ? optionsBlock : controlsBlock}</Fragment>
       ))}
     </>

@@ -182,7 +182,7 @@ const TABLE: Row[] = [
     line: null,
     row: rail.drafted,
     card: "รอคุณเห็นชอบจุดยืน",
-    slot: [],
+    slot: [m.business.panel.replaces, m.business.panel.together],
     alerts: [],
     never: [run.notStopped, run.notStoppedLine],
   },
@@ -347,7 +347,7 @@ const TABLE: Row[] = [
     line: null,
     row: rail.drafted,
     card: "รอคุณเห็นชอบจุดยืน",
-    slot: [],
+    slot: [m.business.panel.replaces, m.business.panel.together],
     alerts: [],
   },
   {

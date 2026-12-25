@@ -30,6 +30,8 @@ Board ─ open Positioning ─▶ viewer: state line, "What only you give", then
 Cancel in any editor ─▶ the state before the editor opened, focus back on the opener (N1)
 ```
 
+> Changed by ADR 0031 (ORV-381, 2026-12-26): with the gate `given` or `confirmed` the view offers "Edit", the drafts of the set with "Use this one", and a new set at its price.
+
 ## 2. Where it sits
 
 **View.** `business-node-view.tsx`, node `positioning` only. The section is the last child of the view's fields container (`div.flex.flex-col.gap-6`, unchanged), so it sits 24 px under the value field (measured 24 on every frame) and inside the first column of the two-column viewer at 1440 (672 px wide; the second column, "Still to ask", is untouched). At 360 the column is 282 px of text between x 33 and x 315 inside the 294 px region; the scroll bar sits at x 323 (row D3 of ORV-281 holds).

@@ -113,13 +113,14 @@ type StepOf = Omit<Step, "kind" | "node">;
 /** The step of one node, by the first row of `next-action-1` that matches it; null when none does. */
 function stepOfNode(view: BusinessView, id: PathNodeId): StepOf | null {
   if (id === "positioning") {
-    const { gate, skipped, controls } = view.positioning;
-    if (gate === "open" && !skipped) {
+    const { gate, skipped, stale, controls } = view.positioning;
+    // One that is out of date is never named: the line of the out of date steps leads there first.
+    if (gate === "open" && !skipped && !stale) {
       if (controls.includes("draft")) return { state: "N1", action: "business.positioning.draft" };
       if (!controls.includes("pick"))
         return { state: "N2", action: "business.positioning.writeOwn" };
     }
-    if (gate === "awaiting-choice" && controls.includes("pick")) {
+    if (gate === "awaiting-choice" && !stale && controls.includes("pick")) {
       return { state: "N3", action: "business.next.pickOption" };
     }
     return null;
@@ -208,7 +209,7 @@ function stepOfNode(view: BusinessView, id: PathNodeId): StepOf | null {
 function draftStepOf(view: BusinessView, id: PathNodeId) {
   if (id === "identity-frame" || id === "core-idea") {
     const node = foundationNode(view, id);
-    // `pick` is offered exactly while a draft is stored and nothing of the person's is.
+    // `pick` stays beside an answer too (ORV-381), so the state says that nothing is answered.
     if (node?.state !== "empty" || !node.controls.includes("pick")) return null;
     return id === "identity-frame"
       ? ({ state: "N4", action: "business.next.checkPersonality" } as const)

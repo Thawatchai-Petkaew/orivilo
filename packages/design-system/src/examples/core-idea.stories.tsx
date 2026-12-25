@@ -958,7 +958,9 @@ async function pickPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     statement,
     m.business.draft.chosen,
   ]);
-  await expect(choicesOf(v)).toEqual(["change"]);
+  // The three stay under the answer, and the one in use has no button to pick it (ORV-381).
+  await expect(choicesOf(v)).toEqual(["change", "pick", "edit", "edit", "pick", "edit"]);
+  await expect(textOf(optionEl(v, 2))).toContain(m.business.panel.inUse);
   // ORV-373 sign-off F7: in the editor the label stands under the idea it speaks of.
   await userEvent.click(choiceOf(v, "change"));
   const label = v.querySelector<HTMLElement>("[data-drafted-by]") as HTMLElement;
@@ -1105,7 +1107,7 @@ export const CoreIdeaArrivedElsewhere: Story = {
     await userEvent.click(canvasElement.querySelector("[data-elsewhere]") as HTMLElement);
     const { v: again } = await openCore(canvasElement, th);
     await expect(stateLineOf(again).dataset["nodeState"]).toBe("agreed");
-    await expect(textareasOf(again).map((t) => t.value)).toEqual(["", "ข้อความที่พิมพ์ไว้"]);
+    await expect(textareasOf(again).map((t) => t.value)).toEqual(["ข้อความที่พิมพ์ไว้"]);
     await userEvent.click(choiceOf(again, "save"));
     await waitFor(() => expect(again.querySelector("[data-editor]")).toBeNull());
     await expect(enter).toHaveBeenCalledTimes(1);

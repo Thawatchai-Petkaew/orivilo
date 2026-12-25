@@ -377,6 +377,8 @@ type FoundationArm =
       options: null | { id: string; modelId: string; items: DraftedIdea[] };
       /** The idea that is the answer now; null with none, after an edit and after a new set. */
       inUse: 1 | 2 | 3 | null;
+      /** The answer is out of date and the set under it was made on what holds now (ORV-374 D28). */
+      newIdeas: boolean;
       controls: Array<"draft" | "draftAgain" | "writeOwn" | "skip" | "pick" | "edit" | "keep">;
     })
   | (FoundationBase & {
@@ -917,6 +919,7 @@ function coreIdeaOf(
         ? null
         : { id: draft.id, modelId: draft.modelId, items: draft.options.map(ideaOf) },
     inUse: from?.as === "picked" && from.id === draft?.id ? from.option : null,
+    newIdeas: false, // `toBusinessView` says it, once the standing is known
     controls: draftControls("writeOwn", {
       answered: written !== null,
       write: allowed("written"),
@@ -1345,8 +1348,12 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
         return { ...node, standing, drafted: typographyValue.drafted };
       case "identity-frame":
         return { ...node, standing, controls: [...node.controls, ...keep(standing)] };
-      case "core-idea":
-        return { ...node, standing, controls: [...node.controls, ...keep(standing)] };
+      case "core-idea": {
+        // Only an answer over a set of now is out of date with nothing to draft again. Read before a
+        // running or a held step takes `again` away.
+        const newIdeas = standing.is === "changed" && standing.again === null;
+        return { ...node, standing, newIdeas, controls: [...node.controls, ...keep(standing)] };
+      }
       default:
         return { ...node, standing };
     }

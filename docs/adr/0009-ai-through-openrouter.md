@@ -365,3 +365,10 @@ Confirmation: not confirmed yet; follow-up: PR 1 of ORV-376, where `openrouter.t
 - ADR 0018, addition of 2026-12-24 (ORV-364), asks for this line. The job `color-draft` itself comes with ORV-363.
 
 Confirmation: `packages/intent-engine/src/business/logo-image.test.ts` puts text in the name, the reason and the quote of a drafted and of a picked offer and fails when any of it is in one of the four prompts (added with ORV-363).
+
+## Addition, 2026-12-26 (ORV-381): a person's press may pay for another set on the same answers
+
+- **"One draft per intake" and "one draft per intake and basis"** read from here on as ADR 0031, decisions 3 and 4: the run pays once for a basis, and a person's press may pay again, under `ai-read` and the spend cap each time.
+- The additions this changes are those of 2026-11-19 (ORV-292) and of 2026-12-24 and 2026-12-25 for `brand-draft` (ORV-362), the run (ORV-368), `color-draft` (ORV-363) and `verbal-draft` (ORV-376).
+
+Confirmation: `packages/intent-engine/src/business/run.test.ts` fails when a claim of the run, or one that has ended, pays again (`paysAgain`); the tests "draft again on the same answers" of the four doors in `apps/web` fail when a press answers the stored draft, or a run makes a second call.

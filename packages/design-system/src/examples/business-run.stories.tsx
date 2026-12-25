@@ -1464,8 +1464,10 @@ export const NewIdeasUnderTheAnswer: Story = {
       await expect(textOf(slotOf(panel))).toContain(th.business.panel.newIdeas);
       await expect(textOf(markOf(root, "core-idea"))).toContain(th.business.mark.openPick);
       await expect(panel.querySelectorAll('[data-choice="pick"]')).toHaveLength(3);
-      await expect(panel.querySelectorAll('[data-choice="edit"]')).toHaveLength(0);
-      await expect(aiButtons(panel)).toHaveLength(0);
+      await expect(panel.querySelectorAll('[data-choice="edit"]')).toHaveLength(3);
+      // The ideas are there: another set can be asked for, and nothing waits for it (ORV-381).
+      await expect(aiButtons(panel)).toHaveLength(1);
+      await expect(aiButtons(panel)[0]).toHaveAttribute("data-variant", "ghost");
       const edit = part(panel, '[data-choice="change"]').getBoundingClientRect();
       const ideas = part(panel, "[data-drafted-options]").getBoundingClientRect();
       await expect(ideas.top).toBeGreaterThanOrEqual(edit.bottom);
@@ -1620,10 +1622,8 @@ export const ThePressedButtonStays: Story = {
       await expect(slotOf(panel).querySelector(".ds-node__state .ds-spin")).not.toBeNull();
       next.click();
       await waitFor(() => expect(panel.querySelector("[data-new-ideas]")).not.toBeNull());
-      await waitFor(() =>
-        expect(document.activeElement).toBe(panel.querySelector("[data-new-ideas]")),
-      );
-      await expect(button.isConnected).toBe(false);
+      // The button stays for another set, so the focus stays on it (ORV-381).
+      await expect(document.activeElement).toBe(button);
     });
   },
 };

@@ -27,6 +27,7 @@ import {
 } from "./business-fixtures";
 import {
   answeredEntry,
+  CORE_IDEA_TEXT,
   coreIdeaEntry,
   givenEntry,
   nameEntry,
@@ -198,6 +199,11 @@ export type RunMoment =
   | "repicked"
   | "repickedDrafting"
   | "repickedDrafted"
+  | "againDrafting"
+  | "againDrafted"
+  | "againFailed"
+  | "ownWords"
+  | "oldAnswers"
   | "logoHeld"
   | "asked"
   | "redrawing"
@@ -222,6 +228,10 @@ type Spec = {
   draftedNow?: boolean;
   choice?: "own" | "another";
   entries?: (locale: Locale) => StoredEntry[];
+  /** The positioning is a second set, and the choice names the first one (ORV-381). */
+  secondSet?: boolean;
+  /** The positioning was given on answers that are not the newest. */
+  oldAnswers?: boolean;
   /** The person picked a logo: from the run's own round, or from one drawn on what is agreed now. */
   picked?: "drafts" | "agreed";
 };
@@ -266,7 +276,7 @@ const agreedAll = (locale: Locale): StoredEntry[] => {
   const given = givenEntry(PERSONALITY_ANSWERS[locale]);
   if (given.node !== "identity-frame" || given.kind !== "given")
     throw new Error("runFixture: no given personality");
-  const written = coreIdeaEntry(INTAKES[locale].ownIdea);
+  const written = coreIdeaEntry(INTAKES[locale].ownIdea, CORE_IDEA_TEXT[locale].remember);
   if (written.node !== "core-idea" || written.kind !== "written")
     throw new Error("runFixture: no written core idea");
   return [
@@ -407,6 +417,29 @@ const MOMENTS: Record<RunMoment, Spec> = {
     onGiven: true,
     draftedNow: true,
   },
+  // ORV-381: a new set over the agreed positioning, while it is made, once it is there and refused.
+  againDrafting: {
+    ...finished,
+    choice: "own",
+    events: [...finished.events, askedFor("positioning")],
+  },
+  againDrafted: { ...finished, choice: "own", secondSet: true },
+  againFailed: {
+    ...finished,
+    choice: "own",
+    events: [...finished.events, askedFor("positioning"), askedEnded("positioning")],
+  },
+  // The person wrote the positioning, and AI has drafted none.
+  ownWords: { ...finished, positioning: false, choice: "own" },
+  // The answers of the form changed after everything was settled: no set for them yet.
+  oldAnswers: {
+    ...finished,
+    positioning: false,
+    choice: "own",
+    oldAnswers: true,
+    entries: agreedAll,
+    picked: "agreed",
+  },
   // The logo failed, and the drafted core idea it rests on is out of date since.
   logoHeld: {
     events: [...afterBrand, claimed("logo"), ended("logo", "ai-failed")],
@@ -506,7 +539,12 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
   const intake = INTAKES[locale];
   const { value, ...rest } = intake.answers;
   const answers = spec.noValue ? rest : { ...rest, value };
-  const positioningDraft = spec.positioning ? POSITIONING_DRAFTS[locale] : null;
+  const firstSet = POSITIONING_DRAFTS[locale];
+  const positioningDraft = !spec.positioning
+    ? null
+    : spec.secondSet
+      ? { ...firstSet, id: "draft-second", options: [...firstSet.options].reverse() }
+      : firstSet;
   const brand = BRAND_DRAFTS[locale];
   // The draft rests on the positioning that goes on, as the brand job records it.
   const given = spec.onGiven ? givenEntry(PERSONALITY_ANSWERS[locale]) : null;
@@ -531,12 +569,12 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
       ? null
       : {
           id: "choice-picked",
-          intakeId: INTAKE_ID,
-          kind: "picked",
+          intakeId: spec.oldAnswers ? "older-answers" : INTAKE_ID,
           statement: POSITIONING_DRAFTS[locale].options[option - 1]?.statement ?? "",
-          draftId: POSITIONING_DRAFTS[locale].id,
-          option,
           createdAt: SAVED_AT,
+          ...(spec.positioning
+            ? { kind: "picked", draftId: POSITIONING_DRAFTS[locale].id, option }
+            : { kind: "written", draftId: null, option: null }),
         };
   // The colour step ran after the brand step and before the logo, on the values of that moment.
   // The boards with every answer settled hold the competitors' colours, so theirs is the rules'
@@ -577,7 +615,8 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
     verbalDraft,
     draftModels: { [BRAND_DRAFT_ID]: DRAFT_MODEL_ID },
     foundation: [
-      ...(spec.entries?.(locale) ?? []),
+      // On the same day as the drafts, so a press of the person's (`askedFor`) comes after them.
+      ...(spec.entries?.(locale) ?? []).map((entry) => ({ ...entry, createdAt: SAVED_AT })),
       // Where every step is settled, the drafted words are too.
       ...(spec.entries === agreedAll && verbalDraft !== null
         ? [
@@ -614,7 +653,10 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
             draft: positioningDraft,
             choice: choice && {
               ...choice,
+              intakeId: INTAKE_ID,
+              kind: "picked",
               statement: POSITIONING_DRAFTS[locale].options[0]?.statement ?? "",
+              draftId: POSITIONING_DRAFTS[locale].id,
               option: 1,
             },
           },

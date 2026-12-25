@@ -133,7 +133,7 @@ So line 1 of `colour-carry-1` stays, line 2 is new, its line 2 becomes line 3, a
 **The draft.** One row in `business_draft` with `job = 'color-draft'`:
 
 - `options`: the two or three kept offers, `{ hex, name, reason, quote: { answer, start, end, text } }`. The table already asks for two or three.
-- `brand`: `{ on: { positioning, personality, coreIdea, texts? } }`, the values without their status. The unique index of the run notes (`intake_id`, `job`, md5 of `brand.on`) then gives one draft per basis with no change of its own.
+- `brand`: `{ on: { positioning, personality, coreIdea, texts? } }`, the values without their status. The unique index of the run notes (`intake_id`, `job`, md5 of `brand.on`) then gives one draft per basis with no change of its own. Changed by ADR 0031 (ORV-381, 2026-12-26): the run pays once for a set of answers, and a press of the person may pay for another set on the same ones.
 - `packages/auth/src/color-draft.ts` holds `readColorDraft` and `colorDraftService.save`, as the brand draft has them: parsed on save and on read, quotes checked against the saved answers, an unreadable row treated as the brand draft's is. `businessService.open` returns `colorDraft`, chosen by the basis that holds now, else the newest. `colorDraftFits` measures the record before the paid call.
 
 **The entry.** One kind for both, as the draft notes decided for the personality and the core idea:

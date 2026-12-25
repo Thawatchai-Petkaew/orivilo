@@ -7,7 +7,7 @@ import {
   type BusinessNote,
   type BusinessView,
   checkChoice,
-  type ChoiceInput,
+  type ChoiceRequest,
   POSITIONING_STATEMENT_MAX,
   type PositioningView,
 } from "@orivilo/intent-engine";
@@ -41,7 +41,9 @@ import {
   questionText,
   readingQuotes,
 } from "./business-text";
-import { FIELD_GRID, FIELD_WIDE, focusArrived, RestsOn } from "./foundation-parts";
+import { editorDone, FIELD_GRID, FIELD_WIDE, focusArrived, RestsOn } from "./foundation-parts";
+
+export type { ChoiceRequest };
 
 /**
  * One business node as a reading surface (ORV-281 design section 5, row D1): its state as a line
@@ -58,18 +60,25 @@ import { FIELD_GRID, FIELD_WIDE, focusArrived, RestsOn } from "./foundation-part
  */
 export type BusinessNodeData = BusinessView["nodes"][number];
 
-/** A choice as the screen sends it: `ChoiceInput` without the project, which the caller knows. */
-export type ChoiceRequest = ChoiceInput extends infer C
-  ? C extends unknown
-    ? Omit<C, "projectId">
-    : never
-  : never;
-
 /**
- * The editor's text and what it edits: `option` null is the write-own editor, a number is that
- * drafted option. Held by the board, so it stays while the viewer closes and opens.
+ * The editor's text and what it edits: `option` null is the person's own words, a number is that
+ * option of the draft `draftId`, or of the set on screen without one. Held by the board, so it stays
+ * while the viewer closes and opens.
  */
-export type PositioningEditor = { option: 1 | 2 | 3 | null; text: string } | null;
+export type PositioningEditor = {
+  option: 1 | 2 | 3 | null;
+  text: string;
+  draftId?: string | undefined;
+  /** It edits the statement in use, not an option's tile. */
+  saved?: boolean | undefined;
+  /** The saved answer when the text was sent, and that it was: `editorDone` reads both. */
+  from?: string | undefined;
+  sent?: boolean | undefined;
+} | null;
+
+/** The saved positioning as text to compare, so an editor knows when its own save has landed. */
+export const positioningAnswerOf = ({ statement }: PositioningView): string | null =>
+  statement === null ? null : JSON.stringify([statement.text, statement.label]);
 
 /** What the caller gives the section so a person can decide (`positioning-choice-1`). */
 export interface PositioningControls {
@@ -226,7 +235,8 @@ function PositioningSection({
   const [seen, setSeen] = useState(controls?.problem);
   const [focus, setFocus] = useState<FocusTarget | null>(null);
   const passed = gate.gate === "given" || gate.gate === "confirmed";
-  const [wasPassed, setWasPassed] = useState(passed);
+  const answer = positioningAnswerOf(gate);
+  const [wasAnswer, setWasAnswer] = useState(answer);
   const [wasSkipped, setWasSkipped] = useState(gate.skipped);
   const options = gate.options;
   const [hadOptions, setHadOptions] = useState(options !== null);
@@ -237,9 +247,10 @@ function PositioningSection({
     setShown(controls?.problem ?? null);
     if (controls?.problem) setFocus({ target: "field" });
   }
-  // The decision landed: the gate passed (focus the heading) or the person skipped (focus the opener).
-  if (passed !== wasPassed) {
-    setWasPassed(passed);
+  // The decision landed: another statement is in use (focus the heading) or the person skipped
+  // (focus the opener).
+  if (answer !== wasAnswer) {
+    setWasAnswer(answer);
     if (passed) setFocus({ target: "heading" });
   }
   if (gate.skipped !== wasSkipped) {
@@ -249,7 +260,8 @@ function PositioningSection({
   // The options arrived after a draft request: focus the heading, as the Draft button is gone.
   if ((options !== null) !== hadOptions) {
     setHadOptions(options !== null);
-    if (options !== null && controls?.editor == null) setFocus({ target: "arrived" });
+    if (options !== null && answer === null && controls?.editor == null)
+      setFocus({ target: "arrived" });
   }
 
   useEffect(() => {
@@ -267,18 +279,19 @@ function PositioningSection({
     } else {
       const opener =
         focus.option === null
-          ? '[data-choice="writeOwn"]'
+          ? '[data-choice="writeOwn"], [data-choice="change"]'
           : `[data-choice="edit"][data-option="${focus.option}"]`;
       section?.querySelector<HTMLElement>(opener)?.focus();
     }
   }, [focus]);
 
-  // An agreed positioning has no editor left to keep.
-  const editorOpen = controls?.editor != null;
+  // An editor whose save landed is no editor.
+  const refused = controls?.failure !== undefined || controls?.problem != null;
+  const landed = controls?.editor != null && editorDone(controls.editor, answer, refused);
   const onEditor = controls?.onEditor;
   useEffect(() => {
-    if (passed && editorOpen) onEditor?.(null);
-  }, [passed, editorOpen, onEditor]);
+    if (landed) onEditor?.(null);
+  }, [landed, onEditor]);
 
   const statement = gate.statement;
   const busy = controls?.pending != null;
@@ -286,13 +299,16 @@ function PositioningSection({
   // A save of this section runs: a brand draft that runs elsewhere spins nothing here.
   const saving = controls?.pending === "saving" && !controls.elsewhere;
   const items = options?.items ?? [];
-  // An editor on an option the view no longer holds is no editor.
-  const editor =
-    controls?.editor != null &&
-    (controls.editor.option === null || items.some((i) => i.n === controls.editor?.option))
-      ? controls.editor
+  const editor = controls?.editor ?? null;
+  // The tile that holds the editor. The text of an option the view no longer holds, as after a new
+  // set, stands under the drafts, and is still sent as an edit of the draft it came from.
+  const editing =
+    editor !== null &&
+    !editor.saved &&
+    items.some((i) => i.n === editor.option) &&
+    (editor.draftId ?? options?.draftId) === options?.draftId
+      ? editor.option
       : null;
-  const editing = editor?.option ?? null;
   const fieldError =
     shown === "required"
       ? m.business.positioning.statementRequired
@@ -302,12 +318,22 @@ function PositioningSection({
 
   const choose = (choice: ChoiceRequest) => {
     if (controls === undefined || busy) return;
-    const named = "option" in choice ? choice.option : undefined;
+    const named =
+      "option" in choice && choice.draftId === options?.draftId && !editor?.saved
+        ? choice.option
+        : undefined;
     controls.onChosen?.(items.find((i) => i.n === named)?.n ?? null);
     controls.onChoose(choice);
   };
   const agree = () => {
     if (editor === null || busy) return;
+    // The same words again would be a second row of nothing, unless they are out of date: then
+    // saving them says that they still hold (`keep-1`).
+    const same = statement !== null && editor.text.trim() === statement.text;
+    if (same && !gate.stale) {
+      cancel();
+      return;
+    }
     const problem = problemOf(editor.text);
     setShown(problem);
     if (problem !== null) {
@@ -315,21 +341,29 @@ function PositioningSection({
       return;
     }
     setPressed("save");
+    const draftId = editor.draftId ?? options?.draftId;
     choose(
-      editor.option === null || options === null
+      editor.option === null || draftId === undefined
         ? { kind: "written", statement: editor.text }
-        : {
-            kind: "edited",
-            draftId: options.draftId,
-            option: editor.option,
-            statement: editor.text,
-          },
+        : { kind: "edited", draftId, option: editor.option, statement: editor.text },
     );
+    onEditor?.({ ...editor, from: answer ?? undefined, sent: true });
   };
   const openEditor = (option: 1 | 2 | 3 | null) => {
     if (busy) return;
     setShown(null);
-    controls?.onEditor({ option, text: items.find((i) => i.n === option)?.statement ?? "" });
+    controls?.onEditor({
+      option,
+      text: items.find((i) => i.n === option)?.statement ?? "",
+      ...(option === null ? {} : { draftId: options?.draftId }),
+    });
+    setFocus({ target: "field" });
+  };
+  const openSaved = () => {
+    if (busy || statement === null) return;
+    setShown(null);
+    controls?.onDismiss?.();
+    controls?.onEditor({ option: null, ...statement.from, text: statement.text, saved: true });
     setFocus({ target: "field" });
   };
   const cancel = () => {
@@ -366,6 +400,7 @@ function PositioningSection({
     options === null &&
     statement === null;
   const drafts = making || (offers("draft") && controls?.onDraft !== undefined);
+  const answered = statement !== null;
   // `primary` only where no engine action and no option is offered (design section 5, "One primary").
   const ownVariant = drafts || options !== null ? "secondary" : "primary";
   const by =
@@ -391,6 +426,12 @@ function PositioningSection({
       onClick={() => openEditor(null)}
     >
       {m.business.positioning.writeOwn}
+    </Button>
+  );
+  // The way to other words over an answer: the statement in use, opened to be changed.
+  const changeButton = (
+    <Button variant="secondary" data-choice="change" aria-disabled={inert} onClick={openSaved}>
+      {m.business.panel.edit}
     </Button>
   );
   const skipButton = (
@@ -446,6 +487,68 @@ function PositioningSection({
     </>
   );
 
+  const controlsBlock =
+    controls === undefined || (gate.controls.length === 0 && !making) ? null : (
+      <div className="flex min-w-0 flex-col">
+        {editing !== null ? null : editor === null ? (
+          drafts ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="intent"
+                  data-choice="draft"
+                  data-next-action=""
+                  aria-disabled={inert}
+                  loading={drafting || making}
+                  loadingLabel={m.business.positioning.drafting}
+                  onClick={draft}
+                >
+                  {m.business.positioning.draft}
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {answered && offers("edit") ? changeButton : null}
+                {offers("writeOwn") ? writeOwnButton : null}
+                {offers("skip") ? skipButton : null}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {answered && offers("edit") ? changeButton : null}
+              {offers("writeOwn") ? writeOwnButton : null}
+              {offers("skip") ? skipButton : null}
+            </div>
+          )
+        ) : (
+          <div className="flex min-w-0 flex-col gap-3">
+            <Field
+              label={editor.saved ? m.business.field.statement : m.business.positioning.writeOwn}
+              error={fieldError}
+            >
+              <Textarea
+                size="md"
+                rows={3}
+                maxRows={8}
+                value={editor.text}
+                onChange={(event) => {
+                  setShown(null);
+                  controls.onEditor({ ...editor, text: event.target.value, sent: false });
+                }}
+              />
+            </Field>
+            {agreeAndCancel}
+          </div>
+        )}
+        <div role="alert">
+          {controls.failure === undefined || failedOption !== undefined ? null : (
+            <div className="mt-3" data-step-failure="">
+              <Notice variant="danger" text={controls.failure} live="off" />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+
   // The section stays one field of the grid (`data-field`), holding the statement's plane or panel,
   // the drafted options and the controls; an emphasis card holds text only, so the controls sit beside it.
   return (
@@ -459,6 +562,7 @@ function PositioningSection({
       ) : bare ? null : (
         <Panel>{statementLines}</Panel>
       )}
+      {answered ? controlsBlock : null}
       {options === null ? null : (
         <Panel role="group" aria-labelledby={`${ids}-intro`} data-drafted-options="">
           <p
@@ -488,7 +592,11 @@ function PositioningSection({
                             value={editor.text}
                             onChange={(event) => {
                               setShown(null);
-                              controls?.onEditor({ option: item.n, text: event.target.value });
+                              controls?.onEditor({
+                                ...editor,
+                                text: event.target.value,
+                                sent: false,
+                              });
                             }}
                           />
                         </Field>
@@ -515,20 +623,28 @@ function PositioningSection({
                         <div className="mt-3">{agreeAndCancel}</div>
                       ) : controls !== undefined && editing === null && offers("pick") ? (
                         <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <Button
-                            id={`${ids}-pick-${item.n}`}
-                            variant="secondary"
-                            data-choice="pick"
-                            data-option={item.n}
-                            data-next-action={item.n === items[0]?.n ? "" : undefined}
-                            aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
-                            aria-disabled={inert}
-                            loading={saving && pressed === `pick:${item.n}`}
-                            loadingLabel={m.business.positioning.saving}
-                            onClick={() => pick(item.n)}
-                          >
-                            {m.business.positioning.pick}
-                          </Button>
+                          {gate.inUse === item.n ? (
+                            <Badge size="sm" data-in-use="">
+                              {m.business.panel.inUse}
+                            </Badge>
+                          ) : (
+                            <Button
+                              id={`${ids}-pick-${item.n}`}
+                              variant="secondary"
+                              data-choice="pick"
+                              data-option={item.n}
+                              data-next-action={
+                                !answered && item.n === items[0]?.n ? "" : undefined
+                              }
+                              aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
+                              aria-disabled={inert}
+                              loading={saving && pressed === `pick:${item.n}`}
+                              loadingLabel={m.business.positioning.saving}
+                              onClick={() => pick(item.n)}
+                            >
+                              {m.business.positioning.pick}
+                            </Button>
+                          )}
                           {offers("edit") ? (
                             <Button
                               id={`${ids}-edit-${item.n}`}
@@ -545,7 +661,7 @@ function PositioningSection({
                         </div>
                       ) : null}
                       {/* Mounted with the tile and empty, so the line is spoken once. */}
-                      {controls === undefined || passed ? null : (
+                      {controls === undefined ? null : (
                         <div role="alert">
                           {failedOption !== item.n || controls.failure === undefined ? null : (
                             <p
@@ -565,61 +681,7 @@ function PositioningSection({
           </RowList>
         </Panel>
       )}
-      {controls === undefined || passed ? null : (
-        <div className="flex min-w-0 flex-col">
-          {editing !== null ? null : editor === null ? (
-            drafts ? (
-              <div className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="intent"
-                    data-choice="draft"
-                    data-next-action=""
-                    aria-disabled={inert}
-                    loading={drafting || making}
-                    loadingLabel={m.business.positioning.drafting}
-                    onClick={draft}
-                  >
-                    {m.business.positioning.draft}
-                  </Button>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {offers("writeOwn") ? writeOwnButton : null}
-                  {offers("skip") ? skipButton : null}
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                {offers("writeOwn") ? writeOwnButton : null}
-                {offers("skip") ? skipButton : null}
-              </div>
-            )
-          ) : (
-            <div className="flex min-w-0 flex-col gap-3">
-              <Field label={m.business.positioning.writeOwn} error={fieldError}>
-                <Textarea
-                  size="md"
-                  rows={3}
-                  maxRows={8}
-                  value={editor.text}
-                  onChange={(event) => {
-                    setShown(null);
-                    controls.onEditor({ option: null, text: event.target.value });
-                  }}
-                />
-              </Field>
-              {agreeAndCancel}
-            </div>
-          )}
-          <div role="alert">
-            {controls.failure === undefined || failedOption !== undefined ? null : (
-              <div className="mt-3" data-step-failure="">
-                <Notice variant="danger" text={controls.failure} live="off" />
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {answered ? null : controlsBlock}
     </div>
   );
 }

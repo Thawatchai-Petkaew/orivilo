@@ -742,13 +742,17 @@ describe("frameIdsOf (design 3.4, what is framed)", () => {
 
 /**
  * ORV-368 review R1: what a fixture view offers to pay for, its door takes. The preconditions are
- * those of the three doors: a positioning not agreed, a statement or none needed, a ready frame.
+ * those of the three doors: a "value" answer, also over an agreed positioning (ORV-381), a statement
+ * or none needed, a ready frame.
  */
 describe.each(LOCALES)("what the fixture views offer in %s", (locale) => {
   it.each(NEXT_STATE_IDS)("%s offers no step its door refuses", (id) => {
     const view = nextStepView(id, locale);
     if (stepOffered(view, "positioning")) {
-      expect(view.positioning.gate).not.toMatch(/^(given|confirmed)$/);
+      const value = view.nodes
+        .flatMap((node) => node.fields)
+        .find((field) => field.field === "positioning.value");
+      expect(value?.answer ?? null).not.toBeNull();
     }
     if (stepOffered(view, "brand")) {
       const { skipped, needsValue, statement, options } = view.positioning;
@@ -795,4 +799,29 @@ describe("outOfDateOf: the settled steps an earlier change left behind (ORV-368 
       expect(words?.standing.is === "none" || words?.standing.is === "draft").toBe(true);
     },
   );
+});
+
+/** ORV-381 tech notes section 7: a set stays beside an answer, and one out of date is not named. */
+describe("the walk and an answered positioning", () => {
+  it("passes an agreed one by, also with its set there", () => {
+    const view = runFixture("th", "chosen");
+    expect(view.positioning.controls).toContain("pick");
+    expect(nextStepOf(view, { drafts: true })).not.toMatchObject({ node: "positioning" });
+  });
+
+  it("never names one that is out of date, with a set for the answers of now or without", () => {
+    const old = runFixture("th", "oldAnswers");
+    expect(old.positioning.controls).toContain("draft");
+    const drafted = { ...old.positioning, controls: ["pick" as const, "edit" as const] };
+    for (const positioning of [
+      old.positioning,
+      { ...old.positioning, controls: ["edit" as const] },
+      drafted,
+      { ...drafted, gate: "awaiting-choice" as const },
+    ]) {
+      const view = { ...old, positioning };
+      expect(nextStepOf(view, { drafts: true })).not.toMatchObject({ kind: "next" });
+      expect(outOfDateOf(view)[0]).toBe("positioning");
+    }
+  });
 });

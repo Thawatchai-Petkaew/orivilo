@@ -3029,6 +3029,15 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
     expect(fresh.standing).toMatchObject({ is: "changed", by: "person", again: null });
     expect(fresh.controls).toEqual(["edit", "pick", "draftAgain", "keep"]);
     expect(fresh.options?.items).toHaveLength(3);
+    // Only a set made on what holds now is new, under an answer that is out of date.
+    const isNew = (entries: StoredEntry[], draft: StoredBrandDraft | null) =>
+      ideaOf(entries, draft).newIdeas;
+    expect(fresh.newIdeas).toBe(true);
+    expect(isNew(stale, draftOn("before"))).toBe(false);
+    expect(isNew(stale, null)).toBe(false);
+    expect(isNew([PERSONAL, written("agreed")], draftOn("agreed"))).toBe(false);
+    expect(isNew([PERSONAL], draftOn("agreed"))).toBe(false);
+    expect(isNew([PERSONAL], draftOn("before"))).toBe(false);
     // With no set there is nothing to pick, and a set can be asked for.
     expect(ideaOf(stale, null).controls).toEqual(["edit", "draftAgain", "keep"]);
     // An answer that is not out of date has nothing to keep.

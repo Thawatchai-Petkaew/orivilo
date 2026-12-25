@@ -696,3 +696,9 @@ Confirmation: not confirmed yet; follow-up: PR 1 of ORV-364, where `packages/int
 **The two measured constants,** by the rules of the addition of 2026-12-07 (ORV-342): `tokensPerImage` becomes 1,864 (55,893 over 30, rounded up), so a picture is 55,920 and a round 223,680 millionths; `LOGO_ROUND_ABORT_MS` becomes 67,466, twice the slowest. The worst case of W-T2 is 87.47 seconds for a press on the door itself. A round that the run starts also takes the run's own limiter, read, claim and end from the same time: 95.47 seconds. So `maxDuration` of the board page rises from 90 to **110** seconds, under the 120 a claim of the run lives (security SEC-1 and review R1-3 of ORV-364). Lines above that state 1,780, 53,400, 213,600, 1,068,000 and 65,320 hold until this date.
 
 Confirmation: `packages/intent-engine/src/business/logo-eval.test.ts` fails when a result or a score is missing and works out `distinct` itself; `openrouter.test.ts`, `logo-image.test.ts` and `run.test.ts` fail when the constants differ from the run.
+
+## Addition, 2026-12-26 (ORV-381): a logo the person kept
+
+"When a value of the frame later differs from the board, the logo is marked out of date" (addition of 2026-12-24, ORV-368) does not hold for a logo the person kept as it is (`keep-1`, ADR 0031). The pick is stored with the frame of the board at that moment, and is marked again only when the board differs from that one. The picture keeps the frame it was drawn from, and every screen that shows how it was made shows that frame.
+
+Confirmation: `packages/intent-engine/src/business/standing.test.ts` fails when a kept picture is compared with the frame it was drawn from, and `packages/auth/src/business.integration.test.ts` when the pick is stored without the frame of now.

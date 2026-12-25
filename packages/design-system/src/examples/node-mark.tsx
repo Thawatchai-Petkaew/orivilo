@@ -29,6 +29,7 @@ import {
   foundationStateLine,
   listOfNodes,
   nodeStateLine,
+  nodeTitle,
 } from "./business-text";
 import { Phrases, Strip } from "./color-view";
 import { nextColourLine } from "./logo-mark-text";
@@ -406,7 +407,7 @@ function changedAct(
   const node = foundationOf(view, id);
   if (id !== "logo-mark") {
     // New ideas stand under the person's answer, and wait for a pick.
-    if (node?.id === "core-idea" && node.controls.includes("pick"))
+    if (node?.id === "core-idea" && node.newIdeas && node.controls.includes("pick"))
       return { action: words.openPick };
     return { action: again === null ? words.look : words.draftAgain };
   }
@@ -900,7 +901,28 @@ export function retryLabel(m: Messages, locale: Locale, step: RunStepId): string
  * the node's state line, and for a node out of date or not made, why and the button that does it.
  */
 /** A button of the slot that was pressed: it stays, with its words, until its step ends (D36). */
-export type SlotPress = { step: RunStepId; label: string };
+export type SlotPress = {
+  step: RunStepId;
+  label: string;
+  /** A new set beside what stands (ORV-381): nothing waits for it, so its button is a ghost. */
+  quiet?: boolean | undefined;
+};
+
+/** The set of drafts the node shows, as text to compare; null with none. One call drafts the pair. */
+function setOf(view: BusinessView, id: string): string | null {
+  if (id === "positioning") return view.positioning.options?.draftId ?? null;
+  const node = foundationOf(view, id);
+  if (node?.id === "identity-frame" || node?.id === "verbal") return node.draft?.id ?? null;
+  return node?.id === "core-idea" ? (node.options?.id ?? null) : null;
+}
+
+/** Whether the person has answered the node, or a part of it. */
+function answeredBy(view: BusinessView, id: string): boolean {
+  const node = foundationOf(view, id);
+  return node?.id === "verbal"
+    ? node.parts.some((part) => part.is === "person")
+    : standingOf(view, id)?.by === "person";
+}
 
 export function NodeSlot({
   view,
@@ -912,6 +934,7 @@ export function NodeSlot({
   failure,
   onKeep,
   keeping = false,
+  kept = false,
   onLook,
 }: {
   view: BusinessView;
@@ -929,6 +952,8 @@ export function NodeSlot({
   onKeep?: (() => void) | undefined;
   /** The keep press is being saved. */
   keeping?: boolean | undefined;
+  /** The keep press has landed on this visit: the slot says so. */
+  kept?: boolean | undefined;
   /** Looks at the server again, after it could not be reached (D19). */
   onLook?: (() => void) | undefined;
 }) {
@@ -951,14 +976,31 @@ export function NodeSlot({
   const can = !tried?.held && (tried?.reason == null || mayRetry(tried.reason, tried.retryAt));
   const node = foundationOf(view, id);
   const standing = standingOf(view, id);
+  const controls: readonly string[] =
+    id === "positioning" ? view.positioning.controls : (node?.controls ?? []);
+  const answered = answeredBy(view, id);
+  const set = setOf(view, id);
+  // A set that came while the step was open is said once, until something else changes here.
+  const now = { id, set, is: JSON.stringify([standing?.is, answerLabel(view, id)]) };
+  const [seen, setSeen] = useState({ ...now, isNew: false });
+  if (seen.id !== id || seen.set !== set || seen.is !== now.is)
+    setSeen({
+      ...now,
+      isNew: seen.id === id && set !== null && seen.set !== set && (seen.set !== null || answered),
+    });
+  // The person's own answer, which can stay as it is; the colour keeps its place in its own view.
   const own =
     standing?.is === "changed" &&
     standing.by === "person" &&
-    (id === "identity-frame" || id === "core-idea");
-  const newIdeas = own && node?.id === "core-idea" && node.controls.includes("pick");
+    ["positioning", "identity-frame", "core-idea", "logo-mark"].includes(id);
+  // An out of date positioning comes first: once it stands, these two may be right as they are. Its
+  // open gate holds their paid step, so no button of it is here.
+  const lookFirst =
+    own && view.positioning.stale && (id === "identity-frame" || id === "core-idea");
+  const newIdeas = node?.id === "core-idea" && node.newIdeas;
   const picked = node?.id === "logo-mark" && node.pick !== null;
   const lines: { text: string; danger?: boolean }[] = [];
-  let action: { step: RunStepId; label: string } | null = null;
+  let action: SlotPress | null = null;
   const newDraft =
     node?.id === "verbal" &&
     mark.kind === "changed" &&
@@ -974,7 +1016,17 @@ export function NodeSlot({
     });
     if (by === "person")
       lines.push({ text: newIdeas ? m.business.panel.newIdeas : m.business.panel.keeps });
-    const again = mark.kind === "changed" ? mark.again : null;
+    if (lookFirst)
+      lines.push({
+        text: fill(m.business.panel.lookFirst, { node: nodeTitle(m, "positioning") }),
+      });
+    // An out of date positioning has no `again`: its first set for the answers of now is `draft`.
+    const again =
+      mark.kind !== "changed"
+        ? null
+        : id === "positioning" && controls.includes("draft")
+          ? "positioning"
+          : mark.again;
     if (again !== null && can) {
       const amount = priceOf(again, locale);
       const words = again === "logo" ? m.business.panel.drawAgain : m.business.panel.draftAgain;
@@ -1015,11 +1067,29 @@ export function NodeSlot({
   // A try that gave nothing over a node that holds something leaves its reason (spec row 7), only
   // where the line names what the screen holds: a draft, an out of date node or a picked logo (D36).
   const drafts = (mark.kind === "draft" || mark.kind === "changed") && draftedFor(view, id);
-  if (reason !== null && stepId !== undefined && (drafts || overPick)) {
+  const settled = mark.kind === "settled" && !["identity-frame", "logo-mark"].includes(id);
+  if (reason !== null && stepId !== undefined && (drafts || overPick || settled)) {
     lines.push({ text: failureTitle(m, locale, view, stepId), danger: true });
     lines.push({ text: failureReason(m, locale, reason, tried?.retryAt ?? null) });
   }
   const made = tried?.state === "running" && !held.refused;
+  // `draft-again-1`: a new set, where the slot has no button of its own. The colour's offers are not
+  // in its view yet, so it is not asked to pay for them here (ORV-389).
+  const setComes = settled && made && held.halted === null;
+  const mayDraftAgain = setComes || (can && id !== "color" && controls.includes("draftAgain"));
+  const setCost = stepId === undefined ? null : priceOf(stepId, locale);
+  if (action === null && mayDraftAgain && setCost !== null && stepId && onRun) {
+    const words = set === null ? m.business.panel.draftFirst : m.business.panel.draftAgain;
+    action = { step: stepId, label: fill(words, { amount: setCost }), quiet: true };
+    if (setComes) lines.push({ text: m.business.panel.draftingSet });
+    if (!answered) lines.push({ text: m.business.panel.replaces });
+    else if (!kept && !own) lines.push({ text: m.business.panel.keeps });
+    const pair = ["identity-frame", "core-idea"];
+    if (pair.includes(id) && pair.every((one) => standingOf(view, one)?.is === "draft"))
+      lines.push({ text: m.business.panel.together });
+  }
+  if (seen.isNew && !made) lines.unshift({ text: m.business.panel.newSet });
+  if (kept && !own) lines.unshift({ text: m.business.panel.kept });
   const waiting = pressed !== null && (busy === pressed.step || made);
   if (waiting && pressed.step === stepId) action = pressed;
   const offline = mark.kind === "offline" || lost;
@@ -1033,8 +1103,17 @@ export function NodeSlot({
     action === null || onRun === undefined || offline ? null : (
       <Button
         size="sm"
-        loading={waiting || busy === action.step}
-        data-slot-action=""
+        variant={
+          action.quiet
+            ? "ghost"
+            : mark.kind === "changed" || (mark.kind === "making" && mark.keeps)
+              ? "primary"
+              : "secondary"
+        }
+        loading={waiting || setComes || busy === action.step}
+        aria-disabled={keeping || undefined}
+        // Opening the step never puts the focus on a paid button that nothing waits for.
+        {...{ [action.quiet ? "data-slot-quiet" : "data-slot-action"]: "" }}
         onClick={() => action && onRun(action)}
       >
         {action.label}
@@ -1091,8 +1170,9 @@ export function NodeSlot({
         <Button size="sm" loading={held.looking} data-slot-action="" onClick={onLook}>
           {m.business.run.retry}
         </Button>
-      ) : own ? (
-        // Beside the lines two buttons would leave the words no room, so they take their own row.
+      ) : own || action?.quiet ? (
+        // Beside the lines two buttons would leave the words no room, so they take their own row. So
+        // does a quiet one: the status keeps the first row, and the body stands still when it changes.
         keep === null && run === null ? null : (
           <div className="order-2 mt-2 flex w-full flex-wrap gap-2" data-slot-row="">
             {keep}

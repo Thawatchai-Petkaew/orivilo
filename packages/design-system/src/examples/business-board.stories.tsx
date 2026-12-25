@@ -1861,6 +1861,8 @@ const sectionOf = (dialog: HTMLElement) => fieldOf(dialog, "positioning.statemen
 const sectionButtons = (section: HTMLElement) => [
   ...section.querySelectorAll<HTMLButtonElement>("button"),
 ];
+/** The section's controls in reading order, by what each one does. */
+const choicesOf = (section: HTMLElement) => sectionButtons(section).map((b) => b.dataset["choice"]);
 const stateLineOf = (dialog: HTMLElement) =>
   dialog.querySelector<HTMLElement>("[data-node-state]") as HTMLElement;
 /** The statement and the line under it, the two paragraphs of the person's decision. */
@@ -1907,7 +1909,7 @@ const STATES: Record<
   open: { state: "proposed", line: "gate", buttons: ["draft", "writeOwn", "skip"] },
   valueEmpty: { state: "needsAnswer", line: "gate", buttons: ["writeOwn", "skip"] },
   skipped: { state: "skipped", line: "gate", buttons: ["draft", "writeOwn"] },
-  agreed: { state: "agreed", line: "gatePassed", buttons: [] },
+  agreed: { state: "agreed", line: "gatePassed", buttons: ["change"] },
 };
 
 async function statesPlay(canvasElement: HTMLElement, m: Messages, kind: StateKind) {
@@ -2094,13 +2096,14 @@ async function writtenPlay(canvasElement: HTMLElement, m: Messages) {
   await userEvent.click(field);
   await userEvent.paste(typed);
   await userEvent.click(buttonOf(section, m.business.positioning.save));
-  // The statement as the person wrote it, trimmed, with who wrote it; the gate passed; no control.
+  // The statement as the person wrote it, trimmed, with who wrote it; the gate passed.
   await waitFor(() => expect(statementOf(section)?.textContent).toBe(POSITIONING_STATEMENTS[lang]));
   const by = (statementOf(section) as HTMLElement).nextElementSibling as HTMLElement;
   await expect(textOf(by)).toBe(m.business.positioning.by.own);
   await expect(textOf(stateLineOf(dialog))).toContain(m.business.state.agreed);
   await expect(dialog).toHaveAccessibleDescription(m.business.positioning.gatePassed);
-  await expect(sectionButtons(section)).toHaveLength(0);
+  // ORV-381: the way to other words stays, and nothing else.
+  await expect(choicesOf(section)).toEqual(["change"]);
   await expect(section.querySelector("textarea")).toBeNull();
   await expect(textOf(dialog)).not.toContain(m.business.state.gate);
   await focusedIs(section.querySelector("h3") as HTMLElement);
@@ -2256,7 +2259,7 @@ async function skippedFlowPlay(canvasElement: HTMLElement, m: Messages) {
   await userEvent.click(buttonOf(section, m.business.positioning.save));
   await waitFor(() => expect(textOf(stateLineOf(dialog))).toContain(m.business.state.agreed));
   await expect(statementOf(section)?.textContent).toBe(POSITIONING_STATEMENTS[lang]);
-  await expect(sectionButtons(section)).toHaveLength(0);
+  await expect(choicesOf(section)).toEqual(["change"]);
   await expect(choose).toHaveBeenCalledTimes(2);
 }
 
@@ -2290,12 +2293,8 @@ async function stalePlay(canvasElement: HTMLElement, m: Messages) {
   await expect(textOf(dialog)).not.toContain(m.business.positioning.gatePassed);
   await expect(textOf(stateLineOf(dialog))).toContain(m.business.mark.changed);
   await expect(dialog).toHaveAccessibleDescription(m.business.state.gate);
-  // The gate is open again: the person can write their own or skip.
-  await expect(sectionButtons(section).map((b) => b.dataset["choice"])).toEqual([
-    "draft",
-    "writeOwn",
-    "skip",
-  ]);
+  // The gate is open again: AI can draft, and the person can change the words in use or skip (ORV-381).
+  await expect(choicesOf(section)).toEqual(["draft", "change", "skip"]);
   await closeViewer(canvasElement, "positioning");
   const card = nodeEl(canvasElement, "positioning").querySelector(".ds-node") as HTMLElement;
   // The agreed statement rests on an answer that changed: the card says so.
@@ -2611,13 +2610,14 @@ async function expectOptions(dialog: HTMLElement, section: HTMLElement, m: Messa
   });
 }
 
-/** The agreed view of a picked or an edited option: its text, who drafted it, the gate passed. */
+/** The agreed view of a picked or an edited option: its text, who drafted it, the gate passed, the set under it. */
 async function expectAgreedFromDraft(
   dialog: HTMLElement,
   section: HTMLElement,
   m: Messages,
   statement: string,
   by: "picked" | "edited",
+  option: number,
 ) {
   await waitFor(() => expect(statementOf(section)?.textContent).toBe(statement), WAIT);
   const line = (statementOf(section) as HTMLElement).nextElementSibling as HTMLElement;
@@ -2626,9 +2626,18 @@ async function expectAgreedFromDraft(
     m.business.draft[by === "edited" ? "edited" : "chosen"],
   );
   await expect(dialog).toHaveAccessibleDescription(m.business.positioning.gatePassed);
-  await expect(wellOf(section)).toBeNull();
-  await expect(optionItems(section)).toHaveLength(0);
-  await expect(sectionButtons(section)).toHaveLength(0);
+  // The three drafts stay under the answer (ORV-381): one is in use, the others can be picked.
+  await expect(optionItems(section)).toHaveLength(3);
+  const used = by === "picked" ? option : null;
+  await expect(choicesOf(section)).toEqual([
+    "change",
+    ...[1, 2, 3].flatMap((n) => (n === used ? ["edit"] : ["pick", "edit"])),
+  ]);
+  await expect(
+    [...section.querySelectorAll("[data-in-use]")].map((el) =>
+      Number(el.closest<HTMLElement>("[data-option]")?.dataset["option"]),
+    ),
+  ).toEqual(used === null ? [] : [used]);
   await focusedIs(section.querySelector("h3") as HTMLElement);
 }
 
@@ -2652,7 +2661,7 @@ async function optionsPlay(canvasElement: HTMLElement, m: Messages) {
   for (const statement of section.querySelectorAll("[data-option-statement]")) {
     await expect(getComputedStyle(statement).fontSize).toBe("16px");
   }
-  // Row 18: option 2, copied on the server from the saved draft; the others leave with the well.
+  // Row 18: option 2, copied on the server from the saved draft; the others stay under it.
   await userEvent.click(choiceButton(section, "pick", 2));
   await expectAgreedFromDraft(
     dialog,
@@ -2660,14 +2669,13 @@ async function optionsPlay(canvasElement: HTMLElement, m: Messages) {
     m,
     POSITIONING_DRAFTS[lang].options[1]?.statement ?? "",
     "picked",
+    2,
   );
   await expectChosenOnce({
     kind: "picked",
     draftId: DRAFT_ID,
     option: 2,
   });
-  await expect(textOf(dialog)).not.toContain(POSITIONING_DRAFTS[lang].options[0]?.statement ?? "");
-  await expect(textOf(dialog)).not.toContain(POSITIONING_DRAFTS[lang].options[2]?.statement ?? "");
 }
 
 /** A draft of the newest intake stored, no choice: three options with their quotes, then one picked (rows 17 and 18). */
@@ -2709,6 +2717,7 @@ async function optionsSkippedPlay(canvasElement: HTMLElement, m: Messages) {
     m,
     POSITIONING_DRAFTS[lang].options[0]?.statement ?? "",
     "picked",
+    1,
   );
   await expect(choose).toHaveBeenNthCalledWith(1, { kind: "skipped" });
   await expect(choose).toHaveBeenNthCalledWith(2, { kind: "picked", draftId: DRAFT_ID, option: 1 });
@@ -2761,7 +2770,7 @@ async function editPlay(canvasElement: HTMLElement, m: Messages) {
   await userEvent.paste(`  ${typed}  `);
   await userEvent.click(choiceButton(section, "save"));
   // The edited text, trimmed, with the label that says AI drafted it and the person edited it.
-  await expectAgreedFromDraft(dialog, section, m, typed, "edited");
+  await expectAgreedFromDraft(dialog, section, m, typed, "edited", 1);
   await expectChosenOnce({
     kind: "edited",
     draftId: DRAFT_ID,
@@ -2797,6 +2806,7 @@ async function editUnchangedPlay(canvasElement: HTMLElement, m: Messages) {
     m,
     POSITIONING_DRAFTS[lang].options[0]?.statement ?? "",
     "picked",
+    1,
   );
 }
 

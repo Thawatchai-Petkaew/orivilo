@@ -577,6 +577,10 @@ const RUN_KEYS = [
   // ORV-374 D19 to D39 (design.md section 7), and the lines of D26 without their last clause.
   "business.panel.keep",
   "business.panel.newIdeas",
+  // ORV-381 PR S: a set beside an answer, and an answer kept as it is.
+  ...["inUse", "replaces", "together", "draftingSet", "newSet", "kept", "lookFirst"].map(
+    (key) => `business.panel.${key}`,
+  ),
   "business.coreIdea.newIdeas",
   "business.run.notStopped",
   "business.run.notStoppedLine",
