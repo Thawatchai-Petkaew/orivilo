@@ -32,6 +32,16 @@
   text-align: start;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+  /* The page's own shares: the soft edge of its background, and the shadow of a wrong way. */
+  --bk-soft-share: 45%;
+  --bk-cast-share: 0.55;
+  --bk-cast-blur: 9;
+}
+/* On screen each page of the long page has the hairline of the board's cards around it. */
+@media screen {
+  [data-book] [data-book-item] .bk-page {
+    outline: 1px solid var(--ds-border-control-hover);
+  }
 }
 .bk-page :where(*) {
   box-sizing: border-box;
@@ -146,7 +156,8 @@
 }
 /* The background shown on itself: its edge is seen, not drawn as a frame. */
 :where(.bk-page) .box.soft {
-  box-shadow: inset 0 0 0 calc(var(--u) * 1) color-mix(in srgb, var(--bk-line) 45%, transparent);
+  box-shadow: inset 0 0 0 calc(var(--u) * 1)
+    color-mix(in srgb, var(--bk-line) var(--bk-soft-share), transparent);
 }
 /* The glows, by the names the prototype gives its grounds (design section 3). */
 :where(.bk-page) .ground-cover,
@@ -305,6 +316,27 @@
   max-width: 100%;
   text-wrap: balance;
 }
+/* The lines of large Thai are the record's: a piece a line starts at carries the break. */
+:where(.bk-page) [data-line="sheet"]::before,
+:where(.bk-page) [data-line="both"]::before {
+  content: "\A";
+  white-space: pre;
+}
+:where(.bk-page) :is(.big, .typed):lang(th) {
+  text-wrap: wrap;
+}
+/* A tone mark on a vowel in the first stretch would reach the label over it. */
+:where(.bk-page) [data-high] {
+  position: relative;
+  top: calc(var(--u) * 12);
+}
+/* A line of the other script stands right under it on page 34. */
+.p-thaiLatin:where(.bk-page) .body > [data-high] {
+  margin-bottom: calc(var(--u) * 12);
+}
+:where(.bk-page) .on-phone {
+  display: none;
+}
 /* A text too long for its place ends with an ellipsis; the phone form shows it whole. */
 :where(.bk-page) .cut {
   display: -webkit-box;
@@ -316,6 +348,10 @@
 }
 :where(.bk-page) .cut > bdi {
   display: inline;
+}
+/* Where the lines stand apart, a mark of the line that is left out would still show. */
+:where(.bk-page) .ans.cut {
+  clip-path: inset(0 -0.2em 0.15em);
 }
 /* Clipped sideways only: a Thai mark above or below its line is never cut. */
 :where(.bk-page) .one {
@@ -410,6 +446,17 @@
   max-width: calc(var(--u) * var(--bk-ew, 560));
   text-align: end;
 }
+/* The row of the state breaks between its parts, and leaves out what its room cannot hold. */
+:where(.bk-page) .foot [data-book-row] {
+  white-space: normal;
+}
+:where(.bk-page) [data-book-row] [data-drop] {
+  display: none;
+}
+:where(.bk-page) .why[data-alone] {
+  margin-inline-start: 0;
+  font-weight: 600;
+}
 /* Where a logo came from: on every page that shows it, never loud. */
 :where(.bk-page) .foot .made-by {
   font-size: calc(var(--u) * 14);
@@ -448,6 +495,10 @@
 }
 :where(.bk-page) .draft-word:lang(en) {
   text-transform: capitalize;
+}
+/* "Brand Book" never stands larger than the name over it. */
+:where(.bk-page) .t56[data-under-small] {
+  font-size: calc(var(--u) * 40);
 }
 /* 2 contents */
 :where(.bk-page) .cols {
@@ -549,19 +600,21 @@
   gap: calc(var(--u) * 14);
   padding: calc(var(--u) * 28) calc(var(--u) * 32);
 }
-/* 11 personality */
+/* 11 personality: one row and never two, half a size of its own before the next word. */
 :where(.bk-page) .traits {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.5em;
+  flex-wrap: nowrap;
   align-items: baseline;
 }
 :where(.bk-page) .traits > .big {
-  margin-inline-end: calc(var(--u) * 44);
+  white-space: nowrap;
+}
+:where(.bk-page) .traits > .big + .big {
+  margin-inline-start: 0.5em;
 }
 :where(.bk-page) .bars {
   position: absolute;
-  inset: calc(var(--u) * 314) 0 auto;
+  inset: calc(var(--u) * 319) 0 auto;
   display: grid;
   gap: calc(var(--u) * 7);
 }
@@ -602,7 +655,7 @@
 /* 15 the brief of the logo */
 :where(.bk-page) .sum {
   position: absolute;
-  inset: calc(var(--u) * 330) calc(var(--u) * 51) auto;
+  inset: calc(var(--u) * var(--bk-top, 330)) calc(var(--u) * 51) auto;
   display: grid;
   grid-template-columns: 1fr calc(var(--u) * 80) 1fr calc(var(--u) * 80) 1fr;
   height: calc(var(--u) * 344);
@@ -640,6 +693,22 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+/* The rim of a drawn picture is a shade darker than its white, so it is left out. */
+:where(.bk-page) .art > .drawn {
+  clip-path: inset(2%);
+}
+/* A picture that cannot be read, said in the place of the logo. */
+:where(.bk-page) .img-failed {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+}
+:where(.bk-page) .draft .img-failed {
+  justify-content: start;
+  text-align: start;
 }
 /* 18 three grounds */
 :where(.bk-page) .thirds {
@@ -740,9 +809,13 @@
 :where(.bk-page) .cast {
   position: absolute;
   inset: 0;
-  opacity: 0.55;
-  filter: blur(calc(var(--u) * 9));
+  opacity: var(--bk-cast-share);
+  filter: blur(calc(var(--u) * var(--bk-cast-blur)));
   transform: translate(3%, 7%);
+}
+/* Seven ways and no typed name: the last cell takes two places. */
+:where(.bk-page) .cell.wide {
+  grid-column: span 2;
 }
 /* The wrong way is set in the reading letters, so it can never pass for the drawn name. */
 :where(.bk-page) .typed {
@@ -786,6 +859,10 @@
   right: calc(var(--u) * 16);
   top: calc(var(--u) * 436);
   max-width: calc(var(--u) * 420);
+}
+/* One end edge: the brief of the last column ends where the page's own words do. */
+:where(.bk-page) .draft:where(:last-child) .told {
+  right: calc(var(--u) * 51);
 }
 :where(.bk-page) .p-history .foot p,
 .p-history:where(.bk-page) .foot p {
@@ -971,11 +1048,11 @@
   margin-top: calc(var(--u) * 18);
   padding: 0 calc(var(--u) * 22);
 }
-/* With a caution under it the bar is lower, so the two stay inside the top half of the page. */
-:where(.bk-page) .quarter:has([data-book-caution]) .spec {
+/* With two cautions the bar is lower, so all stay inside the top half of the page. */
+:where(.bk-page) .quarter:has([data-book-caution] + [data-book-caution]) .spec {
   height: calc(var(--u) * 46);
 }
-:where(.bk-page) .quarter:has([data-book-caution]) [data-book-caution] {
+:where(.bk-page) .quarter:has([data-book-caution] + [data-book-caution]) [data-book-caution] {
   margin-top: calc(var(--u) * 4);
 }
 :where(.bk-page) .spec svg {
@@ -1072,675 +1149,742 @@
 :where(.bk-page) .ids {
   overflow-wrap: anywhere;
 }
-@container room (width < 720px) {
-  .bk {
-    max-width: 480px;
-    margin-inline: auto;
-  }
-  .bk-page {
-    --u: 1px;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    height: auto;
-    min-height: 480px;
-    font-size: 16px;
-  }
-  :where(.bk-page) .at,
-  :where(.bk-page) .at.up {
-    position: relative;
-    inset: auto;
-    width: auto;
-    height: auto;
-  }
-  .bk-page > .at {
-    margin: 0 20px;
-  }
-  :where(.bk-page) .t16 {
-    font-size: 14px;
-    line-height: 1.7;
-  }
-  :where(.bk-page) .t17,
-  :where(.bk-page) .t18 {
-    font-size: 16px;
-    line-height: 1.7;
-  }
-  :where(.bk-page) .t21 {
-    font-size: 17px;
-    line-height: 1.6;
-  }
-  :where(.bk-page) .t27 {
-    font-size: 21px;
-  }
-  :where(.bk-page) .t33 {
-    font-size: 25px;
-  }
-  :where(.bk-page) .t40 {
-    font-size: 28px;
-  }
-  :where(.bk-page) .t52 {
-    font-size: 36px;
-  }
-  :where(.bk-page) .t56 {
-    font-size: 32px;
-  }
-  :where(.bk-page) .big {
-    font-size: calc(var(--bk-sp) * 1px);
-  }
-  :where(.bk-page) .ans {
-    font-size: 16px;
-    line-height: 1.7;
-  }
-  :where(.bk-page) .cut {
-    display: block;
-    overflow: visible;
-    padding-top: 0;
-    margin-top: 0;
-  }
-  :where(.bk-page) .one {
-    white-space: normal;
-  }
-  /* The frame: one strip at the head and one at the foot, in the ink of the field beside it. */
-  :where(.bk-page) .head,
-  :where(.bk-page) .foot {
-    position: relative;
-    inset: auto;
-    background: var(--bk-g);
-    color: var(--bk-i);
-    font-size: 14px;
-  }
-  :where(.bk-page) .head {
-    padding: 16px 20px;
-  }
-  :where(.bk-page) .head .he,
-  :where(.bk-page) .foot .fe {
-    color: inherit;
-  }
-  :where(.bk-page) .foot {
-    order: 9;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0 16px;
-    margin-top: auto;
-    padding: 28px 20px 20px;
-    line-height: 1.7;
-  }
-  :where(.bk-page) .foot p {
-    white-space: normal;
-  }
-  :where(.bk-page) .foot .mute {
-    color: var(--bk-m);
-  }
-  :where(.bk-page) .foot .fe {
-    --bk-i: inherit !important;
-    --bk-m: inherit !important;
-    display: contents;
-  }
-  /* Under a glow the whole foot takes the light ink. */
-  :where(.bk-page) :is(.ground-open, .ground-open-1, .ground-open-2) > .foot.end-deep,
-  :where(.bk-page):is(.ground-open, .ground-open-1, .ground-open-2) > .foot.end-deep {
-    --bk-m: var(--bk-on-dark);
-  }
-  /* The foot stands under the last field, so it takes that field's ground. */
-  :where(.bk-page) .end-canvas,
-  .end-canvas:where(.bk-page),
-  :where(.bk-page) .end-white,
-  .end-white:where(.bk-page) {
-    --bk-g: var(--bk-canvas);
-    --bk-i: var(--bk-ink);
-    --bk-m: var(--bk-grey);
-  }
-  :where(.bk-page) .end-white,
-  .end-white:where(.bk-page) {
-    --bk-g: var(--bk-white);
-  }
-  :where(.bk-page) .end-dark,
-  .end-dark:where(.bk-page) {
-    --bk-g: var(--bk-dark);
-    --bk-i: var(--bk-on-dark);
-    --bk-m: var(--bk-grey-on-dark);
-  }
-  :where(.bk-page) .end-signature,
-  .end-signature:where(.bk-page) {
-    --bk-g: var(--bk-signature);
-    --bk-i: var(--bk-on-signature);
-    --bk-m: var(--bk-on-signature);
-  }
-  :where(.bk-page) .end-signature-dark,
-  .end-signature-dark:where(.bk-page) {
-    --bk-g: var(--bk-signature-dark);
-    --bk-i: var(--bk-on-signature-dark);
-    --bk-m: var(--bk-on-signature-dark);
-  }
-  :where(.bk-page) .foot .fe .made-by {
-    grid-column: 1;
-    grid-row: auto;
-    text-align: start;
-  }
-  :where(.bk-page) .foot .fe .fig {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-    align-self: end;
-  }
-  :where(.bk-page) .foot .made-by {
-    font-size: 13px;
-  }
-  :where(.bk-page)
-    :is(.ground-cover, .ground-open, .ground-open-1, .ground-open-2, .ground-ink, .ground-board)
-    > :is(.head, .foot:not(.end-signature-dark)),
-  :where(.bk-page):is(
-      .ground-cover,
-      .ground-open,
-      .ground-open-1,
-      .ground-open-2,
-      .ground-ink,
-      .ground-board
-    )
-    > :is(.head, .foot:not(.end-signature-dark)) {
-    background: transparent;
-  }
-  /* The light of the cover stays over the type. */
-  :where(.bk-page) .ground-cover,
-  .ground-cover:where(.bk-page) {
-    background-image: radial-gradient(
-      420px 340px at 88% 190px,
-      var(--bk-cover-lit, var(--bk-lit)) 0%,
-      var(--bk-signature) 56%,
-      var(--bk-shade) 100%
-    );
-  }
-  /* The big shape: at the end, low, still run off the page; the whole name stays whole. */
-  :where(.bk-page) .shape {
-    top: auto;
-    right: -110px;
-    bottom: -30px;
-    left: auto;
-    height: 340px;
-  }
-  /* No place in one column is free of words, so a whole name is not drawn behind them. */
-  :where(.bk-page) .shape.wordmark {
-    display: none;
-  }
-  :where(.bk-page) .p-cover,
-  .p-cover:where(.bk-page) {
-    min-height: 600px;
-  }
-  /* The light and the symbol keep to the first 380 px; every word stands under them. */
-  :where(.bk-page) .p-cover .small,
-  .p-cover:where(.bk-page) .small {
-    width: 180px;
-    height: 104px;
-    margin: 24px 20px 252px;
-  }
-  :where(.bk-page) .p-cover .shape,
-  .p-cover:where(.bk-page) .shape {
-    top: 60px;
-    right: -120px;
-    bottom: auto;
-    height: 316px;
-  }
-  :where(.bk-page) .p-cover .hero,
-  .p-cover:where(.bk-page) .hero {
-    height: 160px;
-    margin: 180px 20px 60px;
-  }
-  :where(.bk-page) .p-cover .name,
-  .p-cover:where(.bk-page) .name {
-    margin-bottom: 8px;
-  }
-  :where(.bk-page) .p-cover > .name:first-child,
-  .p-cover:where(.bk-page) > .name:first-child {
-    margin-top: 200px;
-  }
-  :where(.bk-page) .p-cover .foot,
-  .p-cover:where(.bk-page) .foot {
-    margin-top: auto;
-  }
-  :where(.bk-page) .p-opener .num,
-  .p-opener:where(.bk-page) .num {
-    margin: 4px 16px 0;
-    font-size: 128px;
-  }
-  :where(.bk-page) .list {
-    columns: 1;
-    margin-top: 24px !important;
-  }
-  :where(.bk-page) .p-idea .shape,
-  .p-idea:where(.bk-page) .shape,
-  :where(.bk-page) .p-positioning .shape,
-  .p-positioning:where(.bk-page) .shape {
-    top: 40px;
-    bottom: auto;
-  }
-  :where(.bk-page) .notes {
-    display: grid;
-    gap: 18px;
-    margin: 40px 20px 0;
-  }
-  /* Fields one under the other. */
-  :where(.bk-page) .cols,
-  :where(.bk-page) .panels,
-  :where(.bk-page) .thirds,
-  :where(.bk-page) .six,
-  :where(.bk-page) .quarters {
-    position: relative;
-    display: block;
-  }
-  :where(.bk-page) .col {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    padding: 22px 20px;
-  }
-  :where(.bk-page) .col > * {
-    grid-column: 1;
-  }
-  :where(.bk-page) .rows {
-    margin-top: 10px;
-  }
-  :where(.bk-page) .rows li,
-  :where(.bk-page) .list li {
-    white-space: normal;
-  }
-  :where(.bk-page) .col > .num,
-  :where(.bk-page) .col > .endlogo {
-    grid-column: 2;
-    grid-row: 1 / 4;
-    align-self: end;
-    font-size: 84px;
-  }
-  :where(.bk-page) .col > .endlogo {
-    width: 88px;
-    height: 88px;
-  }
-  :where(.bk-page) .panel {
-    padding: 22px 20px 26px;
-  }
-  :where(.bk-page) .lab,
-  :where(.bk-page) .run,
-  :where(.bk-page) .show {
-    position: relative;
-    inset: auto;
-    width: auto;
-  }
-  :where(.bk-page) .run {
-    margin-top: 18px;
-    margin-inline-start: 0;
-  }
-  :where(.bk-page) .show {
-    margin-top: 16px;
-    white-space: normal;
-  }
-  :where(.bk-page) .letters {
-    font-size: 128px;
-    line-height: 1.1;
-  }
-  :where(.bk-page) .sample {
-    font-size: 19px;
-  }
-  :where(.bk-page) .panel.alone {
-    position: relative;
-    padding-top: 0;
-  }
-  :where(.bk-page) .giant,
-  :where(.bk-page) .alone .sample {
-    position: static;
-    font-size: 220px;
-  }
-  :where(.bk-page) .alone .sample {
-    margin-top: 16px;
-    font-size: 21px;
-  }
-  /* The ring stays as a picture; its words stand in the list under it. */
-  .bk-page .bk-ring {
-    width: auto;
-    margin-top: 20px;
-  }
-  :where(.bk-page) .bk-ring text {
-    display: none;
-  }
-  :where(.bk-page) .colour-list {
-    position: static;
-    display: grid;
-    gap: 10px;
-    width: auto;
-    height: auto;
-    margin: 20px 20px 0;
-    clip-path: none;
-  }
-  :where(.bk-page) .colour-list li {
-    display: grid;
-    grid-template-columns: 24px 1fr auto;
-    gap: 12px;
-    align-items: center;
-  }
-  :where(.bk-page) .colour-list i {
-    width: 24px;
-    height: 24px;
-    box-shadow: inset 0 0 0 1px var(--bk-m);
-  }
-  :where(.bk-page) .p-market .at.up,
-  .p-market:where(.bk-page) .at.up {
-    margin-top: 28px;
-  }
-  :where(.bk-page) .fam {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .bk-page > .claim {
-    margin: 32px 0 0;
-    padding: 24px 20px 32px;
-  }
-  :where(.bk-page) .p-positioning .foot,
-  .p-positioning:where(.bk-page) .foot {
-    margin-top: 0;
-  }
-  .bk-page > .step {
-    margin: 0;
-    padding: 22px 20px 28px;
-  }
-  :where(.bk-page) .p-audience h2 + .at,
-  .p-audience:where(.bk-page) h2 + .at {
-    margin-block: 12px 20px;
-  }
-  :where(.bk-page) .traits {
-    gap: 0 20px;
-  }
-  :where(.bk-page) .traits > .big {
-    margin-inline-end: 0;
-  }
-  :where(.bk-page) .from-end {
-    order: 5;
-    font-size: 14px;
-  }
-  :where(.bk-page) .bars {
-    position: relative;
-    inset: auto;
-    margin: 20px 0;
-  }
-  :where(.bk-page) .bar {
-    height: auto;
-    min-height: 66px;
-  }
-  :where(.bk-page) .bar > .lo,
-  :where(.bk-page) .bar > .hi {
-    padding: 8px 20px;
-  }
-  :where(.bk-page) .bar .leans {
-    font-size: 17px;
-  }
-  :where(.bk-page) .bar .even,
-  :where(.bk-page) .bar .rest {
-    font-size: 15px;
-    line-height: 1.5;
-  }
-  :where(.bk-page) .sum {
-    position: relative;
-    inset: auto;
-    grid-template-columns: 1fr;
-    gap: 14px;
-    height: auto;
-    margin: 28px 20px 0;
-  }
-  :where(.bk-page) .sum .op {
-    padding: 0;
-    font-size: 32px;
-  }
-  :where(.bk-page) .sum .art {
-    width: 220px;
-    height: 170px;
-    margin-bottom: 10px;
-  }
-  :where(.bk-page) .p-primary .art,
-  .p-primary:where(.bk-page) .art {
-    height: 230px;
-    margin-block: 16px 20px;
-  }
-  :where(.bk-page) .note {
-    margin-top: 16px !important;
-  }
-  :where(.bk-page) .notes .note {
-    margin-top: 0 !important;
-  }
-  :where(.bk-page) .third {
-    height: 260px;
-  }
-  :where(.bk-page) .third .mid {
-    top: 104px;
-    width: 190px;
-    height: 150px;
-  }
-  :where(.bk-page) .third .cap {
-    left: 20px;
-    bottom: 16px;
-  }
-  :where(.bk-page) .nine {
-    position: relative;
-    grid-template: auto / 1fr 1fr;
-  }
-  :where(.bk-page) .cell {
-    min-height: 196px;
-    padding: 128px 8px 16px 14px;
-  }
-  :where(.bk-page) .cell:first-child {
-    grid-column: 1 / 3;
-    min-height: 0;
-    padding: 0 20px 24px;
-  }
-  :where(.bk-page) .cell .mid,
-  :where(.bk-page) .cell:nth-child(n + 7) .mid {
-    top: 72px;
-    width: 124px;
-    height: 84px;
-  }
-  :where(.bk-page) .cell .cap {
-    position: static;
-    line-height: 1.6;
-  }
-  :where(.bk-page) .typed {
-    font-size: 17px;
-  }
-  :where(.bk-page) .drafts {
-    position: relative;
-    grid-auto-flow: row;
-    order: 2;
-    margin-top: 16px;
-  }
-  :where(.bk-page) .draft,
-  :where(.bk-page) .draft:first-child {
-    display: grid;
-    grid-template-columns: 110px 1fr;
-    gap: 20px;
-    padding: 20px;
-  }
-  :where(.bk-page) .draft .pic {
-    position: relative;
-    inset: auto;
-    width: 110px;
-    height: 96px;
-  }
-  :where(.bk-page) .draft .told {
-    position: relative;
-    inset: auto;
-  }
-  :where(.bk-page) .p-history > :is(.head, h2, .foot, .at.up),
-  .p-history:where(.bk-page) > :is(.head, h2, .foot, .at.up) {
-    --bk-g: var(--bk-dark);
-    --bk-i: var(--bk-on-dark);
-    --bk-m: var(--bk-grey-on-dark);
-    color: var(--bk-i);
-  }
-  :where(.bk-page) .p-history > .at.up,
-  .p-history:where(.bk-page) > .at.up {
-    order: 3;
-    margin-top: 20px;
-    color: var(--bk-m);
-  }
-  .bk-page > .strip {
-    grid-template: 330px 190px 210px / 1fr 1fr;
-    margin: 0;
-  }
-  :where(.bk-page) .strip > .fld:nth-child(-n + 2) {
-    grid-column: 1 / 3;
-  }
-  :where(.bk-page) .strip .fld,
-  :where(.bk-page) .strip > .fld:nth-child(3) {
-    padding: 18px 20px;
-  }
-  :where(.bk-page) .strip .fld {
-    display: flex;
-    flex-direction: column;
-  }
-  :where(.bk-page) .strip .n,
-  :where(.bk-page) .strip > .fld:nth-child(3) .n {
-    position: static;
-    margin-top: auto;
-    font-size: 52px;
-  }
-  :where(.bk-page) .role {
-    position: static;
-  }
-  .bk-page .why-lines {
-    display: none;
-  }
-  :where(.bk-page) .reason {
-    grid-template-columns: 32px 1fr;
-    margin-top: 16px !important;
-    padding-bottom: 8px;
-  }
-  .bk-page > .band {
-    gap: 40px;
-    margin: 0;
-    padding: 18px 20px;
-  }
-  .bk-page > .band .num {
-    font-size: 48px;
-  }
-  :where(.bk-page) .p-why > .g-signature,
-  .p-why:where(.bk-page) > .g-signature {
-    margin-top: 20px;
-  }
-  .bk-page > .greys {
-    margin: 0;
-  }
-  :where(.bk-page) .greys .band {
-    gap: 12px;
-    padding: 14px 12px;
-  }
-  :where(.bk-page) .pair,
-  :where(.bk-page) .pair.tall {
-    height: 200px;
-  }
-  :where(.bk-page) .pair .lab,
-  :where(.bk-page) .pair.low .lab,
-  :where(.bk-page) .pair.first .lab {
-    position: absolute;
-    top: 18px;
-    right: 20px;
-    left: 20px;
-  }
-  :where(.bk-page) .pair .ratio,
-  :where(.bk-page) .pair.low .ratio,
-  :where(.bk-page) .pair.first .ratio,
-  :where(.bk-page) .pair.tall .ratio {
-    bottom: 14px;
-    left: 20px;
-  }
-  :where(.bk-page) .pair .num {
-    font-size: 46px;
-  }
-  :where(.bk-page) .pair .aa,
-  :where(.bk-page) .pair.low .aa,
-  :where(.bk-page) .pair.tall .aa {
-    right: 20px;
-    bottom: 8px;
-    font-size: 60px;
-  }
-  :where(.bk-page) .hairline {
-    box-shadow: inset 0 1px 0 var(--bk-r);
-  }
-  :where(.bk-page) .edge {
-    box-shadow: inset 0 1px 0 var(--bk-line);
-  }
-  .bk-page > .scene {
-    gap: 28px;
-    margin-top: 20px;
-  }
-  :where(.bk-page) .scene .top {
-    padding: 24px 20px;
-  }
-  :where(.bk-page) .scene .parts {
-    margin: 0 20px 20px;
-  }
-  :where(.bk-page) .plate {
-    height: auto;
-    min-height: 64px;
-    padding: 12px 20px;
-  }
-  :where(.bk-page) .values {
-    margin-top: 24px !important;
-  }
-  :where(.bk-page) .values > li {
-    grid-template-columns: 32px 1fr auto;
-    padding: 10px 0;
-  }
-  :where(.bk-page) .values i {
-    width: 32px;
-    height: 32px;
-  }
-  :where(.bk-page) .quarter,
-  :where(.bk-page) .quarter:nth-child(n) {
-    padding: 24px 20px 28px;
-  }
-  :where(.bk-page) .p-colourRules .quarter:first-child,
-  .p-colourRules:where(.bk-page) .quarter:first-child {
-    padding-top: 8px;
-  }
-  :where(.bk-page) .spec {
-    width: 100%;
-    height: auto;
-    min-height: 68px;
-    padding-block: 12px;
-  }
-  :where(.bk-page) .sizes > div {
-    grid-template-columns: 1fr auto;
-    padding: 10px 0;
-  }
-  :where(.bk-page) .sizes .one {
-    grid-column: 1 / 3;
-    font-size: calc(var(--bk-times) * 15px) !important;
-  }
-  :where(.bk-page) .p-typeSizes .at.up,
-  .p-typeSizes:where(.bk-page) .at.up,
-  :where(.bk-page) .p-notTested .at.up,
-  .p-notTested:where(.bk-page) .at.up {
-    margin-top: 20px;
-  }
-  :where(.bk-page) .rules2 {
-    grid-template-columns: 1fr;
-    margin-top: 20px !important;
-  }
-  :where(.bk-page) .rules2 > div {
-    min-height: 0;
-  }
-  :where(.bk-page) .para {
-    margin-top: 28px !important;
-  }
-  :where(.bk-page) .rings {
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-    margin-top: 24px !important;
-  }
-  :where(.bk-page) .rings i {
-    --bk-s: 24;
-    width: 96px;
-    height: 96px;
-    border-width: 10px;
-  }
-  :where(.bk-page) .made {
-    grid-template-columns: 1fr;
-    row-gap: 16px;
-    margin-top: 24px !important;
-    padding-top: 16px;
+/* The phone form is for a screen: paper takes the sheet form, however narrow it is. */
+@media screen {
+  @container room (width < 720px) {
+    .bk {
+      max-width: 480px;
+      margin-inline: auto;
+    }
+    .bk-page {
+      --u: 1px;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: auto;
+      min-height: 480px;
+      font-size: 16px;
+    }
+    :where(.bk-page) .at,
+    :where(.bk-page) .at.up {
+      position: relative;
+      inset: auto;
+      width: auto;
+      height: auto;
+    }
+    .bk-page > .at {
+      margin: 0 20px;
+    }
+    :where(.bk-page) .t16 {
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    :where(.bk-page) .t17,
+    :where(.bk-page) .t18 {
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    :where(.bk-page) .t21 {
+      font-size: 17px;
+      line-height: 1.6;
+    }
+    :where(.bk-page) .t27 {
+      font-size: 21px;
+    }
+    :where(.bk-page) .t33 {
+      font-size: 25px;
+    }
+    :where(.bk-page) .t40 {
+      font-size: 28px;
+    }
+    :where(.bk-page) .t52 {
+      font-size: 36px;
+    }
+    :where(.bk-page) .t56 {
+      font-size: 32px;
+    }
+    :where(.bk-page) .big {
+      font-size: calc(var(--bk-sp) * 1px);
+    }
+    :where(.bk-page) .ans {
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    /* The lines the record chose for a phone. */
+    :where(.bk-page) [data-line="sheet"]::before {
+      content: none;
+    }
+    :where(.bk-page) [data-line="phone"]::before {
+      content: "\A";
+      white-space: pre;
+    }
+    :where(.bk-page) [data-high] {
+      top: 12px;
+    }
+    .p-thaiLatin:where(.bk-page) .body > [data-high] {
+      margin-bottom: 12px;
+    }
+    :where(.bk-page) .on-sheet {
+      display: none;
+    }
+    :where(.bk-page) .on-phone {
+      display: inline;
+    }
+    :where(.bk-page) .cut {
+      display: block;
+      clip-path: none;
+      overflow: visible;
+      padding-top: 0;
+      margin-top: 0;
+    }
+    :where(.bk-page) .one {
+      white-space: normal;
+    }
+    /* The frame: one strip at the head and one at the foot, in the ink of the field beside it. */
+    :where(.bk-page) .head,
+    :where(.bk-page) .foot {
+      position: relative;
+      inset: auto;
+      background: var(--bk-g);
+      color: var(--bk-i);
+      font-size: 14px;
+    }
+    :where(.bk-page) .head {
+      padding: 16px 20px;
+    }
+    :where(.bk-page) .head .he,
+    :where(.bk-page) .foot .fe {
+      color: inherit;
+    }
+    :where(.bk-page) .foot {
+      order: 9;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0 16px;
+      margin-top: auto;
+      padding: 28px 20px 20px;
+      line-height: 1.7;
+    }
+    :where(.bk-page) .foot p {
+      white-space: normal;
+    }
+    :where(.bk-page) .foot .mute {
+      color: var(--bk-m);
+    }
+    /* The whole width: the row wraps, leaves nothing out, and every text is whole. */
+    :where(.bk-page) .foot .fs {
+      grid-column: 1 / 3;
+      max-width: none;
+    }
+    :where(.bk-page) [data-book-row] [data-drop] {
+      display: inline;
+    }
+    :where(.bk-page) [data-book-row] [data-cut-said] {
+      display: none;
+    }
+    :where(.bk-page) [data-book-row] .nb,
+    :where(.bk-page) .p-cover .made-by .ph + .nb ~ .nb {
+      white-space: normal;
+    }
+    :where(.bk-page) .why[data-alone] {
+      margin-inline-start: 5px;
+      font-weight: 400;
+    }
+    /* A name in place of the symbol stands alone in the head. */
+    :where(.bk-page) .hs .no-symbol {
+      display: none;
+    }
+    :where(.bk-page) .foot .fe {
+      --bk-i: inherit !important;
+      --bk-m: inherit !important;
+      display: contents;
+    }
+    /* Under a glow the whole foot takes the light ink. */
+    :where(.bk-page) :is(.ground-open, .ground-open-1, .ground-open-2) > .foot.end-deep,
+    :where(.bk-page):is(.ground-open, .ground-open-1, .ground-open-2) > .foot.end-deep {
+      --bk-m: var(--bk-on-dark);
+    }
+    /* The foot stands under the last field, so it takes that field's ground. */
+    :where(.bk-page) .end-canvas,
+    .end-canvas:where(.bk-page),
+    :where(.bk-page) .end-white,
+    .end-white:where(.bk-page) {
+      --bk-g: var(--bk-canvas);
+      --bk-i: var(--bk-ink);
+      --bk-m: var(--bk-grey);
+    }
+    :where(.bk-page) .end-white,
+    .end-white:where(.bk-page) {
+      --bk-g: var(--bk-white);
+    }
+    :where(.bk-page) .end-dark,
+    .end-dark:where(.bk-page) {
+      --bk-g: var(--bk-dark);
+      --bk-i: var(--bk-on-dark);
+      --bk-m: var(--bk-grey-on-dark);
+    }
+    :where(.bk-page) .end-signature,
+    .end-signature:where(.bk-page) {
+      --bk-g: var(--bk-signature);
+      --bk-i: var(--bk-on-signature);
+      --bk-m: var(--bk-on-signature);
+    }
+    :where(.bk-page) .end-signature-dark,
+    .end-signature-dark:where(.bk-page) {
+      --bk-g: var(--bk-signature-dark);
+      --bk-i: var(--bk-on-signature-dark);
+      --bk-m: var(--bk-on-signature-dark);
+    }
+    :where(.bk-page) .foot .fe .made-by {
+      grid-column: 1;
+      grid-row: auto;
+      text-align: start;
+    }
+    :where(.bk-page) .foot .fe .fig {
+      grid-column: 2;
+      grid-row: 2 / span 3;
+      align-self: end;
+    }
+    :where(.bk-page) .foot .made-by {
+      font-size: 13px;
+    }
+    :where(.bk-page)
+      :is(.ground-cover, .ground-open, .ground-open-1, .ground-open-2, .ground-ink, .ground-board)
+      > :is(.head, .foot:not(.end-signature-dark)),
+    :where(.bk-page):is(
+        .ground-cover,
+        .ground-open,
+        .ground-open-1,
+        .ground-open-2,
+        .ground-ink,
+        .ground-board
+      )
+      > :is(.head, .foot:not(.end-signature-dark)) {
+      background: transparent;
+    }
+    /* The light of the cover stays over the type. */
+    :where(.bk-page) .ground-cover,
+    .ground-cover:where(.bk-page) {
+      background-image: radial-gradient(
+        420px 340px at 88% 190px,
+        var(--bk-cover-lit, var(--bk-lit)) 0%,
+        var(--bk-signature) 56%,
+        var(--bk-shade) 100%
+      );
+    }
+    :where(.bk-page) .t56[data-under-small] {
+      font-size: 32px;
+    }
+    :where(.bk-page) .t56[data-under-tiny] {
+      font-size: 21px;
+    }
+    /* The big shape: at the end, low, still run off the page; the whole name stays whole. */
+    :where(.bk-page) .shape {
+      top: auto;
+      right: -110px;
+      bottom: -30px;
+      left: auto;
+      height: 340px;
+    }
+    /* No place in one column is free of words, so a whole name is not drawn behind them. */
+    :where(.bk-page) .shape.wordmark {
+      display: none;
+    }
+    :where(.bk-page) .p-cover,
+    .p-cover:where(.bk-page) {
+      min-height: 600px;
+    }
+    /* The light and the symbol keep to the first 380 px; every word stands under them. */
+    :where(.bk-page) .p-cover .small,
+    .p-cover:where(.bk-page) .small {
+      width: 180px;
+      height: 104px;
+      margin: 24px 20px 252px;
+    }
+    :where(.bk-page) .p-cover .shape,
+    .p-cover:where(.bk-page) .shape {
+      top: 60px;
+      right: -120px;
+      bottom: auto;
+      height: 316px;
+    }
+    :where(.bk-page) .p-cover .hero,
+    .p-cover:where(.bk-page) .hero {
+      height: 160px;
+      margin: 180px 20px 60px;
+    }
+    :where(.bk-page) .p-cover .name,
+    .p-cover:where(.bk-page) .name {
+      margin-bottom: 8px;
+    }
+    :where(.bk-page) .p-cover > .name:first-child,
+    .p-cover:where(.bk-page) > .name:first-child {
+      margin-top: 200px;
+    }
+    :where(.bk-page) .p-cover .foot,
+    .p-cover:where(.bk-page) .foot {
+      margin-top: auto;
+    }
+    :where(.bk-page) .p-opener .num,
+    .p-opener:where(.bk-page) .num {
+      margin: 4px 16px 0;
+      font-size: 128px;
+    }
+    :where(.bk-page) .list {
+      columns: 1;
+      margin-top: 24px !important;
+    }
+    :where(.bk-page) .p-idea .shape,
+    .p-idea:where(.bk-page) .shape,
+    :where(.bk-page) .p-positioning .shape,
+    .p-positioning:where(.bk-page) .shape {
+      top: 40px;
+      bottom: auto;
+    }
+    :where(.bk-page) .notes {
+      display: grid;
+      gap: 18px;
+      margin: 40px 20px 0;
+    }
+    /* Fields one under the other. */
+    :where(.bk-page) .cols,
+    :where(.bk-page) .panels,
+    :where(.bk-page) .thirds,
+    :where(.bk-page) .six,
+    :where(.bk-page) .quarters {
+      position: relative;
+      display: block;
+    }
+    :where(.bk-page) .col {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      padding: 22px 20px;
+    }
+    :where(.bk-page) .col > * {
+      grid-column: 1;
+    }
+    :where(.bk-page) .rows {
+      margin-top: 10px;
+    }
+    :where(.bk-page) .rows li,
+    :where(.bk-page) .list li {
+      white-space: normal;
+    }
+    :where(.bk-page) .col > .num,
+    :where(.bk-page) .col > .endlogo {
+      grid-column: 2;
+      grid-row: 1 / 4;
+      align-self: end;
+      font-size: 84px;
+    }
+    :where(.bk-page) .col > .endlogo {
+      width: 88px;
+      height: 88px;
+    }
+    :where(.bk-page) .panel {
+      padding: 22px 20px 26px;
+    }
+    :where(.bk-page) .lab,
+    :where(.bk-page) .run,
+    :where(.bk-page) .show {
+      position: relative;
+      inset: auto;
+      width: auto;
+    }
+    :where(.bk-page) .run {
+      margin-top: 18px;
+      margin-inline-start: 0;
+    }
+    :where(.bk-page) .show {
+      margin-top: 16px;
+      white-space: normal;
+    }
+    :where(.bk-page) .letters {
+      font-size: 128px;
+      line-height: 1.1;
+    }
+    :where(.bk-page) .sample {
+      font-size: 19px;
+    }
+    :where(.bk-page) .panel.alone {
+      position: relative;
+      padding-top: 0;
+    }
+    :where(.bk-page) .giant,
+    :where(.bk-page) .alone .sample {
+      position: static;
+      font-size: 220px;
+    }
+    :where(.bk-page) .alone .sample {
+      margin-top: 16px;
+      font-size: 21px;
+    }
+    /* The ring stays as a picture; its words stand in the list under it. */
+    .bk-page .bk-ring {
+      width: auto;
+      margin-top: 20px;
+    }
+    :where(.bk-page) .bk-ring text {
+      display: none;
+    }
+    :where(.bk-page) .colour-list {
+      position: static;
+      display: grid;
+      gap: 10px;
+      width: auto;
+      height: auto;
+      margin: 20px 20px 0;
+      clip-path: none;
+    }
+    :where(.bk-page) .colour-list li {
+      display: grid;
+      grid-template-columns: 24px 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+    :where(.bk-page) .colour-list i {
+      width: 24px;
+      height: 24px;
+      box-shadow: inset 0 0 0 1px var(--bk-m);
+    }
+    :where(.bk-page) .p-market .at.up,
+    .p-market:where(.bk-page) .at.up {
+      margin-top: 28px;
+    }
+    :where(.bk-page) .fam {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .bk-page > .claim {
+      margin: 32px 0 0;
+      padding: 24px 20px 32px;
+    }
+    :where(.bk-page) .p-positioning .foot,
+    .p-positioning:where(.bk-page) .foot {
+      margin-top: 0;
+    }
+    .bk-page > .step {
+      margin: 0;
+      padding: 22px 20px 28px;
+    }
+    :where(.bk-page) .p-audience h2 + .at,
+    .p-audience:where(.bk-page) h2 + .at {
+      margin-block: 12px 20px;
+    }
+    /* Each word on a line of its own. */
+    :where(.bk-page) .traits {
+      display: block;
+    }
+    :where(.bk-page) .traits > .big {
+      display: block;
+    }
+    :where(.bk-page) .traits > .big + .big {
+      margin-inline-start: 0;
+    }
+    :where(.bk-page) .traits[data-high-phone] {
+      padding-top: 12px;
+    }
+    :where(.bk-page) .from-end {
+      order: 5;
+      font-size: 14px;
+    }
+    :where(.bk-page) .bars {
+      position: relative;
+      inset: auto;
+      margin: 20px 0;
+    }
+    :where(.bk-page) .bar {
+      height: auto;
+      min-height: 66px;
+    }
+    :where(.bk-page) .bar > .lo,
+    :where(.bk-page) .bar > .hi {
+      padding: 8px 20px;
+    }
+    :where(.bk-page) .bar .leans {
+      font-size: 17px;
+    }
+    :where(.bk-page) .bar .even,
+    :where(.bk-page) .bar .rest {
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    :where(.bk-page) .sum {
+      position: relative;
+      inset: auto;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      height: auto;
+      margin: 28px 20px 0;
+    }
+    :where(.bk-page) .sum .op {
+      padding: 0;
+      font-size: 32px;
+    }
+    :where(.bk-page) .sum .art {
+      width: 220px;
+      height: 170px;
+      margin-bottom: 10px;
+    }
+    :where(.bk-page) .p-primary .art,
+    .p-primary:where(.bk-page) .art {
+      height: 230px;
+      margin-block: 16px 20px;
+    }
+    :where(.bk-page) .note {
+      margin-top: 16px !important;
+    }
+    :where(.bk-page) .notes .note {
+      margin-top: 0 !important;
+    }
+    :where(.bk-page) .third {
+      height: 260px;
+    }
+    :where(.bk-page) .third .mid {
+      top: 104px;
+      width: 190px;
+      height: 150px;
+    }
+    :where(.bk-page) .third .cap {
+      left: 20px;
+      bottom: 16px;
+    }
+    :where(.bk-page) .nine {
+      position: relative;
+      grid-template: auto / 1fr 1fr;
+    }
+    :where(.bk-page) .cell {
+      min-height: 196px;
+      padding: 128px 8px 16px 14px;
+    }
+    :where(.bk-page) .cell.wide {
+      grid-column: 1 / 3;
+    }
+    :where(.bk-page) .cell:first-child {
+      grid-column: 1 / 3;
+      min-height: 0;
+      padding: 0 20px 24px;
+    }
+    :where(.bk-page) .cell .mid,
+    :where(.bk-page) .cell:nth-child(n + 7) .mid {
+      top: 72px;
+      width: 124px;
+      height: 84px;
+    }
+    :where(.bk-page) .cell .cap {
+      position: static;
+      line-height: 1.6;
+    }
+    :where(.bk-page) .typed {
+      font-size: calc(var(--bk-sp) * 1px);
+    }
+    :where(.bk-page) .drafts {
+      position: relative;
+      grid-auto-flow: row;
+      order: 2;
+      margin-top: 16px;
+    }
+    :where(.bk-page) .draft,
+    :where(.bk-page) .draft:first-child {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 20px;
+      padding: 20px;
+    }
+    :where(.bk-page) .draft .pic {
+      position: relative;
+      inset: auto;
+      width: 110px;
+      height: 96px;
+    }
+    :where(.bk-page) .draft .told {
+      position: relative;
+      inset: auto;
+    }
+    :where(.bk-page) .p-history > :is(.head, h2, .foot, .at.up),
+    .p-history:where(.bk-page) > :is(.head, h2, .foot, .at.up) {
+      --bk-g: var(--bk-dark);
+      --bk-i: var(--bk-on-dark);
+      --bk-m: var(--bk-grey-on-dark);
+      color: var(--bk-i);
+    }
+    :where(.bk-page) .p-history > .at.up,
+    .p-history:where(.bk-page) > .at.up {
+      order: 3;
+      margin-top: 20px;
+      color: var(--bk-m);
+    }
+    :where(.bk-page) .six {
+      grid-template-columns: none !important;
+    }
+    .bk-page > .strip {
+      grid-template: 330px 190px 210px / 1fr 1fr;
+      margin: 0;
+    }
+    :where(.bk-page) .strip > .fld:nth-child(-n + 2) {
+      grid-column: 1 / 3;
+    }
+    :where(.bk-page) .strip .fld,
+    :where(.bk-page) .strip > .fld:nth-child(3) {
+      padding: 18px 20px;
+    }
+    :where(.bk-page) .strip .fld {
+      display: flex;
+      flex-direction: column;
+    }
+    :where(.bk-page) .strip .n,
+    :where(.bk-page) .strip > .fld:nth-child(3) .n {
+      position: static;
+      margin-top: auto;
+      font-size: 52px;
+    }
+    :where(.bk-page) .role {
+      position: static;
+    }
+    .bk-page .why-lines {
+      display: none;
+    }
+    :where(.bk-page) .reason {
+      grid-template-columns: 32px 1fr;
+      margin-top: 16px !important;
+      padding-bottom: 8px;
+    }
+    .bk-page > .band {
+      gap: 40px;
+      margin: 0;
+      padding: 18px 20px;
+    }
+    .bk-page > .band .num {
+      font-size: 48px;
+    }
+    :where(.bk-page) .p-why > .g-signature,
+    .p-why:where(.bk-page) > .g-signature {
+      margin-top: 20px;
+    }
+    .bk-page > .greys {
+      margin: 0;
+    }
+    :where(.bk-page) .greys .band {
+      gap: 12px;
+      padding: 14px 12px;
+    }
+    :where(.bk-page) .pair,
+    :where(.bk-page) .pair.tall {
+      height: 200px;
+    }
+    :where(.bk-page) .pair .lab,
+    :where(.bk-page) .pair.low .lab,
+    :where(.bk-page) .pair.first .lab {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      left: 20px;
+    }
+    :where(.bk-page) .pair .ratio,
+    :where(.bk-page) .pair.low .ratio,
+    :where(.bk-page) .pair.first .ratio,
+    :where(.bk-page) .pair.tall .ratio {
+      bottom: 14px;
+      left: 20px;
+    }
+    :where(.bk-page) .pair .num {
+      font-size: 46px;
+    }
+    :where(.bk-page) .pair .aa,
+    :where(.bk-page) .pair.low .aa,
+    :where(.bk-page) .pair.tall .aa {
+      right: 20px;
+      bottom: 8px;
+      font-size: 60px;
+    }
+    :where(.bk-page) .hairline {
+      box-shadow: inset 0 1px 0 var(--bk-r);
+    }
+    :where(.bk-page) .edge {
+      box-shadow: inset 0 1px 0 var(--bk-line);
+    }
+    .bk-page > .scene {
+      gap: 28px;
+      margin-top: 20px;
+    }
+    :where(.bk-page) .scene .top {
+      padding: 24px 20px;
+    }
+    :where(.bk-page) .scene .parts {
+      margin: 0 20px 20px;
+    }
+    :where(.bk-page) .plate {
+      height: auto;
+      min-height: 64px;
+      padding: 12px 20px;
+    }
+    :where(.bk-page) .values {
+      margin-top: 24px !important;
+    }
+    :where(.bk-page) .values > li {
+      grid-template-columns: 32px 1fr auto;
+      padding: 10px 0;
+    }
+    :where(.bk-page) .values i {
+      width: 32px;
+      height: 32px;
+    }
+    :where(.bk-page) .quarter,
+    :where(.bk-page) .quarter:nth-child(n) {
+      padding: 24px 20px 28px;
+    }
+    :where(.bk-page) .p-colourRules .quarter:first-child,
+    .p-colourRules:where(.bk-page) .quarter:first-child {
+      padding-top: 8px;
+    }
+    :where(.bk-page) .spec {
+      width: 100%;
+      height: auto;
+      min-height: 68px;
+      padding-block: 12px;
+    }
+    :where(.bk-page) .sizes > div {
+      grid-template-columns: 1fr auto;
+      padding: 10px 0;
+    }
+    :where(.bk-page) .sizes .one {
+      grid-column: 1 / 3;
+      font-size: calc(var(--bk-times) * 15px) !important;
+      text-wrap: balance;
+    }
+    :where(.bk-page) .p-typeSizes .at.up,
+    .p-typeSizes:where(.bk-page) .at.up,
+    :where(.bk-page) .p-notTested .at.up,
+    .p-notTested:where(.bk-page) .at.up {
+      margin-top: 20px;
+    }
+    :where(.bk-page) .rules2 {
+      grid-template-columns: 1fr;
+      margin-top: 20px !important;
+    }
+    :where(.bk-page) .rules2 > div {
+      min-height: 0;
+    }
+    :where(.bk-page) .para {
+      margin-top: 28px !important;
+    }
+    :where(.bk-page) .rings {
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 24px !important;
+    }
+    :where(.bk-page) .rings i {
+      --bk-s: 24;
+      width: 96px;
+      height: 96px;
+      border-width: 10px;
+    }
+    :where(.bk-page) .made {
+      grid-template-columns: 1fr;
+      row-gap: 16px;
+      margin-top: 24px !important;
+      padding-top: 16px;
+    }
   }
 }
 /* Print: every page on its own sheet of 16 to 10. */
@@ -1762,6 +1906,8 @@
   :root:has([data-book]) body {
     background: transparent;
   }
+  /* What is said to the owner alone, on screen: how many pages wait, where the rest of a text is. */
+  :where(.bk-page) [data-cut-said],
   :where(.bk-page) .on-screen-only {
     display: none !important;
   }

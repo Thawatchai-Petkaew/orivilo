@@ -3,7 +3,6 @@
 import {
   BOOK_BLACK,
   BOOK_FOOT,
-  BOOK_PAGE_BOXES,
   BOOK_PAGE_FOOT,
   BOOK_PAGE_SHAPES,
   BOOK_WHITE,
@@ -11,9 +10,9 @@ import {
   type BookPages,
   type BookRun,
   type BookSheet,
+  type BookSheetId,
   type BookSheetValue,
   type BookText,
-  bookSetIn,
   type LogoKit,
   type LogoPiece,
 } from "@orivilo/intent-engine";
@@ -21,13 +20,22 @@ import { type CSSProperties, Fragment, type ReactNode } from "react";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
-import { type MeasuredKit, Piece, piecesOf, symbolPieceOf } from "./brand-book-art";
+import { langOf, type MeasuredKit, Ours, Piece, piecesOf, symbolPieceOf } from "./brand-book-art";
 import { BrandPage } from "./brand-book-brand";
 import { ClosingPage } from "./brand-book-closing";
 import { ColourTypePage } from "./brand-book-colour-type";
 import { type LogoRead, useLogoKit } from "./brand-book-logo-kit";
 import { LogoPage } from "./brand-book-logo";
-import { askOf, footRowOf, plain, sectionName, titleOf } from "./brand-book-text";
+import type { BookSays } from "./brand-book-says";
+import {
+  footFitOf,
+  footPartsOf,
+  footRowOf,
+  held,
+  plain,
+  sectionName,
+  titleOf,
+} from "./brand-book-text";
 
 /**
  * One page of the customer's Brand Book (ORV-361 design sections 2 to 9): 1280 by 800 units painted
@@ -39,6 +47,8 @@ import { askOf, footRowOf, plain, sectionName, titleOf } from "./brand-book-text
 export interface BrandBookPageProps {
   book: BookPages;
   sheet: BookSheet;
+  /** `bookSaysOf`'s result: our own large sentences, sized by the server beside the book. */
+  says: BookSays;
   /** A draft's id to its picture's same-origin address. */
   sources?: Readonly<Record<string, string>> | undefined;
   /** Kits handed in by a draft's id, so a story draws with no picture to read. */
@@ -51,6 +61,8 @@ export interface BrandBookPageProps {
 export type PageContext = {
   book: BookPages;
   sheet: BookSheet;
+  /** Our own large sentence of this page, in the language shown; absent on most pages. */
+  said: BookText | undefined;
   m: Messages;
   words: Messages["business"]["book"];
   locale: Locale;
@@ -84,7 +96,7 @@ export const groundClass = (name: BookGroundName): string =>
 export const classes = (...names: Array<string | false | null | undefined>) =>
   names.filter(Boolean).join(" ");
 
-export const langOf = (text: string): "th" | "en" => (/[\u0E00-\u0E7F]/.test(text) ? "th" : "en");
+export { langOf, Ours };
 
 /** The brand's values, every colour once. */
 function themeVars({ theme }: BookPages): Vars {
@@ -125,28 +137,10 @@ function themeVars({ theme }: BookPages): Vars {
 
 // ----- text -----
 
-/** A string of ours: a Thai line ends at a space or at a place set by hand, nowhere else. */
-export function Ours({ text }: { text: string }) {
-  if (langOf(text) !== "th") return <>{plain(text)}</>;
-  return (
-    <>
-      {text
-        .split(/(\s+|\u200B\s?)/)
-        .filter(Boolean)
-        .map((part, i) =>
-          /^[\s\u200B]+$/.test(part) ? (
-            <Fragment key={i}>{part.includes(" ") ? " " : ""}</Fragment>
-          ) : (
-            <span className="ph" key={i}>
-              {part}
-            </span>
-          ),
-        )}
-    </>
-  );
-}
-
-/** The runs of one block: a kept run never breaks, and two kept runs may break between them. */
+/**
+ * The runs of one block as the record gives them: a kept run never breaks, two kept runs may break
+ * between, and `line` says a line starts at a run, on the sheet, on the phone or on both.
+ */
 export function Runs({ runs }: { runs: readonly BookRun[] }) {
   return (
     <>
@@ -154,8 +148,14 @@ export function Runs({ runs }: { runs: readonly BookRun[] }) {
         run.keep ? (
           <Fragment key={i}>
             {runs[i - 1]?.keep ? <wbr /> : null}
-            <span className="nb">{run.text}</span>
+            <span className="nb" data-line={run.line}>
+              {run.text}
+            </span>
           </Fragment>
+        ) : run.line !== undefined ? (
+          <span key={i} data-line={run.line}>
+            {run.text}
+          </span>
         ) : (
           <Fragment key={i}>{run.text}</Fragment>
         ),
@@ -164,19 +164,38 @@ export function Runs({ runs }: { runs: readonly BookRun[] }) {
   );
 }
 
-/** A large text of the person's in its box, one block for each Thai phrase. */
+/** The blocks of a set text, one space between two. */
+export function Blocks({ blocks }: { blocks: readonly BookRun[][] }) {
+  return (
+    <>
+      {blocks.map((runs, i) => (
+        <Fragment key={i}>
+          {i === 0 ? null : " "}
+          <Runs runs={runs} />
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/**
+ * A large text in its box, drawn in the lines the record chose. `under`: a label stands over it, so
+ * a text with a high mark starts 12 units lower.
+ */
 export function Say({
   set,
   as: Tag = "p",
   className,
   style,
   hidden = false,
+  under = false,
 }: {
   set: BookText;
   as?: "p" | "h2" | "h3" | "span" | undefined;
   className?: string | undefined;
   style?: Vars;
   hidden?: boolean;
+  under?: boolean;
 }) {
   const vars: Vars = {
     "--bk-s": set.size,
@@ -191,46 +210,12 @@ export function Say({
       lang={set.lang}
       style={vars}
       data-book-cut={set.cut ? "" : undefined}
+      data-high={under && set.high ? "" : undefined}
       aria-hidden={hidden ? true : undefined}
     >
       <bdi>
-        {set.runs.map((runs, i) => (
-          <Fragment key={i}>
-            {i === 0 ? null : " "}
-            {set.runs.length > 1 && !set.cut ? (
-              <span className="ph">
-                <Runs runs={runs} />
-              </span>
-            ) : (
-              <Runs runs={runs} />
-            )}
-          </Fragment>
-        ))}
+        <Blocks blocks={set.runs} />
       </bdi>
-    </Tag>
-  );
-}
-
-/** A sentence of ours in a large size, at the first step that fits its box. */
-export function SayOurs({
-  text,
-  room,
-  as: Tag = "p",
-}: {
-  text: string;
-  room: keyof typeof BOOK_PAGE_BOXES;
-  as?: "p" | "h2" | "h3";
-}) {
-  const set = bookSetIn(plain(text), BOOK_PAGE_BOXES[room]);
-  return (
-    <Tag
-      className="big"
-      lang={set.lang}
-      style={
-        { "--bk-s": set.size, "--bk-sp": set.phoneSize ?? set.size, "--bk-lh": set.leading } as Vars
-      }
-    >
-      <Ours text={text} />
     </Tag>
   );
 }
@@ -294,43 +279,99 @@ export function PageSection({
   );
 }
 
-/** Who made the page, the label of the logo and the page's number, in the four corners. */
-function FootRow({ c }: { c: PageContext }) {
-  const row = footRowOf(c.m, c.locale, c.sheet);
-  if (row === null) return null;
-  return (
-    <p data-book-row="">
-      <span className={row.marked ? "b" : "mute"}>{row.who}</span>{" "}
-      <span className="why">
-        <Ours text={row.line} />
-      </span>
-    </p>
-  );
-}
-
-/** `logo-export-1`: the label of a logo's picture, and what was made from it. */
-export function MadeBy({ c }: { c: PageContext }) {
-  const art = c.sheet.logoArt;
-  if (art === null) return null;
-  const cut = c.kit !== null;
-  // A piece stands only where there is one; the logo itself also stands as the picture.
-  if (art.art === "piece" && !cut) return null;
+/** A part of a row of the foot: it breaks between its own parts alone. */
+function FootParts({ text }: { text: string }) {
   return (
     <>
-      <p className="made-by mute" data-book-made-by="">
-        <Ours text={fill(c.words.picture, { id: art.modelId })} />
-      </p>
-      <p className="made-by mute">
-        <Ours text={cut ? c.words.piece : c.words.whole} />
-      </p>
+      {footPartsOf(text).map((part, i) => (
+        <Fragment key={i}>
+          {i === 0 ? null : " "}
+          <span className="nb">{part}</span>
+        </Fragment>
+      ))}
     </>
   );
 }
 
 /**
+ * Who made the page and why it stands as it does. What the room cannot hold is left out of the
+ * sheet and stays for the phone form.
+ */
+export function FootRow({ c, room, lines }: { c: PageContext; room: number; lines?: number }) {
+  const row = footRowOf(c.m, c.locale, c.sheet);
+  if (row === null) return null;
+  const fit = footFitOf(row, c.sheet.row?.line === "stale", room, lines);
+  const drop = (dropped: boolean) => (dropped ? "" : undefined);
+  return (
+    <p data-book-row="">
+      <span className={row.marked ? "b" : "mute"} data-drop={drop(fit.who)}>
+        <FootParts text={row.who} />
+      </span>{" "}
+      {row.line === null ? null : (
+        <span className="why" data-drop={drop(fit.line)} data-alone={drop(fit.who && row.marked)}>
+          <FootParts text={row.line} />
+        </span>
+      )}{" "}
+      {row.cut === null ? null : (
+        <span className="why" data-drop={drop(fit.cut)} data-cut-said="">
+          <FootParts text={row.cut} />
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** A label with the model's id in it: the id is one piece, and a line breaks before it. */
+export function Labelled({ text, id }: { text: string; id: string }) {
+  const [before = "", after = ""] = text.split("{id}");
+  return (
+    <>
+      <Ours text={before} />
+      <span className="nb">{id}</span>
+      <Ours text={after} />
+    </>
+  );
+}
+
+/**
+ * `logo-export-1`: the label of a logo's picture, and what was made from it. Nothing is said of a
+ * picture that is not there, and nothing of the cut before the reading has said it.
+ */
+export function MadeBy({ c }: { c: PageContext }) {
+  const art = c.sheet.logoArt;
+  if (art === null || c.read.state === "failed") return null;
+  const cut = c.kit !== null;
+  // A piece stands only where there is one; the logo itself also stands as the picture.
+  if (art.art === "piece" && !cut) return null;
+  const foundNone = c.read.state === "ready" && c.read.kit.status === "none";
+  return (
+    <>
+      <p className="made-by mute" data-book-made-by="">
+        <Labelled text={c.words.picture} id={art.modelId} />
+      </p>
+      {cut || foundNone ? (
+        <p className="made-by mute">
+          <Ours text={cut ? c.words.piece : c.words.whole} />
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** Pages that draw no title of their own: a screen reader still gets one heading on each. */
+const UNTITLED: readonly BookSheetId[] = [
+  "primary",
+  "grounds",
+  "colours",
+  "reads",
+  "colourRules",
+  "typefaces",
+];
+
+/**
  * The one frame every page but the cover has: head start and end, foot start and end. `corners` are
  * the grounds under them, from the record. `room` and `last` are how wide the rows at the foot may
- * be where they must stay in a field.
+ * be where they must stay in a field, and `lines` how many the row of the state may take.
  */
 export function Frame({
   c,
@@ -339,6 +380,7 @@ export function Frame({
   corners = c.sheet.corners,
   room = BOOK_PAGE_FOOT[c.sheet.id]?.room ?? BOOK_FOOT.room,
   last = BOOK_PAGE_FOOT[c.sheet.id]?.last ?? BOOK_FOOT.last,
+  lines,
   end,
 }: {
   c: PageContext;
@@ -347,6 +389,7 @@ export function Frame({
   corners?: Corners;
   room?: number;
   last?: number;
+  lines?: number;
   end?: Vars | undefined;
 }) {
   const { sheet, book, words } = c;
@@ -362,16 +405,26 @@ export function Frame({
           ) : loading ? null : (
             <bdi>{book.name}</bdi>
           )}
-          {words.title}
+          <span className={c.symbol === null && !loading ? "no-symbol" : undefined}>
+            {words.title}
+          </span>
         </span>
         <span className={`he on ${he}`}>
-          {contents ? words.page.contents : sectionName(c.m, sheet.section)}
+          {/* The cover has no head of its own, also while it asks for the name. */}
+          {contents
+            ? words.page.contents
+            : sheet.id === "cover"
+              ? null
+              : sectionName(c.m, sheet.section)}
         </span>
       </div>
+      {sheet.value !== null && UNTITLED.includes(sheet.id) ? (
+        <c.Heading className="sr">{plain(titleOf(c.m, sheet))}</c.Heading>
+      ) : null}
       {children}
       <div className={`foot ${fs} end-${fe.slice(2)}`}>
         <div className="fs on" style={{ "--bk-fw": room } as Vars}>
-          <FootRow c={c} />
+          <FootRow c={c} room={room} {...(lines === undefined ? {} : { lines })} />
           {contents && book.waiting > 0 ? (
             <p className="on-screen-only">
               <Ours text={fill(words.waiting, { n: book.waiting })} />
@@ -428,7 +481,7 @@ function Asks({ c }: { c: PageContext }) {
         {plain(titleOf(c.m, c.sheet))}
       </p>
       <div className="at body" style={box(51, 138, 1178)} data-book-ask="">
-        <SayOurs text={askOf(c.m, c.book, c.sheet)} room="ask" as={c.Heading} />
+        <Say set={held(c.said)} as={c.Heading} under />
       </div>
     </Frame>
   );
@@ -466,6 +519,7 @@ function Body({ c }: { c: PageContext }) {
 export function BrandBookPage({
   book,
   sheet,
+  says,
   sources = {},
   kits = {},
   heading = "h2",
@@ -482,6 +536,7 @@ export function BrandBookPage({
   const c: PageContext = {
     book,
     sheet,
+    said: says[locale][sheet.id],
     m,
     words: m.business.book,
     locale,

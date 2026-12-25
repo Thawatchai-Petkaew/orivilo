@@ -22,6 +22,7 @@ const words = th.business.book;
 
 const of = (fixture: BookFixture) => ({
   book: fixture.book,
+  says: fixture.says,
   pictures: { sources: fixture.sources, picture: fixture.picture },
   kits: fixture.kits,
 });
@@ -86,6 +87,15 @@ export const LongPage: Story = {
       await expect(getComputedStyle(letters).fontFamily.replaceAll('"', "")).toContain(name);
     }
     await expect(textOf(sheet(canvasElement, "typefaces"))).toContain(BOOK_SPECIMENS.sample.thai);
+    // Each family's name stands in its own letters too, not the sample alone.
+    for (const face of faces) {
+      const name = held(face.getAttribute("data-book-face"));
+      const title = must(face.querySelector<HTMLElement>(".lab .t33"), "name");
+      await expect(getComputedStyle(title).fontFamily.replaceAll('"', "")).toContain(name);
+    }
+    // Row 1, the dark half: the text on the dark ground and on the colour made for it.
+    const dark = textOf(sheet(canvasElement, "onDark"));
+    for (const hex of ["#1C1915", "#16151D", "#8CAC92"]) await expect(dark).toContain(hex);
     await document.fonts.ready;
     await expect(
       document.fonts.check('600 20px "Anuphan"', BOOK_SPECIMENS.face.anuphan),
@@ -216,6 +226,15 @@ export const PrintLeavesOut: Story = {
     await expect(
       sheet(canvasElement, "contents").querySelectorAll("li[data-empty]").length,
     ).toBeGreaterThan(10);
+    // On paper a chapter with nothing in it keeps its ground and drops its name and numeral.
+    const bare = BARE.book.contents.filter((column) => column.bare && column.section !== null);
+    await expect(bare.length).toBeGreaterThan(0);
+    await expect(
+      sheet(canvasElement, "contents").querySelectorAll(".col > .t33[data-empty]"),
+    ).toHaveLength(bare.length);
+    await expect(
+      sheet(canvasElement, "contents").querySelectorAll(".col > .num[data-empty]"),
+    ).toHaveLength(bare.length);
     const rules = printRules();
     await expect(rules).toContain("1280px 800px");
     await expect(rules).toContain("799.5");
@@ -356,9 +375,13 @@ export const PictureFailed: Story = {
         sheet(canvasElement, "primary").querySelector("[data-book-image-failed]"),
       ).not.toBeNull(),
     );
-    await expect(sheet(canvasElement, "grounds").textContent).toContain(
-      th.business.logoMark.imageFailed,
-    );
+    // Said once, in the middle field, and nothing speaks of the picture that is not there.
+    const grounds = sheet(canvasElement, "grounds");
+    await expect(textOf(grounds)).toContain(plain(th.business.logoMark.imageFailed));
+    await expect(grounds.querySelectorAll("[data-book-image-failed]")).toHaveLength(1);
+    await expect(textOf(grounds)).not.toContain(plain(words.ground.asDrawn));
+    await expect(textOf(grounds)).not.toContain("#");
+    await expect(textOf(sheet(canvasElement, "primary"))).not.toContain("fixture/drawn-by-hand-1");
     await expect(canvasElement.querySelector("[data-book-download]")).toBeNull();
     await expect(canvasElement.querySelectorAll("[data-book-piece]")).toHaveLength(0);
   },
@@ -369,7 +392,10 @@ async function expectPlaces(canvasElement: HTMLElement, width: number) {
   const items = [...canvasElement.querySelectorAll<HTMLElement>("[data-book-item]")];
   let previous: number | null = null;
   for (const at of items) {
-    const box = must(at.querySelector("[data-book-page]"), "page").getBoundingClientRect();
+    const drawn = must(at.querySelector<HTMLElement>("[data-book-page]"), "page");
+    // The hairline of the board's cards stands around each page on screen.
+    await expect(getComputedStyle(drawn).outlineStyle).toBe("solid");
+    const box = drawn.getBoundingClientRect();
     await expect(Math.round(box.width)).toBe(width);
     if (previous !== null) await expect(Math.abs(box.top - previous - 32)).toBeLessThanOrEqual(0.5);
     const row = at.querySelector<HTMLElement>("[data-book-under]");
@@ -409,7 +435,7 @@ export const InEnglishWithDrafts: Story = {
 };
 
 export const SignedOut: Story = {
-  args: { access: "signed-out", book: undefined },
+  args: { access: "signed-out", book: undefined, says: undefined },
   play: ({ canvasElement }) => expectAccessScreen(canvasElement, th, words.title, "signed-out"),
 };
 export const NotAllowed: Story = {

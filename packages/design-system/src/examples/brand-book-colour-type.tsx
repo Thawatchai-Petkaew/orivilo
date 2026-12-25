@@ -11,6 +11,7 @@ import { fill } from "../i18n/messages/index";
 import { Opener } from "./brand-book-brand";
 import {
   Answer,
+  Blocks,
   box,
   classes,
   Fig,
@@ -240,9 +241,14 @@ function Why({ c, value }: { c: PageContext; value: ValueOf<"why"> }) {
 function Reads({ c, value }: { c: PageContext; value: ValueOf<"reads"> }) {
   const { words } = c;
   const same = value.pairs[0]?.tall ?? false;
+  // Up to three pairs stand in one row, each as wide as the others, so no place of it is empty.
+  const row = value.pairs.every((pair) => pair.tall);
   return (
     <Frame c={c} ground="g-signature">
-      <div className="six">
+      <div
+        className="six"
+        style={row ? { gridTemplateColumns: `repeat(${value.pairs.length}, 1fr)` } : undefined}
+      >
         {value.pairs.map((pair, i) => (
           <div
             key={pair.id}
@@ -332,6 +338,12 @@ function OnDark({ c, value }: { c: PageContext; value: ValueOf<"onDark"> }) {
 
 /** The name inside a small field: in two lines at a smaller size sooner than cut. */
 function NameIn({ set }: { set: ValueOf<"onDark">["set"]["name"] }) {
+  // The phone sets this at its own small size, so it takes no line chosen for the phone.
+  const blocks = set.runs.map((runs) =>
+    runs.map(({ line, ...run }) =>
+      line === "sheet" || line === "both" ? { ...run, line: "sheet" as const } : run,
+    ),
+  );
   return (
     <p
       className="hd ans"
@@ -339,12 +351,7 @@ function NameIn({ set }: { set: ValueOf<"onDark">["set"]["name"] }) {
       style={{ "--bk-s": set.size, "--bk-lh": set.leading } as Vars}
     >
       <bdi>
-        {set.runs.map((runs, i) => (
-          <span key={i}>
-            {i === 0 ? null : " "}
-            <Runs runs={runs} />
-          </span>
-        ))}
+        <Blocks blocks={blocks} />
       </bdi>
     </p>
   );
@@ -406,8 +413,16 @@ function ColourRules({ c, value }: { c: PageContext; value: ValueOf<"colourRules
             main,
             value.ink,
             <>
-              {value.proof === "name" ? (
+              {value.proof === "name" && value.nameFits ? (
                 <NameIn set={value.set.name} />
+              ) : value.proof === "name" ? (
+                // A name that does not fit the bar gives way to the sample letters on a sheet.
+                <>
+                  <span className="hd t33 on-sheet">{value.sample}</span>
+                  <span className="on-phone">
+                    <NameIn set={value.set.name} />
+                  </span>
+                </>
               ) : (
                 <span className="hd t33" data-book-sample="large">
                   {value.sample}
@@ -582,12 +597,13 @@ function TypeSizes({ c, value }: { c: PageContext; value: ValueOf<"typeSizes"> }
 /** One line in each script at one size, and how the two stand together. */
 function ThaiLatin({ c, value }: { c: PageContext; value: ValueOf<"thaiLatin"> }) {
   const { words } = c;
-  const both = value.script !== "latin";
+  const both = value.script === "thai-latin";
+  const alone = value.script === "thai" ? words.pairing.thai : words.pairing.latin;
   const pairing = words.pairing as Record<string, string>;
   return (
     <Frame c={c} ground="g-dark ground-ink">
       <p className="at t18 mute" style={box(51, 102)}>
-        {both ? words.pairing.title : words.pairing.latin}
+        {both ? words.pairing.title : alone}
       </p>
       <div className="at body" style={box(51, 138, 1178)}>
         {value.lines.map((line, i) => (
@@ -596,6 +612,7 @@ function ThaiLatin({ c, value }: { c: PageContext; value: ValueOf<"thaiLatin"> }
             set={line}
             className={i === 1 || !both ? "acc" : ""}
             as={i === 0 ? c.Heading : "p"}
+            under={i === 0}
           />
         ))}
       </div>

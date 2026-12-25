@@ -1,15 +1,41 @@
 "use client";
 
 import { LOGO_FILL_RULE, type LogoKit, type LogoPiece } from "@orivilo/intent-engine";
-import type { CSSProperties, SVGProps } from "react";
+import { type CSSProperties, Fragment, type SVGProps } from "react";
 import { useMessages } from "../i18n/LocaleProvider";
 import type { LogoRead } from "./brand-book-logo-kit";
+import { plain } from "./brand-book-text";
 
 /**
  * The logo on a page, in the pieces `cutLogo` gives (ORV-361 design section 4, ORV-375): outlines
  * that take any colour. Which colour is the record's, never the picture's. When the cut found
  * nothing, the picture stands as it was drawn on a white square of its own.
  */
+
+export const langOf = (text: string): "th" | "en" => (/[\u0E00-\u0E7F]/.test(text) ? "th" : "en");
+
+/** A string of ours: a Thai line ends at a space or at a place set by hand, nowhere else. */
+export function Ours({ text }: { text: string }) {
+  if (langOf(text) !== "th") return <>{plain(text)}</>;
+  return (
+    <>
+      {text
+        // The space before the mark of repetition is held: no line starts with that mark.
+        .replace(/ (?=\u0E46)/g, "\u00A0")
+        .split(/([ \n]+|\u200B ?)/)
+        .filter(Boolean)
+        .map((part, i) =>
+          /^[ \n\u200B]+$/.test(part) ? (
+            <Fragment key={i}>{part.includes(" ") ? " " : ""}</Fragment>
+          ) : (
+            <span className="ph" key={i}>
+              {part}
+            </span>
+          ),
+        )}
+    </>
+  );
+}
 
 export type MeasuredKit = Exclude<LogoKit, { status: "none" }>;
 
@@ -60,10 +86,14 @@ export function logoIn(
   return symbol !== null && letters !== null && letters.height * scale < 10 ? symbol : whole;
 }
 
+/** A picture that cannot be read: said in the place of the logo, in a sentence of ours. */
 export function ImageFailed() {
+  const text = useMessages().business.logoMark.imageFailed;
   return (
-    <p className="t18 b on" data-book-image-failed="">
-      {useMessages().business.logoMark.imageFailed}
+    <p className="t18 b on img-failed" data-book-image-failed="">
+      <span>
+        <Ours text={text} />
+      </span>
     </p>
   );
 }

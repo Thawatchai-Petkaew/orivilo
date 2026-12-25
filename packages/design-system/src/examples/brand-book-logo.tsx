@@ -7,16 +7,16 @@ import { Drawn, ImageFailed, isNoneForm, Piece, piecesOf } from "./brand-book-ar
 import { Opener } from "./brand-book-brand";
 import { useLogoKit } from "./brand-book-logo-kit";
 import {
+  Blocks,
   box,
   classes,
   Fig,
   Frame,
   groundClass,
-  langOf,
+  Labelled,
   Ours,
   type PageContext,
   Say,
-  SayOurs,
   type ValueOf,
   type Vars,
 } from "./brand-book-page";
@@ -30,7 +30,6 @@ const briefOf = (c: PageContext, idea: BookBriefIdea): string => c.words.logoIde
 /** The brief the logo was drawn from, and where it came from: name, idea, logo. */
 function LogoIdeaPage({ c, value }: { c: PageContext; value: ValueOf<"logoIdea"> }) {
   const { words } = c;
-  const brief = value.idea === null ? null : briefOf(c, value.idea);
   const figure = (body: React.ReactNode, label: string) => (
     <figure>
       <div>{body}</div>
@@ -39,20 +38,30 @@ function LogoIdeaPage({ c, value }: { c: PageContext; value: ValueOf<"logoIdea">
   );
   return (
     <Frame c={c} ground="g-dark ground-ink">
-      <p className="at t18 mute" style={box(51, 102)}>
-        {words.logoIdea.brief}
-      </p>
-      {brief === null ? null : (
-        <div className="at body" style={box(51, 138, 1178)}>
-          <SayOurs text={brief} room="brief" as={c.Heading} />
-        </div>
+      {value.idea === null ? (
+        // A picture from before briefs were kept: the label is the page's name.
+        <c.Heading className="at t18 mute" style={box(51, 102)}>
+          {words.page.logoIdea}
+        </c.Heading>
+      ) : (
+        <>
+          <p className="at t18 mute" style={box(51, 102)}>
+            {words.logoIdea.brief}
+          </p>
+          <div className="at body" style={box(51, 138, 1178)}>
+            <Say set={held(c.said)} as={c.Heading} under />
+          </div>
+        </>
       )}
       <div className="sum" style={{ "--bk-top": value.sumTop } as Vars}>
         {figure(<Say set={value.set.name} />, nodeWord(c.m, "name"))}
         <span className="op mute" aria-hidden="true">
           +
         </span>
-        {figure(<Say set={value.set.second} />, nodeWord(c.m, "core-idea"))}
+        {figure(
+          <Say set={value.set.second} />,
+          value.coreIdea === null ? words.field.offer : nodeWord(c.m, "core-idea"),
+        )}
         <span className="op mute" aria-hidden="true">
           =
         </span>
@@ -71,6 +80,7 @@ function LogoIdeaPage({ c, value }: { c: PageContext; value: ValueOf<"logoIdea">
 function Primary({ c, value }: { c: PageContext; value: ValueOf<"primary"> }) {
   const { words, m, book } = c;
   const src = c.sources[value.logo.draftId];
+  const missing = src === undefined || c.read.state === "failed";
   const kinds = value.kind === "word" ? words.primary.word : words.primary.symbol;
   const notes: Array<[string, string]> = [
     [kinds, ""],
@@ -81,15 +91,17 @@ function Primary({ c, value }: { c: PageContext; value: ValueOf<"primary"> }) {
   return (
     <Frame c={c} ground="g-canvas">
       <div className="at art" style={box(307, 126, 666, 384)}>
-        {src === undefined || c.read.state === "failed" ? (
+        {missing ? (
           <ImageFailed />
         ) : (
           <img className="drawn" alt={`${words.page.primary}: ${book.name}`} src={src} />
         )}
       </div>
-      <p className="at t16 mute middle" style={box(307, 530, 666)} data-book-picture-label="">
-        <Ours text={fill(words.picture, { id: value.logo.modelId })} />
-      </p>
+      {missing ? null : (
+        <p className="at t16 mute middle" style={box(307, 530, 666)} data-book-picture-label="">
+          <Labelled text={words.picture} id={value.logo.modelId} />
+        </p>
+      )}
       {notes.map(([title, text], i) => (
         <div key={title} className="at rule note" style={box(i ? 659 : 51, 604, 570)}>
           <p className="b t18">
@@ -108,7 +120,10 @@ function Primary({ c, value }: { c: PageContext; value: ValueOf<"primary"> }) {
 function Grounds({ c, value }: { c: PageContext; value: ValueOf<"grounds"> }) {
   const { words } = c;
   const [a, z] = [held(value.grounds[0]).ground, held(value.grounds.at(-1)).ground];
-  const none = isNoneForm(c.read);
+  const failed = c.read.state === "failed";
+  const none = isNoneForm(c.read) && !failed;
+  // A picture that cannot be read is said once, in the middle field.
+  const middle = Math.floor(value.grounds.length / 2);
   return (
     <Frame c={c} ground={groundClass(a)} corners={[a, z, a, z]}>
       <div
@@ -121,7 +136,9 @@ function Grounds({ c, value }: { c: PageContext; value: ValueOf<"grounds"> }) {
             className={classes("third f", groundClass(field.ground), field.line && "edge")}
           >
             <div className="mid" style={{ color: field.ink }} data-book-ink={field.ink}>
-              <Drawn read={c.read} src={c.sources[value.logo.draftId]} />
+              {failed && i !== middle ? null : (
+                <Drawn read={c.read} src={c.sources[value.logo.draftId]} />
+              )}
             </div>
             <div
               className="cap t16"
@@ -131,9 +148,11 @@ function Grounds({ c, value }: { c: PageContext; value: ValueOf<"grounds"> }) {
                 <Fig c={c} i={i + 1} />{" "}
                 {words.ground[field.ground as "signature" | "dark" | "canvas"]}
               </p>
-              <p className="mute">
-                {none ? words.ground.asDrawn : fill(words.ground.ink, { hex: field.ink })}
-              </p>
+              {failed ? null : (
+                <p className="mute">
+                  {none ? words.ground.asDrawn : fill(words.ground.ink, { hex: field.ink })}
+                </p>
+              )}
             </div>
           </div>
         ))}
@@ -163,7 +182,7 @@ function DoNot({ c, value }: { c: PageContext; value: ValueOf<"doNot"> }) {
       case "squeeze":
         return <Piece piece={whole} style={{ transform: "scale(1.12,.5)" }} />;
       case "tilt":
-        return <Piece piece={whole} style={{ transform: "rotate(-20deg) scale(.86)" }} />;
+        return <Piece piece={whole} style={{ transform: "rotate(20deg) scale(.86)" }} />;
       case "colour":
         return styled({ fill: value.wrong });
       case "fade":
@@ -181,16 +200,25 @@ function DoNot({ c, value }: { c: PageContext; value: ValueOf<"doNot"> }) {
         return (
           <p
             className="typed on"
-            lang={langOf(value.name)}
-            style={{ "--bk-s": value.set.typed.size } as Vars}
+            lang={value.set.typed.lang}
+            style={
+              {
+                "--bk-s": value.set.typed.size,
+                "--bk-sp": value.set.typed.phoneSize ?? value.set.typed.size,
+              } as Vars
+            }
           >
-            <bdi>{value.name}</bdi>
+            <bdi>
+              <Blocks blocks={value.set.typed.runs} />
+            </bdi>
           </p>
         );
       default:
         return <Piece piece={whole} />;
     }
   };
+  // A Latin name alone has seven cases: the last cell takes two places, and the corner its ink.
+  const wide = value.cases.length < 8;
   const closeVars = { "--bk-g": close.hex, "--bk-i": close.ink, "--bk-m": close.ink } as Vars;
   return (
     <Frame
@@ -210,7 +238,11 @@ function DoNot({ c, value }: { c: PageContext; value: ValueOf<"doNot"> }) {
         {value.cases.map((id, i) => {
           const name = words.doNot[id as keyof typeof words.doNot];
           return none ? (
-            <div key={id} className="cell only-words f g-white" data-book-case={id}>
+            <div
+              key={id}
+              className={classes("cell only-words f g-white", wide && id === "near" && "wide")}
+              data-book-case={id}
+            >
               <p className="t16">
                 {CROSS}
                 <span>
@@ -224,7 +256,7 @@ function DoNot({ c, value }: { c: PageContext; value: ValueOf<"doNot"> }) {
           ) : (
             <div
               key={id}
-              className="cell f g-white"
+              className={classes("cell f g-white", wide && id === "near" && "wide")}
               style={id === "near" ? closeVars : undefined}
               data-book-case={id}
             >
@@ -255,11 +287,22 @@ function DoNot({ c, value }: { c: PageContext; value: ValueOf<"doNot"> }) {
 
 type DraftOf = ValueOf<"history">["drafts"][number];
 
-function Draft({ c, draft, picture }: { c: PageContext; draft: DraftOf; picture: number }) {
+function Draft({
+  c,
+  draft,
+  picture,
+  five,
+}: {
+  c: PageContext;
+  draft: DraftOf;
+  picture: number;
+  five: boolean;
+}) {
   const { words } = c;
   const src = c.sources[draft.id];
   const read = useLogoKit(src, c.kits[draft.id], c.book.cuts[draft.id]);
-  const brief = draft.idea === null ? null : briefOf(c, draft.idea);
+  // The brief of a pick from an older round stands on the page of the logo's idea.
+  const brief = draft.idea === null || draft.n === null ? null : briefOf(c, draft.idea);
   return (
     <div
       className={classes(
@@ -276,7 +319,7 @@ function Draft({ c, draft, picture }: { c: PageContext; draft: DraftOf; picture:
         )}
       </div>
       <div className="told on">
-        <p className="hd t27">
+        <p className={classes("hd", five ? "t21" : "t27")}>
           <Ours
             text={
               draft.n === null ? words.history.older : fill(words.history.draft, { n: draft.n })
@@ -300,25 +343,33 @@ function Draft({ c, draft, picture }: { c: PageContext; draft: DraftOf; picture:
 
 /** The drafts of the round, side by side. No order and no story: they were asked for together. */
 function History({ c, value }: { c: PageContext; value: ValueOf<"history"> }) {
-  const { words, sheet } = c;
+  const { words } = c;
   const w = value.column;
   const [a, z] = [held(value.drafts[0]).ground, held(value.drafts.at(-1)).ground];
+  const five = value.drafts.length > 4;
+  // The label of the logo may run over all the columns at the end that share one ground.
+  const before = [...value.drafts].reverse().findIndex((draft) => draft.ground !== z);
+  const shared = before < 0 ? value.drafts.length : before;
   return (
     <Frame
       c={c}
       ground="g-dark ground-ink"
       corners={[a, z, a, z]}
-      room={sheet.mark !== null ? 900 : Math.min(900, w - 67)}
-      last={Math.min(560, w - 67)}
+      room={Math.min(900, w - 67)}
+      last={Math.min(560, shared * w - 67)}
+      lines={2}
     >
-      <div className="drafts">
-        {value.drafts.map((draft) => (
-          <Draft key={draft.id} c={c} draft={draft} picture={value.picture} />
-        ))}
-      </div>
-      <c.Heading className={`at hd t40 on ${groundClass(a)}`} style={box(51, 98, w - 67)}>
+      <c.Heading
+        className={classes("at hd on", five ? "t33" : "t40", groundClass(a))}
+        style={box(51, 98, w - 67)}
+      >
         {plain(words.page.history)}
       </c.Heading>
+      <div className="drafts">
+        {value.drafts.map((draft) => (
+          <Draft key={draft.id} c={c} draft={draft} picture={value.picture} five={five} />
+        ))}
+      </div>
       <p
         className={`at up t16 mute on ${groundClass(a)}`}
         style={box(51, 676, Math.min(560, w - 67))}

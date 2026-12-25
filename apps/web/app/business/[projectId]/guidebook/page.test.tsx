@@ -172,7 +172,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
 });
 
 const page = await import("./page");
-const { BrandBookScreen } = await import("@orivilo/design-system/examples");
+const { BrandBookScreen, bookSaysOf } = await import("@orivilo/design-system/examples");
 
 let capture: ReturnType<typeof captureLines>;
 beforeEach(() => {
@@ -242,13 +242,15 @@ describe.each(["en", "th"] as const)("/business/[projectId]/guidebook in %s", (l
     const screen = await screenOf(MINE);
     expect(screen.type).toBe(BrandBookScreen);
     expect(Object.keys(screen.props).sort()).toEqual(
-      ["access", "boardHref", "book", "pictures", "signInHref"].sort(),
+      ["access", "boardHref", "book", "pictures", "says", "signInHref"].sort(),
     );
     // No round is stored, so the screen is handed no picture.
     expect(screen.props["pictures"]).toEqual({ sources: {}, picture: null });
     expect(screen.props["access"]).toBe("ready");
     expect(screen.props["boardHref"]).toBe(`/business/${MINE}`);
     expect(screen.props["book"]).toEqual(expected(false));
+    // Our own sentences are sized here, on the server, in both languages.
+    expect(screen.props["says"]).toEqual(bookSaysOf(expected(false)));
     expect(screen.props).not.toHaveProperty("view");
     expect(state.asked).toEqual([["ws-a", MINE]]);
 

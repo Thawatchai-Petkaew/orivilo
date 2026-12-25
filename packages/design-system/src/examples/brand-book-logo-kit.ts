@@ -13,7 +13,7 @@ import { useCallback, useSyncExternalStore } from "react";
 export type LogoRead =
   | { state: "loading" }
   | { state: "ready"; kit: LogoKit }
-  /** Longer than `LOGO_WAIT_MS`: the form of a cut that found nothing. */
+  /** Cut for longer than `LOGO_WAIT_MS`: the form of a cut that found nothing. */
   | { state: "slow" }
   | { state: "failed" };
 
@@ -23,10 +23,14 @@ const LOADING: LogoRead = { state: "loading" };
 type Entry = { read: LogoRead; done: Promise<void>; listeners: Set<() => void> };
 const entries = new Map<string, Entry>();
 
-async function kitOf(src: string, about: BookCut | undefined): Promise<LogoKit> {
+async function arrivedOf(src: string): Promise<HTMLImageElement> {
   const image = new Image();
   image.src = src;
   await image.decode();
+  return image;
+}
+
+async function kitOf(image: HTMLImageElement, about: BookCut | undefined): Promise<LogoKit> {
   const scale = Math.min(
     1,
     LOGO_BOUNDS.longSidePx / Math.max(image.naturalWidth, image.naturalHeight),
@@ -41,30 +45,37 @@ async function kitOf(src: string, about: BookCut | undefined): Promise<LogoKit> 
   return cutLogo(data, canvas.width, canvas.height, about);
 }
 
+/** The cut of a picture that has arrived; the wait is counted from its arrival, never before. */
+async function cutInTime(image: HTMLImageElement, about: BookCut | undefined): Promise<LogoRead> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = new Promise<LogoRead>((done) => {
+    timer = setTimeout(() => done({ state: "slow" }), LOGO_WAIT_MS);
+  });
+  const cut = kitOf(image, about).then((kit): LogoRead => ({ state: "ready", kit }));
+  try {
+    return await Promise.race([cut, slow]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function entryOf(src: string, about: BookCut | undefined): Entry {
   const key = JSON.stringify([src, about?.nameAlone, about?.name]);
   const held = entries.get(key);
   if (held !== undefined) return held;
   const entry: Entry = { read: LOADING, done: Promise.resolve(), listeners: new Set() };
   entries.set(key, entry);
+  // Settled once: a form a page has taken stays until the book is opened again.
   const settle = (read: LogoRead) => {
     entry.read = read;
     for (const listener of entry.listeners) listener();
   };
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const slow = new Promise<void>((done) => {
-    timer = setTimeout(() => {
-      settle({ state: "slow" });
-      done();
-    }, LOGO_WAIT_MS);
-  });
-  const cut = kitOf(src, about)
-    .then((kit) => settle({ state: "ready", kit }))
+  entry.done = arrivedOf(src)
+    .then((image) => cutInTime(image, about))
     // A picture a person may not read any more is a 404: it reads as not there, and no error of the
     // route reaches the page.
-    .catch(() => settle({ state: "failed" }))
-    .finally(() => clearTimeout(timer));
-  entry.done = Promise.race([cut, slow]);
+    .catch((): LogoRead => ({ state: "failed" }))
+    .then(settle);
   return entry;
 }
 

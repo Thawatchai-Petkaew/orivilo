@@ -3066,13 +3066,30 @@ describe("book.css (ORV-361)", () => {
         .replace(/\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, "")
         .split(",")
         .some((part) => !part.trim().startsWith("inset "));
+    // The colour of an inset line is read from a property, or mixed from one.
+    const ownColour = (value: string) =>
+      value
+        .split(/,(?![^()]*(?:\([^()]*(?:\([^()]*\))?[^()]*\)[^()]*)*\))/)
+        .some(
+          (part) =>
+            !/(?:var\(--(?:bk-(?!u\b)[a-z-]+|ds-[a-z-]+)|color-mix\()[^]*$/.test(
+              part.replace(/calc\((?:[^()]|\([^()]*\))*\)/g, ""),
+            ),
+        );
     const found: Array<[string, boolean]> = [
       ["hex colour", /#[0-9a-f]{3,8}\b/i.test(css)],
-      ["colour function", /\b(?:rgb|hsl|oklch|oklab)\(/i.test(css)],
+      ["colour function", /\b(?:rgba?|hsla?|oklch|oklab)\(/i.test(css)],
       [
         "colour property",
-        of(/(?<![\w-])(?:background|background-color|color|border-color):([^;]+);/g).some(
-          (value) => !/^(?:var\(|transparent|currentColor|inherit)/.test(value),
+        of(
+          /(?<![\w-])(?:background|background-color|color|border-color|fill|stroke):([^;]+);/g,
+        ).some((value) => !/^(?:var\(|url\(|transparent|currentColor|inherit|none)/i.test(value)),
+      ],
+      // A border is drawn in a property's colour, or not at all.
+      [
+        "border colour",
+        of(/(?<![\w-])(?:border|border-top|border-bottom|outline):([^;]+);/g).some(
+          (value) => !/var\(|^(?:0|none)$/.test(value),
         ),
       ],
       ["font family", of(/(?<![\w-])font-family:([^;]+);/g).some((v) => !v.startsWith("var("))],
@@ -3080,6 +3097,7 @@ describe("book.css (ORV-361)", () => {
       ["radius", of(/(?<![\w-])border-radius:([^;]+);/g).some((v) => v !== "50%")],
       ["text shadow", /text-shadow/.test(css)],
       ["box shadow", of(/(?<![\w-])box-shadow:([^;]+);/g).some(notInset)],
+      ["shadow colour", of(/(?<![\w-])box-shadow:([^;]+);/g).some(ownColour)],
     ];
     return found.flatMap(([name, held]) => (held ? [name] : []));
   };
@@ -3090,8 +3108,14 @@ describe("book.css (ORV-361)", () => {
   });
 
   it.each([
-    ["hex colour", ".a { fill: #fff; }"],
-    ["colour function", ".a { fill: rgb(0 0 0 / 0.1); }"],
+    ["hex colour", ".a { --bk-x: #fff; }"],
+    ["colour function", ".a { --bk-x: rgb(0 0 0 / 0.1); }"],
+    ["colour function", ".a { --bk-x: rgba(0, 0, 0, 0.4); }"],
+    ["colour property", ".a { fill: red; }"],
+    ["colour property", ".a { stroke: black; }"],
+    ["border colour", ".a { border: 2px solid red; }"],
+    ["border colour", ".a { border-top: 1px solid black; }"],
+    ["shadow colour", ".a { box-shadow: inset 1px 0 0 black; }"],
     ["colour property", ".a { color: red; }"],
     ["font family", ".a { font-family: Inter; }"],
     ["font shorthand", ".a { font: 12px serif; }"],

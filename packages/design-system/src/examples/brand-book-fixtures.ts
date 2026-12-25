@@ -15,6 +15,7 @@ import {
   toBusinessView,
 } from "@orivilo/intent-engine";
 import { type Mark, MARKS } from "./brand-book-marks.data";
+import { type BookSays, bookSaysOf } from "./brand-book-says";
 import { held } from "./brand-book-text";
 
 /**
@@ -32,6 +33,7 @@ const INTAKE_ID = "intake-book";
 
 export type BookFixture = {
   book: BookPages;
+  says: BookSays;
   sources: Record<string, string>;
   kits: Record<string, LogoKit>;
   picture: { src: string; fileName: string } | null;
@@ -336,6 +338,14 @@ function dress(view: BusinessView, spec: BrandSpec): void {
 export type FixtureOptions = {
   /** Another colour on the same brand. */
   hex?: string;
+  /** Other answers on the same brand. */
+  with?: Partial<BrandSpec>;
+  /** A pick from an older round: four more were drawn after it. */
+  older?: true;
+  /** The prompt the round was drawn with; an older one kept no brief. */
+  promptVersion?: string;
+  /** No name saved: the cover and page 5 have the project's, from the form. */
+  projectName?: string;
   /** `draft`: nothing picked, nothing agreed. `check`: out of date. `none`: the cut found nothing. */
   state?: "draft" | "check" | "none";
   /** Change the view before the book is put together. */
@@ -344,7 +354,7 @@ export type FixtureOptions = {
 
 export function brandFixture(id: BrandSpec["id"], options: FixtureOptions = {}): BookFixture {
   const base = SPECS[id];
-  const spec = options.hex ? { ...base, hex: options.hex } : base;
+  const spec = { ...base, ...options.with, ...(options.hex ? { hex: options.hex } : {}) };
   let saved = savedOf(spec);
   const sources: Record<string, string> = {};
   const kits: Record<string, LogoKit> = {};
@@ -363,7 +373,7 @@ export function brandFixture(id: BrandSpec["id"], options: FixtureOptions = {}):
     id: "round-1",
     createdAt: AT,
     modelId: FIXTURE_MODEL,
-    promptVersion: LOGO_PROMPT_VERSION,
+    promptVersion: options.promptVersion ?? LOGO_PROMPT_VERSION,
     frame: asked,
     requested: 4,
     returned: drafts.length,
@@ -371,10 +381,17 @@ export function brandFixture(id: BrandSpec["id"], options: FixtureOptions = {}):
     drafts,
   };
   const chosen = held(drafts[spec.picked]);
+  // Four more drafts after the pick: the pick is of the round before.
+  const later = drafts.map(({ id: draftId, ...draft }) => {
+    const next = `${draftId}-later`;
+    sources[next] = held(sources[draftId]);
+    kits[next] = held(kits[draftId]);
+    return { ...draft, id: next };
+  });
   saved = {
     ...saved,
     logo: {
-      newest: round,
+      newest: options.older ? { ...round, id: "round-2", drafts: later } : round,
       picked:
         options.state === "draft"
           ? null
@@ -390,6 +407,14 @@ export function brandFixture(id: BrandSpec["id"], options: FixtureOptions = {}):
             },
     },
   };
+  const { projectName } = options;
+  if (projectName !== undefined) {
+    saved = {
+      ...saved,
+      project: { ...saved.project, name: projectName },
+      foundation: saved.foundation?.filter((e) => e.node !== "name") ?? [],
+    };
+  }
   const view = toBusinessView(saved);
   dress(view, spec);
   if (options.state === "draft") {
@@ -412,6 +437,7 @@ function fixtureOf(
   const src = book.logo === null ? undefined : sources[book.logo.draftId];
   return {
     book,
+    says: bookSaysOf(book),
     sources,
     kits,
     picture:
@@ -501,6 +527,47 @@ export const CROWD = (() => {
   SPECS.tea = before;
   return made;
 })();
+
+/** A pick from an older round: the drafts after it stand in four more columns. */
+export const OLDER_PICK = brandFixture("tea", { older: true });
+/** The same before the positioning is agreed: the row of page 23 stands in its column. */
+export const OLDER_PICK_DRAFT = brandFixture("tea", {
+  older: true,
+  change: (view) => {
+    view.positioning.standing = { ...view.positioning.standing, is: "draft" };
+  },
+});
+/** A picture drawn before its brief was kept. */
+export const NO_BRIEF = brandFixture("tea", { promptVersion: "logo-image-1" });
+/** A project name of 120 letters and no saved name. */
+export const LONG_NAME = brandFixture("tea", {
+  projectName: upTo("ร้านชาใบเต็มจากไร่เดียวบนดอยสูงของคุณยาย ", 120),
+});
+/** A Latin name that is the whole logo: seven ways, and the last cell takes two places. */
+export const LATIN_ALONE = brandFixture("night", { with: { wordmark: true, drawn: ["#16151D"] } });
+/** A colour with no personality: no greys and no background, so two pairs of colours. */
+export const TWO_PAIRS = brandFixture("tea", {
+  change: (view) => {
+    const color = node(view, "color");
+    color.drafted = null;
+    color.carried = {
+      ...color.carried,
+      palette: brandPaletteOf("#5A7D61", null, null),
+    } as NonNullable<typeof color.carried>;
+  },
+});
+/** Answers typed as most people type Thai, with no space between the phrases. */
+export const NO_SPACES = brandFixture("tea", {
+  with: {
+    offer: "นมกล่องจากร้านสะดวกซื้อและรถเข็นหน้าตลาด",
+    customers: "ผู้ปกครองที่อยากให้ลูกใช้เวลาหน้าจอให้เกิดประโยชน์",
+    problem: "ร้านซ่อมทั่วไปเปลี่ยนสายหรือซิปที่สีไม่เข้ากับของเดิม",
+    alternatives: "นมกล่องจากร้านสะดวกซื้อและรถเข็นหน้าตลาด",
+    statement:
+      "น้ำเต้าหู้คั้นสดส่งถึงบ้านตอนเช้าสำหรับครอบครัวที่ต้องรีบออกจากบ้านในขวดแก้วที่เก็บคืน",
+    idea: "ส่งคลิปสั้นวันละสองครั้งและรับแมวไม่เกินแปดตัว",
+  },
+});
 
 /** A logo that is the name alone, under a core idea of two lines. */
 export const NAME_ALONE = (() => {

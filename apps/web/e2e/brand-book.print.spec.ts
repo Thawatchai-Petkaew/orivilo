@@ -5,9 +5,10 @@ import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 
 /**
- * ORV-361 design section 11, row 4: the Brand Book prints 12 sheets, one page on each, from the
- * long page, from a 390 px window and in dark mode. Only Chromium prints to a file, so only it is
- * proven.
+ * ORV-361 design section 10, rows 4, 12 and 16: the Brand Book prints one sheet of 1280 by 800 px
+ * for each page that holds a value, from the long page, from a 390 px window and in dark mode, and
+ * paper of another size or narrower than 720 px takes the sheet form too. The test makes the PDF in
+ * the browser and counts its sheets. Only Chromium prints to a file, so only it is proven.
  *
  * The long page needs a saved project, and the e2e server reaches no database, so the sheets are
  * printed from the built Storybook's long page (the same component, a made-up brand). Build it first:
@@ -56,15 +57,18 @@ test.afterAll(async () => {
   await new Promise((closed) => server.close(closed));
 });
 
-async function openBook(page: Page, mode: "light" | "dark") {
+/** Opens a story of the long page; returns how many of its pages hold a value. */
+async function openBook(page: Page, mode: "light" | "dark", story = "long-page") {
   await page.goto(
-    `${origin}/iframe.html?id=examples-application-brand-book--long-page&viewMode=story&globals=mode:${mode};locale:th`,
+    `${origin}/iframe.html?id=examples-application-brand-book--${story}&viewMode=story&globals=mode:${mode};locale:th`,
   );
-  await expect(page.locator("[data-book-page]")).toHaveCount(12);
+  await expect(page.locator("[data-book-page]")).toHaveCount(25);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all([...document.images].map((image) => image.decode()));
   });
+  // Counted on the page, so a longer book does not go stale here.
+  return page.locator("[data-book-item]:not([data-book-unprinted])").count();
 }
 
 /** The sheets of a PDF Chromium wrote: its page objects, and the box of each in points. */
@@ -79,25 +83,27 @@ function sheetsOf(pdf: Buffer) {
   };
 }
 
-/** A4 landscape in points, as Chromium rounds it. */
-const A4 = [842, 595];
+/** 1280 by 800 px in points. */
+const SHEET = [960, 600];
+
+async function expectSheets(page: Page, count: number) {
+  const sheets = sheetsOf(await page.pdf({ preferCSSPageSize: true }));
+  expect(sheets.count).toBe(count);
+  expect(sheets.boxes.length).toBeGreaterThan(0);
+  for (const box of sheets.boxes) expect(box).toEqual(SHEET);
+}
 
 for (const [name, width, mode] of [
   ["the long page", 1280, "light"],
   ["a 390 px window", 390, "light"],
   ["dark mode", 1280, "dark"],
 ] as const) {
-  test(`${name} prints 12 sheets of A4 landscape`, async ({ page }) => {
+  test(`${name} prints one sheet of 16 to 10 for each page`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ colorScheme: mode });
-    await openBook(page, mode);
-    const pdf = await page.pdf({ preferCSSPageSize: true });
-    const sheets = sheetsOf(pdf);
-    expect(sheets.count).toBe(12);
-    for (const box of sheets.boxes) {
-      expect(Math.abs((box[0] ?? 0) - (A4[0] ?? 0))).toBeLessThanOrEqual(1);
-      expect(Math.abs((box[1] ?? 0) - (A4[1] ?? 0))).toBeLessThanOrEqual(1);
-    }
+    const count = await openBook(page, mode);
+    expect(count).toBe(25);
+    await expectSheets(page, count);
 
     // What prints: the pages alone, in colour, with no band behind them.
     await page.emulateMedia({ media: "print", colorScheme: mode });
@@ -107,15 +113,48 @@ for (const [name, width, mode] of [
     await expect(page.locator(".ds-page-header")).toBeHidden();
     await expect(page.locator("[data-fixture-note]")).toBeHidden();
     await expect(page.locator("[data-page]")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(page.locator("[data-book-page]").first()).toHaveCSS("print-color-adjust", "exact");
   });
 }
 
-test("a printer with other paper and no page rule still takes one page on each sheet", async ({
-  page,
-}) => {
+test("a page that asks is left out of the PDF", async ({ page }) => {
+  const count = await openBook(page, "light", "print-leaves-out");
+  expect(count).toBeGreaterThan(1);
+  expect(count).toBeLessThan(25);
+  await expectSheets(page, count);
+});
+
+test("the line about a chapter to check does not print", async ({ page }) => {
+  const count = await openBook(page, "light", "out-of-date");
+  await expect(page.locator("[data-book-check]")).toBeVisible();
+  await expectSheets(page, count);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("[data-book-check]")).toBeHidden();
+});
+
+for (const [name, paper] of [
+  ["Letter paper", { format: "Letter", landscape: true }],
+  // Narrower than 720 px inside its margins.
+  ["A4 paper with margins of 1 cm", { format: "A4", margin: { left: "1cm", right: "1cm" } }],
+] as const) {
+  test(`${name} and no page rule takes one page on each sheet`, async ({ page }) => {
+    const count = await openBook(page, "light");
+    expect(sheetsOf(await page.pdf(paper)).count).toBe(count);
+  });
+}
+
+test("narrow paper takes the sheet form of each page, whole", async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 844 });
   await openBook(page, "light");
-  const pdf = await page.pdf({ format: "Letter", landscape: true });
-  expect(sheetsOf(pdf).count).toBe(12);
+  await page.emulateMedia({ media: "print" });
+  const heights = await page.locator("[data-book-page]").evaluateAll((pages) =>
+    pages.flatMap((el) => {
+      const box = el.getBoundingClientRect();
+      return box.width === 0 ? [] : [Math.round((box.height / box.width) * 1280 * 10) / 10];
+    }),
+  );
+  // Every page is 799.5 of its own units high: none is a column that the sheet would cut.
+  expect([...new Set(heights)]).toEqual([799.5]);
 });
 
 test("the app's header does not print", async ({ page }) => {

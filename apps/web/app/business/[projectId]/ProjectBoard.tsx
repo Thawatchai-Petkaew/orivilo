@@ -185,6 +185,7 @@ export function ProjectBoard({
   logoSources,
   projectId,
   guidebookHref,
+  openStep,
   errors,
   wait,
   failure,
@@ -194,6 +195,8 @@ export function ProjectBoard({
   logoSources: Readonly<Record<string, string>>;
   projectId: string;
   guidebookHref: string;
+  /** The node whose step the board opens with, checked by the page. */
+  openStep?: string | undefined;
 }) {
   const m = useMessages();
   const router = useRouter();
@@ -296,6 +299,7 @@ export function ProjectBoard({
       signInHref="/account"
       listHref="/business"
       guidebookHref={guidebookHref}
+      openStep={openStep}
       positioning={{
         pending: pending ? (last?.kind === "running" ? last.request : "saving") : null,
         problem: problemOf(last),

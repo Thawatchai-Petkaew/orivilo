@@ -1,9 +1,15 @@
 "use client";
 
-import { BOOK_RING_BOX, type BookGroundName, type BookRing } from "@orivilo/intent-engine";
+import {
+  BOOK_RING_BOX,
+  type BookGroundName,
+  type BookRing,
+  type BookText,
+} from "@orivilo/intent-engine";
 import { fill } from "../i18n/messages/index";
 import { familyWord } from "./business-text";
 import {
+  Blocks,
   box,
   classes,
   Fig,
@@ -54,6 +60,8 @@ export function Opener({ c }: { c: PageContext }) {
 /** The one idea, as large as it goes, and three short notes under a line. */
 function Idea({ c, value }: { c: PageContext; value: ValueOf<"idea"> }) {
   const { words } = c;
+  // A note set in four lines: all the notes start higher, or the foot reads as a fifth.
+  const top = value.notes.some((note) => note.set.size === 16) ? 564 : 574;
   const label = {
     offer: words.field.offer,
     remember: words.field.remember,
@@ -66,11 +74,11 @@ function Idea({ c, value }: { c: PageContext; value: ValueOf<"idea"> }) {
         {words.page.idea}
       </p>
       <div className="at body" style={box(51, 138, 1178)}>
-        <Say set={value.set.idea} as={c.Heading} />
+        <Say set={value.set.idea} as={c.Heading} under />
       </div>
       <div className="notes">
         {value.notes.map((note) => (
-          <div key={note.id} className="at rule note" style={box(note.x, 574, 366)}>
+          <div key={note.id} className="at rule note" style={box(note.x, top, 366)}>
             <p className="t16 b">{label[note.id]}</p>
             <Answer set={note.set} />
           </div>
@@ -293,11 +301,11 @@ function Market({ c, value }: { c: PageContext; value: ValueOf<"market"> }) {
           {value.set.alternatives === null ? (
             ask
           ) : (
-            <Say set={value.set.alternatives} as={c.Heading} />
+            <Say set={value.set.alternatives} as={c.Heading} under />
           )}
         </div>
         {alone ? (
-          <p className="at up t18 mute" style={box(51, 704, 1100)}>
+          <p className="at up t18 mute on-screen-only" style={box(51, 704, 1100)}>
             <Ours text={fill(market.noColours, { node: nodeWord(m, "color") })} />
           </p>
         ) : null}
@@ -326,7 +334,7 @@ function Market({ c, value }: { c: PageContext; value: ValueOf<"market"> }) {
           ask
         ) : (
           <div className="gap8">
-            <Say set={value.set.alternatives} as={c.Heading} />
+            <Say set={value.set.alternatives} as={c.Heading} under />
           </div>
         )}
       </div>
@@ -389,12 +397,12 @@ function Positioning({ c, value }: { c: PageContext; value: ValueOf<"positioning
         {words.page.positioning}
       </p>
       <div className="at body" style={box(51, 138, 1130)}>
-        <Say set={value.set.statement} as={c.Heading} />
+        <Say set={value.set.statement} as={c.Heading} under />
       </div>
       {value.set.value === null ? null : (
         <div className="at f g-signature-dark claim" style={box(602, 478, 678, 322)}>
           <p className="t18 b">{words.field.value}</p>
-          <Say set={value.set.value} />
+          <Say set={value.set.value} under />
         </div>
       )}
     </Frame>
@@ -483,10 +491,16 @@ function Personality({ c, value }: { c: PageContext; value: ValueOf<"personality
         <Ours text={words.personality.note} />
       </p>
       {set.words !== null ? (
-        <c.Heading className="at traits" style={box(51, 134, 1178)}>
+        <c.Heading
+          className="at traits"
+          style={box(51, 144, 1178)}
+          data-high-phone={set.words[0]?.high ? "" : undefined}
+        >
           {set.words.map((word, i) => (
-            <span key={i} className="big" lang={word.lang} style={traitVars(word.size)}>
-              {word.text}{" "}
+            <span key={i} className="big" lang={word.lang} style={traitVars(word)}>
+              <bdi>
+                <Blocks blocks={word.runs} />
+              </bdi>{" "}
             </span>
           ))}
         </c.Heading>
@@ -499,7 +513,7 @@ function Personality({ c, value }: { c: PageContext; value: ValueOf<"personality
         <p
           className="at t18 one"
           data-book-cut={value.neverCut ? "" : undefined}
-          style={box(51, 262, 1178)}
+          style={box(51, 271, 1178)}
         >
           <span className="mute">{words.field.never}:</span>{" "}
           <span className="b">
@@ -544,7 +558,11 @@ function Personality({ c, value }: { c: PageContext; value: ValueOf<"personality
   );
 }
 
-const traitVars = (size: number): Vars => ({ "--bk-s": size, "--bk-sp": 44, "--bk-lh": 1.2 });
+const traitVars = ({ size, phoneSize }: BookText): Vars => ({
+  "--bk-s": size,
+  "--bk-sp": phoneSize ?? size,
+  "--bk-lh": 1.2,
+});
 
 export function BrandPage({
   c,

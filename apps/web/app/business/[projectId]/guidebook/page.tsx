@@ -1,9 +1,15 @@
-import { BrandBookScreen } from "@orivilo/design-system/examples";
+import { BrandBookScreen, bookSaysOf } from "@orivilo/design-system/examples";
 import { bookPagesOf } from "@orivilo/intent-engine";
 import { notFound } from "next/navigation";
 import { loadProject } from "../../data";
 
 export const dynamic = "force-dynamic";
+
+/** The record and our own sentences are made here, so one dictionary chooses every Thai line. */
+function madeOf(view: Parameters<typeof bookPagesOf>[0]) {
+  const book = bookPagesOf(view);
+  return { book, says: bookSaysOf(book) };
+}
 
 /**
  * The Brand Book of one saved business (ORV-361 design section 10), at the address the guidebook had,
@@ -28,7 +34,7 @@ export default async function BrandBookPage({
       {loaded.access === "ready" ? (
         <BrandBookScreen
           access="ready"
-          book={bookPagesOf(loaded.view)}
+          {...madeOf(loaded.view)}
           pictures={loaded.logo}
           boardHref={`/business/${projectId}`}
           signInHref="/account"

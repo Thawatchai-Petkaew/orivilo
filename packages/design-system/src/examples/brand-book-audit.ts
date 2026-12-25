@@ -1,13 +1,16 @@
 import { expect } from "storybook/test";
 import { atWindow } from "../testing/window";
-import { exactContrast, parseCssColor, type Rgb } from "../testing/visual-asserts";
+import { exactContrast, inVitest, parseCssColor, type Rgb } from "../testing/visual-asserts";
 import { held } from "./brand-book-text";
 
 /**
  * The audit of a drawn page of the Brand Book (ORV-361 design sections 2, 9 and 15), read from the
  * screen: every text is at least 14 units (13 px on a phone), stays on its page and in its field,
- * stands on no other text, and reads at 4.5 to 1 or more on the lightest and on the darkest pixel
- * under it. The pixels come from one screenshot of the page with its letters made clear.
+ * reads at 4.5 to 1 or more on the lightest and on the darkest pixel under it, and puts its ink on
+ * no other text's, so no mark reaches the label over it. A line of large Thai starts where the record
+ * says and nowhere else, no line parts a word, and nothing is cut without a sign: an ellipsis only
+ * where the record calls the text cut, or on the brand's name in the head and the foot. The pixels
+ * come from one screenshot of the page with its letters made clear.
  */
 
 export type Form = "sheet" | "phone";
@@ -26,10 +29,49 @@ type Run = {
   size: number;
   /** The line height in px, so a letter's box is no taller than its line where lines meet. */
   line: number;
+  /** Where the letters and their marks really are, one box for each line. */
+  ink: DOMRect[];
 };
+
+/** The characters of a text node by the line they stand on. */
+function linesOf(node: Text): Array<{ text: string; rect: DOMRect }> {
+  const lines: Array<{ text: string; rect: DOMRect }> = [];
+  const range = document.createRange();
+  for (let i = 0; i < node.length; i += 1) {
+    range.setStart(node, i);
+    range.setEnd(node, i + 1);
+    const rect = [...range.getClientRects()].at(-1);
+    if (rect === undefined || rect.height < 2) continue;
+    const held = lines.at(-1);
+    if (held && Math.abs(held.rect.top - rect.top) < rect.height / 2) {
+      held.text += node.data[i];
+      const left = Math.min(held.rect.left, rect.left);
+      const right = Math.max(held.rect.right, rect.right);
+      held.rect = new DOMRect(left, held.rect.top, right - left, held.rect.height);
+    } else lines.push({ text: node.data[i] ?? "", rect });
+  }
+  return lines;
+}
+
+/** The ink of one line: what its own letters reach above and below their baseline. */
+function inkOf(
+  context: CanvasRenderingContext2D,
+  style: CSSStyleDeclaration,
+  size: number,
+  { text, rect }: { text: string; rect: DOMRect },
+): DOMRect | null {
+  context.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
+  const m = context.measureText(text.trim());
+  const above = (rect.height - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+  const baseline = rect.top + above + m.fontBoundingBoxAscent;
+  const top = baseline - m.actualBoundingBoxAscent;
+  const height = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+  return text.trim() === "" ? null : new DOMRect(rect.left, top, rect.width, height);
+}
 
 function runsOf(page: Element): Run[] {
   const found = new Map<Element, Run>();
+  const context = held(document.createElement("canvas").getContext("2d"));
   const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
     const el = node.parentElement;
@@ -59,17 +101,29 @@ function runsOf(page: Element): Run[] {
     const style = getComputedStyle(el);
     const svg = el instanceof SVGElement;
     const scale = svg ? ((el as unknown as SVGGraphicsElement).getScreenCTM()?.a ?? 1) : 1;
-    const held = found.get(el);
-    if (held) {
-      held.rects.push(...rects);
-      held.text += text;
+    const size = parseFloat(style.fontSize) * scale;
+    const ink = linesOf(node as Text).flatMap((line) => {
+      const box = inkOf(context, style, size, line);
+      // A line that is not shown has no ink, and a clipped one only what its box shows.
+      const shown = rects.find((r) => Math.abs(r.top - line.rect.top) < r.height / 2);
+      if (box === null || shown === undefined) return [];
+      const left = Math.max(box.left, shown.left);
+      const right = Math.min(box.right, shown.right);
+      return right > left ? [new DOMRect(left, box.top, right - left, box.height)] : [];
+    });
+    const run = found.get(el);
+    if (run) {
+      run.rects.push(...rects);
+      run.ink.push(...ink);
+      run.text += text;
     } else {
       found.set(el, {
         el,
         text,
         rects,
+        ink,
         colour: svg ? style.fill : style.color,
-        size: parseFloat(style.fontSize) * scale,
+        size,
         line: svg ? Infinity : parseFloat(style.lineHeight) || Infinity,
       });
     }
@@ -109,8 +163,102 @@ async function pixelsOf(page: Element): Promise<ImageData> {
 
 const overlaps = (a: DOMRect, b: DOMRect) =>
   Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
-  // A line box of large Thai reaches into the room of the line beside it.
-  Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) * 0.3;
+  Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+
+const words = new Intl.Segmenter("th", { granularity: "word" });
+/** What holds a text of its own: a line of it is read as one, over its spans. */
+const BLOCKS = "p, h2, h3, li, dt, dd, figcaption, .traits > .big";
+const THAI = /[\u0E00-\u0E7F]/;
+
+/** Where the lines of a block start, as indexes into its text. */
+function lineStartsOf(block: Element): { text: string; starts: number[] } {
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const range = document.createRange();
+  const starts: number[] = [];
+  let text = "";
+  let top: number | null = null;
+  for (let found = walker.nextNode(); found !== null; found = walker.nextNode()) {
+    // A typed break ends a word too.
+    if (found.nodeName === "BR") text += "\n";
+    if (!(found instanceof Text)) continue;
+    const node = found;
+    if (node.parentElement?.closest(".sr") !== null) continue;
+    for (let i = 0; i < node.length; i += 1) {
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const rect = [...range.getClientRects()].at(-1);
+      // A space that hangs at the end of a line, and a place to break, start no line.
+      if (!rect || rect.width < 0.5 || /[\s\u200B]/.test(node.data[i] ?? "")) continue;
+      if (top !== null && rect.top - top > rect.height / 2) starts.push(text.length + i);
+      if (top === null || Math.abs(rect.top - top) > rect.height / 2) top = rect.top;
+    }
+    text += node.data;
+  }
+  return { text, starts };
+}
+
+/** No line starts inside a word or with the mark of repetition. */
+function partedWords(page: Element): string[] {
+  return [...page.querySelectorAll(BLOCKS)].flatMap((block) => {
+    if (!THAI.test(block.textContent ?? "") || block.closest(".sr, .run") !== null) return [];
+    if (block.querySelector("p, li, .fam") !== null) return [];
+    const { text, starts } = lineStartsOf(block);
+    const at = new Set([...words.segment(text)].map((word) => word.index));
+    return starts
+      .filter((start) => !at.has(start) || text[start] === "\u0E46")
+      .map(
+        (start) =>
+          `a line parts "${text.slice(Math.max(0, start - 8), start)}|${text.slice(start, start + 8)}"`,
+      );
+  });
+}
+
+/** The lines of large Thai are those of the record: each starts at its piece and at no other. */
+function linesOffRecord(page: Element, form: Form): string[] {
+  return [...page.querySelectorAll('.big[lang="th"], .typed[lang="th"]')].flatMap((block) => {
+    const pieces = [...block.querySelectorAll<HTMLElement>(".nb, [data-line]")];
+    let top: number | null = null;
+    return pieces.flatMap((piece, i) => {
+      const rect = [...piece.getClientRects()].at(-1);
+      if (!rect) return [];
+      const starts = top !== null && rect.top - top > rect.height / 2;
+      top = rect.top;
+      const line = piece.dataset["line"];
+      const chosen = i > 0 && (line === form || line === "both");
+      return starts === chosen
+        ? []
+        : [
+            `"${piece.textContent}" ${starts ? "starts a line the record did not" : "starts no line"}`,
+          ];
+    });
+  });
+}
+
+/** An ellipsis only where the record calls the text cut, or on the brand's name in the frame. */
+function unsaidCuts(page: Element): string[] {
+  return [...page.querySelectorAll<HTMLElement>("*")].flatMap((el) => {
+    const style = getComputedStyle(el);
+    if (style.textOverflow !== "ellipsis" || el.matches(".whose bdi, .hs bdi")) return [];
+    if (el.scrollWidth <= el.clientWidth + 1 || el.closest("[data-book-cut]") !== null) return [];
+    return [`"${(el.textContent ?? "").slice(0, 28)}" ends in an ellipsis nobody said`];
+  });
+}
+
+/** A box that hides what runs past it, with no sign that it does. */
+function hiddenBy(el: Element, page: Element, rects: DOMRect[]): boolean {
+  for (let at = el.parentElement; at !== null && at !== page; at = at.parentElement) {
+    if (at.matches(".cut, .one, .whose bdi, .hs bdi") || el.closest(".run") !== null) return false;
+    const style = getComputedStyle(at);
+    if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+    const box = at.getBoundingClientRect();
+    const past = rects.some(
+      (r) =>
+        r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + r.height * 0.2,
+    );
+    if (past) return true;
+  }
+  return false;
+}
 
 const trimmed = (r: DOMRect, line: number) =>
   r.height <= line ? r : new DOMRect(r.left, r.top + (r.height - line) / 2, r.width, line);
@@ -164,6 +312,7 @@ export async function findingsOf(page: Element, form: Form): Promise<string[]> {
         say(`${shown} is swallowed by its field`);
       }
     }
+    if (hiddenBy(run.el, page, run.rects)) say(`${shown} is cut with no sign`);
     if (run.el.closest(SPECIMENS) !== null) continue;
     const colour = parseCssColor(run.colour).slice(0, 3) as unknown as Rgb;
     const ratio = lowest(image, frame, run.rects, colour);
@@ -174,11 +323,13 @@ export async function findingsOf(page: Element, form: Form): Promise<string[]> {
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
       // The copies of the name of page 5 stand on one line.
       if (a.el.closest(".run") !== null && b.el.closest(".run") !== null) continue;
-      const beside = b.rects.map((r) => trimmed(r, b.line));
-      if (a.rects.some((r) => beside.some((s) => overlaps(trimmed(r, a.line), s)))) {
+      if (a.ink.some((r) => b.ink.some((s) => overlaps(r, s)))) {
         say(`"${a.text.slice(0, 16)}" stands on "${b.text.slice(0, 16)}"`);
       }
     }
+  }
+  for (const what of [...partedWords(page), ...linesOffRecord(page, form), ...unsaidCuts(page)]) {
+    say(what);
   }
   return [...new Set(out)];
 }
@@ -188,6 +339,8 @@ export async function expectPagesRead(root: HTMLElement, form: Form, count: numb
   await document.fonts.ready;
   const pages = [...root.querySelectorAll<HTMLElement>("[data-book-page]")];
   await expect(pages).toHaveLength(count);
+  // The pixels are read by the browser runner; the built Storybook shows the pages and no more.
+  if (!inVitest) return;
   // A screenshot holds only what the window holds, so the window is as tall as the tallest page.
   const tallest = Math.ceil(Math.max(...pages.map((page) => page.getBoundingClientRect().height)));
   await atWindow(form === "sheet" ? 1320 : 360, Math.max(900, tallest + 40), async () => {

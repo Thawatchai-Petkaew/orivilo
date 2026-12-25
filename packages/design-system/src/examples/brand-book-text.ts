@@ -1,9 +1,10 @@
-import type {
-  BookNode,
-  BookPages,
-  BookSection,
-  BookSheet,
-  BookSheetId,
+import {
+  type BookNode,
+  type BookPages,
+  type BookSection,
+  type BookSheet,
+  type BookSheetId,
+  bookWidthOf,
 } from "@orivilo/intent-engine";
 import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
@@ -65,7 +66,13 @@ export function askOf(m: Messages, book: BookPages, sheet: BookSheet): string {
   return words.ask[ASKS[sheet.opens as keyof typeof ASKS]];
 }
 
-export type BookFootRow = { who: string; marked: boolean; line: string };
+export type BookFootRow = {
+  who: string;
+  marked: boolean;
+  line: string | null;
+  /** "The rest of the text is on the board", on screen only. */
+  cut: string | null;
+};
 
 /** The row at the foot: who made the page and the one line that says why (design section 5). */
 export function footRowOf(m: Messages, locale: Locale, sheet: BookSheet): BookFootRow | null {
@@ -90,10 +97,57 @@ export function footRowOf(m: Messages, locale: Locale, sheet: BookSheet): BookFo
           ? fill(words.waits, { nodes: listOfWords(locale, nodes) })
           : fill(words[row.line], { node: nodes[0] ?? "" });
   return {
-    who,
+    who: plain(who),
     marked: sheet.mark !== null,
-    line: [line, row.cut ? words.cut : null].filter(Boolean).join(" "),
+    line: line === null ? null : plain(line),
+    cut: row.cut ? plain(words.cut) : null,
   };
+}
+
+/** A row of the foot breaks after its comma, its colon or who made it, and nowhere else. */
+export const footPartsOf = (text: string): string[] => text.split(/(?<=[,:]) /);
+
+/** The size of the foot's rows and the room between two of its parts, in units. */
+const FOOT_SIZE = 16;
+const FOOT_GAP = 10;
+
+/** True when the parts stand in `lines` lines of `room` units. */
+function standsIn(parts: Array<[string, boolean]>, room: number, lines: number): boolean {
+  let used = 0;
+  let count = 1;
+  for (const [text, bold] of parts) {
+    const width = bookWidthOf(text, bold ? "readingBold" : "reading") * FOOT_SIZE;
+    if (width > room) return false;
+    const next = used === 0 ? width : used + FOOT_GAP + width;
+    if (next <= room) used = next;
+    else {
+      used = width;
+      count += 1;
+    }
+  }
+  return count <= lines;
+}
+
+/**
+ * What the sheet leaves out of a row that does not fit its room: who made the page, then the
+ * sentence that the rest is on the board. What the page waits for never goes; it then stands alone
+ * in bold. "Check again" loses the sentence after it and not itself. A phone leaves nothing out.
+ */
+export function footFitOf(row: BookFootRow, stale: boolean, room: number, lines = 1) {
+  const out = { who: false, line: false, cut: false };
+  const parts = (): Array<[string, boolean]> => [
+    ...(out.who ? [] : footPartsOf(row.who).map((t): [string, boolean] => [t, row.marked])),
+    ...(out.line || row.line === null
+      ? []
+      : footPartsOf(row.line).map((t): [string, boolean] => [t, out.who && row.marked])),
+    ...(out.cut || row.cut === null ? [] : [[row.cut, false] as [string, boolean]]),
+  ];
+  const fits = () => standsIn(parts(), room, lines);
+  if (fits()) return out;
+  if (stale) out.line = true;
+  else if (row.line !== null || row.cut !== null) out.who = true;
+  if (!fits() && row.cut !== null) out.cut = true;
+  return out;
 }
 
 /** The page title while the print window is open, so the PDF file takes the brand's name. */

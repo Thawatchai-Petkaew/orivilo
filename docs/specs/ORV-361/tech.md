@@ -71,7 +71,7 @@ A sentence of ours is sized by the screen with `bookSetIn(text, BOOK_PAGE_BOXES.
 
 ## One book on every machine
 
-`Intl.Segmenter` gives the words, and its dictionary belongs to the engine that runs it. The record is made by `bookPagesOf` on the server, and a person's text travels as pieces and marked lines; what draws the record puts them down and cuts nothing again. So `bookPagesOf` must stay on the server, also for the board's cards and the viewer (B3): the browser takes its result as data. The one exception is a sentence of ours, which `SayOurs` sizes with `bookSetIn` in a client component: the pages task should size it where no second engine can disagree, or accept a difference in our own fixed sentences. The rows of the mock and the sweep of recorded texts run in CI on the server's Node, so a new dictionary shows there.
+`Intl.Segmenter` gives the words, and its dictionary belongs to the engine that runs it. The record is made by `bookPagesOf` on the server, and a person's text travels as pieces and marked lines; what draws the record puts them down and cuts nothing again. So `bookPagesOf` must stay on the server, also for the board's cards and the viewer (B3): the browser takes its result as data. Our own large sentences (the question of a page that asks, the brief of a logo) are sized the same way: `bookSaysOf(book)` (`brand-book-says.ts`, no `"use client"`) gives them as `BookText` for both languages, the route calls it beside `bookPagesOf`, and `BrandBookScreen` and `BrandBookPage` take the result as `says`. The viewer (B3) has to be handed both. The rows of the mock and the sweep of recorded texts run in CI on the server's Node, so a new dictionary shows there.
 
 ## Version 3 of the design: what the pages task takes in
 
@@ -133,6 +133,15 @@ Values the record gained for the screens:
 - The words a colour starts from (page 28) are `carried.quote` of the Colour node, so a pick from an older draft keeps them. `rules` is the only source with a curated value for dark.
 - Page 6's ring: a label holds two names at most, each on its own line, then `more`; labels that would stand on each other become one; a name over its room is shortened further; near-black and near-white brands stand three at most with the rest counted (`greysMore`), their row moved down under a label that reaches it. `BOOK_RING_BOX` is 559 high.
 - `BOOK_PAGE_FOOT.contents.last` is 262, one column: the label of the logo stands on the contents too, which show a piece of it.
+
+## What the pages do with version 3
+
+- **Lines:** `Runs` puts `data-line` on the piece a line starts at, `book.css` draws the break (`::before`) for the form on screen, and a sized text has no `text-wrap: balance` in Thai.
+- **The row at the foot:** `footFitOf` (`brand-book-text.ts`) says from the letter widths what the sheet leaves out; the phone form shows all of it.
+- **The logo's reading:** the 4 seconds count from the picture's arrival and a form once taken stays for the life of the browser page. The cut itself is one synchronous call, so the slow form needs a cut that yields.
+- **Print** waits for every picture and every cut, 15 s at the most.
+- **The board** takes `openStep`; `app/business/[projectId]/page.tsx` accepts `?step=` only when it is the id of a node of the view.
+- **Impact:** `BrandBookPage` requires `says`; `BrandBookScreen` requires it with `book`; new export `bookSaysOf`; `BusinessBoardScreen` gained `openStep`. No schema, route, database or token change.
 
 ## Impact
 

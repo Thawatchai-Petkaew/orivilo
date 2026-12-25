@@ -13,6 +13,7 @@ import { fill } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
 import { listOfWords } from "./business-text";
 import { BrandBookPage } from "./brand-book-page";
+import type { BookSays } from "./brand-book-says";
 import { type LogoRead, logosRead, useLogoKit } from "./brand-book-logo-kit";
 import { nodeWord, printTitle, sectionName } from "./brand-book-text";
 
@@ -28,6 +29,8 @@ export interface BrandBookScreenProps {
   signInHref: string;
   /** `bookPagesOf`'s result. Required when `access` is `ready`, ignored otherwise. */
   book?: BookPages | undefined;
+  /** `bookSaysOf`'s result for that book, made by the server. Required with `book`. */
+  says?: BookSays | undefined;
   /** The project's board. Required when `access` is `ready`. */
   boardHref?: string | undefined;
   /** The logo pictures: a draft's id to its address, and the one that can be downloaded. */
@@ -41,8 +44,8 @@ export type BookPictures = {
   picture: { src: string; fileName: string } | null;
 };
 
-/** How long Print waits for a picture that has not arrived. */
-export const PICTURE_WAIT_MS = 3000;
+/** How long Print waits, at the most, until each picture of the book has come or failed. */
+export const PICTURE_WAIT_MS = 15_000;
 /** A wait longer than this says that it is working. */
 const SAY_AFTER_MS = 500;
 
@@ -72,12 +75,13 @@ export function BrandBookScreen(props: BrandBookScreenProps) {
       </div>
     );
   }
-  if (props.book === undefined || props.boardHref === undefined) {
-    throw new Error("BrandBookScreen: access ready needs a book and a boardHref");
+  if (props.book === undefined || props.says === undefined || props.boardHref === undefined) {
+    throw new Error("BrandBookScreen: access ready needs a book, its sentences and a boardHref");
   }
   return (
     <ReadyBook
       book={props.book}
+      says={props.says}
       boardHref={props.boardHref}
       pictures={props.pictures ?? { sources: {}, picture: null }}
       kits={props.kits ?? {}}
@@ -101,11 +105,13 @@ function useLate(waiting: boolean): boolean {
 
 function ReadyBook({
   book,
+  says,
   boardHref,
   pictures,
   kits,
 }: {
   book: BookPages;
+  says: BookSays;
   boardHref: string;
   pictures: BookPictures;
   kits: Readonly<Record<string, LogoKit>>;
@@ -131,6 +137,8 @@ function ReadyBook({
         .map(([id, src]) => ({ src, about: book.cuts[id] })),
       PICTURE_WAIT_MS,
     );
+    // The pages draw what the readings gave before the pictures on them are counted.
+    await new Promise((done) => setTimeout(done, 0));
     await picturesArrived(
       [...document.querySelectorAll<HTMLImageElement>("[data-book] img")],
       Math.max(0, PICTURE_WAIT_MS - (Date.now() - started)),
@@ -207,7 +215,13 @@ function ReadyBook({
           data-book-item={page.id}
           data-book-unprinted={book.print.includes(page.id) ? undefined : ""}
         >
-          <BrandBookPage book={book} sheet={page} sources={pictures.sources} kits={kits} />
+          <BrandBookPage
+            book={book}
+            sheet={page}
+            says={says}
+            sources={pictures.sources}
+            kits={kits}
+          />
           <Under page={page} boardHref={boardHref} download={pictures.picture} read={read} />
         </div>
       ))}

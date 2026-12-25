@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   bookCloseOf,
   BOOK_BRIEF_IDEAS,
@@ -30,6 +30,14 @@ import { bookContrast, bookMixOf, bookThemeOf } from "./book-paint";
 import { at, AXES, entry, SKIPPED_STEPS, STALE } from "./guidebook-fixtures";
 import { LOGO_PROMPT_VERSION } from "./logo-image";
 import { logoIdeasOf } from "./logo-prompt";
+import { storedIntakeSchema } from "./intake";
+import { BUSINESS_READ_MODEL, modelReading, readBusiness } from "./read";
+import {
+  FIXTURE_ANSWER,
+  FIXTURE_INTAKE,
+  FIXTURE_INTAKE_ID,
+  FIXTURE_SAVED_AT,
+} from "./read-fixtures";
 import { toBusinessView, type BusinessView, type SavedBusiness } from "./view";
 
 // ORV-361 spec v2: the list of pages, and rows 1, 2, 5 to 8, 11, 12 and 15 to 18 as data.
@@ -1433,5 +1441,35 @@ describe("the height of both lines of page 34", () => {
     expect(together).toBeGreaterThan(room);
     expect(together).toBeLessThanOrEqual(room + 12 + (high ? 0 : 88));
     expect(linesWith(thai).map((l) => l.size)).toEqual([56, 56]);
+  });
+});
+
+describe("row 5: the book is made of the person's words alone", () => {
+  it("never holds a reading by AI", async () => {
+    const { createHash } = (await vi.importActual("node:crypto")) as {
+      createHash(a: "sha256"): {
+        update(s: string, e: "utf8"): { digest(e: "hex"): string };
+      };
+    };
+    const { projectName, ...answers } = FIXTURE_INTAKE;
+    const { items } = await readBusiness(
+      { intake: answers, intakeId: FIXTURE_INTAKE_ID, savedAt: FIXTURE_SAVED_AT },
+      {
+        complete: () => Promise.resolve(JSON.stringify(FIXTURE_ANSWER)),
+        sha256Text: (t) => createHash("sha256").update(t, "utf8").digest("hex"),
+        model: BUSINESS_READ_MODEL,
+      },
+    );
+    const without: SavedBusiness = {
+      ...TEA,
+      project: { ...TEA.project, name: projectName },
+      intake: storedIntakeSchema.parse({ version: "intake-1", ...answers }),
+    };
+    const view = toBusinessView({
+      ...without,
+      reading: modelReading(FIXTURE_INTAKE_ID, BUSINESS_READ_MODEL, items),
+    });
+    expect(view.nodes.some((n) => n.fields.some((f) => f.readings.length > 0))).toBe(true);
+    expect(bookPagesOf(view)).toEqual(bookOf(without));
   });
 });

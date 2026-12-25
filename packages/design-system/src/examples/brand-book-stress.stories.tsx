@@ -26,7 +26,7 @@ import { held } from "./brand-book-text";
 const meta = {
   title: "Examples/Application: Brand Book stress",
   component: BrandBookPage,
-  args: { book: DRAFT.book, sheet: held(DRAFT.book.pages[0]) },
+  args: { book: DRAFT.book, says: DRAFT.says, sheet: held(DRAFT.book.pages[0]) },
   parameters: {
     layout: "fullscreen",
     a11y: { context: { exclude: ["[data-book-sample]"] } },
@@ -84,6 +84,7 @@ const audit = (
             <BrandBookPage
               key={sheet.id}
               book={fixture.book}
+              says={fixture.says}
               sheet={sheet}
               sources={fixture.sources}
               kits={fixture.kits}

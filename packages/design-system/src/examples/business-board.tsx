@@ -108,6 +108,8 @@ export interface BusinessBoardScreenProps {
   guidebookHref?: string | undefined;
   /** The saved project. Required when `access` is `ready`, ignored otherwise. */
   view?: BusinessView | undefined;
+  /** A node whose view is open when the board first shows (ORV-361); read once. */
+  openStep?: string | undefined;
   /**
    * The Positioning gate's decision: the request that is running, what the server refused or failed
    * with, and what to call. Absent, the view shows the statement and its labels with no control.
@@ -135,6 +137,7 @@ export function BusinessBoardScreen(props: BusinessBoardScreenProps) {
       view={props.view}
       listHref={props.listHref}
       guidebookHref={props.guidebookHref}
+      openStep={props.openStep}
       positioning={props.positioning}
       foundation={props.foundation}
       logo={props.logo}
@@ -146,6 +149,7 @@ function ReadyBoard({
   view,
   listHref,
   guidebookHref,
+  openStep,
   positioning,
   foundation,
   logo,
@@ -153,6 +157,7 @@ function ReadyBoard({
   view: BusinessView;
   listHref: string;
   guidebookHref: string | undefined;
+  openStep: string | undefined;
   positioning: BusinessBoardScreenProps["positioning"];
   foundation: BusinessBoardScreenProps["foundation"];
   logo: BusinessBoardScreenProps["logo"];
@@ -167,13 +172,13 @@ function ReadyBoard({
     graph: built,
   });
   const graph = held.source === built ? held.graph : built;
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(openStep ?? null);
   // Where the viewer was first opened from, and which card, decides where focus goes in and back out
   // (design 8). The pointer's button swaps the view inside the same dialog and leaves this alone, so
   // Escape still returns to the card that opened the dialog (ORV-355 row 26).
   const [origin, setOrigin] = useState<{ from: "region" | "node"; id: string }>({
     from: "node",
-    id: "",
+    id: openStep ?? "",
   });
   const step = useMemo(() => nextStepOf(view), [view]);
   const frameGraph = useMemo<FrameGraph>(

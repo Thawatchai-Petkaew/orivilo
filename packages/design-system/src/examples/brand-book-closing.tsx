@@ -1,18 +1,22 @@
 "use client";
 
 import {
+  BOOK_FOOT,
   BOOK_WHITE,
   type BookColumn,
   type BookMakers,
   type BookSheetId,
 } from "@orivilo/intent-engine";
+import { Fragment } from "react";
 import { fill } from "../i18n/messages/index";
 import { logoIn, Piece } from "./brand-book-art";
 import {
   box,
   classes,
+  FootRow,
   Frame,
   groundClass,
+  Labelled,
   Ours,
   type PageContext,
   PageSection,
@@ -20,15 +24,7 @@ import {
   Shape,
   type ValueOf,
 } from "./brand-book-page";
-import {
-  chapterName,
-  footRowOf,
-  nodeWord,
-  plain,
-  SECTION_NO,
-  titleOf,
-  held,
-} from "./brand-book-text";
+import { chapterName, nodeWord, plain, SECTION_NO, titleOf, held } from "./brand-book-text";
 
 /** The pages outside the chapters: the cover, the contents and what is not tested. */
 
@@ -37,47 +33,53 @@ function Cover({ c, value }: { c: PageContext; value: ValueOf<"cover"> }) {
   const { sheet, words, book, symbol, kit } = c;
   const white = book.theme.onSignature === BOOK_WHITE;
   const drafted = sheet.mark !== null;
+  // While the logo is read the form is the one its kind asks for, so nothing jumps when it comes.
+  const reading = book.logo !== null && c.read.state === "loading";
+  const symbolic = symbol !== null || (reading && !value.nameAlone);
   // A picked logo with no symbol of its own takes the big place itself.
-  const hero = kit !== null && symbol === null && value.logo?.picked === true && !drafted;
-  const wide = symbol !== null && white ? 486 : 1178;
-  const small = symbol !== null ? box(51, 51, 236, 134) : box(51, 51, 220, 60);
+  const hero =
+    !drafted &&
+    (reading ? value.hero : kit !== null && symbol === null && value.logo?.picked === true);
+  const wide = symbolic && white ? 486 : 1178;
+  const small = symbolic ? box(51, 51, 236, 134) : box(51, 51, 220, 60);
   // With no symbol there is nothing for the light to stand behind.
-  const light = symbol !== null || !white;
-  const row = drafted ? footRowOf(c.m, c.locale, sheet) : null;
+  const light = symbolic || !white;
+  const set = symbolic ? value.set.name : value.set.nameAlone;
   const Heading = c.Heading;
   return (
     <PageSection c={c} ground={classes("g-signature ground-cover", !light && "no-light")}>
       {symbol !== null ? <Shape c={c} /> : null}
-      {kit !== null && !hero ? (
+      {!hero && (kit !== null || reading) ? (
         <div className="at small" style={small}>
-          <Piece
-            piece={logoIn(kit, symbol, symbol !== null ? 236 : 220, symbol !== null ? 134 : 60)}
-            preserveAspectRatio="xMinYMin meet"
-          />
+          {kit === null ? null : (
+            <Piece
+              piece={logoIn(kit, symbol, symbolic ? 236 : 220, symbolic ? 134 : 60)}
+              preserveAspectRatio="xMinYMin meet"
+            />
+          )}
         </div>
       ) : null}
-      {hero && kit !== null ? (
+      {hero ? (
         <Heading className="at hero" style={box(51, 214, 1178, 340)} aria-label={value.name}>
-          <Piece piece={kit.whole} preserveAspectRatio="xMinYMid meet" />
+          {kit === null ? null : <Piece piece={kit.whole} preserveAspectRatio="xMinYMid meet" />}
         </Heading>
       ) : (
         <div className="at up name" style={box(51, 588, wide)}>
-          <Say set={symbol !== null ? value.set.name : value.set.nameAlone} as={Heading} />
+          <Say set={set} as={Heading} />
         </div>
       )}
-      <p className="at up t56" style={box(51, 712)}>
+      <p
+        className="at up t56"
+        style={box(51, 712)}
+        // "Brand Book" never stands larger than the name over it.
+        data-under-small={!hero && set.size < 56 ? "" : undefined}
+        data-under-tiny={!hero && (set.phoneSize ?? set.size) < 32 ? "" : undefined}
+      >
         {words.title}
       </p>
       <div className="foot g-signature">
         <div className="fs on">
-          {row === null ? null : (
-            <p data-book-row="">
-              <span className="b">{row.who}</span>{" "}
-              <span className="why">
-                <Ours text={row.line} />
-              </span>
-            </p>
-          )}
+          {drafted ? <FootRow c={c} room={BOOK_FOOT.room} /> : null}
           <p>
             {sheet.edition ? (
               <span className="draft-word" data-book-edition="">
@@ -86,7 +88,7 @@ function Cover({ c, value }: { c: PageContext; value: ValueOf<"cover"> }) {
             ) : null}
             {kit !== null && sheet.logoArt !== null ? (
               <span className="made-by" data-book-made-by="">
-                <Ours text={fill(words.picture, { id: sheet.logoArt.modelId })} />,{" "}
+                <Labelled text={words.picture} id={sheet.logoArt.modelId} />,{" "}
                 <span className="nb">
                   <Ours text={words.piece} />
                 </span>
@@ -123,6 +125,7 @@ function Contents({ c, value }: { c: PageContext; value: ValueOf<"contents"> }) 
   );
   return (
     <Frame c={c} ground={groundClass(a)} corners={[a, z, a, z]}>
+      <c.Heading className="sr">{words.page.contents}</c.Heading>
       <div className="cols">
         {book.contents.map((column, i) => {
           const field = held(value.fields[i]);
@@ -139,14 +142,20 @@ function Contents({ c, value }: { c: PageContext; value: ValueOf<"contents"> }) 
               >
                 {fill(words.pageNo, { n: column.from })}
               </p>
-              <c.Heading className="at hd t33" style={box(x, 138)}>
+              {/* On paper a chapter with nothing in it keeps its ground alone. */}
+              <p
+                className="at hd t33"
+                style={box(x, 138)}
+                data-empty={column.bare ? "" : undefined}
+              >
                 {chapterName(m, column.section)}
-              </c.Heading>
+              </p>
               {rows(column)}
               {column.section !== null ? (
                 <p
                   className="at up num acc"
                   style={box(x - 11, 704, undefined, undefined, { "--bk-s": 190 })}
+                  data-empty={column.bare ? "" : undefined}
                 >
                   {SECTION_NO[column.section]}
                 </p>
@@ -231,7 +240,16 @@ function NotTested({ c, value }: { c: PageContext; value: ValueOf<"notTested"> }
                     ))}
                   </p>
                 ))}
-                <p className="mute ids">{fill(checks.ids, { ids: ids.join(", ") })}</p>
+                <p className="mute ids">
+                  {checks.ids.split("{ids}")[0]}
+                  {ids.map((id, i) => (
+                    <Fragment key={id}>
+                      {i === 0 ? null : ", "}
+                      <span className="nb">{id}</span>
+                    </Fragment>
+                  ))}
+                  {checks.ids.split("{ids}")[1]}
+                </p>
               </div>
             </div>
           </>

@@ -397,3 +397,38 @@ describe.each(["en", "th"] as const)("/business/[projectId] without content in %
     await expect(render(locale, MINE, null, new Error("boom"))).rejects.toThrow("boom");
   });
 });
+
+// ORV-361 (design section 16): a page of the Brand Book opens the step it names in `?step=`.
+describe("the step named in the address", () => {
+  const openStepOf = async (step: string | string[] | undefined) => {
+    state.throws = null;
+    state.locale = "en";
+    state.session = {
+      user: { id: "u1", email: "reader@example.com" },
+      session: { activeOrganizationId: "ws-a" },
+    };
+    const main = (await page.default({
+      params: Promise.resolve({ projectId: MINE }),
+      searchParams: Promise.resolve(step === undefined ? {} : { step }),
+    })) as { props: { children: { type: unknown; props: Record<string, unknown> } } };
+    expect(main.props.children.type).toBe(ProjectBoard);
+    return main.props.children.props["openStep"];
+  };
+
+  it.each(["core-idea", "positioning", "logo-mark"])(
+    "opens %s, a node of the board",
+    async (id) => {
+      expect(await openStepOf(id)).toBe(id);
+    },
+  );
+
+  it.each([
+    ["no step", undefined],
+    ["an unknown id", "nothing"],
+    ["markup", "<script>alert(1)</script>"],
+    ["a list", ["core-idea", "positioning"]],
+    ["an empty text", ""],
+  ])("opens nothing for %s", async (_name, step) => {
+    expect(await openStepOf(step)).toBeUndefined();
+  });
+});

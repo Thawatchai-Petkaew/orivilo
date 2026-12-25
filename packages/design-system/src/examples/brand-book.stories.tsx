@@ -12,7 +12,7 @@ import { held } from "./brand-book-text";
 const meta = {
   title: "Examples/Application: Brand Book pages",
   component: BrandBookPage,
-  args: { book: TEA.book, sheet: held(TEA.book.pages[0]) },
+  args: { book: TEA.book, says: TEA.says, sheet: held(TEA.book.pages[0]) },
   parameters: {
     layout: "fullscreen",
     // The letters of page 29 are the pair they measure, shown whether it reads or not, and hidden
@@ -58,6 +58,7 @@ function Pages({
             <BrandBookPage
               key={sheet.id}
               book={fixture.book}
+              says={fixture.says}
               sheet={sheet}
               sources={fixture.sources}
               kits={fixture.kits}

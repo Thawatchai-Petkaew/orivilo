@@ -20,13 +20,21 @@ export const maxDuration = 90;
  */
 export default async function BusinessProjectPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ projectId: string }>;
+  searchParams?: Promise<{ step?: string | string[] }>;
 }) {
   const { projectId } = await params;
   const loaded = await loadProject(projectId);
   if (loaded.access === "not-found") notFound();
   const { m } = await getWebMessages();
+  // `?step=` names the step a page of the Brand Book opens: a node of this board, else nothing.
+  const step = (await searchParams)?.step;
+  const openStep =
+    loaded.access === "ready"
+      ? [...loaded.view.nodes, ...loaded.view.foundation].find((node) => node.id === step)?.id
+      : undefined;
   return (
     <main className="w-full">
       {loaded.access === "ready" ? (
@@ -34,6 +42,7 @@ export default async function BusinessProjectPage({
           view={loaded.view}
           logoSources={loaded.logo.sources}
           projectId={projectId}
+          openStep={openStep}
           guidebookHref={`/business/${projectId}/guidebook`}
           errors={m.saved.errors}
           wait={m.wait}
