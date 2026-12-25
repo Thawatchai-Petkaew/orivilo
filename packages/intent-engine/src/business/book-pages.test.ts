@@ -73,7 +73,7 @@ const standing = (patch: Record<string, unknown>) => (held: Record<string, unkno
 const BARE = savedOf({ name: TEA_NAME, intake: TEA_INTAKE });
 
 describe("the list of pages", () => {
-  it("holds the 25 pages of this card, each with its number in the prototype and its ground", () => {
+  it("holds the 34 pages of the two cards, each with its number in the prototype and its ground", () => {
     expect(BOOK_PAGES.map((p) => [p.proto, p.id, p.section, p.ground])).toEqual([
       [1, "cover", null, "cover"],
       [2, "contents", null, "panels"],
@@ -99,6 +99,15 @@ describe("the list of pages", () => {
       [32, "typefaces", "colourType", "panels"],
       [33, "typeSizes", "colourType", "paper"],
       [34, "thaiLatin", "colourType", "ink"],
+      [35, "inUseOpener", "inUse", "open"],
+      [36, "glance", "inUse", "paper"],
+      [41, "phones", "inUse", "violet"],
+      [43, "poster", "inUse", "photo"],
+      [44, "panel", "inUse", "photo"],
+      [45, "picture", "inUse", "paper"],
+      [46, "cardSign", "inUse", "violet"],
+      [47, "papers", "inUse", "table"],
+      [48, "badge", "inUse", "photo"],
       [51, "notTested", null, "paper"],
     ]);
   });
@@ -150,7 +159,7 @@ describe("the settled brand", () => {
       ["brand", 3, "01", [4, 5, 6, 7, 8, 9]],
       ["logo", 10, "02", [11, 12, 13, 14, 15]],
       ["colourType", 16, "03", [17, 18, 19, 20, 21, 22, 23, 24]],
-      [null, 25, null, [25]],
+      ["inUse", 25, "04", [26, 27, 28, 29, 30, 31, 32, 33, 34]],
     ]);
     expect(book.contents.flatMap((c) => c.pages).filter((p) => p.asks)).toEqual([]);
     expect(book.waiting).toBe(0);
@@ -258,7 +267,9 @@ describe("rows 8 and 16: a page whose node is still empty", () => {
     const book = bookOf(CLINIC);
     const logoPages = ["logoIdea", "primary", "grounds", "doNot", "history"] as const;
     // The clinic gave no competitors and no colours of theirs, so Market is empty too.
-    expect(empty(book)).toEqual(["market", ...logoPages]);
+    // The brand in use draws with the logo, so its eight pages ask too.
+    const inUse = "glance phones poster panel picture cardSign papers badge".split(" ");
+    expect(empty(book)).toEqual(["market", ...logoPages, ...inUse]);
     // Every page of the logo asks, so its opener is left out of the print too.
     expect(book.print).not.toContain("logoOpener");
     expect(sheet(book, "market")).toMatchObject({ mark: "open", opens: "competitive-frame" });
@@ -267,7 +278,8 @@ describe("rows 8 and 16: a page whose node is still empty", () => {
       expect(sheet(book, id).mark, id).toBe("open");
     }
     expect(sheet(book, "grounds").after).toBe("primary");
-    expect(book.print).toHaveLength(BOOK_PAGES.length - logoPages.length - 2);
+    // The pages that ask, the market, and the openers of the two chapters that are bare.
+    expect(book.print).toHaveLength(BOOK_PAGES.length - logoPages.length - inUse.length - 3);
     expect(book.print.some((id) => (logoPages as readonly string[]).includes(id))).toBe(false);
   });
 
@@ -282,10 +294,10 @@ describe("rows 8 and 16: a page whose node is still empty", () => {
     expect(colour.bare).toBe(false);
   });
 
-  it("an empty project prints the contents and the last page, still numbered 2 and 25", () => {
+  it("an empty project prints the contents and the last page, still numbered 2 and 34", () => {
     const book = bookOf(savedOf({ name: "", intake: TEA_INTAKE }));
     const view = structuredClone(toBusinessView(BARE)) as BusinessView;
-    expect(book.pages.map((p) => p.n)).toHaveLength(25);
+    expect(book.pages.map((p) => p.n)).toHaveLength(34);
     for (const node of view.foundation) {
       const held = node as unknown as Record<string, unknown>;
       if (held.id === "name") Object.assign(held, { name: null, drafted: null });
@@ -410,6 +422,7 @@ describe("row 12: a page resting on a node out of date", () => {
     expect(book.outOfDate).toEqual([
       { section: "brand", opens: "core-idea" },
       { section: "colourType", opens: "core-idea" },
+      { section: "inUse", opens: "core-idea" },
     ]);
     expect(book.print).toContain("idea");
   });

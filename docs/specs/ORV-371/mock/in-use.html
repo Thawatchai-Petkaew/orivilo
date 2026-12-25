@@ -1,0 +1,3285 @@
+<!doctype html>
+<html lang="th" data-brand="tea" data-colour="">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The brand in use, mock of ORV-371</title>
+    <!--
+      The mock of docs/specs/ORV-371/design.md: the nine pages of chapter 04, and the contents page as
+      this card changes it. Style blocks 1 to 7 and the code of words, type, logo and frame are those of
+      docs/specs/ORV-361/mock/book.html, taken as they are; what is new says "New in ORV-371".
+      The scenes beside this file (scene-*.jpg) are the six blank scenes of the repository, painted by
+      repaintScene of this branch, never by hand. Made-up brands, logos drawn by hand in code, no AI.
+      ?brand=tea|stall|clinic|night  &lang=th|en  &state=settled|draft|check|open  &cut=pieces|none
+      &idea=there|none  &message=none|there  &picture=none|there  &scene=painted|wait
+    -->
+    <style>
+      /* ---------- 1. The fonts of the repo ---------- */
+      @font-face {
+        font-family: "Inter";
+        font-weight: 400 600;
+        src: url("../../../../packages/design-system/src/tokens/fonts/inter-latin.woff2")
+          format("woff2");
+      }
+      @font-face {
+        font-family: "Anuphan";
+        font-weight: 400 600;
+        src: url("../../../../packages/design-system/src/tokens/fonts/anuphan-thai.woff2")
+          format("woff2");
+      }
+      @font-face {
+        font-family: "Sarabun";
+        font-weight: 400;
+        src: url("../../../../packages/design-system/src/tokens/fonts/sarabun-400-thai.woff2")
+          format("woff2");
+      }
+      @font-face {
+        font-family: "Sarabun";
+        font-weight: 500;
+        src: url("../../../../packages/design-system/src/tokens/fonts/sarabun-500-thai.woff2")
+          format("woff2");
+      }
+      @font-face {
+        font-family: "Sarabun";
+        font-weight: 600;
+        src: url("../../../../packages/design-system/src/tokens/fonts/sarabun-600-thai.woff2")
+          format("woff2");
+      }
+
+      /* ---------- 2. The brands: every colour once ----------
+   The names are those of `BookTheme`. The values are worked out by code from what the board holds:
+   the main colour, its value for dark grounds, the greys and the background (design section 3).
+   The glows, the shade and the big shape are mixes of the same values. */
+      [data-brand="tea"] {
+        --bk-signature: #5a7d61;
+        --bk-on-signature: #ffffff;
+        --bk-signature-rule: #9cb1a0;
+        --bk-signature-dark: #8cac92;
+        --bk-on-signature-dark: #16151d;
+        --bk-signature-dark-rule: #5d7063;
+        --bk-canvas: #f6f3ee;
+        --bk-ink: #1c1915;
+        --bk-grey: #5e5850;
+        --bk-line: #888072;
+        --bk-hair: #e5ded3;
+        --bk-dark: #1c1915;
+        --bk-on-dark: #f4f0ea;
+        --bk-grey-on-dark: #ada59a;
+        --bk-hair-on-dark: #332e27;
+        --bk-deep: #0a0806;
+        --bk-accent: #1c1915;
+        --bk-logo: #5a7d61;
+        --bk-open: #3a4e3d;
+        --bk-open-1: #46604a;
+        --bk-low: #161a14;
+        --bk-faint: #2d352a;
+        --bk-lit: #85a58b;
+        --bk-shade: #425744;
+        --bk-shape: rgb(244 240 234 / 0.12);
+        --bk-shape-on-signature: rgb(255 255 255 / 0.17);
+        --bk-wrong: #9c3b89;
+      }
+      [data-brand="stall"] {
+        --bk-signature: #ff6a00;
+        --bk-on-signature: #16151d;
+        --bk-signature-rule: #a2480c;
+        --bk-signature-dark: #ffa96b;
+        --bk-on-signature-dark: #16151d;
+        --bk-signature-dark-rule: #a26e4c;
+        --bk-canvas: #ffffff;
+        --bk-ink: #16151d;
+        --bk-grey: #5b5a66;
+        --bk-line: #85838f;
+        --bk-hair: #e3e2dc;
+        --bk-dark: #16151d;
+        --bk-on-dark: #f2f1ec;
+        --bk-grey-on-dark: #a9a7b3;
+        --bk-hair-on-dark: #2b2a36;
+        --bk-deep: #060509;
+        --bk-accent: #16151d;
+        --bk-logo: #16151d;
+        --bk-open: #9b4204;
+        --bk-open-1: #9e4304;
+        --bk-low: #2b1408;
+        --bk-faint: #572d15;
+        --bk-lit: #ff974d;
+        --bk-shade: #ff6a00;
+        --bk-shape: rgb(242 241 236 / 0.12);
+        --bk-shape-on-signature: rgb(255 255 255 / 0.24);
+        --bk-wrong: #0095ff;
+      }
+      [data-brand="clinic"] {
+        --bk-signature: #bfddf0;
+        --bk-on-signature: #16151d;
+        --bk-signature-rule: #7b8d9c;
+        --bk-signature-dark: #bfddf0;
+        --bk-on-signature-dark: #16151d;
+        --bk-signature-dark-rule: #7b8d9c;
+        --bk-canvas: #f3f5f8;
+        --bk-ink: #111827;
+        --bk-grey: #4b5563;
+        --bk-line: #7e8693;
+        --bk-hair: #dfe3ea;
+        --bk-dark: #111827;
+        --bk-on-dark: #f1f3f7;
+        --bk-grey-on-dark: #a3aab6;
+        --bk-hair-on-dark: #263040;
+        --bk-deep: #070a10;
+        --bk-accent: #111827;
+        --bk-logo: #111827;
+        --bk-open: #515e6a;
+        --bk-open-1: #515e6a;
+        --bk-low: #1f252d;
+        --bk-faint: #343f4f;
+        --bk-lit: #d2e7f5;
+        --bk-shade: #bfddf0;
+        --bk-shape: rgb(241 243 247 / 0.12);
+        --bk-shape-on-signature: rgb(255 255 255 / 0.24);
+        --bk-wrong: #cf6e30;
+      }
+      [data-brand="night"] {
+        --bk-signature: #1b2a4a;
+        --bk-on-signature: #ffffff;
+        --bk-signature-rule: #767f92;
+        --bk-signature-dark: #8ea5d6;
+        --bk-on-signature-dark: #16151d;
+        --bk-signature-dark-rule: #5e6b8c;
+        --bk-canvas: #f3f5f8;
+        --bk-ink: #111827;
+        --bk-grey: #4b5563;
+        --bk-line: #7e8693;
+        --bk-hair: #dfe3ea;
+        --bk-dark: #111827;
+        --bk-on-dark: #f1f3f7;
+        --bk-grey-on-dark: #a3aab6;
+        --bk-hair-on-dark: #263040;
+        --bk-deep: #070a10;
+        --bk-accent: #1b2a4a;
+        --bk-logo: #1b2a4a;
+        --bk-open: #1b2a4a;
+        --bk-open-1: #1b2a4a;
+        --bk-low: #0f1727;
+        --bk-faint: #192643;
+        --bk-lit: #7d93c1;
+        --bk-shade: #17233d;
+        --bk-shape: rgb(241 243 247 / 0.12);
+        --bk-shape-on-signature: rgb(255 255 255 / 0.17);
+        --bk-wrong: #876b31;
+      }
+      /* No colour on the board yet: black, white and the brand's greys, and no glow. */
+      [data-colour="none"] {
+        --bk-signature: var(--bk-dark);
+        --bk-on-signature: #ffffff;
+        --bk-signature-rule: var(--bk-line);
+        --bk-signature-dark: var(--bk-on-dark);
+        --bk-on-signature-dark: var(--bk-ink);
+        --bk-signature-dark-rule: var(--bk-line);
+        --bk-accent: var(--bk-ink);
+        --bk-logo: var(--bk-ink);
+        --bk-open: var(--bk-deep);
+        --bk-open-1: var(--bk-deep);
+        --bk-low: var(--bk-deep);
+        --bk-faint: var(--bk-dark);
+        --bk-lit: var(--bk-dark);
+        --bk-shade: var(--bk-dark);
+      }
+
+      /* ---------- 3. The page ---------- */
+      .bk-room {
+        container: room / inline-size;
+        min-width: 0;
+      }
+      .bk {
+        container: bk / inline-size;
+        width: 100%;
+        min-width: 0;
+      }
+      /* A page is 1280 by 800 units; --u is one unit, so a page is right at any width with no script. */
+      .bk-page {
+        --u: calc(100cqw / 1280);
+        position: relative;
+        isolation: isolate;
+        width: calc(var(--u) * 1280);
+        height: calc(var(--u) * 800);
+        overflow: hidden;
+        background: var(--g);
+        color: var(--i);
+        font-family: Inter, Sarabun, sans-serif;
+        font-size: calc(var(--u) * 18);
+        font-weight: 400;
+        line-height: 1.7;
+        text-align: start;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .bk-page :where(*) {
+        box-sizing: border-box;
+      }
+      .bk-page :where(p, h2, h3, ul, ol, dl, dt, dd, figure) {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font: inherit;
+      }
+      .bk-page svg {
+        display: block;
+      }
+
+      /* A box: --x --y --w --h are units of the page. `up` hangs it by its lower edge. */
+      .at {
+        --x: 51;
+        --y: 0;
+        --w: initial;
+        --h: initial;
+        position: absolute;
+        z-index: 1;
+        left: calc(var(--u) * var(--x));
+        top: calc(var(--u) * var(--y));
+        width: calc(var(--u) * var(--w));
+        height: calc(var(--u) * var(--h));
+      }
+      .at.up {
+        top: auto;
+        bottom: calc(var(--u) * (800 - var(--y)));
+        height: auto;
+      }
+
+      /* The grounds. Each says its ink, its quiet ink, its lines, and what numerals and large words take. */
+      .g-canvas,
+      .g-white {
+        --g: var(--bk-canvas);
+        --i: var(--bk-ink);
+        --m: var(--bk-grey);
+        --r: var(--bk-hair);
+        --a: var(--bk-accent);
+      }
+      .g-white {
+        --g: #ffffff;
+      }
+      .g-dark,
+      .g-deep {
+        --g: var(--bk-dark);
+        --i: var(--bk-on-dark);
+        --m: var(--bk-grey-on-dark);
+        --r: var(--bk-hair-on-dark);
+        --a: var(--bk-signature-dark);
+      }
+      .g-deep {
+        --g: var(--bk-deep);
+      }
+      .g-signature {
+        --g: var(--bk-signature);
+        --i: var(--bk-on-signature);
+        --m: var(--bk-on-signature);
+        --r: var(--bk-signature-rule);
+        --a: var(--bk-on-signature);
+      }
+      .g-signature-dark {
+        --g: var(--bk-signature-dark);
+        --i: var(--bk-on-signature-dark);
+        --m: var(--bk-on-signature-dark);
+        --r: var(--bk-signature-dark-rule);
+        --a: var(--bk-on-signature-dark);
+      }
+      /* A field is a part of the page painted in a ground. */
+      .f {
+        background: var(--g);
+        color: var(--i);
+      }
+      .on {
+        color: var(--i);
+      }
+      .mute {
+        color: var(--m);
+      }
+      .acc {
+        color: var(--a);
+      }
+      .rule {
+        border-top: calc(var(--u) * 1) solid var(--r);
+      }
+      /* Two fields that touch under 1.5 to 1 get a line between them. */
+      .edge {
+        box-shadow: inset calc(var(--u) * 1) 0 0 var(--bk-line);
+      }
+      .edge-top {
+        box-shadow: inset 0 calc(var(--u) * 1) 0 var(--bk-line);
+      }
+      .edge.edge-top {
+        box-shadow:
+          inset calc(var(--u) * 1) 0 0 var(--bk-line),
+          inset 0 calc(var(--u) * 1) 0 var(--bk-line);
+      }
+      .box {
+        box-shadow: inset 0 0 0 calc(var(--u) * 1) var(--bk-line);
+      }
+      .hairline {
+        box-shadow: inset calc(var(--u) * 1) 0 0 var(--r);
+      }
+      /* The background shown on itself: its edge is seen, not drawn as a frame. */
+      .box.soft {
+        box-shadow: inset 0 0 0 calc(var(--u) * 1)
+          color-mix(in srgb, var(--bk-line) 45%, transparent);
+      }
+
+      /* The glows, by the names the prototype gives its grounds (design section 3). */
+      .ground-cover {
+        background: radial-gradient(
+          72% 104% at 79% 42%,
+          var(--bk-lit) 0%,
+          var(--bk-signature) 48%,
+          var(--bk-shade) 100%
+        );
+      }
+      .ground-cover.no-light {
+        --bk-lit: var(--bk-signature);
+      }
+      .ground-open {
+        background: radial-gradient(
+          58% 80% at 74% 48%,
+          var(--bk-open) 0%,
+          var(--bk-low) 54%,
+          var(--bk-deep) 100%
+        );
+      }
+      .ground-open-1 {
+        background: radial-gradient(
+          62% 84% at 72% 28%,
+          var(--bk-open-1) 0%,
+          var(--bk-low) 56%,
+          var(--bk-deep) 100%
+        );
+      }
+      .ground-open-2 {
+        background: radial-gradient(
+          66% 74% at 70% 78%,
+          var(--bk-open) 0%,
+          var(--bk-low) 54%,
+          var(--bk-deep) 100%
+        );
+      }
+      .ground-ink {
+        background: radial-gradient(70% 90% at 88% 6%, var(--bk-faint) 0%, var(--bk-dark) 60%);
+      }
+      .ground-board {
+        background:
+          radial-gradient(
+              circle,
+              var(--bk-hair-on-dark) calc(var(--u) * 1),
+              transparent calc(var(--u) * 1.5)
+            )
+            0 0 / calc(var(--u) * 24) calc(var(--u) * 24),
+          var(--bk-deep);
+      }
+      /* On a glow, grey type stands only on its dark side; the end of the foot takes the light ink. */
+      :is(.ground-open, .ground-open-1, .ground-open-2) .fe.g-deep {
+        --m: var(--bk-on-dark);
+      }
+
+      /* Type: six steps of the book's own voice, and one class for the brand's words. */
+      .hd {
+        font-family: Inter, Anuphan, sans-serif;
+        font-weight: 600;
+      }
+      .b {
+        font-weight: 600;
+      }
+      .t16 {
+        font-size: calc(var(--u) * 16);
+        line-height: 1.6;
+      }
+      .t17 {
+        font-size: calc(var(--u) * 17);
+        line-height: calc(var(--u) * 27);
+      }
+      .t18 {
+        font-size: calc(var(--u) * 18);
+        line-height: 1.65;
+      }
+      .t21 {
+        font-size: calc(var(--u) * 21);
+        line-height: 1.5;
+      }
+      .t27 {
+        font-size: calc(var(--u) * 27);
+        line-height: 1.3;
+      }
+      .t33 {
+        font-size: calc(var(--u) * 33);
+        line-height: 1.2;
+      }
+      .t40 {
+        font-size: calc(var(--u) * 40);
+        line-height: 1.15;
+      }
+      .t52 {
+        font-size: calc(var(--u) * 52);
+        line-height: 1.12;
+      }
+      .t56 {
+        font-family: Inter, sans-serif;
+        font-size: calc(var(--u) * 56);
+        font-weight: 500;
+        line-height: 1.12;
+      }
+      :is(.t27, .t33, .t40, .t52):lang(th) {
+        line-height: 1.42;
+      }
+      :is(.t21, .t27, .t33, .t40).hd {
+        text-wrap-style: balance;
+      }
+      .big {
+        font-family: Inter, Anuphan, sans-serif;
+        font-size: calc(var(--u) * var(--s));
+        font-weight: 600;
+        line-height: var(--lh);
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+      }
+      .big:lang(en) {
+        letter-spacing: -0.015em;
+      }
+      /* Large letters hang out a little, so they stand on the text edge and not their empty side. */
+      .at > .big,
+      .at > h2.big {
+        margin-inline-start: -0.05em;
+      }
+      .ans {
+        font-size: calc(var(--u) * var(--s));
+        line-height: 1.65;
+        text-wrap: pretty;
+      }
+      .ans.hd {
+        line-height: var(--lh);
+      }
+      .num {
+        font-family: Inter, sans-serif;
+        font-size: calc(var(--u) * var(--s));
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+      .num,
+      .fig {
+        font-variant-numeric: tabular-nums;
+      }
+      .nb {
+        white-space: nowrap;
+      }
+      /* A phrase stays on one line as long as it is shorter than the line. */
+      .ph {
+        display: inline-block;
+        max-width: 100%;
+        text-wrap: balance;
+      }
+      /* A text too long for its place ends with an ellipsis; the phone form shows it whole. */
+      .cut {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--n);
+        overflow: hidden;
+        padding-top: 0.2em;
+        margin-top: -0.2em;
+      }
+      .cut > bdi {
+        display: inline;
+      }
+      /* Clipped sideways only: a Thai mark above or below its line is never cut. */
+      .one {
+        overflow-x: clip;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .gap8 {
+        margin-top: calc(var(--u) * 8);
+      }
+      .gap20 {
+        margin-top: calc(var(--u) * 20);
+      }
+      .middle {
+        text-align: center;
+      }
+      .from-end {
+        left: auto;
+        right: calc(var(--u) * 51);
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      /* The frame: one row at the head, two short rows at the foot. A corner takes its own ground's ink. */
+      .head,
+      .foot {
+        position: absolute;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        font-size: calc(var(--u) * 16);
+      }
+      .head {
+        inset: calc(var(--u) * 38) calc(var(--u) * 51) auto;
+        font-weight: 500;
+        line-height: calc(var(--u) * 27);
+      }
+      .hs {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 10);
+      }
+      .hs bdi {
+        max-width: calc(var(--u) * 150);
+        overflow-x: clip;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hs svg {
+        width: auto;
+        height: calc(var(--u) * 26);
+        fill: currentcolor;
+      }
+      .foot {
+        inset: auto calc(var(--u) * 51) calc(var(--u) * 27);
+        align-items: flex-end;
+        gap: calc(var(--u) * 24);
+        line-height: calc(var(--u) * 25);
+      }
+      .foot p {
+        overflow-x: clip;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .why {
+        margin-inline-start: calc(var(--u) * 5);
+      }
+      .whose {
+        display: flex;
+        gap: 0.3em;
+      }
+      .whose bdi {
+        min-width: 0;
+        overflow-x: clip;
+        text-overflow: ellipsis;
+      }
+      .whose span {
+        flex: none;
+      }
+      .fs {
+        min-width: 0;
+        max-width: calc(var(--u) * var(--fw, 900));
+      }
+      .fe {
+        flex: none;
+        max-width: calc(var(--u) * var(--ew, 560));
+        text-align: end;
+      }
+      /* Where a logo came from: on every page that shows it, never loud. */
+      .foot .made-by {
+        font-size: calc(var(--u) * 14);
+        line-height: calc(var(--u) * 21);
+        text-wrap: balance;
+        white-space: normal;
+      }
+
+      /* The big shape: the symbol run off the page, or the whole name and never a part of it. */
+      .shape {
+        position: absolute;
+        left: calc(var(--u) * var(--x));
+        top: calc(var(--u) * var(--y));
+        width: auto;
+        height: calc(var(--u) * var(--h));
+        fill: var(--bk-shape);
+      }
+      .shape.wordmark {
+        width: calc(var(--u) * var(--w));
+        height: auto;
+      }
+      .ground-cover > .shape {
+        fill: var(--bk-shape-on-signature);
+      }
+      /* A logo keeps its own proportions inside the box it is given. */
+      .logo {
+        width: 100%;
+        height: 100%;
+        fill: currentcolor;
+      }
+
+      /* ---------- 4. The pages: of the accepted mock only what these pages use ---------- */
+
+      /* 2 contents */
+      .cols {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .col {
+        position: relative;
+      }
+      .rows li,
+      .list li {
+        display: flex;
+        gap: calc(var(--u) * 10);
+        white-space: nowrap;
+      }
+      .rows .fig,
+      .list .fig {
+        flex: none;
+        width: calc(var(--u) * 24);
+      }
+      .endlogo {
+        color: var(--bk-logo);
+      }
+
+      /* 3, 14, 26 openers */
+      .list {
+        columns: 2;
+        column-gap: calc(var(--u) * 24);
+      }
+      .list li {
+        break-inside: avoid;
+      }
+
+      /* When the cut found nothing: the picture on a white square of its own, on every ground. */
+      .own-white {
+        display: block;
+        height: 100%;
+        aspect-ratio: 1;
+        margin-inline: auto;
+        padding: calc(var(--u) * 18);
+        background: #ffffff;
+        color: #000000;
+      }
+      .draft .own-white {
+        margin-inline: 0;
+      }
+
+      /* ---------- 5. The phone form: a column narrower than 720 px ----------
+   The grounds stay. The fields of a page stand one under the other, sizes are px, nothing is cut. */
+      @container room (width < 720px) {
+        .bk {
+          max-width: 480px;
+          margin-inline: auto;
+        }
+        .bk-page {
+          --u: 1px;
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+          height: auto;
+          min-height: 480px;
+          font-size: 16px;
+        }
+        .at,
+        .at.up {
+          position: relative;
+          inset: auto;
+          width: auto;
+          height: auto;
+        }
+        .bk-page > .at {
+          margin: 0 20px;
+        }
+        .t16 {
+          font-size: 14px;
+          line-height: 1.7;
+        }
+        .t17,
+        .t18 {
+          font-size: 16px;
+          line-height: 1.7;
+        }
+        .t21 {
+          font-size: 17px;
+          line-height: 1.6;
+        }
+        .t27 {
+          font-size: 21px;
+        }
+        .t33 {
+          font-size: 25px;
+        }
+        .t40 {
+          font-size: 28px;
+        }
+        .t52 {
+          font-size: 36px;
+        }
+        .t56 {
+          font-size: 32px;
+        }
+        .big {
+          font-size: calc(var(--sp) * 1px);
+        }
+        .ans {
+          font-size: 16px;
+          line-height: 1.7;
+        }
+        .cut {
+          display: block;
+          overflow: visible;
+          padding-top: 0;
+          margin-top: 0;
+        }
+        .one {
+          white-space: normal;
+        }
+        /* The frame: one strip at the head and one at the foot, in the ink of the field beside it. */
+        .head,
+        .foot {
+          position: relative;
+          inset: auto;
+          background: var(--g);
+          color: var(--i);
+          font-size: 14px;
+        }
+        .head {
+          padding: 16px 20px;
+        }
+        .head .he,
+        .foot .fe {
+          color: inherit;
+        }
+        .foot {
+          order: 9;
+          display: grid;
+          grid-template-columns: 1fr auto;
+          gap: 0 16px;
+          margin-top: auto;
+          padding: 28px 20px 20px;
+          line-height: 1.7;
+        }
+        .foot p {
+          white-space: normal;
+        }
+        .foot .mute {
+          color: var(--m);
+        }
+        .foot .fe {
+          --i: inherit !important;
+          --m: inherit !important;
+          display: contents;
+        }
+        /* Under a glow the whole foot takes the light ink. */
+        :is(.ground-open, .ground-open-1, .ground-open-2) > .foot.end-deep {
+          --m: var(--bk-on-dark);
+        }
+        /* The foot stands under the last field, so it takes that field's ground. */
+        .end-canvas,
+        .end-white {
+          --g: var(--bk-canvas);
+          --i: var(--bk-ink);
+          --m: var(--bk-grey);
+        }
+        .end-white {
+          --g: #ffffff;
+        }
+        .end-dark {
+          --g: var(--bk-dark);
+          --i: var(--bk-on-dark);
+          --m: var(--bk-grey-on-dark);
+        }
+        .end-signature {
+          --g: var(--bk-signature);
+          --i: var(--bk-on-signature);
+          --m: var(--bk-on-signature);
+        }
+        .end-signature-dark {
+          --g: var(--bk-signature-dark);
+          --i: var(--bk-on-signature-dark);
+          --m: var(--bk-on-signature-dark);
+        }
+        .foot .fe .made-by {
+          grid-column: 1;
+          grid-row: auto;
+          text-align: start;
+        }
+        .foot .fe .fig {
+          grid-column: 2;
+          grid-row: 1 / span 3;
+          align-self: end;
+        }
+        .foot .made-by {
+          font-size: 13px;
+        }
+        :is(.ground-cover, .ground-open, .ground-open-1, .ground-open-2, .ground-ink, .ground-board)
+          > :is(.head, .foot:not(.end-signature-dark)) {
+          background: none;
+        }
+        /* The light of the cover stays over the type. */
+        .ground-cover {
+          background: radial-gradient(
+            420px 340px at 88% 190px,
+            var(--bk-lit) 0%,
+            var(--bk-signature) 56%,
+            var(--bk-shade) 100%
+          );
+        }
+        /* The big shape: at the end, low, still run off the page; the whole name stays whole. */
+        .shape {
+          top: auto;
+          right: -110px;
+          bottom: -30px;
+          left: auto;
+          height: 340px;
+        }
+        /* No place in one column is free of words, so a whole name is not drawn behind them. */
+        .shape.wordmark {
+          display: none;
+        }
+        .p-opener .num {
+          margin: 4px 16px 0;
+          font-size: 128px;
+        }
+        .list {
+          columns: 1;
+          margin-top: 24px !important;
+        }
+        /* Fields one under the other. */
+        .cols,
+        .panels,
+        .thirds,
+        .six,
+        .quarters {
+          position: relative;
+          display: block;
+        }
+        .col {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          padding: 22px 20px;
+        }
+        .col > * {
+          grid-column: 1;
+        }
+        .rows {
+          margin-top: 10px;
+        }
+        .rows li,
+        .list li {
+          white-space: normal;
+        }
+        .col > .num,
+        .col > .endlogo {
+          grid-column: 2;
+          grid-row: 1 / 4;
+          align-self: end;
+          font-size: 84px;
+        }
+        .col > .endlogo {
+          width: 88px;
+          height: 88px;
+        }
+      }
+
+      /* ---------- 6. Print: every page on its own sheet of 16 to 10 ---------- */
+      @page {
+        size: 1280px 800px;
+        margin: 0;
+      }
+      @media print {
+        :root,
+        body {
+          background: none !important;
+        }
+        .bar-of-the-mock,
+        .under,
+        .on-screen-only {
+          display: none !important;
+        }
+        #book,
+        .item {
+          display: block !important;
+          max-width: none !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        /* A page that is still empty stays out of the paper, its line out of the lists, and a chapter
+     with nothing in it leaves out its opener. */
+        .item:has([data-mark="open"]),
+        .item:has([data-bare]),
+        [data-empty] {
+          display: none !important;
+        }
+        .bk-page {
+          /* Half a unit short, so a rounding never pushes out an empty sheet. */
+          height: calc(var(--u) * 799.5);
+          break-after: page;
+          break-inside: avoid;
+        }
+        .item:last-child .bk-page {
+          break-after: auto;
+        }
+      }
+
+      /* ---------- 7. The mock's own bar and the room round the pages. Not part of the book. ---------- */
+      body {
+        margin: 0;
+        background: #e9e8e4;
+        color: #222;
+        font:
+          14px/1.7 Inter,
+          Sarabun,
+          sans-serif;
+      }
+      .bar-of-the-mock {
+        position: sticky;
+        z-index: 9;
+        top: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        align-items: center;
+        padding: 10px 24px;
+        background: #fff;
+      }
+      .bar-of-the-mock select {
+        padding: 4px 8px;
+        font: inherit;
+      }
+      #book {
+        display: grid;
+        gap: 32px;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      .item {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+      }
+      .under {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+      }
+      .under button {
+        padding: 8px 16px;
+        border: 1px solid #b9b8b2;
+        border-radius: 10px;
+        background: #fff;
+        color: #222;
+        font:
+          500 14px/1.6 Inter,
+          Sarabun,
+          sans-serif;
+      }
+
+      /* ---------- 8. New in ORV-371: a thing with the brand on it ----------
+   A scene is drawn once, on a canvas of its own units (1280 by 853.33, a square one 800 by 800), and
+   every place shows it through a window: the page, a tile of page 36, the phone form, the board and
+   the viewer. `--vx --vy --vw --vh` are the window. In the phone form it is `--px --py --pw --ph`. */
+      .pic {
+        container-type: inline-size;
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      .canvas {
+        --u: calc(100cqw / var(--vw));
+        position: absolute;
+        left: calc(var(--u) * var(--vx) * -1);
+        top: calc(var(--u) * var(--vy) * -1);
+        width: calc(var(--u) * var(--cw));
+        height: calc(var(--u) * var(--ch));
+      }
+      .photo {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      /* The shade under words on a photograph: the least that reads, 0 where none is needed. */
+      .dim {
+        position: absolute;
+        inset: 0;
+      }
+      .dim > i {
+        position: absolute;
+        inset: 0;
+      }
+      /* A box on a canvas or on a face, in its units. It stays a box in the phone form. */
+      .put {
+        position: absolute;
+        left: calc(var(--u) * var(--x, 0));
+        top: calc(var(--u) * var(--y, 0));
+        width: calc(var(--u) * var(--w));
+        height: calc(var(--u) * var(--h));
+      }
+      .put.up {
+        top: auto;
+        bottom: calc(var(--u) * var(--y, 0));
+        height: auto;
+      }
+      /* The face of a thing. While its scene is being painted it is a flat field in the same colour. */
+      .face {
+        overflow: hidden;
+        border-radius: calc(var(--u) * var(--round, 0));
+        background: color-mix(in srgb, var(--over) calc(var(--wash, 0) * 1%), transparent);
+        color: var(--ink);
+      }
+      .face.laid {
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+      /* A logo that could not be cut lies on a white thing as it was drawn: its white takes the light of
+   the scene, so no box shows. */
+      .face.as-drawn:not(.display) {
+        mix-blend-mode: multiply;
+      }
+      [data-scene="wait"] .face.as-drawn {
+        mix-blend-mode: normal;
+      }
+      [data-scene="wait"] :is(.photo, .dim) {
+        display: none;
+      }
+      [data-scene="wait"] .face {
+        background: var(--flat);
+      }
+      /* A thin line where a thing and its ground are alike; while a thing is flat it has no shadow to part it. */
+      .face.lined::after,
+      [data-scene="wait"] .face.lined-flat::after {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 max(1px, var(--u)) var(--bk-line);
+        content: "";
+      }
+      .body-of-phone {
+        display: none;
+        border-radius: calc(var(--u) * 46);
+        background: #000000;
+      }
+      [data-scene="wait"] .body-of-phone {
+        display: block;
+      }
+      /* The brand's own words on a thing. */
+      .line {
+        font-family: Inter, Anuphan, sans-serif;
+        font-size: calc(var(--u) * var(--s));
+        font-weight: 600;
+        line-height: var(--lh);
+        text-wrap: balance;
+      }
+      .line:lang(en) {
+        letter-spacing: -0.015em;
+      }
+      .line.small {
+        font-family: Inter, Sarabun, sans-serif;
+        font-weight: 500;
+      }
+      .line.centre {
+        text-align: center;
+      }
+      .quiet {
+        position: absolute;
+        left: calc(var(--u) * var(--x));
+        top: calc(var(--u) * var(--y));
+        width: auto;
+        height: calc(var(--u) * var(--h));
+        fill: var(--quiet);
+      }
+      .mark {
+        width: 100%;
+        height: 100%;
+        fill: currentcolor;
+      }
+      .icon {
+        overflow: hidden;
+        border-radius: 22.7%;
+      }
+      .middle-of {
+        display: grid;
+        align-content: center;
+      }
+      .gap-of {
+        margin-top: calc(var(--u) * 10);
+      }
+      /* A picture of the brand on a thing covers the face. Its words stand on a shade, the least that reads. */
+      .sky {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .fade {
+        --shade: color-mix(in srgb, var(--bk-deep) var(--share, 62%), transparent);
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to top,
+          var(--shade) 0 var(--to, 40%),
+          transparent calc(var(--to, 40%) + 24%)
+        );
+      }
+      .fade.high {
+        background: linear-gradient(
+          to bottom,
+          var(--shade) 0 var(--to, 40%),
+          transparent calc(var(--to, 40%) + 24%)
+        );
+      }
+      /* A field with units of its own, so what is in it keeps its places at any width. */
+      .field-of {
+        --u: calc(100cqw / var(--fw));
+        position: absolute;
+        inset: 0;
+      }
+      .frame,
+      .share .top {
+        container-type: inline-size;
+      }
+      .ink-of-logo {
+        height: 100%;
+        color: var(--bk-logo);
+      }
+      .bill-word {
+        position: absolute;
+        left: calc(var(--u) * 18);
+        top: calc(var(--u) * 82);
+        font-size: calc(var(--u) * 16);
+        line-height: 1.5;
+      }
+      .icon.on-picture {
+        box-shadow: inset 0 0 0 calc(var(--u) * 1) rgb(255 255 255 / 0.28);
+      }
+      /* The caption on a scene: the thing's name, and once that it is a mockup. */
+      .g-photo {
+        --g: var(--bk-deep);
+        --i: var(--bk-on-dark);
+        --m: var(--bk-on-dark);
+        --r: var(--bk-hair-on-dark);
+        --a: var(--bk-on-dark);
+      }
+
+      /* 36 at a glance: six windows and the symbol. The same sheet stands on the node of the board. */
+      .tiles {
+        container-type: inline-size;
+        position: absolute;
+        left: calc(var(--u) * 51);
+        top: calc(var(--u) * 102);
+        width: calc(var(--u) * 1178);
+        aspect-ratio: 1178 / 540;
+      }
+      .tiles > .tile {
+        position: absolute;
+        left: calc(var(--x) / 1178 * 100%);
+        top: calc(var(--y) / 540 * 100%);
+        width: calc(var(--w) / 1178 * 100%);
+        height: calc(var(--h) / 540 * 100%);
+        overflow: hidden;
+      }
+      .tile.f > .mark {
+        position: absolute;
+      }
+
+      .beside {
+        display: inline-block;
+        margin-inline-end: calc(var(--u) * 14);
+      }
+
+      /* 45 the brand's picture and the share card */
+      .frame {
+        overflow: hidden;
+      }
+      .share {
+        display: flex;
+        flex-direction: column;
+      }
+      .share .top {
+        position: relative;
+        flex: none;
+        height: calc(var(--u) * 334);
+        overflow: hidden;
+      }
+      .share .under-top {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: calc(var(--u) * 4);
+        padding: 0 calc(var(--u) * 32);
+      }
+
+      /* 46 two halves */
+      .halves {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .half {
+        position: relative;
+        overflow: hidden;
+      }
+      .half.edge::after {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: calc(var(--u) * 1);
+        background: var(--bk-line);
+        content: "";
+      }
+
+      /* 47 the drawn papers: flat, a line where two are alike. A soft shadow printed as a grey box. */
+      .ground-table {
+        background: radial-gradient(50% 60% at 50% 46%, var(--bk-low) 0%, var(--bk-deep) 70%);
+      }
+      .paper {
+        overflow: hidden;
+        background: var(--g);
+        color: var(--i);
+      }
+      .paper.lined::after {
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 0 calc(var(--u) * 1) var(--bk-line);
+        content: "";
+      }
+      .paper .foot-of {
+        position: absolute;
+        left: calc(var(--u) * var(--in));
+        right: calc(var(--u) * var(--in));
+        bottom: calc(var(--u) * var(--low));
+      }
+      .small-type {
+        font-size: calc(var(--u) * 16);
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+      .rows-of-bill {
+        position: absolute;
+        inset: calc(var(--u) * 116) calc(var(--u) * 18) calc(var(--u) * 24);
+        display: grid;
+        grid-template-columns: 1fr calc(var(--u) * 58);
+        grid-auto-rows: 1fr;
+      }
+      .rows-of-bill > i {
+        border-bottom: calc(var(--u) * 1) solid var(--bk-hair);
+      }
+      .rows-of-bill > i:nth-child(even) {
+        border-left: calc(var(--u) * 1) solid var(--bk-hair);
+      }
+      .only-phone {
+        display: none;
+      }
+
+      /* ---------- 9. New in ORV-371: the phone form of the same pages ---------- */
+      @container room (width < 720px) {
+        .only-sheet {
+          display: none !important;
+        }
+        .only-phone {
+          display: block;
+        }
+        /* A scene is a block as wide as the page, cut closer to its thing. */
+        .bk-page > .pic,
+        .half > .pic {
+          position: relative;
+          inset: auto;
+          flex: none;
+          width: 100%;
+          aspect-ratio: var(--pw) / var(--ph);
+        }
+        .bk-page > .pic > .canvas,
+        .half > .pic > .canvas,
+        .tile > .pic > .canvas {
+          --vw: var(--pw);
+          --vx: var(--px);
+          --vy: var(--py);
+        }
+        /* No word of the book lies on a photograph here, so none needs a shade. */
+        .dim {
+          display: none;
+        }
+        .bk-page > .pic + .cap {
+          margin: 16px 20px 0;
+        }
+        .bk-page > .cap + .pic {
+          margin-top: 16px;
+        }
+        .halves {
+          position: relative;
+          display: block;
+        }
+        .half > .cap {
+          padding: 16px 20px 20px;
+        }
+        .gone-on-phone {
+          display: none;
+        }
+        .tiles {
+          position: relative;
+          inset: auto;
+          display: grid;
+          grid-template:
+            "panel panel" auto
+            "poster phones" auto
+            "poster badge" auto
+            "card card" auto
+            "symbol sign" auto / 170fr 110fr;
+          gap: 8px;
+          width: auto;
+          aspect-ratio: auto;
+          margin: 0 20px;
+        }
+        .tiles > .tile {
+          position: relative;
+          left: auto;
+          top: auto;
+          width: auto;
+          height: auto;
+          grid-area: var(--area);
+          aspect-ratio: var(--w) / var(--h);
+        }
+        .tiles > .tile:is([data-tile="symbol"], [data-tile="poster"]) {
+          aspect-ratio: auto;
+        }
+        .p-glance > .up {
+          margin-top: 20px;
+        }
+        .bk-page > .frame {
+          margin: 0 20px;
+          aspect-ratio: var(--w) / var(--h);
+        }
+        .bk-page > .share {
+          margin: 28px 20px 0;
+        }
+        .p-picture > .cap {
+          margin: 12px 20px 0;
+        }
+        .share .top {
+          height: auto;
+          aspect-ratio: 639 / 334;
+        }
+        .share .under-top {
+          gap: 2px;
+          padding: 14px 16px;
+        }
+        .small-type,
+        .bill-word {
+          font-size: max(calc(var(--u) * 16), 13px);
+        }
+      }
+
+      /* ---------- 10. The node and its viewer, roughly. Not part of the book. ---------- */
+      .node-mock {
+        box-sizing: border-box;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 24px 48px;
+      }
+      .node-name {
+        margin: 24px 0 8px;
+        font-weight: 500;
+      }
+      .node-card {
+        box-sizing: border-box;
+        width: min(560px, 100%);
+        padding: 9px;
+        border-radius: 28px;
+        background: #fff;
+      }
+      .node-sheet {
+        overflow: hidden;
+        border-radius: 19px;
+      }
+      .node-sheet > .tiles {
+        position: relative;
+        inset: auto;
+        width: 100%;
+      }
+      .node-note {
+        margin: 6px 8px 4px;
+        color: #5b5a66;
+      }
+      .node-note b {
+        display: inline-block;
+        margin-inline-end: 6px;
+        padding: 2px 10px;
+        border-radius: 99px;
+        background: #ececee;
+        font-weight: 500;
+      }
+      .node-note b.old {
+        background: #fdeee2;
+        color: #a03c00;
+      }
+      .views {
+        display: grid;
+        gap: 32px;
+        max-width: 978px;
+      }
+      .views figure {
+        min-width: 0;
+        margin: 0;
+      }
+      .bk-page.view {
+        min-height: 0;
+      }
+      .views figcaption {
+        position: relative;
+        padding-top: 8px;
+      }
+      .views figcaption span {
+        position: absolute;
+        inset: 8px 0 auto auto;
+      }
+      @media print {
+        .node-mock {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The pieces of each logo as ORV-375 gives them, and its other arrangement of symbol and name. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="tea-symbol" viewBox="0 0 974.5 1000">
+        <path
+          fill-rule="evenodd"
+          d="M771.6 883.18L889.73 883.18L926.76 883.18C933.46 883.18 940.69 882.42 947.29 883.9C961.98 887.19 966.33 907.06 955.73 916.94C947.49 924.62 935.8 922.5 925.38 922.5L136.83 922.5L29.86 922.34C17.86 921.08 10.35 908.93 13.39 897.56C17.23 883.21 30.02 883.18 42.2 883.18L60.03 883.18L202.83 883.18C173.29 859.96 144.52 836.12 119.76 807.66C64.21 743.83 24.95 664.52 8.97 581.31C-6.17 502.46 -2.43 419.23 21.99 342.63C87.01 138.72 270.55 1.89 485.18 0C572.9 -0.77 662.5 23.45 737.47 69.28C759.19 82.55 780.94 96.77 799.94 113.8L818.95 130.42C837.27 147.77 854.97 166 870.4 186C906.68 233.01 933.62 285.11 952.1 341.5C977.21 418.07 980.59 502.36 965.45 581.28C949.3 665.43 909.46 744.58 853.3 809.02C828.83 837.11 800.73 860.25 771.6 883.18ZM46.21 417.95C80.46 406.92 115.08 397.64 150.62 391.89C168.68 388.98 187.14 387.3 205.4 386.28C261.24 383.16 318.14 387.61 372.66 399.95C417.48 410.09 460.13 426.61 503.42 441.76C553.48 459.28 604.46 476.05 656.66 485.87C714.56 496.75 774.22 503.31 833.27 499.3C856.33 497.74 879.22 494.95 902.04 491.41L933.78 485.4C933.32 471.65 932.81 457.99 931.52 444.3C912.58 449.41 892.93 452.51 873.52 455.14C812.69 463.39 750.38 461.34 689.92 451.29C665.24 447.19 641.12 441.32 616.8 435.66L733.96 305.7C737.6 301.71 740.63 297.77 743.54 293.33L760.21 274.38C764.56 269.62 768.85 264.04 775.9 264.06C783.34 264.08 788.27 269.35 792.9 274.46L817.73 301.71L927.77 421.61L920.09 382.99C914.33 358.43 905.87 334.45 896.03 311.25C856.47 218.01 783.18 139.49 693.46 92.73C645.52 67.75 593.59 52.2 540.08 45.56C518.77 42.92 497.16 41.29 475.67 42.43C458.67 43.34 441.75 44.09 424.87 46.29C383.05 51.75 338.52 65.45 300.25 83.21C203.42 128.16 124.55 208.03 80.91 305.46C75.02 318.6 69.58 332.07 65.1 345.76L57.78 370.21L55.79 373.49L53.51 381.12C50.61 393.32 48.15 405.56 46.21 417.95ZM563.18 419.85L498.45 397.55C449.78 380.26 400.84 361.65 349.4 354.54C330.02 351.86 310.73 348.28 291.14 347.37C282.64 306.58 291.06 260.42 315.89 226.44C340.19 193.18 374.38 169.12 415.47 161.6C491.42 147.69 569.34 190.85 593.77 265.02C611.64 319.25 600.25 376.56 563.18 419.85ZM41.78 456.79C40.57 471.69 40.21 486.42 40.51 501.35C63.86 493.95 86.9 486.28 110.84 480.91C188.6 463.45 271.01 462.42 349.38 476.72C375.21 481.43 401.04 487.9 426.03 496.03L478.58 514.62C515.79 527.74 553.03 540.96 591.04 551.6C699.7 582.04 815.45 592.72 926.41 567.84C929.26 552.34 931.63 537.03 932.27 521.24C901.12 528.9 866.89 532.57 834.87 534.18C792.22 536.32 749.73 535.13 707.33 529.87C654.76 523.35 603.39 510.34 552.66 495.36C506.53 481.74 462.01 463.19 416.4 448.05C388.83 438.9 360.12 432.29 331.49 427.56C285.64 419.98 239.32 419.21 193.06 422.87C173.88 424.38 154.46 426.34 135.61 430.25C103.63 436.88 72.53 445.74 41.78 456.79ZM43.58 537.72C44.99 551.55 46.27 566.04 50.47 579.32C72.67 572.55 94.72 565.75 117.51 561.23C193.41 546.18 271.61 543.91 347.96 557.75C373.83 562.45 399.71 568.71 424.71 576.89C446.1 583.89 467.06 592.05 488.24 599.59C521.73 611.51 555.48 622.91 589.72 632.47C644 647.64 700.26 659.35 756.7 661.7C778.18 662.6 799.62 663.72 821.13 662.53C848.11 661.04 874.56 658.49 901.24 654.33C907.61 638.57 914.48 622.26 917.45 605.47C905.21 608.35 892.61 609.59 880.16 611.27C860.12 613.97 840.03 615.81 819.79 616.33C771.14 617.58 722.43 614.92 674.49 606.55C628.11 598.44 582.7 585.65 537.66 572.09C495.77 559.48 455.34 542.42 413.76 528.87C390.54 521.3 366.54 515.34 342.51 511.04C266.19 497.36 185.75 498.56 110.35 517.16C87.62 522.76 65.56 529.65 43.58 537.72ZM58.76 613.58L70.83 648.25L74.14 653.04L77.07 659.7C96.08 703.03 120.05 743.52 151.23 779.26L211.48 718.53C216.15 713.81 229.84 697.72 235.57 697.06C239.67 696.58 242.84 698.22 245.81 700.82L267.42 720.4L353.35 797.88L436.39 744.6C442.44 740.72 464.56 724.8 470.08 724.7C475.97 724.6 480.5 730.06 484.52 733.68L512.13 756.84L628.7 854.37L707.1 806.86C713.23 803.11 729.52 791.19 736.07 792.18C740.76 792.89 745.61 798.05 749.36 800.74L779.55 822.45C789.07 814.96 797.69 806.23 806.13 797.54C815.83 787.56 825.51 777.42 834.07 766.43L850.59 744.56L855.51 737.24L858.7 734.8L863.58 727.43C870.72 716.03 877.69 704.44 883.73 692.41C771.15 707.85 657.53 690.83 549.76 657.33C522.63 648.89 495.76 639.38 469.04 629.76C450.2 622.98 431.5 615.64 412.31 609.88C385.75 601.9 358.83 595.34 331.49 590.75C240.5 575.46 146.03 584.42 58.76 613.58ZM274.65 964.1C278.84 962.99 283.38 963.41 287.68 963.41L308.25 963.41L376.82 963.41L600.36 963.41L696.36 963.5C707.71 964.54 716.27 976.38 712.28 987.44C707.74 999.98 698.14 999.76 686.76 999.76L667.56 999.76L537.28 999.76L291.8 999.76C284.07 999.76 275.03 1001.36 268.5 996.32C256.83 987.31 260.13 967.97 274.65 964.1Z"
+        />
+      </symbol>
+      <symbol id="tea-name" viewBox="0 0 1000 239.4">
+        <path
+          fill-rule="evenodd"
+          d="M836.71 26.72L879.02 26.98C882.83 28.25 881.66 34.03 881.66 37.07C881.66 40.27 882.42 52.46 880.99 54.58C879.16 57.31 867.41 56.2 864.03 56.2L822.94 56.2C819.58 56.2 809.92 57.22 807.54 55.14C805.75 53.58 806.41 49.95 806.41 47.88L806.41 30.12C802.84 30.12 789.68 31.26 787.54 28.7C785.84 26.68 786.45 23.32 786.45 20.85L786.47 0.93C795.41 -0.34 813.15 -0.63 821.71 2.14C825.12 3.24 828.45 5.39 830.78 8.13C835.12 13.24 835.86 20.34 836.71 26.72ZM362.56 167.56C362.79 178.5 362.72 191.41 371.13 199.68C377.15 205.6 385.58 207.29 393.74 207.34C408.76 207.43 421.12 203.53 426.28 188.09C429.71 177.83 428.81 166.64 428.81 155.99C428.81 135.72 431.09 107.9 406.48 100.64C399.18 98.49 390.29 98.47 382.94 100.37C369.15 103.95 365.58 111.94 356.91 121.65L329.06 103.98C334.13 94.15 340.79 85.63 349.97 79.22C357.98 73.64 366.79 70.66 376.22 68.6C379.88 67.8 383.46 67.73 387.2 67.45C409.6 65.78 432.5 70.91 447.74 88.49C471.51 115.92 471.7 177.08 454.8 207.82C441.88 231.32 417.38 240.26 391.58 238.92C363.88 237.49 339.13 225.12 330.68 196.99C323.55 173.28 324.99 138.28 356.98 137L379.69 136.85C382.21 136.85 385.78 136.23 388.14 137.27C390.07 138.11 390.06 140.13 390.19 141.93L390.19 160.31C390.18 162.29 390.69 165.37 388.85 166.75C386.59 168.46 366.65 167.56 362.56 167.56ZM526.37 120.64L550.5 120.64C552.96 120.64 557.32 119.81 559.05 122.04C560.9 124.42 559.97 143.49 559.96 147.59C552.44 149.39 544.28 149.35 538.69 155.54C532.46 162.43 531.91 173.15 531.85 181.94L531.81 231.67C531.23 235.92 528.21 235.65 524.56 235.67L498.65 235.49C496.56 234.93 496.09 233.67 495.84 231.67L495.8 211.13C495.8 193.62 493.23 174.41 503.32 159.06C506.25 154.61 510.21 151.29 514.31 147.96L494.32 147.85C492.71 147.53 491.26 146.64 490.76 145C489.78 141.84 490.42 130.58 490.63 126.8C491.45 112.31 496.08 98.02 506.06 87.22C526.54 65.08 565.58 62.36 592.47 72.43C612.05 79.76 624.56 97.93 627.84 118.15C629.47 128.15 629.05 138.33 629.05 148.42L629.05 186.26L629.05 221.94C629.05 224.67 629.93 233.15 627.75 234.83C625.57 236.49 621.18 235.67 618.61 235.67L595.94 235.51C593.31 234.85 593.14 232.99 592.99 230.59L592.98 152.75C592.99 140.33 594.85 126.15 589.18 114.63C582.64 101.35 568.34 98.39 554.83 99.23C548.26 99.64 541.99 100.72 536.53 104.7C530.91 108.78 528.48 114.25 526.37 120.64ZM905.92 121.6L882.17 100.34C887.92 89.59 896.11 80.93 906.91 75.04C916.02 70.06 925.13 68.29 935.33 67.47C955.94 65.82 977.92 70.65 990.45 88.52C999.52 101.46 999.78 117.02 999.78 132.2L999.78 155.99L999.78 215.45C999.78 218.79 1000.78 233.03 998.53 234.79C996.25 236.57 976.29 235.67 972.14 235.67C969.95 235.67 966.12 236.35 964.58 234.35C962.89 232.16 963.76 212.95 963.76 208.96L963.76 145.18C963.76 135.15 965.27 121.04 961.91 111.66C956.29 95.99 934.06 96.72 922.15 104.38C915.32 108.77 910.74 115.26 905.92 121.6ZM36.29 124.02L58.6 124.02C69.7 124.02 82.28 125.38 88.8 114.32C94.25 105.09 92.41 92.7 92.41 82.47C92.41 78.85 90.86 71.57 95.53 70.3L119.14 70.04C121.51 70.04 125.77 69.27 127.58 71.3C129.95 73.96 128.83 86.14 128.78 90.04C128.53 108.75 119.86 119.64 103.98 128.3C135.13 143.51 130.24 175.34 130.24 204.64L130.24 227.34C130.24 230.05 131.02 234.29 127.72 235.39L99.68 235.66C98.18 235.58 96.33 235.75 95.27 234.42C93.34 232.02 94.39 221.04 94.39 217.61L94.39 184.1C94.37 176.78 94.44 168.19 89.89 162C85.26 155.71 77.59 155.46 70.49 155.45L36.29 155.45L36.29 210.04L36.29 226.26L35.95 233.49C34.83 236.34 30.73 235.66 28.33 235.67C24.22 235.68 4.01 236.58 1.74 234.98C-0.78 233.2 0.24 227.82 0.24 225.18L0.24 194.91L0.24 106.26L0.24 82.47C0.24 79.39 -0.63 74.68 0.94 71.91C2.36 69.4 6.53 70.04 8.87 70.04L28.33 70.04C30.82 70.05 34.43 69.6 35.81 72.31C37.08 74.83 36.29 84.6 36.29 87.88L36.29 124.02ZM257.12 196.16C264.75 184.05 263.11 168.56 263.11 154.91L263.12 77.07C263.15 74.22 262.93 71.12 266.31 70.27L287.79 70.04C290.57 70.04 294.35 69.38 296.91 70.64C300.51 72.42 299.13 84.14 299.13 87.88L299.13 139.77L299.13 166.8C299.13 182.86 298.78 199.15 290.86 213.6C281.46 230.73 265.62 238.05 246.71 239.06C238.36 239.5 229.65 238.77 221.91 235.38C213.51 231.71 207.45 225.73 201.85 218.66C201.85 221.44 202.77 233.04 200.64 234.74C198.47 236.47 194.17 235.67 191.57 235.67L169.95 235.61C167.38 235.2 166.5 234.22 166.18 231.67L166.14 108.42L166.14 80.31C166.14 77.06 165.03 71.59 169.1 70.33L178.6 70.04L196.98 70.05C200.38 70.34 201.81 71.46 202.16 74.91L202.17 155.99L202.17 174.37C202.17 179.32 201.83 184.43 203.3 189.24C209.14 208.39 246.62 212.84 257.12 196.16ZM703.61 204.02L722.4 204.02C724.76 204.02 727.96 203.46 729.53 205.68C731.37 208.29 730.3 218.44 730.3 221.94C730.3 224.59 731.16 232.9 729.17 234.62C726.7 236.74 721.12 235.67 718.08 235.67C708.65 235.67 698.03 237.04 688.88 234.49C669.08 228.97 667.56 212.47 667.56 194.91L667.56 128.96L667.56 88.96C667.56 85.37 666.71 74.72 668.19 72C669.56 69.47 673.6 70.04 675.91 70.04L695.37 70.04C697.73 70.05 701.64 69.5 703.01 72.08C704.59 75.06 703.61 80.27 703.61 83.55L703.61 109.5L703.61 204.02ZM848.16 116.77C869.83 129.48 870.93 149.2 870.93 172.21C870.93 190.39 868.78 208.99 855.64 222.75C841.32 237.77 817.81 241.13 798.08 238.68C767.63 234.9 747.95 215.2 746.5 184.1C745.99 173.26 746.66 162.11 750.14 151.77C752.22 145.57 755.31 140.16 759.13 134.88C762.93 129.61 767.39 124.49 769.61 118.28C771.54 112.92 771.2 106.99 771.21 101.39L751.59 101.39C749.05 101.38 745.53 101.83 744.14 99.09C742.83 96.51 743.63 86.89 743.63 83.55C743.63 80.26 742.27 73.47 745.13 71.12C747.66 69.05 755.82 70.04 759.16 70.04C771.85 70.04 788.17 68.96 797.62 79.14C803.17 85.11 805.24 92.87 805.46 100.85C805.73 111.09 804.43 121.08 800.15 130.45C793.97 143.98 784.8 152.62 782.94 168.36C780.77 186.65 784.59 206.46 806.73 207.12C830.09 207.82 834.87 192.19 834.88 172.21C834.89 165.76 835.27 158.94 833.36 152.69C831.33 146.08 826.44 142.64 819.64 141.68C816.48 141.23 809.53 142.96 807.67 139.43C806.1 136.43 807.01 123.27 807.05 119.23C807.07 117.2 806.66 114.35 808.54 112.95C810.84 111.25 814.8 112.34 817.49 111.96C824.16 111.02 829.39 106.89 831.92 100.7C834.44 94.55 834.19 87.91 834.19 81.39C834.19 78.55 833.29 73.85 835.22 71.52C837.04 69.33 841.02 70.04 843.48 70.04L865.11 70.04C866.88 70.17 868.72 70.28 869.85 71.86C871.62 74.35 870.54 82.59 870.17 85.72C868.41 100.3 860.34 109.5 848.16 116.77Z"
+        />
+      </symbol>
+      <symbol id="stall-symbol" viewBox="0 0 1000 972.78">
+        <path
+          fill-rule="evenodd"
+          d="M868.64 1.17C883.07 -3.84 899.11 7.53 897.28 23.15C896.1 33.26 879.7 52.45 873.22 61.39L727.46 262.14L650.19 368.56C640.31 382.1 631.23 401.85 610.9 393.57C601.22 389.63 596.6 378.66 599.11 368.72C599.99 365.23 602.35 361.8 604.41 358.9L671.11 267.04L813.44 71.18L849.67 21.16C854.92 13.91 859.65 4.28 868.64 1.17ZM971.45 66.47C987.41 61.1 1003.38 74.94 999.41 91.5C997.26 100.45 987.33 109.75 981.7 117L847.38 284.61L775.46 374.18C766.29 385.83 756.4 402.04 738.85 393.62C727.39 388.12 723.26 374.07 729.83 363.21L789.7 288.12L918.5 127.53L952.52 85.04C957.72 78.46 963.04 69.3 971.45 66.47ZM273.01 120.71C295.2 113.64 306.82 137.05 313.95 153.62C325.88 181.32 321.36 211.53 310.28 238.67C304.52 252.76 297.54 266.34 292.52 280.73C289.32 289.93 287.22 298.86 290 308.45C292.39 316.7 298.71 321.94 302.29 329.42C308.49 342.34 302.13 358.07 288.61 362.96C275.86 367.58 265.86 360.79 258.36 351.1C245.97 335.1 238.57 315.06 240.04 294.63C241.69 271.85 251.9 251.52 260.82 230.9C265.91 219.14 272.02 206.04 272.8 193.07C273.37 183.64 270.56 173.61 265.95 165.44C262.78 159.8 258.22 154.69 256.87 148.19C254.48 136.73 261.82 124.27 273.01 120.71ZM449.69 120.7C471.87 113.68 483.51 137.06 490.62 153.65C501.8 179.69 498.76 208.87 488.51 234.69L469.19 280.72C465.81 290.37 463.88 299.52 466.97 309.52C469.37 317.28 475.56 322.32 478.95 329.43C485.38 342.89 478.28 358.68 464.24 363.31C451.95 367.36 442.14 360.37 435.04 351.12C422.67 335.02 415.25 315.15 416.7 294.63C418.55 268.19 432.08 245.18 441.58 221.01C445.03 212.2 448.9 202.62 449.46 193.07C450.01 183.66 447.22 173.61 442.62 165.45C439.45 159.84 434.86 154.71 433.52 148.22C431.16 136.74 438.46 124.25 449.69 120.7ZM14.05 444.78C18.39 443.76 23.07 444.19 27.49 444.19L51.15 444.19L124.88 444.19L360.01 444.19L770.43 444.19L967.87 444.53C980.98 446.8 982.92 457.36 982.77 468.54C982.57 482.9 982.27 497.31 980.75 511.61C973.71 577.61 955.14 643.26 918.39 699.25C898.02 730.28 873.89 758.16 845.74 782.42C796.3 825.03 735.84 854.29 673.08 871.4C649.32 877.88 625.13 883.5 600.69 886.69C564.14 891.46 528.38 893.88 491.48 894.27C455.39 894.64 419.37 891.57 383.66 886.85C294.16 875.02 204.54 840.5 135.53 781.4C106.65 756.67 82.36 726.88 61.82 695.06C27.05 641.21 7.74 573.63 2.05 510.28C0.93 497.78 0.39 485.26 0.24 472.72C0.17 467.43 -0.58 461.67 0.98 456.55C2.74 450.76 8.22 446.15 14.05 444.78ZM121.78 583.71L108.98 615.39C123.91 620.61 138.79 625.18 154.18 628.97C203.6 641.13 256.46 646.28 307.14 650.36C394.96 657.44 483.43 658.62 571.48 655.87C632.41 653.97 693.44 650.66 753.79 642.11C785.11 637.67 816 632.59 846.65 624.63L873.96 615.41L861.18 583.71C830.31 594.81 798.64 600.94 766.31 605.91C732.62 611.08 698.7 614.38 664.69 616.91C615.57 620.58 566.49 622 517.22 622.54C466.21 623.11 415.09 622.74 364.18 619.71L309.92 616.49C278.71 614.1 247.65 610.24 216.7 605.8C184.51 601.18 152.4 594.96 121.78 583.71ZM335.8 911.05C345.62 908.64 356.9 910.03 366.96 910.03L426.79 910.03L616 910.03C629.54 910.03 646.07 907.35 657.77 915.78C677.67 930.13 673.67 962.65 650.22 970.85C643.28 973.28 635.75 972.65 628.52 972.65L603.48 972.65L507.48 972.65L390.61 972.65L355.83 972.65C348.97 972.65 341.66 973.36 334.98 971.51C304.34 963.03 304.97 918.6 335.8 911.05Z"
+        />
+      </symbol>
+      <symbol id="stall-name" viewBox="0 0 1000 392.94">
+        <path
+          fill-rule="evenodd"
+          d="M440.17 0.98L440.3 2.93L441.28 4.92L446.14 5.38L446.14 13.19L441.27 13.64L440.3 15.62L440.18 17.58L437.87 18.55L429.82 18.56L429.09 13.76L423.59 13.21L423.59 5.36L429.09 4.79L429.82 0L437.87 0L440.17 0.98ZM681.32 16.9L720.02 16.9L720.02 29L698.48 29C701.85 32.7 704.12 36.04 705.29 40.98C706.89 47.66 706.41 54.69 706.41 61.5L706.41 90.1L715.27 90.11L715.27 102.2C708.13 102.21 697.59 104.2 693.8 96.29C691.59 91.68 692.34 85.99 692.34 81.03L692.34 50.77C692.34 44.65 693.02 36.37 687.86 31.9C685.98 30.26 683.63 29.72 681.32 28.93L681.32 16.9ZM236.9 19.82L248.38 19.83L248.58 25.75L255.43 25.88L255.43 36.61L248.6 36.71L248.54 42.96L237.52 42.84L236.7 36.61L230.02 36.59L230.01 25.9L236.74 25.84L236.9 19.82ZM62.29 21.78C73.04 21.77 78.02 19.71 80.98 31.53L95.33 31.55L95.33 42.66L69.18 42.66L69.18 33.24L62.29 33.19L62.29 21.78ZM427.26 21.9L440.27 21.9C440.28 27.18 441.18 33.75 437.94 38.32C434.74 42.85 429.5 42.65 424.49 42.66L398.69 42.66L398.69 31.53L427.25 31.53L427.26 21.9ZM599.46 21.9L611.24 21.9C611.24 25.59 611.32 27.84 611.92 31.42L613 30.1L613.09 21.9L625.2 21.91C625.2 26.9 625.97 32.83 623.47 37.39C620.64 42.56 615.18 42.64 609.96 42.66L583.67 42.66L583.67 31.54L599.46 31.53L599.46 21.9ZM92.67 55.87L83.31 64.47C81.48 62.77 79.66 60.76 77.36 59.66C74.08 58.09 64.7 57.25 65.28 63.22C65.8 68.59 74.18 68.15 77.96 68.81C85.5 70.12 91.54 75.14 92.42 82.98C94.17 98.71 80.01 105.46 66.28 102.94C58.94 101.59 53.61 97.26 48.94 91.74L58.31 83.02C62.66 87.46 67.52 92.19 74.27 90.61C76.9 90 79.28 89.01 79.23 85.91C79.16 80.88 73.06 80.85 69.52 80.13C61.6 78.51 53.37 75.52 52.18 66.38C50.04 49.9 65.69 43.26 79.7 46.65C85.09 47.95 89.21 51.81 92.67 55.87ZM135.98 102.21L121.86 102.21L121.86 76.15C121.86 71.8 122.55 66.74 121.25 62.54C120.59 60.39 119.23 59.42 117.15 58.82C111.28 57.12 107.03 61.39 103.8 65.6L94.46 57.39C97.27 53.47 100.29 49.87 104.82 47.85C114.81 43.42 129.68 45.54 134.29 56.5C136.83 62.56 135.98 69.73 135.98 76.15L135.98 102.21ZM250.67 102.2L236.58 102.21L236.58 77.12C236.59 73 237.25 68.13 235.93 64.17C233.99 58.39 226.64 56.85 221.48 59.12C218.23 60.55 219.26 60.86 217.81 63.46C221.08 63.66 224.29 63.75 227.57 63.75L227.56 73.87C225.04 74.69 222.03 75.15 220.48 77.58C217.63 82.04 218.9 96.54 218.9 102.21L204.78 102.21C204.78 95.68 203.34 85.06 206.49 79.26C207.54 77.32 209.19 75.84 210.7 74.27L203.2 74.19C203.21 67.46 202.99 60.27 207.22 54.58C215.2 43.84 236.54 42.51 245.32 52.8C252.04 60.68 250.66 71.4 250.67 81.03L250.67 102.2ZM257.48 88.08L269.59 82.66C270.84 85.14 272.07 88.35 274.68 89.76C279.36 92.3 285.51 89.69 286.92 84.62C288.09 80.4 288.28 66.45 286.17 62.67C283.88 58.55 277.22 57.47 273.63 60.49C271.91 61.94 271.12 64.14 270.16 66.11L257.68 60.87C262.88 49.78 269.41 45.34 281.98 46.17C286.62 46.48 291.19 47.97 294.57 51.35C301.37 58.16 302.45 69 301.96 78.1C301.58 84.93 299.98 92.43 295 97.46C287.11 105.42 271.89 105.54 263.72 97.81C260.82 95.07 259.16 91.62 257.48 88.08ZM412.81 45.97L417.87 52.53L423.23 45.89C427.11 46.25 430.6 46.52 433.97 48.64C443.1 54.37 441.17 66.92 441.17 76.15L441.17 102.21L427.05 102.21L427.05 79.07L426.77 62.51L425.04 58.35L417.94 66.42L410.74 58.33C409.48 60.28 408.08 62.12 407.58 64.47C406.56 69.36 405.8 84.13 409.45 87.77C412.02 90.33 417.44 90.09 420.77 90.3L420.76 102.21C412.95 102.2 403.62 102.93 398.15 96.13C390.42 86.52 390.75 61.19 398.61 51.73C402.44 47.12 407.12 46.37 412.81 45.97ZM503.47 88.08L515.58 82.66C516.83 85.14 518.06 88.35 520.67 89.76C525.35 92.3 531.5 89.69 532.91 84.62C534.08 80.4 534.26 66.45 532.16 62.67C529.87 58.55 523.21 57.47 519.62 60.49C517.9 61.94 517.11 64.14 516.15 66.11L503.67 60.87C508.87 49.78 515.4 45.34 527.97 46.17C532.61 46.48 537.18 47.97 540.56 51.35C547.36 58.16 548.44 69 547.95 78.1C547.57 84.93 545.97 92.43 540.99 97.46C533.1 105.42 517.88 105.54 509.71 97.81C506.81 95.07 505.14 91.62 503.47 88.08ZM625.98 55.8L616.49 64.46C614.63 62.71 612.79 60.68 610.43 59.6C606.8 57.93 598.14 57.29 598.66 63.45C599.09 68.51 608.3 68.2 611.87 68.91C619.21 70.37 624.89 75.55 625.69 83.15C627.34 98.87 612.93 105.51 599.27 102.89C591.94 101.48 586.89 97.08 582.03 91.77L591.59 83.08C595.84 87.46 600.69 92.11 607.32 90.67C609.99 90.09 612.45 89.04 612.42 85.91C612.38 80.82 606.13 80.83 602.58 80.08C594.62 78.41 586.58 75.48 585.39 66.29C583.26 49.84 598.82 43.46 612.74 46.6C618.22 47.83 622.36 51.82 625.98 55.8ZM654.74 68.82L654.74 80.73L645.76 80.73C646.18 83.52 646.3 86.79 648.44 88.9C652.81 93.21 661.9 91.82 663.96 85.81C665.51 81.27 665.52 66.74 663.09 62.57C660.38 57.93 653.35 57.28 649.08 60.09C646.99 61.46 645.8 63.82 644.53 65.88L632.21 59.74C638.5 48.83 645.06 45.42 657.79 46.17C663.1 46.49 667.94 48.06 671.81 51.89C682.04 62.05 681.78 84.91 673.25 95.97C663.85 108.14 639.54 105.35 633.8 90.8C631.97 86.14 631.43 79.56 633.56 74.91C637.14 67.14 647.81 68.82 654.74 68.82ZM818.63 55.82L809.36 64.46C807.4 62.65 805.43 60.56 802.94 59.45C799.42 57.89 790.81 57.47 791.36 63.4C791.85 68.65 800.55 68.16 804.2 68.83C811.63 70.19 817.61 75.25 818.47 82.98C820.19 98.57 806.17 105.38 792.52 102.97C785.06 101.66 779.72 97.32 774.92 91.78L784.33 82.99C788.51 87.28 793.22 92.03 799.78 90.76C802.45 90.24 805.37 89.12 805.31 85.92C805.23 80.78 798.62 80.78 795.07 79.99C787.26 78.27 779.4 75.43 778.22 66.38C776.04 49.83 791.84 43.14 805.89 46.71C811.2 48.07 815.19 51.8 818.63 55.82ZM861.98 102.21L847.83 102.21L847.83 75.17C847.83 71.19 848.47 66.55 847.34 62.69C845.76 57.29 838.56 57.79 834.73 60.31C832.66 61.67 831.24 63.71 829.71 65.6L820.44 57.33C823.34 53.43 826.41 49.79 831 47.79C841.03 43.4 855.83 45.63 860.35 56.64C862.82 62.65 861.98 69.8 861.98 76.15L861.98 102.21ZM933.24 47.16L947.31 47.18L947.3 102.19C945.01 102.2 935.77 102.96 934.21 101.87L932.19 98.43C928.3 102.03 924.84 103.54 919.4 103.3C915.52 103.12 911.69 101.57 909.16 98.57C903.36 91.68 904.62 81.58 904.61 73.22C904.61 70.11 904.88 66.74 903.88 63.74C902.07 58.25 894.04 56.7 889.36 59.28C887.53 60.29 886.26 62.21 884.94 63.74L895.9 63.76L895.9 74.25C894 74.63 891.92 74.74 890.22 75.75C885.58 78.49 886.58 85.68 886.48 90.23L894.89 90.23L894.89 102.2C889.66 102.21 883.56 103.07 878.71 100.69C871.94 97.36 871.46 87.6 873.32 81.25C874.08 78.69 875.83 76.56 877.33 74.41L871.66 73.62C871.67 66.4 871.69 59.16 876.48 53.26C884.55 43.29 905.52 43.25 913.46 53.32C919.53 61.01 918.22 70.89 918.32 80.05C918.39 86.01 918.94 90.92 926.24 90.42C933.39 89.94 933.24 84.7 933.24 79.07L933.24 47.16ZM146.94 47.15L161.07 47.16L161.09 80.05C161.3 85.33 162.57 90.3 168.74 90.52C172.42 90.65 177.15 89.18 178.41 85.3C179.56 81.74 178.75 76.93 178.75 73.22L178.75 47.16L192.86 47.17L192.86 102.2C190.58 102.2 181.2 102.95 179.67 101.85L177.61 98.21C168.09 106.44 153.82 105.26 148.76 92.71C146.19 86.34 146.94 78.96 146.94 72.24L146.94 47.15ZM332.6 47.16L332.6 59.06L322.4 59.06C325.68 65.26 326.42 66.11 333.49 66.93L333.49 78.59L322.86 78.59C323.19 81.65 323.01 85.62 325.13 88.15C328.65 92.33 337.4 91.72 339.75 86.63C341.59 82.63 340.83 77.47 340.83 73.22L340.83 47.17L354.92 47.17L354.92 68.34C354.92 77 356.22 87.46 351.24 95.12C347.44 100.94 341.32 102.89 334.69 103.25C321.32 103.99 309.68 98.8 309.09 83.95C308.79 76.45 310.69 72.44 316.41 67.83C314.51 66.42 312.48 65.05 311.33 62.89C308.7 57.91 310.31 51.21 315.35 48.5C320.17 45.92 327.32 47.15 332.6 47.16ZM366.94 47.16L381.03 47.15L381.03 90.1L389.22 90.11L389.22 102.2C383.72 102.21 376.4 103.52 371.66 100.16C366.39 96.42 366.94 89.68 366.94 83.95L366.94 47.16ZM474.14 47.16L474.14 59.06L463.94 59.06C467.22 65.26 467.96 66.11 475.03 66.93L475.03 78.59L464.41 78.59C464.73 81.65 464.55 85.62 466.67 88.15C470.19 92.33 478.95 91.72 481.29 86.63C483.13 82.63 482.37 77.47 482.37 73.22L482.37 47.17L496.46 47.17L496.46 68.34C496.46 77 497.77 87.46 492.78 95.12C488.98 100.94 482.86 102.89 476.23 103.25C462.86 103.99 451.22 98.8 450.63 83.95C450.33 76.45 452.23 72.44 457.95 67.83C456.05 66.42 454.02 65.05 452.87 62.89C450.24 57.91 451.85 51.21 456.9 48.5C461.71 45.92 468.86 47.15 474.14 47.16ZM557.51 47.17L571.6 47.17L571.61 90.1L579.87 90.1L579.87 102.21C574.33 102.21 566.87 103.55 562.12 100.08C556.97 96.32 557.51 89.62 557.51 83.95L557.51 47.17ZM721.66 47.18L735.73 47.16L735.74 80.05C735.89 86 737.7 91.01 744.66 90.94C751.6 90.86 753.08 85.95 753.26 80.05L753.27 47.15L767.41 47.15L767.41 68.34C767.41 76.97 768.58 87.12 763.86 94.84C757.75 104.83 740.1 105.8 730.73 100.38C727.66 98.59 725.38 95.73 723.96 92.49C720.95 85.61 721.66 77.6 721.66 70.29L721.66 47.18ZM891.48 188.55C899.65 188.75 902.32 187.16 904.9 195.65L916.53 195.65L916.51 203.53L896.8 203.53L896.78 197.56L894.08 196.24L891.48 195.7L891.48 188.55ZM364.46 195.66L396.57 195.65L396.52 203.53L364.51 203.53L364.46 195.66ZM37.42 204.73L37.42 212.51L30.26 212.51C31.51 215.59 32.63 218.24 32.83 221.59L32.91 251.36L23.76 251.36L23.76 232.36C19.55 232.36 13.21 231.36 9.37 233.5C6.46 235.12 6.5 240.27 9.38 241.89C11.79 243.24 15.39 242.81 18.05 242.91L18.05 251.36C13.76 251.36 3.16 251.31 0.85 246.52C-0.27 244.2 0.36 240.7 0.36 238.19C0.36 235.49 -0.4 231.48 1.11 229.14C4.74 223.53 18.43 224.73 24.09 224.73C23.74 222.34 23.77 219.38 22.12 217.4C20.91 215.95 19.23 215.46 17.44 215.22C11.41 214.43 8.23 216.98 4.25 221.01L0.09 217.35C0.06 215.9 0.03 214.31 0 212.85C7.88 206.09 14.26 205.12 24.22 208.11C28.73 203.77 31.42 204.72 37.42 204.73ZM57.25 205.91L62.11 211.55L66.41 206.04C70.26 206.67 74.34 207.16 76.96 210.42C80.15 214.42 79.64 219.73 79.64 224.52L79.64 251.36L70.48 251.36L70.47 222.57C70.42 219.33 69.74 217.23 68.51 214.29L62 221.13L56.09 214.79C54.53 216.4 53.08 217.67 52.51 219.95C51.45 224.21 50.92 237.74 54.25 240.9C56.8 243.32 61.3 242.77 64.51 242.94L64.51 251.42C58.88 251.32 51.5 251.36 47.26 246.92C40.56 239.9 40.89 218.76 46.7 211.33C49.48 207.78 53.07 206.86 57.25 205.91ZM120.44 213.98L113.81 219.63C110.15 216.46 104.86 212.24 99.92 215.75C98.33 216.88 97.72 218.66 98.06 220.57C98.81 224.68 105.1 224.61 108.18 225.15C114.38 226.24 119.46 229.63 120.21 236.28C121.74 249.75 108.56 254.11 97.7 251.09C93.04 249.8 89.73 246.27 86.58 242.83L93.11 237.09C94.88 238.98 96.51 240.92 98.82 242.18C102.69 244.29 111.75 244.73 111.41 238.22C111.16 233.42 105.92 233.3 102.38 232.73C96.54 231.79 90.31 229.04 89.23 222.55C86.99 209.09 100.99 203.41 111.96 207.61C115.44 208.94 117.88 211.39 120.44 213.98ZM164.43 251.36L155.26 251.36L155.26 232.33C155.26 228.03 155.86 223.15 154.12 219.08C151.75 213.52 142.44 213.05 139.06 217.82C136.73 221.1 137.23 225.58 137.21 229.37C141.96 225.13 143.56 225.01 149.95 224.9L149.95 233.86L141.69 234.19C135.21 235.77 137.22 246.37 137.22 251.36L128.07 251.36L128.07 231.35C128.07 226.23 127.52 220.83 129.48 215.98C134.34 203.91 154.91 202.68 161.68 213.55C165.48 219.67 164.43 227.41 164.43 234.28L164.43 251.36ZM223.72 207.37L232.88 207.37L232.88 251.36C230.71 251.36 225.74 252.26 224.11 250.62L223.76 248.96L222.79 247.78C219.84 250.33 216.78 252.49 212.67 252.33C194.87 251.61 202.28 230.01 199.24 219.82C197.56 214.2 189.59 213.34 185.17 216.07C183.46 217.12 182.56 219.17 181.54 220.8L191.14 220.81L191.06 227.35L186.23 228.87C181.79 231.57 183.02 238.94 183.02 243.23L190.01 243.24L190.01 251.36C186.09 251.36 181.82 251.67 178.28 249.65C173.18 246.74 173.06 238.58 174.48 233.61C175.08 231.54 176.51 229.87 177.76 228.18L172.99 227.66C173.04 222.76 172.76 217.6 175.6 213.33C181.53 204.39 198.52 203.54 205.23 212C210.25 218.34 208.88 226.76 209.1 234.28C209.25 239.3 210.6 243.87 216.58 243.48C219.67 243.28 222.99 241.29 223.59 238.06L223.72 207.37ZM312.87 251.36L303.72 251.36L303.72 229.4C303.72 226.15 304.21 222.43 303.38 219.26C302.11 214.4 296.33 213.45 292.41 215.91L287.95 220.41L281.47 214.89C283.48 212.62 285.4 210.19 288.06 208.64C295.36 204.4 307.8 205.5 311.55 213.99C313.63 218.7 312.87 224.39 312.87 229.4L312.87 251.36ZM397.39 214.09L390.94 219.57C387.18 216.57 382 212.3 377.03 215.66C375.68 216.58 374.96 218 374.99 219.64C375.08 224.31 381.1 224.53 384.47 225.06C390.62 226.04 395.65 228.75 396.94 235.22C399.01 245.49 390.34 252.76 380.57 252.21C373.24 251.8 368.4 247.99 363.53 242.96L370.09 236.99C371.88 238.95 373.58 241.01 375.95 242.3C379.66 244.32 388.78 244.64 388.42 238.32C388.15 233.57 383.12 233.31 379.59 232.76C373.69 231.84 367.31 229.16 366.28 222.57C364.16 208.96 377.97 203.3 389.14 207.67C392.55 209.01 394.92 211.51 397.39 214.09ZM487.35 251.36L478 251.36L477.96 231.35C477.96 227.52 478.59 222.87 477.1 219.26C474.77 213.64 465.61 212.99 462.07 217.67C459.57 220.97 460.18 225.4 460.16 229.29C464.86 225.04 466.57 225 472.9 224.91L472.9 233.86L464.75 234.15C458.08 235.64 460.17 246.26 460.17 251.36L450.99 251.36L450.99 231.35C450.99 226.26 450.36 220.65 452.43 215.86C457.7 203.64 478.51 202.7 484.98 214.3C488.16 220 487.35 227.02 487.35 233.31L487.35 251.36ZM529.77 251.36L520.62 251.36L520.62 232.36C516.41 232.36 510.07 231.36 506.23 233.5C503.31 235.13 503.37 240.25 506.23 241.89C508.66 243.28 512.23 242.81 514.91 242.88L514.91 251.36C510.03 251.36 504.63 251.43 500.27 248.82C493.73 244.89 492.9 233.79 498.43 228.66C504.2 223.32 513.75 224.73 520.94 224.73C520.55 222.01 520.55 219 518.56 216.87C517.35 215.58 515.54 215.04 513.84 214.76C508.35 213.87 504.59 217.04 501.3 220.94L495.11 215.57C497.12 212.92 499.04 210.47 502.04 208.87C510.34 204.43 524.13 205.09 528.41 214.81C530.49 219.56 529.77 225.32 529.77 230.38L529.77 251.36ZM554.04 224.94L554.04 232.89L546.53 232.89C546.95 235.99 546.94 239.36 549.31 241.72C553.55 245.92 562.69 243.87 564.25 237.95C564.96 235.24 564.72 232.18 564.72 229.4C564.72 223.54 564.95 217.09 558.29 215.1C556.47 214.56 554.7 214.38 552.83 214.77C549.46 215.46 547.47 217.98 545.32 220.41L537.89 216C539.59 213.6 541.22 211.13 543.7 209.44C550.73 204.67 562.96 204.99 568.94 211.38C576.1 219.03 576.34 236.69 570.52 245.11C567.76 249.1 563.9 250.84 559.26 251.67C546.33 253.95 534.48 244.22 538.24 230.42C540.12 223.55 548.65 224.94 554.04 224.94ZM693.74 251.36L684.57 251.36L684.57 229.4L684.28 218.9C683.74 216.73 682.39 215.68 680.37 215.04C675.21 213.39 671.9 216.89 668.92 220.54L662.44 214.93C664.74 212.21 666.87 209.59 670.18 208.06C677.97 204.48 689.96 206.05 692.96 215.22C694.3 219.34 693.74 224.15 693.74 228.42L693.74 251.36ZM780.44 251.36L771.28 251.36L771.28 232.33C771.28 228.23 771.88 223.64 770.39 219.73C768.32 214.25 760.87 213.28 756.21 216.07C754.47 217.11 753.5 219.17 752.43 220.81L762.06 220.81L761.96 227.3C759.92 227.93 757.83 228.2 756.38 229.9C753.03 233.84 754.46 246.17 754.44 251.36L745.17 251.36C745.17 245.86 744.06 237.56 746.3 232.51L749.08 228.19L743.89 227.66C743.94 222.66 743.65 217.62 746.64 213.33C752.97 204.26 770.06 203.6 776.9 212.32C781.69 218.44 780.44 227.03 780.44 234.28L780.44 251.36ZM804.75 224.94L804.75 232.89L797.16 232.89C797.6 235.97 797.58 239.62 800.02 241.89C804.65 246.19 813.28 243.53 814.92 237.66C815.66 235.03 815.4 232.11 815.4 229.4C815.4 223.65 815.6 217.24 809.13 215.17C807.29 214.58 805.47 214.37 803.55 214.73C800.15 215.37 798.04 217.96 795.85 220.37L788.39 215.93C792.13 211.14 795.88 207.26 802.26 206.54C818.48 204.72 825.6 215.28 825.1 230.38C824.93 235.55 824.01 241.28 820.85 245.53C813.72 255.15 795.29 254.22 790.09 243.03C788.37 239.33 787.55 234.28 788.94 230.35C791.34 223.58 798.95 224.94 804.75 224.94ZM868.45 251.36L859.29 251.36L859.29 231.35C859.29 227.82 859.84 223.74 858.74 220.33C856.88 214.57 849.76 213.27 844.76 215.79C842.84 216.76 841.46 219.22 840.24 220.81L850.15 220.81L850.05 227.13C848.07 227.84 845.73 228.26 844.35 230C841.51 233.6 842.66 246.51 842.63 251.36L833.26 251.36C833.26 245.47 832.14 238.25 834.35 232.64L837.59 228.02L831.9 227.8C831.95 222.57 831.77 217.32 835.03 212.91C841.55 204.08 858.8 203.73 865.28 212.74C866.72 214.75 867.78 217.19 868.16 219.64L868.45 231.35L868.45 251.36ZM938.49 224.94L938.48 232.89L930.89 232.89C931.33 235.97 931.31 239.62 933.75 241.89C938.39 246.19 947.01 243.53 948.66 237.66C949.4 235.03 949.13 232.11 949.13 229.4C949.13 223.65 949.34 217.24 942.86 215.17C941.02 214.58 939.2 214.37 937.29 214.73C933.88 215.37 931.77 217.96 929.58 220.37L922.12 215.93C925.86 211.14 929.61 207.26 936 206.54C952.21 204.72 959.33 215.28 958.84 230.38C958.67 235.55 957.74 241.28 954.59 245.53C947.45 255.15 929.03 254.22 923.83 243.03C922.11 239.33 921.28 234.28 922.67 230.35C925.07 223.58 932.68 224.94 938.49 224.94ZM259.87 207.37L259.87 215.32L251.17 215.32C253.47 221.88 253.73 222.41 260.68 223.47L260.68 231.06L251.34 231.07C251.4 234.2 251 237.73 252.81 240.5C255.79 245.06 264.09 244.65 266.69 239.97C269.07 235.68 267.84 213.53 267.84 207.37L277.14 207.37L277.14 224.52C277.14 233.85 278.48 247.69 267.04 251.01C261.03 252.74 253.58 252.7 248.29 248.95C242.28 244.7 240.3 235.03 243.35 228.42C244.33 226.29 245.95 225.03 247.71 223.58L244.03 219.97C241.79 215.97 242.83 209.83 247.43 208.02C251.07 206.59 256.03 207.37 259.87 207.37ZM339.29 207.37L339.29 215.32L330.5 215.32C333.02 221.61 333.21 222.55 340.18 223.33L340.18 231.06L330.95 231.06C331.07 234.22 330.57 238.12 332.63 240.77C335.83 244.89 344.19 244.79 346.4 239.67C348.14 235.63 347.56 230.75 347.56 226.47L347.56 207.37L356.73 207.37L356.73 224.52C356.73 233.97 358.01 248 346.24 251.14C339.95 252.81 332.32 252.56 327.01 248.36C321.6 244.07 320.22 234.88 322.75 228.66C323.67 226.39 325.69 224.93 327.47 223.39C322.37 220 319.54 212.43 326.04 208.52C329.63 206.36 335.27 207.37 339.29 207.37ZM405.75 207.37L415.13 207.37L415.13 229.4C415.13 232.47 414.38 236.77 415.78 239.59C417.11 242.25 420.79 243.51 423.52 243.52C428.57 243.55 431.27 240.04 431.64 235.26L431.7 207.37L440.86 207.37L440.86 228.42C440.86 233.25 441.42 238.47 439.72 243.08C437.47 249.18 430.97 252.8 424.52 252.24C421.14 251.95 418.39 249.79 415.82 247.8L414.17 251.36L405.75 251.36L405.75 207.37ZM578.19 207.37L587.45 207.37L598.23 244.06C600.4 242.73 602.74 241.78 603.81 239.29C605.68 235 604.65 220.77 604.65 215.44L597.45 215.44L597.45 207.37C601.92 207.37 607.98 206.27 611.34 210C613.86 212.8 613.88 217.07 613.92 220.62C614.01 228.96 615.51 240.97 609.02 247.48C604.47 252.04 597.37 251.36 591.49 251.36L578.19 207.37ZM623.25 207.37L632.64 207.37L632.66 233.31C632.82 238.59 634.13 243.29 640.22 243.55C643.17 243.67 646.12 243.01 647.66 240.26C650.49 235.2 649.13 214.12 649.13 207.37L658.32 207.37L658.32 225.5C658.32 231.62 658.98 238.27 656.29 243.98C651.37 254.36 631.62 255.1 625.93 245.16C622.43 239.05 623.25 231.28 623.25 224.52L623.25 207.37ZM699.99 207.37L709.36 207.37L719.99 244.22C722.29 242.73 724.58 241.77 725.64 239.14C727.58 234.33 726.51 221.14 726.51 215.45L719.07 215.44L719.07 207.37C723.44 207.37 729.24 206.31 732.72 209.64C735.68 212.48 735.61 216.84 735.63 220.62C735.68 228.95 737.39 240.78 730.92 247.36C726.36 252 719.32 251.36 713.38 251.36L699.99 207.37ZM878.67 207.37L887.82 207.37L887.88 235.26C888.27 240 890.96 243.55 895.98 243.52C898.87 243.51 902.95 241.99 903.98 238.93C904.93 236.11 904.32 232.34 904.32 229.4L904.32 207.37L913.66 207.37L913.66 251.36L905.14 251.36L903.58 247.81C901.77 249.21 900.08 250.57 897.92 251.4C890.77 254.13 882.49 250.08 879.86 243.04C878.13 238.43 878.67 233.26 878.67 228.42L878.67 207.37ZM983.2 207.37L983.2 215.32L974.5 215.32C976.79 221.88 977.06 222.41 984 223.47L984 231.06L974.66 231.07C974.73 234.2 974.33 237.73 976.14 240.5C979.11 245.06 987.42 244.65 990.02 239.97C992.4 235.68 991.17 213.53 991.17 207.37L999.93 207.37L999.93 226.47C999.93 235.51 1001.43 247.8 990.36 251.01C984.36 252.74 976.91 252.7 971.61 248.95C965.61 244.7 963.62 235.03 966.67 228.42C967.66 226.29 969.28 225.03 971.04 223.58L967.36 219.97C965.12 215.97 966.16 209.83 970.76 208.02C974.39 206.59 979.36 207.37 983.2 207.37ZM25.61 254.58L33.17 254.58C33.19 258.53 34.23 266.37 31.86 269.68C29.45 273.04 19.08 272.88 16.41 269.94C14.74 268.11 14.85 265.24 14.56 262.96L11.1 261.07L11.1 254.49C14.55 254.62 19.87 254.16 21.63 257.93C22.45 259.7 21.72 263.83 23.41 264.8C26.77 266.72 25.61 256.03 25.61 254.58ZM151.42 254.56C154.37 254.59 157.94 254.27 160.75 255.47C165.72 257.59 164.29 267.61 164.29 271.94L156.38 271.93L156.38 263.6L154.1 262.19L151.42 261.9L151.42 254.56ZM399.73 345.29L399.73 353.06L392.46 353.08C393.81 355.92 394.87 358.36 395.24 361.53L395.45 391.93L386.13 391.93L386.13 372.92C382.4 372.92 374.82 372.12 371.61 374.18C370.32 375.01 369.73 376.31 369.65 377.82C369.29 383.96 376.1 383.3 380.36 383.5L380.36 391.93C375.24 391.92 369.49 391.99 365.1 388.89C358.72 384.38 358.71 373.12 364.92 368.48C370.81 364.07 379.56 365.29 386.46 365.29C386.08 362.9 386.1 359.79 384.39 357.85C383.13 356.41 381.42 355.97 379.59 355.76C373.63 355.09 370.56 357.61 366.69 361.67L360.69 356.09C368.1 346.43 375.45 345.46 386.89 348.68C390.88 344.2 394.09 345.29 399.73 345.29ZM557.71 345.29L557.71 353.07L550.55 353.08C551.8 356.15 552.92 358.8 553.12 362.16L553.2 391.93L544.05 391.93L544.05 372.92C539.84 372.92 533.5 371.93 529.65 374.07C526.75 375.69 526.78 380.83 529.67 382.45C532.08 383.8 535.68 383.37 538.34 383.47L538.34 391.93C533.45 391.92 528.07 391.99 523.71 389.38C517.16 385.45 516.33 374.37 521.87 369.25C527.63 363.91 537.19 365.29 544.37 365.29C544.03 362.9 544.06 359.95 542.41 357.96C541.2 356.52 539.52 356.02 537.73 355.79C531.7 355 528.52 357.55 524.54 361.58L518.59 356.14C525.56 346.82 533.55 345.39 544.5 348.67C549.02 344.34 551.71 345.28 557.71 345.29ZM432.53 391.93L423.14 391.93L423.14 368.99C423.14 365.73 423.73 361.72 422.6 358.6C421.94 356.8 420.54 356.05 418.81 355.55C413.71 354.05 410.53 357.6 407.39 361.01L401.27 355.51C403.25 352.9 405.05 350.64 408 349.05C415.47 345.02 428.58 346.2 431.55 355.55C433.01 360.13 432.53 365.24 432.53 369.97L432.53 391.93ZM510.05 391.93L500.9 391.93L500.9 369.97C500.9 366.72 501.39 363 500.56 359.83C499.29 354.97 493.52 354.02 489.59 356.48L485.14 360.98L478.65 355.45C480.66 353.19 482.58 350.76 485.24 349.21C492.54 344.97 504.98 346.06 508.73 354.56C510.81 359.27 510.05 364.95 510.05 369.97L510.05 391.93ZM579.07 365.5L579.07 373.45L571.09 373.46C571.65 376.2 571.89 379.92 573.92 382.1C577.74 386.21 586.67 384.8 588.74 379.51C590.59 374.79 590.74 362.75 587.67 358.53C586.43 356.83 584.76 356.1 582.78 355.56C577.17 354.05 573.58 356.95 570.3 361.08L562.74 356.55C566.65 351.21 570.79 347.46 577.75 347.03C594 346.02 600.27 357.19 599.19 372.15C598.82 377.23 598.05 382.38 594.82 386.52C591.99 390.16 588.16 391.54 583.76 392.29C571.28 394.41 559.38 384.61 563.04 371.31C565.03 364.09 573.28 365.5 579.07 365.5ZM441.26 347.93C444.85 347.93 449.06 347.38 452.55 348.33C458.41 349.93 458.38 357.91 456.64 362.53L452.7 369.33C450.26 374.08 449.77 383.19 456.71 384.04C463.5 384.87 465.02 380.67 465.15 374.85L465.15 347.93L474.57 347.93L474.57 366.06C474.57 372.47 475.55 380.11 472.19 385.89C465.9 396.75 446.47 394.62 442.57 382.61C440.22 375.39 442.38 369.12 446.51 363.23C448.18 360.85 448.51 358.74 449.17 355.89L441.26 355.88L441.26 347.93ZM603.02 347.93L612.37 347.93L623.1 384.12C625.18 383.19 627.53 382.61 628.55 380.31C630.82 375.12 629.71 362.06 629.71 356.02L622.18 356L622.18 347.94C626.64 347.93 632.47 346.86 635.95 350.34C638.99 353.39 638.83 358.19 638.84 362.16C638.85 370.28 640.27 381.31 634.12 387.8C629.59 392.58 622.45 391.93 616.46 391.93L603.02 347.93Z"
+        />
+      </symbol>
+      <symbol id="clinic-name" viewBox="0 0 1000 253.74">
+        <path
+          fill-rule="evenodd"
+          d="M108.98 30.72L142.55 30.72C144.88 30.72 152.39 29.96 153.86 31.79C155.47 33.8 154.63 38.1 154.63 40.53L154.63 63.54L74.62 63.63L74.63 33.17C71.33 33.17 55.38 34.15 53.7 32.16C52.13 30.31 52.9 11.6 52.91 7.95C52.91 5.64 52.16 1.83 54.79 0.63C57.18 -0.47 71.81 0.18 75.29 0.32C98.48 1.22 106.22 7.74 108.98 30.72ZM958.68 0.96L997.11 1C997.69 14.73 999.17 36.33 991.72 48.36C982.66 62.98 966.22 63.65 950.78 63.65L869.15 63.64L869.2 30.93L958.61 30.72L958.68 0.96ZM146.68 250.2L104.96 250.2C103.94 240.4 104.56 230.16 104.56 220.25L104.56 167.7C104.56 155.58 106.33 140.43 101.84 129.04C96.2 114.72 80.99 110.68 66.86 112.2C61.95 112.73 57.08 113.63 52.82 116.31C46.54 120.26 43.86 125.32 40.96 131.96L74.07 132.23L74.01 162.58C66.19 163.64 58.39 164.72 53.19 171.35C47.67 178.38 47.31 188.62 47.04 197.13C46.5 214.65 48.26 232.85 46.59 250.2L5.16 250.2C4.19 240.03 4.79 229.47 4.79 219.2C4.79 193.05 4.23 175.88 29.33 161.92L0.02 161.92C-0.05 139.48 -0.69 119.27 13.91 100.6C20.6 92.04 30.71 85.09 40.86 81.27C48.73 78.32 57.49 77.02 65.83 76.43C89.61 74.75 116.13 79.48 131.93 98.99C147.38 118.07 146.73 141.35 146.73 164.55L146.68 250.2ZM289.39 250.2L247.55 250.2L247.31 166.65L247.31 144.58C247.31 138.67 247.66 132.54 245.91 126.81C241.07 110.95 222.07 109.48 208.98 115.89C200.58 120.01 195.04 127.36 189.49 134.57L162.35 110.18C169.37 99.57 177.75 90.55 189.03 84.39C198.39 79.28 208.73 77.16 219.27 76.42C244.66 74.63 271.74 81.18 283.39 106.21C291.25 123.11 289.42 142.21 289.42 160.34L289.39 250.2ZM313.89 208.15C318.13 205.53 322.72 203.64 327.29 201.6L349.35 191.79C353.96 199.8 356.67 208.57 365.14 213.64C368.97 215.93 373.58 216.6 377.98 216.67C391.66 216.91 402.23 209.47 405.54 195.91C408.26 184.79 407.21 172.76 407.21 161.39C407.2 150.1 408.23 137.79 403.1 127.35C401.39 123.87 398.74 120.3 395.65 117.94C387.57 111.78 373.55 110.66 364.85 116.22C357.6 120.86 354.39 129.22 351.35 136.78L314.29 120.38C320.35 106.95 326.54 96.74 338.73 87.96C349.05 80.54 361.33 77.49 373.77 76.51C393.6 74.95 413.72 79.41 428.3 93.73C446.8 111.9 450.64 140.94 450.54 165.57C450.45 190.56 446.2 218.44 427.52 236.67C403.1 260.49 356.84 258.47 331.93 236.38C323.39 228.8 318.44 218.37 313.89 208.15ZM753.89 182.77L726.71 182.77C727.29 194.1 727.92 206.62 738.06 213.84C742.29 216.85 748.11 218.08 753.19 218.47C768.09 219.62 781.68 214.37 785.8 198.8C788.87 187.19 787.54 174.35 787.54 162.44C787.54 150.73 788.82 137.61 782.93 126.93C780.65 122.8 777.51 118.88 773.46 116.38C763.32 110.12 746.21 111.01 736.52 117.88C730.14 122.4 726.52 129.12 723.25 135.98C710.92 130.12 698.49 124.07 686.56 117.44C692.03 107.3 697.58 97.52 707.1 90.55C714.16 85.38 721.41 82.02 729.79 79.59C755.4 72.15 788.97 75.24 808.68 94.86C839.3 125.35 838.51 196.83 812.93 230.05C799.21 247.88 776.84 253.89 755.29 253.49C726.19 252.95 697.19 239.67 688.83 209.54C686.42 200.88 685.42 191.38 686.06 182.41C686.54 175.82 687.59 168.75 691.25 163.06C700.18 149.22 715.16 148.43 730.06 148.43L747.93 148.43C751.04 148.45 753.92 148.27 754.4 151.99L754.44 162.44C754.44 169.19 754.85 176.18 753.89 182.77ZM999.8 250.2L957.92 250.2L957.73 149.83C957.65 132.85 953.67 116.25 933.94 113.73C927.55 112.91 920.05 113.14 914.06 115.75C894.01 124.48 896.65 148.61 896.65 166.65C896.65 178.4 895.62 191.89 901.88 202.41C908.91 214.24 924.1 212.31 935.79 213.21L935.76 250.2C911.06 250.2 887.24 250.62 869.76 230.35C859.23 218.15 855.81 201.1 854.33 185.57C850.56 145.83 857.31 91.74 902.93 79.41C921.89 74.29 943.31 74.37 961.72 81.58C985.2 90.77 996.96 111.88 999.41 136.17C1000.43 146.22 999.82 156.56 999.82 166.65L999.8 250.2ZM513.05 79.71L523.84 195.88L548.53 79.65L587.18 79.43L604.27 158.29L608.52 178.25C609.68 183.68 610.45 189.22 612.54 194.38L622.84 79.59C636.12 79.04 649.83 78.95 663.09 79.65L647.72 189.77L642.55 226.59C641.44 234.44 640.89 242.56 638.9 250.2L593.13 250.2L568.04 135.62L542.97 250.2L497.07 250.2C495.08 241.15 494.14 231.61 492.92 222.35L487.62 184.52L472.93 79.47C486.16 79.31 499.87 78.66 513.05 79.71Z"
+        />
+      </symbol>
+      <symbol id="night-symbol" viewBox="0 0 958.22 1000">
+        <path
+          fill-rule="evenodd"
+          d="M473.16 0.95C488.88 -0.73 504.94 0.07 520.64 1.29C548.64 3.45 576.08 8.35 602.8 17.12C611.65 20.03 620.4 23.3 628.97 26.95L636.72 30.4C640.36 32.75 642.1 37.22 640.96 41.44C639.54 46.71 633.36 51.1 629.67 54.81C600.72 83.95 578.71 121.6 567.64 161.16C563.31 176.62 560.37 191.84 558.24 207.75C555.2 230.42 556.66 253.28 559.58 275.87C562.95 301.93 572.24 327.63 583.32 351.34C593.33 372.77 607.29 392 622.73 409.76C628.03 415.86 633.67 422.07 639.84 427.3C649.26 435.28 658.52 443.45 668.71 450.48C694.27 468.09 723.26 482.29 753.64 489.21L772.1 493.03L789.29 495.91C793.61 497.37 796.38 501.76 796.15 506.25C795.91 510.9 792.02 515.69 789.6 519.47C781.93 531.47 774.36 543.59 765.31 554.61C738.5 587.23 707.5 615.91 670.95 637.39C522.78 724.48 331.09 688.88 225.97 552.55C160.81 468.04 137.6 354.82 166.44 251.79C175.12 220.78 187.7 190.05 204.98 162.76C227.47 127.27 255.34 96.17 288.55 70.37C327.17 40.37 370.96 21.71 417.9 9.12C435.85 4.3 454.75 2.92 473.16 0.95ZM816.44 784.52L816.44 948.43C816.44 956.06 817.22 964.27 815.74 971.79C812.45 988.52 797.38 999.94 780.75 999.99C763.58 1000.05 748.92 987.33 746.01 970.35C744.85 963.62 745.47 956.46 745.47 949.66L745.47 784.52L212.83 784.52L212.83 948.43C212.83 955.61 213.51 963.2 212.28 970.31C209.32 987.36 194.79 999.96 177.55 1000C160.91 1000.04 145.81 988.57 142.55 971.81C141.08 964.28 141.86 956.06 141.86 948.43L141.86 784.52L61.13 784.52C49.28 784.52 32.41 786.5 21.62 781.7C-6.27 769.29 -7.85 729.34 20.73 716.71C29.87 712.67 40.25 713.71 49.98 713.71L83.42 713.71L220.9 713.71L706.43 713.71L889.75 713.71L912.04 713.71C917.67 713.71 923.48 713.32 929.06 714.23C940.57 716.1 950.89 723.84 955.46 734.66C963.99 754.84 952.25 779.31 930.32 783.88C925.61 784.86 920.53 784.52 915.76 784.52L892.22 784.52L816.44 784.52Z"
+        />
+      </symbol>
+      <symbol id="night-name" viewBox="0 0 1000 189.09">
+        <path
+          fill-rule="evenodd"
+          d="M151.64 0.84C162.51 -2.9 174.28 5.95 171.52 17.64C168.99 28.41 154.73 31.29 146.92 24.6C138.84 17.66 141.61 4.29 151.64 0.84ZM0 6.56L29.59 6.56L62.13 58.41C73.14 75.84 83.96 93.13 93.19 111.57C91.54 76.6 92.01 41.58 92.01 6.56L118.9 6.56L118.9 147.71L89.67 147.71L44.47 76.05L34.06 57.88L28.59 47.41L27.07 44.67L25.89 43.98L27.15 76.12L27.18 147.71L0 147.71L0 6.56ZM313.75 6.56L339.36 6.56L339.37 57.67C343.01 52.23 346.93 47.17 352.78 43.95C357.4 41.42 362.25 40.76 367.39 40.25C382.06 38.79 396.34 45.83 402.68 59.43C407.57 69.93 406.65 81.82 406.65 93.09L406.65 147.71L380.69 147.71L380.46 79.33C379.14 69.07 371.39 62.37 361.08 62.51C348.93 62.69 341.02 70.86 339.75 82.67L339.57 147.71L313.75 147.71L313.75 6.56ZM547.33 6.56L581.71 6.56C599.24 6.56 616.88 6.05 632.56 15.14C641.87 20.54 649.43 28.27 654.58 37.73C670.71 67.38 666.05 116.7 636.22 136.49C619.11 147.85 600.4 147.71 580.65 147.71L547.33 147.71L547.33 6.56ZM902.44 6.56L928.26 6.56L928.26 84.12L966.57 41.41L997.39 41.41L956.07 87.43L1000 147.71L968.46 147.71L936.46 103.25C934.68 105.17 929.09 110.06 928.41 112.43L928.26 147.71L902.44 147.71L902.44 6.56ZM434.56 16.4L460.38 16.41L460.38 41.41L480.57 41.42L480.57 62.01L460.38 62.01L460.38 105.82C460.38 111.3 458.88 119.26 462.21 124.03C465.89 129.34 474.43 126.73 479.61 126.1L483.57 146.38C473.99 149.35 462.75 150.04 453.11 147C434.28 141.06 434.56 125.58 434.56 109L434.56 62.01L419.73 62.01L419.73 41.41L434.56 41.41L434.56 16.4ZM573.94 30.05L573.94 124.16C589.23 124.18 606.88 126.27 620.28 117.37C642.66 102.51 643.1 54.39 622.49 37.98C609.22 27.41 589.71 30.05 573.94 30.05ZM264.1 57.91L264.12 41.41L289.64 41.42L289.64 123.85C289.64 137.46 291.78 153.99 285.45 166.47C273.05 190.93 232.58 194.39 210.72 182.45C202.37 177.88 197.31 171.62 193.16 163.2L215.33 155.29C218.56 160.09 222.19 164.21 227.7 166.5C237.69 170.64 254.96 169.11 261.14 159.12C265.73 151.69 263.95 136.46 263.94 127.78C260.37 133.49 256.98 138.16 251.2 141.8C237.12 150.67 213.57 145.07 202.57 133.32C192.99 123.1 189.75 108.83 189.62 95.21C189.48 80.83 192.38 65.64 201.97 54.38C213.45 40.9 235.53 35.06 251.31 44.29C256.92 47.57 260.51 52.67 264.1 57.91ZM778.46 102.18L705.84 102.18C706.6 109.19 707.96 116.1 713.08 121.36C721.68 130.19 736.96 131.31 746.81 123.97C749.9 121.66 751.56 118.63 753.2 115.25L777.29 119.83C774.31 127.54 770.85 134.07 764.32 139.36C746.27 153.98 714.8 153.39 697.24 138.24C678.59 122.16 675.53 91.96 684.36 70.01C692.9 48.76 712.13 38.7 734.45 40.37C745.25 41.17 755.83 45 763.69 52.71C777.25 66.02 778.46 84.24 778.46 102.18ZM881.23 68.8L858.22 73.09C853.7 64.03 848.13 59.28 837.37 60.01C829.89 60.52 819.76 64.58 822.17 73.88C824.19 81.65 838.21 82.98 844.64 84.34C863.86 88.37 886.61 94.41 883.15 119.5C880.96 135.37 866.92 144.69 852.39 148.05C844.86 149.78 837.55 149.76 829.9 149.07C809.62 147.25 798 138.14 792.46 118.62L816.77 113.61C821.12 125.67 828.52 130.45 841.61 128.93C848.27 128.16 857.66 124.93 856.75 116.46C855.83 107.9 842.01 106.35 835.49 104.94C815.72 100.65 792.59 94.95 795.86 68.92C797.81 53.31 810.88 44.14 825.41 41.27C831.51 40.07 837.52 39.94 843.7 40.35C862.83 41.59 875.74 50.04 881.23 68.8ZM144.04 41.41L169.87 41.41L169.87 147.71L144.04 147.71L144.04 41.41ZM705.64 83.86L753.33 83.86C751.56 77.44 750.11 70.8 744.9 66.17C740.72 62.45 735.76 60.88 730.21 60.84C715.22 60.73 708.8 70.72 705.64 83.86ZM236.12 62.15C215.05 65.75 211.93 97.03 220.05 112.67C230.32 132.41 257.27 127.56 262.51 106.51C265.86 93.06 264.93 72.33 251.2 64.55C246.84 62.08 241.02 61.32 236.12 62.15Z"
+        />
+      </symbol>
+      <symbol id="tea-whole" viewBox="0 0 1000 909.62">
+        <use href="#tea-symbol" x="190" y="0" width="620" height="636.22" />
+        <use href="#tea-name" x="0" y="670.22" width="1000" height="239.4" />
+      </symbol>
+      <symbol id="stall-whole" viewBox="0 0 1000 935.33">
+        <use href="#stall-symbol" x="250" y="0" width="500" height="486.39" />
+        <use href="#stall-name" x="0" y="542.39" width="1000" height="392.94" />
+      </symbol>
+      <symbol id="clinic-whole" viewBox="0 0 1000 253.74">
+        <use href="#clinic-name" x="0" y="0" width="1000" height="253.74" />
+      </symbol>
+      <symbol id="night-whole" viewBox="0 0 1412 333.95">
+        <use href="#night-symbol" x="0" y="0" width="320" height="333.95" />
+        <use href="#night-name" x="412" y="72.43" width="1000" height="189.09" />
+      </symbol>
+      <symbol id="tea-other" viewBox="0 0 1449.7 333.3">
+        <use href="#tea-symbol" x="0" y="0" width="324.8" height="333.3" />
+        <use href="#tea-name" x="449.7" y="13.3" width="1000" height="239.4" />
+      </symbol>
+      <symbol id="stall-other" viewBox="0 0 1440 392.94">
+        <use href="#stall-symbol" x="0" y="0" width="403.9" height="392.94" />
+        <use href="#stall-name" x="440" y="0" width="1000" height="392.94" />
+      </symbol>
+      <symbol id="night-other" viewBox="0 0 1000 681">
+        <use href="#night-symbol" x="311.4" y="0" width="377.6" height="394" />
+        <use href="#night-name" x="0" y="492" width="1000" height="189.09" />
+      </symbol>
+    </svg>
+    <div class="bar-of-the-mock">
+      <b>ORV-371 mock</b>
+      <label
+        >Brand<select data-pick="brand">
+          <option value="tea">Tea shop, soft green</option>
+          <option value="stall">Food stall, vivid orange, long name</option>
+          <option value="clinic">Clinic, pale blue, name alone</option>
+          <option value="night">Night Desk, navy, English</option>
+        </select></label
+      >
+      <label
+        >Language<select data-pick="lang">
+          <option value="th">Thai</option>
+          <option value="en">English</option>
+        </select></label
+      >
+      <label
+        >State<select data-pick="state">
+          <option value="settled">Settled</option>
+          <option value="draft">Draft</option>
+          <option value="check">Out of date</option>
+          <option value="open">Nothing there yet</option>
+        </select></label
+      >
+      <label
+        >Logo<select data-pick="cut">
+          <option value="pieces">Cut into pieces</option>
+          <option value="none">The cut found nothing</option>
+        </select></label
+      >
+      <label
+        >Core idea<select data-pick="idea">
+          <option value="there">There</option>
+          <option value="none">None</option>
+        </select></label
+      >
+      <label
+        >Key message<select data-pick="message">
+          <option value="none">Not in yet (ORV-376)</option>
+          <option value="there">There</option>
+        </select></label
+      >
+      <label
+        >Mood board picture<select data-pick="picture">
+          <option value="none">Not in yet (ORV-370)</option>
+          <option value="there">There</option>
+        </select></label
+      >
+      <label
+        >Scenes<select data-pick="scene">
+          <option value="painted">Painted</option>
+          <option value="wait">Being painted</option>
+        </select></label
+      >
+    </div>
+    <main id="book"></main>
+    <script>
+      const WORDS = {
+        title: ["Brand Book", "Brand Book"],
+        edition: ["ฉบับร่าง", "draft"],
+        pageNo: ["หน้า {n}", "Page {n}"],
+        "chapter.brand": ["แบรนด์", "Brand"],
+        "chapter.logo": ["โลโก้", "Logo"],
+        "chapter.colourType": ["สีและตัวอักษร", "Colour and type"],
+        "chapter.closing": ["ท้ายเล่ม", "Last page"],
+        "mark.check": ["ดูอีกครั้ง", "Check again"],
+        "mark.open": ["ยังไม่มี", "Not yet"],
+        "by.own": ["คุณเขียนเอง", "Written by you"],
+        "by.choice": ["คุณเลือกเอง", "Your own choice"],
+        "by.picked": ["AI ร่าง คุณเป็นคนเลือก", "Drafted by AI, chosen by you"],
+        "by.ai": ["AI ร่าง", "Drafted by AI"],
+        "by.rules": ["คำนวณด้วยกฎ ไม่ได้ใช้ AI", "Worked out by rules, not by AI"],
+        "by.form": ["มาจากชื่อในแบบฟอร์ม", "From the name in your form"],
+        waits: ["รอคุณตัดสินใจ: {nodes}", "Waits for your decision: {nodes}"],
+        stale: ["สิ่งที่หน้านี้อิงอยู่เปลี่ยนไปแล้ว", "What it rests on has changed"],
+        cut: ["อ่านส่วนที่เหลือได้บนกระดาน", "The rest of the text is on the board"],
+        nothing: ["ยังไม่มีข้อมูล", "Nothing given yet"],
+        answerAt: ["ตอบได้ที่: {node}", "Answer it at: {node}"],
+        goOnAt: ["ทำต่อได้ที่: {node}", "Go on at: {node}"],
+        afterPage: ["หน้านี้~ รอหน้า {n} ก่อน", "This page waits for page {n}"],
+        waiting: ["ยังเหลืออีก {n} หน้าให้คุณตัดสินใจ", "Pages that still wait for you: {n}"],
+        picture: ["ภาพร่างจาก AI {id}", "AI draft picture {id}"],
+        piece: [
+          "ทำจากภาพร่างของ AI ยังไม่ใช่ไฟล์เวกเตอร์",
+          "Made from an AI draft picture, not a vector file",
+        ],
+        whole: [
+          "แยกสัญลักษณ์ออกจากชื่อไม่ได้ จึงใช้โลโก้ทั้งชิ้น",
+          "The symbol cannot be told apart from the name, so the whole logo is used.",
+        ],
+        open: ["ไปที่{node}", "Open {node}"],
+        "node.name": ["ชื่อแบรนด์", "Name"],
+        "node.core-idea": ["แนวคิดหลัก", "Core idea"],
+        "node.positioning": ["จุดยืน", "Positioning"],
+        "node.architecture": ["โครงสร้างแบรนด์", "Brand architecture"],
+        "node.identity-frame": ["บุคลิกของแบรนด์", "Brand personality"],
+        "node.logo-mark": ["สัญลักษณ์โลโก้", "Logo mark"],
+        "node.logo-type": ["ประเภทโลโก้", "Logo type"],
+        "node.color": ["สี", "Colour"],
+        "node.typography": ["ตัวอักษร", "Typography"],
+        "node.audience": ["กลุ่มลูกค้า", "Audience"],
+        "node.competitive-frame": ["ตลาดและคู่แข่ง", "Competitive frame"],
+        "page.cover": ["ปก", "Cover"],
+        "page.contents": ["สารบัญ", "Contents"],
+        "page.idea": ["แนวคิดหลัก", "Core idea"],
+        "page.name": ["ชื่อแบรนด์", "The name"],
+        "page.market": ["ตลาด", "Market"],
+        "page.positioning": ["จุดยืน", "Positioning"],
+        "page.audience": ["ทำมาเพื่อใคร", "Who it is for"],
+        "page.personality": ["บุคลิก", "Personality"],
+        "page.logoIdea": ["แนวคิดของโลโก้", "The logo's idea"],
+        "page.primary": ["โลโก้หลัก", "Primary logo"],
+        "page.grounds": ["โลโก้บนพื้นสามแบบ", "On three grounds"],
+        "page.doNot": ["ข้อห้าม", "Do not"],
+        "page.history": ["ภาพร่างของโลโก้นี้", "The drafts of this logo"],
+        "page.colours": ["สีของแบรนด์", "Brand colours"],
+        "page.why": ["ทำไมถึงเป็นสีนี้", "Why these colours"],
+        "page.reads": ["สีไหนอ่านออก", "What reads on what"],
+        "page.onDark": ["สีบนพื้นเข้ม", "On dark grounds"],
+        "page.colourRules": ["วิธีใช้สี", "Colour rules"],
+        "page.typefaces": ["แบบตัวอักษร", "Typefaces"],
+        "page.typeSizes": ["ขนาดตัวอักษร", "Type sizes"],
+        "page.thaiLatin": ["ไทยกับอังกฤษ", "Thai and Latin"],
+        "page.notTested": ["ยังไม่ได้ทดสอบ", "Not tested yet"],
+        "ground.asDrawn": ["ภาพตามที่วาด บนพื้นขาว", "The picture as it was drawn, on white"],
+        "chapter.inUse": ["ใช้งานจริง", "In use"],
+        "page.glance": ["ภาพรวม", "At a glance"],
+        "page.phones": ["มือถือและไอคอน", "Phone and app icon"],
+        "page.phone": ["มือถือ", "Phone"],
+        "page.poster": ["โปสเตอร์", "Poster"],
+        "page.panel": ["ป้ายขนาดใหญ่", "Large sign"],
+        "page.picture": ["ภาพและการ์ดแชร์", "Picture and share card"],
+        "page.pictureAlone": ["ภาพของแบรนด์", "The brand's picture"],
+        "page.cardSign": ["นามบัตรและป้าย", "Business card and sign"],
+        "page.papers": ["ซอง นามบัตร และบิล", "Envelope, cards and bills"],
+        "page.badge": ["บัตรพนักงาน", "Staff badge"],
+        "use.opener": [
+          "ภาพในบทนี้เป็นภาพจำลอง~ ไม่ใช่ภาพถ่ายของจริง",
+          "The pictures in this chapter are mockups, not photos of real things.",
+        ],
+        "use.mockup": ["ภาพจำลอง~ ไม่ใช่ภาพถ่ายของจริง", "A mockup, not a photo of a real thing"],
+        "use.card": ["นามบัตร", "Business card"],
+        "use.sign": ["ป้ายร้าน", "Shop sign"],
+        "use.team": ["ทีมงาน", "Team"],
+        "use.noName": ["บนบัตร~ไม่มีชื่อคน", "No person's name on it"],
+        "use.bill": ["บิลเงินสด", "Cash bill"],
+        "use.drawn": [
+          "วาดด้วยโค้ด ไม่ใช่ภาพถ่าย~ ยังไม่มีชิ้นใดพิมพ์จริง",
+          "Drawn by code, not photographed. Nothing here is printed yet.",
+        ],
+        "use.picture": ["ภาพของแบรนด์", "The brand's picture"],
+        "use.flat": [
+          "สีหลักกับโลโก้ วางด้วยโค้ด",
+          "The main colour and the logo, laid out by code",
+        ],
+        "use.fromMood": ["ภาพจาก mood board", "A picture from the mood board"],
+        "use.share": ["การ์ดเมื่อแชร์ลิงก์", "Card for a shared link"],
+        "use.shareNote": [
+          "ภาพจำลอง วาดด้วยโค้ดจากโลโก้ สี และเว็บไซต์ของคุณ",
+          "A mockup, drawn by code from your logo, colour and website",
+        ],
+        "use.alt.sheet": [
+          "ภาพจำลองหกภาพของสิ่งที่มีโลโก้ {name}: มือถือ โปสเตอร์ ป้ายขนาดใหญ่ นามบัตร ป้ายร้าน และบัตรพนักงาน",
+          "Six mockups of things with the {name} logo: phones, a poster, a large sign, a business card, a shop sign and a staff badge",
+        ],
+        "use.alt.phones": ["มือถือสองเครื่องที่มีโลโก้ {name}", "Two phones with the {name} logo"],
+        "use.alt.poster": [
+          "โปสเตอร์ในกรอบบนผนัง มีโลโก้ {name}",
+          "A framed poster on a wall, with the {name} logo",
+        ],
+        "use.alt.panel": [
+          "ป้ายขนาดใหญ่บนผนังสถานี มีโลโก้ {name}",
+          "A large sign on a station wall, with the {name} logo",
+        ],
+        "use.alt.card": [
+          "นามบัตรสีขาวบนโต๊ะ มีโลโก้ {name}",
+          "A white business card on a desk, with the {name} logo",
+        ],
+        "use.alt.sign": [
+          "ป้ายบนผนังสีเข้ม มีโลโก้ {name}",
+          "A sign on a dark wall, with the {name} logo",
+        ],
+        "use.alt.badge": [
+          "บัตรพนักงานห้อยสายคล้อง มีโลโก้ {name}",
+          "A staff badge on a strap, with the {name} logo",
+        ],
+        "use.alt.papers": [
+          "ซอง กระดาษจดหมาย นามบัตรสองด้าน และเล่มบิล มีโลโก้ {name}",
+          "An envelope, letter paper, both sides of a card and a bill book, with the {name} logo",
+        ],
+        "use.alt.words": [" และคำว่า {words}", " and the words {words}"],
+        "node.in-use": ["แบรนด์ในการใช้งาน", "The brand in use"],
+        "inUse.of": ["แบรนด์ในการใช้งาน: {name}", "The brand in use: {name}"],
+        "inUse.waits": ["รอ {nodes} ก่อน", "Waits for {nodes}"],
+        "inUse.changed": ["ต้องดูใหม่", "Out of date"],
+        "inUse.count": ["{page} จาก {count}", "{page} of {count}"],
+      };
+
+      /* ---------- The four made-up brands ----------
+   Those of ORV-361. New: the site and two key messages, as the board would hold them. */
+
+      const BRANDS = {
+        tea: {
+          lang: "th",
+          name: "หมอกเช้า",
+          customers: "คนทำงานออฟฟิศที่อยากพักจากกาแฟ แต่มีเวลาชงแค่ช่วงพักเที่ยง",
+          problem: "บ่ายแล้วง่วง แต่กาแฟอีกแก้วทำให้นอนไม่หลับ",
+          alternatives: "กาแฟแก้วที่สอง ชานมหวาน หรือชาซองในตู้ของออฟฟิศ",
+          idea: "เช้าบนดอย บนโต๊ะทำงาน",
+          script: "thai-latin",
+          colour: { by: "picked" },
+          colours: [
+            ["ชาดอยนอก", "#3F7D4E"],
+            ["ใบอ่อน", "#6FA84B"],
+            ["ชานมลุงเอก", "#C98A4B"],
+            ["คาเฟ่มุมตึก", "#3B2A20"],
+          ],
+          logo: { kind: "split", letter: 130, drawn: ["#5A7D61", "#5A7D61"] },
+          website: "https://www.mokchao.example/",
+          messages: ["ชาใบเต็มจากไร่เดียว ชงเย็นได้ใน 5 นาที", "รู้ว่าใครปลูก ทุกใบที่คุณชง"],
+        },
+        stall: {
+          lang: "th",
+          name: "ร้านก๋วยเตี๋ยวเรือโบราณสูตรคุณยายริมคลองบางกอกน้อยสาขาสอง",
+          customers: "ครอบครัวที่มากินกันวันอาทิตย์ และคนทำงานที่แวะก่อนกลับบ้าน",
+          problem: "อยากกินรสเดิม แต่ไม่อยากขับรถไปถึงอยุธยา",
+          alternatives: "ร้านในห้าง รถเข็นหน้าปากซอย หรือสั่งแอปส่งอาหาร",
+          idea: "รสเดิมของคุณยาย ในชามเล็กริมคลอง",
+          script: "thai-latin",
+          colour: { by: "choice" },
+          colours: [],
+          logo: { kind: "split", letter: 48, drawn: ["#FF6A00", "#16151D"] },
+          website: null,
+          messages: ["น้ำซุปเตาถ่าน กากหมูเจียวเองทุกเช้า", "ชามเล็ก กินได้หลายชาม"],
+        },
+        clinic: {
+          lang: "th",
+          name: "ก้าวพอดี",
+          customers: "คนที่เพิ่งผ่าตัดเข่า และลูกหลานที่พามา",
+          problem: null,
+          alternatives: null,
+          idea: "กลับไปเดินในแบบของคุณ ไม่ใช่แบบในตำรา",
+          script: "thai-latin",
+          colour: { by: "choice" },
+          colours: [],
+          logo: { kind: "whole", letter: 140, drawn: ["#16151D"] },
+          website: "https://kaopodee.example/",
+          messages: ["นักกายภาพคนเดิม ดูแลตั้งแต่ครั้งแรกจนจบ", "นัดเป็นรายคน ครั้งละหนึ่งชั่วโมง"],
+        },
+        night: {
+          lang: "en",
+          name: "Night Desk",
+          customers:
+            "Owners of one or two restaurants who close at eleven with receipts still in a drawer",
+          problem:
+            "The books wait until month end, and by then nobody remembers what the numbers were",
+          alternatives:
+            "A cousin who is good with numbers, a spreadsheet, or a firm that answers in office hours",
+          idea: "Your books, closed by morning",
+          script: "latin",
+          colour: { by: "picked" },
+          colours: [
+            ["Ledger Lane", "#2B6CB0"],
+            ["Countwell", "#0F9D76"],
+          ],
+          logo: { kind: "split", letter: 128, drawn: ["#1B2A4A", "#1B2A4A"] },
+          website: "https://nightdesk.example/books",
+          messages: [
+            "Receipts in by midnight, yesterday's numbers by breakfast",
+            "Done overnight, while the kitchen sleeps",
+          ],
+        },
+      };
+
+      const MODEL = "fixture/drawn-by-hand-1";
+
+      /* The shade under words, in hundredths, and the colour of a face: worked out by `scene-ink-1` on the
+   painted scenes (faceShades of scene-paint.ts for the faces, every pixel under the words elsewhere). */
+
+      const SHADES = {
+        tea: {
+          face: "#5A7D61",
+          ink: "#FFFFFF",
+          over: "#0A0806",
+          wash: {
+            poster: 2,
+            panel: 9,
+            sign: 8,
+            badge: 0,
+            phones: 3,
+            cardTop: 0,
+            cardFoot: 3,
+            panelCaption: 0,
+            panelFoot: 9,
+            posterFoot: 36,
+          },
+        },
+        stall: {
+          face: "#FF6A00",
+          ink: "#16151D",
+          over: "#FFFFFF",
+          wash: {
+            poster: 0,
+            panel: 0,
+            sign: 0,
+            badge: 0,
+            phones: 0,
+            cardTop: 25,
+            cardFoot: 0,
+            panelCaption: 0,
+            panelFoot: 24,
+            posterFoot: 35,
+          },
+        },
+        clinic: {
+          face: "#BFDDF0",
+          ink: "#16151D",
+          over: "#FFFFFF",
+          wash: {
+            poster: 0,
+            panel: 0,
+            sign: 0,
+            badge: 0,
+            phones: 0,
+            cardTop: 0,
+            cardFoot: 0,
+            panelCaption: 0,
+            panelFoot: 44,
+            posterFoot: 35,
+          },
+        },
+        night: {
+          face: "#1B2A4A",
+          ink: "#FFFFFF",
+          over: "#070A10",
+          wash: {
+            poster: 0,
+            panel: 0,
+            sign: 0,
+            badge: 0,
+            phones: 0,
+            cardTop: 0,
+            cardFoot: 0,
+            panelCaption: 0,
+            panelFoot: 0,
+            posterFoot: 35,
+          },
+        },
+        white: {
+          face: "#FFFFFF",
+          ink: "#16151D",
+          over: "#FFFFFF",
+          wash: {
+            poster: 0,
+            panel: 0,
+            sign: 0,
+            badge: 0,
+            phones: 0,
+            cardTop: 0,
+            cardFoot: 0,
+            panelCaption: 0,
+            panelFoot: 52,
+            posterFoot: 35,
+          },
+        },
+      };
+
+      /* The two slanted faces, from the corners of scenes.ts and `homography` of scene-place.ts. */
+
+      const QUADS = {
+        card: {
+          face: { w: 413, h: 236 },
+          c: 173.6,
+          f: 317.6,
+          m: [0.94773, -0.14681, 0.09843, 0, 0.19301, 0.96505, 0.00463, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        },
+        sign: {
+          face: { w: 540, h: 300 },
+          c: 133.6,
+          f: 258.4,
+          m: [0.67571, -0.08382, 0.57403, 0, 0, 0.86667, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        },
+      };
+
+      /* Pictures drawn by code in the place of a mood board picture, and the ink measured on each. */
+
+      const MOOD = {
+        tea: {
+          logo: "#1C1915",
+          top: "#1C1915",
+          poster: 40,
+          phone: 27,
+          high: 59,
+          art: '<svg class="sky" viewBox="0 0 900 1200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="m-tea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4edd6"/><stop offset="0.4" stop-color="#efe5c4"/><stop offset="1" stop-color="#d9dcc4"/></linearGradient></defs><path d="M0 0H900V1200H0Z" fill="url(#m-tea)"/><circle cx="640" cy="420" r="104" fill="#fffdf2"/><path d="M0 1200V520C101 520 124 498 225 498C326 498 349 540 450 540C551 540 574 506 675 506C776 506 799 560 900 560V1200Z" fill="#c5d2c5"/><path d="M0 1200V640C101 640 124 600 225 600C326 600 349 560 450 560C551 560 574 628 675 628C776 628 799 600 900 600V1200Z" fill="#a4b2a4"/><path d="M0 1200V742C101 742 124 700 225 700C326 700 349 744 450 744C551 744 574 676 675 676C776 676 799 720 900 720V1200Z" fill="#849483"/><path d="M0 1200V820C101 820 124 860 225 860C326 860 349 800 450 800C551 800 574 838 675 838C776 838 799 786 900 786V1200Z" fill="#657763"/><path d="M0 1200V960C101 960 124 912 225 912C326 912 349 962 450 962C551 962 574 900 675 900C776 900 799 930 900 930V1200Z" fill="#475a48"/><path d="M0 1200V1050C101 1050 124 1010 225 1010C326 1010 349 1062 450 1062C551 1062 574 1030 675 1030C776 1030 799 1072 900 1072V1200Z" fill="#24362a"/></svg>',
+        },
+        stall: {
+          logo: "#16151D",
+          top: "#16151D",
+          poster: 27,
+          phone: 22,
+          high: 55,
+          art: '<svg class="sky" viewBox="0 0 900 1200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="m-stall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb26b"/><stop offset="0.36" stop-color="#ff8a3c"/><stop offset="0.6" stop-color="#c85a22"/><stop offset="1" stop-color="#5b2612"/></linearGradient><linearGradient id="m-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#96431f"/><stop offset="1" stop-color="#30150c"/></linearGradient></defs><path d="M0 0H900V1200H0Z" fill="url(#m-stall)"/><circle cx="250" cy="430" r="78" fill="#ffe3b0"/><path d="M0 1200V560C101 560 124 520 225 520C326 520 349 548 450 548C551 548 574 500 675 500C776 500 799 540 900 540V1200Z" fill="#b4532a"/><path d="M0 620H900V1200H0Z" fill="url(#m-water)"/><path d="M120 640h26v160h-26z" fill="#ffc873" opacity=".5"/><circle cx="133" cy="606" r="15" fill="#ffd998"/><path d="M330 636h26v230h-26z" fill="#ffc873" opacity=".5"/><circle cx="343" cy="602" r="15" fill="#ffd998"/><path d="M560 640h26v150h-26z" fill="#ffc873" opacity=".5"/><circle cx="573" cy="606" r="15" fill="#ffd998"/><path d="M742 634h26v260h-26z" fill="#ffc873" opacity=".5"/><circle cx="755" cy="600" r="15" fill="#ffd998"/><path d="M300 812C420 850 640 850 760 806C736 872 690 892 530 892C392 892 330 868 300 812Z" fill="#2a130b"/><path d="M430 818C440 736 620 730 634 814Z" fill="#4c2413"/><path d="M0 1200V1010C101 1010 124 1040 225 1040C326 1040 349 990 450 990C551 990 574 1030 675 1030C776 1030 799 1000 900 1000V1200Z" fill="#1f0f0a"/></svg>',
+        },
+        clinic: {
+          logo: "#111827",
+          top: "#111827",
+          poster: 58,
+          phone: 53,
+          high: 58,
+          art: '<svg class="sky" viewBox="0 0 900 1200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="m-clinic" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcebf4"/><stop offset="1" stop-color="#c3dae7"/></linearGradient><filter id="m-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs><path d="M0 0H900V1200H0Z" fill="url(#m-clinic)"/><g filter="url(#m-soft)"><path d="M150 -40H400L140 760L-90 700Z" fill="#ffffff" opacity=".7"/><path d="M520 -40H790L470 820L250 780Z" fill="#ffffff" opacity=".6"/></g><path d="M0 1200V1040H900V1200Z" fill="#7f9fb4"/><path d="M180 1200V940H900V1200Z" fill="#94b3c7"/><path d="M360 1200V840H900V1200Z" fill="#a9c7d9"/><path d="M540 1200V740H900V1200Z" fill="#bed9e8"/><path d="M720 1200V640H900V1200Z" fill="#d2e8f3"/></svg>',
+        },
+        night: {
+          logo: "#F1F3F7",
+          top: "shade",
+          poster: 0,
+          phone: 0,
+          high: 50,
+          art: '<svg class="sky" viewBox="0 0 900 1200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="m-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1630"/><stop offset="0.6" stop-color="#24365f"/><stop offset="1" stop-color="#0b1224"/></linearGradient></defs><path d="M0 0H900V1200H0Z" fill="url(#m-night)"/><path d="M0 1200V420h190V1200Z" fill="#101a30"/><path d="M190 1200V300h230V1200Z" fill="#152140"/><path d="M420 1200V480h160V1200Z" fill="#0f1830"/><path d="M580 1200V360h200V1200Z" fill="#18264a"/><path d="M780 1200V450h120V1200Z" fill="#101a32"/><path d="M232 372h44v56h-44z" fill="#ffd48a" opacity="0.95"/><path d="M232 470h44v56h-44z" fill="#6f86b8" opacity="0.45"/><path d="M330 372h44v56h-44z" fill="#6f86b8" opacity="0.45"/><path d="M330 568h44v56h-44z" fill="#ffd48a" opacity="0.95"/><path d="M622 440h44v56h-44z" fill="#6f86b8" opacity="0.45"/><path d="M622 636h44v56h-44z" fill="#6f86b8" opacity="0.45"/><path d="M700 538h44v56h-44z" fill="#ffd48a" opacity="0.95"/><path d="M40 520h44v56h-44z" fill="#6f86b8" opacity="0.45"/><path d="M812 560h44v56h-44z" fill="#6f86b8" opacity="0.45"/><path d="M470 566h44v56h-44z" fill="#ffd48a" opacity="0.95"/><path d="M0 900H900V1200H0Z" fill="#0b1224"/><path d="M232 910h44v210h-44zM622 910h44v170h-44zM40 910h44v120h-44z" fill="#ffd48a" opacity=".16"/></svg>',
+        },
+      };
+
+      /* ---------- The list of pages ----------
+   The 25 of ORV-361 and the nine of this card, in the order of the book: a page's number is its place. */
+      const old = (id, proto, section, nodes, more = {}) => ({
+        id,
+        proto,
+        section,
+        nodes,
+        ...more,
+      });
+      const PAGES = [
+        old("cover", 1, undefined, ["name", "logo-mark"]),
+        { id: "contents", proto: 2, draw: contents },
+        old("brandOpener", 3, "brand", undefined, { draw: opener }),
+        old("idea", 4, "brand", ["core-idea"]),
+        old("name", 5, "brand", ["name", "architecture"]),
+        old("market", 6, "brand", ["color"], { own: "competitive-frame" }),
+        old("positioning", 7, "brand", ["positioning"]),
+        old("audience", 8, "brand", undefined, { own: "audience" }),
+        old("personality", 11, "brand", ["identity-frame"]),
+        old("logoOpener", 14, "logo", undefined, { draw: opener }),
+        old("logoIdea", 15, "logo", ["logo-mark"]),
+        old("primary", 16, "logo", ["logo-mark", "logo-type"]),
+        old("grounds", 18, "logo", ["logo-mark", "color"]),
+        old("doNot", 22, "logo", ["logo-mark"]),
+        old("history", 23, "logo", ["logo-mark"]),
+        old("colourOpener", 26, "colourType", undefined, { draw: opener }),
+        old("colours", 27, "colourType", ["color", "identity-frame"]),
+        old("why", 28, "colourType", ["color", "identity-frame"]),
+        old("reads", 29, "colourType", ["color", "identity-frame"]),
+        old("onDark", 30, "colourType", ["color", "identity-frame", "core-idea"]),
+        old("colourRules", 31, "colourType", ["color", "identity-frame"]),
+        old("typefaces", 32, "colourType", ["typography"]),
+        old("typeSizes", 33, "colourType", ["typography", "core-idea"]),
+        old("thaiLatin", 34, "colourType", ["typography", "core-idea", "positioning"]),
+        ...[
+          { id: "inUseOpener", proto: 35, art: "piece", draw: opener },
+          { id: "glance", proto: 36, nodes: ["logo-mark", "color", "core-idea"], draw: glance },
+          {
+            id: "phones",
+            proto: 41,
+            nodes: ["logo-mark", "color", "core-idea", "name"],
+            draw: phones,
+          },
+          { id: "poster", proto: 43, nodes: ["logo-mark", "color", "core-idea"], draw: poster },
+          { id: "panel", proto: 44, nodes: ["logo-mark", "color", "core-idea"], draw: panel },
+          {
+            id: "picture",
+            proto: 45,
+            nodes: ["logo-mark", "color", "core-idea", "name"],
+            draw: pictureShare,
+          },
+          { id: "cardSign", proto: 46, nodes: ["logo-mark", "color"], draw: cardSign },
+          { id: "papers", proto: 47, nodes: ["logo-mark", "color", "name"], draw: papers },
+          { id: "badge", proto: 48, nodes: ["logo-mark", "color"], draw: badge },
+        ].map((page) => ({ section: "inUse", after: "colours", art: "logo", ...page })),
+        old("notTested", 51, "closing"),
+      ];
+      const SECTIONS = { brand: "01", logo: "02", colourType: "03", inUse: "04" };
+      const nOf = (id) => PAGES.findIndex((page) => page.id === id) + 1;
+      const isOpener = (page) => page.draw === opener;
+
+      /* ---------- What is shown now ---------- */
+      let b; // the brand
+      let lang; // "th" or "en"
+      let state; // "settled", "draft", "check" or "open"
+      let pieces; // false when the cut found no clear ink (ORV-375 row 9): then the picture stands as it is
+      let C; // the brand's colours, read back from its custom properties
+
+      /* ---------- Text ---------- */
+      const esc = (text) =>
+        String(text).replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      const html = (parts, ...values) =>
+        parts.reduce((out, part, i) => out + part + [values[i] ?? ""].flat(9).join(""), "");
+      const isThai = (text) => /[\u0E00-\u0E7F]/.test(text);
+      const word = (key, vars = {}) => {
+        const found = WORDS[key];
+        if (found === undefined) throw new Error(`no word ${key}`);
+        return found[lang === "th" ? 0 : 1].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+      };
+      const plain = (key, vars) => word(key, vars).replaceAll("~", "");
+      /** A string of ours: a Thai line ends at a space or at a place set by hand, nowhere else. */
+      const t = (key, vars) => phrased(word(key, vars));
+      function phrased(text) {
+        if (!isThai(text)) return esc(text.replaceAll("~", ""));
+        return text
+          .split(/(\s+|~\s?)/)
+          .filter(Boolean)
+          .map((part) =>
+            /^[\s~]+$/.test(part)
+              ? part.includes(" ")
+                ? " "
+                : ""
+              : `<span class="ph">${esc(part)}</span>`,
+          )
+          .join("");
+      }
+
+      const SMALL =
+        "ไม่|ที่|และ|หรือ|ของ|ให้|ใน|จาก|กับ|เพื่อ|โดย|คือ|เป็น|แต่|กว่า|ทุก|ใจ|การ|ความ|นัก|ใบ|คน";
+      const KEEP = new RegExp(`((?:${SMALL})+[เ-ไ]?[ก-ฮ][ัิ-ฺ็-๎]*)`);
+      const words = new Intl.Segmenter("th", { granularity: "word" });
+      const letters = (text) => [...new Intl.Segmenter("th").segment(text)].length;
+      const nb = (text) => `<span class="nb">${esc(text)}</span>`;
+      /** Small Thai words keep the letter after them. */
+      const kept = (text) =>
+        text
+          .split(KEEP)
+          .map((run, i) => (i % 2 ? nb(run) : esc(run)))
+          .join("");
+      /** A number keeps its unit, and the small word before it: "ใน 5 นาที" never breaks. */
+      function counted(text) {
+        const found = new RegExp(`(?:(?:${SMALL})\\s?)?\\d[\\d.,:%]*(\\s)?`).exec(text);
+        if (found === null) return kept(text);
+        const from = found.index;
+        let to = from + found[0].length;
+        const rest = text.slice(to);
+        if (found[1] !== undefined && isThai(rest.slice(0, 1))) {
+          to += [...words.segment(rest)][0].segment.length;
+        }
+        const held = text.slice(from, to);
+        const space = /\s$/.test(held) ? " " : "";
+        return kept(text.slice(0, from)) + nb(held.trimEnd()) + space + counted(text.slice(to));
+      }
+      /* Words a brand's name leans on: a line of the name never ends on one (`name-keep-2`). */
+      const TITLES =
+        "คุณ ป้า ลุง น้า อา ตา ยาย เจ๊ เฮีย แม่ พ่อ นาย ร้าน บ้าน ครัว ไร่ สวน สาขา".split(" ");
+      function nameRuns(text) {
+        if (!isThai(text)) return esc(text);
+        const parts = [];
+        let held = "";
+        for (const { segment } of words.segment(text)) {
+          held += segment;
+          if (TITLES.includes(segment) && held.length < 24) continue;
+          parts.push(held);
+          held = "";
+        }
+        return [...parts, held]
+          .filter(Boolean)
+          .map((part) => (part === " " ? " " : nb(part)))
+          .join("<wbr>");
+      }
+      /** The person's own words, as text and never as markup; a short name never breaks inside them. */
+      function runs(text) {
+        const name =
+          letters(b.name) <= 24 && text !== b.name && text.includes(b.name) ? b.name : null;
+        return (name === null ? [text] : text.split(name))
+          .map(counted)
+          .join(name === null ? "" : nb(name));
+      }
+      const own = (text) => `<bdi lang="${isThai(text) ? "th" : "en"}">${runs(text)}</bdi>`;
+
+      /* How far apart the lines of large type stand (`book-lead-1`): as much as the marks of this text
+   need, 1.2 for plain Thai and 1.42 where a tone mark stands on a vowel over a low vowel. */
+      function leadOf(text) {
+        if (!isThai(text)) return 1.12;
+        const up = /[ัิ-ื][่-๎]|[่-๋]ำ/.test(text) ? 1.11 : /[ใไโ]/.test(text) ? 0.93 : 0.87;
+        const low = /[ุ-ฺ]/.test(text) ? 0.3 : /[ญฐฎฏฤฦ]/.test(text) ? 0.23 : 0.02;
+        return Math.min(1.42, Math.max(1.2, Math.round((up + low + 0.06) * 100) / 100));
+      }
+
+      /* The size of a large text (`book-fit-1`): the largest step at which every word and every short
+   phrase fits the line and all lines fit the height. The product works this out on the server from
+   the letter widths of the font files; the mock has no server and asks the browser once. */
+      const pen = document.createElement("canvas").getContext("2d");
+      const wide = (text) => {
+        pen.font = "600 100px Inter, Anuphan";
+        return pen.measureText(text).width / 100;
+      };
+      const phrasesOf = (text) => (isThai(text) ? text.split(/\s+/).filter(Boolean) : [text]);
+      function linesOf(text, em) {
+        let lines = 0;
+        let used = Infinity;
+        for (const phrase of phrasesOf(text)) {
+          const w = wide(phrase);
+          if (w <= em) {
+            if (used + wide(" ") + w <= em) used += wide(" ") + w;
+            else [lines, used] = [lines + 1, w];
+            continue;
+          }
+          [lines, used] = [lines + 1, 0];
+          for (const { segment } of words.segment(phrase)) {
+            const s = wide(segment);
+            if (segment !== " " && used + s > em) [lines, used] = [lines + 1, 0];
+            used += s;
+          }
+          if (isThai(text)) used = em;
+        }
+        return lines;
+      }
+      function fit(text, { w, h, steps }) {
+        const whole = Math.max(
+          ...[...words.segment(text)].map((s) => wide(s.segment)),
+          ...(isThai(text)
+            ? phrasesOf(text)
+                .map(wide)
+                .filter((x) => x <= 8)
+            : [0]),
+        );
+        const found = steps.find((size) => {
+          const em = (w / size) * 0.985;
+          return whole <= em && linesOf(text, em) * leadOf(text) * size <= h;
+        });
+        return found ?? steps.at(-1);
+      }
+      const PHONE = [88, 76, 66, 58, 50, 44, 38, 34, 30, 27, 24];
+      const big = (tag, name, language, size, phone, lead, body) =>
+        `<${tag} class="big ${name}" lang="${language}" style="--s:${size};--sp:${phone};--lh:${lead}">${body}</${tag}>`;
+      /** Lines of large type that end in an ellipsis stand a little further apart (`book-fit-1`). */
+      const CUT_LEAD = 1.5;
+      /** A large text of the person in its box, one block for each Thai phrase. */
+      function say(text, box, name = "", tag = "p") {
+        const size = fit(text, box);
+        const lead = leadOf(text);
+        const phone = fit(text, { w: box.pw ?? 288, h: box.ph ?? 300, steps: PHONE });
+        const language = isThai(text) ? "th" : "en";
+        if (text !== b.name && linesOf(text, (box.w / size) * 0.985) * lead * size > box.h) {
+          const lines = Math.floor(box.h / (size * CUT_LEAD));
+          return `<${tag} class="big cut ${name}" data-cut lang="${language}" style="--s:${size};--sp:${phone};--lh:${CUT_LEAD};--n:${lines}"><bdi>${runs(text)}</bdi></${tag}>`;
+        }
+        const parts = phrasesOf(text);
+        const set = text === b.name ? nameRuns : runs;
+        const body = parts.map((part) =>
+          parts.length > 1 ? `<span class="ph">${set(part)}</span>` : set(part),
+        );
+        return big(tag, name, language, size, phone, lead, `<bdi>${body.join(" ")}</bdi>`);
+      }
+      /** A string of ours in a large size. */
+      function sayKey(key, box, vars, tag = "p") {
+        const text = plain(key, vars);
+        const phone = fit(text, { w: 288, h: 340, steps: PHONE });
+        return big(tag, "", lang, fit(text, box), phone, leadOf(text), t(key, vars));
+      }
+
+      /* ---------- Colour ---------- */
+      const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      const lum = (hex) => {
+        const [r, g, bl] = rgb(hex).map(lin);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+      };
+      const ratio = (x, y) => {
+        const [hi, lo] = [lum(x), lum(y)].sort((p, q) => q - p);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      const cutTo2 = (n) => Math.floor(n * 100 + 1e-9) / 100;
+      /** One limit for the thin line between two fields, on every page: 1.5 to 1. */
+      const alike = (x, y) => ratio(x, y) < 1.5;
+      /**
+       * The grounds of a row of fields and the lines between them (`bookFieldsOf`): the order given stays
+       * while every two that touch are 2 to 1 apart; else the grounds change places, never the words.
+       */
+      function fieldsOf(names) {
+        const closest = (order) =>
+          Math.min(...order.slice(1).map((name, i) => ratio(C[order[i]], C[name])));
+        const orders = (rest) =>
+          rest.length < 2
+            ? [rest]
+            : rest.flatMap((name, at) =>
+                orders(rest.filter((_, i) => i !== at)).map((o) => [name, ...o]),
+              );
+        let best = names;
+        if (closest(best) < 2)
+          for (const o of orders(names)) if (closest(o) > closest(best)) best = o;
+        return best.map((name, i) => ({ name, line: i > 0 && alike(C[best[i - 1]], C[name]) }));
+      }
+
+      /* ---------- The logo, in the pieces ORV-375 cuts ---------- */
+      const key = () => document.documentElement.dataset.brand;
+      const viewBox = (id) => document.getElementById(id).viewBox.baseVal;
+      const piece = (id, name = "logo", more = "") => {
+        const { width, height } = viewBox(id);
+        return `<svg class="${name}" viewBox="0 0 ${width} ${height}" aria-hidden="true" ${more}><use href="#${id}"></use></svg>`;
+      };
+      const logo = () => state !== "open";
+      const cut = () => logo() && pieces;
+      const symbol = () => cut() && b.logo.kind === "split";
+      /** One logo, or one draft: its outline, or the picture on a white square of its own. */
+      const drawn = (id, more = "") => {
+        if (pieces) return piece(id, "logo", more);
+        const own = id === `${key()}-whole`;
+        return `<span class="own-white">${own ? `<img class="drawn" alt="" src="${picture()}" />` : piece(id)}</span>`;
+      };
+      const whole = (name, more) => piece(`${key()}-whole`, name, more);
+      /** The whole logo in a box, or its symbol alone where the letters would stand under 10 px high. */
+      function logoIn(w, h, more = "") {
+        const { width, height } = viewBox(`${key()}-whole`);
+        const letter = b.logo.letter * Math.min(w / width, h / height);
+        return symbol() && letter < 10
+          ? piece(`${key()}-symbol`, "logo", more)
+          : whole("logo", more);
+      }
+      /** The big shape: the symbol run off the page, or, for a logo that is the name alone, the whole name. */
+      function shape([x, y, h], [nx, ny, nw] = []) {
+        if (!cut()) return "";
+        return symbol()
+          ? piece(`${key()}-symbol`, "shape", `style="--x:${x};--y:${y};--h:${h}"`)
+          : piece(`${key()}-whole`, "shape wordmark", `style="--x:${nx};--y:${ny};--w:${nw}"`);
+      }
+      /** The picture as the model gave it, on its own white. Here it is put together from the pieces. */
+      function picture() {
+        const art = document.getElementById(`${key()}-whole`);
+        const { width, height } = viewBox(`${key()}-whole`);
+        const parts = [...art.querySelectorAll("use")].map((use, i) => {
+          const id = use.getAttribute("href").slice(1);
+          const k = Number(use.getAttribute("width")) / viewBox(id).width;
+          return `<g fill="${b.logo.drawn[i]}" transform="translate(${use.getAttribute("x")} ${use.getAttribute("y")}) scale(${k})">${document.getElementById(id).innerHTML}</g>`;
+        });
+        const [w, h] = [width + 40, height + 40];
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 ${w} ${h}" width="${w}" height="${h}"><rect x="-20" y="-20" width="${w}" height="${h}" fill="#fff"/>${parts.join("")}</svg>`;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      }
+
+      /* ---------- The frame ---------- */
+      const NODE_BY = {
+        name: "own",
+        "core-idea": "picked",
+        positioning: "picked",
+        architecture: "choice",
+        "identity-frame": "own",
+        "logo-mark": "picked",
+        "logo-type": "rules",
+        typography: "choice",
+      };
+      const byOf = (node) => (node === "color" ? b.colour.by : NODE_BY[node]);
+      const DRAFT_BY = {
+        name: "form",
+        architecture: "rules",
+        "logo-type": "rules",
+        typography: "rules",
+      };
+      const list = (nodes) =>
+        new Intl.ListFormat(lang, { type: "conjunction" }).format(
+          nodes.map((node) => word(`node.${node}`)),
+        );
+      /** A page with nothing to show yet: its node holds nothing, or nobody answered. It asks, and stays out of print. */
+      const isEmpty = (page) => {
+        if (state === "open") return page.own !== undefined || page.nodes !== undefined;
+        if (page.id === "market") return b.alternatives === null && b.colours.length === 0;
+        return page.id === "audience" && b.customers === null && b.problem === null;
+      };
+      /** A chapter in which every page is empty: its opener stays out of print too. */
+      const isBare = (section) =>
+        PAGES.filter((page) => page.section === section && !isOpener(page)).every(isEmpty);
+      /** The state of a page over the nodes whose value it shows: its mark, who made it, the one line that says why, and what its button opens. */
+      function stateOf(page, narrow = false) {
+        // Page 6 rests on the colour only while its ring holds it.
+        const nodes =
+          page.id === "market" && b.colours.length === 0
+            ? []
+            : (page.nodes ?? []).filter(
+                (node) =>
+                  !(node === "core-idea" && !has.idea) &&
+                  !(node === "name" && page.id === "phones" && !symbol()) &&
+                  !(node === "name" && page.id === "papers" && !nameInType()) &&
+                  !(
+                    node === "name" &&
+                    page.id === "picture" &&
+                    (!b.website || shareTitle() !== b.name)
+                  ),
+              );
+        const [main] = nodes;
+        const at =
+          page.own ?? (state === "open" && page.section === "inUse" && main ? "color" : main);
+        if (at === undefined) return {};
+        if (isEmpty(page)) {
+          const why = t(page.after || at === "logo-mark" ? "goOnAt" : "answerAt", {
+            node: word(`node.${at}`),
+          });
+          return { mark: "open", who: word("mark.open"), why, opens: at };
+        }
+        if (main === undefined) return { who: t("by.own") };
+        if (state === "draft") {
+          const gate = (node) => (["positioning", "core-idea"].includes(node) ? 0 : 1);
+          const waits = nodes
+            .filter((node) => node !== "logo-type")
+            .sort((a, z) => gate(a) - gate(z))
+            .slice(0, narrow ? 1 : 3);
+          return {
+            mark: "draft",
+            who: t(`by.${page.own ? "own" : (DRAFT_BY[main] ?? "ai")}`),
+            why: t("waits", { nodes: list(waits) }),
+            opens: waits[0],
+          };
+        }
+        if (state === "check")
+          return { mark: "check", who: word("mark.check"), why: t("stale"), opens: main };
+        return { who: t(`by.${page.own ? "own" : byOf(main)}`) };
+      }
+      const sectionName = (section) =>
+        section === "closing"
+          ? word("chapter.closing")
+          : `${SECTIONS[section]} ${word(`chapter.${section}`)}`;
+      const titleOf = (page) =>
+        isOpener(page) ? sectionName(page.section) : plain(`page.${titleKey(page.id)}`);
+      /** Without an icon page 41 is named for the phone alone, without a site page 45 for the picture. */
+      const titleKey = (id) =>
+        id === "phones" && logo() && !symbol()
+          ? "phone"
+          : id === "picture" && !b.website
+            ? "pictureAlone"
+            : id;
+      /** Who made a page and what it waits for, in one row; a split page names the first step only. */
+      function madeRow(page, { cut = false, narrow = false } = {}) {
+        const s = stateOf(page, narrow);
+        if (!s.who) return "";
+        const why = [s.why, cut ? t("cut") : null].filter(Boolean).join(" ");
+        return `<p>${s.mark ? `<span class="b">${s.who}</span>` : `<span class="mute">${s.who}</span>`} <span class="why">${why}</span></p>`;
+      }
+      /** Whose book it is. "ฉบับร่าง" stands beside the name while the page has a mark: a long name is
+    cut there, that word never is. */
+      const whose = (drafted) =>
+        `<p class="whose mute"><bdi>${esc(b.name)}</bdi>${drafted ? `<span>${esc(word("edition"))}</span>` : ""}</p>`;
+      const waitingPages = () => PAGES.filter((page) => stateOf(page).mark).length;
+      /** `logo-export-1` and row 8 of ORV-375, once on every page that shows the logo or a piece of it. */
+      const madeBy = () =>
+        `<p class="made-by mute">${t("picture", { id: MODEL })}</p><p class="made-by mute">${t(pieces ? "piece" : "whole")}</p>`;
+      const showsLogo = (record) =>
+        record.art === "logo" ? logo() : record.art === "piece" && cut();
+      /**
+       * One page, and the one frame every page but the cover has. `at` names the ground under each corner:
+       * head start, head end, foot start, foot end. `room` is how wide the rows at the foot may be: one
+       * field on a split page; `last` is the same for the corner at the end, so no word there ever leaves
+       * its field. `end` repaints that corner, for a field with a ground of its own.
+       */
+      function page(record, ground, at, body, { room = 900, last = 560, end = "" } = {}) {
+        const [hs, he, fs, fe] = at;
+        const waiting = record.id === "contents" ? waitingPages() : 0;
+        const drafted = stateOf(record).mark !== undefined || waiting > 0;
+        const mark = symbol() ? piece(`${key()}-symbol`, "") : `<bdi>${esc(b.name)}</bdi>`;
+        const chapter =
+          record.id === "contents"
+            ? word("page.contents")
+            : record.section
+              ? sectionName(record.section)
+              : "";
+        return sheet(
+          record,
+          ground,
+          html`<div class="head g-${hs}">
+              <span class="hs on">${mark}${word("title")}</span>
+              <span class="he on g-${he}">${esc(chapter)}</span>
+            </div>
+            ${body}
+            <div class="foot g-${fs} end-${fe}">
+              <div class="fs on" style="--fw:${room}">
+                ${madeRow(record, { cut: hasCut(body), narrow: room < 500 })}
+                ${waiting ? `<p class="on-screen-only">${t("waiting", { n: waiting })}</p>` : ""}
+                ${whose(drafted)}
+              </div>
+              <div class="fe on g-${fe}" style="--ew:${last};${end}">
+                ${showsLogo(record) ? madeBy() : ""}
+                <p class="mute fig">${nOf(record.id)}</p>
+              </div>
+            </div>`,
+        );
+      }
+      const sheet = (record, ground, body) => html`
+        <section
+          class="bk-page p-${isOpener(record) ? "opener" : record.id} ${ground}"
+          lang="${lang}"
+          aria-label="${esc(titleOf(record))}"
+          data-book-page="${record.id}"
+          data-proto="${record.proto}"
+          data-mark="${stateOf(record).mark ?? ""}"
+          ${isOpener(record) && isBare(record.section) ? "data-bare" : ""}
+        >
+          ${body}
+        </section>
+      `;
+      /** A box on the page, in units: x, y, w and, where it matters, h. */
+      const at = (x, y, w, h) =>
+        `style="--x:${x};--y:${y}${w === undefined ? "" : `;--w:${w}`}${h === undefined ? "" : `;--h:${h}`}"`;
+      const fig = (id, i) => `<span class="fig">${nOf(id)}.${i}</span>`;
+      const hasCut = (body) => body.includes("data-cut");
+      const four = (ground) => [ground, ground, ground, ground];
+
+      /** A page with nothing to show: its question on the background, and where to answer it. */
+      function asks(record) {
+        const box = { w: 1178, h: 470, steps: [128, 112, 98, 86, 76, 68, 60] };
+        return page(
+          record,
+          "g-canvas",
+          four("canvas"),
+          html` <p class="at t18 mute" ${at(51, 102)}>${esc(titleOf(record))}</p>
+            <div class="at body" ${at(51, 138, 1178)} data-ask>
+              ${record.after ? sayKey("afterPage", box, { n: nOf(record.after) }) : sayKey(`ask.${record.ask}`, box)}
+            </div>`,
+        );
+      }
+
+      /* ---------- The pages ---------- */
+
+      /** 2. A column for each chapter. The last one also holds the page that closes the book. */
+      function contents(p) {
+        const sections = Object.keys(SECTIONS);
+        const fields = fieldsOf(["signature", "dark", "signature-dark", "canvas"]);
+        const row = (page) => {
+          const empty = stateOf(page).mark === "open";
+          return `<li class="${empty ? "mute" : ""}" ${empty ? "data-empty" : ""}><span class="fig">${nOf(page.id)}</span><span>${esc(titleOf(page))}${empty ? `, ${esc(word("mark.open"))}` : ""}</span></li>`;
+        };
+        const cols = sections.map((section, i) => {
+          const [first, ...rest] = PAGES.filter(
+            (page) =>
+              page.section === section || (section === "inUse" && page.section === "closing"),
+          );
+          const x = i ? 28 : 51;
+          const sign = symbol() ? [540, 150, "symbol"] : [610, 80, "whole"];
+          return html`<div class="col f g-${fields[i].name} ${fields[i].line ? "edge" : ""}">
+            <p
+              class="at t16 mute"
+              ${at(x, 114)}
+              ${isBare(section) && section !== "closing" ? "data-empty" : ""}
+            >
+              ${t("pageNo", { n: nOf(first.id) })}
+            </p>
+            <h3 class="at hd t33" ${at(x, 138)}>${t(`chapter.${section}`)}</h3>
+            <ul class="at t16 rows" ${at(x, 204)}>
+              ${(section === "closing" ? [first] : rest).map(row)}
+            </ul>
+            ${
+              section !== "closing"
+                ? `<p class="at up num acc" style="--x:${x - 11};--y:704;--s:190">${SECTIONS[section]}</p>`
+                : cut()
+                  ? `<div class="at endlogo" ${at(28, sign[0], 236, sign[1])}>${piece(`${key()}-${sign[2]}`, "logo", 'preserveAspectRatio="xMinYMax meet"')}</div>`
+                  : ""
+            }
+          </div>`;
+        });
+        const [a, z] = [fields[0].name, fields[3].name];
+        return page(p, `g-${a}`, [a, z, a, z], html`<div class="cols">${cols}</div> `, {
+          room: 262,
+        });
+      }
+
+      /** 35, and the three openers before it: the numeral, the chapter's name and its pages; the symbol
+    in a fourth crop, and one line that holds for every picture of the chapter. */
+      function opener(p) {
+        const [ground, crop, nameAt] = {
+          brand: ["open", [627, 14, 850], [462, 300, 767]],
+          logo: ["open-1", [560, -190, 1240], [462, 230, 767]],
+          colourType: ["open-2", [548, 322, 900], [462, 420, 767]],
+          inUse: ["open", [748, -150, 1010], [462, 300, 767]],
+        }[p.section];
+        const pages = PAGES.filter(
+          (page) =>
+            (page.section === p.section && !isOpener(page)) ||
+            (p.section === "inUse" && page.id === "notTested"),
+        );
+        const row = (page) => {
+          const empty = stateOf(page).mark === "open";
+          return `<li ${empty ? "data-empty" : ""}><span class="fig mute">${nOf(page.id)}</span><span class="${empty ? "mute" : ""}">${esc(titleOf(page))}</span></li>`;
+        };
+        return page(
+          p,
+          `g-deep ground-${ground}`,
+          four("deep"),
+          html`${shape(crop, nameAt)}
+            <p class="at num acc" style="--x:40;--y:98;--s:192">${SECTIONS[p.section]}</p>
+            <h2 class="at hd t52" ${at(51, 290)}>${t(`chapter.${p.section}`)}</h2>
+            ${p.section === "inUse" ? `<p class="at t18" ${at(51, 366, 380)}>${t("use.opener")}</p>` : ""}
+            <ul class="at up list t17" ${at(51, 704, p.section === "inUse" ? 500 : 470)}>
+              ${pages.map(row)}
+            </ul>`,
+        );
+      }
+
+      /* ---------- New in ORV-371: the scenes ----------
+   The six blank scenes of `scenes.ts`, each on a canvas of its own: a wide one 1280 by 853.33, so
+   the page is its window [0 26.67 1280 800], a square one 800 by 800. The files are painted by
+   `repaintScene` in the brand's colour; `white` is the thing for a logo that could not be cut. */
+      const SCENES = {
+        phones: { file: "scene-two-phones", w: 1280, h: 853.33 },
+        poster: {
+          file: "scene-poster",
+          w: 1280,
+          h: 853.33,
+          x: 459.2,
+          y: 138.3,
+          fw: 361.7,
+          fh: 520,
+        },
+        panel: { file: "scene-panel", w: 1280, h: 853.33, x: 255, y: 260, fw: 770, fh: 320.8 },
+        badge: {
+          file: "scene-badge",
+          w: 1280,
+          h: 853.33,
+          x: 476.7,
+          y: 239.2,
+          fw: 326.7,
+          fh: 496.7,
+          round: 20.8,
+        },
+        card: { file: "scene-card", w: 800, h: 800, ...QUADS.card },
+        sign: { file: "scene-sign", w: 800, h: 800, ...QUADS.sign },
+        papers: { w: 1280, h: 800 },
+      };
+      const SHEET = [0, 26.67, 1280, 800];
+
+      /** What is not in yet: the picture of ORV-370, the key messages of ORV-376, or an answer. */
+      let has; // { idea, message, picture }
+
+      /** The colour a thing on a dark wall takes, its ink, and what the shade under words is made of. */
+      function faceOf() {
+        if (!pieces)
+          return { file: "white", flat: "#FFFFFF", ink: C.ink, over: "#FFFFFF", wash: {} };
+        const s = SHADES[key()];
+        return { file: key(), flat: s.face, ink: s.ink, over: s.over, wash: s.wash };
+      }
+      /** The desk and the backdrop of the phones keep the exact colour, whatever the logo. */
+      const deskOf = () => ({
+        file: key(),
+        flat: C.signature,
+        ink: C["on-signature"],
+        ...{ over: C["on-signature"] === "#FFFFFF" ? C.deep : "#FFFFFF", wash: SHADES[key()].wash },
+      });
+      const onDesk = (id) => id === "phones" || id === "card";
+      /** Dark words cannot stand on the dark pencil of the card's scene: there the window moves in past it. */
+      const closer = () => C["on-signature"] !== "#FFFFFF";
+
+      /* ---------- What is laid on a thing ---------- */
+      /** A box on a face or a canvas, in its own units. */
+      const put = (x, y, w, h, body, more = "", style = "") =>
+        `<div class="put ${more}" style="--x:${x};--y:${y};--w:${w}${h === undefined ? "" : `;--h:${h}`};${style}">${body}</div>`;
+      /** `thing-words-1`: a sentence stands whole on a thing at one of these steps, or it is left out. */
+      function whole1(text, { w, h, steps }) {
+        if (!text) return null;
+        const size = fit(text, { w, h, steps });
+        const em = (w / size) * 0.985;
+        const long = Math.max(...[...words.segment(text)].map((s) => wide(s.segment)));
+        return long <= em && linesOf(text, em) * leadOf(text) * size <= h ? size : null;
+      }
+      /* A line that would stand under 14 units where the thing is shown small is left out there, and one
+   under 13 px in the phone form. */
+      function lineOn(text, box, more = "", k = 1, phoneK = 1) {
+        const size = whole1(text, box);
+        if (size === null || size * k < 14) return "";
+        const gone = size * phoneK < 13 ? "gone-on-phone" : "";
+        const parts = phrasesOf(text).map((part) => `<span class="ph">${runs(part)}</span>`);
+        const lead = more.includes("small") ? 1.5 : leadOf(text);
+        return `<p class="line ${more} ${gone}" data-says="${esc(text)}" lang="${isThai(text) ? "th" : "en"}" style="--s:${size};--lh:${lead}"><bdi>${isThai(text) ? parts.join(" ") : runs(text)}</bdi></p>`;
+      }
+      /** The logo as it was drawn; the other arrangement of ORV-375 where that makes its letters a quarter
+    larger in the box. */
+      function arranged(w, h) {
+        const scale = (id) => {
+          const { width, height } = viewBox(id);
+          return Math.min(w / width, h / height);
+        };
+        const [drawnAs, other] = [`${key()}-whole`, `${key()}-other`];
+        return document.getElementById(other) && scale(other) >= scale(drawnAs) * 1.25
+          ? [other, scale(other)]
+          : [drawnAs, scale(drawnAs)];
+      }
+      /**
+       * The logo on a thing, once: the whole of it in one ink, or its symbol alone where the letters would
+       * stand under 10 units on the page (`k` is units of the page for one unit here). A logo that could
+       * not be cut is the picture itself, on a thing that is white.
+       */
+      function logoOn(w, h, k = 1, place = "xMidYMid", slanted = null) {
+        if (!pieces) {
+          const across = { xMin: "0", xMid: "50%", xMax: "100%" }[place.slice(0, 4)];
+          return `<img class="mark drawn" alt="" src="${picture()}" style="object-fit:contain;object-position:${across} ${place.endsWith("YMin") ? "0" : "50%"}" />`;
+        }
+        const [id, scale] = arranged(w, h);
+        const small = symbol() && b.logo.letter * scale * k < 10;
+        const drawnAs = small ? `${key()}-symbol` : id;
+        if (slanted === null) return piece(drawnAs, "mark", `preserveAspectRatio="${place} meet"`);
+        return `<img class="mark" alt="" data-ink="${slanted}" src="${asPicture(drawnAs, slanted)}" style="object-fit:contain" />`;
+      }
+      /** A piece as a picture of its own in one ink. On a slanted face the logo is laid as a picture: real
+    Chrome drew inline SVG wrongly under such a transform (ORV-308). */
+      function asPicture(id, ink) {
+        const flat = (from) => {
+          const uses = [...document.getElementById(from).querySelectorAll("use")];
+          if (uses.length === 0) return document.getElementById(from).innerHTML;
+          return uses
+            .map((use) => {
+              const inner = use.getAttribute("href").slice(1);
+              const k = Number(use.getAttribute("width")) / viewBox(inner).width;
+              return `<g transform="translate(${use.getAttribute("x")} ${use.getAttribute("y")}) scale(${k})">${flat(inner)}</g>`;
+            })
+            .join("");
+        };
+        const { width, height } = viewBox(id);
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" fill="${ink}">${flat(id)}</svg>`;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      }
+      /** The big symbol in one quiet colour, behind words. A logo that is the name alone has none. */
+      const quiet = (x, y, h) =>
+        symbol() ? piece(`${key()}-symbol`, "quiet", `style="--x:${x};--y:${y};--h:${h}"`) : "";
+      /** The symbol in full ink, run off its field; a name stands whole, never cut. */
+      function alone(w, h, [x, y, size], more = "") {
+        if (symbol()) return put(x, y, size, size, piece(`${key()}-symbol`, "mark"), more);
+        return put(w * 0.12, h * 0.16, w * 0.76, h * 0.68, logoOn(w * 0.76, h * 0.68), more);
+      }
+
+      /** The face of a thing with its artwork: upright, or on the four measured corners. */
+      function face(id, body) {
+        const s = SCENES[id];
+        const paint = onDesk(id) ? deskOf() : faceOf();
+        const own =
+          id === "card"
+            ? { flat: "#FFFFFF", ink: pieces ? C.logo : C.ink, over: "#FFFFFF", wash: 0 }
+            : { ...paint, wash: paint.wash[id] ?? 0 };
+        const vars = `--flat:${own.flat};--ink:${own.ink};--over:${own.over};--wash:${own.wash};--quiet:${own.ink === "#FFFFFF" ? "rgb(255 255 255 / 0.17)" : "rgb(255 255 255 / 0.24)"}`;
+        // The white card keeps a thin line on a desk that is nearly white. Else only a flat thing takes
+        // one, because the photograph brings its own shadow.
+        const apart = ratio(own.flat, id === "card" ? C.signature : C.deep);
+        const line = apart >= 1.5 ? "" : id === "card" && apart < 1.25 ? "lined" : "lined-flat";
+        const kind = `face ${id} ${pieces ? "" : "as-drawn"} ${line}`;
+        if (s.m === undefined)
+          return put(s.x, s.y, s.fw, s.fh, body, kind, `${vars};--round:${s.round ?? 0}`);
+        // One transform for every size: the lengths carry the unit, the numbers do not.
+        const lay = `transform:translate(calc(var(--u) * ${s.c}), calc(var(--u) * ${s.f})) perspective(calc(var(--u) * 1000)) matrix3d(${s.m.join(",")})`;
+        return `<div class="put laid ${kind}" style="--w:${s.face.w};--h:${s.face.h};${vars};${lay}">${body}</div>`;
+      }
+
+      const ART = {
+        /** 41. The logo alone on one screen; the icon on the other, or the idea when there is no symbol. */
+        phones(k) {
+          const paint = faceOf();
+          const light = ratio(C.signature, C.canvas) >= 1.5;
+          const [ground, ink, shape] = light
+            ? [C.canvas, C.ink, C.hair]
+            : [C.dark, C["on-dark"], C["hair-on-dark"]];
+          const w = 265.2;
+          const h = 556.6;
+          const sky = has.picture ? MOOD[key()] : null;
+          const idea = has.idea ? b.idea : null;
+          const icon = symbol();
+          const high = icon || sky; // with nothing else on it the idea takes the middle of the screen
+          const top = high
+            ? { w: 216, h: 118, steps: [27, 25, 23, 21, 19, 17, 16] }
+            : { w: 214, h: 300, steps: [44, 40, 36, 32, 28, 25, 22, 20, 18] };
+          const said = idea === null ? "" : lineOn(idea, top, "centre");
+          const screen = (x, body, style, more = "") =>
+            put(
+              x,
+              148.4,
+              w,
+              h,
+              body,
+              `face display ${more}`,
+              `--flat:var(--on);--wash:100;--over:var(--on);--round:34;${style}`,
+            );
+          const name = `<p class="line small centre" lang="${isThai(b.name) ? "th" : "en"}" style="--s:16;--lh:1.45"><bdi>${nameRuns(b.name)}</bdi></p>`;
+          const at = 298;
+          return html`${put(283.3, 140, 287.5, 570, "", "body-of-phone")}
+          ${put(710, 140, 288.3, 570, "", "body-of-phone")}
+          ${screen(294.9, put(48, 178, 168, 200, logoOn(168, 200, k)), `--on:${paint.flat};--ink:${paint.ink}`)}
+          ${screen(
+            721.6,
+            html`${sky ? `${sky.art}${icon ? `<i class="fade" style="--share:${sky.phone}%;--to:32%"></i>` : ""}${sky.top === "shade" ? `<i class="fade high" style="--share:${sky.high}%;--to:36%"></i>` : ""}` : icon ? `<div style="--quiet:${shape}">${quiet(96, 214, 420)}</div>` : ""}
+            ${said ? put(25, high ? 84 : 128, 216, high ? 118 : 300, said, high ? "" : "middle-of", sky ? `color:${sky.top === "shade" ? C["on-dark"] : sky.top}` : "") : ""}
+            ${
+              icon
+                ? put(
+                    90,
+                    at,
+                    86,
+                    86,
+                    put(17, 17, 52, 52, piece(`${key()}-symbol`, "mark")),
+                    sky ? "icon on-picture" : "icon",
+                    `background:${C.signature};color:${C["on-signature"]}`,
+                  ) + put(16, at + 94, 234, 50, name, "", sky ? `color:${C["on-dark"]}` : "")
+                : said || !cut()
+                  ? ""
+                  : put(
+                      38,
+                      sky ? 84 : 178,
+                      190,
+                      sky ? 70 : 200,
+                      logoOn(190, sky ? 70 : 200, k),
+                      "",
+                      sky ? `color:${sky.top === "shade" ? C["on-dark"] : sky.top}` : "",
+                    )
+            }`,
+            `--on:${ground};--ink:${ink}`,
+          )}`;
+        },
+        /** 43. The logo at the top, the idea at the foot; the brand's picture behind them, or the symbol. */
+        poster(k, phoneK) {
+          const sky = has.picture ? MOOD[key()] : null;
+          const idea = has.idea
+            ? lineOn(
+                b.idea,
+                {
+                  w: 300,
+                  h: has.message ? 112 : 160,
+                  steps: [56, 50, 46, 42, 38, 34, 31, 28, 25, 22, 20],
+                },
+                "",
+                k,
+                phoneK,
+              )
+            : "";
+          const message = has.message
+            ? lineOn(b.messages[1], { w: 300, h: 52, steps: [18] }, "small", k, phoneK)
+            : "";
+          const nameOnly = cut() && !symbol();
+          // With no idea, or a name that is the whole logo, the logo itself is the big thing on the colour.
+          const big = !sky && (nameOnly || !idea);
+          const h = idea ? 150 : 260;
+          const logo = big
+            ? put(31, idea ? 118 : 130, 300, h, logoOn(300, h, k))
+            : put(
+                31,
+                30,
+                nameOnly ? 190 : 128,
+                nameOnly ? 60 : 84,
+                logoOn(nameOnly ? 190 : 128, nameOnly ? 60 : 84, k, "xMinYMin"),
+              );
+          return face(
+            "poster",
+            html`${sky ? `${sky.art}<i class="fade" style="--share:${sky.poster}%;--to:${has.message ? 44 : 40}%"></i>${sky.logo === "shade" ? `<i class="fade high" style="--share:${sky.high}%;--to:22%"></i>` : ""}` : big ? "" : quiet(138, -64, 372)}
+              <div style="${sky ? `color:${sky.logo === "shade" ? C["on-dark"] : sky.logo}` : ""}">
+                ${logo}
+              </div>
+              ${idea || message ? put(31, 30, 306, undefined, `${idea}${message ? `<div class="gap-of">${message}</div>` : ""}`, "up", sky ? `color:${C["on-dark"]}` : "") : ""}`,
+          );
+        },
+        /** 44. The idea in large type, the symbol behind it, the logo once at the end. */
+        panel(k, phoneK) {
+          const kind = symbol();
+          const w = kind ? 312 : 400;
+          const message = has.message
+            ? lineOn(b.messages[0], { w, h: 60, steps: [19] }, "small", k, phoneK)
+            : "";
+          const idea = has.idea
+            ? lineOn(
+                b.idea,
+                { w, h: message ? 176 : 232, steps: [66, 62, 57, 52, 47, 43, 39, 35, 31, 28, 25] },
+                "",
+                k,
+                phoneK,
+              )
+            : "";
+          if (!idea) return face("panel", put(125, 56, 520, 208, logoOn(520, 208, k)));
+          return face(
+            "panel",
+            html`${quiet(368, -38, 470)}
+              <div class="put middle-of" style="--x:46;--y:0;--w:${w + 8};--h:320.8">
+                <div>${idea}${message ? `<div class="gap-of">${message}</div>` : ""}</div>
+              </div>
+              ${put(kind ? 553 : 486, kind ? 78 : 92, kind ? 186 : 246, kind ? 164 : 136, logoOn(kind ? 186 : 246, kind ? 164 : 136, k))}`,
+          );
+        },
+        /** 46. White card, the logo in the ink of light grounds. */
+        card(k) {
+          const w = symbol() || !pieces ? 321 : 262;
+          return face(
+            "card",
+            put((413 - w) / 2, 58, w, 120, logoOn(w, 120, k, "xMidYMid", C.logo)),
+          );
+        },
+        sign: (k) =>
+          face("sign", put(68, 72, 404, 156, logoOn(404, 156, k, "xMidYMid", faceOf().ink))),
+        /** 48. The whole logo once, large, and the word Team. No person's name. */
+        badge(k) {
+          const team =
+            25 * k >= 14
+              ? `<p class="line centre" lang="${lang}" style="--s:25;--lh:1.42">${esc(word("use.team"))}</p>`
+              : "";
+          return face(
+            "badge",
+            put(56, 92, 214.7, team ? 256 : 300, logoOn(214.7, team ? 256 : 300, k)) +
+              put(20, 424, 286.7, 40, team),
+          );
+        },
+        /** 47. Five papers, drawn: envelope, letter paper, card front, bill book, card back. */
+        papers() {
+          const paper = (id, x, y, w, h, ground, body, more = "") =>
+            put(x, y, w, h, body, `paper f g-${ground} ${id} ${more}`);
+          const main = pieces ? "signature" : "white";
+          const tone = pieces ? "signature-dark" : "white";
+          const [mainHex, toneHex] = pieces
+            ? [C.signature, C["signature-dark"]]
+            : ["#FFFFFF", "#FFFFFF"];
+          const lined = (one, two) => (alike(one, two) ? "lined" : "");
+          const site = hostOf(b.website);
+          /** The logo at the head of a small paper and the site at its foot; the name in type only where
+        the logo itself is too small to be read. */
+          const small = (w, inset, top, box) => {
+            const [bw, bh] = box;
+            const reads = !nameInType();
+            const logo = reads
+              ? logoOn(bw, bh, 1, "xMaxYMin")
+              : piece(`${key()}-symbol`, "mark", 'preserveAspectRatio="xMaxYMin meet"');
+            const name = reads
+              ? ""
+              : `<p class="b" lang="${isThai(b.name) ? "th" : "en"}"><bdi>${nameRuns(b.name)}</bdi></p>`;
+            return html`${put(w - inset - bw, top, bw, bh, `<div class="ink-of-logo">${logo}</div>`)}
+              <div class="foot-of small-type" style="--in:${inset};--low:${top - 4}">
+                ${name}${site ? `<p class="mute">${esc(site)}</p>` : ""}
+              </div>`;
+          };
+          const mark = (w, h) =>
+            symbol()
+              ? piece(`${key()}-symbol`, "mark", 'preserveAspectRatio="xMinYMid meet"')
+              : logoOn(w, h, 9, "xMinYMid");
+          return html`${paper(
+            "envelope",
+            90,
+            129,
+            461,
+            230,
+            main,
+            symbol()
+              ? put(
+                  26,
+                  34,
+                  300,
+                  300,
+                  piece(`${key()}-symbol`, "mark", 'preserveAspectRatio="xMinYMin meet"'),
+                )
+              : put(26, 66, 246, 100, logoOn(246, 100, 1, "xMinYMid")),
+            lined(mainHex, C.deep),
+          )}
+          ${paper("letter", 384, 206, 307, 422, "white", small(307, 28, 30, [150, 52]), lined(mainHex, "#FFFFFF"))}
+          ${paper(
+            "front",
+            768,
+            142,
+            243,
+            146,
+            tone,
+            symbol()
+              ? put(104, 14, 190, 190, piece(`${key()}-symbol`, "mark"))
+              : put(24, 20, 195, 66, logoOn(195, 66)), // whole, and clear of the card that lies on it
+            lined(toneHex, C.deep),
+          )}
+          ${paper(
+            "bill",
+            768,
+            346,
+            218,
+            294,
+            "white",
+            html`${put(0, 0, 218, 68, put(18, 13, symbol() ? 42 : 110, 42, mark(110, 42)), `f g-${main}`)}
+              <p class="bill-word b" lang="${lang}">${esc(word("use.bill"))}</p>
+              <div class="rows-of-bill">${Array.from({ length: 8 }, () => "<i></i>")}</div>`,
+          )}
+          ${paper("back", 909, 244, 243, 146, "white", small(243, 20, 18, [138, 36]), lined(toneHex, "#FFFFFF"))}`;
+        },
+      };
+
+      /** `website-line-1`, the site as people write it: no https and no www, Thai letters as Thai, a path of
+    20 letters at most. On a platform the host alone names the platform, so there the line goes. */
+      const PLATFORMS = /(^|\.)(facebook|instagram|tiktok|shopee|lazada|line|lin|linktr)\.\w/;
+      function hostOf(website) {
+        if (!website) return null;
+        const url = new URL(website);
+        const path = decodeURI(url.pathname).replace(/\/$/, "");
+        const host = url.hostname.replace(/^www\./, "");
+        if (PLATFORMS.test(host) && (path === "" || path.length > 20)) return null;
+        return path.length > 20 ? host : `${host}${path}`;
+      }
+      /** What the share card says in large type: the idea, or the name where no idea stands. */
+      const SHARE_TITLE = { w: 575, h: 76, steps: [27, 24, 21] };
+      const shareTitle = () => (has.idea && whole1(b.idea, SHARE_TITLE) ? b.idea : b.name);
+      /** Whether the name stands in type on the papers: only where the logo is too small to be read. */
+      const nameInType = () => symbol() && b.logo.letter * arranged(138, 36)[1] < 10;
+
+      /** The shade under the words of a page, in shares of the canvas. Tiles and the viewer need none. */
+      function dims(id) {
+        const { wash } = SHADES[key()];
+        const over = (hex, s, shape) =>
+          s > 0
+            ? `<i style="background:${shape.replaceAll("$", `color-mix(in srgb, ${hex} ${s}%, transparent)`)}"></i>`
+            : "";
+        const desk = deskOf();
+        // With a dark ink the window of page 46 is closer, so its foot row lies higher on the desk.
+        const foot = closer() ? "27%, transparent 37%" : "16%, transparent 26%";
+        const layers = {
+          phones: over(desk.over, wash.phones, "$"),
+          card:
+            over(desk.over, wash.cardTop, "linear-gradient(to bottom, $ 0 24%, transparent 44%)") +
+            over(desk.over, wash.cardFoot, `linear-gradient(to top, $ 0 ${foot})`),
+          panel: over(
+            C.deep,
+            pieces ? wash.panelFoot : SHADES.white.wash.panelFoot,
+            "linear-gradient(to top, $ 0 14.1%, transparent 14.8%)",
+          ),
+          poster: over(
+            C.deep,
+            wash.posterFoot,
+            "linear-gradient(to top, $ 0 9.4%, transparent 12%)",
+          ),
+        }[id];
+        return layers ? `<div class="dim ${id}">${layers}</div>` : "";
+      }
+
+      /** What a screen reader hears of a picture: the thing, whose logo stands on it, and only the words
+    that really stand there. */
+      function altOf(id, art) {
+        const says = [...new Set([...art.matchAll(/data-says="([^"]*)"/g)].map((m) => m[1]))];
+        const words = says.length
+          ? plain("use.alt.words", { words: says.join(lang === "th" ? " " : ". ") })
+          : "";
+        return esc(plain(`use.alt.${id}`, { name: b.name })) + words;
+      }
+      /** A picture: a painted scene with its artwork, seen through a window. `phone` is the window there. */
+      function pic(
+        id,
+        [x, y, w, h],
+        { k = 1, phone, phoneK, more = "", words = false, alt = true } = {},
+      ) {
+        const s = SCENES[id];
+        const paint = onDesk(id) ? deskOf() : faceOf();
+        const [px, py, pw, ph] = phone ?? [x, y, w, h];
+        const art = ART[id](k, phoneK ?? 320 / pw);
+        return html`<div
+          class="pic ${more}"
+          data-pic="${id}"
+          ${alt ? `role="img" aria-label="${altOf(id, art)}"` : ""}
+          style="--ground:${id === "papers" ? "none" : onDesk(id) ? C.signature : C.deep};--vx:${x};--vy:${y};--vw:${w};--vh:${h};--px:${px};--py:${py};--pw:${pw};--ph:${ph}"
+        >
+          <div class="canvas" style="--cw:${s.w};--ch:${s.h}">
+            ${s.file ? `<img class="photo" alt="" src="${s.file}-${paint.file}.jpg" />` : ""}
+            ${words ? dims(id) : ""} ${art}
+          </div>
+        </div>`;
+      }
+
+      /* ---------- The pages of chapter 04 ---------- */
+      /** The thing's name and, once, that it is a mockup. */
+      const caption = (title, x, y, w, more = "", up = "") =>
+        html`<div class="at cap ${up}" ${at(x, y, w)}>
+          <h2 class="hd t27">${title}</h2>
+          ${more}
+        </div>`;
+      const mockup = (more = "") => `<p class="t16">${t("use.mockup")}</p>${more}`;
+
+      /** 36. The six pictures and the symbol. The node on the board shows the same sheet. */
+      const TILES = [
+        ["panel", 0, 0, 481, 262, [115, 118, 1050], [240, 202, 800], 288],
+        ["poster", 497, 0, 283, 540, [422, 14, 436], undefined, 170],
+        ["symbol", 796, 0, 382, 262],
+        ["phones", 0, 278, 183, 262, [208, 121, 438]],
+        ["card", 199, 278, 282, 262, [108, 98, 594]],
+        ["badge", 796, 278, 183, 262, [393, 78, 494]],
+        ["sign", 995, 278, 183, 262, [152, 62, 468]],
+      ];
+      function tiles() {
+        const paint = pieces
+          ? { ground: "signature", ink: C["on-signature"] }
+          : { ground: "white", ink: C.ink };
+        return html`<div
+          class="tiles"
+          role="img"
+          aria-label="${esc(plain("use.alt.sheet", { name: b.name }))}"
+        >
+          ${TILES.map(([id, x, y, w, h, win, near = win, wide = 110]) => {
+            const box = `--area:${id};--x:${x};--y:${y};--w:${w};--h:${h}`;
+            if (id !== "symbol")
+              return `<div class="tile" data-tile="${id}" style="${box}">${pic(id, [win[0], win[1], win[2], (win[2] * h) / w], { k: w / win[2], phone: [...near, (near[2] * h) / w], phoneK: wide / near[2], alt: false })}</div>`;
+            return `<div class="tile f g-${paint.ground} ${!pieces || alike(C.signature, C.canvas) ? "box" : ""}" data-tile="symbol" style="${box};container-type:inline-size"><div class="field-of" style="--fw:${w};--fh:${h}">${alone(w, h, [92, 34, 330])}</div></div>`;
+          })}
+        </div>`;
+      }
+      function glance(p) {
+        return page(
+          p,
+          "g-canvas",
+          four("canvas"),
+          html`${tiles()}
+            <div class="at up t16" ${at(51, 704, 1178)}>
+              <h2 class="b t18 beside">${t("page.glance")}</h2>
+              <p class="mute beside">${t("use.mockup")}</p>
+            </div>`,
+        );
+      }
+
+      /** 41. Two phones on the colour: the logo on one, the icon on a home screen on the other. */
+      function phones(p) {
+        const ground = "signature";
+        return page(
+          p,
+          `g-${ground}`,
+          four(ground),
+          html`${pic("phones", SHEET, { words: true, more: "only-sheet" })}
+          ${caption(t(symbol() ? "page.phones" : "page.phone"), 51, 346, 196, mockup())}
+          ${pic("phones", [0, 0, 1, 1], { k: 0.8, more: "only-phone", phone: [240, 106, 374, 634] })}
+          ${pic("phones", [0, 0, 1, 1], { k: 0.8, more: "only-phone", phone: [667, 106, 374, 634] })}`,
+        );
+      }
+
+      /** 43, 44, 48. One photograph over the whole page. */
+      const scenePage = (p, id, cap, phone) =>
+        page(p, "g-photo", four("photo"), html`${pic(id, SHEET, { words: true, phone })}${cap}`);
+      function poster(p) {
+        return scenePage(
+          p,
+          "poster",
+          caption(t("page.poster"), 51, 700, 330, mockup(), "up"),
+          [424, 60, 432, 690],
+        );
+      }
+      function panel(p) {
+        return scenePage(
+          p,
+          "panel",
+          caption(t("page.panel"), 51, 398, 186, mockup()),
+          [214, 226, 852, 390],
+        );
+      }
+      function badge(p) {
+        const more = `<p class="t16">${t("use.noName")}</p>`;
+        return scenePage(
+          p,
+          "badge",
+          caption(t("page.badge"), 51, 346, 330, mockup(more)),
+          [424, 60, 432, 730],
+        );
+      }
+
+      /** 45. The brand's picture, and the card people see when the site is shared. */
+      function pictureShare(p) {
+        const site = hostOf(b.website);
+        const sky = has.picture ? MOOD[key()] : null;
+        const w = site ? 420 : 1178;
+        const ground = pieces ? "signature" : "white";
+        const line = !sky && (!pieces || alike(C.signature, C.canvas)) ? "box" : "";
+        const title = shareTitle();
+        const card = (body) =>
+          html`<div class="at share f g-white box soft" ${at(590, 168, 639, 464)}>${body}</div>`;
+        return page(
+          p,
+          "g-canvas",
+          four("canvas"),
+          html`<div class="at frame f g-${ground} ${line}" ${at(51, 102, w, 530)}>
+              ${sky ? sky.art : `<div class="field-of" style="--fw:${w};--fh:530">${symbol() ? put(site ? 62 : 560, site ? 96 : -120, site ? 520 : 770, site ? 520 : 770, piece(`${key()}-symbol`, "mark")) : put(w * 0.14, 130, w * 0.72, 270, logoOn(w * 0.72, 270))}</div>`}
+            </div>
+            <div class="at cap" ${at(51, 646, site ? 500 : 900)}>
+              <h2 class="b t18">${site ? `${fig("picture", 1)} ` : ""}${t("use.picture")}</h2>
+              <p class="t16 mute">
+                ${t(sky ? "use.fromMood" : pieces ? "use.flat" : "ground.asDrawn")}
+              </p>
+            </div>
+            ${
+              site
+                ? html`${card(
+                      html`<div class="top f g-${pieces ? "dark" : "white"}">
+                          <div class="field-of" style="--fw:639">
+                            ${symbol() ? `<div style="color:${C["signature-dark"]}">${put(262, -34, 470, 470, piece(`${key()}-symbol`, "mark"))}</div>` : ""}
+                            ${pieces ? put(32, symbol() ? 226 : 82, symbol() ? 210 : 575, symbol() ? 76 : 170, logoOn(symbol() ? 210 : 575, symbol() ? 76 : 170, 1, symbol() ? "xMinYMid" : "xMidYMid")) : put(120, 32, 399, 270, logoOn(399, 270))}
+                          </div>
+                        </div>
+                        <div class="under-top ${pieces ? "" : "rule"}">
+                          <p
+                            class="hd ans"
+                            lang="${isThai(title) ? "th" : "en"}"
+                            style="--s:${whole1(title, { ...SHARE_TITLE, steps: [27, 24, 21, 18] }) ?? 18};--lh:${leadOf(title)}"
+                          >
+                            <bdi>${title === b.name ? nameRuns(title) : runs(title)}</bdi>
+                          </p>
+                          <p class="t21 mute">${esc(site)}</p>
+                        </div>`,
+                    )}
+                    <div class="at cap" ${at(590, 646, 639)}>
+                      <h3 class="b t18">${fig("picture", 2)} ${t("use.share")}</h3>
+                      <p class="t16 mute">${t("use.shareNote")}</p>
+                    </div>`
+                : ""
+            }`,
+        );
+      }
+
+      /** 46. Two photographs, square at the seam: a card on the colour, a sign on a dark wall. */
+      function cardSign(p) {
+        const sunk = alike(C.signature, "#16151D");
+        return page(
+          p,
+          "g-signature",
+          ["signature", "photo", "signature", "photo"],
+          html`<div class="halves">
+            <div class="half f g-signature">
+              ${pic("card", closer() ? [110.5, 0, 527.8, 659.8] : [80, 0, 640, 800], { words: true, phone: [96, 214, 600, 380] })}
+              ${caption(t("use.card"), 51, 98, 300, mockup())}
+            </div>
+            <div class="half f g-photo ${sunk ? "edge" : ""}">
+              ${pic("sign", [80, 0, 640, 800], { words: true, phone: [96, 150, 600, 460] })}
+              ${caption(t("use.sign"), 51, 98, 300)}
+            </div>
+          </div>`,
+          { room: 500, last: 500 },
+        );
+      }
+
+      /** 47. The drawn papers on the dark ground. */
+      function papers(p) {
+        return page(
+          p,
+          "g-deep ground-table",
+          four("deep"),
+          html`${pic("papers", [0, 0, 1280, 800], { more: "only-sheet" })}
+          ${caption(t("page.papers"), 51, 704, 560, `<p class="t16 mute">${t("use.drawn")}</p>`, "up")}
+          ${pic("papers", [0, 0, 1, 1], { more: "only-phone", phone: [70, 110, 641, 540] })}
+          ${pic("papers", [0, 0, 1, 1], { more: "only-phone", phone: [748, 122, 424, 540] })}`,
+        );
+      }
+
+      /* ---------- The node and its viewer ----------
+   The sheet at the width it has on the board, then the six pictures at the size the viewer gives
+   them in a window of 1280 by 800. On the real components: node-board.jpg and viewer.jpg. */
+      const VIEWS = [
+        [
+          "phones",
+          SHEET,
+          [
+            [240, 106, 374, 634],
+            [667, 106, 374, 634],
+          ],
+        ],
+        ["poster", SHEET, [[424, 60, 432, 690]]],
+        ["panel", SHEET, [[214, 226, 852, 390]]],
+        ["card", [0, 150, 800, 500], [[96, 214, 600, 380]]],
+        ["sign", [0, 131, 800, 500], [[96, 150, 600, 460]]],
+        ["badge", SHEET, [[424, 60, 432, 730]]],
+      ];
+      function nodePart() {
+        // It waits for the two; with them it rests on what the sheet shows, so on the idea too.
+        const two = list(["logo-mark", "color"]);
+        const rests = list([...(has.idea ? ["core-idea"] : []), "logo-mark", "color"]);
+        const card = (body) =>
+          `<p class="node-name">${word("node.in-use")}</p><div class="node-card">${body}</div>`;
+        if (state === "open")
+          return card(`<p class="node-note">${esc(word("inUse.waits", { nodes: two }))}</p>`);
+        const mark = {
+          draft: `<p class="node-note"><b>${word("by.ai")}</b> ${esc(word("waits", { nodes: rests }))}</p>`,
+          check: `<p class="node-note"><b class="old">${word("inUse.changed")}</b> ${esc(word("goOnAt", { node: word("node.logo-mark") }))}</p>`,
+        }[state];
+        const names = {
+          phones: symbol() ? "page.phones" : "page.phone",
+          poster: "page.poster",
+          panel: "page.panel",
+          card: "use.card",
+          sign: "use.sign",
+          badge: "page.badge",
+        };
+        const shown = VIEWS.map(
+          ([id, w, near], i) =>
+            html`<figure>
+              <div class="bk-room">
+                <div class="bk">
+                  <div class="bk-page view">
+                    ${pic(id, w, { k: 1280 / w[2], more: "only-sheet" })}
+                    ${near.map((phone) => pic(id, w, { k: 1280 / w[2], more: "only-phone", phone }))}
+                  </div>
+                </div>
+              </div>
+              <figcaption>
+                <b>${plain(names[id])}</b><br />${plain("use.mockup")}<span
+                  >${word("inUse.count", { page: i + 1, count: VIEWS.length })}</span
+                >
+              </figcaption>
+            </figure>`,
+        );
+        return html`${card(
+            html`<div class="node-sheet bk">${tiles()}</div>
+              ${mark ?? ""}
+              <p class="node-note">${plain("use.mockup")}</p>`,
+          )}
+          <p class="node-name">${esc(word("inUse.of", { name: b.name }))}</p>
+          <div class="views">${shown}</div>`;
+      }
+
+      /* ---------- The mock's own bar and the long page ---------- */
+      const book = document.getElementById("book");
+      const NAMES =
+        "signature on-signature signature-dark on-signature-dark canvas ink grey line hair dark deep on-dark grey-on-dark hair-on-dark logo";
+      const PICKS = {
+        brand: Object.keys(BRANDS),
+        lang: ["th", "en"],
+        state: ["settled", "draft", "check", "open"],
+        cut: ["pieces", "none"],
+        idea: ["there", "none"],
+        message: ["none", "there"],
+        picture: ["none", "there"],
+        scene: ["painted", "wait"],
+      };
+      function draw() {
+        const asked = Object.fromEntries(new URLSearchParams(location.search));
+        const pick = Object.fromEntries(
+          Object.entries(PICKS).map(([k, all]) => [k, all.includes(asked[k]) ? asked[k] : all[0]]),
+        );
+        const root = document.documentElement;
+        root.dataset.brand = pick.brand;
+        b = BRANDS[pick.brand];
+        if (!PICKS.lang.includes(asked.lang)) pick.lang = b.lang;
+        lang = pick.lang;
+        state = pick.state;
+        pieces = pick.cut !== "none";
+        has = {
+          idea: pick.idea === "there",
+          message: pick.message === "there",
+          picture: pick.picture === "there",
+        };
+        root.lang = lang;
+        root.dataset.colour = state === "open" ? "none" : "";
+        root.dataset.scene = pick.scene;
+        // Read through a painted element, so a value that points at another one comes back as a hex.
+        const probe = document.body.appendChild(document.createElement("i"));
+        const hexAt = (name) => {
+          probe.style.color = `var(--bk-${name})`;
+          const [r, g, bl] = getComputedStyle(probe).color.match(/\d+/g).map(Number);
+          return `#${[r, g, bl].map((v) => v.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+        };
+        C = Object.fromEntries(NAMES.split(" ").map((name) => [name, hexAt(name)]));
+        probe.remove();
+        // The nine pages of this card, then the contents page, whose fourth column is now chapter 04.
+        const shown = [...PAGES.filter((page) => page.section === "inUse"), PAGES[1]];
+        book.innerHTML = shown
+          .map((record) => {
+            const s = stateOf(record);
+            const node = s.opens;
+            return html`<div class="item" data-item="${record.id}">
+              <div class="bk-room">
+                <div class="bk">${s.mark === "open" ? asks(record) : record.draw(record)}</div>
+              </div>
+              ${node ? `<div class="under"><button type="button">${esc(word("open", { node: word(`node.${node}`) }))}</button></div>` : ""}
+            </div>`;
+          })
+          .join("");
+        document.querySelector(".node-mock")?.remove();
+        book.insertAdjacentHTML("afterend", `<section class="node-mock">${nodePart()}</section>`);
+        for (const field of document.querySelectorAll("[data-pick]"))
+          field.value = pick[field.dataset.pick];
+        root.dataset.ready = "1";
+      }
+      for (const field of document.querySelectorAll("[data-pick]")) {
+        field.addEventListener("change", () => {
+          const next = new URLSearchParams(location.search);
+          next.set(field.dataset.pick, field.value);
+          window.history.replaceState(null, "", `?${next}`);
+          draw();
+        });
+      }
+      const FONTS = ["400", "500", "600"].flatMap((w) => [
+        [`${w} 20px Sarabun`, "กขเช้า"],
+        [`${w} 20px Anuphan`, "กขเช้า"],
+        [`${w} 20px Inter`, "Aa"],
+      ]);
+      Promise.all(FONTS.map(([font, text]) => document.fonts.load(font, text))).then(draw);
+    </script>
+  </body>
+</html>

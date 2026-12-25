@@ -688,6 +688,63 @@ export const bookSet = (text: string, box: BookBox, name?: string): BookText =>
 export const bookSetIn = (text: string, room: BookRoom, name?: string): BookText =>
   setOf(text, room, name, { leadOf: bookLeadOf, phoneSteps: BOOK_PHONE_STEPS });
 
+/**
+ * The boxes of the brand's words on a thing (ORV-371 design section 5), in units of the scene's
+ * canvas. `Alone` is the form with no symbol: the idea alone on the right screen of page 41, and
+ * beside a name that is the logo on page 44. A line under `BOOK_THING_MIN` where a thing is shown
+ * small is left out there.
+ */
+export const BOOK_THING_BOXES = {
+  phonesIdea: { steps: [27, 25, 23, 21, 19, 17, 16], width: 216, height: 118 },
+  phonesIdeaAlone: { steps: [44, 40, 36, 32, 28, 25, 22, 20, 18], width: 214, height: 300 },
+  posterIdea: { steps: [56, 50, 46, 42, 38, 34, 31, 28, 25, 22, 20], width: 300, height: 160 },
+  panelIdea: { steps: [66, 62, 57, 52, 47, 43, 39, 35, 31, 28, 25], width: 312, height: 232 },
+  panelIdeaAlone: { steps: [66, 62, 57, 52, 47, 43, 39, 35, 31, 28, 25], width: 400, height: 232 },
+  /** What the share card says, and whether the core idea or the name says it. */
+  shareTitle: { steps: [27, 24, 21], width: 575, height: 76 },
+} as const;
+/** The name under the app icon: one size, whole, in as many lines as it takes. */
+export const BOOK_THING_NAME = { steps: [16], width: 234, height: 400, phoneHeight: 400 } as const;
+export const BOOK_THING_MIN = { sheet: 14, phone: 13 } as const;
+
+export type BookThingBox = { steps: readonly number[]; width: number; height: number };
+
+/**
+ * `thing-words-1`: a sentence stands whole on a thing, at the first step at which every word and
+ * every short Thai phrase fits the line and all lines fit the box; null where the last step does
+ * not hold it. Nothing on a thing is cut.
+ */
+export function bookWholeOf(text: string, box: BookThingBox, name?: string): BookText | null {
+  const { steps, width, height } = box;
+  const leading = bookLeadOf(text);
+  const maxEm = (width / Math.min(...steps)) * LINE_SHARE;
+  const phrases = phrasedOf(text, name, maxEm);
+  const { size, fits, starts } = fit(text, phrases, name, maxEm, {
+    steps,
+    width,
+    height,
+    lead: leading,
+    face: "heading",
+    stretchEm: STRETCH_EM.sheet,
+  });
+  if (!fits) return null;
+  return {
+    text,
+    lang: isThai(text) ? "th" : "en",
+    size,
+    leading,
+    phoneSize: null,
+    maxLines: null,
+    cut: false,
+    high: highOf(phrases),
+    // A thing is a picture: its lines are the same on the phone, only smaller.
+    runs:
+      phrases === null
+        ? [runsOf(text, name, maxEm)]
+        : phraseRunsOf(phrases, true, "heading", maxEm, { sheet: starts, phone: starts }),
+  };
+}
+
 /** The brand's name as a heading of the older sheet. It is never cut. */
 export function bookName(name: string): BookText {
   const set = bookSet(name, "name");

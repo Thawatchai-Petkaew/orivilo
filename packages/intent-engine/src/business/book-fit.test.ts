@@ -21,6 +21,10 @@ import {
   bookNote,
   bookWordRow,
   type BookRoom,
+  BOOK_THING_BOXES,
+  BOOK_THING_MIN,
+  BOOK_THING_NAME,
+  bookWholeOf,
 } from "./book-fit";
 import { bookLineStartsOf, bookPhrasesOf, bookStretchesOf } from "./thai-phrases";
 
@@ -958,5 +962,37 @@ describe("the typed name of the page of don'ts", () => {
 describe("the dark scene's idea", () => {
   it("goes down to 34, 30 and 27", () => {
     expect(BOOK_PAGE_BOXES.darkIdea.steps.slice(-4)).toEqual([38, 34, 30, 27]);
+  });
+});
+
+// ORV-371 design section 5: `thing-words-1`.
+describe("thing-words-1, a sentence on a thing", () => {
+  it("holds the boxes and steps of the design", () => {
+    expect(BOOK_THING_BOXES).toEqual({
+      phonesIdea: { steps: [27, 25, 23, 21, 19, 17, 16], width: 216, height: 118 },
+      phonesIdeaAlone: { steps: [44, 40, 36, 32, 28, 25, 22, 20, 18], width: 214, height: 300 },
+      posterIdea: { steps: [56, 50, 46, 42, 38, 34, 31, 28, 25, 22, 20], width: 300, height: 160 },
+      panelIdea: { steps: [66, 62, 57, 52, 47, 43, 39, 35, 31, 28, 25], width: 312, height: 232 },
+      panelIdeaAlone: {
+        steps: [66, 62, 57, 52, 47, 43, 39, 35, 31, 28, 25],
+        width: 400,
+        height: 232,
+      },
+      shareTitle: { steps: [27, 24, 21], width: 575, height: 76 },
+    });
+    expect(BOOK_THING_NAME).toMatchObject({ steps: [16], width: 234 });
+    expect(BOOK_THING_MIN).toEqual({ sheet: 14, phone: 13 });
+  });
+
+  it("stands whole at a step, never cut", () => {
+    const set = bookWholeOf("Lunch you can hear", BOOK_THING_BOXES.posterIdea);
+    expect(set).toMatchObject({ cut: false, maxLines: null, lang: "en" });
+    expect(BOOK_THING_BOXES.posterIdea.steps).toContain(set?.size);
+  });
+
+  it("is null where the last step does not hold it", () => {
+    expect(bookWholeOf("lunch ".repeat(60).trim(), BOOK_THING_BOXES.posterIdea)).toBeNull();
+    // One word wider than the line at the smallest step, however few the lines.
+    expect(bookWholeOf("W".repeat(30), BOOK_THING_BOXES.posterIdea)).toBeNull();
   });
 });

@@ -609,6 +609,22 @@ Not a Status condition, but named in section 5 of the exit test result addition 
 
 Confirmation: `grep -n "^- Status: accepted" docs/adr/0018-image-generation-provider.md` finds the Status line; `git log --oneline origin/develop` shows PR 282, PR 284 and PR 288 merged; Part A's tests, named in section 1 of the addition of 2026-12-07 (ORV-339), run in `pnpm test` on `develop`, and the G3 packet of slice S3 reports them as spec row 10's Check names. Part B, and the two "not shown" settings, not confirmed yet; follow-up: the touchpoints story for Part B, and a further dated line under the live check addition if the owner answers other than the default.
 
+## Addition, 2026-12-24 (ORV-371): our own blank scenes enter the product, repainted and filled by code
+
+- Status: accepted on 2026-12-24, G2 passed by Claude under the owner's POC delegation (ADR 0012 decision 4). The owner chose the look of the in-use pages from pictures on the same day (ORV-361).
+- Design: `docs/specs/ORV-371/spec.md`.
+
+The customer's Brand Book shows the brand in use on phones, a poster, a station panel, a card, a sign and a badge. Six blank scenes for these exist. They were made once for ORIVILO's own book, each with its prompt, tool, date and terms on record (`packages/design-system/.storybook/static/orv-274/`).
+
+- **No image job runs for a brand.** Code moves the scene's one violet to the brand's colour and lays the piece of the logo (the ORV-375 addition of the same date) on its face by four measured corners. The same brand always gives the same picture. Nothing new is stored and nothing is sent anywhere.
+- **The `mockup-image` job stays closed.** The rule that no mockup is shown to a person until Part B of the addition of 2026-12-07 (ORV-339) ships is about pictures a model makes of a customer's brand. This addition does not open it.
+- **What may enter:** only a scene with its record, whose face can be covered whole, with no text, mark, person or product of anyone on it.
+- **The label stays.** Each picture says "A mockup, not a photo of a real thing". The scene's maker and terms stand in its record, not on the page.
+
+**Not chosen.** One new scene per brand from an image model: it costs money for each brand and draws its own logo. A stock photograph: its licence would have to cover every customer's book.
+
+Confirmation: not confirmed yet; follow-up: PR 1 of ORV-371, where the tests fail when a grey pixel moves, when a flat violet face does not land on the brand's colour, or when a corner of the logo leaves the face.
+
 ## Addition, 2026-12-24 (ORV-368): logo drafts drawn from draft values, in a run whose cost was shown at the form
 
 - Status of this addition: proposed by the architect on `docs/specs/ORV-368/spec.md` v1, pending G2 under the owner's POC delegation (ADR 0012 decision 4). The owner's direction it serves: the AI runs on to the Brand Book, and the form shows the cost of the whole run, the four pictures included (ORV-360 comment 11489). The Status line, decisions 1 to 7 and the additions above stay as written; this addition says how the lines it names read from this date.
