@@ -49,7 +49,7 @@ Personality and core idea, the two answers in the person's own words.
 **The slot**
 
 - Pill and two lines as today. Then **the buttons in a row of their own**, 12 px under the lines, 8 px apart, from the start edge, and they wrap. Beside the lines two buttons would leave the words 14 px at 360 px. Every other slot keeps its one button at the end.
-- First `panel.keep`, "ใช้ตามเดิม"; on core idea then `panel.draftAgain` with its price. Both `secondary` `sm`. Personality has `keep` alone, and its card says `mark.look`.
+- First `panel.keep`, "ใช้ของเดิมต่อ"; on core idea then `panel.draftAgain` with its price. Both `secondary` `sm`. Personality has `keep` alone, and its card says `mark.look`.
 - `keep` loads while it is saved. Then the slot says the settled line with its check, the row is gone, and focus goes to the step's scroll region. A refusal stands under the lines in the danger ink, and the button stays.
 - No `keep` while the step's own editor is open: there, Save with the same words does it and closes the editor.
 - On the board and in the list nothing is new until the press: the pill, then the settled line.
@@ -118,7 +118,7 @@ The Thai of that button is "ใช้ข้อนี้", as on every other draf
 | `business.run.notStoppedLine`       | AI ยังร่างอยู่ แต่หน้านี้จะไม่เริ่มขั้นใหม่ ลองกดหยุดอีกครั้ง                       | AI is still drafting, but this page starts no new step. Press Stop again.                                            |
 | `business.run.lineNotStopped`       | ยังหยุดไม่ได้ AI ยังร่างอยู่                                                        | Could not stop, AI is still drafting                                                                                 |
 | `business.run.retryCost`            | ลองอีกครั้ง ราว {amount}                                                            | Try again, about {amount}                                                                                            |
-| `business.panel.keep`               | ใช้ตามเดิม                                                                          | Keep it as it is                                                                                                     |
+| `business.panel.keep`               | ใช้ของเดิมต่อ                                                                       | Keep it as it is                                                                                                     |
 | `business.panel.newIdeas`           | AI ร่างแนวคิดใหม่ไว้ใต้คำตอบของคุณแล้ว                                              | New ideas from AI are under your answer                                                                              |
 | `business.coreIdea.newIdeas`        | AI ร่างใหม่ตามขั้นก่อนหน้าที่เปลี่ยนไป ข้อที่เลือกจะแทนของเดิม                      | Drafted again by AI to fit the step that changed. The one you pick replaces yours.                                   |
 | `business.intake.lostTitle`         | อาจบันทึกไปแล้ว                                                                     | This may already be saved                                                                                            |
