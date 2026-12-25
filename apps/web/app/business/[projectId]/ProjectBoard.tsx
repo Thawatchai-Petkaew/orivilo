@@ -260,8 +260,13 @@ export function ProjectBoard({
     setPressed({ step });
     try {
       const outcome = await ask(step);
-      setPressed(outcome.ok ? null : { step, refused: outcome });
-      if (outcome.ok) router.refresh();
+      // One update with the view of the claimed step, so the pressed button never goes idle between.
+      if (outcome.ok) {
+        asTransition(() => {
+          router.refresh();
+          setPressed(null);
+        });
+      } else setPressed({ step, refused: outcome });
     } catch {
       setPressed({ step, refused: "rejected" });
     }
@@ -323,6 +328,7 @@ export function ProjectBoard({
         return;
       }
       // The step stays "drafting" until the view of the claimed step has arrived: one update with it.
+      // What a brand draft stops at is the run's, one record for both steps, so the view ends it.
       asTransition(() => {
         router.refresh();
         setEntered((all) => withoutStep(all, from));
@@ -385,6 +391,9 @@ export function ProjectBoard({
             pressed?.refused === undefined
               ? undefined
               : { step: pressed.step, line: refusedLine(pressed.refused) },
+          // A refusal is over only when the step it is for closes (D23).
+          onClosed: (step) =>
+            setPressed((now) => (now?.refused !== undefined && now.step === step ? null : now)),
           onStop: brand.stop,
           onGo: brand.goOn,
           onOffer: brand.offer,
@@ -399,7 +408,6 @@ export function ProjectBoard({
         onDraft,
         onDismiss: () => {
           closed.current += 1;
-          setPressed((now) => (now?.refused === undefined ? now : null));
           // A request still running keeps its state, so a reopened viewer shows it busy.
           setLast(last?.kind === "running" ? last : null);
         },

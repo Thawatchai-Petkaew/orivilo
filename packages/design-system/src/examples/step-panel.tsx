@@ -112,7 +112,16 @@ export function StepBody({ label, children }: { label: string; children: ReactNo
       const line = added
         .map((node) => (node.matches(FAILURE) ? node : node.querySelector(FAILURE)))
         .find((found) => found !== null);
-      if (line) revealFailure(region, line);
+      if (!line) return;
+      revealFailure(region, line);
+      // A button the scroll took out of view gives up the focus, so no Enter presses it unseen.
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLButtonElement &&
+        region.contains(active) &&
+        !standsInView(region, active)
+      )
+        region.focus({ preventScroll: true });
     });
     // A stored line becomes this visit's by gaining the mark, with no new element.
     watch.observe(root, { childList: true, subtree: true, attributeFilter: [FAILURE_ATTRIBUTE] });
@@ -150,6 +159,7 @@ export function StepFoot({
   const m = useMessages();
   if (step.kind === "next" && step.node === shown) return null;
   if (step.kind !== "next" && guidebookHref === undefined) return null;
+  if (editing) return null;
   const done =
     (PATH_NODES as readonly string[]).includes(shown) &&
     pathStateOf(view, step, shown as PathNodeId) === "done";

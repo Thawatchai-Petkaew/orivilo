@@ -192,6 +192,7 @@ type RunControls = {
   onGo: () => void;
   onOffer: (steps: string[]) => void;
   onStep: (step: string) => void;
+  onClosed?: (step: string) => void;
 };
 type Controls = {
   pending: "saving" | "drafting" | null;
@@ -1314,6 +1315,19 @@ describe("the run on the board", () => {
     await settleMicrotasks();
     expect(runStep).toHaveBeenCalledTimes(2);
     expect(runOf().failure).toBeUndefined();
+  });
+});
+
+// ORV-374 D23: a refusal stays until the step it belongs to closes.
+describe("a refusal and the step that closes", () => {
+  it("is dropped only when its own step closes", async () => {
+    runStep.mockResolvedValue(failed({ error: "forbidden", code: "FORBIDDEN" }));
+    elementOf("en").run.onStep("brand");
+    await settleMicrotasks();
+    elementOf("en").run.onClosed?.("positioning");
+    expect(elementOf("en").run.failure?.step).toBe("brand");
+    elementOf("en").run.onClosed?.("brand");
+    expect(elementOf("en").run.failure).toBeUndefined();
   });
 });
 

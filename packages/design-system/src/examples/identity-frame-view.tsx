@@ -30,6 +30,7 @@ import {
   untabbed,
 } from "./foundation-parts";
 import type { FoundationControls, FoundationEditor } from "./foundation-view";
+import { revealSubject } from "./step-panel";
 
 /**
  * The Brand personality view and its editor (ORV-291 design section 6, `identity-frame-1`). Two
@@ -185,6 +186,10 @@ export function IdentityFrameView({
     };
     if (focus.target === "arrived") focusArrived(target());
     else target()?.focus();
+    // The person's own form is read from its top, so its first question stands above the field.
+    const region = editorBox.current?.closest<HTMLElement>('[role="region"]');
+    if (focus.target === "person" && region && editorBox.current)
+      revealSubject(region, editorBox.current);
   }, [focus]);
 
   const held =
@@ -222,6 +227,8 @@ export function IdentityFrameView({
     if (busy) return;
     setShown([]);
     setDismissed(false);
+    // What was said about the press before is over: the form opens at its first question.
+    controls?.onDismiss?.();
     controls?.onEditor(next);
     setFocus({ target: "person" });
   };
