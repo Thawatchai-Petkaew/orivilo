@@ -323,3 +323,12 @@ Points 1 to 9 and the additions above stay as written. The `chat` row of point 2
 - **Not chosen.** A server action, because Next.js sends them one at a time and an answer would hold up every save. Strict JSON, because half an object cannot be shown while it is written. Earlier answers as turns of the assistant, because the browser holds them and could change them.
 
 Confirmation: not confirmed yet; follow-up: a knowledge entry on the form of OpenRouter's stream (where usage and errors arrive) before the client is built; PR 1 of ORV-369, where `chat.test.ts` › "untrusted input" asserts the request's contents and `route.test.ts` asserts one call, one usage row after a stop, and no write but that row and the limit's counter; `chat-eval.test.ts` on the recorded set; the `security` review of that PR; and a staging walk that sees the answer arrive in pieces.
+
+## Addition, 2026-12-25 (ORV-388): the job `node-change`
+
+- Status: proposed in `docs/specs/ORV-388/tech.md` section 15; G1 and G2 passed under the owner's POC delegation (ADR 0012 decision 4). PR B of ORV-388 adds the pairs of the closed list, their conditions and the press this job counts as.
+- Design: `docs/specs/ORV-388/tech.md`, sections 4 and 9.
+
+The job `node-change` drafts one new value for one node of the board, when a person asks the chat for a change. Pinned to `anthropic/claude-sonnet-5.5` through OpenRouter, zero data retention, no data collection, one call, no fallback, its own limit (20 an hour and 60 a day for each person) beside the workspace's spend cap. Its result is stored and shown as a proposal, and reaches the board only through a person's press. `scripts/probe/openrouter-change-record.mjs` may call Anthropic directly for trials with made-up brands, under the conditions of the recorders named before it; the run that counts goes through OpenRouter.
+
+Confirmation: not confirmed yet; follow-up: PR A of ORV-388, where `openrouter.test.ts` pins `AI_MODELS["node-change"]` and `change-draft.test.ts` › "untrusted input" asserts the request's contents and its single call, and the evaluation set of the job; the limit, the spend cap and the press with PR B; the `security` review of both.

@@ -88,6 +88,10 @@ describe("the change exports", () => {
     "shownOf",
     "boardDiff",
     "previewOf",
+    "draftChange",
+    "storedChangeSchema",
+    "NodeChangeRefused",
+    "CHANGE_MAX_TOKENS",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });

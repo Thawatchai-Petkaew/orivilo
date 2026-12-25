@@ -1,6 +1,6 @@
 // ORV-359 (docs/specs/ORV-359/tech.md): the direct Anthropic Messages API path of the evaluation
-// recorders (business-read, interpret, positioning-draft, from ORV-362 brand-draft and, from
-// ORV-369, chat), and only of them (`direct-scope-1`). Nothing under apps/ or packages/
+// recorders (business-read, interpret, positioning-draft, from ORV-362 brand-draft,
+// from ORV-369 chat and, from ORV-388, node-change), and only of them (`direct-scope-1`). Nothing under apps/ or packages/
 // imports this file. It opens no environment file: the recorder hands it the `env` it was given.
 // An answer is untrusted data: its text is handed to the engine's checks, and only ids, the stop
 // reason and token counts go into the summary.
@@ -169,7 +169,8 @@ export function parseDirectArgs(argv, caseIds, pinned) {
  * at `--out` and nowhere else. `sonnetEstimate` is the recorder's per-case estimate for Sonnet, in
  * millionths, and `sonnetWorst`, when given, its worst case. `runCase(testCase, complete, model)`
  * returns the recorder's own outcome word, or `{ outcome, ...fields }` to add fields to the case's
- * entry, which must hold no answer text. `stopped`, when given, is asked after each case: a line
+ * entry, which must hold no answer text. `maxTokens` is one bound, or a function that gives a case
+ * its own. `stopped`, when given, is asked after each case: a line
  * ends the run there, with no summary.
  */
 export async function runDirect({
@@ -224,7 +225,7 @@ export async function runDirect({
       model,
       fetch,
       signal: () => AbortSignal.timeout(abortMs),
-      maxTokens,
+      maxTokens: typeof maxTokens === "function" ? maxTokens(testCase) : maxTokens,
       onAnswer: (seen) => {
         answer = seen;
       },

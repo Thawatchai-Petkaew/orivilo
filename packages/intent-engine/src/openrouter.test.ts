@@ -336,8 +336,9 @@ describe("the request openRouterComplete sends (ORV-160 rows 9 to 16, 23, 24)", 
       "business-read": "anthropic/claude-sonnet-5.5",
       "positioning-draft": "anthropic/claude-sonnet-5.5",
       "brand-draft": "anthropic/claude-sonnet-5.5",
+      "node-change": "anthropic/claude-sonnet-5.5",
     });
-    expect(Object.keys(AI_MODELS)).toHaveLength(9);
+    expect(Object.keys(AI_MODELS)).toHaveLength(10);
   });
 
   it("ORV-284 anthropic-jobs-1: every analysis job is on an Anthropic model, the image job is not", () => {

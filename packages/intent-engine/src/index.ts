@@ -54,6 +54,7 @@ export * from "./business/chat-board";
 export * from "./business/chat";
 export * from "./business/change";
 export * from "./business/board-diff";
+export * from "./business/change-draft";
 // Not `export *`: the image request (`requestImage`, `imageRequestBody`, `OPENROUTER_IMAGES_URL`)
 // stays inside the engine, so the app reaches the model only through `runLogoRound` (`logo-round-1`).
 export {
