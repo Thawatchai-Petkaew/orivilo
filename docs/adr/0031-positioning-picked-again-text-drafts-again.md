@@ -21,7 +21,7 @@ ADR 0029 already lets the name, the personality and the core idea be saved again
 ## Decision
 
 1. An agreed positioning can be picked, edited or written again. Each is a new row, and the newest row is the value. Earlier rows stay. The unique index goes.
-2. The same choice sent again writes no row. A skip never replaces an agreed positioning.
+2. On the same answers, the same choice sent again writes no row. On the newest answers, a skip never replaces an agreed positioning.
 3. A text draft can be made again on unchanged answers, but only by a person's press. Each is a new row, and the newest one on the present basis is the one the board shows. The unique index becomes a plain one.
 4. The run after the form never pays twice for the same basis: its step answers the draft that is stored. The door reads from the stored claim of the step whether a person's press stands behind the call, and has no field of its own for it. The claim holds what the page said when it asked for the step (`by`). So it keeps the run of an honest page from paying twice, and it is no proof against a changed page. What bounds the money in both cases stands under Consequences.
 5. What a person picked stays until they pick again. What rested on a changed pick is marked out of date, and nothing is drafted again by itself (ADR 0029, decision 4).

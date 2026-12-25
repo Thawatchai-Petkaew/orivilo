@@ -431,11 +431,15 @@ For the review of PR B: point 1 widens to a claim of the run in a round the pers
 ## 17. Documents that change with PR S
 
 - **`docs/adr/0009-ai-through-openrouter.md`:** "one draft per intake" in the additions of 2026-11-19 (ORV-292) and 2026-12-24 (ORV-362), "one draft per intake and basis" in that of 2026-12-24 (ORV-368), and the same words in those of ORV-363 and ORV-376 (lines 220, 280, 301, 325 and 353 on ORV-376's branch). An ADR is not rewritten, so the builder of PR S adds one dated addition at its end: "'One draft per intake' and 'one draft per intake and basis' read from here on as ADR 0031, decisions 3 and 4: the run pays once for a basis, and a person's press may pay again, under `ai-read` and the spend cap each time."
-- `docs/specs/ORV-285/tech.md`: D4 and lines 28, 109, 247, 415, 463, 506. `docs/specs/ORV-285/spec.md`: line 118 ("Changing an agreed positioning is out of scope") and line 161 ("one per intake and job").
+- `docs/specs/ORV-285/tech.md`: D4 and lines 28, 109, 247, 415, 463, 506. `docs/specs/ORV-285/spec.md`: line 118 ("Changing an agreed positioning is out of scope") and line 161 ("one per intake and job"). `docs/specs/ORV-285/design.md:28` ("no control"), and in its `tech.md` also lines 128, 398 and 480.
+- `docs/specs/ORV-362/tech.md:74` ("One draft per intake holds by the existing unique key").
 - `docs/specs/ORV-368/tech.md:56` and section 15, "drafting positioning again for the same answers".
 - `docs/specs/ORV-369/tech.md`, section 12, its last point.
 - `docs/context/comfyui-canvas-reference.md:37`, on `claude/project-thread-xjnrtr`.
 - A line in each: "Changed by ADR 0031". The old text stays.
+- **`docs/adr/0018-image-generation-provider.md`,** addition of 2026-12-24 (ORV-368): "When a value of the frame later differs from the board, the logo is marked out of date" does not hold for a logo the person kept (`keep-1`). One dated addition at its end says so.
+
+**With PR B:** the same addition of ORV-368 to ADR 0009 says that the run starts each step at most once for one set of answers, held by the database. `run-again-1` ends that: a round the person began may start a step again. PR B brings one dated addition to ADR 0009 with the rule and what bounds its cost.
 
 ## 18. Known limits, and what to read again
 

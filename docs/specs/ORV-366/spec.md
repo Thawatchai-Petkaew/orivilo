@@ -49,6 +49,8 @@ Slice F of ORV-360 (`docs/specs/ORV-360/spec.md`), which closes W15, W16 (board 
 | The next step the app proposes            | "เลือกขั้นนี้ด้วยกฎ ไม่ได้ใช้ AI" / "This step was picked by rules, not by AI"                                                                                      |
 | Their own answer; their own value or text | "คำของคุณ" / "Your words"; "คุณกำหนดเอง" / "Given by you", "คุณเขียนเอง" / "Written by you"                                                                         |
 
+The rule stands in `docs/specs/ORV-360/spec.md` and says there that the whole text on trademark and ownership shows once above the logo drafts. This card adds one dated line to it: for logo drafts, row 10 here and decision 5 of ADR 0018 hold.
+
 ## What moves, and what stays
 
 Moved, never deleted (ADR 0009 point 6: a picture made by AI is labelled so, with its model id). Keys are under `business.`; where a round 3 or 4 card has rewritten a view, its text goes by the same rule.
