@@ -26,14 +26,14 @@ import { mayRead } from "./read-access";
 /**
  * The one way a browser reads a stored picture: a logo draft (`GET /api/logo-drafts/<draft id>`,
  * ORV-339 `logo-store-1`, ORV-340) and a reference picture of a board
- * (`GET /api/board-pictures/<project id>/<picture id>`, ORV-383). No signed URL exists: the handler finds the picture's row in the caller's workspace through
- * `withWorkspace` on every read, reads the object from the private bucket, checks its length, its
- * SHA-256 and its magic bytes against the row, and only then sends it, with the type the row
+ * (`GET /api/board-pictures/<project id>/<picture id>`, ORV-383). No signed URL exists: the handler
+ * finds the picture's row in the caller's workspace through `withWorkspace` on every read, reads the
+ * object from the private bucket, checks its length, its SHA-256 and its magic bytes against the row, and only then sends it, with the type the row
  * stored, `nosniff` and a content security policy that lets nothing run. The order is fixed:
  * session, approved list, read limit, id, row, Storage, integrity. An unknown id, another
  * workspace's picture, no active workspace and a non-member are the one 404 body (security rule 9).
- * The logo's limit, step name and bucket hold where a route names no other (`PictureDoor`). No id, key, URL or byte reaches a log line:
- * the boundary line carries a closed word.
+ * The logo's limit, step name and bucket hold where a route names no other (`PictureDoor`). No id,
+ * key, URL or byte reaches a log line: the boundary line carries a closed word.
  */
 
 /**
