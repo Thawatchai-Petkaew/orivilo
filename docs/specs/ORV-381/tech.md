@@ -2,7 +2,7 @@
 issue: ORV-381
 spec: docs/specs/ORV-381/spec.md v1
 adr: docs/adr/0031-positioning-picked-again-text-drafts-again.md
-version: 1
+version: 1.1
 author: strategy thread
 date: 2026-12-25
 ---
@@ -13,11 +13,11 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` (it holds ORV-367, 368 and 3
 
 ## 0. Three PRs, and when each can start
 
-| PR  | Holds                                                                               | Starts when `develop` has                                                                                             | Sections |
-| --- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------- |
-| S   | Pick again, ask again: the engine, the doors, one migration and the panel's part    | Round 1. Best after the server sides of ORV-363 and ORV-376, so that one rule covers them, and before ORV-369 slice b | 1 to 7   |
-| A   | The board's actions, the four parts, search, the picks on positioning and core idea | Round 2 (ORV-379, 380, 387, 385) and PR S                                                                             | 8 to 13  |
-| B   | Colour, logo and the mood board, and "this node and the nodes after it"             | Rounds 3 and 4 and PR A                                                                                               | 14       |
+| PR  | Holds                                                                                              | Starts when `develop` has                                                                                             | Sections |
+| --- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------- |
+| S   | Pick again, ask again: the engine, the doors, one migration and the panel's part                   | Round 1. Best after the server sides of ORV-363 and ORV-376, so that one rule covers them, and before ORV-369 slice b | 1 to 7   |
+| A   | The board's actions, the four parts, search, the tool rail, the picks on positioning and core idea | Round 2 (ORV-379, 380, 387, 385) and PR S                                                                             | 8 to 13  |
+| B   | Colour, logo and the mood board, and "this node and the nodes after it"                            | Rounds 3 and 4 and PR A                                                                                               | 14       |
 
 - **PR S can be built in the cloud.** Section 0 of `docs/specs/ORV-382/tech.md` holds here too: the migration is made again at its merge, a cloud session opens no PR and names every changed file, the guards are followed by hand, words stand in a group of their own.
 - **PR S comes before ORV-369 slice b.** Section 12 of that card's tech notes says that a second draft of a node needs the key of `business_draft` widened by a migration in slice b. PR S does it, and slice b finds it done.
@@ -232,8 +232,12 @@ ORV-372 puts "เชื่อมไปยัง" / "Connect to" before Details. 
 - **The menu:** the node's title heads it; the icon stands before the word, the key on the right. 228 to 340 px wide, padding 6 px, radius 16 px; an item's padding 8 by 10 px, radius 10 px. On the empty board: Open the Brand Book, Search, Zoom to fit, and what ORV-382 adds.
 - A long press opens it on a touch screen, as Radix gives it.
 
-## 11. The search and the shortcut sheet
+## 11. The tool rail, the search and the shortcut sheet
 
+- **The tool rail comes with this PR,** the first card that has tools for it. ORV-379 draws none and keeps 56 px free at the left edge (operations, 2026-12-25). It is `CanvasControls` with `position="side"`: upright, in the middle of the left edge and 12 px from it, with the commands that move no viewport, as `center` holds the ones that do.
+  - Here it holds search and shortcuts, and the button of the step list if ORV-379 gave that a place for the time being. ORV-382 puts select, hand and note above them, ORV-383 the picture after the note, a divider between the groups.
+  - `aria-orientation="vertical"`, one Tab stop, then ArrowUp, ArrowDown, Home and End. The name and the key of a tool stand in its tooltip, on the right.
+  - Look, from the approved prototype: padding 4 px, gap 2 px, radius 16 px; a button 32 by 32 px, radius 12 px, its icon 18 px; the tool that is on in the selection colours. So it ends 54 px from the edge.
 - **One list** when the host passes `actions`: Mod+K and Mod+F open the same one. Groups in this order: nodes ("โนด" / "Nodes"), the Brand Book once something is typed (PR B), commands. Without `actions` the two modes stay.
 - **Found by its content (row 5):** `NodeContent` gains `lines?: readonly string[]`, the texts that stand on the node in the page's language, built in `business-graph.ts` from the view: the statement, the drafts, the answers, the name, the words. The match is today's `matches` on the title, the kind and each line. The row shows the first line that matched, cut around the match.
 - **A row:** icon, name, the line that matched, and on the right the stage of a node or the key of a command.
@@ -312,21 +316,21 @@ What stands in the way today: the run claims each step once for a set of answers
 
 ## 15. Builder tasks and tests
 
-| Task | PR  | Files                                                                                                                                                   | Overlaps              |
-| ---- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| S1   | S   | `packages/intent-engine/src/business/run.ts`, `standing.ts`, `view.ts`, `foundation.ts` (`storedPayloadOf`), `chat-board.ts`, and the fixtures          | ORV-363, ORV-376      |
-| S2   | S   | `packages/db/src/schema/business.ts`, one migration with its snapshot and journal                                                                       | ORV-363, ORV-376, 370 |
-| S3   | S   | `packages/auth/src/positioning.ts`, `brand-draft.ts`, `foundation.ts`, `business.ts`                                                                    | S1, S2                |
-| S4   | S   | `apps/web/app/business/positioning-actions.ts`, `brand-draft-actions.ts`; `apps/web/server/color-door.ts`, `verbal-door.ts`                             | S1, S3                |
-| S5   | S   | `packages/design-system/src/examples/business-node-view.tsx`, `core-idea-view.tsx`, `node-mark.tsx`, the messages of both languages, stories            | S1, ORV-380           |
-| A1   | A   | `catalog/commands/canvas.yaml`, `scripts/build-commands.ts`, its generated module, `src/commands/index.ts`, `src/commands/glyphs.tsx`                   | ORV-382               |
-| A2   | A   | `canvas-board/CanvasBoard.tsx`, `context.ts`, and the seven components that read `readOnly`                                                             | A1, ORV-382, ORV-372  |
-| A3   | A   | `node-toolbar/`, `canvas-context-menu/`, `command-menu/`, `shortcut-sheet/`, `menu-item.tsx`, the `toolbar` and `menu` tokens, catalog entries, stories | A1, A2                |
-| A4   | A   | `option-pager/`, its catalog entry and stories; the pick on the text body                                                                               | ORV-380               |
-| A5   | A   | `src/examples/board-actions.ts`, `business-graph.ts` (`lines`), `business-board.tsx`, `RedrawDialog`; `ProjectBoard.tsx`                                | A2 to A4, ORV-385     |
-| B1   | B   | The picks on `NodeSwatches` and `NodeImages`, view large, download                                                                                      | ORV-363, 364, 370     |
-| B2   | B   | `run.ts` (`run-again-1`), the migration, `packages/auth/src/run.ts`, `run-actions.ts`, the second choice of the dialog                                  | ORV-369 slice b       |
-| B3   | B   | The pages of the Brand Book in the search                                                                                                               | ORV-361, ORV-366      |
+| Task | PR  | Files                                                                                                                                                                       | Overlaps              |
+| ---- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| S1   | S   | `packages/intent-engine/src/business/run.ts`, `standing.ts`, `view.ts`, `foundation.ts` (`storedPayloadOf`), `chat-board.ts`, and the fixtures                              | ORV-363, ORV-376      |
+| S2   | S   | `packages/db/src/schema/business.ts`, one migration with its snapshot and journal                                                                                           | ORV-363, ORV-376, 370 |
+| S3   | S   | `packages/auth/src/positioning.ts`, `brand-draft.ts`, `foundation.ts`, `business.ts`                                                                                        | S1, S2                |
+| S4   | S   | `apps/web/app/business/positioning-actions.ts`, `brand-draft-actions.ts`; `apps/web/server/color-door.ts`, `verbal-door.ts`                                                 | S1, S3                |
+| S5   | S   | `packages/design-system/src/examples/business-node-view.tsx`, `core-idea-view.tsx`, `node-mark.tsx`, the messages of both languages, stories                                | S1, ORV-380           |
+| A1   | A   | `catalog/commands/canvas.yaml`, `scripts/build-commands.ts`, its generated module, `src/commands/index.ts`, `src/commands/glyphs.tsx`                                       | ORV-382               |
+| A2   | A   | `canvas-board/CanvasBoard.tsx`, `context.ts`, and the seven components that read `readOnly`                                                                                 | A1, ORV-382, ORV-372  |
+| A3   | A   | `node-toolbar/`, `canvas-context-menu/`, `command-menu/`, `shortcut-sheet/`, `canvas-controls/`, `menu-item.tsx`, the `toolbar` and `menu` tokens, catalog entries, stories | A1, A2                |
+| A4   | A   | `option-pager/`, its catalog entry and stories; the pick on the text body                                                                                                   | ORV-380               |
+| A5   | A   | `src/examples/board-actions.ts`, `business-graph.ts` (`lines`), `business-board.tsx`, `RedrawDialog`; `ProjectBoard.tsx`                                                    | A2 to A4, ORV-385     |
+| B1   | B   | The picks on `NodeSwatches` and `NodeImages`, view large, download                                                                                                          | ORV-363, 364, 370     |
+| B2   | B   | `run.ts` (`run-again-1`), the migration, `packages/auth/src/run.ts`, `run-actions.ts`, the second choice of the dialog                                                      | ORV-369 slice b       |
+| B3   | B   | The pages of the Brand Book in the search                                                                                                                                   | ORV-361, ORV-366      |
 
 | Row | Proof                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

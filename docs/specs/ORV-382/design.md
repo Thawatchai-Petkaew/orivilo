@@ -62,7 +62,7 @@ The colour of a picked card stays `canvas.selection`; a card under the pointer o
 
 ## 3. The bars
 
-- **The rail** (shell of ORV-379) gains two buttons in a group of their own between the pointer tools and the lists: note, then picture (ORV-383). In order: select, hand; note, picture; the step list, search, shortcuts. A press on the note button puts the note in the middle of the screen; it is a button and not a mode, so it never stays pressed.
+- **The rail** comes with ORV-381 PR A (its tech notes, section 11), which puts search and shortcuts on it. This card adds select and hand above them, then note; ORV-383 adds the picture after the note. In order: select, hand; note, picture; the step list, search, shortcuts. A press on the note button puts the note in the middle of the screen; it is a button and not a mode, so it never stays pressed.
 - **The bar at the bottom left** stands before the zoom bar: undo, redo, a divider, tidy up. Undo and redo with nothing to do are at 40 % and take no press; so is tidy up when every card stands in its place.
 - **The tooltip of undo and redo** says which change it is and its key, "ย้อนกลับการย้ายโนด ⌘Z" / "Undo moving a node", and on a second line, 12 px, "ย้อนได้จนกว่าจะปิดหน้านี้" / "Until you close this page". Our `Tooltip` has both (`content`, `description`).
 
@@ -81,7 +81,7 @@ The form is that of ORV-381 (its tech notes, section 10). What this card adds:
 
 ## 5. The answer to a press
 
-One line at the top centre of the board, from our `Toast`: 116 px from the top (176 px under 720 px of width), at most 540 px wide.
+One line at the top centre of the board, from our `Toast`, at most 540 px wide. It stands where ORV-379 puts the run's line, 68 px from the top and in the middle between the side cards. While the run's line is there (44 px high in one row), it stands 8 px under it (operations, 2026-12-25).
 
 | When                                     | Words                                                                                                                                         | Button, time                                       |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |

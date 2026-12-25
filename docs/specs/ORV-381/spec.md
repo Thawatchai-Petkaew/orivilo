@@ -123,4 +123,5 @@ Dragging, notes and undo (ORV-382); links by hand (ORV-372); comparing two sets 
 
 ## Changelog
 
+- v1.1 (2026-12-25): tech notes, section 11: PR A brings the tool rail, for which ORV-379 keeps the place. No row changed.
 - v1 (2026-12-25): first version, from the card; rows 11 and 12 added.
