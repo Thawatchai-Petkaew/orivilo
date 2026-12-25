@@ -3134,13 +3134,13 @@ describe("book.css (ORV-361)", () => {
 });
 
 /**
- * ORV-377: `book-in-use.css` holds chapter 04, whose things have rounded corners and whose window
+ * ORV-377: `book-samples.css` holds chapter 04, whose things have rounded corners and whose window
  * has a shadow, which `book.css` refuses. Everything else is refused here too: a colour of its own,
  * a font name, a radius or a shadow that is not in the page's own unit on a sheet, a size in `px`
  * outside the phone form, and a `var()` that names neither a declared token nor a page's property.
  */
-describe("book-in-use.css (ORV-377)", () => {
-  const bare = readFileSync(path.join(here, "book-in-use.css"), "utf8").replace(
+describe("book-samples.css (ORV-377)", () => {
+  const bare = readFileSync(path.join(here, "book-samples.css"), "utf8").replace(
     /\/\*[\s\S]*?\*\//g,
     "",
   );
@@ -3210,8 +3210,8 @@ describe("book-in-use.css (ORV-377)", () => {
 
   it("is imported once, after the rest of the book", () => {
     const entry = readFileSync(path.join(here, "../tokens/orivilo.css"), "utf8");
-    expect(entry.match(/@import "\.\.\/recipes\/book-in-use\.css";/g)).toHaveLength(1);
-    expect(entry.indexOf("recipes/book-in-use.css")).toBeGreaterThan(
+    expect(entry.match(/@import "\.\.\/recipes\/book-samples\.css";/g)).toHaveLength(1);
+    expect(entry.indexOf("recipes/book-samples.css")).toBeGreaterThan(
       entry.indexOf("recipes/book.css"),
     );
   });

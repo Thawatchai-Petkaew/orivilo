@@ -24,7 +24,7 @@ import { langOf, type MeasuredKit, Ours, Piece, piecesOf, symbolPieceOf } from "
 import { BrandPage } from "./brand-book-brand";
 import { ClosingPage } from "./brand-book-closing";
 import { ColourTypePage } from "./brand-book-colour-type";
-import { InUsePage } from "./brand-book-in-use";
+import { SamplesPage } from "./brand-book-samples";
 import { type LogoRead, useLogoKit } from "./brand-book-logo-kit";
 import { LogoPage } from "./brand-book-logo";
 import type { BookSays } from "./brand-book-says";
@@ -519,7 +519,7 @@ function Body({ c }: { c: PageContext }) {
     case "socialPosts":
     case "icons":
     case "onePage":
-      return <InUsePage c={c} value={value} />;
+      return <SamplesPage c={c} value={value} />;
     default:
       return <ColourTypePage c={c} value={value} />;
   }

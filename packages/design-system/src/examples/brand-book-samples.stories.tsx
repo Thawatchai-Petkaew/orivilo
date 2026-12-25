@@ -26,7 +26,7 @@ import { held } from "./brand-book-text";
 import { FixtureNote } from "./business-story-helpers";
 
 const meta = {
-  title: "Examples/Application: Brand Book in use",
+  title: "Examples/Application: Brand Book samples",
   component: BrandBookPage,
   args: { book: TEA.book, says: TEA.says, sheet: held(TEA.book.pages[0]) },
   parameters: {
@@ -75,11 +75,15 @@ async function logosStandWhole(root: HTMLElement) {
 
 /** Nothing on a page can be pressed or reached with Tab, and a sample says so before it is shown. */
 async function samplesSaySo(root: HTMLElement, ids: readonly BookSheetId[], locale: Locale) {
-  const { use } = messagesFor(locale).business.book;
+  const { samples } = messagesFor(locale).business.book;
   await expect(
     root.querySelectorAll("[data-book-page] :is(a, button, input, [tabindex], [role=button])"),
   ).toHaveLength(0);
-  const said = { customerMessages: use.talk, sampleSite: use.site, socialPosts: use.posts };
+  const said = {
+    customerMessages: samples.talk,
+    sampleSite: samples.site,
+    socialPosts: samples.posts,
+  };
   for (const id of SAMPLES.filter((sample) => ids.includes(sample))) {
     const page = sheetIn(root, id);
     const label = held(page.querySelector("[data-book-sample-says]"));
@@ -166,7 +170,7 @@ const sixteen =
     const page = sheetIn(root, "icons");
     await expect(page.querySelectorAll("[data-book-icon][aria-hidden=true]")).toHaveLength(16);
     const words = messagesFor(locale).business.book;
-    await expect(plain(page.textContent ?? "")).toContain(plain(words.use.iconsNote));
+    await expect(plain(page.textContent ?? "")).toContain(plain(words.samples.iconsNote));
     await expect(plain(held(page.querySelector("[data-book-row]")).textContent ?? "")).toContain(
       plain(words.by.rules),
     );

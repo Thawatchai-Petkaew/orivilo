@@ -195,11 +195,11 @@ function MainPicture({ c, value }: { c: PageContext; value: ValueOf<"mainPicture
  * come first for a screen reader.
  */
 function CustomerMessages({ c, value }: { c: PageContext; value: ValueOf<"customerMessages"> }) {
-  const { use } = c.words;
+  const { samples } = c.words;
   const symbol = symbolStands(c, value.symbolic);
   const { boxed, names, reply } = value;
   const asks =
-    reply.from === "doubt" || reply.from === "hello" ? use.asks[reply.from] : use.asks.else;
+    reply.from === "doubt" || reply.from === "hello" ? samples.asks[reply.from] : samples.asks.else;
   return (
     <Frame c={c} ground="g-dark ground-ink">
       <div
@@ -209,7 +209,7 @@ function CustomerMessages({ c, value }: { c: PageContext; value: ValueOf<"custom
       >
         <div className="use-thing use-chat g-dark">
           <p className="t18 use-chat-says" data-book-sample-says="">
-            <Ours text={use.talk} />
+            <Ours text={samples.talk} />
           </p>
           <p className={classes("t21 use-bubble asks f g-signature", boxed.asks && "box")}>
             <Ours text={asks} />
@@ -232,7 +232,7 @@ function CustomerMessages({ c, value }: { c: PageContext; value: ValueOf<"custom
               <Small held={names.tab} />
             </div>
             <p className="t18 use-address" data-book-sample-says="">
-              <Ours text={use.site} />
+              <Ours text={samples.site} />
             </p>
           </div>
         </div>
@@ -260,7 +260,7 @@ function CustomerMessages({ c, value }: { c: PageContext; value: ValueOf<"custom
 
 /** 40: the first screen of a home page, in a window that says it is a sample. */
 function SampleSite({ c, value }: { c: PageContext; value: ValueOf<"sampleSite"> }) {
-  const { use } = c.words;
+  const { samples } = c.words;
   const { kit, symbol } = c;
   const line = value.boxed && "box";
   // A picture that could not be cut stands on a white square: at the head of a window it is too small.
@@ -273,7 +273,7 @@ function SampleSite({ c, value }: { c: PageContext; value: ValueOf<"sampleSite">
           <i />
           <i />
           <p className="t16 f g-white" data-book-sample-says="">
-            <Ours text={use.site} />
+            <Ours text={samples.site} />
           </p>
         </div>
         <div className="use-site-head">
@@ -298,9 +298,9 @@ function SampleSite({ c, value }: { c: PageContext; value: ValueOf<"sampleSite">
             )}
           </div>
           <p className="t18 use-menu">
-            <span>{use.menu.home}</span>
-            <span>{use.menu.about}</span>
-            <span>{use.menu.contact}</span>
+            <span>{samples.menu.home}</span>
+            <span>{samples.menu.about}</span>
+            <span>{samples.menu.contact}</span>
           </p>
         </div>
         <div className="use-site-words">
@@ -310,7 +310,7 @@ function SampleSite({ c, value }: { c: PageContext; value: ValueOf<"sampleSite">
               <Small held={value.text} />
             </div>
           )}
-          <p className={classes("hd t21 use-button f g-signature", line)}>{use.more}</p>
+          <p className={classes("hd t21 use-button f g-signature", line)}>{samples.more}</p>
         </div>
         <Field
           c={c}
@@ -336,7 +336,7 @@ function SocialPosts({ c, value }: { c: PageContext; value: ValueOf<"socialPosts
         {words.page.socialPosts}
       </c.Heading>
       <p className="at t21 mute" style={box(51, 160, 1178)} data-book-sample-says="">
-        <Ours text={words.use.posts} />
+        <Ours text={words.samples.posts} />
       </p>
       <div className="use-posts" style={paintVars(value.paint)}>
         <div className={classes("use-thing use-post f g-signature", boxed.first && "box")}>
@@ -378,7 +378,7 @@ function SocialPosts({ c, value }: { c: PageContext; value: ValueOf<"socialPosts
 
 /** 49: one free set in the brand's colour, the same for every brand. */
 function Icons({ c, value }: { c: PageContext; value: ValueOf<"icons"> }) {
-  const { page, use } = c.words;
+  const { page, samples } = c.words;
   return (
     <Frame c={c} ground="g-dark ground-ink">
       <div className="at use-icons-words" style={box(720, 244, 470)}>
@@ -386,10 +386,10 @@ function Icons({ c, value }: { c: PageContext; value: ValueOf<"icons"> }) {
           <Ours text={page.icons} />
         </c.Heading>
         <p className="t21 mute">
-          <Ours text={use.icons} />
+          <Ours text={samples.icons} />
         </p>
         <p className="t18 mute">
-          <Ours text={use.iconsNote} />
+          <Ours text={samples.iconsNote} />
         </p>
       </div>
       <div className="at use-icons acc" style={{ ...box(51, 115), ...paintVars(value.paint) }}>
@@ -405,7 +405,7 @@ function Icons({ c, value }: { c: PageContext; value: ValueOf<"icons"> }) {
 
 /** 50: the logo, the colours, the typefaces, the line and the personality together. */
 function OnePage({ c, value }: { c: PageContext; value: ValueOf<"onePage"> }) {
-  const { page, use } = c.words;
+  const { page, samples } = c.words;
   const size: Size = isWide(c) || wholeOnly(c) ? [350, 400] : [290, 420];
   return (
     <Frame c={c} ground="g-canvas">
@@ -415,7 +415,7 @@ function OnePage({ c, value }: { c: PageContext; value: ValueOf<"onePage"> }) {
       <div className="at use-one" style={box(526, 98, 703)}>
         <c.Heading className="hd t40">{page.onePage}</c.Heading>
         <p className="t21 mute">
-          <Ours text={use.one} />
+          <Ours text={samples.one} />
         </p>
         {value.colours.length === 0 ? null : (
           <>
@@ -426,13 +426,13 @@ function OnePage({ c, value }: { c: PageContext; value: ValueOf<"onePage"> }) {
                   className={classes("f", boxed && "box")}
                   style={{ "--bk-g": hex, "--bk-i": ink } as Vars}
                 >
-                  <p className="t18">{roles.map((role) => use.colour[role]).join(", ")}</p>
+                  <p className="t18">{roles.map((role) => samples.colour[role]).join(", ")}</p>
                   <p className="hd t21 fig">{hex}</p>
                 </li>
               ))}
             </ul>
             <p className="t18 mute use-proof">
-              <Ours text={use.oneNote} />
+              <Ours text={samples.oneNote} />
             </p>
           </>
         )}
@@ -441,7 +441,7 @@ function OnePage({ c, value }: { c: PageContext; value: ValueOf<"onePage"> }) {
             {value.faces.map(({ role, face }) => (
               <li key={role} className="box">
                 <p className="t18 mute">
-                  {use.face[role]} {BOOK_SPECIMENS.face[face]}
+                  {samples.face[role]} {BOOK_SPECIMENS.face[face]}
                 </p>
                 <p className={classes("use-sample", role === "heading" && "hd")}>{value.sample}</p>
               </li>
@@ -450,12 +450,12 @@ function OnePage({ c, value }: { c: PageContext; value: ValueOf<"onePage"> }) {
         )}
         <div className="use-halves">
           <div>
-            <p className="t18 mute">{value.key.kind === "line" ? use.line : use.idea}</p>
+            <p className="t18 mute">{value.key.kind === "line" ? samples.line : samples.idea}</p>
             <Large held={value.key.text} />
           </div>
           {value.personality === null ? null : (
             <div>
-              <p className="t18 mute">{use.character}</p>
+              <p className="t18 mute">{samples.character}</p>
               <Large held={value.personality} />
             </div>
           )}
@@ -465,7 +465,7 @@ function OnePage({ c, value }: { c: PageContext; value: ValueOf<"onePage"> }) {
   );
 }
 
-export function InUsePage({
+export function SamplesPage({
   c,
   value,
 }: {

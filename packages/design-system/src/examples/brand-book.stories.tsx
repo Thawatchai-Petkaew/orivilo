@@ -128,7 +128,7 @@ export const NightEnglishLogo = audit(NIGHT, "en", "sheet", "logo");
 export const NightEnglishColour = audit(NIGHT, "en", "sheet", "colour");
 export const NightPhoneColour = audit(NIGHT, "en", "phone", "colour");
 
-/** The pages of chapter 04 are checked in `brand-book-in-use.stories.tsx`. */
+/** The pages of chapter 04 are checked in `brand-book-samples.stories.tsx`. */
 const ALL = BOOK_PAGES.map((page) => page.id);
 
 /** All 31 pages of a brand, one under the other, for looking at. */

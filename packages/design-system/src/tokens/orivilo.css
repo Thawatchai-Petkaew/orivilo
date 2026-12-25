@@ -19,7 +19,7 @@
 /* The sheet of the customer's Brand Book (ORV-361): its own unit, layout, phone form and print. */
 @import "../recipes/book.css";
 /* The pages of its chapter 04 (ORV-377), after the rules they build on. */
-@import "../recipes/book-in-use.css";
+@import "../recipes/book-samples.css";
 
 /* The app's Tailwind runs from apps/web and does not see this package's sources on its own, so the
  * layout classes the components and examples use are declared here as sources (E2-8). Paths are

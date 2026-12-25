@@ -958,7 +958,7 @@ export const en: Messages = {
         lines: "Line height",
         linesNote: "1.12 in headings, 1.7 in reading text.",
       },
-      use: {
+      samples: {
         site: "Sample, this website does not exist yet",
         talk: "Sample messages, not a real conversation",
         asks: {

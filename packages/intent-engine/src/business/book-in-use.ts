@@ -33,7 +33,7 @@ import {
 } from "./book-paint";
 
 /** A picture of the mood board, by its id (ORV-370). */
-export type BookPicture = { pictureId: string };
+export type BookUsePicture = { pictureId: string };
 
 /** The brand words these pages read (ORV-376): the key messages, and two of the voice samples. */
 export type BookBrandWords = {
@@ -299,18 +299,18 @@ export type BookUse = {
   idea: string | null;
   positioning: string | null;
   personality: string | null;
-  pictures: readonly BookPicture[] | null;
+  pictures: readonly BookUsePicture[] | null;
   words: BookBrandWords | null;
 };
 
 /** Which picture stands where: a picture that was not drawn is replaced by the first. */
-const pictureAt = (pictures: readonly BookPicture[] | null, at: number): BookPicture | null =>
+const pictureAt = (pictures: readonly BookUsePicture[] | null, at: number): BookUsePicture | null =>
   pictures?.[at] ?? pictures?.[0] ?? null;
 
 export type BookMainPicture = {
   page: "mainPicture";
   line: BookHeld;
-  picture: BookPicture | null;
+  picture: BookUsePicture | null;
   symbolic: boolean;
   paint: BookUsePaint;
   /** The name where the logo stands at the foot, when none is picked. */
@@ -340,7 +340,7 @@ export type BookCustomerMessages = {
   page: "customerMessages";
   notice: BookHeld;
   reply: { from: BookReplyFrom; text: BookHeld };
-  picture: BookPicture | null;
+  picture: BookUsePicture | null;
   symbolic: boolean;
   names: { notice: BookHeld; tab: BookHeld };
   paint: BookUsePaint;
@@ -391,7 +391,7 @@ export type BookSampleSite = {
   page: "sampleSite";
   line: BookHeld;
   text: BookHeld | null;
-  picture: BookPicture | null;
+  picture: BookUsePicture | null;
   symbolic: boolean;
   names: { head: BookHeld; field: BookText };
   paint: BookUsePaint;
@@ -426,7 +426,7 @@ export type BookSocialPosts = {
   line: BookHeld;
   second: BookHeld | null;
   third: BookHeld | null;
-  picture: BookPicture | null;
+  picture: BookUsePicture | null;
   symbolic: boolean;
   names: { foot: BookText; field: BookText };
   paint: BookUsePaint;
