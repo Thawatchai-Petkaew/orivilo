@@ -43,8 +43,8 @@ The seven pages stand without a mood board and without brand words (rows 4 and 5
 
 One PR when ORV-370 and ORV-376 are in `develop` by then. Else two. The builder writes each PR's number here before the qa walk.
 
-- First PR: rows 2-6, 9 and 10
-- Second PR, with the pictures and the brand's words: rows 1, 7 and 8, and rows 3 and 9 again
+1. First PR: rows 2-6, 9 and 10
+2. Second PR, with the pictures and the brand's words: rows 1, 7 and 8, and rows 3 and 9 again
 
 ## Rows that render nothing
 

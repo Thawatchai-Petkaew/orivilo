@@ -69,9 +69,9 @@ The owner's words of 2026-12-24 (ORV-360 comment 11487): "มันยังไ�
 
 Three PRs. The builder writes each PR's number here before the qa walk.
 
-- PR A, the engine: rows 9 and 12 in the evaluation sets, and the rules behind rows 1, 5, 6, 8 and 11
-- PR B, the server: rows 3, 10 and 11, and the data effect of rows 1, 2, 6 and 7
-- PR C, the screen: rows 1-14
+1. PR A, the engine: rows 9 and 12 in the evaluation sets, and the rules behind rows 1, 5, 6, 8 and 11
+2. PR B, the server: rows 3, 10 and 11, and the data effect of rows 1, 2, 6 and 7
+3. PR C, the screen: rows 1-14
 
 ## Rows that render nothing
 

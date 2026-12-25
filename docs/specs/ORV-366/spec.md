@@ -134,8 +134,8 @@ One test beside `node-views.test.ts`, which renders every view in every state in
 
 Two PRs. The builder writes each PR's number here before the qa walk.
 
-- PR A, the form and "คำของคุณ": rows 1-4, 14
-- PR B, everything else: rows 5-14
+1. PR A, the form and "คำของคุณ": rows 1-4, 14
+2. PR B, everything else: rows 5-14
 
 **PR A can be built as soon as ORV-374 is in `develop`,** also in the cloud: strings, `business-intake.tsx`, `business-text.ts` and their tests, with no engine, server or database change. It makes the form right for the first person who tries round 1 on staging. **PR B is the last PR of the MVP,** because it edits the views that ORV-361, 363, 364, 370, 371, 372, 376, 380, 381 and 383 change.
 
@@ -143,7 +143,7 @@ Files of PR B, all in `packages/design-system/src/examples/` unless named: a new
 
 ## Rows that render nothing
 
-Row 13.
+- Rows: 13
 
 ## Bounds
 

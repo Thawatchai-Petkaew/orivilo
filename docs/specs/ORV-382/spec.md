@@ -41,8 +41,8 @@ The owner chose on 2026-12-25 that all of the canvas look and working experience
 
 Two PRs. The builder writes each PR's number here before the qa walk.
 
-- PR of the server: rows 8, 9, and the data effect of rows 1 to 5
-- PR of the board: rows 1-7, 10, 11
+1. PR of the server: rows 8, 9, and the data effect of rows 1 to 5
+2. PR of the board: rows 1-7, 10, 11
 
 ## Rows that render nothing
 

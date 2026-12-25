@@ -6,7 +6,7 @@ version: 1.2
 
 # ORV-377 design: seven pages of the Brand Book, ready to build
 
-The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 ("ใช้ตามภาพเลย"): `/mnt/project-files/brand-book-51/9-pages-changed.jpg`. This record puts those pages on the frame of ORV-361, gives every measure, and decides what stands when something is missing. Section 5 lists what differs from the pictures.
+The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 ("ใช้ตามภาพเลย"): `/mnt/project-files/brand-book-51/9-pages-changed.jpg`, a file in the planning thread's shared folder. The same pages are in git as `docs/specs/ORV-361/mock/target-pages-changed.jpg`, on ORV-361's branch. This record puts those pages on the frame of ORV-361, gives every measure, and decides what stands when something is missing. Section 5 lists what differs from the pictures.
 
 - `mock/seven-pages.webp`: the seven pages of the made-up brand หมอกเช้า, and two of an English brand
 - `mock/other-brands.webp`: no mood board, no brand words, a logo that is the name alone, the longest texts

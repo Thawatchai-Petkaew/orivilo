@@ -46,9 +46,9 @@ The owner decided on 2026-12-24 that people can draw links between nodes by hand
 
 Three PRs, one more than the card says, so that the first can be built before rounds 3 and 4 are merged. The builder writes each PR's number here before the qa walk.
 
-- PR of the rules and the storage: rows 9 and 12, and the data effect of rows 2 and 3. It holds the logo mark's pairs, because the mood board is no node before ORV-370
-- PR of the drafts: rows 5, 7 and 11, and the data effect of rows 4 and 6
-- PR of the board and the panel: rows 1-10, 13
+1. PR of the rules and the storage: rows 9 and 12, and the data effect of rows 2 and 3. It holds the logo mark's pairs, because the mood board is no node before ORV-370
+2. PR of the drafts: rows 5, 7 and 11, and the data effect of rows 4 and 6
+3. PR of the board and the panel: rows 1-10, 13
 
 ## Rows that render nothing
 

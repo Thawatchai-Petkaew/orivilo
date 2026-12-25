@@ -7,7 +7,7 @@ date: 2026-12-25
 
 # ORV-388: the proposal card in the chat
 
-The reference is the approved prototype (`/mnt/project-files/canvas-prototype-approved-0444/`): `propCard` in `js/chat.js`, `.pc` in `css/app.css`. Choose a node, open the chat and press "ขอแบบที่สั้นลง". Where the prototype and this page differ, this page holds; section 6 names each difference and why.
+The reference is the approved prototype (`/mnt/project-files/canvas-prototype-approved-0444/`, in the planning thread's shared folder, not in the repo): `propCard` in `js/chat.js`, `.pc` in `css/app.css`. Choose a node, open the chat and press "ขอแบบที่สั้นลง". Where the prototype and this page differ, this page holds; section 6 names each difference and why.
 
 - `mock/chat-dark.webp`, `mock/chat-light.webp`: an open proposal in the chat, beside the node it is about. `mock/chat-personality-dark.webp`, `mock/chat-colour-light.webp`: the same for a personality and for colours
 - `mock/used-dark.webp`: right after the press. `mock/board-after-dark.webp`: after "ดูบนกระดาน"
@@ -16,7 +16,7 @@ The reference is the approved prototype (`/mnt/project-files/canvas-prototype-ap
 - `mock/pictures-dark.webp`, `mock/pictures-light.webp`: a new set of pictures
 - `mock/narrow-dark.webp`: 360 px. `mock/english-light.webp`: English, with a node and a board that changed meanwhile
 
-**How to read them.** The card is drawn with the prototype's colours, radii and type over its board; `docs/context/canvas-prototype-build-map.md` section 8.1 maps them to our tokens. The board behind it and the chat around it are the prototype's: where ORV-379, 380 or 385 define a node, a bar or a reply, theirs holds. The brand, the texts and the costs are made up.
+**How to read them.** The card is drawn with the prototype's colours, radii and type over its board; `docs/context/canvas-prototype-build-map.md` (on branch `claude/project-thread-ihr4pl`, not in `develop` yet) section 8.1 maps them to our tokens. The board behind it and the chat around it are the prototype's: where ORV-379, 380 or 385 define a node, a bar or a reply, theirs holds. The brand, the texts and the costs are made up.
 
 ## 1. Where it stands
 

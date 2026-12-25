@@ -107,9 +107,9 @@ The owner chose on 2026-12-25 that all of the canvas look and working experience
 
 Three PRs. The builder writes each PR's number here before the qa walk.
 
-- PR S, the rule and the panel: rows 8, 11, 12
-- PR A, the four parts and the text nodes: rows 1-8, 10-12
-- PR B, colour, pictures and the nodes after: rows 1-3, 5, 7-10
+1. PR S, the rule and the panel: rows 8, 11, 12
+2. PR A, the four parts and the text nodes: rows 1-8, 10-12
+3. PR B, colour, pictures and the nodes after: rows 1-3, 5, 7-10
 
 In PR S, rows 11 and 12 are seen in the panel. In PR A, row 1 covers positioning and core idea, and row 5 covers nodes. PR B adds colour and logo to row 1, and the pages of the Brand Book to row 5.
 
