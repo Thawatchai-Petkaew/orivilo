@@ -5,7 +5,7 @@
  * A node stands in the column after its last source, and a stage after the stage before it. A link
  * that passes a column gets a place of its own in it, so no line runs behind a card. The order in the
  * columns is the one with the fewest crossings found, and each height is the nearest one to what the
- * node hangs on. Nothing calls it yet.
+ * node hangs on. The search for the order stops at `MOST_COMPARISONS`. Nothing calls it yet.
  */
 
 export interface PlaceNode {
@@ -18,7 +18,10 @@ export interface PlaceNode {
 
 export interface PlaceInput {
   stages: readonly string[];
-  /** In path order, which settles every tie. */
+  /**
+   * In path order. It settles every tie and the search starts from it, so a caller hands over path
+   * order: another order never makes a fault, and can leave more crossings.
+   */
   nodes: readonly PlaceNode[];
   /** `[from, to]`, in any order. */
   links: readonly (readonly [string, string])[];
@@ -38,19 +41,23 @@ export interface Placed {
   inputs: Record<string, string[]>;
   /** Per link that has a level stretch, keyed `from>to`: the stretches from left to right. */
   ways: Record<string, Way[]>;
+  /** From left to right. `ids` are the cards with a link, top to bottom: one with none is in no list. */
   columns: { x: number; width: number; ids: string[] }[];
   crossings: number;
   /** What the rule did to get here, so a test can hold it to a bound without a clock. */
   work: { comparisons: number; settles: number };
 }
 
-/** Every place is a multiple of this. */
-export const GRID = 8;
+/** Every place is a multiple of this. Not the board's `GRID` of `arrange.ts`, which is 24. */
+export const PLACE_STEP = 8;
 /** Between two columns. */
 export const LANE = 96;
-/** The least between two cards, and between a passing line and the card under it. */
+/**
+ * The least between two cards, and between a passing line and the card under it. A level line that
+ * takes a port's height moves a step, so a card can stand 64 under a line.
+ */
 export const GAP = 72;
-/** Between a card, or a passing line, and the passing line under it. */
+/** Between a card, or a passing line, and the passing line under it: 16 after that same step. */
 export const LINE_GAP = 24;
 /** The first port under the card's top. */
 export const PORT_TOP = 32;
@@ -60,6 +67,13 @@ const STRAIGHT = 8;
 /** A level line this near to a port of its link takes the port's height. */
 const NEAR = 12;
 const SIFT_ROUNDS = 8;
+/**
+ * The most pairs of line pieces the search for the order compares, whatever the links are. It counts
+ * work and no time: about 0.3 s on the machine it was tried on.
+ */
+export const MOST_COMPARISONS = 17_000_000;
+/** Thrown inside the search when its next comparisons would pass the ceiling. */
+const SPENT = Symbol("spent");
 /** Rounds of heights from the sources and back from the targets, then from both. */
 const ONE_SIDE_ROUNDS = 6;
 const BOTH_SIDE_ROUNDS = 12;
@@ -90,7 +104,7 @@ function must<T>(value: T | null | undefined): T {
   return value;
 }
 
-const onGrid = (v: number) => Math.ceil(v / GRID) * GRID;
+const onGrid = (v: number) => Math.ceil(v / PLACE_STEP) * PLACE_STEP;
 
 /**
  * The links the rule can lay: both ends on the board, each pair once, none that closes a circle (a
@@ -178,7 +192,11 @@ const longest = (laid: readonly Laid[]) =>
     .filter((chain) => chain.length > 0)
     .sort((a, b) => b.length - a.length);
 
-/** The order of every column with the fewest crossings the eight starts find. The first best wins. */
+/**
+ * The order of every column with the fewest crossings the eight starts find. The first best wins, and
+ * a start with no crossing ends the search. So does the ceiling: then the best order so far stands.
+ * Any order of the columns gives places without a fault.
+ */
 function orderColumns(items: readonly Item[], laid: readonly Laid[], count: number, work: Work) {
   /** Per column, the pieces of the links from it to the next one, as item ids. */
   const pieces: [number, number][][] = Array.from({ length: count }, () => []);
@@ -196,8 +214,18 @@ function orderColumns(items: readonly Item[], laid: readonly Laid[], count: numb
   const pos = new Float64Array(items.length);
   const where = (id: number) => must(pos[id]);
   const number = (column: readonly number[]) => column.forEach((id, i) => (pos[id] = i));
+  /** Per column, the pairs of its pieces: what one count of its crossings compares. */
+  const pairs = pieces.map((list) => (list.length * (list.length - 1)) / 2);
+  // Kept back: one count of every column, for the order the ceiling cuts the search off in.
+  let limit = MOST_COMPARISONS - pairs.reduce((sum, n) => sum + n, 0);
+  /** Takes comparisons before they are made, so the ceiling is never passed. */
+  const spend = (n: number) => {
+    if (work.comparisons + n > limit) throw SPENT;
+    work.comparisons += n;
+  };
   const between = (c: number) => {
     const list = pieces[c] ?? [];
+    spend(pairs[c] ?? 0);
     let n = 0;
     for (let i = 0; i < list.length; i++) {
       const [left, right] = must(list[i]);
@@ -205,7 +233,6 @@ function orderColumns(items: readonly Item[], laid: readonly Laid[], count: numb
       const b = where(right);
       for (let j = i + 1; j < list.length; j++) {
         const [other, far] = must(list[j]);
-        work.comparisons++;
         if ((a - where(other)) * (b - where(far)) < 0) n++;
       }
     }
@@ -235,22 +262,26 @@ function orderColumns(items: readonly Item[], laid: readonly Laid[], count: numb
       }
   };
 
-  /** The cheapest way of one long link past everything else, column by column. */
+  /**
+   * The cheapest way of one long link past everything else, column by column. The order changes only
+   * when the whole way is found, so it stays complete when the ceiling cuts the search off.
+   */
   const route = (order: number[][], chain: readonly Item[]) => {
     const own = new Set(chain.map((point) => point.id));
     const head = must(chain[0]);
     const c0 = head.col;
+    const without = [...order];
     for (const point of chain) {
-      order[point.col] = must(order[point.col]).filter((id) => id !== point.id);
-      number(must(order[point.col]));
+      without[point.col] = must(without[point.col]).filter((id) => id !== point.id);
+      number(must(without[point.col]));
     }
     const source = where(must(must(lefts[head.id])[0]).id);
     const target = where(must(must(rights[must(chain.at(-1)).id])[0]).id);
     // A slot stands half a step before the item of its number, so no comparison ties.
     const cross = (c: number, p: number, q: number) => {
       let n = 0;
+      spend(must(pieces[c]).length);
       for (const [a, b] of must(pieces[c])) {
-        work.comparisons++;
         if (!own.has(a) && !own.has(b) && (where(a) - p) * (where(b) - q) < 0) n++;
       }
       return n;
@@ -265,7 +296,7 @@ function orderColumns(items: readonly Item[], laid: readonly Laid[], count: numb
     });
     let front: Step[] = [{ cost: 0, bend: 0, slots: [], at: source }];
     chain.forEach((_, k) => {
-      front = Array.from({ length: must(order[c0 + k]).length + 1 }, (_, slot) =>
+      front = Array.from({ length: must(without[c0 + k]).length + 1 }, (_, slot) =>
         front
           .map((f) => step(f, c0 + k - 1, slot - 0.5, [...f.slots, slot]))
           .reduce((best, s) => (cheaper(s, best) < 0 ? s : best)),
@@ -275,35 +306,56 @@ function orderColumns(items: readonly Item[], laid: readonly Laid[], count: numb
       front.map((f) => step(f, c0 + chain.length - 1, target, f.slots)).sort(cheaper)[0],
     );
     chain.forEach((point, k) => {
-      must(order[c0 + k]).splice(must(best.slots[k]), 0, point.id);
-      number(must(order[c0 + k]));
+      const column = must(without[c0 + k]);
+      column.splice(must(best.slots[k]), 0, point.id);
+      number(column);
+      order[c0 + k] = column;
     });
   };
 
   const long = longest(laid);
-  const cards = Array.from({ length: count }, (_, c) =>
-    items.filter((i) => i.node && i.col === c).map((i) => i.id),
-  );
-  let order = cards;
+  const inColumns = (some: readonly Item[]) =>
+    Array.from({ length: count }, (_, c) => some.filter((i) => i.col === c).map((i) => i.id));
+  const cards = inColumns(items.filter((i) => i.node));
+  let order: number[][] = [];
   let crossings = Infinity;
-  for (const { turned, longestLast } of STARTS) {
-    const now = cards.map((c, i) => (turned[i % 2] ? [...c].reverse() : [...c]));
-    now.forEach(number);
-    const first = longestLast ? [...long].reverse() : long;
-    for (const chain of first) for (const point of chain) pos[point.id] = -1;
-    for (const chain of first) route(now, chain);
-    let found = Infinity;
-    for (let round = 0; round < SIFT_ROUNDS; round++) {
-      sift(now);
-      for (const chain of long) route(now, chain);
-      const n = total();
-      if (n >= found) break;
-      found = n;
+  /** Takes a complete order when it has fewer crossings than the one held. */
+  const offer = (now: readonly number[][], n: number) => {
+    if (n >= crossings) return;
+    crossings = n;
+    order = now.map((c) => [...c]);
+  };
+  /** The order of the start in hand, from when every long link has its way in it. */
+  let whole: number[][] | null = null;
+  try {
+    for (const { turned, longestLast } of STARTS) {
+      whole = null;
+      const now = cards.map((c, i) => (turned[i % 2] ? [...c].reverse() : [...c]));
+      now.forEach(number);
+      const first = longestLast ? [...long].reverse() : long;
+      for (const chain of first) for (const point of chain) pos[point.id] = -1;
+      for (const chain of first) route(now, chain);
+      whole = now;
+      let found = Infinity;
+      for (let round = 0; round < SIFT_ROUNDS; round++) {
+        sift(now);
+        for (const chain of long) route(now, chain);
+        const n = total();
+        const fewer = n < found;
+        found = n;
+        if (!fewer) break;
+      }
+      offer(now, found);
+      if (crossings === 0) break;
     }
-    const n = total();
-    if (n < crossings) {
-      crossings = n;
-      order = now.map((c) => [...c]);
+  } catch (cut) {
+    if (cut !== SPENT) throw cut;
+    limit = Infinity;
+    // With no start whole yet, the cards and the passing points stand as they were made.
+    const last = whole ?? (order.length === 0 ? inColumns(items) : null);
+    if (last) {
+      last.forEach(number);
+      offer(last, total());
     }
   }
   return {
@@ -427,7 +479,7 @@ export function placeBoard(input: PlaceInput): Placed {
   // Out: columns a lane apart, heights on the grid with the highest item at 0.
   const top = items.reduce((min, i) => Math.min(min, i.y), Infinity);
   // The small step keeps two heights that lie a whole number of steps apart from rounding apart.
-  const snap = (y: number) => Math.round((y - top) / GRID + 1e-6) * GRID;
+  const snap = (y: number) => Math.round((y - top) / PLACE_STEP + 1e-6) * PLACE_STEP;
   const looseOf = (stage: string) => nodes.filter((n) => n.stage === stage && !cardOf.has(n.id));
   const widths = columns.map((c) => Math.max(0, ...c.map((i) => onGrid(i.node?.width ?? 0))));
   for (const [stage, c] of lastOf)

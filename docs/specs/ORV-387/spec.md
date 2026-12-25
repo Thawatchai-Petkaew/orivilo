@@ -1,7 +1,7 @@
 ---
 issue: ORV-387
 lane: M
-version: 1
+version: 2
 ---
 
 # ORV-387: the board lays itself out by one rule in code
@@ -23,6 +23,7 @@ A slice of ORV-380 (its task A4), built from `develop` because it is new code th
 - `placeBoard({ stages, nodes, links })` in `packages/design-system/src/components/canvas-board/place.ts`, pure TypeScript, no React and no dependency. It stands beside the board and nothing calls it yet: ORV-380's task B1 does.
 - What it takes of a node: its id, its stage, its width and its room (the most its body ever takes). Never a height that was measured.
 - The rule, the distances and the rooms: `tech.md`, taken word for word from ORV-380's design, section 11.
+- "In a time that stays bounded" (row 4): the search for the order counts its comparisons and stops at a ceiling, whatever the links are (`tech.md`, step 3).
 - When the built rule gives other places than the ones named there, what decides is no crossing, no link behind a card and 72 between two cards; the test then holds the new places.
 
 ## Rows that render nothing
@@ -36,3 +37,4 @@ Drawing the links and the lines round the stages, moving a node by hand (ORV-382
 ## Changelog
 
 - v1 (2026-12-25): first version, from ORV-380's design.
+- v2 (2026-12-25): after review 1, the ceiling on the search is named in Bounds. No row changes.

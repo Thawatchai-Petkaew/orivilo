@@ -1,9 +1,9 @@
 /**
- * Test data for `place.ts` (ORV-387), not exported from the package: today's 13 nodes with the
- * engine's links, and the 20 the board has when the seven to come stand on it. The rooms are those of
- * `docs/specs/ORV-387/tech.md`.
+ * Test data for `place.ts` (ORV-387), not exported from the package: today's 13 nodes with their
+ * links, and the 20 the board has when the seven to come stand on it. The rooms are those of
+ * `docs/specs/ORV-387/tech.md`. The links are typed here as the nodes are, so a node the engine gains
+ * later changes nothing here.
  */
-import { BUSINESS_EDGES, FOUNDATION_EDGES } from "@orivilo/intent-engine";
 import type { PlaceInput, PlaceNode } from "./place";
 
 const STAGES = ["told", "strategy", "identity", "book"] as const;
@@ -32,7 +32,28 @@ const NODES_13: PlaceNode[] = [
   node("typography", "identity", 320, 304),
 ];
 
-const LINKS_13: PlaceInput["links"] = [...BUSINESS_EDGES, ...FOUNDATION_EDGES];
+const LINKS_13: PlaceInput["links"] = [
+  ["situation", "business-core"],
+  ["situation", "audience"],
+  ["situation", "competitive-frame"],
+  ["business-core", "positioning"],
+  ["audience", "positioning"],
+  ["competitive-frame", "positioning"],
+  ["positioning", "identity-frame"],
+  ["situation", "architecture"],
+  ["positioning", "architecture"],
+  ["positioning", "name"],
+  ["architecture", "name"],
+  ["positioning", "core-idea"],
+  ["identity-frame", "core-idea"],
+  ["architecture", "logo-type"],
+  ["name", "logo-type"],
+  ["core-idea", "logo-mark"],
+  ["logo-type", "logo-mark"],
+  ["competitive-frame", "color"],
+  ["identity-frame", "color"],
+  ["identity-frame", "typography"],
+];
 
 export const BOARD_13: PlaceInput = { stages: STAGES, nodes: NODES_13, links: LINKS_13 };
 

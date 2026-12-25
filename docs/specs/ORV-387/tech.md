@@ -1,11 +1,11 @@
 ---
 issue: ORV-387
-version: 1
+version: 2
 ---
 
 # ORV-387 tech: the rule that lays the board out
 
-Section 11 of `docs/specs/ORV-380/design.md` as of 2026-12-25, copied here because that branch merges later. "This card" below is ORV-380. Its pictures (`mock/board-13-*.png`, `mock/board-20-*.png`) stand on that branch.
+Section 11 of `docs/specs/ORV-380/design.md` as of 2026-12-25, copied here because that branch merges later. "This card" below is ORV-380. Its pictures (`mock/board-13-*.png`, `mock/board-20-*.png`) stand on that branch. Where the built rule differs from that section, this copy says what is built (v2).
 
 ## The rule
 
@@ -13,16 +13,19 @@ Section 11 of `docs/specs/ORV-380/design.md` as of 2026-12-25, copied here becau
 
 1. **Columns.** A node stands in the column after its last source, and a stage starts after the last column of the stage before it.
 2. **A link that passes a column gets a place in it,** like a card with no height.
-3. **Order.** The one with the fewest crossings. Eight fixed starts: path order with the odd, the even, both or no columns turned round, and the long links laid longest first or last. In each, every item tries every place of its column and every long link takes its cheapest way column by column, until a round brings nothing, eight rounds at the most. The first of the best wins.
+3. **Order.** The one with the fewest crossings. Eight fixed starts: path order with the odd, the even, both or no columns turned round, and the long links laid longest first or last. In each, every item tries every place of its column and every long link takes its cheapest way column by column, until a round brings nothing, eight rounds at the most. The first of the best wins, and a start with no crossing ends the search. The search compares 17 million pairs of line pieces at the most (`MOST_COMPARISONS`, about 0.3 s on the machine it was tried on), whatever the links are: in every item's tries, in every way of a long link, and in the first laying of the long links. When the ceiling is reached the best order so far stands, and any order gives places without a fault. The nodes come in path order: it settles every tie and the search starts from it, so another order can leave more crossings.
 4. **Heights.** Every item as near to the ports it hangs on as the least distances let it: least squares that keeps the order (pool adjacent violators). Six rounds from the sources and back from the targets, twelve from both. Between two passing points of one link the pull is 8 times a card's, so a long line stays straight; then it runs level where there is room.
-5. **Out.** Places on a grid of 8, the order of each node's input ports from top to bottom as the lines arrive, and the level stretches of every link. A level line within 12 px of a port takes the port's height, and a card narrower than its column sends its line level to the column's edge.
+5. **Out.** Places on a grid of 8 (`PLACE_STEP`; the board's own `GRID` is 24, so a board laid out by this rule has to snap by 8 when a node is moved by hand, which is ORV-382's), the order of each node's input ports from top to bottom as the lines arrive, and the level stretches of every link. A level line within 12 px of a port takes the port's height, and a card narrower than its column sends its line level to the column's edge.
 
 | Distance                                        | Board px                     |
 | ----------------------------------------------- | ---------------------------- |
 | Lane between two columns                        | 96                           |
 | Between two cards                               | 72 or more                   |
 | Between a card and a passing line               | 24 under a card, 72 over one |
+| Between two passing lines                       | 24                           |
 | First port under the card's top, then the pitch | 32, 24                       |
+
+A level line that takes a port's height (step 5) moves 8 without looking at its neighbours, so beside such a line the two distances of 24 can be 16 and the 72 over a card can be 64.
 
 - **A card with no link** stands in rows under the last column of its stage.
 - **A node's place reads its room, not its height.** The room is the most its body ever takes, so nothing moves when a body fills. Rooms belong to the kind of body, and a story per body holds its longest state against its room. The told nodes are the person's own and never go out of date, so their rooms leave the reason strip out.
@@ -40,6 +43,8 @@ Section 11 of `docs/specs/ORV-380/design.md` as of 2026-12-25, copied here becau
 ### Tried on 13 and on 20 nodes
 
 `mock/board-13-th-dark.png`, `mock/board-13-en-light.png`, `mock/board-20-th-dark.png`, `mock/board-20-th-light.png`. The 20 are today's 13 and seven to come: brand words (ORV-376), mood board (ORV-370), brand in use (ORV-371), the Brand Book and three chapters (ORV-361), with ORV-364's link from colour to logo mark.
+
+The pictures, the size and the zooms of the 20 below are the tried rule's. The built rule stands the 20 in other places (the board is 2288 high where the tried one is 2104, with the same 5 crossings), so ORV-380's task B1 does not measure against them. The 13 stand where the tried rule put them.
 
 <!-- prettier-ignore -->
 | | 13 nodes, 20 links | 20 nodes, 32 links |

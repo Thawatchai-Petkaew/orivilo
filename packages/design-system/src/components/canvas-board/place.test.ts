@@ -2,8 +2,9 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import {
   GAP,
-  GRID,
   LANE,
+  MOST_COMPARISONS,
+  PLACE_STEP,
   type Placed,
   placeBoard as rule,
   type PlaceInput,
@@ -85,7 +86,7 @@ function read(board: PlaceInput, placed: Placed) {
     ...Object.values(placed.ways)
       .flat()
       .flatMap((w) => [w.x2, w.y]),
-  ].filter((v) => !Number.isInteger(v / GRID));
+  ].filter((v) => !Number.isInteger(v / PLACE_STEP));
 
   return { behind, near, offGrid, crossings };
 }
@@ -150,7 +151,19 @@ describe("placeBoard on today's 13 nodes", () => {
       color: { x: 2080, y: 0 },
       typography: { x: 2080, y: 368 },
     });
-    expect(placed.columns).toHaveLength(7);
+  });
+
+  it("says where each column stands and which linked cards are in it, top to bottom", () => {
+    const column = (x: number, ...ids: string[]) => ({ x, width: 320, ids });
+    expect(placed.columns).toEqual([
+      column(0, "situation"),
+      column(416, "competitive-frame", "audience", "business-core"),
+      column(832, "positioning"),
+      column(1248, "identity-frame", "architecture"),
+      column(1664, "core-idea", "name"),
+      column(2080, "color", "typography", "logo-type"),
+      column(2496, "logo-mark"),
+    ]);
   });
 
   it("has no link behind a card, no crossing and 72 between two cards", () => {
@@ -244,12 +257,20 @@ describe("placeBoard gives one answer", () => {
 });
 
 describe("placeBoard on 500 made-up boards of 5 to 25 nodes", () => {
-  // In five parts, so that no one test runs near its time limit.
-  it.each([1, 101, 201, 301, 401])(
+  // In five parts, so that no one test runs near its time limit. Beside each, the crossings its
+  // hundred boards keep in all: a weaker search keeps more.
+  it.each([
+    [1, 221],
+    [101, 303],
+    [201, 331],
+    [301, 266],
+    [401, 226],
+  ])(
     "has no link behind a card and no two cards nearer than 72, from seed %i",
-    (from) => {
+    (from, kept) => {
       const faulty: unknown[] = [];
       let most = 0;
+      let crossings = 0;
       for (let seed = from; seed < from + 100; seed++) {
         const board = madeUpBoard(seed);
         const placed = placeBoard(board);
@@ -257,10 +278,12 @@ describe("placeBoard on 500 made-up boards of 5 to 25 nodes", () => {
         if (behind.length + near.length + offGrid.length > 0)
           faulty.push({ seed, behind, near, offGrid });
         most = Math.max(most, placed.work.comparisons);
+        crossings += placed.crossings;
       }
       expect(faulty).toEqual([]);
-      // The heaviest of the 500 takes 15.4 million.
-      expect(most).toBeLessThanOrEqual(17_000_000);
+      expect(crossings).toBeLessThanOrEqual(kept);
+      // The heaviest of the 500 takes 15.4 million, so the ceiling cuts none of them off.
+      expect(most).toBeLessThan(MOST_COMPARISONS - 1_000_000);
     },
     HEAVY_TIMEOUT,
   );
@@ -360,15 +383,59 @@ describe("placeBoard on small and odd boards", () => {
       ["two", "three"],
       ["three", "one"],
     ];
-    const placed = placeBoard({ stages: ["a"], nodes, links });
-    expect(placed.inputs).toEqual({ one: [], two: ["one"], three: ["two"] });
+    for (const given of [links, [...links].reverse()]) {
+      const placed = placeBoard({ stages: ["a"], nodes, links: given });
+      expect(placed.inputs).toEqual({ one: [], two: ["one"], three: ["two"] });
+    }
   });
+});
+
+/** Nodes in one stage, linked from each earlier one to each later one that `linked` picks. */
+function packed(count: number, linked: (from: number, to: number) => boolean): PlaceInput {
+  // A room that holds 24 ports, so lines that arrive at one card do not run into the next one's.
+  const nodes = Array.from({ length: count }, (_, i) => ({ ...card(`n${i}`, "a"), room: 640 }));
+  const links = nodes.flatMap((to, t) =>
+    nodes.slice(0, t).flatMap((from, f) => (linked(f, t) ? [[from.id, to.id] as const] : [])),
+  );
+  return { stages: ["a"], nodes, links };
+}
+
+describe("placeBoard holds its ceiling whatever the links are", () => {
+  it.each([
+    [
+      "a path of 25 whose first node feeds all and whose last takes all",
+      packed(25, (f, t) => t - f === 1 || f === 0 || t === 24),
+      69,
+      28,
+    ],
+    // The ceiling falls while the order is being bettered.
+    ["13 nodes with every pair linked", packed(13, () => true), 78, 395],
+    // The ceiling falls while the long links are laid for the first time.
+    ["25 nodes with every pair linked", packed(25, () => true), 300, 14_674],
+    // No link passes a column, so the sift alone has to stop at the ceiling.
+    ["12 nodes that each feed the same 13", packed(25, (f, t) => f < 12 && t >= 12), 156, 5148],
+  ])(
+    "places %s, without a fault",
+    (_, board, links, kept) => {
+      const placed = placeBoard(board);
+      expect(placed.work.comparisons).toBeLessThanOrEqual(MOST_COMPARISONS);
+      expect(Object.values(placed.inputs).flat()).toHaveLength(links);
+      expect(placed.columns.flatMap((c) => c.ids)).toHaveLength(board.nodes.length);
+      const { crossings, ...faults } = read(board, placed);
+      expect(faults).toEqual(clean);
+      expect(placed.crossings).toBe(crossings);
+      // The best order found before the ceiling stands, not only any order.
+      expect(crossings).toBeLessThanOrEqual(kept);
+      expect(placeBoard(reversed(board))).toEqual(placed);
+    },
+    HEAVY_TIMEOUT,
+  );
 });
 
 describe("placeBoard's work is bounded", () => {
   // Counted by the rule, so the bound holds on any machine. About a tenth over what it takes today.
   it.each([
-    ["13", BOARD_13, 110_000],
+    ["13", BOARD_13, 15_000],
     ["20", BOARD_20, 1_150_000],
   ])("compares no more pairs than it needs on the %s nodes", (_, board, bound) => {
     const { work, columns } = placeBoard(board);
