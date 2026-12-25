@@ -40,6 +40,7 @@ import {
   ownColorEntry,
   PERSONALITY_ANSWERS,
 } from "./foundation-fixtures";
+import { colourFixture } from "./color-fixtures";
 import { STAND_IN } from "./expression-fixtures";
 import { sourcesOf } from "./logo-mark-fixtures";
 import type { LogoDrawAnswer, LogoPickAnswer } from "./logo-mark-view";
@@ -1390,6 +1391,27 @@ const under = (profile: "neutral" | "professional" | "friendly", mode: "light" |
     await closeViewer(canvasElement, "positioning");
   },
 });
+
+/**
+ * ORV-389: competitors' colours beside a personality only AI drafted. The colour is worked out by a
+ * rule, so the card and the step say that beside the tick and never that it waits.
+ */
+export const RulesColourUnconfirmed: Story = {
+  args: { view: colourFixture("th", "rivalsOnly") },
+  play: async ({ canvasElement }) => {
+    await boardReady(canvasElement);
+    const lineIn = async (root: HTMLElement) => {
+      const line = root.querySelector('[data-node-mark="settled"]') as HTMLElement;
+      await expect(line.textContent).toBe(th.business.state.derived);
+      await expect(line.querySelector("svg")).not.toBeNull();
+    };
+    await lineIn(nodeEl(canvasElement, "color"));
+    await userEvent.click(nodeEl(canvasElement, "color"));
+    const dialog = await dialogNamed(nodeTitle(th, "color"));
+    await lineIn(dialog.querySelector("[data-node-slot]") as HTMLElement);
+    await closeViewer(canvasElement, "color");
+  },
+};
 
 export const BoardDark: Story = under("neutral", "dark");
 export const BoardProfessional: Story = under("professional", "light");

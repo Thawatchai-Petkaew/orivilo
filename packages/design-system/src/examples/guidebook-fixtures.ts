@@ -12,6 +12,7 @@ import {
 import { fixtures } from "../components/fixtures";
 import type { Locale } from "../i18n/locale";
 import { BRAND_DRAFTS, foundationProject, HOSTILE_STATEMENT, LONG_NAME } from "./business-fixtures";
+import { colourFixture } from "./color-fixtures";
 import { POINT_4, STAND_IN } from "./expression-fixtures";
 import {
   answeredEntry,
@@ -74,6 +75,10 @@ const book = (view: BusinessView): Guidebook => guidebookOf(view);
 /** Row 1, 2, 17: the done project, nothing skipped, every item done but Logo mark. */
 export const done = (locale: Locale): Guidebook =>
   book(foundationProject(locale, "agreed", doneEntries(locale)));
+
+/** ORV-389 row 12: the person picked one of AI's colour offers. */
+export const pickedColourBook = (locale: Locale): Guidebook =>
+  book(colourFixture(locale, "picked"));
 
 /** Row 4, first project: a positioning value answer and no choice, no foundation entry. */
 export const openFirst = (locale: Locale): Guidebook => book(foundationProject(locale, "open"));

@@ -215,6 +215,9 @@ export function firstLineOf(
         ? words.tryAgain
         : fill(words.tryAfter, { time: clock(mark.retryAt, locale) });
     case "settled":
+      // Only a colour of the rules is settled with no answer of the person: its node state may
+      // still say what the personality waits for (ORV-389).
+      if (standingOf(view, id)?.is !== "person") return m.business.state.derived;
       return draftedLine(m, answerLabel(view, id)) ?? todayLine(m, locale, view, id);
     case "plain":
       return todayLine(m, locale, view, id);

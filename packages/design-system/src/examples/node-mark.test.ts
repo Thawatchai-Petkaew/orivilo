@@ -13,6 +13,7 @@ import {
   type RunHeld,
 } from "./node-mark";
 import { blackRoundOf } from "./logo-mark-fixtures";
+import { colourFixture } from "./color-fixtures";
 import { runFixture, type RunMoment } from "./run-fixtures";
 
 /** ORV-374 rows 2, 3, 7, 8, 10, 11 as pieces (ORV-368 design sections 6 and 7). Sample data. */
@@ -105,6 +106,17 @@ describe("nodeMarkOf: how a node stands (rows 3, 7, 10)", () => {
       by: "ai",
       again: "logo",
     });
+  });
+});
+
+describe("a colour of the rules that the personality does not hold up (ORV-389)", () => {
+  it.each(["th", "en"] as const)("is said to be worked out, not waiting (%s)", (locale) => {
+    const view = colourFixture(locale, "rivalsOnly");
+    const m = locale === "th" ? th : en;
+    const mark = nodeMarkOf(view, "color", free);
+    expect(mark).toEqual({ kind: "settled", chosen: false });
+    expect(firstLineOf(m, locale, view, "color", mark)).toBe(m.business.state.derived);
+    expect(firstLineOf(m, locale, view, "color", mark, true)).toBe(m.business.state.derived);
   });
 });
 

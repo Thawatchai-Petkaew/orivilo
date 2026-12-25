@@ -62,7 +62,7 @@ function Step({
 }
 
 /** The panel's column at 480, a half of 1600 and the dialog's column on a 360 window. */
-const WIDTHS = { panel: 402, half: 720, phone: 282 } as const;
+const WIDTHS = { panel: 434, half: 720, phone: 282 } as const;
 type Width = keyof typeof WIDTHS;
 
 const FIRST: readonly ColourState[] = [
@@ -91,8 +91,86 @@ const SECOND: readonly ColourState[] = [
 const inLocale = (locale: Locale, children: React.ReactNode) =>
   locale === "en" ? <LocaleProvider locale="en">{children}</LocaleProvider> : children;
 
+/** The lines a text is drawn on. */
+function lineCount(el: Element) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  let lines = 0;
+  let bottom = -Infinity;
+  for (const rect of range.getClientRects()) {
+    if (rect.top > bottom - 2) lines += 1;
+    bottom = Math.max(bottom, rect.bottom);
+  }
+  return lines;
+}
+
+/** Where a box's words begin: its edge, the border and the start padding. */
+const inkStart = (el: Element) => {
+  const style = getComputedStyle(el);
+  return (
+    el.getBoundingClientRect().left +
+    parseFloat(style.borderLeftWidth) +
+    parseFloat(style.paddingLeft)
+  );
+};
+
+const middle = (rect: DOMRect) => rect.top + rect.height / 2;
+
+/** The values, the copy buttons, the cautions and the comparison's note, at any width. */
+async function expectDetails(root: HTMLElement, state: ColourState, width: Width) {
+  const all = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)];
+  for (const name of all("[data-part-name]"))
+    await expect(lineCount(name), `${state}: "${name.textContent}" on one line`).toBe(1);
+  for (const glyph of all("[data-copy] svg"))
+    await expect(glyph.getBoundingClientRect().width, `${state}: the copy glyph`).toBe(16);
+  for (const value of all("[data-value-mode]")) {
+    const button = value.querySelector("[data-copy]");
+    const hex = value.querySelector(".font-mono") as HTMLElement;
+    if (button === null) continue;
+    const off = Math.abs(
+      middle(button.getBoundingClientRect()) - middle(hex.getBoundingClientRect()),
+    );
+    await expect(off, `${state}: the button beside its value`).toBeLessThanOrEqual(2);
+    await expect(
+      button.getBoundingClientRect().right,
+      `${state}: the button inside its column`,
+    ).toBeLessThanOrEqual(value.getBoundingClientRect().right + 9);
+  }
+  for (const line of all("[data-cautions] li")) {
+    const glyph = line.querySelector("svg") as SVGElement;
+    const words = line.querySelector("span.min-w-0") as HTMLElement;
+    const first =
+      words.getBoundingClientRect().top + parseFloat(getComputedStyle(words).lineHeight) / 2;
+    const off = Math.abs(middle(glyph.getBoundingClientRect()) - first);
+    await expect(off, `${state}: the glyph on the first line`).toBeLessThanOrEqual(1);
+  }
+  for (const compare of all('[data-compare="none"]')) {
+    const button = compare.querySelector<HTMLElement>('[data-choice="give"]');
+    const note = compare.querySelector("p") as HTMLElement;
+    if (button === null) continue;
+    await expect(
+      Math.abs(inkStart(note) - inkStart(button)),
+      `${state}: the note under the button's words`,
+    ).toBeLessThanOrEqual(1);
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    const lefts = [...range.getClientRects()].map((r) => r.left);
+    await expect(
+      Math.max(...lefts) - Math.min(...lefts),
+      `${state}: a wrapped label starts at the start edge (${width})`,
+    ).toBeLessThanOrEqual(1);
+  }
+  for (const row of all("[data-in-use]")) {
+    const name = row.querySelector("bdi") as HTMLElement;
+    const keep = row.querySelector('[data-choice="keep"]') as HTMLElement;
+    await expect(lineCount(name), `${state}: the name in use on one line`).toBe(1);
+    const under = keep.getBoundingClientRect().top >= name.getBoundingClientRect().bottom;
+    await expect(under, `${state}: keep under the name only when narrow`).toBe(width === "phone");
+  }
+}
+
 /** What one state shows, whatever the language, the mode and the width. */
-async function expectState(root: HTMLElement, state: ColourState, locale: Locale) {
+async function expectState(root: HTMLElement, state: ColourState, locale: Locale, width: Width) {
   const m = locale === "th" ? th : en;
   const view = colourFixture(locale, state);
   const node = nodeOf(view);
@@ -111,6 +189,7 @@ async function expectState(root: HTMLElement, state: ColourState, locale: Locale
   );
   await expect(order, `${state}: the order of the body`).toEqual([...order].sort());
 
+  await expectDetails(root, state, width);
   switch (state) {
     case "offers":
     case "skipped":
@@ -225,7 +304,7 @@ function states(
     play: async ({ canvasElement }) => {
       for (const state of list) {
         const root = canvasElement.querySelector(`[data-case="${state}"]`) as HTMLElement;
-        await expectState(root, state, locale).catch((error: Error) => {
+        await expectState(root, state, locale, width).catch((error: Error) => {
           throw new Error(`${state}: ${error.message}\n${error.stack ?? ""}`);
         });
         if (state === "offers") await expectOfferLayout(root, width);

@@ -593,22 +593,26 @@ export function ColorView({
           {round ? colour.round : fill(colour.offered, { count: String(offers.items.length) })}
         </p>
         {round && carried?.hex != null ? (
-          <RowList as="ul">
-            <Row
-              data-in-use=""
-              lead={
-                <span
-                  aria-hidden="true"
-                  className="block size-10 rounded-check"
-                  data-swatch="role"
-                  style={{ backgroundColor: hexFill(carried.hex) ?? undefined }}
-                />
-              }
-              title={<bdi>{carried.name ?? carried.hex}</bdi>}
-              meta={colour.inUse}
-              end={keep}
-            />
-          </RowList>
+          <div className="@container min-w-0">
+            <RowList as="ul">
+              <Row
+                data-in-use=""
+                // In a narrow group the action takes its own line, under the name (ORV-389 row 13).
+                className="@max-[22rem]:flex-wrap! @max-[22rem]:gap-y-2 @max-[22rem]:*:nth-3:basis-full! @max-[22rem]:*:nth-3:ps-[calc(2.5rem+var(--cmp-row-column-gap))]!"
+                lead={
+                  <span
+                    aria-hidden="true"
+                    className="block size-10 rounded-check"
+                    data-swatch="role"
+                    style={{ backgroundColor: hexFill(carried.hex) ?? undefined }}
+                  />
+                }
+                title={<bdi>{carried.name ?? carried.hex}</bdi>}
+                meta={colour.inUse}
+                end={keep}
+              />
+            </RowList>
+          </div>
         ) : null}
         {round ? failureOf("keep") : null}
         <Offers offers={rest} firstUsedForNow={!chosen} footOf={footOf} />
@@ -864,7 +868,7 @@ function Comparison({
             {/* The label is long: it wraps in a narrow column in place of running past it. */}
             <Button
               variant="ghost"
-              className="h-auto! max-w-full whitespace-normal!"
+              className="h-auto! max-w-full justify-start! text-start! whitespace-normal!"
               data-choice="give"
               aria-disabled={inert}
               onClick={onEdit}
@@ -873,7 +877,9 @@ function Comparison({
             </Button>
           </div>
         ) : null}
-        <p className={FIELD_NOTE}>{m.business.mark.notCompared}</p>
+        <p className={`${FIELD_NOTE} ps-[calc(var(--cmp-button-padding-x-md)+1px)]`}>
+          {m.business.mark.notCompared}
+        </p>
       </div>
     );
   }

@@ -53,6 +53,10 @@ export function guidebookStateLine(
       nodes: listOfNodes(m, locale, item.waitingFor ?? []),
     });
   }
+  // A picked offer is AI's draft, so the entry never says the person gave it (ORV-389 row 12).
+  if (item.value?.id === "color" && item.value.colour?.from === "picked") {
+    return m.business.draft.chosen;
+  }
   // As on the board, the colour is never "partly worked out": it is there or it is not.
   if (item.id === "color" && (item.state === "partly" || item.state === "needsAnswer")) {
     return item.value?.id === "color" && item.value.colour !== null

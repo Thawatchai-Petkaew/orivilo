@@ -59,6 +59,7 @@ import {
   ownColourBook,
   ownColourNoPersonality,
   picked,
+  pickedColourBook,
   skipped,
   skippedSteps,
   stale,
@@ -1121,6 +1122,30 @@ export const GuidebookOwnColourNoPersonalityEnglish: Story = {
   args: { guidebook: ownColourNoPersonality("en") },
   play: async ({ canvasElement }) => {
     await ownColourPlay(canvasElement, en, ownColourNoPersonality("en"), false);
+  },
+};
+
+/** A picked offer was drafted by AI: the entry says so, and never "Given by you" (ORV-389 row 12). */
+async function pickedColourPlay(canvasElement: HTMLElement, m: Messages) {
+  const color = itemEl(rootOf(canvasElement), "color");
+  await expect(textOf(must(color.querySelector("[data-state]"), "state"))).toBe(
+    m.business.draft.chosen,
+  );
+  await expect(textOf(color)).not.toContain(m.business.state.given);
+}
+
+export const GuidebookPickedColour: Story = {
+  args: { guidebook: pickedColourBook("th") },
+  play: async ({ canvasElement }) => {
+    await pickedColourPlay(canvasElement, th);
+  },
+};
+
+export const GuidebookPickedColourEnglish: Story = {
+  decorators: [inEnglish],
+  args: { guidebook: pickedColourBook("en") },
+  play: async ({ canvasElement }) => {
+    await pickedColourPlay(canvasElement, en);
   },
 };
 

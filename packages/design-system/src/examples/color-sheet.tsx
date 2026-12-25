@@ -135,7 +135,7 @@ export function CopyButton({ hex }: { hex: string }) {
         data-copy={result ?? ""}
         onClick={copy}
       >
-        {result === "copied" ? <CheckIcon /> : <CopyIcon />}
+        {result === "copied" ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
       </Button>
       <span role="status" className={result === "failed" ? "text-body-sm" : "sr-only"}>
         {result === "copied"
@@ -158,17 +158,20 @@ function Value({ hex, label, copy }: { hex: string; label: string; copy: boolean
         data-swatch="role"
         style={fillStyle(hex, undefined)}
       />
-      <span className="font-mono text-code-md tabular-nums text-text-primary">
-        <span className="sr-only">{label} </span>
-        {hex}
+      {/* The value and its button stay together: in a narrow column they go under the sample. */}
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+        <span className="font-mono text-code-md tabular-nums text-text-primary">
+          <span className="sr-only">{label} </span>
+          {hex}
+        </span>
+        {copy ? <CopyButton hex={hex} /> : null}
       </span>
-      {copy ? <CopyButton hex={hex} /> : null}
     </span>
   );
 }
 
 const PART_GRID =
-  "grid min-w-0 grid-cols-2 items-center gap-x-3 gap-y-1 @[25rem]:grid-cols-[minmax(0,1fr)_10rem_10rem]";
+  "grid min-w-0 grid-cols-2 items-center gap-x-3 gap-y-1 @[30rem]:grid-cols-[minmax(0,1fr)_10rem_10rem]";
 
 /** The six parts of the small palette; a part with no decision behind it has no row. */
 function partsOf(m: Messages, palette: Partial<BrandPalette>) {
@@ -201,7 +204,7 @@ export function PartRows({
         aria-hidden="true"
         className={`${PART_GRID} px-[calc(var(--cmp-row-padding-inline)+1px)] text-label-sm text-text-secondary`}
       >
-        <span className="hidden @[25rem]:block" />
+        <span className="hidden @[30rem]:block" />
         <span>{on.light}</span>
         <span>{on.dark}</span>
       </div>
@@ -213,7 +216,10 @@ export function PartRows({
               data-part={id}
               title={
                 <div className={PART_GRID}>
-                  <span className="col-span-2 min-w-0 text-label-md @[25rem]:col-span-1">
+                  <span
+                    className="col-span-2 min-w-0 text-label-md @[30rem]:col-span-1"
+                    data-part-name=""
+                  >
                     {name}
                   </span>
                   <Value hex={value.light} label={on.light} copy={copy} />
@@ -256,7 +262,10 @@ export function CautionLines({ cautions }: { cautions: Cautionable }) {
     <ul className="m-0 flex list-none flex-col gap-1 p-0" data-cautions="">
       {lines.map((line) => (
         <li key={line} className={`flex min-w-0 items-start gap-2 ${FIELD_NOTE} text-pretty`}>
-          <InfoIcon className="size-4 shrink-0" />
+          {/* As high as one line, so the glyph sits in the middle of the first one. */}
+          <span className="flex h-[1lh] shrink-0 items-center">
+            <InfoIcon className="size-4" />
+          </span>
           <span className="min-w-0">
             <Phrases text={line} />
           </span>

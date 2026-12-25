@@ -92,7 +92,7 @@ The body's order never changes: the offers or the colour's values, then the own 
 
 ## 5. Details
 
-**The values in the panel.** The field with the name, 112 px; the reason; the cautions; then one `Row` for each part: its name, its value on light, its value on dark, each a 24 px sample with a copy button. Under a group of 25rem the name stands over its two values. The last line says who made the rest: `rest`, or `business.label.byRule` for a colour of the rules. A copy button is a control of ours, so it stands on our ground: on the brand's colour its focus line could get lost.
+**The values in the panel.** The field with the name, 112 px; the reason; the cautions; then one `Row` for each part: its name, its value on light, its value on dark, each a 24 px sample with a copy button. Under a group of 30rem the name stands over its two values. In a column too narrow for the sample, the value and its copy button side by side, the sample stands above them. The last line says who made the rest: `rest`, or `business.label.byRule` for a colour of the rules. A copy button is a control of ours, so it stands on our ground: on the brand's colour its focus line could get lost.
 
 **A new round beside a pick (row 11).** The card, the logo and the book do not change. In the panel the group opens with `round`, then one `Row`: a 40 px sample, the name, `inUse`, and `keep` at its end. So the old colour and the new ones are compared in one place. An offer with the hex in use is not shown twice. `keep` saves the same pick again and clears the mark.
 
