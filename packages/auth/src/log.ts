@@ -30,7 +30,12 @@ export const ROUTES = [
   "business/enterFoundation",
   "business/drawLogoDrafts",
   "business/pickLogoDraft",
+  "business/runStep",
+  "business/setRun",
+  "business/readRun",
   "api/logo-drafts",
+  "api/chat",
+  "api/board",
   "account/signInWithGoogle",
   "account/signOut",
   "i18n/setLocale",
@@ -94,6 +99,16 @@ export const STEP_OUTCOMES = {
     "save-failed",
     "stored-invalid",
   ],
+  // ORV-368: how a claimed step of the run ended, and an end that could not be saved.
+  "brand-run": [
+    "done",
+    "ai-failed",
+    "ai-not-configured",
+    "ai-rate-limited",
+    "ai-spend-cap",
+    "failed",
+    "save-failed",
+  ],
   // ORV-339: what happened to a round of logo drafts, after the frame was read.
   "logo-round": [
     "drawn",
@@ -108,6 +123,20 @@ export const STEP_OUTCOMES = {
   ],
   // ORV-339: what happened to one object in the private bucket; no key, URL or byte reaches a line.
   "logo-storage": ["put-failed", "get-failed", "integrity"],
+  // ORV-369: how a chat answer ended, or why none began; no question, answer, value or id.
+  chat: [
+    "answered",
+    "cut",
+    "stopped",
+    "timeout",
+    "failed",
+    "not-configured",
+    "limited",
+    "spend-cap",
+    "unavailable",
+  ],
+  // ORV-382: a place or a note that no longer parses; the board opens without it.
+  board: ["stored-invalid"],
   /**
    * ba-messages-1: the string literals Better Auth 1.7.12 passes to `logger.warn(` or
    * `logger.error(` in `dist/api/routes/callback.mjs` and `dist/oauth2/state.mjs`. A message built

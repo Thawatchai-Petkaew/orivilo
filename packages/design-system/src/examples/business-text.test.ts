@@ -15,6 +15,7 @@ import { fill, messagesFor } from "../i18n/messages/index";
 import { ENGLISH_READ_VIEW, THAI_READ_VIEW, THAI_VIEW } from "./business-fixtures";
 import {
   appIconWord,
+  axisWords,
   canvasWord,
   colorReason,
   crowdedLine,
@@ -425,6 +426,12 @@ describe("Logo type words", () => {
     expect(logoTypeReason(en, "longName")).toBe(en.business.logoType.because.longName);
     expect(logoTypeReason(en, "appIcon")).toBe(en.business.logoType.because.appIcon);
     expect(logoTypeReason(th, "wordmark")).toBe(th.business.logoType.because.wordmark);
+    expect(logoTypeReason(th, "book")).toBe(
+      "ระบบเลือกแบบนี้ให้ก่อน เพราะ Brand Book และไอคอนแอปต้องใช้สัญลักษณ์ คุณเปลี่ยนเป็นชื่ออย่างเดียวได้",
+    );
+    expect(logoTypeReason(en, "book")).toBe(
+      "Chosen for you, because the Brand Book and an app icon need a symbol. You can change it to the name alone.",
+    );
     expect(
       new Set(["longName", "appIcon", "wordmark"].map((r) => logoTypeReason(en, r as never))),
     ).toHaveProperty("size", 3);
@@ -1628,5 +1635,36 @@ describe.each(LOCALES)("nodeStateLine, %s (ORV-355 row 7)", (locale) => {
 
   it("Positioning keeps Not confirmed yet", () => {
     expect(nodeStateLine(m, "positioning", "proposed")).toBe(m.business.state.proposed);
+  });
+});
+
+describe("axis-words-1 (ORV-362 row 2)", () => {
+  const words = (locale: "th" | "en") =>
+    ([1, 2, 3, 4, 5] as const).map((n) => axisWords(messagesFor(locale), "expressive", n));
+
+  it("reads the five points in Thai", () => {
+    expect(words("th")).toEqual([
+      "เรียบนิ่ง",
+      "ค่อนไปทาง เรียบนิ่ง",
+      "อยู่ตรงกลาง",
+      "ค่อนไปทาง โดดเด่น",
+      "โดดเด่น",
+    ]);
+  });
+
+  it("reads the five points in English", () => {
+    expect(words("en")).toEqual([
+      "Quiet",
+      "Leans towards quiet",
+      "In the middle",
+      "Leans towards bold",
+      "Bold",
+    ]);
+  });
+
+  it("keeps an end that holds 'and' readable, and a bare end its capital", () => {
+    const m = messagesFor("en");
+    expect(axisWords(m, "structured", 1)).toBe("Free and loose");
+    expect(axisWords(m, "structured", 3)).toBe("In the middle");
   });
 });

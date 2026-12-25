@@ -5,7 +5,6 @@ import {
   type BusinessFieldId,
   type BusinessFieldReading,
   type BusinessNote,
-  type BusinessReadReason,
   type BusinessView,
   checkChoice,
   type ChoiceInput,
@@ -14,6 +13,7 @@ import {
 } from "@orivilo/intent-engine";
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  Badge,
   Button,
   Card,
   EvidenceList,
@@ -28,6 +28,7 @@ import {
 import { formatNumber } from "../i18n/format";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
+import { Phrases } from "./color-view";
 import { Notice } from "./brand-report";
 import {
   belowFloorLine,
@@ -41,7 +42,7 @@ import {
   questionText,
   readingQuotes,
 } from "./business-text";
-import { FIELD_GRID, FIELD_WIDE } from "./foundation-parts";
+import { FIELD_GRID, FIELD_WIDE, focusArrived } from "./foundation-parts";
 
 /**
  * One business node as a reading surface (ORV-281 design section 5, row D1): its state as a line
@@ -75,6 +76,8 @@ export type PositioningEditor = { option: 1 | 2 | 3 | null; text: string } | nul
 export interface PositioningControls {
   /** A request is running: its button shows `loading`, every other button is inert. */
   pending: "saving" | "drafting" | null;
+  /** The request is not this section's: every button is inert and none shows `loading`. */
+  elsewhere?: boolean | undefined;
   /**
    * What the server found wrong with the statement, shown on the field. Pass a new value for each
    * refusal and leave it out otherwise; a new value moves focus to the field.
@@ -82,8 +85,6 @@ export interface PositioningControls {
   problem?: "required" | "too-long" | null | undefined;
   /** A line already resolved by the caller (signed out, rate limited, failed), kept under the controls. */
   failure?: string | undefined;
-  /** Why the last draft request stopped; shown as a line of its own, never as a failure of the save. */
-  stopped?: BusinessReadReason | undefined;
   /** Asks for drafted options. Absent, no Draft button is drawn. */
   onDraft?: (() => void) | undefined;
   /** Called with a choice the screen has checked; the caller checks again and calls the action. */
@@ -95,9 +96,17 @@ export interface PositioningControls {
   onDismiss?: (() => void) | undefined;
   editor: PositioningEditor;
   onEditor: (next: PositioningEditor) => void;
+  /**
+   * The drafted option the last choice named, held by the board, so a failure stays in that
+   * option's tile after the step was left.
+   */
+  chosen?: 1 | 2 | 3 | null | undefined;
+  onChosen?: ((option: 1 | 2 | 3 | null) => void) | undefined;
 }
 
 export interface BusinessNodeViewProps {
+  /** False where a slot above the view says how the node stands (the board's step, ORV-374). */
+  stateLine?: boolean | undefined;
   node: BusinessNodeData;
   /** Slice 1 draws the node's own level 2 heading; a surface that titles the node itself passes false. */
   heading?: boolean | undefined;
@@ -178,24 +187,13 @@ function problemOf(text: string): "required" | "too-long" | null {
 }
 
 type FocusTarget =
-  { target: "field" } | { target: "opener"; option: 1 | 2 | 3 | null } | { target: "heading" };
+  | { target: "field" }
+  | { target: "opener"; option: 1 | 2 | 3 | null }
+  | { target: "heading" }
+  | { target: "arrived" };
 
 /** What was pressed while a request runs: the one button that shows `loading`. */
 type Pressed = "save" | "skip" | `pick:${1 | 2 | 3}`;
-
-/** The line for each reason a draft request stopped (`positioning-honest-1`). */
-function stoppedLine(m: Messages, reason: BusinessReadReason): string {
-  switch (reason) {
-    case "ai-not-configured":
-      return m.business.positioning.errors.aiNotConfigured;
-    case "ai-failed":
-      return m.business.positioning.errors.aiFailed;
-    case "ai-rate-limited":
-      return m.business.positioning.errors.aiRateLimited;
-    case "ai-spend-cap":
-      return m.business.positioning.errors.aiSpendCap;
-  }
-}
 
 /**
  * The statement section of the Positioning view (ORV-285 design sections 3 and 5): the heading, the
@@ -218,9 +216,10 @@ function PositioningSection({
   const m = useMessages();
   const ids = useId();
   const root = useRef<HTMLDivElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  // The statement's heading; with no statement box, the line over the drafts.
+  const heading = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
   const [pressed, setPressed] = useState<Pressed | null>(null);
-  const [shown, setShown] = useState<"required" | "too-long" | null>(null);
+  const [shown, setShown] = useState<"required" | "too-long" | null>(controls?.problem ?? null);
   const [seen, setSeen] = useState(controls?.problem);
   const [focus, setFocus] = useState<FocusTarget | null>(null);
   const passed = gate.gate === "given" || gate.gate === "confirmed";
@@ -247,13 +246,15 @@ function PositioningSection({
   // The options arrived after a draft request: focus the heading, as the Draft button is gone.
   if ((options !== null) !== hadOptions) {
     setHadOptions(options !== null);
-    if (options !== null) setFocus({ target: "heading" });
+    if (options !== null && controls?.editor == null) setFocus({ target: "arrived" });
   }
 
   useEffect(() => {
     if (focus === null) return;
     const section = root.current;
-    if (focus.target === "heading") {
+    if (focus.target === "arrived") {
+      focusArrived(heading.current);
+    } else if (focus.target === "heading") {
       heading.current?.focus();
     } else if (focus.target === "field") {
       const field = section?.querySelector<HTMLTextAreaElement>("textarea");
@@ -279,6 +280,8 @@ function PositioningSection({
   const statement = gate.statement;
   const busy = controls?.pending != null;
   const drafting = controls?.pending === "drafting";
+  // A save of this section runs: a brand draft that runs elsewhere spins nothing here.
+  const saving = controls?.pending === "saving" && !controls.elsewhere;
   const items = options?.items ?? [];
   // An editor on an option the view no longer holds is no editor.
   const editor =
@@ -296,6 +299,8 @@ function PositioningSection({
 
   const choose = (choice: ChoiceRequest) => {
     if (controls === undefined || busy) return;
+    const named = "option" in choice ? choice.option : undefined;
+    controls.onChosen?.(items.find((i) => i.n === named)?.n ?? null);
     controls.onChoose(choice);
   };
   const agree = () => {
@@ -346,6 +351,9 @@ function PositioningSection({
     controls?.onDraft?.();
   };
   const inert = busy || undefined;
+  // A failed pick or agree of a drafted option is said in its tile; any other, under the controls.
+  const failedOption =
+    controls?.failure === undefined ? undefined : items.find((i) => i.n === controls.chosen)?.n;
 
   const offers = (control: PositioningView["controls"][number]) => gate.controls.includes(control);
   // `primary` only where no engine action and no option is offered (design section 5, "One primary").
@@ -380,7 +388,7 @@ function PositioningSection({
       variant="ghost"
       data-choice="skip"
       aria-disabled={inert}
-      loading={busy && pressed === "skip"}
+      loading={saving && pressed === "skip"}
       loadingLabel={m.business.positioning.saving}
       onClick={skip}
     >
@@ -393,7 +401,7 @@ function PositioningSection({
         variant="primary"
         data-choice="save"
         aria-disabled={inert}
-        loading={busy && pressed === "save"}
+        loading={saving && pressed === "save"}
         loadingLabel={m.business.positioning.saving}
         onClick={agree}
       >
@@ -408,6 +416,8 @@ function PositioningSection({
   // An agreed statement is the view's one plane; a stale one, or none, is a field like the others.
   const agreed = statement !== null && statement.label !== "business.positioning.stale";
   const note = agreed ? "text-body-sm" : FIELD_NOTE;
+  // The drafts come first: no box for a statement there is none of (ORV-368 design section 7).
+  const bare = statement === null && options !== null && !gate.needsValue;
   const statementLines = (
     <>
       <h3 ref={heading} tabIndex={-1} className={agreed ? "text-label-md" : FIELD_NOTE}>
@@ -434,10 +444,19 @@ function PositioningSection({
       className={`${FIELD_WIDE} flex min-w-0 flex-col gap-3`}
       data-field="positioning.statement"
     >
-      {agreed ? <Card variant="emphasis">{statementLines}</Card> : <Panel>{statementLines}</Panel>}
+      {agreed ? (
+        <Card variant="emphasis">{statementLines}</Card>
+      ) : bare ? null : (
+        <Panel>{statementLines}</Panel>
+      )}
       {options === null ? null : (
         <Panel role="group" aria-labelledby={`${ids}-intro`} data-drafted-options="">
-          <p id={`${ids}-intro`} className={FIELD_NOTE}>
+          <p
+            id={`${ids}-intro`}
+            ref={bare ? heading : undefined}
+            tabIndex={bare ? -1 : undefined}
+            className={FIELD_NOTE}
+          >
             {m.strategy.draftedOptions}
           </p>
           <RowList as="ul">
@@ -449,7 +468,7 @@ function PositioningSection({
                   key={item.n}
                   data-option={item.n}
                   title={
-                    <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex min-w-0 flex-col gap-1" data-next-subject="">
                       {open && editor !== null ? (
                         <Field label={name} error={fieldError}>
                           <Textarea
@@ -465,10 +484,15 @@ function PositioningSection({
                         </Field>
                       ) : (
                         <>
-                          <h4 id={`${ids}-name-${item.n}`} className="text-label-md">
-                            {name}
-                          </h4>
-                          <p className="whitespace-pre-wrap" data-option-statement="">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 id={`${ids}-name-${item.n}`} className="text-label-md">
+                              {name}
+                            </h4>
+                            {gate.standing.is === "draft" && item.n === items[0]?.n ? (
+                              <Badge size="sm">{m.business.mark.carried}</Badge>
+                            ) : null}
+                          </div>
+                          <p className="whitespace-pre-wrap text-body-md" data-option-statement="">
                             <bdi>{item.statement}</bdi>
                           </p>
                         </>
@@ -503,7 +527,7 @@ function PositioningSection({
                             data-next-action={item.n === items[0]?.n ? "" : undefined}
                             aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
                             aria-disabled={inert}
-                            loading={busy && pressed === `pick:${item.n}`}
+                            loading={saving && pressed === `pick:${item.n}`}
                             loadingLabel={m.business.positioning.saving}
                             onClick={() => pick(item.n)}
                           >
@@ -524,6 +548,19 @@ function PositioningSection({
                           ) : null}
                         </div>
                       ) : null}
+                      {/* Mounted with the tile and empty, so the line is spoken once. */}
+                      {controls === undefined || passed ? null : (
+                        <div role="alert">
+                          {failedOption !== item.n || controls.failure === undefined ? null : (
+                            <p
+                              className="mt-2 text-body-sm text-pretty break-words text-feedback-danger-fg"
+                              data-step-failure=""
+                            >
+                              <Phrases text={controls.failure} />
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   }
                 />
@@ -578,16 +615,9 @@ function PositioningSection({
               {agreeAndCancel}
             </div>
           )}
-          <div role="status">
-            {controls.stopped === undefined ? null : (
-              <div className="mt-3">
-                <Notice variant="info" text={stoppedLine(m, controls.stopped)} live="off" />
-              </div>
-            )}
-          </div>
           <div role="alert">
-            {controls.failure === undefined ? null : (
-              <div className="mt-3">
+            {controls.failure === undefined || failedOption !== undefined ? null : (
+              <div className="mt-3" data-step-failure="">
                 <Notice variant="danger" text={controls.failure} live="off" />
               </div>
             )}
@@ -604,6 +634,7 @@ export function BusinessNodeView({
   reading,
   positioning,
   controls,
+  stateLine = true,
 }: BusinessNodeViewProps) {
   const m = useMessages();
   const read = node.fields.some((f) => f.readings.length > 0);
@@ -634,13 +665,15 @@ export function BusinessNodeView({
         ) : null}
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <p
-              className={FIELD_NOTE}
-              data-node-state={node.state}
-              role={node.id === "positioning" ? "status" : undefined}
-            >
-              {nodeStateLine(m, node.id, node.state)}
-            </p>
+            {stateLine ? (
+              <p
+                className={FIELD_NOTE}
+                data-node-state={node.state}
+                role={node.id === "positioning" ? "status" : undefined}
+              >
+                {nodeStateLine(m, node.id, node.state)}
+              </p>
+            ) : null}
             {reading?.status === "rule-based" ? (
               <p className={FIELD_NOTE} data-ai-line={reading.reason}>
                 {m.business.label.aiUnavailable}

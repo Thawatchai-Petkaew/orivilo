@@ -37,6 +37,16 @@ export const LIMITS = {
       { seconds: 3_600, max: 10 },
     ],
   },
+  // ORV-369: one unit is one question to the chat; its own counter, so chatting uses up no draft.
+  chat: {
+    name: "chat",
+    windows: [
+      { seconds: 86_400, max: 100, offsetSeconds: BANGKOK_OFFSET_SECONDS },
+      { seconds: 3_600, max: 30 },
+      // The short window keeps few questions in flight at once, which the spend cap cannot see yet.
+      { seconds: 600, max: 10 },
+    ],
+  },
   // ORV-339 logo-limit-1: one unit is one round of four image requests, 5 a Bangkok day, 2 an hour.
   "logo-image": {
     name: "logo-image",
@@ -54,6 +64,8 @@ export const LIMITS = {
     ],
   },
   write: { name: "write", windows: [{ seconds: 600, max: 60 }] },
+  // ORV-382: one unit is one save of the board, which its page sends at most every 2 seconds.
+  "board-save": { name: "board-save", windows: [{ seconds: 600, max: 300 }] },
   import: { name: "import", windows: [{ seconds: 3_600, max: 10 }] },
   "signed-out": { name: "signed-out", windows: [{ seconds: 600, max: 30 }] },
 } as const satisfies Record<string, Limit>;

@@ -29,6 +29,7 @@ export const project = pgTable(
 /** Tables that hold one workspace's data; the policy test walks this list. */
 export const TENANT_TABLES = [
   "project",
+  "board_item",
   "direction",
   "direction_version",
   "ai_usage",
@@ -37,6 +38,7 @@ export const TENANT_TABLES = [
   "business_positioning_choice",
   "business_draft",
   "business_foundation_entry",
+  "business_run_event",
   "logo_round",
   "logo_draft",
   "logo_pick",

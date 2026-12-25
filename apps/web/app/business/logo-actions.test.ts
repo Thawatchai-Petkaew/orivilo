@@ -253,7 +253,8 @@ const fetchSpy =
   >();
 vi.stubGlobal("fetch", fetchSpy);
 
-const { drawLogoDrafts, pickLogoDraft } = await import("./logo-actions");
+const { pickLogoDraft } = await import("./logo-actions");
+const { drawLogoDrafts } = await import("../../server/logo-door");
 const engine = await import("@orivilo/intent-engine");
 const { BusinessError, Denied } = await import("@orivilo/auth");
 const { MissingEnvError } = await import("@orivilo/db");
@@ -279,12 +280,18 @@ const ENV = {
 } as const;
 
 const entry = (e: Record<string, unknown>) => engine.storedEntrySchema.parse(e);
+// With no lineup a given personality still carries a candidate colour (`colour-carry-1` line 3), so
+// the project that draws in one colour skips the personality.
 const ENTRIES = (lineup: boolean) => [
   entry({
     id: "p",
     node: "identity-frame",
-    kind: "given",
-    payload: { axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 } },
+    ...(lineup
+      ? {
+          kind: "given",
+          payload: { axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 } },
+        }
+      : { kind: "skipped", payload: {} }),
     createdAt: "2026-11-19T04:00:00.000Z",
   }),
   entry({
@@ -601,8 +608,8 @@ describe("a round, in order", () => {
     timeout.mockRestore();
   });
 
-  it("keeps the two server modules server-only", () => {
-    for (const file of ["logo-round.ts", "logo-storage.ts"]) {
+  it("keeps the server modules server-only", () => {
+    for (const file of ["logo-round.ts", "logo-storage.ts", "logo-door.ts", "logo-answers.ts"]) {
       expect(readFileSync(path.join(here, "../../server", file), "utf8")).toMatch(
         /^import "server-only";$/m,
       );
@@ -1445,9 +1452,9 @@ function filesUnder(dir: string, keep: (name: string) => boolean): string[] {
 // dropped; from here `logo-exposure-1` is held by the G3 raise condition (ADR 0018 accepted), not by
 // a test. The half below stays.
 describe("the board page", () => {
-  it("sets the board page's maxDuration to 90", () => {
+  it("sets the board page's maxDuration to 110", () => {
     const page = readFileSync(path.join(here, "[projectId]/page.tsx"), "utf8");
-    expect(page).toMatch(/^export const maxDuration = 90;$/m);
+    expect(page).toMatch(/^export const maxDuration = 110;$/m);
   });
 });
 

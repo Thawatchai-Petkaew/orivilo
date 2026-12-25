@@ -1,4 +1,5 @@
 import {
+  type AxisPoint,
   BUSINESS_FIELDS,
   type BusinessFieldId,
   type BusinessFieldLabelKey,
@@ -21,6 +22,7 @@ import {
   PALETTE_ROLES,
   type PaletteCheck,
   type PaletteFailure,
+  type PersonalityAxis,
   PROXY_QUESTIONS,
   type ProxyQuestionId,
   type TypographyScripts,
@@ -29,7 +31,13 @@ import type { EvidenceItem } from "../components/index";
 import { formatNumber } from "../i18n/format";
 import { DATE_TAGS, type Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
-import type { NextActionKey, NextStep, PathState } from "./next-step";
+import type {
+  DraftActionKey,
+  DraftedNextStep,
+  NextActionKey,
+  NextStep,
+  PathState,
+} from "./next-step";
 
 /**
  * Looks the engine's keys up in the catalog for the three business screens (ORV-281 tech notes
@@ -648,6 +656,30 @@ export function formatSavedAt(iso: string, locale: Locale): string {
   }).format(date);
 }
 
+/**
+ * A personality point as words from the scale's two ends (`axis-words-1`, ORV-362): the end's own
+ * word at 1 and 5, "leans towards" it at 2 and 4, "in the middle" at 3. Never a level number.
+ */
+export function axisWords(m: Messages, axis: PersonalityAxis, point: AxisPoint): string {
+  const { low, high } = m.business.axis[axis];
+  const end = point < 3 ? low : high;
+  if (point === 1 || point === 5) return end;
+  return point === 3
+    ? m.business.identity.between
+    : fill(m.business.identity.leans, { end: inside(end) });
+}
+
+/** Inside a sentence a word starts small. Thai has no case, so it reads unchanged. */
+const inside = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
+
+/** The name of a scale's point: the digit that shows on it, then its words (WCAG 2.5.3). */
+export function axisPointName(m: Messages, axis: PersonalityAxis, point: AxisPoint): string {
+  return fill(m.business.identity.pointName, {
+    point: String(point),
+    words: inside(axisWords(m, axis, point)),
+  });
+}
+
 /** Notes, meta: the `FIELD_NOTE` of the brand report. */
 export const FIELD_NOTE = "text-body-sm text-text-secondary";
 
@@ -706,10 +738,12 @@ export function readingQuotes(reading: BusinessFieldReading): EvidenceItem[] {
 // ----- the next step of the board (ORV-346, `next-action-1`, `path-end-1`) -----
 
 /** The words of each action key `nextStepOf` can name: the catalog entry the key is. */
-const ACTION_TEXT: Record<NextActionKey, (m: Messages) => string> = {
+const ACTION_TEXT: Record<NextActionKey | DraftActionKey, (m: Messages) => string> = {
   "business.positioning.draft": (m) => m.business.positioning.draft,
   "business.positioning.writeOwn": (m) => m.business.positioning.writeOwn,
   "business.next.pickOption": (m) => m.business.next.pickOption,
+  "business.next.checkPersonality": (m) => m.business.next.checkPersonality,
+  "business.next.confirmName": (m) => m.business.next.confirmName,
   "business.identity.describe": (m) => m.business.identity.describe,
   "business.question.subBrands": (m) => m.business.question.subBrands,
   "business.name.give": (m) => m.business.name.give,
@@ -722,7 +756,10 @@ const ACTION_TEXT: Record<NextActionKey, (m: Messages) => string> = {
 };
 
 /** The words of the action a step names: the button label, or the question the step asks. */
-export function nextActionLine(m: Messages, step: Extract<NextStep, { kind: "next" }>): string {
+export function nextActionLine(
+  m: Messages,
+  step: Extract<DraftedNextStep, { kind: "next" }>,
+): string {
   return ACTION_TEXT[step.action](m);
 }
 
@@ -744,7 +781,7 @@ export type PlaneLines = {
 export function nextPlaneLines(
   m: Messages,
   locale: Locale,
-  step: NextStep,
+  step: DraftedNextStep,
   view: BusinessView,
 ): PlaneLines {
   const next = m.business.next;
@@ -804,3 +841,14 @@ export function railWord(m: Messages, state: PathState): string {
   };
   return words[state];
 }
+
+/**
+ * Who made a saved answer that came from a draft (`plain-label-1`): taken as it was, or changed by
+ * the person. Undefined for the person's own words. Read from `by`, never from the words.
+ */
+export const draftedLine = (m: Messages, label: string | undefined): string | undefined =>
+  label === "business.positioning.by.picked"
+    ? m.business.draft.chosen
+    : label === "business.positioning.by.edited"
+      ? m.business.draft.edited
+      : undefined;

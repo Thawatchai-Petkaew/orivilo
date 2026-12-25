@@ -539,3 +539,4 @@ Keep this table in step with the folder when you add an entry.
 | [[K-0455-supabase-private-bucket-by-sql-migration]]                                     | 0.75       | SQL insert into storage.buckets is documented; read-only caveat       |
 | [[K-0456-gemini-nano-banana-2-1-endpoints-zdr-and-refusals]]                            | 0.75       | Nano Banana 2.1: Vertex and AI Studio; ZDR list has Vertex only       |
 | [[K-0457-anthropic-messages-api-models-prices-structured-output]]                       | 0.8        | Anthropic API ids, prices (company-reported), output_config.format    |
+| [[K-0458-openrouter-chat-streaming-form]]                                               | 0.75       | Chunks, usage before [DONE], mid-stream errors; cancel charge unclear |

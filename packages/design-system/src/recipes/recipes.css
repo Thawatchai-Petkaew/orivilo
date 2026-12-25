@@ -3378,6 +3378,11 @@
 .ds-node__label .ds-node__title[data-cut] {
   mask-image: linear-gradient(to right, currentColor calc(100% - 2em), transparent);
 }
+/* A running node keeps its title whole (ORV-374, ORV-368 design D1): the title asks for its own
+ * width, so the running word wraps under the clip first and the spinner stays. */
+.ds-board[data-variant="present"] .ds-node[data-status="running"] .ds-node__title {
+  flex-basis: max-content;
+}
 /* The status's glyph and its word are two flex items, so the word leaves before the glyph. */
 .ds-node__label .ds-node__status {
   display: contents;
@@ -6308,8 +6313,6 @@ button.ds-tag__main {
   block-size: 100%;
   min-inline-size: 0;
   min-block-size: 0;
-  border-radius: var(--cmp-chat-radius);
-  box-shadow: var(--cmp-chat-shadow);
   /* The edge is a 1 px border, transparent under the rim except where a profile draws its card line;
      clip keeps the scroll area inside the corners. */
   border: 1px solid var(--cmp-chat-border);
@@ -6320,6 +6323,11 @@ button.ds-tag__main {
   --_rim-end: var(--cmp-chat-rim-end);
   --_rim-end-opacity: var(--cmp-chat-rim-end-opacity);
   color: var(--cmp-chat-fg);
+}
+/* The card's corner and lift are the sidebar's alone; the panel variant has none to take back. */
+.ds-chat[data-variant="sidebar"] {
+  border-radius: var(--cmp-chat-radius);
+  box-shadow: var(--cmp-chat-shadow);
 }
 .ds-chat__header {
   grid-area: title;
@@ -6683,6 +6691,129 @@ button.ds-tag__main {
   line-height: var(--cmp-chat-meta-type-line-height);
   font-weight: var(--cmp-chat-meta-type-font-weight);
   letter-spacing: var(--cmp-chat-meta-type-letter-spacing);
+}
+/* The panel variant (ORV-369 design section 5): the chat in the board's own column. No card and no
+ * header of its own, it fills its container; its halo may pass the edge, so nothing clips. The log
+ * starts one line gap out and takes it back as padding, so the focus halo clears the text, and keeps
+ * space.inline.lg free at the end for the scroll bar. */
+.ds-chat[data-variant="panel"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "log"
+    "composer";
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+.ds-chat[data-variant="panel"] .ds-chat__scroll {
+  margin-inline-start: calc(-1 * var(--cmp-chat-line-gap));
+}
+.ds-chat[data-variant="panel"] .ds-chat__empty,
+.ds-chat[data-variant="panel"] .ds-chat__log {
+  padding-inline: var(--cmp-chat-line-gap) var(--ds-space-inline-lg);
+}
+/* A send puts the question at the top of the log: the last exchange is at least as tall as the log
+ * less the log's own padding, so a short answer can stand there too, with no scroll bar. */
+.ds-chat[data-variant="panel"] .ds-chat__scroll {
+  container-type: size;
+}
+.ds-chat[data-variant="panel"] .ds-chat__exchange:last-child {
+  min-block-size: calc(100cqb - var(--cmp-chat-padding-y) - var(--cmp-chat-padding-x));
+}
+/* The room a reply always has under its question: two lines of the answer over the status row, or two
+ * lines of a failure over its button. A question too tall to leave it stands with its end above. */
+.ds-chat[data-variant="panel"] .ds-chat__exchange:last-child .ds-chat__reply {
+  min-block-size: max(
+    calc(
+      2 * var(--cmp-chat-text-type-font-size) * var(--cmp-chat-text-type-line-height) +
+        var(--cmp-chat-line-gap) + var(--cmp-chat-meta-height)
+    ),
+    calc(
+      2 * var(--cmp-chat-body-sm-type-font-size) * var(--cmp-chat-body-sm-type-line-height) +
+        var(--cmp-chat-turn-gap) + var(--cmp-button-height-sm)
+    )
+  );
+}
+.ds-chat[data-variant="panel"] .ds-chat__composer {
+  padding: var(--cmp-chat-padding-y) 0 0;
+}
+/* More room over the scope line, so it never reads as the answer's next line. */
+.ds-chat[data-variant="panel"] .ds-chat__composer:has(> .ds-chat__scope) {
+  padding-block-start: var(--cmp-chat-padding-x);
+}
+/* Send stands on the middle of the field's last line: it takes that line's type to measure it. */
+.ds-chat[data-variant="panel"] .ds-chat__send {
+  margin-block-end: calc((1lh + 2 * var(--cmp-chat-line-gap) - var(--cmp-button-height-sm)) / 2);
+  font-size: var(--cmp-input-type-md-font-size);
+  line-height: var(--cmp-input-type-md-line-height);
+}
+.ds-chat[data-variant="panel"] .ds-chat__named {
+  margin-block-start: calc(var(--cmp-chat-turn-gap) - var(--cmp-chat-line-gap));
+}
+.ds-chat[data-variant="panel"] .ds-chat__cut,
+.ds-chat[data-variant="panel"] .ds-chat__failure p,
+.ds-chat[data-variant="panel"] .ds-chat__empty p {
+  text-wrap: balance;
+}
+/* One row at rest: the text and the round button, the button at the bottom end as the text grows.
+ * From 1,800 characters the counter takes a row under them. */
+.ds-chat[data-variant="panel"] .ds-chat__box {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "input send";
+  align-items: end;
+}
+.ds-chat[data-variant="panel"] .ds-chat__box[data-counter] {
+  grid-template-areas:
+    "input send"
+    "count count";
+}
+.ds-chat[data-variant="panel"] .ds-chat__notice {
+  text-align: start;
+}
+/* The scope line: what the next question is about, over the field. */
+.ds-chat__scope {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--cmp-chat-fg);
+  font-family: var(--cmp-chat-title-type-font-family);
+  font-size: var(--cmp-chat-title-type-font-size);
+  line-height: var(--cmp-chat-title-type-line-height);
+  font-weight: var(--cmp-chat-title-type-font-weight);
+  letter-spacing: var(--cmp-chat-title-type-letter-spacing);
+}
+/* Under a finished reply: the cut line, then the nodes it names. */
+.ds-chat__cut,
+.ds-chat__named p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--cmp-chat-muted-fg);
+  font-family: var(--cmp-chat-body-sm-type-font-family);
+  font-size: var(--cmp-chat-body-sm-type-font-size);
+  line-height: var(--cmp-chat-body-sm-type-line-height);
+  font-weight: var(--cmp-chat-body-sm-type-font-weight);
+  letter-spacing: var(--cmp-chat-body-sm-type-letter-spacing);
+}
+.ds-chat__named {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cmp-chat-inline-gap);
+}
+.ds-chat__named ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cmp-chat-inline-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-chat__named li {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.ds-chat__named .ds-button {
+  max-inline-size: 100%;
 }
 /* The node picker: over the transcript, exactly the box's width, 8 px above it. */
 .ds-chat__picker {

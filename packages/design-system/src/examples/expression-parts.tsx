@@ -63,6 +63,72 @@ export function DecisionLine({
 }
 
 /**
+ * What stands in the place of the reason under a value the rules drafted (ORV-374, ORV-368 design
+ * section 7). With the node's question open it is set for now, and the answer settles it; with the
+ * question answered the value still waits for an earlier step. `ofColour` is the Colour view's line,
+ * which has no question of its own to answer.
+ */
+export function AssumedNote({
+  answered,
+  ofColour,
+}: {
+  answered: boolean;
+  /** The Colour view's line; `own` where the personality is the person's own already. */
+  ofColour?: "drafted" | "own" | undefined;
+}) {
+  const m = useMessages();
+  return (
+    <p className={`${FIELD_NOTE} text-pretty`} data-assumed>
+      {answered
+        ? m.business.mark.before
+        : ofColour === "own"
+          ? m.business.mark.assumedColorOwn
+          : ofColour === "drafted"
+            ? m.business.mark.assumedColor
+            : m.business.mark.assumed}
+    </p>
+  );
+}
+
+/**
+ * A drafted value where the settled one stands: the field name, the value word and `AssumedNote`.
+ * `note` is the Colour view's, which says its set-for-now line once: `colour` under the first box,
+ * `none` under the others.
+ */
+export function DraftedLine({
+  field,
+  value,
+  answered,
+  note,
+  children,
+  className,
+}: {
+  field: FoundationFieldKey;
+  value: string;
+  answered: boolean;
+  note?: "colour" | "colourOwn" | "none" | undefined;
+  /** Further lines of the field, after the note. */
+  children?: ReactNode;
+  /** Layout only, as `DecisionLine`'s. */
+  className?: string;
+}) {
+  const m = useMessages();
+  return (
+    <Panel className={className} data-field={field} data-drafted="">
+      <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, field)}</h3>
+      <p data-value>{value}</p>
+      {note === "none" ? null : (
+        <AssumedNote
+          answered={answered}
+          ofColour={note === "colour" ? "drafted" : note === "colourOwn" ? "own" : undefined}
+        />
+      )}
+      {children}
+    </Panel>
+  );
+}
+
+/**
  * `business.label.byRule`: the decisions above were worked out by fixed rules, not by AI. Once per
  * view with a decision (`expression-honest-1`); the caller places it first in the labels block.
  */

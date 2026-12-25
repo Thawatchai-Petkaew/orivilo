@@ -6,12 +6,18 @@ import {
   businessService,
   Denied,
   type Ended,
+  type OpenedProject,
   type ProjectSummary,
   type Route,
   requestIdOf,
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
-import { type BusinessView, type SavedBusiness, toBusinessView } from "@orivilo/intent-engine";
+import {
+  type BoardItem,
+  type BusinessView,
+  type SavedBusiness,
+  toBusinessView,
+} from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { accessDeps, auth } from "../../server/auth";
 import { mayRead } from "../../server/read-access";
@@ -73,11 +79,39 @@ export function logoImagesOf(logo: SavedBusiness["logo"]): LogoImages {
   };
 }
 
-/** `not-found` is one answer for an unknown id, an id of another form and another workspace's project. */
+/**
+ * `not-found` is one answer for an unknown id, an id of another form and another workspace's project.
+ * `board` is what a person arranged (ORV-382). It travels beside the view and never in it, because
+ * the chat and the drafts are made from the view and a note is for people.
+ */
 export type ProjectLoad =
-  { access: "ready"; view: BusinessView; logo: LogoImages } | Withheld | { access: "not-found" };
+  | { access: "ready"; view: BusinessView; logo: LogoImages; board: BoardItem[] }
+  | Withheld
+  | { access: "not-found" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * What the screens show of an opened project, the run and its events among it (ORV-368). The page
+ * and `runStep` read this one view, so a step is claimed only on what the person is shown.
+ */
+export function viewOfOpened(opened: OpenedProject): BusinessView {
+  return toBusinessView({
+    project: {
+      id: opened.project.id,
+      name: opened.project.name,
+      createdAt: opened.savedAt.toISOString(),
+    },
+    intake: opened.intake,
+    reading: opened.reading,
+    positioning: opened.positioning,
+    brandDraft: opened.brandDraft,
+    draftModels: opened.draftModels,
+    foundation: opened.foundation,
+    logo: opened.logo,
+    run: opened.run,
+  });
+}
 
 /**
  * The shared door: session, approved list, then the work. `fn` gets the request's headers and the
@@ -177,23 +211,17 @@ export async function loadProject(id: string): Promise<ProjectLoad> {
         };
       }
       try {
-        const opened = await businessService(accessDeps()).open(h, workspaceId, id);
-        const view = toBusinessView({
-          project: {
-            id: opened.project.id,
-            name: opened.project.name,
-            createdAt: opened.savedAt.toISOString(),
-          },
-          intake: opened.intake,
-          reading: opened.reading,
-          positioning: opened.positioning,
-          brandDraft: opened.brandDraft,
-          draftModels: opened.draftModels,
-          foundation: opened.foundation,
-          logo: opened.logo,
+        const opened = await businessService(accessDeps()).open(h, workspaceId, id, {
+          board: true,
         });
+        const view = viewOfOpened(opened);
         return {
-          value: { access: "ready", view, logo: logoImagesOf(opened.logo) },
+          value: {
+            access: "ready",
+            view,
+            logo: logoImagesOf(opened.logo),
+            board: opened.board,
+          },
           ending: { level: "info", outcome: "ok" },
         };
       } catch (error) {

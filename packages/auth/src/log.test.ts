@@ -66,7 +66,12 @@ describe("the closed lists", () => {
       "business/enterFoundation",
       "business/drawLogoDrafts",
       "business/pickLogoDraft",
+      "business/runStep",
+      "business/setRun",
+      "business/readRun",
       "api/logo-drafts",
+      "api/chat",
+      "api/board",
       "account/signInWithGoogle",
       "account/signOut",
       "i18n/setLocale",
@@ -113,6 +118,16 @@ describe("the closed lists", () => {
         "save-failed",
       ],
       // ORV-362 tech notes section 9: the eight of a drafted positioning and `stored-invalid`.
+      // ORV-368 tech notes section 10: how a claimed step ended, and an end that could not be saved.
+      "brand-run": [
+        "done",
+        "ai-failed",
+        "ai-not-configured",
+        "ai-rate-limited",
+        "ai-spend-cap",
+        "failed",
+        "save-failed",
+      ],
       "brand-draft": [
         "drafted",
         "refused",
@@ -138,6 +153,20 @@ describe("the closed lists", () => {
         "save-failed",
       ],
       "logo-storage": ["put-failed", "get-failed", "integrity"],
+      // ORV-369 tech notes section 6: how a chat answer ended, or why none began.
+      chat: [
+        "answered",
+        "cut",
+        "stopped",
+        "timeout",
+        "failed",
+        "not-configured",
+        "limited",
+        "spend-cap",
+        "unavailable",
+      ],
+      // ORV-382 tech notes section 4: a stored row that no longer parses.
+      board: ["stored-invalid"],
       "better-auth": [
         "INVALID_CALLBACK_REQUEST",
         "State not found",

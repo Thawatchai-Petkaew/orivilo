@@ -1,4 +1,6 @@
 export { authRoute } from "./auth-route.ts";
+export { boardService } from "./board.ts";
+export type { BoardService } from "./board.ts";
 export { brandDraftService } from "./brand-draft.ts";
 export type { BrandDraftService } from "./brand-draft.ts";
 export { clientIp } from "./client-ip.ts";
@@ -20,6 +22,8 @@ export type {
   StoredLogoPick,
   StoredLogoRound,
 } from "./logo.ts";
+export { runService } from "./run.ts";
+export type { RunClaim, RunService } from "./run.ts";
 export { positioningService } from "./positioning.ts";
 export type { PositioningService } from "./positioning.ts";
 export { DirectionError, directionService, saveInputSchema, sealReading } from "./directions.ts";
@@ -53,5 +57,5 @@ export { AI_SPEND_CAP_MICRO_USD, createSpendCap, monthOf } from "./spend-cap.ts"
 export type { Charge, SpendCap, SpendCapDeps, SpendCheck, UsageEntry } from "./spend-cap.ts";
 export { atBoundary, logStep, REQUEST_ID_HEADER, requestIdOf } from "./log.ts";
 export type { Ended, Ending, Reason, Route } from "./log.ts";
-export { failureFields } from "./errors.ts";
+export { errorResponse, failureFields } from "./errors.ts";
 export type { ErrorCode } from "./errors.ts";

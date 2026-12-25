@@ -721,6 +721,25 @@ export const Basis: Story = {
   },
 };
 
+/** Basis `ai` (ORV-369): a node made by AI says "By AI", the form "By rules" has, never "mock data" or "by rules". */
+export const BasisAi: Story = {
+  render: () => (
+    <NodeBoard
+      height={HEIGHT}
+      initial={row([{ title: "เอไอ node", kind: "artifact", size: "sm", basis: "ai" }])}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement, 1);
+    const word = within(canvasElement)
+      .getByText("เอไอ node")
+      .closest(".ds-node")
+      ?.querySelector(".ds-node__basis");
+    await expect(word).toHaveTextContent(/^โดย AI$/);
+    await expect(word).toBeVisible();
+  },
+};
+
 /* The present look (ORV-274): the name above one card, the ports as dots on its edge. ---------- */
 
 type Lang = "th" | "en";
@@ -1698,4 +1717,51 @@ export const PresentRecipesAndModes: Story = {
       expectRimAtRest(node, "--ds-border-subtle");
     }
   },
+};
+
+/* A running node on a present board (ORV-374, ORV-368 design D1). --------------------------------- */
+
+/** A title that fits an sm card on its own, but not beside the running word. */
+const RUNNING_TITLES = {
+  th: "บุคลิกและน้ำเสียงของแบรนด์",
+  en: "Brand personality and voice",
+} as const;
+
+const presentRunning = (lang: Lang): Graph =>
+  row([{ title: RUNNING_TITLES[lang], kind: "knowledge", status: "running", size: "sm" }]);
+
+/** The title stays whole: the word leaves the line first, and the spinner stays beside the title. */
+async function playPresentRunning(root: HTMLElement, lang: Lang) {
+  await ready(root, 1);
+  await document.fonts.ready;
+  const label = root.querySelector(".ds-node__label") as HTMLElement;
+  const title = label.querySelector(".ds-node__title") as HTMLElement;
+  await expect(title).toHaveTextContent(RUNNING_TITLES[lang]);
+  await waitFor(() => expect(title).not.toHaveAttribute("data-cut"));
+  await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+  const spinner = label.querySelector(".ds-node__status > svg") as SVGElement;
+  const at = spinner.getBoundingClientRect();
+  const line = title.getBoundingClientRect();
+  await expect(at.top, "the spinner is on the title's line").toBeLessThan(line.bottom);
+  await expect(at.bottom).toBeGreaterThan(line.top);
+  await expect(at.right).toBeLessThanOrEqual(label.getBoundingClientRect().right + 0.5);
+  // The word is on a second line, under the label's clip.
+  const status = label.querySelector(".ds-node__status") as HTMLElement;
+  const word = [...status.childNodes].find((n) => n.nodeType === Node.TEXT_NODE) as Text;
+  const range = document.createRange();
+  range.selectNodeContents(word);
+  await expect(range.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    label.getBoundingClientRect().bottom,
+  );
+}
+
+export const PresentRunning: Story = {
+  render: () => <NodeBoard variant="present" chrome={false} initial={presentRunning("th")} />,
+  play: async ({ canvasElement }) => playPresentRunning(canvasElement, "th"),
+};
+
+export const PresentRunningInEnglish: Story = {
+  globals: { locale: "en", mode: "dark" },
+  render: () => <NodeBoard variant="present" chrome={false} initial={presentRunning("en")} />,
+  play: async ({ canvasElement }) => playPresentRunning(canvasElement, "en"),
 };

@@ -46,7 +46,12 @@ export type LogoFrameReady = {
   displayStyle: Face["style"] | null;
   madeWithout: Array<"color" | "typography">;
   provisionalOn: MarkRef[];
+  /** The nodes whose value was still a draft, in node number order; absent when none was. */
+  drafts?: LogoFrameDraft[];
 };
+/** The nodes whose value enters a frame, in node number order. */
+export const LOGO_FRAME_DRAFTS = ["name", "core-idea", "logo-type", "color", "typography"] as const;
+export type LogoFrameDraft = (typeof LOGO_FRAME_DRAFTS)[number];
 export type LogoFrame =
   LogoFrameReady | { status: "waiting"; waitingFor: Array<"logo-type" | "core-idea"> };
 
@@ -75,8 +80,9 @@ export const logoFrameSchema: z.ZodType<LogoFrameReady> = z
     displayStyle: z.enum(["looped", "loopless", "latinSans"]).nullable(),
     madeWithout: z.array(z.enum(["color", "typography"])),
     provisionalOn: z.array(z.enum(MARKS)),
+    drafts: z.array(z.enum(LOGO_FRAME_DRAFTS)).optional(),
   })
-  .strict();
+  .strict() as z.ZodType<LogoFrameReady>; // `optional` widens `drafts` to include undefined
 
 function nodeOf<I extends FoundationNode["id"]>(
   view: BusinessView,
@@ -86,20 +92,26 @@ function nodeOf<I extends FoundationNode["id"]>(
 }
 
 /**
- * `logo-frame-1`: the frame of a round, read from the board's view only. Ready when the logo type
- * is derived and the core idea is agreed or skipped; else waiting, naming in node number order
- * what is missing. Nothing else enters the frame: no answer of the other nodes, no project, person
- * or workspace.
+ * `logo-frame-1` with `draft-values-1`: the frame of a round, read from the board's view only. It
+ * takes a person's value first and a drafted one where there is none, and names in `drafts` the
+ * nodes still a draft. Ready when the logo type has a value and the core idea has one or was
+ * skipped; else waiting, naming in node number order what is missing. Nothing else enters the frame:
+ * no answer of the other nodes, no project, person or workspace.
  */
 export function logoFrameOf(view: BusinessView): LogoFrame {
   const logoType = nodeOf(view, "logo-type");
   const coreIdea = nodeOf(view, "core-idea");
-  const decision = logoType?.decision ?? null;
-  const statement = coreIdea?.statement ?? null;
+  const decision = logoType?.decision ?? logoType?.drafted ?? null;
+  const written = coreIdea?.statement?.text ?? null;
+  // An idea of the draft stands in only while the person has no answer, a skip included.
+  const drafted =
+    coreIdea?.standing.by === "ai" ? (coreIdea.options?.items[0]?.statement ?? null) : null;
+  const statement = written ?? drafted;
+  // A person's node with no statement was skipped, also while a drafted node before it waits.
   const idea: LogoFrameReady["coreIdea"] | null =
     statement !== null
-      ? { skipped: false, statement: statement.text }
-      : coreIdea?.skipped === true
+      ? { skipped: false, statement }
+      : coreIdea?.standing.by === "person"
         ? { skipped: true }
         : null;
   const waitingFor: Array<"logo-type" | "core-idea"> = [
@@ -107,10 +119,28 @@ export function logoFrameOf(view: BusinessView): LogoFrame {
     ...(decision === null ? (["logo-type"] as const) : []),
   ];
   if (decision === null || idea === null) return { status: "waiting", waitingFor };
-  const signature = nodeOf(view, "color")?.decisions?.signature?.value ?? null;
-  const displayStyle = nodeOf(view, "typography")?.faces?.display[0]?.style ?? null;
+  const color = nodeOf(view, "color");
+  const typography = nodeOf(view, "typography");
+  const signature = color?.carried?.picture ?? null;
+  const faces = typography?.faces ?? typography?.drafted ?? null;
+  const displayStyle = faces?.display[0]?.style ?? null;
   const provisional = new Set<MarkRef>(logoType?.restsOn ?? []);
+  // A drafted logo type has no marks of its own, so a positioning gone past is named here.
+  if (logoType?.decision === null && (view.positioning.skipped || view.positioning.needsValue)) {
+    provisional.add("positioning");
+  }
   if (idea.skipped) provisional.add("core-idea");
+  const isDraft: Record<LogoFrameDraft, boolean> = {
+    name: nodeOf(view, "name")?.standing.is === "draft",
+    "core-idea": written === null && drafted !== null,
+    "logo-type": logoType?.standing.is === "draft",
+    // The rules have not decided the signature, so no line may say the colour is decided, with an
+    // own colour beside it or not: the picture is never drawn in an own colour (review R2).
+    // Black on white holds no family to mark, and `madeWithout` says why.
+    color: signature !== null && (color?.decisions?.signature ?? null) === null,
+    typography: displayStyle !== null && typography?.standing.is === "draft",
+  };
+  const drafts = LOGO_FRAME_DRAFTS.filter((node) => isDraft[node]);
   return {
     status: "ready",
     logoType: decision.type,
@@ -123,6 +153,7 @@ export function logoFrameOf(view: BusinessView): LogoFrame {
       ...(displayStyle === null ? (["typography"] as const) : []),
     ],
     provisionalOn: [...provisional].sort((a, b) => MARK_NUMBERS[a] - MARK_NUMBERS[b]),
+    ...(drafts.length > 0 ? { drafts } : {}),
   };
 }
 

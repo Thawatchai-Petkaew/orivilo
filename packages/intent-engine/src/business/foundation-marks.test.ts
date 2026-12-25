@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STAND_IN_LINEUP } from "../color-fixtures";
+import type { StoredBrandDraft } from "./brand-draft";
 import { newestByNode, storedEntrySchema, type NewestByNode, type StoredEntry } from "./foundation";
 import {
   blockCause,
@@ -1833,5 +1834,62 @@ describe("a second entry (ORV-362)", () => {
     expect(positioningNow(gate("awaiting-choice"), choice, draft)).toBe("first");
     expect(positioningNow(gate("open"), choice, null)).toBeNull();
     expect(positioningNow(gate("open", true), null, draft)).toBeNull();
+  });
+});
+
+// ORV-368 `foundation-entry-2` (row 6): a step takes an answer when it holds a stored draft, or when
+// all that blocks it is one.
+describe("answering while a source is still a draft", () => {
+  // Only the parts the rules read; the rest of a stored draft changes nothing here.
+  const draft = {
+    id: "bd",
+    brand: {
+      personality: {
+        words: ["calm", "clear", "warm"],
+        never: "loud",
+        axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 },
+      },
+      on: { positioning: null },
+    },
+  } as unknown as StoredBrandDraft;
+  const GATES = {
+    drafted: { state: "awaiting-choice", skipped: false },
+    open: { state: "open", skipped: false },
+  } as const;
+  const allowed = (gate: keyof typeof GATES, brand: StoredBrandDraft | null) => {
+    const state = foundationState(GATES[gate], [], brand);
+    return (
+      [
+        ["identity-frame", "given"],
+        ["identity-frame", "skipped"],
+        ["core-idea", "written"],
+        ["core-idea", "skipped"],
+        ["color", "own"],
+      ] as const
+    ).map(([node, kind]) => entryAllowed({ node, kind }, state));
+  };
+
+  it("takes a personality over a drafted positioning, and refuses it with neither draft nor choice", () => {
+    expect(allowed("drafted", null)).toEqual([true, true, false, false, false]);
+    expect(allowed("open", null)).toEqual([false, false, false, false, false]);
+  });
+
+  it("takes an answer on a node that holds a draft, and the own colour of a drafted personality", () => {
+    expect(allowed("drafted", draft)).toEqual([true, true, true, true, true]);
+    // The draft rested on no positioning, so none can be drafted: it blocks nothing.
+    expect(allowed("open", draft)).toEqual([true, true, true, true, true]);
+  });
+
+  // With a positioning the draft rested on, a positioning neither drafted nor agreed still blocks.
+  it("keeps the colour waiting for a positioning a brand draft rested on", () => {
+    const on = { positioning: "Coffee for the office" };
+    const rested = { ...draft, brand: { ...draft.brand, on } };
+    expect(allowed("open", rested)).toEqual([true, true, true, true, false]);
+  });
+
+  it("changes no result: a draft is never an answer", () => {
+    expect(foundationState(GATES.drafted, [], draft).results).toEqual(
+      foundationState(GATES.drafted, []).results,
+    );
   });
 });

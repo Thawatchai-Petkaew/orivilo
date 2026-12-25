@@ -41,13 +41,18 @@ export * from "./business/place";
 export * from "./business/positioning";
 export * from "./business/foundation";
 export * from "./business/expression";
+export * from "./business/run";
+export * from "./business/standing";
 export * from "./business/foundation-marks";
 export * from "./business/view";
+export * from "./business/board";
 export * from "./business/reading";
 export * from "./business/read";
 export * from "./business/positioning-draft";
 export * from "./business/brand-draft";
 export * from "./business/guidebook";
+export * from "./business/chat-board";
+export * from "./business/chat";
 // Not `export *`: the image request (`requestImage`, `imageRequestBody`, `OPENROUTER_IMAGES_URL`)
 // stays inside the engine, so the app reaches the model only through `runLogoRound` (`logo-round-1`).
 export {

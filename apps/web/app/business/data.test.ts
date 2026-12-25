@@ -1,6 +1,8 @@
 import { captureLines, expectLineShape } from "@orivilo/auth/log-testing";
 import { modelReading, readBusiness, ruleBasedReading } from "@orivilo/intent-engine";
 import { createHash } from "node:crypto";
+import { globSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ORV-283 C4: the page loader passes the saved reading of the newest intake into the view, and
@@ -34,6 +36,8 @@ const state = vi.hoisted(() => ({
   foundation: [] as unknown[],
   /** The stored logo round and pick `open` answers with (ORV-339). */
   logo: { newest: null, picked: null } as unknown,
+  /** What a person arranged (ORV-382); `open` answers it only to who asks. */
+  board: [] as unknown[],
   /** Every write a service was asked for; opening a project asks for none. */
   writes: [] as string[],
   limitsConsumed: 0,
@@ -82,7 +86,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
       async saveReading() {
         state.writes.push("business.saveReading");
       },
-      async open() {
+      async open(_h: Headers, _workspaceId: string, _id: string, options?: { board?: boolean }) {
         if (state.throws !== null) throw state.throws;
         return {
           project: { id: PROJECT, name: "Shop", createdAt: SAVED },
@@ -100,6 +104,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
           draftModels: state.draftModels,
           foundation: state.foundation,
           logo: state.logo,
+          board: options?.board === true ? state.board : [],
         };
       },
     }),
@@ -119,6 +124,8 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
 });
 
 const { loadProject, logoDraftSrc, logoImagesOf } = await import("./data");
+const { businessService } = await import("@orivilo/auth");
+const { chatBoardFor } = await import("../../server/chat");
 
 const record = async () => {
   const { items } = await readBusiness(
@@ -157,6 +164,7 @@ beforeEach(() => {
   state.beside = [];
   state.foundation = [];
   state.logo = { newest: null, picked: null };
+  state.board = [];
   state.writes = [];
   state.limitsConsumed = 0;
   fetchSpy.mockClear();
@@ -1003,5 +1011,43 @@ describe("the logo images", () => {
     expect(state.beside).toEqual([]);
     expect(state.limitsConsumed).toBe(0);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+// ORV-382 tech notes section 4: a note is for people. It reaches the page beside the view, and no
+// door that calls a model ever holds one.
+describe("loadProject and the board", () => {
+  const MARKER = "คำที่มีแต่ในโน้ต";
+  const board = [
+    { kind: "node", id: "situation", at: { x: 24, y: 48 } },
+    { kind: "note", id: "33333333-3333-4333-8333-333333333333", at: { x: 1, y: 2 }, text: MARKER },
+  ];
+
+  it("hands the page the places and the notes, beside the view and never in it", async () => {
+    state.board = board;
+    const loaded = await loadProject(PROJECT);
+    if (loaded.access !== "ready") throw new Error("not ready");
+    expect(loaded.board).toEqual(board);
+    expect(JSON.stringify(loaded.view)).not.toContain(MARKER);
+    expect(JSON.stringify(capture.lines)).not.toContain(MARKER);
+  });
+
+  it("no chat board holds a word of a note, even of a project opened with its board", async () => {
+    state.board = board;
+    const opened = await businessService({} as never).open(new Headers(), "ws-a", PROJECT, {
+      board: true,
+    });
+    expect(JSON.stringify(opened)).toContain(MARKER);
+    for (const scope of [null, "situation"] as const) {
+      expect(JSON.stringify(chatBoardFor(opened, scope))).not.toContain(MARKER);
+    }
+  });
+
+  it("nothing else in the app opens a project with its board, so no prompt can hold a note", () => {
+    const root = path.join(import.meta.dirname, "../..");
+    const asking = globSync("{app,server}/**/*.{ts,tsx}", { cwd: root })
+      .filter((file) => !/\.test\.tsx?$/.test(file))
+      .filter((file) => /\bboard: true\b/.test(readFileSync(path.join(root, file), "utf8")));
+    expect(asking).toEqual(["app/business/data.ts"]);
   });
 });

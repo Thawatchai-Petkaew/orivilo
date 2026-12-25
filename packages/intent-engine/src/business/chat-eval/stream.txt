@@ -1,0 +1,296 @@
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"I need","reasoning_details":[{"type":"reasoning.text","text":"I need","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" to keep to","reasoning_details":[{"type":"reasoning.text","text":" to keep to","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" Thai, a","reasoning_details":[{"type":"reasoning.text","text":" Thai, a","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" word lim","reasoning_details":[{"type":"reasoning.text","text":" word lim","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"it, and no","reasoning_details":[{"type":"reasoning.text","text":"it, and no","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" Markdown, so I'm","reasoning_details":[{"type":"reasoning.text","text":" Markdown, so I'm","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" planning the color section","reasoning_details":[{"type":"reasoning.text","text":" planning the color section","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" of the answer. Mag","reasoning_details":[{"type":"reasoning.text","text":" of the answer. Mag","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"enta is the signature color","reasoning_details":[{"type":"reasoning.text","text":"enta is the signature color","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":", set","reasoning_details":[{"type":"reasoning.text","text":", set","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" against war","reasoning_details":[{"type":"reasoning.text","text":" against war","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"m neutr","reasoning_details":[{"type":"reasoning.text","text":"m neutr","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"als and a bright canvas","reasoning_details":[{"type":"reasoning.text","text":"als and a bright canvas","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":". The competitors' line","reasoning_details":[{"type":"reasoning.text","text":". The competitors' line","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"ups l","reasoning_details":[{"type":"reasoning.text","text":"ups l","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"ean on greens and brown,","reasoning_details":[{"type":"reasoning.text","text":"ean on greens and brown,","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" which I","reasoning_details":[{"type":"reasoning.text","text":" which I","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"'ll flag as hypoth","reasoning_details":[{"type":"reasoning.text","text":"'ll flag as hypoth","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"etical. Since","reasoning_details":[{"type":"reasoning.text","text":"etical. Since","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" the field is crowded with green","reasoning_details":[{"type":"reasoning.text","text":" the field is crowded with green","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":", magenta should stand out","reasoning_details":[{"type":"reasoning.text","text":", magenta should stand out","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":",","reasoning_details":[{"type":"reasoning.text","text":",","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" and I won't add any","reasoning_details":[{"type":"reasoning.text","text":" and I won't add any","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" claims about what","reasoning_details":[{"type":"reasoning.text","text":" claims about what","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" magenta means.","reasoning_details":[{"type":"reasoning.text","text":" magenta means.","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"\n\n","reasoning_details":[{"type":"reasoning.text","text":"\n\n","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"I","reasoning_details":[{"type":"reasoning.text","text":"I","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"'m sett","reasoning_details":[{"type":"reasoning.text","text":"'m sett","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"ling on","reasoning_details":[{"type":"reasoning.text","text":"ling on","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" the compet","reasoning_details":[{"type":"reasoning.text","text":" the compet","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"itor colours:","reasoning_details":[{"type":"reasoning.text","text":"itor colours:","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" the","reasoning_details":[{"type":"reasoning.text","text":" the","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" example","reasoning_details":[{"type":"reasoning.text","text":" example","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" gre","reasoning_details":[{"type":"reasoning.text","text":" gre","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"ens and brown will be","reasoning_details":[{"type":"reasoning.text","text":"ens and brown will be","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" labelled as","reasoning_details":[{"type":"reasoning.text","text":" labelled as","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" hypothetical, with","reasoning_details":[{"type":"reasoning.text","text":" hypothetical, with","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" the hex codes no","reasoning_details":[{"type":"reasoning.text","text":" the hex codes no","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"ted. I","reasoning_details":[{"type":"reasoning.text","text":"ted. I","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"'ll avoid the middle","reasoning_details":[{"type":"reasoning.text","text":"'ll avoid the middle","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" dot and long dash, then","reasoning_details":[{"type":"reasoning.text","text":" dot and long dash, then","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" write the","reasoning_details":[{"type":"reasoning.text","text":" write the","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" answer.","reasoning_details":[{"type":"reasoning.text","text":" answer.","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"\n\n","reasoning_details":[{"type":"reasoning.text","text":"\n\n","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning_details":[{"type":"reasoning.text","signature":"CAQS6QgKEggkEAEYAjgBQgh0aGlua2luZxIMyuTsz+zoMpY+sCOIGgzyphlU0KqWSjvKt3wiMI+IHs9LFQXJTCruyoUAaJoQoMnPPT1XXGLEO/bvs2pxXIwvKpIJGxRRBLe6wzAOMSqECOu9INyNul9i7bRWjs+jDpP6QxKEA7cMTpJsvb0nZC5ooPLzW808Hgo/ZkXhN7Ef2XgoTDRHtAzcyprvTYwIkdlC+i7soOuT5auCsad40cptouhs6DHALwyxZh303t5zYyDi50YMnIFbBpEkpQB4sgegpotk94VgFIIKdX3rWDkpkdmhkc0NsBLr8rXI6IPzTK24ew3IYVUaHkynups83FyX1YnqZje7e405YeAn22mkQbHlTuGTnUjHBVwiPkRtZljgtAaT+QM+L4GgrBgWm4uSzNywx095W5B2x2d16h3surHUsD23vQ012+XGkl+baMFY5Ouc3c6zUDWgTJhMawVkn57cO94uRwhvNooXNXBxwdJizREvrG6ceE9jk6g6ihThQNCQVTDXjzcdGSfcRD4Rk+ziWWaC8eZ2To7m3UxkLdvA1EDotokMqh2g8Oy3we0DtqlyeA8X2/S8eOdZ/q82RKIyjLmBtsyIqYs3TwWvWaRl7fSb/AQWdQGEz7C23bsW4FVp4bPc/MyZcW8agY91zxBbXFD4WS1MYzQoGczbdHSCJJFAdovfz8r/lvQgy1NZWIjUtgnSICC7QEn9oneYH66+X0yobnhdeemtDD4FpZPed0y7DI3OsmHO3xJ/7Y8snaYImXJfCPj24giAJFc0/DIFkic19nZZF5D81j+wvoCSGUfMczh88iQRibU4jhp1InQ0YNjTU09lOLQ1G4rezM94W3GYN3mobH4l1FCGCf98GQC5mQHYjnOAqkTg1bkOLdvrpS+++sMJ7L3SQO1ACmqYyV2kqyq1jZIFOR42GhdEdgIYKKXUL2tGMp7DV0gOEMkuvpPfoNPx7neZRmvbSrfVVAhP/94ua4++TcLkeQToi08RWX65ytPYdLN6n0KdW48laHxTplHqQMkxlYsBtxbhpwVJlm6JBYtbUuddFB+47/xqcLd8PcPSzBseuVZ1yS9G4ru20XNKtk/RaVPQdx+bJDbo9lMzMCC4IuoW5rghLCZxqCEoESCLLfasWlyPjKbtOr0p9A7XSbv/pGAN/twgo9P8Y2R420VPua2uUV6IKs+b12UlsnT58TluLtgaCy1VnKt1TKp83E6aGDunQynpC45KRFepEfdmUXNlr5ZkPUAT6XW84oUqErB3oxZRmJjzHstr0W3KXw73tcPnzDpayNb8+mGkBhP0tbgx44DPbCnC0MiYz2cnbnUnRX/Y8kPhG/2YkU1WlNTWmB8KIetY4lDlGR55cWoVbHU9KKHSg0rOpR6GhzBToIJAAFg+WtKmBMc8G6AbPEPWE1WnRUoLoDdOyuE3w2AYycWL/HSeJdOcx9TsKqP7sCOVVPFaA9qtRJ5qOugQZCICojeAHkeMGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1zb25uZXQtNS41LTIwMjYwOTI4fGFtYXpvbi1iZWRyb2NrIn0","format":"anthropic-claude-v1","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ส","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ีห","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ลักของแบรนด","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"์ค","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ือแ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"มเ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"จนต","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"้","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"า ซ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ึ่งก","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ฎของ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ระ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"บบเลือกจ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ากคำตอบของค","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ุณ [","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"[color]]","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":" ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ส่วนส","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ีของ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"คู่แข่งใน","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"บ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"อร์ดเ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ป็นสีเขีย","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"วสอง","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"เ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ฉด (","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"#2E7D32 และ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":" #388E3C) ก","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ับสีน้ำต","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"าล (#8D6E","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"63) บ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"อร์ดระ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"บุว่าช","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ื่อค","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ู่แข่งเห","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ล่านี้เป็","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"นต","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ัวอ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ย่างสมมติ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":" ไ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ม่ใช่ร","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"้านจ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ริง [","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"[color]]","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"\n\nบอร์ดส","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"รุปว่าสี","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"เขียวแน","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"่นที","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"่ส","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ุด","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ในก","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ลุ่ม","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"นี้ แ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"มเจนต","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"้","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"าจึงต่างจ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ากสีเขียวที","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"่คู่แข่ง","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ใช้ก","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ันม","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"าก น","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"อกจากนี้","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ย","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ังใช้โ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ท","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"นก","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ลางแ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"บบอุ่นและ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"พื้นส","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ว","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"่า","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ง [[color]]\n\nบ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"อร์","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ดไม่","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ได","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"้บอกเหตุ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ผลด","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"้านความหมายของ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"สีแมเจนต","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"้า และย","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ังไม่ได้","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ระบุค","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ู่แข่งจ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ริง","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":" ห","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ากต","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"้องการเท","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ียบก","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ับร","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"้านจริง ให้","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ไ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"ปเติ","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"มที","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"่ [[competitive-","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"frame]]","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":null},"finish_reason":"stop","native_finish_reason":"end_turn"}]}
+
+data: {"id":"gen-1798098784-rc68hjXOhWS52FGQ1kcf","object":"chat.completion.chunk","created":1798098784,"model":"anthropic/claude-sonnet-5.5","provider":"Amazon Bedrock","service_tier":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"end_turn"}],"usage":{"prompt_tokens":2079,"completion_tokens":632,"total_tokens":2711,"cost":0.010478,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.010478,"upstream_inference_prompt_cost":0.004158,"upstream_inference_completions_cost":0.00632},"completion_tokens_details":{"reasoning_tokens":210,"image_tokens":0,"audio_tokens":0}}}
+
+data: [DONE]
+
