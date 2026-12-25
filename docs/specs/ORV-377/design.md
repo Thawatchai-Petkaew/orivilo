@@ -1,7 +1,7 @@
 ---
 issue: ORV-377 (https://tpetkaew.atlassian.net/browse/ORV-377)
 spec: docs/specs/ORV-377/spec.md
-version: 1.2
+version: 1.3
 ---
 
 # ORV-377 design: seven pages of the Brand Book, ready to build
@@ -16,7 +16,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 ## 1. What the seven share
 
-**The frame** is ORV-361's and nothing here changes it: 1280 x 800 units, one sheet on paper, a column under 720 px, the four corners, the type steps, the typefaces, the words of the foot. All seven pages have `section: "use"`. A box below is `[x y w h]` in units.
+**The frame** is ORV-361's and nothing here changes it: 1280 x 800 units, one sheet on paper, a column under 720 px, the four corners, the type steps, the typefaces, the words of the foot. All seven pages have `section: "use"`. On ORV-371's branch the record's type has neither that section nor every ground named below: if they are still missing when this card starts, this card adds them. A box below is `[x y w h]` in units.
 
 **Rounded things, square fields.** The book's own fields stay square and touch. What has a corner radius is a thing on the page: a photograph, a phone card, a browser window, a post, a tile, a swatch. The owner's pictures have them so. The radius is 22 for a photograph, a post and a tile, 20 for the window, 16 for a swatch or a typeface card. Only the window has a shadow.
 
@@ -45,6 +45,8 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 **The logo** comes in the pieces of ORV-375: whole, symbol, name. On `canvas` it takes the signature where the signature has 3:1 there, else the ink. **Where it is small** (`logo-room-1`): the whole logo stands only where its name can be read, which is at least 9 units of width for each letter of the name, counted as in `book-line-1`. Else the symbol stands there alone. It decides on pages 37 and 42. Should ORV-375 give the logo a smallest width of its own, that one decides instead. Its label at the foot is ORV-361's (`art`). With no logo picked, the name stands in its place in the heading typeface, tiles with a symbol are left out, and so is the label.
 
+**A photograph from AI says so on the page** (`photos: true` in the records of 37, 38, 39, 40 and 42). These pictures look like photographs of a real place, product or person, and the book goes to people who never saw the board. So the label `photos` of section 4 stands at the foot, in the row of the logo's label and before it, 28 apart, in the same size and paint. On page 38 it stands there alone. It is there whenever one of the pictures is, on the screen, on paper and in a column, where the two labels stand under each other. A page in its form without a mood board has no picture and no such label. If ORV-370 or ORV-371 has a label for the same thing by then, its words and its place hold, and there is one label.
+
 **A sample is not a control.** The menu, the button, the tab and the bubbles are plain text, outside the tab order, and nothing in them can be pressed. A screen reader meets the label that says "sample" before it meets the sample. A photograph carries the text alternative of the mood board.
 
 **Marks.** `nodes` below is the list with the main value first. A node that holds nothing yet is passed over, so a page without its mood board is marked by the next node that fed it.
@@ -55,7 +57,8 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 ```ts
 { id: "main-picture", proto: 37, section: "use", ground: "picture",
-  nodes: ["look-feel", "verbal", "core-idea", "logo-mark", "color"], asks: "core-idea", art: "logo" }
+  nodes: ["look-feel", "verbal", "core-idea", "logo-mark", "color"], asks: "core-idea", art: "logo",
+  photos: true }
 // value: line, picture | null. Null when there is neither a key message nor a core idea.
 ```
 
@@ -65,7 +68,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 | The line             | `[51.2 118 800 352]`                     | Heading, steps 92 76 62 52 44 36 30, line height 1.44, Latin 1.2                           |
 | Whole logo, one tone | Right edge 1216, bottom 704, 160 wide    | 230 wide when the logo is more than 1.8 times as wide as it is high. The symbol alone: 110 |
 
-- **Paint of the words, the logo and the corners:** section 3, once for the head and once for the foot.
+- **Paint of the words, the logo and the corners:** section 3, once for the head and once for the foot. With both labels the foot's row starts at about 580, with the logo's alone at about 980.
 - **No mood board:** a deep field with its centre at 72 % and 46 %. The symbol is 800 wide, its right edge at 1490, its top at -225. The line's box is 620 wide, so no letter meets the symbol. With a name alone there is no symbol, the box is 800 wide and the name is 380 wide at the foot.
 - **Phone:** the sheet is 4:5 with the picture over all of it, the line at the top and the logo at the foot. The rule of section 3 is asked again for this crop.
 
@@ -73,7 +76,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 ```ts
 { id: "picture-style", proto: 38, section: "use", ground: "canvas",
-  nodes: ["look-feel", "color"], asks: "look-feel" }
+  nodes: ["look-feel", "color"], asks: "look-feel", photos: true }
 // value: pictures (1 to 3), look (3 to 5 words). Null without a mood board.
 ```
 
@@ -92,7 +95,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ```ts
 { id: "customer-messages", proto: 39, section: "use", ground: "dark",
   nodes: ["verbal", "core-idea", "positioning", "name", "look-feel", "logo-mark", "color"],
-  asks: "core-idea", art: "piece" }
+  asks: "core-idea", art: "piece", photos: true }
 // value: notice, reply { from: "doubt" | "hello" | "positioning" | "idea", text }, picture | null
 ```
 
@@ -114,7 +117,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ```ts
 { id: "sample-site", proto: 40, section: "use", ground: "signature",
   nodes: ["verbal", "core-idea", "positioning", "look-feel", "logo-mark", "color"],
-  asks: "core-idea", art: "piece" }
+  asks: "core-idea", art: "piece", photos: true }
 // value: line, text | null, picture | null
 ```
 
@@ -136,7 +139,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ```ts
 { id: "social-posts", proto: 42, section: "use", ground: "canvas",
   nodes: ["verbal", "core-idea", "identity-frame", "look-feel", "logo-mark", "color"],
-  asks: "core-idea", art: "logo" }
+  asks: "core-idea", art: "logo", photos: true }
 // value: line, second, third | null, picture | null
 ```
 
@@ -194,7 +197,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 Page 37 puts words on a photograph that nobody has seen before. Code reads the picture and decides, and the same picture gives the same answer.
 
-1. **Where:** the picture as the page crops it, drawn at 160 x 100. Two ends are asked apart. The head: the line and both words of the head row. The foot: the logo and both rows of the foot.
+1. **Where:** the picture as the page crops it, drawn at 160 x 100. Two ends are asked apart. The head: the line and both words of the head row. The foot: the logo and both rows of the foot, both labels at its end among them.
 2. **Two paints:** the brand's `ink`, and white. For each, the least veil of the other paint under the words at which 95 % of the pixels there give 4.5:1: 0, .12, .24, .36, .48, .6 or .72. The last one passes on any picture.
 3. **Which:** `ink` when it needs no veil. Else white, unless it needs more than two steps more. A photograph takes a shadow well, a white veil looks like fog.
 4. **The veil** is one gradient at each end. It is full from the edge to the end of the words, then fades over 42 % of the height at the head and 30 % at the foot, eased, so that no edge shows.
@@ -209,6 +212,7 @@ From the string files, Thai and English together. The words of the four corners 
 
 | Key        | Thai                                                           | English                                                                       |
 | ---------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| photos     | ภาพจาก AI ไม่ใช่ภาพถ่ายสถานที่หรือคนจริง                       | AI pictures, not photos of a real place or person                             |
 | lookTitle  | แนวภาพ                                                         | Picture style                                                                 |
 | lookLead   | ภาพทุกภาพของแบรนด์อยู่ในชุดเดียวกัน                            | Every picture of the brand belongs to one set                                 |
 | sampleSite | ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง                               | Sample, this website does not exist yet                                       |
@@ -240,12 +244,12 @@ Each is a choice made for the owner while the owner is away. They stand in secti
 - **Page 50:** "ส่งหน้านี้ให้ร้านป้ายหรือโรงพิมพ์ได้เลย" is now "สรุปทั้งแบรนด์ ไว้คุยกับร้านป้ายและโรงพิมพ์", with a line about print colour. The logo is an AI draft picture and not a vector file, so the page alone is not enough for a sign maker.
 - **Pages 39 and 40:** the customer's line, the menu and the button are neutral words. The pictures had words about tea, which no brand's answers hold.
 - **Pages 39, 40 and 42** say that they are samples, in the address bar, in the chat and under the title (the card's row 3).
-- **The four corners** are ORV-361's: who made the page, and the label of the AI logo.
+- **The four corners** are ORV-361's: who made the page, and the label of the AI logo. Beside it stands the label of the AI photographs, which the pictures did not have either.
 - **Page 38 without a mood board** leaves the book, where the card had it stand on the brand's colour. There would be no picture and no word on it.
 
 ## 6. What was tried
 
-The trial drew the seven pages in Chromium with seven made-up brands: Thai and English, a green, a deep red and a light yellow, lines of 21 to 38 letters, core ideas of 51 to 300, voice samples up to 164, five look words of 40, two and three pictures, none at all, a name of 60 letters. The pairs of words and ground on the three palettes give 4.62:1 or more, and icons 6.88:1 or more. `text-on-picture-1` was tried on nine pictures, a checker board of black and white among them, and took under 10 ms each.
+The trial drew the seven pages in Chromium with seven made-up brands: Thai and English, a green, a deep red and a light yellow, lines of 21 to 38 letters, core ideas of 51 to 300, voice samples up to 164, five look words of 40, two and three pictures, none at all, a name of 60 letters. The pairs of words and ground on the three palettes give 4.62:1 or more, and icons 6.88:1 or more. `text-on-picture-1` was tried on nine pictures, a checker board of black and white among them, and took about 12 ms at most, also with both labels at the foot (tried again on 2026-12-25).
 
 **Then with what AI really gave** (2026-12-25): the 20 recorded drafts of `packages/intent-engine/src/business/brand-eval/recorded.json`, with all their 60 core ideas (30 to 88 characters), their personalities, made-up names of 6 to 40 letters and ten colours, near black, grey and pale pink among them. Pages 37, 39, 40, 42 and 50. It changed six things: the line heights (at 1.24 and 1.3 a tone mark ran into the line above), the room for the two texts of page 50, words with a hyphen, the second post, the logo with a long name, and one value for two roles. After that every text found a step in its box, none was cut, and the ink of two lines never came nearer than 0.05 em.
 
