@@ -1086,6 +1086,8 @@ async function ownColourPlay(
   ).toEqual(greys ? ["colour", "neutral", "canvas"] : ["colour"]);
   const main = must(color.querySelector<HTMLElement>('[data-part="main"] [data-swatch]'), "main");
   await expect(getComputedStyle(main).backgroundColor).toBe("rgb(122, 34, 199)");
+  // The line about candidate families does not stand under a colour of one's own (ORV-389).
+  await expect(textOf(color)).not.toContain(m.business.color.hypothesis);
   for (const labels of color.querySelectorAll("[data-labels]")) {
     await expect(labels.children.length).toBeGreaterThan(0);
   }

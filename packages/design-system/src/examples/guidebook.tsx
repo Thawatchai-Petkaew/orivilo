@@ -653,8 +653,12 @@ function ColorValue({
       </dl>
       <Labels
         lines={[
-          // The thresholds' line is about a colour and greys the rules chose.
-          signature === null && neutral === null && canvas === null ? null : hypothesis,
+          // The line is about the thresholds and the candidate families, so it does not stand
+          // under a colour of one's own or a picked one.
+          (colour !== null && colour.from !== "rules") ||
+          (signature === null && neutral === null && canvas === null)
+            ? null
+            : hypothesis,
           colour !== null && colour.from !== "rules" && (neutral !== null || canvas !== null)
             ? m.business.color.rest
             : null,

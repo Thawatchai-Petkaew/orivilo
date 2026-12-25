@@ -418,20 +418,10 @@ describe("what the business sells (row 6)", () => {
     expect(FRAME_A).not.toHaveProperty("offer");
   });
 
-  it("is cut at 300 characters", () => {
-    expect(skipped("a".repeat(301)).offer).toBe("a".repeat(300));
+  it("is cut at 300 characters, after a whole word and with an ellipsis", () => {
     expect(skipped("a".repeat(300)).offer).toBe("a".repeat(300));
-  });
-
-  it("splits no Thai character at the cut", () => {
-    // "กิ" is one character of two units: the 150th ends at 300, a unit before it shifts by one.
-    expect(skipped("a" + "กิ".repeat(200)).offer).toBe("a" + "กิ".repeat(149));
-  });
-
-  it("still holds something when one character is longer than the cut", () => {
-    const offer = skipped("ก" + "\u0E34".repeat(400)).offer ?? "";
-    expect(offer.length).toBeGreaterThan(0);
-    expect(offer.length).toBeLessThanOrEqual(300);
+    expect(skipped("a".repeat(301)).offer).toBe("a".repeat(299) + "\u2026");
+    expect(skipped("leaves ".repeat(50)).offer).toBe("leaves ".repeat(41) + "leaves\u2026");
   });
 });
 

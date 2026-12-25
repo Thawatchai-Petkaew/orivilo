@@ -617,6 +617,12 @@ describe("a row names no step when its control is not offered", () => {
       (step) => expect(namedNode(step)).not.toBe("color"),
     ],
     [
+      "N16 with the state needsAnswer is still the step",
+      "N16",
+      (v) => withFoundation(v, "color", () => ({ state: "needsAnswer" })),
+      (step) => expect(step).toMatchObject({ state: "N16", node: "color" }),
+    ],
+    [
       "N16 while the colour waits is no step",
       "N16",
       (v) => withFoundation(v, "color", () => ({ state: "waiting" })),

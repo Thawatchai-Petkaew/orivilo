@@ -24,6 +24,7 @@ import {
   notHeldLines,
   questionLine,
 } from "./guidebook-text";
+import { colourFixture } from "./color-fixtures";
 import { ownColour, decided } from "./expression-fixtures";
 import { GuidebookScreen } from "./guidebook";
 
@@ -180,6 +181,14 @@ describe.each(LOCALES)("the colour item in %s", (locale) => {
     expect(own).toContain(m.business.state.given);
     expect(own).toContain('data-field="neutral"');
     expect(own).not.toContain('data-field="signature"');
+    // The line about candidate families is about a colour the rules chose.
+    const families = m.business.color.hypothesis.slice(0, 12);
+    expect(rules).toContain(families);
+    expect(own).not.toContain(families);
+    // A picked offer is not one of the rules' families either.
+    const picked = item(render(colourFixture(locale, "picked")));
+    expect(picked).toContain('data-field="neutral"');
+    expect(picked).not.toContain(families);
     // The greys and the background are not the person's: the page says who worked them out.
     expect(own).toContain(m.business.color.rest.replace("\u00a0", "\u00a0").slice(0, 12));
   });
