@@ -129,14 +129,26 @@ const pickLogoDraft = vi.hoisted(() => vi.fn());
 vi.mock("../logo-actions", () => ({ pickLogoDraft }));
 const runStep = vi.hoisted(() => vi.fn());
 vi.mock("../run-actions", () => ({ runStep, readRun: vi.fn(), setRun: vi.fn() }));
+/** What the board handed the hook on each render (F7: the wiring). */
+const hookArgs = vi.hoisted(
+  () => [] as Array<{ projectId: string; run: unknown; refresh(): void }>,
+);
 const brandRun = vi.hoisted(() => ({
   halted: null as "unreachable" | "refused" | null,
+  stopLost: false,
+  again: null as "retry" | "go" | "stop" | null,
+  looking: false,
   pending: null as "stop" | "go" | null,
   stop: vi.fn(),
   goOn: vi.fn(),
   offer: vi.fn(),
 }));
-vi.mock("./useBrandRun", () => ({ useBrandRun: () => brandRun }));
+vi.mock("./useBrandRun", () => ({
+  useBrandRun: (args: (typeof hookArgs)[number]) => {
+    hookArgs.push(args);
+    return brandRun;
+  },
+}));
 
 const { ProjectBoard } = await import("./ProjectBoard");
 
@@ -144,6 +156,7 @@ const PROJECT = "9a8b7c6d-1111-4222-8333-444455556666";
 const GUIDEBOOK = `/business/${PROJECT}/guidebook`;
 const ID = "5f0c6f7e-2b1d-4c3a-9e8f-0a1b2c3d4e5f";
 const VIEW = toBusinessView({
+  run: { events: [], now: 0 },
   project: { id: PROJECT, name: "ร้านกาแฟคั่วเอง", createdAt: "2026-11-18T03:15:00.000Z" },
   intake: { version: INTAKE_VERSION, idea: "ขายกาแฟคั่วสด" },
 });
@@ -169,6 +182,9 @@ const LOGO_SOURCES = {
   "d-2": "/api/logo-drafts/d-2",
 } as const;
 type RunControls = {
+  stopLost?: boolean;
+  again?: string | null;
+  looking?: boolean;
   held: { halted: string | null; pending: string | null };
   busy?: string | null;
   failure?: { step: string; line: string };
@@ -242,6 +258,9 @@ beforeEach(() => {
   runStep.mockReset();
   brandRun.halted = null;
   brandRun.pending = null;
+  brandRun.stopLost = false;
+  brandRun.again = null;
+  brandRun.looking = false;
   brandRun.stop.mockReset();
   brandRun.goOn.mockReset();
   brandRun.offer.mockReset();
@@ -1295,5 +1314,34 @@ describe("the run on the board", () => {
     await settleMicrotasks();
     expect(runStep).toHaveBeenCalledTimes(2);
     expect(runOf().failure).toBeUndefined();
+  });
+});
+
+// ORV-374 F7: nothing else fails when the board stops handing the run to the hook that drives it.
+describe("the wiring of the run", () => {
+  it("gives the hook the view's own run, and the router's read of the page", () => {
+    hookArgs.length = 0;
+    elementOf("en");
+    const args = hookArgs.at(-1)!;
+    expect(args.projectId).toBe(PROJECT);
+    expect(args.run).toBe(VIEW.run);
+    args.refresh();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the screen what the hook holds, with what did not get through", () => {
+    Object.assign(brandRun, { halted: "unreachable", again: "retry", looking: true });
+    const told = elementOf("en").run;
+    expect(told).toMatchObject({
+      held: { halted: "unreachable", pending: null },
+      stopLost: false,
+      again: "retry",
+      looking: true,
+    });
+    told.onStop();
+    told.onGo();
+    expect([brandRun.stop.mock.calls.length, brandRun.goOn.mock.calls.length]).toEqual([1, 1]);
+    Object.assign(brandRun, { halted: null, again: "stop", stopLost: true, looking: false });
+    expect(elementOf("en").run).toMatchObject({ stopLost: true, again: "stop" });
   });
 });

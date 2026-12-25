@@ -85,7 +85,7 @@ import {
   standingOf,
   stepOfNode,
 } from "./node-mark";
-import { RunFrame, runPhaseOf } from "./run-frame";
+import { heldForMarks, RunFrame, runPhaseOf } from "./run-frame";
 import { RunFailures, RunLine, runLineOf, RunOffer, RunRegion } from "./run-line";
 import {
   revealFailure,
@@ -148,6 +148,12 @@ export interface BusinessBoardScreenProps {
 /** What the board's buttons of the run call. */
 export interface BoardRunControls {
   held: RunHeld;
+  /** The server did not take the person's stop: the run is still on (ORV-374 D21). */
+  stopLost?: boolean | undefined;
+  /** The act that did not get through, which the main button repeats; `retry` only asks (D19). */
+  again?: "retry" | "go" | "stop" | null | undefined;
+  /** The `retry` press is waiting for its answer. */
+  looking?: boolean | undefined;
   /** The step the person's own press is being sent for. */
   busy?: RunStepId | null | undefined;
   /** Why the person's own press was not taken, in words. */
@@ -285,7 +291,7 @@ function ReadyBoard({
 }) {
   const m = useMessages();
   const locale = useLocale();
-  const heldNow = run?.held ?? NOTHING_HELD;
+  const heldNow = heldForMarks(run?.held ?? NOTHING_HELD, run?.stopLost);
   // How each of the nine stands, as one string: a read with the same answers changes nothing here.
   const marksKey = PATH_NODES.map((id) => {
     const mark = nodeMarkOf(view, id, heldNow);

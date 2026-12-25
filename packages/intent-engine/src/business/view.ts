@@ -1028,6 +1028,16 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
       }
       case "typography":
         return { ...node, standing, drafted: typographyValue.drafted };
+      case "core-idea":
+        // A new idea may replace an out of date answer of the person's own, once the stored draft
+        // rests on what holds now, which is what no `again` says (ORV-374 D28).
+        return standing.is === "changed" &&
+          standing.by === "person" &&
+          standing.again === null &&
+          node.options !== null &&
+          node.controls.includes("edit")
+          ? { ...node, standing, controls: [...node.controls, "pick"] }
+          : { ...node, standing };
       default:
         return { ...node, standing };
     }

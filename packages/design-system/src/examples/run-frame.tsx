@@ -36,6 +36,16 @@ const FRAMES: Record<RunStepId, { wide: readonly string[]; narrow: string }> = {
   },
 };
 
+/**
+ * What the cards, the rows, the slot and the camera go by, which is not always what the region says:
+ * after the server refused, no card says AI is working (ORV-374 D26); after a stop it did not take,
+ * the step under way keeps its ring and no other gets one (D21).
+ */
+export function heldForMarks(held: RunHeld, stopLost = false): RunHeld {
+  if (stopLost) return { halted: null, pending: "stop" };
+  return held.halted === "refused" ? { halted: "unreachable", pending: null } : held;
+}
+
 /** The step under way, else the first one the run could still make, else the end. */
 export function runPhaseOf(view: BusinessView, held: RunHeld): RunStepId {
   const open = view.run?.steps.find(
@@ -68,6 +78,11 @@ export function fillOrder(
       .map((id, i) => ({ id, delay: GLIDE_AFTER_MS + GLIDE_MS + i * FILL_STEP_MS })),
   ];
 }
+
+/** Where the board stands: the pan and the zoom. */
+type View = { x: number; y: number; zoom: number };
+const sameView = (a: View, b: View) =>
+  Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.zoom - b.zoom) < 0.001;
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -102,6 +117,8 @@ export function RunFrame({
   const instance = useRef(flow);
   /** What the view on screen was framed for. */
   const framed = useRef<{ size: string; phase: RunStepId; all: boolean } | null>(null);
+  /** The view the last frame set, and until when its glide is still on the way. */
+  const left = useRef<{ view: View; until: number } | null>(null);
   const waiting = useRef<{ phase: RunStepId; timer: ReturnType<typeof setTimeout> } | null>(null);
   const latest = useRef({ phase, narrow, cover, mayMove });
   useLayoutEffect(() => {
@@ -152,6 +169,17 @@ export function RunFrame({
     const show = (duration: number) => {
       const now = latest.current;
       if (!now.mayMove || theirs.current) return;
+      // Any other view than the one set here is the person's doing, however they moved it: a key,
+      // the dock, or the pan that follows Tab to a card (ORV-374 D37).
+      const set = left.current;
+      if (
+        set !== null &&
+        Date.now() >= set.until &&
+        !sameView(instance.current.getViewport(), set.view)
+      ) {
+        theirs.current = true;
+        return;
+      }
       const find = (ids: readonly string[], zmin?: number) =>
         findView({
           store,
@@ -169,8 +197,10 @@ export function RunFrame({
         ? every
         : find(runFrameIds(now.phase, now.narrow), now.narrow ? NARROW_ZOOM : undefined);
       framed.current = { size, phase: now.phase, all: every.whole };
+      const view = { x: placed.x, y: placed.y, zoom: placed.zoom };
+      left.current = { view, until: Date.now() + duration };
       void instance.current.setViewport(
-        { x: placed.x, y: placed.y, zoom: placed.zoom },
+        view,
         // Linear: the smooth path zooms out on the way.
         { duration, interpolate: "linear" },
       );

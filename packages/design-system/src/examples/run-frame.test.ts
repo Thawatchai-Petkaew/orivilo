@@ -1,7 +1,46 @@
-import { describe, expect, it } from "vitest";
-import type { RunHeld } from "./node-mark";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type RunHeld, stepsUnderWay } from "./node-mark";
 import { runFixture, type RunMoment } from "./run-fixtures";
-import { fillOrder, runFrameIds, runPhaseOf } from "./run-frame";
+import { fillOrder, heldForMarks, RunFrame, runFrameIds, runPhaseOf } from "./run-frame";
+
+/** The board as far as `RunFrame` asks it: a view it can read and set. */
+const board = vi.hoisted(() => ({
+  view: { x: 0, y: 0, zoom: 1 },
+  set: [] as Array<{ x: number; y: number; zoom: number }>,
+}));
+vi.mock("@xyflow/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@xyflow/react")>()),
+  useNodesInitialized: () => true,
+  useReactFlow: () => ({
+    viewportInitialized: true,
+    getViewport: () => ({ ...board.view }),
+    setViewport: (next: { x: number; y: number; zoom: number }) => {
+      board.view = { ...next };
+      board.set.push({ ...next });
+      return Promise.resolve(true);
+    },
+  }),
+  useStore: (pick: (state: unknown) => unknown) =>
+    pick({
+      width: 1000,
+      height: 700,
+      domNode: { addEventListener: () => {}, querySelector: () => null },
+    }),
+  useStoreApi: () => ({ getState: () => ({ nodeLookup: new Map() }) }),
+}));
+vi.mock("./frame-view", () => ({
+  useDockCover: () => 0,
+  useFontCount: () => 0,
+  // Another place for each set of cards, so a glide shows.
+  findView: ({ ids }: { ids: readonly string[] }) => ({
+    x: ids.length * 100,
+    y: 0,
+    zoom: 1,
+    whole: false,
+  }),
+}));
 
 /** ORV-374, ORV-368 design sections 3 and 4: what the board frames and the order of a fill. */
 
@@ -69,5 +108,99 @@ describe("the order of a fill", () => {
   it("fades nothing that was there before, or that the person settled", () => {
     expect(fillOrder(now, now, false)).toEqual([]);
     expect(fillOrder({ name: "making" }, { name: "settled" }, false)).toEqual([]);
+  });
+});
+
+describe("what the marks go by", () => {
+  const running = runFixture("th", "brand");
+
+  it("D26: draws no working mark after the server refused", () => {
+    expect(stepsUnderWay(running, FREE)).toEqual(["brand"]);
+    expect(stepsUnderWay(running, heldForMarks({ halted: "refused", pending: null }))).toEqual([]);
+  });
+
+  it("D21: keeps the ring of the step under way, and gives no other one, after a lost stop", () => {
+    expect(stepsUnderWay(running, heldForMarks(FREE, true))).toEqual(["brand"]);
+    const next = runFixture("th", "start");
+    const run = next.run;
+    if (run === undefined) throw new Error("the fixture holds a run");
+    const steps = run.steps.map((s) => ({ ...s, state: "ready" as const }));
+    const waiting = { ...next, run: { ...run, steps } };
+    expect(stepsUnderWay(waiting, FREE)).toEqual(["positioning"]);
+    expect(stepsUnderWay(waiting, heldForMarks(FREE, true))).toEqual([]);
+  });
+
+  it("says what the hook says otherwise", () => {
+    const lost: RunHeld = { halted: "unreachable", pending: null };
+    expect(heldForMarks(lost)).toBe(lost);
+    expect(heldForMarks(FREE)).toBe(FREE);
+  });
+});
+
+describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
+  const theirs = { current: false };
+  /** The smallest object the React client renderer takes as a container. */
+  const nothing = () => {};
+  const listens = { addEventListener: nothing };
+  const container = {
+    ...listens,
+    nodeType: 1,
+    nodeName: "DIV",
+    tagName: "DIV",
+    namespaceURI: "http://www.w3.org/1999/xhtml",
+    ownerDocument: { ...listens, nodeType: 9 },
+  };
+  let root: ReturnType<typeof createRoot>;
+  const frame = (phase: "brand" | "logo" | "positioning") =>
+    act(() =>
+      root.render(createElement(RunFrame, { phase, marks: {}, stages: [], theirs, mayMove: true })),
+    );
+  const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", {
+      // The one name of the browser the renderer reads on a commit: a frame of none.
+      HTMLIFrameElement: Function,
+      matchMedia: () => ({ matches: false }),
+    });
+    vi.stubGlobal("requestAnimationFrame", (run: () => void) => setTimeout(run, 16));
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    board.view = { x: 0, y: 0, zoom: 1 };
+    board.set = [];
+    theirs.current = false;
+    root = createRoot(container as unknown as Element);
+    frame("positioning");
+    await wait(20);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("glides to the next step while the view stands where the last frame set it", async () => {
+    frame("brand");
+    await wait(2_000);
+    await wait(600);
+    frame("logo");
+    await wait(2_000);
+    expect(board.set.map((v) => v.x)).toEqual([500, 300, 600]);
+    expect(theirs.current).toBe(false);
+  });
+
+  it.each([
+    ["moved along", { x: 40, y: 0, zoom: 1 }],
+    ["moved down", { x: 500, y: -30, zoom: 1 }],
+    ["zoomed", { x: 500, y: 0, zoom: 0.8 }],
+  ])("does not glide from a view the person %s, however they did it", async (_, view) => {
+    board.view = view;
+    frame("brand");
+    await wait(2_000);
+    expect(board.set).toHaveLength(1);
+    expect(board.view).toEqual(view);
+    // The view is theirs from then on.
+    expect(theirs.current).toBe(true);
   });
 });

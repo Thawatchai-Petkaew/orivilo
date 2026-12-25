@@ -68,6 +68,7 @@ const NO_RUN: RunView = {
   total: 9,
   steps: [],
   next: null,
+  asked: null,
   offer: null,
 };
 
@@ -376,6 +377,9 @@ export function ProjectBoard({
       run={
         {
           held: { halted: brand.halted, pending: brand.pending },
+          stopLost: brand.stopLost,
+          again: brand.again,
+          looking: brand.looking,
           busy: pressed !== null && pressed.refused === undefined ? pressed.step : null,
           failure:
             pressed?.refused === undefined

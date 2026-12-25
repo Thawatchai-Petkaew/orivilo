@@ -31,6 +31,7 @@ import {
   type BusinessView,
   type SavedBusiness,
 } from "./view";
+import { stepOffered } from "./standing";
 import type { PositioningDraft, StoredChoice, StoredDraft } from "./positioning";
 import type { StoredBrandDraft } from "./brand-draft";
 
@@ -2927,6 +2928,54 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
     const other = viewOf("written", [], { ...brandDraft, intakeId: "intake-a" });
     expect(nodeOf(other, "identity-frame").draft).toBeNull();
     expect(nodeOf(other, "core-idea").options).toBeNull();
+  });
+
+  it("D28: an out of date core idea of the person's own takes a new idea only once the stored draft rests on what holds now", () => {
+    const written = (positioning: string) =>
+      row("core-idea", "written", {
+        statement: "mine",
+        on: { positioning, personality: { axes: AXES } },
+      });
+    const draftOn = (positioning: string): StoredBrandDraft => ({
+      ...brandDraft,
+      brand: { ...brandDraft.brand, on: { positioning, personality: { axes: AXES } } },
+    });
+    const ideaOf = (entries: StoredEntry[], draft: StoredBrandDraft | null) =>
+      nodeOf(viewOf("written", entries, draft), "core-idea");
+    const stale = [PERSONAL, written("before")];
+    const fresh = ideaOf(stale, draftOn("agreed"));
+    expect(fresh.standing).toMatchObject({ is: "changed", by: "person", again: null });
+    expect(fresh.controls).toEqual(["edit", "pick"]);
+    expect(fresh.options?.items).toHaveLength(3);
+    // The stored ideas are the old ones, or there are none: nothing to pick.
+    expect(ideaOf(stale, draftOn("before")).controls).toEqual(["edit"]);
+    expect(ideaOf(stale, null).controls).toEqual(["edit"]);
+    // An answer that is not out of date keeps `edit` alone.
+    expect(ideaOf([PERSONAL, written("agreed")], draftOn("agreed")).controls).toEqual(["edit"]);
+  });
+
+  it("D31: a failed step that is not held is one a press of it would be taken for", () => {
+    const view = toBusinessView(
+      saved(
+        { idea: "i", value: "v" },
+        {
+          positioning: { intakeId: NEWEST, choice: choiceOf("written") },
+          foundation: [],
+          run: {
+            now: 10,
+            events: [
+              { kind: "claimed", id: "c", step: "brand", by: "person", at: 1 },
+              { kind: "ended", claimId: "c", outcome: "ai-failed", retryAt: null, at: 2 },
+            ],
+          },
+        },
+      ),
+    );
+    expect(view.run?.steps.find((s) => s.id === "brand")).toMatchObject({
+      state: "failed",
+      held: false,
+    });
+    expect(stepOffered(view, "brand")).toBe(true);
   });
 
   it("offers `edit` alone once a step holds an answer", () => {
