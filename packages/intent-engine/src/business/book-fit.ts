@@ -207,10 +207,34 @@ function namePhrasesOf(name: string): BookPhrase[] {
   return phrases;
 }
 
+/** The texts already cut in the read that is under way, by text and by where the name stands. */
+let cutInRead: Map<string, BookPhrase[]> | null = null;
+
+/**
+ * Runs `read` with each Thai text cut into phrases once, however many steps and pages ask for it
+ * (ORV-361-SEC-1). The cuts are dropped when the read ends; no caller changes one.
+ */
+export function bookCutOnce<T>(read: () => T): T {
+  const before = cutInRead;
+  cutInRead = new Map();
+  try {
+    return read();
+  } finally {
+    cutInRead = before;
+  }
+}
+
 /** A Thai text in phrases of pieces; null for a text that is not Thai. */
 function phrasedOf(text: string, name: string | undefined, maxEm: number): BookPhrase[] | null {
   if (!isThai(text)) return null;
-  return text === name ? namePhrasesOf(name) : bookPhrasesOf(text, namedOf(text, name, maxEm));
+  const whole = text === name;
+  const named = whole ? [] : namedOf(text, name, maxEm);
+  const key = JSON.stringify([whole, named, text]);
+  const held = cutInRead?.get(key);
+  if (held) return held;
+  const phrases = whole ? namePhrasesOf(text) : bookPhrasesOf(text, named);
+  cutInRead?.set(key, phrases);
+  return phrases;
 }
 
 /**

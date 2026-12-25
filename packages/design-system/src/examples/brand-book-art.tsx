@@ -90,7 +90,7 @@ export function logoIn(
 export function ImageFailed() {
   const text = useMessages().business.logoMark.imageFailed;
   return (
-    <p className="t18 b on img-failed" data-book-image-failed="">
+    <p className="t18 b on img-failed on-screen-only" data-book-image-failed="">
       <span>
         <Ours text={text} />
       </span>

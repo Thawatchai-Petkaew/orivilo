@@ -720,6 +720,7 @@ export const th = {
         logoIdea: "แนวคิดของโลโก้",
         primary: "โลโก้หลัก",
         grounds: "โลโก้บนพื้นสามแบบ",
+        groundsTwo: "โลโก้บนพื้นสองแบบ",
         doNot: "ข้อห้าม",
         history: "ภาพร่างของโลโก้นี้",
         colours: "สีของแบรนด์",

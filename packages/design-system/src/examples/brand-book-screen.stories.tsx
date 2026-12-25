@@ -3,8 +3,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
+import { inVitest } from "../testing/visual-asserts";
 import {
   BARE,
+  brandFixture,
   type BookFixture,
   CHECK,
   CLINIC,
@@ -386,6 +388,19 @@ export const PictureFailed: Story = {
     await expect(textOf(sheet(canvasElement, "primary"))).not.toContain("fixture/drawn-by-hand-1");
     await expect(canvasElement.querySelector("[data-book-download]")).toBeNull();
     await expect(canvasElement.querySelectorAll("[data-book-piece]")).toHaveLength(0);
+    // The sentence asks the owner to reload: paper leaves it out (design section 5).
+    if (!inVitest) return;
+    const { cdp } = await import("vitest/browser");
+    const media = (name: string) => cdp().send("Emulation.setEmulatedMedia", { media: name });
+    const said = [...canvasElement.querySelectorAll("[data-book-image-failed]")];
+    await expect(said.length).toBeGreaterThan(1);
+    await expect(said[0]).toBeVisible();
+    await media("print");
+    try {
+      for (const sentence of said) await expect(sentence).not.toBeVisible();
+    } finally {
+      await media("");
+    }
   },
 };
 
@@ -447,4 +462,48 @@ export const NotAllowed: Story = {
 export const NotConfigured: Story = {
   args: { access: "not-configured", book: undefined },
   play: ({ canvasElement }) => expectAccessScreen(canvasElement, th, words.title, "not-configured"),
+};
+
+/** Markup and an address in every text a person or a model writes (ORV-361-SEC-2). */
+const IMG = "<img src=x onerror=alert(1)>";
+const SCRIPT = "<script>alert(1)</script>";
+const ANCHOR = "<a href=https://evil.example>click</a>";
+const HOSTILE = brandFixture("tea", {
+  with: {
+    name: IMG,
+    offer: `${SCRIPT} https://evil.example`,
+    industry: ANCHOR,
+    customers: `${IMG} ${SCRIPT}`,
+    problem: ANCHOR,
+    alternatives: `${ANCHOR} ${IMG}`,
+    value: SCRIPT,
+    statement: `${ANCHOR} ${SCRIPT}`,
+    idea: `${IMG} ${ANCHOR}`,
+    remember: SCRIPT,
+    words: `${IMG}, ${SCRIPT}`,
+    never: ANCHOR,
+    rivals: [
+      [SCRIPT, "#7C3AED"],
+      [ANCHOR, "#0057FF"],
+    ],
+  },
+});
+
+export const UntrustedText: Story = {
+  args: of(HOSTILE),
+  play: async ({ canvasElement }) => {
+    const shown = textOf(canvasElement);
+    for (const hostile of [IMG, SCRIPT, ANCHOR, "https://evil.example"]) {
+      await expect(shown).toContain(hostile);
+    }
+    // The competitors' names, in the ring and in its list.
+    await expect(textOf(sheet(canvasElement, "market"))).toContain(SCRIPT);
+    const made = "script, iframe, object, embed, img[src='x'], [onerror], [onclick], foreignObject";
+    await expect(canvasElement.querySelectorAll(made)).toHaveLength(0);
+    const links = [...canvasElement.querySelectorAll("a, area")].map(
+      (link) => link.getAttribute("href") ?? "",
+    );
+    await expect(links.length).toBeGreaterThan(0);
+    for (const href of links) await expect(href).toMatch(/^(\/(?!\/)|#|data:image\/)/);
+  },
 };

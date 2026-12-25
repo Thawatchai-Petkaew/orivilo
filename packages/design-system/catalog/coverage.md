@@ -130,6 +130,7 @@ Commands and shortcuts for the set: `commands/canvas.yaml` (checked by `check-co
 | Business intake (ORV-281)                                        | application | draft  | examples-application-business-intake     |
 | Business board, readings (ORV-281, ORV-283)                      | application | draft  | examples-application-business-board      |
 | Brand guidebook (ORV-302)                                        | application | draft  | examples-application-brand-guidebook     |
+| Brand Book (ORV-361)                                             | application | draft  | examples-application-brand-book          |
 | ORIVILO canvas (ORV-274, ORV-309)                                | application | draft  | examples-prototype-orivilo-canvas        |
 | Account, the sign-in screen first (ORV-347)                      | application | draft  | examples-application-account             |
 

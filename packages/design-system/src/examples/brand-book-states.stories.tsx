@@ -15,8 +15,13 @@ import {
   NIGHT,
   NO_BRIEF,
   NO_SPACES,
+  ONE_WORD_NAME,
+  ORANGE_ALONE,
   OLDER_PICK,
   OLDER_PICK_DRAFT,
+  OLDER_PICK_LONG_NAME,
+  OLDER_PICK_STALE,
+  PALE_BLUE_ALONE,
   STALL,
   TEA,
   TWO_PAIRS,
@@ -140,6 +145,19 @@ export const OlderPickDraftEnglish = audit(
   rowInColumn,
 );
 
+/** A long English name is cut in the foot with an ellipsis; "draft" and the row stay whole (F2). */
+export const OlderPickLongName = audit(
+  OLDER_PICK_LONG_NAME,
+  ["history"],
+  "en",
+  "sheet",
+  rowInColumn,
+);
+export const OlderPickLongNameThai = audit(OLDER_PICK_LONG_NAME, ["history"], "th");
+
+export const OlderPickStale = audit(OLDER_PICK_STALE, ["history"], "th", "sheet", rowInColumn);
+export const OlderPickStaleEnglish = audit(OLDER_PICK_STALE, ["history"], "en");
+
 /** Seven ways: the last cell takes two places, and the corner over it reads. */
 const seven = async (root: HTMLElement) => {
   const page = sheetIn(root, "doNot");
@@ -193,6 +211,18 @@ export const ProjectNameOf120LettersPhone = audit(
   "th",
   "phone",
 );
+
+/** The phone form where it did not hold (ORV-361 F3), and a Latin word of 24 letters (F5). */
+export const TwoPairsEnglishPhone = audit(TWO_PAIRS, ["reads"], "en", "phone");
+export const TwoPairsPhone = audit(TWO_PAIRS, ["reads"], "th", "phone");
+const OPENERS = ["brandOpener", "logoOpener", "colourOpener"] as const;
+export const PaleBlueAskingPhone = audit(PALE_BLUE_ALONE, OPENERS, "th", "phone");
+export const PaleBlueAskingEnglishPhone = audit(PALE_BLUE_ALONE, OPENERS, "en", "phone");
+export const OrangeAskingPhone = audit(ORANGE_ALONE, OPENERS, "th", "phone");
+export const OrangeAskingEnglishPhone = audit(ORANGE_ALONE, OPENERS, "en", "phone");
+const ONE_WORD = ["cover", "name", "logoIdea", "colourRules"] as const;
+export const OneWordName = audit(ONE_WORD_NAME, ONE_WORD, "en");
+export const OneWordNamePhone = audit(ONE_WORD_NAME, ONE_WORD, "en", "phone");
 
 export const AnswersWithoutSpaces = audit(NO_SPACES, ["idea", "market", "positioning", "audience"]);
 export const AnswersWithoutSpacesPhone = audit(
@@ -465,9 +495,17 @@ export const PrintWaitsForTheLogo: Story = (() => {
       try {
         const [button] = within(canvasElement).getAllByRole("button", { name: words.print });
         await userEvent.click(held(button));
+        // A second press while the first is on its way does nothing (DESIGN.md section 7).
+        await userEvent.click(held(button));
         await expect(seen).toEqual([]);
         arrive();
         await waitFor(() => expect(seen).toEqual([3]), { timeout: 4000 });
+        await new Promise((done) => setTimeout(done, 200));
+        await expect(seen).toEqual([3]);
+        window.dispatchEvent(new Event("afterprint"));
+        // Once it has printed, the button prints again.
+        await userEvent.click(held(button));
+        await waitFor(() => expect(seen).toEqual([3, 3]));
         window.dispatchEvent(new Event("afterprint"));
       } finally {
         window.print = real;

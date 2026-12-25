@@ -269,7 +269,7 @@ export function PageSection({
       className={classes("bk-page", `p-${kind}`, ground)}
       style={themeVars(c.book)}
       lang={c.locale}
-      aria-label={plain(titleOf(c.m, sheet))}
+      aria-label={plain(titleOf(c.m, sheet, c.book))}
       data-book-page={sheet.id}
       data-proto={sheet.proto}
       data-mark={sheet.mark ?? ""}
@@ -422,7 +422,7 @@ export function Frame({
         </span>
       </div>
       {sheet.value !== null && UNTITLED.includes(sheet.id) ? (
-        <c.Heading className="sr">{plain(titleOf(c.m, sheet))}</c.Heading>
+        <c.Heading className="sr">{plain(titleOf(c.m, sheet, c.book))}</c.Heading>
       ) : null}
       {children}
       <div className={`foot ${fs} end-${fe.slice(2)}`}>
@@ -481,7 +481,7 @@ function Asks({ c }: { c: PageContext }) {
   return (
     <Frame c={c} ground="g-canvas">
       <p className="at t18 mute" style={box(51, 102)}>
-        {plain(titleOf(c.m, c.sheet))}
+        {plain(titleOf(c.m, c.sheet, c.book))}
       </p>
       <div className="at body" style={box(51, 138, 1178)} data-book-ask="">
         <Say set={held(c.said)} as={c.Heading} under />

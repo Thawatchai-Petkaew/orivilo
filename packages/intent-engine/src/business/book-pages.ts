@@ -14,6 +14,7 @@ import type { BrandPalette } from "./brand-color";
 import {
   BOOK_PAGE_BOXES,
   BOOK_SPECIMENS,
+  bookCutOnce,
   bookFitsIn,
   bookLeadOf,
   bookNote,
@@ -2354,7 +2355,12 @@ function cutsOf(view: BusinessView): Record<string, BookCut> {
   ]);
 }
 
+/** The record of the book, worked out from the view in one read. */
 export function bookPagesOf(view: BusinessView): BookPages {
+  return bookCutOnce(() => recordOf(view));
+}
+
+function recordOf(view: BusinessView): BookPages {
   const values = bookValuesOf(view);
   const color = bookNodeOf(view, "color");
   const theme = bookThemeOf(
@@ -2388,10 +2394,14 @@ export function bookPagesOf(view: BusinessView): BookPages {
     sources: bookMakersOf(
       view,
       values,
-      // A page that holds nothing is not printed, so the sources do not name it.
+      // A page that holds nothing is not printed, so the sources do not name it, nor a part that its
+      // page still asks for.
       SHOWN_ON.flatMap(([node, id]) => {
         const at = pages.findIndex((p) => p.id === id);
-        return pages[at]?.value ? [{ node, page: at + 1 }] : [];
+        const value = pages[at]?.value;
+        const asked =
+          node === "architecture" && value?.page === "name" && value.architecture === null;
+        return value && !asked ? [{ node, page: at + 1 }] : [];
       }),
     ),
   };

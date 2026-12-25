@@ -116,7 +116,7 @@ function Contents({ c, value }: { c: PageContext; value: ValueOf<"contents"> }) 
         >
           <span className="fig">{page.n}</span>
           <span>
-            {plain(titleOf(m, { id: page.id, section: column.section }))}
+            {plain(titleOf(m, { id: page.id, section: column.section }, book))}
             {page.asks ? `, ${words.mark.open}` : ""}
           </span>
         </li>
