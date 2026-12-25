@@ -31,11 +31,12 @@ describe.each(LOCALES)("the top row, %s", (locale) => {
       allHref: "/business",
     });
     expect(html).toMatch(
-      /<h1[^>]*><button[^>]*aria-haspopup="menu"[^>]*>.*<bdi>คาเฟ่ริมคลอง<\/bdi>.*<\/button><\/h1>/,
+      /<h1[^>]*><button[^>]*aria-haspopup="menu"[^>]*>.*<bdi[^>]*>คาเฟ่ริมคลอง<\/bdi>.*<\/button><\/h1>/,
     );
   });
 
   it("names each part with its count, marks the current one, and is green only when settled", () => {
+    const NUMBER = { told: "01", strategy: "02", identity: "03" };
     const html = draw(locale, BoardParts, {
       parts: PARTS,
       current: "strategy",
@@ -45,7 +46,7 @@ describe.each(LOCALES)("the top row, %s", (locale) => {
     });
     for (const part of PARTS) {
       expect(html).toContain(
-        `aria-label="${fill(m.business.frame.part, { part: m.business.board.stage[part.id], filled: String(part.filled), total: String(part.total) })}"`,
+        `aria-label="${fill(m.business.frame.part, { number: NUMBER[part.id], part: m.business.board.stage[part.id], filled: String(part.filled), total: String(part.total) })}"`,
       );
     }
     expect(html.match(/aria-current="true"/g)).toHaveLength(1);

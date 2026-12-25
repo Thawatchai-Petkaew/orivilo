@@ -597,3 +597,12 @@ Four readers looked at T1 and T2 at `90d4f48`. Each point below is decided; the 
 **The order of the work.** First these points, as one task. Then T3 in two parts: the new files (top row, list, their places) with stories of their own, which meet no other card; and the present screen put together from them, once the fixes of ORV-374 are in this branch, because both change `run-frame.tsx`, `run-line.tsx` and `step-panel.tsx`. T4 last.
 
 **The name of a part's button** (decided after T3's first half): it holds what the button shows, then what it does: "01 สิ่งที่คุณเล่า 4/4, ไปที่ส่วนนี้" / "01 What you told us 4/4, go to this part". So a person who speaks to the screen can say what they see, and the rule of axe stays on. This replaces the wording of `part` in section 13.
+
+## 22. What the screen's build settled
+
+- **A card's own menu keeps its key on the window** (ORV-380). Section 21, 8 takes away the board's command menu, not Shift+F10 on a framed card.
+- **The pan that follows a key to a card is a view the board did not set** for the run's frames, as section 5 says. A play of the hands therefore reaches its card without passing one out of sight.
+- **The line is as wide as its words,** centred, so its button may move when the words change. A second press inside 600 ms still does nothing.
+- **Under 640 px the hand-over's quiet words leave too,** not the next step's alone, where two lines stand.
+- **A part's name** is not drawn where it would be cut by the window or lie under a floating part (F7 of ORV-380-signoff-1), and a port's name moves in from the window's edge.
+- **An opened card on its way into the free part counts as in sight,** so closing the panel at once gives its focus back.

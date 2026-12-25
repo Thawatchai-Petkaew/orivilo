@@ -16,7 +16,15 @@ import { givenEntry, nameEntry, answeredEntry, PERSONALITY_ANSWERS } from "./fou
 import { sourcesOf } from "./logo-mark-fixtures";
 import { nextStepView } from "./next-step-fixtures";
 import { ENGLISH_VIEW, THAI_VIEW, foundationProject } from "./business-fixtures";
-import { atWindow, en, FixtureNote, inEnglish, textOf, th } from "./business-story-helpers";
+import {
+  atWindow,
+  en,
+  FixtureNote,
+  inEnglish,
+  ScreenBox,
+  textOf,
+  th,
+} from "./business-story-helpers";
 import { fieldLabel, nodeTitle } from "./business-text";
 import { NODE_BOXES } from "./business-graph";
 import {
@@ -45,13 +53,16 @@ const meta = {
   args: { access: "ready", view: THAI_VIEW, signInHref: "/account", listHref: "/business" },
   decorators: [
     (Story, { parameters }) => (
-      <>
-        <FixtureNote
-          readings={parameters["fixtureReadings"] === true}
-          drafts={parameters["fixtureDrafts"] === true}
-        />
+      <ScreenBox
+        note={
+          <FixtureNote
+            readings={parameters["fixtureReadings"] === true}
+            drafts={parameters["fixtureDrafts"] === true}
+          />
+        }
+      >
         <Story />
-      </>
+      </ScreenBox>
     ),
   ],
 } satisfies Meta<typeof BusinessBoardScreen>;

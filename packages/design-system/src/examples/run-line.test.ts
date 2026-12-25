@@ -6,7 +6,8 @@ import { messagesFor } from "../i18n/messages/index";
 import { nextStepOf } from "./next-step";
 import { NodeSlot, type RunHeld } from "./node-mark";
 import { runFixture, type RunMoment } from "./run-fixtures";
-import { RunFailures, RunLine, runLineOf, RunOffer, RunRegion } from "./run-line";
+import { runLineOf } from "./run-line";
+import { RunLines } from "./run-lines.test-support";
 
 /** ORV-374 rows 4, 7, 8, 12 as pieces (ORV-368 design sections 5 and 8). Sample data. */
 
@@ -32,27 +33,10 @@ const state = (moment: RunMoment, held = free) => {
 const html = (element: ReactElement) =>
   renderToStaticMarkup(createElement(LocaleProvider, { locale: "th", children: element }));
 const region = (moment: RunMoment, held = free) =>
-  withText(
-    createElement(RunRegion, {
-      ...at(moment),
-      held,
-      onStop: NOOP,
-      onGo: NOOP,
-      onOpen: NOOP,
-      onRetry: NOOP,
-    }),
-  );
-const line = (moment: RunMoment, held = free, openNode?: string) =>
-  html(
-    createElement(RunLine, {
-      ...at(moment),
-      held,
-      openNode,
-      onStop: NOOP,
-      onGo: NOOP,
-      onRetry: NOOP,
-    }),
-  );
+  withText(createElement(RunLines, { ...at(moment), held }));
+/** The lines beside an open step whose slot says nothing of them. */
+const line = (moment: RunMoment, held = free, openNode = "situation") =>
+  html(createElement(RunLines, { ...at(moment), held, openNode }));
 /** The words of the markup: a sentence is split into phrase spans, so the tags are taken out. */
 const text = (markup: string) => markup.replace(/<[^>]*>/g, "");
 const buttons = (markup: string) =>
@@ -107,16 +91,16 @@ describe("runLineOf: which state of the table the run is in", () => {
   });
 });
 
-describe("RunRegion", () => {
-  it("says what is being made, with one stop and the note (row 2)", () => {
+describe("the line with no step open", () => {
+  it("says what is being made, with one stop and the meter (row 2)", () => {
     const out = region("brand");
-    expect(out).toContain(th.business.run.title);
-    expect(out).toContain("เติมแล้ว 4 จาก 9 ขั้น");
+    expect(out).toContain("AI กำลังร่าง เติมแล้ว 4 จาก 9");
     expect(out).toContain("กำลังร่างบุคลิกของแบรนด์และแนวคิดหลัก");
-    expect(out).toContain(th.business.run.note);
     expect(buttons(out)).toEqual([`secondary:${th.business.run.stop}`]);
-    expect(out.match(/role="status"/g)).toHaveLength(1);
-    expect(out.match(/data-variant="emphasis"/g)).toHaveLength(1);
+    // The one live status; the meter's own is hidden with it.
+    expect(out.match(/<div role="status"/g)).toHaveLength(1);
+    expect(out).toContain('data-live=""');
+    expect(out).toContain('role="progressbar"');
     expect(out).not.toContain(th.business.next.title);
   });
   it("says the usual time for the steps that have been timed", () => {
@@ -125,122 +109,84 @@ describe("RunRegion", () => {
     expect(region("brand")).not.toContain("ปกติ");
   });
   it.each([
-    ["stopping", free, "stopping", "stoppingLine"],
-    ["stopped", free, "stopped", "kept"],
-  ] as const)("%s offers to go on, then to open the next step (row 4)", (moment, held, a, b) => {
-    const out = region(moment, held);
-    expect(out).toContain(th.business.run[a]);
+    ["stopping", "stopping", "stoppingLine"],
+    ["stopped", "lineStopped", "kept"],
+  ] as const)("%s offers to go on with one button (row 4)", (moment, a, b) => {
+    const out = region(moment);
+    expect(out).toContain(th.business.run[a].replace("{filled}", "4").replace("{total}", "9"));
     expect(out).toContain(th.business.run[b]);
-    expect(buttons(out).slice(0, 2)).toEqual([
-      `primary:${th.business.run.go}`,
-      "secondary:ไปที่จุดยืน",
-    ]);
+    expect(buttons(out)).toEqual([`primary:${th.business.run.go}`]);
   });
   it("keeps Stop as the button after a stop that did not get through (D21)", () => {
     const out = region("brand", { ...free, stopLost: true });
-    expect(out).toContain(th.business.run.notStopped);
+    expect(out).toContain(th.business.run.lineNotStopped);
     expect(out).toContain(th.business.run.notStoppedLine);
     expect(buttons(out)).toEqual([`secondary:${th.business.run.stop}`]);
-    expect(out.match(/ds-alert"/g)).toHaveLength(1);
+    expect(out).toContain("data-run-failed");
   });
   it.each([
-    ["no answer", lost, "offline", "retry"],
-    ["a refusal", refused, "refused", "go"],
-  ] as const)(
-    "with %s the plane says the alert's own title, never that the person stopped it",
-    (_, held, key, button) => {
-      const out = region("brand", held);
-      const plane = text(out.slice(0, out.indexOf("data-run-action")));
-      expect(plane).toContain(th.business.run[key]);
-      expect(plane).toContain("เติมแล้ว 4 จาก 9 ขั้น");
-      expect(plane).not.toContain(th.business.run.stopped);
-      expect(text(out)).not.toContain(th.business.run.kept);
-      expect(buttons(out).slice(0, 2)).toEqual([
-        `primary:${th.business.run[button]}`,
-        "secondary:ไปที่จุดยืน",
-      ]);
-    },
-  );
-  it("breaks the alerts between phrases only", () => {
+    ["no answer", lost, "offline", "offlineLine", "retry"],
+    ["a refusal", refused, "refused", "refusedLine", "go"],
+  ] as const)("with %s it says what did not get through", (_, held, key, under, button) => {
+    const out = region("brand", held);
+    expect(out).toContain(th.business.run[key]);
+    expect(out).toContain(th.business.run[under]);
+    expect(out).not.toContain(th.business.run.kept);
+    expect(buttons(out)).toEqual([`primary:${th.business.run[button]}`]);
+  });
+  it("breaks its words between phrases only", () => {
     const phrase = /<span class="inline-block max-w-full">/g;
-    const alertOf = (out: string) => out.slice(out.indexOf("ds-alert"));
-    // The title and the text are each more than one phrase.
-    expect(alertOf(region("limit")).match(phrase)?.length).toBeGreaterThan(3);
-    expect(alertOf(region("brand", lost)).match(phrase)?.length).toBeGreaterThan(1);
-  });
-  it("adds the no-connection alert, and no other", () => {
-    const out = region("brand", lost);
-    expect(out).toContain(th.business.run.offline);
-    expect(out).toContain(th.business.run.offlineLine);
-    expect(out.match(/ds-alert"/g)).toHaveLength(1);
-  });
-  it("says a refused call could not go on, not that the server is away (D1)", () => {
-    const out = region("brand", refused);
-    expect(out).toContain(th.business.run.refused);
-    expect(out).toContain(th.business.run.refusedLine);
-    expect(out).not.toContain(th.business.run.offline);
-    expect(out).toContain('data-variant="danger"');
-    expect(out.match(/ds-alert"/g)).toHaveLength(1);
-    expect(buttons(out).slice(0, 2)).toEqual([
-      `primary:${th.business.run.go}`,
-      "secondary:ไปที่จุดยืน",
-    ]);
+    expect(region("limit").match(phrase)?.length).toBeGreaterThan(3);
   });
   it("hands over when the run ends with nothing agreed (row 8)", () => {
     const out = region("done");
     expect(out).toContain(th.business.run.doneTitle);
     expect(out).toContain("ต่อไปเป็นตาคุณ เริ่มที่จุดยืน");
-    expect(out).toContain(th.business.next.byRule);
     expect(buttons(out)).toEqual(["primary:ไปที่จุดยืน"]);
     expect(region("part")).toContain("ร่างได้ 8 จาก 9 ขั้น");
   });
-  it("renders nothing where the board shows today's next step", () => {
-    expect(region("chosen")).toBe("");
-    expect(region("offer")).toBe("");
+  it("names the next step where the run has no say", () => {
+    const out = region("chosen");
+    expect(out).toContain("data-next-step=");
+    expect(out).not.toContain("data-run-region");
   });
 });
 
-describe("RunFailures (row 7)", () => {
-  const failures = (moment: RunMoment) =>
-    html(createElement(RunFailures, { view: at(moment).view, onRetry: NOOP }));
+describe("the second line: a step that failed (row 7)", () => {
+  const failures = (moment: RunMoment) => region(moment);
   it.each([
     ["failed", "danger", th.business.run.failed, true],
     ["limit", "warning", "14:40", true],
     ["budget", "warning", th.business.run.budget, false],
     ["limitAhead", "warning", "14:40", false],
     ["notSetUp", "warning", th.business.run.notSetUp, false],
-  ] as const)("%s is a %s alert", (moment, variant, words, retry) => {
+  ] as const)("%s is a %s line", (moment, tone, words, retry) => {
     const out = failures(moment);
-    expect(out).toContain(`data-variant="${variant}"`);
+    expect(out).toContain(`data-run-failed="${tone}"`);
     expect(text(out)).toContain("ยังร่างไม่ได้: บุคลิกของแบรนด์และแนวคิดหลัก");
     expect(text(out)).toContain(words);
     expect(text(out).includes(th.business.run.retry)).toBe(retry);
-    // The box around them speaks; the alert itself has no role of its own.
     expect(out.match(/role="alert"/g)).toHaveLength(1);
-    expect(out).toContain('<div role="alert" class="contents">');
   });
-  it("names the logo's own title, and shows nothing with no failure", () => {
+  it("names the logo's own title, and leaves the box empty with no failure", () => {
     expect(failures("logoFailed")).toContain(th.business.run.notDrawn);
-    expect(failures("done")).toBe('<div role="alert" class="contents"></div>');
-  });
-  it("stands in the region under an ended or a running run", () => {
-    expect(text(region("failed"))).toContain("ยังร่างไม่ได้: บุคลิกของแบรนด์และแนวคิดหลัก");
+    expect(failures("done")).toContain('<div role="alert" class="contents"></div>');
   });
 });
 
-describe("RunLine: the floating line", () => {
+describe("the line beside an open step", () => {
   it.each([
     ["brand", free, "AI กำลังร่าง เติมแล้ว 4 จาก 9", th.business.run.stop],
     ["stopping", free, th.business.run.stopping, th.business.run.go],
     ["stopped", free, "หยุดไว้ที่ 4 จาก 9", th.business.run.go],
     ["brand", lost, th.business.run.offline, th.business.run.retry],
-    ["failed", free, "ยังร่างไม่ได้: บุคลิกของแบรนด์และแนวคิดหลัก", "ลองอีกครั้ง ราว US$0.02"],
     ["brand", refused, th.business.run.refused, th.business.run.go],
-  ] as const)("%s says it in one line", (moment, held, words, button) => {
+  ] as const)("%s says it with a quiet button", (moment, held, words, button) => {
     const out = line(moment, held);
-    expect(out).toContain(words);
+    expect(text(out)).toContain(words);
     expect(buttons(out)).toEqual([`secondary:${button}`]);
-    expect(out.match(/role="status"/g)).toHaveLength(1);
+    // The one live status; the meter's own is hidden with it.
+    expect(out.match(/<div role="status"/g)).toHaveLength(1);
   });
   it.each(["budget", "limitAhead"] as const)(
     "%s: a sign of failure where the spinner stands, and no button that cannot work",
@@ -263,23 +209,25 @@ describe("RunLine: the floating line", () => {
     expect(line("stopped")).not.toContain("ds-spin");
     expect(line("brand", refused)).not.toContain("ds-spin");
   });
-  it("leaves out a failure the open step's slot shows, and goes when the run ends well", () => {
-    expect(line("failed", free, "core-idea")).toBe("");
-    expect(line("failed", free, "positioning")).not.toBe("");
-    expect(line("done")).toBe("");
-    expect(line("offer")).toBe("");
+  it("leaves out a failure the open step's slot shows, and says no next step", () => {
+    const empty = '<div><div role="alert" class="contents"></div></div>';
+    expect(line("failed", free, "core-idea")).toBe(empty);
+    expect(line("failed", free, "positioning")).not.toBe(empty);
+    expect(line("done")).toBe(empty);
+    expect(line("offer")).toBe(empty);
+    expect(line("chosen")).toBe(empty);
   });
 });
 
-describe("RunOffer: the old board (row 12)", () => {
-  const offer = (moment: RunMoment, held = free) =>
-    withText(createElement(RunOffer, { view: at(moment).view, held, onGo: NOOP }));
+describe("the second line: the offer on an old board (row 12)", () => {
+  const offer = (moment: RunMoment, held = free) => region(moment, held);
   it("offers the empty steps with their cost, as a secondary button", () => {
     const out = offer("offer");
     expect(out).toContain(th.business.run.offerTitle);
     expect(out).toContain(th.business.run.offerPictures);
     expect(out).toContain("US$0.24");
-    expect(buttons(out)).toEqual([`secondary:${th.business.run.offer}`]);
+    expect(out).toContain("data-run-offer");
+    expect(buttons(out).at(-1)).toBe(`secondary:${th.business.run.offer}`);
   });
   it("says so when the press got no answer", () => {
     expect(offer("offer", lost)).toContain(th.business.run.offline);
@@ -290,12 +238,8 @@ describe("RunOffer: the old board (row 12)", () => {
     expect(out).toContain(th.business.run.refusedLine);
     expect(out).not.toContain(th.business.run.offline);
   });
-  it("keeps a box that speaks on the page before anything did not get through", () => {
-    expect(offer("offer")).toContain('<div role="alert" class="contents"></div>');
-  });
-  it("is gone once the run is the region's", () => {
-    expect(offer("brand")).toBe("");
-    expect(offer("stopped")).toBe("");
-    expect(offer("done")).toBe("");
+  it("is gone once the run has the say", () => {
+    for (const moment of ["brand", "stopped", "done"] as const)
+      expect(offer(moment)).not.toContain("data-run-offer");
   });
 });

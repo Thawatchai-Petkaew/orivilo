@@ -7,7 +7,15 @@ import { useLocale } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessBoardScreen } from "./business-board";
-import { en, expectFitsAt360, FixtureNote, inEnglish, textOf, th } from "./business-story-helpers";
+import {
+  en,
+  expectFitsAt360,
+  FixtureNote,
+  inEnglish,
+  openTheList,
+  textOf,
+  th,
+} from "./business-story-helpers";
 import { NODE_BOXES } from "./business-graph";
 import { nodeTitle } from "./business-text";
 import { GLIDE_AFTER_MS, GLIDE_MS } from "./run-frame";
@@ -65,33 +73,36 @@ function Host({
   const next = at < then.length;
   return (
     <div className={narrow ? "w-[360px] max-w-full" : undefined} data-narrow={narrow || undefined}>
+      {/* The screen takes the whole window, as in the app; the note stands after it. */}
+      <div className="h-dvh">
+        <BusinessBoardScreen
+          access="ready"
+          view={view}
+          signInHref="/account"
+          listHref="/business"
+          guidebookHref="/business/fixture/guidebook"
+          logo={{
+            sources: sourcesOf(view),
+            onDraw: async () => ({ kind: "drawn" }),
+            onPick: async () => ({ kind: "picked" }),
+          }}
+          foundation={{ pending: null, onEnter, onDraft: () => onStep("brand") }}
+          positioning={{ pending: null, onChoose: () => {}, onDraft: () => onStep("positioning") }}
+          run={{
+            held,
+            failure,
+            busy,
+            onStop,
+            onGo,
+            onOffer,
+            onStep: (step) => {
+              if (then.length > 0) setBusy(step);
+              onStep(step);
+            },
+          }}
+        />
+      </div>
       <FixtureNote drafts />
-      <BusinessBoardScreen
-        access="ready"
-        view={view}
-        signInHref="/account"
-        listHref="/business"
-        guidebookHref="/business/fixture/guidebook"
-        logo={{
-          sources: sourcesOf(view),
-          onDraw: async () => ({ kind: "drawn" }),
-          onPick: async () => ({ kind: "picked" }),
-        }}
-        foundation={{ pending: null, onEnter, onDraft: () => onStep("brand") }}
-        positioning={{ pending: null, onChoose: () => {}, onDraft: () => onStep("positioning") }}
-        run={{
-          held,
-          failure,
-          busy,
-          onStop,
-          onGo,
-          onOffer,
-          onStep: (step) => {
-            if (then.length > 0) setBusy(step);
-            onStep(step);
-          },
-        }}
-      />
       {then.length === 0 ? null : (
         <button
           type="button"
@@ -114,6 +125,8 @@ const meta = {
   title: "Examples/Application: Business run",
   component: Host,
   args: { moment: "start", onStop: fn(), onGo: fn(), onOffer: fn(), onStep: fn() },
+  // The plays read the rows of the list, which is closed at first under 1240 px.
+  beforeEach: openTheList,
   parameters: {
     docs: {
       description: {
@@ -215,10 +228,10 @@ async function startPlay(root: HTMLElement, m: Messages, onStop: unknown) {
   await ready(root);
   const plane = within(region(root) as HTMLElement);
   await expect(region(root)).toHaveAttribute("data-run-region", "on");
-  await expect(plane.getByRole("status")).toHaveTextContent(m.business.run.title);
   await expect(plane.getByRole("status")).toHaveTextContent(
-    fill(m.business.run.count, { filled: "0", total: "9" }),
+    fill(m.business.run.lineOn, { filled: "0", total: "9" }),
   );
+
   // Positioning looks started from the first paint, and no next step stands anywhere.
   await expect(ringed(root)).toEqual(["positioning"]);
   await expect(textOf(markOf(root, "positioning"))).toContain(m.business.next.rail.drafting);
@@ -386,7 +399,7 @@ export const Stopped: Story = {
     await ready(canvasElement);
     await expect(ringed(canvasElement)).toEqual([]);
     const plane = within(region(canvasElement) as HTMLElement);
-    await expect(plane.getByRole("status")).toHaveTextContent(th.business.run.stopped);
+    await expect(plane.getByRole("status")).toHaveTextContent(th.business.run.kept);
     await userEvent.click(plane.getByRole("button", { name: th.business.run.go }));
     await expect(args.onGo).toHaveBeenCalledTimes(1);
   },
@@ -488,7 +501,8 @@ export const LineOverTheBoard: Story = {
         canvasElement.querySelector("[data-board-box]") as HTMLElement
       ).getBoundingClientRect();
       const box = float.getBoundingClientRect();
-      await expect(Math.round(box.top - board.top)).toBe(16);
+      // 12 under the top row (ORV-379 design section 2).
+      await expect(Math.round(box.top - board.top)).toBe(68);
       await expect(box.left).toBeGreaterThanOrEqual(board.left);
       await expect(box.right).toBeLessThanOrEqual(board.right);
       await waitFor(() =>
@@ -878,7 +892,12 @@ async function typingPlay(
   opener: string,
 ) {
   await ready(root);
-  await userEvent.click(row(root, id));
+  // On a narrow window the list covers the board, at the list button.
+  if (row(root, id) === null) {
+    await userEvent.click(root.querySelector("[data-board-parts] [aria-expanded]") as HTMLElement);
+    await waitFor(() => expect(row(document.body, id)).not.toBeNull());
+  }
+  await userEvent.click(row(document.body, id));
   const panel = await waitFor(() => {
     const found = document.querySelector<HTMLElement>('[data-step-panel], [role="dialog"]');
     expect(found).not.toBeNull();
@@ -995,9 +1014,9 @@ async function outOfDatePlay(
     await expect(textOf(plane)).toContain(fill(title, { count: String(count) }));
     await expect(textOf(plane)).toContain(fill(m.business.run.changedLine, { node }));
     await expect(textOf(plane)).not.toContain(m.business.next.doneTitle);
-    // The guidebook is the quiet button of the header, and the plane's button leads to the step.
-    const guidebook = within(root).getByRole("link", { name: m.business.board.openGuidebook });
-    await expect(guidebook).toHaveAttribute("data-variant", "secondary");
+    // Brand Book stands at its place in ink, and the line's button leads to the step.
+    const guidebook = within(root).getByRole("link", { name: m.business.frame.book });
+    await expect(guidebook).toHaveAttribute("data-variant", "primary");
     await userEvent.click(
       within(plane).getByRole("button", { name: fill(m.business.next.open, { node }) }),
     );
@@ -1123,15 +1142,13 @@ export const TheRunningRow: Story = {
   },
 };
 
-/** A board beside the list is under 640 px wide at this window: its words stay readable. */
+/** At the narrowest window with a list beside the board, its words stay readable. */
 export const NarrowBoardAtLaptopWidth: Story = {
   args: { moment: "brand" },
   play: async ({ canvasElement }) => {
     await atWindow(1024, 768, async () => {
       await ready(canvasElement);
       await framed(canvasElement);
-      const pane = canvasElement.querySelector(".react-flow") as HTMLElement;
-      await expect(pane.getBoundingClientRect().width).toBeLessThan(640);
       const zoom = Number(/scale\(([\d.]+)\)/.exec(viewport(canvasElement))?.[1]);
       await expect(zoom).toBeGreaterThanOrEqual(0.7 - 1e-6);
       await expect(seen(canvasElement, "identity-frame")).toBe(true);
@@ -1201,9 +1218,11 @@ export const JumpedFromTheMenu: Story = {
 const part = (root: ParentNode, selector: string) =>
   root.querySelector<HTMLElement>(selector) as HTMLElement;
 const slotOf = (panel: HTMLElement) => part(panel, "[data-node-slot]");
-const floatOf = (root: ParentNode) => part(root, "[data-run-float]");
+/** The lines at the top, which speak for the run alone beside an open step. */
+const floatOf = (root: ParentNode) => part(root, "[data-board-line]");
 const planeOf = (root: ParentNode) => part(root, "[data-run-region]");
-const alerts = (root: ParentNode) => root.querySelectorAll(".ds-alert");
+/** What the lines say did not get through. */
+const alerts = (root: ParentNode) => root.querySelectorAll("[data-line-title]");
 const RETRY_BRAND = fill(th.business.run.retryCost, { amount: "US$0.02" });
 /** Every button of the step that starts an AI call. */
 const aiButtons = (panel: HTMLElement) => [
@@ -1239,7 +1258,7 @@ export const NoAnswerAfterTheRun: Story = {
         within(slotOf(panel)).getByRole("button", { name: th.business.run.retry }),
       ).toBeVisible();
       // The slot says it, so the floating line does not.
-      await expect(floatOf(root)).toBeNull();
+      await expect(root.querySelector("[data-run-float]")).toBeNull();
       await closePanel(root);
       await openStep(root, "positioning");
       await expect(textOf(floatOf(root))).toContain(th.business.run.offline);
@@ -1560,9 +1579,9 @@ export const ThePressedButtonStays: Story = {
 // ----- every surface says what is so (design section 11) -----
 
 const spokenPlane = (root: ParentNode) => part(planeOf(root), '[role="status"]');
-/** The alerts beside the list, each inside a box that was there to say it. */
+/** What the second line says, inside the box that was there to say it. */
 const spokenAlerts = (root: ParentNode) =>
-  [...root.querySelectorAll('[role="alert"] .ds-alert')].map((el) => textOf(el));
+  [...root.querySelectorAll('[role="alert"] [data-line-title]')].map((el) => textOf(el));
 
 /** Only the core idea is drafted again: the region does not name the own personality. */
 export const OnlyTheCoreIdeaIsNamed: Story = {
@@ -1621,7 +1640,9 @@ export const TheAlertArrivesInItsBox: Story = {
       await expect(spokenAlerts(root)).toEqual([]);
       await advance(root);
       await waitFor(() => expect(spokenAlerts(root)).toHaveLength(1));
-      const said = root.querySelector('[role="alert"] .ds-alert')?.closest('[role="alert"]');
+      const said = root
+        .querySelector('[role="alert"] [data-line-title]')
+        ?.closest('[role="alert"]');
       await expect(before).toContain(said);
     });
   },
@@ -1725,7 +1746,7 @@ export const NoButtonDrawsOnAfterTheConnectionIsLost: Story = {
       const panel = await openStep(root, "logo-mark");
       await expect(textOf(slotOf(panel))).toContain(th.business.run.offline);
       await expect(panel.querySelector('[aria-busy="true"]')).toBeNull();
-      await expect(floatOf(root)).toBeNull();
+      await expect(root.querySelector("[data-run-float]")).toBeNull();
     });
   },
 };

@@ -8,7 +8,8 @@ import { nextStepOf } from "./next-step";
 import { nodeFrameFor, NodeSlot, railMarkOf, type RunHeld } from "./node-mark";
 import { heldForMarks } from "./run-frame";
 import { runFixture, type RunMoment } from "./run-fixtures";
-import { RunFailures, RunLine, runLineOf, RunOffer, RunRegion } from "./run-line";
+import { runLineOf } from "./run-line";
+import { RunLines } from "./run-lines.test-support";
 
 /**
  * ORV-374 design section 11: every moment of the run against every surface that speaks of it. Each
@@ -41,7 +42,7 @@ const html = (element: ReactElement) =>
 const text = (markup: string) => markup.replace(/<[^>]*>/g, "");
 const all = (markup: string, pattern: RegExp) =>
   [...markup.matchAll(pattern)].map((found) => text(found[1] ?? ""));
-const titles = (markup: string) => all(markup, /<p class="ds-alert__title">(.*?)<\/p>/g);
+const titles = (markup: string) => all(markup, /data-line-title="">(.*?)<\/p>/g);
 
 interface Row {
   moment: string;
@@ -130,7 +131,7 @@ const TABLE: Row[] = [
     card: "",
     slot: [],
     alerts: [],
-    never: [run.stoppingLine, run.stopped],
+    never: [run.stoppingLine, run.kept],
   },
   {
     moment: "stopped",
@@ -155,7 +156,7 @@ const TABLE: Row[] = [
     row: rail.drafting,
     card: rail.drafting,
     slot: [],
-    alerts: [run.notStopped],
+    alerts: [run.lineNotStopped],
   },
   {
     moment: "stop lost with nothing under way",
@@ -168,7 +169,7 @@ const TABLE: Row[] = [
     row: null,
     card: "",
     slot: [],
-    alerts: [run.notStopped],
+    alerts: [run.lineNotStoppedIdle],
     never: [run.notStoppedLine, run.lineNotStopped, drafting("")],
   },
   {
@@ -388,31 +389,11 @@ const TABLE: Row[] = [
   },
 ];
 
-/** The list's column as the board puts it together: the region, the failed steps and the offer. */
+/** The two lines with no step open: the run's, and the failed step or the offer under it. */
 function column(row: Row, held: RunHeld): string {
   const view = runFixture("th", row.fixture);
   const step = nextStepOf(view, { drafts: true });
-  const state = runLineOf(view, step, held);
-  const halted =
-    state !== null && ["offline", "refused", "notStopped"].includes(state.kind as string);
-  return html(
-    createElement(
-      "div",
-      null,
-      createElement(RunRegion, {
-        view,
-        step,
-        held,
-        alerts: false,
-        onStop: NOOP,
-        onGo: NOOP,
-        onOpen: NOOP,
-        onRetry: NOOP,
-      }),
-      createElement(RunFailures, { view, onRetry: NOOP, hidden: halted }),
-      createElement(RunOffer, { view, held, onGo: NOOP, said: state !== null }),
-    ),
-  );
+  return html(createElement(RunLines, { view, step, held }));
 }
 
 describe("every moment against every surface (ORV-374 design section 11)", () => {
@@ -423,15 +404,7 @@ describe("every moment against every surface (ORV-374 design section 11)", () =>
     const step = nextStepOf(view, { drafts: true });
     const list = column(row, held);
     const float = html(
-      createElement(RunLine, {
-        view,
-        step,
-        held,
-        openNode: row.beside ?? row.node,
-        onStop: NOOP,
-        onGo: NOOP,
-        onRetry: NOOP,
-      }),
+      createElement(RunLines, { view, step, held, openNode: row.beside ?? row.node }),
     );
     const slot = html(
       createElement(NodeSlot, { view, id: row.node, held: marks, onRun: NOOP, onLook: NOOP }),
@@ -447,7 +420,9 @@ describe("every moment against every surface (ORV-374 design section 11)", () =>
 
     expect(runLineOf(view, step, held)?.kind ?? null, "region").toBe(row.region?.[0] ?? null);
     for (const words of row.region?.slice(1) ?? []) expect(text(list), "region").toContain(words);
-    expect(all(float, /<p role="status"[^>]*>(.*?)<\/p>/g)[0] ?? null, "line").toBe(row.line);
+    // The run's words, else the second line's.
+    const [said] = all(float, /data-line-words=""[^>]*>(.*?)<\/p>/g);
+    expect(said ?? titles(float)[0] ?? null, "line").toBe(row.line);
     if (row.row !== null) expect(word, "row").toBe(row.row);
     else expect(ofTheRun, "row").not.toContain(word);
     expect(frame.state === "drafting", "ring").toBe(row.card === rail.drafting);

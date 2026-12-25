@@ -159,13 +159,6 @@ const meta = {
   component: BoardFrame,
   parameters: {
     layout: "fullscreen",
-    // A part's name is design section 13's own, "Go to {part}, ...": it holds the part's name, not
-    // the number and count beside it, which this one rule reads as part of the visible label.
-    a11y: {
-      config: {
-        rules: [{ id: "label-content-name-mismatch", selector: "button:not([data-board-part])" }],
-      },
-    },
   },
   // The dark is the canvas's own first theme.
   globals: { mode: "dark" },

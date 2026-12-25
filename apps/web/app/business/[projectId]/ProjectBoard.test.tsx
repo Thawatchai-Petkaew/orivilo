@@ -220,7 +220,8 @@ const elementOf = (locale: "en" | "th") => {
   seed.transitions = 0;
   seed.refCalls = 0;
   seed.effects = [];
-  const element = ProjectBoard({
+  // The wrapper gives the screen the window's height (ORV-379): the screen is its one child.
+  const box = ProjectBoard({
     view: VIEW,
     logoSources: LOGO_SOURCES,
     projectId: PROJECT,
@@ -228,7 +229,9 @@ const elementOf = (locale: "en" | "th") => {
     errors: webMessages[locale].saved.errors,
     wait: webMessages[locale].wait,
     failure: webMessages[locale].failure,
-  }) as ReactElement<{
+  }) as ReactElement<{ className: string; children: ReactElement }>;
+  expect(box.props.className).toBe("h-dvh");
+  const element = box.props.children as ReactElement<{
     view: unknown;
     guidebookHref: string;
     positioning: Controls;

@@ -2,14 +2,14 @@ import type { RunStepId } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { useLocale } from "../i18n/LocaleProvider";
+import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { atWindow } from "../testing/window";
 import { en, expectFitsAt360, FixtureNote, inEnglish, th } from "./business-story-helpers";
 import { nextStepOf } from "./next-step";
 import type { RunHeld } from "./node-mark";
 import { runFixture, type RunMoment } from "./run-fixtures";
-import { RunFailures, RunLine, RunOffer, RunRegion } from "./run-line";
+import { BoardLine, boardLineOf, SecondLine, useSecondLine } from "./run-line";
 
 interface SampleProps {
   moment: RunMoment;
@@ -66,21 +66,19 @@ function Sample({
     onGo();
     if (drive) setNow("done");
   };
-  const shared = { view, step, held, onStop: stop, onGo: go, onRetry, onFocusLost };
+  const m = useMessages();
+  const props = { view, step, held, openNode: part === "line" ? "situation" : undefined };
+  const first = boardLineOf(m, locale, props);
+  const second = useSecondLine({ ...props, said: first, onRetry, onOffer: go });
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4">
       <FixtureNote drafts />
-      {part === "line" ? (
-        <div className="flex min-w-0 justify-center">
-          <RunLine {...shared} />
-        </div>
-      ) : (
-        <div className="flex w-full max-w-[22rem] min-w-0 flex-col gap-4">
-          {part === "region" ? <RunRegion {...shared} onOpen={onOpen} /> : null}
-          {part === "offer" ? <RunOffer view={view} held={held} onGo={go} /> : null}
-          {part === "today" ? <RunFailures view={view} onRetry={onRetry} /> : null}
-        </div>
-      )}
+      <div className="@container flex w-full min-w-0 flex-col items-center gap-2">
+        {part === "region" || part === "line" ? (
+          <BoardLine {...props} onStop={stop} onGo={go} onOpen={onOpen} onFocusLost={onFocusLost} />
+        ) : null}
+        {part !== undefined ? <SecondLine said={second} onFocusLost={onFocusLost} /> : null}
+      </div>
     </div>
   );
 }
@@ -93,7 +91,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "What the board says of the run after the form (ORV-374, ORV-368 design sections 5 and 8): the region that takes the place of the next step, the alerts under it, the floating line and the offer on an old board. Every state comes from the engine's own view of a sample project. The drafts are typed sample data: no model wrote them.",
+          "What the board says of where the work stands (ORV-374, ORV-379 design section 6): one line for the run or the next step, and the second line for a step that failed or the offer on an old board. Every state comes from the engine's own view of a sample project. The drafts are typed sample data: no model wrote them.",
       },
     },
   },
@@ -102,13 +100,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const planeOf = (el: HTMLElement) => el.querySelector('[data-variant="emphasis"]') as HTMLElement;
+const planeOf = (el: HTMLElement) => el.querySelector("[data-run-region]") as HTMLElement;
 
 export const On: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("status")).toHaveTextContent(th.business.run.title);
-    await expect(planeOf(canvasElement)).toHaveTextContent("เติมแล้ว 4 จาก 9 ขั้น");
+    await expect(canvas.getByRole("status")).toHaveTextContent("AI กำลังร่าง");
+    await expect(planeOf(canvasElement)).toHaveTextContent("เติมแล้ว 4 จาก 9");
     await expect(canvas.queryByText(th.business.next.title)).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: th.business.run.stop }));
     await expect(args.onStop).toHaveBeenCalledTimes(1);
@@ -118,7 +116,7 @@ export const On: Story = {
 export const OnEnglish: Story = {
   decorators: [inEnglish],
   play: async ({ canvasElement }) => {
-    await expect(planeOf(canvasElement)).toHaveTextContent("4 of 9 steps filled");
+    await expect(planeOf(canvasElement)).toHaveTextContent("4 of 9 filled");
   },
 };
 
@@ -128,17 +126,15 @@ export const Drawing: Story = { args: { moment: "logo" } };
 /** The button takes no press for 600 ms after its meaning changed. */
 const changedAWhileAgo = () => new Promise((done) => setTimeout(done, 650));
 
-/** A second press right after the first does nothing, and the button stays where it was. */
+/** A second press right after the first does nothing. The line is as wide as its words, centred. */
 async function doublePress(canvasElement: HTMLElement, m: Messages, args: SampleProps) {
   await document.fonts.ready;
   const button = within(canvasElement).getByRole("button", { name: m.business.run.stop });
-  const at = button.getBoundingClientRect();
   await userEvent.click(button);
   await userEvent.click(button);
   await expect(args.onStop).toHaveBeenCalledTimes(1);
   await expect(args.onGo).not.toHaveBeenCalled();
   await expect(button).toHaveTextContent(m.business.run.go);
-  await expect(Math.abs(button.getBoundingClientRect().top - at.top)).toBeLessThan(0.5);
   await changedAWhileAgo();
   await userEvent.click(button);
   await expect(args.onGo).toHaveBeenCalledTimes(1);
@@ -211,8 +207,8 @@ export const NoAnswer: Story = {
   args: { held: { halted: "unreachable", pending: null } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // The plane says the alert's own title.
-    await expect(canvas.getAllByText(th.business.run.offline)).toHaveLength(2);
+    // One line says it.
+    await expect(canvas.getAllByText(th.business.run.offline)).toHaveLength(1);
     await expect(canvas.getAllByRole("status")).toHaveLength(1);
   },
 };
@@ -220,7 +216,7 @@ export const Refused: Story = {
   args: { held: { halted: "refused", pending: null } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText(th.business.run.refused)).toHaveLength(2);
+    await expect(canvas.getAllByText(th.business.run.refused)).toHaveLength(1);
     await expect(canvasElement).toHaveTextContent(th.business.run.refusedLine);
     await expect(canvas.getByRole("button", { name: th.business.run.go })).toBeVisible();
     await expect(canvas.getAllByRole("status")).toHaveLength(1);
@@ -272,11 +268,11 @@ export const OfferRefused: Story = {
   },
 };
 
-/** The floating line is 50 px high, with 8 px of padding and the overlay shadow. */
+/** The line is a bar: at least 44 px high, with the float shadow, inside the window. */
 const expectFloating = async (canvasElement: HTMLElement) => {
   const card = canvasElement.querySelector("[data-run-float]") as HTMLElement;
-  await expect(card.getBoundingClientRect().height).toBe(50);
-  await expect(getComputedStyle(card).paddingTop).toBe("8px");
+  await expect(card.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  await expect(card.getBoundingClientRect().height).toBeLessThanOrEqual(80);
   await expect(getComputedStyle(card).boxShadow).not.toBe("none");
   await expect(card.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
 };

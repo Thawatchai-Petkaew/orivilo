@@ -85,8 +85,11 @@ export function BoardBrand({
           <DropdownMenuTrigger>
             <Button variant="ghost" className="min-w-0 flex-1">
               <Logo kind="mark" decorative />
-              <span className="min-w-0 truncate" data-brand-name="">
-                <bdi>{name}</bdi>
+              <span className="min-w-0">
+                {/* The name is the box that is cut, so nothing in it reaches past the button. */}
+                <bdi className="block truncate" data-brand-name="">
+                  {name}
+                </bdi>
               </span>
               <ChevronDownIcon className="size-4 shrink-0" />
             </Button>
@@ -203,6 +206,7 @@ export function BoardParts({ parts, current, listOpen, onList, onPart }: BoardPa
           className="hidden! whitespace-nowrap @min-[312px]:inline-flex!"
           aria-current={id === current ? "true" : undefined}
           aria-label={fill(m.business.frame.part, {
+            number: PART_NUMBER[id],
             part: m.business.board.stage[id],
             filled: String(filled),
             total: String(total),
@@ -210,8 +214,9 @@ export function BoardParts({ parts, current, listOpen, onList, onPart }: BoardPa
           data-board-part={id}
           onClick={() => onPart(id)}
         >
-          <span>{PART_NUMBER[id]}</span>
-          <span className="hidden @min-[616px]:inline">{m.business.board.stage[id]}</span>
+          {/* The spaces make the words a person sees the start of the button's name. */}
+          <span>{PART_NUMBER[id]}</span>{" "}
+          <span className="hidden @min-[616px]:inline">{m.business.board.stage[id]}</span>{" "}
           <Badge size="sm" variant={settled ? "success" : "neutral"}>
             {`${filled}/${total}`}
           </Badge>
@@ -295,8 +300,11 @@ export interface BoardFrameProps {
   parts: ReactNode;
   theme?: ReactNode | undefined;
   book?: ReactNode | undefined;
-  /** The lines that say where the work stands, one or two. */
-  lines?: readonly { key: string; node: ReactNode }[] | undefined;
+  /**
+   * The lines that say where the work stands, one or two. A `quiet` one has nothing to say: it
+   * stays in the page, so that its next words are read out, and takes no room.
+   */
+  lines?: readonly { key: string; node: ReactNode; quiet?: boolean | undefined }[] | undefined;
   /** The list of steps, while it is open. */
   list?: ReactNode | undefined;
   /** The panel of a node, while one is open; it is as wide as what it holds. */
@@ -345,8 +353,12 @@ export function BoardFrame({
     (el) => (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0,
   );
   const [linesRef, heights] = useMeasured((el) =>
-    [...el.children].map((child) => (child as HTMLElement).offsetHeight).join(" "),
+    [...el.children]
+      .filter((child) => !child.hasAttribute("data-quiet"))
+      .map((child) => (child as HTMLElement).offsetHeight)
+      .join(" "),
   );
+  const counted = lines.filter((line) => !line.quiet);
   const [panelRef, panelW] = useMeasured(
     (el) => (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0,
   );
@@ -362,7 +374,7 @@ export function BoardFrame({
           list: Boolean(list),
           panel: Boolean(panel),
           map,
-          lines: lines.map((_, i) => high[i] || 44),
+          lines: counted.map((_, i) => high[i] || 44),
           ...(bar ? { bar } : {}),
           ...(brandW ? { brand: brandW } : {}),
           // Under 440 px the sums know its width: what is measured there is the icon alone.
@@ -377,7 +389,16 @@ export function BoardFrame({
       className="@container relative isolate size-full overflow-hidden"
       data-board-frame=""
     >
-      {places === null ? null : (
+      {places === null ? (
+        // Before the screen is measured, also in the page as the server sends it: its ground and
+        // the top row (design section 14, loading).
+        <div className="absolute inset-x-3 top-3 flex items-start gap-2">
+          {brand}
+          <div className="@container min-w-0 flex-1">{parts}</div>
+          {theme}
+          {book}
+        </div>
+      ) : (
         <>
           {places.brand && places.strip ? (
             <nav
@@ -418,14 +439,20 @@ export function BoardFrame({
           <section
             ref={linesRef}
             data-board-line=""
-            aria-label={lines.length > 0 ? m.business.frame.line : undefined}
+            aria-label={counted.length > 0 ? m.business.frame.line : undefined}
             className="pointer-events-none absolute z-(--ds-layer-float) flex flex-col gap-2"
             style={line ? { insetInlineStart: line.x, top: line.y, width: line.w } : undefined}
           >
             {places.aside
               ? null
-              : lines.map(({ key, node }) => (
-                  <div key={key} className="flex justify-center *:pointer-events-auto">
+              : lines.map(({ key, node, quiet }) => (
+                  <div
+                    key={key}
+                    className={
+                      quiet ? "absolute" : "@container flex justify-center *:pointer-events-auto"
+                    }
+                    {...(quiet ? { "data-quiet": "" } : {})}
+                  >
                     {node}
                   </div>
                 ))}

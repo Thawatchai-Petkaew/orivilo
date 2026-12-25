@@ -5,9 +5,13 @@
  */
 
 import type { Box } from "./board-places";
-import type { PanZoom } from "./next-step";
 
-export type View = PanZoom;
+/** Where the board stands: the pan in screen px and the zoom. */
+export interface View {
+  x: number;
+  y: number;
+  zoom: number;
+}
 
 /** A card in board px. */
 export interface Card extends Box {

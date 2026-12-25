@@ -14,7 +14,15 @@ import { fill, type Messages } from "../i18n/messages/index";
 import { expectNoGlyphClip, expectSameHeight, resolvedColor } from "../testing/visual-asserts";
 import { BusinessBoardScreen } from "./business-board";
 import { BRAND_DRAFTS, foundationProject } from "./business-fixtures";
-import { atWindow, en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
+import {
+  atWindow,
+  en,
+  expectFitsAt360,
+  FixtureNote,
+  ScreenBox,
+  textOf,
+  th,
+} from "./business-story-helpers";
 import { nodeTitle } from "./business-text";
 import {
   CORE_IDEA_TEXT,
@@ -135,10 +143,9 @@ const meta = {
   title: "Examples/Application: Core idea",
   decorators: [
     (Story) => (
-      <>
-        <FixtureNote />
+      <ScreenBox note={<FixtureNote />}>
         <Story />
-      </>
+      </ScreenBox>
     ),
   ],
   parameters: {
@@ -762,11 +769,11 @@ function SwitchHost({
   return (
     <Under profile="neutral" mode={mode}>
       <LocaleProvider locale={locale}>
-        <div data-narrow="" className="w-[360px] max-w-full">
+        <div data-narrow="" className="flex h-full w-[360px] max-w-full flex-col">
           <button type="button" data-switch-locale={next} onClick={() => setLocale(next)}>
             {next.toUpperCase()}
           </button>
-          {children(locale)}
+          <div className="min-h-0 flex-1">{children(locale)}</div>
         </div>
       </LocaleProvider>
     </Under>

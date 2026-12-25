@@ -1,14 +1,23 @@
 "use client";
 
 import { useStore } from "@xyflow/react";
-import { useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
 import { useMessages } from "../i18n/LocaleProvider";
 import { BUSINESS_STAGES } from "./business-graph";
-import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
-import { FAR_NAME, STAGE_NAME_BAND, STAGE_PAD } from "./next-step";
+import { FAR_NAME } from "./next-step";
 
-// ----- the three stages (design 5A.3) -----
+// ----- the three parts of the board (ORV-379 design section 5) -----
+
+/** How far a part's line stands round its cards, and over them for its name, in board px. */
+const ROUND = 40;
+const OVER = 84;
+/** The name's place inside the line's top corner, and its least size on the screen. */
+const NAME_AT = { x: 32, y: 24 } as const;
+const NAME_SIZE = { board: 20, screen: 13 } as const;
+/** What floats over the board: a part's name that runs under one, or over the window's edge, is not drawn. */
+const FLOATING = '.ds-card[data-variant="float"], .ds-controls, .react-flow__minimap';
 
 /** The portal of the board whose store this is, as `orivilo-canvas.tsx` takes it: a nested live board has its own. */
 const ownPortal = (domNode: HTMLDivElement | null) =>
@@ -16,18 +25,33 @@ const ownPortal = (domNode: HTMLDivElement | null) =>
     (portal) => portal.closest(".react-flow") === domNode,
   ) ?? null;
 
+const meets = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/** Whether a name is whole inside the board and under no floating part. */
+function showsWhole(name: HTMLElement, pane: HTMLElement): boolean {
+  const box = name.getBoundingClientRect();
+  const window = pane.getBoundingClientRect();
+  if (box.left < window.left || box.right > window.right) return false;
+  if (box.top < window.top || box.bottom > window.bottom) return false;
+  const screen = pane.closest("[data-board-frame]") ?? pane;
+  return ![...screen.querySelectorAll(FLOATING)].some((part) =>
+    meets(box, part.getBoundingClientRect()),
+  );
+}
+
 /**
- * The stage grounds and names (design 5A.3). Each stage is a recessed ground behind its cards, their
- * names included, grown by `STAGE_PAD` board px, with its number and name in the band over its
- * top start corner. They draw into the board's own viewport portal, so they pan and zoom with the
- * cards; they sit under the edges and the cards (`-z-1`), take no pointer and are hidden from
- * assistive technology: a stage is a place on the board, not a control. From far a card's name takes
- * `FAR_NAME` screen px over it.
+ * The line round each part of the board with its number and name inside its top corner. They draw
+ * into the board's own viewport portal, so they pan and zoom with the cards; they sit under the
+ * edges and the cards (`-z-1`), take no pointer and are hidden from assistive technology: a part is
+ * a place on the board, not a control. A name shows whole or not at all.
  */
 export function StageLayer() {
   const m = useMessages();
+  const dom = useStore((s) => s.domNode);
   const portal = useStore((s) => ownPortal(s.domNode));
   const zoom = useStore((s) => s.transform[2]);
+  const at = useStore((s) => `${s.transform.join()} ${s.width}x${s.height}`);
   const placed = useStore((s) =>
     [...s.nodeLookup.values()]
       .map(
@@ -46,38 +70,108 @@ export function StageLayer() {
       }),
     [placed],
   );
+  const [names, setNames] = useState<HTMLElement | null>(null);
+  // A floating part that comes or goes moves no card, so the names are read again after a render and
+  // when the screen's parts change.
+  useLayoutEffect(() => {
+    if (!names || !dom) return;
+    const read = () => {
+      for (const name of names.querySelectorAll<HTMLElement>("[data-stage-name]"))
+        name.style.visibility = showsWhole(name, dom) ? "" : "hidden";
+    };
+    const frame = requestAnimationFrame(read);
+    const screen = dom.closest("[data-board-frame]");
+    const watch = new MutationObserver(() => requestAnimationFrame(read));
+    if (screen)
+      for (const part of screen.querySelectorAll(":scope > *:not(:has(.react-flow))"))
+        watch.observe(part, { childList: true, subtree: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+    };
+  }, [names, dom, at, placed, m]);
   if (!portal) return null;
   return createPortal(
-    BUSINESS_STAGES.map((stage, index) => {
-      const own = boxes.filter((b) => stage.nodes.includes(b.id as never) && b.w > 0);
-      if (own.length === 0) return null;
-      const left = Math.min(...own.map((b) => b.x)) - STAGE_PAD;
-      const top = Math.min(...own.map((b) => b.y)) - label - STAGE_PAD;
-      const right = Math.max(...own.map((b) => b.x + b.w)) + STAGE_PAD;
-      const bottom = Math.max(...own.map((b) => b.y + b.h)) + STAGE_PAD;
-      return (
-        <div
-          key={stage.id}
-          aria-hidden="true"
-          data-stage={stage.id}
-          className="pointer-events-none"
-        >
+    <div ref={setNames} className="contents">
+      {BUSINESS_STAGES.map((stage, index) => {
+        const own = boxes.filter((b) => stage.nodes.includes(b.id as never) && b.w > 0);
+        if (own.length === 0) return null;
+        const left = Math.min(...own.map((b) => b.x)) - ROUND;
+        const top = Math.min(...own.map((b) => b.y)) - label - OVER;
+        const right = Math.max(...own.map((b) => b.x + b.w)) + ROUND;
+        const bottom = Math.max(...own.map((b) => b.y + b.h)) + ROUND;
+        return (
           <div
-            data-stage-ground=""
-            className="pointer-events-none absolute -z-1 rounded-container bg-surface-board"
-            style={{ left, top, width: right - left, height: bottom - top }}
-          />
-          <p
-            data-stage-name=""
-            className="pointer-events-none absolute -z-1 flex items-center gap-2 whitespace-nowrap text-heading-md text-text-primary"
-            style={{ left, top: top - STAGE_NAME_BAND, height: STAGE_NAME_BAND }}
+            key={stage.id}
+            aria-hidden="true"
+            data-stage={stage.id}
+            className="pointer-events-none"
           >
-            <span className="text-text-tertiary">{String(index + 1).padStart(2, "0")}</span>
-            {m.business.board.stage[stage.id]}
-          </p>
-        </div>
-      );
-    }),
+            <div
+              data-stage-ground=""
+              className="pointer-events-none absolute -z-1 border border-dashed"
+              style={{
+                left,
+                top,
+                width: right - left,
+                height: bottom - top,
+                borderColor: "var(--cmp-board-grid)",
+                borderRadius: "calc(2 * var(--ds-shape-container-radius))",
+              }}
+            />
+            <p
+              data-stage-name=""
+              className="pointer-events-none absolute -z-1 flex items-center gap-2 text-heading-sm whitespace-nowrap text-text-primary"
+              style={{
+                left: left + NAME_AT.x,
+                top: top + NAME_AT.y,
+                fontSize: Math.max(NAME_SIZE.board, NAME_SIZE.screen / zoom),
+              }}
+            >
+              <span className="text-text-tertiary">{String(index + 1).padStart(2, "0")}</span>
+              {m.business.board.stage[stage.id]}
+            </p>
+          </div>
+        );
+      })}
+    </div>,
     portal,
   );
+}
+
+/**
+ * A port's name that a pointer or the keyboard shows stays inside the window: where its card stands
+ * near the edge, the name moves in by what it would be cut.
+ */
+export function PortNamesInside() {
+  const dom = useStore((s) => s.domNode);
+  useEffect(() => {
+    if (!dom) return;
+    let frame = 0;
+    const keep = (event: Event) => {
+      const card = (event.target as Element).closest(".react-flow__node");
+      if (!card) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const window = dom.getBoundingClientRect();
+        for (const name of card.querySelectorAll<HTMLElement>(".ds-port__label")) {
+          name.style.transform = "";
+          const box = name.getBoundingClientRect();
+          if (box.width === 0) continue;
+          const scale = box.width / name.offsetWidth || 1;
+          const by =
+            box.left < window.left ? window.left - box.left : Math.min(0, window.right - box.right);
+          if (by !== 0) name.style.transform = `translateX(${by / scale}px)`;
+        }
+      });
+    };
+    dom.addEventListener("pointerover", keep);
+    dom.addEventListener("focusin", keep);
+    return () => {
+      cancelAnimationFrame(frame);
+      dom.removeEventListener("pointerover", keep);
+      dom.removeEventListener("focusin", keep);
+    };
+  }, [dom]);
+  return null;
 }

@@ -1113,7 +1113,7 @@ export const en: Messages = {
       answers: "Your answers from the form",
       language: "Language",
       top: "Brand and parts of the board",
-      part: "Go to {part}, {filled} of {total} filled",
+      part: "{number} {part} {filled}/{total}, go to this part",
       tools: "Theme and Brand Book",
       toLight: "Switch to the light theme",
       toDark: "Switch to the dark theme",
@@ -1122,11 +1122,10 @@ export const en: Messages = {
       closeSteps: "Close the list of steps",
     },
     board: {
-      lede: "Built from what you told us. Each step builds on the ones before it.",
       savedAt: "Saved {date}",
       label: "Business board",
       aiRead: "AI read your answers. Open a card to see what it read.",
-      openGuidebook: "Open the brand guidebook",
+      openGuidebook: "Open the Brand Book",
       stage: {
         told: "What you told us",
         strategy: "Brand strategy",
@@ -1158,11 +1157,11 @@ export const en: Messages = {
       pickDraft: "Pick one of the logo drafts",
       byRule: "Picked by fixed rules from your board, not by AI.",
       doneTitle: "Every step is done",
-      done: "See it all in your brand guidebook.",
+      done: "See it all in your Brand Book.",
       doneSkippedTitle: "Every step is done or skipped ({count} skipped)",
-      doneSkipped: "Open your brand guidebook now, or come back to a skipped step any time.",
+      doneSkipped: "Open your Brand Book now, or come back to a skipped step any time.",
       stopped: "This version cannot go on from {node}.",
-      path: "Your path to the guidebook",
+      path: "Your path to the Brand Book",
       checkPersonality: "Check the drafted personality",
       confirmName: "Keep the name from your form, or give another",
       rail: {
@@ -1178,8 +1177,6 @@ export const en: Messages = {
       },
     },
     run: {
-      title: "AI is drafting your brand",
-      count: "{filled} of {total} steps filled",
       drafting: "Drafting {nodes}.",
       drawing: "Drawing four logos.",
       usual: {
@@ -1190,7 +1187,6 @@ export const en: Messages = {
       stop: "Stop",
       stopping: "Stopping",
       stoppingLine: "The step under way finishes first.",
-      stopped: "Stopped for now",
       kept: "What is drafted stays. AI can go on any time.",
       go: "Go on drafting",
       doneTitle: "Your brand is drafted",

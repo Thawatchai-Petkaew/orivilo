@@ -1,16 +1,22 @@
 "use client";
 
 import { type BusinessView, RUN_STEPS, type RunStepId } from "@orivilo/intent-engine";
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
-import { Alert, Button, Card, CardTitle, Spinner } from "../components/index";
-import { ChevronRightIcon, StopIcon, WarningIcon } from "../components/icons";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { Button, Card, Progress, Spinner } from "../components/index";
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  RadioDotIcon,
+  StopIcon,
+  WarningIcon,
+} from "../components/icons";
 import { formatUsd } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
-import { FIELD_NOTE, nodeTitle } from "./business-text";
+import { nextPlaneLines, nodeTitle } from "./business-text";
 import { Phrases } from "./color-view";
-import type { DraftedNextStep, PathNodeId } from "./next-step";
+import { type DraftedNextStep, outOfDateOf, type PathNodeId } from "./next-step";
 import {
   draftedFor,
   failedSteps,
@@ -29,9 +35,9 @@ import {
 import { heldForMarks } from "./run-frame";
 
 /**
- * What the board says of the run (ORV-374, ORV-368 design sections 5 and 8): the region that takes
- * the place of the next step, the alerts under it, the floating line shown while a step is open
- * beside the board, and the offer on an old board. Where each stands is the board's.
+ * What the board says of where the work stands (ORV-374, ORV-379 design section 6): one line for the
+ * run, else the next step, and at most one second line under it for a step that failed, a press that
+ * was not taken or the offer on an older board. Where the lines stand is the board's.
  */
 
 export type RunLineState = { filled: number; total: number } &
@@ -157,90 +163,46 @@ function useSettledPress(meaning: string) {
   };
 }
 
-/**
- * An alert for each step that could not make its nodes, with the button that tries it again. Its box
- * stays on the page when it is empty, so an alert that arrives is spoken.
- */
-export function RunFailures({
-  view,
-  onRetry,
-  busy = null,
-  onFocusLost,
-  hidden = false,
-}: {
-  view: BusinessView;
-  /** The region says what did not get through, in place of the failed steps. */
-  hidden?: boolean | undefined;
-  /** Absent, no button. */
-  onRetry?: ((step: RunStepId) => void) | undefined;
-  busy?: RunStepId | null | undefined;
-  /** A button left the page while it had focus. */
-  onFocusLost?: (() => void) | undefined;
-}) {
-  const m = useMessages();
-  const locale = useLocale();
-  const failed = hidden ? [] : failedSteps(view);
-  const mayRetry = useMayRetry(failed.map((s) => s.retryAt));
-  const alerts = failed.map((step) => {
-    const reason = step.reason ?? "failed";
-    const due = reason === "ai-spend-cap" && mayRetry(reason, step.retryAt);
-    const seen = due ? "failed" : reason;
-    const label = retryLabel(m, locale, step.id);
-    return (
-      <Alert
-        key={step.id}
-        variant={seen === "ai-failed" || seen === "failed" ? "danger" : "warning"}
-        live="off"
-        title={<Phrases text={failureTitle(m, locale, view, step.id)} />}
-        description={
-          <Phrases
-            text={
-              step.held
-                ? m.business.mark.before
-                : failureReason(m, locale, seen, due ? null : step.retryAt)
-            }
-          />
-        }
-        action={
-          step.held ||
-          label === null ||
-          !mayRetry(reason, step.retryAt) ||
-          onRetry === undefined ? undefined : (
-            <KeepsFocus onFocusLost={onFocusLost}>
-              <Button size="sm" loading={busy === step.id} onClick={() => onRetry(step.id)}>
-                {label}
-              </Button>
-            </KeepsFocus>
-          )
-        }
-      />
-    );
-  });
-  return (
-    <div role="alert" className="contents">
-      {alerts}
-    </div>
-  );
+/** What a line's button does, and how it looks. */
+export type LineButton =
+  | {
+      /** Written to `data-run-action`. */
+      act: "open" | "stop" | "go" | "retry";
+      label: string;
+      variant: "primary" | "secondary";
+      loading: boolean;
+      node?: PathNodeId | undefined;
+    }
+  | { act: "next"; label: string; variant: "primary"; node: PathNodeId }
+  | { act: "book"; label: string; href: string };
+
+export interface LineSaid {
+  /** The run's state, or `next`, `changed`, `done` and `stopped-version` with no run. */
+  kind: RunLineState["kind"] | "next" | "changed" | "all" | "version";
+  glyph: "working" | "warning" | "done" | "dot" | null;
+  strong: string;
+  quiet: string | null;
+  /** Why the next step is on another node (N12). */
+  reason: string | null;
+  /** The meter of a run that is on. */
+  meter: { filled: number; total: number } | null;
+  button: LineButton | null;
 }
 
-export interface RunRegionProps {
+export interface BoardLineOfProps {
   view: BusinessView;
-  /** The rules' next step (`nextStepOf` with `drafts`), for the button that opens it. */
+  /** The rules' next step (`nextStepOf` with `drafts`). */
   step: DraftedNextStep;
-  held: RunHeld;
-  onStop: () => void;
-  onGo: () => void;
-  onOpen: (node: PathNodeId) => void;
-  onRetry?: ((step: RunStepId) => void) | undefined;
-  /** The step a press is under way for: its button loads. */
-  busy?: RunStepId | null | undefined;
-  /** The region left the page while it had focus. */
-  onFocusLost?: (() => void) | undefined;
-  /** False where the caller draws `RunFailures` itself, in a box that outlasts the region. */
-  alerts?: boolean | undefined;
+  /** Absent where the board has no run to speak of. */
+  held?: RunHeld | undefined;
+  /** The node of the open step: then the line speaks for the run only. */
+  openNode?: string | undefined;
+  /** The next step's words where the step does not hold its usual act (D33). */
+  nextWords?: string | undefined;
+  guidebookHref?: string | undefined;
 }
 
-/** What the region's main button does, which is also what it means to a second press. */
+/** What the line's main button does, which is also what it means to a second press. */
 function mainActOf(state: RunLineState, held: RunHeld): "open" | "stop" | "go" | "retry" {
   if (state.kind === "done" || state.kind === "part") return "open";
   if (state.kind === "asked") return state.go ? "go" : "open";
@@ -250,352 +212,450 @@ function mainActOf(state: RunLineState, held: RunHeld): "open" | "stop" | "go" |
   return again === "retry" ? "retry" : "go";
 }
 
-/** The region of the next step while the run has the say; nothing when it has none. */
-export function RunRegion(props: RunRegionProps) {
-  const state = runLineOf(props.view, props.step, props.held);
-  if (state === null) return null;
+/** The first line: the run's state while it has the say, else the next step; null with nothing to say. */
+export function boardLineOf(
+  m: Messages,
+  locale: Locale,
+  { view, step, held, openNode, nextWords, guidebookHref }: BoardLineOfProps,
+): LineSaid | null {
+  const state = held === undefined ? null : runLineOf(view, step, held);
+  const words = m.business.run;
+  const next = m.business.next;
+  const beside = openNode !== undefined;
+  const openOf = (node: PathNodeId) => fill(next.open, { node: nodeTitle(m, node) });
+
+  if (state === null || held === undefined) {
+    if (beside) return null;
+    const bare = { reason: null, meter: null } as const;
+    // Done, but not all of it stands: the line leads to the first step out of date.
+    const old = step.kind === "done" ? outOfDateOf(view) : [];
+    const [first] = old;
+    if (first !== undefined) {
+      const title = old.length === 1 ? words.changedTitleOne : words.changedTitle;
+      return {
+        ...bare,
+        kind: "changed",
+        glyph: "dot",
+        strong: fill(title, { count: String(old.length) }),
+        quiet: fill(words.changedLine, { node: nodeTitle(m, first) }),
+        button: { act: "next", label: openOf(first), variant: "primary", node: first },
+      };
+    }
+    const lines = nextPlaneLines(m, locale, step, view);
+    if (step.kind === "next") {
+      return {
+        ...bare,
+        kind: "next",
+        glyph: "dot",
+        strong: fill(next.inView, { node: lines.headline }),
+        quiet: nextWords ?? lines.line,
+        reason: lines.reason,
+        button: { act: "next", label: openOf(step.node), variant: "primary", node: step.node },
+      };
+    }
+    return {
+      ...bare,
+      kind: step.kind === "done" ? "all" : "version",
+      glyph: step.kind === "done" ? "done" : "dot",
+      strong: lines.headline,
+      quiet: lines.line,
+      button:
+        guidebookHref === undefined
+          ? null
+          : { act: "book", label: m.business.board.openGuidebook, href: guidebookHref },
+    };
+  }
+
+  const counts = { filled: String(state.filled), total: String(state.total) };
+  const made = makingLine(m, locale, view, heldForMarks(held, held.stopLost));
+  const act = mainActOf(state, held);
+  const loading =
+    (act === "go" && held.pending === "go") || (act === "retry" && held.looking === true);
+  const label = act === "stop" ? words.stop : act === "retry" ? words.retry : words.go;
+  /** One button in one place; beside an open step it is never the primary one. */
+  const button: LineButton = {
+    act,
+    label,
+    loading,
+    variant: act === "stop" || beside ? "secondary" : "primary",
+  };
+  const said = (rest: Pick<LineSaid, "glyph" | "strong" | "quiet"> & Partial<LineSaid>) => ({
+    kind: state.kind,
+    reason: null,
+    meter: null,
+    button,
+    ...rest,
+  });
+  switch (state.kind) {
+    case "on":
+      return said({
+        glyph: "working",
+        strong: fill(words.lineOn, counts),
+        quiet: made,
+        meter: { filled: state.filled, total: state.total },
+      });
+    case "stopping":
+      return said({
+        glyph: "working",
+        strong: words.stopping,
+        quiet: state.idle ? null : words.stoppingLine,
+      });
+    case "notStopped":
+      return said({
+        glyph: "warning",
+        strong: state.idle ? words.lineNotStoppedIdle : words.lineNotStopped,
+        quiet: state.idle ? words.notStoppedIdleLine : words.notStoppedLine,
+      });
+    case "stopped":
+      return said({ glyph: null, strong: fill(words.lineStopped, counts), quiet: words.kept });
+    case "offline":
+    case "refused":
+      // The open step's slot says it, with the same button.
+      if (
+        state.kind === "offline" &&
+        openNode !== undefined &&
+        slotSaysLost(view, openNode, heldForMarks(held))
+      )
+        return null;
+      return said({
+        glyph: "warning",
+        strong: state.kind === "offline" ? words.offline : words.refused,
+        quiet: state.kind === "offline" ? words.offlineLine : words.refusedLine,
+      });
+    case "asked": {
+      // The run stays stopped beside the person's own step, and can still go on.
+      if (beside)
+        return state.go && made !== null
+          ? said({ glyph: "working", strong: made, quiet: null })
+          : null;
+      const open: LineButton = {
+        act: "open",
+        label: openOf(state.node),
+        loading: false,
+        variant: "secondary",
+        node: state.node,
+      };
+      return said({
+        glyph: "working",
+        strong: made ?? fill(words.lineOn, counts),
+        quiet: null,
+        button: state.go ? button : open,
+      });
+    }
+    case "done":
+    case "part":
+      if (beside) return null;
+      return said({
+        glyph: "done",
+        strong: state.kind === "done" ? words.doneTitle : fill(words.partTitle, counts),
+        quiet: fill(words.doneLine, { node: nodeTitle(m, state.node) }),
+        reason:
+          step.kind === "next" && step.reason !== undefined
+            ? m.business.color.needsPersonality
+            : null,
+        button: {
+          act: "open",
+          label: openOf(state.node),
+          loading: false,
+          variant: "primary",
+          node: state.node,
+        },
+      });
+  }
+}
+
+function Glyph({ is }: { is: LineSaid["glyph"] }) {
+  if (is === null) return null;
+  if (is === "working")
+    return (
+      <span className="ms-2 flex shrink-0">
+        <Spinner decorative />
+      </span>
+    );
+  if (is === "warning")
+    return (
+      <span className="ms-2 flex shrink-0 text-feedback-danger-fg" data-run-failed="">
+        <WarningIcon className="size-4" />
+      </span>
+    );
+  const Mark = is === "done" ? CheckIcon : RadioDotIcon;
   return (
-    <KeepsFocus onFocusLost={props.onFocusLost}>
-      <Region {...props} state={state} />
-    </KeepsFocus>
+    <span className="ms-2 flex shrink-0">
+      <Mark className="size-4" />
+    </span>
   );
 }
 
-function Region({
-  view,
-  step,
-  held,
-  onStop,
-  onGo,
-  onOpen,
-  onRetry,
-  onFocusLost,
-  busy,
-  state,
-  alerts = true,
-}: RunRegionProps & { state: RunLineState }) {
+/** A line's words: the strong ones, then the quiet ones, which take a second row short of room. */
+const WORDS = "flex min-w-0 flex-wrap items-baseline gap-x-2 px-2";
+const QUIET = "min-w-0 font-body text-body-xs text-text-secondary";
+
+export interface BoardLineProps extends BoardLineOfProps {
+  onStop: () => void;
+  onGo: () => void;
+  onOpen: (node: PathNodeId) => void;
+  /** The line's button left the page while it had focus. */
+  onFocusLost?: (() => void) | undefined;
+  /** Short of room with a second line under it, the next step leaves out its quiet words. */
+  brief?: boolean | undefined;
+}
+
+/** The one line that says where the work stands, and the page's one live status. */
+export function BoardLine(props: BoardLineProps) {
+  const { onStop, onGo, onOpen, onFocusLost, brief = false } = props;
   const m = useMessages();
   const locale = useLocale();
-  const id = useId();
-  const words = m.business.run;
-  const counts = { filled: String(state.filled), total: String(state.total) };
-  const count = fill(words.count, counts);
-  const made = makingLine(m, locale, view, heldForMarks(held, held.stopLost));
-  const plane: { eyebrow: string | null; headline: string; line: string | null } =
-    state.kind === "done" || state.kind === "part"
-      ? {
-          eyebrow: null,
-          headline: state.kind === "done" ? words.doneTitle : fill(words.partTitle, counts),
-          line: fill(words.doneLine, { node: nodeTitle(m, state.node) }),
-        }
-      : state.kind === "on" || state.kind === "asked"
-        ? { eyebrow: words.title, headline: count, line: made }
-        : state.kind === "notStopped"
-          ? { eyebrow: words.notStopped, headline: count, line: made ?? "" }
-          : state.kind === "stopping"
-            ? {
-                eyebrow: words.stopping,
-                headline: count,
-                line: state.idle ? "" : words.stoppingLine,
-              }
-            : state.kind === "stopped"
-              ? { eyebrow: words.stopped, headline: count, line: words.kept }
-              : // Halted: nobody pressed stop, and the alert under the buttons says why.
-                {
-                  eyebrow: state.kind === "refused" ? words.refused : words.offline,
-                  headline: count,
-                  line: null,
-                };
-
-  const handedOver = state.kind === "done" || state.kind === "part";
-  // While a step the person asked for is made, no next step is named (D24): the second button opens
-  // the node being made.
-  const open = state.kind === "asked" ? state.node : step.kind !== "next" ? null : step.node;
-  const openOf = (node: PathNodeId) => fill(m.business.next.open, { node: nodeTitle(m, node) });
-  const openWords = open === null ? "" : openOf(open);
-  // N12's line under the button: why the step is on another node than the one it concerns.
-  const reason =
-    step.kind === "next" && step.reason !== undefined ? m.business.color.needsPersonality : null;
-  const act = mainActOf(state, held);
+  const said = boardLineOf(m, locale, props);
+  const act = said?.button?.act ?? "next";
   const press = useSettledPress(act);
+  if (said === null) return null;
+  const { button } = said;
+  const nextStep = said.kind === "next" || said.kind === "changed" || said.kind === "all";
+  const ofStep = nextStep || said.kind === "version";
   return (
-    <section
-      data-run-region={state.kind}
-      aria-labelledby={id}
-      className="flex min-w-0 flex-col gap-4"
-    >
-      <Card variant="emphasis">
-        <div id={id} role="status" className="flex min-w-0 flex-col gap-1">
-          {plane.eyebrow === null ? null : <p className="text-label-md">{plane.eyebrow}</p>}
-          <p className="text-heading-md text-balance">
-            <Phrases text={plane.headline} />
+    <KeepsFocus onFocusLost={onFocusLost}>
+      <Card
+        variant="float"
+        shape="bar"
+        live={said.glyph === "working"}
+        className="max-w-full min-w-0"
+        {...(ofStep
+          ? { "data-next-step": "", "data-next-state": props.step.state }
+          : { "data-run-region": said.kind, "data-run-float": "" })}
+      >
+        <Glyph is={said.glyph} />
+        <div role="status" className={WORDS}>
+          <p
+            className="min-w-0 text-label-md text-balance"
+            data-line-words=""
+            {...(ofStep ? { "data-next-step-headline": "" } : {})}
+            {...(said.glyph === "warning" ? { "data-line-title": "" } : {})}
+          >
+            <Phrases text={said.strong} />
           </p>
-          {plane.line === null ? null : (
-            // While the run has the say the sentence keeps two lines, so the button never moves.
-            <p className={`text-body-md text-pretty${handedOver ? "" : " min-h-[2lh]"}`}>
-              <Phrases text={plane.line} />
+          {said.quiet === null ? null : (
+            <p
+              // Short of room, the next step's line, and the hand-over that names it, leave these out.
+              className={
+                brief && ["next", "done", "part"].includes(said.kind)
+                  ? `${QUIET} @max-[616px]:hidden`
+                  : QUIET
+              }
+              {...(ofStep ? { "data-next-step-action": "" } : {})}
+            >
+              <Phrases text={said.quiet} />
+            </p>
+          )}
+          {said.reason === null ? null : (
+            <p className={QUIET} data-next-step-reason="">
+              {said.reason}
             </p>
           )}
         </div>
-      </Card>
-      <div className="flex flex-col gap-2">
-        {/* One button in one place: stop, go and the next step, so focus stays through all three. */}
-        <Button
-          key="main"
-          size="lg"
-          className="w-full"
-          variant={
-            act === "stop" || (state.kind === "asked" && !state.go) ? "secondary" : "primary"
-          }
-          loading={
-            (act === "go" && held.pending === "go") || (act === "retry" && held.looking === true)
-          }
-          iconLeading={act === "stop" ? <StopIcon /> : undefined}
-          iconTrailing={act === "open" ? <ChevronRightIcon /> : undefined}
-          data-run-action={act}
-          onClick={() =>
-            press(() => {
-              if (
-                state.kind === "done" ||
-                state.kind === "part" ||
-                (state.kind === "asked" && !state.go)
-              )
-                onOpen(state.node);
-              else if (act === "stop") onStop();
-              else onGo();
-            })
-          }
-        >
-          {state.kind === "done" || state.kind === "part" || (state.kind === "asked" && !state.go)
-            ? openOf(state.node)
-            : act === "stop"
-              ? words.stop
-              : act === "retry"
-                ? words.retry
-                : words.go}
-        </Button>
-        {act === "open" || act === "stop" || open === null ? null : (
+        {said.meter === null ? null : (
+          // The words say the count; the bar only draws it.
+          <span aria-hidden="true" className="hidden w-18 shrink-0 @min-[544px]:block">
+            <Progress
+              label={said.strong}
+              labelHidden
+              size="sm"
+              value={said.meter.filled}
+              max={said.meter.total}
+            />
+          </span>
+        )}
+        {button === null ? null : button.act === "book" ? (
+          <Button asChild size="sm" variant="secondary" className="shrink-0">
+            <a href={button.href} data-next-step-open="">
+              {button.label}
+            </a>
+          </Button>
+        ) : button.act === "next" ? (
           <Button
-            size="lg"
-            className="w-full"
+            key="main"
+            size="sm"
+            variant={button.variant}
+            className="shrink-0"
             iconTrailing={<ChevronRightIcon />}
-            onClick={() => onOpen(open)}
+            data-next-step-open=""
+            onClick={() => onOpen(button.node)}
           >
-            {openWords}
+            {button.label}
+          </Button>
+        ) : (
+          // One button in one place: stop, go and the next step, so focus stays through all three.
+          <Button
+            key="main"
+            size="sm"
+            variant={button.variant}
+            className="shrink-0"
+            loading={button.loading}
+            iconLeading={button.act === "stop" ? <StopIcon /> : undefined}
+            iconTrailing={button.act === "open" ? <ChevronRightIcon /> : undefined}
+            data-run-action={button.act}
+            onClick={() =>
+              press(() => {
+                if (button.act === "open") {
+                  if (button.node !== undefined) onOpen(button.node);
+                } else if (button.act === "stop") onStop();
+                else onGo();
+              })
+            }
+          >
+            {button.label}
           </Button>
         )}
-        {state.kind === "on" ? (
-          <p className={FIELD_NOTE}>
-            <Phrases text={words.note} />
-          </p>
-        ) : null}
-        {handedOver ? (
-          <>
-            {reason === null ? null : <p className={FIELD_NOTE}>{reason}</p>}
-            <p className="text-body-xs text-text-secondary">{m.business.next.byRule}</p>
-          </>
-        ) : null}
-      </div>
-      {state.kind === "notStopped" ? (
-        <Alert
-          variant="danger"
-          live="off"
-          title={<Phrases text={words.notStopped} />}
-          description={
-            <Phrases text={state.idle ? words.notStoppedIdleLine : words.notStoppedLine} />
-          }
-        />
-      ) : held.halted !== null && (state.kind === "offline" || state.kind === "refused") ? (
-        <Halted why={held.halted} />
-      ) : alerts ? (
-        <RunFailures view={view} onRetry={onRetry} busy={busy} onFocusLost={onFocusLost} />
-      ) : null}
-    </section>
-  );
-}
-
-/** Why the hook gave up until a press: no answer from the server, or a refusal. */
-function Halted({ why }: { why: NonNullable<RunHeld["halted"]> }) {
-  const run = useMessages().business.run;
-  const [title, description] =
-    why === "refused" ? [run.refused, run.refusedLine] : [run.offline, run.offlineLine];
-  return (
-    <Alert
-      variant="danger"
-      live="off"
-      title={<Phrases text={title} />}
-      description={<Phrases text={description} />}
-    />
-  );
-}
-
-export interface RunLineProps extends Omit<RunRegionProps, "onOpen"> {
-  /** The node of the open step: a failure its slot shows is left out of the line. */
-  openNode?: string | undefined;
-  /** Why a press was not taken, with the step it was for (D23). */
-  failure?: { step: RunStepId; line: string } | undefined;
-}
-
-/** The one line at the board's top while the region is not on screen (design section 5). */
-export function RunLine({
-  view,
-  step,
-  held,
-  openNode,
-  onStop,
-  onGo,
-  onRetry,
-  onFocusLost,
-  busy = null,
-  failure,
-}: RunLineProps) {
-  const m = useMessages();
-  const locale = useLocale();
-  const state = runLineOf(view, step, held);
-  const words = m.business.run;
-  const mayRetry = useMayRetry(view.run?.steps.map((s) => s.retryAt) ?? []);
-  const act = state === null ? "retry" : mainActOf(state, held);
-  const press = useSettledPress(act);
-  let said: { text: string; working: boolean; failed?: boolean; button: ReactNode } | null = null;
-  const stop = (
-    <Button size="sm" onClick={() => press(onStop)}>
-      {words.stop}
-    </Button>
-  );
-  const go = (
-    <Button
-      size="sm"
-      loading={act === "retry" ? held.looking : held.pending === "go"}
-      onClick={() => press(onGo)}
-    >
-      {act === "retry" ? words.retry : words.go}
-    </Button>
-  );
-  const made = makingLine(m, locale, view, heldForMarks(held, held.stopLost));
-  if (state?.kind === "asked" && state.go && made !== null) {
-    // The run stays stopped beside the person's own step, and can still go on.
-    said = { text: made, working: true, button: go };
-  } else if (
-    state !== null &&
-    state.kind !== "done" &&
-    state.kind !== "part" &&
-    state.kind !== "asked"
-  ) {
-    const counts = { filled: String(state.filled), total: String(state.total) };
-    said = {
-      on: { text: fill(words.lineOn, counts), working: true, button: stop },
-      notStopped: {
-        text:
-          state.kind === "notStopped" && state.idle
-            ? words.lineNotStoppedIdle
-            : words.lineNotStopped,
-        working: false,
-        failed: true,
-        button: stop,
-      },
-      stopping: { text: words.stopping, working: true, button: go },
-      stopped: { text: fill(words.lineStopped, counts), working: false, button: go },
-      offline: { text: words.offline, working: false, failed: true, button: go },
-      refused: { text: words.refused, working: false, button: go },
-    }[state.kind];
-    // The open step's slot says it, with the same button.
-    if (
-      state.kind === "offline" &&
-      openNode !== undefined &&
-      slotSaysLost(view, openNode, heldForMarks(held))
-    )
-      said = null;
-  } else if (view.run !== undefined) {
-    // Left out only where the open slot says it.
-    const openStep =
-      openNode !== undefined && slotSaysFailure(view, openNode) ? stepOfNode(openNode) : undefined;
-    const failed = failedSteps(view).find((s) => s.id !== openStep);
-    if (failed !== undefined) {
-      const refused = failure?.step === failed.id ? failure.line : undefined;
-      const label = retryLabel(m, locale, failed.id);
-      said = {
-        text: refused ?? failureTitle(m, locale, view, failed.id),
-        working: false,
-        failed: true,
-        button:
-          failed.held ||
-          label === null ||
-          !mayRetry(failed.reason ?? "failed", failed.retryAt) ||
-          onRetry === undefined ? null : (
-            <Button
-              size="sm"
-              loading={busy === failed.id}
-              onClick={() => press(() => onRetry(failed.id))}
-            >
-              {label}
-            </Button>
-          ),
-      };
-    }
-  }
-  if (said === null) return null;
-  return (
-    <KeepsFocus onFocusLost={onFocusLost}>
-      {/* `!`: the card recipe is not in a layer, so a plain utility would lose to its padding and shadow. */}
-      <Card className="w-max max-w-full p-2! shadow-overlay!" data-run-float="">
-        <div className="flex min-w-0 items-center gap-2 ps-2">
-          {said.working ? <Spinner decorative /> : null}
-          {said.failed ? (
-            <span className="contents text-feedback-danger-fg" data-run-failed="">
-              <WarningIcon className="size-5 shrink-0" />
-            </span>
-          ) : null}
-          <p role="status" className="min-w-0 text-body-sm text-balance">
-            {said.text}
-          </p>
-          {said.button}
-        </div>
       </Card>
     </KeepsFocus>
   );
 }
 
-/** The offer on a board saved before the run (design section 8): the next step keeps the primary. */
-export function RunOffer({
+export interface SecondSaid {
+  tone: "danger" | "warning" | "offer";
+  strong: string;
+  quiet: string | null;
+  button: { label: string; loading: boolean; onPress: () => void; offer?: boolean } | null;
+}
+
+export interface SecondLineProps {
+  view: BusinessView;
+  held?: RunHeld | undefined;
+  openNode?: string | undefined;
+  /** Why a press was not taken, with the step it was for (D23). */
+  failure?: { step: RunStepId; line: string } | undefined;
+  /** The first line says what did not get through. */
+  said: LineSaid | null;
+  /** The step a press is under way for: its button loads. */
+  busy?: RunStepId | null | undefined;
+  /** Absent, no button to try a step again. */
+  onRetry?: ((step: RunStepId) => void) | undefined;
+  onOffer: () => void;
+}
+
+/**
+ * The second line, one at most, the first that holds: a step that failed, a press that was not
+ * taken, the offer on an older board with its cost.
+ */
+export function useSecondLine({
   view,
   held,
-  onGo,
-  said = false,
-  onFocusLost,
-}: {
-  view: BusinessView;
-  held: RunHeld;
-  onGo: () => void;
-  /** The run's region says what did not get through: the offer draws no second alert. */
-  said?: boolean | undefined;
-  onFocusLost?: (() => void) | undefined;
-}) {
+  openNode,
+  failure,
+  said,
+  busy = null,
+  onRetry,
+  onOffer,
+}: SecondLineProps): SecondSaid | null {
   const m = useMessages();
   const locale = useLocale();
   const run = view.run;
-  if (run === undefined || run.offer === null) return null;
-  if (run.state === "on" || run.state === "stopped") return null;
   const words = m.business.run;
+  const mayRetry = useMayRetry(run?.steps.map((s) => s.retryAt) ?? []);
+  if (run === undefined || held === undefined) return null;
+  const openStep = openNode === undefined ? undefined : stepOfNode(openNode);
+  // Left out only where the open slot says it, and where the first line says what did not get through.
+  const halted =
+    said?.kind === "offline" || said?.kind === "refused" || said?.kind === "notStopped";
+  const slotSays = openNode !== undefined && slotSaysFailure(view, openNode) ? openStep : undefined;
+  const failed = halted ? undefined : failedSteps(view).find((s) => s.id !== slotSays);
+  if (failed !== undefined) {
+    const reason = failed.reason ?? "failed";
+    const due = reason === "ai-spend-cap" && mayRetry(reason, failed.retryAt);
+    const seen = due ? "failed" : reason;
+    const label = retryLabel(m, locale, failed.id);
+    const refused = failure?.step === failed.id ? failure.line : undefined;
+    return {
+      tone: seen === "ai-failed" || seen === "failed" ? "danger" : "warning",
+      strong: failureTitle(m, locale, view, failed.id),
+      quiet:
+        refused ??
+        (failed.held
+          ? m.business.mark.before
+          : failureReason(m, locale, seen, due ? null : failed.retryAt)),
+      button:
+        failed.held || label === null || !mayRetry(reason, failed.retryAt) || onRetry === undefined
+          ? null
+          : { label, loading: busy === failed.id, onPress: () => onRetry(failed.id) },
+    };
+  }
+  if (failure !== undefined && failure.step !== openStep)
+    return { tone: "danger", strong: failure.line, quiet: null, button: null };
+  if (openNode !== undefined || run.offer === null) return null;
+  if (run.state === "on" || run.state === "stopped") return null;
   const cost = fill(words.offerCost, { amount: formatUsd(run.offer.cents / 100, locale) });
-  const text = run.offer.steps.includes("logo") ? `${words.offerPictures} ${cost}` : cost;
+  const press = { label: words.offer, loading: held.pending === "go", onPress: onOffer };
+  const lost = held.halted !== null && !halted && said?.kind !== "done";
+  return {
+    tone: lost ? "danger" : "offer",
+    strong: lost ? (held.halted === "refused" ? words.refused : words.offline) : words.offerTitle,
+    quiet: lost
+      ? held.halted === "refused"
+        ? words.refusedLine
+        : words.offlineLine
+      : run.offer.steps.includes("logo")
+        ? `${words.offerPictures} ${cost}`
+        : cost,
+    button: { ...press, offer: true },
+  };
+}
+
+/** The box stays on the page when it is empty, so what arrives in it is spoken. */
+export function SecondLine({
+  said,
+  onFocusLost,
+}: {
+  said: SecondSaid | null;
+  onFocusLost?: (() => void) | undefined;
+}) {
   return (
-    <div className="flex min-w-0 flex-col gap-4" data-run-offer="">
-      <Card>
-        {/* An `h2`: the offer stands right under the page's own heading. */}
-        <CardTitle as="h2">{words.offerTitle}</CardTitle>
-        <p className={FIELD_NOTE}>
-          <Phrases text={text} />
-        </p>
+    <div role="alert" className="contents">
+      {said === null ? null : (
         <KeepsFocus onFocusLost={onFocusLost}>
-          <Button className="self-start" loading={held.pending === "go"} onClick={onGo}>
-            {words.offer}
-          </Button>
+          <Card
+            variant="float"
+            shape="bar"
+            className="max-w-full min-w-0"
+            {...(said.button?.offer ? { "data-run-offer": "" } : { "data-run-second": "" })}
+          >
+            {said.tone === "offer" ? null : (
+              <span
+                className={
+                  said.tone === "danger"
+                    ? "ms-2 flex shrink-0 text-feedback-danger-fg"
+                    : "ms-2 flex shrink-0 text-feedback-warning-fg"
+                }
+                data-run-failed={said.tone}
+              >
+                <WarningIcon className="size-4" />
+              </span>
+            )}
+            <div className={WORDS}>
+              <p
+                className="min-w-0 text-label-md text-balance"
+                {...(said.tone === "offer" ? {} : { "data-line-title": "" })}
+              >
+                <Phrases text={said.strong} />
+              </p>
+              {said.quiet === null ? null : (
+                <p className={QUIET}>
+                  <Phrases text={said.quiet} />
+                </p>
+              )}
+            </div>
+            {said.button === null ? null : (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0"
+                loading={said.button.loading}
+                onClick={said.button.onPress}
+              >
+                {said.button.label}
+              </Button>
+            )}
+          </Card>
         </KeepsFocus>
-      </Card>
-      {/* Always on the page, so what a press did not do is spoken. */}
-      <div role="alert" className="contents">
-        {held.halted === null || said ? null : <Halted why={held.halted} />}
-      </div>
+      )}
     </div>
   );
 }

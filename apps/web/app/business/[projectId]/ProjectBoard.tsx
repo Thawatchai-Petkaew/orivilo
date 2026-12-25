@@ -373,68 +373,71 @@ export function ProjectBoard({
   };
 
   return (
-    <BusinessBoardScreen
-      access="ready"
-      view={view}
-      logo={logo}
-      signInHref="/account"
-      listHref="/business"
-      guidebookHref={guidebookHref}
-      run={
-        {
-          held: { halted: brand.halted, pending: brand.pending },
-          stopLost: brand.stopLost,
-          again: brand.again,
-          looking: brand.looking,
-          busy: pressed !== null && pressed.refused === undefined ? pressed.step : null,
-          failure:
-            pressed?.refused === undefined
-              ? undefined
-              : { step: pressed.step, line: refusedLine(pressed.refused) },
-          // A refusal is over only when the step it is for closes (D23).
-          onClosed: (step) =>
-            setPressed((now) => (now?.refused !== undefined && now.step === step ? null : now)),
-          onStop: brand.stop,
-          onGo: brand.goOn,
-          onOffer: brand.offer,
-          onStep: (step) => void onStep(step),
-        } satisfies BoardRunControls
-      }
-      positioning={{
-        pending: pending ? (last?.kind === "running" ? last.request : "saving") : null,
-        problem: problemOf(last),
-        failure: failureOf(last, { errors, wait, failure }, m),
-        onChoose,
-        onDraft,
-        onDismiss: () => {
-          closed.current += 1;
-          // A request still running keeps its state, so a reopened viewer shows it busy.
-          setLast(last?.kind === "running" ? last : null);
-        },
-      }}
-      foundation={{
-        pending: entering ? (drafting ? "drafting" : "saving") : null,
-        outcomes: Object.fromEntries(
-          Object.entries(entered ?? {}).map(([step, last]) => [
-            step,
-            {
-              problems: problemsOf(last),
-              failure: entryFailureOf(last, { errors, wait, failure }, m),
-            },
-          ]),
-        ) as BoardFoundationControls["outcomes"],
-        onEnter,
-        onDraft: onDraftBrand,
-        // A draft still running keeps its state, so a reopened step shows it busy.
-        onDismiss: (step) =>
-          setEntered((all) =>
-            Object.fromEntries(
-              Object.entries(all ?? {}).filter(
-                ([id, last]) => (step !== undefined && id !== step) || last.kind === "drafting",
+    // The board screen fills the box it is given (ORV-379): here the window.
+    <div className="h-dvh">
+      <BusinessBoardScreen
+        access="ready"
+        view={view}
+        logo={logo}
+        signInHref="/account"
+        listHref="/business"
+        guidebookHref={guidebookHref}
+        run={
+          {
+            held: { halted: brand.halted, pending: brand.pending },
+            stopLost: brand.stopLost,
+            again: brand.again,
+            looking: brand.looking,
+            busy: pressed !== null && pressed.refused === undefined ? pressed.step : null,
+            failure:
+              pressed?.refused === undefined
+                ? undefined
+                : { step: pressed.step, line: refusedLine(pressed.refused) },
+            // A refusal is over only when the step it is for closes (D23).
+            onClosed: (step) =>
+              setPressed((now) => (now?.refused !== undefined && now.step === step ? null : now)),
+            onStop: brand.stop,
+            onGo: brand.goOn,
+            onOffer: brand.offer,
+            onStep: (step) => void onStep(step),
+          } satisfies BoardRunControls
+        }
+        positioning={{
+          pending: pending ? (last?.kind === "running" ? last.request : "saving") : null,
+          problem: problemOf(last),
+          failure: failureOf(last, { errors, wait, failure }, m),
+          onChoose,
+          onDraft,
+          onDismiss: () => {
+            closed.current += 1;
+            // A request still running keeps its state, so a reopened viewer shows it busy.
+            setLast(last?.kind === "running" ? last : null);
+          },
+        }}
+        foundation={{
+          pending: entering ? (drafting ? "drafting" : "saving") : null,
+          outcomes: Object.fromEntries(
+            Object.entries(entered ?? {}).map(([step, last]) => [
+              step,
+              {
+                problems: problemsOf(last),
+                failure: entryFailureOf(last, { errors, wait, failure }, m),
+              },
+            ]),
+          ) as BoardFoundationControls["outcomes"],
+          onEnter,
+          onDraft: onDraftBrand,
+          // A draft still running keeps its state, so a reopened step shows it busy.
+          onDismiss: (step) =>
+            setEntered((all) =>
+              Object.fromEntries(
+                Object.entries(all ?? {}).filter(
+                  ([id, last]) => (step !== undefined && id !== step) || last.kind === "drafting",
+                ),
               ),
             ),
-          ),
-      }}
-    />
+        }}
+      />
+    </div>
   );
 }

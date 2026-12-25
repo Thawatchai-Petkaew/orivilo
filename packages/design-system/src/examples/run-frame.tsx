@@ -4,14 +4,8 @@ import { type BusinessView, type RunStepId } from "@orivilo/intent-engine";
 import { useNodesInitialized, useReactFlow, useStore, useStoreApi } from "@xyflow/react";
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { BUSINESS_POSITIONS } from "./business-graph";
-import {
-  findView,
-  useDockCover,
-  useFontCount,
-  useHandTrace,
-  usePersonMoves,
-  whenHandsFree,
-} from "./frame-view";
+import { findView, useFontCount, useHandTrace, usePersonMoves, whenHandsFree } from "./frame-view";
+import type { Box } from "./board-places";
 import { brandFrameIds, type DraftedNextStep, WHOLE_NARROW_BELOW } from "./next-step";
 import { type RunHeld, stepsUnderWay } from "./node-mark";
 
@@ -102,7 +96,13 @@ export function RunFrame({
   mayMove,
   end,
   failed,
+  free,
+  screen,
 }: {
+  /** What no floating part covers: read when a view is set, never a reason to set one. */
+  free: Box;
+  /** The screen `free` was worked out for: no view is set until the board has that size too. */
+  screen: { w: number; h: number };
   phase: RunStepId;
   step: DraftedNextStep;
   /** A step of the run is under way: its frame stands, whatever the next step says. */
@@ -131,7 +131,6 @@ export function RunFrame({
   const brand = working || stuck ? null : brandFrameIds(step, narrow, end);
   const aim = brand === null ? (stuck ?? phase) : "whole";
   const fonts = useFontCount();
-  const cover = useDockCover(dom, ready);
   const instance = useRef(flow);
   /** What the view on screen was framed for. */
   const framed = useRef<{ size: string; pane: string; aim: string; all: boolean } | null>(null);
@@ -139,10 +138,10 @@ export function RunFrame({
   const left = useRef<{ view: View; ended: boolean } | null>(null);
   const waiting = useRef<{ aim: string; stop: () => void } | null>(null);
   const ids = brand ?? runFrameIds(stuck ?? phase, narrow);
-  const latest = useRef({ aim, ids, narrow, cover, mayMove, whole: brand !== null });
+  const latest = useRef({ aim, ids, mayMove, free, whole: brand !== null });
   useLayoutEffect(() => {
     instance.current = flow;
-    latest.current = { aim, ids, narrow, cover, mayMove, whole: brand !== null };
+    latest.current = { aim, ids, mayMove, free, whole: brand !== null };
   });
 
   useHandTrace();
@@ -168,10 +167,11 @@ export function RunFrame({
   );
 
   const initialized = flow.viewportInitialized;
-  const size = [width, height, narrow, fonts, cover].join("|");
+  const size = [width, height, narrow, fonts].join("|");
   const pane = `${width}x${height}`;
   useEffect(() => {
     if (!ready || !initialized || !dom || width === 0 || height === 0) return;
+    if (width !== screen.w || height !== screen.h) return;
     if (!mayMove || theirs.current) return;
     const show = (duration: number) => {
       const now = latest.current;
@@ -183,13 +183,7 @@ export function RunFrame({
         theirs.current = true;
         return;
       }
-      const found = findView({
-        store,
-        narrow: now.narrow,
-        cover: now.cover,
-        ids: now.ids,
-        end: now.whole,
-      });
+      const found = findView({ store, free: now.free, ids: now.ids, end: now.whole });
       if (found === null) return;
       framed.current = { size, pane, aim: now.aim, all: found.all };
       const to = { view: found.view, ended: false };
@@ -236,7 +230,21 @@ export function RunFrame({
         stop();
       },
     };
-  }, [ready, initialized, dom, width, height, size, pane, aim, mayMove, theirs, store]);
+  }, [
+    ready,
+    initialized,
+    dom,
+    width,
+    height,
+    size,
+    pane,
+    aim,
+    mayMove,
+    theirs,
+    store,
+    screen.w,
+    screen.h,
+  ]);
 
   // A card takes its final size at once; what it holds fades in (design 3, M2 to M6).
   const before = useRef(marks);

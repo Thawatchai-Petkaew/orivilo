@@ -55,7 +55,6 @@ vi.mock("@xyflow/react", async (importOriginal) => ({
   useStoreApi: () => ({ getState: () => ({ nodeLookup: new Map() }) }),
 }));
 vi.mock("./frame-view", () => ({
-  useDockCover: () => 0,
   useFontCount: () => 0,
   // What a person does is heard on the drawn board, in the stories.
   useHandTrace: () => {},
@@ -190,6 +189,8 @@ describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
           mayMove: true,
           end: false,
           failed: undefined,
+          free: { x: 0, y: 0, w: 1000, h: 700 },
+          screen: { w: board.width, h: 700 },
         }),
       ),
     );

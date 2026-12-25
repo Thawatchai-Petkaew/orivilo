@@ -1061,8 +1061,10 @@ function Board({
       case "board.command-menu":
       case "board.search":
       case "board.shortcut-sheet":
-      case "app.open-context-menu":
         return !windowed;
+      // A framed card's own menu (ORV-380) is on every ground: this is its key.
+      case "app.open-context-menu":
+        return !windowed || (node !== undefined && nodeFrameOf(node.data) !== undefined);
       case "board.paste":
         return clipboard !== null && clipboard.nodes.length > 0;
       case "board.zoom-to-selection":

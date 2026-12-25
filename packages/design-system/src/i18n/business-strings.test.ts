@@ -135,7 +135,6 @@ const SPEC_KEYS = [
   "business.industry.awaitingTaxonomy",
   "business.website.notRead",
   "business.competitors.coloursNotRead",
-  "business.board.lede",
   "business.board.savedAt",
   "business.board.label",
   "business.board.aiRead",
@@ -489,8 +488,6 @@ const RUN_KEYS = [
   "business.intake.submitRun",
   "business.intake.runCost",
   "business.intake.pendingRun",
-  "business.run.title",
-  "business.run.count",
   "business.run.drafting",
   "business.run.drawing",
   "business.run.usual.positioning",
@@ -499,7 +496,6 @@ const RUN_KEYS = [
   "business.run.stop",
   "business.run.stopping",
   "business.run.stoppingLine",
-  "business.run.stopped",
   "business.run.kept",
   "business.run.go",
   "business.run.doneTitle",
@@ -1397,7 +1393,13 @@ describe("guidebook, strings", () => {
       th: th ?? "",
     }));
   // ORV-339 slice S3 took one of these keys out; the table of ORV-302 still lists it.
-  const rows = specRows.filter((row) => row.key !== GONE_IN_S3);
+  // ORV-379 decision D1 gave the book one name.
+  const renamed: Record<string, { en: string; th: string }> = {
+    "business.board.openGuidebook": { en: "Open the Brand Book", th: "เปิด Brand Book" },
+  };
+  const rows = specRows
+    .filter((row) => row.key !== GONE_IN_S3)
+    .map((row) => ({ ...row, ...renamed[row.key] }));
   // ORV-126 "Missing strategy": the line `- guidebook section `unconfirmed`: en "..."; th "..."`.
   const pinned = /- guidebook section `unconfirmed`: en "([^"]+)"; th "([^"]+)"/.exec(
     read("ORV-126"),
